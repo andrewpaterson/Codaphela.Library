@@ -149,7 +149,10 @@ bool CFamilyVoltageConfigurationStore::LoadRows(CArrayVoltagePropagationTimeRow*
 			szName.Init(&psRow->szFamily);
 			if (!psRow->szPart.Empty())
 			{
-				szName.Append(' ');
+				if (!szName.Empty())
+				{
+					szName.Append(' ');
+				}
 				szName.Append(&psRow->szPart);
 			}
 			if (!AddTo(psRow->szPart.Empty() ? &mapcFamilies : &mapcPartFamilies, &cConfiguration, szLogicLevel.Text(), szName.Text()))
@@ -414,7 +417,7 @@ static void GetText(SCSVRowImmutable* psCSVRow, SCSVRowImmutable* psHeader, cons
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every row needs a family and a VCC that isn't zero.
+// Every row needs a family, or a part of none, and a VCC that isn't zero.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFamilyVoltageConfigurationStore::ReadRow(SCSVRowImmutable* psCSVRow, SCSVRowImmutable* psHeader, SVoltagePropagationTimeRow* psRow)
@@ -442,9 +445,9 @@ bool CFamilyVoltageConfigurationStore::ReadRow(SCSVRowImmutable* psCSVRow, SCSVR
 		return false;
 	}
 
-	if (psRow->szFamily.Empty() || !IsVoltage(psRow->fVcc) || (psRow->fVcc == 0))
+	if ((psRow->szFamily.Empty() && psRow->szPart.Empty()) || !IsVoltage(psRow->fVcc) || (psRow->fVcc == 0))
 	{
-		gcLogger.Error2(__METHOD__, " Family and VCC must be provided.", NULL);
+		gcLogger.Error2(__METHOD__, " Family (or Part) and VCC must be provided.", NULL);
 		return false;
 	}
 	return true;
@@ -586,7 +589,8 @@ CFamilyVoltageConfiguration* CFamilyVoltageConfigurationStore::Find(CArrayFamily
 //
 // The family szFamily as its part szPart has it: the part's own rows', or
 // for a Schmitt trigger part the family with its VT- and VT+ as each
-// VCC's input thresholds, made the first time it's asked for.  NULL if
+// VCC's input thresholds, made the first time it's asked for.  A part of
+// no family is found by itself.  NULL if
 // there is no family szFamily, nor the part's own.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -610,6 +614,10 @@ CFamilyVoltageConfiguration* CFamilyVoltageConfigurationStore::GetPart(const cha
 	szName.Append(' ');
 	szName.Append(szPart);
 	pcPartFamily = Find(&mapcPartFamilies, szName.Text());
+	if (pcPartFamily == NULL)
+	{
+		pcPartFamily = Find(&mapcPartFamilies, szPart);
+	}
 	if ((pcPartFamily != NULL) || (pcFamily == NULL) || !IsSchmittPart(szFamily, szPart))
 	{
 		szName.Kill();

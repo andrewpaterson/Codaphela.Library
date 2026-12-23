@@ -10,6 +10,8 @@
 #include "MicroprocessorLib/ClockOscillatorPins.h"
 #include "MicroprocessorLib/LongTime.h"
 #include "MicroprocessorLib/Units.h"
+#include "MicroprocessorLib/PowerSource.h"
+#include "MicroprocessorLib/Voltage.h"
 #include "TestCircuitBoard.h"
 #include "TestW65C816Context.h"
 #include "Test65C64Context.h"
@@ -459,6 +461,277 @@ void TestProcessorChipsW65C816(void)
 	cMetaContext.Kill();
 	cChipContext.Kill();
 	CW65C816InstructionFactory::GetInstance()->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A W65C816 with no memory, which reads 0, a BRK, so it reads, pushes and
+// reads its vector again and again.  Its clock is written by hand and its
+// outputs timed from when the chip reads a pin change.
+//
+//////////////////////////////////////////////////////////////////////////
+struct SProcessorTimesTest
+{
+	CTestBoard			cBoard;
+	CW65C816ChipPins*	pcPins;
+	CConstant*			pcClock;
+	CConstant*			pcEnable;
+	CTrace*				pcAddress;
+	CTrace*				pcData;  //D4: P, which a BRK pushes, has it.
+	CTrace*				pcRWB;
+	CTrace*				pcVPA;
+	float32				fHalf;
+	int64				iChanged;
+
+	void Init(float32 fVcc)
+	{
+		CPowerSource*	pcSupply;
+		CConstant*		pcReset;
+		CTrace*			pcTrace;
+		CW65C816Chip*	pcChip;
+		size			i;
+
+		cBoard.Init();
+		cBoard.mpcVCC = cBoard.NewTrace();
+		pcSupply = &OTMalloc<CPowerSource>(cBoard.mpcTop, "Supply", fVcc);
+		pcSupply->GetPowerOutPort()->Connect(cBoard.mpcVCC);
+		pcChip = &OTMalloc<CW65C816Chip>(cBoard.mpcTop, "U1", OTMalloc<CW65C816ChipPins>(cBoard.mcStore.GetPart("LVC", "W65C816S")));
+		pcPins = pcChip->GetChipPins();
+		cBoard.Power(pcChip);
+		pcReset = cBoard.Input("RESB", 0, 1, &pcTrace);
+		pcPins->GetRESB()->Connect(pcTrace);
+		pcClock = cBoard.Input("PHI2", 0, 1, &pcTrace);
+		pcPins->GetPHI2()->Connect(pcTrace);
+		pcEnable = cBoard.Input("BE", 1, 1, &pcTrace);
+		pcPins->GetBE()->Connect(pcTrace);
+		pcTrace = cBoard.Input("High", true);
+		pcPins->GetIRQB()->Connect(pcTrace);
+		pcPins->GetNMIB()->Connect(pcTrace);
+		pcPins->GetABORTB()->Connect(pcTrace);
+		pcAddress = cBoard.NewTrace();
+		pcPins->GetAddress()->GetPort(0)->Connect(pcAddress);
+		pcData = cBoard.NewTrace();
+		pcPins->GetData()->GetPort(4)->Connect(pcData);
+		pcRWB = cBoard.NewTrace();
+		pcPins->GetRWB()->Connect(pcRWB);
+		pcVPA = cBoard.NewTrace();
+		pcPins->GetVPA()->Connect(pcVPA);
+		fHalf = (cBoard.mcStore.GetPart("LVC", "W65C816S")->GetVoltageOut(true, fVcc) + cBoard.mcStore.GetPart("LVC", "W65C816S")->GetVoltageOut(false, fVcc)) / 2;
+
+		cBoard.Start();
+		Run(200);
+		for (i = 0; i < 4; i++)
+		{
+			Cycle();
+		}
+		cBoard.Write(pcReset, true);
+		Run(200);
+	}
+
+	void Run(float64 fNanoseconds)
+	{
+		cBoard.mpcTimeline->RunToTime(NanosecondsToTime(fNanoseconds));
+	}
+
+	//Writes a pin's constant and runs until the chip reads it.
+	void Change(CConstant* pcConstant, CLogicPort* pcPort, bool bValue)
+	{
+		size	i;
+
+		cBoard.Write(pcConstant, bValue);
+		for (i = 0; i < 100; i++)
+		{
+			Run(0.1);
+			if (bValue ? pcPort->Read(cBoard.mpcTimeline).IsHigh() : pcPort->Read(cBoard.mpcTimeline).IsLow())
+			{
+				break;
+			}
+		}
+		iChanged = cBoard.mpcTimeline->GetTime();
+	}
+
+	void Clock(bool bValue)
+	{
+		Change(pcClock, pcPins->GetPHI2(), bValue);
+	}
+
+	void Enable(bool bValue)
+	{
+		Change(pcEnable, pcPins->GetBE(), bValue);
+	}
+
+	void Cycle(void)
+	{
+		Clock(true);
+		Run(100);
+		Clock(false);
+		Run(100);
+	}
+
+	float32 Voltage(CTrace* pcTrace)
+	{
+		return pcTrace->GetVoltage(cBoard.mpcTimeline->GetTime());
+	}
+
+	bool IsDriven(CTrace* pcTrace)
+	{
+		return IsVoltage(Voltage(pcTrace));
+	}
+
+	//How long after the pin changed the trace crosses halfway or is let go or driven, in nanoseconds; -1 if it doesn't
+	//within 60.
+	float64 Time(CTrace* pcTrace)
+	{
+		bool	bDriven;
+		bool	bHigh;
+		size	i;
+
+		bDriven = IsDriven(pcTrace);
+		bHigh = Voltage(pcTrace) > fHalf;
+		for (i = 0; i < 600; i++)
+		{
+			Run(0.1);
+			if ((IsDriven(pcTrace) != bDriven) || ((Voltage(pcTrace) > fHalf) != bHigh))
+			{
+				return TimeToNanoseconds(cBoard.mpcTimeline->GetTime() - iChanged);
+			}
+		}
+		return -1;
+	}
+
+	//The time of the first change of the trace after PHI2 goes to bValue, in up to 20 cycles.
+	float64 TimeAfterClock(CTrace* pcTrace, bool bValue)
+	{
+		float64	fTime;
+		size	i;
+
+		for (i = 0; i < 20; i++)
+		{
+			Clock(!bValue);
+			Run(100);
+			Clock(bValue);
+			fTime = Time(pcTrace);
+			Run(100);
+			if (fTime >= 0)
+			{
+				return fTime;
+			}
+		}
+		return -1;
+	}
+
+	void Kill(void)
+	{
+		cBoard.Kill();
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// At 5V the times are those measured, not its family's or its datasheet's.
+// What drives a trace nothing else does is at its level from the start of
+// its slew, half of it (0.8ns) sooner.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProcessorChipsW65C816Times(void)
+{
+	SProcessorTimesTest	sTest;
+	size				i;
+
+	sTest.Init(5.0f);
+	AssertDouble(10.0, sTest.TimeAfterClock(sTest.pcAddress, false), 1);
+	AssertDouble(10.0, sTest.TimeAfterClock(sTest.pcRWB, false), 1);
+	sTest.Kill();
+
+	//In a read the bank is let go, and is on the pins again in the next cycle.
+	sTest.Init(5.0f);
+	AssertTrue(sTest.Voltage(sTest.pcRWB) > sTest.fHalf);
+	AssertTrue(sTest.IsDriven(sTest.pcData));
+	sTest.Clock(true);
+	AssertDouble(12.0, sTest.Time(sTest.pcData), 1);
+	AssertFalse(sTest.IsDriven(sTest.pcData));
+	sTest.Run(100);
+	sTest.Clock(false);
+	AssertDouble(11.2, sTest.Time(sTest.pcData), 1);
+
+	//P, after the bank of a write.
+	for (i = 0; i < 20; i++)
+	{
+		sTest.Run(100);
+		sTest.Clock(true);
+		if ((sTest.Voltage(sTest.pcRWB) < sTest.fHalf) && (sTest.Time(sTest.pcData) >= 0))
+		{
+			break;
+		}
+		sTest.Run(100);
+		sTest.Clock(false);
+	}
+	AssertTrue(i < 20);
+	AssertDouble(12.0, TimeToNanoseconds(sTest.cBoard.mpcTimeline->GetTime() - sTest.iChanged), 1);
+	sTest.Kill();
+
+	sTest.Init(3.3f);
+	AssertDouble(40.0, sTest.TimeAfterClock(sTest.pcAddress, false), 1);
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// BE low lets go of the address, data and RWB pins, and of nothing else,
+// whatever the clock does; high, what the cycle has by then is on them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProcessorChipsW65C816BusEnable(void)
+{
+	SProcessorTimesTest	sTest;
+	size				i;
+
+	sTest.Init(5.0f);
+	sTest.Enable(false);
+	AssertDouble(1.0, sTest.Time(sTest.pcAddress), 1);
+	sTest.Run(0.1);
+	AssertFalse(sTest.IsDriven(sTest.pcAddress));
+	AssertFalse(sTest.IsDriven(sTest.pcRWB));
+	AssertFalse(sTest.IsDriven(sTest.pcData));
+	AssertTrue(sTest.IsDriven(sTest.pcVPA));
+
+	for (i = 0; i < 10; i++)
+	{
+		sTest.Cycle();
+		AssertFalse(sTest.IsDriven(sTest.pcAddress));
+		AssertFalse(sTest.IsDriven(sTest.pcRWB));
+		AssertFalse(sTest.IsDriven(sTest.pcData));
+	}
+	AssertTrue(sTest.TimeAfterClock(sTest.pcVPA, false) > 0);
+
+	sTest.Enable(true);
+	AssertTrue(sTest.Time(sTest.pcAddress) <= 1.0);
+	AssertTrue(sTest.IsDriven(sTest.pcRWB));
+	AssertTrue(sTest.IsDriven(sTest.pcData));
+	sTest.Run(20);
+
+	//Turned on as PHI2 has just fallen, no sooner than PHI2 has them out.
+	sTest.Enable(false);
+	sTest.Run(20);
+	sTest.Clock(true);
+	sTest.Run(100);
+	sTest.Clock(false);
+	sTest.Enable(true);
+	AssertTrue(sTest.Time(sTest.pcAddress) > 6.0);
+
+	//And off before then, not at all.
+	sTest.Run(100);
+	sTest.Clock(true);
+	sTest.Run(100);
+	sTest.Clock(false);
+	sTest.Enable(false);
+	sTest.Run(1.2);
+	AssertFalse(sTest.IsDriven(sTest.pcAddress));
+	AssertDouble(-1.0, sTest.Time(sTest.pcAddress), 1);
+	sTest.Kill();
 }
 
 
@@ -978,6 +1251,8 @@ void TestProcessorChips(void)
 	BeginTests();
 
 	TestProcessorChipsW65C816();
+	TestProcessorChipsW65C816Times();
+	TestProcessorChipsW65C816BusEnable();
 	TestProcessorChips65C64();
 	TestProcessorChipsOscilloscope();
 	TestProcessorChipsRemoveEvent();

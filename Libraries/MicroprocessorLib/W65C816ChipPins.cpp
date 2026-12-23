@@ -126,6 +126,26 @@ void CW65C816ChipPins::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each output's own delay: the data pins', and the address's for the rest.
+//
+//////////////////////////////////////////////////////////////////////////
+void CW65C816ChipPins::SetOutputDelays(int64 iAddress, int64 iData)
+{
+	mcAddress.SetOutputDelay(iAddress);
+	mcData.SetOutputDelay(iData);
+	mpcVPB->SetOutputDelay(iAddress);
+	mpcRDY->SetOutputDelay(iAddress);
+	mpcMLB->SetOutputDelay(iAddress);
+	mpcVPA->SetOutputDelay(iAddress);
+	mpcVDA->SetOutputDelay(iAddress);
+	mpcMX->SetOutputDelay(iAddress);
+	mpcE->SetOutputDelay(iAddress);
+	mpcRWB->SetOutputDelay(iAddress);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CLogicPortBus* CW65C816ChipPins::GetAddress(void) { return &mcAddress; }

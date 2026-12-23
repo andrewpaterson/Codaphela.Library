@@ -39,6 +39,7 @@ public:
 	void			WriteAddress(CTimeline* pcTimeline, uint16 uiAddress);
 	void			WriteData(CTimeline* pcTimeline, uint8 uiData);
 	void			ReleaseData(CTimeline* pcTimeline);
+	void			ReleaseBuses(CTimeline* pcTimeline);
 	uint8			ReadData(CTimeline* pcTimeline);
 	uint16			ReadAddress(CTimeline* pcTimeline);
 	STraceValue		ReadRES(CTimeline* pcTimeline);

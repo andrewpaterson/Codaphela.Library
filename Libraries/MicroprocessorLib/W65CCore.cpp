@@ -857,10 +857,56 @@ int16 CW65CCore::GetCyclePlusOne(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether PHI2 has risen or fallen since the last transition the core saw.
 //
 //////////////////////////////////////////////////////////////////////////
-void CW65CCore::DisableBuses(void)
+bool CW65CCore::IsClockEdge(CTimeline* pcTimeline)
 {
+	STraceValue	sClockValue;
+
+	sClockValue = GetPins()->ReadPhi2(pcTimeline);
+	return (sClockValue.IsHigh() && msState.bPreviousClockLow) || (sClockValue.IsLow() && msState.bPreviousClockHigh);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// BE low turns the address, data and RWB pins off and high turns them on
+// again, to what the cycle has on them by now.  A BE that nothing drives
+// leaves them as they are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CW65CCore::BusEnableChanged(CTimeline* pcTimeline)
+{
+	CW65CPins*			pcPins;
+	CW65DataOperation*	pcDataOperation;
+	CW65Address			cAddress;
+	bool				bRead;
+
+	pcPins = GetPins();
+	if (!IsBusEnable())
+	{
+		pcPins->ReleaseBuses(pcTimeline);
+		return;
+	}
+
+	pcDataOperation = GetDataOperation();
+	if ((pcDataOperation == NULL) || (!msState.bPreviousClockLow && !msState.bPreviousClockHigh))
+	{
+		return;
+	}
+	bRead = IsReadCycle(pcDataOperation);
+	GetBusCycle()->GetAddress(&cAddress, this);
+	pcPins->WriteRWB(pcTimeline, bRead);
+	pcPins->WriteAddress(pcTimeline, cAddress.GetOffset());
+	if (msState.bPreviousClockLow)
+	{
+		pcPins->WriteData(pcTimeline, cAddress.GetBank());
+	}
+	else if (!bRead)
+	{
+		pcPins->WriteData(pcTimeline, GetIOData());
+	}
 }
 
 
@@ -877,6 +923,7 @@ void CW65CCore::InputTransition(CTimeline* pcTimeline)
 	bool	bIrq;
 	bool	bAbort;
 	STraceValue	sClockValue;
+	STraceValue	sBusEnable;
 
 	pcPins = GetPins();
 	sClockValue = pcPins->ReadPhi2(pcTimeline);
@@ -896,10 +943,11 @@ void CW65CCore::InputTransition(CTimeline* pcTimeline)
 	bIrq = pcPins->ReadIRQ(pcTimeline).IsLow();
 	bAbort = pcPins->ReadAbort(pcTimeline).IsLow();
 
-	msState.bBusEnable = pcPins->ReadBE(pcTimeline).IsHigh();
-	if (!IsBusEnable())
+	sBusEnable = pcPins->ReadBE(pcTimeline);
+	if ((sBusEnable.IsHigh() && !IsBusEnable()) || (sBusEnable.IsLow() && IsBusEnable()))
 	{
-		DisableBuses();
+		msState.bBusEnable = sBusEnable.IsHigh();
+		BusEnableChanged(pcTimeline);
 	}
 
 	if (msState.bWaiting && (bReset || msState.bNmi || bNmiEdge || bIrq || bAbort))
@@ -992,15 +1040,18 @@ void CW65CCore::ExecutPhi2Falling(CTimeline* pcTimeline)
 
 		pcBusCycle->GetAddress(&cAddress, this);
 
-		//All signals are written 10ns after PHI falling.  Including the Bank on the data pins.
-		//If the write doesn't take that into account then it is okay that is is instaneous after the read.
-		pcPins->WriteRWB(pcTimeline, bRead);
+		//All signals are written 10ns after PHI falling, the bank on the data pins 12ns: CW65C816Chip gives its
+		//ports the times.  Under a meta processor they are written at once, which is as well as the read is done.
 		WriteSignalsPhi2Falling(pcTimeline, pcDataOperation, pcBusCycle);
 		pcPins->WriteMLB(pcTimeline, pcDataOperation->IsNotMemoryLock());
 		pcPins->WriteVPB(pcTimeline, pcDataOperation->IsNotVectorPull());
 		pcPins->WriteRdy(pcTimeline, pcDataOperation->IsReady());
-		pcPins->WriteAddress(pcTimeline, cAddress.GetOffset());
-		pcPins->WriteData(pcTimeline, cAddress.GetBank());
+		if (IsBusEnable())
+		{
+			pcPins->WriteRWB(pcTimeline, bRead);
+			pcPins->WriteAddress(pcTimeline, cAddress.GetOffset());
+			pcPins->WriteData(pcTimeline, cAddress.GetBank());
+		}
 	}
 }
 
@@ -1024,6 +1075,10 @@ void CW65CCore::ExecutPhi2Rising(CTimeline* pcTimeline)
 
 		WriteSignalsPhi2Rising(pcTimeline);
 
+		if (!IsBusEnable())
+		{
+			return;
+		}
 		if (!bRead)
 		{
 			pcPins->WriteData(pcTimeline, GetIOData());

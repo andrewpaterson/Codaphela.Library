@@ -44,6 +44,9 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //An open drain output with an internal pull-up (SetPullUp), as a DS1813's reset, drives low strongly and, when it
 //isn't driving, pulls its trace weakly to its chip's VCC.
 //
+//A chip whose times aren't its family's, a processor, gives a port its own (SetOutputDelay): from being written to
+//halfway between its levels, and from letting go to being off.  Its family then has only the slew.
+//
 //The port remembers what it was last told to write (EPortWritten) so that when its chip's VCC changes, as a supply
 //ramps, it can write it again at the new VCC (VccChanged).  WriteHalf drives VCC/2, neither high nor low, for an
 //output whose chip came up from power not knowing what it remembers (EPowerUpState).
@@ -75,6 +78,7 @@ protected:
 	EPortWritten					meWritten;
 	float32							mfPullUpResistance;  //0 for none.
 	CPowerInPort*					mpcSupply;  //The VCC it's powered from, NULL for its chip's first.
+	int64							miOutputDelay;  //Its chip's own time for its output, 0 for its family's.
 
 public:
 			void							Init(EPortType eType, CPins* pcPins, const char* szName, CVoltageConfigurationSource* pcVoltageConfigurationSource);
@@ -109,6 +113,7 @@ public:
 	virtual bool							IsHolding(int64 iTime, float32 fVoltage, float32 fHoldVoltage);
 			void							SetPullUp(float32 fResistance);
 			float32							GetPullUp(void) const;
+			void							SetOutputDelay(int64 iDelay);
 			void							SetSupply(CPowerInPort* pcSupply);
 			CPowerInPort*					GetSupply(void) const;
 
@@ -129,6 +134,7 @@ public:
 
 protected:
 			void							WriteVoltage(CTimeline* pcTimeline, float32 fOutVoltage);
+			int64							GetHalfSlewTime(float32 fVcc);
 			bool							CreateTransitionEventFromVoltage(CTimeline* pcTimeline, float32 fVoltage);
 			void							NotifyTraceChange(CTimeline* pcTimeline, float32 fVoltageBefore);
 			bool							TraceSlewsOn(CTimeline* pcTimeline, CTrace* pcTrace, float32 fPass);

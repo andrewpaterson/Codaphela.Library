@@ -46,6 +46,7 @@ void CLogicPort::Init(EPortType eType, CPins* pcPins, const char* szName, CVolta
 	meWritten = PW_None;
 	mfPullUpResistance = 0.0f;
 	mpcSupply = NULL;
+	miOutputDelay = 0;
 }
 
 
@@ -130,8 +131,9 @@ void CLogicPort::WriteHalf(CTimeline* pcTimeline)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Slews to fOutVoltage after the family's hold time.  Nothing happens
-// when the chip has no power.
+// Slews to fOutVoltage after the family's hold time, or halfway there at
+// the port's own output delay if it has one.  Nothing happens when the
+// chip has no power.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::WriteVoltage(CTimeline* pcTimeline, float32 fOutVoltage)
@@ -147,10 +149,30 @@ void CLogicPort::WriteVoltage(CTimeline* pcTimeline, float32 fOutVoltage)
 	iTime = pcTimeline->GetTime();
 	fVcc = GetVCC(iTime);
 	iHoldTime = mpcVoltageConfigurationSource->CalculateHoldTime(fOutVoltage, GetVoltageOut(iTime), fVcc);
-	if (iHoldTime != MAX_INT64)
+	if (iHoldTime == MAX_INT64)
 	{
-		CSlewEvent::Schedule(this, fOutVoltage, iHoldTime, pcTimeline);
+		return;
 	}
+	if (miOutputDelay > 0)
+	{
+		iHoldTime = miOutputDelay - GetHalfSlewTime(fVcc);
+		iHoldTime = (iHoldTime < 0) ? 0 : iHoldTime;
+	}
+	CSlewEvent::Schedule(this, fOutVoltage, iHoldTime, pcTimeline);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How long the family takes from the start of a slew to halfway.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CLogicPort::GetHalfSlewTime(float32 fVcc)
+{
+	float32	fSwing;
+
+	fSwing = mpcVoltageConfigurationSource->GetVoltageOut(true, fVcc) - mpcVoltageConfigurationSource->GetVoltageOut(false, fVcc);
+	return (int64)(fSwing / 2 / mpcVoltageConfigurationSource->GetVoltsPerTimeLowToHigh(fVcc));
 }
 
 
@@ -182,8 +204,8 @@ void CLogicPort::Write(CTimeline* pcTimeline, bool bValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Stops driving the trace 0.01ns from now.  Slews and drives the port
-// has pending after then are dropped, so the last thing written wins;
+// Stops driving the trace 0.01ns from now, or its own output delay if it
+// has one.  Slews and drives the port has pending after then are dropped, so the last thing written wins;
 // Logicim lets an earlier write's slew drive the trace again.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -193,7 +215,7 @@ void CLogicPort::WriteImpedance(CTimeline* pcTimeline)
 	CArrayEventPtr	apcLater;
 
 	meWritten = PW_Impedance;
-	iDelay = NanosecondsToTime(0.01);
+	iDelay = (miOutputDelay > 0) ? miOutputDelay : NanosecondsToTime(0.01);
 	apcLater.Init();
 	GetOutputEventsAfter(pcTimeline->GetTime() + iDelay, &apcLater);
 	if (apcLater.NumElements() > 0)
@@ -877,6 +899,7 @@ void CLogicPort::AppendEvents(CChars* psz)
 size CLogicPort::NumEvents(void) const { return mapcEvents.NumElements(); }
 CPortEvent* CLogicPort::GetEvent(size uiIndex) { return mapcEvents.SafeGetPtr(uiIndex); }
 bool CLogicPort::IsLogicPort(void) const { return true; }
+void CLogicPort::SetOutputDelay(int64 iDelay) { miOutputDelay = iDelay; }
 CVoltageConfigurationSource* CLogicPort::GetVoltageConfigurationSource(void) const { return mpcVoltageConfigurationSource; }
 CPortOutput* CLogicPort::GetOutput(void) { return &mcOutput; }
 EPortWritten CLogicPort::GetWritten(void) const { return meWritten; }

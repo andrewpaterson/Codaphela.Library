@@ -41,7 +41,8 @@ typedef CArrayTemplatePtr<CFamilyVoltageConfiguration>	CArrayFamilyVoltageConfig
 //GetPart is the family as one of its parts has it: a part with rows of its own in the file (a 74LVC4245, whose inputs
 //are TTL at 5V and the LVC family's aren't) is a family of those rows alone; a Schmitt trigger part's
 //(SchmittThresholds.h) input thresholds are its VT- and VT+, in a family made when first asked for and kept with the
-//store; any other part's is the family.
+//store; any other part's is the family.  A chip that is of no family (a W65C816S, a memory) has rows with a part and no
+//family, which are its own whatever family it's asked for as.
 //
 //The file has a header row naming the columns, Family, VCC, Logic Level, Propagation, Minimum, Typical, Maximum, VIH,
 //VIL, VOH, VOL and Manufacturer (and, not Logicim's, CI and Part, the part type of a part's own row), then a row for
@@ -54,7 +55,7 @@ class CFamilyVoltageConfigurationStore
 {
 protected:
 	CArrayFamilyVoltageConfigurationPtr	mapcFamilies;
-	CArrayFamilyVoltageConfigurationPtr	mapcPartFamilies;  //Parts' own families, named "<family> <part>".
+	CArrayFamilyVoltageConfigurationPtr	mapcPartFamilies;  //Parts' own families, named "<family> <part>", or "<part>" of no family.
 
 public:
 	void							Init(void);

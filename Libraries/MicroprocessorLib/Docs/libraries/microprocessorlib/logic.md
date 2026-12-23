@@ -297,6 +297,28 @@ traces never needed ([`CW65CPins::ReleaseData`], [`C65C64Pins::ReleaseData`]): t
 read cycle, as the bank address was on the data pins while PHI2 was low, and the 65C64 when PHI2 falls after a
 write.
 
+The W65C816S's outputs have times of their own ([`CLogicPort::SetOutputDelay`]), as its datasheet's are very
+conservative: it gives 30ns at 5V for an address that was measured at 10ns.  Its family's rows give its levels, and an
+LVC output's slew.
+
+| W65C816S | 5V | 3.3V |
+|---|---|---|
+| Address and control outputs, from PHI2 falling | 10ns, measured | 40ns |
+| Bank on the data pins, from PHI2 falling | 12ns, measured | 40ns |
+| Write data, from PHI2 rising | 12ns, taken as the bank's | 40ns |
+| The bank let go in a read, from PHI2 rising | 12ns, taken as the bank's | 40ns, taken as the bank's |
+| Address, data and RWB on or off, from BE | about 1ns, measured | 30ns |
+| Read data's setup, before PHI2 falls | none, measured | none |
+| Read data's hold, after PHI2 falls | about 1ns, measured, not checked | not checked |
+
+The 5V times are used from 4.5V up.  The 3.3V ones are the datasheet's greatest, not measured.  BE's time is hard to
+measure: a fairly strong pull resistor moves the voltage as soon as the processor lets go.
+
+BE low turns the address, data and RWB pins off, whatever PHI2 does, and high turns them on again with what the cycle
+has on them by then ([`CW65CCore::BusEnableChanged`]).  The other outputs always drive.  Turned on just after PHI2 falls,
+the address is out when it would have been without BE, and nothing is driven before it, where a real one drives the last
+address.  A BE that nothing drives changes nothing.  The 65C64 has its family's times.
+
 ## LogiCim
 
 LogiCim (a separate repository) is the C++ version of Logicim's application.  Its LogicimLib draws and edits
@@ -341,7 +363,7 @@ That is the glitch filtering of the boards' RC filters.
 | [`TestMicroprocessorLib/TestPower.cpp`] | supplies switching and ramping, regulators, chips starting and stopping with their power, the power-up states, the DS1813 |
 | [`TestMicroprocessorLib/TestPull.cpp`] | pulls holding, dividing and losing to a strong driver, an open drain's pull-up, a pull on a ramping rail, a released line's curve crossing VIH at the time worked out by hand |
 | [`TestMicroprocessorLib/TestRCFilter.cpp`] | RC curves crossing thresholds at times worked out by hand, a short pulse filtered out, the diode's fast direction, holding, the comparator against a fixed voltage, a Schmitt part's thresholds |
-| [`TestMicroprocessorLib/TestProcessorChips.cpp`] | the same program on a meta processor and on a chip with a test RAM: registers and memory must match (the W65C816S's fails without releasing the data bus) |
+| [`TestMicroprocessorLib/TestProcessorChips.cpp`] | the same program on a meta processor and on a chip with a test RAM: registers and memory must match (the W65C816S's fails without releasing the data bus); the W65C816S's times at 5V and 3.3V, and BE |
 
 The test circuits are built on a board in [`TestMicroprocessorLib/TestCircuitBoard.h`].
 

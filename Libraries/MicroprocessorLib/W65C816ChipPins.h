@@ -55,6 +55,7 @@ public:
 			void			Class(void) override;
 			void			Free(void) override;
 
+			void			SetOutputDelays(int64 iAddress, int64 iData);
 			CLogicPortBus*	GetAddress(void);
 			CLogicPortBus*	GetData(void);
 			CLogicPort*		GetVPB(void) const;

@@ -22,9 +22,26 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/Logger.h"
 #include "W65C816InstructionFactory.h"
+#include "LongTime.h"
 #include "StateXMLFields.h"
 #include "W65C816Chip.h"
 #include "Timeline.h"
+
+
+#define W65C816_MEASURED_MIN_VCC	4.5f
+
+
+//Its times in nanoseconds: from PHI2 to its address and control outputs and to its data pins, and from BE.
+struct SW65C816ChipTimes
+{
+	float64	fAddress;
+	float64	fData;
+	float64	fBusEnable;
+};
+
+
+static const SW65C816ChipTimes gsW65C816MeasuredTimes =		{ 10, 12, 1 };
+static const SW65C816ChipTimes gsW65C816DatasheetTimes =	{ 40, 40, 30 };  //At 3.3V.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -46,6 +63,7 @@ void CW65C816Chip::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation,
 	mcSignals.SetOtherTraces(pPins->GetMLB(), pPins->GetMX(), pPins->GetBE(), pPins->GetE(), pPins->GetRDY());
 	mcSignals.SetInterruptTraces(pPins->GetABORTB(), pPins->GetIRQB(), pPins->GetNMIB());
 	mcMPU.Init(&mcSignals);
+	miClockEdge = 0;
 
 	PostInit();
 }
@@ -61,6 +79,7 @@ void CW65C816Chip::Class(void)
 
 	U_Unknown(CW65C816, mcMPU);
 	U_Unknown(CW65C816Pins, mcSignals);
+	U_Int64(miClockEdge);
 }
 
 
@@ -84,6 +103,7 @@ void CW65C816Chip::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CW65C816Chip::SimulationStarted(CTimeline* pcTimeline)
 {
+	miClockEdge = 0;
 	mcMPU.ResetPulled();
 }
 
@@ -94,7 +114,44 @@ void CW65C816Chip::SimulationStarted(CTimeline* pcTimeline)
 //////////////////////////////////////////////////////////////////////////
 void CW65C816Chip::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 {
+	if (mcMPU.IsClockEdge(pcTimeline))
+	{
+		miClockEdge = pcTimeline->GetTime();
+		SetOutputDelays(pcTimeline, false);
+	}
+	else if (pcPort == GetChipPins()->GetBE())
+	{
+		SetOutputDelays(pcTimeline, true);
+	}
 	mcMPU.InputTransition(pcTimeline);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// From PHI2, or bBusEnable from BE.  What BE turns on just after PHI2 is
+// out no sooner than it would have been; what it turns off is off at once.
+//
+//////////////////////////////////////////////////////////////////////////
+void CW65C816Chip::SetOutputDelays(CTimeline* pcTimeline, bool bBusEnable)
+{
+	const SW65C816ChipTimes*	psTimes;
+	int64						iAddress;
+	int64						iData;
+	int64						iSinceEdge;
+	int64						iBusEnable;
+
+	psTimes = (GetVCC(pcTimeline->GetTime()) >= W65C816_MEASURED_MIN_VCC) ? &gsW65C816MeasuredTimes : &gsW65C816DatasheetTimes;
+	iAddress = NanosecondsToTime(psTimes->fAddress);
+	iData = NanosecondsToTime(psTimes->fData);
+	if (bBusEnable)
+	{
+		iSinceEdge = GetChipPins()->GetBE()->Read(pcTimeline).IsHigh() ? pcTimeline->GetTime() - miClockEdge : MAX_INT64;
+		iBusEnable = NanosecondsToTime(psTimes->fBusEnable);
+		iAddress = (iAddress - iSinceEdge > iBusEnable) ? iAddress - iSinceEdge : iBusEnable;
+		iData = (iData - iSinceEdge > iBusEnable) ? iData - iSinceEdge : iBusEnable;
+	}
+	GetChipPins()->SetOutputDelays(iAddress, iData);
 }
 
 
@@ -201,12 +258,15 @@ void CW65C816Chip::SaveXML(CXMLWriter* pcWriter)
 		pcAddress = &(sState.*gasW65CCoreStateAddresses[i].pcAddress);
 		pcWriter->Attribute(gasW65CCoreStateAddresses[i].szName, (int64)(((uint32)pcAddress->GetBank() << 16) | pcAddress->GetOffset()));
 	}
+	pcWriter->Attribute("clockEdge", miClockEdge);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every attribute must be there; nothing is changed if one isn't.
+// Every attribute must be there but the last clock edge's time, which one
+// saved before the processor had its own times hasn't; nothing is changed
+// if one isn't.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CW65C816Chip::LoadXML(CMarkupTag* pcTag)
@@ -226,6 +286,10 @@ bool CW65C816Chip::LoadXML(CMarkupTag* pcTag)
 	if (!bResult)
 	{
 		return false;
+	}
+	if (!pcTag->GetInt64Attribute("clockEdge", &miClockEdge))
+	{
+		miClockEdge = 0;
 	}
 	GetMPU()->SetState(&sState);
 	return true;

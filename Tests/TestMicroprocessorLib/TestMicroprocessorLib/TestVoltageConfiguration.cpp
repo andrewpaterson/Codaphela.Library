@@ -385,6 +385,14 @@ void TestVoltageConfigurationStoreLoad(void)
 	AssertFloat(4.8f, cStore.GetPart("ALVC", "164245")->GetVoltageOut(true, 5.0f), 3);
 	AssertNull(cStore.Get("LVC 4245"));
 
+	//A chip of no family is itself whatever family it's asked for as.
+	pcFamily = cStore.GetPart("HC", "W65C816S");
+	AssertString("W65C816S", pcFamily->GetFamily());
+	AssertFloat(4.0f, pcFamily->GetHighVoltageIn(5.0f), 3);
+	AssertTrue(pcFamily == cStore.GetPart("LVC", "W65C816S"));
+	AssertTrue(pcFamily == cStore.GetPart("", "W65C816S"));
+	AssertNull(cStore.GetPart("", "245"));
+
 	pcFamily = cStore.Get("VCX");
 	AssertFloat(1.8f, pcFamily->GetConfiguration(0)->GetVcc(), 3);
 	AssertFloat(2.5f, pcFamily->GetConfiguration(1)->GetVcc(), 3);

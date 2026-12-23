@@ -191,6 +191,7 @@ public:
 			void				RES(void);
 
 			void				InputTransition(CTimeline* pcTimeline);// override;
+			bool				IsClockEdge(CTimeline* pcTimeline);
 
 			void				GetAddressValueHex(CChars* psz, bool bAppend0x = true);
 			void				GetAccumulatorValueHex(CChars* psz, bool bAppend0x = true);
@@ -219,12 +220,12 @@ public:
 			void				To8BitHexString(CChars* psz, uint8 ui8);
 			void				To16BitHexString(CChars* psz, uint16 ui16);
 			void				ToAddressHexString(CChars* psz, CW65Address* pcAddress, bool bAppend0x = true);
-			void				DisableBuses(void);
 			void				Append0x(CChars* psz, bool bAppend0x);
 			void				ToAddressOperationString(CChars* psz);
 			void				ToDataOperationString(CChars* psz);
 			void				ToInstructionDescription(CChars* psz);
 
+			void				BusEnableChanged(CTimeline* pcTimeline);
 			void				ExecutPhi2Falling(CTimeline* pcTimeline);
 			void				ExecutPhi2Rising(CTimeline* pcTimeline);
 			CW65Address*		GetAddress(void);

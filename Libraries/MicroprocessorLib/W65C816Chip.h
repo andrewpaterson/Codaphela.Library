@@ -33,12 +33,20 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //CW65C816Pins it drives, which are wired to the chip's CLogicPorts.  Every input transition is passed to the
 //processor, which acts on PHI2's edges as it does under CW65C816Meta.  The processor holds its own state; Logicim's
 //W65C816State is the processor here.
+//
+//Its times are the processor's own, not its family's, whose slew its outputs have.  At 5V they were measured (the
+//datasheet's, 30ns, is very conservative): its address and control outputs 10ns after PHI2 falls and the bank on its data
+//pins 12ns after.  Write data, and letting go of the bank, are taken to be 12ns after PHI2 rises.  BE turns the address,
+//data and RWB pins on and off in about 1ns, which is hard to measure as a strong pull resistor moves the voltage too.
+//Below 4.5V they are the datasheet's greatest at 3.3V, not measured.  It takes read data as PHI2 falls, with no setup
+//time, as measured; the hold it needs, about 1ns, isn't checked.
 class CW65C816Chip : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CW65C816Chip);
 protected:
 	CW65C816		mcMPU;
 	CW65C816Pins	mcSignals;
+	int64			miClockEdge;  //When PHI2 last rose or fell.
 
 public:
 			void				Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CW65C816ChipPins> pPins);
@@ -54,6 +62,9 @@ public:
 
 			CW65C816*			GetMPU(void);
 			CW65C816ChipPins*	GetChipPins(void);
+
+protected:
+			void				SetOutputDelays(CTimeline* pcTimeline, bool bBusEnable);
 };
 
 

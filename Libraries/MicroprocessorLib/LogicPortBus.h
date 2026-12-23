@@ -42,6 +42,7 @@ public:
 
 			bool		Add(CLogicPort* pcPort);
 			CLogicPort*	GetPort(size uiBit);
+			void		SetOutputDelay(int64 iDelay);
 
 	virtual void		Write(CTimeline* pcTimeline, uint32 uiValue);
 	virtual void		WriteImpedance(CTimeline* pcTimeline);
