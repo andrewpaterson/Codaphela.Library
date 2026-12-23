@@ -171,6 +171,10 @@ SCPP65Type* CCPPEnums::MakeEnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier*
 	int									iBytes;
 	bool								bSigned;
 	bool								bNonNegative;
+	bool								bUnsigned;
+	bool								bAnyUnsigned;
+	bool								bHeld;
+	SCPP65Type**						ppsValue;
 	bool								bScoped;
 	bool								bEntered;
 	size								i;
@@ -234,6 +238,9 @@ SCPP65Type* CCPPEnums::MakeEnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier*
 		lliMin = 0;
 		lliMax = 0;
 		bNonNegative = true;
+		bUnsigned = false;
+		bAnyUnsigned = false;
+		bHeld = true;
 		for (i = 0; i < pcSpecifier->macpEnumerators.NumElements(); i++)
 		{
 			pcEnumerator = (CCPPSyntaxEnumerator*)pcSpecifier->macpEnumerators.GetPtr(i);
@@ -243,15 +250,37 @@ SCPP65Type* CCPPEnums::MakeEnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier*
 				//what is wrong with it is said where it is checked (CheckEnumerators).
 				break;
 			}
-			SetEnumeratorBodyType(pcSpecifier, i, NULL);
-			lliMin = (lliValue < lliMin) ? lliValue : lliMin;
-			lliMax = (lliValue > lliMax) ? lliValue : lliMax;
-			lliValue++;
+			if (!pcEnumerator->mpcValue && (i > 0))
+			{
+				//One more than the one before it, which may be one only unsigned long long holds, or none.  [dcl.enum] 5
+				bHeld &= !bUnsigned || (lliValue != -1);
+				bUnsigned |= lliValue == CPPIntegerMost(8, true);
+				lliValue = (int64)((uint64)lliValue + 1);
+			}
+			SetEnumeratorBodyType(pcSpecifier, i, (!pcEnumerator->mpcValue && bUnsigned) ? mpcTypes->Integer(8, false) : NULL);
+			if (pcEnumerator->mpcValue)
+			{
+				ppsValue = mcEnumeratorBodyTypes.Get(pcEnumerator);
+				bUnsigned = (lliValue < 0) && ppsValue && !(*ppsValue)->bSigned && ((*ppsValue)->iBytes == 8);
+			}
+			bAnyUnsigned |= bUnsigned;
+			lliMin = (!bUnsigned && (lliValue < lliMin)) ? lliValue : lliMin;
+			lliMax = (!bUnsigned && (lliValue > lliMax)) ? lliValue : lliMax;
 		}
 		ForgetEnumeratorBodyTypes(pcSpecifier);
 		bNonNegative = (i == pcSpecifier->macpEnumerators.NumElements()) && (lliMin >= 0);
 
-		if ((lliMin >= mpcTypes->msInt.Least()) && (lliMax <= mpcTypes->msInt.Most()))
+		if (!bHeld || (bAnyUnsigned && (lliMin < 0)))
+		{
+			//[dcl.enum] 7
+			mpcDiagnostics->ReportOnce(pcSpecifier, "No integer type holds all the enumeration's values");
+		}
+		else if (bAnyUnsigned)
+		{
+			iBytes = 8;
+			bSigned = false;
+		}
+		else if ((lliMin >= mpcTypes->msInt.Least()) && (lliMax <= mpcTypes->msInt.Most()))
 		{
 			//int.
 		}
@@ -422,6 +451,7 @@ bool CCPPEnums::CheckEnumerators(CCPPSyntax* pcType)
 	size						uiErrors;
 	size						i;
 	bool						bConstant;
+	bool						bWide;
 	bool						bResult;
 
 	if (!pcType || (pcType->GetKind() != CPPS_EnumSpecifier) || !((CCPPSyntaxEnumSpecifier*)pcType)->mbBody)
@@ -430,6 +460,7 @@ bool CCPPEnums::CheckEnumerators(CCPPSyntax* pcType)
 	}
 	pcSpecifier = (CCPPSyntaxEnumSpecifier*)pcType;
 	bResult = true;
+	bWide = false;
 	for (i = 0; i < pcSpecifier->macpEnumerators.NumElements(); i++)
 	{
 		pcEnumerator = (CCPPSyntaxEnumerator*)pcSpecifier->macpEnumerators.GetPtr(i);
@@ -440,14 +471,15 @@ bool CCPPEnums::CheckEnumerators(CCPPSyntax* pcType)
 		mpcDiagnostics->BeginQuiet();
 		bConstant = mpcUnit->GetFolder()->Constant(pcEnumerator->mpcValue, &lliValue);
 		mpcDiagnostics->EndQuiet();
+		bWide |= bConstant && ((lliValue < 0) || (lliValue == CPPIntegerMost(8, true)));
 		if (!bConstant && mpcUnit->GetConstants()->IsReasonDefinite())
 		{
 			bResult &= mpcUnit->GetFolder()->ConstantError(pcEnumerator->mpcValue, "An enumerator's value must be a constant");
 		}
 	}
-	if (bResult && pcSpecifier->mpcSymbol && pcSpecifier->mpcBase && !OutsideDeclaration(pcSpecifier))
+	if (bResult && pcSpecifier->mpcSymbol && (pcSpecifier->mpcBase || (bWide && !pcSpecifier->mbScoped)) && !OutsideDeclaration(pcSpecifier))
 	{
-		//A fixed underlying type holds each value, whether or not the enum is used (EnumType says where one doesn't).
+		//A fixed underlying type holds each value, and some type holds them all without one ([dcl.enum] 7), whether or not the enum is used (EnumType says where one doesn't).
 		//[dcl.enum] 5.  A class template's member enum defined outside it is each instance's, and held to that one's type.
 		uiErrors = mpcDiagnostics->GetErrors()->NumErrors();
 		EnumType(pcSpecifier->mpcSymbol, pcSpecifier);

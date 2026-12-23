@@ -1822,11 +1822,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            last item.
       Built: such a call on a named object goes through the vtable (CCPP65IRFrontEnd::CallsThroughVtable) when the
       object's class has another final overrider; any other call on a named object is still a direct one.
-  73. Not built (added 2026-12-23, on the reference pages already): wrong code.  An unscoped enumeration with an
+  73. Built 2026-12-23 (added 2026-12-23, on the reference pages already): wrong code.  An unscoped enumeration with an
       enumerator only unsigned long long holds is an int ([dcl.enum] p6, p7).
         a. Cases: the value, sizeof, a comparison and a switch, on both processors.
         b. declarations.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after
            the last item.
+      Built: CCPPEnums::MakeEnumType follows which enumerators are unsigned long long's, given or one past the largest
+      long long, and refuses an enumeration no type holds.
   74. Not built (added 2026-12-23, on the reference pages already): wrong code.  Temporaries destroyed at the wrong
       time: one bound to a reference member by an aggregate's initialiser or by a member initialiser, and those of the
       default arguments of an array's elements ([class.temporary] p4, p5).

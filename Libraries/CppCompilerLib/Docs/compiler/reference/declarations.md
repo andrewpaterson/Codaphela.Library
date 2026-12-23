@@ -593,7 +593,10 @@ declared before it `#!case DclEnumeratorsInOwnList` or after it
 
 ### Underlying type
 
-<!-- tests DclEnumUnderlyingType EnumFixedType EnumClass -->
+<!-- tests DclEnumUnderlyingType EnumFixedType EnumClass DclEnumUnsignedLongLong
+DclEnumUnsignedLongLongSwitch DclEnumUnsignedLongLongMembers DclEnumUnsignedAfterSigned
+DclEnumLongLongBothEnds DclEnumUnsignedLongLongPromotes DclEnumNoTypeHoldsRefused
+DclEnumPastLargestRefused -->
 
 Each enumeration has an underlying type, an integer type that holds its values; the enumeration
 has its size and alignment and is passed as it is ([dcl.enum] p5,
@@ -603,8 +606,9 @@ and for every scoped enumeration, whose type is `int` when none is written
 must be an integer type, and its `const` or `volatile` is ignored.
 
 An unscoped enumeration without a fixed type takes the first of `int`, `unsigned int`, `long`,
-`unsigned long` and `long long` that holds all its enumerators' values ([dcl.enum] p7 leaves the
-choice to the implementation, but no larger than `int` where `int` will do).  An empty one is an
+`unsigned long`, `long long` and `unsigned long long` that holds all its enumerators' values
+([dcl.enum] p7 leaves the choice to the implementation, but no larger than `int` where `int` will
+do).  An empty one is an
 `int`.  As `int` is 16 bits on the W65C816, the same enumeration can be smaller there:
 
 | Enumerators | W65C816 | 65C64 |
@@ -613,16 +617,24 @@ choice to the implementation, but no larger than `int` where `int` will do).  An
 | `A = 0x7FFF, B` | `unsigned int`, 2 | `int`, 4 |
 | `C0 = -1, C1 = 0x8000` | `long`, 4 | `int`, 4 |
 | `D0 = 0x100000000` | `long long`, 8 | `long long`, 8 |
+| `E0 = 0x8000000000000000` | `unsigned long long`, 8 | `unsigned long long`, 8 |
 
 [Data Layout](data.md#enumerations) has the whole table.  An unscoped enumeration's value is
 promoted as its underlying type is, and one with a fixed type promotes to the promoted fixed type:
 `+a` of `enum A : unsigned char` is an `int` (`#!case DclEnumUnderlyingType`,
 [Standard Conversions](conversions.md#integral-promotions)).
 
-The list stops at `long long`: an enumerator only `unsigned long long` holds,
-`A = 0xFFFFFFFFFFFFFFFF`, leaves the enumeration an `int` (2 bytes on the W65C816, 4 on the
-65C64) holding -1, where C++14 makes it `unsigned long long`.  An enumeration whose values no type
-holds, `A = -1, B = 0xFFFFFFFFFFFFFFFF`, is accepted, which C++14 refuses.  A fixed type that
+An enumerator only `unsigned long long` holds makes the enumeration one: `A = 0xFFFFFFFFFFFFFFFF`
+is 8 bytes and greater than 0 `#!case DclEnumUnsignedLongLong`, promotes to that type
+`#!case DclEnumUnsignedLongLongPromotes`, and is told from the others in a `switch`
+`#!case DclEnumUnsignedLongLongSwitch`, in a class or a template too
+`#!case DclEnumUnsignedLongLongMembers`.  So does the enumerator after the largest `long long`
+`#!case DclEnumUnsignedAfterSigned`.  One enumeration may hold the least and the largest `long long`
+`#!case DclEnumLongLongBothEnds`, but values no type holds, `A = -1, B = 0xFFFFFFFFFFFFFFFF`
+`#!case DclEnumNoTypeHoldsRefused` or an enumerator after the largest `unsigned long long`
+`#!case DclEnumPastLargestRefused`, are refused ([dcl.enum] p5, p7).
+
+A fixed type that
 isn't an integer type, `enum E : float`, is accepted and taken as `int`, which C++14 refuses.
 
 ### Scoped and unscoped enumerations
@@ -1116,9 +1128,8 @@ The compiler differs from C++14 in these, each said in its section above:
 - A string literal in an inline function is each unit's own ([inline](#inline)).
 - `static_assert`'s error doesn't give its message ([static_assert](#static_assert)).
 - `auto x{3};` is an `int`, as C++17 has it ([auto variables](#auto-variables)).
-- An unscoped enumeration with an enumerator only `unsigned long long` holds is an `int`, and one
-  with a fixed type doesn't check an enumerator that runs past the type's top
-  ([Underlying type](#underlying-type), [Enumerators](#enumerators)).
+- An enumeration with a fixed type doesn't check an enumerator that runs past the type's top
+  ([Enumerators](#enumerators)).
 - Language linkage isn't part of a function's type
   ([Linkage specifications](#linkage-specifications)).
 
