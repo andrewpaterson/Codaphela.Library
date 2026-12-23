@@ -448,6 +448,7 @@ protected:
 	bool			MemberInitialised(size uiAt, size uiTemporaries, SIRReference sAddress, SCPP65Type* psType, CCPPClass* pcBaseObject);
 	void			PushAddressPart(ECPP65IRPart ePart, SIRReference sAddress);
 	void			DestructorStart(void);
+	bool			PlacementArgument(CCPPSyntax* pcArgument, SCPP65Type* psParameter, SCPP65IRValue* psValue);
 	bool			Deallocation(CCPPSyntaxNewExpression* pcNew, CCPPFunction* pcAllocation, SCPP65Type* psType, CArraySyntax* papcArguments, SCPP65IRValue* psBytes, SCPP65IRCleanup* psFree);
 	CCPPFunction*	PlacementDeallocation(CCPPFunction* pcAllocation, bool bArray);
 	CIRBlock*		WayOut(void);

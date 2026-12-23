@@ -1318,6 +1318,9 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 	pcExpression = CPPSkipParentheses(pcExpression);
 	switch (pcExpression->GetKind())
 	{
+	case CPPS_ImplicitArgument:
+		//A reference the call is given (CallWithValue): what it refers to.
+		return ImplicitArgument((CCPPSyntaxImplicitArgument*)pcExpression, &sAddress) && ReferredPlace(&sAddress, psPlace);
 	case CPPS_IdExpression:
 		pcId = (CCPPSyntaxIdExpression*)pcExpression;
 		mpcUnit->GetBinder()->BindName(pcId, &cBound);

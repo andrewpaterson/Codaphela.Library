@@ -540,9 +540,7 @@ destructor (`#!case TestCPP65GeneratorNewDelete`).
 When a constructor that `new` called throws, the memory is given back by the deallocation function
 that matches the allocation function ([expr.new] p20, p22): `operator delete` for `operator new`,
 the class's own for the class's, and for a placement form the `operator delete` whose parameters
-after the first are the same, given the same arguments.  `new (p) T` frees nothing.  When the
-placement form takes a reference, as `operator new(size_t, const std::nothrow_t&)` does, its
-`operator delete` isn't called and the memory isn't given back; C++14 calls it.  [Exception
+after the first are the same, given the same arguments.  `new (p) T` frees nothing.  [Exception
 Handling](exceptions.md) has the rest of what a throw from a constructor does.
 
 ### When there is no memory
@@ -700,8 +698,6 @@ section:
   time writes past the array ([arrays](#arrays)).
 - It refuses what C++14 takes: `delete` of a pointer to a class only declared
   ([delete](#delete)).
-- A placement `operator delete` that takes a reference isn't called when a constructor throws
-  ([placement](#placement)).
 - `new` of a class aligned to more than 8 is refused, where C++14 has the allocation fail when the
   program runs ([alignment](#alignment)).
 

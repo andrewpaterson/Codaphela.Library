@@ -504,6 +504,31 @@ void CCPP65IRFrontEnd::DestructorStart(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A placement argument, worked out once for the allocation function and the
+// deallocation function that matches it: its value, or for a parameter that
+// is a reference what it refers to.  [expr.new] 20
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::PlacementArgument(CCPPSyntax* pcArgument, SCPP65Type* psParameter, SCPP65IRValue* psValue)
+{
+	SCPP65IRPlace	sPlace;
+
+	if (!psParameter->IsReference())
+	{
+		return Value(pcArgument, psValue);
+	}
+	pcArgument = mpcUnit->GetBinder()->BoundInitialiser(psParameter, pcArgument);
+	if (!(mpcUnit->GetBinder()->BindsToTemporary(psParameter, pcArgument) ? ValueTemporary(pcArgument, psParameter->psBase, &sPlace) : ReferredPlace(pcArgument, psParameter, &sPlace)))
+	{
+		return false;
+	}
+	psValue->psType = psParameter;
+	return ReferenceAddress(&sPlace, psParameter, &psValue->sValue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How a new expression's memory is given back if its object's construction
 // throws (*psFree, a Deallocate part; neither pcFunction nor szRuntime if it
 // isn't).  A placement allocation function's is the operator delete whose
@@ -542,14 +567,7 @@ bool CCPP65IRFrontEnd::Deallocation(CCPPSyntaxNewExpression* pcNew, CCPPFunction
 		}
 		for (ui = 1; ui < papcArguments->NumElements(); ui++)
 		{
-			if (pcAllocation->mapsParameters.GetPtr(ui)->IsReference())
-			{
-				return true;
-			}
-		}
-		for (ui = 1; ui < papcArguments->NumElements(); ui++)
-		{
-			if (!Value(papcArguments->GetPtr(ui), &sValue))
+			if (!PlacementArgument(papcArguments->GetPtr(ui), pcAllocation->mapsParameters.GetPtr(ui), &sValue))
 			{
 				return false;
 			}

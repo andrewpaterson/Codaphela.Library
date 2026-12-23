@@ -305,7 +305,9 @@ The members of a union aren't destroyed, as they never are.
 ### new and a constructor that throws
 
 <!-- tests NewConstructorThrowsFrees NewArrayConstructorThrows PlacementDeleteCalled
-NoPlacementDeleteNoCall -->
+NoPlacementDeleteNoCall PlacementDeleteReference PlacementDeleteConstReference
+PlacementDeleteReferenceTemporary PlacementDeleteClassReference PlacementDeleteReferenceOnce
+PlacementDeleteBaseReference PlacementDeleteArrayReference PlacementDeleteNothrow -->
 
 When the constructor that `new` calls throws, the memory is given back by the deallocation function
 that matches the allocation function, and the exception goes on ([except.ctor] p2, [expr.new] p20):
@@ -315,10 +317,14 @@ for a placement `new` the `operator delete` whose other parameters are the same,
 arguments `#!case PlacementDeleteCalled`.  When a placement `new` has no matching `operator delete`,
 none is called, not even the usual one ([expr.new] p22, `#!case NoPlacementDeleteNoCall`).
 
-A placement `operator delete` whose extra parameter is a reference, as
-`operator delete(void*, const std::nothrow_t&)` is, isn't called, so `new (std::nothrow) S` whose
-constructor throws loses its memory; C++14 calls it
-([Casts, typeid, new and delete](casts-and-memory.md#placement)).
+An extra parameter that is a reference refers to the same object for both functions
+([`CCPP65IRFrontEnd::PlacementArgument`]): `#!case PlacementDeleteReference`,
+`#!case PlacementDeleteConstReference`, a class's own `#!case PlacementDeleteClassReference`, an
+array's `#!case PlacementDeleteArrayReference`, and a base of the argument
+`#!case PlacementDeleteBaseReference`.  The argument is worked out once
+`#!case PlacementDeleteReferenceOnce`, and a temporary is still there when `operator delete` is called
+`#!case PlacementDeleteReferenceTemporary`.  So `new (std::nothrow) S` whose constructor throws gives
+its memory back `#!case PlacementDeleteNothrow`.
 
 ### Destructors that throw
 
@@ -759,8 +765,6 @@ It differs in what these do:
   handled; [except.handle] p7 makes [`std::terminate`] a handler there, so C++14 says false.
 - `noexcept` of a call that is itself a constant expression is false, as in g++
   ([Operators](operators.md#noexcept)).
-- A placement `operator delete` whose extra parameter is a reference isn't called when the
-  constructor throws ([new and a constructor that throws](#new-and-a-constructor-that-throws)).
 - An exception that leaves a function registered with [`atexit`] is lost, where C++14 calls
   [`std::terminate`] ([Start-up and Exit](startup.md#atexit)).
 - Built without exceptions, Libc65's `operator new` returns null when it has no memory, where
