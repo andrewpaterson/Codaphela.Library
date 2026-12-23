@@ -510,6 +510,107 @@ void TestTableRows(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A marked cell shows what its mark says in the mark's font and is edited
+// as it was; the marks go with any change of rows.  Rows are added many at
+// once, and columns that don't fit are scrolled to.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTableMarks(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>		pTestWindow;
+		Ptr<CTable>			pTable;
+		Ptr<CFillContainer>	pFill;
+		Ptr<CWindowTheme>	pTheme;
+		Ptr<CFont>			pRed;
+		Ptr<CLabel>			pLabel;
+		CPointer			pNull;
+		CInt32Rect			cCell;
+		CInt32Rect			cHeader;
+		CChars				szCaption;
+		int32				iWidth;
+		int32				i;
+
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
+		pRed = GenerateMenuFont(pTestWindow);
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
+		pTestWindow->SetContainer(pFill);
+		pTable = OTMalloc<CTable>(pTestWindow, pTheme);
+		pTable->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pFill->AddComponent(pTable);
+		AssertInt(-1, pTable->AddRows(2));
+		for (i = 0; i < 10; i++)
+		{
+			szCaption.Init("Column ");
+			szCaption.Append(i);
+			pTable->AddColumn(szCaption.Text(), TCK_Text, 0, 10);
+			szCaption.Kill();
+		}
+		AssertInt(0, pTable->AddRows(3));
+		AssertInt(3, pTable->AddRows(2));
+		AssertInt(5, pTable->NumRows());
+		pTestWindow->Layout();
+
+		pTable->SetCellText(1, 2, "=5A");
+		pTable->MarkCell(1, 2, "5B, not 5A", pRed);
+		pLabel = (Ptr<CLabel>)pTable->GetCellComponent(1, 2)->GetComponent(0);
+		AssertString("5B, not 5A", pLabel->GetText());
+		AssertTrue(pLabel->GetFont() == pRed);
+		AssertString("5B, not 5A", pTable->GetShownText(1, 2));
+		AssertString("=5A", pTable->GetCellText(1, 2));
+		AssertString("", pTable->GetShownText(1, 1));
+		AssertTrue(pTable->SelectCell(1, 2));
+		AssertTrue(pTable->BeginEdit());
+		AssertString("=5A", pTable->GetEditField()->GetText());
+		AssertTrue(pTable->EndEdit(false));
+
+		pTable->ClearMarks();
+		AssertString("=5A", pLabel->GetText());
+		AssertTrue(pLabel->GetFont() == pTheme->GetFont());
+		pTable->MarkCell(1, 2, "5B, not 5A", pRed);
+		pTable->InsertRow(0);
+		AssertString("=5A", pTable->GetShownText(2, 2));
+		pTable->MarkCell(9, 2, "None", pRed);
+		AssertString("=5A", pTable->GetShownText(2, 2));
+
+		//Its columns are narrowed to the table, until it scrolls sideways.
+		pTable->SetScrollsSideways(true);
+		pTestWindow->Layout();
+		AssertTrue(pTable->GetCellBounds(0, 9, &cCell));
+		AssertTrue(cCell.msBottomRight.x > 400);
+		AssertTrue(pTable->SelectCell(0, 9));
+		pTestWindow->Layout();
+		AssertTrue(pTable->GetCellBounds(0, 9, &cCell));
+		AssertTrue(cCell.msBottomRight.x <= 400);
+		pTable->GetHeaderComponent(9)->GetActualBounds(&cHeader);
+		AssertInt(cCell.msTopLeft.x, cHeader.msTopLeft.x);
+
+		//A column is as wide as its widest cell shows, while it shows that.
+		pTable->GetHeaderComponent(3)->GetActualBounds(&cHeader);
+		iWidth = cHeader.GetWidth();
+		pTable->MarkCell(2, 3, "Much longer than its column's caption is", pRed);
+		pTestWindow->Layout();
+		pLabel = (Ptr<CLabel>)pTable->GetCellComponent(2, 3)->GetComponent(0);
+		AssertTrue(pTable->GetCellBounds(2, 3, &cCell));
+		AssertTrue(cCell.GetWidth() > pLabel->GetRequiredSize().x);
+		AssertTrue(cCell.GetWidth() > iWidth);
+		pTable->ClearMarks();
+		pTestWindow->Layout();
+		AssertTrue(pTable->GetCellBounds(2, 3, &cCell));
+		AssertInt(iWidth, cCell.GetWidth());
+
+		pTestWindow->Kill();
+	}
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTable(void)
@@ -520,6 +621,7 @@ void TestTable(void)
 	TestTableCells();
 	TestTableEditing();
 	TestTableRows();
+	TestTableMarks();
 
 	ObjectsFlush();
 	ObjectsKill();

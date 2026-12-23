@@ -116,7 +116,11 @@ public:
 //
 //The captions stay at the top while the rows scroll under them: the rows are a list in a scroll pane, and each
 //caption is laid out over its column of the list.  The table is as wide as it is given, and as tall as its captions
-//and a number of rows (SetVisibleRows) unless a desired height is set.
+//and a number of rows (SetVisibleRows) unless a desired height is set.  A table of many columns can be let scroll
+//sideways too (SetScrollsSideways), when each column has at least the width it needs.
+//
+//A text cell can be marked (MarkCell): it shows a text of its own in a font of its own, as one that a test found wrong
+//does, in red with what it was.  The cell's text is as it was, and is what is edited.
 //
 //The change event is called when a cell's text or tick has been changed by the user (GetChangedRow and
 //GetChangedColumn say which); the selection event when the selected cell changes; the order event when the user has
@@ -146,6 +150,8 @@ protected:
 	CArrayInt				maiChoiceColumns;  //and the column each is for.
 	CArrayChars				maszCells;  //Each cell's text, row by row; a tick's is "1" or "".
 	CArrayInt				maiCellEditable;
+	CArrayChars				maszMarks;  //What each marked cell shows, row by row.  Empty, with the fonts, while none is marked.
+	CArray<CFont>			maMarkFonts;  //Each cell's font, NULL for one that isn't marked.
 
 	CComponentEvent<CTable>	mcChanged;
 	CComponentEvent<CTable>	mcSelectionChanged;
@@ -173,6 +179,7 @@ public:
 	ETableColumn	GetColumnKind(int32 iColumn);
 
 	int32			AddRow(void);
+	int32			AddRows(int32 iRows);
 	int32			InsertRow(int32 iBefore);
 	bool			RemoveRow(int32 iRow);
 	bool			MoveRow(int32 iFrom, int32 iTo);
@@ -185,6 +192,9 @@ public:
 	bool			IsCellTicked(int32 iRow, int32 iColumn);
 	void			SetCellEditable(int32 iRow, int32 iColumn, bool bEditable);
 	bool			IsCellEditable(int32 iRow, int32 iColumn);
+	void			MarkCell(int32 iRow, int32 iColumn, const char* szShown, Ptr<CFont> pFont);
+	void			ClearMarks(void);
+	const char*		GetShownText(int32 iRow, int32 iColumn);
 
 	bool			SelectCell(int32 iRow, int32 iColumn);
 	int32			GetSelectedRow(void);
@@ -199,6 +209,7 @@ public:
 	bool			MoveSelectedRow(int32 iBy);
 	void			SetRowsMovable(bool bRowsMovable);
 	void			SetVisibleRows(int32 iVisibleRows);
+	void			SetScrollsSideways(bool bScrollsSideways);
 
 	Ptr<CTableList>		GetList(void) const;
 	Ptr<CScrollPane>	GetScrollPane(void) const;
@@ -230,6 +241,7 @@ public:
 protected:
 	size			CellIndex(int32 iRow, int32 iColumn);
 	void			Rebuild(void);
+	void			CreateRows(int32 iFirst);
 	Ptr<CComponent>	CreateCell(int32 iRow, int32 iColumn);
 	void			FillCell(Ptr<CComponent> pCell, int32 iRow, int32 iColumn);
 	void			UpdateCell(int32 iRow, int32 iColumn);
@@ -238,6 +250,7 @@ protected:
 	int32			GetHeaderHeight(void);
 	int32			GetRowHeight(void);
 	bool			CanEdit(int32 iRow, int32 iColumn);
+	bool			IsCellMarked(int32 iRow, int32 iColumn);
 };
 
 

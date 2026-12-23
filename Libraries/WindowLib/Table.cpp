@@ -222,6 +222,8 @@ void CTable::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	maiChoiceColumns.Init();
 	maszCells.Init();
 	maiCellEditable.Init();
+	maszMarks.Init();
+	maMarkFonts.Init();
 	mcChanged.Init();
 	mcSelectionChanged.Init();
 	mcOrderChanged.Init();
@@ -249,6 +251,7 @@ void CTable::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mpScroll->SetContent(mpList);
 	mpScroll->SetPolicy(SBO_Horizontal, SPP_Never);
 	mpScroll->SetAlignment(CSH_Stretch, CSV_Stretch);
+	SetClipsChildren(true);  //The captions over columns that are scrolled out of view.
 	mpScroll->GetScrollEvent()->Add(this, &CTable::Scrolled);
 	CContainer::AddComponent(mpScroll);
 	OTMallocHeld<CCanvas>(mpCellMark, pWindow, OTMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Accent)));
@@ -294,6 +297,8 @@ void CTable::Class(void)
 	U_Unknown(CArrayInt, maiChoiceColumns);
 	U_Unknown(CArrayChars, maszCells);
 	U_Unknown(CArrayInt, maiCellEditable);
+	U_Unknown(CArrayChars, maszMarks);
+	M_Embedded(maMarkFonts);
 	U_Unknown(CComponentEvent<CTable>, mcChanged);
 	U_Unknown(CComponentEvent<CTable>, mcSelectionChanged);
 	U_Unknown(CComponentEvent<CTable>, mcOrderChanged);
@@ -331,6 +336,7 @@ void CTable::Free(void)
 	mcOrderChanged.Kill();
 	mcSelectionChanged.Kill();
 	mcChanged.Kill();
+	maszMarks.Kill();
 	maiCellEditable.Kill();
 	maszCells.Kill();
 	maiChoiceColumns.Kill();
@@ -425,6 +431,35 @@ int32 CTable::AddRow(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// So many rows of empty cells after the last, made once: a table of many
+// rows is filled quicker so than a row at a time.  The first one's number,
+// -1 if the table has no columns.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CTable::AddRows(int32 iRows)
+{
+	int32	iFirst;
+	int32	i;
+
+	if (NumColumns() == 0)
+	{
+		return -1;
+	}
+	EndEdit(true);
+	ClearMarks();
+	iFirst = NumRows();
+	for (i = 0; i < iRows * NumColumns(); i++)
+	{
+		maszCells.Add("");
+		maiCellEditable.Add(1);
+	}
+	CreateRows(iFirst);
+	return iFirst;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A row of empty cells before row iBefore (after the last, if it is the
 // number of rows); its number, -1 if there is no such place or the table
 // has no columns.  The selected cell stays the cell it was.
@@ -446,6 +481,7 @@ int32 CTable::InsertRow(int32 iBefore)
 		return -1;
 	}
 	EndEdit(true);
+	ClearMarks();
 	iSelected = GetSelectedRow();
 	aszCells.Init();
 	aiEditable.Init();
@@ -501,6 +537,7 @@ bool CTable::RemoveRow(int32 iRow)
 		return false;
 	}
 	EndEdit(false);
+	ClearMarks();
 	iSelected = GetSelectedRow();
 	iColumn = miSelectedColumn;
 	for (j = NumColumns() - 1; j >= 0; j--)
@@ -550,6 +587,7 @@ bool CTable::MoveRow(int32 iFrom, int32 iTo)
 		return true;
 	}
 	EndEdit(true);
+	ClearMarks();
 	iSelected = GetSelectedRow();
 	iColumn = miSelectedColumn;
 	aszRow.Init();
@@ -603,6 +641,7 @@ bool CTable::MoveRow(int32 iFrom, int32 iTo)
 void CTable::RemoveAllRows(void)
 {
 	EndEdit(false);
+	ClearMarks();
 	maszCells.ReInit();
 	maiCellEditable.ReInit();
 	Rebuild();
@@ -684,6 +723,81 @@ bool CTable::CanEdit(int32 iRow, int32 iColumn) { return IsCellEditable(iRow, iC
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A text or choice cell shows szShown in the font until ClearMarks, or
+// until rows are added, taken out or moved.  Its own text isn't changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTable::MarkCell(int32 iRow, int32 iColumn, const char* szShown, Ptr<CFont> pFont)
+{
+	size	i;
+
+	if ((iRow >= 0) && (iRow < NumRows()) && (iColumn >= 0) && (iColumn < NumColumns()) && (GetColumnKind(iColumn) != TCK_Tick))
+	{
+		for (i = maszMarks.NumElements(); i < maszCells.NumElements(); i++)
+		{
+			maszMarks.Add("");
+			maMarkFonts.Add(Ptr<CFont>());
+		}
+		maszMarks.Get(CellIndex(iRow, iColumn))->Set(szShown);
+		maMarkFonts.Set(CellIndex(iRow, iColumn), pFont);
+		UpdateCell(iRow, iColumn);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTable::ClearMarks(void)
+{
+	CArrayInt	aiMarked;
+	size		i;
+
+	aiMarked.Init();
+	for (i = 0; i < maszMarks.NumElements(); i++)
+	{
+		if (maMarkFonts.Get(i).IsNotNull())
+		{
+			aiMarked.Add((int)i);
+		}
+	}
+	maszMarks.ReInit();
+	maMarkFonts.RemoveAll();
+	for (i = 0; i < aiMarked.NumElements(); i++)
+	{
+		UpdateCell(aiMarked.GetValue(i) / NumColumns(), aiMarked.GetValue(i) % NumColumns());
+	}
+	aiMarked.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTable::IsCellMarked(int32 iRow, int32 iColumn)
+{
+	size	uiCell;
+
+	uiCell = CellIndex(iRow, iColumn);
+	return (uiCell < maszMarks.NumElements()) && maMarkFonts.Get(uiCell).IsNotNull();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cell's mark if it is marked, else its text.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CTable::GetShownText(int32 iRow, int32 iColumn)
+{
+	return IsCellMarked(iRow, iColumn) ? maszMarks.GetText(CellIndex(iRow, iColumn)) : GetCellText(iRow, iColumn);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What shows a cell: a label in its padding, or a check box in the
 // middle of its own.  It is at least as wide as its column's caption (and
 // as the column's width in characters, if it was given one), so a column
@@ -700,7 +814,7 @@ Ptr<CComponent> CTable::CreateCell(int32 iRow, int32 iColumn)
 	if (GetColumnKind(iColumn) != TCK_Tick)
 	{
 		pPadding->SetInsets(TABLE_CELL_PADDING_Y, mpTheme->GetMetric(TM_FieldPaddingX), TABLE_CELL_PADDING_Y, mpTheme->GetMetric(TM_FieldPaddingX));
-		pLabel = OTMalloc<CLabel>(mpWindow, mpTheme->GetFont(), GetCellText(iRow, iColumn));
+		pLabel = OTMalloc<CLabel>(mpWindow, mpTheme->GetFont(), "");
 		pLabel->SetAlignment(CSH_Left, CSV_Center);
 		pPadding->AddComponent(pLabel);
 	}
@@ -714,7 +828,9 @@ Ptr<CComponent> CTable::CreateCell(int32 iRow, int32 iColumn)
 // What shows a cell made to show what the cell has now: its label's
 // text; or its check box, which a tick that can't be changed and isn't
 // ticked hasn't (a cell that has no tick to give is empty).  Its width is
-// what it needs, or its caption's if that is more.
+// what it needs, or its caption's if that is more.  One in a weighted
+// column has its caption's: the column takes its share, and a long text
+// doesn't push the others out.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTable::FillCell(Ptr<CComponent> pCell, int32 iRow, int32 iColumn)
@@ -736,17 +852,18 @@ void CTable::FillCell(Ptr<CComponent> pCell, int32 iRow, int32 iColumn)
 	}
 	else
 	{
-		((Ptr<CLabel>)pCell->GetComponent(0))->SetText(GetCellText(iRow, iColumn));
+		((Ptr<CLabel>)pCell->GetComponent(0))->SetFontAndText(IsCellMarked(iRow, iColumn) ? maMarkFonts.Get(CellIndex(iRow, iColumn)) : mpTheme->GetFont(), GetShownText(iRow, iColumn));
 	}
 
 	pCell->SetDesiredSize(-1, -1);
+	((Ptr<CFillContainer>)pCell)->SetRequiredSize();
 	iNeeded = ((Ptr<CFillContainer>)pCell)->GetRequiredSize().x;
 	iWidth = CContainer::GetMeasuredSize(maHeaders.Get((size)iColumn)).x;
 	if (maiColumnWidths.GetValue((size)iColumn) * (int32)mpTheme->GetFont()->GetAverageWidth() + 2 * mpTheme->GetMetric(TM_FieldPaddingX) > iWidth)
 	{
 		iWidth = maiColumnWidths.GetValue((size)iColumn) * (int32)mpTheme->GetFont()->GetAverageWidth() + 2 * mpTheme->GetMetric(TM_FieldPaddingX);
 	}
-	pCell->SetDesiredSize((iNeeded > iWidth) ? iNeeded : iWidth, (GetColumnKind(iColumn) == TCK_Tick) ? GetRowHeight() : -1);
+	pCell->SetDesiredSize(((iNeeded > iWidth) && (maiWeights.GetValue((size)iColumn) == 0)) ? iNeeded : iWidth, (GetColumnKind(iColumn) == TCK_Tick) ? GetRowHeight() : -1);
 }
 
 
@@ -775,16 +892,27 @@ void CTable::UpdateCell(int32 iRow, int32 iColumn)
 //////////////////////////////////////////////////////////////////////////
 void CTable::Rebuild(void)
 {
+	miChoiceRow = -1;
+	miChoiceColumn = -1;
+	mpList->RemoveAllComponents();
+	maCells.RemoveAll();
+	CreateRows(0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The list's rows from iFirst on, which it hasn't yet.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTable::CreateRows(int32 iFirst)
+{
 	Ptr<CComponent>	pCell;
 	int32			iRow;
 	int32			i;
 	int32			j;
 
-	miChoiceRow = -1;
-	miChoiceColumn = -1;
-	mpList->RemoveAllComponents();
-	maCells.RemoveAll();
-	for (i = 0; i < NumRows(); i++)
+	for (i = iFirst; i < NumRows(); i++)
 	{
 		iRow = mpList->AddRow();
 		for (j = 0; j < NumColumns(); j++)
@@ -835,7 +963,8 @@ void CTable::FieldEnded(CCellField* pcField, int32 iEnd)
 //////////////////////////////////////////////////////////////////////////
 bool CTable::SelectCell(int32 iRow, int32 iColumn)
 {
-	bool	bColumn;
+	CInt32Rect	cCell;
+	bool		bColumn;
 
 	if ((iRow < 0) || (iRow >= NumRows()) || (iColumn < 0) || (iColumn >= NumColumns()))
 	{
@@ -854,6 +983,10 @@ bool CTable::SelectCell(int32 iRow, int32 iColumn)
 		mcSelectionChanged.Call(this);
 	}
 	mpList->ShowRow(iRow);
+	if ((mpScroll->GetPolicy(SBO_Horizontal) != SPP_Never) && GetCellBounds(iRow, iColumn, &cCell))
+	{
+		mpScroll->ScrollToShow(&cCell);
+	}
 	return true;
 }
 
@@ -865,6 +998,7 @@ Ptr<CCellField> CTable::GetEditField(void) const { return mpField; }
 Ptr<CTableCombo> CTable::GetEditCombo(void) const { return mpCombo; }
 Ptr<CTableList> CTable::GetList(void) const { return mpList; }
 Ptr<CScrollPane> CTable::GetScrollPane(void) const { return mpScroll; }
+void CTable::SetScrollsSideways(bool bScrollsSideways) { mpScroll->SetPolicy(SBO_Horizontal, bScrollsSideways ? SPP_AsNeeded : SPP_Never); }
 void CTable::SetRowsMovable(bool bRowsMovable) { mbRowsMovable = bRowsMovable; }
 CComponentEvent<CTable>* CTable::GetChangeEvent(void) { return &mcChanged; }
 CComponentEvent<CTable>* CTable::GetSelectionEvent(void) { return &mcSelectionChanged; }
