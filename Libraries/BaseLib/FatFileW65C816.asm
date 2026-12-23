@@ -359,6 +359,14 @@ InitClear:
 		iny
 		iny
 		sta [[D + F_THIS]:24 + Y]
+		; No cache until Open makes it: Close kills it, opened or not.
+		ldy CFatFile_mcCache + SIZEOF_CFatClusterCache - 2
+InitClearCache:
+		sta [[D + F_THIS]:24 + Y]
+		dey
+		dey
+		cpy CFatFile_mcCache
+		bcs InitClearCache
 		jmp Leave
 
 

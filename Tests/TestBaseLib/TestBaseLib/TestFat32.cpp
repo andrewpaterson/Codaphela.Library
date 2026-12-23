@@ -2355,6 +2355,48 @@ void TestFat32Close(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file whose cache's buffer the test can see.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestFatFileCache : public CFatFile
+{
+public:
+	uint8*	GetBuffer(void) { return mcCache.GetCache(); }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file that was never opened closes, whatever its memory held before Init:
+// it has no cache, and Close frees nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat32CloseNeverOpened(void)
+{
+	CFatTestDrive		cMemoryDrive;
+	CFatVolume			cVolume;
+	CTestFatFileCache	cFatFile;
+
+	AssertTrue(cMemoryDrive.InitImage("Input" _FS_ "Fat32" _FS_ "ComplexDisk.img"));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cMemoryDrive));
+
+	memset((void*)&cFatFile, 0xA5, sizeof(CTestFatFileCache));
+	cFatFile.Init(&cVolume);
+	AssertTrue(cFatFile.GetBuffer() == NULL);
+	AssertInt(FAT_INVALID_HANDLE, cFatFile.Close());
+	AssertInt(FAT_INVALID_HANDLE, cFatFile.Close());
+
+	AssertInt(FAT_SUCCESS, cFatFile.Open("\\Pico\\LCDBusReader\\src\\SDCard.cpp", FAT_FILE_ACCESS_READ));
+	AssertInt(44000, cFatFile.Size());
+	AssertInt(FAT_SUCCESS, cFatFile.Close());
+
+	cVolume.Unmount();
+	cMemoryDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFat32TruncateToSmall(void)
@@ -2985,6 +3027,7 @@ void TestFat32(void)
 	TestFat32WriteLargerThanOneClusterAppend();
 	TestFat32WriteLargerThanOneClusterOverwrite();
 	TestFat32Close();
+	TestFat32CloseNeverOpened();
 	TestFat32OpenOverwrite();
 	TestFat32TruncateToSmall();
 	TestFat32TruncateToZero();

@@ -41,6 +41,7 @@ void CFatFile::Init(CFatVolume* pcVolume) noexcept
 {
 	memset(&msFile, 0, sizeof(SFatFile));
 	mpcVolume = pcVolume;
+	memset((void*)&mcCache, 0, sizeof(CFatClusterCache));	//None until Open makes it: Close kills it, opened or not.
 	mpuiCache = NULL;
 }
 
