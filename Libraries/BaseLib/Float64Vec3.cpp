@@ -305,6 +305,7 @@ SFloat64Vec3* Float64Vec3TransformCoord(SFloat64Vec3* psOut, SFloat64Vec3* psV, 
 	float64	y;
 	float64	z;
 
+	//noinspection DuplicatedCode: each vector type has its transforms written out, as the types share no base.
 	x = psV->x;
 	y = psV->y;
 	z = psV->z;
@@ -326,6 +327,7 @@ SFloat64Vec3* Float64Vec3TransformNormal(SFloat64Vec3* psOut, SFloat64Vec3* psV,
 	float64	y;
 	float64	z;
 
+	//noinspection DuplicatedCode: each vector type has its transforms written out, as the types share no base.
 	x = psV->x;
 	y = psV->y;
 	z = psV->z;

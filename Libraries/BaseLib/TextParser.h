@@ -166,6 +166,7 @@ public:
 	void			GetLineLocationMarkerString(CChars* pszDest);
 
 protected:
+	//noinspection LongParameterList: the public GetDigits with one more answer, which only GetFloat asks for.
 	ETristate	GetDigits(uint64* pulli, int16* piSign, uint16* puiNumDigits, uint16* puiNumDropped, bool bSkipWhitespace, bool bTestSign, uint16 uiBase, uint16 uiAllowedSeparator);
 	ETristate	ReadInto(TextParserParseString fParse, char* szDest, size uiSize, size* piLength, bool bSkipWhitespace);
 	ETristate	GetLongest(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace, bool bIdentifier);

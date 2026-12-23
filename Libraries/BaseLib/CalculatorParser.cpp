@@ -317,6 +317,7 @@ bool CCalculatorParser::Assignment(void)
 // Counts an operator or a pair of parentheses.  One too many is an error.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: an error message made and set, as the others are; what each tests differs.
 bool CCalculatorParser::CountOperator(void)
 {
 	CChars	sz;

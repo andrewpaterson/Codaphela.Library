@@ -166,6 +166,7 @@ SVec2<M, N>& SVec2<M, N>::operator /= (M f)
 	//One over a whole number is 0 as a whole number.
 	if ((M)0.5f == (M)0)
 	{
+		//noinspection RepeatedExpression: how each size of vector divides; they share no base.
 		x /= f;
 		y /= f;
 	}

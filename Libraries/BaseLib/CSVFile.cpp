@@ -162,6 +162,7 @@ bool CCSVFile::ReadPart(char* szPart, size* puiLength, bool* pbLineEnd)
 	lsize		uiNewLine;
 
 	iPosition = mcFile.GetFilePos();
+	//noinspection SupersededCall: ReadData fails when there are fewer bytes than asked for, as at the end of a file.
 	uiBytesRead = mcFile.Read(szPart, 1, CSV_FILE_LINE_BUFFER_LENGTH);
 	if (uiBytesRead == 0)
 	{

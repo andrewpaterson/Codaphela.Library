@@ -541,6 +541,7 @@ bool CMapBlock::ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCo
 		return false;
 	}
 
+	//noinspection UndescribedMethod: ArrayBlockSorted.md has its section.
 	bResult = mapArray.ReadHeader(pcMalloc, pcFileReader, fKeyCompare ? &CompareMNode : &CompareMNodeKey, ARRAY_FILE_POINTER_SIZE, sizeof(SMNode*));
 	if (!bResult)
 	{

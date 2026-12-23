@@ -65,6 +65,7 @@ void TestFloat64Vec4TransformInPlace(void)
 
 	//A quarter turn about z, then (10, 20, 30) along.
 	Double4x4Identity(&sMatrix);
+	//noinspection DuplicatedCode: the same matrix, of each type of vector.
 	sMatrix.x.x = 0.0f;
 	sMatrix.x.y = 1.0f;
 	sMatrix.y.x = -1.0f;

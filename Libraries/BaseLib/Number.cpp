@@ -3126,6 +3126,7 @@ void CNumber::PrivateInversePower(uint32 uiExponent, CNumber* pcExponent)
 
 	bBelowOne = GetFirstNonZeroDigit() < 0;
 	iDecimals = (int16)(miMaxDecimals + (bBelowOne ? miMaxWholeNumbers : 0) + 3);
+	//noinspection RepeatedExpression: a scratch number is taken and given back in the function that uses it.
 	pcPower = gcNumberControl.Add(miMaxWholeNumbers, iDecimals);
 	pcPower->Init(this, miMaxWholeNumbers, iDecimals);
 	if (bBelowOne)
@@ -3146,6 +3147,7 @@ void CNumber::PrivateInversePower(uint32 uiExponent, CNumber* pcExponent)
 			pcPower->Inverse();
 		}
 	}
+	//noinspection RepeatedExpression: a scratch number is taken and given back in the function that uses it.
 	Init(pcPower, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove();
 }

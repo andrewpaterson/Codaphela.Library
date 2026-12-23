@@ -318,6 +318,7 @@ SFloat32Vec4* Float32Vec4TransformCoord(SFloat32Vec4* psOut, SFloat32Vec4* psV, 
 	float32	z;
 	float32	w;
 
+	//noinspection DuplicatedCode: each vector type has its transforms written out, as the types share no base.
 	x = psV->x;
 	y = psV->y;
 	z = psV->z;
@@ -341,6 +342,7 @@ SFloat32Vec4* Float32Vec4TransformNormal(SFloat32Vec4* psOut, SFloat32Vec4* psV,
 	float32	y;
 	float32	z;
 
+	//noinspection DuplicatedCode: each vector type has its transforms written out, as the types share no base.
 	x = psV->x;
 	y = psV->y;
 	z = psV->z;

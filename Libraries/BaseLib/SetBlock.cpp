@@ -435,6 +435,7 @@ bool CSetBlock::ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompa
 		return false;
 	}
 
+	//noinspection UndescribedMethod: ArrayBlockSorted.md has its section.
 	bResult = mapArray.ReadHeader(pcMalloc, pcFileReader, fCompare ? &CompareSNode : &CompareSNodeData, ARRAY_FILE_POINTER_SIZE, sizeof(SSNode*));
 	if (!bResult)
 	{
