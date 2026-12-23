@@ -57,7 +57,7 @@ enum EFractalNoise
 float32	FractalNoise(EFractalNoise eKind, SFloat32Vec3* psPosition, uint32 uiSeed, size uiOctaves, float32 fWidth, SFloat32Vec3* psGradient = NULL);
 
 
-//Worley's cellular noise (1996): one point somewhere in each lattice cube, and how far the nearest of them are.
+//Worley's cellular noise at a point: how far the two nearest points are.
 struct SCellularNoise
 {
 	float32	fNearest;	//To the nearest point (F1): 0 at it, rising to the cell's edge.  Pebbles, scales.

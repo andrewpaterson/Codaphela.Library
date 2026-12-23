@@ -37,6 +37,7 @@ typedef CArrayTemplatePtr<CAbstractFile> CArrayFile;
 
 
 class CAbstractFile;
+//Writes messages to a log file, the console and any other file added.
 //Design page: Docs/libraries/baselib/errors.md
 class CLogger
 {

@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Socket.h"
 
 
+//A TCP connection made to a server by name and port.
 class CConnectSocket : public CSocket
 {
 protected:

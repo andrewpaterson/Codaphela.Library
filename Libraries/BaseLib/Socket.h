@@ -38,6 +38,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define SOCKET_WAIT_ERROR		-1
 
 
+//A TCP connection: blocking sends and receives of bytes.
 //Design page: Docs/libraries/baselib/platform.md
 class CSocket
 {

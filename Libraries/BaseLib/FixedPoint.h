@@ -39,12 +39,7 @@ int32	FixedFromFloat(float32 f, int iFractionBits);
 int32	FloatToIntScaled(float32 f, int32 iScale);
 
 
-//A fixed point number whose format is part of its type, so that formats can't be mixed by mistake.  M holds the value
-//and N is what a multiply widens to, as in SVec2, SVec3 and SVec4.  Values are only made and converted by name.
-//
-//Multiplying never loses bits: the result is an N holding the fractions of both operands, which must be the same
-//width.  Dividing by another fixed point number takes its fraction bits away.  To changes format rounding to the nearest
-//and ToFloor rounding down.
+//A fixed point number whose format is part of its type.
 template<class M, class N, int BITS>
 class SFixed
 {

@@ -41,6 +41,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define NUMBER_NOT_A_NUMBER "nan"
 
 
+//A CNumber's header: its precision, where its digits are and its flags.
 class CNumberDetail
 {
 protected:
@@ -62,6 +63,7 @@ protected:
 
 
 class CNumberControl;
+//A decimal number of fixed precision, kept in packed BCD.
 //Design page: Docs/libraries/baselib/numbers-and-lines.md
 class CNumber : public CNumberDetail
 {

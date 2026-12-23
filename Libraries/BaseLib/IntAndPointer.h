@@ -3,6 +3,7 @@
 #include "PrimitiveTypes.h"
 
 
+//A pointer and a number saying what it points at.
 struct SIntAndPointer
 {
 	void*	pvData;
@@ -10,6 +11,7 @@ struct SIntAndPointer
 };
 
 
+//An SIntAndPointer with a name.
 struct SNameIntAndPointer : SIntAndPointer
 {
 	char*	szName;

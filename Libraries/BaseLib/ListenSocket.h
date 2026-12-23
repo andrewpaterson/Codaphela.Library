@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Socket.h"
 
 
+//A TCP socket that waits for connections on a port.
 class CListenSocket : public CSocket
 {
 protected:

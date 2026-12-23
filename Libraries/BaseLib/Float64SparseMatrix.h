@@ -25,11 +25,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Float64SkylineMatrix.h"
 
 
-//A matrix most of whose numbers are zero, held as the others (its entries): each one's row, column and value, added in any
-//order.  Two entries at one place add.  Multiplying by it or its transpose looks at each entry once.
-//
-//It's for linear least squares problems too big to solve directly (LSCM's unknowns are a chart's UVs).  Float64
-//throughout, as a big system's sums lose float32's precision.
+//A matrix most of whose numbers are zero, held as its entries.
 class CFloat64SparseMatrix
 {
 public:
@@ -73,8 +69,7 @@ int		Float64SparseLeastSquares(CFloat64SparseMatrix* pcA, float64* pafX, float64
 //unknowns.  pafX gets the answer.  False if A's columns aren't independent.
 bool	Float64SparseLeastSquaresDirect(CFloat64SparseMatrix* pcA, float64* pafX, float64* pafB);
 
-//The same, factored once by Init (false if A's columns aren't independent) for Solve to answer for any b: A is kept, and mustn't
-//change or go before Kill.
+//A least squares problem factored once, to solve for many right sides.
 class CFloat64SparseLeastSquares
 {
 public:

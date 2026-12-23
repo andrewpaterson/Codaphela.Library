@@ -7,7 +7,7 @@
 #define MUTEX_HANDLE_SIZE		48
 
 
-//A mutex between the threads of one process.  It is not recursive.  Readers that may share a lock use a CSharedMutex.
+//A mutex between the threads of one process, which is not recursive.
 //Facility: Threads and jobs
 //Design page: Docs/libraries/baselib/platform.md
 class CMutex

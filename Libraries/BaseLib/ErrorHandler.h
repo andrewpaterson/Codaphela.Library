@@ -28,6 +28,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 class CChars;
+//Keeps the first fatal error's message for the program to show its user.
 //Design page: Docs/libraries/baselib/errors.md
 class CUserError
 {

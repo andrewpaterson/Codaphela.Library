@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class CChars;
 
 
+//A GUID in Windows' layout, read from text in three forms.
 class CGuidClass
 {
 public:

@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Chars.h"
 
 
+//A date and the nanoseconds since its midnight.
 class CDateTime
 {
 NAMED_CLASS(CDateTime)

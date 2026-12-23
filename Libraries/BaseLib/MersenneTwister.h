@@ -7,8 +7,7 @@
 #define MERSENNE_TWISTER_DEFAULT_SEED	5489
 
 
-//MT19937 32 bit Mersenne Twister.  Unlike CRandom (std::mt19937 with std::uniform_int_distribution)
-//the mapping onto a range is not implementation defined so a seed gives the same sequence on all platforms.
+//MT19937, the 32 bit Mersenne Twister: a seed gives the same numbers anywhere.
 class CMersenneTwister
 {
 private:

@@ -3410,6 +3410,12 @@
     <None Include="CodabaseVersions.md">
       <Filter>Source\Database\Codabase</Filter>
     </None>
+    <None Include="ConditionVariable.md">
+      <Filter>Source\Thread\Synchronisation</Filter>
+    </None>
+    <None Include="ConnectSocket.md">
+      <Filter>Source\Socket</Filter>
+    </None>
     <None Include="Constructable.md">
       <Filter>Source\Constructor</Filter>
     </None>
@@ -3434,6 +3440,9 @@
     <None Include="DataConnection.md">
       <Filter>Source\Database</Filter>
     </None>
+    <None Include="DataFree.md">
+      <Filter>Source\Data</Filter>
+    </None>
     <None Include="DataIO.md">
       <Filter>Source\Data\Types\File</Filter>
     </None>
@@ -3451,6 +3460,12 @@
     </None>
     <None Include="DataTypesIO.md">
       <Filter>Source\Data\Types\File</Filter>
+    </None>
+    <None Include="Date.md">
+      <Filter>Source\Data\Time</Filter>
+    </None>
+    <None Include="DateTime.md">
+      <Filter>Source\Data\Time</Filter>
     </None>
     <None Include="DebugOutputFile.md">
       <Filter>Source\File\Chains</Filter>
@@ -3472,6 +3487,9 @@
     </None>
     <None Include="DurableSet.md">
       <Filter>Source\File\Durable</Filter>
+    </None>
+    <None Include="ErrorHandler.md">
+      <Filter>Source\Error</Filter>
     </None>
     <None Include="FatAbstractFile.md">
       <Filter>Source\FileSystem\Fat32</Filter>
@@ -3554,6 +3572,9 @@
     <None Include="FileWriter.md">
       <Filter>Source\File\IO</Filter>
     </None>
+    <None Include="FixedPoint.md">
+      <Filter>Source\Math\Primitive</Filter>
+    </None>
     <None Include="Float32Bounds.md">
       <Filter>Source\Data\Geometric\Shape</Filter>
     </None>
@@ -3587,6 +3608,12 @@
     <None Include="Float4x4.md">
       <Filter>Source\Data\Geometric\Matrix</Filter>
     </None>
+    <None Include="Float64SkylineMatrix.md">
+      <Filter>Source\Math</Filter>
+    </None>
+    <None Include="Float64SparseMatrix.md">
+      <Filter>Source\Math</Filter>
+    </None>
     <None Include="Float64Vec2.md">
       <Filter>Source\Data\Geometric\Vector2</Filter>
     </None>
@@ -3610,6 +3637,9 @@
     </None>
     <None Include="GlobalMemoryAllocator.md">
       <Filter>Source\Memory\Manager\Allocator</Filter>
+    </None>
+    <None Include="GuidClass.md">
+      <Filter>Source\Data\Guid</Filter>
     </None>
     <None Include="HashBlock.md">
       <Filter>Source\Data\Map\Hash</Filter>
@@ -3803,6 +3833,9 @@
     <None Include="Int64Vec4.md">
       <Filter>Source\Data\Geometric\Vector4</Filter>
     </None>
+    <None Include="IntAndPointer.md">
+      <Filter>Source\Data\Primitive</Filter>
+    </None>
     <None Include="IntelHex.md">
       <Filter>Source\File\Text</Filter>
     </None>
@@ -3814,6 +3847,9 @@
     </None>
     <None Include="IntVec4.md">
       <Filter>Source\Data\Geometric\Vector4</Filter>
+    </None>
+    <None Include="Jobs.md">
+      <Filter>Source\Thread</Filter>
     </None>
     <None Include="Killable.md">
       <Filter>Source\Constructor</Filter>
@@ -3833,6 +3869,9 @@
     <None Include="LinePositionCache.md">
       <Filter>Source\Data\Geometric\Line</Filter>
     </None>
+    <None Include="ListenSocket.md">
+      <Filter>Source\Socket</Filter>
+    </None>
     <None Include="ListTemplateMinimal.md">
       <Filter>Source\Data\List\Minimal</Filter>
     </None>
@@ -3842,11 +3881,17 @@
     <None Include="LockManager.md">
       <Filter>Source\Database\Codabase</Filter>
     </None>
+    <None Include="LogConfig.md">
+      <Filter>Source\Error</Filter>
+    </None>
     <None Include="LogFile.md">
       <Filter>Source\File\Log</Filter>
     </None>
     <None Include="LogFileCommands.md">
       <Filter>Source\File\Log</Filter>
+    </None>
+    <None Include="Logger.md">
+      <Filter>Source\Error</Filter>
     </None>
     <None Include="LogToMemory.md">
       <Filter>Source\Error</Filter>
@@ -3929,6 +3974,12 @@
     <None Include="MemoryStackExtended.md">
       <Filter>Source\Memory\Stack</Filter>
     </None>
+    <None Include="MersenneTwister.md">
+      <Filter>Source\Math\Random</Filter>
+    </None>
+    <None Include="Mutex.md">
+      <Filter>Source\Thread\Synchronisation</Filter>
+    </None>
     <None Include="NaiveFile.md">
       <Filter>Source\File\Naive</Filter>
     </None>
@@ -3944,8 +3995,20 @@
     <None Include="NamedIndexesConfig.md">
       <Filter>Source\File\Indexed\Named\Config</Filter>
     </None>
+    <None Include="NativeThread.md">
+      <Filter>Source\Thread</Filter>
+    </None>
+    <None Include="Noise.md">
+      <Filter>Source\Math</Filter>
+    </None>
     <None Include="NullAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
+    </None>
+    <None Include="Number.md">
+      <Filter>Source\Math\Number</Filter>
+    </None>
+    <None Include="NumberControl.md">
+      <Filter>Source\Math\Number</Filter>
     </None>
     <None Include="PackFile.md">
       <Filter>Source\File\Pack</Filter>
@@ -3986,6 +4049,9 @@
     <None Include="RecentFiles.md">
       <Filter>Source\File\XML</Filter>
     </None>
+    <None Include="RecursiveLock.md">
+      <Filter>Source\Thread\Synchronisation</Filter>
+    </None>
     <None Include="Refered.md">
       <Filter>Source\Constructor</Filter>
     </None>
@@ -4016,11 +4082,20 @@
     <None Include="SharedLibrary.md">
       <Filter>Source\SharedLibrary</Filter>
     </None>
+    <None Include="SharedMutex.md">
+      <Filter>Source\Thread\Synchronisation</Filter>
+    </None>
     <None Include="SizeVec2.md">
       <Filter>Source\Data\Geometric\Vector2</Filter>
     </None>
     <None Include="SlabAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
+    </None>
+    <None Include="Socket.md">
+      <Filter>Source\Socket</Filter>
+    </None>
+    <None Include="SpinLock.md">
+      <Filter>Source\Thread\Synchronisation</Filter>
     </None>
     <None Include="StackMark.md">
       <Filter>Source\Memory\Stack</Filter>
@@ -4030,6 +4105,9 @@
     </None>
     <None Include="StdErrFile.md">
       <Filter>Source\File\Chains</Filter>
+    </None>
+    <None Include="StdRandom.md">
+      <Filter>Source\Math\Random</Filter>
     </None>
     <None Include="SystemAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
@@ -4054,6 +4132,9 @@
     </None>
     <None Include="ThreadMallocator.md">
       <Filter>Source\Memory\Mallocator</Filter>
+    </None>
+    <None Include="Timer.md">
+      <Filter>Source\Timer</Filter>
     </None>
     <None Include="TrackingAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
@@ -4099,6 +4180,9 @@
     </None>
     <None Include="Vec4.md">
       <Filter>Source\Data\Geometric\Vector4</Filter>
+    </None>
+    <None Include="WorkProgress.md">
+      <Filter>Source\Thread</Filter>
     </None>
     <None Include="WriteTransaction.md">
       <Filter>Source\Database\Codabase</Filter>

@@ -28,10 +28,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "SpinLock.h"
 
 
-//A lock the thread that holds it may take again: what guards something whose work calls back into itself (a logger
-//whose outputs log, an object system whose objects free objects).  It is LOCK (a CMutex or a CSpinLock, whichever
-//suits how long it is held) with the thread that holds it and how many times.  Each Lock is undone by an Unlock, by
-//the same thread.
+//A lock the thread that holds it may take again.
 //Design page: Docs/libraries/baselib/platform.md
 template<class LOCK>
 class CRecursiveLock

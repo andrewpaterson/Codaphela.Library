@@ -32,6 +32,7 @@ enum EDateRounding
 };
 
 
+//A calendar date: a year, a month and a day in four bytes.
 class CDate
 {
 NAMED_CLASS(CDate)

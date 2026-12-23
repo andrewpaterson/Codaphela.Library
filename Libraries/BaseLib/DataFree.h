@@ -2,7 +2,7 @@
 #define __DATA_FREE_H__
 
 
-//What a container calls on an element's data as the element is freed: for values that own memory of their own.
+//What a collection calls on an element's data as the element is freed.
 class CDataFree
 {
 public:

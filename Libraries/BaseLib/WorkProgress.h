@@ -26,14 +26,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #define WORK_PROGRESS_WHOLE		10000	//All of it.
 
 
-//How far along some work is, told by whoever does it in a word that whoever shows it reads when it likes, on another
-//thread too (AtomicLoadShort): 0 to WORK_PROGRESS_WHOLE.
-//
-//Work made of parts gives each a progress of its own, a share of its whole (Init with the whole's), as it comes to it:
-//what came before is then done.  So a function that takes a CWorkProgress* steps through its own work and needn't know
-//what it is a part of.  One that was given NULL, and its parts, tell no one, so the pointer is passed on unchecked.
-//
-//A Step is a multiply and a divide and a few tests: where that shows beside a loop's own work, step every 16th time.
+//How far along some work is, told in a word another thread may read.
 //Design page: Docs/libraries/baselib/platform.md
 class CWorkProgress
 {

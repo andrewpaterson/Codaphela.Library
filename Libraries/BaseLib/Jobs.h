@@ -27,12 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 typedef void (*JobFunction)(void* pvData);
 
 
-//Runs jobs: each job's function is called once with its data.  Jobs may run at the same time as each other and as
-//the caller, on other threads, but they start in the order Run was given them.  Wait returns when every job given
-//so far has finished.
-//
-//CSerialJobs runs each job at once, on the caller's thread (as on the 65C64 and the W65C816, which run one
-//thread).  ThreadLib's CWorkerThreadJobs runs them on a pool of threads.
+//Runs jobs, each a function called once with its data.
 //Facility: Threads and jobs
 //Design page: Docs/libraries/baselib/platform.md
 class CJobs
@@ -44,6 +39,7 @@ public:
 };
 
 
+//Runs each job at once, on the caller's thread.
 class CSerialJobs : public CJobs
 {
 public:

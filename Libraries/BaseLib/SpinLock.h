@@ -25,13 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Atomic.h"
 
 
-//A lock for work that takes a few instructions (a list changed, a count read): a thread that finds it held waits by
-//trying again, not by sleeping, because by the time it had gone to sleep the lock would be free.  If the wait goes on
-//(the holder was switched out) it gives up the rest of its time slice each try.  A CMutex put to that use spends
-//microseconds sleeping and waking for every few nanoseconds of work.  Not for anything that blocks or runs long while
-//holding it.  It is not recursive (CRecursiveSpinLock is).
-//
-//All zeros is unlocked, so one in static memory is ready before anything has run, without Init.
+//A lock for a few instructions' work, which a waiter spins on.
 //Design page: Docs/libraries/baselib/platform.md
 class CSpinLock
 {

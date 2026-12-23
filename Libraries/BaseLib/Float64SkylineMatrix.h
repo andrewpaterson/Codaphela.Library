@@ -24,10 +24,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ArrayFloat64.h"
 
 
-//A symmetric matrix held as its lower triangle's envelope (its skyline): each row from its first column that may not be zero
-//to the diagonal, the rows end to end.  Cholesky factoring (A = L L') fills nothing outside the envelope, so a matrix whose
-//entries keep near its diagonal (its unknowns numbered so, as reverse Cuthill-McKee does) factors in about its size times its
-//envelope's width squared, and then solves exactly.
+//A symmetric matrix held as its lower triangle's envelope, for Cholesky.
 class CFloat64SkylineMatrix
 {
 public:

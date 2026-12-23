@@ -8,6 +8,7 @@
 #define CONDITION_VARIABLE_HANDLE_SIZE		64
 
 
+//What a thread waits on, with a CMutex, until another thread wakes it.
 //Facility: Threads and jobs
 //Design page: Docs/libraries/baselib/platform.md
 class CConditionVariable
