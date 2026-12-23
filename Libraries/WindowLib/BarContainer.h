@@ -65,6 +65,7 @@ public:
 	Ptr<CComponent>		GetItem(size uiIndex);
 	size				NumShown(void) const;
 	bool				IsOverflowing(void);
+	int32				GetFullLength(void);
 
 	void				SetRequiredSize(void) override;
 	void				Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;

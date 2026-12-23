@@ -43,7 +43,11 @@ public:
 	Ptr<CTextField>		GetFileName(void) { return mpFileName; }
 	Ptr<CComboBox>		GetFileType(void) { return mpFileType; }
 	Ptr<CComboBox>		GetLookIn(void) { return mpLookIn; }
+	Ptr<CButton>		GetBack(void) { return mpBack; }
 	Ptr<CButton>		GetUp(void) { return mpUp; }
+	Ptr<CToolbar>		GetToolbar(void) { return mpToolbar; }
+	size				NumBack(void) { return maszBack.NumElements(); }
+	void				LayoutDialog(int32 iWidth, int32 iHeight) { mpDialog->GetWindow()->GetContainer()->Layout(SInt32Vec2(0, 0), SInt32Vec2(iWidth, iHeight)); }
 	Ptr<CWindow>		GetDialogWindow(void) { return mpDialog->GetWindow(); }
 	Ptr<CButton>		GetNewFolder(void) { return mpNewFolder; }
 	size				NumPosted(void) { return mpDialog->GetWindow()->NumPosted(); }  //New Folder, a replace or a delete waiting.
@@ -179,6 +183,8 @@ void TestFileChooserBrowse(void)
 		Ptr<CWindowTheme>			pTheme;  //The look only points to it.
 		Ptr<CTestFileChooser>		pChooser;
 		CChars						szDesktop;
+		CChars						szGone;
+		int32						iWidth;
 		int32						iRow;
 		CArrayChars					aszRoots;
 		CChars						szRoot;
@@ -345,6 +351,49 @@ void TestFileChooserBrowse(void)
 		pChooser->ItemActivated();
 		AssertString(szFullSub.Text(), pChooser->GetDirectory());
 
+		//Back shows the folders shown before, the latest first, with the one come from selected if it's in it; going back
+		//isn't somewhere to go back from, nor is showing the same folder again.  A folder that has gone is passed over.
+		while (pChooser->NumBack() > 0)
+		{
+			pChooser->GetBack()->Click();
+		}
+		AssertString(szFull.Text(), pChooser->GetDirectory());
+		AssertFalse(pChooser->GetBack()->GetCommand()->IsEnabled());
+		pChooser->GetBack()->Click();
+		AssertString(szFull.Text(), pChooser->GetDirectory());
+		pChooser->OpenFolder(szFull.Text());
+		AssertSize(0, pChooser->NumBack());
+		pChooser->OpenFolder(szFullSub.Text());
+		pChooser->GetUp()->Click();
+		AssertSize(2, pChooser->NumBack());
+		AssertTrue(pChooser->GetBack()->GetCommand()->IsEnabled());
+		pChooser->GetBack()->Click();
+		AssertString(szFullSub.Text(), pChooser->GetDirectory());
+		pChooser->GetBack()->Click();
+		AssertString(szFull.Text(), pChooser->GetDirectory());
+		AssertInt(0, pChooser->GetList()->GetSelected());
+		AssertSize(0, pChooser->NumBack());
+		szGone.Init(szDirectory);
+		cFileUtil.AppendToPath(&szGone, "Gone");
+		cFileUtil.MakeDir(szGone.Text());
+		pChooser->OpenFolder(szFullSub.Text());
+		AssertTrue(pChooser->OpenFolder(szGone.Text()));
+		pChooser->OpenFolder(szFull.Text());
+		cFileUtil.RemoveDir(szGone.Text());
+		szGone.Kill();
+		pChooser->GetBack()->Click();
+		AssertString(szFullSub.Text(), pChooser->GetDirectory());
+		AssertSize(1, pChooser->NumBack());
+
+		//Every button is on the toolbar, with no more button, as the chooser opens and as narrow as it goes, and Look In has
+		//room beside them.
+		pChooser->LayoutDialog(pTheme->GetMetric(TM_FileChooserWidth), pTheme->GetMetric(TM_FileChooserHeight));
+		AssertFalse(pChooser->GetToolbar()->IsOverflowing());
+		AssertTrue(pChooser->GetLookIn()->GetActualSize().x >= pTheme->GetMetric(TM_FileChooserWidth) / 4);
+		pChooser->LayoutDialog(pTheme->GetMetric(TM_FileChooserMinWidth), pTheme->GetMetric(TM_FileChooserMinHeight));
+		AssertFalse(pChooser->GetToolbar()->IsOverflowing());
+		AssertTrue(pChooser->GetLookIn()->GetActualSize().x >= 60);
+
 		//New Folder's dialog isn't shown from the click, which is input, but from a call posted to the chooser's window,
 		//which the chooser cancels as it goes.
 		AssertSize(0, pChooser->NumPosted());
@@ -392,6 +441,21 @@ void TestFileChooserBrowse(void)
 		AssertFalse(pChooser->Approve());
 		pChooser->GetFileName()->SetText("Nowhere");
 		AssertFalse(pChooser->Approve());
+		ORoot()->Remove(pChooser);
+		pChooser = NULL;
+
+		//On a screen as narrow as the HCP65's the buttons that don't fit are in the more menu, and Look In keeps its room.
+		iWidth = pTheme->GetMetric(TM_FileChooserWidth);
+		pTheme->SetMetric(TM_FileChooserWidth, 320);
+		pChooser = OTMallocHeldByRoot<CTestFileChooser>(pTestWindow, &sLook, "Open File", false, szStart, gasTestFileChooserTypes, 2, pFolderIcon, pFileIcon);
+		pChooser->LayoutDialog(320, 240);
+		pTheme->SetMetric(TM_FileChooserWidth, iWidth);
+		AssertTrue(pChooser->GetToolbar()->IsOverflowing());
+		AssertTrue(pChooser->GetToolbar()->NumShown() > 0);
+		AssertTrue(pChooser->GetLookIn()->GetActualSize().x >= 80);
+		pChooser->GetToolbar()->OpenMoreMenu();
+		AssertTrue(pChooser->GetToolbar()->GetMoreMenu()->NumItems() > 0);
+		pChooser->GetToolbar()->GetMoreMenu()->Close();
 		ORoot()->Remove(pChooser);
 		pChooser = NULL;
 

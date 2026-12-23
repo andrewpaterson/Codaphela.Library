@@ -302,6 +302,31 @@ int32 CBarContainer::GetLength(Ptr<CComponent> pComponent)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How long the bar must be for every item and the end gap to fit.  The
+// stretch needs nothing.  A bar with an overflow component asks for less
+// (SetRequiredSize), so what shows it in an unweighted cell gives it this
+// as its desired size.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CBarContainer::GetFullLength(void)
+{
+	size	i;
+	int32	iUsed;
+
+	iUsed = miEndGap;
+	for (i = 0; i < maItems.NumElements(); i++)
+	{
+		if (maItems.Get(i) != mpStretch)
+		{
+			iUsed += GetLength(maItems.Get(i));
+		}
+	}
+	return iUsed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How many items, from the first, go on a bar iLength long: every one if
 // they and the end gap fit, else those that fit with the overflow
 // component and the end gap.  The stretch needs nothing.
@@ -314,15 +339,7 @@ size CBarContainer::CountFitting(int32 iLength)
 	int32	iAvailable;
 	size	uiShown;
 
-	iUsed = miEndGap;
-	for (i = 0; i < maItems.NumElements(); i++)
-	{
-		if (maItems.Get(i) != mpStretch)
-		{
-			iUsed += GetLength(maItems.Get(i));
-		}
-	}
-	if (iUsed <= iLength)
+	if (GetFullLength() <= iLength)
 	{
 		return maItems.NumElements();
 	}

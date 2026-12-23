@@ -83,6 +83,7 @@ void CFileChooser::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* sz
 	mpFolderIcon = pFolderIcon;
 	mpFileIcon = pFileIcon;
 	mszDirectory.Init();
+	maszBack.Init();
 	maszLookIn.Init();
 	maszRows.Init();
 	miNumFolders = 0;
@@ -142,6 +143,9 @@ void CFileChooser::Class(void)
 	M_Pointer(mpReplaceDialog);
 	M_Pointer(mpDeleteDialog);
 	M_Pointer(mpLookIn);
+	M_Pointer(mpCommands);
+	M_Pointer(mpToolbar);
+	M_Pointer(mpBack);
 	M_Pointer(mpUp);
 	M_Pointer(mpHome);
 	M_Pointer(mpDesktop);
@@ -156,6 +160,7 @@ void CFileChooser::Class(void)
 	M_Pointer(mpFolderIcon);
 	M_Pointer(mpFileIcon);
 	U_String(mszDirectory);
+	U_Unknown(CArrayChars, maszBack);
 	U_Unknown(CArrayChars, maszLookIn);
 	U_Unknown(CArrayChars, maszRows);
 	U_Int32(miNumFolders);
@@ -194,17 +199,11 @@ void CFileChooser::Free(void)
 		mpList->GetSelectionEvent()->Remove(this);
 		mpList->GetActivationEvent()->Remove(this);
 	}
-	RemoveFromButton(mpUp);
-	RemoveFromButton(mpHome);
-	RemoveFromButton(mpDesktop);
-	RemoveFromButton(mpNewFolder);
-	RemoveFromButton(mpDelete);
-	RemoveFromButton(mpRefresh);
-	RemoveFromButton(mpShowHidden);
 
 	mszChosen.Kill();
 	maszRows.Kill();
 	maszLookIn.Kill();
+	maszBack.Kill();
 	mszDirectory.Kill();
 }
 
@@ -221,7 +220,6 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	SDialogLook*		psLook;
 	Ptr<CGridContainer>	pBody;
 	Ptr<CGridContainer>	pTop;
-	Ptr<CToolbar>		pToolbar;
 	Ptr<CLabel>			pLabel;
 	SInsets				sInsets;
 	int32				iLabelWidth;
@@ -248,10 +246,11 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	OTMallocHeld<CComboBox>(mpLookIn, pWindow, psLook->pcTheme);
 	mpLookIn->SetAlignment(CSH_Stretch, CSV_Center);
 	pTop->AddComponent(mpLookIn, 1, 0, 1, 1, 1, 0);
-	pToolbar = CreateToolbar();
-	pTop->AddComponent(pToolbar, 2, 0);
+	CreateToolbar();
+	SizeToolbar(iLabelWidth);
+	pTop->AddComponent(mpToolbar, 2, 0);
 	//A grid in a grid is the size it's given, not the size its parts need.
-	pTop->SetDesiredSize(-1, (mpLookIn->GetDesiredSize().y > pToolbar->GetDesiredSize().y) ? mpLookIn->GetDesiredSize().y : pToolbar->GetDesiredSize().y);
+	pTop->SetDesiredSize(-1, (mpLookIn->GetDesiredSize().y > mpToolbar->GetDesiredSize().y) ? mpLookIn->GetDesiredSize().y : mpToolbar->GetDesiredSize().y);
 	pBody->AddComponent(pTop, 0, iRow, 3, 1, 1, 0);
 	iRow++;
 
@@ -307,20 +306,16 @@ Ptr<CLabel> CFileChooser::CreateLabel(const char* szText, int32 iWidth)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A flat button on the toolbar with the theme's icon, that runs fRun; its
+// caption is its tool tip, and its item's in the more menu.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CButton> CFileChooser::CreateButton(Ptr<CToolbar> pToolbar, EThemeImage eIcon, const char* szToolTip)
+Ptr<CButton> CFileChooser::AddButton(const char* szName, const char* szCaption, EThemeImage eIcon, void(CFileChooser::*fRun)(void))
 {
-	Ptr<CButton>		pButton;
-	Ptr<CWindowTheme>	pTheme;
+	Ptr<CCommand>	pCommand;
 
-	pTheme = mpDialog->GetLook()->pcTheme;
-	pButton = OTMalloc<CButton>(mpDialog->GetWindow(), pTheme, BL_Flat, pTheme->GetImage(eIcon), (const char*)NULL);
-	pButton->SetPadding(0, 0);
-	pButton->SetAlignment(CSH_Center, CSV_Center);
-	pButton->SetToolTip(szToolTip);
-	pToolbar->Append(pButton);
-	return pButton;
+	pCommand = mpCommands->Add(szName, szCaption, "", mpDialog->GetLook()->pcTheme->GetImage(eIcon), this, fRun);
+	return mpToolbar->AddCommand(pCommand);
 }
 
 
@@ -331,40 +326,77 @@ Ptr<CButton> CFileChooser::CreateButton(Ptr<CToolbar> pToolbar, EThemeImage eIco
 // DesktopDirectory), as on the 65: they would do nothing.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CToolbar> CFileChooser::CreateToolbar(void)
+void CFileChooser::CreateToolbar(void)
 {
-	Ptr<CToolbar>	pToolbar;
-	CFileUtil		cFileUtil;
-	CChars			szFolder;
+	CFileUtil	cFileUtil;
+	CChars		szFolder;
 
-	pToolbar = OTMalloc<CToolbar>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, false);
-	mpUp = CreateButton(pToolbar, TI_ParentFolder, "Up One Level");
+	OTMallocHeld<CCommandSet>(mpCommands);
+	OTMallocHeld<CToolbar>(mpToolbar, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, false);
+	mpBack = AddButton("FileChooser.Back", "Back", TI_Back, &CFileChooser::GoBack);
+	mpBack->GetCommand()->SetEnabledCheck(this, &CFileChooser::CanGoBack);
+	mpUp = AddButton("FileChooser.Up", "Up One Level", TI_ParentFolder, &CFileChooser::GoUp);
+	mpUp->GetCommand()->SetEnabledCheck(this, &CFileChooser::CanGoUp);
 	szFolder.Init();
 	if (cFileUtil.HomeDirectory(&szFolder))
 	{
-		mpHome = CreateButton(pToolbar, TI_Home, "Home");
-		mpHome->GetClickEvent()->Add(this, &CFileChooser::GoHome);
+		mpHome = AddButton("FileChooser.Home", "Home", TI_Home, &CFileChooser::GoHome);
 	}
 	szFolder.Clear();
 	if (cFileUtil.DesktopDirectory(&szFolder))
 	{
-		mpDesktop = CreateButton(pToolbar, TI_Desktop, "Desktop");
-		mpDesktop->GetClickEvent()->Add(this, &CFileChooser::GoDesktop);
+		mpDesktop = AddButton("FileChooser.Desktop", "Desktop", TI_Desktop, &CFileChooser::GoDesktop);
 	}
 	szFolder.Kill();
-	pToolbar->AddSeparator();
-	mpNewFolder = CreateButton(pToolbar, TI_NewFolder, "New Folder");
-	mpDelete = CreateButton(pToolbar, TI_Delete, "Delete");
-	pToolbar->AddSeparator();
-	mpRefresh = CreateButton(pToolbar, TI_Refresh, "Refresh");
-	mpShowHidden = CreateButton(pToolbar, TI_ShowHidden, "Show Hidden Files and Folders");
+	mpToolbar->AddSeparator();
+	mpNewFolder = AddButton("FileChooser.NewFolder", "New Folder", TI_NewFolder, &CFileChooser::NewFolderClicked);
+	mpDelete = AddButton("FileChooser.Delete", "Delete", TI_Delete, &CFileChooser::DeleteClicked);
+	mpToolbar->AddSeparator();
+	mpRefresh = AddButton("FileChooser.Refresh", "Refresh", TI_Refresh, &CFileChooser::Refresh);
+	mpShowHidden = AddButton("FileChooser.ShowHidden", "Show Hidden Files and Folders", TI_ShowHidden, &CFileChooser::ShowHiddenClicked);
+	mpShowHidden->GetCommand()->SetCheckedCheck(this, &CFileChooser::IsShowingHidden);
+}
 
-	mpUp->GetClickEvent()->Add(this, &CFileChooser::GoUp);
-	mpNewFolder->GetClickEvent()->Add(this, &CFileChooser::NewFolderClicked);
-	mpDelete->GetClickEvent()->Add(this, &CFileChooser::DeleteClicked);
-	mpRefresh->GetClickEvent()->Add(this, &CFileChooser::Refresh);
-	mpShowHidden->GetClickEvent()->Add(this, &CFileChooser::ShowHiddenClicked);
-	return pToolbar;
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The toolbar is as long as its buttons, which it doesn't ask for itself
+// (CBarContainer::SetRequiredSize), but leaves Look In at least a quarter
+// of the chooser as it opens: on the HCP65's screen some of the buttons
+// are in the more menu.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFileChooser::SizeToolbar(int32 iLabelWidth)
+{
+	int32	iLength;
+	int32	iRoom;
+
+	iLength = mpToolbar->GetFullLength();
+	iRoom = GetMetric(TM_FileChooserWidth) - GetMetric(TM_DialogInset) * 2 - iLabelWidth - GetMetric(TM_FileChooserWidth) / 4;
+	mpToolbar->SetDesiredSize((iLength < iRoom) ? iLength : iRoom, mpToolbar->GetDesiredSize().y);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Shows the folder as ShowDirectory does, the one shown until now kept
+// for Back.  Showing the same folder again isn't somewhere to go back
+// from.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileChooser::Open(const char* szDirectory, const char* szSelect)
+{
+	CChars	szFrom;
+	bool	bShown;
+
+	szFrom.Init(mszDirectory);
+	bShown = ShowDirectory(szDirectory, szSelect);
+	if (bShown && !szFrom.Empty() && !szFrom.Equals(mszDirectory))
+	{
+		maszBack.Add(szFrom.Text());
+	}
+	szFrom.Kill();
+	return bShown;
 }
 
 
@@ -375,7 +407,7 @@ Ptr<CToolbar> CFileChooser::CreateToolbar(void)
 // folder doesn't exist.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFileChooser::Open(const char* szDirectory, const char* szSelect)
+bool CFileChooser::ShowDirectory(const char* szDirectory, const char* szSelect)
 {
 	CFileUtil	cFileUtil;
 	CChars		szPath;
@@ -816,6 +848,34 @@ void CFileChooser::FileTypeChosen(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Back shows the folder shown before this one, this one selected if it's
+// in it.  One that has gone, or is this one, is passed over.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFileChooser::GoBack(void)
+{
+	CChars	szPath;
+	bool	bShown;
+
+	bShown = false;
+	while (!bShown && CanGoBack())
+	{
+		szPath.Init(maszBack.Tail());
+		maszBack.RemoveTail();
+		if (!szPath.Equals(mszDirectory))
+		{
+			bShown = ShowDirectory(szPath.Text(), mszDirectory.Text());
+		}
+		szPath.Kill();
+	}
+}
+
+
+bool CFileChooser::CanGoBack(void) { return maszBack.NumElements() > 0; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Up opens the parent folder, the folder come from selected.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -824,13 +884,26 @@ void CFileChooser::GoUp(void)
 	CFileUtil	cFileUtil;
 	CChars		szParent;
 
-	if (!cFileUtil.IsRootDirectory(mszDirectory.Text()))
+	if (CanGoUp())
 	{
 		szParent.Init(mszDirectory);
 		cFileUtil.RemoveLastFromPath(&szParent);
 		Open(szParent.Text(), mszDirectory.Text());
 		szParent.Kill();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A root isn't in a folder.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileChooser::CanGoUp(void)
+{
+	CFileUtil	cFileUtil;
+
+	return !cFileUtil.IsRootDirectory(mszDirectory.Text());
 }
 
 
@@ -887,9 +960,12 @@ void CFileChooser::Refresh(void)
 void CFileChooser::ShowHiddenClicked(void)
 {
 	mbShowHidden = !mbShowHidden;
-	mpShowHidden->SetHighlighted(mbShowHidden);
+	mpToolbar->Refresh();
 	Refresh();
 }
+
+
+bool CFileChooser::IsShowingHidden(void) { return mbShowHidden; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -964,19 +1040,6 @@ void CFileChooser::GoDesktop(void)
 		Open(szDesktop.Text(), NULL);
 	}
 	szDesktop.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CFileChooser::RemoveFromButton(Ptr<CButton> pButton)
-{
-	if (pButton.IsNotNull())
-	{
-		pButton->GetClickEvent()->Remove(this);
-	}
 }
 
 

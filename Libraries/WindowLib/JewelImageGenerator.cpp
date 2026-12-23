@@ -478,6 +478,33 @@ Ptr<CImageCel> CJewelImageGenerator::CreateArrow(ARGB32 sColour, bool bUp, CColo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// CreateArrow's arrow on its side: a stem across the middle of a 16 x 16
+// cel with a head at the left.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CJewelImageGenerator::CreateBackArrow(ARGB32 sColour, CColourFormatHelper* pcFormat)
+{
+	CVectorPath			cPath;
+	Ptr<CImageCel>		pCel;
+	SFloat64Vec2		asStem[2];
+	SFloat64Vec2		asHead[3];
+
+	asStem[0].Init(13, 8);
+	asStem[1].Init(3, 8);
+	asHead[0].Init(7.5, 3.5);
+	asHead[1].Init(3, 8);
+	asHead[2].Init(7.5, 12.5);
+	cPath.Init();
+	AddVectorPolylineStroke(&cPath, asStem, 2, false, 1.25 / 2, VC_Round, VJ_Round);
+	AddVectorPolylineStroke(&cPath, asHead, 3, false, 1.25 / 2, VC_Round, VJ_Round);
+	pCel = DrawPath(&cPath, sColour, pcFormat);
+	cPath.Kill();
+	return pCel;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A tab's close cross, two anti-aliased strokes 8 pixels across in the
 // middle of a 16 x 16 cel.
 //

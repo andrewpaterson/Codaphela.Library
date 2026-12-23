@@ -27,6 +27,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Dialog.h"
 #include "MessageDialog.h"
 #include "Toolbar.h"
+#include "CommandSet.h"
 
 
 //A Files of Type choice.
@@ -39,14 +40,20 @@ struct SFileChooserType
 
 //A load and save dialog, Swing's JFileChooser as its Metal look lays it out: Look In (Save In when saving)
 //with the folders from the root down to the one shown, then a toolbar of the theme's icons with tool tips, as IntelliJ's
-//Select Path dialog has them: Up One Level, Home and Desktop (where there are
-//such folders: not on the 65); New Folder and Delete; Refresh and Show Hidden Files and
+//Select Path dialog has them: Back, Up One Level, Home and Desktop (where there
+//are such folders: not on the 65); New Folder and Delete; Refresh and Show Hidden Files and
 //Folders, a toggle that stays highlighted while they're shown.  Along the top;
 //the folder's folders then its files under it; and File Name and Files of Type along the bottom.  Open (or Save)
 //and Cancel are the buttons.
 //
 //Look In has every drive, and the folders down to the one shown under its drive; a drive that can't be opened leaves
 //it where it was.
+//
+//Back shows the folder shown before, however it was left, and again the one before that, back to the first; a folder
+//that has gone since is passed over.  Up One Level goes to the folder this one is in, whether it was shown or not.
+//
+//The toolbar's buttons are commands' (mpCommands), so those a narrow chooser (the HCP65's) has no room for are in the
+//toolbar's more menu.
 //
 //Selecting a file puts its name in File Name.  A double click on a folder (or enter) opens it; on a file it chooses
 //it.  Backspace, the keymap's Backspace command, goes up a folder as Up One Level does, whatever has focus, the list or
@@ -70,6 +77,9 @@ protected:
 	Ptr<CMessageDialog>			mpReplaceDialog;  //While the question whether to replace a file is shown.
 	Ptr<CComboBox>				mpLookIn;
 	Ptr<CMessageDialog>			mpDeleteDialog;  //While the question whether to delete is shown.
+	Ptr<CCommandSet>			mpCommands;  //What the toolbar's buttons run.
+	Ptr<CToolbar>				mpToolbar;
+	Ptr<CButton>				mpBack;
 	Ptr<CButton>				mpUp;
 	Ptr<CButton>				mpHome;
 	Ptr<CButton>				mpDesktop;
@@ -84,6 +94,7 @@ protected:
 	Ptr<CImageCel>				mpFolderIcon;
 	Ptr<CImageCel>				mpFileIcon;
 	CChars						mszDirectory;  //The folder shown, a whole path.
+	CArrayChars					maszBack;  //The folders shown before it, the first shown first: Back's.
 	CArrayChars					maszLookIn;  //Each of Look In's folders, the root first.
 	CArrayChars					maszRows;  //Each row's whole path.
 	int32						miNumFolders;  //The rows before the files.
@@ -109,23 +120,29 @@ public:
 	void			ItemActivated(void);
 	void			LookInChosen(void);
 	void			FileTypeChosen(void);
+	void			GoBack(void);
+	bool			CanGoBack(void);
 	void			GoUp(void);
+	bool			CanGoUp(void);
 	void			GoHome(void);
 	void			GoDesktop(void);
 	void			NewFolderClicked(void);
 	void			DeleteClicked(void);
 	void			Refresh(void);
 	void			ShowHiddenClicked(void);
+	bool			IsShowingHidden(void);
 	bool			DeleteSelected(void);
 
 protected:
 	int32			GetMetric(EThemeMetric eMetric);
 	Ptr<CComponent>	CreateBody(void);
 	Ptr<CLabel>		CreateLabel(const char* szText, int32 iWidth);
-	Ptr<CButton>	CreateButton(Ptr<CToolbar> pToolbar, EThemeImage eIcon, const char* szToolTip);
-	Ptr<CToolbar>	CreateToolbar(void);
+	Ptr<CButton>	AddButton(const char* szName, const char* szCaption, EThemeImage eIcon, void(CFileChooser::*fRun)(void));
+	void			CreateToolbar(void);
+	void			SizeToolbar(int32 iLabelWidth);
 	char*			GetSelectedPath(void);
 	bool			Open(const char* szDirectory, const char* szSelect);
+	bool			ShowDirectory(const char* szDirectory, const char* szSelect);
 	void			FillLookIn(void);
 	void			FillList(const char* szSelect);
 	void			AddRow(const char* szPath, bool bFolder);
@@ -134,7 +151,6 @@ protected:
 	void			NewFolder(void);
 	void			AskReplace(void);
 	void			AskDelete(void);
-	void			RemoveFromButton(Ptr<CButton> pButton);
 };
 
 

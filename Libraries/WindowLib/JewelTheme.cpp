@@ -69,7 +69,7 @@ static int32	gaiJewelThemeMetrics[] =
 	16,		//TM_MessageItemIndent
 	860,	//TM_FileChooserWidth
 	440,	//TM_FileChooserHeight
-	420,	//TM_FileChooserMinWidth
+	480,	//TM_FileChooserMinWidth, so its toolbar leaves Look In room.
 	300,	//TM_FileChooserMinHeight
 	24,		//TM_FileChooserRowHeight
 	30,		//TM_FileChooserIconWidth
@@ -276,6 +276,7 @@ void CJewelTheme::SetImages(Ptr<CWindowTheme> pTheme, Ptr<CWindow> pWindow)
 	pTheme->SetImage(TI_TabCloseHover, CJewelImageGenerator::CreateCross(JEWEL_TEXT, &cFormat));
 	pTheme->SetImage(TI_PreviousArrow, CJewelImageGenerator::CreateArrow(JEWEL_ICON, true, &cFormat));
 	pTheme->SetImage(TI_NextArrow, CJewelImageGenerator::CreateArrow(JEWEL_ICON, false, &cFormat));
+	pTheme->SetImage(TI_Back, CJewelImageGenerator::CreateBackArrow(JEWEL_ICON, &cFormat));
 	pTheme->SetImage(TI_ParentFolder, CJewelImageGenerator::CreateArrow(JEWEL_ICON, true, &cFormat));
 	pTheme->SetImage(TI_Home, CJewelImageGenerator::CreateHome(JEWEL_ICON, &cFormat));
 	pTheme->SetImage(TI_NewFolder, CJewelImageGenerator::CreateNewFolder(JEWEL_ICON, &cFormat));

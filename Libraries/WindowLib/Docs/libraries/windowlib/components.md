@@ -377,9 +377,10 @@ first; stopping the work is then the caller's.  LogiCim's KiCad import was its f
 [`CFileChooser`] has, from the top:
 
 - Look In (Save In when saving), with every drive and the folders down to the one shown;
-- a toolbar: Up One Level, Home, Desktop, New Folder, Delete, Refresh and a Show Hidden toggle, each with a tool tip.
+- a toolbar: Back, Up One Level, Home, Desktop, New Folder, Delete, Refresh and a Show Hidden toggle, each with a tool tip.
   Home and Desktop are there only where [`CFileUtil::HomeDirectory`] and [`CFileUtil::DesktopDirectory`] find one, so
-  not on the 65;
+  not on the 65.  The buttons run commands, so on a screen as narrow as the HCP65's those that don't fit are in the
+  toolbar's more menu;
 - the folder's folders, then its files;
 - File Name and Files of Type along the bottom.  The types ([`SFileChooserType`]) are the caller's array, which must
   outlast the chooser.
@@ -388,6 +389,9 @@ Selecting a file puts its name in File Name.  A double click or enter opens a fo
 goes up a folder, unless File Name has the keys.  Open on a name that is a folder opens the folder, as JFileChooser
 does.  Saving adds the chosen type's extension to a name without it, and asks before replacing a file.
 [`CFileChooser::SetChoosesFolder`] makes it choose a folder instead.
+
+Back ([`CFileChooser::GoBack`]) shows the folder shown before, passing over one that has since gone.  Up One Level
+([`CFileChooser::GoUp`]) opens the folder this one is in.  Both select the folder come from, if it is listed.
 
 Its icons are the theme's, drawn by [`CJewelImageGenerator::CreateFolder`] and the like.  The list's folder and file
 icons are the caller's; a caller with no others gives the theme's [`TI_Folder`] and [`TI_File`].
