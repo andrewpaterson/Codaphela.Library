@@ -39,6 +39,7 @@ void CCPPGlobals::Init(CCPPUnit* pcUnit)
 	mpcTypes = pcUnit->GetTypes();
 	mpcData = pcUnit->GetData();
 	mapcStaticLocals.Init();
+	mbShared = false;
 	miStatics = 0;
 	masExitFinalisers.Init();
 	mbExitLists = false;
@@ -70,6 +71,7 @@ void CCPPGlobals::Kill(void)
 //
 //////////////////////////////////////////////////////////////////////////
 CArrayCPPVariables* CCPPGlobals::GetStaticLocals(void) { return &mapcStaticLocals; }
+bool CCPPGlobals::IsShared(void) const { return mbShared; }
 void CCPPGlobals::UseExitLists(void) { mbExitLists = true; }
 void CCPPGlobals::UseDynamicCast(void) { mbDynamicCast = true; }
 
@@ -300,6 +302,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		//one, unless it is the unit's own.
 		bShared = !pcVariable->mbInternal && (pcDefining || (pcSpecifiers->muiFlags & CPPDS_INLINE));
 		szOptions = bShared ? ", comdat" : (mpcUnit->GetAttributes()->HasUsedAttribute(pcInit->mpcDeclarator) ? ", keep" : NULL);
+		mbShared = bShared;
 		szBound.Init();
 		if (bThread && psType->IsReference() && TemporaryType(psType, pcInitialiser))
 		{
@@ -390,6 +393,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		{
 			mpcData->SetReadOnly();
 		}
+		mpcUnit->GetConstants()->WriteTemporaries((eBound == CPPBT_None) ? mpcData : NULL, bShared);
 		mpcContext->LeaveNoThis();
 		mpcData->NextStartUp();
 		szBound.Kill();
@@ -684,21 +688,28 @@ void CCPPGlobals::CompleteDeclaredArrays(CCPPVariable* pcDefined)
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPPGlobals::TemporaryType(SCPP65Type* psReference, CCPPSyntax* pcInitialiser)
 {
-	SCPP65Type*	psType;
-	CCPPSyntax*	pcValue;
+	SCPP65Type*		psType;
+	CCPPSyntax*		pcValue;
+	CCPPFunction*	pcConversion;
 
-	pcValue = pcInitialiser;
+	pcValue = mpcUnit->GetBinder()->BoundInitialiser(psReference, pcInitialiser);
 	if (pcValue && (pcValue->GetKind() == CPPS_ParenthesisedInitializer) && (mpcUnit->GetPacks()->ListElements(pcValue)->NumElements() == 1))
 	{
 		pcValue = mpcUnit->GetPacks()->ListElements(pcValue)->GetPtr(0);
 	}
-	if (!pcValue || (pcValue->GetKind() == CPPS_InitializerList))
+	if (!pcValue)
 	{
 		return NULL;
 	}
 	if (mpcUnit->GetBinder()->BindsToTemporary(psReference, pcValue))
 	{
-		return psReference->psBase->Unqualified();
+		psType = psReference->psBase->Unqualified();
+		pcConversion = psType->IsClass() ? mpcUnit->GetBinder()->ConversionToClass(psType->pcClass, pcValue, pcValue) : NULL;
+		return (pcConversion && pcConversion->mpsReturn->IsClass()) ? pcConversion->mpsReturn->Unqualified() : psType;
+	}
+	if (pcValue->GetKind() == CPPS_InitializerList)
+	{
+		return NULL;
 	}
 	psType = mpcUnit->GetTypeChecker()->TypeOf(pcValue);
 	if (!psReference->psBase->IsClass() || !psType || !psType->IsClass() || mpcUnit->GetTypeChecker()->IsObjectLvalue(pcValue))
@@ -977,7 +988,6 @@ bool CCPPGlobals::StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 	SCPP65Type*			psType;
 	SCPP65Type*			psElement;
 	CChars				szLabel;
-	CChars				szNode;
 	bool				bResult;
 	bool				bInitialise;
 	bool				bObject;
@@ -1083,19 +1093,67 @@ bool CCPPGlobals::StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 		{
 			CCPPUnitData::AddRoutine(&masExitFinalisers, szLabel.Text(), psType, pcShared != NULL, bThread);
 		}
-		szNode.Init();
-		mpcUnit->GetMangler()->AppendExitNodeLabel(&szNode, szLabel.Text());
-		mpcData->BeginData(&szNode, CPP65_EXIT_NODE_ALIGNMENT, pcShared != NULL, szOptions, true, bThread);
-		mpcData->AppendSpace(ExitNodeBytes());
-		szNode.Kill();
+		ExitNode(&szLabel, pcShared != NULL, bThread);
 		szLabel.Kill();
-		UseExitLists();
 	}
 	if (!bFirst)
 	{
 		mpcData->GetText()->SetLength(uiData);
 	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The data of the exit list node of what pszLabel labels, which code puts
+// on an exit list once it is made.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPGlobals::ExitNode(CChars* pszLabel, bool bShared, bool bThread)
+{
+	CChars	szNode;
+
+	szNode.Init();
+	mpcUnit->GetMangler()->AppendExitNodeLabel(&szNode, pszLabel->Text());
+	mpcData->BeginData(&szNode, CPP65_EXIT_NODE_ALIGNMENT, bShared, bShared ? ", comdat" : NULL, true, bThread);
+	mpcData->AppendSpace(ExitNodeBytes());
+	szNode.Kill();
+	UseExitLists();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The data of a temporary that lasts as long as an object of static
+// storage, which the object's initialiser makes
+// (CCPP65IRFrontEnd::BeginStaticTemporary): zeros, and where it is to be
+// destroyed at exit its node, and its R_Finalise is to write
+// (WriteExitRoutines).  A shared one's, of a function written again in the
+// unit, is the unit's once.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPGlobals::StaticTemporary(CChars* pszLabel, SCPP65Type* psType, bool bShared, bool bThread)
+{
+	SCPP65Type*	psElement;
+	const char*	szDataKind;
+
+	if (bShared && !mpcUnit->Emit(pszLabel))
+	{
+		return;
+	}
+	psElement = psType->InnermostElement();
+	bThread = bThread && mpcUnit->GetTarget()->HasThreadBlocks();
+	//The object's start up entry and exit node, still to write, name its data's section.
+	szDataKind = mpcData->GetDataKind();
+	mpcData->BeginData(pszLabel, DataAlignment(psType, psElement->IsClass()), bShared, bShared ? ", comdat" : NULL, true, bThread);
+	mpcData->AppendSpace(psType->iBytes);
+	if (psElement->IsClass() && (psElement->pcClass->mpcDestructor != NULL))
+	{
+		CCPPUnitData::AddRoutine(&masExitFinalisers, pszLabel->Text(), psType, bShared, bThread);
+		ExitNode(pszLabel, bShared, bThread);
+	}
+	mpcData->SetDataKind(szDataKind);
 }
 
 

@@ -526,6 +526,7 @@ bool CCPP65IRFrontEnd::Declaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, C
 bool CCPP65IRFrontEnd::GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* pcInitialiser)
 {
 	SCPP65IRPlace	sPlace;
+	SCPP65IRStaticObject	sStatic;
 	SIRReference	sGuard;
 	SIRReference	sTest;
 	CChars			szLabel;
@@ -540,7 +541,9 @@ bool CCPP65IRFrontEnd::GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* 
 	SIRType			asTypes[1];
 	size			uiTemporaries;
 	size			uiMark;
+	size			uiLiving;
 	bool			bShared;
+	bool			bResult;
 
 	if (!VariablePlace(pcVariable, &sPlace))
 	{
@@ -599,18 +602,22 @@ bool CCPP65IRFrontEnd::GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* 
 	uiMark = mcCleanups.NumEntries();
 	PushAddressPart(bShared ? CPP65IRP_SharedGuard : CPP65IRP_Guard, sGuard);
 	uiTemporaries = mcCleanups.NumTemporaries();
+	uiLiving = mcCleanups.NumLocals();
+	szLabel.Init();
+	mpcUnit->GetMangler()->AppendVariableLabel(&szLabel, pcVariable);
+	BeginStaticObject(&sStatic, szLabel.Text(), pcVariable->mpcSharedIn != NULL, pcVariable->mbThreadLocal);
+	szLabel.Kill();
 	if (ElementType(pcVariable->mpsType)->IsClass())
 	{
-		if (!Construct(&sPlace, NULL, pcInitialiser, CPP65LT_Static))
-		{
-			return false;
-		}
+		bResult = Construct(&sPlace, NULL, pcInitialiser, CPP65LT_Static);
 	}
-	else if (pcInitialiser && !LocalInitialiser(&sPlace, pcInitialiser, CPP65LT_Static))
+	else
 	{
-		return false;
+		bResult = !pcInitialiser || LocalInitialiser(&sPlace, pcInitialiser, CPP65LT_Static);
 	}
-	if (!DestroyTemporaries(uiTemporaries))
+	bResult = bResult && DestroyTemporaries(uiTemporaries);
+	EndStaticObject(uiLiving, bShared);
+	if (!bResult)
 	{
 		return false;
 	}
@@ -766,7 +773,8 @@ bool CCPP65IRFrontEnd::LocalInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcIn
 //
 // The reference at a place bound to its initialiser.  A temporary it is
 // bound to (const int& r = 3, int&& r = 3 and const S& r = S(3)) is in the
-// function's frame.  One with a destructor is destroyed when the reference's
+// function's frame, or of static storage where what the reference is in is
+// (StaticTemporary).  One with a destructor is destroyed when the reference's
 // scope is left (CPP65LT_Scope), and what the temporary, an aggregate, has
 // references bound to with it.  [class.temporary] 5
 //
@@ -779,13 +787,13 @@ bool CCPP65IRFrontEnd::BindReference(SCPP65IRPlace* psPlace, CCPPSyntax* pcIniti
 	bool			bResult;
 
 	pcInitialiser = mpcUnit->GetBinder()->BoundInitialiser(psPlace->psType, pcInitialiser);
+	pcValue = CPPSkipParentheses(pcInitialiser);
 	if ((eLifetime == CPP65LT_Static) && mpcUnit->GetGlobals()->TemporaryType(psPlace->psType, pcInitialiser))
 	{
-		//The frame the temporary would be in is gone before the reference is.
-		return mpcDiagnostics->ReportOnce(pcInitialiser, "A temporary bound to a reference member of an object of static storage is not supported by the compiler yet");
+		//The function's frame is gone before the reference is.
+		bResult = StaticTemporary(psPlace->psType, pcInitialiser, &sReferred);
 	}
-	pcValue = CPPSkipParentheses(pcInitialiser);
-	if (mpcUnit->GetBinder()->BindsToTemporary(psPlace->psType, pcInitialiser))
+	else if (mpcUnit->GetBinder()->BindsToTemporary(psPlace->psType, pcInitialiser))
 	{
 		bResult = ValueTemporary(pcInitialiser, psPlace->psType->psBase, &sReferred, eLifetime);
 	}

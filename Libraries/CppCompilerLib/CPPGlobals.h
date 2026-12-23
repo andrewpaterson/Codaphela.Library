@@ -66,6 +66,7 @@ protected:
 	CArrayCPPUnitRoutines	masExitFinalisers;	//The static locals destroyed at exit whose R_Finalise is still to write (WriteExitRoutines).
 	bool					mbExitLists;		//Something is pushed on an exit list: the unit writes R_RunExitLists (UseExitLists).
 	bool					mbExitListsWritten;
+	bool					mbShared;			//The global being defined has COMDAT data.
 	bool					mbDynamicCast;		//Something casts with dynamic_cast: the unit writes R_DynamicCast (UseDynamicCast).
 	bool					mbDynamicCastWritten;
 
@@ -82,6 +83,10 @@ public:
 	bool					WriteExitRoutines(void);
 	bool					WriteDynamicCast(void);
 	SCPP65Type*				TemporaryType(SCPP65Type* psReference, CCPPSyntax* pcInitialiser);
+	void					StaticTemporary(CChars* pszLabel, SCPP65Type* psType, bool bShared, bool bThread);
+	int						DataAlignment(SCPP65Type* psType, bool bClass);
+	bool					IsShared(void) const;
+	bool					IsReadOnly(SCPP65Type* psType);
 
 protected:
 	bool					GlobalInitialiser(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode, bool* pbInitialise);
@@ -94,9 +99,8 @@ protected:
 	ECPPBoundTemporary		BoundTemporary(SCPP65Type* psReference, CCPPSyntax* pcInitialiser, CChars* pszLabel, bool bGlobal, const char* szOptions, CChars* pszBound, int* piOffset);
 	bool					GlobalStartUpRoutines(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CChars* pszData, bool bConstruct, bool bDestroy, bool bThread);
 	bool					StartUpRoutine(bool bFinalise, SCPP65Type* psType, CCPPSyntax* pcInitialiser, CChars* pszData, CChars* pszNode, CChars* pszFinaliser, bool bEntry, bool bThread);
-	bool					IsReadOnly(SCPP65Type* psType);
+	void					ExitNode(CChars* pszLabel, bool bShared, bool bThread);
 	bool					IsBss(CCPPSyntax* pcInitialiser, SCPP65Type* psType);
-	int						DataAlignment(SCPP65Type* psType, bool bClass);
 	int						VariableDataAlignment(CCPPVariable* pcVariable, bool bClass);
 	int						ExitNodeBytes(void);
 };

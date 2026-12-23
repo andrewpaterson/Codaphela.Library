@@ -44,6 +44,7 @@ void CCPPConstants::Init(CCPPUnit* pcUnit)
 	muiWriting = 0;
 	masFunctions.Init();
 	masVariables.Init();
+	masTemporaries.Init();
 	muiNames = 0;
 	mszReason.Init();
 	meReason = CPPCR_Definite;
@@ -69,6 +70,11 @@ void CCPPConstants::Kill(void)
 		masVariables.Get(i)->szLabel.Kill();
 	}
 	masVariables.Kill();
+	for (i = 0; i < masTemporaries.NumElements(); i++)
+	{
+		masTemporaries.Get(i)->szLabel.Kill();
+	}
+	masTemporaries.Kill();
 	for (i = 0; i < mapcFrontEnds.NumElements(); i++)
 	{
 		mapcFrontEnds.GetPtr(i)->Kill();
@@ -679,6 +685,7 @@ uint32 CCPPConstants::Evaluate(CCPPVariable* pcVariable, const char* szName)
 	CCPPSyntax*				pcInitialiser;
 	CIRFunction*			pcIR;
 	CChars					szInitialiser;
+	CChars					szLabel;
 	CCPPTemplateArguments*	pcBindings;
 	SIRValue				sObject;
 	SIRValue				sResult;
@@ -713,8 +720,14 @@ uint32 CCPPConstants::Evaluate(CCPPVariable* pcVariable, const char* szName)
 	}
 	ClearReason();
 	mpcUnit->GetContext()->EnterBindings(pcBindings);
-	pcIR = pcFrontEnd->ConstantInitialiser(szInitialiser.Text(), pcVariable->mpsType, pcInitialiser);
+	szLabel.Init();
+	if (pcVariable->meStorage != CPPVS_Local)
+	{
+		mpcUnit->GetMangler()->AppendVariableLabel(&szLabel, pcVariable);
+	}
+	pcIR = pcFrontEnd->ConstantInitialiser(szInitialiser.Text(), szLabel.Empty() ? NULL : szLabel.Text(), pcVariable->mpsType, pcInitialiser);
 	mpcUnit->GetContext()->LeaveBindings();
+	szLabel.Kill();
 	szInitialiser.Kill();
 	EndWriting();
 	if (!pcIR)
@@ -729,16 +742,95 @@ uint32 CCPPConstants::Evaluate(CCPPVariable* pcVariable, const char* szName)
 	}
 
 	uiObject = mcInterpreter.NewNamedObject(szName, (size)pcVariable->mpsType->iBytes);
+	AddTemporaries(pcFrontEnd, uiObject);
 	sObject = mcInterpreter.PointerTo(uiObject, 0, pcFrontEnd->GetModule()->GetPointerSize(0));
 	bResult = Run(pcFrontEnd->GetModule(), pcIR, &sObject, 1, &sResult);
 	pcFrontEnd->GetModule()->RemoveFunction(pcIR);
 	if (!bResult)
 	{
+		ForgetTemporaries(uiObject);
 		mcInterpreter.Forget(uiObject);
 		return 0;
 	}
 	mcInterpreter.Freeze(uiObject);
+	FreezeTemporaries(uiObject);
 	return uiObject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object for each temporary of static storage the initialiser just
+// written makes (CCPP65IRFrontEnd::GetStaticTemporaries), for it to write.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPConstants::AddTemporaries(CCPP65IRFrontEnd* pcFrontEnd, uint32 uiOwner)
+{
+	CArrayCPP65IRStaticTemporaries*	pasMade;
+	SCPP65IRStaticTemporary*		psMade;
+	SCPPConstantTemporary*			psTemporary;
+	size							i;
+
+	pasMade = pcFrontEnd->GetStaticTemporaries();
+	for (i = 0; i < pasMade->NumElements(); i++)
+	{
+		psMade = pasMade->Get(i);
+		psTemporary = masTemporaries.Add();
+		psTemporary->szLabel.Init(psMade->szLabel.Text());
+		psTemporary->psType = psMade->psType;
+		psTemporary->uiObject = mcInterpreter.NewNamedObject(psMade->szLabel.Text(), (size)psMade->psType->iBytes);
+		psTemporary->uiOwner = uiOwner;
+		psTemporary->bConst = psMade->bConst;
+		psTemporary->bWrite = false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A variable's temporaries have their values.  One that isn't const may be
+// changed when the program runs, so it is no constant to read.
+// [expr.const] 2
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPConstants::FreezeTemporaries(uint32 uiOwner)
+{
+	SCPPConstantTemporary*	psTemporary;
+	size					i;
+
+	for (i = 0; i < masTemporaries.NumElements(); i++)
+	{
+		psTemporary = masTemporaries.Get(i);
+		if (psTemporary->uiOwner == uiOwner)
+		{
+			mcInterpreter.Freeze(psTemporary->uiObject);
+			if (!psTemporary->bConst)
+			{
+				mcInterpreter.GetObject(psTemporary->uiObject)->uiKind = IROB_Unknown;
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A variable's temporaries are no constants after all, or their data is
+// written and nothing else is to read them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPConstants::ForgetTemporaries(uint32 uiOwner)
+{
+	size	i;
+
+	for (i = 0; i < masTemporaries.NumElements(); i++)
+	{
+		if (masTemporaries.Get(i)->uiOwner == uiOwner)
+		{
+			mcInterpreter.Forget(masTemporaries.Get(i)->uiObject);
+			masTemporaries.Get(i)->uiOwner = 0;
+		}
+	}
 }
 
 
@@ -884,6 +976,7 @@ void CCPPConstants::ForgetLocal(CCPPVariable* pcVariable)
 		{
 			if (psVariable->uiObject != 0)
 			{
+				ForgetTemporaries(psVariable->uiObject);
 				mcInterpreter.Forget(psVariable->uiObject);
 			}
 			psVariable->szLabel.Kill();
@@ -1190,7 +1283,81 @@ bool CCPPConstants::AppendData(CCPPVariable* pcVariable, CCPPUnitData* pcData)
 	{
 		return false;
 	}
-	return AppendObjectData(psVariable->uiObject, pcData);
+	return AppendVariableData(psVariable->uiObject, pcData);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A variable's object as data, if each of its temporaries' can be too:
+// theirs is then to write after it (WriteTemporaries).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstants::AppendVariableData(uint32 uiObject, CCPPUnitData* pcData)
+{
+	SCPPConstantTemporary*	psTemporary;
+	SCPP65Type*				psElement;
+	size					i;
+
+	for (i = 0; i < masTemporaries.NumElements(); i++)
+	{
+		psTemporary = masTemporaries.Get(i);
+		psElement = psTemporary->psType->InnermostElement();
+		if ((psTemporary->uiOwner == uiObject) && ((psElement->IsClass() && psElement->pcClass->NeedsDestructor()) || !AppendObjectData(psTemporary->uiObject, NULL)))
+		{
+			return false;
+		}
+	}
+	if (!AppendObjectData(uiObject, pcData))
+	{
+		return false;
+	}
+	for (i = 0; i < masTemporaries.NumElements(); i++)
+	{
+		masTemporaries.Get(i)->bWrite |= masTemporaries.Get(i)->uiOwner == uiObject;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The data of the temporaries that the variable just written as data has
+// (AppendVariableData).  With pcData NULL they are the unit's already, made
+// by a start up routine.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPConstants::WriteTemporaries(CCPPUnitData* pcData, bool bShared)
+{
+	SCPPConstantTemporary*	psTemporary;
+	SCPP65Type*				psElement;
+	size					i;
+
+	for (i = 0; i < masTemporaries.NumElements(); i++)
+	{
+		psTemporary = masTemporaries.Get(i);
+		if (psTemporary->bWrite && pcData)
+		{
+			psElement = psTemporary->psType->InnermostElement();
+			pcData->BeginData(&psTemporary->szLabel, mpcUnit->GetGlobals()->DataAlignment(psTemporary->psType, psElement->IsClass()), bShared, bShared ? ", comdat" : NULL, false);
+			AppendObjectData(psTemporary->uiObject, pcData);
+			if (psTemporary->bConst && !(psElement->IsClass() && psElement->pcClass->HasWritableField()))
+			{
+				pcData->SetReadOnly();
+			}
+		}
+	}
+	for (i = 0; i < masTemporaries.NumElements(); i++)
+	{
+		psTemporary = masTemporaries.Get(i);
+		if (psTemporary->bWrite && mcInterpreter.GetObject(psTemporary->uiOwner)->bDead)
+		{
+			//The variable isn't constexpr: they are no constants for anything else (AppendConstantInitialisation).
+			mcInterpreter.Forget(psTemporary->uiObject);
+			psTemporary->uiOwner = 0;
+		}
+		psTemporary->bWrite = false;
+	}
 }
 
 
@@ -1233,7 +1400,11 @@ bool CCPPConstants::AppendConstantInitialisation(CCPPVariable* pcVariable, CCPPU
 	{
 		return false;
 	}
-	bResult = AppendObjectData(uiObject, pcData);
+	bResult = AppendVariableData(uiObject, pcData);
+	if (!bResult)
+	{
+		ForgetTemporaries(uiObject);
+	}
 	mcInterpreter.Forget(uiObject);
 	return bResult;
 }
@@ -1241,7 +1412,8 @@ bool CCPPConstants::AppendConstantInitialisation(CCPPVariable* pcVariable, CCPPU
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An object's bytes as data (AppendData).
+// An object's bytes as data (AppendData).  With pcData NULL it is only
+// checked.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPConstants::AppendObjectData(uint32 uiObject, CCPPUnitData* pcData)
@@ -1259,7 +1431,7 @@ bool CCPPConstants::AppendObjectData(uint32 uiObject, CCPPUnitData* pcData)
 	//Checked first (with no strings added), then written.
 	bResult = true;
 	szText.Init();
-	for (iPass = 0; bResult && (iPass < 2); iPass++)
+	for (iPass = 0; bResult && (iPass < (pcData ? 2 : 1)); iPass++)
 	{
 		szText.Clear();
 		for (i = 0; bResult && (i < psObject->uiSize); )
@@ -1276,7 +1448,7 @@ bool CCPPConstants::AppendObjectData(uint32 uiObject, CCPPUnitData* pcData)
 			i += (size)iPointerBytes;
 		}
 	}
-	if (bResult)
+	if (bResult && pcData)
 	{
 		pcData->GetText()->Append(&szText);
 	}

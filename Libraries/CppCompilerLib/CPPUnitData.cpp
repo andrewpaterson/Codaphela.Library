@@ -498,6 +498,8 @@ void CCPPUnitData::StringText(char* szBytes, size uiLength, CChars* pszDest)
 
 
 int CCPPUnitData::GetStartUp(void) const { return miStartUps; }
+const char* CCPPUnitData::GetDataKind(void) const { return mszDataKind; }
+void CCPPUnitData::SetDataKind(const char* szDataKind) { mszDataKind = szDataKind; }
 CChars* CCPPUnitData::GetText(void) { return &mszData; }
 CChars* CCPPUnitData::GetClassText(void) { return &mszClasses; }
 size CCPPUnitData::NumStrings(void) const { return maszStrings.NumElements(); }

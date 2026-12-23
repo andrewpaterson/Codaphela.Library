@@ -407,13 +407,18 @@ void CCPPMangler::AppendExitNodeLabel(CChars* psz, const char* szOf)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The temporary a global reference (szOf) is bound to.
+// The temporary a reference of static storage (szOf) is bound to, or the
+// iNumber'th that an object of static storage's reference members are.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPMangler::AppendBoundLabel(CChars* psz, const char* szOf)
+void CCPPMangler::AppendBoundLabel(CChars* psz, const char* szOf, int iNumber)
 {
 	psz->Append(szOf);
 	psz->Append("__Bound");
+	if (iNumber > 0)
+	{
+		psz->Append(iNumber);
+	}
 }
 
 

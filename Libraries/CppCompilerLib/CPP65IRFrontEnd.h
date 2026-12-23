@@ -158,6 +158,30 @@ struct SCPP65IRDebugVariable
 typedef CArrayTemplate<SCPP65IRDebugVariable>	CArrayCPP65IRDebugVariables;
 
 
+//An object of static storage being made (CPP65LT_Static), whose temporaries that last as long as it does are of static
+//storage too: each is labelled for it (CCPPMangler::AppendBoundLabel, StaticTemporary), and is such an object itself.
+struct SCPP65IRStaticObject
+{
+	CChars					szLabel;
+	bool					bShared;		//Its data is COMDAT, so its temporaries' is.
+	bool					bThread;		//A thread_local: its temporaries are the thread's.
+	int						iTemporaries;	//How many it has so far.
+	SCPP65IRStaticObject*	psOuter;		//The one being made when it was begun, or NULL.
+};
+
+
+//A temporary of static storage that has been made.
+struct SCPP65IRStaticTemporary
+{
+	CChars			szLabel;
+	SCPP65Type*		psType;
+	bool			bConst;			//What is bound to it is of a const type.
+};
+
+
+typedef CArrayTemplate<SCPP65IRStaticTemporary>	CArrayCPP65IRStaticTemporaries;
+
+
 //A variable a debugger is told of, kept with its function (SCPP65IRWritten) until the unit's code is finished, when it
 //is described (.dvariable, DescribeVariables) from what the back end last kept: a function written again once inlined
 //is described as it was written last.  Its place is then dbg<iSlot>'s (CIRWrittenFunction::FindSlot) plus iOffset.
@@ -269,6 +293,8 @@ protected:
 	CCPPSyntax*				mpcValue;			//The expression Value last started on (where a conversion's error is).
 	CMapCPP65IRAddresses	mcAddresses;		//Each local's and parameter's address, by its CCPPVariable.
 	CMapCPP65IRValues		mcImplicitValues;	//The values of the implicit arguments of the calls being written (CCPPUnit::ImplicitValue).
+	SCPP65IRStaticObject*	mpsStatic;			//The object of static storage being made, or NULL.
+	CArrayCPP65IRStaticTemporaries	masStaticTemporaries;	//Its temporaries, in the order they were made.
 	CMapCPP65IRAddresses	mcAnonymousAddresses;	//Each anonymous union or struct local's slot, by its class.
 	CArrayCPP65IRDebugVariables	masDebugVariables;	//The function's variables a debugger is told of (DescribesVariables), in their order.
 	int32					miVariableSlots;	//The function's variables' slots so far (NameVariableSlots names them).
@@ -318,7 +344,8 @@ public:
 	bool			WriteBody(CCPPFunction* pcFunction);
 	CIRFunction*	ConstantFunction(CCPPFunction* pcFunction);
 	CIRFunction*	ConstantExpression(const char* szLabel, CCPPSyntax* pcExpression, SCPP65Type* psType);
-	CIRFunction*	ConstantInitialiser(const char* szLabel, SCPP65Type* psType, CCPPSyntax* pcInitialiser);
+	CIRFunction*	ConstantInitialiser(const char* szLabel, const char* szGlobal, SCPP65Type* psType, CCPPSyntax* pcInitialiser);
+	CArrayCPP65IRStaticTemporaries*	GetStaticTemporaries(void);
 	CIRModule*		GetModule(void);
 	bool			ThrownDestroyerRoutine(const char* szLabel, SCPP65Type* psType);
 	bool			GlobalRoutine(const char* szLabel, const char* szGlobal, SCPP65Type* psType, CCPPSyntax* pcInitialiser, bool bFinalise, const char* szExitNode = NULL, const char* szFinaliser = NULL, bool bThread = false, bool bLocal = true);
@@ -655,6 +682,12 @@ protected:
 	bool			ObjectValue(CCPPSyntax* pcExpression, SCPP65IRValue* psValue);
 	bool			Temporary(SCPP65Type* psType, SCPP65IRPlace* psPlace, SCPP65IRMade* psMade);
 	void			TemporaryMade(SCPP65IRMade* psMade);
+	void			BeginStaticObject(SCPP65IRStaticObject* psStatic, const char* szLabel, bool bShared, bool bThread);
+	void			EndStaticObject(size uiLiving, bool bSharedGuard);
+	void			BeginStaticTemporary(SCPP65IRStaticObject* psStatic, SCPP65Type* psType, SCPP65IRPlace* psPlace);
+	void			EndStaticTemporary(SCPP65IRPlace* psPlace, bool bMade, bool bConst);
+	bool			StaticTemporary(SCPP65Type* psReference, CCPPSyntax* pcInitialiser, SCPP65IRPlace* psPlace);
+	void			ForgetStaticTemporaries(void);
 	bool			ValueTemporary(CCPPSyntax* pcValue, SCPP65Type* psType, SCPP65IRPlace* psPlace, ECPP65Lifetime eLifetime = CPP65LT_Expression);
 	bool			ConstructedTemporary(CCPPSyntaxConstructExpression* pcConstruct, SCPP65IRPlace* psPlace, ECPP65Lifetime eLifetime = CPP65LT_Expression);
 	bool			CopyConstruct(SCPP65IRPlace* psPlace, CCPPSyntax* pcSource);

@@ -115,6 +115,8 @@ void CCPP65IRFrontEnd::Init(CCPPUnit* pcUnit, bool bConstants)
 	mauiStringLengths.Init();
 	mmFunctionStrings.Init();
 	muiFirstString = 0;
+	mpsStatic = NULL;
+	masStaticTemporaries.Init();
 	mbUnsupported = false;
 	mbFloatReported = false;
 	mszUnsupportedFile = "";
@@ -168,6 +170,8 @@ void CCPP65IRFrontEnd::Kill(void)
 	SafeFree(mpcBackend);
 	mcModule.Kill();
 	mapcNone.Kill();
+	ForgetStaticTemporaries();
+	masStaticTemporaries.Kill();
 	masTries.Kill();
 	mcCleanups.Kill();
 	masGotoLocals.Kill();
@@ -440,6 +444,8 @@ void CCPP65IRFrontEnd::BeginWriting(CCPPFunction* pcFunction, const char* szLabe
 	masPendingGotos.ReInit();
 	masGotoLocals.ReInit();
 	mcCleanups.ReInit();
+	mpsStatic = NULL;
+	ForgetStaticTemporaries();
 	masTries.ReInit();
 	mpcThrowExit = NULL;
 	mpcUnexpected = NULL;
@@ -777,14 +783,17 @@ CIRFunction* CCPP65IRFrontEnd::ConstantExpression(const char* szLabel, CCPPSynta
 //
 // A variable's initialiser as a function that makes its value where its
 // one argument points, as its start up routine would at its symbol, for
-// the interpreter; NULL if the front end can't write it.
+// the interpreter; NULL if the front end can't write it.  szGlobal is its
+// label, which its temporaries of static storage are labelled for
+// (GetStaticTemporaries); NULL for a local's, which has none.
 //
 //////////////////////////////////////////////////////////////////////////
-CIRFunction* CCPP65IRFrontEnd::ConstantInitialiser(const char* szLabel, SCPP65Type* psType, CCPPSyntax* pcInitialiser)
+CIRFunction* CCPP65IRFrontEnd::ConstantInitialiser(const char* szLabel, const char* szGlobal, SCPP65Type* psType, CCPPSyntax* pcInitialiser)
 {
-	CCPPFunction	cFunction;
-	SCPP65IRPlace	sPlace;
-	bool			bResult;
+	CCPPFunction			cFunction;
+	SCPP65IRPlace			sPlace;
+	SCPP65IRStaticObject	sStatic;
+	bool					bResult;
 
 	memset(&cFunction, 0, sizeof(CCPPFunction));
 	cFunction.meKind = CPPFK_Function;
@@ -794,13 +803,35 @@ CIRFunction* CCPP65IRFrontEnd::ConstantInitialiser(const char* szLabel, SCPP65Ty
 	sPlace.sAddress = mpcFunction->AddParameter(IRType(IRTK_Pointer));
 	sPlace.psType = psType;
 	mpcDiagnostics->BeginQuiet();
+	if (szGlobal)
+	{
+		BeginStaticObject(&sStatic, szGlobal, false, false);
+	}
 	bResult = Construct(&sPlace, NULL, pcInitialiser, CPP65LT_Static) && DestroyTemporaries(0);
+	if (szGlobal)
+	{
+		mcCleanups.CutLocals(0);
+		mpsStatic = NULL;
+		sStatic.szLabel.Kill();
+	}
 	mpcDiagnostics->EndQuiet();
 	if (bResult)
 	{
 		mpcBlock->Return();
 	}
 	return FinishWriting(bResult, szLabel) ? mpcConstant : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The temporaries of static storage the last initialiser written makes
+// (ConstantInitialiser), in the order it makes them.
+//
+//////////////////////////////////////////////////////////////////////////
+CArrayCPP65IRStaticTemporaries* CCPP65IRFrontEnd::GetStaticTemporaries(void)
+{
+	return &masStaticTemporaries;
 }
 
 
@@ -823,9 +854,10 @@ CIRModule* CCPP65IRFrontEnd::GetModule(void)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::GlobalRoutine(const char* szLabel, const char* szGlobal, SCPP65Type* psType, CCPPSyntax* pcInitialiser, bool bFinalise, const char* szExitNode, const char* szFinaliser, bool bThread, bool bLocal)
 {
-	CCPPFunction	cFunction;
-	SCPP65IRPlace	sPlace;
-	bool			bResult;
+	CCPPFunction			cFunction;
+	SCPP65IRPlace			sPlace;
+	SCPP65IRStaticObject	sStatic;
+	bool					bResult;
 
 	memset(&cFunction, 0, sizeof(CCPPFunction));
 	cFunction.meKind = CPPFK_Function;
@@ -841,7 +873,9 @@ bool CCPP65IRFrontEnd::GlobalRoutine(const char* szLabel, const char* szGlobal, 
 	}
 	else
 	{
+		BeginStaticObject(&sStatic, szGlobal, mpcUnit->GetGlobals()->IsShared(), bThread);
 		bResult = Construct(&sPlace, NULL, pcInitialiser, CPP65LT_Static) && DestroyTemporaries(0);
+		EndStaticObject(0, false);
 		if (bResult && szExitNode)
 		{
 			//Made: it is destroyed from an exit list.

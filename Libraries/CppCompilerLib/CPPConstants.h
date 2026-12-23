@@ -57,6 +57,21 @@ struct SCPPConstantVariable
 
 
 typedef CArrayTemplate<SCPPConstantVariable>	CArrayCPPConstantVariables;
+
+
+//A temporary of static storage that a constant's reference is bound to, the interpreter's object of its value.
+struct SCPPConstantTemporary
+{
+	CChars			szLabel;
+	SCPP65Type*		psType;
+	uint32			uiObject;
+	uint32			uiOwner;		//The object of the variable whose initialiser made it, 0 once it is of none.
+	bool			bConst;			//What is bound to it is const.
+	bool			bWrite;			//The variable's data points to it: its own is to write (WriteTemporaries).
+};
+
+
+typedef CArrayTemplate<SCPPConstantTemporary>	CArrayCPPConstantTemporaries;
 typedef CArrayTemplatePtr<CCPP65IRFrontEnd>		CArrayCPPConstantFrontEnds;
 
 
@@ -92,6 +107,7 @@ protected:
 	size						muiWriting;			//How many of the front ends are writing a function now.
 	CArrayCPPConstantFunctions	masFunctions;
 	CArrayCPPConstantVariables	masVariables;
+	CArrayCPPConstantTemporaries	masTemporaries;
 	size						muiNames;			//Names made (NewName).
 	CChars						mszReason;			//Why the last expression asked for had no value...
 	ECPPConstantReason			meReason;			//...and what kind of reason it is.
@@ -113,6 +129,7 @@ public:
 	void			ForgetLocal(CCPPVariable* pcVariable);
 	bool			AppendData(CCPPVariable* pcVariable, CCPPUnitData* pcData);
 	bool			AppendConstantInitialisation(CCPPVariable* pcVariable, CCPPUnitData* pcData);
+	void			WriteTemporaries(CCPPUnitData* pcData, bool bShared);
 	bool			CheckDefinition(CCPPFunction* pcFunction);
 	bool			IsLiteralType(SCPP65Type* psType);
 	bool			IsConstantVariable(CCPPVariable* pcVariable);
@@ -131,6 +148,10 @@ protected:
 	SCPPConstantFunction*	FindFunction(const char* szLabel);
 	SCPPConstantVariable*	FindVariable(const char* szLabel);
 	uint32					Evaluate(CCPPVariable* pcVariable, const char* szName);
+	void					AddTemporaries(CCPP65IRFrontEnd* pcFrontEnd, uint32 uiOwner);
+	void					FreezeTemporaries(uint32 uiOwner);
+	void					ForgetTemporaries(uint32 uiOwner);
+	bool					AppendVariableData(uint32 uiObject, CCPPUnitData* pcData);
 	bool					AppendObjectData(uint32 uiObject, CCPPUnitData* pcData);
 	bool					Run(CIRModule* pcModule, CIRFunction* pcIR, SIRValue* pasArguments, size uiNumArguments, SIRValue* psResult);
 	void					AppendFunctionName(CCPPFunction* pcFunction, CChars* pszDest);

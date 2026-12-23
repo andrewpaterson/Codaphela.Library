@@ -721,8 +721,8 @@ temporary lives as long as the aggregate
 `#!case AggregateReferenceLvalueRefused` or a `const int` `#!case AggregateReferenceConstRefused`,
 nor an `int&&` to a variable `#!case AggregateReferenceRvalueRefused`.
 
-An aggregate of static storage, `static A a = { S(1) };` or a global, whose reference member would
-be bound to a temporary is refused, as not supported yet; one bound to a variable is taken.
+An aggregate of static storage, `static A a = { S(1) };` or a global, keeps such a temporary in
+static storage of its own ([Special Member Functions](special.md#temporary-objects)).
 
 ### Brace elision
 
@@ -961,8 +961,7 @@ or as long as the `std::initializer_list` variable it initialises (p6).  The obj
 `Sum({ D(1), D(2) })` are destroyed when the call's statement ends, and those of a local
 `std::initializer_list` at the end of its block (`#!case DclInitListObjectsDestroyed`).
 
-Where the array is put, the layouts of `std::initializer_list` the compiler fills, and the two ways
-it differs from C++14 (a `std::initializer_list` at namespace scope, and a static local one) are on
+Where the array is put and the layouts of `std::initializer_list` the compiler fills are on
 [Objects at Run Time](objects.md#stdinitializer_list).
 
 ### Narrowing
@@ -1087,8 +1086,6 @@ It refuses these, which C++14 takes:
 
 - A pointer or a reference to an array of unknown bound, `int (*p)[] = &a` ([dcl.array] p3, tried).
 - A reference to an array bound to a list in braces ([List initialisation](#list-initialisation)).
-- An aggregate of static storage whose reference member is bound to a temporary
-  ([Aggregates](#aggregates)).
 
 And it does these differently:
 

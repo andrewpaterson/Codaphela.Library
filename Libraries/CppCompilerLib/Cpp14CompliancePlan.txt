@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B97, B101-B103, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B98-B100 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B98-B100, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B98, B101-B103, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B99, B100 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B99, B100, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2062,7 +2062,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         c. As B66's c.
       Built: CCPPBinder::StaticOfWholeClass lays the class out when its own static_assert or enumerator names a static
       member of it, as the class is whole by then.
-  98. Not built (added 2026-12-23, the user's standing rule; found building B74, and older than it): valid code
+  98. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B74, and older than it): valid code
       refused.  An aggregate of static storage whose reference member is bound to a temporary: "A temporary bound to a
       reference member of an object of static storage is not supported by the compiler yet" ([class.temporary] p5,
       [basic.stc.static]).  g++ 13 takes it (tried):
@@ -2074,6 +2074,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: a global's, a static local's and a static member's; a number's, a class's with a destructor, a
            list's; an array of them; constexpr.
         c. As B66's c.
+      Built: such a temporary has static storage and a label of its own (__Bound), in COMDAT data when its object is and
+      in the thread's when it is; its destructor goes on the exit list before its object's.  A std::initializer_list's
+      array of static storage is one too, so one at namespace scope is taken, and a static local's no longer points into
+      the frame of the call that made it.  A constant's temporaries are objects of the interpreter
+      (CCPPConstants::AddTemporaries), written as data beside it.
   99. Not built (added 2026-12-23, the user's standing rule; found building B97, and older than it): invalid code
       taken.  A class's own static_assert or enumerator may use the class as if it was complete ([class.mem] p2,
       [expr.sizeof] p1, [expr.const] p2).  g++ 13 refuses both (tried):

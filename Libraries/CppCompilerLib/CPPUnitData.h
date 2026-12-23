@@ -82,6 +82,8 @@ public:
 	void		AppendStartUpEntry(const char* szTable, CChars* pszLabel, CChars* pszData, bool bKeep = false);
 	void		AppendExitNode(CChars* pszLabel, CChars* pszData, int iBytes, bool bThread = false);
 	int			GetStartUp(void) const;
+	const char*	GetDataKind(void) const;
+	void		SetDataKind(const char* szDataKind);
 	void		NextStartUp(void) { miStartUps++; }
 	CChars*		GetText(void);
 	CChars*		GetClassText(void);

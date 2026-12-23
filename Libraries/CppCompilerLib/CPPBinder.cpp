@@ -3012,8 +3012,9 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntax* pcInitialiser, 
 	SCPP65Type*				psParameter;
 	bool					bResult;
 
-	if (!pcClass->mbConstructors)
+	if (!pcClass->mbConstructors || ((pcInitialiser->GetKind() == CPPS_InitializerList) && mpcUnit->GetDesugarings()->InitializerListElement(pcClass->mpsType)))
 	{
+		//(A std::initializer_list is made from the list itself, by no constructor.  [dcl.init.list] 5)
 		return true;
 	}
 	apcValue.Init();

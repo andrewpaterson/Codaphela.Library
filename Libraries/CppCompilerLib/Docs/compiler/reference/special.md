@@ -140,6 +140,7 @@ the array's size in time each time an object is made.
 ConditionalTemporaryOrder SpecialTemporaryBoundToReference ReferenceBoundToTemporary
 SpecialTemporaryOfReferenceCall
 ReferenceMemberAndGlobal ReferenceTemporaryScopes GlobalReferenceTemporaries
+StaticObjectTemporary*
 AggregateReferenceTemporary* MemberReferenceTemporary* ArrayDefaultArgumentTemporaries* -->
 
 A temporary object of a class is made when a reference is bound to a prvalue, a prvalue is
@@ -193,6 +194,32 @@ at its end `#!case AggregateReferenceTemporaryOthers`.  An aggregate made in an 
 the expression's end with what it keeps `#!case AggregateReferenceTemporaryExpression`, and one made
 by `new` keeps nothing past the full expression, so its reference dangles
 `#!case AggregateReferenceTemporaryNew`.
+
+An aggregate of static storage keeps the temporary in static storage of its own, beside it
+([`CCPP65IRFrontEnd::StaticTemporary`]) and labelled for it
+([Names](names.md)): a global `#!case StaticObjectTemporary`, `const` or not
+`#!case StaticObjectTemporaryConst`, a static member `#!case StaticObjectTemporaryMember`, a class
+template's `#!case StaticObjectTemporaryTemplate`, a static local `#!case StaticObjectTemporaryLocal`,
+whose temporary is made once with it `#!case StaticObjectTemporaryOnce`, an inline function's or a
+template's `#!case StaticObjectTemporaryInline`, and a `thread_local`
+`#!case StaticObjectTemporaryThread`.  Each object has its own `#!case StaticObjectTemporaryOwnStorage`:
+
+- An aggregate in another `#!case StaticObjectTemporaryNested`, each element of an array
+  `#!case StaticObjectTemporaryArray`, and one temporary bound to another
+  `#!case StaticObjectTemporaryTwice`.
+- It may be made from a list `#!case StaticObjectTemporaryAggregate`, at run time
+  `#!case StaticObjectTemporaryRunTime` or by a conversion function
+  `#!case StaticObjectTemporaryConversion`, be of a derived class `#!case StaticObjectTemporaryBase`
+  or one with a vtable `#!case StaticObjectTemporaryVirtual`, and be written through an `int&&`
+  `#!case StaticObjectTemporaryRvalue`.
+- One with a destructor is destroyed after the aggregate, when the program ends
+  `#!case StaticObjectTemporaryDestroyed`, `#!case StaticObjectTemporaryLocalDestroyed`,
+  `#!case StaticObjectTemporaryManyDestroyed`.
+- A `constexpr` aggregate's is part of the constant `#!case StaticObjectTemporaryConstexpr`, a
+  `static constexpr` local's too `#!case StaticObjectTemporaryLocalConstexpr`, and its address is a
+  constant `#!case StaticObjectTemporaryConstexprAddress`.  A `constexpr` local that isn't `static`
+  can't be bound to one, as its address is no constant
+  `#!case StaticObjectTemporaryLocalConstexprRefused`.
 
 A temporary bound to a reference member by a constructor's member initialiser lives until the
 constructor returns ([class.temporary] p5, `#!case MemberReferenceTemporary`), by a `return` in its

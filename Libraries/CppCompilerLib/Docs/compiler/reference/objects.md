@@ -592,7 +592,7 @@ array made partly at run time `#!case ObjectBesideVtableRunTime`.
 
 ## std::initializer_list
 
-<!-- tests TestCPPObjectsInitializerListLayout -->
+<!-- tests TestCPPObjectsInitializerListLayout DclStaticInitList* -->
 
 A list in braces that initialises a `std::initializer_list<E>` is an array of `E`, which the
 compiler makes and then fills the list from.  The compiler fills a class with two non-static data
@@ -607,14 +607,15 @@ other way is refused where a list would be made for it, and taken where none is
 The array is in the frame of the function that makes the list, each element copy initialised from
 its expression without narrowing.  For a local list its elements live as long as the list; for
 any other they are temporaries of the full expression (`#!case InitializerListForms`,
-`#!case InitializerListObjectsDestroyed`, `#!case SupportInitializerList`).  Two things differ from
-C++14:
+`#!case InitializerListObjectsDestroyed`, `#!case SupportInitializerList`).
 
-- A `std::initializer_list` at namespace scope can't be initialised from a list: it is refused,
-  as if the list were constructor arguments.  C++14 takes it ([dcl.init.list] p5).
-- A static local `std::initializer_list` points into the frame of the call that first reached it,
-  which later calls may overwrite.  C++14 makes its array live as long as the list
-  ([dcl.init.list] p6).
+The array of a `std::initializer_list` of static storage has static storage too, so it lives as
+long as the list ([dcl.init.list] p6): a global's `#!case DclStaticInitList`, a static local's
+`#!case DclStaticInitListLocal`, and that of one that is a member of a global
+`#!case DclStaticInitListMember`.  A `constexpr` list is a constant, its elements too
+`#!case DclStaticInitListConstexpr`.  Elements with a destructor are destroyed when the program ends
+`#!case DclStaticInitListDestroyed`, and an element that is an aggregate keeps the temporaries its
+reference members are bound to `#!case DclStaticInitListAggregates`.
 
 ## Routines the compiler writes
 

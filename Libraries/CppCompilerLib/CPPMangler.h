@@ -82,7 +82,7 @@ public:
 	void				AppendStartUpLabel(CChars* psz, bool bFinalise, const char* szOf);
 	void				AppendStartUpLabel(CChars* psz, bool bFinalise, int iNumber);
 	void				AppendExitNodeLabel(CChars* psz, const char* szOf);
-	void				AppendBoundLabel(CChars* psz, const char* szOf);
+	void				AppendBoundLabel(CChars* psz, const char* szOf, int iNumber = 0);
 	void				AppendTypeInfoLabel(CChars* psz, SCPP65Type* psType);
 	void				AppendTypeNameLabel(CChars* psz, const char* szInfo);
 	void				AppendVirtualCallLabel(CChars* psz, int iPointerOffset, int iSlot);

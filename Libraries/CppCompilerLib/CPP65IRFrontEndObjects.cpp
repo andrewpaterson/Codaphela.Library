@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include "CPPUnit.h"
 #include "CPP65IRFrontEnd.h"
+#include "CPPConstants.h"
 
 
 //The IR front end's objects: constructors and destructors (with their vtables), new and delete, temporaries,
@@ -1209,7 +1210,8 @@ bool CCPP65IRFrontEnd::ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcC
 //
 // A std::initializer_list<psElement> at psPlace from the elements of a list
 // in braces: they are an array in the frame, which it points to with their
-// count (or end).  [dcl.init.list] 5  An exception from an element
+// count (or end), or of static storage as the list is (CPP65LT_Static).
+// [dcl.init.list] 5  An exception from an element
 // destroys those made before it.  Objects that need destroying are then
 // living ones of the local list being declared (CPP65LT_Scope), whose scope
 // they end with, or temporaries of the full expression: the array lives as
@@ -1220,8 +1222,11 @@ bool CCPP65IRFrontEnd::InitializerList(SCPP65IRPlace* psPlace, SCPP65Type* psEle
 {
 	SCPP65IRPlace	sElement;
 	SCPP65IRPlace	sField;
+	SCPP65IRPlace	sWhole;
+	SCPP65IRStaticObject	sStatic;
 	SCPP65IRValue	sValue;
 	SIRReference	sArray;
+	bool			bStatic;
 	SCPPField*		psFirst;
 	SCPPField*		psSecond;
 	size			uiCount;
@@ -1234,26 +1239,43 @@ bool CCPP65IRFrontEnd::InitializerList(SCPP65IRPlace* psPlace, SCPP65Type* psEle
 		return Unsupported(__FILE__, __LINE__);
 	}
 	uiCount = papcElements->NumElements();
-	if (NeedsDestroying(psElement) && (eLifetime != CPP65LT_Scope) && (miConditional > 0))
+	bStatic = (eLifetime == CPP65LT_Static) && mpsStatic && (uiCount > 0);
+	if (NeedsDestroying(psElement) && (eLifetime != CPP65LT_Scope) && !bStatic && (miConditional > 0))
 	{
 		//A temporary made where it may not be would need a flag for each element.
 		return Unsupported(__FILE__, __LINE__);
 	}
-	sArray = mpcFunction->Slot(mpcBlock, IRType(IRTK_Pointer), (uint32)((uiCount > 0) ? uiCount * psElement->iBytes : 1), 4);
+	if (bStatic)
+	{
+		BeginStaticTemporary(&sStatic, mpcTypes->Array(psElement->Unqualified(), (int)uiCount), &sWhole);
+		sArray = sWhole.sAddress;
+	}
+	else
+	{
+		sArray = mpcFunction->Slot(mpcBlock, IRType(IRTK_Pointer), (uint32)((uiCount > 0) ? uiCount * psElement->iBytes : 1), 4);
+	}
 	sElement.psType = psElement->Unqualified();
 	sElement.psBitField = NULL;
 	uiMark = mcCleanups.NumEntries();
 	for (i = 0; i < uiCount; i++)
 	{
 		sElement.sAddress = AddressAt(sArray, (int)(i * psElement->iBytes));
-		if (sElement.psType->IsClass() ? !Construct(&sElement, NULL, papcElements->GetPtr(i)) : !LocalInitialiser(&sElement, papcElements->GetPtr(i)))
+		if (sElement.psType->IsClass() ? !Construct(&sElement, NULL, papcElements->GetPtr(i), bStatic ? eLifetime : CPP65LT_Expression) : !LocalInitialiser(&sElement, papcElements->GetPtr(i)))
 		{
+			if (bStatic)
+			{
+				EndStaticTemporary(&sWhole, false, true);
+			}
 			return false;
 		}
 		PushDestroyPart(sElement.sAddress, sElement.psType, NULL);
 	}
 	mcCleanups.RemovePartsFrom(uiMark);
-	for (i = 0; NeedsDestroying(sElement.psType) && (i < uiCount); i++)
+	if (bStatic)
+	{
+		EndStaticTemporary(&sWhole, true, true);
+	}
+	for (i = 0; !bStatic && NeedsDestroying(sElement.psType) && (i < uiCount); i++)
 	{
 		sElement.sAddress = AddressAt(sArray, (int)(i * psElement->iBytes));
 		if (eLifetime == CPP65LT_Scope)
@@ -3252,3 +3274,163 @@ void CCPP65IRFrontEnd::CopyCall(SIRReference sDest, SIRReference sSource, int iB
 	mpcFunction->Argument(mpcBlock, sCount, mpcFunction->AddInteger(sCount, iBytes));
 	mpcFunction->Call(mpcBlock, IRType(IRTK_None), mcModule.Symbol(szRoutine));
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object of static storage begins to be made: psStatic, the caller's,
+// is it until EndStaticObject.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::BeginStaticObject(SCPP65IRStaticObject* psStatic, const char* szLabel, bool bShared, bool bThread)
+{
+	psStatic->szLabel.Init(szLabel);
+	psStatic->bShared = bShared;
+	psStatic->bThread = bThread;
+	psStatic->iTemporaries = 0;
+	psStatic->psOuter = mpsStatic;
+	mpsStatic = psStatic;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The object of static storage is made.  Its temporaries, until now
+// living ones an exception destroys, are put on the exit list in the order
+// they were made, before the object is: they are destroyed after it.
+// [basic.start.term] 1
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::EndStaticObject(size uiLiving, bool bSharedGuard)
+{
+	SCPP65IRStaticTemporary*	psTemporary;
+	CChars						szNode;
+	CChars						szFinaliser;
+	size						i;
+
+	mcCleanups.CutLocals(uiLiving);
+	for (i = 0; i < masStaticTemporaries.NumElements(); i++)
+	{
+		psTemporary = masStaticTemporaries.Get(i);
+		if (!mbUnsupported && mpcBlock && NeedsDestroying(psTemporary->psType))
+		{
+			szFinaliser.Init();
+			mpcUnit->GetMangler()->AppendStartUpLabel(&szFinaliser, true, psTemporary->szLabel.Text());
+			szNode.Init();
+			mpcUnit->GetMangler()->AppendExitNodeLabel(&szNode, psTemporary->szLabel.Text());
+			PushExitNode(szNode.Text(), szFinaliser.Text(), mpsStatic->bThread, bSharedGuard);
+			szNode.Kill();
+			szFinaliser.Kill();
+		}
+	}
+	ForgetStaticTemporaries();
+	mpsStatic->szLabel.Kill();
+	mpsStatic = mpsStatic->psOuter;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A temporary of psType that lasts as long as the object of static storage
+// being made, which is one itself while it is made (psStatic, the
+// caller's): psPlace is its data, which the unit writes
+// (CCPPGlobals::StaticTemporary), or for a constant an object the
+// interpreter has (CCPPConstants::Evaluate).  [class.temporary] 5
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::BeginStaticTemporary(SCPP65IRStaticObject* psStatic, SCPP65Type* psType, SCPP65IRPlace* psPlace)
+{
+	CChars			szLabel;
+	SIRReference	sSymbol;
+
+	szLabel.Init();
+	mpcUnit->GetMangler()->AppendBoundLabel(&szLabel, mpsStatic->szLabel.Text(), mpsStatic->iTemporaries);
+	mpsStatic->iTemporaries++;
+	sSymbol = mcModule.Symbol(szLabel.Text());
+	if (!mbConstants)
+	{
+		mpcUnit->GetGlobals()->StaticTemporary(&szLabel, psType, mpsStatic->bShared, mpsStatic->bThread);
+		if (!mpsStatic->bShared)
+		{
+			mcModule.SetLocal(sSymbol.Index());
+		}
+	}
+	psPlace->sAddress = ThreadAddress(sSymbol, mpsStatic->bThread);
+	psPlace->psType = psType;
+	psPlace->psBitField = NULL;
+	BeginStaticObject(psStatic, szLabel.Text(), mpsStatic->bShared, mpsStatic->bThread);
+	szLabel.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The temporary at psPlace is made, or with bMade false can't be.  bConst:
+// what is bound to it is const.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::EndStaticTemporary(SCPP65IRPlace* psPlace, bool bMade, bool bConst)
+{
+	SCPP65IRStaticTemporary*	psTemporary;
+
+	if (bMade)
+	{
+		psTemporary = masStaticTemporaries.Add();
+		psTemporary->szLabel.Init(mpsStatic->szLabel.Text());
+		psTemporary->psType = psPlace->psType;
+		psTemporary->bConst = bConst;
+		if (NeedsDestroying(psPlace->psType))
+		{
+			AddLiving(psPlace);
+		}
+	}
+	mpsStatic->szLabel.Kill();
+	mpsStatic = mpsStatic->psOuter;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The temporary a reference of static storage, or a reference member of an
+// object of it, is bound to, made at psPlace.  In a constexpr local, whose
+// address isn't known until the program runs, it is none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::StaticTemporary(SCPP65Type* psReference, CCPPSyntax* pcInitialiser, SCPP65IRPlace* psPlace)
+{
+	SCPP65IRStaticObject	sStatic;
+	SCPP65Type*				psType;
+	bool					bResult;
+
+	if (!mpsStatic)
+	{
+		mpcUnit->GetConstants()->SetReason("It refers to a temporary of the function, which has no address until the program runs");
+		return false;
+	}
+	psType = mpcUnit->GetGlobals()->TemporaryType(psReference, pcInitialiser);
+	if (psType->IsClass() && !mpcUnit->GetClasses()->CompleteObjectClass(psType->pcClass, pcInitialiser))
+	{
+		return false;
+	}
+	BeginStaticTemporary(&sStatic, psType, psPlace);
+	bResult = Construct(psPlace, NULL, pcInitialiser, CPP65LT_Static);
+	EndStaticTemporary(psPlace, bResult, psReference->psBase->bConst);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::ForgetStaticTemporaries(void)
+{
+	size	i;
+
+	for (i = 0; i < masStaticTemporaries.NumElements(); i++)
+	{
+		masStaticTemporaries.Get(i)->szLabel.Kill();
+	}
+	masStaticTemporaries.ReInit();
+}
+
