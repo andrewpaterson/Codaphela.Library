@@ -319,6 +319,12 @@ has on them by then ([`CW65CCore::BusEnableChanged`]).  The other outputs always
 the address is out when it would have been without BE, and nothing is driven before it, where a real one drives the last
 address.  A BE that nothing drives changes nothing.  The 65C64 has its family's times.
 
+## Pinouts
+
+[`FindPartPinout`] gives a part's pins as its datasheet numbers them, by the start of its part number.  The table is for
+checking a schematic's symbols, so each row was read from the datasheet in `HCP65/Datasheets` and none from a symbol.  A
+part whose datasheet isn't there has no row.  The simulation's chips don't use it: their pins have roles, not numbers.
+
 ## LogiCim
 
 LogiCim (a separate repository) is the C++ version of Logicim's application.  Its LogicimLib draws and edits
@@ -360,6 +366,7 @@ That is the glitch filtering of the boards' RC filters.
 | [`TestMicroprocessorLib/TestClockedChips.cpp`] | the 74HCT193's datasheet's sequence, the 74HCT4040's counts on its way from 7 to 8, storing with clocks apart and tied, bits not known, a FIFO filled, emptied, reset and two in a row, saved states, the parts' delays |
 | [`TestMicroprocessorLib/TestMemoryChip.cpp`] | a flash's contents and ignored writes, each access and disable time measured from its pin, an SRAM's writes, its power-up states, its saved state |
 | [`TestMicroprocessorLib/TestLTC6903.cpp`] | its register shifted in, its frequencies against its datasheet's formula, its outputs' choices and enable, its saved state |
+| [`TestMicroprocessorLib/TestPartPinouts.cpp`] | parts found by their numbers, and not by the start of a longer one; every pinout has as many pins as a package has |
 | [`TestMicroprocessorLib/TestPower.cpp`] | supplies switching and ramping, regulators, chips starting and stopping with their power, the power-up states, the DS1813 |
 | [`TestMicroprocessorLib/TestPull.cpp`] | pulls holding, dividing and losing to a strong driver, an open drain's pull-up, a pull on a ramping rail, a released line's curve crossing VIH at the time worked out by hand |
 | [`TestMicroprocessorLib/TestRCFilter.cpp`] | RC curves crossing thresholds at times worked out by hand, a short pulse filtered out, the diode's fast direction, holding, the comparator against a fixed voltage, a Schmitt part's thresholds |

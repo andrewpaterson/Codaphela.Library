@@ -218,6 +218,7 @@
     <ClCompile Include="Adder.cpp" />
     <ClCompile Include="Decoder.cpp" />
     <ClCompile Include="LTC6903.cpp" />
+    <ClCompile Include="PartPinouts.cpp" />
     <ClCompile Include="MemoryChip.cpp" />
     <ClCompile Include="Multiplexer.cpp" />
     <ClCompile Include="UpDownCounter.cpp" />
@@ -476,6 +477,7 @@
     <ClInclude Include="Adder.h" />
     <ClInclude Include="Decoder.h" />
     <ClInclude Include="LTC6903.h" />
+    <ClInclude Include="PartPinouts.h" />
     <ClInclude Include="MemoryChip.h" />
     <ClInclude Include="Multiplexer.h" />
     <ClInclude Include="UpDownCounter.h" />

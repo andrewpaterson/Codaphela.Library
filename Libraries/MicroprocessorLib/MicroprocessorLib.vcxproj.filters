@@ -633,6 +633,9 @@
     <ClCompile Include="LTC6903.cpp">
       <Filter>Source\Components\Generic\LTC6903</Filter>
     </ClCompile>
+    <ClCompile Include="PartPinouts.cpp">
+      <Filter>Source\Components\Generic\PartPinouts</Filter>
+    </ClCompile>
     <ClCompile Include="MemoryChip.cpp">
       <Filter>Source\Components\Generic\MemoryChip</Filter>
     </ClCompile>
@@ -1402,6 +1405,9 @@
     </ClInclude>
     <ClInclude Include="LTC6903.h">
       <Filter>Source\Components\Generic\LTC6903</Filter>
+    </ClInclude>
+    <ClInclude Include="PartPinouts.h">
+      <Filter>Source\Components\Generic\PartPinouts</Filter>
     </ClInclude>
     <ClInclude Include="MemoryChip.h">
       <Filter>Source\Components\Generic\MemoryChip</Filter>
