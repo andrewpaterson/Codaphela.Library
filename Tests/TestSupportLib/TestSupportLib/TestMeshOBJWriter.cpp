@@ -8,6 +8,7 @@
 #include "SupportLib/MeshWriter.h"
 #include "SupportLib/OBJReader.h"
 #include "SupportLib/OBJWriter.h"
+#include "SupportLib/Scene.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
 
@@ -203,6 +204,162 @@ void TestMeshOBJWriterPolygonsAsTriangles(void)
 }
 
 
+//A triangle facing z with a UV at each corner, of a material with an image.
+static Ptr<CMeshEditor> TestMeshOBJWriterTriangle(Ptr<CMaterial> pMaterial)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMesh>			pMesh;
+	SMeshUVFace*		psFaceUV;
+	int					i;
+
+	pMesh = OPMalloc<CMesh>();
+	pMesh->mcNormals.mbInUse = true;
+	pMesh->mcUVs.mbInUse = true;
+	pMesh->mcMaterials.mbInUse = true;
+	pEditor = OPMalloc<CMeshEditor>(pMesh);
+	pMesh->AddCorner(0, 0, 0);
+	pMesh->AddCorner(1, 0, 0);
+	pMesh->AddCorner(0, 1, 0);
+	pMesh->AddUV(0, 0);
+	pMesh->AddUV(1, 0);
+	pMesh->AddUV(0, 0.75f);
+	pEditor->AddFace(0, 1, 2, 0, true, true, true);
+	psFaceUV = pMesh->mcUVs.mcLayers.Get(0)->mcFaces.Get(0);
+	for (i = 0; i < NUM_FACE_CORNERS; i++)
+	{
+		psFaceUV->aiUVs[i] = i;
+	}
+	pMesh->mcMaterials.mapMaterials.Add(pMaterial);
+	pMesh->mcMaterials.mcFaces.Resize(1);
+	pMesh->mcMaterials.mcFaces.SetValue(0, 0);
+	return pEditor;
+}
+
+
+static Ptr<CInstanceMesh> TestMeshOBJWriterPlace(Ptr<CScene> pScene, Ptr<CMeshEditor> pEditor, const char* szName, float32 fScaleX, float32 fScaleY, float32 z)
+{
+	Ptr<CInstance>		pInstance;
+	Ptr<CInstanceMesh>	pInstanceMesh;
+	Ptr<CConnection>	pConnection;
+
+	pInstance = OPMalloc<CInstance>();
+	pInstance->mszName.Set(szName);
+	pConnection = OPMalloc<CConnection>();
+	pConnection->msLocalMatrix.Identity();
+	pConnection->msLocalMatrix.x.x = fScaleX;
+	pConnection->msLocalMatrix.y.y = fScaleY;
+	pConnection->msLocalMatrix.pos.z = z;
+	pInstance->mapConnections.Add(pConnection);
+	pInstanceMesh = pInstance->AddMesh(pEditor);
+	pInstanceMesh->mapConnections.Add(pConnection);
+	pScene->mapInstances.Add(pInstance);
+	return pInstanceMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A scene's two instances of one mesh are two objects where they are in the
+// world, the hidden one too, the mirrored one's face still facing the way
+// its normal does.  V is turned over.  Each material is once in the MTL,
+// two of one name told apart, and an image two have is one PNG.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshOBJWriterScene(void)
+{
+	CFileUtil	cFileUtil;
+
+	ObjectsInit();
+	{
+		Ptr<CScene>			pScene;
+		Ptr<CMeshEditor>	pEditor;
+		Ptr<CMeshEditor>	pReadEditor;
+		Ptr<CMesh>			pRead;
+		Ptr<CMaterial>		pRed;
+		Ptr<CMaterial>		pOther;
+		SFloat32Vec3		sA;
+		SFloat32Vec3		sB;
+		SFloat32Vec3		sAcross;
+		int*				piCorners;
+		int					i;
+
+		pRed = OPMalloc<CMaterial>();
+		pRed->mszName.Set("Red paint");
+		pRed->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 0.5f, 0.25f);
+		pRed->GetImage(MI_Diffuse)->mpImage = OPMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pOther = OPMalloc<CMaterial>();
+		pOther->mszName.Set("Red_paint");
+		pOther->GetImage(MI_Diffuse)->mpImage = pRed->GetImage(MI_Diffuse)->mpImage;
+		pScene = OPMalloc<CScene>();
+		pEditor = TestMeshOBJWriterTriangle(pRed);
+		TestMeshOBJWriterPlace(pScene, pEditor, "First", 1.0f, 4.0f, 5.0f);
+		TestMeshOBJWriterPlace(pScene, pEditor, "Second", -2.0f, 1.0f, 0.0f)->mapMaterials.Add(pOther);
+		pScene->mapInstances.Get(1)->Hide();
+		AssertTrue(SaveOBJ(&pScene, "Output/Shape/Scene.OBJ"));
+
+		pRead = OPMalloc<CMesh>();
+		pReadEditor = OPMalloc<CMeshEditor>(pRead);
+		AssertTrue(LoadOBJ(pReadEditor, "Output/Shape/Scene.OBJ"));
+		AssertInt(6, pRead->NumCorners());
+		AssertInt(2, pRead->NumFaces());
+		AssertFloat(4.0f, pRead->GetPosition(2)->y, 5);
+		AssertFloat(5.0f, pRead->GetPosition(2)->z, 5);
+		AssertFloat(-2.0f, pRead->GetPosition(4)->x, 5);
+		AssertFloat(1.0f, pRead->mcUVs.mcLayers.Get(0)->mcUVs.Get(0)->y, 5);
+		AssertFloat(0.25f, pRead->mcUVs.mcLayers.Get(0)->mcUVs.Get(2)->y, 5);
+		for (i = 0; i < 2; i++)
+		{
+			piCorners = pRead->GetFaceCorners(i);
+			sA = *pRead->GetPosition(piCorners[1]) - *pRead->GetPosition(piCorners[0]);
+			sB = *pRead->GetPosition(piCorners[2]) - *pRead->GetPosition(piCorners[0]);
+			Float32Vec3Cross(&sAcross, &sA, &sB);
+			AssertTrue(sAcross.z > 0.0f);
+		}
+		AssertFileContains("Output/Shape/Scene.OBJ", "mtllib Scene.mtl\n");
+		AssertFileContains("Output/Shape/Scene.OBJ", "o First\n");
+		AssertFileContains("Output/Shape/Scene.OBJ", "o Second\n");
+		AssertFileContains("Output/Shape/Scene.OBJ", "usemtl Red_paint\nf  1/1/1 2/2/1 3/3/1\n");
+		AssertFileContains("Output/Shape/Scene.OBJ", "usemtl Red_paint_2\nf  6/6/2 5/5/2 4/4/2\n");
+		AssertFileContains("Output/Shape/Scene.mtl", "newmtl Red_paint\nKd 1");
+		AssertFileContains("Output/Shape/Scene.mtl", "map_Kd Scene_Red_paint.png\n\nnewmtl Red_paint_2\n");
+		AssertTrue(cFileUtil.Exists("Output/Shape/Scene_Red_paint.png"));
+		AssertFalse(cFileUtil.Exists("Output/Shape/Scene_Red_paint_2.png"));
+
+		AssertFalse(SaveOBJ(&pScene, "Output/Shape/NoSuchDirectory/Scene.OBJ"));
+		AssertFalse(cFileUtil.Exists("Output/Shape/NoSuchDirectory"));
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A number has six decimals, rounded, and is never minus nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshOBJWriterNumbers(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CMesh>			pMesh;
+		Ptr<CMeshEditor>	pEditor;
+
+		pMesh = OPMalloc<CMesh>();
+		pEditor = OPMalloc<CMeshEditor>(pMesh);
+		pMesh->AddCorner(0.0f, -0.5f, 1.0f / 3.0f);
+		pMesh->AddCorner(-0.0000001f, 0.0625f, -999.25f);
+		pMesh->AddCorner(1234.5678f, -123456.75f, 16777216.0f);
+		pEditor->AddFace(0, 1, 2, 0, true, true, true);
+
+		AssertTrue(SaveOBJ(&pEditor, "Output/Shape/Numbers.OBJ"));
+		AssertFileContains("Output/Shape/Numbers.OBJ", "v  0.000000 -0.500000 0.333328\n");
+		AssertFileContains("Output/Shape/Numbers.OBJ", "v  0.000000 0.062500 -999.250000\n");
+		AssertFileContains("Output/Shape/Numbers.OBJ", "v  1234.567749 -123456.750000 16777216.000000\n");
+	}
+	ObjectsKill(false);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -240,6 +397,8 @@ void TestMeshOBJWriter(void)
 	TestMeshOBJWriterPolygons();
 	TestMeshOBJWriterBox();
 	TestMeshOBJWriterPolygonsAsTriangles();
+	TestMeshOBJWriterScene();
+	TestMeshOBJWriterNumbers();
 	TestMeshOBJWriterFailures();
 
 	cFileUtil.RemoveDir("Output/Shape");

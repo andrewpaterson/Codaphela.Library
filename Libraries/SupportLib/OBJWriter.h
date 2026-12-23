@@ -27,6 +27,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 
 class CMeshEditor;
+class CScene;
 
 
 //A mesh on its own is written as triangles.  An editor knows its mesh's polygons, and writes each as one face where that
@@ -34,6 +35,13 @@ class CMeshEditor;
 //normal.  Any other is written as its triangles.
 bool SaveOBJ(CMesh* pcMesh, const char* szFilename);
 bool SaveOBJ(CMeshEditor* pcEditor, const char* szFilename);
+
+//A whole scene is written as its instances' meshes (their editors' own, as a scene file's are), each where it stands in the world and
+//named for its instance, whether it's shown or not.  Their materials go in an MTL file beside it, of the same name, and the diffuse image
+//of each in a PNG of that name and the material's.  An OBJ has no instances, parents or pivots, so a mesh with two instances is written
+//twice.  Its V goes up an image, and a mesh's down, so it's turned over here; one mesh's file, above, has the mesh's own.
+//A bump image isn't written: an MTL's is of heights, or in tangent space.  False, leaving none of the files, if one can't be written.
+bool SaveOBJ(CScene* pcScene, const char* szFilename);
 
 
 #endif // __OBJ_WRITER_H__

@@ -293,8 +293,11 @@ same input gives the same file byte for byte.  Goober (34.4 MB, 6,134 faces, two
 at 256 pixels and 1,534 faces is 1.34 MB, in about a second.
 
 OBJ is kept for plain meshes ([`SaveOBJ`] and the OBJ reader: positions, normals and one UV layer).  It carries no
-smoothing groups, materials or object names, reads no holes, and rounds positions to 1/65536 (about 0.015 mm in
-metres), so it isn't lossless for KiCad's metre exports.  None of the open formats fits as the main one: OBJ has no
+smoothing groups, reads no holes, materials or object names, and rounds positions to 1/65536 (about 0.015 mm in
+metres), so it isn't lossless for KiCad's metre exports.  A whole scene can be written as one too, for programs that
+read nothing else: each instance's meshes where they are in the world, named, with an MTL file of the materials'
+colours and a PNG of each diffuse image beside it.  There a V goes up an image, as other programs have it, and not
+down as a mesh's does.  None of the open formats fits as the main one: OBJ has no
 skin, animation or hierarchy; glTF no polygons, smoothing groups or Blinn materials; FBX is closed; and COLLADA and
 USD are large.
 
@@ -855,8 +858,9 @@ Picking was built from MeshPickingPlan.txt, which ended with the commit that del
 - Shadows: not now; mbCastShadows stays in files and does nothing.  If asked again, a plan of its own: shadow maps in
   Vulkan, and software shadow maps, a cheaper scheme or none in the rasteriser.
 - A bone-to-bone map, by name or given, so a walk plays on another skeleton, when a second skeleton shares clips.
-- OBJ keeps plain meshes: smoothing groups, materials (MTL), object names and holes aren't written or read, and
-  positions are rounded to 1/65536 as written; the scene file is the lossless format.
+- OBJ keeps plain meshes: smoothing groups and holes aren't written or read, materials (MTL) and object names are
+  written for a whole scene and never read, and positions are rounded to 1/65536 as written; the scene file is the
+  lossless format.  An MTL has no bump image: MTL's is of heights, or normals in tangent space.
 - Faster memory: Vulkan's buffers, a mesh's included, are in memory the CPU can see ([`CVulkanDevice::CreateBuffer`]),
   not the device's own, as its images are.  It waited for Vulkan in a window, with a swapchain and frames in flight,
   which is built ([Backends](../windowlib/backends.md#vulkan)).
