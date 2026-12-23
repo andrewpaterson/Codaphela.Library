@@ -297,13 +297,16 @@ void CLogicPort::DriveEvent(CTimeline* pcTimeline, CDriveEvent* pcDriveEvent)
 //
 // If the port's new output has left its trace undriven, as a drive of
 // NaN or a slew with no power can, the other ports on it are told; if it
-// has left it to its pulls at another voltage they are told it moved.
+// has left it to its pulls, or let go of it to another driver, at another
+// voltage they are told it moved.  A bidirectional port that let go is
+// told too: what it now reads isn't what it drove.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::NotifyTraceChange(CTimeline* pcTimeline, float32 fVoltageBefore)
 {
 	int64	iTime;
 	float32	fVoltage;
+	bool	bLetGo;
 
 	if ((mpcTrace != NULL) && IsVoltage(fVoltageBefore))
 	{
@@ -313,9 +316,13 @@ void CLogicPort::NotifyTraceChange(CTimeline* pcTimeline, float32 fVoltageBefore
 		{
 			mpcTrace->NotifyUndriven(pcTimeline, this);
 		}
-		else if ((fVoltage != fVoltageBefore) && !mpcTrace->HasStrongDriver(iTime))
+		else if (fVoltage != fVoltageBefore)
 		{
-			mpcTrace->NotifyVoltageChanged(pcTimeline, fVoltageBefore, this);
+			bLetGo = !IsVoltage(GetVoltageOut(iTime));
+			if (bLetGo || !mpcTrace->HasStrongDriver(iTime))
+			{
+				mpcTrace->NotifyVoltageChanged(pcTimeline, fVoltageBefore, (bLetGo && (meType == PT_Bidirectional)) ? NULL : this);
+			}
 		}
 	}
 }

@@ -22,7 +22,7 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An input and an output.
+// An input and an output, which can be made bidirectional.
 //
 //////////////////////////////////////////////////////////////////////////
 class CTestBufferPins : public CPins
@@ -32,7 +32,7 @@ public:
 	CLogicPort*		mpcIn;
 	CLogicPort*		mpcOut;
 
-	void Init(CVoltageConfigurationSource* pcSource)
+	void Init(CVoltageConfigurationSource* pcSource, EPortType eOut = PT_Output)
 	{
 		PreInit();
 
@@ -40,7 +40,7 @@ public:
 		mpcIn = NewMalloc<CLogicPort>();
 		mpcIn->Init(PT_Input, this, "In", pcSource);
 		mpcOut = NewMalloc<CLogicPort>();
-		mpcOut->Init(PT_Output, this, "Out", pcSource);
+		mpcOut->Init(eOut, this, "Out", pcSource);
 
 		PostInit();
 	}
@@ -67,11 +67,11 @@ CONSTRUCTABLE(CTestBuffer);
 public:
 	CChars*		mpszLog;
 
-	void Init(CSubcircuitSimulation* pcSimulation, const char* szName, CVoltageConfigurationSource* pcSource, CChars* pszLog)
+	void Init(CSubcircuitSimulation* pcSimulation, const char* szName, CVoltageConfigurationSource* pcSource, CChars* pszLog, EPortType eOut = PT_Output)
 	{
 		PreInit();
 
-		CIntegratedCircuit::Init(pcSimulation, szName, OTMalloc<CTestBufferPins>(pcSource));
+		CIntegratedCircuit::Init(pcSimulation, szName, OTMalloc<CTestBufferPins>(pcSource, eOut));
 		mpszLog = pszLog;
 
 		PostInit();
@@ -100,7 +100,7 @@ public:
 		mpszLog->Append(pcTimeline->GetTime());
 		mpszLog->Append(';');
 
-		if (sValue.IsHigh() || sValue.IsLow())
+		if ((pcPort == GetBufferPins()->mpcIn) && (sValue.IsHigh() || sValue.IsLow()))
 		{
 			GetBufferPins()->mpcOut->Write(pcTimeline, sValue.IsHigh());
 		}
@@ -223,11 +223,11 @@ public:
 		pcIntegratedCircuit->GetPins()->GetVoltageGround()->Connect(mpcGND);
 	}
 
-	CTestBuffer* AddBuffer(const char* szName, CVoltageConfigurationSource* pcSource)
+	CTestBuffer* AddBuffer(const char* szName, CVoltageConfigurationSource* pcSource, EPortType eOut = PT_Output)
 	{
 		CTestBuffer*	pcBuffer;
 
-		pcBuffer = &OTMalloc<CTestBuffer>(mpcTop, szName, pcSource, &mszLog);
+		pcBuffer = &OTMalloc<CTestBuffer>(mpcTop, szName, pcSource, &mszLog, eOut);
 		Power(pcBuffer);
 		return pcBuffer;
 	}
@@ -481,6 +481,70 @@ void TestLogicPortImpedanceSeen(void)
 	cTest.mpcTimeline->Run();
 	AssertLog("");
 	AssertFalse(IsVoltage(pcA->GetVoltage(cTest.mpcTimeline->GetTime())));
+
+	cTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bus handed from a driver at 0V to one at 4V while both drive: at 2V
+// the input reads nothing new, and when the first lets go it is told of
+// the second's level.  A bidirectional port that lets go is told too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogicPortDriversOverlap(void)
+{
+	CTestLogicCircuit	cTest;
+	CTestBuffer*		pcLow;
+	CTestBuffer*		pcHigh;
+	CTestBuffer*		pcBuffer;
+	CTestBuffer*		pcTwoWay;
+	CTrace*				pcA;
+	CChars				szExpected;
+	int64				iT;
+
+	cTest.Init();
+	pcLow = cTest.AddBuffer("L", &cTest.mcFixed);
+	pcHigh = cTest.AddBuffer("H", &cTest.mcFixed);
+	pcBuffer = cTest.AddBuffer("U1", &cTest.mcFixed);
+	pcTwoWay = cTest.AddBuffer("B", &cTest.mcFixed, PT_Bidirectional);
+	cTest.mpSimulation->SimulationStarted();
+	pcA = cTest.mpcCircuit->AddTrace();
+	pcLow->GetBufferPins()->mpcOut->Connect(pcA);
+	pcHigh->GetBufferPins()->mpcOut->Connect(pcA);
+	pcBuffer->GetBufferPins()->mpcIn->Connect(pcA);
+
+	pcLow->GetBufferPins()->mpcOut->Write(cTest.mpcTimeline, false);
+	cTest.mpcTimeline->Run();
+	AssertLog("H:0@513;U1:0@513;");
+	pcHigh->GetBufferPins()->mpcOut->Write(cTest.mpcTimeline, true);
+	cTest.mpcTimeline->Run();
+	AssertFloat(2.0f, pcA->GetVoltage(cTest.mpcTimeline->GetTime()), 3);
+	cTest.mszLog.Clear();
+
+	iT = cTest.mpcTimeline->GetTime();
+	pcLow->GetBufferPins()->mpcOut->WriteImpedance(cTest.mpcTimeline);
+	cTest.mpcTimeline->Run();
+	szExpected.Init("H:1@");
+	szExpected.Append(iT + 11);
+	szExpected.Append(";U1:1@");
+	szExpected.Append(iT + 11);
+	szExpected.Append(';');
+	AssertLog(szExpected.Text());
+	AssertFloat(4.0f, pcA->GetVoltage(cTest.mpcTimeline->GetTime()), 3);
+
+	//The bidirectional port in the first's place.
+	pcTwoWay->GetBufferPins()->mpcOut->Connect(pcA);
+	pcTwoWay->GetBufferPins()->mpcOut->Write(cTest.mpcTimeline, false);
+	cTest.mpcTimeline->Run();
+	AssertFloat(2.0f, pcA->GetVoltage(cTest.mpcTimeline->GetTime()), 3);
+	cTest.mszLog.Clear();
+	pcTwoWay->GetBufferPins()->mpcOut->WriteImpedance(cTest.mpcTimeline);
+	cTest.mpcTimeline->RunToTime(12);
+	AssertNotNull(strstr(cTest.mszLog.Text(), "B:1@"));
+	AssertNotNull(strstr(cTest.mszLog.Text(), "U1:1@"));
+	szExpected.Kill();
 
 	cTest.Kill();
 }
@@ -829,6 +893,7 @@ void TestLogicPort(void)
 	TestLogicPortUndrivenToLow();
 	TestLogicPortImpedance();
 	TestLogicPortImpedanceSeen();
+	TestLogicPortDriversOverlap();
 	TestLogicPortSlewInterrupted();
 	TestLogicPortNoPower();
 	TestLogicPortTraceConnected();

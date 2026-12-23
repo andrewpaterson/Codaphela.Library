@@ -86,6 +86,10 @@ Driving and undriving are changes the ports must see:
   `Connect` is for building a circuit before it runs.
 - [`CPort::Disconnect`] is the reverse: the port sees undriven, and if the trace is left undriven so do its other
   ports ([`CTrace::NotifyUndriven`]).  A drive of NaN, and a slew from a chip without power, notify the same way.
+- Two strong drivers on a trace hold it at their average, which an input may read as neither level.  When one lets go
+  the other ports are told of the level the other driver leaves it at, and so is the port that let go if it is
+  bidirectional ([`CLogicPort::NotifyTraceChange`]).  Without this, a bus handed over while both drove left its inputs
+  at what they had read before.
 - A strong driver letting go of a pulled trace, or its pulls' level moving, sends it along an RC curve to its pulls'
   voltage, R their resistance in parallel and C the trace's capacitance (3pF unless set, [`CTrace::SetCapacitance`]; a
   pull given its net's capacitance, [`CPull::SetCapacitance`], sets it), and its logic ports are told as of a slew
