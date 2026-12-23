@@ -4555,5 +4555,8 @@
     <None Include="ArrayTemplatesPlan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="BaseLibFaultsPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
   </ItemGroup>
 </Project>

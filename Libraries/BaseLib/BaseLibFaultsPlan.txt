@@ -1,0 +1,287 @@
+Status: in progress 2026-12-23 — A1, A3, A4, A5 and A8 fixed; stage 1 (security) being built
+Next: stage 1: A12, A6, A7, A9, A10, A11, D18, in that order
+
+BaseLib's faults: the list, and the plan for fixing them
+========================================================
+
+Found while BaseLib's website pages were written (2026-12).  Before fixing one, fetch, check it is still there and put
+a name and date against it here, so two sessions don't both fix it.  [test] means the fault was seen in a test
+program, [read] that it was only read from the code.  Except where one is marked Done, the fixes are proposals.
+
+The order
+---------
+
+Each stage is a set of small commits, reported at its end.
+- Stage 1, security (taken 2026-12-23).  A12, A6, A7, A9 to A11, D18: memory overrun by a file, a path or a drive, and the open socket.
+  A5 is done.
+- Stage 2, crashes and hangs.  B1 to B5, B11 to B13, then C3 to C12 and C14: anything a text, a file or an ordinary
+  call can bring down.
+- Stage 3, FAT. C16, D1 to D8 and D17, together, as they share FatVolume.cpp, FatFile.cpp and the W65C816 assembly.
+- Stage 4, the Codabase and files.  C1, C2, C15, D9 to D16, F12, F13, F15.
+- Stage 5, wrong answers.  B6 to B10, E, and the rest of F.
+- Stage 6, numbers.  G, on its own, as G7 to G9 change results that other tests may hold.
+- Stage 7, the rest.  H.
+
+How each fault is fixed
+-----------------------
+
+- Fetch, check the fault is still there, and put a name against it in the list, so the two computers don't both fix
+  it.
+- Write a test that fails first.  If a [read] fault can't be made to fail, say so and don't change the code.
+- Fix it, then correct the class description and the design page that list it.
+- Commit it alone, by path, and answer what the analysis finds.  Nothing is pushed unless asked.
+
+How each stage is checked
+-------------------------
+
+- TestBaseLib in Release and with AddressSanitizer after every fix.
+- At the end of a stage: TestBaseLib, TestStandardLib and TestSupportLib, 32 and 64 bit.  TestBaseLib65 on the W65C816
+  as well for stages 1 and 3.
+- One website build after the last stage, or sooner if asked.
+
+What could go wrong
+-------------------
+
+- Files that loaded before A5 may be refused.  It refuses a typed array whose saved element size differs, such as one
+  written by a 32 bit build and read by a 64 bit one, and a scratch pad's settings with chunks over 64MB. The first
+  overran memory before.
+- F3 swaps true and false in ParseBool, so check every caller before touching it.
+- B4 changes two functions that many parsers call, so it is one large commit.
+- C16 and A6 need the same change in C++ and in assembly.
+
+Decided (2026-12-23)
+--------------------
+
+- A9: CListenSocket::Init(int) is removed.
+- B1: the nesting limit is 256 unless the program gives its own when it starts the parser.
+- B3: an XML file includes files from its own folder and below only, unless the program allows more when it opens the
+  file.  A file that includes itself is always refused.
+- Code that nothing calls: its faults are fixed, with tests.  None of it is deleted.
+
+Already fixed by another session
+--------------------------------
+
+- A2, CNamedIndexedData reading long names past a 2 KB buffer (faff41d7d).
+- F7, the matrix made from four vectors, and the two Float32Vec3 transforms in place, part of F4 (4c8ed4095).
+- GetFloatLiteral dropping a decimal exponent's sign (21e685025).  Its other two faults remain: F1, F2.
+- CLogger::Init overrunning its buffer with a long name (e63a113a1).
+- A cluster cache that can't be written now fails the file's Close (815d6f205).
+- CFatVolume::Unmount letting go of its caches when it fails (815d6f205).  D7 remains.
+- Leaks when a read fails: CFileCompare, CMarkupTextParser::ReadBool, ParseFloat, CIndexedFile, CXMLParser entities,
+  arrays (84b14eebf).
+- C13, CFreeList::RemoveDuringIteration returning earlier elements twice (860012f62).
+- Pack files: a failed Init closes and frees what it holds, and Close says whether the names were written (06e0f5148).
+  D9 remains.
+- An indexed record that can't be written keeps its old data in the file and its new in the cache (33a9d5883): part of
+  D11.
+- CIndexTreeWriter::Write going on when a node couldn't be written, and leaking when it fails (facafccf6).
+- Reading a Codabase before it is started is a logged error (fa394cfa2).
+- CDateTime::Init and CDate::Today set the time and date now (510f901c8).
+- CCalculator::BuildExpression's error text and CCircularMemoryList::ValidateCache's answer (a0e4a97e8, f7a9d7727).
+- The Sculpt page naming MakeScene, which stopped the website build (HCP65-Sculpt 29381a7).
+
+A. Security: memory overrun by a file, a name or a path
+-------------------------------------------------------
+
+- A1 Done (69ab2c2a8).  CIndexTreeMemory::ReadElement: a key over 1,024 bytes overran the stack [test].
+- A3 Done (8038e4a1c).  CMallocators::Read: logged that a name was too long, then read it anyway [test].
+- A4 Done (e36377bc3).  CPropertiesFile::Read: read names into 1,024 bytes with no limit [test].
+- A5 Done (eeb53ea9f, cff60295c, and HCP65 4b4770a9).  CArrayBit, CArrayBlock, CArrayBlockSorted, CMapBlock,
+  CSetBlock, the trees, the linked lists, CChars, CCharsImmutable, CMemoryFreeListParams and the memory, free list and
+  scratch pad allocators: trusted counts and sizes in a file [test].  A read that fails now leaves nothing allocated,
+  and CMallocators::Read no longer leaks the allocator it made.
+- A6 CFatVolume::Rename and Delete: paths copied into 256 and 260 bytes unchecked [read].  Fix: return an error for a
+  longer path.  Also the one-byte overruns at 261 and 255 characters, in the assembly too.
+- A7 CFatVolume::CreateDirectory: a path with no backslash is read before its start [read].  Fix: stop at the start.
+  ParsePathAndFilename drops the first character of such a name, and gets the same fix.
+- A8 Done (844497d2e).  CIndexTreeFile::ParentPut and CIndexTreeWriter: kept a data size in 8 bits, so 256 bytes or
+  more overran the node [test].
+- A9 CListenSocket::Init(int): listens on every network address.  Nothing found calls it, and Init(address, port) is
+  already there.  Fix: remove it, with its part of the description.
+- A10 New: CMapObject::Load (StandardLib) that fails part way leaves the map's unread places unset, for Kill to free
+  [read].  Fix: kill the map when the load fails.
+- A11 New: a map with text keys read from a file doesn't check that each key ends, so a compare reads past it [read].
+  Fix: check it as the key is read.
+- A12 New: CGeneralMemory with an alignment of 16, 32 or 64 can give two size classes one free list, so a block of the
+  larger runs into the next block or its header [test].  One that isn't a power of two can put a block outside its
+  memory [test].  Fix: look the list up by its elements' real size, and refuse an alignment that isn't a power of two.
+  A file can give a memory allocator an alignment of 16 or more, so it goes first.
+
+B. Parsers
+----------
+
+- B1 XML, JSON and YAML: deep nesting overflows the stack [test].  Fix: count the depth, and fail with a logged error
+  past the limit: 256, or the one the program gives.
+- B2 CJSONParser: a root that is a plain value crashes [test].  Fix: put it in an unnamed root tag, as YAML does.
+- B3 CXMLFile: opens any file an entity names, and one that names itself is read without end [read].  Fix: refuse
+  names that leave the folder unless the program allows them, and always refuse files already being read.
+- B4 CTextParser GetIdentifier and GetString: write to the caller's memory with no size [read].  Fix: add a size, and
+  move every caller to it.
+- B5 Text with a carriage return: the parser's Init ignores the refusal and parses nothing, or crashes [test].  Fix:
+  mark the text as ended, and make Parse return an error.
+- B6 CXMLParser::ParseValue: spaces before an attribute's opening quote put the quote in the value [test].  Fix: skip
+  them first.
+- B7 Saved positions left on the stack: CBaseParser::GetString, CXMLParser::ParseText, CTypeParser GetCharAndFloat,
+  ParseFloat2 and ParseFloat3 [test].  Fix: pop or pass the position on every path.
+- B8 GetDigits: 1_000 reads as 1 when both separators are allowed [test].  Fix: try the underscore after the
+  apostrophe.
+- B9 GetInteger(pui, piSign) never sets the sign, GetCharacter with NULL reads on, digits wrap past 64 bits [test].
+  Fix: each in its function.
+- B10 Wrong columns: StepLeft, FindExactCharacterSequence, STextPosition::Init [test].  Fix: count the column from the
+  line's start.
+- B11 CMarkupTag::GetNextTag after a GetTag that found nothing crashes [test].  Fix: return NULL.
+- B12 CMarkupDoc::FixReferences called twice reads freed memory [read].  Fix: empty the list as it joins them.
+- B13 CPropertiesFile::Read never returns for a last line with no newline, or for a comment line [test].  Fix: end at
+  the text's end, and skip or refuse such a line.
+
+C. Freed memory, crashes and hangs
+----------------------------------
+
+- C1 CIndexTreeFile::RemapNodePointers: leaves the eviction list pointing at freed memory [test].  Fix: call the data
+  orderer's RemapNode, as the memory tree does.
+- C2 CIndexTreeFile::AllocateKey: goes on through a node that couldn't be read [read].  Fix: stop and fail the Put.
+- C3 CIndexTreeMemory::ReInit: uses an orderer or mallocator it has just freed [test].  Fix: keep them until the tree
+  is killed.
+- C4 CTreeTemplate RemoveLeaf, RemoveBranch, Remove: free the root but keep pointing at it, or use a tree never
+  initialised [read].  Fix: clear the root, and initialise the tree.
+- C5 CArrayDenseTemplate::RemoveAt: a moved node keeps its freed parent, so a later add hangs [test].  Fix: set its
+  parent.  RemoveRange with an empty range also never ends.
+- C6 CArrayBlockBase::RemoveAt with several indexes and order not kept crashes [test].  Fix: count the loop down.
+- C7 CArrayBlockBase InsertAt and InsertNumAt: check the index against the memory held, not the elements [test].  Fix:
+  check against the element count.
+- C8 CCharsImmutable::Set: crashes setting a long text over a short one [test].  Fix: fall back to the system
+  allocator.
+- C9 CChars::Append(char): writes through NULL when the string can't grow [test].  Fix: check that it grew.
+- C10 CMemoryAllocator, CGlobalMemoryAllocator, CDataMemoryAllocator: crash on Free or Realloc of NULL [test].  Fix:
+  treat NULL as other mallocators do.
+- C11 CThreadMallocator Free and Realloc: look at the arena before checking the block is theirs [read].  Fix: check
+  the magic number first.
+- C12 CDataMemory: RemoveMultiple never returns after a large block, and Add of no bytes crashes [test].  Fix: step to
+  the next pointer, and refuse 0.
+- C14 CMemoryManager: keeps 16 bits of a block's size, so blocks overlap past 64 KB [test].  Fix: keep it whole.
+- C15 CCodabase::Kill with a transaction alive, and a direct call that waits for its own thread's lock [read].  Fix:
+  end the transactions at Kill, and refuse the wait with an error.
+- C16 CFatFile::Close that fails: leaves the file marked open with its cache freed, so a second Close crashes [test],
+  and a Read or Write uses the freed cache [read].  Fix: mark it not open whatever Flush returned, in the W65C816
+  assembly too.
+
+D. Lost or wrong data on disk
+-----------------------------
+
+- D1 FAT: only the first of the two tables is kept up to date [test].  Fix: write both when a table's sector is
+  flushed.
+- D2 FAT: a seek past 65,535 clusters wraps, so a large file writes over its own start [test].  Fix: count clusters in
+  32 bits.
+- D3 FAT: one write of more than 32 MB loses data and reports success [test].  Fix: keep the last sector in 32 bits.
+- D4 FAT: a directory moved to another parent keeps its old .. [test].  Fix: rewrite that entry.
+- D5 FAT: read-only, hidden and system files aren't found, and a folder of them is deleted as empty [test].  Fix: skip
+  only the volume label and long name entries.
+- D6 FAT: a full volume keeps clusters it couldn't use, and Truncate leaves a freed cluster in the cache [test].  Fix:
+  free all it took, and clear the cache.
+- D7 FAT: Unmount writes to sector 0 when the volume has no information sector [test].  Fix: skip it for sector 0 and
+  for a failed mount.
+- D8 FAT: Read ignores a failed drive read, and some errors leave a file marked busy [read].  Fix: return the error,
+  and clear the mark on every path.
+- D9 Pack files: adding to an existing pack writes over it [test].  Fix: start after the last file, or refuse to open
+  it for adding.
+- D10 Codabase: a key of no bytes loses the tree, and a put of no bytes fails the commit [test].  Fix: refuse both at
+  Put.
+- D11 Codabase: a failed write at an eviction is logged but not returned, and loses the change; and a sequence that
+  can't be saved hands out indices again [read].  Fix: fail unless the file took it.
+- D12 CNamedIndexes::Set: its test is the wrong way round [read].  Fix: turn it round.  Nothing calls it.
+- D13 CBufferedFile::Size: wrong after a large write or a Truncate [test].  Fix: update the length in both.
+- D14 CFileUtil: Copy onto itself empties the file, Touch empties it, and MakeDirs stops at a folder that exists
+  [test].  Fix: refuse, open without truncating, and go on.
+- D15 CChunkFile: wrong position after ReadChunkEnd, and WriteClose with a chunk open makes an unreadable file [test].
+  Fix: restore the position, and refuse the close.
+- D16 SFloat4x4 and SDouble4x4 Save and Load: succeed if any one row did [read].  Fix: need all four.
+- D17 FAT printing: PrintBiosParameterBlock is empty [test], and PrintInterestingFATClusters never shows the last
+  sector [read].  Fix: write the one, and print after the loop in the other.
+- D18 FatFormat: on a drive with sectors over 512 bytes it writes past its 512-byte buffer [read].  Fix: refuse such a
+  drive, as Mount does.
+
+E. Text
+-------
+
+- E1 CUnicodeWriter: spoils characters with a zero byte in them, such as U+4E00 [test].  Fix: go by each code point's
+  length, not by zeros.
+- E2 CUTF8::GetCodePointMulti: refuses a family-of-four emoji and loses the text after it [test].  Fix: compare the
+  bytes it needs with the buffer.  CUTF16's check needs the same.
+- E3 CUTF8: takes any second byte in a two-byte character [test].  Fix: check it, and refuse long forms.
+- E4 CUnicode::GetUTF16ElementUint32: wrong above U+1FFFF [test].  Fix: take 0x10000 off first.
+- E5 U+FFFD and U+FFFF are taken for errors [test].  Fix: return the error apart from the value.
+- E6 Big endian UTF-16 is noted and read as little endian [test].  Fix: swap the bytes.
+- E7 Byte order mark checks read past a short text [read].  Fix: check the length first.
+- E8 CChars::CopyIntoBuffer: leaves a byte unset, and overruns with a buffer of 1 [test].  Fix: copy one less than the
+  buffer and end it there.
+- E9 HexByteToString and HexShortToString: don't end their text [test].  Fix: write the zero after the padding.
+- E10 CCharsImmutable::StartsWith: says yes to a longer text [test].  Fix: compare the lengths first.
+- E11 CArrayChars::Split: parts of a faked array point at freed memory [test].  Fix: split the caller's text.
+- E12 Smaller: MakeCPlusPlus doesn't escape, AppendData prints a line feed as \r, PassifyNewlines joins lines at a
+  lone \r [test].  Fix: each in its function.
+- E13 NumberOfDigits: 999,999,999,999,999 gives 16, not 15 [test].  Fix: count by dividing by ten.
+
+F. Wrong answers
+----------------
+
+- F1 GetFloatLiteral: 0x1.8p1 gives 24, not 3 [test].  Fix: apply the exponent as a power of 2.
+- F2 GetFloatSuffix: an L is reported as a D [test].  Fix: return the L suffix.
+- F3 CTypeParser::ParseBool: true and false are swapped [test].  Fix: swap them back, after checking what its callers
+  rely on.
+- F4 The vector transforms are wrong in place [test].  Two are fixed (4c8ed4095).  Fix: check the rest, and work out
+  all elements before writing.
+- F5 A whole number vector divided by a number gives zeros [test].  Fix: divide each element.
+- F6 UInt32Vec2Lerp and SizeVec2Lerp wrap when a value goes down [test].  Fix: use a signed difference.
+- F8 CSV: reading stops at an empty line, and a last line with no newline ends in rubbish [test].  Fix: skip the line,
+  and search only the bytes read.
+- F9 CGuidClass::Append: the last eight bytes are backwards, with no hyphen [test].  Fix: write them in order.
+- F10 gcTypeNames: the number type has the string type's names [test].  Fix: give it its own.
+- F11 CMapBlock::Read with no compare makes a map that can't be searched, and CSetBlock::Read the same [read].  Fix:
+  give them the key compare.
+- F12 CIndexTreeMemory: Read returns true for an unreadable file, and Put of no bytes counts a key [test].  Fix:
+  return false, and refuse it.
+- F13 CFileUtil: extensions match by their start, and CollapsePath loses a leading .. [test].  Fix: compare whole, and
+  keep it.
+- F14 Smaller: SetByte, FindNextSetBit, CompareByteReverse, TruncateFloat and RoundFloat for negative doubles,
+  GetIndex, LineOverlapLength [test].  Fix: each in its function.
+- F15 CFileUtil::RelativePath: a folder with a separator at its end gives a .. too many [test].  Fix: drop an empty
+  last part of the folder.
+
+G. Numbers and the calculator
+-----------------------------
+
+- G1 Roots of negatives, errors or 0, a logarithm to base 1, and a power of 32,768 never return [test].  Fix: test the
+  arguments first, and limit the steps.
+- G2 A power of an error writes outside the number [test].  Fix: return the error at once.
+- G3 A calculator name defined by itself overflows the stack [test].  Fix: mark a name while it is evaluated, and fail
+  on meeting it again.
+- G4 The calculator's not-a-number is made on memory never set [test].  Fix: initialise the number first.
+- G5 Whole powers past 32,767 are cut to 16 bits [test].  Fix: use 32 bits.
+- G6 Negative zero isn't equal to 0 [test].  Fix: clear the sign when the answer is zero.
+- G7 CNumber::Init(float32): right only for small exponents [test].  Fix: make the powers of two for the whole range.
+- G8 Modulus does nothing, and Floor and Ceiling are wrong below zero [test].  Fix: write them.
+- G9 Cube root of 27 gives 2.99, and logarithms lose their last digits [test].  Fix: work with spare digits, then
+  round.
+- G10 The float printer writes nothing for a not-a-number, and a string then takes unset bytes [test].  Fix: copy the
+  text out.
+- G11 The calculator refuses x, x == 1 and 5.  [test].  Fix: look ahead before taking a name as an assignment.
+
+H. The rest, lowest first need
+------------------------------
+
+- H1 Text editing: CTextNavigation PreviousPosition and CountColumns never return past the end, and positions inside a
+  character are taken [test].
+- H2 Text editing: a history not started loses the first edit, and a maximum of 0 crashes the log [test].
+- H3 Threads and sockets: CNativeThread::Start ignores a failure, and CConnectSocket::Connect gives up at the first
+  address [read].
+- H4 Errors: gTriState is shared by every thread, and CLogger::Kill frees outputs their owner still holds [read].
+- H5 CLife::Kill frees with free whatever the mallocator, and IsKilled can stay false [read].
+- H6 CArrayTemplateEmbedded::Resize returns 255, and its primitive RemoveRemap fails for small unsigned types [test].
+- H7 The sparse array's depths are wrong, so it doesn't stay shallow [test].
+- H8 Geometry's edge cases, listed on geometry.md under Not done.
+
+Left out
+--------
+
+- Things never built, such as a JSON writer, exFAT and encryption, and the Codabase's open questions in
+  CodabaseLayers.txt.
