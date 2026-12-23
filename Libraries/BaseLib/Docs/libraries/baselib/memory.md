@@ -33,9 +33,10 @@ tracking allocators aren't, so a collection that uses one of those can be writte
 [`CGeneralMemory`] and [`CDataMemory`] sit behind many small allocations of similar sizes (the Codabase's objects,
 markup trees, maps of strings).  Each has a free list for each size class ([`CMemoryFreeListParams`]: element sizes
 up to a limit, each class a range of sizes), and puts anything larger in a linked list of its own.  An allocation
-has a small header before it ([`SGeneralMemoryAllocation`]: its size, an allocation count for breaking on the n-th,
-and four characters of debug name): 24 bytes on 64 bit and 16 on 32 bit, padded so that 8 byte aligned elements have
-8 byte aligned data.
+has a small header before it.  A general memory's is an [`SGeneralMemoryAllocation`]: its size, an allocation count
+for breaking on the n-th, and four characters of debug name, 24 bytes on 64 bit and 16 on 32 bit, padded so that 8
+byte aligned elements have 8 byte aligned data.  A data memory's is an [`SDataMemoryAllocation`]: its size and the
+node it is in, with no count and no name.
 
 [`CFreeList`] keeps fixed size elements in nodes, a bit for each element saying whether it is used.  Its counts are
 kept, not walked: a node has its used count and is on a list of nodes that aren't full, so Add, Remove,
@@ -102,8 +103,8 @@ that there is memory that is only added to, and given back whole.
   freed: its Free only marks the piece unused, and the memory comes back when the pad is reset.
 
 A mark ([`CMemoryStack::Mark`], [`CMemoryStackExtended::Mark`]) remembers how much was used, and Rollback gives back
-everything added since.  The C++ compiler's preprocessor marks its token memory before it tries something it may
-have to undo.
+everything added since.  Only the stacks' test marks one: the C++ compiler's token memory has a Mark and a
+Rollback over its stack that nothing calls.
 
 The hash maps of text keep their keys in a [`CMemoryStackExtended`] ([Collection Types](collections.md)), and the
 C++ compiler's back end keeps its working arrays for one function in a scratch pad.
@@ -122,8 +123,9 @@ it is too small.  What was in it is lost when it grows.
 
 A [`CCircularMemoryList`] is a ring of elements of any size in one block of memory, oldest to newest.  A new
 element goes straight after the newest, or back at the block's start when it doesn't fit before the block's end.
-Everything about the list is in the block, as offsets and not addresses, so the block can be moved, or shared
-between processes that map it at different addresses.
+The list's ends and each element's links are in the block, as offsets and not addresses, so the block can be
+moved, or shared between processes that map it at different addresses.  Only the size of an element's descriptor
+is kept outside it, in the object.
 
 Two classes use it:
 
@@ -134,7 +136,8 @@ Two classes use it:
   or makes the block bigger.  ThreadLib's queue between processes is one in shared memory.
 
 Elements leave in the order they came, not by how lately they were used.  The bytes left at the block's end each
-time round aren't used, so either can refuse an element smaller than its free bytes.
+time round aren't used, so a queue can refuse an element smaller than its free bytes.  A cache refuses only an
+element bigger than all of it.
 
 ## Memory from the system
 
@@ -158,8 +161,9 @@ allocating: the indexer chooses its threads by it.
   left.
 - A [`CGeneralMemory`] numbers its allocations, and can break on the n-th: a leak that a first run names by
   number is caught being made in a second.
-- A debug build fills a freed allocation of the general and data memories with `0xef` ([`MEMORY_FREED_FILL`]), so
-  a use after the free reads something that is plainly wrong.
+- A debug build fills an allocation of the general and data memories with `0xef` ([`MEMORY_FREED_FILL`]) when it
+  is freed by itself into a free list, so a use after the free reads something that is plainly wrong.  A large
+  block isn't filled, nor is a node freed whole, and [`CGeneralMemory::RemoveMultiple`] fills with `0xcc`.
 - [`LeakDetection`] asks the tool the program was built with for its report: MSVC's debug heap, or the leak
   sanitiser in an AddressSanitizer build.  Elsewhere it does nothing.  [`BreakOnAllocation`] is MSVC's only.
 
@@ -210,6 +214,23 @@ bit scans and [`memcpy`].
   code.
 - [`CFreeListAllocator::Realloc`] of [`NULL`] allocates nothing, which is how an array asks for its first block, so
   an array can't use this mallocator.  This is read from the code.
+- [`CMemoryAllocator`], [`CGlobalMemoryAllocator`] and [`CDataMemoryAllocator`] crash on a Realloc or a Free of
+  [`NULL`]: [`CGeneralMemory::Grow`] and [`CGeneralMemory::Remove`], and the data memory's, read the header before
+  the pointer without looking at it.  So no array can use these three either.  Seen in a test.
+- [`CMemoryFreeListParams::Read`] takes the header size and every size class from the file as they are.  A file
+  that is corrupt, or made to be, gives classes whose elements don't fit their free lists, and the memory then
+  writes past its elements.  A memory allocator's saved settings from a source that isn't trusted shouldn't be
+  read.  This is read from the code.
+- [`CDataMemory::RemoveMultiple`] never returns once it frees a large block: it doesn't step to the next pointer.
+  [`CDataMemory::Add`] of no bytes crashes.  Both were seen in a test.
+- [`CDataMemoryAllocator::Read`] reads its size classes into the ones every data memory shares
+  ([`gcDataMemoryFreeListParams`]), initialising them again under the others.  This is read from the code.
+- [`CGeneralMemory::Add`] with an alignment ignores the offset asked for, and aligns the header where it should
+  align the block: 8 bytes aligned to 16 came back 8 past a multiple of 16 in a 64 bit build.
+- [`CMemoryManager`] keeps the low 16 bits of a block's size, so after a block of 100,000 bytes the next is placed
+  inside it.  Seen in a test.
+- [`CCircularMemoryList::Remap(void*, lsize)`] takes the whole block's size as the elements', so the list thinks it
+  has more bytes than the block holds.  Only tests call it.  This is read from the code.
 - [`CScratchPad::Add`] writes its header without checking that it got memory.  This is read from the code.
 - A [`CTrackingAllocator`] keeps the [`NULL`] of a failed allocation as a pointer it tracks.
 - No [`CMallocator`] over [`CTrueMallocator`]; one could be added.
