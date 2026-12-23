@@ -905,40 +905,33 @@ void CCPPParser::CheckDeclaresOne(CCPPSyntaxTemplateDeclaration* pcTemplate)
 
 
 //Walks a node's descendants for a name, written alone, of the identifier.
-class CCPPNameFinder : public CCPPSyntaxFields
+class CCPPNameFinder : public CCPPSyntaxChildVisitor
 {
 public:
 	int64			mlliName;
 	CCPPParser*		mpcParser;
 	bool			mbFound;
 
-	void	NodeField(CCPPSyntax** ppcNode) override
+	void	Visit(CCPPSyntax* pcChild) override
 	{
-		CCPPSyntaxName*	pcName;
+		CCPPSyntaxName*				pcName;
+		CCPPSyntaxNameComponent*	pcFirst;
 
-		if (!*ppcNode || mbFound)
+		if (mbFound)
 		{
 			return;
 		}
-		if ((*ppcNode)->GetKind() == CPPS_Name)
+		if (pcChild->GetKind() == CPPS_Name)
 		{
-			pcName = (CCPPSyntaxName*)*ppcNode;
-			if (!pcName->mbGlobal && (pcName->macpComponents.NumElements() >= 1) && (((CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(0))->meKind == CPPNC_Identifier) && (mpcParser->TokenIdentifier(((CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(0))->miName) == mlliName))
+			pcName = (CCPPSyntaxName*)pcChild;
+			pcFirst = (!pcName->mbGlobal && (pcName->macpComponents.NumElements() >= 1)) ? pcName->GetComponent(0) : NULL;
+			if (pcFirst && (pcFirst->meKind == CPPNC_Identifier) && (mpcParser->TokenIdentifier(pcFirst->miName) == mlliName))
 			{
 				mbFound = true;
 				return;
 			}
 		}
-		(*ppcNode)->VisitFields(this);
-	}
-	void	NodesField(CArraySyntax* papcNodes) override
-	{
-		size	i;
-
-		for (i = 0; !mbFound && (i < papcNodes->NumElements()); i++)
-		{
-			NodeField(papcNodes->Get(i));
-		}
+		pcChild->VisitFields(this);
 	}
 };
 

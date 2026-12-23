@@ -124,6 +124,43 @@ CCPPClass* CCPPNames::NameQualifierClass(CCPPSyntaxName* pcName, CCPPSyntax* pcN
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The member of its class template that a nested class or an enumeration
+// (eKind) of an instance is an explicit specialisation of, by the name it
+// is defined with, A<int>::X, and the instance.  NULL after an error: it is
+// specialised once, and declared in the class template.
+// [temp.expl.spec] 1, 5
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPNames::MemberToSpecialise(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, ECPPSymbolKind eKind, CCPPClass** ppcClass)
+{
+	CCPPClass*	pcDeclaring;
+	CCPPSymbol*	pcMember;
+	int64		lliName;
+
+	lliName = pcName->mpcSymbol->mlliName;
+	*ppcClass = NameQualifierClass(pcName, pcNode);
+	if (!*ppcClass || !(*ppcClass)->mpcBindings)
+	{
+		mpcDiagnostics->Error(pcNode, "A member that is explicitly specialised is an instance of a class template's");
+		return NULL;
+	}
+	if ((*ppcClass)->FindSpecialised(lliName))
+	{
+		mpcDiagnostics->Error(pcNode, "The member is explicitly specialised already for this instance");
+		return NULL;
+	}
+	pcMember = mpcUnit->GetInstantiator()->FindSpecifier(*ppcClass) ? (*ppcClass)->FindMemberSymbol(lliName, eKind, &pcDeclaring) : NULL;
+	if (!pcMember || (pcDeclaring != *ppcClass))
+	{
+		mpcDiagnostics->Error(pcNode, "The qualified name is of nothing its namespace or class declares");
+		return NULL;
+	}
+	return pcMember;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The class pcName's qualifiers (its components before the last) name.  A component after a class is the member
 // typedef, class or class template instance of that name of the class (MemberClass): in
 // TEMPLATE::SizePolicy, SizePolicy is a typedef of the class TEMPLATE is bound to, or of one of its bases (the parser
@@ -344,7 +381,7 @@ CCPPClass* CCPPNames::GetComponentClass(CCPPSyntaxNameComponent* pcComponent, CC
 		{
 			pcContext = mpcUnit->GetClosures()->OuterFunction()->mpcClass;
 		}
-		pcClass = pcContext ? FindBase(pcContext, pcTemplate, NULL) : NULL;
+		pcClass = pcContext ? FindBase(pcContext, pcTemplate->mpcSymbol, NULL) : NULL;
 		if (pcClass)
 		{
 			return pcClass;
@@ -374,17 +411,17 @@ CCPPScope* CCPPNames::ComponentLookup(CCPPSyntaxNameComponent* pcComponent)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcClass or the base of it that is an instance of the class template, or
-// with none given, whose members the scope holds.  NULL if there is none.
+// pcClass or the first base of it that is an instance of the class template
+// of the symbol, or with none given, whose members the scope holds.  NULL if there is none.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPClass* CCPPNames::FindBase(CCPPClass* pcClass, CCPPTemplate* pcTemplate, CCPPScope* pcScope)
+CCPPClass* CCPPNames::FindBase(CCPPClass* pcClass, CCPPSymbol* pcTemplate, CCPPScope* pcScope)
 {
 	CCPPClass*		pcBase;
 	size			i;
 
 	mpcUnit->GetStatistics()->Count(CPPCC_BaseWalks);
-	if (pcTemplate ? (pcClass->mpcTemplate && (pcClass->mpcTemplate->mpcPrimary == pcTemplate)) : HoldsMembers(pcClass, pcScope))
+	if (pcTemplate ? (pcClass->mpcTemplate && (pcClass->mpcTemplate->mpcPrimary->mpcSymbol == pcTemplate)) : HoldsMembers(pcClass, pcScope))
 	{
 		return pcClass;
 	}

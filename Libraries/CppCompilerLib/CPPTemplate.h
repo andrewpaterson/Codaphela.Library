@@ -178,6 +178,7 @@ public:
 	void	Init(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefinition, bool bMember, CCPPScope* pcNamespace);
 	void	Kill(void);
 
+	void		Define(CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefinition, CCPPSyntaxTemplateDeclaration* pcClassDeclaration);
 	ECPPSyntax	DefinitionKind(void);
 	bool		IsDeclaredClass(void) const;
 	bool		IsExplicitSpecialisation(void) const;

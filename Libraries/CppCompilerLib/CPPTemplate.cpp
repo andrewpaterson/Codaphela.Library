@@ -215,6 +215,21 @@ void CCPPTemplate::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The template has this definition from now on, whose parameters it uses:
+// pcClassDeclaration is its class template's, as a definition outside the
+// class names them, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPTemplate::Define(CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefinition, CCPPSyntaxTemplateDeclaration* pcClassDeclaration)
+{
+	mpcDeclaration = pcDeclaration;
+	mpcDefinition = pcDefinition;
+	mpcClassDeclaration = pcClassDeclaration;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What kind of template it is, by its definition: CPPS_ClassSpecifier for
 // a class template, defined or only declared, CPPS_FunctionDefinition for
 // a function template.

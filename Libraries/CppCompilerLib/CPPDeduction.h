@@ -78,7 +78,6 @@ protected:
 	CCPPTemplateArguments*	AliasArguments(CCPPSymbol* pcTemplate, SCPP65Type* psType);
 	void				DeduceType(CCPPSymbol* pcSymbol, SCPP65Type* psType);
 	void				DeduceValue(CCPPSymbol* pcSymbol, int64 lliValue);
-	CCPPClass*			FindInstanceBase(CCPPClass* pcClass, CCPPSymbol* pcTemplate);
 	CCPPSymbol*			GetArgumentSymbol(CCPPSyntax* pcArgument);
 	bool				DeducePack(CCPPSyntax* pcArgument, CCPPTemplateArguments* pcArguments, size uiFirst);
 	void				DeducePackTypes(CCPPSymbol* pcSymbol, CArrayCPP65Types* papsTypes);

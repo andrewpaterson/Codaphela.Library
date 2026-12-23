@@ -90,6 +90,7 @@ public:
 	void	Init(int64 lliName, ECPPSymbolKind eKind, CCPPSyntax* pcDeclaration, CCPPScope* pcScope);
 	bool	IsType(void) const;
 	bool	IsTemplate(void) const;
+	bool	IsTemplateParameter(void) const;
 	bool	HasTemplate(void);
 	bool	IsNamespace(void) const;
 	bool	IsClass(void) const;

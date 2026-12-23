@@ -202,25 +202,13 @@ CCPPClass* CCPPClasses::DefinedClass(CCPPSyntaxClassSpecifier* pcSpecifier, CCPP
 bool CCPPClasses::Specialise(CCPPSyntaxClassSpecifier* pcSpecifier)
 {
 	CCPPClass*	pcEnclosing;
-	CCPPClass*	pcDeclaring;
 	CCPPClass*	pcClass;
 	CCPPSymbol*	pcMember;
-	int64		lliName;
 
-	lliName = pcSpecifier->mpcSymbol->mlliName;
-	pcEnclosing = mpcUnit->GetNames()->NameQualifierClass(pcSpecifier->mpcName, pcSpecifier);
-	if (!pcEnclosing || !pcEnclosing->mpcBindings)
+	pcMember = mpcUnit->GetNames()->MemberToSpecialise(pcSpecifier->mpcName, pcSpecifier, CPPSK_Class, &pcEnclosing);
+	if (!pcMember)
 	{
-		return mpcDiagnostics->Error(pcSpecifier, "The class it is a member of isn't an instance of a class template");
-	}
-	if (pcEnclosing->FindSpecialised(lliName))
-	{
-		return mpcDiagnostics->Error(pcSpecifier, "The class is defined twice");
-	}
-	pcMember = mpcUnit->GetInstantiator()->FindSpecifier(pcEnclosing) ? pcEnclosing->FindMemberSymbol(lliName, CPPSK_Class, &pcDeclaring) : NULL;
-	if (!pcMember || (pcDeclaring != pcEnclosing))
-	{
-		return mpcDiagnostics->Error(pcSpecifier, "The qualified name is of nothing its namespace or class declares");
+		return false;
 	}
 	pcClass = GetClass(pcMember, pcSpecifier, pcEnclosing);
 	if (pcClass->IsComplete() || pcClass->IsBeingMade())

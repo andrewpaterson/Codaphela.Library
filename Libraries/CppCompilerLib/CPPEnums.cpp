@@ -468,24 +468,14 @@ bool CCPPEnums::CheckEnumerators(CCPPSyntax* pcType)
 bool CCPPEnums::Specialise(CCPPSyntaxEnumSpecifier* pcSpecifier)
 {
 	CCPPClass*	pcClass;
-	CCPPClass*	pcDeclaring;
 	CCPPSymbol*	pcEnum;
 	SCPP65Type*	psType;
 	SCPP65Type*	psBase;
 
-	pcClass = pcSpecifier->mpcSymbol ? mpcUnit->GetNames()->NameQualifierClass(pcSpecifier->mpcName, pcSpecifier) : NULL;
-	if (!pcClass || !pcClass->mpcBindings)
+	pcEnum = pcSpecifier->mpcSymbol ? mpcUnit->GetNames()->MemberToSpecialise(pcSpecifier->mpcName, pcSpecifier, CPPSK_Enum, &pcClass) : NULL;
+	if (!pcEnum)
 	{
-		return mpcDiagnostics->Error(pcSpecifier, "The enum's class isn't an instance of a class template");
-	}
-	if (pcClass->FindSpecialised(pcSpecifier->mpcSymbol->mlliName))
-	{
-		return mpcDiagnostics->Error(pcSpecifier, "The enum is defined twice");
-	}
-	pcEnum = pcClass->FindMemberSymbol(pcSpecifier->mpcSymbol->mlliName, CPPSK_Enum, &pcDeclaring);
-	if (!pcEnum || (pcDeclaring != pcClass))
-	{
-		return mpcDiagnostics->Error(pcSpecifier, "The class or namespace declares no enum of that name");
+		return false;
 	}
 
 	mpcUnit->GetContext()->EnterBindings(pcClass->mpcBindings);

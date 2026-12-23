@@ -532,34 +532,22 @@ CCPPSyntaxParameter* CCPPSyntax::DefaultArgumentOf(void)
 
 
 //Walks a node's descendants for a name that is a template parameter.
-class CCPPTemplateParameterFinder : public CCPPSyntaxFields
+class CCPPTemplateParameterFinder : public CCPPSyntaxChildVisitor
 {
 public:
 	bool	mbFound;
 
 	CCPPTemplateParameterFinder(void) { mbFound = false; }
-	void	NodeField(CCPPSyntax** ppcNode) override
+	void	Visit(CCPPSyntax* pcChild) override
 	{
-		if (*ppcNode && !mbFound)
+		if (!mbFound)
 		{
-			(*ppcNode)->VisitFields(this);
-		}
-	}
-	void	NodesField(CArraySyntax* papcNodes) override
-	{
-		size	i;
-
-		for (i = 0; !mbFound && (i < papcNodes->NumElements()); i++)
-		{
-			NodeField(papcNodes->Get(i));
+			pcChild->VisitFields(this);
 		}
 	}
 	void	SymbolField(CCPPSymbol** ppcSymbol) override
 	{
-		if (*ppcSymbol && (((*ppcSymbol)->meKind == CPPSK_TypeParameter) || ((*ppcSymbol)->meKind == CPPSK_ValueParameter) || ((*ppcSymbol)->meKind == CPPSK_TemplateTemplateParameter)))
-		{
-			mbFound = true;
-		}
+		mbFound |= *ppcSymbol && (*ppcSymbol)->IsTemplateParameter();
 	}
 };
 

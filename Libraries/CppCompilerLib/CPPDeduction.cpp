@@ -803,7 +803,7 @@ CCPPTemplateArguments* CCPPDeduction::ArgumentsFor(CCPPSymbol* pcTemplate, SCPP6
 	}
 	else
 	{
-		pcInstance = FindInstanceBase(psType->pcClass, pcTemplate);
+		pcInstance = mpcUnit->GetNames()->FindBase(psType->pcClass, pcTemplate, NULL);
 	}
 	if (!pcInstance || !pcInstance->mpcBindings)
 	{
@@ -838,39 +838,6 @@ CCPPTemplateArguments* CCPPDeduction::AliasArguments(CCPPSymbol* pcTemplate, SCP
 	pcArguments = cMatch.MatchTypeId(pcAlias->mpcType, psType) ? cMatch.GetDeduced() : NULL;
 	cMatch.Kill();
 	return pcArguments;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pcClass if it is an instance of the class template pcTemplate names, else the
-// first of its bases that is.  NULL if none is.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPClass* CCPPDeduction::FindInstanceBase(CCPPClass* pcClass, CCPPSymbol* pcTemplate)
-{
-	CCPPClass*		pcFound;
-	size			i;
-
-	if (pcClass->mpcTemplate && (pcClass->mpcTemplate->mpcPrimary->mpcSymbol == pcTemplate))
-	{
-		return pcClass;
-	}
-	if (!pcClass->HasBases())
-	{
-		mpcDiagnostics->BeginQuiet();
-		mpcUnit->GetClasses()->ResolveBases(pcClass, NULL);
-		mpcDiagnostics->EndQuiet();
-	}
-	for (i = 0; i < pcClass->macBases.NumElements(); i++)
-	{
-		pcFound = FindInstanceBase(pcClass->macBases.Get(i)->pcClass, pcTemplate);
-		if (pcFound)
-		{
-			return pcFound;
-		}
-	}
-	return NULL;
 }
 
 

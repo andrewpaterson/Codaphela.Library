@@ -53,6 +53,7 @@ public:
 
 	CCPPClass*		GetNameClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPClass*		NameQualifierClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
+	CCPPSymbol*		MemberToSpecialise(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, ECPPSymbolKind eKind, CCPPClass** ppcClass);
 	CCPPClass*		QualifyingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPClass*		QualifiersClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPClass*		ComponentsClass(CCPPSyntaxName* pcName, size uiComponents, CCPPSyntax* pcNode);
@@ -78,12 +79,12 @@ public:
 	bool			IsAmbiguousInBases(CCPPClass* pcClass, int64 lliName);
 	bool			CheckBaseMemberName(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	bool			CheckSpecialisationMember(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
+	CCPPClass*		FindBase(CCPPClass* pcClass, CCPPSymbol* pcTemplate, CCPPScope* pcScope);
 
 protected:
 	CCPPClass*		MemberClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSyntax* pcNode);
 	CCPPClass*		SurroundingClass(CCPPSyntax** ppcNode);
 	bool			HoldsMembers(CCPPClass* pcClass, CCPPScope* pcScope);
-	CCPPClass*		FindBase(CCPPClass* pcClass, CCPPTemplate* pcTemplate, CCPPScope* pcScope);
 	CCPPSymbol*		DecltypeEnumerator(CCPPSyntaxName* pcName, CCPPClass** ppcClass = NULL);
 	void			FindInBases(CCPPClass* pcClass, int64 lliName, CArrayCPPClasses* papcFound);
 };
