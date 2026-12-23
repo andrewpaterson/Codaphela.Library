@@ -79,7 +79,8 @@ A sector size above 512 bytes ([`MAX_SECTOR_LENGTH`]) fails the mount with [`FAT
 volume of up to 65,524 clusters ([`FAT16_MAX_CLUSTERS`]) is FAT16, and a bigger one FAT32.
 
 [`CFatVolume::Unmount`] writes FAT32's free cluster count back, writes every changed sector to the drive and frees
-the cache.  It is called after a mount that failed too, as it frees what the mount made; it then writes nothing.
+the cache.  It is called after a mount that failed too, as it frees what the mount made.  It then writes nothing,
+but for one kind of failed mount: see Not done.
 
 ### Free clusters
 
@@ -130,8 +131,8 @@ on FAT32, holding the number of the next cluster in the chain or the end mark.  
 
 **Taking clusters** ([`CFatVolume::AllocateClusters`]).  The search starts from the volume's next-free cluster, or
 from cluster 2 if it has none, and goes up the FAT.  Each free entry found is linked on to the chain.  At the end of
-the FAT it goes round to cluster 2 once.  Back at its start with clusters still wanted, it frees the ones it took and
-returns [`FAT_INSUFFICIENT_DISK_SPACE`].
+the FAT it goes round to cluster 2 once.  With clusters still wanted after that the volume is full and the call
+fails.  What it does then with the clusters it took is wrong: see Not done.
 
 **What a new cluster holds.**  The clusters taken for a file are erased on the drive, so they read as zeros.  A new
 directory's cluster gets its two own entries, `.` and `..`, and its other sectors are erased.
@@ -156,8 +157,9 @@ them.  Each carries a checksum of the short name it belongs to.
 - The name is refused if it is longer than 255 characters ([`FAT_MAX_FILENAME`]), ends in a full stop, or has a
   control character or one of `" * + , / : ; < = > ? [ \ ] |` ([`ILLEGAL_CHARS`]).  It may start with a full stop.
 - A name in capitals that fits eight and three is written as its short name's entry only.
-- Any other name gets a short name made from it with `~` and a number, the first that no entry of the directory has
-  ([`CFatVolume::GenerateUniqueShortNameWithSuffix`]), and its long name entries.
+- Any other name gets a short name made from it with `~` and a number that no entry of the directory has
+  ([`CFatVolume::GenerateUniqueShortNameWithSuffix`]), and its long name entries.  The numbers tried are 0, 2, 4
+  and on, and entries that are read-only, hidden or system aren't compared.
 - The entries go in the first run of free entries long enough.  A directory with no such run gets another cluster.
   A full FAT16 root directory returns [`FAT_ROOT_DIRECTORY_LIMIT_EXCEEDED`], and a directory can't have more than
   65,535 entries.
@@ -343,8 +345,31 @@ These are faults.  Each was seen in a test program on a memory drive, in a debug
 - **A directory moved to another parent keeps its old `..`.**  [`CFatVolume::Rename`] doesn't change the moved
   directory's own entries, so its `..` still names the directory it came from.
 
+- **A file that is read-only, hidden or system isn't found by its path.**  The search for a path's entry passes
+  over entries with those attributes, so such a file can't be opened, deleted or renamed.  A directory holding only
+  such files is removed as empty, and their clusters stay taken.
+- **Unmount can write where there is no information sector.**  On a FAT32 volume whose boot sector gives 0 for the
+  information sector, [`CFatVolume::Unmount`] writes its signatures and free count into the drive's sector 0.  And
+  after a mount that failed on the media byte, with the numbers before it reading as FAT32, Unmount still writes
+  that sector, on a drive that isn't a volume.
+- **A full volume keeps what a failed allocation took.**  When [`CFatVolume::AllocateClusters`] runs out, a search
+  that started at cluster 2 returns [`FAT_UNKNOWN_ERROR`] with every cluster it took still taken.  One that started
+  further on returns [`FAT_INSUFFICIENT_DISK_SPACE`] and frees only the last it took, or, having taken none, the
+  file's own last cluster.
+- **[`CFatFile::Truncate`] leaves the cluster cache as it was.**  A later flush writes the cached cluster, which
+  is now free and may be another file's.
+- A volume with 64 KB clusters mounts, and writes to it fail: an offset in a cluster is kept as 16 bits.
+- [`FatCodeToString`] names every error as the one after it.
+- [`CFatVolume::GetLabel`] gives ten of the label's eleven characters.
+- A new name given to [`CFatVolume::Rename`] with no backslash in it loses its first character.
+- A name with a byte of 0x80 or more is refused where `char` is signed.
+
 Read from the code, not tested:
 
+- [`CFatVolume::Rename`] copies each path's directory into 256 bytes on the stack, and [`CFatVolume::Delete`]
+  into 260, without looking at the path's length.  A longer path writes past them.  A path part of exactly 261
+  characters overruns [`CFatVolume::GetFileEntry`]'s buffer by a byte, and a created name of 255 characters
+  [`CFatFile`]'s name by a byte.  Paths reach these from the programs that use the volume.
 - [`CFatVolume::CreateDirectory`] looks back from the path's end for a backslash and doesn't stop at its start, so
   a path with no backslash in it is read before its first character.
 - [`CFatClusterCache::Read`] doesn't look at whether the drive read its sectors, so a read that failed returns what
