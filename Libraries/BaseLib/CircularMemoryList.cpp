@@ -155,9 +155,10 @@ void CCircularMemoryList::RemapDifferentMemory(void* pvNewCache, lsize uiCacheSi
 		mpsDetail = (SCircularMemoryList*)RemapSinglePointer(pvNewCache, -((ptrdiff_t)sizeof(SCircularMemoryList)));
 		mpsDetail->muiCacheSize = uiCacheSize;
 
+		//Both ends before either's descriptor is asked for: a list with no tail is empty, and has none.
 		mpsDetail->mpsHead = CIRCULAR_MEMORY_LIST_ONE;
-		GetFirstDescriptor()->SetPrev(MapFromCacheBasedToZeroBased(psNewPrev));
 		mpsDetail->mpsTail = MapFromCacheBasedToZeroBased(psNewPrev);
+		GetFirstDescriptor()->SetPrev(mpsDetail->mpsTail);
 		GetLastDescriptor()->SetNext(mpsDetail->mpsHead);
 	}
 	else
