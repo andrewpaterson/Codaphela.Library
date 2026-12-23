@@ -1899,20 +1899,109 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The instance of a function template of the name (in pcNamespaces, if
-// given) whose arguments the name has written or psTarget's function type
-// deduces (InstanceOfType).
+// The types an argument that is a function's name (f, &f or &Class::f) may
+// have, one for each overload: what a function template's parameter is
+// deduced from if one alone matches it.  None if a template's among them, or
+// for any other argument.  [temp.deduct.call] 6
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPOverloads::AddressedInstance(CCPPSyntaxName* pcName, int64 lliName, SCPP65Type* psTarget, CCPPOverloadScopes* pcNamespaces, CCPPSyntax* pcNode, bool* pbAmbiguous)
+void CCPPOverloads::GetAddressedTypes(CCPPSyntax* pcArgument, CArrayCPP65Types* papsDest)
 {
+	CCPPSyntaxIdExpression*	pcId;
+	CCPPSyntaxName*			pcName;
+	CCPPClass*				pcClass;
+	CCPPFunction*			pcFunction;
+	CCPPOverloadScopes		apcNamespaces;
 	CArrayCPPTemplates		apcTemplates;
-	CCPPTemplate*			pcTemplate;
-	CCPPSyntaxName*			pcTemplateName;
-	CCPPFunction*			pcInstance;
-	size					i;
+	int64					lliName;
+
+	pcId = mpcUnit->GetBinder()->FunctionNameOf(pcArgument);
+	if (!pcId || pcId->mpcName->GetLast()->mbTemplateArguments)
+	{
+		return;
+	}
+	pcName = pcId->mpcName;
+	lliName = pcName->mpcSymbol->mlliName;
+	mpcDiagnostics->BeginQuiet();
+	pcClass = pcName->IsQualifiedByClass() ? mpcUnit->GetNames()->NameQualifierClass(pcName, pcId) : (pcName->IsQualified() ? NULL : mpcUnit->GetClosures()->MemberClass());
+	mpcDiagnostics->EndQuiet();
+	if (pcClass && (GetMemberTypes(pcClass, lliName, pcName->IsQualifiedByClass() && CCPPSyntaxUnaryExpression::AddressOperand(pcArgument), papsDest) || pcName->IsQualifiedByClass()))
+	{
+		return;
+	}
+
+	apcNamespaces.Init();
+	apcTemplates.Init();
+	GetOverloadNamespaces(pcName, lliName, &apcNamespaces);
+	NormaliseNamespaces(&apcNamespaces);
+	LimitToUse(pcName, &apcNamespaces);
+	GetAddressedTemplates(pcName, lliName, &apcNamespaces, &apcTemplates);
+	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction && (apcTemplates.NumElements() == 0); pcFunction = pcFunction->mpcNextOfName)
+	{
+		if (!pcFunction->mpcClass && !pcFunction->mpcTemplate && apcNamespaces.Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction)))
+		{
+			papsDest->Add(mpcUnit->GetTypes()->Pointer(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)));
+		}
+	}
+	apcTemplates.Kill();
+	apcNamespaces.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// GetAddressedTypes of the member functions of a class, or of its first base
+// that has any: a static one's is a pointer to a function, and another's, which
+// only &Class::f (bAddress) names, one to a member.  False if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::GetMemberTypes(CCPPClass* pcClass, int64 lliName, bool bAddress, CArrayCPP65Types* papsDest)
+{
+	CArrayCPPTemplates	apcTemplates;
+	CCPPFunction*		pcFunction;
+	SCPP65Type*			psFunction;
+	size				i;
+	bool				bFound;
 
 	apcTemplates.Init();
+	GetMemberTemplates(pcClass, lliName, &apcTemplates);
+	bFound = apcTemplates.NumElements() > 0;
+	apcTemplates.Kill();
+	if (bFound)
+	{
+		return true;
+	}
+	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
+	{
+		if ((pcFunction->mpcClass == pcClass) && (pcFunction->meKind == CPPFK_Function) && !pcFunction->mpcTemplate)
+		{
+			bFound = true;
+			psFunction = mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction);
+			if (pcFunction->mbStatic || bAddress)
+			{
+				papsDest->Add(pcFunction->mbStatic ? mpcUnit->GetTypes()->Pointer(psFunction) : mpcUnit->GetTypes()->MemberPointer(pcClass, psFunction));
+			}
+		}
+	}
+	for (i = 0; !bFound && (i < pcClass->macBases.NumElements()); i++)
+	{
+		bFound = GetMemberTypes(pcClass->macBases.Get(i)->pcClass, lliName, bAddress, papsDest);
+	}
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function templates of a name (in pcNamespaces, if given).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::GetAddressedTemplates(CCPPSyntaxName* pcName, int64 lliName, CCPPOverloadScopes* pcNamespaces, CArrayCPPTemplates* papcDest)
+{
+	CCPPTemplate*		pcTemplate;
+	CCPPSyntaxName*		pcTemplateName;
+	size				i;
+
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
 		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
@@ -1925,8 +2014,46 @@ CCPPFunction* CCPPOverloads::AddressedInstance(CCPPSyntaxName* pcName, int64 lli
 		{
 			continue;
 		}
-		apcTemplates.Add(pcTemplate);
+		papcDest->Add(pcTemplate);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class's own member function templates of a name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::GetMemberTemplates(CCPPClass* pcClass, int64 lliName, CArrayCPPTemplates* papcDest)
+{
+	CCPPTemplate*	pcTemplate;
+	size			i;
+
+	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
+	{
+		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
+		if (pcTemplate->mbMemberTemplate && (pcTemplate->mpcClass == pcClass) && (pcTemplate->mlliName == lliName) && pcTemplate->mpcDeclarator->GetFunctionSuffix())
+		{
+			papcDest->Add(pcTemplate);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instance of a function template of the name (in pcNamespaces, if
+// given) whose arguments the name has written or psTarget's function type
+// deduces (InstanceOfType).
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPOverloads::AddressedInstance(CCPPSyntaxName* pcName, int64 lliName, SCPP65Type* psTarget, CCPPOverloadScopes* pcNamespaces, CCPPSyntax* pcNode, bool* pbAmbiguous)
+{
+	CArrayCPPTemplates		apcTemplates;
+	CCPPFunction*			pcInstance;
+
+	apcTemplates.Init();
+	GetAddressedTemplates(pcName, lliName, pcNamespaces, &apcTemplates);
 	pcInstance = InstanceOfType(&apcTemplates, mpcUnit->GetInstantiator()->WrittenArguments(pcName ? pcName->GetLast() : NULL), psTarget, pcNode, pbAmbiguous);
 	apcTemplates.Kill();
 	return pcInstance;
@@ -1984,7 +2111,6 @@ CCPPFunction* CCPPOverloads::InstanceOfType(CArrayCPPTemplates* papcTemplates, C
 CCPPFunction* CCPPOverloads::FindAddressedMember(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, SCPP65Type* psTarget, bool bStatic, CCPPSyntax* pcNode, CCPPClass** ppcClass, bool* pbOverloaded)
 {
 	CArrayCPPTemplates	apcTemplates;
-	CCPPTemplate*		pcTemplate;
 	CCPPFunction*		pcFound;
 	CCPPFunction*		pcInstance;
 	int64				lliName;
@@ -1999,14 +2125,7 @@ CCPPFunction* CCPPOverloads::FindAddressedMember(CCPPClass* pcClass, CCPPSyntaxN
 		return pcFound;
 	}
 	apcTemplates.Init();
-	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
-	{
-		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
-		if (pcTemplate->mbMemberTemplate && (pcTemplate->mpcClass == pcClass) && (pcTemplate->mlliName == lliName) && pcTemplate->mpcDeclarator->GetFunctionSuffix())
-		{
-			apcTemplates.Add(pcTemplate);
-		}
-	}
+	GetMemberTemplates(pcClass, lliName, &apcTemplates);
 	pcInstance = InstanceOfType(&apcTemplates, mpcUnit->GetInstantiator()->WrittenArguments(pcComponent), psTarget, pcNode, &bAmbiguous);
 	if ((pcInstance && (pcInstance->mbStatic == bStatic)) || bAmbiguous)
 	{
@@ -2478,6 +2597,11 @@ bool CCPPOverloads::RankArguments(CCPPFunction* pcFunction, SCPP65Type** apsArgu
 			continue;
 		}
 		aiRanks[i] = (i < pcFunction->mapsParameters.NumElements()) ? ConversionRank(pcFunction->mapsParameters.GetPtr(i), apsArguments[i], papcArguments->GetPtr(i)) : CPPCR_Ellipsis;
+		if ((aiRanks[i] == CPPCR_None) && HasOverloadOfType(papcArguments->GetPtr(i), pcFunction->mapsParameters.GetPtr(i)))
+		{
+			//&Class::f, whose type is the member function's, for a pointer to a static f.  [over.over] 1
+			aiRanks[i] = CPPCR_Exact;
+		}
 		if (aiRanks[i] == CPPCR_None)
 		{
 			return false;

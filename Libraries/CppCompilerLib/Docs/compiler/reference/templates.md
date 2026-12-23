@@ -1539,7 +1539,10 @@ the template ([temp.arg.explicit] p4, `#!case TempOverloadResolution`).
 
 <!-- tests TempDeductionFromCall TempDeductionFromCallArrayReference TempDeductionConflictRefused
 TempDeductionBracedListRefused TempDeductionInitializerList TestCPP65IRConstDeduction TestCPPDeduction ArrayBoundDeduced
-TempDeductionConflictPointerAndInteger TempDeductionConflictPointerAndIntegerRefused -->
+TempDeductionConflictPointerAndInteger TempDeductionConflictPointerAndIntegerRefused
+TempDeductionReferenceToPointer TempDeductionReferenceToPointerChosen
+TempDeductionReferenceToPointerRefused TempDeductionOverloadSet TempDeductionOverloadSetStatic
+TempDeductionOverloadSetRefused -->
 
 Each function parameter whose type names a template parameter is compared with its argument's
 type, and the template parameters deduced so that the two are the same ([temp.deduct.call] p1,
@@ -1556,6 +1559,11 @@ p4) `#!case TestCPPDeduction`.  Before the comparison ([temp.deduct.call] p2, p3
   `const int[2]` `int[2]`, so `Swap(T&, T&)` and `Swap(T (&)[N], T (&)[N])` both take two arrays,
   and the second, more specialised, is called, as `ByValue(T (&)[N])` is before `ByValue(T)`
   `#!case TempDeductionFromCallArrayReference`;
+- so a reference to a pointer, `T*&`, `T* const&` or `T*&&`, takes `T` from what the argument
+  points to: `Swap(T*&, T*&)` from two `int*` gives `int` `#!case TempDeductionReferenceToPointer`.
+  `T*&` is more specialised than `T&` and is called for a pointer
+  `#!case TempDeductionReferenceToPointerChosen`; an array has no pointer to take it from
+  `#!case TempDeductionReferenceToPointerRefused`;
 - a forwarding reference, `T&&` with `T` the function template's own parameter, from an lvalue
   makes `T` an lvalue reference ([Forwarding references](#forwarding-references)).
 
@@ -1579,6 +1587,13 @@ A braced list deduces nothing for a parameter `T`, and the call is refused
 `T` from its elements, which are all of one type ([temp.deduct.call] p1,
 `#!case TempDeductionInitializerList`).  An argument with nothing to deduce in its parameter is
 converted to it as any function's is.
+
+An overloaded function's name, `f`, `&f` or `&Class::f`, is the one overload its parameter can be
+deduced from ([temp.deduct.call] p6): `F(bool (M::*)())` from `&B::T` takes `T()` and not
+`T(unsigned)` `#!case TempDeductionOverloadSet`, or a static member function, for a
+parameter that is a pointer to a function `#!case TempDeductionOverloadSetStatic`.  With two such
+overloads nothing is deduced, and `F(R (*)(A))` from a `g(int)` and a `g(char*)` is refused
+`#!case TempDeductionOverloadSetRefused`.  [`CCPPDeduction::OverloadFor`] tries each overload.
 
 ### Forwarding references
 
@@ -1610,7 +1625,7 @@ TempPackInFunctionTypeConflictRefused TempPackInFunctionTypesConflictRefused
 TempDeductionNonDeducedContext
 TempDeductionNonDeducedRefused TempDeductionTemplateArgumentForm
 TempDeductionTemplateArgumentFormRefused TempDeductionPartialSpecialisationInstance
-TempDeductionPartialSpecialisationInstanceRefused -->
+TempDeductionPartialSpecialisationInstanceRefused TempDeductionPointerForms -->
 
 A parameter's type is taken apart along the argument's: `T` may be deduced from inside a pointer,
 reference, array, function type, pointer to member or template instance ([temp.deduct.type] p8)
@@ -1635,6 +1650,11 @@ points to, and `T&` of a function makes `T` the function's type
 of the function's parameters; if it is deduced twice, `C(R (*r)(P...), P... p)`, the two must be the
 same types (`#!case TempPackInFunctionTypeConflictRefused`,
 `#!case TempPackInFunctionTypesConflictRefused`).
+
+The forms may be combined ([`CCPPDeduction::PatternArgument`]): a reference to such a pointer,
+`R (*&)(int)` or `T S::*&`, one that is `const`, `R (*const&)(int)`, and in a class template's member
+template the class's own parameter, `R (*)(X)`.  `R (*)(void)` is `R (*)()`, in a specialisation's
+arguments too `#!case TempDeductionPointerForms`.
 
 An argument's template arguments are compared with the parameter's form: `A<T*>` from an
 `A<int*>` gives `T` as `int`, and from an `A<int>` deduces nothing, refused when there is no other

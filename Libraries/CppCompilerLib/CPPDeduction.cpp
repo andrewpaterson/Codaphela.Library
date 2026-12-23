@@ -309,6 +309,7 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 	CCPPSyntax*					pcTemplateParameter;
 	SCPP65Type*					psArgument;
 	SCPP65Type*					psArray;
+	SCPP65Type*					psOverload;
 	size						j;
 	size						k;
 	size						uiPointers;
@@ -316,13 +317,20 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 	SCPPDeducedPack*			psPack;
 	CArrayCPP65Types			apsPack;
 
-	if (pcParameter->mpcDeclarator && !pcParameter->mpcDeclarator->mbPack && !HasArray(pcParameter->mpcDeclarator) && NeedsPattern(pcParameter->mpcDeclarator) && papsArguments->GetPtr(i))
+	psArgument = papsArguments->GetPtr(i);
+	if (pcParameter->mpcDeclarator && !pcParameter->mpcDeclarator->mbPack && !HasArray(pcParameter->mpcDeclarator) && NeedsPattern(pcParameter->mpcDeclarator))
 	{
-		//R (*)(A) and M C::* are matched as the forms of a type, where they can be; what that doesn't deduce, the
-		//rest below may.  [temp.deduct.type] 8
-		DeduceByPattern(pcParameter, papsArguments->GetPtr(i));
+		//R (*)(A) and M C::* are matched as the forms of a type.  [temp.deduct.type] 8
+		psOverload = papcArguments ? OverloadFor(pcParameter, papcArguments->GetPtr(i)) : NULL;
+		psArgument = psOverload ? psOverload : psArgument;
+		if (psArgument)
+		{
+			DeduceByPattern(pcParameter, psArgument);
+			DeduceMemberPointer(pcParameter->mpcDeclarator, psArgument);
+		}
+		return true;
 	}
-	DeduceMemberPointer(pcParameter->mpcDeclarator, papsArguments->GetPtr(i));
+	DeduceMemberPointer(pcParameter->mpcDeclarator, psArgument);
 	pcType = pcParameter->mpcSpecifiers ? pcParameter->mpcSpecifiers->mpcType : NULL;
 	psArray = NULL;
 	if (pcParameter->mpcDeclarator && HasArray(pcParameter->mpcDeclarator) && papsArguments->GetPtr(i))
@@ -353,9 +361,9 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 	{
 		psArgument = papsArguments->GetPtr(i);
 		psArgument = (psArgument && psArgument->IsReference()) ? psArgument->psBase : psArgument;
-		if (psArgument && psArgument->IsPointer() && pcParameter->mpcDeclarator && (pcParameter->mpcDeclarator->NumPointers() == 1) && (pcParameter->mpcDeclarator->GetPointer(0)->meKind == CPPP_Pointer))
+		for (uiPointers = NumPointersTo(pcParameter->mpcDeclarator); psArgument && (uiPointers > 0); uiPointers--)
 		{
-			psArgument = psArgument->psBase;
+			psArgument = psArgument->IsPointer() ? psArgument->psBase : NULL;
 		}
 		DeduceFromInstance(pcName->GetLast(), psArgument);
 		return true;
@@ -410,10 +418,11 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 			return true;
 		}
 		psArgument = papsArguments->GetPtr(i);
-		if (psArgument && papcArguments && IsReference(pcParameter->mpcDeclarator))
+		uiPointers = NumPointersTo(pcParameter->mpcDeclarator);
+		if (psArgument && papcArguments && (IsReference(pcParameter->mpcDeclarator) || ((uiPointers > 0) && EndsInReference(pcParameter->mpcDeclarator))))
 		{
-			//T& of an array or a function: T is the array or the function, not the pointer it decays to.
-			//[temp.deduct.call] 2.  T&& takes the pointer (ForwardedType).
+			//T& of an array or a function: T is the array or the function, not the pointer it decays to, and T*& has
+			//nothing to take.  [temp.deduct.call] 2.  T&& takes the pointer (ForwardedType).
 			psArray = mpcUnit->GetTypeChecker()->PlaceTypeOf(papcArguments->GetPtr(i));
 			if (psArray && (psArray->WithoutReference()->IsArray() || psArray->WithoutReference()->IsFunction()))
 			{
@@ -427,11 +436,6 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 				mapsDeduced.SetPtr(j, ForwardedType(psArgument->WithoutReference(), papcArguments ? papcArguments->GetPtr(i) : NULL));
 			}
 			return true;
-		}
-		uiPointers = pcParameter->mpcDeclarator ? pcParameter->mpcDeclarator->NumPointers() : 0;
-		if (uiPointers && (pcParameter->mpcDeclarator->GetPointer(0)->meKind != CPPP_Pointer))
-		{
-			uiPointers = 0;
 		}
 		if (psArgument && (!pcParameter->mpcDeclarator || (pcParameter->mpcDeclarator->NumPointers() == 0)))
 		{
@@ -472,6 +476,40 @@ bool CCPPDeduction::IsReference(CCPPSyntaxDeclarator* pcDeclarator)
 		return false;
 	}
 	return pcDeclarator->GetPointer(0)->meKind == CPPP_Reference;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the last of a declarator's pointer operators makes a reference.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeduction::EndsInReference(CCPPSyntaxDeclarator* pcDeclarator)
+{
+	ECPPPointer	eLast;
+
+	if (!pcDeclarator || (pcDeclarator->NumPointers() == 0))
+	{
+		return false;
+	}
+	eLast = pcDeclarator->GetPointer(pcDeclarator->NumPointers() - 1)->meKind;
+	return (eLast == CPPP_Reference) || (eLast == CPPP_RValueReference);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many pointers a declarator makes of its type: 2 for T** and T**&, and
+// 0 for T&.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCPPDeduction::NumPointersTo(CCPPSyntaxDeclarator* pcDeclarator)
+{
+	size	uiPointers;
+
+	uiPointers = pcDeclarator ? pcDeclarator->NumPointers() : 0;
+	uiPointers -= EndsInReference(pcDeclarator) ? 1 : 0;
+	return (uiPointers && (pcDeclarator->GetPointer(0)->meKind == CPPP_Pointer)) ? uiPointers : 0;
 }
 
 
@@ -914,34 +952,129 @@ bool CCPPDeduction::NeedsPattern(CCPPSyntaxDeclarator* pcDeclarator)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The type an overloaded function's name has as a parameter's argument: that
+// of the one overload the parameter can be deduced from, or NULL if there
+// isn't one alone.  [temp.deduct.call] 6
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPDeduction::OverloadFor(CCPPSyntaxParameter* pcParameter, CCPPSyntax* pcArgument)
+{
+	CCPPPatternMatch	cMatch;
+	CArrayCPP65Types	apsOverloads;
+	SCPP65Type*			psFound;
+	size				uiMatches;
+	size				i;
+
+	psFound = NULL;
+	uiMatches = 0;
+	apsOverloads.Init();
+	mpcUnit->GetBinder()->GetAddressedTypes(pcArgument, &apsOverloads);
+	for (i = 0; i < apsOverloads.NumElements(); i++)
+	{
+		cMatch.Init(mpcUnit, mpcTemplate->mpcDeclaration);
+		if (MatchesParameter(&cMatch, pcParameter, apsOverloads.GetPtr(i)))
+		{
+			psFound = apsOverloads.GetPtr(i);
+			uiMatches++;
+		}
+		cMatch.Kill();
+	}
+	apsOverloads.Kill();
+	return (uiMatches == 1) ? psFound : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a parameter's type matches an argument's, in the class of a member
+// template: the X of R (*)(X) may be the class's own parameter.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeduction::MatchesParameter(CCPPPatternMatch* pcMatch, CCPPSyntaxParameter* pcParameter, SCPP65Type* psArgument)
+{
+	CCPPTemplateArguments*	pcOuter;
+	bool					bResult;
+
+	pcOuter = (mpcTemplate->mpcClass && mpcTemplate->mpcClass->mpcBindings) ? mpcUnit->GetInstantiator()->MemberTemplateClassBindings(mpcTemplate) : NULL;
+	if (pcOuter)
+	{
+		mpcUnit->GetContext()->EnterBindings(pcOuter);
+	}
+	bResult = pcMatch->MatchParameter(pcParameter, PatternArgument(pcParameter, psArgument));
+	if (pcOuter)
+	{
+		mpcUnit->GetContext()->LeaveBindings();
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An argument's type as a parameter's type is matched with: a function's
+// pointer if it is a function and the parameter isn't a reference, with the
+// const and volatile the parameter itself has, and a reference to it if it is
+// one.  [temp.deduct.call] 2, 3, 4
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPDeduction::PatternArgument(CCPPSyntaxParameter* pcParameter, SCPP65Type* psArgument)
+{
+	CCPPSyntaxDeclarator*		pcInner;
+	CCPPSyntaxDeclarator*		pcNested;
+	CCPPSyntaxPointerOperator*	pcLast;
+	CCPPSyntaxPointerOperator*	pcPointer;
+	bool						bReference;
+	bool						bConst;
+	bool						bVolatile;
+
+	psArgument = psArgument->WithoutReference();
+	pcInner = pcParameter->mpcDeclarator;
+	for (pcNested = pcInner->mpcNested; pcNested; pcNested = pcNested->mpcNested)
+	{
+		pcInner = (pcNested->NumPointers() > 0) ? pcNested : pcInner;
+	}
+	if (pcInner->NumPointers() == 0)
+	{
+		return psArgument;
+	}
+	pcLast = pcInner->GetPointer(pcInner->NumPointers() - 1);
+	bReference = EndsInReference(pcInner);
+	if (bReference && (pcInner->NumPointers() == 1))
+	{
+		//T (&f)(int) of a function, whose type here is the pointer it decays to: a reference to the function.
+		if (psArgument->IsPointer() && !psArgument->IsMemberPointer() && psArgument->psBase->IsFunction())
+		{
+			psArgument = psArgument->psBase;
+		}
+		return mpcUnit->GetTypes()->Reference(psArgument, pcLast->meKind == CPPP_RValueReference);
+	}
+
+	//R (*f)(A) takes what the argument points to, whatever its own const and volatile, and R (*const& f)(A) one that
+	//has neither.
+	psArgument = psArgument->IsFunction() ? mpcUnit->GetTypes()->Pointer(psArgument) : psArgument;
+	pcPointer = bReference ? pcInner->GetPointer(pcInner->NumPointers() - 2) : pcLast;
+	bConst = CPPHasKeyword(&pcPointer->macpQualifiers, CT_const, CT___const__) || (bReference && psArgument->bConst);
+	bVolatile = CPPHasKeyword(&pcPointer->macpQualifiers, CT_volatile, CT___volatile__) || (bReference && psArgument->bVolatile);
+	psArgument = mpcUnit->GetTypes()->Qualified(psArgument->Unqualified(), bConst, bVolatile);
+	return bReference ? mpcUnit->GetTypes()->Reference(psArgument, pcLast->meKind == CPPP_RValueReference) : psArgument;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Deduces the template parameters a parameter's type is made of from its
-// argument's type (CCPPPatternMatch), the argument a function's pointer if
-// it is a function and the parameter isn't a reference.  [temp.deduct.call]
-// 2, [temp.deduct.type] 8
+// argument's type (CCPPPatternMatch).  [temp.deduct.type] 8
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPDeduction::DeduceByPattern(CCPPSyntaxParameter* pcParameter, SCPP65Type* psArgument)
 {
 	CCPPPatternMatch		cMatch;
 	CCPPTemplateArguments*	pcDeduced;
-	CCPPSyntaxDeclarator*	pcNested;
 	SCPPBinding*			psBinding;
 	size					i;
 
-	psArgument = psArgument->WithoutReference();
-	pcNested = pcParameter->mpcDeclarator->mpcNested;
-	if (pcNested && (pcNested->NumPointers() == 1) && ((pcNested->GetPointer(0)->meKind == CPPP_Reference) || (pcNested->GetPointer(0)->meKind == CPPP_RValueReference)) && psArgument->IsPointer() && !psArgument->IsMemberPointer() && psArgument->psBase->IsFunction())
-	{
-		//T (&f)(int) of a function, whose type here is the pointer it decays to: a reference to the function.
-		//[temp.deduct.call] 2
-		psArgument = mpcUnit->GetTypes()->Reference(psArgument->psBase, pcNested->GetPointer(0)->meKind == CPPP_RValueReference);
-	}
-	else if (psArgument->IsFunction())
-	{
-		psArgument = mpcUnit->GetTypes()->Pointer(psArgument);
-	}
 	cMatch.Init(mpcUnit, mpcTemplate->mpcDeclaration);
-	if (cMatch.MatchParameter(pcParameter, psArgument))
+	if (MatchesParameter(&cMatch, pcParameter, psArgument))
 	{
 		pcDeduced = cMatch.GetDeduced();
 		for (i = 0; i < pcDeduced->macBindings.NumElements(); i++)
@@ -1930,7 +2063,8 @@ bool CCPPPatternMatch::MatchFunction(CCPPSyntaxFunctionSuffix* pcSuffix, SCPP65T
 		memset(psParameter, 0, sizeof(SCPPBinding));
 		psParameter->psType = psType->papsParameters->GetPtr(i);
 	}
-	bResult = MatchArguments(&pcSuffix->macpParameters, &asParameters);
+	//(void) is ().  [dcl.fct] 4
+	bResult = (pcSuffix->NumParameters() == 0) ? (asParameters.NumElements() == 0) : MatchArguments(&pcSuffix->macpParameters, &asParameters);
 	asParameters.Kill();
 	return bResult;
 }

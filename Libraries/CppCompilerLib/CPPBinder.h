@@ -264,6 +264,7 @@ public:
 
 	//What isn't a call expression's: these choose a function and remember nothing.
 	CCPPFunction*	FindAddressedFunction(CCPPSyntaxName* pcName, int64 lliName, SCPP65Type* psTarget, CCPPSyntax* pcNode, bool* pbOverloaded);
+	void			GetAddressedTypes(CCPPSyntax* pcArgument, CArrayCPP65Types* papsDest);
 	CCPPFunction*	FindMemberFunction(CCPPClass* pcClass, CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, CCPPClass** ppcClass, bool* pbOverloaded);
 	CCPPFunction*	FindLiteralOperator(int64 lliName, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	bool			HasFreeOperator(int64 lliName);

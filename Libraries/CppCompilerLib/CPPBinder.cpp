@@ -1132,6 +1132,17 @@ CCPPFunction* CCPPBinder::FindAddressedFunction(CCPPSyntaxName* pcName, int64 ll
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The types a function's name for an argument may have (CCPPOverloads).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPBinder::GetAddressedTypes(CCPPSyntax* pcArgument, CArrayCPP65Types* papsDest)
+{
+	mcOverloads.GetAddressedTypes(pcArgument, papsDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The non-static member function &Class::name means (the one of psTarget's
 // type if it has several, CCPPOverloads::FindMemberFunction) and the class
 // it is in.

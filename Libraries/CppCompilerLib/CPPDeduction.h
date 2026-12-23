@@ -28,6 +28,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPTemplate.h"
 
 
+class CCPPPatternMatch;
 class CCPPUnit;
 class CCPPDiagnostics;
 
@@ -87,9 +88,14 @@ protected:
 	bool				SameTypes(CArrayCPP65Types* papsTypes, CArrayCPP65Types* papsOthers);
 	void				DeduceFromList(CCPPSyntaxName* pcName, CCPPSyntax* pcList);
 	bool				IsReference(CCPPSyntaxDeclarator* pcDeclarator);
+	bool				EndsInReference(CCPPSyntaxDeclarator* pcDeclarator);
+	size				NumPointersTo(CCPPSyntaxDeclarator* pcDeclarator);
 	bool				IsPlainType(SCPP65Type* psType);
 	bool				NeedsPattern(CCPPSyntaxDeclarator* pcDeclarator);
 	void				DeduceByPattern(CCPPSyntaxParameter* pcParameter, SCPP65Type* psArgument);
+	SCPP65Type*			PatternArgument(CCPPSyntaxParameter* pcParameter, SCPP65Type* psArgument);
+	bool				MatchesParameter(CCPPPatternMatch* pcMatch, CCPPSyntaxParameter* pcParameter, SCPP65Type* psArgument);
+	SCPP65Type*			OverloadFor(CCPPSyntaxParameter* pcParameter, CCPPSyntax* pcArgument);
 };
 
 
