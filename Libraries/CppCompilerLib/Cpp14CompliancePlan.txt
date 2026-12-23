@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B67, B75, B84-B91, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B68-B74, B76-B83, B92 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B68-B74, B76-B83, B92, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B68, B75, B84-B91, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B69-B74, B76-B83, B92 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B69-B74, B76-B83, B92, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1772,13 +1772,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: CCPPClasses::ClassUsing asks the base for the name (HasNamedMember) when the class, or the instance, is
       completed.  With it: a destructor and the same member twice are refused, and a type or an enumerator that a
       using-declaration brings from a private base may be named (CCPPAccess::MemberName), which was refused.
-  68. Not built (added 2026-12-23, my answer: "Refuse it, as C++14 does"): invalid code taken.  An explicit
+  68. Built 2026-12-23 (added 2026-12-23, my answer: "Refuse it, as C++14 does"): invalid code taken.  An explicit
       specialisation written inside a class, which C++14 has only in a namespace ([temp.expl.spec] p2).  clang and
       later standards take it, g++ 13 refuses it.  A function's is taken and ignored: with template<> int f(int t)
       { return 2; } in the class, f(1) calls the template's (tried).
         a. Refused for a class, a function and a variable template.  No clause case writes one inside a class.
         b. templates.md says it is refused; g++ probed first; checks as B61's c, but the IDE's checker once, after
            the last item.
+      Built: CCPPParser::CheckSpecialisesInNamespace, for an explicit instantiation in a class as well
+      ([temp.explicit] p3), which was taken too.
   69. Not built (added 2026-12-23, my answer: "Plan it as a B item"): invalid code taken.  A block's declaration int
       f(int a = 5); gives the default argument after the block too ([dcl.fct.default] p4).
         a. Cases: a call in the block, one after it refused, one in a nested block, and two blocks with different

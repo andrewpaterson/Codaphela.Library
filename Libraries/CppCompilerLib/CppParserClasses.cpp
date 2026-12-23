@@ -831,6 +831,7 @@ CCPPSyntaxDeclaration* CCPPParser::ParseTemplateDeclaration(CCPPSyntax* pcParent
 	Expect(CT_template);
 
 	bDeclaringTemplate = mbDeclaringTemplate;
+	CheckSpecialisesInNamespace(pcTemplate, eContext);
 	if (!Is(CT_LessThan))
 	{
 		pcTemplate->mbInstantiation = true;
@@ -878,6 +879,30 @@ CCPPSyntaxDeclaration* CCPPParser::ParseTemplateDeclaration(CCPPSyntax* pcParent
 		CheckTemplateDeclaration(pcTemplate);
 	}
 	return pcTemplate;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An explicit specialisation, template<>, and an explicit instantiation are
+// written in a namespace, and not among a class's members, which later
+// standards take a specialisation in.  [temp.expl.spec] 2, [temp.explicit] 5
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPParser::CheckSpecialisesInNamespace(CCPPSyntaxTemplateDeclaration* pcTemplate, ECPPDeclarationContext eContext)
+{
+	if ((eContext != CPPDC_Class) || (miTentative > 0) || IsSkimming(pcTemplate->miFirstToken))
+	{
+		return;
+	}
+	if (!Is(CT_LessThan))
+	{
+		ErrorAt(pcTemplate->miFirstToken, (char*)"An explicit instantiation is written in a namespace, not in a class");
+	}
+	else if (IsAhead(1, CT_GreaterThan))
+	{
+		ErrorAt(pcTemplate->miFirstToken, (char*)"An explicit specialisation is written in a namespace, not in a class");
+	}
 }
 
 

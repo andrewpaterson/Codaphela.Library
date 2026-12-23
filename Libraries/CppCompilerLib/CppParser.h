@@ -296,6 +296,7 @@ protected:
 	CCPPSyntaxTypeSpecifier*		ParseClassSpecifier(CCPPSyntax* pcParent, bool bFriend);
 	bool							ParseBaseSpecifiers(CCPPSyntaxClassSpecifier* pcClass);
 	void							CheckTemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemplate);
+	void							CheckSpecialisesInNamespace(CCPPSyntaxTemplateDeclaration* pcTemplate, ECPPDeclarationContext eContext);
 	void							CheckDeclaresOne(CCPPSyntaxTemplateDeclaration* pcTemplate);
 	void							CheckMemberEnumDefinition(CCPPSyntaxEnumSpecifier* pcEnum);
 	void							CheckDependentMemberTemplate(CCPPSyntaxMemberExpression* pcMember);

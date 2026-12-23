@@ -1349,7 +1349,11 @@ TempSpecialisationDeclaredSpecial TempSpecialisationDeclaredOverloads
 TempSpecialisationDeclaredUnused TempSpecialisationDeclaredAfterUseRefused
 TempSpecialisationDeclaredTwiceDefinedRefused TempSpecialisationDeclaredNoneRefused
 TempSpecialisationDeclaredStatic TempSpecialisationDeclaredStaticUnused
-TempSpecialisationDeclaredStaticTwiceRefused
+TempSpecialisationDeclaredStaticTwiceRefused TempSpecialisedInClassClassRefused
+TempSpecialisedInClassFunctionRefused TempSpecialisedInClassDeclaredRefused
+TempSpecialisedInClassVariableRefused TempSpecialisedInClassTemplateRefused
+TempSpecialisedInClassFriendRefused TempInstantiatedInClassRefused TempPartialSpecialisedInClass
+TempSpecialisedOutsideClass
 TestCPP65GeneratorSpecialisationProject TestCPP816SpecialisationProject -->
 
 `template<>` followed by a declaration gives one instance a definition of its own
@@ -1366,6 +1370,17 @@ declares, and a primary template's member called on it is refused ([temp.expl.sp
 `#!case TempExplicitSpecialisationNoPrimaryMemberRefused`).  Its typedefs and enumerators are its
 own, also when named through a typedef of the instance, `C::e` with `typedef A<0> C;`
 `#!case TestCPP65IRSpecialisationMembers`.
+
+An explicit specialisation isn't written among a class's members ([temp.expl.spec] p2): one there is
+refused ([`CCPPParser::CheckSpecialisesInNamespace`]), of a class template
+`#!case TempSpecialisedInClassClassRefused`, a function template
+`#!case TempSpecialisedInClassFunctionRefused` `#!case TempSpecialisedInClassDeclaredRefused` and a
+variable template `#!case TempSpecialisedInClassVariableRefused`, in a class template that nothing
+uses `#!case TempSpecialisedInClassTemplateRefused` and of a friend
+`#!case TempSpecialisedInClassFriendRefused`.  Later standards take it.  An explicit instantiation
+there is refused as well ([temp.explicit] p3, `#!case TempInstantiatedInClassRefused`).  A member
+template's is written after the class `#!case TempSpecialisedOutsideClass`, and a partial
+specialisation may be in it `#!case TempPartialSpecialisedInClass`.
 
 An explicit specialisation is declared in a namespace that encloses the template: in the
 template's own namespace `#!case TemplateSpecialisedInNamespace`, and not in another
