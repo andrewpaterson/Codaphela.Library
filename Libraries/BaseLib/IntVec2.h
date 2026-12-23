@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Vec2.h"
 
 
+//Two ints, x and y, as wide as the target's int: a point or a size.
 class SIntVec2  : public SVec2<int, longint>
 {
 NAMED_CLASS(SIntVec2);

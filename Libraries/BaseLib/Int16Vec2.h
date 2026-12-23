@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Vec2.h"
 
 
+//Two int16s, x and y: a point or a size in whole units that fit 16 bits.
 class SInt16Vec2  : public SVec2<int16, int32>
 {
 NAMED_CLASS(SInt16Vec2);

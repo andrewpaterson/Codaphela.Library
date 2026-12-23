@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class SFloat64Vec2;
 class SFloat64Vec3;
 class SDouble4x4;
+//Four float64s, x, y, z and w: a row of a double precision 4x4 matrix.
 class SFloat64Vec4 : public SVec4<float64, float128>
 {
 NAMED_CLASS(SFloat64Vec4);

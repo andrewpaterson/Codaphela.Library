@@ -31,6 +31,7 @@ class CFileWriter;
 class CFileReader;
 
 
+//Three numbers, x, y and z, of one type: what every vector of three is made from.
 template<class M, class N>
 class SVec3
 {

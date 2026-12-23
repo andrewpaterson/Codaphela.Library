@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Vec2.h"
 
 
+//Two int64s, x and y: a point or a size in whole units, in 64 bits.
 class SInt64Vec2  : public SVec2<int64, int64>
 {
 NAMED_CLASS(SInt64Vec2);

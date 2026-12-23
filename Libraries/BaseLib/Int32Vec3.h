@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Vec3.h"
 
 
+//Three int32s, x, y and z: a point or a direction in whole units.
 class SInt32Vec3 : public SVec3<int32, int64>
 {
 NAMED_CLASS(SInt32Vec3);

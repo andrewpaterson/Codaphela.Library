@@ -29,7 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class SFloat32Vec4;
 class SFloat32Vec2;
 class SFloat4x4;
-//Three float32s, x, y and z: a point, a direction or a colour in 3D, with the arithmetic below.
+//Three float32s, x, y and z: a point, a direction or a colour in 3D.
 //Design page: Docs/libraries/baselib/geometry.md
 class SFloat32Vec3 : public SVec3<float32, float64>
 {

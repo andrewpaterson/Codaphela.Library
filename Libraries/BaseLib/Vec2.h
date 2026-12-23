@@ -31,6 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FloatHelper.h"
 
 
+//Two numbers, x and y, of one type: what every vector of two is made from.
 //Design page: Docs/libraries/baselib/geometry.md
 template<class M, class N>
 class SVec2

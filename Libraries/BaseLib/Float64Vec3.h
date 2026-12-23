@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class SFloat32Vec4;
 class SFloat64Vec2;
 class SFloat4x4;
+//Three float64s, x, y and z: a point or a direction in 3D at double precision.
 class SFloat64Vec3 : public SVec3<float64, float128>
 {
 	NAMED_CLASS(SFloat64Vec3);

@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Vec3.h"
 
 
+//Three int16s, x, y and z: a point in whole units that fit 16 bits.
 class SInt16Vec3 : public SVec3<int16, int32>
 {
 NAMED_CLASS(SInt16Vec3);

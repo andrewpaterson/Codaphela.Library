@@ -32,6 +32,7 @@ class CFileWriter;
 class CFileReader;
 
 
+//Four numbers, x, y, z and w, of one type: what a vector of four is made from.
 template<class M, class N>
 class SVec4
 {

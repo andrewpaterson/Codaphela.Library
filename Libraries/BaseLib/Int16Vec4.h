@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Vec4.h"
 
 
+//Four int16s, x, y, z and w, in whole units that fit 16 bits.
 class SInt16Vec4 : public SVec4<int16, int32>
 {
 NAMED_CLASS(SInt16Vec4);

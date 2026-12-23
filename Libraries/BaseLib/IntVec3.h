@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Vec3.h"
 
 
+//Three ints, x, y and z, as wide as the target's int: a point in whole units.
 class SIntVec3 : public SVec3<int, longint>
 {
 NAMED_CLASS(SIntVec3);

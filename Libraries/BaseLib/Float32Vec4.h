@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class SFloat32Vec2;
 class SFloat32Vec3;
 class SFloat4x4;
+//Four float32s, x, y, z and w: a row of a 4x4 matrix, or a point with its w.
 class SFloat32Vec4 : public SVec4<float32, float64>
 {
 NAMED_CLASS(SFloat32Vec4);

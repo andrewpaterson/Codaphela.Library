@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Vec4.h"
 
 
+//Four ints, x, y, z and w, as wide as the target's int.
 class SIntVec4 : public SVec4<int, longint>
 {
 NAMED_CLASS(SIntVec4);

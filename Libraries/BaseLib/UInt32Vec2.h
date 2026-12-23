@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Vec2.h"
 
 
+//Two uint32s, x and y: a width and a height, 32 bits on every target.
 class SUInt32Vec2  : public SVec2<uint32, uint64>
 {
 NAMED_CLASS(SUInt32Vec2);

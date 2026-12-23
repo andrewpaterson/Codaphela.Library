@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Vec2.h"
 
 
+//Two sizes, x and y: a width and a height that count things.
 class SSizeVec2  : public SVec2<size, ulongint>
 {
 NAMED_CLASS(SSizeVec2);
