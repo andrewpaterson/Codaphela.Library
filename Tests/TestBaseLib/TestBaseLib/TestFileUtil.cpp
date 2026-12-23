@@ -197,6 +197,35 @@ static void AssertRelativePath(const char* szExpected, const char* szPath, const
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestFileUtilIsPathBelow(void)
+{
+	CFileUtil	cFileUtil;
+
+	AssertTrue(cFileUtil.IsPathBelow(""));
+	AssertTrue(cFileUtil.IsPathBelow("."));
+	AssertTrue(cFileUtil.IsPathBelow("File.xml"));
+	AssertTrue(cFileUtil.IsPathBelow("..File.xml"));
+	AssertTrue(cFileUtil.IsPathBelow("Sub/File.xml"));
+	AssertTrue(cFileUtil.IsPathBelow("./Sub//../File.xml"));
+	AssertTrue(cFileUtil.IsPathBelow("Sub/.."));
+
+	AssertFalse(cFileUtil.IsPathBelow(".."));
+	AssertFalse(cFileUtil.IsPathBelow("../File.xml"));
+	AssertFalse(cFileUtil.IsPathBelow("..\\File.xml"));
+	AssertFalse(cFileUtil.IsPathBelow("./../File.xml"));
+	AssertFalse(cFileUtil.IsPathBelow("Sub/../../Sub/File.xml"));
+	AssertFalse(cFileUtil.IsPathBelow("Sub//..//..//File.xml"));
+	AssertFalse(cFileUtil.IsPathBelow("/File.xml"));
+	AssertFalse(cFileUtil.IsPathBelow("\\File.xml"));
+	AssertFalse(cFileUtil.IsPathBelow("C:\\File.xml"));
+	AssertFalse(cFileUtil.IsPathBelow("C:File.xml"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestFileUtilRelativePath(void)
 {
 	AssertRelativePath("Audio.bin", _FS_ "Boards" _FS_ "Audio" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio");
@@ -1147,6 +1176,7 @@ void TestFileUtil(void)
 	TestFileUtilIsExtension();
 	TestFileUtilHomeDirectory();
 	TestFileUtilNaming();
+	TestFileUtilIsPathBelow();
 	TestFileUtilRelativePath();
 	TestFileUtilMisc();
 	TestFileUtilMakeNameFromDirectory();

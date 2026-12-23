@@ -29,17 +29,27 @@ Microsoft Windows is Copyright Microsoft Corporation
 //An XML file read into a markup tree, its entities' files with it.
 class CXMLFile
 {
+private:
+	//A file being read, and the one whose entity names it.
+	struct SReading
+	{
+		const char*	szPath;
+		SReading*	psIncluder;
+
+		bool	IsReading(const char* szPath) const;
+	};
+
 public:
 	CMarkup		mcMarkup;
 
 	void	Init(void);
 	void	Kill(void);
-	bool	Read(const char* szFilename, const char* szDirectory);
+	bool	Read(const char* szFilename, const char* szDirectory, bool bAnyFolder = false);
 	bool	Write(char* szFilename, char* szDirectory);
 
 private:
-	bool	Entities(CXMLParser* pcXMLParser, CChars* pszDirectory);
-	bool	Read(const char* szFilename, CMarkupDoc* pcDoc, CChars* pszDirectory);
+	bool	Entities(CXMLParser* pcXMLParser, CChars* pszDirectory, SReading* psReading, bool bAnyFolder);
+	bool	Read(const char* szFilename, CMarkupDoc* pcDoc, CChars* pszDirectory, SReading* psIncluder, bool bAnyFolder);
 };
 
 

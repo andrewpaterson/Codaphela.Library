@@ -110,8 +110,9 @@ four encodings by name, US-ASCII, UTF-8, UTF-16 and ISO-8859-1, and a prolog tha
 
 It keeps the entities a DOCTYPE declares as [`CXMLEntity`]s, and [`CXMLFile`] makes each a substitute in the
 document when the parse is done.  An internal entity is its text.  An external one names another XML file in the
-same directory, which is read as a document of its own.  [`CMarkupDoc::FixReferences`] then joins each reference
-in the tree to its substitute.
+same directory or below it, which is read as a document of its own.  A name that leads out of the directory fails the
+read unless the program allows any folder, and a file that includes itself always does.  [`CMarkupDoc::FixReferences`]
+then joins each reference in the tree to its substitute.
 
 [`CXMLWriter`] escapes text and attribute values as it writes them, and indents each level.  `Init(false)` leaves the
 XML declaration out, for an SVG put into an HTML page, and [`CXMLWriter::InlineText`] writes an element's only text on
@@ -186,8 +187,5 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
 - The column is wrong after a comment in XML, and after stepping back over the first line's end.
 - The XML prolog's encoding is read and kept, and nothing reads it back: [`CXMLProlog`] has no function that
   returns it, and the document's bytes are parsed as they are whichever of the four it names.
-- [`CXMLFile`] opens the file an external entity names without checking the name.  A name with `..` in it leads out
-  of the directory, and a file that names itself is read again without end.  XML from a source that isn't trusted
-  shouldn't be read with it.  This is read from the code.
 - No JSON or YAML writer.
 - YAML anchors, aliases, block scalars, multi-line values and several documents aren't read.

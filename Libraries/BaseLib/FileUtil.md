@@ -199,6 +199,15 @@ after one that fails.
 Whether szPathName starts at a root: it starts with the separator, or, on Windows, with a drive letter and a colon.
 It reads the text only.
 
+### [`CFileUtil::IsPathBelow`]
+
+Whether szPathName, taken from a folder, names that folder or something in it or below it.  It is for a name that
+comes from somebody else's file, before the file it names is opened.
+
+- Returns: true; false for a path that starts with a separator or a drive letter, or that climbs above where it starts
+  (`../a`, `a/../../b`).  Both `/` and `\` separate, whatever the platform's own is.  Only the text is looked at: a
+  link in the folder that leads out of it isn't noticed.
+
 ### [`CFileUtil::FullPath`]
 
 Makes the path in pszPathName absolute and collapses it, in place.  A relative path gets the current folder and a

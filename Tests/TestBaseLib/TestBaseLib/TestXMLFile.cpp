@@ -1,4 +1,7 @@
 #include "TestLib/Assert.h"
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/Logger.h"
+#include "BaseLib/TextFile.h"
 #include "BaseLib/XMLFile.h"
 
 
@@ -201,6 +204,96 @@ void TestXMLFileRepeatedExternalTags(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void WriteXMLInclude(const char* szFilename, const char* szIncluded)
+{
+	CTextFile	cText;
+
+	if (szIncluded)
+	{
+		cText.Init("<!DOCTYPE A [\n<!ENTITY part SYSTEM \"");
+		cText.mcText.Append(szIncluded);
+		cText.mcText.Append("\">\n]>\n<A>&part;</A>\n");
+	}
+	else
+	{
+		cText.Init("<Part><Name>Inside</Name></Part>\n");
+	}
+	AssertTrue(cText.Write(szFilename));
+	cText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an XML file that includes szIncluded is read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool ReadXMLInclude(const char* szIncluded, bool bAnyFolder)
+{
+	CXMLFile	cXMLFile;
+	SLogConfig	sLogConfig;
+	bool		bResult;
+
+	WriteXMLInclude("Output/XMLFile/In/Main.xml", szIncluded);
+	sLogConfig = gcLogger.SetSilent();
+	cXMLFile.Init();
+	bResult = cXMLFile.Read("Main.xml", "Output/XMLFile/In", bAnyFolder);
+	if (bResult)
+	{
+		AssertNotNull(cXMLFile.mcMarkup.GetRootTag()->GetTag("Part"));
+	}
+	cXMLFile.Kill();
+	gcLogger.SetConfig(&sLogConfig);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The files an XML file includes: from its own folder and below unless the
+// program allows any, and never one that is being read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLFileIncludes(void)
+{
+	CFileUtil	cFileUtil;
+	CChars		szAbsolute;
+
+	cFileUtil.RemoveDir("Output/XMLFile");
+	AssertTrue(cFileUtil.TouchDir("Output/XMLFile/In/Sub"));
+	WriteXMLInclude("Output/XMLFile/Outside.xml", NULL);
+	WriteXMLInclude("Output/XMLFile/In/Inside.xml", NULL);
+	WriteXMLInclude("Output/XMLFile/In/Sub/Below.xml", NULL);
+
+	AssertTrue(ReadXMLInclude("Inside.xml", false));
+	AssertTrue(ReadXMLInclude("file:Sub/Below.xml", false));
+	AssertTrue(ReadXMLInclude("Sub/../Inside.xml", false));
+	AssertFalse(ReadXMLInclude("../Outside.xml", false));
+	AssertFalse(ReadXMLInclude("Sub/../../Outside.xml", false));
+	AssertFalse(ReadXMLInclude("../In/Inside.xml", false));
+	AssertTrue(ReadXMLInclude("../Outside.xml", true));
+
+	szAbsolute.Init("Output/XMLFile/Outside.xml");
+	cFileUtil.FullPath(&szAbsolute);
+	AssertFalse(ReadXMLInclude(szAbsolute.Text(), false));
+	AssertTrue(ReadXMLInclude(szAbsolute.Text(), true));
+	szAbsolute.Kill();
+
+	//A file that includes itself, by another way to its name too, and two that include each other.
+	AssertFalse(ReadXMLInclude("Main.xml", false));
+	AssertFalse(ReadXMLInclude("Main.xml", true));
+	AssertFalse(ReadXMLInclude("Sub/../Main.xml", false));
+	WriteXMLInclude("Output/XMLFile/In/Other.xml", "Main.xml");
+	AssertFalse(ReadXMLInclude("Other.xml", false));
+
+	cFileUtil.RemoveDir("Output/XMLFile");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestXMLFile(void)
 {
 	BeginTests();
@@ -209,6 +302,7 @@ void TestXMLFile(void)
 	TestXMLFileRead();
 	TestXMLFileReadExternalReference();
 	TestXMLFileRepeatedExternalTags();
+	TestXMLFileIncludes();
 
 	DataMemoryKill();
 	TestStatistics();

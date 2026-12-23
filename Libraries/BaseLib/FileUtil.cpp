@@ -98,6 +98,56 @@ bool CFileUtil::RemoveDirs(const char* szPathName, ...)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a path, taken from a folder, names that folder or something below it.
+// Either separator separates here, whatever the platform's: the path may be a
+// stranger's.  Links on the disk aren't followed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileUtil::IsPathBelow(const char* szPathName)
+{
+	const char*		pcStart;
+	const char*		pcEnd;
+	size			uiDepth;
+
+	if (IsPathSeparator(szPathName[0]) || ((szPathName[0] != '\0') && (szPathName[1] == ':')))
+	{
+		return false;
+	}
+
+	uiDepth = 0;
+	pcStart = szPathName;
+	for (;;)
+	{
+		pcEnd = pcStart;
+		while ((*pcEnd != '\0') && !IsPathSeparator(*pcEnd))
+		{
+			pcEnd++;
+		}
+
+		if ((pcEnd - pcStart == 2) && (pcStart[0] == '.') && (pcStart[1] == '.'))
+		{
+			if (uiDepth == 0)
+			{
+				return false;
+			}
+			uiDepth--;
+		}
+		else if ((pcEnd != pcStart) && !((pcEnd - pcStart == 1) && (pcStart[0] == '.')))
+		{
+			uiDepth++;
+		}
+
+		if (*pcEnd == '\0')
+		{
+			return true;
+		}
+		pcStart = pcEnd + 1;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CFileUtil::FullPath(CChars* pszPathName)

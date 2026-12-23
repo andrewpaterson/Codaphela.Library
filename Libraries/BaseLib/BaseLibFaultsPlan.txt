@@ -137,8 +137,9 @@ B. Parsers
 - B1 Done.  XML, JSON and YAML: deep nesting overflowed the stack [test].  CBaseParser::BeginTag counts the open tags,
   and more than 256 (64 on the W65C816), or than the program gives Init, is a logged error.
 - B2 Done.  CJSONParser: a root that is a plain value crashed [test].  It is put in an unnamed root tag, as YAML does.
-- B3 CXMLFile: opens any file an entity names, and one that names itself is read without end [read].  Fix: refuse
-  names that leave the folder unless the program allows them, and always refuse files already being read.
+- B3 Done.  CXMLFile: opened any file an entity named, and one that named itself was read until the stack overflowed
+  [test].  A name that leaves the folder is refused unless the program gives Read bAnyFolder, and a file being read
+  already always is.
 - B4 CTextParser GetIdentifier and GetString: write to the caller's memory with no size [read].  Fix: add a size, and
   move every caller to it.
 - B5 Done.  Text with a carriage return: the parser's Init ignored the refusal and parsed nothing, or crashed [test].

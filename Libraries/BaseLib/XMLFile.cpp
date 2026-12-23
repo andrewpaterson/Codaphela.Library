@@ -49,7 +49,7 @@ void CXMLFile::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CXMLFile::Read(const char* szFilename, const char* szDirectory)
+bool CXMLFile::Read(const char* szFilename, const char* szDirectory, bool bAnyFolder)
 {
 	bool			bResult;
 	CMarkupDoc*		pcDoc;
@@ -58,7 +58,7 @@ bool CXMLFile::Read(const char* szFilename, const char* szDirectory)
 	mszDirectory.Init(szDirectory);
 
 	pcDoc = mcMarkup.mpcDoc;
-	bResult = Read(szFilename, pcDoc, &mszDirectory);
+	bResult = Read(szFilename, pcDoc, &mszDirectory, NULL, bAnyFolder);
 	if (!bResult)
 	{
 		mszDirectory.Kill();
@@ -80,7 +80,7 @@ bool CXMLFile::Read(const char* szFilename, const char* szDirectory)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CXMLFile::Read(const char* szFilename, CMarkupDoc* pcDoc, CChars* pszDirectory)
+bool CXMLFile::Read(const char* szFilename, CMarkupDoc* pcDoc, CChars* pszDirectory, SReading* psIncluder, bool bAnyFolder)
 {
 	CXMLParser	cXMLParser;
 	CTextFile	cTextFile;
@@ -88,10 +88,36 @@ bool CXMLFile::Read(const char* szFilename, CMarkupDoc* pcDoc, CChars* pszDirect
 	ETristate	tResult;
 	CFileUtil	cFileUtil;
 	CChars		szPath;
+	SReading	sReading;
 
-	szPath.Init(pszDirectory);
-	cFileUtil.FullPath(&szPath);
-	cFileUtil.AppendToPath(&szPath, szFilename);
+	//An included file's name comes from the file that includes it, which may be anyone's.
+	if ((psIncluder != NULL) && !bAnyFolder && !cFileUtil.IsPathBelow(szFilename))
+	{
+		gcLogger.Error2(__METHOD__, " XML file [", psIncluder->szPath, "] includes [", szFilename, "], which is outside its folder.", NULL);
+		return false;
+	}
+
+	if ((psIncluder != NULL) && cFileUtil.IsAbsolutePath(szFilename))
+	{
+		szPath.Init(szFilename);
+		cFileUtil.FullPath(&szPath);
+	}
+	else
+	{
+		szPath.Init(pszDirectory);
+		cFileUtil.FullPath(&szPath);
+		cFileUtil.AppendToPath(&szPath, szFilename);
+		cFileUtil.CollapsePath(&szPath);
+	}
+
+	if ((psIncluder != NULL) && psIncluder->IsReading(szPath.Text()))
+	{
+		gcLogger.Error2(__METHOD__, " XML file [", psIncluder->szPath, "] includes [", szPath.Text(), "], which is being read.", NULL);
+		szPath.Kill();
+		return false;
+	}
+	sReading.szPath = szPath.Text();
+	sReading.psIncluder = psIncluder;
 
 	cTextFile.Init();
 	bResult = cTextFile.Read(szPath.Text());
@@ -114,7 +140,7 @@ bool CXMLFile::Read(const char* szFilename, CMarkupDoc* pcDoc, CChars* pszDirect
 		return false;
 	}
 
-	bResult = Entities(&cXMLParser, pszDirectory);
+	bResult = Entities(&cXMLParser, pszDirectory, &sReading, bAnyFolder);
 	if (!bResult)
 	{
 		cXMLParser.Kill();
@@ -132,9 +158,29 @@ bool CXMLFile::Read(const char* szFilename, CMarkupDoc* pcDoc, CChars* pszDirect
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether szPath is this file or one that includes it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CXMLFile::Entities(CXMLParser* pcXMLParser, CChars* pszDirectory)
+bool CXMLFile::SReading::IsReading(const char* szPath) const
+{
+	const SReading*	psReading;
+
+	for (psReading = this; psReading; psReading = psReading->psIncluder)
+	{
+		if (StringCompare(psReading->szPath, szPath) == 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CXMLFile::Entities(CXMLParser* pcXMLParser, CChars* pszDirectory, SReading* psReading, bool bAnyFolder)
 {
 	size				i;
 	CXMLEntity*			pcEntity;
@@ -160,7 +206,7 @@ bool CXMLFile::Entities(CXMLParser* pcXMLParser, CChars* pszDirectory)
 			pcSubDoc->Init(pcEntity->mszName.Text(), pcDoc);
 			pcParentDoc->AddSubstitute(pcSubDoc);
 
-			bResult = Read(pcEntity->mszValue.Text(), pcDoc, pszDirectory);
+			bResult = Read(pcEntity->mszValue.Text(), pcDoc, pszDirectory, psReading, bAnyFolder);
 			if (!bResult)
 			{
 				return false;

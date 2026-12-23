@@ -65,6 +65,7 @@ public:
 
 	//Path name methods
 	bool	IsAbsolutePath(const char* szPathName);
+	bool	IsPathBelow(const char* szPathName);  //Doesn't leave the folder it is relative to.
 	void	FullPath(CChars* pszPathName);
 	char	GetDriveLetter(const char* szPathName);
 	void	CollapsePath(CChars* pszPathName);
