@@ -561,11 +561,8 @@ bool CGeneralMemory::DeallocateInLargeList(SGeneralMemoryAllocation* psAlloc)
 CFreeList* CGeneralMemory::GetFreeList(size iElementSize, uint16 uiAlignment, int16 iOffset)
 {
 	SAlignedFreeListDesc	sDesc;
-	bool					bResult;
 	size					iIndex;
-	SAlignedFreeListDesc*	psDesc;
 	SMemoryFreeListParams*	psParams;
-	size					iStride;
 
 	if (!CanAlign(uiAlignment, iOffset))
 	{
@@ -573,14 +570,9 @@ CFreeList* CGeneralMemory::GetFreeList(size iElementSize, uint16 uiAlignment, in
 	}
 
 	psParams = mcFreeListParams.GetFreeListParamsForSize(iElementSize);
-	iStride = CalculateStride(psParams->iMaxListSize, uiAlignment);
-
-	sDesc.Init(iStride, uiAlignment, iOffset);
-	bResult = mcOrder.FindInSorted(&sDesc, CompareAlignedFreeListDesc, &iIndex);
-	if (bResult)
+	if (FindFreeList(psParams->iMaxListSize, uiAlignment, iOffset, &sDesc, &iIndex))
 	{
-		psDesc = mcOrder.Get(iIndex);
-		return psDesc->pcFreeList;
+		return mcOrder.Get(iIndex)->pcFreeList;
 	}
 	return NULL;
 }
@@ -610,17 +602,29 @@ bool CGeneralMemory::CanAlign(uint16 uiAlignment, int16 iOffset)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether there is a free list for elements of iListSize, header and all.
+// psDesc is filled in to search for it with, and piIndex is its place in
+// mcOrder, or where it goes.  Classes share a list only if their elements
+// fill the same bytes with the header.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGeneralMemory::FindFreeList(size iListSize, uint16 uiAlignment, int16 iOffset, SAlignedFreeListDesc* psDesc, size* piIndex)
+{
+	psDesc->Init(CalculateStride(iListSize, uiAlignment), uiAlignment, iOffset);
+	return mcOrder.FindInSorted(psDesc, CompareAlignedFreeListDesc, piIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CFreeList* CGeneralMemory::GetOrAddFreeList(size iElementSize, uint16 uiAlignment, int16 iOffset)
 {
 	SAlignedFreeListDesc	sDesc;
-	bool					bResult;
 	size					iIndex;
-	SAlignedFreeListDesc*	psDesc;
 	CFreeList*				pcList;
 	SMemoryFreeListParams*	psParams;
-	size					iStride;
 	size					uiParamsIndex;
 	CFreeList**				ppcDefault;
 
@@ -644,16 +648,10 @@ CFreeList* CGeneralMemory::GetOrAddFreeList(size iElementSize, uint16 uiAlignmen
 		return NULL;
 	}
 
-	//The list's elements have the header: classes share a list only if they fill the same bytes with it.
 	psParams = mcFreeListParams.GetFreeListParamsForSize(iElementSize);
-	iStride = CalculateStride(psParams->iMaxListSize, uiAlignment);
-
-	sDesc.Init(iStride, uiAlignment, iOffset);
-	bResult = mcOrder.FindInSorted(&sDesc, CompareAlignedFreeListDesc, &iIndex);
-	if (bResult)
+	if (FindFreeList(psParams->iMaxListSize, uiAlignment, iOffset, &sDesc, &iIndex))
 	{
-		psDesc = mcOrder.Get(iIndex);
-		pcList = psDesc->pcFreeList;
+		pcList = mcOrder.Get(iIndex)->pcFreeList;
 	}
 	else
 	{

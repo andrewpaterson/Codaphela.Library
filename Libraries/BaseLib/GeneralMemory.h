@@ -84,6 +84,7 @@ protected:
 
 private:
 	bool					CanAlign(uint16 uiAlignment, int16 iOffset);
+	bool					FindFreeList(size iListSize, uint16 uiAlignment, int16 iOffset, SAlignedFreeListDesc* psDesc, size* piIndex);
 	CFreeList*				GetOrAddFreeList(size iElementSize, uint16 uiAlignment, int16 iOffset);
 	void*					AllocateInFreeList(CFreeList* pcFreeList, size uiElementSize);
 	bool					DeallocateInFreeList(CFreeList* pcFreeList, SGeneralMemoryAllocation* psAlloc);

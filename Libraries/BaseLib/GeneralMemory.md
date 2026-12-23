@@ -247,6 +247,14 @@ is at or before the node's last used element, which in a sorted array means it i
 Whether blocks can be given an alignment and offset: a power of two up to 128, and from -128 to 127.  An alignment
 that isn't a power of two would put a free list's elements outside its slabs.
 
+### [`CGeneralMemory::FindFreeList`]
+
+Looks in mcOrder for the free list for elements of iListSize bytes, header included, at an alignment and offset.
+
+- `psDesc`: filled in with what is searched for, and no free list.
+- `piIndex`: the list's place in mcOrder, or the place it goes if it isn't there.
+- Returns: whether it is there.
+
 ### [`CGeneralMemory::GetOrAddFreeList`]
 
 Returns the free list for a size's class at an alignment and offset, making it if there is none.  With the default
