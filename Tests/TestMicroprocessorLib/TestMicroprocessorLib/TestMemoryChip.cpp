@@ -369,10 +369,10 @@ void TestMemoryChipPowerUp(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The state pcMemory saves, loaded into pcOther.
+// The state a chip saves, loaded into pcOther.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool LoadMemoryTestState(const char* szState, CMemoryChip* pcOther)
+bool LoadTestChipState(const char* szState, CIntegratedCircuit* pcOther)
 {
 	CMarkup		cMarkup;
 	CXMLParser	cParser;
@@ -435,7 +435,7 @@ void TestMemoryChipState(void)
 		sTest.Kill();
 
 		sOther.Init(false, &sTimes);
-		AssertTrue(LoadMemoryTestState(cWriter.GetText(), sOther.pcMemory));
+		AssertTrue(LoadTestChipState(cWriter.GetText(), sOther.pcMemory));
 		uiSame = 0;
 		for (i = 0; i < 256; i++)
 		{
@@ -487,10 +487,10 @@ void TestMemoryChipStateErrors(void)
 		szState.Append(szTimes);
 		szState.Append(" ");
 		szState.Append(aszBad[i]);
-		AssertFalse(LoadMemoryTestState(szState.Text(), sTest.pcMemory));
+		AssertFalse(LoadTestChipState(szState.Text(), sTest.pcMemory));
 		szState.Kill();
 	}
-	AssertFalse(LoadMemoryTestState("<SRAMState seed=\"0\" unknown=\"false\"/>", sTest.pcMemory));
+	AssertFalse(LoadTestChipState("<SRAMState seed=\"0\" unknown=\"false\"/>", sTest.pcMemory));
 	gcLogger.SetConfig(&sLogConfig);
 	sTest.Kill();
 }

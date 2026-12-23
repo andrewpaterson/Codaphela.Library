@@ -871,6 +871,57 @@ void TestStandardClock(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A clock with an enable drives nothing while it's low, ticking on, and
+// the level it has got to once it's high.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStandardClockEnable(void)
+{
+	CTestBoard				cBoard;
+	CClockOscillator*		pcClock;
+	CClockOscillatorPins*	pcPins;
+	CConstant*				pcEnable;
+	CTrace*					pcEnableTrace;
+	CTrace*					pcOut;
+
+	cBoard.Init();
+	pcClock = &OTMalloc<CClockOscillator>(cBoard.mpcTop, "Clock", OTMalloc<CClockOscillatorPins>(cBoard.mpcFamily, false, true), 10 * FREQUENCY_MHZ);
+	pcPins = pcClock->GetClockOscillatorPins();
+	cBoard.Power(pcClock);
+	pcOut = cBoard.NewTrace();
+	pcPins->GetOutput()->Connect(pcOut);
+	AssertString("Enable", pcPins->GetEnable()->GetName());
+	pcEnable = cBoard.Input("Enable", 1, 1, &pcEnableTrace);
+	pcPins->GetEnable()->Connect(pcEnableTrace);
+	cBoard.Start();
+	cBoard.mpcTimeline->RunToTime(CLOCK_HALF_CYCLE / 2);
+	AssertInt(TV_Undriven, cBoard.Value(pcOut));
+	cBoard.mpcTimeline->RunToTime(CLOCK_HALF_CYCLE);
+	AssertInt(TV_High, cBoard.Value(pcOut));
+
+	cBoard.Write(pcEnable, false);
+	cBoard.mpcTimeline->RunToTime(4 * CLOCK_HALF_CYCLE);
+	AssertInt(TV_Undriven, cBoard.Value(pcOut));
+	AssertLong(3, pcClock->GetFullTicks());
+	cBoard.mpcTimeline->RunToTime(CLOCK_HALF_CYCLE);
+	AssertInt(TV_Undriven, cBoard.Value(pcOut));
+
+	cBoard.Write(pcEnable, true);
+	cBoard.mpcTimeline->RunToTime(CLOCK_HALF_CYCLE / 4);
+	AssertInt(TV_Low, cBoard.Value(pcOut));
+	cBoard.mpcTimeline->RunToTime(CLOCK_HALF_CYCLE);
+	AssertInt(TV_High, cBoard.Value(pcOut));
+
+	//Its enable on nothing is high.
+	pcPins->GetEnable()->Disconnect(cBoard.mpcTimeline);
+	cBoard.mpcTimeline->RunToTime(CLOCK_HALF_CYCLE);
+	AssertInt(TV_Low, cBoard.Value(pcOut));
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A D flip-flop's pins on the board, with set and reset on traces.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1268,6 +1319,7 @@ void TestStandardIntegratedCircuits(void)
 	TestStandardSRNandLatch();
 	TestStandardConstantAndProbe();
 	TestStandardClock();
+	TestStandardClockEnable();
 	TestStandardDFlipFlop();
 	TestStandardRippleCounter();
 	TestStandardSimulationFreed();

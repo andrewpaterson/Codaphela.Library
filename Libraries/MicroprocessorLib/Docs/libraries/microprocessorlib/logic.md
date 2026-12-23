@@ -199,8 +199,20 @@ undriven inputs and keeps the output.  There is no per-family rule that a floati
 | [`CDTypeFlipFlop`], [`CCounter`] | Logicim's flip-flop and counter (a 74161, optionally with its synchronous load and, a 74163, its synchronous reset) |
 | [`CGateArray`], [`CBusBuffer`], [`CBusTransceiver`], [`CLatchedTransceiver`], [`CRegister`], [`CFlipFlopArray`], [`CDecoder`], [`CMultiplexer`], [`CAdder`], [`CComparator`] | generic 74 series parts, groups of bits whose pins are a [`CGroupPins`] (a 74LVC16373 is two groups of an 8 bit latch; a 74LVC273 is a register with a master reset in place of its output enable; a 74LVC543 is a latched transceiver, a latch each way between two buses) |
 | [`CMemoryChip`] | an SRAM or a flash of bytes, any size up to 24 address bits, with its datasheet's access and disable times ([Memories](#memories)) |
+| [`CLTC6903`] | an oscillator whose frequency is set over its serial pins ([Oscillators](#oscillators)) |
 | [`CResetSupervisor`] | a power-on reset supervisor, a DS1813: reset low while VCC is under its trip voltage and for its reset time after, or after a button pulls it low; its open drain reset has its own levels and pull-up ([`CResetSupervisorPins`]) |
 | [`CW65C816Chip`], [`C65C64Chip`] | the processors |
+
+### Oscillators
+
+A [`CClockOscillator`] may have an enable, high to run, which reads as high when nothing drives it, as an oscillator's
+own pull-up makes it.  Disabled, its outputs are high impedance and it ticks on, so it is in step when it's enabled again.
+The high impedance is an assumption: the XLH's datasheet says only that the output is disabled, and there is no
+datasheet here for the LFSPXO020733.
+
+An [`CLTC6903`] is an LTC6903: sixteen bits shifted in while SEN is low set its frequency, 1kHz to 68MHz, and which of
+CLK and its opposite run.  It powers up at 1.039kHz with both running.  A new frequency starts at once, where a real
+one takes up to 100us to settle.  Neither oscillator takes any time to start with its supply.
 
 ### Memories
 
@@ -266,6 +278,7 @@ That is the glitch filtering of the boards' RC filters.
 | [`TestMicroprocessorLib/TestStandardIntegratedCircuits.cpp`] | truth tables, gates made of NANDs, a 4 bit ripple adder over all 256 sums, latches, flip-flops and counters on LVC at 3.3V, live wiring |
 | [`TestMicroprocessorLib/TestGroupIntegratedCircuits.cpp`] | the generic 74 series parts |
 | [`TestMicroprocessorLib/TestMemoryChip.cpp`] | a flash's contents and ignored writes, each access and disable time measured from its pin, an SRAM's writes, its power-up states, its saved state |
+| [`TestMicroprocessorLib/TestLTC6903.cpp`] | its register shifted in, its frequencies against its datasheet's formula, its outputs' choices and enable, its saved state |
 | [`TestMicroprocessorLib/TestPower.cpp`] | supplies switching and ramping, regulators, chips starting and stopping with their power, the power-up states, the DS1813 |
 | [`TestMicroprocessorLib/TestPull.cpp`] | pulls holding, dividing and losing to a strong driver, an open drain's pull-up, a pull on a ramping rail, a released line's curve crossing VIH at the time worked out by hand |
 | [`TestMicroprocessorLib/TestRCFilter.cpp`] | RC curves crossing thresholds at times worked out by hand, a short pulse filtered out, the diode's fast direction, holding, the comparator against a fixed voltage, a Schmitt part's thresholds |

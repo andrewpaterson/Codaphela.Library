@@ -24,21 +24,23 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "LogicPort.h"
 
 
-//Logicim's ClockOscillatorPins: "Output", and "Output2", the inverse, if asked for.
+//Logicim's ClockOscillatorPins: "Output", and "Output2", the inverse, and "Enable", active high, if asked for.
 class CClockOscillatorPins : public CPins
 {
 CONSTRUCTABLE(CClockOscillatorPins);
 protected:
 	CLogicPort*		mpcOutput;
 	CLogicPort*		mpcOutputInverse;
+	CLogicPort*		mpcEnable;
 
 public:
-			void		Init(CVoltageConfigurationSource* pcVoltageConfiguration, bool bInverseOut);
+			void		Init(CVoltageConfigurationSource* pcVoltageConfiguration, bool bInverseOut, bool bEnable = false);
 			void		Class(void) override;
 			void		Free(void) override;
 
 			CLogicPort*	GetOutput(void) const;
 			CLogicPort*	GetOutputInverse(void) const;
+			CLogicPort*	GetEnable(void) const;
 };
 
 

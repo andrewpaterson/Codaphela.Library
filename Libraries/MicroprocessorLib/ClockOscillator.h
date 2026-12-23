@@ -32,6 +32,10 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //given.  A full tick is counted each time the output goes high.  Its power coming starts it from the beginning, as
 //any chip, and its power going stops it (CIntegratedCircuit::PowerChanged).  The output's level and the count of full ticks are what it remembers; they're set
 //back by ResetState.
+//
+//One with an enable pin (see CClockOscillatorPins) doesn't drive its outputs while the pin is low.  It ticks on, and
+//drives the level it has got to when the pin goes high again.  An enable nothing drives is high, as an oscillator
+//pulls it up inside.
 class CClockOscillator : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CClockOscillator);
@@ -65,6 +69,8 @@ public:
 
 protected:
 			void					CreateTickEvent(CTimeline* pcTimeline, int64 iDelay);
+			bool					IsEnabled(CTimeline* pcTimeline);
+			void					WriteLevel(CTimeline* pcTimeline);
 };
 
 

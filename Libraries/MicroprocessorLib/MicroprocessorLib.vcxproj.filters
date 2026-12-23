@@ -630,6 +630,9 @@
     <ClCompile Include="Decoder.cpp">
       <Filter>Source\Components\Generic\Decoder</Filter>
     </ClCompile>
+    <ClCompile Include="LTC6903.cpp">
+      <Filter>Source\Components\Generic\LTC6903</Filter>
+    </ClCompile>
     <ClCompile Include="MemoryChip.cpp">
       <Filter>Source\Components\Generic\MemoryChip</Filter>
     </ClCompile>
@@ -1370,6 +1373,9 @@
     <ClInclude Include="Decoder.h">
       <Filter>Source\Components\Generic\Decoder</Filter>
     </ClInclude>
+    <ClInclude Include="LTC6903.h">
+      <Filter>Source\Components\Generic\LTC6903</Filter>
+    </ClInclude>
     <ClInclude Include="MemoryChip.h">
       <Filter>Source\Components\Generic\MemoryChip</Filter>
     </ClInclude>
@@ -1553,6 +1559,9 @@
     </Filter>
     <Filter Include="Source\Components\Generic\Register">
       <UniqueIdentifier>{cf038d2f-2ff9-4ae3-bbe9-0583412a79c6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\LTC6903">
+      <UniqueIdentifier>{291251b3-0869-4d55-a359-e79d1a953e0c}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Components\Generic\FlipFlopArray">
       <UniqueIdentifier>{363f0e98-1a66-4644-b2d6-eb8f13d1ba9f}</UniqueIdentifier>

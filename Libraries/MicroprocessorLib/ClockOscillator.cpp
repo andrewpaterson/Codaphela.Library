@@ -93,11 +93,57 @@ void CClockOscillator::SimulationStarted(CTimeline* pcTimeline)
 
 
 //////////////////////////////////////////////////////////////////////////
-//
+// Its only input is its enable.  Before its first tick it drives nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 void CClockOscillator::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 {
+	CClockOscillatorPins*	pcPins;
+
+	pcPins = GetClockOscillatorPins();
+	if (IsEnabled(pcTimeline))
+	{
+		if (miFullTicks != 0)
+		{
+			WriteLevel(pcTimeline);
+		}
+		return;
+	}
+	pcPins->GetOutput()->WriteImpedance(pcTimeline);
+	if (pcPins->GetOutputInverse() != NULL)
+	{
+		pcPins->GetOutputInverse()->WriteImpedance(pcTimeline);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CClockOscillator::IsEnabled(CTimeline* pcTimeline)
+{
+	CLogicPort*		pcEnable;
+
+	pcEnable = GetClockOscillatorPins()->GetEnable();
+	return (pcEnable == NULL) || !pcEnable->Read(pcTimeline).IsLow();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CClockOscillator::WriteLevel(CTimeline* pcTimeline)
+{
+	CClockOscillatorPins*	pcPins;
+
+	pcPins = GetClockOscillatorPins();
+	pcPins->GetOutput()->WriteBool(pcTimeline, mbHigh);
+	if (pcPins->GetOutputInverse() != NULL)
+	{
+		pcPins->GetOutputInverse()->WriteBool(pcTimeline, !mbHigh);
+	}
 }
 
 
@@ -109,11 +155,8 @@ void CClockOscillator::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort
 //////////////////////////////////////////////////////////////////////////
 void CClockOscillator::ExecuteTick(CTimeline* pcTimeline)
 {
-	CClockOscillatorPins*	pcPins;
-
 	if (IsPowered(pcTimeline->GetTime()))
 	{
-		pcPins = GetClockOscillatorPins();
 		mbHigh = !mbHigh;
 		if (mbHigh)
 		{
@@ -121,10 +164,9 @@ void CClockOscillator::ExecuteTick(CTimeline* pcTimeline)
 		}
 
 		CreateTickEvent(pcTimeline, miHalfCycleTime);
-		pcPins->GetOutput()->WriteBool(pcTimeline, mbHigh);
-		if (pcPins->GetOutputInverse() != NULL)
+		if (IsEnabled(pcTimeline))
 		{
-			pcPins->GetOutputInverse()->WriteBool(pcTimeline, !mbHigh);
+			WriteLevel(pcTimeline);
 		}
 	}
 }

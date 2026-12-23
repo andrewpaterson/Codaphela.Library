@@ -26,7 +26,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CClockOscillatorPins::Init(CVoltageConfigurationSource* pcVoltageConfiguration, bool bInverseOut)
+void CClockOscillatorPins::Init(CVoltageConfigurationSource* pcVoltageConfiguration, bool bInverseOut, bool bEnable)
 {
 	PreInit();
 
@@ -38,6 +38,12 @@ void CClockOscillatorPins::Init(CVoltageConfigurationSource* pcVoltageConfigurat
 	{
 		mpcOutputInverse = NewMalloc<CLogicPort>();
 		mpcOutputInverse->Init(PT_Output, this, "Output2", pcVoltageConfiguration);
+	}
+	mpcEnable = NULL;
+	if (bEnable)
+	{
+		mpcEnable = NewMalloc<CLogicPort>();
+		mpcEnable->Init(PT_Input, this, "Enable", pcVoltageConfiguration);
 	}
 
 	PostInit();
@@ -54,6 +60,7 @@ void CClockOscillatorPins::Class(void)
 
 	U_Pointer(mpcOutput);
 	U_Pointer(mpcOutputInverse);
+	U_Pointer(mpcEnable);
 }
 
 
@@ -66,6 +73,7 @@ void CClockOscillatorPins::Free(void)
 {
 	mpcOutput = NULL;
 	mpcOutputInverse = NULL;
+	mpcEnable = NULL;
 	CPins::Free();
 }
 
@@ -76,4 +84,5 @@ void CClockOscillatorPins::Free(void)
 //////////////////////////////////////////////////////////////////////////
 CLogicPort* CClockOscillatorPins::GetOutput(void) const { return mpcOutput; }
 CLogicPort* CClockOscillatorPins::GetOutputInverse(void) const { return mpcOutputInverse; }
+CLogicPort* CClockOscillatorPins::GetEnable(void) const { return mpcEnable; }
 
