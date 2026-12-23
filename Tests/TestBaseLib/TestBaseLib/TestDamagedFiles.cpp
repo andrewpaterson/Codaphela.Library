@@ -390,6 +390,7 @@ void TestDamagedSet(void)
 //////////////////////////////////////////////////////////////////////////
 bool DamagedReadMapString(CFileReader* pcFile)
 {
+	//noinspection NotForNewCode: the map this tests.
 	CMapStringInt	cMap;
 	bool			bResult;
 
@@ -413,6 +414,7 @@ bool DamagedReadMapString(CFileReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool DamagedReadSetString(CFileReader* pcFile)
 {
+	//noinspection NotForNewCode: the set this tests.
 	CSetString	cSet;
 	bool		bResult;
 
@@ -440,6 +442,7 @@ bool DamagedTextRead(DamagedRead fRead, bool bSet, size uiExtra)
 	static const char	szText[] = "Key\0More";
 
 	CMapStringBlock		cMap;
+	//noinspection NotForNewCode: the set this tests.
 	CSetString			cSet;
 	CFileBasic			cFile;
 	CMemoryFile*		pcMemory;
@@ -474,7 +477,9 @@ bool DamagedTextRead(DamagedRead fRead, bool bSet, size uiExtra)
 //////////////////////////////////////////////////////////////////////////
 void TestDamagedTexts(void)
 {
+	//noinspection NotForNewCode: the map this tests.
 	CMapStringInt	cMap;
+	//noinspection NotForNewCode: the set this tests.
 	CSetString		cSet;
 	CFileBasic		cFile;
 	CMemoryFile*	pcMemory;
