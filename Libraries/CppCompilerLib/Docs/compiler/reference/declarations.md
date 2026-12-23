@@ -521,7 +521,9 @@ which C++14 refuses.
 ## Elaborated type specifiers
 
 <!-- tests DclElaboratedClassStruct DclElaboratedEnumAsClassRefused
-DclElaboratedUnionAsStructRefused -->
+DclElaboratedUnionAsStructRefused DclElaboratedEnumNotDeclaredRefused
+DclElaboratedEnumNotDeclaredInBlockRefused DclElaboratedEnumNotDeclaredMemberRefused
+DclElaboratedEnumNotDeclaredInTemplateRefused DclElaboratedEnumDeclared -->
 
 `class S`, `struct S`, `union U` and `enum E` name a type with the keyword it was declared with
 ([dcl.type.elab] p3).  `class` and `struct` name the same classes, so a `struct` may be named as
@@ -531,6 +533,17 @@ DclElaboratedUnionAsStructRefused -->
 though a variable of the same name hides it: `struct S s;` beside `int S;`
 ([Basic Concepts](basic.md#elaborated-type-specifiers)).  `enum class E e;`, with the scoped
 keyword, is accepted, which C++14's grammar doesn't allow.
+
+`struct E` in a type declares a class where none is declared; `enum Q` declares no enumeration
+([dcl.type.elab] p2), as an enumeration is declared without its enumerators only by
+`enum Q : int;` or `enum class Q;` ([dcl.enum] p2).  So `int H(enum Q* q);` before `Q` is defined
+is refused (`#!case DclElaboratedEnumNotDeclaredRefused`), and so is `enum Z* p` in a block, as a
+member's type and in a function template (`#!case DclElaboratedEnumNotDeclaredInBlockRefused`,
+`#!case DclElaboratedEnumNotDeclaredMemberRefused`,
+`#!case DclElaboratedEnumNotDeclaredInTemplateRefused`).  After its definition or an opaque
+declaration, in a namespace, a class or a block, `enum Q` names it
+(`#!case DclElaboratedEnumDeclared`).  [`CCPPParser::ParseEnumSpecifier`] says so where the name
+is read.
 
 ## Enumerations
 

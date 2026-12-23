@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B32, B34, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33 and B35-B38 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B33 and B35-B38 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B32, B34, B38, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33 and B35-B37 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B33 and B35-B37 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1223,7 +1223,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above, g++ checked; B<int>::X as a value still a value.
         c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
-  38. Not built (added 2026-12-23, the user's standing rule; found building B34): invalid code accepted.  enum Q
+  38. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B34): invalid code accepted.  enum Q
       in a type, where no enumeration Q is declared, declares one, as struct E does a class; an enumeration
       can't be declared so ([dcl.type.elab] 2, [dcl.enum] 2: an opaque declaration has its underlying type).
       Each is accepted on both processors and by the IDE's check, and refused by g++ 13 ("use of enum 'Q'
@@ -1234,6 +1235,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            error where it is written; enum E : int; and enum class E; still declare.
         b. Cases: the two programs above refused; enum Q* after Q's declaration and an opaque declaration taken.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: CCPPParser::ParseEnumSpecifier says "The enumeration has not been declared" where an enum
+      specifier without enumerators names none and isn't an opaque declaration.  Cases: the four
+      DclElaboratedEnumNotDeclared...Refused and DclElaboratedEnumDeclared (Clause07b).
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

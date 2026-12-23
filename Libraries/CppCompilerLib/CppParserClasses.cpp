@@ -631,6 +631,12 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent)
 		}
 		if ((lliName != -1) && !pcEnum->mpcName->mpcSymbol)
 		{
+			if (!(Is(CT_SemiColon) && (pcEnum->mbScoped || pcEnum->mpcBase)) && (miTentative == 0) && !IsSkimming(pcEnum->miFirstToken))
+			{
+				//enum Q* q; names an enumeration that is declared: only enum Q : int; and enum class Q; declare
+				//one without its enumerators, as struct E declares a class.  [dcl.type.elab] 2, [dcl.enum] 2
+				ErrorAt(pcComponent->miName, (char*)"The enumeration has not been declared");
+			}
 			pcEnum->mpcName->mpcSymbol = Declare(lliName, pcComponent->miName, CPPSK_Enum, pcElaborated, pcDeclarationScope);
 		}
 		if (pcEnum->mbScoped || pcEnum->mpcBase)
