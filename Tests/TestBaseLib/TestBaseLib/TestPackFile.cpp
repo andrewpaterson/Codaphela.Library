@@ -465,6 +465,93 @@ void TestPackFileClose(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void WritePackFileString(CPackFiles* pcPackFiles, const char* szName, const char* szText)
+{
+	CFileBasic	cBasic;
+	CPackFile*	pcPackFile;
+
+	pcPackFile = pcPackFiles->WriteOpen(szName);
+	AssertNotNull(pcPackFile);
+	cBasic.Init(pcPackFile);
+	AssertTrue(cBasic.WriteString(szText));
+	AssertTrue(cBasic.Close());
+	cBasic.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertPackFileString(CPackFiles* pcPackFiles, const char* szName, const char* szExpected)
+{
+	CFileBasic	cBasic;
+	CPackFile*	pcPackFile;
+	char		sz[64];
+
+	pcPackFile = pcPackFiles->ReadOpen(szName);
+	AssertNotNull(pcPackFile);
+	if (pcPackFile != NULL)
+	{
+		cBasic.Init(pcPackFile);
+		AssertTrue(cBasic.ReadString(sz, 64));
+		AssertString(szExpected, sz);
+		cBasic.Close();
+		cBasic.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pack opened again for writing keeps the files it has, however many times it is
+// added to, and one that nothing is added to is as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileAddToExisting(void)
+{
+	CFileUtil	cFileUtil;
+	CPackFiles	cPack;
+	char		szPack[] = "PackFile" _FS_ "Existing.PAK";
+
+	cFileUtil.RemoveDir("PackFile");
+	cFileUtil.MakeDir("PackFile");
+
+	AssertTrue(cPack.Init(DiskFile(szPack), PFM_Write));
+	WritePackFileString(&cPack, "Directory/One.txt", "The first of them");
+	WritePackFileString(&cPack, "Two.txt", "Second");
+	AssertTrue(cPack.Close());
+	cPack.Kill();
+
+	AssertTrue(cPack.Init(DiskFile(szPack), PFM_Write));
+	WritePackFileString(&cPack, "Directory/Three.txt", "A third, added to the pack");
+	AssertTrue(cPack.Close());
+	cPack.Kill();
+
+	AssertTrue(cPack.Init(DiskFile(szPack), PFM_Write));
+	AssertTrue(cPack.Close());
+	cPack.Kill();
+
+	AssertTrue(cPack.Init(DiskFile(szPack), PFM_Write));
+	WritePackFileString(&cPack, "Four.txt", "The last");
+	AssertTrue(cPack.Close());
+	cPack.Kill();
+
+	AssertTrue(cPack.Init(DiskFile(szPack), PFM_Read));
+	AssertPackFileString(&cPack, "Directory/One.txt", "The first of them");
+	AssertPackFileString(&cPack, "Two.txt", "Second");
+	AssertPackFileString(&cPack, "Directory/Three.txt", "A third, added to the pack");
+	AssertPackFileString(&cPack, "Four.txt", "The last");
+	AssertTrue(cPack.Close());
+	cPack.Kill();
+	cFileUtil.RemoveDir("PackFile");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestPackFile(void)
 {
 	BeginTests();
@@ -478,6 +565,7 @@ void TestPackFile(void)
 	TestPackFileIterate();
 	TestPackFileInitFails();
 	TestPackFileClose();
+	TestPackFileAddToExisting();
 
 	MemoryKill();
 	TestStatistics();

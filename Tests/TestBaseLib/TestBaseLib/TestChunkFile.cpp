@@ -598,6 +598,49 @@ void TestChunkFileCloseFailures(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// After ReadChunkEnd the file is at what follows the chunk, whether or not the
+// chunk has others in it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestChunkFileReadChunkEnd(void)
+{
+	CChunkFile	cChunkFile;
+	int32		i;
+
+	cChunkFile.Init(MemoryFile());
+	AssertTrue(cChunkFile.WriteOpen());
+	AssertTrue(cChunkFile.WriteChunkBegin());
+	AssertTrue(cChunkFile.WriteInt32((int32)11));
+	AssertTrue(cChunkFile.WriteChunkEnd("Plain"));
+	AssertTrue(cChunkFile.WriteInt32((int32)22));
+	AssertTrue(cChunkFile.WriteChunkBegin());
+	AssertTrue(cChunkFile.WriteChunkBegin());
+	AssertTrue(cChunkFile.WriteInt32((int32)33));
+	AssertTrue(cChunkFile.WriteChunkEnd("Inner"));
+	AssertTrue(cChunkFile.WriteChunkEnd("Outer"));
+	AssertTrue(cChunkFile.WriteInt32((int32)44));
+	AssertTrue(cChunkFile.WriteClose());
+
+	AssertTrue(cChunkFile.ReadOpen());
+	AssertTrue(cChunkFile.ReadChunkBegin("Plain"));
+	AssertTrue(cChunkFile.ReadChunkEnd());
+	AssertTrue(cChunkFile.ReadInt32(&i));
+	AssertInt(22, i);
+	AssertTrue(cChunkFile.ReadChunkBegin("Outer"));
+	AssertTrue(cChunkFile.ReadChunkBegin("Inner"));
+	AssertTrue(cChunkFile.ReadInt32(&i));
+	AssertInt(33, i);
+	AssertTrue(cChunkFile.ReadChunkEnd());
+	AssertTrue(cChunkFile.ReadChunkEnd());
+	AssertTrue(cChunkFile.ReadInt32(&i));
+	AssertInt(44, i);
+	AssertTrue(cChunkFile.ReadClose());
+	cChunkFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChunkFile(void)
@@ -615,6 +658,7 @@ void TestChunkFile(void)
 	TestChunkFileIndexNames();
 	TestChunkFileManyChunks();
 	TestChunkFileCloseFailures();
+	TestChunkFileReadChunkEnd();
 
 	MemoryKill();
 	TestStatistics();

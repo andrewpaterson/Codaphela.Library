@@ -20,6 +20,11 @@ ends; when reading it is what was read from the file.
 Where in the file the chunk's header starts.  The chunk's data starts [`CChunkHeader`]'s size after it.  Writing
 seeks back to it to write the finished header.
 
+### [`CChunkStackElement::iChunkEndPos`]
+
+When reading, where in the file the chunk ends: after its data, and after its index if it has one.
+[`CChunkFile::ReadChunkEnd`] seeks to it.  Writing doesn't use it.
+
 ### [`CChunkStackElement::bContainsChunks`]
 
 Whether the chunk holds chunks, and so has an index.  When writing it is set when the first chunk is begun inside

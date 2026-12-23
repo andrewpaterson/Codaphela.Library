@@ -12,6 +12,7 @@ class CChunkStackElement
 public:
 	CChunkHeader			sHeader;
 	filePos					iChunkHeaderPos;
+	filePos					iChunkEndPos;		//Reading: past the chunk and its index.
 	bool					bContainsChunks;
 	CChunkIndex				cChunkIndex;
 	SMD5Context				sMD5Context;

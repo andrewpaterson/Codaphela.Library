@@ -23,8 +23,8 @@ A pack file holds, in order:
    name tree: each directory's children in the order they were added, a subdirectory's files where it comes.
 
 ReadNodes reads the names as a chain of blocks, each followed by the eight-byte position of the next, until a read
-fails at the end of the file.  WriteNodes writes one block and no position after it, so a pack this class wrote has
-one block.
+fails at the end of the file.  WriteNodes writes one block each time the pack is written, and files added later start
+after the position that follows it.
 
 A pack is written one file at a time.  WriteOpen adds a path to the name tree and returns a [`CPackFile`] open for
 writing; its bytes go at the end of what is written so far.  Closing it lets the next file be opened.  AddFile and
@@ -32,12 +32,10 @@ AddDirectory copy files in from elsewhere.  A path already in the pack can't be 
 taken out or rewritten.  The names are written by Close, or by Kill if Close wasn't called, so a
 pack that is neither closed nor killed can't be read.
 
-Opening a file that already holds a pack for writing looks meant to add files to it: BeginWrite reads its names,
-and Close writes only the names not written before ([`CPackFileNode::IsNameWritten`]).  It doesn't work.  ReadNodes
-leaves the position just after the header, so the next file written goes over the first file's bytes; and the
-position WriteNodes writes for the new names, at the end of the old ones, lands on bytes the new files or names use.
-Nothing tests it, and [`CPackFilePacker::Pack`] deletes the file first.  Whether [`CAsm65Library::Write`] is ever
-given a file that holds bytes already isn't settled here.
+Opening a file that already holds a pack for writing adds files to it.  BeginWrite reads its names and leaves the
+file's position after them, so nothing already in the pack is written over but the position of the next block, and
+Close writes the names not written before ([`CPackFileNode::IsNameWritten`]) as another block.  A pack whose adding
+was cut short, by a crash say, still reads as it was before.
 
 Init reads the header and the names into a tree of paths ([`CFilenames`], mcNames), each file holding a
 [`CPackFileNode`] that says where its bytes are.  ReadOpen returns a [`CPackFile`] open for reading.
@@ -246,10 +244,18 @@ Initialises maReads, opens the file underneath for reading, and reads the header
 ### [`CPackFiles::BeginWrite`]
 
 Opens the file underneath for reading and writing, making it if it isn't there.  An empty file gets a new header
-(WriteHeader); one with bytes has its header and names read, to be added to, which doesn't work (the class's
-description says why).
+(WriteHeader); one with bytes has its header and names read, and is made ready for more files (BeginAdding).
 
-- Returns: false if the file can't be opened, or the header can't be written or read, or the names read.
+- Returns: false if the file can't be opened, the header can't be written or read, the names can't be read or the pack
+  can't be added to.
+
+### [`CPackFiles::BeginAdding`]
+
+Makes a pack whose names have been read ready for more files.  It writes eight zero bytes after the last block of
+names, where WriteNodes will write the position of the next block, and leaves the file after them, where the next file
+goes.
+
+- Returns: false if the bytes can't be written.
 
 ### [`CPackFiles::EndRead`]
 
@@ -355,9 +361,10 @@ miPosition after them and miNextNodesPtr to the names' position's eight bytes.
 
 ### [`CPackFiles::ReadNodes`]
 
-Reads every block of names, following miNodes from block to block, into the name tree (ReadNode for each file).
-After each block it sets miNextNodesPtr to the block's end, and reads the next block's position there; it stops when
-that read fails, at the end of the file.  Then it seeks back to where it started, just after the header.
+Reads every block of names, following miNodes from block to block, into the name tree (ReadNode for each file).  After
+each block it sets miNextNodesPtr to the block's end, and reads the next block's position there; it stops when that
+read fails, at the end of the file, or the position is 0, as it is in a pack opened to be added to that nothing was
+added to.  Then it seeks back to where it started, just after the header.
 
 - Returns: false if miNodes is 0 (the names were never written), or a file's name or node can't be read.
 
@@ -369,8 +376,9 @@ Reads one file's path, adds it to the name tree, and reads its node ([`CPackFile
 
 ### [`CPackFiles::WriteNodes`]
 
-Writes the names not written yet as a block at the end of the file: it writes the end's position at
-miNextNodesPtr, then at the end a four-byte count of the names and the names (WriteUnwrittenNames).
+Writes the names not written yet as a block at the end of the file, or nothing if there are none and the pack has
+files already: it writes the end's position at miNextNodesPtr, then at the end a four-byte count of the names and the
+names (WriteUnwrittenNames).
 
 - Returns: false if miNextNodesPtr is 0 (no header was written or read), or a write fails.
 

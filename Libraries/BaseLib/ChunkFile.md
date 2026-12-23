@@ -48,10 +48,6 @@ all a hash could check.  GetMD5Hash gives the open chunk's hash to a caller that
 
 Its bugs and traps:
 
-- ReadChunkEnd leaves the file's position in the wrong place.  After a chunk with no chunks inside it, the position
-  is a chunk header's size (48 bytes) before the end of the chunk's data; after a chunk that holds chunks, it is 4
-  bytes past the end of that chunk's index.  This is a bug.  Beginning another chunk seeks, so reading chunk after
-  chunk works; reading the containing chunk's own bytes on from where the ended chunk stopped doesn't.
 - A ReadChunkBegin that fails because the chunk's header can't be read, or has the wrong magic number, leaves that
   chunk on the stack as the open chunk.  Searches then look in its empty index.
 - A ReadOpen that fails after it opened the file leaves the file open, and what it allocated allocated: ReadClose
@@ -96,8 +92,9 @@ and ReadOpen set it to 0, and each chunk begun for reading that holds chunks add
 ### [`CChunkFile::__PrivateReadChunkBegin`]
 
 Begins, for reading, the chunk whose header is at the file's position: it pushes an element on the stack, reads the
-header into it, checks the magic number, and, if the header gives an index, reads the index and seeks back to the
-start of the chunk's data.  ReadOpen, SeekStart and both ReadChunkBegin call it, having sought to the header.
+header into it, checks the magic number, and, if the header gives an index, reads the index, notes where it ends and
+seeks back to the start of the chunk's data.  ReadOpen, SeekStart and both ReadChunkBegin call it, having sought to
+the header.
 
 It doesn't pop the element when it fails, and if the header couldn't be read the element's index isn't initialised.
 It doesn't check that the stack could grow, as WriteChunkBegin does.
@@ -222,13 +219,9 @@ that name, and starts a search as FindFirstChunkWithName does.
 
 ### [`CChunkFile::ReadChunkEnd`]
 
-Ends the open chunk: frees its index and pops it, so the chunk that holds it is the open chunk again.
-ReadChunkEnd(iNumChunksToEnd) ends that many chunks, one after the other.
-
-It also seeks, to the wrong place.  This is a bug.  For a chunk that holds no chunks it seeks to where the chunk's
-header starts plus the data's size, which is a header's size (48 bytes) short of the data's end.  For one that holds
-chunks it seeks to where the index starts plus the entries' size plus 24 bytes, and the index, as the array writes
-it, is the entries and 20 bytes more.
+Ends the open chunk: frees its index and pops it, so the chunk that holds it is the open chunk again, and seeks to
+what follows the chunk in the file ([`CChunkStackElement::iChunkEndPos`]).  ReadChunkEnd(iNumChunksToEnd) ends that
+many chunks, one after the other.
 
 - Returns: false if no chunk was open.  It can end the file's own chunk, leaving none open.
 

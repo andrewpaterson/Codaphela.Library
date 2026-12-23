@@ -232,8 +232,8 @@ D. Lost or wrong data on disk
   mount had failed.  It does neither.  Test: TestFatBugNoInformationSector.
 - D8 Done 2026-12-23.  FAT: Read ignored a failed drive read, and some errors left a file marked busy.  Both are put
   right, and a sector that couldn't be read isn't found in the cache by the next read.  Test: TestFatBugFailingDrive.
-- D9 Pack files: adding to an existing pack writes over it [test].  Fix: start after the last file, or refuse to open
-  it for adding.
+- D9 Done 2026-12-24.  Pack files: adding to an existing pack wrote over it.  New files start after the last block of
+  names (CPackFiles::BeginAdding).  Test: TestPackFileAddToExisting.
 - D10 Done 2026-12-24.  Codabase: a key of no bytes lost the tree, and a put of no bytes failed the commit.  Both are
   refused at Put.  Test: TestIndexTreeFilePutEmpty, TestWriteTransactionPutEmpty.
 - D11 Done 2026-12-24.  Codabase: a failed write at an eviction was logged but not returned, and lost the change; and
@@ -243,8 +243,9 @@ D. Lost or wrong data on disk
 - D13 CBufferedFile::Size: wrong after a large write or a Truncate [test].  Fix: update the length in both.
 - D14 CFileUtil: Copy onto itself empties the file, Touch empties it, and MakeDirs stops at a folder that exists
   [test].  Fix: refuse, open without truncating, and go on.
-- D15 CChunkFile: wrong position after ReadChunkEnd, and WriteClose with a chunk open makes an unreadable file [test].
-  Fix: restore the position, and refuse the close.
+- D15 Done 2026-12-24.  CChunkFile: wrong position after ReadChunkEnd.  It goes to the chunk's end.  WriteClose with a
+  chunk open already returns an error, which TestChunkFileCloseFailures holds, so it is left.  Test:
+  TestChunkFileReadChunkEnd.
 - D16 SFloat4x4 and SDouble4x4 Save and Load: succeed if any one row did [read].  Fix: need all four.
 - D17 Done 2026-12-23.  FAT printing: PrintBiosParameterBlock was empty, and PrintInterestingFATClusters never showed
   the last sector.  FatCodeToString also named every error as the one after it, and a label lost its eleventh

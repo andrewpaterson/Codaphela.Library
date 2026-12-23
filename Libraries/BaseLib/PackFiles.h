@@ -80,6 +80,7 @@ protected:
 	void					Release(void);
 	bool					BeginRead(void);
 	bool					BeginWrite(void);
+	bool					BeginAdding(void);
 	bool					EndRead(void);
 	bool					EndWrite(void);
 	bool					Close(CPackFile* pcPackFile);

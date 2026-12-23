@@ -624,13 +624,27 @@ bool CPackFiles::BeginWrite(void)
 	{
 		ReturnOnFalse(ReadHeader());
 		ReturnOnFalse(ReadNodes());
-
-		return true;
+		return BeginAdding();
 	}
 	else
 	{
 		return WriteHeader();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pack that exists: files are added after the last list of names.  The place
+// for where the next list is follows that list, 0 until there is one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPackFiles::BeginAdding(void)
+{
+	mcFile.Seek(miNextNodesPtr, EFSO_SET);
+	ReturnOnFalse(mcFile.WriteInt64((int64)0));
+	miPosition = mcFile.GetFilePos();
+	return true;
 }
 
 
@@ -730,7 +744,7 @@ bool CPackFiles::ReadNodes(void)
 
 			miNextNodesPtr = miPosition;
 			bResult = mcFile.ReadInt64(&miNodes);
-			if (!bResult)
+			if (!bResult || (miNodes == 0))
 			{
 				break;
 			}
@@ -791,13 +805,18 @@ bool CPackFiles::WriteNodes(void)
 		return false;
 	}
 
+	iNumFiles = GetNumUnwrittenNames();
+	if ((iNumFiles == 0) && (mcNames.GetRoot()->Directory()->maNodeFiles.NumElements() != 0))
+	{
+		return true;	//Opened to be added to, and nothing was.
+	}
+
 	iPosition = mcFile.Size();
 
 	mcFile.Seek(miNextNodesPtr, EFSO_SET);
 	ReturnOnFalse(mcFile.WriteInt64(iPosition));
 
 	mcFile.Seek(iPosition, EFSO_SET);
-	iNumFiles = GetNumUnwrittenNames();
 	ReturnOnFalse(mcFile.WriteInt32(iNumFiles));
 	return WriteUnwrittenNames();
 }

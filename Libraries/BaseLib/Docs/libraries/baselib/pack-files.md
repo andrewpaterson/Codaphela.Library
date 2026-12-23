@@ -190,9 +190,6 @@ neighbours.
 
 ## Not done
 
-- A pack file can't be added to.  Opening one that exists to write reads its names, then writes the next file from
-  just after the header, over the files already there.  This is a bug: a pack with two files that had a third
-  added couldn't be read back.  [`CPackFilePacker`] deletes the pack file before it packs, so it doesn't meet it.
 - A file of a pack can be opened to read only once in the life of its [`CPackFiles`]: a second
   [`CPackFiles::ReadOpen`] of the same path returns [`NULL`], even after the first was closed.  Where reading got to
   is never forgotten.
@@ -201,8 +198,6 @@ neighbours.
   it reads.
 - A [`CChunkFileFile`] seeks only when it is reading, and only from the chunk's start.
 - No hash is checked on reading.
-- [`CChunkFile::ReadChunkEnd`] leaves the file's position wrong: 48 bytes short of the data's end for a chunk
-  with no chunks in it, and 4 bytes past the index's end for one with chunks.  Seen in a test.
 - [`CChunkFile::SeekStart`] opens the file's own chunk again without closing the one open, so each call leaves the
   stack of open chunks one deeper.
 - [`CChunkFile::WriteClose`] with a chunk still open closes the file without its names, and the file can't be read

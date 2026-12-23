@@ -425,6 +425,7 @@ bool CChunkFile::__PrivateReadChunkBegin(void)
 	ReturnOnFalse(CFileBasic::Read(&psElement->sHeader, sizeof(CChunkHeader), 1));
 
 	psElement->cChunkIndex.ReadInit();
+	psElement->iChunkEndPos = psElement->iChunkHeaderPos + sizeof(CChunkHeader) + psElement->sHeader.miChunkSize;
 
 	if (psElement->sHeader.muiMagic != CHUNK_HEADER_MAGIC)
 	{
@@ -446,6 +447,7 @@ bool CChunkFile::__PrivateReadChunkBegin(void)
 		{
 			return false;
 		}
+		psElement->iChunkEndPos = CFileBasic::GetFilePos();
 		bResult = CFileBasic::Seek(psElement->iChunkHeaderPos + sizeof(CChunkHeader), EFSO_SET);
 		if (!bResult)
 		{
@@ -648,22 +650,11 @@ bool CChunkFile::ReadChunkBegin(lsize iChunkIndex)
 bool CChunkFile::ReadChunkEnd(void)
 {
 	CChunkStackElement*		psElement;
-	filePos					iSeekPos;
 
 	psElement = mcChunkStack.Tail();
 	if (psElement)
 	{
-		if (psElement->bContainsChunks)
-		{
-			iSeekPos = psElement->sHeader.miChunkIndexPos;
-			iSeekPos += psElement->cChunkIndex.mcChunkIndices.ByteSize() + sizeof(uint32)*2 + sizeof(uint32)*3 + sizeof(uint32);  //Howw is this caclulated?  Sizes are four bytes in files.
-		}
-		else
-		{
-			iSeekPos = psElement->iChunkHeaderPos;
-			iSeekPos += psElement->sHeader.miChunkSize;
-		}
-		CFileBasic::Seek(iSeekPos, EFSO_SET);
+		CFileBasic::Seek(psElement->iChunkEndPos, EFSO_SET);
 		psElement->cChunkIndex.Kill();
 		mcChunkStack.Pop();
 		return true;
