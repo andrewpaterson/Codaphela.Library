@@ -1284,11 +1284,10 @@ void CBaseObject::SetWalkStamp(uint32 uiWalkStamp)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CBaseObject::InitIdentifiers(const char* szName, OIndex oi)
+void CBaseObject::InitIdentifiers(const char* szName, OIndex oi)
 {
 	moi = oi;
 	mon.Init(szName);
-	return ClipName();
 }
 
 
@@ -2180,37 +2179,6 @@ bool CBaseObject::IsNamed(const char* szName)
 	{
 		return mon.Equals(szName);
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CBaseObject::ClipName(void)
-{
-	bool	bResult;
-	CChars	szNewName;
-
-	bResult = true;
-	if (mon.Contains("\\") || mon.Length() >= MAX_NAMED_OBJECT_NAME_LENGTH)
-	{
-		szNewName.Init(mon.Text());
-		if (szNewName.Contains("\\"))
-		{
-			szNewName.Replace("\\", "/");
-			bResult = false;
-		}
-		if (szNewName.Length() >= MAX_NAMED_OBJECT_NAME_LENGTH)
-		{
-			szNewName.SetLength(MAX_NAMED_OBJECT_NAME_LENGTH - 1);
-			bResult = false;
-		}
-		mon.Set(szNewName.Text());
-		szNewName.Kill();
-	}
-
-	return bResult;
 }
 
 

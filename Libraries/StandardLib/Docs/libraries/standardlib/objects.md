@@ -150,6 +150,10 @@ read, [`CImageDivider::Init`] that of the cels it cuts, and [`CTileMapGenerator:
 no lifetime: the font makers ([`ReadTrueTypeFont`], [`CFontFactory::Generate`]) and the render factories'
 [`CRenderFactory::CreateRenderer`] and [`CRenderFactory::CreateMesh`].
 
+An object's name has no backslash and is at most 4,095 characters.  One that has, or is longer, is a logged error and
+the allocation returns NULL ([`CObjects::ValidateName`]): the object could only have been kept under another name, which
+[`CObjects::Get`] wouldn't find it by.  Paths in names have `/` on every platform.
+
 A transient object may be named, in memory only: the image readers name cels from their files, and the UI loads icons
 through them.  A transient name the database already holds is a logged error, and the allocation returns NULL
 ([`CObjects::ValidateTransientName`]): the object would hide the stored one from [`CObjects::Get`].

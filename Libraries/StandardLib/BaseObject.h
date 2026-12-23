@@ -164,7 +164,7 @@ protected:
 			bool					FlushInside(void);
 
 public:
-			bool					InitIdentifiers(const char* szName, OIndex oi);
+			void					InitIdentifiers(const char* szName, OIndex oi);  //The name is one CObjects::ValidateName accepts.
 			void					Kill(void) override;
 	virtual void					Free(void) =0;
 	virtual bool					Flush(void);
@@ -415,9 +415,6 @@ protected:
 			void					Unmanaged3Int(SInt32Vec3* pf, size uiLength, const char* szFieldName);
 			void					Unmanaged4Int(SInt32Vec4* pf, const char* szFieldName);
 			void					Unmanaged4Int(SInt32Vec4* pf, size uiLength, const char* szFieldName);
-
-private:
-			bool					ClipName(void);
 };
 
 

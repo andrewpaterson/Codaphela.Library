@@ -4,12 +4,14 @@
 #include "BaseLib/Codabase.h"
 #include "BaseLib/CodabaseFactory.h"
 #include "BaseLib/SequenceFactory.h"
+#include "BaseLib/MemoryFile.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/Pointer.h"
 #include "StandardLib/Root.h"
 #include "StandardLib/ArrayObject.h"
 #include "TestLib/Assert.h"
 #include "TestBaseObject.h"
+#include "TestObjectFreeOrdering.h"
 #include "NamedObjectTestClasses.h"
 
 
@@ -281,6 +283,66 @@ void TestNamedObjectAllocateNotInitialised(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A name with a backslash, or one that is too long, is refused, whoever
+// allocates the object: it is found by the name it was given or isn't
+// made.  The longest name there can be is kept whole.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNamedObjectRefusedNames(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CTestNamedObject>	pNamed;
+		CPointer				pFound;
+		CChars					szName;
+		SLogConfig				sLogConfig;
+		CMemoryFile				cLog;
+		char					szLog[1024];
+
+		TestNamedObjectAddConstructors();
+
+		StartCapturingLog(&cLog, &sLogConfig);
+		pNamed = OPNMalloc<CTestNamedObject>("Textures\\Wall", 1);
+		StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+		AssertTrue(pNamed.IsNull());
+		AssertTrue(strstr(szLog, "Cannot allocate object [Textures\\Wall]: a name can't have a backslash.  Use '/'.") != NULL);
+		AssertFalse(gcObjects.Contains("Textures\\Wall"));
+		AssertFalse(gcObjects.Contains("Textures/Wall"));
+
+		StartCapturingLog(&cLog, &sLogConfig);
+		AssertNull(gcObjects.AllocateReplacingNamed("CTestNamedObject", "Textures\\Wall"));
+		StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+		AssertTrue(strstr(szLog, "a name can't have a backslash") != NULL);
+		AssertFalse(gcObjects.Contains("Textures/Wall"));
+
+		szName.Init('x', MAX_NAMED_OBJECT_NAME_LENGTH);
+		StartCapturingLog(&cLog, &sLogConfig);
+		pNamed = OPNMalloc<CTestNamedObject>(szName.Text(), 2);
+		StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+		AssertTrue(pNamed.IsNull());
+		AssertTrue(strstr(szLog, "Cannot allocate an object with a name of [4096] characters: the most is [4095].") != NULL);
+		szName.SetLength(MAX_NAMED_OBJECT_NAME_LENGTH - 1);
+		AssertFalse(gcObjects.Contains(szName.Text()));
+
+		pNamed = OPNMalloc<CTestNamedObject>(szName.Text(), 3);
+		AssertTrue(pNamed.IsNotNull());
+		AssertString(szName.Text(), pNamed.GetName());
+		pFound = gcObjects.Get(szName.Text());
+		AssertPointer(pNamed.Object(), pFound.Object());
+		szName.Kill();
+
+		pNamed = OPNMalloc<CTestNamedObject>("Textures/Wall", 4);
+		AssertTrue(pNamed.IsNotNull());
+		pFound = gcObjects.Get("Textures/Wall");
+		AssertPointer(pNamed.Object(), pFound.Object());
+	}
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNamedObject(void)
@@ -293,6 +355,7 @@ void TestNamedObject(void)
 	TestNamedObjectSize();
 	TestNamedObjectName();
 	TestNamedObjectAllocateNotInitialised();
+	TestNamedObjectRefusedNames();
 	TestNamedOjectKill();
 	TestNamedOjectReuse(IWT_No);
 	TestNamedOjectReuse(IWT_Yes);

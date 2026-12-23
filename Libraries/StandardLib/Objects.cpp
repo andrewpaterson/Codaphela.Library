@@ -3272,6 +3272,35 @@ bool CObjects::ValidateCanAllocate(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An object is found by the name it was given, so one it can't have is
+// refused, not changed: a name with a backslash (paths in names have '/'
+// on every platform), or of MAX_NAMED_OBJECT_NAME_LENGTH characters or
+// more.  An empty name is an unnamed object.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::ValidateName(const char* szObjectName)
+{
+	size	uiLength;
+
+	if (StrEmpty(szObjectName))
+	{
+		return true;
+	}
+	uiLength = strlen(szObjectName);
+	if (uiLength >= MAX_NAMED_OBJECT_NAME_LENGTH)
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot allocate an object with a name of [", SizeToString(uiLength), "] characters: the most is [", SizeToString(MAX_NAMED_OBJECT_NAME_LENGTH - 1), "].", NULL);
+	}
+	if (strchr(szObjectName, '\\') != NULL)
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot allocate object [", szObjectName, "]: a name can't have a backslash.  Use '/'.", NULL);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A transient object may be named, in memory only, but not with a name
 // the database holds: it would hide the stored object from Get.
 //
@@ -3322,7 +3351,7 @@ CBaseObject* CObjects::AllocateUninitialisedByClassName(const char* szClassName,
 	CBaseObject*	pcObject;
 	bool			bResult;
 
-	bResult = ValidateCanAllocate(szClassName);
+	bResult = ValidateCanAllocate(szClassName) && ValidateName(szObjectName);
 	if (!bResult)
 	{
 		return NULL;
