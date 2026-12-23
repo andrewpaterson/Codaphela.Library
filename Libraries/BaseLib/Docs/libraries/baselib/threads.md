@@ -167,9 +167,9 @@ Dates are on [Types and Objects](types.md#dates-and-guids).
   socket itself and stops listening.  [`CListenSocket::Accept`] accepts one into another [`CSocket`] and goes on
   listening, and fails if none comes in the time given.
 
-[`CListenSocket::Init(const char*, int)`] listens on one address only, `127.0.0.1` for this machine alone, and is
-listening when it returns.  A port of 0 lets the system choose, and [`CListenSocket::GetPort`] says which it chose.
-The emulator's debugger listens this way.
+[`CListenSocket::Init`] listens on one address, `127.0.0.1` for this machine alone, and is listening when it returns.
+An address of NULL is every address the machine has, which opens the port to the network.  A port of 0 lets the system
+choose, and [`CListenSocket::GetPort`] says which it chose.  The emulator's debugger listens this way.
 
 Sending and receiving are blocking.  [`CSocket::Send`] and [`CSocket::Receive`] move what the system will take in
 one call, and [`CSocket::SendAll`] and [`CSocket::ReceiveAll`] go on until every byte has moved or the connection
@@ -201,8 +201,7 @@ kernal.  [`CTimer`] has no test.
 
 - A [`CMutex`] has no try and no timeout, and neither has [`CConditionVariable::Wait`].  Threads have no names,
   priorities or processors of their own.
-- A [`CListenSocket`] is IPv4 only.  [`CListenSocket::Init(int)`] binds every address the machine has, so the port
-  is open to the network, and isn't listening until [`CListenSocket::Listen`] or [`CListenSocket::Accept`].
+- A [`CListenSocket`] is IPv4 only.
 - Nothing is encrypted and no one is asked who they are: a caller that needs either does it over the socket.
 - [`CSocket::Receive`] and [`CSocket::Send`] fail if a signal interrupts them; the All forms try again.  This is
   read from the code.

@@ -34,8 +34,8 @@ protected:
 	bool	mbAccepting;
 
 public:
-	bool	Init(int iPort);
 	//Listen on one address only, for example "127.0.0.1" for the loopback network.
+	//NULL is every address the machine has, which opens the port to the network.
 	//A port of 0 lets the operating system choose a free port; see GetPort.
 	//It is listening when Init returns so connections made before Accept wait.
 	bool	Init(const char* szAddress, int iPort);

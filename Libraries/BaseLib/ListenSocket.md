@@ -9,10 +9,9 @@ connections that come in, in one of two ways:
   next.  It gives up if none comes in the time given.  The HCP65 emulator's debugger and ThreadLib's
   [`CNetworkConnection`] use this.
 
-The two Inits differ in more than the address.  Init(szAddress, iPort) binds one address, `127.0.0.1` for this
-machine alone, and is listening when it returns, so a connection made before Accept is called waits its turn.
-Init(iPort) binds every address the machine has, so the port is open to the network, and isn't listening until
-Listen or Accept.  A port of 0 lets the system choose a free one, and GetPort says which.
+Init binds one address, `127.0.0.1` for this machine alone, and is listening when it returns, so a connection made
+before Accept is called waits its turn.  An address of NULL binds every address the machine has, so the port is open
+to the network.  A port of 0 lets the system choose a free one, and GetPort says which.
 
 It is IPv4 only.  On Linux the port is bound with `#!text SO_REUSEADDR`, so a port used a moment ago can be bound
 again; Windows allows that without it.  Init and Kill aren't virtual: they are this class's own.
@@ -35,13 +34,13 @@ once; Bind clears it.
 
 ### [`CListenSocket::Init`]
 
-Initialises the socket and binds its listening socket to the port.  Init(iPort) binds every address of the
-machine and doesn't listen yet.  Init(szAddress, iPort) binds the one address and starts listening
+Initialises the socket, binds its listening socket to the address and port (Bind) and starts listening
 (StartListening).
 
 When it fails the port's text has still been initialised: Kill frees it, and is safe to call.
 
-- `szAddress`: the address to listen on, as text, for example `127.0.0.1` for the loopback network.
+- `szAddress`: the address to listen on, as text, for example `127.0.0.1` for the loopback network; NULL for every
+  address of the machine, which opens the port to the network.
 - `iPort`: the port; 0 for one of the system's choosing.
 - Returns: false, with an error logged, if the address can't be looked up, the port can't be bound (it is in use,
   say), or the system won't listen.
@@ -63,8 +62,8 @@ returns 0 from then on, and Listen and Accept fail, as nothing is bound any more
 
 ### [`CListenSocket::Accept`]
 
-Waits up to iTimeoutMilliseconds for a connection, accepts it into pcConnection, and keeps listening for more.  It
-starts listening first if Init(iPort) left that undone.  A connection that came in before the call is accepted at
+Waits up to iTimeoutMilliseconds for a connection, accepts it into pcConnection, and keeps listening for more.
+A connection that came in before the call is accepted at
 once.
 
 - `pcConnection`: the socket to give the connection to.  It must be initialised and not open: the connection it
@@ -84,7 +83,7 @@ the port it got.
 ### [`CListenSocket::Bind`]
 
 Initialises the socket ([`CSocket::Init`]), with no connection and not listening, then makes the listening socket
-and binds it to the address and port.  Both Inits call it.
+and binds it to the address and port.  Init calls it.
 
 - `szAddress`: the address to bind; NULL for every address of the machine.
 - Returns: false, with an error logged, if the address can't be looked up or the socket can't be made or bound.
