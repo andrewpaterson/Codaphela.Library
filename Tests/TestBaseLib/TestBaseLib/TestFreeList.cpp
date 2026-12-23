@@ -318,7 +318,7 @@ void TestFreeListIteration()
 
 		pi = (int*)cFreeList.Iterate(&sIter);
 	}
-	AssertTrue(true);
+	AssertSize(10000, ui);
 
 	AssertSize(10000, cFreeList.NumElements());
 	AssertSize(46, cFreeList.NumNodes())

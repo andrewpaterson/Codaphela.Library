@@ -73,8 +73,7 @@ void TestSharedMemoryQueueBasic(void)
 	AssertTrue(bResult);
 	AssertFalse(cQueue.IsEmpty());
 	AssertSize(uiOneElementCacheSize, cQueue.GetCacheSize());
-	cQueue.ValidateQueue();
-	Pass();
+	AssertTrue(cQueue.ValidateQueue());
 
 	sz.Init('C', 19);
 	bResult = cQueue.Push(sz.Text(), sz.Length() + 1);  sz.Kill();

@@ -807,7 +807,10 @@ bool CCircularMemoryList::ValidateCache(void)
 		return gcLogger.Error2(__METHOD__, " Cache Size is zero.", NULL);
 	}
 
-	ValidateEnds();
+	if (!ValidateEnds())
+	{
+		return false;
+	}
 
 	if (mpsDetail->mpsHead == NULL)
 	{
