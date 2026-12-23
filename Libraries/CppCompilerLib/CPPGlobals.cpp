@@ -172,7 +172,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		{
 			//int CClass::siStatic = 0; defines a static data member, so the class is laid out.  The member is the
 			//class's own: each instance of a class template has one of the symbol (template<> int S<int>::k = 5;).
-			pcClass = pcDefining ? pcDefining->mpcClass : mpcUnit->GetNames()->GetComponentClass(pcName->GetQualifier(), NULL, pcInit);
+			pcClass = pcDefining ? pcDefining->mpcClass : mpcUnit->GetNames()->NameQualifierClass(pcName, pcInit);
 			if (pcClass)
 			{
 				mpcUnit->GetClasses()->CompleteClass(pcClass, pcInit);

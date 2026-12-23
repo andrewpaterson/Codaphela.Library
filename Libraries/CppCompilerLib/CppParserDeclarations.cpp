@@ -379,7 +379,7 @@ CCPPSyntaxDeclaration* CCPPParser::ParseUsing(CCPPSyntax* pcParent)
 		pcTypeSymbol = GetTypeSymbol(pcAlias->mpcType->mpcSpecifiers);
 		if (pcSymbol && pcTypeSymbol && (!pcAlias->mpcType->mpcDeclarator || pcAlias->mpcType->mpcDeclarator->IsEmpty()))
 		{
-			pcSymbol->mpcMembers = pcTypeSymbol->mpcMembers;
+			pcSymbol->mpcMembers = TypeMembers(pcAlias->mpcType->mpcSpecifiers, pcTypeSymbol);
 		}
 		pcAlias->SetTokens(iFirstToken, PreviousToken());
 		return pcAlias;
@@ -1071,6 +1071,24 @@ CCPPSymbol* CCPPParser::GetTypeSymbol(CCPPSyntaxDeclSpecifiers* pcSpecifiers)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The members a typedef of the type (pcType its symbol) finds: the ones of
+// the explicit specialisation it writes, typedef A<int> AI;, or the
+// symbol's.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPScope* CCPPParser::TypeMembers(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSymbol* pcType)
+{
+	CCPPSyntaxName*	pcName;
+	CCPPScope*		pcMembers;
+
+	pcName = (pcSpecifiers->mpcType->GetKind() == CPPS_NamedTypeSpecifier) ? ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName : NULL;
+	pcMembers = (pcName && pcName->GetLast()->mbTemplateArguments) ? WrittenSpecialisationScope(pcName->GetLast(), false) : NULL;
+	return pcMembers ? pcMembers : pcType->mpcMembers;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPSymbol* CCPPParser::DeclareDeclarator(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcDeclaration, ECPPDeclarationContext eContext)
@@ -1186,7 +1204,7 @@ CCPPSymbol* CCPPParser::DeclareDeclarator(CCPPSyntaxDeclSpecifiers* pcSpecifiers
 		pcType = GetTypeSymbol(pcSpecifiers);
 		if (pcType && (pcDeclarator->macpPrefix.NumElements() == 0) && (pcDeclarator->macpSuffixes.NumElements() == 0) && !pcDeclarator->mpcNested)
 		{
-			pcSymbol->mpcMembers = pcType->mpcMembers;
+			pcSymbol->mpcMembers = TypeMembers(pcSpecifiers, pcType);
 		}
 	}
 	return pcSymbol;

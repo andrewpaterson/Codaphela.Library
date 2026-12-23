@@ -125,7 +125,8 @@ called as `f()` `#!case FunctionTemplateDefaults`.
 
 A default may be given by a later declaration than the first, the defaults of every declaration
 being merged ([temp.param] p10): `template<class T, int N> struct L;` then
-`template<class T, int N = 16> struct L { ... };` `#!case TempDefaultArguments`.  A default is
+`template<class T, int N = 16> struct L { ... };` `#!case TempDefaultArguments`.  (One only an
+earlier declaration gives isn't merged yet: see [Not supported](#not-supported).)  A default is
 given once only: giving one in two declarations is refused, even when the two are the same
 ([temp.param] p12, `#!case TempDefaultRedefinedRefused`).  A pack has no default
 ([temp.param] p9, `#!case TempDefaultForPackRefused`).
@@ -386,7 +387,10 @@ block functions it calls as its only externals `#!case TestCPP65GeneratorArrayTe
 ### Member classes
 
 <!-- tests TempMemberClassOfTemplate TempMemberClassDefinedOutside TempMemberClassMembersOutside
-TempMemberClassThroughInstance InstanceMemberClassCall -->
+TempMemberClassThroughInstance InstanceMemberClassCall
+TempMemberClassSpecialised TempMemberClassSpecialisedNested TempMemberClassSpecialisedTwiceRefused
+TempMemberClassSpecialisedAfterUseRefused TempMemberClassSpecialisedNotDeclaredRefused
+TempMemberClassSpecialisedNoTemplateRefused -->
 
 A class template's member class is a class of each instance's own, which uses the instance's
 arguments: `Outer<char>::Inner` and `Outer<Big>::Inner` are two classes of two sizes, a member
@@ -402,12 +406,30 @@ A member class named through an instance, `Outer<char>::Node`, is that instance'
 functions, static constants, enumerators, typedefs and the addresses of its functions are the
 instance's `#!case TempMemberClassThroughInstance` `#!case InstanceMemberClassCall`.
 
+One instance's member class may be an explicit specialisation ([temp.expl.spec] p1):
+`template<> struct A<int>::X { ... };` is what `A<int>`'s own functions, and a class derived from
+it, mean by `X`, and its members are defined outside it with no `template<>`,
+`int A<int>::X::H() { ... }` `#!case TempMemberClassSpecialised`.  A class in a member class is
+specialised the same way, and the instance may be named through a typedef
+`#!case TempMemberClassSpecialisedNested`.  The parser gives it a symbol that no lookup in the
+class template finds, and the instance is given it ([`CCPPClasses::Specialise`],
+[`CCPPClass::FindSpecialised`]).  Refused are one specialised already
+`#!case TempMemberClassSpecialisedTwiceRefused`, one after a use that made the instance's class
+([temp.expl.spec] p6, `#!case TempMemberClassSpecialisedAfterUseRefused`), one the class template
+doesn't declare `#!case TempMemberClassSpecialisedNotDeclaredRefused`, and one of a class that is no
+instance `#!case TempMemberClassSpecialisedNoTemplateRefused`.
+
 ## Member templates
 
 <!-- tests TempMemberTemplates TempMemberTemplateVirtualRefused TempMemberTemplateDoesNotOverride
 TempMemberTemplateDefinedLater MemberFunctionTemplate MemberClassTemplate
 MemberClassTemplateTwoOuters TestCPP65GeneratorMemberTemplates TestCPP65IRMemberTemplateDefinedLater
-TemplateConversionOperator TempLocalClassMemberTemplateRefused -->
+TemplateConversionOperator TempLocalClassMemberTemplateRefused
+TempMemberTemplateOverloadsOutside TempMemberTemplateThroughTypedef TempMemberTemplateMembersOutside
+TempMemberTemplateMembersOutsideNested TempMemberTemplateDefinedAfterUse
+TempMemberTemplatePartialSpecialisation TempMemberClassTemplateSpecialised
+TempMemberTemplateOfInstance TempMemberTemplateFunctionOfInstance
+TempSpecialisedClassTemplatesOutside TempHeadOfInstancesTemplateMemberRefused -->
 
 A class or a class template may declare templates as members: member function templates, member
 class templates and static data member templates ([temp.mem] p1).  A member function template is
@@ -419,11 +441,43 @@ A member template defined outside its class has the class's parameter list first
 `template<class T> template<class U> int A<T>::G(U) { ... }` `#!case TempMemberTemplates`.  It may
 be called before it is defined, in its class's other functions and after the class, with the
 default arguments its declaration gives, which may name its template parameter
-`#!case TempMemberTemplateDefinedLater` `#!case TestCPP65IRMemberTemplateDefinedLater`.
+`#!case TempMemberTemplateDefinedLater` `#!case TestCPP65IRMemberTemplateDefinedLater`.  Each
+overload takes the definition whose parameters are written the same, each template parameter
+named by its place, whatever the two call them `#!case TempMemberTemplateOverloadsOutside`
+([`CCPPInstantiator::FindOutsideMemberTemplate`]).  The class may be named through a typedef,
+`template<class U> int Y::G(U u)` `#!case TempMemberTemplateThroughTypedef`.
 
 A member class template of a class template has each instance's arguments as well as its own:
 `P<char>::Q<long>` and `P<long>::Q<long>` are two classes `#!case MemberClassTemplate`
-`#!case MemberClassTemplateTwoOuters`.
+`#!case MemberClassTemplateTwoOuters`.  Its own members are defined outside with the parameters of
+each template they are in, `template<class T> template<class U> int A<T>::P<U>::F() { ... }`:
+constructors, operators, static members, a nested class's members and member templates
+`#!case TempMemberTemplateMembersOutside`; and so are those of a template in a member template, of
+one in a member class, of one in a partial specialisation, and of one in a class that is no template
+`#!case TempMemberTemplateMembersOutsideNested` ([`CCPPInstantiator::NamesTemplateOf`]).  A member
+class template that is only declared in its class may be defined after the class and pointers to its
+instances are used `#!case TempMemberTemplateDefinedAfterUse`.
+
+A member class template is partially specialised in its class, where the pattern may name the
+class's parameters too, or outside it, `template<class T> template<class U> struct A<T>::P<U*>`
+([temp.class.spec] p5, `#!case TempMemberTemplatePartialSpecialisation`).
+
+One instance may have its own of a member template ([temp.expl.spec] p16).  For one argument it is
+an explicit specialisation, `template<> template<> struct A<int>::P<char> { ... };`
+`#!case TempMemberClassTemplateSpecialised`.  It may stay a template,
+`template<> template<class U> struct A<int>::P { ... };`, whose members are then defined with the
+same `template<> template<class U>`.  The class template's partial specialisations aren't its
+([temp.class.spec.mfunc] p2), but it may have some of its own
+`#!case TempMemberTemplateOfInstance`.  Member function templates and static data member templates
+are specialised the same way, `template<> template<class U> int A<int>::F(U u) { ... }`
+`#!case TempMemberTemplateFunctionOfInstance`.  A member of `A<int>::P<U>` is refused where `P` has
+no specialisation for `A<int>` `#!case TempHeadOfInstancesTemplateMemberRefused`.  clang 18 lets
+`A<int>`'s own `P` use the class template's partial specialisations, and g++ 13 gives a static data
+member template of one instance the class template's value (tried).
+
+A member template of an explicit specialisation, `template<> struct A<int> { ... };`, is defined
+outside it with its own parameters alone, `template<class U> int A<int>::F(U u) { ... }`, and so are
+its members `#!case TempSpecialisedClassTemplatesOutside`.
 
 A member function template isn't virtual: one declared `virtual` is refused ([temp.mem] p3,
 `#!case TempMemberTemplateVirtualRefused`).  Its instance never overrides a base's virtual
@@ -1166,7 +1220,8 @@ TempHeadMissingConversionRefused TempHeadMissingTypedefRefused
 TempHeadMissingMemberTemplateRefused TempHeadMissingMemberClassTemplateRefused
 TempHeadMissingFunctionTemplateRefused TempHeadMissingVariableTemplateRefused
 TempHeadMissingClassTemplateRefused TempHeadOfSpecialisedClassRefused TempHeadTooManyRefused
-TempHeadOfMemberTemplateMissingRefused TempHeadsOfSpecialisedClassMembers -->
+TempHeadOfMemberTemplateMissingRefused TempHeadsOfSpecialisedClassMembers
+TempHeadAfterParametersRefused -->
 
 `template<>` followed by a declaration gives one instance a definition of its own
 ([temp.expl.spec] p1): of a class template, `template<> struct A<int> { ... };`; of a function
@@ -1208,6 +1263,7 @@ instance.  None is written for an explicit specialisation, or for what it is a m
 | No `template<>` for `F<int>`, `V<int>` or `struct A<int>` | `#!case TempHeadMissingFunctionTemplateRefused`, `#!case TempHeadMissingVariableTemplateRefused`, `#!case TempHeadMissingClassTemplateRefused` |
 | A member template with only its class template's parameters | `#!case TempHeadOfMemberTemplateMissingRefused` |
 | `template<>` for a member of an explicit specialisation, or more of them than there are instances | `#!case TempHeadOfSpecialisedClassRefused`, `#!case TempHeadTooManyRefused` |
+| `template<>` after a class template's parameters, `template<class T> template<> struct A<T>::P<char>` | `#!case TempHeadAfterParametersRefused` |
 
 An explicit specialisation of a function template has the instance's own label, so another unit
 calling the instance calls it ([Names](names.md#templates)).
@@ -1498,12 +1554,11 @@ It gives a wrong answer here:
 ## Not supported
 
 - `export` templates, removed from C++ in C++11.
-- An explicit specialisation, for one instance, of its class template's nested class
-  (`template<> struct A<int>::X { ... };`), of a member class template or variable template
-  (`template<> template<> struct A<int>::P<char>`), or of a member template that stays a template
-  (`template<> template<class U> int A<int>::F(U u)`).  It is taken, and the class template's is used.
-- A member template of an explicit specialisation defined outside it, `template<class U> int
-  A<int>::G(U u)` of `template<> struct A<int>`: write its body in the class.
+- A default template argument that only an earlier declaration of a class template gives,
+  `template<class T, class U = int> struct P;`, once the template is defined without it.  Give it
+  in the definition alone.
+- A second definition of a class template's specialisation, or of a member template, isn't refused:
+  the first is used.
 - A name alone that is a member of a base that is an instance, where only the explicit or partial
   specialisation the instance is of declares it, not the class template: `Y` in `struct D : A<long>`
   with `template<> struct A<long> { typedef char Y; };`.  Write `A<long>::Y`.  g++ 13 finds it.

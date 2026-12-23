@@ -60,6 +60,8 @@ public:
 	void					GetLayouts(CArrayChars* paszLines);
 	CCPPClass*				NewClass(CCPPSymbol* pcSymbol, int64 lliName);
 	CCPPClass*				GetClass(CCPPSymbol* pcSymbol, CCPPSyntax* pcNode, CCPPClass* pcEnclosing = NULL);
+	CCPPClass*				DefinedClass(CCPPSyntaxClassSpecifier* pcSpecifier, CCPPSyntax* pcNode);
+	bool					Specialise(CCPPSyntaxClassSpecifier* pcSpecifier);
 	CCPPClass*				GetUnnamedClass(CCPPSyntaxClassSpecifier* pcSpecifier);
 	CCPPSymbol*				LinkageTypedef(CCPPSyntaxClassSpecifier* pcSpecifier);
 	CCPPClass*				FindClass(int64 lliName, CCPPScope* pcLookup);

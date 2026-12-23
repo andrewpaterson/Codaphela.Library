@@ -43,12 +43,15 @@ public:
 	void	Init(CCPPUnit* pcUnit);
 
 	bool	Check(CCPPSyntax* pcDeclaration);
+	size	FirstHeaded(CCPPSyntaxName* pcName);
+	bool	NeedsHead(CCPPSyntaxName* pcName, size uiComponent);
 
 protected:
 	bool	CheckName(CCPPSyntaxName* pcName, CCPPSyntaxTemplateDeclaration* pcHead);
 	bool	CheckLast(CCPPSyntaxName* pcName, CCPPSyntaxTemplateDeclaration* pcHead, CCPPSymbol* pcSpecialised);
-	bool	NeedsHead(CCPPSyntaxName* pcName, size uiComponent);
 	bool	IsExplicitlySpecialised(CCPPSyntaxName* pcName, size uiComponent);
+	bool	IsSpecialisedMember(CCPPSyntaxName* pcName, size uiComponent);
+	bool	IsDefinedForInstance(CCPPSyntaxName* pcName, size uiComponent);
 
 	static CCPPSyntaxTemplateDeclaration*	Head(CCPPSyntax* pcDeclaration);
 };

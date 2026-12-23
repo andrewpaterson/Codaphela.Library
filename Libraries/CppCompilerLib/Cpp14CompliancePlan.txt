@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B52, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B53-B55 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B54, B55 and B53 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B52, B54-B56, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B53, B57 and B58 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B53, B57 and B58 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1534,7 +1534,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            name; a base that depends on a parameter still not looked in.
         c. templates.md's item taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
            solutions.
-  54. Not built (added 2026-12-23, the user's standing rule; found building B52, and older than it): valid code given
+  54. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
+      rule; found building B52, and older than it): valid code given
       the wrong value, or refused.  An explicit specialisation, for one instance, of a class template's nested class, of
       a member class template or variable template, or of a member template that stays a template ([temp.expl.spec] p1,
       p16) is taken and does nothing: the class template's is used.  g++ 13 gives 43, 71 and 31 (tried); the compiler
@@ -1551,7 +1552,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            use refused where g++ does.
         c. templates.md's item taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
            solutions.
-  55. Not built (added 2026-12-23, the user's standing rule; found building B52, and older than it): valid code
+      Built: CCPPInstantiator::FindTemplateHeads says which template<...> is whose, and an outside definition keeps the
+      instance it is of (SCPPOutsideDefinition::pcInstance), found by its name with no instance made (NamesClass).
+      TakeOutsideDefinitions gives a member class template or variable template its instance's own definition, or the
+      class template's, and its partial specialisations, which weren't used either where they are members: in the class
+      or outside it.  CCPPClasses::Specialise gives an instance its own nested class, as CCPPEnums::Specialise does an
+      enumeration.  A specialised member function of a nested class (template<> int A<int>::X::G()) was ignored too.
+      g++ 13 gives A<int>::k<U> the class template's value where both are defined outside; clang 18 agrees with the
+      compiler (tried).
+  55. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
+      rule; found building B52, and older than it): valid code
       refused.  A member template of an explicit specialisation defined outside it.  g++ 13 gives 1 (tried):
           template<class T> struct A { };
           template<> struct A<int> { template<class U> int G(U u); };
@@ -1559,6 +1569,52 @@ B. Gaps that are known.  Each was probed against g++; none is common.
           int main() { A<int> a; return a.G((char)1); }
         a. The definition is the explicit specialisation's member template's, as a class's that is no template is.
         b. Cases: a function, a class template and its members, and a variable template.
+        c. templates.md's item taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
+           solutions.
+      Built: with B54, as FindTemplateHeads knows an explicit specialisation takes no template<>.  A typedef of one
+      finds its members in the parser (CCPPParser::TypeMembers).
+  56. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
+      rule; found building B54, and older than it): valid code
+      refused.  A member of a member class template defined outside its class was undefined at the link.  g++ 13
+      gives 32 (tried):
+          template<class T> struct A { template<class U> struct P { int F(); static int s; }; };
+          template<class T> template<class U> int A<T>::P<U>::F() { return sizeof(T) + sizeof(U) + s; }
+          template<class T> template<class U> int A<T>::P<U>::s = 30;
+          int main() { A<char>::P<char> p; return p.F(); }
+        a. Such a definition is kept with its name, and is an instance's whose class the name names, each part with
+           its own template<...>.
+        b. Cases: each kind of member; a member of a template in a member template, in a member class, in a partial
+           specialisation, in a namespace, and in a class that is no template.
+        c. templates.md; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: CCPPInstantiator::NamesTemplateOf, and RenameBindings names the parameters of each template<...>.  Found
+      with it and fixed: a static member of a nested class (template<class T> int A<T>::X::s = 1;) was undefined; two
+      overloads of a member template took one definition where that called the template parameters something else; and
+      a member template defined through a typedef of its class was ignored.
+  57. Not built (added 2026-12-23, the user's standing rule; found building B54, and older than it): valid code
+      refused.  A default template argument that only an earlier declaration of a class template gives ([temp.param]
+      p10).  g++ 13 gives 41 (tried):
+          template<class U, class V = int> struct P;
+          template<class U, class V> struct P { int F() { return sizeof(V) * 10 + sizeof(U); } };
+          int main() { P<char> p; return p.F(); }     // "The template argument is not a type the compiler supports"
+        a. The defaults of every declaration are one set, each named by the definition's own parameters, as a function
+           template's default arguments are (DeclaredDefaultArguments).
+        b. Cases: a type, a constant and a template; one that names the parameter before it; a member class template
+           defined outside, and one instance's own; a function template's and a variable template's.
+        c. templates.md's item taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
+           solutions.
+  58. Not built (added 2026-12-23, the user's standing rule; found building B54, and older than it): invalid code
+      taken.  A second definition of one specialisation, or of one member template or its member ([basic.def.odr] p1,
+      [temp.expl.spec] p5): the first is used.  g++ 13 refuses each (tried):
+          template<class T> struct B { };
+          template<> struct B<char> { };
+          template<> struct B<char> { };
+          template<class U> struct B<U*> { };
+          template<class V> struct B<V*> { };
+        a. A specialisation whose pattern is one kept already, its parameters named by place, is an error, and so is an
+           outside definition of what has one.
+        b. Cases: a class template's and a variable template's explicit and partial specialisations; a member
+           template's, for all and for one instance; a member of a member class template; one declared, then defined,
+           still taken.
         c. templates.md's item taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
            solutions.
 C. Checks that are owed.

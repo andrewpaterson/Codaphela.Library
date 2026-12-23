@@ -98,14 +98,15 @@ struct SCPPEnumFirst
 typedef CHashMapLongTemplate<SCPPEnumFirst>	CMapEnumFirsts;
 
 
-//The members of a partial or explicit specialisation of a class template, which its template's symbol owns, and the
-//tokens of its name, B<long>.
+//The members of a definition of a class that isn't the one its name's symbol has: a class template's partial or explicit
+//specialisation (B<long>), and what an instance has for a nested class (A<int>::X) or a member class template
+//(A<int>::P) of its class template.
 struct SCPPSpecialisationScope
 {
-	CCPPScope*	pcScope;
-	int			iFirstToken;
-	int			iLastToken;
-	bool		bExplicit;		//template<>: every argument is given.
+	CCPPScope*					pcScope;
+	CCPPSymbol*					pcNamed;		//The class or class template the name finds.
+	CCPPSyntaxNameComponent*	pcComponent;	//The last part of the name it is defined with.
+	bool						bExplicit;		//After template<>: it is one class, whatever is written with its name.
 };
 
 
@@ -286,6 +287,7 @@ protected:
 	bool							IsTypeStartKeyword(ECppTokens eToken);
 	bool							IsConstructorName(CCPPSyntaxName* pcName);
 	CCPPSymbol*						GetTypeSymbol(CCPPSyntaxDeclSpecifiers* pcSpecifiers);
+	CCPPScope*						TypeMembers(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSymbol* pcType);
 
 	//Classes, enums and templates.  CppParserClasses.cpp
 	CCPPSyntaxTypeSpecifier*		ParseClassSpecifier(CCPPSyntax* pcParent, bool bFriend);
@@ -361,7 +363,10 @@ protected:
 	CCPPScope*						WrittenSpecialisationScope(CCPPSyntaxNameComponent* pcComponent, bool bDeclaration);
 	CCPPSymbol*						SpecialisationType(CCPPSyntaxNameComponent* pcQualifier, int64 lliName);
 	void							CheckNestedDefinition(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent);
-	void							AddSpecialisationScope(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent);
+	void							AddSpecialisationScope(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSymbol* pcNamed);
+	bool							IsMemberSpecialisation(CCPPSyntaxClassSpecifier* pcClass);
+	bool							IsNamedAsWritten(CCPPSyntaxNameComponent* pcWritten, CCPPSyntaxNameComponent* pcComponent);
+	static CCPPSyntaxNameComponent*	EnclosingComponent(CCPPSyntaxNameComponent* pcComponent);
 	bool							IsTypeNameAhead(void);
 	bool							IsUnderlyingTypeAhead(void);
 

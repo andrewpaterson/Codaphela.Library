@@ -112,6 +112,8 @@ bool CCPPTemplateHeads::CheckName(CCPPSyntaxName* pcName, CCPPSyntaxTemplateDecl
 	size		uiComponents;
 	size		uiFirst;
 	size		i;
+	bool		bDependent;
+	bool		bInstance;
 	bool		bParameters;
 
 	uiComponents = pcName ? pcName->macpComponents.NumElements() : 0;
@@ -119,16 +121,10 @@ bool CCPPTemplateHeads::CheckName(CCPPSyntaxName* pcName, CCPPSyntaxTemplateDecl
 	{
 		return true;
 	}
-	pcSpecialised = NULL;
-	uiFirst = 0;
-	for (i = 0; i + 1 < uiComponents; i++)
-	{
-		if (NeedsHead(pcName, i) && !pcName->GetComponent(i)->NamesTemplateParameter() && IsExplicitlySpecialised(pcName, i))
-		{
-			pcSpecialised = pcName->GetComponent(i)->mpcSymbol;
-			uiFirst = i + 1;
-		}
-	}
+	uiFirst = FirstHeaded(pcName);
+	pcSpecialised = (uiFirst > 0) ? pcName->GetComponent(uiFirst - 1)->mpcSymbol : NULL;
+	bDependent = false;
+	bInstance = false;
 	for (i = uiFirst; i < uiComponents; i++)
 	{
 		if (!NeedsHead(pcName, i))
@@ -136,6 +132,16 @@ bool CCPPTemplateHeads::CheckName(CCPPSyntaxName* pcName, CCPPSyntaxTemplateDecl
 			continue;
 		}
 		bParameters = pcName->GetComponent(i)->NamesTemplateParameter();
+		if (pcHead && bDependent && (pcHead->macpParameters.NumElements() == 0))
+		{
+			return mpcDiagnostics->Error(pcName, "A member template is explicitly specialised for an instance of its class template, not for the class template");
+		}
+		if (pcHead && bParameters && bInstance && (i + 1 < uiComponents) && !IsDefinedForInstance(pcName, i))
+		{
+			return mpcDiagnostics->Error(pcName, "A member of an instance's member template is defined once that template is specialised for the instance");
+		}
+		bDependent |= bParameters;
+		bInstance |= !bParameters;
 		if (!pcHead || (!bParameters && (pcHead->macpParameters.NumElements() > 0)))
 		{
 			return mpcDiagnostics->Error(pcName, "An explicit specialisation of a template, or of a class template's member, begins with template<>");
@@ -143,6 +149,35 @@ bool CCPPTemplateHeads::CheckName(CCPPSyntaxName* pcName, CCPPSyntaxTemplateDecl
 		pcHead = Head(pcHead->mpcDeclaration);
 	}
 	return CheckLast(pcName, pcHead, pcSpecialised);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first part of the name that may need a head: the one after the last
+// explicit specialisation the name is a member of, whose members are
+// defined as any class's.  [temp.expl.spec] 5
+//
+//////////////////////////////////////////////////////////////////////////
+size CCPPTemplateHeads::FirstHeaded(CCPPSyntaxName* pcName)
+{
+	size	uiFirst;
+	size	i;
+	bool	bInstance;
+	bool	bNeedsHead;
+
+	uiFirst = 0;
+	bInstance = false;
+	for (i = 0; (i + 1 < pcName->macpComponents.NumElements()) && !pcName->GetComponent(i)->NamesTemplateParameter(); i++)
+	{
+		bNeedsHead = NeedsHead(pcName, i);
+		bInstance |= bNeedsHead;
+		if (bNeedsHead ? IsExplicitlySpecialised(pcName, i) : (bInstance && IsSpecialisedMember(pcName, i)))
+		{
+			uiFirst = i + 1;
+		}
+	}
+	return uiFirst;
 }
 
 
@@ -249,5 +284,46 @@ bool CCPPTemplateHeads::IsExplicitlySpecialised(CCPPSyntaxName* pcName, size uiC
 	}
 	mpcDiagnostics->EndSilent();
 	return pcTemplate && pcTemplate->IsExplicitSpecialisation();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the name's part, a class with no template arguments, is one its
+// class, an instance, has for its own: template<> struct A<int>::X { ... };.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTemplateHeads::IsSpecialisedMember(CCPPSyntaxName* pcName, size uiComponent)
+{
+	CCPPClass*	pcClass;
+	CCPPSymbol*	pcSymbol;
+
+	pcSymbol = pcName->GetComponent(uiComponent)->mpcSymbol;
+	if ((uiComponent == 0) || !pcSymbol || (pcSymbol->meKind != CPPSK_Class))
+	{
+		return false;
+	}
+	mpcDiagnostics->BeginSilent();
+	pcClass = mpcUnit->GetNames()->ComponentsClass(pcName, uiComponent, pcName);
+	mpcDiagnostics->EndSilent();
+	return pcClass && pcClass->FindSpecialised(pcSymbol->mlliName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the name's part, a member class template, is defined for the
+// instance the parts before it name: only then has it members that are the
+// instance's own to define.  [temp.expl.spec] 16
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTemplateHeads::IsDefinedForInstance(CCPPSyntaxName* pcName, size uiComponent)
+{
+	CCPPClass*	pcClass;
+
+	mpcDiagnostics->BeginSilent();
+	pcClass = mpcUnit->GetNames()->ComponentsClass(pcName, uiComponent, pcName);
+	mpcDiagnostics->EndSilent();
+	return !pcClass || mpcUnit->GetInstantiator()->IsDefinedForInstance(pcName->GetComponent(uiComponent)->mpcSymbol, pcClass);
 }
 

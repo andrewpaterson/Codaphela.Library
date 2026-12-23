@@ -97,3 +97,16 @@ CCPPSymbol* CCPPSyntaxTemplateDeclaration::ParameterSymbol(size uiParameter)
 	pcParameter = macpParameters.GetPtr(uiParameter);
 	return (pcParameter->GetKind() == CPPS_TypeParameter) ? ((CCPPSyntaxTypeParameter*)pcParameter)->mpcSymbol : ((CCPPSyntaxParameter*)pcParameter)->mpcSymbol;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The template<...> written before this one, template<class T> of
+// template<class T> template<class U> ..., or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxTemplateDeclaration* CCPPSyntaxTemplateDeclaration::OuterTemplate(void)
+{
+	return (mpcParent && (mpcParent->GetKind() == CPPS_TemplateDeclaration)) ? (CCPPSyntaxTemplateDeclaration*)mpcParent : NULL;
+}
+

@@ -1207,7 +1207,7 @@ bool CCPPUnit::Function(CCPPSyntaxFunctionDefinition* pcDefinition, CCPPClass* p
 	pcName = pcDefinition->mpcDeclarator->GetName();
 	if (!pcClass && pcName && pcName->IsQualifiedByClass())
 	{
-		pcClass = GetNames()->GetComponentClass(pcName->GetQualifier(), NULL, pcDefinition);
+		pcClass = GetNames()->NameQualifierClass(pcName, pcDefinition);
 		if (!pcClass)
 		{
 			return mcDiagnostics.Error(pcDefinition, "The function's class has not been defined");
@@ -1941,6 +1941,7 @@ CCPPNames* CCPPUnit::GetNames(void) { return mcBinder.GetNames(); }
 CCPPGlobals* CCPPUnit::GetGlobals(void) { return &mcGlobals; }
 CCPPClasses* CCPPUnit::GetClasses(void) { return &mcClasses; }
 CCPPEnums* CCPPUnit::GetEnums(void) { return &mcEnums; }
+CCPPTemplateHeads* CCPPUnit::GetTemplateHeads(void) { return &mcTemplateHeads; }
 CCPPAttributes* CCPPUnit::GetAttributes(void) { return &mcAttributes; }
 bool CCPPUnit::IsCompiledBefore(void) const { return mbCompiledBefore; }
 CArrayCPPVariables* CCPPUnit::GetGlobalVariables(void) { return &mapcGlobals; }

@@ -84,7 +84,7 @@ enum ECPPOutsideDefinition
 	CPPOD_MemberSpecialisation,			//template<> R Class<Arguments>::f() { ... }, given to its instance (SpecialiseMembers).
 	CPPOD_MemberTemplateSpecialisation,	//template<> template<> R Class<Arguments>::f<T>(...) { ... }, given to the instance's member template (AddMemberTemplateSpecialisations).
 	CPPOD_MemberClass,					//template<class T> struct Class<T>::Inner { ... }; and template<class T> template<class U> struct Class<T>::Pair { ... }; (MemberClassDefinition).
-	CPPOD_MemberVariableTemplate,		//template<class C> template<class T> T W<C>::value = ...;, each instance's member variable template's definition (DefineMemberVariableTemplate).
+	CPPOD_MemberVariableTemplate,		//template<class C> template<class T> T W<C>::value = ...;, each instance's member variable template's definition (TakeOutsideDefinitions).
 	CPPOD_MemberVariableSpecialisation,	//template<class C> template<class T> T W<C>::value<T*> = ...;, each instance's member variable template's partial specialisation.
 	CPPOD_StaticMember,					//template<class T> int Class<T>::s = ...;, defined for each instance (DefineInstanceStatics).
 };
@@ -101,8 +101,12 @@ struct SCPPOutsideDefinition
 	CCPPSyntaxSimpleDeclaration*	pcSimple;		//The declaration of the class, variable or static member defined, or NULL.
 	CCPPSyntaxClassSpecifier*		pcSpecifier;	//The member class defined, or NULL.
 	CCPPSyntaxInitDeclarator*		pcInit;			//The static member's declarator, or NULL.
-	CCPPSyntaxName*					pcName;			//The name defined (Class<T>::s, W<C>::value), or NULL for a class.
-	CCPPTemplate*					pcOwner;		//A static member's class template, or the partial specialisation it is a member of (OutsideMemberNameOwner).
+	CCPPSyntaxName*					pcName;			//The name defined (Class<T>::s, W<C>::value).
+	CCPPSyntaxName*					pcInstance;		//pcName if it is a member template one instance has for its own (template<> template<class U> ...), or NULL: every instance's.
+	CCPPTemplate*					pcOwner;		//A static member's class template, or the partial specialisation it is a member of (OutsideMemberNameOwner); NULL for a member class template's, found by the name (NamesTemplateOf).
+
+	CCPPSyntax*	Defined(void) const;
+	bool		IsMemberTemplates(CCPPSymbol* pcSymbol) const;
 };
 
 
@@ -119,6 +123,7 @@ enum ECPPTemplateForm
 	CPPTF_MemberVariableDefinition,		//template<class C> template<class T> T W<C>::value = T(2);
 	CPPTF_ClassSpecialisation,			//template<class T> struct SAlign<T*> { ... } and template<> struct SAlign<char> { ... }
 	CPPTF_OutsideMemberClass,			//template<class T> struct Outer<T>::Inner { ... };
+	CPPTF_MemberClassSpecialisation,	//template<> struct Outer<int>::Inner { ... };
 	CPPTF_MemberEnumSpecialisation,		//template<> enum Outer<int>::E : int { ... };
 	CPPTF_ClassTemplate,				//template<class T> struct SAlign { ... };
 	CPPTF_ClassTemplateDeclaration,		//template<class... T> struct Tuple;
@@ -141,8 +146,10 @@ struct SCPPTemplateForm
 	CCPPSyntaxTemplateDeclaration*	pcClassTemplate;	//A member template's class template's declaration (template<class M> template<class N> ...); else NULL.
 	CCPPSyntax*						pcDefined;			//The declaration in pcDeclaration.
 	CCPPSyntaxClassSpecifier*		pcSpecifier;		//The class defined, or NULL.
-	CCPPSyntaxName*					pcName;				//The function's or the variable template's name, or NULL.
+	CCPPSyntaxName*					pcName;				//The name defined, or NULL.
 	bool							bExplicit;			//template<>: an explicit specialisation.
+	bool							bInstance;			//The name is qualified by an instance of a class template, or a typedef of one.
+	bool							bOwn;				//pcDeclaration is the declared template's own, not that of a class it is a member of.
 };
 
 
@@ -163,6 +170,7 @@ protected:
 	CCPPConstantFolder*				mpcFolder;
 	CCPP65Types*					mpcTypes;
 	CArrayCPPOutsideDefinitions		masOutsideDefinitions;	//The definitions written outside their class template, in the order seen, to give each instance.
+	bool						mbInstanceMembers;	//A member function template one instance has for its own has been seen (CCPPTemplate::mpcInstance).
 	CArrayCPPPacks					mapapsPacks;			//The packs' types (NewPack).
 	CArrayCPPValuePacks				mapalliPacks;			//The non-type packs' values (NewValuePack).
 	CArrayCPPSymbols				mapcPackSymbols;		//The symbols made for function and template parameter packs' elements.
@@ -197,9 +205,10 @@ public:
 	CCPPSyntaxName*			VariableTemplateName(CCPPSyntaxSimpleDeclaration* pcSimple);
 	CCPPSyntaxName*			MemberVariableTemplateName(CCPPSyntaxSimpleDeclaration* pcSimple);
 	CCPPTemplate*			VariableTemplate(CCPPSymbol* pcSymbol, CCPPSyntax* pcNode, CCPPClass* pcClass);
-	CCPPTemplate*			ClassVariableTemplate(CCPPSymbol* pcSymbol, CCPPClass* pcClass);
-	void					DefineMemberVariableTemplate(CCPPTemplate* pcTemplate);
-	void					SpecialiseMemberVariableTemplate(CCPPTemplate* pcPrimary, CCPPSyntaxTemplateDeclaration* pcOutside);
+	CCPPTemplate*			OwnTemplate(CCPPSymbol* pcSymbol, CCPPClass* pcClass);
+	void					TakeOutsideDefinitions(CCPPTemplate* pcTemplate);
+	SCPPOutsideDefinition*	FindOutsideDefinition(CCPPTemplate* pcTemplate, bool bInstance);
+	void					SpecialiseMemberTemplate(CCPPTemplate* pcPrimary, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxTemplateDeclaration* pcClassDeclaration, CCPPSyntax* pcDefinition, CCPPSyntaxNameComponent* pcPattern);
 	CCPPSyntaxInitDeclarator*	VariableDeclarator(CCPPVariable* pcVariable);
 	CCPPVariable*			VariableInstance(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	bool					ExplicitVariableInstantiation(CCPPSyntaxInitDeclarator* pcInit, bool bExtern);
@@ -208,7 +217,15 @@ public:
 	CCPPVariable*			OwnStatic(CCPPClass* pcClass, CCPPSymbol* pcSymbol);
 	bool					TemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemplateDeclaration);
 	ECPPTemplateForm		ClassifyTemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemplateDeclaration, SCPPTemplateForm* psForm);
-	void					GiveMemberVariableTemplates(SCPPTemplateForm* psForm, bool bSpecialisation);
+	ECPPTemplateForm		ClassifyFunction(SCPPTemplateForm* psForm, bool bNested);
+	ECPPTemplateForm		ClassifyClass(SCPPTemplateForm* psForm);
+	bool					FindTemplateHeads(CCPPSyntaxTemplateDeclaration* pcTemplateDeclaration, SCPPTemplateForm* psForm);
+	CCPPSyntaxName*			DefinedName(CCPPSyntax* pcDeclaration);
+	bool					IsInMemberTemplate(CCPPSyntaxName* pcName);
+	bool					NamesTemplateOf(CCPPSyntaxName* pcName, size uiComponents, CCPPSyntaxTemplateDeclaration* pcHead, CCPPClass* pcClass);
+	void					GiveMemberTemplates(void);
+	void					SpecifyInstances(CCPPTemplate* pcTemplate, CCPPSyntaxClassSpecifier* pcSpecifier);
+	CCPPTemplateArguments*	PatternBindings(CCPPTemplate* pcTemplate);
 	void					StaticMemberTemplate(SCPPTemplateForm* psForm);
 	void					OutsideMember(SCPPTemplateForm* psForm);
 	void					FunctionSpecialisation(SCPPTemplateForm* psForm);
@@ -221,6 +238,7 @@ public:
 	CCPPTemplate*			FindFunctionTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxDeclarator* pcDeclarator);
 	void					FunctionTemplateSignature(CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest);
 	void					NameParametersByPlace(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszWritten, CChars* pszDest);
+	void					NameOuterParametersByPlace(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszSignature);
 	void					DeclareClassTemplate(CCPPSyntaxElaboratedTypeSpecifier* pcSpecifier, CCPPSyntaxTemplateDeclaration* pcDeclaration);
 	void					DefineClassTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxClassSpecifier* pcSpecifier);
 	CCPPTemplate*			Specialisation(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefinition, CCPPSyntaxNameComponent* pcPattern);
@@ -237,6 +255,7 @@ public:
 	CCPPTemplate*			GetTemplate(CCPPSymbol* pcSymbol);
 	CCPPTemplate*			GetTemplateByName(int64 lliName, ECPPSyntax eDefinition, CCPPScope* pcLookup);
 	CCPPTemplate*			GetComponentTemplate(CCPPSyntaxNameComponent* pcComponent);
+	bool					IsDefinedForInstance(CCPPSymbol* pcSymbol, CCPPClass* pcClass);
 	CCPPTemplateArguments*	BindArguments(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced = NULL, CArrayCPPDeducedPacks* pasPacks = NULL);
 	bool					ValueArgumentFits(CCPPSyntaxParameter* pcParameter, SCPPExpandedArgument* psArgument, int64 lliValue, CCPPTemplateArguments* pcBindings);
 	bool					ConstantFits(SCPP65Type* psType, int64 lliValue);
@@ -272,13 +291,17 @@ public:
 	void					AddMemberTemplateSpecialisations(CCPPTemplate* pcPrimary);
 	CCPPTemplate*			FindFunctionSpecialisation(CCPPTemplate* pcPrimary, CChars* pszArguments, CCPPSyntax* pcNode);
 	CCPPTemplateArguments*	RenameBindings(CCPPClass* pcClass, CCPPSyntaxTemplateDeclaration* pcDeclaration);
+	bool					DefinesStaticOf(SCPPOutsideDefinition* psDefinition, CCPPClass* pcClass);
+	CCPPClass*				TemplateClass(CCPPClass* pcClass);
 	CCPPTemplateArguments*	RenamedBindings(CCPPTemplateArguments* pcFrom, CCPPSyntaxTemplateDeclaration* pcDeclaration);
-	bool					IsClassTemplateDefinition(CCPPSyntax* pcDeclaration);
+	CCPPSyntaxClassSpecifier*	ClassDefinition(CCPPSyntax* pcDeclaration);
 	CCPPSyntaxClassSpecifier*	MemberClassDefinition(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration** ppcDeclaration);
 	CCPPTemplateArguments*	MemberTemplateClassBindings(CCPPTemplate* pcTemplate);
 	bool					MemberTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDeclaration* pcTemplateDeclaration);
 	ECPPRefQualifier		RefQualifier(CCPPSyntaxFunctionSuffix* pcSuffix);
 	bool					DefineMemberTemplate(CCPPTemplate* pcTemplate);
+	CCPPTemplate*			FindOutsideMemberTemplate(CCPPTemplate* pcTemplate, bool bInstance);
+	bool					IsOverloadedMemberTemplate(CCPPTemplate* pcTemplate);
 
 	bool					FindSpecifier(CCPPClass* pcClass);
 	void					AddOutsideDefinition(ECPPOutsideDefinition eKind, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxTemplateDeclaration* pcMember, CCPPSyntax* pcDefined);
@@ -286,7 +309,8 @@ public:
 	void					MemberSpecialisation(CCPPSyntaxFunctionDefinition* pcDefinition);
 	void					SpecialiseMembers(CCPPClass* pcClass);
 	void					SpecialiseMember(CCPPClass* pcClass, CCPPSyntaxFunctionDefinition* pcDefinition);
-	bool					QualifierIsInstance(CCPPSyntaxNameComponent* pcQualifier, CCPPClass* pcClass, CCPPSyntax* pcNode);
+	bool					NamesMemberOf(CCPPSyntaxName* pcName, CCPPClass* pcClass);
+	bool					NamesClass(CCPPSyntaxName* pcName, size uiComponents, CCPPClass* pcClass);
 	void					DefineOutsideMember(CCPPClass* pcClass, CCPPTemplate* pcMember);
 	void					DefineOutsideMembers(CCPPTemplate* pcMember);
 	bool					IsOutsideMemberOf(CCPPTemplate* pcMember, CCPPClass* pcClass);

@@ -94,6 +94,7 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, b
 	CCPPSyntaxNameComponent*			pcComponent;
 	CCPPSyntaxAlignasSpecifier*			pcAlignas;
 	CCPPSymbol*							pcSymbol;
+	CCPPSymbol*							pcNamed;
 	CCPPScope*							pcDeclarationScope;
 	CCPPScope*							pcQualifier;
 	CArraySyntax						apcAttributes;
@@ -103,6 +104,7 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, b
 	int64								lliName;
 	bool								bSimple;
 	bool								bTemplate;
+	bool								bSpecialisation;
 
 	//class-key attributes name final base-clause { members } or an elaborated type specifier.  [class] [dcl.type.elab]
 	iFirstToken = CurrentToken();
@@ -214,6 +216,8 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, b
 
 	//A class definition.
 	pcSymbol = NULL;
+	pcNamed = NULL;
+	bSpecialisation = false;
 	if (bSimple)
 	{
 		pcSymbol = pcDeclarationScope->FindHere(lliName);
@@ -239,9 +243,18 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, b
 	{
 		//A nested class defined outside its class, or a specialisation, X<int>.
 		pcSymbol = pcClass->mpcName->mpcSymbol;
+		pcNamed = pcSymbol;
 		if (pcClass->mpcName->IsQualified())
 		{
 			CheckNestedDefinition(pcClass, pcComponent);
+		}
+		bSpecialisation = pcSymbol && pcSymbol->IsClass() && IsMemberSpecialisation(pcClass);
+		if (bSpecialisation && !pcSymbol->IsTemplate())
+		{
+			//template<> struct A<int>::X { ... }; is a class of its own that no lookup in A finds: the instance is
+			//given it (CCPPClasses::Specialise).  [temp.expl.spec] 1
+			pcSymbol = mpcSymbols->CreateSymbol(pcSymbol->mlliName, CPPSK_Class, pcClass, pcSymbol->mpcScope);
+			pcClass->mpcName->mpcSymbol = pcSymbol;
 		}
 	}
 	pcClass->mpcSymbol = pcSymbol;
@@ -263,10 +276,10 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, b
 		}
 		//The injected class name.  [class] 2
 		pcClass->mpcScope->AddAlias(pcSymbol->mlliName, pcSymbol, -1);
-		if (!bSimple && pcComponent && pcComponent->mbTemplateArguments && pcSymbol->IsTemplate())
+		if (!bSimple && pcComponent && (bSpecialisation || (pcComponent->mbTemplateArguments && pcSymbol->IsTemplate())))
 		{
 			//A specialisation's members, which a name through an instance of it may be one of (SpecialisationMember).
-			AddSpecialisationScope(pcClass, pcComponent);
+			AddSpecialisationScope(pcClass, pcComponent, pcNamed);
 		}
 	}
 	if (bTemplate || mpcScope->IsDependent())
@@ -1741,10 +1754,11 @@ void CCPPParser::CheckNestedDefinition(CCPPSyntaxClassSpecifier* pcClass, CCPPSy
 //////////////////////////////////////////////////////////////////////////
 //
 // The members of a specialisation that is being defined are kept, with its
-// name (pcComponent, B<long>), for a name through an instance of it.
+// name (pcComponent, B<long>) and what that finds, for a name through an
+// instance of it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPParser::AddSpecialisationScope(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent)
+void CCPPParser::AddSpecialisationScope(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSymbol* pcNamed)
 {
 	SCPPSpecialisationScope*	psScope;
 	CCPPSyntax*					pcParent;
@@ -1754,9 +1768,38 @@ void CCPPParser::AddSpecialisationScope(CCPPSyntaxClassSpecifier* pcClass, CCPPS
 	}
 	psScope = masSpecialisationScopes.Add();
 	psScope->pcScope = pcClass->mpcScope;
-	psScope->iFirstToken = pcComponent->miFirstToken;
-	psScope->iLastToken = pcComponent->miLastToken;
+	psScope->pcNamed = pcNamed;
+	psScope->pcComponent = pcComponent;
 	psScope->bExplicit = pcParent && (((CCPPSyntaxTemplateDeclaration*)pcParent)->macpParameters.NumElements() == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class is defined after template<> as an instance's member
+// written without arguments of its own: template<> struct A<int>::X { ... }
+// and template<> template<class U> struct A<int>::P { ... }.
+// [temp.expl.spec] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::IsMemberSpecialisation(CCPPSyntaxClassSpecifier* pcClass)
+{
+	CCPPSyntax*						pcParent;
+	CCPPSyntaxTemplateDeclaration*	pcOutermost;
+
+	if (!pcClass->mpcName || !pcClass->mpcName->IsQualified() || !pcClass->mpcName->GetLast() || pcClass->mpcName->GetLast()->mbTemplateArguments)
+	{
+		return false;
+	}
+	pcOutermost = NULL;
+	for (pcParent = pcClass->mpcParent; pcParent; pcParent = pcParent->mpcParent)
+	{
+		if (pcParent->GetKind() == CPPS_TemplateDeclaration)
+		{
+			pcOutermost = (CCPPSyntaxTemplateDeclaration*)pcParent;
+		}
+	}
+	return pcOutermost && (pcOutermost->macpParameters.NumElements() == 0);
 }
 
 

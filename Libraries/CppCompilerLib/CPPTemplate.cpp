@@ -191,6 +191,9 @@ void CCPPTemplate::Init(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcD
 	mpcPrimary = this;
 	mpcPattern = NULL;
 	mpcOwner = NULL;
+	mpcMemberOf = NULL;
+	mpcInstance = NULL;
+	mbInstances = false;
 	mbArguments = false;
 	mszArguments.Init();
 	mapcInstances.Init();

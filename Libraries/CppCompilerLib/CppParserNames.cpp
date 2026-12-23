@@ -638,27 +638,85 @@ CCPPScope* CCPPParser::QualifyingScope(CCPPSyntaxName* pcName, CCPPScope* pcScop
 //////////////////////////////////////////////////////////////////////////
 //
 // The members of the explicit specialisation the name writes as it was
-// declared, B<long>, or NULL.  Where a member is being defined
-// (bDeclaration) it may be a partial specialisation, the A<U*> of
-// template<class U> struct A<U*>::X { ... }, whatever each calls its
-// parameters (SameTokens); in any other name A<U*> is an instance the
-// arguments choose.  [temp.expl.spec] 4, [temp.class.spec.mfunc] 1
+// declared, B<long>, A<int>::P<char> or A<int>::X, or NULL.  An instance's
+// own member class template, A<int>::P, is one for any arguments that no
+// other is written with.  Where a member is being defined (bDeclaration)
+// it may be a partial specialisation, the A<U*> of template<class U> struct
+// A<U*>::X { ... }, whatever each calls its parameters (SameTokens); in any
+// other name A<U*> is an instance the arguments choose.
+// [temp.expl.spec] 4, [temp.class.spec.mfunc] 1
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPScope* CCPPParser::WrittenSpecialisationScope(CCPPSyntaxNameComponent* pcComponent, bool bDeclaration)
 {
 	SCPPSpecialisationScope*	psScope;
+	CCPPScope*					pcInstance;
 	size						i;
 
-	for (i = 0; pcComponent->mbTemplateArguments && (i < masSpecialisationScopes.NumElements()); i++)
+	pcInstance = NULL;
+	for (i = 0; i < masSpecialisationScopes.NumElements(); i++)
 	{
 		psScope = masSpecialisationScopes.Get(i);
-		if ((psScope->bExplicit || bDeclaration) && (psScope->pcScope->mpcOwner == pcComponent->mpcSymbol) && SameTokens(psScope->iFirstToken, psScope->iLastToken, pcComponent->miFirstToken, pcComponent->miLastToken))
+		if ((psScope->pcNamed != pcComponent->mpcSymbol) || !IsNamedAsWritten(EnclosingComponent(psScope->pcComponent), EnclosingComponent(pcComponent)))
+		{
+			continue;
+		}
+		if (!psScope->pcComponent->mbTemplateArguments)
+		{
+			pcInstance = psScope->pcScope;
+		}
+		else if ((psScope->bExplicit || bDeclaration) && pcComponent->mbTemplateArguments && SameTokens(psScope->pcComponent->miFirstToken, psScope->pcComponent->miLastToken, pcComponent->miFirstToken, pcComponent->miLastToken))
 		{
 			return psScope->pcScope;
 		}
 	}
-	return NULL;
+	return pcInstance;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class a specialisation is a member of (pcWritten, NULL for a
+// namespace's) is written the same in another name (pcComponent), and the
+// classes it is in.  One defined in its class is named alone.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::IsNamedAsWritten(CCPPSyntaxNameComponent* pcWritten, CCPPSyntaxNameComponent* pcComponent)
+{
+	for (; pcWritten; pcWritten = EnclosingComponent(pcWritten), pcComponent = EnclosingComponent(pcComponent))
+	{
+		if (!pcComponent || (pcWritten->mpcSymbol != pcComponent->mpcSymbol) || !SameTokens(pcWritten->miFirstToken, pcWritten->miLastToken, pcComponent->miFirstToken, pcComponent->miLastToken))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class the part of a name is written as a member of, A<int> of
+// A<int>::X, or NULL if it is the name's first or a namespace's.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxNameComponent* CCPPParser::EnclosingComponent(CCPPSyntaxNameComponent* pcComponent)
+{
+	CCPPSyntaxNameComponent*	pcPrevious;
+	CCPPSyntaxName*				pcName;
+	size						i;
+
+	if (!pcComponent || !pcComponent->mpcParent || (pcComponent->mpcParent->GetKind() != CPPS_Name))
+	{
+		return NULL;
+	}
+	pcName = (CCPPSyntaxName*)pcComponent->mpcParent;
+	pcPrevious = NULL;
+	for (i = 0; (i < pcName->macpComponents.NumElements()) && (pcName->GetComponent(i) != pcComponent); i++)
+	{
+		pcPrevious = pcName->GetComponent(i);
+	}
+	return (pcPrevious && !(pcPrevious->mpcSymbol && pcPrevious->mpcSymbol->IsNamespace())) ? pcPrevious : NULL;
 }
 
 

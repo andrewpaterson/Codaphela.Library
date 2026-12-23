@@ -45,6 +45,7 @@ void CCPPInstantiator::Init(CCPPUnit* pcUnit)
 	mpcFolder = pcUnit->GetFolder();
 	mpcTypes = pcUnit->GetTypes();
 	masOutsideDefinitions.Init();
+	mbInstanceMembers = false;
 	muiRefusedArguments = 0;
 	mapapsPacks.Init();
 	mapalliPacks.Init();
@@ -323,8 +324,8 @@ size CCPPInstantiator::NumRefusedArguments(void) const { return muiRefusedArgume
 
 //////////////////////////////////////////////////////////////////////////
 //
-// True if the declaration defines a static data member of a class
-// template: its declarator's name is qualified by the class template.
+// True if the declaration, named through an instance, defines a static data
+// member of a class template, or of a class or a class template in one.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPInstantiator::IsStaticMemberDefinition(CCPPSyntaxSimpleDeclaration* pcSimple)
@@ -338,7 +339,7 @@ bool CCPPInstantiator::IsStaticMemberDefinition(CCPPSyntaxSimpleDeclaration* pcS
 	}
 	pcInit = (CCPPSyntaxInitDeclarator*)pcSimple->macpDeclarators.GetPtr(0);
 	pcName = pcInit->mpcDeclarator ? pcInit->mpcDeclarator->GetName() : NULL;
-	return pcName && !pcInit->mpcDeclarator->IsFunction() && pcName->IsQualifiedByClass() && pcName->GetQualifier() && pcName->GetQualifier()->mbTemplateArguments && GetComponentTemplate(pcName->GetQualifier());
+	return pcName && !pcInit->mpcDeclarator->IsFunction() && pcName->IsQualifiedByClass();
 }
 
 
@@ -384,7 +385,6 @@ bool CCPPInstantiator::DefineInstanceStatics(bool* pbResult)
 	CCPPSyntaxTemplateDeclaration*	pcDeclaration;
 	CCPPSyntaxSimpleDeclaration*	pcSimple;
 	CCPPSyntaxName*					pcName;
-	CCPPTemplate*					pcOwner;
 	CCPPClass*						pcClass;
 	CCPPVariable*					pcVariable;
 	size							i;
@@ -401,11 +401,10 @@ bool CCPPInstantiator::DefineInstanceStatics(bool* pbResult)
 		pcDeclaration = masOutsideDefinitions.Get(i)->pcDeclaration;
 		pcSimple = masOutsideDefinitions.Get(i)->pcSimple;
 		pcName = masOutsideDefinitions.Get(i)->pcName;
-		pcOwner = masOutsideDefinitions.Get(i)->pcOwner;
 		for (j = 0; j < mpcUnit->GetClasses()->GetClassList()->NumElements(); j++)
 		{
 			pcClass = mpcUnit->GetClasses()->GetClassList()->GetPtr(j);
-			if (!pcClass->mpcTemplate || (pcClass->mpcTemplate != pcOwner) || !pcClass->IsComplete() || pcClass->mbExternInstance || IsInstanceStaticDefined(pcClass, pcName))
+			if (!DefinesStaticOf(masOutsideDefinitions.Get(i), pcClass) || !pcClass->IsComplete() || pcClass->mbExternInstance || IsInstanceStaticDefined(pcClass, pcName))
 			{
 				continue;
 			}
@@ -427,6 +426,23 @@ bool CCPPInstantiator::DefineInstanceStatics(bool* pbResult)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a static data member's definition outside its class is of
+// pcClass's: of its class template or partial specialisation, or as its
+// name says of a class or a class template in one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::DefinesStaticOf(SCPPOutsideDefinition* psDefinition, CCPPClass* pcClass)
+{
+	if (psDefinition->pcOwner && psDefinition->pcName->GetQualifier()->mbTemplateArguments)
+	{
+		return pcClass->mpcTemplate == psDefinition->pcOwner;
+	}
+	return NamesTemplateOf(psDefinition->pcName, psDefinition->pcName->macpComponents.NumElements() - 1, psDefinition->pcDeclaration, pcClass);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The initialiser a template declaration outside a class template gives
 // the static data member of the symbol (template<class T> const int W<T>::k
 // = 3;), for the instance pcClass, with the bindings it is worked out in
@@ -442,7 +458,7 @@ CCPPSyntax* CCPPInstantiator::InstanceStaticInitialiser(CCPPClass* pcClass, CCPP
 	for (i = 0; i < masOutsideDefinitions.NumElements(); i++)
 	{
 		psDefinition = masOutsideDefinitions.Get(i);
-		if ((psDefinition->eKind == CPPOD_StaticMember) && (psDefinition->pcName->mpcSymbol == pcSymbol) && psDefinition->pcInit->mpcInitializer && (psDefinition->pcOwner == pcClass->mpcTemplate))
+		if ((psDefinition->eKind == CPPOD_StaticMember) && (psDefinition->pcName->mpcSymbol == pcSymbol) && psDefinition->pcInit->mpcInitializer && DefinesStaticOf(psDefinition, pcClass))
 		{
 			*ppcBindings = RenameBindings(pcClass, psDefinition->pcDeclaration);
 			return psDefinition->pcInit->mpcInitializer;
@@ -561,10 +577,10 @@ CCPPTemplate* CCPPInstantiator::VariableTemplate(CCPPSymbol* pcSymbol, CCPPSynta
 	{
 		return NULL;
 	}
-	pcTemplate = ClassVariableTemplate(pcSymbol, pcClass);
+	pcTemplate = OwnTemplate(pcSymbol, pcClass);
 	if (!pcTemplate && pcClass->FindMemberSymbol(pcSymbol->mlliName, CPPSK_VariableTemplate, &pcDeclaring))
 	{
-		pcTemplate = ClassVariableTemplate(pcSymbol, pcDeclaring);
+		pcTemplate = OwnTemplate(pcSymbol, pcDeclaring);
 	}
 	return pcTemplate;
 }
@@ -572,10 +588,11 @@ CCPPTemplate* CCPPInstantiator::VariableTemplate(CCPPSymbol* pcSymbol, CCPPSynta
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The variable template of the symbol that pcClass declares, or NULL.
+// The class template or variable template of the symbol that pcClass
+// declares, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPTemplate* CCPPInstantiator::ClassVariableTemplate(CCPPSymbol* pcSymbol, CCPPClass* pcClass)
+CCPPTemplate* CCPPInstantiator::OwnTemplate(CCPPSymbol* pcSymbol, CCPPClass* pcClass)
 {
 	CCPPTemplate*	pcTemplate;
 	size			i;
@@ -594,27 +611,43 @@ CCPPTemplate* CCPPInstantiator::ClassVariableTemplate(CCPPSymbol* pcSymbol, CCPP
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A class template's instance's member variable template (pcTemplate, made
-// from its declaration in the class) takes its definition outside the
-// class, if one has been seen (template<class C> template<class T> T
-// W<C>::value = T(2);), which names the class's template parameters its
-// own way (mpcClassDeclaration).  [temp.static] 1
+// A class's member class template or variable template (pcTemplate, made
+// from its declaration in the class) takes what is written outside the
+// class: its definition (template<class C> template<class T> T W<C>::value =
+// T(2);), which names the class's template parameters its own way
+// (mpcClassDeclaration), or the one its class's instance has for its own
+// (template<> template<class T> ...), and its specialisations.  A class
+// template's partial specialisations aren't an instance's that has a
+// template of its own.  Asked again when another definition is seen, for the
+// classes laid out already.  [temp.static] 1, [temp.class.spec] 5,
+// [temp.class.spec.mfunc] 2, [temp.expl.spec] 16
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPInstantiator::DefineMemberVariableTemplate(CCPPTemplate* pcTemplate)
+void CCPPInstantiator::TakeOutsideDefinitions(CCPPTemplate* pcTemplate)
 {
 	SCPPOutsideDefinition*	psDefinition;
 	size					i;
 
+	psDefinition = FindOutsideDefinition(pcTemplate, true);
+	pcTemplate->mbInstances |= (psDefinition != NULL);
+	psDefinition = pcTemplate->mbInstances ? psDefinition : FindOutsideDefinition(pcTemplate, false);
+	if (psDefinition)
+	{
+		pcTemplate->mpcDeclaration = psDefinition->pcMember;
+		pcTemplate->mpcDefinition = psDefinition->Defined();
+		pcTemplate->mpcClassDeclaration = psDefinition->pcInstance ? NULL : psDefinition->pcDeclaration;
+		if (psDefinition->pcSpecifier)
+		{
+			SpecifyInstances(pcTemplate, psDefinition->pcSpecifier);
+		}
+	}
 	for (i = 0; i < masOutsideDefinitions.NumElements(); i++)
 	{
 		psDefinition = masOutsideDefinitions.Get(i);
-		if ((psDefinition->eKind == CPPOD_MemberVariableTemplate) && (psDefinition->pcName->mpcSymbol == pcTemplate->mpcSymbol))
+		if (psDefinition->IsMemberTemplates(pcTemplate->mpcSymbol) && psDefinition->pcName->GetLast()->mbTemplateArguments &&
+			(psDefinition->pcInstance ? NamesMemberOf(psDefinition->pcInstance, pcTemplate->mpcClass) : !pcTemplate->mbInstances))
 		{
-			pcTemplate->mpcDeclaration = psDefinition->pcMember;
-			pcTemplate->mpcDefinition = psDefinition->pcSimple;
-			pcTemplate->mpcClassDeclaration = psDefinition->pcDeclaration;
-			return;
+			SpecialiseMemberTemplate(pcTemplate, psDefinition->pcMember, psDefinition->pcInstance ? NULL : psDefinition->pcDeclaration, psDefinition->Defined(), psDefinition->pcName->GetLast());
 		}
 	}
 }
@@ -622,32 +655,77 @@ void CCPPInstantiator::DefineMemberVariableTemplate(CCPPTemplate* pcTemplate)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A class template's instance's member variable template (pcPrimary) takes
-// a partial specialisation written outside the class (pcOutside: template
-// <class C> template<class T> constexpr bool W<C>::same<T*> = true;) if it
-// is of its symbol, naming the class's parameters its own way as the
-// definition outside does (mpcClassDeclaration).  [temp.class.spec] 5
+// The definition outside its class of a class's member class template or
+// variable template: the one for the class alone, an instance
+// (bInstance), or the one its class template has for all, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPInstantiator::SpecialiseMemberVariableTemplate(CCPPTemplate* pcPrimary, CCPPSyntaxTemplateDeclaration* pcOutside)
+SCPPOutsideDefinition* CCPPInstantiator::FindOutsideDefinition(CCPPTemplate* pcTemplate, bool bInstance)
 {
-	CCPPSyntaxTemplateDeclaration*	pcDeclaration;
-	CCPPSyntaxSimpleDeclaration*	pcSimple;
-	CCPPSyntaxName*					pcName;
-	CCPPTemplate*					pcTemplate;
+	SCPPOutsideDefinition*	psDefinition;
+	size					i;
 
-	pcDeclaration = (CCPPSyntaxTemplateDeclaration*)pcOutside->mpcDeclaration;
-	pcSimple = (CCPPSyntaxSimpleDeclaration*)pcDeclaration->mpcDeclaration;
-	pcName = MemberVariableTemplateName(pcSimple);
-	if (!pcName || (pcName->mpcSymbol != pcPrimary->mpcSymbol))
+	for (i = 0; i < masOutsideDefinitions.NumElements(); i++)
 	{
-		return;
+		psDefinition = masOutsideDefinitions.Get(i);
+		if (psDefinition->IsMemberTemplates(pcTemplate->mpcSymbol) && !psDefinition->pcName->GetLast()->mbTemplateArguments && ((psDefinition->pcInstance != NULL) == bInstance) &&
+			(!bInstance || NamesMemberOf(psDefinition->pcInstance, pcTemplate->mpcClass)))
+		{
+			return psDefinition;
+		}
 	}
-	pcTemplate = NewTemplate(pcPrimary->mpcSymbol, pcDeclaration, pcSimple, false);
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the member template of the symbol was defined, or partially
+// specialised, for pcClass alone: template<> template<class U> struct
+// A<int>::P { ... };.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::IsDefinedForInstance(CCPPSymbol* pcSymbol, CCPPClass* pcClass)
+{
+	size	i;
+
+	for (i = 0; i < masOutsideDefinitions.NumElements(); i++)
+	{
+		if (masOutsideDefinitions.Get(i)->IsMemberTemplates(pcSymbol) && masOutsideDefinitions.Get(i)->pcInstance && NamesMemberOf(masOutsideDefinitions.Get(i)->pcInstance, pcClass))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A specialisation of a class's member class template or variable template,
+// unless it has it.  Written outside the class it names the class's
+// template parameters its own way, as a definition outside does
+// (pcClassDeclaration, NULL in the class or for one instance).
+// [temp.class.spec] 5
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::SpecialiseMemberTemplate(CCPPTemplate* pcPrimary, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxTemplateDeclaration* pcClassDeclaration, CCPPSyntax* pcDefinition, CCPPSyntaxNameComponent* pcPattern)
+{
+	CCPPTemplate*	pcTemplate;
+	size			i;
+
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
+	{
+		if ((mapcTemplates.GetPtr(i)->mpcPrimary == pcPrimary) && (mapcTemplates.GetPtr(i)->mpcDefinition == pcDefinition))
+		{
+			return;
+		}
+	}
+	pcTemplate = NewTemplate(pcPrimary->mpcSymbol, pcDeclaration, pcDefinition, false);
 	pcTemplate->mpcPrimary = pcPrimary;
-	pcTemplate->mpcPattern = pcName->GetLast();
+	pcTemplate->mpcPattern = pcPattern;
 	pcTemplate->mpcClass = pcPrimary->mpcClass;
-	pcTemplate->mpcClassDeclaration = pcOutside;
+	pcTemplate->mpcClassDeclaration = pcClassDeclaration;
 }
 
 
@@ -837,18 +915,19 @@ bool CCPPInstantiator::TemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemp
 	case CPPTF_OutsideMemberClassTemplate:
 		//Each instance's member class template (MemberTemplate).
 		AddOutsideDefinition(CPPOD_MemberClass, sForm.pcClassTemplate, sForm.pcDeclaration, sForm.pcDefined);
+		GiveMemberTemplates();
 		return true;
 	case CPPTF_MemberVariableSpecialisation:
 		//Partially specialises each instance's member variable template: those laid out already, and the others' as they
 		//are (MemberTemplate).  [temp.class.spec] 5
 		AddOutsideDefinition(CPPOD_MemberVariableSpecialisation, sForm.pcClassTemplate, sForm.pcDeclaration, sForm.pcDefined);
-		GiveMemberVariableTemplates(&sForm, true);
+		GiveMemberTemplates();
 		return true;
 	case CPPTF_MemberVariableDefinition:
 		//Defines each instance's member variable template: those of the instances laid out already, and the others' as
 		//they are (MemberTemplate).
 		AddOutsideDefinition(CPPOD_MemberVariableTemplate, sForm.pcClassTemplate, sForm.pcDeclaration, sForm.pcDefined);
-		GiveMemberVariableTemplates(&sForm, false);
+		GiveMemberTemplates();
 		return true;
 	case CPPTF_ClassSpecialisation:
 		Specialisation(sForm.pcSpecifier->mpcSymbol, sForm.pcDeclaration, sForm.pcSpecifier, sForm.pcSpecifier->mpcName->GetLast());
@@ -857,6 +936,8 @@ bool CCPPInstantiator::TemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemp
 		//Each instance's member class (FindSpecifier).
 		AddOutsideDefinition(CPPOD_MemberClass, sForm.pcDeclaration, NULL, sForm.pcDefined);
 		return true;
+	case CPPTF_MemberClassSpecialisation:
+		return mpcUnit->GetClasses()->Specialise(sForm.pcSpecifier);
 	case CPPTF_MemberEnumSpecialisation:
 		return mpcUnit->GetEnums()->Specialise((CCPPSyntaxEnumSpecifier*)((CCPPSyntaxSimpleDeclaration*)sForm.pcDefined)->mpcSpecifiers->mpcType);
 	case CPPTF_ClassTemplate:
@@ -918,125 +999,83 @@ bool CCPPInstantiator::TemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemp
 ECPPTemplateForm CCPPInstantiator::ClassifyTemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemplateDeclaration, SCPPTemplateForm* psForm)
 {
 	CCPPSyntax*						pcDeclaration;
-	CCPPSyntaxTemplateDeclaration*	pcInner;
 	CCPPSyntaxSimpleDeclaration*	pcSimple;
-	CCPPSyntaxNameComponent*		pcClassName;
-	CCPPSyntaxName*					pcName;
+	CCPPSyntax*						pcType;
+	bool							bNested;
 
-	pcDeclaration = pcTemplateDeclaration->mpcDeclaration;
-	psForm->pcDeclaration = pcTemplateDeclaration;
-	psForm->pcClassTemplate = NULL;
-	psForm->pcDefined = pcDeclaration;
-	psForm->pcSpecifier = NULL;
-	psForm->pcName = NULL;
-	psForm->bExplicit = pcTemplateDeclaration->macpParameters.NumElements() == 0;
-
-	if (pcDeclaration->GetKind() == CPPS_TemplateDeclaration)
-	{
-		pcInner = (CCPPSyntaxTemplateDeclaration*)pcDeclaration;
-		if (psForm->bExplicit)
-		{
-			//template<> template<> int S<int>::f<char>(char) { ... }: a member template's explicit specialisation for one
-			//instance of its class template.
-			if ((pcInner->macpParameters.NumElements() != 0) || !pcInner->mpcDeclaration || (pcInner->mpcDeclaration->GetKind() != CPPS_FunctionDefinition))
-			{
-				return CPPTF_None;
-			}
-			psForm->pcDeclaration = pcInner;
-			psForm->pcDefined = pcInner->mpcDeclaration;
-			return CPPTF_MemberTemplateSpecialisation;
-		}
-
-		//template<class M> template<class N> N SBox<M>::Mul(N n) { ... }
-		psForm->pcClassTemplate = pcTemplateDeclaration;
-		psForm->pcDeclaration = pcInner;
-		pcDeclaration = pcInner->mpcDeclaration;
-		psForm->pcDefined = pcDeclaration;
-		if (pcInner->mbInstantiation || (pcInner->macpParameters.NumElements() == 0) || !pcDeclaration)
-		{
-			return CPPTF_None;
-		}
-		if (IsClassTemplateDefinition(pcDeclaration))
-		{
-			//template<class T> template<class U> struct Outer<T>::Pair { ... };
-			return CPPTF_OutsideMemberClassTemplate;
-		}
-		if (pcDeclaration->GetKind() == CPPS_SimpleDeclaration)
-		{
-			//template<class C> template<class T> constexpr bool W<C>::same<T*> = true; and T W<C>::value = T(2);
-			psForm->pcName = MemberVariableTemplateName((CCPPSyntaxSimpleDeclaration*)pcDeclaration);
-			if (!psForm->pcName)
-			{
-				return CPPTF_None;
-			}
-			return psForm->pcName->GetLast()->mbTemplateArguments ? CPPTF_MemberVariableSpecialisation : CPPTF_MemberVariableDefinition;
-		}
-		if (pcDeclaration->GetKind() != CPPS_FunctionDefinition)
-		{
-			return CPPTF_None;
-		}
-	}
-
-	if (pcDeclaration->GetKind() == CPPS_SimpleDeclaration)
-	{
-		pcSimple = (CCPPSyntaxSimpleDeclaration*)pcDeclaration;
-		if (pcSimple->mpcSpecifiers && pcSimple->mpcSpecifiers->mpcType && (pcSimple->mpcSpecifiers->mpcType->GetKind() == CPPS_ClassSpecifier))
-		{
-			//template<class T> struct SAlign<T*> { ... } and template<> struct SAlign<char> { ... } specialise SAlign;
-			//template<class T> struct Outer<T>::Inner { ... }; is each instance's member class.
-			psForm->pcSpecifier = (CCPPSyntaxClassSpecifier*)pcSimple->mpcSpecifiers->mpcType;
-			pcClassName = psForm->pcSpecifier->mpcName ? psForm->pcSpecifier->mpcName->GetLast() : NULL;
-			if (pcClassName && pcClassName->mbTemplateArguments)
-			{
-				return CPPTF_ClassSpecialisation;
-			}
-			if (psForm->bExplicit)
-			{
-				return CPPTF_None;
-			}
-			if (psForm->pcSpecifier->mpcName->IsQualifiedByClass() && psForm->pcSpecifier->mpcSymbol && (psForm->pcSpecifier->mpcSymbol->meKind == CPPSK_Class))
-			{
-				return CPPTF_OutsideMemberClass;
-			}
-			return CPPTF_ClassTemplate;
-		}
-		if (psForm->bExplicit && pcSimple->mpcSpecifiers && pcSimple->mpcSpecifiers->mpcType && (pcSimple->mpcSpecifiers->mpcType->GetKind() == CPPS_EnumSpecifier))
-		{
-			//template<> enum A<int>::E : int { ... };
-			return CPPTF_MemberEnumSpecialisation;
-		}
-		if (!psForm->bExplicit && pcSimple->mpcSpecifiers && pcSimple->mpcSpecifiers->mpcType && (pcSimple->mpcSpecifiers->mpcType->GetKind() == CPPS_ElaboratedTypeSpecifier) && (pcSimple->macpDeclarators.NumElements() == 0))
-		{
-			//template<class... T> struct Tuple;
-			return CPPTF_ClassTemplateDeclaration;
-		}
-		if (IsStaticMemberDefinition(pcSimple))
-		{
-			//template<class T> int S<T>::count = 3; and template<> int S<int>::count = 5;
-			return psForm->bExplicit ? CPPTF_StaticMemberSpecialisation : CPPTF_StaticMember;
-		}
-		psForm->pcName = MemberVariableTemplateName(pcSimple);
-		if (psForm->pcName)
-		{
-			//A class's static member that is a variable template, outside the class.
-			return CPPTF_StaticMemberTemplate;
-		}
-		psForm->pcName = VariableTemplateName(pcSimple);
-		if (psForm->pcName)
-		{
-			//template<class T> T pi = T(3);, template<> int size<char> = 9; and template<class T> int size<T*> = 2;
-			return CPPTF_VariableTemplate;
-		}
-		//template<class T> T Twice(T v);
-		return psForm->bExplicit ? CPPTF_None : CPPTF_FunctionTemplateDeclaration;
-	}
-
-	if (pcDeclaration->GetKind() != CPPS_FunctionDefinition)
+	if (!FindTemplateHeads(pcTemplateDeclaration, psForm))
 	{
 		return CPPTF_None;
 	}
-	pcName = ((CCPPSyntaxFunctionDefinition*)pcDeclaration)->mpcDeclarator->GetName();
-	psForm->pcName = pcName;
+	pcDeclaration = psForm->pcDefined;
+	bNested = psForm->pcDeclaration != pcTemplateDeclaration;
+	if (pcDeclaration->GetKind() == CPPS_FunctionDefinition)
+	{
+		return ClassifyFunction(psForm, bNested);
+	}
+	if (pcDeclaration->GetKind() != CPPS_SimpleDeclaration)
+	{
+		return CPPTF_None;
+	}
+
+	pcSimple = (CCPPSyntaxSimpleDeclaration*)pcDeclaration;
+	pcType = pcSimple->mpcSpecifiers ? pcSimple->mpcSpecifiers->mpcType : NULL;
+	if (pcType && (pcType->GetKind() == CPPS_ClassSpecifier))
+	{
+		psForm->pcSpecifier = (CCPPSyntaxClassSpecifier*)pcType;
+		return ClassifyClass(psForm);
+	}
+	if (psForm->bExplicit && pcType && (pcType->GetKind() == CPPS_EnumSpecifier))
+	{
+		//template<> enum A<int>::E : int { ... };
+		return CPPTF_MemberEnumSpecialisation;
+	}
+	if (!bNested && !psForm->bExplicit && pcType && (pcType->GetKind() == CPPS_ElaboratedTypeSpecifier) && (pcSimple->macpDeclarators.NumElements() == 0))
+	{
+		//template<class... T> struct Tuple;
+		return CPPTF_ClassTemplateDeclaration;
+	}
+	if (!psForm->bOwn && psForm->bInstance && IsStaticMemberDefinition(pcSimple))
+	{
+		//template<class T> int S<T>::count = 3; and template<> int S<int>::count = 5;
+		return psForm->bExplicit ? CPPTF_StaticMemberSpecialisation : CPPTF_StaticMember;
+	}
+	psForm->pcName = MemberVariableTemplateName(pcSimple);
+	if (psForm->pcName && psForm->bInstance)
+	{
+		//template<class C> template<class T> constexpr bool W<C>::same<T*> = true; and T W<C>::value = T(2);
+		return psForm->pcName->GetLast()->mbTemplateArguments ? CPPTF_MemberVariableSpecialisation : CPPTF_MemberVariableDefinition;
+	}
+	if (bNested)
+	{
+		return CPPTF_None;
+	}
+	if (psForm->pcName)
+	{
+		//A class's static member that is a variable template, outside the class.
+		return CPPTF_StaticMemberTemplate;
+	}
+	psForm->pcName = VariableTemplateName(pcSimple);
+	if (psForm->pcName)
+	{
+		//template<class T> T pi = T(3);, template<> int size<char> = 9; and template<class T> int size<T*> = 2;
+		return CPPTF_VariableTemplate;
+	}
+	//template<class T> T Twice(T v);
+	return psForm->bExplicit ? CPPTF_None : CPPTF_FunctionTemplateDeclaration;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pieces of a template declaration that is a function's definition.
+//
+//////////////////////////////////////////////////////////////////////////
+ECPPTemplateForm CCPPInstantiator::ClassifyFunction(SCPPTemplateForm* psForm, bool bNested)
+{
+	CCPPSyntaxName*	pcName;
+
+	pcName = psForm->pcName;
 	if (!pcName)
 	{
 		return CPPTF_None;
@@ -1048,9 +1087,11 @@ ECPPTemplateForm CCPPInstantiator::ClassifyTemplateDeclaration(CCPPSyntaxTemplat
 		{
 			return CPPTF_OutsideMember;
 		}
-		return psForm->pcClassTemplate ? CPPTF_None : CPPTF_MemberSpecialisation;
+		//template<> template<> int S<int>::f<char>(char) { ... }: a member template's explicit specialisation for one
+		//instance of its class template.
+		return (psForm->bOwn && psForm->bInstance) ? CPPTF_MemberTemplateSpecialisation : CPPTF_MemberSpecialisation;
 	}
-	if (psForm->pcClassTemplate)
+	if (bNested)
 	{
 		return CPPTF_None;
 	}
@@ -1066,12 +1107,134 @@ ECPPTemplateForm CCPPInstantiator::ClassifyTemplateDeclaration(CCPPSyntaxTemplat
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A member variable template's specialisation (bSpecialisation) or
-// definition written outside a class template, given to each instance's
-// member variable template made already.
+// The pieces of a template declaration that is a class's definition:
+// template<class T> struct SAlign<T*> { ... } and template<> struct
+// SAlign<char> { ... } specialise SAlign.  One named through an instance
+// is its member: template<class T> struct Outer<T>::Inner,
+// template<class T> template<class U> struct Outer<T>::Pair and its
+// Pair<U*>, and template<> before the instance's own.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPInstantiator::GiveMemberVariableTemplates(SCPPTemplateForm* psForm, bool bSpecialisation)
+ECPPTemplateForm CCPPInstantiator::ClassifyClass(SCPPTemplateForm* psForm)
+{
+	CCPPSyntaxClassSpecifier*	pcSpecifier;
+	bool						bArguments;
+	bool						bNested;
+
+	pcSpecifier = psForm->pcSpecifier;
+	bArguments = pcSpecifier->mpcName && pcSpecifier->mpcName->GetLast()->mbTemplateArguments;
+	bNested = pcSpecifier->mpcName && pcSpecifier->mpcName->IsQualifiedByClass() && pcSpecifier->mpcSymbol && (pcSpecifier->mpcSymbol->meKind == CPPSK_Class);
+	if (psForm->bInstance && pcSpecifier->mpcSymbol && (bArguments || pcSpecifier->mpcSymbol->IsTemplate()))
+	{
+		return CPPTF_OutsideMemberClassTemplate;
+	}
+	if (bArguments)
+	{
+		return CPPTF_ClassSpecialisation;
+	}
+	if (psForm->bExplicit)
+	{
+		return bNested ? CPPTF_MemberClassSpecialisation : CPPTF_None;
+	}
+	return bNested ? CPPTF_OutsideMemberClass : CPPTF_ClassTemplate;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which of the template<...> a declaration begins with are whose, by its
+// name: outermost first, one with parameters for each class of its name
+// that names template parameters, and a template<> for each that is an
+// instance; what is left is the declared template's own (bOwn).  False for
+// what declares nothing here.  [temp.mem] 1, [temp.expl.spec] 16
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::FindTemplateHeads(CCPPSyntaxTemplateDeclaration* pcTemplateDeclaration, SCPPTemplateForm* psForm)
+{
+	CCPPSyntaxTemplateDeclaration*	pcHead;
+	CCPPSyntaxTemplateDeclaration*	pcClassHead;
+	CCPPTemplateHeads*				pcHeads;
+	size							i;
+
+	pcHeads = mpcUnit->GetTemplateHeads();
+	memset(psForm, 0, sizeof(SCPPTemplateForm));
+	pcHead = pcTemplateDeclaration;
+	while (pcHead->mpcDeclaration && (pcHead->mpcDeclaration->GetKind() == CPPS_TemplateDeclaration))
+	{
+		pcHead = (CCPPSyntaxTemplateDeclaration*)pcHead->mpcDeclaration;
+	}
+	psForm->pcDeclaration = pcHead;
+	psForm->pcDefined = pcHead->mpcDeclaration;
+	psForm->bExplicit = pcHead->macpParameters.NumElements() == 0;
+	if (!pcHead->mpcDeclaration || pcHead->mbInstantiation)
+	{
+		return false;
+	}
+	psForm->pcName = DefinedName(pcHead->mpcDeclaration);
+
+	for (i = 0; psForm->pcName && !psForm->bInstance && (i + 1 < psForm->pcName->macpComponents.NumElements()); i++)
+	{
+		psForm->bInstance = pcHeads->NeedsHead(psForm->pcName, i);
+	}
+	pcClassHead = NULL;
+	pcHead = pcTemplateDeclaration;
+	for (i = psForm->pcName ? pcHeads->FirstHeaded(psForm->pcName) : 0; psForm->pcName && pcHead && (i + 1 < psForm->pcName->macpComponents.NumElements()); i++)
+	{
+		if (pcHeads->NeedsHead(psForm->pcName, i) && (psForm->pcName->GetComponent(i)->NamesTemplateParameter() || (pcHead->macpParameters.NumElements() == 0)))
+		{
+			pcClassHead = pcHead;
+			pcHead = (pcHead == psForm->pcDeclaration) ? NULL : (CCPPSyntaxTemplateDeclaration*)pcHead->mpcDeclaration;
+		}
+	}
+	psForm->bOwn = (pcHead != NULL) || (psForm->pcName && psForm->pcName->GetLast() && psForm->pcName->GetLast()->mbTemplateArguments);
+	psForm->pcClassTemplate = (pcClassHead != psForm->pcDeclaration) ? pcClassHead : NULL;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The name a function's, a class's or a single variable's declaration
+// gives, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxName* CCPPInstantiator::DefinedName(CCPPSyntax* pcDeclaration)
+{
+	CCPPSyntaxSimpleDeclaration*	pcSimple;
+	CCPPSyntaxDeclarator*			pcDeclarator;
+	CCPPSyntax*						pcType;
+
+	if (pcDeclaration->GetKind() == CPPS_FunctionDefinition)
+	{
+		pcDeclarator = ((CCPPSyntaxFunctionDefinition*)pcDeclaration)->mpcDeclarator;
+		return pcDeclarator ? pcDeclarator->GetName() : NULL;
+	}
+	if (pcDeclaration->GetKind() != CPPS_SimpleDeclaration)
+	{
+		return NULL;
+	}
+	pcSimple = (CCPPSyntaxSimpleDeclaration*)pcDeclaration;
+	pcType = pcSimple->mpcSpecifiers ? pcSimple->mpcSpecifiers->mpcType : NULL;
+	if (pcType && (pcType->GetKind() == CPPS_ClassSpecifier))
+	{
+		return ((CCPPSyntaxClassSpecifier*)pcType)->mpcName;
+	}
+	if ((pcSimple->macpDeclarators.NumElements() != 1) || (pcSimple->macpDeclarators.GetPtr(0)->GetKind() != CPPS_InitDeclarator))
+	{
+		return NULL;
+	}
+	pcDeclarator = ((CCPPSyntaxInitDeclarator*)pcSimple->macpDeclarators.GetPtr(0))->mpcDeclarator;
+	return pcDeclarator ? pcDeclarator->GetName() : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the last definition written outside its class is of, a member class
+// template or variable template, given to those made already.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::GiveMemberTemplates(void)
 {
 	CCPPTemplate*	pcTemplate;
 	size			i;
@@ -1079,17 +1242,9 @@ void CCPPInstantiator::GiveMemberVariableTemplates(SCPPTemplateForm* psForm, boo
 	for (i = 0; i < mapcTemplates.NumElements(); i++)
 	{
 		pcTemplate = mapcTemplates.GetPtr(i);
-		if (pcTemplate->mbMember || !pcTemplate->mpcClass || (pcTemplate->mpcSymbol != psForm->pcName->mpcSymbol))
+		if (!pcTemplate->mbMember && pcTemplate->mpcClass && (pcTemplate->mpcPrimary == pcTemplate) && masOutsideDefinitions.Tail()->IsMemberTemplates(pcTemplate->mpcSymbol))
 		{
-			continue;
-		}
-		if (bSpecialisation && (pcTemplate->mpcPrimary == pcTemplate))
-		{
-			SpecialiseMemberVariableTemplate(pcTemplate, psForm->pcClassTemplate);
-		}
-		else if (!bSpecialisation)
-		{
-			DefineMemberVariableTemplate(pcTemplate);
+			TakeOutsideDefinitions(pcTemplate);
 		}
 	}
 }
@@ -1133,46 +1288,123 @@ void CCPPInstantiator::StaticMemberTemplate(SCPPTemplateForm* psForm)
 void CCPPInstantiator::OutsideMember(SCPPTemplateForm* psForm)
 {
 	CCPPSyntaxFunctionDefinition*	pcFunction;
+	CCPPSyntaxTemplateDeclaration*	pcOutermost;
 	CCPPSyntaxNameComponent*		pcClassName;
 	CCPPTemplate*					pcOwnerTemplate;
 	CCPPTemplate*					pcTemplate;
+	CCPPSymbol*						pcClassSymbol;
+	CCPPClass*						pcClass;
 
 	pcFunction = (CCPPSyntaxFunctionDefinition*)psForm->pcDefined;
 	NoDefaultArguments(pcFunction->mpcDeclarator, "A template's member is given its default arguments in its class");
 	if (psForm->pcName->macpComponents.NumElements() > 2)
 	{
 		//A member class named after a partial specialisation, A<T*>::In::G, is the specialisation's.
-		OutsideMemberNameOwner(psForm->pcName, psForm->pcClassTemplate ? psForm->pcClassTemplate : psForm->pcDeclaration, false);
+		for (pcOutermost = psForm->pcDeclaration; pcOutermost->OuterTemplate(); pcOutermost = pcOutermost->OuterTemplate())
+		{
+		}
+		OutsideMemberNameOwner(psForm->pcName, pcOutermost, false);
 	}
 	pcClassName = psForm->pcName->GetQualifier();
 	pcOwnerTemplate = GetComponentTemplate(pcClassName);
-	pcTemplate = NULL;
-	if (pcOwnerTemplate && psForm->pcClassTemplate)
+	pcClassSymbol = pcOwnerTemplate ? pcOwnerTemplate->mpcSymbol : pcClassName->mpcSymbol;
+	if (pcClassSymbol && (pcClassSymbol->meKind == CPPSK_Typedef))
 	{
-		pcTemplate = NewTemplate(pcOwnerTemplate->mpcSymbol, psForm->pcDeclaration, pcFunction, true);
+		pcClass = mpcUnit->GetNames()->GetComponentClass(pcClassName, NULL, pcFunction);
+		pcClassSymbol = pcClass ? pcClass->mpcSymbol : NULL;
+	}
+	if (!pcClassSymbol || !pcClassSymbol->IsClass())
+	{
+		return;
+	}
+	pcTemplate = NewTemplate(pcClassSymbol, psForm->pcDeclaration, pcFunction, true);
+	pcTemplate->mpcMemberOf = IsInMemberTemplate(psForm->pcName) ? psForm->pcName : NULL;
+	if (psForm->bOwn)
+	{
 		pcTemplate->mbMemberTemplate = true;
-		pcTemplate->mpcClassDeclaration = psForm->pcClassTemplate;
-	}
-	else if (pcOwnerTemplate)
-	{
-		pcTemplate = NewTemplate(pcOwnerTemplate->mpcSymbol, psForm->pcDeclaration, pcFunction, true);
-		pcTemplate->mpcOwner = OutsideMemberOwner(pcOwnerTemplate, pcClassName, psForm->pcDeclaration);
-		DefineOutsideMembers(pcTemplate);
-	}
-	else if (pcClassName->mpcSymbol && (pcClassName->mpcSymbol->meKind == CPPSK_Class) && psForm->pcName->IsQualifiedByInstance() && !psForm->pcClassTemplate)
-	{
-		pcTemplate = NewTemplate(pcClassName->mpcSymbol, psForm->pcDeclaration, pcFunction, true);
-		DefineOutsideMembers(pcTemplate);
-	}
-	else if (pcClassName->mpcSymbol && (pcClassName->mpcSymbol->meKind == CPPSK_Class))
-	{
-		pcTemplate = NewTemplate(pcClassName->mpcSymbol, psForm->pcDeclaration, pcFunction, true);
-		pcTemplate->mbMemberTemplate = true;
-	}
-	if (pcTemplate && pcTemplate->mbMemberTemplate)
-	{
 		pcTemplate->mlliName = mpcUnit->GetFunctionName(psForm->pcName->GetLast());
+		pcTemplate->mpcClassDeclaration = psForm->pcClassTemplate;
+		pcTemplate->mpcInstance = (psForm->bInstance && (!psForm->pcClassTemplate || (psForm->pcClassTemplate->macpParameters.NumElements() == 0))) ? psForm->pcName : NULL;
+		mbInstanceMembers |= (pcTemplate->mpcInstance != NULL);
+		return;
 	}
+	if (pcOwnerTemplate && !pcTemplate->mpcMemberOf)
+	{
+		pcTemplate->mpcOwner = OutsideMemberOwner(pcOwnerTemplate, pcClassName, psForm->pcDeclaration);
+	}
+	DefineOutsideMembers(pcTemplate);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the name is of a member of a class's member class template,
+// S<T>::P<U>::f: what is defined with it is found by it, in each instance's
+// own P (NamesTemplateOf).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::IsInMemberTemplate(CCPPSyntaxName* pcName)
+{
+	CCPPSyntaxNameComponent*	pcComponent;
+	size						i;
+
+	for (i = 0; i + 1 < pcName->macpComponents.NumElements(); i++)
+	{
+		pcComponent = pcName->GetComponent(i);
+		if (pcComponent->mbTemplateArguments && pcComponent->mpcSymbol && pcComponent->mpcSymbol->mpcScope && (pcComponent->mpcSymbol->mpcScope->meKind == CPPSC_Class))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcClass is an instance of what the first uiComponents parts of a
+// name defined after the heads (pcHead the innermost of theirs) name: of
+// the class template or the specialisation of it that is written so, in a
+// class that is.  A part that names no template parameter names one class
+// (NamesClass).  [temp.mem] 1, [temp.class.spec.mfunc] 1, 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::NamesTemplateOf(CCPPSyntaxName* pcName, size uiComponents, CCPPSyntaxTemplateDeclaration* pcHead, CCPPClass* pcClass)
+{
+	CCPPSyntaxNameComponent*	pcComponent;
+	CCPPTemplate*				pcPrimary;
+
+	pcComponent = (uiComponents > 0) ? pcName->GetComponent(uiComponents - 1) : NULL;
+	if (pcComponent && pcComponent->mpcSymbol && (pcComponent->mpcSymbol->meKind == CPPSK_Typedef))
+	{
+		return NamesClass(pcName, uiComponents, pcClass);
+	}
+	if (!pcComponent || !pcClass || (pcClass->mpcSymbol != pcComponent->mpcSymbol))
+	{
+		return false;
+	}
+	if (!pcComponent->mbTemplateArguments)
+	{
+		return !pcClass->mpcEnclosing || NamesTemplateOf(pcName, uiComponents - 1, pcHead, pcClass->mpcEnclosing);
+	}
+	if (!pcHead || !pcClass->mpcTemplate || !pcComponent->NamesTemplateParameter())
+	{
+		return NamesClass(pcName, uiComponents, pcClass);
+	}
+	pcPrimary = pcClass->mpcTemplate->mpcPrimary;
+	if (OutsideMemberOwner(pcPrimary, pcComponent, pcHead) != pcClass->mpcTemplate)
+	{
+		return false;
+	}
+	if (!pcPrimary->mpcClass)
+	{
+		return true;
+	}
+	if (pcPrimary->mbInstances && pcHead->OuterTemplate() && (pcHead->OuterTemplate()->macpParameters.NumElements() > 0))
+	{
+		return false;
+	}
+	return NamesTemplateOf(pcName, uiComponents - 1, pcHead->OuterTemplate(), pcPrimary->mpcClass);
 }
 
 
@@ -1260,7 +1492,7 @@ bool CCPPInstantiator::IsOutsideMemberTemplate(CCPPSyntax* pcDeclaration)
 		return false;
 	}
 	pcClass = sForm.pcName->GetQualifier();
-	return pcClass->mpcSymbol && (pcClass->mpcSymbol->meKind == CPPSK_Class) && !GetComponentTemplate(pcClass) && !sForm.pcName->IsQualifiedByInstance();
+	return pcClass->mpcSymbol && (pcClass->mpcSymbol->meKind == CPPSK_Class) && !GetComponentTemplate(pcClass) && !sForm.bInstance;
 }
 
 
@@ -1487,7 +1719,8 @@ void CCPPInstantiator::FunctionTemplateSignature(CCPPSyntaxTemplateDeclaration* 
 // What is written (pszWritten) after the number of the template
 // declaration's parameters, with each word that is one of those parameters'
 // names replaced by its place, $0 for the first: the same for two
-// declarations that differ only in what they call their parameters.
+// declarations that differ only in what they call their parameters.  A
+// place named already, by a declaration inside this one, has another $.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPInstantiator::NameParametersByPlace(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszWritten, CChars* pszDest)
@@ -1513,6 +1746,10 @@ void CCPPInstantiator::NameParametersByPlace(CCPPSyntaxTemplateDeclaration* pcDe
 		if (uiEnd == uiStart)
 		{
 			uiEnd++;
+			if (szText[uiStart] == '$')
+			{
+				pszDest->Append('$');
+			}
 			pszDest->Append(szText[uiStart]);
 			continue;
 		}
@@ -1534,6 +1771,28 @@ void CCPPInstantiator::NameParametersByPlace(CCPPSyntaxTemplateDeclaration* pcDe
 			pszDest->Append(&szText[uiStart], uiEnd - uiStart);
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same for a template declaration around the one whose parameters are
+// named by place in pszSignature already: one with none, template<>, names
+// nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::NameOuterParametersByPlace(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszSignature)
+{
+	CChars	szWritten;
+
+	if (pcDeclaration->macpParameters.NumElements() == 0)
+	{
+		return;
+	}
+	szWritten.Init(pszSignature);
+	pszSignature->Set("");
+	NameParametersByPlace(pcDeclaration, &szWritten, pszSignature);
+	szWritten.Kill();
 }
 
 
@@ -1568,8 +1827,6 @@ void CCPPInstantiator::DeclareClassTemplate(CCPPSyntaxElaboratedTypeSpecifier* p
 void CCPPInstantiator::DefineClassTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxClassSpecifier* pcSpecifier)
 {
 	CCPPTemplate*	pcTemplate;
-	CCPPClass*		pcClass;
-	size			i;
 
 	pcTemplate = pcSymbol ? GetTemplate(pcSymbol) : NULL;
 	if (!pcTemplate || !pcTemplate->IsDeclaredClass())
@@ -1577,16 +1834,30 @@ void CCPPInstantiator::DefineClassTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTempl
 		NewTemplate(pcSymbol, pcDeclaration, pcSpecifier, false);
 		return;
 	}
-
 	pcTemplate->mpcDeclaration = pcDeclaration;
 	pcTemplate->mpcDefinition = pcSpecifier;
+	SpecifyInstances(pcTemplate, pcSpecifier);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instances made while the class template was only declared have its
+// definition from now on, whose parameters may have other names.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::SpecifyInstances(CCPPTemplate* pcTemplate, CCPPSyntaxClassSpecifier* pcSpecifier)
+{
+	CCPPClass*	pcClass;
+	size		i;
+
 	for (i = 0; i < mpcUnit->GetClasses()->GetClassList()->NumElements(); i++)
 	{
 		pcClass = mpcUnit->GetClasses()->GetClassList()->GetPtr(i);
 		if ((pcClass->mpcTemplate == pcTemplate) && !pcClass->mpcSpecifier)
 		{
 			pcClass->mpcSpecifier = pcSpecifier;
-			pcClass->mpcBindings = RenameBindings(pcClass, pcDeclaration);
+			pcClass->mpcBindings = RenameBindings(pcClass, pcTemplate->mpcDeclaration);
 		}
 	}
 }
@@ -2201,28 +2472,13 @@ bool CCPPInstantiator::IsInstantiatedElsewhere(CCPPFunction* pcFunction)
 // The member class template of the symbol that pcClass has, or if it is
 // NULL the class it is named in (MemberScopeClass: for a class template's
 // member, its instance in use), the class laid out first, as it keeps its
-// member templates then.
+// member templates then (while it is, those declared so far).
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPTemplate* CCPPInstantiator::MemberClassTemplate(CCPPSymbol* pcSymbol, CCPPClass* pcClass)
 {
-	CCPPTemplate*	pcTemplate;
-	size			i;
-
 	pcClass = pcClass ? pcClass : mpcUnit->GetNames()->MemberScopeClass(pcSymbol);
-	if (!pcClass || !mpcUnit->GetClasses()->CompleteClass(pcClass, NULL))
-	{
-		return NULL;
-	}
-	for (i = 0; i < mapcTemplates.NumElements(); i++)
-	{
-		pcTemplate = mapcTemplates.GetPtr(i);
-		if (!pcTemplate->mbMember && (pcTemplate->mpcPrimary == pcTemplate) && (pcTemplate->mpcClass == pcClass) && (pcTemplate->mpcSymbol == pcSymbol))
-		{
-			return pcTemplate;
-		}
-	}
-	return NULL;
+	return (pcClass && mpcUnit->GetClasses()->MembersKnown(pcClass, NULL)) ? OwnTemplate(pcSymbol, pcClass) : NULL;
 }
 
 
@@ -3100,7 +3356,7 @@ CCPPClass* CCPPInstantiator::InstanceOfClass(CCPPTemplate* pcTemplate, CCPPTempl
 	if (pcTemplate->mpcPrimary->mpcClass && !pcBindings->mpcOuter)
 	{
 		//A member class template's instance sees the template arguments of the class it is in.
-		pcBindings->mpcOuter = MemberTemplateClassBindings(pcTemplate->mpcPrimary);
+		pcBindings->mpcOuter = MemberTemplateClassBindings(pcTemplate->mpcClass ? pcTemplate : pcTemplate->mpcPrimary);
 	}
 
 	if (!CanInstantiate(pcTemplate, pcNode))
@@ -3432,8 +3688,10 @@ CCPPTemplate* CCPPInstantiator::FindSpecialisation(CCPPTemplate* pcPrimary, CCPP
 			continue;
 		}
 
+		mpcContext->EnterBindings(PatternBindings(pcTemplate));
 		cMatch.Init(mpcUnit, pcTemplate->mpcDeclaration);
 		bMatches = cMatch.Match(&pcTemplate->mpcPattern->macpTemplateArguments, pcArguments);
+		mpcContext->LeaveBindings();
 		pcDeduced = cMatch.GetDeduced();
 		iScore = cMatch.GetScore();
 		cMatch.Kill();
@@ -3545,7 +3803,7 @@ bool CCPPInstantiator::SpecialisationAtLeastAs(CCPPTemplate* pcFirst, CCPPTempla
 	szArguments.Clear();
 	if (pcSelf)
 	{
-		pcSelf->mpcOuter = mpcContext->GetBindings();
+		pcSelf->mpcOuter = PatternBindings(pcFirst);
 		mpcContext->EnterBindings(pcSelf);
 		pcArguments = BindArguments(pcPrimary->mpcDeclaration, &pcFirst->mpcPattern->macpTemplateArguments, NULL, &szArguments, pcNode);
 		mpcContext->LeaveBindings();
@@ -3553,8 +3811,10 @@ bool CCPPInstantiator::SpecialisationAtLeastAs(CCPPTemplate* pcFirst, CCPPTempla
 	}
 	if (pcArguments)
 	{
+		mpcContext->EnterBindings(PatternBindings(pcSecond));
 		cMatch.Init(mpcUnit, pcSecond->mpcDeclaration);
 		bMatches = cMatch.Match(&pcSecond->mpcPattern->macpTemplateArguments, pcArguments);
+		mpcContext->LeaveBindings();
 		cMatch.Kill();
 	}
 	*pbKnown = mpcDiagnostics->EndTrial() && (pcArguments != NULL);
@@ -3791,7 +4051,7 @@ void CCPPInstantiator::AddMemberTemplateSpecialisations(CCPPTemplate* pcPrimary)
 			pcTemplate = mapcTemplates.GetPtr(j);
 			bMade = (pcTemplate->mpcPrimary == pcPrimary) && (pcTemplate->mpcDefinition == pcDefinition);
 		}
-		if (bMade || !QualifierIsInstance(pcName->GetQualifier(), pcPrimary->mpcClass, pcDefinition))
+		if (bMade || !NamesMemberOf(pcName, pcPrimary->mpcClass))
 		{
 			continue;
 		}
@@ -3866,19 +4126,51 @@ CCPPTemplate* CCPPInstantiator::FindFunctionSpecialisation(CCPPTemplate* pcPrima
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A class template instance's bindings under the parameter names of a declaration
-// outside the class (template<class N> ... CArrayTemplate<N>::...).
+// A class template instance's bindings under the parameter names of a
+// declaration outside the class (template<class N> ... CArrayTemplate<N>::),
+// and those of the classes it is in where the declaration names their
+// parameters too (template<class T> template<class U> ... S<T>::P<U>::).
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPTemplateArguments* CCPPInstantiator::RenameBindings(CCPPClass* pcClass, CCPPSyntaxTemplateDeclaration* pcDeclaration)
 {
-	CCPPTemplateArguments*	pcBindings;
+	CCPPTemplateArguments*			pcBindings;
+	CCPPTemplateArguments*			pcLast;
+	CCPPSyntaxTemplateDeclaration*	pcHead;
+	CCPPClass*						pcEnclosing;
 
 	pcBindings = RenamedBindings(pcClass->mpcBindings, pcDeclaration);
-	pcBindings->mpcOuter = pcClass->mpcBindings;
 	pcBindings->mpcClass = pcClass;
 	pcBindings->mbSelf = pcClass->mpcBindings->mbSelf;
+	pcLast = pcBindings;
+	pcEnclosing = TemplateClass(pcClass);
+	for (pcHead = pcDeclaration->OuterTemplate(); pcHead && (pcHead->macpParameters.NumElements() > 0); pcHead = pcHead->OuterTemplate())
+	{
+		pcEnclosing = pcEnclosing ? TemplateClass(pcEnclosing->mpcTemplate->mpcPrimary->mpcClass) : NULL;
+		if (!pcEnclosing)
+		{
+			break;
+		}
+		pcLast->mpcOuter = RenamedBindings(pcEnclosing->mpcBindings, pcHead);
+		pcLast = pcLast->mpcOuter;
+	}
+	pcLast->mpcOuter = pcClass->mpcBindings;
 	return pcBindings;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instance of a class template pcClass is or is in, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPInstantiator::TemplateClass(CCPPClass* pcClass)
+{
+	while (pcClass && !pcClass->mpcTemplate)
+	{
+		pcClass = pcClass->mpcEnclosing;
+	}
+	return pcClass;
 }
 
 
@@ -3907,27 +4199,26 @@ CCPPTemplateArguments* CCPPInstantiator::RenamedBindings(CCPPTemplateArguments* 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// True if a template declaration's declaration defines a class template:
-// struct I { ... }; with a name and no template arguments (not a
-// specialisation).
+// The class a class template's declaration, or a specialisation's, defines,
+// or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::IsClassTemplateDefinition(CCPPSyntax* pcDeclaration)
+CCPPSyntaxClassSpecifier* CCPPInstantiator::ClassDefinition(CCPPSyntax* pcDeclaration)
 {
 	CCPPSyntaxSimpleDeclaration*	pcSimple;
 	CCPPSyntaxClassSpecifier*		pcSpecifier;
 
 	if (pcDeclaration->GetKind() != CPPS_SimpleDeclaration)
 	{
-		return false;
+		return NULL;
 	}
 	pcSimple = (CCPPSyntaxSimpleDeclaration*)pcDeclaration;
 	if (!pcSimple->mpcSpecifiers || !pcSimple->mpcSpecifiers->mpcType || (pcSimple->mpcSpecifiers->mpcType->GetKind() != CPPS_ClassSpecifier))
 	{
-		return false;
+		return NULL;
 	}
 	pcSpecifier = (CCPPSyntaxClassSpecifier*)pcSimple->mpcSpecifiers->mpcType;
-	return pcSpecifier->mpcSymbol && pcSpecifier->mpcName && !pcSpecifier->mpcName->GetLast()->mbTemplateArguments;
+	return (pcSpecifier->mpcSymbol && pcSpecifier->mpcName) ? pcSpecifier : NULL;
 }
 
 
@@ -3973,7 +4264,7 @@ CCPPSyntaxClassSpecifier* CCPPInstantiator::MemberClassDefinition(CCPPSymbol* pc
 	for (i = 0; i < masOutsideDefinitions.NumElements(); i++)
 	{
 		psDefinition = masOutsideDefinitions.Get(i);
-		if ((psDefinition->eKind == CPPOD_MemberClass) && (psDefinition->pcSpecifier->mpcSymbol == pcSymbol))
+		if ((psDefinition->eKind == CPPOD_MemberClass) && (psDefinition->pcSpecifier->mpcSymbol == pcSymbol) && !psDefinition->pcInstance && !psDefinition->pcName->GetLast()->mbTemplateArguments)
 		{
 			*ppcDeclaration = psDefinition->pcDeclaration;
 			return psDefinition->pcSpecifier;
@@ -3999,6 +4290,19 @@ CCPPTemplateArguments* CCPPInstantiator::MemberTemplateClassBindings(CCPPTemplat
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The bindings a specialisation's pattern is read with: a member
+// template's may name the template parameters of the class it is in,
+// template<class V> struct P<T, V>.  Any other's are those in use.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplateArguments* CCPPInstantiator::PatternBindings(CCPPTemplate* pcTemplate)
+{
+	return (pcTemplate->mpcClass && pcTemplate->mpcClass->mpcBindings) ? MemberTemplateClassBindings(pcTemplate) : mpcContext->GetBindings();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Keeps a member template of a class being laid out.  A member function
 // template's instances are made when it is called (InstantiateFunction), a
 // member class template's when it is named (GetTemplate finds the class's).
@@ -4016,9 +4320,8 @@ bool CCPPInstantiator::MemberTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDecl
 	CCPPTemplate*					pcTemplate;
 	CCPPSymbol*						pcSymbol;
 	CCPPSyntaxClassSpecifier*		pcSpecifier;
-	CCPPSyntaxTemplateDeclaration*	pcOutside;
+	CCPPSyntaxElaboratedTypeSpecifier*	pcElaborated;
 	int64							lliName;
-	size							i;
 
 	pcDeclaration = pcTemplateDeclaration->mpcDeclaration;
 	if (pcTemplateDeclaration->mbInstantiation || (pcTemplateDeclaration->macpParameters.NumElements() == 0) || !pcDeclaration)
@@ -4026,26 +4329,44 @@ bool CCPPInstantiator::MemberTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDecl
 		return true;
 	}
 
-	if (IsClassTemplateDefinition(pcDeclaration))
+	pcSpecifier = ClassDefinition(pcDeclaration);
+	if (pcSpecifier && pcSpecifier->mpcName->GetLast()->mbTemplateArguments)
 	{
-		//template<class T> struct I { ... }; in a class: its own for each class it is in.
-		pcTemplate = NewTemplate(((CCPPSyntaxClassSpecifier*)((CCPPSyntaxSimpleDeclaration*)pcDeclaration)->mpcSpecifiers->mpcType)->mpcSymbol, pcTemplateDeclaration, ((CCPPSyntaxSimpleDeclaration*)pcDeclaration)->mpcSpecifiers->mpcType, false);
-		pcTemplate->mpcClass = pcClass;
+		//template<class T> struct I<T*> { ... }; in a class.
+		pcTemplate = OwnTemplate(pcSpecifier->mpcSymbol, pcClass);
+		if (pcTemplate && !pcTemplate->mbInstances)
+		{
+			SpecialiseMemberTemplate(pcTemplate, pcTemplateDeclaration, NULL, pcSpecifier, pcSpecifier->mpcName->GetLast());
+		}
 		return true;
 	}
 	pcSimple = (pcDeclaration->GetKind() == CPPS_SimpleDeclaration) ? (CCPPSyntaxSimpleDeclaration*)pcDeclaration : NULL;
+	pcElaborated = NULL;
 	if (pcSimple && pcSimple->mpcSpecifiers && pcSimple->mpcSpecifiers->mpcType && (pcSimple->mpcSpecifiers->mpcType->GetKind() == CPPS_ElaboratedTypeSpecifier) && (pcSimple->macpDeclarators.NumElements() == 0))
 	{
-		//template<class U> struct Pair; in a class template, defined outside it (template<class T> template<class U>
-		//struct Outer<T>::Pair { ... };): the definition's, which names the class's template parameters its own way.
-		pcSymbol = ((CCPPSyntaxElaboratedTypeSpecifier*)pcSimple->mpcSpecifiers->mpcType)->mpcName->mpcSymbol;
-		pcOutside = NULL;
-		pcSpecifier = pcSymbol ? MemberClassDefinition(pcSymbol, &pcOutside) : NULL;
-		if (pcSpecifier)
+		pcElaborated = (CCPPSyntaxElaboratedTypeSpecifier*)pcSimple->mpcSpecifiers->mpcType;
+	}
+	if (pcSpecifier || pcElaborated)
+	{
+		//template<class T> struct I { ... }; in a class: its own for each class it is in.  template<class U> struct
+		//Pair; is defined later in the class or outside it (TakeOutsideDefinitions).
+		if (pcElaborated && ((pcSimple->mpcSpecifiers->muiFlags & CPPDS_FRIEND) || !pcElaborated->mpcName->mpcSymbol || pcElaborated->mpcName->GetLast()->mbTemplateArguments))
 		{
-			pcTemplate = NewTemplate(pcSymbol, (CCPPSyntaxTemplateDeclaration*)pcOutside->mpcDeclaration, pcSpecifier, false);
+			return true;
+		}
+		pcSymbol = pcSpecifier ? pcSpecifier->mpcSymbol : pcElaborated->mpcName->mpcSymbol;
+		pcTemplate = OwnTemplate(pcSymbol, pcClass);
+		if (!pcTemplate)
+		{
+			pcTemplate = NewTemplate(pcSymbol, pcTemplateDeclaration, pcSpecifier ? (CCPPSyntax*)pcSpecifier : pcElaborated, false);
 			pcTemplate->mpcClass = pcClass;
-			pcTemplate->mpcClassDeclaration = pcOutside;
+			TakeOutsideDefinitions(pcTemplate);
+		}
+		else if (pcSpecifier && pcTemplate->IsDeclaredClass())
+		{
+			pcTemplate->mpcDeclaration = pcTemplateDeclaration;
+			pcTemplate->mpcDefinition = pcSpecifier;
+			SpecifyInstances(pcTemplate, pcSpecifier);
 		}
 		return true;
 	}
@@ -4074,14 +4395,7 @@ bool CCPPInstantiator::MemberTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDecl
 		//template<class T> static const int size = sizeof(T); in a class: a variable template that is its static member.
 		pcTemplate = NewTemplate(VariableTemplateName((CCPPSyntaxSimpleDeclaration*)pcDeclaration)->mpcSymbol, pcTemplateDeclaration, pcDeclaration, false);
 		pcTemplate->mpcClass = pcClass;
-		DefineMemberVariableTemplate(pcTemplate);
-		for (i = 0; i < masOutsideDefinitions.NumElements(); i++)
-		{
-			if (masOutsideDefinitions.Get(i)->eKind == CPPOD_MemberVariableSpecialisation)
-			{
-				SpecialiseMemberVariableTemplate(pcTemplate, masOutsideDefinitions.Get(i)->pcDeclaration);
-			}
-		}
+		TakeOutsideDefinitions(pcTemplate);
 		return true;
 	}
 	pcName = pcDeclarator ? pcDeclarator->GetName() : NULL;
@@ -4127,45 +4441,83 @@ ECPPRefQualifier CCPPInstantiator::RefQualifier(CCPPSyntaxFunctionSuffix* pcSuff
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A member template declared in its class but defined outside it takes the outside
-// definition with its name and parameters (and its template parameters, which the
-// definition uses): the one whose parameters are written the same, as overloads
-// that differ only in their parameters' types are, or else the first with as many.
-// The default arguments are the declaration's (DeclaredDefaultArguments).
-// One with no definition stays only declared (its declarator and specifiers in the
-// class: CCPPTemplate::FunctionDeclarator), as SFINAE's test functions are.
+// A member function template takes its definition outside its class
+// (FindOutsideMemberTemplate): the one its class, an instance, has for its
+// own (template<> template<class U> int S<int>::f(U u) { ... }) whatever the
+// class template says ([temp.expl.spec] 16), or if it is only declared in
+// its class the class template's.  The template parameters are the
+// definition's, which it uses, and the default arguments the declaration's
+// (DeclaredDefaultArguments).  One with no definition stays only declared
+// (its declarator and specifiers in the class:
+// CCPPTemplate::FunctionDeclarator), as SFINAE's test functions are.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPInstantiator::DefineMemberTemplate(CCPPTemplate* pcTemplate)
+{
+	CCPPTemplate*	pcFound;
+
+	pcFound = (mbInstanceMembers && !pcTemplate->mbInstances) ? FindOutsideMemberTemplate(pcTemplate, true) : NULL;
+	if (pcFound)
+	{
+		pcTemplate->mbInstances = true;
+	}
+	else if (!pcTemplate->mpcDefinition)
+	{
+		pcFound = FindOutsideMemberTemplate(pcTemplate, false);
+	}
+	if (!pcFound)
+	{
+		//Only declared: its instances are declarations, which only a call needs defined (CCPP65TypeChecker::Call).
+		return true;
+	}
+	DeclaredDefaultArguments(pcTemplate->mpcDeclaration, pcTemplate->mpcDeclarator, pcFound->mpcDeclaration, ((CCPPSyntaxFunctionDefinition*)pcFound->mpcDefinition)->mpcDeclarator);
+	pcTemplate->mpcDeclaration = pcFound->mpcDeclaration;
+	pcTemplate->mpcDefinition = pcFound->mpcDefinition;
+	pcTemplate->mpcClassDeclaration = pcFound->mpcInstance ? NULL : pcFound->mpcClassDeclaration;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The definition outside its class of a member function template, for its
+// class alone, an instance (bInstance), or for its class template: the one
+// with its name whose parameters are written the same, whatever each calls
+// the template parameters (NameParametersByPlace), or else the first with as many
+// (for an instance, whose definition writes the arguments for the class's
+// parameters, only if no other member template has).
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplate* CCPPInstantiator::FindOutsideMemberTemplate(CCPPTemplate* pcTemplate, bool bInstance)
 {
 	CCPPTemplate*				pcOutside;
 	CCPPTemplate*				pcFound;
 	CCPPSymbol*					pcClassSymbol;
 	CCPPSyntaxFunctionSuffix*	pcSuffix;
 	CCPPSyntaxFunctionSuffix*	pcOutsideSuffix;
-	CCPPSymbolKey				cKey;
+	CCPPSyntaxTemplateDeclaration*	pcHead;
+	CCPPClass*					pcClass;
 	CChars						szSignature;
 	CChars						szOutside;
 	size						i;
 	bool						bSame;
 
-	if (pcTemplate->mpcDefinition)
-	{
-		return true;
-	}
 	pcClassSymbol = pcTemplate->mpcClass->mpcTemplate ? pcTemplate->mpcClass->mpcTemplate->mpcSymbol : pcTemplate->mpcClass->mpcSymbol;
 	pcSuffix = pcTemplate->mpcDeclarator->GetFunctionSuffix();
-	cKey.Init(mpcTokeniser, mpcTree);
 	szSignature.Init();
 	if (pcSuffix)
 	{
-		cKey.GetSignature(pcSuffix, &szSignature);
+		FunctionTemplateSignature(pcTemplate->mpcDeclaration, pcTemplate->mpcDeclarator, &szSignature);
+		for (pcClass = bInstance ? NULL : TemplateClass(pcTemplate->mpcClass); pcClass; pcClass = pcClass->mpcTemplate->mpcPrimary->mbInstances ? NULL : TemplateClass(pcClass->mpcTemplate->mpcPrimary->mpcClass))
+		{
+			NameOuterParametersByPlace(pcClass->mpcTemplate->mpcDeclaration, &szSignature);
+		}
 	}
 	pcFound = NULL;
 	for (i = 0; i < mapcTemplates.NumElements(); i++)
 	{
 		pcOutside = mapcTemplates.GetPtr(i);
-		if (!pcOutside->mbMemberTemplate || pcOutside->mpcClass || (pcOutside->mpcSymbol != pcClassSymbol) || (pcOutside->mlliName != pcTemplate->mlliName))
+		if (!pcOutside->mbMemberTemplate || pcOutside->mpcClass || (pcOutside->mlliName != pcTemplate->mlliName) || (bInstance ? !(pcOutside->mpcInstance && NamesMemberOf(pcOutside->mpcInstance, pcTemplate->mpcClass)) : (pcOutside->mpcInstance || (pcOutside->mpcSymbol != pcClassSymbol) || (pcOutside->mpcMemberOf && !NamesTemplateOf(pcOutside->mpcMemberOf, pcOutside->mpcMemberOf->macpComponents.NumElements() - 1, pcOutside->mpcClassDeclaration, pcTemplate->mpcClass)))))
 		{
 			continue;
 		}
@@ -4174,11 +4526,15 @@ bool CCPPInstantiator::DefineMemberTemplate(CCPPTemplate* pcTemplate)
 		{
 			continue;
 		}
-		pcFound = pcFound ? pcFound : pcOutside;
+		pcFound = (pcFound || (bInstance && IsOverloadedMemberTemplate(pcTemplate))) ? pcFound : pcOutside;
 		szOutside.Init();
 		if (pcSuffix && pcOutsideSuffix)
 		{
-			cKey.GetSignature(pcOutsideSuffix, &szOutside);
+			FunctionTemplateSignature(pcOutside->mpcDeclaration, ((CCPPSyntaxFunctionDefinition*)pcOutside->mpcDefinition)->mpcDeclarator, &szOutside);
+			for (pcHead = pcOutside->mpcDeclaration->OuterTemplate(); pcHead; pcHead = pcHead->OuterTemplate())
+			{
+				NameOuterParametersByPlace(pcHead, &szOutside);
+			}
 		}
 		bSame = pcSuffix && pcOutsideSuffix && szOutside.Equals(&szSignature);
 		szOutside.Kill();
@@ -4189,18 +4545,29 @@ bool CCPPInstantiator::DefineMemberTemplate(CCPPTemplate* pcTemplate)
 		}
 	}
 	szSignature.Kill();
-	cKey.Kill();
+	return pcFound;
+}
 
-	if (!pcFound)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether its class has another member function template of its name.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::IsOverloadedMemberTemplate(CCPPTemplate* pcTemplate)
+{
+	CCPPTemplate*	pcOther;
+	size			i;
+
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
 	{
-		//Only declared: its instances are declarations, which only a call needs defined (CCPP65TypeChecker::Call).
-		return true;
+		pcOther = mapcTemplates.GetPtr(i);
+		if ((pcOther != pcTemplate) && pcOther->mbMemberTemplate && (pcOther->mpcClass == pcTemplate->mpcClass) && (pcOther->mlliName == pcTemplate->mlliName))
+		{
+			return true;
+		}
 	}
-	DeclaredDefaultArguments(pcTemplate->mpcDeclaration, pcTemplate->mpcDeclarator, pcFound->mpcDeclaration, ((CCPPSyntaxFunctionDefinition*)pcFound->mpcDefinition)->mpcDeclarator);
-	pcTemplate->mpcDeclaration = pcFound->mpcDeclaration;
-	pcTemplate->mpcDefinition = pcFound->mpcDefinition;
-	pcTemplate->mpcClassDeclaration = pcFound->mpcClassDeclaration;
-	return true;
+	return false;
 }
 
 
@@ -4251,8 +4618,10 @@ bool CCPPInstantiator::FindSpecifier(CCPPClass* pcClass)
 void CCPPInstantiator::AddOutsideDefinition(ECPPOutsideDefinition eKind, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxTemplateDeclaration* pcMember, CCPPSyntax* pcDefined)
 {
 	SCPPOutsideDefinition*	psDefinition;
+	bool					bInstance;
 
-	if (eKind == CPPOD_MemberClass)
+	bInstance = pcMember && (!pcDeclaration || (pcDeclaration->macpParameters.NumElements() == 0));
+	if ((eKind == CPPOD_MemberClass) && !bInstance)
 	{
 		CheckMemberClassDefinition((CCPPSyntaxClassSpecifier*)((CCPPSyntaxSimpleDeclaration*)pcDefined)->mpcSpecifiers->mpcType);
 	}
@@ -4277,11 +4646,12 @@ void CCPPInstantiator::AddOutsideDefinition(ECPPOutsideDefinition eKind, CCPPSyn
 	{
 	case CPPOD_MemberClass:
 		psDefinition->pcSpecifier = (CCPPSyntaxClassSpecifier*)psDefinition->pcSimple->mpcSpecifiers->mpcType;
+		psDefinition->pcName = psDefinition->pcSpecifier->mpcName;
 		break;
 	case CPPOD_StaticMember:
 		psDefinition->pcInit = (CCPPSyntaxInitDeclarator*)psDefinition->pcSimple->macpDeclarators.GetPtr(0);
 		psDefinition->pcName = psDefinition->pcInit->mpcDeclarator->GetName();
-		psDefinition->pcOwner = OutsideMemberNameOwner(psDefinition->pcName, pcDeclaration, true);
+		psDefinition->pcOwner = IsInMemberTemplate(psDefinition->pcName) ? NULL : OutsideMemberNameOwner(psDefinition->pcName, pcDeclaration, true);
 		if (psDefinition->pcOwner && psDefinition->pcOwner->mpcPrimary && psDefinition->pcName->mpcSymbol)
 		{
 			//A partial specialisation's member: the declarator's symbol is the name's, found in the specialisation.
@@ -4292,6 +4662,30 @@ void CCPPInstantiator::AddOutsideDefinition(ECPPOutsideDefinition eKind, CCPPSyn
 		psDefinition->pcName = MemberVariableTemplateName(psDefinition->pcSimple);
 		break;
 	}
+	psDefinition->pcInstance = bInstance ? psDefinition->pcName : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class or the declaration that defines it, as CCPPTemplate keeps it.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* SCPPOutsideDefinition::Defined(void) const
+{
+	return pcSpecifier ? (CCPPSyntax*)pcSpecifier : pcSimple;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it is of the member class template or variable template of the
+// symbol: its definition, or a specialisation.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPPOutsideDefinition::IsMemberTemplates(CCPPSymbol* pcSymbol) const
+{
+	return pcMember && pcName && (pcSymbol == (pcSpecifier ? pcSpecifier->mpcSymbol : pcName->mpcSymbol));
 }
 
 
@@ -4311,7 +4705,7 @@ void CCPPInstantiator::MemberSpecialisation(CCPPSyntaxFunctionDefinition* pcDefi
 	for (i = 0; i < mpcUnit->GetClasses()->GetClassList()->NumElements(); i++)
 	{
 		pcClass = mpcUnit->GetClasses()->GetClassList()->GetPtr(i);
-		if (pcClass->mpcTemplate && pcClass->IsComplete())
+		if ((pcClass->mpcTemplate || pcClass->mpcEnclosing) && pcClass->IsComplete())
 		{
 			SpecialiseMember(pcClass, pcDefinition);
 		}
@@ -4340,24 +4734,59 @@ void CCPPInstantiator::SpecialiseMembers(CCPPClass* pcClass)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a name's qualifier, S<char>, names the class template instance
-// pcClass: its class template, with arguments that make the same instance.
+// Whether the name is of a member of pcClass, an instance of a class
+// template or a class in one: S<char>::f, S<char>::In::f, S<char>::P<int>::f.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::QualifierIsInstance(CCPPSyntaxNameComponent* pcQualifier, CCPPClass* pcClass, CCPPSyntax* pcNode)
+bool CCPPInstantiator::NamesMemberOf(CCPPSyntaxName* pcName, CCPPClass* pcClass)
 {
-	CCPPTemplate*	pcOwner;
-	CChars			szArguments;
-	bool			bSame;
+	return NamesClass(pcName, pcName->macpComponents.NumElements() - 1, pcClass);
+}
 
-	pcOwner = pcQualifier ? GetComponentTemplate(pcQualifier) : NULL;
-	if (!pcOwner || !pcClass->mpcTemplate || (pcOwner != pcClass->mpcTemplate->mpcPrimary) || !pcQualifier->mbTemplateArguments)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the name's first uiComponents parts name pcClass.  No instance is
+// made of what they name: its class template, with arguments that make the
+// same instance, in a class that is the same.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::NamesClass(CCPPSyntaxName* pcName, size uiComponents, CCPPClass* pcClass)
+{
+	CCPPSyntaxNameComponent*	pcComponent;
+	CCPPTemplate*				pcOwner;
+	CChars						szArguments;
+	bool						bSame;
+
+	pcComponent = (uiComponents > 0) ? pcName->GetComponent(uiComponents - 1) : NULL;
+	if (!pcComponent || !pcComponent->mpcSymbol || !pcClass)
+	{
+		return false;
+	}
+	if (pcComponent->mpcSymbol->meKind == CPPSK_Typedef)
+	{
+		mpcDiagnostics->BeginSilent();
+		bSame = mpcUnit->GetNames()->GetComponentClass(pcComponent, NULL, pcName) == pcClass;
+		mpcDiagnostics->EndSilent();
+		return bSame;
+	}
+	if (!pcComponent->mbTemplateArguments)
+	{
+		if (!pcClass->mpcEnclosing)
+		{
+			return pcClass->mpcSymbol == pcComponent->mpcSymbol;
+		}
+		return !pcClass->mpcTemplate && (pcClass->mpcSymbol->mlliName == pcComponent->mpcSymbol->mlliName) && NamesClass(pcName, uiComponents - 1, pcClass->mpcEnclosing);
+	}
+
+	pcOwner = pcClass->mpcTemplate ? pcClass->mpcTemplate->mpcPrimary : NULL;
+	if (!pcOwner || (pcOwner->mpcSymbol != pcComponent->mpcSymbol) || (pcOwner->mpcClass && !NamesClass(pcName, uiComponents - 1, pcOwner->mpcClass)))
 	{
 		return false;
 	}
 	szArguments.Init();
 	mpcDiagnostics->BeginQuiet();
-	bSame = BindArguments(pcOwner->mpcDeclaration, &pcQualifier->macpTemplateArguments, NULL, &szArguments, pcNode, NULL) && szArguments.Equals(&pcClass->mszArguments);
+	bSame = BindArguments(pcOwner->mpcDeclaration, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcName, NULL) && szArguments.Equals(&pcClass->mszArguments);
 	mpcDiagnostics->EndQuiet();
 	szArguments.Kill();
 	return bSame;
@@ -4375,7 +4804,7 @@ void CCPPInstantiator::SpecialiseMember(CCPPClass* pcClass, CCPPSyntaxFunctionDe
 {
 	CCPPFunction*	pcFunction;
 
-	if (!QualifierIsInstance(pcDefinition->mpcDeclarator->GetName()->GetQualifier(), pcClass, pcDefinition))
+	if (!NamesMemberOf(pcDefinition->mpcDeclarator->GetName(), pcClass))
 	{
 		return;
 	}
@@ -4446,6 +4875,10 @@ bool CCPPInstantiator::IsOutsideMemberOf(CCPPTemplate* pcMember, CCPPClass* pcCl
 	if (!pcMember->mbMember || pcMember->mbMemberTemplate)
 	{
 		return false;
+	}
+	if (pcMember->mpcMemberOf)
+	{
+		return NamesTemplateOf(pcMember->mpcMemberOf, pcMember->mpcMemberOf->macpComponents.NumElements() - 1, pcMember->mpcDeclaration, pcClass);
 	}
 	if (pcClass->mpcTemplate)
 	{

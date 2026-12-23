@@ -478,7 +478,7 @@ bool CCPPEnums::Specialise(CCPPSyntaxEnumSpecifier* pcSpecifier)
 	{
 		return mpcDiagnostics->Error(pcSpecifier, "The enum's class isn't an instance of a class template");
 	}
-	if (pcClass->FindSpecialisedEnum(pcSpecifier->mpcSymbol->mlliName))
+	if (pcClass->FindSpecialised(pcSpecifier->mpcSymbol->mlliName))
 	{
 		return mpcDiagnostics->Error(pcSpecifier, "The enum is defined twice");
 	}
@@ -500,7 +500,7 @@ bool CCPPEnums::Specialise(CCPPSyntaxEnumSpecifier* pcSpecifier)
 	FixedEnumerators(pcSpecifier, psBase);
 	ForgetEnumeratorBodyTypes(pcSpecifier);
 	mcSpecialised.Put(pcSpecifier->mpcSymbol, &psType);
-	pcClass->mapcSpecialisedEnums.Add(pcSpecifier->mpcSymbol);
+	pcClass->mapcSpecialised.Add(pcSpecifier->mpcSymbol);
 	return CheckEnumerators(pcSpecifier);
 }
 
@@ -515,7 +515,7 @@ CCPPSymbol* CCPPEnums::Definition(SCPP65Type* psEnum)
 {
 	CCPPSymbol*	pcSpecialised;
 
-	pcSpecialised = psEnum->pcEnumClass ? psEnum->pcEnumClass->FindSpecialisedEnum(psEnum->pcEnum->mlliName) : NULL;
+	pcSpecialised = psEnum->pcEnumClass ? psEnum->pcEnumClass->FindSpecialised(psEnum->pcEnum->mlliName) : NULL;
 	return pcSpecialised ? pcSpecialised : psEnum->pcEnum;
 }
 

@@ -38,6 +38,7 @@ public:
 	void					PrettyPrint(CChars* pszDest, int iDepth) override;
 	void					VisitFields(CCPPSyntaxFields* pcFields) override;
 	CCPPSymbol*				ParameterSymbol(size uiParameter);
+	CCPPSyntaxTemplateDeclaration*	OuterTemplate(void);
 };
 
 

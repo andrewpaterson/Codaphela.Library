@@ -127,17 +127,21 @@ CCPPClass* CCPPClasses::NewClass(CCPPSymbol* pcSymbol, int64 lliName)
 // template arguments: the instance's (pcEnclosing) that is given or that the
 // bindings in use are of (EnclosingInstance).  [temp.mem.class]  A local
 // class in a template is each instance's of its function, with the
-// function's bindings (CCPPClosures::LocalBindings).  [temp.inst] 1
+// function's bindings (CCPPClosures::LocalBindings).  [temp.inst] 1  An
+// instance whose member class is an explicit specialisation has that.
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPClass* CCPPClasses::GetClass(CCPPSymbol* pcSymbol, CCPPSyntax* pcNode, CCPPClass* pcEnclosing)
 {
 	CCPPClass*				pcClass;
+	CCPPSymbol*				pcSpecialised;
 	CCPPTemplateArguments*	pcLocalBindings;
 	bool					bLocal;
 	size					i;
 
 	pcEnclosing = pcEnclosing ? pcEnclosing : mpcUnit->GetNames()->EnclosingInstance(pcSymbol);
+	pcSpecialised = pcEnclosing ? pcEnclosing->FindSpecialised(pcSymbol->mlliName) : NULL;
+	pcSymbol = pcSpecialised ? pcSpecialised : pcSymbol;
 	bLocal = false;
 	pcLocalBindings = pcEnclosing ? NULL : mpcUnit->GetClosures()->LocalBindings(pcSymbol, &bLocal);
 	for (i = 0; i < mapcClasses.NumElements(); i++)
@@ -164,6 +168,69 @@ CCPPClass* CCPPClasses::GetClass(CCPPSymbol* pcSymbol, CCPPSyntax* pcNode, CCPPC
 		pcClass->mpcLocalFunction = mpcUnit->GetClosures()->LocalFunction(pcSymbol->mpcDeclaration);
 	}
 	return pcClass;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class a class definition defines, which has it from now on.  In a
+// class template's instance whose member class is an explicit
+// specialisation, that class, which has its own.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPClasses::DefinedClass(CCPPSyntaxClassSpecifier* pcSpecifier, CCPPSyntax* pcNode)
+{
+	CCPPClass*	pcClass;
+
+	pcClass = GetClass(pcSpecifier->mpcSymbol, pcNode);
+	if (!pcClass->mpcSpecifier && (pcClass->mpcSymbol == pcSpecifier->mpcSymbol))
+	{
+		pcClass->mpcSpecifier = pcSpecifier;
+	}
+	return pcClass;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// template<> struct A<int>::X { ... };: A<int>'s X is this class, not the
+// one its class template has.  It has a symbol of its own that the parser
+// finds in no lookup (CCPPClass::FindSpecialised gives it).
+// [temp.expl.spec] 1, 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClasses::Specialise(CCPPSyntaxClassSpecifier* pcSpecifier)
+{
+	CCPPClass*	pcEnclosing;
+	CCPPClass*	pcDeclaring;
+	CCPPClass*	pcClass;
+	CCPPSymbol*	pcMember;
+	int64		lliName;
+
+	lliName = pcSpecifier->mpcSymbol->mlliName;
+	pcEnclosing = mpcUnit->GetNames()->NameQualifierClass(pcSpecifier->mpcName, pcSpecifier);
+	if (!pcEnclosing || !pcEnclosing->mpcBindings)
+	{
+		return mpcDiagnostics->Error(pcSpecifier, "The class it is a member of isn't an instance of a class template");
+	}
+	if (pcEnclosing->FindSpecialised(lliName))
+	{
+		return mpcDiagnostics->Error(pcSpecifier, "The class is defined twice");
+	}
+	pcMember = mpcUnit->GetInstantiator()->FindSpecifier(pcEnclosing) ? pcEnclosing->FindMemberSymbol(lliName, CPPSK_Class, &pcDeclaring) : NULL;
+	if (!pcMember || (pcDeclaring != pcEnclosing))
+	{
+		return mpcDiagnostics->Error(pcSpecifier, "The qualified name is of nothing its namespace or class declares");
+	}
+	pcClass = GetClass(pcMember, pcSpecifier, pcEnclosing);
+	if (pcClass->IsComplete() || pcClass->IsBeingMade())
+	{
+		return mpcDiagnostics->Error(pcSpecifier, "The explicit specialisation follows a use of the instance it is of");
+	}
+	pcClass->mpcSymbol = pcSpecifier->mpcSymbol;
+	pcClass->mpcSpecifier = pcSpecifier;
+	pcEnclosing->mapcSpecialised.Add(pcSpecifier->mpcSymbol);
+	return mpcUnit->ClassStaticAsserts(pcSpecifier) && CheckVirtSpecifiers(pcSpecifier);
 }
 
 
@@ -520,7 +587,7 @@ bool CCPPClasses::LayoutClass(CCPPClass* pcClass)
 	}
 
 	//Its members a template<> definition specialises for it.
-	if (pcClass->mpcTemplate)
+	if (pcClass->mpcTemplate || pcClass->mpcEnclosing)
 	{
 		mpcUnit->GetInstantiator()->SpecialiseMembers(pcClass);
 	}
@@ -719,7 +786,7 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 			}
 			if (pcClassSpecifier->mpcSymbol)
 			{
-				GetClass(pcClassSpecifier->mpcSymbol, pcMember)->mpcSpecifier = pcClassSpecifier;
+				DefinedClass(pcClassSpecifier, pcMember);
 			}
 			else if (pcDeclaration->macpDeclarators.NumElements() == 0)
 			{

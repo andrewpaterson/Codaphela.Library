@@ -849,11 +849,7 @@ SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers,
 		{
 			//The class is laid out when it is first needed whole.
 			pcClassSpecifier = (CCPPSyntaxClassSpecifier*)pcType;
-			pcClass = pcClassSpecifier->mpcSymbol ? mpcUnit->GetClasses()->GetClass(pcClassSpecifier->mpcSymbol, pcNode) : mpcUnit->GetClasses()->GetUnnamedClass(pcClassSpecifier);
-			if (!pcClass->mpcSpecifier)
-			{
-				pcClass->mpcSpecifier = pcClassSpecifier;
-			}
+			pcClass = pcClassSpecifier->mpcSymbol ? mpcUnit->GetClasses()->DefinedClass(pcClassSpecifier, pcNode) : mpcUnit->GetClasses()->GetUnnamedClass(pcClassSpecifier);
 			return pcClass->mpsType;
 		}
 		if (pcType->GetKind() == CPPS_ElaboratedTypeSpecifier)

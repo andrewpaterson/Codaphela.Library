@@ -81,7 +81,7 @@ CCPPClass* CCPPNames::GetNameClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
 			return (psType && psType->IsClass()) ? psType->pcClass : NULL;
 		}
 	}
-	if (pcSymbol && (pcSymbol->meKind == CPPSK_Class) && pcName->IsQualifiedByInstance())
+	if (pcSymbol && (pcSymbol->meKind == CPPSK_Class) && pcName->IsQualifiedByClass())
 	{
 		//P<char>::Inner: that instance's member class.  [temp.mem.class]
 		mpcDiagnostics->BeginSilent();
@@ -694,7 +694,7 @@ CCPPSymbol* CCPPNames::NamedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNod
 	pcClass = pcEnum ? QualifyingClass(pcName, pcNode) : NULL;
 	pcClass = (pcClass || !pcEnum || pcName->IsQualified()) ? pcClass : EnclosingInstance(pcEnum);
 	pcFound = pcClass ? pcClass->FindMemberSymbol(pcEnum->mlliName, CPPSK_Enum, &pcClass) : NULL;
-	if (!pcFound || (pcFound == pcEnum) || (pcFound->meKind != CPPSK_Enum) || !pcClass->FindSpecialisedEnum(pcEnum->mlliName))
+	if (!pcFound || (pcFound == pcEnum) || (pcFound->meKind != CPPSK_Enum) || !pcClass->FindSpecialised(pcEnum->mlliName))
 	{
 		return pcSymbol;
 	}
@@ -721,7 +721,7 @@ CCPPSymbol* CCPPNames::BaseEnumerator(CCPPSyntaxName* pcName, CCPPClass** ppcCla
 	for (pcClass = SurroundingClass(&pcNode); pcClass; pcClass = SurroundingClass(&pcNode))
 	{
 		pcSymbol = pcClass->mpcTemplate ? NULL : pcClass->FindMemberSymbol(mpcUnit->GetComponentName(pcName->GetLast()), CPPSK_Enumerator, ppcClass);
-		if (pcSymbol && pcSymbol->mpcScope->mpcOwner && ((*ppcClass)->FindSpecialisedEnum(pcSymbol->mpcScope->mpcOwner->mlliName) == pcSymbol->mpcScope->mpcOwner))
+		if (pcSymbol && pcSymbol->mpcScope->mpcOwner && ((*ppcClass)->FindSpecialised(pcSymbol->mpcScope->mpcOwner->mlliName) == pcSymbol->mpcScope->mpcOwner))
 		{
 			return pcSymbol;
 		}
