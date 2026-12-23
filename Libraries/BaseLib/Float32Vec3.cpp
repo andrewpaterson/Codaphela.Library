@@ -308,26 +308,42 @@ SFloat32Vec3* Float32Vec3Lerp(SFloat32Vec3 *psOut, const SFloat32Vec3 *psV1, con
 
 //////////////////////////////////////////////////////////////////////////
 //
+// psOut may be psV.
 //
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec3* Float32Vec3TransformCoord(SFloat32Vec3 *psOut, SFloat32Vec3* psV, SFloat4x4* psMat)
 {
-	psOut->x = psV->x * psMat->x.x + psV->y * psMat->y.x + psV->z * psMat->z.x + 1.0f * psMat->pos.x;
-	psOut->y = psV->x * psMat->x.y + psV->y * psMat->y.y + psV->z * psMat->z.y + 1.0f * psMat->pos.y;
-	psOut->z = psV->x * psMat->x.z + psV->y * psMat->y.z + psV->z * psMat->z.z + 1.0f * psMat->pos.z;
+	float32	x;
+	float32	y;
+	float32	z;
+
+	x = psV->x;
+	y = psV->y;
+	z = psV->z;
+	psOut->x = x * psMat->x.x + y * psMat->y.x + z * psMat->z.x + 1.0f * psMat->pos.x;
+	psOut->y = x * psMat->x.y + y * psMat->y.y + z * psMat->z.y + 1.0f * psMat->pos.y;
+	psOut->z = x * psMat->x.z + y * psMat->y.z + z * psMat->z.z + 1.0f * psMat->pos.z;
 	return psOut;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// psOut may be psV.
 //
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec3* Float32Vec3TransformNormal(SFloat32Vec3 *psOut, SFloat32Vec3* psV, SFloat4x4* psMat)
 {
-	psOut->x = psV->x * psMat->x.x + psV->y * psMat->y.x + psV->z * psMat->z.x;
-	psOut->y = psV->x * psMat->x.y + psV->y * psMat->y.y + psV->z * psMat->z.y;
-	psOut->z = psV->x * psMat->x.z + psV->y * psMat->y.z + psV->z * psMat->z.z;
+	float32	x;
+	float32	y;
+	float32	z;
+
+	x = psV->x;
+	y = psV->y;
+	z = psV->z;
+	psOut->x = x * psMat->x.x + y * psMat->y.x + z * psMat->z.x;
+	psOut->y = x * psMat->x.y + y * psMat->y.y + z * psMat->z.y;
+	psOut->z = x * psMat->x.z + y * psMat->y.z + z * psMat->z.z;
 	return psOut;
 }
 

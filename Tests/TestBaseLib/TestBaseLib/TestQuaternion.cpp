@@ -157,6 +157,36 @@ void TestQuaternionDecompose(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A matrix of three axes and a position takes each axis's unit to it,
+// and the origin to the position.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloat4x4OfAxes(void)
+{
+	SFloat4x4		sMatrix;
+	SFloat32Vec3	sX;
+	SFloat32Vec3	sY;
+	SFloat32Vec3	sZ;
+	SFloat32Vec3	sPosition;
+	SFloat32Vec3	sPoint;
+
+	sX.Init(1, 2, 3);
+	sY.Init(4, 5, 6);
+	sZ.Init(7, 8, 10);
+	sPosition.Init(-1, -2, -3);
+	sMatrix.Init(&sX, &sY, &sZ, &sPosition);
+	sPoint.Init(0, 0, 0);
+	Float32Vec3TransformCoord(&sPoint, &sPoint, &sMatrix);
+	AssertFloat3(sPosition, &sPoint, 4);
+	sPoint.Init(1, 1, 1);
+	Float32Vec3TransformCoord(&sPoint, &sPoint, &sMatrix);
+	AssertFloat3(SFloat32Vec3(11, 13, 16), &sPoint, 4);
+	AssertFloat(-3, sMatrix.Determinant(), 4);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestQuaternion(void)
@@ -166,6 +196,7 @@ void TestQuaternion(void)
 	TestQuaternionRotation();
 	TestQuaternionSlerp();
 	TestQuaternionDecompose();
+	TestFloat4x4OfAxes();
 
 	TestStatistics();
 }

@@ -71,10 +71,10 @@ void SFloat4x4::Identity(void)
 void SFloat4x4::Init(SFloat32Vec3* psX, SFloat32Vec3* psY, SFloat32Vec3* psZ, SFloat32Vec3* psP)
 {
 	//Optimise me later!
-	x.Init(psX->x, psX->y, psX->y, 0.0f);
-	y.Init(psY->x, psY->y, psY->y, 0.0f);
-	z.Init(psZ->x, psZ->y, psZ->y, 0.0f);
-	pos.Init(psP->x, psP->y, psP->y, 0.0f);
+	x.Init(psX->x, psX->y, psX->z, 0.0f);
+	y.Init(psY->x, psY->y, psY->z, 0.0f);
+	z.Init(psZ->x, psZ->y, psZ->z, 0.0f);
+	pos.Init(psP->x, psP->y, psP->z, 1.0f);
 }
 
 

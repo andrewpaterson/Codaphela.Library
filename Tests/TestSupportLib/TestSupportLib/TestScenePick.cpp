@@ -101,6 +101,7 @@ void TestScenePickRigid(void)
 	SFloat32Vec3		sOrigin;
 	SFloat32Vec3		sDirection;
 	SFloat4x4			sMatrix;
+	SFloat4x4			sTurn;
 	SScenePickHit		sHit;
 
 	pScene = OPMalloc<CScene>();
@@ -162,6 +163,25 @@ void TestScenePickRigid(void)
 	AssertTrue(TestScenePickRay(pPick, 5, -1, 100, &sHit));
 	AssertTrue(sHit.pcInstance == &pSmall);
 	AssertFloat(4.0f, sHit.sHit.fDistance, 4);
+
+	//One turned about each axis, twice the size, is met where the ray meets its plane, whose middle is where it's placed.
+	pSmall->Hide();
+	Float4x4RotationX(&sMatrix, 0.4f);
+	Float4x4RotationY(&sTurn, 0.3f);
+	Float4x4Multiply(&sMatrix, &sMatrix, &sTurn);
+	Float4x4RotationZ(&sTurn, 0.7f);
+	Float4x4Multiply(&sMatrix, &sMatrix, &sTurn);
+	sMatrix.x *= 2.0f;
+	sMatrix.y *= 2.0f;
+	sMatrix.z *= 2.0f;
+	sMatrix.pos.Init(0.3f, 0.1f, -2, 1);
+	pLow = TestScenePickPlace(pScene, pSquare, &sMatrix);
+	pScene->UpdateConnections();
+	AssertTrue(TestScenePickRay(pPick, 5, -1, 100, &sHit));
+	AssertTrue(sHit.pcInstance == &pLow);
+	AssertFloat(0.2f, sHit.sPoint.x, 4);
+	AssertFloat(0.3f, sHit.sPoint.y, 4);
+	AssertFloat(-2.0f - ((0.2f - 0.3f) * sMatrix.z.x + (0.3f - 0.1f) * sMatrix.z.y) / sMatrix.z.z, sHit.sPoint.z, 4);
 }
 
 
