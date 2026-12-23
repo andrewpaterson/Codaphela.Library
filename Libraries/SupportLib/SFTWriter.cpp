@@ -597,8 +597,9 @@ bool SaveSFTContainer(Ptr<CArrayImageCel> pImageCels, CFileBasic* pcDiskBasic)
 	sContainer.Init((uint16)uiNumCels);
 	if (!sContainer.Write(pcDiskBasic))
 	{
-		pcDiskBasic->Close();
-		pcDiskBasic->Kill();
+		//The file is the caller's, which closes and kills it.
+		cMap.Kill();
+		aConveted.Kill();
 		return false;
 	}
 

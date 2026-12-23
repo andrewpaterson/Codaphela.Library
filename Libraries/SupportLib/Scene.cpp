@@ -472,9 +472,12 @@ bool CSceneFileLoad::ReadImages(CWorkProgress* pcProgress)
 		ReturnOnFalse(mcReader.BeginImage(i));
 		szName.Init();
 		szChannels.Init();
-		ReturnOnFalse(mcReader.ReadName(&szName));
-		ReturnOnFalse(mcReader.ReadImageSize(&iWidth, &iHeight));
-		ReturnOnFalse(mcReader.ReadChannels(&szChannels));
+		if (!mcReader.ReadName(&szName) || !mcReader.ReadImageSize(&iWidth, &iHeight) || !mcReader.ReadChannels(&szChannels))
+		{
+			szChannels.Kill();
+			szName.Kill();
+			return false;
+		}
 
 		if (szChannels.Equals(SCENE_IMAGE_RGBA))
 		{
@@ -495,8 +498,12 @@ bool CSceneFileLoad::ReadImages(CWorkProgress* pcProgress)
 			szName.Kill();
 			return false;
 		}
-		ReturnOnFalse(mcReader.ReadPixels((uint8*)pImage->GetData()));
-		ReturnOnFalse(mcReader.End());
+		if (!mcReader.ReadPixels((uint8*)pImage->GetData()) || !mcReader.End())
+		{
+			szChannels.Kill();
+			szName.Kill();
+			return false;
+		}
 
 		mapImages.Add(pImage);
 		maszImageNames.Add(szName.Text());
