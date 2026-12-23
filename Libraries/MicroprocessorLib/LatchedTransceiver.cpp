@@ -178,25 +178,9 @@ void CLatchedTransceiver::WriteWay(CTimeline* pcTimeline, size uiWay)
 //////////////////////////////////////////////////////////////////////////
 void CLatchedTransceiver::TakeData(CTimeline* pcTimeline, size uiWay)
 {
-	CGroupPins*		pcPins;
-	size			i;
-	uint32			uiValue;
-	STraceValue		sValue;
+	uint32	uiValue;
 
-	pcPins = GetGroupPins();
-	uiValue = mauiValues[uiWay];
-	for (i = 0; i < pcPins->GetBitCount(LTR_A); i++)
-	{
-		sValue = pcPins->GetPin(gasLatchedTransceiverWays[uiWay].uiFrom, 0, i)->Read(pcTimeline);
-		if (sValue.IsHigh())
-		{
-			uiValue |= 1 << i;
-		}
-		else if (sValue.IsLow())
-		{
-			uiValue &= ~(1 << i);
-		}
-	}
+	uiValue = GetGroupPins()->ReadHeldBits(pcTimeline, gasLatchedTransceiverWays[uiWay].uiFrom, 0, mauiValues[uiWay]);
 	if ((uiValue != mauiValues[uiWay]) || mabUnset[uiWay])
 	{
 		mauiValues[uiWay] = uiValue;

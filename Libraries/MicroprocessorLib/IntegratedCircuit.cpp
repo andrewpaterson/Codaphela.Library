@@ -180,6 +180,7 @@ void CIntegratedCircuit::VccChanged(CTimeline* pcTimeline, float32 fOldVcc)
 // again at the new VCC and read their traces at its thresholds.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: both go over the logic ports, all this shares with RemoveAllEvents.
 void CIntegratedCircuit::SupplyChanged(CTimeline* pcTimeline, CPowerInPort* pcSupply, float32 fOldVcc)
 {
 	size	i;

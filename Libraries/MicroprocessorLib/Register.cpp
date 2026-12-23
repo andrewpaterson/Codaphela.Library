@@ -216,9 +216,7 @@ void CRegister::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 void CRegister::TakeData(CTimeline* pcTimeline, size uiGroup)
 {
 	CGroupPins*		pcPins;
-	size			i;
 	uint32			uiValue;
-	STraceValue		sValue;
 
 	pcPins = GetGroupPins();
 	if (mbMasterReset && pcPins->IsLow(pcTimeline, RR_MasterReset, uiGroup))
@@ -226,19 +224,7 @@ void CRegister::TakeData(CTimeline* pcTimeline, size uiGroup)
 		return;
 	}
 
-	uiValue = mauiValues[uiGroup];
-	for (i = 0; i < pcPins->GetBitCount(RR_Data); i++)
-	{
-		sValue = pcPins->GetPin(RR_Data, uiGroup, i)->Read(pcTimeline);
-		if (sValue.IsHigh())
-		{
-			uiValue |= 1 << i;
-		}
-		else if (sValue.IsLow())
-		{
-			uiValue &= ~(1 << i);
-		}
-	}
+	uiValue = pcPins->ReadHeldBits(pcTimeline, RR_Data, uiGroup, mauiValues[uiGroup]);
 	if ((uiValue != mauiValues[uiGroup]) || mabUnset[uiGroup])
 	{
 		mauiValues[uiGroup] = uiValue;

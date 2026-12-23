@@ -76,6 +76,7 @@ public:
 			bool				FindPin(CLogicPort* pcPort, size* puiRole, size* puiGroup, size* puiBit);
 
 			uint32				ReadBits(CTimeline* pcTimeline, size uiRole, size uiGroup, bool* pbAllDriven);
+			uint32				ReadHeldBits(CTimeline* pcTimeline, size uiRole, size uiGroup, uint32 uiHeld);
 			void				WriteBits(CTimeline* pcTimeline, size uiRole, size uiGroup, uint32 uiValue);
 			void				WriteImpedance(CTimeline* pcTimeline, size uiRole, size uiGroup);
 			void				WriteHalf(CTimeline* pcTimeline, size uiRole, size uiGroup);

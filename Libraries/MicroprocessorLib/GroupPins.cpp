@@ -215,6 +215,33 @@ uint32 CGroupPins::ReadBits(CTimeline* pcTimeline, size uiRole, size uiGroup, bo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The group's bits of the role, as something that holds uiHeld takes them: a
+// bit that's neither high nor low stays as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CGroupPins::ReadHeldBits(CTimeline* pcTimeline, size uiRole, size uiGroup, uint32 uiHeld)
+{
+	size			i;
+	STraceValue		sValue;
+
+	for (i = 0; i < GetBitCount(uiRole); i++)
+	{
+		sValue = GetPin(uiRole, uiGroup, i)->Read(pcTimeline);
+		if (sValue.IsHigh())
+		{
+			uiHeld |= 1 << i;
+		}
+		else if (sValue.IsLow())
+		{
+			uiHeld &= ~(1 << i);
+		}
+	}
+	return uiHeld;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CGroupPins::WriteBits(CTimeline* pcTimeline, size uiRole, size uiGroup, uint32 uiValue)
