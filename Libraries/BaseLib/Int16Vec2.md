@@ -8,8 +8,8 @@ use it.
 It is 4 bytes and has no type number, so [`gcDataTypesIO`] doesn't know it.  [`NAMED_CLASS`] gives it StaticClassName
 and ClassName, which return "SInt16Vec2", and ClassSize, which returns its size; those three have no sections.
 
-What to know of the template's members for this type: `/` and `/=` give all zeros for any divisor but 1 and -1 (the
-bug is the template's); [`SVec2::Magnitude`] wraps when the length passes 32,767.
+What to know of the template's members for this type: `/` and `/=` divide each element, the fraction cut off towards
+zero; [`SVec2::Magnitude`] wraps when the length passes 32,767.
 
 The functions beside the struct have no sections, so what matters about each is here.  Each takes where to put its
 answer first and returns that, unless its line says otherwise:

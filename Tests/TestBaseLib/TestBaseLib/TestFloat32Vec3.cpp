@@ -1,4 +1,5 @@
 #include "BaseLib/Float32Vec3.h"
+#include "BaseLib/GeometricTypes.h"
 #include "TestLib/Assert.h"
 
 
@@ -56,6 +57,26 @@ void TestFloat32Vec3Magnitude(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestFloat32Vec3GetIndex(void)
+{
+	struct SPoint
+	{
+		SFloat32Vec3	sPosition;
+		float32			fOther;
+	};
+	SFloat32Vec3	asVecs[15];
+	SPoint			asPoints[15];
+
+	AssertInt(14, GetIndex(asVecs, sizeof(SFloat32Vec3), &asVecs[14]));
+	AssertInt(0, GetIndex(asVecs, sizeof(SFloat32Vec3), asVecs));
+	AssertInt(13, GetIndex(&asPoints[0].sPosition, sizeof(SPoint), &asPoints[13].sPosition));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestFloat32Vec3(void)
 {
 	BeginTests();
@@ -64,6 +85,7 @@ void TestFloat32Vec3(void)
 	TestFloat32Vec3Add();
 	TestFloat32Vec3Print();
 	TestFloat32Vec3Magnitude();
+	TestFloat32Vec3GetIndex();
 
 	NumberKill();
 	TestStatistics();

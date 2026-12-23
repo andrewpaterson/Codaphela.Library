@@ -134,7 +134,7 @@ uint32 SetByte(uint8 c, uint16 uiPos)
 	uint32 uiC;
 
 	uiC = c;
-	uiPos <<= 8;
+	uiPos *= 8;
 	uiC <<= uiPos;
 	return uiC;
 }
@@ -707,54 +707,23 @@ size FindFirstSetBit(uint64 uiBits) noexcept
 //////////////////////////////////////////////////////////////////////////
 size FindNextSetBit(void* pvArray, size iArraySize, size iStartBit)
 {
-	size	i;
-	size	iRemainder;
-	size	iStart;
-	uint8	c;
 	size	iResult;
-	size	iStop;
-	size	ij;
-	size	iStartEight;
 
-	iRemainder = iStartBit % 8;
-	iStart = iStartBit / 8;
-
-	if (iRemainder != 0)
+	while ((iStartBit < iArraySize) && ((iStartBit % 8) != 0))
 	{
-		iStop = iArraySize < 8 ? iArraySize : 8;
-
-		c = ((uint8*)pvArray)[iStart];
-		ij = iStart * 8;
-		uint8 ucCmp = 1 << iRemainder;
-
-		for (i = iRemainder; i < iStop; i++)
+		if (GetBit(iStartBit, pvArray))
 		{
-			if ((c & ucCmp))
-				return ij + i;
-			ucCmp <<= 1;
+			return iStartBit;
 		}
-
-		iStartEight = iStart * 8 + 8;
-		if (iStartEight < iArraySize)
-		{
-			iResult = FindFirstSetBit(&((uint8*)pvArray)[iStart + 1], iArraySize - iStartEight);
-			if (iResult != ARRAY_ELEMENT_NOT_FOUND)
-			{
-				return iResult + iStartEight;
-			}
-		}
+		iStartBit++;
+	}
+	if (iStartBit >= iArraySize)
+	{
 		return ARRAY_ELEMENT_NOT_FOUND;
 	}
-	else
-	{
-		iStartEight = iStartBit;
-		iResult = FindFirstSetBit(&((uint8*)pvArray)[iStart], iArraySize - iStartEight);
-		if (iResult != ARRAY_ELEMENT_NOT_FOUND)
-		{
-			return iResult + iStartEight;
-		}
-		return iResult;
-	}
+
+	iResult = FindFirstSetBit(&((uint8*)pvArray)[iStartBit / 8], iArraySize - iStartBit);
+	return (iResult == ARRAY_ELEMENT_NOT_FOUND) ? iResult : iResult + iStartBit;
 }
 
 
@@ -765,56 +734,23 @@ size FindNextSetBit(void* pvArray, size iArraySize, size iStartBit)
 //////////////////////////////////////////////////////////////////////////
 size FindNextClearBit(void* pvArray, size iArraySize, size iStartBit)
 {
-	size	i;
-	size	iRemainder;
-	size	iStart;
-	uint8	c;
 	size	iResult;
-	size	iStop;
-	size	ij;
-	size	iStartEight;
 
-	iRemainder = iStartBit % 8;
-	iStart = iStartBit / 8;
-
-	if (iRemainder != 0)
+	while ((iStartBit < iArraySize) && ((iStartBit % 8) != 0))
 	{
-		iStop = iArraySize < 8 ? iArraySize : 8;
-
-		c = ((uint8*)pvArray)[iStart];
-		ij = iStart * 8;
-		uint8 ucCmp = 1 << iRemainder;
-
-		for (i = iRemainder; i < iStop; i++)
+		if (!GetBit(iStartBit, pvArray))
 		{
-			if (!(c & ucCmp))
-			{
-				return ij + i;
-			}
-			ucCmp <<= 1;
+			return iStartBit;
 		}
-
-		iStartEight = iStart * 8 + 8;
-		if (iStartEight < iArraySize)
-		{
-			iResult = FindFirstClearBit(&((uint8*)pvArray)[iStart + 1], iArraySize - iStartEight);
-			if (iResult != ARRAY_ELEMENT_NOT_FOUND)
-			{
-				return iResult + iStartEight;
-			}
-		}
+		iStartBit++;
+	}
+	if (iStartBit >= iArraySize)
+	{
 		return ARRAY_ELEMENT_NOT_FOUND;
 	}
-	else
-	{
-		iStartEight = iStartBit;
-		iResult = FindFirstClearBit(&((uint8*)pvArray)[iStart], iArraySize - iStartEight);
-		if (iResult != ARRAY_ELEMENT_NOT_FOUND)
-		{
-			return iResult + iStartEight;
-		}
-		return iResult;
-	}
+
+	iResult = FindFirstClearBit(&((uint8*)pvArray)[iStartBit / 8], iArraySize - iStartBit);
+	return (iResult == ARRAY_ELEMENT_NOT_FOUND) ? iResult : iResult + iStartBit;
 }
 
 
@@ -1470,15 +1406,7 @@ int CompareByte(const void* pv1, const void* pv2)
 //////////////////////////////////////////////////////////////////////////
 int CompareByteReverse(const void* pv1, const void* pv2)
 {
-	if ((*((int16*)pv1)) < (*((int16*)pv2)))
-	{
-		return 1;
-	}
-	if ((*((int16*)pv1)) > (*((int16*)pv2)))
-	{
-		return -1;
-	}
-	return 0;
+	return CompareByte(pv2, pv1);
 }
 
 

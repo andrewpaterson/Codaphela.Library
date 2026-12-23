@@ -307,28 +307,46 @@ SFloat64Vec4* Float64Vec4Lerp(SFloat64Vec4 *psOut, const SFloat64Vec4 *psV1, con
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// psOut may be psV.
+//
 //////////////////////////////////////////////////////////////////////////
 SFloat64Vec4* Float64Vec4TransformCoord(SFloat64Vec4* psOut, SFloat64Vec4* psV, SDouble4x4* psMat)
 {
-	psOut->x = psV->x * psMat->x.x + psV->y * psMat->y.x + psV->z * psMat->z.x + psV->w * psMat->pos.x;
-	psOut->y = psV->x * psMat->x.y + psV->y * psMat->y.y + psV->z * psMat->z.y + psV->w * psMat->pos.y;
-	psOut->z = psV->x * psMat->x.z + psV->y * psMat->y.z + psV->z * psMat->z.z + psV->w * psMat->pos.z;
-	psOut->w = psV->x * psMat->x.w + psV->y * psMat->y.w + psV->z * psMat->z.w + psV->w * psMat->pos.w;
+	float64	x;
+	float64	y;
+	float64	z;
+	float64	w;
+
+	x = psV->x;
+	y = psV->y;
+	z = psV->z;
+	w = psV->w;
+	psOut->x = x * psMat->x.x + y * psMat->y.x + z * psMat->z.x + w * psMat->pos.x;
+	psOut->y = x * psMat->x.y + y * psMat->y.y + z * psMat->z.y + w * psMat->pos.y;
+	psOut->z = x * psMat->x.z + y * psMat->y.z + z * psMat->z.z + w * psMat->pos.z;
+	psOut->w = x * psMat->x.w + y * psMat->y.w + z * psMat->z.w + w * psMat->pos.w;
 	return psOut;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// psOut may be psV.
+//
 //////////////////////////////////////////////////////////////////////////
 SFloat64Vec4* Float64Vec4TransformNormal(SFloat64Vec4* psOut, SFloat64Vec4* psV, SDouble4x4* psMat)
 {
-	psOut->x = psV->x * psMat->x.x + psV->y * psMat->y.x + psV->z * psMat->z.x;
-	psOut->y = psV->x * psMat->x.y + psV->y * psMat->y.y + psV->z * psMat->z.y;
-	psOut->z = psV->x * psMat->x.z + psV->y * psMat->y.z + psV->z * psMat->z.z;
+	float64	x;
+	float64	y;
+	float64	z;
+
+	x = psV->x;
+	y = psV->y;
+	z = psV->z;
+	psOut->x = x * psMat->x.x + y * psMat->y.x + z * psMat->z.x;
+	psOut->y = x * psMat->x.y + y * psMat->y.y + z * psMat->z.y;
+	psOut->z = x * psMat->x.z + y * psMat->y.z + z * psMat->z.z;
 	psOut->w = 0.0f;
 	return psOut;
 }

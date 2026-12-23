@@ -57,6 +57,21 @@ void TestIntVec4Magnitude(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestIntVec4Divide(void)
+{
+	SIntVec4	sVec;
+
+	sVec.Init(60, -90, 7, 1000);
+	AssertTrue((sVec / 30) == SIntVec4(2, -3, 0, 33));
+	sVec /= 30;
+	AssertTrue(sVec == SIntVec4(2, -3, 0, 33));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestIntVec4(void)
 {
 	BeginTests();
@@ -65,6 +80,7 @@ void TestIntVec4(void)
 	TestIntVec4Add();
 	TestIntVec4Print();
 	TestIntVec4Magnitude();
+	TestIntVec4Divide();
 
 	NumberKill();
 	TestStatistics();

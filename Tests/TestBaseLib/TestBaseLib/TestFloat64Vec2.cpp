@@ -1,4 +1,5 @@
 #include "BaseLib/Float64Vec2.h"
+#include "BaseLib/Float4x4.h"
 #include "TestLib/Assert.h"
 
 
@@ -55,6 +56,35 @@ void TestFloat64Vec2Magnitude(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestFloat64Vec2TransformInPlace(void)
+{
+	SFloat64Vec2	sVec;
+	SFloat4x4	sMatrix;
+
+	//A quarter turn about z, then (10, 20, 30) along.
+	Float4x4Identity(&sMatrix);
+	sMatrix.x.x = 0.0f;
+	sMatrix.x.y = 1.0f;
+	sMatrix.y.x = -1.0f;
+	sMatrix.y.y = 0.0f;
+	sMatrix.pos.x = 10.0f;
+	sMatrix.pos.y = 20.0f;
+	sMatrix.pos.z = 30.0f;
+
+	sVec.Init(1.0f, 2.0f);
+	Float64Vec2TransformCoord(&sVec, &sVec, &sMatrix);
+	AssertTrue(sVec == SFloat64Vec2(8.0f, 21.0f));
+
+	sVec.Init(1.0f, 2.0f);
+	Float64Vec2TransformNormal(&sVec, &sVec, &sMatrix);
+	AssertTrue(sVec == SFloat64Vec2(-2.0f, 1.0f));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestFloat64Vec2(void)
 {
 	BeginTests();
@@ -63,6 +93,7 @@ void TestFloat64Vec2(void)
 	TestFloat64Vec2Add();
 	TestFloat64Vec2Print();
 	TestFloat64Vec2Magnitude();
+	TestFloat64Vec2TransformInPlace();
 
 	NumberKill();
 	TestStatistics();

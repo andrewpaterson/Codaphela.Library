@@ -19,12 +19,11 @@ The operators have no sections of their own, so they are described here:
   between two vectors return the sum or the difference as a new vector.
 - `*=` multiplies both elements by a number, and `*` returns that as a new vector.  A function beside the template
   takes the number first, so `2.0f * sVector` works as well.
-- `/=` and `/` don't divide.  They work out 1.0f over the number once, as an M, and multiply both elements by it.  For
-  a float vector a divisor of 0 gives infinities, and not-a-number for an element that is 0, and an answer can be a
-  bit off a division's: 49.0 over 49.0 came out as 0.99999999999999989.  For a whole number vector this is a bug: 1
-  over the number is 0 as a whole number, so every element comes out as 0, whatever it is divided by but 1 and -1.  An
-  [`SInt32Vec2`] of (10, 20) over 2 is (0, 0).  A whole number vector over 0 converts an infinity to a whole number,
-  which C++ leaves undefined.
+- `/=` divides both elements by a number, and `/` returns that as a new vector.  A whole number vector's elements are
+  each divided, the fraction cut off towards zero, and a divisor of 0 is a division by zero.  For a float vector they
+  work out 1.0f over the number once and multiply the elements by it, so an answer can be a bit off a division's: 49.0
+  over 49.0 came out as 0.99999999999999989.  A divisor of 0 then gives infinities, and not-a-number for an element
+  that is 0.
 - Unary `+` returns a copy and unary `-` a vector of the elements negated.  For an unsigned type that wraps round: an
   [`SUInt32Vec2`] of (1, 2) negated is (4294967295, 4294967294).
 - `==` is true when both elements are exactly equal, and `!=` when any differs.

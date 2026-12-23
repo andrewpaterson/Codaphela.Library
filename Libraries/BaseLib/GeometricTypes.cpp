@@ -51,11 +51,7 @@ SFloat32Vec3* GetNormal(SFloat32Vec3* psNormals, size iStride, size iNormal)
 //////////////////////////////////////////////////////////////////////////
 int GetIndex(SFloat32Vec3* psPoints, size iStride, SFloat32Vec3* psPosition)
 {
-	int		iIndex;
-
-	iIndex = (int)(psPosition - psPoints);
-	iIndex = iIndex / (int)iStride;
-
-	return iIndex;
+	//iStride is in bytes.
+	return (int)(((ptr)psPosition - (ptr)psPoints) / iStride);
 }
 

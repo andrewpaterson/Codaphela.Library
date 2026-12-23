@@ -214,6 +214,22 @@ void TestRoundFloat(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Below zero as above it, towards zero for one and to the nearest for the other.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloatHelperNegativeDouble(void)
+{
+	AssertDouble(-5.0, TruncateFloat(-5.75, (int64)0), 6);
+	AssertDouble(-5.5, TruncateFloat(-5.75, (int64)-1), 6);
+	AssertDouble(0.0, TruncateFloat(-0.75, (int64)0), 6);
+	AssertDouble(-2.0, RoundFloat(-2.4, (int64)0), 6);
+	AssertDouble(-3.0, RoundFloat(-2.5, (int64)0), 6);
+	AssertDouble(-3.0, RoundFloat(-2.6, (int64)0), 6);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloatHelper(void)
@@ -224,5 +240,6 @@ void TestFloatHelper(void)
 	TestFloatHelperRoundDouble();
 	TestTruncateFloat();
 	TestRoundFloat();
+	TestFloatHelperNegativeDouble();
 }
 

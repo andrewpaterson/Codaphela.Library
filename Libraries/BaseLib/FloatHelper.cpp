@@ -436,7 +436,7 @@ float64 TruncateFloat(float64 fInput, int64 iBinaryExponent)
 
 	iDoubleExponent = *((int64*)((void*)&fInput));  //Get the bits from the float64 into and int without doing a (float64) cast.
 	iDoubleExponent >>= 52;  //Remove the fractions part of the float64 leaving only the exponent and sign.
-	iDoubleExponent &= 0xfffLL;  //Get rid of the sign
+	iDoubleExponent &= 0x7ffLL;  //Get rid of the sign
 
 	iBinaryExponent += 0x3ffLL;  //Get the ieee 754 exponent representation to truncate to.
 

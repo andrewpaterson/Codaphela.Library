@@ -10,8 +10,8 @@ an `#!text int` is 16, where it is [`int32`].  So its size and what Save writes 
 type number.  [`NAMED_CLASS`] gives it StaticClassName and ClassName, which return "SIntVec4", and ClassSize, which
 returns its size; those three have no sections.
 
-What to know of the template's members for this type: `/` and `/=` give all zeros for any divisor but 1 and -1 (the
-bug is the template's).
+What to know of the template's members for this type: `/` and `/=` divide each element, the fraction cut off towards
+zero.
 
 The functions beside the struct have no sections, so what matters about each is here.  Each takes where to put its
 answer first and returns that, unless its line says otherwise:

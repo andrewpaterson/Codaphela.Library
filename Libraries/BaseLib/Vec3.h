@@ -182,10 +182,22 @@ SVec3<M, N>& SVec3<M, N>::operator *= (M f)
 template<class M, class N>
 SVec3<M, N>& SVec3<M, N>::operator /= (M f)
 {
-	M fInv = 1.0f / f;
-	x *= fInv;
-	y *= fInv;
-	z *= fInv;
+	M	fInv;
+
+	//One over a whole number is 0 as a whole number.
+	if ((M)0.5f == (M)0)
+	{
+		x /= f;
+		y /= f;
+		z /= f;
+	}
+	else
+	{
+		fInv = (M)(1.0f / f);
+		x *= fInv;
+		y *= fInv;
+		z *= fInv;
+	}
 	return *this;
 }
 
@@ -249,8 +261,10 @@ SVec3<M, N> SVec3<M, N>::operator * (M f) const
 template<class M, class N>
 SVec3<M, N> SVec3<M, N>::operator / (M f) const
 {
-	M fInv = 1.0f / f;
-	return SVec3(x * fInv, y * fInv, z * fInv);
+	SVec3<M, N>	v(*this);
+
+	v /= f;
+	return v;
 }
 
 

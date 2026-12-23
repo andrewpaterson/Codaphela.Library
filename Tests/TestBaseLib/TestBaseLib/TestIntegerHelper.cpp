@@ -750,6 +750,33 @@ uint16 TestIntegerHelperToBCD(int32 i)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIntegerHelperSmaller(void)
+{
+	uint8	auiBits[] = { 0x00, 0x20 };  //Bit 13 only.
+	uint8	auiSet[] = { 0xFF, 0xDF };  //All but bit 13.
+	uint8	auiBytes1[] = { 5, 9 };
+	uint8	auiBytes2[] = { 5, 1 };
+
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindNextSetBit(auiBits, 12, 9));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindNextClearBit(auiSet, 12, 9));
+	AssertSize(13, FindNextSetBit(auiBits, 14, 9));
+	AssertSize(13, FindNextClearBit(auiSet, 14, 9));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, FindNextSetBit(auiSet, 12, 12));
+
+	AssertIntHex((uint32)0x000000AB, SetByte(0xAB, 0));
+	AssertIntHex((uint32)0x0000AB00, SetByte(0xAB, 1));
+	AssertIntHex((uint32)0xAB000000, SetByte(0xAB, 3));
+
+	AssertInt(0, CompareByteReverse(auiBytes1, auiBytes2));
+	AssertInt(-1, CompareByteReverse(&auiBytes1[1], &auiBytes2[1]));
+	AssertInt(1, CompareByteReverse(&auiBytes2[1], &auiBytes1[1]));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // BCDAdd and BCDSubtract (the W65C816's decimal mode there) against
 // binary arithmetic: one word, with and without a carry or borrow in, then
 // carries and borrows going on through several words, and no words.
@@ -869,5 +896,6 @@ void TestIntegerHelper(void)
 	TestIntegerHelperFindBitInWord();
 	TestIntegerHelperFindBitsLarge();
 	TestIntegerHelperBCD();
+	TestIntegerHelperSmaller();
 }
 

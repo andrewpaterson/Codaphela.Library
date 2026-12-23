@@ -30,9 +30,8 @@ returns that, unless its line says otherwise:
 - [`Float32Vec3TransformCoord`] moves a point by an [`SFloat4x4`]: x times the matrix's x row plus y times its y row
   plus z times its z row plus its pos row, of which the x, y and z are kept.  It doesn't divide by w, so a point put
   through a projection goes as a vector of four.  [`Float32Vec3TransformNormal`] leaves the pos row out, for a
-  direction; it uses the matrix as it is, so a matrix that scales changes the direction's length.  This is a bug: the
-  answer can't go where the point is.  Each writes psOut's x and then reads psV's x again for the next element, so (1,
-  2, 3) turned a quarter turn about z, which is (-2, 1, 3), came out in place as (-2, -2, 3).
+  direction; it uses the matrix as it is, so a matrix that scales changes the direction's length.  The answer may go
+  where the point is.
 - [`Float32Vec3TransformCoords`] and [`Float32Vec3TransformNormals`] do the same to iNumPoints points and return
   nothing.  Each point is read iInStride bytes after the one before and written iOutStride bytes after the one before,
   so the points may lie among a vertex's other numbers; a plain array's stride is the vector's size.

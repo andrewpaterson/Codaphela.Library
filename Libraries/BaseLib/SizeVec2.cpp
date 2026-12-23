@@ -153,8 +153,8 @@ SSizeVec2* SizeVec2Scale(SSizeVec2 *psOut, const SSizeVec2 *psV, float32 s)
 //////////////////////////////////////////////////////////////////////////
 SSizeVec2* SizeVec2Lerp(SSizeVec2 *psOut, const SSizeVec2* psV1, const SSizeVec2* psV2, float32 s)
 {
-	psOut->x = psV1->x + (size)(s * (psV2->x - psV1->x));
-	psOut->y = psV1->y + (size)(s * (psV2->y - psV1->y));
+	psOut->x = psV1->x + (size)(int64)(s * ((int64)psV2->x - (int64)psV1->x));
+	psOut->y = psV1->y + (size)(int64)(s * ((int64)psV2->y - (int64)psV1->y));
 	return psOut;
 }
 

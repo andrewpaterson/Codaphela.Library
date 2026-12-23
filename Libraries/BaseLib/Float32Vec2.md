@@ -30,9 +30,7 @@ line says otherwise:
   directions at a half come out as not-a-numbers (its comment says it should possibly check).
 - [`Float32Vec2TransformCoord`] moves a point by an [`SFloat4x4`]: x times the matrix's x row plus y times its y row
   plus its pos row, of which the x and the y are kept.  The matrix's z row isn't used.  [`Float32Vec2TransformNormal`]
-  leaves the pos row out, for a direction.  This is a bug: the answer can't go where the point is.  Each writes
-  psOut's x and then reads psV's x again for the next element, so (1, 2) turned a quarter turn and moved by (10, 20),
-  which is (8, 21), came out in place as (8, 28).
+  leaves the pos row out, for a direction.  The answer may go where the point is.
 - [`Float32Vec2TransformCoords`] and [`Float32Vec2TransformNormals`] do the same to iNumPoints points and return
   nothing.  Each point is read iInStride bytes after the one before and written iOutStride bytes after the one before,
   so the points may lie among a vertex's other numbers; a plain array's stride is the vector's size.

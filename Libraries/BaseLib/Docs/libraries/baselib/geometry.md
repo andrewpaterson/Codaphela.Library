@@ -539,20 +539,9 @@ The directions, orders and limits this page gives for those were found by runnin
 
 Bugs.  Each was seen in a test program unless it says it was read.
 
-- Dividing an integer vector gives all zeros: `SInt32Vec2(10, 20) / 2` is (0, 0), and `/=` the same.  The
-  templates multiply by 1 over the number, which as an integer is 0.  Only dividing by 1 or -1 works.  No caller
-  that divides one was found.
-- [`Float32Vec3TransformCoord`] and [`Float32Vec3TransformNormal`], and those of the other sizes, are wrong when the
-  answer is put where the point came from: they write x and then read it again for y.  (1, 2, 3) turned a quarter
-  turn about z in place came out as (-2, -2, 3), not (-2, 1, 3).  SupportLib's scene picking calls both in place
-  ([`SupportLib/ScenePick.cpp`]): that call is read from the code.
 - [`SFloat4x4::Init(SFloat32Vec3*, SFloat32Vec3*, SFloat32Vec3*, SFloat32Vec3*)`] copies each vector's y into its
   z as well, and sets the position row's `w` to 0 where a transform's is 1.  [`SDouble4x4`]'s does the same (read).
   No caller was found.
-- [`GetIndex`] is wrong for every stride: it divides a count of vectors by a count of bytes.  The fourteenth point
-  of an array came back as index 1.  Nothing calls it.
-- [`LineOverlapLength`] is too long when the second line reaches past both ends of the first: a line from 2 to 4
-  and one from 0 to 10 share 2 and it says 4.  Only its test calls it.
 - A number times a vector, `2.0f * sVector`, compiles for vectors of two and not for three or four with g++.
   The vector times the number compiles for all.
 - [`SVec2::Magnitude`] of an [`SSizeVec2`] or an [`SUInt32Vec2`] doesn't compile: there is no square root for an
@@ -561,8 +550,6 @@ Bugs.  Each was seen in a test program unless it says it was read.
   not-a-numbers for a vector of no length.
 - A slanted line, or one of no length, touches a line its end is on: [`CLine::Touches`] answers
   [`LO_Orthogonal`].
-- [`UInt32Vec2Lerp`] and [`SizeVec2Lerp`] are wrong whenever an element goes down: the difference of two
-  unsigned numbers wraps.  Half way from (10, 0) to (0, 10) gave an x of 2,147,483,658.
 - [`SVec2::Magnitude`], and those of three and four, cast the root back to the element's type, which wraps for a
   whole number vector whose length doesn't fit: an [`SInt16Vec2`] of (30,000, 30,000) gave -23,110.
   [`Int16Vec2Dot`] returns an [`int16`], so (300, 300) with itself gave -16,608.

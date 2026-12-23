@@ -32,8 +32,7 @@ returns that, unless its line says otherwise:
 - [`Float64Vec4TransformCoord`] multiplies the vector, as a row, by an [`SDouble4x4`]: x times the matrix's x row plus
   y times its y row plus z times its z row plus w times its pos row, all four elements kept.  A point with a w of 1 is
   moved, and its w comes out as the matrix makes it; nothing divides by it.  [`Float64Vec4TransformNormal`] uses only
-  the x, y and z of the three axis rows and sets w to 0.  This is a bug: the answer can't go where the point is.  Each
-  writes psOut's x and then reads psV's x again for the next element.
+  the x, y and z of the three axis rows and sets w to 0.  The answer may go where the point is.
 - [`Float64Vec4TransformCoords`] and [`Float64Vec4TransformNormals`] do the same to iNumPoints points and return
   nothing.  Each point is read iInStride bytes after the one before and written iOutStride bytes after the one before,
   so the points may lie among a vertex's other numbers; a plain array's stride is the vector's size.

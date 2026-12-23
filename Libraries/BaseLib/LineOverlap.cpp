@@ -56,22 +56,11 @@ int32 LineOverlapLength(CLine* pcLine1, CLine* pcLine2)
 //////////////////////////////////////////////////////////////////////////
 int32 LineOverlapLength(int32 iMinimum1, int32 iMaximum1, int32 iMinimum2, int32 iMaximum2)
 {
-	if ((iMinimum2 <= iMaximum1) && (iMaximum2 >= iMaximum1))
-	{
-		return iMaximum1 - iMinimum2;
-	}
-	if ((iMinimum2 <= iMinimum1) && (iMaximum2 >= iMinimum1))
-	{
-		return iMaximum2 - iMinimum1;
-	}
-	if ((iMinimum1 <= iMinimum2) && (iMaximum1 >= iMaximum2))
-	{
-		return iMaximum2 - iMinimum2;
-	}
-	if ((iMinimum2 <= iMinimum1) && (iMaximum2 >= iMaximum1))
-	{
-		return iMaximum1 - iMaximum2;
-	}
-	return 0;
+	int32	iMinimum;
+	int32	iMaximum;
+
+	iMinimum = (iMinimum1 > iMinimum2) ? iMinimum1 : iMinimum2;
+	iMaximum = (iMaximum1 < iMaximum2) ? iMaximum1 : iMaximum2;
+	return (iMaximum > iMinimum) ? iMaximum - iMinimum : 0;
 }
 

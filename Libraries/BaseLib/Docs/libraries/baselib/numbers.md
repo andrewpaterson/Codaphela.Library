@@ -811,16 +811,6 @@ Each fault below was seen in a test program written for this page, unless it say
 
 ### In the helpers
 
-- **The double forms of [`TruncateFloat`] and [`RoundFloat`] are wrong for negative values.**  The mask that takes the
-  exponent out of the bits takes the sign with it.  -5.75 truncated to a whole number stayed -5.75, and -2.4 rounded
-  to one gave -2.9.  The float forms are right.  The double vectors' Fix rounds with these.
-- **[`SetByte`] puts the byte in the wrong place.**  It shifts the position left by 8, where it means to multiply it
-  by 8, and then shifts the byte by that: 0xAB at position 1 gave 0x000000AB.  Nothing calls it.
-- **[`FindNextSetBit`] can find a bit past the array's end.**  With an array of 12 bits and bit 13 set in its last
-  byte, a search from bit 9 returned 13.  The Large form returned that there was none.  Its only user is the FAT
-  cluster cache.
-- **[`CompareByteReverse`] compares 16 bits**, not 8.  Two equal bytes with different bytes after them compared as
-  different.  Nothing calls it.
 - **[`Deg2Rad`] doesn't bracket its argument.**  `Deg2Rad(90 + 90)` is 2.07 and not pi.  Only [`Deg2Dot`] uses it,
   with one name.
 - [`CalculateOffset`] returns 0 for an offset of -8 with an alignment of 4 or 8, and what the alignment gives for

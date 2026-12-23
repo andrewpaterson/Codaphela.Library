@@ -153,8 +153,8 @@ SUInt32Vec2* UInt32Vec2Scale(SUInt32Vec2 *psOut, const SUInt32Vec2 *psV, float32
 //////////////////////////////////////////////////////////////////////////
 SUInt32Vec2* UInt32Vec2Lerp(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const SUInt32Vec2* psV2, float32 s)
 {
-	psOut->x = psV1->x + (uint32)(s * (psV2->x - psV1->x));
-	psOut->y = psV1->y + (uint32)(s * (psV2->y - psV1->y));
+	psOut->x = psV1->x + (uint32)(int64)(s * ((int64)psV2->x - (int64)psV1->x));
+	psOut->y = psV1->y + (uint32)(int64)(s * ((int64)psV2->y - (int64)psV1->y));
 	return psOut;
 }
 

@@ -7,9 +7,9 @@ the template's and are described there; the struct adds printing.  Only tests us
 It is 32 bytes and has no type number, so [`gcDataTypesIO`] doesn't know it.  [`NAMED_CLASS`] gives it StaticClassName
 and ClassName, which return "SInt64Vec4", and ClassSize, which returns its size; those three have no sections.
 
-What to know of the template's members for this type: `/` and `/=` give all zeros for any divisor but 1 and -1 (the
-bug is the template's); [`SVec4::SquareMagnitude`] has no wider type to add in, and overflows once the squares add up
-to more than an [`int64`] holds.
+What to know of the template's members for this type: `/` and `/=` divide each element, the fraction cut off towards
+zero; [`SVec4::SquareMagnitude`] has no wider type to add in, and overflows once the squares add up to more than an
+[`int64`] holds.
 
 The functions beside the struct have no sections, so what matters about each is here.  Each takes where to put its
 answer first and returns that, unless its line says otherwise:

@@ -306,10 +306,12 @@ F. Wrong answers
 - F2 Done 2026-12-24.  GetFloatSuffix reported an L as a D.  Test: TestTextParserFloatLiteralExponent.
 - F3 Done 2026-12-24.  CTypeParser::ParseBool swapped true and false.  Nothing relied on it.  Test:
   TestTypeParserBool.
-- F4 The vector transforms are wrong in place [test].  Two are fixed (4c8ed4095).  Fix: check the rest, and work out
-  all elements before writing.
-- F5 A whole number vector divided by a number gives zeros [test].  Fix: divide each element.
-- F6 UInt32Vec2Lerp and SizeVec2Lerp wrap when a value goes down [test].  Fix: use a signed difference.
+- F4 Done 2026-12-24.  The vector transforms were wrong in place.  Two were fixed before (4c8ed4095); the rest are too
+  now.  Test: TestFloat32Vec2TransformInPlace and the same for the other sizes.
+- F5 Done 2026-12-24.  A whole number vector divided by a number gave zeros.  Its elements are divided; a float
+  vector's answers are as they were.  Test: TestIntVec2Divide, TestIntVec3Divide, TestIntVec4Divide.
+- F6 Done 2026-12-24.  UInt32Vec2Lerp and SizeVec2Lerp wrapped when a value goes down.  Test:
+  TestUnsignedVec2LerpDown.
 - F8 Done 2026-12-24.  CSV: reading stopped at an empty line, and a last line with no newline ended in rubbish.  Empty
   lines are skipped.  Test: TestCSVFileLineEnds.
 - F9 Done 2026-12-24.  CGuidClass::Append wrote the last eight bytes backwards, with no hyphen.  Init reads back what
@@ -325,8 +327,9 @@ F. Wrong answers
 - F13 Done 2026-12-24.  CFileUtil: extensions matched by their start, and CollapsePath lost a leading `..`.  The whole
   extension is compared, a relative path keeps its leading `..`, and a path from the root drops it: `/../..` is `/`,
   where it was an empty path.  Test: TestFileUtilFindWholeExtension, TestFileUtilNaming.
-- F14 Smaller: SetByte, FindNextSetBit, CompareByteReverse, TruncateFloat and RoundFloat for negative doubles,
-  GetIndex, LineOverlapLength [test].  Fix: each in its function.
+- F14 Done 2026-12-24.  SetByte, FindNextSetBit and FindNextClearBit, CompareByteReverse, TruncateFloat and RoundFloat
+  for negative doubles, GetIndex and LineOverlapLength.  Test: TestIntegerHelperSmaller,
+  TestFloatHelperNegativeDouble, TestFloat32Vec3GetIndex, TestLineOverlapLength.
 - F15 Done 2026-12-24.  CFileUtil::RelativePath gave a `..` too many for a folder with a separator at its end.  Test:
   TestFileUtilRelativePath.
 

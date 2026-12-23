@@ -496,6 +496,21 @@ void TestLineSplitter(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestLineOverlapLength(void)
+{
+	AssertInt((int32)2, LineOverlapLength((int32)2, (int32)4, (int32)0, (int32)10));
+	AssertInt((int32)2, LineOverlapLength((int32)0, (int32)10, (int32)2, (int32)4));
+	AssertInt((int32)4, LineOverlapLength((int32)2, (int32)6, (int32)2, (int32)6));
+	AssertInt((int32)4, LineOverlapLength((int32)2, (int32)6, (int32)2, (int32)9));
+	AssertInt((int32)0, LineOverlapLength((int32)0, (int32)2, (int32)2, (int32)4));
+	AssertInt((int32)0, LineOverlapLength((int32)5, (int32)6, (int32)2, (int32)4));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestLine(void)
 {
 	BeginTests();
@@ -509,6 +524,7 @@ void TestLine(void)
 	TestLinePositions();
 	TestLinePositionCache();
 	TestLineSplitter();
+	TestLineOverlapLength();
 
 	TestStatistics();
 }
