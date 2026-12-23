@@ -45,6 +45,10 @@ static bool	gbDefaultVerifyRedraw = false;
 static size	guiTotalRedrawMismatches = 0;
 
 
+//VerifyRedraw reads all of the window drawn again in this many strips, one at a time.
+#define WINDOW_VERIFY_STRIPS		8
+
+
 //Debug builds lay out every paint and log components that moved without their layout being invalidated, unless a
 //window is told not to (see SetCheckLayoutCache).
 #ifdef _DEBUG
@@ -703,6 +707,63 @@ static void AppendDrawnAt(Ptr<CComponent> pComponent, CInt32Rect* pcArea, CChars
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many pixels of the canvas differ from pPartial, and the rectangle
+// that has them.  The canvas is read a strip at a time: a second copy of
+// all of it is 225KB on the HCP65, which a program that is loading
+// something may not have.  False if the canvas can't be read or isn't
+// pPartial's size.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWindow::FindRedrawDifference(Ptr<CImage> pPartial, lsize* puiPixels, CInt32Rect* pcDiffers)
+{
+	Ptr<CImage>	pStrip;
+	CInt32Rect	cStrip;
+	CInt32Rect	cDiffers;
+	uint8*		puiPartial;
+	lsize		uiRowBytes;
+	lsize		uiPixels;
+	size		uiPixelBytes;
+	int32		iWidth;
+	int32		iHeight;
+	int32		iRows;
+	int32		y;
+
+	iWidth = (int32)pPartial->GetWidth();
+	iHeight = (int32)pPartial->GetHeight();
+	uiPixelBytes = (size)(pPartial->GetByteSize() / ((lsize)iWidth * (lsize)iHeight));
+	uiRowBytes = (lsize)iWidth * uiPixelBytes;
+	puiPartial = (uint8*)pPartial->GetData();
+	iRows = (iHeight + WINDOW_VERIFY_STRIPS - 1) / WINDOW_VERIFY_STRIPS;
+
+	*puiPixels = 0;
+	pcDiffers->Init(iWidth, iHeight, 0, 0);
+	for (y = 0; y < iHeight; y += iRows)
+	{
+		if (iRows > iHeight - y)
+		{
+			iRows = iHeight - y;
+		}
+		cStrip.Init(0, y, iWidth, y + iRows);
+		pStrip = NULL;  //Freed before the next is made.
+		pStrip = mpCanvas->ReadPixels(&cStrip);
+		if (pStrip.IsNull() || ((int32)pStrip->GetWidth() != iWidth) || ((int32)pStrip->GetHeight() != iRows))
+		{
+			return false;
+		}
+		uiPixels = FindPixelDifference(&puiPartial[(lsize)y * uiRowBytes], uiRowBytes, (uint8*)pStrip->GetData(), uiRowBytes, uiPixelBytes, iWidth, iRows, &cDiffers);
+		if (uiPixels > 0)
+		{
+			*puiPixels += uiPixels;
+			pcDiffers->GrowToContain(cDiffers.GetLeft(), y + cDiffers.GetTop());
+			pcDiffers->GrowToContain(cDiffers.GetRight() - 1, y + cDiffers.GetBottom() - 1);
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Draws all of the window again over what the partial paint drew and
 // logs where they differ: a canvas that changed without being
 // invalidated, or something that moved without its area being damaged.
@@ -713,10 +774,6 @@ static void AppendDrawnAt(Ptr<CComponent> pComponent, CInt32Rect* pcArea, CChars
 void CWindow::VerifyRedraw(void)
 {
 	Ptr<CImage>	pPartial;
-	Ptr<CImage>	pWhole;
-	size		uiPixelBytes;
-	int32		iWidth;
-	int32		iHeight;
 	CInt32Rect	cDiffers;
 	lsize		uiPixels;
 	CChars		sz;
@@ -727,23 +784,17 @@ void CWindow::VerifyRedraw(void)
 	{
 		return;
 	}
-	iWidth = (int32)pPartial->GetWidth();
-	iHeight = (int32)pPartial->GetHeight();
-	uiPixelBytes = (size)(pPartial->GetByteSize() / ((lsize)iWidth * (lsize)iHeight));
 
 	cPartial = mcDamage;
 	ContentChanged();
 	mcDamage.AddAll();
 	Composite();
 
-	pWhole = mpCanvas->ReadPixels();
-	if (pWhole.IsNull() || (pWhole->GetWidth() != pPartial->GetWidth()) || (pWhole->GetHeight() != pPartial->GetHeight()))
+	if (!FindRedrawDifference(pPartial, &uiPixels, &cDiffers))
 	{
 		return;
 	}
-	uiPixels = FindPixelDifference((uint8*)pPartial->GetData(), (lsize)iWidth * uiPixelBytes, (uint8*)pWhole->GetData(), (lsize)iWidth * uiPixelBytes, uiPixelBytes, iWidth, iHeight, &cDiffers);
 	pPartial = NULL;
-	pWhole = NULL;
 
 	if (uiPixels > 0)
 	{

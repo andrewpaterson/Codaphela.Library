@@ -1,4 +1,9 @@
+#include <stdio.h>
+#include <string.h>
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/Logger.h"
+#include "BaseLib/MemoryFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Timer.h"
 #include "BaseLib/GlobalMemoryAllocator.h"
@@ -463,9 +468,44 @@ void TestPartialRedrawMatchesFull(void)
 //
 // A canvas that changes without being invalidated keeps showing what it
 // last drew in a partial paint; checking against drawing all of the
-// window finds it.
+// window finds it, and logs how many pixels differ and where, high in
+// the window and at its bottom.
 //
 //////////////////////////////////////////////////////////////////////////
+static void PaintStale(Ptr<CWindow> pWindow, char* szLog, size uiSize)
+{
+	CMemoryFile		cMemory;
+	CFileBasic		cBasicMemory;
+	SLogConfig		sLogConfig;
+
+	memset(szLog, 0, uiSize);
+	sLogConfig = gcLogger.SetSilent();
+	cMemory.Init();
+	gcLogger.AddOutput(&cMemory);
+	pWindow->Paint();
+	gcLogger.RemoveOutput(&cMemory);
+	gcLogger.SetConfig(&sLogConfig);
+
+	cMemory.Open(EFM_Read);
+	cBasicMemory.Init(&cMemory);
+	if (cBasicMemory.Size() > 0)
+	{
+		cBasicMemory.Read(szLog, ((size)cBasicMemory.Size() < uiSize - 1) ? (size)cBasicMemory.Size() : uiSize - 1, 1);
+	}
+	cBasicMemory.Close();
+	cBasicMemory.Kill();
+}
+
+
+static void AssertStaleLogged(CInt32Rect* pcArea, const char* szLog)
+{
+	char	szExpected[128];
+
+	snprintf(szExpected, sizeof(szExpected), " in %d pixels from [%d, %d] to [%d, %d]", (int)(pcArea->GetWidth() * pcArea->GetHeight()), (int)pcArea->GetLeft(), (int)pcArea->GetTop(), (int)pcArea->GetRight(), (int)pcArea->GetBottom());
+	AssertTrue(strstr(szLog, szExpected) != NULL);
+}
+
+
 void TestPartialRedrawVerifyFindsStale(void)
 {
 	Ptr<CWinRefWindowFactory>	pFactory;
@@ -479,7 +519,10 @@ void TestPartialRedrawVerifyFindsStale(void)
 	pFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, szDirectory);
 	{
 		SDamageWindow			sWindow;
-		SLogConfig				sLogConfig;
+		Ptr<CCanvas>			pLow;
+		CInt32Rect				cArea;
+		CPointer				pNull;
+		char					szLog[512];
 
 		CreatePartialWindow(&sWindow, &pFactory);
 		sWindow.pWindow->Paint();
@@ -488,15 +531,29 @@ void TestPartialRedrawVerifyFindsStale(void)
 		//The first changes colour without saying so; something else changing makes the window paint.
 		((CBoxFillCanvasDraw*)&sWindow.pFirst->GetCanvasDraw())->SetColour(Set32BitColour(1.0f, 0.5f, 0));
 		sWindow.pFixed->Invalidate();
-		sLogConfig = gcLogger.SetSilent();
-		sWindow.pWindow->Paint();
-		gcLogger.SetConfig(&sLogConfig);
+		PaintStale(sWindow.pWindow, szLog, sizeof(szLog));
 		AssertSize(1, sWindow.pWindow->GetRedrawMismatches());
+		sWindow.pFirst->GetDrawnArea(&cArea);
+		AssertStaleLogged(&cArea, szLog);
 
 		//Checking drew all of the window, so it is right again.
 		sWindow.pFixed->Invalidate();
 		sWindow.pWindow->Paint();
 		AssertSize(1, sWindow.pWindow->GetRedrawMismatches());
+
+		//The same of one that reaches the bottom of the window.
+		pLow = CreateBoxFill(sWindow.pWindow, Set32BitColour(1.0f, 0, 1.0f), 12, 8);
+		sWindow.pWindow->OpenPopup(pLow, SInt32Vec2(40, 40), pNull);
+		sWindow.pWindow->Paint();
+		AssertSize(1, sWindow.pWindow->GetRedrawMismatches());
+		((CBoxFillCanvasDraw*)&pLow->GetCanvasDraw())->SetColour(Set32BitColour(0, 1.0f, 0));
+		sWindow.pFixed->Invalidate();
+		PaintStale(sWindow.pWindow, szLog, sizeof(szLog));
+		AssertSize(2, sWindow.pWindow->GetRedrawMismatches());
+		pLow->GetDrawnArea(&cArea);
+		AssertInt(48, cArea.GetBottom());
+		AssertStaleLogged(&cArea, szLog);
+		pLow = NULL;
 
 		KillDamageWindow(&sWindow);
 	}

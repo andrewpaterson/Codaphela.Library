@@ -288,6 +288,7 @@ protected:
 	bool					CanPaintPartially(void);
 	void					Composite(void);
 	void					VerifyRedraw(void);
+	bool					FindRedrawDifference(Ptr<CImage> pPartial, lsize* puiPixels, CInt32Rect* pcDiffers);
 	void					PresentDamage(void);
 	void					DrawCaret(bool bOn);
 	void					CreateOwned(void);

@@ -155,6 +155,8 @@ Anything else that blinks or animates should use the same overlay and area prese
 [`CWindow::SetVerifyRedraw`] draws all of the window again after each partial paint and logs the pixels and canvases
 that differ: a canvas that changed without being invalidated, or something that moved without being damaged.  The
 window then shows the full drawing, and the mismatches are counted ([`CWindow::GetRedrawMismatches`]).
+It keeps a copy of the window's pixels from the partial paint, and reads the full drawing back in eight strips, one at
+a time, as two whole copies are more than an HCP65 program may have free.
 
 - TestWindowLib runs every window test twice, the second time with every window drawing partially and verifying
   ([`CWindow::SetDefaultRedraw`]), and fails on any mismatch ([`TestWindowLib/TestWindowLib.cpp`]).
