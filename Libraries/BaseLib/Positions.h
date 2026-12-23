@@ -49,8 +49,7 @@ public:
 typedef CArrayTemplate<CPositionColumn>	CArrayPositionColumn;
 
 
-//A set of grid points grouped by x, ported from Logicim's Positions.  Columns and the ys in each keep the order they
-//were added; each point is kept once.
+//A set of grid points grouped by x, each point kept once.
 class CPositions
 {
 protected:

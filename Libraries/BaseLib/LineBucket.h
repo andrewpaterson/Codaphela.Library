@@ -25,7 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Line.h"
 
 
-//Lines on the same horizontal or vertical merged into one line covering them all (see MinimiseLines).
+//Lines on one row or column, and the one line that covers them all.
 class CLineBucket
 {
 protected:

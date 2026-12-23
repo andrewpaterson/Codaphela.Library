@@ -3446,6 +3446,9 @@
     <None Include="DiskFile.md">
       <Filter>Source\File\Chains</Filter>
     </None>
+    <None Include="Double4x4.md">
+      <Filter>Source\Data\Geometric\Matrix</Filter>
+    </None>
     <None Include="DurableFile.md">
       <Filter>Source\File\Durable</Filter>
     </None>
@@ -3533,6 +3536,27 @@
     <None Include="FileWriter.md">
       <Filter>Source\File\IO</Filter>
     </None>
+    <None Include="Float32Bounds.md">
+      <Filter>Source\Data\Geometric\Shape</Filter>
+    </None>
+    <None Include="Float32Box.md">
+      <Filter>Source\Data\Geometric\Shape</Filter>
+    </None>
+    <None Include="Float32Plane.md">
+      <Filter>Source\Data\Geometric\Shape</Filter>
+    </None>
+    <None Include="Float32Ray.md">
+      <Filter>Source\Data\Geometric\Shape</Filter>
+    </None>
+    <None Include="Float32Sphere.md">
+      <Filter>Source\Data\Geometric\Shape</Filter>
+    </None>
+    <None Include="Float32Symmetric3x3.md">
+      <Filter>Source\Data\Geometric\Matrix</Filter>
+    </None>
+    <None Include="Float32Triangle.md">
+      <Filter>Source\Data\Geometric\Shape</Filter>
+    </None>
     <None Include="Float32Vec2.md">
       <Filter>Source\Data\Geometric\Vector2</Filter>
     </None>
@@ -3541,6 +3565,9 @@
     </None>
     <None Include="Float32Vec4.md">
       <Filter>Source\Data\Geometric\Vector4</Filter>
+    </None>
+    <None Include="Float4x4.md">
+      <Filter>Source\Data\Geometric\Matrix</Filter>
     </None>
     <None Include="Float64Vec2.md">
       <Filter>Source\Data\Geometric\Vector2</Filter>
@@ -3761,6 +3788,15 @@
     <None Include="LifeCycle.md">
       <Filter>Source\Constructor</Filter>
     </None>
+    <None Include="Line.md">
+      <Filter>Source\Data\Geometric\Line</Filter>
+    </None>
+    <None Include="LineBucket.md">
+      <Filter>Source\Data\Geometric\Line</Filter>
+    </None>
+    <None Include="LinePositionCache.md">
+      <Filter>Source\Data\Geometric\Line</Filter>
+    </None>
     <None Include="ListTemplateMinimal.md">
       <Filter>Source\Data\List\Minimal</Filter>
     </None>
@@ -3887,8 +3923,14 @@
     <None Include="PackFiles.md">
       <Filter>Source\File\Pack</Filter>
     </None>
+    <None Include="Positions.md">
+      <Filter>Source\Data\Geometric\Line</Filter>
+    </None>
     <None Include="PropertiesFile.md">
       <Filter>Source\File\Properties</Filter>
+    </None>
+    <None Include="Quaternion.md">
+      <Filter>Source\Data\Geometric\Rotation</Filter>
     </None>
     <None Include="QueueTemplate.md">
       <Filter>Source\Data\Array\Basic</Filter>

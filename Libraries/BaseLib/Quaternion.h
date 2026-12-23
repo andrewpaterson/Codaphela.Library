@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ChunkFile.h"
 
 
+//Four float32s, x, y, z and w: a rotation when its length is 1.
 //Design page: Docs/libraries/baselib/geometry.md
 class SQuaternion
 {

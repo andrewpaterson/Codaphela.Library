@@ -24,7 +24,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class SFloat32Triangle;
-//A ball.  Distance is negative inside, positive outside and exactly zero is outside, as a CShape's is.
+//A ball: a centre and a radius.
 class SFloat32Sphere
 {
 public:

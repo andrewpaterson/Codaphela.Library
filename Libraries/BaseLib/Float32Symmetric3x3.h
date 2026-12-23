@@ -27,8 +27,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #define FLOAT32_SYMMETRIC_3X3_SWEEPS		16
 
 
-//A 3x3 matrix equal to its transpose, held as its six numbers, with the eigen solver the isosurface's vertex fit needs
-//(ProceduralLib's Isosurface.txt): a least squares fit's A'A is one.
+//A 3x3 matrix equal to its transpose, held as its six numbers.
 class SFloat32Symmetric3x3
 {
 public:

@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class SFloat64Vec2;
 class SFloat64Vec3;
 class SFloat64Vec4;
+//A 4x4 transform of float64s: its rows are the three axes and the position.
 class SDouble4x4
 {
 NAMED_CLASS(SDouble4x4);

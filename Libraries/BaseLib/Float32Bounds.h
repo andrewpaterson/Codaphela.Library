@@ -26,9 +26,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #define FLOAT32_BOUNDS_LARGEST		(3.4e38f)
 
 
-//A box along the axes.  Empty, it has its minimum above its maximum, so the first point added is all of it.  Distance is negative
-//inside, positive outside and exactly zero is outside, as a CShape's is.  AddTransformed adds the box around where a matrix moves
-//another box's eight corners, which holds every point of it moved.
+//A box along the axes: a minimum and a maximum corner.
 //Design page: Docs/libraries/baselib/geometry.md
 class SFloat32Bounds
 {

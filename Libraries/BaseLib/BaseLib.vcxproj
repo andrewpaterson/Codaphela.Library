@@ -1099,6 +1099,7 @@
     <None Include="DebugOutputFile.md" />
     <None Include="DirectoryWatcher.md" />
     <None Include="DiskFile.md" />
+    <None Include="Double4x4.md" />
     <None Include="DurableFile.md" />
     <None Include="DurableSet.md" />
     <None Include="FatAbstractFile.md" />
@@ -1128,9 +1129,17 @@
     <None Include="FileSystemIterator.md" />
     <None Include="FileUtil.md" />
     <None Include="FileWriter.md" />
+    <None Include="Float32Bounds.md" />
+    <None Include="Float32Box.md" />
+    <None Include="Float32Plane.md" />
+    <None Include="Float32Ray.md" />
+    <None Include="Float32Sphere.md" />
+    <None Include="Float32Symmetric3x3.md" />
+    <None Include="Float32Triangle.md" />
     <None Include="Float32Vec2.md" />
     <None Include="Float32Vec3.md" />
     <None Include="Float32Vec4.md" />
+    <None Include="Float4x4.md" />
     <None Include="Float64Vec2.md" />
     <None Include="Float64Vec3.md" />
     <None Include="Float64Vec4.md" />
@@ -1225,6 +1234,9 @@
     <None Include="IntVec4.md" />
     <None Include="Killable.md" />
     <None Include="LifeCycle.md" />
+    <None Include="Line.md" />
+    <None Include="LineBucket.md" />
+    <None Include="LinePositionCache.md" />
     <None Include="LinkedList.md" />
     <None Include="LinkedListBlock.md" />
     <None Include="LinkedListBlockAligned.md" />
@@ -1291,7 +1303,9 @@
     <None Include="PackFilePacker.md" />
     <None Include="PackFileReadArrary.md" />
     <None Include="PackFiles.md" />
+    <None Include="Positions.md" />
     <None Include="PropertiesFile.md" />
+    <None Include="Quaternion.md" />
     <None Include="QueueTemplate.md" />
     <None Include="RecentFiles.md" />
     <None Include="RedBlackTree.md" />

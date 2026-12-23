@@ -23,9 +23,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Float32Bounds.h"
 
 
-//A box turned any way: its centre, its axes (units at right angles to each other, the longest first when it's fitted) and how far
-//it reaches along each from its centre.  Distance is exact, negative inside, positive outside and exactly zero is outside, as a
-//CShape's is.
+//A box turned any way: a centre, three axes and how far it reaches along each.
 class SFloat32Box
 {
 public:

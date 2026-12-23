@@ -31,8 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 class CChars;
 
 
-//A line between two points on an integer grid, ported from Logicim's Line.  Traces are horizontal or vertical lines;
-//a line that is neither has direction LD_Cannot and never overlaps or touches another.
+//A line between two points on a whole number grid, with its direction.
 //Design page: Docs/libraries/baselib/geometry.md
 class CLine
 {

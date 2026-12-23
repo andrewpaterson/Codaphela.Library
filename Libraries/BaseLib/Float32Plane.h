@@ -23,8 +23,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Float32Vec3.h"
 
 
-//A plane: the points whose dot with its unit normal is its distance.  It is a half space too, whose inside is behind it: Distance
-//is negative behind it, positive in front, and exactly zero is outside, as a CShape's is.
+//A plane, and the half space behind it: a unit normal and a distance along it.
 class SFloat32Plane
 {
 public:

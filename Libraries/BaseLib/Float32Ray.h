@@ -26,8 +26,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #define FLOAT32_RAY_ROUNDING	(1.0000004f)	//1 + 2 gamma(3), what a box's far side is pushed out by (Ize 2013): three float32 roundings either way.
 
 
-//Where a ray met a triangle: how far along it, in lengths of its direction, and the point's barycentric coordinates, fU of
-//the triangle's second corner and fV of its third (the first's is 1 - fU - fV).
+//Where a ray met a triangle: how far along the ray, and where on the triangle.
 struct SFloat32RayHit
 {
 	float32	fDistance;
@@ -36,15 +35,7 @@ struct SFloat32RayHit
 };
 
 
-//A ray from sOrigin along sDirection, which needn't be a unit vector: distances along it are in its lengths.  Init works out
-//what its tests use again for every triangle and box.
-//
-//A ray meets a triangle by the watertight test (Woop, Benthin and Wald 2013): the triangle is moved so the ray starts at the
-//origin and sheared so it runs along an axis, and the 2D edge functions there say where it crossed.  Edges two triangles
-//share give each the other's negated (worked out in float64, so a fused multiply and subtract can't break that), so a ray
-//down one meets one of them or both, never neither.  A triangle's front is the side its plane's normal, (B - A) x (C - A), is on (SFloat32Plane),
-//and its back is only met when bBackFaces says so.  A ray meets a box by the slab test, an axis it doesn't move along taken
-//as a case of its own rather than through an infinity.
+//A ray from an origin along a direction, tested against triangles and bounds.
 //Design page: Docs/libraries/baselib/geometry.md
 class SFloat32Ray
 {

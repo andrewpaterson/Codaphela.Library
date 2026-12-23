@@ -24,7 +24,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Float32Bounds.h"
 
 
-//A triangle, facing the side its corners go anticlockwise from.  It has no inside, so its Distance is unsigned.
+//A triangle, facing the side its corners go anticlockwise from.
 class SFloat32Triangle
 {
 public:

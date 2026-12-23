@@ -26,7 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Line.h"
 
 
-//The lines on one vertical (keyed by x) or one horizontal (keyed by y) of a CLinePositionCache.
+//The lines of a CLinePositionCache on one x, or on one y.
 class CLineRow
 {
 protected:
@@ -45,8 +45,7 @@ public:
 typedef CArrayTemplate<CLineRow>	CArrayLineRow;
 
 
-//Horizontal and vertical lines found by the points they pass through, ported from Logicim's LinePositionCache.  Lines
-//that are neither are dropped.  The CLine pointers returned are only good until the cache next changes.
+//Horizontal and vertical lines, found by the points they pass through.
 //Design page: Docs/libraries/baselib/geometry.md
 class CLinePositionCache
 {
