@@ -205,9 +205,6 @@ bit scans and [`memcpy`].
 
 ## Not done
 
-- [`CMallocators::Read`] reads a mallocator's name from the file into a buffer of 1,024 bytes.  It logs an error for
-  a name that long or longer, and then reads it all the same.  A file with a long name there writes past the buffer
-  on the stack: a file from an untrusted source can corrupt the program.  This is read from the code.
 - [`CMallocators::Write`] casts any mallocator that says it is local to a [`CLocalMallocator`].  The counting,
   tracking and reuse allocators can say they are local and aren't one.  This is read from the code.
 - [`CThreadMallocator::Free`] and [`CThreadMallocator::Realloc`] look at the arena a pointer's chunk names before

@@ -2,6 +2,7 @@
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/MemoryAllocator.h"
 #include "BaseLib/FileBasic.h"
+#include "BaseLib/Logger.h"
 #include "TestLib/Assert.h"
 #include "ConstructorsTestClasses.h"
 
@@ -124,6 +125,55 @@ void TestMemoryAllocatorReadWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A mallocator whose name in the file is too long for the buffer it is read
+// into (it was logged, and then read past the buffer's end all the same), or
+// doesn't end, isn't read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMallocatorsReadBadName(void)
+{
+	CFileBasic		cFile;
+	SLogConfig		sLogConfig;
+	char			szName[2000];
+	int				i;
+
+	MemoryInit();
+
+	memset(szName, 'M', sizeof(szName));
+	for (i = 0; i < 3; i++)
+	{
+		cFile.Init(MemoryFile());
+		cFile.Open(EFM_Write_Create);
+		if (i == 0)
+		{
+			AssertTrue(cFile.WriteSize((size)sizeof(szName)));
+			AssertTrue(cFile.WriteData(szName, sizeof(szName)));
+		}
+		else if (i == 1)
+		{
+			AssertTrue(cFile.WriteSize((size)4));
+			AssertTrue(cFile.WriteData(szName, 4));
+		}
+		else
+		{
+			AssertTrue(cFile.WriteSize((size)0));
+		}
+		cFile.Close();
+
+		cFile.Open(EFM_Read);
+		sLogConfig = gcLogger.SetSilent();
+		AssertNull(gcMallocators.Read(&cFile));
+		gcLogger.SetConfig(&sLogConfig);
+		cFile.Close();
+		cFile.Kill();
+	}
+
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryAllocator(void)
@@ -132,6 +182,7 @@ void TestMemoryAllocator(void)
 
 	TestMemoryAllocatorFree();
 	TestMemoryAllocatorReadWrite();
+	TestMallocatorsReadBadName();
 
 	TestStatistics();
 }

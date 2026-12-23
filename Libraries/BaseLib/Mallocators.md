@@ -71,10 +71,10 @@ The new object is the caller's to kill and free.  [`CIndexTreeConfig::Read`] tak
 maps and trees that read their mallocator here keep the pointer only, and their Kill doesn't free it.  When the
 settings can't be read the new object isn't freed.
 
-This is a bug: a name of 1024 characters or more is logged as too long and then read all the same, into a buffer
-of 1024 characters on the stack.  A file that isn't a collection's, or a damaged one, overruns it.
+The name is read into 1,024 bytes on the stack, its ending 0 among them, so a longer one is refused, as is one that
+has no ending 0.
 
-- Returns: NULL, with an error logged, if the registry isn't initialised, the name can't be read or isn't
+- Returns: NULL, with an error logged, if the registry isn't initialised, the name can't be read, is refused or isn't
   registered, or a local mallocator can't be made or read.
 
 ### [`CMallocators::Write`]

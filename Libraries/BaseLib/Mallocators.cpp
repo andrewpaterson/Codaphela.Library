@@ -93,12 +93,14 @@ CMallocator* CMallocators::Read(CFileReader* pcFileReader)
 		return NULL;
 	}
 
-	if (iLength >= 1024)
+	if (iLength > sizeof(szShortName))
 	{
 		gcLogger.Error2(__METHOD__, " Could not read mallocator name, too long [", SizeToString(iLength), "].", NULL);
+		return NULL;
 	}
 
-	if (!pcFileReader->ReadStringChars(szShortName, iLength))
+	//The length counts the name's ending 0, which is in the file.
+	if ((iLength == 0) || !pcFileReader->ReadStringChars(szShortName, iLength) || (szShortName[iLength - 1] != '\0'))
 	{
 		gcLogger.Error2(__METHOD__, " Could not read mallocator name.", NULL);
 		return NULL;
