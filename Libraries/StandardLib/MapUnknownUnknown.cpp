@@ -456,10 +456,14 @@ bool CMapUnknownUnknown::ReadData(CFileReader* pcFile, void* pvData)
 	{
 		return false;
 	}
-	ReturnOnFalse(pcUnknownKey->Load(pcFile));
+	if (!pcUnknownKey->Load(pcFile) || !gcUnknowns.LoadUnknown(pcFile, (CUnknown**)pvValue))
+	{
+		//The map never holds it: a node that can't be read is freed without being looked at.
+		pcUnknownKey->Kill();
+		return false;
+	}
 	*((CUnknown**)pvKey) = pcUnknownKey;
-
-	return gcUnknowns.LoadUnknown(pcFile, (CUnknown**)pvValue);
+	return true;
 }
 
 

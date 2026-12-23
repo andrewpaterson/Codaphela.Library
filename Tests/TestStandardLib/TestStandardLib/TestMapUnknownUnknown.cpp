@@ -817,6 +817,76 @@ void TestMapUnknownUnknownLoadSizes(void)
 
 
 //////////////////////////////////////////////////////////////////////////
+//
+// A file cut short anywhere: what was read of it is freed, a key whose own
+// load failed or whose value's did among it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapUnknownUnknownLoadCutShort(void)
+{
+	MemoryInit();
+	UnknownsInit();
+
+	CMapUnknownUnknown	cMap;
+	CTestNamedUnknown*	pcKey;
+	CTestNamedUnknown*	pcValue;
+	CFileBasic			cFile;
+	CMemoryFile*		pcMemory;
+	SLogConfig			sLogConfig;
+	size				uiSize;
+	size				uiLength;
+	int					i;
+	bool				bResult;
+
+	gcUnknowns.AddConstructor<CTestNamedUnknown>();
+
+	cMap.Init();
+	for (i = 0; i < 2; i++)
+	{
+		pcKey = gcUnknowns.Add<CTestNamedUnknown>();
+		pcKey->Init((i == 0) ? "First key" : "Second key");
+		pcValue = gcUnknowns.Add<CTestNamedUnknown>();
+		pcValue->Init("Value");
+		AssertTrue(cMap.Put(pcKey, pcValue));
+	}
+
+	pcMemory = MemoryFile();
+	cFile.Init(pcMemory);
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertTrue(cMap.Save(&cFile));
+	AssertTrue(cFile.Close());
+	cMap.Kill();
+	AssertSize(0, gcUnknowns.NumElements());
+
+	sLogConfig = gcLogger.SetSilent();
+	uiSize = (size)pcMemory->GetBufferSize();
+	bResult = true;
+	for (uiLength = 0; uiLength <= uiSize; uiLength++)
+	{
+		CMapUnknownUnknown	cLoaded;
+		CFileBasic			cCut;
+
+		cCut.Init(MemoryFile(pcMemory->GetBufferPointer(), uiLength));
+		cCut.Open(EFM_Read);
+		cLoaded.Init();
+		cLoaded.Kill();
+		bResult &= (cLoaded.Load(&cCut) == (uiLength == uiSize));
+		cLoaded.Kill();
+		cCut.Close();
+		cCut.Kill();
+		bResult &= (gcUnknowns.NumElements() == 0);
+	}
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(bResult);
+	AssertSize(0, gcUnknowns.NumElements());
+	cFile.Kill();
+
+	UnknownsKill();
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
 //                                                                      //
 //                                                                      //
 //////////////////////////////////////////////////////////////////////////
@@ -830,6 +900,7 @@ void TestMapUnknownUnknown(void)
 	TestMapUnknownUnknownLoad();
 	TestMapUnknownUnknownLoadNull();
 	TestMapUnknownUnknownLoadSizes();
+	TestMapUnknownUnknownLoadCutShort();
 	TestMapUnknownUnknownReplaceValue();
 	TestMapUnknownUnknownReplaceSameValue();
 	TestMapUnknownUnknownNoOverwrite();

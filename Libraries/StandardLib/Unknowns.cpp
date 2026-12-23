@@ -20,6 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/SystemAllocator.h"
+#include "BaseLib/ArrayChar.h"
 #include "BaseLib/ArrayVoidPtr.h"
 #include "BaseLib/MemoryAllocator.h"
 #include "BaseLib/GlobalMemory.h"
@@ -168,7 +169,7 @@ CUnknown* CUnknowns::AddFromHeader(CFileReader* pcFile)
 	bool		bResult;
 	size		iLength;
 	char		sz[256];
-	char*		psz;
+	CArrayChar	acName;
 	CUnknown*	pcUnknown;
 
 	bResult = pcFile->ReadStringLength(&iLength);
@@ -179,35 +180,23 @@ CUnknown* CUnknowns::AddFromHeader(CFileReader* pcFile)
 
 	if (iLength < 256)
 	{
-		bResult = pcFile->ReadStringChars(sz, iLength);
-		if (bResult != true)
+		//The length counts the zero at the name's end, which must be there.
+		if ((iLength == 0) || !pcFile->ReadStringChars(sz, iLength) || (sz[iLength - 1] != '\0'))
 		{
 			return NULL;
 		}
-		else
-		{
-			return Add(sz);
-		}
+		return Add(sz);
 	}
 	else
 	{
-		psz = (char*)gcSystemAllocator.Malloc(iLength + 1);
-		if (psz == NULL)
+		pcUnknown = NULL;
+		acName.Init();
+		if (acName.ReadElements(pcFile, iLength) && (*acName.Tail() == '\0'))
 		{
-			return NULL;
+			pcUnknown = Add(acName.GetData());
 		}
-		bResult = pcFile->ReadStringChars(psz, iLength);
-		if (bResult != true)
-		{
-			gcSystemAllocator.Free(psz);
-			return NULL;
-		}
-		else
-		{
-			pcUnknown = Add(psz);
-			gcSystemAllocator.Free(psz);
-			return pcUnknown;
-		}
+		acName.Kill();
+		return pcUnknown;
 	}
 }
 

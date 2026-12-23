@@ -422,6 +422,63 @@ void TestUnknownsAddAdditionalSize(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A class's name in a file must end: it was looked up whatever followed it
+// in memory.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUnknownsAddFromBadHeader(void)
+{
+	static const uint32		auiLengths[] = { 0, 1, 12, 13, 14, 255, 256, 2000, 0x7fffffff, 0xfffffff0 };
+
+	MemoryInit();
+	UnknownsInit();
+
+	CFileBasic	cFile;
+	SLogConfig	sLogConfig;
+	char		szName[2000];
+	CUnknown*	pcUnknown;
+	size		i;
+
+	gcUnknowns.AddConstructor<CTestUnknown>();
+	for (i = 0; i < sizeof(auiLengths) / sizeof(uint32); i++)
+	{
+		memset(szName, 'x', sizeof(szName));
+		memcpy(szName, "CTestUnknown", 13);
+		if (auiLengths[i] == 14)
+		{
+			szName[12] = 'x';
+		}
+		cFile.Init(MemoryFile());
+		cFile.Open(EFM_Write_Create);
+		AssertTrue(cFile.WriteData(&auiLengths[i], sizeof(uint32)));
+		AssertTrue(cFile.WriteData(szName, sizeof(szName)));
+		cFile.Close();
+
+		cFile.Open(EFM_Read);
+		sLogConfig = gcLogger.SetSilent();
+		pcUnknown = gcUnknowns.AddFromHeader(&cFile);
+		gcLogger.SetConfig(&sLogConfig);
+		if (auiLengths[i] == 13)
+		{
+			AssertNotNull(pcUnknown);
+			pcUnknown->Kill();
+		}
+		else
+		{
+			AssertNull(pcUnknown);
+		}
+		cFile.Close();
+		cFile.Kill();
+	}
+	AssertSize(0, gcUnknowns.NumElements());
+
+	UnknownsKill();
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnknowns(void)
@@ -437,6 +494,7 @@ void TestUnknowns(void)
 	TestUnknownsWithoutConstructors();
 	TestUnknownsIterablesMissing();
 	TestUnknownsAddAdditionalSize();
+	TestUnknownsAddFromBadHeader();
 
 	TestStatistics();
 }
