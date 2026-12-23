@@ -296,6 +296,76 @@ void TestXMLParserNamedReferences(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A walk by name that found nothing has nothing after it (GetNextTag took the
+// name from the tag found last, which was NULL).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserNextTagOfNone(void)
+{
+	CXMLParser		cXMLParser;
+	CMarkup			cMarkup;
+	CMarkupTag*		pcRoot;
+	STagIterator	sIter;
+
+	cMarkup.Init();
+	cXMLParser.Init("<Root><A/><B/><A/></Root>", "InMemory", &cMarkup, &gcLogger);
+	AssertTritrue(cXMLParser.Parse());
+	cXMLParser.Kill();
+
+	pcRoot = cMarkup.mpcDoc->GetRootTag();
+	AssertNull(pcRoot->GetTag("C", &sIter));
+	AssertNull(pcRoot->GetNextTag(&sIter));
+	AssertNull(pcRoot->GetTag("A")->GetTag(&sIter));
+	AssertNull(pcRoot->GetTag("A")->GetNextTag(&sIter));
+
+	AssertNotNull(pcRoot->GetTag("A", &sIter));
+	AssertNotNull(pcRoot->GetNextTag(&sIter));
+	AssertNull(pcRoot->GetNextTag(&sIter));
+	AssertNull(pcRoot->GetNextTag(&sIter));
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Joining a document's references again leaves them as they are (it read the
+// named references the first time had freed).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserFixReferencesTwice(void)
+{
+	CXMLParser			cXMLParser;
+	CMarkup				cMarkup;
+	CMarkupSubText*		pcSubText;
+	CChars				szText;
+
+	cMarkup.Init();
+	cXMLParser.Init("<Root>One &who; &who; two</Root>", "InMemory", &cMarkup, &gcLogger);
+	AssertTritrue(cXMLParser.Parse());
+	cXMLParser.Kill();
+
+	//A name that isn't declared leaves the reference to be joined later.
+	AssertSize(2, cMarkup.mpcDoc->macRefs.NumElements());
+	AssertFalse(cMarkup.mpcDoc->FixReferences());
+	AssertSize(2, cMarkup.mpcDoc->macRefs.NumElements());
+
+	pcSubText = cMarkup.AllocateSubText();
+	pcSubText->Init("who", "World");
+	cMarkup.mpcDoc->AddSubstitute(pcSubText);
+	AssertTrue(cMarkup.mpcDoc->FixReferences());
+	AssertSize(0, cMarkup.mpcDoc->macRefs.NumElements());
+	AssertTrue(cMarkup.mpcDoc->FixReferences());
+
+	szText.Init();
+	cMarkup.mpcDoc->GetRootTag()->GetText(&szText);
+	AssertNotNull(StrIStr(szText.Text(), "World"));
+	szText.Kill();
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParserErrors(void)
@@ -496,6 +566,8 @@ void TestXMLParser(void)
 	TestXMLParserTextToString();
 	TestXMLParserComments();
 	TestXMLParserNamedReferences();
+	TestXMLParserNextTagOfNone();
+	TestXMLParserFixReferencesTwice();
 	TestXMLParserErrors();
 	TestXMLParserEntities();
 	TestXMLParserLogisimFile();

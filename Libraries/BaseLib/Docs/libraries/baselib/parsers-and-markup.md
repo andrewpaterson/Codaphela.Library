@@ -187,8 +187,6 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
   ends into line feeds first.
 - Spaces between an XML attribute's `=` and its opening quote put the quote into the value.
 - [`CXMLFile`] joins the references of the main document only.  One inside an entity's file reads as nothing.
-- [`CMarkupDoc::FixReferences`] called a second time reads references it has freed.  Nothing calls it twice.  This is
-  read from the code.
 - The column is wrong after a comment in XML, and after stepping back over the first line's end.
 - The XML prolog's encoding is read and kept, and nothing reads it back: [`CXMLProlog`] has no function that
   returns it, and the document's bytes are parsed as they are whichever of the four it names.

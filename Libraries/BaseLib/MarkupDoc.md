@@ -24,8 +24,7 @@ the tree under it.
 ### [`CMarkupDoc::macRefs`]
 
 The references to entities in this document, in the order the parser met them ([`CMarkupTag::AppendNamedReference`]
-adds each).  FixReferences walks it.  It isn't updated when a reference is replaced: after FixReferences its pointers
-are to freed named references, and nothing may read them.
+adds each), that haven't been joined.  FixReferences walks it and takes out those it joins.
 
 ### [`CMarkupDoc::macSubstitutes`]
 
@@ -98,8 +97,8 @@ entity's text or root tag were there.
 the documents of the entities' files, so a reference inside an included file stays a named reference and reads as
 nothing (tested).
 
-It is to be called once.  The freed named references stay in macRefs, and a second call reads them: a use of freed
-memory.  This is a bug waiting on a second caller, read from the code.
+The references joined are taken out of macRefs, so a second call joins only what is left: those met since, or those an
+earlier call couldn't join because their names weren't declared yet.
 
 - Returns: true; false at the first name with no substitute, with the references before it joined and the rest left.
 

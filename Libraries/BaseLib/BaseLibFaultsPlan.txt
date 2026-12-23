@@ -153,8 +153,9 @@ B. Parsers
   Fix: each in its function.
 - B10 Wrong columns: StepLeft, FindExactCharacterSequence, STextPosition::Init [test].  Fix: count the column from the
   line's start.
-- B11 CMarkupTag::GetNextTag after a GetTag that found nothing crashes [test].  Fix: return NULL.
-- B12 CMarkupDoc::FixReferences called twice reads freed memory [read].  Fix: empty the list as it joins them.
+- B11 Done.  CMarkupTag::GetNextTag after a GetTag that found nothing crashed [test].  It returns NULL.
+- B12 Done.  CMarkupDoc::FixReferences called twice freed the named references again [test].  Those it joins are taken
+  off the list.
 - B13 CPropertiesFile::Read never returns for a last line with no newline, or for a comment line [test].  Fix: end at
   the text's end, and skip or refuse such a line.
 

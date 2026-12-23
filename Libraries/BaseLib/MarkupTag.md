@@ -168,11 +168,7 @@ that document's root tag.  Texts are skipped.
 Returns the next child tag of a walk GetTag started: the next of the same name for a walk by name, else the next child
 tag.  It is called on the tag the walk started on.
 
-This is a bug: a walk by name takes the name from the tag last found, so calling it after a GetTag that found nothing
-reads a NULL pointer and crashes (tested).  A caller tests GetTag's result first, as a `#!text while` loop over the
-result does.
-
-- Returns: the tag, or NULL when there are no more.
+- Returns: the tag, or NULL when there are no more, or when GetTag found none to start with.
 
 ### [`CMarkupTag::GetTagFromIndex`]
 

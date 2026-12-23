@@ -466,6 +466,10 @@ CMarkupTag* CMarkupTag::GetNextTag(STagIterator* psIter)
 {
 	if (psIter->bNamed)
 	{
+		if (psIter->mpcCurrent == NULL)
+		{
+			return NULL;
+		}
 		return GetTagFromIndex(psIter->mpcCurrent->mszName.Text(), psIter);
 	}
 	else

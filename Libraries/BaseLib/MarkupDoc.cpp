@@ -195,6 +195,7 @@ bool CMarkupDoc::FixReferences(void)
 			pcSubstitute = mpcMarkup->GetSubstitute(pcNamedRef->mszName.Text());
 			if (!pcSubstitute)
 			{
+				macRefs.RemoveRange(0, i);
 				return false;
 			}
 
@@ -220,6 +221,9 @@ bool CMarkupDoc::FixReferences(void)
 			}
 		}
 	}
+
+	//All of them are joined, and freed.
+	macRefs.ReInit();
 	return true;
 }
 
