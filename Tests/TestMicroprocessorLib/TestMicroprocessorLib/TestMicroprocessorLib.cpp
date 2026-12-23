@@ -50,7 +50,7 @@ void TestMemoryChip(void);
 void TestBusSwitch(void);
 void TestClockedChips(void);
 void TestLTC6903(void);
-void TestPartPinouts(void);
+void TestPartDatasheets(void);
 void TestProcessorChips(void);
 void TestTransientTools(void);
 
@@ -109,7 +109,7 @@ int __cdecl main(void)
 	TestBusSwitch();
 	TestClockedChips();
 	TestLTC6903();
-	TestPartPinouts();
+	TestPartDatasheets();
 	TestProcessorChips();
 	TestTransientTools();
 

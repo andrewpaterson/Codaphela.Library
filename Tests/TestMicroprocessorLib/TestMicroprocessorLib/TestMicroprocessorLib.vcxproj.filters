@@ -188,7 +188,7 @@
     <ClCompile Include="TestLTC6903.cpp">
       <Filter>Source\Port\Logic</Filter>
     </ClCompile>
-    <ClCompile Include="TestPartPinouts.cpp">
+    <ClCompile Include="TestPartDatasheets.cpp">
       <Filter>Source\Port\Logic</Filter>
     </ClCompile>
     <ClCompile Include="TestBusSwitch.cpp">
