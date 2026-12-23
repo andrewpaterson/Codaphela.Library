@@ -66,11 +66,7 @@ void CMemoryManager::ClearEmptyCache(void)
 //////////////////////////////////////////////////////////////////////////
 uint32 GetMMNodeDataSize(SMMNode* psNode)
 {
-	uint32 uiSize;
-
-	uiSize = psNode->uiSize;
-	psNode->uiSize |= (uint32)(psNode->uiFlags & MM_NODE_SIZE_MASK) << 16;
-	return uiSize;
+	return psNode->uiSize | ((uint32)(psNode->uiFlags & MM_NODE_SIZE_MASK) << 16);
 }
 
 
@@ -171,9 +167,9 @@ void* CMemoryManager::AllocateNodeInUnused(SMMNode* psUnusedNode, uint32 uiUnuse
 	void*		pvData;
 
 	pvData = RemapSinglePointer(psUnusedNode, MM_NODE_HEADER_SIZE);
-	uiCompareSize = uiUnusedNodeSize - (uint32)MM_NODE_HEADER_SIZE - 4;  //Make sure there is at least space for another node of four bytes after this one being allocated.
+	uiCompareSize = uiAllocateSize + (uint32)MM_NODE_HEADER_SIZE + 4;  //Make sure there is at least space for another node of four bytes after this one being allocated.
 	SetUsedMMNodeDataSize(psUnusedNode, uiAllocateSize);
-	if (uiAllocateSize >= uiCompareSize)
+	if (uiUnusedNodeSize <= uiCompareSize)
 	{
 		return pvData;
 	}

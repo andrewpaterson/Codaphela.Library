@@ -349,10 +349,6 @@ to FreeBlockOfItsOwn, and another thread's is pushed onto that arena's remote li
 A chunk without [`THREAD_MALLOCATOR_MAGIC`] isn't this allocator's: the pointer is logged and left alone
 (NotAllocatedHere).
 
-This is a trap: the arena is compared before the magic is checked.  Memory that isn't this allocator's, whose
-4MB happens to start with the running thread's arena pointer, is freed into that arena.  For a thread that has no
-arena that pointer is NULL, so a 4MB that starts with zeros is enough, and the call goes through a NULL arena.
-
 It doesn't check for a pointer that is freed twice.
 
 ### [`CThreadMallocator::Size`]

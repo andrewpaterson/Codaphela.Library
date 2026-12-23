@@ -87,6 +87,10 @@ void* CMemoryAllocator::Realloc(void* pv, lsize uiSize)
 	}
 #endif // _DEBUG
 
+	if (pv == NULL)
+	{
+		return Malloc(uiSize);
+	}
 	pvNew = mcMemory.Grow(pv, uiSize);
 	return pvNew;
 }
@@ -98,6 +102,10 @@ void* CMemoryAllocator::Realloc(void* pv, lsize uiSize)
 //////////////////////////////////////////////////////////////////////////
 bool CMemoryAllocator::Free(void* pv)
 {
+	if (pv == NULL)
+	{
+		return false;
+	}
 	return mcMemory.Remove(pv);
 }
 

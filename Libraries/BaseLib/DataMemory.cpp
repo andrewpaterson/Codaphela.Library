@@ -202,6 +202,7 @@ bool CDataMemory::RemoveMultiple(CArrayVoidPtr* pav)
 		else
 		{
 			DeallocateInLargeList(psAlloc);
+			i++;
 		}
 	}
 	return true;
@@ -303,6 +304,10 @@ void* CDataMemory::Add(lsize uiSize)
 	CFreeList*	pcFreeList;
 	void*		pv;
 
+	if (uiSize == 0)
+	{
+		return NULL;
+	}
 	if (uiSize <= mpcFreeListParams->GetMaxFreeListElementSize())
 	{
 		pcFreeList = GetOrAddFreeList(uiSize);

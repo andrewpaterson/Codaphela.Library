@@ -49,6 +49,10 @@ void* CGlobalMemoryAllocator::Realloc(void* pv, lsize uiSize)
 	}
 #endif // _DEBUG
 
+	if (pv == NULL)
+	{
+		return Malloc(uiSize);
+	}
 	pvNew = gcMemory.Grow(pv, uiSize);
 	return pvNew;
 }
@@ -60,6 +64,10 @@ void* CGlobalMemoryAllocator::Realloc(void* pv, lsize uiSize)
 //////////////////////////////////////////////////////////////////////////
 bool CGlobalMemoryAllocator::Free(void* pv)
 {
+	if (pv == NULL)
+	{
+		return false;
+	}
 	return gcMemory.Remove(pv);
 }
 

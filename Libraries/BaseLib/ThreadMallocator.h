@@ -356,14 +356,17 @@ inline void CThreadMallocator::Free(void* pv)
 	}
 
 	psChunk = ThreadMallocatorChunk(pv);
+	if (psChunk->uiMagic != THREAD_MALLOCATOR_MAGIC)
+	{
+		//Before the arena: a thread that has none has NULL, which is what memory of another allocator's may start with.
+		NotAllocatedHere(pv);
+		return;
+	}
+
 	pcArena = psChunk->pcArena;
 	if (pcArena == gpcThreadMallocatorArena)
 	{
 		pcArena->Free(pv);
-	}
-	else if (psChunk->uiMagic != THREAD_MALLOCATOR_MAGIC)
-	{
-		NotAllocatedHere(pv);
 	}
 	else if (pcArena == THREAD_MALLOCATOR_NO_ARENA)
 	{

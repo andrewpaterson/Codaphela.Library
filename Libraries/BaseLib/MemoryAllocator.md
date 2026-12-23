@@ -9,8 +9,7 @@ It is a [`CLocalMallocator`]: Write writes the memory's default alignment and si
 with the same settings.  The blocks themselves aren't written.  [`LocalMallocatorsInit`] registers the class so that
 a file naming it can be read.
 
-What it inherits from the memory: no lock, and NULL isn't accepted by Free or Realloc, both of which read the
-header before the pointer.  Malloc of 0 returns NULL, so a pointer from it can't be freed.
+It has no lock, as the memory has none.  Malloc of 0 returns NULL.
 
 ### [`CMemoryAllocator::mcMemory`]
 
@@ -42,19 +41,17 @@ no block, and it sets *pacDebugName to an address worked out from NULL that must
 
 ### [`CMemoryAllocator::Realloc`]
 
-Changes pv's block to uiSize bytes, keeping its contents up to the smaller size ([`CGeneralMemory::Grow`]).  pv
-mustn't be NULL: it isn't checked, and the header is read from before it.  An array asks for its first block with
-a Realloc of NULL ([`CArrayBlockBase::SetArraySize`]), so an array can't be given this mallocator.  A debug build
-breaks first if the size is over [`guiMaxDebugAllocatorSize`].
+Changes pv's block to uiSize bytes, keeping its contents up to the smaller size ([`CGeneralMemory::Grow`]).  A NULL pv
+is a Malloc, which is how an array asks for its first block ([`CArrayBlockBase::SetArraySize`]).  A debug build breaks
+first if the size is over [`guiMaxDebugAllocatorSize`].
 
 - Returns: the block, which may have moved; NULL if uiSize is 0, when the block has been freed.
 
 ### [`CMemoryAllocator::Free`]
 
-Frees pv's block ([`CGeneralMemory::Remove`]).  pv mustn't be NULL: it isn't checked, and the header is read from
-before it.
+Frees pv's block ([`CGeneralMemory::Remove`]).
 
-- Returns: true.
+- Returns: true; false for a NULL pv, which does nothing.
 
 ### [`CMemoryAllocator::FreeMultiple`]
 

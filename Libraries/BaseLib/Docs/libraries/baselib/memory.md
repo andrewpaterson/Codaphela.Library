@@ -209,23 +209,12 @@ bit scans and [`memcpy`].
 
 - [`CMallocators::Write`] casts any mallocator that says it is local to a [`CLocalMallocator`].  The counting,
   tracking and reuse allocators can say they are local and aren't one.  This is read from the code.
-- [`CThreadMallocator::Free`] and [`CThreadMallocator::Realloc`] look at the arena a pointer's chunk names before
-  they check that the chunk is theirs.  A pointer from another allocator can so be freed into an arena, where it
-  should be a logged error.  A block freed twice isn't noticed, and is handed out twice.  This is read from the
+- A block freed twice through [`CThreadMallocator`] isn't noticed, and is handed out twice.  This is read from the
   code.
-- [`CFreeListAllocator::Realloc`] of [`NULL`] allocates nothing, which is how an array asks for its first block, so
-  an array can't use this mallocator.  This is read from the code.
-- [`CMemoryAllocator`], [`CGlobalMemoryAllocator`] and [`CDataMemoryAllocator`] crash on a Realloc or a Free of
-  [`NULL`]: [`CGeneralMemory::Grow`] and [`CGeneralMemory::Remove`], and the data memory's, read the header before
-  the pointer without looking at it.  So no array can use these three either.  Seen in a test.
-- [`CDataMemory::RemoveMultiple`] never returns once it frees a large block: it doesn't step to the next pointer.
-  [`CDataMemory::Add`] of no bytes crashes.  Both were seen in a test.
 - [`CDataMemoryAllocator::Read`] reads its size classes into the ones every data memory shares
   ([`gcDataMemoryFreeListParams`]), replacing them under the others.  This is read from the code.
 - [`CGeneralMemory::Add`] with an alignment ignores the offset asked for, and aligns the header where it should
   align the block: 8 bytes aligned to 16 came back 8 past a multiple of 16 in a 64 bit build.
-- [`CMemoryManager`] keeps the low 16 bits of a block's size, so after a block of 100,000 bytes the next is placed
-  inside it.  Seen in a test.
 - [`CCircularMemoryList::Remap(void*, lsize)`] takes the whole block's size as the elements', so the list thinks it
   has more bytes than the block holds.  Only tests call it.  This is read from the code.
 - [`CScratchPad::Add`] writes its header without checking that it got memory.  This is read from the code.

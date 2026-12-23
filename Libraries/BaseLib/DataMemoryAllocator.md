@@ -8,8 +8,7 @@ It is a [`CLocalMallocator`], but writing and reading it isn't finished.  [`Loca
 the class, so a file that names it can't be read unless the program registers it.  And Read and Write go through to
 the program's shared size classes, not to anything of the allocator's own: see Read.
 
-What it inherits from the memory: no lock; Malloc of 0 crashes; NULL isn't accepted by Free or Realloc; and
-FreeMultiple never returns if one of the blocks is a large one ([`CDataMemory::RemoveMultiple`]).
+It has no lock, as the memory has none.  Malloc of 0 returns NULL.
 
 ### [`CDataMemoryAllocator::mcMemory`]
 
@@ -28,7 +27,7 @@ Kills the memory, which frees every allocation still made from it.
 
 ### [`CDataMemoryAllocator::Malloc`]
 
-Returns a block of uiSize bytes from the memory ([`CDataMemory::Add`]).  A size of 0 crashes there.  A debug build
+Returns a block of uiSize bytes from the memory ([`CDataMemory::Add`]).  A size of 0 gives NULL.  A debug build
 breaks first if the size is over [`guiMaxDebugAllocatorSize`], in Malloc(uiSize) only.
 
 Malloc(uiSize, pacDebugName) allocates the same way and doesn't touch *pacDebugName: a data memory's blocks have no
@@ -36,17 +35,16 @@ label, and unlike [`CMallocator::Malloc`] this doesn't set the caller's pointer 
 
 ### [`CDataMemoryAllocator::Realloc`]
 
-Changes pv's block to uiSize bytes, keeping its contents up to the smaller size ([`CDataMemory::Grow`]).  pv
-mustn't be NULL: it isn't checked, and the header is read from before it.  An array asks for its first block with
-a Realloc of NULL ([`CArrayBlockBase::SetArraySize`]), so an array can't be given this mallocator.
+Changes pv's block to uiSize bytes, keeping its contents up to the smaller size ([`CDataMemory::Grow`]).  A NULL pv is
+a Malloc, which is how an array asks for its first block ([`CArrayBlockBase::SetArraySize`]).
 
-- Returns: the block, which may have moved.
+- Returns: the block, which may have moved; NULL if uiSize is 0, when the block has been freed.
 
 ### [`CDataMemoryAllocator::Free`]
 
-Frees pv's block ([`CDataMemory::Remove`]).  pv mustn't be NULL: it isn't checked.
+Frees pv's block ([`CDataMemory::Remove`]).
 
-- Returns: true.
+- Returns: true; false for a NULL pv, which does nothing.
 
 ### [`CDataMemoryAllocator::FreeMultiple`]
 

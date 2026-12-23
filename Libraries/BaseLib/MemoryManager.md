@@ -19,8 +19,7 @@ bits of the block's size.
 ## [`CMemoryManager`]
 
 A heap in a range of memory it is given, its blocks in one linked list.  Init takes the range's first and last
-byte, Allocate returns bytes from it and Deallocate gives them back.  Only TestMemoryManager uses it, and it has two
-faults that make it unsafe for anything else as it stands.
+byte, Allocate returns bytes from it and Deallocate gives them back.  Only TestMemoryManager uses it.
 
 How it works:
 
@@ -37,17 +36,6 @@ How it works:
 The manager also keeps up to 32 unused blocks in an array, the empty cache ([`MM_EMPTY_NODE_CACHE_SIZE`]).
 Deallocate adds each joined block to it and takes out the blocks the join swallowed.  Nothing reads it: Allocate
 walks the list and doesn't look in the array, and doesn't take a block out of the array when it uses it again.
-
-Two bugs:
-
-- A block of 64KB or more reads back as smaller.  [`GetMMNodeDataSize`], which every size is read through, returns
-  only the low 16 bits; it ors the high bits into the node's 16 bit field, where they are lost, and not into what it
-  returns.  The block added after such a block is placed inside it, so the two overlap.  The tests' heaps are 64KB
-  at most.
-- Allocating again from an unused block smaller than a header and four bytes, one freed after being asked for with
-  1 to 3 bytes, corrupts the list.  AllocateNodeInUnused's check of whether to split takes more from the size than
-  the size is, the result wraps round, and it splits a block with nothing left over: the new block is the next
-  block's own address, which is then linked after itself.
 
 ### [`CMemoryManager::mcLinkedList`]
 
@@ -147,7 +135,7 @@ Returns the heap's size in bytes.
 
 Marks an unused block used with the size asked for and returns its bytes.  If the block is more than a header and
 four bytes bigger than that, it makes the rest a new unused block, linked after this one, reaching to the next
-block.  The class's section says how its check goes wrong for a block smaller than a header and four bytes.
+block.
 
 - `uiUnusedNodeSize`: the unused block's size, header included.
 - `uiAllocateSize`: the size wanted, header included.

@@ -2,6 +2,7 @@
 #ifndef __LIBC65__
 #include <string.h>
 #include "BaseLib/Atomic.h"
+#include "BaseLib/Logger.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/StdRandom.h"
 #include "BaseLib/SystemMemory.h"
@@ -837,6 +838,70 @@ void TestThreadMallocatorThreadEnded(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Memory that isn't the allocator's, whose 4MB starts with zeros, given to a
+// thread that has allocated nothing: it has no arena, whose pointer is NULL,
+// as the memory's seems to be.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestThreadMallocatorFreeZeros(void* pv)
+{
+	gcThreadMallocator.Free(pv);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestThreadMallocatorReallocZeros(void* pv)
+{
+	if (gcThreadMallocator.Realloc(pv, 100) != NULL)
+	{
+		*(uint8*)pv = 1;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestThreadMallocatorNotItsOwn(void)
+{
+	uint8*			puiChunk;
+	uint8*			puiMemory;
+	CNativeThread	cThread;
+	SLogConfig		sLogConfig;
+	lsize			ui;
+	bool			bZeros;
+
+	puiChunk = (uint8*)SystemMemoryMap(THREAD_MALLOCATOR_CHUNK, THREAD_MALLOCATOR_CHUNK);
+	AssertNotNull(puiChunk);
+	puiMemory = &puiChunk[4096];
+	sLogConfig = gcLogger.SetSilent();
+
+	cThread.Init();
+	AssertTrue(cThread.Start(TestThreadMallocatorFreeZeros, puiMemory));
+	cThread.Join();
+	cThread.Kill();
+	cThread.Init();
+	AssertTrue(cThread.Start(TestThreadMallocatorReallocZeros, puiMemory));
+	cThread.Join();
+	cThread.Kill();
+
+	gcLogger.SetConfig(&sLogConfig);
+	bZeros = true;
+	for (ui = 0; ui < 8192; ui++)
+	{
+		bZeros &= (puiChunk[ui] == 0);
+	}
+	AssertTrue(bZeros);
+	SystemMemoryUnmap(puiChunk, THREAD_MALLOCATOR_CHUNK);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestThreadMallocator(void)
@@ -852,6 +917,7 @@ void TestThreadMallocator(void)
 	TestThreadMallocatorFreedByOtherThreads();
 	TestThreadMallocatorThreadEnded();
 	TestThreadMallocatorEndedIdleArenas();
+	TestThreadMallocatorNotItsOwn();
 
 	TestStatistics();
 }

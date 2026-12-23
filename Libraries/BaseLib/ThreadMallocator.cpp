@@ -726,12 +726,12 @@ void* CThreadMallocator::Realloc(void* pv, lsize uiBytes)
 		return NULL;
 	}
 
-	pcArena = ThreadMallocatorChunk(pv)->pcArena;
-	if ((pcArena != gpcThreadMallocatorArena) && (ThreadMallocatorChunk(pv)->uiMagic != THREAD_MALLOCATOR_MAGIC))
+	if (ThreadMallocatorChunk(pv)->uiMagic != THREAD_MALLOCATOR_MAGIC)
 	{
 		NotAllocatedHere(pv);
 		return NULL;
 	}
+	pcArena = ThreadMallocatorChunk(pv)->pcArena;
 	if ((pcArena == gpcThreadMallocatorArena) && (uiBytes <= THREAD_MALLOCATOR_ARENA_BYTES))
 	{
 		pvNew = pcArena->Realloc(pv, uiBytes);

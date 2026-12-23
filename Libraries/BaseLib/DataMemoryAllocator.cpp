@@ -80,6 +80,10 @@ void* CDataMemoryAllocator::Realloc(void* pv, lsize uiSize)
 	}
 #endif // _DEBUG
 
+	if (pv == NULL)
+	{
+		return Malloc(uiSize);
+	}
 	pvNew = mcMemory.Grow(pv, uiSize);
 	return pvNew;
 }
@@ -91,6 +95,10 @@ void* CDataMemoryAllocator::Realloc(void* pv, lsize uiSize)
 //////////////////////////////////////////////////////////////////////////
 bool CDataMemoryAllocator::Free(void* pv)
 {
+	if (pv == NULL)
+	{
+		return false;
+	}
 	return mcMemory.Remove(pv);
 }
 

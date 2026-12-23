@@ -181,13 +181,14 @@ C. Freed memory, crashes and hangs
 - C8 Done.  CCharsImmutable::Set crashed setting a long text over a short one [test].  It uses the system allocator.
 - C9 Done.  CChars::Append(char) wrote through NULL when the string couldn't grow, and over a borrowed text's zero
   [test].  So did CArrayTemplatePrimitive's Add.
-- C10 CMemoryAllocator, CGlobalMemoryAllocator, CDataMemoryAllocator: crash on Free or Realloc of NULL [test].  Fix:
-  treat NULL as other mallocators do.
-- C11 CThreadMallocator Free and Realloc: look at the arena before checking the block is theirs [read].  Fix: check
-  the magic number first.
-- C12 CDataMemory: RemoveMultiple never returns after a large block, and Add of no bytes crashes [test].  Fix: step to
-  the next pointer, and refuse 0.
-- C14 CMemoryManager: keeps 16 bits of a block's size, so blocks overlap past 64 KB [test].  Fix: keep it whole.
+- C10 Done.  CMemoryAllocator, CGlobalMemoryAllocator and CDataMemoryAllocator crashed on Free or Realloc of NULL, and
+  CFreeListAllocator's Realloc of NULL gave none and lost an element that couldn't grow [test].  NULL is treated as
+  other mallocators treat it.
+- C11 Done.  CThreadMallocator Free and Realloc looked at the arena before checking the block is theirs, so a thread
+  with no arena crashed on memory that starts with zeros [test].  They check the magic number first.
+- C12 Done.  CDataMemory: RemoveMultiple never returned after a large block, and Add of no bytes crashed [test].
+- C14 Done.  CMemoryManager kept 16 bits of a block's size, so blocks overlapped past 64 KB, and a small block used
+  again was linked to itself [test].
 - C15 CCodabase::Kill with a transaction alive, and a direct call that waits for its own thread's lock [read].  Fix:
   end the transactions at Kill, and refuse the wait with an error.
 - C16 CFatFile::Close that fails: leaves the file marked open with its cache freed, so a second Close crashes [test],

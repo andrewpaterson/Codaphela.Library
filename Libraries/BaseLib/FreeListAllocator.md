@@ -43,13 +43,9 @@ uiSize is.  In a debug build it first breaks if uiSize is more than [`guiMaxDebu
 
 ### [`CFreeListAllocator::Realloc`]
 
-Returns pv unchanged when uiSize fits an element: every element is already the full size.
+Returns pv unchanged when uiSize fits an element: every element is already the full size.  A NULL pv is a Malloc.
 
-Two traps.  A NULL pv is returned as NULL: nothing is allocated, where the other mallocators' Realloc allocates.
-And when uiSize is more than the element size it frees pv's element and returns NULL, so what was in it is lost,
-where the other mallocators leave the allocation as it was.
-
-- Returns: pv; NULL if uiSize is more than the element size.
+- Returns: pv; NULL, with pv as it was, if uiSize is more than the element size.
 
 ### [`CFreeListAllocator::Free`]
 

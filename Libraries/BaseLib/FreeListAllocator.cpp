@@ -72,6 +72,10 @@ void* CFreeListAllocator::Malloc(lsize uiSize)
 //////////////////////////////////////////////////////////////////////////
 bool CFreeListAllocator::Free(void* pv)
 {
+	if (pv == NULL)
+	{
+		return false;
+	}
 	return mcFreeList.Remove(pv);
 }
 
@@ -90,9 +94,12 @@ void* CFreeListAllocator::Realloc(void* pv, lsize uiSize)
 	}
 #endif // _DEBUG
 
+	if (pv == NULL)
+	{
+		return Malloc(uiSize);
+	}
 	if (uiSize > (size)mcFreeList.GetElementSize())
 	{
-		mcFreeList.Remove(pv);
 		return NULL;
 	}
 

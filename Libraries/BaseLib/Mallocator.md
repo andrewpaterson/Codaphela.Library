@@ -46,7 +46,8 @@ NULL, when pacDebugName isn't NULL, and returns Malloc(uiSize): the mallocator h
 
 ### [`CMallocator::Realloc`]
 
-Changes pv's allocation to uiSize bytes, keeping what is in it; each mallocator writes its own.
+Changes pv's allocation to uiSize bytes, keeping what is in it; each mallocator writes its own.  A
+NULL pv is a Malloc, which is how an array asks for its first memory.
 
 - Returns: the memory, which may have moved, or NULL.
 
@@ -54,9 +55,7 @@ Changes pv's allocation to uiSize bytes, keeping what is in it; each mallocator 
 
 Frees pv's allocation; each mallocator writes its own.
 
-- `pv`: the allocation.  [`CSystemAllocator`] returns false for NULL.  [`CGlobalMemoryAllocator`],
-  [`CMemoryAllocator`] and [`CDataMemoryAllocator`] don't test for it and read the header in front of it, which
-  crashes.
+- `pv`: the allocation.  NULL frees nothing.
 - Returns: whether anything was freed.
 
 ### [`CMallocator::FreeMultiple`]

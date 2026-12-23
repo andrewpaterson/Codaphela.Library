@@ -603,6 +603,81 @@ void TestMemoryManagerEmptyCache(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Blocks of more than 64KB follow one another without overlapping, and one
+// freed is used again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryManagerLargeBlocks(void)
+{
+#ifndef SIZE_16	//calloc is asked for a size, which is 16 bits.
+	CMemoryManager	cMemory;
+	uint8*			puiHeap;
+	void*			pvMem1;
+	void*			pvMem2;
+	void*			pvMem3;
+	SMMNode*		psNode;
+
+	puiHeap = (uint8*)calloc(1, 300000);
+	AssertNotNull(puiHeap);
+	cMemory.Init(puiHeap, &puiHeap[299999]);
+
+	pvMem1 = cMemory.Allocate(100000);
+	pvMem2 = cMemory.Allocate(70000);
+	pvMem3 = cMemory.Allocate(10);
+	AssertTrue((uint8*)pvMem2 >= (uint8*)pvMem1 + 100000);
+	AssertTrue((uint8*)pvMem3 >= (uint8*)pvMem2 + 70000);
+	psNode = cMemory.StartIteration();
+	psNode = AssertNode(psNode, 100000, true);
+	psNode = AssertNode(psNode, 70000, true);
+	psNode = AssertNode(psNode, 10, true);
+	AssertNull(psNode);
+
+	cMemory.Deallocate(pvMem1);
+	AssertPointer(pvMem1, cMemory.Allocate(80000));
+	psNode = cMemory.StartIteration();
+	psNode = AssertNode(psNode, 80000, true);
+	psNode = AssertNode(psNode, (uint32)(20000 - MM_NODE_HEADER_SIZE), false);
+	psNode = AssertNode(psNode, 70000, true);
+	psNode = AssertNode(psNode, 10, true);
+	AssertNull(psNode);
+
+	cMemory.Kill();
+	free(puiHeap);
+#endif // !SIZE_16
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A freed block too small to split is given out whole.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryManagerSmallBlockAgain(void)
+{
+	CMemoryManager	cMemory;
+	uint8			auiHeap[256];
+	void*			pvMem1;
+	void*			pvMem2;
+	SMMNode*		psNode;
+
+	memset(auiHeap, 0, sizeof(auiHeap));
+	cMemory.Init(auiHeap, &auiHeap[sizeof(auiHeap) - 1]);
+	pvMem1 = cMemory.Allocate(1);
+	pvMem2 = cMemory.Allocate(10);
+	AssertNotNull(pvMem2);
+
+	cMemory.Deallocate(pvMem1);
+	AssertPointer(pvMem1, cMemory.Allocate(1));
+	psNode = cMemory.StartIteration();
+	psNode = AssertNode(psNode, 1, true);
+	psNode = AssertNode(psNode, 10, true);
+	AssertNull(psNode);
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryManager(void)
@@ -616,6 +691,8 @@ void TestMemoryManager(void)
 	TestMemoryManagerDeallocateAllocate2();
 	TestMemoryManagerDeallocateAllocate3();
 	TestMemoryManagerEmptyCache();
+	TestMemoryManagerLargeBlocks();
+	TestMemoryManagerSmallBlockAgain();
 
 	TestStatistics();
 }

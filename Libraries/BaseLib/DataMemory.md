@@ -28,12 +28,9 @@ lists are kept until Compact.  A debug build fills a block freed into a free lis
 
 Traps:
 
-- Add of 0 bytes crashes: no class holds a size of 0, GetOrAddFreeList logs an error and returns NULL, and Add
-  allocates through it.
 - Remove, Grow and GetSize read the header before the pointer they are given, so NULL crashes them, and a pointer
   that isn't one of this memory's blocks is read as if it were.
-- RemoveMultiple never ends if the array holds a large block, and GetFreeList doesn't find lists that exist: see
-  their sections.
+- GetFreeList doesn't find lists that exist: see its section.
 - Grow of a large block inherits the fault in [`CLinkedListBlockAligned::Grow`], which can leave a block in place
   past the end of its allocation.
 
@@ -84,8 +81,9 @@ Frees each free list that has no elements, with the node it kept aside.  No bloc
 
 ### [`CDataMemory::Add`]
 
-Allocates a block of iSize bytes and returns it.  The block's bytes are whatever was there.  This is a bug: a size
-of 0 writes through NULL, as the class's section says.
+Allocates a block of iSize bytes and returns it.  The block's bytes are whatever was there.
+
+- Returns: the block; NULL for a size of 0.
 
 ### [`CDataMemory::Remove`]
 
@@ -100,10 +98,6 @@ header's size says.
 Frees every block in pav, which it sorts by address first, so that a free list node's blocks are together: the
 node is freed whole where the array holds all its used elements (RemoveNode), and otherwise its elements one after
 another (RemoveElements).  [`CDataMemoryAllocator::FreeMultiple`] calls it.
-
-This is a bug: after freeing a large block it doesn't move on to the next entry.  It frees the same block again,
-reading the freed header each time, and never returns.  [`CGeneralMemory::RemoveMultiple`] has the step this one
-lacks.
 
 - `pav`: the blocks; the array is left sorted.
 - Returns: true when every block was freed; false, with an error logged, if one in a free list couldn't be.

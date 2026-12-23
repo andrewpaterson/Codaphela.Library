@@ -1,6 +1,11 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/MemoryAllocator.h"
+#include "BaseLib/DataMemory.h"
+#include "BaseLib/DataMemoryAllocator.h"
+#include "BaseLib/FreeListAllocator.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
+#include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/Logger.h"
 #include "TestLib/Assert.h"
@@ -174,6 +179,78 @@ void TestMallocatorsReadBadName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// As the system allocator: freeing NULL does nothing, and a Realloc of NULL
+// is a Malloc, which is how an array asks for its first memory.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMallocatorNull(CMallocator* pcMalloc)
+{
+	CArrayTemplate<int32>	aiValues;
+	void*					pv;
+	int32					i;
+
+	AssertFalse(pcMalloc->Free(NULL));
+
+	pv = pcMalloc->Realloc(NULL, 24);
+	AssertNotNull(pv);
+	memset(pv, 1, 24);
+	AssertTrue(pcMalloc->Free(pv));
+
+	aiValues.Init(pcMalloc);
+	for (i = 0; i < 100; i++)
+	{
+		*aiValues.Add() = i;
+	}
+	AssertInt(0, *aiValues.Get(0));
+	AssertInt(99, *aiValues.Get(99));
+	aiValues.Kill();
+	aiValues.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMallocatorsNull(void)
+{
+	CMemoryAllocator		cMemory;
+	CDataMemoryAllocator	cDataMemory;
+	CGlobalMemoryAllocator	cGlobal;
+	CFreeListAllocator		cFreeList;
+	void*					pv;
+
+	MemoryInit();
+	DataMemoryInit();
+
+	cMemory.Init();
+	TestMallocatorNull(&cMemory);
+	AssertSize(0, cMemory.GetMemory()->NumElements());
+	cMemory.Kill();
+
+	cDataMemory.Init();
+	TestMallocatorNull(&cDataMemory);
+	AssertSize(0, cDataMemory.GetMemory()->NumElements());
+	cDataMemory.Kill();
+
+	TestMallocatorNull(&cGlobal);
+
+	//A free list's allocator gives elements of one size only, and leaves one that can't grow as it was.
+	cFreeList.Init(2000);
+	TestMallocatorNull(&cFreeList);
+	pv = cFreeList.Realloc(NULL, 100);
+	AssertNull(cFreeList.Realloc(pv, 2001));
+	AssertPointer(pv, cFreeList.Realloc(pv, 2000));
+	AssertTrue(cFreeList.Free(pv));
+	cFreeList.Kill();
+
+	DataMemoryKill();
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryAllocator(void)
@@ -183,6 +260,7 @@ void TestMemoryAllocator(void)
 	TestMemoryAllocatorFree();
 	TestMemoryAllocatorReadWrite();
 	TestMallocatorsReadBadName();
+	TestMallocatorsNull();
 
 	TestStatistics();
 }

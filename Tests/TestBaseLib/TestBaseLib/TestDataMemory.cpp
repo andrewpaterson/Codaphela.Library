@@ -302,6 +302,41 @@ void TestDataMemoryRemoveFillsFreed(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Blocks of every size, large ones too, freed together.  Add of no bytes
+// gives none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDataMemoryRemoveMultiple(void)
+{
+	CDataMemory		cMemory;
+	CArrayVoidPtr	apv;
+	size			auiSizes[] = { 24, 5000, 24, 8, 6000, 5000 };
+	size			i;
+
+	cMemory.Init();
+	AssertNull(cMemory.Add(0));
+	AssertSize(0, cMemory.NumElements());
+
+	apv.Init();
+	for (i = 0; i < 6; i++)
+	{
+		apv.Add(cMemory.Add(auiSizes[i]));
+	}
+	AssertSize(6, cMemory.NumElements());
+	AssertTrue(cMemory.RemoveMultiple(&apv));
+	AssertSize(0, cMemory.NumElements());
+	apv.Kill();
+
+	//Growing a block to nothing frees it.
+	AssertNull(cMemory.Grow(cMemory.Add(24), 0));
+	AssertNull(cMemory.Grow(cMemory.Add(5000), 0));
+	AssertSize(0, cMemory.NumElements());
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDataMemory(void)
@@ -315,6 +350,7 @@ void TestDataMemory(void)
 	TestDataMemoryIteration();
 	TestDataMemoryAfterParamsKilled();
 	TestDataMemoryRemoveFillsFreed();
+	TestDataMemoryRemoveMultiple();
 
 	DataMemoryKill();
 	WordsKill();

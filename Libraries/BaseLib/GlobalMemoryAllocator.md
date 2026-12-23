@@ -10,8 +10,7 @@ It is a global mallocator, not a local one: nothing of it is written or read, an
 memory must be initialised before the first Malloc and outlive everything allocated from it; [`MemoryKill`] frees
 every block still allocated.
 
-What it inherits from the memory: no lock, so one thread at a time; Malloc of 0 returns NULL; and NULL isn't
-accepted by Free or Realloc, which read the header before the pointer.
+It has no lock, as the memory has none, so one thread at a time may use it.  Malloc of 0 returns NULL.
 
 [`GlobalMemoryAllocator.h`] declares both globals, [`gcMemory`] and [`gcMemoryAllocator`].
 
@@ -28,18 +27,16 @@ build breaks first if the size is over [`guiMaxDebugAllocatorSize`].
 
 ### [`CGlobalMemoryAllocator::Realloc`]
 
-Changes pv's block to uiSize bytes, keeping its contents up to the smaller size ([`CGeneralMemory::Grow`]).  pv
-mustn't be NULL: it isn't checked, and the header is read from before it.  An array asks for its first block with
-a Realloc of NULL ([`CArrayBlockBase::SetArraySize`]), so an array can't be given this mallocator.
+Changes pv's block to uiSize bytes, keeping its contents up to the smaller size ([`CGeneralMemory::Grow`]).  A NULL pv
+is a Malloc, which is how an array asks for its first block ([`CArrayBlockBase::SetArraySize`]).
 
 - Returns: the block, which may have moved; NULL if uiSize is 0, when the block has been freed.
 
 ### [`CGlobalMemoryAllocator::Free`]
 
-Frees pv's block ([`CGeneralMemory::Remove`]).  pv mustn't be NULL: it isn't checked, and the header is read from
-before it.
+Frees pv's block ([`CGeneralMemory::Remove`]).
 
-- Returns: true.
+- Returns: true; false for a NULL pv, which does nothing.
 
 ### [`CGlobalMemoryAllocator::IsLocal`]
 
