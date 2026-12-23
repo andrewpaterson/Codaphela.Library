@@ -2,6 +2,7 @@
 #include "BaseLib/MemoryCache.h"
 #include "BaseLib/CircularMemoryList.h"
 #include "BaseLib/MemoryCacheEvictedData.h"
+#include "BaseLib/Logger.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertStatistics.h"
 
@@ -714,6 +715,55 @@ void TestMemoryCacheClearZeroMemory(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A cache with no memory, as one that couldn't be allocated has: its size
+// is 0, it is empty, and nothing fits in it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryCacheNoMemory(void)
+{
+	CCircularMemoryList	cList;
+
+	cList.Init(NULL, 0);
+	AssertTrue(cList.IsEmpty());
+	AssertInt(0, (int)cList.GetCacheSize());
+	AssertInt(0, (int)cList.GetAllocatedSize());
+	AssertInt(0, (int)cList.NumElements());
+	AssertNull(cList.StartIteration());
+	AssertNull(cList.GetFirst());
+	AssertNull(cList.GetLast());
+	cList.Clear(true);
+	AssertTrue(cList.IsEmpty());
+	cList.Kill();
+}
+
+
+#ifndef __LIBC65__
+//////////////////////////////////////////////////////////////////////////
+//
+// More memory than a machine has leaves a cache that takes nothing.  (Not
+// on the 65s, whose sizes don't go that far.)
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryCacheTooBig(void)
+{
+	CMemoryCache	cCache;
+	SLogConfig		sLogConfig;
+
+	sLogConfig = gcLogger.SetSilent();
+	cCache.Init((MAX_SIZE / 4) * 3, NULL);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertNull(cCache.GetCache());
+	AssertFalse(cCache.CanCache(1));
+	AssertNull(cCache.Allocate(16));
+	AssertNull(cCache.StartIteration());
+	cCache.Clear();
+	cCache.Kill();
+}
+#endif // __LIBC65__
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryCache(void)
@@ -730,6 +780,10 @@ void TestMemoryCache(void)
 	TestMemoryCachePreallocate();
 	TestMemoryCacheReallocate();
 	TestMemoryCacheClearZeroMemory();
+	TestMemoryCacheNoMemory();
+#ifndef __LIBC65__
+	TestMemoryCacheTooBig();
+#endif // __LIBC65__
 
 	DataMemoryKill();
 	TestStatistics();

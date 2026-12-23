@@ -29,12 +29,17 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A cache whose memory can't be allocated says so and holds nothing:
+// Allocate gives NULL, as for what is bigger than the cache.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMemoryCache::Init(lsize uiCacheSize, CMemoryCacheEvictionCallback* pcEvictionCallback, int iDescriptorSize, bool bZeroMemory)
 {
-	//A cache that can't be allocated has no memory (rather than clearing memory from address 0).
 	mpvCache = malloc(uiCacheSize + sizeof(SCircularMemoryList));
+	if (mpvCache == NULL)
+	{
+		gcLogger.Error2(__METHOD__, " Could not allocate a cache of [", SizeToString((size)uiCacheSize), "] bytes.", NULL);
+	}
 	mcMemoryList.Init(mpvCache, mpvCache ? uiCacheSize + sizeof(SCircularMemoryList) : 0, iDescriptorSize, bZeroMemory);
 	mpcEvictionCallback = pcEvictionCallback;
 }

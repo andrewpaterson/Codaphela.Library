@@ -259,6 +259,11 @@ void CCircularMemoryList::RemapSameMemory(lsize uiCacheSize)
 //////////////////////////////////////////////////////////////////////////
 void CCircularMemoryList::Clear(bool bZeroMemory)
 {
+	if (mpsDetail == NULL)
+	{
+		return;
+	}
+
 	mpsDetail->mpsTail = NULL;
 	mpsDetail->mpsHead = NULL;
 	if (bZeroMemory)
@@ -321,11 +326,13 @@ void CCircularMemoryList::Deallocate(SMemoryCacheDescriptor* psCacheBasedDescrip
 
 //////////////////////////////////////////////////////////////////////////
 //
+// 0 for a list with no memory (its cache couldn't be allocated): nothing
+// fits in it.
 //
 //////////////////////////////////////////////////////////////////////////
 lsize CCircularMemoryList::GetCacheSize(void) const
 {
-	return mpsDetail->muiCacheSize;
+	return (mpsDetail != NULL) ? mpsDetail->muiCacheSize : 0;
 }
 
 
@@ -355,7 +362,7 @@ lsize CCircularMemoryList::GetAllocatedSize(void)
 //////////////////////////////////////////////////////////////////////////
 SMemoryCacheDescriptor* CCircularMemoryList::GetFirstDescriptor(void)
 {
-	return MapFromZeroBasedToCacheBased(mpsDetail->mpsHead);
+	return IsEmpty() ? NULL : MapFromZeroBasedToCacheBased(mpsDetail->mpsHead);
 }
 
 
@@ -395,7 +402,7 @@ SMemoryCacheDescriptor* CCircularMemoryList::GetPrevDescriptor(SMemoryCacheDescr
 //////////////////////////////////////////////////////////////////////////
 SMemoryCacheDescriptor* CCircularMemoryList::GetLastDescriptor(void)
 {
-	return MapFromZeroBasedToCacheBased(mpsDetail->mpsTail);
+	return IsEmpty() ? NULL : MapFromZeroBasedToCacheBased(mpsDetail->mpsTail);
 }
 
 
@@ -491,7 +498,7 @@ SMemoryCacheDescriptor* CCircularMemoryList::GetCache(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CCircularMemoryList::CanCache(lsize uiDataSize)
 {
-	return (miDescriptorSize + uiDataSize) <= mpsDetail->muiCacheSize;
+	return (miDescriptorSize + uiDataSize) <= GetCacheSize();
 }
 
 
@@ -539,7 +546,7 @@ bool CCircularMemoryList::IsEmpty(void) const
 //////////////////////////////////////////////////////////////////////////
 SMemoryCacheDescriptor* CCircularMemoryList::StartDescriptorIteration(void)
 {
-	return MapFromZeroBasedToCacheBased(mpsDetail->mpsHead);
+	return GetFirstDescriptor();
 }
 
 
@@ -585,7 +592,7 @@ void CCircularMemoryList::Dump(void)
 	sz.Append("Data Cache (Elements: ");
 	sz.Append(NumElements());
 	sz.Append(", Size: ");
-	sz.Append(mpsDetail->muiCacheSize);
+	sz.Append(GetCacheSize());
 	sz.Append(")\n");
 	sz.Append("---------------\n");
 

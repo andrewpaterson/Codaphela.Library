@@ -129,6 +129,8 @@ is kept outside it, in the object.
 
 Two classes use it:
 
+- A [`CMemoryCache`] whose memory can't be allocated logs an error and holds nothing: its size is 0, and each
+  [`CMemoryCache::Allocate`] returns NULL, as for an element bigger than the cache.
 - A [`CMemoryCache`] makes room for a new element by evicting the oldest ones that lie where it goes.  It calls a
   [`CMemoryCacheEvictionCallback`] with each first, which is where a changed record is written to its file.  The
   Codabase's caches of records are these ([Codabase](codabase.md)).
