@@ -69,7 +69,7 @@ mallocator that is the registered object.  For a local one it makes a new object
 
 The new object is the caller's to kill and free.  [`CIndexTreeConfig::Read`] takes it over; the arrays, lists,
 maps and trees that read their mallocator here keep the pointer only, and their Kill doesn't free it.  When the
-settings can't be read the new object isn't freed.
+settings can't be read the new object is freed here.
 
 The name is read into 1,024 bytes on the stack, its ending 0 among them, so a longer one is refused, as is one that
 has no ending 0.

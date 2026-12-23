@@ -1,4 +1,5 @@
 #include "Validation.h"
+#include "IntegerHelper.h"
 #include "FreeListAllocator.h"
 
 
@@ -130,6 +131,17 @@ bool CFreeListAllocator::Read(CFileReader* pcFileReader)
 	SFreeListParams	sParams;
 
 	if (!pcFileReader->ReadData(&sParams, sizeof(SFreeListParams)))
+	{
+		return false;
+	}
+
+	//They are the file's.  A free list with an alignment that isn't a power of two gives elements outside its nodes, and
+	//an element with its offset and alignment must fit the 16 bits it keeps them in.
+	if ((sParams.uiAlignment == 0) || !IsPowerOfTwo(sParams.uiAlignment) || (sParams.uiElementSize == 0))
+	{
+		return false;
+	}
+	if (sParams.uiElementSize > MAX_UINT16 - 2 * (uint16)sParams.uiAlignment)
 	{
 		return false;
 	}

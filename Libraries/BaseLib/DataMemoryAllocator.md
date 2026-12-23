@@ -63,11 +63,10 @@ Returns "CDataMemoryAllocator".  It overrides nothing and nothing calls it.
 
 Initialises the memory with the program's size classes and then reads size classes from the file into them
 ([`CMemoryFreeListParams::Read`]).  This is a bug: the classes it reads into are
-[`gcDataMemoryFreeListParams`], which every other data memory in the program shares.  Reading initialises them
-again over what they held, without freeing it, and gives every memory the file's classes, though their blocks were
-allocated by the old ones.
+[`gcDataMemoryFreeListParams`], which every other data memory in the program shares.  Reading replaces them, and so
+gives every memory the file's classes, though their blocks were allocated by the old ones.
 
-- Returns: false if a read failed.
+- Returns: false if a read failed or the classes were refused, and then the shared classes are as they were.
 
 ### [`CDataMemoryAllocator::Write`]
 

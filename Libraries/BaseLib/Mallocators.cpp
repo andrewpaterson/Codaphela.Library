@@ -132,6 +132,7 @@ CMallocator* CMallocators::Read(CFileReader* pcFileReader)
 		if (!pcLocalMallocator->Read(pcFileReader))
 		{
 			gcLogger.Error2(__METHOD__, " Could not read local mallocator [", pcLocalMallocator->ClassName(), "].", NULL);
+			free(pcLocalMallocator);  //As gcConstructors allocated it.  It holds nothing.
 			return NULL;
 		}
 		else

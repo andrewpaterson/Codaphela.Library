@@ -44,7 +44,8 @@ Writes the four fields with [`CFileWriter::WriteSize`], which writes four bytes 
 
 ### [`SMemoryFreeListParams::Read`]
 
-Reads the four fields as Write wrote them.  Nothing checks them against each other or the header.
+Reads the four fields as Write wrote them.  It checks nothing: [`CMemoryFreeListParams::Read`] checks each class it
+reads.
 
 - Returns: false if a read failed.
 
@@ -71,8 +72,8 @@ A caller can make its own classes instead: Init with bDefaultFreeListParams fals
 order of size.  The classes are written and read with the mallocators that own a memory
 ([`CMemoryAllocator::Write`], [`CDataMemoryAllocator::Write`]).
 
-What isn't checked: that classes are added in order, that a size given to GetFreeListParamsIndexForSize is within
-the limit, and anything Read takes from a file.
+What isn't checked: that classes are added in order, and that a size given to GetFreeListParamsIndexForSize is within
+the limit.  Read checks the classes it takes from a file.
 
 ### [`CMemoryFreeListParams::mcParams`]
 
@@ -117,7 +118,7 @@ AddParamBlock(iFreeListSize, iPrevSize, iChunkSize) takes element sizes, without
 [`SMemoryFreeListParams::Init`]: it adds the header to both before making the class.  It raises the limit to the new
 class's list size if that is larger.
 
-AddParamBlock(psParam) adds a copy of a class already made, as Read does, and leaves the limit alone.
+AddParamBlock(psParam) adds a copy of a class already made, and leaves the limit alone.
 
 - `iFreeListSize`: the largest size a caller can ask for in this class.
 - `iPrevSize`: the largest size of the class before, or 0 for the first.
@@ -129,14 +130,15 @@ Returns the class at iIndex, or NULL if there is none.
 
 ### [`CMemoryFreeListParams::Read`]
 
-Initialises the classes from what Write wrote: the header size, the limit, and each class.  It calls Init itself, so
-it is for an object that hasn't been initialised or has been killed.
+Replaces the classes with those Write wrote.  It must follow Init, which sets the header size.  The file's element
+sizes are kept, and the list sizes and the limit are worked out from them with this memory's own header, so classes
+written by a build with another size of header can be read.
 
-It keeps the header size the file has, whatever the header of the memory reading it is.  This is a trap: a file
-written where the header is another size, or one that is corrupt, gives classes whose elements don't fit their
-lists, and the memory then writes past its free list elements.  A file that isn't trusted mustn't be read with it.
+It reads and checks every class before it changes anything.  Each must follow the one before (IsNextParams), the last
+must reach the limit, and the limit may be at most 16,384 bytes ([`MEMORY_FREE_LIST_MAX_SIZE_LIMIT`]), so that every
+class's elements fit in a slab ([`SLAB_SIZE`]).
 
-- Returns: false if a read failed.
+- Returns: false if a read failed or the classes were refused, and then the classes there were are kept.
 
 ### [`CMemoryFreeListParams::Write`]
 
@@ -146,8 +148,8 @@ Writes the header size, the limit, the count of classes and each class.
 
 ### [`CMemoryFreeListParams::SetFreeListSizeLimit`]
 
-Sets the largest list size and marks the index of sizes to be built again.  Read calls it with the limit from the
-file.
+Sets the largest list size and marks the index of sizes to be built again.  Read calls it with the limit the file's
+classes have with this memory's header.
 
 ### [`CMemoryFreeListParams::GetFreeListParamsForSize`]
 
@@ -196,3 +198,10 @@ count as not in order, because the first holds nothing, so they are searched.
 ### [`CMemoryFreeListParams::AreParamsOrdered`]
 
 Whether every class has a smallest size no larger than its largest, and starts after the class before ends.
+
+### [`CMemoryFreeListParams::IsNextParams`]
+
+Whether a class read from a file can follow one whose largest element is uiPrevElementSize bytes.  Its largest element
+must be no more than [`MEMORY_FREE_LIST_MAX_SIZE_LIMIT`], and its smallest must be over uiPrevElementSize and no more
+than its largest.  The first class may instead hold nothing, from 1 to 0, as the default classes' does when the header
+fills it.

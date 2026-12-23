@@ -340,42 +340,73 @@ void CMemoryFreeListParams::SetFreeListSizeLimit(size uiFreeListSizeLimit)
 //////////////////////////////////////////////////////////////////////////
 bool CMemoryFreeListParams::Read(CFileReader* pcFileReader)
 {
-	SMemoryFreeListParams	sBlockParams;
+	CArrayFreeListParams	cParams;
+	SMemoryFreeListParams	sParams;
 	size					i;
-	size					iHeaderSize;
-	size					uiFreeListSizeLimit;
-	size					iFreeListParams;
+	size					iFileHeaderSize;
+	size					uiFileSizeLimit;
+	size					iNumParams;
+	size					uiMaxElementSize;
+	size					uiPrevElementSize;
+	bool					bResult;
 
-
-	if (!pcFileReader->ReadSize(&iHeaderSize))
+	if (!pcFileReader->ReadSize(&iFileHeaderSize) || !pcFileReader->ReadSize(&uiFileSizeLimit) || !pcFileReader->ReadSize(&iNumParams))
 	{
 		return false;
 	}
-	if (!pcFileReader->ReadSize(&uiFreeListSizeLimit))
-	{
-		return false;
-	}
-	if (!pcFileReader->ReadSize(&iFreeListParams))
+	if ((iNumParams == 0) || (iFileHeaderSize > uiFileSizeLimit) || (uiFileSizeLimit > MEMORY_FREE_LIST_MAX_SIZE_LIMIT))
 	{
 		return false;
 	}
 
-
-	Init(iHeaderSize, false);
-
-	for (i = 0; i < iFreeListParams; i++)
+	//The sizes of the elements are the file's; the lists they go in have this memory's header.
+	uiMaxElementSize = uiFileSizeLimit - iFileHeaderSize;
+	uiPrevElementSize = 0;
+	bResult = true;
+	cParams.Init();
+	for (i = 0; (i < iNumParams) && bResult; i++)
 	{
-		if (!sBlockParams.Read(pcFileReader))
+		bResult = sParams.Read(pcFileReader) && IsNextParams(&sParams, uiPrevElementSize, i == 0);
+		if (bResult)
 		{
-			return false;
+			sParams.iMaxListSize = sParams.iMaxElementSize + miHeaderSize;
+			uiPrevElementSize = sParams.iMaxElementSize;
+			cParams.Add(&sParams);
 		}
-
-		AddParamBlock(&sBlockParams);
 	}
 
-	SetFreeListSizeLimit(uiFreeListSizeLimit);
+	//Every size up to the limit must have a class.
+	if (!bResult || (uiPrevElementSize < uiMaxElementSize))
+	{
+		cParams.Kill();
+		return false;
+	}
 
+	mcParams.Kill();
+	mcParams.TakeFrom(&cParams);
+	SetFreeListSizeLimit(uiMaxElementSize + miHeaderSize);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a class from a file can follow one whose largest element is
+// uiPrevElementSize.  The first may be empty, from 1 to 0, as a memory's
+// header can fill it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemoryFreeListParams::IsNextParams(SMemoryFreeListParams* psParams, size uiPrevElementSize, bool bFirst)
+{
+	if (psParams->iMaxElementSize > MEMORY_FREE_LIST_MAX_SIZE_LIMIT)
+	{
+		return false;
+	}
+	if (bFirst && (psParams->iMaxElementSize == 0))
+	{
+		return psParams->iMinElementSize == 1;
+	}
+	return (psParams->iMinElementSize > uiPrevElementSize) && (psParams->iMinElementSize <= psParams->iMaxElementSize);
 }
 
 

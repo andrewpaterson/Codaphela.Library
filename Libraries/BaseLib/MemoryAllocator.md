@@ -70,11 +70,10 @@ Returns "CMemoryAllocator".  It overrides nothing and nothing calls it; a file n
 ### [`CMemoryAllocator::Read`]
 
 Initialises the memory from what Write wrote: the default alignment, then the size classes
-([`CMemoryFreeListParams::Read`]).  It must be called on an allocator that hasn't been initialised.  It takes the
-header size and the classes from the file unchecked, which is a risk with a file that isn't trusted: see
-[`CMemoryFreeListParams::Read`].
+([`CMemoryFreeListParams::Read`]).  It must be called on an allocator that hasn't been initialised.  If it fails, the
+memory holds nothing and needn't be killed.
 
-- Returns: false if a read failed.
+- Returns: false if a read failed, the alignment isn't a power of two up to 128, or the size classes were refused.
 
 ### [`CMemoryAllocator::Write`]
 

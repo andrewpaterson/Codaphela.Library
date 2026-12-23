@@ -1,5 +1,6 @@
 #include "DataMacro.h"
 #include "Validation.h"
+#include "Numbers.h"
 #include "ScratchPadAllocator.h"
 
 
@@ -141,7 +142,7 @@ bool CScratchPadAllocator::Read(CFileReader* pcFileReader)
 
 	SScratchPadParams	sParams;
 
-	if (!pcFileReader->ReadData(&sParams, sizeof(SScratchPadParams)))
+	if (!pcFileReader->ReadData(&sParams, sizeof(SScratchPadParams)) || (sParams.iChunkSize <= 0) || (sParams.iChunkSize > SCRATCH_PAD_MAX_CHUNK_SIZE))
 	{
 		return false;
 	}

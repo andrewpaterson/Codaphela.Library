@@ -28,7 +28,8 @@ Returns true: [`CMallocators`] writes and reads this mallocator's settings.
 ### [`CLocalMallocator::Read`]
 
 Initialises the mallocator from the settings its class's Write wrote, read from pcFileReader; each local
-mallocator writes its own.  It is called on a new object that hasn't been initialised.
+mallocator writes its own.  It is called on a new object that hasn't been initialised.  One that fails must leave
+nothing to kill: [`CMallocators::Read`] then only frees the object.
 
 - Returns: false if the settings couldn't be read.
 

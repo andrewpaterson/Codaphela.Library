@@ -1,5 +1,6 @@
 #include "ConstructorCall.h"
 #include "Validation.h"
+#include "IntegerHelper.h"
 #include "MemoryAllocator.h"
 
 
@@ -135,10 +136,21 @@ bool CMemoryAllocator::Read(CFileReader* pcFileReader)
 		return false;
 	}
 
+	//A free list with an alignment that isn't a power of two gives elements outside its nodes.
+	if ((uiDefaultAlignment == 0) || (uiDefaultAlignment > MAX_UINT8) || !IsPowerOfTwo((uint32)uiDefaultAlignment))
+	{
+		return false;
+	}
+
 	mcMemory.Init((uint16)uiDefaultAlignment, false);
 	pcParams = mcMemory.GetFreeListParams();
 
-	return pcParams->Read(pcFileReader);
+	if (!pcParams->Read(pcFileReader))
+	{
+		mcMemory.Kill();
+		return false;
+	}
+	return true;
 }
 
 

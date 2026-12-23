@@ -216,16 +216,16 @@ bit scans and [`memcpy`].
 - [`CMemoryAllocator`], [`CGlobalMemoryAllocator`] and [`CDataMemoryAllocator`] crash on a Realloc or a Free of
   [`NULL`]: [`CGeneralMemory::Grow`] and [`CGeneralMemory::Remove`], and the data memory's, read the header before
   the pointer without looking at it.  So no array can use these three either.  Seen in a test.
-- [`CMemoryFreeListParams::Read`] takes the header size and every size class from the file as they are.  A file
-  that is corrupt, or made to be, gives classes whose elements don't fit their free lists, and the memory then
-  writes past its elements.  A memory allocator's saved settings from a source that isn't trusted shouldn't be
-  read.  This is read from the code.
 - [`CDataMemory::RemoveMultiple`] never returns once it frees a large block: it doesn't step to the next pointer.
   [`CDataMemory::Add`] of no bytes crashes.  Both were seen in a test.
 - [`CDataMemoryAllocator::Read`] reads its size classes into the ones every data memory shares
-  ([`gcDataMemoryFreeListParams`]), initialising them again under the others.  This is read from the code.
+  ([`gcDataMemoryFreeListParams`]), replacing them under the others.  This is read from the code.
 - [`CGeneralMemory::Add`] with an alignment ignores the offset asked for, and aligns the header where it should
   align the block: 8 bytes aligned to 16 came back 8 past a multiple of 16 in a 64 bit build.
+- [`CGeneralMemory::GetOrAddFreeList`] can give two size classes one free list when the alignment is 16, 32 or 64, or
+  isn't a power of two, and an element of the larger class then runs into the next block or its header.  An alignment
+  that isn't a power of two can also put a block outside its slab.  The memory's default alignment does this too, and
+  a file can give a [`CMemoryAllocator`] one of 16 or more.  Seen in a test in a 64 bit build.
 - [`CMemoryManager`] keeps the low 16 bits of a block's size, so after a block of 100,000 bytes the next is placed
   inside it.  Seen in a test.
 - [`CCircularMemoryList::Remap(void*, lsize)`] takes the whole block's size as the elements', so the list thinks it

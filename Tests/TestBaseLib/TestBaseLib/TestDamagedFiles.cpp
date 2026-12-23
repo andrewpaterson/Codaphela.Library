@@ -5,15 +5,20 @@
 #include "BaseLib/Chars.h"
 #include "BaseLib/CharsImmutable.h"
 #include "BaseLib/FileBasic.h"
+#include "BaseLib/FreeListAllocator.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/GlobalMemoryAllocator.h"
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/LinkedListBlock.h"
 #include "BaseLib/LinkedListBlockAligned.h"
 #include "BaseLib/LinkedListTemplate.h"
+#include "BaseLib/LocalMallocatorConstructors.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/Mallocators.h"
 #include "BaseLib/MapBlock.h"
+#include "BaseLib/MemoryAllocator.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/ScratchPadAllocator.h"
 #include "BaseLib/SetBlock.h"
 #include "BaseLib/TreeBlock.h"
 #include "BaseLib/TreeTemplate.h"
@@ -700,6 +705,92 @@ void TestDamagedStrings(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+bool DamagedReadMallocator(CFileReader* pcFile)
+{
+	CMallocator*	pcMalloc;
+	size			i;
+	void*			apv[64];
+	bool			bFill;
+
+	pcMalloc = gcMallocators.Read(pcFile);
+	if (pcMalloc == NULL)
+	{
+		return false;
+	}
+
+	//What was read is used: a class whose elements don't fit its list would have them written over each other.  They
+	//aren't filled for an alignment over 8: CGeneralMemory's blocks can overlap then, whether or not a file gave it.
+	bFill = true;
+	if (StringCompare(pcMalloc->ClassName(), "CMemoryAllocator") == 0)
+	{
+		bFill = ((CMemoryAllocator*)pcMalloc)->GetMemory()->GetDefaultAlignment() <= 8;
+	}
+	for (i = 0; i < 64; i++)
+	{
+		apv[i] = pcMalloc->Malloc(i + 1);
+		if (bFill && (apv[i] != NULL))
+		{
+			memset(apv[i], (int)i, i + 1);
+		}
+	}
+	for (i = 0; i < 64; i++)
+	{
+		if (apv[i] != NULL)
+		{
+			pcMalloc->Free(apv[i]);
+		}
+	}
+	if (pcMalloc->IsLocal())
+	{
+		pcMalloc->Kill();
+		free(pcMalloc);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedMallocators(void)
+{
+	CMemoryAllocator		cDefault;
+	CMemoryAllocator		cMemory;
+	CFreeListAllocator		cFreeList;
+	CScratchPadAllocator	cScratchPad;
+	CMallocator*			apcMallocators[4];
+	CFileBasic				cFile;
+	CMemoryFile*			pcMemory;
+	size					i;
+
+	LocalMallocatorsInit();
+
+	cDefault.Init(8);
+	cMemory.Init(8, false);
+	cMemory.GetMemory()->GetFreeListParams()->AddParamBlock(24, 16, 64);
+	cMemory.GetMemory()->GetFreeListParams()->AddParamBlock(40, 24, 64);
+	cFreeList.Init(20, 8);
+	cScratchPad.Init(4096);
+	apcMallocators[0] = &cDefault;
+	apcMallocators[1] = &cMemory;
+	apcMallocators[2] = &cFreeList;
+	apcMallocators[3] = &cScratchPad;
+
+	for (i = 0; i < 4; i++)
+	{
+		pcMemory = DamagedFileBegin(&cFile);
+		AssertTrue(gcMallocators.Write(&cFile, apcMallocators[i]));
+		apcMallocators[i]->Kill();
+		DamagedFileEnd(&DamagedReadMallocator, pcMemory, &cFile);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestDamagedFiles(void)
 {
 	lsize	uiMaxDebugAllocatorSize;
@@ -721,6 +812,7 @@ void TestDamagedFiles(void)
 	TestDamagedTrees();
 	TestDamagedTreeDepth();
 	TestDamagedStrings();
+	TestDamagedMallocators();
 
 	InitAllocatorDebug(uiMaxDebugAllocatorSize);
 	MemoryKill();

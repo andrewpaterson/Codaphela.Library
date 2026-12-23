@@ -26,9 +26,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 #ifdef __W65C816__
-#define SCRATCH_PAD_CHUNK_SIZE	(32 KB)		//Each chunk is allocated whole; the W65C816 has 16MB in all.
+#define SCRATCH_PAD_CHUNK_SIZE		(32 KB)		//Each chunk is allocated whole; the W65C816 has 16MB in all.
+#define SCRATCH_PAD_MAX_CHUNK_SIZE	(1 MB)		//The largest read from a file: a damaged one would ask for more than there is.
 #else
-#define SCRATCH_PAD_CHUNK_SIZE	(6 MB)
+#define SCRATCH_PAD_CHUNK_SIZE		(6 MB)
+#define SCRATCH_PAD_MAX_CHUNK_SIZE	(64 MB)
 #endif // __W65C816__
 
 

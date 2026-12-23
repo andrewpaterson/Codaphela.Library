@@ -72,7 +72,9 @@ Reads an [`SFreeListParams`] from pcFileReader, four bytes as Write wrote them, 
 with its element size, alignment and offset.  It is called on an allocator that hasn't been initialised: Read
 initialises the list itself, and the code says not to call Init before it.
 
-- Returns: false if the bytes couldn't be read.
+- Returns: false if the bytes couldn't be read, the element size is 0, the alignment isn't a power of two, or an
+  element with its offset and alignment might not fit the 16 bits a free list keeps its stride in.  The list isn't
+  initialised then.
 
 ### [`CFreeListAllocator::Write`]
 

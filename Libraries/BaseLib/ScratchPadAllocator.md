@@ -60,10 +60,10 @@ Returns "CScratchPadAllocator".  It overrides nothing and nothing calls it.
 ### [`CScratchPadAllocator::Read`]
 
 Initialises the pad with the chunk size Write wrote.  It must be called on an allocator that hasn't been
-initialised.  The size is taken from the file unchecked: it is read as 32 signed bits, so a negative one becomes
-a very large chunk size, which the first Malloc then fails to allocate.
+initialised.  A chunk size over 64MB, or 1MB on the W65C816 ([`SCRATCH_PAD_MAX_CHUNK_SIZE`]), is refused, as a damaged
+file's could be more memory than there is.  So a pad made with a larger one can be written and not read back.
 
-- Returns: false if the read failed.
+- Returns: false if the read failed, or the chunk size is 0, negative or too large.  The pad isn't initialised then.
 
 ### [`CScratchPadAllocator::Write`]
 

@@ -5,6 +5,9 @@
 
 #define MEMORY_FREE_LIST_SIZE_LIMIT	2048
 
+//The largest limit classes read from a file may have: a slab (SLAB_SIZE) must hold an element of each.
+#define MEMORY_FREE_LIST_MAX_SIZE_LIMIT	0x4000
+
 
 //One size class of a memory: the range of sizes that share a free list.
 struct SMemoryFreeListParams
@@ -62,6 +65,7 @@ private:
 	size					FindFreeListParamsIndex(size uiElementSize);
 	void					BuildSizeIndices(void);
 	bool					AreParamsOrdered(void);
+	bool					IsNextParams(SMemoryFreeListParams* psParams, size uiPrevElementSize, bool bFirst);
 };
 
 
