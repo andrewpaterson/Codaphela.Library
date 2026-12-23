@@ -122,6 +122,9 @@ void TestRemoval(void)
 
 	cArray.RemoveDuringIteration(&sSetIter);
 
+	//An empty array's iteration can be started with nowhere to put the element too.
+	AssertFalse(cArray.StartIteration(&sSetIter, NULL));
+
 	pcTest = gcUnknowns.StartIteration(&sIter);
 	AssertNull(pcTest);
 

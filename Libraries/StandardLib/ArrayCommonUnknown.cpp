@@ -1239,7 +1239,7 @@ bool CArrayCommonUnknown::StartIteration(SSetIterator* psIter, CUnknown** ppcUnk
 	}
 	psIter->bStepFirst = false;
 	psIter->iIndex = 0;
-	*ppcUnknown = NULL;
+	SafeAssign(ppcUnknown, NULL);
 	return false;
 }
 
