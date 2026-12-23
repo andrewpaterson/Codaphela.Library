@@ -1,4 +1,4 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B97, B101, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B98-B100 not built; D2 won't do (2026-12-22: it stays freestanding)
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B97, B101, B102, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B98-B100 not built; D2 won't do (2026-12-22: it stays freestanding)
 Next: B98-B100, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
@@ -2101,6 +2101,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       written in the middle of its own bytes, so a call through it never returned or read the next object.
       Built: CCPPUnitData keeps the vtables and type infos written since the last BeginData apart (mszClasses) and puts
       them after the object's bytes (FlushClasses).
+  102. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B98, and older than it): valid
+      code refused.  A reference to an aggregate bound to a list, const P& g = { 3, 4 };: "A number or a pointer is
+      initialised by one value" ([dcl.init.list] p3).
+      Built: CCPP65TypeChecker::Initialise binds it as any reference to a temporary made from the list
+      (CCPPBinder::BoundInitialiser).
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

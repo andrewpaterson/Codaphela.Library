@@ -4211,12 +4211,12 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 	{
 		if (!pcInitialiser && (papcArguments->NumElements() == 1))
 		{
-			pcInitialiser = papcArguments->GetPtr(0);
+			//const P& p given { 1, 2 }: a P made from the list, or the one object it has.
+			pcInitialiser = mpcBinder->BoundInitialiser(psType, pcList);
 		}
 		if (!pcInitialiser && psType->psBase->IsClass())
 		{
-			//const P& p given { 1, 2 }: a P made from the list.
-			pcInitialiser = pcList;
+			pcInitialiser = papcArguments->GetPtr(0);
 		}
 		bResult = pcInitialiser ? InitialiseReference(psType, pcInitialiser, pcNode) : Error(pcNode, "A reference must be initialised with one object");
 		apcArguments.Kill();
@@ -4649,6 +4649,11 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 		bBraced = true;
 		bDirect = true;
 	}
+	if (bBraced && papcElements && psType->IsReference() && psType->psBase->IsClass())
+	{
+		//const P& p = { 1, 2 };: the one object the list has, or one made from the list.  [dcl.init.list] 3
+		return InitialiseReference(psType, mpcBinder->BoundInitialiser(psType, pcInitialiser), pcNode);
+	}
 	if (papcElements && (papcElements->NumElements() == 1) && !psType->IsArray())
 	{
 		pcInitialiser = papcElements->GetPtr(0);
@@ -4727,6 +4732,11 @@ bool CCPP65TypeChecker::InitialiseReference(SCPP65Type* psType, CCPPSyntax* pcIn
 			return Construct(psType->psBase->Unqualified(), NULL, pcInitialiser, pcNode);
 		}
 		return ImplicitConvert(ValueFor(pcInitialiser, psType->psBase, false), psType->psBase, pcNode, pcInitialiser);
+	}
+	if ((pcInitialiser->GetKind() == CPPS_InitializerList) && !psType->bRvalue && !psType->psBase->bConst)
+	{
+		//P& p = { 1, 2 };  [dcl.init.list] 3, [dcl.init.ref] 5
+		return Error(pcInitialiser, "A reference that isn't const binds to an object: a list in braces makes a temporary");
 	}
 	mpcDiagnostics->BeginQuiet();
 	psValue = Place(pcInitialiser);

@@ -888,7 +888,8 @@ A temporary a reference is bound to lives as long as the reference ([dcl.init.re
 
 <!-- tests DclListInitialisation DclListTooManyForScalarRefused DclListExplicitCopyRefused
 DclListNoConstructorRefused DclListEmptyNoDefaultRefused DclInitListReferenceBinds BraceConstructor
-BracedListArgument -->
+BracedListArgument
+DclReferenceFromList* -->
 
 A list in braces initialises in every place an initialiser may be written ([dcl.init.list] p1):
 a variable (`int a{ 5 }`, `int b = { 6 }`), a `new` expression (`new int{ 12 }`), a `return`
@@ -916,7 +917,14 @@ What a list does depends on the type it initialises ([dcl.init.list] p3), in thi
    bound to the value itself: `int& lr{x}`, `const int& lc{x}`, `B& b{d}` to `d`'s base,
    `int (&ra)[3]{a}` refer to `x`, `d` and `a`; a global `int& gr{gx}` too; and so does `auto&`.
 6. Another reference binds to a temporary made from the list: `const long& ll{x}` holds a copy of
-   `x` (`#!case DclInitListReferenceBinds`).
+   `x` (`#!case DclInitListReferenceBinds`).  A class's is made as an object of it is: an
+   aggregate's at namespace scope, `const P& g = { 3, 4 };` `#!case DclReferenceFromListGlobal`, a
+   local's, an rvalue reference's and an empty list's `#!case DclReferenceFromListLocal`, one a
+   constructor takes `#!case DclReferenceFromListConstructor`, and a `constexpr` reference's or a
+   static local's `#!case DclReferenceFromListConstexpr`.  A list of one object of the class binds
+   to the object itself `#!case DclReferenceFromListObject`.  A reference that is neither `const`
+   nor `&&` is refused `#!case DclReferenceFromListNotConstRefused`, and so is too long a list
+   `#!case DclReferenceFromListTooLongRefused`.
 7. An empty list for anything else value initialises it: `int c{ }` is 0, `int* null{ }` null.
 8. Anything else is refused: `int x{ 1, 2 }` (`#!case DclListTooManyForScalarRefused`).
 
