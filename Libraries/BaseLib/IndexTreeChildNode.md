@@ -27,8 +27,15 @@ log a corrupt slot's value.
 
 ### [`CIndexTreeChildNode::u`]
 
-The child: u.mcFile, a [`CFileDataIndex`], is its place on disk in a file slot, and u.mpcMemory points to the node in
-a memory slot.  The two share their bytes, so only the one iType names means anything.
+The child, one of the two that follow.  They share their bytes, so only the one iType names means anything.
+
+### [`CIndexTreeChildNode::mcFile`]
+
+In u, for a file slot: the child's place on disk, a [`CFileDataIndex`].
+
+### [`CIndexTreeChildNode::mpcMemory`]
+
+In u, for a memory slot: the child's node.
 
 ### [`CIndexTreeChildNode::Init`]
 

@@ -18,20 +18,13 @@ copies with a plain copy.
 Collection Choice lists it as a map for keys walked in order; anything else is a [`CHashMapPrimitiveTemplate`].
 A walk is in the keys' order only while every key is in one of the map's arrays, as [`CMapTemplateTemplate`] says.
 
-### [`CMapPtrPtr::Init(void)`]
+### [`CMapPtrPtr::Init`]
 
-Initialises the map empty, from [`gcSystemAllocator`], its keys ordered by address ([`ComparePtrPtr`]).  Put
-replaces a key the map has.
+Initialises the map empty.  Put replaces a key the map has, whichever form is used.
 
-### [`CMapPtrPtr::Init(CMallocator*)`]
-
-Initialises the map as Init(void) does, from pcMalloc.
-
-### [`CMapPtrPtr::Init(CMallocator*, DataCompare)`]
-
-Initialises the map empty, from pcMalloc, its keys ordered by fKeyCompare.  Put replaces a key the map has.
-
-- `fKeyCompare`: given pointers to two keys, so pointers to the pointers; it may compare what they point to, as
+- `pcMalloc`: where the nodes and the array come from; left out, [`gcSystemAllocator`].
+- `fKeyCompare`: orders the keys; left out, they are ordered by address ([`ComparePtrPtr`]).  It is given
+  pointers to two keys, so pointers to the pointers; it may compare what they point to, as
   [`CEmbeddedObject::CompareIndex`] does.
 
 ### [`CMapPtrPtr::Get`]

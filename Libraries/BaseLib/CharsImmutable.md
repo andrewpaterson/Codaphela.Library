@@ -1,15 +1,26 @@
+## [`SStringAlloc`]
+
+An allocated text: its mallocator, its characters and its length.  It is a [`CCharsImmutable`]'s text when it is too
+long to be held in the object, one of the two members of [`UString`].
+
+### [`SStringAlloc::pcMalloc`]
+
+The mallocator the characters were allocated from.  It frees them, and [`CCharsImmutable::WriteString`] saves it.
+
+### [`SStringAlloc::szString`]
+
+The characters, zero terminated, in a block of exactly the length and one more.
+
+### [`SStringAlloc::uiLength`]
+
+How many characters there are, not counting the zero.
+
 ## [`UString`]
 
 A CCharsImmutable's text: held in it when short, allocated when not.  It is a union, so the two members share the
 same bytes, and [`CCharsImmutable::mbMallocated`] says which one is in use.  It is as big as the larger of them:
 24 bytes in a 64 bit build, where the [`SStringAlloc`] is two pointers and a [`size`], though only
 [`MAX_EMBEDDED_CHARS`] of them are used for a text held in it.
-
-[`SStringAlloc`], declared before it in [`CharsImmutable.h`], is the allocated form and has three fields:
-[`SStringAlloc::pcMalloc`], the mallocator the characters were allocated from, which frees them and which
-[`CCharsImmutable::WriteString`] saves; [`SStringAlloc::szString`], the characters, zero terminated, in a block of
-exactly the length and one more; and [`SStringAlloc::uiLength`], how many characters there are, not counting the
-zero.
 
 ### [`UString::sStringAlloc`]
 

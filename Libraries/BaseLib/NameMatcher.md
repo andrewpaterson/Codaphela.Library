@@ -1,3 +1,17 @@
+## [`SNameMatchRange`]
+
+A run of a name's characters a pattern matched, to be highlighted.  An [`SNameMatch`] has an array of them, in the
+name's order.  Matched characters that follow one another are one run.
+
+### [`SNameMatchRange::uiStart`]
+
+The index of the run's first character in the name that was matched.  For [`CNameMatcher::MatchPath`] that is in the
+path's file name, counted from the file name's first character.
+
+### [`SNameMatchRange::uiLength`]
+
+How many characters the run has, 1 or more.
+
 ## [`SNameMatch`]
 
 How well a name matched a pattern, and the runs of it to highlight.  [`CNameMatcher::Match`] and
@@ -20,11 +34,6 @@ first 16.
 
 The runs of the name the pattern's characters matched, in the order they are in the name, for the lists that show
 matches to draw in another font.  [`CNameMatcher::Score`] makes one for each unbroken run of matched characters.
-
-Each is an [`SNameMatchRange`], declared before this struct in [`NameMatcher.h`], with two fields.
-[`SNameMatchRange::uiStart`] is the index of the run's first character in the name that was matched; for
-[`CNameMatcher::MatchPath`] that is in the path's file name, counted from the file name's first character.
-[`SNameMatchRange::uiLength`] is how many characters the run has, 1 or more.
 
 ## [`CNameMatcher`]
 

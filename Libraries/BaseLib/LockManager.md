@@ -1,17 +1,29 @@
+## [`SLockRequest`]
+
+One transaction's request for a lock on a record, held or waiting.  A [`CLockEntry`] keeps the requests that hold its
+record's lock in one array and those that wait for it in another.
+
+### [`SLockRequest::iTransaction`]
+
+The start number of the transaction the request is for.  A lower number is an older transaction, and the direct
+session's is 0.
+
+### [`SLockRequest::eMode`]
+
+How strongly the lock is held or wanted: LM_Shared, LM_Update or LM_Exclusive.
+
+### [`SLockRequest::pcWake`]
+
+For a waiting request, the condition variable its thread waits on, which is a local of that thread's
+[`CLockManager::Lock`] call.  It is NULL for a request that holds the lock.
+
 ## [`CLockEntry`]
 
 The transactions that hold one record's lock and those waiting for it.  [`CLockManager::GetEntry`] allocates one the
 first time a record is locked, and [`CLockManager::RemoveEntryIfUnused`] frees it when nothing holds or waits for
 the record, so entries exist only for records in use.
 
-Its two arrays are of requests ([`SLockRequest`]), one transaction's request for the lock each.  A request has three
-fields:
-
-- [`SLockRequest::iTransaction`]: the start number of the transaction the request is for.  A lower number is an
-  older transaction, and the direct session's is 0.
-- [`SLockRequest::eMode`]: how strongly the lock is held or wanted: LM_Shared, LM_Update or LM_Exclusive.
-- [`SLockRequest::pcWake`]: for a waiting request, the condition variable its thread waits on, which is a local of
-  that thread's [`CLockManager::Lock`] call.  It is NULL for a request that holds the lock.
+Its two arrays are of requests ([`SLockRequest`]), one transaction's request for the lock each.
 
 ### [`CLockEntry::masHolders`]
 
