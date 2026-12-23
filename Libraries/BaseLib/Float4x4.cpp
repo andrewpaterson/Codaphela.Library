@@ -100,9 +100,9 @@ bool SFloat4x4::Save(CFileWriter* pcFileWriter)
 	bool	bResult;
 
 	bResult = x.Save(pcFileWriter);
-	bResult |= y.Save(pcFileWriter);
-	bResult |= z.Save(pcFileWriter);
-	bResult |= pos.Save(pcFileWriter);
+	bResult &= y.Save(pcFileWriter);
+	bResult &= z.Save(pcFileWriter);
+	bResult &= pos.Save(pcFileWriter);
 	return bResult;
 }
 
@@ -116,9 +116,9 @@ bool SFloat4x4::Load(CFileReader* pcFileReader)
 	bool	bResult;
 
 	bResult = x.Load(pcFileReader);
-	bResult |= y.Load(pcFileReader);
-	bResult |= z.Load(pcFileReader);
-	bResult |= pos.Load(pcFileReader);
+	bResult &= y.Load(pcFileReader);
+	bResult &= z.Load(pcFileReader);
+	bResult &= pos.Load(pcFileReader);
 	return bResult;
 }
 

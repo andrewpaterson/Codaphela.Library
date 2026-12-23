@@ -79,15 +79,13 @@ Sets all 16 numbers to 0.
 Writes the four rows to pcFileWriter, x first, each as its four [`float32`]s in the machine's byte order
 ([`SVec4::Save`]): 64 bytes.
 
-- Returns: true if any of the four rows was written.  This is a bug: the rows' results are joined with or, so a write
-  that fails after the first row still returns true.  It is false only when all four fail.
+- Returns: false if any row couldn't be written.
 
 ### [`SFloat4x4::Load`]
 
 Reads the four rows from pcFileReader in the order Save wrote them.
 
-- Returns: true if any of the four rows was read.  This is a bug, the same as Save's: a file that ends after two rows
-  returns true, with z and pos not read.
+- Returns: false if any row couldn't be read.  Those before it have been.
 
 ### [`SFloat4x4::Fix`]
 

@@ -549,8 +549,6 @@ Bugs.  Each was seen in a test program unless it says it was read.
 - [`SFloat4x4::Init(SFloat32Vec3*, SFloat32Vec3*, SFloat32Vec3*, SFloat32Vec3*)`] copies each vector's y into its
   z as well, and sets the position row's `w` to 0 where a transform's is 1.  [`SDouble4x4`]'s does the same (read).
   No caller was found.
-- [`SFloat4x4::Save`] and [`SFloat4x4::Load`], and [`SDouble4x4`]'s, return true if any one of the four rows was
-  written or read, not only if all were.  This is read from the code.
 - [`GetIndex`] is wrong for every stride: it divides a count of vectors by a count of bytes.  The fourteenth point
   of an array came back as index 1.  Nothing calls it.
 - [`LineOverlapLength`] is too long when the second line reaches past both ends of the first: a line from 2 to 4

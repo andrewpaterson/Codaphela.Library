@@ -1,6 +1,9 @@
 #include "BaseLib/Float4x4.h"
 #include "BaseLib/Numbers.h"
 #include "BaseLib/Float32Box.h"
+#include "BaseLib/Double4x4.h"
+#include "BaseLib/MemoryFile.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
 
@@ -110,12 +113,58 @@ void TestFloat32BoxTurned(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+template<class M>
+void TestMatrixSavedWhole(void)
+{
+	CMemoryFile*	pcMemory;
+	CFileBasic		cFile;
+	CFileBasic		cShort;
+	M				sMatrix;
+	M				sIn;
+
+	sMatrix.Init();
+	pcMemory = MemoryFile();
+	cFile.Init(pcMemory);
+	cFile.Open(EFM_Write_Create);
+	AssertTrue(sMatrix.Save(&cFile));
+	cFile.Close();
+	cFile.Open(EFM_Read);
+	AssertTrue(sIn.Load(&cFile));
+	cFile.Close();
+
+	cShort.Init(MemoryFile(pcMemory->GetBufferPointer(), pcMemory->GetBufferSize() / 2));
+	cShort.Open(EFM_Read);
+	AssertFalse(sIn.Load(&cShort));
+	AssertFalse(sMatrix.Save(&cShort));
+	cShort.Close();
+	cShort.Kill();
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A matrix is saved and loaded only if all four of its rows are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMatricesSavedWhole(void)
+{
+	TestMatrixSavedWhole<SFloat4x4>();
+	TestMatrixSavedWhole<SDouble4x4>();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestFloat32Box(void)
 {
 	BeginTests();
 
 	TestFloat32BoxFromPoints();
 	TestFloat32BoxTurned();
+	TestMatricesSavedWhole();
 
 	TestStatistics();
 }

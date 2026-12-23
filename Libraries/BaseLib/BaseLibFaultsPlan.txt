@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — stages 1 (security), 2 (crashes and hangs) and 3 (FAT) finished; stages 4 to 6 being built
-Next: stage 4, the Codabase and files: C1, C2, C15, D9 to D16, F12, F13 and F15
+Status: in progress 2026-12-24 — stages 1 (security), 2 (crashes and hangs), 3 (FAT) and 4 (the Codabase and files) finished; stages 5 and 6 being built
+Next: stage 5, wrong answers: B6 to B10, E1 to E13, F1 to F6, F8 to F11 and F14
 Waiting on the user: Q1 and Q2, in Questions for the user
 
 BaseLib's faults: the list, and the plan for fixing them
@@ -250,7 +250,8 @@ D. Lost or wrong data on disk
 - D15 Done 2026-12-24.  CChunkFile: wrong position after ReadChunkEnd.  It goes to the chunk's end.  WriteClose with a
   chunk open already returns an error, which TestChunkFileCloseFailures holds, so it is left.  Test:
   TestChunkFileReadChunkEnd.
-- D16 SFloat4x4 and SDouble4x4 Save and Load: succeed if any one row did [read].  Fix: need all four.
+- D16 Done 2026-12-24.  SFloat4x4 and SDouble4x4 Save and Load succeeded if any one row did.  All four are needed.
+  Test: TestMatricesSavedWhole.
 - D17 Done 2026-12-23.  FAT printing: PrintBiosParameterBlock was empty, and PrintInterestingFATClusters never showed
   the last sector.  FatCodeToString also named every error as the one after it, and a label lost its eleventh
   character.  Test: TestFatBugPrinting, TestFatBugNames.
