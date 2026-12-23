@@ -83,3 +83,18 @@
 "LCX",1.8,,"tDIS",,21.3,32.0,,,,,"Toshiba"
 "LCX",2.7,,"tDIS",,5.7,8.5,,,,,"Toshiba"
 "LCX",3.3,"TTL","tDIS",1.5,5.0,7.5,,,,,"Toshiba"
+"HC",5.0,"TTL","tPD",,9.0,,3.5,1.5,4.9,0.1,"Texas Instruments",3.5
+"HC",5.0,"TTL","tEN",,12.0,,,,,,"Texas Instruments"
+"HC",5.0,"TTL","tDIS",,12.0,,,,,,"Texas Instruments"
+"AHC",3.3,,"tPD",0.5,4.4,8.0,2.3,1.0,3.2,0.1,"Diodes",4.0
+"AHC",5.0,"TTL","tPD",0.5,3.0,5.5,3.5,1.5,4.9,0.1,"Diodes",4.0
+"AHC",3.3,,"tEN",0.5,4.7,8.0,,,,,"Diodes"
+"AHC",5.0,"TTL","tEN",0.5,3.3,5.1,,,,,"Diodes"
+"AHC",3.3,,"tDIS",0.5,6.7,9.7,,,,,"Diodes"
+"AHC",5.0,"TTL","tDIS",0.5,4.8,6.8,,,,,"Diodes"
+"VHC",3.3,,"tPD",1.0,5.8,8.4,2.3,1.0,3.2,0.1,"Toshiba",4.0
+"VHC",5.0,"TTL","tPD",1.0,4.0,5.5,3.5,1.5,4.9,0.1,"Toshiba",4.0
+"VHC",3.3,,"tEN",1.0,8.5,13.2,,,,,"Toshiba"
+"VHC",5.0,"TTL","tEN",1.0,5.8,8.5,,,,,"Toshiba"
+"VHC",3.3,,"tDIS",1.0,11.5,15.8,,,,,"Toshiba"
+"VHC",5.0,"TTL","tDIS",1.0,7.0,9.7,,,,,"Toshiba"

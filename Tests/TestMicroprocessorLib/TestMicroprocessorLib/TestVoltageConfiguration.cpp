@@ -304,11 +304,12 @@ void TestVoltageConfigurationStoreLoad(void)
 	cStore.Init();
 	AssertTrue(cStore.Load("Input/PropagationTimes.csv"));
 
-	AssertSize(14, cStore.NumFamilies());
+	AssertSize(17, cStore.NumFamilies());
 	AssertString("LVC", cStore.GetFamily(0)->GetFamily());
 	AssertString("HCT", cStore.GetFamily(1)->GetFamily());
 	AssertString("LCX", cStore.GetFamily(13)->GetFamily());
-	AssertNull(cStore.GetFamily(14));
+	AssertString("VHC", cStore.GetFamily(16)->GetFamily());
+	AssertNull(cStore.GetFamily(17));
 	AssertNull(cStore.Get("CD4000"));
 
 	pcFamily = cStore.GetDefaultFamily();
@@ -365,6 +366,14 @@ void TestVoltageConfigurationStoreLoad(void)
 	AssertNotNull(pcFamily);
 	AssertFloat(2.7f, pcFamily->GetDefaultVoltageConfiguration(LOGIC_LEVEL_TTL)->GetVcc(), 3);
 
+	//The CMOS families' thresholds are 0.7 and 0.3 of VCC, not HCT's and AHCT's TTL ones.
+	AssertFloat(3.5f, cStore.Get("HC")->GetHighVoltageIn(5.0f), 3);
+	AssertFloat(2.0f, cStore.Get("HCT")->GetHighVoltageIn(5.0f), 3);
+	AssertFloat(3.5f, cStore.Get("AHC")->GetHighVoltageIn(5.0f), 3);
+	AssertFloat(1.5f, cStore.Get("VHC")->GetLowVoltageIn(5.0f), 3);
+	AssertTrue(cStore.Get("AHC")->IsPowered(3.3f));
+	AssertFalse(cStore.Get("HC")->IsPowered(3.3f));
+
 	pcFamily = cStore.Get("VCX");
 	AssertFloat(1.8f, pcFamily->GetConfiguration(0)->GetVcc(), 3);
 	AssertFloat(2.5f, pcFamily->GetConfiguration(1)->GetVcc(), 3);
@@ -374,7 +383,7 @@ void TestVoltageConfigurationStoreLoad(void)
 	AssertFalse(cStore.Load("Input/PropagationTimes.csv"));
 	AssertFalse(cStore.Load("Input/NoSuchPropagationTimes.csv"));
 	gcLogger.SetConfig(&sLogConfig);
-	AssertSize(14, cStore.NumFamilies());
+	AssertSize(17, cStore.NumFamilies());
 
 	cStore.Kill();
 }
