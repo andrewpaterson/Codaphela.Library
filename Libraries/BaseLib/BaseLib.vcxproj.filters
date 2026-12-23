@@ -3917,6 +3917,9 @@
     <None Include="Docs\libraries\baselib\platform.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>
+    <None Include="Docs\libraries\baselib\strings.md">
+      <Filter>Docs\libraries\baselib</Filter>
+    </None>
     <None Include="Docs\libraries\baselib\text-editing.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>

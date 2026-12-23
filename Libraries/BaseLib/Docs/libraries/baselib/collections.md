@@ -92,9 +92,12 @@ where they are, [`CListVariable`] for elements of different sizes.
 
 ## Strings
 
-[`CChars`] is a string kept in a [`CArrayChar`], NULL terminated; [`CLargeChars`] is the same over a
-[`CArrayLargeChar`], and also appends natural strings.  Counting a character is [`CCharsBase::Occurrences(char)`]:
-the name `Count` is the count type's.  [`CArrayChars`] is an array of [`CChars`].
+[`CChars`] is a string kept in a [`CArrayChar`], with a zero after its last character; [`CLargeChars`] is the same
+over a [`CArrayLargeChar`], and also appends natural strings.  Counting a character is
+[`CCharsBase::Occurrences(char)`]: the name `Count` is the count type's.  [`CArrayChars`] is an array of [`CChars`].
+
+[Strings and Text](strings.md) has the strings whole: where their memory comes from, the three cases with no zero
+at the end, borrowed text, and where a natural string stops on the W65C816.
 
 ## Hash maps and sets
 
