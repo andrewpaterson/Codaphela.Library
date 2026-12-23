@@ -171,12 +171,7 @@ ETristate CGerberParser::GetNameString(char* szString, size uiSize, size* piLeng
 //////////////////////////////////////////////////////////////////////////
 ETristate CGerberParser::GetStandardNameString(char* szString, size uiSize, size* piLength)
 {
-	ETristate	tResult;
-
-	mcParser.SetIdentifierParser(ParseGerberIdentifier);
-	tResult = mcParser.GetIdentifier(szString, uiSize, piLength, mbSkipWhitespace);
-	mcParser.SetIdentifierParser(ParseGerberMacroVariable);
-	return tResult;
+	return GetNameString(szString, uiSize, piLength);
 }
 
 
@@ -186,12 +181,7 @@ ETristate CGerberParser::GetStandardNameString(char* szString, size uiSize, size
 //////////////////////////////////////////////////////////////////////////
 ETristate CGerberParser::GetUserNameString(char* szString, size uiSize, size* piLength)
 {
-	ETristate	tResult;
-
-	mcParser.SetIdentifierParser(ParseGerberIdentifier);
-	tResult = mcParser.GetIdentifier(szString, uiSize, piLength, mbSkipWhitespace);
-	mcParser.SetIdentifierParser(ParseGerberMacroVariable);
-	return tResult;
+	return GetNameString(szString, uiSize, piLength);
 }
 
 

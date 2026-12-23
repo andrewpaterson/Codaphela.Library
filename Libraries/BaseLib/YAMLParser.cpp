@@ -317,27 +317,17 @@ ETristate CYAMLParser::ParseBlockMapping(const char* szName, lsize uiIndent)
 			}
 			else
 			{
-				tResult = ParseInlineValue(szKey.Text());
-				if (tResult == TRITRUE)
-				{
-					tResult = EndLine();
-				}
-				if (tResult == TRITRUE)
-				{
-					tResult = SkipToContent();
-				}
+				tResult = ParseInlineLine(szKey.Text());
 			}
 		}
 		szKey.Kill();
 		ReturnOnError(tResult);
 
-		if (mcParser.IsOutside() || IsDocumentMarker("---") || IsDocumentMarker("...") || (mcParser.Column() < uiIndent))
+		tResult = CheckBlockIndent(uiIndent);
+		ReturnOnError(tResult);
+		if (tResult == TRIFALSE)
 		{
 			break;
-		}
-		if (mcParser.Column() > uiIndent)
-		{
-			return Error("Unexpected indentation (values can't continue on the next line)");
 		}
 	}
 
@@ -382,28 +372,14 @@ ETristate CYAMLParser::ParseBlockSequence(const char* szName, lsize uiIndent)
 			}
 			else
 			{
-				tResult = ParseInlineValue("");
-				if (tResult == TRITRUE)
-				{
-					tResult = EndLine();
-				}
-				if (tResult == TRITRUE)
-				{
-					tResult = SkipToContent();
-				}
+				tResult = ParseInlineLine("");
 			}
 		}
 		ReturnOnError(tResult);
 
-		if (mcParser.IsOutside() || IsDocumentMarker("---") || IsDocumentMarker("...") || (mcParser.Column() < uiIndent))
-		{
-			break;
-		}
-		if (mcParser.Column() > uiIndent)
-		{
-			return Error("Unexpected indentation (values can't continue on the next line)");
-		}
-		if (!IsSequenceEntry())
+		tResult = CheckBlockIndent(uiIndent);
+		ReturnOnError(tResult);
+		if ((tResult == TRIFALSE) || !IsSequenceEntry())
 		{
 			break;
 		}
@@ -411,6 +387,43 @@ ETristate CYAMLParser::ParseBlockSequence(const char* szName, lsize uiIndent)
 
 	EndTag();
 	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the line reached is the next entry of a block at uiIndent: false
+// if the block has ended, an error if the line is indented more.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CYAMLParser::CheckBlockIndent(lsize uiIndent)
+{
+	if (mcParser.IsOutside() || IsDocumentMarker("---") || IsDocumentMarker("...") || (mcParser.Column() < uiIndent))
+	{
+		return TRIFALSE;
+	}
+	if (mcParser.Column() > uiIndent)
+	{
+		return Error("Unexpected indentation (values can't continue on the next line)");
+	}
+	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A value that ends its line; returns at the next line's content.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CYAMLParser::ParseInlineLine(const char* szName)
+{
+	ETristate	tResult;
+
+	tResult = ParseInlineValue(szName);
+	ReturnOnError(tResult);
+	tResult = EndLine();
+	ReturnOnError(tResult);
+	return SkipToContent();
 }
 
 

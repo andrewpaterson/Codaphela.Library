@@ -104,6 +104,21 @@ follows the `- ` on its line may be a value, the first key of a mapping, whose o
 
 - `uiIndent`: the column of the first `-`.
 
+### [`CYAMLParser::CheckBlockIndent`]
+
+Checks the indentation of the line reached after an entry of a block mapping or sequence at uiIndent.  A line indented
+more than that is an error.
+
+- Returns: [`TRITRUE`] if the line is at uiIndent, [`TRIFALSE`] if the block has ended (the line is indented less, is
+  a document marker or is past the end of the text), or [`TRIERROR`].
+
+### [`CYAMLParser::ParseInlineLine`]
+
+Reads a value that ends its line (ParseInlineValue, then EndLine) and moves on to the next line's content
+(SkipToContent).
+
+- Returns: [`TRITRUE`] or [`TRIERROR`].
+
 ### [`CYAMLParser::ParseInlineValue`]
 
 Reads a value that starts on the current line and adds it: a tagged scalar, a flow collection, a quoted scalar as a

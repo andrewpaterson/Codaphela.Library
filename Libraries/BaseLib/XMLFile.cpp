@@ -167,6 +167,7 @@ bool CXMLFile::SReading::IsReading(const char* szPath) const
 
 	for (psReading = this; psReading; psReading = psReading->psIncluder)
 	{
+		//noinspection HelperBypassed: IsSamePath is LogicimLib's, which BaseLib doesn't use.
 		if (StringCompare(psReading->szPath, szPath) == 0)
 		{
 			return true;

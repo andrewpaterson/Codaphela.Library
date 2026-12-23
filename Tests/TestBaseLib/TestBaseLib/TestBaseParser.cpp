@@ -145,6 +145,7 @@ void AssertNesting(size uiDepth, size uiMaxDepth, const char* szOpen, const char
 // of them overflowed the stack.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection TestWithoutAssert: AssertNesting, a template, asserts.
 void TestParsersNesting(void)
 {
 	CChars	szError;

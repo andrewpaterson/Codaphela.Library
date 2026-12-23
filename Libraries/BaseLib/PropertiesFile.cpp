@@ -20,6 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "TextNavigation.h"
 #include "TextParser.h"
 #include "PropertiesFile.h"
 
@@ -138,7 +139,7 @@ void CPropertiesFile::ReadLine(const char* szLine, size uiLength)
 			//Only spaces and tabs are skipped before the value: it may start with what is a comment elsewhere.
 			szStart = cParser.mszParserPos;
 			szEnd = szLine + uiLength;
-			while ((szStart < szEnd) && ((*szStart == ' ') || (*szStart == '\t')))
+			while ((szStart < szEnd) && CTextNavigation::IsSpaceOrTab(*szStart))
 			{
 				szStart++;
 			}

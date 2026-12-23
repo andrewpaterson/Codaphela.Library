@@ -49,6 +49,8 @@ protected:
 	ETristate	ParseBlockNode(const char* szName, lsize uiParentIndent, bool bSameIndentSequence);
 	ETristate	ParseBlockMapping(const char* szName, lsize uiIndent);
 	ETristate	ParseBlockSequence(const char* szName, lsize uiIndent);
+	ETristate	CheckBlockIndent(lsize uiIndent);
+	ETristate	ParseInlineLine(const char* szName);
 	ETristate	ParseInlineValue(const char* szName);
 	ETristate	ParseTagged(const char* szName);
 	ETristate	ParseFlowSequence(const char* szName);
