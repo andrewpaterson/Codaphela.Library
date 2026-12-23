@@ -383,7 +383,13 @@ takes `static virtual int F();`.
 ### Static data members
 
 <!-- tests ClassStaticDataMember StaticMembers StaticMemberDefinedOutside ClassStaticMemberOfOwnType
-StaticMemberAddress TestCPPStaticMemberNotDefined -->
+StaticMemberAddress TestCPPStaticMemberNotDefined ClassStaticConstantThroughObject
+ClassStaticConstantThroughThis ClassStaticConstantThroughCall ClassStaticConstantAddressThroughObject
+ClassStaticConstantThroughObjectForms ClassStaticConstantThroughDerived
+ClassStaticConstantDefinedOutside ClassStaticConstantTypes ClassStaticConstantFloat
+ClassStaticConstantEnum ClassStaticConstantObject ClassStaticConstantArrow
+ClassStaticConstantDependent ClassStaticConstantMemberOfMember ClassStaticConstantVolatileObject
+ClassStaticVariableThroughCall ClassStaticConstantAssignedRefused -->
 
 A static data member is one object, not part of any object of its class ([class.static.data] p1):
 `a.n = 5` is seen as `b.n` and `S::n`, and `sizeof(S)` doesn't count it
@@ -406,6 +412,27 @@ that is used and never defined compiles and fails at link, its label missing, as
 address, a class template's instance's too: `&ic<int, 5>::value` compared with itself is equal, and
 references and pointers to `constexpr`, `const` and plain static members of classes and class
 templates read and change the one object (`#!case StaticMemberAddress`).
+
+A static member that is a constant is one through an object too ([`CCPP65IRFrontEnd::MemberConstant`]):
+`a.k` is its value, so `k` needs no definition for it ([basic.def.odr] p3), and an array's size
+`#!case ClassStaticConstantThroughObject`, a `case` label or a template argument
+`#!case ClassStaticConstantThroughObjectForms`.
+
+- The object only says which class is meant.  It may be a member of another object
+  `#!case ClassStaticConstantMemberOfMember`, `volatile` `#!case ClassStaticConstantVolatileObject`,
+  of a derived class `#!case ClassStaticConstantThroughDerived`, of a template parameter's type
+  `#!case ClassStaticConstantDependent`, `this` `#!case ClassStaticConstantThroughThis`, or what
+  `operator->` gives `#!case ClassStaticConstantArrow`.
+- An object that does something is still worked out: `Next().k` calls `Next`
+  `#!case ClassStaticConstantThroughCall`, as it does for a member that is no constant
+  `#!case ClassStaticVariableThroughCall`.
+- The member may have any integer type `#!case ClassStaticConstantTypes`, an enumeration's
+  `#!case ClassStaticConstantEnum`, a floating point one `#!case ClassStaticConstantFloat`, or be an
+  object or an array `#!case ClassStaticConstantObject`, and may get its value from its definition
+  outside the class `#!case ClassStaticConstantDefinedOutside`.
+- `&a.k` and a reference to `a.k` are of the member, which is then defined
+  `#!case ClassStaticConstantAddressThroughObject`, and `a.k = 4` is refused
+  `#!case ClassStaticConstantAssignedRefused`.
 
 A class without a name, and a class inside one, can't have static data members
 ([class.static.data] p4); the compiler takes `struct { static int n; } g;`.  A local class can't

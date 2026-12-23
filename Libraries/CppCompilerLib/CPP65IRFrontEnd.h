@@ -61,6 +61,7 @@ class CCPPFunction;
 class CCPPVariable;
 class CCPPExceptionSpec;
 struct SCPPVtableEntry;
+struct SCPPConstant;
 
 
 //A C++ value: an IR value and its C++ type (never a reference).
@@ -509,6 +510,7 @@ protected:
 	bool			StringLiteral(CCPPSyntax* pcString, SCPP65IRValue* psValue);
 	bool			ScalarConstruct(CCPPSyntaxConstructExpression* pcConstruct, SCPP65IRValue* psValue);
 	bool			MemberEnumerator(CCPPSyntaxMemberExpression* pcMember, SCPP65IRValue* psValue);
+	bool			MemberConstant(CCPPSyntaxMemberExpression* pcMember, CCPPVariable* pcVariable, SCPPConstant* psConstant, SCPP65IRValue* psValue);
 	bool			FunctionName(CCPPSyntaxIdExpression* pcId, SCPP65IRValue* psValue);
 	bool			FunctionAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, SCPP65IRValue* psValue);
 	bool			MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, SCPP65IRValue* psValue, bool* pbMember);
@@ -588,6 +590,8 @@ protected:
 	bool			InlineMemcpy(CArraySyntax* papcArguments, SCPP65Type* psResult, SCPP65IRValue* psValue);
 	bool			ConvertMemberPointer(SCPP65IRValue* psValue, SCPP65Type* psTo);
 	SCPP65Type*		ArrowClass(CCPPSyntax* pcObject, SCPP65Type* psType);
+	bool			MemberObject(CCPPSyntaxMemberExpression* pcMember, SCPP65Type** ppsType, SIRReference* psObject);
+	bool			StaticMemberObject(CCPPSyntaxMemberExpression* pcMember, SCPP65Type** ppsType);
 	bool			MemberPlace(CCPPSyntaxMemberExpression* pcMember, SCPP65IRPlace* psPlace);
 	bool			FieldAt(SIRReference sObject, SCPPField* psField, int iOffset, SCPP65IRPlace* psPlace);
 	bool			BoundFieldAt(SIRReference sObject, CCPPBoundName* pcBound, SCPP65IRPlace* psPlace);

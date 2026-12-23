@@ -297,6 +297,7 @@ public:
 	CCPPClass*				MemberObjectClass(CCPPSyntaxMemberExpression* pcMember);
 	bool					BindMemberOf(CCPPSyntaxMemberExpression* pcMember, CCPPBoundName* pcBound);
 	CCPPSymbol*				MemberEnumerator(CCPPSyntaxMemberExpression* pcMember, CCPPClass** ppcClass = NULL);
+	CCPPVariable*			MemberStatic(CCPPSyntaxMemberExpression* pcMember);
 	SCPPField*				BitFieldOf(CCPPSyntax* pcExpression);
 	CCPPSyntax*				BoundInitialiser(SCPP65Type* psReference, CCPPSyntax* pcInitialiser);
 	bool					BindsToTemporary(SCPP65Type* psReference, CCPPSyntax* pcArgument);

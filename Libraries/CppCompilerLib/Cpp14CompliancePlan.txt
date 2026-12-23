@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B65, B67, B75, B84-B91, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B66, B68-B74, B76-B83, B92 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B66, B68-B74, B76-B83, B92, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B67, B75, B84-B91, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B68-B74, B76-B83, B92 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B68-B74, B76-B83, B92, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1749,7 +1749,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: while a template's arguments are put into its declaration (SCPPSubstitution) a member CCPPAccess refuses
       fails the substitution, and what names it is the template.  With it: decltype(T::m) of a member that isn't
       static, which no instance took; and a class's private constant in an instance's own, which was missed.
-  66. Not built (added 2026-12-23, the user's standing rule; found building B53, and older than it): valid code
+  66. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B53, and older than it): valid code
       refused.  A static constant member named through an object is read from memory, so it needs a definition, and it
       isn't a constant expression ([expr.const] p2, [basic.def.odr] p3).  g++ 13 gives 6 (tried):
           struct A { static const int k = 3; };
@@ -1757,6 +1757,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. The member's value is taken where a value is wanted, the object still evaluated for what it does.
         b. Cases: . and ->, this->k, an instance's; an array's size; a call for the object; &d.k still the member.
         c. templates.md's item taken out; as B61's c.
+      Built: CCPP65IRFrontEnd::Value gives the constant (MemberConstant, of CCPPConstantFolder::MemberConstant) and works
+      out the object only for what it does (StaticMemberObject): a variable's name does nothing, so a.k may be a
+      constant expression where a isn't.
   67. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B53, and older than it): invalid code
       taken.  A using-declaration in a class of a name the base it names hasn't ([namespace.udecl] p3).  g++ 13 refuses
       it (tried):

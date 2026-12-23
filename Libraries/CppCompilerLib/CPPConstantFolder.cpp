@@ -491,11 +491,7 @@ bool CCPPConstantFolder::ConstexprFloat(CCPPSyntaxIdExpression* pcId, SCPPConsta
 {
 	CCPPSymbol*		pcSymbol;
 	CCPPVariable*	pcVariable;
-	CCPPSyntax*		pcInitialiser;
-	SCPPConstant	sInitialiser;
 	CCPPBoundName	cBound;
-	CCPPSyntaxInitDeclarator*	pcInit;
-	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
 
 	//S::d, a static member of a class (a field's name in it), is the variable its name is bound to.
 	pcSymbol = pcId->mpcName->mpcSymbol;
@@ -508,10 +504,22 @@ bool CCPPConstantFolder::ConstexprFloat(CCPPSyntaxIdExpression* pcId, SCPPConsta
 		mpcBinder->BindName(pcId, &cBound);
 		pcVariable = (cBound.meWhat == CPPBN_Variable) ? cBound.mpcVariable : NULL;
 	}
-	if (!pcVariable || !pcVariable->mpsType->IsFloat())
-	{
-		return false;
-	}
+	return pcVariable && pcVariable->mpsType->IsFloat() && ConstexprVariable(pcVariable, psValue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The value of a floating point variable, if it is declared constexpr.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstantFolder::ConstexprVariable(CCPPVariable* pcVariable, SCPPConstant* psValue)
+{
+	CCPPSyntax*						pcInitialiser;
+	SCPPConstant					sInitialiser;
+	CCPPSyntaxInitDeclarator*		pcInit;
+	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
+
 	//Its declaration says constexpr; the initialiser is there or, for a static member, in its class.
 	pcInit = mpcUnit->GetInstantiator()->VariableDeclarator(pcVariable);
 	pcDeclaration = pcInit ? pcInit->GetDeclaration() : NULL;
@@ -547,18 +555,13 @@ bool CCPPConstantFolder::ConstexprFloat(CCPPSyntaxIdExpression* pcId, SCPPConsta
 //////////////////////////////////////////////////////////////////////////
 bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliValue)
 {
-	CCPPSymbol*						pcSymbol;
-	CCPPSyntaxInitDeclarator*		pcInit;
-	CCPPSyntax*						pcInitialiser;
-	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
-	CCPPVariable*					pcVariable;
-	SCPPBinding*					psBinding;
-	CCPPTemplateArguments*			pcBindings;
-	CCPPClass*						pcClass;
-	CCPPSymbol*						pcEnumerator;
-	CCPPSymbol*						pcMember;
-	bool							bResult;
-	size							uiRefused;
+	CCPPSymbol*		pcSymbol;
+	SCPPBinding*	psBinding;
+	CCPPClass*		pcClass;
+	CCPPSymbol*		pcEnumerator;
+	CCPPSymbol*		pcMember;
+	bool			bResult;
+	size			uiRefused;
 
 	pcSymbol = pcId->mpcName->mpcSymbol;
 	if (!pcSymbol || (pcSymbol->meKind == CPPSK_Enumerator))
@@ -620,9 +623,27 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 		*plliValue = psBinding->lliValue;
 		return true;
 	}
+	return ConstInteger(pcSymbol, pcClass, plliValue);
+}
 
-	//A const integer initialised with a constant, or a static const member initialised in its class, or after it
-	//by its definition (const int S::k = 8;) once that is read.
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The value of a const integer initialised with a constant, or of a static
+// const member of pcClass (NULL for one the unit has once) initialised in
+// its class, or after it by its definition (const int S::k = 8;) once that
+// is read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstantFolder::ConstInteger(CCPPSymbol* pcSymbol, CCPPClass* pcClass, int64* plliValue)
+{
+	CCPPSyntaxInitDeclarator*		pcInit;
+	CCPPSyntax*						pcInitialiser;
+	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
+	CCPPVariable*					pcVariable;
+	CCPPTemplateArguments*			pcBindings;
+	bool							bResult;
+
 	pcInit = (CCPPSyntaxInitDeclarator*)pcSymbol->mpcDeclaration;
 	if (((pcSymbol->meKind != CPPSK_Variable) && (pcSymbol->meKind != CPPSK_Field)) || !pcInit || (pcInit->GetKind() != CPPS_InitDeclarator))
 	{
@@ -678,6 +699,30 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 	}
 	mpcContext->LeaveBindings();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The constant a static member is, named through an object as object.k:
+// what object is worked out for is the caller's.  False for one that isn't
+// a constant.  [expr.const] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstantFolder::MemberConstant(CCPPVariable* pcVariable, SCPPConstant* psValue)
+{
+	int64	lliValue;
+
+	if (pcVariable->mpsType->IsFloat())
+	{
+		return ConstexprVariable(pcVariable, psValue);
+	}
+	if (!pcVariable->mpcSymbol || !ConstInteger(pcVariable->mpcSymbol, pcVariable->mpcClass, &lliValue))
+	{
+		return false;
+	}
+	psValue->SetInteger(lliValue);
+	return true;
 }
 
 
@@ -945,9 +990,9 @@ SCPP65Type* CCPPConstantFolder::ObjectConstantType(CCPPSyntax* pcExpression)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// True if the expression names a variable or function declared constexpr,
-// has a string literal, or takes an address: what only running it can give
-// the value of.
+// True if the expression names a variable or function declared constexpr
+// or, through an object, a static constant member, has a string literal, or
+// takes an address: what only running it can give the value of.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPConstantFolder::NamesConstexpr(CCPPSyntax* pcNode)
@@ -955,6 +1000,9 @@ bool CCPPConstantFolder::NamesConstexpr(CCPPSyntax* pcNode)
 	CCPPSymbol*						pcSymbol;
 	CCPPSyntaxDeclSpecifiers*		pcSpecifiers;
 	size							i;
+	CCPPVariable*					pcVariable;
+	SCPPConstant					sConstant;
+	bool							bConstant;
 
 	if (!pcNode)
 	{
@@ -969,6 +1017,17 @@ bool CCPPConstantFolder::NamesConstexpr(CCPPSyntax* pcNode)
 		pcSymbol = ((CCPPSyntaxIdExpression*)pcNode)->mpcName->mpcSymbol;
 		pcSpecifiers = pcSymbol ? pcSymbol->DeclSpecifiers() : NULL;
 		return pcSpecifiers && (pcSpecifiers->muiFlags & CPPDS_CONSTEXPR);
+	}
+	if (pcNode->GetKind() == CPPS_MemberExpression)
+	{
+		mpcDiagnostics->BeginSilent();
+		pcVariable = mpcBinder->MemberStatic((CCPPSyntaxMemberExpression*)pcNode);
+		bConstant = pcVariable && MemberConstant(pcVariable, &sConstant);
+		mpcDiagnostics->EndSilent();
+		if (bConstant)
+		{
+			return true;
+		}
 	}
 	for (i = 0; i < pcNode->NumChildren(); i++)
 	{

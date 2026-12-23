@@ -3330,6 +3330,21 @@ CCPPSymbol* CCPPBinder::MemberEnumerator(CCPPSyntaxMemberExpression* pcMember, C
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The static data member object.member names, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPVariable* CCPPBinder::MemberStatic(CCPPSyntaxMemberExpression* pcMember)
+{
+	CCPPClass*		pcClass;
+	CCPPBoundName	cBound;
+
+	pcClass = MemberObjectClass(pcMember);
+	return (pcClass && BindMember(pcClass, pcMember->mpcName, pcMember, &cBound) && (cBound.meWhat == CPPBN_Variable)) ? cBound.mpcVariable : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bit-field an expression names, or NULL: a field of this named alone,
 // or one after . or ->, that is declared with a width, and c ? x : y that
 // picks one (its first).

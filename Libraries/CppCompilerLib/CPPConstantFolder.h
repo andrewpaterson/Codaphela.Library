@@ -36,6 +36,9 @@ class CCPPDeclarators;
 class CCPPTokeniser;
 class CCPPToken;
 class CCPPFunction;
+class CCPPVariable;
+class CCPPSymbol;
+class CCPPClass;
 
 
 //What folding a constant expression's tree answers (CCPPConstantFolder::Fold).
@@ -88,7 +91,10 @@ public:
 	bool					BinaryFloat(ECppTokens eOperator, SCPPConstant* psLeft, SCPPConstant* psRight, SCPPConstant* psValue);
 	bool					CastConstant(CCPPSyntaxTypeId* pcType, CCPPSyntax* pcOperand, SCPPConstant* psValue);
 	bool					ConstexprFloat(CCPPSyntaxIdExpression* pcId, SCPPConstant* psValue);
+	bool					ConstexprVariable(CCPPVariable* pcVariable, SCPPConstant* psValue);
 	bool					NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliValue);
+	bool					ConstInteger(CCPPSymbol* pcSymbol, CCPPClass* pcClass, int64* plliValue);
+	bool					MemberConstant(CCPPVariable* pcVariable, SCPPConstant* psValue);
 	bool					UnaryConstant(CCPPSyntaxUnaryExpression* pcUnary, int64 lliOperand, int64* plliValue);
 	bool					ConstantError(CCPPSyntax* pcNode, const char* szMessage);
 	bool					DeferredConstant(CCPPSyntax* pcExpression, const char* szMessage, int64* plliValue, bool* pbConstant);

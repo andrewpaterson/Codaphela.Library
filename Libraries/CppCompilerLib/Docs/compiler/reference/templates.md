@@ -1821,11 +1821,6 @@ It refuses these, which C++14 takes:
   `template<class T> struct C<T*> { struct X { int v; }; };`, `C<int*>::X * p;` and
   `sizeof(C<int*>::X)` ([temp.class.spec.mfunc] p1; tried).  `typename C<int*>::X * p;` is taken.
 
-It gives a wrong answer here:
-
-- A static constant member named through an object, `a.k` or `p->k`, is read from memory: it needs its
-  definition, and it isn't a constant expression ([expr.const] p2).
-
 ## Not supported
 
 - `export` templates, removed from C++ in C++11.

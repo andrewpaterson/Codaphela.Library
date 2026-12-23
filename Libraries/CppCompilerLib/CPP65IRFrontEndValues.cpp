@@ -144,6 +144,8 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 	SCPP65IRPlace					sPlace;
 	CCPPSyntaxNamedCastExpression*	pcNamedCast;
 	CCPPFunction*					pcFunction;
+	CCPPVariable*					pcVariable;
+	SCPPConstant					sConstant;
 
 	pcExpression = CPPSkipParentheses(pcExpression);
 	if (!pcExpression || mbUnsupported)
@@ -262,6 +264,11 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 		if (mpcUnit->GetBinder()->MemberEnumerator((CCPPSyntaxMemberExpression*)pcExpression))
 		{
 			return MemberEnumerator((CCPPSyntaxMemberExpression*)pcExpression, psValue);
+		}
+		pcVariable = mpcUnit->GetBinder()->MemberStatic((CCPPSyntaxMemberExpression*)pcExpression);
+		if (pcVariable && mpcUnit->GetFolder()->MemberConstant(pcVariable, &sConstant))
+		{
+			return MemberConstant((CCPPSyntaxMemberExpression*)pcExpression, pcVariable, &sConstant, psValue);
 		}
 		break;
 	case CPPS_ThisExpression:
@@ -1668,16 +1675,13 @@ SCPP65Type* CCPP65IRFrontEnd::ArrowClass(CCPPSyntax* pcObject, SCPP65Type* psTyp
 
 //////////////////////////////////////////////////////////////////////////
 //
-// object.field and pointer->field (a static member is its variable).
+// object.member's object, or the one pointer->member's pointer points to:
+// its address, and its type in *ppsType.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::MemberPlace(CCPPSyntaxMemberExpression* pcMember, SCPP65IRPlace* psPlace)
+bool CCPP65IRFrontEnd::MemberObject(CCPPSyntaxMemberExpression* pcMember, SCPP65Type** ppsType, SIRReference* psObject)
 {
-	CCPPBoundName	cBound;
-	SCPP65Type*		psType;
-	SIRReference	sObject;
-
-	psPlace->psBitField = NULL;
+	SCPP65Type*	psType;
 
 	psType = mpcUnit->GetTypeChecker()->TypeOf(pcMember->mpcObject);
 	if (!psType)
@@ -1692,9 +1696,101 @@ bool CCPP65IRFrontEnd::MemberPlace(CCPPSyntaxMemberExpression* pcMember, SCPP65I
 	{
 		psType = psType->psBase;
 	}
-	if (!psType || !psType->IsClass() || !ObjectAddress(pcMember->mpcObject, pcMember->mbArrow, &sObject))
+	if (!psType || !psType->IsClass() || !ObjectAddress(pcMember->mpcObject, pcMember->mbArrow, psObject))
 	{
 		return Unsupported(__FILE__, __LINE__);
+	}
+	*ppsType = psType;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The object of object.member, a static member, worked out only for what
+// that does, and its type.  A variable's name does nothing, so object.k
+// may be a constant where the object isn't one.  [class.static] 1,
+// [expr.const] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::StaticMemberObject(CCPPSyntaxMemberExpression* pcMember, SCPP65Type** ppsType)
+{
+	CCPPSyntax*		pcObject;
+	CCPPSyntax*		pcPart;
+	CCPPSyntax*		pcArray;
+	SCPP65Type*		psType;
+	SIRReference	sObject;
+
+	pcObject = CPPSkipParentheses(pcMember->mpcObject);
+	pcPart = pcObject;
+	while (pcPart)
+	{
+		//A member or an array's element, by a number, does no more than what it is of.
+		pcObject = pcPart;
+		pcPart = NULL;
+		if ((pcObject->GetKind() == CPPS_MemberExpression) && !((CCPPSyntaxMemberExpression*)pcObject)->mbArrow)
+		{
+			pcPart = CPPSkipParentheses(((CCPPSyntaxMemberExpression*)pcObject)->mpcObject);
+		}
+		else if ((pcObject->GetKind() == CPPS_SubscriptExpression) && (CPPSkipParentheses(((CCPPSyntaxSubscriptExpression*)pcObject)->mpcIndex)->GetKind() == CPPS_LiteralExpression))
+		{
+			pcArray = CPPSkipParentheses(((CCPPSyntaxSubscriptExpression*)pcObject)->mpcArray);
+			if ((pcArray->GetKind() == CPPS_IdExpression) || (pcArray->GetKind() == CPPS_MemberExpression) || (pcArray->GetKind() == CPPS_SubscriptExpression))
+			{
+				psType = mpcUnit->GetTypeChecker()->Place(pcArray);
+				pcPart = (psType && psType->WithoutReference()->IsArray()) ? pcArray : NULL;
+			}
+		}
+	}
+	psType = (!pcMember->mbArrow && (pcObject->GetKind() == CPPS_IdExpression)) ? mpcUnit->GetTypeChecker()->Place(pcObject) : NULL;
+	if (psType && ElementType(psType->WithoutReference())->IsClass())
+	{
+		*ppsType = mpcUnit->GetTypeChecker()->TypeOf(pcMember->mpcObject);
+		*ppsType = *ppsType ? (*ppsType)->WithoutReference() : NULL;
+		return *ppsType && (*ppsType)->IsClass();
+	}
+	return MemberObject(pcMember, ppsType, &sObject);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// object.k, k a static member that is the constant *psConstant: its value,
+// once the object is worked out for what that does.  Nothing is read, so
+// the member needs no definition.  [basic.def.odr] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::MemberConstant(CCPPSyntaxMemberExpression* pcMember, CCPPVariable* pcVariable, SCPPConstant* psConstant, SCPP65IRValue* psValue)
+{
+	SCPP65Type*		psObject;
+	SCPP65Type*		psType;
+
+	if (!StaticMemberObject(pcMember, &psObject))
+	{
+		return false;
+	}
+	psType = pcVariable->mpsType->Unqualified();
+	psValue->sValue = psType->IsFloat() ? mpcFunction->AddConstant(IRTypeOf(psType), (uint64)mpcUnit->GetFolder()->FloatBits(psType, psConstant->dValue)) : Integer(psType, psConstant->lliValue);
+	psValue->psType = psType;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// object.field and pointer->field (a static member is its variable).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::MemberPlace(CCPPSyntaxMemberExpression* pcMember, SCPP65IRPlace* psPlace)
+{
+	CCPPBoundName	cBound;
+	SCPP65Type*		psType;
+	SIRReference	sObject;
+
+	psPlace->psBitField = NULL;
+	if (!(mpcUnit->GetBinder()->MemberStatic(pcMember) ? StaticMemberObject(pcMember, &psType) : MemberObject(pcMember, &psType, &sObject)))
+	{
+		return false;
 	}
 	if (!mpcUnit->GetBinder()->BindMember(psType->pcClass, pcMember->mpcName, pcMember, &cBound))
 	{
