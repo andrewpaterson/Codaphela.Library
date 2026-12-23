@@ -255,6 +255,29 @@ uint32 CGroupPins::ReadHeldBits(CTimeline* pcTimeline, size uiRole, size uiGroup
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Into psHeld each bit that's high or low, known; the others stay as held.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGroupPins::ReadKnownBits(CTimeline* pcTimeline, size uiRole, size uiGroup, SKnownBits* psHeld)
+{
+	size			i;
+	STraceValue		sValue;
+
+	for (i = 0; i < GetBitCount(uiRole); i++)
+	{
+		sValue = GetPin(uiRole, uiGroup, i)->Read(pcTimeline);
+		if (sValue.IsHigh() || sValue.IsLow())
+		{
+			psHeld->uiUnknown &= ~(1 << i);
+			psHeld->uiValue &= ~(1 << i);
+			psHeld->uiValue |= sValue.IsHigh() ? (1 << i) : 0;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CGroupPins::WriteBits(CTimeline* pcTimeline, size uiRole, size uiGroup, uint32 uiValue)
@@ -264,6 +287,25 @@ void CGroupPins::WriteBits(CTimeline* pcTimeline, size uiRole, size uiGroup, uin
 	for (i = 0; i < GetBitCount(uiRole); i++)
 	{
 		GetPin(uiRole, uiGroup, i)->WriteBool(pcTimeline, ((uiValue >> i) & 1) != 0);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bits of uiWhich, VCC/2 for one that isn't known.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGroupPins::WriteKnownBits(CTimeline* pcTimeline, size uiRole, size uiGroup, const SKnownBits* psBits, uint32 uiWhich)
+{
+	size	i;
+
+	for (i = 0; i < GetBitCount(uiRole); i++)
+	{
+		if (((uiWhich >> i) & 1) != 0)
+		{
+			psBits->WriteBit(pcTimeline, GetPin(uiRole, uiGroup, i), i);
+		}
 	}
 }
 
@@ -324,5 +366,6 @@ bool CGroupPins::IsHigh(CTimeline* pcTimeline, size uiRole, size uiGroup, size u
 //
 //////////////////////////////////////////////////////////////////////////
 size CGroupPins::GetGroupCount(void) const { return muiGroups; }
+uint32 CGroupPins::GetBitMask(size uiRole) { return (uint32)((1ULL << GetBitCount(uiRole)) - 1); }
 size CGroupPins::GetBitCount(size uiRole) { return masRoles.SafeGet(uiRole) != NULL ? masRoles.Get(uiRole)->uiBits : 0; }
 

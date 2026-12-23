@@ -191,6 +191,9 @@
     <ClCompile Include="TestBusSwitch.cpp">
       <Filter>Source\Components\Generic</Filter>
     </ClCompile>
+    <ClCompile Include="TestClockedChips.cpp">
+      <Filter>Source\Components\Generic</Filter>
+    </ClCompile>
     <ClCompile Include="TestMemoryChip.cpp">
       <Filter>Source\Port\Logic</Filter>
     </ClCompile>

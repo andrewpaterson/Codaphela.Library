@@ -215,11 +215,38 @@ undriven inputs and keeps the output.  There is no per-family rule that a floati
 | [`CConstant`], [`CProbe`], [`CClockOscillator`], [`COscilloscope`] | a fixed value, inputs read from outside the simulation, a clock, sampled traces |
 | [`CDTypeFlipFlop`], [`CCounter`] | Logicim's flip-flop and counter (a 74161, optionally with its synchronous load and, a 74163, its synchronous reset) |
 | [`CGateArray`], [`CBusBuffer`], [`CBusTransceiver`], [`CLatchedTransceiver`], [`CRegister`], [`CFlipFlopArray`], [`CDecoder`], [`CMultiplexer`], [`CAdder`], [`CComparator`] | generic 74 series parts, groups of bits whose pins are a [`CGroupPins`] (a 74LVC16373 is two groups of an 8 bit latch; a 74LVC273 is a register with a master reset in place of its output enable; a 74LVC543 is a latched transceiver, a latch each way between two buses) |
+| [`CUpDownCounter`], [`CRippleCounter`], [`CStorageRegister`], [`CFifo`] | a 74HCT193, a 74HCT4040, a 74HC590 or a 74LVC595, and a 74HCT40105 ([Counters and shift registers](#counters-and-shift-registers)) |
 | [`CBusSwitch`] | field effect transistors that join traces both ways, a 74CBT3244 or a multiplexer of them ([Bus switches](#bus-switches)) |
 | [`CMemoryChip`] | an SRAM or a flash of bytes, any size up to 24 address bits, with its datasheet's access and disable times ([Memories](#memories)) |
 | [`CLTC6903`] | an oscillator whose frequency is set over its serial pins ([Oscillators](#oscillators)) |
 | [`CResetSupervisor`] | a power-on reset supervisor, a DS1813: reset low while VCC is under its trip voltage and for its reset time after, or after a button pulls it low; its open drain reset has its own levels and pull-up ([`CResetSupervisorPins`]) |
 | [`CW65C816Chip`], [`C65C64Chip`] | the processors |
+
+### Counters and shift registers
+
+These remember their bits as known or not ([`SKnownBits`]), so one bit of a shift register may be unknown and the next
+known.  What isn't known is driven at VCC/2.  Counting an unknown count leaves it unknown: only a clear or a load ends
+that.  A clock's first level is no edge ([`CClockEdge`]), so a counter whose clocks idle high doesn't count as it gets
+power.
+
+A [`CUpDownCounter`] is a 74HCT193, with a clock for each direction.  Each counts only while the other is high.  Its
+carry and borrow are low for the low half of the last clock, so they clock the next counter.
+
+A [`CRippleCounter`] is a 74HCT4040, each bit clocked by the one below falling, 8ns after it.  A count passes through
+others on its way, 7 to 8 through 6, 4 and 0, and a gate that decodes the count sees them.  With 12 bits it isn't
+settled for 88ns after the first changes.
+
+A [`CStorageRegister`] is a 74LVC595 or a 74HC590: a shift register or a counter, and a register that stores its bits for
+the outputs.  With the two clocks rising together, what's stored is what was there before them, as both datasheets say.
+
+A [`CFifo`] is a 74HCT40105, sixteen words of four bits.  Each word moves on through empty places to the last, 24ns a
+place.  Its datasheet gives only the greatest time for a word to cross an empty one, 400ns at 4.5V, and for a space to
+cross a full one, 500ns; 24ns a place is 360ns, within both.  Two in a row need no other parts, each one's ready pins
+the other's shift pins.
+
+A real chip has a delay for each path, and here it has one ([Voltages and logic
+families](#voltages-and-logic-families)): from the clock to the outputs, except the FIFO's, which is to its ready pins.
+The 74HCT40105's outputs, 35ns after SO falls, are at 18ns.  Setup and hold times and pulse widths aren't checked.
 
 ### Bus switches
 
@@ -308,6 +335,7 @@ That is the glitch filtering of the boards' RC filters.
 | [`TestMicroprocessorLib/TestStandardIntegratedCircuits.cpp`] | truth tables, gates made of NANDs, a 4 bit ripple adder over all 256 sums, latches, flip-flops and counters on LVC at 3.3V, live wiring |
 | [`TestMicroprocessorLib/TestGroupIntegratedCircuits.cpp`] | the generic 74 series parts |
 | [`TestMicroprocessorLib/TestBusSwitch.cpp`] | a switch driven from each side, the most it passes, against pulls, its times, a multiplexer, switches in a ring, a translator, its power, its saved state |
+| [`TestMicroprocessorLib/TestClockedChips.cpp`] | the 74HCT193's datasheet's sequence, the 74HCT4040's counts on its way from 7 to 8, storing with clocks apart and tied, bits not known, a FIFO filled, emptied, reset and two in a row, saved states, the parts' delays |
 | [`TestMicroprocessorLib/TestMemoryChip.cpp`] | a flash's contents and ignored writes, each access and disable time measured from its pin, an SRAM's writes, its power-up states, its saved state |
 | [`TestMicroprocessorLib/TestLTC6903.cpp`] | its register shifted in, its frequencies against its datasheet's formula, its outputs' choices and enable, its saved state |
 | [`TestMicroprocessorLib/TestPower.cpp`] | supplies switching and ramping, regulators, chips starting and stopping with their power, the power-up states, the DS1813 |

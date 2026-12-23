@@ -220,6 +220,12 @@
     <ClCompile Include="LTC6903.cpp" />
     <ClCompile Include="MemoryChip.cpp" />
     <ClCompile Include="Multiplexer.cpp" />
+    <ClCompile Include="UpDownCounter.cpp" />
+    <ClCompile Include="RippleCounter.cpp" />
+    <ClCompile Include="StorageRegister.cpp" />
+    <ClCompile Include="Fifo.cpp" />
+    <ClCompile Include="ClockEdge.cpp" />
+    <ClCompile Include="KnownBits.cpp" />
     <ClCompile Include="BusSwitch.cpp" />
     <ClCompile Include="BusTransceiver.cpp" />
     <ClCompile Include="LatchedTransceiver.cpp" />
@@ -472,6 +478,12 @@
     <ClInclude Include="LTC6903.h" />
     <ClInclude Include="MemoryChip.h" />
     <ClInclude Include="Multiplexer.h" />
+    <ClInclude Include="UpDownCounter.h" />
+    <ClInclude Include="RippleCounter.h" />
+    <ClInclude Include="StorageRegister.h" />
+    <ClInclude Include="Fifo.h" />
+    <ClInclude Include="ClockEdge.h" />
+    <ClInclude Include="KnownBits.h" />
     <ClInclude Include="BusSwitch.h" />
     <ClInclude Include="BusTransceiver.h" />
     <ClInclude Include="LatchedTransceiver.h" />

@@ -636,6 +636,24 @@
     <ClCompile Include="MemoryChip.cpp">
       <Filter>Source\Components\Generic\MemoryChip</Filter>
     </ClCompile>
+    <ClCompile Include="UpDownCounter.cpp">
+      <Filter>Source\Components\Generic\UpDownCounter</Filter>
+    </ClCompile>
+    <ClCompile Include="RippleCounter.cpp">
+      <Filter>Source\Components\Generic\RippleCounter</Filter>
+    </ClCompile>
+    <ClCompile Include="StorageRegister.cpp">
+      <Filter>Source\Components\Generic\StorageRegister</Filter>
+    </ClCompile>
+    <ClCompile Include="Fifo.cpp">
+      <Filter>Source\Components\Generic\Fifo</Filter>
+    </ClCompile>
+    <ClCompile Include="ClockEdge.cpp">
+      <Filter>Source\Pins</Filter>
+    </ClCompile>
+    <ClCompile Include="KnownBits.cpp">
+      <Filter>Source\Pins</Filter>
+    </ClCompile>
     <ClCompile Include="BusSwitch.cpp">
       <Filter>Source\Components\Generic\BusSwitch</Filter>
     </ClCompile>
@@ -1388,6 +1406,24 @@
     <ClInclude Include="MemoryChip.h">
       <Filter>Source\Components\Generic\MemoryChip</Filter>
     </ClInclude>
+    <ClInclude Include="UpDownCounter.h">
+      <Filter>Source\Components\Generic\UpDownCounter</Filter>
+    </ClInclude>
+    <ClInclude Include="RippleCounter.h">
+      <Filter>Source\Components\Generic\RippleCounter</Filter>
+    </ClInclude>
+    <ClInclude Include="StorageRegister.h">
+      <Filter>Source\Components\Generic\StorageRegister</Filter>
+    </ClInclude>
+    <ClInclude Include="Fifo.h">
+      <Filter>Source\Components\Generic\Fifo</Filter>
+    </ClInclude>
+    <ClInclude Include="ClockEdge.h">
+      <Filter>Source\Pins</Filter>
+    </ClInclude>
+    <ClInclude Include="KnownBits.h">
+      <Filter>Source\Pins</Filter>
+    </ClInclude>
     <ClInclude Include="BusSwitch.h">
       <Filter>Source\Components\Generic\BusSwitch</Filter>
     </ClInclude>
@@ -1571,6 +1607,18 @@
     </Filter>
     <Filter Include="Source\Components\Generic\Decoder">
       <UniqueIdentifier>{d7075b6f-4e5f-40eb-adf3-281f718be2b5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\UpDownCounter">
+      <UniqueIdentifier>{88e52f4e-e69b-44de-9818-55c232440a5a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\RippleCounter">
+      <UniqueIdentifier>{3c91e81d-179e-4051-900f-a02c53d894b8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\StorageRegister">
+      <UniqueIdentifier>{7fcf1c79-f803-4485-a0e0-aecd26459c9a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\Fifo">
+      <UniqueIdentifier>{9c257860-2ba9-45b8-9567-2b1aadd587d6}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Components\Generic\BusSwitch">
       <UniqueIdentifier>{5b0c2f7e-83d4-4a1b-9c66-2f1d7e90ab43}</UniqueIdentifier>

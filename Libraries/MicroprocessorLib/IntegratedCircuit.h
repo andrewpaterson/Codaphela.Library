@@ -23,6 +23,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "CircuitComponent.h"
 #include "Event.h"
 #include "Pins.h"
+#include "KnownBits.h"
 
 
 //Logicim's IntegratedCircuit: a chip with CPins.  Subclasses create their state, start it when the simulation starts
@@ -118,6 +119,7 @@ protected:
 			bool							PowerUpBit(void);
 			uint32							PowerUpBits(size uiBits);
 			bool							IsPowerUpUnknown(void);
+			void							PowerUpKnownBits(SKnownBits* psBits, size uiBits);
 			void							RemoveAllEvents(CTimeline* pcTimeline);
 			void							Start(CTimeline* pcTimeline);
 			void							Stop(CTimeline* pcTimeline);

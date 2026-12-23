@@ -23,6 +23,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "BaseLib/ArrayTemplate.h"
 #include "Pins.h"
 #include "LogicPort.h"
+#include "KnownBits.h"
 
 
 #define GROUP_PIN_ROLE_NAME		16
@@ -74,12 +75,15 @@ public:
 
 			size				GetGroupCount(void) const;
 			size				GetBitCount(size uiRole);
+			uint32				GetBitMask(size uiRole);
 			CLogicPort*			GetPin(size uiRole, size uiGroup, size uiBit = 0);
 			bool				FindPin(CLogicPort* pcPort, size* puiRole, size* puiGroup, size* puiBit);
 
 			uint32				ReadBits(CTimeline* pcTimeline, size uiRole, size uiGroup, bool* pbAllDriven);
 			uint32				ReadHeldBits(CTimeline* pcTimeline, size uiRole, size uiGroup, uint32 uiHeld);
+			void				ReadKnownBits(CTimeline* pcTimeline, size uiRole, size uiGroup, SKnownBits* psHeld);
 			void				WriteBits(CTimeline* pcTimeline, size uiRole, size uiGroup, uint32 uiValue);
+			void				WriteKnownBits(CTimeline* pcTimeline, size uiRole, size uiGroup, const SKnownBits* psBits, uint32 uiWhich = 0xFFFFFFFF);
 			void				WriteImpedance(CTimeline* pcTimeline, size uiRole, size uiGroup);
 			void				WriteHalf(CTimeline* pcTimeline, size uiRole, size uiGroup);
 			bool				IsLow(CTimeline* pcTimeline, size uiRole, size uiGroup, size uiBit = 0);
