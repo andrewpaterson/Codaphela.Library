@@ -40,18 +40,8 @@ it can't read.
 
 What isn't done, and the faults found (each is in its member's section):
 
-- Numbers aren't checked for overflow: digits past 64 bits wrap round and the function still returns [`TRITRUE`]
-  (GetDigits).
-- GetInteger(uint32) never sets its sign.
-- GetFloatLiteral applies a hexadecimal float's exponent as a power of 16, reports an `L` suffix as a `D`, and needs a
-  decimal point.
-- GetDigits tests only the apostrophe when both separators are allowed.
-- GetStringLiteral isn't held to the size of its destination for one-byte characters, and a `\u` or `\x` escape takes
-  every hexadecimal digit after it.
-- FindExactIdentifier and FindExactCharacterSequence leave the line and column at the end of what they found, not at
-  its start.
-- StepLeft counts the column one short when it steps back onto the first line's line feed.
-- GetEnumeratedCharacter with no destination takes characters and returns [`TRIFALSE`].
+- GetFloatLiteral needs a decimal point.
+- A `\u` or `\x` escape in a string takes every hexadecimal digit after it (GetCharacterLiteral).
 - mbCaseSensitive and mbAnnotated are set and nothing reads them.
 
 ### [`CTextParser::mszStartOfText`]
@@ -162,12 +152,8 @@ and any other byte adds a column.  It does nothing when the position is already 
 ### [`CTextParser::StepLeft`]
 
 Moves the position one byte back.  Stepping back onto a line feed takes one off the line and counts the column again
-by walking back to the line feed before it; stepping back onto any other byte takes one off the column.  It does
+by walking back to the start of that line; stepping back onto any other byte takes one off the column.  It does
 nothing when the position is already before the start.
-
-This is a bug: the walk back stops at the first character of the text without counting it, so stepping back onto the
-first line's line feed gives a column one too small (tested: in "ab", a line feed, then "cd", stepping back from 'c'
-gives column 1 where the line feed is at column 2).  Later lines are counted right.
 
 ### [`CTextParser::TestEnd`]
 
@@ -285,12 +271,9 @@ before they are compared.
 ### [`CTextParser::GetEnumeratedCharacter`]
 
 Reads one character if it is one of those in szCharacters, trying each in the string's order, and writes the one it
-read to c.
+read to c.  Only its test calls it.
 
-This is a bug: with a NULL c the function doesn't stop at the character it read.  It goes on to try the rest of
-szCharacters against what follows, can read more characters, and returns [`TRIFALSE`] with the position moved (tested:
-"abc" with NULL over the text "abcd" reads three characters and returns [`TRIFALSE`]).  Nothing calls it.
-
+- `c`: may be NULL.
 - Returns: [`TRITRUE`] with the character in c; [`TRIFALSE`] if the next character is none of them; [`TRIERROR`] if
   the text has ended.
 
@@ -404,20 +387,24 @@ Reads a `+` or a `-` if one is next and writes 1 or -1 to pi; with neither it wr
 Reads a run of digits as an unsigned number, with an optional sign before it, and gives the number, the sign and how
 many digits there were.  The other number functions are built on it.
 
-The number isn't checked for overflow: digits past 64 bits wrap round and the function still returns [`TRITRUE`].  A
-sign with no digit after it isn't a number, and the position is put back.
+A number too large for 64 bits is [`TRIFALSE`].  The protected form, with puiNumDropped, takes one all the same: once
+a digit doesn't fit, it and those after it are read past and counted, so that the float functions can put their places
+back.
+
+A sign with no digit after it isn't a number.  After any [`TRIFALSE`] the position is put back.
 
 Separators: with uiAllowedSeparator one separator may stand between two digits.  Two together, or one after the last
-digit, make the whole number [`TRIFALSE`]; one before the first digit is taken.  This is a bug: when both
-[`NUMBER_SEPARATOR_APOSTROPHE`] and [`NUMBER_SEPARATOR_UNDERSCORE`] are allowed only the apostrophe is looked for
-(GetIntegerSeparator), so `1_000` reads as 1 (tested).
+digit, make the whole number [`TRIFALSE`]; one before the first digit is taken.
 
 - `pulli`: is set to the number without its sign, and to 0 when there isn't one.
 - `piSign`: is set to 1 or -1.  May be NULL.
-- `puiNumDigits`: is set to how many digits were read, separators not counted.  May be NULL.
+- `puiNumDigits`: is set to how many digits were read, those dropped counted and separators not.  May be NULL.
+- `puiNumDropped`: is set to how many digits at the number's end aren't in pulli.  NULL to refuse a number that has
+  any.
 - `bTestSign`: read a `+` or `-` before the digits.
 - `uiBase`: 2 to 36.
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no digit is next; [`TRIERROR`] if the text has ended.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if no digit is next or the number is too large; [`TRIERROR`] if the text has
+  ended.
 
 ### [`CTextParser::GetInteger`]
 
@@ -429,8 +416,7 @@ fits the type it is read into.
 - GetInteger(int64) and GetInteger(int32) give the number with its sign applied.  They write to pi whatever they
   return, so it is only to be read after [`TRITRUE`]: for a number with a decimal point after it pi gets that number,
   and when the text has ended it gets whatever was in memory.
-- GetInteger(pui, piSign) gives the low 32 bits.  This is a bug: it never writes piSign (tested), so its caller can't
-  tell -12 from 12.  Nothing calls it.
+- GetInteger(pui, piSign) gives the low 32 bits.  Only its test calls it.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`]; [`TRIERROR`] if the text has ended.
 
@@ -473,7 +459,8 @@ What it takes that isn't a number, and what it refuses:
   `1.+5` both read as 1.5 (tested).  bSkipWhitespace false doesn't stop white space before the number being skipped
   either.
 - `-.5` returns [`TRIFALSE`]: a sign needs a digit before the point.
-- The whole part and the fraction are each read as a 64 bit number, so past 19 digits either wraps round.
+- The whole part and the fraction are each read as a 64 bit number.  Digits past what that holds, after the nineteenth
+  or so, are read as zeros.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if no number is next; [`TRIERROR`], with the error set to a syntax error and the
   position put back, for a point with no digit after it, and if the text has ended.
@@ -549,20 +536,17 @@ it, into pvDest with a zero after it.  The string is one byte a character until 
 the characters before it are then widened where they are and the rest written as 16 bit ones.  The Java tokeniser
 reads its strings with it, into 4 KB on its stack.
 
-This is a bug: uiDestByteLength is looked at only when the string is widened.  One-byte characters are written past
-the end of pvDest without a check (tested: ten characters and a zero were written into a destination said to be 4
-bytes), and the check when widening leaves out the character being added and the zero.
+A string that doesn't fit pvDest with its zero is an error, with the position back at the opening quote.
 
 A backslash at the end of a line isn't a continued string: it returns [`TRIERROR`].
 
-- `uiDestByteLength`: how many bytes pvDest holds.
+- `uiDestByteLength`: how many bytes pvDest holds.  A string whose characters are all a byte wide needs one more than
+  it has characters, and one with a two-byte character twice that.
 - `bAllowUTF16`: not read (see GetCharacterLiteral).
 - `piCharacterCount`: is set to how many characters were read, the zero not counted.  May be NULL.
 - `puiCharacterWidth`: is set to 1 or 2, the size of each character written.  May be NULL.
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no double quote is next; [`TRIERROR`] for an escape that is wrong or a text
-  that ends before the closing quote.  When a string can't be widened for want of room, the two-byte character isn't
-  written: the character after it is then a [`TRIERROR`], but a string that ends there returns [`TRITRUE`] without it
-  (read from the code).
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if no double quote is next; [`TRIERROR`] for an escape that is wrong, a string
+  that doesn't fit or a text that ends before the closing quote.
 
 ### [`CTextParser::GetFloatLiteral`]
 
@@ -570,16 +554,16 @@ Reads a floating point number as a programming language writes one: digits, a de
 exponent and an optional suffix, in decimal or (with `0x`, when uiAllowedPrefix allows) in hexadecimal with a `p`
 exponent.  The Java tokeniser reads its floats with it.
 
-Faults, tested:
+What it does and doesn't take, tested:
 
-- This is a bug: a hexadecimal float's exponent is applied as a power of 16 (MakeLongDouble), where it is a power of
-  2: `0x1.8p1` gives 24 and should give 3.
-- This is a bug: an `L` suffix is reported as [`FLOAT_SUFFIX_D`] (GetFloatSuffix).
+- A hexadecimal float's exponent is a power of 2: `0x1.8p1` is 3.
+- A whole part or a fraction may be longer than 64 bits hold.  The digits past that don't change the number, but the
+  whole part's count towards its size.
 - The decimal point is needed: `1e5` and `5` return [`TRIFALSE`], and so does `.5`.  `5.` is read as 5.
 - uiAllowedExponent isn't read.
 
 - `puiBase`: is set to 10 or 16.  May be NULL, as may the other outputs.
-- `puiSuffix`: is set to [`FLOAT_SUFFIX_F`], [`FLOAT_SUFFIX_D`] or [`FLOAT_SUFFIX_NONE`].
+- `puiSuffix`: is set to [`FLOAT_SUFFIX_F`], [`FLOAT_SUFFIX_D`], [`FLOAT_SUFFIX_L`] or [`FLOAT_SUFFIX_NONE`].
 - `puiExponent`: is set to [`FLOAT_EXPONENT_DECIMAL`], [`FLOAT_EXPONENT_BINARY`] or [`FLOAT_EXPONENT_DEFAULT`] with
   none.
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if no number with a point is next; [`TRIERROR`] for an exponent with no digits,
@@ -587,11 +571,8 @@ Faults, tested:
 
 ### [`CTextParser::FindExactIdentifier`]
 
-Searches forward from the position for szIdentifier as a whole identifier and stops at its first character.
-
-This is a bug: the pointer is put at the start of the identifier but the line and column are left as they were after
-it, so the column is too big by the identifier's length (tested), and stays wrong for everything read after on that
-line.  Nothing calls it.
+Searches forward from the position for szIdentifier as a whole identifier and stops at its first character.  Only its
+test calls it.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if it isn't found, with the position put back.
 
@@ -599,10 +580,6 @@ line.  Nothing calls it.
 
 Searches forward from the position for the characters of szSequence and stops at the first of them.  The XML parser
 finds the `-->` that ends a comment with it.
-
-This is a bug: the pointer is put at the start of the sequence but the line and column are left as they were after it,
-so the column is too big by the sequence's length (tested).  Every tag after a comment on the same line has a column
-three too big for each comment before it.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if it isn't found, with the position put back.
 
@@ -777,8 +754,7 @@ Reads an integer's suffix, if one of those uiAllowedSuffix allows is next, and w
 
 ### [`CTextParser::GetIntegerSeparator`]
 
-Reads a digit separator if one is next.  This is a bug: when uiAllowedSeparator has both the apostrophe and the
-underscore, it returns after testing for the apostrophe and never tests for the underscore.
+Reads a digit separator, an apostrophe or an underscore, if one that uiAllowedSeparator allows is next.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`]; [`TRIERROR`] if the text has ended.
 
@@ -788,18 +764,21 @@ Widens the iLength characters GetStringLiteral has written to pvDest from one by
 character is to be added to a one-byte string.  A string that is already two bytes wide stays so for a one-byte
 character.
 
-- Returns: the width the string now has; 0 if the widened characters wouldn't fit uiDestByteLength; 0xffff, with an
-  error logged, for a pair of widths it can't convert.
+- Returns: the width the string now has; 0 if the widened characters wouldn't fit uiDestByteLength, which
+  GetStringLiteral makes an error; 0xffff, with an error logged, for a pair of widths it can't convert.
 
 ### [`CTextParser::GetFloatSuffix`]
 
-Reads a float's suffix, if one of those uiAllowedSuffix allows is next: `f`, `d` or `l` in either case.  This is a
-bug: for `l` it writes [`FLOAT_SUFFIX_D`] to puiSuffix, not [`FLOAT_SUFFIX_L`].
+Reads a float's suffix, if one of those uiAllowedSuffix allows is next: `f`, `d` or `l` in either case.
 
+- `puiSuffix`: is set to [`FLOAT_SUFFIX_F`], [`FLOAT_SUFFIX_D`] or [`FLOAT_SUFFIX_L`].
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if none is next; [`TRIERROR`] if the text has ended.
 
 ### [`CTextParser::MakeLongDouble`]
 
 Returns the number GetFloatLiteral read: the whole part, the fraction of uiNumDecimalDigits digits, and the exponent.
-Base 10 is [`ConvertDecimalFixedPointToLongDouble`]'s.  For base 16 it multiplies by 16 to the exponent, which is a
-bug: a hexadecimal float's exponent is a power of 2.  Any other base logs an error and returns 0.
+Base 10 is [`ConvertDecimalFixedPointToLongDouble`]'s.  In base 16 the exponent is a power of 2, as C++ writes one.
+Any other base logs an error and returns 0.
+
+- `uiNumDroppedDigits`: how many digits of the whole part GetDigits left out of ulliWholeNumber.  With any, the
+  fraction is too small to count and is left out.

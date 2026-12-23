@@ -151,22 +151,29 @@ B. Parsers
   move every caller to it.
 - B5 Done.  Text with a carriage return: the parser's Init ignored the refusal and parsed nothing, or crashed [test].
   The refused text is marked as ended, and Parse returns an error.
-- B6 CXMLParser::ParseValue: spaces before an attribute's opening quote put the quote in the value [test].  Fix: skip
-  them first.
-- B7 Saved positions left on the stack: CBaseParser::GetString, CXMLParser::ParseText, CTypeParser GetCharAndFloat,
-  ParseFloat2 and ParseFloat3 [test].  Fix: pop or pass the position on every path.
-- B8 GetDigits: 1_000 reads as 1 when both separators are allowed [test].  Fix: try the underscore after the
-  apostrophe.
-- B9 GetInteger(pui, piSign) never sets the sign, GetCharacter with NULL reads on, digits wrap past 64 bits [test].
-  Fix: each in its function.
-- B10 Wrong columns: StepLeft, FindExactCharacterSequence, STextPosition::Init [test].  Fix: count the column from the
-  line's start.
+- B6 Done 2026-12-24.  CXMLParser::ParseValue put an attribute's opening quote in the value after spaces.  They are
+  skipped first.  Test: TestXMLParserSpaceBeforeValue.
+- B7 Done 2026-12-24.  Saved positions were left on the stack by CBaseParser::GetString, CXMLParser::ParseText and
+  CTypeParser's functions of several numbers.  Every path lets its own go, and the vector functions share ParseFloats
+  and ParseInts.  Test: TestParsersPositions, TestXMLParserPositions, TestTypeParserVectorFailures.
+- B8 Done 2026-12-24.  GetDigits read 1_000 as 1 when both separators are allowed.  Test: TestTextParserSeparators.
+- B9 Done 2026-12-24.  GetInteger(pui, piSign) sets the sign, GetCharacter with NULL doesn't read on, and digits past
+  64 bits are refused.  Test: TestTextParserIntegerSign, TestTextParserEnumeratedCharacter,
+  TestTextParserDigitsTooMany.
+- B10 Done 2026-12-24.  StepLeft, FindExactCharacterSequence and STextPosition::Init gave wrong columns.  Test:
+  TestTextParserColumns, TestTextPositionLineFeed.
 - B11 Done.  CMarkupTag::GetNextTag after a GetTag that found nothing crashed [test].  It returns NULL.
 - B12 Done.  CMarkupDoc::FixReferences called twice freed the named references again [test].  Those it joins are taken
   off the list.
 - B13 Done.  CPropertiesFile::Read never returned for a last line with no newline, or for a comment line, and a line
   ending at its = took the next line as its value [test].  It reads a line at a time, and skips one that isn't a
   property.
+- B14 Done 2026-12-24.  Found with B9.  CTextParser::GetStringLiteral wrote a string of one-byte characters to the
+  caller's memory without looking at its size: a Java file with a string over 4 KB overran the tokeniser's stack
+  [test].  A string that doesn't fit with its zero is an error.  Test: TestTextParserStringLiteralTooLong.
+- B15 CTextParser::GetCharacterLiteral: `\x` and `\u` take every hexadecimal digit after them, so the Java string
+  "\u0042c" is an error [test].  Fix: read exactly four for `\u`, and as many as C++ or Java does for `\x`, as the
+  caller asks.  Goes with stage 7.
 
 C. Freed memory, crashes and hangs
 ----------------------------------
@@ -282,10 +289,11 @@ E. Text
 F. Wrong answers
 ----------------
 
-- F1 GetFloatLiteral: 0x1.8p1 gives 24, not 3 [test].  Fix: apply the exponent as a power of 2.
-- F2 GetFloatSuffix: an L is reported as a D [test].  Fix: return the L suffix.
-- F3 CTypeParser::ParseBool: true and false are swapped [test].  Fix: swap them back, after checking what its callers
-  rely on.
+- F1 Done 2026-12-24.  GetFloatLiteral read 0x1.8p1 as 24, not 3.  The exponent is a power of 2.  Test:
+  TestTextParserFloatLiteralExponent.
+- F2 Done 2026-12-24.  GetFloatSuffix reported an L as a D.  Test: TestTextParserFloatLiteralExponent.
+- F3 Done 2026-12-24.  CTypeParser::ParseBool swapped true and false.  Nothing relied on it.  Test:
+  TestTypeParserBool.
 - F4 The vector transforms are wrong in place [test].  Two are fixed (4c8ed4095).  Fix: check the rest, and work out
   all elements before writing.
 - F5 A whole number vector divided by a number gives zeros [test].  Fix: divide each element.

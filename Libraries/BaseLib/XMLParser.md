@@ -31,7 +31,7 @@ read from the code):
 
 - CDATA sections.
 - Numeric character references in text (`&#65;`).  In attribute values they are decoded, for codes 1 to 255.
-- White space round an attribute's `=`.  Before it, the parse fails; after it, see the bug below.
+- White space between an attribute's name and its `=`.  White space after the `=` is skipped.
 - A version other than 1.0, and white space round the version's `=`.
 - A second attribute of the same name in one element.
 - Anything after the root element isn't looked at: Parse returns [`TRITRUE`] with the rest unread.
@@ -45,15 +45,8 @@ quoted value.  Elements nested past the limit are logged as an error ([`CBasePar
 
 Faults:
 
-- This is a bug: white space between an attribute's `=` and its opening quote puts the quote into the value.  `<a b=
-  "v"/>` gives b the value `"v` (tested).
-- This is a bug: every `&` in text leaves a saved position on the text parser's stack, entity or reference
-  (ParseText).  They are freed by Kill (tested).
-- A tag that follows a comment on the same line has a column three too big for each comment before it (tested), from
-  [`CTextParser::FindExactCharacterSequence`]'s fault.
 - The `;` that ends an entity or a reference is optional: `&ampy` reads as `&y` (tested).
-- An entity declaration with no value leaves a saved position, and an external entity with an empty value is left out
-  without failing the parse (ParseEntity; read from the code).
+- An external entity with an empty value is left out without failing the parse (ParseEntity; read from the code).
 
 ### [`CXMLParser::mcProlog`]
 
@@ -165,9 +158,6 @@ white space; the text node's line and column are those of the text's end.  Parse
 appends characters to pszText up to a `<`, a `>` or an `&` that isn't one of the five entities, turning those five
 into their characters.
 
-This is a bug in ParseText(pszText): it saves the position at each `&` and takes it off the stack only on an error, so
-each entity, and each `&` that turned out to start a reference, leaves a saved position.
-
 - Returns: [`TRITRUE`] if at least one character was read; [`TRIFALSE`] if none; [`TRIERROR`] if the text ends in an
   entity.
 
@@ -196,11 +186,7 @@ room ([`CTextParser::GetIdentifier`]).  White space before the name is skipped.
 ### [`CXMLParser::ParseValue`]
 
 Reads `=` and a value in single or double quotes, and appends the value to pszValue with its entities decoded
-(AppendDecodedValue).  The `=` must come straight after the name.
-
-This is a bug: the start of the value is taken as the character after the `=`, before the white space the string's
-read then skips.  With white space there, the value starts one character into that white space and so holds the
-opening quote and what was before it.
+(AppendDecodedValue).  The `=` must come straight after the name; white space after it is skipped.
 
 - Returns: [`TRITRUE`]; [`TRIERROR`], with a warning logged, for a missing `=` or quote, and for a text that ends in
   the value.
@@ -243,8 +229,6 @@ declarations and `]`, and `>`.  Only the entities are kept; the name isn't compa
 
 Reads one `<!ENTITY name "value">` or `<!ENTITY name SYSTEM "file">` and adds it to the entities (ParseInternalEntity,
 ParseExternalEntity).  The value is taken as written between its quotes.
-
-For a missing value it leaves a saved position, which Kill frees.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if no `<!ENTITY` is next; [`TRIERROR`] for a missing name, value or `>`, or an
   external entity with an empty value.

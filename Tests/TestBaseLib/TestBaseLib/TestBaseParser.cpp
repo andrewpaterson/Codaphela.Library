@@ -194,6 +194,38 @@ void TestParsersCarriageReturn(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The parser, to look at its saved positions.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestJSONParser : public CJSONParser
+{
+public:
+	size NumSavedPositions(void) { return mcParser.masPositions.NumElements(); }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Asking for a string where there is none leaves no saved position behind but
+// Init's: the JSON parser asks before every number.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestParsersPositions(void)
+{
+	CMarkup			cMarkup;
+	CTestJSONParser	cParser;
+
+	cMarkup.Init();
+	cParser.Init("{\"A\": [1, 2, true, \"s\"], \"B\": 3}", "", &cMarkup, NULL);
+	AssertTritrue(cParser.Parse());
+	AssertSize(1, cParser.NumSavedPositions());
+	cParser.Kill();
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBaseParser(void)
@@ -204,6 +236,7 @@ void TestBaseParser(void)
 	TestBaseParserLogger();
 	TestParsersNesting();
 	TestParsersCarriageReturn();
+	TestParsersPositions();
 
 	DataMemoryKill();
 	TestStatistics();

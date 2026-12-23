@@ -554,6 +554,66 @@ void TestXMLParserEncoding(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// White space between an attribute's = and its quote isn't part of the value.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserSpaceBeforeValue(void)
+{
+	CMarkup			cMarkup;
+	CXMLParser		cXMLParser;
+	CMarkupTag*		pcTag;
+
+	cMarkup.Init();
+	cXMLParser.Init("<A b= \n \"v &amp; w\" c='x' d=\t'y'/>", "", &cMarkup, NULL);
+	AssertTritrue(cXMLParser.Parse());
+	cXMLParser.Kill();
+	pcTag = cMarkup.GetRootTag();
+	AssertString("v & w", pcTag->GetStringAttribute("b"));
+	AssertString("x", pcTag->GetStringAttribute("c"));
+	AssertString("y", pcTag->GetStringAttribute("d"));
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The parser, to look at its saved positions.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestXMLParser : public CXMLParser
+{
+public:
+	size NumSavedPositions(void) { return mcParser.masPositions.NumElements(); }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// No saved position is left on the text parser's stack by an entity (Init saves
+// the one there), and a tag after a comment has the column its < ends at.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserPositions(void)
+{
+	CMarkup			cMarkup;
+	CTestXMLParser	cXMLParser;
+	CMarkupTag*		pcTag;
+
+	cMarkup.Init();
+	cXMLParser.Init("<A>a &amp; b &lt; c<!-- One --><!-- Two --><B/></A>", "", &cMarkup, NULL);
+	AssertTritrue(cXMLParser.Parse());
+	AssertSize(1, cXMLParser.NumSavedPositions());
+	cXMLParser.Kill();
+	pcTag = cMarkup.GetRootTag()->GetTag("B");
+	AssertNotNull(pcTag);
+	AssertLSize(0, pcTag->GetLine());
+	AssertLSize(44, pcTag->GetColumn());
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParser(void)
@@ -573,6 +633,8 @@ void TestXMLParser(void)
 	TestXMLParserLogisimFile();
 	TestXMLParserSpaceBeforeTagEnd();
 	TestXMLParserEncoding();
+	TestXMLParserSpaceBeforeValue();
+	TestXMLParserPositions();
 
 	DataMemoryKill();
 	TestStatistics();

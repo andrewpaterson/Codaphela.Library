@@ -166,6 +166,7 @@ public:
 	void			GetLineLocationMarkerString(CChars* pszDest);
 
 protected:
+	ETristate	GetDigits(uint64* pulli, int16* piSign, uint16* puiNumDigits, uint16* puiNumDropped, bool bSkipWhitespace, bool bTestSign, uint16 uiBase, uint16 uiAllowedSeparator);
 	ETristate	ReadInto(TextParserParseString fParse, char* szDest, size uiSize, size* piLength, bool bSkipWhitespace);
 	ETristate	GetLongest(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace, bool bIdentifier);
 	ETristate	GetSingleInteger(char cCurrent, uint64* pulli, uint16* puiBase, uint16* puiNumDigits);
@@ -176,7 +177,7 @@ protected:
 	ETristate	GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* puiCharacterWidth);
 	uint16		ChangeWidth(uint16 uiWidth, uint16 uiOldWidth, void* pvDest, size uiDestByteLength, size iLength);
 	ETristate	GetFloatSuffix(uint16* puiSuffix, uint16 uiAllowedSuffix);
-	float128	MakeLongDouble(uint16 uiBase, uint64 ulliWholeNumber, uint64 ulliDecimalNumber, uint16 uiNumDecimalDigits, int64 lliExponentNumber);
+	float128	MakeLongDouble(uint16 uiBase, uint64 ulliWholeNumber, uint16 uiNumDroppedDigits, uint64 ulliDecimalNumber, uint16 uiNumDecimalDigits, int64 lliExponentNumber);
 };
 
 

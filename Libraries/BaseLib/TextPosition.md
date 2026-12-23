@@ -33,9 +33,7 @@ Initialises the position.  Three forms:
 - Init(szStartOfText, iLength, szPosition) works the line and column out, by walking the text from its start and
   counting line feeds up to szPosition.
 
-This is a bug in the third form: a szPosition that points at a line feed gets the right line but a column of -1, which
-as an unsigned number is the largest there is (tested).  The walk moves the start of the line past the line feed
-before it tests whether it has arrived.
+A szPosition that points at a line feed is on the line it ends.
 
 ### [`STextPosition::Clear`]
 

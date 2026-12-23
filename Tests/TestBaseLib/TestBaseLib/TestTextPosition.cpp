@@ -257,6 +257,29 @@ void TestTextPositionEmptyPosition(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A line feed is the last character of the line it ends.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextPositionLineFeed(void)
+{
+	STextPosition	sPos;
+	const char*		sz;
+
+	sz = "ab\ncde\n";
+	sPos.Init(sz, 7, &sz[2]);
+	AssertLSize(0, sPos.iLine);
+	AssertLSize(2, sPos.iColumn);
+	sPos.Init(sz, 7, &sz[3]);
+	AssertLSize(1, sPos.iLine);
+	AssertLSize(0, sPos.iColumn);
+	sPos.Init(sz, 7, &sz[6]);
+	AssertLSize(1, sPos.iLine);
+	AssertLSize(3, sPos.iColumn);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextPosition(void)
@@ -266,6 +289,7 @@ void TestTextPosition(void)
 	TestTextPositionSingleLine();
 	TestTextPositionMultiLine();
 	TestTextPositionEmptyPosition();
+	TestTextPositionLineFeed();
 
 	TestStatistics();
 }

@@ -104,15 +104,11 @@ ETristate CBaseParser::GetString(SBaseParserString* psString, bool bSkipWhitespa
 	}
 
 	tResult = mcParser.GetString(NULL, 0, &iLength, false);
-	if (tResult == TRIERROR)
-	{
-		return TRIERROR;
-	}
-	else if (tResult == TRIFALSE)
-	{
-		return TRIFALSE;
-	}
 	mcParser.PopPosition();
+	if (tResult != TRITRUE)
+	{
+		return tResult;
+	}
 
 	psString->szString.InitLength(iLength);
 

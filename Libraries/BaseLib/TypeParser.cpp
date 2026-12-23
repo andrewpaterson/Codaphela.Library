@@ -332,17 +332,10 @@ ETristate CTypeParser::GetCharAndFloat(char c, float* pf)
 		tResult = mpcParser->GetExactCharacter(c);
 		if (tResult != TRITRUE)
 		{
-			mpcParser->PushPosition();
 			return tResult;
 		}
 	}
-	tResult = ParseFloat(pf);
-	if (tResult != TRITRUE)
-	{
-		mpcParser->PushPosition();
-		return tResult;
-	}
-	return TRITRUE;
+	return ParseFloat(pf);
 }
 
 
@@ -359,38 +352,45 @@ ETristate CTypeParser::GetCharAndInt(char c, int32* pi)
 		tResult = mpcParser->GetExactCharacter(c);
 		if (tResult != TRITRUE)
 		{
-			mpcParser->PushPosition();
 			return tResult;
 		}
 	}
-	tResult = ParseInt(pi);
-	if (tResult != TRITRUE)
-	{
-		mpcParser->PushPosition();
-		return tResult;
-	}
-	return TRITRUE;
+	return ParseInt(pi);
 }
 
 
-#ifdef __W65C816__
 //////////////////////////////////////////////////////////////////////////
 //
+// uiNum numbers with cOpen before them, cSplit between them and cClose after
+// them.  If one of the parts isn't there the position is put back.
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::GetCharAndInt(char c, int16* pi)
+ETristate CTypeParser::ParseFloats(float32* af, uint16 uiNum, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
-	int32		i;
+	uint16		i;
 
-	tResult = GetCharAndInt(c, &i);
+	mpcParser->PushPosition();
+	tResult = TRITRUE;
+	for (i = 0; (i < uiNum) && (tResult == TRITRUE); i++)
+	{
+		tResult = GetCharAndFloat((i == 0) ? cOpen : cSplit, &af[i]);
+	}
+	if ((tResult == TRITRUE) && cClose)
+	{
+		tResult = mpcParser->GetExactCharacter(cClose);
+	}
+
 	if (tResult == TRITRUE)
 	{
-		*pi = (int16)i;
+		mpcParser->PassPosition();
+	}
+	else
+	{
+		mpcParser->PopPosition();
 	}
 	return tResult;
 }
-#endif // __W65C816__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -400,31 +400,15 @@ ETristate CTypeParser::GetCharAndInt(char c, int16* pi)
 ETristate CTypeParser::ParseFloat2(SFloat32Vec2* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
+	float32		af[2];
 
-	mpcParser->PushPosition();
-	tResult = GetCharAndFloat(cOpen, &psDest->x);
-	if (!tResult)
+	tResult = ParseFloats(af, 2, cOpen, cSplit, cClose);
+	if (tResult == TRITRUE)
 	{
-		return tResult;
+		psDest->x = af[0];
+		psDest->y = af[1];
 	}
-
-	tResult = GetCharAndFloat(cSplit, &psDest->y);
-	if (!tResult)
-	{
-		return tResult;
-	}
-
-	if (cClose)
-	{
-		tResult = mpcParser->GetExactCharacter(cClose);
-		if (tResult != TRITRUE)
-		{
-			mpcParser->PushPosition();
-			return tResult;
-		}
-	}
-	mpcParser->PassPosition();
-	return TRITRUE;
+	return tResult;
 }
 
 
@@ -435,37 +419,16 @@ ETristate CTypeParser::ParseFloat2(SFloat32Vec2* psDest, char cOpen, char cSplit
 ETristate CTypeParser::ParseFloat3(SFloat32Vec3* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
+	float32		af[3];
 
-	mpcParser->PushPosition();
-	tResult = GetCharAndFloat(cOpen, &psDest->x);
-	if (!tResult)
+	tResult = ParseFloats(af, 3, cOpen, cSplit, cClose);
+	if (tResult == TRITRUE)
 	{
-		return tResult;
+		psDest->x = af[0];
+		psDest->y = af[1];
+		psDest->z = af[2];
 	}
-
-	tResult = GetCharAndFloat(cSplit, &psDest->y);
-	if (!tResult)
-	{
-		return tResult;
-	}
-
-	tResult = GetCharAndFloat(cSplit, &psDest->z);
-	if (!tResult)
-	{
-		return tResult;
-	}
-
-	if (cClose)
-	{
-		tResult = mpcParser->GetExactCharacter(cClose);
-		if (tResult != TRITRUE)
-		{
-			mpcParser->PushPosition();
-			return tResult;
-		}
-	}
-	mpcParser->PassPosition();
-	return TRITRUE;
+	return tResult;
 }
 
 
@@ -476,43 +439,52 @@ ETristate CTypeParser::ParseFloat3(SFloat32Vec3* psDest, char cOpen, char cSplit
 ETristate CTypeParser::ParseFloat4(SFloat32Vec4* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
+	float32		af[4];
+
+	tResult = ParseFloats(af, 4, cOpen, cSplit, cClose);
+	if (tResult == TRITRUE)
+	{
+		psDest->x = af[0];
+		psDest->y = af[1];
+		psDest->z = af[2];
+		psDest->w = af[3];
+	}
+	return tResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// uiNum numbers with cOpen before them, cSplit between them and cClose after
+// them.  If one of the parts isn't there the position is put back.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CTypeParser::ParseInts(int32* ai, uint16 uiNum, char cOpen, char cSplit, char cClose)
+{
+	ETristate	tResult;
+	uint16		i;
 
 	mpcParser->PushPosition();
-	tResult = GetCharAndFloat(cOpen, &psDest->x);
-	if (!tResult)
+	tResult = TRITRUE;
+	for (i = 0; (i < uiNum) && (tResult == TRITRUE); i++)
 	{
-		return tResult;
+		tResult = GetCharAndInt((i == 0) ? cOpen : cSplit, &ai[i]);
 	}
-
-	tResult = GetCharAndFloat(cSplit, &psDest->y);
-	if (!tResult)
-	{
-		return tResult;
-	}
-
-	tResult = GetCharAndFloat(cSplit, &psDest->z);
-	if (!tResult)
-	{
-		return tResult;
-	}
-
-	tResult = GetCharAndFloat(cSplit, &psDest->w);
-	if (!tResult)
-	{
-		return tResult;
-	}
-
-	if (cClose)
+	if ((tResult == TRITRUE) && cClose)
 	{
 		tResult = mpcParser->GetExactCharacter(cClose);
-		if (tResult != TRITRUE)
-		{
-			mpcParser->PushPosition();
-			return tResult;
-		}
 	}
-	mpcParser->PassPosition();
-	return TRITRUE;}
+
+	if (tResult == TRITRUE)
+	{
+		mpcParser->PassPosition();
+	}
+	else
+	{
+		mpcParser->PopPosition();
+	}
+	return tResult;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -522,31 +494,15 @@ ETristate CTypeParser::ParseFloat4(SFloat32Vec4* psDest, char cOpen, char cSplit
 ETristate CTypeParser::ParseInt2(SInt32Vec2* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
+	int32		ai[2];
 
-	mpcParser->PushPosition();
-	tResult = GetCharAndInt(cOpen, &psDest->x);
-	if (!tResult)
+	tResult = ParseInts(ai, 2, cOpen, cSplit, cClose);
+	if (tResult == TRITRUE)
 	{
-		return tResult;
+		psDest->x = ai[0];
+		psDest->y = ai[1];
 	}
-
-	tResult = GetCharAndInt(cSplit, &psDest->y);
-	if (!tResult)
-	{
-		return tResult;
-	}
-
-	if (cClose)
-	{
-		tResult = mpcParser->GetExactCharacter(cClose);
-		if (tResult != TRITRUE)
-		{
-			mpcParser->PushPosition();
-			return tResult;
-		}
-	}
-	mpcParser->PassPosition();
-	return TRITRUE;
+	return tResult;
 }
 
 
@@ -557,37 +513,16 @@ ETristate CTypeParser::ParseInt2(SInt32Vec2* psDest, char cOpen, char cSplit, ch
 ETristate CTypeParser::ParseInt3(SInt32Vec3* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
+	int32		ai[3];
 
-	mpcParser->PushPosition();
-	tResult = GetCharAndInt(cOpen, &psDest->x);
-	if (!tResult)
+	tResult = ParseInts(ai, 3, cOpen, cSplit, cClose);
+	if (tResult == TRITRUE)
 	{
-		return tResult;
+		psDest->x = ai[0];
+		psDest->y = ai[1];
+		psDest->z = ai[2];
 	}
-
-	tResult = GetCharAndInt(cSplit, &psDest->y);
-	if (!tResult)
-	{
-		return tResult;
-	}
-
-	tResult = GetCharAndInt(cSplit, &psDest->z);
-	if (!tResult)
-	{
-		return tResult;
-	}
-
-	if (cClose)
-	{
-		tResult = mpcParser->GetExactCharacter(cClose);
-		if (tResult != TRITRUE)
-		{
-			mpcParser->PushPosition();
-			return tResult;
-		}
-	}
-	mpcParser->PassPosition();
-	return TRITRUE;
+	return tResult;
 }
 
 
@@ -598,43 +533,17 @@ ETristate CTypeParser::ParseInt3(SInt32Vec3* psDest, char cOpen, char cSplit, ch
 ETristate CTypeParser::ParseInt4(SInt32Vec4* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
+	int32		ai[4];
 
-	mpcParser->PushPosition();
-	tResult = GetCharAndInt(cOpen, &psDest->x);
-	if (!tResult)
+	tResult = ParseInts(ai, 4, cOpen, cSplit, cClose);
+	if (tResult == TRITRUE)
 	{
-		return tResult;
+		psDest->x = ai[0];
+		psDest->y = ai[1];
+		psDest->z = ai[2];
+		psDest->w = ai[3];
 	}
-
-	tResult = GetCharAndInt(cSplit, &psDest->y);
-	if (!tResult)
-	{
-		return tResult;
-	}
-
-	tResult = GetCharAndInt(cSplit, &psDest->z);
-	if (!tResult)
-	{
-		return tResult;
-	}
-
-	tResult = GetCharAndInt(cSplit, &psDest->w);
-	if (!tResult)
-	{
-		return tResult;
-	}
-
-	if (cClose)
-	{
-		tResult = mpcParser->GetExactCharacter(cClose);
-		if (tResult != TRITRUE)
-		{
-			mpcParser->PushPosition();
-			return tResult;
-		}
-	}
-	mpcParser->PassPosition();
-	return TRITRUE;
+	return tResult;
 }
 
 
@@ -665,7 +574,7 @@ ETristate CTypeParser::ParseBool(bool* pbDest)
 	tResult = mpcParser->GetExactCaseInsensitiveCharacterSequence("true");
 	if (tResult == TRITRUE)
 	{
-		*pbDest = false;
+		*pbDest = true;
 		return TRITRUE;
 	}
 	ReturnOnError(tResult);
@@ -673,7 +582,7 @@ ETristate CTypeParser::ParseBool(bool* pbDest)
 	tResult = mpcParser->GetExactCaseInsensitiveCharacterSequence("false");
 	if (tResult == TRITRUE)
 	{
-		*pbDest = true;
+		*pbDest = false;
 		return TRITRUE;
 	}
 	ReturnOnError(tResult);

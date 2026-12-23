@@ -101,12 +101,6 @@ Reads a string in quotes into psString, with the line and column of its opening 
 later where a name was.  It measures the string first, initialises psString's string to that length, goes back and
 reads into it; the caller kills psString after a [`TRITRUE`], and it isn't initialised otherwise.
 
-This is a bug: the position it saves before measuring is taken off the stack only when a string was found.  When none
-is next (and at the end of the text) the saved position is left on the text parser's stack.  [`CJSONParser`] asks for
-a string before every number, so a parse leaves one position behind for each number it read (tested: six left after a
-document with five numbers).  They are freed with the parser, but a [`CTextParser::PopPosition`] made after one goes
-back to the wrong place.
-
 - `bSkipWhitespace`: skip white space before the string.
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if no string is next; [`TRIERROR`] if the text ends in it or it has an escape
   that is wrong.

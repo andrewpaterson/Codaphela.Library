@@ -9,19 +9,13 @@ It works on a text parser in one of two ways.  Init with a text allocates a text
 and frees.  Init with a text parser borrows the caller's, so that a larger parser can read a typed value in the middle
 of its own text and carry on after it; Kill then leaves the parser alone.
 
-The functions return an [`ETristate`] as the text parser's do, but they don't keep its rule that the position is back
-where it was after a [`TRIFALSE`]:
-
-- A whole number that doesn't fit its type returns [`TRIFALSE`] with the position after the number (tested).
-- A vector that fails part way leaves the position where it failed, and leaves positions on the text parser's stack
-  (see ParseFloat3 and the others).
-
-A caller that wants to try something else after a failure saves the position itself first
+The functions return an [`ETristate`] as the text parser's do.  After a [`TRIFALSE`] the position is back where it
+was, but for one case: a whole number that doesn't fit its type returns [`TRIFALSE`] with the position after the
+number (tested).  A caller that wants to try something else after that saves the position itself first
 ([`CTextParser::PushPosition`]).
 
-Not done, or wrong:
+Not done:
 
-- ParseBool reads the words the wrong way round.
 - ParseNumber and ParseDate have no bodies worth the name: both return [`TRIERROR`] for every text.
 - Parse has no case for [`PT_int8`], [`PT_char16`], the vectors of doubles or the matrices: it returns [`TRIERROR`]
   for them.
@@ -70,22 +64,36 @@ negative 64 bit number can't be read (tested).
 
 ### [`CTypeParser::GetCharAndFloat`]
 
-Reads the character c, unless it is 0, and then a float into pf.  The vector functions read each of their numbers with
-it, c being the opening bracket for the first and the separator for the rest.
+Reads the character c, unless it is 0, and then a float into pf.  ParseFloats reads each of its numbers with it, c
+being the opening bracket for the first and the separator for the rest, and puts the position back if one isn't there.
 
-This is a bug: on each failure it pushes the position ([`CTextParser::PushPosition`]) where going back was meant.
-Nothing takes that position off again, so the text parser's stack is one deeper after every failed call (tested
-through ParseFloat3).
-
-- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] as the character's or the float's read returned.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] as the character's or the float's read returned, with the
+  position after the character if that was there.
 
 ### [`CTypeParser::GetCharAndInt`]
 
-Reads the character c, unless it is 0, and then a 32 bit whole number into pi.  It is GetCharAndFloat for the vectors
-of integers, with the same bug.  A build for the W65C816 has a second form that takes a 16 bit destination, since an
-`#!text int` is 16 bits there; it reads 32 bits and narrows.
+Reads the character c, unless it is 0, and then a 32 bit whole number into pi: GetCharAndFloat for ParseInts.
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] as the character's or the number's read returned.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] as the character's or the number's read returned, with the
+  position after the character if that was there.
+
+### [`CTypeParser::ParseFloats`]
+
+Reads uiNum floats into af, with cOpen before them, cSplit between them and cClose after them, each left out if it is
+0.  GetCharAndFloat reads each number.  If any part isn't there the position goes back to where it was.  The vector
+functions are written with it.
+
+- `af`: room for uiNum numbers.  Those before a part that isn't there are written all the same.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] as the first part that wasn't there returned.
+
+### [`CTypeParser::ParseInts`]
+
+Reads uiNum 32 bit whole numbers into ai, with cOpen before them, cSplit between them and cClose after them, each left
+out if it is 0.  GetCharAndInt reads each number.  If any part isn't there the position goes back to where it was.
+The vector functions are written with it.
+
+- `ai`: room for uiNum numbers.  Those before a part that isn't there are written all the same.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] as the first part that wasn't there returned.
 
 ### [`CTypeParser::ParseInt`]
 
@@ -158,59 +166,48 @@ written to puiDest and the position after it.  A number too big for 64 bits isn'
 ### [`CTypeParser::ParseFloat2`]
 
 Reads two floats into psDest: cOpen, a float, cSplit, a float, cClose.  With the defaults it reads `1.5, 2`; with
-brackets given, `(1.5, 2)`.  White space is allowed round every part.
-
-It fails badly, as all six vector functions do (tested on ParseFloat3):
-
-- This is a bug: the position it saves at the start is never gone back to.  After a failure the position is where the
-  failure was, and the saved position is left on the text parser's stack, with one more for each failed part
-  (GetCharAndFloat).
-- This is a bug: a part that returns [`TRIERROR`] isn't treated as a failure, because the test is for [`TRIFALSE`]
-  only.  The function goes on to the next part, and returns what a later part returns.
-- The parts read before a failure are already written to psDest.
+brackets given, `(1.5, 2)`.  White space is allowed round every part.  If a part isn't there the position is put back
+and psDest isn't written (ParseFloats).
 
 - `cOpen`: the character before the first number; 0, the default, for none.
 - `cSplit`: the character between numbers, a comma by default; 0 for none, the numbers then being apart by white
   space.
 - `cClose`: the character after the last number; 0, the default, for none.
-- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] if a part isn't there.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if a part isn't there; [`TRIERROR`] if the text ends before one.
 
 ### [`CTypeParser::ParseFloat3`]
 
-Reads three floats into psDest, written and failing as ParseFloat2's: `(1.5, 2, -3)` with brackets given.
+Reads three floats into psDest as ParseFloat2 reads two: `(1.5, 2, -3)` with brackets given.
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] if a part isn't there.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if a part isn't there; [`TRIERROR`] if the text ends before one.
 
 ### [`CTypeParser::ParseFloat4`]
 
-Reads four floats into psDest, written and failing as ParseFloat2's.
+Reads four floats into psDest as ParseFloat2 reads two.
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] if a part isn't there.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if a part isn't there; [`TRIERROR`] if the text ends before one.
 
 ### [`CTypeParser::ParseInt2`]
 
-Reads two 32 bit whole numbers into psDest, written and failing as ParseFloat2's, each number read with GetCharAndInt.
+Reads two 32 bit whole numbers into psDest as ParseFloat2 reads floats (ParseInts).
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] if a part isn't there.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if a part isn't there; [`TRIERROR`] if the text ends before one.
 
 ### [`CTypeParser::ParseInt3`]
 
-Reads three 32 bit whole numbers into psDest, written and failing as ParseFloat2's.
+Reads three 32 bit whole numbers into psDest as ParseFloat2 reads floats.
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] if a part isn't there.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if a part isn't there; [`TRIERROR`] if the text ends before one.
 
 ### [`CTypeParser::ParseInt4`]
 
-Reads four 32 bit whole numbers into psDest, written and failing as ParseFloat2's.
+Reads four 32 bit whole numbers into psDest as ParseFloat2 reads floats.
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] if a part isn't there.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if a part isn't there; [`TRIERROR`] if the text ends before one.
 
 ### [`CTypeParser::ParseBool`]
 
 Reads a boolean into pbDest: `0`, `1`, `true` or `false`, the words in any case.
-
-This is a bug: the words are the wrong way round.  `true` gives false and `false` gives true (tested).  `0` and `1`
-are right.
 
 It tests for the digit first and for nothing after it, so `10` reads as true and leaves the `0`.
 

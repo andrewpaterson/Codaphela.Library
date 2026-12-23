@@ -56,11 +56,6 @@ public:
 	ETristate	GetSmallIntegerValue(int64* plliValue, int64 lliMax, int64 lliMin);
 	ETristate	GetCharAndFloat(char c, float* pf);
 	ETristate	GetCharAndInt(char c, int32* pi);
-#ifdef __W65C816__
-	//An int is 16 bits on the W65C816: ints match these exactly (the 32 bit ones would all need a conversion, so none
-	//would be chosen).
-	ETristate	GetCharAndInt(char c, int16* pi);
-#endif // __W65C816__
 
 	ETristate	ParseInt(int32* piDest);
 	ETristate	ParseChar(char* szDest);
@@ -72,9 +67,11 @@ public:
 	ETristate	ParseUChar(uint8* puiDest);
 	ETristate	ParseLong(int64* piDest);
 	ETristate	ParseULong(uint64* puiDest);
+	ETristate	ParseFloats(float32* af, uint16 uiNum, char cOpen, char cSplit, char cClose);
 	ETristate	ParseFloat2(SFloat32Vec2* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
 	ETristate	ParseFloat3(SFloat32Vec3* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
 	ETristate	ParseFloat4(SFloat32Vec4* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
+	ETristate	ParseInts(int32* ai, uint16 uiNum, char cOpen, char cSplit, char cClose);
 	ETristate	ParseInt2(SInt32Vec2* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
 	ETristate	ParseInt3(SInt32Vec3* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
 	ETristate	ParseInt4(SInt32Vec4* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');

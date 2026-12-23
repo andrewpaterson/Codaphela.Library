@@ -40,11 +40,6 @@ void STextPosition::Init(const char* szStartOfText, lsize iLength, const char* s
 	szEnd = &szStartOfText[iLength];
 	for (szCurrent = szStartOfText; szCurrent < szEnd; szCurrent++)
 	{
-		if (*szCurrent == '\n')
-		{
-			szLineStart = szCurrent + 1;
-		}
-
 		if (szCurrent == szPosition)
 		{
 			break;
@@ -52,6 +47,7 @@ void STextPosition::Init(const char* szStartOfText, lsize iLength, const char* s
 
 		if (*szCurrent == '\n')
 		{
+			szLineStart = szCurrent + 1;
 			iLineNumber++;
 		}
 	}

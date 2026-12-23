@@ -176,14 +176,7 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
 
 ## Not done
 
-- [`CTypeParser::ParseBool`] reads the words the wrong way round: `true` gives false and `false` gives true.  `1`
-  and `0` are read rightly.  A text that is none of the four returns [`TRIERROR`], not [`TRIFALSE`].
-- **[`CTextParser::GetFloatLiteral`] takes a hexadecimal float's exponent as a power of 16**: it gives `0x1.8p1` as
-  24, where it is 3.  It names an `L` suffix as [`FLOAT_SUFFIX_D`].  The Java tokeniser reads its floats with it.
-- [`CTextParser::GetInteger`] with both separators allowed looks only for the apostrophe, so `1_000` reads as 1.
-- Spaces between an XML attribute's `=` and its opening quote put the quote into the value.
 - [`CXMLFile`] joins the references of the main document only.  One inside an entity's file reads as nothing.
-- The column is wrong after a comment in XML, and after stepping back over the first line's end.
 - The XML prolog's encoding is read and kept, and nothing reads it back: [`CXMLProlog`] has no function that
   returns it, and the document's bytes are parsed as they are whichever of the four it names.
 - No JSON or YAML writer.

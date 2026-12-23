@@ -1,6 +1,12 @@
 #include "BaseLib/TypeParser.h"
+#include "BaseLib/GuidClass.h"
+#include "BaseLib/TextParser.h"
+#include "BaseLib/Float32Vec2.h"
 #include "BaseLib/Float32Vec3.h"
+#include "BaseLib/Float32Vec4.h"
 #include "BaseLib/Int32Vec2.h"
+#include "BaseLib/Int32Vec3.h"
+#include "BaseLib/Int32Vec4.h"
 #include "TestLib/Assert.h"
 
 
@@ -41,6 +47,103 @@ void TestTypeParserVectorBrackets(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A vector with a part missing puts the position back, keeps none on the text
+// parser's stack but Init's, and leaves the caller's vector alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTypeParserVectorFailures(void)
+{
+	CTextParser		cTextParser;
+	CTypeParser		cParser;
+	SFloat32Vec2	sFloat2;
+	SFloat32Vec3	sFloat3;
+	SFloat32Vec4	sFloat4;
+	SInt32Vec2		sInt2;
+	SInt32Vec3		sInt3;
+	SInt32Vec4		sInt4;
+
+	cTextParser.Init(" (1, 2; 3");
+	cParser.Init(&cTextParser);
+	sFloat2.Init(7, 8);
+	AssertTristate(TRIFALSE, cParser.ParseFloat2(&sFloat2, '[', ',', ']'));
+	AssertTristate(TRIFALSE, cParser.ParseFloat2(&sFloat2, '(', ';', ')'));
+	AssertTristate(TRIFALSE, cParser.ParseFloat2(&sFloat2, '(', ',', ')'));
+	AssertTristate(TRIFALSE, cParser.ParseFloat3(&sFloat3, '(', ',', ')'));
+	AssertTristate(TRIFALSE, cParser.ParseFloat4(&sFloat4, '(', ',', ')'));
+	AssertTristate(TRIFALSE, cParser.ParseInt2(&sInt2, '(', ',', ')'));
+	AssertTristate(TRIFALSE, cParser.ParseInt3(&sInt3, '(', ',', ')'));
+	AssertTristate(TRIFALSE, cParser.ParseInt4(&sInt4, '(', ',', ')'));
+	AssertLSize(0, cTextParser.Column());
+	AssertSize(1, cTextParser.masPositions.NumElements());
+	AssertFloat(7.0f, sFloat2.x, 3);
+	AssertFloat(8.0f, sFloat2.y, 3);
+	AssertTritrue(cParser.ParseInt2(&sInt2, '(', ',', ';'));
+	AssertInt(1, sInt2.x);
+	AssertInt(2, sInt2.y);
+	cParser.Kill();
+	cTextParser.Kill();
+
+	//The text ends in the vector.
+	cTextParser.Init("1,2");
+	cParser.Init(&cTextParser);
+	AssertTrierror(cParser.ParseFloat3(&sFloat3));
+	AssertTrierror(cParser.ParseInt3(&sInt3));
+	AssertLSize(0, cTextParser.Column());
+	AssertSize(1, cTextParser.masPositions.NumElements());
+	cParser.Kill();
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The words mean what they say, as the digits do.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTypeParserBool(void)
+{
+	CTypeParser		cParser;
+	bool			b;
+
+	cParser.Init("true False 1 0 TRUE");
+	b = false;
+	AssertTritrue(cParser.ParseBool(&b));
+	AssertTrue(b);
+	AssertTritrue(cParser.ParseBool(&b));
+	AssertFalse(b);
+	AssertTritrue(cParser.ParseBool(&b));
+	AssertTrue(b);
+	AssertTritrue(cParser.ParseBool(&b));
+	AssertFalse(b);
+	AssertTritrue(cParser.ParseBool(&b));
+	AssertTrue(b);
+	cParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What Append writes, Init reads.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGuidClassAppend(void)
+{
+	CGuidClass		cGuid;
+	CGuidClass		cRead;
+	CChars			sz;
+
+	AssertTritrue(cGuid.Init("3F2504E0-4F89-11D3-9A0C-0305E82C3301"));
+	sz.Init();
+	cGuid.Append(&sz);
+	AssertString("{3f2504e0-4f89-11d3-9a0c-0305e82c3301}", sz.Text());
+	AssertTritrue(cRead.Init(sz.Text()));
+	AssertInt(0, memcmp(&cGuid, &cRead, sizeof(CGuidClass)));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTypeParser(void)
@@ -48,6 +151,9 @@ void TestTypeParser(void)
 	BeginTests();
 
 	TestTypeParserVectorBrackets();
+	TestTypeParserVectorFailures();
+	TestTypeParserBool();
+	TestGuidClassAppend();
 
 	TestStatistics();
 }

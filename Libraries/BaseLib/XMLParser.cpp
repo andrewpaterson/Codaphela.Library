@@ -439,8 +439,9 @@ ETristate CXMLParser::ParseValue(CChars* pszValue)
 		return FailAlways(tResult, "=");
 	}
 
+	mcParser.SkipWhitespace();
 	szStart = mcParser.mszParserPos;
-	tResult = mcParser.GetString(NULL, 0, NULL, true);
+	tResult = mcParser.GetString(NULL, 0, NULL, false);
 	ReturnOnError(tResult);
 	if (tResult == TRIFALSE)
 	{
@@ -1013,6 +1014,7 @@ ETristate CXMLParser::ParseText(CChars* pszText)
 				}
 				else if (tResult == TRIFALSE)
 				{
+					mcParser.PopPosition();
 					mcParser.StepLeft();
 					if (i == 0)
 					{
@@ -1020,6 +1022,7 @@ ETristate CXMLParser::ParseText(CChars* pszText)
 					}
 					return TRITRUE;
 				}
+				mcParser.PassPosition();
 			}
 			else
 			{
@@ -1263,17 +1266,12 @@ ETristate CXMLParser::ParseEntity(void)
 
 	mcParser.PushPosition();
 	tResult = mcParser.GetString(NULL, 0, &iLength);
-	if (tResult == TRIERROR)
-	{
-		szEntityName.Kill();
-		return TRIERROR;
-	}
-	else if (tResult == TRIFALSE)
-	{
-		szEntityName.Kill();
-		return TRIERROR;
-	}
 	mcParser.PopPosition();
+	if (tResult != TRITRUE)
+	{
+		szEntityName.Kill();
+		return TRIERROR;
+	}
 
 	szContent.InitLength(iLength);
 	mcParser.GetString(szContent.Text(), iLength + 1);

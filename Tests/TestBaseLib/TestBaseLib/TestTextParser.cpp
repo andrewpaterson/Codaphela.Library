@@ -709,6 +709,212 @@ void TestTextParserPositionsDeep(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// With both separators allowed, either is taken.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserSeparators(void)
+{
+	CTextParser	cTextParser;
+	uint64		ulli;
+	uint16		uiNumDigits;
+
+	cTextParser.Init("1_000'000 5__0");
+	AssertTritrue(cTextParser.GetDigits(&ulli, NULL, &uiNumDigits, true, false, 10, NUMBER_SEPARATOR_APOSTROPHE | NUMBER_SEPARATOR_UNDERSCORE));
+	AssertLong(1000000, (int64)ulli);
+	AssertInt(7, uiNumDigits);
+	AssertTristate(TRIFALSE, cTextParser.GetDigits(&ulli, NULL, &uiNumDigits, true, false, 10, NUMBER_SEPARATOR_APOSTROPHE | NUMBER_SEPARATOR_UNDERSCORE));
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserIntegerSign(void)
+{
+	CTextParser	cTextParser;
+	uint32		ui;
+	int16		iSign;
+
+	cTextParser.Init("-12 34");
+	iSign = 0;
+	AssertTritrue(cTextParser.GetInteger(&ui, &iSign));
+	AssertInt(12, ui);
+	AssertShort(-1, iSign);
+	AssertTritrue(cTextParser.GetInteger(&ui, &iSign));
+	AssertInt(34, ui);
+	AssertShort(1, iSign);
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A whole number past 64 bits isn't read.  A float is, as its value is the
+// first digits' and how many there are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserDigitsTooMany(void)
+{
+	CTextParser	cTextParser;
+	uint64		ulli;
+	int64		lli;
+	double		d;
+
+	cTextParser.Init("18446744073709551615");
+	AssertTritrue(cTextParser.GetDigits(&ulli, NULL, NULL));
+	AssertTrue(ulli == MAX_UINT64);
+	cTextParser.Kill();
+
+	cTextParser.Init("18446744073709551616");
+	AssertTristate(TRIFALSE, cTextParser.GetDigits(&ulli, NULL, NULL));
+	AssertTristate(TRIFALSE, cTextParser.GetInteger(&lli));
+	AssertLSize(0, cTextParser.Column());
+	AssertTritrue(cTextParser.GetFloat(&d));
+	AssertTrue(d == 18446744073709551616.0);
+	cTextParser.Kill();
+
+	cTextParser.Init("3.14159265358979323846264338327950288 -1234567890123456789012345678.5");
+	AssertTritrue(cTextParser.GetFloat(&d));
+	AssertDouble(3.14159265358979, d, 13);
+	AssertTritrue(cTextParser.GetFloat(&d));
+	AssertDouble(-1.23456789012346, d / 1e27, 13);
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hexadecimal float's exponent is a power of 2, an L is an L, and digits past
+// 64 bits don't change the value.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserFloatLiteralExponent(void)
+{
+	CTextParser	cTextParser;
+	float128	ldf;
+	uint16		uiSuffix;
+	const char*	aszText[7] = {"0x1.8p1", "0x1.8p-1", "0x10.0p0", "2.5L", "2.71828182845904523536028747135", "123456789012345678901234567890.25", "0x123456789abcdef01234.8p0"};
+	double		adValue[7] = {3, 0.75, 16, 2.5, 2.71828182845904523536028747135, 123456789012345678901234567890.25, 85968058283706962480692.0};
+	int			i;
+
+	for (i = 0; i < 7; i++)
+	{
+		cTextParser.Init(aszText[i]);
+		AssertTritrue(cTextParser.GetFloatLiteral(&ldf, FLOAT_PREFIX_ALL, NULL, FLOAT_SUFFIX_CPP, &uiSuffix, FLOAT_EXPONENT_ALL, NULL, NUMBER_SEPARATOR_NONE, NULL, NULL, NULL, true));
+		AssertDouble(1.0, (double)ldf / adValue[i], 13);
+		AssertInt((i == 3) ? FLOAT_SUFFIX_L : FLOAT_SUFFIX_NONE, uiSuffix);
+		cTextParser.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Without a place for the character it is still only one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserEnumeratedCharacter(void)
+{
+	CTextParser	cTextParser;
+	char		c;
+
+	cTextParser.Init("abcd");
+	AssertTritrue(cTextParser.GetEnumeratedCharacter("abc", NULL));
+	AssertLSize(1, cTextParser.Column());
+	AssertTritrue(cTextParser.GetEnumeratedCharacter("abc", &c));
+	AssertChar('b', c);
+	AssertTristate(TRIFALSE, cTextParser.GetEnumeratedCharacter("ab", NULL));
+	AssertLSize(2, cTextParser.Column());
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Stepping back onto a line's end, and finding something, leave the column where
+// the position is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserColumns(void)
+{
+	CTextParser	cTextParser;
+
+	cTextParser.Init("ab\ncde\n\nf");
+	AssertTritrue(cTextParser.FindExactCharacterSequence("c"));
+	AssertLSize(1, cTextParser.Line());
+	AssertLSize(0, cTextParser.Column());
+	cTextParser.StepLeft();
+	AssertLSize(0, cTextParser.Line());
+	AssertLSize(2, cTextParser.Column());
+	AssertTritrue(cTextParser.FindExactIdentifier("f"));
+	AssertLSize(3, cTextParser.Line());
+	AssertLSize(0, cTextParser.Column());
+	cTextParser.StepLeft();
+	AssertLSize(0, cTextParser.Column());
+	cTextParser.StepLeft();
+	AssertLSize(1, cTextParser.Line());
+	AssertLSize(3, cTextParser.Column());
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserStringLiteralTooLong(void)
+{
+	CTextParser		cTextParser;
+	char			sz[16];
+	size			uiLength;
+	uint16			uiWidth;
+
+	memset(sz, '#', 16);
+	cTextParser.Init("\"0123456789\"");
+	AssertTritrue(cTextParser.GetStringLiteral(sz, 11, true, &uiLength, &uiWidth, false));
+	AssertLSize(10, uiLength);
+	AssertInt(1, uiWidth);
+	AssertString("0123456789", sz);
+	AssertChar('#', sz[11]);
+	cTextParser.Kill();
+
+	memset(sz, '#', 16);
+	cTextParser.Init("\"0123456789\"");
+	AssertTrierror(cTextParser.GetStringLiteral(sz, 10, true, &uiLength, &uiWidth, false));
+	AssertChar('#', sz[10]);
+	AssertLSize(0, cTextParser.Column());
+	cTextParser.Kill();
+
+	//Two bytes a character from the last: the ones before it are widened.
+	memset(sz, '#', 16);
+	cTextParser.Init("\"ab\\u1234\"");
+	AssertTritrue(cTextParser.GetStringLiteral(sz, 8, true, &uiLength, &uiWidth, false));
+	AssertLSize(3, uiLength);
+	AssertInt(2, uiWidth);
+	AssertInt('b', ((uint16*)sz)[1]);
+	AssertInt(0x1234, ((uint16*)sz)[2]);
+	AssertInt(0, ((uint16*)sz)[3]);
+	AssertChar('#', sz[8]);
+	cTextParser.Kill();
+
+	memset(sz, '#', 16);
+	cTextParser.Init("\"ab\\u1234\"");
+	AssertTrierror(cTextParser.GetStringLiteral(sz, 7, true, &uiLength, &uiWidth, false));
+	AssertChar('#', sz[7]);
+	cTextParser.Kill();
+
+	memset(sz, '#', 16);
+	cTextParser.Init("\"ab\\u1234\"");
+	AssertTrierror(cTextParser.GetStringLiteral(sz, 3, true, &uiLength, &uiWidth, false));
+	AssertChar('#', sz[3]);
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -725,6 +931,13 @@ void TestTextParser(void)
 	TestTextParserGetString();
 	TestTextParserSkipUTF8BOM();
 	TestTextParserPositionsDeep();
+	TestTextParserSeparators();
+	TestTextParserIntegerSign();
+	TestTextParserDigitsTooMany();
+	TestTextParserFloatLiteralExponent();
+	TestTextParserEnumeratedCharacter();
+	TestTextParserColumns();
+	TestTextParserStringLiteralTooLong();
 
 	TestStatistics();
 }
