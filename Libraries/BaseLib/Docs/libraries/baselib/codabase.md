@@ -54,6 +54,46 @@ didn't fit two full-sized ones.
 
 A list of [`OIndex`]es is a [`CArrayOIndex`], not a [`CArrayInt64`].
 
+### The files on disk
+
+A record or a tree node is always written to a file of slots of exactly its size ([`CIndexedFile`]).  Slot n starts
+at byte n times the size, so a record is found from its file and its slot alone ([`CFileDataIndex`]).  A set of such
+files is a [`CIndexedFiles`], which makes a file the first time a size is needed.
+
+This is what `Primary/Index` held after 300 records of 20 bytes and two named ones of 50 were added.  `Names` has
+the same files but the `.DAT` ones and their list.
+
+| File | Holds |
+|---|---|
+| `24_0.DAT` | The 300 records.  Each is 24 bytes: its name's length, which is 0, and the 20. |
+| `59_0.DAT`, `60_0.DAT` | The named records, `Tile` and `Tiles`: the length, the name with a zero after it, and the 50. |
+| `Files.IDX` | The list of the `.DAT` files. |
+| `22_0.IDAT`, `38_0.IDAT`, `2062_0.IDAT` and others | The nodes of the index tree, by their size. |
+| `Index.IDX` | The list of the `.IDAT` files. |
+| `Root.IDX` | Which file and slot the tree's root node is in: 8 bytes. |
+
+- **A file's name** is its slot size and a number.  The number goes up when a file is full, at 16,777,215 slots.  The
+  copy in `Backup` has the same name with a `_` in front.
+- **The index tree** has a node for each byte of a key.  A node on disk has its data and, for each byte from its
+  first child's to its last's, the file and slot of that child ([`CIndexTreeNodeFile`]).  The data of a record's key
+  is its descriptor: its size and where it is ([`SIndexedFileDataDescriptor`]).  The data of a name is its
+  [`OIndex`].
+- **A record's index is its key taken from the last byte to the first** ([`IKR_Yes`]), so the highest byte comes
+  first on these machines and a walk goes up in number.  A name is taken as it is written, so names that start alike
+  share nodes.
+
+**The files only grow.**  A record that changes size goes in a new slot of another file, and its old slot is filled
+with `0x55` ([`INDEX_FILE_EMPTY_CHAR`]).  A removed record's slot is filled the same.  Nothing uses an emptied slot
+again and nothing compacts a file: `24_0.DAT` was still 7,200 bytes after one of its records was made longer and
+another removed.
+
+**In memory** there are two caches, one of records ([`CIndexedCache`]) and one of tree nodes, and they evict on
+their own.  Each eviction keeps the other right:
+
+- A descriptor that leaves memory takes its record out of the cache with it, written first if it had changed, as only
+  the descriptor in memory says where in the cache the record is.
+- A record that leaves the cache is written if it had changed, and its descriptor is told it is no longer there.
+
 ### What a store is made with
 
 Each layer is made with a config, an object that answers what the layer asks: [`CIndexedDataConfig`] for the
@@ -488,6 +528,12 @@ Faults.  Each is read from the code and was seen in a test program unless it say
 - A thread whose write transaction holds a record's lock, and which then makes a direct call that waits for that
   lock, waits for ever: the direct call holds the session's mutex.  [`CLockManager::Lock`] has no time-out.  This
   is read from the code.
+- **A failed write can go unreported.**  With [`IWT_Yes`], [`CIndexedFilesEvicting`] answers that a record was
+  stored if either its cache or its file took it.  This is read from the code.
+- [`CNamedIndexes::Set(const char*, OIndex)`] has its test the wrong way round: it refuses a name that exists and
+  adds one that doesn't.  Nothing calls it.  This is read from the code.
+- The two list files are written as the structs are in memory, with a size as wide as the build's [`lsize`], so a
+  store written by a 64 bit build isn't read by a 32 bit one.  This is read from the code.
 - A data cache of no bytes crashes [`CNamedIndexedData::GetDataSystemMemorySize`].
 - [`CIndexTreeFile::ValidateKey`] compares two strings that are always empty, so it checks nothing, and the walk
   that validates parents goes into each child twice, so its time doubles with every byte of a key.
