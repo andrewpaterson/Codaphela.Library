@@ -1,5 +1,6 @@
 #include "StringHelper.h"
 #include "PointerFunctions.h"
+#include "Logger.h"
 #include "Codabase.h"
 #include "ReadTransaction.h"
 
@@ -26,11 +27,38 @@ void CReadTransaction::Kill(void)
 	if (mbActive)
 	{
 		//The versions this transaction needed can be thrown away.
-		mpcCodabase->EndRead(miSnapshot);
+		mpcCodabase->EndRead(this);
 		mbActive = false;
 	}
 	mcIteration.Kill();
 	mpcCodabase = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ends the transaction as its Codabase is being killed.  Its owner still kills
+// it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CReadTransaction::Detach(void)
+{
+	mbActive = false;
+	mpcCodabase = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CReadTransaction::CheckActive(void)
+{
+	if (mbActive)
+	{
+		return true;
+	}
+	return gcLogger.Error2(__METHOD__, " The read transaction has ended.  Its Codabase was killed.", NULL);
 }
 
 
@@ -50,7 +78,7 @@ int64 CReadTransaction::GetSnapshot(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CReadTransaction::Get(OIndex oi, void* pvData)
 {
-	return mpcCodabase->SnapshotGet(miSnapshot, oi, NULL, pvData, 0, true);
+	return CheckActive() && mpcCodabase->SnapshotGet(miSnapshot, oi, NULL, pvData, 0, true);
 }
 
 
@@ -60,7 +88,7 @@ bool CReadTransaction::Get(OIndex oi, void* pvData)
 //////////////////////////////////////////////////////////////////////////
 bool CReadTransaction::Get(OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize)
 {
-	return mpcCodabase->SnapshotGet(miSnapshot, oi, puiDataSize, pvData, uiMaxDataSize, false);
+	return CheckActive() && mpcCodabase->SnapshotGet(miSnapshot, oi, puiDataSize, pvData, uiMaxDataSize, false);
 }
 
 
@@ -116,7 +144,7 @@ bool CReadTransaction::Get(CChars* pszName, lsize* puiDataSize, void* pvData, ls
 //////////////////////////////////////////////////////////////////////////
 bool CReadTransaction::GetName(OIndex oi, CChars* pszName)
 {
-	return mpcCodabase->SnapshotGetName(miSnapshot, oi, pszName);
+	return CheckActive() && mpcCodabase->SnapshotGetName(miSnapshot, oi, pszName);
 }
 
 
@@ -142,7 +170,7 @@ bool CReadTransaction::GetName(OIndex oi, char* szName, size* puiNameLength, siz
 //////////////////////////////////////////////////////////////////////////
 OIndex CReadTransaction::GetIndex(const char* szName)
 {
-	return mpcCodabase->SnapshotGetIndex(miSnapshot, szName);
+	return CheckActive() ? mpcCodabase->SnapshotGetIndex(miSnapshot, szName) : INVALID_O_INDEX;
 }
 
 
@@ -162,7 +190,7 @@ OIndex CReadTransaction::GetIndex(CChars* pszName)
 //////////////////////////////////////////////////////////////////////////
 bool CReadTransaction::Contains(OIndex oi)
 {
-	return mpcCodabase->SnapshotContains(miSnapshot, oi);
+	return CheckActive() && mpcCodabase->SnapshotContains(miSnapshot, oi);
 }
 
 
@@ -194,6 +222,10 @@ OIndex CReadTransaction::StartIndexIteration(SIndexTreeFileIterator* psIterator,
 {
 	//The transaction iterates its own snapshot; the iterator is only made safe to Kill.
 	psIterator->Init();
+	if (!CheckActive())
+	{
+		return INVALID_O_INDEX;
+	}
 	mpcCodabase->SnapshotIndices(miSnapshot, mcIteration.StartIndices());
 	mcIteration.SortIndices();
 	return IndexIterate(psIterator, pvData, piDataSize, iMaxDataSize);
@@ -229,6 +261,10 @@ bool CReadTransaction::StartNameIteration(SIndexTreeFileIterator* psIterator, ch
 {
 	//The transaction iterates its own snapshot; the iterator is only made safe to Kill.
 	psIterator->Init();
+	if (!CheckActive())
+	{
+		return false;
+	}
 	mpcCodabase->SnapshotNames(miSnapshot, mcIteration.StartNames());
 	mcIteration.SortNames();
 	return NameIterate(psIterator, szKey, poi);

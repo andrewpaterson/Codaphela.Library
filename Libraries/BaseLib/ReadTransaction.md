@@ -13,15 +13,15 @@ only it needed; its caller then frees it ([`SafeKill`] does both).
 Each read locks the Codabase's store mutex for the call.  A commit holds that mutex while it is written, so a read
 waits for a commit in progress but never for a transaction that hasn't committed.
 
-A transaction is for one thread at a time, and must be killed before its Codabase is.  After Kill it has no
-Codabase and any call on it crashes.
+A transaction is for one thread at a time.  After Kill, or once its Codabase has been killed (Detach), every call on
+it fails, logged.
 
 It has one index iteration and one name iteration at a time ([`CTransactionIteration`]), and they don't use the
 iterator they are given.
 
 ### [`CReadTransaction::mpcCodabase`]
 
-The Codabase the transaction reads.  Init sets it and Kill clears it.
+The Codabase the transaction reads.  Init sets it, and Kill and Detach clear it.
 
 ### [`CReadTransaction::miSnapshot`]
 
@@ -29,7 +29,7 @@ The number of the last commit when the transaction began: it sees that commit an
 
 ### [`CReadTransaction::mbActive`]
 
-Whether the transaction has begun and not been killed.  Kill reads it so that only the first Kill tells the Codabase.
+Whether the transaction has begun and neither been killed nor lost its Codabase (Detach).
 
 ### [`CReadTransaction::mcIteration`]
 
@@ -42,9 +42,18 @@ Initialises the transaction for pcCodabase at snapshot iSnapshot, active, with e
 
 ### [`CReadTransaction::Kill`]
 
-Ends the transaction.  The first time, it tells the Codabase its snapshot is no longer open
+Ends the transaction.  If the Codabase hasn't ended it already, it tells the Codabase its snapshot is no longer open
 ([`CCodabase::EndRead`]), which frees the old versions no other read transaction needs.  It frees the iteration
 lists and forgets the Codabase.
+
+### [`CReadTransaction::Detach`]
+
+Ends the transaction because its Codabase is being killed: its reads fail from then on, and Kill only frees what it
+holds.  [`CCodabase::DetachTransactions`] calls it.
+
+### [`CReadTransaction::CheckActive`]
+
+Whether the transaction can still read.  Every read asks it first.  It logs an error if not.
 
 ### [`CReadTransaction::GetSnapshot`]
 

@@ -109,8 +109,6 @@ commits.
 
 Traps:
 
-- Put without a name doesn't check for empty bytes.  Put of a new index with no bytes is taken, and the commit then
-  fails and leaves the Codabase refusing writes until it is started again.  This is a bug.
 - Set without a size reads as many bytes from the caller as the record already has.
 - The index iteration takes a shared lock on every record it passes, so going over the whole store locks all of it
   until the commit.  If the transaction dies part way, the iteration returns [`INVALID_O_INDEX`] as it does at the
@@ -119,7 +117,7 @@ Traps:
 
 ### [`CWriteTransaction::mpcCodabase`]
 
-The Codabase the transaction reads, locks in and commits to.  Init sets it and Kill clears it.
+The Codabase the transaction reads, locks in and commits to.  Init sets it, and Kill and Detach clear it.
 
 ### [`CWriteTransaction::miStartNumber`]
 
@@ -170,8 +168,14 @@ and the calling thread as its thread.
 
 ### [`CWriteTransaction::Kill`]
 
-Aborts the transaction if it is still active, takes it out of the Codabase's list of write transactions
-([`CCodabase::RemoveWriter`]), and frees its changes and everything else it holds.
+Aborts the transaction if it is still active, takes it out of the Codabase's list of write transactions if the
+Codabase is still there ([`CCodabase::RemoveWriter`]), and frees its changes and everything else it holds.
+
+### [`CWriteTransaction::Detach`]
+
+Aborts the transaction because its Codabase is being killed.  It isn't active after that and can't be restarted, even
+if it had died.  Its owner still kills it, which only frees what it holds.  [`CCodabase::DetachTransactions`] calls
+it.
 
 ### [`CWriteTransaction::Commit`]
 
@@ -221,7 +225,7 @@ Returns the thread that began the transaction.
 Locks the record of index oi in mode eMode without reading or writing it.  It is how a caller takes an update lock
 (LM_Update) on a record it will read and then change.
 
-- Returns: false if the transaction isn't active or died taking the lock.
+- Returns: false if the transaction isn't active, or didn't get the lock (LockOrDie).
 
 ### [`CWriteTransaction::Add`]
 
@@ -247,7 +251,7 @@ keep the record's length and read that many bytes from pvData.
 Writes the record of index oi whether it exists or not, after locking the index exclusively.
 
 The form without a name changes the record's bytes if the transaction sees it (SetLocked) and adds it without a
-name if not (AddLocked).  It doesn't check that there are bytes when it adds: see the class's traps.
+name if not (AddLocked).
 
 The forms with a name follow [`CNamedIndexedData::Put`]'s rules:
 
@@ -256,7 +260,7 @@ The forms with a name follow [`CNamedIndexedData::Put`]'s rules:
 - The name exists and the index doesn't, or the index exists without that name: an error.  So a record that exists
   can't be given a name, and one that has a name can't be put with a NULL one.
 
-- Returns: false, logged, on those errors and on empty bytes for a new named record.
+- Returns: false, logged, on those errors and on empty bytes for a new record.
 
 ### [`CWriteTransaction::Get`]
 
@@ -302,7 +306,8 @@ Does nothing and returns true: nothing reaches the Codabase before Commit.
 
 ### [`CWriteTransaction::IsWriteThrough`]
 
-Whether the Codabase's store writes each change at once ([`CCodabase::IsWriteThrough`]).
+Whether the Codabase's store writes each change at once ([`CCodabase::IsWriteThrough`]); false once the Codabase has
+been killed.
 
 ### [`CWriteTransaction::StartIndexIteration`]
 
@@ -359,7 +364,10 @@ Locks the record of index oi in mode eMode for the transaction.  If it already h
 strongly it does nothing.  Otherwise it asks the Codabase ([`CCodabase::LockObject`]), which may wait, and records
 the mode in mcLocked.  If the lock manager says the transaction must die, it dies here (Die).
 
-- Returns: false if the transaction died.
+Two write transactions of one thread can't wait for each other.  If the older asks for a record the younger holds, it
+is refused the lock, logged, and stays active ([`CCodabase::WouldWaitForThisThread`]).
+
+- Returns: false if the transaction died or was refused the lock.
 
 ### [`CWriteTransaction::FindAndLock`]
 

@@ -377,11 +377,12 @@ its original start number, so it gets older and eventually succeeds.
 
 ### Direct session
 
-[`CCodabase::Open`] starts an implicit write transaction with start number 0, so it is always the oldest: it waits
-but never dies.  Only one session is open at a time; a second Open waits.  Direct calls between Open and Close go
-through the session from any thread (a session mutex serialises them), and Close commits it.  NumIndices, NumNames and
-the cache counts include what the session has added.  A thread with a session can't begin a write transaction, and a
-thread with a write transaction can't Open: one would wait for the other for ever.
+[`CCodabase::Open`] starts an implicit write transaction with start number 0, so it is always the oldest: it waits but
+never dies.  Only one session is open at a time; a second Open waits.  Direct calls between Open and Close go through
+the session from any thread (a session mutex serialises them), and Close commits it.  NumIndices, NumNames and the
+cache counts include what the session has added.  A thread with a session can't begin a write transaction, and a
+thread with a write transaction can't Open: one would wait for the other for ever.  A call that would wait for a lock
+its own thread has is refused, with an error.
 
 ### Commit
 
@@ -509,17 +510,13 @@ Open questions:
 
 Faults.  Each is read from the code and was seen in a test program unless it says otherwise:
 
-- **A put of no bytes on a new index fails the commit.**  [`CWriteTransaction::Put`] takes it, the commit fails
-  and the Codabase is marked failed.  After a failed commit, reads can show part of it, as its changes are already
-  in the caches.
 - **A logged write of no bytes fails the bracket's end**, where no other logged write touches its place.
 - **Removing the key an iteration is at ends the iteration early**, in a write-through tree, when the key is a
   leaf.
-- [`CCodabase::Kill`] doesn't end the transactions still alive.  Killing one afterwards uses what was freed.  This
-  is read from the code.
-- A thread whose write transaction holds a record's lock, and which then makes a direct call that waits for that
-  lock, waits for ever: the direct call holds the session's mutex.  [`CLockManager::Lock`] has no time-out.  This
-  is read from the code.
+- A direct call that waits for a record's lock holds the session's mutex.  If the thread whose write transaction has
+  that lock then makes a direct call too, both wait for ever: [`CLockManager::Lock`] has no time-out.  This is read
+  from the code.  A thread that would wait for a lock of its own is refused it
+  ([`CCodabase::WouldWaitForThisThread`]).
 - The two list files are written as the structs are in memory, with a size as wide as the build's [`lsize`], so a
   store written by a 64 bit build isn't read by a 32 bit one.  This is read from the code.
 - A data cache of no bytes crashes [`CNamedIndexedData::GetDataSystemMemorySize`].

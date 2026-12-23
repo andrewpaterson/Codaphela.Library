@@ -57,6 +57,7 @@ protected:
 public:
 	void	Init(CCodabase* pcCodabase, int64 iStartNumber);
 	void	Kill(void) override;
+	void	Detach(void);
 
 	bool	Commit(void);
 	bool	CommitSoFar(void) override;

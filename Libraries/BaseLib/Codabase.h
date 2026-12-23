@@ -17,6 +17,7 @@ class CReadTransaction;
 
 
 typedef CArrayTemplatePtr<CWriteTransaction> CArrayWriteTransaction;
+typedef CArrayTemplatePtr<CReadTransaction> CArrayReadTransaction;
 
 
 //A durable database of records kept by index and name, with transactions.
@@ -41,6 +42,7 @@ protected:
 	CMapStringTemplate<int64>		mcReservedNames;	//Names being added by uncommitted write transactions, and which one.
 	int64							miLastStartNumber;  //Write transactions are numbered from 1.  The session is 0, the oldest.
 	CArrayWriteTransaction			mapcWriters;	//Every write transaction that has not been killed.
+	CArrayReadTransaction			mapcReaders;	//And every read transaction.
 	CMutex							mcSessionMutex;		//Held for each direct call while a session is open.
 	CConditionVariable				mcSessionFinished;
 	CWriteTransaction*				mpcSession;
@@ -137,7 +139,8 @@ protected:
 	OIndex		SnapshotGetIndex(int64 iSnapshot, const char* szName);
 	void		SnapshotIndices(int64 iSnapshot, CArrayOIndex* paoi);
 	void		SnapshotNames(int64 iSnapshot, CArrayChars* paszNames);
-	void		EndRead(int64 iSnapshot);
+	void		EndRead(CReadTransaction* pcTransaction);
+	void		DetachTransactions(void);
 
 	ELockResult	LockObject(int64 iTransaction, OIndex oi, ELockMode eMode);
 	void		ReleaseLocks(int64 iTransaction, CArrayOIndex* paoiLocked);
@@ -151,6 +154,7 @@ protected:
 	bool		NeedsSession(const char* szMethod);
 	bool		IsStarted(const char* szMethod);
 	bool		HasWriterOnThisThread(void);
+	bool		WouldWaitForThisThread(int64 iTransaction, OIndex oi, ELockMode eMode);
 	void		RemoveOldVersions(void);
 	bool		SnapshotGetLocked(int64 iSnapshot, OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize, bool bAllData);
 	bool		SnapshotContainsLocked(int64 iSnapshot, OIndex oi);

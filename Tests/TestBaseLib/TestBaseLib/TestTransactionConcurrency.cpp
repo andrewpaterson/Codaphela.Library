@@ -614,6 +614,87 @@ void TestTransactionConcurrencyBank(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void OpenSessionThread(void* pvData)
+{
+	SConcurrencyThread*	psData;
+
+	psData = (SConcurrencyThread*)pvData;
+	psData->bResult = psData->pcDatabase->Open();
+	psData->cStage.Set(1);
+	psData->cStage.WaitFor(2);
+	psData->bResult = psData->bResult && psData->pcDatabase->Close();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A thread never waits for a lock that a transaction of its own has: it couldn't
+// let go of it.  The call that would is refused, and can be made again once the
+// other transaction has ended.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransactionConcurrencyOneThread(void)
+{
+	CCodabase*			pcDatabase;
+	CWriteTransaction*	pcOlder;
+	CWriteTransaction*	pcYounger;
+	CNativeThread		cThread;
+	SConcurrencyThread	sData;
+	char				szOlder[] = "Older";
+	char				szYounger[] = "Younger";
+	char				szDirect[] = "Direct";
+	char				szResult[256];
+	SLogConfig			sLogConfig;
+
+	pcDatabase = CreateTransactionTestCodabase(CONCURRENCY_DIR, DS_No);
+
+	pcOlder = pcDatabase->BeginWriteTransaction();
+	pcYounger = pcDatabase->BeginWriteTransaction();
+	AssertTrue(pcYounger->Set(1LL, szYounger, strlen(szYounger) + 1));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcOlder->Set(1LL, szOlder, strlen(szOlder) + 1));
+	AssertFalse(pcOlder->Get(1LL, szResult));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(pcOlder->IsActive());
+	AssertFalse(pcOlder->HasDied());
+	AssertTrue(pcYounger->Commit());
+	AssertTrue(pcOlder->Get(1LL, szResult));
+	AssertString(szYounger, szResult);
+	AssertTrue(pcOlder->Set(1LL, szOlder, strlen(szOlder) + 1));
+	AssertTrue(pcOlder->Commit());
+	SafeKill(pcOlder);
+	SafeKill(pcYounger);
+	AssertStoredString(pcDatabase, 1LL, szOlder);
+
+	//A direct call uses the session, which another thread opened.
+	sData.pcDatabase = pcDatabase;
+	sData.cStage.Init();
+	cThread.Init();
+	AssertTrue(cThread.Start(OpenSessionThread, &sData, CONCURRENCY_STACK));
+	sData.cStage.WaitFor(1);
+	pcYounger = pcDatabase->BeginWriteTransaction();
+	AssertTrue(pcYounger->Set(1LL, szYounger, strlen(szYounger) + 1));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcDatabase->Set(1LL, szDirect, strlen(szDirect) + 1));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(pcYounger->Commit());
+	SafeKill(pcYounger);
+	AssertTrue(pcDatabase->Set(1LL, szDirect, strlen(szDirect) + 1));
+	sData.cStage.Set(2);
+	cThread.Join();
+	cThread.Kill();
+	AssertTrue(sData.bResult);
+	sData.cStage.Kill();
+	AssertStoredString(pcDatabase, 1LL, szDirect);
+
+	KillConcurrencyCodabase(pcDatabase);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestTransactionConcurrency(void)
 {
 	TypeConverterInit();
@@ -627,6 +708,7 @@ void TestTransactionConcurrency(void)
 	TestTransactionConcurrencyOlderWaits();
 	TestTransactionConcurrencySession();
 	TestTransactionConcurrencyBank();
+	TestTransactionConcurrencyOneThread();
 
 	TestStatistics();
 	DataMemoryKill();

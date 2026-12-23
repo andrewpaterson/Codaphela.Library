@@ -32,6 +32,7 @@ void CCodabase::Init(const char* szDirectory, EDurableSync eSync, CLifeInit<CInd
 	mcReservedNames.Init(true, true);
 	miLastStartNumber = 0;
 	mapcWriters.Init();
+	mapcReaders.Init();
 	mcSessionMutex.Init();
 	mcSessionFinished.Init();
 	mpcSession = NULL;
@@ -96,6 +97,7 @@ void CCodabase::Kill(void)
 		//A session that was not closed is aborted.
 		SafeKill(mpcSession);
 	}
+	DetachTransactions();
 
 	if (mbStarted)
 	{
@@ -117,6 +119,7 @@ void CCodabase::Kill(void)
 	mcLocks.Kill();
 	mcReservedNames.Kill();
 	mapcWriters.Kill();
+	mapcReaders.Kill();
 	mcSessionFinished.Kill();
 	mcSessionMutex.Kill();
 	mcMutex.Kill();
@@ -252,10 +255,10 @@ CReadTransaction* CCodabase::BeginReadTransaction(void)
 	mcMutex.Lock();
 	iSnapshot = miCommitNumber;
 	maiSnapshots.Add(iSnapshot);
-	mcMutex.Unlock();
-
 	pcTransaction = NewMalloc<CReadTransaction>();
 	pcTransaction->Init(this, iSnapshot);
+	mapcReaders.Add(pcTransaction);
+	mcMutex.Unlock();
 	return pcTransaction;
 }
 
@@ -359,6 +362,64 @@ bool CCodabase::IsStarted(const char* szMethod)
 		return gcLogger.Error2(szMethod, " Cannot read a Codabase that is not started.", NULL);
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ends the transactions still alive when the Codabase is killed.  Whoever began
+// them still kills them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::DetachTransactions(void)
+{
+	size	i;
+	size	uiNumElements;
+
+	uiNumElements = mapcWriters.NumElements();
+	for (i = 0; i < uiNumElements; i++)
+	{
+		(*mapcWriters.Get(i))->Detach();
+	}
+	uiNumElements = mapcReaders.NumElements();
+	for (i = 0; i < uiNumElements; i++)
+	{
+		(*mapcReaders.Get(i))->Detach();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether iTransaction, asking for oi's lock on this thread, would wait for a
+// younger write transaction of the same thread, which could then never let go of
+// it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodabase::WouldWaitForThisThread(int64 iTransaction, OIndex oi, ELockMode eMode)
+{
+	size				i;
+	size				uiNumElements;
+	int					iThread;
+	CWriteTransaction*	pcWriter;
+	ELockMode			eHeld;
+	bool				bWaits;
+
+	iThread = CurrentThreadId();
+	bWaits = false;
+	mcMutex.Lock();
+	uiNumElements = mapcWriters.NumElements();
+	for (i = 0; (i < uiNumElements) && !bWaits; i++)
+	{
+		pcWriter = *mapcWriters.Get(i);
+		if ((pcWriter->GetThread() == iThread) && (pcWriter->GetStartNumber() > iTransaction))
+		{
+			eHeld = mcLocks.GetMode(pcWriter->GetStartNumber(), oi);
+			bWaits = (eHeld != LM_None) && !CLockManager::IsCompatible(eHeld, eMode);
+		}
+	}
+	mcMutex.Unlock();
+	return bWaits;
 }
 
 
@@ -943,12 +1004,17 @@ void CCodabase::RemoveOldVersions(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodabase::EndRead(int64 iSnapshot)
+void CCodabase::EndRead(CReadTransaction* pcTransaction)
 {
 	size	iIndex;
 
 	mcMutex.Lock();
-	iIndex = maiSnapshots.Find(iSnapshot);
+	iIndex = mapcReaders.Find(pcTransaction);
+	if (iIndex != ARRAY_ELEMENT_NOT_FOUND)
+	{
+		mapcReaders.RemoveAt(iIndex);
+	}
+	iIndex = maiSnapshots.Find(pcTransaction->GetSnapshot());
 	if (iIndex != ARRAY_ELEMENT_NOT_FOUND)
 	{
 		maiSnapshots.RemoveAt(iIndex);

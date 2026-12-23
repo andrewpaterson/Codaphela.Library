@@ -65,13 +65,30 @@ void CWriteTransaction::Kill(void)
 {
 	//Killing a transaction that has not committed aborts it.
 	Abort();
-	mpcCodabase->RemoveWriter(this);
+	if (mpcCodabase != NULL)
+	{
+		mpcCodabase->RemoveWriter(this);
+	}
 	mcIteration.Kill();
 	mcLocked.Kill();
 	maszReserved.Kill();
 	mcNames.Kill();
 	FreeRecords();
 	mcRecords.Kill();
+	mpcCodabase = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Aborts the transaction as its Codabase is being killed.  Its owner still kills
+// it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWriteTransaction::Detach(void)
+{
+	Abort();
+	mbDied = false;
 	mpcCodabase = NULL;
 }
 
@@ -365,6 +382,10 @@ bool CWriteTransaction::Put(OIndex oi, void* pvData, lsize uiDataSize)
 	}
 	else
 	{
+		if ((pvData == NULL) || (uiDataSize == 0))
+		{
+			return gcLogger.Error2(__METHOD__, " Cannot Put Index [", IndexToString(oi), "] with empty data.", NULL);
+		}
 		return AddLocked(oi, NULL, pvData, uiDataSize);
 	}
 }
@@ -701,7 +722,7 @@ bool CWriteTransaction::Flush(bool bClearCache)
 //////////////////////////////////////////////////////////////////////////
 bool CWriteTransaction::IsWriteThrough(void)
 {
-	return mpcCodabase->IsWriteThrough();
+	return (mpcCodabase != NULL) && mpcCodabase->IsWriteThrough();
 }
 
 
@@ -915,6 +936,10 @@ bool CWriteTransaction::LockOrDie(OIndex oi, ELockMode eMode)
 		return true;
 	}
 
+	if (mpcCodabase->WouldWaitForThisThread(miStartNumber, oi, eMode))
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot lock Index [", IndexToString(oi), "].  A write transaction of this thread has it locked, and waiting for it would never end.", NULL);
+	}
 	if (mpcCodabase->LockObject(miStartNumber, oi, eMode) == LR_Died)
 	{
 		Die();

@@ -197,8 +197,12 @@ C. Freed memory, crashes and hangs
 - C12 Done.  CDataMemory: RemoveMultiple never returned after a large block, and Add of no bytes crashed [test].
 - C14 Done.  CMemoryManager kept 16 bits of a block's size, so blocks overlapped past 64 KB, and a small block used
   again was linked to itself [test].
-- C15 CCodabase::Kill with a transaction alive, and a direct call that waits for its own thread's lock [read].  Fix:
-  end the transactions at Kill, and refuse the wait with an error.
+- C15 Done 2026-12-24.  CCodabase::Kill with a transaction alive, and a wait for a lock of the thread's own.  Kill
+  ends the transactions, and every call on one fails after it; an older transaction that would wait for a younger one
+  of its own thread is refused the lock.  Open and BeginWriteTransaction already refused a session and a transaction
+  on one thread.  A direct call by the thread a session of another thread waits for still waits for ever, as the
+  Codabase can't tell it would: codabase.md says so.  Test: TestWriteTransactionCodabaseKilled,
+  TestTransactionConcurrencyOneThread.
 - C16 CFatFile::Close that fails: leaves the file marked open with its cache freed, so a second Close crashes [test],
   and a Read or Write uses the freed cache [read].  Fix: mark it not open whatever Flush returned, in the W65C816
   assembly too.
@@ -230,8 +234,8 @@ D. Lost or wrong data on disk
   right, and a sector that couldn't be read isn't found in the cache by the next read.  Test: TestFatBugFailingDrive.
 - D9 Pack files: adding to an existing pack writes over it [test].  Fix: start after the last file, or refuse to open
   it for adding.
-- D10 Codabase: a key of no bytes loses the tree, and a put of no bytes fails the commit [test].  Fix: refuse both at
-  Put.
+- D10 Done 2026-12-24.  Codabase: a key of no bytes lost the tree, and a put of no bytes failed the commit.  Both are
+  refused at Put.  Test: TestIndexTreeFilePutEmpty, TestWriteTransactionPutEmpty.
 - D11 Done 2026-12-24.  Codabase: a failed write at an eviction was logged but not returned, and lost the change; and
   a sequence that couldn't be saved handed out indices again.  The cache keeps a record its file won't take, and
   GetNext fails.  Test: TestMemoryCacheEvictionRefused, TestIndexedFilesEvictionFails, TestSequenceUnsaved.

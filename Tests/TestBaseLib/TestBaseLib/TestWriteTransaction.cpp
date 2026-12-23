@@ -438,6 +438,97 @@ void TestWriteTransactionCommitFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A Put of no bytes on a new index is refused, and the commit goes on without
+// it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWriteTransactionPutEmpty(void)
+{
+	CCodabase*			pcDatabase;
+	CWriteTransaction*	pcTransaction;
+	char				szData[] = "Data";
+	SLogConfig			sLogConfig;
+	CFileUtil			cFileUtil;
+
+	pcDatabase = CreateTransactionTestCodabase("Output" _FS_ "WriteTransactionEmpty", DS_No);
+	pcTransaction = pcDatabase->BeginWriteTransaction();
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcTransaction->Put(7LL, szData, 0));
+	AssertFalse(pcTransaction->Put(8LL, NULL, 5));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertFalse(pcTransaction->Contains(7LL));
+	AssertTrue(pcTransaction->Put(9LL, szData, 5));
+	AssertTrue(pcTransaction->Commit());
+	SafeKill(pcTransaction);
+	AssertFalse(pcDatabase->IsFailed());
+	AssertStoredString(pcDatabase, 9LL, szData);
+	SafeKill(pcDatabase);
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "WriteTransactionEmpty"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Transactions still alive when their Codabase is killed end with it.  They do
+// nothing more, and can still be killed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWriteTransactionCodabaseKilled(void)
+{
+	CCodabase*				pcDatabase;
+	CWriteTransaction*		pcWriter;
+	CWriteTransaction*		pcCommitted;
+	CReadTransaction*		pcReader;
+	char					szData[] = "Data";
+	char					szResult[256];
+	SLogConfig				sLogConfig;
+	SIndexTreeFileIterator	sIter;
+	lsize					uiSize;
+	OIndex					oi;
+	CChars					szName;
+	CFileUtil				cFileUtil;
+
+	pcDatabase = CreateTransactionTestCodabase("Output" _FS_ "CodabaseKilledFirst", DS_No);
+	pcCommitted = pcDatabase->BeginWriteTransaction();
+	AssertTrue(pcCommitted->Put(100LL, "Name", szData, 5));
+	AssertTrue(pcCommitted->Commit());
+	pcReader = pcDatabase->BeginReadTransaction();
+	AssertTrue(pcReader->Get(100LL, szResult));
+	pcWriter = pcDatabase->BeginWriteTransaction();
+	AssertTrue(pcWriter->Set(100LL, szData, 5));
+	SafeKill(pcDatabase);
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcWriter->IsActive());
+	AssertFalse(pcWriter->HasDied());
+	AssertFalse(pcWriter->Get(100LL, szResult));
+	AssertFalse(pcWriter->Set(100LL, szData, 5));
+	AssertFalse(pcWriter->Commit());
+	AssertFalse(pcWriter->Restart());
+	AssertFalse(pcWriter->IsWriteThrough());
+	AssertFalse(pcCommitted->Commit());
+	AssertFalse(pcReader->Get(100LL, szResult));
+	AssertFalse(pcReader->Get(100LL, &uiSize, szResult, 256));
+	AssertFalse(pcReader->Contains(100LL));
+	AssertFalse(pcReader->Contains("Name"));
+	AssertLong(INVALID_O_INDEX, pcReader->GetIndex("Name"));
+	szName.Init();
+	AssertFalse(pcReader->GetName(100LL, &szName));
+	szName.Kill();
+	AssertLong(INVALID_O_INDEX, pcReader->StartIndexIteration(&sIter, szResult, &uiSize, 256));
+	sIter.Kill();
+	AssertFalse(pcReader->StartNameIteration(&sIter, szResult, &oi));
+	sIter.Kill();
+	gcLogger.SetConfig(&sLogConfig);
+	SafeKill(pcWriter);
+	SafeKill(pcCommitted);
+	SafeKill(pcReader);
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "CodabaseKilledFirst"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWriteTransaction(void)
@@ -454,6 +545,8 @@ void TestWriteTransaction(void)
 	TestWriteTransactionDirectSession();
 	TestWriteTransactionCommitSoFar();
 	TestWriteTransactionCommitFails();
+	TestWriteTransactionPutEmpty();
+	TestWriteTransactionCodabaseKilled();
 
 	TestStatistics();
 	DataMemoryKill();

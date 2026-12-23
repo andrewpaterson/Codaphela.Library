@@ -18,7 +18,8 @@ How it is driven:
    from any thread.  Close commits it.  CommitSoFar commits it and goes on.
 3. Or BeginWriteTransaction and BeginReadTransaction make transactions, each used and killed by its caller, with or
    without a session open on another thread.
-4. Kill throws away whatever wasn't committed, as a crash would.  Every transaction must have been killed first.
+4. Kill throws away whatever wasn't committed, as a crash would.  It ends the transactions still alive: every call on
+   one fails from then on, and it still has to be killed.
 
 The store is only ever changed inside a commit.  A commit applies one write transaction's changes to the store,
 flushes it, ends the durable bracket ([`CDurableFileController::End`]), which is what puts the changes on the disk,
@@ -51,10 +52,9 @@ IsWriteThrough answer false.
 
 Traps:
 
-- A direct call holds the session mutex while the session waits for a record's lock.  Every other thread's direct
-  call waits behind it, reads too.  If the thread whose write transaction holds that lock makes a direct call, the
-  two wait for each other for ever.  A thread with a write transaction should use the transaction, not the Codabase.
-- Kill doesn't end the transactions still alive, and their Kill calls the Codabase: kill them first.
+- A direct call holds the session mutex while the session waits for a record's lock.  Every other thread's direct call
+  waits behind it, reads too.  If the thread whose write transaction holds that lock then makes a direct call, the two
+  wait for each other for ever.  A thread with a write transaction should use the transaction, not the Codabase.
 - Start doesn't learn whether the store loaded, since [`CNamedIndexedData::Init`] returns nothing.
 - The commit number starts at 0 each time the Codabase is initialised; it isn't kept on disk.
 - Iterating directly without a session locks each call, not the whole iteration, so it can miss or see what other
@@ -138,6 +138,11 @@ The start number given to the last write transaction.  They are numbered from 1;
 Every write transaction that BeginWriteTransaction made and that hasn't been killed.  The session isn't in it.
 HasWriterOnThisThread searches it, and RemoveWriter takes a transaction out.
 
+### [`CCodabase::mapcReaders`]
+
+Every read transaction that BeginReadTransaction made and that hasn't been killed.  EndRead takes one out, and
+DetachTransactions ends those left.
+
 ### [`CCodabase::mcSessionMutex`]
 
 The session mutex, which guards mpcSession and miSessionThread.  Every direct call holds it for the whole call, so
@@ -178,10 +183,10 @@ the one that stays open until the first commit.
 
 ### [`CCodabase::Kill`]
 
-Throws away what wasn't committed and frees everything.  It kills an open session, which aborts it.  If the Codabase
-was started it aborts the open bracket ([`CDurableFileController::Abort`]), so nothing uncommitted reaches the disk,
-and kills the store; if not, it frees the two configs Start never handed over.  Then it kills the controller, the
-versions, the locks and the rest.
+Throws away what wasn't committed and frees everything.  It kills an open session, which aborts it, and ends the
+transactions still alive (DetachTransactions).  If the Codabase was started it aborts the open bracket
+([`CDurableFileController::Abort`]), so nothing uncommitted reaches the disk, and kills the store; if not, it frees
+the two configs Start never handed over.  Then it kills the controller, the versions, the locks and the rest.
 
 ### [`CCodabase::Open`]
 
@@ -451,8 +456,14 @@ the check against the snapshot is what decides.
 
 ### [`CCodabase::EndRead`]
 
-Takes one entry for iSnapshot out of maiSnapshots and drops the old versions no open snapshot needs.
-[`CReadTransaction::Kill`] calls it.
+Takes pcTransaction out of mapcReaders and one entry for its snapshot out of maiSnapshots, and drops the old versions
+no open snapshot needs.  [`CReadTransaction::Kill`] calls it.
+
+### [`CCodabase::DetachTransactions`]
+
+Ends each write transaction in mapcWriters ([`CWriteTransaction::Detach`]) and each read transaction in mapcReaders
+([`CReadTransaction::Detach`]).  They stay in memory: whoever began them still kills and frees them.  Kill calls it,
+while the locks and names they hold are still there to be let go of.
 
 ### [`CCodabase::LockObject`]
 
@@ -536,6 +547,14 @@ store; with a session open the reads and iterations go through the session and d
 
 Whether a write transaction that the calling thread began is still alive, found by searching mapcWriters under the
 store mutex.
+
+### [`CCodabase::WouldWaitForThisThread`]
+
+Whether transaction iTransaction, asking for the record of index oi in mode eMode on the calling thread, would wait
+for a write transaction that the same thread began.  That one could never let go of its lock, since the thread is the
+one waiting.  It looks for a younger transaction of the thread in mapcWriters whose lock on the record
+([`CLockManager::GetMode`]) isn't compatible with eMode.  A conflict with an older one isn't a wait: the transaction
+dies.
 
 ### [`CCodabase::RemoveOldVersions`]
 

@@ -19,6 +19,7 @@ protected:
 public:
 	void	Init(CCodabase* pcCodabase, int64 iSnapshot);
 	void	Kill(void) override;
+	void	Detach(void);
 
 	int64	GetSnapshot(void) const;
 
@@ -42,6 +43,9 @@ public:
 	OIndex	IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;
 	bool	StartNameIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
 	bool	NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
+
+protected:
+	bool	CheckActive(void);
 };
 
 
