@@ -290,10 +290,10 @@ Inside a program a line ends with `\n` and nothing else.  The text parser refuse
 it ([Parsers and Markup](parsers-and-markup.md#text-parser)), and [`CChars::SplitLines`] and
 [`CChars::AppendNewLine`] know only `\n`.
 
-So text from outside is passified first: [`PassifyNewlines`] takes every `\r` out of a text, in place, and returns
-the new length.  A text file does it after reading ([`CTextFile::PassifyNewlines`]), and so do the readers of XML,
-YAML, properties, fonts, meshes, KiCad and Gerber files.  A `\r\n` becomes `\n`.  A `\r` alone is removed too, so
-the two lines it was between become one.
+So text from outside is passified first: [`PassifyNewlines`] makes every line end in a text a `\n`, in place, and
+returns the new length.  A text file does it after reading ([`CTextFile::PassifyNewlines`]), and so do the readers of
+XML, YAML, properties, fonts, meshes, KiCad and Gerber files.  A `\r\n` becomes `\n`, and so does a `\r` alone.  Of
+several `\r` before a `\n` all go.
 
 [`CountCarriageReturns`] and [`CountLineFeeds`] each count one of the two characters, and [`CountNewLines`] counts a
 text's line ends.  If the text has both carriage returns and line feeds and not the same
@@ -605,10 +605,9 @@ TestBaseLib has these:
 
 HCP65's TestBaseLib65 runs TestBaseLib's tests compiled for the 65C64 and the W65C816.
 
-These have no test of their own: [`PassifyNewlines`] and [`CountNewLines`]; [`StrCpySafe`] and [`StrCatSafe`];
-[`CChars::CopyIntoBuffer`] and [`CChars::AppendData`]; appending a float to a string; [`HexString.h`];
-[`CExternalString`], which the compiler's tests use; a [`CCharsImmutable`]'s reading functions; UTF-16 in big
-endian order; and a string or an array of strings with a mallocator of its own.
+These have no test of their own: [`CountNewLines`]; [`StrCpySafe`] and [`StrCatSafe`]; appending a float to a string;
+[`CExternalString`], which the compiler's tests use; most of a [`CCharsImmutable`]'s reading functions; and a string
+or an array of strings with a mallocator of its own.
 
 ## Not done
 
@@ -616,33 +615,15 @@ These are faults.  Each was seen in a test program, in a debug build on the host
 
 In the strings:
 
-- **[`CChars::CopyIntoBuffer`] is wrong when the text doesn't fit.**  It copies two characters fewer than the
-  buffer's length and puts the zero in the buffer's last byte, so the byte between is never written: into a buffer
-  of 6, `0123456789` gave `0123`, a byte of what was there before, and the zero.  With a buffer of 1 it asks for a
-  copy of [`MAX_SIZE`] bytes, which ran off the end of the buffer and crashed.  The float printer cuts its text
-  with it.
 - **A C string too long for a [`CChars`] empties the string it is appended to.**  In the 16 bit build, `abc` with
   a text of 70,000 characters appended had a length of 0.
 - **A not-a-number float appends bytes that were never set.**  The float printer makes its text and doesn't copy
   it out, and the append then adds whatever its buffer on the stack held.  Six bytes of the stack were appended.
-- **[`HexByteToString`] and [`HexShortToString`] don't end their text.**  Padding moves the digits and not the
-  zero, so the text is right only while the logger's buffer still has zeros in it: once the ring of buffers had
-  gone round, `0x0f` came back as `0f54321`.  The signed form given a negative number crashed.
-- **[`NumberOfDigits`] is one too many for some long numbers.**  It takes the logarithm of the number as a double,
-  which rounds: 999,999,999,999,999 has 15 digits and gave 16.  Its one caller pads the lines of a printed set.
-- [`CCharsImmutable::StartsWith`] says yes to a text longer than the string that starts with all of it: `abc`
-  starts with `abcd`.  [`CChars`]'s doesn't.
 - [`CCharsImmutable::InitLength`] allocates a text of fewer than 12 characters, which the other Inits hold in the
   object, and [`CCharsImmutable::WriteString`] and [`CCharsImmutable::ReadString`] then don't agree about it: the
   one writes a mallocator and the other, going by the length, doesn't expect it.  This is read from the code.
 - A string copied from one that borrows part of a text has no zero at its end: the copy of `Wor` printed `Worl`.
-- [`CArrayChars::Split`], the one that takes a C string, splits a copy of the text and frees the copy.  Into a
-  faked array that leaves every part pointing at freed memory.
 - The Insert of a character a number of times does nothing to an empty string.  The other Inserts work on one.
-- [`CChars::AppendData`] writes a line feed as `\r`, or as `0x0D` after another byte it couldn't print.
-- [`CChars::MakeCPlusPlus`], which turns a text into C++ string literals a line each, doesn't escape the quotes
-  and backslashes in it.
-- [`PassifyNewlines`] removes a `\r` that has no `\n` after it, joining two lines.
 
 Read from the code, not tested:
 

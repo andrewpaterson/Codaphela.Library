@@ -13,14 +13,14 @@ in order (QuickSort, or InsertIntoSorted for every add).
 How the strings are allocated is set when the list is initialised:
 
 - Init(void) makes an ordinary list: the array and every string allocate from [`gcSystemAllocator`].
-- Init(pcMalloc) makes one whose array and strings all allocate from pcMalloc: an arena or a grow-only mallocator,
-  for a list of short-lived strings freed together (the compiler's back end keeps its runtime names this way).
-- Fake makes a list that copies nothing.  Each string added is a faked [`CChars`] pointing into the text it was
-  given, with a length but no terminating zero of its own, so that text must outlast the list and must not move.
+- Init(pcMalloc) makes one whose array and strings all allocate from pcMalloc: an arena or a grow-only mallocator, for
+  a list of short-lived strings freed together (the compiler's back end keeps its runtime names this way).
+- Fake makes a list that copies nothing.  Each string added is a faked [`CChars`] pointing into the text it was given,
+  with a length but no terminating zero of its own, so that text must outlast the list and must not move.
   [`CCharsBase::Split`] fills one with the parts of the string it splits without allocating a part, which is how
-  SupportLib's OBJ and MTL readers walk a file's lines.  A faked list is for that use only: AddIfUnique adds
-  nothing to it, InsertIntoSorted adds a copy that is never freed, ReInit turns it into an ordinary list, and the
-  list's own Split and Read leave it pointing into a string they have killed.
+  SupportLib's OBJ and MTL readers walk a file's lines.  A faked list is for that use only: AddIfUnique adds nothing
+  to it, InsertIntoSorted adds a copy that is never freed, ReInit turns it into an ordinary list, and Read leaves it
+  pointing into strings that have been killed.
 
 The strings are counted with a [`size`], but the array is the large form ([`CArrayLargeTemplate`]), so that on the
 W65C816, where a [`CChars`] is 20 bytes, the array itself can pass 64KB.
@@ -246,11 +246,11 @@ makes a [`CRandom`] of its own for the call.
 
 ### [`CArrayChars::Split`]
 
-Adds the parts of szString that cSplitter separates, each as a string, in order.  It copies szString into a
-[`CChars`], has that split itself into the list ([`CCharsBase::Split`]) and kills it.  Two splitters side by side,
-or one at either end, give an empty part.  An empty szString adds nothing.
+Adds the parts of szString that cSplitter separates, each as a string, in order ([`CCharsBase::Split`]).  Two
+splitters side by side, or one at either end, give an empty part.  A NULL or empty szString adds nothing.  In a list
+made with Fake the parts point into szString itself, which must outlast the list.
 
-- Returns: false if szString was empty.
+- Returns: false if szString was NULL or empty.
 
 ### [`CArrayChars::GetLongestChars`]
 

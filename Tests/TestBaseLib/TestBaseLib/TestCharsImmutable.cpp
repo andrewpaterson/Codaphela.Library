@@ -109,6 +109,28 @@ void TestCharsImmutableSet(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A text doesn't start or go on with one longer than what is left of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsImmutableStartsWith(void)
+{
+	CCharsImmutable		sz;
+
+	sz.Init("Hello");
+	AssertTrue(sz.StartsWith("Hel"));
+	AssertTrue(sz.StartsWith("Hello"));
+	AssertFalse(sz.StartsWith("Hello World"));
+	AssertTrue(sz.StartsWithIgnoreCase("hELLO"));
+	AssertFalse(sz.StartsWithIgnoreCase("hello world"));
+	AssertTrue(sz.SubStringEquals(3, "lo"));
+	AssertFalse(sz.SubStringEquals(3, "lo!"));
+	AssertFalse(sz.SubStringEqualsIgnoreCase(3, "LO!"));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCharsImmutable(void)
@@ -118,6 +140,7 @@ void TestCharsImmutable(void)
 	TestCharsImmutableReadAndWrite();
 	TestCharsImmutableSizeof();
 	TestCharsImmutableSet();
+	TestCharsImmutableStartsWith();
 
 	TestStatistics();
 }

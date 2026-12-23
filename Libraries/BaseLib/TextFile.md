@@ -85,9 +85,8 @@ How many characters the text has, the terminating zero not counted.  After Read 
 
 ### [`CTextFile::PassifyNewlines`]
 
-Takes every carriage return out of the text ([`CChars::PassifyNewlines`]), so that a Windows file's lines end in a
-newline alone.  A carriage return that isn't followed by a newline is taken out too, not made a newline.  It
-works on the text up to its first zero byte.
+Makes every line end in the text a newline ([`CChars::PassifyNewlines`]): a Windows file's carriage return and
+newline, and a carriage return alone.  It works on the text up to its first zero byte.
 
 ### [`CTextFile::Dump`]
 

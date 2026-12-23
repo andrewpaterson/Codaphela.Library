@@ -44,11 +44,9 @@ the text: Set replaces all of it.  It has the reading functions of [`CChars`] (E
 and the rest), written again here, and [`ARRAY_ELEMENT_NOT_FOUND`] is their not found.  Lengths and indices are in
 bytes and case is ASCII's.
 
-Three faults, each said again at its member:
+Two faults, each said again at its member:
 
 - Set crashes when a text held in the object is replaced by one too long to be.
-- SubStringEquals answers true when the string ends before the text it is asked about does, so StartsWith says
-  "abc" starts with "abcdef".  [`CCharsBase::SubStringEquals`] doesn't.
 - A text shorter than 12 characters made with InitLength is allocated all the same, and WriteString and ReadString
   don't agree about such a string.
 
@@ -152,26 +150,22 @@ the text end nothing.
 
 ### [`CCharsImmutable::StartsWith`]
 
-Whether the text's first characters are szString, or its first character is c, the case counted.  NULL starts
-nothing.  This is a bug: it doesn't check that szString is no longer than the text, and SubStringEquals answers true
-when the text runs out first, so "abc" starts with "abcdef".
+Whether the text's first characters are szString, or its first character is c, the case counted.  NULL starts nothing.
 
 ### [`CCharsImmutable::StartsWithIgnoreCase`]
 
-Whether the text's first characters are szString whatever the case of the letters.  NULL starts nothing.  It has
-StartsWith's bug, and one more: an empty string starts with any szString.
+Whether the text's first characters are szString whatever the case of the letters.  NULL starts nothing.
 
 ### [`CCharsImmutable::SubStringEquals`]
 
-Whether szString is in the text at index iStart, the case counted.  It compares until either runs out.  This is a
-bug: when the text runs out first it answers true, though szString has characters left ("bcd" is found at 1 in
-"abc").  Find and EndsWith check the lengths before they call it; StartsWith and FindFromEnd don't.  In an empty
-string only an empty szString is found, and only at 0; an iStart at or past the end of any other finds nothing.
+Whether szString is in the text at index iStart, the case counted.  A szString longer than what is left of the text
+isn't.  In an empty string only an empty szString is found, and only at 0; an iStart at or past the end of any other
+finds nothing.
 
 ### [`CCharsImmutable::SubStringEqualsIgnoreCase`]
 
-Whether szString is in the text at index iStart whatever the case of the letters.  It has SubStringEquals' bug, and
-no check of iStart or of an empty string: at or past the text's end it answers true for any szString.
+Whether szString is in the text at index iStart whatever the case of the letters.  A szString longer than what is left
+of the text isn't.  It doesn't check iStart: at or past the text's end only an empty szString is found.
 
 ### [`CCharsImmutable::FindFromEnd`]
 
@@ -179,8 +173,7 @@ Looks backwards through the text for a C string or a character.
 
 - FindFromEnd(szString) returns the index of the last place szString is.
 - FindFromEnd(iPos, szString) returns the last place at or before index iPos that szString starts.  An iPos past
-  the string's length finds nothing.  Because of SubStringEquals' bug it also answers a place where only the start
-  of szString fits before the text ends: looking for "cd" from 2 in "abc" returned 2.
+  the string's length finds nothing.
 - FindFromEnd(c) returns the index of the last c.
 - FindFromEnd(iIndex, c) returns the last c at or before iIndex.  It doesn't check iIndex against the length, and
   reads the byte there wherever it is.

@@ -101,38 +101,50 @@ lsize CountNewLines(char* szString, lsize uiLen)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes every line of szString end in a line feed alone, in place: carriage
+// returns with a line feed after them go, any other becomes a line feed.  Returns
+// the new length, or MAX_LSIZE if there were none.
 //
 //////////////////////////////////////////////////////////////////////////
-lsize PassifyNewlines(char *szString)
+lsize PassifyNewlines(char* szString)
 {
-	lsize	uiLen;
-	lsize	i;
-	lsize	uiNumCarriageReturns;
-	char*	szNewString;  //Should use StackMemory.
 	lsize	uiPos;
+	lsize	uiEnd;
+	lsize	uiDest;
 
-	uiLen = strlen32(szString);
-	uiNumCarriageReturns = CountCarriageReturns(szString, uiLen);
-
-	if (uiNumCarriageReturns == 0)
+	uiPos = 0;
+	while ((szString[uiPos] != '\0') && (szString[uiPos] != '\r'))
+	{
+		uiPos++;
+	}
+	if (szString[uiPos] == '\0')
 	{
 		return MAX_LSIZE;
 	}
 
-	szNewString	= (char*)malloc(uiLen - uiNumCarriageReturns + 1);
-
-	uiPos = 0;
-	for (i = 0; i <= uiLen; i++)
+	uiDest = uiPos;
+	while (szString[uiPos] != '\0')
 	{
-		if (szString[i] != '\r')
+		if (szString[uiPos] != '\r')
 		{
-			szNewString[uiPos] = szString[i];
+			szString[uiDest] = szString[uiPos];
+			uiDest++;
 			uiPos++;
+			continue;
 		}
+
+		uiEnd = uiPos;
+		while (szString[uiEnd] == '\r')
+		{
+			uiEnd++;
+		}
+		if (szString[uiEnd] != '\n')
+		{
+			memset32(&szString[uiDest], '\n', uiEnd - uiPos);
+			uiDest += uiEnd - uiPos;
+		}
+		uiPos = uiEnd;
 	}
-
-	memcpy(szString, szNewString, uiPos);
-	SafeFree(szNewString);
-	return uiPos - 1;
+	szString[uiDest] = '\0';
+	return uiDest;
 }
-

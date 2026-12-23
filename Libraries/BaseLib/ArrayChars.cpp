@@ -1024,26 +1024,15 @@ bool CArrayChars::Split(const char* szString, char cSplitter)
 {
 	CChars	szTemp;
 
-	if (StringMallocator())
+	if (StrEmpty(szString))
 	{
-		szTemp.Init(StringMallocator());
-		szTemp.Append(szString);
-	}
-	else
-	{
-		szTemp.Init(szString);
-	}
-	if (!szTemp.Empty())
-	{
-		szTemp.Split(this, cSplitter);
-		szTemp.Kill();
-		return true;
-	}
-	else
-	{
-		szTemp.Kill();
 		return false;
 	}
+
+	//A faked list's strings point into szString itself, so nothing is copied.
+	szTemp.Fake(szString);
+	szTemp.Split(this, cSplitter);
+	return true;
 }
 
 

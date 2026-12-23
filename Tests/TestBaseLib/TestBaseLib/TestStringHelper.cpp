@@ -2,6 +2,7 @@
 #include <string.h>
 #include "TestLib/Assert.h"
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/HexString.h"
 #include "BaseLib/ArrayElementNotFound.h"
 #include "BaseLib/Memory32.h"
 #include "TestLib/AssertStatistics.h"
@@ -816,6 +817,58 @@ void TestListSeparator(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestNumberOfDigits(void)
+{
+	size	uiPower;
+	size	uiNumDigits;
+
+	AssertSize(1, NumberOfDigits(0));
+	uiPower = 1;
+	uiNumDigits = 1;
+	for (;;)
+	{
+		AssertSize(uiNumDigits, NumberOfDigits(uiPower));
+		if (uiPower > MAX_SIZE / 10)
+		{
+			break;
+		}
+		uiPower *= 10;
+		AssertSize(uiNumDigits, NumberOfDigits(uiPower - 1));
+		uiNumDigits++;
+	}
+	AssertSize(uiNumDigits, NumberOfDigits(MAX_SIZE));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every scratch text is made longer first, so that what is short must be ended.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestHexToString(void)
+{
+	size	i;
+
+	for (i = 0; i < 64; i++)
+	{
+		AssertString("beef", HexShortToString((uint16)0xBEEF));
+	}
+	for (i = 0; i < 16; i++)
+	{
+		AssertString("0a", HexByteToString((uint8)0x0A));
+		AssertString("00", HexByteToString((uint8)0));
+		AssertString("ff", HexByteToString((int8)-1));
+		AssertString("7f", HexByteToString((int8)0x7F));
+		AssertString("0012", HexShortToString((uint16)0x12));
+		AssertString("fffe", HexShortToString((int16)-2));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestStringHelper(void)
 {
 	BeginTests();
@@ -844,6 +897,8 @@ void TestStringHelper(void)
 	TestSkipBlanks();
 	TestReadDecimal();
 	TestMemICmpLarge();
+	TestNumberOfDigits();
+	TestHexToString();
 
 	TestStatistics();
 }

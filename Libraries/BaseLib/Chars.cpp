@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "IntegerHelper.h"
 #include "ArrayChars.h"
 #include "StringHelper.h"
+#include "EscapeCodes.h"
 #include "ErrorHandler.h"
 #include "Newline.h"
 #include "FileWriter.h"
@@ -3003,11 +3004,11 @@ STRING* CCharsBase<STRING, TEXT>::AppendData(const char* szData, Count iDataLeng
 		{
 			if (bLastReadable)
 			{
-				Append("\\r");
+				Append("\\n");
 			}
 			else
 			{
-				Append(" 0x0D");
+				Append(" 0x0a");
 			}
 			bLastReadable = false;
 		}
@@ -3285,6 +3286,7 @@ void CCharsBase<STRING, TEXT>::MakeCPlusPlus(void)
 	Count	iIndex;
 	bool	bStartOfLine;
 	char	c;
+	char	szEscaped[5];
 
 	bStartOfLine = true;
 	iIndex = 0;
@@ -3313,6 +3315,24 @@ void CCharsBase<STRING, TEXT>::MakeCPlusPlus(void)
 				RemoveCharacter(iIndex - 1);
 				break;
 			}
+		}
+		else if ((c == '"') || (c == '\\') || (c == '\t') || (c == '\r'))
+		{
+			RemoveCharacter(iIndex);
+			Insert(iIndex, GetEscapeString(c, szEscaped));
+			iIndex += 2;
+		}
+		else if (((uint8)c < 32) || (c == 127))
+		{
+			//Three octal digits: a digit after them is a character of its own.
+			szEscaped[0] = '\\';
+			szEscaped[1] = '0' + ((uint8)c >> 6);
+			szEscaped[2] = '0' + (((uint8)c >> 3) & 7);
+			szEscaped[3] = '0' + (c & 7);
+			szEscaped[4] = '\0';
+			RemoveCharacter(iIndex);
+			Insert(iIndex, szEscaped);
+			iIndex += 4;
 		}
 		else
 		{
@@ -3513,7 +3533,7 @@ char* CCharsBase<STRING, TEXT>::CopyIntoBuffer(char* szDest, Count iDestLength) 
 		}
 		else
 		{
-			TEXT::SizePolicy::Copy(szDest, Text(), iDestLength - 2);
+			TEXT::SizePolicy::Copy(szDest, Text(), iDestLength - 1);
 			szDest[iDestLength - 1] = '\0';
 		}
 		return szDest;

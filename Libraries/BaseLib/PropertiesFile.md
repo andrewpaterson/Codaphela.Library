@@ -45,9 +45,8 @@ function doesn't report.
 
 ### [`CPropertiesFile::Read`]
 
-Reads the file ([`CTextFile::Read`]) and adds its properties to the map, on top of any already there.  It takes
-the carriage returns out of the text, so that every line ends at a newline, then takes the lines one by one
-([`CPropertiesFile::ReadLine`]):
+Reads the file ([`CTextFile::Read`]) and adds its properties to the map, on top of any already there.  It makes every
+line end a newline ([`CChars::PassifyNewlines`]), then takes the lines one by one ([`CPropertiesFile::ReadLine`]):
 
 - A name, `=` and text: the property, with the text from the first character after the `=` that isn't white space
   up to the end of the line.

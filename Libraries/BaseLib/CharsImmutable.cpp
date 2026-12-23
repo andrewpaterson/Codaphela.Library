@@ -757,7 +757,9 @@ bool CCharsImmutable::SubStringEquals(size iStart, const char* szString) const
 			break;
 		}
 	}
-	return true;
+
+	//The text ran out first: szString is longer than what's left of it.
+	return szString[j] == 0;
 }
 
 
@@ -792,6 +794,8 @@ bool CCharsImmutable::SubStringEqualsIgnoreCase(size iStart, const char* szStrin
 			break;
 		}
 	}
-	return true;
+
+	//The text ran out first: szString is longer than what's left of it.
+	return szString[j] == 0;
 }
 

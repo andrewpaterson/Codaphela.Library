@@ -14,12 +14,11 @@ void HexJustify(char* sz, size uiWantedLength, char cPad)
 	char*	szDest;
 
 	uiLen = StrLen(sz);
-	uiShift = uiWantedLength - uiLen;
-
-	if (uiShift > 0)
+	if (uiLen < uiWantedLength)
 	{
+		uiShift = uiWantedLength - uiLen;
 		szDest = sz + uiShift;
-		memmove(szDest, sz, uiLen);
+		memmove(szDest, sz, uiLen + 1);
 		memset(sz, cPad, uiShift);
 	}
 }
@@ -36,7 +35,7 @@ char* HexByteToString(int8 i)
 
 	uiCount = IncrementLogToStringCount();
 	sz = gaszLogToStringScratchPad[uiCount];
-	ByteToString(sz, LOG_TO_STRING_MAX_LENGTH, i, 16);
+	ByteToString(sz, LOG_TO_STRING_MAX_LENGTH, (uint8)i, 16);  //Two digits: as an int8 a negative one is four.
 	HexJustify(sz, 2, '0');
 	return sz;
 }

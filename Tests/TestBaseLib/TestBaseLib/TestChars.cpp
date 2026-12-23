@@ -1044,6 +1044,112 @@ void TestCharsArrayReadAndWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What fits of the text and its zero, and nothing after the buffer.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsCopyIntoBuffer(void)
+{
+	CChars	sz;
+	char	szBuffer[12];
+	size	i;
+
+	sz.Init("abcdefgh");
+	for (i = 1; i <= 10; i++)
+	{
+		memset(szBuffer, '#', 12);
+		AssertPointer(szBuffer, sz.CopyIntoBuffer(szBuffer, i));
+		AssertSize((i <= 8) ? i - 1 : 8, strlen(szBuffer));
+		AssertInt(0, strncmp("abcdefgh", szBuffer, strlen(szBuffer)));
+		AssertChar('#', szBuffer[i]);
+	}
+	memset(szBuffer, '#', 12);
+	sz.CopyIntoBuffer(szBuffer, 0);
+	AssertChar('#', szBuffer[0]);
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A carriage return on its own ends a line, as a line feed does and as the two do.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsPassifyNewlines(void)
+{
+	CChars			sz;
+	const char*		aszText[] = { "a\r\nb\r\n", "a\nb\n", "a\nb\n", "a\nb\n", "a\rb\rc", "a\nb\nc", "a\r", "a\n", "\r\rb\r\nc\nd\re", "\n\nb\nc\nd\ne", "a\r\r\nb", "a\nb", "", "" };
+	size			i;
+
+	for (i = 0; i < sizeof(aszText) / sizeof(const char*); i += 2)
+	{
+		sz.Init(aszText[i]);
+		sz.PassifyNewlines();
+		AssertString(aszText[i + 1], sz.Text());
+		AssertSize(strlen(aszText[i + 1]), sz.Length());
+		sz.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsAppendDataLineFeed(void)
+{
+	CChars	sz;
+
+	sz.Init();
+	sz.AppendData("a\nb\r\n", 5, 80);
+	AssertString("a\\n, b 0x0d, 0x0a", sz.Text());
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a string literal can't hold as it is, is escaped.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsMakeCPlusPlusEscapes(void)
+{
+	CChars	sz;
+
+	sz.Init("a \"b\" \\n\t\r\n\x01" "2\x7F");
+	sz.MakeCPlusPlus();
+	AssertString("\"a \\\"b\\\" \\\\n\\t\\r\\n\"\n\"\\0012\\177\"", sz.Text());
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The strings of a faked list point into the text that was split.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsSplitFaked(void)
+{
+	CArrayChars		asz;
+	const char*		szText = "one,,a part long enough to have been allocated,end";
+
+	asz.Fake();
+	AssertTrue(asz.Split(szText, ','));
+	AssertSize(4, asz.NumElements());
+	AssertPointer(szText, asz.Get((size)0)->Text());
+	AssertSize(3, asz.Get((size)0)->Length());
+	AssertSize(0, asz.Get((size)1)->Length());
+	AssertPointer(&szText[5], asz.Get((size)2)->Text());
+	AssertSize(41, asz.Get((size)2)->Length());
+	AssertTrue(asz.Get((size)3)->Equals("end"));
+	AssertFalse(asz.Split("", ','));
+	AssertFalse(asz.Split(NULL, ','));
+	AssertSize(4, asz.NumElements());
+	asz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1073,6 +1179,11 @@ void TestChars(void)
 	TestCharsArrayReadAndWrite();
 	TestCharsReplaceIntensive();
 	TestCharsLarge();
+	TestCharsCopyIntoBuffer();
+	TestCharsPassifyNewlines();
+	TestCharsAppendDataLineFeed();
+	TestCharsMakeCPlusPlusEscapes();
+	TestCharsSplitFaked();
 	
 	TestStatistics();
 }

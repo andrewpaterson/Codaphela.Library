@@ -1537,17 +1537,15 @@ char* BoolToString(char* szDest, size iDestLength, bool b)
 //////////////////////////////////////////////////////////////////////////
 size NumberOfDigits(size uiNumber)
 {
-	long double		f;
+	size	uiNumDigits;
 
-	if (uiNumber == 0)
+	uiNumDigits = 1;
+	while (uiNumber >= 10)
 	{
-		return 1;
+		uiNumber /= 10;
+		uiNumDigits++;
 	}
-
-	f = log10((double)uiNumber);
-	f = floorl(f) + 1;
-
-	return (size)f;
+	return uiNumDigits;
 }
 
 

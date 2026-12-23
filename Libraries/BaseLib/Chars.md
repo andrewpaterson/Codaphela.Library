@@ -244,15 +244,14 @@ Adds "True" or "False" for bValue, or szTrue or szFalse when they are given.
 
 Adds bytes that may not be text.
 
-- AppendData(szData, iMaxLength) adds the bytes up to the first zero, or iMaxLength of them if there is none: the
-  text of a fixed length field that needn't be zero terminated.
+- AppendData(szData, iMaxLength) adds the bytes up to the first zero, or iMaxLength of them if there is none: the text
+  of a fixed length field that needn't be zero terminated.
 - AppendData(szData, iDataLength, iMaxLength) adds the bytes for a person to read, at most iMaxLength of them, with
-  "..." after them if there were more.  A byte that prints (32 to 126) is added as it is.  A zero is "\0" after
-  one that printed, and " 0x00" at the start or after one that didn't.  Any other byte is " 0x" and its two
-  hexadecimal digits.  After a byte that didn't print the next is separated by a comma, and by a space too if it
-  prints.  This is a bug: a line feed is added as "\r", or as " 0x0D" after a byte that didn't print, which are
-  the carriage return's.  The Dump functions of [`CCircularMemoryList`], [`CMemoryCacheAllocation`] and
-  [`CIndexTreeFile`] print bytes with it.
+  "..." after them if there were more.  A byte that prints (32 to 126) is added as it is.  A zero is "\0" after one
+  that printed, and " 0x00" at the start or after one that didn't.  Any other byte is " 0x" and its two hexadecimal
+  digits.  After a byte that didn't print the next is separated by a comma, and by a space too if it prints.  A line
+  feed is "\n", or " 0x0a" after a byte that didn't print.  The Dump functions of [`CCircularMemoryList`],
+  [`CMemoryCacheAllocation`] and [`CIndexTreeFile`] print bytes with it.
 
 - Returns: the string.
 
@@ -594,30 +593,27 @@ sharing the zero byte.  If it fails, the string holds nothing and needn't be kil
 
 ### [`CCharsBase::CopyIntoBuffer`]
 
-Copies the text and its zero into szDest, a buffer iDestLength bytes long.  A length of 0 copies nothing, and the
-not found value copies all of it whatever its length.
-
-This is a bug: when the text doesn't fit, it copies iDestLength - 2 characters and writes the zero into the
-buffer's last byte, so the byte between them is never set.  Into a buffer of 5, "abcdefgh" gave "abc", a byte of
-what the buffer held before, and the zero.  With a buffer of 1 the count wraps round to the largest there is.  The
-float printer cuts its text to its caller's buffer with it.
+Copies the text and its zero into szDest, a buffer iDestLength bytes long.  A text that doesn't fit is cut short: its
+first iDestLength - 1 characters and a zero are copied.  A length of 0 copies nothing, and the not found value copies
+all of it whatever its length.  The float printer cuts its text to its caller's buffer with it.
 
 - Returns: szDest.
 
 ### [`CCharsBase::PassifyNewlines`]
 
-Takes every carriage return out of the text, in place ([`PassifyNewlines`]), and shortens the string to what is
-left.  A "\r\n" becomes "\n"; a carriage return alone is removed too, joining the two lines it was between.
-[`CTextFile`], [`CPropertiesFile`] and [`CMarkupBase::Print`] call it on text from outside.
+Makes every line end in the text a line feed, in place ([`PassifyNewlines`]), and shortens the string to what is left:
+a "\r\n" becomes "\n", and so does a carriage return alone.  [`CTextFile`], [`CPropertiesFile`] and
+[`CMarkupBase::Print`] call it on text from outside.
 
 The comment above it in the header, "Suspicious... should be in CharsHelper or something", is about this,
 MakeCPlusPlus and FindLineContaining.
 
 ### [`CCharsBase::MakeCPlusPlus`]
 
-Turns the text into C++ string literals, one for each line: a double quote before each line and after it, and
-each line feed written as "\n" inside the quotes with a real line feed after them.  An empty string becomes two
-quotes.  This is a bug: quotes and backslashes in the text are not escaped, so text that has them doesn't compile.
+Turns the text into C++ string literals, one for each line: a double quote before each line and after it, and each
+line feed written as "\n" inside the quotes with a real line feed after them.  A double quote, a backslash, a tab and
+a carriage return are escaped with a backslash, and any other character that isn't printable ASCII below 128 is a
+backslash and three octal digits.  Bytes of 128 and more are left as they are.  An empty string becomes two quotes.
 Only its test calls it.
 
 ### [`CCharsBase::FindLineContaining`]
