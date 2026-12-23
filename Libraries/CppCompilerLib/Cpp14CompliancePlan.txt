@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B32, B34, B36, B38, B40, B41, B43, B44, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33, B35, B37, B39, B42, B45 and B46 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B33, B35, B37, B39, B42, B45 and B46 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B32, B34, B36, B38, B40-B44, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33, B35, B37, B39, B45 and B46 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B33, B35, B37, B39, B45 and B46 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1295,7 +1295,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            13): decltype's as sizeof's is.
         b. Cases: the program above, decltype(S::x) outside the class, decltype((x)) a reference.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
-  43. Not built (added 2026-12-23, the user's standing rule; found building B36): wrong code.  ::Ov in a class with a member
+      Built: CCPP65TypeChecker::NamedFieldType, the field a name alone means where there is no object, which decltype
+      (CCPPDeclarators::EntityType) and an operand that isn't evaluated ask; a class being laid out gives the fields
+      it has so far.  Cases: DclDecltypeOfField, DclDecltypeOfLaterFieldRefused (Clause07b).
+  43. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B36): wrong code.  ::Ov in a class with a member
       function Ov is the class's where its address is taken (tried: 5, g++ 13 gives 2):
           int Ov(char) { return 2; }
           struct S { static int Ov(long) { return 5; } int (*g)(char); S() : g(::Ov) {} };

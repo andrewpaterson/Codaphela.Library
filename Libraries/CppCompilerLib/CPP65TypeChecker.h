@@ -237,6 +237,8 @@ public:
 	bool					IsStandardLayoutType(SCPP65Type* psType);
 	bool					IsNullPointerConstant(CCPPSyntax* pcExpression);
 	SCPP65Type*				QualifiedFieldType(CCPPSyntax* pcExpression);
+	SCPP65Type*				NamedFieldType(CCPPSyntax* pcExpression);
+	SCPP65Type*				DeclaredFieldType(CCPPClass* pcClass, CCPPSymbol* pcSymbol, CCPPSyntax* pcNode);
 	SCPP65Type*				DeclaredParameterType(CCPPSyntaxIdExpression* pcId);
 
 	bool					NeedsNoInitialiser(SCPP65Type* psType, CCPPSyntax* pcNode);

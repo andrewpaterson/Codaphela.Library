@@ -3089,7 +3089,8 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 			psType = mpcContext->IsUnevaluated() ? QualifiedFieldType(pcExpression) : NULL;
 			if (!psType && mpcContext->IsUnevaluated())
 			{
-				psType = DeclaredParameterType(pcId);
+				psType = NamedFieldType(pcExpression);
+				psType = psType ? psType : DeclaredParameterType(pcId);
 				psType = psType ? psType->WithoutReference() : NULL;
 			}
 			pcName = ((CCPPSyntaxIdExpression*)pcExpression)->mpcName;
@@ -7289,8 +7290,47 @@ SCPP65Type* CCPP65TypeChecker::QualifiedFieldType(CCPPSyntax* pcExpression)
 	{
 		return NULL;
 	}
-	pcClass = mpcUnit->GetNames()->NameQualifierClass(pcName, pcExpression);
-	psField = (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcExpression)) ? pcClass->FindFieldSymbol(pcName->mpcSymbol, &iOffset) : NULL;
+	return DeclaredFieldType(mpcUnit->GetNames()->NameQualifierClass(pcName, pcExpression), pcName->mpcSymbol, pcExpression);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of the field a name alone means where there is no object, in a
+// member's declaration: int x; decltype(x) u;, of its class or one its
+// class is nested in or derived from.  NULL if the expression isn't that.
+// [expr.prim.general] 13
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPP65TypeChecker::NamedFieldType(CCPPSyntax* pcExpression)
+{
+	CCPPSyntaxName*	pcName;
+
+	pcName = (pcExpression->GetKind() == CPPS_IdExpression) ? ((CCPPSyntaxIdExpression*)pcExpression)->mpcName : NULL;
+	if (!pcName || !pcName->IsSimple() || !pcName->mpcSymbol || (pcName->mpcSymbol->meKind != CPPSK_Field))
+	{
+		return NULL;
+	}
+	return DeclaredFieldType(mpcUnit->GetNames()->MemberScopeClass(pcName->mpcSymbol), pcName->mpcSymbol, pcExpression);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of a class's field, pcSymbol: of a class that is being laid out
+// one of the fields it has so far.  NULL if it has no such field.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPP65TypeChecker::DeclaredFieldType(CCPPClass* pcClass, CCPPSymbol* pcSymbol, CCPPSyntax* pcNode)
+{
+	SCPPField*	psField;
+	int			iOffset;
+
+	if (!pcClass || (!pcClass->IsBeingMade() && !mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode)))
+	{
+		return NULL;
+	}
+	psField = pcClass->FindFieldSymbol(pcSymbol, &iOffset);
 	return psField ? psField->psType : NULL;
 }
 

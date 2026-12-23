@@ -741,9 +741,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - a pointer to member of a bit-field, and a bit-field's default member initialiser
     ([bit-fields](#bit-fields)).
 - It refuses what C++14 takes:
-  - `decltype` of a non-static data member in a member's declaration, `int x; decltype(x) y;`
-    ([decltype.simple] p1; tried: "A member that isn't static is used without an object of its
-    class");
   - an unnamed bit-field after another in one declaration ([bit-fields](#bit-fields));
   - `sizeof` of an enclosing class's member in a nested class's member function
     ([nested classes](#nested-classes));

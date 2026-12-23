@@ -671,8 +671,10 @@ SCPP65Type* CCPPDeclarators::EntityType(CCPPSyntax* pcOperand)
 		//The closure's field is the variable's copy, or a reference to it.
 		return cBound.mpsCapture->bReference ? cBound.mpsField->psType->WithoutReference() : cBound.mpsField->psType;
 	default:
-		//A parameter named in a later parameter's type, before the function has its variables: decltype(c)*.
-		return (pcOperand->GetKind() == CPPS_IdExpression) ? mpcUnit->GetTypeChecker()->DeclaredParameterType((CCPPSyntaxIdExpression*)pcOperand) : NULL;
+		//A field named in another member's declaration, decltype(x) u;, or a parameter named in a later parameter's
+		//type, before the function has its variables: decltype(c)*.
+		psType = mpcUnit->GetTypeChecker()->NamedFieldType(pcOperand);
+		return (!psType && (pcOperand->GetKind() == CPPS_IdExpression)) ? mpcUnit->GetTypeChecker()->DeclaredParameterType((CCPPSyntaxIdExpression*)pcOperand) : psType;
 	}
 }
 

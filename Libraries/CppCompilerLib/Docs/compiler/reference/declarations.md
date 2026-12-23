@@ -419,7 +419,7 @@ after `const` ([dcl.type.simple] p1, `#!case DclGlobalQualifiedTypeName`).
 
 ## decltype
 
-<!-- tests DclDecltype Decltype DecltypeTypes -->
+<!-- tests DclDecltype Decltype DecltypeTypes DclDecltypeOfField DclDecltypeOfLaterFieldRefused -->
 
 `decltype(e)` is a type worked out from the expression `e`, which isn't evaluated
 ([dcl.type.simple] p4):
@@ -435,6 +435,11 @@ after `const` ([dcl.type.simple] p1, `#!case DclGlobalQualifiedTypeName`).
 `a`, and assigning to `c` changes `a` `#!case Decltype`.  `decltype(nullptr)` is
 `std::nullptr_t` and `decltype(a + 1L)` is `long` `#!case DecltypeTypes`.  `decltype` may be
 written wherever a type may, a trailing return type among them ([below](#return-types)).
+
+In a class, a member's declaration may ask the type of a data member declared before it, though
+there is no object: `int x; decltype(x) u;`, `decltype(S::x)` and `decltype(p.v)`, of the class
+itself, a base or a class it is nested in ([expr.prim.general] p13, `#!case DclDecltypeOfField`).
+A member declared later isn't found `#!case DclDecltypeOfLaterFieldRefused`.
 
 ## auto
 
