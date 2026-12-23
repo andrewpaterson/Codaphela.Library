@@ -231,6 +231,21 @@ public:
 		Power(pcBuffer);
 		return pcBuffer;
 	}
+
+	//The output of a buffer "D" of the simulation just started, high on a trace of its own.
+	CLogicPort* StartHighOutput(CVoltageConfigurationSource* pcSource, CTrace** ppcTrace)
+	{
+		CLogicPort*	pcOut;
+
+		pcOut = AddBuffer("D", pcSource)->GetBufferPins()->mpcOut;
+		mpSimulation->SimulationStarted();
+		*ppcTrace = mpcCircuit->AddTrace();
+		pcOut->Connect(*ppcTrace);
+		pcOut->Write(mpcTimeline, true);
+		mpcTimeline->Run();
+		AssertFloat(4.0f, (*ppcTrace)->GetVoltage(mpcTimeline->GetTime()), 3);
+		return pcOut;
+	}
 };
 
 
@@ -557,20 +572,11 @@ void TestLogicPortDriversOverlap(void)
 void TestLogicPortImpedance(void)
 {
 	CTestLogicCircuit	cTest;
-	CTestBuffer*		pcDriver;
 	CLogicPort*			pcDriverOut;
 	CTrace*				pcA;
 
 	cTest.Init();
-	pcDriver = cTest.AddBuffer("D", &cTest.mcFixed);
-	cTest.mpSimulation->SimulationStarted();
-	pcDriverOut = pcDriver->GetBufferPins()->mpcOut;
-	pcA = cTest.mpcCircuit->AddTrace();
-	pcDriverOut->Connect(pcA);
-
-	pcDriverOut->Write(cTest.mpcTimeline, true);
-	cTest.mpcTimeline->Run();
-	AssertFloat(4.0f, pcA->GetVoltage(cTest.mpcTimeline->GetTime()), 3);
+	pcDriverOut = cTest.StartHighOutput(&cTest.mcFixed, &pcA);
 
 	//0.01ns later.
 	pcDriverOut->WriteImpedance(cTest.mpcTimeline);
@@ -889,22 +895,14 @@ void TestLogicPortShortSlew(void)
 {
 	CTestLogicCircuit			cTest;
 	CFixedVoltageConfiguration	cFastRise;
-	CTestBuffer*				pcDriver;
 	CLogicPort*					pcDriverOut;
 	CTrace*						pcA;
 	int64						iT;
 
 	cTest.Init();
 	cFastRise.Init(4.0f, 1.0f, 3.0f, 0.0f, 4.0f, 1024, 512);
-	pcDriver = cTest.AddBuffer("D", &cFastRise);
-	cTest.mpSimulation->SimulationStarted();
-	pcDriverOut = pcDriver->GetBufferPins()->mpcOut;
-	pcA = cTest.mpcCircuit->AddTrace();
-	pcDriverOut->Connect(pcA);
-	pcDriverOut->Write(cTest.mpcTimeline, true);
-	cTest.mpcTimeline->Run();
+	pcDriverOut = cTest.StartHighOutput(&cFastRise, &pcA);
 	iT = cTest.mpcTimeline->GetTime();
-	AssertFloat(4.0f, pcA->GetVoltage(iT), 3);
 
 	//Falls after a hold of 512 and rises after one of 384, the average of the two as it's still high.
 	pcDriverOut->Write(cTest.mpcTimeline, false);
