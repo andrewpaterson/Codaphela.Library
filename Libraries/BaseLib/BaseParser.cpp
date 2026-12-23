@@ -14,7 +14,7 @@ void CBaseParser::Init(const char* szText, lsize iTextLen, const char* szFileNam
 
 	sConfig.Init(pfSkipWhitespace, pfParseString, pfParseExactIdentifier, pfParseIdentifier);
 
-	mcParser.Init(szText, iTextLen, &sConfig);
+	mbRefused = !mcParser.Init(szText, iTextLen, &sConfig);
 	mszFilename.Init(szFileName);
 	mpcLogger = pcLogger;
 	mpcCurrent = NULL;

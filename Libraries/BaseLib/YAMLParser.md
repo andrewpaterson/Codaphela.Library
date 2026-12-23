@@ -34,10 +34,8 @@ to its parent with [`CBaseParser::EndTag`].
 the stack and end the program.  More than 256 collections inside one another, or than the program gave Init, is an
 error.
 
-**A text with a carriage return** isn't refused properly.  The text parser logs an error and is left with no text
-and half initialised ([`CTextParser::Init`]), and Init here returns nothing.  In a test Parse then returned
-[`TRITRUE`] with an empty tree.  [`CYAMLFile`] turns the line ends into line feeds first; a caller of the parser does
-it itself.
+**A text with a carriage return** isn't read: the text parser logs an error and Parse returns [`TRIERROR`]
+([`CBaseParser`]).  [`CYAMLFile`] turns the line ends into line feeds first; a caller of the parser does it itself.
 
 Beside the class are three functions its members use.  [`IsYAMLSeparator`] is true for a space, a tab, a line feed and
 the text's end, one of which must follow a mapping's `:` and a sequence's `-`.  [`IsYAMLFlowIndicator`] is true for

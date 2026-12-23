@@ -101,6 +101,11 @@ ETristate CYAMLParser::Parse(void)
 {
 	ETristate	tResult;
 
+	if (mbRefused)
+	{
+		return TRIERROR;
+	}
+
 	//The BOM isn't in a column: indentation is counted from after it.
 	tResult = mcParser.SkipUTF8BOM();
 	ReturnOnError(tResult);

@@ -94,6 +94,11 @@ ETristate CJSONParser::Parse(void)
 	ETristate			tResult;
 	SBaseParserString	sString;
 
+	if (mbRefused)
+	{
+		return TRIERROR;
+	}
+
 	tResult = mcParser.SkipUTF8BOM();
 	if (tResult == TRIERROR)
 	{

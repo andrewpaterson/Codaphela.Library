@@ -76,7 +76,7 @@ a parser with no text it is NULL.
 
 ### [`CTextParser::mbCaseSensitive`]
 
-Init sets it to true (but not when the text has a carriage return) and nothing reads it: it is unused.  The functions
+Init sets it to true and nothing reads it: it is unused.  The functions
 that ignore case are named for it (GetExactCaseInsensitiveCharacter).
 
 ### [`CTextParser::mbOutsideText`]
@@ -130,13 +130,8 @@ The six forms differ in how the text and the config are given:
 
 A NULL szText is the same as Init().  The text isn't copied.
 
-This is a bug: for a text with a carriage return Init clears the pointers to the text but doesn't set mbOutsideText,
-which the reads test first.  In an object not initialised before, it is whatever was in memory; if that is false, the
-first read uses the NULL position and crashes (tested).  A caller checks what Init returns and kills the parser
-without reading.
-
-- Returns: false if the text holds a carriage return, with the error logged and the parser left with no text and not
-  to be read from, only killed; true otherwise.
+- Returns: false if the text holds a carriage return, with the error logged and the parser left as Init() leaves one,
+  with no text: every read returns [`TRIERROR`].  True otherwise.
 
 ### [`CTextParser::Kill`]
 

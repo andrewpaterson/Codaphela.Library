@@ -21,6 +21,7 @@ class CBaseParser
 {
 protected:
 	CTextParser		mcParser;
+	bool			mbRefused;		//The text parser refused the text.
 	CChars			mszFilename;
 	CLogger*		mpcLogger;
 	CMarkupTag*		mpcCurrent;

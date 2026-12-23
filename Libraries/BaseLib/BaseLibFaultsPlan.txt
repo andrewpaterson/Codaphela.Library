@@ -141,8 +141,8 @@ B. Parsers
   names that leave the folder unless the program allows them, and always refuse files already being read.
 - B4 CTextParser GetIdentifier and GetString: write to the caller's memory with no size [read].  Fix: add a size, and
   move every caller to it.
-- B5 Text with a carriage return: the parser's Init ignores the refusal and parses nothing, or crashes [test].  Fix:
-  mark the text as ended, and make Parse return an error.
+- B5 Done.  Text with a carriage return: the parser's Init ignored the refusal and parsed nothing, or crashed [test].
+  The refused text is marked as ended, and Parse returns an error.
 - B6 CXMLParser::ParseValue: spaces before an attribute's opening quote put the quote in the value [test].  Fix: skip
   them first.
 - B7 Saved positions left on the stack: CBaseParser::GetString, CXMLParser::ParseText, CTypeParser GetCharAndFloat,

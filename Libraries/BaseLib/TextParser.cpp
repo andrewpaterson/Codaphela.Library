@@ -139,6 +139,9 @@ bool CTextParser::Init(const char* szText, lsize iTextLen, STextParserConfig* ps
 		mszParserPos = NULL;
 		mszEndOfText = NULL;
 		miTextLen = 0;
+		mbCaseSensitive = true;
+		mbAnnotated = false;
+		mbOutsideText = true;  //There is no text to read.
 		masPositions.Init(&gcSystemAllocator, TEXT_PARSER_POSITIONS_CHUNK);
 
 		gcLogger.Error2(__METHOD__, " Parsed text contains carriage returns.", NULL);

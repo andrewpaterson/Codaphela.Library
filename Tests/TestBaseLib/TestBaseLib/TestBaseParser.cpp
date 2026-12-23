@@ -174,6 +174,25 @@ void TestParsersNesting(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A text with a carriage return isn't parsed: Parse says so, whatever was
+// made of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestParsersCarriageReturn(void)
+{
+	CChars		szLog;
+
+	AssertTristate(TRIERROR, ParseLogged<CXMLParser>("<A>\r\n</A>", 0, &szLog));
+	szLog.Kill();
+	AssertTristate(TRIERROR, ParseLogged<CJSONParser>("[1,\r\n2]", 0, &szLog));
+	szLog.Kill();
+	AssertTristate(TRIERROR, ParseLogged<CYAMLParser>("- 1\r\n- 2\r\n", 0, &szLog));
+	szLog.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBaseParser(void)
@@ -183,6 +202,7 @@ void TestBaseParser(void)
 
 	TestBaseParserLogger();
 	TestParsersNesting();
+	TestParsersCarriageReturn();
 
 	DataMemoryKill();
 	TestStatistics();

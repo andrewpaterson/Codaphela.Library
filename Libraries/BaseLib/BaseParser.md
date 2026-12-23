@@ -16,16 +16,19 @@ How a derived parser uses it:
   array has none, becomes an unnamed attribute.
 - It reports text that is wrong with Error, which returns [`TRIERROR`] for the caller to return.
 
-A text with a carriage return in it must not be given to one of these parsers.  [`CTextParser::Init`] logs an error
-for it and returns false, leaving a text parser that isn't safe to read from; Init here doesn't look at what it
-returned and returns nothing itself, so the parse goes on to read and may crash (the text parser's fault is tested,
-this path is read from the code).  [`CXMLFile`] and [`CYAMLFile`] pass their files' line ends before they parse, and a
+A text with a carriage return in it isn't read by any of these parsers: [`CTextParser::Init`] logs an error for it and
+refuses it, and then the format's Parse returns [`TRIERROR`].  [`CXMLFile`] and [`CYAMLFile`] pass their files' line ends before they parse, and a
 caller with a text of its own does the same ([`CChars::PassifyNewlines`]).
 
 ### [`CBaseParser::mcParser`]
 
 The text parser, over the text Init was given, with the format's white space, strings and identifiers.  The derived
 parsers read everything through it.
+
+### [`CBaseParser::mbRefused`]
+
+Whether the text parser refused the text, which it does for one with a carriage return.  Init sets it, and the
+formats' Parse functions return [`TRIERROR`] at once when it is set.
 
 ### [`CBaseParser::mszFilename`]
 

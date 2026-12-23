@@ -182,9 +182,6 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
 - **[`CTextParser::GetFloatLiteral`] takes a hexadecimal float's exponent as a power of 16**: it gives `0x1.8p1` as
   24, where it is 3.  It names an `L` suffix as [`FLOAT_SUFFIX_D`].  The Java tokeniser reads its floats with it.
 - [`CTextParser::GetInteger`] with both separators allowed looks only for the apostrophe, so `1_000` reads as 1.
-- [`CTextParser::Init`] refuses a text with a carriage return, and the parsers' own Inits don't pass that on.  A parse
-  then goes ahead with no text and may crash, or say it succeeded with an empty tree.  The file classes turn the line
-  ends into line feeds first.
 - Spaces between an XML attribute's `=` and its opening quote put the quote into the value.
 - [`CXMLFile`] joins the references of the main document only.  One inside an entity's file reads as nothing.
 - The column is wrong after a comment in XML, and after stepping back over the first line's end.

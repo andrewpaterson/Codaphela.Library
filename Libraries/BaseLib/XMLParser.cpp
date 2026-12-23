@@ -126,6 +126,11 @@ ETristate CXMLParser::Parse(void)
 {
 	ETristate	tResult;
 
+	if (mbRefused)
+	{
+		return TRIERROR;
+	}
+
 	tResult = mcParser.SkipUTF8BOM();
 	ReturnOnError(tResult);
 
