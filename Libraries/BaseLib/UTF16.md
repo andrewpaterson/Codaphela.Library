@@ -95,7 +95,7 @@ Returns the position, in 16 bit units from the text's start.
 ### [`CUTF16::GetUTF16ElementLength`]
 
 Works out what is at the position without moving: how many units the code point there takes (ReadCodePoint).
-GetCodePointMulti and PeekUTFBytes go through the text with it.
+PeekUTFBytes goes through the text with it.
 
 - Returns: 1, or 2 for a pair of surrogates; 0 at the end of the text; 0x200D ([`UNICODE_ZWJ`]) if it is a zero width
   joiner, which is one unit; the error value for half of a pair.

@@ -200,79 +200,11 @@ uint32 CUTF16::GetCodePointUint32(void)
 //////////////////////////////////////////////////////////////////////////
 size CUTF16::GetCodePointMulti(uint8* puiBuffer, size uiBufferLength)
 {
-	size	uiLength;
-	bool	bLastZWJ;
-	size	uiStartPos;
-	size	uiUsedBuffer;
-	size	uiBufferPos;
-	size	uiCodePointLength;
-	uint32	c32;
-	uint32	c16;
-
 	if (muiPos >= muiTextLength)
 	{
 		return 0;
 	}
-
-	bLastZWJ = true;
-	uiStartPos = muiPos;
-	uiUsedBuffer = 0;
-	uiBufferPos = 0;
-	for (;;)
-	{
-		uiLength = GetUTF16ElementLength();
-		if ((uiLength == muiError) && bLastZWJ)
-		{
-			//What isn't valid after a whole character only ends it, as in PeekUTFBytes.
-			muiPos = uiStartPos;
-			return muiError;
-		}
-
-		if (uiLength == UNICODE_ZWJ)
-		{
-			if (bLastZWJ)
-			{
-				muiPos = uiStartPos;
-				return muiError;
-			}
-
-			muiPos += 1;
-			bLastZWJ = true;
-			uiBufferPos = AppendCodePoint((uint16)0, 1, puiBuffer, uiBufferPos, uiBufferLength);
-			uiUsedBuffer += 1;
-		}
-		else
-		{
-			if (bLastZWJ)
-			{
-				if (uiLength <= 1)
-				{
-					c16 = GetCodePointUint16();
-					uiCodePointLength = GetUnicodeCodePointLength(c16);
-					uiBufferPos = AppendCodePoint(c16, uiCodePointLength, puiBuffer, uiBufferPos, uiBufferLength);
-					uiUsedBuffer += uiCodePointLength;
-				}
-				else
-				{
-					c32 = GetCodePointUint32();
-					uiCodePointLength = GetUnicodeCodePointLength(c32);
-					uiBufferPos = AppendCodePoint(c32, uiCodePointLength, puiBuffer, uiBufferPos, uiBufferLength);
-					uiUsedBuffer += uiCodePointLength;
-				}
-			}
-			else
-			{
-				if (uiBufferLength < uiUsedBuffer)
-				{
-					muiPos = uiStartPos;
-					return muiError;
-				}
-				AppendCodePoint((uint16)0, 1, puiBuffer, uiBufferPos, uiBufferLength);  //Append a final trailing 0 if possible but don't include it in the buffer size.
-				return uiUsedBuffer;
-			}
-			bLastZWJ = false;
-		}
-	}
+	return GetJoinedCodePoints(&muiPos, puiBuffer, uiBufferLength);
 }
 
 

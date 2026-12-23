@@ -214,3 +214,62 @@ uint16 CUnicodeReader::MakeCodePointUint16FromBuffer(uint8* puiCodePointBuffer, 
 	return uiCodePoint;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// GetCodePointMulti for the readers of encodings that have a joiner.
+// puiPos is the reader's position, which must be before the text's end.
+//
+//////////////////////////////////////////////////////////////////////////
+size CUnicodeReader::GetJoinedCodePoints(size* puiPos, uint8* puiBuffer, size uiBufferLength)
+{
+	size	uiStartPos;
+	size	uiUsedBuffer;
+	size	uiBufferPos;
+	size	uiNextPos;
+	size	uiCodePointLength;
+	uint32	c32;
+	bool	bLastZWJ;
+
+	uiStartPos = *puiPos;
+	uiUsedBuffer = 0;
+	uiBufferPos = 0;
+	bLastZWJ = true;
+	for (;;)
+	{
+		uiNextPos = *puiPos;
+		c32 = GetCodePointUint32();
+		if (bLastZWJ)
+		{
+			if (IsError(c32) || (c32 == UNICODE_ZWJ))
+			{
+				*puiPos = uiStartPos;
+				return muiError;
+			}
+
+			uiCodePointLength = GetUnicodeCodePointLength(c32);
+			uiBufferPos = AppendCodePoint(c32, uiCodePointLength, puiBuffer, uiBufferPos, uiBufferLength);
+			uiUsedBuffer += uiCodePointLength;
+			bLastZWJ = false;
+		}
+		else if (c32 == UNICODE_ZWJ)
+		{
+			uiBufferPos = AppendCodePoint((uint16)0, 1, puiBuffer, uiBufferPos, uiBufferLength);
+			uiUsedBuffer += 1;
+			bLastZWJ = true;
+		}
+		else
+		{
+			//Not joined to what was read.  What isn't valid here only ends it, as in PeekUTFBytes.
+			if (uiBufferLength < uiUsedBuffer)
+			{
+				*puiPos = uiStartPos;
+				return muiError;
+			}
+			*puiPos = uiNextPos;
+			AppendCodePoint((uint16)0, 1, puiBuffer, uiBufferPos, uiBufferLength);  //Append a final trailing 0 if possible but don't include it in the buffer size.
+			return uiUsedBuffer;
+		}
+	}
+}
+

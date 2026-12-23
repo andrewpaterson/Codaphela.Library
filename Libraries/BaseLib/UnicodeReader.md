@@ -83,6 +83,16 @@ one at a time with GetCodePointUint32, up to where PeekUTFBytes says the charact
   that isn't valid there or a buffer that is too small, the position not moved, though some of the buffer may have
   been written.
 
+### [`CUnicodeReader::GetJoinedCodePoints`]
+
+Is GetCodePointMulti for a reader of an encoding that has a zero width joiner: [`CUTF8::GetCodePointMulti`] and
+[`CUTF16::GetCodePointMulti`] call it.  It takes code points with GetCodePointUint32 for as long as a joiner is
+between them, and leaves the position after the last.  What comes after it ends the character, valid or not.
+
+- `puiPos`: the reader's own position, put back if it fails.  It must be before the end of the text: the reader
+  answers 0 there itself.
+- Returns: what GetCodePointMulti does.
+
 ### [`CUnicodeReader::GetCurrentData`]
 
 Returns a pointer to the text at the position: the next byte or unit to be read.

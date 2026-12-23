@@ -81,7 +81,7 @@ Returns the position, in bytes from the text's start.
 ### [`CUTF8::GetUTF8ElementLength`]
 
 Works out what is at the position without moving: how many bytes the code point there takes, 1 to 4 (ReadCodePoint).
-GetCodePointMulti and PeekUTFBytes go through the text with it.
+PeekUTFBytes goes through the text with it.
 
 - Returns: the length; 0 at the end of the text; 0x200D ([`UNICODE_ZWJ`]) if it is a zero width joiner, which is three
   bytes; the error value if it isn't valid.
