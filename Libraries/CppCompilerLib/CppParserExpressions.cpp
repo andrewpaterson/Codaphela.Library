@@ -892,9 +892,24 @@ CCPPSyntaxExpression* CCPPParser::ParsePrimaryExpression(CCPPSyntax* pcParent)
 			return pcTypeid;
 
 		case CT_typename:
-			pcType = ParseTypeId(pcParent);
-			if (!pcType)
+			//typename T::X(a), typename T::X() and typename T::X{a}: the typename-specifier alone is the type, and
+			//what follows it is the object's initialiser, never a declarator (typename T::X() is no function type
+			//here).  [expr.type.conv] 1
+			pcType = mpcMemory->Create<CCPPSyntaxTypeId>(pcParent);
+			pcType->miFirstToken = CurrentToken();
+			pcType->mpcSpecifiers = mpcMemory->Create<CCPPSyntaxDeclSpecifiers>(pcType);
+			pcType->mpcSpecifiers->miFirstToken = CurrentToken();
+			pcType->mpcSpecifiers->mpcType = ParseTypenameSpecifier(pcType->mpcSpecifiers);
+			if (!pcType->mpcSpecifiers->mpcType)
 			{
+				return NULL;
+			}
+			pcType->mpcSpecifiers->macpSpecifiers.Add(pcType->mpcSpecifiers->mpcType);
+			pcType->mpcSpecifiers->miLastToken = PreviousToken();
+			pcType->miLastToken = PreviousToken();
+			if (!Is(CT_OpenRoundBracket) && !Is(CT_OpenCurlyBracket))
+			{
+				Error("Expected '(' or '{' after the type.");
 				return NULL;
 			}
 			return ParseConstructExpression(pcParent, pcType);

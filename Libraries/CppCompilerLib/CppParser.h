@@ -145,6 +145,7 @@ protected:
 	int						miTemplateArguments;	//Template arguments being parsed, nested; while above 0 each one's
 	CHashMapLongTemplate<bool>	mcTypeIdArguments;		//decision (type-id or not) is kept by its first token.
 	CHashMapLongTemplate<CCPPSyntaxTemplateDeclaration*>	mcFirstClassTemplates;	//Each class template's first declaration, by its symbol (CheckDefaultsOnce).
+	CArrayScopes			mapcSpecialisationScopes;	//The members of each partial and explicit specialisation of a class template: its template's symbol owns it (SpecialisationType).
 	bool					mbNoGreater;			//In a template argument list, where '>' ends the argument.
 	bool					mbLambdaDeclarator;		//A lambda's parameters are being read: mutable is one of their qualifiers.
 	bool					mbMemberName;			//The name after . or ->, which is a member of a type the parser doesn't know.
@@ -333,6 +334,7 @@ protected:
 	bool							IsTypeIdArgument(void);
 	bool							IsNameStart(void);
 	CCPPSymbol*						LookupNameAhead(int* piLength);
+	CCPPSymbol*						SpecialisationType(CCPPSyntaxNameComponent* pcQualifier, int64 lliName);
 	bool							IsTypeNameAhead(void);
 	bool							IsUnderlyingTypeAhead(void);
 

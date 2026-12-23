@@ -822,6 +822,10 @@ SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers,
 		else if (pcType->GetKind() == CPPS_NamedTypeSpecifier)
 		{
 			pcName = ((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName;
+			if (!mpcUnit->GetNames()->CheckSpecialisationMember(pcName, pcNode))
+			{
+				return NULL;
+			}
 			pcMember = mpcUnit->GetNames()->QualifiedMember(pcName, CPPSK_Typedef, pcNode, &pcMemberClass);
 			mpcUnit->GetBinder()->CheckTypeName(pcMember ? pcMember : pcName->mpcSymbol, pcName);
 			mpcUnit->GetAttributes()->WarnDeprecatedSymbol(pcMember ? pcMember : pcName->mpcSymbol, pcName);

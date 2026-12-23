@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B27, B29-B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B28 and B33-B36 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B28 and B33-B36 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33-B37 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B33-B37 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1019,7 +1019,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       default argument the namespace's gave is valid ([dcl.fct.default] 4) and stays taken
       (CCPPFunctionDeclarer::mbInBlock).  Cases: the six OverOperator...DeclaredOnly and
       OverLiteralDeclaredOnlyRefused (Clause13), the five DclDefaultArgument... (Clause08).
-  28. Not built (added 2026-12-22, the user's standing rule; found building B22, and older than it): valid code
+  28. Built 2026-12-23 but for the last case of b, which is item 37 (I asked: "Carry on with the rest of B when
+      you're done"; added 2026-12-22, the user's standing rule; found building B22, and older than it): valid code
       refused.  A member type that only a partial or explicit specialisation declares isn't known as a type where it
       is named through an instance of the specialisation, as the parser looks the name up in the primary template
       (CCPPScope's members of the template's symbol) and never in a specialisation.  With
@@ -1045,6 +1046,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            with typename still taken; a name the primary declares as a value and the specialisation as a type.
         c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
+      Built: the parser needn't know which specialisation the arguments choose to read the name, only that it
+      is a type, so the question isn't put off and the instantiator isn't asked at parse time.  Each partial
+      and explicit specialisation's member scope is kept (CCPPParser::mapcSpecialisationScopes), and a name the
+      class template's scope hasn't is the first type of that name one of them declares
+      (CCPPParser::SpecialisationType), through a typedef of an instance too (AP::In).  Where the type is used
+      the instance is asked for its member of the name (CCPPNames::CheckSpecialisationMember), which also
+      closed an older hole: B<long>::In, where template<> struct B<long> declares no In and the class template
+      does, was accepted.  typename A<char*>::In() and every typename T::X() failed apart from this: the
+      expression's type was read as a type-id, so () was a function's declarator; it is the typename-specifier
+      alone now.  Cases: TempSpecialisationMemberType, TempSpecialisationMemberTypeInTemplate, the five
+      ...MissingRefused and ...LacksMember...Refused, TempTypenameConstructsObject (Clause14c).  Left: item 37.
   29. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
       standing rule; found building B16): the IDE's check
       ([`CCPPCheck`]) doesn't check a default member initialiser.  A build does, where a constructor makes the
@@ -1189,6 +1201,21 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            namespace's (the class's is meant).
         c. classes.md's item under "Where the compiler differs" taken out; the whole TestCppCompilerLib, the 65
            suites, the IDE's checker over the solutions.
+  37. Not built (added 2026-12-23, the user's standing rule; left by B28): valid code refused.  A name the class
+      template declares as something that is no type and a specialisation declares as a type is read as the
+      class template's, so it is no type without typename.  g++ 13 gives 6 (tried):
+          template<class U> struct B { static int X; };
+          template<class U> int B<U>::X = 1;
+          template<> struct B<long> { struct X { int v; }; };
+          int main() { B<long>::X x; x.v = 5; return x.v + B<int>::X; }     // "Expected ';'"
+      typename B<long>::X x; is taken.
+        a. The parser can't choose the specialisation (it has no types).  Where such a name is followed by what
+           only a declaration can be followed by (a declarator's name, as here), and a specialisation declares
+           a type of the name, read it as the type; CCPPNames::CheckSpecialisationMember already asks the
+           instance where it is used.
+        b. Cases: the program above, g++ checked; B<int>::X as a value still a value.
+        c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
+           IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

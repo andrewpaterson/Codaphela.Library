@@ -45,6 +45,7 @@ void CCPPParser::Init(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree)
 	miTemplateArguments = 0;
 	mcTypeIdArguments.Init();
 	mcFirstClassTemplates.Init();
+	mapcSpecialisationScopes.Init();
 	mbNoGreater = false;
 	mbLambdaDeclarator = false;
 	mbMemberName = false;
@@ -87,6 +88,7 @@ void CCPPParser::Kill(void)
 {
 	mcTypeIdArguments.Kill();
 	mcFirstClassTemplates.Kill();
+	mapcSpecialisationScopes.Kill();
 	maiPacks.Kill();
 	macDeferred.Kill();
 	maiGotos.Kill();

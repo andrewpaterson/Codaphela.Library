@@ -160,6 +160,10 @@ CCPPSyntaxName* CCPPParser::ParseName(CCPPSyntax* pcParent, bool bDeclaration, C
 			else if (pcScope)
 			{
 				pcSymbol = pcScope->FindMember(lliName, eLookup);
+				if (!pcSymbol && !bDeclaration && (pcName->macpComponents.NumElements() > 0))
+				{
+					pcSymbol = SpecialisationType((CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(pcName->macpComponents.NumElements() - 1), lliName);
+				}
 			}
 			else
 			{
@@ -575,6 +579,46 @@ CCPPSymbol* CCPPParser::LookupNameAhead(int* piLength)
 	}
 	EndTentative(&sTentative, true);
 	return pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A<char*>::In, where the class template A declares no In: the type of
+// that name that a partial or explicit specialisation of A declares, the
+// first that does, or NULL.  Which specialisation the arguments choose
+// isn't known here (their types aren't), and needn't be to parse the
+// name: that it is a type is, and the member is found in the instance by
+// its name where it is used.  [temp.class.spec.mfunc], [temp.res] 3
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPParser::SpecialisationType(CCPPSyntaxNameComponent* pcQualifier, int64 lliName)
+{
+	CCPPScope*	pcScope;
+	CCPPSymbol*	pcSymbol;
+	CCPPSymbol*	pcTemplate;
+	size		i;
+
+	//The template the qualifier names: A<char*>, A in one of its own specialisations, or a typedef of an instance.
+	pcTemplate = pcQualifier->mpcSymbol;
+	if (pcTemplate && !pcTemplate->IsTemplate())
+	{
+		pcTemplate = pcTemplate->mpcMembers ? pcTemplate->mpcMembers->mpcOwner : NULL;
+	}
+	if (!pcTemplate || !pcTemplate->IsTemplate())
+	{
+		return NULL;
+	}
+	for (i = 0; i < mapcSpecialisationScopes.NumElements(); i++)
+	{
+		pcScope = mapcSpecialisationScopes.GetPtr(i);
+		pcSymbol = (pcScope->mpcOwner == pcTemplate) ? pcScope->FindMember(lliName, CPPL_Type) : NULL;
+		if (pcSymbol && pcSymbol->IsType())
+		{
+			return pcSymbol;
+		}
+	}
+	return NULL;
 }
 
 

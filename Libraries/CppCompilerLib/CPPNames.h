@@ -72,6 +72,7 @@ public:
 	bool			HasOperator(CCPPClass* pcClass, int64 lliName, size uiArguments);
 	bool			IsAmbiguousInBases(CCPPClass* pcClass, int64 lliName);
 	bool			CheckBaseMemberName(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
+	bool			CheckSpecialisationMember(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 
 protected:
 	CCPPClass*		MemberClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSyntax* pcNode);

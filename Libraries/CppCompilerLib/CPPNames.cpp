@@ -907,3 +907,47 @@ bool CCPPNames::CheckBaseMemberName(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
 	}
 	return !IsAmbiguousInBases(pcClass, pcSymbol->mlliName) || mpcDiagnostics->Error(pcNode, "The name is a member of more than one of the class's bases");
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A<int>::In, where the parser found In in the class template A or in a
+// partial or explicit specialisation of it (CCPPParser::SpecialisationType):
+// it didn't know which of them the arguments choose, so the class the
+// qualifiers name may have no such type.  An error (and false) if it is
+// known and hasn't: the name is then no type at all.
+// [temp.class.spec.mfunc] 1, [temp.expl.spec] 4, [class.qual] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPNames::CheckSpecialisationMember(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
+{
+	CCPPSymbol*	pcSymbol;
+	CCPPScope*	pcScope;
+	CCPPClass*	pcClass;
+	CCPPClass*	pcDeclaring;
+	int64		lliName;
+
+	pcSymbol = pcName->mpcSymbol;
+	pcScope = (pcSymbol && pcName->GetQualifier()) ? pcSymbol->mpcScope : NULL;
+	if (!pcScope || (pcScope->meKind != CPPSC_Class) || !pcScope->mpcOwner || !pcScope->mpcOwner->IsTemplate())
+	{
+		return true;
+	}
+	if (pcSymbol->IsTemplate() || pcName->GetLast()->mbTemplateArguments)
+	{
+		//A member class template, Outer<char>::Pair<long>: its instance is found by its own arguments.
+		return true;
+	}
+	pcClass = QualifyingClass(pcName, pcNode);
+	if (!pcClass || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode))
+	{
+		return true;
+	}
+	lliName = mpcUnit->GetComponentName(pcName->GetLast());
+	if (pcClass->FindMemberSymbol(lliName, CPPSK_Class, &pcDeclaring) || pcClass->FindMemberSymbol(lliName, CPPSK_Typedef, &pcDeclaring) || pcClass->FindMemberSymbol(lliName, CPPSK_Enum, &pcDeclaring))
+	{
+		return true;
+	}
+	return mpcDiagnostics->Error(pcNode, "The class has no member type of that name");
+}
+

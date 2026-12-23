@@ -577,13 +577,36 @@ specialised" `#!case TempPartialSpecialisationAmbiguousRefused`.
 <!-- tests TempPartialSpecialisationMembers TempPartialSpecialisationNoPrimaryMemberRefused
 TempSpecialisationOfAnyTemplateDefinedOutside TempSpecialisationOfPackMemberDefinedOutside
 TempSpecialisationStaticDefinedOutside TempSpecialisationMemberClassFunctionDefinedOutside
-TempSpecialisationMembersOfPackDefinedOutside TempSpecialisationMemberOtherParameterNames -->
+TempSpecialisationMembersOfPackDefinedOutside TempSpecialisationMemberOtherParameterNames
+TempSpecialisationMemberType TempSpecialisationMemberTypeInTemplate
+TempSpecialisationMemberTypeMissingRefused TempSpecialisationMemberTypedefMissingRefused
+TempSpecialisationMemberEnumMissingRefused TempExplicitSpecialisationLacksMemberClassRefused
+TempExplicitSpecialisationLacksMemberTypedefRefused -->
 
 A partial specialisation is a class template of its own: its members are the ones it declares,
 none of the primary template's, and one defined outside it has its parameter list,
 `template<class T> int A<T*>::G() { ... }` ([temp.class.spec.mfunc] p1,
 `#!case TempPartialSpecialisationMembers`).  Calling a primary template's member on an instance
 that uses the specialisation is refused `#!case TempPartialSpecialisationNoPrimaryMemberRefused`.
+
+A member type that only a specialisation declares is a type where it is named through an
+instance, with no `typename`: with `template<class T> struct A { };` and
+`template<class T> struct A<T*> { struct In { }; };`, `A<char*>::In i;`, `sizeof(A<char*>::In)`
+and `A<char*>::In()` are taken, and so are a typedef and an enumeration, an explicit
+specialisation's, and the name through a typedef of the instance
+(`#!case TempSpecialisationMemberType`); in a template too, where the instance doesn't depend on
+a parameter (`#!case TempSpecialisationMemberTypeInTemplate`).  The parser can't tell which
+specialisation the arguments choose, as it doesn't work out their types, so a name the class
+template doesn't declare is a type if any of its specialisations declares a type of that name
+([`CCPPParser::SpecialisationType`]), and where the type is used the instance is asked for its
+member of the name ([`CCPPNames::CheckSpecialisationMember`]).  An instance without one is
+refused: the class template's own instance named for the partial specialisation's class, typedef
+or enumeration (`#!case TempSpecialisationMemberTypeMissingRefused`,
+`#!case TempSpecialisationMemberTypedefMissingRefused`,
+`#!case TempSpecialisationMemberEnumMissingRefused`), and an explicit specialisation named for a
+member type of the class template that it doesn't declare ([temp.expl.spec] p4,
+`#!case TempExplicitSpecialisationLacksMemberClassRefused`,
+`#!case TempExplicitSpecialisationLacksMemberTypedefRefused`).
 
 A member defined outside belongs to the primary template when the class's arguments are the
 declaration's parameters in order and the primary has as many, a pack where they have one; else to the
@@ -715,7 +738,8 @@ template is defined; a dependent one is looked up again where the template is in
 
 ### typename
 
-<!-- tests TempResTypename TempResTypenameRequiredRefused DependentTypename -->
+<!-- tests TempResTypename TempResTypenameRequiredRefused DependentTypename
+TempTypenameConstructsObject -->
 
 A qualified name whose qualifier depends on a parameter isn't taken as a type unless `typename`
 is written before it: `T::I x = 1;` is refused, as `T::I` is taken as a value
@@ -724,6 +748,10 @@ is written before it: `T::I x = 1;` is refused, as `T::I` is taken as a value
 be: a base, a constructor's initialiser of a base ([temp.res] p5), nor for a member of the current
 instantiation, `A::Type` in `A`'s own members ([temp.dep.type] p1).  It may be written outside a
 template too, `typename S::I i = 8;` `#!case TempResTypename`.
+
+In an expression `typename T::X` begins an object of the type: `typename T::X()`,
+`typename T::X(a)` and `typename T::X{a}`, the parentheses being the object's initialiser and
+never a function's declarator ([expr.type.conv] p1, `#!case TempTypenameConstructsObject`).
 
 ### Locally declared names
 
@@ -1286,13 +1314,11 @@ It refuses these, which C++14 takes:
   `template<class T> int F(T t, struct E* e);` and `template<class T> int F(T t, E* e) { ... }`,
   or `N::E*` and, after `using N::E;`, `E*`: they are taken for two templates, and a call is "ambiguous"
   ([temp.over.link] p5, p6; tried).  `const E*` and `E const*` are one.
-- A member type that only a specialisation declares, named without `typename` where a type is
-  wanted: with `template<class T> struct A { };` and `template<class T> struct A<T*> { struct In
-  { }; };`, `A<char*>::In i;` is refused, "Expected ';'", and so are `sizeof(A<char*>::In)` and
-  `A<char*>::In()`, as the parser looks `In` up in the primary template.  `typename A<char*>::In
-  i;` is taken, and so is the name where the primary template declares an `In` too; a function, an
-  enumerator or a static data member of the specialisation, and the type as a base class, need
-  neither (tried).  `typename A<char*>::In()` as an expression is refused as well.
+- A member type of a specialisation whose name the class template declares as something that is
+  no type, named without `typename`: with `template<class U> struct B { static int X; };` and
+  `template<> struct B<long> { struct X { }; };`, `B<long>::X x;` is refused, "Expected ';'", as
+  the parser finds the class template's `X` ([temp.expl.spec] p4; tried).  `typename B<long>::X
+  x;` is taken.
 
 It gives a wrong answer here:
 

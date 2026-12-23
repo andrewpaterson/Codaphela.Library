@@ -259,6 +259,11 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, b
 		}
 		//The injected class name.  [class] 2
 		pcClass->mpcScope->AddAlias(pcSymbol->mlliName, pcSymbol, -1);
+		if (!bSimple && pcComponent && pcComponent->mbTemplateArguments && pcSymbol->IsTemplate())
+		{
+			//A specialisation's members, which a name through an instance of it may be one of (SpecialisationType).
+			mapcSpecialisationScopes.Add(pcClass->mpcScope);
+		}
 	}
 	if (bTemplate || mpcScope->IsDependent())
 	{
