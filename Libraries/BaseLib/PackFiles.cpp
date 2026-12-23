@@ -37,6 +37,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 bool CPackFiles::Init(CAbstractFile* pcFile, EPackFileMode eMode)
 {
+	bool	bResult;
+
 	mcFile.Init(pcFile);
 	meMode = eMode;
 	mpsLastAccessed = NULL;
@@ -44,18 +46,30 @@ bool CPackFiles::Init(CAbstractFile* pcFile, EPackFileMode eMode)
 	miNodes = 0;
 	miNextNodesPtr = 0;
 	mcNames.Init();
+	maReads.Init();
 	if (eMode == PFM_Write)
 	{
-		return BeginWrite();
+		bResult = BeginWrite();
 	}
 	else if (eMode == PFM_Read)
 	{
-		return BeginRead();
+		bResult = BeginRead();
 	}
 	else
 	{
-		return false;
+		bResult = false;
 	}
+
+	if (!bResult)
+	{
+		//Nothing is written to a file that couldn't be begun.
+		if (mcFile.IsOpen())
+		{
+			mcFile.Close();
+		}
+		Release();
+	}
+	return bResult;
 }
 
 
@@ -65,17 +79,54 @@ bool CPackFiles::Init(CAbstractFile* pcFile, EPackFileMode eMode)
 //////////////////////////////////////////////////////////////////////////
 void CPackFiles::Kill(void)
 {
+	Close();
+	if (meMode != PFM_None)
+	{
+		Release();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Finishes the pack, writing its names if it is being written, and closes
+// its file.  False if they can't be written, the file can't be closed or
+// the pack isn't open.  Kill does it if this isn't called, but can't say
+// that it failed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPackFiles::Close(void)
+{
+	bool	bResult;
+
 	if (meMode == PFM_Read)
 	{
-		EndRead();
+		bResult = EndRead();
 	}
 	else if (meMode == PFM_Write)
 	{
-		EndWrite();
+		bResult = EndWrite();
 	}
+	else
+	{
+		return false;
+	}
+	meMode = PFM_Closed;
+	return bResult;
+}
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Frees all it holds, its file closed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPackFiles::Release(void)
+{
+	maReads.Kill();
 	mcFile.Kill();
 	mcNames.Kill();
+	meMode = PFM_None;
 }
 
 
@@ -552,8 +603,6 @@ CFileNodePackFileNode* CPackFiles::AddFile(const char* szFullName)
 //////////////////////////////////////////////////////////////////////////
 bool CPackFiles::BeginRead(void)
 {
-	maReads.Init();
-
 	ReturnOnFalse(mcFile.Open(EFM_Read));
 
 	ReturnOnFalse(ReadHeader());
@@ -589,11 +638,7 @@ bool CPackFiles::BeginWrite(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPackFiles::EndRead(void)
-{
-	maReads.Kill();
-	return mcFile.Close();
-}
+bool CPackFiles::EndRead(void) { return mcFile.Close(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -602,8 +647,11 @@ bool CPackFiles::EndRead(void)
 //////////////////////////////////////////////////////////////////////////
 bool CPackFiles::EndWrite(void)
 {
-	ReturnOnFalse(WriteNodes());
-	return mcFile.Close();
+	bool	bResult;
+
+	bResult = WriteNodes();
+	bResult &= mcFile.Close();
+	return bResult;
 }
 
 

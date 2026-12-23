@@ -4,6 +4,7 @@
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/Logger.h"
 #include "TestLib/Assert.h"
 #include "TestPackFile.h"
 #ifdef REBUILD_TEST_PACK_FILES
@@ -310,6 +311,156 @@ void TestPackFileGetFiles(void)
 }
 
 
+//A file in memory whose writes can be told to fail, and that says whether it was still open when it was killed.
+class CTestPackFileMemory : public CMemoryFile
+{
+public:
+	bool	mbFailWrites;
+	bool	mbOpenAtKill;
+
+	void Init(void* pvInitialMem, lsize iInitialLength)
+	{
+		CMemoryFile::Init(pvInitialMem, iInitialLength);
+		InitTest();
+	}
+
+	void Init(void)
+	{
+		CMemoryFile::Init();
+		InitTest();
+	}
+
+	void InitTest(void)
+	{
+		mbBasicFileMustFree = false;
+		mbFailWrites = false;
+		mbOpenAtKill = false;
+	}
+
+	void Kill(void) override
+	{
+		mbOpenAtKill = IsOpen();
+		CMemoryFile::Kill();
+	}
+
+	lsize Write(const void* pvBuffer, lsize iSize, lsize iCount) override
+	{
+		if (mbFailWrites)
+		{
+			return 0;
+		}
+		return CMemoryFile::Write(pvBuffer, iSize, iCount);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pack whose Init fails has closed its file and holds nothing: Kill
+// after it does nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileInitFails(void)
+{
+	CTestPackFileMemory	cFile;
+	CPackFiles			cPackFiles;
+	char				szJunk[] = "This isn't a pack file, and is longer than a pack file's header is.";
+	SLogConfig			sLogConfig;
+
+	sLogConfig = gcLogger.SetSilent();
+
+	cFile.Init(szJunk, sizeof(szJunk));
+	AssertFalse(cPackFiles.Init(&cFile, PFM_Read));
+	AssertFalse(cFile.IsOpen());
+	AssertFalse(cPackFiles.IsReadMode());
+	AssertFalse(cPackFiles.Close());
+	cPackFiles.Kill();
+	cFile.Kill();
+
+	//Opened for writing, the file has bytes already, which aren't a header.  Nothing is written to it.
+	cFile.Init(szJunk, sizeof(szJunk));
+	AssertFalse(cPackFiles.Init(&cFile, PFM_Write));
+	AssertFalse(cFile.IsOpen());
+	AssertFalse(cPackFiles.IsWriteMode());
+	AssertNull(cPackFiles.WriteOpen("File.txt"));
+	cPackFiles.Kill();
+	AssertString("This isn't a pack file, and is longer than a pack file's header is.", szJunk);
+	cFile.Kill();
+
+	//The header can't be written.
+	cFile.Init();
+	cFile.mbFailWrites = true;
+	AssertFalse(cPackFiles.Init(&cFile, PFM_Write));
+	AssertFalse(cFile.IsOpen());
+	cPackFiles.Kill();
+	cFile.Kill();
+
+	gcLogger.SetConfig(&sLogConfig);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Close says whether the names were written; Kill after it writes nothing
+// more.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileClose(void)
+{
+	CTestPackFileMemory	cFile;
+	CPackFiles			cPackFiles;
+	CPackFile*			pcPackFile;
+	CFileBasic			cBasic;
+	lsize				uiSize;
+	char				c;
+
+	cFile.Init();
+	AssertTrue(cPackFiles.Init(&cFile, PFM_Write));
+	pcPackFile = cPackFiles.WriteOpen("File1.txt");
+	AssertNotNull(pcPackFile);
+	cBasic.Init(pcPackFile);
+	AssertTrue(cBasic.WriteChar('A'));
+	AssertTrue(cBasic.Close());
+	cBasic.Kill();
+	AssertTrue(cPackFiles.Close());
+	AssertFalse(cFile.IsOpen());
+	AssertFalse(cPackFiles.IsWriteMode());
+	AssertNull(cPackFiles.WriteOpen("File2.txt"));
+	uiSize = cFile.GetBufferSize();
+	AssertFalse(cPackFiles.Close());
+	cPackFiles.Kill();
+	AssertLSize(uiSize, cFile.GetBufferSize());
+
+	AssertTrue(cPackFiles.Init(&cFile, PFM_Read));
+	pcPackFile = cPackFiles.ReadOpen("File1.txt");
+	AssertNotNull(pcPackFile);
+	cBasic.Init(pcPackFile);
+	AssertTrue(cBasic.ReadChar(&c));
+	AssertChar('A', c);
+	AssertTrue(cBasic.Close());
+	cBasic.Kill();
+	AssertTrue(cPackFiles.Close());
+	cPackFiles.Kill();
+	cFile.Kill();
+
+	//The names can't be written: Close says so, and still closes the file.
+	cFile.Init();
+	AssertTrue(cPackFiles.Init(&cFile, PFM_Write));
+	pcPackFile = cPackFiles.WriteOpen("File1.txt");
+	AssertNotNull(pcPackFile);
+	cBasic.Init(pcPackFile);
+	AssertTrue(cBasic.WriteChar('A'));
+	AssertTrue(cBasic.Close());
+	cBasic.Kill();
+	cFile.mbFailWrites = true;
+	AssertFalse(cPackFiles.Close());
+	AssertFalse(cFile.IsOpen());
+	cPackFiles.Kill();
+	cFile.Kill();
+	AssertFalse(cFile.mbOpenAtKill);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -325,6 +476,8 @@ void TestPackFile(void)
 	TestPackFileAdd();
 	TestPackFileGetFiles();
 	TestPackFileIterate();
+	TestPackFileInitFails();
+	TestPackFileClose();
 
 	MemoryKill();
 	TestStatistics();

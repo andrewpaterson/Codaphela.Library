@@ -27,9 +27,13 @@ bool CPackFilePacker::Pack(const char* szDestPakFile, const char* szSourceDirect
 
 	szPackFilename.Kill();
 
-	cPackFiles.Init(pcDiskFile, PFM_Write);
-	bResult = cPackFiles.AddDirectory(szSourceDirectory, szPackDirectory);
-	cPackFiles.Kill();
+	bResult = cPackFiles.Init(pcDiskFile, PFM_Write);
+	if (bResult)
+	{
+		bResult = cPackFiles.AddDirectory(szSourceDirectory, szPackDirectory);
+		bResult &= cPackFiles.Close();
+		cPackFiles.Kill();
+	}
 
 	bResult = FixBool(bResult);
 	if (!bResult)
@@ -60,14 +64,17 @@ bool CPackFilePacker::Unpack(const char* szSourcePakFile, const char* szDestDire
 
 	if (cFileUtil.Exists(pcDiskFile->mszFilename.Text()))
 	{
-		if (bRemoveDestDir)
+		bResult = cPackFiles.Init(pcDiskFile, PFM_Read);
+		if (bResult)
 		{
-			cFileUtil.RemoveDir(szDestDirectory);
-		}
+			if (bRemoveDestDir)
+			{
+				cFileUtil.RemoveDir(szDestDirectory);
+			}
 
-		cPackFiles.Init(pcDiskFile, PFM_Read);
-		bResult = cPackFiles.Unpack(szDestDirectory);
-		cPackFiles.Kill();
+			bResult = cPackFiles.Unpack(szDestDirectory);
+			cPackFiles.Kill();
+		}
 
 		if (!bResult)
 		{
@@ -152,7 +159,10 @@ bool CPackFilePacker::List(char* szSourcePakFile, CChars* pszDest)
 
 	if (cFileUtil.Exists(pcDiskFile->mszFilename.Text()))
 	{
-		cPackFiles.Init(pcDiskFile, PFM_Read);
+		if (!cPackFiles.Init(pcDiskFile, PFM_Read))
+		{
+			return gcLogger.Error2(__METHOD__, " [", StringToString(szSourcePakFile), "] isn't a pack file.", NULL);
+		}
 		List(&cPackFiles, pszDest);
 		cPackFiles.Kill();
 		return true;

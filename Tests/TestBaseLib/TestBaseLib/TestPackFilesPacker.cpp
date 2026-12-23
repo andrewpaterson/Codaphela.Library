@@ -1,5 +1,6 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/Logger.h"
 #include "BaseLib/PackFilePacker.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
@@ -50,6 +51,41 @@ void TestPackFilesPackerSimple(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file that isn't a pack is neither unpacked nor listed, and the folder
+// it was to replace is kept; a pack that can't be written fails.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFilesPackerFails(void)
+{
+	CFileUtil			cFileUtil;
+	CPackFilePacker		cPacker;
+	CChars				szList;
+	SLogConfig			sLogConfig;
+	char				szNotPack[] = "Input" _FS_ "Game1" _FS_ "PAK" _FS_ "Cheese" _FS_ "Scream.txt";
+
+	cFileUtil.RemoveDir("Output" _FS_ "PackerFails");
+	cFileUtil.MakeDir("Output" _FS_ "PackerFails");
+	cFileUtil.MakeDir("Output" _FS_ "PackerFails" _FS_ "Folder");
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cPacker.Unpack(szNotPack, "Output" _FS_ "PackerFails" _FS_ "Folder", true));
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "PackerFails" _FS_ "Folder"));
+
+	szList.Init();
+	AssertFalse(cPacker.List(szNotPack, &szList));
+	AssertTrue(szList.Empty());
+	szList.Kill();
+
+	//There is a folder where the pack is to go.
+	AssertFalse(cPacker.Pack("Output" _FS_ "PackerFails" _FS_ "Folder", "Input" _FS_ "Game1" _FS_ "PAK" _FS_ "Cheese"));
+	gcLogger.SetConfig(&sLogConfig);
+
+	cFileUtil.RemoveDir("Output" _FS_ "PackerFails");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPackFilesPacker(void)
@@ -58,6 +94,7 @@ void TestPackFilesPacker(void)
 	MemoryInit();
 
 	TestPackFilesPackerSimple();
+	TestPackFilesPackerFails();
 
 	MemoryKill();
 	TestStatistics();

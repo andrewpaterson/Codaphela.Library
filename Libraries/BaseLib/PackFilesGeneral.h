@@ -9,6 +9,8 @@ enum EPackFileMode
 {
 	PFM_Read,
 	PFM_Write,
+	PFM_Closed,		//Its file is closed, but not yet killed.
+	PFM_None,		//Killed, or its Init failed: it holds nothing.
 };
 
 

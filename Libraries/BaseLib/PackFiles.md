@@ -2,7 +2,7 @@
 
 A pack file: many files, each named by a path, kept in one file.  The file underneath is any [`CAbstractFile`]: a
 [`CDiskFile`] for a .PAK file on disk, or a [`CMemoryFile`].  Init opens it for reading (PFM_Read) or for writing
-(PFM_Write), and the pack stays in that mode until Kill.  The pack takes the file over: Kill kills it, and frees it
+(PFM_Write), and the pack stays in that mode until Close or Kill.  The pack takes the file over: Kill kills it, and frees it
 if it must be freed (mbBasicFileMustFree, which DiskFile and MemoryFile set).
 
 Its users:
@@ -16,7 +16,7 @@ Its users:
 A pack file holds, in order:
 
 1. A [`CFileHeader`] naming its writer, [`PACK_FILE_WRITER`] ("PACKED FILE"), and version, [`PACK_FILE_VERSION`].
-2. Eight bytes: where the names start.  They are 0 until the pack's names are written, when it is killed.
+2. Eight bytes: where the names start.  They are 0 until the pack's names are written, when it is closed.
 3. The files' bytes, one file after another, in the order they were written.
 4. The names: a four-byte count of files, then each file's path ([`CChars::WriteString`], without a leading '/'),
    its start and its size, eight bytes each ([`CPackFileNode::Save`]).  The files are written in the order of the
@@ -29,10 +29,11 @@ one block.
 A pack is written one file at a time.  WriteOpen adds a path to the name tree and returns a [`CPackFile`] open for
 writing; its bytes go at the end of what is written so far.  Closing it lets the next file be opened.  AddFile and
 AddDirectory copy files in from elsewhere.  A path already in the pack can't be written again, and nothing can be
-taken out or rewritten.  The names are written by Kill, so a pack that isn't killed can't be read.
+taken out or rewritten.  The names are written by Close, or by Kill if Close wasn't called, so a
+pack that is neither closed nor killed can't be read.
 
 Opening a file that already holds a pack for writing looks meant to add files to it: BeginWrite reads its names,
-and Kill writes only the names not written before ([`CPackFileNode::IsNameWritten`]).  It doesn't work.  ReadNodes
+and Close writes only the names not written before ([`CPackFileNode::IsNameWritten`]).  It doesn't work.  ReadNodes
 leaves the position just after the header, so the next file written goes over the first file's bytes; and the
 position WriteNodes writes for the new names, at the end of the old ones, lands on bytes the new files or names use.
 Nothing tests it, and [`CPackFilePacker::Pack`] deletes the file first.  Whether [`CAsm65Library::Write`] is ever
@@ -69,7 +70,8 @@ WriteNodes writes it.
 
 ### [`CPackFiles::meMode`]
 
-Whether the pack is open for reading (PFM_Read) or writing (PFM_Write).  Init sets it.
+Whether the pack is open for reading (PFM_Read) or writing (PFM_Write), closed (PFM_Closed), or holds nothing
+(PFM_None).  Init sets it, Close changes it, and Kill and an Init that fails end it.
 
 ### [`CPackFiles::miNodes`]
 
@@ -103,20 +105,33 @@ Initialises the pack over pcFile with no names, then opens it: for reading, it r
 (BeginRead); for writing, it writes a header to an empty file, or reads the header and names of one that has bytes
 already (BeginWrite).
 
-When it fails it undoes nothing: the file may be open and some names read.  Kill frees them.
+When it fails it closes the file, writing nothing more to it, and frees all the pack holds, killing pcFile as Kill
+does.  Kill may be called after that and does nothing.
 
 - `eMode`: PFM_Read or PFM_Write.
 - Returns: false if the file can't be opened, or its header or names can't be read; reading a pack that was never
-  killed fails here, since its names' position is 0.
+  closed fails here, since its names' position is 0.
 
 ### [`CPackFiles::Kill`]
 
-Finishes the pack and frees it.  For a pack being written it writes the names not written yet and closes the file
-(EndWrite); for one being read it frees the read positions and closes the file (EndRead).  Then it kills the file
-underneath, freeing it if it must be freed, and frees the name tree.
+Finishes the pack, if Close hasn't, and frees it: it kills the file underneath, freeing it if it must be freed, and
+frees the read positions and the name tree.  It can't say that the names weren't written; code that writes a pack
+calls Close first.
 
-A [`CPackFile`] still open isn't closed or freed: its owner does that.  If the names can't be written, the file is
-left open and [`CFileBasic::Kill`] logs an error for it.
+A [`CPackFile`] still open isn't closed or freed: its owner does that.
+
+### [`CPackFiles::Close`]
+
+The public Close finishes the pack and closes its file.  For a pack being written it writes the names not written yet
+first (EndWrite), and closes the file even if they can't be written.  No file of the pack can be opened after it.
+The pack still has to be killed.
+
+- Returns: false if the names can't be written, the file can't be closed, or the pack isn't open.
+
+### [`CPackFiles::Release`]
+
+Frees the read positions and the name tree, and kills the file underneath, which is closed already.  Kill and an Init
+that fails call it.
 
 ### [`CPackFiles::IsWriteMode`]
 

@@ -53,6 +53,7 @@ protected:
 public:
 	bool					Init(CAbstractFile* pcFile, EPackFileMode eMode);
 	void					Kill(void);
+	bool					Close(void);
 
 	bool					IsWriteMode(void) const;
 	bool					IsReadMode(void) const;
@@ -75,6 +76,7 @@ public:
 	const char*				GetFilename(void) const;
 
 protected:
+	void					Release(void);
 	bool					BeginRead(void);
 	bool					BeginWrite(void);
 	bool					EndRead(void);
