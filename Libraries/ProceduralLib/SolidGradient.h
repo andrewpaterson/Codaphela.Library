@@ -41,10 +41,10 @@ enum ESolidRepeat
 };
 
 
-//A value that rises with distance from a plane, an axis or a point, in the texture's own units, once or again and again
-//(TexturePlan.txt, Operators).  Placed, scaled and through a CSolidRamp it's stripes, rings and fades.  It's the average over
-//the texel's width along the distance (exactly, as CSolidChecker's is), so a saw's edge is as soft as the texel is wide and
-//bands narrower than a texel are their mean.
+//A value that rises with distance from a plane, an axis or a point, in the texture's own units, once or again and again.
+//Placed, scaled and through a CSolidRamp it's stripes, rings and fades.  It's the average over the texel's width along
+//the distance (exactly, as CSolidChecker's is), so a saw's edge is as soft as the texel is wide and bands narrower than a
+//texel are their mean.
 class CSolidGradient : public CSolidTexture
 {
 CONSTRUCTABLE(CSolidGradient);

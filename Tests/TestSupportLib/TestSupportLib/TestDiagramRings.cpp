@@ -14,8 +14,8 @@
 #define TEST_DIAGRAM_RINGS_FONTS	"Input" _FS_ "Fonts"
 #define TEST_DIAGRAM_RINGS_FILE		"Input" _FS_ "Diagrams" _FS_ "Rings.txt"
 
-//The prototype's ring 2 lines crossing a box, a label or a line over its ten diagrams (DiagramPlan.txt C5,
-//2026-12-19): the layout may cross no more.
+//The prototype's ring 2 lines crossing a box, a label or a line over its ten diagrams (2026-12-19): the layout may cross
+//no more.
 #define TEST_DIAGRAM_RINGS_CROSSING	17
 
 

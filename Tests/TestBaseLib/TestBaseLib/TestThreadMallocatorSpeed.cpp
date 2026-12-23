@@ -25,8 +25,7 @@
 
 //How long CThreadMallocator takes beside malloc, in the ways allocators get used.  It asserts only that each ran;
 //set THREAD_MALLOCATOR_SPEED (to how many times longer to run, 1 or more) and it logs the nanoseconds each
-//operation took, which are the numbers in StandardLib/ThreadSafetyPlan.txt's allocator tables.  Measure a Release
-//build.
+//operation took (StandardLib's threads.md has what was measured).  Measure a Release build.
 
 #define TEST_THREAD_MALLOCATOR_SPEED_THREADS	12
 
@@ -277,11 +276,10 @@ static float TestMallocatorSpeedThreads(STestMallocatorSpeed* psMallocator, size
 }
 
 
-//The long run (ThreadSafetyPlan.txt step 30): whether an allocator holds more and more memory from the system as a
-//program runs for a long time, its block sizes changing.  Off unless THREAD_MALLOCATOR_LONG gives its minutes;
-//THREAD_MALLOCATOR_LONG_THREADS says how many threads (4 if not), and THREAD_MALLOCATOR_LONG_WITH=malloc runs it on
-//malloc instead of CThreadMallocator.  Run each allocator in a process of its own: the memory measured is the
-//process's resident memory.
+//The long run: whether an allocator holds more and more memory from the system as a program runs for a long time, its
+//block sizes changing.  Off unless THREAD_MALLOCATOR_LONG gives its minutes; THREAD_MALLOCATOR_LONG_THREADS says how many
+//threads (4 if not), and THREAD_MALLOCATOR_LONG_WITH=malloc runs it on malloc instead of CThreadMallocator.  Run each
+//allocator in a process of its own: the memory measured is the process's resident memory.
 //Each thread keeps TEST_THREAD_MALLOCATOR_LONG_LIVE blocks of its own and swaps blocks into slots shared by all
 //threads (so other threads free them), and ends after a while, a new thread taking its place.  The blocks' sizes rise
 //from 16 to 32 bytes up to 8 to 16 KB and back down, twice: a size's lists filled in one part of a cycle go unused in
@@ -581,7 +579,7 @@ static void TestThreadMallocatorLong(void)
 	gcLogger.Info2("Long run done: ", IntToString((int)(iOperations / 1000000)), " million swaps, most resident ", IntToString((int)(aiMostResident[0] >> 20)), " MB in the first cycle and ", IntToString((int)(aiMostResident[1] >> 20)), " MB in the second", NULL);
 	AssertTrue(aiMostResident[1] <= aiMostResident[0] + aiMostResident[0] / 4 + ((int64)16 << 20));
 
-	//An ended thread's arena is emptied (ThreadSafetyPlan.txt question 5): 3 minutes at 12 threads left 201 MB
+	//An ended thread's arena is emptied: 3 minutes at 12 threads left 201 MB
 	//resident before, 33 after (glibc 35).  The other two ways keep memory for the next thread, by choice.
 	if ((psMallocator != &gasTestMallocatorSpeed[1]) || (gcThreadMallocator.GetThreadEnded() == TME_GiveBack))
 	{
@@ -676,7 +674,7 @@ void TestThreadMallocatorSpeed(void)
 	for (i = 0; i < 2; i++) { afNanoseconds[i] = TestMallocatorSpeedBatches(&gasTestMallocatorSpeed[i], 10000, 100, uiScale); }
 	TestMallocatorSpeedLog("10000 of 100 bytes, then all freed", afNanoseconds);
 	//20000, not 2000: the first few thousand of these walk a chunk's memory before any is used again, and fault its
-	//pages in (ThreadSafetyPlan.txt question 7).  At 2000 that was what was timed: 3 times glibc, where after it it
+	//pages in.  At 2000 that was what was timed: 3 times glibc, where after it it
 	//is quicker than glibc.
 	for (i = 0; i < 2; i++) { afNanoseconds[i] = TestMallocatorSpeedGrowing(&gasTestMallocatorSpeed[i], 16, 4096, 0, 20000 * uiScale); }
 	TestMallocatorSpeedLog("realloc doubling, 16 to 4096 bytes", afNanoseconds);

@@ -402,9 +402,8 @@ void TestProcessMissing(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // On Windows cmd.exe is given what follows /c as it is written, its quotes
-// its own (a Makefile project's build command, CleanupPlan3 P5): escaped
-// as a C program's they were printed as \"a b\", and an if exist "..."
-// found nothing.
+// its own (a Makefile project's build command): escaped as a C program's
+// they were printed as \"a b\", and an if exist "..." found nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestProcessCommandInterpreter(void)

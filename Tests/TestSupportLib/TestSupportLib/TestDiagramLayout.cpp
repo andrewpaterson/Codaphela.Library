@@ -570,7 +570,7 @@ static bool DiagramLabelOverlaps(CDiagram* pcDiagram, size uiLine)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// SupportLib's maps' class diagram (DiagramPlan.txt's CSpriteMap example):
+// SupportLib's maps' class diagram (CSpriteMap and the classes round it):
 // a four-deep inheritance chain with a sibling, owners, a borrower, plain
 // links and a dependency, as a page's classDiagram makes it.
 //

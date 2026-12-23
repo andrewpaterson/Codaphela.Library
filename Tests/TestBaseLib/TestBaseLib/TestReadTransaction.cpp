@@ -232,7 +232,7 @@ void TestReadTransactionVersions(void)
 
 #define READ_TRANSACTION_COMMITS	200
 #define READ_TRANSACTION_READERS	3
-#define READ_TRANSACTION_WRITER_STACK	0x2000	//The HCP65's thread stacks (its Kernal/ThreadsPlan.txt Q13): a commit runs
+#define READ_TRANSACTION_WRITER_STACK	0x2000	//The HCP65's thread stacks: a commit runs
 #define READ_TRANSACTION_READER_STACK	0x1400	//deeper than the 3KB default (about 6KB measured), and so do the readers'
 												//gets (about 3.4KB); a quarter more each, as 6KB overflowed in one run
 												//of eight.

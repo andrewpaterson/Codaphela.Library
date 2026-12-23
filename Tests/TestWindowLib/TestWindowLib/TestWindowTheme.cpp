@@ -247,8 +247,7 @@ void TestWindowThemeJewelComplete(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The dark theme's colours with no theme made: each there is, and 0 for
-// one that isn't an EThemeColour (HCP65CleanupPlan1 K15: it was read
-// past the table).
+// one that isn't an EThemeColour (it was read past the table).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWindowThemeJewelDarkColours(void)

@@ -190,7 +190,7 @@ static int32 GetCookedFaceLayer(CMesh* pcMesh, CArrayMaterial* papMaterials, int
 		return 0;
 	}
 	//GetPlain, here and wherever only the pointer is kept: the array holds the material, and a Ptr made and freed a
-	//face or a corner was most of the lookups' cost on the W65C816 (HCP65's DRGViewPlan G6 (e)).
+	//face or a corner was most of the lookups' cost on the W65C816.
 	pcMaterial = papMaterials->GetPlain((size)iSlot);
 	if (pcMaterial == NULL)
 	{

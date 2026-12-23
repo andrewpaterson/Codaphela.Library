@@ -25,8 +25,7 @@
 #include "TestLib/Assert.h"
 
 
-//How long the object system's everyday operations take: the tables in StandardLib/ThreadSafetyPlan.txt.  The test
-//asserts only that each ran and left nothing behind.
+//How long the object system's everyday operations take.  The test asserts only that each ran and left nothing behind.
 //
 //To time them: a Release build with OBJECTS_SPEED set to how many times longer to run (100, say).  The nanoseconds
 //each operation took are logged.  Take the least of several runs; the machine's other work only ever adds.
@@ -980,7 +979,7 @@ void TestObjectsSpeedLoadTree(void)
 // Stored objects made dirty and flushed, five times: with the locking off,
 // and on with no other thread registered.  A flush gathers the dirty
 // objects and then saves each on its own, taking its fields lock before
-// the object system's lock (ThreadSafetyPlan step 38).
+// the object system's lock.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsSpeedFlush(void)

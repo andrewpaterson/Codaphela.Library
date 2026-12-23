@@ -32,8 +32,8 @@ enum ESolidCells
 };
 
 
-//Cellular noise as a value (TexturePlan.txt, Operators; BaseLib's Noise.h): space cut into cells about one of the texture's
-//units across, one round a point somewhere in each lattice cube.  Cells finer than the texel are their mean.
+//Cellular noise as a value (BaseLib's Noise.h): space cut into cells about one of the texture's units across, one round a
+//point somewhere in each lattice cube.  Cells finer than the texel are their mean.
 class CSolidCells : public CSolidTexture
 {
 CONSTRUCTABLE(CSolidCells);

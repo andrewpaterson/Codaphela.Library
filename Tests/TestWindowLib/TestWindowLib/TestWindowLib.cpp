@@ -118,10 +118,9 @@ static void RunNativeCanvasTests(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The window tests build attached to the root (WindowLib's
-// RootedBuildPlan.txt): no heap pointer was let go inside an object held
-// only from the stack, counted by the object system from the start of
-// main.  The classes of any that were are printed.
+// The window tests build attached to the root: no heap pointer was let go
+// inside an object held only from the stack, counted by the object system
+// from the start of main.  The classes of any that were are printed.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNoUnrootedBuilds(void)

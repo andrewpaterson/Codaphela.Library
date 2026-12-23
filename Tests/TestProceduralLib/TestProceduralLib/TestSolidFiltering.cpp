@@ -19,8 +19,8 @@
 #define TEST_SOLID_FILTER_BAKES		3		//Of one sample a texel, two each way and four each way.
 
 
-//What a texture is measured to do at each width (TexturePlan.txt, Filtering): how far a bake of it is from the truth, and
-//how much the truth itself varies, for scale.
+//What a texture is measured to do at each width: how far a bake of it is from the truth, and how much the truth itself
+//varies, for scale.
 struct STestSolidFilter
 {
 	float32	aafError[TEST_SOLID_FILTER_BAKES][TEST_SOLID_FILTER_WIDTHS];

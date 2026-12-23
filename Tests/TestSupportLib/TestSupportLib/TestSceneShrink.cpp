@@ -11,9 +11,8 @@
 //////////////////////////////////////////////////////////////////////////
 //
 // A mesh's share of the faces: in proportion, at least one face, and its
-// own faces when there are none to share (HCP65CleanupPlan1 V6 and V7:
-// DRGShrink divided by a total of 0, and gave a small mesh a target of
-// 0).
+// own faces when there are none to share (DRGShrink divided by a total of
+// 0, and gave a small mesh a target of 0).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneShrinkShare(void)

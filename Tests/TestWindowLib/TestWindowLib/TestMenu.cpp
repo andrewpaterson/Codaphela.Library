@@ -730,10 +730,10 @@ void TestMenuBarFrames(void)
 //
 // Menus made held by what keeps them (a bar's CreateMenu, AddSubMenu, a
 // context menu made with a theme) are built attached, so the window
-// holds none of them (RootedBuildPlan.txt), nor, opened and closed
-// again, any menu something else attached holds: closing one lets it go
-// from its popup.  A menu given to AddMenu, made with a plain OPMalloc,
-// is held by the window until it is added.
+// holds none of them, nor, opened and closed again, any menu something
+// else attached holds: closing one lets it go from its popup.  A menu
+// given to AddMenu, made with a plain OPMalloc, is held by the window
+// until it is added.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMenuHeldMenus(void)

@@ -23,9 +23,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SolidOperator.h"
 
 
-//Two inputs blended, a third saying how much of each (TexturePlan.txt, Operators): the first where the mask's value (its
-//brightness) is 0 or less, the second where it's 1 or more, and between, that much of the way from the first to the second,
-//in every channel.  Where it's all one input the other isn't worked out.
+//Two inputs blended, a third saying how much of each: the first where the mask's value (its brightness) is 0 or less, the
+//second where it's 1 or more, and between, that much of the way from the first to the second, in every channel.  Where
+//it's all one input the other isn't worked out.
 class CSolidMask : public CSolidOperator
 {
 CONSTRUCTABLE(CSolidMask);

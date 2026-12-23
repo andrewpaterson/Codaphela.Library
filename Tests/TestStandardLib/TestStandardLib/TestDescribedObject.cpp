@@ -310,7 +310,7 @@ void TestDescribedObjectDifferences(void)
 	AssertString("the field [mp] has been lost", szDifference.Text());
 	cNow.macPointers.Add()->Init("mp", "", PT_Undefined, 0, 0);
 
-	//Moved: the same fields in another order (EditorPlan.txt E35).
+	//Moved: the same fields in another order.
 	szDifference.Clear();
 	cNow.macUnmanaged.Get(0)->szName.Set("miB");
 	cNow.macUnmanaged.Get(1)->szName.Set("miA");
@@ -336,7 +336,7 @@ void TestDescribedObjectDifferences(void)
 	AssertString("the field [mcPart] has changed in kind", szDifference.Text());
 	cNow.macEmbedded.Get(0)->szClass.Set("CPart");
 
-	//Its Save's version (EditorPlan.txt E36).
+	//Its Save's version.
 	szDifference.Clear();
 	cNow.muiSaveVersion = 1;
 	AssertTrue(cWritten.Differs(&cNow, &szDifference));

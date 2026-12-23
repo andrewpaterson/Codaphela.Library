@@ -76,7 +76,7 @@ static bool TestSharedMutexWaitForReader(STestSharedMutexReader* psReader, int i
 //////////////////////////////////////////////////////////////////////////
 //
 // Held shared, another thread takes it shared too, at once: on Linux too,
-// where a CMutex's LockShared was its Lock (IndexLockPlan.txt B1).
+// where a CMutex's LockShared was its Lock.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSharedMutexReaders(void)

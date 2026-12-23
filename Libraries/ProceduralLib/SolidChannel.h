@@ -37,9 +37,9 @@ enum ESolidChannel
 };
 
 
-//One channel of its input as a grey (TexturePlan.txt, step 39): an opaque colour whose red, green and blue are all the
-//channel's number, flat, dull and dark.  It's how a channel is looked at alone, and how one is taken out of a sample to
-//be put into another (CSolidCombine).  It's Blender's Separate, one channel at a time.
+//One channel of its input as a grey: an opaque colour whose red, green and blue are all the channel's number, flat, dull
+//and dark.  It's how a channel is looked at alone, and how one is taken out of a sample to be put into another
+//(CSolidCombine).  It's Blender's Separate, one channel at a time.
 class CSolidChannel : public CSolidOperator
 {
 CONSTRUCTABLE(CSolidChannel);

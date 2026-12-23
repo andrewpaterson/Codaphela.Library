@@ -34,8 +34,7 @@ enum ESolidMerge
 };
 
 
-//Two inputs put together channel by channel, every channel alike: colour, alpha, height, shine, gloss and glow
-//(TexturePlan.txt, Operators).
+//Two inputs put together channel by channel, every channel alike: colour, alpha, height, shine, gloss and glow.
 class CSolidMerge : public CSolidOperator
 {
 CONSTRUCTABLE(CSolidMerge);

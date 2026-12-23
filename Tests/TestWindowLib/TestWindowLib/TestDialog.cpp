@@ -474,7 +474,7 @@ void TestWindowPost(void)
 		pTestWindow->RunPostedAt(iNow + 3000);
 		AssertInt(1, cPosted.miSecond);
 
-		//Cancelled by a call made before it in the same batch, it isn't made either (CleanupPlan3 H4: the batch was a
+		//Cancelled by a call made before it in the same batch, it isn't made either (the batch was a
 		//copy, which CancelPosted didn't see).
 		cCanceller.mpcWindow = &pTestWindow;
 		cCanceller.mpcGoing = &cPosted;

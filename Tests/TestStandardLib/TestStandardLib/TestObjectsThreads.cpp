@@ -36,8 +36,8 @@
 #include "TestObjectFreeOrdering.h"
 
 
-//Objects used from several threads at once (StandardLib/ThreadSafetyPlan.txt).  Each test starts its threads with the
-//locking on, has them register, and ends with the object system checked and every object accounted for.  They are
+//Objects used from several threads at once.  Each test starts its threads with the locking on, has them register, and
+//ends with the object system checked and every object accounted for.  They are
 //run under ThreadSanitizer too (a TestStandardLib built with -DBASELIB_TSAN=ON).
 
 #ifdef __W65C816__
@@ -58,7 +58,7 @@
 #define TEST_OBJECTS_THREADS_DIRECTORY	"Output" _FS_ "ObjectsThreads"
 #define TEST_OBJECTS_THREADS_COUNTERS	64
 #define TEST_OBJECTS_THREADS_ASSIGNS	20
-#define TEST_OBJECTS_THREADS_STACK		0x2000	//The HCP65's thread stacks (its Kernal/ThreadsPlan.txt Q13): those of
+#define TEST_OBJECTS_THREADS_STACK		0x2000	//The HCP65's thread stacks: those of
 														//TestObjectsRunThreads free objects, 5.4KB deep at most (measured), past
 														//the 3KB default.
 #define TEST_OBJECTS_THREAD_STACK		0x2000	//And the tests' one or two threads, which load and save Codabases.
@@ -121,8 +121,7 @@ bool CTestThreadNode::IsLive(void)
 }
 
 
-//An object with a primitive field: assigning it marks the object dirty, without the lock (ThreadSafetyPlan steps 31
-//and 37).
+//An object with a primitive field: assigning it marks the object dirty, without the lock.
 class CTestThreadCounter : public CObject
 {
 CONSTRUCTABLE(CTestThreadCounter)
@@ -159,7 +158,7 @@ void CTestThreadCounter::Free(void)
 
 
 //An object whose fields threads write under its own fields lock while flushes save it: every save holds the lock
-//while it reads them (ThreadSafetyPlan steps 37 and 38).
+//while it reads them.
 static int32	giTestObjectsLockedSaves = 0;	//How many times one was saved,
 static int32	giTestObjectsLockedFrees = 0;	//freed,
 static int32	giTestObjectsLockedAsked = 0;	//and asked for its fields lock (by a flush, before it takes it, and by a save).
@@ -1284,8 +1283,7 @@ static void TestObjectsThreadsEveryPointerWayIn(void)
 	AssertWayIn(pHeld->Kill());
 	AssertTrue(pHeld.IsNull());
 
-	//A primitive assigned a new value: marking its object dirty is no way in, the first time or after it, and no read
-	//(ThreadSafetyPlan step 37; step 31 made the first a read).
+	//A primitive assigned a new value: marking its object dirty is no way in, the first time or after it, and no read.
 	pCounter = OPMalloc<CTestThreadCounter>();
 	ORoot()->Add(pCounter);
 	pcCounter = &pCounter;
@@ -1511,7 +1509,7 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	oiOther = pOther.GetIndex();
 
 	//A flush is a way in to gather the dirty objects, then one to hold, one to save and one to let go of each, and
-	//one to flush the database (ThreadSafetyPlan step 38): more than one, however many there are.
+	//one to flush the database: more than one, however many there are.
 	uiCount = ObjectsNumWaysIn();
 	bResult = gcObjects.Flush();
 	AssertTrue(bResult);
@@ -1667,10 +1665,10 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every way into the object system takes its lock: each method ThreadSafetyPlan.txt's audit calls a writer or a reader
-// is called here with the locking on, and is seen to take the lock, and none of the machinery behind them is reached
-// without it.  (One thread is enough to tell: a way in without its guard reaches the machinery with the lock not
-// held.)  A method that is only another's with its arguments changed is not here.
+// Every way into the object system takes its lock: each method that writes or reads what the object system keeps is
+// called here with the locking on, and is seen to take the lock, and none of the machinery behind them is reached without
+// it.  (One thread is enough to tell: a way in without its guard reaches the machinery with the lock not held.)  A method
+// that is only another's with its arguments changed is not here.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsEveryWayIn(void)
@@ -2494,7 +2492,7 @@ static void TestObjectsThreadsReadOrLoadStored(void* pvThread)
 // the members and the values.  A read always sees every member, in order
 // without the set being sorted again, and never a forwarding hollow in
 // place of one.  The index's values are read and written whole
-// (IndexTreeCopyData, ThreadSafetyPlan.txt step 33).
+// (IndexTreeCopyData).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsStoredCollections(void)
@@ -3517,7 +3515,7 @@ static void TestObjectsThreadsWriteCounterFlags(void)
 // thread a field of its own, and one object's under the test's mutex,
 // while the home thread's writers write the same objects' flags: each
 // assignment marks its object dirty as a reader, by an atomic OR, and
-// no mark is lost (ThreadSafetyPlan step 31).
+// no mark is lost.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsAssignWhileWritten(void)
@@ -3642,12 +3640,12 @@ static void TestObjectsThreadsLockedName(char* szName, size uiThread, size uiObj
 //
 // Threads assign stored objects' primitives under each object's fields
 // lock while the home thread flushes them over and over, each save holding
-// the same lock while it reads them (ThreadSafetyPlan step 37).  Marking an
-// object dirty never waits for the object system's lock, so a thread in
-// the fields lock is never kept by a flush waiting for it: before step 37
-// this stopped for good.  And no assignment is lost: a save clears the
-// dirty flag before it reads the fields, so the last value of every field
-// is the one in the database, loaded again.
+// the same lock while it reads them.  Marking an object dirty never waits
+// for the object system's lock, so a thread in the fields lock is never
+// kept by a flush waiting for it: when marking took that lock, this
+// stopped for good.  And no assignment is lost: a save clears the dirty
+// flag before it reads the fields, so the last value of every field is
+// the one in the database, loaded again.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsAssignUnderFieldsLock(void)
@@ -3723,8 +3721,8 @@ void TestObjectsThreadsAssignUnderFieldsLock(void)
 // An assignment that lands after a save has read an object's fields, and
 // before the save has finished, isn't lost: the save cleared the dirty
 // flag before it read them, so the assignment marks the object again and
-// the next flush saves it (ThreadSafetyPlan step 37).  The object's Save
-// makes the assignment, at that point, every time.
+// the next flush saves it.  The object's Save makes the assignment, at
+// that point, every time.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsAssignWhileSaved(void)
@@ -3793,9 +3791,9 @@ static void TestObjectsThreadsWriteStored(void* pvThread)
 //
 // A dirty mark, made without the lock, is never undone by a writer
 // changing another of the object's flags at the same time: each change to
-// the flags is one read-modify-write (ThreadSafetyPlan step 37).  The home
-// thread cleans the object, marks it, and then looks with the lock held,
-// so after any writer's change that was under way.
+// the flags is one read-modify-write.  The home thread cleans the object,
+// marks it, and then looks with the lock held, so after any writer's
+// change that was under way.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsDirtyAgainstWriter(void)
@@ -3862,9 +3860,9 @@ static void TestObjectsThreadsUnregisteredAssigns(void* pvCounter)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Assigning a primitive isn't a way into the object system (ThreadSafetyPlan
-// step 37), so a thread that isn't registered may do it with the locking on,
-// and isn't told: the object is marked dirty all the same.
+// Assigning a primitive isn't a way into the object system, so a thread that
+// isn't registered may do it with the locking on, and isn't told: the object
+// is marked dirty all the same.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsAssignUnregistered(void)
@@ -3940,9 +3938,9 @@ static void TestObjectsThreadsPointLocked(void* pvThread)
 // primitives, point their pointers and copy them, while the home thread
 // flushes over and over.  A flush takes each object's fields lock before
 // the object system's lock, the order the threads take them in, so the
-// two never wait for each other (ThreadSafetyPlan step 38): before step 38
-// this stopped for good.  Every object loaded again has the last value
-// and pointer it was given.
+// two never wait for each other: before they took them in one order this
+// stopped for good.  Every object loaded again has the last value and
+// pointer it was given.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsPointUnderFieldsLock(void)
@@ -4087,10 +4085,10 @@ static void TestObjectsThreadsDropGathered(void* pvHolder)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A flush holds each object it gathered (ThreadSafetyPlan step 38): an
-// object whose last other holder lets go of it while the flush waits for
-// its fields lock is saved, with what was assigned, and then freed, once,
-// on the home thread.
+// A flush holds each object it gathered: an object whose last other
+// holder lets go of it while the flush waits for its fields lock is
+// saved, with what was assigned, and then freed, once, on the home
+// thread.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsFlushHoldsGathered(void)
@@ -4167,8 +4165,7 @@ static void TestObjectsThreadsHoldLock(void* pvHolder)
 // A dirty stored object freed is saved as it is freed, inside the object
 // system's lock, taking its own fields lock after it: no other thread
 // holds that, as none holds the object, so the save doesn't wait for the
-// thread that holds another object's (ThreadSafetyPlan step 38, a lock
-// per object).
+// thread that holds another object's (a lock per object).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsFreeSavesUnderOwnLock(void)
@@ -4229,8 +4226,8 @@ void TestObjectsThreadsFreeSavesUnderOwnLock(void)
 //
 // The objects a destroy changes (they pointed at the destroyed) are left
 // dirty, for the next flush to save, not saved inside the destroy, which
-// would wait for their fields locks with the object system's lock held
-// (ThreadSafetyPlan step 38).  Saved, they load without the pointer.
+// would wait for their fields locks with the object system's lock held.
+// Saved, they load without the pointer.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsDestroyLeavesChanged(void)
@@ -4298,12 +4295,12 @@ static void TestObjectsThreadsHoldLockBriefly(void* pvHolder)
 //////////////////////////////////////////////////////////////////////////
 //
 // A thread holding an object's fields lock may come into the object
-// system: a flush takes the lock first (ThreadSafetyPlan step 38).  What
-// a Debug build says something of is a save inside the object system's
-// lock that finds the fields lock held by another thread: that thread,
-// coming in, would wait for the save as the save waits for it.  The save
-// waits all the same.  Last of the tests: the error it makes is counted
-// for good (ObjectsNumThreadErrors).
+// system: a flush takes the lock first.  What a Debug build says
+// something of is a save inside the object system's lock that finds the
+// fields lock held by another thread: that thread, coming in, would wait
+// for the save as the save waits for it.  The save waits all the same.
+// Last of the tests: the error it makes is counted for good
+// (ObjectsNumThreadErrors).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsFieldsLockSaveWaits(void)

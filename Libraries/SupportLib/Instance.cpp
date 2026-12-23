@@ -356,7 +356,7 @@ Ptr<CConnection> CInstance::GetBoneConnection(Ptr<CBone> pBone)
 	size	i;
 
 	//Plain pointers, and a Ptr made only of the one found: a Ptr made and freed for each connection looked at was most
-	//of binding a scene's bones on the W65C816 (HCP65's DRGViewPlan G6 (c)).
+	//of binding a scene's bones on the W65C816.
 	pcBone = &pBone;
 	if (pcBone == NULL)
 	{

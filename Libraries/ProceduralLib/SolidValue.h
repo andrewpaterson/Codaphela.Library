@@ -23,10 +23,10 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SolidTexture.h"
 
 
-//One number everywhere, for a node editor's Value node (Blender's Add > Input > Value; HCP65-Sculpt's SculptPlan.txt V1): a
-//grey of that brightness, raised by it, as an input's own number is (SSolidSample::InitValue), so linked to a ramp's or a
-//mask's factor it's that factor.  It isn't a CSolidFlat: an editor takes every flat in a material for an input's own value.
-//Design page: Docs/libraries/procedurallib/textures.md
+//One number everywhere, for a node editor's Value node (Blender's Add > Input > Value): a grey of that brightness, raised
+//by it, as an input's own number is (SSolidSample::InitValue), so linked to a ramp's or a mask's factor it's that factor.
+//It isn't a CSolidFlat: an editor takes every flat in a material for an input's own value.  Design page:
+//Docs/libraries/procedurallib/textures.md
 class CSolidValue : public CSolidTexture
 {
 CONSTRUCTABLE(CSolidValue);

@@ -24,9 +24,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SolidTexture.h"
 
 
-//One colour everywhere, opaque and flat, for a node editor's RGB node (Blender's Add > Input > RGB; HCP65-Sculpt's
-//SculptPlan.txt V3), its red, green and blue 0 to 1.  Its own class beside CSolidValue, as an editor shows a node by its
-//texture's class; not a CSolidFlat, which an editor takes for an input's own value.
+//One colour everywhere, opaque and flat, for a node editor's RGB node (Blender's Add > Input > RGB), its red, green and
+//blue 0 to 1.  Its own class beside CSolidValue, as an editor shows a node by its texture's class; not a CSolidFlat,
+//which an editor takes for an input's own value.
 //Design page: Docs/libraries/procedurallib/textures.md
 class CSolidColour : public CSolidTexture
 {

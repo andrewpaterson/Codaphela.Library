@@ -24,9 +24,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SolidTexture.h"
 
 
-//A fractal sum of gradient noise as a value, 0 to 1 (TexturePlan.txt, Operators; BaseLib's Noise.h): a sum of octaves about a
-//half (clouds, stone), turbulence (creased: marble, fire) or ridged.  Its first octave's lumps are about one of the texture's
-//units across, so its scale is how big they are in the world.  Octaves finer than the texel are their mean.
+//A fractal sum of gradient noise as a value, 0 to 1 (BaseLib's Noise.h): a sum of octaves about a half (clouds, stone),
+//turbulence (creased: marble, fire) or ridged.  Its first octave's lumps are about one of the texture's units across, so
+//its scale is how big they are in the world.  Octaves finer than the texel are their mean.
 class CSolidNoise : public CSolidTexture
 {
 CONSTRUCTABLE(CSolidNoise);

@@ -23,10 +23,10 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SolidOperator.h"
 
 
-//Its input's colour changed, in this order (TexturePlan.txt, Operators): inverted (1 less each of red, green and blue); its
-//hue turned by mfHue of a whole turn round the colour wheel; its saturation times mfSaturation (0 is grey, 1 as it was); its
-//contrast times mfContrast (each channel's distance from a half); mfBrightness added.  It starts changing nothing.  Alpha and
-//the other channels are the input's.
+//Its input's colour changed, in this order: inverted (1 less each of red, green and blue); its hue turned by mfHue of a
+//whole turn round the colour wheel; its saturation times mfSaturation (0 is grey, 1 as it was); its contrast times
+//mfContrast (each channel's distance from a half); mfBrightness added.  It starts changing nothing.  Alpha and the other
+//channels are the input's.
 class CSolidAdjust : public CSolidOperator
 {
 CONSTRUCTABLE(CSolidAdjust);

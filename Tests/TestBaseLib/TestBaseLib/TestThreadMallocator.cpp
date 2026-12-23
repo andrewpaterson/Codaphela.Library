@@ -805,7 +805,7 @@ void TestThreadMallocatorEndedIdleArenas(void)
 // What a thread that ends does with its arena, each of SetThreadEnded's
 // three ways: everything given back (the default), the empty chunk kept,
 // or the arena left as it was, with its front lists and what others
-// freed into it (ThreadSafetyPlan.txt question 9).
+// freed into it.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestThreadMallocatorThreadEnded(void)

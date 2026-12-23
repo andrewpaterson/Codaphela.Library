@@ -16,7 +16,7 @@
 
 
 #define CONCURRENCY_DIR	"Output" _FS_ "TransactionConcurrency"
-#define CONCURRENCY_STACK		0x2000	//The HCP65's thread stacks (its Kernal/ThreadsPlan.txt Q13): a transaction's
+#define CONCURRENCY_STACK		0x2000	//The HCP65's thread stacks: a transaction's
 #define CONCURRENCY_BANK_STACK	0x1C00	//commit needs about 6KB, more than the 3KB default; the bank's six threads
 										//share bank 0 with main's stack, so 7KB each.
 

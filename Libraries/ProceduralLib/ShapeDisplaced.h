@@ -29,13 +29,14 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A shape whose surface is another's moved out along its normal by a texture's height times mfAmount (displacement, as
-//Blender's material's "Displacement and Bump"; HCP65-Sculpt's SculptPlan.txt M4): its distance is the shape's less the
-//height under the point, the texture sampled where the point's moved onto the shape's surface along the shape's normal
-//(its gradient, made a unit), so the height is the same all along the normal and the moved surface doesn't fold over
-//where the solid texture changes along it.  It's sampled over mfWidth, so detail finer than that is averaged away (a
-//mesher's smallest cell, what's finer left to a bump).  A height is in world units, as a texture gives it, and the
-//materials' heights are a thousandth or so, for a bump: an amount of tens shows them.  A height below 0 moves it in.  It's not a bound: where the height changes faster than the distance does it's more than the true distance.  Its
-//gradient is CShape's, central differences of the distance, so normals follow the moved surface.
+//Blender's material's "Displacement and Bump"): its distance is the shape's less the height under the point, the texture
+//sampled where the point's moved onto the shape's surface along the shape's normal (its gradient, made a unit), so the
+//height is the same all along the normal and the moved surface doesn't fold over where the solid texture changes along
+//it.  It's sampled over mfWidth, so detail finer than that is averaged away (a mesher's smallest cell, what's finer left
+//to a bump).  A height is in world units, as a texture gives it, and the materials' heights are a thousandth or so, for a
+//bump: an amount of tens shows them.  A height below 0 moves it in.  It's not a bound: where the height changes faster
+//than the distance does it's more than the true distance.  Its gradient is CShape's, central differences of the distance,
+//so normals follow the moved surface.
 //
 //Its bounds are the shape's grown by mfReach, the furthest the height moves it, which Measure finds (Init calls it):
 //the height under SHAPE_DISPLACED_MEASURES cubed points across the shape's bounds, the furthest grown by

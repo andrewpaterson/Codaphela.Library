@@ -24,8 +24,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SolidTexture.h"
 
 
-//A solid texture made from other solid textures (TexturePlan.txt, Operators): its inputs are pointers it holds, and a texture
-//is a graph of them, saved as it is.  A texture can be the input of several operators; it can't be its own, however far up.
+//A solid texture made from other solid textures: its inputs are pointers it holds, and a texture is a graph of them,
+//saved as it is.  A texture can be the input of several operators; it can't be its own, however far up.
 //
 //An input is sampled at the operator's own point (Input), so its placement is within the operator's: a graph is put in the
 //world once, at its top, and each texture in it can still be moved, turned and scaled against the rest.

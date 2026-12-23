@@ -23,10 +23,10 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SolidTexture.h"
 
 
-//How nearly the surface faces a direction, as a value (TexturePlan.txt, Operators): 1 where its normal is along msDirection,
-//a half where it's square to it, 0 where it's against it.  Up (the texture's y, as it starts) through a ramp is moss on what
-//faces the sky and none beneath; as a mask it puts dust, snow or wear where a surface is turned to them.  It's the same at
-//every point: only the normal matters.
+//How nearly the surface faces a direction, as a value: 1 where its normal is along msDirection, a half where it's square
+//to it, 0 where it's against it.  Up (the texture's y, as it starts) through a ramp is moss on what faces the sky and
+//none beneath; as a mask it puts dust, snow or wear where a surface is turned to them.  It's the same at every point:
+//only the normal matters.
 class CSolidSlope : public CSolidTexture
 {
 CONSTRUCTABLE(CSolidSlope);

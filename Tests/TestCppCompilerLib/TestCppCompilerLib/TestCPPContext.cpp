@@ -185,7 +185,7 @@ static void TestCPPContextUnevaluatedAndQuiet(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // CCPPContext, where the compiler is in a unit: each part of it is entered
-// and left (SemanticLayerPlan.txt stage 3).
+// and left.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCPPContext(void)

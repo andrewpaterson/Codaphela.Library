@@ -23,7 +23,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SolidTexture.h"
 
 
-//One sample everywhere (TexturePlan.txt, Operators): a colour, or all a sample's channels, for the operators to work on.
+//One sample everywhere: a colour, or all a sample's channels, for the operators to work on.
 class CSolidFlat : public CSolidTexture
 {
 CONSTRUCTABLE(CSolidFlat);

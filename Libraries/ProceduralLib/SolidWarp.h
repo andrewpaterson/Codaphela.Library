@@ -24,9 +24,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Its input sampled somewhere else: at the point moved, along each axis, by mfAmount (in the warp's own units) times how far a
-//second texture's value is from a half, doubled, so a value of 0 moves it mfAmount back, a half not at all and 1 mfAmount on
-//(TexturePlan.txt, Operators).  The three axes' values are the second texture's at the point and at two points far from it, so
-//one noise bends a pattern every way: bands into marble's veins, rings into wood's.  With no second texture nothing moves.
+//second texture's value is from a half, doubled, so a value of 0 moves it mfAmount back, a half not at all and 1 mfAmount
+//on.  The three axes' values are the second texture's at the point and at two points far from it, so one noise bends a
+//pattern every way: bands into marble's veins, rings into wood's.  With no second texture nothing moves.
 class CSolidWarp : public CSolidOperator
 {
 CONSTRUCTABLE(CSolidWarp);

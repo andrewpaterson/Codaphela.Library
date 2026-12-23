@@ -29,17 +29,17 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_SHAPE_LEAST_CELL		0.01		//The smallest cell's least a panel shows, a share of the shape's size.
 
 
-//Meshes any CShape (Isosurface.txt, step 8.7; ShapePlan.txt, section 5), as a source modifier, so it sits on a CMeshEditor's
-//stack and holds its shape, and a change to the shape and a Touch mesh it again.  A primitive with a mesh editor of its own
-//(CShape::AddMesh) is that editor's mesh, exactly, with miSegments around its circles.  Anything else is an isosurface: dual
-//contouring on an octree over its bounds, from cells of mfLargest down to mfSmallest, split where its normals differ by more
-//than mfSplitAngle or a cell's centre is more than mfCentreTolerance from what its corners predict.  A shape with endless
-//bounds (a half space) and no editor makes nothing.  It makes faces only; CMeshShapeNormals after it gives them normals from the
-//shape, smooth across curves however coarse the faces and sharp at creases.
+//Meshes any CShape, as a source modifier, so it sits on a CMeshEditor's stack and holds its shape, and a change to the
+//shape and a Touch mesh it again.  A primitive with a mesh editor of its own (CShape::AddMesh) is that editor's mesh,
+//exactly, with miSegments around its circles.  Anything else is an isosurface: dual contouring on an octree over its
+//bounds, from cells of mfLargest down to mfSmallest, split where its normals differ by more than mfSplitAngle or a cell's
+//centre is more than mfCentreTolerance from what its corners predict.  A shape with endless bounds (a half space) and no
+//editor makes nothing.  It makes faces only; CMeshShapeNormals after it gives them normals from the shape, smooth across
+//curves however coarse the faces and sharp at creases.
 //
-//Its parameters are the isosurface's four (a panel shows them: HCP65-Sculpt's base row, SculptPlan.txt M5): the smallest and
-//largest cells and the centre tolerance as distances, shares of the shape's size, and the split angle in degrees.  A primitive
-//meshed by its own editor doesn't use them.  A smallest cell of no size makes nothing, as the octree would never end.
+//Its parameters are the isosurface's four (a panel shows them: HCP65-Sculpt's base row): the smallest and largest cells
+//and the centre tolerance as distances, shares of the shape's size, and the split angle in degrees.  A primitive meshed
+//by its own editor doesn't use them.  A smallest cell of no size makes nothing, as the octree would never end.
 //
 //SetStop gives it what stops an isosurface early, as CMeshBake's does a bake: another thread sets it (AtomicStore), and
 //the octree splits no more cells and makes no faces once it isn't zero (CIsosurfaceOctree::SetStop).  A displaced

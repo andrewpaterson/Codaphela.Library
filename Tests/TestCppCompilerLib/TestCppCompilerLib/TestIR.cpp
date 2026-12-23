@@ -458,7 +458,7 @@ void TestIRRoundTripNumbered(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A module finds the opcodes by name and number, and nothing past the
-// table (the IR has no target opcodes: OptimiserFollowUpPlan.txt stage 3).
+// table (the IR has no target opcodes).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIRModuleOpcodes(void)
@@ -1966,8 +1966,7 @@ void TestIROptimiserLoopInvariants(void)
 		"exit:\n\tret\n}\n");
 
 	//Moved out of the loop, an instruction takes the loop's line, its entering jump's, not its own: a debugger's
-	//breakpoint on its own line then stops only in the loop (HCP65-IDE's NewProjectPlan.txt Q13).  What stays keeps its
-	//line.
+	//breakpoint on its own line then stops only in the loop.  What stays keeps its line.
 	pszText = "space default 4\n\nfunction void @_F__Fpii(ptr %p, i32 %a, i32 %n)\n{\nentry:\n\tjmp loop\n"
 		"loop:\n\t%i = phi i32 [entry, 0], [loop, %i2]\n\t%m = xor i32 %a, 12345\n\t%o = mul i32 %i, 4\n\t%q = ptradd ptr %p, %o\n"
 		"\tstore i32 %m, %q\n\t%i2 = add i32 %i, 1\n\t%d = slt i32 %i2, %n\n\tbrif %d, loop, exit\n"
@@ -2866,10 +2865,10 @@ void TestIROptimiserSinkLoads(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A variable's slot is named for a debugger (Release too, Debugger65C64Plan
-// A3).  Split into a slot per field, it forgets its name, so the debugger
-// says the variable isn't kept rather than read a slot nothing stores to;
-// one whose address goes to a call stays its variable's, named.
+// A variable's slot is named for a debugger (Release too).  Split into a
+// slot per field, it forgets its name, so the debugger says the variable
+// isn't kept rather than read a slot nothing stores to; one whose address
+// goes to a call stays its variable's, named.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIROptimiserSplitSlotNames(void)
@@ -3380,10 +3379,9 @@ static uint32 TestIRLocationOf(CIRFunction* pcFunction, uint16 uiOpcode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An inlined instruction's location (DebuggerFPlan.txt F2-1): its token in
-// the callee, in an inline of the callee at the call's location; a call
-// the callee had inlined is an inline of its own, its call in the callee's
-// inline.
+// An inlined instruction's location: its token in the callee, in an
+// inline of the callee at the call's location; a call the callee had
+// inlined is an inline of its own, its call in the callee's inline.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIRInlineLocations(void)
@@ -6803,8 +6801,8 @@ void TestIRThrown(void)
 	cErrors.Kill();
 	cModule.Kill();
 
-	//OrderBlocks (ExceptionsPlan.txt stage 9d): the blocks only an exception reaches, a tested call's landing and what
-	//only it reaches, go after the others in their order, so each tested call's normal way falls through.
+	//OrderBlocks: the blocks only an exception reaches, a tested call's landing and what only it reaches, go after the
+	//others in their order, so each tested call's normal way falls through.
 	cModule.Init();
 	cErrors.Init();
 	cParser.Init(&cModule, &cErrors);
@@ -7177,11 +7175,11 @@ static size TestIRFirstCall(CIRBlock* pcBlock)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// EliminateTailRecursion (TailCallPlan.txt step 2): a function that calls
-// itself as the last thing it does goes back to its start, its parameters
-// phis of the arguments; a tested call whose exception goes straight on
-// too.  Not when an address in its frame may be seen outside it, nor a
-// call that isn't the last thing, nor a variadic function.
+// EliminateTailRecursion: a function that calls itself as the last thing
+// it does goes back to its start, its parameters phis of the arguments; a
+// tested call whose exception goes straight on too.  Not when an address
+// in its frame may be seen outside it, nor a call that isn't the last
+// thing, nor a variadic function.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIROptimiserTailRecursion(void)

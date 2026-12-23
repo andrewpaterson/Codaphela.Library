@@ -9,7 +9,7 @@
 //A drive formatted FAT16, with a fixed 512 entry root directory.  FAT12 isn't supported, so it has at least 4085
 //clusters.  On the hosts and the 65C64 an 8MB drive (16384 sectors of 512 bytes) with 1KB clusters, about 8K of them.
 //On the W65C816 a 2.25MB drive (4608 sectors) with 512 byte clusters, about 4.5K of them: a whole TestBaseLib run on
-//the HCP65 has about 4.3MB of heap (TestBaseLibOnHCP65Plan.txt, question 14).
+//the HCP65 has about 4.3MB of heap.
 #if defined(__W65C816__)
 #define TEST_FAT16_SECTORS				4608
 #define TEST_FAT16_SECTORS_PER_CLUSTER	1

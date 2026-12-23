@@ -2562,8 +2562,8 @@ void TestMeshEdgeCollapseDetails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// UVs and normals choosing where corners go (EdgeCollapseAttributesPlan.txt
-// step 5), a program of its own in the 65 suites as the others are.
+// UVs and normals choosing where corners go, a program of its own in the
+// 65 suites as the others are.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshEdgeCollapseAttributes(void)

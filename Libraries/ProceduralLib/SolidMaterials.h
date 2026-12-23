@@ -25,9 +25,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SolidTexture.h"
 
 
-//Materials: graphs of solid textures (TexturePlan.txt, Operators), each made by a function and given back as its top texture.
-//A material is ordinary objects, to be placed, changed, saved and loaded as any texture is; nothing here is a class.  Each is
-//sized for things a unit or so across (Place its top to change that) and differs with its seed.
+//Materials: graphs of solid textures, each made by a function and given back as its top texture.  A material is ordinary
+//objects, to be placed, changed, saved and loaded as any texture is; nothing here is a class.  Each is sized for things a
+//unit or so across (Place its top to change that) and differs with its seed.
 
 
 Ptr<CSolidTexture>	MakeSolidMarble(ELifetime eLifetime, uint32 uiSeed);  //Pale polished stone, bands along x bent into veins.

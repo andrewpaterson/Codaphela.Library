@@ -484,8 +484,7 @@ void TestCppSemanticPassExceptionsOff(void)
 //
 // A pointer to a member function is two pointers wide, 16 bytes on the
 // host: a value the compiler does, not an integer too wide for it
-// (CCPPUnit::Supported; HCP65-IDE IncludesPlan.txt H4).  An __int128 is
-// still one.
+// (CCPPUnit::Supported).  An __int128 is still one.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCppSemanticPassMemberPointers(void)
@@ -503,10 +502,10 @@ void TestCppSemanticPassMemberPointers(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A pointer to a class only declared isn't a pointer to its base: what it
-// derives from isn't known until it is defined (HCP65-IDE IncludesPlan.txt
-// H7, W65InstructionCycleBuilder.h's forward declarations, which the
-// trial check took and g++ doesn't).  Defined, it is; and a pointer to it
-// is still a void*.  g++'s NULL, __null, is a null pointer constant: an
+// derives from isn't known until it is defined
+// (W65InstructionCycleBuilder.h's forward declarations, which the trial
+// check took and g++ doesn't).  Defined, it is; and a pointer to it is
+// still a void*.  g++'s NULL, __null, is a null pointer constant: an
 // argument a call is checked past (the factories' every BusCycle had it,
 // so their conversions weren't looked at).
 //
@@ -777,8 +776,7 @@ static bool TestCppSemanticPassHostCheck(const char* szSource)
 // variable's address (the tables of CppTokeniser.cpp and
 // Punctuators.cpp), and one made by a call.  Each was "This global's
 // construction or destruction uses C++ the IR front end doesn't support
-// yet" (HCP65-IDE RefactoringGapsPlan.txt, question 6).  What is wrong
-// in such an initialiser is still an error.
+// yet".  What is wrong in such an initialiser is still an error.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCppSemanticPassHostGlobals(void)
@@ -1602,8 +1600,8 @@ static uint16 GetCppIndexFlags(CCPPIndexSymbol* pcSymbol, int iLine)
 //////////////////////////////////////////////////////////////////////////
 //
 // A typedef's and an alias's declarations are marked CPPIF_TYPEDEF, a
-// flag past the first eight (HCP65-IDE IncludesPlan.txt H12); a class's
-// and the names' uses aren't.  A place is still 24 bytes.
+// flag past the first eight; a class's and the names' uses aren't.  A
+// place is still 24 bytes.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCppIndexTypedefFlag(void)
@@ -2753,8 +2751,7 @@ void UseD(void)\n\
 // A macro a macro's body uses, defined only after the body's #define (Size.h
 // before Numbers.h), is placed at the body's token when an expansion
 // rescans it, though another unit indexed the body's header first
-// (HCP65-IDE IncludesPlan.txt H2: Optimise #includes gives the header the
-// #include its macro lacks).
+// (Optimise #includes gives the header the #include its macro lacks).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCppIndexMacroBodyMacros(void)
@@ -2812,12 +2809,12 @@ long long UseB(void)\n\
 //
 // A name a macro's body gives its expansions is a reference at the
 // body's token in the #define, of what the expansion resolved it to
-// (CPPIF_MACRO_BODY; IncludesPlan.txt C2), in whichever unit expands it,
-// once however often it is expanded: COUNT(x)'s Count.  Where expansions
-// resolve it differently they are a family (FindFamily), as a template's
-// names are: CLEAR(o)'s Init is CFoo's in B.cpp and CBar's in C.cpp.  A
-// macro the units never expand (UNUSED) names nothing, nor does a name
-// made by ## pasting (CALL), which is written nowhere.
+// (CPPIF_MACRO_BODY), in whichever unit expands it, once however often it
+// is expanded: COUNT(x)'s Count.  Where expansions resolve it differently
+// they are a family (FindFamily), as a template's names are: CLEAR(o)'s
+// Init is CFoo's in B.cpp and CBar's in C.cpp.  A macro the units never
+// expand (UNUSED) names nothing, nor does a name made by ## pasting
+// (CALL), which is written nowhere.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCppIndexMacroBodies(void)
@@ -3288,7 +3285,7 @@ THREAD_ON(Edits) T.cpp:40:2\n\
 //////////////////////////////////////////////////////////////////////////
 //
 // THREAD_RESUMES marks the function after it, as the other marks do
-// (ThreadSafetyPlan.txt step 27: the end of a pause).
+// (the end of a pause).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCppIndexThreadResumes(void)

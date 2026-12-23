@@ -25,10 +25,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SolidTexture.h"
 
 
-//Where a shape's surface is hollowed and where it's edged, as a value, from the shape's own distances (TexturePlan.txt,
-//Operators): a half on a flat or evenly curved surface, towards 0 in a groove or an inside corner, towards 1 on an outside
-//edge or corner.  Through a ramp it's dirt gathered in the hollows and wear along the edges, which a texture of points alone
-//can't know.
+//Where a shape's surface is hollowed and where it's edged, as a value, from the shape's own distances: a half on a flat
+//or evenly curved surface, towards 0 in a groove or an inside corner, towards 1 on an outside edge or corner.  Through a
+//ramp it's dirt gathered in the hollows and wear along the edges, which a texture of points alone can't know.
 //
 //mfReach out from the surface along its normal, the shape's surface is mfReach away if nothing else is near; in a hollow
 //another part of it is nearer.  mfReach in, it's mfReach deep; under an edge another face is nearer.  How much nearer each

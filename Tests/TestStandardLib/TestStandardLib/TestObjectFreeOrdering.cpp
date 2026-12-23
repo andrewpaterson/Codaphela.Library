@@ -373,11 +373,10 @@ void TestObjectFreeOrderingNestedRemoval(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The object system keeps a distance calculator for each removal under
-// way (FromRemoved's scratch arrays, HCP65's HCP65CleanupPlan1.txt step
-// 2a): a holder freed from the stack lets go, in its Free, of an object
-// the root still holds, which works that removal out on a second one
-// while the first's is still being used.  More removals, nested or not,
-// make no more.
+// way (FromRemoved's scratch arrays): a holder freed from the stack lets
+// go, in its Free, of an object the root still holds, which works that
+// removal out on a second one while the first's is still being used.
+// More removals, nested or not, make no more.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectFreeOrderingNestedCalculators(void)

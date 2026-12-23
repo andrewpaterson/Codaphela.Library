@@ -634,8 +634,8 @@ void TestObjectDirtyKillRootWithoutDatabase(void)
 //
 // A save that fails leaves its object dirty: the flag is cleared before
 // the object is saved, so that an assignment while it is saved marks it
-// again, and set again if the save fails (ThreadSafetyPlan step 37).
-// Without a database an object's own Flush can't save it.
+// again, and set again if the save fails.  Without a database an object's
+// own Flush can't save it.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectDirtyFailedSaveStaysDirty(void)

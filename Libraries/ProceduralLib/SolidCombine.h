@@ -23,10 +23,10 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SolidOperator.h"
 
 
-//A sample put together from several textures (TexturePlan.txt, step 39): its colour and alpha are its colour input's,
-//and its height, shine, gloss and glow are each the brightness of an input of its own, so each can be a noise, a ramp
-//or a number.  An input that isn't there gives black's: opaque black, and no height, shine, gloss or glow.  It's
-//Blender's Combine, for a sample's channels.
+//A sample put together from several textures: its colour and alpha are its colour input's, and its height, shine, gloss
+//and glow are each the brightness of an input of its own, so each can be a noise, a ramp or a number.  An input that
+//isn't there gives black's: opaque black, and no height, shine, gloss or glow.  It's Blender's Combine, for a sample's
+//channels.
 class CSolidCombine : public CSolidOperator
 {
 CONSTRUCTABLE(CSolidCombine);

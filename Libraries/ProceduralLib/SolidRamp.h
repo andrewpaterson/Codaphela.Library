@@ -36,9 +36,8 @@ typedef CArrayTemplate<SSolidRampKey>	CArraySolidRampKey;
 
 
 //Its input's value (its brightness) through a table of keys: the sample of the key at that value, between two keys a blend
-//of theirs, and before the first or after the last, that key's (TexturePlan.txt, Operators).  It's what gives a noise its
-//colours, heights and shine: most materials are a noise through a ramp.  Two keys at one value are a hard edge.  With no keys
-//it's opaque black.
+//of theirs, and before the first or after the last, that key's.  It's what gives a noise its colours, heights and shine:
+//most materials are a noise through a ramp.  Two keys at one value are a hard edge.  With no keys it's opaque black.
 class CSolidRamp : public CSolidOperator
 {
 CONSTRUCTABLE(CSolidRamp);

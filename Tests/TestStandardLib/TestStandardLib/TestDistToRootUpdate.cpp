@@ -83,7 +83,7 @@ public:
 };
 
 
-//Holds objects only weakly, in an array and a field: nothing it holds is kept by it (WeakReferencesPlan.txt).
+//Holds objects only weakly, in an array and a field: nothing it holds is kept by it.
 class CDistToRootWeakHolder : public CObject
 {
 CONSTRUCTABLE(CDistToRootWeakHolder);
@@ -1721,7 +1721,7 @@ float TestDistToRootUpdateUnrootedHeapFromRemoved(size uiDepth, size uiBranching
 		fMilliseconds = (float)cTimer.GetTotalTimeInMillieconds();
 		cTimer.Kill();
 
-		//Each is a heap pointer let go inside the unrooted tree, counted (RootedBuildPlan.txt), none walked.
+		//Each is a heap pointer let go inside the unrooted tree, counted, none walked.
 		AssertSize(uiNodes - 1, gcObjects.NumUnrootedRemovals());
 		AssertSize(0, gcObjects.NumUnrootedWalked());
 		AssertInt((int)(uiNodes - 1), gcObjects.GetUnrootedClasses()->Get("CTestTriPointerObject", 0));
@@ -1803,10 +1803,10 @@ void TestDistToRootUpdateUnrootedHeapFromRemovedSpeed(void)
 //
 // An object whose Init builds under itself (CTestHeldBuilder), made by
 // OPMalloc, is held only from the stack while Init runs: each pointer let
-// go inside it is an unrooted removal (RootedBuildPlan.txt).  Made by
-// OPMallocHeld into a field of a rooted object, or by OPMallocHeldByRoot,
-// it is attached before Init, and none are.  Either way it comes out
-// consistent and is freed with its holder.
+// go inside it is an unrooted removal.  Made by OPMallocHeld into a field
+// of a rooted object, or by OPMallocHeldByRoot, it is attached before
+// Init, and none are.  Either way it comes out consistent and is freed
+// with its holder.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDistToRootUpdateMallocHeld(void)
