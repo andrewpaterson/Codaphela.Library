@@ -135,7 +135,7 @@ void CCPPTypeWriter::AppendFunction(CCPPFunction* pcFunction, CChars* pszDest)
 		}
 		return;
 	}
-	pcName = pcFunction->mpcDeclarator ? pcFunction->mpcDeclarator->GetName() : NULL;
+	pcName = pcFunction->DeclaredName();
 	if (pcName && pcName->GetLast())
 	{
 		pcName->GetLast()->PrettyPrint(pszDest, 0);

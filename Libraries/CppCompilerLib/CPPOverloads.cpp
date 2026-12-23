@@ -626,7 +626,7 @@ CCPPScope* CCPPOverloads::CurrentLookupScope(void)
 	CCPPScope*		pcNamespace;
 
 	pcFunction = mpcUnit->GetClosures()->OuterFunction();
-	pcName = (pcFunction && pcFunction->mpcDeclarator) ? pcFunction->mpcDeclarator->GetName() : NULL;
+	pcName = pcFunction ? pcFunction->DeclaredName() : NULL;
 	if (pcName && pcName->mpcLookup)
 	{
 		return pcName->mpcLookup;
@@ -753,7 +753,7 @@ bool CCPPOverloads::HidesOperator(int64 lliName, CCPPScope* pcNamespace, CCPPSyn
 	iBefore = (pcNode && (pcNode->mpcTree == mpcUnit->GetTree())) ? pcNode->miFirstToken : -1;
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
-		if (!pcFunction->mpcClass && !pcFunction->mpcTemplate && (pcFunction->mpcNamespace == pcNamespace) && ((iBefore == -1) || (DeclarationToken(pcFunction) < iBefore)) && !IsDeclaredInClass(pcFunction->mpcDeclarator))
+		if (pcFunction->IsOfNamespace(pcNamespace) && ((iBefore == -1) || (DeclarationToken(pcFunction) < iBefore)) && !IsDeclaredInClass(pcFunction->mpcDeclarator))
 		{
 			return true;
 		}

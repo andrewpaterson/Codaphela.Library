@@ -228,6 +228,8 @@ public:
 	void	Init(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type* psReturn);
 	void	Kill(void);
 
+	CCPPSyntaxName*	DeclaredName(void) const;
+	bool	IsOfNamespace(CCPPScope* pcNamespace) const;
 	bool	IsConversion(void) const;	//operator T.
 	bool	IsOperator(void) const;		//An operator or a conversion: its name is no identifier.
 

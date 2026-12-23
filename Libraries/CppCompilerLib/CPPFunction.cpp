@@ -430,5 +430,29 @@ void CCPPFunction::SetDefinition(CCPPSyntaxFunctionDefinition* pcDefinition)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The name its first declaration declares, or NULL for a function the
+// compiler wrote.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxName* CCPPFunction::DeclaredName(void) const
+{
+	return mpcDeclarator ? mpcDeclarator->GetName() : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it is a function of the namespace (NULL for the global one), no
+// class's member and no function template's instance.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunction::IsOfNamespace(CCPPScope* pcNamespace) const
+{
+	return !mpcClass && !mpcTemplate && (mpcNamespace == pcNamespace);
+}
+
+
 bool CCPPFunction::IsConversion(void) const { return mlliName == CPP_CONVERSION_NAME; }
 bool CCPPFunction::IsOperator(void) const { return mlliName < 0; }
