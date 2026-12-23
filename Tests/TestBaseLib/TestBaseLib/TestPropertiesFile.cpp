@@ -82,6 +82,42 @@ void TestPropertiesFileRead(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A property's name can be any length (it was read into 1024 characters on the
+// stack, whatever its length).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPropertiesFileLongName(void)
+{
+	CPropertiesFile		cFile;
+	CFileUtil			cFileUtil;
+	CTextFile			cText;
+	CChars				szName;
+
+	cFileUtil.MakeDir("Output");
+	cFileUtil.Delete("Output/Properties.txt");
+
+	szName.Init('N', 3000);
+	cText.Init("Before=1\n  ");
+	cText.mcText.Append(&szName);
+	cText.mcText.Append(" = Long\nAfter=2\n\n");
+	cText.Write("Output/Properties.txt");
+	cText.Kill();
+
+	cFile.Init("Output/Properties.txt");
+	AssertTrue(cFile.Read());
+	AssertSize(3, cFile.NumProperties());
+	AssertString("1", cFile.Get("Before"));
+	AssertString("Long", cFile.Get(szName.Text()));
+	AssertString("2", cFile.Get("After"));
+	cFile.Kill();
+	szName.Kill();
+
+	cFileUtil.Delete("Output/Properties.txt");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPropertiesFile(void)
@@ -90,6 +126,7 @@ void TestPropertiesFile(void)
 		
 	TestPropertiesFileRead();
 	TestPropertiesFileWrite();
+	TestPropertiesFileLongName();
 
 	TestStatistics();
 }

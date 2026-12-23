@@ -74,11 +74,11 @@ bool CPropertiesFile::Read(void)
 {
 	CTextFile		cFile;
 	CTextParser		cParser;
-	char			sz[1024];
 	size			iLen;
 	CChars			szValue;
 	CChars			szProperty;
 	ETristate		tResult;
+	const char*		szStartOfProperty;
 	const char*		szStartOfValue;
 
 	cFile.Init();
@@ -97,10 +97,13 @@ bool CPropertiesFile::Read(void)
 		szProperty.Init();
 		szValue.Init();
 
-		tResult = cParser.GetIdentifier(sz, &iLen);
+		//The name is taken from the text: GetIdentifier would copy it into a buffer whose size it isn't given.
+		cParser.SkipWhitespace();
+		szStartOfProperty = cParser.mszParserPos;
+		tResult = cParser.GetIdentifier(NULL, &iLen, false);
 		if (tResult == TRITRUE)
 		{
-			szProperty.Append(sz);
+			szProperty.Append(szStartOfProperty, iLen);
 		}
 		else if (tResult == TRIERROR)
 		{

@@ -322,8 +322,7 @@ neighbours.
   header says its Init returns false on the HCP65, but no such Init exists.
 - [`CPropertiesFile::Read`] never returns for two kinds of file: one whose last line has a value and no newline
   after it, and one with a line that starts with neither a name nor `=`, such as a comment.  Both were seen in a
-  test.  It also reads each name into 1,024 bytes on the stack without a limit, so a longer name writes past
-  them, which is read from the code.  A properties file from a source that isn't trusted shouldn't be read.
+  test.
 - The finders match an extension as the start of the file's: [`CFileUtil::FindFilesWithExtension`] asked for `c`
   finds `one.c` and `two.cpp`, and asked for an empty extension finds every file.  Seen in a test.
 - [`CFileUtil::CollapsePath`] is wrong for a path that climbs above where it starts: `../a` becomes an empty path

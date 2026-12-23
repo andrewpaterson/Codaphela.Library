@@ -64,8 +64,6 @@ the carriage returns out of the text, so that every line ends at a newline, then
 White space between lines and before a name is skipped, which is how a line that ends at its `=` comes to take the
 next line: the newline is white space too.  The class's text lists the files it never returns for.
 
-A name is read into a buffer of 1,024 bytes on the stack, with no check of its length.
-
 - Returns: false only if the file couldn't be read.  It returns true for a file it stopped part of the way through.
 
 ### [`CPropertiesFile::Write`]
