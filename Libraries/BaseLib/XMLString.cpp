@@ -131,6 +131,7 @@ ETristate ParseXMLTextString(CTextParser* pcTextParser, char* szString, size* pi
 		{
 			if (i == 0)
 			{
+				sz.Kill();
 				return TRIFALSE;
 			}
 			return ParseXMLStringSuccess(&sz, szString, piLength);

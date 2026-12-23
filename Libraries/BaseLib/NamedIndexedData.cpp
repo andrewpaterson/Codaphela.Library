@@ -291,8 +291,9 @@ bool CNamedIndexedData::Set(OIndex oi, const char* szName, int iNameLength, void
 			{
 				if (iNameLength != iOldNameLength)
 				{
+					gcLogger.Error2(__METHOD__, " Old Name [", pcHeaderGet->GetName() , "] may not be different to set Name [", szName, "].", NULL);
 					cStackGet.Kill();
-					return gcLogger.Error2(__METHOD__, " Old Name [", pcHeaderGet->GetName() , "] may not be different to set Name [", szName, "].", NULL);
+					return false;
 				}
 			}
 			sSize = NamedIndexedHeaderSize(iNameLength, uiDataSize);
@@ -307,6 +308,7 @@ bool CNamedIndexedData::Set(OIndex oi, const char* szName, int iNameLength, void
 		}
 		else
 		{
+			cStackGet.Kill();
 			return false;
 		}
 	}

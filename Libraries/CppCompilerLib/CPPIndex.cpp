@@ -3135,7 +3135,6 @@ bool CCPPIndex::FindOverrides(CCPPIndexSymbol* pcFunction, CArrayInt* paiDest)
 	aiAncestors.Init();
 	AddClosure(&mapcSymbols, iClass, true, &aiAncestors);
 	aiTops.Init();
-	szMember.Init();
 	for (i = 0; i < aiAncestors.NumElements(); i++)
 	{
 		pcClass = mapcSymbols.GetPtr((size)aiAncestors.GetValue(i));

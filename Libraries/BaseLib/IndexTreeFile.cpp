@@ -267,6 +267,7 @@ bool CIndexTreeFile::InitRoot(void)
 		bResult = pcRootIndexFile->Read(cRootDataIndex.muiIndex, pvBuffer, 1);
 		if (!bResult)
 		{
+			cTemp.Kill();
 			return gcLogger.Error2(__METHOD__, " Could not read root node indexed file.", NULL);
 		}
 

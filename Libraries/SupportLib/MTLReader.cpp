@@ -76,5 +76,7 @@ bool CMTLReader::Read(void)
 	cLines.Fake();
 	cTextFile.mcText.SplitLines(&cLines);
 
+	cLines.Kill();
+	cTextFile.Kill();
 	return true;
 }

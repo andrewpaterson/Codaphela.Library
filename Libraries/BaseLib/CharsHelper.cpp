@@ -52,6 +52,7 @@ void CCharsHelper::GenerateRandomNumbersCharList(size iNum)
 	sz.Append("};\n");
 	sz.Dump();
 	sz.Kill();
+	cRandom.Kill();
 }
 
 

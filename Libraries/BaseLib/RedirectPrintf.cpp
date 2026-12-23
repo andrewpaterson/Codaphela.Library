@@ -186,7 +186,6 @@ int eprintf(const char* szUnformatted, ...)
 	char*				szFormattedParameter;
 
 	aszParameters = NULL;
-	sz.Init();
 	iParameterCount = FindPrintFParameters(szUnformatted, &aszParameters);
 
 	if (iParameterCount == 0)
@@ -195,6 +194,7 @@ int eprintf(const char* szUnformatted, ...)
 		return 0;
 	}
 
+	sz.Init();
 	szParameter = aszParameters;
 	va_start(vaMarker, szUnformatted);
 	for (i = 0; i < iParameterCount; i++)

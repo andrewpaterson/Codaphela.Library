@@ -551,6 +551,7 @@ size CIndexTreeNodeFile::WriteToBuffer(void* pvBuffer, size uiBufferSize, CIndex
 		*((uint32*)&pucMemory[uiPos]) = pcChildIndex->muiFile;  uiPos += sizeof(uint32);
 		*((uint32*)&pucMemory[uiPos]) = pcChildIndex->muiIndex;  uiPos += sizeof(uint32);
 	}
+	cEmptyIndex.Kill();
 
 	return uiPos;
 }
