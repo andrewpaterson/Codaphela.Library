@@ -46,6 +46,7 @@ void CModifierParameterRows::Init(Ptr<CForm> pForm, CWindowTheme* pcTheme)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedPattern: the fields described, as each class describes its own.
 void CModifierParameterRows::Class(void)
 {
 	Transient();
@@ -81,6 +82,25 @@ Ptr<CComponent> CModifierParameterRows::GetField(int32 iField)
 		return NULL;
 	}
 	return mapFields.Get(iField);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CModifierParameterRows::HasDistances(void)
+{
+	size	i;
+
+	for (i = 0; i < mapFields.NumElements(); i++)
+	{
+		if (mapModifiers.Get(i)->GetParameter(maiParameters.GetValue(i))->eUnits == MMPU_Distance)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -144,7 +164,6 @@ Ptr<CComponent> CModifierParameterRows::AddField(const SMeshModifierParameter* p
 	Ptr<CCheckBox>		pBox;
 	Ptr<CComboBox>		pChoice;
 	CChars				szName;
-	float64				fScale;
 	int32				i;
 
 	if (psParameter->eKind == MMPK_Bool)
@@ -168,7 +187,6 @@ Ptr<CComponent> CModifierParameterRows::AddField(const SMeshModifierParameter* p
 		return pChoice;
 	}
 
-	fScale = ShownScale(psParameter);
 	szName.Init(psParameter->szName);
 	if (psParameter->eUnits == MMPU_Distance)
 	{

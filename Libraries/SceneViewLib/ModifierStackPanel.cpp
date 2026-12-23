@@ -183,6 +183,7 @@ void CModifierStackPanel::Class(void)
 	M_Pointer(mpBaseComponent);
 	M_Embedded(mapEditors);
 	M_Embedded(mapModifiers);
+	//noinspection RepeatedExpression: the field described, as each class describes its own.
 	M_Pointer(mpRows);
 	M_Embedded(mapEnabled);
 	M_Embedded(mapNames);
@@ -307,7 +308,10 @@ void CModifierStackPanel::SetSize(float64 fSize)
 		return;
 	}
 	mpRows->SetSize(fSize);
-	FillRollout();
+	if (mpRows->HasDistances())  //A length being dragged, which changes the size, keeps its field.
+	{
+		FillRollout();
+	}
 }
 
 

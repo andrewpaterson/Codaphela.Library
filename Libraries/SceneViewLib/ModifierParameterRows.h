@@ -63,6 +63,7 @@ public:
 	void										Forget(void);
 	void										ShowValues(void);
 	size										NumFields(void);
+	bool										HasDistances(void);  //Some field shows a share of the size.
 	Ptr<CComponent>								GetField(int32 iField);  //NULL past the last.
 	Ptr<CMeshModifier>							GetChanged(void) const;
 	CComponentEvent<CModifierParameterRows>*	GetChangeEvent(void);

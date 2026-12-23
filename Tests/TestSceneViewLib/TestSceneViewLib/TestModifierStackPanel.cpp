@@ -761,6 +761,8 @@ void TestModifierStackPanelLengths(void)
 		pField->StopDragSelect(10, 5);
 		AssertDouble(220, pBox->GetParameterValue(1), 6);
 		AssertInt(1, cWindow.sChanges.iChanges);
+		cWindow.pPanel->SetSize(110);  //As its page would now: the field is still the one there was.
+		AssertPointer(&pField, &cWindow.pPanel->GetParameterField(1));
 
 		pForm = OPMallocHeldByRoot<CForm>(cWindow.pWindow, &cWindow.sLook);
 		pRows = OPMallocHeldByRoot<CModifierParameterRows>(pForm, &cWindow.pTheme);
