@@ -158,6 +158,7 @@ void STransformGizmo::AddMove(CRenderLines* pcLines, float32 fArm, int32 iHot)
 
 		iHandle = (1 << iAxis) | (1 << iNext);
 		sCorner = Along(iAxis, fCorner) + asAxes[iNext] * fCorner;
+		//noinspection RepeatedExpression: a line each, of different ends.
 		AddLine(pcLines, Along(iAxis, fCorner), sCorner, iAxis, iHandle, iHot);
 		AddLine(pcLines, Along(iNext, fCorner), sCorner, iNext, iHandle, iHot);
 	}

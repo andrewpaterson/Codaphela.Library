@@ -21,7 +21,6 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
-#include <stdlib.h>
 #include "BaseLib/Numbers.h"
 #include "MeshEditor.h"
 #include "MeshSphereEditor.h"
@@ -153,23 +152,21 @@ int CMeshSphereEditor::ExpectedCornerChunkSize(void)
 //////////////////////////////////////////////////////////////////////////
 void CMeshSphereEditor::Generate(CMeshEditor* pcMeshEditor)
 {
-	float32*	pafRadii;
-	float32*	pafZs;
-	float32		fRingRad;
-	int			k;
+	CMeshRoundProfile	cProfile;
+	SFloat32Vec2*		psPoint;
+	float32				fRingRad;
+	int					k;
 
-	pafRadii = (float32*)malloc(sizeof(float32) * (miRingSegments + 1));
-	pafZs = (float32*)malloc(sizeof(float32) * (miRingSegments + 1));
+	cProfile.Init();
 	fRingRad = N_PI / miRingSegments;
 	for (k = 0; k <= miRingSegments; k++)
 	{
-		pafRadii[k] = sinf(fRingRad * k) * mfRadius;
-		pafZs[k] = -cosf(fRingRad * k) * mfRadius;
+		psPoint = cProfile.Add();
+		psPoint->Init(sinf(fRingRad * k) * mfRadius, -cosf(fRingRad * k) * mfRadius);
 	}
-	pafZs[0] = -mfRadius;
-	pafZs[miRingSegments] = mfRadius;
-	GenerateRound(pcMeshEditor, &msZDirection, &msCentre, pafRadii, pafZs, miRingSegments + 1, miWedgeSegments, miFaceName, mbFlipFaces);
-	free(pafZs);
-	free(pafRadii);
+	cProfile.Get(0)->y = -mfRadius;
+	cProfile.Get(miRingSegments)->y = mfRadius;
+	GenerateRound(pcMeshEditor, &msZDirection, &msCentre, &cProfile, miWedgeSegments, miFaceName, mbFlipFaces);
+	cProfile.Kill();
 }
 

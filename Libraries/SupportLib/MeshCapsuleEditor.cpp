@@ -18,7 +18,6 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include <stdlib.h>
 #include "BaseLib/Numbers.h"
 #include "MeshEditor.h"
 #include "MeshCapsuleEditor.h"
@@ -61,6 +60,7 @@ void CMeshCapsuleEditor::Init(SFloat32Vec3* psZDirection, SFloat32Vec3* psStart,
 void CMeshCapsuleEditor::Class(void)
 {
 	CMeshSourceModifier::Class();
+	//noinspection RepeatedExpression: each class lists its own fields.
 	U_3Float32(msZDirection);
 	U_3Float32(msStart);
 	U_Float32(mfRadius);
@@ -112,37 +112,36 @@ int CMeshCapsuleEditor::ExpectedCornerChunkSize(void) { return 2 + (miWedgeSegme
 //////////////////////////////////////////////////////////////////////////
 void CMeshCapsuleEditor::Generate(CMeshEditor* pcMeshEditor)
 {
-	float32*	pafRadii;
-	float32*	pafZs;
-	float32		fBandRad;
-	float32		fTop;
-	int			iNumPoints;
-	int			iBands;
-	int			i;
-	int			k;
+	CMeshRoundProfile	cProfile;
+	SFloat32Vec2*		psPoint;
+	float32				fBandRad;
+	float32				fTop;
+	int					iNumPoints;
+	int					iBands;
+	int					k;
 
 	iNumPoints = NumProfilePoints();
 	iBands = NumEndBands();
-	pafRadii = (float32*)malloc(sizeof(float32) * iNumPoints);
-	pafZs = (float32*)malloc(sizeof(float32) * iNumPoints);
 	fBandRad = N_PI / (2 * iBands);
 	fTop = HasMiddle() ? mfHeight : (2.0f * mfRadius);
+	cProfile.Init();
+	cProfile.Resize(iNumPoints);
 	for (k = 0; k <= iBands; k++)
 	{
 		//Both ends at once: the k'th point from each pole.
-		i = iNumPoints - 1 - k;
-		pafRadii[k] = (k == iBands) ? mfRadius : (sinf(fBandRad * k) * mfRadius);
-		pafZs[k] = (k == iBands) ? mfRadius : ((1.0f - cosf(fBandRad * k)) * mfRadius);
-		pafRadii[i] = pafRadii[k];
-		pafZs[i] = fTop - pafZs[k];
+		psPoint = cProfile.Get(k);
+		psPoint->Init(mfRadius, mfRadius);
+		if (k < iBands)
+		{
+			psPoint->Init(sinf(fBandRad * k) * mfRadius, (1.0f - cosf(fBandRad * k)) * mfRadius);
+		}
+		cProfile.Get(iNumPoints - 1 - k)->Init(psPoint->x, fTop - psPoint->y);
 	}
 	for (k = iBands + 1; k < iNumPoints - 1 - iBands; k++)
 	{
-		pafRadii[k] = mfRadius;
-		pafZs[k] = mfRadius + ((fTop - (2.0f * mfRadius)) * (k - iBands)) / miHeightSegments;
+		cProfile.Get(k)->Init(mfRadius, mfRadius + ((fTop - (2.0f * mfRadius)) * (k - iBands)) / miHeightSegments);
 	}
-	GenerateRound(pcMeshEditor, &msZDirection, &msStart, pafRadii, pafZs, iNumPoints, miWedgeSegments, 0, false);
-	free(pafZs);
-	free(pafRadii);
+	GenerateRound(pcMeshEditor, &msZDirection, &msStart, &cProfile, miWedgeSegments, 0, false);
+	cProfile.Kill();
 }
 

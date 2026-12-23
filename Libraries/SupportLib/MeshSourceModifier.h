@@ -23,6 +23,8 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __MESH_SOURCE_MODIFIER_H__
 #define __MESH_SOURCE_MODIFIER_H__
+#include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/Float32Vec2.h"
 #include "BaseLib/GeometricTypes.h"
 #include "MeshModifier.h"
 
@@ -40,6 +42,10 @@ struct SMeshSourceSetting
 	int*		piSegments;
 	int			iMore;
 };
+
+
+//A round shape's outline from pole to pole: each point's radius (x) and how far along the axis it is (y).
+typedef CArrayTemplate<SFloat32Vec2>	CMeshRoundProfile;
 
 
 //A modifier that adds a shape from its own settings to what it is given, so that a stack can add many to one mesh.
@@ -71,7 +77,7 @@ protected:
 
 	static void	WedgeDirection(SFloat32Vec3* psDest, SFloat32Vec3* psZDirection);
 	void		GenerateRevolved(CMeshEditor* pcMeshEditor, SFloat32Vec3* psZDirection, SFloat32Vec3* psStart, float32* pafRadii, float32* pafZs, int* paiFaceNames, int iNumPoints, int iWedgeSegments, bool bFlipFaces);
-	void		GenerateRound(CMeshEditor* pcMeshEditor, SFloat32Vec3* psZDirection, SFloat32Vec3* psStart, float32* pafRadii, float32* pafZs, int iNumPoints, int iWedgeSegments, int iFaceName, bool bFlipFaces);
+	void		GenerateRound(CMeshEditor* pcMeshEditor, SFloat32Vec3* psZDirection, SFloat32Vec3* psStart, CMeshRoundProfile* pcProfile, int iWedgeSegments, int iFaceName, bool bFlipFaces);
 };
 
 

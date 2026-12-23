@@ -221,12 +221,14 @@ void CMeshSourceModifier::GenerateRevolved(CMeshEditor* pcMeshEditor, SFloat32Ve
 // do.  The first and the last radius aren't used.
 //
 //////////////////////////////////////////////////////////////////////////
-void CMeshSourceModifier::GenerateRound(CMeshEditor* pcMeshEditor, SFloat32Vec3* psZDirection, SFloat32Vec3* psStart, float32* pafRadii, float32* pafZs, int iNumPoints, int iWedgeSegments, int iFaceName, bool bFlipFaces)
+void CMeshSourceModifier::GenerateRound(CMeshEditor* pcMeshEditor, SFloat32Vec3* psZDirection, SFloat32Vec3* psStart, CMeshRoundProfile* pcProfile, int iWedgeSegments, int iFaceName, bool bFlipFaces)
 {
 	SFloat32Vec3	sAcross;
 	SFloat32Vec3	sPosition;
 	SFloat32Vec3	sAlong;
+	SFloat32Vec2*	psPoint;
 	float32			fWedgeRad;
+	int				iNumPoints;
 	int				iBottom;
 	int				iFirstRing;
 	int				iTop;
@@ -236,6 +238,7 @@ void CMeshSourceModifier::GenerateRound(CMeshEditor* pcMeshEditor, SFloat32Vec3*
 	int				k;
 	int				i;
 
+	iNumPoints = (int)pcProfile->NumElements();
 	fWedgeRad = (N_PI*2.0f) / iWedgeSegments;
 	WedgeDirection(&sAcross, psZDirection);
 	iBottom = pcMeshEditor->NumCorners();
@@ -244,8 +247,9 @@ void CMeshSourceModifier::GenerateRound(CMeshEditor* pcMeshEditor, SFloat32Vec3*
 
 	for (k = 0; k < iNumPoints; k++)
 	{
+		psPoint = pcProfile->Get(k);
 		sAlong.Init(psZDirection);
-		sAlong *= pafZs[k];
+		sAlong *= psPoint->y;
 		sAlong.Add(psStart);
 		if ((k == 0) || (k == iNumPoints - 1))
 		{
@@ -255,7 +259,7 @@ void CMeshSourceModifier::GenerateRound(CMeshEditor* pcMeshEditor, SFloat32Vec3*
 		for (i = 0; i < iWedgeSegments; i++)
 		{
 			Float32Vec3RotateAboutNormalisedAxis(&sPosition, sAcross, fWedgeRad * i, *psZDirection);
-			sPosition *= pafRadii[k];
+			sPosition *= psPoint->x;
 			sPosition.Add(&sAlong);
 			pcMeshEditor->AddCorner(&sPosition);
 		}

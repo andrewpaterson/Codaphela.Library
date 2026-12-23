@@ -133,6 +133,7 @@ const SMeshModifierParameter* CMeshConeEditor::GetParameters(int32* piNumParamet
 
 SMeshSourceSetting CMeshConeEditor::GetSetting(int32 iIndex)
 {
+	//noinspection DuplicatedCode: a list of its own fields, of its own parameters' order.
 	switch (iIndex)
 	{
 	case 0:		return LengthSetting(&mfBottomRadius);

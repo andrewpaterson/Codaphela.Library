@@ -39,6 +39,7 @@ public:
 	int				miWedgeSegments;
 	int				miHeightSegments;
 
+	//noinspection DataClump: as its fields are, and as every shape's editor is made.
 	void	Init(SFloat32Vec3* psZDirection, SFloat32Vec3* psStart, float32 fRadius, float32 fHeight, int iWedgeSegments, int iHeightSegments);
 	void	Class(void) override;
 
