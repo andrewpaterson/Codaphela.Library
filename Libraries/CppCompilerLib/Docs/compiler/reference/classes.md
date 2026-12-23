@@ -653,7 +653,9 @@ static data members may be defined at namespace scope: `int E::In::x = 4;`
 <!-- tests LocalClass ClassLocalSameNames ClassLocalMemberTemplateRefused
 ClassLocalMemberDefinedOutsideRefused ClassLocalStaticMemberRefused ClassLocalTemplateArgument
 ClassLocalUncalledMemberCheckedRefused ClassLocalUncalledMemberUndeclaredRefused
-ClassLocalUncalledInUncalledFunctionRefused ClassLocalUncalledMembersTaken -->
+ClassLocalUncalledInUncalledFunctionRefused ClassLocalUncalledMembersTaken
+ClassLocalOfInstanceUncalledRefused ClassLocalOfInstanceMemberUncalledRefused
+ClassLocalOfInstanceLocalClassRefused ClassLocalOfInstanceUncalledTaken -->
 
 A class defined in a function is a local class: its name is known in its block only, and its
 member functions are defined in it (`#!case LocalClass`).  It sees what the function sees, its
@@ -670,10 +672,17 @@ with a parameter `n` is refused though no `L` is ever made
 nested in a local class's member function too (`#!case ClassLocalUncalledMemberUndeclaredRefused`),
 and the same in a function nothing calls (`#!case ClassLocalUncalledInUncalledFunctionRefused`).  A
 local class nothing uses whose member functions are right is compiled
-`#!case ClassLocalUncalledMembersTaken`.  A local class of a function template's instance is
-laid out there as well, but its member functions that nothing calls aren't checked, as no
-template's are until they are used: `int W() { return v.nope; }` with `T v;` and `T` an `int` is
-compiled, which g++ 13 refuses (tried).
+`#!case ClassLocalUncalledMembersTaken`.
+
+A local class of a function template's instance is made with the instance, all its member functions
+with it, so those that nothing calls are checked too, with the instance's arguments
+([temp.inst] p1, [`CCPPCheck::IsLocalOfInstance`]): with `T v;`, `int W() { return v.nope; }` is
+refused where `T` is an `int` (`#!case ClassLocalOfInstanceUncalledRefused`), and so is one in a
+member function of a class template's instance
+(`#!case ClassLocalOfInstanceMemberUncalledRefused`) or in a local class's own member function
+(`#!case ClassLocalOfInstanceLocalClassRefused`).  An instance that isn't made, or is only named in
+an operand that isn't evaluated, has none to check
+(`#!case ClassLocalOfInstanceUncalledTaken`).
 
 Local classes of one name in two functions, or in two blocks of one function, are different
 classes, each with its own member functions, static member functions and vtable

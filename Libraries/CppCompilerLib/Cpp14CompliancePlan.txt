@@ -1178,7 +1178,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       function declared with struct E* and defined with E* is one symbol there too.  Cases:
       TempFunctionTemplateRedeclaredTypeNamedTwoWays, TempFunctionTemplatesOfOtherClassesOverload (Clause14c).
       Found on the way: item 38.
-  35. Not built (added 2026-12-22, the user's standing rule; found building B30): invalid code accepted.  A
+  35. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
+      standing rule; found building B30): invalid code accepted.  A
       member function that nothing calls of a local class of a function template's instance isn't checked, by a
       build or by the IDE's check, as CheckUncalledFunctions passes by every function with template arguments.
       g++ 13 refuses this ("request for member 'nope' in ... which is of non-class type 'int'"; tried):
@@ -1190,6 +1191,10 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above refused; without the call, and with W right, taken.
         c. classes.md's sentence taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over
            the solutions.
+      Built: CCPPCheck::IsLocalOfInstance says whether a function is a member of a local class of an instance that is
+      written; CheckUncalledFunctions takes those, and CheckDefinitions, the IDE's check, checks them aloud.  Cases:
+      ClassLocalOfInstanceUncalledRefused, ClassLocalOfInstanceMemberUncalledRefused,
+      ClassLocalOfInstanceLocalClassRefused, ClassLocalOfInstanceUncalledTaken (Clause09).
   36. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
       standing rule; found building B29, and older than it): valid code
       refused.  A default member initialiser is parsed where it is written, so a name the class declares after

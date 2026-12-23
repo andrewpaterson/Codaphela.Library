@@ -284,7 +284,7 @@ void CCPPCheck::UndeclaredType(CCPPSyntaxNamedTypeSpecifier* pcNamed)
 // instantiated in C++, so what is wrong in it isn't an error: it is
 // checked quietly, only for its names.  An instance a checked call
 // evaluates is queued (CCPP65TypeChecker::Call) and checked as any
-// function is.
+// function is, its local classes' members with it (IsLocalOfInstance).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPCheck::CheckDefinitions(void)
@@ -299,7 +299,7 @@ bool CCPPCheck::CheckDefinitions(void)
 		pcFunction = mpcUnit->GetFunctions()->GetPtr(i);
 		if (pcFunction->mpcDefinition && !pcFunction->mbGenerated && !pcFunction->mbImplicit)
 		{
-			if (pcFunction->mpcBindings && !pcFunction->mbQueued)
+			if (pcFunction->mpcBindings && !pcFunction->mbQueued && !IsLocalOfInstance(pcFunction))
 			{
 				mpcDiagnostics->BeginQuiet();
 				mpcUnit->GenerateFunction(pcFunction);
@@ -489,7 +489,8 @@ SCPP65Type* CCPPCheck::MemberInitializerType(CCPPSyntaxMemberInitializer* pcInit
 // nothing called, so weren't written: an inline member function, say.
 // Their bodies are checked as written functions' are, as what is wrong in
 // a definition is wrong whether or not it is called.  A template's member
-// isn't: it is checked as each instance is made.  [intro.compliance] 2
+// isn't: it is checked as each instance is made, but for a local class's
+// (IsLocalOfInstance).  [intro.compliance] 2
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPCheck::CheckUncalledFunctions(void)
@@ -521,14 +522,18 @@ void CCPPCheck::CheckUncalledFunctions(void)
 	for (i = 0; i < mpcUnit->GetFunctions()->NumElements(); i++)
 	{
 		pcFunction = mpcUnit->GetFunctions()->GetPtr(i);
-		if (!pcFunction->mpcDefinition || pcFunction->mbGenerated || pcFunction->mbImplicit || pcFunction->mbDeleted || pcFunction->mpcTemplate || pcFunction->mpcBindings ||
+		if (!pcFunction->mpcDefinition || pcFunction->mbGenerated || pcFunction->mbImplicit || pcFunction->mbDeleted || pcFunction->mpcTemplate ||
 			(pcFunction->mpcDefinition->meBody == CPPFB_Default) || (pcFunction->mpcDefinition->meBody == CPPFB_Delete) || !pcFunction->mpcDefinition->mpcBody)
 		{
 			continue;
 		}
-		if (pcFunction->mpcClass && (pcFunction->mpcClass->mpcTemplate || pcFunction->mpcClass->mpcBindings || pcFunction->mpcClass->mpsLambda))
+		if (pcFunction->mpcClass && (pcFunction->mpcClass->mpcTemplate || pcFunction->mpcClass->mpsLambda))
 		{
 			//(A closure's functions are its lambda's: written where the lambda is.)
+			continue;
+		}
+		if ((pcFunction->mpcBindings || (pcFunction->mpcClass && pcFunction->mpcClass->mpcBindings)) && !IsLocalOfInstance(pcFunction))
+		{
 			continue;
 		}
 		if (!IsInSourceFile(pcFunction->mpcDefinition))
@@ -541,6 +546,29 @@ void CCPPCheck::CheckUncalledFunctions(void)
 		mpcContext->LeaveBindings();
 	}
 	CheckDefaultInitialisers();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the function is a member of a local class of a function that is
+// written (or checked as one that is): a function template's instance, a
+// member of a class template's instance, or a member of such a local class
+// itself.  The instance's body has the class's definition in it, so its
+// member functions are made with it, called or not.  (A class nested in the
+// local class isn't looked in, as g++ doesn't.)  [temp.inst] 1, 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPCheck::IsLocalOfInstance(CCPPFunction* pcFunction)
+{
+	CCPPFunction*	pcOuter;
+
+	pcOuter = (pcFunction->mpcClass && !pcFunction->mpcClass->mpcTemplate && !pcFunction->mpcClass->mpcEnclosing) ? pcFunction->mpcClass->mpcLocalFunction : NULL;
+	if (!pcOuter)
+	{
+		return false;
+	}
+	return !mpcUnit->GetSemanticPass() || !pcOuter->mpcBindings || pcOuter->mbCalled || IsLocalOfInstance(pcOuter);
 }
 
 

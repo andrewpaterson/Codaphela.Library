@@ -81,6 +81,7 @@ public:
 	void					CheckClasses(CArraySyntax* papcDeclarations);
 	void					CheckFunction(CCPPFunction* pcFunction);
 	void					CheckUncalledFunctions(void);
+	bool					IsLocalOfInstance(CCPPFunction* pcFunction);
 	bool					CheckDefaultInitialisers(void);
 	void					CheckDefaultInitialiser(CCPPClass* pcClass, SCPPField* psField);
 	void					CheckConstructorInitialisers(CCPPFunction* pcFunction);
