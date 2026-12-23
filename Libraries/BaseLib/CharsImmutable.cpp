@@ -215,7 +215,8 @@ void CCharsImmutable::Set(const char* sz)
 {
 	CMallocator*	pcMalloc;
 
-	pcMalloc = NULL;
+	//A text held in the object doesn't say which mallocator it was given.
+	pcMalloc = &gcSystemAllocator;
 	if (mbMallocated)
 	{
 		pcMalloc = muString.sStringAlloc.pcMalloc;

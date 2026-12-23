@@ -153,7 +153,10 @@ void CArrayTemplatePrimitiveBase<M, TEMPLATE>::Add(M iElement)
 	M*	pvTemp;
 
 	pvTemp = TEMPLATE::Add();
-	*pvTemp = iElement;
+	if (pvTemp)
+	{
+		*pvTemp = iElement;
+	}
 }
 
 

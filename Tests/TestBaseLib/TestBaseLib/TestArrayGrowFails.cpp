@@ -284,6 +284,9 @@ void TestArrayGrowFailsChars(void)
 {
 	CTestFailingAllocator	cAlloc;
 	CChars					sz;
+	CChars					szExpected;
+	int32					iFailures;
+	int32					i;
 
 	cAlloc.Init();
 	sz.Init(&cAlloc);
@@ -300,8 +303,59 @@ void TestArrayGrowFailsChars(void)
 	cAlloc.mbFail = false;
 	sz.Append(" world");
 	AssertString("Hello world", sz.Text());
+
+	//One character at a time, until there is no more room.
+	szExpected.Init(sz.Text());
+	cAlloc.mbFail = true;
+	iFailures = cAlloc.miFailures;
+	for (i = 0; (i < 1000) && (cAlloc.miFailures == iFailures); i++)
+	{
+		sz.Append('x');
+		if (cAlloc.miFailures == iFailures)
+		{
+			szExpected.Append('x');
+		}
+	}
+	AssertTrue(i < 1000);
+	AssertString(szExpected.Text(), sz.Text());
+	szExpected.Kill();
+	sz.Kill();
+
+	sz.Init(&cAlloc);
+	sz.Append('x');
+	AssertSize(0, sz.Length());
+	cAlloc.mbFail = false;
+	sz.Append('x');
+	AssertString("x", sz.Text());
+	sz.Set("");
+	sz.Append("Hello world");
+	AssertString("Hello world", sz.Text());
 	sz.Kill();
 	AssertInt(0, cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A string that borrows its text can't be added to, and leaves the text as it
+// was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsBorrowed(void)
+{
+	char	szText[] = "Hello world";
+	CChars	sz;
+
+	sz.Fake(szText);
+	sz.Append('x');
+	sz.Append("xyz");
+	AssertString("Hello world", szText);
+	AssertString("Hello world", sz.Text());
+
+	sz.Fake(szText, 0, 5);
+	sz.Append('x');
+	AssertString("Hello world", szText);
+	AssertSize(5, sz.Length());
 }
 
 
@@ -411,6 +465,7 @@ void TestArrayGrowFails(void)
 	TestArrayGrowFailsCopy();
 	TestArrayGrowFailsVirtual();
 	TestArrayGrowFailsChars();
+	TestArrayGrowFailsBorrowed();
 	TestArrayGrowFailsQueue();
 	TestArrayGrowFailsMaxSize();
 

@@ -83,12 +83,41 @@ void TestCharsImmutableSizeof(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestCharsImmutableSet(void)
+{
+	CCharsImmutable		szImm;
+	const char*			szLong = "A text of more characters than the object itself has room to hold";
+	const char*			szLonger = "Another text of more characters than the object itself has room to hold, longer";
+
+	szImm.Init("Short");
+	szImm.Set(szLong);
+	AssertString(szLong, szImm.Text());
+	szImm.Set(szLonger);
+	AssertString(szLonger, szImm.Text());
+	szImm.Set("Brief");
+	AssertString("Brief", szImm.Text());
+	szImm.Set(szLong);
+	AssertString(szLong, szImm.Text());
+	szImm.Kill();
+
+	szImm.Init();
+	szImm.Set(szLong);
+	AssertString(szLong, szImm.Text());
+	szImm.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestCharsImmutable(void)
 {
 	BeginTests();
 
 	TestCharsImmutableReadAndWrite();
 	TestCharsImmutableSizeof();
+	TestCharsImmutableSet();
 
 	TestStatistics();
 }

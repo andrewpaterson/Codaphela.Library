@@ -156,10 +156,7 @@ forms that add text add nothing.
 - Append(szString) and Append(psz) with a STRING, and Append(psz) with a [`CCharsImmutable`], add the other's Text as
   a C string.  So a zero inside the other ends what is added, and a string that borrows part of a text (Fake) is
   added on past its length, up to the borrowed text's zero.
-- Append(cPadCharacter) adds one character.  It writes the character over the zero and adds a new zero, without
-  checking that the array grew.  This is a bug: when it couldn't grow, the character is already written and the
-  new zero goes through a NULL pointer; and on a string made by Fake the character is written over the borrowed
-  text's zero.
+- Append(cPadCharacter) adds one character: the character goes over the zero, and a new zero after it.
 - Append(cPadCharacter, iNumber) adds the character iNumber times.
 - Append(i) and Append(ui) add a 32 bit number in decimal, and with uiBase in that base ([`IntToString`]: bases 2
   to 16, digits a to f in lower case).  The int64 and uint64 forms add decimal only ([`LongToString`]).  On the

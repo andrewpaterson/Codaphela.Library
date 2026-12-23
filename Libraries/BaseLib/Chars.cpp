@@ -736,13 +736,24 @@ STRING* CCharsBase<STRING, TEXT>::Append(const char* szString, Count uiLen)
 template<class STRING, class TEXT>
 STRING* CCharsBase<STRING, TEXT>::Append(char cPadCharacter)
 {
-	char* pcReplace;
+	Count	iZero;
+	char*	pcText;
 
 	UnfakeIfFakeEmpty();
+	if (mcText.IsEmpty())
+	{
+		//There was no memory for its zero.
+		return Append(cPadCharacter, 1);
+	}
 
-	pcReplace = mcText.Tail();
-	*pcReplace = cPadCharacter;
-	mcText.Add(0);
+	//The new character goes where the zero was, and only once there is room for the zero after it.
+	iZero = mcText.AddNum(1);
+	if (iZero != TEXT::SizePolicy::NotFound)
+	{
+		pcText = mcText.GetData();
+		pcText[iZero - 1] = cPadCharacter;
+		pcText[iZero] = '\0';
+	}
 
 	return (STRING*)this;
 }

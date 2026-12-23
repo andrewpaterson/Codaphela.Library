@@ -110,11 +110,11 @@ object is counted up to its zero each time.
 ### [`CCharsImmutable::Set`]
 
 Replaces the text with a copy of sz.  It frees the old characters if they were allocated and initialises the string
-again, with the same mallocator as before.
+again, with the same mallocator as before.  A text held in the object has no mallocator, whatever Init was given, so
+setting a longer one over it allocates from [`gcSystemAllocator`].  [`CMarkupTag::SetName`] and [`CCalcVariable::Set`]
+call it.
 
-This is a bug: a text held in the object has no mallocator, so the new one is initialised with a NULL one, and if
-it is 12 characters or longer the allocation goes through that NULL pointer and crashes.  Setting a short text, or
-setting any text over a long one, works.  [`CMarkupTag::SetName`] and [`CCalcVariable::Set`] call it.
+- `sz`: mustn't be this string's own text, which is freed before sz is read.
 
 ### [`CCharsImmutable::Empty`]
 

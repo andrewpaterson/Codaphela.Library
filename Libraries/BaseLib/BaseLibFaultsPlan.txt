@@ -178,9 +178,9 @@ C. Freed memory, crashes and hangs
 - C6 Done.  CArrayBlockBase::RemoveAt with several indexes and order not kept crashed [test].
 - C7 Done.  CArrayBlockBase InsertAt and InsertNumAt checked the index against the memory held, not the elements
   [test].
-- C8 CCharsImmutable::Set: crashes setting a long text over a short one [test].  Fix: fall back to the system
-  allocator.
-- C9 CChars::Append(char): writes through NULL when the string can't grow [test].  Fix: check that it grew.
+- C8 Done.  CCharsImmutable::Set crashed setting a long text over a short one [test].  It uses the system allocator.
+- C9 Done.  CChars::Append(char) wrote through NULL when the string couldn't grow, and over a borrowed text's zero
+  [test].  So did CArrayTemplatePrimitive's Add.
 - C10 CMemoryAllocator, CGlobalMemoryAllocator, CDataMemoryAllocator: crash on Free or Realloc of NULL [test].  Fix:
   treat NULL as other mallocators do.
 - C11 CThreadMallocator Free and Realloc: look at the arena before checking the block is theirs [read].  Fix: check

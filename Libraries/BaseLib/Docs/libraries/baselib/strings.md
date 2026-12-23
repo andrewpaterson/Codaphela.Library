@@ -87,8 +87,7 @@ time.  [`CChars::Minimize`] gives back what the last chunk left unused.
 **A string with its own mallocator keeps one byte when it is empty.**  Pointing at the shared byte would lose the
 mallocator, so the string holds its zero in the mallocator's memory instead.
 
-When the array can't grow, an append adds nothing and the string is as it was.  [`CChars::Append(char)`] is the
-exception, and is in Not done.
+When the array can't grow, an append adds nothing and the string is as it was.
 
 ### Zero at the end
 
@@ -110,8 +109,8 @@ stop at the first zero, and so does appending one string to another.
 It is for handing a C string to a function that takes a [`CChars`], as [`CArrayChars::FindInSorted`] does to look
 a C string up in a sorted array.
 
-A borrowed string is for reading only.  Its array has no mallocator, so it can't grow.  Appending a string to one
-did nothing, and appending one character wrote over the borrowed text's zero and then crashed.
+A borrowed string is for reading only.  Its array has no mallocator, so it can't grow.  Appending to one
+does nothing.
 
 `Fake(sz, start, end)` borrows part of a text.  Its length is right and it isn't zero terminated: `Text()` of the
 `Wor` in `Hello World` printed `World`.  Use it with the functions that take a length
@@ -647,16 +646,10 @@ In the strings:
   of 6, `0123456789` gave `0123`, a byte of what was there before, and the zero.  With a buffer of 1 it asks for a
   copy of [`MAX_SIZE`] bytes, which ran off the end of the buffer and crashed.  The float printer cuts its text
   with it.
-- **[`CChars::Append(char)`] doesn't look at whether the string grew.**  When it didn't, it has already
-  written the character over the string's zero, and it then writes the new zero through a [`NULL`] pointer.  In
-  the 16 bit build a string at its limit crashed on the next character.  On the hosts it takes running out of
-  memory.
 - **A C string too long for a [`CChars`] empties the string it is appended to.**  In the 16 bit build, `abc` with
   a text of 70,000 characters appended had a length of 0.
 - **A not-a-number float appends bytes that were never set.**  The float printer makes its text and doesn't copy
   it out, and the append then adds whatever its buffer on the stack held.  Six bytes of the stack were appended.
-- **[`CCharsImmutable::Set`] crashes** when a text held in the object is set to one too long to be: it allocates
-  through a mallocator pointer it has just set to [`NULL`].
 - **[`HexByteToString`] and [`HexShortToString`] don't end their text.**  Padding moves the digits and not the
   zero, so the text is right only while the logger's buffer still has zeros in it: once the ring of buffers had
   gone round, `0x0f` came back as `0f54321`.  The signed form given a negative number crashed.
