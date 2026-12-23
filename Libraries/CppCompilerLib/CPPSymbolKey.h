@@ -28,6 +28,7 @@ class CCPPSyntax;
 class CCPPSyntaxTree;
 class CCPPSymbol;
 class CCPPSyntaxDeclarator;
+class CCPPSyntaxNameComponent;
 class CCPPSyntaxFunctionSuffix;
 class CCPPSyntaxParameter;
 
@@ -50,6 +51,9 @@ public:
 	bool					GetFunctionKey(CCPPSymbol* pcSymbol, CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest);
 	void					GetQualifiedName(CCPPSymbol* pcSymbol, CChars* pszDest);
 	void					GetSignature(CCPPSyntaxFunctionSuffix* pcSuffix, CChars* pszDest);
+	void					AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* pszDest);
+	void					GetTypeText(CCPPSyntax* pcType, CChars* pszDest);
+	void					GetNameText(CCPPSyntaxNameComponent* pcComponent, CChars* pszDest);
 	CCPPSyntaxDeclarator*	GetDeclarator(CCPPSymbol* pcSymbol);
 	bool					IsLocal(CCPPSymbol* pcSymbol);
 	bool					IsFunction(CCPPSymbol* pcSymbol);
@@ -57,7 +61,7 @@ public:
 
 protected:
 	void					AppendName(CCPPSymbol* pcSymbol, CChars* pszDest);
-	void					AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* pszDest);
+	void					AppendType(int iFirst, int iLast, int iName, bool bTopLevel, CChars* pszDest);
 	int						QualifiedTypeToken(int iToken, int iLast);
 	void					AppendToken(int iToken, CChars* pszDest);
 	void					AppendSpaced(int iToken, CChars* pszDest);

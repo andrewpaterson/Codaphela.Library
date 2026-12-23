@@ -1280,6 +1280,50 @@ instance.  None is written for an explicit specialisation, or for what it is a m
 An explicit specialisation of a function template has the instance's own label, so another unit
 calling the instance calls it ([Names](names.md#templates)).
 
+## One definition
+
+<!-- tests TempDefinedOnce
+TempDefinedTwiceExplicitClassRefused TempDefinedTwicePartialClassRefused
+TempDefinedTwiceExplicitVariableRefused TempDefinedTwicePartialVariableRefused
+TempDefinedTwiceVariableRefused TempDefinedTwiceExplicitFunctionRefused
+TempDefinedTwiceMemberRefused TempDefinedTwiceMemberInClassRefused TempDefinedTwiceStaticRefused
+TempDefinedTwicePartialMemberRefused TempDefinedTwiceInstanceMemberRefused
+TempDefinedTwiceMemberTemplateRefused TempDefinedTwiceMemberTemplateInClassRefused
+TempDefinedTwiceInstanceMemberTemplateRefused
+TempDefinedTwiceInstanceMemberTemplateSpecialisedRefused TempDefinedTwiceMemberVariableRefused
+TempDefinedTwiceNestedMemberRefused TempDefinedTwiceMemberClassMemberRefused
+TempDefinedTwiceMemberClassPartialRefused TempDefinedTwiceMemberPartialInClassRefused -->
+
+A specialisation, a member of a class template and a member template are each defined once
+([basic.def.odr] p1, [temp.expl.spec] p5).  A second definition is refused: "The class is defined
+twice", or the function or the variable.  It is one whatever it calls its template parameters and
+its arguments: `B<U*>` and `B<V*>` are one partial specialisation, and `B<char>` is `B<C>` where
+`C` is a typedef of `char`.
+
+| Defined twice | Refused |
+|---|---|
+| A class template's explicit specialisation | `#!case TempDefinedTwiceExplicitClassRefused` |
+| Its partial specialisation | `#!case TempDefinedTwicePartialClassRefused` |
+| A variable template, its explicit and its partial specialisation | `#!case TempDefinedTwiceVariableRefused` `#!case TempDefinedTwiceExplicitVariableRefused` `#!case TempDefinedTwicePartialVariableRefused` |
+| A function template's explicit specialisation, with its arguments written or deduced | `#!case TempDefinedTwiceExplicitFunctionRefused` |
+| A class template's member function, outside the class or in it and outside | `#!case TempDefinedTwiceMemberRefused` `#!case TempDefinedTwiceMemberInClassRefused` |
+| Its static data member | `#!case TempDefinedTwiceStaticRefused` |
+| A partial specialisation's member, and one instance's | `#!case TempDefinedTwicePartialMemberRefused` `#!case TempDefinedTwiceInstanceMemberRefused` |
+| A member function template, outside the class or in it and outside | `#!case TempDefinedTwiceMemberTemplateRefused` `#!case TempDefinedTwiceMemberTemplateInClassRefused` |
+| One instance's member function template, and its explicit specialisation | `#!case TempDefinedTwiceInstanceMemberTemplateRefused` `#!case TempDefinedTwiceInstanceMemberTemplateSpecialisedRefused` |
+| A member variable template | `#!case TempDefinedTwiceMemberVariableRefused` |
+| A member class's member, and a member class template's | `#!case TempDefinedTwiceNestedMemberRefused` `#!case TempDefinedTwiceMemberClassMemberRefused` |
+| A member class template's partial specialisation, outside the class or in it | `#!case TempDefinedTwiceMemberClassPartialRefused` `#!case TempDefinedTwiceMemberPartialInClassRefused` |
+
+A declaration before the definition, another overload, and a specialisation for other arguments
+are no second definition: `B<const T>` isn't `B<volatile T>`, and `B<const T*>` isn't
+`B<T* const>` `#!case TempDefinedOnce`.  Which it is, `CCPPTemplateDefinitions` finds by a key it
+writes for each definition: the name, a function's parameters and a member template's own
+`template<...>` and the type it returns, with each template parameter named by its place.
+
+g++ 13 takes a second definition of one instance's member function template and uses the last;
+clang 18 refuses it, as the compiler does.
+
 ## Function template specialisations
 
 A function template's instance is named by the template's name with its arguments given, deduced
@@ -1566,8 +1610,9 @@ It gives a wrong answer here:
 ## Not supported
 
 - `export` templates, removed from C++ in C++11.
-- A second definition of a class template's specialisation, or of a member template, isn't refused:
-  the first is used.
+- Two definitions of an instance's member template's explicit specialisation aren't known to be one
+  if only one writes its arguments: `template<> template<> int A<int>::F(char)` and
+  `template<> template<> int A<int>::F<char>(char)`.  The first is used.
 - A name alone that is a member of a base that is an instance, where only the explicit or partial
   specialisation the instance is of declares it, not the class template: `Y` in `struct D : A<long>`
   with `template<> struct A<long> { typedef char Y; };`.  Write `A<long>::Y`.  g++ 13 finds it.

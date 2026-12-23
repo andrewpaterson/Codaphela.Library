@@ -214,24 +214,16 @@ void CCPPSymbolKey::GetSignature(CCPPSyntaxFunctionSuffix* pcSuffix, CChars* psz
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A parameter's type without its name or default argument.  Type names
-// are spelled qualified and const and volatile come after the type they
-// qualify (const char* is char const*).  Top level const and volatile
-// don't change the function's type so they are left out.  [dcl.fct] 5
+// A parameter's type without its name or default argument.  Top level const
+// and volatile don't change the function's type so they are left out.
+// [dcl.fct] 5
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPSymbolKey::AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* pszDest)
 {
-	int				iToken;
 	int				iLast;
 	int				iName;
-	int				iDeclarator;
-	int				iLastPointer;
 	CCPPSyntaxName*	pcName;
-	CCPPToken*		pcToken;
-	bool			bTopLevel;
-	CArrayInt		aiLeading;
-	size			i;
 
 	iName = -1;
 	if (pcParameter->mpcDeclarator)
@@ -250,13 +242,69 @@ void CCPPSymbolKey::AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* ps
 		//parameter.)
 		iLast = pcParameter->mpcDefault->miFirstToken - 2;
 	}
+	AppendType(pcParameter->miFirstToken, iLast, iName, false, pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A type, or a template argument that is an expression, as it is written but
+// for what may be written another way (AppendType).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPSymbolKey::GetTypeText(CCPPSyntax* pcType, CChars* pszDest)
+{
+	AppendType(pcType->miFirstToken, pcType->miLastToken, -1, true, pszDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a name's part is called, without its template arguments.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPSymbolKey::GetNameText(CCPPSyntaxNameComponent* pcComponent, CChars* pszDest)
+{
+	int	iToken;
+	int	iLast;
+
+	if (pcComponent->meKind == CPPNC_Identifier)
+	{
+		mpcTokeniser->Get((size)pcComponent->miName)->Append(pszDest, mpcTokeniser);
+		return;
+	}
+	iLast = pcComponent->miLastToken;
+	for (iToken = pcComponent->miFirstToken; iToken <= iLast; iToken++)
+	{
+		AppendSpaced(iToken, pszDest);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type the tokens write, without its name (iName, or -1).  Type names are
+// spelled qualified and const and volatile come after the type they qualify
+// (const char* is char const*).  Those at the top level are written only if
+// bTopLevel.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPSymbolKey::AppendType(int iFirst, int iLast, int iName, bool bTopLevel, CChars* pszDest)
+{
+	int			iToken;
+	int			iDeclarator;
+	int			iLastPointer;
+	CCPPToken*	pcToken;
+	bool		bNoDeclarator;
+	CArrayInt	aiLeading;
+	size		i;
 
 	//The declarator's pointers, references and arrays start where the type ends.  A const before them is part of the
 	//type pointed to; one after the last pointer qualifies the parameter itself, so it is top level, as is a const of a
 	//parameter with no declarator.
 	iDeclarator = iLast + 1;
 	iLastPointer = -1;
-	for (iToken = pcParameter->miFirstToken; iToken <= iLast; iToken++)
+	for (iToken = iFirst; iToken <= iLast; iToken++)
 	{
 		pcToken = mpcTokeniser->Get((size)iToken);
 		if (IsDeclaratorToken(pcToken))
@@ -271,10 +319,10 @@ void CCPPSymbolKey::AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* ps
 			}
 		}
 	}
-	bTopLevel = iDeclarator > iLast;
+	bNoDeclarator = iDeclarator > iLast;
 
 	aiLeading.Init();
-	for (iToken = pcParameter->miFirstToken; iToken <= iLast; iToken++)
+	for (iToken = iFirst; iToken <= iLast; iToken++)
 	{
 		pcToken = mpcTokeniser->Get((size)iToken);
 		if (iToken == iName)
@@ -290,7 +338,7 @@ void CCPPSymbolKey::AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* ps
 		}
 		if (pcToken->Is(CT_const) || pcToken->Is(CT_volatile))
 		{
-			if (bTopLevel || ((iLastPointer >= 0) && (iToken > iLastPointer)))
+			if (!bTopLevel && (bNoDeclarator || ((iLastPointer >= 0) && (iToken > iLastPointer))))
 			{
 				continue;
 			}
@@ -309,6 +357,11 @@ void CCPPSymbolKey::AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* ps
 			aiLeading.ReInit();
 		}
 		AppendSpaced(iToken, pszDest);
+	}
+	for (i = 0; i < aiLeading.NumElements(); i++)
+	{
+		//const T, with no declarator to come before.
+		AppendSpaced(aiLeading.GetValue(i), pszDest);
 	}
 	aiLeading.Kill();
 }

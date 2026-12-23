@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B52, B54-B57, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B53 and B58 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B53 and B58 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B52, B54-B58, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B53, B59 and B60 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B59, B60 and B53 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1503,8 +1503,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       E::x of a scoped enumeration defined after its class template is found in a member function of it.  A name that
       only a specialisation declares is item 53.
   52. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
-      rule; found building B33, and older than it): invalid code taken.  A member of a class template's instance defined with no template<>, and an explicit specialisation of a
-      class that declares a variable too ([temp.expl.spec] p5, [temp] p3).  g++ 13 refuses each (tried):
+      rule; found building B33, and older than it): invalid code taken.  A member of a class template's instance defined
+      with no template<>, and an explicit specialisation of a class that declares a variable too ([temp.expl.spec] p5,
+      [temp] p3).  g++ 13 refuses each (tried):
           template<class T> struct A { struct X; int F(); };
           struct A<int>::X { int v; };
           int A<int>::F() { return 1; }
@@ -1591,8 +1592,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       overloads of a member template took one definition where that called the template parameters something else; and
       a member template defined through a typedef of its class was ignored.
   57. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
-      rule; found building B54, and older than it): valid code refused.  A default template argument that only an earlier declaration of a class template gives ([temp.param]
-      p10).  g++ 13 gives 41 (tried):
+      rule; found building B54, and older than it): valid code refused.  A default template argument that only an
+      earlier declaration of a class template gives ([temp.param] p10).  g++ 13 gives 41 (tried):
           template<class U, class V = int> struct P;
           template<class U, class V> struct P { int F() { return sizeof(V) * 10 + sizeof(U); } };
           int main() { P<char> p; return p.F(); }     // "The template argument is not a type the compiler supports"
@@ -1607,9 +1608,10 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       names its class template's parameter (template<class U, class V = T> struct P in template<class T> struct A) was
       refused; a function template's default given twice, and one given outside the class a member is of, were taken
       ([temp.param] p9, p12).
-  58. Not built (added 2026-12-23, the user's standing rule; found building B54, and older than it): invalid code
-      taken.  A second definition of one specialisation, or of one member template or its member ([basic.def.odr] p1,
-      [temp.expl.spec] p5): the first is used.  g++ 13 refuses each (tried):
+  58. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
+      rule; found building B54, and older than it): invalid code taken.  A second definition of one specialisation, or
+      of one member template or its member ([basic.def.odr] p1, [temp.expl.spec] p5): the first is used.  g++ 13 refuses
+      each (tried):
           template<class T> struct B { };
           template<> struct B<char> { };
           template<> struct B<char> { };
@@ -1622,6 +1624,40 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            still taken.
         c. templates.md's item taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
            solutions.
+      Built: CCPPTemplateDefinitions (new) keeps each definition by a key: its name and, for a function, its parameters,
+      with each template parameter named by its place, and an instance's arguments mangled.  It covers every member of a
+      class template too, in its class and outside it, which were taken twice as well.  A function template's explicit
+      specialisations are compared by the arguments they are for (CCPPInstantiator::FunctionSpecialisation).
+  59. Not built (added 2026-12-23, the user's standing rule; found building B58, and older than it): valid code refused.
+      Two member templates with the same parameters, told apart by their own template parameters or by the type they
+      return, that are defined outside their class: both take the first definition ([temp.over.link] p5, p6).  And a
+      variable template declared extern before it is defined, whose instance is undefined at the link.  g++ 13 gives 39
+      and 12, and clang 18 gives 3 (tried; g++ 13 leaves the variable undefined too):
+          template<class T> struct A { template<int N> int F(); template<class U> int F(); };
+          template<class T> template<int N> int A<T>::F() { return N; }
+          template<class T> template<class U> int A<T>::F() { return 9; }
+          int main() { A<int> a; return a.F<3>() * 10 + a.F<int>(); }
+          struct B { template<class T> typename E<sizeof(T) == 1, int>::t F(T t);
+                     template<class T> typename E<sizeof(T) == 2, int>::t F(T t); };      // E is enable_if
+          template<class T> extern T v;
+          template<class T> T v = 3;
+        a. A definition is the one of its declaration's own template parameters and returned type, where one is; the
+           extern template's definition is the later one.
+        b. Cases: each of the three; for a class template's and a class's; in either order.
+        c. templates.md; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  60. Not built (added 2026-12-23, the user's standing rule; found building B58, and older than it): wrong code.  An
+      explicit specialisation of an overloaded function template is one of the first declared, not of the one its
+      parameters are deduced from ([temp.deduct.decl] p1, [temp.expl.spec] p11), so it is never used.  g++ 13 gives 34,
+      the compiler 32 (tried):
+          template<class T> int f(T t) { return 1; }
+          template<class T> int f(T* t) { return 2; }
+          template<> int f<char>(char c) { return 3; }
+          template<> int f<char>(char* c) { return 4; }
+          int main() { char c = 1; return f(c) * 10 + f(&c); }
+        a. The template is the most specialised of those of the name whose parameters give the specialisation's.
+        b. Cases: arguments written and deduced; the templates in either order; one in a namespace; a specialisation
+           that is of none, refused.
+        c. templates.md; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
       Release|MSVC-x64 from git archive copies of CommonLibraries and HCP65 side by side, no errors and no warnings
