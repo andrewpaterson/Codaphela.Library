@@ -1,4 +1,4 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B116, C1-C3, D1 (freestanding headers) and E done; B1 won't do; D2 won't do (2026-12-22: it stays freestanding)
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B117, C1-C3, D1 (freestanding headers) and E done; B1 won't do; D2 won't do (2026-12-22: it stays freestanding)
 Next: the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
@@ -2224,6 +2224,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       IR65Backend.cpp's gasIR65Passes): a false error in the IDE only.  A global holding a pointer to a member function
       was "uses C++ the IR front end doesn't support yet" in a 64 bit host's configuration, where one has 16 bytes.
       Built: CCPP65IRFrontEnd::IsSupportedType.
+  117. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found by the IDE's checker over HCP65IDE.sln with
+      B113 built, W65C02InstructionCycleFactory.cpp's E(&CW65C02::BitBranchTest, false)): valid code refused.  An
+      argument &D::f that didn't convert was taken by the type of its overload alone, its class not compared, so that
+      F(void (A::*)()) matched it exactly for a D derived from A, or for a class that has nothing to do with A
+      ([conv.mem] 2, [over.over] 1).
+        a. The class that has the overload is the pointer's, an exact match, or a base of it, a conversion.
+        b. As B66's c.
+      Built: CCPPOverloads::OverloadRank, HasOverloadOfType before.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

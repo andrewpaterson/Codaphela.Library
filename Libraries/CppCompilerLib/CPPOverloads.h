@@ -194,7 +194,7 @@ public:
 	CCPPFunction*			FindNamedConversion(CCPPClass* pcClass, SCPP65Type* psNamed, ECPPCalledObject eObject, CCPPSyntax* pcNode);
 	void					GetConversionsTo(CCPPClass* pcClass, SCPP65Type* psNamed, CArrayCPPFunctions* papcDest);
 	void					NoFunctionMatches(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type** apsArguments, size uiArguments, CCPPSyntax* pcNode);
-	bool					HasOverloadOfType(CCPPSyntax* pcArgument, SCPP65Type* psPointer);
+	int					OverloadRank(CCPPSyntax* pcArgument, SCPP65Type* psPointer);
 	CCPPFunction*			FindMemberFunction(CCPPClass* pcClass, int64 lliName, SCPP65Type* psTarget, bool bStatic, CCPPClass** ppcClass, bool* pbOverloaded);
 	CCPPFunction*			FindOperator(CCPPClass* pcClass, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode, ECPPCalledObject eObject);
 	CCPPScope*				CurrentLookupScope(void);

@@ -508,41 +508,52 @@ void CCPPOverloads::GetConversionsTo(CCPPClass* pcClass, SCPP65Type* psNamed, CA
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a function pcArgument names (f, &f or &Class::f) has the
-// function type psPointer (a pointer to a function or to a member function,
-// or a reference to a function) points to: an overloaded name passed for a
-// parameter of that type is that overload.  [over.over] 1
+// How well a function's name (f, &f or &Class::f) converts to psPointer (a
+// pointer to a function or to a member function, or a reference to a
+// function) by the overload of it that has the type pointed to: exactly, or
+// for a member of a base of the class psPointer is of as a conversion.
+// [over.over] 1, [conv.mem] 2
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPOverloads::HasOverloadOfType(CCPPSyntax* pcArgument, SCPP65Type* psPointer)
+int CCPPOverloads::OverloadRank(CCPPSyntax* pcArgument, SCPP65Type* psPointer)
 {
 	CCPPSyntaxIdExpression*	pcFunction;
 	CCPPFunction*			pcFound;
 	CCPPClass*				pcClass;
+	CCPPClass*				pcOwner;
 	bool					bOverloaded;
 
 	pcFunction = mpcUnit->GetBinder()->MemberFunctionNameFor(pcArgument, psPointer->WithoutReference());
 	if (pcFunction)
 	{
 		pcClass = mpcUnit->GetNames()->NameQualifierClass(pcFunction->mpcName, pcFunction);
-		pcFound = pcClass ? FindAddressedMember(pcClass, pcFunction->mpcName->GetLast(), psPointer->WithoutReference()->psBase, false, pcFunction, NULL, &bOverloaded) : NULL;
-		return pcFound && psPointer->WithoutReference()->psBase->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound));
+		pcOwner = NULL;
+		pcFound = pcClass ? FindAddressedMember(pcClass, pcFunction->mpcName->GetLast(), psPointer->WithoutReference()->psBase, false, pcFunction, &pcOwner, &bOverloaded) : NULL;
+		if (!pcFound || !psPointer->WithoutReference()->psBase->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound)))
+		{
+			return CPPCR_None;
+		}
+		if (pcOwner == psPointer->WithoutReference()->pcClass)
+		{
+			return CPPCR_Exact;
+		}
+		return mpcUnit->GetClasses()->IsDerived(psPointer->WithoutReference()->pcClass, pcOwner, NULL) ? CPPCR_Conversion : CPPCR_None;
 	}
 	pcFunction = mpcUnit->GetBinder()->FunctionNameOf(pcArgument);
 	if (!pcFunction)
 	{
-		return false;
+		return CPPCR_None;
 	}
 	if (!psPointer->IsReference() || !psPointer->psBase->IsFunction())
 	{
 		psPointer = psPointer->WithoutReference();
 		if (!psPointer->IsPointer() || psPointer->IsMemberPointer() || !psPointer->psBase || !psPointer->psBase->IsFunction())
 		{
-			return false;
+			return CPPCR_None;
 		}
 	}
 	pcFound = FindAddressedFunction(pcFunction->mpcName, pcFunction->mpcName->mpcSymbol->mlliName, psPointer->psBase, pcFunction, &bOverloaded);
-	return pcFound && psPointer->psBase->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound));
+	return (pcFound && psPointer->psBase->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound))) ? CPPCR_Exact : CPPCR_None;
 }
 
 
@@ -2589,7 +2600,8 @@ bool CCPPOverloads::RankArguments(CCPPFunction* pcFunction, SCPP65Type** apsArgu
 		if (!apsArguments[i])
 		{
 			//An overloaded function's name (FindFunction) is an exact match for a pointer to one of its overloads.
-			aiRanks[i] = ((i < pcFunction->mapsParameters.NumElements()) && HasOverloadOfType(papcArguments->GetPtr(i), pcFunction->mapsParameters.GetPtr(i))) ? (pcFunction->mapsParameters.GetPtr(i)->IsRvalueReference() ? CPPCR_RvalueToConst : CPPCR_Exact) : CPPCR_None;
+			aiRanks[i] = (i < pcFunction->mapsParameters.NumElements()) ? OverloadRank(papcArguments->GetPtr(i), pcFunction->mapsParameters.GetPtr(i)) : CPPCR_None;
+			aiRanks[i] = ((aiRanks[i] == CPPCR_Exact) && pcFunction->mapsParameters.GetPtr(i)->IsRvalueReference()) ? CPPCR_RvalueToConst : aiRanks[i];
 			if (aiRanks[i] == CPPCR_None)
 			{
 				return false;
@@ -2597,10 +2609,10 @@ bool CCPPOverloads::RankArguments(CCPPFunction* pcFunction, SCPP65Type** apsArgu
 			continue;
 		}
 		aiRanks[i] = (i < pcFunction->mapsParameters.NumElements()) ? ConversionRank(pcFunction->mapsParameters.GetPtr(i), apsArguments[i], papcArguments->GetPtr(i)) : CPPCR_Ellipsis;
-		if ((aiRanks[i] == CPPCR_None) && HasOverloadOfType(papcArguments->GetPtr(i), pcFunction->mapsParameters.GetPtr(i)))
+		if (aiRanks[i] == CPPCR_None)
 		{
 			//&Class::f, whose type is the member function's, for a pointer to a static f.  [over.over] 1
-			aiRanks[i] = CPPCR_Exact;
+			aiRanks[i] = OverloadRank(papcArguments->GetPtr(i), pcFunction->mapsParameters.GetPtr(i));
 		}
 		if (aiRanks[i] == CPPCR_None)
 		{

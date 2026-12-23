@@ -588,7 +588,8 @@ the sequence that converts the argument to the referred type (p2).
 OverRankExactMatchCategory TestCPP65GeneratorOverloadRanking NullPointerArgument
 NullPointerOverload
 OverRankZeroEnumerator OverRankZeroConstant OverRankZeroMember OverRankZeroToClass
-OverRankZeroLiteralAmbiguousRefused -->
+OverRankZeroLiteralAmbiguousRefused OverRankMemberPointerClass OverRankMemberPointerOtherClass
+OverRankMemberPointerToBaseRefused -->
 
 Each standard conversion has a rank ([over.ics.scs] p3): the lvalue to rvalue, array to pointer,
 function to pointer and qualification conversions are *Exact Match*; the integral and floating
@@ -623,6 +624,13 @@ and so do a `const int` of 0, `1 - 1` and `false` `#!case OverRankZeroConstant`,
 overloads being chosen in the same way `#!case OverRankZeroMember`; `F(0)` is ambiguous
 `#!case OverRankZeroLiteralAmbiguousRefused`.  A class whose constructor takes a pointer takes `0`
 and not `A` `#!case OverRankZeroToClass`.
+
+A pointer to a member of a base converts to one to a member of a class derived from it, a
+Conversion, and not the other way ([conv.mem] p2).  With `F(void (A::*)())` and `F(void (D::*)())`,
+`D` derived from `A`, `F(&D::V)` calls the second and `F(&A::U)` the first, overloaded members the
+same `#!case OverRankMemberPointerClass`; an overloaded member isn't taken for a pointer to
+another class's `#!case OverRankMemberPointerOtherClass`, nor for one to its base's
+`#!case OverRankMemberPointerToBaseRefused` ([`CCPPOverloads::OverloadRank`]).
 
 ### Ranking within a rank
 
