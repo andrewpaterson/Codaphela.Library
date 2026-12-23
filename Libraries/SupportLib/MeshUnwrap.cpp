@@ -509,6 +509,13 @@ static void MeshUnwrapOrient(SMeshUnwrapUVs* psUVs, int iNumCharts)
 	{
 		iFirst = psUVs->maiChartStarts.GetValue((lsize)iChart);
 		iLast = psUVs->maiChartStarts.GetValue((lsize)iChart + 1);
+		if (iLast == iFirst)
+		{
+			//A chart with no faces (a cut can leave one) has no UVs to turn or measure: one texel, as the smallest chart has.
+			psUVs->maiSizes.SetValue((lsize)iChart * 2, 1);
+			psUVs->maiSizes.SetValue(((lsize)iChart * 2) + 1, 1);
+			continue;
+		}
 		MeshUnwrapHull(&asHull, psUVs->masUVs.Get((lsize)iFirst), iLast - iFirst);
 
 		//sBest is the unit along the chosen side: a UV's turned u is along it, its v across it.
