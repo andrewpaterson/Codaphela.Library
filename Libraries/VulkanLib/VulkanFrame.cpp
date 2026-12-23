@@ -39,6 +39,9 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #define VULKAN_DEFAULT_TOWARDS	4096.0f, 6144.0f, 14336.0f
 #define VULKAN_DEFAULT_UNIT		16384.0f
 
+//The room a set of lines' mesh is first made with.
+#define VULKAN_FRAME_LEAST_RIBBONS	32
+
 //A point light that never falls off reaches this far.
 #define VULKAN_FOREVER			1.0e30f
 
@@ -77,6 +80,9 @@ void CVulkanFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	mbVirtualDecoded = false;
 	muiPagesLoaded = 0;
 	mpcEncoder = NULL;
+	mpLines = NULL;
+	mapLineMeshes.Init();
+	masTop.Init();
 
 	PostInit();
 }
@@ -110,6 +116,9 @@ void CVulkanFrame::Class(void)
 	U_Bool(mbVirtualDecoded);
 	U_Size(muiPagesLoaded);
 	U_Pointer(mpcEncoder);
+	M_Pointer(mpLines);
+	M_Embedded(mapLineMeshes);
+	U_Unknown(CArrayVulkanFrameInstance, masTop);
 }
 
 
@@ -124,6 +133,7 @@ void CVulkanFrame::Free(void)
 		mpcEncoder->Kill();
 		SafeFree(mpcEncoder);
 	}
+	masTop.Kill();
 	masParticleUVs.Kill();
 	mauiParticleColours.Kill();
 	masParticleCorners.Kill();
@@ -424,6 +434,124 @@ void CVulkanFrame::ExtractParticles(int32 iWidth)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whoever draws the frame's lines, theirs to change between frames, NULL
+// for none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanFrame::SetLines(Ptr<CArrayRenderLines> pLines)
+{
+	mpLines = pLines;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each set of lines' ribbons in view, drawn unlit where they are in the
+// world, as CRasterFrame draws them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanFrame::ExtractLines(int32 iWidth, int32 iHeight)
+{
+	Ptr<CRenderLines>		pLines;
+	Ptr<CVulkanRenderMesh>	pRenderMesh;
+	SVulkanFrameInstance	sInstance;
+	SRenderLinesView		sView;
+	SFloat4x4				sIdentity;
+	size					uiNumRibbons;
+	size					i;
+
+	masTop.ReInit();
+	if (mpLines.IsNull() || !sView.Init(&mpCamera, iWidth, iHeight))
+	{
+		return;
+	}
+
+	sIdentity.Identity();
+	while (mapLineMeshes.NumElements() < mpLines->NumElements())
+	{
+		mapLineMeshes.Add(pRenderMesh);
+	}
+	while (mapLineMeshes.NumElements() > mpLines->NumElements())
+	{
+		mapLineMeshes.RemoveAt(mapLineMeshes.NumElements() - 1);
+	}
+	for (i = 0; i < mpLines->NumElements(); i++)
+	{
+		pLines = mpLines->Get(i);
+		if (!pLines->IsShown())
+		{
+			continue;
+		}
+		uiNumRibbons = pLines->MakeRibbons(&masParticleCorners, &mauiParticleColours, &sView);
+		if (uiNumRibbons == 0)
+		{
+			continue;
+		}
+		pRenderMesh = GetLineMesh(i, uiNumRibbons);
+		if (pRenderMesh.IsNull())
+		{
+			continue;
+		}
+
+		memset(&sInstance, 0, sizeof(sInstance));
+		sInstance.pcMesh = &pRenderMesh;
+		memcpy(sInstance.sDraw.afWorld, &sIdentity, sizeof(sInstance.sDraw.afWorld));
+		VulkanNormalRows(sInstance.sDraw.aafNormal, &sIdentity);
+		sInstance.bUnlit = true;
+		(pLines->IsOnTop() ? &masTop : &masInstances)->Add(&sInstance);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Set uiSet's mesh, its first uiNumRibbons ribbons moved to the corners
+// just found and the only ones drawn: the one kept, or one with twice the
+// room if they don't fit it.  NULL if it can't be made or moved.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CVulkanRenderMesh> CVulkanFrame::GetLineMesh(size uiSet, size uiNumRibbons)
+{
+	Ptr<CVulkanRenderMesh>	pRenderMesh;
+	Ptr<CCookedMesh>		pCooked;
+	size					uiRoom;
+	size					i;
+
+	pRenderMesh = mapLineMeshes.Get(uiSet);
+	uiRoom = pRenderMesh.IsNull() ? VULKAN_FRAME_LEAST_RIBBONS : (pRenderMesh->NumCorners() / 4);
+	if (pRenderMesh.IsNull() || (uiRoom < uiNumRibbons))
+	{
+		while (uiRoom < uiNumRibbons)
+		{
+			uiRoom *= 2;
+		}
+		pCooked = OTMalloc<CCookedMesh>();
+		CookLineRibbons(&pCooked, uiRoom);
+		pRenderMesh = OTMalloc<CVulkanRenderMesh>(mpRenderScene->GetRenderer(), &pCooked);
+		pRenderMesh->KeepCorners(&pCooked, uiRoom * 4);
+		mapLineMeshes.Set(uiSet, pRenderMesh);
+	}
+
+	//The rest of its corners are moved too, somewhere: their ribbons aren't drawn.
+	masParticleCorners.Resize(uiRoom * 4);
+	mauiParticleColours.Resize(uiRoom * 4);
+	for (i = uiNumRibbons * 4; i < uiRoom * 4; i++)
+	{
+		*masParticleCorners.Get(i) = *masParticleCorners.Get(0);
+		mauiParticleColours.SetValue(i, 0);
+	}
+	if (!pRenderMesh->MoveCorners(masParticleCorners.GetData(), uiRoom * 4) ||
+		!pRenderMesh->RecolourCorners(mauiParticleColours.GetData(), NULL, uiRoom * 4))
+	{
+		return Ptr<CVulkanRenderMesh>();
+	}
+	pRenderMesh->GetSubmesh(0)->uiNumIndices = (uint32)(uiNumRibbons * 6);
+	return pRenderMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The view is the camera's world matrix's inverse.  The projection's y is
 // down the screen, and its depth 0 at the near plane and 1 at the far, as
 // Vulkan has them.  Vectors are on the left.
@@ -667,6 +795,7 @@ bool CVulkanFrame::Extract(int32 iWidth, int32 iHeight)
 		return false;
 	}
 	ExtractParticles(iWidth);
+	ExtractLines(iWidth, iHeight);
 	ExtractLights();
 	return true;
 }
@@ -674,9 +803,11 @@ bool CVulkanFrame::Extract(int32 iWidth, int32 iHeight)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The instances' triangles blended as eBlend.  The farthest first is only
+// the frame's own instances, which it sorts.
 //
 //////////////////////////////////////////////////////////////////////////
-void CVulkanFrame::DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlend, bool bFarFirst)
+void CVulkanFrame::DrawSubmeshes(CArrayVulkanFrameInstance* pasInstances, CVulkanRenderer* pcRenderer, EVulkanBlend eBlend, bool bFarFirst)
 {
 	SVulkanFrameInstance*	psInstance;
 	SVulkanSubmesh*			psSubmesh;
@@ -694,9 +825,9 @@ void CVulkanFrame::DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlen
 	{
 		SortFarFirst(&aiOrder);
 	}
-	for (i = 0; i < masInstances.NumElements(); i++)
+	for (i = 0; i < pasInstances->NumElements(); i++)
 	{
-		psInstance = masInstances.Get(bFarFirst ? (size)aiOrder.GetValue(i) : i);
+		psInstance = pasInstances->Get(bFarFirst ? (size)aiOrder.GetValue(i) : i);
 		bBound = false;
 		bVirtual = mbVirtualDrawn && psInstance->pcMesh->IsVirtual();
 		for (j = 0; j < psInstance->pcMesh->NumSubmeshes(); j++)
@@ -861,7 +992,7 @@ bool CVulkanFrame::Draw(CVulkanTarget* pcTarget, int32 iWidth, int32 iHeight, in
 // (what the CPU writes for it is copied in its commands), for EndDraw once
 // the renderer's frame has ended: every opaque triangle, then the transparent
 // ones the farthest instance first, then the additive ones, as CRasteriser
-// draws them.
+// draws them, and last the lines on top.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanFrame::BeginDraw(int32 iWidth, int32 iHeight, uint32 uiBackground)
@@ -880,11 +1011,17 @@ bool CVulkanFrame::BeginDraw(int32 iWidth, int32 iHeight, uint32 uiBackground)
 		return false;
 	}
 	pRenderer->UseOpaque();
-	DrawSubmeshes(&pRenderer, VB_Opaque, false);
+	DrawSubmeshes(&masInstances, &pRenderer, VB_Opaque, false);
 	pRenderer->UseTransparent();
-	DrawSubmeshes(&pRenderer, VB_Alpha, true);
+	DrawSubmeshes(&masInstances, &pRenderer, VB_Alpha, true);
 	pRenderer->UseAdditive();
-	DrawSubmeshes(&pRenderer, VB_Additive, false);
+	DrawSubmeshes(&masInstances, &pRenderer, VB_Additive, false);
+	if (masTop.NumElements() > 0)
+	{
+		pRenderer->ClearDepth();
+		pRenderer->UseOpaque();
+		DrawSubmeshes(&masTop, &pRenderer, VB_Opaque, false);
+	}
 	return true;
 }
 

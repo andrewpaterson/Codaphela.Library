@@ -107,6 +107,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 	F(vkCmdBindIndexBuffer) \
 	F(vkCmdPushConstants) \
 	F(vkCmdDrawIndexed) \
+	F(vkCmdClearAttachments) \
 	F(vkCmdCopyImageToBuffer) \
 	F(vkCmdDraw) \
 	F(vkCmdCopyImage) \

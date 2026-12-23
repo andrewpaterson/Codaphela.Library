@@ -29,6 +29,7 @@ along with Codaphela RasterRenderLib.  If not, see <http://www.gnu.org/licenses/
 #include "SupportLib/VirtualTexture.h"
 #include "RasterLib/Rasteriser.h"
 #include "RasterLib/RasterVirtual.h"
+#include "RenderLib/RenderLines.h"
 #include "RenderLib/RenderScene.h"
 
 
@@ -89,6 +90,9 @@ typedef CArrayTemplate<SRasterBone>			CArrayRasterBone;
 //cache.  With jobs baking in the background (CVirtualTexture::SetJobs, D6), a page never baked is asked for rather than
 //baked (at most RASTER_FRAME_MOST_REQUESTS at once) and put in the cache after the frame it's done by, so no frame waits for
 //a bake; only the last level's page, which every frame needs, is baked at once.
+//
+//The lines it's given (SetLines, NULL for none) are drawn after the scene as ribbons facing the eye (CRenderLines), those on top
+//once the depths are cleared.
 class CRasterFrame : public CObject
 {
 CONSTRUCTABLE(CRasterFrame);
@@ -113,15 +117,21 @@ protected:
 	int32					miPagesAFrame;  //The most pages loaded after a frame.
 	size					muiPagesLoaded;  //Since Init.
 	CBC7Encoder*			mpcEncoder;  //For pages baked: made when first needed.
+	Ptr<CArrayRenderLines>	mpLines;  //What it draws over the scene, whoever draws it's.
+	CArray<CRasterMesh>		mapLineMeshes;  //Each of those's ribbons this frame.
+	CArrayRasterInstance	masTop;  //The ones on top, drawn after everything else.
+	CArrayFloat32Vec3		masLineCorners;
+	CArrayRenderColour		mauiLineColours;
 
 public:
 	void				Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera);
 	void				Class(void) override;
 	void				Free(void) override;
 
-	void				Extract(CRasteriser* pcRasteriser, int32 iWidth);
+	void				Extract(CRasteriser* pcRasteriser, int32 iWidth, int32 iHeight);
 	void				Draw(CRasteriser* pcRasteriser, CRasterTarget* pcTarget);
 	void				SetVirtualCache(int32 iSlots, int32 iPagesAFrame);
+	void				SetLines(Ptr<CArrayRenderLines> pLines);
 	CRasterVirtual*		GetVirtual(void);
 	size				NumPagesLoaded(void) const;
 
@@ -133,6 +143,8 @@ public:
 protected:
 	void				ExtractInstances(int32 iScale);
 	void				ExtractParticles(int32 iWidth, int32 iScale);
+	void				ExtractLines(int32 iWidth, int32 iHeight, int32 iScale);
+	void				MakeLineMesh(CRasterMesh* pcRasterMesh, int32 iScale);
 	bool				ExtractPosed(CInstance* pcInstance, CInstanceMesh* pcInstanceMesh, CRasterMesh* pcRasterMesh, int32 iScale);
 	SRasterFramePosed*	GetPosed(OIndex oiInstanceMesh);
 	void				ReleaseUnusedPosed(void);

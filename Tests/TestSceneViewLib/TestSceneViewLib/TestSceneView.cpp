@@ -154,6 +154,24 @@ static SComponentInputEvent TestSceneViewEvent(int32 x, int32 y, int32 iDown)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A set of one point, five pixels wide, at the middle of the box or a
+// little to the side of it.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CRenderLines> TestSceneViewPoint(bool bOnTop, float32 fAside, int32 iHandle)
+{
+	Ptr<CRenderLines>	pLines;
+	SFloat32Vec3		sWhere;
+
+	sWhere.Init(3.0f + fAside, 0, 0);
+	pLines = OTMalloc<CRenderLines>(bOnTop);
+	pLines->AddPoint(&sWhere, Set32BitColour((uint8)0, (uint8)255, (uint8)0), 5.0f, iHandle);
+	return pLines;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A view of a box in a window with no screen, drawn by the rasteriser:
 // the box is framed in the middle with the background round it, the
 // middle of the view is the box's middle, the wheel goes closer, Home
@@ -186,6 +204,9 @@ void TestSceneViewDrawnAndDriven(void)
 		SFloat32Vec3			sCloser;
 		SScenePickHit			sHit;
 		Ptr<CMeshEditor>		pEditor;
+		Ptr<CRenderLines>		pUnder;
+		Ptr<CRenderLines>		pTop;
+		SRenderLinesHit			sLine;
 		float32					fRadius;
 		uint32					uiBackground;
 
@@ -202,13 +223,34 @@ void TestSceneViewDrawnAndDriven(void)
 
 		pDraw->UseVulkan(false);
 		pDraw->SetScene(TestSceneViewBox(), "Box");
+		pUnder = TestSceneViewPoint(false, 0.0f, 1);
+		pTop = TestSceneViewPoint(true, 0.1f, 2);
+		pDraw->AddLines(pUnder);
+		pDraw->AddLines(pTop);
+		AssertFalse(pDraw->HitLines(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2, 3.0f, &sLine));
 		pGrid = OTMalloc<CGridContainer>(pWindow);
 		pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
 		pWindow->SetContainer(pGrid);
 		pWindow->Show();
 
+		//The point on top is drawn over the box it's inside.  It's hit before the other, though that's nearer the pixel, until
+		//it's taken out; nothing is hit far from both.
 		pImage = pDraw->GetImage();
+		AssertInt(0x00FF00, TestSceneViewPixel(pImage, TEST_SCENE_VIEW_WIDTH / 2 + 3, TEST_SCENE_VIEW_HEIGHT / 2));
+		AssertTrue(pDraw->HitLines(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2, 6.0f, &sLine));
+		AssertInt(2, sLine.iHandle);
+		AssertPointer(&pTop, sLine.pcLines);
+		AssertFalse(pDraw->HitLines(5, 5, 6.0f, &sLine));
+		pDraw->RemoveLines(pTop);
+		AssertTrue(pDraw->HitLines(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2, 6.0f, &sLine));
+		AssertInt(1, sLine.iHandle);
+		pUnder->SetShown(false);
+		pDraw->LinesChanged();
+		AssertFalse(pDraw->HitLines(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2, 6.0f, &sLine));
+		pUnder = NULL;
+		pTop = NULL;
+
 		AssertTrue(pImage.IsNotNull());
 		AssertInt(TEST_SCENE_VIEW_WIDTH, (int32)pImage->GetWidth());
 		AssertInt(TEST_SCENE_VIEW_HEIGHT, (int32)pImage->GetHeight());

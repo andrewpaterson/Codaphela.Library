@@ -27,6 +27,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Camera.h"
 #include "SupportLib/Material.h"
 #include "SupportLib/SceneParticles.h"
+#include "RenderLib/RenderLines.h"
 #include "RenderLib/RenderScene.h"
 #include "VulkanRenderMesh.h"
 #include "VulkanTarget.h"
@@ -86,6 +87,10 @@ typedef CArrayTemplatePrimitive<OIndex>			CArrayVulkanOIndex;
 //later frames only move its corners (MakeParticleCorners, CVulkanRenderMesh::MoveCorners), as the eye turns, and write their
 //colours and UVs (MakeParticleLooks, CVulkanRenderMesh::RecolourCorners), so particles that age are seen as they change.  It's
 //made again if the set, its material or its number of particles changes.
+//
+//The lines it's given (SetLines, NULL for none) are drawn after the scene as ribbons facing the eye (CRenderLines), those on top
+//once the depth is cleared.  A set's ribbons are a mesh kept as particles' are, with room for more than it has, so it's only
+//made again when it has too many.
 class CVulkanFrame : public CObject
 {
 CONSTRUCTABLE(CVulkanFrame);
@@ -112,6 +117,9 @@ protected:
 	bool						mbVirtualDecoded;	//Pages are copied in decoded even where the device samples BC7.
 	size						muiPagesLoaded;		//Since Init.
 	CBC7Encoder*				mpcEncoder;			//For pages baked: made when first needed.
+	Ptr<CArrayRenderLines>		mpLines;			//What it draws over the scene, whoever draws it's.
+	CArray<CVulkanRenderMesh>	mapLineMeshes;		//Each of those's ribbons, kept between frames (NULL for none).
+	CArrayVulkanFrameInstance	masTop;				//The ones on top, drawn after everything else.
 
 public:
 	void	Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera);
@@ -122,6 +130,7 @@ public:
 	bool	Draw(uint32* puiPixels, int32 iWidth, int32 iHeight, uint32 uiBackground);
 	bool	Draw(CVulkanTarget* pcTarget, int32 iWidth, int32 iHeight, int32 iX, int32 iY, uint32 uiBackground);
 	void	SetVirtualCache(int32 iSlots, int32 iPagesAFrame, bool bDecoded = false);
+	void	SetLines(Ptr<CArrayRenderLines> pLines);
 
 	Ptr<CVulkanVirtual>	GetVirtual(void) const;  //NULL until a scene with a virtual texture is drawn.
 	size				NumPagesLoaded(void) const;
@@ -134,12 +143,14 @@ protected:
 	bool	EndDraw(bool bDrawn);
 	void	ExtractInstances(void);
 	void	ExtractParticles(int32 iWidth);
+	void	ExtractLines(int32 iWidth, int32 iHeight);
+	Ptr<CVulkanRenderMesh>	GetLineMesh(size uiSet, size uiNumRibbons);
 	Ptr<CVulkanRenderMesh>	GetParticleMesh(size uiSet, CSceneParticles* pcParticles, Ptr<CMaterial> pMaterial, SFloat32Vec3* psRight, SFloat32Vec3* psUp, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth);
 	bool	ExtractSkinned(CInstance* pcInstance, CInstanceMesh* pcInstanceMesh, CVulkanRenderMesh* pcMesh, SVulkanFrameInstance* psInstance);
 	bool	IsMirrorReported(OIndex oiInstanceMesh);
 	bool	ExtractCamera(int32 iWidth, int32 iHeight);
 	void	ExtractLights(void);
-	void	DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlend, bool bFarFirst);
+	void	DrawSubmeshes(CArrayVulkanFrameInstance* pasInstances, CVulkanRenderer* pcRenderer, EVulkanBlend eBlend, bool bFarFirst);
 	void	SortFarFirst(CArrayInt* paiOrder);
 	bool	PrepareVirtual(void);
 	void	LoadPage(CVirtualTexture* pcTexture, int32 iLevel, int32 iX, int32 iY);

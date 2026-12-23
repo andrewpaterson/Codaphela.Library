@@ -59,6 +59,7 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	mpCamera->mpConnection = OLMalloc<CConnection>(Lifetime());
 	mpPick = NULL;
 	mpPicked = NULL;
+	mpLines = OTMalloc<CArrayRenderLines>();
 
 	mcVulkanFactory.Init();
 	mpVulkanDevice = NULL;
@@ -112,6 +113,7 @@ void CSceneCanvasDraw::Class(void)
 	M_Pointer(mpCamera);
 	M_Pointer(mpPick);
 	M_Pointer(mpPicked);
+	M_Pointer(mpLines);
 	U_Unknown(CVulkanRenderFactory, mcVulkanFactory);
 	Nes(M_Pointer(mpVulkanDevice));  //The device is freed after the renderers made on it.
 	M_Pointer(mpVulkanRenderer);
@@ -280,6 +282,7 @@ void CSceneCanvasDraw::MakeVulkanFrame(Ptr<CVulkanDevice> pDevice)
 	if (mbVulkan)
 	{
 		mpVulkanFrame = OTMalloc<CVulkanFrame>(OTMalloc<CRenderScene>(mpScene, &mcVulkanFactory, mpVulkanRenderer), mpCamera);
+		mpVulkanFrame->SetLines(mpLines);
 	}
 }
 
@@ -443,6 +446,79 @@ Ptr<CInstanceMesh> CSceneCanvasDraw::PickAt(int32 x, int32 y, SScenePickHit* psH
 	}
 	SetStatus();
 	return mpPicked;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::AddLines(Ptr<CRenderLines> pLines)
+{
+	mpLines->Add(pLines);
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::RemoveLines(Ptr<CRenderLines> pLines)
+{
+	mpLines->Remove(pLines);
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A set added has other lines, or is shown or hidden.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::LinesChanged(void)
+{
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line with a handle nearest the canvas's pixel x, y as the view is
+// now, no more than fWithin pixels from its edge, of those on top or, with
+// none of them there, of the rest.  False, leaving psHit as it was, for
+// none, or before the canvas has been drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneCanvasDraw::HitLines(int32 x, int32 y, float32 fWithin, SRenderLinesHit* psHit)
+{
+	Ptr<CRenderLines>	pLines;
+	SRenderLinesView	sView;
+	SRenderLinesHit		sHit;
+	size				i;
+	bool				bHit;
+
+	PlaceCamera();
+	if (!sView.Init(&mpCamera, msSize.x, msSize.y))
+	{
+		return false;
+	}
+
+	bHit = false;
+	for (i = 0; i < mpLines->NumElements(); i++)
+	{
+		pLines = mpLines->Get(i);
+		if (!pLines->IsShown() || (bHit && psHit->pcLines->IsOnTop() && !pLines->IsOnTop()) || !pLines->Hit(&sView, x, y, fWithin, &sHit))
+		{
+			continue;
+		}
+		if (!bHit || (pLines->IsOnTop() && !psHit->pcLines->IsOnTop()) || (sHit.fPixels < psHit->fPixels) || ((sHit.fPixels == psHit->fPixels) && (sHit.fDepth < psHit->fDepth)))
+		{
+			*psHit = sHit;
+			bHit = true;
+		}
+	}
+	return bHit;
 }
 
 
@@ -1099,6 +1175,7 @@ bool CSceneCanvasDraw::DrawRaster(void)
 		mcRasterFactory.Init((iScale > 0) ? iScale : 1);
 		mbRasterFactory = true;
 		mpRasterFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(mpScene, &mcRasterFactory, mcRasterFactory.CreateRenderer()), mpCamera);
+		mpRasterFrame->SetLines(mpLines);
 	}
 	if (mcTarget.mpiDepths == NULL)
 	{

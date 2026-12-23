@@ -55,14 +55,23 @@ void CRasterTarget::Kill(void)
 // A depth of 0 is further away than anything that can be drawn.
 //
 //////////////////////////////////////////////////////////////////////////
+void CRasterTarget::ClearDepths(void)
+{
+	memset(mpiDepths, 0, (lsize)miWidth * (lsize)miHeight * sizeof(int32));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CRasterTarget::Clear(uint32 uiColour)
 {
 	int32	x;
 	int32	y;
 	uint32*	puiRow;
 
-	memset(mpiDepths, 0, (lsize)miWidth * (lsize)miHeight * sizeof(int32));
-
+	ClearDepths();
 	for (y = 0; y < miHeight; y++)
 	{
 		puiRow = &mpuiPixels[(lsize)y * (lsize)miStride];

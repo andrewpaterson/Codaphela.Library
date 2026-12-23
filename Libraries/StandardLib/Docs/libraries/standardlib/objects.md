@@ -102,7 +102,7 @@ Besides the UI's, the classes of tools a program makes again each run are transi
 | SupportLib, fonts | [`CFont`], [`CFontDescription`], [`CGlyph`], [`CFontFamily`], [`CFontColours`], [`CFontFactory`], [`CFontList`], [`CTrueTypeFace`], [`CGlyphRasteriser`], [`CBaseFontDraw`], [`CTextLayout`], [`CTileTextWriter`] ([Fonts](../supportlib/fonts.md)) |
 | SupportLib, images | [`CImageCelsSource`], [`CImageSource`], [`CImageSourceWithCelSources`], [`CImageCombiner`], [`CImageDivider`], [`CTileMapGenerator`], [`CTileCelGenerator`], [`CTileCelBrush`], [`CTileGridSource`] ([Images and Drawing](../supportlib/images.md)) |
 | SupportLib, scenes | the scene file's loader and saver, which [`CScene::ReadFile`] and [`CScene::WriteFile`] make; [`CScenePick`], [`CScenePickMesh`] ([Scenes](../supportlib/scenes.md)) |
-| RenderLib, RasterRenderLib, VulkanLib | [`CRenderer`], [`CRenderMesh`], [`CRenderScene`], [`CRenderSceneMesh`], [`CCookedMesh`], [`CRasterMesh`], [`CRasterTexture`], [`CRasterFrame`], [`CVulkanDevice`], [`CVulkanFrame`], [`CVulkanTexture`], [`CVulkanVirtual`] |
+| RenderLib, RasterRenderLib, VulkanLib | [`CRenderer`], [`CRenderMesh`], [`CRenderScene`], [`CRenderSceneMesh`], [`CRenderLines`], [`CCookedMesh`], [`CRasterMesh`], [`CRasterTexture`], [`CRasterFrame`], [`CVulkanDevice`], [`CVulkanFrame`], [`CVulkanTexture`], [`CVulkanVirtual`] |
 | MicroprocessorLib | [`CCircuitSimulation`], [`CCircuit`], [`CCircuitComponent`], [`CPins`], and the 52 classes under them |
 | SculptLib | [`CSculptQueue`], [`CSculptBuilder`], [`CSculptBuilt`], [`CSculptPlaced`] |
 

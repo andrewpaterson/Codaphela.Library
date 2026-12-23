@@ -16,6 +16,9 @@
     <Filter Include="Source\Particles">
       <UniqueIdentifier>{6eafed54-c90f-4c96-93a6-efa7a1bb8a4f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Lines">
+      <UniqueIdentifier>{3f0b6c52-9d1e-4a77-8c35-6e2a41d7b908}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source\Scene">
       <UniqueIdentifier>{05f2d09f-e91e-4cbb-92bf-61f306eac674}</UniqueIdentifier>
     </Filter>
@@ -38,6 +41,9 @@
     </ClCompile>
     <ClCompile Include="ParticleQuads.cpp">
       <Filter>Source\Particles</Filter>
+    </ClCompile>
+    <ClCompile Include="RenderLines.cpp">
+      <Filter>Source\Lines</Filter>
     </ClCompile>
     <ClCompile Include="TextureLevels.cpp">
       <Filter>Source\Texture</Filter>
@@ -64,6 +70,9 @@
     </ClInclude>
     <ClInclude Include="ParticleQuads.h">
       <Filter>Source\Particles</Filter>
+    </ClInclude>
+    <ClInclude Include="RenderLines.h">
+      <Filter>Source\Lines</Filter>
     </ClInclude>
     <ClInclude Include="TextureLevels.h">
       <Filter>Source\Texture</Filter>

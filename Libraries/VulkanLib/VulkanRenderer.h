@@ -228,6 +228,7 @@ public:
 	void					UseOpaque(void);
 	void					UseTransparent(void);
 	void					UseAdditive(void);
+	void					ClearDepth(void);  //In a frame: what's drawn next is over everything drawn so far.
 	void					UseTexture(VkDescriptorSet hTexture);
 	void					UseBump(VkDescriptorSet hBump);
 	void					UseSkin(VkDescriptorSet hSkin, uint32 uiPaletteOffset);

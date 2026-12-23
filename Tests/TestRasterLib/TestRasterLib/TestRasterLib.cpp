@@ -22,6 +22,7 @@ void TestRasterFrameVirtual(void);
 void TestRasterMipmap(void);
 void TestRasterLights(void);
 void TestRenderScene(void);
+void TestRenderLines(void);
 void TestRasterFrame(void);
 void TestRasterFrameGoober(void);
 void TestTransientTools(void);
@@ -49,6 +50,7 @@ int __cdecl main(void)
 	TestRasterFrameVirtual();
 	TestRasterLights();
 	TestRenderScene();
+	TestRenderLines();
 	TestRasterFrame();
 	TestRasterFrameGoober();
 	TestTransientTools();

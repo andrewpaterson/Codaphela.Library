@@ -180,6 +180,11 @@ void CRasterFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	muiCameraChanges = 0;
 	mbCameraSet = false;
 	mpParticleDisc = NULL;
+	mpLines = NULL;
+	mapLineMeshes.Init();
+	masTop.Init();
+	masLineCorners.Init();
+	mauiLineColours.Init();
 
 	PostInit();
 }
@@ -211,6 +216,11 @@ void CRasterFrame::Class(void)
 	U_Size(muiPagesLoaded);
 	U_Pointer(mpcEncoder);
 	M_Pointer(mpParticleDisc);
+	M_Pointer(mpLines);
+	M_Embedded(mapLineMeshes);
+	U_Unknown(CArrayRasterInstance, masTop);
+	U_Unknown(CArrayFloat32Vec3, masLineCorners);
+	U_Unknown(CArrayRenderColour, mauiLineColours);
 }
 
 
@@ -226,6 +236,9 @@ void CRasterFrame::Free(void)
 	{
 		ReleasePosed(masPosed.Get(i));
 	}
+	mauiLineColours.Kill();
+	masLineCorners.Kill();
+	masTop.Kill();
 	masPosed.Kill();
 	masBones.Kill();
 	masPalette.Kill();
@@ -366,7 +379,7 @@ bool CRasterFrame::ExtractPosed(CInstance* pcInstance, CInstanceMesh* pcInstance
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasterFrame::Extract(CRasteriser* pcRasteriser, int32 iWidth)
+void CRasterFrame::Extract(CRasteriser* pcRasteriser, int32 iWidth, int32 iHeight)
 {
 	Ptr<CRasterRenderer>	pRenderer;
 	int32					iScale;
@@ -393,6 +406,7 @@ void CRasterFrame::Extract(CRasteriser* pcRasteriser, int32 iWidth)
 	ExtractInstances(iScale);
 	ExtractCamera(iWidth, iScale);
 	ExtractParticles(iWidth, iScale);
+	ExtractLines(iWidth, iHeight, iScale);
 	ExtractLights(pcRasteriser->GetLights(), iScale);
 }
 
@@ -405,12 +419,19 @@ void CRasterFrame::Draw(CRasteriser* pcRasteriser, CRasterTarget* pcTarget)
 {
 	bool	bVirtual;
 
-	Extract(pcRasteriser, pcTarget->miWidth);
+	Extract(pcRasteriser, pcTarget->miWidth, pcTarget->miHeight);
 	bVirtual = PrepareVirtual(pcRasteriser);
 	pcRasteriser->Draw(masInstances.GetData(), masInstances.NumElements(), &mcCamera, pcTarget);
 	if (bVirtual)
 	{
 		LoadWanted(pcRasteriser);
+	}
+
+	//After the pages wanted are known, which drawing again forgets.
+	if (masTop.NumElements() > 0)
+	{
+		pcTarget->ClearDepths();
+		pcRasteriser->Draw(masTop.GetData(), masTop.NumElements(), &mcCamera, pcTarget);
 	}
 }
 
@@ -739,6 +760,103 @@ void CRasterFrame::ExtractParticles(int32 iWidth, int32 iScale)
 		RasterPlace(psInstance, &pRasterMesh, &sIdentity, iScale);
 		psInstance->bUnlit = true;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whoever draws the frame's lines, theirs to change between frames, NULL
+// for none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterFrame::SetLines(Ptr<CArrayRenderLines> pLines)
+{
+	mpLines = pLines;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each set of lines' ribbons in view, unlit and placed where they are in
+// the world, made again each frame.  Those not on top are drawn with the
+// scene, whose depths hide them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterFrame::ExtractLines(int32 iWidth, int32 iHeight, int32 iScale)
+{
+	Ptr<CRenderLines>	pLines;
+	Ptr<CRasterMesh>	pRasterMesh;
+	SRasterInstance*	psInstance;
+	SRenderLinesView	sView;
+	SFloat4x4			sIdentity;
+	size				i;
+
+	masTop.ReInit();
+	if (mpLines.IsNull() || !sView.Init(&mpCamera, iWidth, iHeight))
+	{
+		return;
+	}
+
+	sIdentity.Identity();
+	while (mapLineMeshes.NumElements() < mpLines->NumElements())
+	{
+		mapLineMeshes.Add(OTMalloc<CRasterMesh>());
+	}
+	while (mapLineMeshes.NumElements() > mpLines->NumElements())
+	{
+		mapLineMeshes.RemoveAt(mapLineMeshes.NumElements() - 1);
+	}
+	for (i = 0; i < mpLines->NumElements(); i++)
+	{
+		pLines = mpLines->Get(i);
+		if (!pLines->IsShown() || (pLines->MakeRibbons(&masLineCorners, &mauiLineColours, &sView) == 0))
+		{
+			continue;
+		}
+		pRasterMesh = mapLineMeshes.Get(i);
+		MakeLineMesh(&pRasterMesh, iScale);
+		psInstance = pLines->IsOnTop() ? masTop.Add() : masInstances.Add();
+		RasterPlace(psInstance, &pRasterMesh, &sIdentity, iScale);
+		psInstance->bUnlit = true;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ribbons whose corners and colours have just been found, straight
+// into the mesh: there are too many of them in a frame to cook.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterFrame::MakeLineMesh(CRasterMesh* pcRasterMesh, int32 iScale)
+{
+	SRasterVertex*		psVertex;
+	SRasterTriangle*	psTriangle;
+	SFloat32Vec3*		psCorner;
+	size				uiNumCorners;
+	size				i;
+	int					k;
+
+	uiNumCorners = masLineCorners.NumElements();
+	pcRasterMesh->masVertices.Resize(uiNumCorners);
+	pcRasterMesh->masOpaque.Resize(uiNumCorners / 2);
+	for (i = 0; i < uiNumCorners; i++)
+	{
+		psCorner = masLineCorners.Get(i);
+		psVertex = pcRasterMesh->masVertices.Get(i);
+		memset(psVertex, 0, sizeof(SRasterVertex));
+		psVertex->sPosition.Init(RasterUnits(psCorner->x, iScale), RasterUnits(psCorner->y, iScale), RasterUnits(psCorner->z, iScale));
+	}
+	for (i = 0; i < uiNumCorners / 2; i++)
+	{
+		psTriangle = pcRasterMesh->masOpaque.Get(i);
+		for (k = 0; k < 3; k++)
+		{
+			psTriangle->aiVertex[k] = (int32)((i / 2) * 4) + gaaiRibbonFaces[i % 2][k];
+		}
+		psTriangle->uiColour = CookedVertexColour(mauiLineColours.GetValue((i / 2) * 4));
+	}
+	pcRasterMesh->UpdateBounds();
 }
 
 

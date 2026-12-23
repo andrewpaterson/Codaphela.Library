@@ -26,6 +26,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "RasterLib/RasterTarget.h"
 #include "RasterRenderLib/RasterFrame.h"
 #include "RasterRenderLib/RasterRenderFactory.h"
+#include "RenderLib/RenderLines.h"
 #include "SupportLib/AnimationPlayer.h"
 #include "SupportLib/Camera.h"
 #include "SupportLib/Image.h"
@@ -75,6 +76,10 @@ typedef CArrayTemplate<STurntable>	CArrayTurntable;
 //given, the face it met and where too.  A pick, ZoomExtents and GetRadius ask the scene's editors for their outputs, except one
 //whoever makes its mesh has given ready to pick (SetMade): give it beside SetCooked, for the same mesh, and NULL for an editor no
 //longer in the scene.
+//
+//AddLines has a set of lines drawn over the scene (CRenderLines: a grid, a gizmo, brackets), which stays its adder's to change:
+//LinesChanged draws them again as they are.  They're the view's, not the scene's, so another scene leaves them.  HitLines is the
+//line with a handle nearest a pixel, one on top before any that isn't.
 class CSceneCanvasDraw : public CCanvasDraw
 {
 CONSTRUCTABLE(CSceneCanvasDraw);
@@ -113,6 +118,7 @@ protected:
 	bool						mbWalking;  //The view is walking (CSceneView's SVB_Max): the status says so,
 	CChars						mszWalking;  //and with which keys (SetWalking), empty for none said.
 	bool						mbBoundsStale;  //The scene changed since its bounds were found: ZoomExtents finds them again.
+	Ptr<CArrayRenderLines>		mpLines;  //Drawn over the scene, by whichever renderer.
 	CArrayTurntable				masViewRedo;  //Where it was before each UndoView, the last most recent.
 
 	bool						mbPlaying;
@@ -141,6 +147,10 @@ public:
 	bool				ScreenToPlane(int32 x, int32 y, SFloat32Vec3* psDest);
 	bool				ScreenRay(int32 x, int32 y, SFloat32Ray* psDest);
 	Ptr<CInstanceMesh>	PickAt(int32 x, int32 y, SScenePickHit* psHit = NULL);
+	void				AddLines(Ptr<CRenderLines> pLines);
+	void				RemoveLines(Ptr<CRenderLines> pLines);
+	void				LinesChanged(void);
+	bool				HitLines(int32 x, int32 y, float32 fWithin, SRenderLinesHit* psHit);
 	Ptr<CImage>			GetImage(void) const;
 	Ptr<CScene>			GetScene(void) const;
 	Ptr<CVulkanDevice>	GetVulkanDevice(void);

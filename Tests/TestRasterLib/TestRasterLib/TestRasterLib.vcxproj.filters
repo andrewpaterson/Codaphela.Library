@@ -75,6 +75,9 @@
     <ClCompile Include="TestRasterFrameVirtual.cpp">
       <Filter>Source\Frame</Filter>
     </ClCompile>
+    <ClCompile Include="TestRenderLines.cpp">
+      <Filter>Source\Frame</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Log.txt">

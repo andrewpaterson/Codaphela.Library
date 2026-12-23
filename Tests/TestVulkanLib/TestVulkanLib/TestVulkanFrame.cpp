@@ -19,6 +19,7 @@
 #include "SupportLib/SceneParticles.h"
 #include "SupportLib/Skeleton.h"
 #include "RenderLib/ParticleQuads.h"
+#include "RenderLib/RenderLines.h"
 #include "RenderLib/RenderScene.h"
 #include "RasterLib/RasterTarget.h"
 #include "RasterRenderLib/RasterFrame.h"
@@ -627,6 +628,144 @@ void TestVulkanFrameParticlesKept(CVulkanRenderFactory* pcFactory)
 
 	free(puiNew);
 	free(puiKept);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// uiNumLines lines about the origin, one after another round a circle.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddTestVulkanLines(Ptr<CRenderLines> pLines, size uiNumLines, float32 fRadius, ARGB32 uiColour, float32 fWidth)
+{
+	SFloat32Vec3	sStart;
+	SFloat32Vec3	sEnd;
+	float32			fTurn;
+	size			i;
+
+	for (i = 0; i < uiNumLines; i++)
+	{
+		fTurn = 6.2831853f * (float32)i / (float32)uiNumLines;
+		sStart.Init(0.0f, 0.0f, 0.0f);
+		sEnd.Init(fRadius * cosf(fTurn), fRadius * sinf(fTurn), 0.5f * sinf(fTurn * 3.0f));
+		pLines->AddLine(&sStart, &sEnd, uiColour, fWidth);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many pixels are uiColour.
+//
+//////////////////////////////////////////////////////////////////////////
+static int TestVulkanCount(uint32* puiPixels, uint32 uiColour)
+{
+	int	i;
+	int	iFound;
+
+	iFound = 0;
+	for (i = 0; i < TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT; i++)
+	{
+		iFound += ((puiPixels[i] & 0xFFFFFF) == uiColour) ? 1 : 0;
+	}
+	return iFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Lines are drawn as the rasteriser draws them: as many pixels, but for
+// those at their edges, of the lines' own colours.  Those that aren't on
+// top are hidden by the boxes they go into, and those that are aren't.  A
+// frame keeps their meshes: with more lines than it has room for, and with
+// fewer, from somewhere else and with a set hidden, it draws the same
+// bytes a new frame does.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameLines(CVulkanRenderFactory* pcFactory)
+{
+	CRasterRenderFactory	cRasterFactory;
+	CRasteriser				cRasteriser;
+	CRasterTarget			cTarget;
+	Ptr<CScene>				pScene;
+	Ptr<CCamera>			pCamera;
+	Ptr<CRasterFrame>		pRaster;
+	Ptr<CVulkanFrame>		pKept;
+	Ptr<CVulkanFrame>		pNew;
+	Ptr<CArrayRenderLines>	pLines;
+	Ptr<CRenderLines>		pHidden;
+	Ptr<CRenderLines>		pTop;
+	uint32*					puiRaster;
+	uint32*					puiKept;
+	uint32*					puiNew;
+	int						iRed;
+	int						iGreen;
+	int						i;
+
+	pScene = TestVulkanScene();
+	pCamera = pScene->mapCameras.Get(0);
+	pLines = OTMalloc<CArrayRenderLines>();
+	pTop = OTMalloc<CRenderLines>(true);
+	pHidden = OTMalloc<CRenderLines>(false);
+	pLines->Add(pTop);
+	pLines->Add(pHidden);
+	AddTestVulkanLines(pHidden, 5, 3.0f, Set32BitColour((uint8)255, (uint8)0, (uint8)0), 2.0f);
+	AddTestVulkanLines(pTop, 3, 0.8f, Set32BitColour((uint8)0, (uint8)255, (uint8)0), 3.0f);
+
+	puiRaster = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	puiKept = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	puiNew = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	pKept = OTMalloc<CVulkanFrame>(OTMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), pCamera);
+	pKept->SetLines(pLines);
+	AssertTrue(pKept->Draw(puiKept, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, TEST_VULKAN_BACKGROUND));
+
+	cRasterFactory.Init(TEST_VULKAN_SCALE);
+	cRasteriser.Init();
+	cTarget.Init(puiRaster, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, TEST_VULKAN_WIDTH);
+	cTarget.Clear(TEST_VULKAN_BACKGROUND);
+	pRaster = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cRasterFactory, cRasterFactory.CreateRenderer()), pCamera);
+	pRaster->SetLines(pLines);
+	pRaster->Draw(&cRasteriser, &cTarget);
+
+	iRed = TestVulkanCount(puiKept, 0xFF0000);
+	iGreen = TestVulkanCount(puiKept, 0x00FF00);
+	AssertTrue(iRed > 100);
+	AssertTrue(iGreen > 100);
+	AssertTrue(abs(iRed - TestVulkanCount(puiRaster, 0xFF0000)) * 20 < iRed);
+	AssertTrue(abs(iGreen - TestVulkanCount(puiRaster, 0x00FF00)) * 20 < iGreen);
+
+	//The red box is two units a side and the green lines are all within it.
+	pTop->SetShown(false);
+	pHidden->Clear();
+	AddTestVulkanLines(pHidden, 3, 0.8f, Set32BitColour((uint8)255, (uint8)0, (uint8)0), 3.0f);
+	AssertTrue(pKept->Draw(puiKept, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, TEST_VULKAN_BACKGROUND));
+	AssertInt(0, TestVulkanCount(puiKept, 0xFF0000));
+	AssertInt(0, TestVulkanCount(puiKept, 0x00FF00));
+	pTop->SetShown(true);
+
+	for (i = 0; i < 4; i++)
+	{
+		pHidden->Clear();
+		AddTestVulkanLines(pHidden, (i == 2) ? 3 : (size)(30 + i * 100), 3.0f, Set32BitColour((uint8)255, (uint8)(i * 50), (uint8)0), 1.0f);
+		pTop->SetShown(i != 1);
+		pCamera->mpConnection->msWorldMatrix.pos.x = 0.3f * i;
+		pCamera->mpConnection->msLocalMatrix = pCamera->mpConnection->msWorldMatrix;
+		AssertTrue(pKept->Draw(puiKept, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, TEST_VULKAN_BACKGROUND));
+		pNew = OTMalloc<CVulkanFrame>(OTMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), pCamera);
+		pNew->SetLines(pLines);
+		AssertTrue(pNew->Draw(puiNew, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, TEST_VULKAN_BACKGROUND));
+		AssertMemory(puiNew, puiKept, TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	}
+
+	pNew = NULL;
+	pKept = NULL;
+	pRaster = NULL;
+	cTarget.Kill();
+	cRasteriser.Kill();
+	cRasterFactory.Kill();
+	free(puiNew);
+	free(puiKept);
+	free(puiRaster);
 }
 
 
@@ -1902,6 +2041,8 @@ void TestVulkanFrame(void)
 		ObjectsFlush();
 		TestVulkanFrameParticles(&cFactory);
 		TestVulkanFrameHidden(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameLines(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameParticlesKept(&cFactory);
 		ObjectsFlush();

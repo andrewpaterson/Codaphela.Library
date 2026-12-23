@@ -1366,6 +1366,26 @@ void CVulkanRenderer::UseAdditive(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanRenderer::ClearDepth(void)
+{
+	VkClearAttachment	sDepth;
+	VkClearRect			sRect;
+
+	memset(&sDepth, 0, sizeof(sDepth));
+	sDepth.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
+	sDepth.clearValue.depthStencil.depth = 1.0f;
+	memset(&sRect, 0, sizeof(sRect));
+	sRect.rect.extent.width = (uint32)miWidth;
+	sRect.rect.extent.height = (uint32)miHeight;
+	sRect.layerCount = 1;
+	mcVulkan.vkCmdClearAttachments(mhCommands, 1, &sDepth, 1, &sRect);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the triangles drawn next are textured with (GetTexture).
 //
 //////////////////////////////////////////////////////////////////////////

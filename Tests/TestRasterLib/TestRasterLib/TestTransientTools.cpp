@@ -8,6 +8,7 @@
 #include "RasterRenderLib/RasterRenderer.h"
 #include "RenderLib/CookedMesh.h"
 #include "RenderLib/RenderMesh.h"
+#include "RenderLib/RenderLines.h"
 #include "RenderLib/RenderScene.h"
 #include "RenderLib/Renderer.h"
 #include "TestLib/Assert.h"
@@ -34,6 +35,7 @@ void TestTransientTools(void)
 	CheckTransientClass<CRenderMesh>("CRenderMesh", &szWrong);
 	CheckTransientClass<CRenderScene>("CRenderScene", &szWrong);
 	CheckTransientClass<CRenderSceneMesh>("CRenderSceneMesh", &szWrong);
+	CheckTransientClass<CRenderLines>("CRenderLines", &szWrong);
 	CheckTransientClass<CCookedMesh>("CCookedMesh", &szWrong);
 	CheckTransientClass<CRasterMesh>("CRasterMesh", &szWrong);
 	CheckTransientClass<CRasterTexture>("CRasterTexture", &szWrong);

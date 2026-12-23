@@ -38,6 +38,7 @@ public:
 	void		Kill(void);
 
 	void		Clear(uint32 uiColour);
+	void		ClearDepths(void);  //What's drawn next is over everything drawn so far.
 };
 
 

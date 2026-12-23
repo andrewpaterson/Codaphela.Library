@@ -278,7 +278,7 @@ Nothing in the scene knows a renderer exists, and a renderer only sees what it i
 | Library | Holds |
 |---|---|
 | SupportLib | The scene.  Knows nothing of renderers. |
-| RenderLib | Cooking ([`CCookedMesh`]), the abstract [`CRenderFactory`], [`CRenderer`] and [`CRenderMesh`], and [`CRenderScene`]. |
+| RenderLib | Cooking ([`CCookedMesh`]), the abstract [`CRenderFactory`], [`CRenderer`] and [`CRenderMesh`], [`CRenderScene`], and [`CRenderLines`]. |
 | RasterRenderLib | The raster renderer's factory: converts floats and scene types into what RasterLib wants. |
 | VulkanLib | The Vulkan renderer's factory. |
 | RasterLib | A standalone fixed point renderer: takes integers and draws, with no scene at all.  It includes only BaseLib and StandardLib. |
@@ -368,6 +368,41 @@ their own copies of the vertices they'd share with lit ones, from [`CRasterMesh`
 with no copies, when every material is unlit; the raster mesh file is version 6).  A bake of normals as colours is
 drawn unlit ([Unwrapping](unwrapping.md)).  TestVulkanFrameUnlit checks both renderers' pixels, and
 TestRasterMeshBuildUnlit the copies.
+
+#### Lines over a scene
+
+An editor draws lines and points over a scene: a grid, a gizmo, brackets round what is selected.  RenderLib's
+[`CRenderLines`] is a set of them.  They belong to a view and not to its scene, so a scene file, the scene's bounds and
+a pick know nothing of them.  A frame of either renderer draws the sets it is given ([`CRasterFrame::SetLines`],
+[`CVulkanFrame::SetLines`]) after the scene.
+
+- A line is a width in pixels, wherever it is, and a colour, drawn unlit and solid.  One that starts where it ends is a
+  point, a square.
+- A set is made on top or not.  What isn't on top is hidden by what is in front of it; the sets on top are drawn last,
+  with the depths cleared ([`CRasterTarget::ClearDepths`], [`CVulkanRenderer::ClearDepth`]), so only each other hides
+  them.
+- Each line is drawn as a ribbon of two triangles facing the eye ([`SRenderLinesView::Corners`]), so neither renderer
+  draws a new kind of thing.  Each end is moved to its sides across the picture, at its own depth, which makes the
+  ribbon as wide in pixels at both ends and all the way between.  One narrower than [`RENDER_LINE_NARROWEST`] is drawn
+  as wide as that, as a thinner one has gaps once the rasteriser rounds its corners.
+- A line is first cut to the near and far planes and to just past the picture's sides ([`SRenderLinesView::Clip`]): what
+  is behind the eye has no place on the screen, and the end of a very long line has none in the rasteriser's integers.
+- Vulkan keeps a set's mesh, with room for more ribbons than it has, and moves its corners each frame as it does
+  particles'.  The rasteriser writes the ribbons straight into a [`CRasterMesh`] each frame, uncooked.
+- A line may have a handle, a number for what it is a line of.  [`CRenderLines::Hit`] finds the line with a handle nearest a
+  pixel, so a gizmo's axis can be taken hold of within a few pixels of it.
+
+Lines are drawn with a perspective camera only.
+
+A frame of three boxes at 1280 by 800, Release x64 and one thread, takes these milliseconds (Vulkan's read back):
+
+| Lines | Vulkan | Rasteriser |
+| --- | --- | --- |
+| none | 3 | 6 |
+| 1,000 | 3 | 8 |
+| 24,000 | 9 | 21 to 30 |
+
+[`TestRasterLib/TestRenderLines.cpp`] and TestVulkanFrameLines check them.
 
 Each renderer subclasses [`CRenderMesh`] directly.  A [`CCanvas`] has a native object beneath it because it has a lot
 of logic that doesn't depend on the host; a render mesh has little, and a native object couldn't hold a [`Ptr`].
@@ -572,6 +607,10 @@ SceneViewLib shows a scene in a window.  [`SceneViewLib/SceneCanvasDraw.h`] draw
 rasteriser: R switches between them, and with no Vulkan 1.3 device it is the rasteriser.  It loops the scene's
 animations, and has a turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scene's first
 camera.  [`SceneViewLib/SceneView.h`] is the canvas with the view's mouse and keys.
+
+The view's own lines ([Lines over a scene](#lines-over-a-scene)) are given to it by [`CSceneCanvasDraw::AddLines`], and
+stay when another scene is set.  Whoever added a set changes it and calls [`CSceneCanvasDraw::LinesChanged`].
+[`CSceneCanvasDraw::HitLines`] is the line with a handle under the mouse, one on top before any that isn't.
 
 With 3D Studio Max's navigation (SVB_Max), the view's keys are commands, View.* and Walk.*
 ([`CSceneView::AddCommands`]), so a keymap can change them.  They are bound in the view's key contexts: "3D View",

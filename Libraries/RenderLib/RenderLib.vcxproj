@@ -25,6 +25,7 @@
     <ClCompile Include="RenderScene.cpp" />
     <ClCompile Include="ImageTexels.cpp" />
     <ClCompile Include="ParticleQuads.cpp" />
+    <ClCompile Include="RenderLines.cpp" />
     <ClCompile Include="TextureLevels.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -32,6 +33,7 @@
     <ClInclude Include="Renderer.h" />
     <ClInclude Include="CookedMesh.h" />
     <ClInclude Include="ParticleQuads.h" />
+    <ClInclude Include="RenderLines.h" />
     <ClInclude Include="RenderMesh.h" />
     <ClInclude Include="RenderScene.h" />
     <ClInclude Include="ImageTexels.h" />

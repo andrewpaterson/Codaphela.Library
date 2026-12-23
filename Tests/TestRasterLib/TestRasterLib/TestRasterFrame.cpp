@@ -122,7 +122,7 @@ void TestRasterFrameInstances(void)
 
 	pRenderScene = OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
 	pFrame = OTMalloc<CRasterFrame>(pRenderScene, Ptr<CCamera>());
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	AssertSize(3, pFrame->NumInstances());
 
 	//A quarter turn around z: the new x is the old -y.
@@ -148,12 +148,12 @@ void TestRasterFrameInstances(void)
 
 	//A hidden instance isn't drawn, but its mesh is kept for when it's shown again.
 	pScene->mapInstances.Get(1)->Hide();
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	AssertSize(2, pFrame->NumInstances());
 	AssertTestFrameAxis(2 * iOne, 0, 0, &pFrame->GetInstances()[1].asAxes[0]);
 	AssertTrue(pRenderScene->GetMesh(pMirrored).IsNotNull());
 	pScene->mapInstances.Get(1)->Show();
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	AssertSize(3, pFrame->NumInstances());
 	AssertTrue(pFrame->GetInstances()[1].bMirrored);
 
@@ -281,7 +281,7 @@ void TestRasterFrameSkinned(void)
 	pScene->UpdateConnections();
 
 	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), Ptr<CCamera>());
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	AssertSize(1, pFrame->NumInstances());
 	psInstance = &pFrame->GetInstances()[0];
 	AssertNotNull(psInstance->pcPosed);
@@ -304,16 +304,16 @@ void TestRasterFrameSkinned(void)
 	pTip->msLocalMatrix.Identity();
 	pTip->msLocalMatrix.x.x = -1.0f;
 	pScene->UpdateConnections();
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	AssertSize(0, pFrame->NumInstances());
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	AssertSize(0, pFrame->NumInstances());
 	cLog.Stop(szLog, 4096);
 	AssertInt(1, TestFrameCount(szLog, "which mirrors it"));
 	AssertTrue(strstr(szLog, "[Tip]") != NULL);
 	pTip->msLocalMatrix.Identity();
 	pScene->UpdateConnections();
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	AssertSize(1, pFrame->NumInstances());
 
 	//Bound to an instance of another skeleton, it has no connections for its bones, which binding logs once.
@@ -325,8 +325,8 @@ void TestRasterFrameSkinned(void)
 	pInstance->AddMesh(pScene->mapInstances.Get(0)->mapMeshes.Get(0)->mpEditor);
 	pScene->mapInstances.Add(pInstance);
 	pScene->UpdateConnections();
-	pFrame->Extract(&cRasteriser, 64);
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	cLog.Stop(szLog, 4096);
 	AssertSize(1, pFrame->NumInstances());
 	AssertInt(1, TestFrameCount(szLog, "isn't drawn"));
@@ -459,7 +459,7 @@ void TestRasterFrameGoober(void)
 		pPlayer->SetTime((float32)(fDuration * iTime / 8.0));
 		pPlayer->Apply();
 		pScene->UpdateConnections();
-		pFrame->Extract(&cRasteriser, 256);
+		pFrame->Extract(&cRasteriser, 256, 256);
 		AssertSize(1, pFrame->NumInstances());
 		psInstance = &pFrame->GetInstances()[0];
 		AssertNotNull(psInstance->pcPosed);
@@ -528,7 +528,7 @@ void TestRasterFrameLights(void)
 	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), Ptr<CCamera>());
 
 	pcLights->Clear();
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	AssertInt(64, pcLights->msAmbient.r);
 	AssertSize(1, pcLights->masDirectional.NumElements());
 	AssertTrue(pcLights->masDirectional.Get(0)->bOnScreen);
@@ -565,7 +565,7 @@ void TestRasterFrameLights(void)
 	pLight->mpConnection->msWorldMatrix = sWorld;
 	pScene->mapLights.Add(pLight);
 
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	AssertInt(128, pcLights->msAmbient.r);
 	AssertSize(1, pcLights->masDirectional.NumElements());
 	AssertFalse(pcLights->masDirectional.Get(0)->bOnScreen);
@@ -651,7 +651,7 @@ void TestRasterFrameCamera(void)
 	pScene->mapCameras.Add(pCamera);
 
 	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), pCamera);
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	pcCamera = pFrame->GetCamera();
 	AssertInt(32, pcCamera->GetFocalLength());
 	AssertInt(10000, pcCamera->GetDistance());
@@ -676,23 +676,23 @@ void TestRasterFrameCamera(void)
 	//Panned and turned by the controls, which the next frame writes back.
 	pcCamera->Pan(5, -3);
 	pcCamera->Drag(20, 30, 28, 25, 64, 64);
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	sWritten = pCamera->mpConnection->msWorldMatrix;
 	AssertFalse(Float4x4Equals(&sWritten, &sWorld));
 	AssertTrue(pCamera->mpConnection->msLocalMatrix.pos.z == sWritten.pos.z);
 
 	pOther = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), pCamera);
-	pOther->Extract(&cRasteriser, 64);
+	pOther->Extract(&cRasteriser, 64, 64);
 	AssertTestFrameSameView(pFrame->GetCamera(), pOther->GetCamera());
 
 	//Nothing moved, so nothing is written or set again.
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	AssertTrue(Float4x4Equals(&sWritten, &pCamera->mpConnection->msWorldMatrix));
 	AssertTestFrameSameView(pFrame->GetCamera(), pOther->GetCamera());
 
 	//The scene camera moves, and the camera follows at the distance it was.
 	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 20.0f);
-	pFrame->Extract(&cRasteriser, 64);
+	pFrame->Extract(&cRasteriser, 64, 64);
 	AssertInt(10000, pcCamera->GetDistance());
 	AssertInt(10000, pcCamera->GetPivot()->z);
 	AssertInt(0, pcCamera->GetPan()->x);
