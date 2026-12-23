@@ -115,6 +115,10 @@ void CHeaderFiles::AddFiles(bool bIncludeSubDirectories)
 	iBaseDirLen = mszBaseDirectory.Length();
 	aszFileNames.Init();
 	cFileUtil.FindAllFiles(mszBaseDirectory.Text(), &aszFileNames, bIncludeSubDirectories, false);
+
+	//The map is every directory's, and a directory can be added while units are compiled (the indexer adds a unit's own
+	//directory when it first meets it): its headers go in under the map's lock, as GetFile's do.
+	mpcFileMap->Lock();
 	for (j = 0; j < aszFileNames.NumElements(); j++)
 	{
 		szFile = aszFileNames.Get(j)->Text();
@@ -124,6 +128,7 @@ void CHeaderFiles::AddFiles(bool bIncludeSubDirectories)
 			AddFile((char*)szName);
 		}
 	}
+	mpcFileMap->Unlock();
 	aszFileNames.Kill();
 }
 
