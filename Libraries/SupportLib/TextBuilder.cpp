@@ -111,44 +111,32 @@ bool CTextBuilder::PushCurrent(void)
 {
 	CTextBuilderUTF16Short*		pauiShort;
 	CTextBuilderUTF16Long*		pauiLong;
-	CTextUTF16Short*			pcShortRun;
-	CTextUTF16Long*				pcLongRun;
-	bool						bResult;
+	CTextElement*				pcElement;
 
 	if (mpcCommon->IsUTF16Short())
 	{
 		pauiShort = (CTextBuilderUTF16Short*)mpcCommon;
-		pcShortRun = mpcText->AllocateUTF16Short(pauiShort->NumElements(), pauiShort->GetChars());
+		pcElement = (CTextElement*)mpcText->AllocateUTF16Short(pauiShort->NumElements(), pauiShort->GetChars());
 		pauiShort->Kill();
-		mpcCommon = NULL;
-
-		bResult = EnsureRun();
-		if ((!bResult) || !pcShortRun)
-		{
-			return false;
-		}
-		mpcRun->Add((CTextElement*)pcShortRun);
-		return true;
 	}
 	else if (mpcCommon->IsUTF16Long())
 	{
 		pauiLong = (CTextBuilderUTF16Long*)mpcCommon;
-		pcLongRun = mpcText->AllocateUTF16Long(pauiLong->NumElements(), pauiLong->GetChars());
+		pcElement = (CTextElement*)mpcText->AllocateUTF16Long(pauiLong->NumElements(), pauiLong->GetChars());
 		pauiLong->Kill();
-		mpcCommon = NULL;
-
-		bResult = EnsureRun();
-		if ((!bResult) || !pcLongRun)
-		{
-			return false;
-		}
-		mpcRun->Add((CTextElement*)pcLongRun);
-		return true;
 	}
 	else
 	{
 		return false;
 	}
+	mpcCommon = NULL;
+
+	if (!EnsureRun() || !pcElement)
+	{
+		return false;
+	}
+	mpcRun->Add(pcElement);
+	return true;
 }
 
 
