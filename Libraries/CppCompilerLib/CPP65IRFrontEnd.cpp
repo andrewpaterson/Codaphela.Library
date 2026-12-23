@@ -665,7 +665,7 @@ bool CCPP65IRFrontEnd::FinishWriting(bool bResult, const char* szLabel)
 			for (ui = 0; ui < mauiStringLengths.NumElements(); ui++)
 			{
 				uiLength = *mauiStringLengths.Get(ui);
-				mpcUnit->GetData()->AppendString((char*)mauiStringBytes.GetData() + uiStart, uiLength);
+				mpcUnit->GetData()->AppendString((char*)mauiStringBytes.GetData() + uiStart, uiLength, StringsShared());
 				uiStart += uiLength;
 			}
 		}

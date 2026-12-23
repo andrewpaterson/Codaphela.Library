@@ -504,6 +504,58 @@ bool CCPPClass::NeedsConstructor(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the class's default constructor is trivial: the compiler's own,
+// also where the class declares it = default, with nothing to do, or one
+// that is deleted.
+// [class.ctor] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClass::HasTrivialDefaultConstructor(void)
+{
+	CCPPFunction*	pcFunction;
+	SCPP65Type*		psType;
+	size			i;
+	bool			bDefault;
+
+	bDefault = !mbConstructors;
+	for (i = 0; i < mapcMembers.NumElements(); i++)
+	{
+		pcFunction = mapcMembers.GetPtr(i);
+		if ((pcFunction->meKind == CPPFK_Constructor) && !pcFunction->mpcTemplate && (pcFunction->RequiredParameters() == 0))
+		{
+			if ((!pcFunction->mbImplicit && !pcFunction->mbDeleted) || pcFunction->mbDefaultedAfter)
+			{
+				//The class's own, or one it only declares, defined = default after the class.  [dcl.fct.def.default] 5
+				return false;
+			}
+			bDefault = true;
+		}
+	}
+	if (!bDefault || IsPolymorphic() || HasVirtualBases())
+	{
+		return false;
+	}
+	for (i = 0; i < macBases.NumElements(); i++)
+	{
+		if (!macBases.Get(i)->pcClass->HasTrivialDefaultConstructor())
+		{
+			return false;
+		}
+	}
+	for (i = 0; i < macFields.NumElements(); i++)
+	{
+		psType = macFields.Get(i)->psType->InnermostElement();
+		if (macFields.Get(i)->pcInitialiser || (psType->IsClass() && !psType->pcClass->HasTrivialDefaultConstructor()))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the class's destructor is virtual: declared so, or a base's is
 // (which makes the class's own virtual, written or not).  [class.dtor] 9
 //

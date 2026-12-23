@@ -224,6 +224,7 @@ public:
 	size			NumAggregateFields(void);
 	SCPPField*		AggregateField(size uiValue);
 	bool			NeedsConstructor(void);
+	bool			HasTrivialDefaultConstructor(void);
 	bool			NeedsDestructor(void);
 	bool			HasWritableField(void);
 	bool			HasCopyConstructor(void);

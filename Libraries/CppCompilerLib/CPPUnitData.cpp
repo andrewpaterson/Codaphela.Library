@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/FNVHash.h"
 #include "CPPUnitData.h"
 
 
@@ -33,7 +34,9 @@ void CCPPUnitData::Init(void)
 {
 	mszData.Init();
 	maszStrings.Init();
+	mabSharedStrings.Init();
 	mmStrings.Init();
+	mmSharedStrings.Init();
 	miStartUps = 0;
 	mszDataKind = "data";
 	muiDataKind = 0;
@@ -53,7 +56,9 @@ void CCPPUnitData::Kill(void)
 		maszStrings.Get(i)->Kill();
 	}
 	maszStrings.Kill();
+	mabSharedStrings.Kill();
 	mmStrings.Kill();
+	mmSharedStrings.Kill();
 	mszData.Kill();
 }
 
@@ -337,22 +342,27 @@ void CCPPUnitData::AppendExitNode(CChars* pszLabel, CChars* pszData, int iBytes,
 
 //////////////////////////////////////////////////////////////////////////
 //
-// String literals are Str and a number, zero terminated.
+// The string literals, zero terminated, each a section of its own.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitData::AppendStrings(CChars* pszDest)
 {
 	size	i;
 	CChars	szLabel;
+	bool	bShared;
 
 	for (i = 0; i < maszStrings.NumElements(); i++)
 	{
-		szLabel.Init("Str");
-		szLabel.Append((int)i);
-		AppendSection(pszDest, "rodata", &szLabel, NULL);
+		bShared = *mabSharedStrings.Get(i);
+		szLabel.Init();
+		StringLabel((int)i, maszStrings.Get(i), bShared, &szLabel);
+		AppendSection(pszDest, "rodata", &szLabel, bShared ? ", comdat" : NULL);
+		if (bShared)
+		{
+			AppendGlobal(pszDest, &szLabel);
+		}
+		pszDest->Append(&szLabel);
 		szLabel.Kill();
-		pszDest->Append("Str");
-		pszDest->Append((int)i);
 		pszDest->Append(':');
 		pszDest->AppendNewLine();
 		pszDest->Append("\t\t.byte ");
@@ -364,25 +374,48 @@ void CCPPUnitData::AppendStrings(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// uiLength bytes and a zero as string data, labelled Str and the number
-// returned: the number the unit has already given the same bytes, if it
+// A string's label: Str and its number, the unit's own; or, for one in an
+// inline function, a template's instance or another function every unit may
+// write (bShared), Str_ and a hash of its bytes (pszText, StringText's), so
+// that it is one object in the program.  [dcl.fct.spec] 4
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitData::StringLabel(int iString, CChars* pszText, bool bShared, CChars* pszLabel)
+{
+	char	szHash[40];
+
+	pszLabel->Append("Str");
+	if (!bShared)
+	{
+		pszLabel->Append(iString);
+		return;
+	}
+	snprintf(szHash, sizeof(szHash), "_%016llx%016llx", (unsigned long long)FNVHash64(pszText->Text(), pszText->Length()), (unsigned long long)FNVHash64(pszText->Text(), pszText->Length(), ~FNV_HASH64_START));
+	pszLabel->Append(szHash);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// uiLength bytes and a zero as string data (StringLabel, by the number
+// returned): the number the unit has already given the same bytes, if it
 // has, else a new one.
 //
 //////////////////////////////////////////////////////////////////////////
-int CCPPUnitData::AddString(char* szBytes, size uiLength)
+int CCPPUnitData::AddString(char* szBytes, size uiLength, bool bShared)
 {
 	CChars	szText;
 	int		iString;
 
 	szText.Init();
 	StringText(szBytes, uiLength, &szText);
-	iString = FindString(&szText);
+	iString = FindString(&szText, bShared);
 	szText.Kill();
 	if (iString >= 0)
 	{
 		return iString;
 	}
-	return AppendString(szBytes, uiLength);
+	return AppendString(szBytes, uiLength, bShared);
 }
 
 
@@ -395,7 +428,7 @@ int CCPPUnitData::AddString(char* szBytes, size uiLength)
 // bytes were given stays the one FindString finds.
 //
 //////////////////////////////////////////////////////////////////////////
-int CCPPUnitData::AppendString(char* szBytes, size uiLength)
+int CCPPUnitData::AppendString(char* szBytes, size uiLength, bool bShared)
 {
 	CChars*	pszBytes;
 	int32	iString;
@@ -403,10 +436,11 @@ int CCPPUnitData::AppendString(char* szBytes, size uiLength)
 	pszBytes = maszStrings.Add();
 	pszBytes->Init();
 	StringText(szBytes, uiLength, pszBytes);
+	mabSharedStrings.Add(&bShared);
 	iString = (int32)maszStrings.NumElements() - 1;
-	if (FindString(pszBytes) < 0)
+	if (FindString(pszBytes, bShared) < 0)
 	{
-		mmStrings.Put(pszBytes->Text(), &iString);
+		(bShared ? &mmSharedStrings : &mmStrings)->Put(pszBytes->Text(), &iString);
 	}
 	return iString;
 }
@@ -418,11 +452,11 @@ int CCPPUnitData::AppendString(char* szBytes, size uiLength)
 // them), or -1 if the unit has none.
 //
 //////////////////////////////////////////////////////////////////////////
-int CCPPUnitData::FindString(CChars* pszText)
+int CCPPUnitData::FindString(CChars* pszText, bool bShared)
 {
 	int32*	piString;
 
-	piString = mmStrings.Get(pszText->Text(), pszText->Length());
+	piString = (bShared ? &mmSharedStrings : &mmStrings)->Get(pszText->Text(), pszText->Length());
 	return piString ? *piString : -1;
 }
 

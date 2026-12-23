@@ -127,7 +127,7 @@ the other headers it lacks are not provided.
 | `__STDC_VERSION__` | `[cpp.predefined]` | Not defined ([lexical conventions](lexical.md#predefined-macros)) |
 | The class of the object `typeid` refers to | `[expr.typeid]` | [`std::type_info`] itself, a table of the type's ([objects at run time](objects.md#type-information)) |
 | A diagnostic message | `[defns.diagnostic]` | A line, `File (line, column): message [token]` ([diagnostics](diagnostics.md#form-of-a-message)) |
-| Whether equal string literals are one object | `[lex.string]` | One in a unit, two in two units ([assembly output](output.md#string-literals)) |
+| Whether equal string literals are one object | `[lex.string]` | One in a unit, two in two units, but one in all of them where they are in functions that units share ([assembly output](output.md#string-literals)) |
 | Dynamic initialisation of static objects before `main` | `[basic.start.init]` | All of it is done before `main` ([basic concepts](basic.md#start-and-termination)) |
 | Dynamic initialisation of `thread_local` objects before their first use | `[basic.start.init]` | The first thread's are done before `main`, with the globals; another thread's as it starts ([declarations](declarations.md#thread_local)) |
 | `basic_filebuf::setbuf` with arguments that aren't zero | `[filebuf.virtuals]` | Not provided: Libc65 has no `<fstream>` |

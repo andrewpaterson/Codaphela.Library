@@ -149,7 +149,9 @@ functions ([dcl.fct.spec] p1).
 
 ### inline
 
-<!-- tests DclInlineFunction TestCPP65GeneratorInlineVariable TestCPP816InlineVariable -->
+<!-- tests DclInlineFunction TestCPP65GeneratorInlineVariable TestCPP816InlineVariable
+InlineStringLiteral InstanceStringLiteral ConstexprStringLiteral MemberStringLiteral
+TestCPPBasicStringLiteralsAcrossUnits -->
 
 A function declared `inline`, a function defined in its class's definition, and a `constexpr`
 function are inline functions ([dcl.fct.spec] p2, p3, [dcl.constexpr] p2).  A function may be
@@ -166,10 +168,14 @@ function, and a lambda's closure in it, are one type in every unit.  How the sha
 [Assembly Output](output.md#what-units-share), and the labels on
 [Names](names.md#static-locals).
 
-A string literal in an inline function isn't shared: each unit has its own copy, labelled `Str0`
-and on, local to the unit ([Names](names.md#strings-and-constants)).  So `inline const char*
-Name() { return "x"; }` called from two units gives two different pointers, where C++14 makes the
-string one object ([dcl.fct.spec] p4).
+A string literal in an inline function is one object in the program ([dcl.fct.spec] p4), in a
+template's instance, a member function defined in its class and a `constexpr` function too:
+`inline const char* Name() { return "x"; }` called from two units gives one pointer, though the
+call is replaced by the function's body `#!case TestCPPBasicStringLiteralsAcrossUnits`.  Its label is
+made of its bytes, not a number ([Names](names.md#strings-and-constants)), so equal literals of
+different inline functions are one object as well.  `#!case InlineStringLiteral`,
+`#!case InstanceStringLiteral`, `#!case MemberStringLiteral` and, in a constant's value,
+`#!case ConstexprStringLiteral` have them in one unit.
 
 `inline` asks that a call be replaced by the function's body, and C++14 leaves the replacement to
 the implementation ([dcl.fct.spec] p2).  The compiler's optimiser decides it by the function's
@@ -1125,7 +1131,6 @@ The compiler differs from C++14 in these, each said in its section above:
 
 - `extern int b;` then `static int b = 2;`, and `int F();` then `static int F()`, are accepted;
   the function's label is left public ([static and extern](#static-and-extern)).
-- A string literal in an inline function is each unit's own ([inline](#inline)).
 - `static_assert`'s error doesn't give its message ([static_assert](#static_assert)).
 - `auto x{3};` is an `int`, as C++17 has it ([auto variables](#auto-variables)).
 - An enumeration with a fixed type doesn't check an enumerator that runs past the type's top

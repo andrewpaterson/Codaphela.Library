@@ -539,7 +539,10 @@ A static local with a destructor has an exit node as a global does, `S0_w__ExitN
 
 A string literal is `Str` and a number, local to the unit's object, in the order the unit's
 strings are written; two that are the same bytes are one string.  `const char* gStr = "abc";` and
-`gStr2 = "abc"` both point at `Str0`, and `L"wide"` is the next, `Str1`.  Enumerators, `constexpr`
+`gStr2 = "abc"` both point at `Str0`, and `L"wide"` is the next, `Str1`.  One in a function that
+units share (an inline function, a template's instance) is shared as the function is: its label is
+`Str_` and 32 hexadecimal digits, a hash of its bytes, the same in every unit
+([`CCPPUnitData::StringLabel`]).  Enumerators, `constexpr`
 values folded into the code and types have no labels.
 
 ## Vtables, type info and thunks

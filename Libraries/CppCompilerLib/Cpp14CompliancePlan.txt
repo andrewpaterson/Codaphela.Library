@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B77, B79-B91, B94-B96, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B78, B92, B93, B97, B98 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B78, B92, B93, B97, B98, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B91, B94-B96, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B92, B93, B97, B98 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B92, B93, B97, B98, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1868,13 +1868,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            last item.
       Built: CCPPParser::EndLabels, as each body ends, reports a goto none of its labels answers; in a template too,
       before any instance, as clang does and g++ doesn't.
-  78. Not built (added 2026-12-23, on the reference pages already): wrong values.  __has_trivial_constructor is false
-      for a constructor = default in its class, and a string literal in an inline function is each unit's own
+  78. Built 2026-12-23 (added 2026-12-23, on the reference pages already): wrong values.  __has_trivial_constructor
+      is false for a constructor = default in its class, and a string literal in an inline function is each unit's own
       ([class.ctor] p4, [dcl.fct.spec] p4).  That __is_trivially_copyable is true for a class with a volatile member
       stays: g++ 13 and clang 18 say so too (tried), though C++14's text doesn't ([class.copy] p12).
         a. Cases: the trait both ways; the literal's address compared from two units.
         b. special.md and declarations.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker
            once, after the last item.
+      Built: CCPPClass::HasTrivialDefaultConstructor, by the constructor the class declares or doesn't; and a literal of
+      a function that units share has a label made of its bytes, public and COMDAT, as the function is.
   B79 to B83 are in the exception paths, reported to me first as I ruled (2026-12-23, my answer: "Fix all five").  The
   Exceptions group passes on both targets after each.
   79. Built 2026-12-23 (added 2026-12-23, on the reference pages already): wrong code.  A placement operator delete

@@ -71,7 +71,7 @@ SpecialDefaultConstructorConstRefused SpecialDefaultConstructorMemberRefused
 SpecialDefaultConstructorBaseRefused SpecialDefaultConstructorArrayMemberRefused
 SpecialDefaultConstructorInnerPartRefused SpecialDefaultConstructorDeletedMemberRefused
 SpecialDefaultConstructorPartsKept SpecialNoImplicitDefaultRefused SpecialDefaultedConstructor
-SpecialConstexprImplicitConstructor -->
+SpecialConstexprImplicitConstructor TrivialConstructor* TrivialClassDefaulted TrivialClassDeleted -->
 
 A *default constructor* is one that can be called with no arguments: no parameters, or defaults for
 all of them ([class.ctor] p4).  A class that declares no constructor at all gets one from the
@@ -112,10 +112,17 @@ initialisers is a constant (`#!case SpecialConstexprImplicitConstructor`).
 
 A default constructor is *trivial* when the compiler wrote it and it has nothing to do: the class
 has no virtual functions or virtual bases, no default member initialisers, and its bases and class
-members have trivial default constructors too ([class.ctor] p4).  A trivial one runs no code.  Which
-classes the compiler counts as having one, and the traits that ask, are on
-[Extensions](extensions.md); `__has_trivial_constructor` of a class whose constructor is
-`= default` in the class is false, though C++14 counts that constructor trivial.
+members have trivial default constructors too ([class.ctor] p4,
+[`CCPPClass::HasTrivialDefaultConstructor`]).  A trivial one runs no code.  One that is `= default`
+in its class is as trivial as one the class doesn't declare, whatever other constructors there are
+`#!case TrivialConstructorDefaulted`; `#!case TrivialConstructorParts` has the virtual functions,
+initialisers, bases and members that make one not trivial.  One declared in the class and
+`= default` after it is the program's own, so it isn't trivial
+`#!case TrivialConstructorDefaultedAfter`.  A template's instances
+are as other classes, and a private one is trivial too `#!case TrivialConstructorInstances`.  A class
+with a trivial default constructor that is trivially copyable is a trivial class
+([class] p6, `#!case TrivialClassDefaulted`), a deleted constructor counting as a trivial one
+`#!case TrivialClassDeleted`.  The traits that ask are on [Extensions](extensions.md#type-traits).
 
 ### Members a constructor leaves alone
 
@@ -868,10 +875,8 @@ The compiler differs from C++14 in this clause in these places, each said in its
 - It gives other results:
   - a constructor zeroes a member array of scalars it leaves alone
     ([members a constructor leaves alone](#members-a-constructor-leaves-alone));
-  - `__has_trivial_constructor` is false for a constructor `= default` in its class, and
-    `__is_trivially_copyable` true for a class with a `volatile` member
-    ([default constructors](#default-constructors), [which the compiler
-    declares](#which-the-compiler-declares)).
+  - `__is_trivially_copyable` is true for a class with a `volatile` member
+    ([which the compiler declares](#which-the-compiler-declares)).
 
 ## Not supported
 

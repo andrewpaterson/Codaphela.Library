@@ -60,6 +60,12 @@ typedef CArrayTemplate<SCPPConstantVariable>	CArrayCPPConstantVariables;
 typedef CArrayTemplatePtr<CCPP65IRFrontEnd>		CArrayCPPConstantFrontEnds;
 
 
+//What the names of a constant's string literals begin with, in its module: the unit's own, and one every unit shares
+//(CCPP65IRFrontEnd::StringsShared).
+#define CPP_CONSTANT_STRING			"__string"
+#define CPP_CONSTANT_SHARED_STRING	"__sharedstring"
+
+
 //What the reason the last constant asked for had no value is (CCPPConstants::GetReasonKind): that it is no constant, or
 //only that the front end couldn't write it as one and said nothing, which isn't yet an error where it is written.
 enum ECPPConstantReason

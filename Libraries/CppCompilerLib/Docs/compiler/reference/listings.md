@@ -224,7 +224,8 @@ call (`y = Triple(y, 1);`) is still listed, with the inlined code under it
 inlined function, at the calling line ([Debug Records](debug.md)).
 
 A function is imported when it is small, has external linkage, isn't weak or variadic, and names
-nothing its own unit keeps to itself: no string literal, `static` global, static local or `static`
+nothing its own unit keeps to itself: no string literal (but one of a function that units share),
+`static` global, static local or `static`
 function of its unit, since the same name means another thing in the unit calling it
 ([`CIRImports::IsExportable`]).  A function that names one stays a call, and its code is listed in
 its own unit only.  `Name.cpp`'s `GetName` (returning a string literal), `GetCount` (reading a

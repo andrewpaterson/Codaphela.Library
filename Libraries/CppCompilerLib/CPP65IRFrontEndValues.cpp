@@ -1030,6 +1030,18 @@ bool CCPP65IRFrontEnd::MemberPointerPlace(CCPPSyntaxBinaryExpression* pcBinary, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the function being written is one every unit may write, whose
+// string literals are the same objects in all of them.  [dcl.fct.spec] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::StringsShared(void)
+{
+	return !mbRoutine && mpcCPPFunction && mpcCPPFunction->mpcDefinition && mpcCPPFunction->IsShared();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A string's address: its bytes become the generator's string data (with a
 // zero after them) if the function is written.  Bytes the unit has already
 // (from a function written before) or this function has already are the
@@ -1043,13 +1055,15 @@ void CCPP65IRFrontEnd::StringData(char* szBytes, size uiLength, SCPP65IRValue* p
 	CIRGlobal*	pcGlobal;
 	int32		iString;
 	int32*		piString;
+	bool		bShared;
 
+	bShared = StringsShared();
 	if (mbConstants)
 	{
 		//A constant's string is data of its own module, which the interpreter reads, with the zero byte the
 		//unit's data would end it with (CCPPUnitData::AddString).
 		szLabel.Init();
-		mpcUnit->GetConstants()->NewName("__string", &szLabel);
+		mpcUnit->GetConstants()->NewName(bShared ? CPP_CONSTANT_SHARED_STRING : CPP_CONSTANT_STRING, &szLabel);
 		pcGlobal = mcModule.AddGlobal(szLabel.Text(), 1, IRA_Local | IRA_Constant);
 		pcGlobal->AddBytes((const uint8*)szBytes, uiLength);
 		pcGlobal->AddZero(1);
@@ -1061,7 +1075,7 @@ void CCPP65IRFrontEnd::StringData(char* szBytes, size uiLength, SCPP65IRValue* p
 
 	szText.Init();
 	CCPPUnitData::StringText(szBytes, uiLength, &szText);
-	iString = mpcUnit->GetData()->FindString(&szText);
+	iString = mpcUnit->GetData()->FindString(&szText, bShared);
 	if (iString < 0)
 	{
 		piString = mmFunctionStrings.Get(szText.Text(), szText.Length());
@@ -1082,10 +1096,14 @@ void CCPP65IRFrontEnd::StringData(char* szBytes, size uiLength, SCPP65IRValue* p
 		iString += (int32)muiFirstString;
 	}
 
-	szLabel.Init("Str");
-	szLabel.Append(iString);
+	szLabel.Init();
+	CCPPUnitData::StringLabel(iString, &szText, bShared, &szLabel);
+	szText.Kill();
 	psValue->sValue = mcModule.Symbol(szLabel.Text());
-	mcModule.SetLocal(psValue->sValue.Index());
+	if (!bShared)
+	{
+		mcModule.SetLocal(psValue->sValue.Index());
+	}
 	psValue->psType = mpcTypes->Pointer(&mpcTypes->msChar);
 	szLabel.Kill();
 }

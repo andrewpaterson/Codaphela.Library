@@ -61,7 +61,9 @@ class CCPPUnitData
 protected:
 	CChars				mszData;
 	CArrayCPPStrings	maszStrings;
-	CHashMapString<int32>	mmStrings;		//Each of maszStrings to its number, so a string is written once (no limit to a key's length).
+	CArrayTemplate<bool>	mabSharedStrings;	//Whether each of maszStrings is one every unit shares (StringLabel).
+	CHashMapString<int32>	mmStrings;		//Each of maszStrings the unit has for itself to its number, so a string is written once (no limit to a key's length).
+	CHashMapString<int32>	mmSharedStrings;	//Each shared one to its.
 	int					miStartUps;		//R_Initialise and R_Finalise routines written.
 	CChars::Count		muiDataKind;	//Where the last BeginData's kind is in mszData.
 	const char*			mszDataKind;	//The last BeginData's section kind (data, bss or tdata): the global's start up routines associate with <kind>.label.
@@ -82,9 +84,10 @@ public:
 	void		NextStartUp(void) { miStartUps++; }
 	CChars*		GetText(void);
 
-	int			AddString(char* szBytes, size uiLength);
-	int			AppendString(char* szBytes, size uiLength);
-	int			FindString(CChars* pszText);
+	int			AddString(char* szBytes, size uiLength, bool bShared = false);
+	int			AppendString(char* szBytes, size uiLength, bool bShared = false);
+	int			FindString(CChars* pszText, bool bShared = false);
+	static void	StringLabel(int iString, CChars* pszText, bool bShared, CChars* pszLabel);
 	size		NumStrings(void) const;
 	static void	StringText(char* szBytes, size uiLength, CChars* pszDest);
 	void		AppendStrings(CChars* pszDest);

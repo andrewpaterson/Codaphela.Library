@@ -78,6 +78,7 @@ void CCPPFunction::Init(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKin
 	meRefQualifier = CPPRQ_None;
 	mbImplicit = false;
 	mbDeleting = false;
+	mbDefaultedAfter = false;
 	mbDeleted = false;
 	mpcInherited = NULL;
 	mpcCovariantOf = NULL;
@@ -412,6 +413,7 @@ void CCPPFunction::SetDefinition(CCPPSyntaxFunctionDefinition* pcDefinition)
 	{
 		//A copy assignment's too, defaulted after its class (in the class it isn't declared: = does what it would).
 		mbImplicit = true;
+		mbDefaultedAfter = pcDefinition->mpcDeclarator != mpcDeclarator;
 		mbDefined = true;
 		return;
 	}

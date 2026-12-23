@@ -1302,6 +1302,8 @@ bool CCPPConstants::PointerData(SIRObject* psObject, size uiOffset, int iPointer
 	uint64					ulliOffset;
 	int						i;
 	int						iString;
+	CChars					szString;
+	bool					bShared;
 
 	if ((uiOffset + (size)iPointerBytes > psObject->uiSize) || ((iPointerBytes != 2) && (iPointerBytes != 4)))
 	{
@@ -1324,16 +1326,19 @@ bool CCPPConstants::PointerData(SIRObject* psObject, size uiOffset, int iPointer
 		return false;
 	}
 	pszText->Append((iPointerBytes == 2) ? "\t\t.word " : "\t\t.long ");
-	if (psTarget->szName.StartsWith("__string"))
+	bShared = psTarget->szName.StartsWith(CPP_CONSTANT_SHARED_STRING);
+	if (bShared || psTarget->szName.StartsWith(CPP_CONSTANT_STRING))
 	{
 		//A constant's string: the unit's own string, with the same bytes (AddString adds the zero at its end).
 		if ((psTarget->uiSize == 0) || (psTarget->pucBytes[psTarget->uiSize - 1] != 0))
 		{
 			return false;
 		}
-		iString = pcData ? pcData->AddString((char*)psTarget->pucBytes, psTarget->uiSize - 1) : 0;
-		pszText->Append("Str");
-		pszText->Append(iString);
+		iString = pcData ? pcData->AddString((char*)psTarget->pucBytes, psTarget->uiSize - 1, bShared) : 0;
+		szString.Init();
+		CCPPUnitData::StringText((char*)psTarget->pucBytes, psTarget->uiSize - 1, &szString);
+		CCPPUnitData::StringLabel(iString, &szString, bShared, pszText);
+		szString.Kill();
 	}
 	else
 	{

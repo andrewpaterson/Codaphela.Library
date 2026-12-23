@@ -6867,12 +6867,12 @@ bool CCPP65TypeChecker::TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes)
 	case CPP65TT_Polymorphic:			return pcClass && pcClass->IsPolymorphic();
 	case CPP65TT_Abstract:				return pcClass && pcClass->IsAbstract();
 	case CPP65TT_Final:					return pcClass && pcClass->mpcSpecifier && pcClass->mpcSpecifier->mbFinal;
-	case CPP65TT_TrivialConstructor:	return !pcClass || !pcClass->NeedsConstructor();
+	case CPP65TT_TrivialConstructor:	return !pcClass || pcClass->HasTrivialDefaultConstructor();
 	case CPP65TT_TrivialDestructor:		return !pcClass || !pcClass->NeedsDestructor();
 	case CPP65TT_TriviallyCopyable:		return IsTriviallyCopyableType(psType);
-	case CPP65TT_Trivial:				return IsTriviallyCopyableType(psType) && (!pcClass || !pcClass->NeedsConstructor());
+	case CPP65TT_Trivial:				return IsTriviallyCopyableType(psType) && (!pcClass || pcClass->HasTrivialDefaultConstructor());
 	case CPP65TT_StandardLayout:		return IsStandardLayoutType(psType);
-	case CPP65TT_Pod:					return IsTriviallyCopyableType(psType) && (!pcClass || !pcClass->NeedsConstructor()) && IsStandardLayoutType(psType);
+	case CPP65TT_Pod:					return IsTriviallyCopyableType(psType) && (!pcClass || pcClass->HasTrivialDefaultConstructor()) && IsStandardLayoutType(psType);
 	case CPP65TT_LiteralType:			return mpcUnit->GetConstants()->IsLiteralType(psType);
 	case CPP65TT_BaseOf:
 		//A class is its own base here.  [meta.rel] Table 49

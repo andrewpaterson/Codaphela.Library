@@ -177,9 +177,9 @@ it ([`<type_traits>`](library.md#type-traits-type_traits)).  `#!case TypeTraitsC
 | `__has_virtual_destructor(T)` | `T` is a class whose destructor is virtual. |
 | `__is_trivially_copyable(T)`, `__has_trivial_copy(T)` | Copying, moving, assigning and destroying a `T` is only its bytes: not a reference, and a class (or array of one) whose copy and move constructors, assignments and destructor are the compiler's and run nothing, and that has no vtable. |
 | `__is_trivially_constructible(T, Args...)` | `T` can be made of `Args` and nothing the program or the compiler writes runs: `T` isn't a class, or `Args` is empty and making a `T` runs no constructor, or `Args` is one `T` and `T` is trivially copyable. |
-| `__has_trivial_constructor(T)` | `T` isn't a class, or making one runs no constructor. |
+| `__has_trivial_constructor(T)` | `T` isn't a class, or its default constructor is trivial ([Default constructors](special.md#default-constructors)). |
 | `__is_trivially_destructible(T)`, `__has_trivial_destructor(T)` | `T` isn't a class, or destroying one runs no destructor. |
-| `__is_trivial(T)` | Trivially copyable, and making one runs no constructor. |
+| `__is_trivial(T)` | Trivially copyable, and its default constructor is trivial. |
 | `__is_standard_layout(T)` | `T` isn't a reference, and if a class has no vtable, no reference member, standard layout members and bases, and its members in only one class of its hierarchy ([class] p7). |
 | `__is_pod(T)` | Trivial and standard layout. |
 | `__is_literal_type(T)`, `__is_literal(T)` | `T` is a literal type ([basic.types] p10), as `constexpr` needs. |
