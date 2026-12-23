@@ -153,6 +153,40 @@ bool CNamedIndexedData::Add(OIndex oi, const char* szName, int iNameLength, void
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The header and whole name of the record at oi, read into pcStack, with
+// as much of the record's data as fits after them; puiRecordSize is the
+// whole record's size.  NULL if there is no such record or it can't be
+// read.  pcStack is Init here, and for the caller to Kill either way.
+//
+//////////////////////////////////////////////////////////////////////////
+CNamedIndexedHeader* CNamedIndexedData::ReadHeader(OIndex oi, CStackMemory<2 KB>* pcStack, lsize* puiRecordSize)
+{
+	CNamedIndexedHeader*	pcHeader;
+	lsize					uiHeaderSize;
+
+	pcHeader = (CNamedIndexedHeader*)pcStack->Init();
+	if (!mcData.Get(oi, puiRecordSize, pcHeader, pcStack->GetStackSize()))
+	{
+		return NULL;
+	}
+
+	//A longer name than the stack's memory holds is read again, into memory with room for it.
+	uiHeaderSize = pcHeader->GetHeaderSize();
+	if (uiHeaderSize > pcStack->GetStackSize())
+	{
+		pcStack->Kill();
+		pcHeader = (CNamedIndexedHeader*)pcStack->Init(uiHeaderSize);
+		if ((pcHeader == NULL) || !mcData.Get(oi, puiRecordSize, pcHeader, uiHeaderSize))
+		{
+			return NULL;
+		}
+	}
+	return pcHeader;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CNamedIndexedData::Set(OIndex oi, void* pvData)
@@ -273,9 +307,8 @@ bool CNamedIndexedData::Set(OIndex oi, const char* szName, int iNameLength, void
 
 	if (oi != INVALID_O_INDEX)
 	{
-		pcHeaderGet = (CNamedIndexedHeader*)cStackGet.Init();
-		bResult = mcData.Get(oi, &uiOldDataSize, pcHeaderGet, cStackGet.GetStackSize());
-		if (bResult)
+		pcHeaderGet = ReadHeader(oi, &cStackGet, &uiOldDataSize);
+		if (pcHeaderGet != NULL)
 		{
 			if (uiDataSize == 0)
 			{
@@ -607,12 +640,10 @@ bool CNamedIndexedData::GetName(OIndex oi, CChars* pszName)
 {
 	CStackMemory<2 KB>		cStack;
 	lsize					uiDataSize;
-	bool					bResult;
 	CNamedIndexedHeader*	pcHeader;
 
-	pcHeader = (CNamedIndexedHeader*)cStack.Init();
-	bResult = mcData.Get(oi, &uiDataSize, pcHeader, cStack.GetStackSize());
-	if (bResult)
+	pcHeader = ReadHeader(oi, &cStack, &uiDataSize);
+	if (pcHeader != NULL)
 	{
 		pszName->Append(pcHeader->GetName(), pcHeader->GetNameLength());
 		cStack.Kill();
@@ -634,14 +665,12 @@ bool CNamedIndexedData::GetName(OIndex oi, char* szName, size* puiNameLength, si
 {
 	CStackMemory<2 KB>		cStack;
 	lsize					uiDataSize;
-	bool					bResult;
 	CNamedIndexedHeader*	pcHeader;
 	int						iNameLength;
 	char*					szSourceName;
 
-	pcHeader = (CNamedIndexedHeader*)cStack.Init();
-	bResult = mcData.Get(oi, &uiDataSize, pcHeader, cStack.GetStackSize());
-	if (bResult)
+	pcHeader = ReadHeader(oi, &cStack, &uiDataSize);
+	if (pcHeader != NULL)
 	{
 		szSourceName = pcHeader->GetName();
 		iNameLength = pcHeader->GetNameLength();
@@ -798,14 +827,12 @@ bool CNamedIndexedData::Remove(OIndex oi)
 {
 	CStackMemory<2 KB>		cStack;
 	lsize					uiDataSize;
-	bool					bResult;
 	CNamedIndexedHeader*	pcHeader;
 	int						iNameLength;
 	char*					szName;
 
-	pcHeader = (CNamedIndexedHeader*)cStack.Init();
-	bResult = mcData.Get(oi, &uiDataSize, pcHeader, cStack.GetStackSize());
-	if (bResult)
+	pcHeader = ReadHeader(oi, &cStack, &uiDataSize);
+	if (pcHeader != NULL)
 	{
 		szName = pcHeader->GetName();
 		iNameLength = pcHeader->GetNameLength();

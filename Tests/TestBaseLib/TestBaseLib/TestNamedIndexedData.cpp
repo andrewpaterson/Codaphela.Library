@@ -1554,6 +1554,138 @@ void TestNamedIndexedDataValidateIdentifiers(EIndexWriteThrough eWriteThrough)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The name of record oi, both ways GetName gives it, is szExpected.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertNamedIndexedDataName(const char* szExpected, CNamedIndexedData* pcDatabase, OIndex oi)
+{
+	CChars	szName;
+	CChars	szCopied;
+	size	uiNameLength;
+
+	szName.Init();
+	AssertTrue(pcDatabase->GetName(oi, &szName));
+	AssertString(szExpected, szName.Text());
+	szName.Kill();
+
+	szCopied.InitLength(MAX_KEY_SIZE);
+	uiNameLength = 0;
+	AssertTrue(pcDatabase->GetName(oi, szCopied.Text(), &uiNameLength, MAX_KEY_SIZE + 1));
+	AssertString(szExpected, szCopied.Text());
+	AssertSize(strlen(szExpected), uiNameLength);
+	szCopied.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Names about as long as the 2 KB a record is first read into on the
+// stack, and longer, up to the longest: each is given whole, kept by a
+// Set and found by a Remove, with the record's data smaller and larger
+// than 2 KB.  2043 is the longest that fits with the header's length and
+// the name's zero.  The 65C816's longest is shorter than all but one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNamedIndexedDataLongNames(EIndexWriteThrough eWriteThrough)
+{
+	CNamedIndexedData					cDatabase;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CLifeInit<CNamedIndexesConfig>		cNamedConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cIndexEvictionStrategy;
+	CIndexTreeEvictionStrategyRandom	cNamedEvictionStrategy;
+	CFileUtil							cFileUtil;
+	size								auiLengths[] = {200, 2042, 2043, 2044, 2045, 3000, MAX_KEY_SIZE};
+	CChars								szName;
+	CChars								szShorter;
+	CChars								szData;
+	CChars								szResult;
+	lsize								uiDataSize;
+	OIndex								oi;
+	size								i;
+	size								j;
+
+	cFileUtil.RemoveDir("Output" _FS_ "DatabaseLongNames");
+
+	cController.Init("Output" _FS_ "DatabaseLongNames" _FS_ "R", "Output" _FS_ "DatabaseLongNames" _FS_ "W");
+	cController.SetSync(DS_No);
+	cIndexEvictionStrategy.Init(32);
+	cNamedEvictionStrategy.Init(32);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 32 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+
+	cController.Begin();
+	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
+
+	szData.InitLength(3 KB);
+	memset(szData.Text(), 'd', 3 KB);
+	for (i = 0; i < sizeof(auiLengths) / sizeof(size); i++)
+	{
+		if (auiLengths[i] > MAX_KEY_SIZE)
+		{
+			continue;
+		}
+
+		oi = 0x0100LL + i;
+		szName.InitLength(auiLengths[i]);
+		for (j = 0; j < auiLengths[i]; j++)
+		{
+			szName.Text()[j] = (char)('a' + (i + j) % 26);
+		}
+
+		AssertTrue(cDatabase.Add(oi, &szName, szData.Text(), 10));
+		AssertNamedIndexedDataName(szName.Text(), &cDatabase, oi);
+
+		//Set by index takes the name from the record: the same size, then larger than the 2 KB, then small again by name.
+		AssertTrue(cDatabase.Set(oi, szData.Text()));
+		AssertLong(10, cDatabase.Size(oi));
+		AssertNamedIndexedDataName(szName.Text(), &cDatabase, oi);
+		AssertTrue(cDatabase.Set(oi, szData.Text(), 3 KB));
+		AssertNamedIndexedDataName(szName.Text(), &cDatabase, oi);
+		AssertTrue(cDatabase.ValidateIdentifiers());
+
+		szResult.InitLength(3 KB);
+		AssertTrue(cDatabase.Get(oi, &uiDataSize, szResult.Text(), 3 KB));
+		AssertLong(3 KB, uiDataSize);
+		AssertString(szData.Text(), szResult.Text());
+		szResult.Kill();
+
+		AssertTrue(cDatabase.Set(&szName, szData.Text(), 20));
+		AssertLong(20, cDatabase.Size(oi));
+		AssertNamedIndexedDataName(szName.Text(), &cDatabase, oi);
+		AssertTrue(cDatabase.ValidateIdentifiers());
+
+		//A name cut to the room there is.
+		szShorter.InitLength(9);
+		AssertTrue(cDatabase.GetName(oi, szShorter.Text(), &j, 10));
+		AssertTrue(memcmp(szName.Text(), szShorter.Text(), 9) == 0);
+		AssertInt(0, szShorter.Text()[9]);
+		AssertSize(auiLengths[i], j);
+		szShorter.Kill();
+
+		AssertTrue(cDatabase.Remove(oi));
+		AssertFalse(cDatabase.Contains(oi));
+		AssertFalse(cDatabase.Contains(&szName));
+		szName.Kill();
+	}
+	szData.Kill();
+	AssertLong(0, cDatabase.NumIndices());
+	AssertLong(0, cDatabase.NumNames());
+
+	if (eWriteThrough == IWT_No) cDatabase.Flush();
+	cController.End();
+
+	cDatabase.Kill();
+	cController.Kill();
+	cNamedEvictionStrategy.Kill();
+	cIndexEvictionStrategy.Kill();
+
+	cFileUtil.RemoveDir("Output" _FS_ "DatabaseLongNames");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNamedIndexedData(void)
@@ -1595,6 +1727,8 @@ void TestNamedIndexedData(void)
 	TestNamedIndexedDataIterateDuringTreeChange(IWT_No);
 	TestNamedIndexedDataValidateIdentifiers(IWT_Yes);
 	TestNamedIndexedDataValidateIdentifiers(IWT_No);
+	TestNamedIndexedDataLongNames(IWT_Yes);
+	TestNamedIndexedDataLongNames(IWT_No);
 
 	TestStatistics();
 	DataMemoryKill();

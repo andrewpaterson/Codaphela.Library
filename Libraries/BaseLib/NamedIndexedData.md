@@ -22,10 +22,8 @@ The three ways to store a record differ in what must be there already:
 
 A name is unique, isn't empty, and is at most [`MAX_KEY_SIZE`] bytes, the longest key the names' tree takes.
 
-**Names longer than about 2KB are read past the end of a buffer.**  Set, Remove(oi) and both GetNames read the
-record's first 2KB into a buffer on the stack and take the name from it, without reading the record again when it
-is bigger, as Get and GetWithName do.  A name of 2044 bytes or more runs past the buffer, and the bytes read
-beyond it are whatever the stack holds.  This is a bug, and one of memory safety: see each of the four.
+Set, Remove(oi) and both GetNames take the name from the record ([`CNamedIndexedData::ReadHeader`]), and read no more
+of a large record than its first 2KB unless its name is longer than that.
 
 The class has no locks and no transactions of its own: [`CCodabase`] serialises the calls and brackets them with
 the controller's Begin and End.  Records and names changed are in the caches until Flush, unless the store is
@@ -76,15 +74,23 @@ Replaces the data of a record that exists.  The forms that take a name find the 
 an error, for a NULL or empty name; a name that isn't there fails silently.  The forms without uiDataSize keep the
 record's size, and read that many bytes from pvData.
 
-The private form reads the record's first 2KB for its present name and size, builds a new header and data, and
-sets it in mcData.  The name stays: one given must be as long as the record's (only the lengths are compared), and
-an unnamed record can't be given one, which logs "Old Name ... may not be different".
-
-This is a bug: for a record whose name is 2044 bytes or more the name is copied from the 2KB buffer, past its end,
-and the record is stored again with whatever followed the buffer as the end of its name.
+The private form reads the record's present name and size, builds a new header and data, and sets it in mcData.
+The name stays: one given must be as long as the record's (only the lengths are compared), and an unnamed record
+can't be given one, which logs "Old Name ... may not be different".
 
 - `uiDataSize`: the new size in bytes; 0 keeps the present size.
 - Returns: false if the record doesn't exist or mcData can't set it.
+
+### [`CNamedIndexedData::ReadHeader`]
+
+Reads the header and the whole name of the record at oi, with as much of its data as fits after them.  It reads the
+record's first 2KB onto the stack, and if the name goes past that (2044 bytes or more) reads the header and name
+again into memory allocated for them.  Set, Remove(oi) and both GetNames use it; Get and GetWithName, which need all
+the data, read the record themselves.
+
+- `pcStack`: Init here, and holding what is returned; the caller Kills it, whatever is returned.
+- `puiRecordSize`: set to the size of the whole record, its header counted.
+- Returns: the header, or NULL if there is no such record or it can't be read.
 
 ### [`CNamedIndexedData::Put`]
 
@@ -127,9 +133,6 @@ Gives the name of the record at oi.  The [`CChars`] form appends it to pszName, 
 other copies it to szName with its zero, cut to uiMaxNameLength bytes, and sets puiNameLength to the name's whole
 length; when the record isn't there it sets szName to the empty string and the length to 0.
 
-This is a bug: both read only the record's first 2KB, so for a name of 2044 bytes or more they read past the end of
-that buffer, and the name returned ends in whatever follows it on the stack.
-
 - Returns: true if the record exists, named or not.
 
 ### [`CNamedIndexedData::GetIndex`]
@@ -143,10 +146,7 @@ Whether a record exists: at oi (asking mcData), or with the name (asking mcNames
 ### [`CNamedIndexedData::Remove`]
 
 Removes a record and its name.  By name, it finds the index, removes the name and then the record.  By index, it
-reads the record's first 2KB for the name, removes the name if there is one and then the record.
-
-This is a bug: by index, a record whose name is 2044 bytes or more is read past the end of the 2KB buffer, the name
-read isn't found in mcNames, and the record isn't removed.  Such a record can be removed only by its name.
+reads the name from the record, removes the name if there is one and then the record.
 
 - Returns: false if there is no such record or name, or a part couldn't be removed.  If the name went and the
   record then didn't, the record is left without its name in mcNames.

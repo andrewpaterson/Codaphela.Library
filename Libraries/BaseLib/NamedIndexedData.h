@@ -22,8 +22,10 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __NAMED_INDEXED_DATA_H__
 #define __NAMED_INDEXED_DATA_H__
+#include "StackMemory.h"
 #include "IndexedData.h"
 #include "NamedIndexes.h"
+#include "NamedIndexedHeader.h"
 
 
 //Records kept by index, each with an optional name that finds its index.
@@ -111,6 +113,8 @@ private:
 	bool			Add(OIndex oi, const char* szName, int iNameLength, void* pvData, lsize uiDataSize);
 	bool			Set(OIndex oi, const char* szName, int iNameLength, void* pvData, lsize uiDataSize);
 	bool			Put(OIndex oi, const char* szName, int iNameLength, void* pvData, lsize uiDataSize);
+
+	CNamedIndexedHeader*	ReadHeader(OIndex oi, CStackMemory<2 KB>* pcStack, lsize* puiRecordSize);
 
 	size	MinNameSize(size uiNameSize, size uiMaxNameSize);
 };
