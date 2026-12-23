@@ -180,12 +180,36 @@ bool CFileUtil::IsDirectory(const char* szPathName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Creates the file, or empties it if it exists, like Windows CREATE_ALWAYS.
+// Whether two names come to the same full path.  A link's name is another file's
+// here.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileUtil::IsSameFile(const char* szFilename1, const char* szFilename2)
+{
+	CChars	sz1;
+	CChars	sz2;
+	bool	bResult;
+
+	sz1.Init(szFilename1);
+	FullPath(&sz1);
+	sz2.Init(szFilename2);
+	FullPath(&sz2);
+	bResult = (StringInsensitiveCompare(sz1.Text(), sz2.Text()) == 0);
+	sz2.Kill();
+	sz1.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Creates the file.  One that exists keeps its contents, and its time too, as
+// the kernal has no call that changes only the time.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFileUtil::Touch(const char* szFilename)
 {
-	return HostTouch(szFilename) != 0;
+	return IsDirectory(szFilename) ? false : (HostExists(szFilename) || HostTouch(szFilename));
 }
 
 

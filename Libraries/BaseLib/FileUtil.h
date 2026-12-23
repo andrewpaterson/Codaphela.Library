@@ -56,6 +56,7 @@ public:
 	bool	IsDirectory(const char* szPathName);
 	bool	Compare(const char* szFilename1, const char* szFilename2);
 	bool	CompareSize(const char* szFilename1, const char* szFilename2);
+	bool	IsSameFile(const char* szFilename1, const char* szFilename2);
 
 	bool	Copy(const char* szSource, const char* szDest);
 	filePos	Size(const char* szFilename);

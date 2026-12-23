@@ -305,9 +305,6 @@ neighbours.
 
 ## Not done
 
-- [`CBufferedFile::Size`] is wrong after two things, both bugs.  A write bigger than the buffer doesn't grow the
-  length it keeps: 100 bytes written through a 16 byte buffer to an empty file leave Size at 0.  And
-  [`CBufferedFile::Truncate`] doesn't change it: a 110 byte file truncated to 20 still says 110.
 - The CSV readers stop at an empty line as if the file had ended there, so the rows after it aren't read.  This is
   a bug.
 - [`CCSVFile`] looks for a line's end in all 256 bytes of its buffer, not only in the bytes it read.  So a last
@@ -319,14 +316,6 @@ neighbours.
 - [`CDebugOutputFile::Write`] passes its buffer on as a zero terminated string whatever size it was given.
 - The directory watcher isn't built for the HCP65: [`DirectoryWatcher.cpp`] compiles to nothing there.  Its
   header says its Init returns false on the HCP65, but no such Init exists.
-- The finders match an extension as the start of the file's: [`CFileUtil::FindFilesWithExtension`] asked for `c`
-  finds `one.c` and `two.cpp`, and asked for an empty extension finds every file.  Seen in a test.
-- [`CFileUtil::CollapsePath`] is wrong for a path that climbs above where it starts: `../a` becomes an empty path
-  and `a/../../b/c` becomes `c`.  Seen in a test.
-- [`CFileUtil::Touch`] empties a file that exists, and [`CFileUtil::Copy`] of a file onto itself empties it and
-  returns true.  Seen in a test.
-- [`CFileUtil::MakeDirs`] told not to remove first stops at the first folder that is already there, returns false
-  and makes none of those after it.
 - [`CMemoryFile::Truncate`] returns the count the array had, as a bool, and doesn't move the position, so the next
   read or write can be past the end.
 - A read or write of no bytes fails on a [`CDiskFile`] and succeeds on a [`CMemoryFile`].  [`CNaiveFile::Write`],

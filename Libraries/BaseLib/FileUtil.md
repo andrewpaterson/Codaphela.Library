@@ -29,15 +29,9 @@ buffers for: 65,536 characters, and 260 where sizes are 16 bits.
 
 Its bugs and traps, each told at its function:
 
-- CollapsePath gives a wrong path for one that climbs above where it starts (`../a`).
-- RelativePath gives a `..` too many for a folder with a separator at its end.
 - SplitPath, into a file name and a folder, loses a folder whose name is one character, and leaves the separator on
   the name of a file in the root.
-- The finders' extension is matched as a prefix: asking for `c` also finds `.cpp` files, and asking for the empty
-  extension finds every file.
-- MakeDirs, when not removing first, stops with false at the first folder that is already there.
 - TouchDir returns false for a folder that is already there.
-- Touch empties a file that exists.
 - Copy of a file onto itself empties it and returns true.
 - RemoveDir's result says only whether files couldn't be deleted.
 
@@ -71,8 +65,8 @@ error for each thing that stops it, and stops at the first.
 
 ### [`CFileUtil::Touch`]
 
-Makes the file szFilename with no bytes in it.  A file that is there already is emptied: unlike the shell command
-of this name, it doesn't keep the file's contents and change its time.  The folder must exist.
+Makes the file szFilename with no bytes in it.  A file that is there already keeps its contents and is given the time
+now, but for its time on the 65s, where the host has no call that changes only that.  The folder must exist.
 
 - Returns: false if the file couldn't be made or opened for writing.
 
@@ -150,15 +144,20 @@ Whether two files have the same length, by opening both; their bytes aren't read
 
 - Returns: true also if neither can be opened; false if just one can.
 
+### [`CFileUtil::IsSameFile`]
+
+Whether two names are of one file.  On Linux both must exist, and links to one file are the same file.  On Windows and
+the 65s the full paths are compared, letters' case ignored, so a link counts as another file.
+
 ### [`CFileUtil::Copy`]
 
 Copies the file szSource as szDest, replacing szDest, with a [`CFileCopier`].  If the copy fails it deletes szDest,
 so that part of a copy isn't left behind.  The folder of szDest must exist.
 
-If szDest names the same file as szSource, opening it for writing empties the file before it is read: nothing is
-copied, the file is left empty, and Copy returns true.  This is a bug.
+A file isn't copied onto itself, under whichever name (IsSameFile): opening szDest for writing would empty it before
+it was read.
 
-- Returns: false if szSource isn't there or the copy failed.
+- Returns: false if szSource isn't there, szDest is the same file (logged) or the copy failed.
 
 ### [`CFileUtil::Size`]
 
@@ -178,14 +177,12 @@ string.  [`CTextFile`] is the class for a file read as text.
 
 ### [`CFileUtil::MakeDirs`]
 
-Makes each folder in a list of paths that ends with NULL, with TouchDir, so with the folders above each.
+Makes each folder in a list of paths that ends with NULL, with TouchDir, so with the folders above each.  It stops at
+the first that can't be made.
 
-It returns false as soon as a TouchDir does, and TouchDir returns false for a folder that is already there.  So
-with bRemoveFirst false, a folder that exists stops the call, and the folders after it in the list aren't made.
-This is a bug.  Only tests call it, and those that pass false make folders that aren't there yet.
-
-- `bRemoveFirst`: remove each folder and everything in it (RemoveDir) before making it, so that each starts empty.
-- Returns: true if every folder was made by this call.
+- `bRemoveFirst`: remove each folder and everything in it (RemoveDir) before making it, so that each starts empty.  If
+  it is false, a folder that is there already is left as it is.
+- Returns: true if every folder is there.
 
 ### [`CFileUtil::RemoveDirs`]
 
@@ -225,14 +222,12 @@ Returns the drive letter of a Windows path: its first character, if its second i
 ### [`CFileUtil::CollapsePath`]
 
 Takes the `.` and `..` parts and the doubled separators out of the path in pszPathName, in place, and a separator at
-its end.  `a/./b/../c` becomes `a/c`.  A drive letter and a separator at the start are kept, and on Windows a
-network path keeps the two separators it starts with, since with one it would name a folder on the current drive.
-It works on the text only.
+its end.  `a/./b/../c` becomes `a/c`.  A drive letter and a separator at the start are kept, and on Windows a network
+path keeps the two separators it starts with, since with one it would name a folder on the current drive.  It works on
+the text only.
 
-A path that climbs above where it starts comes out wrong.  This is a bug: each `..` steps a count back, and a part
-that follows while the count is below zero is dropped, not kept behind a `..`.  `../a` becomes the empty path,
-`a/../../b/c` becomes `c`, and `/a/../../b` becomes `/`.  FullPath makes a path absolute first, so only a path that
-climbs above the root goes wrong there.
+A `..` with nothing before it to take away stays at the start of a relative path: `a/../../b` becomes `../b`.  In a
+path from the root it is dropped, as nothing is above the root: `/../b` becomes `/b`.
 
 ### [`CFileUtil::RelativePath`]
 
@@ -245,10 +240,7 @@ A path with no first part in common with the folder is left as it is, as one on 
 the root.  The folder's own path becomes the empty path.  Neither path is collapsed, so a `.` or `..` in one is taken
 as a name (FullPath takes them out first).
 
-This is a bug: a separator at the end of szDirectory counts as one more folder, so `/a/b/c.txt` from `/a/b/` becomes
-`../c.txt`, not `c.txt` (tested).
-
-- `szDirectory`: the full path of the folder, with no separator at its end.
+- `szDirectory`: the full path of the folder, with or without a separator at its end.
 
 ### [`CFileUtil::CurrentDirectory`]
 
@@ -349,8 +341,7 @@ szFilename, letters' case ignored.
 Adds to paszFiles the full path of each file in the folder szPathName with the extension szExtension, which is given
 without its dot and compared with letters' case regarded.
 
-The extension is compared as a prefix (IsFindMatch).  This is a bug: `c` also finds `b.cpp`, and the empty
-extension, which is meant to find files that have none, finds every file.
+The whole extension is compared (IsFindMatch), and the empty extension finds the files that have none.
 
 - `bIncludeSubDirs`: look in the folder's sub-folders too, each before the folder's own files.
 - `bHidden`: include hidden files, and look in hidden sub-folders.
@@ -432,8 +423,7 @@ Linux an entry that can't be examined, such as a broken symbolic link, is listed
 Whether a folder's entry named szName is one FindFiles wants.
 
 - A folder is wanted only when folders are asked for, and a file only when files are.
-- If szExtension isn't NULL, a file's extension must start with it, letters' case regarded.  It is a prefix compare
-  ([`CChars::SubStringEquals`]), which is the bug FindFilesWithExtension tells of.  A file with no extension matches
+- If szExtension isn't NULL, a file's extension must be it, letters' case regarded.  A file with no extension matches
   only the empty szExtension.
 - If szInName isn't NULL, the name without its extension must contain it, letters' case ignored.
 

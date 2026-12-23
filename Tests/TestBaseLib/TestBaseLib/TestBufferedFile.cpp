@@ -1,5 +1,6 @@
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/BufferedFile.h"
+#include "BaseLib/MemoryFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "TestLib/Assert.h"
@@ -214,6 +215,81 @@ void TestBufferedFileReadWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The size follows writes of any length and a Truncate.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBufferedFileSize(void)
+{
+	CFileUtil	cFileUtil;
+	CFileBasic	cFile;
+
+	cFileUtil.TouchDir("Output");
+	cFileUtil.Delete("Output" _FS_ "Test.txt");
+	cFile.Init(BufferedFile(DiskFile("Output" _FS_ "Test.txt"), 4));
+	cFile.Open(EFM_ReadWrite_Create);
+	AssertLong(0, cFile.Size());
+	cFile.Write("abcdefghijklmn", 1, 14);
+	AssertLong(14, cFile.Size());
+	cFile.Write("op", 1, 2);
+	AssertLong(16, cFile.Size());
+	cFile.Seek(2);
+	cFile.Write("CDEFGH", 1, 6);
+	AssertLong(16, cFile.Size());
+	AssertTrue(cFile.Truncate(5));
+	AssertLong(5, cFile.Size());
+	cFile.Seek(5);
+	cFile.Write("xy", 1, 2);
+	AssertLong(7, cFile.Size());
+	cFile.Close();
+	cFile.Kill();
+	AssertLong(7, cFileUtil.Size("Output" _FS_ "Test.txt"));
+	AssertTrue(cFileUtil.Delete("Output" _FS_ "Test.txt"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A write too large for the buffer goes where the reads had got to, and nothing
+// read ahead is left after a Truncate.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBufferedFilePosition(void)
+{
+	CFileBasic	cFile;
+	char		sz[20];
+
+	cFile.Init(BufferedFile(MemoryFile(), 4));
+	cFile.Open(EFM_ReadWrite_Create);
+	cFile.Write("abcdefghijkl", 1, 12);
+	cFile.Seek(0);
+	memset(sz, 0, 20);
+	AssertLSize(2, cFile.Read(sz, 1, 2));
+	AssertString("ab", sz);
+	AssertLSize(5, cFile.Write("CDEFG", 1, 5));
+	AssertLong(7, cFile.GetFilePos());
+	AssertLSize(3, cFile.Read(sz, 1, 3));
+	AssertString("hij", sz);
+	AssertLSize(1, cFile.Write("K", 1, 1));
+	AssertLSize(5, cFile.Write("LMNOP", 1, 5));
+	AssertLong(16, cFile.GetFilePos());
+	AssertLong(16, cFile.Size());
+
+	cFile.Seek(0);
+	AssertLSize(2, cFile.Read(sz, 1, 2));
+	AssertTrue(cFile.Truncate(2));
+	AssertLSize(0, cFile.Read(sz, 1, 2));
+	AssertLSize(1, cFile.Write("c", 1, 1));
+	cFile.Seek(0);
+	memset(sz, 0, 20);
+	AssertLSize(3, cFile.Read(sz, 1, 3));
+	AssertString("abc", sz);
+	cFile.Close();
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBufferedFile(void)
@@ -223,6 +299,8 @@ void TestBufferedFile(void)
 	TestBufferedFileRead();
 	TestBufferedFileWrite();
 	TestBufferedFileReadWrite();
+	TestBufferedFileSize();
+	TestBufferedFilePosition();
 
 	TestStatistics();
 }

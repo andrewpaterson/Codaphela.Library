@@ -130,6 +130,7 @@ lsize CBufferedFile::Read(void* pvDest, lsize iSize, lsize iCount)
 	if (meLastOp == BLO_Write)
 	{
 		mpcFile->Seek(mulliCurrentPos, EFSO_SET);
+		mulliFilePos = mulliCurrentPos;
 		meLastOp = BLO_Seek;
 	}
 
@@ -205,6 +206,7 @@ lsize CBufferedFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 	if (meLastOp == BLO_Read)
 	{
 		mpcFile->Seek(mulliCurrentPos, EFSO_SET);
+		mulliFilePos = mulliCurrentPos;
 		meLastOp = BLO_Seek;
 	}
 
@@ -214,8 +216,12 @@ lsize CBufferedFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 		WriteUnwritten();
 		iResult = mpcFile->Write(pvSource, iSize, iCount);
 		meLastOp = BLO_Write;
-		mulliFilePos += iResult * iSize;
-		mulliCurrentPos = mulliFilePos;
+		mulliCurrentPos += iResult * iSize;
+		mulliFilePos = mulliCurrentPos;
+		if (mulliCurrentPos > mulliLength)
+		{
+			mulliLength = mulliCurrentPos;
+		}
 		meType = BT_Empty;
 		return iResult;
 	}
@@ -336,6 +342,9 @@ bool CBufferedFile::Truncate(filePos iSize)
 	{
 		mulliFilePos = iSize;
 		mulliCurrentPos = iSize;
+		mulliLength = iSize;
+		meType = BT_Empty;
+		meLastOp = BLO_Seek;
 		bResult = mpcFile->Seek(iSize, EFSO_SET);
 	}
 	return bResult;
@@ -394,6 +403,7 @@ void CBufferedFile::MatchFilePosToCurrentPos(void)
 	if (mulliFilePos != mulliCurrentPos)
 	{
 		mpcFile->Seek(mulliCurrentPos, EFSO_SET);
+		mulliFilePos = mulliCurrentPos;
 		meLastOp = BLO_Seek;
 		mulliFilePos = mulliCurrentPos;
 	}

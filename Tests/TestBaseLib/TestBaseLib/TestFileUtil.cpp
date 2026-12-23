@@ -63,6 +63,22 @@ void TestFileUtilMisc(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void AssertCollapsedPath(const char* szExpected, const char* szPath)
+{
+	CFileUtil	cFileUtil;
+	CChars		sz;
+
+	sz.Init(szPath);
+	cFileUtil.CollapsePath(&sz);
+	AssertString(szExpected, sz.Text());
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestFileUtilNaming(void)
 {
 	CFileUtil	cFileUtil;
@@ -129,10 +145,17 @@ void TestFileUtilNaming(void)
 	AssertString("", sz.Text());
 	sz.Kill();
 
-	sz.Init(_FS_ ".." _FS_ "..");
-	cFileUtil.CollapsePath(&sz);
-	AssertString("", sz.Text());
-	sz.Kill();
+	//Nothing is above the root.
+	AssertCollapsedPath(_FS_, _FS_ ".." _FS_ "..");
+	AssertCollapsedPath(_FS_ "a", _FS_ ".." _FS_ "a");
+
+	//Above the folder a path is relative to is somewhere else.
+	AssertCollapsedPath("..", "..");
+	AssertCollapsedPath(".." _FS_ "a", ".." _FS_ "a");
+	AssertCollapsedPath(".." _FS_ ".." _FS_ "a", ".." _FS_ "." _FS_ ".." _FS_ "a");
+	AssertCollapsedPath(".." _FS_ "b" _FS_ "c", "a" _FS_ ".." _FS_ ".." _FS_ "b" _FS_ "c");
+	AssertCollapsedPath("", "a" _FS_ "..");
+	AssertCollapsedPath("a" _FS_ "b", "a" _FS_ _FS_ "b" _FS_);
 
 #ifdef _WIN32
 	sz.Init("c:\\Documents and Settings\\Joe\\..\\..\\");
@@ -142,12 +165,12 @@ void TestFileUtilNaming(void)
 
 	sz.Init("c:\\..");
 	cFileUtil.CollapsePath(&sz);
-	AssertString("c:", sz.Text());
+	AssertString("c:\\", sz.Text());
 	sz.Kill();
 
 	sz.Init("c:\\..\\..");
 	cFileUtil.CollapsePath(&sz);
-	AssertString("c:", sz.Text());
+	AssertString("c:\\", sz.Text());
 	sz.Kill();
 
 	//A network path keeps the two separators it starts with.
@@ -235,6 +258,10 @@ void TestFileUtilRelativePath(void)
 
 	//A folder whose name only starts as the other's isn't it.
 	AssertRelativePath(".." _FS_ "Audio2" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio2" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio");
+
+	//A separator at the folder's end is only that.
+	AssertRelativePath("Audio.bin", _FS_ "Boards" _FS_ "Audio" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio" _FS_);
+	AssertRelativePath(".." _FS_ "Flash" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Flash" _FS_ "Audio.bin", _FS_ "Boards" _FS_ "Audio" _FS_);
 
 	//Nothing in common.
 	AssertRelativePath(_FS_ "Other" _FS_ "Audio.bin", _FS_ "Other" _FS_ "Audio.bin", _FS_ "Boards");
@@ -644,11 +671,11 @@ void TestFileUtilTouchExisting(void)
 	cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR);
 	AssertTrue(cFileUtil.TouchDir(FILE_UTIL_TEST_DIR, false));
 
-	//Touch creates a file, or empties it if it already exists.
+	//Touch creates a file, or leaves what is in it if it already exists.
 	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "Existing.txt", "Content");
 	AssertLong(7, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Existing.txt"));
 	AssertTrue(cFileUtil.Touch(FILE_UTIL_TEST_DIR _FS_ "Existing.txt"));
-	AssertLong(0, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Existing.txt"));
+	AssertLong(7, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Existing.txt"));
 
 	AssertTrue(cFileUtil.Touch(FILE_UTIL_TEST_DIR _FS_ "New.txt"));
 	AssertTrue(cFileUtil.Exists(FILE_UTIL_TEST_DIR _FS_ "New.txt"));
@@ -1164,6 +1191,101 @@ void TestFileUtilRename(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file copied onto itself, under whichever name, is refused and keeps what is in
+// it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileUtilCopyOntoItself(void)
+{
+	CFileUtil	cFileUtil;
+	SLogConfig	sLogConfig;
+
+	cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR);
+	AssertTrue(cFileUtil.TouchDir(FILE_UTIL_TEST_DIR, false));
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "Same.txt", "Content");
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cFileUtil.Copy(FILE_UTIL_TEST_DIR _FS_ "Same.txt", FILE_UTIL_TEST_DIR _FS_ "Same.txt"));
+	AssertLong(7, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Same.txt"));
+	AssertFalse(cFileUtil.Copy(FILE_UTIL_TEST_DIR _FS_ "Same.txt", FILE_UTIL_TEST_DIR _FS_ "." _FS_ "Same.txt"));
+	AssertLong(7, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Same.txt"));
+#ifdef LINUX_GNU
+	AssertInt(0, symlink("Same.txt", FILE_UTIL_TEST_DIR _FS_ "Link.txt"));
+	AssertFalse(cFileUtil.Copy(FILE_UTIL_TEST_DIR _FS_ "Same.txt", FILE_UTIL_TEST_DIR _FS_ "Link.txt"));
+	AssertLong(7, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Same.txt"));
+#endif // LINUX_GNU
+	gcLogger.SetConfig(&sLogConfig);
+
+	AssertTrue(cFileUtil.Copy(FILE_UTIL_TEST_DIR _FS_ "Same.txt", FILE_UTIL_TEST_DIR _FS_ "Other.txt"));
+	AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A folder that exists doesn't stop those after it from being made.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileUtilMakeDirsExisting(void)
+{
+	CFileUtil	cFileUtil;
+
+	cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR);
+	AssertTrue(cFileUtil.TouchDir(FILE_UTIL_TEST_DIR _FS_ "One", false));
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "One" _FS_ "Kept.txt", "Kept");
+	AssertTrue(cFileUtil.MakeDirs(false, FILE_UTIL_TEST_DIR _FS_ "One", FILE_UTIL_TEST_DIR _FS_ "Two", NULL));
+	AssertTrue(cFileUtil.IsDirectory(FILE_UTIL_TEST_DIR _FS_ "Two"));
+	AssertTrue(cFileUtil.Exists(FILE_UTIL_TEST_DIR _FS_ "One" _FS_ "Kept.txt"));
+
+	//A file isn't a folder.
+	AssertFalse(cFileUtil.MakeDirs(false, FILE_UTIL_TEST_DIR _FS_ "One" _FS_ "Kept.txt", FILE_UTIL_TEST_DIR _FS_ "Three", NULL));
+	AssertFalse(cFileUtil.Exists(FILE_UTIL_TEST_DIR _FS_ "Three"));
+	AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertFindExtension(size uiExpected, const char* szExtension)
+{
+	CFileUtil	cFileUtil;
+	CArrayChars	aszFiles;
+
+	aszFiles.Init();
+	cFileUtil.FindFilesWithExtension(FILE_UTIL_TEST_DIR, szExtension, &aszFiles);
+	AssertSize(uiExpected, aszFiles.NumElements());
+	aszFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Only the whole of a file's extension matches.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileUtilFindWholeExtension(void)
+{
+	CFileUtil	cFileUtil;
+
+	cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR);
+	AssertTrue(cFileUtil.TouchDir(FILE_UTIL_TEST_DIR, false));
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "A.c", "");
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "B.cpp", "");
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "C.cp", "");
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "D", "");
+	AssertFindExtension(1, "c");
+	AssertFindExtension(1, "cp");
+	AssertFindExtension(1, "cpp");
+	AssertFindExtension(0, "cppx");
+	AssertFindExtension(1, "");
+	AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFileUtil(void)
@@ -1199,6 +1321,9 @@ void TestFileUtil(void)
 	TestFileUtilRename();
 	TestFileUtilRemoveDir();
 	TestFileUtilPathParts();
+	TestFileUtilCopyOntoItself();
+	TestFileUtilMakeDirsExisting();
+	TestFileUtilFindWholeExtension();
 
 	MemoryKill();
 	TestStatistics();

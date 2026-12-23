@@ -281,16 +281,31 @@ bool CFileUtil::IsDirectory(const char* szPathName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether two names are of one file, which links can give it.  Both must exist.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileUtil::IsSameFile(const char* szFilename1, const char* szFilename2)
+{
+	struct stat		sBuffer1;
+	struct stat		sBuffer2;
+
+	return (stat(szFilename1, &sBuffer1) == 0) && (stat(szFilename2, &sBuffer2) == 0) && (sBuffer1.st_dev == sBuffer2.st_dev) && (sBuffer1.st_ino == sBuffer2.st_ino);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFileUtil::Touch(const char*szFilename)
 {
 	int     iHandle;
 
-	//Creates the file, or empties it if it exists, like Windows CREATE_ALWAYS.
-	iHandle = open(szFilename, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+	//Creates the file.  One that exists keeps its contents and is given the time now.
+	iHandle = open(szFilename, O_WRONLY | O_CREAT, 0666);
 	if (iHandle != -1)
 	{
+		futimens(iHandle, NULL);
 		close(iHandle);
 		return true;
 	}

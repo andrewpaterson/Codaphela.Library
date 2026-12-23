@@ -55,8 +55,9 @@ bool CFileUtil::MakeDirs(bool bRemoveFirst, const char* szPathName, ...)
 		{
 			RemoveDir(pc);
 		}
-		if (!TouchDir(pc, false))
+		if (!TouchDir(pc, false) && !IsDirectory(pc))
 		{
+			va_end(vaMarker);
 			return false;
 		}
 
@@ -432,6 +433,11 @@ bool CFileUtil::Copy(const char* szSource, const char* szDest)
 	{
 		return false;
 	}
+	if (IsSameFile(szSource, szDest))
+	{
+		//Opening the destination would empty the source.
+		return gcLogger.Error2(__METHOD__, " Cannot copy file [", szSource, "] onto itself.", NULL);
+	}
 	if (!cCopier.Copy(DiskFile(szSource), DiskFile(szDest)))
 	{
 		//Do not leave a partial copy behind.
@@ -460,6 +466,10 @@ void CFileUtil::RelativePath(CChars* pszPathName, const char* szDirectory)
 	SplitPath(pszPathName->Text(), &aszPath);
 	aszDirectory.Init();
 	SplitPath(szDirectory, &aszDirectory);
+	while ((aszDirectory.NumElements() > 1) && aszDirectory.Tail()->Empty())
+	{
+		aszDirectory.RemoveTail();		//After a separator at its end.
+	}
 	bSame = true;
 	for (uiSame = 0; bSame && (uiSame < aszPath.NumElements()) && (uiSame < aszDirectory.NumElements()); )
 	{
@@ -612,9 +622,10 @@ void CFileUtil::CollapsePath(CChars* pszPathName)
 	CChars*			pszNode;
 	CChars**		apCharDirectories;
 	CStackMemory<256>	cStack;
-	int				iPos;
+	size			iPos;
 	size			iNumElements;
 	bool			bLeadingSeparator;
+	bool			bRelative;
 	bool			bNetwork;
 	char			cDriveLetter;
 
@@ -645,33 +656,28 @@ void CFileUtil::CollapsePath(CChars* pszPathName)
 		bLeadingSeparator = true;
 	}
 
+	//A path from the root has nothing above it to go up to.  In any other, a ".." with nothing before it to take away stays.
+	bRelative = !bLeadingSeparator && (cDriveLetter == '\0');
 	iNumElements = szNodes.NumElements();
 	apCharDirectories = (CChars**)cStack.Init((lsize)iNumElements * sizeof(CChars*));  //A pointer for each part of the path.
 	iPos = 0;
 	for (i = 0; i < iNumElements; i++)
 	{
 		pszNode = szNodes.Get(i);
-		if (pszNode->Equals("."))
+		if (pszNode->Empty() || pszNode->Equals("."))
 		{
 		}
-		else if (pszNode->Equals(".."))
+		else if (!pszNode->Equals(".."))
+		{
+			apCharDirectories[iPos++] = pszNode;
+		}
+		else if ((iPos > 0) && !apCharDirectories[iPos - 1]->Equals(".."))
 		{
 			iPos--;
 		}
-		else
+		else if (bRelative)
 		{
-			if (iPos >= 0)
-			{
-				if (pszNode->Empty())
-				{
-					iPos--;
-				}
-				else
-				{
-					apCharDirectories[iPos] = pszNode;
-				}
-			}
-			iPos++;
+			apCharDirectories[iPos++] = pszNode;
 		}
 	}
 
@@ -682,24 +688,21 @@ void CFileUtil::CollapsePath(CChars* pszPathName)
 		szTemp.Append(':');
 	}
 
-	if (iPos >= 0)
+	if (bLeadingSeparator)
 	{
-		if (bLeadingSeparator)
+		if (bNetwork)
 		{
-			if (bNetwork)
-			{
-				szTemp.Append(FILE_SEPARATOR);
-			}
 			szTemp.Append(FILE_SEPARATOR);
 		}
+		szTemp.Append(FILE_SEPARATOR);
+	}
 
-		for (i = 0; i < (size)iPos; i++)
+	for (i = 0; i < iPos; i++)
+	{
+		szTemp.Append(apCharDirectories[i]);
+		if (i != iPos - 1)
 		{
-			szTemp.Append(apCharDirectories[i]);
-			if (i != (size)iPos - 1)
-			{
-				szTemp.Append(FILE_SEPARATOR);
-			}
+			szTemp.Append(FILE_SEPARATOR);
 		}
 	}
 
@@ -1201,7 +1204,7 @@ bool CFileUtil::IsFindMatch(const char* szName, bool bDirectory, bool bDirectori
 		iFileExtension = (int)FindExtension(szFake.Text());
 		if (iFileExtension != -1)
 		{
-			bValid = szFake.SubStringEquals(iFileExtension + 1, szExtension);
+			bValid = (StringCompare(szFake.Text(iFileExtension + 1), szExtension) == 0);
 		}
 		else
 		{

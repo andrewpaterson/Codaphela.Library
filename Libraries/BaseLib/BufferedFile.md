@@ -17,17 +17,6 @@ on.  It keeps two positions: the one its caller sees (Tell), and where the wrapp
 read follows a write, or a write a read, it seeks the wrapped file to the caller's position first
 ([`CBufferedFile::meLastOp`], an [`EBufferLastOperation`]).
 
-Its bugs (the first two, and Truncate's Size, seen in a run over a 4 byte buffer and a memory file):
-
-- A Write too large for the buffer, after a Read, leaves the position wrong.  The Write seeks the wrapped file back to
-  the caller's position but leaves the wrapped file's position where the read left it, then adds the bytes written
-  to that.  Over "abcdefghijkl", reading 2 bytes then writing 5 left Tell at 9, not 7, and the next read returned
-  "jkl", not "hij".
-- A Write too large for the buffer doesn't grow Size, so a file written only in large writes keeps the length it was
-  opened with (0 for a new one).
-- Truncate doesn't change Size, and doesn't empty a buffer of bytes read ahead, so a Read after it can return those
-  bytes from where the buffer had reached.
-
 Kill doesn't write what is in the buffer: Close or Flush first.  Nothing locks it: one thread at a time.
 
 ### [`CBufferedFile::mpcFile`]
@@ -62,10 +51,8 @@ BufferSourceFileRead to BT_Read and a buffered Write to BT_Write.
 
 ### [`CBufferedFile::mulliFilePos`]
 
-Where the wrapped file's position is, as far as the buffered file knows.  Open sets it to 0, Seek and
-MatchFilePosToCurrentPos to the caller's position, and each read or write of the wrapped file adds what it moved.
-A Read or Write that seeks the wrapped file because the last call was the other kind doesn't set it: the first of
-the class's bugs.
+Where the wrapped file's position is, as far as the buffered file knows.  Open sets it to 0, whatever seeks the
+wrapped file sets it to the caller's position, and each read or write of the wrapped file adds what it moved.
 
 ### [`CBufferedFile::mulliCurrentPos`]
 
@@ -74,8 +61,8 @@ every Read and Write adds what it read or wrote.
 
 ### [`CBufferedFile::mulliLength`]
 
-The file's length, which Size returns.  Open sets it from the wrapped file, and a Write the buffer takes moves it
-out when it writes past it.  A Write too large for the buffer and Truncate don't change it.
+The file's length, which Size returns.  Open sets it from the wrapped file, a Write past it moves it out, and Truncate
+sets it.
 
 ### [`CBufferedFile::meLastOp`]
 
@@ -137,8 +124,7 @@ Writes what is in the buffer, seeks the wrapped file, takes the position from it
 Writes iCount elements of iSize bytes from pvSource.  It seeks the wrapped file to the caller's position first if
 the last call on it was a read.  Then:
 
-- More bytes than the buffer holds are passed straight to the wrapped file, after what was in the buffer.  This
-  doesn't grow Size, and after a Read it leaves the position wrong (the class's bugs).
+- More bytes than the buffer holds are passed straight to the wrapped file, after what was in the buffer.
 - Otherwise they go into the buffer.  If it already holds written bytes and they don't fit, it fills the buffer,
   writes it (WriteUnwritten) and puts the rest at its start.  Bytes read ahead are dropped for the written ones.
 
@@ -155,13 +141,13 @@ Whether the wrapped file is open.
 
 ### [`CBufferedFile::Size`]
 
-Returns the file's length as Open found it, grown by the Writes the buffer took.  A Write too large for the buffer,
-and Truncate, aren't counted (the class's bugs).
+Returns the file's length: as Open found it, grown by each Write past it, whether or not the buffer took it, or as
+Truncate set it.
 
 ### [`CBufferedFile::Truncate`]
 
-Writes what is in the buffer, truncates the wrapped file to iSize, and if that succeeds sets the position to iSize
-and seeks the wrapped file there.  It doesn't change Size, and a buffer of bytes read ahead isn't emptied.
+Writes what is in the buffer, truncates the wrapped file to iSize, and if that succeeds sets the size and the position
+to iSize, seeks the wrapped file there and empties the buffer of any bytes read ahead.
 
 - Returns: false if writing the buffer, the truncation or the seek failed.
 

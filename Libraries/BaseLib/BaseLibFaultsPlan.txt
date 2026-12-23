@@ -240,9 +240,13 @@ D. Lost or wrong data on disk
   a sequence that couldn't be saved handed out indices again.  The cache keeps a record its file won't take, and
   GetNext fails.  Test: TestMemoryCacheEvictionRefused, TestIndexedFilesEvictionFails, TestSequenceUnsaved.
 - D12 Done 2026-12-24.  CNamedIndexes::Set had its test the wrong way round.  Test: TestNamedIndexesSet.
-- D13 CBufferedFile::Size: wrong after a large write or a Truncate [test].  Fix: update the length in both.
-- D14 CFileUtil: Copy onto itself empties the file, Touch empties it, and MakeDirs stops at a folder that exists
-  [test].  Fix: refuse, open without truncating, and go on.
+- D13 Done 2026-12-24.  CBufferedFile::Size was wrong after a large write or a Truncate.  Two more were found and
+  fixed: a large write after a read left the position wrong, and a Truncate left bytes read ahead.  Test:
+  TestBufferedFileSize, TestBufferedFilePosition.
+- D14 Done 2026-12-24.  CFileUtil: Copy onto itself emptied the file, Touch emptied it, and MakeDirs stopped at a
+  folder that exists.  Copy refuses (IsSameFile), Touch keeps the contents and sets the time, MakeDirs goes on.  On
+  the 65s Touch leaves an existing file's time alone.  Test: TestFileUtilCopyOntoItself, TestFileUtilTouchExisting,
+  TestFileUtilMakeDirsExisting.
 - D15 Done 2026-12-24.  CChunkFile: wrong position after ReadChunkEnd.  It goes to the chunk's end.  WriteClose with a
   chunk open already returns an error, which TestChunkFileCloseFailures holds, so it is left.  Test:
   TestChunkFileReadChunkEnd.
@@ -294,12 +298,13 @@ F. Wrong answers
 - F12 Done 2026-12-24.  CIndexTreeMemory: Read returned true for an unreadable file, and Put of no bytes counted a
   key.  Read returns false and leaves nothing to kill, and the Put is refused.  Test:
   TestIndexTreeMemoryReadUnreadable, TestIndexTreeMemoryPutEmpty.
-- F13 CFileUtil: extensions match by their start, and CollapsePath loses a leading .. [test].  Fix: compare whole, and
-  keep it.
+- F13 Done 2026-12-24.  CFileUtil: extensions matched by their start, and CollapsePath lost a leading `..`.  The whole
+  extension is compared, a relative path keeps its leading `..`, and a path from the root drops it: `/../..` is `/`,
+  where it was an empty path.  Test: TestFileUtilFindWholeExtension, TestFileUtilNaming.
 - F14 Smaller: SetByte, FindNextSetBit, CompareByteReverse, TruncateFloat and RoundFloat for negative doubles,
   GetIndex, LineOverlapLength [test].  Fix: each in its function.
-- F15 CFileUtil::RelativePath: a folder with a separator at its end gives a .. too many [test].  Fix: drop an empty
-  last part of the folder.
+- F15 Done 2026-12-24.  CFileUtil::RelativePath gave a `..` too many for a folder with a separator at its end.  Test:
+  TestFileUtilRelativePath.
 
 G. Numbers and the calculator
 -----------------------------
