@@ -38,12 +38,15 @@ typedef CArrayTemplatePtr<CFamilyVoltageConfiguration>	CArrayFamilyVoltageConfig
 //Documents/Propagation Times (541).csv; here the caller owns the store and passes Load the file.  Logicim's Family is
 //only a name, so the name is kept in the CFamilyVoltageConfiguration.
 //
-//GetPart is the family as one of its parts has it: a Schmitt trigger part's (SchmittThresholds.h) input thresholds
-//are its VT- and VT+, in a family made when first asked for and kept with the store; any other part's is the family.
+//GetPart is the family as one of its parts has it: a part with rows of its own in the file (a 74LVC4245, whose inputs
+//are TTL at 5V and the LVC family's aren't) is a family of those rows alone; a Schmitt trigger part's
+//(SchmittThresholds.h) input thresholds are its VT- and VT+, in a family made when first asked for and kept with the
+//store; any other part's is the family.
 //
 //The file has a header row naming the columns, Family, VCC, Logic Level, Propagation, Minimum, Typical, Maximum, VIH,
-//VIL, VOH, VOL and Manufacturer, then a row for each delay of a family at a VCC.  Every family at every VCC needs all
-//six delays (tPD is tPHL and tPLH, tEN is tPZH and tPZL, tDIS is tPHZ and tPLZ) and the four voltages; the hold times
+//VIL, VOH, VOL and Manufacturer (and, not Logicim's, CI and Part, the part type of a part's own row), then a row for
+//each delay of a family at a VCC.  Every family at every VCC needs all six delays (tPD is tPHL and tPLH, tEN is tPZH
+//and tPZL, tDIS is tPHZ and tPLZ) and the four voltages; the hold times
 //are half the typical delays and the slew times all of them.  A family at a VCC with a Logic Level of TTL or CMOS is
 //that default configuration.  Logicim carries a logic level on to the family's later VCCs; here it applies to the
 //rows at its VCC only.
@@ -51,7 +54,7 @@ class CFamilyVoltageConfigurationStore
 {
 protected:
 	CArrayFamilyVoltageConfigurationPtr	mapcFamilies;
-	CArrayFamilyVoltageConfigurationPtr	mapcPartFamilies;  //Schmitt trigger parts' families, named "<family> <part>".
+	CArrayFamilyVoltageConfigurationPtr	mapcPartFamilies;  //Parts' own families, named "<family> <part>".
 
 public:
 	void							Init(void);
@@ -72,6 +75,8 @@ protected:
 	bool							ReadRows(const char* szFileName, CArrayVoltagePropagationTimeRow* pasRows);
 	bool							ReadRow(SCSVRowImmutable* psCSVRow, SCSVRowImmutable* psHeader, SVoltagePropagationTimeRow* psRow);
 	bool							LoadRows(CArrayVoltagePropagationTimeRow* pasRows);
+	static bool						AddTo(CArrayFamilyVoltageConfigurationPtr* papcFamilies, CVoltageConfiguration* pcConfiguration, const char* szLogicLevel, const char* szFamily);
+	static CFamilyVoltageConfiguration*	Find(CArrayFamilyVoltageConfigurationPtr* papcFamilies, const char* szFamily);
 	void							KillRows(CArrayVoltagePropagationTimeRow* pasRows);
 };
 

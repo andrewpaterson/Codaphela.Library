@@ -41,16 +41,18 @@ enum EMultiplexerRole
 //Channels that each select one of their inputs by shared select bits, as a 74LVC157 (four channels of two inputs) and a
 //74LVC153 (two of four) are: each channel's "I0" up in and "Y" out, the shared "S" (or "S0" and "S1") and the active
 //low "E", shared or a channel's own.  While enabled each channel's output follows the input its select bits choose;
-//disabled it's low, or with bDisabledHighImpedance doesn't drive (as a bus switch's).  An undriven select or chosen
+//disabled it's low, or with bDisabledHighImpedance doesn't drive (as a 74LVC257's and a bus switch's).  One without an
+//enable, a 74LVC1G157, is always enabled, and an inverting one's outputs are the opposite of the chosen inputs.  An undriven select or chosen
 //input stops the output driving.  Its pins are a CGroupPins of GetRoles' roles.
 class CMultiplexer : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CMultiplexer);
 protected:
 	bool	mbDisabledHighImpedance;
+	bool	mbInverting;
 
 public:
-			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bDisabledHighImpedance);
+			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bDisabledHighImpedance, bool bInverting = false);
 			void			Class(void) override;
 
 	virtual void			SimulationStarted(CTimeline* pcTimeline);
@@ -60,8 +62,9 @@ public:
 
 			CGroupPins*		GetGroupPins(void);
 			bool			IsDisabledHighImpedance(void) const;
+			bool			IsInverting(void) const;
 
-	static	size			GetRoles(SGroupPinRole* asRoles, size uiSelectBits, bool bChannelEnables);
+	static	size			GetRoles(SGroupPinRole* asRoles, size uiSelectBits, bool bChannelEnables, bool bEnable = true);
 
 protected:
 			void			WriteChannel(CTimeline* pcTimeline, size uiChannel);

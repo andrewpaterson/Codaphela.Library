@@ -29,8 +29,9 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 
 
 //Groups of three state buffers each with its own active low output enables, as a 74LVC244 (two groups of four, one
-//enable each), a 74LVC541 (one group of eight, two enables) and a 74AHC125 (four groups of one) are: "A0" up in, "OE"
-//(or "OE1" and "OE2") and "Y0" up out.  While all a group's enables are low its outputs follow (or with bInverting
+//enable each), a 74LVC541 (one group of eight, two enables) and a 74AHC125 (four groups of one) are; with bHighEnables
+//they are active high, a 74LVC126's: "A0" up in, "OE"
+//(or "OE1" and "OE2") and "Y0" up out.  While all a group's enables are asserted its outputs follow (or with bInverting
 //are the opposite of) its inputs, and an undriven input stops its output driving; otherwise they don't drive (an
 //undriven enable isn't asserted).  Its pins are a CGroupPins of GetRoles' roles: the inputs, the outputs then the
 //enables.
@@ -39,9 +40,10 @@ class CBusBuffer : public CIntegratedCircuit
 CONSTRUCTABLE(CBusBuffer);
 protected:
 	bool	mbInverting;
+	bool	mbHighEnables;
 
 public:
-			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bInverting);
+			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bInverting, bool bHighEnables = false);
 			void			Class(void) override;
 
 	virtual void			SimulationStarted(CTimeline* pcTimeline);
@@ -51,6 +53,7 @@ public:
 
 			CGroupPins*		GetGroupPins(void);
 			bool			IsInverting(void) const;
+			bool			HasHighEnables(void) const;
 
 	static	size			GetRoles(SGroupPinRole* asRoles, size uiBits, size uiEnables);
 

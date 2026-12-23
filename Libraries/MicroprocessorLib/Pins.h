@@ -31,6 +31,9 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //They are freed with their chip, in either order, see CCircuitComponent.  Freeing them reaches the timeline through
 //their chip, so nothing else may keep a Ptr to them: pass the OPMalloc straight to the chip's OPMalloc and get them back
 //from the chip.
+//
+//A chip with two supplies, as a 74LVC4245 translating between 5V and 3.3V is, has a second VCC (AddSecondVcc) that
+//some of its logic ports are powered from (CLogicPort::SetSupply); the rest are powered from the first.
 class CPowerInPort;
 class CLogicPort;
 class CIntegratedCircuit;
@@ -41,6 +44,7 @@ protected:
 	CIntegratedCircuit*		mpcIntegratedCircuit;
 	CPowerInPort*			mpcVCC;
 	CPowerInPort*			mpcGND;
+	CPowerInPort*			mpcSecondVCC;  //NULL for a chip with one supply.
 
 public:
 			void				Init(void);
@@ -51,6 +55,8 @@ public:
 			CIntegratedCircuit*	GetIntegratedCircuit(void) const;
 			CPowerInPort*		GetVoltageCommon(void) const;
 			CPowerInPort*		GetVoltageGround(void) const;
+			CPowerInPort*		AddSecondVcc(void);
+			CPowerInPort*		GetSecondVoltageCommon(void) const;
 
 			void				InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort);
 	virtual void				TraceConnected(CTimeline* pcTimeline, CPort* pcPort);

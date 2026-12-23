@@ -28,12 +28,13 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 // Keeps pPins.
 //
 //////////////////////////////////////////////////////////////////////////
-void CMultiplexer::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bDisabledHighImpedance)
+void CMultiplexer::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bDisabledHighImpedance, bool bInverting)
 {
 	PreInit();
 
 	CIntegratedCircuit::Init(pcContainingSubcircuitSimulation, szName, pPins);
 	mbDisabledHighImpedance = bDisabledHighImpedance;
+	mbInverting = bInverting;
 
 	PostInit();
 }
@@ -48,6 +49,7 @@ void CMultiplexer::Class(void)
 	CIntegratedCircuit::Class();
 
 	U_Bool(mbDisabledHighImpedance);
+	U_Bool(mbInverting);
 }
 
 
@@ -57,7 +59,7 @@ void CMultiplexer::Class(void)
 // two inputs a channel for each select bit.
 //
 //////////////////////////////////////////////////////////////////////////
-size CMultiplexer::GetRoles(SGroupPinRole* asRoles, size uiSelectBits, bool bChannelEnables)
+size CMultiplexer::GetRoles(SGroupPinRole* asRoles, size uiSelectBits, bool bChannelEnables, bool bEnable)
 {
 	if (uiSelectBits < 1)
 	{
@@ -79,11 +81,15 @@ size CMultiplexer::GetRoles(SGroupPinRole* asRoles, size uiSelectBits, bool bCha
 	asRoles[MR_Select].uiBits = uiSelectBits;
 	asRoles[MR_Select].eType = PT_Input;
 	asRoles[MR_Select].bShared = true;
+	if (!bEnable)
+	{
+		return MR_Enable;
+	}
 	asRoles[MR_Enable].szName = "E";
 	asRoles[MR_Enable].uiBits = 1;
 	asRoles[MR_Enable].eType = PT_Input;
 	asRoles[MR_Enable].bShared = !bChannelEnables;
-	return 4;
+	return MR_Enable + 1;
 }
 
 
@@ -158,7 +164,7 @@ void CMultiplexer::WriteChannel(CTimeline* pcTimeline, size uiChannel)
 
 	pcPins = GetGroupPins();
 	pcOutput = pcPins->GetPin(MR_Output, uiChannel);
-	if (!pcPins->IsLow(pcTimeline, MR_Enable, uiChannel))
+	if ((pcPins->GetPin(MR_Enable, uiChannel) != NULL) && !pcPins->IsLow(pcTimeline, MR_Enable, uiChannel))
 	{
 		if (mbDisabledHighImpedance)
 		{
@@ -180,11 +186,11 @@ void CMultiplexer::WriteChannel(CTimeline* pcTimeline, size uiChannel)
 	sValue = pcPins->GetPin(MR_Input, uiChannel, uiSelect)->Read(pcTimeline);
 	if (sValue.IsHigh())
 	{
-		pcOutput->WriteBool(pcTimeline, true);
+		pcOutput->WriteBool(pcTimeline, !mbInverting);
 	}
 	else if (sValue.IsLow())
 	{
-		pcOutput->WriteBool(pcTimeline, false);
+		pcOutput->WriteBool(pcTimeline, mbInverting);
 	}
 	else if (sValue.eValue == TV_Undriven)
 	{
@@ -200,4 +206,5 @@ void CMultiplexer::WriteChannel(CTimeline* pcTimeline, size uiChannel)
 const char* CMultiplexer::GetType(void) { return MULTIPLEXER_TYPE; }
 CGroupPins* CMultiplexer::GetGroupPins(void) { return (CGroupPins*)&mpPins; }
 bool CMultiplexer::IsDisabledHighImpedance(void) const { return mbDisabledHighImpedance; }
+bool CMultiplexer::IsInverting(void) const { return mbInverting; }
 

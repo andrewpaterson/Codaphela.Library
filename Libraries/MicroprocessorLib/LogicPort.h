@@ -57,6 +57,7 @@ enum EPortWritten
 
 
 class CPins;
+class CPowerInPort;
 class CPortEvent;
 class CDriveEvent;
 class CSlewEvent;
@@ -72,6 +73,7 @@ protected:
 	CPortOutput						mcOutput;
 	EPortWritten					meWritten;
 	float32							mfPullUpResistance;  //0 for none.
+	CPowerInPort*					mpcSupply;  //The VCC it's powered from, NULL for its chip's first.
 
 public:
 			void							Init(EPortType eType, CPins* pcPins, const char* szName, CVoltageConfigurationSource* pcVoltageConfigurationSource);
@@ -105,6 +107,8 @@ public:
 	virtual float32							GetDrive(int64 iTime, float32* pfResistance);
 			void							SetPullUp(float32 fResistance);
 			float32							GetPullUp(void) const;
+			void							SetSupply(CPowerInPort* pcSupply);
+			CPowerInPort*					GetSupply(void) const;
 
 			void							DriveEvent(CTimeline* pcTimeline, CDriveEvent* pcDriveEvent);
 			void							SlewEvent(CTimeline* pcTimeline, CSlewEvent* pcSlewEvent);

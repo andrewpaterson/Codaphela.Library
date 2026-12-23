@@ -56,6 +56,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //(NULL, the default, for a chip that remembers nothing), SaveXML writes the element's attributes and child elements
 //and LoadXML sets what the chip remembers from them.
 class CIntegratedCircuitEvent;
+class CPowerInPort;
 class CXMLWriter;
 class CMarkupTag;
 class CVoltageConfigurationSource;
@@ -67,6 +68,7 @@ protected:
 	CArrayEventPtr	mapcEvents;
 	bool			mbPowered;
 	float32			mfPoweredVcc;  //The VCC when the chip last saw its power change.
+	float32			mfPoweredSecondVcc;  //And its second VCC, no voltage without one.
 
 public:
 			void							Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CPins> pPins);
@@ -97,6 +99,7 @@ public:
 			CPins*							GetPins(void);
 
 			float32							GetVCC(int64 iTime);
+			float32							GetSecondVCC(int64 iTime);
 			float32							GetGND(int64 iTime);
 			bool							IsPowered(int64 iTime);
 			CVoltageConfigurationSource*	GetVoltageConfigurationSource(void);
@@ -109,6 +112,8 @@ public:
 
 protected:
 			void							ResetEventsAndPorts(void);
+			bool							IsVccPowered(float32 fVcc);
+			void							SupplyChanged(CTimeline* pcTimeline, CPowerInPort* pcSupply, float32 fOldVcc);
 			bool							PowerUpBit(void);
 			uint32							PowerUpBits(size uiBits);
 			bool							IsPowerUpUnknown(void);

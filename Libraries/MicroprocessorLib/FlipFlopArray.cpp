@@ -62,19 +62,21 @@ void CFlipFlopArray::Class(void)
 // asRoles.
 //
 //////////////////////////////////////////////////////////////////////////
-size CFlipFlopArray::GetRoles(SGroupPinRole* asRoles)
+size CFlipFlopArray::GetRoles(SGroupPinRole* asRoles, bool bClockOnly)
 {
-	const char*		aszNames[] = { "CP", "D", "SD", "RD", "Q", "QB" };
+	const char*		aszNames[] = { "CP", "D", "Q", "SD", "RD", "QB" };
 	size			i;
+	size			uiRoles;
 
-	for (i = 0; i < 6; i++)
+	uiRoles = bClockOnly ? FFAR_Q + 1 : FFAR_QB + 1;
+	for (i = 0; i < uiRoles; i++)
 	{
 		asRoles[i].szName = aszNames[i];
 		asRoles[i].uiBits = 1;
-		asRoles[i].eType = (i >= FFAR_Q) ? PT_Output : PT_Input;
+		asRoles[i].eType = ((i == FFAR_Q) || (i == FFAR_QB)) ? PT_Output : PT_Input;
 		asRoles[i].bShared = false;
 	}
-	return 6;
+	return uiRoles;
 }
 
 
@@ -126,21 +128,43 @@ void CFlipFlopArray::WriteOutputs(CTimeline* pcTimeline)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Q is the state and QB its inverse.
+// Q is the state and QB, if it has one, its inverse.
 //
 //////////////////////////////////////////////////////////////////////////
 void CFlipFlopArray::WriteFlipFlop(CTimeline* pcTimeline, size uiFlipFlop)
 {
+	CLogicPort*		pcQ;
+	CLogicPort*		pcQB;
+
+	pcQ = GetGroupPins()->GetPin(FFAR_Q, uiFlipFlop);
+	pcQB = GetGroupPins()->GetPin(FFAR_QB, uiFlipFlop);
 	if (mabUnset[uiFlipFlop])
 	{
-		GetGroupPins()->GetPin(FFAR_Q, uiFlipFlop)->WriteHalf(pcTimeline);
-		GetGroupPins()->GetPin(FFAR_QB, uiFlipFlop)->WriteHalf(pcTimeline);
+		pcQ->WriteHalf(pcTimeline);
+		if (pcQB != NULL)
+		{
+			pcQB->WriteHalf(pcTimeline);
+		}
 	}
 	else
 	{
-		GetGroupPins()->GetPin(FFAR_Q, uiFlipFlop)->WriteBool(pcTimeline, mabStates[uiFlipFlop]);
-		GetGroupPins()->GetPin(FFAR_QB, uiFlipFlop)->WriteBool(pcTimeline, !mabStates[uiFlipFlop]);
+		pcQ->WriteBool(pcTimeline, mabStates[uiFlipFlop]);
+		if (pcQB != NULL)
+		{
+			pcQB->WriteBool(pcTimeline, !mabStates[uiFlipFlop]);
+		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the flip flop has the pin and it's low.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFlipFlopArray::IsPinLow(CTimeline* pcTimeline, size uiRole, size uiFlipFlop)
+{
+	return (GetGroupPins()->GetPin(uiRole, uiFlipFlop) != NULL) && GetGroupPins()->IsLow(pcTimeline, uiRole, uiFlipFlop);
 }
 
 
@@ -162,15 +186,15 @@ void CFlipFlopArray::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	STraceValue		sData;
 
 	pcPins = GetGroupPins();
-	if (!pcPins->FindPin(pcPort, &uiRole, &uiFlipFlop, &uiBit) || (uiRole >= FFAR_Q))
+	if (!pcPins->FindPin(pcPort, &uiRole, &uiFlipFlop, &uiBit) || (uiRole == FFAR_Q) || (uiRole == FFAR_QB))
 	{
 		return;
 	}
 
 	bState = mabStates[uiFlipFlop];
 	bAssigned = true;
-	bSetLow = pcPins->IsLow(pcTimeline, FFAR_Set, uiFlipFlop);
-	bResetLow = pcPins->IsLow(pcTimeline, FFAR_Reset, uiFlipFlop);
+	bSetLow = IsPinLow(pcTimeline, FFAR_Set, uiFlipFlop);
+	bResetLow = IsPinLow(pcTimeline, FFAR_Reset, uiFlipFlop);
 	if (bSetLow)
 	{
 		bState = true;

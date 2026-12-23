@@ -43,6 +43,7 @@ void CPins::Init(void)
 	mpcVCC->Init(PT_PowerIn, POWER_PIN_VCC, this);
 	mpcGND = NewMalloc<CPowerInPort>();
 	mpcGND->Init(PT_PowerIn, POWER_PIN_GND, this);
+	mpcSecondVCC = NULL;
 
 	PostInit();
 }
@@ -59,6 +60,23 @@ void CPins::Class(void)
 	U_Pointer(mpcIntegratedCircuit);
 	U_Pointer(mpcVCC);
 	U_Pointer(mpcGND);
+	U_Pointer(mpcSecondVCC);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The chip's second VCC, "VCCB", added the first time.
+//
+//////////////////////////////////////////////////////////////////////////
+CPowerInPort* CPins::AddSecondVcc(void)
+{
+	if (mpcSecondVCC == NULL)
+	{
+		mpcSecondVCC = NewMalloc<CPowerInPort>();
+		mpcSecondVCC->Init(PT_PowerIn, POWER_PIN_VCC_B, this);
+	}
+	return mpcSecondVCC;
 }
 
 
@@ -91,6 +109,7 @@ void CPins::Free(void)
 
 	mpcVCC = NULL;
 	mpcGND = NULL;
+	mpcSecondVCC = NULL;
 	mpcIntegratedCircuit = NULL;
 	CPortHolder::KillPorts();
 }
@@ -184,4 +203,5 @@ CCircuitComponent* CPins::GetComponent(void) { return mpcIntegratedCircuit; }
 const char* CPins::GetType(void) const { return mpcIntegratedCircuit->GetType(); }
 CPowerInPort* CPins::GetVoltageCommon(void) const { return mpcVCC; }
 CPowerInPort* CPins::GetVoltageGround(void) const { return mpcGND; }
+CPowerInPort* CPins::GetSecondVoltageCommon(void) const { return mpcSecondVCC; }
 

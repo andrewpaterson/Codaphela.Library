@@ -37,10 +37,14 @@ enum EBusTransceiverRole
 };
 
 
-//A three state transceiver between two buses, as a 74LVC245 is: "A0" up and "B0" up both ways, "DIR" and the active
-//low "OE".  While output enable is low, a high direction drives each B bit from its A bit and a low one each A bit from
-//its B bit; the other side doesn't drive, nor do both sides otherwise (an undriven enable or direction isn't
-//asserted).  An undriven bit stops the bit it drives driving.  Its pins are a CGroupPins of GetRoles' roles.
+//Groups of three state transceivers between two buses, as a 74LVC245 (one group of eight) and a 74ALVC164245 (two) are:
+//"A0" up and "B0" up both ways, "DIR" and the active low "OE".  While output enable is low, a high direction drives
+//each B bit from its A bit and a low one each A bit from its B bit; the other side doesn't drive, nor do both sides
+//otherwise (an undriven enable or direction isn't asserted).  One without an output enable, a 74LVC2T45, always drives
+//one side.  An undriven bit stops the bit it drives driving.  Its pins are a CGroupPins of GetRoles' roles.
+//
+//One that translates between two supplies, a 74LVC4245, has its B side powered from its second VCC
+//(CGroupPins::UseSecondVcc); its A side and its controls are powered from its first.
 class CBusTransceiver : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CBusTransceiver);
@@ -54,10 +58,12 @@ public:
 
 			CGroupPins*		GetGroupPins(void);
 
-	static	size			GetRoles(SGroupPinRole* asRoles, size uiBits);
+	static	size			GetRoles(SGroupPinRole* asRoles, size uiBits, bool bOutputEnable = true);
 
 protected:
-			void			Drive(CTimeline* pcTimeline, size uiFrom, size uiTo, size uiBit);
+			bool			IsEnabled(CTimeline* pcTimeline, size uiGroup);
+			void			WriteGroupOutputs(CTimeline* pcTimeline, size uiGroup);
+			void			Drive(CTimeline* pcTimeline, size uiFrom, size uiTo, size uiGroup, size uiBit);
 };
 
 

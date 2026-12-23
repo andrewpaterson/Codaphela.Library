@@ -30,6 +30,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 void SVoltagePropagationTimeRow::Init(void)
 {
 	szFamily.Init();
+	szPart.Init();
 	szLogicLevel.Init();
 	szDelayType.Init();
 	szManufacturer.Init();
@@ -56,6 +57,18 @@ void SVoltagePropagationTimeRow::Kill(void)
 	szManufacturer.Kill();
 	szDelayType.Kill();
 	szLogicLevel.Kill();
+	szPart.Kill();
 	szFamily.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether both are the same family's, or the same part's, at the same VCC.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SVoltagePropagationTimeRow::IsSame(SVoltagePropagationTimeRow* psOther)
+{
+	return szFamily.Equals(&psOther->szFamily) && szPart.Equals(&psOther->szPart) && (fVcc == psOther->fVcc);
 }
 

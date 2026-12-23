@@ -735,6 +735,9 @@
     <ClCompile Include="BusTransceiver.cpp">
       <Filter>Source\Components\Generic\Transceiver</Filter>
     </ClCompile>
+    <ClCompile Include="LatchedTransceiver.cpp">
+      <Filter>Source\Components\Generic\Transceiver</Filter>
+    </ClCompile>
     <ClCompile Include="W65C816Chip.cpp">
       <Filter>Source\Microprocessor\WDC\W65C816</Filter>
     </ClCompile>
@@ -1467,6 +1470,9 @@
       <Filter>Source\Components\Generic\Buffer</Filter>
     </ClInclude>
     <ClInclude Include="BusTransceiver.h">
+      <Filter>Source\Components\Generic\Transceiver</Filter>
+    </ClInclude>
+    <ClInclude Include="LatchedTransceiver.h">
       <Filter>Source\Components\Generic\Transceiver</Filter>
     </ClInclude>
     <ClInclude Include="W65C816Chip.h">

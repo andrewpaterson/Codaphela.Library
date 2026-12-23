@@ -44,7 +44,7 @@ void CBusTransceiver::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulati
 // asRoles.
 //
 //////////////////////////////////////////////////////////////////////////
-size CBusTransceiver::GetRoles(SGroupPinRole* asRoles, size uiBits)
+size CBusTransceiver::GetRoles(SGroupPinRole* asRoles, size uiBits, bool bOutputEnable)
 {
 	asRoles[BTR_A].szName = "A";
 	asRoles[BTR_A].uiBits = uiBits;
@@ -58,11 +58,15 @@ size CBusTransceiver::GetRoles(SGroupPinRole* asRoles, size uiBits)
 	asRoles[BTR_Direction].uiBits = 1;
 	asRoles[BTR_Direction].eType = PT_Input;
 	asRoles[BTR_Direction].bShared = false;
+	if (!bOutputEnable)
+	{
+		return BTR_OutputEnable;
+	}
 	asRoles[BTR_OutputEnable].szName = "OE";
 	asRoles[BTR_OutputEnable].uiBits = 1;
 	asRoles[BTR_OutputEnable].eType = PT_Input;
 	asRoles[BTR_OutputEnable].bShared = false;
-	return 4;
+	return BTR_OutputEnable + 1;
 }
 
 
@@ -77,46 +81,66 @@ void CBusTransceiver::SimulationStarted(CTimeline* pcTimeline)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The side being driven follows the other; the other doesn't drive.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBusTransceiver::WriteOutputs(CTimeline* pcTimeline)
 {
-	CGroupPins*		pcPins;
-	size			i;
-	bool			bEnabled;
-	bool			bAToB;
+	size	i;
 
-	pcPins = GetGroupPins();
-	bEnabled = pcPins->IsLow(pcTimeline, BTR_OutputEnable, 0);
-	bAToB = pcPins->IsHigh(pcTimeline, BTR_Direction, 0);
-	if (!bEnabled)
+	for (i = 0; i < GetGroupPins()->GetGroupCount(); i++)
 	{
-		pcPins->WriteImpedance(pcTimeline, BTR_A, 0);
-		pcPins->WriteImpedance(pcTimeline, BTR_B, 0);
-	}
-	else if (bAToB)
-	{
-		pcPins->WriteImpedance(pcTimeline, BTR_A, 0);
-		for (i = 0; i < pcPins->GetBitCount(BTR_A); i++)
-		{
-			Drive(pcTimeline, BTR_A, BTR_B, i);
-		}
-	}
-	else
-	{
-		pcPins->WriteImpedance(pcTimeline, BTR_B, 0);
-		for (i = 0; i < pcPins->GetBitCount(BTR_B); i++)
-		{
-			Drive(pcTimeline, BTR_B, BTR_A, i);
-		}
+		WriteGroupOutputs(pcTimeline, i);
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A change of enable or direction turns everything round; a change of a
+// Whether the group's output enable is low, or it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBusTransceiver::IsEnabled(CTimeline* pcTimeline, size uiGroup)
+{
+	CGroupPins*		pcPins;
+
+	pcPins = GetGroupPins();
+	return (pcPins->GetPin(BTR_OutputEnable, uiGroup) == NULL) || pcPins->IsLow(pcTimeline, BTR_OutputEnable, uiGroup);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The side being driven follows the other; the other doesn't drive.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBusTransceiver::WriteGroupOutputs(CTimeline* pcTimeline, size uiGroup)
+{
+	CGroupPins*		pcPins;
+	size			i;
+	size			uiFrom;
+	size			uiTo;
+
+	pcPins = GetGroupPins();
+	if (!IsEnabled(pcTimeline, uiGroup))
+	{
+		pcPins->WriteImpedance(pcTimeline, BTR_A, uiGroup);
+		pcPins->WriteImpedance(pcTimeline, BTR_B, uiGroup);
+		return;
+	}
+
+	uiFrom = pcPins->IsHigh(pcTimeline, BTR_Direction, uiGroup) ? BTR_A : BTR_B;
+	uiTo = (uiFrom == BTR_A) ? BTR_B : BTR_A;
+	pcPins->WriteImpedance(pcTimeline, uiFrom, uiGroup);
+	for (i = 0; i < pcPins->GetBitCount(uiFrom); i++)
+	{
+		Drive(pcTimeline, uiFrom, uiTo, uiGroup, i);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A change of enable or direction turns its group round; a change of a
 // bit on the side being read drives its bit on the other.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -136,18 +160,18 @@ void CBusTransceiver::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 
 	if ((uiRole == BTR_Direction) || (uiRole == BTR_OutputEnable))
 	{
-		WriteOutputs(pcTimeline);
+		WriteGroupOutputs(pcTimeline, uiGroup);
 	}
-	else if (pcPins->IsLow(pcTimeline, BTR_OutputEnable, 0))
+	else if (IsEnabled(pcTimeline, uiGroup))
 	{
-		bAToB = pcPins->IsHigh(pcTimeline, BTR_Direction, 0);
+		bAToB = pcPins->IsHigh(pcTimeline, BTR_Direction, uiGroup);
 		if ((uiRole == BTR_A) && bAToB)
 		{
-			Drive(pcTimeline, BTR_A, BTR_B, uiBit);
+			Drive(pcTimeline, BTR_A, BTR_B, uiGroup, uiBit);
 		}
 		else if ((uiRole == BTR_B) && !bAToB)
 		{
-			Drive(pcTimeline, BTR_B, BTR_A, uiBit);
+			Drive(pcTimeline, BTR_B, BTR_A, uiGroup, uiBit);
 		}
 	}
 }
@@ -157,15 +181,15 @@ void CBusTransceiver::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CBusTransceiver::Drive(CTimeline* pcTimeline, size uiFrom, size uiTo, size uiBit)
+void CBusTransceiver::Drive(CTimeline* pcTimeline, size uiFrom, size uiTo, size uiGroup, size uiBit)
 {
 	CGroupPins*		pcPins;
 	STraceValue		sValue;
 	CLogicPort*		pcTo;
 
 	pcPins = GetGroupPins();
-	sValue = pcPins->GetPin(uiFrom, 0, uiBit)->Read(pcTimeline);
-	pcTo = pcPins->GetPin(uiTo, 0, uiBit);
+	sValue = pcPins->GetPin(uiFrom, uiGroup, uiBit)->Read(pcTimeline);
+	pcTo = pcPins->GetPin(uiTo, uiGroup, uiBit);
 	if (sValue.IsHigh())
 	{
 		pcTo->WriteBool(pcTimeline, true);

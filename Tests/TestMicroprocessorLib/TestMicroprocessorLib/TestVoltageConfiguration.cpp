@@ -374,6 +374,15 @@ void TestVoltageConfigurationStoreLoad(void)
 	AssertTrue(cStore.Get("AHC")->IsPowered(3.3f));
 	AssertFalse(cStore.Get("HC")->IsPowered(3.3f));
 
+	//A part with rows of its own has them and no others, and isn't one of the families.
+	pcFamily = cStore.GetPart("LVC", "4245");
+	AssertString("LVC 4245", pcFamily->GetFamily());
+	AssertSize(3, pcFamily->NumConfigurations());
+	AssertFloat(2.0f, pcFamily->GetHighVoltageIn(5.0f), 3);
+	AssertFloat(3.5f, cStore.GetPart("LVC", "245")->GetHighVoltageIn(5.0f), 3);
+	AssertFloat(4.8f, cStore.GetPart("ALVC", "164245")->GetVoltageOut(true, 5.0f), 3);
+	AssertNull(cStore.Get("LVC 4245"));
+
 	pcFamily = cStore.Get("VCX");
 	AssertFloat(1.8f, pcFamily->GetConfiguration(0)->GetVcc(), 3);
 	AssertFloat(2.5f, pcFamily->GetConfiguration(1)->GetVcc(), 3);

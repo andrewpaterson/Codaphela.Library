@@ -3,6 +3,8 @@
 #include "MicroprocessorLib/Register.h"
 #include "MicroprocessorLib/BusBuffer.h"
 #include "MicroprocessorLib/BusTransceiver.h"
+#include "MicroprocessorLib/LatchedTransceiver.h"
+#include "MicroprocessorLib/PowerSource.h"
 #include "MicroprocessorLib/Multiplexer.h"
 #include "MicroprocessorLib/Decoder.h"
 #include "MicroprocessorLib/Adder.h"
@@ -696,10 +698,11 @@ void TestGroupFlipFlopArray(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A 74LVC161 loads on a rising clock, not at once.
+// A 74LVC161 loads on a rising clock, not at once, and its reset clears it
+// at once.  A 74LVC163's reset clears it on a rising clock.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestGroupSynchronousCounter(void)
+void TestGroupSynchronousCounter(bool bSynchronousReset)
 {
 	CTestBoard			cBoard;
 	CCounter*			pcCounter;
@@ -712,7 +715,7 @@ void TestGroupSynchronousCounter(void)
 	size				i;
 
 	cBoard.Init();
-	pcCounter = &OTMalloc<CCounter>(cBoard.mpcTop, "U1", OTMalloc<CCounterPins>(cBoard.mpcFamily, 4), 4, 15, true);
+	pcCounter = &OTMalloc<CCounter>(cBoard.mpcTop, "U1", OTMalloc<CCounterPins>(cBoard.mpcFamily, 4), 4, 15, true, bSynchronousReset);
 	pcPins = pcCounter->GetCounterPins();
 	cBoard.Power(pcCounter);
 	AssertTrue(pcCounter->IsSynchronousLoad());
@@ -750,6 +753,287 @@ void TestGroupSynchronousCounter(void)
 	SettleGroupTest(&cBoard);
 	AssertLong(0xC, cBoard.Read(pcProbe));
 
+	//Reset, with load high and then low: before load on a 163's clock.
+	AssertTrue(pcCounter->IsSynchronousReset() == bSynchronousReset);
+	sControls.Write(&cBoard, 0x4);
+	SettleGroupTest(&cBoard);
+	AssertLong(bSynchronousReset ? 0xC : 0, cBoard.Read(pcProbe));
+	sClock.Write(&cBoard, 0);
+	SettleGroupTest(&cBoard);
+	sClock.Write(&cBoard, 1);
+	SettleGroupTest(&cBoard);
+	AssertLong(0, cBoard.Read(pcProbe));
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 74LVC126's enables are active high.  A 74LVC1G98, a multiplexer with no
+// enable that inverts, and a 74LVC1G79, a flip flop with only a clock,
+// data and Q.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGroupSmallLogic(void)
+{
+	CTestBoard			cBoard;
+	SGroupPinRole		asRoles[8];
+	size				uiRoles;
+	CBusBuffer*			pcBuffer;
+	CMultiplexer*		pcMultiplexer;
+	CFlipFlopArray*		pcFlipFlop;
+	CGroupPins*			pcPins;
+	SGroupTestBus		sA;
+	SGroupTestBus		sEnables;
+	SGroupTestBus		sInputs;
+	SGroupTestBus		sSelect;
+	SGroupTestBus		sClock;
+	SGroupTestOutputs	sY1;
+	SGroupTestOutputs	sY2;
+	SGroupTestOutputs	sSelected;
+	SGroupTestOutputs	sQ;
+
+	cBoard.Init();
+	uiRoles = CBusBuffer::GetRoles(asRoles, 1, 1);
+	pcBuffer = &OTMalloc<CBusBuffer>(cBoard.mpcTop, "U1", OTMalloc<CGroupPins>(2, asRoles, uiRoles, cBoard.mpcFamily), false, true);
+	AssertTrue(pcBuffer->HasHighEnables());
+	cBoard.Power(pcBuffer);
+	pcPins = pcBuffer->GetGroupPins();
+	sA.Init(&cBoard, "A", 0x3, 2);
+	sEnables.Init(&cBoard, "OE", 0x1, 2);
+	pcPins->GetPin(0, 0)->Connect(sA.apcTraces[0]);
+	pcPins->GetPin(0, 1)->Connect(sA.apcTraces[1]);
+	pcPins->GetPin(2, 0)->Connect(sEnables.apcTraces[0]);
+	pcPins->GetPin(2, 1)->Connect(sEnables.apcTraces[1]);
+	sY1.Init(&cBoard, pcPins, 1, 0);
+	sY2.Init(&cBoard, pcPins, 1, 1);
+
+	uiRoles = CMultiplexer::GetRoles(asRoles, 1, false, false);
+	AssertSize(3, uiRoles);
+	pcMultiplexer = &OTMalloc<CMultiplexer>(cBoard.mpcTop, "U2", OTMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), false, true);
+	AssertTrue(pcMultiplexer->IsInverting());
+	cBoard.Power(pcMultiplexer);
+	pcPins = pcMultiplexer->GetGroupPins();
+	sInputs.Init(&cBoard, "I", 0x1, 2);
+	sSelect.Init(&cBoard, "S", 0x0, 1);
+	sInputs.Connect(pcPins, MR_Input, 0);
+	pcPins->GetPin(MR_Select, 0)->Connect(sSelect.apcTraces[0]);
+	sSelected.Init(&cBoard, pcPins, MR_Output, 0);
+
+	uiRoles = CFlipFlopArray::GetRoles(asRoles, true);
+	AssertSize(3, uiRoles);
+	pcFlipFlop = &OTMalloc<CFlipFlopArray>(cBoard.mpcTop, "U3", OTMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily));
+	cBoard.Power(pcFlipFlop);
+	pcPins = pcFlipFlop->GetGroupPins();
+	AssertNull(pcPins->GetPin(FFAR_QB, 0));
+	sClock.Init(&cBoard, "CP", 0x0, 1);
+	pcPins->GetPin(FFAR_Clock, 0)->Connect(sClock.apcTraces[0]);
+	pcPins->GetPin(FFAR_Data, 0)->Connect(sA.apcTraces[0]);
+	sQ.Init(&cBoard, pcPins, FFAR_Q, 0);
+	cBoard.Start();
+	SettleGroupTest(&cBoard);
+
+	AssertLong(1, sY1.Read(&cBoard));
+	AssertTrue(sY2.IsUndriven(&cBoard));
+	AssertLong(0, sSelected.Read(&cBoard));
+	AssertLong(0, sQ.Read(&cBoard));
+
+	sEnables.Write(&cBoard, 0x2);
+	sSelect.Write(&cBoard, 0x1);
+	sClock.Write(&cBoard, 0x1);
+	SettleGroupTest(&cBoard);
+	AssertTrue(sY1.IsUndriven(&cBoard));
+	AssertLong(1, sY2.Read(&cBoard));
+	AssertLong(1, sSelected.Read(&cBoard));
+	AssertLong(1, sQ.Read(&cBoard));
+
+	//The data alone changes nothing; the next clock takes it.
+	sA.Write(&cBoard, 0x2);
+	sClock.Write(&cBoard, 0x0);
+	SettleGroupTest(&cBoard);
+	AssertLong(1, sQ.Read(&cBoard));
+	sClock.Write(&cBoard, 0x1);
+	SettleGroupTest(&cBoard);
+	AssertLong(0, sQ.Read(&cBoard));
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 74LVC543: from A to B its latch follows A while CEAB and LEAB are low
+// and holds when either goes high; B is driven while CEAB and OEAB are.
+// The other way is off.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGroupLatchedTransceiver(void)
+{
+	CTestBoard				cBoard;
+	SGroupPinRole			asRoles[LTR_NumRoles];
+	size					uiRoles;
+	CLatchedTransceiver*	pcTransceiver;
+	CGroupPins*				pcPins;
+	SGroupTestBus			sA;
+	SGroupTestBus			sEnables;
+	SGroupTestBus			sOff;
+	SGroupTestOutputs		sB;
+
+	cBoard.Init();
+	uiRoles = CLatchedTransceiver::GetRoles(asRoles, 8);
+	pcTransceiver = &OTMalloc<CLatchedTransceiver>(cBoard.mpcTop, "U1", OTMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily));
+	cBoard.Power(pcTransceiver);
+	pcPins = pcTransceiver->GetGroupPins();
+	AssertString("A7", pcPins->GetPin(LTR_A, 0, 7)->GetName());
+	AssertString("CEBA", pcPins->GetPin(LTR_ChipEnable + LTW_BToA, 0)->GetName());
+	AssertString("LEAB", pcPins->GetPin(LTR_LatchEnable + LTW_AToB, 0)->GetName());
+	AssertString("OEBA", pcPins->GetPin(LTR_OutputEnable + LTW_BToA, 0)->GetName());
+
+	//Enable bit 0 is chip, bit 1 latch and bit 2 output, from A to B.
+	sA.Init(&cBoard, "A", 0x5A, 8);
+	sEnables.Init(&cBoard, "E", 0x0, 3);
+	sOff.Init(&cBoard, "Off", 0x7, 3);
+	sA.Connect(pcPins, LTR_A, 0);
+	pcPins->GetPin(LTR_ChipEnable, 0)->Connect(sEnables.apcTraces[0]);
+	pcPins->GetPin(LTR_LatchEnable, 0)->Connect(sEnables.apcTraces[1]);
+	pcPins->GetPin(LTR_OutputEnable, 0)->Connect(sEnables.apcTraces[2]);
+	pcPins->GetPin(LTR_ChipEnable + 1, 0)->Connect(sOff.apcTraces[0]);
+	pcPins->GetPin(LTR_LatchEnable + 1, 0)->Connect(sOff.apcTraces[1]);
+	pcPins->GetPin(LTR_OutputEnable + 1, 0)->Connect(sOff.apcTraces[2]);
+	sB.Init(&cBoard, pcPins, LTR_B, 0);
+	cBoard.Start();
+	SettleGroupTest(&cBoard);
+	AssertLong(0x5A, sB.Read(&cBoard));
+	sA.Write(&cBoard, 0xC3);
+	SettleGroupTest(&cBoard);
+	AssertLong(0xC3, sB.Read(&cBoard));
+
+	//Latched: A's change isn't seen until the latch opens again.
+	sEnables.Write(&cBoard, 0x2);
+	SettleGroupTest(&cBoard);
+	sA.Write(&cBoard, 0x18);
+	SettleGroupTest(&cBoard);
+	AssertLong(0xC3, sB.Read(&cBoard));
+	AssertLong(0xC3, pcTransceiver->GetValue(LTW_AToB));
+	AssertLong(0x0, pcTransceiver->GetValue(LTW_BToA));
+
+	//The output enable and the chip enable each turn B off; what's held is kept.
+	sEnables.Write(&cBoard, 0x6);
+	SettleGroupTest(&cBoard);
+	AssertTrue(sB.IsUndriven(&cBoard));
+	sEnables.Write(&cBoard, 0x3);
+	SettleGroupTest(&cBoard);
+	AssertTrue(sB.IsUndriven(&cBoard));
+	sEnables.Write(&cBoard, 0x2);
+	SettleGroupTest(&cBoard);
+	AssertLong(0xC3, sB.Read(&cBoard));
+	sEnables.Write(&cBoard, 0x0);
+	SettleGroupTest(&cBoard);
+	AssertLong(0x18, sB.Read(&cBoard));
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 74ALVC164245, two groups between 3.3V (A) and 5V (B): each side is
+// driven to its own supply and reads at its own thresholds, each group has
+// its own direction and enable, and nothing is driven while either supply
+// is off.  A 74LVC2T45 has no enable.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGroupTwoSupplies(void)
+{
+	CTestBoard						cBoard;
+	SGroupPinRole					asRoles[8];
+	size							uiRoles;
+	CFamilyVoltageConfiguration*	pcFamily;
+	CBusTransceiver*				pcTransceiver;
+	CBusTransceiver*				pcSmall;
+	CGroupPins*						pcPins;
+	SGroupTestBus					sData;
+	SGroupTestBus					sControls;
+	SGroupTestOutputs				sB1;
+	SGroupTestOutputs				sA2;
+	SGroupTestOutputs				sSmallB;
+	CTrace*							pc5V;
+	CPowerSource*					pcSupply;
+	int64							iTime;
+
+	cBoard.Init();
+	pcFamily = cBoard.mcStore.GetPart("ALVC", "164245");
+	AssertString("ALVC 164245", pcFamily->GetFamily());
+	pc5V = cBoard.NewTrace();
+	pcSupply = &OTMalloc<CPowerSource>(cBoard.mpcTop, "5V", 5.0f);
+	pcSupply->GetPowerOutPort()->Connect(pc5V);
+
+	uiRoles = CBusTransceiver::GetRoles(asRoles, 2);
+	pcTransceiver = &OTMalloc<CBusTransceiver>(cBoard.mpcTop, "U1", OTMalloc<CGroupPins>(2, asRoles, uiRoles, pcFamily));
+	pcPins = pcTransceiver->GetGroupPins();
+	AssertNull(pcPins->GetSecondVoltageCommon());
+	pcPins->UseSecondVcc(BTR_B);
+	AssertString("VCCB", pcPins->GetSecondVoltageCommon()->GetName());
+	AssertTrue(pcPins->GetPin(BTR_B, 1, 1)->GetSupply() == pcPins->GetSecondVoltageCommon());
+	AssertTrue(pcPins->GetPin(BTR_Direction, 1)->GetSupply() == pcPins->GetVoltageCommon());
+	AssertString("2DIR", pcPins->GetPin(BTR_Direction, 1)->GetName());
+	cBoard.Power(pcTransceiver);
+	pcPins->GetSecondVoltageCommon()->Connect(pc5V);
+
+	//Both groups are given 3.3V data: the first on A, its 5V B side driven, and the second on its 5V B side.
+	sData.Init(&cBoard, "D", 0x2, 2);
+	sControls.Init(&cBoard, "C", 0x1, 2);  //Bit 0 is the first's direction, bit 1 both enables.
+	sData.Connect(pcPins, BTR_A, 0);
+	sData.Connect(pcPins, BTR_B, 1);
+	pcPins->GetPin(BTR_Direction, 0)->Connect(sControls.apcTraces[0]);
+	pcPins->GetPin(BTR_Direction, 1)->Connect(cBoard.mpcGND);
+	pcPins->GetPin(BTR_OutputEnable, 0)->Connect(sControls.apcTraces[1]);
+	pcPins->GetPin(BTR_OutputEnable, 1)->Connect(sControls.apcTraces[1]);
+	sB1.Init(&cBoard, pcPins, BTR_B, 0);
+	sA2.Init(&cBoard, pcPins, BTR_A, 1);
+
+	uiRoles = CBusTransceiver::GetRoles(asRoles, 2, false);
+	AssertSize(3, uiRoles);
+	pcSmall = &OTMalloc<CBusTransceiver>(cBoard.mpcTop, "U2", OTMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily));
+	pcSmall->GetGroupPins()->UseSecondVcc(BTR_B);
+	cBoard.Power(pcSmall);
+	pcSmall->GetGroupPins()->GetSecondVoltageCommon()->Connect(pc5V);
+	sData.Connect(pcSmall->GetGroupPins(), BTR_A, 0);
+	pcSmall->GetGroupPins()->GetPin(BTR_Direction, 0)->Connect(sControls.apcTraces[0]);
+	sSmallB.Init(&cBoard, pcSmall->GetGroupPins(), BTR_B, 0);
+
+	cBoard.Start();
+	SettleGroupTest(&cBoard);
+	iTime = cBoard.mpcTimeline->GetTime();
+	AssertLong(0x2, sB1.Read(&cBoard));
+	AssertLong(0x2, sA2.Read(&cBoard));
+	AssertLong(0x2, sSmallB.Read(&cBoard));
+	AssertFloat(4.8f, sB1.apcTraces[1]->GetVoltage(iTime), 2);
+	AssertFloat(3.1f, sA2.apcTraces[1]->GetVoltage(iTime), 2);
+	AssertFloat(4.9f, sSmallB.apcTraces[1]->GetVoltage(iTime), 2);
+
+	//Without VCC(B) neither side is driven, on any of them.
+	pcSupply->Switch(cBoard.mpcTimeline, false);
+	SettleGroupTest(&cBoard);
+	AssertFalse(pcTransceiver->IsPowered(cBoard.mpcTimeline->GetTime()));
+	AssertTrue(sB1.IsUndriven(&cBoard));
+	AssertTrue(sA2.IsUndriven(&cBoard));
+	AssertTrue(sSmallB.IsUndriven(&cBoard));
+
+	pcSupply->Switch(cBoard.mpcTimeline, true);
+	sData.Write(&cBoard, 0x1);
+	SettleGroupTest(&cBoard);
+	AssertLong(0x1, sB1.Read(&cBoard));
+	AssertLong(0x1, sA2.Read(&cBoard));
+
+	//The enables turn both groups off, the one with none stays on.
+	sControls.Write(&cBoard, 0x3);
+	SettleGroupTest(&cBoard);
+	AssertTrue(sB1.IsUndriven(&cBoard));
+	AssertTrue(sA2.IsUndriven(&cBoard));
+	AssertLong(0x1, sSmallB.Read(&cBoard));
+
 	cBoard.Kill();
 }
 
@@ -770,7 +1054,11 @@ void TestGroupIntegratedCircuits(void)
 	TestGroupMultiplexerAndDecoder();
 	TestGroupAdderAndComparator();
 	TestGroupFlipFlopArray();
-	TestGroupSynchronousCounter();
+	TestGroupSynchronousCounter(false);
+	TestGroupSynchronousCounter(true);
+	TestGroupSmallLogic();
+	TestGroupLatchedTransceiver();
+	TestGroupTwoSupplies();
 
 	TestStatistics();
 }

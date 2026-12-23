@@ -217,6 +217,7 @@
     <ClCompile Include="Decoder.cpp" />
     <ClCompile Include="Multiplexer.cpp" />
     <ClCompile Include="BusTransceiver.cpp" />
+    <ClCompile Include="LatchedTransceiver.cpp" />
     <ClCompile Include="BusBuffer.cpp" />
     <ClCompile Include="Register.cpp" />
     <ClCompile Include="GroupPins.cpp" />
@@ -463,6 +464,7 @@
     <ClInclude Include="Decoder.h" />
     <ClInclude Include="Multiplexer.h" />
     <ClInclude Include="BusTransceiver.h" />
+    <ClInclude Include="LatchedTransceiver.h" />
     <ClInclude Include="BusBuffer.h" />
     <ClInclude Include="Register.h" />
     <ClInclude Include="GroupPins.h" />

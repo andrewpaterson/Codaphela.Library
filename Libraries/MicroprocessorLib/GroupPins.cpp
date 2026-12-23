@@ -102,6 +102,29 @@ void CGroupPins::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Every pin of the role is powered from the chip's second VCC, which is
+// added if it hasn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGroupPins::UseSecondVcc(size uiRole)
+{
+	size			i;
+	size			j;
+	CPowerInPort*	pcSupply;
+
+	pcSupply = AddSecondVcc();
+	for (i = 0; i < muiGroups; i++)
+	{
+		for (j = 0; j < GetBitCount(uiRole); j++)
+		{
+			GetPin(uiRole, i, j)->SetSupply(pcSupply);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A shared role's pin is the same whatever the group.
 //
 //////////////////////////////////////////////////////////////////////////

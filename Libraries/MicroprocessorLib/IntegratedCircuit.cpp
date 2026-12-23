@@ -51,6 +51,7 @@ void CIntegratedCircuit::Init(CSubcircuitSimulation* pcContainingSubcircuitSimul
 	mapcEvents.Init();
 	mbPowered = false;
 	mfPoweredVcc = NoVoltage();
+	mfPoweredSecondVcc = NoVoltage();
 	GetCircuit()->Add(this);
 
 	PostInit();
@@ -69,6 +70,7 @@ void CIntegratedCircuit::Class(void)
 	U_Unknown(CArrayEventPtr, mapcEvents);
 	U_Bool(mbPowered);
 	U_Float32(mfPoweredVcc);
+	U_Float32(mfPoweredSecondVcc);
 }
 
 
@@ -117,8 +119,9 @@ void CIntegratedCircuit::TraceConnected(CTimeline* pcTimeline, CPort* pcPort)
 //////////////////////////////////////////////////////////////////////////
 //
 // Starts the chip if its power has come, stops it if its power has gone,
-// and if only its VCC has moved has its ports write again at the new VCC
-// and read their traces at its thresholds.
+// and if only its VCC (or its second VCC) has moved has the ports powered
+// from it write again at the new VCC and read their traces at its
+// thresholds.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIntegratedCircuit::PowerChanged(CTimeline* pcTimeline)
@@ -128,11 +131,15 @@ void CIntegratedCircuit::PowerChanged(CTimeline* pcTimeline)
 	bool	bWasPowered;
 	float32	fVcc;
 	float32	fOldVcc;
+	float32	fSecondVcc;
+	float32	fOldSecondVcc;
 
 	iTime = pcTimeline->GetTime();
 	bPowered = IsPowered(iTime);
 	fVcc = GetVCC(iTime);
 	fOldVcc = mfPoweredVcc;
+	fSecondVcc = GetSecondVCC(iTime);
+	fOldSecondVcc = mfPoweredSecondVcc;
 	bWasPowered = mbPowered;
 	if (bPowered && !bWasPowered)
 	{
@@ -144,20 +151,36 @@ void CIntegratedCircuit::PowerChanged(CTimeline* pcTimeline)
 	}
 	mbPowered = bPowered;
 	mfPoweredVcc = fVcc;
+	mfPoweredSecondVcc = fSecondVcc;
 	if (bPowered && bWasPowered && (fVcc != fOldVcc))
 	{
 		VccChanged(pcTimeline, fOldVcc);
+	}
+	if (bPowered && bWasPowered && IsVoltage(fSecondVcc) && (fSecondVcc != fOldSecondVcc))
+	{
+		SupplyChanged(pcTimeline, mpPins->GetSecondVoltageCommon(), fOldSecondVcc);
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The chip's VCC has moved from fOldVcc while it has power: its ports
-// write again at the new VCC and read their traces at its thresholds.
+// The chip's VCC has moved from fOldVcc while it has power.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIntegratedCircuit::VccChanged(CTimeline* pcTimeline, float32 fOldVcc)
+{
+	SupplyChanged(pcTimeline, mpPins->GetVoltageCommon(), fOldVcc);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ports powered from pcSupply, which has moved from fOldVcc, write
+// again at the new VCC and read their traces at its thresholds.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIntegratedCircuit::SupplyChanged(CTimeline* pcTimeline, CPowerInPort* pcSupply, float32 fOldVcc)
 {
 	size	i;
 	CPort*	pcPort;
@@ -165,7 +188,7 @@ void CIntegratedCircuit::VccChanged(CTimeline* pcTimeline, float32 fOldVcc)
 	for (i = 0; i < mpPins->NumPorts(); i++)
 	{
 		pcPort = mpPins->GetPort(i);
-		if (pcPort->IsLogicPort())
+		if (pcPort->IsLogicPort() && (((CLogicPort*)pcPort)->GetSupply() == pcSupply))
 		{
 			((CLogicPort*)pcPort)->VccChanged(pcTimeline, fOldVcc);
 		}
@@ -213,6 +236,7 @@ void CIntegratedCircuit::Reset(CTimeline* pcTimeline)
 	iTime = pcTimeline->GetTime();
 	mbPowered = IsPowered(iTime);
 	mfPoweredVcc = GetVCC(iTime);
+	mfPoweredSecondVcc = GetSecondVCC(iTime);
 	if (mbPowered)
 	{
 		SimulationStarted(pcTimeline);
@@ -456,6 +480,21 @@ float32 CIntegratedCircuit::GetVCC(int64 iTime)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// No voltage for a chip with one supply.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CIntegratedCircuit::GetSecondVCC(int64 iTime)
+{
+	if (mpPins->GetSecondVoltageCommon() == NULL)
+	{
+		return NoVoltage();
+	}
+	return mpPins->GetSecondVoltageCommon()->GetVoltageIn(iTime);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 float32 CIntegratedCircuit::GetGND(int64 iTime)
@@ -466,16 +505,13 @@ float32 CIntegratedCircuit::GetGND(int64 iTime)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// GND is zero and VCC is one the chip's family works at, see
-// CVoltageConfigurationSource::IsPowered; any VCC above zero for a chip
-// with no family.  Always for a chip that needs no power.
+// GND is zero and VCC, and a second VCC if it has one, are ones the chip
+// works at.  Always for a chip that needs no power.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIntegratedCircuit::IsPowered(int64 iTime)
 {
-	float32							fVcc;
-	float32							fGnd;
-	CVoltageConfigurationSource*	pcSource;
+	float32		fGnd;
 
 	if (!NeedsPower())
 	{
@@ -486,7 +522,21 @@ bool CIntegratedCircuit::IsPowered(int64 iTime)
 	{
 		return false;
 	}
-	fVcc = GetVCC(iTime);
+	return IsVccPowered(GetVCC(iTime)) && ((mpPins->GetSecondVoltageCommon() == NULL) || IsVccPowered(GetSecondVCC(iTime)));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the chip's family works at fVcc, see
+// CVoltageConfigurationSource::IsPowered; any above zero for a chip with
+// no family.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIntegratedCircuit::IsVccPowered(float32 fVcc)
+{
+	CVoltageConfigurationSource*	pcSource;
+
 	pcSource = GetVoltageConfigurationSource();
 	if (pcSource != NULL)
 	{

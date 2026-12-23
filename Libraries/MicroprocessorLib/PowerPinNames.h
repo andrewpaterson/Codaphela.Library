@@ -24,6 +24,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 
 //Logicim's PowerPinNames.
 #define POWER_PIN_VCC		"VCC"
+#define POWER_PIN_VCC_B		"VCCB"  //A two supply chip's VCC(B); its VCC(A) is "VCC".
 #define POWER_PIN_GND		"GND"
 #define POWER_PIN_POWER		"Power"
 

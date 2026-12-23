@@ -29,7 +29,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 // Keeps pPins.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCounter::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CCounterPins> pPins, size uiBitWidth, uint32 uiTerminalValue, bool bSynchronousLoad)
+void CCounter::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CCounterPins> pPins, size uiBitWidth, uint32 uiTerminalValue, bool bSynchronousLoad, bool bSynchronousReset)
 {
 	PreInit();
 
@@ -37,6 +37,7 @@ void CCounter::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, con
 	muiBitWidth = uiBitWidth;
 	muiTerminalValue = uiTerminalValue;
 	mbSynchronousLoad = bSynchronousLoad;
+	mbSynchronousReset = bSynchronousReset;
 	ResetState();
 
 	PostInit();
@@ -57,6 +58,7 @@ void CCounter::Class(void)
 	U_Bool(mbTerminal);
 	U_Bool(mbUnset);
 	U_Bool(mbSynchronousLoad);
+	U_Bool(mbSynchronousReset);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -134,9 +136,13 @@ void CCounter::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	bClockRising = pcPins->IsClock(pcPort) && pcPort->Read(pcTimeline).IsHigh();
 	uiOldState = muiCount;
 	bAssigned = true;
-	if (bResetLow)
+	if (bResetLow && (!mbSynchronousReset || bClockRising))
 	{
 		muiCount = 0;
+	}
+	else if (bResetLow)
+	{
+		bAssigned = false;
 	}
 	else if (bLoadLow && !mbSynchronousLoad)
 	{
@@ -199,6 +205,7 @@ uint32 CCounter::GetCount(void) const { return muiCount; }
 void CCounter::SetCount(uint32 uiCount) { muiCount = uiCount; mbUnset = false; }
 bool CCounter::IsTerminal(void) const { return mbTerminal; }
 bool CCounter::IsSynchronousLoad(void) const { return mbSynchronousLoad; }
+bool CCounter::IsSynchronousReset(void) const { return mbSynchronousReset; }
 void CCounter::SetTerminal(bool bTerminal) { mbTerminal = bTerminal; }
 
 

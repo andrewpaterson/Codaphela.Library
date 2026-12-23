@@ -37,7 +37,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //it is reset, loaded or counts.
 //
 //A counter with bSynchronousLoad is a real 74161's: load takes the data on a rising clock, not at once (reset still
-//clears it at once).
+//clears it at once).  With bSynchronousReset too, as a 74163's, reset clears it on a rising clock, before load.
 class CCounter : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CCounter);
@@ -48,9 +48,10 @@ protected:
 	bool	mbTerminal;
 	bool	mbUnset;  //Not known since power up.
 	bool	mbSynchronousLoad;
+	bool	mbSynchronousReset;
 
 public:
-			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CCounterPins> pPins, size uiBitWidth, uint32 uiTerminalValue, bool bSynchronousLoad = false);
+			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CCounterPins> pPins, size uiBitWidth, uint32 uiTerminalValue, bool bSynchronousLoad = false, bool bSynchronousReset = false);
 			void			Class(void) override;
 
 	virtual void			SimulationStarted(CTimeline* pcTimeline);
@@ -68,6 +69,7 @@ public:
 			bool			IsTerminal(void) const;
 			void			SetTerminal(bool bTerminal);
 			bool			IsSynchronousLoad(void) const;
+			bool			IsSynchronousReset(void) const;
 };
 
 

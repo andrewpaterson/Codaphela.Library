@@ -49,7 +49,8 @@ became 3.3V.
 A Schmitt trigger part (a 74LVC14, a 74LVC1G17, a 74VHCT14) switches rising at VT+ and falling at VT-.  An input's
 unsettled band already ignores a slow input until it passes the threshold on its way, so such a part is its family with
 VT- as VIL and VT+ as VIH ([`CFamilyVoltageConfigurationStore::GetPart`]), from its datasheet's figures
-([`SchmittThresholds.h`]).  Any other part is its family.
+([`SchmittThresholds.h`]).  A part whose levels aren't its family's has rows of its own in the file, its part type in
+their Part column: a 74LVC4245's and a 74ALVC164245's inputs are TTL at 5V.  Any other part is its family.
 
 ## Traces and ports
 
@@ -168,7 +169,10 @@ them, first).  A VCC or GND wire connected or cut while it runs, or a supply swi
 resets, then reads the inputs already at a level, [`CLogicPort::ReadTraceLevel`]) or stops it (its events dropped and
 its outputs undriven).  When only its VCC moves, its ports write what they were told to write again at the new VCC and
 read their traces at its new thresholds ([`CLogicPort::VccChanged`]).  An instrument, the oscilloscope, needs no power
-([`CIntegratedCircuit::NeedsPower`]).  Logicim's power was there from the moment a supply was connected and no chip was
+([`CIntegratedCircuit::NeedsPower`]).  A chip with two supplies, a transceiver translating between 5V and 3.3V, has a
+second VCC ([`CPins::AddSecondVcc`]) that powers the ports of its B side ([`CLogicPort::SetSupply`],
+[`CGroupPins::UseSecondVcc`]): each side reads and drives at its own VCC, and the chip is powered only while both
+are.  The controls are the first's, a 74LVC4245's VCC(A).  Logicim's power was there from the moment a supply was connected and no chip was
 told it came or went: only its clock looked.
 
 What a chip remembers as its power comes (a flip-flop's bit, a counter's count, a register) is the simulation's
@@ -188,8 +192,8 @@ undriven inputs and keeps the output.  There is no per-family rule that a floati
 |---|---|
 | [`CAndGate`], [`CNandGate`], [`COrGate`], [`CNorGate`], [`CXorGate`], [`CXnorGate`], [`CBuffer`], [`CInverter`] | Logicim's gates |
 | [`CConstant`], [`CProbe`], [`CClockOscillator`], [`COscilloscope`] | a fixed value, inputs read from outside the simulation, a clock, sampled traces |
-| [`CDTypeFlipFlop`], [`CCounter`] | Logicim's flip-flop and counter (a 74161, optionally with its synchronous load) |
-| [`CGateArray`], [`CBusBuffer`], [`CBusTransceiver`], [`CRegister`], [`CFlipFlopArray`], [`CDecoder`], [`CMultiplexer`], [`CAdder`], [`CComparator`] | generic 74 series parts, groups of bits whose pins are a [`CGroupPins`] (a 74LVC16373 is two groups of an 8 bit latch; a 74LVC273 is a register with a master reset in place of its output enable) |
+| [`CDTypeFlipFlop`], [`CCounter`] | Logicim's flip-flop and counter (a 74161, optionally with its synchronous load and, a 74163, its synchronous reset) |
+| [`CGateArray`], [`CBusBuffer`], [`CBusTransceiver`], [`CLatchedTransceiver`], [`CRegister`], [`CFlipFlopArray`], [`CDecoder`], [`CMultiplexer`], [`CAdder`], [`CComparator`] | generic 74 series parts, groups of bits whose pins are a [`CGroupPins`] (a 74LVC16373 is two groups of an 8 bit latch; a 74LVC273 is a register with a master reset in place of its output enable; a 74LVC543 is a latched transceiver, a latch each way between two buses) |
 | [`CResetSupervisor`] | a power-on reset supervisor, a DS1813: reset low while VCC is under its trip voltage and for its reset time after, or after a button pulls it low; its open drain reset has its own levels and pull-up ([`CResetSupervisorPins`]) |
 | [`CW65C816Chip`], [`C65C64Chip`] | the processors |
 

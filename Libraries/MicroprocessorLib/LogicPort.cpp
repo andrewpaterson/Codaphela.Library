@@ -44,6 +44,7 @@ void CLogicPort::Init(EPortType eType, CPins* pcPins, const char* szName, CVolta
 	mcOutput.Init();
 	meWritten = PW_None;
 	mfPullUpResistance = 0.0f;
+	mpcSupply = NULL;
 }
 
 
@@ -768,7 +769,7 @@ float32 CLogicPort::GetDrive(int64 iTime, float32* pfResistance)
 //////////////////////////////////////////////////////////////////////////
 float32 CLogicPort::GetVCC(int64 iTime)
 {
-	return GetPins()->GetVoltageCommon()->GetVoltageIn(iTime);
+	return GetSupply()->GetVoltageIn(iTime);
 }
 
 
@@ -814,6 +815,8 @@ CPortOutput* CLogicPort::GetOutput(void) { return &mcOutput; }
 EPortWritten CLogicPort::GetWritten(void) const { return meWritten; }
 void CLogicPort::SetPullUp(float32 fResistance) { mfPullUpResistance = fResistance; }
 float32 CLogicPort::GetPullUp(void) const { return mfPullUpResistance; }
+void CLogicPort::SetSupply(CPowerInPort* pcSupply) { mpcSupply = pcSupply; }
+CPowerInPort* CLogicPort::GetSupply(void) const { return (mpcSupply != NULL) ? mpcSupply : GetPins()->GetVoltageCommon(); }
 bool CLogicPort::IsHalf(void) const { return meWritten == PW_Half; }
 CPins* CLogicPort::GetPins(void) const { return (CPins*)mpcHolder; }
 

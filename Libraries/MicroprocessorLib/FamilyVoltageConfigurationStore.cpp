@@ -91,8 +91,8 @@ bool CFamilyVoltageConfigurationStore::Load(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each family at each VCC, in the order they first appear, becomes a
-// configuration.
+// Each family (or part of one with rows of its own) at each VCC, in the
+// order they first appear, becomes a configuration.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFamilyVoltageConfigurationStore::LoadRows(CArrayVoltagePropagationTimeRow* pasRows)
@@ -104,6 +104,7 @@ bool CFamilyVoltageConfigurationStore::LoadRows(CArrayVoltagePropagationTimeRow*
 	CArrayVoltagePropagationTimeRowPtr	apsGroup;
 	bool								bDone;
 	CChars								szLogicLevel;
+	CChars								szName;
 	CVoltageConfiguration				cConfiguration;
 	bool								bResult;
 
@@ -117,7 +118,7 @@ bool CFamilyVoltageConfigurationStore::LoadRows(CArrayVoltagePropagationTimeRow*
 		for (j = 0; j < i; j++)
 		{
 			psOther = pasRows->Get(j);
-			if (psOther->szFamily.Equals(&psRow->szFamily) && (psOther->fVcc == psRow->fVcc))
+			if (psOther->IsSame(psRow))
 			{
 				bDone = true;
 				break;
@@ -133,7 +134,7 @@ bool CFamilyVoltageConfigurationStore::LoadRows(CArrayVoltagePropagationTimeRow*
 		for (j = i; j < pasRows->NumElements(); j++)
 		{
 			psOther = pasRows->Get(j);
-			if (psOther->szFamily.Equals(&psRow->szFamily) && (psOther->fVcc == psRow->fVcc))
+			if (psOther->IsSame(psRow))
 			{
 				apsGroup.Add(psOther);
 				if (!psOther->szLogicLevel.Empty())
@@ -145,10 +146,17 @@ bool CFamilyVoltageConfigurationStore::LoadRows(CArrayVoltagePropagationTimeRow*
 
 		if (CreateVoltageConfiguration(&cConfiguration, psRow->fVcc, &apsGroup))
 		{
-			if (!Add(&cConfiguration, szLogicLevel.Text(), psRow->szFamily.Text()))
+			szName.Init(&psRow->szFamily);
+			if (!psRow->szPart.Empty())
+			{
+				szName.Append(' ');
+				szName.Append(&psRow->szPart);
+			}
+			if (!AddTo(psRow->szPart.Empty() ? &mapcFamilies : &mapcPartFamilies, &cConfiguration, szLogicLevel.Text(), szName.Text()))
 			{
 				bResult = false;
 			}
+			szName.Kill();
 		}
 		else
 		{
@@ -414,6 +422,7 @@ bool CFamilyVoltageConfigurationStore::ReadRow(SCSVRowImmutable* psCSVRow, SCSVR
 	bool	bResult;
 
 	GetText(psCSVRow, psHeader, "Family", &psRow->szFamily);
+	GetText(psCSVRow, psHeader, "Part", &psRow->szPart);
 	GetText(psCSVRow, psHeader, "Logic Level", &psRow->szLogicLevel);
 	GetText(psCSVRow, psHeader, "Propagation", &psRow->szDelayType);
 	GetText(psCSVRow, psHeader, "Manufacturer", &psRow->szManufacturer);
@@ -521,20 +530,31 @@ void CFamilyVoltageConfigurationStore::KillRows(CArrayVoltagePropagationTimeRow*
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Copies pcConfiguration into the family, which is added if it is new.
-// Fails if the family already has a configuration at its VCC.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFamilyVoltageConfigurationStore::Add(CVoltageConfiguration* pcConfiguration, const char* szLogicLevel, const char* szFamily)
 {
+	return AddTo(&mapcFamilies, pcConfiguration, szLogicLevel, szFamily);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Copies pcConfiguration into the family of papcFamilies, which is added
+// if it is new.  Fails if the family already has a configuration at its
+// VCC.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFamilyVoltageConfigurationStore::AddTo(CArrayFamilyVoltageConfigurationPtr* papcFamilies, CVoltageConfiguration* pcConfiguration, const char* szLogicLevel, const char* szFamily)
+{
 	CFamilyVoltageConfiguration*	pcFamily;
 
-	pcFamily = Get(szFamily);
+	pcFamily = Find(papcFamilies, szFamily);
 	if (pcFamily == NULL)
 	{
 		pcFamily = NewMalloc<CFamilyVoltageConfiguration>();
 		pcFamily->Init(szFamily);
-		mapcFamilies.Add(pcFamily);
+		papcFamilies->Add(pcFamily);
 	}
 	return pcFamily->Add(pcConfiguration, szLogicLevel);
 }
@@ -542,17 +562,17 @@ bool CFamilyVoltageConfigurationStore::Add(CVoltageConfiguration* pcConfiguratio
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The family named szFamily, or NULL.
+// The family of papcFamilies named szFamily, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-CFamilyVoltageConfiguration* CFamilyVoltageConfigurationStore::Get(const char* szFamily)
+CFamilyVoltageConfiguration* CFamilyVoltageConfigurationStore::Find(CArrayFamilyVoltageConfigurationPtr* papcFamilies, const char* szFamily)
 {
 	size							i;
 	CFamilyVoltageConfiguration*	pcFamily;
 
-	for (i = 0; i < mapcFamilies.NumElements(); i++)
+	for (i = 0; i < papcFamilies->NumElements(); i++)
 	{
-		pcFamily = mapcFamilies.GetPtr(i);
+		pcFamily = papcFamilies->GetPtr(i);
 		if (StringCompare(pcFamily->GetFamily(), szFamily) == 0)
 		{
 			return pcFamily;
@@ -564,10 +584,10 @@ CFamilyVoltageConfiguration* CFamilyVoltageConfigurationStore::Get(const char* s
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The family szFamily as its part szPart has it: a Schmitt trigger
-// part's is the family with its VT- and VT+ as each VCC's input
-// thresholds, made the first time it's asked for.  NULL if there is no
-// family szFamily.
+// The family szFamily as its part szPart has it: the part's own rows', or
+// for a Schmitt trigger part the family with its VT- and VT+ as each
+// VCC's input thresholds, made the first time it's asked for.  NULL if
+// there is no family szFamily, nor the part's own.
 //
 //////////////////////////////////////////////////////////////////////////
 CFamilyVoltageConfiguration* CFamilyVoltageConfigurationStore::GetPart(const char* szFamily, const char* szPart)
@@ -581,7 +601,7 @@ CFamilyVoltageConfiguration* CFamilyVoltageConfigurationStore::GetPart(const cha
 	float32							fNegative;
 
 	pcFamily = Get(szFamily);
-	if ((pcFamily == NULL) || (szPart == NULL) || !IsSchmittPart(szFamily, szPart))
+	if (StrEmpty(szPart))
 	{
 		return pcFamily;
 	}
@@ -589,14 +609,11 @@ CFamilyVoltageConfiguration* CFamilyVoltageConfigurationStore::GetPart(const cha
 	szName.Init(szFamily);
 	szName.Append(' ');
 	szName.Append(szPart);
-	for (i = 0; i < mapcPartFamilies.NumElements(); i++)
+	pcPartFamily = Find(&mapcPartFamilies, szName.Text());
+	if ((pcPartFamily != NULL) || (pcFamily == NULL) || !IsSchmittPart(szFamily, szPart))
 	{
-		pcPartFamily = mapcPartFamilies.GetPtr(i);
-		if (szName.Equals(pcPartFamily->GetFamily()))
-		{
-			szName.Kill();
-			return pcPartFamily;
-		}
+		szName.Kill();
+		return (pcPartFamily != NULL) ? pcPartFamily : pcFamily;
 	}
 
 	pcPartFamily = NewMalloc<CFamilyVoltageConfiguration>();
@@ -618,6 +635,7 @@ CFamilyVoltageConfiguration* CFamilyVoltageConfigurationStore::GetPart(const cha
 //
 //
 //////////////////////////////////////////////////////////////////////////
+CFamilyVoltageConfiguration* CFamilyVoltageConfigurationStore::Get(const char* szFamily) { return Find(&mapcFamilies, szFamily); }
 CFamilyVoltageConfiguration* CFamilyVoltageConfigurationStore::GetDefaultFamily(void) { return Get(DEFAULT_FAMILY); }
 size CFamilyVoltageConfigurationStore::NumFamilies(void) const { return mapcFamilies.NumElements(); }
 CFamilyVoltageConfiguration* CFamilyVoltageConfigurationStore::GetFamily(size uiIndex) { return mapcFamilies.SafeGetPtr(uiIndex); }

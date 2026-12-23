@@ -55,6 +55,7 @@ typedef CArrayTemplate<SGroupPinRoleStore>	CArrayGroupPinRoleStore;
 //The pins of a chip of groups of bits, as most 74 series parts are: a 74LVC16373 is two groups of an 8 bit latch, a
 //74LVC244 two of a 4 bit buffer.  Each role gives a pin for each bit of each group (see CPins::CalculateGroupPortName),
 //so a 74LVC16373's data are "1D0" to "1D7" and "2D0" to "2D7", and a shared role one for each bit of it alone.
+//A role can be powered from the chip's second VCC (UseSecondVcc), as a 74LVC4245's B side is.
 class CGroupPins : public CPins
 {
 CONSTRUCTABLE(CGroupPins);
@@ -67,6 +68,7 @@ public:
 			void				Init(size uiGroups, SGroupPinRole* asRoles, size uiNumRoles, CVoltageConfigurationSource* pcVoltageConfiguration);
 			void				Class(void) override;
 			void				Free(void) override;
+			void				UseSecondVcc(size uiRole);
 
 			size				GetGroupCount(void) const;
 			size				GetBitCount(size uiRole);

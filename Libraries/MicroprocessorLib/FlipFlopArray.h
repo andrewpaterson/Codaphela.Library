@@ -33,16 +33,17 @@ enum EFlipFlopArrayRole
 {
 	FFAR_Clock,
 	FFAR_Data,
+	FFAR_Q,
 	FFAR_Set,
 	FFAR_Reset,
-	FFAR_Q,
 	FFAR_QB,
 };
 
 
 //D-type flip flops each with their own clock and active low set and reset, as a 74LVC74 (two) is: each one's "CP",
 //"D", "SD" and "RD" in and "Q" and "QB" out, numbered "1CP" up when there's more than one.  Each behaves as a
-//CDTypeFlipFlop does.  What each holds is what it remembers, from the simulation's power-up state (EPowerUpState),
+//CDTypeFlipFlop does.  Those with only a clock, data and "Q" (bClockOnly), as a 74LVC1G79 is, have the first three
+//roles.  What each holds is what it remembers, from the simulation's power-up state (EPowerUpState),
 //its Q and QB at VCC/2 while it isn't known.  Its pins are a CGroupPins of GetRoles' roles.
 class CFlipFlopArray : public CIntegratedCircuit
 {
@@ -68,10 +69,11 @@ public:
 			bool			GetState(size uiFlipFlop);
 			void			SetState(size uiFlipFlop, bool bState);
 
-	static	size			GetRoles(SGroupPinRole* asRoles);
+	static	size			GetRoles(SGroupPinRole* asRoles, bool bClockOnly = false);
 
 protected:
 			void			WriteFlipFlop(CTimeline* pcTimeline, size uiFlipFlop);
+			bool			IsPinLow(CTimeline* pcTimeline, size uiRole, size uiFlipFlop);
 };
 
 

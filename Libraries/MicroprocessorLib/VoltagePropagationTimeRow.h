@@ -32,6 +32,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 struct SVoltagePropagationTimeRow
 {
 	CChars		szFamily;
+	CChars		szPart;  //Empty for the family's row, the part type for one of its parts' own.
 	CChars		szLogicLevel;
 	CChars		szDelayType;
 	CChars		szManufacturer;
@@ -49,6 +50,7 @@ struct SVoltagePropagationTimeRow
 
 	void	Init(void);
 	void	Kill(void);
+	bool	IsSame(SVoltagePropagationTimeRow* psOther);
 };
 
 

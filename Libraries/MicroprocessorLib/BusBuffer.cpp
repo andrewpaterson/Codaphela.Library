@@ -34,12 +34,13 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 // Keeps pPins.
 //
 //////////////////////////////////////////////////////////////////////////
-void CBusBuffer::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bInverting)
+void CBusBuffer::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bInverting, bool bHighEnables)
 {
 	PreInit();
 
 	CIntegratedCircuit::Init(pcContainingSubcircuitSimulation, szName, pPins);
 	mbInverting = bInverting;
+	mbHighEnables = bHighEnables;
 
 	PostInit();
 }
@@ -54,6 +55,7 @@ void CBusBuffer::Class(void)
 	CIntegratedCircuit::Class();
 
 	U_Bool(mbInverting);
+	U_Bool(mbHighEnables);
 }
 
 
@@ -138,7 +140,7 @@ void CBusBuffer::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether every one of the group's enables is low.
+// Whether every one of the group's enables is asserted.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBusBuffer::IsEnabled(CTimeline* pcTimeline, size uiGroup)
@@ -149,7 +151,7 @@ bool CBusBuffer::IsEnabled(CTimeline* pcTimeline, size uiGroup)
 	pcPins = GetGroupPins();
 	for (i = BUS_BUFFER_ENABLE; pcPins->GetPin(i, uiGroup) != NULL; i++)
 	{
-		if (!pcPins->IsLow(pcTimeline, i, uiGroup))
+		if (mbHighEnables ? !pcPins->IsHigh(pcTimeline, i, uiGroup) : !pcPins->IsLow(pcTimeline, i, uiGroup))
 		{
 			return false;
 		}
@@ -202,4 +204,5 @@ void CBusBuffer::WriteGroupOutputs(CTimeline* pcTimeline, size uiGroup)
 const char* CBusBuffer::GetType(void) { return BUS_BUFFER_TYPE; }
 CGroupPins* CBusBuffer::GetGroupPins(void) { return (CGroupPins*)&mpPins; }
 bool CBusBuffer::IsInverting(void) const { return mbInverting; }
+bool CBusBuffer::HasHighEnables(void) const { return mbHighEnables; }
 

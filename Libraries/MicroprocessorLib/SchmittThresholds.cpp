@@ -37,6 +37,12 @@ static SSchmittThreshold gasSchmittThresholds[] =
 	{ "LVC",	"1G17",	3.0f,	1.5f,	1.0f },
 	{ "LVC",	"1G17",	4.5f,	2.1f,	1.5f },
 	{ "LVC",	"1G17",	5.5f,	2.5f,	1.8f },
+	//74LVC1G98 (Texas Instruments): only minimums and maximums, so the middle of each.
+	{ "LVC",	"1G98",	1.65f,	0.975f,	0.485f },
+	{ "LVC",	"1G98",	2.3f,	1.335f,	0.725f },
+	{ "LVC",	"1G98",	3.0f,	1.685f,	1.015f },
+	{ "LVC",	"1G98",	4.5f,	2.45f,	1.655f },
+	{ "LVC",	"1G98",	5.5f,	2.97f,	2.08f },
 	//74VHCT14 (Fairchild): VT+ at most 1.9V (2.1V), VT- at least 0.5V (0.6V), the hysteresis at least 0.4V, so VT+
 	//from 0.9V to 1.9V and VT- from 0.5V to 1.5V; the middle of each.
 	{ "VHCT",	"14",	4.5f,	1.40f,	1.00f },
