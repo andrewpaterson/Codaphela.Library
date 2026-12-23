@@ -209,6 +209,87 @@ void TestArrayDenseTemplateRemoval(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Elements added and removed all over the array, against a plain array that
+// has the same done to it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayDenseTemplateMixed(void)
+{
+	CTestDenseArray		cArray;
+	int32				aiExpected[64];
+	int32				iNum;
+	int32				iPos;
+	int32				i;
+	int32				j;
+	uint32				uiSeed;
+	bool				bSame;
+
+	cArray.Init();
+	iNum = 0;
+	uiSeed = 1;
+	bSame = true;
+	for (i = 0; (i < 500) && bSame; i++)
+	{
+		uiSeed = uiSeed * 1103515245 + 12345;
+		iPos = (int32)((uiSeed >> 16) % (uint32)(iNum + 1));
+		if ((iNum < 64) && (((uiSeed >> 8) & 3) != 0))
+		{
+			memmove(&aiExpected[iPos + 1], &aiExpected[iPos], (size)(iNum - iPos) * sizeof(int32));
+			aiExpected[iPos] = i;
+			cArray.InsertAt((size)iPos)->i1 = i;
+			iNum++;
+		}
+		else if (iPos < iNum)
+		{
+			memmove(&aiExpected[iPos], &aiExpected[iPos + 1], (size)(iNum - iPos - 1) * sizeof(int32));
+			cArray.RemoveAt((size)iPos);
+			iNum--;
+		}
+
+		bSame = (cArray.NumUsedElements() == (size)iNum) && cArray.TestStructure();
+		for (j = 0; (j < iNum) && bSame; j++)
+		{
+			bSame = cArray.Get((size)j)->i1 == aiExpected[j];
+		}
+	}
+	AssertTrue(bSame);
+	cArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayDenseTemplateRemoveRange(void)
+{
+	CTestDenseArray		cArray;
+	int32				i;
+
+	cArray.Init();
+	for (i = 0; i < 8; i++)
+	{
+		cArray.Add()->i1 = i;
+	}
+
+	//Nothing is in an empty range, wherever it is.
+	cArray.RemoveRange(0, 0);
+	cArray.RemoveRange(3, 3);
+	cArray.RemoveRange(5, 2);
+	AssertSize(8, cArray.NumUsedElements());
+
+	cArray.RemoveRange(2, 5);
+	AssertSize(5, cArray.NumUsedElements());
+	AssertInt(1, cArray.Get(1)->i1);
+	AssertInt(5, cArray.Get(2)->i1);
+	cArray.RemoveRange(0, 5);
+	AssertSize(0, cArray.NumUsedElements());
+	cArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayDenseTemplate(void)
@@ -217,6 +298,8 @@ void TestArrayDenseTemplate(void)
 
 	TestArrayDenseTemplateInsertion();
 	TestArrayDenseTemplateRemoval();
+	TestArrayDenseTemplateMixed();
+	TestArrayDenseTemplateRemoveRange();
 
 	TestStatistics();
 }

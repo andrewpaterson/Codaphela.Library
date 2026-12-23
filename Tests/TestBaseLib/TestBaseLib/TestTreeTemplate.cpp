@@ -239,6 +239,94 @@ void TestTreeTemplateFileHelper(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Taking the root out leaves the tree empty, or its only child as the root.
+// A root with several children stays: a tree has one root.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeTemplateRemoveRoot(void)
+{
+	CTestTree				cTree;
+	STestTreeTemplateItem*	psRoot;
+	STestTreeTemplateItem*	psChild;
+
+	cTree.Init();
+	psRoot = cTree.InsertRoot();
+	AssertTrue(cTree.RemoveLeaf(psRoot));
+	AssertNull(cTree.GetRoot());
+	AssertSize(0, cTree.NumElements());
+	AssertFalse(cTree.RemoveLeaf(NULL));
+
+	psRoot = cTree.InsertRoot();
+	AssertTrue(cTree.Remove(psRoot));
+	AssertNull(cTree.GetRoot());
+	AssertSize(0, cTree.NumElements());
+
+	psRoot = cTree.InsertRoot();
+	psChild = cTree.InsertOnRightOfChildren(psRoot);
+	psChild->Init(3, 4);
+	cTree.InsertOnRightOfChildren(psChild)->Init(5, 6);
+	AssertTrue(cTree.Remove(psRoot));
+	AssertPointer(psChild, cTree.GetRoot());
+	AssertNull(cTree.GetDown(psChild));
+	AssertSize(2, cTree.NumElements());
+	AssertSize(2, cTree.CountElements());
+
+	cTree.InsertOnRightOfChildren(psChild)->Init(7, 8);
+	AssertFalse(cTree.Remove(psChild));
+	AssertPointer(psChild, cTree.GetRoot());
+	AssertSize(3, cTree.NumElements());
+	AssertFalse(cTree.Remove(NULL));
+
+	AssertSize(3, cTree.RemoveBranch(psChild));
+	AssertNull(cTree.GetRoot());
+	AssertSize(0, cTree.NumElements());
+	AssertSize(0, cTree.RemoveBranch(NULL));
+	cTree.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// RemoveBranch frees a branch, and DetachTree moves one, the whole tree when
+// it is given the root.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeTemplateRemoveBranch(void)
+{
+	CTestTree				cTree;
+	CTestTree				cOther;
+	STestTreeTemplateItem*	psRoot;
+	STestTreeTemplateItem*	psLeft;
+	STestTreeTemplateItem*	psRight;
+
+	cTree.Init();
+	psRoot = cTree.InsertRoot();
+	psLeft = cTree.InsertOnRightOfChildren(psRoot);
+	psRight = cTree.InsertOnRightOfChildren(psRoot);
+	cTree.InsertOnRightOfChildren(psLeft)->Init(1, 2);
+	cTree.InsertOnRightOfChildren(psLeft)->Init(3, 4);
+	AssertSize(5, cTree.NumElements());
+
+	AssertSize(3, cTree.RemoveBranch(psLeft));
+	AssertSize(2, cTree.NumElements());
+	AssertSize(2, cTree.CountElements());
+	AssertPointer(psRight, cTree.GetUp(psRoot));
+
+	cOther.Init();
+	cTree.DetachTree(&cOther, psRoot);
+	AssertNull(cTree.GetRoot());
+	AssertSize(0, cTree.NumElements());
+	AssertPointer(psRoot, cOther.GetRoot());
+	AssertSize(2, cOther.NumElements());
+	AssertSize(1, cOther.RemoveBranch(psRight));
+	AssertSize(1, cOther.NumElements());
+	cOther.Kill();
+	cTree.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTreeTemplate(void)
@@ -250,6 +338,8 @@ void TestTreeTemplate(void)
 	TestTreeTemplateInsert();
 	TestTreeTemplateGetPathTo();
 	TestTreeTemplateFileHelper();
+	TestTreeTemplateRemoveRoot();
+	TestTreeTemplateRemoveBranch();
 
 	MemoryKill();
 

@@ -328,15 +328,13 @@ destination's root, its count (by walking the branch) and its level, and takes t
 count.  It doesn't set the destination's allocator and frees nothing the destination held: the caller initialises
 pcDestTree first, with this tree's allocator, since the destination's Kill frees the nodes through its own.
 
-On the root it moves nothing, because Detach leaves the root alone, yet it still makes pcDestTree's root this
-tree's root: the two trees then share every node.
+Given the root it moves the whole tree, which leaves this one empty.
 
 ### [`CTreeTemplate::RemoveLeaf`]
 
 Takes the node psNodeData out of the tree and frees it, if it has no children.
 
-This is a bug: on a root with no children it frees the node though Detach left it in place, so the tree's root
-points at freed memory and the node is still counted.
+A root with no children may be removed, which leaves the tree empty.
 
 - Returns: false if psNodeData is NULL or has children, when nothing is done.
 
@@ -345,18 +343,19 @@ points at freed memory and the node is still counted.
 Takes the node psNodeData out of the tree with every node under it, and frees them.  A node with no children is
 removed as RemoveLeaf does.
 
-This is a bug: a node with children is moved, with its branch, into a CTreeTemplate on the stack (DetachTree) that
-is never initialised, and killed there.  That tree's allocator pointer is whatever the stack held, and Kill frees
-the branch's nodes through it.
+A node with children is moved, with its branch, into a CTreeTemplate on the stack that has this tree's allocator
+(DetachTree), and killed there.  The root removes the whole tree.
 
-- Returns: how many nodes were removed.
+- Returns: how many nodes were removed; 0 if psNodeData is NULL.
 
 ### [`CTreeTemplate::Remove`]
 
 Takes the node psNodeData out of the tree, its children taking its place among its siblings, and frees it.
 
-This is a bug: on the root it frees the node though Detach left it in place, so the tree's root, and the root's
-children, point at freed memory.
+The root may be removed if it has no children, which leaves the tree empty, or one, which becomes the root.
+
+- Returns: whether it was removed; false if psNodeData is NULL, or is a root with more than one child: they can't
+  all take its place.
 
 ### [`CTreeTemplate::WriteTreeTemplate`]
 

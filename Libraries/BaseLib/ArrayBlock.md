@@ -396,12 +396,9 @@ Makes room for one element at iIndex by moving the elements from there on up by 
 full.  InsertAt(iIndex) leaves the new element's bytes as they were (those of the element that was there);
 InsertAt(pvData, iIndex) copies an element's bytes in from pvData.
 
-This is a bug: the guard on iIndex compares it with the room the block has (miNumElements), not with the elements
-held.  An index up to the element count is right, and the count itself adds at the end.  An index past the count
-but within the room is let through, and the move's length, the count less the index, wraps round to a huge number
-of bytes.
+iIndex is at most the element count, which adds at the end.
 
-- Returns: the new element; NULL if iIndex is past the room or the array couldn't grow.
+- Returns: the new element; NULL if iIndex is past the count or the array couldn't grow.
 
 ### [`CArrayBlockBase::InsertBlockAfterEnd`]
 
@@ -436,10 +433,10 @@ true; otherwise the copy is inserted before it, so the array holds both.
 ### [`CArrayBlockBase::InsertNumAt`]
 
 Makes room for iNumElements elements at iIndex by growing the array by that many and moving the elements from
-iIndex on up.  The new elements' bytes are left as they were.  Its guard on iIndex is InsertAt's, with the same
-bug: an index past the element count but within the block's room makes the move's length wrap round.
+iIndex on up.  The new elements' bytes are left as they were.
 
-- Returns: the first new element; NULL if iNumElements is 0, iIndex is past the room, or the array couldn't grow.
+- Returns: the first new element; NULL if iNumElements is 0, iIndex is past the element count, or the array couldn't
+  grow.
 
 ### [`CArrayBlockBase::InsertBatch`]
 
@@ -600,9 +597,8 @@ the count does nothing.  When the removal leaves a whole chunk free, the block g
 
 RemoveAt(paiIndex, iNumElements, bPreserveOrder) removes the iNumElements elements whose indices are in paiIndex,
 which must be sorted smallest first with none twice.  With bPreserveOrder it moves the runs of elements between
-them down in one pass.  This is a bug: without bPreserveOrder its loop ends when iNumElements is 0, which it never
-becomes, so after removing the elements it counts on below index 0 and reads paiIndex before its start, for ever
-or until it crashes.  Only TestBaseLib calls this form, with the order preserved.
+them down in one pass.  Without it, it removes them one at a time from the highest index down, the last element
+filling each gap.  Only TestBaseLib calls this form.
 
 ### [`CArrayBlockBase::RemoveRange`]
 

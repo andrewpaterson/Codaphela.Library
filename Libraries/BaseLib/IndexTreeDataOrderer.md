@@ -98,6 +98,11 @@ says what it does to the order.
 Sets the tree whose data is ordered.  It logs an error if it is given a tree while it already has one, and takes
 the new one all the same.  [`CIndexTree::Init`] calls it.
 
+### [`CIndexTreeDataOrderer::Empty`]
+
+Forgets every node, without reading them.  [`CIndexTreeMemory::ReInit`] calls it when it has freed them.  The orderer
+stays the tree's.
+
 ### [`CIndexTreeDataOrderer::StartIteration`]
 
 Starts a walk at the first entry on the list, and hands back its key and data as Iterate does.

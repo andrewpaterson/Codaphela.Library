@@ -260,6 +260,7 @@ void __CArrayDenseTemplate<M>::Kill(void)
 {
 	mcElementNodes.Kill();
 	mcDenseNodes.Kill();
+	mpsRoot = NULL;
 	miUsedElements = 0;
 	miUsedNodes = 0;
 }
@@ -633,7 +634,10 @@ template<class M>
 void __CArrayDenseTemplate<M>::RemoveAt(size iElementPos)
 {
 	SDenseNode*		psRemovedNode;
+	SDenseNode*		psParent;
+	SDenseNode*		psKept;
 	M*				psElement;
+	bool			bElement;
 	bool			bLeft;
 	bool			bRemovalLeft;
 
@@ -657,46 +661,36 @@ void __CArrayDenseTemplate<M>::RemoveAt(size iElementPos)
 	{
 		DecreaseLeftCounts(psRemovedNode);
 
-		if (psRemovedNode != mpsRoot)
+		//The removed node's other child takes its place.
+		if (bLeft)
 		{
-			if (bLeft)
-			{
-				if (psRemovedNode->psParent->psLeftNode == psRemovedNode)
-				{
-					psRemovedNode->psParent->psLeftNode = psRemovedNode->psRightNode;
-					psRemovedNode->psParent->SetLeftElement(psRemovedNode->IsRightElement());
-				}
-				else
-				{
-					psRemovedNode->psParent->psRightNode = psRemovedNode->psRightNode;
-					psRemovedNode->psParent->SetRightElement(psRemovedNode->IsRightElement());
-				}
-			}
-			else
-			{
-				if (psRemovedNode->psParent->psLeftNode == psRemovedNode)
-				{
-
-					psRemovedNode->psParent->psLeftNode = psRemovedNode->psLeftNode;
-					psRemovedNode->psParent->SetLeftElement(psRemovedNode->IsLeftElement());
-				}
-				else
-				{
-					psRemovedNode->psParent->psRightNode = psRemovedNode->psLeftNode;
-					psRemovedNode->psParent->SetRightElement(psRemovedNode->IsLeftElement());
-				}
-			}
+			psKept = psRemovedNode->GetRight();
+			bElement = psRemovedNode->IsRightElement();
 		}
 		else
 		{
-			if (bLeft)
-			{
-				mpsRoot = mpsRoot->GetRight();
-			}
-			else
-			{
-				mpsRoot = mpsRoot->GetLeft();
-			}
+			psKept = psRemovedNode->GetLeft();
+			bElement = psRemovedNode->IsLeftElement();
+		}
+
+		psParent = psRemovedNode->psParent;
+		if (psParent == NULL)
+		{
+			mpsRoot = psKept;
+		}
+		else if (psParent->psLeftNode == psRemovedNode)
+		{
+			psParent->psLeftNode = psKept;
+			psParent->SetLeftElement(bElement);
+		}
+		else
+		{
+			psParent->psRightNode = psKept;
+			psParent->SetRightElement(bElement);
+		}
+		if (!bElement)
+		{
+			psKept->psParent = psParent;
 		}
 
 		PrivateRemoveNode(psRemovedNode);
@@ -733,15 +727,9 @@ void __CArrayDenseTemplate<M>::RemoveRange(size iStartPos, size iEndPos)
 	size	i;
 
 	//There's a more optimal way of doing this...
-	i = iEndPos;
-	if (i != 0)
+	for (i = iEndPos; i > iStartPos; i--)
 	{
-		do
-		{
-			i--;
-			RemoveAt(i);
-		}
-		while (i != iStartPos);
+		RemoveAt(i - 1);
 	}
 }
 
@@ -963,6 +951,10 @@ bool __CArrayDenseTemplate<M>::TestStructure(void)
 {
 	bool	bResult;
 
+	if (mpsRoot == NULL)
+	{
+		return miUsedElements == 0;
+	}
 	bResult =  RecurseTestStructure1(mpsRoot);
 	if (!bResult)
 	{
@@ -996,10 +988,6 @@ bool __CArrayDenseTemplate<M>::RecurseTestStructure1(SDenseNode* psNode)
 			}
 		}
 	}
-	else
-	{
-		return true;
-	}
 
 	if (!psNode->IsRightElement())
 	{
@@ -1015,10 +1003,6 @@ bool __CArrayDenseTemplate<M>::RecurseTestStructure1(SDenseNode* psNode)
 				return false;
 			}
 		}
-	}
-	else
-	{
-		return true;
 	}
 	return true;
 }

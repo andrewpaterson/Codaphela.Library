@@ -27,6 +27,7 @@ public:
 			void				Init(void);
 	virtual void				Kill(void) override;
 
+			void				Empty(void);
 			void				New(CIndexTreeDataNode* psNode);
 	virtual void				Put(CIndexTreeDataNode* psNode) =0;
 	virtual void				Get(CIndexTreeDataNode* psNode) =0;

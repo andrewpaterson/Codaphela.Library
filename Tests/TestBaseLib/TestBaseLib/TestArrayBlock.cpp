@@ -260,6 +260,82 @@ void TestArrayBlockReadCutShort(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Several elements removed by their indices: in order, the rest stay as they
+// were; not in order, the last ones fill the gaps.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayBlockRemoveSeveral(void)
+{
+	CArrayBlock		cArray;
+	size			auiRemove[] = { 0, 2, 5 };
+	size			i;
+	int				iOrder;
+
+	for (iOrder = 0; iOrder < 2; iOrder++)
+	{
+		cArray.Init(1);
+		for (i = 0; i < 6; i++)
+		{
+			*(char*)cArray.Add() = (char)i;
+		}
+		cArray.RemoveAt(auiRemove, 3, iOrder == 0);
+		AssertSize(3, cArray.NumElements());
+		if (iOrder == 0)
+		{
+			AssertChar(1, *(char*)cArray.Get(0));
+			AssertChar(3, *(char*)cArray.Get(1));
+			AssertChar(4, *(char*)cArray.Get(2));
+		}
+		else
+		{
+			AssertChar(3, *(char*)cArray.Get(0));
+			AssertChar(1, *(char*)cArray.Get(1));
+			AssertChar(4, *(char*)cArray.Get(2));
+		}
+		cArray.RemoveAt(auiRemove, 0, iOrder == 0);
+		AssertSize(3, cArray.NumElements());
+		cArray.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An element can't be inserted past the end, though the array has memory
+// there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayBlockInsertPastEnd(void)
+{
+	CArrayBlock		cArray;
+	uint16			uiData;
+	size			uiNum;
+
+	uiData = 7;
+	cArray.Init(sizeof(uint16));
+	AssertNull(cArray.InsertAt(1));
+	AssertNull(cArray.InsertNumAt(2, 1));
+	do
+	{
+		cArray.Add(&uiData);
+		uiNum = cArray.NumElements();
+	}
+	while (cArray.AllocatedElements() < uiNum + 2);
+
+	AssertNull(cArray.InsertAt(uiNum + 1));
+	AssertNull(cArray.InsertAt(&uiData, uiNum + 1));
+	AssertNull(cArray.InsertNumAt(3, uiNum + 1));
+	AssertSize(uiNum, cArray.NumElements());
+
+	AssertNotNull(cArray.InsertAt(&uiData, uiNum));
+	AssertNotNull(cArray.InsertNumAt(3, uiNum + 1));
+	AssertSize(uiNum + 4, cArray.NumElements());
+	cArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayBlock(void)
@@ -268,6 +344,8 @@ void TestArrayBlock(void)
 	MemoryInit();
 
 	TestArrayBlockRemoveBatch();
+	TestArrayBlockRemoveSeveral();
+	TestArrayBlockInsertPastEnd();
 	TestArrayBlockReadCutShort();
 	TestArrayBlockFindInSorted<CArrayBlock, size>();
 	TestArrayBlockFindInSorted<CArrayLargeBlock, lsize>();

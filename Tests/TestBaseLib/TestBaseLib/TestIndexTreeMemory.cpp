@@ -3,6 +3,7 @@
 #include "BaseLib/IndexTreeMemoryAccess.h"
 #include "BaseLib/TrackingAllocator.h"
 #include "BaseLib/CountingAllocator.h"
+#include "BaseLib/AccessDataOrderer.h"
 #include "BaseLib/CreationDataOrderer.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/MemoryFile.h"
@@ -2552,6 +2553,50 @@ void TestIndexTreeMemoryReadLongKey(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tree that owns its orderer and its mallocator still has both after ReInit,
+// the orderer with none of the nodes it had.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryReInit(void)
+{
+	CTestIndexTreeMemory		cIndex;
+	CIndexTreeMemoryAccess		cAccess;
+	CIndexTreeDataOrderer*		pcOrderer;
+	SDataOrderIterator			sIter;
+	uint8						acKey[24];
+	uint8						acData[24];
+	char						szResult[24];
+	int							i;
+
+	cIndex.Init(CMemoryAllocator::Create(), IKR_No, 128, 24, CAccessDataOrderer::Create());
+	pcOrderer = cIndex.GetDataOrderer();
+	cAccess.Init(&cIndex);
+	for (i = 0; i < 2; i++)
+	{
+		AssertTrue(cAccess.PutStringData("One", "First", 6));
+		AssertTrue(cAccess.PutStringData("Two", "Second", 7));
+		AssertSize(2, cIndex.NumElements());
+
+		cIndex.ReInit();
+		AssertSize(0, cIndex.NumElements());
+		AssertSize(1, cIndex.NumAllocatedNodes());
+		AssertPointer(pcOrderer, cIndex.GetDataOrderer());
+		AssertFalse(pcOrderer->StartIteration(&sIter, acKey, NULL, 24, acData, NULL, 24));
+		AssertNull(cAccess.GetStringString("One", szResult));
+	}
+
+	AssertTrue(cAccess.PutStringData("Three", "Third", 6));
+	AssertString("Third", cAccess.GetStringString("Three", szResult));
+	AssertTrue(pcOrderer->StartIteration(&sIter, acKey, NULL, 24, acData, NULL, 24));
+	AssertString("Three", (char*)acKey);
+	AssertFalse(pcOrderer->Iterate(&sIter, acKey, NULL, 24, acData, NULL, 24));
+	cAccess.Kill();
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeMemory(void)
@@ -2598,6 +2643,7 @@ void TestIndexTreeMemory(void)
 	TestIndexTreeMemoryPutResize();
 	TestIndexTreeMemoryKeyReverse();
 	TestIndexTreeMemoryRecursor();
+	TestIndexTreeMemoryReInit();
 
 	DataOrderersKill();
 	MemoryKill();

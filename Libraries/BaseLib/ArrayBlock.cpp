@@ -433,13 +433,12 @@ void* CArrayBlockBase<SIZE>::InsertAt(Count iIndex)
 	void*	pSource;
 	void*	pDest;
 
-	//The new element will be at iIndex
-	if (iIndex > miNumElements)
+	//The new element will be at iIndex, at most just after the last.
+	if (iIndex > miUsedElements)
 	{
 		return NULL;
 	}
 
-	//This assumes that iIndex is within the array (or the last element).
 	if (SIZE::CheckSize && (miUsedElements == SIZE::Max))
 	{
 		Overflowed();
@@ -674,16 +673,10 @@ void CArrayBlockBase<SIZE>::RemoveAt(Count* paiElementsToDelete, Count iNumEleme
 	}
 	else
 	{
-		i = iNumElementsToDelete;
-		if (i != 0)
+		//The highest first, so that what fills a gap is never an element still to be removed.
+		for (i = iNumElementsToDelete; i != 0; i--)
 		{
-			do
-			{
-				i--;
-				iIndex = paiElementsToDelete[i];
-				RemoveAt(iIndex, false);
-			}
-			while (iNumElementsToDelete != 0);
+			RemoveAt(paiElementsToDelete[i - 1], false);
 		}
 	}
 }
@@ -1406,7 +1399,7 @@ void* CArrayBlockBase<SIZE>::InsertNumAt(Count iNumElements, Count iIndex)
 	void*	pvTo;
 	Count	iNumToMove;
 
-	if ((iNumElements == 0) || (iIndex > miNumElements))
+	if ((iNumElements == 0) || (iIndex > miUsedElements))
 	{
 		return NULL;
 	}

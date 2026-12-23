@@ -743,18 +743,7 @@ Reading a file:
 
 Changing a collection:
 
-- **[`CArrayDenseTemplate::RemoveAt`] breaks the tree**: a node it moves up keeps its pointer to the freed parent.
-  After three adds and a removal of the first element, the next add never returned (tested).  Only its test uses the
-  class.
-- **[`CArrayBlockBase::RemoveAt`] given several indexes and told not to keep the order never ends**, and crashed
-  (tested).  Nothing calls it that way.
-- [`CArrayBlockBase::InsertNumAt`] past the last element, but within the memory the array has, moves a huge number of
-  bytes.
-- [`CTreeTemplate`]'s removals of the root, and of an element with children, leave pointers to freed memory or free
-  through a tree that was never initialised.
 - [`CIndexTreeMemory::Put`] of data of no bytes returns NULL but counts a key, and leaves its nodes.
-- [`CIndexTreeMemory::ReInit`] of a tree that owns its orderer or its allocator goes on using them after freeing
-  them.
 
 What isn't finished:
 

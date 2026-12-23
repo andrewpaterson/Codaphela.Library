@@ -1,5 +1,5 @@
 Status: in progress 2026-12-23 — stage 1 (security) finished; stages 2 to 6 being built
-Next: stage 2: B1
+Next: stage 2: A14, A16
 Waiting on the user: Q1, in Questions for the user
 
 BaseLib's faults: the list, and the plan for fixing them
@@ -168,15 +168,16 @@ C. Freed memory, crashes and hangs
 - C1 CIndexTreeFile::RemapNodePointers: leaves the eviction list pointing at freed memory [test].  Fix: call the data
   orderer's RemapNode, as the memory tree does.
 - C2 CIndexTreeFile::AllocateKey: goes on through a node that couldn't be read [read].  Fix: stop and fail the Put.
-- C3 CIndexTreeMemory::ReInit: uses an orderer or mallocator it has just freed [test].  Fix: keep them until the tree
-  is killed.
-- C4 CTreeTemplate RemoveLeaf, RemoveBranch, Remove: free the root but keep pointing at it, or use a tree never
-  initialised [read].  Fix: clear the root, and initialise the tree.
-- C5 CArrayDenseTemplate::RemoveAt: a moved node keeps its freed parent, so a later add hangs [test].  Fix: set its
-  parent.  RemoveRange with an empty range also never ends.
-- C6 CArrayBlockBase::RemoveAt with several indexes and order not kept crashes [test].  Fix: count the loop down.
-- C7 CArrayBlockBase InsertAt and InsertNumAt: check the index against the memory held, not the elements [test].  Fix:
-  check against the element count.
+- C3 Done.  CIndexTreeMemory::ReInit used an orderer or mallocator it had just freed [test].  It keeps both, and frees
+  only the nodes.
+- C4 Done.  CTreeTemplate RemoveLeaf and Remove freed the root and kept pointing at it, and RemoveBranch used a tree
+  never initialised [test].  A root goes, or its only child takes its place; a root with several children stays, and
+  Remove returns false.
+- C5 Done.  CArrayDenseTemplate::RemoveAt left a moved node its freed parent, so a later add hung, and RemoveRange
+  with an empty range never ended [test].
+- C6 Done.  CArrayBlockBase::RemoveAt with several indexes and order not kept crashed [test].
+- C7 Done.  CArrayBlockBase InsertAt and InsertNumAt checked the index against the memory held, not the elements
+  [test].
 - C8 CCharsImmutable::Set: crashes setting a long text over a short one [test].  Fix: fall back to the system
   allocator.
 - C9 CChars::Append(char): writes through NULL when the string can't grow [test].  Fix: check that it grew.

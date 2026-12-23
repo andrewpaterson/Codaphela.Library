@@ -228,12 +228,9 @@ sets this class's fields to NULL and 0.  The orderer isn't told of the keys goin
 
 ### [`CIndexTreeMemory::ReInit`]
 
-Kills the tree and initialises it again with the settings and callbacks it had, which empties it.
-[`CIndexUnknown::ReInit`] calls it.
-
-This is a bug: for a tree that owns its orderer or its mallocator, Kill kills and frees it and Init is then given the
-freed pointer.  The next Put of a tree with an owned orderer crashes.  It works for a tree on [`gcSystemAllocator`]
-with no orderer, which is what CIndexUnknown has.  The body's own comment says it has never been tested.
+Empties the tree: frees its nodes, calling the data free callback for each that holds data, and makes a new root.  The
+mallocator, the orderer, the settings and the callbacks stay as they are, and the orderer forgets the nodes it had
+([`CIndexTreeDataOrderer::Empty`]).  [`CIndexUnknown::ReInit`] calls it.
 
 ### [`CIndexTreeMemory::Get`]
 

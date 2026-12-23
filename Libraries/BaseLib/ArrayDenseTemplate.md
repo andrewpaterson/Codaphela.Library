@@ -19,8 +19,7 @@ the whole word, which changes only the count.  Nothing checks that a count fits 
 
 ### [`SDenseNode::psParent`]
 
-The node this one is a child of; NULL in the root.  [`__CArrayDenseTemplate::RemoveAt`] leaves it pointing at a node
-that has been freed in some cases, which is a bug said there.
+The node this one is a child of; NULL in the root.
 
 ### [`SDenseNode::psLeftNode`]
 
@@ -187,25 +186,15 @@ Removes the element at iElementPos and frees it; the elements after it are then 
 is the count or more does nothing.
 
 With two or more elements left, DecreaseLeftCounts takes the element out of the counts above, the other child of the
-node that held it is put where that node was (in its parent, or as the root), and the node is freed.  With one left,
+node that held it is put where that node was (in its parent, or as the root), its psParent changed to match if it is a
+node, and the node is freed.  With one left,
 the root keeps it as its left child.  With none left, the root is freed and mpsRoot is NULL.  Then, unless the array
 is empty, it calls Rebalance.
 
-This is a bug: when the child that is moved up is a node, its psParent isn't changed.  It still points to the node
-just freed, and when that was the root the new root has a parent.  Rebalance's rotations and the left count functions
-follow psParent, so they read and write a node that is back in the free list, or one the next insert has been given.
-Measured: after three appends and RemoveAt(0) the next Add never returns; after five appends and RemoveAt(0) Get
-returns the wrong elements; of the single removals from arrays of 3 to 9 appended elements, 5 of 42 went wrong.  The
-test's removals miss it.  It writes to freed memory, but only the test uses the class.
-
 ### [`__CArrayDenseTemplate::RemoveRange`]
 
-Removes the elements from iStartPos up to, not including, iEndPos, one RemoveAt each, from the highest down.  An
-iEndPos of 0 does nothing.
-
-This is a bug: if iStartPos equals iEndPos, or is more, the loop's test for iStartPos is never met on the way down.
-It removes every element below iEndPos and then goes on counting down through every value of the position's type.
-Measured: RemoveRange(3, 3) didn't return.  Nothing calls it.
+Removes the elements from iStartPos up to, not including, iEndPos, one RemoveAt each, from the highest down.  It does
+nothing if iStartPos is iEndPos or more.  Only its test calls it.
 
 ### [`__CArrayDenseTemplate::RemoveTail`]
 
@@ -282,7 +271,8 @@ Returns the root node, for the test to look at the tree's shape.
 ### [`__CArrayDenseTemplate::TestStructure`]
 
 Whether the tree's parent pointers and child pointers agree, for the test: RecurseTestStructure1 and then
-RecurseTestStructure2 from the root.  It reads through a NULL root when the array is empty.
+RecurseTestStructure2 from the root.  With no root, whether the array has no
+elements.
 
 ### [`__CArrayDenseTemplate::Search`]
 
@@ -328,8 +318,7 @@ the end of a smaller one.
 
 ### [`__CArrayDenseTemplate::RecurseTestStructure1`]
 
-Whether each child node under psNode has psNode as its parent, all the way down.  It returns true as soon as it meets
-a left child that is an element, without looking at the right child, so it doesn't check every node.
+Whether each child node under psNode has psNode as its parent, all the way down.
 
 ### [`__CArrayDenseTemplate::RecurseTestStructure2`]
 

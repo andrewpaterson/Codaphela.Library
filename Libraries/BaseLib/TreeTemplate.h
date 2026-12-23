@@ -129,7 +129,7 @@ public:
 
 	bool	RemoveLeaf(M* psNodeData);
 	size	RemoveBranch(M* psNodeData);
-	void	Remove(M* psNodeData);
+	bool	Remove(M* psNodeData);
 
 	bool	WriteTreeTemplate(CFileWriter* pcFileWriter);
 	bool	ReadTreeTemplate(CFileReader* pcFileReader);
@@ -1218,7 +1218,15 @@ bool CTreeTemplate<M>::RemoveLeaf(M* psNodeData)
 		//This wasn't a leaf so we can't detach it.
 		return false;
 	}
-	Detach(psNodeHeader);
+	if (psNodeHeader == mpsRoot)
+	{
+		mpsRoot = NULL;
+		miNumElements = 0;
+	}
+	else
+	{
+		Detach(psNodeHeader);
+	}
 	Free(psNodeHeader);
 	return true;
 }
@@ -1234,8 +1242,13 @@ size CTreeTemplate<M>::RemoveBranch(M* psNodeData)
 	CTreeTemplate<M>	cTree;
 	size				iNum;
 
+	if (psNodeData == NULL)
+	{
+		return 0;
+	}
 	if (!RemoveLeaf(psNodeData))
 	{
+		cTree.Init(mpcMalloc);
 		DetachTree(&cTree, psNodeData);
 		iNum = cTree.NumElements();
 		cTree.Kill();
@@ -1250,10 +1263,36 @@ size CTreeTemplate<M>::RemoveBranch(M* psNodeData)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void CTreeTemplate<M>::Remove(M* psNodeData)
+bool CTreeTemplate<M>::Remove(M* psNodeData)
 {
-	Detach(psNodeData);
-	FreeDetached(psNodeData);
+	STNode*		psNodeHeader;
+
+	if (psNodeData == NULL)
+	{
+		return false;
+	}
+
+	psNodeHeader = DataGetHeader<STNode, M>(psNodeData);
+	if (psNodeHeader == mpsRoot)
+	{
+		if (psNodeHeader->psUp && psNodeHeader->psUp->psAcross)
+		{
+			//A tree has one root: its children can't all take its place.
+			return false;
+		}
+		mpsRoot = psNodeHeader->psUp;
+		if (mpsRoot)
+		{
+			mpsRoot->psDown = NULL;
+		}
+		miNumElements--;
+	}
+	else
+	{
+		Detach(psNodeHeader);
+	}
+	Free(psNodeHeader);
+	return true;
 }
 
 
@@ -1267,15 +1306,23 @@ void CTreeTemplate<M>::DetachTree(CTreeTemplate<M>* pcDestTree, M* psNodeData)
 	STNode*		psNodeHeader;
 
 	psNodeHeader = DataGetHeader<STNode, M>(psNodeData);
-	Detach(psNodeHeader, true);
+	if (psNodeHeader == mpsRoot)
+	{
+		//The whole tree moves.
+		mpsRoot = NULL;
+	}
+	else
+	{
+		Detach(psNodeHeader, true);
+		miNumElements++;
+	}
 
 	//Initialise the destination tree.
 	pcDestTree->mpsRoot = psNodeHeader;
 	pcDestTree->miNumElements = pcDestTree->CountElements();
 	pcDestTree->miLevel = 0;
 
-	//Setup the number of elemts after detachment (+1 is for original detached psNode).
-	miNumElements = miNumElements - pcDestTree->miNumElements + 1;
+	miNumElements -= pcDestTree->miNumElements;
 }
 
 

@@ -147,31 +147,14 @@ void CIndexTreeMemory::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CIndexTreeMemory::ReInit(void)
 {
-	CDataFree*							pcDataFree;
-	CDataIO*							pcDataIO;
-	CIndexTreeDataSize*					pcDataSize;
-
-	CLifeInit<CMallocator>				cMalloc;
-	CLifeInit<CIndexTreeDataOrderer>	cDataOrderer;
-	EIndexKeyReverse					eKeyReverse;
-	size								iMaxDataSize;
-	size								iMaxKeySize;
-
-	// This have never been tested.
-
-	pcDataFree = mpcDataFree;
-	pcDataIO = mpcDataIO;
-	pcDataSize = mpcDataSize;
-
-	cMalloc.Init(mpcMalloc, mcMallocLife.MustFree(), mcMallocLife.MustKill());
-	cDataOrderer.Init(mpcDataOrderer, mcDataOrdererLife.MustFree(), mcDataOrdererLife.MustKill());
-
-	eKeyReverse = meReverseKey;
-	iMaxDataSize = miMaxDataSize;
-	iMaxKeySize = miMaxKeySize;
-
-	Kill();
-	Init(cMalloc, eKeyReverse, iMaxDataSize, iMaxKeySize, cDataOrderer, pcDataIO, pcDataSize, pcDataFree);
+	//The tree keeps its mallocator and orderer, whoever frees them: only the nodes go.
+	RecurseKill(mpcRoot);
+	if (mpcDataOrderer)
+	{
+		mpcDataOrderer->Empty();
+	}
+	mpcRoot = AllocateRoot();
+	miSize = 0;
 }
 
 
