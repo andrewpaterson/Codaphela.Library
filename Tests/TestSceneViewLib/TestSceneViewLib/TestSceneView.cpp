@@ -87,7 +87,7 @@ struct STestSceneViewButtons
 
 	void Left(CSceneView* pcView)
 	{
-		const char	acPhases[] = "PMRC";
+		const char	acPhases[] = "PMRCH";
 
 		sLeft = *pcView->GetLeft();
 		szTold.Append(acPhases[sLeft.ePhase]);
@@ -913,6 +913,7 @@ void TestSceneViewKeys(void)
 		Ptr<CSceneCanvasDraw>	pDraw;
 		Ptr<CWindowTheme>		pTheme;
 		CPointer				pNull;
+		SComponentInputEvent	sEvent;
 		STestSceneViewButtons	sButtons;
 		const char*				aszHeld[] = { "Left Shift", "Left Control", "Left Alt" };
 		size					i;
@@ -998,6 +999,25 @@ void TestSceneViewKeys(void)
 		cKeyboard.PressButton("Button 2");
 		cKeyboard.ReleaseButton("Button 2");
 		sButtons.Expect("r");
+
+		//The pointer moving with it up is told of only when that's asked for.
+		sEvent = TestSceneViewEvent(TEST_SCENE_VIEW_WIDTH / 2 + 10, TEST_SCENE_VIEW_HEIGHT / 2, 0);
+		pView->MovementAction(&sEvent);
+		sButtons.Expect("");
+		pView->SetHoverTold(true);
+		sEvent = TestSceneViewEvent(TEST_SCENE_VIEW_WIDTH / 2 + 20, TEST_SCENE_VIEW_HEIGHT / 2, 0);
+		pView->MovementAction(&sEvent);
+		sButtons.Expect("H");
+		AssertInt(20, sButtons.sLeft.sPointer.x - sButtons.sLeft.sPressed.x);
+		cKeyboard.PressButton("Button 1");
+		sEvent = TestSceneViewEvent(TEST_SCENE_VIEW_WIDTH / 2 + 10, TEST_SCENE_VIEW_HEIGHT / 2, 0);
+		pView->MovementAction(&sEvent);
+		cKeyboard.ReleaseButton("Button 1");
+		sButtons.Expect("PMR");
+		pView->SetHoverTold(false);
+		sEvent = TestSceneViewEvent(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2, 0);
+		pView->MovementAction(&sEvent);
+		sButtons.Expect("");
 
 		//Starting to walk cancels it, and while walking neither is told of.
 		cKeyboard.PressButton("Button 1");

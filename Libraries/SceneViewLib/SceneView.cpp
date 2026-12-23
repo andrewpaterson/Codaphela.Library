@@ -223,6 +223,7 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	mcClicked.Init();
 	memset(&msLeft, 0, sizeof(msLeft));
 	mbLeft = false;
+	mbHoverTold = false;
 	mbRight = false;
 	mcLeft.Init();
 	mcRight.Init();
@@ -280,6 +281,7 @@ void CSceneView::Class(void)
 	U_Unknown(CComponentEvent<CSceneView>, mcClicked);
 	U_Data(SSceneViewLeft, msLeft);
 	U_Bool(mbLeft);
+	U_Bool(mbHoverTold);
 	U_Bool(mbRight);
 	U_Unknown(CComponentEvent<CSceneView>, mcLeft);
 	U_Unknown(CComponentEvent<CSceneView>, mcRight);
@@ -339,6 +341,7 @@ SInt32Vec2 CSceneView::GetClick(void) const
 
 CComponentEvent<CSceneView>* CSceneView::GetLeftEvent(void) { return &mcLeft; }
 SSceneViewLeft* CSceneView::GetLeft(void) { return &msLeft; }
+void CSceneView::SetHoverTold(bool bTold) { mbHoverTold = bTold; }
 CComponentEvent<CSceneView>* CSceneView::GetRightEvent(void) { return &mcRight; }
 
 
@@ -390,6 +393,11 @@ void CSceneView::MovementAction(SComponentInputEvent* psEvent)
 		}
 		pcInput = GetWindow()->GetComponentInput();
 		TellLeft(((pcInput != NULL) && !pcInput->IsSourceDown("Button 1")) ? SVL_Released : SVL_Moved);
+	}
+	else if (mbHoverTold && !mbWalking && ((iRight != 0) || (iDown != 0)))
+	{
+		msLeft.sPointer = msLastPointer;
+		TellLeft(SVL_Hovered);
 	}
 }
 

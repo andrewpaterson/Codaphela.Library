@@ -63,6 +63,7 @@ enum ESceneViewLeft
 	SVL_Moved,		//The pointer moved with it down.
 	SVL_Released,
 	SVL_Cancelled,	//The right button was pressed while it was down, or the view started to walk: it isn't told of again until it's next pressed.
+	SVL_Hovered,	//The pointer moved with it up, for one who asks (CSceneView::SetHoverTold).  Where it was last pressed is as it was.
 };
 
 
@@ -84,7 +85,8 @@ struct SSceneViewLeft
 //(GetClick is where); with SVB_LeftTurns anything further is a drag.  What else a page wants of its keys it adds
 //(AddInputAction).
 //With SVB_Max the left button is whoever's holds the view: the left event tells of its pressing, each movement with it down and its
-//letting go, or its cancelling (GetLeft), with the keys held, and the right event of the right button let go when it cancelled
+//letting go, or its cancelling (GetLeft), with the keys held, and of the pointer's movements with it up if asked to
+//(SetHoverTold: a height set by moving, after a drag); and the right event of the right button let go when it cancelled
 //nothing.  Neither tells of anything while walking.
 //
 //With SVB_Max, as 3D Studio Max's: the wheel zooms about the point under the pointer, Shift held while turning keeps the
@@ -132,6 +134,7 @@ protected:
 	CComponentEvent<CSceneView>	mcClicked;
 	SSceneViewLeft				msLeft;
 	bool						mbLeft;  //The left button is down and the left event is being told of it.
+	bool						mbHoverTold;  //The left event is told of the pointer moving with the button up.
 	bool						mbRight;  //The right button is down and cancelled nothing.
 	CComponentEvent<CSceneView>	mcLeft;
 	CComponentEvent<CSceneView>	mcRight;
@@ -146,6 +149,7 @@ public:
 	SInt32Vec2						GetClick(void) const;
 	CComponentEvent<CSceneView>*	GetLeftEvent(void);
 	SSceneViewLeft*					GetLeft(void);
+	void							SetHoverTold(bool bTold);
 	CComponentEvent<CSceneView>*	GetRightEvent(void);
 	void							FocusView(void);
 
