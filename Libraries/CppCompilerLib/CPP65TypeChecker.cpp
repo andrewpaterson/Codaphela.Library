@@ -295,7 +295,7 @@ ECPPValueCategory CCPP65TypeChecker::WorkOutCategory(CCPPSyntax* pcExpression)
 		{
 			return Category(pcBinary->mpcRight);
 		}
-		if (pcExpression->IsMemberPointerOperator())
+		if (mpcBinder->IsMemberPointerAccess(pcExpression))
 		{
 			//p->*m is an lvalue, o.*m o's (an object on the left is no operator's operand); of a member function,
 			//the call it is made for.  [expr.mptr.oper] 6
@@ -370,7 +370,8 @@ ECPPValueCategory CCPP65TypeChecker::DeclaredCategory(CCPPSyntax* pcExpression)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether an operator expression is an operator function's call: one of
-// its operands is an object.  [over.match.oper] 1
+// its operands is an object, or an enum's value a function takes.
+// [over.match.oper] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::IsOperatorCall(CCPPSyntax* pcExpression)
@@ -382,9 +383,9 @@ bool CCPP65TypeChecker::IsOperatorCall(CCPPSyntax* pcExpression)
 		{
 			return IsObjectDereference((CCPPSyntaxUnaryExpression*)pcExpression);
 		}
-		return IsObject(((CCPPSyntaxUnaryExpression*)pcExpression)->mpcOperand);
+		return IsObject(((CCPPSyntaxUnaryExpression*)pcExpression)->mpcOperand) || mpcBinder->HasOperatorFunction(pcExpression);
 	case CPPS_BinaryExpression:
-		return IsObject(((CCPPSyntaxBinaryExpression*)pcExpression)->mpcLeft) || IsObject(((CCPPSyntaxBinaryExpression*)pcExpression)->mpcRight);
+		return IsObject(((CCPPSyntaxBinaryExpression*)pcExpression)->mpcLeft) || IsObject(((CCPPSyntaxBinaryExpression*)pcExpression)->mpcRight) || mpcBinder->HasOperatorFunction(pcExpression);
 	case CPPS_SubscriptExpression:
 		return IsObjectSubscript((CCPPSyntaxSubscriptExpression*)pcExpression);
 	default:
@@ -1267,7 +1268,7 @@ SCPP65Type* CCPP65TypeChecker::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnar
 	case CT_Decrement:
 		return IncrementExpression(pcUnary);
 	case CT_LogicalNot:
-		if (mpcBinder->IsOperatorOperand(pcUnary->mpcOperand, CT_LogicalNot) && mpcBinder->BindOperator(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false))
+		if (mpcBinder->HasOperatorFunction(pcUnary))
 		{
 			//!object: its operator! (the object's or one that is no class's), whatever it returns.  [over.match.oper] 2
 			return OperatorExpression(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary);
@@ -1333,7 +1334,7 @@ SCPP65Type* CCPP65TypeChecker::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnar
 		Error(pcUnary, "This operator is not supported by the compiler yet");
 		return NULL;
 	}
-	if (!IsObject(pcUnary->mpcOperand) && mpcBinder->IsOperatorOperand(pcUnary->mpcOperand, pcUnary->meOperator) && mpcBinder->BindOperator(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false))
+	if (!IsObject(pcUnary->mpcOperand) && mpcBinder->HasOperatorFunction(pcUnary))
 	{
 		//An enum's operand with an operator function that takes it.
 		return OperatorExpression(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary);
@@ -1391,9 +1392,10 @@ SCPP65Type* CCPP65TypeChecker::IncrementExpression(CCPPSyntaxUnaryExpression* pc
 {
 	SCPP65Type*	psType;
 
-	if (IsObject(pcUnary->mpcOperand))
+	if (IsObject(pcUnary->mpcOperand) || mpcBinder->HasOperatorFunction(pcUnary))
 	{
-		//++object, --object, and object++ and object-- with an int 0: the object's operator.  [over.inc] 1
+		//++object, --object, and object++ and object-- with an int 0: the operator that takes the object, or the
+		//enum's value.  [over.inc] 1
 		return OperatorExpression(pcUnary->meOperator, pcUnary->mpcOperand, pcUnary->mbPostfix ? mpcDesugarings->ImplicitZero() : NULL, pcUnary);
 	}
 	psType = Place(pcUnary->mpcOperand);
@@ -1447,7 +1449,7 @@ SCPP65Type* CCPP65TypeChecker::BinaryExpression(CCPPSyntaxBinaryExpression* pcBi
 	}
 	if (IsCPPComparison(pcBinary->meOperator) || IsCPPLogical(pcBinary->meOperator))
 	{
-		return HasOperatorFunction(pcBinary) ? OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary) : ConditionValue(pcBinary);
+		return mpcBinder->HasOperatorFunction(pcBinary) ? OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary) : ConditionValue(pcBinary);
 	}
 	switch (pcBinary->meOperator)
 	{
@@ -1470,7 +1472,7 @@ SCPP65Type* CCPP65TypeChecker::BinaryExpression(CCPPSyntaxBinaryExpression* pcBi
 		}
 		return Value(pcBinary->mpcRight);
 	default:
-		if (HasOperatorFunction(pcBinary))
+		if (mpcBinder->HasOperatorFunction(pcBinary))
 		{
 			return OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary);
 		}
@@ -1502,6 +1504,12 @@ SCPP65Type* CCPP65TypeChecker::Assignment(CCPPSyntaxBinaryExpression* pcBinary)
 	ECppTokens		eOperator;
 	CArraySyntax	apcRight;
 
+	if ((pcBinary->meOperator != CT_Assignment) && mpcBinder->HasOperatorFunction(pcBinary))
+	{
+		//x op= y of an object or an enum's value, by an operator function, the class's own or no class's (= is only
+		//ever the class's).  [over.match.oper] 2, [over.ass] 1
+		return OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary);
+	}
 	psResult = TypeOf(pcBinary->mpcLeft);
 	if (psResult && psResult->IsClass() && !mpcUnit->GetClasses()->CompleteClass(psResult->pcClass, pcBinary))
 	{
@@ -1632,23 +1640,6 @@ ECPPContextualTypes CCPP65TypeChecker::SubscriptOperandType(CCPPSyntaxSubscriptE
 	}
 	psOther = Operand(pcOther);
 	return (psOther && psOther->IsPointer()) ? CPPXT_Integer : CPPXT_ObjectPointer;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a binary operator with an object for an operand is an operator
-// function's call (the object's own or a free one).  Where it is none, the
-// operator is the built-in one, on what the object converts to
-// (BuiltinOperand).  [over.match.oper] 3
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPP65TypeChecker::HasOperatorFunction(CCPPSyntaxBinaryExpression* pcBinary)
-{
-	CCPPBoundCall	cBound;
-
-	return (mpcBinder->IsOperatorOperand(pcBinary->mpcLeft, pcBinary->meOperator) || mpcBinder->IsOperatorOperand(pcBinary->mpcRight, pcBinary->meOperator)) &&
-		   mpcBinder->BindOperator(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false);
 }
 
 
@@ -2056,7 +2047,6 @@ SCPP65Type* CCPP65TypeChecker::ConditionValue(CCPPSyntax* pcExpression)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::Condition(CCPPSyntax* pcExpression)
 {
-	CCPPBoundCall				cOperatorCall;
 	CCPPSyntaxBinaryExpression*	pcBinary;
 	CCPPSyntaxUnaryExpression*	pcUnary;
 	SCPP65Type*					psLeft;
@@ -2072,7 +2062,7 @@ bool CCPP65TypeChecker::Condition(CCPPSyntax* pcExpression)
 	if (pcExpression->GetKind() == CPPS_UnaryExpression)
 	{
 		pcUnary = (CCPPSyntaxUnaryExpression*)pcExpression;
-		if ((pcUnary->meOperator == CT_LogicalNot) && !(mpcBinder->IsOperatorOperand(pcUnary->mpcOperand, CT_LogicalNot) && mpcBinder->BindOperator(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary, &cOperatorCall, false)))
+		if ((pcUnary->meOperator == CT_LogicalNot) && !mpcBinder->HasOperatorFunction(pcUnary))
 		{
 			return Condition(pcUnary->mpcOperand);
 		}
@@ -2080,11 +2070,11 @@ bool CCPP65TypeChecker::Condition(CCPPSyntax* pcExpression)
 	else if (pcExpression->GetKind() == CPPS_BinaryExpression)
 	{
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
-		if (IsCPPLogical(pcBinary->meOperator) && !HasOperatorFunction(pcBinary))
+		if (IsCPPLogical(pcBinary->meOperator) && !mpcBinder->HasOperatorFunction(pcBinary))
 		{
 			return Condition(pcBinary->mpcLeft) && Condition(pcBinary->mpcRight);
 		}
-		if (IsCPPComparison(pcBinary->meOperator) && !HasOperatorFunction(pcBinary))
+		if (IsCPPComparison(pcBinary->meOperator) && !mpcBinder->HasOperatorFunction(pcBinary))
 		{
 			mpcUnit->GetWarner()->ComparisonRange(pcBinary);
 			return Operands(pcBinary, &psLeft, &psRight) && Compare(pcBinary, psLeft, psRight);
@@ -3113,7 +3103,7 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 
 	case CPPS_UnaryExpression:
 		pcUnary = (CCPPSyntaxUnaryExpression*)pcExpression;
-		if (((pcUnary->meOperator == CT_Increment) || (pcUnary->meOperator == CT_Decrement)) && !pcUnary->mbPostfix && !IsObject(pcUnary->mpcOperand))
+		if (((pcUnary->meOperator == CT_Increment) || (pcUnary->meOperator == CT_Decrement)) && !pcUnary->mbPostfix && !IsObject(pcUnary->mpcOperand) && !mpcBinder->HasOperatorFunction(pcUnary))
 		{
 			//++x and --x are x, once it is stepped.  [expr.pre.incr] 1
 			return IncrementExpression(pcUnary) ? Place(pcUnary->mpcOperand) : NULL;
@@ -3156,13 +3146,13 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 		return ResultPlace(Result(pcExpression), pcExpression);
 
 	case CPPS_BinaryExpression:
-		if (pcExpression->IsMemberPointerOperator())
+		if (mpcBinder->IsMemberPointerAccess(pcExpression))
 		{
 			return MemberPointerPlace((CCPPSyntaxBinaryExpression*)pcExpression);
 		}
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
 		pcLeft = CPPSkipParentheses(pcBinary->mpcLeft);
-		if (IsCPPAssignment(pcBinary->meOperator) && !IsObject(pcLeft))
+		if (IsCPPAssignment(pcBinary->meOperator) && !IsObject(pcLeft) && !mpcBinder->HasOperatorFunction(pcBinary))
 		{
 			//(x = y) and (x op= y) are x, once it is assigned.  [expr.ass] 1
 			return Assignment(pcBinary) ? Place(pcLeft) : NULL;
@@ -3206,10 +3196,15 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 		return ResultPlace(Result(pcExpression), pcExpression);
 	}
 
-	//What is wrong with the expression itself is said first; else it is a value, which has no place: 5 = i, &5,
-	//i++ = 5, this = p, int& r = 5.  [basic.lval] 1, [expr.ass] 1, [expr.unary.op] 3, [dcl.init.ref] 5
-	if (Value(pcExpression))
+	//What is wrong with the expression itself is said first; else it is what a reference its operator function returns
+	//refers to (-a = 5), or a value, which has no place: 5 = i, &5, i++ = 5, this = p, int& r = 5.  [basic.lval] 1,
+	//[expr.call] 10, [expr.ass] 1, [expr.unary.op] 3, [dcl.init.ref] 5
+	if (Value(pcExpression, &psType))
 	{
+		if (psType && psType->IsReference())
+		{
+			return psType->psBase;
+		}
 		Error(pcExpression, "The expression is a value, not an object or a function: it has no place to assign to, take the address of or refer to");
 	}
 	return NULL;

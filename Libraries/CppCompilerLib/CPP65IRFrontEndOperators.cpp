@@ -47,7 +47,7 @@ bool CCPP65IRFrontEnd::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnary, SCPP6
 	case CT_Decrement:
 		return IncrementExpression(pcUnary, psValue);
 	case CT_LogicalNot:
-		if (mpcUnit->GetBinder()->IsOperatorOperand(pcUnary->mpcOperand, CT_LogicalNot) && mpcUnit->GetBinder()->BindOperator(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary, &cCall, false))
+		if (mpcUnit->GetBinder()->HasOperatorFunction(pcUnary))
 		{
 			//!object: its operator!, whatever it returns.
 			return OperatorExpression(CT_LogicalNot, pcUnary->mpcOperand, NULL, psValue);
@@ -211,9 +211,10 @@ bool CCPP65IRFrontEnd::IncrementExpression(CCPPSyntaxUnaryExpression* pcUnary, S
 	SCPP65IRValue	sNew;
 	SCPP65Type*		psType;
 
-	if (mpcUnit->GetTypeChecker()->IsObject(pcUnary->mpcOperand))
+	if (mpcUnit->GetTypeChecker()->IsObject(pcUnary->mpcOperand) || mpcUnit->GetBinder()->HasOperatorFunction(pcUnary))
 	{
-		//++object, --object, and object++ and object-- with an int 0: the object's operator.  [over.inc] 1
+		//++object, --object, and object++ and object-- with an int 0: the operator that takes the object, or the
+		//enum's value.  [over.inc] 1
 		return OperatorExpression(pcUnary->meOperator, pcUnary->mpcOperand, pcUnary->mbPostfix ? mpcUnit->GetDesugarings()->ImplicitZero() : NULL, psValue);
 	}
 	if (!Place(pcUnary->mpcOperand, &sPlace) || !Load(&sPlace, &sOld))
@@ -275,7 +276,7 @@ bool CCPP65IRFrontEnd::BinaryExpression(CCPPSyntaxBinaryExpression* pcBinary, SC
 	}
 	if (IsCPPComparison(pcBinary->meOperator) || IsCPPLogical(pcBinary->meOperator))
 	{
-		return HasOperatorFunction(pcBinary) ? OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, psValue) : ConditionValue(pcBinary, psValue);
+		return mpcUnit->GetBinder()->HasOperatorFunction(pcBinary) ? OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, psValue) : ConditionValue(pcBinary, psValue);
 	}
 	switch (pcBinary->meOperator)
 	{
@@ -295,7 +296,7 @@ bool CCPP65IRFrontEnd::BinaryExpression(CCPPSyntaxBinaryExpression* pcBinary, SC
 		}
 		return Value(pcBinary->mpcLeft, &sLeft) && Value(pcBinary->mpcRight, psValue);
 	default:
-		if (HasOperatorFunction(pcBinary))
+		if (mpcUnit->GetBinder()->HasOperatorFunction(pcBinary))
 		{
 			return OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, psValue);
 		}
@@ -325,6 +326,11 @@ bool CCPP65IRFrontEnd::Assignment(CCPPSyntaxBinaryExpression* pcBinary, SCPP65IR
 	bool			bMove;
 	bool			bResult;
 
+	if ((pcBinary->meOperator != CT_Assignment) && mpcUnit->GetBinder()->HasOperatorFunction(pcBinary))
+	{
+		//x op= y of an object or an enum's value, by an operator function.
+		return OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, psValue);
+	}
 	psLeft = mpcUnit->GetTypeChecker()->TypeOf(pcBinary->mpcLeft);
 	if (psLeft && psLeft->IsClass())
 	{
@@ -784,22 +790,6 @@ bool CCPP65IRFrontEnd::ConditionalExpression(CCPPSyntaxConditionalExpression* pc
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a binary operator with an object for an operand is an operator
-// function's call: the type checker's question (CCPP65TypeChecker::
-// HasOperatorFunction).  Otherwise it is the built-in operator.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::HasOperatorFunction(CCPPSyntaxBinaryExpression* pcBinary)
-{
-	CCPPBoundCall	cBound;
-
-	return (mpcUnit->GetBinder()->IsOperatorOperand(pcBinary->mpcLeft, pcBinary->meOperator) || mpcUnit->GetBinder()->IsOperatorOperand(pcBinary->mpcRight, pcBinary->meOperator)) &&
-		   mpcUnit->GetBinder()->BindOperator(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A built-in binary operator's operands' values, the left first: an object
 // is what its conversion function gives for the operator.  [over.built]
 //
@@ -954,7 +944,6 @@ bool CCPP65IRFrontEnd::FullCondition(CCPPSyntax* pcExpression, CIRBlock* pcTrue,
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::Condition(CCPPSyntax* pcExpression, CIRBlock* pcTrue, CIRBlock* pcFalse)
 {
-	CCPPBoundCall				cOperatorCall;
 	CCPPSyntaxBinaryExpression*	pcBinary;
 	CCPPSyntaxUnaryExpression*	pcUnary;
 	CIRBlock*					pcRight;
@@ -974,7 +963,7 @@ bool CCPP65IRFrontEnd::Condition(CCPPSyntax* pcExpression, CIRBlock* pcTrue, CIR
 	if (pcExpression->GetKind() == CPPS_UnaryExpression)
 	{
 		pcUnary = (CCPPSyntaxUnaryExpression*)pcExpression;
-		if ((pcUnary->meOperator == CT_LogicalNot) && !(mpcUnit->GetBinder()->IsOperatorOperand(pcUnary->mpcOperand, CT_LogicalNot) && mpcUnit->GetBinder()->BindOperator(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary, &cOperatorCall, false)))
+		if ((pcUnary->meOperator == CT_LogicalNot) && !mpcUnit->GetBinder()->HasOperatorFunction(pcUnary))
 		{
 			return Condition(pcUnary->mpcOperand, pcFalse, pcTrue);
 		}
@@ -982,7 +971,7 @@ bool CCPP65IRFrontEnd::Condition(CCPPSyntax* pcExpression, CIRBlock* pcTrue, CIR
 	else if (pcExpression->GetKind() == CPPS_BinaryExpression)
 	{
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
-		if (IsCPPLogical(pcBinary->meOperator) && !HasOperatorFunction(pcBinary))
+		if (IsCPPLogical(pcBinary->meOperator) && !mpcUnit->GetBinder()->HasOperatorFunction(pcBinary))
 		{
 			pcRight = NewBlock();
 			if (!Condition(pcBinary->mpcLeft, (pcBinary->meOperator == CT_LogicalAnd) ? pcRight : pcTrue, (pcBinary->meOperator == CT_LogicalAnd) ? pcFalse : pcRight))
@@ -995,7 +984,7 @@ bool CCPP65IRFrontEnd::Condition(CCPPSyntax* pcExpression, CIRBlock* pcTrue, CIR
 			miConditional--;
 			return bResult;
 		}
-		if (IsCPPComparison(pcBinary->meOperator) && !HasOperatorFunction(pcBinary))
+		if (IsCPPComparison(pcBinary->meOperator) && !mpcUnit->GetBinder()->HasOperatorFunction(pcBinary))
 		{
 			mpcUnit->GetWarner()->ComparisonRange(pcBinary);
 			if (!Operands(pcBinary, &sLeft, &sRight) || !Compare(pcBinary->meOperator, &sLeft, &sRight, &sCondition))

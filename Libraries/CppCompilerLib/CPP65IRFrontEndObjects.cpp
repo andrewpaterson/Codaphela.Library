@@ -159,7 +159,7 @@ bool CCPP65IRFrontEnd::IsObjectCall(CCPPSyntax* pcExpression)
 		return mpcUnit->GetDesugarings()->UserLiteralToken(pcExpression) != NULL;
 	case CPPS_BinaryExpression:
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
-		return !IsCPPAssignment(pcBinary->meOperator) && !pcExpression->IsMemberPointerOperator() && ((pcBinary->meOperator != CT_Comma) || mpcUnit->GetBinder()->IsOverloadedComma(pcBinary));
+		return !IsCPPAssignment(pcBinary->meOperator) && !mpcUnit->GetBinder()->IsMemberPointerAccess(pcExpression) && ((pcBinary->meOperator != CT_Comma) || mpcUnit->GetBinder()->IsOverloadedComma(pcBinary));
 	case CPPS_UnaryExpression:
 		eOperator = ((CCPPSyntaxUnaryExpression*)pcExpression)->meOperator;
 		return (eOperator == CT_Subtract) || (eOperator == CT_Add) || (eOperator == CT_BitwiseNot) || (eOperator == CT_LogicalNot) || (eOperator == CT_BitwiseAnd);

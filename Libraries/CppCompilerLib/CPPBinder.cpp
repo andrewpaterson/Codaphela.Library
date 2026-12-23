@@ -187,7 +187,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 		ResolveMember(pcCall, pcBound);
 		return;
 	}
-	if (pcCallee->IsMemberPointerOperator())
+	if (IsMemberPointerAccess(pcCallee))
 	{
 		pcBound->meHow = CPPBC_MemberPointer;
 		return;
@@ -3555,6 +3555,60 @@ bool CCPPBinder::IsOverloadedAddress(CCPPSyntaxUnaryExpression* pcAddress)
 		return false;
 	}
 	return BindOperator(CT_BitwiseAnd, pcOperand, NULL, pcAddress, &cBound, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a unary or binary operator with an object or an enum's value for
+// an operand is an operator function's call (the object's own or one that is
+// no class's).  Where it is none, the operator is the built-in one, on what
+// an object converts to.  [over.match.oper] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::HasOperatorFunction(CCPPSyntax* pcExpression)
+{
+	CCPPSyntaxUnaryExpression*	pcUnary;
+	CCPPSyntaxBinaryExpression*	pcBinary;
+	CCPPBoundCall				cBound;
+
+	if (pcExpression->GetKind() == CPPS_BinaryExpression)
+	{
+		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
+		return (IsOperatorOperand(pcBinary->mpcLeft, pcBinary->meOperator) || IsOperatorOperand(pcBinary->mpcRight, pcBinary->meOperator)) &&
+			   BindOperator(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false);
+	}
+	if (pcExpression->GetKind() != CPPS_UnaryExpression)
+	{
+		return false;
+	}
+	pcUnary = (CCPPSyntaxUnaryExpression*)pcExpression;
+	if (pcUnary->meOperator == CT_BitwiseAnd)
+	{
+		return IsOverloadedAddress(pcUnary);
+	}
+	return IsOperatorOperand(pcUnary->mpcOperand, pcUnary->meOperator) &&
+		   BindOperator(pcUnary->meOperator, pcUnary->mpcOperand, pcUnary->mbPostfix ? mpcUnit->GetDesugarings()->ImplicitZero() : NULL, pcUnary, &cBound, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an expression is object.*member or pointer->*member, the built-in
+// operators: ->* of an object is its operator function's call.
+// [expr.mptr.oper] 2, 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsMemberPointerAccess(CCPPSyntax* pcExpression)
+{
+	CCPPSyntaxBinaryExpression*	pcBinary;
+
+	if (!pcExpression->IsMemberPointerOperator())
+	{
+		return false;
+	}
+	pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
+	return (pcBinary->meOperator == CT_MemberFunctionPointerIndirection) || !mpcTypeChecker->IsObject(pcBinary->mpcLeft);
 }
 
 

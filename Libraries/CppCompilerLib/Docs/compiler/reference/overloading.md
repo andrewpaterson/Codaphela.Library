@@ -350,6 +350,35 @@ operators only when no operator function takes the operands, so an operator func
 a warning, where C++14 finds it ambiguous with a built-in operator or chooses the built-in operator
 ([Operators](operators.md#operands-of-class-type)).
 
+### What an operator function returns
+
+<!-- tests OverOperatorReturnsReference OverOperatorReturnsReferenceUnary
+OverOperatorReturnsReferenceLogical OverOperatorReturnsReferenceTypes
+OverOperatorReturnsReferenceFunctions OverOperatorReturnsXvalue
+OverOperatorAssignmentReturnsReference OverOperatorArrowStarReturns OverLiteralReturnsReference
+OverOperatorReturnsValueAssignRefused OverOperatorReturnsConstAssignRefused
+OverOperatorPostfixValueAssignRefused -->
+
+An operator function's call is a call, so what it returns by reference is an lvalue ([expr.call]
+p10), of a number or a pointer as of an object: with `int& operator+(int)`, `a + 1 = 5`,
+`(a + 1)++`, `&(a + 1)` and `int& r = a + 1` reach the `int`
+`#!case OverOperatorReturnsReference`.  So do
+
+- a unary one, `-a = 0` and `++-a` `#!case OverOperatorReturnsReferenceUnary`, and `!`, `&` and `&&`
+  `#!case OverOperatorReturnsReferenceLogical`;
+- a `double&` or a `long&` `#!case OverOperatorReturnsReferenceTypes`, and a reference to a function
+  or to a pointer to one, which is called `#!case OverOperatorReturnsReferenceFunctions`;
+- `=`, `+=` and `++` that return a number's reference
+  `#!case OverOperatorAssignmentReturnsReference`;
+- `->*`, `p->*&M::x += 2`; and of one that returns an object, `(p->*&M::x)(3)` calls the object
+  `#!case OverOperatorArrowStarReturns`;
+- a literal operator's, `5_r += 3` `#!case OverLiteralReturnsReference`.
+
+An `int&&` it returns is an xvalue, which an `int&&` binds `#!case OverOperatorReturnsXvalue`.  A
+value it returns is no lvalue, and isn't assigned `#!case OverOperatorReturnsValueAssignRefused`
+`#!case OverOperatorPostfixValueAssignRefused`, nor is a `const int&`
+`#!case OverOperatorReturnsConstAssignRefused`.
+
 ### Initialisation by constructor
 
 <!-- tests OverCtorCopyInitialisationConverting -->
@@ -887,7 +916,8 @@ Unary `&`, `&&` and `||` are on [Operators in expressions](#operators-in-express
 ### Assignment
 
 <!-- tests OverOperatorAssignmentHiddenRefused OverOperatorAssignmentNonMemberRefused
-OverOperatorAssignmentVirtual -->
+OverOperatorAssignmentVirtual OverOperatorCompoundNonMember OverOperatorCompoundMemberOrNot
+OverOperatorEnumCompound OverOperatorEnumCompoundNumber OverOperatorCompoundArgumentRefused -->
 
 An assignment operator is a non-static member function with one parameter ([over.ass] p1):
 `S& operator=(S&, int)` that isn't a member is refused
@@ -897,6 +927,14 @@ with `B::operator=(int)`, `d = 5` of a `D` is refused `#!case OverOperatorAssign
 while `d.B::operator=(5)` works `#!case OverOperatorInherited`.  An assignment operator may be
 virtual (p2), and `*p = 98` through a `B*` calls a derived class's overrider.  An `operator=` may
 return anything: `t = 5` returning an `int` `#!case OverOperatorAssignmentVirtual`.
+
+A compound assignment operator is one of the others, a member or not: `S& operator+=(S&, int)`, a
+template's `operator*=`, and one whose left operand is a number, `int& operator<<=(int&, const S&)`
+`#!case OverOperatorCompoundNonMember`.  The class's own and those that aren't members are
+candidates together `#!case OverOperatorCompoundMemberOrNot`.  An enum's value has them too, `f |= Y`
+by `F& operator|=(F&, F)` `#!case OverOperatorEnumCompound`, or with a number on either side
+`#!case OverOperatorEnumCompoundNumber`.  Where none takes the right operand it is refused
+`#!case OverOperatorCompoundArgumentRefused`.
 
 ### Function call
 
@@ -940,7 +978,8 @@ operator-> does"* `#!case OverOperatorArrowResultRefused`.
 
 ### Increment and decrement
 
-<!-- tests OverOperatorIncrement OverOperatorIncrementLongRefused PostfixOnObjects -->
+<!-- tests OverOperatorIncrement OverOperatorIncrementLongRefused PostfixOnObjects
+OverOperatorEnumIncrement OverOperatorEnumPostfixRefused -->
 
 `operator++` as a member with no parameter, or a function that isn't a member with one, is prefix
 `++`; as a member with one `int` parameter, or a function that isn't a member with a second `int`,
@@ -950,6 +989,10 @@ members, prefix and postfix `--` as functions that aren't, `s.operator++(4)` pas
 `(++s).v` of the returned reference.  A postfix one whose extra parameter isn't an `int`,
 `operator++(long)`, is refused `#!case OverOperatorIncrementLongRefused`.  `s++`, `++s` and `s--`
 each call their own `#!case PostfixOnObjects`.
+
+An enum's value has no built-in `++`, but one that isn't a member may take it, `E& operator++(E&)`
+and `E operator++(E&, int)` `#!case OverOperatorEnumIncrement`; `e++` with only the first is refused
+`#!case OverOperatorEnumPostfixRefused`.
 
 ## Built-in operators as candidates
 

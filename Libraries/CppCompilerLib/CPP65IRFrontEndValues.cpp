@@ -182,13 +182,13 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 	case CPPS_ImplicitArgument:
 		return ImplicitArgument((CCPPSyntaxImplicitArgument*)pcExpression, psValue);
 	case CPPS_LiteralExpression:
-		return mpcUnit->GetDesugarings()->UserLiteralToken(pcExpression) ? LiteralCall(pcExpression, psValue) : (ConstantValue(pcExpression, psValue) || Unsupported(__FILE__, __LINE__));
+		return mpcUnit->GetDesugarings()->UserLiteralToken(pcExpression) ? (LiteralCall(pcExpression, psValue) && ReadReferred(psValue)) : (ConstantValue(pcExpression, psValue) || Unsupported(__FILE__, __LINE__));
 	case CPPS_SizeofExpression:
 	case CPPS_TypeTraitExpression:
 	case CPPS_NoexceptExpression:
 		return ConstantValue(pcExpression, psValue) || Unsupported(__FILE__, __LINE__);
 	case CPPS_StringExpression:
-		return mpcUnit->GetDesugarings()->UserLiteralToken(pcExpression) ? LiteralCall(pcExpression, psValue) : StringLiteral(pcExpression, psValue);
+		return mpcUnit->GetDesugarings()->UserLiteralToken(pcExpression) ? (LiteralCall(pcExpression, psValue) && ReadReferred(psValue)) : StringLiteral(pcExpression, psValue);
 	case CPPS_IdExpression:
 		mpcUnit->GetBinder()->BindName((CCPPSyntaxIdExpression*)pcExpression, &cBound);
 		switch (cBound.meWhat)
@@ -234,9 +234,9 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 		}
 		break;
 	case CPPS_UnaryExpression:
-		return UnaryExpression((CCPPSyntaxUnaryExpression*)pcExpression, psValue);
+		return UnaryExpression((CCPPSyntaxUnaryExpression*)pcExpression, psValue) && ReadReferred(psValue);
 	case CPPS_BinaryExpression:
-		return BinaryExpression((CCPPSyntaxBinaryExpression*)pcExpression, psValue);
+		return BinaryExpression((CCPPSyntaxBinaryExpression*)pcExpression, psValue) && ReadReferred(psValue);
 	case CPPS_ConditionalExpression:
 		return ConditionalExpression((CCPPSyntaxConditionalExpression*)pcExpression, psValue);
 	case CPPS_CallExpression:
@@ -326,6 +326,38 @@ bool CCPP65IRFrontEnd::ReadReferred(SCPP65IRValue* psValue)
 	sPlace.sAddress = psValue->sValue;
 	sPlace.psType = psValue->psType->psBase;
 	return Load(&sPlace, psValue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an expression is a call declared to return a reference, whose
+// place is what it refers to (ReferredPlace).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::ReturnsReference(CCPPSyntax* pcExpression)
+{
+	SCPP65Type*	psType;
+
+	psType = mpcUnit->GetTypeChecker()->DeclaredTypeOf(pcExpression);
+	return psType && psType->IsReference();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The place a call's result, a reference, refers to.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::ReferredPlace(SCPP65IRValue* psReference, SCPP65IRPlace* psPlace)
+{
+	if (!psReference->psType->IsReference())
+	{
+		return Unsupported(__FILE__, __LINE__);
+	}
+	psPlace->sAddress = psReference->sValue;
+	psPlace->psType = psReference->psType->psBase;
+	return true;
 }
 
 
@@ -1315,21 +1347,15 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 
 	case CPPS_UnaryExpression:
 		pcUnary = (CCPPSyntaxUnaryExpression*)pcExpression;
-		if (((pcUnary->meOperator == CT_Increment) || (pcUnary->meOperator == CT_Decrement)) && !pcUnary->mbPostfix && !mpcUnit->GetTypeChecker()->IsObject(pcUnary->mpcOperand))
+		if (((pcUnary->meOperator == CT_Increment) || (pcUnary->meOperator == CT_Decrement)) && !pcUnary->mbPostfix && !mpcUnit->GetTypeChecker()->IsObject(pcUnary->mpcOperand) && !mpcUnit->GetBinder()->HasOperatorFunction(pcUnary))
 		{
 			//++x and --x are x, once it is stepped.  [expr.pre.incr] 1
 			return IncrementExpression(pcUnary, &sAddress, psPlace);
 		}
-		if ((pcUnary->meOperator != CT_Multiply) && !pcUnary->mbPostfix && mpcUnit->GetTypeChecker()->IsObject(pcUnary->mpcOperand) && mpcUnit->GetTypeChecker()->DeclaredTypeOf(pcExpression) && mpcUnit->GetTypeChecker()->DeclaredTypeOf(pcExpression)->IsReference())
+		if ((pcUnary->meOperator != CT_Multiply) && ReturnsReference(pcUnary))
 		{
-			//++object, -object ... whose operator returns a reference (S& operator++()): what it refers to.
-			if (!OperatorExpression(pcUnary->meOperator, pcUnary->mpcOperand, NULL, &sAddress))
-			{
-				return false;
-			}
-			psPlace->sAddress = sAddress.sValue;
-			psPlace->psType = sAddress.psType->WithoutReference();
-			return sAddress.psType->IsReference() || Unsupported(__FILE__, __LINE__);
+			//++object, -object ... whose operator returns a reference (S& operator++()).
+			return UnaryExpression(pcUnary, &sAddress) && ReferredPlace(&sAddress, psPlace);
 		}
 		if (pcUnary->meOperator != CT_Multiply)
 		{
@@ -1457,7 +1483,7 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 		return true;
 
 	case CPPS_BinaryExpression:
-		if (pcExpression->IsMemberPointerOperator())
+		if (mpcUnit->GetBinder()->IsMemberPointerAccess(pcExpression))
 		{
 			return MemberPointerPlace((CCPPSyntaxBinaryExpression*)pcExpression, psPlace);
 		}
@@ -1471,10 +1497,16 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 
 		//(x = y) and (x op= y) of a scalar are x's place after the assignment.
 		psType = mpcUnit->GetTypeChecker()->TypeOf(((CCPPSyntaxBinaryExpression*)pcExpression)->mpcLeft);
-		if (IsCPPAssignment(((CCPPSyntaxBinaryExpression*)pcExpression)->meOperator) && psType && !psType->IsClass() &&
-			!(psType->IsReference() && psType->psBase->IsClass()))
+		if (IsCPPAssignment(pcBinary->meOperator) && psType && !psType->IsClass() && !(psType->IsReference() && psType->psBase->IsClass()) &&
+			!mpcUnit->GetBinder()->HasOperatorFunction(pcBinary))
 		{
-			return Assignment((CCPPSyntaxBinaryExpression*)pcExpression, &sAddress, psPlace);
+			return Assignment(pcBinary, &sAddress, psPlace);
+		}
+
+		//An operator function's reference to what is no object.
+		if (ReturnsReference(pcBinary) && !mpcUnit->GetTypeChecker()->IsObject(pcBinary))
+		{
+			return BinaryExpression(pcBinary, &sAddress) && ReferredPlace(&sAddress, psPlace);
 		}
 
 		//An operator function's object (a temporary it made, or the object it refers to).

@@ -494,9 +494,10 @@ protected:
 	bool			Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue);
 	bool			ValueFor(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP65IRValue* psValue, bool bExplicit = false);
 	bool			ContextualValue(CCPPSyntax* pcExpression, ECPPContextualTypes eWanted, SCPP65IRValue* psValue);
-	bool			HasOperatorFunction(CCPPSyntaxBinaryExpression* pcBinary);
 	bool			Operands(CCPPSyntaxBinaryExpression* pcBinary, SCPP65IRValue* psLeft, SCPP65IRValue* psRight);
 	bool			ReadReferred(SCPP65IRValue* psValue);
+	bool			ReturnsReference(CCPPSyntax* pcExpression);
+	bool			ReferredPlace(SCPP65IRValue* psReference, SCPP65IRPlace* psPlace);
 	bool			Load(SCPP65IRPlace* psPlace, SCPP65IRValue* psValue);
 	void			Store(SCPP65IRPlace* psPlace, SCPP65IRValue* psValue);
 	SIRReference	BitFieldValue(SCPP65Type* psType, int iOffset, int iWidth, SIRReference sUnit);

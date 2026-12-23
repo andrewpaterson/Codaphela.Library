@@ -302,6 +302,8 @@ public:
 	bool					IsUncapturedConstant(CCPPSyntax* pcExpression);
 	bool					IsOverloadedComma(CCPPSyntaxBinaryExpression* pcBinary);
 	bool					IsOverloadedAddress(CCPPSyntaxUnaryExpression* pcAddress);
+	bool					HasOperatorFunction(CCPPSyntax* pcExpression);
+	bool					IsMemberPointerAccess(CCPPSyntax* pcExpression);
 	bool					IsOperatorOperand(CCPPSyntax* pcExpression, ECppTokens eOperator);
 	bool					IsNamed(int64 lliName, const char* szName);
 	bool					IsStdName(int64 lliName, CCPPScope* pcScope, const char* szName);
