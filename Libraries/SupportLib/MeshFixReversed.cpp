@@ -176,33 +176,18 @@ Ptr<CMesh> CMeshFixReversed::Fix(ELifetime eLifetime, CMesh* pcMesh)
 	CArrayInt		aiFaceCorners;
 	CArrayInt		aiFaceOrder;
 	Ptr<CMesh>		pOutput;
-	int*			piCorners;
 	int				iNumFaces;
 	int				iFace;
-	int				iSecond;
-	int				iThird;
+	bool			bReversed;
 
 	aiFaceCorners.Init();
 	aiFaceOrder.Init();
 	iNumFaces = pcMesh->NumFaces();
 	for (iFace = 0; iFace < iNumFaces; iFace++)
 	{
-		iSecond = 1;
-		iThird = 2;
-		if (IsReversed(pcMesh, iFace))
-		{
-			iSecond = 2;
-			iThird = 1;
-			muiNumFixed++;
-		}
-
-		piCorners = pcMesh->GetFaceCorners(iFace);
-		aiFaceCorners.Add(piCorners[0]);
-		aiFaceCorners.Add(piCorners[iSecond]);
-		aiFaceCorners.Add(piCorners[iThird]);
-		aiFaceOrder.Add(0);
-		aiFaceOrder.Add(iSecond);
-		aiFaceOrder.Add(iThird);
+		bReversed = IsReversed(pcMesh, iFace);
+		muiNumFixed += bReversed ? 1 : 0;
+		AddMeshRebuildFace(&aiFaceCorners, &aiFaceOrder, pcMesh->GetFaceCorners(iFace), bReversed);
 	}
 
 	sRebuild.Init(pcMesh->GetPosition(0), pcMesh->NumCorners(), aiFaceCorners.GetData());

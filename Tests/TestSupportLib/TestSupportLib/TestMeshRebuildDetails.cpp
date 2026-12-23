@@ -34,20 +34,13 @@ public:
 		CArrayInt		aiFaceCorners;
 		CArrayInt		aiFaceOrder;
 		Ptr<CMesh>		pOutput;
-		int*			piCorners;
 		int				iFace;
 
 		aiFaceCorners.Init();
 		aiFaceOrder.Init();
 		for (iFace = 0; iFace < pMesh->NumFaces(); iFace++)
 		{
-			piCorners = pMesh->GetFaceCorners(iFace);
-			aiFaceCorners.Add(piCorners[0]);
-			aiFaceCorners.Add(piCorners[2]);
-			aiFaceCorners.Add(piCorners[1]);
-			aiFaceOrder.Add(0);
-			aiFaceOrder.Add(2);
-			aiFaceOrder.Add(1);
+			AddMeshRebuildFace(&aiFaceCorners, &aiFaceOrder, pMesh->GetFaceCorners(iFace), true);
 		}
 		sRebuild.Init(pMesh->GetPosition(0), pMesh->NumCorners(), aiFaceCorners.GetData());
 		sRebuild.paiFaceOrder = aiFaceOrder.GetData();

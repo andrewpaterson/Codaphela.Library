@@ -46,6 +46,10 @@ struct SMeshRebuild
 };
 
 
+//The next old face's paiFaceCorners and paiFaceOrder, whose corners are piCorners: as it is, or the other way round.
+void	AddMeshRebuildFace(CArrayInt* paiFaceCorners, CArrayInt* paiFaceOrder, int* piCorners, bool bTurned);
+
+
 #define MESH_MODIFIER_DEGREES	(180.0 / 3.14159265358979323846)	//Radians to degrees, for a parameter that is an angle a modifier keeps in radians.
 
 

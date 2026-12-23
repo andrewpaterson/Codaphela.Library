@@ -232,6 +232,22 @@ void SMeshRebuild::Init(SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceC
 }
 
 
+void AddMeshRebuildFace(CArrayInt* paiFaceCorners, CArrayInt* paiFaceOrder, int* piCorners, bool bTurned)
+{
+	int		iSecond;
+	int		iThird;
+
+	iSecond = bTurned ? 2 : 1;
+	iThird = bTurned ? 1 : 2;
+	paiFaceCorners->Add(piCorners[0]);
+	paiFaceCorners->Add(piCorners[iSecond]);
+	paiFaceCorners->Add(piCorners[iThird]);
+	paiFaceOrder->Add(0);
+	paiFaceOrder->Add(iSecond);
+	paiFaceOrder->Add(iThird);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //

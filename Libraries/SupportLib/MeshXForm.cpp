@@ -253,7 +253,6 @@ Ptr<CMesh> CMeshXForm::ModifyMirrored(ELifetime eLifetime, CMesh* pcMesh, SFloat
 	CArrayLargeFloat32Vec3	asMovedNormals;
 	CArrayInt				aiFaceCorners;
 	CArrayInt				aiFaceOrder;
-	int*					piCorners;
 	int						i;
 	lsize					u;
 
@@ -261,13 +260,7 @@ Ptr<CMesh> CMeshXForm::ModifyMirrored(ELifetime eLifetime, CMesh* pcMesh, SFloat
 	aiFaceOrder.Init();
 	for (i = 0; i < pcMesh->NumFaces(); i++)
 	{
-		piCorners = pcMesh->GetFaceCorners(i);
-		aiFaceCorners.Add(piCorners[0]);
-		aiFaceCorners.Add(piCorners[2]);
-		aiFaceCorners.Add(piCorners[1]);
-		aiFaceOrder.Add(0);
-		aiFaceOrder.Add(2);
-		aiFaceOrder.Add(1);
+		AddMeshRebuildFace(&aiFaceCorners, &aiFaceOrder, pcMesh->GetFaceCorners(i), true);
 	}
 	asMovedNormals.Init();
 	for (u = 0; u < pcMesh->mcNormals.mcNormals.NumElements(); u++)
