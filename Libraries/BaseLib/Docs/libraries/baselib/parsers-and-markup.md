@@ -50,6 +50,10 @@ and stays where the parse got to.
 - Searches forward for a word or a run of characters, and for the start or end of the line
   ([`CTextParser::FindExactIdentifier`], [`CTextParser::FindEndOfLine`]).
 
+[`CTextParser::GetIdentifier`] and [`CTextParser::GetString`] write into memory of the caller's and aren't told how
+much there is.  They are called twice: first with [`NULL`] for the memory, which only measures, and then with
+memory of that length.  The XML, JSON and type parsers do.
+
 A parser made without a config reads as C++ is written: `/* */` and `//` comments are white space, a string is in
 double quotes with C's escapes, and an identifier is letters, digits and underscores
 ([`CPPWhitespace.h`], [`CPPString.h`], [`CPPIdentifier.h`]).  [`EscapeCodes.h`] has both directions of an escape:
@@ -137,6 +141,8 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
 
 - [`CTypeParser::ParseBool`] reads the words the wrong way round: `true` gives false and `false` gives true.  `1`
   and `0` are read rightly.  A text that is none of the four returns [`TRIERROR`], not [`TRIFALSE`].
+- A caller that gives [`CTextParser::GetIdentifier`] or [`CTextParser::GetString`] an array of a fixed size has it
+  written past by a longer identifier or string.  [`CPropertiesFile::Read`] does ([Files](files.md#not-done)).
 - The XML prolog's encoding is read and kept, and nothing reads it back: [`CXMLProlog`] has no function that
   returns it, and the document's bytes are parsed as they are whichever of the four it names.
 - [`CXMLFile`] opens the file an external entity names without checking the name.  A name with `..` in it leads out

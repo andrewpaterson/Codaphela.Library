@@ -201,5 +201,11 @@ neighbours.
   it reads.
 - A [`CChunkFileFile`] seeks only when it is reading, and only from the chunk's start.
 - No hash is checked on reading.
+- [`CChunkFile::ReadChunkEnd`] leaves the file's position wrong: 48 bytes short of the data's end for a chunk
+  with no chunks in it, and 4 bytes past the index's end for one with chunks.  Seen in a test.
+- [`CChunkFile::SeekStart`] opens the file's own chunk again without closing the one open, so each call leaves the
+  stack of open chunks one deeper.
+- [`CChunkFile::WriteClose`] with a chunk still open closes the file without its names, and the file can't be read
+  back.  [`CChunkFile::ReadOpen`] that fails leaves the file open: [`CChunkFile::ReadClose`] is still needed.
 - A [`CFileSystem`] doesn't see files made or deleted after it was initialised.
 - Nothing uses a [`CFiles`] but its tests.  StandardLib's [`CObjectsSource`] has one as a member and never calls it.

@@ -155,7 +155,7 @@ These read a file into memory in one go, or work on two files from start to end.
 | [`CTextFile`] | A text file read whole into a [`CLargeChars`], or a text written as a file, replacing what was there.  [`CTextFile::PassifyNewlines`] takes every `\r` out of the text, which the text parser needs. |
 | [`CNaiveFile`] | A file read whole into memory from `#!text malloc`, as bytes.  [`CompareFileToMemory`] reads a file with one and compares it with a block of memory. |
 | [`CFileUtil::ReadAll`] | The same in one call: the file's bytes in memory the caller frees. |
-| [`CFileCopier`] | Copies one file to another, 1MB at a time.  The destination is replaced, and both files are killed when it is done. |
+| [`CFileCopier`] | Copies one file to another, 1MB at a time.  The destination is replaced.  Both files are closed when it is done, and one that a helper made for the copy is freed. |
 | [`CFileCompare`], [`MemCompare`] | Compares two files, or a file and a block of memory, and says how they differ in two strings, one for each side. |
 
 [`CFileUtil::Copy`] copies a file by name with a [`CFileCopier`], and deletes the destination if the copy fails, so
@@ -186,6 +186,8 @@ A [`CPropertiesFile`] is lines of `name = value`, kept in a [`CMapStringString`]
 value is the rest of the line.  A name with no `=` is a property whose value is empty, and is written back as the
 name alone.  [`CPropertiesFile::Write`] writes the properties in the map's order, which is sorted by name.
 
+The reader is safe only on a file this class wrote: see Not done.
+
 ### Intel HEX
 
 [`CIntelHex`] reads an Intel HEX file into segments ([`SIntelHexSegment`]), each a run of bytes at addresses that
@@ -194,8 +196,8 @@ follow one another.
 - It reads data records, the end of file record, and the extended segment and extended linear address records.
   The two kinds of start address record are ignored.
 - The segments are kept in address order and joined where they touch.
-- A byte given twice, a bad checksum, bad hex or a missing end record is an error, and
-  [`CIntelHex::GetError`] says which line.
+- A byte given twice, a bad checksum, bad hex or a missing end record is an error.  [`CIntelHex::GetError`] says
+  what, with the line for a bad record and the address for a byte given twice.
 - [`CIntelHex::Fill`] copies a range of addresses out, with a fill byte where the file has none.
 
 [`CIntelHex::WriteFile`] writes a block of memory as a file, 32 bytes a record.  A record whose bytes are all the
@@ -306,4 +308,25 @@ neighbours.
 - [`CDebugOutputFile::Write`] passes its buffer on as a zero terminated string whatever size it was given.
 - The directory watcher isn't built for the HCP65: [`DirectoryWatcher.cpp`] compiles to nothing there.  Its
   header says its Init returns false on the HCP65, but no such Init exists.
+- [`CPropertiesFile::Read`] never returns for two kinds of file: one whose last line has a value and no newline
+  after it, and one with a line that starts with neither a name nor `=`, such as a comment.  Both were seen in a
+  test.  It also reads each name into 1,024 bytes on the stack without a limit, so a longer name writes past
+  them, which is read from the code.  A properties file from a source that isn't trusted shouldn't be read.
+- The finders match an extension as the start of the file's: [`CFileUtil::FindFilesWithExtension`] asked for `c`
+  finds `one.c` and `two.cpp`, and asked for an empty extension finds every file.  Seen in a test.
+- [`CFileUtil::CollapsePath`] is wrong for a path that climbs above where it starts: `../a` becomes an empty path
+  and `a/../../b/c` becomes `c`.  Seen in a test.
+- [`CFileUtil::Touch`] empties a file that exists, and [`CFileUtil::Copy`] of a file onto itself empties it and
+  returns true.  Seen in a test.
+- [`CFileUtil::MakeDirs`] told not to remove first stops at the first folder that is already there, returns false
+  and makes none of those after it.
+- [`CMemoryFile::Truncate`] returns the count the array had, as a bool, and doesn't move the position, so the next
+  read or write can be past the end.
+- A read or write of no bytes fails on a [`CDiskFile`] and succeeds on a [`CMemoryFile`].  [`CNaiveFile::Write`],
+  [`CTextFile::Write`] and [`CPropertiesFile::Write`] given nothing to write return false, having made the file.
+- On Windows a [`CDiskFile`] seeks, tells, truncates and sizes with 32 bit offsets, so a file past 4 GB goes wrong.
+  This is read from the code, and wasn't run.
+- If the directory watcher's wait on the operating system fails, its thread ends.
+  [`CDirectoryWatcher::IsRunning`] still says true and what is asked of it afterwards is never done.  On Linux a
+  watched folder that is itself deleted isn't told.  Both are read from the code.
 - No file of the chain compresses or encrypts what passes through it.
