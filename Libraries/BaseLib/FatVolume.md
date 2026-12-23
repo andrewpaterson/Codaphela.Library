@@ -281,10 +281,7 @@ overload with psEntry cuts the path at its last backslash, looks the parent up, 
 with the directory attribute (CreateFATEntry), which also takes a cluster for the directory and writes its `.` and
 `..` entries.  It fills psEntry in with the new entry.
 
-This is a bug: the overload with psEntry looks for the last backslash from the path's end backwards without
-stopping at its start, so a path with no backslash in it has memory before it read.
-
-- `szDirectory`: the directory's path, as `\Games\Mod`.
+- `szDirectory`: the directory's path, as `\Games\Mod`.  Its first backslash can be left out.
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] for an empty path, one longer than [`FAT_MAX_PATH`], one that
   ends in a backslash or a name FAT doesn't take; [`FAT_FILENAME_ALREADY_EXISTS`] if a directory or a file has the
   name; [`FAT_DIRECTORY_DOES_NOT_EXIST`] if the parent isn't there; otherwise what looking up or writing the entry
@@ -302,12 +299,11 @@ It has these faults:
 - A directory moved to another parent keeps its old `..` entry, which still names the old parent.
 - This is a bug: it doesn't check that the new path's directory was found.  If it wasn't, the new entry is
   written from a parent entry that was never filled in.
-- This is a bug: a new name with no backslash in it loses its first character.
 - It doesn't know which files are open: an open file keeps writing its size and dates into the original entry's
   place.
 
 - `szOriginalFilename`: the path of the file or directory as it is.
-- `szNewFilename`: the path it is to have.
+- `szNewFilename`: the path it is to have.  In both, the first backslash can be left out.
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] if either path is empty or longer than [`FAT_MAX_PATH`];
   [`FAT_FILENAME_ALREADY_EXISTS`] if something has the new path;
   [`FAT_FILE_NOT_FOUND`] if nothing has the original; otherwise what writing the entries returned.

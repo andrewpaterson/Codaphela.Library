@@ -1103,6 +1103,66 @@ void TestFatPathLengths(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A path with no backslash in it names something in the root directory, whatever is in memory before it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatPathWithoutBackslash(void)
+{
+	CFatTestDrive		cDrive;
+	CFatVolume			cVolume;
+	SFatDirectoryEntry	sEntry;
+	char				szMemory[20];
+	char				szPart[20];
+	const char*			szName;
+	uint8				auiData[100];
+
+	ParsePathAndFilename("Name.txt", szPart, &szName);
+	AssertString("", szPart);
+	AssertString("Name.txt", szName);
+	ParsePathAndFilename("\\Name.txt", szPart, &szName);
+	AssertString("", szPart);
+	AssertString("Name.txt", szName);
+	ParsePathAndFilename("\\Dir\\Sub\\Name.txt", szPart, &szName);
+	AssertString("\\Dir\\Sub", szPart);
+	AssertString("Name.txt", szName);
+	ParsePathAndFilename("Dir\\N", szPart, &szName);
+	AssertString("Dir", szPart);
+	AssertString("N", szName);
+	ParsePathAndFilename("Dir\\", szPart, &szName);
+	AssertString("Dir", szPart);
+	AssertString("", szName);
+	strcpy(szMemory, "\\X");
+	ParsePathAndFilename(&szMemory[2], szPart, &szName);
+	AssertString("", szPart);
+	AssertPointer(&szMemory[2], (void*)szName);
+
+	FatBugVolume(&cDrive, &cVolume, 1);
+	FatBugFill(auiData, 100, 17);
+	FatBugCreate(&cVolume, "\\Short.txt", auiData, 100);
+
+	AssertInt(FAT_SUCCESS, cVolume.Rename("Short.txt", "Renamed longer.txt"));
+	FatBugCheckFile(&cVolume, "\\Renamed longer.txt", auiData, 100);
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Short.txt", &sEntry));
+	AssertInt('\0', sEntry.szName[0]);
+	AssertInt(FAT_SUCCESS, cVolume.Delete("Renamed longer.txt"));
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Renamed longer.txt", &sEntry));
+	AssertInt('\0', sEntry.szName[0]);
+
+	strcpy(szMemory, "\\XPlain Folder");
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory(&szMemory[2]));
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Plain Folder", &sEntry));
+	AssertTrue(sEntry.szName[0] != '\0');
+	AssertTrue((sEntry.uiAttributes & FAT_ATTR_DIRECTORY) != 0);
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("Plain Folder\\Inner"));
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Plain Folder\\Inner", &sEntry));
+	AssertTrue((sEntry.uiAttributes & FAT_ATTR_DIRECTORY) != 0);
+	AssertInt(FAT_INVALID_FILENAME, cVolume.CreateDirectory("Ends\\"));
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A file made with the longest name, which the file keeps with its end.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1159,6 +1219,7 @@ void TestFat32Bugs(void)
 	TestFatMountSectorSizePowerOfTwo();
 	TestFatBugLongNameSequenceTooHigh();
 	TestFatPathLengths();
+	TestFatPathWithoutBackslash();
 	TestFatLongestNameKept();
 
 	TestStatistics();

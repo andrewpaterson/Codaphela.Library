@@ -215,8 +215,8 @@ bytes an entry holds, padded with spaces and with no full stop: `SONG    MOD`.
 | [`ConstructFatLongFileNameFromShortName`] | The same in 16 bit characters, with the name, the extension or both in lower case if asked. |
 | [`CompareFatShortName`], [`CompareFatLongName`] | Say whether two raw short names are the same bytes, and whether two long names are the same whatever the case.  Both are true for a match, and neither gives an order. |
 | [`MatchesFatFileName`] | Compares one part of a path with an entry's long and short names. |
-| [`StepPathOverSlash`], [`StepPathToSlash`] | Step past a backslash if there is one, and back to the last backslash before a place.  The second has no limit, so its path must have a backslash. |
-| [`ParsePathAndFilename`] | Splits a path at its last backslash: `\dir\f.txt` into `\dir` and `f.txt`. |
+| [`StepPathOverSlash`] | Steps past a backslash if there is one. |
+| [`ParsePathAndFilename`] | Splits a path at its last backslash: `\dir\f.txt` into `\dir` and `f.txt`.  A path with no backslash is all file name. |
 
 ## Files
 
@@ -405,7 +405,6 @@ These are faults.  Each was seen in a test program on a memory drive, in a debug
 - A volume with 64 KB clusters mounts, and writes to it fail: an offset in a cluster is kept as 16 bits.
 - [`FatCodeToString`] names every error as the one after it.
 - [`CFatVolume::GetLabel`] gives ten of the label's eleven characters.
-- A new name given to [`CFatVolume::Rename`] with no backslash in it loses its first character.
 - A name with a byte of 0x80 or more is refused where `char` is signed.
 - [`PrintBiosParameterBlock`] has an empty body, so it prints nothing.
 
@@ -416,8 +415,6 @@ Read from the code, not tested:
   mounted either.
 - [`PrintInterestingFATClusters`] never shows the last sector of the FAT.  It prints a sector when it reaches the
   next.
-- [`CFatVolume::CreateDirectory`] looks back from the path's end for a backslash and doesn't stop at its start, so
-  a path with no backslash in it is read before its first character.
 - [`CFatClusterCache::Read`] doesn't look at whether the drive read its sectors, so a read that failed returns what
   the buffer held.
 - [`CFatFile::Truncate`] and [`CFatFile::AllocateClusters`] mark the file busy and leave it so on some of their

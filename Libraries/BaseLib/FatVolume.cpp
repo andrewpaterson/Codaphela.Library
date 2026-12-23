@@ -2947,29 +2947,16 @@ FAT_WRITE_ENTRY EFatCode CFatVolume::CreateFATEntry(SFatRawDirectoryEntry* psPar
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatVolume::CreateDirectory(const char* szDirectory, SFatDirectoryEntry* psEntry) noexcept
 {
-	size				uiPathLength;
-	const char*			szPathScanner;
+	const char*			szNamePart;
 	char				szFilePath[FAT_MAX_PATH + 1];
 	SFatDirectoryEntry	sParentEntry;
 	EFatCode			eResult;
 
-	uiPathLength = StrLen(szDirectory);
-
-	szPathScanner = szDirectory + (uiPathLength - 0x1);
-
-	if (szPathScanner[0] == '\\')
+	ParsePathAndFilename(szDirectory, szFilePath, &szNamePart);
+	if (szNamePart[0] == '\0')
 	{
 		return FAT_INVALID_FILENAME;
 	}
-
-	szPathScanner = StepPathToSlash(szPathScanner);
-
-	uiPathLength = (size)(szPathScanner - szDirectory);
-
-	memcpy(szFilePath, szDirectory, uiPathLength);
-
-	szFilePath[uiPathLength] = '\0';
-	szPathScanner++;
 
 	eResult = GetFileEntry(szFilePath, &sParentEntry);
 	RETURN_ON_FAT_FAILURE(eResult);
@@ -2979,7 +2966,7 @@ EFatCode CFatVolume::CreateDirectory(const char* szDirectory, SFatDirectoryEntry
 		return FAT_DIRECTORY_DOES_NOT_EXIST;
 	}
 
-	eResult = CreateFATEntry(&sParentEntry.sRaw, szPathScanner, FAT_ATTR_DIRECTORY, 0, psEntry);
+	eResult = CreateFATEntry(&sParentEntry.sRaw, szNamePart, FAT_ATTR_DIRECTORY, 0, psEntry);
 	return eResult;
 }
 

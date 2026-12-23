@@ -460,17 +460,6 @@ const char* StepPathOverSlash(const char* szPathName) noexcept
 //
 //
 //////////////////////////////////////////////////////////////////////////
-const char* StepPathToSlash(const char* szPathName) noexcept
-{
-	while (*(--szPathName) != '\\');
-	return szPathName;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CopyLongFilenameIntoString(char* szDestination, uint16* auiSource) noexcept
 {
 	size	uiIndex;
@@ -593,20 +582,24 @@ void GenerateShortNameWithSuffix(uint16 uiNameSuffix, uint8* szShortName) noexce
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The path up to its last backslash, and the file name after it.  With no backslash it is all file name.
 //
 //////////////////////////////////////////////////////////////////////////
 void ParsePathAndFilename(const char* szPath, char* szPathPart, const char** pszFilenamePart) noexcept
 {
-	*pszFilenamePart = szPath + strlen(szPath);
+	size	uiFilename;
+	size	uiLength;
 
-	while (*--(*pszFilenamePart) != '\\' && (*pszFilenamePart) != szPath);
-
-	while (szPath != *pszFilenamePart)
+	uiFilename = strlen(szPath);
+	while ((uiFilename > 0) && (szPath[uiFilename - 1] != '\\'))
 	{
-		*szPathPart++ = *szPath++;
+		uiFilename--;
 	}
-	*szPathPart = 0;
-	(*pszFilenamePart)++;
+
+	uiLength = (uiFilename > 0) ? uiFilename - 1 : 0;
+	memcpy(szPathPart, szPath, uiLength);
+	szPathPart[uiLength] = '\0';
+	*pszFilenamePart = &szPath[uiFilename];
 }
 
 #endif // __W65C816_ASSEMBLY__

@@ -13,7 +13,6 @@ void ConvertFATShortInternalNameInto8Dot3Format(uint8* puiDest, const uint8* pui
 EFatCode MatchesFatFileName(bool* pbMatch, bool* pbUsingLFN, char* szConstructedShortFileName, uint16* puiTargetFileLongName, char* szCurrentLevelPath, uint16* auiLongFilename, uint8* auiShortName) noexcept;
 void ConstructFatLongFileNameFromShortName(uint16* auiLongFilename, char* szShortName, bool bLowercaseBase, bool bLowercaseExtension) noexcept;
 const char* StepPathOverSlash(const char* szPathName) noexcept;
-const char* StepPathToSlash(const char* szPathName) noexcept;
 void CopyLongFilenameIntoString(char* szDestination, uint16* auiSource) noexcept;
 bool IsIllegalFilenameCharacter(char c) noexcept;
 bool IsIllegalFilename(const char* szName, uint16 uiLength) noexcept;

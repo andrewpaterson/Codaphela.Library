@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A1, A3 to A6, A8 and A12 fixed; stage 1 (security) being built
-Next: stage 1: A7, A9, A10, A11, D18, in that order
+Status: in progress 2026-12-23 — A1, A3 to A8 and A12 fixed; stage 1 (security) being built
+Next: stage 1: A9, A10, A11, D18, in that order
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -93,8 +93,9 @@ A. Security: memory overrun by a file, a name or a path
 - A6 Done.  CFatVolume::Rename and Delete copied paths into 256 and 260 bytes unchecked, over the stack [test].  They
   and RemoveDirectory refuse a path that is empty or longer than FAT_MAX_PATH.  A path's part of 261 characters and a
   made file's name of 255 no longer overrun by a byte [test], in the assembly too.
-- A7 CFatVolume::CreateDirectory: a path with no backslash is read before its start [read].  Fix: stop at the start.
-  ParsePathAndFilename drops the first character of such a name, and gets the same fix.
+- A7 Done.  CFatVolume::CreateDirectory read a path with no backslash from before its start [test], and
+  ParsePathAndFilename, which Rename and Delete use, dropped the first character of such a name [test].  Such a name
+  is now one in the root directory, in the assembly too.
 - A8 Done (844497d2e).  CIndexTreeFile::ParentPut and CIndexTreeWriter: kept a data size in 8 bits, so 256 bytes or
   more overran the node [test].
 - A9 CListenSocket::Init(int): listens on every network address.  Nothing found calls it, and Init(address, port) is

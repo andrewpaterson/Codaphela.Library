@@ -803,26 +803,6 @@ StepOverReturn:
 		jmp Leave
 
 
-; const char* StepPathToSlash(const char* szPathName): back to the \ before it.
-		.global _StepPathToSlash__FPKc
-_StepPathToSlash__FPKc:
-		.width (A, X), 16
-		jsr Enter
-StepToBack:
-		lda [D + F_ARGUMENT]
-		bne StepToLow
-		dec [D + F_ARGUMENT + 2]
-StepToLow:
-		dec [D + F_ARGUMENT]
-		lda [[D + F_ARGUMENT]:24]
-		and 0xFF
-		cmp BACKSLASH
-		bne StepToBack
-		lda [D + F_ARGUMENT]
-		ldx [D + F_ARGUMENT + 2]
-		jmp Leave
-
-
 ; void CopyLongFilenameIntoString(char* szDestination, uint16* auiSource): each character's low byte, if neither is
 ; empty.
 CO_DEST			= F_ARGUMENT
@@ -1000,7 +980,7 @@ GeneratePut:
 
 
 ; void ParsePathAndFilename(const char* szPath, char* szPathPart, const char** pszFilenamePart): the path up to the
-; last \ (or the start) copied, and the file name after it.
+; last \ copied, and the file name after it.  With no \ it is all file name.
 PP_PATH			= F_ARGUMENT
 PP_PART			= F_ARGUMENT + 4
 PP_FILENAME		= F_ARGUMENT + 8
@@ -1012,36 +992,23 @@ _ParsePathAndFilename__FPKcPcPPKc:
 		ldx F_STRING
 		jsr Copy32
 		jsr StringLength
-		clc
-		adc [D + PP_PATH]
-		sta [D + F_WORK]
-		lda [D + PP_PATH + 2]
-		adc 0
-		sta [D + F_WORK + 2]
-ParsePathBack:
-		lda [D + F_WORK]
-		bne ParsePathLow
-		dec [D + F_WORK + 2]
-ParsePathLow:
-		dec [D + F_WORK]
-		lda [[D + F_WORK]:24]
-		and 0xFF
-		cmp BACKSLASH
-		beq ParsePathFound
-		lda [D + F_WORK]
-		cmp [D + PP_PATH]
-		bne ParsePathBack
-		lda [D + F_WORK + 2]
-		cmp [D + PP_PATH + 2]
-		bne ParsePathBack
-ParsePathFound:
-		; The path part: szPath up to the \.
-		lda [D + F_WORK]
-		sec
-		sbc [D + PP_PATH]
-		sta [D + F_LENGTH]
-		ldy 0
+		tay
+		stz [D + F_LENGTH]
 		sep m
+ParsePathBack:
+		cpy 0
+		beq ParsePathFound
+		dey
+		lda [[D + PP_PATH]:24 + Y]
+		cmp BACKSLASH
+		bne ParsePathBack
+		; The path part: szPath up to the \.
+		sty [D + F_LENGTH]
+		iny
+ParsePathFound:
+		; Y is where the file name is in szPath.
+		sty [D + F_WORK]
+		ldy 0
 ParsePathCopy:
 		cpy [D + F_LENGTH]
 		beq ParsePathCopied
@@ -1055,9 +1022,9 @@ ParsePathCopied:
 		rep m
 		lda [D + F_WORK]
 		clc
-		adc 1
+		adc [D + PP_PATH]
 		sta [[D + PP_FILENAME]:24]
-		lda [D + F_WORK + 2]
+		lda [D + PP_PATH + 2]
 		adc 0
 		ldy 2
 		sta [[D + PP_FILENAME]:24 + Y]
@@ -1071,7 +1038,7 @@ ParsePathCopied:
 ; entries are unchanged.
 
 		.global _GetFatLongNameForEntry__FPjPc.ax, _CompareFatShortName__FPcPc.ax, _CompareFatLongName__FPjPj.ax, _MatchesFatFileName__FPbPbPcPjPcPjPh.ax, _GetFatShortNameForEntry__FPcPKcb.axssy, _ConvertFATShortInternalNameInto8Dot3Format__FPhPKh.ax
-		.global _ConstructFatLongFileNameFromShortName__FPjPcbb.axssy, _StepPathOverSlash__FPKc.ax, _StepPathToSlash__FPKc.ax, _CopyLongFilenameIntoString__FPcPj.ax, _IsIllegalFilenameCharacter__Fc.a, _IsIllegalFilename__FPKcj.axy
+		.global _ConstructFatLongFileNameFromShortName__FPjPcbb.axssy, _StepPathOverSlash__FPKc.ax, _CopyLongFilenameIntoString__FPcPj.ax, _IsIllegalFilenameCharacter__Fc.a, _IsIllegalFilename__FPKcj.axy
 		.global _GenerateShortNameWithSuffix__FjPh.axy, _ParsePathAndFilename__FPKcPcPPKc.ax
 
 _GetFatLongNameForEntry__FPjPc.ax:
@@ -1114,11 +1081,6 @@ _ConstructFatLongFileNameFromShortName__FPjPcbb.axssy:
 _StepPathOverSlash__FPKc.ax:
 		.width (A, X), 16
 		ldy _StepPathOverSlash__FPKc & 0xFFFF
-		brl RegisterEntry_ax_0
-
-_StepPathToSlash__FPKc.ax:
-		.width (A, X), 16
-		ldy _StepPathToSlash__FPKc & 0xFFFF
 		brl RegisterEntry_ax_0
 
 _CopyLongFilenameIntoString__FPcPj.ax:
