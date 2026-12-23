@@ -13,7 +13,7 @@ instruction level one, which does the same an instruction at a time and is what 
 How to run a program on the 65C64's simulators, and their memory and devices, is on the user page, [65C64
 Emulator](../../65c64/emulator.md); what the 65C64's instructions do is in the [65C64](../../65c64/index.md) pages.
 
-## The cycle level simulators
+## Cycle level simulators
 
 All three are built the same way, the W65C816S's first.  An instruction is a list of bus cycles; a bus cycle is a
 list of address offsets, which add up to the address it puts on the bus, and a list of operations.  An operation
@@ -35,7 +35,7 @@ or on analog ports as a chip in a circuit ([Logic Simulation](logic.md#processor
 A processor's state between clock edges is plain data ([`S65C64CoreState`], [`SW65CCoreState`]), so a running chip
 can be saved and loaded: the instruction and bus cycle aren't kept; they follow from the opcode and the cycle.
 
-## The 65C64
+## 65C64
 
 [`C65C64`] is the reference for what the 65C64 does.  It follows the structure of the W65C816S simulator but shares
 none of its processor code.  Its data bus is 16 bits and its address bus 32.  Its classes were prefixed
@@ -78,7 +78,7 @@ and so are the hardware register instructions.  Where the spreadsheet and the si
 simulated, the sheet was changed to match the simulator: the Block Move sheet was rewritten from it and its examples
 run in `Test65C64BlockMoveSheet` with the sheet's cycle counts.
 
-## The instruction level simulators
+## Instruction level simulators
 
 [`CFast65C64`] and [`CFastW65C816`] do what the cycle level simulators do an instruction at a time, without pins, bus
 cycles or a timeline.  Each is one `.cpp`: the W65C816S's switches on the opcode, the 65C64's on the instruction of a
@@ -147,7 +147,7 @@ the W65C816S's files and `FastW65C816.cpp`), and tests hold them together:
   [`TestAssembler65Lib/TestAsm65C64Fast.cpp`] and the compiler's runner
   ([`TestCppCompiler65Lib/TestCPP65Context.cpp`]).
 
-## The W65C816S and the W65C02S
+## W65C816S and W65C02S
 
 The two share their machinery.  [`CW65CCore`] is the engine: the registers and the instruction semantics they have
 in common, with virtual hooks for what differs (the instruction set, the reset and interrupt sequences, the signals

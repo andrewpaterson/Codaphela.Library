@@ -127,7 +127,7 @@ the thread starts, and a local the first time that thread passes its declaration
 `thread_local` variable is a variable with static storage and one copy
 ([Basic Concepts](basic.md#static-and-thread)).  A `thread_local` object's destructor is on its
 thread's own list: the first thread's runs at exit, before the other objects' are destroyed
-([Start-up and Exit](startup.md#the-order-of-destruction)), and another thread's as that thread
+([Start-up and Exit](startup.md#order-of-destruction)), and another thread's as that thread
 ends.
 
 ### mutable
@@ -585,7 +585,7 @@ enumerator that isn't an integer constant, `A = 1.5`, is refused.  An enumerator
 after one at the type's top isn't checked: `enum E : unsigned char { X = 255, Y };` is accepted
 with `Y` 0, which C++14 refuses.
 
-### The underlying type
+### Underlying type
 
 <!-- tests DclEnumUnderlyingType EnumFixedType EnumClass -->
 
@@ -950,7 +950,7 @@ Functions found in two namespaces are overloads of one another, chosen by the ar
 call ambiguous.  A function template found through a directive may be given its arguments,
 `id<int>(6)` `#!case UsingDirectiveTemplateExplicitArgs`.
 
-## The asm declaration
+## asm declaration
 
 <!-- tests DclAsmDeclaration DclAsmStatements -->
 
@@ -1080,7 +1080,7 @@ The compiler differs from C++14 in these, each said in its section above:
 - `auto x{3};` is an `int`, as C++17 has it ([auto variables](#auto-variables)).
 - An unscoped enumeration with an enumerator only `unsigned long long` holds is an `int`, and one
   with a fixed type doesn't check an enumerator that runs past the type's top
-  ([The underlying type](#the-underlying-type), [Enumerators](#enumerators)).
+  ([Underlying type](#underlying-type), [Enumerators](#enumerators)).
 - Language linkage isn't part of a function's type
   ([Linkage specifications](#linkage-specifications)).
 

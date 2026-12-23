@@ -17,7 +17,7 @@ members are laid out in memory is on [Data Layout](data.md).
 The two processors differ here where `int` does: it is 16 bits on the W65C816 and 32 on the 65C64
 ([Data Layout](data.md#fundamental-types)).  So some conversions in braces narrow on one processor
 and not the other ([Narrowing](#narrowing)), and the largest array differs
-([The largest array](#the-largest-array)).  Every case on this page returns the same value on
+([Largest array](#largest-array)).  Every case on this page returns the same value on
 both.  What C++14 leaves to the implementation is gathered in
 [Left to the implementation](#left-to-the-implementation), and where the compiler differs from
 C++14 in [Where the compiler differs](#where-the-compiler-differs).
@@ -205,7 +205,7 @@ A parameter's array type becomes a pointer, so a parameter may have no first bou
 `int (*p)[]`, is refused, which C++14 takes as a type ([Where the compiler
 differs](#where-the-compiler-differs)).
 
-### The largest array
+### Largest array
 
 <!-- tests TestCPPDclLargestArray -->
 
@@ -220,7 +220,7 @@ on an array with static storage, but [`size_t`] is `unsigned int`, 16 bits on th
 
 (`#!case TestCPPDclLargestArray`.)  On the W65C816 an `int` index reaches 32767 elements at most,
 so a bigger array is indexed by a `long`.  The frame's limit is on
-[Calling Conventions](calling.md#the-w65c816s-frames), and `sizeof` beyond 65535 on
+[Calling Conventions](calling.md#w65c816s-frames), and `sizeof` beyond 65535 on
 [Operators](operators.md#sizeof).
 
 ## Functions
@@ -430,7 +430,7 @@ function may be declared in a block, and is then the namespace's function define
 class's member functions are defined in the class (`#!case DclFunctionDeclaredInBlock`).
 
 Inside a function body `__func__` is its name.  What the string is, and the compiler's other names
-for it, are on [Extensions](extensions.md#the-functions-name-__func__-and-its-family).
+for it, are on [Extensions](extensions.md#function-name-__func__-and-its-family).
 
 ### = default
 
@@ -483,7 +483,7 @@ arguments (`#!case SpecialDeletedConstructorRefused`).
 
 A function is deleted at its first declaration: `int f(int v);` then `int f(int v) = delete;` is
 refused ([dcl.fct.def.delete] p4, `#!case DclDeletedAfterDeclaredRefused`).  A deleted virtual
-function can't be linked ([Objects at Run Time](objects.md#the-function-entries)).
+function can't be linked ([Objects at Run Time](objects.md#function-entries)).
 
 ## Initialisers
 
@@ -896,7 +896,7 @@ its value.  It is short of C++14's rule in these places, all taken where C++14 r
 The compiler can warn of an integer narrowed outside braces too (`mbWarnNarrowing`, off), on
 [Diagnostics](diagnostics.md#warnings).
 
-## The order initialisers are worked out in
+## Order of initialisers
 
 <!-- tests DclInitialisationFirstToLast -->
 
@@ -923,9 +923,9 @@ What clause 8 leaves to the implementation, and the compiler's answer:
 | N4140 | Left open | The compiler |
 |---|---|---|
 | [dcl.ref] p4 | Whether a reference takes storage | A reference member is a pointer's 4 bytes: `sizeof` of `struct R { int& r; }` is 4 on both ([Data Layout](data.md#pointers-and-references), `#!case TestCPPDclReferenceMemberSize`) |
-| Annex B | The largest array (a limit of the implementation) | [The largest array](#the-largest-array) |
+| Annex B | The largest array (a limit of the implementation) | [Largest array](#largest-array) |
 | [dcl.fct.default] p9 | The order default arguments are worked out in | The last first, before the arguments given ([Expressions](expressions.md#order-of-evaluation)) |
-| [dcl.fct.def.general] p8 | `__func__`'s string, and whether it has an address of its own | [Extensions](extensions.md#the-functions-name-__func__-and-its-family) |
+| [dcl.fct.def.general] p8 | `__func__`'s string, and whether it has an address of its own | [Extensions](extensions.md#function-name-__func__-and-its-family) |
 | [dcl.init] p12 | The value of an automatic object not initialised (indeterminate) | What its frame's bytes held |
 | [dcl.init.list] p6 | Whether a list's array is in read-only memory | It is made in the frame at run time ([Objects at Run Time](objects.md#stdinitializer_list)) |
 
@@ -951,7 +951,7 @@ It refuses these, which C++14 takes:
 And it does these differently:
 
 - A list in braces calling a constructor is worked out the last first
-  ([The order initialisers are worked out in](#the-order-initialisers-are-worked-out-in)).
+  ([Order of initialisers](#order-of-initialisers)).
 - A class temporary bound to an aggregate's reference member is destroyed at the end of its full
   expression, leaving the reference dangling ([Aggregates](#aggregates)).
 - A block scope declaration's default arguments are used after the block too

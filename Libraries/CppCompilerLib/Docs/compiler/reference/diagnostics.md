@@ -31,7 +31,7 @@ A warning is said at most once for a token: an expression looked at twice (as an
 again for the overload chosen) is warned of once `#!case TestCPP816Warnings`, and a token with one
 warning gets no other.
 
-## The form of a message
+## Form of a message
 
 <!-- tests TestCPP65GeneratorErrors TestCPP65IRLineErrors -->
 

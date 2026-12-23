@@ -26,7 +26,7 @@ which says which construct to support next.
 
 The first rounds of optimising went in this order: measure, then inlining and cheaper calls, then loops.
 
-## The IR's choices
+## IR's choices
 
 The IR is a variant of QBE, in this library, with phi instructions, signed overflow that wraps and an LLVM like text;
 the rest are choices made while building it.
@@ -60,7 +60,7 @@ back ends were built: each lowers the IR straight to assembly text and works on 
 [`CIRW65C816Code`]).  The target opcodes, which only a test used, were taken out on 2026-12-04:
 [`IRO_NumGeneric`] is now one past the table.
 
-## The IR front end
+## IR front end
 
 [`CCPP65IRFrontEnd`] writes a function body as IR after [`CCPPUnit`] has set the function up.  It is one front end
 for both processors; the target shows through in a few places only:
@@ -96,7 +96,7 @@ code it had).
    end finish each function now the unit's calls are known ([`CIRBackend::FinishFunction`]), and turns the source
    markers into comments or `.line` directives.
 
-## The optimiser
+## Optimiser
 
 [`CIROptimiser`] runs a pipeline of passes over one function.  The passes are in groups, a class each, with a
 [`CIRPassContext`] they share: the function, the target's settings, and the analyses.

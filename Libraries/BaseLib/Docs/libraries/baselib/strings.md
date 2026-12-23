@@ -9,7 +9,7 @@ Markup](parsers-and-markup.md), the editor's text, caret and undo on [Text Editi
 strings made for a log message on [Errors and Logging](errors.md#strings-for-a-message), and strings in files on
 [Files](files.md#strings).
 
-## The parts
+## Parts
 
 | Part | What it is |
 |---|---|
@@ -90,7 +90,7 @@ mallocator, so the string holds its zero in the mallocator's memory instead.
 When the array can't grow, an append adds nothing and the string is as it was.  [`CChars::Append(char)`] is the
 exception, and is in Not done.
 
-### The zero at the end
+### Zero at the end
 
 [`CChars::Text`] is a C string: every function that changes the text puts the zero back.  The pointer is good
 until the string next changes.  Three things are not zero terminated:
@@ -127,7 +127,7 @@ did nothing, and appending one character wrote over the borrowed text's zero and
 | [`CChars::Split`], a new string for each part | A [`CExternalString`] |
 | [`CChars::CopyIntoBuffer`] | A reader such as [`CUTF8`], which keeps a pointer to the text it reads |
 
-### The natural and large forms
+### Natural and large forms
 
 [`CChars`] counts its characters in a [`size`] and [`CLargeChars`] in an [`lsize`].  On the hosts the two types are
 the same, and so are the two strings.  On the W65C816 a [`size`] is 16 bits ([Types and
@@ -147,7 +147,7 @@ What the 16 bit count does was tested in the `BASELIB_SIZE16` build on the host,
 
 - A [`CChars`] stopped growing at 52,487 characters, not at 65,534.  The array grows in whole chunks, a chunk there
   is 13,122 bytes, and the fifth chunk would pass 64 KB.  The append that doesn't fit adds nothing, and a debug
-  build sets the user's error ([Errors and Logging](errors.md#the-users-error)).
+  build sets the user's error ([Errors and Logging](errors.md#users-error)).
 - A C string of 65,535 characters or more given to a [`CChars`] is taken as empty, not cut short, with the user's
   error set in a debug build.  See Not done for what that does to an append.
 - A [`CLargeChars`] made from 70,000 characters, with 70,000 more appended and every one of the first replaced by
@@ -197,7 +197,7 @@ their zero.  [`CChars::ReadString`] reads that back into a string that has not b
 pair.  [`CChars::ReadChars`] reads a string that [`CFileWriter::WriteString`] wrote from a C string, which is
 a length and the characters ([Files](files.md#strings)).
 
-## The other strings
+## Other strings
 
 ### A string that doesn't change
 
@@ -287,7 +287,7 @@ CSV file is one ([`CCSVFileImmutable`]).
 ## Newlines
 
 Inside a program a line ends with `\n` and nothing else.  The text parser refuses a text with a carriage return in
-it ([Parsers and Markup](parsers-and-markup.md#the-text-parser)), and [`CChars::SplitLines`] and
+it ([Parsers and Markup](parsers-and-markup.md#text-parser)), and [`CChars::SplitLines`] and
 [`CChars::AppendNewLine`] know only `\n`.
 
 So text from outside is passified first: [`PassifyNewlines`] takes every `\r` out of a text, in place, and returns
@@ -319,7 +319,7 @@ on a paste makes a `\r\n` and a `\r` alone both a `\n`.  A file is written with 
 - The XML, JSON and YAML parsers step over a UTF-8 byte order mark.  An XML document's `encoding` is read and
   checked ([`CCharEncoding`]) and then not acted on: the bytes are read the same whatever it names.
 
-### The readers
+### Readers
 
 A reader walks a text it doesn't own or copy, a code point at a time.  [`CUnicodeReader`] is the interface, and
 the three readers differ in what a step is:
@@ -365,7 +365,7 @@ and it is converted like any other.
 [`GetUnicodeEncoding`] looks at a text's first bytes and names its encoding from its mark alone: UTF-8 with a mark,
 UTF-16 in either byte order, and plain UTF-8 for everything else.  It never answers Latin-1.
 
-### The writer
+### Writer
 
 A [`CUnicodeWriter`] converts.  It is given a reader, the encoding to write ([`UE_UTF8`], [`UE_UTF8BOM`],
 [`UE_UTF16LE`] or [`UE_Latin1`]) and the array to append to: a [`CArrayUint8`] for UTF-8 and Latin-1, a
@@ -396,7 +396,7 @@ A [`CRegex`] is a regular expression in the syntax an editor's Find takes (Java'
 ECMAScript's too).  [`CRegex::Compile`] compiles a pattern once, and [`CRegex::MatchAt`] and [`CRegex::Find`] then
 match it against any text.  The text is a pointer and a length: it needn't end with a zero and may have zeros in it.
 
-### The syntax
+### Syntax
 
 | Written | Matches |
 |---|---|
@@ -510,7 +510,7 @@ took 131.  The matcher never gave up.  The same search with a `b` at the end mat
 (`\$`, `\\`).  A group that took no part is nothing.  [`CRegex::CheckReplacement`] says whether a replacement names
 only groups the pattern has.
 
-## The text search
+## Text search
 
 A [`CTextSearch`] is an editor's Find.  It is made once from the pattern and three choices (match case, whole
 words, regular expression) and then asked again and again:
@@ -537,7 +537,7 @@ why.  [`CTextSearch::GaveUp`] passes on the matcher's.
 
 The HCP65 IDE's find, replace and find in files are its users.  The IDE's to-do patterns use [`CRegex`] directly.
 
-## The name matcher
+## Name matcher
 
 A [`CNameMatcher`] finds names from a few typed letters, as a go to class or go to file box does.
 [`CNameMatcher::Match`] says whether a name matches the pattern and fills an [`SNameMatch`]: a score, and the runs

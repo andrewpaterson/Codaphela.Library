@@ -130,7 +130,7 @@ run outside `main` ([Start-up and Exit](startup.md#exceptions-at-start-up)).
 
 ## Throwing an exception
 
-### The exception object
+### Exception object
 
 <!-- tests ThrowThroughCalls ThrowInHandler ThrowStaticType ThrownConstDropped StringLiteralDecays
 ArrayDecays FunctionDecays ThrowDouble ThrowLongLong ThrowLargeObject ThrowInConditional
@@ -166,7 +166,7 @@ C++14 refuses a pointer to an incomplete class as well; the compiler takes it
 ([Where the compiler differs](#where-the-compiler-differs)).
 
 The object's memory is the runtime's, taken with [`malloc`] and given back when the object is
-destroyed ([Exception Unwinding](unwinding.md#the-exception-object)).
+destroyed ([Exception Unwinding](unwinding.md#exception-object)).
 
 ### Copying and moving the thrown object
 
@@ -220,7 +220,7 @@ returns ([except.throw] p1).  The cases each throw from one kind, and catch in t
 The language and the library throw too: `new`, `dynamic_cast` and `typeid`
 ([What the language and the library throw](#what-the-language-and-the-library-throw)).
 
-### The exception object's lifetime
+### Exception object's lifetime
 
 <!-- tests ExceptionObjectLifetime ExceptionLivesThroughRethrow ExceptionDestroyedOnReturn
 ExceptionDestroyedWhenHandlerThrows NestedHandledExceptions -->
@@ -397,7 +397,7 @@ caught by a handler of `int*`, `void*` or a pointer to a member
 `#!case TestCPPExceptionsNullAndZeroHandlers`.  How the runtime matches is on
 [Exception Unwinding](unwinding.md#matching-a-handlers-type).
 
-### The handler's parameter
+### Handler's parameter
 
 <!-- tests CatchByReferenceChanges CatchByValueIsACopy CatchDerivedAsBaseValue CatchByValueCopies
 CatchCopyThrowsTerminates -->
@@ -471,7 +471,7 @@ are declared to allow ([Operators](operators.md#noexcept), [expr.unary.noexcept]
 may (`#!case NoexceptOperatorThrow`), and so may a call whose argument makes a temporary with a
 constructor that may: `take(1)` with a `noexcept` `take(const X&)` may throw when `X(int)` isn't
 `noexcept` `#!case NoexceptTemporaries`.  The compiler uses the same answer to leave out its test
-for an exception after a call ([Exception Unwinding](unwinding.md#the-carry-flag)).
+for an exception after a call ([Exception Unwinding](unwinding.md#carry-flag)).
 
 ### Declarations must agree
 
@@ -589,7 +589,7 @@ give constants for the others, and throws at run time `#!case ConstexprThrowNotT
 `#!case ConstexprTryRefused`).  More on what a constant may do is on
 [Constant Expressions](constants.md#casts-this-new-and-comparisons).
 
-## The special functions
+## Special functions
 
 <!-- tests TerminateCallsHandler SetTerminateReturnsPrevious UncaughtException -->
 
@@ -680,7 +680,7 @@ What the option changes in the code and the ABI is on
 
 | N4140 | Left open | The compiler |
 |---|---|---|
-| [except.throw] p4 | How the exception object's memory is allocated | From [`malloc`], with a header; four blocks of 64 bytes are kept for when it has none ([Exception Unwinding](unwinding.md#the-exception-object)) |
+| [except.throw] p4 | How the exception object's memory is allocated | From [`malloc`], with a header; four blocks of 64 bytes are kept for when it has none ([Exception Unwinding](unwinding.md#exception-object)) |
 | [except.handle] p9, [except.terminate] p2 | Whether the stack is unwound before [`std::terminate`] when no handler matches | It is, wholly: `main`'s locals are destroyed too |
 | [except.terminate] p2 | How far the stack is unwound before [`std::terminate`] when an exception reaches a `noexcept` function | The functions the exception left are unwound; the `noexcept` function's own locals aren't destroyed |
 | [except.unexpected] p3 | The [`std::bad_exception`] that replaces an exception a specification doesn't allow | A default-made one; its `what()` is `"std::bad_exception"` |

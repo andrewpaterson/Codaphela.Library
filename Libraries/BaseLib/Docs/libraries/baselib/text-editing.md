@@ -10,7 +10,7 @@ the edits, and a text's history.  The two general undo classes come after: the u
 which LogiCim uses too, and the undo log that puts the edits of many documents in one order, which the HCP65 IDE
 uses.
 
-## The parts
+## Parts
 
 | Part | What it is |
 |---|---|
@@ -40,7 +40,7 @@ cDocument.Kill();
 The document owns its navigation and its history.  It holds neither the editing nor the view, and a listener is
 only pointed at, so whoever made them ends them.
 
-## The document
+## Document
 
 A [`CTextDocument`] keeps the whole text in one buffer, a [`CChars`] of UTF-8, with a zero at its end.  It isn't a
 list of lines.  Beside the buffer is an array with the position of the first byte of every line, so finding the
@@ -90,7 +90,7 @@ stays as it is.  Append is for a log that grows, which shouldn't keep a history 
 So a caller that sets the text has to put right what was anchored to the old one.  WindowLib's text area moves the
 caret to the start ([`CTextEditing::Reset`]) and starts the history again ([`CTextEditing::ClearUndo`]).
 
-### The change count
+### Change count
 
 [`CTextDocument::GetChangeCount`] is how many edits have ended: one more for every edit and for every undo and
 redo.  An owner keeps the count it last saw to tell whether the text has changed since, as the IDE does to know
@@ -187,7 +187,7 @@ These read characters, not a language.  A bracket in a string or in a comment is
 start and without overlaps, up to a number the caller gives.  [`CTextNavigation::IsOccurrenceText`] says whether a
 range is worth it: on one line and not only spaces.  WindowLib marks a selection's other occurrences with them.
 
-## The caret and the selection
+## Caret and selection
 
 A [`CTextEditing`] has one caret and one anchor.  Every move goes through [`CTextEditing::MoveCaret`].  A move that
 selects starts a selection at the caret if there is none.  A move that doesn't select drops the selection and still
@@ -279,7 +279,7 @@ The editing is one of the document's listeners, so its caret and anchor follow e
 So text typed at the caret pushes the caret along, and text taken out from under a selection's end leaves the end
 where the text was.  A command then puts the caret where it wants it, as the table below says.
 
-### The commands
+### Commands
 
 | Command | What it does | The caret after |
 |---|---|---|
@@ -426,7 +426,7 @@ Keeping an edit reads the whole text, to find what it shares with the state befo
 typed costs a pass over the text and a copy of it.  An undo makes each state between the newest and the one wanted
 in turn, a copy of the text each.
 
-## The undo stack
+## Undo stack
 
 A [`CUndoStack`] is the list of states with nothing about text editing in it.  A state is a string: the stack
 doesn't know what is in it.  [`CTextUndo`] keeps a text in each, and LogiCim's [`CCircuitEditor`] keeps the whole
@@ -469,7 +469,7 @@ A text's history marks none, as moving the caret isn't a state.
 **Marks.**  Each state carries four numbers ([`UNDO_STACK_MARKS`]) for its owner.  [`CTextUndo`] keeps the carets and
 anchors in them.  LogiCim leaves them at zero.
 
-## The undo log
+## Undo log
 
 Each text has its own history.  A [`CUndoLog`] is what makes one undo of many: it keeps the edits of every
 document in the order they were made, so the newest edit anywhere is the next one undone.  The HCP65 IDE has one

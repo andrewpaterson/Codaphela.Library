@@ -66,7 +66,7 @@ with it.  C++ reserves names that hold `__` to the implementation ([global.names
 program that keeps to that rule can't make a name that looks like one of these parts.  Some
 labels can still meet: see [What keeps labels apart](#what-keeps-labels-apart).
 
-## The grammar
+## Grammar
 
 The productions use `::=`, `|` for a choice, `[ ]` for something that may be left out, `{ }`
 for something written any number of times, and quotes for the characters written as they are.
@@ -166,7 +166,7 @@ array parameter is a pointer, a function parameter a pointer to a function, and 
 `volatile` on the parameter itself is dropped.  `int G(const int a, int b[], int c(int))` is
 `_G__FiPiPFiiE`.
 
-### The qualifiers of this
+### Qualifiers of this
 
 A member function's `this` qualifiers and ref-qualifier are written before its parameters, each
 its own part, in this order, when its parameters would be written (an overloaded member or a
@@ -615,7 +615,7 @@ template instance's, a vtable's) is merged, is in [Assembly output](output.md).
 
 [`CCPPMangler::ReadFunctionLabel`] reads a function's label back into its parts
 ([`SCPPFunctionLabel`]), each a range of the label's text: its scopes, its name, a function
-template instance's arguments, its [qualifiers of this](#the-qualifiers-of-this), its parameters
+template instance's arguments, its [qualifiers of this](#qualifiers-of-this), its parameters
 and whether it is a [base version](#base-versions).  [`CCPPMangler::SkipTypeCode`] passes over one
 [type](#types), and [`CCPPMangler::SkipTemplateArguments`] over a template instance's arguments.
 The IDE's Rename Assembly and profiler read labels with them, so a change to the writer is a change

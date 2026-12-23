@@ -63,7 +63,7 @@ for a message, the two as `-1 (INVALID)` and `0 (NULL)`.
 
 A list of [`OIndex`]es is a [`CArrayOIndex`], not a [`CArrayInt64`]: it can pass 64 KB where a [`size`] is 16 bits.
 
-### The files on disk
+### Files on disk
 
 A record or a tree node is always written to a file of slots of exactly its size ([`CIndexedFile`]).  Slot n starts
 at byte n times the size, so a record is found from its file and its slot alone ([`CFileDataIndex`]).  A set of such
@@ -167,7 +167,7 @@ it, and every commit is flush, End, Begin.  [`CCodabase::Kill`] aborts the open 
 ([`CDurableFileController::Abort`]), so nothing uncommitted reaches the disk, as in a crash.
 
 [`CCodabase::Open`] starts the direct session and [`CCodabase::Close`] commits it (see
-[the direct session](#the-direct-session)).  Without a session, direct reads see the committed store and direct writes
+[the direct session](#direct-session)).  Without a session, direct reads see the committed store and direct writes
 fail.  Writes made in a session are kept in its write set, in memory, until Close: [`CCodabase::Flush`] flushes the
 store's caches, not the session.  [`CCodabase::CommitSoFar`] commits the session so far and goes on with it, as Close
 then Open would but with no other thread's session between; a long run of writes, an evolution's, commits so in
@@ -350,7 +350,7 @@ others wrote) were removed in 2016 (commits b17537b5, fa534136): writers had to 
 reader's database, and phantoms couldn't be prevented.  There are no nested transactions: the old SubTransaction was
 a bad idea.
 
-### The guarantee
+### Guarantee
 
 Strict serialisability for everything read or written by [`OIndex`]: the transactions run as if one at a time, in an
 order that agrees with real time.  Read-only transactions are covered fully, names and iteration too, because they
@@ -375,7 +375,7 @@ away, its locks and names released, and the call that found the conflict returns
 [`CWriteTransaction::HasDied`] tells that from other failures and [`CWriteTransaction::Restart`] begins it again with
 its original start number, so it gets older and eventually succeeds.
 
-### The direct session
+### Direct session
 
 [`CCodabase::Open`] starts an implicit write transaction with start number 0, so it is always the oldest: it waits
 but never dies.  Only one session is open at a time; a second Open waits.  Direct calls between Open and Close go

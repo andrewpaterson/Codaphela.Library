@@ -11,7 +11,7 @@ and input.  It is now a thin canvas over the parts below, and the parts that don
 the same editing runs in a text field and is tested without a window.  The old `CPlainTextEditor` and `CTextEditor`
 were deleted; the public [`CTextArea`] API used by the IDE, LogiCim and WindowInputTester was kept.
 
-## The parts
+## Parts
 
 | Class | Library | Does |
 |---|---|---|
@@ -46,7 +46,7 @@ of letters, digits and underscores, a run of spaces, or one other character.  [`
 the word Extend Selection grows to: only a run of letters, digits and underscores, so from spaces or punctuation it
 goes on to the quotes, brackets or line around them.  Any character that isn't ASCII counts as a letter.
 
-## The document and its listeners
+## Document and its listeners
 
 [`CTextDocument::Insert`] and [`CTextDocument::Remove`] are the only edits.  After each, every listener
 ([`CTextDocumentListener`]) is told what changed in one call, [`CTextDocumentListener::DocumentChanged`], with an
@@ -140,7 +140,7 @@ rich view ([Rich View](rich-view.md)) uses both.
 
 The history is kept as Logicim's is (the Java program LogiCim was ported from): [`CTextUndo`] keeps the text after
 each edit, with the caret and selection from before and after it.  Only the newest state is held whole: each older one
-is held as how it differs from the next ([Text Editing and Undo](../baselib/text-editing.md#the-undo-stack)).  Typing
+is held as how it differs from the next ([Text Editing and Undo](../baselib/text-editing.md#undo-stack)).  Typing
 is merged into the state of the typing before it while each character is typed where the last left the caret, within
 the typing pause (1000 ms, [`CTextUndo::SetTypingPause`]), and up to a new line or the space after a word
 ([`CTextUndo::MergesTyping`]).
@@ -244,7 +244,7 @@ The maps are drawn in this order, each over the one before:
 
 The background map is rebuilt lazily, when it is drawn after the backgrounds or the layout changed.  The selection
 map is rebuilt when the marks change ([`CTextArea::UpdateMarks`]).  The caret isn't in any map: the window draws the
-focussed component's caret over what it paints and blinks it ([Drawing and Speed](drawing.md#the-caret)), so only
+focussed component's caret over what it paints and blinks it ([Drawing and Speed](drawing.md#caret)), so only
 the text area with focus shows one ([`CTextArea::GetCaretRect`]).
 
 Occurrences work as IntelliJ's: with [`CTextArea::SetHighlightOccurrences`], the selected text's other places
@@ -267,7 +267,7 @@ tiles.  The caret and selection go over gaps as if they weren't there.  Each gap
 ([`CTextArea::GetLineGapId`]) it keeps while it exists, through changes of height, for finding its line after edits
 ([`CTextArea::FindLineGap`]).
 
-## The code editor
+## Code editor
 
 [`CCodeEditor`] is a container of two text areas: a gutter on the left and the code ([`CCodeEditor::GetTextArea`]).
 The gutter is a text area too, in the code's font, tiled when the code is, with the code's gaps copied in, so its
@@ -313,7 +313,7 @@ Changing marks, glyphs, bars or line components lays the editor out again withou
 ([`CComponent::LayoutChanged`]); change bars set between layouts are drawn at the paint
 ([`CCodeEditor::PrepareArea`]), so only the gutter rows they change are drawn again.
 
-## The text field
+## Text field
 
 [`CTextField`] has its own [`CTextDocument`], a single line [`CTextEditing`] and a [`CTextEditingInput`] made
 without multi-line commands, so it edits, moves and undoes exactly as a text area does: Home is smart;

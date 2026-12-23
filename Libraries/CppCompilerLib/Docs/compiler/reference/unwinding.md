@@ -19,7 +19,7 @@ What only an exception can reach is the runtime's: Libc65's [`Libc65/exception.c
 functions the compiler calls by name, which keep the thrown objects and match handlers against
 them.
 
-## The carry flag
+## Carry flag
 
 <!-- tests TestCPPCallsExceptionCarry -->
 
@@ -189,7 +189,7 @@ throw: [`__ThrowBadCast`] for a `dynamic_cast` to a reference that fails, [`__Th
 whose count is too big; `operator new` throws [`std::bad_alloc`] itself (`#!case BadCast`,
 `#!case BadTypeid`, `#!case BadArrayNewLength`, `#!case BadAllocFromReplacedNew`).
 
-## The exception object
+## Exception object
 
 <!-- tests TestLibc65ExceptionStacks -->
 
@@ -546,7 +546,7 @@ again from a rethrow (`#!case UncaughtException`).  It stays true in a terminate
 for an exception nobody caught, which C++14 says is false there: [except.handle] p7 counts
 [`std::terminate`] entered for a throw as a handler ([uncaught] p1).
 
-## The runtime's routines
+## Runtime's routines
 
 <!-- tests TestCPPCallsRuntimeFromAssembly -->
 
@@ -627,7 +627,7 @@ ordinary code: stepping goes through the throwing function's landing code (its l
 source lines of the destructors and handlers it runs, as in the listing), out of it with the
 carry set, and into the caller's.  A step out of a function that throws returns to its caller as
 from any return.  The thrown object is at the address [`__Throw`] was given; its header is just
-before it ([The exception object](#the-exception-object)); `gsExceptions.psInFlight` is the
+before it ([Exception object](#exception-object)); `gsExceptions.psInFlight` is the
 newest exception in flight and `gsExceptions.psHandled` the newest being handled, each the address
 of a header.
 

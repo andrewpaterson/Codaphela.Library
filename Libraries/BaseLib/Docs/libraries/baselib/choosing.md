@@ -54,8 +54,8 @@ mixed order were walked in order at 256 entries and out of order at 257, and a p
 after one more add.
 
 Call [`CMapBlock::Pack`] ([`CSetBlock::Pack`] for a set) after the last add and before the walk: it merges the arrays,
-and does little when there is nothing to merge.  [The sorted array and its holding
-arrays](collections.md#the-sorted-array-and-its-holding-arrays) has the details.  The tree,
+and does little when there is nothing to merge.  [Sorted array and its holding
+arrays](collections.md#sorted-array-and-its-holding-arrays) has the details.  The tree,
 [`CRedBlackTreeTemplate`], is always in order.
 
 ### On the W65C816

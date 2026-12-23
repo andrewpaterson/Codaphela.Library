@@ -12,7 +12,7 @@ made, adds its rows to the table, in order, and calls [`CEvolver::Evolve`].
 This was built from SchemaPlan.txt, with the stores' schema ([Codabase](../baselib/codabase.md)), finished and deleted
 2026-12-22; d2aa27727 is the last commit that has it, with the answers to its questions.
 
-## The table
+## Table
 
 Each row is a rule and the class it is of.  The rows run in the order they were added, and that order is the only
 order there is: a rule declares neither the classes it reads nor those it changes.
@@ -34,7 +34,7 @@ order there is: a rule declares neither the classes it reads nor those it change
   run once, before the FieldChange rules or after the InstanceChange rules.
 - The drop of a class made transient, [`CEvolver::AddDropTransient`] (below).
 
-## The checks
+## Checks
 
 [`CEvolver::Check`] finds everything that can be known before anything is written, says all of it at once, and leaves
 the store untouched.  [`CEvolver::Evolve`] calls it first, and logs what it found if the store can't be evolved.
@@ -56,7 +56,7 @@ the store untouched.  [`CEvolver::Evolve`] calls it first, and logs what it foun
 Every record is then listed by its class, in one pass over the store, and the instances of the changed classes and of
 the classes a row names are kept for the run.
 
-## The run
+## Run
 
 - The first batch writes the store's schema, renamed and marked as being evolved, before anything else is written.
 - The DatabaseChange rules before run.
@@ -69,7 +69,7 @@ the classes a row names are kept for the run.
 Between, what the run has changed is committed in batches, by the bytes of records written
 ([`CEvolver::SetBatchSize`], 16 MB unless set).  A batch flushes the objects and then commits what the store has been
 given ([`CObjects::CommitSoFar`], [`CDataConnection::CommitSoFar`]).  A Codabase commits its direct session durably
-and goes on with it ([Codabase](../baselib/codabase.md#the-direct-session)); a stack commits its writable layer and
+and goes on with it ([Codabase](../baselib/codabase.md#direct-session)); a stack commits its writable layer and
 then its tombstones.  So the first batch, holding the mark, is on the disk before any record is rewritten, and a crash
 at any point after it leaves the store marked.
 
@@ -98,14 +98,14 @@ What a class's own `Save` wrote is a block in the record ([`CObjectWriter::HasBl
 ([`CEvolverFields::DropBlock`]).  A rule that leaves a block unread stops the run, so a block is never lost by
 accident.
 
-## The wrong-order stop
+## Wrong-order stop
 
 A rule may read other objects of the store.  Every read of a record goes through [`CEvolver::AllowsRead`]
 ([`CInternalObjectDeserialiser`]), which refuses a record of a changed class whose rule's turn hasn't come, and an
 instance not yet done of the class whose turn it is.  Such a read stops the run, naming the rule, the object and its
 class: the rows are in the wrong order.  The table is fixed and the run made again from the backup.
 
-## The stock rules
+## Stock rules
 
 - [`CEvolver::EvolveEmpty`] does nothing: for a class whose every field the evolver copies, or a class derived from a
   changed base.

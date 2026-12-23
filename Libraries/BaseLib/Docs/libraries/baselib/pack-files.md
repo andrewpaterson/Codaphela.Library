@@ -14,7 +14,7 @@ A [`CChunkFile`] is a [`CFileBasic`]: it is given a file to write to or read fro
 writes.  StandardLib's object readers and writers, SupportLib's scene files and the assemblers' object files and
 debug records are chunk files.
 
-### The format
+### Format
 
 | Part | What it holds |
 |---|---|
@@ -102,7 +102,7 @@ A [`CPackFiles`] is a pack file: it is given the file to keep everything in, and
 ([`EPackFileMode`]).  HCP65's assembler writes a library as one: each object file is written as a chunk file in
 memory and copied into the pack.
 
-### The format
+### Format
 
 | Part | What it holds |
 |---|---|
@@ -139,7 +139,7 @@ the file being read changes.
 [`CPackFiles::StartIteration`] and [`CPackFiles::Iterate`] walk the files, [`CPackFiles::GetNode`] finds one by its
 path, and [`CPackFiles::Unpack`] writes them all out under a folder.
 
-## The tree of names
+## Tree of names
 
 A [`CFilenames`] is a tree of names: each node ([`CFileNode`]) is a directory with its children
 ([`CFileNodeDirectory`]) or a file that holds one object of the template's type.  What the object is depends on who

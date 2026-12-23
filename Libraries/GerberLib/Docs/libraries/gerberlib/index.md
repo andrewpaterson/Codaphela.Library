@@ -10,7 +10,7 @@ GerberLib depends on BaseLib, StandardLib and SupportLib, whose vector paths and
 an indexed solution, so its classes are named here by their headers. Its tests are TestGerberLib
 (`Tests/TestGerberLib`).
 
-## The stages
+## Stages
 
 | Stage | Headers | Is |
 |---|---|---|

@@ -5,7 +5,7 @@ knowing nothing of Mermaid or of where it is drawn, and [`CSVGWriter`] writes wh
 Both are made for the website's pages and for the IDE's class explorer from the start: what the explorer needs is in
 the model already, though the site uses little of it.
 
-## The model
+## Model
 
 [`CDiagram`] has boxes ([`SDiagramBox`]) and lines between them ([`SDiagramLine`]), in units of 1/64 em
 ([`DIAGRAM_UNITS_PER_EM`]), y down: fine enough to zoom, and the same units on a page and in the IDE.

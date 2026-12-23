@@ -68,7 +68,7 @@ rectangles, by a grid ([`CImageDividerNumbers`]), or by a border colour between 
 
 [`CImageCelsSource`] reads image files ([`CImageSource`]) and cuts them into cels, packing each image's cels into a
 new image when it packs on load.  It, the divider and the combiner ([`CImageCombiner`]) are tools, made again each run,
-so they are [transient](../standardlib/objects.md#the-tools-that-are-transient).  What they make is as their caller
+so they are [transient](../standardlib/objects.md#tools-that-are-transient).  What they make is as their caller
 says: [`CImageCelsSource::Load`], [`CImageSource::LoadImage`] and [`CImageDivider::Init`] take the lifetime of the
 images and cels they make, which may be the UI's or images a program saves.
 
@@ -119,7 +119,7 @@ The row copy was measured on 2026-12-11, the same sources but the change, Releas
 (callgrind) went from 46.4G to 37.8G and [`CImageCopier::Copy(SImageCopy*)`]'s share of them from 10.1G to 1.4G; on the
 W65C816, reading a 512 by 287 RGBA font went from 1,733M cycles to 956M, its copy from over half of that to 64M.
 
-## The blitter cache
+## Blitter cache
 
 Making a blitter is far dearer than using it, so blitters are kept.  Each destination image owns its blitters: a
 [`CImageCelBlitterCache`] made the first time it is asked for ([`CImage::GetBlitterCache`]), with one blitter per

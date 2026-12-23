@@ -11,7 +11,7 @@ was left of it (in-place updates, a 3ds Max exporter, the questions it left open
 [`WindowLib/Vulkan.txt`].  [`ScenePlan.txt`] also holds what converting and rendering the old scene files found, file
 by file.  Where it and this page differ, this page follows the code.
 
-## The objects
+## Objects
 
 | Class | What it is |
 |---|---|
@@ -204,7 +204,7 @@ Pose (skinning) is per instance and never changes the shared [`CMesh`].  [`CInst
 output in floats, positions only, for what needs a posed mesh in main memory (physics), with or without a renderer;
 [`CInstanceMesh::GetPalette`] gives the matrices a renderer poses with.
 
-## The scene file
+## Scene file
 
 The goal behind the plan is a file that meshes and whole scenes can be saved to, simpler than the object graph, so
 that an exporter can write it with no object system.  The old exporter filled engine objects and called their Save,
@@ -225,7 +225,7 @@ never saved.  What a read makes (skeletons, connections, images, meshes, instanc
 is, persistent or transient (`TestSceneReadLifetime`).
 
 The loader and saver [`CScene::ReadFile`] and [`CScene::WriteFile`] make are
-[transient](../standardlib/objects.md#the-tools-that-are-transient) tools, made for one read or write.  The loader
+[transient](../standardlib/objects.md#tools-that-are-transient) tools, made for one read or write.  The loader
 makes everything it reads with the scene's lifetime, which [`CScene::ReadFile`] gives it, so a saved scene reads
 saved meshes and instances and a transient one transient ones (`TestSceneReadLifetime`).
 
@@ -334,7 +334,7 @@ fields are put back for it.  Textures are held by the meshes drawn with them and
 texture is freed with the last mesh that uses it ([Weak references](../standardlib/weak-references.md)).
 
 Renderers, render meshes, render scenes and cooked meshes are
-[transient](../standardlib/objects.md#the-tools-that-are-transient), made again each run from the scene, so
+[transient](../standardlib/objects.md#tools-that-are-transient), made again each run from the scene, so
 [`CRenderFactory::CreateRenderer`] and [`CRenderFactory::CreateMesh`] take no lifetime.  Sculpt's bake holds its cooked
 mesh through a transient pointer: after a load it is NULL, and the draw cooks the mesh again.
 
@@ -410,7 +410,7 @@ A frame of three boxes at 1280 by 800, Release x64 and one thread, takes these m
 Each renderer subclasses [`CRenderMesh`] directly.  A [`CCanvas`] has a native object beneath it because it has a lot
 of logic that doesn't depend on the host; a render mesh has little, and a native object couldn't hold a [`Ptr`].
 
-### The raster renderer
+### Raster renderer
 
 [`CRasterRenderer`] draws everything at one scale, integer units to each of the scene's, so meshes are drawn together
 at their true sizes.  [`BuildRasterMesh`] makes a [`CRasterMesh`] from a cooked mesh and leaves out triangles its
@@ -547,7 +547,7 @@ bumps ([`SRasterRotation`]), and each triangle is turned by its corners' rotatio
 each pixel.  A mesh without bumps draws the same bytes, in no more instructions, as before (RenderSceneFile, callgrind,
 2026-12-01).
 
-### The Vulkan renderer
+### Vulkan renderer
 
 [`VulkanLib/VulkanRenderer.h`] draws offscreen and reads the frame back as pixels, so it works in any window or
 dialog and in tests; in a window whose canvases are on the same device it records the frame into the painter's commands
@@ -839,6 +839,6 @@ Picking was built from MeshPickingPlan.txt, which ended with the commit that del
 - The rasteriser turns a skinned triangle's bumps by its corners' rotations averaged; Vulkan turns each pixel's by the
   rotations across it.  On a bending triangle the two differ a little.
 - A tangent space bump made green up (Blender, OpenGL) is drawn with its bumps inside out: there's no material
-  switch for it ([The raster renderer](#the-raster-renderer)).
+  switch for it ([Raster renderer](#raster-renderer)).
 - Melee's one channel images aren't the alpha of their PNGs, and what they should do is open.  Arilou Headlights is
   wound the wrong way and left so.

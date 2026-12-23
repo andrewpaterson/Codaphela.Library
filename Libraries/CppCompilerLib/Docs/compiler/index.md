@@ -26,7 +26,7 @@ flowchart LR
     link --> out["Executable, ROM image,<br>module or loaded program"]
 ```
 
-## The parts
+## Parts
 
 | Part | Where | What it does |
 |---|---|---|

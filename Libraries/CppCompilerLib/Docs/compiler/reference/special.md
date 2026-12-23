@@ -53,7 +53,7 @@ refused (`#!case SpecialConstructorVirtualRefused`, `#!case SpecialConstructorSt
 so is one with a return type, `int S()` (`#!case SpecialConstructorReturnTypeRefused`).
 
 A constructor makes its object in this order: the bases, then the members, then its body runs
-([class.base.init] p11, [order of initialisation](#the-order-of-initialisation)).  An object
+([class.base.init] p11, [order of initialisation](#order-of-initialisation)).  An object
 `S(...)` made in an expression has no name; how long it lives is in
 [Temporary objects](#temporary-objects) ([class.ctor] p9, p10).  `#!case TestCPP65IRConstructors`
 shows the order a base, a member and the constructor's body run in, and the destructors after
@@ -341,7 +341,7 @@ the base runs the derived class's, then the base's (`#!case DerivedVirtualDestru
 virtual destructor must still be defined, as each derived class's destructor calls it:
 `A::~A() { }` after `virtual ~A() = 0;` (`#!case SpecialPureVirtualDestructor`).  How the vtable
 holds a virtual destructor and the deleting destructor `delete` calls is on
-[Objects at Run Time](objects.md#the-function-entries).
+[Objects at Run Time](objects.md#function-entries).
 
 ### Calling a destructor
 
@@ -431,7 +431,7 @@ own ([class.base.init] p7).
 Calling a member function, or using `typeid` or `dynamic_cast` on the object, in an initialiser
 before the bases are all made is undefined ([class.base.init] p14).
 
-### The order of initialisation
+### Order of initialisation
 
 <!-- tests SpecialMemInitialiserOrder BaseInitialisationOrder SpecialVirtualBasesFirst
 SpecialVirtualBaseMostDerived -->

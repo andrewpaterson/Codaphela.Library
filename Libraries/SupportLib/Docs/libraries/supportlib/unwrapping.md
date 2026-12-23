@@ -25,11 +25,11 @@ The unwrap's layer is the one layer of unique texels.  Lighting and decals are t
 lightmap layer (baked lighting isn't built: [Not done](#not-done)).  Tiling loaded textures are a second layer, for
 those materials only ([Loaded textures](#loaded-textures)).
 
-Every instance of a mesh shares one copy of its layout in the virtual texture ([The virtual
-texture](#the-virtual-texture)).  An instance that bakes lighting is to have a copy of its own, with its own address
+Every instance of a mesh shares one copy of its layout in the virtual texture ([Virtual
+texture](#virtual-texture)).  An instance that bakes lighting is to have a copy of its own, with its own address
 in pages; that waits for baked lighting.
 
-## The unwrap
+## Unwrap
 
 [`CMeshUnwrap`] is a mesh modifier that gives a mesh UV layer 0 in three stages, as every unwrapper does them
 (Hormann, Levy and Sheffer's course notes; xatlas), and keeps everything else the mesh has.  It is in SupportLib, as
@@ -146,7 +146,7 @@ at 255, no bump image, and the material unlit, so the renderers draw them as the
 The textured scene is allowed three hundredths of its pixels different, as builds whose floats differ (FMA, which
 stays on) can pack charts a cell apart and move the checker's edges a pixel.
 
-## The virtual texture
+## Virtual texture
 
 One texture over every mesh of a scene, after Rage's (van Waveren's and Barrett's notes): each mesh's texels its own,
 cut into pages of which only those wanted are baked, stored or in memory.  It suits this project because the object
@@ -169,7 +169,7 @@ a change.  Built 2026-12-01 and 02 as Part D of SupportLibPlan.txt, but for bake
   tilted by the texture's height and the colour with no relief, more samples a texel at coarser levels.  Bakes of
   whole layouts and of pages draw into the same [`CMeshBakeRegion`].
 - **A page as an object** ([`CVirtualPage`]): its colours (ARGB) and its normals (x, y and z in the mesh's space) as
-  BC7 blocks ([`BC7.h`], [below](#the-bc7-codec)), 16 KB each, encoded once, when the page is baked, and
+  BC7 blocks ([`BC7.h`], [below](#bc7-codec)), 16 KB each, encoded once, when the page is baked, and
   stored so.  The normals can't be BC5, which keeps two channels and rebuilds z as positive: these point any way.
   Storage is lossy, and a page is made exact again only by baking it again.  [`CVirtualTexture::GetPage`] reads a
   named texture's page from the database by its name, level and place, or bakes, encodes and stores it (mbStore);
@@ -216,7 +216,7 @@ it is from ordinary images (the same pixels); a camera moving across it close in
 17 baked, the rest read back; a cache of four, too small for a still view, loading nothing once it's full; baked by
 jobs held back or on threads of their own, the same bytes as baked at once.
 
-## The BC7 codec
+## BC7 codec
 
 [`BC7.h`] is Richard Geldreich's bc7enc.cpp and bc7decomp.cpp from github.com/richgel999/bc7enc_rdo
 (b943862, 2026-07-30), ported into the house style.  It is taken under the original's public domain choice (its
@@ -248,7 +248,7 @@ chunk), and the cook gives each face's vertices the UVs of the layer its materia
 unless it says or if the mesh hasn't that layer, so both renderers draw it with no change.  OBJ has one set of UVs, so
 only the first layer goes through it.
 
-## The scene's texel density
+## Scene's texel density
 
 A scene says how many texels to a unit of it its meshes are unwrapped at ([`CScene::mfTexelsPerUnit`], the scene
 file's TexelDensity chunk, 128 when it doesn't say), and [`CScene::ApplyTexelDensity`] sets every [`CMeshUnwrap`] of

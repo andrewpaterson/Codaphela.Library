@@ -11,7 +11,7 @@ p1), whether `main` takes more forms than the two it requires (p2), the order of
 initialisation of globals in different units ([basic.start.init] p2), and what a program's status
 means to whatever ran it ([support.start.term] p8).  The answers are below.
 
-## The start-up code
+## Start-up code
 
 <!-- tests TestCPP65GeneratorStartUpFile -->
 
@@ -124,12 +124,12 @@ doesn't.  In `#!case BasicStaticBeforeDynamicInitialisation`, `int a = ReadB();`
 
 A `thread_local` variable is made at start-up as a global is, in the same order, for the program's
 first thread.  Its destructor is on a list of its own (see
-[the order of destruction](#the-order-of-destruction)).  On the 65C64 there is one thread; on the
+[the order of destruction](#order-of-destruction)).  On the 65C64 there is one thread; on the
 W65C816 a program the kernal runs can have more, each with its own copy (below).  A static local
 isn't made at start-up: it is made the first time control passes its declaration ([stmt.dcl] p4),
 with a guard byte of its own that [Objects at Run Time](objects.md) describes.
 
-### The routines and the tables
+### Routines and tables
 
 For each global with dynamic initialisation the unit writes a routine, `R_Initialise<n>`, that
 makes it, and, for each global of a class with a destructor, one that destroys it, `R_Finalise<n>`.
@@ -284,7 +284,7 @@ that is bank 0 from `$F000`, and on the 65C64 past `001F:FFFF`, outside the memo
 gives a program.  Both read as zeros in the compiler's tests, so there `argc` is 0 and `argv` is
 null on both processors.
 
-### The forms refused and accepted
+### Forms refused and accepted
 
 A `main` that is `static`, `inline`, `constexpr` or deleted is refused when the program is linked,
 not when it is compiled: no unit defines the `_main` the start-up calls ([basic.start.main] p3).
@@ -319,7 +319,7 @@ A program ends in one of five ways.  What each runs:
 | [`_Exit`] | no | no | no | none | its argument |
 | [`abort`] | no | no | no | none | 1 ([`EXIT_FAILURE`]) |
 
-The columns 1, 2 and 3 are the three parts of [the order of destruction](#the-order-of-destruction):
+The columns 1, 2 and 3 are the three parts of [the order of destruction](#order-of-destruction):
 1 the `thread_local` objects' destructors; 2 the [`atexit`] functions and the destructors of the
 dynamically made globals and the static locals; and 3 the destructors of the constant initialised
 globals.
@@ -328,7 +328,7 @@ Under the kernal each way writes what Libc65 holds for the console and its files
 program ends: [`_Exit`] does, and the others end with it.  On the 65C64 and on the W65C816 without
 the kernal nothing is written, since nothing is held.
 
-### The order of destruction
+### Order of destruction
 
 <!-- tests TestCPP816ExitOrder -->
 

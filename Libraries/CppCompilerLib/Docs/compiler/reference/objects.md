@@ -4,7 +4,7 @@ What the compiler builds for a program at run time beside its own data: vtables,
 information, the search `dynamic_cast` makes, thunks, the guards of static locals, the count
 `new[]` keeps, lambdas' closures and `std::initializer_list`.  Each is given word by word, for both
 processors, so that assembly can read and make them and a debugger can show them.  Where the class
-layout puts a vtable pointer is on [Data Layout](data.md#the-vtable-pointer); how the functions
+layout puts a vtable pointer is on [Data Layout](data.md#vtable-pointer); how the functions
 named here are called is on [Calling Conventions](calling.md); how each label is made from a C++
 name is on [Names](names.md).
 
@@ -74,12 +74,12 @@ _CC__2:
 		.long _CC__G__t8		; CB::G overridden, through a thunk (_CC__G__t6)
 ```
 
-### The function entries
+### Function entries
 
 <!-- tests TestCPPObjectsFunctionEntries -->
 
 A class's own part starts as its first base's, when that base isn't virtual and the class shares
-its vtable pointer ([Data Layout](data.md#the-vtable-pointer)): the same slots, in the same order.
+its vtable pointer ([Data Layout](data.md#vtable-pointer)): the same slots, in the same order.
 A function of the class that overrides one there takes its slot.  The class's other virtual
 functions are added after them in the order they are declared, and so is a function that only
 overrides a function of a secondary part.  A class that shares no pointer starts with an empty

@@ -22,7 +22,7 @@ implementation is gathered at the end in [Left to the implementation](#left-to-t
 and where the compiler differs from C++14 in
 [Where the compiler differs](#where-the-compiler-differs).
 
-## The type and category of a result
+## Type and category of a result
 
 <!-- tests ExprReferenceAdjusted -->
 
@@ -40,7 +40,7 @@ lvalue.  Where an operator needs a prvalue and is given a glvalue, the value is 
 or a function becomes a pointer ([expr] p9; the conversions are on
 [Standard Conversions](conversions.md)).  The sections below give each expression's category.
 
-## The usual arithmetic conversions
+## Usual arithmetic conversions
 
 <!-- tests ExprScopedEnumNoConversion ExprScopedEnumArithmeticRefused
 ExprScopedEnumMixedCompareRefused ExprScopedEnumBitwiseRefused ExprUnscopedEnumArithmetic
@@ -301,7 +301,7 @@ Not supported, though C++14 allows them:
 
 C++17's forms are refused: `constexpr` after the parameters, and `*this` in the captures.
 
-### The return type
+### Return type
 
 <!-- tests LambdaReturnDeduction LambdaReturnDeductionMismatchRefused LambdaReturnType
 LambdaTrailingDeducedReturn -->
@@ -511,7 +511,7 @@ A lambda in a default argument captures nothing, neither by name nor by a defaul
 A lambda that captures nothing may be one, and a lambda inside it may capture that lambda's own
 locals (`#!case LambdaInDefaultArgument`).
 
-### The closure's members
+### Closure's members
 
 <!-- tests LambdaCopyAndDestroy LambdaCopiedAndStored LambdaNotDefaultConstructibleRefused
 LambdaNotAssignableRefused LambdaAsTemplateArgument LambdaCombined ExprLambdaMoveOnlyCaptureMoved

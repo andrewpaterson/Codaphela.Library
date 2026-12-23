@@ -20,7 +20,7 @@ An application picks one in its `main` and hands it to the same code.  The HCP65
 reference screen, which its checks run), each making its factory and native input and calling the one [`RunIDE`].  The
 HCP65 emulator is built the same way.
 
-## The native classes
+## Native classes
 
 | Class | Does |
 |---|---|
@@ -39,7 +39,7 @@ A [`CWindow`] uses its native window like this:
 - [`CWindow::Show`]'s loop asks it to wait for events ([`CNativeWindow::WaitForEvents`], if
   [`CNativeWindow::CanWaitForEvents`]) no longer than until something is due, then to execute them
   ([`CNativeWindow::ExecuteNativeWindow`]).  Executing them is when the native window calls the window's input API
-  ([Input](input.md#the-windows-input-api)): the pointer's moves and leaving, activation and deactivation.  The keys
+  ([Input](input.md#windows-input-api)): the pointer's moves and leaving, activation and deactivation.  The keys
   and buttons go through InputLib instead and are read when the component input updates, later in the same pass.
 - A paint draws into the canvases, then presents ([`CNativeWindow::Present`]): the native window is told what changed
   ([`CNativeWindow::SignalPresentArea`], [`CNativeWindow::SignalPresentDamage`]) and puts those pixels on the screen,
@@ -156,7 +156,7 @@ Detectable auto repeat makes a held key's repeats presses only, as raw input's a
 press (WindowLib repeats keys itself, [Input](input.md#key-repeat)).  The window also gives the input the pointer's
 moves as deltas, and on activation reads the locks from XKB.
 
-## The reference screen: WinRefLib
+## Reference screen: WinRefLib
 
 [`CWinRefWindowFactory`] makes windows that show nothing anywhere: they are on a [`CWinRefScreen`] of the factory's
 own, stacked in the order they were made or raised, and draw into [`CWinRefCanvas`]es, images drawn with SupportLib's
@@ -189,7 +189,7 @@ The HCP65 IDE on the reference screen ([`HCP65IDE/HCP65IDERef.cpp`]) is set up f
 (`HCP65_IDE_PRESENT_HASH_AREA=screen` for the whole screen), `HCP65_IDE_FRAMES=<folder>` and
 `HCP65_IDE_FRAME_INTERVAL` save frames, and `HCP65_IDE_CONTINUOUS` paints continuously.  Its screen is 2560 by 1440.
 
-## The clipboard on each backend
+## Clipboard on each backend
 
 | Backend | Clipboard |
 |---|---|

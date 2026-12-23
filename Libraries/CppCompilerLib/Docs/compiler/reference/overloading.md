@@ -122,7 +122,7 @@ every context:
    given, and to whose parameters each argument has an implicit conversion
    ([Viable functions](#viable-functions)).
 2. The best viable function is chosen by comparing those conversions
-   ([The best viable function](#the-best-viable-function)).
+   ([Best viable function](#best-viable-function)).
 
 If there is exactly one best, it is the answer; otherwise the use is refused (p3).  Where the
 candidates are declared makes no difference: `F(1000)` with `F(char)`, `F(int)` and
@@ -146,7 +146,7 @@ candidates of a name, [`CCPPOverloads::ConversionRank`] ranks each argument's co
 
 The candidates of each context, and its argument list ([over.match.funcs]).
 
-### The implicit object parameter
+### Implicit object parameter
 
 <!-- tests OverFuncsImplicitObjectParameter OverFuncsConstObjectRefused
 OverFuncsRvalueOnLvalueQualifiedRefused ClassRvalueOnLvalueRefused ConstMemberOverload
@@ -451,7 +451,7 @@ ellipsis; `G(1)` calls `G(long)` over `G(...)`, an ellipsis being the worst matc
 ([over.ics.rank] p2); `G()` calls `G(...)`; and `H(1)` calls `H(int a, int b = 15)`
 `#!case OverViableArgumentCounts`.
 
-## The best viable function
+## Best viable function
 
 <!-- tests OverBestTemplateAndNonTemplate OverBestAmbiguousRefused OverBestEachArgumentNoWorse
 OverTemplateLessQualifiedParameter -->
@@ -667,7 +667,7 @@ conversion over a user-defined one `#!case OverRankListInitialisation`.  `f({9, 
 `h({5})` calls `h(long)` over `h(const char*)`; `k({2, 3})` makes a `P` by `P(int, int)`; and
 `m({})` passes a `double` 0 `#!case BracedListOverloads`.
 
-### The ranks the compiler uses
+### Ranks the compiler uses
 
 [`CCPPOverloads::ConversionRank`] gives each argument one rank of a single list, best first:
 
@@ -690,7 +690,7 @@ does; for user-defined ones it is the difference [above](#user-defined-and-ellip
 A string literal is an array of `const char`, so `f("x")` calls `f(const char*)` over `f(char*)`
 (tried); `char* p = "x"` is still accepted ([Lexical Conventions](lexical.md#string-literals)).
 
-## The address of an overloaded function
+## Address of an overloaded function
 
 <!-- tests OverAddressByTarget OverAddressTemplates OverAddressNoMatchRefused
 OverAddressNoTargetRefused OverloadedFunctionAddress PointerToOverloadedMember
@@ -1071,7 +1071,7 @@ The compiler accepts these, which C++14 refuses:
 - A class rvalue bound to an lvalue reference that isn't `const`: `F(S{3})`, `F(Make())` and
   `F(std::move(s))` of an `F(S&)`, and `S& r = S{3};`, as MSVC takes them (tried; [over.ics.ref] p3,
   [dcl.init.ref] p5).  As in MSVC it is the last resort, ranked below every conversion C++ allows
-  ([The ranks the compiler uses](#the-ranks-the-compiler-uses)): an overload beside it taking the
+  ([Ranks the compiler uses](#ranks-the-compiler-uses)): an overload beside it taking the
   argument by value, by `const S&` or `S&&`, or by a user-defined conversion is chosen first, and
   between two that need it the nearer base's, `F(A&)` and `F(B&)` calling `F(B&)` for a `B`
   `#!case TestCPPOverloadsRvalueToReference` (MSVC 14.29's answers; finding 43 of
@@ -1081,7 +1081,7 @@ The compiler accepts these, which C++14 refuses:
 - An operator function where C++14 finds it ambiguous with a built-in operator
   ([Operators in expressions](#operators-in-expressions)).
 - A default argument found twice that made the function viable
-  ([The best viable function](#the-best-viable-function)).
+  ([Best viable function](#best-viable-function)).
 - Literal operators declared with a default argument, as members, `extern "C"`, or as templates of
   the wrong form ([User-defined literals](#user-defined-literals)).
 

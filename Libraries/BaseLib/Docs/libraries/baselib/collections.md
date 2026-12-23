@@ -25,7 +25,7 @@ The functions only forward and are inlined everywhere.  Their counts are constan
 more than [`MAX_SIZE`] bytes fails as if out of memory, and a debug build says why ([`CArrayBlockBase::Overflowed`]:
 make it a large array).
 
-## The array templates
+## Array templates
 
 Each family is a template whose second parameter is the class it derives from, with the old names kept by classes
 that derive from it and add nothing:
@@ -90,7 +90,7 @@ emptied the array and leaked its memory; that was found on the W65C816, where me
 A pointer to an element lasts only until the array next changes.  [`CListBlock`] is for elements that must stay
 where they are, [`CListVariable`] for elements of different sizes.
 
-## The other arrays
+## Other arrays
 
 These are arrays for one job each, beside the templates above:
 
@@ -143,7 +143,7 @@ Two forms type it:
 The index tree's iterators keep the key they have reached in one of 16 bytes, so a walk over short keys allocates
 nothing.
 
-### The tree arrays
+### Tree arrays
 
 [`CArraySparseTemplate`]`<M>` is for a few elements at indexes far apart.  Each element set is an [`SSparseNode`]
 with its bytes after it, a piece of a [`CFreeList`], and the nodes are a binary search tree by index.  Setting an
@@ -184,7 +184,7 @@ A list is for elements that must stay where they are while it changes, or that a
 | [`CListVariable`] | Any size each | A [`CDataMemory`], with an array of pointer and size |
 | [`CListTemplateMinimal`]`<M>`, [`CListCharsMinimal`] | Any size each, a fixed number, never removed | One block the caller allocates |
 
-### The list of fixed size elements
+### List of fixed size elements
 
 A [`CListBlock`] is two things: a [`CFreeList`] that the elements are pieces of, and a [`CArrayVoidPtr`] with a
 pointer to each element in the list's order.  [`CListBlock::Get`] is one read of the array.  Inserting, removing,
@@ -200,7 +200,7 @@ The list has no sort, no search by value and no Write or Read.
 functions gets its table; its Push with no argument doesn't.  [`CIndexedFiles`] keeps its files in one
 ([`CListIndexedFile`]), since other objects hold pointers to them.
 
-### The list of elements of any size
+### List of elements of any size
 
 A [`CListVariable`] is a [`CArrayTemplate`] of [`SPointerAndSize`] and a [`CDataMemory`] the elements are allocated
 from.  [`CListVariable::Add`] is given a size and returns the new element; a size of 0 returns NULL and adds
@@ -210,7 +210,7 @@ changes an element's size and loses its bytes; [`CListVariable::Grow`] keeps the
 Removing an element moves the pointers after it, not the elements.  GerberLib and KicadLib keep parsed records of
 different sizes in one.
 
-### The minimal list
+### Minimal list
 
 A [`CListTemplateMinimal`]`<M>` is a list packed into one block with no pointers out of it, so the whole list is
 allocated, copied and freed as one piece.  The caller works out the block's size with
@@ -240,7 +240,7 @@ The caller holds pointers to elements, and the list finds a node from one by ste
 is removed.
 
 [`CLinkedList`] is also used bare, by things that keep the links inside their own structures: the index tree's data
-orderers thread one through the tree's nodes (see [The index tree in memory](#the-index-tree-in-memory)).  When such
+orderers thread one through the tree's nodes (see [Index tree in memory](#index-tree-in-memory)).  When such
 a structure is moved, [`CLinkedList::RemapNode`] mends the pointers of its neighbours, the head and the tail.
 
 ### What each call costs
@@ -260,7 +260,7 @@ sort is the only sort.  A long list that must be sorted is better as an array, o
 A walk is `GetHead` then `GetNext` until NULL.  Removing the element the walk is at is safe when its next element is
 fetched first; inserting and removing others doesn't disturb it.
 
-### The aligned list
+### Aligned list
 
 A [`CLinkedListBlockAligned`] element is allocated with room to spare: its size, the header and the alignment less
 one.  The element is put at the first address in it that is aligned, and the header ([`SLLAlignedNode`]) goes
@@ -277,7 +277,7 @@ offset from -128 to 127.  [`CGeneralMemory`] and [`CDataMemory`] keep their larg
 keep pointers to their entries in a [`CArrayBlockSorted`], ordered by key, and find a key by binary search.  The
 typed maps and the string maps are thin classes over [`CMapBlock`].
 
-### The sorted array and its holding arrays
+### Sorted array and its holding arrays
 
 A [`CArrayBlockSorted`] is one big sorted array and a few small ones, the holding arrays, each sorted by itself.
 The maps and sets make it with four holding arrays of 256 elements.
@@ -315,7 +315,7 @@ Put, Get and Remove each start with the look-up above.  The look-up copies the k
 [`MAX_KEY_SIZE`] bytes and more to make an entry to compare with, which matters to a deep call chain on a small
 stack.  A Put with overwrite on looks the key up twice, once to remove and once to add.
 
-### The typed maps
+### Typed maps
 
 | Class | Key | Value |
 |---|---|---|
@@ -358,7 +358,7 @@ arrays, the same [`MAX_KEY_SIZE`] limit, and the same order in a walk.  [`CSetTe
 [`CSetString`] is a set of texts with the string maps' case option.  [Collection Choice](choosing.md) says when a
 hash set serves better.
 
-### The access classes
+### Access classes
 
 Two families of classes put one set of typed calls over different stores, so that code written to the family works
 with any of them:
@@ -414,7 +414,7 @@ matters because the compiler's output is proved byte-identical between builds.  
 replaced had arrived at the same layout.  [`CWeakFroms`] keeps its objects in a hash map though it doesn't need a
 consistent order; [`CMapUnknownUnknown`] doesn't need one either, and is left as it is (see Not done).
 
-### The templates
+### Templates
 
 | Class | Key | Value |
 |---|---|---|
@@ -445,7 +445,7 @@ A `HASH` says what a key hashes to and how two are compared:
   [`SHashOfText`] hashes and compares it exactly, [`SHashOfTextIgnoreCase`] with ASCII letters in either case alike,
   [`SHashOfFileName`] with either slash alike too.
 
-## The index classes
+## Index classes
 
 [`CIndexBlock`] is a map with the same calls as [`CMapBlock`] over a different store: a [`CIndexTreeMemory`], a
 tree with a node for each byte of a key.  A look-up reads one pointer for each byte of the key and compares
@@ -484,7 +484,7 @@ There are two ways to walk one, said under [Hash maps and sets](#hash-maps-and-s
 [`SIndexTreeMemoryUnsafeIterator`] hands back each value, and the form given an [`SIndexTreeMemoryIterator`] hands
 back the pointer stored at the start of each value, which is right only for an index of pointers.
 
-## The index tree in memory
+## Index tree in memory
 
 [`CIndexTreeMemory`] is the tree under the index classes, and a store by itself for data kept inside its nodes.
 StandardLib's [`CNamedIndexedObjects`] keeps its objects' names in one, and its [`CIndexUnknown`] is built on
@@ -528,7 +528,7 @@ Put, Get, HasKey and Remove cost one slot read for each byte of the key, whateve
 Remove also allocate, and Put allocates a node for each byte of a key that shares nothing with those already
 there.
 
-### The data orderers
+### Data orderers
 
 A tree can be given a [`CIndexTreeDataOrderer`], which keeps every data node in a [`CLinkedList`] threaded
 through the nodes themselves.  The tree tells it of each Put, Get, HasKey and Remove, and the three classes differ in
@@ -574,7 +574,7 @@ iterator.
 above the one it is at.  [`CIndexTreeNodeDebug`] makes the text that names a bad node and its key when
 [`CIndexTreeMemory::ValidateIndexTree`] finds one.
 
-## The queue, the heap and the union-find
+## Queue, heap and union-find
 
 [`CQueueTemplate`]`<M, BLOCK>` holds a [`CArrayTemplateBase`] and a front index: pushed at the back, taken or dropped
 at the front, cut from the back ([`CQueueTemplate::RemoveBack`], [`CQueueTemplate::RemoveFrom`]).  Taking the front
@@ -598,7 +598,7 @@ circuit wiring needs, since which node is a root decides the net numbers and the
 [`CArrayBit::CountSet`], [`CArrayBit::CountClear`], [`CArrayBit::FindSet`] and [`CArrayBit::FindClear`] use the bit
 scans in [`IntegerHelper.h`] ([`CountBits`], [`FindNextSetBitLarge`]) rather than a Get per bit.
 
-## The red-black tree
+## Red-black tree
 
 [`CRedBlackTree`] is Logicim's RedBlackTree ported: fixed size elements, smallest key first, each element holding
 its own key at an offset and compared by a [`DataCompare`].  Keys are unique.  [`CRedBlackTreeTemplate`]`<M>` types
@@ -673,8 +673,8 @@ array that keeps itself sorted.
 [`FNVHash.h`] is the hash for bytes: FNV-1a, 32 and 64 bit ([`FNVHash32`], [`FNVHash64`]).  The same bytes give the
 same hash in every build, so a hash can be written to a file.  A hash can be carried on: bytes hashed in pieces,
 each call given the hash so far, hash as they would all together.  [`FNVMix64`] mixes a whole word in at one step,
-for a key made of pointers or numbers.  The hash maps' own hashing is [`SHashOf`]'s ([The
-templates](#the-templates)).
+for a key made of pointers or numbers.  The hash maps' own hashing is [`SHashOf`]'s (
+[Templates](#templates)).
 
 ## Iterating and saving
 
@@ -718,7 +718,7 @@ TestBaseLib tests each family in files of its own, named for the class: `TestArr
 several classes share: `TestArrayGrowFails.cpp` an array that can't grow, and `TestSorting.cpp` the three sorts.
 HCP65's TestBaseLib65 compiles TestBaseLib's tests for the 65C64 and the W65C816.
 
-## The plans
+## Plans
 
 The array templates' plan, [`ArrayTemplatesPlan.txt`], is finished and kept only as the record a test cites;
 the hash map's, the queue's, the array grow fix's, the union-find's and the bit scans' is `HashMapPlan.txt`, in

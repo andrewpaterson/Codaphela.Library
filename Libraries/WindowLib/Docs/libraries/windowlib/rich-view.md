@@ -5,7 +5,7 @@ tables; code blocks; quotes; admonitions; collapsibles; pictures; rules; and dia
 preview draws with.  The view doesn't read Markdown: it shows a [`CRichDocument`], a tree of [`CRichBlock`]s that
 whatever reads the page builds (the IDE converts IndexLib's Markdown parse into one).
 
-## The document
+## Document
 
 A [`CRichBlock`] has a kind ([`ERichBlockKind`]), the source lines it was made from (first and last, -1 for none) and,
 by kind, its text, children and details:

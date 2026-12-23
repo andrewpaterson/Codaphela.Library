@@ -11,7 +11,7 @@ program that drives the compiler from C++.  A few more are the builder's own
 ([`CCPP65Builder::SetNoFloats`], [`CCPP65Builder::SetMathTables`],
 [`CCPP65Builder::SetStubMissing`]).  Those a program's author may want are also settings of a
 project's `HCP65Compile` and options of `hcp65build`'s plain command line, as
-[Building Programs](../building.md#the-projects-hcp65-settings) says; the IDE builds with the same
+[Building Programs](../building.md#projects-hcp65-settings) says; the IDE builds with the same
 settings.  The rest are for the compiler's tests and tools.
 
 | Option | Project setting | `hcp65build` | Default |
@@ -29,17 +29,17 @@ settings.  The rest are for the compiler's tests and tools.
 | [Register arguments](#register-arguments) | None | None | On |
 | [Assembly units](#assembly-units-and-the-soft-float) | None | None | On |
 | [Speed or size](#speed-or-size) | `PreferSize` | `-prefer-size` | Speed |
-| [For a debugger](#the-optimiser-and-the-debugger) | `Debug` | `-debug` | Off |
-| [Unoptimised](#the-optimiser-and-the-debugger) | `Unoptimised` | `-unoptimised <project>` | Off |
-| [Inlining](#the-optimiser-and-the-debugger) | None | None | On |
-| [The program's profile](#the-programs-profile) | `UseProfile` | `-profile <file>` | On, when there is one |
+| [For a debugger](#optimiser-and-debugger) | `Debug` | `-debug` | Off |
+| [Unoptimised](#optimiser-and-debugger) | `Unoptimised` | `-unoptimised <project>` | Off |
+| [Inlining](#optimiser-and-debugger) | None | None | On |
+| [Program's profile](#programs-profile) | `UseProfile` | `-profile <file>` | On, when there is one |
 | [Tail calls](#tail-calls) | None | None | On (the W65C816's off) |
-| [Maths tables](#the-maths-tables) | `MathTables` | `-no-mathtables` | On |
-| [The 65C64's V, W and B](#the-65c64s-v-w-and-b) | None | None | On |
+| [Maths tables](#maths-tables) | `MathTables` | `-no-mathtables` | On |
+| [65C64's V, W and B](#65c64s-v-w-and-b) | None | None | On |
 | [Missing functions stubbed](#missing-functions) | `StubMissing` | `-stub-missing` | Off (on in [`CCPP65Builder`]) |
 | [Printing the IR, and others](#for-work-on-the-compiler) | None | None | Off |
 
-### The whole program's and a project's own
+### Whole program's and a project's own
 
 Most options are the whole program's: they are read from the program's own project (the
 solution's startup project) and every library linked into it is compiled with them, Libc65 and
@@ -70,7 +70,7 @@ without exceptions (the Exceptions option)`), a function-try-block too
 It changes the ABI on both processors: a function built with exceptions returns with the carry flag
 clear, or set when an exception is leaving it, and its callers test the flag after a call that may
 throw (`#!case TestCPPCallsCarryClearAtReturn`).  Assembly that C++ calls must keep the rule too:
-[Calling Conventions](calling.md#the-carry-flag) says how, and
+[Calling Conventions](calling.md#carry-flag) says how, and
 [Exception Unwinding](unwinding.md) has the detail.  It is the whole program's.
 
 ### No floating point
@@ -170,7 +170,7 @@ a function inlined preferring speed is called preferring size, a 16 byte `__buil
 a call of [`memcpy`] while an 8 byte one stays in place, and on the 65C64 `x / 10` of an
 `unsigned short` is a multiply preferring speed and the runtime's division preferring size.
 
-### The optimiser and the debugger
+### Optimiser and debugger
 
 `Debug` builds a project's code for the debugger: each named variable, parameters too, has a place
 in its frame that always holds its value, nothing is inlined, every function keeps a frame of its
@@ -182,15 +182,15 @@ project's own, and give the same results as a build for speed `#!case TestCPP65D
 [`CCPPCompileOptions::mbInline`] (on) inlines small functions across a unit and across the
 project's units; `Debug` turns it off.
 
-### The program's profile
+### Program's profile
 
 A W65C816 build of a solution is guided by the program's measured profile when there is one, the
 file the IDE's Profile command writes beside the startup project: calls that ran often are inlined
 first, byte divisions that ran often read a table, and frames are aligned where it saves cycles.
 `UseProfile` `false` in the program's project, or `hcp65build -no-profile`, builds without it, and
 `-profile <file>` on the plain command line names the file.  It is the whole program's, and
-changes nothing on the 65C64.  [Building Programs](../building.md#the-programs-profile) has the
-detail, and [The Optimiser](../optimiser.md#profile-guided-optimisation) what it changes.
+changes nothing on the 65C64.  [Building Programs](../building.md#programs-profile) has the
+detail, and [Optimiser](../optimiser.md#profile-guided-optimisation) what it changes.
 
 ### Tail calls
 
@@ -200,7 +200,7 @@ jump to the callee once the function's frame is gone.  The W65C816's jumps are t
 [`CCPPCompileOptions::mbW65C816TailCalls`], which is off: on the W65C816 only calls of a function
 to itself are made loops.  Code for a debugger has neither.
 
-### The maths tables
+### Maths tables
 
 On the W65C816 the code's 8 and 16 bit multiplies, and the runtime's, read a table of products
 (MathMult) in place.  The table must be in memory when the code runs: an HCP65 program
@@ -209,7 +209,7 @@ drivers and the operating system, which run before the tables are loaded: the mu
 runtime's table-free routines `#!case TestIR816BackendMathSafe`.  It is the whole program's, and
 changes nothing on the 65C64, which has a multiply instruction.
 
-### The 65C64's V, W and B
+### 65C64's V, W and B
 
 On the 65C64 [`CCPPCompileOptions::mbHomeV`], [`CCPPCompileOptions::mbHomeW`] and
 [`CCPPCompileOptions::mbHomeB`] (all on) let a function keep values in V (when it needs no frame),

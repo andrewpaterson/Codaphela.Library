@@ -16,7 +16,7 @@ there (TestStandardLib65).
 | [Evolver](evolver.md) | bringing a store or a file to a new major version: the rule table, the checks, the run, the wrong-order stop, merges |
 | [Codabase](../baselib/codabase.md) | storing objects: saving, loading, hollows, flushing |
 
-## The object system
+## Object system
 
 An object is a [`CObject`], made with [`OPMalloc`] (or [`OTMalloc`], for one that is never saved) and pointed at
 by [`Ptr`]s.  Each object knows what points at it, and is freed the moment nothing reachable from the root

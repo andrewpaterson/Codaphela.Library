@@ -26,10 +26,10 @@ _Sum__FPKij:
 ```
 
 The code is the same with or without listings; `.line` and `.fingerprint` are for the
-[line table](reference/debug.md#the-line-table).  [W65C816 Code](w65c816.md#an-example) and
+[line table](reference/debug.md#line-table).  [W65C816 Code](w65c816.md#an-example) and
 [65C64 Code](65c64.md#an-example) walk through one.
 
-## The test suites
+## Test suites
 
 <!-- tests TestCPP65GeneratorLockstep -->
 
@@ -79,7 +79,7 @@ Suites](design/test-suites.md) has how both are designed):
 | `TEST_PROJECT65_STACK_ARGUMENTS=1` | Push every W65C816 argument, with no register arguments, to compare. |
 | `TEST_PROJECT65_NO_TAIL_CALLS=1` | Keep calls in tail position as calls, and don't make a function that calls itself last a loop, to compare. |
 | `TEST_PROJECT65_W65C816_TAIL_CALLS=1` | Make the W65C816's calls in tail position jumps too (off by default), to measure. |
-| `TEST_PROJECT65_FRAME_V=1`, `TEST_PROJECT65_ZERO_W=1` | Keep the 65C64's V for the frame alone, or W always 0, to compare ([The 65C64's V, W and B](reference/options.md#the-65c64s-v-w-and-b)). |
+| `TEST_PROJECT65_FRAME_V=1`, `TEST_PROJECT65_ZERO_W=1` | Keep the 65C64's V for the frame alone, or W always 0, to compare ([65C64's V, W and B](reference/options.md#65c64s-v-w-and-b)). |
 | `TEST_PROJECT65_CPP=1` | Compile the C++ of units that have hand written W65C816 assembly, not the assembly. |
 | `TEST_PROJECT65_STEPS=<millions>` | Give a slow program longer. |
 | `TEST_PROJECT65_TRACE=1` | Run one instruction at a time, and print where the program was when it went wrong. |

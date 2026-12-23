@@ -83,7 +83,7 @@ every reader that comes after.  A shared hold can't be made into an exclusive on
 
 **The recursive lock.**  [`CRecursiveLock`] keeps the id of the thread that holds it and a depth.  A thread that
 finds its own id there adds one to the depth and goes on.  No other thread can find its own id there, so that test
-needs no lock.  [`CRecursiveMutex`] is the logger's ([Errors and Logging](errors.md#the-logger)), and
+needs no lock.  [`CRecursiveMutex`] is the logger's ([Errors and Logging](errors.md#logger)), and
 [`CRecursiveSpinLock`] StandardLib's object system's.
 
 ## Atomic reads and writes

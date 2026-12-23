@@ -130,7 +130,7 @@ public:
 //constructor, gcObjects.AddConstructor); without, it's baked each time it's asked for.
 //Changed throws away the stored pages a mesh's layout touches, at every level, so they're baked again.
 //
-//Baking in the background (unwrapping.md, "The virtual texture"): with SetJobs, Request queues a page to be baked and encoded on a
+//Baking in the background (unwrapping.md, "Virtual texture"): with SetJobs, Request queues a page to be baked and encoded on a
 //job, and Collect, called from the thread the objects are on, gives back the pages done as objects (stored with mbStore, as
 //GetPage's are); GetStoredPage reads a stored page without baking.  A job reads the meshes and textures through plain
 //pointers gathered on the calling thread (SVirtualBakeMesh), so nothing a job does touches a Ptr or the object database

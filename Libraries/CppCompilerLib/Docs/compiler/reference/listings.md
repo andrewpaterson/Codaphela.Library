@@ -15,7 +15,7 @@ make them.
 A solution's go in `Listing/<toolchain>/<configuration>` beside it, emptied when the build starts;
 a plain command line's go where `-listings` says ([Building Programs](../building.md)).  Both are
 written with the line table on, so the listings carry the `.line` directives the IDE needs
-([The listing index](#the-listing-index)).  A program that drives the compiler from C++ asks for
+([Listing index](#listing-index)).  A program that drives the compiler from C++ asks for
 them with [`CCPP65Builder::SetListingDirectory`], and for the line table with
 [`CCPP65Builder::SetLineTable`].  The compiler's test suites take a directory from
 `TEST_PROJECT65_LISTINGS` and `TEST_CPP_CONFORMANCE_LISTINGS`.
@@ -75,7 +75,7 @@ its tables and its string literals.  On the W65C816 each function's plain label 
 The `.fingerprint`'s hash (in decimal) is a 32 bit FNV-1a hash of the function's IR as it was
 before it was optimised, so the same code gives the same hash in every build; its time is in
 seconds since 1970.  A profile keeps both, to tell whether a function it measured is still the
-code being built ([The profile file](#the-profile-file)).
+code being built ([Profile file](#profile-file)).
 
 ## Source lines
 
@@ -233,10 +233,10 @@ string, a `siCount` and a static local `si` of its own: each call reaches `Name.
 `#!case TestCPP816LocalSymbols`.
 
 A project built for the debugger
-(`Debug`, [Compile Options](options.md#the-optimiser-and-the-debugger)) inlines nothing, so each
+(`Debug`, [Compile Options](options.md#optimiser-and-debugger)) inlines nothing, so each
 function's code is listed in its own function by its own lines.
 
-## The listing index
+## Listing index
 
 <!-- tests TestCPP65ListingIndexText TestCPP65ListingIndexBuild -->
 
@@ -411,7 +411,7 @@ A run adds to the profile it is given, so one profile can hold many programs' ru
 table, each function takes the fingerprint of the code that ran; one the profile held for other
 code (another hash) is measured again from nothing.
 
-### The profile file
+### Profile file
 
 <!-- tests TestCPPListingProfileFile -->
 
@@ -458,7 +458,7 @@ the rest of the file each time, a 13 MB profile (TestBaseLib's on the W65C816: 3
 for the same reason ([`CAsm65ProfileRecorder::Init`]): before it did, reading the map was 5% of a
 profiled run.
 
-### The report
+### Report
 
 [`CAsmProfile::WriteReport`] writes, for a person, where the cycles went: the run's cycles, then
 three tables of the most cycles first, each cut to the first so many rows (60 in the Lib65 suites'

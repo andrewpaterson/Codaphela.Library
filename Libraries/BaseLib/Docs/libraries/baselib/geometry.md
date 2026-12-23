@@ -9,7 +9,7 @@ This page says which way round everything is first, as that is what a caller get
 vectors, the matrices and rotations, the shapes and the lines.  The images, meshes and scenes built from these are
 SupportLib's.
 
-## The parts
+## Parts
 
 | Part | What it is |
 |---|---|
@@ -123,7 +123,7 @@ array type ([`CArrayFloat32Vec3`], [`CArrayInt32Vec2`]).  The [`float32`] vector
 array as well ([`CArrayLargeFloat32Vec3`]), as a mesh's positions pass 64KB on the W65C816
 ([Collection Types](collections.md)).
 
-### The functions beside each
+### Functions beside each
 
 | Functions | What they do |
 |---|---|

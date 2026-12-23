@@ -28,7 +28,7 @@ tracking allocators aren't, so a collection that uses one of those can be writte
 | [`CReuseAllocator`] | One buffer's allocator: keeps the block it gave out, so a string emptied and filled over and over is allocated once. |
 | [`CCountingAllocator`], [`CTrackingAllocator`], [`CNullAllocator`], [`CScratchPadAllocator`], [`CFreeListAllocator`] | Counting, leak tracking, nothing, a scratch pad, one free list. |
 
-## The general and data memories
+## General and data memories
 
 [`CGeneralMemory`] and [`CDataMemory`] sit behind many small allocations of similar sizes (the Codabase's objects,
 markup trees, maps of strings).  Each has a free list for each size class ([`CMemoryFreeListParams`]: element sizes
@@ -154,7 +154,7 @@ allocating: the indexer chooses its threads by it.
 [`Memory32.h`] gives every target the names Libc65 has for counts past 64 KB (`#!text memcpy32`,
 `#!text memmove32`, `#!text memset32`, `#!text memcmp32`, `#!text memchr32`, `#!text malloc32`, `#!text calloc32`,
 `#!text realloc32`, `#!text fread32`, `#!text fwrite32`, [`strlen32`]).  Off the W65C816 they are the plain functions
-([Types and Objects](types.md#the-c-librarys-functions-on-the-w65c816)).
+([Types and Objects](types.md#c-librarys-functions-on-the-w65c816)).
 
 ## Finding leaks and bad frees
 

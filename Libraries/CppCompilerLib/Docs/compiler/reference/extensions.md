@@ -321,7 +321,7 @@ declared `__cdecl`, `__stdcall` and `__fastcall`, one through a `__cdecl` pointe
 `__uuidof` is refused.  `__int128` and `__float128` are names of types, so system headers parse,
 and a variable of either is refused.
 
-## The function's name: `__func__` and its family
+## Function name: `__func__` and its family
 
 Inside a function each of these names is a string of the function's name ([dcl.fct.def.general]
 p8 has `__func__`; the others are g++'s and the Microsoft compiler's):

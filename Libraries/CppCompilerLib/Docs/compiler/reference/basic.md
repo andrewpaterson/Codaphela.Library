@@ -55,7 +55,7 @@ class holding an `A` copies it with `A`'s copy constructor, assigns it with `A`'
 since `A` declares no move members, moves it with those too.  When each is made, deleted or
 trivial is on [Special Member Functions](special.md).
 
-## The one definition rule
+## One definition rule
 
 <!-- tests BasicVariableDefinedTwiceRefused BasicFunctionDefinedTwiceRefused
 BasicClassDefinedTwiceRefused BasicOdrConstantNotOdrUsed BasicOdrLocalClassUsesAutomaticRefused
@@ -535,7 +535,7 @@ what [`exit`] does with the value; falling off its end returns 0 ([basic.start.m
 [`exit`] destroys no automatic object ([basic.start.main] p4).  A program the HCP65 kernal runs is
 given its command line as `main`'s arguments; the compiler's own start-ups give none
 ([its arguments](startup.md#its-arguments)).  The compiler takes some forms of `main` C++14
-refuses ([the forms refused and accepted](startup.md#the-forms-refused-and-accepted)).
+refuses ([the forms refused and accepted](startup.md#forms-refused-and-accepted)).
 
 Variables with static storage are first zero, then initialised ([basic.start.init] p2):
 
@@ -559,7 +559,7 @@ expression can't read it, so `constexpr int k = p.v;` is refused
 Every dynamic initialisation is done before `main`'s first statement, which [basic.start.init] p4
 allows.  Objects with static storage are destroyed after `main` returns or [`exit`] is called, in
 the reverse of the order they were made, and the [`atexit`] functions are called in that order with
-them ([basic.start.term] p1, p3, [the order of destruction](startup.md#the-order-of-destruction)).
+them ([basic.start.term] p1, p3, [the order of destruction](startup.md#order-of-destruction)).
 [`abort`] and [`_Exit`] destroy nothing ([basic.start.term] p5).
 
 C++14 keeps a variable with static storage whose initialisation or destructor has an effect even
@@ -594,7 +594,7 @@ declaration, and each keeps its value from call to call (`#!case ThreadLocal`). 
 each thread the kernal starts has its own copy of them all
 ([Start-up and Exit](startup.md#each-threads-own)); on the 65C64, which runs one thread, a
 `thread_local` variable is a global with one copy.  The first thread's destructors run at exit,
-before the other objects' ([the order of destruction](startup.md#the-order-of-destruction)), and
+before the other objects' ([the order of destruction](startup.md#order-of-destruction)), and
 another thread's as it ends.
 
 ### Automatic
@@ -989,7 +989,7 @@ The compiler differs from C++14 in this clause in these places, each said in its
 - A global nothing refers to is left out with its constructor and destructor, where C++14 keeps a
   variable whose initialisation has an effect ([start and termination](#start-and-termination)).
 - Some forms of `main` are accepted that C++14 refuses
-  ([Start-up and Exit](startup.md#the-forms-refused-and-accepted)), and outside the kernal a `main`
+  ([Start-up and Exit](startup.md#forms-refused-and-accepted)), and outside the kernal a `main`
   with parameters isn't given its arguments ([its arguments](startup.md#its-arguments)).
 
 What isn't supported: more than one thread on the 65C64 (a `thread_local` variable is a global with

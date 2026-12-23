@@ -72,7 +72,7 @@ always say.
 The AVR isn't run on every program, only in triage on one whose checksum differs on the W65C816 alone: in the first
 296 programs it found no width difference.
 
-## The C++ generator
+## C++ generator
 
 The first runs (2026-12-08) used Csmith alone, not YARPGen: 95% of its strictly valid programs built on the
 W65C816, and none of the first 300 depended on the width.  But Csmith writes C, and its C++ is C: no classes,
@@ -106,7 +106,7 @@ and groups them by where they first differ: the two functions run when a call ch
 statement, its numbers and its names' numbers left out.  44 programs of one trial night fell into nine such groups,
 33 of them finding 10's.
 
-## The four piles
+## Four piles
 
 | Pile | Whose | How it is told |
 |---|---|---|

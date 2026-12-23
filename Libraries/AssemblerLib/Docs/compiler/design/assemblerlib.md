@@ -58,7 +58,7 @@ and so on, and every user in the three repositories was changed with them.  The 
 strings are still `Asm65LineTable` and `Asm65DebugRecords`, and their versions are as they were, so the objects and
 debug files written before the move still read.
 
-## The interfaces
+## Interfaces
 
 They are what CppCompilerLib's generic build reaches a toolchain through: the target it is given makes them, as it
 makes its back end ([`CCPPTarget::NewAssembler`], [`CCPPTarget::NewLinker`], [`CCPPTarget::NewLibrary`], as
@@ -82,7 +82,7 @@ virtual functions), so the reader the kernal compiles is the same as before (`__
 records aren't there either).  AssemblerLib has its own copy of the chunk helpers, and the 65 object keeps its own,
 so the kernal compiles nothing more.
 
-## The profile
+## Profile
 
 A profile is counted by whatever runs the program, an instruction at a time.  The compiler's tests run it on
 Assembler65Lib's own cores ([`CAsm65ProfiledCore::Run`], which stays there with the cores and the recorder,
@@ -101,7 +101,7 @@ which knows no processor, and the debug server's profiler holds one.
 W65C816 profiles count direct page accesses through `[dp]` and `[dp],y` too.  Assembler65Lib's opcode table had
 missed them; the test of MicroprocessorLib's descriptions against it found that, and the table was fixed to match.
 
-## The debug data
+## Debug data
 
 The assembler keeps a unit's debug records in its object, at places in its sections; the linker appends each
 object's at their addresses and makes the program's [`CAsmDebugInfo`] ([Debug Records](../reference/debug.md)).

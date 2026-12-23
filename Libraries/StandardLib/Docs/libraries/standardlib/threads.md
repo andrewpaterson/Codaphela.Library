@@ -7,7 +7,7 @@ thread, and programs with threads kept objects off them.
 The plan it was built from, [`ThreadSafetyPlan.txt`], is finished.  It is kept as the record that the
 code and tests cite by section and step: the full audit of every way in, and each step's measurements, are there.
 
-## The contract
+## Contract
 
 The object system promises:
 
@@ -267,7 +267,7 @@ Separate from the Codabase transaction work ([Codabase](../baselib/codabase.md))
 [`CObjects`] and one data connection, called only with the lock held.  A thread wanting a database view of its own
 (a read-only snapshot) would want a [`CObjects`] of its own over its transaction: a worker with a database, not built.
 
-## The allocator
+## Allocator
 
 Nearly half of an OPMalloc and free (15400 instructions in callgrind, 2026-11-17) was glibc malloc, realloc and free
 under [`gcSystemAllocator`], for the memory index's nodes and scratch arrays.  The aim was to make [`CTrueMallocator`]
@@ -304,7 +304,7 @@ With the allocator no longer thrown away whole, LeakSanitizer saw what had leane
 gives each object's memory back, and a [`CObject`] made by [`CUnknowns`] without Objects is given back to its
 unknowns when killed.  [`CMallocator::FreeMultiple`] now returns how many it freed.
 
-## The 65C64 and W65C816
+## 65C64 and W65C816
 
 They run one thread.  The guards and every function a way in names compile to nothing or to stubs in the
 `__LIBC65__` branches of [`ObjectsLock.h`] and [`ObjectsThreads.h`]; [`ObjectsOwn()`] is

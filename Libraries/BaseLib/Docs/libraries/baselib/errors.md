@@ -5,7 +5,7 @@ first.  This page is about that line and what follows it: the logger and where i
 built from, how a test catches the log, the one error kept for the user, results with three values, and how a
 program is stopped on the line where something went wrong.
 
-## The logger
+## Logger
 
 There is one logger, [`gcLogger`], a [`CLogger`].  A program initialises it when it starts and kills it when it
 ends.  TestLib does both for a test program.
@@ -83,7 +83,7 @@ its text into the caller's buffer, cut to fit, and puts the logger's configurati
 A test that expects a failure uses it to check the message the failure logs, without the message reaching the
 console or the break stopping the run.
 
-## The user's error
+## User's error
 
 [`gcUserError`], a [`CUserError`], keeps one message for the program to show its user.
 

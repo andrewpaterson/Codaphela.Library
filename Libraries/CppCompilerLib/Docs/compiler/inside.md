@@ -152,7 +152,7 @@ Each back end turns IR into assembly text:
 - [W65C816 Code](w65c816.md): places each value in the direct page frame, A, X or Y, splits
   32 and 64 bit operations into 16 bit pieces, and calls the runtime for most multiplies and
   divides (an 8 or 16 bit multiply reads a table of products in place:
-  [the maths tables](reference/options.md#the-maths-tables)).
+  [the maths tables](reference/options.md#maths-tables)).
 - [65C64 Code](65c64.md): allocates registers and pseudo registers, then passes over the text for
   the flags, register widths and a last peephole.
 

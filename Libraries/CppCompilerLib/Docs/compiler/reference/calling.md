@@ -44,7 +44,7 @@ unit and library of a program is built with the same convention.
 
 <!-- tests TestCPPCallsKeptRegisters -->
 
-### The 65C64
+### 65C64
 
 | Register | Use | Across a call |
 |---|---|---|
@@ -64,7 +64,7 @@ return: the caller makes A 64 bits wide to read it all (`#!case TestCPPCallsKept
 
 A function that needs no frame may keep a value of its own in V; it pushes V first and pulls it
 before it returns, so V is kept either way.  W and B may hold a function's values between calls
-([Compile Options](options.md#the-65c64s-v-w-and-b)).  That V is kept is the whole promise, and
+([Compile Options](options.md#65c64s-v-w-and-b)).  That V is kept is the whole promise, and
 it is meant to be: with those options or without them, W and B may change across any call.
 
 #### W
@@ -97,7 +97,7 @@ A function without a frame keeps values that live across its calls in `[$80]` up
 `[$00]` to `[$7F]` (`#!case TestCPPCallsKeptRegisters`).  The runtime routines use no pseudo
 registers.
 
-### The W65C816
+### W65C816
 
 | Register | Use | Across a call |
 |---|---|---|
@@ -116,9 +116,9 @@ the start-up nor compiled code has a `cld` (or a `sed`), so it is clear when `ma
 because reset left it so, and assembly that sets it must clear it before it calls compiled code
 or returns to it.  Compiled code never changes the data bank, so a call keeps whatever B the
 caller set (`#!case TestCPPCallsKeptRegisters`).  The carry flag at a return means something only
-in a program built with exceptions ([below](#the-carry-flag)).
+in a program built with exceptions ([below](#carry-flag)).
 
-A function's frame is its own direct page ([Frames](#the-w65c816s-frames)), so it saves and
+A function's frame is its own direct page ([Frames](#w65c816s-frames)), so it saves and
 restores D, and nothing else of its caller's frame needs saving: a call doesn't touch its caller's
 direct page, except a runtime routine's, which works in its caller's scratch bytes
 ([Runtime Routines](runtime.md)).
@@ -145,9 +145,9 @@ Arguments that don't go in registers ([Register arguments](#register-arguments))
 last first, so the first is at the lowest address, just above the return address.  The caller
 removes them after the call: on the 65C64 with `add S, n`, on the W65C816 with a `ply` for each
 word up to 4 bytes (Y is free after a call) and with `tsc`, `clc`, `adc n`, `tcs` past that.  When
-the caller tests the carry flag after the call, for an exception ([The carry flag](#the-carry-flag)),
+the caller tests the carry flag after the call, for an exception ([Carry flag](#carry-flag)),
 the W65C816 pulls up to 8 bytes with `ply` instead, since the `adc` would change the carry
-([Exception Unwinding](unwinding.md#the-carry-flag) has the rest).
+([Exception Unwinding](unwinding.md#carry-flag) has the rest).
 
 | Argument | 65C64 | W65C816 |
 |---|---|---|
@@ -234,7 +234,7 @@ is in A; its suffix names both of `a`'s units, `ss`, before `b`'s `a`
 (`#!case TestCPP65RegisterArguments`, `#!case TestCPP816RegisterArguments`).
 
 A call through a pointer to a function or a vtable, and a call from a thunk, pushes every
-argument and calls the plain label ([The stack entry](#the-stack-entry)).  A call by name is
+argument and calls the plain label ([Stack entry](#stack-entry)).  A call by name is
 always made at the register entry.
 
 ### Narrow arguments and results in registers
@@ -255,7 +255,7 @@ A narrow result is the other way: the caller extends or masks it itself and read
 bits, so a function written in assembly may return a `char` with anything above it
 (`#!case TestCPPCallsNarrowArguments`).
 
-### The stack entry
+### Stack entry
 
 A function with register arguments keeps its plain label as an entry for callers that push every
 argument: function pointers, vtables, thunks, assembly, and every caller when the
@@ -496,7 +496,7 @@ debugger reads where each function's frame is from the unit's debug records
 ([Debug Records](debug.md)).  Neither processor's code ever writes below S, where an interrupt
 pushes: S is moved down before a frame is written.
 
-### The 65C64's frames
+### 65C64's frames
 
 A function with local variables keeps the caller's V on the stack and points V at its own
 frame.  Then it pushes each pseudo register from `[$80]` up that it uses:
@@ -530,7 +530,7 @@ A function with nothing in its frame doesn't set V up.  It reads its pushed argu
 `Add` does above, and keeps its values in registers and pseudo registers; it pushes V only when
 it keeps a value in it.  A register argument whose address is taken is stored in the frame.
 
-### The W65C816's frames
+### W65C816's frames
 
 The direct page is the frame.  A function points D at its own stack frame, so its locals, its
 temporaries and its arguments are all direct page operands, and every addressing mode works on
@@ -630,7 +630,7 @@ _Sum__FPKstl.axy:
 		rtl
 ```
 
-## The carry flag
+## Carry flag
 
 <!-- tests TestCPPCallsCarryClearAtReturn -->
 
@@ -646,7 +646,7 @@ Assembly called from C++ must follow the rule as well:
   W65C816, `add S, 0` before its `ret` on the 65C64), unless it passes on an exception.
 - Called by name, it is declared `noexcept`, so its caller ignores the carry.
 
-[Exception Unwinding](unwinding.md#the-carry-flag) has the rule, and
+[Exception Unwinding](unwinding.md#carry-flag) has the rule, and
 [Assembly and exceptions](unwinding.md#assembly-and-exceptions) what assembly must do.
 
 ## Tail calls and forwarders

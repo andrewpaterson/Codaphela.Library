@@ -311,7 +311,7 @@ program can't write.
 `const_cast<int*>(nullptr)` is taken and gives a null pointer; C++14 refuses it, `std::nullptr_t`
 being no pointer type.
 
-## The cast notation
+## Cast notation
 
 <!-- tests CastNotation CastNotationPrivateBase CastNotationToArrayRefused
 CastNotationNoConversionRefused CastNotationClassToIntRefused CastNotationFloatToPointerRefused
@@ -670,7 +670,7 @@ The compiler differs from C++14 in this part of the language in these places, ea
 section:
 
 - It accepts what C++14 refuses: a cast `(short)p` or `(char)p` of a pointer to an integer smaller
-  than it, `(int)p` on the W65C816 ([the cast notation](#the-cast-notation));
+  than it, `(int)p` on the W65C816 ([the cast notation](#cast-notation));
   `reinterpret_cast<char>(nullptr)` ([reinterpret_cast](#reinterpret_cast));
   `const_cast<int*>(nullptr)` ([const_cast](#const_cast)); `new (p) T` without `<new>`
   ([placement](#placement)); and `new T[n]{...}` with more values than `n` elements, which at run

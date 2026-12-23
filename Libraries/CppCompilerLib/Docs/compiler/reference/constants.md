@@ -188,7 +188,7 @@ ConstantAssignsGlobalRefused -->
 Reading a member of a union that isn't its active member, the one last given a value, is no
 constant ([expr.const] p2.8).  The compiler finds such a read only when the bytes read were never
 written: it keeps, for each byte of an object, whether it has a value
-([how a constant is run](#the-interpreter)).  So `#!case ConstantInactiveUnionMemberRefused`, a
+([how a constant is run](#interpreter)).  So `#!case ConstantInactiveUnionMemberRefused`, a
 union of an `int` and a `long` made by its `int`, reading the `long`, is refused on the W65C816,
 where the `int` is 2 bytes and the `long` 4: `It reads a variable that has no value yet`.  It is
 accepted on the 65C64, where both are 4 bytes, and gives 1.  On both processors a `short` read from
@@ -410,7 +410,7 @@ accepted, and is refused only where it is called for a constant.
 
 A constant is worked out in one of two ways, the quick one first.
 
-### The constant folder
+### Constant folder
 
 [`CCPPConstantFolder`] works the value out from the syntax tree in one walk: literals,
 enumerators, `sizeof` and `alignof`, the type traits, `noexcept`, `const` integers with constant
@@ -420,7 +420,7 @@ its width and sign or zero extended, so unsigned and narrow arithmetic wraps as 
 does; a signed operation that overflows, a division by 0 and a shift out of range are no value.
 Most array bounds, enumerators and `case` labels are worked out here, without running anything.
 
-### The interpreter
+### Interpreter
 
 What the folder can't give is worked out by running it:
 
@@ -602,6 +602,6 @@ section:
   a constant ([Reading a variable](#reading-a-variable)); a builtin called straight in an array's
   bound, a `case` or a template argument, and on the W65C816 `__builtin_clz` and `__builtin_ctz`
   anywhere ([Calls](#calls)); a constant expression reading a `constexpr` variable whose initialiser
-  the compiler can't yet write as IR ([The interpreter](#the-interpreter)).
+  the compiler can't yet write as IR ([Interpreter](#interpreter)).
 - `noexcept` of a call that is a constant expression is false ([Where a constant is
   needed](#where-a-constant-is-needed)).

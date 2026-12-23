@@ -24,7 +24,7 @@ window off screen and compare its frames pixel for pixel.
 | [Input, Focus, Keys and the Clipboard](input.md) | the window's input, focus, commands and their keys, the keymap file, and the clipboard and its history |
 | [Backends](backends.md) | Windows, X11, the off-screen reference, Vulkan and sound |
 
-## The window
+## Window
 
 A [`CWindow`] is the root of a tree of components.  It holds:
 

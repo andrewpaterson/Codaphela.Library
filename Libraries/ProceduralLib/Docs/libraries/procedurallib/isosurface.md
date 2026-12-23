@@ -8,7 +8,7 @@ Marching cubes is built too, as the baseline the dual contouring is measured aga
 [`CMesh`], so a [`CMeshEditor`], a [`CScene`] and both renderers take it as they take any other. HCP65-Sculpt meshes
 its shapes this way.
 
-## The parts
+## Parts
 
 | Header | Holds | Is |
 |---|---|---|
@@ -93,7 +93,7 @@ The split whose triangles agree best is wrong here: across a box's edge it cuts 
 as two faces, not through [`CMesh::AddQuad`], which picks the flattest split ([`IsMeshQuadCutFirstToThird`]), right
 for a general mesh.
 
-## The octree
+## Octree
 
 CIsosurfaceOctree covers a box from cells of a largest size down to a smallest. Build splits a cell from the root
 down:

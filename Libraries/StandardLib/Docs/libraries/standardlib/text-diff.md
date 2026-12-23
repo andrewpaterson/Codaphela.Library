@@ -5,7 +5,7 @@ block the words or characters that changed.  It always works from the full text 
 from, and never reads git's diff output or follows git's diff settings.  [Diff View](../windowlib/diff-view.md)
 shows what it produces side by side; the IDE's gutter change bars ([`CGitLineChanges`]) use it for lines only.
 
-## The classes
+## Classes
 
 | Class | What it is (IntelliJ's name) |
 |---|---|

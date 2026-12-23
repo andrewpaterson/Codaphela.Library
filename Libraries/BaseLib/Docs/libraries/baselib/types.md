@@ -5,7 +5,7 @@ known by a number and a name, converting and saving a value by its type, and the
 owned and ended.  A few small things with no other home are at the end: calling through function pointers, the
 pointer helpers, dates and GUIDs.
 
-## The number types
+## Number types
 
 [`PrimitiveTypes.h`] names every number type by its width, and the rest of the code uses these names:
 
@@ -50,7 +50,7 @@ written field by field in the 32 bit layout ([`ARRAY_FILE_POINTER_SIZE`] for an 
 [`LINKED_LIST_FILE_NODE_SIZE`] and [`LINKED_LIST_BLOCK_FILE_NODE_SIZE`] for linked list nodes); element payloads are
 written as their raw bytes.
 
-### The C library's functions on the W65C816
+### C library's functions on the W65C816
 
 On the W65C816 [`size_t`] is 16 bits, so `#!text memcpy`, `#!text malloc` and the others take at most 65,535 bytes,
 and Libc65 has a second set for more (`#!text memcpy32`, `#!text malloc32`).  [`PrimitiveTypes.h`] overloads the
@@ -111,7 +111,7 @@ a value is a share of its type's range, so it scales and doesn't cast:
 
 The converter is a table of functions, one for each pair of the integer types, the two floats, [`char8`] and the six
 types smaller than a byte (288 pairs, [`TypeConverter_Mapping.inl`]).  Any other pair sets the user's error ([Errors
-and Logging](errors.md#the-users-error)).  SupportLib's image accessors and StandardLib's channel accessors are what
+and Logging](errors.md#users-error)).  SupportLib's image accessors and StandardLib's channel accessors are what
 call it.  [`TypeConverterInit`] fills the table at the start of a program and [`TypeConverterKill`] empties it.
 
 ## Saving a value by its type

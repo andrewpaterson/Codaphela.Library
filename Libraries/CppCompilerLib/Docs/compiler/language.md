@@ -99,7 +99,7 @@ W65C816 [`memcpy`], [`malloc`], [`fread`] and the others called with an [`lsize`
 | Bit-fields | Laid out as MSVC lays them out; signed ones sign extended ([Classes](reference/classes.md#bit-fields), [Data Layout](reference/data.md#bit-fields)). |
 | Objects by value | Passed and returned by value; temporaries destroyed at the end of their full expression ([temporary objects](reference/special.md#temporary-objects)); copies of temporaries left out, results made in place ([copy elision](reference/special.md#copy-elision)). |
 | Operators | Member and free operator functions, conversion functions, `operator->` chained, pointers to members ([Overloading](reference/overloading.md#overloaded-operators), [Operators](reference/operators.md#pointer-to-member-operators)).  A free `operator&` is never called, nor an `operator&&` or `operator\|\|` of a class that converts to `bool` ([where the compiler differs](reference/overloading.md#where-the-compiler-differs)). |
-| Overloads | Conversions ranked as the standard ranks them, with its tie-breaks; a function template's instances compete, the more specialised template chosen ([Overloading](reference/overloading.md#the-best-viable-function)). |
+| Overloads | Conversions ranked as the standard ranks them, with its tie-breaks; a function template's instances compete, the more specialised template chosen ([Overloading](reference/overloading.md#best-viable-function)). |
 | Templates | Class, function, member, alias and variable templates; explicit and partial specialisation; deduction ([from a call](reference/templates.md#deduction-from-a-call), [from a type](reference/templates.md#deduction-from-a-type)); variadic templates; template template parameters; two-phase lookup; SFINAE ([Templates](reference/templates.md)). |
 | Names | Namespaces (named, unnamed, inline), `using` declarations and directives, argument-dependent lookup, alias declarations ([Declarations](reference/declarations.md#namespaces), [lookup](reference/basic.md#argument-dependent-lookup)). |
 | C++11 and C++14 | `nullptr`, `enum class`, [`static_assert`](reference/declarations.md#static_assert), [`auto`](reference/declarations.md#auto), [`decltype`](reference/declarations.md#decltype) and `decltype(auto)`, trailing return types; [lambdas](reference/expressions.md#lambda-expressions), generic ones too; [`[[deprecated]]`](reference/extensions.md#attributes); [rvalue references](reference/declarators.md#references) and [moves](reference/special.md#copying-and-moving); [`constexpr`](reference/declarations.md#constexpr); [`typeid`](reference/casts-and-memory.md#typeid); [`thread_local`](reference/declarations.md#thread_local), a copy for each thread; wide, Unicode and [raw](reference/lexical.md#raw-strings) string literals; [list initialisation](reference/declarators.md#list-initialisation) and [brace elision](reference/declarators.md#brace-elision). |
@@ -119,7 +119,7 @@ W65C816 [`memcpy`], [`malloc`], [`fread`] and the others called with an [`lsize`
 | `__builtin_alloca` | Refused: memory that lives as long as a call is [`malloc`]'s ([builtin functions](reference/extensions.md#builtin-functions)). |
 | `__restrict` | On a global pointer or a pointer parameter: what it points at isn't reached any other way ([`__restrict`](reference/extensions.md#__restrict)). |
 | `__attribute__((used))` | Keeps a global the program never names, so its constructor runs ([attributes](reference/extensions.md#attributes)). |
-| `__func__`, `__FUNCTION__`, `__PRETTY_FUNCTION__`, `__FUNCSIG__`, `__FUNCDNAME__` | The function's name; `__FUNCTION__`, `__FUNCSIG__` and `__FUNCDNAME__` are string literals ([Extensions](reference/extensions.md#the-functions-name-__func__-and-its-family)). |
+| `__func__`, `__FUNCTION__`, `__PRETTY_FUNCTION__`, `__FUNCSIG__`, `__FUNCDNAME__` | The function's name; `__FUNCTION__`, `__FUNCSIG__` and `__FUNCDNAME__` are string literals ([Extensions](reference/extensions.md#function-name-__func__-and-its-family)). |
 | `#pragma pack` | As MSVC; on the W65C816 it can only lower a member's alignment, 2 at most ([`#pragma pack`](reference/extensions.md#pragma-pack)). |
 
 ### Predefined macros
@@ -129,7 +129,7 @@ W65C816 [`memcpy`], [`malloc`], [`fread`] and the others called with an [`lsize`
 | `__W65C816__` | Compiling for the W65C816. |
 | `__65C64__` | Compiling for the 65C64. |
 | `__LIBC65__` | Either: the program is built against Libc65. |
-| `__HCP65__`, `__SFT65__` | The machine the build is for, the HCP65 or the SFT board, defined by the build from its platform ([Building](building.md#the-projects-hcp65-settings)). |
+| `__HCP65__`, `__SFT65__` | The machine the build is for, the HCP65 or the SFT board, defined by the build from its platform ([Building](building.md#projects-hcp65-settings)). |
 | `__W65C816_ASSEMBLY__` | The W65C816 build uses the hand written assembly units beside their C++. |
 | `__cpp_exceptions` | The program is built with exceptions. |
 

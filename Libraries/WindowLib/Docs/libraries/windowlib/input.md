@@ -9,7 +9,7 @@ under the pointer, and up through its parents.  What no component takes runs the
 
 The native side of this, per platform, is on the [Backends](backends.md) page.
 
-## The window's input API
+## Window's input API
 
 A native window drives its [`CWindow`] through these, all in window client space; nothing in them is the platform's:
 
@@ -353,7 +353,7 @@ LogiCim's component chooser, say where each works unless that is everywhere or t
 ([`AppendKeyListText`]).  A line of help that says what keys do names them all, plain, each once: "W or Up"
 ([`CCommand::AppendAllKeysText`]).
 
-### The keymap file
+### Keymap file
 
 A user's keys are kept in their own file, only for the commands whose keys differ from those they were made with, so
 a command added later comes with its own ([`CCommandSet::ReadKeys`], [`CCommandSet::WriteKeys`]).  A key says its
@@ -441,12 +441,12 @@ version is in CommonLibraries cf0a585d1).  What was built differs from the plan 
 - Along the way [`CDialog::Show`] came to measure its body (a long message was cut off), and [`CCommandSet::Remove`]
   was added.
 
-## The clipboard
+## Clipboard
 
 Each window has a [`CClipboard`] ([`CWindow::GetClipboard`]), all of them the system's one clipboard through a
 [`CNativeClipboard`] the window's factory makes, so text copied in one window, or another program, can be pasted in
 any.  The text is UTF-8 with line feeds whatever the system uses; the native clipboard converts it
-([Backends](backends.md#the-clipboard-on-each-backend)).  Only text is copied.
+([Backends](backends.md#clipboard-on-each-backend)).  Only text is copied.
 
 Every text component cuts, copies and pastes through [`CTextEditingInput`] ([`CTextEditingInput::CutToClipboard`],
 [`CTextEditingInput::CopyToClipboard`], [`CTextEditingInput::PasteFromClipboard`]), text areas and text fields alike.
@@ -470,7 +470,7 @@ The history and its chooser copy IntelliJ IDEA's Paste from History (Edit, Paste
 as closely as could be done from memory of it, not checked against a running copy.  The plan they were built from,
 `ClipboardHistory.txt`, is in the history up to CommonLibraries a7b427686.
 
-### The history
+### History
 
 [`CClipboardHistory`] keeps the texts cut and copied, newest first.  Text already in it moves to the front rather
 than being kept twice ([`CClipboardHistory::MoveToFront`]); past the limit (20, [`CLIPBOARD_HISTORY_LIMIT`], as
@@ -506,7 +506,7 @@ puts what was chosen on the clipboard (a block if the entry is one) and pastes i
 chosen is the newest entry and the clipboard's text, and a plain paste after it pastes the same.  Nothing happens if
 the text can't be edited or the history is empty.
 
-### The dialog
+### Dialog
 
 [`CPasteHistoryDialog`], "Choose Content to Paste", is a resizable dialog with the list over a preview:
 

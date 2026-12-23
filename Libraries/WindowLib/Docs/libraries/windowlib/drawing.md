@@ -138,7 +138,7 @@ Each backend shows them its own way ([Backends](backends.md)):
 
 A backend without an area present ([`CNativeWindow::SignalPresentArea`]'s default) presents the whole window.
 
-## The caret
+## Caret
 
 The window draws the focussed component's caret, not the component: [`CComponent::GetCaretRect`] says where (window
 space, clipped) and in what colour.  [`CWindow::PaintCaret`] keeps the pixels under the caret in a backing canvas,

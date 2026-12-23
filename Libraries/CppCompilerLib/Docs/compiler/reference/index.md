@@ -12,7 +12,7 @@ called and named; what the generated code calls; and what the compiler writes fo
 the linker and the IDE's debugger.  A reader can then tell what the compiler does with a program,
 read its listings, write assembly that calls it or is called by it, and debug its code.
 
-## The pages
+## Pages
 
 | Group | Pages |
 |---|---|
@@ -62,7 +62,7 @@ into the draft after the one approved as C++14 (N3936).  It can be read a sectio
 | Part | What it has |
 |---|---|
 | Clause 1 | Terms, and what a conforming compiler must do |
-| Clauses 2 to 16 | The language, from lexical conventions (2) to the preprocessor (16); [the pages](#the-pages) say which page has each clause |
+| Clauses 2 to 16 | The language, from lexical conventions (2) to the preprocessor (16); [the pages](#pages) say which page has each clause |
 | Clauses 17 to 30 | The library; the compiler needs only its language support parts: clause 18 and pieces of 20 and 29, on [the language support library](library.md) |
 | Annexes A to E | The grammar, implementation quantities (limits), changes from C and C++03, deprecated features and the characters an identifier may use |
 | Index of implementation-defined behavior | What each compiler must decide and document; this compiler's answers are [below](#implementation-defined-behaviour) |
@@ -126,7 +126,7 @@ the other headers it lacks are not provided.
 | `__STDC__` | `[cpp.predefined]` | `1`, as g++ and clang have it ([lexical conventions](lexical.md#predefined-macros)) |
 | `__STDC_VERSION__` | `[cpp.predefined]` | Not defined ([lexical conventions](lexical.md#predefined-macros)) |
 | The class of the object `typeid` refers to | `[expr.typeid]` | [`std::type_info`] itself, a table of the type's ([objects at run time](objects.md#type-information)) |
-| A diagnostic message | `[defns.diagnostic]` | A line, `File (line, column): message [token]` ([diagnostics](diagnostics.md#the-form-of-a-message)) |
+| A diagnostic message | `[defns.diagnostic]` | A line, `File (line, column): message [token]` ([diagnostics](diagnostics.md#form-of-a-message)) |
 | Whether equal string literals are one object | `[lex.string]` | One in a unit, two in two units ([assembly output](output.md#string-literals)) |
 | Dynamic initialisation of static objects before `main` | `[basic.start.init]` | All of it is done before `main` ([basic concepts](basic.md#start-and-termination)) |
 | Dynamic initialisation of `thread_local` objects before their first use | `[basic.start.init]` | The first thread's are done before `main`, with the globals; another thread's as it starts ([declarations](declarations.md#thread_local)) |
@@ -151,7 +151,7 @@ the other headers it lacks are not provided.
 | How an included file is looked for | `[cpp.include]` | Beside the including files, then in the include directories ([lexical conventions](lexical.md#where-a-file-is-looked-for)) |
 | The catalogue `messages::do_open` maps a name to | `[locale.messages.virtuals]` | Not provided: Libc65 has no `<locale>` |
 | A header name to a header or a file | `[lex.header]` | A path from an include directory, its `.` and `..` taken out ([lexical conventions](lexical.md#where-a-file-is-looked-for)) |
-| Source file characters to the basic source character set | `[lex.phases]` | Read as UTF-8; any of four line ends is a new-line ([lexical conventions](lexical.md#the-source-file)) |
+| Source file characters to the basic source character set | `[lex.phases]` | Read as UTF-8; any of four line ends is a new-line ([lexical conventions](lexical.md#source-file)) |
 | The message `messages::do_get` maps to | `[locale.messages.virtuals]` | Not provided: Libc65 has no `<locale>` |
 | What an `asm` declaration means | `[dcl.asm]` | In a function's body, a routine of its own; refused outside one ([extensions](extensions.md#asm)) |
 | What an attribute declaration means | `[dcl.dcl]` | Nothing: it is ignored ([declarations](declarations.md#left-to-the-implementation)) |
@@ -161,7 +161,7 @@ the other headers it lacks are not provided.
 | Character literals' values in `#if` | `[cpp.cond]` | Their values in code ([lexical conventions](lexical.md#what-if-works-out)) |
 | `main`'s parameters | `[basic.start.main]` | C++14's two forms; a program the HCP65 kernal runs gets its command line, and the compiler's own start-ups give no arguments ([start-up and exit](startup.md#its-arguments)) |
 | A class object passed through `...` | `[expr.call]` | Refused, whatever its class ([expressions](expressions.md#variadic-calls)) |
-| The physical source file characters | `[lex.phases]` | UTF-8 ([lexical conventions](lexical.md#the-source-file)) |
+| The physical source file characters | `[lex.phases]` | UTF-8 ([lexical conventions](lexical.md#source-file)) |
 | `native_handle_type` and `native_handle` | `[thread.req.native]` | Not provided: Libc65 has no `<thread>` |
 | The rank of an extended signed integer type | `[conv.rank]` | There are none ([basic concepts](basic.md#fundamental-types)) |
 | The representation of `char` | `[basic.fundamental]` | 8 bits, signed, two's complement ([data layout](data.md#characters)) |
@@ -185,8 +185,8 @@ the other headers it lacks are not provided.
 | Whether `char` is signed | `[basic.fundamental]` | It is: -128 to 127 ([data layout](data.md#characters)) |
 | `sizeof` of the fundamental types but the narrow characters | `[expr.sizeof]` | `int` is 2 on the W65C816 and 4 on the 65C64; the rest agree ([data layout](data.md#fundamental-types)) |
 | Unwinding before [`std::terminate`] with no handler | `[except.handle]`, `[except.terminate]` | All of it, `main`'s locals too ([exception handling](exceptions.md#when-nothing-handles-it)) |
-| Start-up and termination when freestanding | `[basic.start.main]` | The start-up initialises, calls `main` and ends as [`exit`] does ([start-up and exit](startup.md#the-start-up-code)) |
-| `__func__`'s string | `[dcl.fct.def.general]` | The function's own name, as a `char*` ([extensions](extensions.md#the-functions-name-__func__-and-its-family)) |
+| Start-up and termination when freestanding | `[basic.start.main]` | The start-up initialises, calls `main` and ends as [`exit`] does ([start-up and exit](startup.md#start-up-code)) |
+| `__func__`'s string | `[dcl.fct.def.general]` | The function's own name, as a `char*` ([extensions](extensions.md#function-name-__func__-and-its-family)) |
 | Extended alignments in `aligned_storage` | `[meta.trans.other]` | Every power of two: `aligned_storage<4, 32>` is aligned to 32 (tried) |
 | Over-aligned types | `[expr.new]`, `[allocator.members]`, `[temporary.buffer]` | `new` aligns to 8 only ([casts](casts-and-memory.md#alignment)); Libc65 has no `<memory>` |
 | The multibyte encodings `char_traits` supports | `[char.traits.specializations.char]`, `[char.traits.specializations.wchar.t]` | Not provided: Libc65 has no `<string>` |

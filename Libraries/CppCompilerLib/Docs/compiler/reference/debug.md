@@ -47,13 +47,13 @@ same code too, once the lines the line table adds are left out (`.line` as well 
 `#!case TestCPPDebugLineTableChangesNoCode`.
 
 How a project is optimised for the debugger is a separate choice, the `Debug` and `Unoptimised`
-options ([Compile Options](options.md#the-optimiser-and-the-debugger),
+options ([Compile Options](options.md#optimiser-and-debugger),
 [Building Programs](../building.md)).  They change the code, and what the records can say about it
 ([What an optimised build keeps](#what-an-optimised-build-keeps)).  They don't need the line table:
 compiled for the debugger without one, a unit keeps its variables' slots as it would with one, a
 member function's `this` among them, and has no records `#!case TestCPP65DebugNoLineTable`.
 
-## The line table
+## Line table
 
 <!-- tests TestIRLineMarkers -->
 
@@ -87,7 +87,7 @@ on the written code ([`CIRLineMarkers`]) keep them with the line after them:
 Then the source markers become `.line` directives (and a listing's comments), and the place markers
 become `__dbg` labels and `.drange` lines `#!case TestIRLineMarkers`.
 
-## The directives
+## Directives
 
 Each directive is allowed only when assembling an object.  A name or a file is a string in quotes;
 a type is its index among the unit's `.dtype`s, -1 for none; a label is one in the unit's sections;
@@ -168,7 +168,7 @@ just below it.  It doesn't move while the call runs, so whatever a function keep
 a fixed distance from it.  A function's records say how to find it while the function's body runs,
 from the end of its prologue (the `.dframe`) to its end; in the prologue, and once an epilogue has
 begun, a debugger follows the instructions instead ([the frame
-model](../../ide/design/debugger.md#the-frame-model)).  A function with no `.dframe` is followed
+model](../../ide/design/debugger.md#frame-model)).  A function with no `.dframe` is followed
 from its start.
 
 | Kind | W65C816 | 65C64 |
@@ -457,7 +457,7 @@ The program's records are for the processor its objects were assembled for.  A m
 written as if it were loaded at 0, and the IDE moves them to where the kernal loaded it
 ([`CAsmDebugInfo::Move`]).
 
-## The debug file
+## Debug file
 
 `hcp65build` writes the debug information beside the program, its name with `.debug` added:
 `hello.exe.debug`, `OS.SYS.debug`, `UART.DRV.debug`.  [`CAsmDebugInfo`] writes and reads it; a

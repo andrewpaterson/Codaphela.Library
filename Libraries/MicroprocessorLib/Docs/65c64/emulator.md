@@ -9,7 +9,7 @@ and the IDE debugs programs on the instruction level one ([`CFlat65C64DebugTarge
 | [`C65C64`] | Every bus cycle: the pins, the address and data buses and the clock | The reference |
 | [`CFast65C64`] | An instruction at a time | About 50 times faster |
 
-## The cycle level simulator
+## Cycle level simulator
 
 [`C65C64`] is the reference.  It models the processor as the [bus](bus.md) sees it: each
 instruction is a list of bus cycles, and each cycle puts an address and the control signals on
@@ -19,7 +19,7 @@ each edge of the clock.
 
 It follows the structure of the library's W65C816S simulator.
 
-## The instruction level simulator
+## Instruction level simulator
 
 [`CFast65C64`] does what the reference does an instruction at a time, without pins, bus cycles
 or a timeline.  It decodes with the same decoder, makes the same memory accesses in the same

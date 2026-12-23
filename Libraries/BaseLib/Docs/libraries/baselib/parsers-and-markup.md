@@ -4,7 +4,7 @@ BaseLib reads XML, JSON and YAML into one tree, the markup tree, with one parser
 program that reads a configuration doesn't care which of the three it was written in: the JSON and YAML parsers make
 the same shape of tree, and code reads it the same way.
 
-## The text parser
+## Text parser
 
 [`CTextParser`] walks a text held in memory: skipping white space; parsing identifiers, strings, numbers and exact
 text; keeping its line and column; and saving and restoring its position so a parser can try something and back out.
@@ -73,7 +73,7 @@ string, and vectors of two, three or four numbers with the brackets and the sepa
 read: 300 for a [`uint8`] returns [`TRIFALSE`].  A [`CNumber`] has a function and it isn't written
 ([`CTypeParser::ParseNumber`] returns an error for every text).
 
-## The markup tree
+## Markup tree
 
 A [`CMarkup`] owns a tree's memory (a [`CDataMemoryAllocator`] of its own) and its documents.  A [`CMarkupDoc`] has
 a root [`CMarkupTag`], the comments before the root (so a file written again keeps them), and the references and

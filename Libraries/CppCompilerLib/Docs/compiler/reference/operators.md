@@ -203,8 +203,8 @@ not in brackets ([expr.unary.op] p4): `&(S::m)` is refused
 `&this->m`, an `int*`, not an `int S::*` `#!case UnaryAddressOfUnqualifiedMemberRefused`.  A prvalue
 has no address: `&S()` is refused `#!case UnaryAddressOfRvalueRefused`.  A bit-field has none either
 ([expr.unary.op] p5, [class.bit] p3), so `&s.b` is refused `#!case UnaryAddressOfBitFieldRefused`,
-and so is `&` of a `?:` that picks a bit-field (in [The conditional
-operator](#the-conditional-operator)).
+and so is `&` of a `?:` that picks a bit-field (in [Conditional
+operator](#conditional-operator)).
 
 `&` of the name of an overloaded function needs a type to choose by ([expr.unary.op] p6,
 [over.over]): `int (*pg)(long) = &g;` takes the `long` one `#!case UnaryAddressOf`, while
@@ -712,7 +712,7 @@ An operand that doesn't convert to `bool` is refused: an object of a class with 
 call of a `void` function `#!case LogicalVoidRefused`.  An operator function `operator&&` or
 `operator||` is never called ([Operands of class type](#operands-of-class-type)).
 
-## The conditional operator
+## Conditional operator
 
 <!-- tests ConditionalTypes ConditionalEvaluation ConditionalLvalues ConditionalBitFields
 ConditionalBitFieldAddressRefused ConditionalKeepsSmallTypes ConditionalClassConversions
@@ -782,7 +782,7 @@ classes that each convert to the other (`#!case ConditionalBothWaysRefused`), an
 converts to `int` and is made from an `int` beside an `int`
 (`#!case ConditionalAmbiguousConversionRefused`, `#!case ConditionalBothConvertRefused`).
 
-### The result's type
+### Result's type
 
 Otherwise the result is a prvalue: the array to pointer, function to pointer and lvalue to rvalue
 conversions are made of `a` and `b`, and then ([expr.cond] p5, p6):
@@ -857,7 +857,7 @@ Refused:
 | An `int` assigned to a class with no conversion from it | `#!case AssignClassFromIntRefused` |
 | A class with a `const` member assigned: its `operator=` is deleted | `#!case AssignConstMemberClassRefused` |
 
-## The comma operator
+## Comma operator
 
 <!-- tests CommaRules CommaValueCategory -->
 

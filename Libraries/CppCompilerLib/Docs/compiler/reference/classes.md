@@ -34,7 +34,7 @@ A class's name is declared as soon as it is seen, so its members may name it, an
 defined at its closing brace ([class] p2).  Each class definition is a new type: two classes with
 the same members are different types, two functions taking them are overloads, and one can't be
 assigned to the other ([class.name] p1).  A class is defined once in a unit; a second definition
-is refused ([Basic Concepts](basic.md#the-one-definition-rule)), and `struct S;` before or after
+is refused ([Basic Concepts](basic.md#one-definition-rule)), and `struct S;` before or after
 the definition only declares it again.
 
 A class's name hides a variable or function of the same name in an enclosing scope; declared in
@@ -695,7 +695,7 @@ member functions are defined in it (`#!case LocalClass`).  It sees what the func
 types, static locals and constants, but may not odr-use an automatic variable of the function
 ([class.local] p1): a member function reading one is refused, and one reading a constant's value
 or a static local is taken (`#!case BasicOdrLocalClassUsesAutomaticRefused`,
-`#!case BasicOdrConstantNotOdrUsed`, on [Basic Concepts](basic.md#the-one-definition-rule)).
+`#!case BasicOdrConstantNotOdrUsed`, on [Basic Concepts](basic.md#one-definition-rule)).
 
 A local class is laid out where it is defined, whether or not the block goes on to use it, and its
 member functions that nothing calls are checked as any function's are ([`CCPPCheck::CheckLocalClass`],

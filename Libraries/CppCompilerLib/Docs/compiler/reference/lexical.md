@@ -13,7 +13,7 @@ makes each preprocessing token a token of C++: a keyword, a name, a punctuator o
 its value.  The same rules hold on both processors; where a literal's type or value depends on
 the processor, both are given.
 
-## The source file
+## Source file
 
 <!-- tests TestCPPLexLineEndings -->
 
@@ -34,7 +34,7 @@ universal character names as [lex.phases] p1.1 describes; C++14 allows any inter
 a character written either way is the same character
 ([Universal character names](#universal-character-names)).
 
-## The phases of translation
+## Phases of translation
 
 <!-- tests LexPhasesStringConcatenation -->
 
@@ -333,7 +333,7 @@ A literal's value is exact up to 64 bits.  The tokeniser keeps the first 255 cha
 literal, and a longer one is refused as too large whatever its value: 300 zeros and a `1` are
 refused `#!case TestCppTokeniserIntegerLiterals`.
 
-### The type of an integer literal
+### Type of an integer literal
 
 <!-- tests
 LexIntegerLiteralTypes LexIntegerLiteralLongLongTypes LexIntegerLiteralTooLargeRefused
@@ -995,7 +995,7 @@ A variadic macro defined again is checked as any other `#!case TestPreprocessorR
 C++20's `__VA_OPT__` is not there: it is a name like any other, which a function may have, and a
 macro's replacement list may name `#!case TestCPPLexVaOptIsAName`.
 
-### The `#` operator
+### `#` operator
 
 <!-- tests
 CppStringize CppStringizeNotParameterRefused TestPreprocessorHashedArgumentExpansion
@@ -1016,7 +1016,7 @@ or `\` in a string or character literal of the argument gets a `\` before it: `S
 `#` followed by anything but a parameter is refused ([cpp.stringize] p1)
 `#!case CppStringizeNotParameterRefused`.  In an object-like macro `#` is a token like any other.
 
-### The `##` operator
+### `##` operator
 
 <!-- tests
 CppTokenPasting CppTokenPastingInvalidRefused CppTokenPastingAtEdgeRefused
@@ -1182,7 +1182,7 @@ values, and `__COUNTER__`'s.
   ([Compile Options](options.md#assembly-units-and-the-soft-float)).
 - **The machine's**: `__HCP65__` or `__SFT65__`, `1`, isn't the compiler's but the build's, which defines the
   one its platform's machine is (HCP65-IDE's and `hcp65build`'s
-  [platforms](../building.md#the-projects-hcp65-settings)): the HCP65 for `HCP65C816` and `HCP65C64`, the SFT board
+  [platforms](../building.md#projects-hcp65-settings)): the HCP65 for `HCP65C816` and `HCP65C64`, the SFT board
   for `SFT65C816`.
 - **`__STDC__`** is `1` on both processors, as g++ and clang define it in C++ too, so C code that
   tests it takes the branch it takes with them `#!case TestCPP65TargetsStdc`.

@@ -151,7 +151,7 @@ Mesh to shape is `CMeshShape`, planned and not built (Not done, below).  It is t
 mesh.  The 2009 CMeshShape, which added its spheres' centres and its box's axes to the mesh's own positions and
 normals, went.
 
-## The 2009 classes
+## 2009 classes
 
 The collision classes of 2009 were three kinds of thing: pointer views onto a mesh's arrays (CSphere, CBox, CPlane,
 CHalfSpace, CTriangle, CPolygon, CConvexHull and ShapeHelper's helpers), index records (CShapeIndexed and its kin)

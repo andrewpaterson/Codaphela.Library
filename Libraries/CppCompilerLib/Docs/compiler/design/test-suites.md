@@ -27,9 +27,9 @@ temporaries in conditions that leaked; temporaries made on one side of `&&`, `||
 parameters never destroyed when a function had no `return`; and nested local array initialisers with brace elision.
 
 The W65C816 ports did the same for the libraries: a 16 bit `int` and [`size`] found every count that could pass
-64KB (see [The W65C816 ports](#the-w65c816-ports)).
+64KB (see [W65C816 ports](#w65c816-ports)).
 
-## The harness
+## Harness
 
 TestBaseLib65, TestStandardLib65, TestSupportLib65 and TestWindowLib65 share one harness,
 [`TestBaseLib65/TestProject65.cpp`].  A
@@ -78,7 +78,7 @@ The libraries' host code is replaced, not compiled around: BaseLib has `*_65C64.
 [`BaseLib/Mutex_65C64.cpp`]), compiled under `__LIBC65__` for both processors, with one thread, no shared libraries
 and files through the host file device.
 
-### The programs' files
+### Programs' files
 
 Tests read and write files beside them (TestFileUtil's directories, the FAT images), so a program runs in a copy of
 its test project's folder, never in the folder itself.  Libc65's `stdio` and `host.h` reach the host's files
@@ -161,7 +161,7 @@ list of 16 bit problems to fix.  After the programs, a suite asserts that it ran
 asserts on that processor, so a test silently not run (it stopped linking, the `main` file changed shape) fails the
 suite.  `TEST_PROJECT65_ONLY` runs the tests it names, guarded or not, and skips the minimums.
 
-## The suites
+## Suites
 
 | Suite | Libraries | Test calls in `main` | Minimums 65C64 | Minimums W65C816 |
 |---|---|---|---|---|
@@ -284,7 +284,7 @@ allocation tests then made [`malloc`] refuse more than the heap before rounding,
 size, and [`free`] keep the free list in address order, joining neighbours and giving back the top block.  [`exit`]
 looped for ever until the start up grew an [`_Exit`] that stops at once ([`CppCompiler65Lib/CPPTarget65C64.cpp`]).
 
-## The W65C816 ports
+## W65C816 ports
 
 All four suites took the W65C816 as their second processor once the back end could run them; TestSupportLib65 was
 ported last (2026-10-30), and passed with 44 programs and 12,258 asserts that day.  The work is how the libraries

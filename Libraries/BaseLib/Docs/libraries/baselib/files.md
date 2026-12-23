@@ -9,7 +9,7 @@ helpers for paths and folders.  Files kept inside other files are on the [Chunk 
 page, the durable and indexed files on [the Codabase](codabase.md)'s, and a FAT volume's files on [FAT File
 System](fat.md)'s.
 
-## The file chain
+## File chain
 
 [`CAbstractFile`] is thirteen virtual functions: Open, Close, Read, Write, Seek, Tell, Size, Truncate, Flush,
 Delete, IsOpen, GetFilename and Kill.  Read and Write take an element's size and a count, as `#!text fread` does,
@@ -76,7 +76,7 @@ Code doesn't call a [`CAbstractFile`] itself.  It holds a [`CFileBasic`], which 
 every call down to it, and adds the typed reads and writes described below.  [`CFileBasic::Kill`] logs an error if
 the file is still open.
 
-### The memory file
+### Memory file
 
 A [`CMemoryFile`] keeps its bytes in a [`CArrayLargeChar`], which grows as the file is written.  It can also be
 given a block of memory to start with ([`CMemoryFile::Init(void*, lsize)`]), and what it does with the block depends
@@ -90,7 +90,7 @@ A seek past either end stops at that end, where a disk file would move past it. 
 and [`CMemoryFile::GetBufferSize`] give the bytes written, for code that builds a file in memory and hands it on.
 [`CMemoryFile::Delete`] empties a file that is closed.
 
-### The buffered file
+### Buffered file
 
 A [`CBufferedFile`] has one buffer, 64KB ([`BUFFERED_FILE_CACHE_SIZE`]) unless its Init is given another size.  The
 buffer holds either bytes read ahead or bytes not yet written, never both.
@@ -103,7 +103,7 @@ buffer holds either bytes read ahead or bytes not yet written, never both.
 
 The buffer comes from `#!text malloc`, not from a [`CMallocator`].
 
-### The hashing file
+### Hashing file
 
 A [`CMD5HashFile`] passes each read and write to the file under it and adds the bytes to an MD5 hash
 ([`SMD5Context`]; [`MD5Init`], [`MD5Update`] and [`MD5Final`] in [`MD5.h`] are RSA's reference code).
@@ -149,7 +149,7 @@ width.
 and the zero.  [`CFileReader::ReadString`] reads one into a buffer of a given length.  A string too long for the
 buffer is cut short and terminated, and the rest of it is read past, so the next read starts after the string.
 
-### The file header
+### File header
 
 [`CFileHeader`] is 256 bytes at the start of a file ([`FILE_HEADER_SIZE`]) saying what wrote it: the name
 "Codaphela", the engine's version ([`ENGINE_VERSION`]), the writer's type and the writer's version, each a fixed

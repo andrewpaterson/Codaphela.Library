@@ -297,7 +297,7 @@ A class is laid out in this order ([`CCPPClassLayout`]):
 1. Its non-virtual bases, in the order they are written, each at the next multiple of its member
    alignment.  A base takes only its own part: a class used as a base leaves its virtual bases to
    the complete object.
-2. Its vtable pointer, if it has one of its own ([The vtable pointer](#the-vtable-pointer)), 4 bytes
+2. Its vtable pointer, if it has one of its own ([Vtable pointer](#vtable-pointer)), 4 bytes
    at the next multiple of 4 (2 on the W65C816).
 3. Its non-static data members, in the order they are declared, whatever their access, each at the
    next multiple of its member alignment.  Bit-fields share units ([Bit-fields](#bit-fields)).
@@ -318,7 +318,7 @@ is a pointer to that member (`#!case ClassStandardLayoutFirstMember`).
 
 A build can write every class's layout to a file ([Seeing a layout](#seeing-a-layout)).
 
-### The vtable pointer
+### Vtable pointer
 
 A class with virtual functions or virtual bases has a vtable pointer, 4 bytes like any pointer.
 It shares its first base's, at that base's place in it, when that base is written first, isn't

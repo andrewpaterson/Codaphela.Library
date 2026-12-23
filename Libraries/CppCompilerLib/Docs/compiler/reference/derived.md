@@ -339,7 +339,7 @@ differs from the virtual one only in its `const`, `volatile`, `&` or `&&` overri
 `int F()` is called through a pointer to the base, where C++14 calls the base's, and `int F()
 override` is taken.
 
-### The final overrider
+### Final overrider
 
 <!-- tests DerivedFinalOverriderInDiamond DerivedFinalOverriderAmbiguousRefused
 VirtualFunctionsThroughVirtualBase DerivedOverriderRulesKept -->
@@ -503,7 +503,7 @@ A pure virtual function may also be defined, outside its class ([class.abstract]
 in the class, `virtual int f() = 0 { ... }`, is refused.  The definition is called only by a
 qualified name, `A::F()`, as an override calling its base's, or `b.A::F()`
 `#!case DerivedPureWithDefinition`.  Defined or not, the vtable's entry is `R_Pure`
-([Objects at Run Time](objects.md#the-function-entries)).  A virtual call that reaches a pure
+([Objects at Run Time](objects.md#function-entries)).  A virtual call that reaches a pure
 virtual function, which can happen only in the abstract class's constructor or destructor, is
 undefined ([class.abstract] p6); the program stops in `R_Pure`, on both processors
 `#!case TestCPPDerivedPureCallStops` (in a program built with exceptions it calls
@@ -537,7 +537,7 @@ The compiler accepts these, which C++14 refuses:
   ([Covariant return types](#covariant-return-types)).
 - A function with a deleted definition overriding one without, or the other way round
   ([class.virtual] p16).  A deleted virtual function's vtable entry then fails to link
-  ([Objects at Run Time](objects.md#the-function-entries)).
+  ([Objects at Run Time](objects.md#function-entries)).
 - A `static` member function declared `virtual` ([class.virtual] p10).
 - A name that a class hides from its virtual base, used where the same base is also reached as
   another subobject that isn't virtual ([dominance](#virtual-bases-and-dominance)).

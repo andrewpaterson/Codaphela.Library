@@ -5,9 +5,9 @@ is exact to a chosen number of digits.  Around it are the small helpers for inte
 printer, fixed point, the random number generator, noise, two matrix classes for large systems of equations, and the
 calculator, which parses an expression and evaluates it.
 
-The number types themselves ([`int32`], [`float64`], [`size`]) are on [Types and Objects](types.md#the-number-types).
+The number types themselves ([`int32`], [`float64`], [`size`]) are on [Types and Objects](types.md#number-types).
 
-## The parts
+## Parts
 
 | Header | What it holds |
 |---|---|
@@ -144,7 +144,7 @@ its mantissa, then rounds to 8 significant digits: 0.1f becomes 0.1 and 123456.7
 only for floats between about 0.004 and 2,147,483,648 ([Not done](#not-done)).  An infinity becomes an overflow, a
 float's not-a-number a not-a-number.
 
-### The scratch memory
+### Scratch memory
 
 The arithmetic needs working numbers: a product is built in one, and a sine in several.  They come from
 [`gcNumberControl`], a [`CNumberControl`], which is a stack of memory ([`CMemoryStackExtended`], on
@@ -184,7 +184,7 @@ The digits were once a `char` each.  They are packed because the W65C816 has a d
 four packed digits at once.  A measurement on the W65C816 simulator of 2026-10-30 had TestNumber at 70.3 thousand
 million instructions with a digit a char and 13.0 thousand million in packed BCD.  It wasn't run again for this page.
 
-### The operations
+### Operations
 
 Each operation changes the number it is called on and returns it, so calls chain.
 
@@ -291,7 +291,7 @@ give floats.  Both kinds are right only for values that fit: see [Not done](#not
 
 - [`CTextParser::GetNumber`], and through it the JSON and YAML parsers and the markup tree's number attributes
   ([Parsers and Markup](parsers-and-markup.md)).
-- [The calculator](#the-calculator): every value in it is a default [`CNumber`].
+- [Calculator](#calculator): every value in it is a default [`CNumber`].
 - [The float printer](#printing-a-float), which is why a string can't have a float appended before NumberInit.
 - GerberLib, for the coordinates and the macro values of a Gerber file, which it mostly turns into doubles at once.
 - StandardLib, as a field type of an object ([`PT_Number`]).
@@ -569,7 +569,7 @@ solvers.  A direct solve fails, returning false, when the columns of A aren't in
 
 [`CFloat64SkylineMatrix::Add`] doesn't check that an element is inside its row's run.  This is read from the code.
 
-## The calculator
+## Calculator
 
 The calculator turns the text of an expression into a tree and works out its value.  Its operator table can be
 replaced, so the same parser reads another notation.
@@ -597,7 +597,7 @@ cCalculator.Add(cParser.Parse("x * y"));
 cResult = cCalculator.Eval();                 42
 ```
 
-### The operators
+### Operators
 
 [`CCalculatorSymbols::Init`] with false fills the table below.  With true, or nothing, the table is empty and the
 caller fills it with [`CCalculatorSymbols::SetOperator`], giving each operator of [`ECalcOperator`] a text and a
@@ -712,7 +712,7 @@ messages.
 - A list that can't be built into a tree adds a message with the list as it began and as it stood when it stopped.
 
 A calculator is made to pass its errors on or not.  By default each message also goes to [`gcUserError`], which logs
-it as a fatal error and keeps the first ([Errors and Logging](errors.md#the-users-error)).  A program that shows the
+it as a fatal error and keeps the first ([Errors and Logging](errors.md#users-error)).  A program that shows the
 error itself gives Init false for this.
 
 ### Who uses the calculator

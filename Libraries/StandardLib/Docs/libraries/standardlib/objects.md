@@ -91,7 +91,7 @@ An object's lifetime never changes: there is no promotion of a transient object 
 follows what the object is, not who makes it.  What may end up in the database is made persistent from the start, by
 UI code too (an image painted in a tool), and is held by a database object before the next flush.
 
-### The tools that are transient
+### Tools that are transient
 
 Besides the UI's, the classes of tools a program makes again each run are transient.  Each top class below calls
 [`CBaseObject::Transient`], and the classes under it get it through their `Class`:
@@ -113,7 +113,7 @@ its map.
 Data a program doesn't save yet, such as [`CText`], isn't marked: an object of it is made transient by its allocator
 where it should stay out of the database.
 
-### The allocators
+### Allocators
 
 Every allocation says its lifetime.  [`CObjects::Malloc`] takes an [`ELifetime`] with no default, and the allocators
 come in three families:
@@ -198,7 +198,7 @@ code a transient object runs.  An object with no heap holder yet (a write-throug
 persistent holder, is written as before.  So a program adds its database objects to the root: held by its transient app
 alone, one would be reported at every flush and never written.
 
-### The root
+### Root
 
 The root keeps two sets.  [`CRoot::Add`] puts a transient object in the second, itself transient and made when one is
 first added, and a persistent one in the saved set.  So no caller changes, and the saved set never has a transient
@@ -224,7 +224,7 @@ the program carries on, which isn't built ([Not done](#not-done)).
   `Load` that only returns false.
 - `TestTransientClasses` lists WindowLib's top classes and checks each one's objects are transient, and that an OP
   allocation of one is reported.
-- `TestTransientTools` does the same for [The tools that are transient](#the-tools-that-are-transient), in TestInputLib,
+- `TestTransientTools` does the same for [Tools that are transient](#tools-that-are-transient), in TestInputLib,
   TestSupportLib, TestRasterLib, TestVulkanLib, TestMicroprocessorLib and TestSculptLib.  The scene file's loader and
   saver are checked by `TestSceneReadLifetime` (TestSupportLib) instead, as only `Scene.cpp` declares them.
   `TestTransientClasses` and `TestTransientTools` both check through TestLib's [`CheckTransientClass`]
@@ -248,7 +248,7 @@ first.  The walks read an object's heap froms, and those of the objects embedded
 [`CBaseObject::StartHeapFromIteration`] and [`CBaseObject::IterateHeapFrom`]; a hub has thousands, and copying them
 cost speed.  A hollow's embedded hollows have froms too, and are read the same way.
 
-## The root and the distance to the root
+## Root and distance to the root
 
 [`ORoot`] is the root, a [`CRoot`] named `GraphRoot`.  It holds a set ([`CSetObject`]); [`CRoot::Add`] puts an
 object in it.  Objects are held by objects reachable from the root, through pointer fields and collections
@@ -379,7 +379,7 @@ elements gives its memory back when its calculation ends ([`CDistCalculator::Sto
 their growing and freeing was 30-40% of a walk: keeping them took [`CDistCalculator::Calculate`] in HCP65's DRGView
 from 218.9M cycles to 125.1M (2026-12-12).
 
-### The order
+### Order
 
 [`CObjects::RemoveInKillOrder`] splits what is to go into two batches with [`CKillOrderCalculator`]:
 

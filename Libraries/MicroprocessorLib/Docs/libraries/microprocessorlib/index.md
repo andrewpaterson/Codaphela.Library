@@ -23,9 +23,9 @@ X65C64 Emulator; the [HCP65 emulator](../../hcp65/emulator.md) ([`CHCP65`]); and
 
 | Part | Main classes | Is |
 |---|---|---|
-| 65C64 | [`C65C64`], [`C65C64Meta`], [`Decode65C64`], [`C65C64InstructionFactory`] | the 65C64 bus cycle by bus cycle ([Processor Simulators](simulators.md#the-65c64)) |
-| W65C816S and W65C02S | [`CW65CCore`], [`CW65C816`], [`CW65C02`], [`CW65CMeta`], [`CW65C816Meta`], [`CW65C02Meta`] | the WDC processors, sharing one engine ([Processor Simulators](simulators.md#the-w65c816s-and-the-w65c02s)) |
-| Instruction level | [`CFast65C64`], [`CFastW65C816`], [`CBreakpoints`], [`CDataWatches`] | fast simulators with breakpoints and watches ([Processor Simulators](simulators.md#the-instruction-level-simulators)) |
+| 65C64 | [`C65C64`], [`C65C64Meta`], [`Decode65C64`], [`C65C64InstructionFactory`] | the 65C64 bus cycle by bus cycle ([Processor Simulators](simulators.md#65c64)) |
+| W65C816S and W65C02S | [`CW65CCore`], [`CW65C816`], [`CW65C02`], [`CW65CMeta`], [`CW65C816Meta`], [`CW65C02Meta`] | the WDC processors, sharing one engine ([Processor Simulators](simulators.md#w65c816s-and-w65c02s)) |
+| Instruction level | [`CFast65C64`], [`CFastW65C816`], [`CBreakpoints`], [`CDataWatches`] | fast simulators with breakpoints and watches ([Processor Simulators](simulators.md#instruction-level-simulators)) |
 | Signals | [`CLogicSignal`], [`CLogicBus`], [`CMetaTrace`], [`CMetaBus16`], [`STraceValue`] | what processors' pins drive and read, ideal or analog |
 | Timeline | [`CTimeline`], [`CEvent`], [`CSimultaneousEvents`] | events in time order ([Logic Simulation](logic.md#time-and-the-timeline)) |
 | Voltages | [`CVoltageConfiguration`], [`CFamilyVoltageConfiguration`], [`CFamilyVoltageConfigurationStore`] | logic families' thresholds and timings ([Logic Simulation](logic.md#voltages-and-logic-families)) |

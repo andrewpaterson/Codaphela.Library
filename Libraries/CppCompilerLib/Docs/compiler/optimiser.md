@@ -23,7 +23,7 @@ function is in the compiler's listings ([Listings, Profiling and Testing](testin
    given to the back end again.
 3. **The back end** finishes each function once the unit's calls are known.
 
-### The pipeline
+### Pipeline
 
 <!-- tests TestIRPassTable -->
 
@@ -65,7 +65,7 @@ index for nothing (the 65C64's indexed addresses), which divides leave their rem
 on the W65C816, how many cycles each runtime divide costs, so a division by a constant becomes a
 multiply only where that is cheaper.
 
-### The order of the round passes
+### Order of the round passes
 
 | # | Pass | Group |
 |---|---|---|
@@ -544,7 +544,7 @@ TestCPP816ProfileRegisterEntries -->
 
 On the W65C816, a build can use a profile of an earlier run: one the IDE's Profile command
 measured, which a solution's build reads from beside its startup project
-([The program's profile](building.md#the-programs-profile)), or one the Lib65 suites' runner wrote
+([Program's profile](building.md#programs-profile)), or one the Lib65 suites' runner wrote
 ([Listings, Profiling and Testing](testing.md)):
 
 - the inliner inlines the hottest calls first, and a hot call may inline a larger callee

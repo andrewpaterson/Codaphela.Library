@@ -13,7 +13,7 @@ The two processors differ in only one thing here: a `switch` compares its value 
 its promoted type, so a `switch` on an `int` compares 16 bits on the W65C816 and 32 on the 65C64.
 Every case on this page returns the same value on both.
 
-## The statements
+## Kinds of statement
 
 <!-- tests TestCppParserStatements TestCPP65GeneratorStatements TestCPP816Statements Loops -->
 
@@ -88,7 +88,7 @@ block of the statement it controls ([Basic Concepts](basic.md#block-scope)).
 An `if`'s, `while`'s or `for`'s condition is converted to `bool` as `bool t(e);` would be: a
 class's `explicit operator bool` is used ([stmt.select] p4).  A declared variable is converted so,
 and the result is its value `#!case StmtConditionContextual`.  A `switch`'s condition is converted
-to an integer instead ([below](#the-condition)).
+to an integer instead ([below](#condition)).
 
 How long a condition's object lives depends on the statement ([stmt.select] p3, [stmt.while] p2,
 [stmt.for] p1, `#!case StmtConditionObjectLifetimes`):
@@ -113,7 +113,7 @@ StmtSwitchNestedCases StmtSwitchConditionOnce StmtSwitchScopedEnum StmtSwitchCla
 BasicSwitchFloatConditionRefused SwitchLongLong StmtSwitchCaseNegativeUnsignedRefused
 StmtSwitchCaseWiderThanCondition StmtCaseRangeRefused -->
 
-### The condition
+### Condition
 
 A `switch`'s condition is of an integer or enumeration type, or an object of a class with exactly
 one conversion function to an integer or unscoped enumeration type that isn't `explicit`, which
@@ -412,7 +412,7 @@ undefined in C++14; the compiler stops the program.  How the compiler keeps trac
 what it does with threads, is under
 [Objects at Run Time](objects.md#static-local-guards).  A static local's destructor runs at the end
 of the program only if the variable was made ([stmt.dcl] p5); the order is under
-[Start-up and Exit](startup.md#the-order-of-destruction).
+[Start-up and Exit](startup.md#order-of-destruction).
 
 The compiler puts a static local of a scalar type with a constant initialiser in initialised data.
 A static local of a class type is made the first time its declaration is reached even when its

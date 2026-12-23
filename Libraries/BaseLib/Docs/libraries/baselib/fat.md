@@ -8,7 +8,7 @@ A volume sits on a drive, which is anything that reads and writes numbered secto
 the drives, mounting a volume, its two caches, clusters, directories and names, files, formatting, and the helpers
 for card images.  The ordinary files of this computer are on the [Files](files.md) page.
 
-## The parts
+## Parts
 
 | Part | What it is |
 |---|---|
@@ -95,7 +95,7 @@ That count can be wrong: another computer may have left the sector stale.  [`CFa
 the free entries in the first FAT instead, a sector at a time, and keeps the result as the volume's count.
 [`FatGetSpaceFromImage`] does that for a card image.
 
-## The sector cache
+## Sector cache
 
 The volume reads and changes its own sectors through a [`CFatInfoSectorCache`]: the boot sectors, the FAT and every
 directory.  File contents don't go through it.
@@ -122,7 +122,7 @@ unlocks what it still holds.  A cache killed with a sector still locked makes [`
 **Changes.**  A changed sector is marked, and is written when its slot is taken or the cache is flushed.  Nothing
 flushes it on its own, so a file written and closed has its directory entry and its FAT chain only in the cache until
 [`CFatVolume::Flush`] or [`CFatVolume::Unmount`].  The kernal flushes the volume after every call that changes a card
-([The kernal's file system](../../hcp65/design/kernal.md#the-file-system)).
+([The kernal's file system](../../hcp65/design/kernal.md#file-system)).
 
 ## Clusters
 
@@ -198,7 +198,7 @@ written as 1 January 1980, and one after 2107 as the last second FAT can hold.  
 when asked for ([`FatDecodeDateTime`]), as the HCP65's processors are slow at it.  [`FatSetCreateDateTime`] and
 [`FatSetModifyDateTime`] put the time now into a raw entry, date and time from one reading of the clock.
 
-### The name functions
+### Name functions
 
 [`FatFilenameHelper.h`] has the functions [`CFatVolume`] works on names and paths with.  A raw short name is the 11
 bytes an entry holds, padded with spaces and with no full stop: `SONG    MOD`.
@@ -248,7 +248,7 @@ size and modify date in its directory entry, in the sector cache.  [`CFatFile::C
 cluster cache.  [`CFatFile::Open`] makes that cache before it looks for the file, so a file that failed to open is
 closed too.
 
-### The cluster cache
+### Cluster cache
 
 Each open file has a [`CFatClusterCache`]: a buffer one cluster long, with a flag a sector for whether the sector
 has been read and one for whether it was changed.
@@ -336,7 +336,7 @@ append to a [`CChars`].  A Dump one prints the same to the console.
 first can be told how deep to go.  A file is listed only if it has the archive attribute, which [`CFatFile`]
 gives every file it makes.
 
-## The W65C816's assembly
+## W65C816's assembly
 
 On the W65C816 the reading half of this code is hand-written assembly, about a sixth of the size the compiler makes:
 mounting, finding entries, listing directories, opening, seeking, reading, closing, and both caches

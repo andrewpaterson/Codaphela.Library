@@ -8,7 +8,7 @@ into a sprite map of glyph cels and a geometry map of the lines drawn with it ([
 Drawing](images.md#maps)).  The text area built on all this is WindowLib's ([Text
 Area](../windowlib/text-area.md)).
 
-Every class here is [transient](../standardlib/objects.md#the-tools-that-are-transient): a font is made again each
+Every class here is [transient](../standardlib/objects.md#tools-that-are-transient): a font is made again each
 run from its file, and never saved.  So the functions that make one take no lifetime ([`ReadTrueTypeFont`],
 [`CFontFactory::Generate`], the [`CTrueTypeFontFactory`]'s), and what a family makes is transient however deep.  A saved
 object that draws text keeps the font's name and size as data, and asks a family for the font when it is next needed

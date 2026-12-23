@@ -41,7 +41,7 @@ each as a hosted implementation has it, with the exceptions this page gives:
 |---|---|---|
 | `<cstddef>` | [Types](#types-cstddef) | [`size_t`], [`ptrdiff_t`], [`max_align_t`], `nullptr_t`, [`NULL`], [`offsetof`] |
 | `<limits>` | [Numeric limits](#numeric-limits-limits) | `numeric_limits` for every arithmetic type |
-| `<climits>`, `<cfloat>` | [The C limits](#the-c-limits-climits-and-cfloat) | the integer and floating point limits |
+| `<climits>`, `<cfloat>` | [C limits](#c-limits-climits-and-cfloat) | the integer and floating point limits |
 | `<cstdint>` | [Integer types](#integer-types-cstdint) | the fixed width integers and most of their macros |
 | `<cstdlib>` | [Start and termination](#start-and-termination-cstdlib) | Libc65's `stdlib.h` in `std`, but [`getenv`] and the `32` functions |
 | `<new>` | [Dynamic memory](#dynamic-memory-management-new) | the allocation functions, `nothrow`, the new handler |
@@ -84,7 +84,7 @@ looks for, and a few routines its code calls:
 | `typeid` | [`std::type_info`] | `<typeinfo>`, included before the `typeid`: without it `typeid` is refused ([expr.typeid] p6, `#!case TypeidWithoutHeaderRefused`) |
 | a list in braces made into a `std::initializer_list<E>` | the class template `std::initializer_list` | `<initializer_list>`: without it the list is refused ([dcl.init.list] p2, `#!case DclInitListWithoutHeaderRefused`) |
 | `new` and `delete` | the global allocation and deallocation functions | known without a header; naming them needs `<new>` ([Basic Concepts](basic.md#dynamic-allocation-and-deallocation-functions)) |
-| `throw`, handlers, a failed `dynamic_cast` to a reference, `typeid` of a null pointer's object | the exception runtime, [`std::bad_cast`], [`std::bad_typeid`], [`std::bad_exception`], [`std::bad_array_new_length`] | Libc65's `exception.cpp` and `new.cpp` ([Exception Unwinding](unwinding.md#the-runtimes-routines)) |
+| `throw`, handlers, a failed `dynamic_cast` to a reference, `typeid` of a null pointer's object | the exception runtime, [`std::bad_cast`], [`std::bad_typeid`], [`std::bad_exception`], [`std::bad_array_new_length`] | Libc65's `exception.cpp` and `new.cpp` ([Exception Unwinding](unwinding.md#runtimes-routines)) |
 | leaving `main`, static objects' destructors | the exit lists, [`_Exit`] | the start-up and Libc65's `stdlib.cpp` ([Start-up and Exit](startup.md)) |
 | arithmetic the processor can't do in line | the runtime routines | [Runtime Routines](runtime.md) |
 
@@ -185,7 +185,7 @@ processor, and an integer divided by zero gives all ones.
 ([Data Layout](data.md#floating-point)).  For each, `is_iec559`, `is_signed`, `is_bounded`,
 `has_infinity`, `has_quiet_NaN` and `has_signaling_NaN` are true; `has_denorm` is
 `denorm_present`; `round_style` `round_to_nearest`; `round_error()` 0.5; and `lowest()` is
-`-max()`.  The values are `<cfloat>`'s ([below](#the-c-limits-climits-and-cfloat)), and:
+`-max()`.  The values are `<cfloat>`'s ([below](#c-limits-climits-and-cfloat)), and:
 
 | Member | `float` | `double`, `long double` |
 |---|---|---|
@@ -205,7 +205,7 @@ returned from a function keeps its bits; an operation on it gives a quiet one.
 The soft float raises no floating point exceptions and so detects no tininess: `tinyness_before`
 and `has_denorm_loss` are false, and `traps` is false ([numeric.limits.members] p46, p65).
 
-## The C limits: `<climits>` and `<cfloat>`
+## C limits: `<climits>` and `<cfloat>`
 
 <!-- tests SupportClimits TestLibc65LimitsValues SupportCfloat -->
 
@@ -342,7 +342,7 @@ header; a program that names them, `::operator new(4)`, or uses [`std::nothrow`]
 it.  Which function an expression calls, its arguments and its alignment are on
 [Casts, typeid, new and delete](casts-and-memory.md#new).
 
-### The functions Libc65 has
+### Functions Libc65 has
 
 | Function | Libc65's |
 |---|---|

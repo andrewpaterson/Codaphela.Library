@@ -30,7 +30,7 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each class objects.md lists here ("The tools that are transient") is
+// Each class objects.md lists here ("Tools that are transient") is
 // transient (its Class() calls Transient()), and an OP allocation of one
 // is the logged error: SupportLib's fonts and text drawing, image reading, tile generation and
 // scene picking.  The scene file's loader and saver are Scene.cpp's own,

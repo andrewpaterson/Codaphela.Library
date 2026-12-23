@@ -312,7 +312,7 @@ named in a jump before its label, and the blocks keep their labels' order
   goes into the line table that [profiling](testing.md) reads.  An inlined instruction keeps both its
   own place in the callee and its call's place in the caller.
 
-## The verifier
+## Verifier
 
 <!-- tests TestIRVerifierErrors TestIRVerifierBroken TestIRVerifierUnusedOperand -->
 

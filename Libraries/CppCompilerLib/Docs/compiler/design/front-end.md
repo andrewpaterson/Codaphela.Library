@@ -37,7 +37,7 @@ with no line "File: message", and one with no file only its message; one given n
 ([`CCPPDiagnostics::EndSilent`]), and [`CCPPErrors::Clear`] empties the list `#!case TestCppErrorsAdd`.  [`CCPPErrors::AppendTo`] adds a list's entries to another's, each with
 its file and token, and leaves the list it was asked of as it was `#!case TestCppErrorsAppend`.
 
-## The preprocessor
+## Preprocessor
 
 <!-- tests TestPreprocessorLocations TestPreprocessorDirectiveMap TestDefineMapAddRemove TestFNVHash
 TestPreprocessorHeaderCacheReplayed TestPreprocessorHeaderCacheRawStrings TestPreprocessorHeaderCacheNotKept
@@ -83,7 +83,7 @@ is a new macro with a new ID `#!case TestDefineMapAddRemove`.
 Its output keeps what the IDE needs beside the tokens: [`SMacroExpansion`] for each expansion, [`SInactiveRegion`] for
 skipped groups, [`SDirectiveLine`] for directives, and the comments in [`CSourceFile::GetComments`].  The highlighter
 ([`CCPPHighlighter`]) is built from those side tables and the tokens; what it makes of them is on
-[the IDE's editing page](../../ide/design/editing.md#the-colours).
+[the IDE's editing page](../../ide/design/editing.md#colours).
 
 Each token keeps where it came from `#!case TestPreprocessorLocations`.  A token from the source is where it was
 written.  One from a macro's replacement is where the `#define` wrote it, and names the expansion that made it.  An
@@ -138,7 +138,7 @@ with `i686-w64-mingw32-g++ -E`.  The differences left were expected ones: `__has
 statements with Latin-1 bytes, and includes that match only ignoring case.  On Linux the MinGW headers stand in for
 the Windows SDK's; Windows system headers are only skimmed (below), never compiled.
 
-## The tokeniser
+## Tokeniser
 
 [`CCPPTokeniser`] turns preprocessed tokens into C++ tokens: each keyword and punctuator its own kind (digraphs,
 alternative tokens, and the MSVC and GNU keywords too), identifiers given IDs, and literals parsed.  Literal reading
@@ -152,7 +152,7 @@ identifier is made ([`InvalidCPPNameCharacter`]); a byte of 0x80 or more is a le
 stray Latin-1 byte in code is that error.  Names aren't encoded when they become labels: the assembler takes UTF-8 in
 labels.
 
-## The parser and the syntax tree
+## Parser and syntax tree
 
 <!-- tests TestCppParserTreeWalk TestCppParserTentativeMemory TestCppParserTentativeClassDefinition
 TestCPP65IRDeferredBodies -->
@@ -245,7 +245,7 @@ that needs types is the semantic layer's, and is checked where the thing is firs
 came from the clause sweeps (2026-11-20 and 21): several invalid programs were accepted only because nothing used
 the class or function that was wrong.
 
-## The semantic layer
+## Semantic layer
 
 <!-- tests TestCPPContextFunction TestCPPContextWorking -->
 
@@ -306,7 +306,7 @@ on its own.  An unevaluated operand inside another is the same operand.  Each is
 left that wasn't the last thing entered breaks the context, which the unit reports
 `#!case TestCPPContextUnevaluatedAndQuiet`.
 
-### The type checker and the IR front end
+### Type checker and IR front end
 
 [`CCPP65TypeChecker`] works out the type of an expression, and what is wrong with it, without writing code; it walks an
 expression the way [`CCPP65IRFrontEnd`] writes it, and its functions have the front end's names (`Value`, `Place`,
@@ -321,7 +321,7 @@ expression's type.  So a rule about declarations or copies that only the checker
 in a build: such rules are asked from the front end's own construction paths too, or put in the binder.  The checker
 gives the IDE what it needs to refactor: the type of each expression and how its place can be changed
 ([`CCPPUnitObserver`] is the hook; a build's observer hears nothing).  What the check does for the IDE, and its
-tests, are on [the IDE's code model page](../../ide/design/code-model.md#the-semantic-pass).
+tests, are on [the IDE's code model page](../../ide/design/code-model.md#semantic-pass).
 
 What the check is known to get wrong of the conformance cases is listed in
 `HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformanceChecked.h`: six cases, four of clause 11's
@@ -658,7 +658,7 @@ Deliberately not as the standard says:
 - A nearly empty virtual base isn't a primary base (above).
 - On the W65C816 `alignof` is 1 for every type `alignas` doesn't align ([W65C816 Code](w65c816.md)).
 
-## The reference
+## Reference
 
 The [reference](../reference/index.md) (2026-12-05 to 2026-12-06, finished at 2edee582b) states every rule a test
 shows.  It has one page for each clause of N4140 and one for each part of the ABI.  Each page gives each rule in its
