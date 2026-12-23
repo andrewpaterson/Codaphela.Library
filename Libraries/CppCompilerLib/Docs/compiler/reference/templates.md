@@ -450,7 +450,8 @@ when it is used ([temp.friend] p4): `Get(A<char>(2))` calls the one `A<char>` de
 ## Partial specialisations
 
 <!-- tests TempPartialSpecialisationDependentTypeRefused
-TempPartialSpecialisationSameAsPrimaryRefused TempPartialSpecialisationDefaultRefused -->
+TempPartialSpecialisationSameAsPrimaryRefused TempPartialSpecialisationDefaultRefused
+TempPartialSpecialisationOfPack -->
 
 A partial specialisation gives a class template (or a variable template) another definition for
 the arguments that match a pattern: `template<class T> struct A<T*> { ... };`
@@ -466,6 +467,11 @@ template's own, `A<T, U>` `#!case TempPartialSpecialisationSameAsPrimaryRefused`
 parameters have defaults `#!case TempPartialSpecialisationDefaultRefused`.  A non-type argument
 written as an expression of its parameters, `A<I + 5, I * 2>`, is accepted though C++14 refuses it,
 and is never chosen ([Where the compiler differs](#where-the-compiler-differs)).
+
+A primary template whose parameter is a pack has the pack's expansion as its own arguments, so a
+specialisation that names its parameters in order is not the primary's own list: `C<T>` and
+`C<T, U>` of `template<class... T> struct C` specialise it, as `Sum<N>` does
+`template<int... N> struct Sum` `#!case TempPartialSpecialisationOfPack`.
 
 ### Matching
 

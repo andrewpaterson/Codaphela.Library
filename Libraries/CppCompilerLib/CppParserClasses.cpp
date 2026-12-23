@@ -829,11 +829,35 @@ void CCPPParser::CheckDefaultsOnce(CCPPSyntaxTemplateDeclaration* pcTemplate, CC
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a template's parameter is a pack (class... T, int... N).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsTemplateParameterPack(CCPPSyntax* pcParameter)
+{
+	if (pcParameter->GetKind() == CPPS_TypeParameter)
+	{
+		return ((CCPPSyntaxTypeParameter*)pcParameter)->mbPack;
+	}
+	if (pcParameter->GetKind() == CPPS_Parameter)
+	{
+		return ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator->mbPack;
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A partial specialisation's arguments aren't the primary template's
 // parameters as they are (A<T, U> of template<class T, class U> struct A),
 // and a non-type argument it specialises isn't for a parameter whose type
 // is the primary template's type parameter (template<class T, T V> struct
 // C; then C<T, 1>).  [temp.class.spec] 8
+//
+// The primary's own list has a pack as its expansion (T...), so a
+// specialisation naming its parameters in order is that list only when the
+// primary has as many parameters and none of them is a pack: C<T> and
+// C<T, U> of template<class... T> struct C specialise it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPParser::CheckPartialSpecialisation(CCPPSyntaxTemplateDeclaration* pcTemplate, CCPPSyntaxName* pcName)
@@ -862,13 +886,21 @@ void CCPPParser::CheckPartialSpecialisation(CCPPSyntaxTemplateDeclaration* pcTem
 		pcParameterSymbol = (pcParameter->GetKind() == CPPS_TypeParameter) ? ((CCPPSyntaxTypeParameter*)pcParameter)->mpcSymbol : ((pcParameter->GetKind() == CPPS_Parameter) ? ((CCPPSyntaxParameter*)pcParameter)->mpcSymbol : NULL);
 		bSame = pcArgumentSymbol && (pcArgumentSymbol == pcParameterSymbol);
 	}
+	ppcPrimary = mcFirstClassTemplates.Get((int64)(size)pcName->mpcSymbol);
+	if (bSame && ppcPrimary)
+	{
+		bSame = (*ppcPrimary)->macpParameters.NumElements() == pcTemplate->macpParameters.NumElements();
+		for (i = 0; bSame && (i < (*ppcPrimary)->macpParameters.NumElements()); i++)
+		{
+			bSame = !IsTemplateParameterPack((*ppcPrimary)->macpParameters.GetPtr(i));
+		}
+	}
 	if (bSame)
 	{
 		ErrorAt(pcComponent->miFirstToken, (char*)"A partial specialisation's arguments are not the primary template's parameters as they are");
 		return;
 	}
 
-	ppcPrimary = mcFirstClassTemplates.Get((int64)(size)pcName->mpcSymbol);
 	for (i = 0; ppcPrimary && (i < pcComponent->macpTemplateArguments.NumElements()) && (i < (*ppcPrimary)->macpParameters.NumElements()); i++)
 	{
 		pcArgument = pcComponent->macpTemplateArguments.GetPtr(i);
