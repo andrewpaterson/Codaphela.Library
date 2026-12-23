@@ -719,7 +719,10 @@ the type must be the overload's exactly (p7).
 <!-- tests TestCppParserOperatorNames TestCppParserOperators OverOperatorNoClassOperandRefused
 OverOperatorDefaultArgumentRefused OverOperatorArityRefused OverOperatorArityUnusedRefused
 OverOperatorArityNonMemberRefused OverOperatorStaticMemberRefused OverOperatorInherited
-OverOperatorImplicitAssignmentByName Operators OperatorChain -->
+OverOperatorImplicitAssignmentByName Operators OperatorChain
+OverOperatorArityDeclaredOnlyRefused OverOperatorNoClassOperandDeclaredOnlyRefused
+OverOperatorDefaultArgumentDeclaredOnlyRefused OverOperatorPostfixDeclaredOnlyRefused
+OverOperatorFriendDeclaredOnlyRefused OverLiteralDeclaredOnlyRefused OverOperatorsDeclaredOnly -->
 
 A function named `operator@` is an *operator function*, and a function template so named is an
 operator function template ([over.oper] p1).  `@` is one of `new`, `delete`, `new[]`, `delete[]`,
@@ -764,8 +767,16 @@ many parameters as its operator has operands, less one for a member (p8): a memb
 - One that isn't a member has a parameter of a class or enumeration.
 - A postfix `++` or `--` has an `int` as its extra parameter.
 
-A function that isn't a member is checked when it is first defined or used, so an operator function
-only declared at namespace scope, which nothing calls, isn't looked at.
+An operator function that is only declared, and that nothing defines or calls, is held to these
+as one that is defined is: what its declaration gets wrong is kept and said when the unit ends
+([`CCPPFunctionDeclarer::OperatorError`]).  So an `operator!` of two parameters is refused
+(`#!case OverOperatorArityDeclaredOnlyRefused`), an `operator-(int)` in an `extern "C"` block
+(`#!case OverOperatorNoClassOperandDeclaredOnlyRefused`), one with a default argument
+(`#!case OverOperatorDefaultArgumentDeclaredOnlyRefused`), a postfix `++` in a namespace whose
+second parameter is a `char` (`#!case OverOperatorPostfixDeclaredOnlyRefused`), a friend
+declaration's (`#!case OverOperatorFriendDeclaredOnlyRefused`) and a literal operator's
+parameters (`#!case OverLiteralDeclaredOnlyRefused`).  Operator functions that are right and only
+declared, templates among them, are taken `#!case OverOperatorsDeclaredOnly`.
 
 `#!case Operators` defines `+`, `+=`, `==`, `[]` and unary `-` as members and `*` as a function that
 isn't a member, and uses each; `s << 2 << 3` chains a member `operator<<` returning `S&`
@@ -1032,8 +1043,6 @@ The compiler accepts these, which C++14 refuses:
   ([The best viable function](#the-best-viable-function)).
 - Literal operators declared with a default argument, as members, `extern "C"`, or as templates of
   the wrong form ([User-defined literals](#user-defined-literals)).
-- An operator function that isn't a member, declared with the wrong number of parameters and
-  never defined or used ([Overloaded operators](#overloaded-operators)).
 
 It refuses these, which C++14 takes:
 

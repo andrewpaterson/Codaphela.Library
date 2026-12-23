@@ -61,6 +61,7 @@ protected:
 	CCPPDeclarators*				mpcDeclarators;
 	CCPPContext*					mpcContext;
 	CArrayCPPFailedDeclarations		masFailed;	//Functions whose declarations were not supported, and why (ReportFailed).
+	bool							mbInBlock;	//The declaration being read is in a block (DeclareBlockFunction): it may give a default argument again.
 
 public:
 	void					Init(CCPPUnit* pcUnit);
@@ -105,7 +106,7 @@ protected:
 	bool					CheckOperatorSignature(SCPPSignature* psSignature);
 	bool					OperatorOperands(int64 lliName, size* puiFewest, size* puiMost);
 	bool					CheckAbstract(SCPP65Type* psReturn, CArrayCPP65Types* papsParameters, CCPPSyntax* pcNode);
-	bool					OperatorError(CCPPClass* pcClass, CCPPSyntax* pcNode, const char* szMessage);
+	bool					OperatorError(CCPPSyntax* pcNode, const char* szMessage);
 	void					CheckDefaultsFollow(CCPPFunction* pcFunction, CCPPSyntax* pcNode);
 	bool					TakesOwnClass(SCPP65Type* psParameter, CCPPClass* pcClass);
 	bool					DefaultedError(CCPPSyntaxFunctionDefinition* pcDefinition);

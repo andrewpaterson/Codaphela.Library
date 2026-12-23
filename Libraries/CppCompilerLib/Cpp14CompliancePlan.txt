@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B26, B29-B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B27, B28 and B33-B36 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B27, B28 and B33-B36 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B27, B29-B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B28 and B33-B36 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B28 and B33-B36 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -993,7 +993,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       operator delete[] is given too).  Cases: TestCPPNewAlignment (the refusals and the three ways that still
       work, both processors; g++ compiles what is refused, so it is no clause case) and Clause05f's
       NewArrayElementsAligned (g++ checked).
-  27. Not built (added 2026-12-22, the user's standing rule; found building B13): invalid code accepted.  A function
+  27. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
+      standing rule; found building B13): invalid code accepted.  A function
       declared at namespace scope that nothing defines or uses isn't given the checks a function gets when it is
       first defined or used (CCPPFunctionDeclarer), so what its declaration gets wrong is never said.  Each of these
       alone in a program is accepted on both processors and by the IDE's check, and refused by g++ 13 (tried):
@@ -1007,6 +1008,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the three programs above refused; each with the declaration right still taken.
         c. overloading.md's and declarators.md's items under "Where the compiler differs" taken out; the whole
            TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: the declaration was given the declarer's checks all along (CCPPGlobals::GlobalDeclaration declares
+      it), but quietly, as a declaration the compiler can't do is an error only where its function is used, and
+      what it said was dropped.  The rules a declaration breaks whether or not it is used, the operator
+      function's ([over.oper] 6, 8, [over.inc] 1, [over.literal] 3) and the default arguments' ([dcl.fct.default]
+      4), are now kept as a class member's were (CCPPFunctionDeclarer::OperatorError defers them) and said when
+      the unit ends: no header's prototype is looked at that wasn't before, and a type the compiler can't do in
+      one is still no error.  A member function's void f(int a = 1, int b); in a class nothing uses, a friend
+      declaration's and a block's were accepted too, and are refused.  A block's declaration that gives a
+      default argument the namespace's gave is valid ([dcl.fct.default] 4) and stays taken
+      (CCPPFunctionDeclarer::mbInBlock).  Cases: the six OverOperator...DeclaredOnly and
+      OverLiteralDeclaredOnlyRefused (Clause13), the five DclDefaultArgument... (Clause08).
   28. Not built (added 2026-12-22, the user's standing rule; found building B22, and older than it): valid code
       refused.  A member type that only a partial or explicit specialisation declares isn't known as a type where it
       is named through an instance of the specialisation, as the parser looks the name up in the primary template

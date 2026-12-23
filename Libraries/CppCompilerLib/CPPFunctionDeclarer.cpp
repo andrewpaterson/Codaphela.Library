@@ -38,6 +38,7 @@ void CCPPFunctionDeclarer::Init(CCPPUnit* pcUnit)
 	mpcDeclarators = pcUnit->GetDeclarators();
 	mpcContext = pcUnit->GetContext();
 	masFailed.Init();
+	mbInBlock = false;
 }
 
 
@@ -380,9 +381,9 @@ void CCPPFunctionDeclarer::Redeclare(CCPPFunction* pcFunction, SCPPSignature* ps
 		{
 			continue;
 		}
-		if (pcFunction->mapcDefaults.GetPtr(i) && (pcDefault != pcFunction->mapcDefaults.GetPtr(i)) && !psSignature->pcTemplate)
+		if (pcFunction->mapcDefaults.GetPtr(i) && (pcDefault != pcFunction->mapcDefaults.GetPtr(i)) && !psSignature->pcTemplate && !mbInBlock)
 		{
-			mpcDiagnostics->Error(pcDefault, "The parameter's default argument is given once: an earlier declaration has it");
+			OperatorError(pcDefault, "The parameter's default argument is given once: an earlier declaration has it");
 		}
 		pcFunction->mapcDefaults.SetPtr(i, pcDefault);
 	}
@@ -719,12 +720,16 @@ CCPPFunction* CCPPFunctionDeclarer::DeclareQuietly(CCPPSyntaxDeclSpecifiers* pcS
 //////////////////////////////////////////////////////////////////////////
 //
 // int F(int a); in a block declares a function of the namespace around the
-// block, as if it was declared there.  [basic.link] 6
+// block, as if it was declared there.  [basic.link] 6  Its default
+// arguments are the block's own, so it may give one the namespace's
+// declaration gave.  [dcl.fct.default] 4
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPFunctionDeclarer::DeclareBlockFunction(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator)
 {
+	mbInBlock = true;
 	DeclareQuietly(pcSpecifiers, pcDeclarator, NULL, CPPDA_Declaration);
+	mbInBlock = false;
 }
 
 
@@ -940,7 +945,7 @@ bool CCPPFunctionDeclarer::CheckOperatorSignature(SCPPSignature* psSignature)
 		{
 			bClass = false;
 		}
-		return bClass || mpcDiagnostics->Error(pcNode, "A literal operator's parameters are one of: const char*; unsigned long long; long double; a character type; a pointer to const characters and a size_t");
+		return bClass || OperatorError(pcNode, "A literal operator's parameters are one of: const char*; unsigned long long; long double; a character type; a pointer to const characters and a size_t");
 	}
 	if ((psSignature->pcComponent->meKind != CPPNC_Operator) || CPPIsAllocationName(lliName))
 	{
@@ -952,14 +957,14 @@ bool CCPPFunctionDeclarer::CheckOperatorSignature(SCPPSignature* psSignature)
 		{
 			if (psSignature->apcDefaults.GetPtr(i))
 			{
-				return OperatorError(pcClass, pcNode, "An operator function has no default arguments (but operator())");
+				return OperatorError(pcNode, "An operator function has no default arguments (but operator())");
 			}
 		}
 	}
 	if (pcClass && psSignature->Says(CPPDS_STATIC))
 	{
 		//[over.oper] 6
-		return OperatorError(pcClass, pcNode, "An operator function that is a class's member can't be static (but operator new and delete)");
+		return OperatorError(pcNode, "An operator function that is a class's member can't be static (but operator new and delete)");
 	}
 	if (OperatorOperands(lliName, &uiFewest, &uiMost))
 	{
@@ -967,7 +972,7 @@ bool CCPPFunctionDeclarer::CheckOperatorSignature(SCPPSignature* psSignature)
 		uiOperands = papsParameters->NumElements() + (pcClass ? 1 : 0);
 		if (psSignature->bVariadic || (uiOperands < uiFewest) || (uiOperands > uiMost))
 		{
-			return OperatorError(pcClass, pcNode, "An operator function has as many parameters as its operator has operands, a member's object being the first");
+			return OperatorError(pcNode, "An operator function has as many parameters as its operator has operands, a member's object being the first");
 		}
 	}
 	if (!pcClass)
@@ -980,13 +985,13 @@ bool CCPPFunctionDeclarer::CheckOperatorSignature(SCPPSignature* psSignature)
 		}
 		if (!bClass)
 		{
-			return mpcDiagnostics->Error(pcNode, "An operator function that is no class's member has a parameter of a class or an enum");
+			return OperatorError(pcNode, "An operator function that is no class's member has a parameter of a class or an enum");
 		}
 	}
 	if (((lliName == CPP_OPERATOR_NAME(CT_Increment)) || (lliName == CPP_OPERATOR_NAME(CT_Decrement))) && (papsParameters->NumElements() == (pcClass ? 1 : 2)) &&
 		!papsParameters->GetPtr(papsParameters->NumElements() - 1)->Unqualified()->Equals(&mpcTypes->msInt))
 	{
-		return OperatorError(pcClass, pcNode, "A postfix ++ or --'s second parameter is an int");
+		return OperatorError(pcNode, "A postfix ++ or --'s second parameter is an int");
 	}
 	return true;
 }
@@ -1029,13 +1034,15 @@ bool CCPPFunctionDeclarer::OperatorOperands(int64 lliName, size* puiFewest, size
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An error in a function's declaration: a member's is a class error, kept
-// though the class is laid out quietly (Defer).  False.
+// An error in a function's declaration that is one whether or not the
+// function is ever used: kept though a class is laid out quietly and a
+// function that is only declared is declared quietly (Defer), and said
+// when the unit ends.  False.  [intro.compliance] 2
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPFunctionDeclarer::OperatorError(CCPPClass* pcClass, CCPPSyntax* pcNode, const char* szMessage)
+bool CCPPFunctionDeclarer::OperatorError(CCPPSyntax* pcNode, const char* szMessage)
 {
-	return pcClass ? mpcDiagnostics->Defer(pcNode->miFirstToken, szMessage) : mpcDiagnostics->Error(pcNode, szMessage);
+	return mpcDiagnostics->Defer(pcNode->miFirstToken, szMessage);
 }
 
 
@@ -1056,7 +1063,7 @@ void CCPPFunctionDeclarer::CheckDefaultsFollow(CCPPFunction* pcFunction, CCPPSyn
 	{
 		if (bDefault && !pcFunction->mapcDefaults.GetPtr(i))
 		{
-			mpcDiagnostics->Error(pcNode, "A parameter after one with a default argument needs one too");
+			OperatorError(pcNode, "A parameter after one with a default argument needs one too");
 			return;
 		}
 		bDefault |= pcFunction->mapcDefaults.GetPtr(i) != NULL;

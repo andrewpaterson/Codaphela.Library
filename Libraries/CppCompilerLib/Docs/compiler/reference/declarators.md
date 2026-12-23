@@ -349,7 +349,9 @@ DclDefaultArgumentWrongTypeRefused DclDefaultArgumentUnevaluatedLocal
 DclDefaultArgumentStaticLocalRefused DclDefaultArgumentsOutsideClass
 DclDefaultArgumentAddedToTemplateRefused DclDefaultArgumentAddedBeforeDefinitionRefused
 DclDefaultArgumentMemberTemplateOutsideRefused DclDefaultArgumentClassTemplateMemberOutsideRefused
-DerivedDefaultArgumentStaticType -->
+DerivedDefaultArgumentStaticType DclDefaultArgumentGapDeclaredOnlyRefused
+DclDefaultArgumentTwiceDeclaredOnlyRefused DclDefaultArgumentGapMemberRefused
+DclDefaultArgumentGapBlockRefused DclDefaultArgumentsDeclaredOnly -->
 
 A parameter given `= expression` has a default argument, used by a call that leaves the argument
 out ([dcl.fct.default] p1): `One(1)`, `One(1, 5)` and `One(1, 5, 6)` of
@@ -380,6 +382,15 @@ Later declarations in the same scope may add default arguments to a function tha
 each parameter's default given once (p4): `int Later(int a, int b);` then
 `int Later(int a, int b = 5);`, and `More` given `c`'s then `b`'s (`#!case DclDefaultArguments`).  A
 default given again, even the same, is refused (`#!case DclDefaultArgumentTwiceRefused`).
+
+These two rules hold for a function that is only declared, and that nothing defines or calls, as
+for one that is used: `void f(int a = 1, int b);` alone is refused
+(`#!case DclDefaultArgumentGapDeclaredOnlyRefused`), and so are a default given twice in two
+declarations (`#!case DclDefaultArgumentTwiceDeclaredOnlyRefused`), a member function's gap in a
+class nothing uses (`#!case DclDefaultArgumentGapMemberRefused`) and a block's declaration's
+(`#!case DclDefaultArgumentGapBlockRefused`).  Declarations that add defaults one after another,
+in a namespace opened twice too, are taken, and a block's declaration may give a default the
+namespace's gave (`#!case DclDefaultArgumentsDeclaredOnly`).
 
 A declaration in a block may give other defaults, which C++14 uses for the calls in that block
 only, as declarations in different scopes have different defaults.  The compiler uses them for the
@@ -927,9 +938,6 @@ The compiler accepts these, which C++14 refuses:
 - A class defined in a parameter's type, `int f(struct T { int a; } t)` ([dcl.fct] p9; tried).
 - A default argument on a pointer to a function's parameter
   ([Default arguments](#default-arguments)).
-- A function declared at namespace scope that nothing defines or calls, whatever its declaration
-  gets wrong: `void f(int a = 1, int b);` alone is accepted (tried).  It is checked when it is
-  first defined or used.
 - A scoped enumerator as an array's bound, `int a[E::B]`, and a pointer to an array of an abstract
   class, `A (*q)[2]` ([dcl.array] p1; tried).
 
