@@ -123,6 +123,20 @@ class CTestAnalysisHook(unittest.TestCase):
 		szHead = analysis_hook.git(cRepository, "rev-parse", "HEAD")
 		self.assertEqual(["Repo/New.h"], analysis_hook.changed_files(cRepository, szHead, szHead))
 
+	#A hook's environment names the commit's index, a temporary one that is gone for git commit -- <paths>: with it a
+	#repository's files aren't listed (so no solution was found), and without git's own variables they are.
+	def testGitEnvironment(self):
+		cRepository = self.cRoot / "Repo"
+		cRepository.mkdir()
+		subprocess.run(["git", "-C", str(cRepository), "init"], check=True, capture_output=True)
+		(cRepository / "App.sln").write_text("")
+		subprocess.run(["git", "-C", str(cRepository), "add", "App.sln"], check=True, capture_output=True)
+		with unittest.mock.patch.dict(os.environ, {"GIT_INDEX_FILE": str(self.cRoot / "next-index-1.lock"), "GIT_PREFIX": ""}):
+			self.assertEqual("", analysis_hook.git(cRepository, "ls-files", "*.sln"))
+			analysis_hook.leave_git_environment()
+			self.assertNotIn("GIT_INDEX_FILE", os.environ)
+			self.assertEqual("App.sln", analysis_hook.git(cRepository, "ls-files", "*.sln"))
+
 	def testCounts(self):
 		cCounts = self.cRoot / "App.analysis"
 		cKept = self.cRoot / "Kept.analysis"

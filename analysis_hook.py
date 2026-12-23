@@ -54,6 +54,8 @@ REPOSITORIES = [name for name in SOLUTIONS if (ROOT / name / '.git').exists()]
 EVERY_REPOSITORY = ('CommonLibraries', 'HCP65', 'HCP65-IDE', 'LogiCim', 'HCP65-Sculpt', 'SFT65')  # Whose solutions are looked in.
 NOT_OURS = ('/Input/', '/Templates/', '/CMake/Tests/')  # Test data, and what a new project starts from.
 CPP = ('.c', '.cc', '.cpp', '.h', '.hpp', '.inl')
+GIT_OWN = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY',
+           'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE')  # What git sets for a hook: not for the gits run from here.
 MOST_ADDED = 4  # Solutions added to the usual ones for one run; a file in none read is said to be not analysed.
 MANY_UNPARSED = 50  # Units that don't parse in a run worth a warning: a Linux configuration has 8 of Windows' own.
 WORK = ROOT / 'build' / 'Analysis'  # The lock, the private copy of hcp65index and the whole runs.
@@ -61,6 +63,17 @@ KEEP = 20
 KEEP_WHOLE = 5
 MARK = '# Written by CommonLibraries/analysis_hook.py.'
 WINDOWS = sys.platform == 'win32'
+
+
+def leave_git_environment():
+    """Takes git's own variables out of the environment.
+
+    A hook runs with the commit's: GIT_INDEX_FILE names the index it was made from, which for git commit -- <paths> is a
+    temporary one, gone when the commit ends.  Left in, every git started from here (and from hcp65index) reads the
+    other repositories through that index, or through none: a background run found no solution in any of them.
+    """
+    for name in GIT_OWN:
+        os.environ.pop(name, None)
 
 
 def git(repository, *arguments):
@@ -471,6 +484,7 @@ def main():
     command.add_argument('commit')
     command.set_defaults(function=run)
     arguments = parser.parse_args()
+    leave_git_environment()
     arguments.function(arguments)
 
 
