@@ -590,6 +590,10 @@ int32 CModifierStackPanel::GetSelected(void) const
 }
 
 
+int32 CModifierStackPanel::GetSelectedIn(size uiEditor) { return (miSelected < 0) ? -1 : (int32)IndexIn(miSelected, uiEditor); }
+Ptr<CMenuContainer> CModifierStackPanel::CreateListMenu(void) { return mpList->CreateContextMenu(mpsLook->pcTheme); }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The modifier listed at iListed (MeshModifierList.h), made with its

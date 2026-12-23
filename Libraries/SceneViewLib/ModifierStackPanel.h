@@ -124,6 +124,8 @@ public:
 	int32									NumModifiers(void);
 	Ptr<CMeshModifier>						GetModifier(int32 iIndex);
 	int32									GetSelected(void) const;
+	int32									GetSelectedIn(size uiEditor);  //Where the selected row's modifier is in the stack of the uiEditor'th of SetEditors', -1 for the base row.
+	Ptr<CMenuContainer>						CreateListMenu(void);  //The list's context menu, empty, for the program to fill: the right button selects the row it's pressed on first.
 	bool									AddModifier(int32 iListed);
 	void									Select(int32 iModifier);
 	bool									RemoveSelected(void);

@@ -749,6 +749,8 @@ HCP65-Sculpt's stacks, for example, mesh a shape at the bottom, and unwrap and b
   The row has no on/off box, is not removed or moved, and nothing is added under it.  Its rollout is their
   parameters, numbered on from one modifier's to the next.  The program can put a note over them
   ([`CModifierStackPanel::SetBaseNote`]): Sculpt says why a primitive that its material displaces has meshing settings.
+- The list's right button menu is the program's ([`CModifierStackPanel::CreateListMenu`]): Sculpt's collapses the stack.
+  [`CModifierStackPanel::GetSelectedIn`] says where the selected row is in each editor's stack.
 - The ones at the top aren't listed, and the panel makes them always shown.  So "Show end result" off still unwraps
   and bakes what it shows.
 

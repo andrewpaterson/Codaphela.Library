@@ -463,6 +463,7 @@ void TestModifierStackPanelFixed(void)
 		Ptr<CMeshModifier>				pQuantise;
 		Ptr<CMeshModifier>				pCollapse;
 		Ptr<CNumberField>				pField;
+		Ptr<CMenuContainer>				pMenu;
 		size							i;
 		size							uiFaces;
 		int32							iQuantiseParameters;
@@ -509,6 +510,16 @@ void TestModifierStackPanelFixed(void)
 		AssertTrue(cWindow.pPanel->GetParameterField(iQuantiseParameters).IsNull());
 		cWindow.pPanel->SetBaseNote("");
 		AssertString("", cWindow.pPanel->GetBaseNote());
+
+		//Where the selected row is in the stack, over the base's, for what a program's menu does with it.
+		AssertInt(-1, cWindow.pPanel->GetSelectedIn(0));
+		AssertTrue(cWindow.pPanel->AddModifier(0));
+		AssertInt(1, cWindow.pPanel->GetSelectedIn(0));
+		AssertTrue(cWindow.pPanel->RemoveSelected());
+		AssertInt(-1, cWindow.pPanel->GetSelectedIn(0));
+		pMenu = cWindow.pPanel->CreateListMenu();
+		AssertTrue(pMenu.IsNotNull());
+		AssertTrue(pMenu->AddItem("Collapse").IsNotNull());
 
 		AssertFalse(cWindow.pPanel->RemoveSelected());
 		AssertFalse(cWindow.pPanel->MoveSelected(true));
