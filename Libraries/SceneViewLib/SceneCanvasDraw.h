@@ -91,6 +91,10 @@ typedef bool (*SceneFocusFunc)(SFloat32Vec3* psCentre, float32* pfRadius, void* 
 //sets, with no LinesChanged, which would draw again.  GetLinesView is the camera as lines see it: where a point of the world is on
 //the canvas, and the other way.
 //
+//GetMeshesWantedEvent is called before the first frame a renderer draws, when it's switched to too: it has no meshes, and an
+//editor whose output was given it (SetCooked) and let go once it was drawn would be made again from its stack.  Whoever makes
+//meshes elsewhere gives them again.
+//
 //SetFocus gives it a function that says what's being worked on, a page's selection: ZoomExtents fits that, and Orbit turns about its
 //middle, while there is any.
 //
@@ -140,6 +144,8 @@ protected:
 	SceneFocusFunc				mfFocus;  //What Zoom Extents fits and Orbit turns about, NULL for the scene and what's looked at.
 	void*						mpvFocus;
 	CComponentEvent<CSceneCanvasDraw>	mcDrawing;  //A frame is about to be drawn: whoever's lines are made from the view makes them.
+	CComponentEvent<CSceneCanvasDraw>	mcMeshesWanted;  //The renderer about to draw may have none of the meshes made elsewhere.
+	bool						mbMeshesWanted;  //It's called before the next frame.
 	CArrayTurntable				masViewRedo;  //Where it was before each UndoView, the last most recent.
 
 	bool						mbPlaying;
@@ -170,6 +176,7 @@ public:
 	Ptr<CInstanceMesh>	PickAt(int32 x, int32 y, SScenePickHit* psHit = NULL, ScenePickPassFunc fPass = NULL, void* pvPass = NULL);
 	bool				GetLinesView(SRenderLinesView* psDest);
 	CComponentEvent<CSceneCanvasDraw>*	GetDrawingEvent(void);
+	CComponentEvent<CSceneCanvasDraw>*	GetMeshesWantedEvent(void);
 	void				AddLines(Ptr<CRenderLines> pLines);
 	void				RemoveLines(Ptr<CRenderLines> pLines);
 	void				LinesChanged(void);
@@ -220,6 +227,7 @@ protected:
 	void		MakeTripod(void);
 	void		MakeVulkanFrame(Ptr<CVulkanDevice> pDevice);
 	CVulkanTarget*	FindVulkanTarget(Ptr<CCanvas> pCanvas);
+	void		MakeRasterFrame(void);
 	bool		DrawRaster(void);
 	void		SetStatus(void);
 	void		Changed(void);

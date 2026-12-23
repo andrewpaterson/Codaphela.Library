@@ -1695,6 +1695,104 @@ void TestSceneViewGuidesDrawn(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Gives a draw the mesh of an editor made elsewhere, each time it asks.
+//
+//////////////////////////////////////////////////////////////////////////
+struct STestSceneViewMeshes
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CCookedMesh>	pCooked;
+	int32				iAsked;
+
+	void Wanted(CSceneCanvasDraw* pcDraw)
+	{
+		iAsked++;
+		pcDraw->SetCooked(pEditor, pCooked);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An editor's mesh is given to the view from elsewhere: its own stack has
+// no material, and isn't drawn.  The view asks for it before each
+// renderer's first frame, switched to and back, and not otherwise, and
+// it's drawn each time.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSceneViewMeshesWanted(void)
+{
+	char	szDirectory[] = "Output" _FS_ "SceneViewWanted";
+
+	ObjectsInit();
+	{
+		Ptr<CWindow>				pWindow;
+		Ptr<CNativeWindow>			pNull;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CSceneView>				pView;
+		Ptr<CSceneCanvasDraw>		pDraw;
+		Ptr<CScene>					pScene;
+		Ptr<CMeshEditor>			pMade;
+		Ptr<CMesh>					pOutput;
+		Ptr<CNativeWindowFactory>	pNativeFactory;
+		STestSceneViewMeshes		sMeshes;
+		CArrayTemplate<uint32>		auiEmpty;
+		int32						i;
+		int32						iTurns;
+
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
+		pWindow = OTMalloc<CWindow>("Scene View Meshes", &pNativeFactory, OTMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pWindow);
+		pTheme = OTMalloc<CWindowTheme>(Ptr<CFont>());
+		pTheme->SetColour(TC_Editor, Set32BitColour((uint8)40, (uint8)44, (uint8)52));
+		pView = OTMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_Max);
+		pView->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pDraw = pView->GetDraw();
+		pWindow->SetContainer(pView);
+		pWindow->Layout();
+
+		pMade = TestSceneViewBox()->mapInstances.Get(0)->mapMeshes.Get(0)->mpEditor;
+		pOutput = pMade->GetOutput();
+		pScene = TestSceneViewBox();
+		sMeshes.pEditor = pScene->mapInstances.Get(0)->mapMeshes.Get(0)->mpEditor;
+		sMeshes.pEditor->mcModifiers.RemoveModifier(2);
+		sMeshes.pEditor->mcModifiers.RemoveModifier(1);
+		sMeshes.pCooked = OTMalloc<CCookedMesh>();
+		sMeshes.pCooked->Cook(&pOutput);
+		sMeshes.iAsked = 0;
+
+		//With nobody giving it, there's nothing drawn.
+		pDraw->SetScene(pScene, "Box");
+		iTurns = pDraw->GetVulkanDevice().IsNotNull() ? 4 : 1;
+		pDraw->Draw(pView);
+		auiEmpty.Init();
+		TestSceneViewKeep(&auiEmpty, pDraw->GetImage());
+		pDraw->GetMeshesWantedEvent()->Add(&sMeshes, &STestSceneViewMeshes::Wanted);
+		pDraw->SetScene(TestSceneViewBox(), "Another");
+		pDraw->SetScene(pScene, "Box");
+		for (i = 0; i < iTurns; i++)
+		{
+			pDraw->Draw(pView);
+			AssertInt(i + 1, sMeshes.iAsked);
+			AssertTrue(TestSceneViewDiffer(&auiEmpty, pDraw->GetImage(), 0, 0, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT) > 200);
+			pDraw->Draw(pView);
+			AssertInt(i + 1, sMeshes.iAsked);
+			AssertTrue(TestSceneViewDiffer(&auiEmpty, pDraw->GetImage(), 0, 0, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT) > 200);
+			pDraw->SwitchRenderer();
+		}
+
+		pDraw->GetMeshesWantedEvent()->Remove(&sMeshes);
+		auiEmpty.Kill();
+		sMeshes.pEditor = NULL;
+		sMeshes.pCooked = NULL;
+		ORoot()->Remove(pWindow);
+	}
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneView(void)
@@ -1707,6 +1805,7 @@ void TestSceneView(void)
 	TestSceneViewKeys();
 	TestSceneViewGuides();
 	TestSceneViewGuidesDrawn();
+	TestSceneViewMeshesWanted();
 	TestSceneViewVulkan();
 
 	TestStatistics();

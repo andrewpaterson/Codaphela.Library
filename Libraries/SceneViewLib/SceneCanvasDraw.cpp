@@ -96,6 +96,8 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	mpTripod->SetShown(false);
 	mpLines->Add(mpTripod);
 	mcDrawing.Init();
+	mcMeshesWanted.Init();
+	mbMeshesWanted = false;
 	mfFocus = NULL;
 	mpvFocus = NULL;
 
@@ -157,6 +159,8 @@ void CSceneCanvasDraw::Class(void)
 	U_Unknown(SceneFocusFunc, mfFocus);
 	U_Pointer(mpvFocus);
 	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcDrawing);
+	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcMeshesWanted);
+	U_Bool(mbMeshesWanted);
 	U_Unknown(CVulkanRenderFactory, mcVulkanFactory);
 	Nes(M_Pointer(mpVulkanDevice));  //The device is freed after the renderers made on it.
 	M_Pointer(mpVulkanRenderer);
@@ -219,6 +223,7 @@ void CSceneCanvasDraw::Free(void)
 	masViewUndo.Kill();
 	mszWalking.Kill();
 	mszName.Kill();
+	mcMeshesWanted.Kill();
 	mcDrawing.Kill();
 	CCanvasDraw::Free();
 }
@@ -327,6 +332,7 @@ void CSceneCanvasDraw::MakeVulkanFrame(Ptr<CVulkanDevice> pDevice)
 	{
 		mpVulkanFrame = OTMalloc<CVulkanFrame>(OTMalloc<CRenderScene>(mpScene, &mcVulkanFactory, mpVulkanRenderer), mpCamera);
 		mpVulkanFrame->SetLines(mpLines);
+		mbMeshesWanted = true;
 	}
 }
 
@@ -566,6 +572,7 @@ bool CSceneCanvasDraw::GetLinesView(SRenderLinesView* psDest)
 
 
 CComponentEvent<CSceneCanvasDraw>* CSceneCanvasDraw::GetDrawingEvent(void) { return &mcDrawing; }
+CComponentEvent<CSceneCanvasDraw>* CSceneCanvasDraw::GetMeshesWantedEvent(void) { return &mcMeshesWanted; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1201,6 +1208,7 @@ void CSceneCanvasDraw::SwitchRenderer(void)
 		return;
 	}
 	mbVulkan = !mbVulkan;
+	mbMeshesWanted = true;
 	mfDrawMilliseconds = 0;
 	SetStatus();
 	Changed();
@@ -1327,10 +1335,10 @@ void CSceneCanvasDraw::SetStatus(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The rasteriser's frame and target are made the first time.
+// The rasteriser's frame is made the first time it's to draw.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSceneCanvasDraw::DrawRaster(void)
+void CSceneCanvasDraw::MakeRasterFrame(void)
 {
 	int32	iScale;
 
@@ -1341,7 +1349,18 @@ bool CSceneCanvasDraw::DrawRaster(void)
 		mbRasterFactory = true;
 		mpRasterFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(mpScene, &mcRasterFactory, mcRasterFactory.CreateRenderer()), mpCamera);
 		mpRasterFrame->SetLines(mpLines);
+		mbMeshesWanted = true;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rasteriser's target is made the first time, and at each size.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneCanvasDraw::DrawRaster(void)
+{
 	if (mcTarget.mpiDepths == NULL)
 	{
 		if (!mcTarget.Init((uint32*)mpImage->GetData(), msSize.x, msSize.y, msSize.x))
@@ -1408,6 +1427,15 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	mcDrawing.Call(this);
 	PlaceCamera();
 	MakeTripod();
+	if (!mbVulkan)
+	{
+		MakeRasterFrame();
+	}
+	if (mbMeshesWanted)
+	{
+		mbMeshesWanted = false;
+		mcMeshesWanted.Call(this);
+	}
 
 	iStart = GetDebugTickCount();
 	if (pcTarget)

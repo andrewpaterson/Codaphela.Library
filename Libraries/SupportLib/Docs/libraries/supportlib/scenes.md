@@ -619,6 +619,10 @@ Lines made from the view, or only while they're drawn, are made again in the dra
 a point of the world is on the canvas, and [`MakePictureRectangle`] makes a rectangle of the canvas's pixels, such as
 one dragged round what is to be selected.
 
+A mesh made elsewhere and given cooked ([`CSceneCanvasDraw::SetCooked`]) is let go once it is drawn.  The other renderer,
+switched to later, never had it, so the view asks for it again: whoever gives meshes gives them in the event before a
+renderer's first frame ([`CSceneCanvasDraw::GetMeshesWantedEvent`]).
+
 Two sets are the view's own, hidden until they are asked for ([`SceneViewLib/SceneGuides.h`]):
 
 - The home grid ([`MakeHomeGrid`], [`CSceneCanvasDraw::SetGridShown`]) is the ground, the plane of x and z through the
