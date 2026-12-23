@@ -24,6 +24,8 @@ bool CSharedMemoryQueue::Init(char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A queue whose Init fails holds nothing and isn't Killed: each failing
+// return here, and in InitClient, kills what it had initialised.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSharedMemoryQueue::InitMaster(char* szName, size uiByteSize)
@@ -43,6 +45,7 @@ bool CSharedMemoryQueue::InitMaster(char* szName, size uiByteSize)
 	if (!bResult)
 	{
 		mcMutex.Close();
+		mcMutex.Kill();
 		return false;
 	}
 
@@ -51,6 +54,7 @@ bool CSharedMemoryQueue::InitMaster(char* szName, size uiByteSize)
 	{
 		mcMutex.Unlock();
 		mcMutex.Close();
+		mcMutex.Kill();
 		return false;
 	}
 
@@ -60,8 +64,10 @@ bool CSharedMemoryQueue::InitMaster(char* szName, size uiByteSize)
 	if (!bResult)
 	{
 		mcSharedMemory.Close();
+		mcSharedMemory.Kill();
 		mcMutex.Unlock();
 		mcMutex.Close();
+		mcMutex.Kill();
 		return false;
 	}
 
@@ -69,8 +75,10 @@ bool CSharedMemoryQueue::InitMaster(char* szName, size uiByteSize)
 	if (!bResult)
 	{
 		mcSharedMemory.Close();
+		mcSharedMemory.Kill();
 		mcMutex.Unlock();
 		mcMutex.Close();
+		mcMutex.Kill();
 		return false;
 	}
 
@@ -78,8 +86,10 @@ bool CSharedMemoryQueue::InitMaster(char* szName, size uiByteSize)
 	if (!sMap.pvMemory)
 	{
 		mcSharedMemory.Close();
+		mcSharedMemory.Kill();
 		mcMutex.Unlock();
 		mcMutex.Close();
+		mcMutex.Kill();
 		return false;
 	}
 	mcQueue.Init(sMap.pvMemory, sMap.uiSize);
@@ -110,6 +120,7 @@ bool CSharedMemoryQueue::InitClient(char* szName)
 	if (!bResult)
 	{
 		mcMutex.Close();
+		mcMutex.Kill();
 		return false;
 	}
 
@@ -118,6 +129,7 @@ bool CSharedMemoryQueue::InitClient(char* szName)
 	{
 		mcMutex.Unlock();
 		mcMutex.Close();
+		mcMutex.Kill();
 		return false;
 	}
 
@@ -127,8 +139,10 @@ bool CSharedMemoryQueue::InitClient(char* szName)
 	if (!bResult)
 	{
 		mcSharedMemory.Close();
+		mcSharedMemory.Kill();
 		mcMutex.Unlock();
 		mcMutex.Close();
+		mcMutex.Kill();
 		return false;
 	}
 
@@ -136,8 +150,10 @@ bool CSharedMemoryQueue::InitClient(char* szName)
 	if (!bResult)
 	{
 		mcSharedMemory.Close();
+		mcSharedMemory.Kill();
 		mcMutex.Unlock();
 		mcMutex.Close();
+		mcMutex.Kill();
 		return false;
 	}
 
@@ -145,8 +161,10 @@ bool CSharedMemoryQueue::InitClient(char* szName)
 	if (!sMap.pvMemory)
 	{
 		mcSharedMemory.Close();
+		mcSharedMemory.Kill();
 		mcMutex.Unlock();
 		mcMutex.Close();
+		mcMutex.Kill();
 		return false;
 	}
 	mcQueue.InitExisting((SCircularMemoryList*)sMap.pvMemory, sMap.uiSize);
