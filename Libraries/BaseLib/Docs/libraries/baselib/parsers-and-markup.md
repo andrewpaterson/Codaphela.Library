@@ -31,6 +31,10 @@ A text that needs more than one step to know is tried and backed out of.  [`CTex
 position on a stack.  [`CTextParser::PopPosition`] goes back to it, and [`CTextParser::PassPosition`] forgets it
 and stays where the parse got to.
 
+A position is an [`STextPosition`]: a pointer into the text, with a line and a column counted from 0.  Code that
+keeps one, as JavaParserLib does for each token, can show the place later with a [`CTextPositionPrinter`], which
+writes the line and a `^` under the place.  It needs the text still to be there.
+
 ### What it reads
 
 - One character, or one of a set ([`CTextParser::GetExactCharacter`], [`CTextParser::GetEnumeratedCharacter`]).

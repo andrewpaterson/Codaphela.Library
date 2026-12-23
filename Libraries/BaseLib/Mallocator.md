@@ -54,7 +54,10 @@ Changes pv's allocation to uiSize bytes, keeping what is in it; each mallocator 
 
 Frees pv's allocation; each mallocator writes its own.
 
-- Returns: whether anything was freed; the mallocators here return false for NULL.
+- `pv`: the allocation.  [`CSystemAllocator`] returns false for NULL.  [`CGlobalMemoryAllocator`],
+  [`CMemoryAllocator`] and [`CDataMemoryAllocator`] don't test for it and read the header in front of it, which
+  crashes.
+- Returns: whether anything was freed.
 
 ### [`CMallocator::FreeMultiple`]
 
