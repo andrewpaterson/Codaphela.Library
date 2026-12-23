@@ -1315,6 +1315,36 @@ static bool TestEvolverSubInstance(CBaseObject* pcObject, CEvolver* pcEvolver)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes one object under another and hangs them from the instance, and a
+// third from an object of the store it points to.  The pointer declared
+// to point to another class wasn't copied, and the object the split's
+// rule made wasn't evolved again.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestEvolverSplitInstance(CBaseObject* pcObject, CEvolver* pcEvolver)
+{
+	CEvolveSplitTwo*		pcSplit;
+	Ptr<CEvolveSplitTwo>	pMade;
+
+	pcSplit = (CEvolveSplitTwo*)pcObject;
+	if (pcSplit->mpOther.IsNotNull() || pcSplit->mpRight->mpRight.IsNotNull())
+	{
+		return false;
+	}
+	pMade = OPMalloc<CEvolveSplitTwo>();
+	pMade->miLeft = 11;
+	pMade->mpRight = OPMalloc<CEvolveSplitTwo>();
+	pMade->mpRight->miLeft = 12;
+	pcSplit->mpOther = pMade;
+	pMade = OPMalloc<CEvolveSplitTwo>();
+	pMade->miLeft = 13;
+	pcSplit->mpRight->mpRight = pMade;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The further rows; with bAll, every class the store holds has one, the
 // moved class's as bEmbeddedMoved says.
 //
@@ -1331,6 +1361,7 @@ static void TestEvolverMoreRows(CEvolver* pcEvolver, bool bAll, bool bEmbeddedMo
 		pcEvolver->AddFieldChange("CEvolveMover", CEvolver::EvolveEmpty, bEmbeddedMoved);
 		pcEvolver->AddInstanceChange("CEvolveBase", TestEvolverBaseInstance);
 		pcEvolver->AddInstanceChange("CEvolveSub", TestEvolverSubInstance);
+		pcEvolver->AddInstanceChange("CEvolveSplit", TestEvolverSplitInstance);
 	}
 	else
 	{
@@ -1350,7 +1381,8 @@ static void TestEvolverMoreRows(CEvolver* pcEvolver, bool bAll, bool bEmbeddedMo
 // rule and evolved by its own; a field of one name in a base and a
 // derived class, each copied to its own; a base that declares no fields
 // serving the class derived from it; and a class whose embedded objects
-// moved, refused unless its row says so.
+// moved, refused unless its row says so.  The objects an InstanceChange
+// rule makes are in the store after.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestEvolverMore(void)
@@ -1421,9 +1453,13 @@ void TestEvolverMore(void)
 
 	pSplit = gcObjects.Get("Split");
 	AssertInt(3, pSplit->miLeft);
-	AssertTrue(pSplit->mpOther.IsNull());
 	AssertInt(4, pSplit->mpRight->miLeft);
-	AssertTrue(pSplit->mpRight->mpRight.IsNull());
+
+	//What the InstanceChange rule made was written.
+	AssertTrue(pSplit->mpOther.IsNotNull());
+	AssertInt(11, pSplit->mpOther->miLeft);
+	AssertInt(12, pSplit->mpOther->mpRight->miLeft);
+	AssertInt(13, pSplit->mpRight->mpRight->miLeft);
 
 	pSub = gcObjects.Get("Sub");
 	AssertInt(5, pSub->miBase);

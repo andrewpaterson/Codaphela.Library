@@ -61,7 +61,9 @@ the classes a row names are kept for the run.
 - The first batch writes the store's schema, renamed and marked as being evolved, before anything else is written.
 - The DatabaseChange rules before run.
 - Each FieldChange row takes its turn, in the table's order: every instance of every class it serves, in index order.
-- The InstanceChange rules run, each on each instance of its class still in the store.
+- The InstanceChange rules run, each on each instance of its class still in the store.  The objects a rule made are
+  written before its instance is let go, so each must be held then by the instance, or by something the instance
+  reaches.  One held only by another object the rule loaded and let go of is lost.
 - The DatabaseChange rules after run.
 - The last batch puts each changed class's description in the schema, takes out the deprecated and transient
   classes, gives the schema the new major version and takes off the mark.

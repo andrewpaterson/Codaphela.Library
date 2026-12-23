@@ -217,6 +217,7 @@ protected:
 	bool					ReadLayerMerges(void);
 	bool					WriteMerges(void);
 	bool					WriteMade(CBaseObject* pcObject);
+	bool					WriteMadeSince(OIndex oiFirst);
 	bool					IsServedByInstanceRow(SEvolverClass* psClass, SEvolverRow* psRow);
 	bool					HasInstanceRow(SEvolverClass* psClass);
 	void					CheckInstanceRowOrder(CChars* pszFailures);

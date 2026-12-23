@@ -1520,6 +1520,33 @@ bool CEvolver::WriteMade(CBaseObject* pcObject)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The objects made since oiFirst was the next index, written for the
+// first time.  An object a rule loaded has no path to the root, so what
+// is made and held under it hasn't either, and would go from memory with
+// it unwritten.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEvolver::WriteMadeSince(OIndex oiFirst)
+{
+	CBaseObject*	pcObject;
+	OIndex			oi;
+
+	for (oi = oiFirst; oi < mpcObjects->mpcSequenceConnection->PeekNext(); oi++)
+	{
+		pcObject = mpcObjects->GetFromMemory(oi);
+		if ((pcObject == NULL) || pcObject->IsHollow() || pcObject->IsTransient() || pcObject->IsStored() || pcObject->IsHeldOnlyByTransient())
+		{
+			continue;
+		}
+		pcObject->SetDirty(false);
+		ReturnOnFalse(mpcObjects->ForceSave(pcObject));
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The field of the class as it is now that psNow describes took its
 // value from the old field of this name: its own, or the old name a
 // field rename gives it.
@@ -1914,7 +1941,8 @@ void CEvolver::CheckInstanceRowOrder(CChars* pszFailures)
 //////////////////////////////////////////////////////////////////////////
 //
 // The InstanceChange rules, in the table's order, each on each instance
-// still in the store of a class it serves, in index order.
+// still in the store of a class it serves, in index order.  What a rule
+// made is written before its instance is let go.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEvolver::RunInstanceChanges(void)
@@ -1924,6 +1952,7 @@ bool CEvolver::RunInstanceChanges(void)
 	SEvolverRow*		psRow;
 	SEvolverInstance*	psInstance;
 	OIndex				oi;
+	OIndex				oiMade;
 	bool				bResult;
 	CChars				sz;
 
@@ -1955,8 +1984,13 @@ bool CEvolver::RunInstanceChanges(void)
 				continue;
 			}
 			muiRuleRow = i;
+			oiMade = mpcObjects->mpcSequenceConnection->PeekNext();
 			bResult = psRow->fInstanceChange(pObject.BaseObject(), this);
 			muiRuleRow = NO_EVOLVER_ROW;
+			if (!mbStopped && bResult && !WriteMadeSince(oiMade))
+			{
+				Stop("an object an InstanceChange rule made couldn't be written");
+			}
 			pObject = NULL;
 			if (mbStopped)
 			{
