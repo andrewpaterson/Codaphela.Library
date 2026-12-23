@@ -57,6 +57,7 @@ bool CCPP65IRFrontEnd::ReturnAddressOf(CCPPFunction* pcFunction)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: BeginWriting makes the four for each function and EndWriting frees them.
 void CCPP65IRFrontEnd::Init(CCPPUnit* pcUnit, bool bConstants)
 {
 	mbConstants = bConstants;
@@ -74,6 +75,8 @@ void CCPP65IRFrontEnd::Init(CCPPUnit* pcUnit, bool bConstants)
 	msElide = IRNone();
 	msVTT = IRNone();
 	msVTTArgument = IRNone();
+	msClosure = IRNone();
+	miVariableSlots = 0;
 	mbBaseVersion = false;
 	mpcBaseObject = NULL;
 	msBaseObjectVTT = IRNone();

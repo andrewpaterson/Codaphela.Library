@@ -5,6 +5,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: a walk of a pack file or a directory starts its own iterator (mbMoveOn), before it reads it.
 void CFileIterator::Init(void)
 {
 	muiPackFileIndex = -1;
@@ -12,6 +13,7 @@ void CFileIterator::Init(void)
 	mbFileSystem = false;
 
 	mcCurrent.Init();
+	mbHasCurrent = false;
 }
 
 

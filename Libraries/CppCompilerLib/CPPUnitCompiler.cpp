@@ -28,6 +28,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 // psUnit compiled by pcSchedule, the first time (bFirst) or again.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Compile makes them, the first thing done with a unit, and Finish frees them.
 void CCPPUnitCompiler::Init(CCPPUnitSchedule* pcSchedule, SCPP65CompiledUnit* psUnit, bool bFirst)
 {
 	mpcSchedule = pcSchedule;
@@ -37,6 +38,9 @@ void CCPPUnitCompiler::Init(CCPPUnitSchedule* pcSchedule, SCPP65CompiledUnit* ps
 	mpsUnit = psUnit;
 	muiAttempts = 0;
 	mbFirst = bFirst;
+	mpcWorkspace = NULL;
+	mbResult = false;
+	mbGenerated = false;
 }
 
 

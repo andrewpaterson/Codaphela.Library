@@ -23,6 +23,7 @@ void CW65C816Meta::Init(W65C816MetaTickHigh fTickHigh, W65C816MetaTickLow fTickL
 	mcPins.SetOtherTraces(&mcMLB, &mcMX, &mcBE, &mcE, &mcRDY);
 
 	mcMPU.Init(&mcPins);
+	msX.Init(TV_Undriven);	//Until the first tick's low phase reads it.
 
 	mfTickHigh = fTickHigh;
 	mfTickLow = fTickLow;

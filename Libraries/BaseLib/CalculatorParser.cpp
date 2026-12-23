@@ -142,6 +142,7 @@ CCalcObject* CCalculatorParser::Parse(CTextParser* pcParser, bool bErrorOnBadExp
 	if (pcIdentifier)
 	{
 		pcVariableDefinition = NewMalloc<CCalcVariableDefinition>();
+		pcVariableDefinition->Init(mpcCalculator->GetErrors());
 		pcVariableDefinition->Set(pcIdentifier, pcExpression, mbSkipWhitespace);
 
 		return pcVariableDefinition;

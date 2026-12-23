@@ -9,6 +9,7 @@
 void CCalculatorSymbols::Init(bool bEmpty)
 {
 	macOperators.Init();
+	muiMaxPrecedence = 0;
 
 	macOperators.Add();
 	if (!bEmpty)

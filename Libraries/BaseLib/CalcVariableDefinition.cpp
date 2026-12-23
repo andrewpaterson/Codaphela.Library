@@ -12,6 +12,7 @@ void CCalcVariableDefinition::Init(CCalculatorError* pcError)
 	mpcError = pcError;
 	mpcVariable = NULL;
 	mpcExpression = NULL;
+	mbPrintSpace = false;
 }
 
 

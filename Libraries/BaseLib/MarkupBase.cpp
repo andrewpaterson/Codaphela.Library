@@ -20,6 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "ArrayElementNotFound.h"
 #include "MarkupBase.h"
 
 
@@ -27,10 +28,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: CMarkup sets mpcDoc as it allocates the node, before Init.
 void CMarkupBase::Init(EMarkupType eType, CMarkupTag* pcParent)
 {
 	meType = eType;
 	mpcParent = pcParent;
+	miLine = ARRAY_LARGE_ELEMENT_NOT_FOUND;
+	miColumn = ARRAY_LARGE_ELEMENT_NOT_FOUND;
 }
 
 

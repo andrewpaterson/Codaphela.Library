@@ -48,7 +48,7 @@ void CChunkFile::_Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CChunkFile::Init(CAbstractFile* pcFile)
 {
-	mpcHashFile = NULL;
+	_Init();
 	CFileBasic::Init(pcFile);
 }
 
@@ -61,6 +61,7 @@ void CChunkFile::Init(CAbstractFile* pcFile)
 //////////////////////////////////////////////////////////////////////////
 void CChunkFile::InitHashed(CAbstractFile* pcFile)
 {
+	_Init();
 	mpcHashFile = MD5HashFile(pcFile);
 	CFileBasic::Init(mpcHashFile);
 }
@@ -96,6 +97,7 @@ bool CChunkFile::WriteOpen(chunkName iUserID)
 	mmsziNames.Init();
 	msHeader.WriteInit(iUserID);
 	miLastName = CFN_Error;
+	muiIndicesRead = 0;
 
 	if (!CFileBasic::Open(EFM_Write_Replace))
 	{

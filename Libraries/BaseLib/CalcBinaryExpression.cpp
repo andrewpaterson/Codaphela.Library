@@ -35,6 +35,7 @@ void CCalcBinaryExpression::Init(CCalculatorError* pcError)
 	mpcLeft = NULL;
 	mpcOp = NULL;
 	mpcRight = NULL;
+	mbPrintSpace = false;
 }
 
 

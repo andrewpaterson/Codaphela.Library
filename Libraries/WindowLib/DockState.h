@@ -69,7 +69,7 @@ protected:
 	CDockMover					mcMover;  //Floating, docking and auto hiding.
 
 public:
-	void						Init(Ptr<CWindow> pWindow);
+	void						Init(Ptr<CWindow> pWindow, CDockManager* pcManager);
 	void						Class(void) override;
 	void						Free(void) override;
 

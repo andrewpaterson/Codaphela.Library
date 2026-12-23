@@ -57,6 +57,12 @@ void CBufferedFile::Init(CAbstractFile* pcFile, lsize iBufferSize)
 		miAllocatedSize = 0;
 	}
 	miBufferPos = 0;
+	miBufferSizeRead = 0;
+	meType = BT_Empty;
+	meLastOp = BLO_None;
+	mulliFilePos = 0;
+	mulliCurrentPos = 0;
+	mulliLength = 0;
 }
 
 

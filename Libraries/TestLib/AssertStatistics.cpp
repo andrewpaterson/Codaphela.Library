@@ -29,6 +29,9 @@ void CAssertStatistics::Init(void)
 	miTotalTestsRun = 0;
 	miTotalTestsPassed = 0;
 	miTotalTestsFailed = 0;
+	miTestsRun = 0;
+	miTestsPassed = 0;
+	miTestsFailed = 0;
 }
 
 

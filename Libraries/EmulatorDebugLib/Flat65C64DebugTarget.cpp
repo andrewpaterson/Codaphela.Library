@@ -33,15 +33,14 @@ void CFlat65C64DebugTarget::Init(uint32 uiMemorySize)
 	Init((uint8*)malloc(uiMemorySize), uiMemorySize);
 	memset(mpuiMemory, 0, uiMemorySize);
 	mbOwnMemory = true;
-	mcMPU.Init(ReadWord, WriteByte, this, mpuiMemory, uiMemorySize);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // On the caller's memory (puiMemory, uiMemorySize bytes at 0000:0000),
-// which it keeps and connects the MPU to (GetMPU's Init), with whatever
-// devices it has.
+// which it keeps.  The MPU has that memory and nothing past it, unless the
+// caller then connects it (GetMPU's Init) to the memory with its devices.
 //
 //////////////////////////////////////////////////////////////////////////
 void CFlat65C64DebugTarget::Init(uint8* puiMemory, uint32 uiMemorySize)
@@ -51,6 +50,7 @@ void CFlat65C64DebugTarget::Init(uint8* puiMemory, uint32 uiMemorySize)
 	mbOwnMemory = false;
 	mpcDecoder = &mcDecoder;
 	mpcProfiler = NULL;
+	mcMPU.Init(ReadWord, WriteByte, this, mpuiMemory, uiMemorySize);
 }
 
 

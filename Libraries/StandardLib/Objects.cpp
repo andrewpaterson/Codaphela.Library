@@ -150,6 +150,7 @@ CObjects::CObjects()
 	mbCountUnrootedPaused = false;
 	muiUnrootedRemovals = 0;
 	muiUnrootedWalked = 0;
+	mcIndexLock.Init();
 }
 
 
@@ -175,6 +176,7 @@ void CObjects::FreeLayerSchemas(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: the constructor sets them, and they outlive a Kill; mcUnrootedClasses is made by SetCountUnrooted.
 void CObjects::Init(CUnknowns* pcUnknownsAllocatingFrom, CStackPointers* pcStackPointers, CDataConnection* pcDataConnection, CSequenceConnection* pcSequenceConnection)
 {
 	mpcUnknownsAllocatingFrom = pcUnknownsAllocatingFrom;

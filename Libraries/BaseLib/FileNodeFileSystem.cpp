@@ -31,6 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 void CFileNodeSystemFile::Init(void)
 {
 	mszFullPath._Init();
+	miExtensionIndex = -1;
 }
 
 

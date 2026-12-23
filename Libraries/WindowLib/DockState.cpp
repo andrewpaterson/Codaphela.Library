@@ -30,11 +30,11 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The parts, the dock area and its well are made by MakeParts, once the
-// manager holds the state: they ask the manager for it.
+// The drag, the focus, the dock area and its well are made by MakeParts,
+// once pcManager holds the state: they ask the manager for it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDockState::Init(Ptr<CWindow> pWindow)
+void CDockState::Init(Ptr<CWindow> pWindow, CDockManager* pcManager)
 {
 	PreInit();
 
@@ -52,6 +52,9 @@ void CDockState::Init(Ptr<CWindow> pWindow)
 	mpDrag = NULL;
 	mpFocus = NULL;
 	mpMenuPane = NULL;
+	mcTree.Init(pcManager, this);
+	mcRestorer.Init(pcManager, this);
+	mcMover.Init(pcManager, this);
 
 	PostInit();
 }
@@ -98,16 +101,14 @@ void CDockState::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The parts, and the dock area with the document well as its root.
+// The drag, the focus, and the dock area with the document well as its
+// root.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDockState::MakeParts(CDockManager* pcManager)
 {
 	OTMallocHeld<CDockDrag>(mpDrag, Ptr<CDockManager>(pcManager), this);
 	OTMallocHeld<CDockFocus>(mpFocus, Ptr<CDockManager>(pcManager), this);
-	mcTree.Init(pcManager, this);
-	mcRestorer.Init(pcManager, this);
-	mcMover.Init(pcManager, this);
 	OTMallocHeld<CDockArea>(mpArea, mpWindow, Ptr<CDockManager>(pcManager), true);
 	OTMallocHeld<CDocumentWell>(mpWell, mpWindow, Ptr<CDockManager>(pcManager), pcManager->GetColour(TC_DockIsland));
 	mpArea->SetRoot(mpWell);

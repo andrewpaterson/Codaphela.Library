@@ -20,6 +20,7 @@ along with Codaphela InputLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include "BaseLib/FloatHelper.h"
 #include "InputSourceValue.h"
 #include "InputSourceDesc.h"
@@ -36,6 +37,7 @@ void CInputSourceValue::PrivateInit(CInputSourceDesc* pcSourceDesc, CInputDataFo
 	mpcDataFormat = pcDataFormat;
 	mlcChannels.Init(false);
 	miOrder = 1;
+	memset(&muDetail, 0, sizeof(muDetail));
 }
 
 

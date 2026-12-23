@@ -37,6 +37,7 @@ CThread::CThread(CThreadStarter* pcStarter, CThreadStateNotifer* pcNotify)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: the constructor sets them.
 void CThread::Init(void)
 {
 }

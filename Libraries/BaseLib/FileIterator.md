@@ -46,8 +46,7 @@ The file the walk gave back last.  SetCurrent sets it, and CFiles' StartIteratio
 ### [`CFileIterator::mbHasCurrent`]
 
 Whether mcCurrent holds a file: SetCurrent with a file sets it, and SetCurrent(void), at the end of the walk, clears
-it.  GetCurrent reads it.  Init doesn't set it, so GetCurrent before the walk's first step reads a flag nothing has
-set.
+it.  GetCurrent reads it.  Init clears it: before the walk's first step there is no current file.
 
 ### [`CFileIterator::Init`]
 

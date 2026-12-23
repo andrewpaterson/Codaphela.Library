@@ -41,8 +41,6 @@ void CMarkupTag::Init(CMarkupTag* pcParent)
 	macBases.Init();
 	mcAttributes.Init();
 	mszName.Init();
-	miLine = ARRAY_LARGE_ELEMENT_NOT_FOUND;
-	miColumn = ARRAY_LARGE_ELEMENT_NOT_FOUND;
 }
 
 
@@ -56,8 +54,6 @@ void CMarkupTag::Init(const char* szName, CMarkupTag* pcParent)
 	macBases.Init();
 	mcAttributes.Init();
 	mszName.Init(szName);
-	miLine = ARRAY_LARGE_ELEMENT_NOT_FOUND;
-	miColumn = ARRAY_LARGE_ELEMENT_NOT_FOUND;
 }
 
 

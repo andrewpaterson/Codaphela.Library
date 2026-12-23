@@ -47,6 +47,7 @@ void CChunkFileFileSystem::Init(CChunkFile* pcChunkFile)
 {
 	mpcChunkFile = pcChunkFile;
 	maszOpenChunkNames.Init();
+	mszLastChunkName._Init();
 }
 
 

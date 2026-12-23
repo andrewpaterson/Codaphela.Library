@@ -34,6 +34,7 @@ void CXInputDetail::Init(unsigned char	ucType, unsigned char ucSubType, unsigned
 	this->ucType = ucType;
 	this->ucSubType = ucSubType;
 	this->usFlags = uiFlags;
+	bConnected = true;	//Only a connected controller's is made.
 
 	szID.Init();
 	AppendDescription(&szID);
@@ -148,8 +149,6 @@ void CWinXInput::ResetDetails(void)
 		memset(&masXInputDetail[i], 0, sizeof(CXInputDetail));
 		if (dwResult == ERROR_SUCCESS)
 		{
-			masXInputDetail[i].bConnected = true;
-
 			XInputGetCapabilities(i, XINPUT_FLAG_GAMEPAD, &sXCaps);
 
 			masXInputDetail[i].Init(sXCaps.Type, sXCaps.SubType, sXCaps.Flags);
