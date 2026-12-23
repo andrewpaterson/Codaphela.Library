@@ -378,7 +378,8 @@ so any other value means what whatever ran the program makes of it.
 
 ### atexit
 
-<!-- tests TestLibc65StdlibAtExit TestCPPCallsAtExitDuringExit -->
+<!-- tests TestLibc65StdlibAtExit TestCPPCallsAtExitDuringExit AtExitThrowsTerminates
+AtExitCatchesItsOwn AtQuickExitThrowsTerminates StaticDestructorThrowsTerminates -->
 
 [`atexit`] registers a function to be called when the program ends by returning from `main` or by
 [`exit`], and returns 0; at most 32 can be registered, and the 33rd call returns -1
@@ -393,6 +394,12 @@ made after them is destroyed and before any made before them:
 [`_Exit`] runs none of them.  A function registered while the lists are being run, by another
 [`atexit`] function or a destructor, is run too, before those already on the list, and so is one
 that it registers in turn `#!case TestCPPCallsAtExitDuringExit`.
+
+An exception that leaves such a function calls [`std::terminate`] ([support.start.term] p8,
+`#!case AtExitThrowsTerminates`), as one does that leaves a function [`at_quick_exit`] registers
+`#!case AtQuickExitThrowsTerminates` or a static object's destructor
+`#!case StaticDestructorThrowsTerminates`.  One the function handles itself is any other
+`#!case AtExitCatchesItsOwn`.
 
 ### _Exit
 

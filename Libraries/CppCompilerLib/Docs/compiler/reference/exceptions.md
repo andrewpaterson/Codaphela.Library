@@ -767,8 +767,6 @@ It differs in what these do:
   handled; [except.handle] p7 makes [`std::terminate`] a handler there, so C++14 says false.
 - `noexcept` of a call that is itself a constant expression is false, as in g++
   ([Operators](operators.md#noexcept)).
-- An exception that leaves a function registered with [`atexit`] is lost, where C++14 calls
-  [`std::terminate`] ([Start-up and Exit](startup.md#atexit)).
 - Built without exceptions, Libc65's `operator new` returns null when it has no memory, where
   C++14 has it throw ([Built without exceptions](#built-without-exceptions)).
 
