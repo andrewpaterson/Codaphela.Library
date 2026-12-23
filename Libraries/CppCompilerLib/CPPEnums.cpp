@@ -37,6 +37,8 @@ void CCPPEnums::Init(CCPPUnit* pcUnit)
 	mcSpecialised.Init();
 	mcEnumeratorValues.Init();
 	mcEnumeratorBodyTypes.Init();
+	mcUnnamed.Init();
+	mcSymbolsMemory.Init(1024);
 }
 
 
@@ -46,9 +48,38 @@ void CCPPEnums::Init(CCPPUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 void CCPPEnums::Kill(void)
 {
+	mcSymbolsMemory.Kill();
+	mcUnnamed.Kill();
 	mcEnumeratorBodyTypes.Kill();
 	mcEnumeratorValues.Kill();
 	mcSpecialised.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The symbol of an enum without a name, which the parser declares none for:
+// one of no name (-1), in the scope the enum is in, so its type is its own as
+// a named one's is.  Made once.  [dcl.enum] 1
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPEnums::UnnamedSymbol(CCPPSyntaxEnumSpecifier* pcSpecifier)
+{
+	CCPPSymbol**	ppcSymbol;
+	CCPPSymbol*		pcSymbol;
+	CCPPScope*		pcScope;
+
+	ppcSymbol = mcUnnamed.Get(pcSpecifier);
+	if (ppcSymbol)
+	{
+		return *ppcSymbol;
+	}
+	pcScope = (pcSpecifier->mpcScope && pcSpecifier->mpcScope->mpcParent) ? pcSpecifier->mpcScope->mpcParent->GetDeclarationScope() : NULL;
+	pcSymbol = (CCPPSymbol*)mcSymbolsMemory.Add(sizeof(CCPPSymbol));
+	pcSymbol->Init(-1, CPPSK_Enum, pcSpecifier, pcScope);
+	pcSymbol->mpcMembers = pcSpecifier->mpcScope;
+	mcUnnamed.Put(pcSpecifier, &pcSymbol);
+	return pcSymbol;
 }
 
 
@@ -73,6 +104,7 @@ SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcS
 
 	pcBindings = NULL;
 	pcClass = NULL;
+	pcEnum = (!pcEnum && pcSpecifier && !pcSpecifier->mpcName) ? UnnamedSymbol(pcSpecifier) : pcEnum;
 	if (pcEnum)
 	{
 		ppsSpecialised = mcSpecialised.Get(pcEnum);
@@ -106,6 +138,7 @@ SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcS
 	{
 		//One outside templates has no instance, but is named for the local class or class without a name it is in.
 		psType->pcEnumClass = pcClass ? pcClass : mpcUnit->GetNames()->EnclosingInstance(pcEnum);
+		psType->pcEnumTypedef = (pcSpecifier && (pcEnum->mlliName < 0)) ? CCPPSyntaxSimpleDeclaration::NamingTypedef(pcSpecifier) : NULL;
 		if (pcEnum->mpcScope && ((pcEnum->mpcScope->meKind == CPPSC_Function) || (pcEnum->mpcScope->meKind == CPPSC_Block)) && !psType->pcEnumFunction)
 		{
 			//A local enum is named for its function (CCPPMangler::AppendType).
@@ -317,11 +350,10 @@ SCPP65Type* CCPPEnums::MakeEnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier*
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An enumerator's type: its enum's (an unnamed enum's is its underlying
-// type).  While EnumType is working the enum's out, the one its value has
-// (SetEnumeratorBodyType), as before the enum's closing brace.  pcClass is
-// the class a name finds it in (S<long>::A, s.A), whose instance's enum it
-// is.  [dcl.enum] 5, [temp.inst] 1
+// An enumerator's type: its enum's.  While EnumType is working the enum's
+// out, the one its value has (SetEnumeratorBodyType), as before the enum's
+// closing brace.  pcClass is the class a name finds it in (S<long>::A, s.A),
+// whose instance's enum it is.  [dcl.enum] 5, [temp.inst] 1
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPPEnums::EnumeratorType(CCPPSymbol* pcSymbol, CCPPClass* pcClass)

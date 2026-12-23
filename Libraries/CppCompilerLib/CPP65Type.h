@@ -101,6 +101,7 @@ struct SCPP65Type
 	CCPPTemplateArguments*	pcEnumBindings;	//...in a template, the instance's bindings: each instance's enum is its own.
 	CCPPClass*		pcEnumClass;	//...a member of a class template's instance (or of a member class of one): that class.
 	CCPPFunction*	pcEnumFunction;	//...an enum local to a function: the function (its instance, in a template).
+	CCPPSymbol*		pcEnumTypedef;	//...an enum without a name that a typedef gives one: the typedef.  [dcl.typedef] 9
 	SCPP65Type*		psNextEnum;		//The next instance's type of the same enum (CCPP65Types::FindEnum).
 	bool			bScopedEnum;	//...an enum class: no value of it becomes another type, or another type's it, without a cast.
 	bool			bNonNegativeEnum;	//...an enum with no fixed type and no negative value: a bit-field of it is unsigned.  [class.bit] 4

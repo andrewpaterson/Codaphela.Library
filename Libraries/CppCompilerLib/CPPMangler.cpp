@@ -577,6 +577,39 @@ void CCPPMangler::AppendClassName(CChars* psz, CCPPClass* pcClass)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An enum's own name.  One without a name is the typedef's that names it, or
+// else _Unnamed_ and its first enumerator's name, which no other enum in its
+// scope has and which is the same in every unit (a class's member is one type
+// in them all: [basic.link] 8), or for one without enumerators where it is
+// in its unit.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPMangler::AppendEnumName(CChars* psz, SCPP65Type* psEnum)
+{
+	CCPPSyntaxEnumSpecifier*	pcSpecifier;
+	CCPPSyntaxEnumerator*		pcFirst;
+
+	if ((psEnum->pcEnum->mlliName >= 0) || psEnum->pcEnumTypedef)
+	{
+		AppendIdentifier(psz, psEnum->pcEnumTypedef ? psEnum->pcEnumTypedef->mlliName : psEnum->pcEnum->mlliName);
+		return;
+	}
+	psz->Append("_Unnamed_");
+	pcSpecifier = (CCPPSyntaxEnumSpecifier*)psEnum->pcEnum->mpcDeclaration;
+	pcFirst = (pcSpecifier->macpEnumerators.NumElements() > 0) ? (CCPPSyntaxEnumerator*)pcSpecifier->macpEnumerators.GetPtr(0) : NULL;
+	if (pcFirst && pcFirst->mpcSymbol)
+	{
+		AppendIdentifier(psz, pcFirst->mpcSymbol->mlliName);
+	}
+	else
+	{
+		psz->Append((int)pcSpecifier->miFirstToken);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What a local class or enum's name follows: its function's label, and
 // after the first of its name in the function (in another block) its
 // number among them, D1 and on, each followed by __.  Written the same in
@@ -602,7 +635,8 @@ void CCPPMangler::AppendLocalScope(CChars* psz, CCPPFunction* pcFunction, CCPPSy
 //////////////////////////////////////////////////////////////////////////
 //
 // True if pcDeclaration is in pcNode, with *puiNumber the classes and enums
-// named lliName defined before it (in the order they are written).
+// named lliName defined before it (in the order they are written), or the
+// enums without a name for -1.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPMangler::LocalTypeNumber(CCPPSyntax* pcNode, CCPPSyntax* pcDeclaration, int64 lliName, size* puiNumber)
@@ -626,6 +660,7 @@ bool CCPPMangler::LocalTypeNumber(CCPPSyntax* pcNode, CCPPSyntax* pcDeclaration,
 	else if (pcNode->GetKind() == CPPS_EnumSpecifier)
 	{
 		pcSymbol = ((CCPPSyntaxEnumSpecifier*)pcNode)->mpcSymbol;
+		*puiNumber += (!pcSymbol && (lliName < 0)) ? 1 : 0;
 	}
 	if (pcSymbol && (pcSymbol->mlliName == lliName))
 	{
@@ -734,8 +769,6 @@ void CCPPMangler::AppendType(CChars* psz, SCPP65Type* psType)
 {
 	CChars	szClass;
 	size	i;
-	char*	szIdentifier;
-	int		iLength;
 
 	if (psType->bVolatile)
 	{
@@ -776,8 +809,7 @@ void CCPPMangler::AppendType(CChars* psz, SCPP65Type* psType)
 			{
 				AppendScopeNames(&szClass, psType->pcEnum->mpcScope);
 			}
-			szIdentifier = mpcTokeniser->GetIdentifier(psType->pcEnum->mlliName, &iLength);
-			szClass.Append(szIdentifier, iLength);
+			AppendEnumName(&szClass, psType);
 			psz->Append('N');
 			psz->Append((int)szClass.Length());
 			psz->Append(&szClass);

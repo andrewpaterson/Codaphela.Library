@@ -101,3 +101,35 @@ CCPPSyntaxSimpleDeclaration* CCPPSyntaxSimpleDeclaration::Of(CCPPSyntax* pcNode)
 {
 	return (pcNode && (pcNode->GetKind() == CPPS_SimpleDeclaration)) ? (CCPPSyntaxSimpleDeclaration*)pcNode : NULL;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The typedef that gives pcType, a class or an enum without a name, one: the
+// first declared with it whose type is pcType itself (typedef struct { ... }
+// Name, *Pointer;).  NULL if there is none.  [dcl.typedef] 9
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPSyntaxSimpleDeclaration::NamingTypedef(CCPPSyntaxTypeSpecifier* pcType)
+{
+	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
+	CCPPSyntaxInitDeclarator*		pcInit;
+	CCPPSyntaxDeclarator*			pcDeclarator;
+	size							i;
+
+	pcDeclaration = pcType->mpcParent ? Of(pcType->mpcParent->mpcParent) : NULL;
+	if (!pcDeclaration || !pcDeclaration->mpcSpecifiers || !(pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_TYPEDEF))
+	{
+		return NULL;
+	}
+	for (i = 0; i < pcDeclaration->macpDeclarators.NumElements(); i++)
+	{
+		pcInit = (CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(i);
+		pcDeclarator = pcInit->mpcDeclarator;
+		if (pcInit->mpcSymbol && pcDeclarator && (pcDeclarator->NumPointers() == 0) && !pcDeclarator->mpcNested && (pcDeclarator->macpSuffixes.NumElements() == 0))
+		{
+			return pcInit->mpcSymbol;
+		}
+	}
+	return NULL;
+}

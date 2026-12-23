@@ -24,6 +24,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPSyntaxDeclSpecifiers;
+class CCPPSyntaxTypeSpecifier;
 
 
 class CCPPSyntaxSimpleDeclaration : public CCPPSyntaxDeclaration
@@ -41,6 +42,7 @@ public:
 	bool						IsExternVariable(void);
 
 	static CCPPSyntaxSimpleDeclaration*	Of(CCPPSyntax* pcNode);
+	static CCPPSymbol*		NamingTypedef(CCPPSyntaxTypeSpecifier* pcType);
 };
 
 

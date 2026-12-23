@@ -370,6 +370,10 @@ bool CCPPTypeWriter::Named(SCPP65Type* psType, CChars* pszDest)
 			{
 				bResult = ScopeName(psType->pcEnum->mpcScope, pszDest);
 			}
+			if (psType->pcEnumTypedef)
+			{
+				return AppendIdentifier(psType->pcEnumTypedef->mlliName, pszDest) && bResult;
+			}
 			if (psType->pcEnum->mlliName < 0)
 			{
 				return Unnamed("(unnamed enum)", pszDest) && bResult;

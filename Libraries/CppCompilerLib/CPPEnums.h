@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __C_P_P_ENUMS_H__
 #define __C_P_P_ENUMS_H__
 #include "BaseLib/HashMapPrimitiveTemplate.h"
+#include "BaseLib/MemoryStackExtended.h"
 #include "CPPSyntaxes.h"
 #include "CPPSymbol.h"
 
@@ -46,6 +47,8 @@ protected:
 	CHashMapPrimitiveTemplate<CCPPSyntaxEnumerator*, SCPP65Type*>	mcEnumeratorBodyTypes;	//While EnumType works out an enum's type, each of its enumerators' so far: its value's.  [dcl.enum] 5
 
 	CHashMapPrimitiveTemplate<CCPPSymbol*, SCPP65Type*>	mcSpecialised;	//The type of each explicit specialisation of a member enum: the instance's (Specialise).
+	CHashMapPrimitiveTemplate<CCPPSyntaxEnumSpecifier*, CCPPSymbol*>	mcUnnamed;	//The symbol of each enum without a name (UnnamedSymbol).
+	CMemoryStackExtended	mcSymbolsMemory;	//...kept here.
 
 public:
 	void	Init(CCPPUnit* pcUnit);
@@ -64,6 +67,7 @@ public:
 	void					SetEnumeratorBodyType(CCPPSyntaxEnumSpecifier* pcSpecifier, size uiEnumerator, SCPP65Type* psFixed);
 	void					ForgetEnumeratorBodyTypes(CCPPSyntaxEnumSpecifier* pcSpecifier);
 	bool					EnumeratorValue(CCPPSymbol* pcSymbol, int64* plliValue);
+	CCPPSymbol*				UnnamedSymbol(CCPPSyntaxEnumSpecifier* pcSpecifier);
 	SCPP65Type*				EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcSpecifier);
 	CCPPTemplateArguments*	InstanceOf(CCPPSymbol* pcEnum, CCPPClass** ppcClass);
 	SCPP65Type*				MakeEnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcSpecifier, CCPPTemplateArguments* pcBindings);

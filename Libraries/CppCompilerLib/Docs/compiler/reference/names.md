@@ -382,8 +382,8 @@ The global `main` is `_main`, but a function named `main` in a namespace is an o
 
 ## Nested and local classes
 
-<!-- tests TestCPPNamesLocalClasses TestCPPBasicTypedefNameAcrossUnits ClassNestedInUnnamedClasses
-ClassNestedInLocalClasses ClassNestedInUnnamedClassOfTemplate -->
+<!-- tests TestCPPNamesLocalClasses TestCPPNamesUnnamedEnums TestCPPBasicTypedefNameAcrossUnits
+ClassNestedInUnnamedClasses ClassNestedInLocalClasses ClassNestedInUnnamedClassOfTemplate -->
 
 A class's name in a label is its own name after its enclosing classes, each followed by `__`:
 `struct CA { struct CIn { int Get(); }; }` has `_CA__CIn__Get`, apart from `CB::CIn`'s
@@ -414,6 +414,10 @@ one in one unit is joined to its definition in another
 (`#!case TestCPPBasicTypedefNameAcrossUnits`).  Any other class without a name, such as that of
 `struct { int v; } a;`, is `_Unnamed` and its place among the unit's classes, `__Unnamed5`, and its
 labels are local to the unit's object.
+
+An enumeration without a name has the typedef's name too, `N1T` for `typedef enum { A } T;`.  Any
+other is `_Unnamed_` and its first enumerator after the class or function it is in, so
+`struct S { enum { B }; };` has `N13S___Unnamed_B` (`#!case TestCPPNamesUnnamedEnums`).
 
 A named class inside a class without a name is named after it as after any other class: the two
 classes `Inner` of `struct { struct Inner { ... } i; } a;` and `struct { struct Inner { ... } i; } b;`

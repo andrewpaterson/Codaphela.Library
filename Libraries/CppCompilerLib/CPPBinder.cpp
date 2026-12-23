@@ -3782,7 +3782,7 @@ bool CCPPBinder::IsInOwnEnum(CCPPSyntax* pcExpression, CCPPSymbol* pcEnum)
 	{
 		if (pcParent->GetKind() == CPPS_EnumSpecifier)
 		{
-			return ((CCPPSyntaxEnumSpecifier*)pcParent)->mpcSymbol == pcEnum;
+			return (((CCPPSyntaxEnumSpecifier*)pcParent)->mpcSymbol == pcEnum) || (pcEnum->mpcDeclaration == pcParent);
 		}
 	}
 	return false;

@@ -266,46 +266,24 @@ CCPPClass* CCPPClasses::GetUnnamedClass(CCPPSyntaxClassSpecifier* pcSpecifier)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The typedef that gives a class without a name one for linkage: the first
-// declared with it whose type is the class itself (typedef struct { ... }
-// Name, *Pointer;), in a namespace or in classes with names in one, so
-// another unit's is the same class.  NULL if there is none.
-// [dcl.typedef] 9
+// The typedef that gives a class without a name one for linkage: the one
+// that names it (CCPPSyntaxSimpleDeclaration::NamingTypedef), in a namespace
+// or in classes with names in one, so another unit's is the same class.
+// NULL if there is none.  [dcl.typedef] 9
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPSymbol* CCPPClasses::LinkageTypedef(CCPPSyntaxClassSpecifier* pcSpecifier)
 {
-	CCPPSyntax*						pcParent;
-	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
-	CCPPSyntaxInitDeclarator*		pcInit;
-	CCPPSyntaxDeclarator*			pcDeclarator;
-	CCPPScope*						pcScope;
-	size							i;
+	CCPPSymbol*	pcTypedef;
+	CCPPScope*	pcScope;
 
-	pcParent = pcSpecifier->mpcParent ? pcSpecifier->mpcParent->mpcParent : NULL;
-	if (!pcParent || (pcParent->GetKind() != CPPS_SimpleDeclaration))
+	pcTypedef = CCPPSyntaxSimpleDeclaration::NamingTypedef(pcSpecifier);
+	pcScope = pcTypedef ? pcTypedef->mpcScope : NULL;
+	while (pcScope && (pcScope->meKind == CPPSC_Class) && pcScope->mpcOwner)
 	{
-		return NULL;
+		pcScope = pcScope->mpcParent;
 	}
-	pcDeclaration = (CCPPSyntaxSimpleDeclaration*)pcParent;
-	if (!pcDeclaration->mpcSpecifiers || !(pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_TYPEDEF))
-	{
-		return NULL;
-	}
-	for (i = 0; i < pcDeclaration->macpDeclarators.NumElements(); i++)
-	{
-		pcInit = (CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(i);
-		pcDeclarator = pcInit->mpcDeclarator;
-		if (!pcInit->mpcSymbol || !pcDeclarator || (pcDeclarator->NumPointers() > 0) || pcDeclarator->mpcNested || (pcDeclarator->macpSuffixes.NumElements() > 0))
-		{
-			continue;
-		}
-		for (pcScope = pcInit->mpcSymbol->mpcScope; pcScope && (pcScope->meKind == CPPSC_Class) && pcScope->mpcOwner; pcScope = pcScope->mpcParent)
-		{
-		}
-		return (pcScope && (pcScope->meKind == CPPSC_Namespace)) ? pcInit->mpcSymbol : NULL;
-	}
-	return NULL;
+	return (pcScope && (pcScope->meKind == CPPSC_Namespace)) ? pcTypedef : NULL;
 }
 
 

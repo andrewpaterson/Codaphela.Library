@@ -37,6 +37,11 @@ bool SCPP65Type::IsUnitType(void) const
 {
 	size	i;
 
+	if (pcEnum && (pcEnum->mlliName < 0) && !pcEnumTypedef && (!pcEnum->mpcScope || (pcEnum->mpcScope->meKind == CPPSC_Namespace)))
+	{
+		//Without a name for linkage, and no class's member.  [basic.link] 8
+		return true;
+	}
 	if (pcEnum)
 	{
 		return (pcEnumClass && pcEnumClass->IsUnitClass()) || (pcEnumFunction && pcEnumFunction->IsUnitFunction()) || (pcEnum->mpcScope && pcEnum->mpcScope->IsInUnnamedNamespace());
@@ -633,6 +638,7 @@ void CCPP65Types::InitBuiltin(SCPP65Type* psType, ECPP65TypeKind eKind, int iByt
 	psType->pcEnumBindings = NULL;
 	psType->pcEnumClass = NULL;
 	psType->pcEnumFunction = NULL;
+	psType->pcEnumTypedef = NULL;
 	psType->psNextEnum = NULL;
 	psType->bScopedEnum = false;
 	psType->bNonNegativeEnum = false;

@@ -694,6 +694,35 @@ is 8 bytes and greater than 0 `#!case DclEnumUnsignedLongLong`, promotes to that
 A fixed type that
 isn't an integer type, `enum E : float`, is accepted and taken as `int`, which C++14 refuses.
 
+### Unnamed enumerations
+
+<!-- tests DclEnumUnnamedTypedefOverloads DclEnumUnnamedOperator DclEnumUnnamedVariables
+DclEnumUnnamedMembers DclEnumUnnamedLocal DclEnumUnnamedTemplateArguments DclEnumUnnamedIsInteger
+DclEnumUnnamedFromIntRefused DclEnumUnnamedAssignIntRefused DclEnumUnnamedOtherRefused
+DclEnumUnnamedIncrementRefused DclEnumUnnamedDeducedTwoWaysRefused
+TestCPPBasicUnnamedEnumAcrossUnits -->
+
+An enumeration without a name is a type of its own as a named one is ([dcl.enum] p1), another than
+`int` and than every other enumeration `#!case DclEnumUnnamedTemplateArguments`.  So with
+`typedef enum { A = 1, B = 2 } T;` a function may be overloaded on `T` and `int`
+`#!case DclEnumUnnamedTypedefOverloads`, and an operator function may take a `T`
+`#!case DclEnumUnnamedOperator`.  The same is so of a variable's enumeration, `enum { A } x;`
+`#!case DclEnumUnnamedVariables`, of a member of a class or a class template
+`#!case DclEnumUnnamedMembers`, and of two in a function's blocks `#!case DclEnumUnnamedLocal`.
+
+Its enumerators are still numbers where a number is wanted: an array's bound, a template's `int`
+argument, arithmetic `#!case DclEnumUnnamedIsInteger`.  But an integer doesn't convert to it
+without a cast, for a typedef's `#!case DclEnumUnnamedFromIntRefused` or a variable's
+`#!case DclEnumUnnamedAssignIntRefused`; nor does another enumeration's value
+`#!case DclEnumUnnamedOtherRefused`; it isn't incremented `#!case DclEnumUnnamedIncrementRefused`;
+and `Max(A, 2)` deduces two types for the one parameter of `template<class T> T Max(T, T)`, so
+finds no function `#!case DclEnumUnnamedDeducedTwoWaysRefused`.
+
+One that a `typedef` names, or that is a class's member, is one type in every unit; any other is
+its unit's own ([basic.link] p8, `#!case TestCPPBasicUnnamedEnumAcrossUnits`).  The parser declares
+no symbol for it: [`CCPPEnums::UnnamedSymbol`] makes one, so its type is made, found and named as a
+named enumeration's is ([Names](names.md#nested-and-local-classes)).
+
 ### Scoped and unscoped enumerations
 
 <!-- tests DclEnumScopedConversion DclEnumScopedToIntRefused DclEnumScopedUnqualifiedRefused
