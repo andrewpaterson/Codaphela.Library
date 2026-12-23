@@ -34,9 +34,10 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //whole number, its name saying its units, a check box for a bool and a combo box for a choice.  A distance is shown as a
 //percentage of the size it's given (SetSize), a length as it is, with no greatest value to drag to, and an angle in degrees.
 //
-//Add gives the form a row for each parameter of a modifier.  A field changed sets its parameter and calls the change event, for its
-//holder to touch the stack the modifier is in (GetChanged is the modifier).  ShowValues shows the parameters as they are
-//now, when something else set them, in the fields there are.  The form's rows are its holder's to take away
+//Add gives the form a row for each parameter of a modifier, and AddParameter a row for one of them.  A field changed sets its
+//parameter and calls the change event, for its holder to touch the stack the modifier is in (GetChanged is the modifier).
+//ShowValues shows the parameters as they are now, when something else set them, in the fields there are.  The form's rows are
+//its holder's to take away
 //(CForm::RemoveAllRows), with Forget.
 class CModifierParameterRows : public CObject
 {
@@ -61,6 +62,7 @@ public:
 	void										SetSize(float64 fSize);  //For the rows added next.
 	float64										GetSize(void) const;
 	void										Add(Ptr<CMeshModifier> pModifier);
+	void										AddParameter(Ptr<CMeshModifier> pModifier, int32 iParameter);
 	void										Forget(void);
 	void										ShowValues(void);
 	size										NumFields(void);

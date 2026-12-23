@@ -780,6 +780,21 @@ void TestModifierStackPanelLengths(void)
 		AssertDouble(55, pBox->GetParameterValue(1), 6);
 		AssertPointer(&pBox, &pRows->GetChanged());
 
+		//A row for one of them sets that one.
+		pForm->RemoveAllRows();
+		pRows->Forget();
+		pRows->AddParameter(pBox, 2);
+		AssertSize(1, pRows->NumFields());
+		pField = pRows->GetField(0);
+		AssertDouble(pBox->GetParameterValue(2), pField->GetValue(), 6);
+		pBox->SetParameterValue(2, 100);
+		pRows->ShowValues();
+		pField->ActivateComponent(0, 5);
+		pField->ContDragSelect(10, 5);
+		pField->StopDragSelect(10, 5);
+		AssertDouble(110, pBox->GetParameterValue(2), 6);
+		AssertDouble(55, pBox->GetParameterValue(1), 6);
+
 		pField = NULL;
 		ORoot()->Remove(pRows);
 		ORoot()->Remove(pForm);

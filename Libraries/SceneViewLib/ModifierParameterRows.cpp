@@ -119,11 +119,21 @@ void CModifierParameterRows::Add(Ptr<CMeshModifier> pModifier)
 
 	for (i = 0; i < pModifier->NumParameters(); i++)
 	{
-		mapFields.Add(AddField(pModifier->GetParameter(i)));
-		mapModifiers.Add(pModifier);
-		maiParameters.Add(i);
-		ShowValue(mapFields.NumElements() - 1);
+		AddParameter(pModifier, i);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierParameterRows::AddParameter(Ptr<CMeshModifier> pModifier, int32 iParameter)
+{
+	mapFields.Add(AddField(pModifier->GetParameter(iParameter)));
+	mapModifiers.Add(pModifier);
+	maiParameters.Add(iParameter);
+	ShowValue(mapFields.NumElements() - 1);
 }
 
 
