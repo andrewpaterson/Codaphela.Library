@@ -524,6 +524,7 @@ lsize CLogFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 {
 	CArrayIntAndPointer		apvOverlapping;
 	bool					bAny;
+	bool					bResult;
 	lsize					iByteLength;
 	CLogFileCommandWrite*	pcWrite;
 
@@ -536,11 +537,12 @@ lsize CLogFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 		bAny = FindTouchingWriteCommands(0, &apvOverlapping, miPosition, iByteLength, false);
 		if (bAny)
 		{
-			if (!ExtendLastWrite(&apvOverlapping, pvSource, miPosition, iByteLength))
-			{
-				AmalgamateOverlappingWrites(&apvOverlapping, pvSource, miPosition, iByteLength);
-			}
+			bResult = ExtendLastWrite(&apvOverlapping, pvSource, miPosition, iByteLength) || AmalgamateOverlappingWrites(&apvOverlapping, pvSource, miPosition, iByteLength);
 			apvOverlapping.Kill();
+			if (!bResult)
+			{
+				return 0;
+			}
 			miPosition += iByteLength;
 		}
 		else

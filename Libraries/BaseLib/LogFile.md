@@ -176,8 +176,7 @@ Logs a write of iSize times iCount bytes from pvSource at the position, and move
 length if they end past it.  If the bytes overlap or touch logged writes, they are merged with them: into the last
 command if that is the one write they touch and they don't start before it (ExtendLastWrite), else into a new write
 at the end of the log that replaces all of them (AmalgamateOverlappingWrites).  Otherwise they are a new write
-command.  If AmalgamateOverlappingWrites can't add its command, Write doesn't see it: it still returns iCount and
-moves the position, though the bytes weren't logged.
+command.  If the command can't be added the bytes aren't logged and the position stays where it was.
 
 - Returns: iCount; 0 if the file isn't open for writing or a new write command couldn't be added.
 
