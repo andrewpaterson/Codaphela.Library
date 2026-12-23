@@ -855,7 +855,8 @@ void CKicadSchemNetlist::AddBusMembers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// NULL if there's no net of the name., or NULL.
+// The subnet with a wire, pin, label or sheet's pin at the point.  NULL if
+// there's none.
 //
 //////////////////////////////////////////////////////////////////////////
 CKicadSchemSubnet* CKicadSchemNetlist::GetSubnetAt(SFloat64Vec2* psPoint)
@@ -877,6 +878,20 @@ CKicadSchemSubnet* CKicadSchemNetlist::GetSubnetAt(SFloat64Vec2* psPoint)
 		for (j = 0; j < pcSubnet->NumPins(); j++)
 		{
 			if (pcSubnet->GetPin(j)->sPosition.CloselyEqual(psPoint, KICAD_SCHEM_POINT_TOLERANCE))
+			{
+				return pcSubnet;
+			}
+		}
+		for (j = 0; j < pcSubnet->NumLabels(); j++)
+		{
+			if (pcSubnet->GetLabel(j)->GetPosition()->CloselyEqual(psPoint, KICAD_SCHEM_POINT_TOLERANCE))
+			{
+				return pcSubnet;
+			}
+		}
+		for (j = 0; j < pcSubnet->NumSheetPins(); j++)
+		{
+			if (pcSubnet->GetSheetPin(j)->pcPin->GetPosition()->CloselyEqual(psPoint, KICAD_SCHEM_POINT_TOLERANCE))
 			{
 				return pcSubnet;
 			}
