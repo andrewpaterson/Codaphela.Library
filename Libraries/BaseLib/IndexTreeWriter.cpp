@@ -19,6 +19,7 @@ bool CIndexTreeWriter::Write(CIndexTreeMemory* pcIndexTreeMemory, char* szDirect
 	CDurableFileController	cController;
 	CIndexTreeFile			cIndexTreeFile;
 	CIndexTreeHelper		cHelper;
+	bool					bResult;
 
 	cHelper.Init(szDirectory, NULL, NULL, false);
 	if (!cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory()) || !cController.Begin())
@@ -29,16 +30,30 @@ bool CIndexTreeWriter::Write(CIndexTreeMemory* pcIndexTreeMemory, char* szDirect
 		return false;
 	}
 
-	ReturnOnFalse(cIndexTreeFile.Init(&cController, NULL, IWT_Yes, pcIndexTreeMemory->ReverseKeys()));
+	bResult = cIndexTreeFile.Init(&cController, NULL, IWT_Yes, pcIndexTreeMemory->ReverseKeys());
+	if (bResult)
+	{
+		RecurseAllocate(pcIndexTreeMemory->GetRoot(), &cIndexTreeFile, cIndexTreeFile.GetRoot());
+		bResult = RecurseWrite(&cIndexTreeFile, cIndexTreeFile.GetRoot());
+	}
 
-	RecurseAllocate(pcIndexTreeMemory->GetRoot(), &cIndexTreeFile, cIndexTreeFile.GetRoot());
-	RecurseWrite(&cIndexTreeFile, cIndexTreeFile.GetRoot());
-
-	ReturnOnFalse(cController.End());
+	if (bResult)
+	{
+		bResult = cController.End();
+	}
+	if (bResult)
+	{
+		cIndexTreeFile.Kill();
+	}
+	else
+	{
+		//If End failed part way its marks are left in the directory, for the next controller there to recover from.
+		cController.Abort();
+		cIndexTreeFile.Discard();
+	}
 	cController.Kill();
-	cIndexTreeFile.Kill();
 	cHelper.Kill(false);
-	return true;
+	return bResult;
 }
 
 

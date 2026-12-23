@@ -142,7 +142,7 @@ protected:
 	void					DebugKey(CChars* pszDest, uint8* puiKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed);
 	void					PrintChildren(CChars* pszDest, bool bShowFlags, bool bShowSize);
 
-	bool					InitRoot(const char* szSubDirectory);
+	bool					InitRoot(void);
 	void					PrivateKill(void);
 	void					RecurseKill(CIndexTreeNodeFile* pcNode);
 

@@ -2,7 +2,7 @@
 
 Joins names into one path, putting the system's file separator between them.  It is for a call that needs a path built
 from a subdirectory and a file name and then has no more use for it: [`CIndexedFiles::Init`] and
-[`CIndexTreeFile::InitRoot`] build their descriptor and root file names with it, pass them to [`CDurableFile::Init`],
+[`CIndexTreeFile::Init`] build their descriptor and root file names with it, pass them to [`CDurableFile::Init`],
 which copies them, and then Kill it.
 
 The separator is FILE_SEPARATOR, a backslash on Windows and '/' elsewhere.  Each name is added as
@@ -19,7 +19,7 @@ The path Build joined, kept until Kill frees it.
 
 Starts a new path and appends each name to it, from szElements through the names after it, up to the first NULL.  The
 list must end with a NULL.  The first NULL ends the list wherever it is, so a NULL szElements gives an empty path and
-the names after it are left out: [`CIndexTreeFile::InitRoot`] passes its subdirectory through NullToEmpty for that
+the names after it are left out: [`CIndexTreeFile::Init`] passes its subdirectory through NullToEmpty for that
 reason.  [`CIndexedFiles::Init`] does so for its descriptor's name but not for its rewrite name, so a NULL
 subdirectory there would give an empty rewrite name; whether any caller passes NULL is not settled by the code.
 

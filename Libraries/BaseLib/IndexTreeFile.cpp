@@ -89,6 +89,8 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, CIndexTreeFileDataCallback* pcWriterCallback, CLifeInit<CMallocator> cMalloc, EIndexWriteThrough eWriteThrough, EIndexKeyReverse eKeyReverse, int iMaxDataSize, int iMaxKeySize, CLifeInit<CIndexTreeDataOrderer> cDataOrderer)
 {
 	bool					bResult;
+	CFilePathBuilder		cWrite;
+	CFilePathBuilder		cRewrite;
 
 	if (!pcDurableFileControl->IsBegun())
 	{
@@ -104,6 +106,8 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 	mpcRoot = NULL;
 	meWriteThrough = eWriteThrough;
 	mpcDurableFileControl = pcDurableFileControl;
+	mcRootIndex.Init(mpcDurableFileControl, cWrite.Build(NullToEmpty(szSubDirectory), "Root.IDX", NULL), cRewrite.Build(NullToEmpty(szSubDirectory), "_Root.IDX", NULL));
+	cWrite.Kill(); cRewrite.Kill();
 	mcIndexFiles.Init(mpcDurableFileControl, szSubDirectory, "IDAT", "Index.IDX", "_Index.IDX");
 	bResult = mcIndexFiles.ReadIndexedFileDescriptors();
 	if (!bResult)
@@ -111,7 +115,7 @@ bool CIndexTreeFile::Init(CDurableFileController* pcDurableFileControl, const ch
 		return false;
 	}
 
-	bResult = InitRoot(szSubDirectory);
+	bResult = InitRoot();
 	if (!bResult)
 	{
 		return false;
@@ -229,7 +233,7 @@ void CIndexTreeFile::RecurseKill(CIndexTreeNodeFile* pcNode)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexTreeFile::InitRoot(const char* szSubDirectory)
+bool CIndexTreeFile::InitRoot(void)
 {
 	bool				bRootIndexExists;
 	CFileDataIndex		cRootDataIndex;
@@ -238,11 +242,7 @@ bool CIndexTreeFile::InitRoot(const char* szSubDirectory)
 	size				iFileSize;
 	void*				pvBuffer;
 	bool				bResult;
-	CFilePathBuilder	cWrite;
-	CFilePathBuilder	cRewrite;
 
-	mcRootIndex.Init(mpcDurableFileControl, cWrite.Build(NullToEmpty(szSubDirectory), "Root.IDX", NULL), cRewrite.Build(NullToEmpty(szSubDirectory), "_Root.IDX", NULL));
-	cWrite.Kill(); cRewrite.Kill();
 	cRootDataIndex = ReadRootFileIndex();
 
 	bRootIndexExists = cRootDataIndex.HasFile();
