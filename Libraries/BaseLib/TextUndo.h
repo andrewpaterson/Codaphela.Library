@@ -38,8 +38,7 @@ enum ETextUndoKeep
 };
 
 
-//A place an edit changed: its bytes in the text before the edit, and in the text after it.  Between two of an edit's
-//places the text is the same.
+//A place an edit changed: its bytes in the text before the edit, and in the text after it.
 struct STextUndoPlace
 {
 	size	uiFrom;
