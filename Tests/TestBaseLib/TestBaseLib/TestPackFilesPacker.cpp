@@ -51,8 +51,9 @@ void TestPackFilesPackerSimple(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file that isn't a pack is neither unpacked nor listed, and the folder
-// it was to replace is kept; a pack that can't be written fails.
+// A file that isn't a pack, or isn't there, is neither unpacked nor listed,
+// and the folder it was to replace is kept; a pack that can't be written
+// fails.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPackFilesPackerFails(void)
@@ -62,6 +63,7 @@ void TestPackFilesPackerFails(void)
 	CChars				szList;
 	SLogConfig			sLogConfig;
 	char				szNotPack[] = "Input" _FS_ "Game1" _FS_ "PAK" _FS_ "Cheese" _FS_ "Scream.txt";
+	char				szMissing[] = "Output" _FS_ "PackerFails" _FS_ "Missing.PAK";
 
 	cFileUtil.RemoveDir("Output" _FS_ "PackerFails");
 	cFileUtil.MakeDir("Output" _FS_ "PackerFails");
@@ -69,10 +71,12 @@ void TestPackFilesPackerFails(void)
 
 	sLogConfig = gcLogger.SetSilent();
 	AssertFalse(cPacker.Unpack(szNotPack, "Output" _FS_ "PackerFails" _FS_ "Folder", true));
+	AssertFalse(cPacker.Unpack(szMissing, "Output" _FS_ "PackerFails" _FS_ "Folder", true));
 	AssertTrue(cFileUtil.Exists("Output" _FS_ "PackerFails" _FS_ "Folder"));
 
 	szList.Init();
 	AssertFalse(cPacker.List(szNotPack, &szList));
+	AssertFalse(cPacker.List(szMissing, &szList));
 	AssertTrue(szList.Empty());
 	szList.Kill();
 

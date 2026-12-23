@@ -55,14 +55,16 @@ bool CPackFilePacker::Unpack(const char* szSourcePakFile, const char* szDestDire
 	CDiskFile*	pcDiskFile;
 	CFileUtil	cFileUtil;
 	bool		bResult;
+	bool		bExists;
 	CChars		szPackFilename;
 
 	szPackFilename.Init(szSourcePakFile);
 	cFileUtil.FullPath(&szPackFilename);
-	pcDiskFile = DiskFile(szPackFilename.Text());
+	bExists = cFileUtil.Exists(szPackFilename.Text());
+	pcDiskFile = bExists ? DiskFile(szPackFilename.Text()) : NULL;
 	szPackFilename.Kill();
 
-	if (cFileUtil.Exists(pcDiskFile->mszFilename.Text()))
+	if (bExists)
 	{
 		bResult = cPackFiles.Init(pcDiskFile, PFM_Read);
 		if (bResult)
@@ -151,13 +153,15 @@ bool CPackFilePacker::List(char* szSourcePakFile, CChars* pszDest)
 	CDiskFile*	pcDiskFile;
 	CChars		szPackFilename;
 	CFileUtil	cFileUtil;
+	bool		bExists;
 
 	szPackFilename.Init(szSourcePakFile);
 	cFileUtil.FullPath(&szPackFilename);
-	pcDiskFile = DiskFile(szPackFilename.Text());
+	bExists = cFileUtil.Exists(szPackFilename.Text());
+	pcDiskFile = bExists ? DiskFile(szPackFilename.Text()) : NULL;
 	szPackFilename.Kill();
 
-	if (cFileUtil.Exists(pcDiskFile->mszFilename.Text()))
+	if (bExists)
 	{
 		if (!cPackFiles.Init(pcDiskFile, PFM_Read))
 		{

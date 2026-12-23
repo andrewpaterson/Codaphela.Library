@@ -26,13 +26,12 @@ Writes every file in the pack file at szSourcePakFile under szDestDirectory ([`C
 files already there.
 
 - `bRemoveDestDir`: removes szDestDirectory first, with everything in it, once the pack is open.
-- Returns: false, logging an error, if there is no pack file at szSourcePakFile or a file can't be unpacked.  When
-  there is no file, the [`CDiskFile`] it made for it isn't freed.
+- Returns: false, logging an error, if there is no pack file at szSourcePakFile or a file can't be unpacked.
 
 ### [`CPackFilePacker::List`]
 
 The List with a path opens the pack file at szSourcePakFile and lists it with the other List.  It returns false,
-logging "File does not exist.", if there is no file there, and then the [`CDiskFile`] it made for it isn't freed.
+logging "File does not exist.", if there is no file there.
 
 The List with a [`CPackFiles`] appends a line to pszDest for each file in pcPackFiles, in the order
 [`CPackFiles::GetFiles`] gives them: its size in kilobytes, rounded down but at least 1 (so an empty file shows as
