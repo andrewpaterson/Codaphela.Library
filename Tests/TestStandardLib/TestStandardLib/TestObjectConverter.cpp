@@ -267,9 +267,89 @@ void TestObjectConverterText(void)
 		pcString = pcObjectSource->Convert("");
 		AssertNull(&pcString);
 
-		cMemoryFile.Kill();
 		pcObjectSource->Kill();
+		cMemoryFile.Kill();
 		cTextConverter.Kill();
+	}
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file that says when it is killed.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestConverterTextFile : public CMemoryFile
+{
+public:
+	int*	mpiKills;
+
+	void Kill(void) override
+	{
+		(*mpiKills)++;
+		CMemoryFile::Kill();
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CTestConverterTextFile* MakeTestConverterTextFile(char* szText, int* piKills)
+{
+	CTestConverterTextFile*	pcFile;
+
+	pcFile = NewMalloc<CTestConverterTextFile>();
+	pcFile->Init(szText, (size)strlen(szText));
+	pcFile->mpiKills = piKills;
+	pcFile->mbBasicFileMustFree = true;
+	return pcFile;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A text source frees the file it was given when it goes, once, whether it
+// was never converted or was converted more than once.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectConverterTextFreesFile(void)
+{
+	ObjectsInit();
+	{
+		CObjectConverterText	cConverter;
+		CObjectSource*			pcSource;
+		Ptr<CString>			pString;
+		char					szText[] = { "Text" };
+		int						iKills;
+
+		cConverter.Init(&gcObjects);
+
+		iKills = 0;
+		pcSource = cConverter.CreateSource(MakeTestConverterTextFile(szText, &iKills), "Unused");
+		AssertString("CObjectSourceText", pcSource->ClassName());
+		AssertInt(0, iKills);
+		pcSource->Kill();
+		AssertInt(1, iKills);
+
+		iKills = 0;
+		pcSource = cConverter.CreateSource(MakeTestConverterTextFile(szText, &iKills), "Twice");
+		pString = pcSource->Convert("Twice");
+		AssertString("Text", pString->Text());
+		AssertInt(0, iKills);
+		pString->CBaseObject::Kill();
+		pString = pcSource->Convert("Twice");
+		AssertTrue(pString.IsNotNull());
+		AssertString("Text", pString->Text());
+		AssertInt(0, iKills);
+		pcSource->Kill();
+		AssertInt(1, iKills);
+
+		pString = NULL;
+		cConverter.Kill();
 	}
 	ObjectsFlush();
 	ObjectsKill();
@@ -303,11 +383,13 @@ public:
 //////////////////////////////////////////////////////////////////////////
 void TestObjectConverterNamesObjects(void)
 {
+	char			szText[] = { "Text" };
+	CMemoryFile		cTextFile;
+	CMemoryFile		cUnnamedFile;
+
+	//The sources have the files until the objects are killed.
 	ObjectsInit();
 	{
-		char			szText[] = { "Text" };
-		CMemoryFile		cTextFile;
-		CMemoryFile		cUnnamedFile;
 		Ptr<CString>	pString;
 		SLogConfig		sLogConfig;
 
@@ -329,11 +411,11 @@ void TestObjectConverterNamesObjects(void)
 		AssertTrue(pString.IsNull());
 
 		pString = NULL;
-		cTextFile.Kill();
-		cUnnamedFile.Kill();
 	}
 	ObjectsFlush();
 	ObjectsKill();
+	cTextFile.Kill();
+	cUnnamedFile.Kill();
 }
 
 
@@ -653,6 +735,7 @@ void TestObjectConverter(void)
 	DataIOInit();
 
 	TestObjectConverterText();
+	TestObjectConverterTextFreesFile();
 	TestObjectConverterNamesObjects();
 	TestObjectConverterDragonExistingHollows();
 	TestObjectConverterDragonRootDistance();

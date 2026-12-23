@@ -29,6 +29,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 void CObjectSourceText::Init(CObjectConverter* pcConverter, CAbstractFile* pcFile, const char* szFilename)
 {
 	CObjectSingleSource::Init(pcConverter, pcFile, szFilename);
+	mcFile.Init(pcFile);
 }
 
 
@@ -38,6 +39,17 @@ void CObjectSourceText::Init(CObjectConverter* pcConverter, CAbstractFile* pcFil
 //////////////////////////////////////////////////////////////////////////
 void CObjectSourceText::Kill(void)
 {
+	mcFile.Kill();
 	CObjectSingleSource::Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CFileBasic* CObjectSourceText::GetTextFile(void)
+{
+	return &mcFile;
 }
 

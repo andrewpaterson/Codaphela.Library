@@ -41,6 +41,7 @@ public:
 
 	bool		Read(const char* szFilename);
 	bool		Read(CAbstractFile* pcAbstractFile);
+	bool		Read(CFileBasic* pcFile);
 	bool		Write(const char* szFilename);
 
 	char*		Text(void);

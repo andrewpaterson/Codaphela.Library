@@ -106,7 +106,8 @@ CBaseObject* CObjectConverterText::Convert(CObjectSource* pcSource, const char* 
 
 	cTextFile.Init();
 
-	bResult = cTextFile.Read(pcSource->GetFile());
+	//The file stays the source's, which can be converted again.
+	bResult = cTextFile.Read(((CObjectSourceText*)pcSource)->GetTextFile());
 	if (!bResult)
 	{
 		cTextFile.Kill();

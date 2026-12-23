@@ -93,31 +93,44 @@ bool CTextFile::Read(const char* szFilename)
 //////////////////////////////////////////////////////////////////////////
 bool CTextFile::Read(CAbstractFile* pcAbstractFile)
 {
-	CFileBasic	mcFile;
+	CFileBasic	cFile;
+	bool		bResult;
+
+	cFile.Init(pcAbstractFile);
+	bResult = Read(&cFile);
+	cFile.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file is left closed, and is still the caller's to kill.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextFile::Read(CFileBasic* pcFile)
+{
 	filePos		iSize;
 	bool		bResult;
 
-	mcFile.Init(pcAbstractFile);
-	if (mcFile.Open(EFM_Read))
+	if (!pcFile->Open(EFM_Read))
 	{
-		iSize = mcFile.Size();
-
-		mcText.SetLength((lsize)iSize);
-		bResult = true;
-		if (iSize != 0)
-		{
-			bResult = mcFile.ReadData(mcText.Text(), (lsize)iSize);
-		}
-		mcFile.Close();
-		mcFile.Kill();
-		if (!bResult)
-		{
-			mcText.Clear();
-		}
-		return bResult;
+		return false;
 	}
-	mcFile.Kill();
-	return false;
+
+	iSize = pcFile->Size();
+	mcText.SetLength((lsize)iSize);
+	bResult = true;
+	if (iSize != 0)
+	{
+		bResult = pcFile->ReadData(mcText.Text(), (lsize)iSize);
+	}
+	pcFile->Close();
+	if (!bResult)
+	{
+		mcText.Clear();
+	}
+	return bResult;
 }
 
 

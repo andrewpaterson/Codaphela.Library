@@ -20,15 +20,21 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __OBJECT_SOURCE_TEXT_H__
 #define __OBJECT_SOURCE_TEXT_H__
+#include "BaseLib/FileBasic.h"
 #include "ObjectSingleSource.h"
 
 
 class CObjectSourceText : public CObjectSingleSource
 {
-CONSTRUCTABLE(CObjectSource)
+CONSTRUCTABLE(CObjectSourceText)
+protected:
+	CFileBasic	mcFile;		//Frees the source's file with the source, if it must be freed.
+
 public:
 	void		Init(CObjectConverter* pcConverter, CAbstractFile* pcFile, const char* szFilename);
 	void		Kill(void) override;
+
+	CFileBasic*	GetTextFile(void);
 };
 
 
