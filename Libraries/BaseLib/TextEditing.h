@@ -70,6 +70,7 @@ enum ETextBoxMove
 //moves or the text is edited.  Rows are numbered from 0, and x and y are the view's.  A position at the start of a
 //wrapped row can be drawn at the end of the row above (bRowEnd).  A view with no rows (HasRows false, no text laid out
 //yet) is asked nothing about them.
+//Design page: Docs/libraries/baselib/text-editing.md
 class CTextEditingView
 {
 public:
@@ -163,6 +164,7 @@ public:
 //Each edit begins with the caret and selection as they are (BeginEdit, for undo to put back), changes the document and
 //ends (EditDone): it is kept in the document's history, the view is told what was kept (UndoChanged) and that the text
 //was edited (TextEdited).  An edit that didn't change the text (backspace at its start) isn't kept or told.
+//Design page: Docs/libraries/baselib/text-editing.md
 class CTextEditing : public CTextDocumentListener
 {
 protected:

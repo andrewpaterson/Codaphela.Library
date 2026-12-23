@@ -63,6 +63,7 @@ typedef CArrayTemplate<STextUndoPlace>	CArrayTextUndoPlaces;
 //An edit that changes the text in several places (a rename) is one state.  Where they were is kept with it (Changed),
 //so that loading the state next to it changes each of them in its own place (FindPlaces) and what is anchored to the
 //text between them stays with it.  A state further away is the one difference from its start to its end.  CTextArea and CTextField keep their text's history in one.
+//Design page: Docs/libraries/baselib/text-editing.md
 class CTextUndo
 {
 protected:

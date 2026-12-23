@@ -66,6 +66,7 @@ typedef CArrayTemplate<SUndoLogStep>	CArrayUndoLogStep;
 //FindUndoGroup is the group of the newest edit not undone; FindRedoGroup the group undone last.  Undoing a document's
 //edit with its own undo is told with Undone, which finds the step and returns its group, so the rest of the group can
 //be undone too.  A new edit of a document drops its undone steps, they can't be redone any more.
+//Design page: Docs/libraries/baselib/text-editing.md
 class CUndoLog
 {
 protected:

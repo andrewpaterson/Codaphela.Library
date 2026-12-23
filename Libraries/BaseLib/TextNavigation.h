@@ -47,6 +47,7 @@ typedef CArrayTemplate<STextRange>	CArrayTextRange;
 //word a caret or selection is in or next to, as Extend Selection grows to it: only a run of letters, digits and
 //underscores is one, so from spaces or punctuation Extend Selection goes on to the next thing around them (the quotes,
 //the brackets, the line).  FindWordLeft and FindWordRight are where the caret goes by words, by the rule above.
+//Design page: Docs/libraries/baselib/text-editing.md
 class CTextNavigation
 {
 protected:

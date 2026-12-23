@@ -64,6 +64,7 @@ typedef CQueueTemplate<SUndoSnapshot>	CQueueUndoSnapshot;
 //Each snapshot has its own id (ReplaceCurrent gives the replacement a new one), so an editor that keeps the id of the
 //state it saved can tell when undo or redo comes back to it.  Only the newest state is kept whole, the others as
 //their differences from the next, so a long history of small changes to a big text costs the changes, not the text.
+//Design page: Docs/libraries/baselib/text-editing.md
 class CUndoStack
 {
 protected:

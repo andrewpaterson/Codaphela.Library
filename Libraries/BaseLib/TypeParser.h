@@ -39,6 +39,7 @@ class SFloat32Vec3;
 class SFloat32Vec4;
 
 
+//Design page: Docs/libraries/baselib/parsers-and-markup.md
 class CTypeParser
 {
 public:
