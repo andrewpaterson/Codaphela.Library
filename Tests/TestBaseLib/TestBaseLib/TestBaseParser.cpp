@@ -2,9 +2,12 @@
 #include "BaseLib/CPPIdentifier.h"
 #include "BaseLib/CPPString.h"
 #include "BaseLib/CPPWhitespace.h"
+#include "BaseLib/JSONParser.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/XMLParser.h"
+#include "BaseLib/YAMLParser.h"
 #include "TestLib/Assert.h"
 
 
@@ -59,13 +62,128 @@ void TestBaseParserLogger(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A parser of each format, given a text: its result, and what it logs.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class PARSER>
+ETristate ParseLogged(const char* szText, size uiMaxDepth, CChars* pszLog)
+{
+	PARSER			cParser;
+	CMarkup			cMarkup;
+	CLogger			cLogger;
+	CMemoryFile		cMemory;
+	ETristate		tResult;
+	char			szZero[1] = { 0 };
+
+	cMemory.Init();
+	cMemory.Open(EFM_ReadWrite_Create);
+	cLogger.Init(&cMemory, NULL);
+	cLogger.SetSilent();
+	cMarkup.Init();
+	if (uiMaxDepth == 0)
+	{
+		cParser.Init(szText, "InMemory", &cMarkup, &cLogger);
+	}
+	else
+	{
+		cParser.Init(szText, "InMemory", &cMarkup, &cLogger, uiMaxDepth);
+	}
+	tResult = cParser.Parse();
+	cMemory.Write(szZero, 1, 1);
+	pszLog->Init((const char*)cMemory.GetBufferPointer());
+
+	cParser.Kill();
+	cMarkup.Kill();
+	cLogger.Kill();
+	cMemory.Kill();
+	return tResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szOpen uiDepth times, then szClose as often: parsed when that is no deeper
+// than the limit, which is the default when uiMaxDepth is 0.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class PARSER>
+void AssertNesting(size uiDepth, size uiMaxDepth, const char* szOpen, const char* szClose, const char* szExpectedError)
+{
+	CChars		szText;
+	CChars		szLog;
+	size		i;
+	ETristate	tResult;
+
+	szText.Init();
+	for (i = 0; i < uiDepth; i++)
+	{
+		szText.Append(szOpen);
+	}
+	for (i = 0; i < uiDepth; i++)
+	{
+		szText.Append(szClose);
+	}
+	tResult = ParseLogged<PARSER>(szText.Text(), uiMaxDepth, &szLog);
+	if (szExpectedError == NULL)
+	{
+		AssertTritrue(tResult);
+		AssertString("", szLog.Text());
+	}
+	else
+	{
+		AssertTristate(TRIERROR, tResult);
+		AssertNotNull(StrIStr(szLog.Text(), szExpectedError));
+	}
+	szLog.Kill();
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A text nested past the limit is an error: each level is a call, and enough
+// of them overflowed the stack.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestParsersNesting(void)
+{
+	CChars	szError;
+
+	szError.Init("Nested more than ");
+	szError.Append(PARSER_MAX_DEPTH);
+	szError.Append(" deep");
+	AssertNesting<CXMLParser>(PARSER_MAX_DEPTH, 0, "<A>", "</A>", NULL);
+	AssertNesting<CXMLParser>(PARSER_MAX_DEPTH + 1, 0, "<A>", "</A>", szError.Text());
+	AssertNesting<CJSONParser>(PARSER_MAX_DEPTH, 0, "[", "]", NULL);
+	AssertNesting<CJSONParser>(PARSER_MAX_DEPTH + 1, 0, "[", "]", szError.Text());
+	AssertNesting<CYAMLParser>(PARSER_MAX_DEPTH, 0, "[", "]", NULL);
+	AssertNesting<CYAMLParser>(PARSER_MAX_DEPTH + 1, 0, "[", "]", szError.Text());
+	AssertNesting<CYAMLParser>(PARSER_MAX_DEPTH, 0, "- ", "", NULL);
+	AssertNesting<CYAMLParser>(PARSER_MAX_DEPTH + 1, 0, "- ", "", szError.Text());
+
+	//A limit of the program's own.
+	AssertNesting<CXMLParser>(3, 3, "<A>", "</A>", NULL);
+	AssertNesting<CXMLParser>(4, 3, "<A>", "</A>", "Nested more than 3 deep");
+	AssertNesting<CJSONParser>(3, 6, "{\"A\":[", "]}", NULL);
+	AssertNesting<CJSONParser>(4, 6, "{\"A\":[", "]}", "Nested more than 6 deep");
+	AssertNesting<CYAMLParser>(4, 3, "[", "]", "Nested more than 3 deep");
+	AssertNesting<CJSONParser>(PARSER_MAX_DEPTH + 40, PARSER_MAX_DEPTH + 40, "[", "]", NULL);
+	szError.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBaseParser(void)
 {
 	BeginTests();
+	DataMemoryInit();
 
 	TestBaseParserLogger();
+	TestParsersNesting();
 
+	DataMemoryKill();
 	TestStatistics();
 }

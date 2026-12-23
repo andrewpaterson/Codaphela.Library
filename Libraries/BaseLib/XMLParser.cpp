@@ -31,9 +31,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CXMLParser::Init(const char* szText, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger)
+void CXMLParser::Init(const char* szText, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger, size uiMaxDepth)
 {
-	Init(szText, szFileName, pcMarkup->mpcDoc, pcLogger);
+	Init(szText, szFileName, pcMarkup->mpcDoc, pcLogger, uiMaxDepth);
 }
 
 
@@ -41,12 +41,12 @@ void CXMLParser::Init(const char* szText, const char* szFileName, CMarkup* pcMar
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CXMLParser::Init(const char* szText, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger)
+void CXMLParser::Init(const char* szText, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger, size uiMaxDepth)
 {
 	CBaseParser::Init(szText, szFileName, pcLogger, SkipXMLWhitespace, ParseXMLValueString, ParseXMLExactIdentifier, ParseXMLIdentifier);
 
 	mpcDoc = pcDoc;
-	miDepth = 0;
+	muiMaxDepth = uiMaxDepth;
 
 	mcProlog.Init();
 	macEntities.Init();
@@ -57,9 +57,9 @@ void CXMLParser::Init(const char* szText, const char* szFileName, CMarkupDoc* pc
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CXMLParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger)
+void CXMLParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger, size uiMaxDepth)
 {
-	Init(szText, iTextLen, szFileName, pcMarkup->mpcDoc, pcLogger);
+	Init(szText, iTextLen, szFileName, pcMarkup->mpcDoc, pcLogger, uiMaxDepth);
 }
 
 
@@ -67,12 +67,12 @@ void CXMLParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMar
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CXMLParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger)
+void CXMLParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger, size uiMaxDepth)
 {
 	CBaseParser::Init(szText, iTextLen, szFileName, pcLogger, SkipXMLWhitespace, ParseXMLValueString, ParseXMLExactIdentifier, ParseXMLIdentifier);
 
 	mpcDoc = pcDoc;
-	miDepth = 0;
+	muiMaxDepth = uiMaxDepth;
 
 	mcProlog.Init();
 	macEntities.Init();
@@ -583,7 +583,12 @@ ETristate CXMLParser::ParseStartTagOrEmptyTag(bool* pbStart, CChars* pszIdentifi
 		return TRIFALSE;
 	}
 
-	mpcCurrent = mpcDoc->AppendTag(mpcCurrent, pszIdentifier->Text(), iLine, iColumn);
+	tResult = BeginTag(mpcDoc, pszIdentifier->Text(), iLine, iColumn);
+	if (tResult != TRITRUE)
+	{
+		mcParser.PopPosition();
+		return TRIERROR;
+	}
 
 	for (;;)
 	{
@@ -625,7 +630,7 @@ ETristate CXMLParser::ParseStartTagOrEmptyTag(bool* pbStart, CChars* pszIdentifi
 
 	if (!(*pbStart))
 	{
-		mpcCurrent = mpcCurrent->mpcParent;
+		EndTag();
 	}
 
 	mcParser.PassPosition();
@@ -676,7 +681,7 @@ ETristate CXMLParser::ParseEndTag(char* szIdentifier)
 		return TRIERROR;
 	}
 
-	mpcCurrent = mpcCurrent->mpcParent;
+	EndTag();
 	mcParser.PassPosition();
 	return TRITRUE;
 }
@@ -894,7 +899,6 @@ ETristate CXMLParser::ParseElement(void)
 
 	if (bStart)
 	{
-		miDepth++;
 		tResult = ParseContent();
 		if (tResult == TRIERROR)
 		{
@@ -910,7 +914,6 @@ ETristate CXMLParser::ParseElement(void)
 			mcParser.PopPosition();
 			return TRIERROR;
 		}
-		miDepth--;
 	}
 
 	szIdentifier.Kill();

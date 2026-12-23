@@ -37,14 +37,13 @@ protected:
 	CXMLProlog			mcProlog;
 
 public:
-	int					miDepth;
 	CArrayXMLEntity		macEntities;
 	CMarkupDoc*			mpcDoc;
 
-	void		Init(char* szText, lsize iTextLen, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger);
-	void		Init(char* szText, lsize iTextLen, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger);
-	void		Init(const char* szText, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger);
-	void		Init(const char* szText, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger);
+	void		Init(char* szText, lsize iTextLen, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger, size uiMaxDepth = PARSER_MAX_DEPTH);
+	void		Init(char* szText, lsize iTextLen, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger, size uiMaxDepth = PARSER_MAX_DEPTH);
+	void		Init(const char* szText, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger, size uiMaxDepth = PARSER_MAX_DEPTH);
+	void		Init(const char* szText, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger, size uiMaxDepth = PARSER_MAX_DEPTH);
 	void		Kill(void);
 
 	ETristate	Parse(void);

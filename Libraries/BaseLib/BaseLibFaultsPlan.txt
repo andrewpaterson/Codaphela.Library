@@ -1,5 +1,6 @@
 Status: in progress 2026-12-23 — stage 1 (security) finished; stages 2 to 6 being built
 Next: stage 2: B1
+Waiting on the user: Q1, in Questions for the user
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -63,7 +64,8 @@ Decided (2026-12-23)
 Questions for the user
 ----------------------
 
-None yet.
+- Q1 (B1): on the W65C816 the nesting limit can't be 256: its whole stack holds 200 levels and not 256.  Is 64 there
+  right?  A program can still give its own.  (Assumed: 64 there, 256 everywhere else.)
 
 Already fixed by another session
 --------------------------------
@@ -132,8 +134,8 @@ A. Security: memory overrun by a file, a name or a path
 B. Parsers
 ----------
 
-- B1 XML, JSON and YAML: deep nesting overflows the stack [test].  Fix: count the depth, and fail with a logged error
-  past the limit: 256, or the one the program gives.
+- B1 Done.  XML, JSON and YAML: deep nesting overflowed the stack [test].  CBaseParser::BeginTag counts the open tags,
+  and more than 256 (64 on the W65C816), or than the program gives Init, is a logged error.
 - B2 CJSONParser: a root that is a plain value crashes [test].  Fix: put it in an unnamed root tag, as YAML does.
 - B3 CXMLFile: opens any file an entity names, and one that names itself is read without end [read].  Fix: refuse
   names that leave the folder unless the program allows them, and always refuse files already being read.

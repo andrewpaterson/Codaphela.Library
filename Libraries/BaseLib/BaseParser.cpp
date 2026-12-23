@@ -1,3 +1,4 @@
+#include "MarkupDoc.h"
 #include "MarkupTag.h"
 #include "Memory32.h"
 #include "BaseParser.h"
@@ -17,6 +18,8 @@ void CBaseParser::Init(const char* szText, lsize iTextLen, const char* szFileNam
 	mszFilename.Init(szFileName);
 	mpcLogger = pcLogger;
 	mpcCurrent = NULL;
+	muiDepth = 0;
+	muiMaxDepth = PARSER_MAX_DEPTH;
 }
 
 
@@ -45,6 +48,43 @@ void CBaseParser::Kill(void)
 
 	mpcLogger = NULL;
 	mpcCurrent = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each open tag is another call of the parser's, so how many there may be is
+// limited: enough of them would overflow the stack.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CBaseParser::BeginTag(CMarkupDoc* pcDoc, const char* szName, lsize uiLine, lsize uiColumn)
+{
+	CChars	sz;
+
+	if (muiDepth >= muiMaxDepth)
+	{
+		sz.Init("Nested more than ");
+		sz.Append(muiMaxDepth);
+		sz.Append(" deep");
+		Error(sz.Text());
+		sz.Kill();
+		return TRIERROR;
+	}
+
+	mpcCurrent = pcDoc->AppendTag(mpcCurrent, szName, uiLine, uiColumn);
+	muiDepth++;
+	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CBaseParser::EndTag(void)
+{
+	mpcCurrent = mpcCurrent->mpcParent;
+	muiDepth--;
 }
 
 

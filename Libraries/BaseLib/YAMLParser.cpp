@@ -39,9 +39,9 @@ const char*	gaszYAMLFalses[] = { "false", "False", "FALSE" };
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CYAMLParser::Init(const char* szText, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger)
+void CYAMLParser::Init(const char* szText, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger, size uiMaxDepth)
 {
-	Init(szText, szFileName, pcMarkup->mpcDoc, pcLogger);
+	Init(szText, szFileName, pcMarkup->mpcDoc, pcLogger, uiMaxDepth);
 }
 
 
@@ -49,12 +49,12 @@ void CYAMLParser::Init(const char* szText, const char* szFileName, CMarkup* pcMa
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CYAMLParser::Init(const char* szText, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger)
+void CYAMLParser::Init(const char* szText, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger, size uiMaxDepth)
 {
 	CBaseParser::Init(szText, szFileName, pcLogger, SkipYAMLWhitespace, ParseCPPString, ParseCPPExactIdentifier, ParseCPPIdentifier);
 
 	mpcDoc = pcDoc;
-	mpcCurrent = NULL;
+	muiMaxDepth = uiMaxDepth;
 }
 
 
@@ -62,9 +62,9 @@ void CYAMLParser::Init(const char* szText, const char* szFileName, CMarkupDoc* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CYAMLParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger)
+void CYAMLParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger, size uiMaxDepth)
 {
-	Init(szText, iTextLen, szFileName, pcMarkup->mpcDoc, pcLogger);
+	Init(szText, iTextLen, szFileName, pcMarkup->mpcDoc, pcLogger, uiMaxDepth);
 }
 
 
@@ -72,12 +72,12 @@ void CYAMLParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMa
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CYAMLParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger)
+void CYAMLParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger, size uiMaxDepth)
 {
 	CBaseParser::Init(szText, iTextLen, szFileName, pcLogger, SkipYAMLWhitespace, ParseCPPString, ParseCPPExactIdentifier, ParseCPPIdentifier);
 
 	mpcDoc = pcDoc;
-	mpcCurrent = NULL;
+	muiMaxDepth = uiMaxDepth;
 }
 
 
@@ -174,7 +174,8 @@ ETristate CYAMLParser::ParseRoot(void)
 			}
 			else
 			{
-				AddTag("");
+				tResult = AddTag("");
+				ReturnOnError(tResult);
 				tResult = ParseInlineValue("");
 				EndTag();
 			}
@@ -286,7 +287,8 @@ ETristate CYAMLParser::ParseBlockMapping(const char* szName, lsize uiIndent)
 	ETristate	tResult;
 	CChars		szKey;
 
-	AddTag(szName);
+	tResult = AddTag(szName);
+	ReturnOnError(tResult);
 	for (;;)
 	{
 		if (IsSequenceEntry())
@@ -352,7 +354,8 @@ ETristate CYAMLParser::ParseBlockSequence(const char* szName, lsize uiIndent)
 	ETristate	tResult;
 	lsize		uiEntryIndent;
 
-	AddTag(szName);
+	tResult = AddTag(szName);
+	ReturnOnError(tResult);
 	for (;;)
 	{
 		mcParser.StepRight();
@@ -531,7 +534,8 @@ ETristate CYAMLParser::ParseFlowSequence(const char* szName)
 	ETristate	tResult;
 	char		c;
 
-	AddTag(szName);
+	tResult = AddTag(szName);
+	ReturnOnError(tResult);
 	mcParser.StepRight();
 	for (;;)
 	{
@@ -580,7 +584,8 @@ ETristate CYAMLParser::ParseFlowMapping(const char* szName)
 	CChars		szKey;
 	char		c;
 
-	AddTag(szName);
+	tResult = AddTag(szName);
+	ReturnOnError(tResult);
 	mcParser.StepRight();
 	for (;;)
 	{
@@ -1065,18 +1070,7 @@ ETristate CYAMLParser::AddScalar(const char* szName, const char* szPlain)
 //////////////////////////////////////////////////////////////////////////
 ETristate CYAMLParser::AddTag(const char* szName)
 {
-	mpcCurrent = mpcDoc->AppendTag(mpcCurrent, szName, mcParser.Line(), mcParser.Column());
-	return TRITRUE;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CYAMLParser::EndTag(void)
-{
-	mpcCurrent = mpcCurrent->mpcParent;
+	return BeginTag(mpcDoc, szName, mcParser.Line(), mcParser.Column());
 }
 
 

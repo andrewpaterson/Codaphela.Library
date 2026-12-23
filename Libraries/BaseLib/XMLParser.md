@@ -41,14 +41,12 @@ read from the code):
 Errors.  Most failures return [`TRIERROR`] with nothing logged: an end tag that doesn't match, an attribute twice, an
 unknown encoding.  The few that are logged are warnings, not errors, written by FailAlways with the place
 ([`CTextParser::PrintPosition`]): a prolog whose version is malformed or not 1.0, and an attribute with no `=` or no
-quoted value.  The class doesn't use [`CBaseParser::Error`].
+quoted value.  Elements nested past the limit are logged as an error ([`CBaseParser::BeginTag`]).
 
 Faults:
 
 - This is a bug: white space between an attribute's `=` and its opening quote puts the quote into the value.  `<a b=
   "v"/>` gives b the value `"v` (tested).
-- **Security: nesting has no limit.**  Each element inside another is another call, so a text nested deeply enough
-  overflows the stack and ends the program: 1,000 elements in elements were read and 100,000 crashed.
 - This is a bug: every `&` in text leaves a saved position on the text parser's stack, entity or reference
   (ParseText).  They are freed by Kill (tested).
 - A tag that follows a comment on the same line has a column three too big for each comment before it (tested), from
@@ -61,10 +59,6 @@ Faults:
 
 What the prolog said: the version, the encoding and standalone.  The prolog functions set it.  It is protected and has
 no function that returns it, so nothing outside reads it; it is a record only.
-
-### [`CXMLParser::miDepth`]
-
-How many elements are open at the place being read.  ParseElement counts it up and down and nothing reads it.
 
 ### [`CXMLParser::macEntities`]
 
@@ -82,8 +76,10 @@ Initialises the parser over a text, with XML's white space, quoted values and na
 prolog and no entities.  The four forms take the text with a length or zero terminated, and the document itself or the
 markup whose document it is.  The text isn't copied and must not hold a carriage return ([`CBaseParser`]).
 
-- `szFileName`: a name for the text; this class's own messages don't print it.
+- `szFileName`: a name for the text; only the error for nesting too deeply prints it.
 - `pcLogger`: where the warnings go.
+- `uiMaxDepth`: how many elements may be open at once; one more is an error.  256 ([`PARSER_MAX_DEPTH`]) if it isn't
+  given.
 
 ### [`CXMLParser::Kill`]
 

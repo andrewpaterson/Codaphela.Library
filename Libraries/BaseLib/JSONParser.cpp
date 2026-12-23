@@ -31,9 +31,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CJSONParser::Init(const char* szText, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger)
+void CJSONParser::Init(const char* szText, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger, size uiMaxDepth)
 {
-	Init(szText, szFileName, pcMarkup->mpcDoc, pcLogger);
+	Init(szText, szFileName, pcMarkup->mpcDoc, pcLogger, uiMaxDepth);
 }
 
 
@@ -41,12 +41,12 @@ void CJSONParser::Init(const char* szText, const char* szFileName, CMarkup* pcMa
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CJSONParser::Init(const char* szText, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger)
+void CJSONParser::Init(const char* szText, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger, size uiMaxDepth)
 {
 	CBaseParser::Init(szText, szFileName, pcLogger, SkipJSONWhitespace, ParseJSONString, ParseJSONExactIdentifier, ParseJSONIdentifier);
 
 	mpcDoc = pcDoc;
-	miDepth = 0;
+	muiMaxDepth = uiMaxDepth;
 }
 
 
@@ -54,9 +54,9 @@ void CJSONParser::Init(const char* szText, const char* szFileName, CMarkupDoc* p
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CJSONParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger)
+void CJSONParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger, size uiMaxDepth)
 {
-	Init(szText, iTextLen, szFileName, pcMarkup->mpcDoc, pcLogger);
+	Init(szText, iTextLen, szFileName, pcMarkup->mpcDoc, pcLogger, uiMaxDepth);
 }
 
 
@@ -64,12 +64,12 @@ void CJSONParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMa
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CJSONParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger)
+void CJSONParser::Init(char* szText, lsize iTextLen, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger, size uiMaxDepth)
 {
 	CBaseParser::Init(szText, iTextLen, szFileName, pcLogger, SkipJSONWhitespace, ParseJSONString, ParseJSONExactIdentifier, ParseJSONIdentifier);
 
 	mpcDoc = pcDoc;
-	miDepth = 0;
+	muiMaxDepth = uiMaxDepth;
 }
 
 
@@ -199,7 +199,12 @@ ETristate CJSONParser::ParseObject(SBaseParserString* psElement)
 
 	mcParser.PushPosition();
 
-	mpcCurrent = mpcDoc->AppendTag(mpcCurrent, psElement->szString.Text(), psElement->uiLine, psElement->uiColumn);
+	tResult = BeginTag(mpcDoc, psElement->szString.Text(), psElement->uiLine, psElement->uiColumn);
+	if (tResult != TRITRUE)
+	{
+		mcParser.PopPosition();
+		return TRIERROR;
+	}
 
 	bFirst = true;
 	bLast = false;
@@ -220,7 +225,7 @@ ETristate CJSONParser::ParseObject(SBaseParserString* psElement)
 		}
 		if (tResult == TRITRUE)
 		{
-			mpcCurrent = mpcCurrent->mpcParent;
+			EndTag();
 			mcParser.PassPosition();
 			return TRITRUE;
 		}
@@ -273,7 +278,12 @@ ETristate CJSONParser::ParseArray(SBaseParserString* psElement)
 
 	mcParser.PushPosition();
 
-	mpcCurrent = mpcDoc->AppendTag(mpcCurrent, psElement->GetString(), psElement->uiLine, psElement->uiColumn);
+	tResult = BeginTag(mpcDoc, psElement->GetString(), psElement->uiLine, psElement->uiColumn);
+	if (tResult != TRITRUE)
+	{
+		mcParser.PopPosition();
+		return TRIERROR;
+	}
 
 	bFirst = true;
 	bLast = false;
@@ -295,7 +305,7 @@ ETristate CJSONParser::ParseArray(SBaseParserString* psElement)
 
 		if (tResult == TRITRUE)
 		{
-			mpcCurrent = mpcCurrent->mpcParent;
+			EndTag();
 			mcParser.PassPosition();
 			return TRITRUE;
 		}

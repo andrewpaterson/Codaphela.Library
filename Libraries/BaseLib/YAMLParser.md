@@ -28,11 +28,11 @@ document, a tab in an indent, an empty key and a key given twice in one mapping.
 at the first character of the next line that has content, whose column says which of them goes on.  The functions
 for a value on a line (ParseInlineValue, ParseFlowNode and what they call) stop just after it, and their caller
 reads the rest of the line.  Each collection adds its tag with AddTag, which makes it the current one, and goes back
-to its parent with EndTag.
+to its parent with [`CBaseParser::EndTag`].
 
-**Security: nesting has no limit.**  Each `[`, `{` or deeper indent is another call, so a text nested deeply enough
-overflows the stack and ends the program: 1,000 opening brackets were read and 100,000 crashed.  A text from
-outside should be limited in size before it is parsed.
+**Nesting is limited.**  Each `[`, `{` or deeper indent is another call, so a text nested deeply enough would overflow
+the stack and end the program.  More than 256 collections inside one another, or than the program gave Init, is an
+error.
 
 **A text with a carriage return** isn't refused properly.  The text parser logs an error and is left with no text
 and half initialised ([`CTextParser::Init`]), and Init here returns nothing.  In a test Parse then returned
@@ -55,6 +55,8 @@ document it is.  The text isn't copied, so it must stay until Kill.
 
 - `szFileName`: the name the errors start with.
 - `pcLogger`: where the errors go.
+- `uiMaxDepth`: how many collections may be open at once; one more is an error.  256 ([`PARSER_MAX_DEPTH`]) if it
+  isn't given.
 
 ### [`CYAMLParser::Kill`]
 
@@ -186,10 +188,6 @@ Adds a tag to the current one, or as the document's root when there is none, wit
 makes it the current one.
 
 - Returns: [`TRITRUE`], always.
-
-### [`CYAMLParser::EndTag`]
-
-Makes the current tag's parent the current one.
 
 ### [`CYAMLParser::CheckKey`]
 

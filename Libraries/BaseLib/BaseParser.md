@@ -9,8 +9,9 @@ How a derived parser uses it:
 
 - Its Init calls Init here with the text and the four functions that say what white space, a string and an identifier
   are in its format ([`STextParserConfig`]).  The text isn't copied and must outlive the parser.
-- As it reads it keeps mpcCurrent on the tag it is inside: it sets it to each tag it makes ([`CMarkupDoc::AppendTag`])
-  and back to the tag's parent when the tag ends.
+- As it reads it keeps mpcCurrent on the tag it is inside: BeginTag makes a tag and sets it, and EndTag sets it back
+  to the tag's parent.  BeginTag also limits how deep the text may nest, to 256 tags inside one another unless the
+  program gives the parser's Init another limit.
 - It adds the values it reads to that tag with the four Add functions.  A value with no name, as an element of a JSON
   array has none, becomes an unnamed attribute.
 - It reports text that is wrong with Error, which returns [`TRIERROR`] for the caller to return.
@@ -39,8 +40,19 @@ gives a logger of its own.
 ### [`CBaseParser::mpcCurrent`]
 
 The tag being filled: the one whose start has been read and whose end hasn't.  Init sets it to NULL, which is what it
-is before the root tag is made and after the root tag ends.  The Add functions add to it and don't test it, so a value
-read outside any tag is a NULL pointer used ([`CJSONParser::Parse`] of a document that is one number does this).
+is before the root tag is made and after the root tag ends.  BeginTag and EndTag move it.  The Add functions add to it
+and don't test it, so a value read outside any tag is a NULL pointer used ([`CJSONParser::Parse`] of a document that
+is one number does this).
+
+### [`CBaseParser::muiDepth`]
+
+How many tags are open: the depth of the place being read.  BeginTag adds one to it and EndTag takes one away.
+
+### [`CBaseParser::muiMaxDepth`]
+
+How many tags may be open at once.  Init sets it to [`PARSER_MAX_DEPTH`], and the format's Init to what the program
+gave.  [`PARSER_MAX_DEPTH`] is 256, and 64 on the W65C816, whose whole stack holds 200 levels and not 256 (measured).
+A thread's stack there is 3 KB, so a parser run on one needs a limit of its own.
 
 ### [`CBaseParser::Init`]
 
@@ -66,6 +78,20 @@ The logger's break on error is turned off while the message is logged and its co
 text that is wrong doesn't stop a program in the debugger.
 
 - Returns: [`TRIERROR`] always, so that a parser writes `return Error("...")`.
+
+### [`CBaseParser::BeginTag`]
+
+Appends a tag to the current one, or as the root when there is none ([`CMarkupDoc::AppendTag`]), and makes it the
+current one.  A tag more than muiMaxDepth deep isn't made: each level a text nests is another call of the parser, so
+enough of them would overflow the stack and end the program.
+
+- `pcDoc`: the document being filled.
+- `uiLine`, `uiColumn`: where the tag is in the text.
+- Returns: [`TRITRUE`]; [`TRIERROR`], with the error `Nested more than 256 deep` logged (or whatever the limit is).
+
+### [`CBaseParser::EndTag`]
+
+Makes the current tag's parent the current one, for a tag BeginTag began.
 
 ### [`CBaseParser::GetString`]
 

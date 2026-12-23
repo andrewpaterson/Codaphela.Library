@@ -31,18 +31,12 @@ Faults, tested:
 
 - This is a bug: a document whose root is a string, a number or a literal, which JSON allows, crashes.  There is no
   tag to add the value to, and [`CBaseParser::AddNumberAttribute`] and the others use the NULL current tag.
-- **Security: nesting has no limit.**  Each `[` or `{` is another call, so a text nested deeply enough overflows the
-  stack and ends the program: 1,000 arrays in arrays were read and 100,000 crashed.
 - A parse leaves saved positions on the text parser's stack, one for every number read and one for a trailing comma
   ([`CBaseParser::GetString`], which is asked for a string before a number is tried).  They are freed by Kill.
 
 Errors.  Text that is wrong in a way the parser names is logged through [`CBaseParser::Error`] with its line:
-`Expected '}'`, `Expected ']'`, `Expected ','`, `Expected ':'` and `Expected Element`.  A text that ends early, a bad
-escape and a bad number return [`TRIERROR`] with nothing logged.
-
-### [`CJSONParser::miDepth`]
-
-Init sets it to 0 and nothing else uses it.
+`Expected '}'`, `Expected ']'`, `Expected ','`, `Expected ':'`, `Expected Element` and `Nested more than 256 deep`.  A
+text that ends early, a bad escape and a bad number return [`TRIERROR`] with nothing logged.
 
 ### [`CJSONParser::mpcDoc`]
 
@@ -56,6 +50,8 @@ copied and must not hold a carriage return ([`CBaseParser`]).
 
 - `szFileName`: the name the errors start with.
 - `pcLogger`: where the errors go.
+- `uiMaxDepth`: how many objects and arrays may be open at once; one more is an error.  256 ([`PARSER_MAX_DEPTH`]) if
+  it isn't given.
 
 ### [`CJSONParser::Kill`]
 

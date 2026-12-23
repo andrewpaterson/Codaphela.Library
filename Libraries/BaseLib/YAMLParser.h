@@ -36,10 +36,10 @@ class CYAMLParser : public CBaseParser
 public:
 	CMarkupDoc*			mpcDoc;
 
-	void		Init(char* szText, lsize iTextLen, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger);
-	void		Init(char* szText, lsize iTextLen, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger);
-	void		Init(const char* szText, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger);
-	void		Init(const char* szText, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger);
+	void		Init(char* szText, lsize iTextLen, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger, size uiMaxDepth = PARSER_MAX_DEPTH);
+	void		Init(char* szText, lsize iTextLen, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger, size uiMaxDepth = PARSER_MAX_DEPTH);
+	void		Init(const char* szText, const char* szFileName, CMarkup* pcMarkup, CLogger* pcLogger, size uiMaxDepth = PARSER_MAX_DEPTH);
+	void		Init(const char* szText, const char* szFileName, CMarkupDoc* pcDoc, CLogger* pcLogger, size uiMaxDepth = PARSER_MAX_DEPTH);
 	void		Kill(void);
 
 	ETristate	Parse(void);
@@ -63,7 +63,6 @@ protected:
 	ETristate	ParsePlain(CChars* pszValue, bool bFlow);
 	ETristate	AddScalar(const char* szName, const char* szPlain);
 	ETristate	AddTag(const char* szName);
-	void		EndTag(void);
 	ETristate	CheckKey(const char* szKey);
 	ETristate	CheckIndicator(void);
 	ETristate	SkipToContent(void);

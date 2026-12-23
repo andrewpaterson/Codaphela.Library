@@ -100,6 +100,11 @@ A string a parser keeps with the place it started, for an error found later, is 
 | JSON | [`CJSONParser`] | none | none |
 | YAML | [`CYAMLParser`] | [`CYAMLFile`] | none |
 
+Each element, array or mapping inside another is another call of its parser, so each parser takes no text nested more
+than 256 deep, which would overflow the stack if it went on far enough.  A program that needs more, or wants less,
+gives the parser's Init its own limit.  On the W65C816, whose stack is small, the limit is 64.  Past it the parse
+fails and an error is logged ([`CBaseParser::BeginTag`]).
+
 The XML parser reads the prolog into a [`CXMLProlog`] (version, encoding, standalone).  [`CCharEncoding`] knows
 four encodings by name, US-ASCII, UTF-8, UTF-16 and ISO-8859-1, and a prolog that names another fails the parse.
 
@@ -172,9 +177,6 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
   and `0` are read rightly.  A text that is none of the four returns [`TRIERROR`], not [`TRIFALSE`].
 - A caller that gives [`CTextParser::GetIdentifier`] or [`CTextParser::GetString`] an array of a fixed size has it
   written past by a longer identifier or string.
-- **A text nested deeply enough overflows the stack**, in all three formats: each element, array or mapping inside
-  another is another call, and nothing limits them.  In a debug build 1,000 levels were read and 100,000 crashed.
-  A text from outside should be limited in size before it is parsed.
 - **A JSON document whose root is a string, a number or a literal crashes**: there is no tag to add the value to.
   JSON allows such a document.
 - **[`CTextParser::GetFloatLiteral`] takes a hexadecimal float's exponent as a power of 16**: it gives `0x1.8p1` as
