@@ -46,6 +46,12 @@ it is for any mesh, not only isosurfaces.  Every modifier that rebuilds faces ke
 | mbOnPages | true | Charts placed on pages where that wastes little. |
 | miGutter | 4 | Texels between charts at the finest level, and the packing cell's size. |
 
+A layout can be held to a largest side ([`CMeshUnwrap::SetLargestLayout`]). A mesh too large for it at its density has
+as many texels to a unit as fit ([`CMeshUnwrap::GetLayoutTexelsPerUnit`]): its charts are cut for about that density,
+and packed again, smaller, until the layout is no larger. A sphere 100 units across at 128 texels to a unit would be
+about 16,000 a side. It isn't a setting and isn't saved: whoever makes the mesh gives it. A quick look at a share of
+the density gives the share too, so that a mesh too large is made at about the same share of what fits.
+
 ### Charts
 
 [`CMeshCharts`] cuts the faces into charts, pieces that flatten without much stretch; their edges are the seams.

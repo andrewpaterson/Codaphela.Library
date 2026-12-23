@@ -68,6 +68,12 @@ enum EMeshUnwrapFlatten
 //it has and each chart's rectangle (maiChartRects: x, y, width and height in texels at level 0, its gutter round it) are
 //kept once it has been made, and saved with it, for a bake and for the pages a change touches.  Everything else the mesh has
 //is kept, and its other UV layers.
+//
+//SetLargestLayout holds a layout to so many texels a side: a mesh too large for it at mfTexelsPerUnit has as many texels a unit as fit
+//(GetLayoutTexelsPerUnit), so an image baked of something a hundred units across isn't a gigabyte.  It isn't a setting of the
+//modifier's, and isn't saved: whoever makes the mesh gives it, as a bake is given what stops it.  Charts keep their gutters, so one of
+//very many charts may still be larger.  mfTexelsPerUnit may be a share of the density wanted in the end, for a quick look: given that
+//share, a mesh too large has about the same share of what fits.
 class CMeshUnwrap : public CMeshModifier
 {
 CONSTRUCTABLE(CMeshUnwrap);
@@ -86,6 +92,13 @@ public:
 	int					miNumCharts;
 	CArrayInt			maiChartRects;  //Four a chart, as last made.
 
+protected:
+	int					miLargestLayout;  //Texels a side; 0 for any size.  Not saved, nor are
+	float32				mfLargestShare;  //how much of what fits it is made at, or
+	float32				mfLayoutTexels;  //the texels a unit it was last made at.
+
+public:
+
 	void		Init(float32 fTexelsPerUnit, EMeshUnwrapCharts eCharts = MUC_Grown, EMeshUnwrapFlatten eFlatten = MUF_Rigid);
 	void		Class(void) override;
 	void		Free(void) override;
@@ -93,6 +106,8 @@ public:
 	bool		Load(CObjectReader* pcFile) override;
 
 	int			NumChartsOnPages(void);
+	void		SetLargestLayout(int iLargest, float32 fShare = 1.0f);
+	float32		GetLayoutTexelsPerUnit(void) const;
 
 	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 

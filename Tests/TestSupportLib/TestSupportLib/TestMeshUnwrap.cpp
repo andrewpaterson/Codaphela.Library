@@ -483,6 +483,73 @@ void TestMeshUnwrapOnPages(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A layout held to a largest: one that's under it is the layout there'd be
+// with none, and one over it is made at fewer texels a unit, as many as fill
+// at least two thirds of it one way, and is whole in every other way.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshUnwrapLargest(void)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshUnwrap>	pUnwrap;
+	Ptr<CMesh>			pMesh;
+	SFloat32Vec3		sAxis;
+	SFloat32Vec3		sCentre;
+	SFloat32Vec2		sUV;
+	int					iWidth;
+	int					iHeight;
+	int					iSide;
+	int					i;
+	float32				fWhole;
+	static const int	aiLargest[] = { 2048, 600, 240 };
+
+	pUnwrap = TestMeshUnwrapPagesOf(true, pMesh);
+	iWidth = pUnwrap->miLayoutWidth;
+	iHeight = pUnwrap->miLayoutHeight;
+	sUV = *pMesh->mcUVs.mcLayers.Get(0)->mcUVs.Get(5);
+	AssertFloat(64.0f, pUnwrap->GetLayoutTexelsPerUnit(), 4);
+	pUnwrap->SetLargestLayout(4096);
+	pMesh = pUnwrap->Modify(LT_Persistent, pMesh);
+	AssertInt(iWidth, pUnwrap->miLayoutWidth);
+	AssertInt(iHeight, pUnwrap->miLayoutHeight);
+	AssertFloat(64.0f, pUnwrap->GetLayoutTexelsPerUnit(), 4);
+	AssertFloat(sUV.x, pMesh->mcUVs.mcLayers.Get(0)->mcUVs.Get(5)->x, 6);
+	AssertFloat(sUV.y, pMesh->mcUVs.mcLayers.Get(0)->mcUVs.Get(5)->y, 6);
+
+	//A sphere 100 across would be a layout about 16,000 a side.
+	sAxis.Init(0, 0, 1);
+	sCentre.Init(0, 0, 0);
+	for (i = 0; i < (int)(sizeof(aiLargest) / sizeof(aiLargest[0])); i++)
+	{
+		pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+		pEditor->AddModifier<CMeshSphereEditor>(&sAxis, &sCentre, 50.0f, 24, 16);
+		pUnwrap = pEditor->AddModifier<CMeshUnwrap>(128.0f);
+		pUnwrap->SetLargestLayout(aiLargest[i]);
+		pMesh = pEditor->GetOutput();
+		AssertUnwrapped(&pMesh, &pUnwrap);
+		iSide = (pUnwrap->miLayoutWidth > pUnwrap->miLayoutHeight) ? pUnwrap->miLayoutWidth : pUnwrap->miLayoutHeight;
+		AssertTrue(iSide <= aiLargest[i]);
+		AssertTrue(iSide * 3 >= aiLargest[i] * 2);
+		AssertTrue(pUnwrap->GetLayoutTexelsPerUnit() < aiLargest[i] / 100.0f);
+		AssertFloat(128.0f, pUnwrap->mfTexelsPerUnit, 4);  //The setting isn't changed.
+	}
+
+	//A quick look at a quarter of the density has about a quarter of what fits (packed, a layout is larger than was worked out
+	//for it, and the whole one is made smaller to fit), not all of it.
+	pUnwrap->SetLargestLayout(2048);
+	pMesh = pUnwrap->Modify(LT_Persistent, pMesh);
+	fWhole = pUnwrap->GetLayoutTexelsPerUnit();
+	pUnwrap->mfTexelsPerUnit = 32.0f;
+	pUnwrap->SetLargestLayout(2048, 0.25f);
+	pMesh = pUnwrap->Modify(LT_Persistent, pMesh);
+	AssertUnwrapped(&pMesh, &pUnwrap);
+	AssertTrue(pUnwrap->GetLayoutTexelsPerUnit() < fWhole * 0.5f);
+	AssertTrue(pUnwrap->GetLayoutTexelsPerUnit() > fWhole * 0.2f);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshUnwrap(void)
@@ -502,6 +569,8 @@ void TestMeshUnwrap(void)
 	TestMeshUnwrapMergeChain();
 	ObjectsFlush();
 	TestMeshUnwrapOnPages();
+	ObjectsFlush();
+	TestMeshUnwrapLargest();
 	ObjectsFlush();
 	TestMeshUnwrapCut();
 	ObjectsDiscard();

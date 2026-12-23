@@ -64,6 +64,11 @@ static const SMeshModifierParameter gasMeshUnwrapParameters[] =
 #define MESH_UNWRAP_REGROWS	12
 #define MESH_UNWRAP_CUTS	16
 
+//How many times a layout over its largest is packed again at fewer texels a unit, and how far under it each aims, as a layout's
+//sides are whole pages.
+#define MESH_UNWRAP_SHRINKS	8
+#define MESH_UNWRAP_SHRINK	0.97f
+
 
 //Each chart's UVs in texels, while a layout is made: added chart by chart, so a chart's are maiChartStarts[c] to [c + 1].
 struct SMeshUnwrapUVs
@@ -128,6 +133,9 @@ void CMeshUnwrap::Init(float32 fTexelsPerUnit, EMeshUnwrapCharts eCharts, EMeshU
 	miLayoutWidth = 0;
 	miLayoutHeight = 0;
 	miNumCharts = 0;
+	miLargestLayout = 0;
+	mfLargestShare = 1.0f;
+	mfLayoutTexels = 0.0f;
 	maiChartRects.Init();
 	PostInit();
 }
@@ -150,6 +158,9 @@ void CMeshUnwrap::Class(void)
 	U_SInt(miLayoutWidth);
 	U_SInt(miLayoutHeight);
 	U_SInt(miNumCharts);
+	U_Unknown(int, miLargestLayout);  //Given by whoever makes the mesh: not saved.
+	U_Unknown(float32, mfLargestShare);
+	U_Unknown(float32, mfLayoutTexels);
 	U_Unknown(CArrayInt, maiChartRects);
 }
 
@@ -182,6 +193,21 @@ bool CMeshUnwrap::Load(CObjectReader* pcFile)
 	ReturnOnFalse(CMeshModifier::Load(pcFile));
 	return maiChartRects.Read(pcFile);
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For the next mesh made, and those after it.  0 for a layout of any size.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshUnwrap::SetLargestLayout(int iLargest, float32 fShare)
+{
+	miLargestLayout = iLargest;
+	mfLargestShare = fShare;
+}
+
+
+float32 CMeshUnwrap::GetLayoutTexelsPerUnit(void) const { return mfLayoutTexels; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1012,9 +1038,59 @@ static void MeshUnwrapLarge(CArrayInt* paiLarge, SMeshUnwrapUVs* psUVs, int iNum
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The area of a mesh's faces.
+//
+//////////////////////////////////////////////////////////////////////////
+static float64 MeshUnwrapArea(CMesh* pcMesh)
+{
+	SFloat32Vec3	sAcross;
+	SFloat32Vec3	sUp;
+	SFloat32Vec3	sNormal;
+	int*			piCorners;
+	float64			fArea;
+	int				iFace;
+
+	fArea = 0.0;
+	for (iFace = 0; iFace < pcMesh->NumFaces(); iFace++)
+	{
+		piCorners = pcMesh->GetFaceCorners(iFace);
+		sAcross = *pcMesh->GetPosition(piCorners[1]) - *pcMesh->GetPosition(piCorners[0]);
+		sUp = *pcMesh->GetPosition(piCorners[2]) - *pcMesh->GetPosition(piCorners[0]);
+		Float32Vec3Cross(&sNormal, &sAcross, &sUp);
+		fArea += sqrt((float64)Float32Vec3Dot(&sNormal, &sNormal)) * 0.5;
+	}
+	return fArea;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every chart fScale times the size it was, turned and measured again.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshUnwrapScale(SMeshUnwrapUVs* psUVs, int iNumCharts, float32 fScale)
+{
+	SFloat32Vec2*	psUV;
+	lsize			i;
+
+	for (i = 0; i < psUVs->masUVs.NumElements(); i++)
+	{
+		psUV = psUVs->masUVs.Get(i);
+		psUV->Init(psUV->x * fScale, psUV->y * fScale);
+	}
+	MeshUnwrapOrient(psUVs, iNumCharts);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A copy of the mesh with UV layer 0 made again: charts, laid flat (and
 // those that fold or overlap themselves grown again smaller until none
 // do), turned, packed, and each UV its place across the layout.
+//
+// A layout over the largest there may be is packed again at fewer texels
+// a unit until it isn't.  It starts from no more than would fit with
+// nothing wasted, so the charts are cut for about the size they end at.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMesh> CMeshUnwrap::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
@@ -1039,10 +1115,24 @@ Ptr<CMesh> CMeshUnwrap::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 	int				k;
 	float32			fX;
 	float32			fY;
+	float32			fTexels;
+	float32			fScale;
+	float64			fSide;
+	int				iShrink;
 
 	if ((pMesh->NumFaces() == 0) || (mfTexelsPerUnit <= 0.0f))
 	{
 		return pMesh;
+	}
+
+	fTexels = mfTexelsPerUnit;
+	if (miLargestLayout > 0)
+	{
+		fSide = sqrt(MeshUnwrapArea(&pMesh));
+		if (fSide * fTexels > miLargestLayout * mfLargestShare)
+		{
+			fTexels = (float32)(miLargestLayout * mfLargestShare / fSide);
+		}
 	}
 
 	cCharts.Init();
@@ -1064,10 +1154,10 @@ Ptr<CMesh> CMeshUnwrap::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 	bMerged = (meCharts != MUC_Grown);
 	for (;;)
 	{
-		MeshUnwrapFlatten(&sUVs, &pMesh, &cCharts, mfTexelsPerUnit);
+		MeshUnwrapFlatten(&sUVs, &pMesh, &cCharts, fTexels);
 		if (meFlatten != MUF_Projected)
 		{
-			MeshUnwrapConformal(&sUVs, &pMesh, &cCharts, mfTexelsPerUnit, meFlatten);
+			MeshUnwrapConformal(&sUVs, &pMesh, &cCharts, fTexels, meFlatten);
 		}
 
 		//A chart that folds or overlaps itself is grown again at a smaller angle; then one larger than MESH_UNWRAP_LARGEST
@@ -1106,6 +1196,14 @@ Ptr<CMesh> CMeshUnwrap::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 	iNumCharts = cCharts.NumCharts();
 	MeshUnwrapOrient(&sUVs, iNumCharts);
 	MeshUnwrapPack(&sUVs, &cCharts, (miGutter > 0) ? miGutter : 1, miPageSize, mbOnPages, &miLayoutWidth, &miLayoutHeight, &maiChartRects);
+	for (iShrink = 0; (miLargestLayout > 0) && (iShrink < MESH_UNWRAP_SHRINKS) && ((miLayoutWidth > miLargestLayout) || (miLayoutHeight > miLargestLayout)); iShrink++)
+	{
+		fScale = MESH_UNWRAP_SHRINK * (float32)miLargestLayout / (float32)((miLayoutWidth > miLayoutHeight) ? miLayoutWidth : miLayoutHeight);
+		fTexels *= fScale;
+		MeshUnwrapScale(&sUVs, iNumCharts, fScale);
+		MeshUnwrapPack(&sUVs, &cCharts, (miGutter > 0) ? miGutter : 1, miPageSize, mbOnPages, &miLayoutWidth, &miLayoutHeight, &maiChartRects);
+	}
+	mfLayoutTexels = fTexels;
 	miNumCharts = iNumCharts;
 
 	pOutput = OLMalloc<CMesh>(eLifetime);
