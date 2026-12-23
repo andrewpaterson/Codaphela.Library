@@ -16,9 +16,6 @@
 #define CLOCKED_TEST_UNKNOWN	-2
 
 
-bool LoadTestChipState(const char* szState, CIntegratedCircuit* pcOther);
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // A chip of one group with each bit of its inputs driven, and a trace on

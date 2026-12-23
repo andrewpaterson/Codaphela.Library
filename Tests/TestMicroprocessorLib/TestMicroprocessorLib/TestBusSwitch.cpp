@@ -10,9 +10,6 @@
 #include "TestLib/Assert.h"
 
 
-bool LoadTestChipState(const char* szState, CIntegratedCircuit* pcOther);
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // A board with a 5V rail and bus switches on it.

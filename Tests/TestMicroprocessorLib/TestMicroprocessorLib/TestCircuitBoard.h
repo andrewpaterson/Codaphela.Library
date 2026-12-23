@@ -269,5 +269,9 @@ public:
 };
 
 
+//Loads a chip's saved state (its <Component>) into another (TestMemoryChip.cpp).
+bool LoadTestChipState(const char* szState, CIntegratedCircuit* pcOther);
+
+
 #endif // __TEST_CIRCUIT_BOARD_H__
 

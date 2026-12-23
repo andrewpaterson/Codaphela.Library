@@ -12,9 +12,6 @@
 #define LTC6903_TEST_6_5_MHZ	((12 << 12) | (707 << 2))
 
 
-bool LoadTestChipState(const char* szState, CIntegratedCircuit* pcOther);
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // An LTC6903 with each of its inputs driven, SEN and OE high.
