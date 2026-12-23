@@ -318,12 +318,10 @@ bool CInflater::InflateDynamic(void)
 	uint32				uiNumDistances;
 	uint32				uiNumCodeLengths;
 	uint32				uiValue;
-	uint32				uiRepeat;
 	uint32				uiTotal;
 	uint32				i;
-	int					iSymbol;
-	uint8				uiRepeatLength;
 	CHuffmanDecoder		cCodeLengths;
+	bool				bResult;
 
 	if (!mcBits.ReadBits(5, &uiNumLiteralLengths) || !mcBits.ReadBits(5, &uiNumDistances) || !mcBits.ReadBits(4, &uiNumCodeLengths))
 	{
@@ -346,23 +344,58 @@ bool CInflater::InflateDynamic(void)
 		}
 		auiLengths[gauiDeflateCodeLengthOrder[i]] = (uint8)uiValue;
 	}
-	if (!cCodeLengths.Init(auiLengths, DEFLATE_NUM_CODE_LENGTHS) || !cCodeLengths.IsComplete())
+
+	uiTotal = uiNumLiteralLengths + uiNumDistances;
+	bResult = cCodeLengths.Init(auiLengths, DEFLATE_NUM_CODE_LENGTHS) && cCodeLengths.IsComplete() && InflateCodeLengths(&cCodeLengths, auiLengths, uiTotal);
+	cCodeLengths.Kill();
+	if (!bResult)
 	{
 		return false;
 	}
 
-	uiTotal = uiNumLiteralLengths + uiNumDistances;
+	//Without an end of block code the block could never end.
+	if (auiLengths[DEFLATE_END_OF_BLOCK] == 0)
+	{
+		return false;
+	}
+
+	if (!mcLiteralLengths.Init(auiLengths, uiNumLiteralLengths) || (!mcLiteralLengths.IsComplete() && !mcLiteralLengths.IsSingleCode()))
+	{
+		return false;
+	}
+	if (!mcDistances.Init(&auiLengths[uiNumLiteralLengths], uiNumDistances) || (!mcDistances.IsComplete() && !mcDistances.IsSingleCode()))
+	{
+		return false;
+	}
+	return InflateCodes();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The code lengths of a dynamic block's two Huffman codes, uiTotal of
+// them, into puiLengths, decoded with pcCodeLengths.  False if the input
+// ends, or a repeat has no length before it or goes past uiTotal.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CInflater::InflateCodeLengths(CHuffmanDecoder* pcCodeLengths, uint8* puiLengths, uint32 uiTotal)
+{
+	uint32	uiRepeat;
+	uint32	i;
+	int		iSymbol;
+	uint8	uiRepeatLength;
+
 	i = 0;
 	while (i < uiTotal)
 	{
-		if (!cCodeLengths.Decode(&mcBits, &iSymbol))
+		if (!pcCodeLengths->Decode(&mcBits, &iSymbol))
 		{
 			return false;
 		}
 
 		if (iSymbol < 16)
 		{
-			auiLengths[i] = (uint8)iSymbol;
+			puiLengths[i] = (uint8)iSymbol;
 			i++;
 		}
 		else
@@ -374,7 +407,7 @@ bool CInflater::InflateDynamic(void)
 				{
 					return false;
 				}
-				uiRepeatLength = auiLengths[i - 1];
+				uiRepeatLength = puiLengths[i - 1];
 				if (!mcBits.ReadBits(2, &uiRepeat))
 				{
 					return false;
@@ -408,28 +441,13 @@ bool CInflater::InflateDynamic(void)
 			}
 			while (uiRepeat > 0)
 			{
-				auiLengths[i] = uiRepeatLength;
+				puiLengths[i] = uiRepeatLength;
 				i++;
 				uiRepeat--;
 			}
 		}
 	}
-
-	//Without an end of block code the block could never end.
-	if (auiLengths[DEFLATE_END_OF_BLOCK] == 0)
-	{
-		return false;
-	}
-
-	if (!mcLiteralLengths.Init(auiLengths, uiNumLiteralLengths) || (!mcLiteralLengths.IsComplete() && !mcLiteralLengths.IsSingleCode()))
-	{
-		return false;
-	}
-	if (!mcDistances.Init(&auiLengths[uiNumLiteralLengths], uiNumDistances) || (!mcDistances.IsComplete() && !mcDistances.IsSingleCode()))
-	{
-		return false;
-	}
-	return InflateCodes();
+	return true;
 }
 
 

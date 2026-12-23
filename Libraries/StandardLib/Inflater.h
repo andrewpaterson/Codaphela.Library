@@ -63,6 +63,7 @@ protected:
 	bool	InflateStored(void);
 	bool	InflateFixed(void);
 	bool	InflateDynamic(void);
+	bool	InflateCodeLengths(CHuffmanDecoder* pcCodeLengths, uint8* puiLengths, uint32 uiTotal);
 	bool	InflateCodes(void);
 	bool	Reserve(lsize uiLength);
 };
