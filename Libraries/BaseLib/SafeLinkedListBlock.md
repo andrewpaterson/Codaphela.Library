@@ -19,7 +19,7 @@ Its list's traps are its own: inserting before an element inserts after it
 
 ### [`CSafeLinkedListBlock::mcMutex`]
 
-The mutex every member but FreeDetached locks around its call to the list.
+The mutex every member locks around its call to the list.
 
 ### [`CSafeLinkedListBlock::mcList`]
 
@@ -148,8 +148,8 @@ How many elements are in the list, counted by walking it under the mutex.
 
 ### [`CSafeLinkedListBlock::FreeDetached`]
 
-Frees an element that isn't in the list, without locking the mutex: it touches no link of the list.  It isn't clear
-whether every mallocator the list may be given is safe to call from two threads at once.
+Frees an element that isn't in the list, under the mutex: it touches no link of the list, but the mallocator the list
+was given may not be safe to call from two threads at once.
 
 ### [`CSafeLinkedListBlock::Get`]
 

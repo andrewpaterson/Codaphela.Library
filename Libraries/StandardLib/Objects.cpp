@@ -711,7 +711,7 @@ bool CObjects::CheckSchemaObject(CObjectSchema* pcSchema, CBaseObject* pcObject,
 void CObjects::InitWorker(CObjects* pcMain, CUnknowns* pcUnknowns, CStackPointers* pcStackPointers, CSequenceConnection* pcSequenceConnection)
 {
 	Init(pcUnknowns, pcStackPointers, NULL, pcSequenceConnection);
-	mbValidateConsistency = pcMain->mbValidateConsistency;
+	mbValidateConsistency = pcMain->IsValidationEnabled();
 	mbWorker = true;
 }
 

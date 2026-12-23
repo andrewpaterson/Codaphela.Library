@@ -286,6 +286,7 @@ public:
 
 						void					EnableValidation(void);
 						void					DisableValidation(void);
+						bool					IsValidationEnabled(void) const;
 
 						void					SetCountUnrooted(bool bCount);
 						void					PauseCountUnrooted(bool bPaused);

@@ -2727,6 +2727,48 @@ void TestObjectsThreadsUnknowns(void)
 }
 
 
+static bool	gbTestObjectsWorkerValidates = false;	//What each worker's own object system should have been given.
+
+
+static void TestObjectsThreadsWorkerValidation(void* pvThread)
+{
+	STestObjectsThread*		psThread;
+
+	psThread = (STestObjectsThread*)pvThread;
+	if ((ObjectsCurrent() == &gcObjects) || (ObjectsCurrent()->IsValidationEnabled() != gbTestObjectsWorkerValidates))
+	{
+		psThread->iErrors++;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A worker's own object system validates if the main one does when the
+// worker starts.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsThreadsWorkerValidatesAsMain(void)
+{
+	TestObjectsThreadsBegin();
+	ORoot();
+	gbTestObjectsThreadsWorkers = true;
+
+	AssertFalse(gcObjects.IsValidationEnabled());
+	gbTestObjectsWorkerValidates = false;
+	AssertInt(0, TestObjectsRunThreads(TestObjectsThreadsWorkerValidation, NULL, NULL, NULL, NULL));
+
+	gcObjects.EnableValidation();
+	AssertTrue(gcObjects.IsValidationEnabled());
+	gbTestObjectsWorkerValidates = true;
+	AssertInt(0, TestObjectsRunThreads(TestObjectsThreadsWorkerValidation, NULL, NULL, NULL, NULL));
+	gcObjects.DisableValidation();
+
+	gbTestObjectsThreadsWorkers = false;
+	TestObjectsThreadsEnd(gcObjects.NumMemoryIndexes());
+}
+
+
 static CArrayOIndex	gaoiTestObjectsWorkerIndexes;	//Every worker's objects' indexes, under the test's mutex.
 
 
@@ -4381,6 +4423,7 @@ void TestObjectsThreads(void)
 	TestObjectsThreadsStoredCollections();
 	TestObjectsThreadsFlushWhileRead();
 	TestObjectsThreadsKillStoredHeld();
+	TestObjectsThreadsWorkerValidatesAsMain();
 	TestObjectsThreadsWorkerOwnGraphs();
 	TestObjectsThreadsWorkerLeftObjects();
 	TestObjectsThreadsWorkerHoldsMain();

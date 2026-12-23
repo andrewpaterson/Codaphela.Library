@@ -360,7 +360,9 @@ size CSafeLinkedListBlock::NumElements(void)
 //////////////////////////////////////////////////////////////////////////
 void CSafeLinkedListBlock::FreeDetached(void* pvData)
 {
+	mcMutex.Lock();
 	mcList.FreeDetached(pvData);
+	mcMutex.Unlock();
 }
 
 

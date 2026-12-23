@@ -310,6 +310,8 @@ bool CObjects::ValidateNoEmbedded(CArrayBaseObjectPtr* papcObjectPts)
 //////////////////////////////////////////////////////////////////////////
 void CObjects::EnableValidation(void)
 {
+	OBJECTS_WRITE();
+
 	mbValidateConsistency = true;
 }
 
@@ -320,7 +322,22 @@ void CObjects::EnableValidation(void)
 //////////////////////////////////////////////////////////////////////////
 void CObjects::DisableValidation(void)
 {
+	OBJECTS_WRITE();
+
 	mbValidateConsistency = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A worker starting asks the main object system this on its own thread.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::IsValidationEnabled(void) const
+{
+	OBJECTS_READ();
+
+	return mbValidateConsistency;
 }
 
 
