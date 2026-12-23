@@ -36,7 +36,7 @@ void TestImageReaderRAD(void)
 
 	//Read raw is a special case.  Because the size and the channels aren't known the image must be initialised before hand.
 	pcImage = OPMalloc<CImage>(32, 48, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-	ReadRawImage(pcImage, "Input" _FS_ "readrad.raw");
+	ReadRawImage(pcImage, "Input" _FS_ "readraw.raw");
 	AssertTrue(pcImage.IsNotNull());
 	acChannels.Init();
 	pcImage->GetAllChannels(&acChannels);
