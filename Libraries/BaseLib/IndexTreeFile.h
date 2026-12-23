@@ -108,8 +108,8 @@ protected:
 
 	void					SetWriteThrough(EIndexWriteThrough eWriteThrough);
 
-	CIndexTreeNodeFile*		ParentPut(CIndexTreeNodeFile* pcParent, size uiIndexInParent, uint8 uiDataSize, uint8 uiFirstIndex, uint8 uiLastIndex);
-	CIndexTreeNodeFile*		ParentPut(CIndexTreeNodeFile* pcParent, size uiIndexInParent, uint8 uiDataSize);
+	CIndexTreeNodeFile*		ParentPut(CIndexTreeNodeFile* pcParent, size uiIndexInParent, size uiDataSize, uint8 uiFirstIndex, uint8 uiLastIndex);
+	CIndexTreeNodeFile*		ParentPut(CIndexTreeNodeFile* pcParent, size uiIndexInParent, size uiDataSize);
 
 	CIndexTreeNodeFile*		GetRoot(void) const;
 	CIndexTreeNodeFile*		GetNode(uint8* puiKey, size iKeySize);

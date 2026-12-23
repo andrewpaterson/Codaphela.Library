@@ -9,6 +9,9 @@
 #include "BaseLib/GlobalMemory.h"
 #include "TestLib/Assert.h"
 #include "BaseLib/IndexTreeWriter.h"
+#include "BaseLib/IndexTreeFile.h"
+#include "BaseLib/IndexTreeHelper.h"
+#include "BaseLib/DurableFileController.h"
 #include "BaseLib/DataMemory.h"
 #include "TestLib/AssertStatistics.h"
 
@@ -137,6 +140,70 @@ void TestIndexTreeWriterWriteFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Data of 256 bytes and more, on keys with others under them and without, is
+// written and read back (its size was cut to 8 bits, and the whole of it copied
+// into a node that was too small).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeWriterLargeData(void)
+{
+	CIndexTreeMemory		cIndexTree;
+	CIndexTreeFile			cIndexTreeFile;
+	CDurableFileController	cController;
+	CIndexTreeWriter		cWriter;
+	CIndexTreeHelper		cHelper;
+	CFileUtil				cFileUtil;
+	char					szDirectory[] = "Output" _FS_ "IndexTreeWriterLarge";
+	const char*				aszKeys[] = { "A", "AB", "ABC", "B", "CAB" };
+	size					auiSizes[] = { 256, 700, 255, 1000, 513 };
+	uint8					auiData[1000];
+	uint8					auiRead[1000];
+	size					uiSize;
+	size					i;
+	size					c;
+
+	cIndexTree.Init();
+	for (i = 0; i < 5; i++)
+	{
+		for (c = 0; c < auiSizes[i]; c++)
+		{
+			auiData[c] = (uint8)(c * 3 + i);
+		}
+		AssertNotNull(cIndexTree.Put((uint8*)aszKeys[i], strlen(aszKeys[i]), auiData, auiSizes[i]));
+	}
+
+	cFileUtil.RemoveDir(szDirectory);
+	AssertTrue(cWriter.Write(&cIndexTree, szDirectory));
+	cIndexTree.Kill();
+
+	//In the one directory, as the writer has it.
+	cHelper.Init(szDirectory, NULL, NULL, false);
+	AssertTrue(cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory()));
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexTreeFile.Init(&cController, NULL, IWT_Yes, IKR_No));
+	AssertSize(5, cIndexTreeFile.NumElements());
+	for (i = 0; i < 5; i++)
+	{
+		for (c = 0; c < auiSizes[i]; c++)
+		{
+			auiData[c] = (uint8)(c * 3 + i);
+		}
+		uiSize = 0;
+		AssertTrue(cIndexTreeFile.Get((uint8*)aszKeys[i], strlen(aszKeys[i]), auiRead, &uiSize, sizeof(auiRead)));
+		AssertSize(auiSizes[i], uiSize);
+		AssertMemory(auiData, auiRead, auiSizes[i]);
+	}
+	AssertTrue(cController.End());
+	cIndexTreeFile.Kill();
+	cController.Kill();
+
+	cHelper.Kill(false);
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeWriter(void)
@@ -148,6 +215,7 @@ void TestIndexTreeWriter(void)
 
 	TestIndexTreeWriterWrite();
 	TestIndexTreeWriterWriteFails();
+	TestIndexTreeWriterLargeData();
 
 	TestStatistics();
 	DataMemoryKill();

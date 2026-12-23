@@ -100,7 +100,6 @@ memory as given; the [`CIndexTreeFileDataCallback`] given to Init converts it to
   another.  This is a bug of memory safety.
 - Put doesn't check that every node on the key's path could be read: after one that can't, it calls through a NULL
   pointer (AllocateKey).
-- ParentPut takes a node's data size as 8 bits: see [`CIndexTreeWriter`].
 
 ### [`CIndexTreeFile::mpcRoot`]
 
@@ -367,8 +366,6 @@ Changes the write-through mode after Init.  Only a test calls it.
 Makes a new node in memory at an empty slot of pcParent, marks it dirty, and marks the parent dirty if the slot's
 change needs writing.  [`CIndexTreeWriter`] builds a whole tree with it.  One form makes a node with slots from
 uiFirstIndex to uiLastIndex, the other a node with none.
-
-This is a bug: uiDataSize is a uint8, so a node for 256 bytes of data or more is allocated too small.
 
 - Returns: the node; NULL, logging an error, if the slot already holds a child.
 

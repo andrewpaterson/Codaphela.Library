@@ -514,13 +514,6 @@ Faults.  Each is read from the code and was seen in a test program unless it say
   in memory mends all three.  Eviction picks what to evict from that list.  The factory gives both of a
   Codabase's trees an access orderer, and the names' tree moves a node whenever one name starts with another.  A
   walk of the list after such a move never ended.
-- **A name of 2,044 bytes or more is read past a buffer.**  [`CNamedIndexedData::GetName`], the
-  [`CNamedIndexedData::Set`] that keeps a record's name, and [`CNamedIndexedData::Remove`] by index read the
-  record's first 2 KB onto the stack and take the name from it, and a name may be 4 KB.  GetName returns stack
-  bytes as the name's end, Set stores them as the record's name, and Remove fails, so the record is removed only
-  by its name.
-- **[`CIndexTreeWriter`] takes a data size as 8 bits.**  Data of 256 bytes or more is copied into a node made for
-  the size's low 8 bits.  Only its test uses the class.
 - **An empty key loses the tree.**  [`CIndexTreeFile::Put`] doesn't refuse a key of no bytes.  The data goes on
   the root, the root's record moves, and the file that says where the root is isn't rewritten: reopened, the tree
   had no keys.

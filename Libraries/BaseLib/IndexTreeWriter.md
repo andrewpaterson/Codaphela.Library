@@ -8,11 +8,6 @@ Write makes a [`CIndexTreeFile`] over the directory and builds the whole tree in
 any of it: RecurseAllocate copies each node, parents first, and RecurseWrite then writes them, children first, since
 a parent's record holds the places of its children's records.  The class has no fields and needs no Init or Kill.
 
-**Data of 256 bytes or more corrupts the heap.**  RecurseAllocate passes each node's data size to
-[`CIndexTreeFile::ParentPut`] as a uint8, so a node is allocated for the size's low 8 bits and the whole data is then
-copied into it.  A scratch program that wrote a tree with 300 bytes of data under a key crashed in the allocator;
-with 200 bytes it worked.  This is a bug, and one of memory safety.
-
 The keys are stored in the memory tree's byte order ([`CIndexTree::ReverseKeys`]).  The data is copied as bytes: no
 [`CIndexTreeFileDataCallback`] is given, so data that needs one to be written can't go this way.
 
@@ -36,7 +31,7 @@ controller there recovers from.
 
 Copies pcNode's data into pcFileNode, then for each child of pcNode makes a node of the same range of slots and
 data size under pcFileNode ([`CIndexTreeFile::ParentPut`]) and does the same for it.  The new nodes are marked
-dirty and are in memory only.  The data size is cut to 8 bits on the way: see the class.
+dirty and are in memory only.
 
 - `pcNode`: the node of the tree in memory.
 - `pcFileTree`: the tree on disk being built.

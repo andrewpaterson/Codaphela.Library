@@ -96,13 +96,13 @@ void CIndexTreeWriter::RecurseAllocate(CIndexTreeNodeMemory* pcMemoryNode, CInde
 					iChildFirstIndex = pcMemoryChild->GetFirstIndex();
 					iChildLastIndex = pcMemoryChild->GetLastIndex();
 
-					pcFileChild = pcFileTree->ParentPut(pcFileNode, i, (uint8)iChildDataSize, (uint8)iChildFirstIndex, (uint8)iChildLastIndex);
+					pcFileChild = pcFileTree->ParentPut(pcFileNode, i, iChildDataSize, (uint8)iChildFirstIndex, (uint8)iChildLastIndex);
 
 					RecurseAllocate(pcMemoryChild, pcFileTree, pcFileChild);
 				}
 				else
 				{
-					pcFileChild = pcFileTree->ParentPut(pcFileNode, i, (uint8)iChildDataSize);
+					pcFileChild = pcFileTree->ParentPut(pcFileNode, i, iChildDataSize);
 
 					RecurseAllocate(pcMemoryChild, pcFileTree, pcFileChild);
 				}
