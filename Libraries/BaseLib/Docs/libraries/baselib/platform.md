@@ -161,7 +161,7 @@ Dates are on [Types and Objects](types.md#dates-and-guids).
 [`CSocket`] is a TCP connection, and the two classes under it are the two ways of getting one:
 
 - A [`CConnectSocket`] connects to a server by name and port.  It tries each address the name has, of either
-  family, until one answers.
+  family, until one answers.  It gives up early if a socket can't be made for an address: see Not done.
 - A [`CListenSocket`] waits for connections on a port.  [`CListenSocket::Listen`] accepts one connection into the
   socket itself and stops listening.  [`CListenSocket::Accept`] accepts one into another [`CSocket`] and goes on
   listening, and fails if none comes in the time given.
@@ -202,6 +202,12 @@ kernal.  [`CTimer`] has no test.
 - Nothing is encrypted and no one is asked who they are: a caller that needs either does it over the socket.
 - [`CSocket::Receive`] and [`CSocket::Send`] fail if a signal interrupts them; the All forms try again.  This is
   read from the code.
+- [`CConnectSocket::Connect`] returns false at the first address it can't make a socket for, without trying the
+  rest, and a Connect on a socket that is already connected leaves the old connection open and forgotten.  This
+  is read from the code.
+- [`CNativeThread::Start`] doesn't look at whether the thread was started.  A second Start starts another thread
+  and loses the first's handle, so the first can't be joined.  This is read from the code.
+- [`CTimer::Reset`] leaves the total time as it was until the next update.  Seen in a test.
 - Sockets aren't built for the HCP65.  A program that calls one doesn't link.
 - [`CTimer`]'s updates a second are worked out from whole milliseconds, so more than 1,000 updates a second read
   as 0.  This is read from the code.

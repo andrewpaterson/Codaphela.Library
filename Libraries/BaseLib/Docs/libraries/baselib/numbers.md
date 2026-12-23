@@ -141,7 +141,7 @@ Markup](parsers-and-markup.md#what-it-reads)).
 
 **From a float**, [`CNumber::Init(float32)`] takes the float's bits apart and adds a power of two for each set bit of
 its mantissa, then rounds to 8 significant digits: 0.1f becomes 0.1 and 123456.789f becomes 123456.79.  It is right
-only for floats between about 0.004 and 4,000,000,000 ([Not done](#not-done)).  An infinity becomes an overflow, a
+only for floats between about 0.004 and 2,147,483,648 ([Not done](#not-done)).  An infinity becomes an overflow, a
 float's not-a-number a not-a-number.
 
 ### The scratch memory
@@ -762,9 +762,9 @@ Each fault below was seen in a test program written for this page, unless it say
 - **[`CNumber::Floor`] and [`CNumber::Ceiling`] are wrong below zero.**  Floor drops the fraction, so the floor of
   -1.5 is -1.  Ceiling drops it and adds 1, so the ceiling of -1.5 is negative zero.
 - **[`CNumber::Init(float32)`] is right only for small exponents.**  The power of two for a bit is made only for
-  exponents from -31 to 31; past them it is left unset.  A float's lowest bit is 23 places below its highest, so a
-  float below about 0.004 can have one.  4,294,967,296 became 0, 1e10f became 1,410,065,400, 0.001f became a
-  not-a-number and 1e-12f became 0.
+  exponents from -31 to 30; past them it is left unset, and 31 shifts into the sign.  -0.0f makes a negative zero.  A
+  float's lowest bit is 23 places below its highest, so a float below about 0.004 can have one.  4,294,967,296 became
+  0, 1e10f became 1,410,065,400, 0.001f became a not-a-number and 1e-12f became 0.
 - **[`CNumber::Init(int32)`] of the most negative number** makes a number whose digits aren't digits.
 - **Roots come out short.**  The cube root of 27 is 2.9999999999999999, of 8 is 1.9999999999999999, and of 1 is
   0.9999999999999999.  The root 0.5 of 2, which is 4, is 3.9999999999999999.  The arithmetic cuts, and nothing rounds
@@ -776,6 +776,13 @@ Each fault below was seen in a test program written for this page, unless it say
   makes 0.5.  Nothing calls the sized form.
 - **[`CNumber::IntValue`] wraps.**  3,000,000,000 gave -1,294,967,296.  [`CNumber::DoubleValue`] is wrong above about
   18,000,000,000,000,000,000, because it goes through a [`uint64`].
+- **[`CNumber::SetDigit`] cleans the wrong side when it sets a digit to 0.**  123 with its hundreds set to 0
+  printed `023 (Unclean!)`.
+- **The logical functions and Ceiling are right only at the default size.**  [`CNumber::LogicalNot`],
+  [`CNumber::LogicalOr`], [`CNumber::LogicalAnd`] and [`CNumber::Ceiling`] make their 0 and 1 with the plain forms,
+  which write a default sized number over this one or over a smaller working number.  This is read from the code.
+- **A logarithm to base 1 never returns.**  Nor, by reading, does a negative whole number power of ten digits or
+  more.
 - **Compares don't look at errors.**  5 is greater than a not-a-number and greater than a positive overflow.
   [`CNumber::Equals`] is false when the number it is called on is an error, so a not-a-number doesn't equal itself.
 - **Equals depends on which side is asked.**  It compares to the decimals of the number it is called on.  A number of
@@ -823,6 +830,16 @@ Each fault below was seen in a test program written for this page, unless it say
 
 - **A name defined by itself crashes.**  `y = y + 1` and then `y + 0` ran out of stack and ended the program.
   Evaluating a variable has no test for a loop.
+- **The calculator's not-a-number isn't a whole number.**  [`CCalculator::Eval`] and [`CCalcVariable::Evaluate`]
+  make it on a [`CNumber`] that was never initialised, and [`CNumber::NotANumber`] sets only its flag and its two
+  digit positions.  With a name that has no definition as the whole expression, cleaning the answer read memory
+  that was never set, and one run ended with the stack overwritten.
+- **An error doesn't change the answer.**  `1 == x` with no `x` returns 0 with the error set, so a caller must ask
+  [`CCalculator::HasError`] before it trusts a value.
+- **Changing an operator after a parse breaks the table.**  [`CCalculatorSymbols::SetOperator`] doesn't mark the
+  table as changed, so the highest level kept is stale: with add's level set to 20 after one parse, `1 + 2` failed.
+- **A table with no assignment symbol** takes any text that starts with a name as a definition, and a symbol
+  that is a letter is confused with the names beside it: with `x` as multiply, `2 x x1` fails.
 - **A name can't be given a new value.**  The second definition is refused and logged, and the calculator's own error
   isn't set.
 - **Modulus does nothing**, as the number's doesn't: `7 % 3` is 7.

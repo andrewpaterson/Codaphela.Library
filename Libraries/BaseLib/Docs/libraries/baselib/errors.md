@@ -16,8 +16,8 @@ ends.  TestLib does both for a test program.
   `Log.txt` in the current folder, and with [`NULL`] there is no file.
 - It always adds the console: standard error on Linux and on the HCP65 ([`CStdErrFile`]), and the debugger's output
   window on Windows ([`CDebugOutputFile`]).
-- [`CLogger::AddOutput`] and [`CLogger::RemoveOutput`] add and take away any other file.  The logger doesn't own a
-  file added this way.
+- [`CLogger::AddOutput`] and [`CLogger::RemoveOutput`] add and take away any other file.  The logger isn't meant
+  to own a file added this way, and yet frees some when it is killed: see Not done.
 
 Each message opens every output, seeks to its end, writes and closes it again.  So a log file is whole on disk after
 every message, whatever happens next, and logging is slow.
@@ -159,4 +159,12 @@ test run, and have no test of their own.
   parsing at once can each read the other's answer.  This is read from the code, not seen in a test.
 - [`eprintf`] takes every argument as a string, whatever the format asks for, so only `%s` is right.  This is read
   from the code.
+- [`CLogger::Init(CAbstractFile*, const char*)`] formats the log's name into 512 bytes on the stack without
+  looking at its length, so a name of more than about 375 characters writes past them.  This is read from the
+  code.
+- [`CLogger::Kill`] kills and frees every output whose file is marked to be freed, and a file made by
+  [`DiskFile`], [`MemoryFile`] or [`StdErrFile`] is marked so.  One of those given to [`CLogger::AddOutput`] and
+  still there at the kill is freed under its owner.  This is read from the code.
+- [`CLogger::Error2`] looks at each argument for a pointer too low to be text before it uses it.
+  [`CLogger::Warning2`], [`CLogger::Info2`] and [`CLogger::Debug2`] don't.  This is read from the code.
 - An error has no number and no type: it is a line of text, and a caller learns only that the call failed.

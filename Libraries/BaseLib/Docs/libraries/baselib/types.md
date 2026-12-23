@@ -273,6 +273,14 @@ it.  GUIDs have no test.
   none, and a call of one doesn't link.  [`CDateTime::Init`] has an empty body and doesn't set the time.
 - [`CGuidClass::Append`] writes the last eight bytes in reverse order and with no hyphen in them:
   `{3f2504e0-4f89-11d3-01332ce805030c9a}` for the GUID above.  [`CGuidClass::Init(char8*)`] doesn't read that back.
+- [`CLife::IsKilled`] is true only after a kill of an object that was to be killed.  For an object handed over as
+  not to be killed, [`CLife::Kill`] sets no mark and IsKilled stays false.  The Codabase's layers ask it when
+  they check they were killed.  This is read from the code.
+- [`CLife::Kill`] frees with `#!text free`, so an object to be freed must have come from `#!text malloc`, and one
+  life given to two receivers as to be killed and freed is ended twice.  This is read from the code.
+- The form of [`CPostMalloc::PostMalloc`] that takes a subclass and a count tests the base class where the form
+  for one object tests the subclass.  Nothing calls it.  This is read from the code.
+- [`CDate::Save`] and [`CDate::Load`] go on after a write or a read that failed.  This is read from the code.
 - Nothing but its test uses the function caller.
 - [`CConstructors::Construct`] copies an object's bytes.  A class whose constructor allocates, or keeps a pointer
   to itself, would be wrong made this way; no class registered does.
