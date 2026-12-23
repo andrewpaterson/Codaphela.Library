@@ -137,6 +137,22 @@ class CTestAnalysisHook(unittest.TestCase):
 			self.assertNotIn("GIT_INDEX_FILE", os.environ)
 			self.assertEqual("App.sln", analysis_hook.git(cRepository, "ls-files", "*.sln"))
 
+	#Commits made in the same second, as a script's are: by their times they had no order, and a run's range could end
+	#before the last of them.
+	def testOldestFirst(self):
+		cRepository = self.cRoot / "Repo"
+		cRepository.mkdir()
+		dDates = {"GIT_AUTHOR_DATE": "2026-12-23T12:00:00", "GIT_COMMITTER_DATE": "2026-12-23T12:00:00"}
+		subprocess.run(["git", "-C", str(cRepository), "init"], check=True, capture_output=True)
+		aszHashes = []
+		for i in range(5):
+			subprocess.run(["git", "-C", str(cRepository), "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "core.hooksPath=none",
+							"commit", "--allow-empty", "-m", str(i)], check=True, capture_output=True, env=dict(os.environ, **dDates))
+			aszHashes.append(analysis_hook.git(cRepository, "rev-parse", "HEAD"))
+		self.assertEqual(aszHashes, analysis_hook.oldest_first(cRepository, sorted(aszHashes)))
+		self.assertEqual(aszHashes[1:4], analysis_hook.oldest_first(cRepository, [aszHashes[3], aszHashes[1], aszHashes[2]]))
+		self.assertEqual([], analysis_hook.oldest_first(cRepository, []))
+
 	def testCounts(self):
 		cCounts = self.cRoot / "App.analysis"
 		cKept = self.cRoot / "Kept.analysis"

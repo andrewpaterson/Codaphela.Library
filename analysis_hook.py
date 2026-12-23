@@ -130,6 +130,13 @@ def changed_files(repository, first, last):
             if name.lower().endswith(CPP) and not any(part in '/' + name for part in NOT_OURS)]
 
 
+def oldest_first(repository, hashes):
+    """The commits, each after those it was made from: by their times, two made in the same second could change places."""
+    order = (git(repository, 'rev-list', '--topo-order', '--reverse', *hashes) or '').splitlines() if hashes else []
+    places = {hash: place for place, hash in enumerate(order)}
+    return sorted(hashes, key=lambda hash: places.get(hash, -1))
+
+
 def checks_turned_off(repository, first, last):
     """The checks the .inspections lines the commits from first to last add turn off, each with its file."""
     diff = git(repository, '-c', 'core.quotePath=false', 'diff', '--unified=0', '--no-renames', '--no-ext-diff', '--no-color',
@@ -361,9 +368,7 @@ def run(arguments):
     with Lock():
         if not mine.exists():
             return  # Another run took this commit with it.
-        waiting = [path.stem for path in folder.glob('*.waiting')]
-        times = {hash: int(git(repository, 'show', '-s', '--format=%ct', hash) or 0) for hash in waiting}
-        waiting.sort(key=lambda hash: times[hash])
+        waiting = oldest_first(repository, [path.stem for path in folder.glob('*.waiting')])
         first, last = waiting[0], waiting[-1]
         part = folder / (last + '.part')
         for hash in waiting:
