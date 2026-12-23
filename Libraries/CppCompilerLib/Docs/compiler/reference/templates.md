@@ -637,7 +637,8 @@ specialisation that names its parameters in order is not the primary's own list:
 
 <!-- tests TempPartialSpecialisations TemplatePointerSpecialisation ConstSpecialisation
 RvalueSpecialisations ArraySpecialisation TempSpecialisationFunctionTypes
-TempSpecialisationNonDeduced TempPartialSpecialisationCv TempPartialPointerQualifiers
+TempSpecialisationNonDeduced TempSpecialisationQualifierFails TempPartialSpecialisationCv
+TempPartialPointerQualifiers
 TestCPPSpecialisationMatch TestCPP65GeneratorSpecialisation
 TempSpecialisationOfAnyTemplatesInstance TempSpecialisationForTemplateArgument
 TempSpecialisationOfSpecialisedInstance -->
@@ -680,7 +681,10 @@ A part of a pattern that can't be deduced from, `typename Identity<T>::Type*` or
 `Void<typename T::Type>`, takes the type the deduced parameters give it, and the specialisation
 matches only if that is the argument; if it gives no type, as `T::Type` of a `T` without one, the
 specialisation doesn't match, and isn't an error ([temp.class.spec.match] p2, [temp.deduct] p8,
-`#!case TempSpecialisationNonDeduced`).  This is the `void_t` and `enable_if` idiom.
+`#!case TempSpecialisationNonDeduced`).  This is the `void_t` and `enable_if` idiom.  So it is where
+the type that can't be made is an argument of what qualifies the name,
+`typename V<typename T::type>::type`, though `V` never uses it
+`#!case TempSpecialisationQualifierFails`.
 
 A partial specialisation may use the class template it specialises, and an explicit
 specialisation end a recursion (`SAlign<T*>::Base` uses `SAlign<T>`; `SFactorial<0>`)
@@ -874,7 +878,8 @@ calls the second `#!case TempOrderValueAndReference`.
 
 ## Alias templates
 
-<!-- tests TempAliasMemberOfInstance AliasTemplate TempAliasTemplates TempAliasSelfReferenceRefused TempDeduceThroughAlias -->
+<!-- tests TempAliasMemberOfInstance AliasTemplate TempAliasTemplates TempAliasSelfReferenceRefused TempDeduceThroughAlias
+TempAliasNonDeduced TempAliasNonDeducedChosen TempAliasSubstitutionFailure -->
 
 An alias declaration after `template<...>` declares an alias template, a name for a family of
 types ([temp.alias] p1): `template<class T> using B = Box<T>;`, `using Ptr = T*;`,
@@ -884,7 +889,11 @@ with arguments is the type it names with the arguments put in ([temp.alias] p2):
 `#!case TempAliasTemplates`.  It may be declared in a class.  A function template's parameter
 written through an alias is deduced as the type it names: `Read(Ptr<T> p)` from a `long*` gives
 `T` as `long`, `Get(A<T>& a)` from a `V<int>`, and `Other(Second<int, U>* p)`, with an alias that
-drops its first parameter, from a `V<char>*` `#!case TempDeduceThroughAlias`.
+drops its first parameter, from a `V<char>*` `#!case TempDeduceThroughAlias`.  An alias of a type
+that can't be deduced from, `using V = typename T::type;`, leaves `T` to be written or deduced
+elsewhere: `f<B>(7)` calls `f(V<T> v)` `#!case TempAliasNonDeduced`, and rather than an `f(...)`
+`#!case TempAliasNonDeducedChosen`.  A `T` with no `type` is a substitution failure
+`#!case TempAliasSubstitutionFailure` ([SFINAE](#sfinae)).
 
 A class template's member alias template
 sees the arguments of the instance it is named through: with `template<class U> using R = T;` in

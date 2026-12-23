@@ -849,6 +849,7 @@ SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers,
 	CCPPSymbol*							pcSymbol;
 	CCPPClass*							pcClass;
 	SCPPBinding*						psBinding;
+	size								uiRefused;
 
 	if (!pcSpecifiers)
 	{
@@ -910,7 +911,14 @@ SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers,
 			{
 				return NULL;
 			}
+			uiRefused = mpcUnit->GetArgumentBinder()->NumRefusedArguments();
 			pcMember = mpcUnit->GetNames()->QualifiedMember(pcName, CPPSK_Typedef, pcNode, &pcMemberClass);
+			if (!pcMember && (mpcUnit->GetArgumentBinder()->NumRefusedArguments() != uiRefused) && !mpcUnit->GetNames()->QualifyingClass(pcName, pcNode))
+			{
+				//typename V<typename T::type>::type, T with no type: there is no such V, whatever its type would be.  [temp.deduct] 8
+				mpcDiagnostics->Error(pcNode, "What qualifies the name is no instance: its template can't have these arguments");
+				return NULL;
+			}
 			mpcUnit->GetBinder()->CheckTypeName(pcMember ? pcMember : pcName->mpcSymbol, pcName);
 			mpcUnit->GetAttributes()->WarnDeprecatedSymbol(pcMember ? pcMember : pcName->mpcSymbol, pcName);
 			if (!pcMember && !mpcUnit->GetNames()->CheckBaseMemberName(pcName, pcNode))

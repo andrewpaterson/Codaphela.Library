@@ -67,7 +67,7 @@ protected:
 	CCPPDeclarators*	mpcDeclarators;
 	CCPPTokeniser*		mpcTokeniser;
 	CCPPConstantFolder*	mpcFolder;
-	size				muiRefusedArguments;	//Template arguments whose values weren't of their parameters' types (ValueArgumentFits), all told.
+	size				muiRefusedArguments;	//Lists of template arguments that couldn't be a template's (BindParameters), all told.
 
 public:
 	void					Init(CCPPUnit* pcUnit);

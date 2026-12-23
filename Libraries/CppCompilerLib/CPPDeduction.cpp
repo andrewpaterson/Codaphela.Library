@@ -329,7 +329,10 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 	{
 		//T (&a)[N] of an array: N is its bound and T its element's type.  [temp.deduct.type] 8
 		//The argument as the array it is, not the pointer it decays to.
+		//The argument needn't be a place: 0 for a char (*)[N].
+		mpcDiagnostics->BeginTrial();
 		psArgument = papcArguments ? mpcUnit->GetTypeChecker()->PlaceTypeOf(papcArguments->GetPtr(i)) : NULL;
+		mpcDiagnostics->EndTrial();
 		psArray = StripDeclarator(pcParameter->mpcDeclarator, psArgument ? psArgument : papsArguments->GetPtr(i));
 		if (!psArray)
 		{
@@ -1960,7 +1963,8 @@ bool CCPPPatternMatch::MatchDeferred(void)
 		mpcDeduced->mpcOuter = mpcUnit->GetContext()->GetBindings();
 	}
 	mpcUnit->GetContext()->EnterBindings(mpcDeduced);
-	mpcDiagnostics->BeginQuiet();
+	//That a type can't be made of the arguments there are is no failing of what is quiet around it.
+	mpcDiagnostics->BeginTrial();
 	for (i = 0; bResult && (i < masDeferred.NumElements()); i++)
 	{
 		psDeferred = masDeferred.Get(i);
@@ -1968,7 +1972,7 @@ bool CCPPPatternMatch::MatchDeferred(void)
 		psType = mpcUnit->GetDeclarators()->GetType(pcSpecifiers, pcDeclarator, psDeferred->pcPattern);
 		bResult = psType && psType->Same(psDeferred->psArgument);
 	}
-	mpcDiagnostics->EndQuiet();
+	mpcDiagnostics->EndTrial();
 	mpcUnit->GetContext()->LeaveBindings();
 	mpcDeduced->mpcOuter = pcOuter;
 	return bResult;

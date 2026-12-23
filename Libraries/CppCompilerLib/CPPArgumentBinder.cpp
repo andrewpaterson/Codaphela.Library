@@ -155,6 +155,7 @@ CCPPTemplateArguments* CCPPArgumentBinder::BindParameters(CCPPSyntaxTemplateDecl
 		}
 	}
 	asArguments.Kill();
+	muiRefusedArguments += bResult ? 0 : 1;
 	return bResult ? pcBindings : NULL;
 }
 
@@ -377,7 +378,6 @@ bool CCPPArgumentBinder::ValueArgumentFits(CCPPSyntaxParameter* pcParameter, SCP
 		return true;
 	}
 	//Said again where the instance is named for good (CCPP65TypeChecker::ConstantValue): this may only be a try.
-	muiRefusedArguments++;
 	return mpcDiagnostics->ReportOnce(psArgument->pcArgument, "The constant's value isn't one of the type it is converted to");
 }
 
