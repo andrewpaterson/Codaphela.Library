@@ -302,9 +302,9 @@ CCalcExpression* CCalculator::BuildExpression(CCalcObjectArray* papcExpressions)
 		}
 	}
 
-	szStart.Kill();
 	if (papcExpressions->NumElements() == 1)
 	{
+		szStart.Kill();
 		return (CCalcExpression*)papcExpressions->GetPtr(0);
 	}
 	else if (papcExpressions->NumElements() == 0)
