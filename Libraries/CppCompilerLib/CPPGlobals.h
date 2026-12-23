@@ -75,6 +75,7 @@ public:
 	void					Kill(void);
 
 	bool					GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, CCPPVariable* pcDefining = NULL);
+	bool					DefineConstexprMembers(bool* pbResult);
 	bool					ExternLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSpecifiers* pcSpecifiers);
 	bool					StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSpecifiers* pcSpecifiers);
 	CArrayCPPVariables*		GetStaticLocals(void);
@@ -89,6 +90,7 @@ public:
 	bool					IsReadOnly(SCPP65Type* psType);
 
 protected:
+	bool					IsConstexprMember(CCPPVariable* pcVariable);
 	bool					GlobalInitialiser(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode, bool* pbInitialise);
 	bool					AnonymousGlobal(CCPPSyntaxClassSpecifier* pcSpecifier);
 	CCPPVariable*			RedeclaredVariable(CCPPSymbol* pcSymbol);

@@ -350,6 +350,7 @@ void CCPPInstantiator::DefineInstanceData(void)
 	{
 		bDefined = DefineInstanceStatics(&bResult);
 		bDefined |= DefineVariableInstances(&bResult);
+		bDefined |= mpcUnit->GetGlobals()->DefineConstexprMembers(&bResult);
 		if (bDefined)
 		{
 			mpcUnit->GenerateQueued();

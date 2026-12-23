@@ -1695,6 +1695,7 @@ bool CCPP65IRFrontEnd::VariableStorage(CCPPVariable* pcVariable, SCPP65IRPlace* 
 			mcModule.SetLocal(psPlace->sAddress.Index());
 		}
 		psPlace->sAddress = ThreadAddress(psPlace->sAddress, pcVariable->mbThreadLocal);
+		pcVariable->mbNeedsData |= !mbConstants;
 	}
 	psPlace->psType = pcVariable->mpsType;
 	return true;

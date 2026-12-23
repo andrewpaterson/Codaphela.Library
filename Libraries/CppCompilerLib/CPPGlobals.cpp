@@ -149,6 +149,11 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 	for (i = 0; i < pcDeclaration->macpDeclarators.NumElements(); i++)
 	{
 		pcInit = (CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(i);
+		if (pcDefining && (pcDeclaration->macpDeclarators.NumElements() > 1) && (pcInit->mpcSymbol != pcDefining->mpcSymbol))
+		{
+			//Another member the class declares with it (DefineConstexprMembers).
+			continue;
+		}
 		if (pcInit->mpcDeclarator->IsFunction() || pcInit->mpcDeclarator->IsFunctionByType(pcSpecifiers))
 		{
 			pcFunction = mpcUnit->GetFunctionDeclarer()->DeclareQuietly(pcSpecifiers, pcInit->mpcDeclarator, NULL, CPPDA_Declaration, &pcErrors);
@@ -299,8 +304,8 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		}
 		bBss = !bConstantData && IsBss(pcInitialiser, psType);
 		//A template's instance, and an inline variable (C++17's), is defined by every unit that has it, and the link keeps
-		//one, unless it is the unit's own.
-		bShared = !pcVariable->mbInternal && (pcDefining || (pcSpecifiers->muiFlags & CPPDS_INLINE));
+		//one, unless it is the unit's own.  So is a static constexpr member, defined or not (DefineConstexprMembers).
+		bShared = !pcVariable->mbInternal && (pcDefining || (pcSpecifiers->muiFlags & CPPDS_INLINE) || IsConstexprMember(pcVariable));
 		szOptions = bShared ? ", comdat" : (mpcUnit->GetAttributes()->HasUsedAttribute(pcInit->mpcDeclarator) ? ", keep" : NULL);
 		mbShared = bShared;
 		szBound.Init();
@@ -400,6 +405,55 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		szLabel.Kill();
 	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a variable is a static constexpr member given its value in its
+// class.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPGlobals::IsConstexprMember(CCPPVariable* pcVariable)
+{
+	return pcVariable->mpcClass && pcVariable->mpcInClassInitialiser && mpcUnit->GetFolder()->ConstexprInitialiser(pcVariable);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The data of each static constexpr member that the unit's code or data
+// names and that it doesn't define: its declaration in the class is then
+// its definition, as C++17 makes it, in a COMDAT section, so a program that
+// defines it as well has one.  C++14 wants a definition for some of the
+// uses (A::k[i]) and not for others (A::b.x), and says of a missing one
+// only that the program is wrong.  True if it defined any.
+// [basic.def.odr] 3, 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPGlobals::DefineConstexprMembers(bool* pbResult)
+{
+	CCPPVariable*				pcVariable;
+	CCPPSyntaxInitDeclarator*	pcInit;
+	size						i;
+	bool						bDefined;
+
+	bDefined = false;
+	for (i = 0; i < mpcUnit->GetGlobalVariables()->NumElements(); i++)
+	{
+		pcVariable = mpcUnit->GetGlobalVariables()->GetPtr(i);
+		if (!pcVariable->mbNeedsData || pcVariable->mbDefined || pcVariable->mbSpecialised || !IsConstexprMember(pcVariable) || pcVariable->mpcClass->mbExternInstance)
+		{
+			continue;
+		}
+		pcInit = mpcUnit->GetInstantiator()->VariableDeclarator(pcVariable);
+		mpcContext->EnterBindings(pcVariable->mpcClass->mpcBindings);
+		*pbResult &= GlobalDeclaration((CCPPSyntaxSimpleDeclaration*)pcInit->mpcParent, pcVariable);
+		mpcContext->LeaveBindings();
+		pcVariable->mbDefined = true;
+		bDefined = true;
+	}
+	return bDefined;
 }
 
 

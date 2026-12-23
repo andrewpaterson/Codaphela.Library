@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B99, B101-B104, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B100 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B100, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B104, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B105-B108 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B105-B108, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2093,7 +2093,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       bodies, default arguments, exception specifications and default member initialisers, where the class isn't
       complete, and IsBeforeBodies the same of the functions' bodies, for a class nested in it too.  A member's
       noexcept(e) now waits for its class (CCPPExceptions::WaitingExceptions): one with sizeof of it was false.
-  100. Not built (added 2026-12-23, the user's standing rule; found building B97, and older than it): valid code
+  100. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B97, and older than it): valid code
       refused.  A member of a static constexpr object of a class can't be read without a definition of the object: an
       undefined symbol at the link ([basic.def.odr] p3, whose potential results a member access is among).  g++ 13
       takes it (tried):
@@ -2105,6 +2105,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: a member, a member's member, a float, a pointer; through an object and this; a class template's;
            a constexpr member function called for a constant; an address taken still needs the definition.
         c. As B66's c.
+      Built: a static constexpr member that the unit's code or data names (CCPPVariable's mbNeedsData) and doesn't define
+      is defined by its declaration in the class, in COMDAT data (CCPPGlobals::DefineConstexprMembers), as C++17 does,
+      so A::k[i], which C++14 wants a definition for, needs none either.
   101. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B98, and older than it): wrong
       code.  A global of a class with virtual functions made by a constant initialiser, D g = D();, had its vtable
       written in the middle of its own bytes, so a call through it never returned or read the next object.
@@ -2125,6 +2128,31 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       through the null pointer it held.  One to a class, an array or a function was refused.
       Built: CCPP65IRFrontEnd::VariableStorage is where a variable is itself, which GuardedStaticLocal binds;
       VariablePlace is what a reference refers to, as before.
+  105. Not built (added 2026-12-23, the user's standing rule; found building B99, and older than it): invalid code taken.  A
+      local class's static_assert isn't looked at ([dcl.dcl] p6): struct A { static_assert(false, ""); }; in a function,
+      a lambda or a function template's instance.
+        a. CCPPCheck::CheckLocalClass checks them, as a class's at namespace scope are where it is defined.
+        b. Cases: false in each, sizeof of the class itself, and true.
+        c. As B66's c.
+  106. Not built (added 2026-12-23, the user's standing rule; found building B99, and older than it): invalid code taken.  A
+      typedef nothing uses isn't looked at: typedef char C[-1]; at namespace scope, in a class and in a function
+      ([dcl.array] p1).
+        a. A typedef's array bounds are worked out where it is declared; so are an alias's, using C = char[-1].
+        b. Cases: each, sizeof of the class in its own typedef's bound, a template's (which waits for its instance).
+        c. As B66's c.
+  107. Not built (added 2026-12-23, the user's standing rule; found building B99, and older than it): invalid code taken.  The
+      initialiser of a static constexpr local, or of a static constexpr member of a class or array type nothing uses,
+      needn't be constant ([dcl.constexpr] p9): static constexpr int k = F(); in a function.
+        a. Both are checked as a global's is (CCPPConstants::CheckVariable).
+        b. Cases: a number's, an object's and an array's, of a local and of a member; a template's instance's.
+        c. As B66's c.
+  108. Not built (added 2026-12-23, the user's standing rule; found building B99, and older than it): invalid code taken.  An
+      explicit constructor makes the temporary a reference is bound to by = and a list: const S& s = { 5, 6 };, and an
+      argument F({ 5, 6 }) of a const S& ([over.match.list] p1).
+        a. Copy list initialisation of the temporary refuses it, as it does for S s = { 5, 6 };.
+        b. Cases: a local, a global, an argument, a member of an aggregate; const S& s{ 5, 6 };, which is direct
+           initialisation and taken, as by Clang.
+        c. As B66's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

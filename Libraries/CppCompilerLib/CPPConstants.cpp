@@ -1495,6 +1495,7 @@ bool CCPPConstants::PointerData(SIRObject* psObject, size uiOffset, int iPointer
 {
 	SIRObject*				psTarget;
 	SCPPConstantFunction*	psFunction;
+	SCPPConstantVariable*	psVariable;
 	uint32					uiTarget;
 	uint64					ulliOffset;
 	int						i;
@@ -1547,6 +1548,11 @@ bool CCPPConstants::PointerData(SIRObject* psObject, size uiOffset, int iPointer
 			{
 				mpcUnit->RequireFunction(psFunction->pcFunction);
 			}
+		}
+		psVariable = pcData ? FindVariable(psTarget->szName.Text()) : NULL;
+		if (psVariable)
+		{
+			psVariable->pcVariable->mbNeedsData = true;
 		}
 		pszText->Append(&psTarget->szName);
 	}

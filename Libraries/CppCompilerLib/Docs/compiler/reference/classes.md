@@ -437,7 +437,8 @@ Exit](startup.md#initialising-globals)), and its label is the class's name and i
 
 A static data member is defined once in the program, if it is odr-used ([class.static.data] p4): one
 that is used and never defined compiles and fails at link, its label missing, as any variable does
-([Basic Concepts](basic.md#across-units), `#!case TestCPPStaticMemberNotDefined`).  Each has one
+([Basic Concepts](basic.md#across-units), `#!case TestCPPStaticMemberNotDefined`), unless it is
+`constexpr` ([Initialised in the class](#initialised-in-the-class)).  Each has one
 address, a class template's instance's too: `&ic<int, 5>::value` compared with itself is equal, and
 references and pointers to `constexpr`, `const` and plain static members of classes and class
 templates read and change the one object (`#!case StaticMemberAddress`).
@@ -454,7 +455,7 @@ subscripted, with no definition `#!case ClassStaticPointerConstant`:
 - It is read so by its class's name, in a member function or a lambda
   `#!case ClassStaticPointerConstantInMember`, and in a constant expression
   `#!case ClassStaticPointerConstantInConstant`.
-- Its address, or a reference to it, needs its definition `#!case ClassStaticPointerConstantAddress`.
+- Its address, or a reference to it, is its data's `#!case ClassStaticPointerConstantAddress`.
 
 A static member that is a constant is one through an object too ([`CCPP65IRFrontEnd::MemberConstant`]):
 `a.k` is its value, so `k` needs no definition for it ([basic.def.odr] p3), and an array's size
@@ -487,7 +488,8 @@ have them either ([Local classes](#local-classes)).
 ClassStaticInClassLaterMemberRefused ClassStaticInClassInitialiserRefused ClassStaticConstexprFloat
 DclConstexprStaticMemberInitialisedInClass TestCPP65GeneratorStaticConstMembers
 TestCPP816StaticConstMembers ClassStaticInClassCallNotConstexprRefused ClassStaticInClassConstexprCall
-ClassStaticConstexprFloatCallNotConstexprRefused ClassStaticConstexprFloatUnusedNotConstantRefused -->
+ClassStaticConstexprFloatCallNotConstexprRefused ClassStaticConstexprFloatUnusedNotConstantRefused
+ClassStaticConstexprUndefined* ClassStaticConstexprDefinedToo -->
 
 A static data member that is a `const` integer or enumeration may be given its value in the class,
 after `=` or in braces, and the value is a constant expression; a `constexpr` static data member,
@@ -520,8 +522,20 @@ class template the initialiser is checked where an instance's member is used
 
 A member given its value in the class still needs a definition at namespace scope if it is odr-used,
 and that definition has no initialiser ([class.static.data] p3): binding `S::d` to a `const double&`
-needs `constexpr double S::d;` (`#!case ClassStaticConstexprFloat`).  Without it the link fails on
-the missing label `#!case TestCPPStaticMemberNotDefined`.  A `const` member may instead be declared
+wants `constexpr double S::d;` (`#!case ClassStaticConstexprFloat`).  Without it the link fails on
+the missing label of a `const` member `#!case TestCPPStaticMemberNotDefined`, but not of a
+`constexpr` one: its declaration in the class is then its definition, as in C++17
+([`CCPPGlobals::DefineConstexprMembers`]).  Its data is COMDAT, so the units that use it, and one that
+defines it as well, share one `#!case ClassStaticConstexprDefinedToo`.  C++14 wants a definition for
+some of the uses, `A::k[i]`, and only says of a missing one that no diagnostic is required
+([basic.def.odr] p4).  It wants none to read an object's member
+`#!case ClassStaticConstexprUndefinedMember`, a member's member
+`#!case ClassStaticConstexprUndefinedMemberOfMember`, a class template's
+`#!case ClassStaticConstexprUndefinedTemplate`, a `double` or a string
+`#!case ClassStaticConstexprUndefinedKinds`, or to call a `constexpr` member function in a constant
+`#!case ClassStaticConstexprUndefinedCall`; g++ takes an array's element by a constant index
+`#!case ClassStaticConstexprUndefinedElement` and one through another member that points to it
+`#!case ClassStaticConstexprUndefinedPointer`.  A `const` member may instead be declared
 in the class and given its value in its definition
 (`#!case DclConstexprStaticMemberInitialisedInClass`); it is then a constant after that definition.
 
