@@ -267,6 +267,7 @@ CCPPFunction* CCPPOverloads::FindContextualConversion(CCPPClass* pcClass, ECPPCo
 CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, bool bConstObject, SCPP65Type* psTo, bool bExplicit, CCPPSyntax* pcNode)
 {
 	CArrayCPPTemplates	apcTemplates;
+	CCPPTemplate*		pcBestTemplate;
 	CCPPFunction*		pcFunction;
 	CCPPFunction*		pcBest;
 	int					iRank;
@@ -308,10 +309,15 @@ CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, bool bConstObjec
 		}
 	}
 
-	//A conversion template's instance for the type, which a function as good as it is preferred to.  [over.match.best] 1.6
+	//A conversion template's instance for the type, which a function as good as it is preferred to, of the most
+	//specialised of those as good.  [over.match.best] 1.6, 1.7
 	apcTemplates.Init();
-	GetMemberTemplates(pcClass, CPP_CONVERSION_NAME, 0, &apcTemplates);
-	for (i = 0; (iBest < CPPCR_Exact) && (i < apcTemplates.NumElements()); i++)
+	pcBestTemplate = NULL;
+	if (iBest < CPPCR_Exact)
+	{
+		GetMemberTemplates(pcClass, CPP_CONVERSION_NAME, 0, &apcTemplates);
+	}
+	for (i = 0; i < apcTemplates.NumElements(); i++)
 	{
 		pcFunction = ConversionInstance(apcTemplates.GetPtr(i), psTo, pcNode);
 		if (!pcFunction || (pcFunction->mbExplicit && !bExplicit) || (bConstObject && !pcFunction->mbConstThis))
@@ -319,10 +325,12 @@ CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, bool bConstObjec
 			continue;
 		}
 		iRank = ResultBinds(psTo, pcFunction->mpsReturn) ? ConversionRank(psTo, pcFunction->mpsReturn, NULL, false) : CPPCR_None;
-		if (iRank > iBest)
+		if ((iRank > iBest) || ((iRank == iBest) && pcBestTemplate && AtLeastAsSpecialised(apcTemplates.GetPtr(i), pcBestTemplate, 0, pcNode) && !AtLeastAsSpecialised(pcBestTemplate, apcTemplates.GetPtr(i), 0, pcNode)))
 		{
 			pcBest = pcFunction;
+			pcBestTemplate = apcTemplates.GetPtr(i);
 			iBest = iRank;
+			mbAmbiguousConversion = false;
 		}
 	}
 	apcTemplates.Kill();
@@ -371,7 +379,6 @@ bool CCPPOverloads::ResultBinds(SCPP65Type* psTo, SCPP65Type* psReturn)
 //////////////////////////////////////////////////////////////////////////
 CCPPFunction* CCPPOverloads::ConversionInstance(CCPPTemplate* pcTemplate, SCPP65Type* psTo, CCPPSyntax* pcNode)
 {
-	CCPPSyntaxDeclarator*	pcDeclarator;
 	CCPPSyntaxTypeId*		pcType;
 	CCPPTemplateArguments*	pcBindings;
 	CCPPDeduction			cDeduction;
@@ -380,8 +387,7 @@ CCPPFunction* CCPPOverloads::ConversionInstance(CCPPTemplate* pcTemplate, SCPP65
 
 	mpcDiagnostics->BeginTrial();
 	pcFunction = NULL;
-	pcDeclarator = mpcUnit->GetInstantiator()->DefineMemberTemplate(pcTemplate) ? pcTemplate->FunctionDeclarator() : NULL;
-	pcType = (pcDeclarator && pcDeclarator->GetName()) ? pcDeclarator->GetName()->GetLast()->mpcType : NULL;
+	pcType = mpcUnit->GetInstantiator()->DefineMemberTemplate(pcTemplate) ? ConversionType(pcTemplate) : NULL;
 	if (pcType)
 	{
 		cDeduction.Init(mpcUnit, pcTemplate);
@@ -513,10 +519,11 @@ CCPPFunction* CCPPOverloads::FindOperator(CCPPClass* pcClass, int64 lliName, CAr
 CCPPFunction* CCPPOverloads::FindConstructor(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool bConverting)
 {
 	CCPPFunction*	pcInstance;
+	bool			bAmbiguous;
 
-	pcInstance = ConstructorInstance(pcClass, papcArguments, pcNode);
+	pcInstance = ConstructorInstance(pcClass, papcArguments, pcNode, &bAmbiguous);
 	mbConverting = bConverting;
-	return FindFunction(pcClass, pcClass->mlliName, CPPFK_Constructor, papcArguments, false, pcNode, CPPCO_None, NULL, pcInstance);
+	return UnambiguousInstance(FindFunction(pcClass, pcClass->mlliName, CPPFK_Constructor, papcArguments, false, pcNode, CPPCO_None, NULL, pcInstance), pcInstance, bAmbiguous, pcNode);
 }
 
 
@@ -530,23 +537,50 @@ CCPPFunction* CCPPOverloads::FindConstructor(CCPPClass* pcClass, CArraySyntax* p
 //////////////////////////////////////////////////////////////////////////
 CCPPFunction* CCPPOverloads::FindFunctionOrInstance(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, CArraySyntax* papcArguments, bool bBases, CCPPSyntax* pcNode, ECPPCalledObject eObject)
 {
-	return FindFunction(pcClass, lliName, eKind, papcArguments, bBases, pcNode, eObject, NULL, MemberInstance(pcClass, lliName, papcArguments, pcNode, eObject));
+	CCPPFunction*	pcInstance;
+	bool			bAmbiguous;
+
+	pcInstance = MemberInstance(pcClass, lliName, papcArguments, pcNode, eObject, &bAmbiguous);
+	return UnambiguousInstance(FindFunction(pcClass, lliName, eKind, papcArguments, bBases, pcNode, eObject, NULL, pcInstance), pcInstance, bAmbiguous, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function overload resolution chose, but NULL, with an error, if it is
+// the instance of a template that another took the arguments as well as,
+// neither more specialised (bAmbiguous).  [over.match.best] 2
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPOverloads::UnambiguousInstance(CCPPFunction* pcChosen, CCPPFunction* pcInstance, bool bAmbiguous, CCPPSyntax* pcNode)
+{
+	if (!bAmbiguous || !pcChosen || (pcChosen != pcInstance))
+	{
+		return pcChosen;
+	}
+	mpcDiagnostics->ErrorOnce(pcNode, "The call is ambiguous: function templates that take the arguments as well as each other, neither more specialised");
+	return NULL;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The instance the arguments deduce of pcClass's (or a base's) member
-// template of the name, or NULL: it has none, or the arguments deduce none
-// of it, which is no error.  [temp.deduct] 8
+// template of the name, of several the one that takes them best
+// (ChooseTemplate; *pbAmbiguous if two do), or NULL: it has none, or the
+// arguments deduce none of it, which is no error.  [temp.deduct] 8
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPOverloads::MemberInstance(CCPPClass* pcClass, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode, ECPPCalledObject eObject)
+CCPPFunction* CCPPOverloads::MemberInstance(CCPPClass* pcClass, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode, ECPPCalledObject eObject, bool* pbAmbiguous)
 {
-	CCPPTemplate*	pcTemplate;
-	CCPPFunction*	pcInstance;
+	CArrayCPPTemplates	apcCandidates;
+	CCPPTemplate*		pcTemplate;
+	CCPPFunction*		pcInstance;
 
-	pcTemplate = FindMemberTemplate(pcClass, lliName, papcArguments ? papcArguments->NumElements() : 0, eObject);
+	apcCandidates.Init();
+	GetMemberTemplates(pcClass, lliName, papcArguments ? papcArguments->NumElements() : 0, &apcCandidates);
+	pcTemplate = BestTemplate(&apcCandidates, eObject, NULL, papcArguments, pcNode, pbAmbiguous);
+	apcCandidates.Kill();
 	if (!pcTemplate)
 	{
 		return NULL;
@@ -565,12 +599,13 @@ CCPPFunction* CCPPOverloads::MemberInstance(CCPPClass* pcClass, int64 lliName, C
 // S(S), which nothing could give its argument to.  [class.copy] 6
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPOverloads::ConstructorInstance(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode)
+CCPPFunction* CCPPOverloads::ConstructorInstance(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool* pbAmbiguous)
 {
 	CCPPFunction*	pcInstance;
 	SCPP65Type*		psFirst;
+	bool			bAmbiguous;
 
-	pcInstance = MemberInstance(pcClass, pcClass->mlliName, papcArguments, pcNode, CPPCO_None);
+	pcInstance = MemberInstance(pcClass, pcClass->mlliName, papcArguments, pcNode, CPPCO_None, pbAmbiguous ? pbAmbiguous : &bAmbiguous);
 	psFirst = (pcInstance && (pcInstance->mapsParameters.NumElements() > 0)) ? pcInstance->mapsParameters.GetPtr(0) : NULL;
 	if (psFirst && psFirst->IsClass() && (psFirst->pcClass == pcClass))
 	{
@@ -914,9 +949,9 @@ void CCPPOverloads::AddOperatorNamespaces(int64 lliName, CCPPSyntax* pcNode, CCP
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The operator function (not a member) for the arguments: a declared one, or an
-// instance of a function template of that name (only an instance, for
-// papcExplicit's template arguments).  Those a lookup from pcNode finds
+// The operator function (not a member) for the arguments: the best of those
+// declared and the instance of a function template of that name (only an
+// instance, for papcExplicit's template arguments).  Those a lookup from pcNode finds
 // (AddOperatorNamespaces), and those of the namespaces the arguments are
 // associated with.  NULL, quietly, if none matches.  [over.match.oper] 3,
 // [lex.ext] 2
@@ -925,11 +960,12 @@ void CCPPOverloads::AddOperatorNamespaces(int64 lliName, CCPPSyntax* pcNode, CCP
 CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode)
 {
 	CCPPFunction*					pcFunction;
-	CCPPTemplate*					pcTemplate;
+	CCPPFunction*					pcInstance;
 	CCPPOverloadScopes				apcNamespaces;
 	CCPPOverloadScopes				apcAssociated;
 	size							i;
 	bool							bDeclared;
+	bool							bAmbiguous;
 
 	mpcUnit->GetStatistics()->Count(CPPCC_FindFreeOperator);
 	bDeclared = false;
@@ -953,26 +989,54 @@ CCPPFunction* CCPPOverloads::FindFreeOperator(int64 lliName, CArraySyntax* papcE
 		AddOperatorNamespace(lliName, apcAssociated.GetPtr(i), &apcNamespaces);
 	}
 	apcAssociated.Kill();
-	if (bDeclared && !papcExplicit)
+	pcInstance = OperatorInstance(lliName, &apcNamespaces, papcExplicit, papcArguments, pcNode, &bAmbiguous);
+	if (papcExplicit)
 	{
-		pcFunction = FindFunction(NULL, lliName, CPPFK_Function, papcArguments, false, pcNode, CPPCO_None, &apcNamespaces);
+		pcFunction = bAmbiguous ? NULL : pcInstance;
 	}
-	for (i = 0; !pcFunction && (i < mpcUnit->GetTemplates()->NumElements()); i++)
+	else if (bDeclared || pcInstance)
 	{
-		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
-		if (IsOperatorTemplate(pcTemplate, lliName) && (pcTemplate->FunctionDeclarator()->GetName()->macpComponents.NumElements() == 1) && apcNamespaces.Has(pcTemplate->mpcNamespace))
-		{
-			//An instance made only from explicit arguments (template<char... C> operator "" _k) may not take the arguments.
-			pcFunction = mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, papcExplicit, papcArguments, pcNode);
-			if (pcFunction && !pcFunction->TakesArgumentCount(papcArguments ? papcArguments->NumElements() : 0))
-			{
-				pcFunction = NULL;
-			}
-		}
+		pcFunction = UnambiguousInstance(FindFunction(NULL, lliName, CPPFK_Function, papcArguments, false, pcNode, CPPCO_None, &apcNamespaces, pcInstance), pcInstance, bAmbiguous, pcNode);
 	}
 	apcNamespaces.Kill();
 	mpcDiagnostics->EndSilent();
 	return pcFunction;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instance the arguments deduce, or papcExplicit's template arguments
+// make, of an operator's function template declared in the namespaces: of
+// several the one that takes the arguments best (*pbAmbiguous if two do).
+// NULL, quietly, if there is none.  [over.match.oper] 3, [temp.func.order] 2
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPOverloads::OperatorInstance(int64 lliName, CCPPOverloadScopes* pcNamespaces, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool* pbAmbiguous)
+{
+	CArrayCPPTemplates			apcCandidates;
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	CCPPTemplate*				pcTemplate;
+	size						uiArguments;
+	size						i;
+
+	uiArguments = papcArguments ? papcArguments->NumElements() : 0;
+	apcCandidates.Init();
+	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
+	{
+		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
+		if (IsOperatorTemplate(pcTemplate, lliName) && (pcTemplate->FunctionDeclarator()->GetName()->macpComponents.NumElements() == 1) && pcNamespaces->Has(pcTemplate->mpcNamespace))
+		{
+			pcSuffix = pcTemplate->FunctionDeclarator()->GetFunctionSuffix();
+			if (pcSuffix && pcSuffix->TakesArgumentCount(uiArguments))
+			{
+				apcCandidates.Add(pcTemplate);
+			}
+		}
+	}
+	pcTemplate = BestTemplate(&apcCandidates, CPPCO_None, papcExplicit, papcArguments, pcNode, pbAmbiguous);
+	apcCandidates.Kill();
+	return pcTemplate ? mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, papcExplicit, papcArguments, pcNode) : NULL;
 }
 
 
@@ -1743,6 +1807,7 @@ bool CCPPOverloads::IsBetterFunction(CCPPFunction* pcFirst, CCPPFunction* pcSeco
 	SCPP65Type*	apsArguments[CPP_BETTER_FUNCTION_ARGUMENTS];
 	int			aiFirst[CPP_BETTER_FUNCTION_ARGUMENTS];
 	int			aiSecond[CPP_BETTER_FUNCTION_ARGUMENTS];
+	int			iCompared;
 	size		uiArguments;
 	size		i;
 	bool		bBetter;
@@ -1767,11 +1832,12 @@ bool CCPPOverloads::IsBetterFunction(CCPPFunction* pcFirst, CCPPFunction* pcSeco
 	bBetter = false;
 	for (i = 0; i < uiArguments; i++)
 	{
-		if (aiFirst[i] < aiSecond[i])
+		iCompared = CompareConversions(aiFirst[i], ParameterAt(pcFirst, i), aiSecond[i], ParameterAt(pcSecond, i), papcArguments->GetPtr(i));
+		if (iCompared < 0)
 		{
 			return false;
 		}
-		bBetter |= aiFirst[i] > aiSecond[i];
+		bBetter |= iCompared > 0;
 	}
 	return bBetter;
 }
@@ -2679,7 +2745,7 @@ bool CCPPOverloads::IsConvertedTemporary(SCPP65Type* psSource, CCPPClass* pcClas
 //
 // Which of two candidates is the better: each argument converts no worse
 // for it and one better ([over.match.best] 1), where conversions of one
-// rank are told apart as [over.ics.rank] 3 and 4 do (CompareArgument), and
+// rank are told apart as [over.ics.rank] 3 and 4 do (CompareConversions), and
 // the object a member function is called on (eObject) is an argument too
 // (CompareObjects); with all as good, the one that isn't a template's
 // instance.  1 if the first is, -1 if the second is, 0 if neither.
@@ -2705,7 +2771,7 @@ int CCPPOverloads::CompareCandidates(CCPPCandidates* pcCandidates, size uiFirst,
 	{
 		iFirst = pcCandidates->Rank(uiFirst, i);
 		iSecond = pcCandidates->Rank(uiSecond, i);
-		iCompared = (iFirst == iSecond) ? CompareArgument(pcFirst, pcSecond, i, papcArguments->GetPtr(i)) : ((iFirst > iSecond) ? 1 : -1);
+		iCompared = CompareConversions(iFirst, ParameterAt(pcFirst, i), iSecond, ParameterAt(pcSecond, i), papcArguments->GetPtr(i));
 		bFirst |= iCompared > 0;
 		bSecond |= iCompared < 0;
 	}
@@ -2750,13 +2816,9 @@ int CCPPOverloads::CompareTemplates(CCPPCandidates* pcTaken, CArrayCPP65Types* p
 	{
 		iFirst = pcTaken->Rank(uiFirst, i);
 		iSecond = pcTaken->Rank(uiSecond, i);
-		iCompared = (iFirst > iSecond) ? 1 : ((iFirst < iSecond) ? -1 : 0);
-		if (iCompared == 0)
-		{
-			psFirst = papsParameters->GetPtr(uiFirst * uiArguments + i);
-			psSecond = papsParameters->GetPtr(uiSecond * uiArguments + i);
-			iCompared = (psFirst && psSecond) ? CompareParameters(psFirst, psSecond, papcArguments->GetPtr(i)) : 0;
-		}
+		psFirst = papsParameters->GetPtr(uiFirst * uiArguments + i);
+		psSecond = papsParameters->GetPtr(uiSecond * uiArguments + i);
+		iCompared = CompareConversions(iFirst, psFirst, iSecond, psSecond, papcArguments->GetPtr(i));
 		bFirst |= iCompared > 0;
 		bSecond |= iCompared < 0;
 	}
@@ -2797,8 +2859,10 @@ int CCPPOverloads::CompareObjects(CCPPFunction* pcFirst, CCPPFunction* pcSecond,
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Of two conversions of an argument of one rank, to the first function's
-// parameter and to the second's, the better: [over.ics.rank]
+// Of two conversions of an argument, of the ranks iFirst and iSecond, to the
+// first function's parameter and to the second's (NULL for one f(...)
+// takes), the better: the one of the better rank, or of one rank:
+// [over.ics.rank]
 //   - a braced list to a std::initializer_list (3.1);
 //   - of T* and const T*, or T& and const T&, the one without const (and
 //     of const and const volatile, the one without volatile), but an object
@@ -2810,19 +2874,55 @@ int CCPPOverloads::CompareObjects(CCPPFunction* pcFirst, CCPPFunction* pcSecond,
 // 1 if the first is better, -1 if the second is, 0 if neither.
 //
 //////////////////////////////////////////////////////////////////////////
-int CCPPOverloads::CompareArgument(CCPPFunction* pcFirst, CCPPFunction* pcSecond, size uiArgument, CCPPSyntax* pcArgument)
+int CCPPOverloads::CompareConversions(int iFirst, SCPP65Type* psFirst, int iSecond, SCPP65Type* psSecond, CCPPSyntax* pcArgument)
 {
-	if ((uiArgument >= pcFirst->mapsParameters.NumElements()) || (uiArgument >= pcSecond->mapsParameters.NumElements()))
+	if ((iFirst != iSecond) && !(psFirst && psSecond && IsSameByReference(iFirst, psFirst, iSecond, psSecond)))
 	{
-		return 0;
+		return (iFirst > iSecond) ? 1 : -1;
 	}
-	return CompareParameters(pcFirst->mapsParameters.GetPtr(uiArgument), pcSecond->mapsParameters.GetPtr(uiArgument), pcArgument);
+	return (psFirst && psSecond) ? CompareParameters(psFirst, psSecond, pcArgument) : 0;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// CompareArgument's comparison of an argument's conversions to the
+// Whether an argument is given to a T and to a reference to T, const or not,
+// each an exact match: neither is the better, const being told apart only
+// between two references.  [over.ics.ref] 1, [over.ics.rank] 3.2.6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::IsSameByReference(int iFirst, SCPP65Type* psFirst, int iSecond, SCPP65Type* psSecond)
+{
+	SCPP65Type*	psReference;
+	SCPP65Type*	psValue;
+	int			iReference;
+
+	if (psFirst->IsReference() == psSecond->IsReference())
+	{
+		return false;
+	}
+	psReference = psFirst->IsReference() ? psFirst : psSecond;
+	psValue = psFirst->IsReference() ? psSecond : psFirst;
+	iReference = psFirst->IsReference() ? iFirst : iSecond;
+	return ((psFirst->IsReference() ? iSecond : iFirst) == CPPCR_Exact) && ((iReference == CPPCR_Qualification) || (iReference == CPPCR_RvalueToConst)) && psReference->psBase->Unqualified()->Same(psValue->Unqualified());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of the function's parameter for the argument at uiArgument, or
+// NULL if f(...) takes it.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPOverloads::ParameterAt(CCPPFunction* pcFunction, size uiArgument)
+{
+	return (uiArgument < pcFunction->mapsParameters.NumElements()) ? pcFunction->mapsParameters.GetPtr(uiArgument) : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// CompareConversions's comparison of an argument's conversions to the
 // parameter types psFirst and psSecond, of one rank.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -3107,11 +3207,11 @@ void CCPPOverloads::AddCallTemplates(CCPPSymbol* pcSymbol, CArraySyntax* papcArg
 // CObjects::Get<M>(OIndex) and Get<M>(const char*) differ only in their
 // parameter's type, and of those the most specialised (MostSpecialised:
 // f(T*) before f(T) for a pointer).  Then the first whose const and volatile match the
-// object's (eObject) is chosen, or else the first.  pcCall is NULL to choose by the number
-// of arguments alone.
+// object's (eObject) is chosen, or else the first.  pcCall, the call or the expression that
+// calls, is NULL to choose by the number of arguments alone.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPTemplate* CCPPOverloads::ChooseTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments)
+CCPPTemplate* CCPPOverloads::ChooseTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CCPPSyntax* pcCall, CArraySyntax* papcArguments)
 {
 	CCPPCandidates				cTaken;
 	CArrayCPP65Types			apsParameters;
@@ -3190,6 +3290,30 @@ CCPPTemplate* CCPPOverloads::ChooseTemplate(CArrayCPPTemplates* papcCandidates, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The template of papcCandidates that takes the arguments of a call that
+// isn't written as one, an operator's or a constructor's (ChooseTemplate),
+// *pbAmbiguous if another takes them as well.  The call it may be found for,
+// which has its own (mbAmbiguousTemplate), isn't told.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplate* CCPPOverloads::BestTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool* pbAmbiguous)
+{
+	CArraySyntax	apcNone;
+	CCPPTemplate*	pcTemplate;
+	bool			bAmbiguousTemplate;
+
+	bAmbiguousTemplate = mbAmbiguousTemplate;
+	apcNone.Init();
+	pcTemplate = ChooseTemplate(papcCandidates, eObject, papcExplicit, pcNode, papcArguments ? papcArguments : &apcNone);
+	apcNone.Kill();
+	*pbAmbiguous = mbAmbiguousTemplate;
+	mbAmbiguousTemplate = bAmbiguousTemplate;
+	return pcTemplate;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Keeps only the templates no other is more specialised than, as a call
 // whose arguments they take equally well uses the most specialised.
 // [temp.func.order], [over.match.best] 1.6
@@ -3241,7 +3365,8 @@ void CCPPOverloads::MostSpecialised(CArrayCPPTemplates* papcTemplates, size uiAr
 // parameters deduces no parameter of pcSecond's that isn't one (f(T)
 // before f(T...)).  Of two references deduced from each other, an lvalue
 // reference is the more specialised, then the more const or volatile one
-// (f(const T&) before f(T&)).  [temp.deduct.partial] 8, 9
+// (f(const T&) before f(T&)).  Conversion functions are compared by the
+// types they convert to.  [temp.deduct.partial] 3, 8, 9
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPOverloads::AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pcSecond, size uiArguments, CCPPSyntax* pcNode)
@@ -3259,7 +3384,9 @@ bool CCPPOverloads::AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pc
 	bool					bResult;
 	bool					bFirstPack;
 	bool					bSecondPack;
+	CCPPSyntaxTypeId*		pcConversion;
 
+	pcConversion = ConversionType(pcSecond);
 	mpcDiagnostics->BeginTrial();
 	apsFirst.Init();
 	apsSecond.Init();
@@ -3276,7 +3403,14 @@ bool CCPPOverloads::AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pc
 			apsDeduce.Add(apsFirst.GetPtr(i)->WithoutReference()->Unqualified());
 		}
 		cDeduction.Init(mpcUnit, pcSecond);
-		cDeduction.Deduce(&apsDeduce, NULL);
+		if (pcConversion)
+		{
+			cDeduction.DeduceConversion(pcConversion, apsDeduce.GetPtr(0));
+		}
+		else
+		{
+			cDeduction.Deduce(&apsDeduce, NULL);
+		}
 		apsDeduce.Kill();
 		pcBindings = mpcUnit->GetArgumentBinder()->BindArguments(pcSecond, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
 		cDeduction.Kill();
@@ -3346,15 +3480,32 @@ bool CCPPOverloads::HasPackAt(CCPPTemplate* pcTemplate, size uiIndex, size uiArg
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The type a conversion function template converts to, as it is written, or
+// NULL for any other template.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxTypeId* CCPPOverloads::ConversionType(CCPPTemplate* pcTemplate)
+{
+	CCPPSyntaxDeclarator*	pcDeclarator;
+
+	pcDeclarator = pcTemplate->FunctionDeclarator();
+	return (pcDeclarator && pcDeclarator->GetName() && (pcDeclarator->GetName()->GetLast()->meKind == CPPNC_Conversion)) ? pcDeclarator->GetName()->GetLast()->mpcType : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The types of a function template's first uiArguments parameters with
-// its template parameters bound as pcBindings says.  False if one can't be
-// worked out (a pack is the end of them).
+// its template parameters bound as pcBindings says, or the type a conversion
+// function converts to.  False if one can't be worked out (a pack is the end
+// of them).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPOverloads::TemplateParameterTypes(CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcBindings, size uiArguments, CArrayCPP65Types* papsTypes)
 {
 	CCPPSyntaxFunctionSuffix*	pcSuffix;
 	CCPPSyntaxParameter*		pcParameter;
+	CCPPSyntaxTypeId*			pcConversion;
 	SCPP65Type*					psType;
 	size						i;
 	bool						bResult;
@@ -3367,6 +3518,16 @@ bool CCPPOverloads::TemplateParameterTypes(CCPPTemplate* pcTemplate, CCPPTemplat
 	pcBindings->mpcOuter = mpcUnit->GetContext()->GetBindings();
 	mpcUnit->GetContext()->EnterBindings(pcBindings);
 	bResult = true;
+	pcConversion = ConversionType(pcTemplate);
+	if (pcConversion)
+	{
+		psType = mpcUnit->GetDeclarators()->GetType(pcConversion->mpcSpecifiers, pcConversion->mpcDeclarator, pcConversion);
+		bResult = psType != NULL;
+		if (bResult)
+		{
+			papsTypes->Add(psType);
+		}
+	}
 	for (i = 0; bResult && (i < uiArguments) && (i < pcSuffix->macpParameters.NumElements()); i++)
 	{
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);

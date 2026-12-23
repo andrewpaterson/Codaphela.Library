@@ -827,7 +827,9 @@ classes of one name in two namespaces stay two
 
 <!-- tests TempFunctionPartialOrdering TempFunctionPartialOrderingVariadic
 TempFunctionOrderingAmbiguousRefused PartialOrdering TestCPP65GeneratorTemplateOverloads
-TempFunctionPartialOrderingTemplateTemplate -->
+TempFunctionPartialOrderingTemplateTemplate TempOrderConstructors TempOrderConversions
+TempOrderOperators TempOrderOperatorAmbiguousRefused TempOrderConstructorAmbiguousRefused
+TempOrderValueAndReference -->
 
 When two function templates' instances fit a call equally well, the more specialised template is
 chosen ([temp.func.order] p2, [over.match.best] p1).  A template is at least as specialised as
@@ -851,6 +853,24 @@ templates whose parameters are pointers to member functions of different shapes,
 
 When neither is more specialised the call is ambiguous and refused: `F(1, 1)` with `F(T, int)`
 and `F(int, T)` `#!case TempFunctionOrderingAmbiguousRefused`.
+
+Templates that no written call names are chosen in the same way ([`CCPPOverloads::BestTemplate`]):
+
+- a constructor's: of `A(T)` and `A(T*)` a pointer takes the second, and of `A(U)` and
+  `A(const A<U>&)` an object of another instance does `#!case TempOrderConstructors`;
+- a conversion function's, by the types they convert to ([temp.deduct.partial] p3): of `operator T`
+  and `operator T*`, the second gives a pointer `#!case TempOrderConversions`;
+- an operator's, a member or not: of `operator*(T, S)` and `operator*(T*, S)` a pointer takes the
+  second `#!case TempOrderOperators`.
+
+The one chosen is then a candidate beside the functions that aren't templates, which are preferred
+only where they take the operands as well.  Two templates that take them as well, neither more
+specialised, are ambiguous (`#!case TempOrderOperatorAmbiguousRefused`,
+`#!case TempOrderConstructorAmbiguousRefused`).
+
+An object is taken as well by a parameter that is a value as by one that is a `const` reference
+([Overloading](overloading.md#ranking-within-a-rank)), so of `f(U)` and `f(const W<U>&)` a `W<int>`
+calls the second `#!case TempOrderValueAndReference`.
 
 ## Alias templates
 
@@ -1651,8 +1671,6 @@ It refuses these, which C++14 takes:
 - Two function templates whose non-type parameters differ only in type,
   `template<int (*F)(int)> int Call()` and `template<long (*F)(long)> int Call()`: "The function
   template is defined twice" ([temp.over.link] p6).
-- Conversion function templates to `T` and to `T*` in one class, where a pointer is wanted
-  ([temp.func.order] p2).
 - The address of an overloaded function template with its arguments written, `f<char>` with `f(T)`
   and `f(T*)`, converted to a type only one of its instances has ([over.over] p2).
 - An explicit instantiation of a member template of a class that isn't a template,
@@ -1670,10 +1688,6 @@ It refuses these, which C++14 takes:
 
 It gives a wrong answer here:
 
-- Overloaded constructor templates and operator templates aren't partially ordered
-  ([temp.func.order] p2): of `A(T)` and `A(T*)`, or `operator*(T, S)` and `operator*(T*, S)`, the
-  first declared that takes the arguments is called, and a function that isn't a template is
-  preferred to an operator template that fits better.
 - A static constant member named through an object, `a.k` or `p->k`, is read from memory: it needs its
   definition, and it isn't a constant expression ([expr.const] p2).
 - A using-declaration of a name that the base it names hasn't, `using A::nothing;`, is taken

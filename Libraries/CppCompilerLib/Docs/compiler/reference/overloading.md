@@ -237,10 +237,10 @@ called, on both processors (`#!case TestCPP65GeneratorMemberTemplateCallsPlainOv
 
 The compiler first chooses one template's instance from the templates of the name, by how well each
 takes the arguments and then by which is more specialised, and puts that instance beside the
-functions that aren't templates.  For calls of named functions this chooses as C++14 does: with
-`F(T, int)`, `F(int, T)` and `F(int, int)`, `F(1, 1)` calls `F(int, int)`, though the two templates
-are ambiguous with each other (tried).  For operators it doesn't
-([Operators in expressions](#operators-in-expressions)).
+functions that aren't templates.  This chooses as C++14 does: with `F(T, int)`, `F(int, T)` and
+`F(int, int)`, `F(1, 1)` calls `F(int, int)`, though the two templates are ambiguous with each other
+(tried).  Constructors, conversion functions and operators are chosen so too
+([Templates](templates.md#partial-ordering)).
 
 ### Calls of objects
 
@@ -319,7 +319,7 @@ the namespaces around it, to the first that has the operator
   one declared after the expression; and the operands' namespaces are looked in whatever is found
   `#!case OverOperatorNotHidden`.
 
-The compiler differs from this in four ways ([`CCPPBinder::BindOperator`]):
+The compiler differs from this in three ways ([`CCPPBinder::BindOperator`]):
 
 - It looks at the built-in operators only when no operator function takes the operands, so an
   operator function is chosen, with a warning, where C++14 finds it ambiguous with a built-in
@@ -328,13 +328,6 @@ The compiler differs from this in four ways ([`CCPPBinder::BindOperator`]):
   ([Operators](operators.md#operands-of-class-type)).
 - Unary `&` calls only a member `operator&`; an `operator&(const S&)` that isn't a member is never
   called, and `&s` is the built-in address (tried: `S* p = &s;` is accepted, `int r = &s;` refused).
-- Operator function templates aren't compared: an operator function that isn't a template and
-  takes the operands is chosen before any template's instance, and of the templates the first
-  declared whose instance takes the operands.  With `operator+(S, long)` and
-  `template<class T> operator+(S, T)`, `s + 1` calls the first, where C++14 calls the template's
-  instance, an exact match; with `template<class T> operator+(S, T)` declared before
-  `template<class T> operator+(S, T*)`, `s + &i` calls the first, where C++14 calls the more
-  specialised second (tried; g++ gives the C++14 answers).
 
 ### Initialisation by constructor
 
@@ -554,7 +547,9 @@ and `S*` `#!case NullPointerArgument`.  With `f(int*)` and `f(int)`, `f(nullptr)
 
 <!-- tests OverRankReferenceBindings RvalueOverload ConstReferenceAndRvalueOverload
 ConstPointerOverload TestCPPOverloadsQualifiers TestCPP65IRConstOverloads
-OverRankLiteralByValueBindsRvalue OverRankPointerConversions OverRankFunctionLvalueReference -->
+OverRankLiteralByValueBindsRvalue OverRankPointerConversions OverRankFunctionLvalueReference
+OverValueAndReferenceOtherArgument OverValueAndReferenceRefused
+OverValueAndReferenceScalarRefused -->
 
 Two standard conversion sequences of the same rank are still told apart ([over.ics.rank] p3, p4).
 `S1` is better than `S2` when:
@@ -582,6 +577,12 @@ These cases show the rules for integers and pointers:
 - `f(int&)` and `f(int&&)` are called for an lvalue and an rvalue `#!case RvalueOverload`, and so
   are `f(const int&)` and `f(int&&)` `#!case ConstReferenceAndRvalueOverload`.
 - `f(&a)` and `f(&b)` choose `f(int*)` and `f(const int*)` `#!case ConstPointerOverload`.
+
+A parameter that is a value and one that is a reference take the same argument equally well, as the
+reference binds without a conversion ([over.ics.ref] p1) and `const` counts only between two
+references: `f(S)` and `f(const S&)` are ambiguous for an `S` unless another argument decides
+(`#!case OverValueAndReferenceRefused`, `#!case OverValueAndReferenceScalarRefused`,
+`#!case OverValueAndReferenceOtherArgument`, [`CCPPOverloads::IsSameByReference`]).
 
 A class's prvalue calls `F(const S&)` over `F(S&)`, while a named `S` calls `F(S&)`
 `#!case TestCPPOverloadsQualifiers`.  The prvalue may be made by a call, `F(Make())`, or by a
@@ -1105,9 +1106,6 @@ And it chooses another function here:
 - An overloaded `&&` or `||` of a class that also converts to `bool` isn't called: the operands are
   converted and the built-in operator done ([Operators](operators.md#operands-of-class-type)).
 - An `operator&` that isn't a member is never called; `&s` is the built-in address
-  ([Operators in expressions](#operators-in-expressions)).
-- Operator function templates: a non-template operator function that takes the operands is chosen
-  over a template's better instance, and the first template declared over a more specialised one
   ([Operators in expressions](#operators-in-expressions)).
 - An enumeration with a fixed underlying type calls `f(int)` over `f(short)` for `enum E : short`
   ([Ranking within a rank](#ranking-within-a-rank)).
