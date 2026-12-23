@@ -303,13 +303,13 @@ It has these faults:
 - This is a bug: it doesn't check that the new path's directory was found.  If it wasn't, the new entry is
   written from a parent entry that was never filled in.
 - This is a bug: a new name with no backslash in it loses its first character.
-- The two paths are cut into buffers of 256 bytes with no check of their lengths.
 - It doesn't know which files are open: an open file keeps writing its size and dates into the original entry's
   place.
 
 - `szOriginalFilename`: the path of the file or directory as it is.
 - `szNewFilename`: the path it is to have.
-- Returns: [`FAT_SUCCESS`]; [`FAT_FILENAME_ALREADY_EXISTS`] if something has the new path;
+- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] if either path is empty or longer than [`FAT_MAX_PATH`];
+  [`FAT_FILENAME_ALREADY_EXISTS`] if something has the new path;
   [`FAT_FILE_NOT_FOUND`] if nothing has the original; otherwise what writing the entries returned.
 
 ### [`CFatVolume::Delete`]
@@ -318,10 +318,11 @@ Deletes the file szFilename: frees its chain of clusters (FreeChain), marks its 
 (DeleteLongNameEntries) and then its short name's entry.  The clusters' contents are left as they are.
 
 It doesn't know which files are open: a file open on the entry keeps its clusters, which are now free, and one
-opened to write copies its entry back over the deleted one when it is flushed or closed.  Nothing checks the
-path's length against the 260 bytes its directory part is copied into.
+opened to write copies its entry back over the deleted one when it is flushed or closed.  A file whose
+path is longer than [`FAT_MAX_PATH`], as one in a directory renamed to a longer name can be, can't be deleted by it.
 
-- Returns: [`FAT_SUCCESS`]; [`FAT_FILE_NOT_FOUND`]; [`FAT_NOT_A_FILE`] for a directory; otherwise what reading or
+- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] for a path that is empty or longer than [`FAT_MAX_PATH`];
+  [`FAT_FILE_NOT_FOUND`]; [`FAT_NOT_A_FILE`] for a directory; otherwise what reading or
   writing the FAT and the directory returned.
 
 ### [`CFatVolume::RemoveDirectory`]
@@ -333,7 +334,8 @@ entries as a file's.
 This is a bug: the listing passes over read-only, hidden and system entries, so a directory that holds only such
 files is removed, and their clusters stay taken with no entry that names them.
 
-- Returns: [`FAT_SUCCESS`]; [`FAT_DIRECTORY_DOES_NOT_EXIST`]; [`FAT_NOT_A_DIRECTORY`] for a file and for the root;
+- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] for a path that is empty or longer than [`FAT_MAX_PATH`];
+  [`FAT_DIRECTORY_DOES_NOT_EXIST`]; [`FAT_NOT_A_DIRECTORY`] for a file and for the root;
   [`FAT_DIRECTORY_NOT_EMPTY`]; otherwise what the listing or Delete returned.
 
 ### [`CFatVolume::AllocateClusters`]
@@ -422,10 +424,9 @@ It has two faults:
   directory.  `\EMPTY.TXT\X.TXT` so finds the root's `X.TXT`, and a file or directory made at such a path is made
   in the root.
 
-- `szPath`: the path; its first backslash can be left out.  A part of exactly 261 characters is copied with its
-  ending 0 into 261 bytes, one byte past them; nothing here checks the path's length.
+- `szPath`: the path; its first backslash can be left out.  Nothing here checks the length of the whole path.
 - `psEntry`: filled in with the entry.
-- Returns: [`FAT_SUCCESS`], found or not; [`FAT_INVALID_FILENAME`] for a part of more than 261 characters or one
+- Returns: [`FAT_SUCCESS`], found or not; [`FAT_INVALID_FILENAME`] for a part longer than [`FAT_MAX_PATH`] or one
   FAT doesn't take; [`FAT_NOT_A_DIRECTORY`] if a part before the last is a file with contents; otherwise what
   reading the directory returned.
 

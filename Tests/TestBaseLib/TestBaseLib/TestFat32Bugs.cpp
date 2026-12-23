@@ -1001,6 +1001,136 @@ void TestFatBugAppendToFullCluster(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A path of uiLength characters into szPath: one name of the letter A after the backslash.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FatBugLongPath(char* szPath, size uiLength)
+{
+	szPath[0] = '\\';
+	memset(&szPath[1], 'A', uiLength - 1);
+	szPath[uiLength] = '\0';
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// CFatFile with the room it has for a name seen.
+//
+//////////////////////////////////////////////////////////////////////////
+class CFatBugFile : public CFatFile
+{
+public:
+	size			NameSize(void) { return sizeof(mszName); }
+	const char*		Name(void) { return mszName; }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Paths longer than FAT_MAX_PATH are refused and nothing is changed; one as long as it can be is taken.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatPathLengths(void)
+{
+	CFatTestDrive		cDrive;
+	CFatVolume			cVolume;
+	SFatDirectoryEntry	sEntry;
+	char				szPath[402];
+	char				szLongest[FAT_MAX_PATH + 1];
+	uint8				auiData[100];
+	size				uiLength;
+
+	FatBugVolume(&cDrive, &cVolume, 1);
+	FatBugFill(auiData, 100, 15);
+	FatBugCreate(&cVolume, "\\Short.txt", auiData, 100);
+
+	for (uiLength = FAT_MAX_PATH + 1; uiLength <= 401; uiLength += 20)
+	{
+		FatBugLongPath(szPath, uiLength);
+		AssertInt(FAT_INVALID_FILENAME, cVolume.Rename("\\Short.txt", szPath));
+		AssertInt(FAT_INVALID_FILENAME, cVolume.Rename(szPath, "\\Other.txt"));
+		AssertInt(FAT_INVALID_FILENAME, cVolume.Delete(szPath));
+
+		//A long directory part, which is what is copied.
+		szPath[uiLength - 2] = '\\';
+		AssertInt(FAT_INVALID_FILENAME, cVolume.Rename("\\Short.txt", szPath));
+		AssertInt(FAT_INVALID_FILENAME, cVolume.Rename(szPath, "\\Other.txt"));
+		AssertInt(FAT_INVALID_FILENAME, cVolume.Delete(szPath));
+	}
+	FatBugCheckFile(&cVolume, "\\Short.txt", auiData, 100);
+
+	//A directory with a name of 240 characters and a file in it: a path of FAT_MAX_PATH.
+	FatBugLongPath(szLongest, 241);
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory(szLongest));
+	szLongest[241] = '\\';
+	memset(&szLongest[242], 'B', FAT_MAX_PATH - 242);
+	szLongest[FAT_MAX_PATH] = '\0';
+	AssertInt(FAT_SUCCESS, cVolume.Rename("\\Short.txt", szLongest));
+	FatBugCheckFile(&cVolume, szLongest, auiData, 100);
+	AssertInt(FAT_SUCCESS, cVolume.Rename(szLongest, "\\Short.txt"));
+	FatBugCheckFile(&cVolume, "\\Short.txt", auiData, 100);
+	AssertInt(FAT_SUCCESS, cVolume.Rename("\\Short.txt", szLongest));
+	AssertInt(FAT_SUCCESS, cVolume.Delete(szLongest));
+	AssertInt(FAT_FILE_NOT_FOUND, cVolume.Delete(szLongest));
+
+	//Renaming a directory can make what is in it too long to name: it is refused and stays a directory.
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Outer"));
+	memcpy(szPath, "\\Outer\\", 7);
+	memset(&szPath[7], 'C', 100);
+	szPath[107] = '\0';
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory(szPath));
+	FatBugLongPath(szLongest, 200);
+	AssertInt(FAT_SUCCESS, cVolume.Rename("\\Outer", szLongest));
+	FatBugLongPath(szPath, 200);
+	szPath[200] = '\\';
+	memset(&szPath[201], 'C', 100);
+	szPath[301] = '\0';
+	AssertInt(FAT_INVALID_FILENAME, cVolume.RemoveDirectory(szPath));
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry(szPath, &sEntry));
+	AssertTrue((sEntry.uiAttributes & FAT_ATTR_DIRECTORY) != 0);
+
+	//A part of a path is copied with its end into FAT_MAX_PATH + 1 characters.
+	FatBugLongPath(szPath, FAT_MAX_PATH + 1);
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry(szPath, &sEntry));
+	AssertInt('\0', sEntry.szName[0]);
+	FatBugLongPath(szPath, FAT_MAX_PATH + 2);
+	AssertInt(FAT_INVALID_FILENAME, cVolume.GetFileEntry(szPath, &sEntry));
+	FatBugLongPath(szPath, FAT_MAX_PATH + 3);
+	AssertInt(FAT_INVALID_FILENAME, cVolume.GetFileEntry(szPath, &sEntry));
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file made with the longest name, which the file keeps with its end.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatLongestNameKept(void)
+{
+	CFatTestDrive	cDrive;
+	CFatVolume		cVolume;
+	CFatBugFile		cFile;
+	char			szPath[FAT_MAX_FILENAME + 2];
+	uint8			auiData[10];
+
+	FatBugVolume(&cDrive, &cVolume, 1);
+	FatBugFill(auiData, 10, 16);
+	FatBugLongPath(szPath, FAT_MAX_FILENAME + 1);
+
+	cFile.Init(&cVolume);
+	AssertTrue(cFile.NameSize() >= FAT_MAX_FILENAME + 1);
+	AssertInt(FAT_SUCCESS, cFile.Open(szPath, FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_WRITE));
+	AssertString(&szPath[1], cFile.Name());
+	AssertInt(FAT_SUCCESS, cFile.Write(auiData, 10));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	FatBugCheckFile(&cVolume, szPath, auiData, 10);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFat32Bugs(void)
@@ -1028,6 +1158,8 @@ void TestFat32Bugs(void)
 	TestFatEncodeDateTime();
 	TestFatMountSectorSizePowerOfTwo();
 	TestFatBugLongNameSequenceTooHigh();
+	TestFatPathLengths();
+	TestFatLongestNameKept();
 
 	TestStatistics();
 	TypeConverterKill();

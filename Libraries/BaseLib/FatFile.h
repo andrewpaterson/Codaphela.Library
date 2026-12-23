@@ -27,7 +27,7 @@ protected:
 	SFatFile			msFile;
 	CFatVolume*			mpcVolume;
 	CFatClusterCache	mcCache;
-	char				mszName[FAT_MAX_FILENAME];
+	char				mszName[FAT_MAX_FILENAME + 1];
 	uint8*				mpuiCache;			//SetCache's, or NULL.
 
 public:

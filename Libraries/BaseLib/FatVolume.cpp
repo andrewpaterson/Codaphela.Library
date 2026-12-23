@@ -2135,6 +2135,17 @@ EFatCode CFatVolume::CreateFakeRootEntry(SFatDirectoryEntry* psEntry) noexcept
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the path fits the buffers that paths are cut up in.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsPathLengthValid(const char* szPath) noexcept
+{
+	return !StrEmpty(szPath) && (strlen(szPath) <= FAT_MAX_PATH);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 const char* FindNextPathItem(const char* szPath, char* szCurrentLevelPath)
@@ -2148,7 +2159,7 @@ const char* FindNextPathItem(const char* szPath, char* szCurrentLevelPath)
 	uint16 uiCount = 0;
 	while (*szPath != '\0' && *szPath != '\\')
 	{
-		if (uiCount++ > FAT_MAX_PATH)
+		if (uiCount++ >= FAT_MAX_PATH)
 		{
 			return NULL;
 		}
@@ -2982,7 +2993,7 @@ EFatCode CFatVolume::CreateDirectory(const char* szDirectory) noexcept
 	EFatCode			eResult;
 	SFatDirectoryEntry	sEntry;
 
-	if (StrEmpty(szDirectory) || strlen(szDirectory) > FAT_MAX_PATH)
+	if (!IsPathLengthValid(szDirectory))
 	{
 		return FAT_INVALID_FILENAME;
 	}
@@ -3201,10 +3212,15 @@ EFatCode CFatVolume::Delete(const char* szFilename) noexcept
 	EFatCode			eResult;
 	uint32				uiFirstCluster;
 	SFatDirectoryEntry	sEntry;
-	char				szPathPart[FAT_MAX_PATH];
+	char				szPathPart[FAT_MAX_PATH + 1];
 	const char*			szNamePart;
 	uint8				uiChecksum;
 	SFatCache			sBuffer;
+
+	if (!IsPathLengthValid(szFilename))
+	{
+		return FAT_INVALID_FILENAME;
+	}
 
 	eResult = GetFileEntry(szFilename, &sEntry);
 	RETURN_ON_FAT_FAILURE(eResult);
@@ -3274,14 +3290,19 @@ EFatCode CFatVolume::Rename(const char* szOriginalFilename, const char* szNewFil
 {
 	EFatCode			eResult;
 	uint32				uiEntryCluster;
-	char				szNewParent[256];
+	char				szNewParent[FAT_MAX_PATH + 1];
 	const char*			szOriginalFilenamePart;
 	SFatDirectoryEntry	sOriginalEntry;
 	SFatDirectoryEntry	sNewEntry;
 	uint8				uiChecksum = 0;
-	char				szOriginalParent[256];
+	char				szOriginalParent[FAT_MAX_PATH + 1];
 	const char*			szNewFilenamePart;
 	SFatCache			sBuffer;
+
+	if (!IsPathLengthValid(szOriginalFilename) || !IsPathLengthValid(szNewFilename))
+	{
+		return FAT_INVALID_FILENAME;
+	}
 
 	ParsePathAndFilename(szOriginalFilename, szOriginalParent, &szOriginalFilenamePart);
 	ParsePathAndFilename(szNewFilename, szNewParent, &szNewFilenamePart);
@@ -3379,6 +3400,11 @@ EFatCode CFatVolume::RemoveDirectory(const char* szDirectory) noexcept
 	EFatCode				eResult;
 	bool					bEmpty;
 	const char*				szName;
+
+	if (!IsPathLengthValid(szDirectory))
+	{
+		return FAT_INVALID_FILENAME;
+	}
 
 	eResult = GetFileEntry(szDirectory, &sEntry);
 	if (eResult != FAT_SUCCESS)

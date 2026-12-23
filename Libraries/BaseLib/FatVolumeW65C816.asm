@@ -3309,7 +3309,7 @@ NextPathItemCopy:
 		beq NextPathItemEnd
 		cmp '\\'
 		beq NextPathItemEnd
-		cpy FAT_MAX_PATH + 1
+		cpy FAT_MAX_PATH
 		bcs NextPathItemLong
 		sta [[D + GE_LEVEL]:24 + Y]
 		iny

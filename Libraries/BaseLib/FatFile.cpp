@@ -91,7 +91,7 @@ EFatCode CFatFile::Open(const char* szFilename, uint8 uiAccessFlags) noexcept
 {
 	EFatCode			eResult;
 
-	memset(mszName, 0, FAT_MAX_FILENAME);
+	memset(mszName, 0, sizeof(mszName));
 	mcCache.Init(mpcVolume->GetFileDrive(), mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache);
 
 	if (szFilename == 0 || strlen(szFilename) > FAT_MAX_PATH)

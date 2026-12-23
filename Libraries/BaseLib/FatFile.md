@@ -140,9 +140,6 @@ With a path, it clears the name it keeps, looks the path up ([`CFatVolume::GetFi
 With an entry (psEntry, as a listing or [`CFatVolume::GetFileEntry`] filled it in), it opens that entry and doesn't
 read the volume's directories at all.  The entry is copied.
 
-This is a bug: making a file whose name is 255 characters copies the name and its ending 0 into the 255 bytes of
-the name kept, one byte past them.
-
 - `szFilename`: the file's path on the volume, its parts separated by backslashes, starting with one.
 - `uiAccessFlags`: the access flags.
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] for no path, one longer than [`FAT_MAX_PATH`], or one to make

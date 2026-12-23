@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A1, A3, A4, A5, A8 and A12 fixed; stage 1 (security) being built
-Next: stage 1: A6, A7, A9, A10, A11, D18, in that order
+Status: in progress 2026-12-23 — A1, A3 to A6, A8 and A12 fixed; stage 1 (security) being built
+Next: stage 1: A7, A9, A10, A11, D18, in that order
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -90,8 +90,9 @@ A. Security: memory overrun by a file, a name or a path
   CSetBlock, the trees, the linked lists, CChars, CCharsImmutable, CMemoryFreeListParams and the memory, free list and
   scratch pad allocators: trusted counts and sizes in a file [test].  A read that fails now leaves nothing allocated,
   and CMallocators::Read no longer leaks the allocator it made.
-- A6 CFatVolume::Rename and Delete: paths copied into 256 and 260 bytes unchecked [read].  Fix: return an error for a
-  longer path.  Also the one-byte overruns at 261 and 255 characters, in the assembly too.
+- A6 Done.  CFatVolume::Rename and Delete copied paths into 256 and 260 bytes unchecked, over the stack [test].  They
+  and RemoveDirectory refuse a path that is empty or longer than FAT_MAX_PATH.  A path's part of 261 characters and a
+  made file's name of 255 no longer overrun by a byte [test], in the assembly too.
 - A7 CFatVolume::CreateDirectory: a path with no backslash is read before its start [read].  Fix: stop at the start.
   ParsePathAndFilename drops the first character of such a name, and gets the same fix.
 - A8 Done (844497d2e).  CIndexTreeFile::ParentPut and CIndexTreeWriter: kept a data size in 8 bits, so 256 bytes or

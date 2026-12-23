@@ -416,10 +416,6 @@ Read from the code, not tested:
   mounted either.
 - [`PrintInterestingFATClusters`] never shows the last sector of the FAT.  It prints a sector when it reaches the
   next.
-- [`CFatVolume::Rename`] copies each path's directory into 256 bytes on the stack, and [`CFatVolume::Delete`]
-  into 260, without looking at the path's length.  A longer path writes past them.  A path part of exactly 261
-  characters overruns [`CFatVolume::GetFileEntry`]'s buffer by a byte, and a created name of 255 characters
-  [`CFatFile`]'s name by a byte.  Paths reach these from the programs that use the volume.
 - [`CFatVolume::CreateDirectory`] looks back from the path's end for a backslash and doesn't stop at its start, so
   a path with no backslash in it is read before its first character.
 - [`CFatClusterCache::Read`] doesn't look at whether the drive read its sectors, so a read that failed returns what
