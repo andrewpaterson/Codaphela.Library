@@ -1,0 +1,139 @@
+## [`CMarkupDoc`]
+
+A markup document: its root tag, its comments and its references.  It is what one parsed text becomes.  A [`CMarkup`]
+has one for the text it was made for, and one more for the file of each external entity an XML file declares, each
+reached through its [`CMarkupSubDoc`].
+
+Besides the root tag it keeps what XML has outside the elements:
+
+- the comments before the root element, so that a program writing the file again can keep them;
+- the references to entities found in the text (`&name;`), which are joined to what they stand for after the parse, by
+  FixReferences;
+- the substitutes its DOCTYPE declared, which it kills with itself.
+
+A JSON or YAML document uses only the root tag.
+
+The document is allocated from the markup's memory and takes its tags from there too.  A parser builds it with
+AppendTag, giving the tag it is inside, and a NULL for the first tag, which becomes the root.
+
+### [`CMarkupDoc::mpcRootTag`]
+
+The root tag, or NULL until SetRootTag has made it.  A document that failed to parse can have a root tag with part of
+the tree under it.
+
+### [`CMarkupDoc::macRefs`]
+
+The references to entities in this document, in the order the parser met them ([`CMarkupTag::AppendNamedReference`]
+adds each).  FixReferences walks it.  It isn't updated when a reference is replaced: after FixReferences its pointers
+are to freed named references, and nothing may read them.
+
+### [`CMarkupDoc::macSubstitutes`]
+
+The substitutes this document's DOCTYPE declared, each holding one count of its substitute
+([`CMarkupSubstitute::AddRef`]).  Kill kills them.  Finding a substitute by name doesn't use this list: the markup's
+lists are searched ([`CMarkup::GetSubstitute`]), so a name declared in any file of the tree serves every file.
+
+### [`CMarkupDoc::mpcMarkup`]
+
+The markup the document belongs to, which it allocates from.  Kill sets it to NULL.
+
+### [`CMarkupDoc::maszComments`]
+
+The text of each comment before the root element, without its `<!--` and `-->`, in the file's order.  The XML parser
+adds them; comments inside elements and after the root aren't kept.
+
+### [`CMarkupDoc::Init`]
+
+Initialises an empty document of pcMarkup: no root tag, no references, substitutes or comments.
+
+### [`CMarkupDoc::Kill`]
+
+Kills the root tag, which kills the tree under it, then kills each substitute the document declared, and frees the
+comments and the lists.  It frees no node's memory: that is the markup's, freed when the markup is killed.
+
+A substitute is killed here whatever its count.  The references of this document that held it have let go by then,
+since the root tag is killed first.
+
+### [`CMarkupDoc::GetRootTag`]
+
+Returns the root tag, or NULL if there is none.
+
+### [`CMarkupDoc::SetRootTag`]
+
+Allocates the root tag, initialises it with the name szTagName and no parent, and keeps it.  It does nothing if the
+document has a root tag.
+
+- Returns: the new tag, or NULL if there was one already.
+
+### [`CMarkupDoc::AppendTag`]
+
+Makes a tag named szTagName as the last child of pcCurrent, or as the document's root tag if pcCurrent is NULL, and
+sets the line and column it was read from.  The parsers make every tag with it, passing the tag they are inside.
+
+With a NULL pcCurrent when the document has a root tag already, SetRootTag returns NULL and the function then sets the
+line of a NULL tag: a crash.  A parser can't reach that while it keeps to one root (read from the code).
+
+- `iLine`: the line of the text the tag starts on, from 0.
+- `iColumn`: its column, from 0.
+- Returns: the new tag.
+
+### [`CMarkupDoc::Is`]
+
+Whether the root tag's name is szName.  False with no root tag.  A reference to a document is matched by name with it
+([`CMarkupRefDoc::Is`]).
+
+### [`CMarkupDoc::AddReference`]
+
+Adds pcRef to the references FixReferences will join.  [`CMarkupTag::AppendNamedReference`] calls it.
+
+### [`CMarkupDoc::FixReferences`]
+
+Joins each named reference in the document to what its name stands for.  For each it finds the substitute of that name
+in the markup ([`CMarkup::GetSubstitute`]), allocates a [`CMarkupRefText`] or a [`CMarkupRefDoc`] that holds the
+substitute, swaps it into the reference's place among its parent's children, then kills the named reference and frees
+its memory.  After it [`CMarkupTag::GetText`] and [`CMarkupTag::GetTag`] read through the references as if the
+entity's text or root tag were there.
+
+[`CXMLFile::Read`] calls it once, on the main document, after every entity's file has been read.  It isn't called for
+the documents of the entities' files, so a reference inside an included file stays a named reference and reads as
+nothing (tested).
+
+It is to be called once.  The freed named references stay in macRefs, and a second call reads them: a use of freed
+memory.  This is a bug waiting on a second caller, read from the code.
+
+- Returns: true; false at the first name with no substitute, with the references before it joined and the rest left.
+
+### [`CMarkupDoc::AddSubstitute`]
+
+Adds pcSubstitute to the substitutes the document declared and counts the document as a holder of it.  [`CXMLFile`]
+calls it for each entity of a DOCTYPE.
+
+### [`CMarkupDoc::GetMarkup`]
+
+Returns the markup the document belongs to.
+
+### [`CMarkupDoc::AddComment`]
+
+Adds a copy of the first uiLength bytes of szText to the comments.  [`CXMLParser::ParseComment`] calls it with the
+text between a comment's `<!--` and `-->`.
+
+### [`CMarkupDoc::NumComments`]
+
+How many comments were kept.
+
+### [`CMarkupDoc::GetComment`]
+
+Returns the text of the comment at uiIndex, from 0, zero terminated.
+
+### [`CMarkupDoc::Print`]
+
+Appends the document to psz as text: the root tag and everything under it ([`CMarkupTag::Print`]), or the line `No
+root element!` if there is none.  Print(psz) starts at depth 0 and line 0.  The comments aren't printed.
+
+- `iDepth`: how many levels to indent, two spaces each.
+- `iLine`: the line psz has reached.
+- Returns: the line psz has reached after it.
+
+### [`CMarkupDoc::Dump`]
+
+Prints the document as Print writes it.  Nothing calls it: it is for debugging.

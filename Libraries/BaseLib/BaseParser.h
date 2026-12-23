@@ -6,6 +6,8 @@
 
 
 class CMarkupTag;
+//What the XML, JSON and YAML parsers share: the text, the tag and the errors.
+//Design page: Docs/libraries/baselib/parsers-and-markup.md
 class CBaseParser
 {
 protected:

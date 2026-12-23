@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 typedef void	(*ConversionFunc)		(void* pvDest, void* pvSource);
 
 
+//Converts a value of one primitive type to another's by scaling its range.
 //Design page: Docs/libraries/baselib/types.md
 class CTypeConverter
 {

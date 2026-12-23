@@ -30,6 +30,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MarkupReference.h"
 
 
+//Owns a markup tree: its memory, its document and its substitutes.
 //Design page: Docs/libraries/baselib/parsers-and-markup.md
 class CMarkup
 {

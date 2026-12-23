@@ -148,6 +148,23 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
   and `0` are read rightly.  A text that is none of the four returns [`TRIERROR`], not [`TRIFALSE`].
 - A caller that gives [`CTextParser::GetIdentifier`] or [`CTextParser::GetString`] an array of a fixed size has it
   written past by a longer identifier or string.  [`CPropertiesFile::Read`] does ([Files](files.md#not-done)).
+- **A text nested deeply enough overflows the stack**, in all three formats: each element, array or mapping inside
+  another is another call, and nothing limits them.  In a release build 1,000 levels were read and 100,000 crashed.
+  A text from outside should be limited in size before it is parsed.
+- **A JSON document whose root is a string, a number or a literal crashes**: there is no tag to add the value to.
+  JSON allows such a document.
+- **[`CTextParser::GetFloatLiteral`] drops a decimal exponent's sign**: `1.5e-3` gives 1500.  It gives `0x1.8p1` as
+  24, where it is 3, and names an `L` suffix as [`FLOAT_SUFFIX_D`].  The Java tokeniser reads its floats with it; the
+  other float functions read an exponent rightly.
+- [`CTextParser::GetInteger`] with both separators allowed looks only for the apostrophe, so `1_000` reads as 1.
+- [`CTextParser::Init`] refuses a text with a carriage return, and the parsers' own Inits don't pass that on.  A parse
+  then goes ahead with no text and may crash, or say it succeeded with an empty tree.  The file classes turn the line
+  ends into line feeds first.
+- Spaces between an XML attribute's `=` and its opening quote put the quote into the value.
+- [`CXMLFile`] joins the references of the main document only.  One inside an entity's file reads as nothing.
+- [`CMarkupDoc::FixReferences`] called a second time reads references it has freed.  Nothing calls it twice.  This is
+  read from the code.
+- The column is wrong after a comment in XML, and after stepping back over the first line's end.
 - The XML prolog's encoding is read and kept, and nothing reads it back: [`CXMLProlog`] has no function that
   returns it, and the document's bytes are parsed as they are whichever of the four it names.
 - [`CXMLFile`] opens the file an external entity names without checking the name.  A name with `..` in it leads out

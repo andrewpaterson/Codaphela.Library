@@ -29,21 +29,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 class CLogger;
 
 
-//Reads a YAML document into a CMarkup tree, the tree CJSONParser makes (YAML's data is JSON's): a mapping is a tag
-//whose scalar values are attributes and whose mappings and sequences are child tags, named by their keys; a sequence
-//is a tag whose scalars are unnamed attributes and whose mappings and sequences are unnamed child tags.  The root is a
-//tag named "" (no root for an empty document).
-//
-//Plain scalars are typed as YAML 1.2's core schema: null (~, null, empty), true and false, numbers (decimal digits with
-//an optional sign and fraction; hexadecimal, octal, exponents, .inf and .nan stay strings), else strings.  Quoted
-//scalars are strings.  A tagged scalar (!!python/name:x.y) is kept as text: the tag, and a space and the value if
-//there is one.
-//
-//Supported: block mappings and sequences (nested, compact "- key: value" entries, sequences at their key's indent),
-//flow [ ] and { } collections (over several lines too), single and double quoted scalars (escapes included), comments,
-//one document with an optional --- and ... .  Refused, with an error naming the line: anchors (&) and aliases (*),
-//block scalars (| and >), complex keys (?), values continuing on the next line, tags on collections, directives (%),
-//more than one document, tabs as indentation and duplicate keys.
+//Reads a subset of YAML into a markup tree, the tree the JSON parser makes.
+//Design page: Docs/libraries/baselib/parsers-and-markup.md
 class CYAMLParser : public CBaseParser
 {
 public:

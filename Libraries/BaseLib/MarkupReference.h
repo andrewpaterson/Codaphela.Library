@@ -26,12 +26,14 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MarkupBase.h"
 
 
+//A place in a markup tree that stands for an entity's substitute.
 class CMarkupReference : public CMarkupBase
 {
 public:
 };
 
 
+//A reference joined to a text substitute: it reads as that text.
 class CMarkupRefText : public CMarkupReference
 {
 public:
@@ -45,6 +47,7 @@ public:
 
 
 class CMarkupTag;
+//A reference joined to a document substitute: it reads as that root tag.
 class CMarkupRefDoc : public CMarkupReference
 {
 public:
@@ -59,6 +62,7 @@ public:
 };
 
 
+//A reference as the parser found it: an entity's name, not yet joined.
 class CMarkupNamedRef : public CMarkupReference
 {
 public:

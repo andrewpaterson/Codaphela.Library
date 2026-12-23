@@ -21,6 +21,7 @@ struct STextPosition
 
 
 class CChars;
+//Prints the line of a text a position is on, with a marker under the position.
 class CTextPositionPrinter
 {
 protected:

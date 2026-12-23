@@ -7,6 +7,7 @@
 typedef CArrayTemplate<STextPosition>	CArrayTextPosition;
 
 
+//A text parser's position and its saved positions, to go back to later.
 struct SParseState
 {
 	STextPosition		sCurrent;

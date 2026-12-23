@@ -34,6 +34,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define TEXT_PARSER_POSITIONS_CHUNK	16
 
 
+//Walks a text in memory, reading what a parser asks for and keeping its place.
 //Facility: Text
 class CTextParser
 {

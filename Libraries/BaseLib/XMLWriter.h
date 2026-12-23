@@ -26,13 +26,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayChars.h"
 
 
-//Writes an XML document, two spaces indenting each level unless SetIndent says otherwise.  Begin opens an element;
-//attributes are added until its first child or End, which closes it (as <Name/> when it has no children).  Text in
-//attributes and between elements is escaped.  Floats are written with enough digits to read back exactly.  Comment
-//writes <!--szText--> where the next element would go, before the root element too; szText isn't escaped, and can't
-//hold "--".  Init(false) leaves the XML declaration out (an SVG put into an HTML page).  InlineText writes an
-//element's only text on its start tag's line, <text x="4">Label</text>, where a reader keeps the blanks round text
-//(SVG's <text> does).
+//Writes an XML document as text, escaped and indented, an element at a time.
+//Design page: Docs/libraries/baselib/parsers-and-markup.md
 class CXMLWriter
 {
 protected:

@@ -33,6 +33,7 @@ enum EMarkupSubstituteType
 };
 
 
+//What an entity's name stands for in a markup tree, counted by its users.
 class CMarkupSubstitute : public CKillable
 {
 public:
@@ -54,6 +55,7 @@ public:
 
 
 class CMarkup;
+//A substitute that is text: an internal entity's value.
 class CMarkupSubText : public CMarkupSubstitute
 {
 public:
@@ -65,6 +67,7 @@ public:
 };
 
 
+//A substitute that is a document: an external entity's file, parsed.
 class CMarkupSubDoc : public CMarkupSubstitute
 {
 public:

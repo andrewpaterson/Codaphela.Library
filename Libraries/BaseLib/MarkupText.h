@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Chars.h"
 
 
+//A run of text between the tags of a markup tree.
 class CMarkupText : public CMarkupBase
 {
 public:

@@ -13,6 +13,7 @@ typedef ETristate (*TextParserParseExactIdentifier)(CTextParser*, const char*);
 typedef ETristate (*TextParserParseIdentifier)(CTextParser*, char*, size*);
 
 
+//How a text parser skips white space and reads strings and identifiers.
 struct STextParserConfig
 {
 	TextParserSkipWhitespace		fSkipWhitespace;

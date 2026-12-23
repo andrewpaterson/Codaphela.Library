@@ -37,6 +37,7 @@ typedef CArrayTemplatePtr<CMarkupSubstitute>	CArrayMarkupSubstitute;
 
 
 class CMarkup;
+//A markup document: its root tag, its comments and its references.
 class CMarkupDoc
 {
 public:

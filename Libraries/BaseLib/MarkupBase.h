@@ -38,6 +38,7 @@ enum EMarkupType
 
 class CMarkupTag;
 class CMarkupDoc;
+//A node of a markup tree: a tag, a text or a reference.
 class CMarkupBase : public CKillable
 {
 public:

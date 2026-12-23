@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Chars.h"
 
 
+//One primitive type's row of the type names: its sizes and its three names.
 struct STypeName
 {
 	EPrimitiveType		eType;
@@ -41,6 +42,7 @@ struct STypeName
 typedef CArrayTemplate<STypeName> CArrayTypeName;
 
 
+//The table of the primitive types' names and sizes, gcTypeNames.
 //Design page: Docs/libraries/baselib/types.md
 class CTypeNames
 {

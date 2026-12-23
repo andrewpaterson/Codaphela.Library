@@ -3323,6 +3323,9 @@
     <None Include="BaseMemory.md">
       <Filter>Source\Memory\Manager</Filter>
     </None>
+    <None Include="BaseParser.md">
+      <Filter>Source\Text\Parser</Filter>
+    </None>
     <None Include="BaseParserString.md">
       <Filter>Source\Text\Parser</Filter>
     </None>
@@ -3863,6 +3866,9 @@
     <None Include="Jobs.md">
       <Filter>Source\Thread</Filter>
     </None>
+    <None Include="JSONParser.md">
+      <Filter>Source\Text\JSON</Filter>
+    </None>
     <None Include="Killable.md">
       <Filter>Source\Constructor</Filter>
     </None>
@@ -3937,6 +3943,30 @@
     </None>
     <None Include="MapStringTemplate.md">
       <Filter>Source\Data\Map\Map\String</Filter>
+    </None>
+    <None Include="Markup.md">
+      <Filter>Source\Data\Markup</Filter>
+    </None>
+    <None Include="MarkupBase.md">
+      <Filter>Source\Data\Markup</Filter>
+    </None>
+    <None Include="MarkupDoc.md">
+      <Filter>Source\Data\Markup</Filter>
+    </None>
+    <None Include="MarkupReference.md">
+      <Filter>Source\Data\Markup</Filter>
+    </None>
+    <None Include="MarkupSubstitute.md">
+      <Filter>Source\Data\Markup</Filter>
+    </None>
+    <None Include="MarkupTag.md">
+      <Filter>Source\Data\Markup</Filter>
+    </None>
+    <None Include="MarkupText.md">
+      <Filter>Source\Data\Markup</Filter>
+    </None>
+    <None Include="MarkupTextParser.md">
+      <Filter>Source\Data\Markup\Parser</Filter>
     </None>
     <None Include="MD5.md">
       <Filter>Source\File\MD5</Filter>
@@ -4148,6 +4178,18 @@
     <None Include="TextNavigation.md">
       <Filter>Source\Text\Editor</Filter>
     </None>
+    <None Include="TextParser.md">
+      <Filter>Source\Text\Parser</Filter>
+    </None>
+    <None Include="TextParserConfig.md">
+      <Filter>Source\Text\Parser</Filter>
+    </None>
+    <None Include="TextParserParameters.md">
+      <Filter>Source\Text\Parser</Filter>
+    </None>
+    <None Include="TextPosition.md">
+      <Filter>Source\Text\Parser</Filter>
+    </None>
     <None Include="TextSearch.md">
       <Filter>Source\Text</Filter>
     </None>
@@ -4174,6 +4216,15 @@
     </None>
     <None Include="TrueMallocator.md">
       <Filter>Source\Memory\Mallocator</Filter>
+    </None>
+    <None Include="TypeConverter.md">
+      <Filter>Source\Data\Types\Converter</Filter>
+    </None>
+    <None Include="TypeNames.md">
+      <Filter>Source\Data\Types</Filter>
+    </None>
+    <None Include="TypeParser.md">
+      <Filter>Source\Data\Types\Parser</Filter>
     </None>
     <None Include="UInt32Vec2.md">
       <Filter>Source\Data\Geometric\Vector2</Filter>
@@ -4227,6 +4278,12 @@
       <Filter>Source\Database\Codabase</Filter>
     </None>
     <None Include="XMLEntity.md">
+      <Filter>Source\Text\XML</Filter>
+    </None>
+    <None Include="XMLFile.md">
+      <Filter>Source\File\XML</Filter>
+    </None>
+    <None Include="XMLParser.md">
       <Filter>Source\Text\XML</Filter>
     </None>
     <None Include="XMLProlog.md">
@@ -4432,6 +4489,15 @@
     </None>
     <None Include="TreeBlock.md">
       <Filter>Source\Data\Tree</Filter>
+    </None>
+    <None Include="XMLWriter.md">
+      <Filter>Source\File\XML</Filter>
+    </None>
+    <None Include="YAMLFile.md">
+      <Filter>Source\File\YAML</Filter>
+    </None>
+    <None Include="YAMLParser.md">
+      <Filter>Source\Text\YAML</Filter>
     </None>
     <None Include="Docs\libraries\baselib\geometry.md">
       <Filter>Docs\libraries\baselib</Filter>

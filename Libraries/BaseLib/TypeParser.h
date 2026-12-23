@@ -39,6 +39,7 @@ class SFloat32Vec3;
 class SFloat32Vec4;
 
 
+//Reads a value of a named primitive type from a text parser.
 //Design page: Docs/libraries/baselib/parsers-and-markup.md
 class CTypeParser
 {

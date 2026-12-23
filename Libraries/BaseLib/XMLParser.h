@@ -29,6 +29,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "XMLProlog.h"
 
 
+//Reads an XML document into a markup tree, and its prolog and entities.
+//Design page: Docs/libraries/baselib/parsers-and-markup.md
 class CXMLParser : public CBaseParser
 {
 protected:

@@ -28,6 +28,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "BaseParser.h"
 
 
+//Reads a JSON document into a markup tree: objects and arrays become tags.
+//Design page: Docs/libraries/baselib/parsers-and-markup.md
 class CJSONParser : public CBaseParser
 {
 public:

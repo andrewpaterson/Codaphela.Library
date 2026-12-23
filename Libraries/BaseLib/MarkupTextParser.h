@@ -25,7 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MarkupTag.h"
 
 
-//Why doesn't this use the TypeParser?
+//Reads a tag's text as a number or a boolean, logging where it failed.
 class CMarkupTextParser
 {
 public:

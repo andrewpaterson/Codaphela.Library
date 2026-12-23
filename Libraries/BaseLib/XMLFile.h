@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "XMLParser.h"
 
 
+//An XML file read into a markup tree, its entities' files with it.
 class CXMLFile
 {
 public:

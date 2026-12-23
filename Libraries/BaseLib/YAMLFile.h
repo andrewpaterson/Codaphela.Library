@@ -26,7 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "YAMLParser.h"
 
 
-//A YAML file read into a CMarkup tree (CYAMLParser), as CXMLFile reads an XML file.
+//A YAML file read into a markup tree, as CXMLFile reads an XML file.
 class CYAMLFile
 {
 public:

@@ -1056,6 +1056,7 @@
     <None Include="BaseFileNode.md" />
     <None Include="BaseLinkedListBlock.md" />
     <None Include="BaseMemory.md" />
+    <None Include="BaseParser.md" />
     <None Include="BaseParserString.md" />
     <None Include="BufferedFile.md" />
     <None Include="CalcBinaryExpression.md" />
@@ -1259,6 +1260,7 @@
     <None Include="IntVec3.md" />
     <None Include="IntVec4.md" />
     <None Include="Jobs.md" />
+    <None Include="JSONParser.md" />
     <None Include="Killable.md" />
     <None Include="Latin1.md" />
     <None Include="LayeredConnection.md" />
@@ -1307,6 +1309,14 @@
     <None Include="MapStringString.md" />
     <None Include="MapStringTemplate.md" />
     <None Include="MapTemplateTemplate.md" />
+    <None Include="Markup.md" />
+    <None Include="MarkupBase.md" />
+    <None Include="MarkupDoc.md" />
+    <None Include="MarkupReference.md" />
+    <None Include="MarkupSubstitute.md" />
+    <None Include="MarkupTag.md" />
+    <None Include="MarkupText.md" />
+    <None Include="MarkupTextParser.md" />
     <None Include="MD5.md" />
     <None Include="MD5HashFile.md" />
     <None Include="MemoryAllocator.md" />
@@ -1384,6 +1394,10 @@
     <None Include="TextEditing.md" />
     <None Include="TextFile.md" />
     <None Include="TextNavigation.md" />
+    <None Include="TextParser.md" />
+    <None Include="TextParserConfig.md" />
+    <None Include="TextParserParameters.md" />
+    <None Include="TextPosition.md" />
     <None Include="TextSearch.md" />
     <None Include="TextUndo.md" />
     <None Include="ThreadMallocator.md" />
@@ -1394,6 +1408,9 @@
     <None Include="TreeBlock.md" />
     <None Include="TreeTemplate.md" />
     <None Include="TrueMallocator.md" />
+    <None Include="TypeConverter.md" />
+    <None Include="TypeNames.md" />
+    <None Include="TypeParser.md" />
     <None Include="UInt32Vec2.md" />
     <None Include="UndoLog.md" />
     <None Include="UndoStack.md" />
@@ -1412,7 +1429,12 @@
     <None Include="WorkProgress.md" />
     <None Include="WriteTransaction.md" />
     <None Include="XMLEntity.md" />
+    <None Include="XMLFile.md" />
+    <None Include="XMLParser.md" />
     <None Include="XMLProlog.md" />
+    <None Include="XMLWriter.md" />
+    <None Include="YAMLFile.md" />
+    <None Include="YAMLParser.md" />
     <None Include="Docs\libraries\baselib\geometry.md" />
     <None Include="Docs\libraries\baselib\index.md" />
     <None Include="Docs\libraries\facilities.md" />
