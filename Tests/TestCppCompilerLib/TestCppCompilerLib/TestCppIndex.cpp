@@ -1370,6 +1370,35 @@ static char* GetCppIndexContainer(CCPPIndex* pcIndex, SCPPIndexLocation* psLocat
 }
 
 
+static CCPPIndexSymbol* FindCppIndexSymbolStarting(CCPPIndex* pcIndex, const char* szStart)
+{
+	size	i;
+
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		if (pcIndex->GetSymbol(i)->mszKey.StartsWith(szStart))
+		{
+			return pcIndex->GetSymbol(i);
+		}
+	}
+	return NULL;
+}
+
+
+//What the declaration of the symbol of a key is in.
+static void TestCppIndexContainer(const char* szContainer, CCPPIndex* pcIndex, const char* szKey)
+{
+	CCPPIndexSymbol*	pcSymbol;
+
+	pcSymbol = FindCppIndexSymbolStarting(pcIndex, szKey);
+	AssertNotNull(pcSymbol);
+	if (pcSymbol)
+	{
+		AssertString(szContainer, GetCppIndexContainer(pcIndex, pcSymbol->GetDeclaration()));
+	}
+}
+
+
 void TestCppIndexContainers(void)
 {
 	CCPPIndex			cIndex;
@@ -1409,6 +1438,22 @@ int giTotal;\n", true);
 		AssertString("", GetCppIndexContainer(&cIndex, pcSymbol->GetLocation(0)));
 	}
 	cIndex.Kill();
+
+	//A function's own parameters are in it: not those of a function's type or declaration written there, or a lambda's.
+	cIndex.Init();
+	IndexText(&cIndex, "P.cpp", "\
+int Call(int i, int (*pf)(int j))\n\
+{\n\
+	int (*pfOwn)(int k) = pf;\n\
+	auto cAdd = [](int l) { return l + 1; };\n\
+	return pfOwn(i) + cAdd(i);\n\
+}\n", true);
+	TestCppIndexContainer("Call(int, int(*)(int))", &cIndex, "@P.cpp:1:10:i");
+	TestCppIndexContainer("Call(int, int(*)(int))", &cIndex, "@P.cpp:1:17:pf");
+	TestCppIndexContainer("", &cIndex, "@P.cpp:1:27:j");
+	TestCppIndexContainer("", &cIndex, "@P.cpp:3:15:k");
+	TestCppIndexContainer("", &cIndex, "@P.cpp:4:17:l");
+	cIndex.Kill();
 }
 
 
@@ -1420,21 +1465,6 @@ int giTotal;\n", true);
 // expression, and a variable read, written or a function called.
 //
 //////////////////////////////////////////////////////////////////////////
-static CCPPIndexSymbol* FindCppIndexSymbolStarting(CCPPIndex* pcIndex, const char* szStart)
-{
-	size	i;
-
-	for (i = 0; i < pcIndex->NumSymbols(); i++)
-	{
-		if (pcIndex->GetSymbol(i)->mszKey.StartsWith(szStart))
-		{
-			return pcIndex->GetSymbol(i);
-		}
-	}
-	return NULL;
-}
-
-
 //The usage type of the uiNth place (by column) on iLine of a symbol, -1 if it has none there.
 static int GetCppIndexUsage(CCPPIndexSymbol* pcSymbol, int iLine, size uiNth)
 {

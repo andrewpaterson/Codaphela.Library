@@ -1,4 +1,4 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B113, B115, C1-C3, D1 (freestanding headers) and E done; B1 won't do; D2 won't do (2026-12-22: it stays freestanding)
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B115, C1-C3, D1 (freestanding headers) and E done; B1 won't do; D2 won't do (2026-12-22: it stays freestanding)
 Next: the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
@@ -2199,6 +2199,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         c. As B66's c.
       Built: CCPPDeduction::OverloadFor, over CCPPOverloads::GetAddressedTypes; CCPPOverloads::RankArguments asks
       HasOverloadOfType where the argument's own type doesn't convert.
+  114. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found with B113): valid code refused, or not linked.
+      The text functions with the same parameters are known by lost what a const is of: F(P<const T>&) and
+      F(const P<T>&), F(void (*)(const T&)) and F(void (*)(T&)), F(int (M::*)() const) and F(int (M::*)()), or
+      F(T* const&) and F(T*&), were "defined twice", a class template's members too; and one declared and defined with
+      T a[] and T* a, f(int) and (*f)(int), (void) and (), or names in a function's parameters, was two, the
+      first never defined ([temp.over.link] 5, [dcl.fct] 5).
+        a. Template arguments and functions' parameters are written as types of their own, only the parameter's own
+           const and volatile are left out, and an array or a function is a pointer.
+        b. As B66's c.
+      Built: CCPPSymbolKey::AppendType, over GetTypeParts, DeclaredPlace and AppendPart.  A symbol's key in the IDE's index
+      is written so too.
   115. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found with B113): valid code refused, and WRONG
       RESULTS.  Nothing was deduced through a reference to a pointer: Swap(T*&, T*&) was refused, and with F(T&) beside
       F(T*&) the first was called ([temp.deduct.call] 3, [temp.func.order] 4).  A member template's R (*)(X), X its

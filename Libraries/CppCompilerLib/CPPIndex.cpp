@@ -43,6 +43,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxMemberExpression.h"
 #include "CPPSyntaxBinaryExpression.h"
 #include "CPPSyntaxUnaryExpression.h"
+#include "CPPSyntaxParameter.h"
 #include "CPPSyntaxParenthesisedExpression.h"
 #include "CPPSyntaxMemberInitializer.h"
 #include "CPPSyntaxName.h"
@@ -1756,12 +1757,15 @@ public:
 // Each token's innermost class or function definition: its node is set
 // on every token it spans, then its children's on theirs.  The tokens of
 // a template's declaration are said to be in one.
+// A parameter's name is in the function only if it is one of its own: x in
+// void (*pf)(int x) names nothing the function has.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPIndex::FindContainers(CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens)
 {
 	int32			iToken;
 	SCPPIndexToken*	psToken;
+	CCPPSyntaxName*	pcName;
 	CCPPIndexContainerChildren	cChildren;
 
 	if (pcNode->GetKind() == CPPS_TemplateDeclaration)
@@ -1786,8 +1790,38 @@ void CCPPIndex::FindContainers(CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens)
 			}
 		}
 	}
+	if ((pcNode->GetKind() == CPPS_Parameter) && ((CCPPSyntaxParameter*)pcNode)->mpcDeclarator)
+	{
+		pcName = ((CCPPSyntaxParameter*)pcNode)->mpcDeclarator->GetName();
+		psToken = (pcName && pcName->GetLast()) ? pasTokens->SafeGet((size)pcName->GetLast()->miName) : NULL;
+		if (psToken && psToken->pcContainer && IsOfFunctionType((CCPPSyntaxParameter*)pcNode, psToken->pcContainer))
+		{
+			psToken->pcContainer = NULL;
+		}
+	}
 	cChildren.mpasTokens = pasTokens;
 	pcNode->VisitFields(&cChildren);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a parameter in a function's definition isn't the function's own
+// but one of a function's type or declaration written in it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPIndex::IsOfFunctionType(CCPPSyntaxParameter* pcParameter, CCPPSyntax* pcContainer)
+{
+	CCPPSyntaxDeclarator*	pcDeclarator;
+	CCPPSyntax*				pcSuffix;
+
+	pcSuffix = pcParameter->mpcParent;
+	if ((pcContainer->GetKind() != CPPS_FunctionDefinition) || !pcSuffix || !pcSuffix->mpcParent || (pcSuffix->mpcParent->GetKind() != CPPS_Declarator))
+	{
+		return false;
+	}
+	pcDeclarator = ((CCPPSyntaxFunctionDefinition*)pcContainer)->mpcDeclarator;
+	return pcDeclarator && (pcDeclarator->GetFunctionSuffix() != pcSuffix);
 }
 
 

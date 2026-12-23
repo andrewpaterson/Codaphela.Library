@@ -22,7 +22,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPScope.h"
 #include "SourceFile.h"
 #include "CPPSyntaxDeclarator.h"
+#include "CPPSyntaxDeclSpecifiers.h"
 #include "CPPSyntaxFunctionSuffix.h"
+#include "CPPSyntaxNamedTypeSpecifier.h"
+#include "CPPSyntaxPointerOperator.h"
+#include "CPPSyntaxTypeId.h"
 #include "CPPSyntaxParameter.h"
 #include "CPPSyntaxName.h"
 #include "CPPSyntaxNameComponent.h"
@@ -224,6 +228,7 @@ void CCPPSymbolKey::AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* ps
 	int				iLast;
 	int				iName;
 	CCPPSyntaxName*	pcName;
+	CArraySyntax	apcParts;
 
 	iName = -1;
 	if (pcParameter->mpcDeclarator)
@@ -242,7 +247,10 @@ void CCPPSymbolKey::AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* ps
 		//parameter.)
 		iLast = pcParameter->mpcDefault->miFirstToken - 2;
 	}
-	AppendType(pcParameter->miFirstToken, iLast, iName, false, pszDest);
+	apcParts.Init();
+	GetTypeParts(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, &apcParts);
+	AppendType(pcParameter->miFirstToken, iLast, iName, false, &apcParts, pszDest);
+	apcParts.Kill();
 }
 
 
@@ -254,7 +262,19 @@ void CCPPSymbolKey::AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* ps
 //////////////////////////////////////////////////////////////////////////
 void CCPPSymbolKey::GetTypeText(CCPPSyntax* pcType, CChars* pszDest)
 {
-	AppendType(pcType->miFirstToken, pcType->miLastToken, -1, true, pszDest);
+	CArraySyntax	apcParts;
+
+	apcParts.Init();
+	if (pcType->GetKind() == CPPS_TypeId)
+	{
+		GetTypeParts(((CCPPSyntaxTypeId*)pcType)->mpcSpecifiers, ((CCPPSyntaxTypeId*)pcType)->mpcDeclarator, &apcParts);
+	}
+	else if (pcType->GetKind() == CPPS_NamedTypeSpecifier)
+	{
+		GetArgumentParts(((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName, &apcParts);
+	}
+	AppendType(pcType->miFirstToken, pcType->miLastToken, -1, true, &apcParts, pszDest);
+	apcParts.Kill();
 }
 
 
@@ -283,43 +303,206 @@ void CCPPSymbolKey::GetNameText(CCPPSyntaxNameComponent* pcComponent, CChars* ps
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The parts of a type that are types of their own, each with its own top
+// level: its names' template arguments, and its declarator's functions'
+// parameters.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPSymbolKey::GetTypeParts(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CArraySyntax* papcDest)
+{
+	size	i;
+
+	if (pcSpecifiers && pcSpecifiers->mpcType && (pcSpecifiers->mpcType->GetKind() == CPPS_NamedTypeSpecifier))
+	{
+		GetArgumentParts(((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName, papcDest);
+	}
+	for (; pcDeclarator; pcDeclarator = pcDeclarator->mpcNested)
+	{
+		for (i = 0; i < pcDeclarator->NumPointers(); i++)
+		{
+			GetArgumentParts(pcDeclarator->GetPointer(i)->mpcClass, papcDest);
+		}
+		for (i = 0; i < pcDeclarator->macpSuffixes.NumElements(); i++)
+		{
+			if (pcDeclarator->macpSuffixes.GetPtr(i)->GetKind() == CPPS_FunctionSuffix)
+			{
+				papcDest->Add(pcDeclarator->macpSuffixes.GetPtr(i));
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A name's template arguments (none for a pointer to no class's member).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPSymbolKey::GetArgumentParts(CCPPSyntaxName* pcName, CArraySyntax* papcDest)
+{
+	CCPPSyntaxNameComponent*	pcComponent;
+	size						i;
+	size						j;
+
+	for (i = 0; pcName && (i < pcName->macpComponents.NumElements()); i++)
+	{
+		pcComponent = pcName->GetComponent(i);
+		for (j = 0; j < pcComponent->macpTemplateArguments.NumElements(); j++)
+		{
+			papcDest->Add(pcComponent->macpTemplateArguments.GetPtr(j));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The part that starts at a token, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPSymbolKey::PartAt(CArraySyntax* papcParts, int iToken)
+{
+	size	i;
+
+	for (i = 0; i < papcParts->NumElements(); i++)
+	{
+		if ((papcParts->GetPtr(i)->miFirstToken == iToken) && (papcParts->GetPtr(i)->miLastToken >= iToken))
+		{
+			return papcParts->GetPtr(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A part of a type (GetTypeParts): a function's parameters and qualifiers,
+// as a function's own are written, or a template argument.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPSymbolKey::AppendPart(CCPPSyntax* pcPart, CChars* pszDest)
+{
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	CChars						szPart;
+
+	szPart.Init();
+	if (pcPart->GetKind() == CPPS_FunctionSuffix)
+	{
+		pcSuffix = (CCPPSyntaxFunctionSuffix*)pcPart;
+		GetSignature(pcSuffix, &szPart);
+		if (pcSuffix->mpcTrailingReturn)
+		{
+			szPart.Append("->");
+			GetTypeText(pcSuffix->mpcTrailingReturn, &szPart);
+		}
+	}
+	else
+	{
+		GetTypeText(pcPart, &szPart);
+	}
+	pszDest->Append(szPart);
+	szPart.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ] that closes the [ at iToken.
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPSymbolKey::CloseOfBracket(int iToken, int iLast)
+{
+	int	iDepth;
+
+	iDepth = 0;
+	for (; iToken < iLast; iToken++)
+	{
+		iDepth += mpcTokeniser->Get((size)iToken)->Is(CT_OpenSquareBracket) ? 1 : 0;
+		iDepth -= mpcTokeniser->Get((size)iToken)->Is(CT_CloseSquareBracket) ? 1 : 0;
+		if (iDepth == 0)
+		{
+			break;
+		}
+	}
+	return iToken;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a type's name is, iName, or would be: in a declarator with none, after
+// its pointers, before the first bracket that closes or function's parameters.
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPSymbolKey::DeclaredPlace(int iDeclarator, int iLast, int iName, CArraySyntax* papcParts)
+{
+	CCPPSyntax*	pcPart;
+	CCPPToken*	pcToken;
+	int			iToken;
+
+	if (iName >= 0)
+	{
+		return iName;
+	}
+	for (iToken = iDeclarator; iToken <= iLast; iToken++)
+	{
+		pcPart = PartAt(papcParts, iToken);
+		pcToken = mpcTokeniser->Get((size)iToken);
+		if ((pcPart && (pcPart->GetKind() == CPPS_FunctionSuffix)) || pcToken->Is(CT_CloseRoundBracket) || pcToken->Is(CT_OpenSquareBracket))
+		{
+			return iToken;
+		}
+		iToken = pcPart ? pcPart->miLastToken : iToken;
+	}
+	return iLast + 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The type the tokens write, without its name (iName, or -1).  Type names are
 // spelled qualified and const and volatile come after the type they qualify
 // (const char* is char const*).  Those at the top level are written only if
-// bTopLevel.
+// bTopLevel.  Its parts (GetTypeParts) are written each as a type by itself: the
+// const of P<const T> is T's, not P's.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPSymbolKey::AppendType(int iFirst, int iLast, int iName, bool bTopLevel, CChars* pszDest)
+void CCPPSymbolKey::AppendType(int iFirst, int iLast, int iName, bool bTopLevel, CArraySyntax* papcParts, CChars* pszDest)
 {
 	int			iToken;
 	int			iDeclarator;
-	int			iLastPointer;
+	int			iPlace;
+	int			iTopLevel;
+	int			iDecayed;
+	CCPPSyntax*	pcPart;
 	CCPPToken*	pcToken;
 	bool		bNoDeclarator;
+	bool		bDecays;
 	CArrayInt	aiLeading;
 	size		i;
 
 	//The declarator's pointers, references and arrays start where the type ends.  A const before them is part of the
-	//type pointed to; one after the last pointer qualifies the parameter itself, so it is top level, as is a const of a
-	//parameter with no declarator.
+	//type pointed to; one that ends where the name is qualifies the parameter itself, so it is top level, as is a const
+	//of a parameter with no declarator.
 	iDeclarator = iLast + 1;
-	iLastPointer = -1;
-	for (iToken = iFirst; iToken <= iLast; iToken++)
+	for (iToken = iFirst; (iToken <= iLast) && (iDeclarator > iLast); iToken++)
 	{
-		pcToken = mpcTokeniser->Get((size)iToken);
-		if (IsDeclaratorToken(pcToken))
+		pcPart = PartAt(papcParts, iToken);
+		if (pcPart ? (pcPart->GetKind() == CPPS_FunctionSuffix) : IsDeclaratorToken(mpcTokeniser->Get((size)iToken)))
 		{
-			if (iDeclarator > iLast)
-			{
-				iDeclarator = iToken;
-			}
-			if (pcToken->Is(CT_Multiply))
-			{
-				iLastPointer = iToken;
-			}
+			iDeclarator = iToken;
 		}
+		iToken = pcPart ? pcPart->miLastToken : iToken;
 	}
 	bNoDeclarator = iDeclarator > iLast;
+	iPlace = DeclaredPlace(iDeclarator, iLast, iName, papcParts);
+	//An array or a function for a parameter is a pointer: its brackets start where the name ends.  [dcl.fct] 5
+	iDecayed = (iName >= 0) ? iPlace + 1 : iPlace;
+	bDecays = !bTopLevel && (iDecayed <= iLast) && (PartAt(papcParts, iDecayed) || mpcTokeniser->Get((size)iDecayed)->Is(CT_OpenSquareBracket));
+	for (iTopLevel = iPlace; !bDecays && (iTopLevel > iDeclarator) && (mpcTokeniser->Get((size)(iTopLevel - 1))->Is(CT_const) || mpcTokeniser->Get((size)(iTopLevel - 1))->Is(CT_volatile)); iTopLevel--)
+	{
+	}
 
 	aiLeading.Init();
 	for (iToken = iFirst; iToken <= iLast; iToken++)
@@ -327,6 +510,29 @@ void CCPPSymbolKey::AppendType(int iFirst, int iLast, int iName, bool bTopLevel,
 		pcToken = mpcTokeniser->Get((size)iToken);
 		if (iToken == iName)
 		{
+			continue;
+		}
+		if (iToken == iDeclarator)
+		{
+			for (i = 0; i < aiLeading.NumElements(); i++)
+			{
+				AppendSpaced(aiLeading.GetValue(i), pszDest);
+			}
+			aiLeading.ReInit();
+		}
+		pcPart = PartAt(papcParts, iToken);
+		if (bDecays && (iToken == iDecayed) && !pcPart)
+		{
+			//T a[2] is T*, and T a[][3] T (*)[3].
+			iToken = CloseOfBracket(iToken, iLast);
+			pszDest->Append(((iToken < iLast) && mpcTokeniser->Get((size)(iToken + 1))->Is(CT_OpenSquareBracket)) ? "(*)" : "*");
+			continue;
+		}
+		if (pcPart)
+		{
+			pszDest->Append((bDecays && (iToken == iDecayed)) ? "(*)" : "");
+			AppendPart(pcPart, pszDest);
+			iToken = pcPart->miLastToken;
 			continue;
 		}
 		if (QualifiedTypeToken(iToken, iLast) > iToken)
@@ -338,7 +544,7 @@ void CCPPSymbolKey::AppendType(int iFirst, int iLast, int iName, bool bTopLevel,
 		}
 		if (pcToken->Is(CT_const) || pcToken->Is(CT_volatile))
 		{
-			if (!bTopLevel && (bNoDeclarator || ((iLastPointer >= 0) && (iToken > iLastPointer))))
+			if (!bTopLevel && (bNoDeclarator || ((iToken >= iTopLevel) && (iToken < iPlace))))
 			{
 				continue;
 			}
@@ -347,14 +553,6 @@ void CCPPSymbolKey::AppendType(int iFirst, int iLast, int iName, bool bTopLevel,
 				aiLeading.Add(iToken);
 				continue;
 			}
-		}
-		if (iToken == iDeclarator)
-		{
-			for (i = 0; i < aiLeading.NumElements(); i++)
-			{
-				AppendSpaced(aiLeading.GetValue(i), pszDest);
-			}
-			aiLeading.ReInit();
 		}
 		AppendSpaced(iToken, pszDest);
 	}

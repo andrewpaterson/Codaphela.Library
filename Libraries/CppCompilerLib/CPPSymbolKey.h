@@ -22,13 +22,15 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __C_P_P_SYMBOL_KEY_H__
 #include "BaseLib/Chars.h"
 #include "CppTokeniser.h"
+#include "CPPSyntax.h"
 
 
-class CCPPSyntax;
 class CCPPSyntaxTree;
 class CCPPSymbol;
 class CCPPSyntaxDeclarator;
+class CCPPSyntaxName;
 class CCPPSyntaxNameComponent;
+class CCPPSyntaxDeclSpecifiers;
 class CCPPSyntaxFunctionSuffix;
 class CCPPSyntaxParameter;
 
@@ -62,7 +64,13 @@ public:
 
 protected:
 	void					AppendName(CCPPSymbol* pcSymbol, CChars* pszDest);
-	void					AppendType(int iFirst, int iLast, int iName, bool bTopLevel, CChars* pszDest);
+	void					AppendType(int iFirst, int iLast, int iName, bool bTopLevel, CArraySyntax* papcParts, CChars* pszDest);
+	void					GetTypeParts(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CArraySyntax* papcDest);
+	void					GetArgumentParts(CCPPSyntaxName* pcName, CArraySyntax* papcDest);
+	CCPPSyntax*				PartAt(CArraySyntax* papcParts, int iToken);
+	void					AppendPart(CCPPSyntax* pcPart, CChars* pszDest);
+	int						CloseOfBracket(int iToken, int iLast);
+	int						DeclaredPlace(int iDeclarator, int iLast, int iName, CArraySyntax* papcParts);
 	int						QualifiedTypeToken(int iToken, int iLast);
 	void					AppendToken(int iToken, CChars* pszDest);
 	void					AppendSpaced(int iToken, CChars* pszDest);

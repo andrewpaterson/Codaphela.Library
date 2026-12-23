@@ -796,7 +796,9 @@ follows a specialisation in such a name the specialisation's own symbols.
 ## Function templates
 
 <!-- tests TempFunctionRedefinitionRefused TempFunctionReturnTypeInSignature TemplateDeclaredOnly
-TempFunctionTemplateRedeclaredTypeNamedTwoWays TempFunctionTemplatesOfOtherClassesOverload -->
+TempFunctionTemplateRedeclaredTypeNamedTwoWays TempFunctionTemplatesOfOtherClassesOverload
+TempFunctionTemplatesToldApartByConst TempMemberFunctionsToldApartByConst
+TempFunctionTemplateRedeclaredParameterForms -->
 
 A function template defines a function for each list of arguments ([temp.fct] p1).  It may be
 declared and defined later, and called where only its declaration is seen
@@ -819,7 +821,14 @@ non-type parameters differ in type, `template<int (*F)(int)>` and `template<long
 refused as one template defined twice ([Where the compiler differs](#where-the-compiler-differs)).
 What is written is first made one spelling ([`CCPPSymbolKey::AppendParameter`]): a type's name is
 its qualified name however it is reached, a class-key before it is left out
-([`CCPPSymbolKey::QualifiedTypeToken`]), and `const` is put after what it qualifies.  So a
+([`CCPPSymbolKey::QualifiedTypeToken`]), and `const` is put after what it qualifies.  Each template
+argument and each function's parameter list in it is a type of its own
+([`CCPPSymbolKey::GetTypeParts`]), so that `F(P<const T>&)` and `F(const P<T>&)`,
+`F(void (*)(const T&))` and `F(void (*)(T&))`, or `F(int (M::*)() const)` and `F(int (M::*)())` are two
+templates `#!case TempFunctionTemplatesToldApartByConst`, or two members of a class template
+`#!case TempMemberFunctionsToldApartByConst`.  The parameter's own `const` is left out, an array or a
+function is the pointer it is taken as, and `(void)` is `()` ([dcl.fct] p4, p5)
+`#!case TempFunctionTemplateRedeclaredParameterForms`.  So a
 template declared with `struct E*` and defined with `E*`, with `N::R*` and, after `using N::R;`,
 `R*`, or with `const struct N::R&` and `N::R const&`, is one template, a class template's member
 function and member template defined outside it too

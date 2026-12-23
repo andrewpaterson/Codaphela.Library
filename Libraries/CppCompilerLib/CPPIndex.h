@@ -36,6 +36,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 class CCPPSemanticPass;
 struct SCPPResolvedName;
 class CCPPSyntaxDeclarator;
+class CCPPSyntaxParameter;
 class CCPPSyntaxLinkageSpecification;
 class CSourceFile;
 struct SMacroExpansion;
@@ -431,6 +432,7 @@ protected:
 	static void			FindNames(CCPPTokeniser* pcTokeniser, CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens, bool bInDefinition, bool bCLinkage);
 	static bool			IsCLinkage(CCPPTokeniser* pcTokeniser, CCPPSyntaxLinkageSpecification* pcLinkage);
 	static void			FindContainers(CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens);
+	static bool			IsOfFunctionType(CCPPSyntaxParameter* pcParameter, CCPPSyntax* pcContainer);
 	static void			FindUsageTypes(CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens, SCPPUsageContext* psContext);
 	static void			FillUsageType(CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens, ECPPUsageType eUsage);
 	static SCPPIndexToken*	SetNameUsageType(CCPPSyntax* pcExpression, CArrayIndexTokens* pasTokens, ECPPUsageType eUsage);
