@@ -205,10 +205,10 @@ leads to another change.
 
 Turns this node's slot for pcNode, a child in memory, into a slot holding the child's place on disk, so that the
 child can be freed.  [`CIndexTreeFile::EvictNode`] calls it, then frees the child whatever it returns.  It first
-checks pcNode against its parent (ValidateParent), logging an error if they disagree, and goes on.
+checks pcNode against its parent (ValidateParent), and changes nothing if they disagree.
 
-- Returns: true if the slot now holds the child's place, or already did.  False, logging an error, if the child has
-  never been written, is dirty or is deleted, or if the slot is empty or corrupt.
+- Returns: true if the slot now holds the child's place.  False, logging an error, if the slot doesn't point to the
+  child, or if the child has never been written, is dirty or is deleted.
 
 ### [`CIndexTreeNodeFile::GetValidMemoryNode`]
 
