@@ -78,6 +78,7 @@ char* CMapStringString::Get(uint8* szKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: this checks the values, CMapStringBlock::Read the keys.
 bool CMapStringString::Read(CFileReader* pcFileReader)
 {
 	SMapIterator	sIter;

@@ -84,7 +84,9 @@ Reads the bool WriteCaseSensitivity wrote, and returns the compare it means (Cal
 
 - Returns: the compare, or NULL if the read failed.
 
-### [`CMapStringBlock::Read`]
+### [`CMapStringBlock::Read(CFileReader*)`]
+### [`CMapStringBlock::Read(CFileReader*, CDataIO*, CDataFree*)`]
+### [`CMapStringBlock::Read(CFileReader*, CDataIO*, CDataFree*, size)`]
 
 Reads a map Write wrote, its keys compared as they were when it was written.  It initialises the map itself, so the
 map mustn't have been Init'd.  The first form reads the values as bytes, and sets no data free callback.  It doesn't

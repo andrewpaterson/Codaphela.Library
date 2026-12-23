@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A1, A3 to A13, A15 and D18 fixed; stage 1 (security) finished
-Next: stage 2, when the user says
+Status: in progress 2026-12-23 — stage 1 (security) finished; stages 2 to 6 being built
+Next: stage 2: B1
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -11,11 +11,13 @@ program, [read] that it was only read from the code.  Except where one is marked
 The order
 ---------
 
-Each stage is a set of small commits, reported at its end.
+Each stage is a set of small commits, reported at its end.  Stages 2 to 6 were taken 2026-12-23, one after the other;
+what is found to need the user's answer goes under Questions for the user, and the work goes on with the answer
+assumed there.
 - Stage 1, security (taken 2026-12-23).  A12, A6, A7, A9 to A11, D18: memory overrun by a file, a path or a drive, and
   the open socket.  A5 is done.
-- Stage 2, crashes and hangs.  B1 to B5, B11 to B13, then C3 to C12 and C14: anything a text, a file or an ordinary
-  call can bring down.
+- Stage 2, crashes and hangs.  B1 to B5, B11 to B13, then C3 to C12, C14, A14 and A16: anything a text, a file or an
+  ordinary call can bring down.
 - Stage 3, FAT. C16, D1 to D8 and D17, together, as they share FatVolume.cpp, FatFile.cpp and the W65C816 assembly.
 - Stage 4, the Codabase and files.  C1, C2, C15, D9 to D16, F12, F13, F15.
 - Stage 5, wrong answers.  B6 to B10, E, and the rest of F.
@@ -57,6 +59,11 @@ Decided (2026-12-23)
 - B3: an XML file includes files from its own folder and below only, unless the program allows more when it opens the
   file.  A file that includes itself is always refused.
 - Code that nothing calls: its faults are fixed, with tests.  None of it is deleted.
+
+Questions for the user
+----------------------
+
+None yet.
 
 Already fixed by another session
 --------------------------------

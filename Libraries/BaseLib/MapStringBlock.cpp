@@ -228,6 +228,7 @@ bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFr
 // Read, each value refused if the file has it another size than given.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: CSetString::Read walks a set's elements with the set's own iterator; only the check of a text is shared.
 bool CMapStringBlock::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CDataFree* pcDataFree, size uiValueSize)
 {
 	//Do not call .Init() before Read().
