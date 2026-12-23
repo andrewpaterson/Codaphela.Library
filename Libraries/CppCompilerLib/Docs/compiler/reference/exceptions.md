@@ -484,7 +484,17 @@ PointerArgumentLooserRefused PointerConstructorArgumentLooserRefused
 MemberPointerArgumentLooserRefused PointerDefaultArgumentLooserRefused
 PointerReturnedLooserRefused ReferenceReturnedLooserRefused PointerTrailingReturnLooserRefused
 PointerMemberInitialiserLooserRefused PointerDefaultMemberInitialiserLooserRefused
-PointerDynamicLooserRefused PointerSpecificationGiven PointerDynamicSpecificationGiven -->
+PointerDynamicLooserRefused PointerSpecificationGiven PointerDynamicSpecificationGiven
+TemplateExceptionsAgree TemplateExceptionsAgreeDependent TemplateExceptionsAgreeNames
+TemplateExceptionsAgreeExpressions TemplateExceptionsAgreeForms TemplateExceptionsAgreeMembers
+TemplateExceptionsAgreeOverloads TemplateExceptionsAgreeInstantiation
+TemplateExceptionsAgreeSpecialised TemplateExceptionsAgreeSpecialisedMember
+TemplateExceptionsAgreeDynamic TemplateExceptionsDifferRefused TemplateExceptionsAddedRefused
+TemplateExceptionsDifferDependentRefused TemplateExceptionsMemberTemplateRefused
+TemplateExceptionsInstanceTemplateRefused TemplateExceptionsMemberRefused
+TemplateExceptionsConstructorRefused TemplateExceptionsSpecialisationRefused
+TemplateExceptionsSpecialisationAddedRefused TemplateExceptionsSpecialisationDeclaredRefused
+TemplateExceptionsSpecialisationMemberRefused TemplateExceptionsSpecialisationTemplateRefused -->
 
 When one declaration of a function has a specification that doesn't allow everything, every
 declaration of it, the definition too, must have one that agrees ([except.spec] p3, p4):
@@ -495,6 +505,40 @@ declaration of it, the definition too, must have one that agrees ([except.spec] 
 `throw(double, int)`.  A destructor declared in its class without a specification has its implicit
 one, so `~S();` in the class and `S::~S() noexcept(false) {}` outside it are refused when the
 implicit one is `noexcept` `#!case TestCPPExceptionsSpecificationsAgree`.
+
+A function template's declarations must agree in the same way
+([`CCPPTemplateDefinitions::CheckExceptions`]):
+
+- One declared `noexcept` and defined without it is refused `#!case TemplateExceptionsDifferRefused`,
+  and so is the other way round `#!case TemplateExceptionsAddedRefused`; declared `noexcept` twice it
+  is taken `#!case TemplateExceptionsAgree`.
+- A specification that depends on the parameters agrees with the same one written again,
+  `noexcept(sizeof(T) == 1)` `#!case TemplateExceptionsAgreeDependent`, whatever the parameters are
+  called `#!case TemplateExceptionsAgreeNames` `#!case TemplateExceptionsAgreeExpressions`, and not
+  with another expression `#!case TemplateExceptionsDifferDependentRefused`.
+- `throw()` agrees with `noexcept`, and `noexcept(false)` with none
+  `#!case TemplateExceptionsAgreeForms`.
+- Overloads are compared each with its own declaration `#!case TemplateExceptionsAgreeOverloads`.
+
+The rule holds for what is defined outside a class or a class template: a member
+`#!case TemplateExceptionsAgreeMembers` `#!case TemplateExceptionsMemberRefused`, a constructor
+`#!case TemplateExceptionsConstructorRefused`, and a member template
+`#!case TemplateExceptionsMemberTemplateRefused` `#!case TemplateExceptionsInstanceTemplateRefused`.
+A class template's destructor is compared in each instance, as one written without a specification
+has its implicit one there ([class.dtor] p3).
+
+An explicit specialisation must agree with what its template's specification is for its arguments
+([`CCPPTemplateDefinitions::CheckSpecialisedExceptions`]).  Of a template with
+`noexcept(sizeof(T) == 1)`, the one for `char` is `noexcept` and the one for `int` isn't
+`#!case TemplateExceptionsAgreeSpecialised`, of one with `throw(T)` the one for `int` is
+`throw(int)` `#!case TemplateExceptionsAgreeDynamic`, and so for a class template's member
+`#!case TemplateExceptionsAgreeSpecialisedMember`.  One that leaves out its template's `noexcept`
+`#!case TemplateExceptionsSpecialisationRefused` or adds one
+`#!case TemplateExceptionsSpecialisationAddedRefused` is refused, also where it is only declared
+`#!case TemplateExceptionsSpecialisationDeclaredRefused`, a class template's member
+`#!case TemplateExceptionsSpecialisationMemberRefused` or a member template's
+`#!case TemplateExceptionsSpecialisationTemplateRefused`.  An explicit instantiation may leave it out
+`#!case TemplateExceptionsAgreeInstantiation`.
 
 A function that overrides a virtual function may allow no more than it ([except.spec] p5).  An
 override without `noexcept` of a `noexcept` function, or with `throw(int, double)` of a

@@ -1735,8 +1735,6 @@ What C++14 leaves to the implementation in this clause, and the compiler's answe
 
 The compiler accepts these, which C++14 refuses:
 
-- A function template, or an explicit specialisation of one, declared with `noexcept` and defined
-  without it ([except.spec] p4).
 - Two template parameters of one name, `template<class T, class T>` ([temp.local] p6).
 - A partial specialisation whose non-type argument is an expression of its parameters,
   `template<int I> struct A<I + 5, I * 2>` ([temp.class.spec] p8): it is never chosen.

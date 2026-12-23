@@ -380,6 +380,104 @@ void CCPPTemplateDefinitions::AppendMember(CCPPSyntaxDeclSpecifiers* pcSpecifier
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A function template, a member of a class template or an explicit
+// specialisation declared again: its exception specification must be
+// compatible with the first's; one that depends on a template parameter,
+// equivalent to it.  [except.spec] 3, 4, [temp.over.link] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTemplateDefinitions::CheckExceptions(CCPPSyntaxDeclarator* pcDeclared, CCPPSyntaxDeclarator* pcAgain)
+{
+	CCPPExceptionSpec	cDeclared;
+	CCPPExceptionSpec	cAgain;
+	CChars				szDeclared;
+	CChars				szAgain;
+	bool				bDependent;
+	bool				bSame;
+
+	if (!pcDeclared || !pcAgain || (pcDeclared == pcAgain) || (pcDeclared->GetName() && (pcDeclared->GetName()->GetLast()->meKind == CPPNC_Destructor)))
+	{
+		//(A destructor's, written or not, is checked in each instance.)
+		return true;
+	}
+	szDeclared.Init();
+	szAgain.Init();
+	bDependent = AppendExceptions(pcDeclared, &szDeclared);
+	bDependent |= AppendExceptions(pcAgain, &szAgain);
+	bSame = szDeclared.Equals(&szAgain);
+	szAgain.Kill();
+	szDeclared.Kill();
+	if (!bSame && !bDependent)
+	{
+		cDeclared.Init();
+		cAgain.Init();
+		mpcUnit->GetExceptions()->SuffixExceptions(pcDeclared->GetFunctionSuffix(), &cDeclared);
+		mpcUnit->GetExceptions()->SuffixExceptions(pcAgain->GetFunctionSuffix(), &cAgain);
+		bSame = cAgain.IsCompatible(&cDeclared);
+		cAgain.Kill();
+		cDeclared.Kill();
+	}
+	//(A member template's is compared once, while a call of it may only be being tried.)
+	return bSame || !mpcDiagnostics->Defer(pcAgain->miFirstToken, "The function template is declared again with a different exception specification");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An explicit specialisation of a function template, defined or declared:
+// its exception specification must be compatible with the template's for
+// its arguments.  [except.spec] 3, 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTemplateDefinitions::CheckSpecialisedExceptions(CCPPTemplate* pcSpecialisation)
+{
+	CCPPExceptionSpec	cTemplate;
+	CCPPExceptionSpec	cSpecialisation;
+	CCPPTemplate*		pcPrimary;
+	bool				bCompatible;
+
+	pcPrimary = pcSpecialisation->mpcPrimary;
+	if (!pcSpecialisation->mpcBindings || !pcPrimary->FunctionDeclarator())
+	{
+		return true;
+	}
+	cTemplate.Init();
+	cSpecialisation.Init();
+	pcSpecialisation->mpcBindings->mpcOuter = pcPrimary->mpcClass ? mpcInstantiator->MemberTemplateClassBindings(pcPrimary) : NULL;
+	mpcUnit->GetContext()->EnterBindings(pcSpecialisation->mpcBindings);
+	mpcUnit->GetExceptions()->SuffixExceptions(pcPrimary->FunctionDeclarator()->GetFunctionSuffix(), &cTemplate);
+	mpcUnit->GetContext()->LeaveBindings();
+	mpcUnit->GetExceptions()->SuffixExceptions(pcSpecialisation->FunctionDeclarator()->GetFunctionSuffix(), &cSpecialisation);
+	bCompatible = cSpecialisation.IsCompatible(&cTemplate);
+	cSpecialisation.Kill();
+	cTemplate.Kill();
+	return bCompatible || !mpcDiagnostics->Defer(pcSpecialisation->FunctionDeclarator()->miFirstToken, "The explicit specialisation's exception specification differs from its template's");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A declarator's exception specification as it is written, with each
+// template parameter named by its place.  True if it names one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTemplateDefinitions::AppendExceptions(CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest)
+{
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+
+	pcSuffix = pcDeclarator->GetFunctionSuffix();
+	if (!pcSuffix || !pcSuffix->mpcExceptionSpecification)
+	{
+		return false;
+	}
+	mcKeys.AppendTokens(pcSuffix->mpcExceptionSpecification->miFirstToken, pcSuffix->mpcExceptionSpecification->miLastToken, pszDest);
+	NameParametersByPlace(pcDeclarator, pszDest);
+	return pszDest->Contains("$");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What a template's parameters are, not what they are called.
 //
 //////////////////////////////////////////////////////////////////////////

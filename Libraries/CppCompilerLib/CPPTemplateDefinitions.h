@@ -49,8 +49,11 @@ public:
 
 	bool	Check(CCPPSyntax* pcDeclaration);
 	bool	IsDefinitionOf(CCPPTemplate* pcDeclared, CCPPSyntaxFunctionDefinition* pcFunction);
+	bool	CheckExceptions(CCPPSyntaxDeclarator* pcDeclared, CCPPSyntaxDeclarator* pcAgain);
+	bool	CheckSpecialisedExceptions(CCPPTemplate* pcSpecialisation);
 
 protected:
+	bool	AppendExceptions(CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest);
 	bool	CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction);
 	bool	CheckMembers(CCPPSyntax* pcDeclaration);
 	bool	CheckOnce(CCPPSyntaxName* pcName, CChars* pszKey, const char* szError);

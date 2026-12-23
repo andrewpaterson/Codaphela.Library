@@ -294,6 +294,28 @@ void CCPPExceptions::WrittenExceptions(CCPPSyntaxExceptionSpecification* pcSpeci
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a function's declarator that isn't a destructor's allows: anything
+// if it is written with no exception specification.  [except.spec] 2, 12
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPExceptions::SuffixExceptions(CCPPSyntaxFunctionSuffix* pcSuffix, CCPPExceptionSpec* pcDest)
+{
+	CCPPSyntaxExceptionSpecification*	pcSpecification;
+
+	pcSpecification = WrittenSpecification(pcSuffix);
+	if (pcSpecification)
+	{
+		WrittenExceptions(pcSpecification, pcDest);
+	}
+	else
+	{
+		pcDest->SetAnything();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the exception specification a function is declared with allows.
 // noexcept(e)'s e may name the function's parameters, as the return type
 // written after them may: noexcept(noexcept(t.f())).

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B63, B75, B84-B89, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B64-B74, B76-B83 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B64-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B64, B75, B84-B89, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B65-B74, B76-B83 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B65-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1725,7 +1725,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Found on the way and mended: a.operator char() of a class with operator int() alone called it, one named on a
       const object could be one that isn't const (and &, && and volatile weren't looked at), and a function
       template's address deduced nothing from what the type returns ([temp.deduct.funcaddr] p1).
-  64. Not built (added 2026-12-23, the user's standing rule; found building B60, and older than it): invalid code taken.
+  64. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B60, and older than it): invalid code taken.
       A function template, or its explicit specialisation, declared with noexcept and defined without ([except.spec]
       p4).  g++ 13 refuses both (tried):
           template<class T> int f(T t) noexcept;
@@ -1733,6 +1733,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. The check functions have, for each declaration of a template and of a specialisation.
         b. Cases: each of the two; a member template's; the same specification twice, taken.
         c. As B61's c.
+      Built: CCPPTemplateDefinitions::CheckExceptions compares the declarations of a template, a dependent
+      specification as it is written with its parameters named by their places, and CheckSpecialisedExceptions a
+      specialisation with its template's specification for its arguments.
   65. Not built (added 2026-12-23, the user's standing rule; on templates.md already): wrong code.  A private member
       type named in a function template's parameter is no substitution failure ([temp.deduct] p8).  g++ 13 gives 2, the
       compiler 1 (tried):

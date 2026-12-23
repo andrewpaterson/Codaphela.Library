@@ -1639,6 +1639,7 @@ bool CCPPInstantiator::FunctionTemplateDefinition(SCPPTemplateForm* psForm)
 	if (pcTemplate && !pcTemplate->mpcDefinition)
 	{
 		NoDefaultArguments(pcFunction->mpcDeclarator, "A function template is given its default arguments where it is first declared");
+		mpcUnit->GetTemplateDefinitions()->CheckExceptions(pcTemplate->mpcDeclarator, pcFunction->mpcDeclarator);
 		DefineFunctionTemplate(pcTemplate, psForm->pcDeclaration, pcFunction);
 	}
 	else
@@ -1707,6 +1708,7 @@ void CCPPInstantiator::DeclareFunctionTemplate(CCPPSyntaxTemplateDeclaration* pc
 	if (pcTemplate)
 	{
 		NoDefaultArguments(pcDeclarator, "A function template is given its default arguments where it is first declared");
+		mpcUnit->GetTemplateDefinitions()->CheckExceptions(pcTemplate->FunctionDeclarator(), pcDeclarator);
 		DeclaredTemplateDefaults(pcDeclaration, pcTemplate->mpcDeclaration);
 		return;
 	}
@@ -3870,6 +3872,7 @@ void CCPPInstantiator::SpecialisationArguments(CCPPTemplate* pcTemplate, CCPPSyn
 	cDeduction.Kill();
 	apsParameters.Kill();
 	mpcDiagnostics->EndQuiet();
+	mpcUnit->GetTemplateDefinitions()->CheckSpecialisedExceptions(pcTemplate);
 	mpcContext->LeaveBindings();
 }
 
@@ -4229,6 +4232,7 @@ bool CCPPInstantiator::DefineMemberTemplate(CCPPTemplate* pcTemplate)
 		//Only declared: its instances are declarations, which only a call needs defined (CCPP65TypeChecker::Call).
 		return true;
 	}
+	mpcUnit->GetTemplateDefinitions()->CheckExceptions(pcTemplate->mpcDeclarator, ((CCPPSyntaxFunctionDefinition*)pcFound->mpcDefinition)->mpcDeclarator);
 	DeclaredDefaultArguments(pcTemplate->mpcDeclaration, pcTemplate->mpcDeclarator, pcFound->mpcDeclaration, ((CCPPSyntaxFunctionDefinition*)pcFound->mpcDefinition)->mpcDeclarator);
 	DeclaredTemplateDefaults(pcTemplate->mpcDeclaration, pcFound->mpcDeclaration);
 	pcTemplate->Define(pcFound->mpcDeclaration, pcFound->mpcDefinition, pcFound->mpcInstance ? NULL : pcFound->mpcClassDeclaration);

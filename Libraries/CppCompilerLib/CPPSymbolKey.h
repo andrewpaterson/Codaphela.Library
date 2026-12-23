@@ -52,6 +52,7 @@ public:
 	void					GetQualifiedName(CCPPSymbol* pcSymbol, CChars* pszDest);
 	void					GetSignature(CCPPSyntaxFunctionSuffix* pcSuffix, CChars* pszDest);
 	void					AppendParameter(CCPPSyntaxParameter* pcParameter, CChars* pszDest);
+	void					AppendTokens(int iFirst, int iLast, CChars* pszDest);
 	void					GetTypeText(CCPPSyntax* pcType, CChars* pszDest);
 	void					GetNameText(CCPPSyntaxNameComponent* pcComponent, CChars* pszDest);
 	CCPPSyntaxDeclarator*	GetDeclarator(CCPPSymbol* pcSymbol);
