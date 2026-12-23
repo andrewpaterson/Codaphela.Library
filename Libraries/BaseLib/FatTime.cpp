@@ -91,8 +91,6 @@ int64 FatDecodeDateTime(uint16 date, uint16 time)
 	//0000000000011111
 	//0000011111100000
 	//1111100000000000
-	//struct tm datetime;
-	//time_t now;
 
 	struct tm tm;
 	tm.tm_year = ((date) >> 9) + 80;

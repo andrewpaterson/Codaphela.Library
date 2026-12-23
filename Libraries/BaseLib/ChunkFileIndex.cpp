@@ -29,8 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 void SChunkIndex::Init(filePos iChunkDataPos, chunkName iName, filePos iChunkSize)
 {
-	memset(this, 0xEE, sizeof(SChunkIndex));
-
+	muiPadding = 0xEEEEEEEE;
 	miChunkDataPos = iChunkDataPos;
 	miName = iName;
 	miChunkSize = iChunkSize;
