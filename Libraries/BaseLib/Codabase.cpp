@@ -870,22 +870,26 @@ bool CCodabase::ApplyLocked(CMapBlock* pcRecords, bool bRemovals)
 			{
 				if (bSaveVersions)
 				{
-					mcVersions.SaveRecord(iValidUntil, oi, &mcNamedIndexedData);
+					bResult = mcVersions.SaveRecord(iValidUntil, oi, &mcNamedIndexedData);
 				}
-				bResult = mcNamedIndexedData.Remove(oi);
+				bResult = bResult && mcNamedIndexedData.Remove(oi);
 			}
 		}
 		else if (!pcRecord->bRemoved)
 		{
 			if (bSaveVersions)
 			{
-				mcVersions.SaveRecord(iValidUntil, oi, &mcNamedIndexedData);
+				bResult = mcVersions.SaveRecord(iValidUntil, oi, &mcNamedIndexedData);
 				if (pcRecord->iNameLength > 0)
 				{
 					mcVersions.SaveName(iValidUntil, pcRecord->GetName(), &mcNamedIndexedData);
 				}
 			}
-			if (mcNamedIndexedData.Contains(oi))
+			if (!bResult)
+			{
+				//The record isn't changed: the open read transactions couldn't be given it as it was.
+			}
+			else if (mcNamedIndexedData.Contains(oi))
 			{
 				bResult = mcNamedIndexedData.Set(oi, pcRecord->GetData(), pcRecord->uiDataSize);
 			}

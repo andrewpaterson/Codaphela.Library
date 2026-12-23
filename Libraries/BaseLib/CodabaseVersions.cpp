@@ -2,6 +2,7 @@
 #include "PointerRemapper.h"
 #include "IndexedGeneral.h"
 #include "StackMemory.h"
+#include "Logger.h"
 #include "CodabaseVersions.h"
 
 
@@ -60,6 +61,7 @@ bool CCodabaseVersions::SaveRecord(int64 iValidUntil, OIndex oi, CNamedIndexedDa
 	CChars				szName;
 	lsize				uiDataSize;
 	bool				bExists;
+	bool				bRead;
 	CStackMemory<2 KB>	cStack;
 	void*				pvData;
 
@@ -82,17 +84,25 @@ bool CCodabaseVersions::SaveRecord(int64 iValidUntil, OIndex oi, CNamedIndexedDa
 	//One read of the store gets the name and, usually, the data.  Only data bigger than the stack is read again.
 	szName.Init();
 	uiDataSize = 0;
+	bRead = true;
 	pvData = cStack.Init();
 	bExists = pcStore->GetWithName(oi, &szName, &uiDataSize, pvData, (size)cStack.GetStackSize());
 	if (!bExists)
 	{
 		uiDataSize = 0;
+		bRead = !pcStore->Contains(oi);
 	}
 	else if (uiDataSize > (size)cStack.GetStackSize())
 	{
 		cStack.Kill();
 		pvData = cStack.Init(uiDataSize);
-		pcStore->Get(oi, &uiDataSize, pvData, uiDataSize);
+		bRead = pcStore->Get(oi, &uiDataSize, pvData, uiDataSize);
+	}
+	if (!bRead)
+	{
+		cStack.Kill();
+		szName.Kill();
+		return gcLogger.Error2(__METHOD__, " Could not read the version of Index [", IndexToString(oi), "] that open read transactions see.", NULL);
 	}
 
 	pcVersion = (CVersion*)malloc(sizeof(CVersion) + szName.Length() + 1 + uiDataSize);

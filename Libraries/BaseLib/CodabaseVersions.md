@@ -100,11 +100,12 @@ so only the record as it was before the commit's first change is kept.
 
 It reads the record and its name from the store in one read ([`CNamedIndexedData::GetWithName`]), into 2KB on the
 stack, and reads a bigger record a second time into memory of its size.  A record the store doesn't hold is kept as
-one that didn't exist; so is one the store fails to read.  The version goes at the end of the record's chain.  If the
+one that didn't exist.  The version goes at the end of the record's chain.  If the
 record has a name, SaveName keeps the name's version too.
 
 - `pcStore`: the store the record is read from.
-- Returns: true always.  The allocation and the second read aren't checked.
+- Returns: false, logging an error and keeping no version, if the store holds the record and it can't be read: the
+  commit then fails, as open read transactions couldn't be given the record as it was.  The allocation isn't checked.
 
 ### [`CCodabaseVersions::SaveName`]
 
