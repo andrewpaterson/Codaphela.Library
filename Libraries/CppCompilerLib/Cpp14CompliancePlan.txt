@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B61, B75, B84-B88, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B62-B74, B76-B83 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B62-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B62, B75, B84-B88, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B63-B74, B76-B83 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B63-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1697,7 +1697,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       good are ambiguous (UnambiguousInstance).  Found with it and fixed: a value parameter was preferred to a const
       reference to the same type, for plain functions too (IsSameByReference), so f(S) and f(const S&) are ambiguous
       now, as in g++ 13.
-  62. Not built (added 2026-12-23, the user's standing rule; found building B60, and older than it): valid code refused.
+  62. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B60, and older than it): valid code
+      refused.
       The address of an overloaded function template with its arguments written, by the type wanted ([over.over] p2).
       g++ 13 gives 2 (tried):
           template<class T> int f(T t) { return 1; }
@@ -1706,6 +1707,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. Each overload is tried with the arguments written.
         b. Cases: an initialiser, an argument, a member template's address; none that fits, refused.
         c. As B61's c.
+      Built: CCPPOverloads::FindAddressedFunction and FindAddressedMember take the arguments written, and
+      CCPPInstantiator::InstantiateFunctionFor deduces the others from the type.  f<char> as a template's argument,
+      refused before whatever the template's overloads, is taken too (CCPPArgumentBinder::BindEntity).
   63. Not built (added 2026-12-23, the user's standing rule; found building B60, and older than it): valid code refused.
       An explicit instantiation of a member template of a class that isn't a template ([temp.explicit] p3), and a call
       to a conversion function template's instance by its name.  g++ 13 takes both (tried):

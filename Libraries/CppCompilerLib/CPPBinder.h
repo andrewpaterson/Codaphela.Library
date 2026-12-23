@@ -125,7 +125,8 @@ public:
 	CCPPClass*		mpcQualifier;	//...looked up in this base of the object's class that the name's qualifier names (d.B::a), or NULL...
 	CCPPClass*		mpcVirtualBase;	//...in this virtual base of that class, which the object says where it is (or NULL).
 	SCPPLambdaCapture*	mpsCapture;	//CPPBN_Capture: the capture (mpcClass is the closure's, mpsField its field).
-	CCPPSyntax*		mpcArgument;	//CPPBN_TemplateArgument.
+	CCPPSyntax*		mpcArgument;	//CPPBN_TemplateArgument...
+	CCPPFunction*	mpcFunction;	//...the function it names, the overload of the parameter's type; or NULL.
 };
 
 
@@ -260,7 +261,7 @@ public:
 
 	//What isn't a call expression's: these choose a function and remember nothing.
 	CCPPFunction*	FindAddressedFunction(CCPPSyntaxName* pcName, int64 lliName, SCPP65Type* psTarget, CCPPSyntax* pcNode, bool* pbOverloaded);
-	CCPPFunction*	FindMemberFunction(CCPPClass* pcClass, int64 lliName, SCPP65Type* psTarget, CCPPClass** ppcClass, bool* pbOverloaded);
+	CCPPFunction*	FindMemberFunction(CCPPClass* pcClass, CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, CCPPClass** ppcClass, bool* pbOverloaded);
 	CCPPFunction*	FindLiteralOperator(int64 lliName, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	bool			HasFreeOperator(int64 lliName);
 	void			AddOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing);

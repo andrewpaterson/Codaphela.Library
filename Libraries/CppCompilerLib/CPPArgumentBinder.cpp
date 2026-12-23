@@ -496,7 +496,7 @@ bool CCPPArgumentBinder::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument
 		return true;
 	}
 	pcVariable = pcSymbol ? mpcUnit->GetVariable(pcSymbol) : NULL;
-	if (!(pcVariable && (pcVariable->meStorage == CPPVS_Global)) && !(pcSymbol && (pcSymbol->meKind == CPPSK_Function)))
+	if (!(pcVariable && (pcVariable->meStorage == CPPVS_Global)) && !(pcSymbol && pcSymbol->IsFunction()))
 	{
 		return mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must name a global or a function");
 	}
@@ -509,8 +509,13 @@ bool CCPPArgumentBinder::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument
 		pcBindings->mpcOuter = mpcContext->GetBindings();
 		mpcContext->EnterBindings(pcBindings);
 		pcFunction = EntityFunction((CCPPSyntaxIdExpression*)pcEntity, psBinding->pcParameter);
+		psBinding->pcFunction = pcFunction;
 		mpcContext->LeaveBindings();
 		pcBindings->mpcOuter = NULL;
+		if (!pcFunction && (pcSymbol->meKind == CPPSK_FunctionTemplate))
+		{
+			return mpcDiagnostics->Error(psArgument->pcArgument, "No instance of the function template has these arguments and the type wanted");
+		}
 	}
 	if (pcVariable)
 	{
@@ -562,38 +567,6 @@ CCPPFunction* CCPPArgumentBinder::EntityFunction(CCPPSyntaxIdExpression* pcEntit
 	pcFunction = mpcUnit->GetBinder()->FindAddressedFunction(pcEntity->mpcName, pcEntity->mpcName->mpcSymbol->mlliName, psType, pcEntity, &bOverloaded);
 	mpcDiagnostics->EndQuiet();
 	return bOverloaded ? NULL : pcFunction;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The function a pointer or reference to a function parameter's argument
-// (f, &f or (f)) is, the overload of the parameter's type, as the template
-// being generated binds it; NULL for an argument that isn't a function's
-// name.  So an instance's F(a) calls the overload its label names.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPArgumentBinder::ArgumentFunction(CCPPSymbol* pcParameter, CCPPSyntax* pcArgument)
-{
-	CCPPSyntaxIdExpression*	pcName;
-
-	pcName = ArgumentFunctionName(pcArgument);
-	return pcName ? EntityFunction(pcName, pcParameter) : NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The name of the function a template argument is, f, &f or (f); NULL if
-// it is something else.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPSyntaxIdExpression* CCPPArgumentBinder::ArgumentFunctionName(CCPPSyntax* pcArgument)
-{
-	CCPPSyntaxIdExpression*	pcName;
-
-	pcName = mpcUnit->GetBinder()->FunctionNameOf(pcArgument);
-	return (pcName && (pcName->mpcName->mpcSymbol->meKind == CPPSK_Function)) ? pcName : NULL;
 }
 
 

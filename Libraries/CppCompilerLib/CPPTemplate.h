@@ -46,6 +46,7 @@ struct SCPPBinding
 	CCPPSymbol*						pcAlias;	//Or its alias template.  [temp.arg.template] 1
 	CCPPSyntax*						pcArgument;	//A pointer or reference parameter's argument (&g, f or g), which its name
 												//stands for (CPPBN_TemplateArgument).
+	CCPPFunction*					pcFunction;	//The function pcArgument names, NULL if it names none or it can't be told.
 	bool							bUnit;		//pcArgument names a variable, a function or a member of a class that is the unit's own.
 	bool							bSelf;		//The parameter stands for itself (CCPPInstantiator::BindAsItself): its type is a
 												//placeholder that is written as its name, and its value isn't known.

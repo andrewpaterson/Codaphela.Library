@@ -931,7 +931,7 @@ bool CCPPExceptions::ValueAllowsOnly(CCPPSyntax* pcValue, SCPP65Type* psPointer,
 		//&Class::F for a pointer to a member function.
 		pcClass = mpcUnit->GetNames()->NameQualifierClass(pcName->mpcName, pcName);
 		lliName = mpcUnit->GetFunctionName(pcName->mpcName->GetLast());
-		pcFunction = (pcClass && (lliName != -1) && mpcUnit->GetClasses()->CompleteClass(pcClass, pcName)) ? mpcBinder->FindMemberFunction(pcClass, lliName, psPointer->psBase, &pcFoundClass, &bOverloaded) : NULL;
+		pcFunction = (pcClass && (lliName != -1) && mpcUnit->GetClasses()->CompleteClass(pcClass, pcName)) ? mpcBinder->FindMemberFunction(pcClass, pcName, psPointer->psBase, &pcFoundClass, &bOverloaded) : NULL;
 		return !pcFunction || AllowsOnlyWhat(ExceptionsOf(pcFunction), pcPointer);
 	}
 	cValue.Init();

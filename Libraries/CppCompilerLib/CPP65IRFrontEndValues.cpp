@@ -203,7 +203,7 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 		case CPPBN_EnclosingConstant:
 			return ConstantValue(pcExpression, psValue) || Unsupported(__FILE__, __LINE__);
 		case CPPBN_TemplateArgument:
-			pcFunction = mpcUnit->GetArgumentBinder()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
+			pcFunction = cBound.mpcFunction;
 			if (pcFunction)
 			{
 				//A function, the overload of the parameter's type.
@@ -852,7 +852,7 @@ bool CCPP65IRFrontEnd::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* p
 		return false;
 	}
 
-	pcFound = mpcUnit->GetBinder()->FindMemberFunction(pcClass, lliName, psTarget, &pcFoundClass, &bOverloaded);
+	pcFound = mpcUnit->GetBinder()->FindMemberFunction(pcClass, pcId, psTarget, &pcFoundClass, &bOverloaded);
 	if (bOverloaded)
 	{
 		*pbMember = true;
@@ -1311,7 +1311,7 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 		}
 		if (cBound.meWhat == CPPBN_TemplateArgument)
 		{
-			pcFunction = mpcUnit->GetArgumentBinder()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
+			pcFunction = cBound.mpcFunction;
 			if (pcFunction)
 			{
 				//A function, the overload of the reference parameter's type.
@@ -1908,24 +1908,7 @@ bool CCPP65IRFrontEnd::NarrowSubscript(SCPP65Type* psArray, SCPP65IRValue* psPoi
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::FunctionTemplateAddress(CCPPSyntaxIdExpression* pcId, SCPP65IRValue* psValue)
 {
-	CCPPSyntaxNameComponent*	pcComponent;
-	CCPPTemplate*				pcTemplate;
-	CCPPFunction*				pcFunction;
-
-	pcComponent = pcId->mpcName->GetLast();
-	pcTemplate = mpcUnit->GetInstantiator()->GetTemplate(pcId->mpcName->mpcSymbol);
-	if (!pcTemplate || !pcComponent->mbTemplateArguments)
-	{
-		return Unsupported(__FILE__, __LINE__);
-	}
-	pcFunction = mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, &pcComponent->macpTemplateArguments, NULL, pcId);
-	if (!pcFunction)
-	{
-		return Unsupported(__FILE__, __LINE__);
-	}
-	psValue->sValue = FunctionSymbol(pcFunction);
-	psValue->psType = mpcTypes->Pointer(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction));
-	return true;
+	return pcId->mpcName->GetLast()->mbTemplateArguments ? FunctionAddress(pcId, NULL, psValue) : Unsupported(__FILE__, __LINE__);
 }
 
 

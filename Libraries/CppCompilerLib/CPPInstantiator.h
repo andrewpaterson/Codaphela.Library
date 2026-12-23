@@ -240,7 +240,7 @@ public:
 	bool					SpecialisationAtLeastAs(CCPPTemplate* pcFirst, CCPPTemplate* pcSecond, CCPPTemplate* pcPrimary, CCPPSyntax* pcNode, bool* pbKnown);
 	CCPPTemplateArguments*	NewBindings(void);
 	CCPPFunction*			InstantiateFunction(CCPPTemplate* pcTemplate, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
-	CCPPFunction*			InstantiateFunctionFor(CCPPTemplate* pcTemplate, SCPP65Type* psFunction, CCPPSyntax* pcNode);
+	CCPPFunction*			InstantiateFunctionFor(CCPPTemplate* pcTemplate, CArraySyntax* papcExplicit, SCPP65Type* psFunction, CCPPSyntax* pcNode);
 	CCPPFunction*			InstanceOfFunction(CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcBindings, CChars* pszArguments, CCPPSyntax* pcNode);
 	void					AddMemberTemplateSpecialisations(CCPPTemplate* pcPrimary);
 	bool					IsOfMemberTemplate(CCPPSyntaxFunctionDefinition* pcDefinition);

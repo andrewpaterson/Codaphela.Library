@@ -1132,9 +1132,9 @@ CCPPFunction* CCPPBinder::FindAddressedFunction(CCPPSyntaxName* pcName, int64 ll
 // it is in.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPBinder::FindMemberFunction(CCPPClass* pcClass, int64 lliName, SCPP65Type* psTarget, CCPPClass** ppcClass, bool* pbOverloaded)
+CCPPFunction* CCPPBinder::FindMemberFunction(CCPPClass* pcClass, CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, CCPPClass** ppcClass, bool* pbOverloaded)
 {
-	return mcOverloads.FindMemberFunction(pcClass, lliName, psTarget, false, ppcClass, pbOverloaded);
+	return mcOverloads.FindAddressedMember(pcClass, pcId->mpcName->GetLast(), psTarget, false, pcId, ppcClass, pbOverloaded);
 }
 
 
@@ -2025,6 +2025,7 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 	pcBound->mpcVirtualBase = NULL;
 	pcBound->mpsCapture = NULL;
 	pcBound->mpcArgument = NULL;
+	pcBound->mpcFunction = NULL;
 	pcSymbol = pcId->mpcName->mpcSymbol;
 	pcBound->mpcSymbol = pcSymbol;
 
@@ -2064,6 +2065,7 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 	{
 		pcBound->meWhat = CPPBN_TemplateArgument;
 		pcBound->mpcArgument = psBinding->pcArgument;
+		pcBound->mpcFunction = psBinding->pcFunction;
 		return;
 	}
 
@@ -3768,15 +3770,7 @@ CCPPSyntaxIdExpression* CCPPBinder::FunctionNameOf(CCPPSyntax* pcExpression)
 	}
 	pcId = (CCPPSyntaxIdExpression*)pcFunction;
 	pcSymbol = pcId->mpcName->mpcSymbol;
-	if (pcSymbol && (pcSymbol->meKind == CPPSK_FunctionTemplate) && !pcId->mpcName->GetLast()->mbTemplateArguments)
-	{
-		//A function template's name without template arguments is an overload set too, its instances' arguments
-		//deduced from the type wanted.  [over.over] 2
-		return pcId;
-	}
-	if (!pcSymbol || (pcSymbol->meKind != CPPSK_Function))
-	{
-		return NULL;
-	}
-	return pcId;
+	//A function template's name is an overload set too, of its instances: their arguments are those written or
+	//deduced from the type wanted.  [over.over] 2
+	return (pcSymbol && ((pcSymbol->meKind == CPPSK_Function) || (pcSymbol->meKind == CPPSK_FunctionTemplate))) ? pcId : NULL;
 }

@@ -439,7 +439,7 @@ bool CCPPOverloads::HasOverloadOfType(CCPPSyntax* pcArgument, SCPP65Type* psPoin
 	if (pcFunction)
 	{
 		pcClass = mpcUnit->GetNames()->NameQualifierClass(pcFunction->mpcName, pcFunction);
-		pcFound = pcClass ? FindMemberFunction(pcClass, mpcUnit->GetFunctionName(pcFunction->mpcName->GetLast()), psPointer->WithoutReference()->psBase, false, NULL, &bOverloaded) : NULL;
+		pcFound = pcClass ? FindAddressedMember(pcClass, pcFunction->mpcName->GetLast(), psPointer->WithoutReference()->psBase, false, pcFunction, NULL, &bOverloaded) : NULL;
 		return pcFound && psPointer->WithoutReference()->psBase->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound));
 	}
 	pcFunction = mpcUnit->GetBinder()->FunctionNameOf(pcArgument);
@@ -1757,6 +1757,7 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 	CCPPFunction*	pcFunction;
 	CCPPFunction*	pcFound;
 	CCPPClass*		pcClass;
+	CArraySyntax*	papcExplicit;
 	CCPPOverloadScopes	apcNamespaces;
 	bool			bQualified;
 	bool			bAmbiguous;
@@ -1783,13 +1784,14 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 	}
 	if (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode))
 	{
-		pcFound = FindMemberFunction(pcClass, lliName, psTarget, true, NULL, pbOverloaded);
+		pcFound = pcName ? FindAddressedMember(pcClass, pcName->GetLast(), psTarget, true, pcNode, NULL, pbOverloaded) : FindMemberFunction(pcClass, lliName, psTarget, true, NULL, pbOverloaded);
 	}
 	if (pcFound || bQualified)
 	{
 		return pcFound;
 	}
 
+	papcExplicit = mpcUnit->GetInstantiator()->WrittenArguments(pcName ? pcName->GetLast() : NULL);
 	apcNamespaces.Init();
 	if (pcName)
 	{
@@ -1799,7 +1801,7 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 	}
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
-		if (!pcFunction->mpcClass && !pcFunction->mpcTemplate && (!pcName || apcNamespaces.Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction))))
+		if (!papcExplicit && !pcFunction->mpcClass && !pcFunction->mpcTemplate && (!pcName || apcNamespaces.Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction))))
 		{
 			if (psTarget && psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)))
 			{
@@ -1811,7 +1813,7 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 			pcFound = pcFunction;
 		}
 	}
-	if (psTarget && psTarget->IsFunction() && !(pcFound && !*pbOverloaded && psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound))))
+	if (papcExplicit || (psTarget && psTarget->IsFunction() && !(pcFound && !*pbOverloaded && psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound)))))
 	{
 		//No function of the type that isn't a template's: an instance of a function template of the name may be.
 		pcFunction = AddressedInstance(pcName, lliName, psTarget, pcName ? &apcNamespaces : NULL, pcNode, &bAmbiguous);
@@ -1829,9 +1831,8 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 //////////////////////////////////////////////////////////////////////////
 //
 // The instance of a function template of the name (in pcNamespaces, if
-// given) whose arguments psTarget's function type deduces, the most
-// specialised template's of those that make one; *pbAmbiguous if two are
-// as specialised.  NULL if none does.  [over.over] 2, 4
+// given) whose arguments the name has written or psTarget's function type
+// deduces (InstanceOfType).
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPFunction* CCPPOverloads::AddressedInstance(CCPPSyntaxName* pcName, int64 lliName, SCPP65Type* psTarget, CCPPOverloadScopes* pcNamespaces, CCPPSyntax* pcNode, bool* pbAmbiguous)
@@ -1842,7 +1843,6 @@ CCPPFunction* CCPPOverloads::AddressedInstance(CCPPSyntaxName* pcName, int64 lli
 	CCPPFunction*			pcInstance;
 	size					i;
 
-	*pbAmbiguous = false;
 	apcTemplates.Init();
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
@@ -1856,26 +1856,104 @@ CCPPFunction* CCPPOverloads::AddressedInstance(CCPPSyntaxName* pcName, int64 lli
 		{
 			continue;
 		}
-		if (mpcUnit->GetInstantiator()->InstantiateFunctionFor(pcTemplate, psTarget, pcNode))
+		apcTemplates.Add(pcTemplate);
+	}
+	pcInstance = InstanceOfType(&apcTemplates, mpcUnit->GetInstantiator()->WrittenArguments(pcName ? pcName->GetLast() : NULL), psTarget, pcNode, pbAmbiguous);
+	apcTemplates.Kill();
+	return pcInstance;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instance of the type psTarget that one of the templates of a name
+// makes, with papcExplicit's arguments if any are written: the most
+// specialised template's of those that make one.  With no type wanted, the
+// one those arguments give, if only one template takes them.  *pbAmbiguous if two
+// are as good.  NULL if none does.  [over.over] 2, 3, 4
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPOverloads::InstanceOfType(CArrayCPPTemplates* papcTemplates, CArraySyntax* papcExplicit, SCPP65Type* psTarget, CCPPSyntax* pcNode, bool* pbAmbiguous)
+{
+	CArrayCPPTemplates	apcMaking;
+	CCPPFunction*		pcInstance;
+	size				i;
+
+	*pbAmbiguous = false;
+	if (!psTarget && !papcExplicit)
+	{
+		return NULL;
+	}
+	apcMaking.Init();
+	for (i = 0; i < papcTemplates->NumElements(); i++)
+	{
+		if (mpcUnit->GetInstantiator()->InstantiateFunctionFor(papcTemplates->GetPtr(i), papcExplicit, psTarget, pcNode))
+		{
+			apcMaking.Add(papcTemplates->GetPtr(i));
+		}
+	}
+	if (psTarget && (apcMaking.NumElements() > 1))
+	{
+		MostSpecialised(&apcMaking, psTarget->papsParameters ? psTarget->papsParameters->NumElements() : 0, pcNode);
+	}
+	*pbAmbiguous = apcMaking.NumElements() > 1;
+	pcInstance = (apcMaking.NumElements() == 1) ? mpcUnit->GetInstantiator()->InstantiateFunctionFor(apcMaking.GetPtr(0), papcExplicit, psTarget, pcNode) : NULL;
+	apcMaking.Kill();
+	return pcInstance;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The static (bStatic) or non-static member function the address of
+// Class::name is of, and the class it is in (*ppcClass, if wanted): as
+// FindMemberFunction finds it, or an instance of one of the class's member
+// templates of the name (or of its first base's that has any), which alone
+// can have template arguments written.  [over.over] 1, 2
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPOverloads::FindAddressedMember(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, SCPP65Type* psTarget, bool bStatic, CCPPSyntax* pcNode, CCPPClass** ppcClass, bool* pbOverloaded)
+{
+	CArrayCPPTemplates	apcTemplates;
+	CCPPTemplate*		pcTemplate;
+	CCPPFunction*		pcFound;
+	CCPPFunction*		pcInstance;
+	int64				lliName;
+	size				i;
+	bool				bAmbiguous;
+
+	lliName = mpcUnit->GetFunctionName(pcComponent);
+	*pbOverloaded = false;
+	pcFound = pcComponent->mbTemplateArguments ? NULL : FindMemberFunction(pcClass, lliName, psTarget, bStatic, ppcClass, pbOverloaded);
+	if (pcFound && (!psTarget || psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound))))
+	{
+		return pcFound;
+	}
+	apcTemplates.Init();
+	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
+	{
+		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
+		if (pcTemplate->mbMemberTemplate && (pcTemplate->mpcClass == pcClass) && (pcTemplate->mlliName == lliName) && pcTemplate->mpcDeclarator->GetFunctionSuffix())
 		{
 			apcTemplates.Add(pcTemplate);
 		}
 	}
-	if (apcTemplates.NumElements() > 1)
+	pcInstance = InstanceOfType(&apcTemplates, mpcUnit->GetInstantiator()->WrittenArguments(pcComponent), psTarget, pcNode, &bAmbiguous);
+	if ((pcInstance && (pcInstance->mbStatic == bStatic)) || bAmbiguous)
 	{
-		MostSpecialised(&apcTemplates, psTarget->papsParameters ? psTarget->papsParameters->NumElements() : 0, pcNode);
+		pcFound = pcInstance;
+		*pbOverloaded = bAmbiguous;
+		if (ppcClass)
+		{
+			*ppcClass = pcClass;
+		}
 	}
-	pcInstance = NULL;
-	if (apcTemplates.NumElements() == 1)
+	for (i = 0; !pcFound && !*pbOverloaded && (apcTemplates.NumElements() == 0) && (i < pcClass->macBases.NumElements()); i++)
 	{
-		pcInstance = mpcUnit->GetInstantiator()->InstantiateFunctionFor(apcTemplates.GetPtr(0), psTarget, pcNode);
-	}
-	else if (apcTemplates.NumElements() > 1)
-	{
-		*pbAmbiguous = true;
+		pcFound = FindAddressedMember(pcClass->macBases.Get(i)->pcClass, pcComponent, psTarget, bStatic, pcNode, ppcClass, pbOverloaded);
 	}
 	apcTemplates.Kill();
-	return pcInstance;
+	return pcFound;
 }
 
 

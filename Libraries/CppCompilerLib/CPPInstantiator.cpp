@@ -3342,12 +3342,14 @@ CCPPFunction* CCPPInstantiator::InstantiateFunction(CCPPTemplate* pcTemplate, CA
 //////////////////////////////////////////////////////////////////////////
 //
 // The instance of a function template whose template arguments are
-// deduced from psFunction, the type of the function wanted (a pointer to
-// one is being initialised), or NULL, quietly, if they can't be or the
-// instance isn't of that type.  [temp.deduct.funcaddr], [over.over] 2
+// papcExplicit (NULL if none are written) and, those not written, deduced
+// from psFunction, the type of the function wanted (a pointer to one is
+// being initialised), or NULL, quietly, if they can't be or the instance
+// isn't of that type.  With no type wanted, the one papcExplicit gives.
+// [temp.deduct.funcaddr], [over.over] 2, 3
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPInstantiator::InstantiateFunctionFor(CCPPTemplate* pcTemplate, SCPP65Type* psFunction, CCPPSyntax* pcNode)
+CCPPFunction* CCPPInstantiator::InstantiateFunctionFor(CCPPTemplate* pcTemplate, CArraySyntax* papcExplicit, SCPP65Type* psFunction, CCPPSyntax* pcNode)
 {
 	CCPPTemplateArguments*	pcBindings;
 	CCPPFunction*			pcFunction;
@@ -3356,11 +3358,17 @@ CCPPFunction* CCPPInstantiator::InstantiateFunctionFor(CCPPTemplate* pcTemplate,
 	CChars					szArguments;
 	size					i;
 
-	if (!psFunction->IsFunction() || (pcTemplate->mpcClass && !DefineMemberTemplate(pcTemplate)))
+	if ((psFunction && !psFunction->IsFunction()) || (pcTemplate->mpcClass && !DefineMemberTemplate(pcTemplate)))
 	{
 		return NULL;
 	}
 	mpcDiagnostics->BeginSilent();
+	if (!psFunction)
+	{
+		pcFunction = InstantiateFunction(pcTemplate, papcExplicit, NULL, pcNode);
+		mpcDiagnostics->EndSilent();
+		return pcFunction;
+	}
 	apsArguments.Init();
 	for (i = 0; psFunction->papsParameters && (i < psFunction->papsParameters->NumElements()); i++)
 	{
@@ -3370,7 +3378,7 @@ CCPPFunction* CCPPInstantiator::InstantiateFunctionFor(CCPPTemplate* pcTemplate,
 	cDeduction.Deduce(&apsArguments, NULL);
 	apsArguments.Kill();
 	szArguments.Init();
-	pcBindings = mpcArguments->BindArguments(pcTemplate, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
+	pcBindings = mpcArguments->BindArguments(pcTemplate, papcExplicit, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
 	cDeduction.Kill();
 	pcFunction = pcBindings ? InstanceOfFunction(pcTemplate, pcBindings, &szArguments, pcNode) : NULL;
 	szArguments.Kill();

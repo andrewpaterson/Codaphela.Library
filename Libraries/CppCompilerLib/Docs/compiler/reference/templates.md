@@ -1676,8 +1676,6 @@ It refuses these, which C++14 takes:
 - Two function templates whose non-type parameters differ only in type,
   `template<int (*F)(int)> int Call()` and `template<long (*F)(long)> int Call()`: "The function
   template is defined twice" ([temp.over.link] p6).
-- The address of an overloaded function template with its arguments written, `f<char>` with `f(T)`
-  and `f(T*)`, converted to a type only one of its instances has ([over.over] p2).
 - An explicit instantiation of a member template of a class that isn't a template,
   `template int A::f<int>(int);` ([temp.explicit] p3), and a call to a conversion function
   template's instance by its name, `a.operator int()`.

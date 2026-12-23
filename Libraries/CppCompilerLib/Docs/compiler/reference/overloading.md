@@ -750,6 +750,13 @@ OverFunctionReferences OverFunctionReferenceOtherTypeRefused
 OverFunctionReferenceMemberOtherTypeRefused OverFunctionReferenceReturnedOtherTypeRefused
 OverFunctionNamesInConstructorList OverFunctionNameArguments OverAddressOfEnclosingClassFunction
 OverAddressOfQualifiedNamespaceFunction
+OverAddressWritten OverAddressWrittenTargets OverAddressWrittenPlaces OverAddressWrittenCasts
+OverAddressWrittenMembers OverAddressWrittenSomeDeduced OverAddressWrittenMoreSpecialised
+OverAddressWrittenValue OverAddressWrittenArgument OverAddressWrittenArgumentKinds
+OverAddressWrittenArgumentMember OverAddressWrittenArgumentDependent
+OverAddressWrittenSpecialised OverAddressWrittenNamespace OverAddressWrittenNotViable
+OverAddressWrittenDependent OverAddressWrittenNoMatchRefused
+OverAddressWrittenNoTargetRefused OverAddressWrittenArgumentRefused
 TestCPP65IROverloadedFunctionPointers TestCPP816OverloadedFunctionPointers -->
 
 An overloaded function's name used without a call, with or without `&`, means the overload whose
@@ -783,6 +790,32 @@ match, the first is taken, and of two templates' instances the more specialised'
 `H<char>`; `&H<char>` names the instance; and `int (*d)(int*) = K` deduces `K(T*)`'s `T`
 `#!case OverAddressTemplates`.  With `K(T)` and `K(T*)` both, an `int (*)(int*)` takes `K(T*)`
 (tried).
+
+With arguments written, `f<char>` is the set of the instances that begin with them (p2).  Of `f(T)`
+and `f(T*)`, `int (*q)(char*) = f<char>` takes `f(T*)`, though `f<char*>` of the first has that type
+too `#!case OverAddressWritten`.  The rest is as without them:
+
+- The target is what is initialised, assigned or passed `#!case OverAddressWrittenTargets`, a
+  result, a member, a global or an element `#!case OverAddressWrittenPlaces`, or a cast's type
+  `#!case OverAddressWrittenCasts`.
+- The arguments not written are deduced from its type `#!case OverAddressWrittenSomeDeduced`, and
+  a value may be written `#!case OverAddressWrittenValue`.
+- A template with no such instance is left out `#!case OverAddressWrittenNotViable`, and of two
+  instances the more specialised template's is taken `#!case OverAddressWrittenMoreSpecialised`.
+- The templates may be a class's, static or not `#!case OverAddressWrittenMembers`, or a
+  namespace's `#!case OverAddressWrittenNamespace`, and the instance an explicit specialisation
+  `#!case OverAddressWrittenSpecialised`.
+- The arguments may depend on a class template's `#!case OverAddressWrittenDependent`.
+
+`f<char>`, `&f<char>` and `f` are a template's argument for a pointer or reference to a function as
+well `#!case OverAddressWrittenArgument`, and one argument when they are one instance
+`#!case OverAddressWrittenArgumentKinds`; so are a class's `S::f<char>`
+`#!case OverAddressWrittenArgumentMember` and `f<T>` for an `int (*)(T)`
+`#!case OverAddressWrittenArgumentDependent`.
+
+Refused are a target none of the instances has the type of `#!case OverAddressWrittenNoMatchRefused`
+`#!case OverAddressWrittenArgumentRefused`, and `auto p = f<char>` of two templates
+`#!case OverAddressWrittenNoTargetRefused`.
 
 A target with no overload of its type is refused, `int (*p)(double) = F` of `F(int)` and `F(long)`
 `#!case OverAddressNoMatchRefused`; and so is a use with no target, `auto p = F`

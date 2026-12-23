@@ -424,7 +424,7 @@ void CCPPCheck::CheckMemberInitializer(CCPPSyntaxMemberInitializer* pcInitialize
 	papcElements = mpcUnit->GetPacks()->ListElements(pcList);
 	for (i = 0; i < papcElements->NumElements(); i++)
 	{
-		psType = NamesFunction(papcElements->GetPtr(i)) ? MemberInitializerType(pcInitializer) : NULL;
+		psType = mpcBinder->FunctionNameOf(papcElements->GetPtr(i)) ? MemberInitializerType(pcInitializer) : NULL;
 		if (psType)
 		{
 			//f(F): the function F is, and whether it may be named here, are the type's it is given to.
@@ -440,23 +440,6 @@ void CCPPCheck::CheckMemberInitializer(CCPPSyntaxMemberInitializer* pcInitialize
 	{
 		CheckNode(papcElements->GetPtr(i));
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether an expression is a function's name, F, &F or &C::F, whose type
-// can be that of what it is given to.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPCheck::NamesFunction(CCPPSyntax* pcExpression)
-{
-	pcExpression = pcExpression->WithoutParentheses();
-	if ((pcExpression->GetKind() == CPPS_UnaryExpression) && (((CCPPSyntaxUnaryExpression*)pcExpression)->meOperator == CT_BitwiseAnd))
-	{
-		pcExpression = ((CCPPSyntaxUnaryExpression*)pcExpression)->mpcOperand->WithoutParentheses();
-	}
-	return pcExpression->NamesFunction();
 }
 
 
@@ -754,6 +737,15 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 	}
 	if (IsCheckedExpression(pcNode))
 	{
+		if (pcNode->mpcParent && (pcNode->mpcParent->GetKind() == CPPS_NameComponent) && mpcBinder->FunctionNameOf(pcNode))
+		{
+			//A<f>: the overload of f is the template's parameter's, said where the argument was bound to it.
+			//[temp.arg.nontype] 5
+			mpcDiagnostics->BeginQuiet();
+			mpcTypeChecker->Value(pcNode);
+			mpcDiagnostics->EndQuiet();
+			return;
+		}
 		CheckExpression(pcNode);
 		return;
 	}

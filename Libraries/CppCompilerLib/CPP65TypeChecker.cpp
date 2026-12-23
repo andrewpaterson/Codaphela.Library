@@ -1070,7 +1070,7 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 	case CPPBN_FunctionTemplate:
 		return FunctionTemplateAddress(pcId);
 	case CPPBN_TemplateArgument:
-		pcFunction = mpcUnit->GetArgumentBinder()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
+		pcFunction = cBound.mpcFunction;
 		if (pcFunction)
 		{
 			//A function, the overload of the parameter's type.
@@ -1122,7 +1122,7 @@ SCPP65Type* CCPP65TypeChecker::FunctionAddress(CCPPSyntax* pcNode, int64 lliName
 	}
 	if (!pcFound)
 	{
-		Error(pcNode, "The function has not been declared");
+		Error(pcNode, mpcUnit->GetInstantiator()->WrittenArguments(pcName ? pcName->GetLast() : NULL) ? "No instance of the function template has these arguments and the type wanted" : "The function has not been declared");
 		return NULL;
 	}
 	if (!mpcBinder->ReachesFunction(pcFound, mpcBinder->NamingClass(pcName, pcNode), pcNode))
@@ -1164,6 +1164,7 @@ SCPP65Type* CCPP65TypeChecker::FunctionTemplateAddress(CCPPSyntaxIdExpression* p
 	CCPPSyntaxNameComponent*	pcComponent;
 	CCPPTemplate*				pcTemplate;
 	CCPPFunction*				pcFunction;
+	bool						bOverloaded;
 
 	pcComponent = pcId->mpcName->GetLast();
 	pcTemplate = mpcUnit->GetInstantiator()->GetTemplate(pcId->mpcName->mpcSymbol);
@@ -1172,7 +1173,14 @@ SCPP65Type* CCPP65TypeChecker::FunctionTemplateAddress(CCPPSyntaxIdExpression* p
 		Error(pcId, "The address of a function template needs its template arguments in the compiler yet");
 		return NULL;
 	}
-	pcFunction = mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, &pcComponent->macpTemplateArguments, NULL, pcId);
+	pcFunction = mpcBinder->FindAddressedFunction(pcId->mpcName, pcId->mpcName->mpcSymbol->mlliName, NULL, pcId, &bOverloaded);
+	if (bOverloaded)
+	{
+		Error(pcId, "The address of an overloaded function needs the type of the function it is for");
+		return NULL;
+	}
+	//(None: why is said of the last declared.)
+	pcFunction = pcFunction ? pcFunction : mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, &pcComponent->macpTemplateArguments, NULL, pcId);
 	if (!pcFunction)
 	{
 		return NULL;
@@ -1215,7 +1223,7 @@ bool CCPP65TypeChecker::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* 
 	{
 		return true;
 	}
-	pcFunction = mpcBinder->FindMemberFunction(pcClass, lliName, psTarget, &pcFoundClass, &bOverloaded);
+	pcFunction = mpcBinder->FindMemberFunction(pcClass, pcId, psTarget, &pcFoundClass, &bOverloaded);
 	if (bOverloaded)
 	{
 		Error(pcId, "The address of an overloaded function needs the type of the function it is for");
@@ -3054,7 +3062,7 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 		}
 		if (cBound.meWhat == CPPBN_TemplateArgument)
 		{
-			pcFunction = mpcUnit->GetArgumentBinder()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
+			pcFunction = cBound.mpcFunction;
 			return pcFunction ? mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction) : Place(cBound.mpcArgument);
 		}
 		if (cBound.meWhat == CPPBN_Function)
