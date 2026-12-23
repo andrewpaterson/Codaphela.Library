@@ -2,7 +2,7 @@
 
 MicroprocessorLib has a C++ port of Logicim's simulation domain (Logicim is the author's Java circuit simulator,
 `net.logicim.domain`): a timeline of events; voltages and logic families; analog traces and the ports on them; and
-chips and the circuits they make.  The processors of [The Processor Simulators](simulators.md) can be chips in these
+chips and the circuits they make.  The processors of [Processor Simulators](simulators.md) can be chips in these
 circuits, so a program runs with real propagation times.  It was ported on 2026-10-23, class by class, and checked
 against every Java class and method.  It is the simulation only: drawing and editing circuits belong to LogiCim.
 

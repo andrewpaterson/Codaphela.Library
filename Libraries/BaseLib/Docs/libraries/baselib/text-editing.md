@@ -382,10 +382,13 @@ Backspaces take three undos.  A merged state keeps the caret from before its fir
 [`CTextEditing::UndoTo`] goes to the state with a given id, forward or back, over as many states as are between.
 Each returns false if there is nowhere to go.
 
-Loading a state doesn't replace the text.  [`CTextDocument::Load`] finds the bytes the text and the state both
-start with and both end with ([`CTextUndo::FindDifference`]), takes out what is between them and puts in the
-state's.  The listeners are told of that part alone, so what is anchored outside it doesn't move.  The two ends are
-moved back to whole characters first, so no listener is told of half a character.
+Loading a state doesn't replace the text.  [`CTextDocument::Load`] changes only the places where the text and the
+state differ ([`CTextUndo::FindPlaces`]), and the listeners are told of those alone, so what is anchored outside them
+doesn't move.  A place starts and ends at whole characters, so no listener is told of half a character.
+
+An edit that changed the text in several places, as a rename does, is one state, and the history keeps where they
+were.  Undoing or redoing that one edit changes each place on its own, and what is anchored between them stays where
+it is.  A load over several states has one place, from the first difference to the last.
 
 The caret and the selection are put back with the text: after an undo, as they were before the first edit undone,
 and after a redo, as they were after the last edit redone.  A caret past the end of the text loaded is put at its
@@ -540,7 +543,7 @@ ranges to Extend Selection.  The IDE's inspections use the navigation's characte
 [Editing](../../ide/design/editing.md#undo) page.
 
 **LogiCim.**  [`CCircuitEditor`] keeps its undo in a [`CUndoStack`] ([LogiCim
-Design](../../logicim/design.md#the-editor)).
+Design](../../logicim/design.md#editor)).
 
 ## Tests
 
