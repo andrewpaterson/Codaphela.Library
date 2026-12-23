@@ -51,9 +51,8 @@ cells are [`CChars`] that can be changed after reading; [`CCSVFileImmutable`] pa
 instead, which is smaller but can't be changed.  Only TestCSVFileEditable uses this class.
 
 It is driven as [`CCSVFile`] is: Init with the separator, Open with the file, then ReadAllLines (or ReadLine a row at
-a time), NumRows and Get to read the rows, Close, then Kill.  Reading inherits CCSVFile's traps: an empty line reads
-as the end of the file, so ReadAllLines stops at the first blank line, and a last line with no line ending can gain
-bytes that aren't in the file.  The separator splits every line; quotes mean nothing.
+a time), NumRows and Get to read the rows, Close, then Kill.  Empty lines are skipped, as CCSVFile skips them.  The
+separator splits every line; quotes mean nothing.
 
 Its ReadLine overloads hide [`CCSVFile::ReadLine`]'s, as C++ hides a base's functions of the same name:
 ReadLine(CChars*) is declared again to call the base's, but CCSVFile's ReadLine into a char buffer can't be called
@@ -85,11 +84,11 @@ Reads the next line.  The three overloads differ in what they do with it:
 
 - `iFileOffset`: where in the file to read the line from, or -1 to read on from where the last read ended.
 - `psCSVRow`: an initialised row, which gets the cells.
-- Returns: false at the end of the file, or at an empty line.
+- Returns: false at the end of the file.
 
 ### [`CCSVFileEditable::ReadAllLines`]
 
-Reads rows with ReadLine until it returns false: to the end of the file, or to the first empty line.
+Reads rows with ReadLine until it returns false, at the end of the file.
 
 ### [`CCSVFileEditable::Dump`]
 

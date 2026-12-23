@@ -104,16 +104,12 @@ Returns the enumeration value's own name, `#!text PT_int32` for [`PT_int32`].
 
 Returns the type whose short name is szPrettyName, compared exactly.
 
-It reads the 32 bit number the map holds through a pointer to a [`size`], which on a 64 bit build reads four bytes
-past the number and then drops them.  The answer is right on a little-endian machine; the read is still past the value
-(read from the code).
-
 - Returns: the type; [`PT_Undefined`] for a name the table hasn't got, and for `Undefined` itself.
 
 ### [`CTypeNames::GetTypeFromCPPName`]
 
 Returns the type whose C++ name is its parameter, compared exactly.  The parameter is declared as szPrettyName in the
-header; it is the C++ name.  It reads the map's number as GetTypeFromPrettyName does.
+header; it is the C++ name.
 
 - Returns: the type; [`PT_Undefined`] for a name the table hasn't got.
 

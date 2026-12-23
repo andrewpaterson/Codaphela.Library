@@ -310,12 +310,15 @@ F. Wrong answers
   all elements before writing.
 - F5 A whole number vector divided by a number gives zeros [test].  Fix: divide each element.
 - F6 UInt32Vec2Lerp and SizeVec2Lerp wrap when a value goes down [test].  Fix: use a signed difference.
-- F8 CSV: reading stops at an empty line, and a last line with no newline ends in rubbish [test].  Fix: skip the line,
-  and search only the bytes read.
-- F9 CGuidClass::Append: the last eight bytes are backwards, with no hyphen [test].  Fix: write them in order.
-- F10 gcTypeNames: the number type has the string type's names [test].  Fix: give it its own.
-- F11 CMapBlock::Read with no compare makes a map that can't be searched, and CSetBlock::Read the same [read].  Fix:
-  give them the key compare.
+- F8 Done 2026-12-24.  CSV: reading stopped at an empty line, and a last line with no newline ended in rubbish.  Empty
+  lines are skipped.  Test: TestCSVFileLineEnds.
+- F9 Done 2026-12-24.  CGuidClass::Append wrote the last eight bytes backwards, with no hyphen.  Init reads back what
+  it writes.  Test: TestGuidClassAppend.
+- F10 Done 2026-12-24.  gcTypeNames gave the number type the string type's names.  Its own are Number and CNumber.
+  Looking a type up by name no longer reads past the number it finds [test].  Test: TestTypeNamesNumber.
+- F11 Done 2026-12-24.  CMapBlock::Read with no compare made a map that couldn't be searched, and CSetBlock::Read the
+  same.  Both compare the bytes, and Read says whether Put overwrites, which was left unset.  Test:
+  TestMapBlockReadNoCompare, TestSetBlockReadNoCompare.
 - F12 Done 2026-12-24.  CIndexTreeMemory: Read returned true for an unreadable file, and Put of no bytes counted a
   key.  Read returns false and leaves nothing to kill, and the Put is refused.  Test:
   TestIndexTreeMemoryReadUnreadable, TestIndexTreeMemoryPutEmpty.

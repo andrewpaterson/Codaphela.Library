@@ -736,8 +736,6 @@ Reading a file:
 
 - [`CArrayBlockBase::Read`] of a plain [`CArrayBlock`] takes the file's element size, so a caller that uses the array
   as one type must give it the size, as [`CArrayTemplateBase::Read`] does.
-- [`CMapBlock::Read`] with no compare given makes a map that can be walked and nothing else: a look-up reads the
-  keys' bytes as addresses.
 
 What isn't finished:
 

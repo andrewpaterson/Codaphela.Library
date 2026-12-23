@@ -429,18 +429,13 @@ bool CSetBlock::ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompa
 	CMallocator*	pcMalloc;
 	bool			bResult;
 
-	if (fCompare == NULL)
-	{
-		return false;
-	}
-
 	pcMalloc = ReadMallocator(pcFileReader);
 	if (pcMalloc == NULL)
 	{
 		return false;
 	}
 
-	bResult = mapArray.ReadHeader(pcMalloc, pcFileReader, &CompareSNode, ARRAY_FILE_POINTER_SIZE, sizeof(SSNode*));
+	bResult = mapArray.ReadHeader(pcMalloc, pcFileReader, fCompare ? &CompareSNode : &CompareSNodeData, ARRAY_FILE_POINTER_SIZE, sizeof(SSNode*));
 	if (!bResult)
 	{
 		return false;
@@ -457,6 +452,7 @@ bool CSetBlock::ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompa
 
 	mpcDataFree = pcDataFree;
 	mpcDataIO = pcDataIO;
+	mbOverwrite = true;
 	mfCompare = fCompare;
 	miLargestDataSize = 0;
 
@@ -563,7 +559,7 @@ bool CSetBlock::WriteSetBlockElements(CFileWriter* pcFileWriter)
 //////////////////////////////////////////////////////////////////////////
 bool CSetBlock::Read(CFileReader* pcFileReader)
 {
-	return Read(pcFileReader, &CompareSNodeData, this, NULL);
+	return Read(pcFileReader, NULL, this, NULL);
 }
 
 

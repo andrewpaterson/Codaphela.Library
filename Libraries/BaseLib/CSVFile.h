@@ -48,7 +48,7 @@ public:
 	bool	ReadLine(char* szString, size iMaxLength);
 
 protected:
-	size	ReadLine(char* snz);
+	bool	ReadPart(char* szPart, size* puiLength, bool* pbLineEnd);
 };
 
 

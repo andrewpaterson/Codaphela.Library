@@ -12,7 +12,7 @@ Init(sz) reads these forms, each with or without braces or parentheses round it:
 
 It has no Kill: there is nothing to free.  It has no compare either; two are compared as sixteen bytes.
 
-Append doesn't write a GUID the usual way, and Init(sz) can't read back what it writes: see Append.
+Append writes the first of them in braces and lower case.
 
 ### [`CGuidClass::muiData1`]
 
@@ -80,8 +80,5 @@ some of the text; Init(sz) clears them then.
 
 ### [`CGuidClass::Append`]
 
-Appends the GUID to psz as text in braces, in lower case.  This is a bug: the last eight bytes are written in
-reverse order and with no hyphen among them, so the GUID `3F2504E0-4F89-11D3-9A0C-0305E82C3301` is written
-`{3f2504e0-4f89-11d3-01332ce805030c9a}`.  [`CChars::AppendHexHiLo`], which it calls for each field, writes the
-highest byte first: right for the three numbers on a little endian machine, and backwards for the byte array.
-Init(sz) doesn't read that text back.  Run to see it.
+Appends the GUID to psz as text in braces, in lower case: `{3f2504e0-4f89-11d3-9a0c-0305e82c3301}`.  Init(sz) reads it
+back.

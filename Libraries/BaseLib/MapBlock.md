@@ -63,7 +63,7 @@ reads it.
 ### [`CMapBlock::mbOverwrite`]
 
 Whether Put replaces a key the map has (true) or refuses it (false).  Init sets it and ReInit keeps it; the file
-doesn't hold it, so Read leaves it as it was.
+doesn't hold it, so Read sets it to true, as an Init that isn't told does.
 
 ### [`CMapBlock::mpcDataFree`]
 
@@ -233,40 +233,34 @@ compare nor whether Put overwrites.
 
 ### [`CMapBlock::Read(CFileReader*)`]
 
-Reads a map Write wrote, as a map that compares its keys' bytes, reading the nodes itself, with no data free
-callback.  The map must not be initialised: Read initialises it.
-
-This is a bug: it doesn't work for anything but a walk.  It passes [`CompareMNodeKey`], which compares two node
-pointers, as the key compare, and ReadMapBlockHeader gives the array [`CompareMNode`], which calls the key compare on
-two keys.  So a Get, Put, HasKey or Remove on a map read this way reads the first bytes of each key as the address
-of a node.  TestMapBlockIterate, its only caller, walks the map it reads and looks nothing up.
+Reads a map Write wrote, as a map that compares its keys' bytes ([`CompareMNodeKey`]), reading the nodes itself, with
+no data free callback.  The map must not be initialised: Read initialises it.  Only its tests call it.
 
 - Returns: false if the file couldn't be read.
 
 ### [`CMapBlock::Read(CFileReader*, DataCompare)`]
 
-Reads a map Write wrote, its keys compared by fKeyCompare, reading the nodes itself, with no data free callback.
-The map must not be initialised: Read initialises it.  [`CMapIntTemplate::Read`] and [`CMapLongTemplate::Read`] call
-it with their compares.
+Reads a map Write wrote, its keys compared by fKeyCompare, or by their bytes if it is NULL, reading the nodes itself,
+with no data free callback.  The map must not be initialised: Read initialises it.  [`CMapIntTemplate::Read`] and
+[`CMapLongTemplate::Read`] call it with their compares.
 
-- Returns: false if the file couldn't be read or fKeyCompare is NULL.
+- Returns: false if the file couldn't be read.
 
 ### [`CMapBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*)`]
 ### [`CMapBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*, size, size)`]
 
 Reads a map Write wrote: its header (ReadMapBlockHeader), then its nodes (ReadMapBlockElements).  The map must not
-be initialised: Read initialises it.  Whether Put overwrites isn't in the file, so it is left as it was, which in an
-object never initialised is whatever its memory held.
+be initialised: Read initialises it.  Whether Put overwrites isn't in the file, so Read sets it to true.
 
 - `pcFileReader`: the file.
-- `fKeyCompare`: compares two keys; it must be the order the map was written in, since the nodes aren't sorted
-  again.  NULL fails.
+- `fKeyCompare`: compares two keys, or NULL to compare their bytes; it must be the order the map was written in, since
+  the nodes aren't sorted again.
 - `pcDataIO`: reads each node's key and value.
 - `pcDataFree`: told of each node as it is freed, or NULL.
 - `uiKeySize`, `uiValueSize`: the bytes each key and each value must have, as ReadSizes takes them.  A map of a type
   gives its types' sizes, as what uses a value takes it to have that many bytes.  The shorter forms take any.
-- Returns: false if the file couldn't be read, a size was refused, or fKeyCompare is NULL.  The map holds nothing then
-  and needn't be killed.
+- Returns: false if the file couldn't be read, or a size was refused.  The map holds nothing then and needn't be
+  killed.
 
 ### [`CMapBlock::WriteMapBlockHeader`]
 
@@ -280,16 +274,16 @@ element size it writes is [`ARRAY_FILE_POINTER_SIZE`], not a pointer's own size,
 ### [`CMapBlock::ReadMapBlockHeader`]
 
 Reads what WriteMapBlockHeader wrote and initialises the map from it: the allocator named ([`ReadMallocator`]), the
-array with [`CompareMNode`] as its compare, and the number of nodes that follow, with no nodes in the map yet and no
-room made for them.  Then it sets the callbacks and the key compare.  It doesn't set whether Put overwrites.  The
-nodes are then read by ReadMapBlockElements, or put one by one with PutInSorted, as [`CMapObject::Load`] does.
+array with its compare ([`CompareMNode`], or [`CompareMNodeKey`] without a key compare), and the number of nodes that
+follow, with no nodes in the map yet and no room made for them.  Then it sets the callbacks and the key compare, and
+that Put overwrites, which the file doesn't hold.  The nodes are then read by ReadMapBlockElements, or put one by one
+with PutInSorted, as [`CMapObject::Load`] does.
 
-- `fKeyCompare`: compares two keys.  NULL fails: a map Init'd without a key compare is read with a compare that
-  orders its keys as their bytes do, or not at all.
+- `fKeyCompare`: compares two keys, or NULL to compare the keys' bytes.
 - `pcDataIO`: reads each node's key and value.
 - `pcDataFree`: told of each node as it is freed, or NULL.
 - `puiNumElements`: gets how many nodes the file says it has.  A damaged file can say any number.
-- Returns: false if fKeyCompare is NULL, the allocator isn't known, or a read failed.  The map holds nothing then.
+- Returns: false if the allocator isn't known or a read failed.  The map holds nothing then.
 
 ### [`CMapBlock::WriteMapBlockElements`]
 

@@ -135,6 +135,19 @@ void TestGlobalDataTypesIOIntVectors(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestTypeNamesNumber(void)
+{
+	AssertInt(PT_String, gcTypeNames.GetTypeFromCPPName("CChars"));
+	AssertInt(PT_String, gcTypeNames.GetTypeFromPrettyName("Chars"));
+	AssertInt(PT_Number, gcTypeNames.GetTypeFromCPPName("CNumber"));
+	AssertInt(PT_Number, gcTypeNames.GetTypeFromPrettyName("Number"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestGlobalDataTypesIO(void)
 {
 	BeginTests();
@@ -142,6 +155,7 @@ void TestGlobalDataTypesIO(void)
 
 	TestGlobalDataTypesIOPrimitives();
 	TestGlobalDataTypesIOIntVectors();
+	TestTypeNamesNumber();
 
 	TypesKill();
 	TestStatistics();

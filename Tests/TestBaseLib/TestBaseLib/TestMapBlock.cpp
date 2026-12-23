@@ -872,6 +872,56 @@ void TestMapBlockMapIterator(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Written and read without a compare, one that compares bytes is searched as before.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapBlockReadNoCompare(void)
+{
+	CMapBlock	cWritten;
+	CMapBlock	cRead;
+	CFileBasic	cFile;
+	CMemoryFile*	pcMemoryFile;
+	char		szKey[5];
+	int			i;
+	int*		piValue;
+	size		uiSize;
+
+	cWritten.Init();
+	for (i = 0; i < 40; i++)
+	{
+		sprintf(szKey, "k%03i", (i * 7) % 40);
+		AssertTrue(cWritten.Put(szKey, 5, &i, sizeof(int)));
+	}
+
+	pcMemoryFile = MemoryFile();
+	cFile.Init(pcMemoryFile);
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(cWritten.Write(&cFile));
+	cFile.Seek(0);
+	AssertTrue(cRead.Read(&cFile));
+	cFile.Close();
+	cFile.Kill();
+	cWritten.Kill();
+
+	AssertSize(40, cRead.NumElements());
+	for (i = 0; i < 40; i++)
+	{
+		sprintf(szKey, "k%03i", (i * 7) % 40);
+		AssertTrue(cRead.Get(szKey, 5, (void**)&piValue, &uiSize));
+		AssertInt(i, *piValue);
+	}
+	i = 40;
+	AssertTrue(cRead.Put("new!", 5, &i, sizeof(int)));
+	AssertTrue(cRead.HasKey("new!", 5));
+	AssertTrue(cRead.Remove(szKey, 5));
+	AssertFalse(cRead.HasKey(szKey, 5));
+	AssertSize(40, cRead.NumElements());
+	cRead.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapBlock(void)
@@ -890,6 +940,7 @@ void TestMapBlock(void)
 	TestMapBlockDataFree();
 	TestMapBlockIterate();
 	TestMapBlockMapIterator();
+	TestMapBlockReadNoCompare();
 
 	MemoryKill();
 	TestStatistics();

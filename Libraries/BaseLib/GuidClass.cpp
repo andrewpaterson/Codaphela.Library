@@ -354,7 +354,9 @@ void CGuidClass::Append(CChars* psz)
 	psz->Append('-');
 	psz->AppendHexHiLo(&muiData3, 2);
 	psz->Append('-');
-	psz->AppendHexHiLo(mauiData4, 8);
+	psz->AppendHexLoHi(mauiData4, 2);
+	psz->Append('-');
+	psz->AppendHexLoHi(&mauiData4[2], 6);
 	psz->Append('}');
 }
 

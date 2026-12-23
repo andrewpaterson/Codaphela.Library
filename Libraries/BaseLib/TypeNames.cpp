@@ -136,7 +136,7 @@ void CTypeNames::Init(void)
 	AddType(PT_M4x4float64,		DOUBLE4x4_BYTE_SIZE,	"Double4x4",		"",					"PT_M4x4float64");
 	AddType(PT_String,			0,						"Chars",			"CChars",			"PT_String");
 	AddType(PT_StringImmutable,	0,						"CCharsImmutable",	"CCharsImmutable",	"PT_StringImmutable");
-	AddType(PT_Number,			0,						"Chars",			"CChars",			"PT_Number");
+	AddType(PT_Number,			0,						"Number",			"CNumber",			"PT_Number");
 	AddType(PT_Date,			sizeof(CDate),			"Date",				"CDate",			"PT_Date");
 	AddType(PT_DateTime,		sizeof(CDateTime),		"DateTime",			"CDateTime",		"PT_DateTime");
 	AddType(PT_Enum,			ENUM_BYTE_SIZE,			"Enum",				"enum",				"PT_Enum");
@@ -238,9 +238,9 @@ const char* CTypeNames::GetPrimitiveName(EPrimitiveType eType)
 //////////////////////////////////////////////////////////////////////////
 EPrimitiveType CTypeNames::GetTypeFromPrettyName(const char* szPrettyName)
 {
-	size*	piType;
+	int32*	piType;
 
-	piType = (size*)mmsziPrettyNames.CMapStringTemplate::Get(szPrettyName);
+	piType = mmsziPrettyNames.CMapStringTemplate::Get(szPrettyName);
 	if (piType)
 	{
 		return (EPrimitiveType)(*piType);
@@ -255,9 +255,9 @@ EPrimitiveType CTypeNames::GetTypeFromPrettyName(const char* szPrettyName)
 //////////////////////////////////////////////////////////////////////////
 EPrimitiveType CTypeNames::GetTypeFromCPPName(const char* szCppName)
 {
-	size*	piType;
+	int32*	piType;
 
-	piType = (size*)mmsziCppNames.CMapStringTemplate::Get(szCppName);
+	piType = mmsziCppNames.CMapStringTemplate::Get(szCppName);
 	if (piType)
 	{
 		return (EPrimitiveType)(*piType);

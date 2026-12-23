@@ -535,18 +535,13 @@ bool CMapBlock::ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCo
 	CMallocator*	pcMalloc;
 	bool			bResult;
 
-	if (fKeyCompare == NULL)
-	{
-		return false;
-	}
-
 	pcMalloc = ReadMallocator(pcFileReader);
 	if (pcMalloc == NULL)
 	{
 		return false;
 	}
 
-	bResult = mapArray.ReadHeader(pcMalloc, pcFileReader, &CompareMNode, ARRAY_FILE_POINTER_SIZE, sizeof(SMNode*));
+	bResult = mapArray.ReadHeader(pcMalloc, pcFileReader, fKeyCompare ? &CompareMNode : &CompareMNodeKey, ARRAY_FILE_POINTER_SIZE, sizeof(SMNode*));
 	if (!bResult)
 	{
 		return false;
@@ -563,6 +558,7 @@ bool CMapBlock::ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCo
 
 	mpcDataFree = pcDataFree;
 	mpcDataIO = pcDataIO;
+	mbOverwrite = true;
 	mfKeyCompare = fKeyCompare;
 	miLargestKeySize = 0;
 
@@ -678,7 +674,7 @@ bool CMapBlock::WriteMapBlockElements(CFileWriter* pcFileWriter)
 //////////////////////////////////////////////////////////////////////////
 bool CMapBlock::Read(CFileReader* pcFileReader)
 {
-	return Read(pcFileReader, &CompareMNodeKey, this, NULL);
+	return Read(pcFileReader, NULL, this, NULL);
 }
 
 

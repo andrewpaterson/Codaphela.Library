@@ -182,9 +182,9 @@ The XML and YAML files are on the [Parsers and Markup](parsers-and-markup.md) pa
 
 ### Delimited text
 
-[`CCSVFile`] reads a file of rows, one a line, whose cells are separated by one character given to its Init.  It
-reads a line at a time, in pieces of 256 bytes ([`CSV_FILE_LINE_BUFFER_LENGTH`]), and takes a `\r` before the `\n`
-off the line.  Two classes built on it keep the rows:
+[`CCSVFile`] reads a file of rows, one a line, whose cells are separated by one character given to its Init.  It reads
+a line at a time, in pieces of 256 bytes ([`CSV_FILE_LINE_BUFFER_LENGTH`]), and takes a `\r` before the `\n` off the
+line.  Empty lines are skipped.  Two classes built on it keep the rows:
 
 - [`CCSVFileEditable`] keeps each row as an array of strings ([`SCSVRowEditable`]), a [`CChars`] for each cell.
 - [`CCSVFileImmutable`] packs each row into one allocation ([`SCSVRowImmutable`], a [`CListCharsMinimal`]) and
@@ -305,11 +305,6 @@ neighbours.
 
 ## Not done
 
-- The CSV readers stop at an empty line as if the file had ended there, so the rows after it aren't read.  This is
-  a bug.
-- [`CCSVFile`] looks for a line's end in all 256 bytes of its buffer, not only in the bytes it read.  So a last
-  line with no newline is read with whatever the buffer held after it: in a debug build its last cell came back
-  with two bytes of rubbish on the end.  This is a bug.
 - No CSV file is written, and quoted cells aren't read.
 - When the first name [`MemCompare`] is given is shorter than the second, it pads the second, the longer one,
   instead of the first, so the two strings don't line up.  This is a bug.

@@ -273,25 +273,18 @@ names input devices with them.
 TestBaseLib's TestPrimitiveTypes checks every type's size and alignment on the target, and TestTypeConverter every
 pair of the converter.  TestConstructorCall, TestConstructors, TestDataTypesIO, TestGlobalDataTypesIO,
 TestFunctionCaller and TestDate check what their names say.  [`CLife`] is tested through the index trees that use
-it.  GUIDs have no test.
+it.  TestTypeParser writes a GUID and reads it back.
 
 ## Not done
 
 - [`int128`] and [`uint128`] are the 64 bit types under another name, and [`float128`] is a `long double`, whose
   size is the compiler's.
-- [`PT_Number`]'s names in [`gcTypeNames`] are [`PT_String`]'s (`Chars` and `#!text CChars`), so looking up either
-  name gives [`PT_Number`], not the string.  [`PT_float96`], [`PT_int`], [`PT_uint`] and [`PT_size`] have no names and
-  no sizes.
-- [`CTypeNames::GetTypeFromPrettyName`] and [`CTypeNames::GetTypeFromCPPName`] read the 32 bit number the map holds
-  through a pointer to a [`size`].  On a 64 bit build that reads four bytes too many and throws them away.  This is
-  read from the code.
+- [`PT_float96`], [`PT_int`], [`PT_uint`] and [`PT_size`] have no names and no sizes in [`gcTypeNames`].
 - The converter has no row for [`PT_bool`], the vectors or the matrices.
 - Of [`CDate`]'s functions only [`CDate::Init`]'s two forms, [`CDate::Today`], [`CDate::Save`] and [`CDate::Load`]
   have bodies.  The others its header declares (adding days, the years and months between two dates, comparing,
   printing) have none, and a call of one doesn't link.  Nothing reads a [`CDateTime`]'s time back as hours, minutes
   and seconds.
-- [`CGuidClass::Append`] writes the last eight bytes in reverse order and with no hyphen in them:
-  `{3f2504e0-4f89-11d3-01332ce805030c9a}` for the GUID above.  [`CGuidClass::Init(char8*)`] doesn't read that back.
 - [`CLife::IsKilled`] is true only after a kill of an object that was to be killed.  For an object handed over as
   not to be killed, [`CLife::Kill`] sets no mark and IsKilled stays false.  The Codabase's layers ask it when
   they check they were killed.  This is read from the code.

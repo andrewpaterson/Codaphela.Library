@@ -42,8 +42,8 @@ The size of the largest element allocated since Init, Kill or Read.  AllocateNod
 
 ### [`CSetBlock::mbOverwrite`]
 
-Whether Put replaces an element that is already there (true) or refuses it (false).  Init sets it; Read leaves it
-as it was, since the file doesn't hold it.
+Whether Put replaces an element that is already there (true) or refuses it (false).  Init sets it.  The file doesn't
+hold it, so Read sets it to true, as an Init that isn't told does.
 
 ### [`CSetBlock::mpcDataFree`]
 
@@ -174,10 +174,8 @@ Writes the set: its header (WriteSetBlockHeader), then its elements (WriteSetBlo
 
 ### [`CSetBlock::Read(CFileReader*)`]
 
-Reads a set Write wrote, comparing its elements' bytes ([`CompareSNodeData`]), with the set itself reading them and
-no free callback.  The set must not be initialised: Read initialises it.  It doesn't work: ReadSetBlockHeader always
-compares the array's nodes with [`CompareSNode`], which then calls CompareSNodeData on two elements' bytes as if they
-were node pointers, so a look-up after it reads the keys' bytes as addresses.  Nothing calls it.
+Reads a set Write wrote, comparing its elements' bytes ([`CompareSNodeData`]), with the set itself reading them and no
+free callback.  The set must not be initialised: Read initialises it.  Only its test calls it.
 
 - Returns: false if the file couldn't be read.
 
@@ -192,16 +190,17 @@ callback.  The set must not be initialised: Read initialises it.
 ### [`CSetBlock::Read(CFileReader*, DataCompare, CDataIO*, CDataFree*, size)`]
 
 Reads a set Write wrote: its header (ReadSetBlockHeader), then its elements (ReadSetBlockElements).  The set must not
-be initialised: Read initialises it.  Whether Put overwrites isn't in the file, so Read leaves it as it was.
+be initialised: Read initialises it.  Whether Put overwrites isn't in the file, so Read sets it to true.
 
 - `pcFileReader`: the file.
-- `fCompare`: compares two elements' bytes; NULL fails.
+- `fCompare`: compares two elements' bytes, or NULL to compare the bytes themselves; it must be the order the set was
+  written in, since the elements aren't sorted again.
 - `pcDataIO`: reads each element.
 - `pcDataFree`: told of each node as it is freed; NULL for nothing.
 - `uiDataSize`: the bytes each element must have, as ReadSizes takes it.  A set of a type gives its type's size.  The
   shorter forms take any.
-- Returns: false if the file couldn't be read, a size was refused, or fCompare is NULL.  The set holds nothing then
-  and needn't be killed.
+- Returns: false if the file couldn't be read, or a size was refused.  The set holds nothing then and needn't be
+  killed.
 
 ### [`CSetBlock::WriteSetBlockHeader`]
 
@@ -213,15 +212,15 @@ header (holding array size, pointer size, number of holding arrays, overwrite) a
 ### [`CSetBlock::ReadSetBlockHeader`]
 
 Reads what WriteSetBlockHeader wrote, initialising the set: the mallocator ([`ReadMallocator`]), the sorted array with
-[`CompareSNode`] as its compare, and the number of elements that follow, with no room made for them, then the
-callbacks and fCompare.
+its compare ([`CompareSNode`], or [`CompareSNodeData`] without fCompare), and the number of elements that follow, with
+no room made for them, then the callbacks and fCompare.
 
 - `pcFileReader`: the file.
-- `fCompare`: compares two elements' bytes; NULL fails.
+- `fCompare`: compares two elements' bytes, or NULL to compare the bytes themselves.
 - `pcDataIO`: reads each element.
 - `pcDataFree`: told of each node as it is freed; NULL for nothing.
 - `puiNumElements`: gets how many elements the file says it has.  A damaged file can say any number.
-- Returns: false if fCompare is NULL, the mallocator isn't known, or a read failed.  The set holds nothing then.
+- Returns: false if the mallocator isn't known or a read failed.  The set holds nothing then.
 
 ### [`CSetBlock::WriteSetBlockElements`]
 

@@ -69,70 +69,70 @@ void CCSVFile::Close(void)
 }
 
 
-////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////
 //
+// The next line that isn't empty, however long, without its line end.  False at the
+// end of the file.
 //
-////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////
 bool CCSVFile::ReadLine(CChars* pszString)
 {
-	char	sBuffer[CSV_FILE_LINE_BUFFER_LENGTH + 1];
-	size	iLength;
+	char	szPart[CSV_FILE_LINE_BUFFER_LENGTH];
+	size	uiLength;
+	bool	bLineEnd;
 	bool	bDoneAnything;
 
 	bDoneAnything = false;
-	for (;;)
+	while (ReadPart(szPart, &uiLength, &bLineEnd))
 	{
-		iLength = ReadLine(sBuffer);
-		if (iLength == 0)
+		if (uiLength != 0)
 		{
-			return bDoneAnything;
+			pszString->Append(szPart, uiLength);
+			bDoneAnything = true;
 		}
-		sBuffer[iLength] = 0;
-		pszString->Append(sBuffer);
-		if (iLength < CSV_FILE_LINE_BUFFER_LENGTH)
+		if (bLineEnd && bDoneAnything)
 		{
-			return true;
+			break;
 		}
-		bDoneAnything = true;
 	}
+	return bDoneAnything;
 }
 
 
-////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////
 //
+// As above into a buffer of iMaxLength.  A line longer than iMaxLength - 1 is cut
+// short, the rest of it still read past.
 //
-////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////
 bool CCSVFile::ReadLine(char* szBuffer, size iMaxLength)
 {
-	char	sChunk[CSV_FILE_LINE_BUFFER_LENGTH + 1];
-	size	iLength;
-	size	iCopy;
-	size	iPosition;
+	char	szPart[CSV_FILE_LINE_BUFFER_LENGTH];
+	size	uiLength;
+	size	uiPosition;
+	bool	bLineEnd;
 	bool	bDoneAnything;
 
-	//A line longer than iMaxLength - 1 is cut short (the rest of it is still read past).
 	if (iMaxLength == 0)
 	{
 		return false;
 	}
+
 	bDoneAnything = false;
-	iPosition = 0;
-	for (;;)
+	uiPosition = 0;
+	while (ReadPart(szPart, &uiLength, &bLineEnd))
 	{
-		iLength = ReadLine(sChunk);
-		if (iLength == 0)
+		if (uiLength != 0)
 		{
-			break;
+			bDoneAnything = true;
+			if (uiLength > iMaxLength - 1 - uiPosition)
+			{
+				uiLength = iMaxLength - 1 - uiPosition;
+			}
+			memcpy(&szBuffer[uiPosition], szPart, uiLength);
+			uiPosition += uiLength;
 		}
-		iCopy = iLength;
-		if (iPosition + iCopy > iMaxLength - 1)
-		{
-			iCopy = iMaxLength - 1 - iPosition;
-		}
-		memcpy(&szBuffer[iPosition], sChunk, iCopy);
-		iPosition += iCopy;
-		bDoneAnything = true;
-		if (iLength < CSV_FILE_LINE_BUFFER_LENGTH)
+		if (bLineEnd && bDoneAnything)
 		{
 			break;
 		}
@@ -142,44 +142,55 @@ bool CCSVFile::ReadLine(char* szBuffer, size iMaxLength)
 	{
 		return false;
 	}
-	szBuffer[iPosition] = 0;
+	szBuffer[uiPosition] = 0;
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// As much of the line as CSV_FILE_LINE_BUFFER_LENGTH characters hold, not zero
+// terminated.  *pbLineEnd is whether the line ends there, its line end read past.
+// False at the end of the file.
+//
 //////////////////////////////////////////////////////////////////////////
-size CCSVFile::ReadLine(char* szBuffer)
+bool CCSVFile::ReadPart(char* szPart, size* puiLength, bool* pbLineEnd)
 {
-	lsize		iNewLinePosition;
-	size		iBytesRead;
 	filePos		iPosition;
+	size		uiBytesRead;
+	size		uiLength;
+	lsize		uiNewLine;
 
 	iPosition = mcFile.GetFilePos();
-	iBytesRead = mcFile.Read(szBuffer, 1, CSV_FILE_LINE_BUFFER_LENGTH);
-	if (iBytesRead == 0)
+	uiBytesRead = mcFile.Read(szPart, 1, CSV_FILE_LINE_BUFFER_LENGTH);
+	if (uiBytesRead == 0)
 	{
-		return 0;
+		return false;
 	}
-	iNewLinePosition = FindFirstByte((uint8*)szBuffer, '\n', CSV_FILE_LINE_BUFFER_LENGTH);
-	if (iNewLinePosition != ARRAY_LARGE_ELEMENT_NOT_FOUND)
+
+	uiNewLine = FindFirstByte((uint8*)szPart, '\n', uiBytesRead);
+	if (uiNewLine != ARRAY_LARGE_ELEMENT_NOT_FOUND)
 	{
-		if (szBuffer[iNewLinePosition - 1] == '\r')
+		uiLength = (size)uiNewLine;
+		mcFile.Seek(iPosition + (filePos)uiLength + 1, EFSO_SET);
+		if ((uiLength != 0) && (szPart[uiLength - 1] == '\r'))
 		{
-			mcFile.Seek(iPosition + iNewLinePosition + 1, EFSO_SET);
-			iNewLinePosition--;
+			uiLength--;
 		}
-		else
-		{
-			mcFile.Seek(iPosition + iNewLinePosition + 1, EFSO_SET);
-		}
-		return (size)iNewLinePosition;
+		*pbLineEnd = true;
 	}
 	else
 	{
-		return CSV_FILE_LINE_BUFFER_LENGTH;
+		uiLength = uiBytesRead;
+		*pbLineEnd = uiBytesRead < CSV_FILE_LINE_BUFFER_LENGTH;
+		if (!*pbLineEnd && (szPart[uiLength - 1] == '\r'))
+		{
+			//Its line feed may be the next character: it is read again with it.
+			uiLength--;
+			mcFile.Seek(iPosition + (filePos)uiLength, EFSO_SET);
+		}
 	}
+	*puiLength = uiLength;
+	return true;
 }
 

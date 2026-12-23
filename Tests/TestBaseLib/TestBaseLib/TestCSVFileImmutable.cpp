@@ -131,6 +131,71 @@ void TestCSVFileReadLineMaxLength(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Empty lines are passed over, the last line needn't end, and a line end may fall
+// anywhere against the pieces a line is read in.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCSVFileLineEnds(void)
+{
+	CCSVFileImmutable	cCSVFile;
+	CCSVFile			cFile;
+	CChars				sz;
+	CChars				szLine;
+	char				szBuffer[8];
+	size				uiLength;
+	int					iEnd;
+	const char*			aszEnd[] = { "\n", "\r\n" };
+
+	sz.Init("a|b\n\n\r\nc|d\r\n\n\ne|f");
+	cCSVFile.Init('|');
+	cCSVFile.Open(MemoryFile(sz.Text(), sz.Length()));
+	cCSVFile.ReadAllLines();
+	AssertSize(3, cCSVFile.NumRows());
+	AssertString("b", cCSVFile.Get(0)->Get(1));
+	AssertString("c", cCSVFile.Get(1)->Get(0));
+	AssertString("d", cCSVFile.Get(1)->Get(1));
+	AssertString("f", cCSVFile.Get(2)->Get(1));
+	cCSVFile.Close();
+	cCSVFile.Kill();
+	sz.Kill();
+
+	for (iEnd = 0; iEnd < 2; iEnd++)
+	{
+		for (uiLength = CSV_FILE_LINE_BUFFER_LENGTH - 2; uiLength <= CSV_FILE_LINE_BUFFER_LENGTH + 1; uiLength++)
+		{
+			sz.Init('x', uiLength);
+			sz.Append(aszEnd[iEnd]);
+			sz.Append("next");
+			cFile.Init(',');
+			cFile.Open(MemoryFile(sz.Text(), sz.Length()));
+			szLine.Init();
+			AssertTrue(cFile.ReadLine(&szLine));
+			AssertSize(uiLength, szLine.Length());
+			szLine.Clear();
+			AssertTrue(cFile.ReadLine(&szLine));
+			AssertString("next", szLine.Text());
+			AssertFalse(cFile.ReadLine(&szLine));
+			szLine.Kill();
+			cFile.Close();
+			cFile.Kill();
+
+			cFile.Init(',');
+			cFile.Open(MemoryFile(sz.Text(), sz.Length()));
+			AssertTrue(cFile.ReadLine(szBuffer, 8));
+			AssertString("xxxxxxx", szBuffer);
+			AssertTrue(cFile.ReadLine(szBuffer, 8));
+			AssertString("next", szBuffer);
+			AssertFalse(cFile.ReadLine(szBuffer, 8));
+			cFile.Close();
+			cFile.Kill();
+			sz.Kill();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCSVFileImmutable(void)
@@ -140,6 +205,7 @@ void TestCSVFileImmutable(void)
 	TestCSVFileImmutableRead();
 	TestCSVFileImmutableLongLine();
 	TestCSVFileReadLineMaxLength();
+	TestCSVFileLineEnds();
 
 	TestStatistics();
 }
