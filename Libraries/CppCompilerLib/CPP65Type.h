@@ -219,6 +219,7 @@ public:
 	SCPP65Type*			IntegerOfKind(ECPP65IntegerKind eInteger);
 	SCPP65Type*			Size(void);
 	SCPP65Type*			Pointer(SCPP65Type* psBase);
+	SCPP65Type*			ValueOf(SCPP65Type* psResult);
 	SCPP65Type*			Array(SCPP65Type* psElement, int iCount);
 	SCPP65Type*			Function(SCPP65Type* psReturn, CArrayTemplatePtr<SCPP65Type>* papsParameters, bool bVariadic, bool bConstFunction = false, bool bVolatileFunction = false);
 	SCPP65Type*			Reference(SCPP65Type* psBase, bool bRvalue = false);

@@ -971,6 +971,24 @@ int64 CCPP65Types::QualifiedKey(SCPP65Type* psUnqualified, bool bConst, bool bVo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The type of the value of what a function returning psResult gives: what a
+// reference refers to, a pointer for one to an array or to a function.
+// [conv.lval] 1, [conv.array] 1, [conv.func] 1
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPP65Types::ValueOf(SCPP65Type* psResult)
+{
+	psResult = psResult->WithoutReference();
+	if (psResult->IsArray())
+	{
+		return Pointer(psResult->psBase);
+	}
+	return psResult->IsFunction() ? Pointer(psResult) : psResult->Unqualified();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65Types::Pointer(SCPP65Type* psBase)

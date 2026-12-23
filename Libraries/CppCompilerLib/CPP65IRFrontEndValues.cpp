@@ -311,15 +311,17 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 //////////////////////////////////////////////////////////////////////////
 //
 // A call's result as a value: what a reference to a number or a pointer
-// refers to, read ([conv.lval]; its place is Place's).  A reference to an
-// object stays one (IsObjectValue), and any other result is the value.
+// refers to, read ([conv.lval]; its place is Place's), and the address of an
+// array's first element ([conv.array]) or of a function ([conv.func]).  A
+// reference to an object stays one (IsObjectValue), and any other result is
+// the value.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::ReadReferred(SCPP65IRValue* psValue)
 {
 	SCPP65IRPlace	sPlace;
 
-	if (!psValue->psType || !psValue->psType->IsReference() || !psValue->psType->psBase->IsScalar())
+	if (!psValue->psType || !psValue->psType->IsReference() || (!psValue->psType->psBase->IsScalar() && !psValue->psType->psBase->IsArray() && !psValue->psType->psBase->IsFunction()))
 	{
 		return true;
 	}

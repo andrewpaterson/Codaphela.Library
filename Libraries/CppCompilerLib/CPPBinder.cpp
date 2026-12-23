@@ -3080,7 +3080,7 @@ SCPP65Type* CCPPBinder::ContextualType(CCPPSyntax* pcExpression, ECPPContextualT
 	{
 		return NULL;
 	}
-	return pcConversion->mpsReturn->WithoutReference()->Unqualified();
+	return mpcTypes->ValueOf(pcConversion->mpsReturn);
 }
 
 

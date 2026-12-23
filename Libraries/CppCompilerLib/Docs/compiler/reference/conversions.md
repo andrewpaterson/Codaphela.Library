@@ -76,7 +76,7 @@ pointer constant: a global `nullptr_t` passed by value compares equal to `nullpt
 
 ## Array to pointer
 
-<!-- tests ConvArrayToPointer ConvArrayToPointerMulti -->
+<!-- tests ConvArrayToPointer ConvArrayToPointerMulti ConvArrayReturned* ConvArrayCast -->
 
 An lvalue or rvalue of type "array of `N` `T`", or of an array of unknown bound, converts to a
 pointer to its first element ([conv.array] p1).  So an array given to a `T*` parameter, `ga + 2`,
@@ -87,19 +87,40 @@ whole array's size, and `&ga` is a pointer to the array.  An array of arrays con
 to its first row: `+gm` of an `int[2][3]` is an `int (*)[3]`, while `*gm` is an `int (&)[3]`, a
 whole row `#!case ConvArrayToPointerMulti`.
 
+An array a function returns by reference converts too ([`CCPP65TypeChecker::Load`]).  For
+`int (&F())[3]`, `F()[1]`, `2[F()]`, `*F()` and `int* p = F()` reach the array
+`#!case ConvArrayReturned`, while `sizeof(F())`, `&F()`, `auto& r = F()` and a `T (&)[N]` take the
+array itself `#!case ConvArrayReturnedDeduced` `#!case ConvArrayReturnedRows`:
+
+- The function may be a member `#!case ConvArrayReturnedMembers`, an operator
+  `#!case ConvArrayReturnedOperators`, a conversion function `#!case ConvArrayReturnedConversion`,
+  a template `#!case ConvArrayReturnedTemplates` or `constexpr`
+  `#!case ConvArrayReturnedConstant`, and the array picked by `?:`, a comma or a lambda
+  `#!case ConvArrayReturnedChoices`.  A cast to a reference to an array gives one as well
+  `#!case ConvArrayCast`, and an `A&&` an xvalue `#!case ConvArrayReturnedXvalue`.
+- Its elements may be characters `#!case ConvArrayReturnedText`, objects
+  `#!case ConvArrayReturnedObjects` `#!case ConvArrayReturnedConstObjects`, `long`s or pointers
+  `#!case ConvArrayReturnedElements`.
+- The pointer is a prvalue.  It is a condition, a `void*` and an argument for `...`
+  `#!case ConvArrayReturnedConditions`, chooses overloads `#!case ConvArrayReturnedOverloads`, and
+  binds to an `int*&&` or an `int* const&` `#!case ConvArrayReturnedBinds` and not to an `int*&`
+  `#!case ConvArrayReturnedPointerBoundRefused`.  `F() = g` and `++F()` are refused
+  `#!case ConvArrayReturnedAssignedRefused` `#!case ConvArrayReturnedIncrementRefused`.
+
 A string literal converts to `char*` as well as to `const char*`, which C++14 doesn't allow
 ([Diagnostics](diagnostics.md#string-literals-as-char-pointers) has the warning that can be asked
 for).
 
 ## Function to pointer
 
-<!-- tests ConvFunctionToPointer ConvMemberFunctionNoAmpersandRefused -->
+<!-- tests ConvFunctionToPointer ConvMemberFunctionNoAmpersandRefused ConvFunctionReturned -->
 
 An lvalue of a function type converts to a pointer to the function ([conv.func] p1).  So `f` and
 `&f` give the same pointer, a function or a reference to one can be passed for a pointer
 parameter, and `*f` and `**f` are the function again, which converts again
 `#!case ConvFunctionToPointer`.  `decltype(f)` is the function type, `int(int)`, and `decltype(+f)`
-the pointer, `int (*)(int)`.
+the pointer, `int (*)(int)`.  A function that a call returns by reference is one too: `R()(1)` calls
+it, and `int (*p)(int) = R()` points to it `#!case ConvFunctionReturned`.
 
 A non-static member function has no such conversion: a pointer to it is made only by `&` and its
 qualified name, so `int (S::*p)() = S::f;` is refused `#!case ConvMemberFunctionNoAmpersandRefused`.

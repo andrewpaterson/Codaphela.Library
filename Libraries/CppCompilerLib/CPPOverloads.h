@@ -182,6 +182,7 @@ public:
 	bool					IsConversionHidden(CCPPClass* pcClass, CCPPFunction* pcFunction);
 	bool					IsConvertedTemporary(SCPP65Type* psSource, CCPPClass* pcClass);
 	bool					ResultBinds(SCPP65Type* psTo, SCPP65Type* psReturn);
+	int						ResultRank(SCPP65Type* psTo, SCPP65Type* psReturn);
 	bool					IsOtherClass(SCPP65Type* psArgument, SCPP65Type* psParameter);
 	CCPPFunction*			ConversionInstance(CCPPTemplate* pcTemplate, SCPP65Type* psTo, CCPPSyntax* pcNode);
 	void					NoFunctionMatches(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type** apsArguments, size uiArguments, CCPPSyntax* pcNode);

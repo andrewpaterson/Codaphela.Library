@@ -420,7 +420,7 @@ bool CCPP65TypeChecker::IsOperatorCall(CCPPSyntax* pcExpression)
 //////////////////////////////////////////////////////////////////////////
 //
 // The type of an expression's value: a reference's is what it refers to.  Arrays and
-// functions named are pointers to them (see Load).  ppsDeclared is given the type
+// functions, named or referred to, are pointers to them (see Load).  ppsDeclared is given the type
 // before that: a reference where the expression is declared to give one (a call of a
 // function that returns T& or T&&, a cast to one), which says what kind of value it is.
 //
@@ -436,11 +436,7 @@ SCPP65Type* CCPP65TypeChecker::Value(CCPPSyntax* pcExpression, SCPP65Type** ppsD
 	}
 	if (psType && psType->IsReference())
 	{
-		psType = psType->psBase;
-		if (!psType->IsClass() && !mpcUnit->Supported(psType, pcExpression))
-		{
-			return NULL;
-		}
+		return Load(psType->psBase, pcExpression);
 	}
 	return psType;
 }
@@ -483,7 +479,7 @@ SCPP65Type* CCPP65TypeChecker::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* ps
 	if (cBound.meHow == CPPBV_Function)
 	{
 		psConverted = ObjectCall(pcExpression, cBound.mpcFunction, NULL, pcExpression);
-		return (psConverted && psConverted->IsReference() && psConverted->psBase->IsScalar()) ? psConverted->psBase : psConverted;
+		return (psConverted && psConverted->IsReference() && !psConverted->psBase->IsClass()) ? Load(psConverted->psBase, pcExpression) : psConverted;
 	}
 	return Value(pcExpression);
 }

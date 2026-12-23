@@ -237,12 +237,12 @@ CCPPFunction* CCPPOverloads::FindContextualConversion(CCPPClass* pcClass, ECPPCo
 		{
 			continue;
 		}
-		psType = pcFunction->mpsReturn->WithoutReference()->Unqualified();
+		psType = mpcUnit->GetTypes()->ValueOf(pcFunction->mpsReturn);
 		if (!IsContextualType(psType, eWanted))
 		{
 			continue;
 		}
-		if (pcFound && !psType->Same(pcFound->mpsReturn->WithoutReference()->Unqualified()))
+		if (pcFound && !psType->Same(mpcUnit->GetTypes()->ValueOf(pcFound->mpsReturn)))
 		{
 			*pbAmbiguous = true;
 			return NULL;
@@ -294,7 +294,7 @@ CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, bool bConstObjec
 		{
 			continue;
 		}
-		iRank = ResultBinds(psTo, pcFunction->mpsReturn) ? ConversionRank(psTo, pcFunction->mpsReturn, NULL, false) : CPPCR_None;
+		iRank = ResultRank(psTo, pcFunction->mpsReturn);
 		if (iRank > iBest)
 		{
 			pcBest = pcFunction;
@@ -324,7 +324,7 @@ CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, bool bConstObjec
 		{
 			continue;
 		}
-		iRank = ResultBinds(psTo, pcFunction->mpsReturn) ? ConversionRank(psTo, pcFunction->mpsReturn, NULL, false) : CPPCR_None;
+		iRank = ResultRank(psTo, pcFunction->mpsReturn);
 		if ((iRank > iBest) || ((iRank == iBest) && pcBestTemplate && AtLeastAsSpecialised(apcTemplates.GetPtr(i), pcBestTemplate, 0, pcNode) && !AtLeastAsSpecialised(pcBestTemplate, apcTemplates.GetPtr(i), 0, pcNode)))
 		{
 			pcBest = pcFunction;
@@ -335,6 +335,24 @@ CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, bool bConstObjec
 	}
 	apcTemplates.Kill();
 	return pcBest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How well what a conversion function returning psReturn gives converts to
+// psTo (ConversionRank), CPPCR_None if it doesn't: an array or a function it
+// refers to as the pointer to it, but where one is wanted itself.
+// [over.match.conv] 1, [over.match.ref] 1
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPOverloads::ResultRank(SCPP65Type* psTo, SCPP65Type* psReturn)
+{
+	if (!ResultBinds(psTo, psReturn))
+	{
+		return CPPCR_None;
+	}
+	return ConversionRank(psTo, (psTo->IsReference() || psTo->IsArray() || psTo->IsFunction()) ? psReturn : mpcUnit->GetTypes()->ValueOf(psReturn), NULL, false);
 }
 
 
@@ -2097,7 +2115,7 @@ bool CCPPOverloads::BuiltinRank(CCPPSyntax* pcOperand, SCPP65Type* psType, ECPPC
 		{
 			return false;
 		}
-		psType = pcConversion->mpsReturn->WithoutReference()->Unqualified();
+		psType = mpcUnit->GetTypes()->ValueOf(pcConversion->mpsReturn);
 	}
 	if (psType->pcEnum)
 	{
