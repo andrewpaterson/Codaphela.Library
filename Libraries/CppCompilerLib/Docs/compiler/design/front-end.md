@@ -444,8 +444,8 @@ g++ builds use `-Wno-write-strings`; the warning is a build switch, off by defau
 
 Overloads are [`CCPPOverloads`]:
 
-- Candidates are compared argument by argument ([`CCPPOverloads::CompareCandidates`], and
-  [`CCPPOverloads::CompareArgument`] with [over.ics.rank]'s tie-breaks).
+- Candidates are compared argument by argument ([`CCPPOverloads::CompareCandidates`]), and conversions of one rank by
+  [over.ics.rank]'s tie-breaks.
 - A template's instance competes with the declared functions and wins only where it is better.
   [`CCPPOverloads::FindConstructor`] does the same for constructors and constructor templates.
 - Function templates are ordered by [`CCPPOverloads::MostSpecialised`].
