@@ -14,11 +14,11 @@ a template written once and compiled once where it can be.
 
 | Page | Covers |
 |---|---|
+| [Types and Objects](types.md) | the number types on each target; types by number and name; how an object is made, named, owned and ended; dates and GUIDs |
+| [Strings and Text](strings.md) | the string classes; UTF-8, UTF-16 and Latin-1; regular expressions; the text search and the name matcher |
 | [Collection Choice](choosing.md) | which collection for which need and what each costs, a row for every collection class: read it before writing or picking one |
 | [Collection Types](collections.md) | how the collections are built: the arrays and their size policies, hash maps and sets, the queue, heap and trees; sorting and searching |
 | [Memory](memory.md) | mallocators; the general and data memories; free lists, slabs and stacks; the TLSF allocator; finding leaks |
-| [Types and Objects](types.md) | the number types on each target; types by number and name; how an object is made, named, owned and ended; dates and GUIDs |
-| [Strings and Text](strings.md) | the string classes; UTF-8, UTF-16 and Latin-1; regular expressions; the text search and the name matcher |
 | [Text Editing and Undo](text-editing.md) | a text editor's parts that draw nothing: the document, navigation, the caret and selection, edits and their history |
 | [Parsers and Markup](parsers-and-markup.md) | the text parser; the XML, JSON and YAML parsers; the markup tree |
 | [Numbers and Maths](numbers.md) | [`CNumber`], a decimal number in packed BCD; integer and float helpers; fixed point; random numbers; noise; sparse matrices; the calculator |
@@ -41,10 +41,10 @@ so a page can cover several filters.  All of the filters are under Source.
 
 | Page | Filters | Start with |
 |---|---|---|
-| [Collection Types](collections.md) | Data\Array, Index, LinkedList, List, Map, Set and Tree; Search; Sort | [`CArrayTemplate`], [`CHashMapTemplate`], [`CQueueTemplate`] |
-| [Memory](memory.md) | Memory | [`CMallocator`], [`CGeneralMemory`], [`CTrueMallocator`] |
 | [Types and Objects](types.md) | Constructor; Data\Guid, Primitive, Time and Types; Define; Function; Pointer | [`PrimitiveTypes.h`], [`CTypeNames`], [`CKillable`], [`CLife`] |
 | [Strings and Text](strings.md) | Data\String; Text; Text\Encoding | [`CChars`], [`CRegex`], [`CTextSearch`] |
+| [Collection Types](collections.md) | Data\Array, Index, LinkedList, List, Map, Set and Tree; Search; Sort | [`CArrayTemplate`], [`CHashMapTemplate`], [`CQueueTemplate`] |
+| [Memory](memory.md) | Memory | [`CMallocator`], [`CGeneralMemory`], [`CTrueMallocator`] |
 | [Text Editing and Undo](text-editing.md) | Text\Editor; Undo | [`CTextDocument`], [`CTextEditing`], [`CUndoStack`] |
 | [Parsers and Markup](parsers-and-markup.md) | Data\Markup; Data\Types\Parser; File\XML and YAML; Text\Parser, JSON, XML and YAML | [`CTextParser`], [`CMarkup`], [`CXMLFile`] |
 | [Numbers and Maths](numbers.md) | Calculator; Math | [`CNumber`], [`IntegerHelper.h`], [`FloatHelper.h`], [`CCalculator`] |
