@@ -7568,8 +7568,9 @@ bool CCPP65TypeChecker::CheckBracedValue(CCPPSyntax* pcValue, SCPP65Type* psTo)
 // A local declared constexpr is initialised with a constant expression (or
 // is an object its default constructor makes, CCPPConstants::
 // DefaultConstructs): one of an integer type is worked out here, and any other as a global's is
-// (CCPPConstants::CheckLocal), and is an error (and false) where it has no
-// value.  The local is still made when the function runs.
+// (CCPPConstants::CheckLocal, or CheckVariable for a static one), and is an
+// error (and false) where it has no value.  The local is still made when
+// the function runs.
 // [dcl.constexpr] 9
 //
 //////////////////////////////////////////////////////////////////////////
@@ -7584,7 +7585,7 @@ bool CCPP65TypeChecker::CheckConstexprLocal(CCPPVariable* pcVariable, CCPPSyntax
 	}
 	if (!pcVariable->mpsType->IsInteger())
 	{
-		return mpcUnit->GetConstants()->CheckLocal(pcVariable, pcInit);
+		return (pcVariable->meStorage == CPPVS_Static) ? mpcUnit->GetConstants()->CheckVariable(pcVariable, pcInit) : mpcUnit->GetConstants()->CheckLocal(pcVariable, pcInit);
 	}
 	if (mpcUnit->GetFolder()->Constant(pcInit->mpcInitializer, &lliValue))
 	{

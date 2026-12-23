@@ -85,6 +85,7 @@ public:
 	bool					CheckDefaultInitialisers(void);
 	void					CheckDefaultInitialiser(CCPPClass* pcClass, SCPPField* psField);
 	bool					CheckDefaultArguments(bool bLocal);
+	bool					CheckStaticMembers(void);
 	void					CheckDefaultArgument(CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, size uiParameter);
 	bool					IsOfInstance(CCPPFunction* pcFunction);
 	void					CheckConstructorInitialisers(CCPPFunction* pcFunction);

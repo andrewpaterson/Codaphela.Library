@@ -117,7 +117,8 @@ ConstantMemberFunctionStaticAssertRefused ConstantMemberFunctionStaticMemberRefu
 ConstantMemberFunctionBoundRefused ConstantMemberFunctionNestedRefused
 ConstantMemberFunctionBodies ConstantMemberFunctionLater ConstantMemberFunctionOtherClass
 ConstantMemberFunctionTemplate ConstantMemberFunctionTemplateStaticAssert
-ConstantMemberFunctionTemplateNested ConstantMemberFunctionTemplateConstructor -->
+ConstantMemberFunctionTemplateNested ConstantMemberFunctionNestedConstructorRefused
+ConstantMemberFunctionTemplateConstructor -->
 
 The only calls allowed in a constant expression are of a `constexpr` function or of a `constexpr`
 constructor of a literal class ([expr.const] p2.2).  A `constexpr` function that calls one that
@@ -169,7 +170,8 @@ member's initialiser `#!case ConstantMemberFunctionStaticMemberRefused`, an arra
 `#!case ConstantMemberFunctionBoundRefused` or a nested class's enumerator
 `#!case ConstantMemberFunctionNestedRefused` is no constant: `It calls a member function of a class
 before the end of the class's definition` ([`CCPPClasses::IsBeforeBodies`]).  A nested class's
-functions wait for the outer class's brace too.  Its functions' bodies and what comes after
+functions wait for the outer class's brace too, its constructors among them
+`#!case ConstantMemberFunctionNestedConstructorRefused`.  Its functions' bodies and what comes after
 the class may call it `#!case ConstantMemberFunctionBodies`, `#!case ConstantMemberFunctionLater`,
 and another class's functions may be called anywhere `#!case ConstantMemberFunctionOtherClass`.  A
 class template's are there when an instance is made: a static member's initialiser

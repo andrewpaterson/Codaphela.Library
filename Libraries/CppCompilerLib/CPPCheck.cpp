@@ -206,7 +206,7 @@ bool CCPPCheck::Check(CCPPSemanticPass* pcPass, bool bRemember)
 			CheckTemplatesAsThemselves();
 		}
 	}
-	while (CheckDefinitions() | CheckDefaultInitialisers() | CheckDefaultArguments(false));
+	while (CheckDefinitions() | CheckDefaultInitialisers() | CheckDefaultArguments(false) | CheckStaticMembers());
 	mpcDiagnostics->ReportDeferred();
 	ReportUndeclaredTypes();
 	ReportNamedInstances();
@@ -530,6 +530,7 @@ void CCPPCheck::CheckUncalledFunctions(void)
 	}
 	CheckDefaultInitialisers();
 	CheckDefaultArguments(false);
+	CheckStaticMembers();
 }
 
 
@@ -569,6 +570,40 @@ bool CCPPCheck::CheckDefaultArguments(bool bLocal)
 				bChecked = true;
 			}
 		}
+	}
+	return bChecked;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The static constexpr members of the unit's classes that nothing outside
+// their classes defines, each checked once: its initialiser is a constant,
+// whether or not the member is used.  A number's was checked where it is
+// declared (CCPPClasses::CheckInClassInitialiser), and an instance's is
+// only where it is used.  True if any was checked.  [class.static.data] 3,
+// [dcl.constexpr] 9, [temp.inst] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPCheck::CheckStaticMembers(void)
+{
+	CCPPVariable*	pcVariable;
+	CCPPClass*		pcClass;
+	size			i;
+	bool			bChecked;
+
+	bChecked = false;
+	for (i = 0; i < mpcUnit->GetGlobalVariables()->NumElements(); i++)
+	{
+		pcVariable = mpcUnit->GetGlobalVariables()->GetPtr(i);
+		pcClass = pcVariable->mpcClass;
+		if (pcVariable->mbMemberChecked || pcVariable->mbDefined || !pcClass || pcClass->mpcTemplate || pcClass->mpcEnclosing || !pcClass->IsComplete() || pcVariable->mpsType->IsInteger() || pcVariable->mpsType->IsFloat() || !mpcUnit->GetGlobals()->IsConstexprMember(pcVariable))
+		{
+			continue;
+		}
+		pcVariable->mbMemberChecked = true;
+		mpcUnit->GetConstants()->CheckVariable(pcVariable, pcVariable->mpcSymbol->mpcDeclaration);
+		bChecked = true;
 	}
 	return bChecked;
 }
@@ -1460,7 +1495,7 @@ void CCPPCheck::CompleteNested(CCPPSyntaxClassSpecifier* pcSpecifier)
 // calls are checked with the unit's others (CheckUncalledFunctions), their
 // default arguments here, where the function's locals are known: what
 // is wrong in one is wrong whether or not it is called.
-// [class.virtual] 4, 5, [class] 3, [class.local] 1
+// [dcl.dcl] 6, [class.virtual] 4, 5, [class] 3, [class.local] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPCheck::CheckLocalClass(CCPPSyntax* pcDeclaration)
@@ -1882,7 +1917,7 @@ void CCPPCheck::CheckLocal(CCPPSyntaxInitDeclarator* pcInit)
 	if (pcVariable && mpcTypeChecker->CheckDeclared(pcVariable->mpsType, pcInit, pcInit->mpcInitializer))
 	{
 		WarnInitialiser(pcVariable->mpsType, pcInit->mpcInitializer);
-		if ((pcVariable->meStorage == CPPVS_Local) && pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration) && pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_CONSTEXPR))
+		if (((pcVariable->meStorage == CPPVS_Local) || (pcVariable->meStorage == CPPVS_Static)) && pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration) && pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_CONSTEXPR))
 		{
 			//Its value is worked out as the IR front end works it out (the interpreter), so what isn't a constant is
 			//an error here too.  [dcl.constexpr] 9

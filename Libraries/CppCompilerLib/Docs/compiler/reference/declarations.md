@@ -303,7 +303,11 @@ worked out are on [Constant Expressions](constants.md#constexpr-functions-as-the
 <!-- tests DclConstexprImplies DclConstexprChangeRefused DclConstexprObjectDefaultConstructed
 DclConstexprObjectsDefaultConstructedConstants DclConstexprDefaultNotConstexprRefused
 DclConstexprGlobalDefaultNotConstexprRefused DclConstexprDefaultUninitialisedRefused
-DclConstexprOwnValueRefused -->
+DclConstexprOwnValueRefused DclConstexprStaticLocal DclConstexprStaticLocalAddressRefused
+DclConstexprStaticLocalArrayNotConstantRefused DclConstexprStaticLocalDestructorRefused
+DclConstexprStaticLocalNotConstantRefused DclConstexprStaticLocalNumbers
+DclConstexprStaticLocalObjectNotConstantRefused DclConstexprStaticLocalParameterRefused
+DclConstexprStaticLocalTemplateNotConstantRefused -->
 
 A `constexpr` variable is `const`: `constexpr int k = 5;` has the type `const int`
 `#!case DclConstexprImplies`, and assigning to it is refused `#!case DclConstexprChangeRefused`.
@@ -312,6 +316,17 @@ constructor called among them, is a constant expression ([dcl.constexpr] p9).  S
 a constant wherever it is seen: an array's bound, a `case`, a template argument.  An initialiser
 that reads the variable itself, `constexpr int a = a + 1;`, isn't a constant
 `#!case DclConstexprOwnValueRefused`.
+
+A `static constexpr` local is checked as any other ([`CCPP65TypeChecker::CheckConstexprLocal`]):
+objects, arrays, references and pointers `#!case DclConstexprStaticLocal` and numbers
+`#!case DclConstexprStaticLocalNumbers` are taken, and an initialiser that isn't a constant is
+refused, a number's `#!case DclConstexprStaticLocalNotConstantRefused`, an object's
+`#!case DclConstexprStaticLocalObjectNotConstantRefused`, an array's
+`#!case DclConstexprStaticLocalArrayNotConstantRefused`, a template's instance's
+`#!case DclConstexprStaticLocalTemplateNotConstantRefused`, one made from a parameter
+`#!case DclConstexprStaticLocalParameterRefused` or the address of a local
+`#!case DclConstexprStaticLocalAddressRefused`.  So is an object of a class that isn't literal
+`#!case DclConstexprStaticLocalDestructorRefused`.
 
 A `constexpr` object of a class may be written without an initialiser when the class's default
 constructor is `constexpr` and gives every member a value: `constexpr P p;` is made by `P()`

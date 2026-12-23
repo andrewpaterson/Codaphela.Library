@@ -59,6 +59,7 @@ public:
 	bool			mbCLinkage;				//Declared in extern "C": its label is only its name.
 	bool			mbDefined;				//A global's data has been written.
 	bool			mbUsed;
+	bool			mbMemberChecked;		//A static constexpr member whose initialiser CCPPCheck::CheckStaticMembers has checked.
 	bool			mbNeedsData;			//Something the unit writes names its label (mbUsed: a constant worked out may be all that does).
 	bool			mbSpecialised;			//An instance's static member with an explicit specialisation that only declares it: the template's definition isn't its.
 	bool			mbRestrict;				//A global or parameter pointer declared __restrict.

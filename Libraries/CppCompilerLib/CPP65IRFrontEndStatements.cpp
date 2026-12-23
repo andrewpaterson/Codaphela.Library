@@ -457,6 +457,10 @@ bool CCPP65IRFrontEnd::Declaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, C
 			//void (*p)() noexcept = f; with an f that may throw.  [except.spec] 5
 			return false;
 		}
+		if (pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_CONSTEXPR) && !mpcUnit->GetTypeChecker()->CheckConstexprLocal(pcVariable, pcInit))
+		{
+			return false;
+		}
 		if ((pcVariable->meStorage == CPPVS_Static) && pcVariable->mbGuarded)
 		{
 			if (!GuardedStaticLocal(pcVariable, pcInit->mpcInitializer))
@@ -477,10 +481,6 @@ bool CCPP65IRFrontEnd::Declaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, C
 		if (ppcLast)
 		{
 			*ppcLast = pcVariable;
-		}
-		if (pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_CONSTEXPR) && !mpcUnit->GetTypeChecker()->CheckConstexprLocal(pcVariable, pcInit))
-		{
-			return false;
 		}
 		sPlace.sAddress = *mcAddresses.Get((int64)(size)pcVariable);
 		sPlace.psType = pcVariable->mpsType;

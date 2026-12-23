@@ -489,7 +489,8 @@ ClassStaticInClassLaterMemberRefused ClassStaticInClassInitialiserRefused ClassS
 DclConstexprStaticMemberInitialisedInClass TestCPP65GeneratorStaticConstMembers
 TestCPP816StaticConstMembers ClassStaticInClassCallNotConstexprRefused ClassStaticInClassConstexprCall
 ClassStaticConstexprFloatCallNotConstexprRefused ClassStaticConstexprFloatUnusedNotConstantRefused
-ClassStaticConstexprUndefined* ClassStaticConstexprDefinedToo -->
+ClassStaticConstexprUndefined* ClassStaticConstexprDefinedToo ClassStaticConstexprUnused*
+ClassStaticConstexprPointerToMember ClassStaticConstexprReference -->
 
 A static data member that is a `const` integer or enumeration may be given its value in the class,
 after `=` or in braces, and the value is a constant expression; a `constexpr` static data member,
@@ -516,7 +517,14 @@ The initialiser must be a constant expression ([expr.const] p2): one that calls 
 function is (`#!case ClassStaticInClassConstexprCall`), and one that calls a function that isn't is
 refused, for a `const` integer member (`#!case ClassStaticInClassCallNotConstexprRefused`) and a
 `constexpr` floating one (`#!case ClassStaticConstexprFloatCallNotConstexprRefused`), the floating
-one though it is never used (`#!case ClassStaticConstexprFloatUnusedNotConstantRefused`).  In a
+one though it is never used (`#!case ClassStaticConstexprFloatUnusedNotConstantRefused`).  A
+`constexpr` object `#!case ClassStaticConstexprUnusedObjectRefused`, array
+`#!case ClassStaticConstexprUnusedArrayRefused` or pointer
+`#!case ClassStaticConstexprUnusedPointerRefused` that isn't one is refused though nothing uses it
+([`CCPPCheck::CheckStaticMembers`]), and those that are constants are taken
+`#!case ClassStaticConstexprUnused`, one that points to another member
+`#!case ClassStaticConstexprPointerToMember` and a reference
+`#!case ClassStaticConstexprReference` among them.  In a
 class template the initialiser is checked where an instance's member is used
 ([Implicit instantiation](templates.md#implicit-instantiation)).
 
