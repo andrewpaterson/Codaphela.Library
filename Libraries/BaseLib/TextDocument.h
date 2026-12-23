@@ -73,8 +73,8 @@ typedef CArrayTemplatePtr<CTextDocumentListener>	CArrayTextDocumentListener;
 //
 //The history is that of a CTextUndo, which the editor drives: it begins an edit with the caret and selection before it
 //(BeginEdit, StartEdit), makes the edit's changes and ends it (EndEdit) with the caret and selection after it.  A
-//document that isn't undoable (SetUndoable) keeps no history.  Undoing or redoing (Load) changes only the part of the
-//text that differs from the state loaded, so the listeners move as little as they can.
+//document that isn't undoable (SetUndoable) keeps no history.  Undoing or redoing (Load) changes only the parts of the
+//text that differ from the state loaded, each in its own place, so the listeners move as little as they can.
 class CTextDocument
 {
 protected:

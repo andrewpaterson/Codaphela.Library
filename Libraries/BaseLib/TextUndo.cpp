@@ -20,6 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include "Timer.h"
 #include "ArrayElementNotFound.h"
 #include "StringHelper.h"
@@ -45,6 +46,8 @@ void CTextUndo::Init(void)
 	miTypedTime = 0;
 	miTypingPause = TEXT_UNDO_TYPING_PAUSE;
 	mbLoading = false;
+	masEditing.Init();
+	masPlaces.Init();
 }
 
 
@@ -54,6 +57,8 @@ void CTextUndo::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CTextUndo::Kill(void)
 {
+	masPlaces.Kill();
+	masEditing.Kill();
 	mcStack.Kill();
 }
 
@@ -87,6 +92,75 @@ void CTextUndo::Typed(char c, size uiAt)
 	mbTyping = true;
 	mcTyped = c;
 	muiTypedAt = uiAt;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The edit being made has taken uiRemoved bytes out of the text at uiStart
+// and put uiInserted in there.  A place it touches grows to have it, so
+// masEditing stays in order with something unchanged between each two.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextUndo::Changed(size uiStart, size uiRemoved, size uiInserted)
+{
+	STextUndoPlace*	psPlace;
+	STextUndoPlace	sChanged;
+	size			uiFirst;
+	size			uiEnd;
+	size			uiPlaceEnd;
+	size			i;
+
+	if (mbLoading)
+	{
+		return;
+	}
+
+	//Where it is in the text before the edit: as far past the place before it as it is now.
+	uiEnd = uiStart + uiRemoved;
+	sChanged.uiFrom = uiStart;
+	sChanged.uiFromLength = uiRemoved;
+	sChanged.uiTo = uiStart;
+	sChanged.uiToLength = uiRemoved;
+	sChanged.uiId = 0;
+	for (uiFirst = 0; uiFirst < masEditing.NumElements(); uiFirst++)
+	{
+		psPlace = masEditing.Get(uiFirst);
+		uiPlaceEnd = psPlace->uiTo + psPlace->uiToLength;
+		if (uiPlaceEnd >= uiStart)
+		{
+			break;
+		}
+		sChanged.uiFrom = psPlace->uiFrom + psPlace->uiFromLength + (uiStart - uiPlaceEnd);
+	}
+
+	while (uiFirst < masEditing.NumElements())
+	{
+		psPlace = masEditing.Get(uiFirst);
+		if (psPlace->uiTo > uiEnd)
+		{
+			break;
+		}
+		uiPlaceEnd = psPlace->uiTo + psPlace->uiToLength;
+		if (psPlace->uiTo < sChanged.uiTo)
+		{
+			sChanged.uiTo = psPlace->uiTo;
+			sChanged.uiFrom = psPlace->uiFrom;
+		}
+		if (uiPlaceEnd > uiEnd)
+		{
+			uiEnd = uiPlaceEnd;
+		}
+		sChanged.uiToLength = uiEnd - sChanged.uiTo;
+		sChanged.uiFromLength = psPlace->uiFrom + psPlace->uiFromLength + (uiEnd - uiPlaceEnd) - sChanged.uiFrom;
+		masEditing.RemoveAt(uiFirst, true);
+	}
+	sChanged.uiToLength = sChanged.uiToLength - uiRemoved + uiInserted;
+	*masEditing.InsertAt(uiFirst) = sChanged;
+	for (i = uiFirst + 1; i < masEditing.NumElements(); i++)
+	{
+		masEditing.Get(i)->uiTo = masEditing.Get(i)->uiTo - uiRemoved + uiInserted;
+	}
 }
 
 
@@ -135,8 +209,10 @@ ETextUndoKeep CTextUndo::Keep(char* szText, size uiCaret, size uiAnchor)
 	else
 	{
 		mcStack.Push(szText, false, auiMarks);
+		KeepPlaces();
 		eKeep = TUK_Pushed;
 	}
+	masEditing.ReInit();
 
 	mbLastTyping = mbTyping;
 	mcLastTyped = mcTyped;
@@ -148,6 +224,52 @@ ETextUndoKeep CTextUndo::Keep(char* szText, size uiCaret, size uiAnchor)
 	mbTyping = false;
 	mbEditStarted = false;
 	return eKeep;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The current state is given the places the edit changed, if there is more
+// than one: the one difference from the state before finds a single one.
+// Those of states no longer in the history are dropped.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextUndo::KeepPlaces(void)
+{
+	STextUndoPlace*	psPlace;
+	size			uiKept;
+	size			uiId;
+	size			i;
+	bool			bKept;
+
+	uiKept = 0;
+	uiId = 0;
+	bKept = false;
+	for (i = 0; i < masPlaces.NumElements(); i++)
+	{
+		psPlace = masPlaces.Get(i);
+		if ((i == 0) || (psPlace->uiId != uiId))
+		{
+			uiId = psPlace->uiId;
+			bKept = mcStack.FindId(uiId) != ARRAY_ELEMENT_NOT_FOUND;
+		}
+		if (bKept)
+		{
+			*masPlaces.Get(uiKept) = *psPlace;
+			uiKept++;
+		}
+	}
+	while (masPlaces.NumElements() > uiKept)
+	{
+		masPlaces.RemoveTail();
+	}
+
+	for (i = 0; (masEditing.NumElements() > 1) && (i < masEditing.NumElements()); i++)
+	{
+		psPlace = masPlaces.Add();
+		*psPlace = *masEditing.Get(i);
+		psPlace->uiId = mcStack.GetCurrentId();
+	}
 }
 
 
@@ -189,6 +311,7 @@ void CTextUndo::DropEdit(void)
 {
 	mbTyping = false;
 	mbEditStarted = false;
+	masEditing.ReInit();
 }
 
 
@@ -201,6 +324,7 @@ void CTextUndo::DropEdit(void)
 void CTextUndo::Clear(char* szText, size uiCaret, size uiAnchor)
 {
 	mcStack.Clear();
+	masPlaces.ReInit();
 	mbLastTyping = false;
 	DropEdit();
 	if (szText)
@@ -285,6 +409,100 @@ char* CTextUndo::GetLoadText(size uiIndex, size* puiCaret, size* puiAnchor)
 		*puiAnchor = MAX_SIZE;
 	}
 	return szText;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where szText, the editor's, changes to become szTarget, state uiIndex's:
+// each place the edit between them changed, uiFrom in szText and uiTo in
+// szTarget, in order.  One place, all that differs, if the state isn't next
+// to the current one or the edit's places aren't kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextUndo::FindPlaces(size uiIndex, char* szText, size uiLength, char* szTarget, size uiTargetLength, CArrayTextUndoPlaces* pasDest)
+{
+	STextUndoPlace*	psPlace;
+	size			uiPrefix;
+	size			uiSuffix;
+	size			i;
+
+	if (!FindKeptPlaces(uiIndex, szText, uiLength, szTarget, uiTargetLength, pasDest))
+	{
+		pasDest->ReInit();
+		psPlace = pasDest->Add();
+		psPlace->uiFrom = 0;
+		psPlace->uiFromLength = uiLength;
+		psPlace->uiTo = 0;
+		psPlace->uiToLength = uiTargetLength;
+		psPlace->uiId = 0;
+	}
+	for (i = 0; i < pasDest->NumElements(); i++)
+	{
+		psPlace = pasDest->Get(i);
+		FindDifference(&szText[psPlace->uiFrom], psPlace->uiFromLength, &szTarget[psPlace->uiTo], psPlace->uiToLength, &uiPrefix, &uiSuffix);
+		psPlace->uiFrom += uiPrefix;
+		psPlace->uiTo += uiPrefix;
+		psPlace->uiFromLength -= uiPrefix + uiSuffix;
+		psPlace->uiToLength -= uiPrefix + uiSuffix;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The places kept for the edit between the current state and uiIndex's, from
+// szText to szTarget.  False if there are none, or if the text between them
+// isn't the same in both (it was changed other than by an edit).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextUndo::FindKeptPlaces(size uiIndex, char* szText, size uiLength, char* szTarget, size uiTargetLength, CArrayTextUndoPlaces* pasDest)
+{
+	STextUndoPlace*	psKept;
+	STextUndoPlace*	psPlace;
+	size			uiCurrent;
+	size			uiId;
+	size			uiFrom;
+	size			uiTo;
+	size			uiSame;
+	size			i;
+	bool			bUndo;
+
+	uiCurrent = mcStack.GetCurrent();
+	bUndo = IsUndo(uiIndex);
+	if ((uiIndex + 1 != uiCurrent) && (uiCurrent + 1 != uiIndex))
+	{
+		return false;
+	}
+
+	uiId = mcStack.GetId(bUndo ? uiCurrent : uiIndex);
+	uiFrom = 0;
+	uiTo = 0;
+	for (i = 0; i < masPlaces.NumElements(); i++)
+	{
+		psKept = masPlaces.Get(i);
+		if (psKept->uiId != uiId)
+		{
+			continue;
+		}
+		psPlace = pasDest->Add();
+		psPlace->uiFrom = bUndo ? psKept->uiTo : psKept->uiFrom;
+		psPlace->uiFromLength = bUndo ? psKept->uiToLength : psKept->uiFromLength;
+		psPlace->uiTo = bUndo ? psKept->uiFrom : psKept->uiTo;
+		psPlace->uiToLength = bUndo ? psKept->uiFromLength : psKept->uiToLength;
+		psPlace->uiId = uiId;
+
+		uiSame = psPlace->uiFrom - uiFrom;
+		if ((psPlace->uiTo - uiTo != uiSame) || (psPlace->uiFrom + psPlace->uiFromLength > uiLength) || (psPlace->uiTo + psPlace->uiToLength > uiTargetLength) ||
+			(memcmp(&szText[uiFrom], &szTarget[uiTo], uiSame) != 0))
+		{
+			return false;
+		}
+		uiFrom = psPlace->uiFrom + psPlace->uiFromLength;
+		uiTo = psPlace->uiTo + psPlace->uiToLength;
+	}
+	uiSame = uiLength - uiFrom;
+	return (pasDest->NumElements() > 0) && (uiTargetLength - uiTo == uiSame) && (memcmp(&szText[uiFrom], &szTarget[uiTo], uiSame) == 0);
 }
 
 

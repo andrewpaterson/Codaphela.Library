@@ -1,5 +1,6 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/TextDocument.h"
+#include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayElementNotFound.h"
 #include "TestLib/Assert.h"
 
@@ -327,6 +328,140 @@ void TestTextDocumentUndo(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An edit of several places is undone and redone in each of them, so what is
+// between them isn't touched: whole lines put in and taken out, places next to
+// one another made one, and a place changed again.  Text changed other than by
+// an edit leaves one difference.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextDocumentUndoPlaces(void)
+{
+	CTextDocument				cDocument;
+	CTestTextDocumentListener	cListener;
+	size						uiCaret;
+	size						uiAnchor;
+
+	cDocument.Init("one\ntwo\nthree\nfour\n");
+	cDocument.ClearUndo(0, MAX_SIZE);
+	cDocument.StartEdit(0, MAX_SIZE);
+	cDocument.Remove(14, 19);
+	cDocument.Remove(4, 7);
+	cDocument.Insert(4, "2");
+	cDocument.Insert(0, "zero\n");
+	AssertInt(TUK_Pushed, cDocument.EndEdit(0, MAX_SIZE));
+	AssertString("zero\none\n2\nthree\n", cDocument.Text());
+
+	cListener.Init();
+	cDocument.AddListener(&cListener);
+	AssertTrue(cDocument.Load(cDocument.GetUndo()->FindUndo(), &uiCaret, &uiAnchor));
+	cDocument.EndEdit(uiCaret, uiAnchor);
+	cDocument.GetUndo()->Loaded(uiCaret);
+	AssertString("one\ntwo\nthree\nfour\n", cDocument.Text());
+	AssertSize(4, cListener.masChanges.NumElements());
+	AssertTextDocumentChange(TDC_Inserted, 17, 22, 4, 1, true, cListener.masChanges.Get(0));
+	AssertTextDocumentChange(TDC_Removed, 9, 10, 2, 0, false, cListener.masChanges.Get(1));
+	AssertTextDocumentChange(TDC_Inserted, 9, 12, 2, 0, true, cListener.masChanges.Get(2));
+	AssertTextDocumentChange(TDC_Removed, 0, 5, 0, 1, true, cListener.masChanges.Get(3));
+
+	cListener.masChanges.ReInit();
+	AssertTrue(cDocument.Load(cDocument.GetUndo()->FindRedo(), &uiCaret, &uiAnchor));
+	cDocument.EndEdit(uiCaret, uiAnchor);
+	cDocument.GetUndo()->Loaded(uiCaret);
+	AssertString("zero\none\n2\nthree\n", cDocument.Text());
+	AssertSize(4, cListener.masChanges.NumElements());
+	AssertTextDocumentChange(TDC_Removed, 14, 19, 3, 1, true, cListener.masChanges.Get(0));
+	AssertTextDocumentChange(TDC_Inserted, 0, 5, 0, 1, true, cListener.masChanges.Get(3));
+
+	//Two states at once, or text changed without an edit: one difference.
+	cDocument.StartEdit(0, MAX_SIZE);
+	cDocument.Remove(16, 17);
+	cDocument.Remove(0, 1);
+	cDocument.EndEdit(0, MAX_SIZE);
+	cListener.masChanges.ReInit();
+	AssertTrue(cDocument.Load(0, &uiCaret, &uiAnchor));
+	cDocument.EndEdit(uiCaret, uiAnchor);
+	cDocument.GetUndo()->Loaded(uiCaret);
+	AssertString("one\ntwo\nthree\nfour\n", cDocument.Text());
+	AssertSize(2, cListener.masChanges.NumElements());
+	cListener.masChanges.ReInit();
+	cDocument.SetText("one\ntwo\nTHREE\nfour\n");
+	AssertTrue(cDocument.Load(1, &uiCaret, &uiAnchor));
+	cDocument.EndEdit(uiCaret, uiAnchor);
+	cDocument.GetUndo()->Loaded(uiCaret);
+	AssertString("zero\none\n2\nthree\n", cDocument.Text());
+	AssertSize(2, cListener.masChanges.NumElements());
+
+	cDocument.Kill();
+	cListener.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Edits of a few changes each, anywhere and over one another, undone to the
+// start and redone to the end: each state's text comes back.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextDocumentUndoPlacesMixed(void)
+{
+	CTextDocument	cDocument;
+	CArrayChars		aszStates;
+	CChars			szText;
+	size			uiCaret;
+	size			uiAnchor;
+	size			uiStart;
+	size			uiEnd;
+	uint32			uiSeed;
+	size			i;
+	size			j;
+
+	aszStates.Init();
+	cDocument.Init("The quick\nbrown fox\njumps over\nthe lazy\ndog.\n");
+	cDocument.ClearUndo(0, MAX_SIZE);
+	aszStates.Add(cDocument.Text());
+	uiSeed = 12345;
+	for (i = 0; i < 40; i++)
+	{
+		cDocument.StartEdit(0, MAX_SIZE);
+		for (j = 0; j < (i % 5) + 1; j++)
+		{
+			uiSeed = uiSeed * 1103515245 + 12345;
+			uiStart = (size)((uiSeed >> 16) % (uint32)(cDocument.Length() + 1));
+			uiSeed = uiSeed * 1103515245 + 12345;
+			uiEnd = uiStart + (size)((uiSeed >> 16) % 6);
+			if (uiEnd > cDocument.Length())
+			{
+				uiEnd = cDocument.Length();
+			}
+			cDocument.Remove(uiStart, uiEnd);
+			szText.Init("new\ntext", (size)0, (size)((uiSeed >> 20) % 9));
+			cDocument.Insert(uiStart, szText.Text());
+			szText.Kill();
+		}
+		cDocument.EndEdit(0, MAX_SIZE);
+		aszStates.Add(cDocument.Text());
+	}
+	for (i = 40; i > 0; i--)
+	{
+		AssertTrue(cDocument.Load(i - 1, &uiCaret, &uiAnchor));
+		cDocument.EndEdit(uiCaret, uiAnchor);
+		cDocument.GetUndo()->Loaded(uiCaret);
+		AssertString(aszStates.GetText(i - 1), cDocument.Text());
+	}
+	for (i = 1; i <= 40; i++)
+	{
+		AssertTrue(cDocument.Load(i, &uiCaret, &uiAnchor));
+		cDocument.EndEdit(uiCaret, uiAnchor);
+		cDocument.GetUndo()->Loaded(uiCaret);
+		AssertString(aszStates.GetText(i), cDocument.Text());
+	}
+	cDocument.Kill();
+	aszStates.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A document that isn't undoable keeps no history, but its edits still
 // count as changes.
 //
@@ -376,6 +511,8 @@ void TestTextDocument(void)
 	TestTextDocumentRemove();
 	TestTextDocumentSetAndAppend();
 	TestTextDocumentUndo();
+	TestTextDocumentUndoPlaces();
+	TestTextDocumentUndoPlacesMixed();
 	TestTextDocumentNotUndoable();
 
 	TestStatistics();

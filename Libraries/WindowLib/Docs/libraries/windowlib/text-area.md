@@ -144,12 +144,16 @@ before and after it.  Typing is merged into the state of the typing before it wh
 the last left the caret, within the typing pause (1000 ms, [`CTextUndo::SetTypingPause`]), and up to a new line or
 the space after a word ([`CTextUndo::MergesTyping`]).
 
-Undoing loads a snapshot, but [`CTextDocument::Load`] changes only the part of the text that differs from it
-([`CTextUndo::FindDifference`]: common prefix and suffix), so the listeners move as little as they can and spans
-outside the change survive.  A text area that isn't editable keeps no history ([`CTextDocument::SetUndoable`]).  The
-undo event ([`CTextArea::GetUndoEvent`]) reports each change as an [`STextUndoChange`]: [`TUC_Kept`],
-[`TUC_Merged`], [`TUC_Undone`] or [`TUC_Redone`], with the state ids before and after, which the IDE uses to undo
-across files.
+Undoing loads a snapshot, but [`CTextDocument::Load`] changes only what differs from it, so the listeners move as
+little as they can and spans outside the change survive.  An edit of several places, as
+[`CTextArea::ReplaceRanges`] makes, is still one state, but where its places were is kept with it
+([`CTextUndo::Changed`]), and undoing or redoing it changes each in its own place ([`CTextUndo::FindPlaces`]): what
+is anchored between them stays put.  Going more than one state at once changes the one part between the first
+difference and the last ([`CTextUndo::FindDifference`]: common prefix and suffix).
+
+A text area that isn't editable keeps no history ([`CTextDocument::SetUndoable`]).  The undo event
+([`CTextArea::GetUndoEvent`]) reports each change as an [`STextUndoChange`]: [`TUC_Kept`], [`TUC_Merged`],
+[`TUC_Undone`] or [`TUC_Redone`], with the state ids before and after, which the IDE uses to undo across files.
 
 With [`CTextArea::SetRevealsUndo`], undo never changes what can't be seen: if the next undo's change is out of view,
 the press scrolls to it and says so ("Ctrl+Z again to undo the change at line 120", through

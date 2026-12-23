@@ -203,6 +203,55 @@ void TestTextUndoDifference(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where an edit changed the text, kept in order: changes that touch are one
+// place, and one inside text put in makes that place bigger or smaller.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextUndoPlaces(void)
+{
+	CTextUndo				cUndo;
+	CArrayTextUndoPlaces	asPlaces;
+
+	//"abcdefghij" with X put in at 8, "cd" made "WWW", its middle W taken out, "e" taken out next to it and Y put in at 0.
+	cUndo.Init();
+	cUndo.Clear((char*)"abcdefghij", 0, MAX_SIZE);
+	cUndo.Changed(8, 0, 1);
+	cUndo.Changed(2, 2, 0);
+	cUndo.Changed(2, 0, 3);
+	cUndo.Changed(3, 1, 0);
+	cUndo.Changed(4, 1, 0);
+	cUndo.Changed(0, 0, 1);
+	AssertInt(TUK_Pushed, cUndo.Keep((char*)"YabWWfghXij", 0, MAX_SIZE));
+
+	asPlaces.Init();
+	cUndo.FindPlaces(0, (char*)"YabWWfghXij", 11, (char*)"abcdefghij", 10, &asPlaces);
+	AssertSize(3, asPlaces.NumElements());
+	AssertSize(0, asPlaces.Get(0)->uiFrom);
+	AssertSize(1, asPlaces.Get(0)->uiFromLength);
+	AssertSize(0, asPlaces.Get(0)->uiToLength);
+	AssertSize(3, asPlaces.Get(1)->uiFrom);
+	AssertSize(2, asPlaces.Get(1)->uiFromLength);
+	AssertSize(2, asPlaces.Get(1)->uiTo);
+	AssertSize(3, asPlaces.Get(1)->uiToLength);
+	AssertSize(8, asPlaces.Get(2)->uiFrom);
+	AssertSize(1, asPlaces.Get(2)->uiFromLength);
+	AssertSize(8, asPlaces.Get(2)->uiTo);
+	AssertSize(0, asPlaces.Get(2)->uiToLength);
+
+	//Not between the two texts any more: one place.
+	asPlaces.ReInit();
+	cUndo.FindPlaces(0, (char*)"YabWWfgHXij", 11, (char*)"abcdefghij", 10, &asPlaces);
+	AssertSize(1, asPlaces.NumElements());
+	AssertSize(0, asPlaces.Get(0)->uiFrom);
+	AssertSize(9, asPlaces.Get(0)->uiFromLength);
+	AssertSize(8, asPlaces.Get(0)->uiToLength);
+	asPlaces.Kill();
+	cUndo.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextUndo(void)
@@ -212,6 +261,7 @@ void TestTextUndo(void)
 	TestTextUndoTyping();
 	TestTextUndoLoad();
 	TestTextUndoDifference();
+	TestTextUndoPlaces();
 
 	TestStatistics();
 }

@@ -161,6 +161,7 @@ void CTextDocument::Insert(size uiPosition, const char* szText)
 		}
 	}
 	mszText.Insert(uiPosition, szText);
+	mcUndo.Changed(uiPosition, 0, uiLength);
 
 	Changed(&sChange);
 }
@@ -201,6 +202,7 @@ void CTextDocument::Remove(size uiStart, size uiEnd)
 		*mauiLineStarts.Get(i) -= uiLength;
 	}
 	mszText.Remove(uiStart, uiEnd);
+	mcUndo.Changed(uiStart, uiLength, 0);
 
 	Changed(&sChange);
 }
@@ -402,18 +404,19 @@ bool CTextDocument::CanRedo(void) { return mbUndoable && (mcUndo.FindRedo() != A
 //////////////////////////////////////////////////////////////////////////
 //
 // Changes the text to state uiIndex of the history (an undo or redo),
-// changing only the part that differs.  Its caret and selection are
+// changing only what differs, each place the edit changed by itself and
+// from the last, so each is still where it was.  Its caret and selection are
 // returned for the editor to put back before it ends the load as an edit
 // (EndEdit) and calls the history's Loaded.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CTextDocument::Load(size uiIndex, size* puiCaret, size* puiAnchor)
 {
-	char*	szTarget;
-	size	uiTargetLength;
-	size	uiPrefix;
-	size	uiSuffix;
-	CChars	szMiddle;
+	CArrayTextUndoPlaces	asPlaces;
+	STextUndoPlace*			psPlace;
+	char*					szTarget;
+	CChars					szChanged;
+	size					i;
 
 	if (!mbUndoable || !mcUndo.CanLoad(uiIndex))
 	{
@@ -421,13 +424,18 @@ bool CTextDocument::Load(size uiIndex, size* puiCaret, size* puiAnchor)
 	}
 
 	szTarget = mcUndo.GetLoadText(uiIndex, puiCaret, puiAnchor);
-	uiTargetLength = StrLen(szTarget);
-	mcUndo.FindDifference(mszText.Text(), mszText.Length(), szTarget, uiTargetLength, &uiPrefix, &uiSuffix);
-	szMiddle.Init(szTarget, uiPrefix, uiTargetLength - uiSuffix);
+	asPlaces.Init();
+	mcUndo.FindPlaces(uiIndex, mszText.Text(), mszText.Length(), szTarget, StrLen(szTarget), &asPlaces);
 	mcUndo.Loading(uiIndex);
-	Remove(uiPrefix, mszText.Length() - uiSuffix);
-	Insert(uiPrefix, szMiddle.Text());
-	szMiddle.Kill();
+	for (i = asPlaces.NumElements(); i > 0; i--)
+	{
+		psPlace = asPlaces.Get(i - 1);
+		szChanged.Init(szTarget, psPlace->uiTo, psPlace->uiTo + psPlace->uiToLength);
+		Remove(psPlace->uiFrom, psPlace->uiFrom + psPlace->uiFromLength);
+		Insert(psPlace->uiFrom, szChanged.Text());
+		szChanged.Kill();
+	}
+	asPlaces.Kill();
 	return true;
 }
 
