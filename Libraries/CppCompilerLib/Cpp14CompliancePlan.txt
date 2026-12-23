@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B32, B34-B47, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33, B48 and B49 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B48, B49 and B33 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B32, B34-B48, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33 and B49 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B49 and B33 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1241,8 +1241,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: the parser keeps each specialisation's name with its members (SCPPSpecialisationScope), so a name written
       as an explicit specialisation's is that one's, a type or a value (CCPPParser::SpecialisationMember), and a member
       defined outside it finds its names (CCPPParser::QualifyingScope), not its template's.  Any other instance's is a
-      type where a declarator's name follows, as planned, and after typename or new: typename C<int*>::X* p was
-      refused, though a declared object's typename was taken.  Elsewhere it needs typename (templates.md, "It refuses
+      type where a declarator's name follows, as planned, and after typename or new (typename B<long>::X x; was
+      refused too, though this item says it was taken).  Elsewhere it needs typename (templates.md, "It refuses
       these").  Cases: TempSpecialisationTypeForValue, TempSpecialisationValueForType, TempSpecialisationMemberScope,
       TempSpecialisationTypeOtherInstanceRefused, TempSpecialisationTypeAsValueRefused,
       TempPartialSpecialisationTypeForValue, TempSpecialisationTypenameOfValueRefused (Clause14c).
@@ -1389,8 +1389,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       in them ([temp.expl.spec] p5).  g++ 13 takes all three (tried):
           template<class U> struct B { };
           template<> struct B<long> { struct X { int v; int G(); }; struct Y; int F(X x); };
-          int B<long>::X::G() { return v; }            // not found by the linker
-          int B<long>::F(X x) { return x.v; }          // not found by the linker
+          int B<long>::X::G() { return v; }            // "The function's class has not been defined"
+          int B<long>::F(X x) { return x.v; }          // "The type's name isn't declared where it is used"
           struct B<long>::Y { int v; };                // "The class has not been defined" where a Y is made
         a. Where the class a definition's name is qualified by is an explicit specialisation, its nested classes
            are the specialisation's own.
@@ -1401,7 +1401,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       the definition is the first to name it, which MemberScopeClass asks.  Cases:
       TempSpecialisationNestedClassDefinedOutside, TempSpecialisationNestedClassFirstNeeded,
       TempSpecialisationNestedClassNotDefinedRefused (Clause14c).
-  48. Not built (added 2026-12-23, the user's standing rule; found building B47, and older than it): invalid code
+  48. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B47, and older than it): invalid code
       accepted.  A member function defined outside its class with parameters no declaration in the class has is
       taken as another overload ([class.mfct] p2).  g++ 13 refuses it, "no declaration matches" (tried):
           struct S { int F(int); };
@@ -1413,6 +1414,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above, const left out, a class template's and a specialisation's, all refused; the
            parameter types written another way (typedefs, int[] for int*, top const) taken.
         c. The whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: CCPPFunctionDeclarer::CheckDefinesDeclared, for a class's member and a namespace's (int N::F(char*) for
+      int F(int) in N was taken too).  A class template's is checked with each instance.  Two of its forms stay taken,
+      on classes.md: a member function template's definition, matched by how it is written, and a template that has no
+      instance.  Building it: int N::operator+(S, int) { ... } was declared in the global namespace, as an operator has
+      no symbol to say its own; its qualifier does.  Cases: ClassMemberFunctionOtherParametersRefused,
+      ClassMemberFunctionConstLeftOutRefused, ClassConversionUndeclaredRefused, ClassConstructorUndeclaredRefused,
+      ClassImplicitDestructorDefinedRefused, ClassTemplateMemberFunctionUnmatchedRefused,
+      ClassSpecialisationMemberFunctionUnmatchedRefused, ClassMemberFunctionWrittenOtherwise,
+      ClassTemplateMemberFunctionWrittenOtherwise (Clause09), DclNamespaceFunctionUnmatchedRefused,
+      DclNamespaceOperatorUndeclaredRefused, DclNamespaceOperatorDefinedOutside (Clause07b).
   49. Not built (added 2026-12-23, the user's standing rule; found building B47, and older than it): invalid code
       accepted.  A nested class defined outside a class that doesn't declare it, or that defines it already
       ([class.nest] p3, [basic.def.odr] p1).  g++ 13 refuses all three (tried):

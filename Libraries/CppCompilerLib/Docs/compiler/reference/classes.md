@@ -254,7 +254,11 @@ incomplete class elsewhere is on [Basic Concepts](basic.md#incomplete-types).
 <!-- tests ClassMemberFunctionDefinedOutside ClassMemberFunctionDefinedTwiceRefused
 ClassMemberFunctionUndeclaredRefused TestCppParserOutOfLineMembers
 TestCPP65GeneratorLateMemberDefinitions ClassMemberFunctionInlineEitherDeclaration
-ClassMemberFunctionStaticLocalShared -->
+ClassMemberFunctionStaticLocalShared ClassMemberFunctionOtherParametersRefused
+ClassMemberFunctionConstLeftOutRefused ClassConversionUndeclaredRefused
+ClassConstructorUndeclaredRefused ClassImplicitDestructorDefinedRefused
+ClassTemplateMemberFunctionUnmatchedRefused ClassSpecialisationMemberFunctionUnmatchedRefused
+ClassMemberFunctionWrittenOtherwise ClassTemplateMemberFunctionWrittenOtherwise -->
 
 A function declared in a class without `friend` is a member function, static or not
 ([class.mfct] p1).  It may be defined in the class, which makes it inline, or declared there and
@@ -279,18 +283,31 @@ Concepts](basic.md#across-units)).  A `static` local in a member function is one
 object the function is called on ([class.mfct] p6, `#!case ClassMemberFunctionStaticLocalShared`).
 
 A member function defined outside its class must have been declared in it ([class.mfct] p2,
-[class.mem] p1).  The compiler refuses a definition whose name the class doesn't have
-(`#!case ClassMemberFunctionUndeclaredRefused`), but doesn't match the rest of its declaration:
+[class.mem] p1).  A definition whose name the class doesn't have is refused
+(`#!case ClassMemberFunctionUndeclaredRefused`), and so is one that matches none of the class's
+declarations of the name ([`CCPPFunctionDeclarer::CheckDefinesDeclared`]):
 
-- `int S::Get() { ... }` for `int Get() const;` is taken as `Get`'s definition, though it isn't
-  `const`.
-- `int S::Get(long)` for `int Get(int);` is taken as a function of its own, and the link fails on
-  `Get(int)`'s missing label when it is called.
+| Refused | Case |
+| --- | --- |
+| Other parameters: `int S::F(char*)` for `int F(int);` | `#!case ClassMemberFunctionOtherParametersRefused` |
+| `const` left out: `int S::F()` for `int F() const;` | `#!case ClassMemberFunctionConstLeftOutRefused` |
+| A conversion to another type | `#!case ClassConversionUndeclaredRefused` |
+| A constructor or destructor only the compiler declares | `#!case ClassConstructorUndeclaredRefused`, `#!case ClassImplicitDestructorDefinedRefused` |
+| An explicit specialisation's that only its class template declares | `#!case ClassSpecialisationMemberFunctionUnmatchedRefused` |
 
-C++14 refuses both.  The compiler also takes what C++14 refuses in two more places: a member
-function declared again outside its class after its definition (`int S::F();`), and a member
-function defined in a namespace that doesn't enclose its class (`namespace N { int S::F() { ... } }`
-for a global `S`).
+The two are matched by their types, however each is written: `int F(int*, const I)` is defined by
+`int S::F(int a[4], int b)` where `I` is `int` `#!case ClassMemberFunctionWrittenOtherwise`, and a
+class template's by its parameters' other names
+`#!case ClassTemplateMemberFunctionWrittenOtherwise`.  A class template's definitions are matched
+as each instance is made, when their types are known
+`#!case ClassTemplateMemberFunctionUnmatchedRefused`, so in a template that has no instance one
+that matches nothing is taken, which C++14 refuses.  So is a member function template's that
+matches none of the class's, `template<class T> int S::F(T*)` for
+`template<class T> int F(T);`.
+
+The compiler also takes what C++14 refuses in two more places: a member function declared again
+outside its class after its definition (`int S::F();`), and a member function defined in a
+namespace that doesn't enclose its class (`namespace N { int S::F() { ... } }` for a global `S`).
 
 A class template's member functions may be defined outside it after an instance of it has been
 used: `SLate<int>`'s `Get`, defined after a function calls it, is the instance's, and an explicit
@@ -732,9 +749,10 @@ The compiler differs from C++14 in this clause in these places, each said in its
     class's name ([class definitions](#class-definitions));
   - `extern` and `register` members, and members other than static data members named as their
     class ([members](#members));
-  - a member function definition that differs from its declaration in its `const` or its
-    parameters, a member function declared again outside its class, and one defined in a
-    namespace that doesn't enclose its class ([member functions](#member-functions));
+  - a definition of a member function template, or of a member of a class template that has no
+    instance, that matches none of the class's declarations, a member function declared again
+    outside its class, and one defined in a namespace that doesn't enclose its class ([member
+    functions](#member-functions));
   - a `const` or `volatile` constructor ([non-static member functions and
     this](#non-static-member-functions-and-this));
   - a `static virtual` member function ([static member functions](#static-member-functions)), and

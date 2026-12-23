@@ -92,6 +92,7 @@ protected:
 	bool					ReadParameters(SCPPSignature* psSignature);
 	bool					CheckSignature(SCPPSignature* psSignature);
 	CCPPFunction*			FindDeclared(SCPPSignature* psSignature);
+	bool					CheckDefinesDeclared(CCPPFunction* pcFunction, SCPPSignature* psSignature);
 	void					Redeclare(CCPPFunction* pcFunction, SCPPSignature* psSignature);
 	CCPPFunction*			AddDeclared(SCPPSignature* psSignature);
 	void					ReadAttributes(CCPPFunction* pcFunction, SCPPSignature* psSignature);

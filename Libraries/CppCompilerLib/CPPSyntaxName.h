@@ -42,6 +42,7 @@ public:
 	CCPPSyntaxNameComponent*	GetComponent(size uiIndex);
 	CCPPSyntaxNameComponent*	GetLast(void);
 	CCPPSyntaxNameComponent*	GetQualifier(void);
+	bool						IsQualified(void);
 	bool						IsQualifiedByClass(void);
 	bool						IsQualifiedByDecltype(void);
 	bool						IsQualifiedByInstance(void);

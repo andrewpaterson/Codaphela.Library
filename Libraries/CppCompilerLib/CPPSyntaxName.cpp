@@ -119,6 +119,17 @@ CCPPSyntaxNameComponent* CCPPSyntaxName::GetQualifier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether anything qualifies the name, :: alone too.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPSyntaxName::IsQualified(void)
+{
+	return mbGlobal || (macpComponents.NumElements() > 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the name is qualified by anything but a namespace: a class, or
 // what the parser couldn't resolve in a template.
 //

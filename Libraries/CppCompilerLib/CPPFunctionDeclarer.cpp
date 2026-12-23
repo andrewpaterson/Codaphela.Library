@@ -110,6 +110,10 @@ CCPPFunction* CCPPFunctionDeclarer::Declare(SCPPSignature* psSignature)
 		return NULL;
 	}
 	pcFunction = FindDeclared(psSignature);
+	if (!CheckDefinesDeclared(pcFunction, psSignature))
+	{
+		return NULL;
+	}
 	if (pcFunction)
 	{
 		Redeclare(pcFunction, psSignature);
@@ -150,6 +154,7 @@ bool CCPPFunctionDeclarer::ReadSignature(SCPPSignature* psSignature)
 	CCPPSyntaxDeclarator*	pcDeclarator;
 	CCPPSyntaxName*			pcName;
 	CCPPClass*				pcClass;
+	CCPPScope*				pcScope;
 	bool					bUndeduced;
 	bool					bFriend;
 
@@ -236,7 +241,9 @@ bool CCPPFunctionDeclarer::ReadSignature(SCPPSignature* psSignature)
 	{
 		//A friend with a simple name is of the namespace its class is in, whatever the name finds.  [namespace.memdef] 3
 		bFriend = pcName->IsSimple() && psSignature->Says(CPPDS_FRIEND);
-		psSignature->pcNamespace = (pcName->mpcSymbol && !bFriend) ? pcName->mpcSymbol->mpcScope->GetNamespace() : mpcContext->GetNamespace();
+		//An operator has no symbol: N::operator+ is of the namespace its qualifier names.
+		pcScope = (pcName->mpcSymbol && !bFriend) ? pcName->mpcSymbol->mpcScope : (pcName->IsQualified() ? pcName->mpcLookup : NULL);
+		psSignature->pcNamespace = pcScope ? pcScope->GetNamespace() : mpcContext->GetNamespace();
 	}
 	return true;
 }
@@ -303,6 +310,34 @@ CCPPFunction* CCPPFunctionDeclarer::FindDeclared(SCPPSignature* psSignature)
 		}
 	}
 	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function defined outside the class or the namespace that qualifies its
+// name is one it declares: an error for one that matches none of its
+// declarations (pcFunction is NULL), or only a constructor, destructor or
+// assignment the compiler declared.  A class template's is checked with
+// each instance, whose types are known, and not in the template as itself.
+// [class.mfct] 2, [namespace.memdef] 2, [class.ctor] 5, [class.copy] 7
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::CheckDefinesDeclared(CCPPFunction* pcFunction, SCPPSignature* psSignature)
+{
+	if (psSignature->pcTemplate || !psSignature->IsDefinition() || !psSignature->pcName->IsQualified() || (mpcContext->GetBindings() && mpcContext->GetBindings()->IsSelf()))
+	{
+		return true;
+	}
+	if (!pcFunction)
+	{
+		return mpcDiagnostics->ReportOnce(psSignature->pcDeclarator, psSignature->pcClass ? "No declaration of the class matches this member function" : "No declaration of the namespace matches this function");
+	}
+	if (pcFunction->mbImplicit && !pcFunction->mpcDeclarator)
+	{
+		return mpcDiagnostics->ReportOnce(psSignature->pcDeclarator, "The class doesn't declare this member function: the compiler does");
+	}
+	return true;
 }
 
 
