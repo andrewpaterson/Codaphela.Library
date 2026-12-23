@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B60, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B61-B67 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B61-B67 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B60, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B61-B83 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B61-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -647,6 +647,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases, probed against g++ first: a private, an ambiguous and a deleted-destructor part refused when
            copied, a private copy assignment refused when assigned, and a const member with a const operator=
            assigned.  A class with such a part that is never copied must still compile (deleted, not refused).
+           My ruling, 2026-12-23: the last stays accepted, as C++14 and clang have it, though g++ 13 refuses it.
         c. special.md's two paragraphs rewritten: no difference left, or the ones that are.
         d. Checks: the whole TestCppCompilerLib, the 65 suites (BaseLib's non-copyable idiom: a private copy
            constructor in a part of a class that is copied would now be refused, so look for one first), hostcheck,
@@ -1742,6 +1743,106 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: a class's, an instance's, one only the class template of a specialisation has; a dependent base's in
            an instance that hasn't it; each kind of member taken.
         c. As B66's c.
+  68. Not built (added 2026-12-23, my answer: "Refuse it, as C++14 does"): invalid code taken.  An explicit
+      specialisation written inside a class, which C++14 has only in a namespace ([temp.expl.spec] p2).  clang and
+      later standards take it, g++ 13 refuses it.
+        a. Refused for a class, a function and a variable template.  Cases that write one inside a class are changed
+           to refused, or to write it outside.
+        b. templates.md says it is refused; g++ probed first; checks as B61's c, but the IDE's checker once, after
+           the last item.
+  69. Not built (added 2026-12-23, my answer: "Plan it as a B item"): invalid code taken.  A block's declaration int
+      f(int a = 5); gives the default argument after the block too ([dcl.fct.default] p4).
+        a. Cases: a call in the block, one after it refused, one in a nested block, and two blocks with different
+           defaults.
+        b. declarators.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
+           last item.
+  B70 to B78 are the documented differences that give a wrong result (2026-12-23, I chose "Those that give wrong
+  results"); each is written up on its page.
+  70. Not built (added 2026-12-23, on the reference pages already): wrong code.  new T[n][m] of a class makes and
+      destroys no element; and on the 65C64 new char[n] with a negative n fails as an allocation, not with
+      std::bad_array_new_length ([expr.new] p7, p17).
+        a. Cases: constructed and destroyed in order, a constructor that throws, delete[], a trivial class; the
+           negative count on both processors.
+        b. casts-and-memory.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once,
+           after the last item.
+  71. Not built (added 2026-12-23, on the reference pages already): wrong code.  A list in braces that calls a
+      constructor, T{a, b}, is worked out the last first ([dcl.init.list] p4).
+        a. Cases: a declaration, a temporary, a member initialiser, a return, new, an initializer_list among the
+           parameters.
+        b. expressions.md and declarators.md's item taken out; g++ probed first; checks as B61's c, but the IDE's
+           checker once, after the last item.
+  72. Not built (added 2026-12-23, on the reference pages already): wrong code.  c.f(), where a using-declaration in
+      the class names a base's virtual function, calls the one named, not its final overrider ([class.virtual] p2).
+        a. Cases: the object, a reference and a pointer; a virtual base; c.A::f(), which still calls A's.
+        b. derived.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
+           last item.
+  73. Not built (added 2026-12-23, on the reference pages already): wrong code.  An unscoped enumeration with an
+      enumerator only unsigned long long holds is an int ([dcl.enum] p6, p7).
+        a. Cases: the value, sizeof, a comparison and a switch, on both processors.
+        b. declarations.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after
+           the last item.
+  74. Not built (added 2026-12-23, on the reference pages already): wrong code.  Temporaries destroyed at the wrong
+      time: one bound to a reference member by an aggregate's initialiser or by a member initialiser, and those of the
+      default arguments of an array's elements ([class.temporary] p4, p5).
+        a. Cases: each of the three, the order of the destructors, and an exception thrown meanwhile.
+        b. special.md and declarators.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker
+           once, after the last item.
+  75. Not built (added 2026-12-23, on the reference pages already): wrong code.  An overloaded && or || of a class
+      that also converts to bool isn't called, and one that is the class's only way is refused; an operator& that
+      isn't a member is never called ([over.match.oper] p3).
+        a. Cases: a member and a function of each, both operands worked out, the built-in one still short-circuiting,
+           & of a class with none.
+        b. overloading.md and operators.md's item taken out; g++ probed first; checks as B61's c, but the IDE's
+           checker once, after the last item.
+  76. Not built (added 2026-12-23, on the reference pages already): wrong code.  For enum E : short, f(int) is called
+      over f(short) ([over.ics.rank] p4, [conv.prom] p4).
+        a. Cases: a fixed type of each size, f(int) alone, a scoped enumeration, which has neither.
+        b. overloading.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
+           last item.
+  77. Not built (added 2026-12-23, on the reference pages already): invalid code taken, and run wrongly.  A goto to a
+      label the function hasn't goes to the end of the function ([stmt.goto] p1).
+        a. Refused.  Cases: a function, a template, a lambda naming a label of the function around it; a label after
+           the goto taken.
+        b. statements.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
+           last item.
+  78. Not built (added 2026-12-23, on the reference pages already): wrong values.  __has_trivial_constructor is false
+      for a constructor = default in its class, __is_trivially_copyable is true for a class with a volatile member,
+      and a string literal in an inline function is each unit's own ([class.ctor] p4, [class.copy] p12, [dcl.fct.spec]
+      p4).
+        a. Cases: each trait both ways; the literal's address compared from two units.
+        b. special.md and declarations.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker
+           once, after the last item.
+  B79 to B83 are in the exception paths, reported to me first as I ruled (2026-12-23, my answer: "Fix all five").  The
+  Exceptions group passes on both targets after each.
+  79. Not built (added 2026-12-23, on the reference pages already): wrong code.  A placement operator delete whose
+      extra parameter is a reference isn't called when the constructor throws ([expr.new] p20, p22).
+        a. Cases: a reference, a const reference, a class's own and the global one.
+        b. exceptions.md and casts-and-memory.md's item taken out; g++ probed first; checks as B61's c, but the IDE's
+           checker once, after the last item.
+  80. Not built (added 2026-12-23, on the reference pages already): wrong code.  A handler of a pointer to a member
+      function takes a thrown nullptr, but its parameter isn't null ([except.handle] p3).
+        a. Cases: p == 0 and !p in the handler; a pointer to a data member, right already.
+        b. exceptions.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
+           last item.
+  81. Not built (added 2026-12-23, on the reference pages already): wrong code.  A pack expansion in a throw(...)
+      list, throw(T...), is dropped, so the function allows nothing ([except.spec] p17).
+        a. Cases: a pack of none, one and several; noexcept of a call; an exception allowed and one not.
+        b. exceptions.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
+           last item.
+  82. Not built (added 2026-12-23, on the reference pages already): wrong code.  An exception that leaves a function
+      registered with atexit is lost, where std::terminate is called ([support.start.term] p8).
+        a. Cases: one that throws, one that catches its own.
+        b. exceptions.md and startup.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker
+           once, after the last item.
+  83. Not built (added 2026-12-23, on the reference pages already): wrong value.  std::uncaught_exception is true in a
+      terminate handler called for an exception nobody handled ([except.handle] p7).
+        a. Cases: in that handler, in a destructor while unwinding, in a handler.
+        b. exceptions.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
+           last item.
+  My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
+  though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
+  operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the
+  items above ask for, is run once, after the last of them.
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
       Release|MSVC-x64 from git archive copies of CommonLibraries and HCP65 side by side, no errors and no warnings
