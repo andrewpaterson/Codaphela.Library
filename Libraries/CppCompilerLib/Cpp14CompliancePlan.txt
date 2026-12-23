@@ -1247,7 +1247,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: CCPPParser::ParseEnumSpecifier says "The enumeration has not been declared" where an enum
       specifier without enumerators names none and isn't an opaque declaration.  Cases: the four
       DclElaboratedEnumNotDeclared...Refused and DclElaboratedEnumDeclared (Clause07b).
-  39. Not built (added 2026-12-23, the user's standing rule; found building B28): valid code refused.  A member enumeration whose
+  39. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B28): valid code refused.  A member enumeration whose
       underlying type names the class template's parameter, defined outside under another name for it, "An enum
       declared again is scoped as it was, with the same underlying type"; g++ 13 takes it (tried):
           template<class T> struct A { enum E : T; E e; };
@@ -1257,6 +1258,12 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            compared by its place in its parameter list.
         b. Cases: the program above; U* or another parameter of the list still refused.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: CCPPParser::SameName compares two names in SameTokens, a template parameter's by its place
+      (TemplateParameterPlace: its list, and how many lists that is in).  Building it: CCPPEnums::FoldEnumeratorValue held
+      an enumerator to its type after leaving the instance's bindings, so the IDE's check refused such an enumeration
+      ("A template parameter used outside an instantiation"); it does so within them, and CheckEnumerators leaves the
+      type to each instance.  Cases: TempMemberEnumBaseOtherParameterNames, TempMemberEnumBaseOtherParameterRefused,
+      TempMemberEnumBaseTooSmallRefused (Clause14c).
   40. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
       standing rule; found building B36): valid code refused.  An enclosing class's
       static member function named as a value in a nested class, "The function has not been declared"; its call,

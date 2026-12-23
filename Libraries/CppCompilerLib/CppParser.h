@@ -304,6 +304,8 @@ protected:
 	void							CheckDeclSpecifiers(CCPPSyntaxDeclSpecifiers* pcSpecifiers, ECPPDeclarationContext eContext);
 	void							CheckEnumRedeclaration(CCPPSymbol* pcSymbol, CCPPSyntaxEnumSpecifier* pcEnum);
 	bool							SameTokens(int iFirst, int iLast, int iOtherFirst, int iOtherLast);
+	bool							SameName(int iToken, int iOther);
+	bool							TemplateParameterPlace(CCPPSymbol* pcSymbol, int* piDepth, int* piIndex);
 	void							CheckClassMembers(CCPPSyntaxClassSpecifier* pcClass);
 	void							CheckSpecialMember(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator);
 	void							CheckAnonymousUnion(CCPPSyntaxDeclSpecifiers* pcSpecifiers, ECPPDeclarationContext eContext);

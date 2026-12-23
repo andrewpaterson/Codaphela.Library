@@ -442,10 +442,10 @@ bool CCPPEnums::CheckEnumerators(CCPPSyntax* pcType)
 			bResult &= mpcUnit->GetFolder()->ConstantError(pcEnumerator->mpcValue, "An enumerator's value must be a constant");
 		}
 	}
-	if (bResult && pcSpecifier->mpcSymbol && pcSpecifier->mpcBase)
+	if (bResult && pcSpecifier->mpcSymbol && pcSpecifier->mpcBase && !OutsideDeclaration(pcSpecifier))
 	{
 		//A fixed underlying type holds each value, whether or not the enum is used (EnumType says where one doesn't).
-		//[dcl.enum] 5
+		//[dcl.enum] 5.  A class template's member enum defined outside it is each instance's, and held to that one's type.
 		uiErrors = mpcDiagnostics->GetErrors()->NumErrors();
 		EnumType(pcSpecifier->mpcSymbol, pcSpecifier);
 		bResult = mpcDiagnostics->GetErrors()->NumErrors() == uiErrors;
@@ -545,16 +545,15 @@ bool CCPPEnums::FoldEnumeratorValue(CCPPSyntaxEnumSpecifier* pcEnum, CCPPSyntaxE
 
 	bEntered = EnterOutsideBindings(pcEnum);
 	bFolded = mpcUnit->GetFolder()->Constant(pcEnumerator->mpcValue, plliValue);
+	if (bFolded)
+	{
+		CheckEnumeratorFits(pcEnum, pcEnumerator, *plliValue);
+	}
 	if (bEntered)
 	{
 		mpcUnit->GetContext()->LeaveBindings();
 	}
-	if (!bFolded)
-	{
-		return false;
-	}
-	CheckEnumeratorFits(pcEnum, pcEnumerator, *plliValue);
-	return true;
+	return bFolded;
 }
 
 

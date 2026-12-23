@@ -263,7 +263,8 @@ are one entity, with one label, when their arguments are the same.
 ## Class templates
 
 <!-- tests TempClassMembersOutside TempMemberEnumDefinedOutside
-TempMemberEnumDefinedOutsideClassMadeFirst
+TempMemberEnumDefinedOutsideClassMadeFirst TempMemberEnumBaseOtherParameterNames
+TempMemberEnumBaseOtherParameterRefused TempMemberEnumBaseTooSmallRefused
 TempMemberEnumNotDeclaredInClassBodyRefused TempEnumTemplateRefused TemplateStaticMember
 TemplateDeclaredBeforeDefined
 TypedefOfInstanceQualifier TypedefOfInstanceCall TestCPP65GeneratorDependentMembers
@@ -299,7 +300,11 @@ Each instance has the enumeration as its own type, and its enumerators' values a
 from the definition with the instance's arguments, bound to the definition's own parameter names
 (`U` here): `A<char>::e3` is 1 and `A<char[3]>::e3` is 3
 `#!case TempMemberEnumDefinedOutside`, whether the instance's class or its enumeration is named
-first `#!case TempMemberEnumDefinedOutsideClassMadeFirst`.  The enumerators aren't declared until
+first `#!case TempMemberEnumDefinedOutsideClassMadeFirst`.  Its underlying type is the one it was
+declared with, whatever the definition calls the parameters: `enum E : T;` is defined by
+`template<class U> enum A<U>::E : U` `#!case TempMemberEnumBaseOtherParameterNames`, but not with
+another of the parameters `#!case TempMemberEnumBaseOtherParameterRefused`; and a value must be one
+of the instance's type `#!case TempMemberEnumBaseTooSmallRefused`.  The enumerators aren't declared until
 the definition, so the class's own body can't name them
 `#!case TempMemberEnumNotDeclaredInClassBodyRefused`.  Only a class template's member enumeration is defined in a template declaration: `template<class T> enum
 E { a };` is refused `#!case TempEnumTemplateRefused`.  Its values are folded with the instance's

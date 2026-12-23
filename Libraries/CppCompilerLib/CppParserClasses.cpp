@@ -1680,6 +1680,72 @@ bool CCPPParser::IsLocalClass(CCPPSyntaxClassSpecifier* pcClass)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether two identifiers are the same name: a template parameter's is its
+// place in its parameter list, as a member defined outside its class
+// template may name the parameters its own way.  [temp.over.link] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::SameName(int iToken, int iOther)
+{
+	SCPPTokenSymbol*	psToken;
+	SCPPTokenSymbol*	psOther;
+	int					iDepth;
+	int					iOtherDepth;
+	int					iIndex;
+	int					iOtherIndex;
+	bool				bParameter;
+	bool				bOtherParameter;
+
+	psToken = mpcTree->GetTokenSymbol(iToken);
+	psOther = mpcTree->GetTokenSymbol(iOther);
+	bParameter = psToken && TemplateParameterPlace(psToken->pcSymbol, &iDepth, &iIndex);
+	bOtherParameter = psOther && TemplateParameterPlace(psOther->pcSymbol, &iOtherDepth, &iOtherIndex);
+	if (bParameter && bOtherParameter)
+	{
+		return (iDepth == iOtherDepth) && (iIndex == iOtherIndex);
+	}
+	return (bParameter == bOtherParameter) && (GetTokenIdentifier(iToken) == GetTokenIdentifier(iOther));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where a template parameter is: how many template declarations the one it
+// is of is in, and its place in that one's list.  False if the symbol isn't
+// a template parameter's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::TemplateParameterPlace(CCPPSymbol* pcSymbol, int* piDepth, int* piIndex)
+{
+	CCPPSyntaxTemplateDeclaration*	pcTemplate;
+	CCPPSyntax*						pcParent;
+	size							i;
+
+	pcParent = (pcSymbol && pcSymbol->mpcDeclaration) ? pcSymbol->mpcDeclaration->mpcParent : NULL;
+	if (!pcParent || (pcParent->GetKind() != CPPS_TemplateDeclaration))
+	{
+		return false;
+	}
+	pcTemplate = (CCPPSyntaxTemplateDeclaration*)pcParent;
+	for (i = 0; (i < pcTemplate->macpParameters.NumElements()) && (pcTemplate->macpParameters.GetPtr(i) != pcSymbol->mpcDeclaration); i++)
+	{
+	}
+	if (i == pcTemplate->macpParameters.NumElements())
+	{
+		return false;
+	}
+	*piIndex = (int)i;
+	*piDepth = 0;
+	for (pcParent = pcParent->mpcParent; pcParent; pcParent = pcParent->mpcParent)
+	{
+		*piDepth += (pcParent->GetKind() == CPPS_TemplateDeclaration) ? 1 : 0;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether two runs of tokens are the same words and names.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1710,7 +1776,7 @@ bool CCPPParser::SameTokens(int iFirst, int iLast, int iOtherFirst, int iOtherLa
 		}
 		else if (pcToken->IsIdentifier() && pcOther->IsIdentifier())
 		{
-			if (GetTokenIdentifier(iFirst + i) != GetTokenIdentifier(iOtherFirst + i))
+			if (!SameName(iFirst + i, iOtherFirst + i))
 			{
 				return false;
 			}
