@@ -68,8 +68,8 @@ right side.
 
 ### Which there are
 
-Every vector is a struct derived from one of the three templates, which take the element's type and a wider type
-to square it in.
+Every vector here is a struct derived from one of the three templates, which take the element's type and a wider
+type to square it in.  RasterLib makes three more straight from the templates, with number types of its own.
 
 | Elements | 2 | 3 | 4 | Squares in |
 |---|---|---|---|---|
@@ -97,7 +97,8 @@ They exist for what the other libraries measure in:
   directions in 64 bits.
 
 The `#!text int` vectors are as wide as the target's `#!text int`, which is 16 bits on the W65C816.  Nothing but
-tests uses them, the [`int16`] vectors, [`SInt64Vec2`], [`SInt64Vec4`] or [`SFloat64Vec4`].
+tests uses them, the [`int16`] vectors, [`SInt64Vec2`] or [`SInt64Vec4`].  [`SFloat64Vec4`] is the rows of an
+[`SDouble4x4`] and nothing else uses it.
 
 ### What the templates give
 
@@ -561,7 +562,26 @@ Bugs.  Each was seen in a test program unless it says it was read.
 - [`Float32Vec3Normalise`], and [`SFloat32Plane::Init(SFloat32Vec3*, SFloat32Vec3*)`] which calls it, give
   not-a-numbers for a vector of no length.
 - A slanted line, or one of no length, touches a line its end is on: [`CLine::Touches`] answers
-  [`LO_Orthogonal`].  [`Line.h`] says such a line never touches another.
+  [`LO_Orthogonal`].
+- [`UInt32Vec2Lerp`] and [`SizeVec2Lerp`] are wrong whenever an element goes down: the difference of two
+  unsigned numbers wraps.  Half way from (10, 0) to (0, 10) gave an x of 2,147,483,658.
+- [`SVec2::Magnitude`], and those of three and four, cast the root back to the element's type, which wraps for a
+  whole number vector whose length doesn't fit: an [`SInt16Vec2`] of (30,000, 30,000) gave -23,110.
+  [`Int16Vec2Dot`] returns an [`int16`], so (300, 300) with itself gave -16,608.
+- The whole number vectors' Lerps of three and four make the whole sum as a [`float32`], so 16,777,217 at the
+  start came back as 16,777,216.  Every InterpolatePosition of a whole number vector can come out one short: half
+  way between (3, -3) and itself gave (2, -2).
+- A float vector's Print, and a matrix's, come out as spaces before [`NumberInit`] is called, and nothing fails
+  ([Numbers and Maths](numbers.md#printing-a-float)).  [`SFloat4x4::Print`]'s count of whole numbers is written
+  over before it is used, so the argument does nothing.
+- [`SFloat32Symmetric3x3::PseudoInverseMultiply`] with a cut-off of 0 and an eigenvalue of 0 divides by zero.
+- [`SFloat32Ray::MeetBounds`] after an Init that returned false still returns true for a bounds holding the
+  ray's origin.
+- [`SFloat32Box::Init`] from an empty bounds, or from no points, gives half lengths of minus infinity.
+- [`CLinePositionCache::Split`] cuts only the first line of the row through the point.  With two lines that
+  overlap, a point that is the first's end and the second's middle cuts neither.
+- [`CLine::Extend`] sets the line again from its lowest end to its highest, so a line that ran south or east
+  turns round even when its ends don't change.
 
 Traps and limits.
 

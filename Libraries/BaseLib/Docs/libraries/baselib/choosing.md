@@ -191,7 +191,7 @@ row, and its place above, when it is written.
 | [`CListBlock`] | Use | elements that stay where they are, found by index; untyped |
 | [`CListCharsMinimal`] | Unused | only [`CIndexTreeFile::GetNodesStringKeys`] makes one, and only tests call that |
 | [`CListTemplate`] | Use | [`CListBlock`] typed |
-| [`CListTemplateMinimal`] | Unused | only [`CListCharsMinimal`] and [`CIndexTreeFile::GetNodesKeys`] use it, and only tests call that |
+| [`CListTemplateMinimal`] | Unused | only [`CListCharsMinimal`], a row of [`CCSVFileImmutable`], and [`CIndexTreeFile::GetNodesKeys`], the keys a flush removes, use it |
 | [`CListVariable`] | Use | elements of different sizes, in order |
 | [`CMapAccess`] | Part | a wrapper that reads and writes a map by typed calls (PutIntInt and the rest) |
 | [`CMapBlock`] | Part | the sorted map under the CMap classes |
