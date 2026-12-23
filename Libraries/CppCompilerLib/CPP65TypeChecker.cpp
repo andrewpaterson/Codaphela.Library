@@ -1037,7 +1037,7 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 		{
 			return ConstantValue(pcId);
 		}
-		if (!mpcUnit->GetInstantiator()->FindBinding(cBound.mpcSymbol))
+		if (!mpcUnit->GetContext()->FindBinding(cBound.mpcSymbol))
 		{
 			Error(pcId, "A template parameter used outside an instantiation");
 			return NULL;
@@ -1050,7 +1050,7 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 	case CPPBN_FunctionTemplate:
 		return FunctionTemplateAddress(pcId);
 	case CPPBN_TemplateArgument:
-		pcFunction = mpcUnit->GetInstantiator()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
+		pcFunction = mpcUnit->GetArgumentBinder()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
 		if (pcFunction)
 		{
 			//A function, the overload of the parameter's type.
@@ -1058,7 +1058,7 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 		}
 		//nullptr for a pointer parameter is a null pointer of its type.
 		psType = Value(cBound.mpcArgument);
-		return (psType && psType->IsNullPointer()) ? mpcUnit->GetInstantiator()->ValueParameterType(cBound.mpcSymbol, psType) : psType;
+		return (psType && psType->IsNullPointer()) ? mpcUnit->GetArgumentBinder()->ValueParameterType(cBound.mpcSymbol, psType) : psType;
 	case CPPBN_Variable:
 		//SIZE::Max's value is the constant its class gives it: it needs no definition.  [class.static.data] 4
 		if (mpcUnit->GetClasses()->IsConstantMember(cBound.mpcVariable))
@@ -3056,7 +3056,7 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 		}
 		if (cBound.meWhat == CPPBN_TemplateArgument)
 		{
-			pcFunction = mpcUnit->GetInstantiator()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
+			pcFunction = mpcUnit->GetArgumentBinder()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
 			return pcFunction ? mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction) : Place(cBound.mpcArgument);
 		}
 		if (cBound.meWhat == CPPBN_Function)
@@ -3857,7 +3857,7 @@ SCPP65Type* CCPP65TypeChecker::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Ty
 	{
 		return NULL;
 	}
-	papcElements = pcNew->mpcInitializer ? mpcUnit->GetInstantiator()->ListElements(pcNew->mpcInitializer) : NULL;
+	papcElements = pcNew->mpcInitializer ? mpcUnit->GetPacks()->ListElements(pcNew->mpcInitializer) : NULL;
 	if (papcElements && (pcNew->mpcInitializer->GetKind() == CPPS_ParenthesisedInitializer) && (papcElements->NumElements() > 0))
 	{
 		Error(pcNew, "new Type[count](arguments) can only be ()");
@@ -4146,7 +4146,7 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 	pcList = bBraced ? pcInitialiser : NULL;
 	if (pcInitialiser && ((pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer) || (pcInitialiser->GetKind() == CPPS_InitializerList)))
 	{
-		papcArguments = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+		papcArguments = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 		pcInitialiser = NULL;
 	}
 
@@ -4357,7 +4357,7 @@ bool CCPP65TypeChecker::ConstructClass(CCPPClass* pcClass, CArraySyntax* papcArg
 	size					i;
 	bool					bResult;
 
-	papcArguments = mpcUnit->GetInstantiator()->ExpandArguments(papcArguments);
+	papcArguments = mpcUnit->GetPacks()->ExpandArguments(papcArguments);
 	if (!papcArguments || !mpcBinder->BindConstruction(pcClass, papcArguments, pcNode, &cBound, true))
 	{
 		return false;
@@ -4585,12 +4585,12 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 	bExplicit = mpcBinder->IsDirectInitialiser(pcInitialiser);
 	if (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer)
 	{
-		papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+		papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 		bDirect = true;
 	}
 	else if (pcInitialiser->GetKind() == CPPS_InitializerList)
 	{
-		papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+		papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 		bBraced = true;
 		bDirect = true;
 	}
@@ -5885,7 +5885,7 @@ bool CCPP65TypeChecker::InstanceInClassInitialiser(CCPPVariable* pcVariable)
 	}
 	if (pcInitialiser->GetKind() == CPPS_InitializerList)
 	{
-		papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+		papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 		if (papcElements->NumElements() != 1)
 		{
 			return true;
@@ -6522,10 +6522,10 @@ bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64*
 	//Its arguments with their packs expanded, __is_constructible(T, Args...) in a template.
 	apsTypes.Init();
 	asArguments.Init();
-	bResult = (pcTrait->macpArguments.NumElements() >= 1) && mpcUnit->GetInstantiator()->ExpandTemplateArguments(&pcTrait->macpArguments, &asArguments);
+	bResult = (pcTrait->macpArguments.NumElements() >= 1) && mpcUnit->GetPacks()->ExpandTemplateArguments(&pcTrait->macpArguments, &asArguments);
 	for (i = 0; bResult && (i < asArguments.NumElements()); i++)
 	{
-		psType = mpcUnit->GetInstantiator()->ExpandedArgumentType(asArguments.Get(i));
+		psType = mpcUnit->GetPacks()->ExpandedArgumentType(asArguments.Get(i));
 		bResult = psType != NULL;
 		if (bResult)
 		{
@@ -7000,7 +7000,7 @@ SCPP65Type* CCPP65TypeChecker::NewElementType(CCPPSyntaxNewExpression* pcNew)
 	pcInitialiser = NULL;
 	if (mpcDeclarators->IsAuto(pcNew->mpcType->mpcSpecifiers) && pcNew->mpcInitializer)
 	{
-		papcElements = mpcUnit->GetInstantiator()->ListElements(pcNew->mpcInitializer);
+		papcElements = mpcUnit->GetPacks()->ListElements(pcNew->mpcInitializer);
 		pcInitialiser = (papcElements->NumElements() == 1) ? papcElements->GetPtr(0) : NULL;
 	}
 	psType = pcInitialiser ? mpcDeclarators->GetType(pcNew->mpcType->mpcSpecifiers, pcNew->mpcType->mpcDeclarator, pcNew->mpcType, pcInitialiser) : mpcDeclarators->GetTypeIdType(pcNew->mpcType);
@@ -7509,7 +7509,7 @@ CArraySyntax* CCPP65TypeChecker::ConstructElements(CCPPSyntaxConstructExpression
 	pcInitialiser = pcConstruct->mpcInitializer;
 	if (pcInitialiser && ((pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer) || (pcInitialiser->GetKind() == CPPS_InitializerList)))
 	{
-		return mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+		return mpcUnit->GetPacks()->ListElements(pcInitialiser);
 	}
 	return NULL;
 }
@@ -7527,7 +7527,7 @@ CCPPSyntax* CCPP65TypeChecker::StringInitialiser(CCPPSyntax* pcInitialiser, SCPP
 
 	if (pcInitialiser && (pcInitialiser->GetKind() == CPPS_InitializerList) && psElement->IsInteger())
 	{
-		papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+		papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 		if ((papcElements->NumElements() == 1) && IsStringLiteral(papcElements->GetPtr(0)) && (mpcUnit->GetStrings()->StringElementBytes(papcElements->GetPtr(0)) == psElement->iBytes))
 		{
 			return papcElements->GetPtr(0);

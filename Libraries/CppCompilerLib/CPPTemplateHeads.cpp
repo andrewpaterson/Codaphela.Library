@@ -276,7 +276,7 @@ bool CCPPTemplateHeads::IsExplicitlySpecialised(CCPPSyntaxName* pcName, size uiC
 	{
 		pcTemplate = pcInstantiator->GetComponentTemplate(pcComponent);
 		szArguments.Init();
-		pcBindings = pcTemplate ? pcInstantiator->BindArguments(pcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcName) : NULL;
+		pcBindings = pcTemplate ? mpcUnit->GetArgumentBinder()->BindArguments(pcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcName) : NULL;
 		szArguments.Kill();
 		pcSpecialised = NULL;
 		pcTemplate = pcBindings ? pcInstantiator->FindSpecialisation(pcTemplate, pcBindings, &pcSpecialised, pcName) : NULL;

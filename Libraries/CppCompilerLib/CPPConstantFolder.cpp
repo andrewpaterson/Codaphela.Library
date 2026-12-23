@@ -372,7 +372,7 @@ bool CCPPConstantFolder::FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValu
 		pcSizeof = (CCPPSyntaxSizeofExpression*)pcExpression;
 		if (pcSizeof->mbPack)
 		{
-			return mpcUnit->GetInstantiator()->PackSize(pcSizeof->mpcPackSymbol, &psValue->lliValue);
+			return mpcUnit->GetPacks()->PackSize(pcSizeof->mpcPackSymbol, &psValue->lliValue);
 		}
 		if ((pcSizeof->meKeyword != CT_sizeof) && (pcSizeof->meKeyword != CT_alignof))
 		{
@@ -514,9 +514,9 @@ bool CCPPConstantFolder::ConstexprFloat(CCPPSyntaxIdExpression* pcId, SCPPConsta
 	{
 		return false;
 	}
-	if ((pcInitialiser->GetKind() == CPPS_InitializerList) && (mpcUnit->GetInstantiator()->ListElements(pcInitialiser)->NumElements() == 1))
+	if ((pcInitialiser->GetKind() == CPPS_InitializerList) && (mpcUnit->GetPacks()->ListElements(pcInitialiser)->NumElements() == 1))
 	{
-		pcInitialiser = mpcUnit->GetInstantiator()->ListElements(pcInitialiser)->GetPtr(0);
+		pcInitialiser = mpcUnit->GetPacks()->ListElements(pcInitialiser)->GetPtr(0);
 	}
 	if (!Evaluate(pcInitialiser, &sInitialiser))
 	{
@@ -553,16 +553,16 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 	pcSymbol = pcId->mpcName->mpcSymbol;
 	if (!pcSymbol || (pcSymbol->meKind == CPPSK_Enumerator))
 	{
-		uiRefused = mpcUnit->GetInstantiator()->NumRefusedArguments();
+		uiRefused = mpcUnit->GetArgumentBinder()->NumRefusedArguments();
 		pcEnumerator = mpcUnit->GetNames()->NamedEnumerator(pcId->mpcName, pcId, &pcClass);
-		if (pcEnumerator && (pcClass || (mpcUnit->GetInstantiator()->NumRefusedArguments() == uiRefused)))
+		if (pcEnumerator && (pcClass || (mpcUnit->GetArgumentBinder()->NumRefusedArguments() == uiRefused)))
 		{
 			mpcContext->EnterBindings(pcClass ? pcClass->mpcBindings : mpcContext->GetBindings());
 			bResult = mpcUnit->GetEnums()->EnumeratorValue(pcEnumerator, plliValue);
 			mpcContext->LeaveBindings();
 			return bResult;
 		}
-		if (mpcUnit->GetInstantiator()->NumRefusedArguments() != uiRefused)
+		if (mpcUnit->GetArgumentBinder()->NumRefusedArguments() != uiRefused)
 		{
 			//Count<-1>::V: there is no such class for V to be the enumerator of.
 			return false;
@@ -598,7 +598,7 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 	}
 	if (pcSymbol->meKind == CPPSK_ValueParameter)
 	{
-		psBinding = mpcUnit->GetInstantiator()->FindBinding(pcSymbol);
+		psBinding = mpcUnit->GetContext()->FindBinding(pcSymbol);
 		if (!psBinding || psBinding->pcArgument)
 		{
 			return false;
@@ -645,10 +645,10 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 		//(A volatile const's value is read when the program runs.  [expr.const] 2)
 		return false;
 	}
-	if ((pcInitialiser->GetKind() == CPPS_InitializerList) && (mpcUnit->GetInstantiator()->ListElements(pcInitialiser)->NumElements() == 1))
+	if ((pcInitialiser->GetKind() == CPPS_InitializerList) && (mpcUnit->GetPacks()->ListElements(pcInitialiser)->NumElements() == 1))
 	{
 		//const int k{4}; and static const int d = {e + 1};: the one element is the value.  [dcl.init.list] 3
-		pcInitialiser = mpcUnit->GetInstantiator()->ListElements(pcInitialiser)->GetPtr(0);
+		pcInitialiser = mpcUnit->GetPacks()->ListElements(pcInitialiser)->GetPtr(0);
 	}
 	//The variable's value is its initialiser's, which can't be the variable's again (constexpr int a = a + 1).
 	mpcContext->EnterBindings(pcClass ? pcBindings : mpcContext->GetBindings());

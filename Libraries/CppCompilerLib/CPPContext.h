@@ -26,6 +26,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 class CCPPScope;
 class CCPPTemplateArguments;
+struct SCPPBinding;
 class CCPPClass;
 
 
@@ -111,6 +112,7 @@ public:
 	void					EnterBindings(CCPPTemplateArguments* pcBindings);
 	void					LeaveBindings(void);
 	CCPPTemplateArguments*	GetBindings(void) const;
+	SCPPBinding*			FindBinding(CCPPSymbol* pcParameter);
 
 	void					EnterNamespace(CCPPScope* pcNamespace);
 	void					LeaveNamespace(void);

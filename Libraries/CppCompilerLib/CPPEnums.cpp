@@ -398,7 +398,7 @@ void CCPPEnums::CheckEnumeratorFits(CCPPSyntaxEnumSpecifier* pcEnum, CCPPSyntaxE
 	SCPP65Type*	psBase;
 
 	psBase = pcEnum->mpcBase ? mpcUnit->GetDeclarators()->GetTypeIdType(pcEnum->mpcBase) : NULL;
-	if (psBase && !mpcUnit->GetInstantiator()->ConstantFits(psBase->Unqualified(), lliValue))
+	if (psBase && !mpcUnit->GetArgumentBinder()->ConstantFits(psBase->Unqualified(), lliValue))
 	{
 		mpcDiagnostics->ReportOnce(pcEnumerator->mpcValue, "The constant's value isn't one of the type it is converted to");
 	}

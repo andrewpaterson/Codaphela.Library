@@ -100,7 +100,7 @@ public:
 };
 
 
-//A template argument once its pack expansions are expanded (CCPPInstantiator::ExpandTemplateArguments): an argument as
+//A template argument once its pack expansions are expanded (CCPPPacks::ExpandTemplateArguments): an argument as
 //written (pcArgument), or one element of a pack expansion, which is its type or, for a non-type pack, its value.
 struct SCPPExpandedArgument
 {

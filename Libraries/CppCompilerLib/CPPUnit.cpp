@@ -386,6 +386,8 @@ void CCPPUnit::Init(CCPPSyntaxTree* pcTree, CCPPTarget* pcTarget)
 	mcBuiltins.Init(this);
 	mcExceptions.Init(this);
 	mcDesugarings.Init(this);
+	mcPacks.Init(this);
+	mcArgumentBinder.Init(this);
 	mcInstantiator.Init(this);
 	mapcQueue.Init();
 	muiQueueNext = 0;
@@ -437,6 +439,8 @@ void CCPPUnit::Kill(void)
 	mapcFunctions.Kill();
 	mcTemplateDefinitions.Kill();
 	mcInstantiator.Kill();
+	mcArgumentBinder.Kill();
+	mcPacks.Kill();
 	mcEnums.Kill();
 	mcAttributes.Kill();
 	mcClosures.Kill();
@@ -1484,7 +1488,7 @@ void CCPPUnit::AddParameters(CCPPFunction* pcFunction, CCPPSyntaxDeclarator* pcD
 		for (k = 0; k < uiPack; k++)
 		{
 			psType = pcFunction->mapsParameters.GetPtr(j);
-			pcSymbol = (bPack && pcParameter->mpcSymbol) ? mcInstantiator.FunctionPackElement(pcFunction, pcParameter->mpcSymbol, k) : pcParameter->mpcSymbol;
+			pcSymbol = (bPack && pcParameter->mpcSymbol) ? mcPacks.FunctionPackElement(pcFunction, pcParameter->mpcSymbol, k) : pcParameter->mpcSymbol;
 			if (pcSymbol)
 			{
 				pcVariable = AddVariable(GetLocals(), pcSymbol, ParameterVariableType(psType, pcParameter), CPPVS_Parameter, (int)j);
@@ -1936,6 +1940,8 @@ CCPPWarnings* CCPPUnit::GetWarner(void) { return &mcWarnings; }
 CCPPBuiltins* CCPPUnit::GetBuiltins(void) { return &mcBuiltins; }
 CCPPExceptions* CCPPUnit::GetExceptions(void) { return &mcExceptions; }
 CCPPDesugarings* CCPPUnit::GetDesugarings(void) { return &mcDesugarings; }
+CCPPPacks* CCPPUnit::GetPacks(void) { return &mcPacks; }
+CCPPArgumentBinder* CCPPUnit::GetArgumentBinder(void) { return &mcArgumentBinder; }
 CCPPInstantiator* CCPPUnit::GetInstantiator(void) { return &mcInstantiator; }
 CCPPDeclarators* CCPPUnit::GetDeclarators(void) { return &mcDeclarators; }
 CCPPFunctionDeclarer* CCPPUnit::GetFunctionDeclarer(void) { return &mcFunctionDeclarer; }

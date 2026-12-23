@@ -578,7 +578,7 @@ bool CCPPAccess::IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator)
 	}
 	szArguments.Init();
 	mpcDiagnostics->BeginQuiet();
-	bSame = mpcUnit->GetInstantiator()->BindArguments(pcFunction->mpcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcDeclarator, NULL) && szArguments.Equals(&pcFunction->mszArguments);
+	bSame = mpcUnit->GetArgumentBinder()->BindArguments(pcFunction->mpcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcDeclarator, NULL) && szArguments.Equals(&pcFunction->mszArguments);
 	mpcDiagnostics->EndQuiet();
 	szArguments.Kill();
 	return bSame;

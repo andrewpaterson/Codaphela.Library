@@ -421,7 +421,7 @@ void CCPPCheck::CheckMemberInitializer(CCPPSyntaxMemberInitializer* pcInitialize
 		CheckNode(pcList);
 		return;
 	}
-	papcElements = mpcUnit->GetInstantiator()->ListElements(pcList);
+	papcElements = mpcUnit->GetPacks()->ListElements(pcList);
 	for (i = 0; i < papcElements->NumElements(); i++)
 	{
 		psType = NamesFunction(papcElements->GetPtr(i)) ? MemberInitializerType(pcInitializer) : NULL;
@@ -644,7 +644,7 @@ void CCPPCheck::CheckConstructorInitialisers(CCPPFunction* pcFunction)
 	{
 		return;
 	}
-	papcInitialisers = pcFunction->mbImplicit ? NULL : mpcUnit->GetInstantiator()->ExpandArguments(&pcFunction->mpcDefinition->macpMemberInitializers);
+	papcInitialisers = pcFunction->mbImplicit ? NULL : mpcUnit->GetPacks()->ExpandArguments(&pcFunction->mpcDefinition->macpMemberInitializers);
 	for (i = 0; papcInitialisers && (i < papcInitialisers->NumElements()); i++)
 	{
 		pcMember = (CCPPSyntaxMemberInitializer*)papcInitialisers->GetPtr(i);
@@ -1535,7 +1535,7 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 	papcArguments = &apcValue;
 	if (pcReturn->mpcValue->GetKind() == CPPS_InitializerList)
 	{
-		papcArguments = mpcUnit->GetInstantiator()->ListElements(pcReturn->mpcValue);
+		papcArguments = mpcUnit->GetPacks()->ListElements(pcReturn->mpcValue);
 	}
 	else
 	{

@@ -557,7 +557,7 @@ CCPPSyntax* CCPPDesugarings::BracedFor(SCPP65Type* psType, CCPPSyntax* pcList)
 	{
 		return pcList;
 	}
-	papcElements = mpcInstantiator->ListElements(pcList);
+	papcElements = mpcUnit->GetPacks()->ListElements(pcList);
 	if (!ElidesBraces(psType, papcElements))
 	{
 		return pcList;
@@ -881,7 +881,7 @@ SCPP65Type* CCPPDesugarings::InitializerListOf(SCPP65Type* psElement, CCPPSyntax
 	apsDeduced.Init();
 	apsDeduced.Add(psElement);
 	szArguments.Init();
-	pcBindings = mpcInstantiator->BindArguments(mpcInitializerList, NULL, &apsDeduced, &szArguments, pcNode);
+	pcBindings = mpcUnit->GetArgumentBinder()->BindArguments(mpcInitializerList, NULL, &apsDeduced, &szArguments, pcNode);
 	pcClass = pcBindings ? mpcInstantiator->InstanceOfClass(mpcInitializerList, pcBindings, &szArguments, pcNode) : NULL;
 	szArguments.Kill();
 	apsDeduced.Kill();
@@ -903,7 +903,7 @@ SCPP65Type* CCPPDesugarings::BracedListType(CCPPSyntax* pcList, CCPPSyntax* pcNo
 	SCPP65Type*		psType;
 	size			i;
 
-	papcElements = mpcInstantiator->ListElements(pcList);
+	papcElements = mpcUnit->GetPacks()->ListElements(pcList);
 	if (papcElements->NumElements() == 0)
 	{
 		mpcDiagnostics->Error(pcNode, "auto can't be worked out from {}");

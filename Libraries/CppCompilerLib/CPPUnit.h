@@ -70,6 +70,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPBuiltins.h"
 #include "CPPExceptions.h"
 #include "CPPDesugarings.h"
+#include "CPPPacks.h"
+#include "CPPArgumentBinder.h"
 #include "CPPInstantiator.h"
 
 
@@ -136,6 +138,8 @@ class CCPPTokenMarks;
 class CCPPUnit : public CCPPRuntimeWriter
 {
 protected:
+	CCPPPacks				mcPacks;			//The parameter packs, and what expands them.
+	CCPPArgumentBinder		mcArgumentBinder;	//The arguments bound to templates' parameters.
 	CCPPInstantiator		mcInstantiator;		//The templates and their instances.
 	CCPPDesugarings			mcDesugarings;		//What the compiler makes once for a node.
 	CCPPExceptions			mcExceptions;		//Exception specifications.
@@ -220,6 +224,8 @@ public:
 	CCPPBuiltins*			GetBuiltins(void);
 	CCPPExceptions*			GetExceptions(void);
 	CCPPDesugarings*		GetDesugarings(void);
+	CCPPPacks*				GetPacks(void);
+	CCPPArgumentBinder*		GetArgumentBinder(void);
 	CCPPInstantiator*		GetInstantiator(void);
 	CCPPDeclarators*		GetDeclarators(void);
 	CCPPFunctionDeclarer*	GetFunctionDeclarer(void);

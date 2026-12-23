@@ -376,8 +376,8 @@ bool CCPPDeclarators::GetParameterTypes(CCPPSyntaxFunctionSuffix* pcSuffix, CArr
 		uiPack = 1;
 		if (pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack && pcParameter->mpcSpecifiers)
 		{
-			mpcUnit->GetInstantiator()->FindPacks(pcParameter->mpcSpecifiers, &apsPacks, NULL);
-			if ((apsPacks.NumElements() > 0) && !mpcUnit->GetInstantiator()->PackExpansionLength(&apsPacks, NULL, pcParameter, &uiPack))
+			mpcUnit->GetPacks()->FindPacks(pcParameter->mpcSpecifiers, &apsPacks, NULL);
+			if ((apsPacks.NumElements() > 0) && !mpcUnit->GetPacks()->PackExpansionLength(&apsPacks, NULL, pcParameter, &uiPack))
 			{
 				bResult = false;
 				break;
@@ -432,7 +432,7 @@ int CCPPDeclarators::GetInitialiserCount(CCPPSyntax* pcInitialiser, SCPP65Type* 
 	}
 	if (pcInitialiser->GetKind() == CPPS_InitializerList)
 	{
-		return (int)mpcUnit->GetInstantiator()->ListElements(mpcUnit->GetDesugarings()->BracedFor(mpcUnit->GetTypes()->Array(psElement, 0), pcInitialiser))->NumElements();
+		return (int)mpcUnit->GetPacks()->ListElements(mpcUnit->GetDesugarings()->BracedFor(mpcUnit->GetTypes()->Array(psElement, 0), pcInitialiser))->NumElements();
 	}
 	if (mpcUnit->GetTypeChecker()->IsStringLiteral(pcInitialiser))
 	{
@@ -541,12 +541,12 @@ SCPP65Type* CCPPDeclarators::DeduceAuto(CCPPSyntaxDeclSpecifiers* pcSpecifiers, 
 	if ((pcInitialiser->GetKind() == CPPS_InitializerList) && pcNode && (pcNode->GetKind() == CPPS_InitDeclarator) && (((CCPPSyntaxInitDeclarator*)pcNode)->meInitializer == CPPI_Braces))
 	{
 		//auto x{e} is auto x = e (as C++17 has it, and MSVC).
-		if (mpcUnit->GetInstantiator()->ListElements(pcInitialiser)->NumElements() != 1)
+		if (mpcUnit->GetPacks()->ListElements(pcInitialiser)->NumElements() != 1)
 		{
 			mpcDiagnostics->Error(pcNode, "auto x{...} needs one value");
 			return NULL;
 		}
-		pcInitialiser = mpcUnit->GetInstantiator()->ListElements(pcInitialiser)->GetPtr(0);
+		pcInitialiser = mpcUnit->GetPacks()->ListElements(pcInitialiser)->GetPtr(0);
 	}
 	if (pcInitialiser->GetKind() == CPPS_InitializerList)
 	{
@@ -780,7 +780,7 @@ SCPP65Type* CCPPDeclarators::AliasTemplateType(CCPPSyntaxName* pcName, CCPPSynta
 		return NULL;
 	}
 	szArguments.Init();
-	pcBindings = mpcUnit->GetInstantiator()->BindArguments((CCPPSyntaxTemplateDeclaration*)pcAlias->mpcParent, &pcName->GetLast()->macpTemplateArguments, NULL, &szArguments, pcNode);
+	pcBindings = mpcUnit->GetArgumentBinder()->BindArguments((CCPPSyntaxTemplateDeclaration*)pcAlias->mpcParent, &pcName->GetLast()->macpTemplateArguments, NULL, &szArguments, pcNode);
 	szArguments.Kill();
 	if (!pcBindings)
 	{
@@ -935,7 +935,7 @@ SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers,
 				case CPPSK_AliasTemplate:
 					return AliasTemplateType(pcName, pcNode);
 				case CPPSK_TypeParameter:
-					psBinding = mpcUnit->GetInstantiator()->FindBinding(pcName->mpcSymbol);
+					psBinding = mpcUnit->GetContext()->FindBinding(pcName->mpcSymbol);
 					if (!psBinding || !psBinding->psType)
 					{
 						mpcDiagnostics->Error(pcNode, "A template parameter used outside an instantiation");
@@ -943,7 +943,7 @@ SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers,
 					}
 					return psBinding->psType;
 				case CPPSK_TemplateTemplateParameter:
-					psBinding = mpcUnit->GetInstantiator()->FindBinding(pcName->mpcSymbol);
+					psBinding = mpcUnit->GetContext()->FindBinding(pcName->mpcSymbol);
 					if (psBinding && psBinding->pcAlias)
 					{
 						return AliasTemplateType(pcName, pcNode, psBinding->pcAlias);

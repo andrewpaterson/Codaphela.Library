@@ -114,7 +114,10 @@
     <ClCompile Include="CPPUnitLabels.cpp">
       <Filter>Source\Semantic\Unit</Filter>
     </ClCompile>
-    <ClCompile Include="CPPInstantiatorPacks.cpp">
+    <ClCompile Include="CPPPacks.cpp">
+      <Filter>Source\Semantic\Templates</Filter>
+    </ClCompile>
+    <ClCompile Include="CPPArgumentBinder.cpp">
       <Filter>Source\Semantic\Templates</Filter>
     </ClCompile>
     <ClCompile Include="CPP65Type.cpp">
@@ -1062,6 +1065,12 @@
       <Filter>Source\Semantic</Filter>
     </ClInclude>
     <ClInclude Include="CPPInstantiator.h">
+      <Filter>Source\Semantic\Templates</Filter>
+    </ClInclude>
+    <ClInclude Include="CPPPacks.h">
+      <Filter>Source\Semantic\Templates</Filter>
+    </ClInclude>
+    <ClInclude Include="CPPArgumentBinder.h">
       <Filter>Source\Semantic\Templates</Filter>
     </ClInclude>
     <ClInclude Include="CPPDeclarators.h">

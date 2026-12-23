@@ -57,7 +57,7 @@ bool CCPP65IRFrontEnd::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* psTo, SCPP
 	if ((pcExpression->GetKind() == CPPS_InitializerList) && !psTo->IsClass())
 	{
 		//{} is zero and {value} the value.  [dcl.init.list] 3
-		papcElements = mpcUnit->GetInstantiator()->ListElements(pcExpression);
+		papcElements = mpcUnit->GetPacks()->ListElements(pcExpression);
 		if (papcElements->NumElements() == 0)
 		{
 			psValue->sValue = mpcFunction->AddConstant(IRTypeOf(psTo), 0);
@@ -203,7 +203,7 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 		case CPPBN_EnclosingConstant:
 			return ConstantValue(pcExpression, psValue) || Unsupported(__FILE__, __LINE__);
 		case CPPBN_TemplateArgument:
-			pcFunction = mpcUnit->GetInstantiator()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
+			pcFunction = mpcUnit->GetArgumentBinder()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
 			if (pcFunction)
 			{
 				//A function, the overload of the parameter's type.
@@ -218,7 +218,7 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 			if (psValue->psType->IsNullPointer())
 			{
 				//nullptr for a pointer parameter is a null pointer of its type.
-				psValue->psType = mpcUnit->GetInstantiator()->ValueParameterType(cBound.mpcSymbol, psValue->psType);
+				psValue->psType = mpcUnit->GetArgumentBinder()->ValueParameterType(cBound.mpcSymbol, psValue->psType);
 			}
 			return true;
 		case CPPBN_Variable:
@@ -1277,7 +1277,7 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 		}
 		if (cBound.meWhat == CPPBN_TemplateArgument)
 		{
-			pcFunction = mpcUnit->GetInstantiator()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
+			pcFunction = mpcUnit->GetArgumentBinder()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
 			if (pcFunction)
 			{
 				//A function, the overload of the reference parameter's type.

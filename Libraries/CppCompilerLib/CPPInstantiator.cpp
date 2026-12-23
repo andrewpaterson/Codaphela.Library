@@ -24,6 +24,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxCopier.h"
 #include "CPPSymbolKey.h"
 #include "CPPInstantiator.h"
+#include "CPPPacks.h"
+#include "CPPArgumentBinder.h"
 #include "CPPTypeWriter.h"
 #include "CPPSyntaxEnums.h"
 #include "CPPCompileOptions.h"
@@ -36,6 +38,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPPInstantiator::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
+	mpcPacks = pcUnit->GetPacks();
+	mpcArguments = pcUnit->GetArgumentBinder();
 	mpcDiagnostics = pcUnit->GetDiagnostics();
 	mpcContext = pcUnit->GetContext();
 	mpcMangler = pcUnit->GetMangler();
@@ -46,12 +50,6 @@ void CCPPInstantiator::Init(CCPPUnit* pcUnit)
 	mpcTypes = pcUnit->GetTypes();
 	masOutsideDefinitions.Init();
 	mbInstanceMembers = false;
-	muiRefusedArguments = 0;
-	mapapsPacks.Init();
-	mapalliPacks.Init();
-	mapcPackSymbols.Init();
-	masPackElements.Init();
-	masExpandedArguments.Init();
 	mapcTemplates.Init();
 	mapcPlaceholders.Init();
 	mapcAllBindings.Init();
@@ -243,11 +241,8 @@ void CCPPInstantiator::AppendNeededBy(CChars* psz, SCPPNeededBy* psInstance)
 //////////////////////////////////////////////////////////////////////////
 void CCPPInstantiator::Kill(void)
 {
-	CArrayCPP65Types*	papsPack;
-	CArrayInt64*		palliPack;
-	CArraySyntax*		papcExpanded;
 	CCPPTemplateArguments*	pcBindings;
-	size				i;
+	size					i;
 
 	mapcVariableInstances.Kill();
 	mcExplicitInstances.Kill();
@@ -271,34 +266,6 @@ void CCPPInstantiator::Kill(void)
 	}
 	mapcPlaceholders.Kill();
 	masOutsideDefinitions.Kill();
-	for (i = 0; i < mapapsPacks.NumElements(); i++)
-	{
-		papsPack = mapapsPacks.GetPtr(i);
-		SafeKill(papsPack);
-	}
-	mapapsPacks.Kill();
-	for (i = 0; i < mapalliPacks.NumElements(); i++)
-	{
-		palliPack = mapalliPacks.GetPtr(i);
-		SafeKill(palliPack);
-	}
-	mapalliPacks.Kill();
-	masPackElements.Kill();
-	for (i = 0; i < masExpandedArguments.NumElements(); i++)
-	{
-		papcExpanded = masExpandedArguments.Get(i)->papcExpanded;
-		if (papcExpanded)
-		{
-			papcExpanded->Kill();
-			free(papcExpanded);
-		}
-	}
-	masExpandedArguments.Kill();
-	for (i = 0; i < mapcPackSymbols.NumElements(); i++)
-	{
-		free(mapcPackSymbols.GetPtr(i));
-	}
-	mapcPackSymbols.Kill();
 	mpcUnit = NULL;
 }
 
@@ -310,16 +277,6 @@ void CCPPInstantiator::Kill(void)
 //
 //////////////////////////////////////////////////////////////////////////
 CArrayCPPTemplates* CCPPInstantiator::GetTemplates(void) { return &mapcTemplates; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How many template arguments have been refused for a value that isn't of
-// their parameter's type (ValueArgumentFits): what a caller compares before
-// and after a name to know whether naming it refused one.
-//
-//////////////////////////////////////////////////////////////////////////
-size CCPPInstantiator::NumRefusedArguments(void) const { return muiRefusedArguments; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -809,7 +766,7 @@ CCPPVariable* CCPPInstantiator::ClassVariableInstance(CCPPSymbol* pcSymbol, CCPP
 		return NULL;
 	}
 	szArguments.Init();
-	pcBindings = BindArguments(pcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcNode);
+	pcBindings = mpcArguments->BindArguments(pcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcNode);
 	pcVariable = NULL;
 	for (i = 0; pcBindings && !pcVariable && (i < mapcVariableInstances.NumElements()); i++)
 	{
@@ -1521,7 +1478,7 @@ bool CCPPInstantiator::FunctionTemplateDefinition(SCPPTemplateForm* psForm)
 	pcTemplate = FindFunctionTemplate(psForm->pcName->mpcSymbol, psForm->pcDeclaration, pcFunction->mpcDeclarator);
 	if (pcTemplate && pcTemplate->mpcDefinition && (pcTemplate->mpcDefinition != pcFunction) && (pcTemplate->mpcDefinition->GetKind() == CPPS_FunctionDefinition) &&
 		SameReturnWritten(((CCPPSyntaxFunctionDefinition*)pcTemplate->mpcDefinition)->mpcSpecifiers, pcFunction->mpcSpecifiers) && pcTemplate->mpcDeclaration &&
-		(pcTemplate->mpcDeclaration->macpParameters.NumElements() == psForm->pcDeclaration->macpParameters.NumElements()) && TemplateParametersMatch(pcTemplate->mpcDeclaration, psForm->pcDeclaration))
+		(pcTemplate->mpcDeclaration->macpParameters.NumElements() == psForm->pcDeclaration->macpParameters.NumElements()) && mpcArguments->TemplateParametersMatch(pcTemplate->mpcDeclaration, psForm->pcDeclaration))
 	{
 		return mpcDiagnostics->Error(pcFunction->mpcDeclarator, "The function template is defined twice: one with an equivalent signature is defined already");
 	}
@@ -2087,7 +2044,7 @@ bool CCPPInstantiator::NamesPrimary(CCPPSyntaxNameComponent* pcClass, CCPPSyntax
 	bPrimary = (pcClass->macpTemplateArguments.NumElements() == pcDeclaration->macpParameters.NumElements()) && (pcDeclaration->macpParameters.NumElements() == pcPrimary->macpParameters.NumElements());
 	for (i = 0; bPrimary && (i < pcClass->macpTemplateArguments.NumElements()); i++)
 	{
-		if (IsPackParameter(pcDeclaration, i) != IsPackParameter(pcPrimary, i))
+		if (mpcArguments->IsPackParameter(pcDeclaration, i) != mpcArguments->IsPackParameter(pcPrimary, i))
 		{
 			bPrimary = false;
 			break;
@@ -2545,7 +2502,7 @@ bool CCPPInstantiator::ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* p
 		cDeduction.DeduceReturned(psType);
 	}
 	szArguments.Init();
-	pcBindings = BindArguments(pcTemplate, WrittenArguments(pcComponent), cDeduction.GetTypes(), &szArguments, pcInit, cDeduction.GetValues(), cDeduction.GetPacks());
+	pcBindings = mpcArguments->BindArguments(pcTemplate, WrittenArguments(pcComponent), cDeduction.GetTypes(), &szArguments, pcInit, cDeduction.GetValues(), cDeduction.GetPacks());
 	cDeduction.Kill();
 	apsParameters.Kill();
 	mpcContext->LeaveBindings();
@@ -2773,645 +2730,6 @@ CCPPTemplate* CCPPInstantiator::GetComponentTemplate(CCPPSyntaxNameComponent* pc
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Binds a template's parameters to its arguments, worked out with the current
-// bindings.  Parameters without an argument take what was deduced (a type in
-// papsDeduced, or for a non-type parameter its value in palliDeduced where
-// papsDeduced has an entry) or else their defaults.  A pack takes the rest
-// of the explicit arguments, so the parameters after one (a function
-// template's: template<class... T, class U> int F(U)) have none: each is
-// deduced or has a default.  The arguments are mangled into pszArguments.
-// Returns NULL after an error.  [temp.param] 11, [temp.arg.explicit] 3
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced, CArrayCPPDeducedPacks* pasPacks)
-{
-	SCPPArgumentSources	sSources;
-
-	sSources = { NULL, papsDeduced, palliDeduced, pasPacks, pszArguments, pcNode };
-	return BindParameters(pcTemplate, papcArguments, &sSources);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The same for a template's parameters: a class's member template's
-// default arguments may name its class template's too.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPTemplate* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced, CArrayCPPDeducedPacks* pasPacks)
-{
-	SCPPArgumentSources	sSources;
-
-	sSources = { pcTemplate, papsDeduced, palliDeduced, pasPacks, pszArguments, pcNode };
-	return BindParameters(pcTemplate->mpcDeclaration, papcArguments, &sSources);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// BindArguments, with what else the arguments may come from.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPTemplateArguments* CCPPInstantiator::BindParameters(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, SCPPArgumentSources* psSources)
-{
-	CArrayCPPExpandedArguments	asArguments;
-	CCPPTemplateArguments*		pcBindings;
-	SCPPBinding*				psBinding;
-	size						i;
-	size						uiParameters;
-	size						uiExplicit;
-	bool						bResult;
-	bool						bPack;
-
-	asArguments.Init();
-	bResult = !papcArguments || ExpandTemplateArguments(papcArguments, &asArguments);
-	uiParameters = pcTemplate->macpParameters.NumElements();
-	uiExplicit = asArguments.NumElements();
-	bPack = false;
-	for (i = 0; i < uiParameters; i++)
-	{
-		bPack |= IsPackParameter(pcTemplate, i);
-	}
-	if (bResult && (uiExplicit > uiParameters) && !bPack)
-	{
-		//[temp.arg] 1, [temp.deduct] 2
-		bResult = mpcDiagnostics->Error(psSources->pcNode, "More template arguments than the template has parameters");
-	}
-	pcBindings = NewBindings();
-	for (i = 0; bResult && (i < uiParameters); i++)
-	{
-		psBinding = pcBindings->macBindings.Add();
-		memset(psBinding, 0, sizeof(SCPPBinding));
-		if (IsPackParameter(pcTemplate, i))
-		{
-			bResult = BindPack(pcTemplate, i, psBinding, &asArguments, &uiExplicit, psSources);
-		}
-		else
-		{
-			bResult = BindParameter(pcTemplate->macpParameters.GetPtr(i), i, pcBindings, (i < uiExplicit) ? asArguments.Get(i) : NULL, psSources);
-		}
-	}
-	asArguments.Kill();
-	return bResult ? pcBindings : NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A pack takes the rest of the explicit arguments, so those after it have
-// none (*puiExplicit); given none, it is what was deduced for it whole (from
-// Types<T...>), which needn't be the last parameter, or for the last the
-// deduced types from its place on.  Any other is empty.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::BindPack(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiParameter, SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size* puiExplicit, SCPPArgumentSources* psSources)
-{
-	size	uiFirst;
-
-	psBinding->pcParameter = pcTemplate->ParameterSymbol(uiParameter);
-	if ((uiParameter >= *puiExplicit) && BindDeducedPack(psBinding, psSources->pasPacks, uiParameter, psSources->pszArguments))
-	{
-		return true;
-	}
-	uiFirst = (uiParameter < *puiExplicit) ? uiParameter : pasArguments->NumElements();
-	*puiExplicit = 0;
-	if (pcTemplate->macpParameters.GetPtr(uiParameter)->GetKind() == CPPS_TypeParameter)
-	{
-		return BindTypePack(psBinding, pasArguments, uiFirst, (uiParameter + 1 == pcTemplate->macpParameters.NumElements()) ? psSources->papsDeduced : NULL, uiParameter, psSources->pszArguments);
-	}
-	return BindValuePack(psBinding, pasArguments, uiFirst, psSources->pszArguments);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A parameter that is no pack, bound last in pcBindings: to psArgument, given
-// for it, or else to what was deduced or its default.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::BindParameter(CCPPSyntax* pcParameter, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources)
-{
-	SCPPBinding*				psBinding;
-	CCPPSyntaxTypeParameter*	pcType;
-
-	psBinding = pcBindings->macBindings.Tail();
-	if (pcParameter->GetKind() == CPPS_Parameter)
-	{
-		psBinding->pcParameter = ((CCPPSyntaxParameter*)pcParameter)->mpcSymbol;
-		return BindValueParameter((CCPPSyntaxParameter*)pcParameter, uiParameter, pcBindings, psArgument, psSources);
-	}
-	if (pcParameter->GetKind() != CPPS_TypeParameter)
-	{
-		return mpcDiagnostics->Error(pcParameter, "This template parameter is not supported by the compiler yet");
-	}
-	pcType = (CCPPSyntaxTypeParameter*)pcParameter;
-	psBinding->pcParameter = pcType->mpcSymbol;
-	if (pcType->mpcTemplate)
-	{
-		return BindTemplateParameter(pcType, psBinding, psArgument, psSources->Deduced(uiParameter), psSources);
-	}
-	return BindTypeParameter(pcType, uiParameter, pcBindings, psArgument, psSources);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A template template parameter.  Deduced, it is the class template of the
-// instance deduced for it (CCPPDeduction).
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::BindTemplateParameter(CCPPSyntaxTypeParameter* pcType, SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, SCPP65Type* psDeduced, SCPPArgumentSources* psSources)
-{
-	CCPPTemplate*	pcDeduced;
-
-	pcDeduced = (!psArgument && psDeduced) ? psDeduced->pcClass->mpcTemplate->mpcPrimary : NULL;
-	if (!BindTemplate(psBinding, psArgument ? psArgument->pcArgument : pcType->mpcDefault, pcDeduced, psSources->pcNode, psSources->pszArguments))
-	{
-		return false;
-	}
-	if (psBinding->pcTemplate && psBinding->pcTemplate->mpcDeclaration && !TemplateParametersMatch(pcType->mpcTemplate, psBinding->pcTemplate->mpcDeclaration))
-	{
-		//In C++14 a template template argument's parameters are the parameter's, kind for kind: one with a defaulted
-		//parameter more isn't a template<class> class.  [temp.arg.template] 3
-		return mpcDiagnostics->Error(psArgument ? psArgument->pcArgument : psSources->pcNode, "The template argument's parameters aren't the template template parameter's");
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A type parameter.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::BindTypeParameter(CCPPSyntaxTypeParameter* pcType, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources)
-{
-	SCPPBinding*	psBinding;
-
-	psBinding = pcBindings->macBindings.Tail();
-	if (psArgument)
-	{
-		//const int is a different argument to int (its type is const).
-		psBinding->psType = ExpandedArgumentType(psArgument);
-	}
-	else if (psSources->Deduced(uiParameter))
-	{
-		psBinding->psType = psSources->Deduced(uiParameter);
-	}
-	else if (pcType->mpcDefault)
-	{
-		EnterDefault(pcBindings, psSources->pcTemplate);
-		psBinding->psType = mpcDeclarators->GetTypeIdType(pcType->mpcDefault);
-		LeaveDefault(pcBindings);
-	}
-	if (!psBinding->psType)
-	{
-		return mpcDiagnostics->Error(psArgument ? psArgument->pcArgument : psSources->pcNode, "The template argument is not a type the compiler supports");
-	}
-	psSources->pszArguments->Append('_');
-	mpcMangler->AppendType(psSources->pszArguments, psBinding->psType);
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A non-type parameter.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::BindValueParameter(CCPPSyntaxParameter* pcValue, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources)
-{
-	SCPPBinding*	psBinding;
-	bool			bResult;
-
-	psBinding = pcBindings->macBindings.Tail();
-	if (psArgument && IsEntityParameter(pcValue))
-	{
-		return BindEntity(psBinding, psArgument, pcBindings, psSources->pszArguments);
-	}
-	bResult = true;
-	if (psArgument)
-	{
-		bResult = ExpandedArgumentValue(psArgument, &psBinding->lliValue) && ValueArgumentFits(pcValue, psArgument, psBinding->lliValue, pcBindings);
-	}
-	else if (psSources->palliDeduced && psSources->Deduced(uiParameter))
-	{
-		psBinding->lliValue = psSources->palliDeduced->GetValue(uiParameter);
-	}
-	else if (!pcValue->mpcDefault)
-	{
-		bResult = mpcDiagnostics->Error(psSources->pcNode, "The template argument must be a constant");
-	}
-	else
-	{
-		EnterDefault(pcBindings, psSources->pcTemplate);
-		bResult = mpcFolder->Constant(pcValue->mpcDefault, &psBinding->lliValue);
-		LeaveDefault(pcBindings);
-		if (!bResult)
-		{
-			mpcFolder->ConstantError(psSources->pcNode, "The template argument must be a constant");
-		}
-	}
-	if (bResult)
-	{
-		psSources->pszArguments->Append("_L");
-		AppendMangledValue(psSources->pszArguments, psBinding->lliValue);
-	}
-	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A default argument can use the parameters before it (int N = sizeof(T)),
-// and those of the class template that pcTemplate, if any, is a member of.
-// [basic.scope.temp] 1
-//
-//////////////////////////////////////////////////////////////////////////
-void CCPPInstantiator::EnterDefault(CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate)
-{
-	pcBindings->mpcOuter = pcTemplate ? PatternBindings(pcTemplate) : mpcContext->GetBindings();
-	mpcContext->EnterBindings(pcBindings);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CCPPInstantiator::LeaveDefault(CCPPTemplateArguments* pcBindings)
-{
-	mpcContext->LeaveBindings();
-	pcBindings->mpcOuter = NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The type deduced for the parameter, or NULL.  A non-type parameter whose
-// value was deduced has one too.
-//
-//////////////////////////////////////////////////////////////////////////
-SCPP65Type* SCPPArgumentSources::Deduced(size uiParameter) const
-{
-	return (papsDeduced && (uiParameter < papsDeduced->NumElements())) ? papsDeduced->GetPtr(uiParameter) : NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a template argument written for a parameter of an integer type
-// is a value of that type, as a converted constant expression must be:
-// Byte<300> for an unsigned char isn't, nor Count<-1> for an unsigned int.
-// An error (and false) if not.  The parameter's type is worked out with the
-// arguments before it (pcBindings); one that can't be yet isn't checked.
-// [temp.arg.nontype] 1, [expr.const] 3
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::ValueArgumentFits(CCPPSyntaxParameter* pcParameter, SCPPExpandedArgument* psArgument, int64 lliValue, CCPPTemplateArguments* pcBindings)
-{
-	SCPP65Type*	psType;
-
-	if (psArgument->bExpanded)
-	{
-		return true;
-	}
-	mpcContext->EnterBindings(pcBindings);
-	mpcDiagnostics->BeginSilent();
-	psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
-	mpcDiagnostics->EndSilent();
-	mpcContext->LeaveBindings();
-	if (!psType || ConstantFits(psType, lliValue))
-	{
-		return true;
-	}
-	//Said again where the instance is named for good (CCPP65TypeChecker::ConstantValue): this may only be a try.
-	muiRefusedArguments++;
-	return mpcDiagnostics->ReportOnce(psArgument->pcArgument, "The constant's value isn't one of the type it is converted to");
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a constant's value is one of an integer type's (any is a bool's,
-// and an enum's isn't asked).  [expr.const] 3
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::ConstantFits(SCPP65Type* psType, int64 lliValue)
-{
-	return !psType->IsInteger() || psType->pcEnum || (psType->eKind == CPP65TK_Bool) || (mpcFolder->ConstantOfType(psType, lliValue) == lliValue);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The type a non-type template parameter (its symbol) is declared with,
-// with the bindings there are; psOtherwise if it can't be worked out.
-//
-//////////////////////////////////////////////////////////////////////////
-SCPP65Type* CCPPInstantiator::ValueParameterType(CCPPSymbol* pcParameter, SCPP65Type* psOtherwise)
-{
-	CCPPSyntaxParameter*	pcDeclaration;
-	SCPP65Type*				psType;
-
-	pcDeclaration = pcParameter ? (CCPPSyntaxParameter*)pcParameter->mpcDeclaration : NULL;
-	if (!pcDeclaration || (pcDeclaration->GetKind() != CPPS_Parameter))
-	{
-		return psOtherwise;
-	}
-	psType = mpcDeclarators->GetType(pcDeclaration->mpcSpecifiers, pcDeclaration->mpcDeclarator, pcDeclaration);
-	return psType ? psType : psOtherwise;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// True if a non-type template parameter is a pointer or a reference
-// (template<int* P>, template<int (*F)(int)>, template<int& R>, or a
-// typedef of one): its
-// argument names an object or a function, not a value.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::IsEntityParameter(CCPPSyntaxParameter* pcParameter)
-{
-	CCPPSyntaxTypeSpecifier*	pcSpecifier;
-	SCPP65Type*					psType;
-
-	if (pcParameter->mpcDeclarator && ((pcParameter->mpcDeclarator->NumPointers() > 0) || pcParameter->mpcDeclarator->mpcNested))
-	{
-		return true;
-	}
-
-	//A typedef of one, template<PF F> with typedef int (*PF)();, is one too.  [dcl.typedef] 1
-	pcSpecifier = pcParameter->mpcSpecifiers ? pcParameter->mpcSpecifiers->mpcType : NULL;
-	if (!pcSpecifier || (pcSpecifier->GetKind() != CPPS_NamedTypeSpecifier) || !((CCPPSyntaxNamedTypeSpecifier*)pcSpecifier)->mpcName->mpcSymbol || (((CCPPSyntaxNamedTypeSpecifier*)pcSpecifier)->mpcName->mpcSymbol->meKind != CPPSK_Typedef))
-	{
-		return false;
-	}
-	mpcDiagnostics->BeginQuiet();
-	psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
-	mpcDiagnostics->EndQuiet();
-	return psType && (psType->IsPointer() || psType->IsReference());
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A pointer or reference parameter takes its argument as it is written:
-// &g or f (a pointer: the address of a global or a function) or g (a
-// reference), which its name then stands for.  Mangled as _X, A for a
-// global's address, the global's or the function's label, E: a function and
-// its address are one argument (Call<Fn> is Call<&Fn>).  [temp.arg.nontype],
-// [temp.type] 1
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CCPPTemplateArguments* pcBindings, CChars* pszArguments)
-{
-	CCPPSyntax*		pcEntity;
-	CCPPSymbol*		pcSymbol;
-	CCPPVariable*	pcVariable;
-	CCPPClass*		pcClass;
-	CCPPFunction*	pcFunction;
-	bool			bAddress;
-
-	pcEntity = psArgument->bExpanded ? NULL : CPPSkipParentheses(psArgument->pcArgument);
-	bAddress = pcEntity && (pcEntity->GetKind() == CPPS_UnaryExpression) && (((CCPPSyntaxUnaryExpression*)pcEntity)->meOperator == CT_BitwiseAnd);
-	if (bAddress)
-	{
-		pcEntity = CPPSkipParentheses(((CCPPSyntaxUnaryExpression*)pcEntity)->mpcOperand);
-	}
-	pcSymbol = (pcEntity && (pcEntity->GetKind() == CPPS_IdExpression)) ? ((CCPPSyntaxIdExpression*)pcEntity)->mpcName->mpcSymbol : NULL;
-	if (bAddress && pcSymbol && (pcSymbol->meKind == CPPSK_Field) && ((CCPPSyntaxIdExpression*)pcEntity)->mpcName->IsQualifiedByClass())
-	{
-		//&S::m for a pointer to a member: mangled as _XM, the class, the member's name, E.  [temp.arg.nontype] 1
-		pcClass = mpcUnit->GetNames()->GetComponentClass(((CCPPSyntaxIdExpression*)pcEntity)->mpcName->GetQualifier(), NULL, pcEntity);
-		if (!pcClass)
-		{
-			return mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must name a member of a class");
-		}
-		psBinding->pcArgument = psArgument->pcArgument;
-		psBinding->bUnit = pcClass->IsUnitClass();
-		pszArguments->Append("_XM");
-		mpcMangler->AppendType(pszArguments, pcClass->mpsType);
-		mpcMangler->AppendFunctionName(pszArguments, mpcUnit->GetComponentName(((CCPPSyntaxIdExpression*)pcEntity)->mpcName->GetLast()));
-		pszArguments->Append('E');
-		return true;
-	}
-	if (!bAddress && pcEntity && mpcUnit->GetTypeChecker()->TypeOf(pcEntity) && mpcUnit->GetTypeChecker()->TypeOf(pcEntity)->IsNullPointer())
-	{
-		//nullptr for a pointer: a null pointer of the parameter's type, mangled as _XN.  [temp.arg.nontype] 1
-		psBinding->pcArgument = psArgument->pcArgument;
-		pszArguments->Append("_XNE");
-		return true;
-	}
-	pcVariable = pcSymbol ? mpcUnit->GetVariable(pcSymbol) : NULL;
-	if (!(pcVariable && (pcVariable->meStorage == CPPVS_Global)) && !(pcSymbol && (pcSymbol->meKind == CPPSK_Function)))
-	{
-		return mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must name a global or a function");
-	}
-	psBinding->pcArgument = psArgument->pcArgument;
-	pszArguments->Append((bAddress && pcVariable) ? "_XA" : "_X");
-	pcFunction = NULL;
-	if (!pcVariable)
-	{
-		//The parameter's type can use the parameters before it: template<class T, int (*F)(T)>.
-		pcBindings->mpcOuter = mpcContext->GetBindings();
-		mpcContext->EnterBindings(pcBindings);
-		pcFunction = EntityFunction((CCPPSyntaxIdExpression*)pcEntity, psBinding->pcParameter);
-		mpcContext->LeaveBindings();
-		pcBindings->mpcOuter = NULL;
-	}
-	if (pcVariable)
-	{
-		psBinding->bUnit = pcVariable->mbInternal;
-		mpcMangler->AppendGlobalLabel(pszArguments, pcVariable);
-	}
-	else if (pcFunction)
-	{
-		//Its whole label, so N::Fn and M::Fn, a static member and its class's, and two overloads are apart.
-		psBinding->bUnit = pcFunction->IsUnitFunction();
-		mpcMangler->AppendFunctionLabel(pszArguments, pcFunction, false);
-	}
-	else
-	{
-		mpcMangler->AppendFunctionName(pszArguments, pcSymbol->mlliName);
-	}
-	pszArguments->Append('E');
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The function a name given for a pointer or reference to a function
-// parameter (pcParameter) is: the overload of the parameter's type, else
-// the only one; NULL if it can't be told.  [temp.arg.nontype] 1, [over.over]
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPInstantiator::EntityFunction(CCPPSyntaxIdExpression* pcEntity, CCPPSymbol* pcParameter)
-{
-	SCPP65Type*		psType;
-	CCPPFunction*	pcFunction;
-	bool			bOverloaded;
-
-	psType = ValueParameterType(pcParameter, NULL);
-	if (psType)
-	{
-		psType = psType->WithoutReference();
-		if (psType->IsPointer() && !psType->IsMemberPointer())
-		{
-			psType = psType->psBase;
-		}
-		if (!psType || !psType->IsFunction())
-		{
-			psType = NULL;
-		}
-	}
-	mpcDiagnostics->BeginQuiet();
-	pcFunction = mpcUnit->GetBinder()->FindAddressedFunction(pcEntity->mpcName, pcEntity->mpcName->mpcSymbol->mlliName, psType, pcEntity, &bOverloaded);
-	mpcDiagnostics->EndQuiet();
-	return bOverloaded ? NULL : pcFunction;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The function a pointer or reference to a function parameter's argument
-// (f, &f or (f)) is, the overload of the parameter's type, as the template
-// being generated binds it; NULL for an argument that isn't a function's
-// name.  So an instance's F(a) calls the overload its label names.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPInstantiator::ArgumentFunction(CCPPSymbol* pcParameter, CCPPSyntax* pcArgument)
-{
-	CCPPSyntaxIdExpression*	pcName;
-
-	pcName = ArgumentFunctionName(pcArgument);
-	return pcName ? EntityFunction(pcName, pcParameter) : NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The name of the function a template argument is, f, &f or (f); NULL if
-// it is something else.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPSyntaxIdExpression* CCPPInstantiator::ArgumentFunctionName(CCPPSyntax* pcArgument)
-{
-	CCPPSyntax*	pcEntity;
-	CCPPSymbol*	pcSymbol;
-
-	pcEntity = CPPSkipParentheses(pcArgument);
-	if (pcEntity && (pcEntity->GetKind() == CPPS_UnaryExpression) && (((CCPPSyntaxUnaryExpression*)pcEntity)->meOperator == CT_BitwiseAnd))
-	{
-		pcEntity = CPPSkipParentheses(((CCPPSyntaxUnaryExpression*)pcEntity)->mpcOperand);
-	}
-	if (!pcEntity || (pcEntity->GetKind() != CPPS_IdExpression))
-	{
-		return NULL;
-	}
-	pcSymbol = ((CCPPSyntaxIdExpression*)pcEntity)->mpcName->mpcSymbol;
-	return (pcSymbol && (pcSymbol->meKind == CPPSK_Function)) ? (CCPPSyntaxIdExpression*)pcEntity : NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A template template parameter takes the class template its argument (or
-// default) names: Use<Box, long>'s C is Box; or, with no argument, the one
-// a call's arguments deduced (pcDeduced).  Mangled as _Y, the template's
-// scopes and name, E.  [temp.arg.template]
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgument, CCPPTemplate* pcDeduced, CCPPSyntax* pcNode, CChars* pszArguments)
-{
-	CCPPSyntaxTypeId*			pcTypeId;
-	CCPPSyntaxTypeSpecifier*	pcType;
-	CCPPSyntaxName*				pcName;
-	CCPPSymbol*					pcSymbol;
-	char*						szName;
-	int							iLength;
-
-	pcTypeId = (pcArgument && (pcArgument->GetKind() == CPPS_TypeId)) ? (CCPPSyntaxTypeId*)pcArgument : NULL;
-	pcType = (pcTypeId && pcTypeId->mpcSpecifiers) ? pcTypeId->mpcSpecifiers->mpcType : NULL;
-	pcName = (pcType && (pcType->GetKind() == CPPS_NamedTypeSpecifier) && (!pcTypeId->mpcDeclarator || pcTypeId->mpcDeclarator->IsEmpty())) ? ((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName : NULL;
-	if (pcDeduced)
-	{
-		psBinding->pcTemplate = pcDeduced;
-	}
-	else if (pcName && pcName->mpcSymbol && (pcName->mpcSymbol->meKind == CPPSK_TemplateTemplateParameter))
-	{
-		//A template template parameter passed on: what it is bound to.
-		psBinding->pcTemplate = FindBinding(pcName->mpcSymbol) ? FindBinding(pcName->mpcSymbol)->pcTemplate : NULL;
-		psBinding->pcAlias = FindBinding(pcName->mpcSymbol) ? FindBinding(pcName->mpcSymbol)->pcAlias : NULL;
-	}
-	else if (pcName && pcName->mpcSymbol && (pcName->mpcSymbol->meKind == CPPSK_ClassTemplate) && !pcName->GetLast()->mbTemplateArguments)
-	{
-		psBinding->pcTemplate = GetTemplate(pcName->mpcSymbol);
-	}
-	else if (pcName && pcName->mpcSymbol && (pcName->mpcSymbol->meKind == CPPSK_AliasTemplate) && !pcName->GetLast()->mbTemplateArguments)
-	{
-		//template<class T> using Ptr = T*; is an argument too: TT<char> is then Ptr<char>.  [temp.arg.template] 1
-		psBinding->pcAlias = pcName->mpcSymbol;
-	}
-	if (!psBinding->pcTemplate && !psBinding->pcAlias)
-	{
-		return mpcDiagnostics->Error(pcArgument ? pcArgument : pcNode, "The template argument must be a class template or an alias template");
-	}
-	pszArguments->Append("_Y");
-	pcSymbol = psBinding->pcTemplate ? psBinding->pcTemplate->mpcSymbol : psBinding->pcAlias;
-	mpcMangler->AppendScopeNames(pszArguments, pcSymbol->mpcScope);
-	szName = mpcTokeniser->GetIdentifier(pcSymbol->mlliName, &iLength);
-	pszArguments->Append(szName, iLength);
-	pszArguments->Append('E');
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A type parameter pack takes the expanded arguments from uiFirst on, all
-// types, or if there are none the deduced types from uiDeducedFirst on
-// (papsDeduced, NULL for a pack that isn't the last parameter, whose
-// place and the ones after it are other parameters').  Mangled as _J, its
-// types, E.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CArrayCPP65Types* papsDeduced, size uiDeducedFirst, CChars* pszArguments)
-{
-	SCPP65Type*	psType;
-	size		j;
-
-	psBinding->papsPack = NewPack();
-	for (j = uiFirst; j < pasArguments->NumElements(); j++)
-	{
-		psType = ExpandedArgumentType(pasArguments->Get(j));
-		if (!psType)
-		{
-			return mpcDiagnostics->Error(pasArguments->Get(j)->pcArgument, "The template argument is not a type the compiler supports");
-		}
-		psBinding->papsPack->Add(psType);
-	}
-	for (j = uiDeducedFirst; (uiFirst >= pasArguments->NumElements()) && papsDeduced && (j < papsDeduced->NumElements()); j++)
-	{
-		if (papsDeduced->GetPtr(j))
-		{
-			psBinding->papsPack->Add(papsDeduced->GetPtr(j));
-		}
-	}
-	pszArguments->Append("_J");
-	for (j = 0; j < psBinding->papsPack->NumElements(); j++)
-	{
-		mpcMangler->AppendType(pszArguments, psBinding->papsPack->GetPtr(j));
-	}
-	pszArguments->Append('E');
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether two function declarations' return types are written the same
 // (template<class T> int F(T) and long F(T) are two templates).
 //
@@ -3439,173 +2757,6 @@ bool CCPPInstantiator::SameReturnWritten(CCPPSyntaxDeclSpecifiers* pcFirst, CCPP
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a template template parameter's parameters (pcParameter) take
-// the template argument's (pcArgument) as they are: as many, each of the
-// same kind, unless the parameter's last is a pack, which takes the rest.
-// [temp.arg.template] 3
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::TemplateParametersMatch(CCPPSyntaxTemplateDeclaration* pcParameter, CCPPSyntaxTemplateDeclaration* pcArgument)
-{
-	size	i;
-	size	uiParameters;
-
-	if (!pcParameter)
-	{
-		return true;
-	}
-	uiParameters = pcParameter->macpParameters.NumElements();
-	if ((uiParameters > 0) && IsPackParameter(pcParameter, uiParameters - 1))
-	{
-		return true;
-	}
-	if (uiParameters != pcArgument->macpParameters.NumElements())
-	{
-		return IsPackParameter(pcArgument, pcArgument->macpParameters.NumElements() - 1) && (pcArgument->macpParameters.NumElements() <= uiParameters + 1);
-	}
-	for (i = 0; i < uiParameters; i++)
-	{
-		if (pcParameter->macpParameters.GetPtr(i)->GetKind() != pcArgument->macpParameters.GetPtr(i)->GetKind())
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a template's parameter uiIndex (-1 for none) is a pack.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::IsPackParameter(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiIndex)
-{
-	CCPPSyntax*	pcParameter;
-
-	if (uiIndex >= pcTemplate->macpParameters.NumElements())
-	{
-		return false;
-	}
-	pcParameter = pcTemplate->macpParameters.GetPtr(uiIndex);
-	if (pcParameter->GetKind() == CPPS_TypeParameter)
-	{
-		return ((CCPPSyntaxTypeParameter*)pcParameter)->mbPack;
-	}
-	return (pcParameter->GetKind() == CPPS_Parameter) && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator && ((CCPPSyntaxParameter*)pcParameter)->mpcDeclarator->mbPack;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A parameter pack deduced whole (CCPPDeduction::DeducePack) for the
-// parameter uiParameter, if there is one: its types or values, mangled as
-// an explicit pack's are.  False if there is none.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::BindDeducedPack(SCPPBinding* psBinding, CArrayCPPDeducedPacks* pasPacks, size uiParameter, CChars* pszArguments)
-{
-	SCPPDeducedPack*	psPack;
-	size				i;
-	size				j;
-
-	for (i = 0; pasPacks && (i < pasPacks->NumElements()); i++)
-	{
-		psPack = pasPacks->Get(i);
-		if (psPack->uiParameter != uiParameter)
-		{
-			continue;
-		}
-		pszArguments->Append("_J");
-		if (psPack->papsTypes)
-		{
-			psBinding->papsPack = NewPack();
-			for (j = 0; j < psPack->papsTypes->NumElements(); j++)
-			{
-				psBinding->papsPack->Add(psPack->papsTypes->GetPtr(j));
-				mpcMangler->AppendType(pszArguments, psPack->papsTypes->GetPtr(j));
-			}
-		}
-		else
-		{
-			psBinding->palliPack = NewValuePack();
-			for (j = 0; j < psPack->palliValues->NumElements(); j++)
-			{
-				psBinding->palliPack->Add(psPack->palliValues->GetValue(j));
-				pszArguments->Append('L');
-				AppendMangledValue(pszArguments, psPack->palliValues->GetValue(j));
-				pszArguments->Append('E');
-			}
-		}
-		pszArguments->Append('E');
-		return true;
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A non-type parameter pack takes the expanded arguments from uiFirst on,
-// all constants.  Mangled as _J, L value E for each, E.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::BindValuePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CChars* pszArguments)
-{
-	int64	lliValue;
-	size	j;
-
-	psBinding->palliPack = NewValuePack();
-	pszArguments->Append("_J");
-	for (j = uiFirst; j < pasArguments->NumElements(); j++)
-	{
-		if (!ExpandedArgumentValue(pasArguments->Get(j), &lliValue))
-		{
-			return false;
-		}
-		psBinding->palliPack->Add(lliValue);
-		pszArguments->Append('L');
-		AppendMangledValue(pszArguments, lliValue);
-		pszArguments->Append('E');
-	}
-	pszArguments->Append('E');
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A template argument's value as it is mangled: n before a negative one.
-//
-//////////////////////////////////////////////////////////////////////////
-void CCPPInstantiator::AppendMangledValue(CChars* pszArguments, int64 lliValue)
-{
-	//A negative value is n and its magnitude, worked out unsigned: the smallest long long has no positive int64.
-	if (lliValue < 0)
-	{
-		pszArguments->Append("n");
-		pszArguments->Append((uint64)0 - (uint64)lliValue);
-	}
-	else
-	{
-		pszArguments->Append(lliValue);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The value of a template parameter in what is being generated.
-//
-//////////////////////////////////////////////////////////////////////////
-SCPPBinding* CCPPInstantiator::FindBinding(CCPPSymbol* pcParameter)
-{
-	return mpcContext->GetBindings() ? mpcContext->GetBindings()->Find(pcParameter) : NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The instance of a class template for the arguments, made if it is new.  It is
 // laid out when it is first needed whole, from the most specialised definition
 // that matches the arguments.
@@ -3618,7 +2769,7 @@ CCPPClass* CCPPInstantiator::InstantiateClass(CCPPTemplate* pcTemplate, CArraySy
 	CChars					szArguments;
 
 	szArguments.Init();
-	pcBindings = BindArguments(pcTemplate, papcArguments, NULL, &szArguments, pcNode);
+	pcBindings = mpcArguments->BindArguments(pcTemplate, papcArguments, NULL, &szArguments, pcNode);
 	pcClass = pcBindings ? InstanceOfClass(pcTemplate, pcBindings, &szArguments, pcNode) : NULL;
 	szArguments.Kill();
 	return pcClass;
@@ -3833,7 +2984,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 	if (bBound)
 	{
 		mpcDiagnostics->BeginQuiet();
-		pcBindings = BindArguments(pcDeclaration, NULL, &apsTypes, pszArguments, pcNode, &alliValues);
+		pcBindings = mpcArguments->BindArguments(pcDeclaration, NULL, &apsTypes, pszArguments, pcNode, &alliValues);
 		mpcDiagnostics->EndQuiet();
 	}
 	if (pcBindings)
@@ -3924,7 +3075,7 @@ CCPPClass* CCPPInstantiator::UndefinedInstance(CCPPSymbol* pcSymbol, CArraySynta
 	}
 
 	szArguments.Init();
-	pcBindings = BindArguments((CCPPSyntaxTemplateDeclaration*)pcDeclaration, papcArguments, NULL, &szArguments, pcNode);
+	pcBindings = mpcArguments->BindArguments((CCPPSyntaxTemplateDeclaration*)pcDeclaration, papcArguments, NULL, &szArguments, pcNode);
 	if (!pcBindings)
 	{
 		szArguments.Kill();
@@ -4109,7 +3260,7 @@ bool CCPPInstantiator::SpecialisationAtLeastAs(CCPPTemplate* pcFirst, CCPPTempla
 	{
 		pcSelf->mpcOuter = PatternBindings(pcFirst);
 		mpcContext->EnterBindings(pcSelf);
-		pcArguments = BindArguments(pcPrimary, &pcFirst->mpcPattern->macpTemplateArguments, NULL, &szArguments, pcNode);
+		pcArguments = mpcArguments->BindArguments(pcPrimary, &pcFirst->mpcPattern->macpTemplateArguments, NULL, &szArguments, pcNode);
 		mpcContext->LeaveBindings();
 		pcSelf->mpcOuter = NULL;
 	}
@@ -4181,7 +3332,7 @@ CCPPFunction* CCPPInstantiator::InstantiateFunction(CCPPTemplate* pcTemplate, CA
 	}
 
 	szArguments.Init();
-	pcBindings = BindArguments(pcTemplate, papcExplicit, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
+	pcBindings = mpcArguments->BindArguments(pcTemplate, papcExplicit, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
 	cDeduction.Kill();
 	pcFunction = pcBindings ? InstanceOfFunction(pcTemplate, pcBindings, &szArguments, pcNode) : NULL;
 	szArguments.Kill();
@@ -4220,7 +3371,7 @@ CCPPFunction* CCPPInstantiator::InstantiateFunctionFor(CCPPTemplate* pcTemplate,
 	cDeduction.Deduce(&apsArguments, NULL);
 	apsArguments.Kill();
 	szArguments.Init();
-	pcBindings = BindArguments(pcTemplate, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
+	pcBindings = mpcArguments->BindArguments(pcTemplate, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
 	cDeduction.Kill();
 	pcFunction = pcBindings ? InstanceOfFunction(pcTemplate, pcBindings, &szArguments, pcNode) : NULL;
 	szArguments.Kill();
@@ -4438,7 +3589,7 @@ void CCPPInstantiator::SpecialisationArguments(CCPPTemplate* pcTemplate, CCPPSyn
 	{
 		cDeduction.DeduceReturned(psType);
 	}
-	if (!BindArguments(pcTemplate->mpcPrimary, WrittenArguments(pcTemplate->mpcPattern), cDeduction.GetTypes(), &pcTemplate->mszArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks()))
+	if (!mpcArguments->BindArguments(pcTemplate->mpcPrimary, WrittenArguments(pcTemplate->mpcPattern), cDeduction.GetTypes(), &pcTemplate->mszArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks()))
 	{
 		pcTemplate->mszArguments.Clear();
 	}
@@ -5126,7 +4277,7 @@ bool CCPPInstantiator::NamesClass(CCPPSyntaxName* pcName, size uiComponents, CCP
 	}
 	szArguments.Init();
 	mpcDiagnostics->BeginQuiet();
-	bSame = BindArguments(pcOwner, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcName, NULL) && szArguments.Equals(&pcClass->mszArguments);
+	bSame = mpcArguments->BindArguments(pcOwner, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcName, NULL) && szArguments.Equals(&pcClass->mszArguments);
 	mpcDiagnostics->EndQuiet();
 	szArguments.Kill();
 	return bSame;

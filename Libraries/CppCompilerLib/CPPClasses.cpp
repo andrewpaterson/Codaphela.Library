@@ -490,7 +490,7 @@ bool CCPPClasses::AddPackBases(CCPPClass* pcClass, CCPPSyntaxBaseSpecifier* pcBa
 	bool			bResult;
 
 	apcNames.Init();
-	bResult = mpcUnit->GetInstantiator()->ExpandPattern(pcBaseSpecifier->mpcName, pcBaseSpecifier, &apcNames);
+	bResult = mpcUnit->GetPacks()->ExpandPattern(pcBaseSpecifier->mpcName, pcBaseSpecifier, &apcNames);
 	for (k = 0; bResult && (k < apcNames.NumElements()); k++)
 	{
 		bResult = AddBase(pcClass, pcBaseSpecifier, (CCPPSyntaxName*)apcNames.GetPtr(k));
@@ -1556,7 +1556,7 @@ bool CCPPClasses::CheckInClassInitialiser(CCPPClass* pcClass, CCPPVariable* pcVa
 	}
 	if (pcInitialiser->GetKind() == CPPS_InitializerList)
 	{
-		papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+		papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 		if (papcElements->NumElements() != 1)
 		{
 			return true;

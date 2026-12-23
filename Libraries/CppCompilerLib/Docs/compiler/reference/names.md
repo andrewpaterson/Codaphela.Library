@@ -4,7 +4,7 @@ How a C++ name becomes an assembly label: the label of every function, variable,
 and thunk the compiler writes, and the labels it makes for itself.  Every unit that names the same
 thing makes the same label for it, so units link, and hand written assembly can call C++ (or be
 called by it) by writing the label down.  The labels are made by [`CCPPMangler`] and, for template
-arguments, [`CCPPInstantiator::BindArguments`].
+arguments, [`CCPPArgumentBinder::BindArguments`].
 
 The scheme is the compiler's own.  Its type codes are the Itanium C++ ABI's (`i` for `int`, `PKc`
 for `const char*`), but the rest is simpler and easier to read in a listing: parts are joined by

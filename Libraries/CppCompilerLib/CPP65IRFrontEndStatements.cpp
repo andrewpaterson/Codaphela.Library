@@ -661,7 +661,7 @@ bool CCPP65IRFrontEnd::IsReferenceCall(CCPPSyntax* pcInitialiser)
 {
 	SCPP65Type*		psPlace;
 
-	pcInitialiser = CPPSkipParentheses(mpcUnit->GetInstantiator()->OnlyElement(pcInitialiser));
+	pcInitialiser = CPPSkipParentheses(mpcUnit->GetPacks()->OnlyElement(pcInitialiser));
 	if (!pcInitialiser || (pcInitialiser->GetKind() != CPPS_CallExpression))
 	{
 		return false;
@@ -725,7 +725,7 @@ bool CCPP65IRFrontEnd::LocalInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcIn
 	if ((pcInitialiser->GetKind() == CPPS_InitializerList) && !psPlace->psType->IsReference())
 	{
 		//A reference is bound to what the list makes (BindsToTemporary).
-		papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+		papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 		if (papcElements->NumElements() == 0)
 		{
 			sValue.sValue = mpcFunction->AddConstant(IRTypeOf(psPlace->psType), 0);
@@ -847,7 +847,7 @@ bool CCPP65IRFrontEnd::ArrayInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcIn
 		}
 		return Unsupported(__FILE__, __LINE__);
 	}
-	papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+	papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 	uiNext = 0;
 	if (!ArrayElements(psPlace, papcElements, &uiNext))
 	{
@@ -908,7 +908,7 @@ bool CCPP65IRFrontEnd::ArrayElements(SCPP65IRPlace* psPlace, CArraySyntax* papcE
 		(*puiNext)++;
 		if (pcElement->GetKind() == CPPS_InitializerList)
 		{
-			papcOne = mpcUnit->GetInstantiator()->ListElements(pcElement);
+			papcOne = mpcUnit->GetPacks()->ListElements(pcElement);
 			if (papcOne->NumElements() != 1)
 			{
 				return Unsupported(__FILE__, __LINE__);

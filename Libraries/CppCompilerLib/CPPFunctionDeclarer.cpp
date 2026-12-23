@@ -1236,7 +1236,7 @@ bool CCPPFunctionDeclarer::CheckMemberInitialisers(CCPPFunction* pcFunction)
 	{
 		return true;
 	}
-	papcInitialisers = mpcUnit->GetInstantiator()->ExpandArguments(&pcDefinition->macpMemberInitializers);
+	papcInitialisers = mpcUnit->GetPacks()->ExpandArguments(&pcDefinition->macpMemberInitializers);
 	if (!papcInitialisers)
 	{
 		return true;

@@ -301,7 +301,7 @@ bool CCPPTemplateDefinitions::AppendInstance(CCPPSyntaxNameComponent* pcComponen
 
 	szArguments.Init();
 	mpcDiagnostics->BeginSilent();
-	bBound = mpcInstantiator->BindArguments(pcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcComponent) != NULL;
+	bBound = mpcUnit->GetArgumentBinder()->BindArguments(pcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcComponent) != NULL;
 	mpcDiagnostics->EndSilent();
 	if (bBound)
 	{
@@ -406,7 +406,7 @@ void CCPPTemplateDefinitions::AppendParameters(CCPPSyntaxTemplateDeclaration* pc
 			}
 			pszDest->Append("class");
 		}
-		pszDest->Append(mpcInstantiator->IsPackParameter(pcTemplate, i) ? "...," : ",");
+		pszDest->Append(mpcUnit->GetArgumentBinder()->IsPackParameter(pcTemplate, i) ? "...," : ",");
 	}
 	pszDest->Append('>');
 }

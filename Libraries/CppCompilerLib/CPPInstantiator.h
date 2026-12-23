@@ -29,6 +29,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPUnit;
+class CCPPPacks;
+class CCPPArgumentBinder;
 class CCPPDiagnostics;
 class CCPPContext;
 class CCPPMangler;
@@ -43,39 +45,6 @@ class CCPPSymbol;
 class CCPPVariable;
 struct SCPP65Type;
 struct SCPPBinding;
-
-
-typedef CArrayTemplatePtr<CArrayCPP65Types>	CArrayCPPPacks;
-typedef CArrayTemplatePtr<CArrayInt64>		CArrayCPPValuePacks;
-
-
-//A template parameter pack's element as a parameter of its own (CCPPInstantiator::PackElement), in the bindings it is bound
-//in; or a function parameter pack's as a variable of its own (FunctionPackElement), in the function it is of.
-struct SCPPPackElement
-{
-	CCPPTemplateArguments*	pcBindings;
-	CCPPFunction*			pcFunction;
-	CCPPSymbol*				pcPack;
-	size					uiIndex;
-	CCPPSymbol*				pcElement;
-};
-
-
-typedef CArrayTemplate<SCPPPackElement>	CArrayCPPPackElements;
-
-
-//An argument list with its pack expansions expanded, for the bindings and function it was expanded in
-//(CCPPInstantiator::ExpandArguments).  papcExpanded is NULL if it couldn't be.
-struct SCPPExpandedArguments
-{
-	CArraySyntax*			papcArguments;
-	CCPPTemplateArguments*	pcBindings;
-	CCPPFunction*			pcIn;
-	CArraySyntax*			papcExpanded;
-};
-
-
-typedef CArrayTemplate<SCPPExpandedArguments>	CArrayCPPExpandedArgumentLists;
 
 
 //What a definition written outside its class template defines (SCPPOutsideDefinition).
@@ -140,20 +109,6 @@ enum ECPPTemplateForm
 };
 
 
-//What a template's arguments that aren't written come from, and where the arguments go (CCPPInstantiator::BindParameters).
-struct SCPPArgumentSources
-{
-	CCPPTemplate*			pcTemplate;		//The template, whose class template's parameters its default arguments may name; NULL for an alias template.
-	CArrayCPP65Types*		papsDeduced;	//The type deduced for each parameter, NULL for one that wasn't; or NULL.
-	CArrayInt64*			palliDeduced;	//The values of the non-type parameters among them; or NULL.
-	CArrayCPPDeducedPacks*	pasPacks;		//The packs deduced whole; or NULL.
-	CChars*					pszArguments;	//The arguments, mangled, are appended here.
-	CCPPSyntax*				pcNode;			//What an error is about.
-
-	SCPP65Type*	Deduced(size uiParameter) const;
-};
-
-
 //A template declaration's pieces, as its kind wants them (ClassifyTemplateDeclaration).
 struct SCPPTemplateForm
 {
@@ -176,6 +131,8 @@ class CCPPInstantiator
 {
 protected:
 	CCPPUnit*						mpcUnit;
+	CCPPPacks*						mpcPacks;
+	CCPPArgumentBinder*				mpcArguments;
 	CCPPDiagnostics*				mpcDiagnostics;
 	CCPPContext*					mpcContext;
 	CCPPMangler*					mpcMangler;
@@ -186,12 +143,6 @@ protected:
 	CCPP65Types*					mpcTypes;
 	CArrayCPPOutsideDefinitions		masOutsideDefinitions;	//The definitions written outside their class template, in the order seen, to give each instance.
 	bool						mbInstanceMembers;	//A member function template one instance has for its own has been seen (CCPPTemplate::mpcInstance).
-	CArrayCPPPacks					mapapsPacks;			//The packs' types (NewPack).
-	CArrayCPPValuePacks				mapalliPacks;			//The non-type packs' values (NewValuePack).
-	CArrayCPPSymbols				mapcPackSymbols;		//The symbols made for function and template parameter packs' elements.
-	CArrayCPPPackElements			masPackElements;		//Template parameter packs' elements in each bindings (PackElement), and function ones' in each function.
-	CArrayCPPExpandedArgumentLists	masExpandedArguments;	//Argument lists with their packs expanded (ExpandArguments).
-	size							muiRefusedArguments;	//Template arguments whose values weren't of their parameters' types (ValueArgumentFits), all told.
 	CArrayCPPTemplates				mapcTemplates;			//Every template of the unit, primaries and specialisations (CCPPUnit::GetTemplates).
 	CArrayCPPTemplates				mapcPlaceholders;		//The templates that stand for template template parameters (PlaceholderTemplate).
 	CArrayCPPTemplateArguments		mapcAllBindings;		//Every bindings made (NewBindings), killed with the instantiator.
@@ -203,7 +154,6 @@ public:
 	void					Init(CCPPUnit* pcUnit);
 	void					Kill(void);
 	CArrayCPPTemplates*		GetTemplates(void);
-	size					NumRefusedArguments(void) const;
 	SCPPNeededBy*			EnterNeeding(SCPPNeededBy* psInstance);
 	SCPPNeededBy*			EnterFunctionNeeding(CCPPFunction* pcFunction);
 	SCPPNeededBy*			ClassNeeded(CCPPClass* pcClass);
@@ -278,33 +228,7 @@ public:
 	CCPPTemplate*			GetTemplateByName(int64 lliName, ECPPSyntax eDefinition, CCPPScope* pcLookup);
 	CCPPTemplate*			GetComponentTemplate(CCPPSyntaxNameComponent* pcComponent);
 	bool					IsDefinedForInstance(CCPPSymbol* pcSymbol, CCPPClass* pcClass);
-	CCPPTemplateArguments*	BindArguments(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced = NULL, CArrayCPPDeducedPacks* pasPacks = NULL);
-	CCPPTemplateArguments*	BindArguments(CCPPTemplate* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced = NULL, CArrayCPPDeducedPacks* pasPacks = NULL);
-	CCPPTemplateArguments*	BindParameters(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, SCPPArgumentSources* psSources);
-	bool					BindPack(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiParameter, SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size* puiExplicit, SCPPArgumentSources* psSources);
-	bool					BindParameter(CCPPSyntax* pcParameter, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
-	bool					BindTemplateParameter(CCPPSyntaxTypeParameter* pcType, SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, SCPP65Type* psDeduced, SCPPArgumentSources* psSources);
-	bool					BindTypeParameter(CCPPSyntaxTypeParameter* pcType, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
-	bool					BindValueParameter(CCPPSyntaxParameter* pcValue, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
-	void					EnterDefault(CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate);
-	void					LeaveDefault(CCPPTemplateArguments* pcBindings);
-	bool					ValueArgumentFits(CCPPSyntaxParameter* pcParameter, SCPPExpandedArgument* psArgument, int64 lliValue, CCPPTemplateArguments* pcBindings);
-	bool					ConstantFits(SCPP65Type* psType, int64 lliValue);
-	SCPP65Type*				ValueParameterType(CCPPSymbol* pcParameter, SCPP65Type* psOtherwise);
-	CCPPFunction*			ArgumentFunction(CCPPSymbol* pcParameter, CCPPSyntax* pcArgument);
-	bool					IsEntityParameter(CCPPSyntaxParameter* pcParameter);
-	bool					BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CCPPTemplateArguments* pcBindings, CChars* pszArguments);
-	CCPPFunction*			EntityFunction(CCPPSyntaxIdExpression* pcEntity, CCPPSymbol* pcParameter);
-	CCPPSyntaxIdExpression*	ArgumentFunctionName(CCPPSyntax* pcArgument);
-	bool					BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgument, CCPPTemplate* pcDeduced, CCPPSyntax* pcNode, CChars* pszArguments);
-	bool					BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CArrayCPP65Types* papsDeduced, size uiDeducedFirst, CChars* pszArguments);
 	bool					SameReturnWritten(CCPPSyntaxDeclSpecifiers* pcFirst, CCPPSyntaxDeclSpecifiers* pcSecond);
-	bool					TemplateParametersMatch(CCPPSyntaxTemplateDeclaration* pcParameter, CCPPSyntaxTemplateDeclaration* pcArgument);
-	bool					IsPackParameter(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiIndex);
-	bool					BindDeducedPack(SCPPBinding* psBinding, CArrayCPPDeducedPacks* pasPacks, size uiParameter, CChars* pszArguments);
-	bool					BindValuePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CChars* pszArguments);
-	void					AppendMangledValue(CChars* pszArguments, int64 lliValue);
-	SCPPBinding*			FindBinding(CCPPSymbol* pcParameter);
 	CCPPClass*				InstantiateClass(CCPPTemplate* pcTemplate, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	CCPPClass*				InstanceOfClass(CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcBindings, CChars* pszArguments, CCPPSyntax* pcNode);
 	CCPPClass*				PlaceholderClass(CCPPSymbol* pcParameter);
@@ -346,25 +270,6 @@ public:
 	void					DefineOutsideMember(CCPPClass* pcClass, CCPPTemplate* pcMember);
 	void					DefineOutsideMembers(CCPPTemplate* pcMember);
 	bool					IsOutsideMemberOf(CCPPTemplate* pcMember, CCPPClass* pcClass);
-
-	CArrayCPP65Types*		NewPack(void);
-	CArrayInt64*			NewValuePack(void);
-	void					FindPacks(CCPPSyntax* pcPattern, CArrayCPPBindingPtrs* papsPacks, CArrayCPPSymbols* papcFunctionPacks);
-	bool					PackExpansionLength(CArrayCPPBindingPtrs* papsPacks, CArrayCPPSymbols* papcFunctionPacks, CCPPSyntax* pcNode, size* puiElements);
-	SCPPFunctionPack*		FindFunctionPack(CCPPSymbol* pcSymbol);
-	bool					ExpandPattern(CCPPSyntax* pcPattern, CCPPSyntax* pcParent, CArraySyntax* papcExpanded);
-	CArraySyntax*			ExpandArguments(CArraySyntax* papcArguments);
-	CArraySyntax*			ListElements(CCPPSyntax* pcList);
-	CCPPSyntax*				OnlyElement(CCPPSyntax* pcInitialiser);
-	CCPPSymbol*				PackElement(SCPPBinding* psPack, size k);
-	bool					ExpandTemplateArguments(CArraySyntax* papcArguments, CArrayCPPExpandedArguments* pasExpanded);
-	SCPP65Type*				ExpandedArgumentType(SCPPExpandedArgument* psArgument);
-	bool					ExpandedArgumentValue(SCPPExpandedArgument* psArgument, int64* plliValue);
-	bool					PackSize(CCPPSymbol* pcPack, int64* plliValue);
-	SCPPBinding*			PackBinding(CCPPSyntaxParameter* pcParameter);
-	CCPPSymbol*				FunctionPackElement(CCPPFunction* pcFunction, CCPPSymbol* pcPack, size k);
-	bool					HasPackExpansion(CArraySyntax* papcArguments);
-	CCPPSyntax*				ExpansionPattern(CCPPSyntax* pcNode);
 };
 
 

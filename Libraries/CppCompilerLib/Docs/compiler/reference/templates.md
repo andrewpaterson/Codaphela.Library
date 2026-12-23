@@ -165,7 +165,7 @@ argument from its place on, so with `template<class... T, class U> int F(U)` the
 argument, and not deduced, the pack is empty ([temp.arg.explicit] p3).  A parameter after it takes
 what was deduced or else its default, and partial ordering compares such a template as any other:
 `template<class... T, class U> int K(U*)` is more specialised than `template<class U> int K(U)`
-`#!case TempParameterAfterPack`.  [`CCPPInstantiator::BindArguments`] binds them.
+`#!case TempParameterAfterPack`.  [`CCPPArgumentBinder::BindArguments`] binds them.
 
 ## Names of template specialisations
 

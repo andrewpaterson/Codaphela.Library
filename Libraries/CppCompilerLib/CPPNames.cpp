@@ -335,13 +335,13 @@ CCPPClass* CCPPNames::GetComponentClass(CCPPSyntaxNameComponent* pcComponent, CC
 	}
 	if (pcSymbol->meKind == CPPSK_TypeParameter)
 	{
-		psBinding = mpcUnit->GetInstantiator()->FindBinding(pcSymbol);
+		psBinding = mpcUnit->GetContext()->FindBinding(pcSymbol);
 		return (psBinding && psBinding->psType && psBinding->psType->IsClass()) ? psBinding->psType->pcClass : NULL;
 	}
 	if (pcSymbol->meKind == CPPSK_TemplateTemplateParameter)
 	{
 		//C<T>, C bound to a class template: its instance.
-		psBinding = mpcUnit->GetInstantiator()->FindBinding(pcSymbol);
+		psBinding = mpcUnit->GetContext()->FindBinding(pcSymbol);
 		if (!psBinding || !psBinding->pcTemplate || !pcComponent || !pcComponent->mbTemplateArguments)
 		{
 			mpcDiagnostics->Error(pcNode, "A template template parameter used outside an instantiation");

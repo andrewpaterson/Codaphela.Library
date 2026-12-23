@@ -540,3 +540,15 @@ bool CCPPContext::IsQuiet(void) const { return miQuiet > 0; }
 bool CCPPContext::IsKeeping(void) const { return (miKeeping > 0) && (miKeptQuiet == 0); }
 bool CCPPContext::IsUnevaluated(void) const { return miUnevaluated > 0; }
 bool CCPPContext::IsBroken(void) const { return mbBroken || (masEntered.NumElements() != 0); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The value of a template parameter in what is being generated.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPBinding* CCPPContext::FindBinding(CCPPSymbol* pcParameter)
+{
+	return mpcBindings ? mpcBindings->Find(pcParameter) : NULL;
+}
+

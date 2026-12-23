@@ -113,7 +113,7 @@ void CCPPBinder::CheckAccess(CCPPBoundCall* pcBound, CCPPSyntax* pcNode)
 //
 // What the call is, in *pcBound.  False if it can't be made (CPPBC_Failed).  Its
 // arguments are the bound call's: the node's own, or with their pack expansions
-// expanded (CCPPInstantiator::ExpandArguments).  bReport when the
+// expanded (CCPPPacks::ExpandArguments).  bReport when the
 // errors of a call that failed before are wanted again (the type checker's, which
 // ReportTypeOf reports); without it a failure is as it was remembered.
 //
@@ -137,7 +137,7 @@ bool CCPPBinder::Bind(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBound, 
 	pcBound->Init();
 	pcBound->mpcBindings = mpcContext->GetBindings();
 	pcBound->mpcIn = mpcContext->GetFunction();
-	pcBound->mpapcArguments = mpcUnit->GetInstantiator()->ExpandArguments(&pcCall->macpArguments);
+	pcBound->mpapcArguments = mpcUnit->GetPacks()->ExpandArguments(&pcCall->macpArguments);
 	if (pcBound->mpapcArguments)
 	{
 		Resolve(pcCall, pcBound);
@@ -543,7 +543,7 @@ void CCPPBinder::ResolvePseudoDestructor(CCPPSyntaxMemberExpression* pcMember, S
 	pcNamed = pcMember->mpcName->GetLast()->mpcSymbol;
 	if (pcNamed && (pcNamed->meKind == CPPSK_TypeParameter))
 	{
-		psBinding = mpcUnit->GetInstantiator()->FindBinding(pcNamed);
+		psBinding = mpcUnit->GetContext()->FindBinding(pcNamed);
 		psNamed = psBinding ? psBinding->psType : NULL;
 	}
 	else
@@ -1153,7 +1153,7 @@ CCPPFunction* CCPPBinder::InitializerListConstructor(CCPPClass* pcClass, CCPPSyn
 	SCPP65Type*		psParameter;
 	size			i;
 
-	if (mpcUnit->GetInstantiator()->ListElements(pcList)->NumElements() == 0)
+	if (mpcUnit->GetPacks()->ListElements(pcList)->NumElements() == 0)
 	{
 		for (i = 0; i < pcClass->mapcMembers.NumElements(); i++)
 		{
@@ -1226,7 +1226,7 @@ bool CCPPBinder::ListConverts(SCPP65Type* psElement, CCPPSyntax* pcList)
 	SCPP65Type*		psValue;
 	size			i;
 
-	papcElements = mpcUnit->GetInstantiator()->ListElements(pcList);
+	papcElements = mpcUnit->GetPacks()->ListElements(pcList);
 	for (i = 0; i < papcElements->NumElements(); i++)
 	{
 		pcValue = papcElements->GetPtr(i);
@@ -2059,7 +2059,7 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 	}
 
 	//A pointer or reference parameter of the template being generated is its argument: P is &g, R is g.
-	psBinding = (pcSymbol && (pcSymbol->meKind == CPPSK_ValueParameter)) ? mpcUnit->GetInstantiator()->FindBinding(pcSymbol) : NULL;
+	psBinding = (pcSymbol && (pcSymbol->meKind == CPPSK_ValueParameter)) ? mpcUnit->GetContext()->FindBinding(pcSymbol) : NULL;
 	if (psBinding && psBinding->pcArgument)
 	{
 		pcBound->meWhat = CPPBN_TemplateArgument;
@@ -2953,7 +2953,7 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* p
 	}
 	apcValue.Init();
 	apcValue.Add(pcInit->mpcInitializer);
-	papcArguments = (pcInit->mpcInitializer->GetKind() == CPPS_InitializerList) ? mpcUnit->GetInstantiator()->ListElements(pcInit->mpcInitializer) : &apcValue;
+	papcArguments = (pcInit->mpcInitializer->GetKind() == CPPS_InitializerList) ? mpcUnit->GetPacks()->ListElements(pcInit->mpcInitializer) : &apcValue;
 	if ((papcArguments == &apcValue) && !CopiesByConstructor(pcClass, pcInit->mpcInitializer))
 	{
 		//= an object of the class, which no constructor of its own copies: it is copied as its parts or bytes are.
@@ -3380,7 +3380,7 @@ CCPPSyntax* CCPPBinder::BoundInitialiser(SCPP65Type* psReference, CCPPSyntax* pc
 	{
 		return pcInitialiser;
 	}
-	papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+	papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 	pcElement = (papcElements->NumElements() == 1) ? papcElements->GetPtr(0) : NULL;
 	if (!pcElement || (pcElement->GetKind() == CPPS_InitializerList))
 	{

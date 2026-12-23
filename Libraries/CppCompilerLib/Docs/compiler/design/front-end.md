@@ -261,6 +261,8 @@ semantic layer plan moved each job into a part of its own that the unit holds an
 | [`CCPPDeclarators`], [`CCPPFunctionDeclarer`] | Declarations to types; functions declared, their returns deduced, their declarations checked. |
 | [`CCPPClasses`] | Classes made, their bases resolved, laid out ([`CCPPClassLayout`]) when first needed whole, `final` and `override` checked. |
 | [`CCPPInstantiator`] | Templates: instances, specialisations, outside definitions, explicit instantiation; deduction is [`CCPPDeduction`] and [`CCPPPatternMatch`]. |
+| [`CCPPArgumentBinder`] | The arguments of a template: each written, deduced or default one checked against its parameter and bound to it. |
+| [`CCPPPacks`] | Parameter packs: the lists bound to them, their elements, and the patterns and argument lists that expand them. |
 | [`CCPPClosures`] | Lambdas: each closure ([`SCPPLambda`]), its captures, its `operator()` and conversion, generic lambdas' instances. |
 | [`CCPPConstantFolder`], [`CCPPConstants`] | Constant expressions (below). |
 | [`CCPPExceptions`] | Exception specifications and what an expression may throw. |

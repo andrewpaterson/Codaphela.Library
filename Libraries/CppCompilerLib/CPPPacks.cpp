@@ -20,17 +20,18 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include "CPPSyntaxCopier.h"
 #include "CPPUnit.h"
-#include "CPPInstantiator.h"
+#include "CPPPacks.h"
 
 
 //Finds the parameter packs a pack expansion's pattern names: the packs of the bindings in use whose parameters it
 //names, and the function parameter packs it names, of those the function being generated can expand
-//(CCPPInstantiator::FindFunctionPack).  Not in a pack expansion written inside the pattern, or in sizeof...: what is named
+//(CCPPPacks::FindFunctionPack).  Not in a pack expansion written inside the pattern, or in sizeof...: what is named
 //there is expanded there, as a whole (Pair<Count<Ts...>, Ts>... expands the second Ts).  [temp.variadic] 5
 class CCPPPackFinder : public CCPPSyntaxChildVisitor
 {
 public:
-	CCPPInstantiator*		mpcInstantiator;
+	CCPPPacks*				mpcPacks;
+	CCPPContext*			mpcContext;
 	CArrayCPPBindingPtrs*	mpapsPacks;
 	CArrayCPPSymbols*		mpapcFunctionPacks;
 
@@ -61,7 +62,7 @@ public:
 	{
 		SCPPBinding*	psBinding;
 
-		if (*ppcSymbol && mpcInstantiator->FindFunctionPack(*ppcSymbol))
+		if (*ppcSymbol && mpcPacks->FindFunctionPack(*ppcSymbol))
 		{
 			if (mpapcFunctionPacks && (mpapcFunctionPacks->Find(*ppcSymbol) == ARRAY_ELEMENT_NOT_FOUND))
 			{
@@ -69,7 +70,7 @@ public:
 			}
 			return;
 		}
-		psBinding = *ppcSymbol ? mpcInstantiator->FindBinding(*ppcSymbol) : NULL;
+		psBinding = *ppcSymbol ? mpcContext->FindBinding(*ppcSymbol) : NULL;
 		if (psBinding && psBinding->IsPack() && (mpapsPacks->Find(psBinding) == ARRAY_ELEMENT_NOT_FOUND))
 		{
 			mpapsPacks->Add(psBinding);
@@ -80,10 +81,73 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPPacks::Init(CCPPUnit* pcUnit)
+{
+	mpcUnit = pcUnit;
+	mpcDiagnostics = pcUnit->GetDiagnostics();
+	mpcContext = pcUnit->GetContext();
+	mpcDeclarators = pcUnit->GetDeclarators();
+	mpcTree = pcUnit->GetTree();
+	mpcFolder = pcUnit->GetFolder();
+	mapapsPacks.Init();
+	mapalliPacks.Init();
+	mapcPackSymbols.Init();
+	masPackElements.Init();
+	masExpandedArguments.Init();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPPacks::Kill(void)
+{
+	CArrayCPP65Types*	papsPack;
+	CArrayInt64*		palliPack;
+	CArraySyntax*		papcExpanded;
+	size				i;
+
+	for (i = 0; i < mapapsPacks.NumElements(); i++)
+	{
+		papsPack = mapapsPacks.GetPtr(i);
+		SafeKill(papsPack);
+	}
+	mapapsPacks.Kill();
+	for (i = 0; i < mapalliPacks.NumElements(); i++)
+	{
+		palliPack = mapalliPacks.GetPtr(i);
+		SafeKill(palliPack);
+	}
+	mapalliPacks.Kill();
+	masPackElements.Kill();
+	for (i = 0; i < masExpandedArguments.NumElements(); i++)
+	{
+		papcExpanded = masExpandedArguments.Get(i)->papcExpanded;
+		if (papcExpanded)
+		{
+			papcExpanded->Kill();
+			free(papcExpanded);
+		}
+	}
+	masExpandedArguments.Kill();
+	for (i = 0; i < mapcPackSymbols.NumElements(); i++)
+	{
+		free(mapcPackSymbols.GetPtr(i));
+	}
+	mapcPackSymbols.Kill();
+	mpcUnit = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A new empty list of a pack's types, kept until the unit is killed.
 //
 //////////////////////////////////////////////////////////////////////////
-CArrayCPP65Types* CCPPInstantiator::NewPack(void)
+CArrayCPP65Types* CCPPPacks::NewPack(void)
 {
 	CArrayCPP65Types*	papsPack;
 
@@ -100,7 +164,7 @@ CArrayCPP65Types* CCPPInstantiator::NewPack(void)
 // args) is declared with, or NULL if the parameter is not a pack.
 //
 //////////////////////////////////////////////////////////////////////////
-SCPPBinding* CCPPInstantiator::PackBinding(CCPPSyntaxParameter* pcParameter)
+SCPPBinding* CCPPPacks::PackBinding(CCPPSyntaxParameter* pcParameter)
 {
 	CCPPSyntaxTypeSpecifier*	pcType;
 	SCPPBinding*				psBinding;
@@ -114,7 +178,7 @@ SCPPBinding* CCPPInstantiator::PackBinding(CCPPSyntaxParameter* pcParameter)
 	{
 		return NULL;
 	}
-	psBinding = FindBinding(((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName->mpcSymbol);
+	psBinding = mpcContext->FindBinding(((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName->mpcSymbol);
 	return (psBinding && psBinding->papsPack) ? psBinding : NULL;
 }
 
@@ -129,7 +193,7 @@ SCPPBinding* CCPPInstantiator::PackBinding(CCPPSyntaxParameter* pcParameter)
 // (ExpandArguments) and name it.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSymbol* CCPPInstantiator::FunctionPackElement(CCPPFunction* pcFunction, CCPPSymbol* pcPack, size k)
+CCPPSymbol* CCPPPacks::FunctionPackElement(CCPPFunction* pcFunction, CCPPSymbol* pcPack, size k)
 {
 	SCPPPackElement*	psElement;
 	CCPPSymbol*			pcSymbol;
@@ -165,7 +229,7 @@ CCPPSymbol* CCPPInstantiator::FunctionPackElement(CCPPFunction* pcFunction, CCPP
 // Whether a call's arguments expand a pack (f(args...)).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::HasPackExpansion(CArraySyntax* papcArguments)
+bool CCPPPacks::HasPackExpansion(CArraySyntax* papcArguments)
 {
 	size	i;
 
@@ -186,7 +250,7 @@ bool CCPPInstantiator::HasPackExpansion(CArraySyntax* papcArguments)
 // mem-initialiser T()... itself.  NULL if pcNode isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSyntax* CCPPInstantiator::ExpansionPattern(CCPPSyntax* pcNode)
+CCPPSyntax* CCPPPacks::ExpansionPattern(CCPPSyntax* pcNode)
 {
 	if (pcNode->GetKind() == CPPS_PackExpansionExpression)
 	{
@@ -206,7 +270,7 @@ CCPPSyntax* CCPPInstantiator::ExpansionPattern(CCPPSyntax* pcNode)
 // is killed.
 //
 //////////////////////////////////////////////////////////////////////////
-CArrayInt64* CCPPInstantiator::NewValuePack(void)
+CArrayInt64* CCPPPacks::NewValuePack(void)
 {
 	CArrayInt64*	palliPack;
 
@@ -224,11 +288,12 @@ CArrayInt64* CCPPInstantiator::NewValuePack(void)
 // names.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPInstantiator::FindPacks(CCPPSyntax* pcPattern, CArrayCPPBindingPtrs* papsPacks, CArrayCPPSymbols* papcFunctionPacks)
+void CCPPPacks::FindPacks(CCPPSyntax* pcPattern, CArrayCPPBindingPtrs* papsPacks, CArrayCPPSymbols* papcFunctionPacks)
 {
 	CCPPPackFinder	cFinder;
 
-	cFinder.mpcInstantiator = this;
+	cFinder.mpcPacks = this;
+	cFinder.mpcContext = mpcContext;
 	cFinder.mpapsPacks = papsPacks;
 	cFinder.mpapcFunctionPacks = papcFunctionPacks;
 	pcPattern->VisitFields(&cFinder);
@@ -242,7 +307,7 @@ void CCPPInstantiator::FindPacks(CCPPSyntax* pcPattern, CArrayCPPBindingPtrs* pa
 // not.  [temp.variadic] 5, 6
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::PackExpansionLength(CArrayCPPBindingPtrs* papsPacks, CArrayCPPSymbols* papcFunctionPacks, CCPPSyntax* pcNode, size* puiElements)
+bool CCPPPacks::PackExpansionLength(CArrayCPPBindingPtrs* papsPacks, CArrayCPPSymbols* papcFunctionPacks, CCPPSyntax* pcNode, size* puiElements)
 {
 	size	i;
 	bool	bFound;
@@ -278,7 +343,7 @@ bool CCPPInstantiator::PackExpansionLength(CArrayCPPBindingPtrs* papsPacks, CArr
 // one of a function the lambda is in.  NULL if the symbol isn't one.
 //
 //////////////////////////////////////////////////////////////////////////
-SCPPFunctionPack* CCPPInstantiator::FindFunctionPack(CCPPSymbol* pcSymbol)
+SCPPFunctionPack* CCPPPacks::FindFunctionPack(CCPPSymbol* pcSymbol)
 {
 	return mpcUnit->GetFunctionPacks()->Find(pcSymbol);
 }
@@ -296,7 +361,7 @@ SCPPFunctionPack* CCPPInstantiator::FindFunctionPack(CCPPSymbol* pcSymbol)
 // [temp.variadic] 5
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::ExpandPattern(CCPPSyntax* pcPattern, CCPPSyntax* pcParent, CArraySyntax* papcExpanded)
+bool CCPPPacks::ExpandPattern(CCPPSyntax* pcPattern, CCPPSyntax* pcParent, CArraySyntax* papcExpanded)
 {
 	CArrayCPPBindingPtrs	apsFound;
 	CArrayCPPBindings		asPacks;
@@ -355,7 +420,7 @@ bool CCPPInstantiator::ExpandPattern(CCPPSyntax* pcPattern, CCPPSyntax* pcParent
 // time it is wanted.  NULL where no bindings are in use.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSymbol* CCPPInstantiator::PackElement(SCPPBinding* psPack, size k)
+CCPPSymbol* CCPPPacks::PackElement(SCPPBinding* psPack, size k)
 {
 	CCPPTemplateArguments*	pcBindings;
 	SCPPPackElement*		psElement;
@@ -428,7 +493,7 @@ static void ExpandedArgument(SCPPExpandedArgument* psExpanded, CCPPSyntax* pcArg
 // [temp.variadic] 5
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::ExpandTemplateArguments(CArraySyntax* papcArguments, CArrayCPPExpandedArguments* pasExpanded)
+bool CCPPPacks::ExpandTemplateArguments(CArraySyntax* papcArguments, CArrayCPPExpandedArguments* pasExpanded)
 {
 	CArrayCPPBindingPtrs	apsPacks;
 	SCPPExpandedArgument*	psExpanded;
@@ -492,7 +557,7 @@ bool CCPPInstantiator::ExpandTemplateArguments(CArraySyntax* papcArguments, CArr
 // element's type, or the type a type-id names.  NULL if it is neither.
 //
 //////////////////////////////////////////////////////////////////////////
-SCPP65Type* CCPPInstantiator::ExpandedArgumentType(SCPPExpandedArgument* psArgument)
+SCPP65Type* CCPPPacks::ExpandedArgumentType(SCPPExpandedArgument* psArgument)
 {
 	if (psArgument->bExpanded)
 	{
@@ -509,7 +574,7 @@ SCPP65Type* CCPPInstantiator::ExpandedArgumentType(SCPPExpandedArgument* psArgum
 // neither.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::ExpandedArgumentValue(SCPPExpandedArgument* psArgument, int64* plliValue)
+bool CCPPPacks::ExpandedArgumentValue(SCPPExpandedArgument* psArgument, int64* plliValue)
 {
 	if (psArgument->bExpanded)
 	{
@@ -528,7 +593,7 @@ bool CCPPInstantiator::ExpandedArgumentValue(SCPPExpandedArgument* psArgument, i
 // else by its template pack).  [expr.sizeof] 5
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::PackSize(CCPPSymbol* pcPack, int64* plliValue)
+bool CCPPPacks::PackSize(CCPPSymbol* pcPack, int64* plliValue)
 {
 	SCPPBinding*		psBinding;
 	SCPPFunctionPack*	psFunctionPack;
@@ -539,7 +604,7 @@ bool CCPPInstantiator::PackSize(CCPPSymbol* pcPack, int64* plliValue)
 		*plliValue = (int64)psFunctionPack->apcElements.NumElements();
 		return true;
 	}
-	psBinding = pcPack ? FindBinding(pcPack) : NULL;
+	psBinding = pcPack ? mpcContext->FindBinding(pcPack) : NULL;
 	if (!psBinding && pcPack && pcPack->mpcDeclaration && (pcPack->mpcDeclaration->GetKind() == CPPS_Parameter))
 	{
 		psBinding = PackBinding((CCPPSyntaxParameter*)pcPack->mpcDeclaration);
@@ -563,7 +628,7 @@ bool CCPPInstantiator::PackSize(CCPPSymbol* pcPack, int64* plliValue)
 // NULL, with an error, if one can't be expanded.
 //
 //////////////////////////////////////////////////////////////////////////
-CArraySyntax* CCPPInstantiator::ExpandArguments(CArraySyntax* papcArguments)
+CArraySyntax* CCPPPacks::ExpandArguments(CArraySyntax* papcArguments)
 {
 	SCPPExpandedArguments*	psExpanded;
 	CArraySyntax*			papcExpanded;
@@ -625,7 +690,7 @@ CArraySyntax* CCPPInstantiator::ExpandArguments(CArraySyntax* papcArguments)
 // expands them.  If one can't be, after its error, the list's own.
 //
 //////////////////////////////////////////////////////////////////////////
-CArraySyntax* CCPPInstantiator::ListElements(CCPPSyntax* pcList)
+CArraySyntax* CCPPPacks::ListElements(CCPPSyntax* pcList)
 {
 	CArraySyntax*	papcElements;
 	CArraySyntax*	papcExpanded;
@@ -643,7 +708,7 @@ CArraySyntax* CCPPInstantiator::ListElements(CCPPSyntax* pcList)
 // itself.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSyntax* CCPPInstantiator::OnlyElement(CCPPSyntax* pcInitialiser)
+CCPPSyntax* CCPPPacks::OnlyElement(CCPPSyntax* pcInitialiser)
 {
 	CArraySyntax*	papcElements;
 

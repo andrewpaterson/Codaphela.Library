@@ -1,0 +1,108 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela CppCompilerLib
+
+Codaphela CppCompilerLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela CppCompilerLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __C_P_P_ARGUMENT_BINDER_H__
+#define __C_P_P_ARGUMENT_BINDER_H__
+#include "BaseLib/Chars.h"
+#include "BaseLib/PrimitiveTypes.h"
+#include "CPPSyntaxes.h"
+#include "CPPTemplate.h"
+
+
+class CCPPUnit;
+class CCPPPacks;
+class CCPPDiagnostics;
+class CCPPContext;
+class CCPPMangler;
+class CCPPDeclarators;
+class CCPPTokeniser;
+class CCPPConstantFolder;
+class CCPPFunction;
+class CCPPSymbol;
+struct SCPP65Type;
+struct SCPPBinding;
+
+
+//What a template's arguments that aren't written come from, and where the arguments go (CCPPArgumentBinder::BindParameters).
+struct SCPPArgumentSources
+{
+	CCPPTemplate*			pcTemplate;		//The template, whose class template's parameters its default arguments may name; NULL for an alias template.
+	CArrayCPP65Types*		papsDeduced;	//The type deduced for each parameter, NULL for one that wasn't; or NULL.
+	CArrayInt64*			palliDeduced;	//The values of the non-type parameters among them; or NULL.
+	CArrayCPPDeducedPacks*	pasPacks;		//The packs deduced whole; or NULL.
+	CChars*					pszArguments;	//The arguments, mangled, are appended here.
+	CCPPSyntax*				pcNode;			//What an error is about.
+
+	SCPP65Type*	Deduced(size uiParameter) const;
+};
+
+
+//The arguments of a template (CCPPUnit::GetArgumentBinder): each written, deduced or default one checked against its
+//parameter and bound to it.  [temp.arg]
+class CCPPArgumentBinder
+{
+protected:
+	CCPPUnit*			mpcUnit;
+	CCPPPacks*			mpcPacks;
+	CCPPDiagnostics*	mpcDiagnostics;
+	CCPPContext*		mpcContext;
+	CCPPMangler*		mpcMangler;
+	CCPPDeclarators*	mpcDeclarators;
+	CCPPTokeniser*		mpcTokeniser;
+	CCPPConstantFolder*	mpcFolder;
+	size				muiRefusedArguments;	//Template arguments whose values weren't of their parameters' types (ValueArgumentFits), all told.
+
+public:
+	void					Init(CCPPUnit* pcUnit);
+	void					Kill(void);
+
+	size					NumRefusedArguments(void) const;
+	CCPPTemplateArguments*	BindArguments(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced = NULL, CArrayCPPDeducedPacks* pasPacks = NULL);
+	CCPPTemplateArguments*	BindArguments(CCPPTemplate* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced = NULL, CArrayCPPDeducedPacks* pasPacks = NULL);
+	bool					ConstantFits(SCPP65Type* psType, int64 lliValue);
+	SCPP65Type*				ValueParameterType(CCPPSymbol* pcParameter, SCPP65Type* psOtherwise);
+	CCPPFunction*			ArgumentFunction(CCPPSymbol* pcParameter, CCPPSyntax* pcArgument);
+	bool					TemplateParametersMatch(CCPPSyntaxTemplateDeclaration* pcParameter, CCPPSyntaxTemplateDeclaration* pcArgument);
+	bool					IsPackParameter(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiIndex);
+
+protected:
+	CCPPTemplateArguments*	BindParameters(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, SCPPArgumentSources* psSources);
+	bool					BindPack(CCPPSyntaxTemplateDeclaration* pcTemplate, size uiParameter, SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size* puiExplicit, SCPPArgumentSources* psSources);
+	bool					BindParameter(CCPPSyntax* pcParameter, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
+	bool					BindTemplateParameter(CCPPSyntaxTypeParameter* pcType, SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, SCPP65Type* psDeduced, SCPPArgumentSources* psSources);
+	bool					BindTypeParameter(CCPPSyntaxTypeParameter* pcType, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
+	bool					BindValueParameter(CCPPSyntaxParameter* pcValue, size uiParameter, CCPPTemplateArguments* pcBindings, SCPPExpandedArgument* psArgument, SCPPArgumentSources* psSources);
+	void					EnterDefault(CCPPTemplateArguments* pcBindings, CCPPTemplate* pcTemplate);
+	void					LeaveDefault(CCPPTemplateArguments* pcBindings);
+	bool					ValueArgumentFits(CCPPSyntaxParameter* pcParameter, SCPPExpandedArgument* psArgument, int64 lliValue, CCPPTemplateArguments* pcBindings);
+	bool					IsEntityParameter(CCPPSyntaxParameter* pcParameter);
+	bool					BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CCPPTemplateArguments* pcBindings, CChars* pszArguments);
+	CCPPFunction*			EntityFunction(CCPPSyntaxIdExpression* pcEntity, CCPPSymbol* pcParameter);
+	CCPPSyntaxIdExpression*	ArgumentFunctionName(CCPPSyntax* pcArgument);
+	bool					BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgument, CCPPTemplate* pcDeduced, CCPPSyntax* pcNode, CChars* pszArguments);
+	bool					BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CArrayCPP65Types* papsDeduced, size uiDeducedFirst, CChars* pszArguments);
+	bool					BindDeducedPack(SCPPBinding* psBinding, CArrayCPPDeducedPacks* pasPacks, size uiParameter, CChars* pszArguments);
+	bool					BindValuePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CChars* pszArguments);
+	void					AppendMangledValue(CChars* pszArguments, int64 lliValue);
+};
+
+
+#endif // __C_P_P_ARGUMENT_BINDER_H__
+

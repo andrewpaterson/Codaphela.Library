@@ -812,7 +812,7 @@ bool CCPPExceptions::CheckGivenExceptions(CCPPSyntaxFunctionSuffix* pcPointed, S
 	bool								bAllowed;
 
 	pcSpecification = WrittenSpecification(pcPointed);
-	pcValue = pcValue ? mpcUnit->GetInstantiator()->OnlyElement(pcValue) : NULL;
+	pcValue = pcValue ? mpcUnit->GetPacks()->OnlyElement(pcValue) : NULL;
 	if (!pcSpecification || !psType || !pcValue)
 	{
 		return true;
@@ -1015,7 +1015,7 @@ bool CCPPExceptions::ImplicitAssignmentMayThrow(CCPPClass* pcClass, CCPPSyntax* 
 	pcList = CPPSkipParentheses(pcSource);
 	if (pcList->GetKind() == CPPS_InitializerList)
 	{
-		return ConstructionMayThrow(pcClass, mpcUnit->GetInstantiator()->ListElements(pcList), pcSource, true) || ClassMayThrow(pcClass, CPPSM_MoveAssign);
+		return ConstructionMayThrow(pcClass, mpcUnit->GetPacks()->ListElements(pcList), pcSource, true) || ClassMayThrow(pcClass, CPPSM_MoveAssign);
 	}
 	if (!mpcUnit->GetTypeChecker()->IsObject(pcSource) && mpcBinder->ConvertsByConstructor(pcClass, pcSource))
 	{
@@ -1415,7 +1415,7 @@ bool CCPPExceptions::NewMayThrow(CCPPSyntaxNewExpression* pcNew)
 		return true;
 	}
 	psType = psType->InnermostElement();
-	return psType->IsClass() && ConstructionMayThrow(psType->pcClass, pcNew->mpcInitializer ? mpcUnit->GetInstantiator()->ListElements(pcNew->mpcInitializer) : NULL, pcNew, false);
+	return psType->IsClass() && ConstructionMayThrow(psType->pcClass, pcNew->mpcInitializer ? mpcUnit->GetPacks()->ListElements(pcNew->mpcInitializer) : NULL, pcNew, false);
 }
 
 
@@ -1541,7 +1541,7 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 		//T(arguments) and T{arguments}: a temporary of a class, or T(e) of another type converting e as (T)e.
 		pcConstruct = (CCPPSyntaxConstructExpression*)pcExpression;
 		psType = mpcDeclarators->GetTypeIdType(pcConstruct->mpcType);
-		papcElements = pcConstruct->mpcInitializer ? mpcUnit->GetInstantiator()->ListElements(pcConstruct->mpcInitializer) : NULL;
+		papcElements = pcConstruct->mpcInitializer ? mpcUnit->GetPacks()->ListElements(pcConstruct->mpcInitializer) : NULL;
 		if (psType && psType->IsClass())
 		{
 			bThrows = ConstructionMayThrow(psType->pcClass, papcElements, pcConstruct, true);
@@ -1598,7 +1598,7 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether an element of a pack expansion may throw, the pattern copied for
-// each (CCPPInstantiator::ExpandPattern).  True if it can't be expanded.
+// each (CCPPPacks::ExpandPattern).  True if it can't be expanded.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPExceptions::PackExpansionMayThrow(CCPPSyntaxPackExpansionExpression* pcPack)
@@ -1609,7 +1609,7 @@ bool CCPPExceptions::PackExpansionMayThrow(CCPPSyntaxPackExpansionExpression* pc
 
 	apcElements.Init();
 	mpcDiagnostics->BeginSilent();
-	bThrows = !mpcUnit->GetInstantiator()->ExpandPattern(pcPack->mpcPattern, pcPack->mpcParent, &apcElements);
+	bThrows = !mpcUnit->GetPacks()->ExpandPattern(pcPack->mpcPattern, pcPack->mpcParent, &apcElements);
 	mpcDiagnostics->EndSilent();
 	for (i = 0; !bThrows && (i < apcElements.NumElements()); i++)
 	{

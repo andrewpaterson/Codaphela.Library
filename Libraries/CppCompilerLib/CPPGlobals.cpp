@@ -426,7 +426,7 @@ bool CCPPGlobals::GlobalInitialiser(SCPP65Type* psType, CCPPSyntax* pcInitialise
 	}
 	if (pcInitialiser && (pcInitialiser->GetKind() == CPPS_InitializerList) && psType->IsScalar())
 	{
-		papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+		papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 		pcInitialiser = (papcElements->NumElements() == 1) ? papcElements->GetPtr(0) : NULL;
 		if (pcInitialiser && !mpcUnit->GetTypeChecker()->CheckBracedValue(pcInitialiser, psType))
 		{
@@ -458,7 +458,7 @@ bool CCPPGlobals::GlobalInitialiser(SCPP65Type* psType, CCPPSyntax* pcInitialise
 		}
 		else if (pcInitialiser->GetKind() == CPPS_InitializerList)
 		{
-			papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+			papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
 			if (papcElements->NumElements() > (size)psType->iCount)
 			{
 				return mpcDiagnostics->Error(pcInitialiser, "Too many initialisers for the array");
@@ -688,9 +688,9 @@ SCPP65Type* CCPPGlobals::TemporaryType(SCPP65Type* psReference, CCPPSyntax* pcIn
 	CCPPSyntax*	pcValue;
 
 	pcValue = pcInitialiser;
-	if (pcValue && (pcValue->GetKind() == CPPS_ParenthesisedInitializer) && (mpcUnit->GetInstantiator()->ListElements(pcValue)->NumElements() == 1))
+	if (pcValue && (pcValue->GetKind() == CPPS_ParenthesisedInitializer) && (mpcUnit->GetPacks()->ListElements(pcValue)->NumElements() == 1))
 	{
-		pcValue = mpcUnit->GetInstantiator()->ListElements(pcValue)->GetPtr(0);
+		pcValue = mpcUnit->GetPacks()->ListElements(pcValue)->GetPtr(0);
 	}
 	if (!pcValue || (pcValue->GetKind() == CPPS_InitializerList))
 	{
