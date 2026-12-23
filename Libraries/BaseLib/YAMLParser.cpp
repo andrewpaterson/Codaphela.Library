@@ -375,6 +375,7 @@ ETristate CYAMLParser::ParseBlockSequence(const char* szName, lsize uiIndent)
 				tResult = ParseInlineLine("");
 			}
 		}
+		//noinspection DuplicatedCode: how a block's loop ends, as ParseBlockMapping's does; what each reads before it differs.
 		ReturnOnError(tResult);
 
 		tResult = CheckBlockIndent(uiIndent);

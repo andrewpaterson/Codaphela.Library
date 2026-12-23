@@ -3354,6 +3354,7 @@ EFatCode CFatVolume::SetDotDotCluster(uint32 uiDirectoryCluster, uint32 uiParent
 
 	READ_SECTOR(sBuffer, CalculateFirstSectorOfCluster(uiDirectoryCluster));
 	psDotDot = (SFatRawDirectoryEntry*)sBuffer.Get() + 1;
+	//noinspection HelperBypassed: CompareFatShortName takes char*, and one of these is a literal.
 	if (memcmp(psDotDot->uEntry.sFatRawCommon.szShortName, "..         ", 11) == 0)
 	{
 		psDotDot->uEntry.sFatRawCommon.uiFirstClusterLowWord = (uint16)uiParentCluster;

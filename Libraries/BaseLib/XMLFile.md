@@ -41,19 +41,27 @@ Initialises the markup, empty.
 
 Kills the markup, which frees the whole tree.
 
-### [`CXMLFile::Read(const char*, const char*, bool)`]
+### [`CXMLFile::Read`]
 
-Reads the XML file szFilename of the directory szDirectory into the markup, then its external entities' files, and
-joins the main document's references.
+Two functions.  The public one, Read(szFilename, szDirectory, bAnyFolder), reads the XML file szFilename of the
+directory szDirectory into the markup, then its external entities' files, and joins the main document's references.
+
+The private one, Read(szFilename, pcDoc, pszDirectory, psIncluder, bAnyFolder), reads one file into one document:
+reads the text, turns its line ends into line feeds, parses it with a [`CXMLParser`] logging to the global logger, and
+makes its entities (Entities, which reads their files through this function again).  The public one calls it for the
+main file.
 
 - `szFilename`: the file's name, which is also the name the parser's messages use.
 - `szDirectory`: the directory the file is in, and the one its external entities' files are looked for in.  It is made
   a full path first.
-- `bAnyFolder`: whether an entity may name a file outside szDirectory, by a path that leads out of it or an absolute
-  one.  False if it isn't given.
-- Returns: true; false if the file or one of its entities' files can't be read or mayn't be included (an error naming
-  the path is logged),
-  if one doesn't parse, or if a reference names an entity that wasn't declared.
+- `bAnyFolder`: whether an entity may name a file outside the directory, by a path that leads out of it or an absolute
+  one.  False if the public one isn't given it.
+- `pcDoc`: the document to fill.
+- `psIncluder`: the file whose entity names this one, or NULL for the main file, whose name is the program's own and
+  isn't checked.
+- Returns: true; false if the file or one of its entities' files can't be read, is outside the directory or is being
+  read already (an error naming the path is logged), if one doesn't parse, or, from the public one, if a reference
+  names an entity that wasn't declared.
 
 ### [`CXMLFile::Write`]
 
@@ -69,16 +77,3 @@ the file the entity names is read into at once (the private Read, so that file's
 - `psReading`: the file whose entities they are, and those that include it.
 - `bAnyFolder`: whether their files may be outside pszDirectory.
 - Returns: true; false as soon as one entity's file can't be read or parsed, with the entities after it not made.
-
-### [`CXMLFile::Read(const char*, CMarkupDoc*, CChars*, CXMLFile::SReading*, bool)`]
-
-Reads one file into one document: reads the text, turns its line ends into line feeds, parses it with a [`CXMLParser`]
-logging to the global logger, and makes its entities (Entities, which reads their files through this function again).
-The public Read calls it for the main file.
-
-- `pcDoc`: the document to fill.
-- `psIncluder`: the file whose entity names this one, or NULL for the main file, whose name is the program's own and
-  isn't checked.
-- Returns: true; false if the file is outside the directory, is being read already or can't be read, with an error
-  logged, or doesn't parse, or one of its entities
-  fails.
