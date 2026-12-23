@@ -105,7 +105,7 @@ void CTestW65C816Context::Init(char* szMemoryFileame)
 	
 	Init(uiSize, 0xff);
 
-	uiSize = (uint32)cFile.Read(mauiMemory, uiSize, 1);
+	AssertTrue(cFile.Read(mauiMemory, uiSize, 1) == 1);
 	cFile.Close();
 	cDisk.Kill();
 	cFile.Kill();

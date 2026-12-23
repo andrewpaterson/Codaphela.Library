@@ -387,19 +387,6 @@ void ToDoubleString(double f, char* sz, size iStringLength, int iDecimals)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void ToLongDoubleString(float128 f, char* sz, int iDecimals)
-{
-	char szFormatter[20];
-
-	sprintf(szFormatter, "%%.%ifL", iDecimals);
-	sprintf(sz, szFormatter, f);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void ToLongHexString(int64 i, char* szString, size iStringLength)
 {
 	return ToLongHexString((uint64)i, szString, iStringLength);
