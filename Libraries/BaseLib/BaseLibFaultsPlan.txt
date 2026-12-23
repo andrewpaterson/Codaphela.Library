@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — stage 1 (security) finished; stages 2 to 6 being built
-Next: stage 2: A14, A16
+Status: in progress 2026-12-23 — stages 1 (security) and 2 (crashes and hangs) finished; stages 3 to 6 being built
+Next: stage 3, FAT: C16, D1 to D8 and D17
 Waiting on the user: Q1, in Questions for the user
 
 BaseLib's faults: the list, and the plan for fixing them
@@ -122,15 +122,17 @@ A. Security: memory overrun by a file, a name or a path
 - A13 Done.  A map or set read from a file took memory for as many elements as the file's count said before it read
   one, so a damaged file of a few bytes could take gigabytes [test].  It takes the memory as the elements are read,
   and doesn't use the file's chunk size.
-- A14 New: CMapUnknownUnknown::ReadData (StandardLib) doesn't free a key whose own Load, or whose value's, fails
-  [read].  Fix: kill the key.
+- A14 Done.  CMapUnknownUnknown::ReadData (StandardLib) didn't free a key whose own Load, or whose value's, failed
+  [test].
 - A15 Done.  A typed map or set read from a file didn't check that each key and value is its type's size, nor
   CMapStringString that a value ends [test].  In StandardLib a CMapStringUnknown and a CMapUnknownUnknown wrote a
   pointer over the end of a shorter one [test].  Each size is checked before its memory is taken.  A pointer's may be
   4 or 8 bytes, as a 32 or 64 bit build saved it.
-- A16 New: an array, and a CChars, read from a file asks for the memory for all the file says it holds before it reads
-  any, so a damaged count or size asks for up to gigabytes [test].  It isn't written to, so where memory is only
-  given when used (Linux) little is taken.  Fix: grow the array as it is read.
+- A16 Done.  An array, a bit array, a hash map and a text read from a file asked for the memory for all the file said
+  they hold before reading any, so a damaged count could ask for gigabytes, and hung a hash map [test].  They grow as
+  they are read (CArrayBlockBase::ReadElements).
+- A17 Done, found with A14.  CUnknowns::AddFromHeader (StandardLib) looked a class up by a name read from a file
+  without checking that it ends, so it read on past its buffer [test].
 
 B. Parsers
 ----------

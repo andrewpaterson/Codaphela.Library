@@ -8,6 +8,7 @@
 #include "BaseLib/FreeListAllocator.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/GlobalMemoryAllocator.h"
+#include "BaseLib/HashMapTemplate.h"
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/LinkedListBlock.h"
 #include "BaseLib/LinkedListBlockAligned.h"
@@ -1111,6 +1112,150 @@ bool DamagedReadMallocator(CFileReader* pcFile)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+bool DamagedReadHashMap(CFileReader* pcFile)
+{
+	CHashMapTemplate<int32, int32>	cMap;
+	bool							bResult;
+
+	cMap.Init(&gcDamagedAllocator);
+	bResult = cMap.Read(pcFile);
+	cMap.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An array's file ends with its count and chunk size too, a bit array's and a
+// hash map's with their count, and an immutable text's starts with its length.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedArrayCounts(void)
+{
+	static const uint32		auiDamage[] = { 0x401, 0x100000, 0x1000000, 0x7fffffff, 0xfffffff0 };
+
+	CArrayInt						aiArray;
+	CArrayBit						abArray;
+	CHashMapTemplate<int32, int32>	cMap;
+	CChars							sz;
+	CCharsImmutable					szImmutable;
+	CFileBasic						cFile;
+	CMemoryFile*					pcMemory;
+	uint8*							puiFile;
+	size							uiSize;
+	size							i;
+
+	aiArray.Init(&gcDamagedAllocator);
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(aiArray.Write(&cFile));
+	aiArray.Kill();
+	DamagedCountRead(&DamagedReadArrayInt, pcMemory, &cFile);
+
+	abArray.Init(&gcDamagedAllocator);
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(abArray.Write(&cFile));
+	abArray.Kill();
+	DamagedCountRead(&DamagedReadArrayBit, pcMemory, &cFile);
+
+	cMap.Init(&gcDamagedAllocator);
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cMap.Write(&cFile));
+	cMap.Kill();
+	DamagedCountRead(&DamagedReadHashMap, pcMemory, &cFile);
+
+	sz.Init(&gcDamagedAllocator);
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(sz.WriteString(&cFile));
+	sz.Kill();
+	cFile.Close();
+	gcDamagedAllocator.muiLargest = 0;
+	puiFile = (uint8*)pcMemory->GetBufferPointer();
+	uiSize = (size)pcMemory->GetBufferSize();
+	//The count is before the chunk size and the text's zero.
+	for (i = 0; i < sizeof(auiDamage) / sizeof(uint32); i++)
+	{
+		memcpy(&puiFile[uiSize - 1 - 2 * sizeof(uint32)], &auiDamage[i], sizeof(uint32));
+		AssertFalse(DamagedFileRead(&DamagedReadString, puiFile, uiSize));
+	}
+	AssertTrue(gcDamagedAllocator.muiLargest <= 4096);
+	cFile.Kill();
+
+	szImmutable.Init("Longer than is held in the object", &gcDamagedAllocator);
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(szImmutable.WriteString(&cFile));
+	szImmutable.Kill();
+	cFile.Close();
+	gcDamagedAllocator.muiLargest = 0;
+	puiFile = (uint8*)pcMemory->GetBufferPointer();
+	uiSize = (size)pcMemory->GetBufferSize();
+	for (i = 0; i < sizeof(auiDamage) / sizeof(uint32); i++)
+	{
+		memcpy(puiFile, &auiDamage[i], sizeof(uint32));
+		AssertFalse(DamagedFileRead(&DamagedReadImmutable, puiFile, uiSize));
+	}
+	AssertTrue(gcDamagedAllocator.muiLargest <= 4096);
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// More than is read at once, so read in several parts.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestReadLongArrays(void)
+{
+	CArrayInt		aiArray;
+	CArrayInt		aiRead;
+	CArrayBit		abArray;
+	CArrayBit		abRead;
+	CFileBasic		cFile;
+	CMemoryFile*	pcMemory;
+	int32			i;
+	lsize			ui;
+	bool			bSame;
+
+	aiArray.Init();
+	abArray.Init();
+	for (i = 0; i < 20000; i++)
+	{
+		aiArray.Add((int)(i * 7));
+	}
+	for (i = 0; i < 100003; i++)
+	{
+		abArray.Add((i % 7) == 0);
+	}
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(aiArray.Write(&cFile));
+	AssertTrue(abArray.Write(&cFile));
+	cFile.Close();
+	AssertTrue(pcMemory->GetBufferSize() > 20000 * sizeof(int));
+
+	cFile.Open(EFM_Read);
+	AssertTrue(aiRead.Read(&cFile));
+	AssertTrue(abRead.Read(&cFile));
+	cFile.Close();
+	cFile.Kill();
+	AssertSize(20000, aiRead.NumElements());
+	AssertInt(0, memcmp(aiArray.GetData(), aiRead.GetData(), 20000 * sizeof(int)));
+	AssertLSize(100003, abRead.NumElements());
+	bSame = true;
+	for (ui = 0; ui < 100003; ui++)
+	{
+		bSame &= (abRead.Get(ui) == ((ui % 7) == 0));
+	}
+	AssertTrue(bSame);
+	aiRead.Kill();
+	abRead.Kill();
+	aiArray.Kill();
+	abArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestDamagedMallocators(void)
 {
 	CMemoryAllocator		cDefault;
@@ -1209,6 +1354,8 @@ void TestDamagedFiles(void)
 	TestDamagedSet();
 	TestDamagedTexts();
 	TestDamagedCounts();
+	TestDamagedArrayCounts();
+	TestReadLongArrays();
 	TestDamagedSizes();
 	TestDamagedLists();
 	TestDamagedTrees();

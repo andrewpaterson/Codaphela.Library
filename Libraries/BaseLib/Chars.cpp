@@ -3394,7 +3394,7 @@ bool CCharsBase<STRING, TEXT>::ReadChars(CFileReader* pcReader)
 
 	//The length is the file's, and counts the zero at the text's end, which must be there.
 	mcText.Init();
-	if ((mcText.AddNum(iLength) != 0) || !pcReader->ReadData(mcText.GetData(), iLength) || (*mcText.Tail() != '\0'))
+	if (!mcText.ReadElements(pcReader, iLength) || (*mcText.Tail() != '\0'))
 	{
 		mcText.Kill();
 		return false;

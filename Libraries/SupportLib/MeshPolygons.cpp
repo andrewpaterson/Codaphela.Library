@@ -249,12 +249,15 @@ bool CMeshPolygons::Load(CObjectReader* pcFile)
 	CMeshPolygon*	psPolygon;
 	lsize			uiNumElements;
 
-	ReturnOnFalse(mcPolygons.ReadAllocatorAndHeader(pcFile));
+	ReturnOnFalse(mcPolygons.ReadAllocatorAndHeader(pcFile, &uiNumElements));
 
-	uiNumElements = mcPolygons.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
-		psPolygon = mcPolygons.Get(i);
+		psPolygon = mcPolygons.Add();
+		if (psPolygon == NULL)
+		{
+			return false;
+		}
 		ReturnOnFalse(psPolygon->Load(pcFile));
 	}
 

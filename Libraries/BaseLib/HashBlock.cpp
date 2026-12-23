@@ -22,6 +22,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "FileReader.h"
 #include "FileWriter.h"
 #include "HashBlock.h"
+#include "ArrayBlock.h"
 
 
 #define HASH_BLOCK_FIRST_SLOTS		16
@@ -754,6 +755,7 @@ bool CHashBlockBase<SIZE>::Read(CFileReader* pcFileReader)
 	lsize	uiKeySize;
 	lsize	uiValueSize;
 	lsize	uiNumElements;
+	Count	uiNum;
 
 	if (!pcFileReader->ReadSize(&uiEntrySize) || !pcFileReader->ReadSize(&uiKeySize) || !pcFileReader->ReadSize(&uiValueSize) || !pcFileReader->ReadSize(&uiNumElements))
 	{
@@ -777,15 +779,24 @@ bool CHashBlockBase<SIZE>::Read(CFileReader* pcFileReader)
 	{
 		return false;
 	}
-	if (!GrowEntries((Count)uiNumElements))
+	//The entries grow as they are read, to no more than twice what has been: the count may be damaged.
+	while (muiNumEntries < (Count)uiNumElements)
 	{
-		return false;
-	}
-	muiNumEntries = (Count)uiNumElements;
-	if (!pcFileReader->ReadData(Entry(0), (lsize)muiNumEntries * muiEntrySize))
-	{
-		muiNumEntries = 0;
-		return false;
+		uiNum = ARRAY_READ_BYTES / muiEntrySize + 1;
+		if (uiNum < muiNumEntries)
+		{
+			uiNum = muiNumEntries;
+		}
+		if (uiNum > (Count)uiNumElements - muiNumEntries)
+		{
+			uiNum = (Count)uiNumElements - muiNumEntries;
+		}
+		if (!GrowEntries(muiNumEntries + uiNum) || !pcFileReader->ReadData(Entry(muiNumEntries), (lsize)uiNum * muiEntrySize))
+		{
+			muiNumEntries = 0;
+			return false;
+		}
+		muiNumEntries += uiNum;
 	}
 	if (!Grow((Count)uiNumElements))
 	{

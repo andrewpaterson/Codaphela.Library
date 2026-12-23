@@ -229,8 +229,8 @@ all they are: a pointer written is an address read back.
 
 Replaces the entries with those Write wrote, and makes the table again from their hashes (Grow).  Init must have been
 called first, with the layout the written block had: the three sizes in the file are checked against it.  It empties
-the block (ReInit) before it reads the entries.  The hashes are taken from the file, not worked out again, and
-nothing checks that two entries haven't the same key.
+the block (ReInit) before it reads the entries, and grows as it reads them, since the count may be a damaged file's.
+The hashes are taken from the file, not worked out again, and nothing checks that two entries haven't the same key.
 
 - Returns: false if a read failed, the sizes differ, the entries don't fit (Fits) or there is no memory.  The block is
   then empty, unless the sizes were wrong or the count too large, when it is as it was.

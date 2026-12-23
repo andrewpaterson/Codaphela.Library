@@ -259,10 +259,11 @@ it.
 
 ### [`CArrayTemplateBase::ReadAllocatorAndHeader`]
 
-Reads the allocator and the header of an array, leaving room for its elements, which the caller reads one by one
-([`CArrayBlockBase::ReadAllocatorAndHeader`]).  The elements are sizeof(M) bytes in memory whatever the file's size
-is.
+Reads the allocator and the header of an array ([`CArrayBlockBase::ReadAllocatorAndHeader`]), which leaves the array
+initialised and empty.  The caller then adds and reads the elements one by one.  They are sizeof(M) bytes in memory
+whatever the file's size is.
 
+- `puiNumElements`: is set to how many elements the file says follow.
 - Returns: false if the header couldn't be read.
 
 ## [`CArrayTemplate`]

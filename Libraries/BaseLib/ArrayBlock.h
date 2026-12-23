@@ -10,6 +10,8 @@
 #include "Memory32.h"
 
 
+#define ARRAY_READ_BYTES		2048	//An array read from a file takes memory for this many bytes at first.
+
 //Arrays of pointers write this, the size of a pointer in a 32 bit build, as their element size so the file is the same
 //in 32 and 64 bit builds.
 #define ARRAY_FILE_POINTER_SIZE	4
@@ -201,10 +203,11 @@ public:
 	bool	WriteAllocatorAndHeader(CFileWriter* pcFileWriter);
 	bool	WriteHeader(CFileWriter* pcFileWriter);
 	bool	WriteHeader(CFileWriter* pcFileWriter, Count uiFileElementSize);
-	bool	ReadAllocatorAndHeader(CFileReader* pcFileReader);
-	bool	ReadAllocatorAndHeader(CFileReader* pcFileReader, Count uiFileElementSize, Count uiElementSize);
-	bool	ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc);
-	bool	ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc, Count uiFileElementSize, Count uiElementSize);
+	bool	ReadAllocatorAndHeader(CFileReader* pcFileReader, Count* puiNumElements);
+	bool	ReadAllocatorAndHeader(CFileReader* pcFileReader, Count uiFileElementSize, Count uiElementSize, Count* puiNumElements);
+	bool	ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc, Count* puiNumElements);
+	bool	ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc, Count uiFileElementSize, Count uiElementSize, Count* puiNumElements);
+	bool	ReadElements(CFileReader* pcFileReader, Count uiNumElements);
 
 protected:
 	bool	BinarySearch(void* pvData, Count iLeft, Count iRight, DataCompare fCompare, Count* piIndex);

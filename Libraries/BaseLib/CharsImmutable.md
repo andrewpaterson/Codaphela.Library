@@ -205,9 +205,9 @@ type with it.
 
 ### [`CCharsImmutable::ReadString`]
 
-Reads into the string what WriteString wrote.  The string must not be initialised.  It reads the length; if that
-is more than [`MAX_EMBEDDED_CHARS`] it reads the mallocator and allocates the text from it (InitLength), and
-otherwise it initialises the string empty and reads into the object.  Then it reads the characters and the zero.
+Reads into the string what WriteString wrote.  The string must not be initialised.  It reads the length and, if that
+is more than [`MAX_EMBEDDED_CHARS`], the mallocator.  Then it reads the characters and the zero into an array that
+grows as they are read, since the length may be a damaged file's, and initialises the string with them.
 
 It decides from the length whether a mallocator follows, where WriteString decides from how the text is held.  The
 two agree for every string the Init functions made.  For a short one made by InitLength they don't: a three

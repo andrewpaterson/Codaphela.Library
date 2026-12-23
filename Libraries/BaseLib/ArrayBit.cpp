@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include "ArrayElementNotFound.h"
+#include "ArrayBlock.h"
 #include "IntegerHelper.h"
 #include "GlobalMemory.h"
 #include "ArrayBit.h"
@@ -238,6 +239,8 @@ bool CArrayBit::Read(CFileReader* pcFileReader)
 	//Do not call .Init() before Read().
 
 	lsize			iNumBits;
+	lsize			uiRead;
+	lsize			uiNum;
 	CMallocator*	pcMalloc;
 
 	pcMalloc = ReadMallocator(pcFileReader);
@@ -254,19 +257,29 @@ bool CArrayBit::Read(CFileReader* pcFileReader)
 		return false;
 	}
 
-	GrowBy(iNumBits);
-	if (GetData() == NULL)
+	//The array grows as it is read, to no more than twice what has been: the count may be damaged.
+	for (uiRead = 0; uiRead < iNumBits; uiRead += uiNum)
 	{
-		miNumBits = 0;
-		Kill();
-		return false;
-	}
+		uiNum = (uiRead > ARRAY_READ_BYTES * 8) ? uiRead : ARRAY_READ_BYTES * 8;
+		if (uiNum > iNumBits - uiRead)
+		{
+			uiNum = iNumBits - uiRead;
+		}
 
-	//An array that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
-	if (!pcFileReader->ReadBits(GetData(), ByteSize(iNumBits)))
-	{
-		Kill();
-		return false;
+		GrowBy(uiNum);
+		if (GetData() == NULL)
+		{
+			miNumBits = 0;
+			Kill();
+			return false;
+		}
+
+		//An array that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
+		if (!pcFileReader->ReadBits((uint8*)GetData() + uiRead / 8, ByteSize(uiNum)))
+		{
+			Kill();
+			return false;
+		}
 	}
 	return true;
 }

@@ -711,10 +711,10 @@ element's layout.
 
 ### [`CArrayBlockBase::Read`]
 
-Reads an array that Write wrote: finds the allocator named, reads the header, allocates the elements and reads
-their bytes into them.  It initialises the array itself and must not follow an Init, whose allocator and element
-size it would replace.  Read(pcFileReader) takes the file's element size, whatever type the array is used as (see the
-class).  When it fails, the array holds nothing and needn't be killed.
+Reads an array that Write wrote: finds the allocator named, reads the header and then the elements (ReadElements).  It
+initialises the array itself and must not follow an Init, whose allocator and element size it would replace.
+Read(pcFileReader) takes the file's element size, whatever type the array is used as (see the class).  When it fails,
+the array holds nothing and needn't be killed.
 
 - `uiElementSize`: the element size the file must have; the policy's Max accepts any.
 - Returns: false if the allocator isn't known, the file's element size is 0 or isn't uiElementSize, a read failed or
@@ -738,28 +738,37 @@ same in 32 and 64 bit builds.
 
 ### [`CArrayBlockBase::ReadAllocatorAndHeader`]
 
-Reads an allocator's name and finds the allocator ([`ReadMallocator`]), then reads the header with it
-(ReadHeader), which leaves the array allocated but its elements not yet read.  ReadAllocatorAndHeader(pcFileReader)
-takes the file's element size.
+Reads an allocator's name and finds the allocator ([`ReadMallocator`]), then reads the header with it (ReadHeader),
+which leaves the array initialised and empty.  ReadAllocatorAndHeader(pcFileReader, puiNumElements) takes the file's
+element size.
 
 - `uiFileElementSize`: the element size the file must have, as ReadHeader takes it.
 - `uiElementSize`: the element size in memory, as ReadHeader takes it.
+- `puiNumElements`: is set to how many elements the file says follow.
 - Returns: false if the allocator isn't known or the header couldn't be read.
 
 ### [`CArrayBlockBase::ReadHeader`]
 
-Reads a header and initialises the array from it with the allocator pcMalloc: the header's chunk size, an element
-size, no block, and then, if the header's count isn't 0, a block for that many elements, whose bytes the caller
-reads next.
+Reads a header and initialises the array, with the allocator pcMalloc and an element size, but with no elements.  It
+hands back the header's count, for the caller to read that many, and takes no memory for them, since the count of a
+damaged file can be any number.  The header's chunk size isn't used.
 
-ReadHeader(pcFileReader, pcMalloc) takes the element size from the file.  The four-argument form checks it: the
-file's element size must be uiFileElementSize, and the array's elements are uiElementSize bytes in memory.
-[`CMapBlock`] and [`CSetBlock`] read pointers this way, 4 bytes in the file and a pointer's size in memory.
+ReadHeader(pcFileReader, pcMalloc, puiNumElements) takes the element size from the file.  The five-argument form
+checks it: the file's element size must be uiFileElementSize, and the array's elements are uiElementSize bytes in
+memory.
 
 - `uiFileElementSize`: the element size the file must have; the policy's Max accepts any.
 - `uiElementSize`: the element size in memory; the policy's Max takes the file's.
-- Returns: false if the header couldn't be read, its element size isn't the one asked for, the size in memory is 0,
-  or the elements couldn't be allocated, their bytes not fitting in a count among the reasons.
+- `puiNumElements`: is set to how many elements the file says follow.
+- Returns: false if the header couldn't be read, its element size isn't the one asked for, or the size in memory is 0.
+
+### [`CArrayBlockBase::ReadElements`]
+
+Reads uiNumElements elements' bytes from the file and adds them at the end.  The count may be a damaged file's, so the
+array grows as they are read: first by [`ARRAY_READ_BYTES`] and then by no more than it already holds.  Read,
+[`CChars::ReadChars`] and [`CCharsImmutable::ReadString`] call it.
+
+- Returns: false if they couldn't all be read or the array couldn't grow, when it holds the elements it held before.
 
 ### [`CArrayBlockBase::BinarySearch`]
 

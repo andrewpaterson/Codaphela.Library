@@ -369,12 +369,15 @@ bool CMeshSkin::Load(CObjectReader* pcFile)
 
 	ReturnOnFalse(CMeshDetail::Load(pcFile));
 
-	ReturnOnFalse(mcSkinVerts.ReadAllocatorAndHeader(pcFile));
+	ReturnOnFalse(mcSkinVerts.ReadAllocatorAndHeader(pcFile, &uiNumElements));
 
-	uiNumElements = mcSkinVerts.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
-		psSkinVert = mcSkinVerts.Get(i);
+		psSkinVert = mcSkinVerts.Add();
+		if (psSkinVert == NULL)
+		{
+			return false;
+		}
 		ReturnOnFalse(psSkinVert->Load(pcFile));
 	}
 

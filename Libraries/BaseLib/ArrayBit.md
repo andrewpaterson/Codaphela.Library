@@ -150,8 +150,9 @@ a set bit means a slot in use.
 
 Reads an array that Write wrote.  It initialises the array itself, with the mallocator the file names
 ([`ReadMallocator`]), so it is called on one that isn't initialised: called on one that holds a block, it loses the
-block.  It then reads the number of bits ([`CFileReader::ReadSize`], four bytes), grows to it and reads the bits'
-bytes over the array's.
+block.  It then reads the number of bits ([`CFileReader::ReadSize`], four bytes) and the bits' bytes, growing as they
+are read ([`ARRAY_READ_BYTES`] at first, then by no more than it already holds), as the number may be a damaged
+file's.
 
 A number of bits so large that ByteSize would wrap round to 0, or that the mallocator can't give the bytes for, fails.
 When Read fails, the array holds nothing and needn't be killed.

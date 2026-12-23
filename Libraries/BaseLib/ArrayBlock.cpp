@@ -1918,9 +1918,9 @@ bool CArrayBlockBase<SIZE>::Write(CFileWriter* pcFileWriter)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>
-bool CArrayBlockBase<SIZE>::ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc)
+bool CArrayBlockBase<SIZE>::ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc, Count* puiNumElements)
 {
-	return ReadHeader(pcFileReader, pcMalloc, SIZE::Max, SIZE::Max);
+	return ReadHeader(pcFileReader, pcMalloc, SIZE::Max, SIZE::Max, puiNumElements);
 }
 
 
@@ -1931,7 +1931,7 @@ bool CArrayBlockBase<SIZE>::ReadHeader(CFileReader* pcFileReader, CMallocator* p
 //The element size in the file must be uiFileElementSize, MAX_SIZE for any, and the elements are uiElementSize in memory,
 //MAX_SIZE for the size in the file.
 template<class SIZE>
-bool CArrayBlockBase<SIZE>::ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc, Count uiFileElementSize, Count uiElementSize)
+bool CArrayBlockBase<SIZE>::ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc, Count uiFileElementSize, Count uiElementSize, Count* puiNumElements)
 {
 	SArrayHeaderBase<SIZE>	sHeader;
 
@@ -1953,18 +1953,9 @@ bool CArrayBlockBase<SIZE>::ReadHeader(CFileReader* pcFileReader, CMallocator* p
 		return false;
 	}
 
-	miChunkSize = sHeader.miChunkSize;
-	miElementSize = uiElementSize;
-	miNumElements = 0;
-	miUsedElements = 0;
-	mpvArray = NULL;
-	CMalloc::Init(pcMalloc);
-
-	if (sHeader.miUsedElements != 0)
-	{
-		SetUsedElements(sHeader.miUsedElements);
-		return mpvArray != NULL;
-	}
+	//The count and the chunk size are the file's, and may be damaged: no memory is taken for either.
+	Init(pcMalloc, uiElementSize);
+	*puiNumElements = sHeader.miUsedElements;
 	return true;
 }
 
@@ -1974,9 +1965,9 @@ bool CArrayBlockBase<SIZE>::ReadHeader(CFileReader* pcFileReader, CMallocator* p
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>
-bool CArrayBlockBase<SIZE>::ReadAllocatorAndHeader(CFileReader* pcFileReader)
+bool CArrayBlockBase<SIZE>::ReadAllocatorAndHeader(CFileReader* pcFileReader, Count* puiNumElements)
 {
-	return ReadAllocatorAndHeader(pcFileReader, SIZE::Max, SIZE::Max);
+	return ReadAllocatorAndHeader(pcFileReader, SIZE::Max, SIZE::Max, puiNumElements);
 }
 
 
@@ -1986,9 +1977,8 @@ bool CArrayBlockBase<SIZE>::ReadAllocatorAndHeader(CFileReader* pcFileReader)
 //////////////////////////////////////////////////////////////////////////
 //The element sizes as ReadHeader takes them.
 template<class SIZE>
-bool CArrayBlockBase<SIZE>::ReadAllocatorAndHeader(CFileReader* pcFileReader, Count uiFileElementSize, Count uiElementSize)
+bool CArrayBlockBase<SIZE>::ReadAllocatorAndHeader(CFileReader* pcFileReader, Count uiFileElementSize, Count uiElementSize, Count* puiNumElements)
 {
-	bool			bResult;
 	CMallocator*	pcMalloc;
 
 	pcMalloc = ReadMallocator(pcFileReader);
@@ -1997,10 +1987,44 @@ bool CArrayBlockBase<SIZE>::ReadAllocatorAndHeader(CFileReader* pcFileReader, Co
 		return false;
 	}
 
-	bResult = ReadHeader(pcFileReader, pcMalloc, uiFileElementSize, uiElementSize);
-	if (!bResult)
+	return ReadHeader(pcFileReader, pcMalloc, uiFileElementSize, uiElementSize, puiNumElements);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The count is a file's, and may be damaged: the array grows as they are
+// read, to no more than twice what has been.  Not all of them read, the
+// array is as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class SIZE>
+bool CArrayBlockBase<SIZE>::ReadElements(CFileReader* pcFileReader, Count uiNumElements)
+{
+	Count	uiOldNum;
+	Count	uiFirst;
+	Count	uiNum;
+
+	uiOldNum = miUsedElements;
+	while (uiNumElements != 0)
 	{
-		return false;
+		uiNum = ARRAY_READ_BYTES / miElementSize + 1;
+		if (uiNum < miUsedElements)
+		{
+			uiNum = miUsedElements;
+		}
+		if (uiNum > uiNumElements)
+		{
+			uiNum = uiNumElements;
+		}
+
+		uiFirst = AddNum(uiNum);
+		if ((uiFirst == SIZE::NotFound) || !pcFileReader->ReadData(Get(uiFirst), (lsize)uiNum * miElementSize))
+		{
+			SetUsedElements(uiOldNum);
+			return false;
+		}
+		uiNumElements -= uiNum;
 	}
 	return true;
 }
@@ -2027,22 +2051,18 @@ bool CArrayBlockBase<SIZE>::Read(CFileReader* pcFileReader, Count uiElementSize)
 {
 	//Do not call .Init() before Read().
 
-	bool			bResult;
+	Count	uiNumElements;
 
-	bResult = ReadAllocatorAndHeader(pcFileReader, uiElementSize, uiElementSize);
-	if (!bResult)
+	if (!ReadAllocatorAndHeader(pcFileReader, uiElementSize, uiElementSize, &uiNumElements))
 	{
 		return false;
 	}
 
-	if (miUsedElements != 0)
+	if (!ReadElements(pcFileReader, uiNumElements))
 	{
-		if (!pcFileReader->ReadData(mpvArray, ByteSize()))
-		{
-			//An array that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
-			Kill();
-			return false;
-		}
+		//An array that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
+		Kill();
+		return false;
 	}
 	return true;
 }

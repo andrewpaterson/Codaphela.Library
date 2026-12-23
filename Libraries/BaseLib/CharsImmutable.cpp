@@ -679,10 +679,12 @@ bool CCharsImmutable::ReadString(CFileReader* pcReader)
 	size			uiLength;
 	bool			bResult;
 	CMallocator*	pcMalloc;
+	CArrayChar		acText;
 
 	bResult = pcReader->ReadStringLength(&uiLength);
 	ReturnOnFalse(bResult);
 
+	pcMalloc = &gcSystemAllocator;
 	if (uiLength > MAX_EMBEDDED_CHARS)
 	{
 		pcMalloc = ReadMallocator(pcReader);
@@ -690,23 +692,20 @@ bool CCharsImmutable::ReadString(CFileReader* pcReader)
 		{
 			return false;
 		}
-		InitLength(uiLength - 1, pcMalloc);
-		if (Text() == NULL)
-		{
-			Init();
-			return false;
-		}
-	}
-	else
-	{
-		Init();
 	}
 
-	//The length counts the zero at the text's end, which must be there.
-	bResult = (uiLength != 0) && pcReader->ReadStringChars(Text(), uiLength) && (Text()[uiLength - 1] == '\0');
+	//The length is the file's, and counts the zero at the text's end, which must be there.
+	acText.Init();
+	bResult = (uiLength != 0) && acText.ReadElements(pcReader, uiLength) && (*acText.Tail() == '\0');
+	if (bResult)
+	{
+		Init(acText.GetData(), uiLength - 1, pcMalloc);
+		bResult = Text() != NULL;
+	}
+	acText.Kill();
 	if (!bResult)
 	{
-		Kill();
+		Init();
 	}
 	return bResult;
 }
