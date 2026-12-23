@@ -2,7 +2,7 @@
 #include "Define.h"
 
 
-//The comments and names in this class are weird because it began life as a CSV file row.
+//A fixed number of elements of any size packed into one block, read by index.
 template <class M>
 class CListTemplateMinimal
 {

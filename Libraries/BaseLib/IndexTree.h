@@ -19,6 +19,7 @@
 #define INDEX_TREE_ITERATOR_KEY_SIZE	16
 
 
+//The base of the index trees: a trie's settings, key order and node sizes.
 class CIndexTree
 {
 friend class CIndexTreeDataOrderer;

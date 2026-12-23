@@ -37,6 +37,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define ARRAY_EMBEDDED_SIZE_UNUSED		0xFF
 
 
+//Up to I elements held inside the object, and an array past that.
 template<class M, int8 I>
 class CArrayTemplateEmbedded : protected CPostMalloc<M>
 {

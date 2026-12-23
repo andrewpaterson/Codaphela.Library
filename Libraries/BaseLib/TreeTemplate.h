@@ -31,8 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define MAX_TREE_DEPTH	1024
 
 
-//NEVER use this tree.
-//Fix the trees that currently DO to use this one.
+//A CTreeTemplate node's links: its first child, next sibling and parent.
 struct STNode
 {
 	STNode*		psUp;
@@ -41,6 +40,7 @@ struct STNode
 };
 
 
+//A tree of parents and children, each node an M: never use this tree.
 template<class M>
 class CTreeTemplate : public CMalloc, protected CPostMalloc<M>
 {

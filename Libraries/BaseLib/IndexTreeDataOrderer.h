@@ -7,6 +7,7 @@
 
 
 class CIndexTreeNode;
+//Where a walk of a CIndexTreeDataOrderer's list is.
 struct SDataOrderIterator
 {
 	CIndexTreeDataNode* pcNode;
@@ -14,8 +15,7 @@ struct SDataOrderIterator
 
 
 class CIndexTree;
-//An order kept over an index tree's data (the order it was put in, or used in), told of each put, get and
-//remove, for a walk in that order or an eviction by it.
+//An order kept over an index tree's data, for a walk or an eviction by it.
 class CIndexTreeDataOrderer : public CConstructable, public CKillable
 {
 protected:

@@ -10,6 +10,7 @@
 #define INDEX_TREE_RECURSOR_KEY_CHUNK_SIZE	64
 
 
+//The node a recursive walk of an index tree is at, and the key down to it.
 class CIndexTreeRecursor : public CIndexTreeNodeDebug
 {
 protected:

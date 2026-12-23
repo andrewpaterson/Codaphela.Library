@@ -35,6 +35,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define DENSE_NODE_RIGHT_ELEMENT	0x80000000
 
 
+//A node of a dense array's tree: two children and the left one's element count.
 struct SDenseNode
 {
 	uint32			iFlags;
@@ -55,6 +56,7 @@ struct SDenseNode
 };
 
 
+//An array kept as a tree, so an insert moves no element; only its test uses it.
 template<class M>
 class __CArrayDenseTemplate
 {
@@ -106,6 +108,7 @@ protected:
 };
 
 
+//A __CArrayDenseTemplate whose elements are the size of M.
 template<class M>
 class CArrayDenseTemplate : public __CArrayDenseTemplate<M>
 {

@@ -10,6 +10,7 @@
 #include "IndexTree.h"
 
 
+//Where a walk of a CIndexTreeMemory is, as a pointer to its node.
 struct SIndexTreeMemoryUnsafeIterator
 {
 	CIndexTreeNodeMemory*	pcNode;
@@ -17,6 +18,7 @@ struct SIndexTreeMemoryUnsafeIterator
 };
 
 
+//Where a walk of a CIndexTreeMemory is, as the last key it gave.
 struct SIndexTreeMemoryIterator
 {
 	CArrayTemplateEmbedded<uint8, INDEX_TREE_ITERATOR_KEY_SIZE>	acKey;
@@ -29,6 +31,7 @@ struct SIndexTreeMemoryIterator
 };
 
 
+//A key's sizes and a pointer, given to the callback that writes or reads data.
 struct SIndexIOElement
 {
 	size	iKeySize;
@@ -39,6 +42,7 @@ struct SIndexIOElement
 };
 
 
+//Says how many bytes a CIndexTreeMemory key's data takes in a file.
 class CIndexTreeDataSize
 {
 public:
@@ -46,8 +50,7 @@ public:
 };
 
 
-//A trie in memory, a node for each byte of a key: for the longest key that starts a text, and keys that share
-//long beginnings (Collection Choice).
+//A trie in memory, a node for each byte of a key: for prefix look-ups only.
 class CIndexTreeMemory : public CIndexTree, public CDataIO, public CIndexTreeDataSize
 {
 friend class CIndexTreeWriter;

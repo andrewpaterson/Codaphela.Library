@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplatePrimitive.h"
 
 
+//A CArrayTemplateEmbedded of numbers: added, found and sorted by value.
 template<class M, int8 I>
 class CArrayTemplateEmbeddedPrimitive : public CArrayTemplateEmbedded<M, I>
 {

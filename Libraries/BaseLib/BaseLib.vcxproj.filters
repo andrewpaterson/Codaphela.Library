@@ -3266,6 +3266,54 @@
     <None Include="AbstractFile.md">
       <Filter>Source\File\Chains</Filter>
     </None>
+    <None Include="ArrayBit.md">
+      <Filter>Source\Data\Array\Bit</Filter>
+    </None>
+    <None Include="ArrayBlock.md">
+      <Filter>Source\Data\Array\Basic</Filter>
+    </None>
+    <None Include="ArrayChars.md">
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
+    </None>
+    <None Include="ArrayDenseTemplate.md">
+      <Filter>Source\Data\Array\Tree</Filter>
+    </None>
+    <None Include="ArrayInt.md">
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
+    </None>
+    <None Include="ArrayInt64.md">
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
+    </None>
+    <None Include="ArrayIntAndPointer.md">
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
+    </None>
+    <None Include="ArrayNameIntAndPointer.md">
+      <Filter>Source\Data\Array\Basic\Typed</Filter>
+    </None>
+    <None Include="ArraySize.md">
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
+    </None>
+    <None Include="ArraySparseTemplate.md">
+      <Filter>Source\Data\Array\Tree</Filter>
+    </None>
+    <None Include="ArrayTemplateEmbedded.md">
+      <Filter>Source\Data\Array\Embedded</Filter>
+    </None>
+    <None Include="ArrayTemplateEmbeddedPrimitive.md">
+      <Filter>Source\Data\Array\Embedded</Filter>
+    </None>
+    <None Include="ArrayTemplatePrimitive.md">
+      <Filter>Source\Data\Array\Primitive</Filter>
+    </None>
+    <None Include="ArrayTemplatePtr.md">
+      <Filter>Source\Data\Array\Basic</Filter>
+    </None>
+    <None Include="ArrayUint32.md">
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
+    </None>
+    <None Include="ArrayUint8.md">
+      <Filter>Source\Data\Array\Primitive\Typed</Filter>
+    </None>
     <None Include="BankMallocator.md">
       <Filter>Source\Memory\Mallocator</Filter>
     </None>
@@ -3515,8 +3563,14 @@
     <None Include="IndexedMap.md">
       <Filter>Source\File\Indexed</Filter>
     </None>
+    <None Include="IndexTree.md">
+      <Filter>Source\Data\Index</Filter>
+    </None>
     <None Include="IndexTreeChildNode.md">
       <Filter>Source\File\Indexed\Index</Filter>
+    </None>
+    <None Include="IndexTreeDataOrderer.md">
+      <Filter>Source\Data\Index\DataOrder</Filter>
     </None>
     <None Include="IndexTreeEvictedList.md">
       <Filter>Source\File\Indexed\Index\Evicting</Filter>
@@ -3572,11 +3626,23 @@
     <None Include="IndexTreeHelper.md">
       <Filter>Source\File\Indexed\Index</Filter>
     </None>
+    <None Include="IndexTreeMemory.md">
+      <Filter>Source\Data\Index</Filter>
+    </None>
+    <None Include="IndexTreeNode.md">
+      <Filter>Source\Data\Index\Node</Filter>
+    </None>
     <None Include="IndexTreeNodeFile.md">
       <Filter>Source\File\Indexed\Index</Filter>
     </None>
+    <None Include="IndexTreeRecursor.md">
+      <Filter>Source\Data\Index\Iterator</Filter>
+    </None>
     <None Include="IntelHex.md">
       <Filter>Source\File\Text</Filter>
+    </None>
+    <None Include="ListTemplateMinimal.md">
+      <Filter>Source\Data\List\Minimal</Filter>
     </None>
     <None Include="LocalMallocator.md">
       <Filter>Source\Memory\Allocator\Local</Filter>
@@ -3704,6 +3770,9 @@
     <None Include="PropertiesFile.md">
       <Filter>Source\File\Properties</Filter>
     </None>
+    <None Include="QueueTemplate.md">
+      <Filter>Source\Data\Array\Basic</Filter>
+    </None>
     <None Include="RecentFiles.md">
       <Filter>Source\File\XML</Filter>
     </None>
@@ -3715,6 +3784,9 @@
     </None>
     <None Include="ScratchPadAllocator.md">
       <Filter>Source\Memory\ScratchPad</Filter>
+    </None>
+    <None Include="SetNode.md">
+      <Filter>Source\Data\Set</Filter>
     </None>
     <None Include="SharedLibrary.md">
       <Filter>Source\SharedLibrary</Filter>
@@ -3758,6 +3830,9 @@
     <None Include="TrackingAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
     </None>
+    <None Include="TreeTemplate.md">
+      <Filter>Source\Data\Tree</Filter>
+    </None>
     <None Include="TrueMallocator.md">
       <Filter>Source\Memory\Mallocator</Filter>
     </None>
@@ -3766,6 +3841,9 @@
     </None>
     <None Include="UndoStack.md">
       <Filter>Source\Undo</Filter>
+    </None>
+    <None Include="UnionFind.md">
+      <Filter>Source\Data\Set</Filter>
     </None>
     <None Include="ValueIndexedDataConfig.md">
       <Filter>Source\File\Indexed\Config</Filter>

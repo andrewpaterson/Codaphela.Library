@@ -29,10 +29,8 @@ class CIndexTreeDataNode;
 #define INDEX_TREE_NODE_MAGIC	0x5A37
 
 
-//sizeof(CIndexTreeNode) is 16 bytes but only 14 bytes are used.
-//You could reduce that size by removing mpcIndexTree (from all nodes except the root node).  Use INDEX_TREE_NODE_FLAG_ROOT_NODE to determine root node.
-//You could reduce that size by removing muiMagic.
 class CIndexTree;
+//The head of an index tree's node: its tree, parent, slot range and flags.
 class CIndexTreeNode
 {
 protected:

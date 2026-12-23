@@ -45,9 +45,7 @@ int ComparePrimitive(const void* pv1, const void* pv2)
 }
 
 
-//CArrayTemplatePrimitive<M> (an array of numbers counted in size, a CArrayTemplate<M>) and
-//CArrayLargeTemplatePrimitive<M> (counted in lsize, a CArrayLargeTemplate<M>) are this, written once: TEMPLATE is the
-//class each derives from.
+//An array of numbers, which it adds, finds, sorts and compares by value.
 template<class M, class TEMPLATE>
 class CArrayTemplatePrimitiveBase : public TEMPLATE
 {
@@ -672,8 +670,9 @@ void CArrayTemplatePrimitiveBase<M, TEMPLATE>::AddList(M iStop, ...)
 }
 
 
-//The names the arrays are known by: a CArrayTemplatePrimitive<M> is a CArrayTemplate<M>.
+//An array of numbers counted in size: a CArrayTemplate with members by value.
 template<class M> class CArrayTemplatePrimitive : public CArrayTemplatePrimitiveBase<M, CArrayTemplate<M> > {};
+//An array of numbers counted in lsize, to pass 64KB where size is 16 bits.
 template<class M> class CArrayLargeTemplatePrimitive : public CArrayTemplatePrimitiveBase<M, CArrayLargeTemplate<M> > {};
 
 

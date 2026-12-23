@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Chars.h"
 
 
+//A node of a sparse array's tree: an index, with its element just after it.
 struct SSparseNode
 {
 	size				iIndex;
@@ -43,6 +44,7 @@ struct SSparseNode
 };
 
 
+//Elements found by index, kept as a search tree: only set indexes take memory.
 template<class M>
 class __CArraySparseTemplate
 {
@@ -72,6 +74,7 @@ private:
 };
 
 
+//A __CArraySparseTemplate whose elements are the size of M.
 template<class M>
 class CArraySparseTemplate : public __CArraySparseTemplate<M>
 {

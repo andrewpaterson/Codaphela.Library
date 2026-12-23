@@ -23,10 +23,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ArrayBlock.h"
 
 
-//Elements 0 to NumElements() - 1 in sets: each starts in one of its own (Add), Join puts two elements' sets together,
-//and Find gives the root of an element's set, the same element for every element in it.  Join makes the lower root the
-//other's parent, so a set's root is its lowest element; JoinToFirst keeps the first element's root instead.  Find halves the path it walks, so a long chain of joins is
-//walked quickly the next time.  Counted in size (CUnionFind) or lsize (CUnionFindLarge).
+//Elements in disjoint sets: Join merges two sets, Find gives a set's root.
 template<class SIZE>
 class CUnionFindBase
 {
@@ -60,8 +57,9 @@ extern template class CUnionFindBase<SArrayNaturalSize>;
 extern template class CUnionFindBase<SArrayLargeSize>;
 
 
-//Classes, not typedefs, so that they can be declared ahead.
+//A union-find whose elements are counted in size.
 class CUnionFind : public CUnionFindBase<SArrayNaturalSize> {};
+//A union-find whose elements are counted in lsize, for more than size counts.
 class CUnionFindLarge : public CUnionFindBase<SArrayLargeSize> {};
 
 

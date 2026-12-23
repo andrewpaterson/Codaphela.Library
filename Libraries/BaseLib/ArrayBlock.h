@@ -15,10 +15,7 @@
 #define ARRAY_FILE_POINTER_SIZE	4
 
 
-//What an array counted in size (natural) and one counted in lsize (large) differ in, given to the array templates as
-//their SIZE.  A natural array on the W65C816 holds at most MAX_SIZE bytes, so it moves them with memcpy and the
-//others (size is size_t there); a large one with the 32 suffixed ones.  Where size is 16 bits (SIZE_16) a natural array that would need more than MAX_SIZE bytes fails as if out of
-//memory (CheckSize).
+//The size policy of the arrays counted in size.
 struct SArrayNaturalSize
 {
 	typedef size		Count;
@@ -39,6 +36,7 @@ struct SArrayNaturalSize
 };
 
 
+//The size policy of the arrays counted in lsize, which can pass 64KB.
 struct SArrayLargeSize
 {
 	typedef lsize		Count;
@@ -56,7 +54,7 @@ struct SArrayLargeSize
 };
 
 
-//A natural array's header is SArrayTemplateHeader, a large array's SArrayLargeTemplateHeader.
+//An array's element size, element count and chunk size, as a file keeps them.
 template<class SIZE>
 struct SArrayHeaderBase
 {
@@ -70,17 +68,8 @@ struct SArrayHeaderBase
 	bool	Read(CFileReader* pcFileReader);
 };
 
-//Elements in an array are always of the same size.  Array elements are indexed from the start of the array.
-//A pointer to an array element may become invalid if another element has been since added to or removed from the array.
-//Elements in an array should be looked up by index unless it is known that the array is (temporarily) immutable.
-
-//For constant element pointers take a look at CListBlock.
-
-//For variable sized elements take a look at CListVariable.
-
-//CArrayBlock (counted in size) and CArrayLargeBlock (counted in lsize) are this, written once for either size policy
-//(SArrayNaturalSize or SArrayLargeSize).
 class CRandom;
+//An array of elements of one size, kept in order in one block of memory.
 template<class SIZE>
 class CArrayBlockBase : public CMalloc, protected SArrayHeaderBase<SIZE>
 {
@@ -234,11 +223,14 @@ extern template class CArrayBlockBase<SArrayNaturalSize>;
 extern template class CArrayBlockBase<SArrayLargeSize>;
 
 
-//The names the arrays are known by.  They are classes, not typedefs, so they can be declared ahead.
+//The header of an array counted in size.
 struct SArrayTemplateHeader : public SArrayHeaderBase<SArrayNaturalSize> {};
+//The header of an array counted in lsize.
 struct SArrayLargeTemplateHeader : public SArrayHeaderBase<SArrayLargeSize> {};
+//An untyped array counted in size: at most 64KB where size is 16 bits.
 //Design page: Docs/libraries/baselib/collections.md
 class CArrayBlock : public CArrayBlockBase<SArrayNaturalSize> {};
+//An untyped array counted in lsize, to pass 64KB where size is 16 bits.
 class CArrayLargeBlock : public CArrayBlockBase<SArrayLargeSize> {};
 
 

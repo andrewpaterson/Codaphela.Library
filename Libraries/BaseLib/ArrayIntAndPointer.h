@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "IntAndPointer.h"
 
 
+//An array of pointers, each kept with a number of its user's choosing.
 class CArrayIntAndPointer : public CArrayTemplate<SIntAndPointer>
 {
 public:

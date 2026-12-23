@@ -5,6 +5,7 @@
 
 
 class CSetBlock;
+//The header of a CSetBlock node: its element's size and compare function.
 struct SSNode
 {
 	size			iDataSize;
