@@ -50,6 +50,7 @@ typedef CArrayLargeTemplate<CMeshPolygon> CArrayMeshPolygon;
 //
 //It's a detail of a mesh, which only builds its polygons when it's in use, as that needs the mesh's connectivity for every face added:
 //a CMeshEditor turns it on.  A face added to the mesh directly is in no polygon (-1).
+class CMeshFace;
 class CMeshEdgeVisibility;
 class CMeshConnectivity;
 class CMeshNormals;
