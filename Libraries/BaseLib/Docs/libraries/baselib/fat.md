@@ -195,7 +195,27 @@ is killed afterwards, which unlocks its sectors.
 **Dates.**  An entry's create, modify and access dates are set from the host's clock, in local time
 ([`FatEncodeDateTime`]).  FAT's dates go from 1980 to 2107: a time before 1980, as a machine with no clock has, is
 written as 1 January 1980, and one after 2107 as the last second FAT can hold.  An entry's dates are decoded only
-when asked for ([`FatDecodeDateTime`]), as the HCP65's processors are slow at it.
+when asked for ([`FatDecodeDateTime`]), as the HCP65's processors are slow at it.  [`FatSetCreateDateTime`] and
+[`FatSetModifyDateTime`] put the time now into a raw entry, date and time from one reading of the clock.
+
+### The name functions
+
+[`FatFilenameHelper.h`] has the functions [`CFatVolume`] works on names and paths with.  A raw short name is the 11
+bytes an entry holds, padded with spaces and with no full stop: `SONG    MOD`.
+
+| Function | Does |
+|---|---|
+| [`IsIllegalFilename`], [`IsIllegalFilenameCharacter`] | Say whether a name, or one character, is refused. |
+| [`GetFatShortNameForEntry`] | Makes a raw short name from a name.  A name that needs long name entries gets its first characters without spaces and full stops, and [`FAT_LFN_GENERATED`] is returned.  Told that long names are off, it returns [`FAT_INVALID_FILENAME`] for such a name. |
+| [`GenerateShortNameWithSuffix`] | Writes `~` and a number over the end of a raw short name's first eight characters: 12 makes `LONGNAMETXT` into `LONGN~12TXT`. |
+| [`GetFatLongNameForEntry`] | Widens a name's bytes to 16 bits. |
+| [`CopyLongFilenameIntoString`] | Narrows a long name back into a `char` buffer.  It copies nothing if the buffer holds an empty text already. |
+| [`ConvertFATShortInternalNameInto8Dot3Format`] | Writes a raw short name as text: `SONG.MOD`. |
+| [`ConstructFatLongFileNameFromShortName`] | The same in 16 bit characters, with the name, the extension or both in lower case if asked. |
+| [`CompareFatShortName`], [`CompareFatLongName`] | Say whether two raw short names are the same bytes, and whether two long names are the same whatever the case.  Both are true for a match, and neither gives an order. |
+| [`MatchesFatFileName`] | Compares one part of a path with an entry's long and short names. |
+| [`StepPathOverSlash`], [`StepPathToSlash`] | Step past a backslash if there is one, and back to the last backslash before a place.  The second has no limit, so its path must have a backslash. |
+| [`ParsePathAndFilename`] | Splits a path at its last backslash: `\dir\f.txt` into `\dir` and `f.txt`. |
 
 ## Files
 
@@ -298,9 +318,23 @@ Only the sectors a function needs are read, and only those it changes are writte
 
 ## Printing a volume
 
-[`FatDebug.h`] has functions that print what a volume holds into a [`CChars`], for tests and for looking at a card:
-the boot sector's fields, a directory's entries with or without their times, every file name on the volume, and the
-FAT's entries.
+[`FatDebug.h`] has functions that show what a volume holds, for tests and for looking at a card.  The Print ones
+append to a [`CChars`].  A Dump one prints the same to the console.
+
+| Print | Dump | Shows |
+|---|---|---|
+| [`PrintRootDirectoryEntries`] | [`DumpRootDirectoryEntries`] | Each entry of the root directory: a short name's with its cluster, size and attributes, and its times if asked; a long name's in its parts. |
+| [`PrintRootFatFilenames`] | [`DumpRootFatFilenames`] | The paths of the root directory's files. |
+| [`PrintAllFatFilenames`] | [`DumpAllFatFilenames`] | The paths of every file on the volume. |
+| [`PrintFatFilenames`] | | The paths of every file under a directory. |
+| [`PrintFatDirectories`] | | The paths of every directory under a directory, each after those inside it. |
+| [`PrintFATClusters`] | | The FAT's entries for a range of clusters, 16 to a line, under a heading for each sector. |
+| [`PrintInterestingFATClusters`] | [`DumpInterestingFATClusters`] | The same for each sector of the FAT whose entries aren't all alike. |
+| [`PrintBiosParameterBlock`] | | Nothing: it isn't written. |
+
+`#!text RecurseFindFatFilenames` and [`RecurseFindFatDirectories`] gather the paths into a [`CArrayChars`], and the
+first can be told how deep to go.  A file is listed only if it has the archive attribute, which [`CFatFile`]
+gives every file it makes.
 
 ## The W65C816's assembly
 
@@ -363,9 +397,12 @@ These are faults.  Each was seen in a test program on a memory drive, in a debug
 - [`CFatVolume::GetLabel`] gives ten of the label's eleven characters.
 - A new name given to [`CFatVolume::Rename`] with no backslash in it loses its first character.
 - A name with a byte of 0x80 or more is refused where `char` is signed.
+- [`PrintBiosParameterBlock`] has an empty body, so it prints nothing.
 
 Read from the code, not tested:
 
+- [`PrintInterestingFATClusters`] never shows the last sector of the FAT.  It prints a sector when it reaches the
+  next.
 - [`CFatVolume::Rename`] copies each path's directory into 256 bytes on the stack, and [`CFatVolume::Delete`]
   into 260, without looking at the path's length.  A longer path writes past them.  A path part of exactly 261
   characters overruns [`CFatVolume::GetFileEntry`]'s buffer by a byte, and a created name of 255 characters

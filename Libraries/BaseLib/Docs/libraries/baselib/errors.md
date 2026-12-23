@@ -56,15 +56,17 @@ recursive because an output can log an error of its own while the logger is writ
 
 [`LogString.h`] turns a value into a string without the caller holding a buffer: [`IntToString`], [`LongToString`],
 [`SizeToString`], [`FloatToString`], [`DoubleToString`], [`PointerToString`], [`BoolToString`], [`CharToString`],
-[`IntToFlags`] and their like.  The integer ones take a base.
+[`IntToFlags`], [`ShortToFlags`] and their like.  The integer ones take a base.  `#!text SIntToString` takes an
+`#!text int`, whatever its size on the target.  [`MethodToString`] makes `(File.cpp:12) Name` from a file, a line and
+a function, leaving out the file's path.
 
 ```text
 gcLogger.Error2(__METHOD__, " Could not read [", IntToString(iCount), "] bytes.", NULL);
 ```
 
 Each call writes into the next of a ring of buffers and returns it: 32 buffers of 512 characters, a ring for each
-thread ([`gaszLogToStringScratchPad`]).  So a string is good for the message being built and no longer.  The
-thirty-third call writes over the first.
+thread ([`gaszLogToStringScratchPad`]), and [`IncrementLogToStringCount`] moves to the next.  So a string is good for
+the message being built and no longer.  The thirty-third call writes over the first.
 
 A W65C816 program's threads keep their rings in bank 0, beside their stacks, where there isn't room for 16 KB each.
 There a ring is 8 buffers of 256 characters.
@@ -105,6 +107,9 @@ parser for an escaped end of line.
 - [`ReturnErrorOnFalse`], [`ReturnFalseOnError`] and their like return a different answer from the one they got.
 - [`BreakOnError`], [`BreakOnFalse`], [`BreakOnTrue`] and [`ContinueOnTrue`] leave or go round a loop.
 
+Three functions work on an answer.  [`Negate(ETristate)`] turns yes to no and no to yes, and keeps an error an error.
+[`Fix(ETristate)`] makes anything that is neither yes nor no an error.  [`NotTrue`] is true for all but a yes.
+
 Several of them keep the answer in one global, [`gTriState`], between testing it and returning it.  It isn't one a
 thread: see Not done.
 
@@ -119,7 +124,8 @@ line, and with none the run ends, on Linux with SIGTRAP):
   an error does.
 - A failed test assert: every `Assert...` of TestLib is a [`Validate`] ([`Validation.h`]), in every build.
 
-The environment variable `BASELIB_BREAK` decides for one run without building again ([`GetBreakSwitch`], read once):
+The environment variable `BASELIB_BREAK` decides for one run without building again.  [`GetBreakSwitch`] reads it
+once, and [`ParseBreakSwitch`] turns its text into an [`EBreakSwitch`]; any text but `0` and `1` counts as not set:
 
 | `BASELIB_BREAK` | The logger | A failed assert |
 |---|---|---|

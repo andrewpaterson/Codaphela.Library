@@ -52,7 +52,16 @@ A Codabase directory holds `Primary` and `Backup`, each with `Index` (the record
 The small one is for a Codabase that holds little, such as a layered connection's tombstones: the 65C64's test heap
 didn't fit two full-sized ones.
 
-A list of [`OIndex`]es is a [`CArrayOIndex`], not a [`CArrayInt64`].
+### An index
+
+An [`OIndex`] ([`IndexedGeneral.h`]) is a signed 64 bit number.  Two values are not records: [`INVALID_O_INDEX`], -1,
+is no index at all, and [`NULL_O_INDEX`], 0, is the null object.  Records are numbered from [`FIRST_O_INDEX`], 1, and
+[`MAX_O_INDEX`] is the largest an index can be.
+
+[`IsValidIndex`] is true for anything but those two, so it is true for -2 as well.  [`IndexToString`] writes an index
+for a message, the two as `-1 (INVALID)` and `0 (NULL)`.
+
+A list of [`OIndex`]es is a [`CArrayOIndex`], not a [`CArrayInt64`]: it can pass 64 KB where a [`size`] is 16 bits.
 
 ### The files on disk
 

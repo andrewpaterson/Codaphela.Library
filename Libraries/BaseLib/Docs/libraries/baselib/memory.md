@@ -21,7 +21,7 @@ tracking allocators aren't, so a collection that uses one of those can be writte
 | Mallocator | What it is |
 |---|---|
 | [`CSystemAllocator`] ([`gcSystemAllocator`]) | The default for every collection.  On the hosts [`CThreadMallocator`]; on the 65C64 and the W65C816 Libc65's [`malloc`]; and [`malloc`] in an AddressSanitizer build, so that ASan and LeakSanitizer see the blocks (or when `SYSTEM_ALLOCATOR_USES_MALLOC` is defined, to run under valgrind). |
-| [`CGlobalMemoryAllocator`] ([`gcMemoryAllocator`]) | The global [`CGeneralMemory`], [`gcMemory`], set up by [`MemoryInit`]. |
+| [`CGlobalMemoryAllocator`] ([`gcMemoryAllocator`]) | The global [`CGeneralMemory`], [`gcMemory`], set up by [`MemoryInit`].  [`MemoryValidate`] logs an error and returns false if that hasn't been called. |
 | [`CMemoryAllocator`] | A [`CGeneralMemory`] of its own. |
 | [`CDataMemoryAllocator`] | A [`CDataMemory`] of its own (each [`CMarkup`] has one). |
 | [`CSlabAllocator`] ([`gcSlabAllocator`]) | Whole 64KB slabs, each on a 64KB boundary. |
@@ -144,14 +144,16 @@ element bigger than all of it.
 [`SystemMemory.h`] is what an allocator builds on: [`SystemMemoryMap`] returns zeroed memory straight from the
 operating system, in multiples of 64 KB ([`SYSTEM_MEMORY_PAGE`]) and on a boundary the caller names, and
 [`SystemMemoryUnmap`] gives it back.  64 KB is a multiple both of a Linux page and of what Windows hands addresses
-out in.  The 65C64 and the W65C816 have neither function.
+out in.  The 65C64 and the W65C816 have neither function.  [`SystemMemoryPages`] rounds a number of bytes up
+to whole multiples.
 
 [`SystemMemoryAvailable`] says how many bytes the process can still take before the system swaps or kills it,
 with any limit the process runs under counted.  It is for choosing how much work to run at once, not for
 allocating: the indexer chooses its threads by it.
 
 [`Memory32.h`] gives every target the names Libc65 has for counts past 64 KB (`#!text memcpy32`,
-`#!text malloc32`, [`strlen32`]).  Off the W65C816 they are the plain functions
+`#!text memmove32`, `#!text memset32`, `#!text memcmp32`, `#!text memchr32`, `#!text malloc32`, `#!text calloc32`,
+`#!text realloc32`, `#!text fread32`, `#!text fwrite32`, [`strlen32`]).  Off the W65C816 they are the plain functions
 ([Types and Objects](types.md#the-c-librarys-functions-on-the-w65c816)).
 
 ## Finding leaks and bad frees

@@ -249,11 +249,19 @@ CSV file is one ([`CCSVFileImmutable`]).
 `#!text strcmp`: it takes a [`NULL`], and is the same on every target.
 
 - **Comparing.**  [`StringCompare`] and [`StringInsensitiveCompare`] return -1, 0 or 1.  A [`NULL`] sorts before
-  any text and equals a [`NULL`].  [`MemICmp`] compares a length of bytes without case and
-  [`StrIStr`] finds one text in another without case.
+  any text and equals a [`NULL`].  [`MemICmp`] compares a length of bytes without case ([`MemICmpLarge`] takes an
+  [`lsize`] length), and [`StrIStr`] finds one text in another without case.  [`StringStartsWith`] says whether a
+  text starts with another, case counting; neither may be [`NULL`].
+- **Finding a character.**  [`FindChar`] returns a pointer to the first of a character in a text, or to the last if
+  asked to look backwards, and [`NULL`] if there is none.  [`FindCharIndex`] starts at an index and returns how far
+  past that index the character is, not its place in the whole text: looking for `.` in `a.b.c` from 2 gives 1.
 - **Copying into a buffer.**  [`StrCpySafe`] and [`StrCatSafe`] are given the buffer's whole length.  They cut what
   doesn't fit and always end the text with a zero, and they can say how long the source was, so a caller can tell
-  that it was cut.
+  that it was cut.  [`StrCpy`] copies up to and including a character the caller points at, and doesn't check the
+  buffer.  [`StrCpySafeStripSurroundingSpaces`] leaves out the spaces at both ends.  It gives an empty text when what
+  is left is longer than the length given, and its buffer needs one byte more than that length.
+- **Changing in place.**  [`ToLower(char*)`], [`ToUpper(char*)`] and [`StrRev(char*)`] change a text where it is.
+  The first two change only the letters A to Z, and have forms that take one character.
 - **Lengths.**  [`StrLen`] is a length as a [`size`]: where that is 16 bits a longer text's length is [`MAX_SIZE`].
   [`StrEmpty`] is true for [`NULL`] too, and [`NullToEmpty`] turns [`NULL`] into an empty text.
 - **Is this word one of these.**  [`FindStringInList`], [`FindStringInListIgnoreCase`], [`FindPrefixInList`] and
@@ -262,13 +270,16 @@ CSV file is one ([`CCSVFileImmutable`]).
   or ends with a [`NULL`] ([`STRING_LIST_TO_NULL`]).
 - **Words.**  [`ContainsWholeWord`] and [`StartsWithWholeWord`] find a word that isn't part of a longer one, and
   [`IsAsciiNameStart`], [`IsAsciiNameCharacter`] and [`IsAsciiSpace`] are the character tests the rest of the
-  code shares.  [`SkipBlanks`] and [`ReadDecimal`] step over spaces and tabs and read a number's digits.
+  code shares.  [`SkipBlanks`] steps over spaces and tabs, [`SkipBlanksBack`] steps back over those
+  before a place, and [`ReadDecimal`] reads a number's digits.
+- **Texts one after another.**  [`NextString`] returns what follows a text's zero: the next text in a block of them.
 - **Numbers as text.**  [`IntToString(char*, size, int32, uint16)`], [`LongToString`], [`SizeToString`],
-  [`ShortToString`] and [`ByteToString`] write a number into the caller's buffer in a base from 2 to 16, cut to
-  fit as [`StrCpySafe`] cuts.  [`FlagsToString`] writes a number's bits, [`BoolToString`] `true` or `false`, and
-  [`CharToString`] a character in quotes, escaped.  The forms that take no buffer are the logger's ([Errors and
-  Logging](errors.md#strings-for-a-message)), and [`HexString.h`] has two more of those:
-  [`HexByteToString`] and [`HexShortToString`], two and four hexadecimal digits with leading zeros.
+  [`ShortToString`] and [`ByteToString`] write a number into the caller's buffer in a base from 2 to 16, cut to fit as
+  [`StrCpySafe`] cuts.  [`FlagsToString`] writes a number's bits, [`BoolToString`] `true` or `false`, and
+  [`CharToString`] a character in quotes, escaped.  [`NumberOfDigits`] is how many decimal digits a [`size`] takes.
+  The forms that take no buffer are the logger's ([Errors and Logging](errors.md#strings-for-a-message)), and
+  [`HexString.h`] has two more of those: [`HexByteToString`] and [`HexShortToString`], two and four hexadecimal digits
+  with leading zeros.
 - **Escapes.**  [`GetEscapeCode`] turns the letter after a backslash into its character (`n` into a line feed) and
   returns `@` for a letter that isn't one.  [`GetEscapeString`] goes the other way, and writes a byte that isn't
   printable as `\x` and two digits.  The text parser and the C++ and Java lexers use them.
@@ -284,7 +295,8 @@ the new length.  A text file does it after reading ([`CTextFile::PassifyNewlines
 YAML, properties, fonts, meshes, KiCad and Gerber files.  A `\r\n` becomes `\n`.  A `\r` alone is removed too, so
 the two lines it was between become one.
 
-[`CountNewLines`] counts a text's line ends.  If the text has both carriage returns and line feeds and not the same
+[`CountCarriageReturns`] and [`CountLineFeeds`] each count one of the two characters, and [`CountNewLines`] counts a
+text's line ends.  If the text has both carriage returns and line feeds and not the same
 number of each, it returns [`MAX_LSIZE`]: the text isn't one a count can be given for.
 
 The Windows clipboard is the one place that puts carriage returns back: it copies each `\n` out as `\r\n`, and
@@ -647,6 +659,8 @@ In the strings:
 - **[`HexByteToString`] and [`HexShortToString`] don't end their text.**  Padding moves the digits and not the
   zero, so the text is right only while the logger's buffer still has zeros in it: once the ring of buffers had
   gone round, `0x0f` came back as `0f54321`.  The signed form given a negative number crashed.
+- **[`NumberOfDigits`] is one too many for some long numbers.**  It takes the logarithm of the number as a double,
+  which rounds: 999,999,999,999,999 has 15 digits and gave 16.  Its one caller pads the lines of a printed set.
 - [`CCharsImmutable::StartsWith`] says yes to a text longer than the string that starts with all of it: `abc`
   starts with `abcd`.  [`CChars`]'s doesn't.
 - [`CCharsImmutable::InitLength`] allocates a text of fewer than 12 characters, which the other Inits hold in the

@@ -114,9 +114,10 @@ on a word while it holds a value, and wake the sleepers on a word.
 
 - **A mutex** is a word: 0 free, 1 held, 2 held with someone waiting (`#!text KernalWordLock`).  Taking a free one is
   one atomic compare and exchange and no kernal call.  A thread that finds it held marks it 2 and sleeps on it;
-  an unlock that finds 2 wakes one sleeper.
+  an unlock that finds 2 wakes one sleeper (`#!text KernalWordUnlock`).
 - **A condition variable** is a word that every wake adds one to.  A waiter reads it before it unlocks the mutex
   and sleeps only while it still has that value, so a wake that comes between the unlock and the sleep isn't missed.
+  The three steps are `#!text KernalWordSequence`, `#!text KernalWordWait` and `#!text KernalWordWake`.
 - **A shared mutex** is counts of readers and waiting writers under a lock word of their own, and a word the
   waiters sleep on.
 
@@ -178,6 +179,9 @@ sends small writes at once.
 A send on a connection the other end has closed returns an error on both hosts: on Linux the signal that would end
 the program is turned off for the call.  [`SocketsInit`] and [`SocketsKill`] start and end Windows' sockets, and do
 nothing on Linux.
+
+A [`CSocket`] keeps its system's handle as plain bytes, so that its header needs none of the system's.  On Linux
+[`SocketHandle`] reads those bytes as the descriptor.
 
 ## Shared libraries
 

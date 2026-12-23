@@ -38,12 +38,25 @@ The costs here were read from the code, not measured: they say what an operation
 | Key is a small integer, mostly all present | [`CArrayTemplate`] indexed by the key | One read. | Any map |
 | Key is a struct | [`CHashMapTemplate`]`<K, V>`, with a `HASH` of its own if the struct has padding | As the integer map; keys compared by their bytes. | |
 | Only whether a key was seen | [`CHashSetTemplate`]`<K>`; [`CArrayBit`] when the keys are small integers | | A map to bool |
-| Walked in the keys' order, or the smallest and the next asked for | [`CMapTemplateTemplate`]`<K, V>`, [`CMapIntTemplate`], [`CMapLongTemplate`]; [`CRedBlackTreeTemplate`] when elements are removed while it is walked or must not move | The sorted map: one allocation an entry, a binary search of compares through a function pointer, and an insert that moves pointers.  The tree: nodes from a free list, O(log n). | A hash map sorted each time it is walked |
+| Walked in the keys' order, or the smallest and the next asked for | [`CMapTemplateTemplate`]`<K, V>`, [`CMapIntTemplate`], [`CMapLongTemplate`], with [`CMapBlock::Pack`] called before each walk; [`CRedBlackTreeTemplate`] when elements are removed while it is walked or must not move | The sorted map: in order only once it is packed ([below](#a-sorted-map-is-packed-before-it-is-walked)); one allocation an entry, a binary search of compares through a function pointer, and an insert that moves pointers.  The tree: nodes from a free list, O(log n). | A hash map sorted each time it is walked |
 | The longest key that starts a text; keys that share long beginnings | [`CIndexTreeMemory`], or [`CIndexBlock`] and its typed forms ([`CIndexBlock::GetLongestPartial`]) | A node for each byte of a key, so a look-up reads as many nodes as the key has bytes and compares nothing; it takes far more memory than a hash map. | Use for an ordinary key |
 | Which group a thing is in, groups joined as it goes | [`CUnionFind`] | An array of parents. | |
 
 A hash map's order is the order added (until a Remove), on every build.  Code whose output must be the same from
 build to build may walk one; it need not be a sorted map for that.
+
+### A sorted map is packed before it is walked
+
+The sorted maps and sets put new entries in up to four small arrays, each in order by itself, and merge them into the
+main array later.  A walk goes through the arrays one after another.  So it is sure to give the keys in order only
+straight after a merge, or in a map that has never held more than 256 entries.  In a test, integer keys added in a
+mixed order were walked in order at 256 entries and out of order at 257, and a packed map of ten was out of order
+after one more add.
+
+Call [`CMapBlock::Pack`] ([`CSetBlock::Pack`] for a set) after the last add and before the walk: it merges the arrays,
+and does little when there is nothing to merge.  [The sorted array and its holding
+arrays](collections.md#the-sorted-array-and-its-holding-arrays) has the details.  The tree,
+[`CRedBlackTreeTemplate`], is always in order.
 
 ### On the W65C816
 
@@ -73,7 +86,8 @@ Queue has a row, and the site's checks fail when one hasn't (`tools/check_collec
 row, and its place above, when it is written.
 
 - **Use**: for the need given.
-- **Ordered only**: a sorted map or set; right only where the keys are walked in order.
+- **Ordered only**: a sorted map or set; right only where the keys are walked in order, and then packed before the
+  walk ([above](#a-sorted-map-is-packed-before-it-is-walked)).
 - **Prefixes only**: the trie; right only for prefix look-ups or keys walked in byte order.
 - **Not for new code**: what to use is named.  Code that has one keeps it until it is changed for a reason:
   InspectionLib's sorted string maps (52 on 2026-12-13) stay until their change is asked for.
@@ -131,7 +145,7 @@ row, and its place above, when it is written.
 | [`CIndexStringPrimitive`] | Prefixes only | the trie typed; else a hash map |
 | [`CIndexStringTemplate`] | Prefixes only | the trie typed; else a hash map |
 | [`CIndexTemplate`] | Prefixes only | the trie typed; else a hash map |
-| [`CIndexTemplateTemplate`] | Prefixes only | the trie typed; else a hash map |
+| [`CIndexTemplateTemplate`] | Unused | it can't be used: its members are private and don't compile.  For a struct key, [`CIndexPrimitiveTemplate`] or [`CHashMapTemplate`] |
 | [`CIndexTree`] | Part | the trie's base |
 | [`CIndexTreeChildNode`] | Part | a part of the trie (a node, an iterator, a configuration) |
 | [`CIndexTreeConfig`] | Part | a part of the trie (a node, an iterator, a configuration) |
@@ -189,9 +203,9 @@ row, and its place above, when it is written.
 | [`CLinkedListBlockAligned`] | Part | the list of large allocations inside [`CGeneralMemory`] and [`CDataMemory`] |
 | [`CLinkedListTemplate`] | Use | a linked list: elements added and removed in the middle while pointers to the others are held |
 | [`CListBlock`] | Use | elements that stay where they are, found by index; untyped |
-| [`CListCharsMinimal`] | Unused | only [`CIndexTreeFile::GetNodesStringKeys`] makes one, and only tests call that |
+| [`CListCharsMinimal`] | Part | a row of a [`CCSVFileImmutable`] ([`SCSVRowImmutable`]); [`CIndexTreeFile::GetNodesStringKeys`] makes one too, and only tests call that |
 | [`CListTemplate`] | Use | [`CListBlock`] typed |
-| [`CListTemplateMinimal`] | Unused | only [`CListCharsMinimal`], a row of [`CCSVFileImmutable`], and [`CIndexTreeFile::GetNodesKeys`], the keys a flush removes, use it |
+| [`CListTemplateMinimal`] | Part | only [`CListCharsMinimal`], a row of [`CCSVFileImmutable`], and [`CIndexTreeFile::GetNodesKeys`], the keys a flush removes, use it |
 | [`CListVariable`] | Use | elements of different sizes, in order |
 | [`CMapAccess`] | Part | a wrapper that reads and writes a map by typed calls (PutIntInt and the rest) |
 | [`CMapBlock`] | Part | the sorted map under the CMap classes |
@@ -200,15 +214,15 @@ row, and its place above, when it is written.
 | [`CMapIntString`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
 | [`CMapIntTemplate`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
 | [`CMapIterator`] | Part | what [`CMapAccess::CreateIterator`] makes: [`CMapIterator::Iterate`] hands back each value in turn |
-| [`CMapLongLong`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
+| [`CMapLongLong`] | Ordered only | only tests use it: a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
 | [`CMapLongTemplate`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
 | [`CMapMapAccess`] | Part | a wrapper that reads and writes a map by typed calls (PutIntInt and the rest) |
 | [`CMapMapIterator`] | Part | the [`CMapIterator`] a [`CMapMapAccess`] makes: walks its map |
 | [`CMapPrimitiveTemplate`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
 | [`CMapPtrPtr`] | Ordered only | a map walked in its keys' order; else [`CHashMapIntTemplate`], [`CHashMapLongTemplate`] or [`CHashMapPrimitiveTemplate`] |
-| [`CMapStringBlock`] | Part | the sorted map with text keys |
+| [`CMapStringBlock`] | Not for new code | the sorted map with text keys, under the typed ones, and used on its own by the compiler, ThreadLib and BaseLib's tables of types; [`CHashMapString`] |
 | [`CMapStringInt`] | Not for new code | [`CHashMapString`]; the reasons are above |
-| [`CMapStringIntAndPointer`] | Not for new code | [`CHashMapString`]; the reasons are above |
+| [`CMapStringIntAndPointer`] | Unused | only its test uses it; [`CHashMapString`] |
 | [`CMapStringPrimitive`] | Not for new code | [`CHashMapString`]; the reasons are above |
 | [`CMapStringString`] | Not for new code | [`CHashMapString`]; the reasons are above |
 | [`CMapStringTemplate`] | Not for new code | [`CHashMapString`]; the reasons are above |

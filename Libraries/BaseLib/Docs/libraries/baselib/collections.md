@@ -105,7 +105,8 @@ These are arrays for one job each, beside the templates above:
 | [`CArrayDenseTemplate`]`<M>` | An array kept as a tree, so that an insert moves no element. |
 | [`CArrayBlockSorted`] | An array kept in order: see [Sorted maps and sets](#sorted-maps-and-sets). |
 
-[`ArraySizer.h`] has the chunk sizes of [Growing and shrinking](#growing-and-shrinking), and
+[`ArraySizer.h`] has the chunk sizes of [Growing and shrinking](#growing-and-shrinking) and [`CalculateArraySize`],
+which rounds a number of elements up to whole chunks, and
 [`ArrayElementNotFound.h`] the two not found values of the size policies.
 
 ### Arrays of pointers

@@ -57,6 +57,16 @@ A file that is a local variable or a member, initialised with its own Init, isn'
 The Create modes keep what the file holds, so writing less than it held leaves the rest of it.  A file that is
 written whole is opened with [`EFM_Write_Replace`].
 
+[`FileMode.h`] has a function for each question a file class asks of its mode, so none lists the modes itself:
+
+| Function | True for |
+|---|---|
+| [`IsFileModeReadable`] | the modes whose Reads is yes |
+| [`IsFileModeWritable`] | the modes whose Writes is yes |
+| [`IsFileModeReadOnly`] | [`EFM_Read`] and [`EFM_Read_Create`] |
+| [`IsFileModeCreate`] | the modes that make a file that isn't there |
+| [`IsFileModeReplace`] | [`EFM_Write_Replace`] |
+
 Seek takes an offset and where it is from ([`EFileSeekOrigin`]): the start, the current position or the end.  The
 comment on [`EFSO_END`] warns against seeking from the end; the disk and memory files both implement it.
 

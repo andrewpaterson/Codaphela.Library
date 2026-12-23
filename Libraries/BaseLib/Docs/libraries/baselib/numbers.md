@@ -320,16 +320,19 @@ StandardLib's pointers and the logger compare a pointer with it before they use 
 
 | Group | Functions | Notes |
 |---|---|---|
-| Bits in an array | [`GetBit`], [`SetBit`], [`SetBits`], [`CopyBits`], [`CountBits`] | Bit 0 is the lowest bit of the first byte.  [`GetBitReverseHiLo`] and [`CopyBitsReverseHiLo`] count from each byte's highest bit. |
+| Bits in an array | [`GetBit`], [`SetBit`], [`SetBits`], [`CopyBits`], [`CountBits`] | Bit 0 is the lowest bit of the first byte.  [`GetBitReverseHiLo`] and [`CopyBitsReverseHiLo`] count from each byte's highest bit.  [`CountBitsSingly`] is a slow CountBits to test it against. |
+| Two and four bits | [`GetCrumb`], [`GetNybble`] | The two or four bits at an index in an array, counted from the low end of the first byte: byte 0x1B holds the crumbs 3, 2, 1, 0. |
 | Finding a bit | [`FindFirstSetBit`], [`FindFirstClearBit`], [`FindLastSetBit`], [`FindLastClearBit`], [`FindNextSetBit`], [`FindNextClearBit`] | The length is in bits.  They return [`ARRAY_ELEMENT_NOT_FOUND`] when there is none.  On the W65C816 the First and Last ones are assembly in Libc65. |
-| Large arrays | [`GetBitLarge`], [`SetBitLarge`], [`FindFirstSetBitLarge`] and the other Large forms | The same with [`lsize`] counts, for more bits than a [`size`] counts on the W65C816. |
+| Large arrays | [`GetBitLarge`], [`SetBitLarge`], [`FindFirstSetBitLarge`], [`FindFirstClearBitLarge`], [`FindLastSetBitLarge`], [`FindLastClearBitLarge`], [`FindNextSetBitLarge`], [`FindNextClearBitLarge`] | The same with [`lsize`] counts, for more bits than a [`size`] counts on the W65C816. |
 | Flags | [`SetFlagByte`], [`SetFlagShort`], [`SetFlagInt`], [`SetFlagLong`], [`SetFlagSize`], [`FixBool`] | Set or clear the bits of a mask by a bool.  FixBool makes a number or a pointer into exactly true or false. |
-| Powers of two | [`GetPowerOf2SizeUp`], [`GetPowerOf2SizeDown`], [`GetPowerOf2SizeAuto`], [`GetLogBase2`], [`IsPowerOfTwo`] | Up is the smallest power not below the number and Down the largest not above.  Auto goes down from one and a half times the number: 682 gives 512 and 683 gives 1,024. |
+| Powers of two | [`GetPowerOf2SizeUp`], [`GetPowerOf2SizeDown`], [`GetPowerOf2SizeAuto`], [`GetLogBase2`], [`IsPowerOfTwo`] | Up is the smallest power not below the number and Down the largest not above.  Auto goes down from one and a half times the number: 682 gives 512 and 683 gives 1,024.  [`TruncateLowBits`] and [`GetBestHighBit`] are a second pair that round down and up: 5 gives 4 and 8. |
 | Alignment | [`CalculateStride`], [`CalculateOffset`] | A size rounded up to a multiple of the alignment (5 at 4 is 8), and how far an offset is past one. |
 | Bytes | [`GetLowByte`], [`GetHighByte`], [`SetLowByte`], [`SetHighByte`], [`GetHighNybble`], [`GetLowNybble`], [`GetByte`] | The halves of a 16 bit word and of a byte.  The processor simulators use them most. |
 | Byte order | [`ReverseShortEndianness`], [`ReverseIntEndianness`], [`ReverseLongEndianness`], [`ReverseEndianness`], [`ReverseBytes`] | ReverseEndianness takes a pointer and a size of 2, 4 or 8, and does nothing for another size.  ReverseBytes reverses any length. |
-| Compares for a sort | [`CompareByte`], [`CompareShort`], [`CompareInt`], [`CompareSize`], [`CompareLong`] and the Reverse forms | They take two pointers and return -1, 0 or 1, as `#!text qsort` wants.  CompareByte compares signed bytes. |
-| Small arithmetic | [`Min`], [`Max`], [`Absolute`], [`SquareRoot`], [`LargestInt`], [`CountDigits`] | Min and Max are for [`size`].  The integer SquareRoot is the root rounded down, found by halving a range, and -1 for a negative number.  CountDigits is the number of decimal digits. |
+| Compares for a sort | [`CompareByte`], [`CompareShort`], [`CompareInt`], [`CompareSize`], [`CompareLong`]; largest first, [`CompareByteReverse`], [`CompareShortReverse`], [`CompareIntReverse`], [`CompareLongReverse`] | They take two pointers and return -1, 0 or 1, as `#!text qsort` wants.  CompareByte compares signed bytes. |
+| Swapping | [`SwapInt16`], [`SwapUint16`], [`SwapInt32`], [`SwapUint32`], `#!text SwapInt`, [`SwapByte`], [`SwapSize`], `#!text SwapBit` | Exchange the values at two pointers.  SwapBit exchanges two bits of one byte or 16 bit word. |
+| Finding a value | [`FindFirstInt`], [`FindFirstByte`] | The index of the first element equal to the one given, by a linear search.  FindFirstInt returns [`ARRAY_ELEMENT_NOT_FOUND`] when there is none and FindFirstByte, which takes an [`lsize`] length, [`ARRAY_LARGE_ELEMENT_NOT_FOUND`]. |
+| Small arithmetic | [`Min`], [`Max`], [`Absolute`], [`IntAbs`], [`SquareRoot`], [`LargestInt`], [`CountDigits`] | Min and Max are for [`size`].  The integer SquareRoot is the root rounded down, found by halving a range, and -1 for a negative number.  CountDigits is the number of decimal digits.  IntAbs is Absolute for an [`int32`]. |
 | BCD | [`BCDAdd`], [`BCDSubtract`] | [Packed BCD](#packed-bcd) above. |
 
 There is no arithmetic that checks for overflow.  Nothing here adds or multiplies two integers and says whether the
@@ -337,8 +340,8 @@ result fitted.
 
 Some answers at the edges are not what the name promises.  [`IsPowerOfTwo`] of 0 is true.  [`CountDigits`] of 0 is 0,
 and so is CountDigits of the most negative number of each width.  [`Absolute`] of the most negative number is that
-number.  [`GetPowerOf2SizeUp`] of a number above 2,147,483,648 is 0, because the answer doesn't fit.  All four were
-seen in a test program.
+number.  [`GetPowerOf2SizeUp`] and [`GetBestHighBit`] of a number above 2,147,483,648 are 0, because the answer
+doesn't fit.  All of these were seen in a test program.
 
 [`IsWhitespace`] in [`CharHelper.h`] is true for a space and a tab, and for a newline and a carriage return unless the
 caller says not.  It is false for a form feed and a vertical tab.
@@ -346,8 +349,16 @@ caller says not.  It is false for a form feed and a vertical tab.
 ## Float helpers
 
 **Comparing.**  [`FloatEqual`] is true when two floats differ by no more than a tolerance, [`SMALL_NUMBER`] if none is
-given.  [`FloatGreaterThan`], [`FloatLessThan`] and their or-equals forms use the same tolerance, and there are forms
-of each for doubles.
+given.  The others use [`SMALL_NUMBER`] too:
+
+| Test | Floats | Doubles | True when the first is |
+|---|---|---|---|
+| Greater | [`FloatGreaterThan`] | [`DoubleGreaterThan`] | above the second by more than the tolerance |
+| Less | [`FloatLessThan`] | [`DoubleLessThan`] | below it by more than the tolerance |
+| Greater or equal | [`FloatGreaterThanOrEqual`] | [`DoubleGreaterThanOrEqual`] | above it, or below by no more than the tolerance |
+| Less or equal | [`FloatLessThanOrEqual`] | [`DoubleLessThanOrEqual`] | below it, or above by no more than the tolerance |
+
+FloatEqual has a form for doubles, and `#!text LongDoubleEqual` is it for a [`float128`].
 
 The tolerance is a difference, not a ratio.  So 1 and 1.000009 are equal, and 10,000,000 and 10,000,001 aren't, though
 as floats they are nearer to each other in proportion.  A compare of large values needs its own tolerance.
@@ -366,8 +377,10 @@ rounding become equal.  The double forms are wrong for negative values ([Not don
 
 **The rest** are small formulas.
 
-- [`NormaliseFloat`] gives where a position is in a range and [`InterpolateFloat`] the value between two at a
-  position.
+- [`NormaliseFloat`] gives where a position is in a range, and [`InterpolateFloat`] the value between two at a
+  position.  Given a minimum and a maximum, NormaliseFloat's answer goes from 0 to 1; given only a size, from -1 to 1.
+  [`NormaliseDouble`] and [`InterpolateDouble`] are the same for doubles.
+- [`SwapFloat`] exchanges two floats.
 - [`det2x2`] and [`det3x3`] are determinants.
 - [`CosSinDegrees`] gives a cosine and sine that are exactly 0, 1 or -1 at multiples of 90 degrees.
 - [`minf`] and [`maxf`], [`Square`] and the float [`SquareRoot`] are what their names say.
@@ -811,8 +824,9 @@ Each fault below was seen in a test program written for this page, unless it say
   with one name.
 - [`CalculateOffset`] returns 0 for an offset of -8 with an alignment of 4 or 8, and what the alignment gives for
   every other.  The code doesn't say why -8 is singled out.
-- Nothing outside the tests calls [`IsPowerOfTwo`], most of the Swap functions or the Reverse compares, or uses
-  [`LARGE_NUMBER`].  [`FixedFromFloat`] is called only by [`SFixed::FromFloat`].
+- Nothing outside the tests calls [`IsPowerOfTwo`], [`GetBestHighBit`], most of the Swap functions or the Reverse
+  compares, or uses [`LARGE_NUMBER`].  Nothing at all calls [`FindFirstInt`] or `#!text SwapBit`.  [`FixedFromFloat`]
+  is called only by [`SFixed::FromFloat`].
 
 ### In the float printer
 

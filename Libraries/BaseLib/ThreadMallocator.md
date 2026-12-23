@@ -277,7 +277,8 @@ that isn't mapped is a crash, not a log line.
 
 The free functions beside the class do the arithmetic: [`ThreadMallocatorChunk`] masks a pointer to its chunk,
 [`ThreadMallocatorBlock`] reads a block's size, and [`ThreadMallocatorBlockFor`] and
-[`ThreadMallocatorFrontList`] turn a request into a block size and its front list.
+[`ThreadMallocatorFrontList`] turn a request into a block size and its front list, both going by the block's
+highest set bit ([`ThreadMallocatorHighestBit`]).
 
 ### [`CThreadMallocator::mcLock`]
 

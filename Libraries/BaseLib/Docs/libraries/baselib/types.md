@@ -56,7 +56,8 @@ On the W65C816 [`size_t`] is 16 bits, so `#!text memcpy`, `#!text malloc` and th
 and Libc65 has a second set for more (`#!text memcpy32`, `#!text malloc32`).  [`PrimitiveTypes.h`] overloads the
 usual names there: a call whose count is wider than a [`size_t`] (an [`lsize`], a `long`, a constant made with
 [`KB`] or [`MB`]) is a call of the 32 bit function, and one whose count is a [`size`] or a `sizeof` is the C
-library's own.  No call says which it wants.  `#!text fread` and `#!text fwrite` choose the same way.
+library's own.  No call says which it wants.  `#!text calloc`, `#!text fread` and `#!text fwrite`
+choose the same way, going by the wider of their two counts.
 
 ### What the Linux Release builds turn off
 
@@ -108,10 +109,10 @@ a value is a share of its type's range, so it scales and doesn't cast:
   becomes an [`int8`] of 100.
 - A value made into one of the types smaller than a byte keeps its top bits.
 
-The converter is a table of functions, one for each pair of the integer types, the two floats, [`char8`] and the
-six types smaller than a byte (288 pairs, [`TypeConverter_Mapping.inl`]).  Any other pair sets the user's error
-([Errors and Logging](errors.md#the-users-error)).  SupportLib's image accessors and StandardLib's channel accessors
-are what call it.
+The converter is a table of functions, one for each pair of the integer types, the two floats, [`char8`] and the six
+types smaller than a byte (288 pairs, [`TypeConverter_Mapping.inl`]).  Any other pair sets the user's error ([Errors
+and Logging](errors.md#the-users-error)).  SupportLib's image accessors and StandardLib's channel accessors are what
+call it.  [`TypeConverterInit`] fills the table at the start of a program and [`TypeConverterKill`] empties it.
 
 ## Saving a value by its type
 
@@ -124,7 +125,11 @@ and [`CChars`].  A plain number has no `Save` of its own, so [`DataTypesIO.h`] m
 ([`SIOInt32`], [`SIOFloat64`] and the rest): one field and the two functions.
 
 The pointers are kept as pointers to members of a stand-in type, [`SDataTypeIO`], and cast back when called.
-[`CDatasIO::Add`] takes any class with a `Save` and a `Load`.
+[`CDatasIO::Add`] takes any class with a `Save` and a `Load`.  [`DataIOValidate`] logs an error and returns false if
+[`DataIOInit`] hasn't been called.
+
+[`SaveMultiple`] and [`LoadMultiple`] save and load an array of a number of elements by calling each one's `Save` or
+`Load`, and stop at the first that fails.
 
 [`CDataIO`] is a different thing with a like name: the interface a collection calls to write and read one of its
 elements, which the collection's holder gives it ([Collection Types](collections.md)).
@@ -217,7 +222,9 @@ each: every return type among `void`, `#!text int`, [`int16`], `char`, `float` a
 up to four parameters of those five types ([`ThisCall_Void_IntInt`], [`CCall_Int_Pointer`] and so on).
 
 [`FunctionCast`] turns one member function pointer type into another by copying its bytes, which a cast isn't
-allowed to do.  [`GetThisCall`], [`GetThisMultiCall`] and [`GetCCall`] make an [`SFunctionPointer`] from a function.
+allowed to do.  [`GetThisCall`], [`GetThisMultiCall`] and [`GetCCall`] make an [`SFunctionPointer`] from a function,
+and [`GetNULLCall`] makes an empty one.  They are macros that cast the function and pass it to
+[`GetThisCallFunction`], [`GetThisMultiCallFunction`], [`GetCCallFunction`] and [`GetNULLCallFunction`].
 
 ## Small helpers
 

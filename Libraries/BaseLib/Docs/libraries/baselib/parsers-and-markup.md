@@ -120,6 +120,28 @@ JSON and YAML have the same data, so they make the same tree:
 
 [`CMarkup::Print`] shows a tag with no name and only attributes as `[...]`.
 
+### Names, strings and white space
+
+Each XML and JSON parser gives [`CBaseParser`] four functions: one that skips white space, one that reads a string,
+one that looks for an exact name and one that reads any name.  They return an [`ETristate`] ([What a parse
+returns](#what-a-parse-returns)), and the ones that read copy the text to the caller's buffer and give its length.
+
+| Reads | XML | JSON |
+|---|---|---|
+| White space | [`SkipXMLWhitespace`]: spaces, tabs and line feeds | [`SkipJSONWhitespace`]: those, and form feeds, vertical tabs and carriage returns |
+| A string | [`ParseXMLValueString`]: an attribute's value in single or double quotes, any `&amp;` in it left as it is | [`ParseJSONString`]: a C++ string, its escapes read |
+| A given name | [`ParseXMLExactIdentifier`] | [`ParseJSONExactIdentifier`] |
+| Any name | [`ParseXMLIdentifier`]: may have `:`, `_`, and after the first character `-`, `.` and digits, so `xlink:href` is one name | [`ParseJSONIdentifier`]: a C++ name, so `a-b` is read as `a` |
+
+The exact forms refuse a longer name: looking for `href`, `href2` isn't it, and the parser stays where it was.
+
+Two more functions are in [`XMLString.h`], and no parser uses either.  [`ParseXMLTextString`] reads an element's text
+as far as the next tag, turning `&amp;`, `&lt;`, `&gt;`, `&apos;` and `&quot;` into their characters.
+[`ParseXMLStringUnset`] only logs that no string parser was set.
+
+YAML's parser reads its own strings and names.  [`SkipYAMLWhitespace`] skips spaces and tabs only
+([`IsYAMLWhitespace`]), as a line's end and its indentation mean something there.
+
 ### YAML
 
 [`CYAMLParser`] reads a subset of YAML 1.2, enough for the website's `mkdocs.yml` and files like it.  It was built
