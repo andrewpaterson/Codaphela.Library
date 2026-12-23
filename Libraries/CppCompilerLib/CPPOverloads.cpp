@@ -387,7 +387,7 @@ CCPPFunction* CCPPOverloads::ConversionInstance(CCPPTemplate* pcTemplate, SCPP65
 		cDeduction.Init(mpcUnit, pcTemplate);
 		cDeduction.DeduceConversion(pcType, psTo);
 		szArguments.Init();
-		pcBindings = mpcUnit->GetInstantiator()->BindArguments(pcTemplate->mpcDeclaration, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues());
+		pcBindings = mpcUnit->GetInstantiator()->BindArguments(pcTemplate, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues());
 		pcFunction = pcBindings ? mpcUnit->GetInstantiator()->InstanceOfFunction(pcTemplate, pcBindings, &szArguments, pcNode) : NULL;
 		szArguments.Kill();
 		cDeduction.Kill();
@@ -3278,7 +3278,7 @@ bool CCPPOverloads::AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pc
 		cDeduction.Init(mpcUnit, pcSecond);
 		cDeduction.Deduce(&apsDeduce, NULL);
 		apsDeduce.Kill();
-		pcBindings = mpcUnit->GetInstantiator()->BindArguments(pcSecond->mpcDeclaration, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
+		pcBindings = mpcUnit->GetInstantiator()->BindArguments(pcSecond, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
 		cDeduction.Kill();
 		bResult = pcBindings && TemplateParameterTypes(pcSecond, pcBindings, uiArguments, &apsSecond);
 	}
@@ -3441,7 +3441,7 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 		cDeduction.Deduce(&apsArguments, papcArguments);
 		bTakes = !cDeduction.HasConflict() || papcExplicit;
 		szArguments.Init();
-		pcBindings = mpcUnit->GetInstantiator()->BindArguments(pcTemplate->mpcDeclaration, papcExplicit, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
+		pcBindings = mpcUnit->GetInstantiator()->BindArguments(pcTemplate, papcExplicit, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
 		szArguments.Kill();
 		cDeduction.Kill();
 		if (pcClassBindings)

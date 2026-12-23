@@ -954,11 +954,7 @@ void CCPPParser::CheckDefaultsOnce(CCPPSyntaxTemplateDeclaration* pcTemplate, CC
 {
 	CCPPSyntaxTemplateDeclaration**	ppcFirst;
 	CCPPSyntaxTemplateDeclaration*	pcFirstTemplate;
-	CCPPSyntax*						pcParameter;
-	CCPPSyntax*						pcFirstParameter;
 	size							i;
-	bool							bDefault;
-	bool							bFirstDefault;
 
 	if (!pcSymbol || (pcSymbol->meKind != CPPSK_ClassTemplate) || (miTentative > 0))
 	{
@@ -977,13 +973,9 @@ void CCPPParser::CheckDefaultsOnce(CCPPSyntaxTemplateDeclaration* pcTemplate, CC
 	}
 	for (i = 0; i < pcTemplate->macpParameters.NumElements(); i++)
 	{
-		pcParameter = pcTemplate->macpParameters.GetPtr(i);
-		pcFirstParameter = pcFirstTemplate->macpParameters.GetPtr(i);
-		bDefault = ((pcParameter->GetKind() == CPPS_TypeParameter) && ((CCPPSyntaxTypeParameter*)pcParameter)->mpcDefault) || ((pcParameter->GetKind() == CPPS_Parameter) && ((CCPPSyntaxParameter*)pcParameter)->mpcDefault);
-		bFirstDefault = ((pcFirstParameter->GetKind() == CPPS_TypeParameter) && ((CCPPSyntaxTypeParameter*)pcFirstParameter)->mpcDefault) || ((pcFirstParameter->GetKind() == CPPS_Parameter) && ((CCPPSyntaxParameter*)pcFirstParameter)->mpcDefault);
-		if (bDefault && bFirstDefault)
+		if (pcTemplate->WrittenDefault(i) && pcFirstTemplate->WrittenDefault(i))
 		{
-			ErrorAt(pcParameter->miFirstToken, (char*)"A template parameter's default is given once, where the template is first declared to have it");
+			ErrorAt(pcTemplate->macpParameters.GetPtr(i)->miFirstToken, (char*)"A template parameter's default is given once, where the template is first declared to have it");
 		}
 	}
 }

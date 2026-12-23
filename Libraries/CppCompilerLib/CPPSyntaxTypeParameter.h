@@ -34,6 +34,7 @@ public:
 	bool					mbPack;
 	int32					miName;
 	CCPPSyntaxTypeId*		mpcDefault;
+	bool					mbDeclaredDefault;	//mpcDefault was copied from another declaration, as CCPPSyntaxParameter's is (CCPPInstantiator::DeclaredTemplateDefaults).
 	CCPPSymbol*				mpcSymbol;
 	CCPPSyntaxTemplateDeclaration*	mpcTemplate;	//template<class> class C: C's own parameters (its declaration has none).
 

@@ -142,6 +142,10 @@ bool CCPPTemplateHeads::CheckName(CCPPSyntaxName* pcName, CCPPSyntaxTemplateDecl
 		}
 		bDependent |= bParameters;
 		bInstance |= !bParameters;
+		if (pcHead && bDependent && (i + 1 < uiComponents) && !CheckNoDefaults(pcHead))
+		{
+			return false;
+		}
 		if (!pcHead || (!bParameters && (pcHead->macpParameters.NumElements() > 0)))
 		{
 			return mpcDiagnostics->Error(pcName, "An explicit specialisation of a template, or of a class template's member, begins with template<>");
@@ -272,7 +276,7 @@ bool CCPPTemplateHeads::IsExplicitlySpecialised(CCPPSyntaxName* pcName, size uiC
 	{
 		pcTemplate = pcInstantiator->GetComponentTemplate(pcComponent);
 		szArguments.Init();
-		pcBindings = pcTemplate ? pcInstantiator->BindArguments(pcTemplate->mpcDeclaration, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcName) : NULL;
+		pcBindings = pcTemplate ? pcInstantiator->BindArguments(pcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcName) : NULL;
 		szArguments.Kill();
 		pcSpecialised = NULL;
 		pcTemplate = pcBindings ? pcInstantiator->FindSpecialisation(pcTemplate, pcBindings, &pcSpecialised, pcName) : NULL;
@@ -325,5 +329,30 @@ bool CCPPTemplateHeads::IsDefinedForInstance(CCPPSyntaxName* pcName, size uiComp
 	pcClass = mpcUnit->GetNames()->ComponentsClass(pcName, uiComponent, pcName);
 	mpcDiagnostics->EndSilent();
 	return !pcClass || mpcUnit->GetInstantiator()->IsDefinedForInstance(pcName->GetComponent(uiComponent)->mpcSymbol, pcClass);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A class template's member defined outside it is given no default
+// template arguments, in any of its lists: those are its class's to give.
+// [temp.param] 9
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTemplateHeads::CheckNoDefaults(CCPPSyntaxTemplateDeclaration* pcHead)
+{
+	size	i;
+
+	for (; pcHead; pcHead = Head(pcHead->mpcDeclaration))
+	{
+		for (i = 0; i < pcHead->macpParameters.NumElements(); i++)
+		{
+			if (pcHead->WrittenDefault(i))
+			{
+				return mpcDiagnostics->Error(pcHead->WrittenDefault(i), "A class template's member is given its default template arguments in the class");
+			}
+		}
+	}
+	return true;
 }
 

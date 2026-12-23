@@ -881,7 +881,7 @@ SCPP65Type* CCPPDesugarings::InitializerListOf(SCPP65Type* psElement, CCPPSyntax
 	apsDeduced.Init();
 	apsDeduced.Add(psElement);
 	szArguments.Init();
-	pcBindings = mpcInstantiator->BindArguments(mpcInitializerList->mpcDeclaration, NULL, &apsDeduced, &szArguments, pcNode);
+	pcBindings = mpcInstantiator->BindArguments(mpcInitializerList, NULL, &apsDeduced, &szArguments, pcNode);
 	pcClass = pcBindings ? mpcInstantiator->InstanceOfClass(mpcInitializerList, pcBindings, &szArguments, pcNode) : NULL;
 	szArguments.Kill();
 	apsDeduced.Kill();

@@ -52,6 +52,7 @@ protected:
 	bool	IsExplicitlySpecialised(CCPPSyntaxName* pcName, size uiComponent);
 	bool	IsSpecialisedMember(CCPPSyntaxName* pcName, size uiComponent);
 	bool	IsDefinedForInstance(CCPPSyntaxName* pcName, size uiComponent);
+	bool	CheckNoDefaults(CCPPSyntaxTemplateDeclaration* pcHead);
 
 	static CCPPSyntaxTemplateDeclaration*	Head(CCPPSyntax* pcDeclaration);
 };

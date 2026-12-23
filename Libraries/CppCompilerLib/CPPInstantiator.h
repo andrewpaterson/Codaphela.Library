@@ -237,6 +237,7 @@ public:
 	void					DeclaredDefaultArguments(CCPPSyntaxTemplateDeclaration* pcDeclared, CCPPSyntaxDeclarator* pcDeclaredDeclarator, CCPPSyntaxTemplateDeclaration* pcDefined, CCPPSyntaxDeclarator* pcDefinedDeclarator);
 	CCPPTemplate*			FindFunctionTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxDeclarator* pcDeclarator);
 	void					FunctionTemplateSignature(CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest);
+	void					DeclaredTemplateDefaults(CCPPSyntaxTemplateDeclaration* pcFrom, CCPPSyntaxTemplateDeclaration* pcTo);
 	void					NameParametersByPlace(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszWritten, CChars* pszDest);
 	void					NameOuterParametersByPlace(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszSignature);
 	void					DeclareClassTemplate(CCPPSyntaxElaboratedTypeSpecifier* pcSpecifier, CCPPSyntaxTemplateDeclaration* pcDeclaration);
@@ -257,6 +258,8 @@ public:
 	CCPPTemplate*			GetComponentTemplate(CCPPSyntaxNameComponent* pcComponent);
 	bool					IsDefinedForInstance(CCPPSymbol* pcSymbol, CCPPClass* pcClass);
 	CCPPTemplateArguments*	BindArguments(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced = NULL, CArrayCPPDeducedPacks* pasPacks = NULL);
+	CCPPTemplateArguments*	BindArguments(CCPPTemplate* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced = NULL, CArrayCPPDeducedPacks* pasPacks = NULL);
+	CCPPTemplateArguments*	BindParameters(CCPPSyntaxTemplateDeclaration* pcTemplate, CCPPTemplate* pcOf, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced, CArrayCPPDeducedPacks* pasPacks);
 	bool					ValueArgumentFits(CCPPSyntaxParameter* pcParameter, SCPPExpandedArgument* psArgument, int64 lliValue, CCPPTemplateArguments* pcBindings);
 	bool					ConstantFits(SCPP65Type* psType, int64 lliValue);
 	SCPP65Type*				ValueParameterType(CCPPSymbol* pcParameter, SCPP65Type* psOtherwise);

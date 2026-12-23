@@ -32,6 +32,7 @@ void CCPPSyntaxTypeParameter::Init(CCPPSyntaxTree* pcTree, CCPPSyntax* pcParent)
 	mbPack = false;
 	miName = -1;
 	mpcDefault = NULL;
+	mbDeclaredDefault = false;
 	mpcSymbol = NULL;
 	mpcTemplate = NULL;
 }

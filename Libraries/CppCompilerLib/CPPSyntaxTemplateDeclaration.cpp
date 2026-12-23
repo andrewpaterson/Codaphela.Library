@@ -101,6 +101,59 @@ CCPPSymbol* CCPPSyntaxTemplateDeclaration::ParameterSymbol(size uiParameter)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A template parameter's default argument, or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPSyntaxTemplateDeclaration::ParameterDefault(size uiParameter)
+{
+	CCPPSyntax*	pcParameter;
+
+	pcParameter = macpParameters.GetPtr(uiParameter);
+	return (pcParameter->GetKind() == CPPS_TypeParameter) ? ((CCPPSyntaxTypeParameter*)pcParameter)->mpcDefault : ((CCPPSyntaxParameter*)pcParameter)->mpcDefault;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same, or NULL if it was copied from another declaration of the
+// template (SetDeclaredDefault), not written in this one.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPSyntaxTemplateDeclaration::WrittenDefault(size uiParameter)
+{
+	CCPPSyntax*	pcParameter;
+	bool		bDeclared;
+
+	pcParameter = macpParameters.GetPtr(uiParameter);
+	bDeclared = (pcParameter->GetKind() == CPPS_TypeParameter) ? ((CCPPSyntaxTypeParameter*)pcParameter)->mbDeclaredDefault : ((CCPPSyntaxParameter*)pcParameter)->mbDeclaredDefault;
+	return bDeclared ? NULL : ParameterDefault(uiParameter);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Gives a parameter the default argument another declaration of the
+// template has.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPSyntaxTemplateDeclaration::SetDeclaredDefault(size uiParameter, CCPPSyntax* pcDefault)
+{
+	CCPPSyntax*	pcParameter;
+
+	pcParameter = macpParameters.GetPtr(uiParameter);
+	if (pcParameter->GetKind() == CPPS_TypeParameter)
+	{
+		((CCPPSyntaxTypeParameter*)pcParameter)->mpcDefault = (CCPPSyntaxTypeId*)pcDefault;
+		((CCPPSyntaxTypeParameter*)pcParameter)->mbDeclaredDefault = true;
+		return;
+	}
+	((CCPPSyntaxParameter*)pcParameter)->mpcDefault = pcDefault;
+	((CCPPSyntaxParameter*)pcParameter)->mbDeclaredDefault = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The template<...> written before this one, template<class T> of
 // template<class T> template<class U> ..., or NULL.
 //

@@ -111,7 +111,9 @@ Its own parameters may be named, and it may have a default
 
 <!-- tests TempDefaultArguments TempDefaultBeforeNonDefaultClassRefused TempDefaultRedefinedRefused
 TempDefaultForPackRefused TemplateDefaultArgument FunctionTemplateDefaults DefaultTemplateTemplate
--->
+TempDefaultOfDeclaration TempDefaultOfFunctionDeclaration TempDefaultOfMemberTemplate
+TempDefaultOfFunctionRedefinedRefused TempDefaultOfMemberClassOutsideRefused
+TempDefaultOfMemberTemplateOutsideRefused TempDefaultOfMemberOutsideRefused -->
 
 Any kind of parameter but a pack may have a default after `=` ([temp.param] p9): a type, a
 constant, or a template for a template template parameter `#!case TempDefaultArguments`.  A
@@ -125,16 +127,26 @@ called as `f()` `#!case FunctionTemplateDefaults`.
 
 A default may be given by a later declaration than the first, the defaults of every declaration
 being merged ([temp.param] p10): `template<class T, int N> struct L;` then
-`template<class T, int N = 16> struct L { ... };` `#!case TempDefaultArguments`.  (One only an
-earlier declaration gives isn't merged yet: see [Not supported](#not-supported).)  A default is
+`template<class T, int N = 16> struct L { ... };` `#!case TempDefaultArguments`.  So is one
+that only an earlier declaration gives, or one after the definition, whatever each calls the
+parameters `#!case TempDefaultOfDeclaration`, and a function template's
+`#!case TempDefaultOfFunctionDeclaration` ([`CCPPInstantiator::DeclaredTemplateDefaults`]).  A default is
 given once only: giving one in two declarations is refused, even when the two are the same
-([temp.param] p12, `#!case TempDefaultRedefinedRefused`).  A pack has no default
+([temp.param] p12, `#!case TempDefaultRedefinedRefused`,
+`#!case TempDefaultOfFunctionRedefinedRefused`).  A pack has no default
 ([temp.param] p9, `#!case TempDefaultForPackRefused`).
 
 In a class template or an alias template, every parameter after one with a default has a default
 too, or is a pack ([temp.param] p11, `#!case TempDefaultBeforeNonDefaultClassRefused`).  A
 function template's parameter with a default may come before one without, as the later ones are
 deduced: `template<class T = int, class U> int G(U)` `#!case TempDefaultArguments`.
+
+A member template's default may name its class template's parameters, `template<class U, class V = T>`,
+and is given in the class: the member's definition outside it has it too
+`#!case TempDefaultOfMemberTemplate`.  A default in the definition outside a class template is refused
+([temp.param] p9): a member class template's `#!case TempDefaultOfMemberClassOutsideRefused`, a member
+function template's `#!case TempDefaultOfMemberTemplateOutsideRefused`, and one for the class's own
+parameters `#!case TempDefaultOfMemberOutsideRefused`.
 
 ### Parameter packs
 
@@ -1554,9 +1566,6 @@ It gives a wrong answer here:
 ## Not supported
 
 - `export` templates, removed from C++ in C++11.
-- A default template argument that only an earlier declaration of a class template gives,
-  `template<class T, class U = int> struct P;`, once the template is defined without it.  Give it
-  in the definition alone.
 - A second definition of a class template's specialisation, or of a member template, isn't refused:
   the first is used.
 - A name alone that is a member of a base that is an instance, where only the explicit or partial

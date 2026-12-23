@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B52, B54-B56, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B53, B57 and B58 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B53, B57 and B58 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B52, B54-B57, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B53 and B58 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B53 and B58 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1590,8 +1590,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       with it and fixed: a static member of a nested class (template<class T> int A<T>::X::s = 1;) was undefined; two
       overloads of a member template took one definition where that called the template parameters something else; and
       a member template defined through a typedef of its class was ignored.
-  57. Not built (added 2026-12-23, the user's standing rule; found building B54, and older than it): valid code
-      refused.  A default template argument that only an earlier declaration of a class template gives ([temp.param]
+  57. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
+      rule; found building B54, and older than it): valid code refused.  A default template argument that only an earlier declaration of a class template gives ([temp.param]
       p10).  g++ 13 gives 41 (tried):
           template<class U, class V = int> struct P;
           template<class U, class V> struct P { int F() { return sizeof(V) * 10 + sizeof(U); } };
@@ -1602,6 +1602,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            defined outside, and one instance's own; a function template's and a variable template's.
         c. templates.md's item taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
            solutions.
+      Built: CCPPInstantiator::DeclaredTemplateDefaults copies them to the declaration the template keeps, marked as
+      another's (CCPPSyntaxTypeParameter::mbDeclaredDefault).  Found with it and fixed: a member template's default that
+      names its class template's parameter (template<class U, class V = T> struct P in template<class T> struct A) was
+      refused; a function template's default given twice, and one given outside the class a member is of, were taken
+      ([temp.param] p9, p12).
   58. Not built (added 2026-12-23, the user's standing rule; found building B54, and older than it): invalid code
       taken.  A second definition of one specialisation, or of one member template or its member ([basic.def.odr] p1,
       [temp.expl.spec] p5): the first is used.  g++ 13 refuses each (tried):

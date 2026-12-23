@@ -633,6 +633,7 @@ void CCPPInstantiator::TakeOutsideDefinitions(CCPPTemplate* pcTemplate)
 	psDefinition = pcTemplate->mbInstances ? psDefinition : FindOutsideDefinition(pcTemplate, false);
 	if (psDefinition)
 	{
+		DeclaredTemplateDefaults(pcTemplate->mpcDeclaration, psDefinition->pcMember);
 		pcTemplate->mpcDeclaration = psDefinition->pcMember;
 		pcTemplate->mpcDefinition = psDefinition->Defined();
 		pcTemplate->mpcClassDeclaration = psDefinition->pcInstance ? NULL : psDefinition->pcDeclaration;
@@ -797,7 +798,7 @@ CCPPVariable* CCPPInstantiator::ClassVariableInstance(CCPPSymbol* pcSymbol, CCPP
 		return NULL;
 	}
 	szArguments.Init();
-	pcBindings = BindArguments(pcTemplate->mpcDeclaration, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcNode);
+	pcBindings = BindArguments(pcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcNode);
 	pcVariable = NULL;
 	for (i = 0; pcBindings && !pcVariable && (i < mapcVariableInstances.NumElements()); i++)
 	{
@@ -1523,9 +1524,11 @@ void CCPPInstantiator::DeclareFunctionTemplate(CCPPSyntaxTemplateDeclaration* pc
 	{
 		return;
 	}
-	if (FindFunctionTemplate(pcName->mpcSymbol, pcDeclaration, pcDeclarator))
+	pcTemplate = FindFunctionTemplate(pcName->mpcSymbol, pcDeclaration, pcDeclarator);
+	if (pcTemplate)
 	{
 		NoDefaultArguments(pcDeclarator, "A function template is given its default arguments where it is first declared");
+		DeclaredTemplateDefaults(pcDeclaration, pcTemplate->mpcDeclaration);
 		return;
 	}
 	pcTemplate = NewTemplate(pcName->mpcSymbol, pcDeclaration, NULL, false);
@@ -1551,6 +1554,7 @@ void CCPPInstantiator::DefineFunctionTemplate(CCPPTemplate* pcTemplate, CCPPSynt
 	size				i;
 
 	DeclaredDefaultArguments(pcTemplate->mpcDeclaration, pcTemplate->mpcDeclarator, pcDeclaration, pcDefinition->mpcDeclarator);
+	DeclaredTemplateDefaults(pcTemplate->mpcDeclaration, pcDeclaration);
 	apcDeclared.Init();
 	apcDeclared.Copy(&pcTemplate->mapcInstances);
 	pcTemplate->mpcDeclaration = pcDeclaration;
@@ -1643,6 +1647,50 @@ void CCPPInstantiator::DeclaredDefaultArguments(CCPPSyntaxTemplateDeclaration* p
 		}
 		pcToParameter->mpcDefault = cCopier.Copy(pcFromParameter->mpcDefault, pcToParameter);
 		pcToParameter->mbDeclaredDefault = true;
+		cCopier.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The default arguments one declaration of a template (pcFrom) gives its
+// parameters are another's too (pcTo, the one the template keeps), where
+// that gives none: template<class T, class U = int> struct P; and then
+// template<class T, class U> struct P { ... };.  Each is copied, naming the
+// other's parameters, and marked so.  [temp.param] 10
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::DeclaredTemplateDefaults(CCPPSyntaxTemplateDeclaration* pcFrom, CCPPSyntaxTemplateDeclaration* pcTo)
+{
+	CCPPSyntax*			pcDefault;
+	CCPPSyntaxCopier	cCopier;
+	size				i;
+	size				j;
+
+	if ((pcFrom == pcTo) || (pcFrom->macpParameters.NumElements() != pcTo->macpParameters.NumElements()))
+	{
+		return;
+	}
+	for (i = 0; i < pcFrom->macpParameters.NumElements(); i++)
+	{
+		pcDefault = pcFrom->ParameterDefault(i);
+		if (pcFrom->WrittenDefault(i) && pcTo->WrittenDefault(i))
+		{
+			//[temp.param] 12
+			mpcDiagnostics->Error(pcTo->WrittenDefault(i), "A template parameter's default is given once, where the template is first declared to have it");
+			return;
+		}
+		if (!pcDefault || pcTo->ParameterDefault(i) || (pcFrom->macpParameters.GetPtr(i)->GetKind() != pcTo->macpParameters.GetPtr(i)->GetKind()))
+		{
+			continue;
+		}
+		cCopier.Init(mpcTree->GetMemory());
+		for (j = 0; j < i; j++)
+		{
+			cCopier.Substitute(pcFrom->ParameterSymbol(j), pcTo->ParameterSymbol(j));
+		}
+		pcTo->SetDeclaredDefault(i, cCopier.Copy(pcDefault, pcTo->macpParameters.GetPtr(i)));
 		cCopier.Kill();
 	}
 }
@@ -1801,15 +1849,21 @@ void CCPPInstantiator::NameOuterParametersByPlace(CCPPSyntaxTemplateDeclaration*
 // template<class... T> struct Tuple; declares a class template: one its
 // specialisations can specialise before it is defined, or if it never is,
 // as a variadic template is often written.  Declared again, it is the
-// same template.
+// same template, with the default arguments both give.  [temp.param] 10
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPInstantiator::DeclareClassTemplate(CCPPSyntaxElaboratedTypeSpecifier* pcSpecifier, CCPPSyntaxTemplateDeclaration* pcDeclaration)
 {
-	CCPPSymbol*	pcSymbol;
+	CCPPTemplate*	pcTemplate;
+	CCPPSymbol*		pcSymbol;
 
 	pcSymbol = (pcSpecifier->mpcName && (pcSpecifier->mpcName->macpComponents.NumElements() == 1)) ? pcSpecifier->mpcName->mpcSymbol : NULL;
-	if (pcSymbol && !GetTemplate(pcSymbol))
+	pcTemplate = pcSymbol ? GetTemplate(pcSymbol) : NULL;
+	if (pcTemplate)
+	{
+		DeclaredTemplateDefaults(pcDeclaration, pcTemplate->mpcDeclaration);
+	}
+	else if (pcSymbol)
 	{
 		NewTemplate(pcSymbol, pcDeclaration, pcSpecifier, false);
 	}
@@ -1834,6 +1888,7 @@ void CCPPInstantiator::DefineClassTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTempl
 		NewTemplate(pcSymbol, pcDeclaration, pcSpecifier, false);
 		return;
 	}
+	DeclaredTemplateDefaults(pcTemplate->mpcDeclaration, pcDeclaration);
 	pcTemplate->mpcDeclaration = pcDeclaration;
 	pcTemplate->mpcDefinition = pcSpecifier;
 	SpecifyInstances(pcTemplate, pcSpecifier);
@@ -2336,7 +2391,7 @@ bool CCPPInstantiator::ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* p
 	cDeduction.Init(mpcUnit, pcTemplate);
 	cDeduction.Deduce(&apsParameters, NULL);
 	szArguments.Init();
-	pcBindings = BindArguments(pcTemplate->mpcDeclaration, pcComponent->mbTemplateArguments ? &pcComponent->macpTemplateArguments : NULL, cDeduction.GetTypes(), &szArguments, pcInit, cDeduction.GetValues());
+	pcBindings = BindArguments(pcTemplate, pcComponent->mbTemplateArguments ? &pcComponent->macpTemplateArguments : NULL, cDeduction.GetTypes(), &szArguments, pcInit, cDeduction.GetValues());
 	cDeduction.Kill();
 	apsParameters.Kill();
 	mpcContext->LeaveBindings();
@@ -2576,6 +2631,29 @@ CCPPTemplate* CCPPInstantiator::GetComponentTemplate(CCPPSyntaxNameComponent* pc
 //////////////////////////////////////////////////////////////////////////
 CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclaration* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced, CArrayCPPDeducedPacks* pasPacks)
 {
+	return BindParameters(pcTemplate, NULL, papcArguments, papsDeduced, pszArguments, pcNode, palliDeduced, pasPacks);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same for a template's parameters: a class's member template's
+// default arguments may name its class template's too.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPTemplate* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced, CArrayCPPDeducedPacks* pasPacks)
+{
+	return BindParameters(pcTemplate->mpcDeclaration, pcTemplate, papcArguments, papsDeduced, pszArguments, pcNode, palliDeduced, pasPacks);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// BindArguments, for the template the declaration is of (pcOf) or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplateArguments* CCPPInstantiator::BindParameters(CCPPSyntaxTemplateDeclaration* pcTemplate, CCPPTemplate* pcOf, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced, CArrayCPPDeducedPacks* pasPacks)
+{
 	CArrayCPPExpandedArguments	asArguments;
 	CCPPTemplateArguments*		pcBindings;
 	SCPPBinding*				psBinding;
@@ -2670,8 +2748,8 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 			}
 			else if (pcType->mpcDefault)
 			{
-				//A default can use the parameters before it.
-				pcBindings->mpcOuter = mpcContext->GetBindings();
+				//A default can use the parameters before it, and those of the class template it is a member of.
+				pcBindings->mpcOuter = pcOf ? PatternBindings(pcOf) : mpcContext->GetBindings();
 				mpcContext->EnterBindings(pcBindings);
 				psBinding->psType = mpcDeclarators->GetTypeIdType(pcType->mpcDefault);
 				mpcContext->LeaveBindings();
@@ -2727,7 +2805,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 			else
 			{
 				//A default can use the parameters before it: int N = sizeof(T).  [basic.scope.temp] 1
-				pcBindings->mpcOuter = mpcContext->GetBindings();
+				pcBindings->mpcOuter = pcOf ? PatternBindings(pcOf) : mpcContext->GetBindings();
 				mpcContext->EnterBindings(pcBindings);
 				bResult = mpcFolder->Constant(pcValue->mpcDefault, &psBinding->lliValue);
 				mpcContext->LeaveBindings();
@@ -3314,7 +3392,7 @@ CCPPClass* CCPPInstantiator::InstantiateClass(CCPPTemplate* pcTemplate, CArraySy
 	CChars					szArguments;
 
 	szArguments.Init();
-	pcBindings = BindArguments(pcTemplate->mpcDeclaration, papcArguments, NULL, &szArguments, pcNode);
+	pcBindings = BindArguments(pcTemplate, papcArguments, NULL, &szArguments, pcNode);
 	pcClass = pcBindings ? InstanceOfClass(pcTemplate, pcBindings, &szArguments, pcNode) : NULL;
 	szArguments.Kill();
 	return pcClass;
@@ -3805,7 +3883,7 @@ bool CCPPInstantiator::SpecialisationAtLeastAs(CCPPTemplate* pcFirst, CCPPTempla
 	{
 		pcSelf->mpcOuter = PatternBindings(pcFirst);
 		mpcContext->EnterBindings(pcSelf);
-		pcArguments = BindArguments(pcPrimary->mpcDeclaration, &pcFirst->mpcPattern->macpTemplateArguments, NULL, &szArguments, pcNode);
+		pcArguments = BindArguments(pcPrimary, &pcFirst->mpcPattern->macpTemplateArguments, NULL, &szArguments, pcNode);
 		mpcContext->LeaveBindings();
 		pcSelf->mpcOuter = NULL;
 	}
@@ -3877,7 +3955,7 @@ CCPPFunction* CCPPInstantiator::InstantiateFunction(CCPPTemplate* pcTemplate, CA
 	}
 
 	szArguments.Init();
-	pcBindings = BindArguments(pcTemplate->mpcDeclaration, papcExplicit, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
+	pcBindings = BindArguments(pcTemplate, papcExplicit, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
 	cDeduction.Kill();
 	pcFunction = pcBindings ? InstanceOfFunction(pcTemplate, pcBindings, &szArguments, pcNode) : NULL;
 	szArguments.Kill();
@@ -3916,7 +3994,7 @@ CCPPFunction* CCPPInstantiator::InstantiateFunctionFor(CCPPTemplate* pcTemplate,
 	cDeduction.Deduce(&apsArguments, NULL);
 	apsArguments.Kill();
 	szArguments.Init();
-	pcBindings = BindArguments(pcTemplate->mpcDeclaration, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
+	pcBindings = BindArguments(pcTemplate, NULL, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
 	cDeduction.Kill();
 	pcFunction = pcBindings ? InstanceOfFunction(pcTemplate, pcBindings, &szArguments, pcNode) : NULL;
 	szArguments.Kill();
@@ -4106,7 +4184,7 @@ CCPPTemplate* CCPPInstantiator::FindFunctionSpecialisation(CCPPTemplate* pcPrima
 			}
 			cDeduction.Init(mpcUnit, pcPrimary);
 			cDeduction.Deduce(&apsParameters, NULL);
-			if (!BindArguments(pcPrimary->mpcDeclaration, (pcTemplate->mpcPattern && pcTemplate->mpcPattern->mbTemplateArguments) ? &pcTemplate->mpcPattern->macpTemplateArguments : NULL, cDeduction.GetTypes(), &pcTemplate->mszArguments, pcNode, cDeduction.GetValues()))
+			if (!BindArguments(pcPrimary, (pcTemplate->mpcPattern && pcTemplate->mpcPattern->mbTemplateArguments) ? &pcTemplate->mpcPattern->macpTemplateArguments : NULL, cDeduction.GetTypes(), &pcTemplate->mszArguments, pcNode, cDeduction.GetValues()))
 			{
 				pcTemplate->mszArguments.Clear();
 			}
@@ -4364,6 +4442,7 @@ bool CCPPInstantiator::MemberTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDecl
 		}
 		else if (pcSpecifier && pcTemplate->IsDeclaredClass())
 		{
+			DeclaredTemplateDefaults(pcTemplate->mpcDeclaration, pcTemplateDeclaration);
 			pcTemplate->mpcDeclaration = pcTemplateDeclaration;
 			pcTemplate->mpcDefinition = pcSpecifier;
 			SpecifyInstances(pcTemplate, pcSpecifier);
@@ -4471,6 +4550,7 @@ bool CCPPInstantiator::DefineMemberTemplate(CCPPTemplate* pcTemplate)
 		return true;
 	}
 	DeclaredDefaultArguments(pcTemplate->mpcDeclaration, pcTemplate->mpcDeclarator, pcFound->mpcDeclaration, ((CCPPSyntaxFunctionDefinition*)pcFound->mpcDefinition)->mpcDeclarator);
+	DeclaredTemplateDefaults(pcTemplate->mpcDeclaration, pcFound->mpcDeclaration);
 	pcTemplate->mpcDeclaration = pcFound->mpcDeclaration;
 	pcTemplate->mpcDefinition = pcFound->mpcDefinition;
 	pcTemplate->mpcClassDeclaration = pcFound->mpcInstance ? NULL : pcFound->mpcClassDeclaration;
@@ -4786,7 +4866,7 @@ bool CCPPInstantiator::NamesClass(CCPPSyntaxName* pcName, size uiComponents, CCP
 	}
 	szArguments.Init();
 	mpcDiagnostics->BeginQuiet();
-	bSame = BindArguments(pcOwner->mpcDeclaration, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcName, NULL) && szArguments.Equals(&pcClass->mszArguments);
+	bSame = BindArguments(pcOwner, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcName, NULL) && szArguments.Equals(&pcClass->mszArguments);
 	mpcDiagnostics->EndQuiet();
 	szArguments.Kill();
 	return bSame;
