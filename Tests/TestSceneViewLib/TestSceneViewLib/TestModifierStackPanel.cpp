@@ -501,6 +501,15 @@ void TestModifierStackPanelFixed(void)
 		AssertDouble(1.0, pQuantise->GetParameterValue(2), 6);
 		cWindow.pPanel->SetParameter(iQuantiseParameters, 1);  //Nothing.
 
+		//A note over them leaves them as they are.
+		AssertString("", cWindow.pPanel->GetBaseNote());
+		cWindow.pPanel->SetBaseNote("Quantised,\nfor one.");
+		AssertString("Quantised,\nfor one.", cWindow.pPanel->GetBaseNote());
+		AssertTrue(cWindow.pPanel->GetParameterField(iQuantiseParameters - 1).IsNotNull());
+		AssertTrue(cWindow.pPanel->GetParameterField(iQuantiseParameters).IsNull());
+		cWindow.pPanel->SetBaseNote("");
+		AssertString("", cWindow.pPanel->GetBaseNote());
+
 		AssertFalse(cWindow.pPanel->RemoveSelected());
 		AssertFalse(cWindow.pPanel->MoveSelected(true));
 

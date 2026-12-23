@@ -67,8 +67,8 @@ typedef CArray<CMeshModifier>	CArrayMeshModifier;
 //A program whose stacks start and end with modifiers of its own says so (SetFixed), as HCP65-Sculpt's mesh a shape at the
 //bottom and unwrap and bake at the top.  The ones at the bottom are shown as one row in the Mesh row's place, named as the
 //program says (SetBaseName), as 3ds Max shows a base object: it can't be removed, moved or turned off, nothing is added
-//under it, and its rollout is their parameters, numbered on from one modifier's to the next.  If the editors' aren't of the
-//same classes it has no parameters.  The ones at the top aren't shown at all, and are always shown in the stacks
+//under it, and its rollout is their parameters, numbered on from one modifier's to the next, with a note over them if the
+//program gives one (SetBaseNote).  If the editors' aren't of the same classes it has no parameters.  The ones at the top aren't shown at all, and are always shown in the stacks
 //(CMeshModifierStack::SetAlwaysShown): "Show end result" off passes over the modifiers above the selected one and still runs
 //those.  A program whose outputs are made elsewhere, whose stacks the counts would make them again, turns the counts off
 //(SetCountsShown).  The rows of the rollout are CModifierParameterRows'.  After each change the stacks are touched and the
@@ -100,6 +100,7 @@ protected:
 	int32									miFixedBelow;  //The modifiers at the bottom of each stack shown as its base row,
 	int32									miHiddenAbove;  //and those at the top not shown.
 	CChars									mszBase;  //The base row's name: "Mesh" unless the program says.
+	CChars									mszBaseNote;  //Over its parameters, empty for none.
 	int32									miSelected;  //The selected modifier's index in mapModifiers, -1 for the base row.
 	bool									mbCountsPosted;
 	bool									mbCountsShown;  //The faces line is shown, and kept up to date.
@@ -112,10 +113,12 @@ public:
 
 	void									SetFixed(int32 iBelow, int32 iAbove);  //Before SetEditors.
 	void									SetBaseName(const char* szName);
+	void									SetBaseNote(const char* szNote);
 	void									SetInstanced(bool bInstanced);
 	void									SetCountsShown(bool bShown);
 	void									SetSize(float64 fSize);
 	const char*								GetBaseName(void);
+	const char*								GetBaseNote(void);
 	void									SetEditors(CArray<CMeshEditor>* papEditors, float64 fSize);
 	void									StacksChanged(void);  //The program changed its editors' stacks (an undo): no change event.
 	int32									NumModifiers(void);

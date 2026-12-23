@@ -62,6 +62,7 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	miFixedBelow = 0;
 	miHiddenAbove = 0;
 	mszBase.Init("Mesh");
+	mszBaseNote.Init();
 	mbCountsShown = true;
 	miSelected = -1;
 	mbCountsPosted = false;
@@ -193,6 +194,7 @@ void CModifierStackPanel::Class(void)
 	U_Int32(miFixedBelow);
 	U_Int32(miHiddenAbove);
 	U_Unknown(CChars, mszBase);
+	U_Unknown(CChars, mszBaseNote);
 	U_Int32(miSelected);
 	U_Bool(mbCountsPosted);
 	U_Bool(mbCountsShown);
@@ -212,6 +214,7 @@ void CModifierStackPanel::Free(void)
 	}
 	mcChanged.Kill();
 	mszBase.Kill();
+	mszBaseNote.Kill();
 	CGridContainer::Free();
 }
 
@@ -239,6 +242,26 @@ void CModifierStackPanel::SetBaseName(const char* szName)
 {
 	mszBase.Set(szName);
 	FillList();
+	if (miSelected < 0)
+	{
+		FillRollout();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Why the base row has the parameters it has, say, over them in its
+// rollout: lines parted by line feeds, or empty for none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierStackPanel::SetBaseNote(const char* szNote)
+{
+	if (mszBaseNote.Equals(szNote))
+	{
+		return;
+	}
+	mszBaseNote.Set(szNote);
 	if (miSelected < 0)
 	{
 		FillRollout();
@@ -315,6 +338,16 @@ void CModifierStackPanel::SetSize(float64 fSize)
 const char* CModifierStackPanel::GetBaseName(void)
 {
 	return mszBase.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CModifierStackPanel::GetBaseNote(void)
+{
+	return mszBaseNote.Text();
 }
 
 
@@ -1212,8 +1245,8 @@ void CModifierStackPanel::FillRollout(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The base row's name, and the parameters of the fixed modifiers at the
-// bottom of the first editor's stack.
+// The base row's name, its note if it has one, and the parameters of the
+// fixed modifiers at the bottom of the first editor's stack.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::FillBaseRollout(void)
@@ -1226,6 +1259,10 @@ void CModifierStackPanel::FillBaseRollout(void)
 	{
 		mpRollout->AddText("They're of different kinds.", true);
 		return;
+	}
+	if (!mszBaseNote.Empty())
+	{
+		mpRollout->AddText(mszBaseNote.Text(), true)->SetMultiLine(true);
 	}
 	if (mapEditors.NumElements() > 0)
 	{
