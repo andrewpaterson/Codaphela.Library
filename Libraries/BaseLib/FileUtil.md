@@ -19,8 +19,8 @@ own: a path that may have either is fixed first.  The free functions declared af
 [`CompareFileNamesNTFS`] orders two names as NTFS lists them, upper cased, which is the order the finders give.
 
 The functions that give a path append it to a [`CChars`] the caller initialised (CurrentDirectory, GetFileName,
-SplitPath), and those that change one change it in place (FullPath, CollapsePath, AppendToPath).  A function that
-fails returns false and logs nothing, but for RemoveDir on a root and CopyDir, which log an error.
+SplitPath), and those that change one change it in place (FullPath, CollapsePath, RelativePath, AppendToPath).  A
+function that fails returns false and logs nothing, but for RemoveDir on a root and CopyDir, which log an error.
 
 The disk functions have a source file for each platform ([`FileUtil_Linux.cpp`], [`FileUtil_Windows.cpp`], and
 [`FileUtil_65C64.cpp`] for programs built with Libc65, whose files are the host's).  What differs between them is
@@ -30,6 +30,7 @@ buffers for: 65,536 characters, and 260 where sizes are 16 bits.
 Its bugs and traps, each told at its function:
 
 - CollapsePath gives a wrong path for one that climbs above where it starts (`../a`).
+- RelativePath gives a `..` too many for a folder with a separator at its end.
 - SplitPath, into a file name and a folder, loses a folder whose name is one character, and leaves the separator on
   the name of a file in the root.
 - The finders' extension is matched as a prefix: asking for `c` also finds `.cpp` files, and asking for the empty
@@ -223,6 +224,22 @@ A path that climbs above where it starts comes out wrong.  This is a bug: each `
 that follows while the count is below zero is dropped, not kept behind a `..`.  `../a` becomes the empty path,
 `a/../../b/c` becomes `c`, and `/a/../../b` becomes `/`.  FullPath makes a path absolute first, so only a path that
 climbs above the root goes wrong there.
+
+### [`CFileUtil::RelativePath`]
+
+Changes the full path in pszPathName, in place, into one from the full folder szDirectory: `/Boards/Flash/Audio.bin`
+from `/Boards/Audio` becomes `../Flash/Audio.bin`.  It splits both (SplitPath), drops the parts they start with in
+common, and puts a `..` for each part of the folder that is left before what is left of the path.  Parts are compared
+whatever their case on Windows, and exactly elsewhere.  It works on the text only.
+
+A path with no first part in common with the folder is left as it is, as one on another drive is, or any path from
+the root.  The folder's own path becomes the empty path.  Neither path is collapsed, so a `.` or `..` in one is taken
+as a name (FullPath takes them out first).
+
+This is a bug: a separator at the end of szDirectory counts as one more folder, so `/a/b/c.txt` from `/a/b/` becomes
+`../c.txt`, not `c.txt` (tested).
+
+- `szDirectory`: the full path of the folder, with no separator at its end.
 
 ### [`CFileUtil::CurrentDirectory`]
 
