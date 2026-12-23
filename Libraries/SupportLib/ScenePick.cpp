@@ -235,15 +235,16 @@ static bool ScenePickToMesh(SFloat32Ray* psDest, SFloat32Ray* psRay, SFloat4x4* 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pcMesh, whose tree is pcTree, where pcInstanceMesh places it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CScenePickMesh::PickRigid(CMesh* pcOutput, SFloat32Ray* psRay, float32 fFar, SMeshFaceTreeHit* psHit)
+static bool ScenePickRigid(CInstanceMesh* pcInstanceMesh, CMeshFaceTree* pcTree, CMesh* pcMesh, SFloat32Ray* psRay, float32 fFar, SMeshFaceTreeHit* psHit)
 {
 	Ptr<CConnection>	pConnection;
 	SFloat32Ray			sMeshRay;
 	SMeshFaceTreeQuery	sQuery;
 
-	pConnection = mpInstanceMesh->mapConnections.Get(0);
+	pConnection = pcInstanceMesh->mapConnections.Get(0);
 	if (pConnection.IsNull() || !ScenePickToMesh(&sMeshRay, psRay, &pConnection->msWorldMatrix))
 	{
 		return false;
@@ -251,7 +252,7 @@ bool CScenePickMesh::PickRigid(CMesh* pcOutput, SFloat32Ray* psRay, float32 fFar
 	sQuery.psRay = &sMeshRay;
 	sQuery.fFar = fFar;
 	sQuery.bBackFaces = false;
-	return mcTree.Pick(&sQuery, pcOutput, NULL, psHit, NULL);
+	return pcTree->Pick(&sQuery, pcMesh, NULL, psHit, NULL);
 }
 
 
@@ -304,7 +305,53 @@ bool CScenePickMesh::Pick(CMesh* pcOutput, bool bSkinned, SFloat32Ray* psRay, fl
 	{
 		return PickSkinned(pcOutput, psRay, fFar, psHit);
 	}
-	return PickRigid(pcOutput, psRay, fFar, psHit);
+	return ScenePickRigid(&mpInstanceMesh, &mcTree, pcOutput, psRay, fFar, psHit);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CScenePickMade::Init(Ptr<CMesh> pMesh)
+{
+	PreInit();
+
+	mpEditor = NULL;
+	mpMesh = pMesh;
+	mcTree.Init();
+	msBounds.Init();
+	if (mpMesh.IsNotNull() && (mpMesh->NumFaces() > 0))
+	{
+		mcTree.Build(&mpMesh, NULL);
+		mcTree.GetBounds(&msBounds);
+	}
+
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CScenePickMade::Class(void)
+{
+	Transient();  //Made with its mesh, each run: never saved.
+	M_Pointer(mpEditor);
+	M_Pointer(mpMesh);
+	U_Unknown(CMeshFaceTree, mcTree);
+	U_Data(SFloat32Bounds, msBounds);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CScenePickMade::Free(void)
+{
+	mcTree.Kill();
 }
 
 
@@ -318,6 +365,8 @@ void CScenePick::Init(Ptr<CScene> pScene)
 
 	mpScene = pScene;
 	mapMeshes.Init();
+	mapMade.Init();
+	mcByEditor.Init();
 
 	PostInit();
 }
@@ -332,6 +381,8 @@ void CScenePick::Class(void)
 	Transient();  //Made again from the scene when it is next asked: never saved.
 	M_Pointer(mpScene);
 	M_Embedded(mapMeshes);
+	M_Embedded(mapMade);
+	U_Unknown(CHashMapScenePickMades, mcByEditor);
 }
 
 
@@ -341,6 +392,90 @@ void CScenePick::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CScenePick::Free(void)
 {
+	mcByEditor.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pEditor's instances are picked by pMade, and it isn't asked for its
+// output, until this is called again: NULL for it to be asked.  pMade is
+// for one editor.
+//
+//////////////////////////////////////////////////////////////////////////
+void CScenePick::SetMade(Ptr<CMeshEditor> pEditor, Ptr<CScenePickMade> pMade)
+{
+	CScenePickMade*		pcMade;
+	CScenePickMade**	ppcMade;
+
+	ppcMade = mcByEditor.Get(&pEditor);
+	if (ppcMade != NULL)
+	{
+		pcMade = *ppcMade;
+		mcByEditor.Remove(&pEditor);
+		mapMade.Remove(Ptr<CScenePickMade>(pcMade));
+	}
+	if (pMade.IsNotNull())
+	{
+		pMade->mpEditor = pEditor;
+		mapMade.Add(pMade);
+		pcMade = &pMade;
+		mcByEditor.Put(&pEditor, &pcMade);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What pcInstanceMesh's editor was given (SetMade), NULL for nothing or if
+// it is skinned.
+//
+//////////////////////////////////////////////////////////////////////////
+CScenePickMade* CScenePick::FindMade(CInstanceMesh* pcInstanceMesh)
+{
+	CScenePickMade**	ppcMade;
+
+	ppcMade = mcByEditor.Get(&pcInstanceMesh->mpEditor);
+	if ((ppcMade == NULL) || pcInstanceMesh->IsSkinned())
+	{
+		return NULL;
+	}
+	return *ppcMade;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where pcInstanceMesh is in the world is added to psWorld.  False, with
+// nothing added, if it has no mesh or isn't placed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CScenePick::AddBounds(CInstanceMesh* pcInstanceMesh, SFloat32Bounds* psWorld)
+{
+	CScenePickMade*		pcMade;
+	CArrayFloat32Vec3	asPositions;
+	size				i;
+	bool				bPosed;
+
+	pcMade = FindMade(pcInstanceMesh);
+	if (pcMade != NULL)
+	{
+		if (pcMade->msBounds.IsEmpty() || (pcInstanceMesh->mapConnections.NumElements() == 0) || pcInstanceMesh->mapConnections.Get(0).IsNull())
+		{
+			return false;
+		}
+		psWorld->AddTransformed(&pcMade->msBounds, &pcInstanceMesh->mapConnections.Get(0)->msWorldMatrix);
+		return true;
+	}
+
+	asPositions.Init();
+	bPosed = pcInstanceMesh->Pose(&asPositions) && (asPositions.NumElements() > 0);
+	for (i = 0; bPosed && (i < asPositions.NumElements()); i++)
+	{
+		psWorld->Add(asPositions.Get(i));
+	}
+	asPositions.Kill();
+	return bPosed;
 }
 
 
@@ -387,22 +522,57 @@ void CScenePick::RemoveUnused(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each shown instance's meshes that are drawn: a skinned one posed by its
-// connections, a rigid one placed by its first, and not one with a skin
-// but no bones.
+// The face of an instance's mesh the ray meets first, if it's drawn: a
+// skinned one posed by its connections, a rigid one placed by its first,
+// and not one with a skin but no bones.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CScenePick::PickMesh(Ptr<CInstanceMesh> pInstanceMesh, SFloat32Ray* psRay, float32 fFar, SMeshFaceTreeHit* psHit)
+{
+	Ptr<CScenePickMesh>	pPickMesh;
+	Ptr<CMesh>			pOutput;
+	CScenePickMade*		pcMade;
+	bool				bSkinned;
+
+	if (pInstanceMesh->mpEditor.IsNull() || pInstanceMesh->mpEditor->mpMesh.IsNull() || (pInstanceMesh->mapConnections.NumElements() == 0))
+	{
+		return false;
+	}
+	pcMade = FindMade(&pInstanceMesh);
+	if (pcMade != NULL)
+	{
+		return !pcMade->mcTree.IsEmpty() && ScenePickRigid(&pInstanceMesh, &pcMade->mcTree, &pcMade->mpMesh, psRay, fFar, psHit);
+	}
+	bSkinned = pInstanceMesh->IsSkinned();
+	if (!bSkinned && pInstanceMesh->mpEditor->mpMesh->mcSkin.InUse())
+	{
+		return false;
+	}
+	pOutput = pInstanceMesh->mpEditor->GetOutput();
+	if (pOutput.IsNull() || (pOutput->NumFaces() == 0))
+	{
+		return false;
+	}
+
+	pPickMesh = FindOrAddMesh(pInstanceMesh);
+	pPickMesh->mbUsed = true;
+	return pPickMesh->Pick(&pOutput, bSkinned, psRay, fFar, psHit);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each shown instance's meshes that are drawn (PickMesh).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CScenePick::Pick(SFloat32Ray* psRay, float32 fFar, SScenePickHit* psHit)
 {
 	Ptr<CInstance>		pInstance;
 	Ptr<CInstanceMesh>	pInstanceMesh;
-	Ptr<CScenePickMesh>	pPickMesh;
-	Ptr<CMesh>			pOutput;
 	SMeshFaceTreeHit	sHit;
 	float32				fBest;
 	size				i;
 	size				j;
-	bool				bSkinned;
 	bool				bFound;
 
 	for (i = 0; i < mapMeshes.NumElements(); i++)
@@ -422,24 +592,7 @@ bool CScenePick::Pick(SFloat32Ray* psRay, float32 fFar, SScenePickHit* psHit)
 		for (j = 0; j < pInstance->mapMeshes.NumElements(); j++)
 		{
 			pInstanceMesh = pInstance->mapMeshes.Get(j);
-			if (pInstanceMesh->mpEditor.IsNull() || pInstanceMesh->mpEditor->mpMesh.IsNull() || (pInstanceMesh->mapConnections.NumElements() == 0))
-			{
-				continue;
-			}
-			bSkinned = pInstanceMesh->IsSkinned();
-			if (!bSkinned && pInstanceMesh->mpEditor->mpMesh->mcSkin.InUse())
-			{
-				continue;
-			}
-			pOutput = pInstanceMesh->mpEditor->GetOutput();
-			if (pOutput.IsNull() || (pOutput->NumFaces() == 0))
-			{
-				continue;
-			}
-
-			pPickMesh = FindOrAddMesh(pInstanceMesh);
-			pPickMesh->mbUsed = true;
-			if (pPickMesh->Pick(&pOutput, bSkinned, psRay, fBest, &sHit))
+			if (PickMesh(pInstanceMesh, psRay, fBest, &sHit))
 			{
 				fBest = sHit.sHit.fDistance;
 				psHit->pcInstance = &pInstance;

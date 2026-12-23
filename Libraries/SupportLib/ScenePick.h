@@ -23,6 +23,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCENE_PICK_H__
 #define __SCENE_PICK_H__
+#include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
 #include "StandardLib/Pointer.h"
@@ -33,8 +34,9 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 typedef CArrayTemplate<SFloat32Bounds>	CArrayScenePickBounds;
 
 
-//The face a pick met first: the instance and its mesh, the face of the mesh's editor's output, where on the face (its fU and fV
-//are of the face's second and third corners), the distance along the ray and the point in the world.  The pointers are the
+//The face a pick met first: the instance and its mesh, the face of the mesh's editor's output (or of the mesh CScenePick was
+//given for the editor, SetMade), where on the face (its fU and fV are of the face's second and third corners), the distance along
+//the ray and the point in the world.  The pointers are the
 //scene's, for as long as it isn't changed.
 struct SScenePickHit
 {
@@ -79,9 +81,31 @@ public:
 protected:
 	void	Update(CMesh* pcOutput, bool bSkinned);
 	void	MakeBoneBounds(CMesh* pcOutput);
-	bool	PickRigid(CMesh* pcOutput, SFloat32Ray* psRay, float32 fFar, SMeshFaceTreeHit* psHit);
 	bool	PickSkinned(CMesh* pcOutput, SFloat32Ray* psRay, float32 fFar, SMeshFaceTreeHit* psHit);
 };
+
+
+//A mesh made elsewhere than by its editor, ready to be picked: the mesh, the tree over its faces and its bounds, all in its own
+//space.  Making one builds the tree, so it's made where the mesh is, on a worker thread if that's where (the main object system
+//then adopts it, as it does the mesh), and is given to CScenePick::SetMade for one editor.  The mesh isn't changed afterwards.
+class CScenePickMade : public CObject
+{
+CONSTRUCTABLE(CScenePickMade);
+DESTRUCTABLE(CScenePickMade);
+public:
+	Ptr<CMeshEditor>	mpEditor;  //Set by CScenePick::SetMade.
+	Ptr<CMesh>			mpMesh;
+	CMeshFaceTree		mcTree;
+	SFloat32Bounds		msBounds;
+
+	void	Init(Ptr<CMesh> pMesh);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//CScenePick's CScenePickMades, by the editor each was given for: it holds the editor, so its address isn't reused while it's a key.
+typedef CHashMapPrimitiveTemplate<CMeshEditor*, CScenePickMade*>	CHashMapScenePickMades;
 
 
 //Picks the face of a scene's shown instances that a ray in the world meets first, as they're drawn: front faces only, a mirrored
@@ -96,6 +120,14 @@ protected:
 //A tree is kept from pick to pick for each instance mesh, rebuilt when its editor's structure or modifier counters say its output
 //has changed and refitted when its shape counter does; one whose instance mesh wasn't among the shown instances at a pick is let
 //go.  A pick asks each editor for its output, so an editor whose output a renderer let go makes it again.
+//
+//Not an editor given a mesh made elsewhere (SetMade): what is given is picked, whatever the editor's counters say, until another is
+//given or NULL is, and the editor is never asked.  So whoever makes a scene's meshes elsewhere and has the renderer keep one until the
+//next is made (CRenderScene::KeepMesh) gives each here beside giving it to the renderer, and what's picked is what's drawn.  Its one
+//tree serves every instance of the editor.  A skinned instance's mesh is posed, so its editor is asked all the same.
+//
+//AddBounds adds where an instance's mesh is in the world to a box, of a mesh given from the corners of its bounds moved, which
+//hold it but may be larger, and of another from each of its positions as posed.
 //Design page: Docs/libraries/supportlib/scenes.md
 class CScenePick : public CObject
 {
@@ -104,15 +136,21 @@ DESTRUCTABLE(CScenePick);
 protected:
 	Ptr<CScene>				mpScene;
 	CArray<CScenePickMesh>	mapMeshes;
+	CArray<CScenePickMade>	mapMade;
+	CHashMapScenePickMades	mcByEditor;  //mapMade's.
 
 public:
 	void	Init(Ptr<CScene> pScene);
 	void	Class(void) override;
 	void	Free(void) override;
 
+	void	SetMade(Ptr<CMeshEditor> pEditor, Ptr<CScenePickMade> pMade);  //NULL for none: the editor is asked again.
 	bool	Pick(SFloat32Ray* psRay, float32 fFar, SScenePickHit* psHit);
+	bool	AddBounds(CInstanceMesh* pcInstanceMesh, SFloat32Bounds* psWorld);
 
 protected:
+	CScenePickMade*		FindMade(CInstanceMesh* pcInstanceMesh);
+	bool				PickMesh(Ptr<CInstanceMesh> pInstanceMesh, SFloat32Ray* psRay, float32 fFar, SMeshFaceTreeHit* psHit);
 	Ptr<CScenePickMesh>	FindOrAddMesh(Ptr<CInstanceMesh> pInstanceMesh);
 	void				RemoveUnused(void);
 };

@@ -71,7 +71,10 @@ typedef CArrayTemplate<STurntable>	CArrayTurntable;
 //
 //SetScene draws a scene made rather than read; SceneChanged says it changed (its name NULL to keep the name), and ScreenToPlane is where a point on the canvas is
 //on the plane of the screen through what the view turns about.  ScreenRay is the ray through a point of the canvas, and PickAt
-//picks the instance mesh drawn there (CScenePick), or none, which the status names until the next pick or scene.
+//picks the instance mesh drawn there (CScenePick), or none, which the status names until the next pick or scene; with a hit
+//given, the face it met and where too.  A pick, ZoomExtents and GetRadius ask the scene's editors for their outputs, except one
+//whoever makes its mesh has given ready to pick (SetMade): give it beside SetCooked, for the same mesh, and NULL for an editor no
+//longer in the scene.
 class CSceneCanvasDraw : public CCanvasDraw
 {
 CONSTRUCTABLE(CSceneCanvasDraw);
@@ -86,7 +89,7 @@ protected:
 	CChars						mszName;  //The file's name, for the status.
 	CArray<CAnimationPlayer>	mapPlayers;
 	Ptr<CCamera>				mpCamera;
-	Ptr<CScenePick>				mpPick;  //Made for the scene at its first pick.
+	Ptr<CScenePick>				mpPick;  //The scene's.
 	Ptr<CInstanceMesh>			mpPicked;  //What the last pick picked, NULL for nothing.
 
 	CVulkanRenderFactory		mcVulkanFactory;
@@ -133,10 +136,11 @@ public:
 	void				SetScene(Ptr<CScene> pScene, const char* szName);
 	void				SceneChanged(const char* szName);
 	void				SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCooked);
+	void				SetMade(Ptr<CMeshEditor> pEditor, Ptr<CScenePickMade> pMade);
 	void				KeepMesh(Ptr<CMeshEditor> pEditor);
 	bool				ScreenToPlane(int32 x, int32 y, SFloat32Vec3* psDest);
 	bool				ScreenRay(int32 x, int32 y, SFloat32Ray* psDest);
-	Ptr<CInstanceMesh>	PickAt(int32 x, int32 y);
+	Ptr<CInstanceMesh>	PickAt(int32 x, int32 y, SScenePickHit* psHit = NULL);
 	Ptr<CImage>			GetImage(void) const;
 	Ptr<CScene>			GetScene(void) const;
 	Ptr<CVulkanDevice>	GetVulkanDevice(void);

@@ -673,6 +673,14 @@ isn't picked.
 Trees are kept from pick to pick for each instance mesh.  They are rebuilt or refitted when the editor's counters say
 its output changed.
 
+An editor whose meshes are made elsewhere, on a worker's thread say, isn't asked for its output, which it might have
+to make again.  Whoever makes the mesh makes a [`CScenePickMade`] of it there, the tree and the bounds, and gives it
+to [`CScenePick::SetMade`] (or [`CSceneCanvasDraw::SetMade`]) beside giving the renderer the mesh cooked.  Every rigid
+instance of the editor is then picked with that one tree, whatever the editor's counters say, until another is given.
+The scene's bounds, which Zoom Extents and the walking speed are found from, come from it as well.
+
+[`CSceneCanvasDraw::PickAt`] gives the face and the point in the world too, when asked for them ([`SScenePickHit`]).
+
 A ray meets a triangle by the watertight test of Woop, Benthin and Wald (2013), its edge functions in float64, so a
 ray down an edge two faces share meets one of them, never neither ([`SFloat32Ray`], [Value
 geometry](shapes.md#value-geometry)).
@@ -714,8 +722,8 @@ Picking was built from MeshPickingPlan.txt, which ended with the commit that del
 - The modifier stack panel: edge collapse to a number of faces, and saving what it made as a DRG (what it changes is
   viewed only).
 - [Picking](#picking): no highlight of what's picked in the renderers, and none in DRGView, not now.  A pick asks each
-  editor for its output, so one whose output a renderer let go applies its modifiers again: a click is rare enough for
-  that now.
+  editor not given a mesh ready to pick ([`CScenePick::SetMade`]) for its output, so one whose output a renderer let go
+  applies its modifiers again: a click is rare enough for that now.
 - Both renderers draw the diffuse texture and the bump image.  Shine, gloss and glow images are read by neither.
 - The rasteriser turns a skinned triangle's bumps by its corners' rotations averaged; Vulkan turns each pixel's by the
   rotations across it.  On a bending triangle the two differ a little.

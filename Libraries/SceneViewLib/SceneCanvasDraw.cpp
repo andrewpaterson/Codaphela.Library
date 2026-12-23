@@ -239,7 +239,7 @@ void CSceneCanvasDraw::SetScene(Ptr<CScene> pScene, const char* szName)
 {
 	mpScene = pScene;
 	mszName.Set(szName);
-	mpPick = NULL;
+	mpPick = OTMalloc<CScenePick>(mpScene);
 	mpPicked = NULL;
 
 	MakePlayers();
@@ -363,6 +363,19 @@ void CSceneCanvasDraw::SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCoo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pEditor's instances are picked, and their bounds found, by pMade, and
+// it isn't asked for its output for either (CScenePick::SetMade); NULL
+// for it to be asked.  There must be a scene.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetMade(Ptr<CMeshEditor> pEditor, Ptr<CScenePickMade> pMade)
+{
+	mpPick->SetMade(pEditor, pMade);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The mesh drawn for pEditor is kept though the editor has changed, until
 // it's given the editor's next (SetCooked; CRenderScene::KeepMesh).
 // Before the canvas has first drawn there is nothing to keep.
@@ -410,24 +423,22 @@ bool CSceneCanvasDraw::ScreenRay(int32 x, int32 y, SFloat32Ray* psDest)
 //
 // The instance mesh drawn at the canvas's pixel x, y, as the scene is
 // posed now, kept for the status; NULL for none, or before the canvas has
-// been drawn.
+// been drawn.  psHit, if it isn't NULL, is given what was met when
+// something was.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CInstanceMesh> CSceneCanvasDraw::PickAt(int32 x, int32 y)
+Ptr<CInstanceMesh> CSceneCanvasDraw::PickAt(int32 x, int32 y, SScenePickHit* psHit)
 {
 	SFloat32Ray		sRay;
 	SScenePickHit	sHit;
 
 	mpPicked = NULL;
-	if (mpScene.IsNotNull() && ScreenRay(x, y, &sRay))
+	if (mpScene.IsNotNull() && ScreenRay(x, y, &sRay) && mpPick->Pick(&sRay, FLOAT32_BOUNDS_LARGEST, &sHit))
 	{
-		if (mpPick.IsNull())
+		mpPicked = sHit.pcInstanceMesh;
+		if (psHit != NULL)
 		{
-			mpPick = OTMalloc<CScenePick>(mpScene);
-		}
-		if (mpPick->Pick(&sRay, FLOAT32_BOUNDS_LARGEST, &sHit))
-		{
-			mpPicked = sHit.pcInstanceMesh;
+			*psHit = sHit;
 		}
 	}
 	SetStatus();
@@ -550,49 +561,31 @@ void CSceneCanvasDraw::Advance(int64 iNow)
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::FindBounds(void)
 {
-	CArrayFloat32Vec3	asPositions;
-	Ptr<CInstance>		pInstance;
-	SFloat32Vec3		sMin;
-	SFloat32Vec3		sMax;
-	SFloat32Vec3*		psPosition;
-	SFloat32Vec3		sOut;
-	float32				fRadius;
-	bool				bAny;
-	size				i;
-	size				j;
-	size				k;
+	Ptr<CInstance>	pInstance;
+	SFloat32Bounds	sWorld;
+	SFloat32Vec3	sOut;
+	float32			fRadius;
+	size			i;
+	size			j;
 
-	bAny = false;
-	sMin.Init(0, 0, 0);
-	sMax.Init(0, 0, 0);
-	asPositions.Init();
+	sWorld.Init();
 	for (i = 0; i < mpScene->mapInstances.NumElements(); i++)
 	{
 		pInstance = mpScene->mapInstances.Get(i);
 		for (j = 0; j < pInstance->mapMeshes.NumElements(); j++)
 		{
-			if (!pInstance->mapMeshes.Get(j)->Pose(&asPositions))
-			{
-				continue;
-			}
-			for (k = 0; k < asPositions.NumElements(); k++)
-			{
-				psPosition = asPositions.Get(k);
-				if (!bAny)
-				{
-					sMin = *psPosition;
-					sMax = *psPosition;
-					bAny = true;
-				}
-				sMin.Init(fminf(sMin.x, psPosition->x), fminf(sMin.y, psPosition->y), fminf(sMin.z, psPosition->z));
-				sMax.Init(fmaxf(sMax.x, psPosition->x), fmaxf(sMax.y, psPosition->y), fmaxf(sMax.z, psPosition->z));
-			}
+			mpPick->AddBounds(&pInstance->mapMeshes.Get(j), &sWorld);
 		}
 	}
-	asPositions.Kill();
+	msCentre.Init(0, 0, 0);
+	mfRadius = 1.0f;
+	if (sWorld.IsEmpty())
+	{
+		return;
+	}
 
-	msCentre.Init((sMin.x + sMax.x) * 0.5f, (sMin.y + sMax.y) * 0.5f, (sMin.z + sMax.z) * 0.5f);
-	sOut.Init(sMax.x - msCentre.x, sMax.y - msCentre.y, sMax.z - msCentre.z);
+	sWorld.GetCenter(&msCentre);
+	sOut = sWorld.sMaximum - msCentre;
 	fRadius = sqrtf(sOut.x * sOut.x + sOut.y * sOut.y + sOut.z * sOut.z);
 	mfRadius = (fRadius > 0) ? fRadius : 1.0f;
 }

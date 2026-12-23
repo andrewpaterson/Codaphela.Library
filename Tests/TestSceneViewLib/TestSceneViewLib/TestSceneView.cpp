@@ -184,6 +184,9 @@ void TestSceneViewDrawnAndDriven(void)
 		SFloat32Vec3			sPoint;
 		SFloat32Vec3			sCorner;
 		SFloat32Vec3			sCloser;
+		SScenePickHit			sHit;
+		Ptr<CMeshEditor>		pEditor;
+		float32					fRadius;
 		uint32					uiBackground;
 
 		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
@@ -219,6 +222,20 @@ void TestSceneViewDrawnAndDriven(void)
 		//The box is picked in the middle, and nothing in the corner.
 		AssertTrue(&pDraw->PickAt(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2) == &pDraw->GetScene()->mapInstances.Get(0)->mapMeshes.Get(0));
 		AssertTrue(pDraw->PickAt(0, 0).IsNull());
+
+		//The face and the point too, of a mesh made elsewhere once it's given.
+		AssertTrue(pDraw->PickAt(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2, &sHit).IsNotNull());
+		pEditor = pDraw->GetScene()->mapInstances.Get(0)->mapMeshes.Get(0)->mpEditor;
+		AssertTrue((sHit.iFace >= 0) && (sHit.iFace < pEditor->GetOutput()->NumFaces()));
+		sPoint = sHit.sPoint;
+		fRadius = pDraw->GetRadius();
+		pDraw->SetMade(pEditor, OTMalloc<CScenePickMade>(pEditor->GetOutput()));
+		pDraw->SceneChanged(NULL);
+		AssertTrue(pDraw->PickAt(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2, &sHit).IsNotNull());
+		AssertFloat3(sPoint, &sHit.sPoint, 5);
+		AssertFloat(fRadius, pDraw->GetRadius(), 5);
+		pDraw->SetMade(pEditor, NULL);
+		pEditor = NULL;
 
 		//Closer, the corner of the view is nearer the middle; Home puts it back.
 		AssertTrue(pDraw->ScreenToPlane(0, 0, &sCorner));

@@ -143,6 +143,87 @@ void TestScenePickRigid(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An editor given a mesh made elsewhere is picked by it and asked for
+// nothing, though it has changed since: two instances of the one share
+// it, one mirrored and scaled, and the bounds are where they are in the
+// world.  Given NULL, it's asked again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestScenePickSetMade(void)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CScenePick>		pPick;
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshEditor>	pLarge;
+	Ptr<CInstance>		pNear;
+	Ptr<CInstance>		pFar;
+	SScenePickHit		sHit;
+	SFloat32Bounds		sBounds;
+	SFloat4x4			sMatrix;
+
+	pScene = OPMalloc<CScene>();
+	pEditor = TestScenePickSquare();
+	sMatrix.Init();
+	sMatrix.pos.Init(0, 0, 2.0f, 1.0f);
+	pNear = TestScenePickPlace(pScene, pEditor, &sMatrix);
+	sMatrix.Init();
+	sMatrix.x.x = -2.0f;
+	sMatrix.pos.Init(0, 0, -3.0f, 1.0f);
+	pFar = TestScenePickPlace(pScene, pEditor, &sMatrix);
+	pScene->UpdateConnections();
+
+	pLarge = TestScenePickSquare();
+	pLarge->AddCorner(0, 0, 5);
+	pLarge->AddCorner(1, 0, 5);
+	pLarge->AddCorner(0, 1, 5);
+	pLarge->AddFace(4, 5, 6);
+
+	pPick = OTMalloc<CScenePick>(pScene);
+	pPick->SetMade(pEditor, OTMalloc<CScenePickMade>(pLarge->GetOutput()));
+	pEditor->mcModifiers.Touch();
+
+	AssertTrue(TestScenePickRay(pPick, 10, -1, 100, &sHit));
+	AssertPointer(&pNear, sHit.pcInstance);
+	AssertInt(2, sHit.iFace);
+	AssertFloat3(SFloat32Vec3(0.2f, 0.3f, 7.0f), &sHit.sPoint, 5);
+
+	//Past the near one's raised face, its square; the mirrored one's x is turned round, so the ray misses its raised face.
+	AssertTrue(TestScenePickRay(pPick, 6, -1, 100, &sHit));
+	AssertPointer(&pNear, sHit.pcInstance);
+	AssertFloat3(SFloat32Vec3(0.2f, 0.3f, 2.0f), &sHit.sPoint, 5);
+	pNear->Hide();
+	AssertTrue(TestScenePickRay(pPick, 10, -1, 100, &sHit));
+	AssertPointer(&pFar, sHit.pcInstance);
+	AssertFloat3(SFloat32Vec3(0.2f, 0.3f, -3.0f), &sHit.sPoint, 5);
+	pNear->Show();
+
+	sBounds.Init();
+	AssertTrue(pPick->AddBounds(&pNear->mapMeshes.Get(0), &sBounds));
+	AssertFloat3(SFloat32Vec3(-1, -1, 2), &sBounds.sMinimum, 5);
+	AssertFloat3(SFloat32Vec3(1, 1, 7), &sBounds.sMaximum, 5);
+	AssertTrue(pPick->AddBounds(&pFar->mapMeshes.Get(0), &sBounds));
+	AssertFloat3(SFloat32Vec3(-2, -1, -3), &sBounds.sMinimum, 5);
+	AssertFloat3(SFloat32Vec3(2, 1, 7), &sBounds.sMaximum, 5);
+
+	//Another in its place, of no faces: nothing is there to pick.
+	pPick->SetMade(pEditor, OTMalloc<CScenePickMade>(OPMalloc<CMesh>()));
+	AssertFalse(TestScenePickRay(pPick, 10, -1, 100, &sHit));
+	AssertFalse(pPick->AddBounds(&pNear->mapMeshes.Get(0), &sBounds));
+
+	//None: the editor's own output.
+	pPick->SetMade(pEditor, NULL);
+	AssertTrue(TestScenePickRay(pPick, 10, -1, 100, &sHit));
+	AssertPointer(&pNear, sHit.pcInstance);
+	AssertFloat3(SFloat32Vec3(0.2f, 0.3f, 2.0f), &sHit.sPoint, 5);
+	sBounds.Init();
+	AssertTrue(pPick->AddBounds(&pNear->mapMeshes.Get(0), &sBounds));
+	AssertFloat3(SFloat32Vec3(-1, -1, 2), &sBounds.sMinimum, 5);
+	AssertFloat3(SFloat32Vec3(1, 1, 2), &sBounds.sMaximum, 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The face the ray meets first of every posed face, as the pick should
 // find it.
 //
@@ -308,6 +389,7 @@ void TestScenePick(void)
 	ObjectsInit();
 
 	TestScenePickRigid();
+	TestScenePickSetMade();
 #ifndef NO_65X	//Over the 4G instructions a 65 suite gives it, even at a fiftieth of the rays: Goober is posed and his faces tested one by one in simulated floats.
 	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
 	InitAllocatorDebug(32 MB);  //Goober's images are bigger than the debug allocator's limit.
