@@ -187,6 +187,8 @@ public:
 	int						ResultRank(SCPP65Type* psTo, SCPP65Type* psReturn);
 	bool					IsOtherClass(SCPP65Type* psArgument, SCPP65Type* psParameter);
 	CCPPFunction*			ConversionInstance(CCPPTemplate* pcTemplate, SCPP65Type* psTo, CCPPSyntax* pcNode);
+	CCPPFunction*			FindNamedConversion(CCPPClass* pcClass, SCPP65Type* psNamed, ECPPCalledObject eObject, CCPPSyntax* pcNode);
+	void					GetConversionsTo(CCPPClass* pcClass, SCPP65Type* psNamed, CArrayCPPFunctions* papcDest);
 	void					NoFunctionMatches(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type** apsArguments, size uiArguments, CCPPSyntax* pcNode);
 	bool					HasOverloadOfType(CCPPSyntax* pcArgument, SCPP65Type* psPointer);
 	CCPPFunction*			FindMemberFunction(CCPPClass* pcClass, int64 lliName, SCPP65Type* psTarget, bool bStatic, CCPPClass** ppcClass, bool* pbOverloaded);

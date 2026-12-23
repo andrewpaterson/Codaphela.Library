@@ -755,7 +755,8 @@ OverAddressWrittenMembers OverAddressWrittenSomeDeduced OverAddressWrittenMoreSp
 OverAddressWrittenValue OverAddressWrittenArgument OverAddressWrittenArgumentKinds
 OverAddressWrittenArgumentMember OverAddressWrittenArgumentDependent
 OverAddressWrittenSpecialised OverAddressWrittenNamespace OverAddressWrittenNotViable
-OverAddressWrittenDependent OverAddressWrittenNoMatchRefused
+OverAddressWrittenDependent OverAddressResultDeduced OverAddressResultDeducedMembers
+OverAddressWrittenNoMatchRefused
 OverAddressWrittenNoTargetRefused OverAddressWrittenArgumentRefused
 TestCPP65IROverloadedFunctionPointers TestCPP816OverloadedFunctionPointers -->
 
@@ -789,7 +790,9 @@ match, the first is taken, and of two templates' instances the more specialised'
 `template<class T> H(T)` and `H(int)`, an `int (*)(int)` takes `H(int)` and an `int (*)(char)`
 `H<char>`; `&H<char>` names the instance; and `int (*d)(int*) = K` deduces `K(T*)`'s `T`
 `#!case OverAddressTemplates`.  With `K(T)` and `K(T*)` both, an `int (*)(int*)` takes `K(T*)`
-(tried).
+(tried).  What the type returns is deduced from as well ([temp.deduct.funcaddr] p1): with
+`template<class T> T f(int)`, `short (*p)(int) = f` is `f<short>` `#!case OverAddressResultDeduced`,
+and a member template's address is the same `#!case OverAddressResultDeducedMembers`.
 
 With arguments written, `f<char>` is the set of the instances that begin with them (p2).  Of `f(T)`
 and `f(T*)`, `int (*q)(char*) = f<char>` takes `f(T*)`, though `f<char*>` of the first has that type

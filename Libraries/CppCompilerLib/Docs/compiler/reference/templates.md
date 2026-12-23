@@ -1221,7 +1221,14 @@ TempExplicitInstantiationTwiceRefused ExternTemplate TestCPP65GeneratorExternTem
 TestCPP65GeneratorExternTemplateProject TestCPP816ExternTemplateProject
 TempExplicitInstantiationUndefinedRefused TestCPPTemplatesExternTemplateUnlinked
 TempExplicitInstantiationVariables TempExplicitInstantiationVariableTwiceRefused
-TempExplicitInstantiationStaticNotMemberRefused TestCPPTemplatesExplicitVariableTypeRefused -->
+TempExplicitInstantiationStaticNotMemberRefused TestCPPTemplatesExplicitVariableTypeRefused
+TempExplicitInstantiationMembers TempExplicitInstantiationMembersOutside
+TempExplicitInstantiationMembersSpecial TempExplicitInstantiationMembersNested
+TempExplicitInstantiationMembersInstance TempExplicitInstantiationMembersOverloads
+TempExplicitInstantiationMembersPrivate TempExplicitInstantiationMembersVariable
+TempExplicitInstantiationMembersNoneRefused TempExplicitInstantiationMembersTypeRefused
+TempExplicitInstantiationMembersResultRefused TempExplicitInstantiationMembersConstRefused
+TempExplicitInstantiationMembersPlainRefused TempExplicitInstantiationMembersTwiceRefused -->
 
 `template` followed by a declaration of an instance makes it ([temp.explicit] p1, p2).  It may be:
 
@@ -1229,6 +1236,8 @@ TempExplicitInstantiationStaticNotMemberRefused TestCPPTemplatesExplicitVariable
 - a function template's, its arguments given or deduced, `template int H<char>(char);`,
   `template int H(long);`;
 - a class template's member function, `template int B<int>::K();` `#!case TempExplicitInstantiation`;
+- a member template's, `template int A::f<int>(int);` or `template int A::f(char);`
+  `#!case TempExplicitInstantiationMembers`;
 - a variable template's, `template int gtValue<int>;`;
 - a class template's static data member, `template int S<int>::siValue;`
   `#!case TempExplicitInstantiationVariables`.
@@ -1240,6 +1249,23 @@ section as an implicit instance is.  Its type is the one the declaration gives (
 member the class template doesn't have is refused too
 `#!case TempExplicitInstantiationStaticNotMemberRefused`.
 
+A member template's class may be a class template's instance, `template int S<char>::f<short>(short);`
+`#!case TempExplicitInstantiationMembersInstance`, a class in a namespace or in another class
+`#!case TempExplicitInstantiationMembersNested`, and the template may be private
+`#!case TempExplicitInstantiationMembersPrivate`.  It may be defined outside its class
+`#!case TempExplicitInstantiationMembersOutside`, and be a constructor's, an operator function's or a
+conversion function's `#!case TempExplicitInstantiationMembersSpecial`.  Of two that have an
+instance of the type the more specialised is taken
+`#!case TempExplicitInstantiationMembersOverloads`.  A static data member template's instance is
+made in the same way as a variable template's `#!case TempExplicitInstantiationMembersVariable`.
+
+The declaration's type must be the instance's.  So these are refused: a name the class has no
+template of `#!case TempExplicitInstantiationMembersNoneRefused`, other parameters
+`#!case TempExplicitInstantiationMembersTypeRefused`, another result
+`#!case TempExplicitInstantiationMembersResultRefused`, no `const` where the template has it
+`#!case TempExplicitInstantiationMembersConstRefused`, and a member function that is no template's
+`#!case TempExplicitInstantiationMembersPlainRefused`.
+
 A class's explicit instantiation makes every member that is defined, called or not
 ([temp.explicit] p8).  So an error in a member nothing calls is then an error
 `#!case TempExplicitInstantiationAllMembersRefused`, and every function of the instance is written
@@ -1247,7 +1273,8 @@ in the unit's assembly `#!case TestCPP65GeneratorExternTemplates`.
 
 A specialisation is explicitly instantiated once: two of `H<int>` in a unit are refused
 ([temp.spec] p5, `#!case TempExplicitInstantiationTwiceRefused`), and so are two of a variable's
-`#!case TempExplicitInstantiationVariableTwiceRefused`.  An explicit instantiation of an instance
+`#!case TempExplicitInstantiationVariableTwiceRefused` and a member template's
+`#!case TempExplicitInstantiationMembersTwiceRefused`.  An explicit instantiation of an instance
 already made, or of an explicit specialisation declared before it, is taken ([temp.explicit] p5).
 The template must be defined: an explicit instantiation of a class template that is only declared
 is refused ([temp.explicit] p4, `#!case TempExplicitInstantiationUndefinedRefused`).
@@ -1676,9 +1703,6 @@ It refuses these, which C++14 takes:
 - Two function templates whose non-type parameters differ only in type,
   `template<int (*F)(int)> int Call()` and `template<long (*F)(long)> int Call()`: "The function
   template is defined twice" ([temp.over.link] p6).
-- An explicit instantiation of a member template of a class that isn't a template,
-  `template int A::f<int>(int);` ([temp.explicit] p3), and a call to a conversion function
-  template's instance by its name, `a.operator int()`.
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
   substitution failure ([SFINAE](#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it

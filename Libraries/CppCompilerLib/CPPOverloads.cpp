@@ -422,6 +422,92 @@ CCPPFunction* CCPPOverloads::ConversionInstance(CCPPTemplate* pcTemplate, SCPP65
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The conversion function of pcClass, or of a base, to exactly the type
+// a.operator T() names, the one that takes the object best; else the
+// instance of a conversion function template, of the more specialised where
+// two take the object alike.  NULL if there is none.
+// [over.match.best] 1, [temp.mem] 5
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPOverloads::FindNamedConversion(CCPPClass* pcClass, SCPP65Type* psNamed, ECPPCalledObject eObject, CCPPSyntax* pcNode)
+{
+	CArrayCPPFunctions	apcFunctions;
+	CArrayCPPTemplates	apcTemplates;
+	CCPPTemplate*		pcTemplate;
+	CCPPTemplate*		pcBestTemplate;
+	CCPPFunction*		pcFunction;
+	CCPPFunction*		pcBest;
+	int					iBetter;
+	size				i;
+
+	pcBest = NULL;
+	apcFunctions.Init();
+	GetConversionsTo(pcClass, psNamed, &apcFunctions);
+	for (i = 0; i < apcFunctions.NumElements(); i++)
+	{
+		pcFunction = apcFunctions.GetPtr(i);
+		if (pcFunction->TakesObject(eObject) && (!pcBest || (CompareObjects(pcFunction, pcBest, eObject) > 0)))
+		{
+			pcBest = pcFunction;
+		}
+	}
+	apcFunctions.Kill();
+	if (pcBest)
+	{
+		return pcBest;
+	}
+
+	pcBestTemplate = NULL;
+	apcTemplates.Init();
+	GetMemberTemplates(pcClass, CPP_CONVERSION_NAME, 0, &apcTemplates);
+	for (i = 0; i < apcTemplates.NumElements(); i++)
+	{
+		pcTemplate = apcTemplates.GetPtr(i);
+		pcFunction = ConversionInstance(pcTemplate, psNamed, pcNode);
+		if (!pcFunction || !pcFunction->mpsReturn->Same(psNamed) || !pcFunction->TakesObject(eObject))
+		{
+			continue;
+		}
+		iBetter = pcBest ? CompareObjects(pcFunction, pcBest, eObject) : 1;
+		if ((iBetter > 0) || ((iBetter == 0) && AtLeastAsSpecialised(pcTemplate, pcBestTemplate, 0, pcNode) && !AtLeastAsSpecialised(pcBestTemplate, pcTemplate, 0, pcNode)))
+		{
+			pcBest = pcFunction;
+			pcBestTemplate = pcTemplate;
+		}
+	}
+	apcTemplates.Kill();
+	return pcBest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcClass's conversion functions to exactly psNamed, else its bases': the
+// class's own hide those of a base.  [class.conv.fct] 5
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPOverloads::GetConversionsTo(CCPPClass* pcClass, SCPP65Type* psNamed, CArrayCPPFunctions* papcDest)
+{
+	CCPPFunction*	pcFunction;
+	size			i;
+
+	for (i = 0; i < pcClass->mapcMembers.NumElements(); i++)
+	{
+		pcFunction = pcClass->mapcMembers.GetPtr(i);
+		if (pcFunction->IsConversion() && !pcFunction->mpcTemplate && pcFunction->mpsReturn && pcFunction->mpsReturn->Same(psNamed))
+		{
+			papcDest->Add(pcFunction);
+		}
+	}
+	for (i = 0; (papcDest->NumElements() == 0) && (i < pcClass->macBases.NumElements()); i++)
+	{
+		GetConversionsTo(pcClass->macBases.Get(i)->pcClass, psNamed, papcDest);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a function pcArgument names (f, &f or &Class::f) has the
 // function type psPointer (a pointer to a function or to a member function,
 // or a reference to a function) points to: an overloaded name passed for a

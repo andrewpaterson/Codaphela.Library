@@ -2352,12 +2352,12 @@ bool CCPPInstantiator::ExplicitlyInstantiatedOnce(void* pvInstance, CCPPSyntax* 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// template int B<int>::K(); names a member function of a class template's
-// instance, of the declarator's type where it has several of the name: it
-// is generated unless bExtern.  [temp.explicit] 1, 4
+// The member function of a class template's instance that template int
+// B<int>::K(); names, the one of the declarator's type where it has several
+// of the name.  NULL if there is none.  [temp.explicit] 1, 4
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::ExplicitMemberInstantiation(CCPPSyntaxInitDeclarator* pcInit, bool bExtern)
+CCPPFunction* CCPPInstantiator::ExplicitMember(CCPPSyntaxInitDeclarator* pcInit)
 {
 	CCPPSyntaxName*		pcName;
 	CCPPClass*			pcClass;
@@ -2366,12 +2366,13 @@ bool CCPPInstantiator::ExplicitMemberInstantiation(CCPPSyntaxInitDeclarator* pcI
 	SCPP65Type*			psType;
 	int64				lliName;
 	size				i;
+	bool				bTemplate;
 
 	pcName = pcInit->mpcDeclarator->GetName();
 	pcClass = mpcUnit->GetNames()->GetComponentClass(pcName->GetQualifier(), NULL, pcInit);
 	if (!pcClass || !pcClass->mpcTemplate || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcInit))
 	{
-		return mpcDiagnostics->Error(pcInit, "The explicit instantiation names no member of a class template's instance");
+		return NULL;
 	}
 	lliName = mpcUnit->GetFunctionName(pcName->GetLast());
 	mpcContext->EnterBindings(pcClass->mpcBindings);
@@ -2379,6 +2380,7 @@ bool CCPPInstantiator::ExplicitMemberInstantiation(CCPPSyntaxInitDeclarator* pcI
 	psType = mpcDeclarators->GetType(NULL, pcInit->mpcDeclarator, pcInit);
 	mpcDiagnostics->EndQuiet();
 	mpcContext->LeaveBindings();
+	bTemplate = ExplicitMemberTemplate(pcInit) != NULL;
 	pcFound = NULL;
 	for (i = 0; i < pcClass->mapcMembers.NumElements(); i++)
 	{
@@ -2387,21 +2389,66 @@ bool CCPPInstantiator::ExplicitMemberInstantiation(CCPPSyntaxInitDeclarator* pcI
 		{
 			continue;
 		}
-		if (!pcFound || (psType && psType->IsFunction() && psType->papsParameters && (psType->papsParameters->NumElements() == pcFunction->mapsParameters.NumElements()) && mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)->papsParameters && SameParameters(psType, mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction))))
+		if ((!pcFound && !bTemplate) || (psType && psType->IsFunction() && psType->papsParameters && (psType->papsParameters->NumElements() == pcFunction->mapsParameters.NumElements()) && mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)->papsParameters && SameParameters(psType, mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction))))
 		{
 			pcFound = pcFunction;
 		}
 	}
-	if (!pcFound)
+	return pcFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A member function of a class template's instance is explicitly
+// instantiated: it is generated unless bExtern.  [temp.explicit] 1, 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::ExplicitMemberInstantiation(CCPPFunction* pcFunction, bool bExtern)
+{
+	pcFunction->mbExternInstance = bExtern;
+	if (!bExtern && pcFunction->mpcDefinition)
 	{
-		return mpcDiagnostics->Error(pcInit, "The explicit instantiation names no member function of the instance");
-	}
-	pcFound->mbExternInstance = bExtern;
-	if (!bExtern && pcFound->mpcDefinition)
-	{
-		mpcUnit->RequireFunction(pcFound);
+		mpcUnit->RequireFunction(pcFunction);
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A member template of the name template int A::f<int>(int); gives, of the
+// class it names itself: DeclaredTemplate chooses among them.  NULL if
+// there is none.  [temp.explicit] 3
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplate* CCPPInstantiator::ExplicitMemberTemplate(CCPPSyntaxInitDeclarator* pcInit)
+{
+	CCPPSyntaxName*		pcName;
+	CCPPClass*			pcClass;
+	CCPPTemplate*		pcTemplate;
+	CCPPTemplate*		pcFound;
+	int64				lliName;
+	size				i;
+
+	pcName = pcInit->mpcDeclarator->GetName();
+	pcClass = mpcUnit->GetNames()->GetComponentClass(pcName->GetQualifier(), NULL, pcInit);
+	if (!pcClass || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcInit))
+	{
+		return NULL;
+	}
+	lliName = mpcUnit->GetFunctionName(pcName->GetLast());
+	pcFound = NULL;
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
+	{
+		pcTemplate = mapcTemplates.GetPtr(i);
+		if (pcTemplate->mbMemberTemplate && (pcTemplate->mpcClass == pcClass) && (pcTemplate->mlliName == lliName) && pcTemplate->mpcDeclarator && pcTemplate->mpcDeclarator->GetFunctionSuffix())
+		{
+			DefineMemberTemplate(pcTemplate);
+			pcFound = pcFound ? pcFound : pcTemplate;
+		}
+	}
+	return pcFound;
 }
 
 
@@ -2459,17 +2506,25 @@ bool CCPPInstantiator::ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* p
 	{
 		return ExplicitVariableInstantiation(pcInit, bExtern);
 	}
-	if (pcName && pcSuffix && pcName->IsQualifiedByClass() && !pcName->GetLast()->mbTemplateArguments)
-	{
-		return ExplicitMemberInstantiation(pcInit, bExtern);
-	}
-	if (!pcName || !pcSuffix || pcName->IsQualifiedByClass())
+	if (!pcName || !pcSuffix)
 	{
 		return mpcDiagnostics->Error(pcInit, "Only explicit instantiations of class templates, their member functions and function templates are supported by the compiler yet");
 	}
 	pcComponent = pcName->GetLast();
-	pcTemplate = pcName->mpcSymbol ? GetTemplate(pcName->mpcSymbol) : NULL;
-	if (!pcTemplate || !pcTemplate->IsFunction())
+	if (pcName->IsQualifiedByClass())
+	{
+		pcFunction = pcComponent->mbTemplateArguments ? NULL : ExplicitMember(pcInit);
+		if (pcFunction)
+		{
+			return ExplicitMemberInstantiation(pcFunction, bExtern);
+		}
+		pcTemplate = ExplicitMemberTemplate(pcInit);
+	}
+	else
+	{
+		pcTemplate = pcName->mpcSymbol ? GetTemplate(pcName->mpcSymbol) : NULL;
+	}
+	if (!pcName->IsQualifiedByClass() && (!pcTemplate || !pcTemplate->IsFunction()))
 	{
 		lliName = mpcUnit->GetComponentName(pcComponent);
 		pcTemplate = (lliName != -1) ? GetTemplateByName(lliName, CPPS_FunctionDefinition, mpcUnit->GetNames()->ComponentLookup(pcComponent)) : NULL;
@@ -2481,11 +2536,11 @@ bool CCPPInstantiator::ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* p
 	}
 	if (!pcTemplate)
 	{
-		return mpcDiagnostics->Error(pcInit, "The explicit instantiation names no function template");
+		return mpcDiagnostics->Error(pcInit, pcName->IsQualifiedByClass() ? "The explicit instantiation names no member function of the instance, or member template, of its type" : "The explicit instantiation names no function template");
 	}
 
 	//The parameters' types are the deduced arguments' (as FindFunctionSpecialisation deduces them).
-	mpcContext->EnterBindings(NULL);
+	mpcContext->EnterBindings(pcTemplate->mpcClass ? pcTemplate->mpcClass->mpcBindings : NULL);
 	apsParameters.Init();
 	for (i = 0; i < pcSuffix->macpParameters.NumElements(); i++)
 	{
@@ -3376,6 +3431,7 @@ CCPPFunction* CCPPInstantiator::InstantiateFunctionFor(CCPPTemplate* pcTemplate,
 	}
 	cDeduction.Init(mpcUnit, pcTemplate);
 	cDeduction.Deduce(&apsArguments, NULL);
+	cDeduction.DeduceReturned(psFunction);
 	apsArguments.Kill();
 	szArguments.Init();
 	pcBindings = mpcArguments->BindArguments(pcTemplate, papcExplicit, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());

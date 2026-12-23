@@ -284,7 +284,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	//f() in a member function may be a member, even when the parser could not resolve it in a template.
 	lliName = pcSymbol ? pcSymbol->mlliName : mpcUnit->GetFunctionName(pcComponent);
 	pcBound->mlliName = lliName;
-	if (pcName && !pcName->mbGlobal && pcInClass && (!pcSymbol || (pcSymbol->meKind == CPPSK_Function)) && mcNames.HasMember(pcInClass, lliName))
+	if (pcName && !pcName->mbGlobal && pcInClass && (!pcSymbol || (pcSymbol->meKind == CPPSK_Function)) && ((pcComponent->meKind == CPPNC_Conversion) || mcNames.HasMember(pcInClass, lliName)))
 	{
 		ResolveMember(pcCall, pcBound);
 		return;
@@ -742,8 +742,16 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 	if (pcComponent->meKind == CPPNC_Conversion)
 	{
 		//s.operator double(): the conversion function to the type it names, not the class's others.
-		pcFunction = FindConversion(pcLookup, pcComponent);
-		pcTemplate = pcFunction ? NULL : pcTemplate;
+		pcFunction = FindConversion(pcLookup, pcComponent, eObject);
+		pcTemplate = NULL;
+		if (!pcFunction)
+		{
+			if (mpcDiagnostics->GetErrors()->NumErrors() == uiErrors)
+			{
+				mpcDiagnostics->Error(pcCallee, "The class has no conversion function to the type named that takes the object");
+			}
+			return;
+		}
 	}
 	if (!pcFunction && (!pcTemplate || !papcExplicit))
 	{
@@ -813,12 +821,13 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 //////////////////////////////////////////////////////////////////////////
 //
 // The conversion function of pcClass, or of a base, to the type a
-// conversion-function-id names (pcComponent): its type's name is looked up
-// in the class first, then where the call is.  NULL if there is none, or
-// the type isn't known.  [basic.lookup.classref] 7, [class.conv.fct] 1
+// conversion-function-id names (pcComponent), that takes the object: its
+// type's name is looked up in the class first, then where the call is.
+// NULL if there is none, or the type isn't known.
+// [basic.lookup.classref] 7, [class.conv.fct] 1
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPBinder::FindConversion(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent)
+CCPPFunction* CCPPBinder::FindConversion(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, ECPPCalledObject eObject)
 {
 	CCPPSyntaxTypeId*			pcTypeId;
 	CCPPSyntax*					pcSpecifier;
@@ -847,7 +856,7 @@ CCPPFunction* CCPPBinder::FindConversion(CCPPClass* pcClass, CCPPSyntaxNameCompo
 	{
 		return NULL;
 	}
-	return FindConversionTo(pcClass, psTarget);
+	return mcOverloads.FindNamedConversion(pcClass, psTarget, eObject, pcComponent);
 }
 
 
@@ -865,36 +874,6 @@ bool CCPPBinder::ConvertsByConstructor(CCPPClass* pcClass, CCPPSyntax* pcSource)
 	psSource = mpcTypeChecker->TypeOf(pcSource);
 	psSource = psSource ? psSource->WithoutReference() : NULL;
 	return psSource && !psSource->IsClass() && mcOverloads.HasConvertingConstructor(pcClass, psSource, pcSource);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pcClass's conversion function to psTarget, or the nearest base's.
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPBinder::FindConversionTo(CCPPClass* pcClass, SCPP65Type* psTarget)
-{
-	CCPPFunction*	pcFunction;
-	size			i;
-
-	for (i = 0; i < pcClass->mapcMembers.NumElements(); i++)
-	{
-		pcFunction = pcClass->mapcMembers.GetPtr(i);
-		if (pcFunction->IsConversion() && pcFunction->mpsReturn && pcFunction->mpsReturn->Same(psTarget))
-		{
-			return pcFunction;
-		}
-	}
-	for (i = 0; i < pcClass->macBases.NumElements(); i++)
-	{
-		pcFunction = FindConversionTo(pcClass->macBases.Get(i)->pcClass, psTarget);
-		if (pcFunction)
-		{
-			return pcFunction;
-		}
-	}
-	return NULL;
 }
 
 

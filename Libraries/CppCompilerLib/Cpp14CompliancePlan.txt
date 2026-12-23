@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B62, B75, B84-B88, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B63-B74, B76-B83 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B63-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B63, B75, B84-B88, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B64-B74, B76-B83 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B64-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1710,7 +1710,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: CCPPOverloads::FindAddressedFunction and FindAddressedMember take the arguments written, and
       CCPPInstantiator::InstantiateFunctionFor deduces the others from the type.  f<char> as a template's argument,
       refused before whatever the template's overloads, is taken too (CCPPArgumentBinder::BindEntity).
-  63. Not built (added 2026-12-23, the user's standing rule; found building B60, and older than it): valid code refused.
+  63. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B60, and older than it): valid code
+      refused.
       An explicit instantiation of a member template of a class that isn't a template ([temp.explicit] p3), and a call
       to a conversion function template's instance by its name.  g++ 13 takes both (tried):
           struct A { template<class T> int f(T t) { return 1; } template<class T> operator T() { return 1; } };
@@ -1719,6 +1720,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. The first finds its template as an explicit specialisation does; the second deduces from the type named.
         b. Cases: each; arguments written and deduced; one that is of no template, refused.
         c. As B61's c.
+      Built: CCPPInstantiator::ExplicitMemberTemplate finds a class's template, or an instance's, and
+      CCPPOverloads::FindNamedConversion the conversion function, or template's instance, to the type named.
+      Found on the way and mended: a.operator char() of a class with operator int() alone called it, one named on a
+      const object could be one that isn't const (and &, && and volatile weren't looked at), and a function
+      template's address deduced nothing from what the type returns ([temp.deduct.funcaddr] p1).
   64. Not built (added 2026-12-23, the user's standing rule; found building B60, and older than it): invalid code taken.
       A function template, or its explicit specialisation, declared with noexcept and defined without ([except.spec]
       p4).  g++ 13 refuses both (tried):

@@ -218,7 +218,9 @@ public:
 	CCPPTemplate*			NewTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefinition, bool bMember);
 	bool					ExplicitInstantiation(CCPPSyntax* pcDeclaration, bool bExtern);
 	bool					ExplicitlyInstantiatedOnce(void* pvInstance, CCPPSyntax* pcNode);
-	bool					ExplicitMemberInstantiation(CCPPSyntaxInitDeclarator* pcInit, bool bExtern);
+	CCPPFunction*			ExplicitMember(CCPPSyntaxInitDeclarator* pcInit);
+	bool					ExplicitMemberInstantiation(CCPPFunction* pcFunction, bool bExtern);
+	CCPPTemplate*			ExplicitMemberTemplate(CCPPSyntaxInitDeclarator* pcInit);
 	bool					SameParameters(SCPP65Type* psFirst, SCPP65Type* psSecond);
 	bool					ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* pcInit, bool bExtern);
 	bool					IsInstantiatedElsewhere(CCPPFunction* pcFunction);

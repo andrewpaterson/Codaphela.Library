@@ -240,7 +240,13 @@ still default and value initialises: `Z a;`, `Z b{};` and `Z c = Z();`
 ExplicitConversionOperator SpecialExplicitConversionCopyInitialisationRefused
 SpecialConversionFunctionReturnTypeRefused SpecialConversionFunctionParameterRefused
 SpecialConversionFunctionTemplate SpecialConversionToBaseNeverUsed SpecialConversionFunctionVirtual
--->
+SpecialConversionTemplateNamed SpecialConversionTemplateNamedTypes
+SpecialConversionTemplateNamedFunction SpecialConversionTemplateNamedPlaces
+SpecialConversionTemplateNamedReferences SpecialConversionTemplateNamedDependent
+SpecialConversionNamedOtherRefused SpecialConversionTemplateNamedNoneRefused
+SpecialConversionTemplateNamedConstRefused SpecialConversionNamedConst
+SpecialConversionNamedConstRefused SpecialConversionNamedVolatile SpecialConversionNamedReference
+SpecialConversionTemplateNamedConst -->
 
 A member function `operator T()` is a *conversion function*: it converts its class to `T`
 ([class.conv.fct] p1).  It has no return type written and no parameters: `int operator int()` and
@@ -270,6 +276,30 @@ through a `V&` to a `W` calls `W`'s, and `int j = u;` of a `U` that doesn't decl
 `template<class T> operator T()`, converts to each type asked for (`int`, `long`, `char`,
 `double`), in a cast and in `x.operator long()` ([temp.mem] p5,
 `#!case SpecialConversionFunctionTemplate`).
+
+A conversion function template's instance is called by its name as a function is,
+`a.operator int()` `#!case SpecialConversionTemplateNamed`:
+
+- The template's arguments are deduced from the type named, exactly: of `operator T()` and
+  `operator T*()`, `a.operator int*()` is the second, the more specialised
+  `#!case SpecialConversionTemplateNamedTypes`, and `a.operator int&()` is `operator T&()`'s
+  `#!case SpecialConversionTemplateNamedReferences`.
+- A function to the type is taken before a template's instance
+  `#!case SpecialConversionTemplateNamedFunction`.
+- It may be called on `this`, through a pointer, of a base and qualified
+  `#!case SpecialConversionTemplateNamedPlaces`, and name a type of the template it is called in
+  `#!case SpecialConversionTemplateNamedDependent`.
+
+A type the class has no conversion function to is refused, with functions to other types
+`#!case SpecialConversionNamedOtherRefused` or a template with no such instance
+`#!case SpecialConversionTemplateNamedNoneRefused`.  So is a call on a `const` object of one that
+isn't `const`, a function `#!case SpecialConversionNamedConstRefused` or a template
+`#!case SpecialConversionTemplateNamedConstRefused`.
+
+Of functions to one type the one called is chosen by the object, as any member function's overload
+is: `const` or not `#!case SpecialConversionNamedConst`, of templates too
+`#!case SpecialConversionTemplateNamedConst`, `volatile` `#!case SpecialConversionNamedVolatile`, and
+`&` or `&&` `#!case SpecialConversionNamedReference`.
 
 The object converted is the function's `this`, so a `const` object (and `*this` in a `const` member
 function) is converted only by `const` conversion functions.  `K4 k = o`, `int i = o`, `if (o)`,
