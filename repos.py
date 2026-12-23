@@ -35,6 +35,7 @@ REPOS = {
     "LogiCim": "Codaphela.LogiCim",
     "Pico": "Pico",
     "SFT65": "SFT65",
+    "SiberCity": "SiberCity",
     "StarControlRedux": "StarControlRedux",
     "WindowInputTester": "WindowInputTester",
 }
