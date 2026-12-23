@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "CalcExpression.h"
 
 
+//An expression that is a number.
 class CCalcConstExpression : public CCalcExpression
 {
 public:

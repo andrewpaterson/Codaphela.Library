@@ -3,6 +3,7 @@
 
 
 class CChars;
+//The interface of an object that can be killed without knowing its class.
 //Design page: Docs/libraries/baselib/types.md
 class CKillable
 {

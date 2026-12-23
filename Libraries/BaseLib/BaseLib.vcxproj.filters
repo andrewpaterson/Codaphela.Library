@@ -3329,6 +3329,54 @@
     <None Include="BufferedFile.md">
       <Filter>Source\File\Chains</Filter>
     </None>
+    <None Include="CalcBinaryExpression.md">
+      <Filter>Source\Calculator\Expression</Filter>
+    </None>
+    <None Include="CalcConstExpression.md">
+      <Filter>Source\Calculator\Expression</Filter>
+    </None>
+    <None Include="CalcExpression.md">
+      <Filter>Source\Calculator\Expression</Filter>
+    </None>
+    <None Include="CalcObject.md">
+      <Filter>Source\Calculator\Expression</Filter>
+    </None>
+    <None Include="CalcObjectArray.md">
+      <Filter>Source\Calculator\Expression</Filter>
+    </None>
+    <None Include="CalcOperator.md">
+      <Filter>Source\Calculator\Expression</Filter>
+    </None>
+    <None Include="CalcParentheses.md">
+      <Filter>Source\Calculator\Expression</Filter>
+    </None>
+    <None Include="Calculator.md">
+      <Filter>Source\Calculator</Filter>
+    </None>
+    <None Include="CalculatorError.md">
+      <Filter>Source\Calculator</Filter>
+    </None>
+    <None Include="CalculatorOperator.md">
+      <Filter>Source\Calculator</Filter>
+    </None>
+    <None Include="CalculatorParser.md">
+      <Filter>Source\Calculator\Parser</Filter>
+    </None>
+    <None Include="CalculatorSymbols.md">
+      <Filter>Source\Calculator</Filter>
+    </None>
+    <None Include="CalculatorVariables.md">
+      <Filter>Source\Calculator</Filter>
+    </None>
+    <None Include="CalcUnaryExpression.md">
+      <Filter>Source\Calculator\Expression</Filter>
+    </None>
+    <None Include="CalcVariable.md">
+      <Filter>Source\Calculator\Expression</Filter>
+    </None>
+    <None Include="CalcVariableDefinition.md">
+      <Filter>Source\Calculator\Expression</Filter>
+    </None>
     <None Include="CharEncoding.md">
       <Filter>Source\Text\XML</Filter>
     </None>
@@ -3352,6 +3400,15 @@
     </None>
     <None Include="CircularMemoryList.md">
       <Filter>Source\Memory\Cache</Filter>
+    </None>
+    <None Include="Constructable.md">
+      <Filter>Source\Constructor</Filter>
+    </None>
+    <None Include="ConstructorCall.md">
+      <Filter>Source\Constructor</Filter>
+    </None>
+    <None Include="Constructors.md">
+      <Filter>Source\Constructor</Filter>
     </None>
     <None Include="CountingAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
@@ -3481,6 +3538,9 @@
     </None>
     <None Include="FreeListAllocator.md">
       <Filter>Source\Memory\Freelist</Filter>
+    </None>
+    <None Include="FunctionCaller.md">
+      <Filter>Source\Function</Filter>
     </None>
     <None Include="GeneralMemory.md">
       <Filter>Source\Memory\Manager</Filter>
@@ -3641,6 +3701,12 @@
     <None Include="IntelHex.md">
       <Filter>Source\File\Text</Filter>
     </None>
+    <None Include="Killable.md">
+      <Filter>Source\Constructor</Filter>
+    </None>
+    <None Include="LifeCycle.md">
+      <Filter>Source\Constructor</Filter>
+    </None>
     <None Include="ListTemplateMinimal.md">
       <Filter>Source\Data\List\Minimal</Filter>
     </None>
@@ -3775,6 +3841,9 @@
     </None>
     <None Include="RecentFiles.md">
       <Filter>Source\File\XML</Filter>
+    </None>
+    <None Include="Refered.md">
+      <Filter>Source\Constructor</Filter>
     </None>
     <None Include="ReuseAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>

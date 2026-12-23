@@ -3,6 +3,7 @@
 #include "Chars.h"
 
 
+//A calculator's error text, which each error is appended to.
 class CCalculatorError
 {
 protected:

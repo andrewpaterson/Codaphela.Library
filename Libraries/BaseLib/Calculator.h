@@ -36,6 +36,7 @@ class CArrayCalculatorOperators;
 class CCalculatorOperator;
 
 
+//A calculator: builds expression trees, keeps variables and evaluates them.
 class CCalculator
 {
 public:

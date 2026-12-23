@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "CalcObject.h"
 
 
+//A node of a calculator's expression tree, which evaluates to a number.
 class CCalcExpression : public CCalcObject
 {
 public:

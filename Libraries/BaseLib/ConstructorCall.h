@@ -63,6 +63,7 @@ Class* New(Class* pv)
 }
 
 
+//Runs a class's default constructor on new memory, when it has work to do.
 template<class Class>
 class CPostMalloc
 {

@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "CalculatorOperator.h"
 
 
+//A calculator's syntax: each operator's symbol and precedence.
 class CCalculatorSymbols
 {
 protected:

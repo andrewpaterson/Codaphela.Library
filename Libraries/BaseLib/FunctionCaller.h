@@ -27,24 +27,28 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Define.h"
 
 
+//The stand-in class that pointers to single inheritance members are kept as.
 class CFunctionCaller
 {
 public:
 };
 
 
+//The first of the two empty bases of the multiple inheritance stand-in.
 class CFunctionCallerSuper1
 {
 public:
 };
 
 
+//The second of the two empty bases of the multiple inheritance stand-in.
 class CFunctionCallerSuper2
 {
 public:
 };
 
 
+//The stand-in class that pointers to multiple inheritance members are kept as.
 class CFunctionCallerMultipleInheritance : public CFunctionCallerSuper1, public CFunctionCallerSuper2
 {
 public:
@@ -56,6 +60,7 @@ public:
 #include "FunctionCaller_C_Call.inl"
 
 
+//A pointer to a C function or a member function, kept without its type.
 struct SFunctionPointer
 {
 	union

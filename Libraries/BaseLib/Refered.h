@@ -3,6 +3,7 @@
 #include "PrimitiveTypes.h"
 
 
+//A count of the references to an object, which says when it can be killed.
 //Design page: Docs/libraries/baselib/types.md
 class CRefered
 {

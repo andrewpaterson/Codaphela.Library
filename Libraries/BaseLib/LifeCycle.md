@@ -1,0 +1,126 @@
+## [`CLife`]
+
+Ends an object given to its holder: kills it and frees it as it was told to.  When one object is given another to use
+(an index tree its mallocator, a cache its eviction strategy, an indexed data its config) the giver says whether the
+object is the receiver's to end, with a [`CLifeInit`].  The receiver keeps a CLife beside its own pointer to the
+object: [`CLifeInit::ConfigureLife`] fills both in the receiver's Init, and the receiver's Kill calls Kill here.
+
+The CLife doesn't hold the object.  It holds the address of the receiver's pointer, so that Kill can set that pointer
+to NULL, and the two flags.  The object's class M must derive from [`CKillable`], which is what Kill kills it
+through, and an object that is to be freed must have come from `#!text malloc` ([`NewMalloc`], [`LifeAlloc`]): Kill
+frees it with `#!text free`, not with a mallocator.
+
+muiFlags also marks what has happened to the life, in its upper 24 bits: [`LIFE_CYCLE_INITIALISED`] after Init and
+[`LIFE_CYCLE_KILLED`] after a Kill that killed the object.  [`CIndexedData`] and [`CNamedIndexes`] check their
+config's life with them.
+
+### [`CLife::mppcLifeCycleObject`]
+
+The address of the receiver's pointer to the object.  Init sets it; Kill and _Init set it to NULL.
+
+### [`CLife::muiFlags`]
+
+The two flags in the low byte, [`LIFE_CYCLE_FLAG_KILL`] and [`LIFE_CYCLE_FLAG_FREE`], and the life's state in the
+rest: 0 after _Init, [`LIFE_CYCLE_INITIALISED`] after Init, [`LIFE_CYCLE_KILLED`] once Kill has killed the object.
+
+### [`CLife::_Init`]
+
+Clears the life: no pointer, no flags, and not marked initialised.  A life cleared this way does nothing when it is
+killed.  [`CIndexTree::_Init`] clears a tree's two lives with it.
+
+### [`CLife::Init`]
+
+Keeps the address of the receiver's pointer and the two flags, and marks the life initialised.  Only
+[`CLifeInit::ConfigureLife`] calls it, and the receiver's pointer is set there, not here.
+
+- `ppcLifeCycleObject`: the address of the receiver's own pointer to the object.
+- `bMustFree`: whether Kill frees the object.
+- `bMustKill`: whether Kill kills the object.
+
+### [`CLife::Kill`]
+
+Ends the object as the flags say.  If the receiver's pointer isn't NULL it kills the object when it must be killed
+([`CKillable::Kill`]) and marks the life killed, frees it with `#!text free` when it must be freed, and sets the
+receiver's pointer to NULL.  Then it forgets the pointer's address, so a second Kill does nothing.
+
+An object that isn't to be killed leaves the life marked initialised, not killed: IsKilled stays false for an
+object given with [`LifeLocal`], and for none ([`LifeNull`]).
+
+### [`CLife::MustKill`]
+
+Whether Kill kills the object.  [`CIndexTreeMemory`] reads it and MustFree to hand its mallocator and orderer on
+with the same flags.
+
+### [`CLife::MustFree`]
+
+Whether Kill frees the object.
+
+### [`CLife::IsInitialised`]
+
+Whether Init has been called and Kill hasn't since killed the object: the state is [`LIFE_CYCLE_INITIALISED`].
+
+### [`CLife::HasLifeCycleObject`]
+
+Whether the life has the address of the receiver's pointer and that pointer isn't NULL.
+
+### [`CLife::IsKilled`]
+
+Whether Kill has killed the object: the state is [`LIFE_CYCLE_KILLED`].  It is false after a Kill of an object that
+wasn't to be killed.
+
+## [`CLifeInit`]
+
+An object handed over with whether the one given it must kill and free it.  It is the argument a giver passes: a
+mallocator or an orderer given to an index tree comes as one, and so do the configs and strategies of the Codabase's
+layers.  It is a pointer and two flags, passed by value, and the receiver turns it into a [`CLife`] with
+ConfigureLife.
+
+The header's three functions make one:
+
+- [`LifeAlloc`] makes the object here with [`NewMalloc`], calls its Init with the arguments given, and says the
+  receiver must kill it and free it.
+- [`LifeLocal`] takes the caller's own object, which must outlive the receiver, and says neither.
+- [`LifeNull`] has no object.
+
+Copying a CLifeInit copies the pointer and the flags, not the object: if two receivers configure a life from the
+same one that says kill and free, both end the same object.
+
+### [`CLifeInit::mpcLifeCycleObject`]
+
+The object handed over, or NULL.
+
+### [`CLifeInit::muiFlags`]
+
+[`LIFE_CYCLE_FLAG_KILL`] and [`LIFE_CYCLE_FLAG_FREE`], as Init was told.
+
+### [`CLifeInit::Init`]
+
+Sets the object and the two flags.
+
+- `bMustFree`: whether the receiver frees the object with `#!text free`; true unless said.
+- `bMustKill`: whether the receiver kills the object; true unless said.
+
+### [`CLifeInit::Null`]
+
+Sets no object, and neither flag.
+
+### [`CLifeInit::ConfigureLife`]
+
+Hands the object to its receiver: initialises pcLife with the address of the receiver's pointer and the two flags
+([`CLife::Init`]), and sets the receiver's pointer to the object.
+
+- `pcLife`: the receiver's life for the object.
+- `ppcLifeCycleObject`: the address of the receiver's pointer, which is set to the object; with NULL nothing is set
+  and the life can end nothing.
+
+### [`CLifeInit::GetLife`]
+
+Returns the object handed over, or NULL.
+
+### [`CLifeInit::MustKill`]
+
+Whether the receiver must kill the object.
+
+### [`CLifeInit::MustFree`]
+
+Whether the receiver must free the object.

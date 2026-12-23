@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 class CChars;
 class CCalculatorError;
+//What a calculator's parser makes: an expression, an operator or a definition.
 class CCalcObject
 {
 protected:

@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "CalculatorError.h"
 
 
+//An expression of an operator between two operands, as a + b.
 class CCalcBinaryExpression : public CCalcExpression
 {
 public:

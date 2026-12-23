@@ -24,6 +24,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MapStringBlock.h"
 
 
+//Makes an object of a class from the class's name, by copying a made one.
 //Design page: Docs/libraries/baselib/types.md
 class CConstructors
 {

@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "CalcExpression.h"
 
 
+//An expression in parentheses.
 class CCalcParentheses : public CCalcExpression
 {
 public:

@@ -8,6 +8,7 @@
 typedef CMapStringTemplate<CCalcVariableDefinition*> CCalcVariablesMap;
 
 
+//The expressions and variable definitions a calculator has been given.
 class CCalculatorVariables
 {
 protected:

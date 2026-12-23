@@ -28,6 +28,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 class CCalculatorVariables;
 class CCalculatorError;
+//An expression that is a variable's name, evaluated through its definition.
 class CCalcVariable : public CCalcExpression
 {
 protected:

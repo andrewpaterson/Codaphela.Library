@@ -1058,6 +1058,22 @@
     <None Include="BaseMemory.md" />
     <None Include="BaseParserString.md" />
     <None Include="BufferedFile.md" />
+    <None Include="CalcBinaryExpression.md" />
+    <None Include="CalcConstExpression.md" />
+    <None Include="CalcExpression.md" />
+    <None Include="CalcObject.md" />
+    <None Include="CalcObjectArray.md" />
+    <None Include="CalcOperator.md" />
+    <None Include="CalcParentheses.md" />
+    <None Include="Calculator.md" />
+    <None Include="CalculatorError.md" />
+    <None Include="CalculatorOperator.md" />
+    <None Include="CalculatorParser.md" />
+    <None Include="CalculatorSymbols.md" />
+    <None Include="CalculatorVariables.md" />
+    <None Include="CalcUnaryExpression.md" />
+    <None Include="CalcVariable.md" />
+    <None Include="CalcVariableDefinition.md" />
     <None Include="CharEncoding.md" />
     <None Include="ChunkFile.md" />
     <None Include="ChunkFileFile.md" />
@@ -1066,6 +1082,9 @@
     <None Include="ChunkFileIndex.md" />
     <None Include="ChunkStack.md" />
     <None Include="CircularMemoryList.md" />
+    <None Include="Constructable.md" />
+    <None Include="ConstructorCall.md" />
+    <None Include="Constructors.md" />
     <None Include="CountingAllocator.md" />
     <None Include="CreationDataOrderer.md" />
     <None Include="CSVFile.md" />
@@ -1111,6 +1130,7 @@
     <None Include="FileWriter.md" />
     <None Include="FreeList.md" />
     <None Include="FreeListAllocator.md" />
+    <None Include="FunctionCaller.md" />
     <None Include="GeneralMemory.md" />
     <None Include="GlobalMemoryAllocator.md" />
     <None Include="HashBlock.md" />
@@ -1185,6 +1205,8 @@
     <None Include="IndexTreeNodeMemory.md" />
     <None Include="IndexTreeRecursor.md" />
     <None Include="IntelHex.md" />
+    <None Include="Killable.md" />
+    <None Include="LifeCycle.md" />
     <None Include="LinkedList.md" />
     <None Include="LinkedListBlock.md" />
     <None Include="LinkedListBlockAligned.md" />
@@ -1255,6 +1277,7 @@
     <None Include="QueueTemplate.md" />
     <None Include="RecentFiles.md" />
     <None Include="RedBlackTree.md" />
+    <None Include="Refered.md" />
     <None Include="ReuseAllocator.md" />
     <None Include="SafeArrayBlock.md" />
     <None Include="SafeLinkedListBlock.md" />

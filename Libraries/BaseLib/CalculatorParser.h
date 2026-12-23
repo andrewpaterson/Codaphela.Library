@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "TextParser.h"
 
 
+//Parses text into a calculator's expressions and variable definitions.
 class CCalculatorParser
 {
 public:

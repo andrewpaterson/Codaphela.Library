@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplate.h"
 
 
+//One operator of a calculator's syntax: its symbol and its precedence.
 class CCalculatorOperator
 {
 protected:
@@ -48,6 +49,7 @@ public:
 typedef CArrayTemplate<CCalculatorOperator> __CArrayCalculatorOperators;
 
 
+//The operators of a calculator's syntax, one for each operator there is.
 class CArrayCalculatorOperators : public __CArrayCalculatorOperators
 {
 public:

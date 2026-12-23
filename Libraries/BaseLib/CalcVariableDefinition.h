@@ -24,6 +24,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __CALC_VARIABLE_DEFINITION_H__
 #include "CalcVariable.h"
 
+//A variable's name and the expression it stands for, as x = 3 * 2.
 class CCalcVariableDefinition : public CCalcObject
 {
 protected:

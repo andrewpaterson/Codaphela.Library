@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "CalculatorError.h"
 
 
+//An expression of an operator before one operand, as -a.
 class CCalcUnaryExpression : public CCalcExpression
 {
 public:

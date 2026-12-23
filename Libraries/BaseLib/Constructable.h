@@ -23,19 +23,21 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PrimitiveTypes.h"
 
 
+//The first of the two empty bases that force multiple inheritance.
 class _CForceVirtualSuper1
 {
 	virtual void _ForceVirtual1(void) {};
 };
 
 
+//The second of the two empty bases that force multiple inheritance.
 class _CForceVirtualSuper2
 {
 	virtual void _ForceVirtual2(void) {};
 };
 
 
-//Inherit from super 1 and 2 to always force virtual multiple inheritance style function calls.
+//A class that can say its name and its size.
 //Design page: Docs/libraries/baselib/types.md
 class CConstructable : public _CForceVirtualSuper1, public _CForceVirtualSuper2
 {

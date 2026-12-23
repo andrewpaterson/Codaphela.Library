@@ -71,6 +71,7 @@ enum ECalcOperator
 
 
 class CCalculatorSymbols;
+//An operator in an expression, which works out a result from its operands.
 class CCalcOperator : public CCalcObject
 {
 public:

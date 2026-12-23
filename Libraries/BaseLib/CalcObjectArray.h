@@ -29,6 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 typedef CArrayTemplatePtr<CCalcObject> __CCalcObjectArray;
 
 
+//An array of pointers to calculator objects, which killing it kills and frees.
 class CCalcObjectArray : public __CCalcObjectArray
 {
 public:
