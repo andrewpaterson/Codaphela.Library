@@ -1096,7 +1096,8 @@ bool CCPP65IRFrontEnd::IsSupportedType(SCPP65Type* psType)
 	{
 		return IsSupportedType(psType->psBase);
 	}
-	return psType->IsVoid() || (psType->IsScalar() && (psType->iBytes <= 8));
+	//(A 64 bit host's pointer to a member function has 16 bytes: its value is an IRTypeOf one's all the same.)
+	return psType->IsVoid() || (psType->IsScalar() && ((psType->iBytes <= 8) || psType->IsMemberFunctionPointer()));
 }
 
 

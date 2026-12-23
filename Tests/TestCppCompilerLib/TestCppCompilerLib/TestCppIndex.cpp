@@ -787,6 +787,8 @@ void TestCppSemanticPassHostGlobals(void)
 	AssertTrue(TestCppSemanticPassHostCheck("struct SEntry { const char* szName; int iValue; };\nstatic SEntry gasTable[] = { { \"one\", 1 }, { \"two\", 2 } };\n"));
 	AssertTrue(TestCppSemanticPassHostCheck("struct SPtr { const int* pi; };\nstatic int giValue;\nstatic SPtr gsPtr = { &giValue };\n"));
 	AssertTrue(TestCppSemanticPassHostCheck("struct SOnly { const char* sz; };\nint Make(void);\nstatic int giMade = Make();\nstatic SOnly gsMade = { (const char*)0 + Make() };\n"));
+	//A pointer to a member function has 16 bytes on a 64 bit host.
+	AssertTrue(TestCppSemanticPassHostCheck("class C { public: bool Run(void); };\nstruct SPass { const char* szName; bool (C::*fRun)(void); };\nstatic const SPass gasPasses[] = { { \"one\", &C::Run } };\n"));
 	AssertTrue(TestCppSemanticPassHostCheck("class CHeld { public: int mi; CHeld(int i) { mi = i; } ~CHeld() { mi = 0; } };\nstatic CHeld gcHeld(3);\n"));
 
 	AssertFalse(TestCppSemanticPassHostCheck("struct SOnly { const char* sz; };\nstatic SOnly gsBad = { giNotDeclared };\n"));
