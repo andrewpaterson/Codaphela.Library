@@ -261,6 +261,21 @@ void TestObjectReaderChunkedDeserialised(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// With no Begin there is no chunk file for End to close.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectReaderChunkedNotBegun(void)
+{
+	CChunkFileSystemObjectReader	cReader;
+
+	cReader.Init("Output" _FS_ "ObjectReaderChunked", "Reader");
+	AssertFalse(cReader.End());
+	cReader.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectReaderChunked(void)
@@ -270,6 +285,7 @@ void TestObjectReaderChunked(void)
 	TypesInit();
 	DataIOInit();
 
+	TestObjectReaderChunkedNotBegun();
 	TestObjectReaderChunkedDeserialised();
 
 	DataIOKill();

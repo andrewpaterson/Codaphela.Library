@@ -153,6 +153,7 @@ protected:
 	bool		CommitLocked(void);
 	bool		ApplyLocked(CMapBlock* pcRecords, bool bRemovals);
 	bool		NeedsSession(const char* szMethod);
+	bool		IsStarted(const char* szMethod);
 	bool		HasWriterOnThisThread(void);
 	void		RemoveOldVersions(void);
 	bool		SnapshotGetLocked(int64 iSnapshot, OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize, bool bAllData);

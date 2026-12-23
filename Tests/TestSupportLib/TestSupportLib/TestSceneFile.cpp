@@ -1268,6 +1268,16 @@ void TestSceneFileReaderFailures(void)
 	AssertFalse(cReader.Close());
 	cReader.Kill();
 
+	//Nor is anything read from it.
+	cReader.Init(BAD_FILE);
+	AssertSize(0, cReader.NumMeshes());
+	AssertTrue(cReader.Failed());
+	AssertFalse(cReader.BeginMesh(0));
+	AssertLSize(0, cReader.NumPositions());
+	AssertFalse(cReader.ReadWorldMatrix(af));
+	AssertFalse(cReader.End());
+	cReader.Kill();
+
 	AssertTrue(cFileUtil.Delete(BAD_FILE));
 }
 

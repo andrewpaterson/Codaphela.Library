@@ -9,6 +9,9 @@
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/CodabaseFactory.h"
 #include "BaseLib/Codabase.h"
+#include "BaseLib/IndexTreeEvictionStrategyFactory.h"
+#include "BaseLib/ValueIndexedDataConfig.h"
+#include "BaseLib/ValueNamedIndexesConfig.h"
 #include "TestLib/Words.h"
 #include "TestLib/CodabaseCrash.h"
 #include "TestLib/Assert.h"
@@ -41,6 +44,67 @@ void TestCodabaseFactoryCreate(void)
 	Pass();
 
 	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "CodabaseFactory1"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Between Init and Start there is no store: reads fail and counts are 0.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCodabaseNotStarted(void)
+{
+	CCodabase								cDatabase;
+	CFileUtil								cFileUtil;
+	CLifeInit<CIndexedDataConfig>			cIndexConfig;
+	CLifeInit<CNamedIndexesConfig>			cNamedConfig;
+	CLifeInit<CIndexTreeEvictionStrategy>	cIndexStrategy;
+	CLifeInit<CIndexTreeEvictionStrategy>	cNamedStrategy;
+	SIndexTreeFileIterator					sIterator;
+	SLogConfig								sLogConfig;
+	CChars									szName;
+	char									szData[16];
+	lsize									uiSize;
+	OIndex									oi;
+
+	cFileUtil.RemoveDir("Output" _FS_ "CodabaseNotStarted");
+	cIndexStrategy = CIndexTreeEvictionStrategyFactory::Create(ITESST_Access);
+	cIndexConfig = CValueIndexedDataConfig::Create("Index", 64 KB, 64 KB, IWT_No, cIndexStrategy, NULL, NULL);
+	cNamedStrategy = CIndexTreeEvictionStrategyFactory::Create(ITESST_Access);
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 64 KB, cNamedStrategy, IWT_No, NULL);
+	cDatabase.Init("Output" _FS_ "CodabaseNotStarted", DS_No, cIndexConfig, cNamedConfig);
+
+	sLogConfig = gcLogger.SetSilent();
+	szName.Init();
+	AssertFalse(cDatabase.Get(1LL, szData));
+	AssertFalse(cDatabase.Get("Name", &uiSize, szData, 16));
+	AssertFalse(cDatabase.GetName(1LL, &szName));
+	AssertLong(INVALID_O_INDEX, cDatabase.GetIndex("Name"));
+	AssertFalse(cDatabase.Contains(1LL));
+	AssertFalse(cDatabase.Contains("Name"));
+	AssertLong(INVALID_O_INDEX, cDatabase.StartIndexIteration(&sIterator, szData, &uiSize, 16));
+	AssertFalse(cDatabase.StartNameIteration(&sIterator, szData, &oi));
+	AssertFalse(cDatabase.Flush());
+	AssertFalse(cDatabase.Flush(true));
+	AssertFalse(cDatabase.IsWriteThrough());
+	AssertFalse(cDatabase.ValidateIdentifiers());
+	AssertFalse(cDatabase.ValidateConfigInitialised());
+	AssertLong(0LL, cDatabase.NumIndices());
+	AssertLong(0LL, cDatabase.NumIndicesCached());
+	AssertLong(0LL, cDatabase.NumDataCached());
+	AssertLong(0LL, cDatabase.NumNames());
+	AssertLong(0LL, cDatabase.NumNamesCached());
+	cDatabase.Dump();
+	szName.Kill();
+	gcLogger.SetConfig(&sLogConfig);
+
+	//And once it is started it reads.
+	AssertTrue(cDatabase.Start());
+	AssertFalse(cDatabase.Contains(1LL));
+	AssertTrue(cDatabase.Flush());
+	cDatabase.Kill();
+
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "CodabaseNotStarted"));
 }
 
 
@@ -612,6 +676,7 @@ void TestCodabase(void)
 	BeginTests();
 
 	TestCodabaseFactoryCreate();
+	TestCodabaseNotStarted();
 	TestCodabaseOperations();
 	TestCodabaseSetPutRemove(IWT_No);
 	TestCodabaseSetPutRemove(IWT_Yes);

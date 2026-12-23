@@ -70,8 +70,9 @@ SafeKill(pcSequence);
 ```
 
 [`CCodabase::Init`] does no disk work.  [`CCodabase::Start`] recovers a commit a crash interrupted and then loads the
-store; [`CCodabaseFactory::Create`] calls both and returns NULL if Start fails.  [`CSequence::Init`] recovers too, so an
-interrupted sequence write never hands out an index twice.
+store; [`CCodabaseFactory::Create`] calls both and returns NULL if Start fails.  Before Start there is no store: a read
+fails, with an error, and the counts are 0.  [`CSequence::Init`] recovers too, so an interrupted sequence write never
+hands out an index twice.
 
 A durable bracket is always open while a Codabase is started, because even reading the store needs one: Start begins
 it, and every commit is flush, End, Begin.  [`CCodabase::Kill`] aborts the open bracket

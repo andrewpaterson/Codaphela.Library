@@ -31,6 +31,7 @@ protected:
 	CChunkFileFileSystem	mcChunkFileFileSystem;
 	CChars					mszFilename;
 	CChars					mszFullDirectory;
+	bool					mbBegun;	//Begin made mcChunkFile, which End closes and kills.
 
 public:
 	void				Init(const char* szDirectory, const char* szChunkFilename);

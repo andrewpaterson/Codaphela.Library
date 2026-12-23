@@ -31,6 +31,7 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Start makes them and sets mbStarted, which whatever uses them asks for first.
 void CEmulatorDebugger::Init(void)
 {
 	meTransport = EDT_None;
@@ -203,11 +204,16 @@ bool CEmulatorDebugger::Start(CDebugTarget* pcTarget)
 // instructions, the target's Run's; 0 while it isn't running).  False when the emulator should close: the debugger sent
 // DM_Quit, or it went and DEBUG_ARGUMENT_EXIT_ON_DETACH was given.  Without
 // a debugger the server runs the target itself; on the network the next
-// debugger is accepted once the last has gone.
+// debugger is accepted once the last has gone.  Before Start there is no
+// server, and nothing is run.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEmulatorDebugger::Tick(uint64 uiBudget)
 {
+	if (!mbStarted)
+	{
+		return true;
+	}
 	if (!mbChannelOpen)
 	{
 		Accept();
@@ -243,7 +249,7 @@ bool CEmulatorDebugger::Tick(uint64 uiBudget)
 //////////////////////////////////////////////////////////////////////////
 bool CEmulatorDebugger::IsRunning(void) const
 {
-	return mcServer.GetState() == DSS_Running;
+	return mbStarted && (mcServer.GetState() == DSS_Running);
 }
 
 
@@ -266,7 +272,10 @@ bool CEmulatorDebugger::IsAttached(void) const
 //////////////////////////////////////////////////////////////////////////
 void CEmulatorDebugger::Reset(void)
 {
-	mcServer.ResetTarget();
+	if (mbStarted)
+	{
+		mcServer.ResetTarget();
+	}
 }
 
 

@@ -28,6 +28,7 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Start makes mcCounter and sets mbCounting, without which nothing is recorded.
 void CDebugProfiler::Init(void)
 {
 	mcProgram.Init();
@@ -134,12 +135,16 @@ bool CDebugProfiler::IsCountedIn(uint32 uiSpace, uint32 uiProcess) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Counts one instruction run where it is counted (IsCountedIn).
+// Counts one instruction run where it is counted (IsCountedIn): none if
+// nothing is being counted.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDebugProfiler::Record(SAsmProfileStep* psStep)
 {
-	mcCounter.Record(psStep);
+	if (mbCounting)
+	{
+		mcCounter.Record(psStep);
+	}
 }
 
 

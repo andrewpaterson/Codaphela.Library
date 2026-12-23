@@ -31,6 +31,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Open makes mcFile and sets mbOpen, which whatever reads it asks for first.
 void CSceneFileReader::Init(const char* szFilename)
 {
 	mszFilename.Init(szFilename);
@@ -138,6 +139,11 @@ size CSceneFileReader::NumChunks(const char* szChunk)
 	lsize	iChunk;
 	size	uiCount;
 
+	if (!mbOpen)
+	{
+		Fail("It isn't open");
+		return 0;
+	}
 	uiCount = 0;
 	iChunk = mcFile.FindFirstChunkWithName(szChunk);
 	while (iChunk != CHUNK_FILE_NOT_FOUND)
@@ -158,6 +164,10 @@ bool CSceneFileReader::Begin(const char* szChunk, size uiIndex)
 	lsize	iChunk;
 	size	i;
 
+	if (!mbOpen)
+	{
+		return Fail("It isn't open");
+	}
 	iChunk = mcFile.FindFirstChunkWithName(szChunk);
 	for (i = 0; (i < uiIndex) && (iChunk != CHUNK_FILE_NOT_FOUND); i++)
 	{
@@ -177,6 +187,10 @@ bool CSceneFileReader::Begin(const char* szChunk, size uiIndex)
 //////////////////////////////////////////////////////////////////////////
 bool CSceneFileReader::End(void)
 {
+	if (!mbOpen)
+	{
+		return Fail("It isn't open");
+	}
 	return mcFile.ReadChunkEnd();
 }
 

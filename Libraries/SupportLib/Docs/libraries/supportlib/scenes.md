@@ -211,7 +211,8 @@ that an exporter can write it with no object system.  The old exporter filled en
 so its format was whatever those classes were at the time.
 
 [`CSceneFileWriter`] and [`CSceneFileReader`] are calls, not a model in memory (begin a mesh, write its positions,
-its faces, end it), over [`CChunkFile`], and use only BaseLib.  [`SceneFileGeneral.h`] describes the
+its faces, end it), over [`CChunkFile`], and use only BaseLib.  A reader that isn't open reads nothing: it has failed
+([`CSceneFileReader::Failed`]).  [`SceneFileGeneral.h`] describes the
 format; [`CScene::ReadFile`] and [`CScene::WriteFile`] fill and write a scene, and [`SceneFileMesh.h`] a
 mesh in an editor.  A read can be followed from another thread: given a [`CWorkProgress`], [`CScene::ReadFile`] tells
 it how far it has got, each list in the file its share of what a skinned, walking figure's read takes on the HCP65

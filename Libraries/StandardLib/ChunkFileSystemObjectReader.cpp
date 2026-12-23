@@ -29,11 +29,13 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Begin makes mcChunkFile and sets mbBegun, without which End leaves it alone.
 void CChunkFileSystemObjectReader::Init(const char* szDirectory, const char* szChunkFilename)
 {
 	CChunkFileObjectReader::Init(&mcChunkFileFileSystem);
 	mszFilename.Init(szChunkFilename);
 	mszFullDirectory.Init(szDirectory);
+	mbBegun = false;
 }
 
 
@@ -72,6 +74,7 @@ bool CChunkFileSystemObjectReader::Begin(void)
 
 	mcChunkFile.Init(pcDiskFile);
 	mcChunkFileFileSystem.Init(&mcChunkFile);
+	mbBegun = true;
 	return mcChunkFileFileSystem.ReadOpen();
 }
 
@@ -82,6 +85,11 @@ bool CChunkFileSystemObjectReader::Begin(void)
 //////////////////////////////////////////////////////////////////////////
 bool CChunkFileSystemObjectReader::End(void)
 {
+	if (!mbBegun)
+	{
+		return false;
+	}
+	mbBegun = false;
 	mcChunkFileFileSystem.ReadClose();
 	mcChunkFileFileSystem.Kill();
 	mcChunkFile.Kill();

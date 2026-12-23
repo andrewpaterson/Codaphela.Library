@@ -27,10 +27,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: the devices are made by the other Init, which sets mbUsable: without it nothing uses them.
 void CWinInput::Init(void)
 {
 	mbNotInitialised = false;
 	mbUsable = false;
+	mhWnd = NULL;
+	mbExclusive = false;
 }
 
 
@@ -71,9 +74,12 @@ void CWinInput::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CWinInput::AddDevicesTo(CInputDevices* pcDevices)
 {
-	mcRaw.AddDevicesTo(pcDevices);
-	mcJoystick.AddDevicesTo(pcDevices);
-	mcXInput.AddDevicesTo(pcDevices);
+	if ((mbNotInitialised == false) && (mbUsable == true))
+	{
+		mcRaw.AddDevicesTo(pcDevices);
+		mcJoystick.AddDevicesTo(pcDevices);
+		mcXInput.AddDevicesTo(pcDevices);
+	}
 }
 
 
