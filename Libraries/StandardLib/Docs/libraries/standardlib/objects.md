@@ -150,7 +150,8 @@ read, [`CImageDivider::Init`] that of the cels it cuts, and [`CTileMapGenerator:
 no lifetime: the font makers ([`ReadTrueTypeFont`], [`CFontFactory::Generate`]) and the render factories'
 [`CRenderFactory::CreateRenderer`] and [`CRenderFactory::CreateMesh`].
 
-An object's name has no backslash and is at most 4,095 characters.  One that has, or is longer, is a logged error and
+An object's name has no backslash and is at most 4,095 characters, or 259 on the W65C816, where the indexes that find
+it take shorter keys ([`MAX_KEY_SIZE`]).  One that has, or is longer, is a logged error and
 the allocation returns NULL ([`CObjects::ValidateName`]): the object could only have been kept under another name, which
 [`CObjects::Get`] wouldn't find it by.  Paths in names have `/` on every platform.
 

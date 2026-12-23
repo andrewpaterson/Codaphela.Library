@@ -21,6 +21,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __BASE_OBJECT_H__
 #define __BASE_OBJECT_H__
 #include "BaseLib/IndexedGeneral.h"
+#include "BaseLib/MapHelper.h"
 #include "EmbeddedObject.h"
 #include "Class.h"
 #include "PointerField.h"
@@ -87,7 +88,8 @@ enum ELifetime
 	LT_Transient
 };
 
-#define MAX_NAMED_OBJECT_NAME_LENGTH	4096
+//With its zero.  An object is found by its name in the indexes of names, so a name is no longer than their keys may be.
+#define MAX_NAMED_OBJECT_NAME_LENGTH	MAX_KEY_SIZE
 
 
 //An object's walk stamp is the base of the walk that last reached it plus what that walk found (the low bits).  Each

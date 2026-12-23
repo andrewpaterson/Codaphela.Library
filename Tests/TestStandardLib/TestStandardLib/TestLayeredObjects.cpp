@@ -39,7 +39,7 @@ void TestLayeredObjectsWriteLevel(void)
 	Ptr<CString>	pTree;
 
 	pcSequence = CSequenceFactory::Create(LAYERED_LEVEL_SEQUENCE, DS_No);
-	pcLevel = CCodabaseFactory::Create(LAYERED_LEVEL, IWT_No, DS_No);
+	pcLevel = CCodabaseFactory::CreateSmall(LAYERED_LEVEL, IWT_No, DS_No);
 	AssertTrue(pcLevel->Open());
 	ObjectsInit(pcLevel, pcSequence);
 
@@ -78,8 +78,8 @@ struct STestLayeredGame
 	void Init(void)
 	{
 		pcLevelSequence = CSequenceFactory::Create(LAYERED_LEVEL_SEQUENCE, DS_No);
-		pcLevel = CCodabaseFactory::Create(LAYERED_LEVEL, IWT_No, DS_No);
-		pcWritable = CCodabaseFactory::Create(LAYERED_WRITABLE, IWT_No, DS_No);
+		pcLevel = CCodabaseFactory::CreateSmall(LAYERED_LEVEL, IWT_No, DS_No);
+		pcWritable = CCodabaseFactory::CreateSmall(LAYERED_WRITABLE, IWT_No, DS_No);
 		pcRemoved = CCodabaseFactory::CreateSmall(LAYERED_REMOVED, IWT_No, DS_No);
 		pcGameSequence = CSequenceFactory::Create(LAYERED_GAME_SEQUENCE, DS_No);
 		AssertTrue(pcWritable->Open());
@@ -184,7 +184,7 @@ void TestLayeredObjectsGame(void)
 
 	//The level by itself is as the artist left it.
 	pcLevelSequence = CSequenceFactory::Create(LAYERED_LEVEL_SEQUENCE, DS_No);
-	pcLevel = CCodabaseFactory::Create(LAYERED_LEVEL, IWT_No, DS_No);
+	pcLevel = CCodabaseFactory::CreateSmall(LAYERED_LEVEL, IWT_No, DS_No);
 	AssertTrue(pcLevel->Open());
 	ObjectsInit(pcLevel, pcLevelSequence);
 	pDoor = gcObjects.Get<CString>("Door");
@@ -222,7 +222,7 @@ void TestLayeredObjectsWriteDestroyLevel(void)
 	Ptr<CTestNamedString>	pWindowHolder;
 
 	pcSequence = CSequenceFactory::Create(LAYERED_LEVEL_SEQUENCE, DS_No);
-	pcLevel = CCodabaseFactory::Create(LAYERED_LEVEL, IWT_No, DS_No);
+	pcLevel = CCodabaseFactory::CreateSmall(LAYERED_LEVEL, IWT_No, DS_No);
 	AssertTrue(pcLevel->Open());
 	ObjectsInit(pcLevel, pcSequence);
 	gcObjects.AddConstructor<CTestNamedString>();
@@ -365,7 +365,7 @@ static void TestLayeredObjectsWriteApart(const char* szDirectory, const char* sz
 	{
 		pcSequence->GetNext();
 	}
-	pcStore = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcStore = CCodabaseFactory::CreateSmall(szDirectory, IWT_No, DS_No);
 	AssertTrue(pcStore->Open());
 	ObjectsInit(pcStore, pcSequence);
 	gcObjects.SetSchemaIdentity("", uiMajor, 0);
@@ -424,10 +424,10 @@ void TestLayeredObjectsNumberedApart(void)
 		TestLayeredObjectsWriteApart(LAYERED_ASSETS, LAYERED_ASSETS_SEQUENCE, 100, false, (uint32)iMajor);
 
 		pcAssetsSequence = CSequenceFactory::Create(LAYERED_ASSETS_SEQUENCE, DS_No);
-		pcAssets = CCodabaseFactory::Create(LAYERED_ASSETS, IWT_No, DS_No);
+		pcAssets = CCodabaseFactory::CreateSmall(LAYERED_ASSETS, IWT_No, DS_No);
 		sGame.pcLevelSequence = CSequenceFactory::Create(LAYERED_LEVEL_SEQUENCE, DS_No);
-		sGame.pcLevel = CCodabaseFactory::Create(LAYERED_LEVEL, IWT_No, DS_No);
-		sGame.pcWritable = CCodabaseFactory::Create(LAYERED_WRITABLE, IWT_No, DS_No);
+		sGame.pcLevel = CCodabaseFactory::CreateSmall(LAYERED_LEVEL, IWT_No, DS_No);
+		sGame.pcWritable = CCodabaseFactory::CreateSmall(LAYERED_WRITABLE, IWT_No, DS_No);
 		sGame.pcRemoved = CCodabaseFactory::CreateSmall(LAYERED_REMOVED, IWT_No, DS_No);
 		sGame.pcGameSequence = CSequenceFactory::Create(LAYERED_GAME_SEQUENCE, DS_No);
 		AssertTrue(sGame.pcWritable->Open());

@@ -308,6 +308,7 @@ protected:
 						CBaseObject*			AllocateUninitialisedByClassName(const char* szClassName, const char* szObjectName, OIndex oi);
 						bool					ValidateCanAllocate(const char* szClassName);
 						bool					ValidateCanAllocate(void);
+						bool					ValidateCanAllocate(ELifetime eLifetime, const char* szObjectName);
 						bool					ValidateName(const char* szObjectName);
 						bool					ValidateTransientName(ELifetime eLifetime, const char* szObjectName);
 						void					ValidateLifetime(CBaseObject* pcObject, ELifetime eLifetime);
@@ -446,12 +447,7 @@ SpecificClass* CObjects::AllocateUninitialisedByTemplate(ELifetime eLifetime, co
 	SpecificClass*	pcObject;
 	bool			bResult;
 
-	bResult = ValidateCanAllocate();
-	if (!bResult)
-	{
-		return NULL;
-	}
-	bResult = ValidateName(szObjectName) && ValidateTransientName(eLifetime, szObjectName);
+	bResult = ValidateCanAllocate(eLifetime, szObjectName);
 	if (!bResult)
 	{
 		return NULL;

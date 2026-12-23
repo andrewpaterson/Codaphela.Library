@@ -3321,6 +3321,21 @@ bool CObjects::ValidateTransientName(ELifetime eLifetime, const char* szObjectNa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// All that is asked before an object of a class known where it is
+// compiled is allocated, in one call: AllocateUninitialisedByTemplate is
+// compiled for each class, so a call more in it is one more for each (185
+// KB of the W65C816's TestStandardLib, when the name's check was made
+// there).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::ValidateCanAllocate(ELifetime eLifetime, const char* szObjectName)
+{
+	return ValidateCanAllocate() && ValidateName(szObjectName) && ValidateTransientName(eLifetime, szObjectName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An object of a transient class allocated as persistent: the object is
 // transient all the same (PreClass flagged it as Allocate completed its
 // class), and the allocator is the mistake.

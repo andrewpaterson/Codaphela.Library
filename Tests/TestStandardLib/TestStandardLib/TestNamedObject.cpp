@@ -295,6 +295,7 @@ void TestNamedObjectRefusedNames(void)
 		Ptr<CTestNamedObject>	pNamed;
 		CPointer				pFound;
 		CChars					szName;
+		CChars					szTooLong;
 		SLogConfig				sLogConfig;
 		CMemoryFile				cLog;
 		char					szLog[1024];
@@ -320,7 +321,13 @@ void TestNamedObjectRefusedNames(void)
 		pNamed = OPNMalloc<CTestNamedObject>(szName.Text(), 2);
 		StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
 		AssertTrue(pNamed.IsNull());
-		AssertTrue(strstr(szLog, "Cannot allocate an object with a name of [4096] characters: the most is [4095].") != NULL);
+		szTooLong.Init("Cannot allocate an object with a name of [");
+		szTooLong.Append((int)MAX_NAMED_OBJECT_NAME_LENGTH);
+		szTooLong.Append("] characters: the most is [");
+		szTooLong.Append((int)MAX_NAMED_OBJECT_NAME_LENGTH - 1);
+		szTooLong.Append("].");
+		AssertTrue(strstr(szLog, szTooLong.Text()) != NULL);
+		szTooLong.Kill();
 		szName.SetLength(MAX_NAMED_OBJECT_NAME_LENGTH - 1);
 		AssertFalse(gcObjects.Contains(szName.Text()));
 
