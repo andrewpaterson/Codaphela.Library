@@ -38,6 +38,7 @@ enum ECPPDeclaredAs
 	CPPDA_Declaration,
 	CPPDA_Definition,
 	CPPDA_Pure,			//A declaration of a pure virtual function: = 0.
+	CPPDA_Block,		//A declaration in a block: its default arguments are the block's (CCPPFunctionDeclarer::BlockDefaults).
 };
 
 
@@ -81,6 +82,7 @@ struct SCPPSignature
 	bool	Says(uint32 uiFlag) const;
 	bool	IsDefinition(void) const;
 	bool	IsPure(void) const;
+	bool	IsInBlock(void) const;
 };
 
 

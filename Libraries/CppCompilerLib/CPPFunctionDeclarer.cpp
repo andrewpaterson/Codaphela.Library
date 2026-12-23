@@ -39,7 +39,6 @@ void CCPPFunctionDeclarer::Init(CCPPUnit* pcUnit)
 	mpcContext = pcUnit->GetContext();
 	masFailed.Init();
 	mapcWithDefaults.Init();
-	mbInBlock = false;
 }
 
 
@@ -378,7 +377,7 @@ void CCPPFunctionDeclarer::Redeclare(CCPPFunction* pcFunction, SCPPSignature* ps
 	{
 		mpcDiagnostics->ReportOnce(psSignature->pcDeclarator, "The function is declared again with another return type");
 	}
-	for (i = 0; !mbInBlock && (i < psSignature->apcDefaults.NumElements()); i++)
+	for (i = 0; !psSignature->IsInBlock() && (i < psSignature->apcDefaults.NumElements()); i++)
 	{
 		pcDefault = psSignature->apcDefaults.GetPtr(i);
 		if (!pcDefault)
@@ -420,7 +419,7 @@ CCPPFunction* CCPPFunctionDeclarer::AddDeclared(SCPPSignature* psSignature)
 	pcClass = psSignature->pcClass;
 	pcFunction = mpcUnit->AddFunction(pcClass, psSignature->lliName, psSignature->eKind, psSignature->psReturn);
 	pcFunction->Adopt(psSignature);
-	for (i = 0; mbInBlock && (i < pcFunction->mapcDefaults.NumElements()); i++)
+	for (i = 0; psSignature->IsInBlock() && (i < pcFunction->mapcDefaults.NumElements()); i++)
 	{
 		pcFunction->mapcDefaults.SetPtr(i, NULL);
 	}
@@ -736,9 +735,7 @@ CCPPFunction* CCPPFunctionDeclarer::DeclareQuietly(CCPPSyntaxDeclSpecifiers* pcS
 //////////////////////////////////////////////////////////////////////////
 void CCPPFunctionDeclarer::DeclareBlockFunction(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxInitDeclarator* pcInit)
 {
-	mbInBlock = true;
-	DeclareQuietly(pcSpecifiers, pcInit->mpcDeclarator, NULL, CPPDA_Declaration);
-	mbInBlock = false;
+	DeclareQuietly(pcSpecifiers, pcInit->mpcDeclarator, NULL, CPPDA_Block);
 	CheckBlockDefaults(pcInit);
 }
 

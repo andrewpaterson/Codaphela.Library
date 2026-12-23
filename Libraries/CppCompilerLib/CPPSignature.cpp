@@ -80,4 +80,5 @@ bool SCPPSignature::Says(uint32 uiFlag) const
 
 bool SCPPSignature::IsDefinition(void) const { return eAs == CPPDA_Definition; }
 bool SCPPSignature::IsPure(void) const { return eAs == CPPDA_Pure; }
+bool SCPPSignature::IsInBlock(void) const { return eAs == CPPDA_Block; }
 

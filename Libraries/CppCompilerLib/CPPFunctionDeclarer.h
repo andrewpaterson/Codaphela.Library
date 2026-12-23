@@ -61,7 +61,6 @@ protected:
 	CCPPDeclarators*				mpcDeclarators;
 	CCPPContext*					mpcContext;
 	CArrayCPPFailedDeclarations		masFailed;	//Functions whose declarations were not supported, and why (ReportFailed).
-	bool							mbInBlock;	//The declaration being read is in a block (DeclareBlockFunction): its default arguments are the block's (BlockDefaults).
 	CArrayTemplatePtr<CArraySyntax>	mapcWithDefaults;	//Calls' arguments with a block's default arguments after them (WithBlockDefaults).
 
 public:
