@@ -1,4 +1,4 @@
-# The 65 Test Suites
+# 65 Test Suites
 
 The libraries' own test suites, compiled by this compiler and run on the simulators: TestBaseLib65,
 TestStandardLib65, TestSupportLib65 and TestWindowLib65 (in `HCP65/Tests`, beside TestLibc65) run every test of

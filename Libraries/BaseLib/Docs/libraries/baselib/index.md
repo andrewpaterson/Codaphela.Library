@@ -26,8 +26,8 @@ a template written once and compiled once where it can be.
 | [Errors and Logging](errors.md) | the logger; strings for a message; catching the log in a test; results with three values; stopping on an error |
 | [Files](files.md) | the file chain on disk and in memory; typed reads and writes; whole file readers; paths and folders |
 | [Chunk and Pack Files](pack-files.md) | many named things in one file: a program's own records, and an archive of files |
-| [The FAT File System](fat.md) | FAT16 and FAT32 volumes, their caches and names, and the helpers for SD card images |
-| [The Codabase](codabase.md) | the object database: records, names, transactions, layers, and the durable files under it |
+| [FAT File System](fat.md) | FAT16 and FAT32 volumes, their caches and names, and the helpers for SD card images |
+| [Codabase](codabase.md) | the object database: records, names, transactions, layers, and the durable files under it |
 | [Threads, Timers and Sockets](threads.md) | threads, jobs, locks and atomics; the clock; sockets; shared libraries |
 | [Classes](classes/index.md) | BaseLib's described classes, each with a page of its members and what each does |
 
@@ -52,6 +52,6 @@ so a page can cover several filters.  All of the filters are under Source.
 | [Errors and Logging](errors.md) | Error; Validation | [`CLogger`], [`CUserError`] |
 | [Files](files.md) | File\Basic, Chains, Compare, Copy, CSV, Files, Header, IO, MD5, Naive, Properties, Text, Utils and Watcher | [`CAbstractFile`], [`CFileBasic`], [`CFileUtil`] |
 | [Chunk and Pack Files](pack-files.md) | File\Chunk, Names, Pack and System | [`CChunkFile`], [`CPackFiles`], [`CFiles`] |
-| [The FAT File System](fat.md) | FileSystem | [`CFatVolume`], [`CFatFile`], [`CFatImage`] |
-| [The Codabase](codabase.md) | Database; File\Durable, Indexed and Log; Sequence | [`CCodabase`], [`CNamedIndexedData`], [`CDurableFileController`] |
+| [FAT File System](fat.md) | FileSystem | [`CFatVolume`], [`CFatFile`], [`CFatImage`] |
+| [Codabase](codabase.md) | Database; File\Durable, Indexed and Log; Sequence | [`CCodabase`], [`CNamedIndexedData`], [`CDurableFileController`] |
 | [Threads, Timers and Sockets](threads.md) | SharedLibrary; Socket; Thread; Timer | [`CNativeThread`], [`CJobs`], [`CMutex`], [`CTimer`] |

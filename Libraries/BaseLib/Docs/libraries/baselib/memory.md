@@ -131,7 +131,7 @@ Two classes use it:
 
 - A [`CMemoryCache`] makes room for a new element by evicting the oldest ones that lie where it goes.  It calls a
   [`CMemoryCacheEvictionCallback`] with each first, which is where a changed record is written to its file.  The
-  Codabase's caches of records are these ([The Codabase](codabase.md)).
+  Codabase's caches of records are these ([Codabase](codabase.md)).
 - A [`CMemoryQueue`] never evicts: a push that would lie over an element still queued fails, and the caller waits
   or makes the block bigger.  ThreadLib's queue between processes is one in shared memory.
 

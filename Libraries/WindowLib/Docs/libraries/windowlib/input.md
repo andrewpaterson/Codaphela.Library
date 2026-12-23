@@ -149,7 +149,7 @@ dragging, and, while a key is dispatched, the component under the pointer it is 
   had the keys).
 - The focussed component's caret blinks, shown then hidden every 500 ms as IntelliJ IDEA's does, and shown again
   whenever it moves, its text is edited or the focus changes ([`CFocus::ResetCaretBlink`]).  The window draws the
-  caret over what it paints ([The Text Area](text-area.md)).
+  caret over what it paints ([Text Area](text-area.md)).
 
 [`CFocus::DispatchEvent`] gives one event, in this order:
 

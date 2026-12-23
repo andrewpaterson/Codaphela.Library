@@ -5,7 +5,7 @@ colour is a [`CFont`]: an image holding its glyphs and a [`CFontDescription`] of
 every colour of the font.  A [`CFontFamily`] makes the faces, sizes and colours text asks for, each the first time
 it is asked for, and each glyph's pixels only when that glyph is first drawn.  Text is laid out by [`CTextLayout`]
 into a sprite map of glyph cels and a geometry map of the lines drawn with it ([Images and
-Drawing](images.md#maps)).  The text area built on all this is WindowLib's ([The Text
+Drawing](images.md#maps)).  The text area built on all this is WindowLib's ([Text
 Area](../windowlib/text-area.md)).
 
 Every class here is [transient](../standardlib/objects.md#the-tools-that-are-transient): a font is made again each

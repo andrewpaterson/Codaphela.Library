@@ -1,4 +1,4 @@
-# The FAT File System
+# FAT File System
 
 BaseLib reads and writes FAT16 and FAT32 volumes.  It is the HCP65's file system: the kernal reads and writes its SD
 cards with it, and the programs on this computer that make and check a card (the build's card maker, the IDE, the

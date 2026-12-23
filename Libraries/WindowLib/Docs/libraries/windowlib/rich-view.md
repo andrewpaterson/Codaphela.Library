@@ -1,4 +1,4 @@
-# The Rich View
+# Rich View
 
 [`CRichView`] shows a formatted page, read only: headings; paragraphs with bold, italic, code and links; lists;
 tables; code blocks; quotes; admonitions; collapsibles; pictures; rules; and diagrams.  It is what the IDE's Markdown

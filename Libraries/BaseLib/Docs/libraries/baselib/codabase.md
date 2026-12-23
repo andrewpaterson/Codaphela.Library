@@ -1,4 +1,4 @@
-# The Codabase
+# Codabase
 
 The Codabase ([`CCodabase`]) is BaseLib's object database: records of any size kept by a 64 bit index ([`OIndex`]),
 some of them also by a unique name, in files that survive a crash part way through a write.  It has write and

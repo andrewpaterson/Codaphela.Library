@@ -530,7 +530,7 @@ The log keeps 1,000 steps ([`UNDO_LOG_MAXIMUM`]) and drops the oldest past that.
 **WindowLib.**  [`CTextArea`] and [`CTextField`] each have a document and an editing, and are the editing's view:
 they lay the text out in rows and answer for them.  [`CTextEditingInput`] gives both the same keys and pointer
 moves.  The text area's styles, backgrounds, line gaps and found occurrences are document listeners
-([`CTextSpans`], [`CTextBackgrounds`], [`CTextLineGaps`], [`CTextAreaOccurrences`]).  These are on [The Text
+([`CTextSpans`], [`CTextBackgrounds`], [`CTextLineGaps`], [`CTextAreaOccurrences`]).  These are on [Text
 Area](../windowlib/text-area.md).
 
 **The HCP65 IDE.**  Each open file is shown in a text area.  [`CIDEEdit`] keeps the undo log, [`CIDEDocumentAnchor`]

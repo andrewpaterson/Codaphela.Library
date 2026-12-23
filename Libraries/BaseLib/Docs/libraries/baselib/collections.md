@@ -489,7 +489,7 @@ back the pointer stored at the start of each value, which is right only for an i
 [`CIndexTreeMemory`] is the tree under the index classes, and a store by itself for data kept inside its nodes.
 StandardLib's [`CNamedIndexedObjects`] keeps its objects' names in one, and its [`CIndexUnknown`] is built on
 another.  [`CIndexTree`] is its base class, which [`CIndexTreeFile`] shares:
-[The Codabase](codabase.md#what-a-store-is-made-with) has the tree kept in files and the eviction over it.
+[Codabase](codabase.md#what-a-store-is-made-with) has the tree kept in files and the eviction over it.
 
 ### Nodes
 
@@ -541,7 +541,7 @@ what moves a node to the head of the list:
 | [`CCreationDataOrderer`] | Newest key first: a node never moves |
 
 Each step of a walk of the tree counts as a read, so a walk reorders an access orderer's list.  The Codabase's
-eviction strategies are built over these lists ([The Codabase](codabase.md#what-a-store-is-made-with)).
+eviction strategies are built over these lists ([Codabase](codabase.md#what-a-store-is-made-with)).
 
 [`CDataOrderers`] ([`gcDataOrderers`]) keeps the classes by name, so that a tree's Write can say which it had and
 Read make it again; [`DataOrderersInit`] must have been called before a tree with an orderer is read.

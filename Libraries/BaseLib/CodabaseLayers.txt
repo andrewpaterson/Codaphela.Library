@@ -131,4 +131,4 @@ The line at the top ("Nothing here is implemented yet") is out of date.  Built a
 
 Not built: the read-only database mode (and the open questions about refused writes), the virtual memory layer without durability, a spillable write set (a CCodabase session keeps everything written in memory until Close), a level reserving and recording its range for the game, save games, the transient pointer fields (planned in StandardLib/TransientObjectsPlan.txt), dirty detection by hashing.  Also open (mine, 2026-11-05/06): the database's garbage collection (record format with a to-list, freeing a subroot, scope of a run, restarting).
 
-The design as built is described on the BaseLib "The Codabase" page (BaseLib/Docs/libraries/baselib/codabase.md).
+The design as built is described on the BaseLib "Codabase" page (BaseLib/Docs/libraries/baselib/codabase.md).

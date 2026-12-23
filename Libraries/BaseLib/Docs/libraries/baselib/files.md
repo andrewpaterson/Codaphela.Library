@@ -6,7 +6,7 @@ it, so files stack; this page calls the stack a file chain.
 
 Over a chain sit the typed reads and writes, the classes that read a whole file at once, a few file formats, and the
 helpers for paths and folders.  Files kept inside other files are on the [Chunk and Pack Files](pack-files.md)
-page, the durable and indexed files on [the Codabase](codabase.md)'s, and a FAT volume's files on [The FAT File
+page, the durable and indexed files on [the Codabase](codabase.md)'s, and a FAT volume's files on [FAT File
 System](fat.md)'s.
 
 ## The file chain

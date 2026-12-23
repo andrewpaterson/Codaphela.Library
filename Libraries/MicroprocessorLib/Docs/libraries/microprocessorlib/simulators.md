@@ -1,4 +1,4 @@
-# The Processor Simulators
+# Processor Simulators
 
 MicroprocessorLib simulates three processors: the 65C64, the W65C816S and the W65C02S.  Each has a cycle level
 simulator, which drives the processor's pins on every clock edge, and the 65C64 and the W65C816S also have an

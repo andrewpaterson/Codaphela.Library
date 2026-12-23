@@ -2,7 +2,7 @@
 
 StandardLib compares two texts as IntelliJ IDEA's diff does: the changed blocks of lines, and inside each changed
 block the words or characters that changed.  It always works from the full text of both sides, wherever they came
-from, and never reads git's diff output or follows git's diff settings.  [The Diff View](../windowlib/diff-view.md)
+from, and never reads git's diff output or follows git's diff settings.  [Diff View](../windowlib/diff-view.md)
 shows what it produces side by side; the IDE's gutter change bars ([`CGitLineChanges`]) use it for lines only.
 
 ## The classes

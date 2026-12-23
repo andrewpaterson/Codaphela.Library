@@ -5,7 +5,7 @@ debugger: the directives the compiler writes into a unit's assembly, what each o
 linker gathers them, and the `.debug` file's format.  This is enough to write a debugger, or a
 profiler, that reads them, and to describe hand-written assembly so a debugger can follow it.  How
 the HCP65 IDE's debugger uses them is on [Debugging](../../ide/debugging.md) and in its design,
-[The Debugger](../../ide/design/debugger.md); this page links to them rather than repeat them.
+[Debugger](../../ide/design/debugger.md); this page links to them rather than repeat them.
 
 A program's debug information has two parts:
 

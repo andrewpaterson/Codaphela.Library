@@ -192,7 +192,7 @@ Damage-only redraw was chosen from counting what changes: of 3.4 M pixels a fram
 a tree 12.6 K, a menu 27 K, scrolling 21-74 K, an idle frame none (a caret blink 21 pixels).  A caret blink costs
 0.0013 ms and a 1x21 present about 0.1 ms, against 19-22 ms for drawing the whole window.
 
-Typing's own cost is in [The Text Area](text-area.md#what-typing-costs).  The profiles were taken with `perf` on
+Typing's own cost is in [Text Area](text-area.md#what-typing-costs).  The profiles were taken with `perf` on
 the main thread only (`--tid`), as the IDE's indexing threads swamp the samples, and the CPU's powersave governor
 swings paint times about three times with the clock: compare builds on pinned cores.
 
@@ -203,7 +203,7 @@ swings paint times about three times with the clock: compare builds on pinned co
 - A paint after a pointer move with nothing damaged still takes about 1.6 ms, probably in the prepare walk and the
   composite, though that hasn't been profiled.
 - The first capital after Shift lays the window out once (the held-back Shift press).
-- Large files cost about 3 ms a key ([The Text Area](text-area.md#not-done)).
+- Large files cost about 3 ms a key ([Text Area](text-area.md#not-done)).
 - The code editor's gutter is made again whenever the line count changes.
 - Three changes that wouldn't pay: culling sprite maps (the maps draw in 1 ms with the visible canvas), passing the
   clip down further (2% of paint time), and writing only the changed tile rows (0.8 of 3.3 ms a key).

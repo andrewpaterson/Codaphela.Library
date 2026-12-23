@@ -1,4 +1,4 @@
-# The Diff View
+# Diff View
 
 [`CDiffView`] shows two texts side by side with their differences, as IntelliJ IDEA's diff viewer does in its
 default, unaligned mode: the old text on the left, the new on the right, each in a [`CCodeEditor`] with its own line
@@ -123,7 +123,7 @@ is given to the view as text.  Both sides are tiled ([`CTextArea::SetTiledText`]
 
 These were written for the diff view but are general, and other code uses them:
 
-- [`CTextArea`] backgrounds: ranges, line bands and line boundaries under the text ([The Text Area](text-area.md)).
+- [`CTextArea`] backgrounds: ranges, line bands and line boundaries under the text ([Text Area](text-area.md)).
 - [`CScrollPane::GetScrollEvent`]: called when the content has been laid out at a new scroll position, however it was
   scrolled.  [`CScrollPane::SetScrollPosition`] asks for another layout pass, so a handler can scroll another pane
   in the middle of a layout.

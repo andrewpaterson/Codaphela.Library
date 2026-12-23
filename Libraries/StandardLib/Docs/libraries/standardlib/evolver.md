@@ -1,4 +1,4 @@
-# The Evolver
+# Evolver
 
 A store's records are written by its program's classes as they were when each was saved.  A store holds its schema
 ([`CObjectSchema`]; [Codabase](../baselib/codabase.md)), and a program opens only a store of its own schema name and

@@ -92,7 +92,7 @@ row, and its place above, when it is written.
 - **Not for new code**: what to use is named.  Code that has one keeps it until it is changed for a reason:
   InspectionLib's sorted string maps (52 on 2026-12-13) stay until their change is asked for.
 - **Part**: a base, a node or a wrapper of another class; not declared on its own.
-- **Storage**: the Codabase's files ([The Codabase](codabase.md)); not a collection to choose.
+- **Storage**: the Codabase's files ([Codabase](codabase.md)); not a collection to choose.
 - **Unused**: nothing outside BaseLib and its tests uses it (2026-12-13).  Ask before building on it: it has had
   no caller to keep it right.
 

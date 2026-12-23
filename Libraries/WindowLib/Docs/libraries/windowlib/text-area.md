@@ -1,4 +1,4 @@
-# The Text Area
+# Text Area
 
 [`CTextArea`] is WindowLib's multi-line text: a log, a message, a code editor's code.  It is a transparent
 [`CCanvas`] that draws its text, its backgrounds and its selection as maps ([`CMaps`], drawn by a
@@ -134,7 +134,7 @@ build message's line).  [`CTextArea`] implements all four and turns them into it
 ([`CTextArea::SetEnterEvent`], [`CTextArea::SetLinkEvent`], [`CTextArea::SetDoubleClickEvent`]).  With plain links
 ([`CTextArea::SetPlainLinks`]) a press and release without a drag goes to the link presser too, as a link in a page
 is followed; a drag still selects.  Link ranges ([`CTextArea::AddLinkRange`]) are where the pointer is a hand.  The
-rich view ([The Rich View](rich-view.md)) uses both.
+rich view ([Rich View](rich-view.md)) uses both.
 
 ## Undo
 

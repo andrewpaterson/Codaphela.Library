@@ -56,7 +56,7 @@ processors, and runs them; a checksum that differs, or a valid program refused, 
 ## Running the Lib65 suites
 
 The Lib65 suites share a runner, `TestProject65` ([`TestBaseLib65/TestProject65.cpp`]), which reads these
-environment variables (TestLibc65 has its own, sharing only the choice of processor; [The 65 Test
+environment variables (TestLibc65 has its own, sharing only the choice of processor; [65 Test
 Suites](design/test-suites.md) has how both are designed):
 
 | Variable | Does |
