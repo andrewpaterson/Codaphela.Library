@@ -4001,6 +4001,9 @@
     <None Include="Docs\libraries\baselib\numbers-and-lines.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>
+    <None Include="Docs\libraries\baselib\numbers.md">
+      <Filter>Docs\libraries\baselib</Filter>
+    </None>
     <None Include="Docs\libraries\baselib\parsers-and-markup.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>

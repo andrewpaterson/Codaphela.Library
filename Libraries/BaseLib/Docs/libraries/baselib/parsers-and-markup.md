@@ -63,10 +63,11 @@ as it is spelt in a string, a new line as `\n`.
 ### Values by type
 
 A [`CTypeParser`] reads a value of a named type from a text parser: every width of integer, floats, a boolean, a
-string, a [`CNumber`], and vectors of two, three or four numbers with the brackets and the separator the caller
-names, so `(1.5, 2, -3)` is one call ([`CTypeParser::ParseFloat3`]).  [`CTypeParser::Parse`] takes the type as an
+string, and vectors of two, three or four numbers with the brackets and the separator the caller names, so
+`(1.5, 2, -3)` is one call ([`CTypeParser::ParseFloat3`]).  [`CTypeParser::Parse`] takes the type as an
 [`EPrimitiveType`], for code that reads a field it knows only by its type.  An integer too big for its type isn't
-read: 300 for a [`uint8`] returns [`TRIFALSE`].
+read: 300 for a [`uint8`] returns [`TRIFALSE`].  A [`CNumber`] has a function and it isn't written
+([`CTypeParser::ParseNumber`] returns an error for every text).
 
 ## The markup tree
 
