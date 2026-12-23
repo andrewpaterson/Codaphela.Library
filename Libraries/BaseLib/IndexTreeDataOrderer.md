@@ -38,12 +38,9 @@ The walk is not safe, as the header says: the iterator is a pointer to a data he
 anything that reallocates its node, leaves it pointing at freed memory.  The walk doesn't count as reading the data:
 it changes no order.
 
-A tree on disk doesn't keep the list right.  [`CIndexTreeMemory::RemapNodePointers`] calls RemapNode when a node with
-data has moved, but [`CIndexTreeFile::RemapNodePointers`] doesn't.  This is a bug: when a [`CIndexTreeFile`] node
-that has data is reallocated and moves, as it is when a longer key that starts with its key is put, the entries
-beside it on the list go on pointing at the freed block.  A scratch program that put `Z`, `A` and `Y`, then `Aa` to
-`Az`, walked the list round and round `Aa` and `Y` without end.  A put of the moved key itself mends it by accident
-in the two orderers whose Put moves the entry to the front.
+A tree keeps the list right as its nodes move in memory: when one with data is reallocated, as it is when a longer key
+that starts with its key is put, the tree calls RemapNode ([`CIndexTreeMemory::RemapNodePointers`],
+[`CIndexTreeFile::RemapNodePointers`]).
 
 The orderer is a [`CConstructable`] so that [`CDataOrderers`] can make one from its class name: a
 [`CIndexTreeMemory`] writes its orderer's class in its file and gets a new one of that class when it is read.
@@ -138,8 +135,7 @@ Returns the tree node whose data is last on the list, or NULL if the list is emp
 Mends the list after a node with data has moved in memory, taking its data head from psOldNode to psNewNode.  The
 move copied the head's own links, so it points the entries before and after at psNewNode, or the list's first or
 last if psOldNode was that ([`CLinkedList::RemapNode`]).  psOldNode is only compared, never read: its block may
-have been freed.  Only [`CIndexTreeNodeMemory::RemapvDataLinks`] calls it; a tree on disk doesn't, which is the bug
-the class's section tells of.
+have been freed.  [`CIndexTreeNode::RemapDataLinks`] calls it, for a tree in memory and one on disk.
 
 ### [`CIndexTreeDataOrderer::IterateNode`]
 

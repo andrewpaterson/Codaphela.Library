@@ -607,7 +607,7 @@ void CIndexTreeMemory::RemapNodePointers(CIndexTreeNodeMemory* pcOldNode, CIndex
 
 		if (mpcDataOrderer)
 		{
-			pcNode->RemapvDataLinks(pcOldNode, mpcDataOrderer);
+			pcNode->RemapDataLinks(pcOldNode, mpcDataOrderer);
 		}
 	}
 }
@@ -954,7 +954,12 @@ bool CIndexTreeMemory::Read(CFileReader* pcFileReader, CDataIO* pcDataIO, CIndex
 		return false;
 	}
 
-	return ReadElements(pcFileReader, iCount);
+	if (!ReadElements(pcFileReader, iCount))
+	{
+		Kill();
+		return false;
+	}
+	return true;
 }
 
 
@@ -976,15 +981,16 @@ size CIndexTreeMemory::ReadIndexTreeHeader(CFileReader* pcFileReader, CDataIO* p
 {
 	size	iCount;
 
-	ReturnOnFalse(ReadConfig(pcFileReader, pcDataIO, pcDataSize, pcDataFree));
-	if (pcFileReader->ReadSize(&iCount))
-	{
-		return iCount;
-	}
-	else
+	if (!ReadConfig(pcFileReader, pcDataIO, pcDataSize, pcDataFree))
 	{
 		return ARRAY_ELEMENT_NOT_FOUND;
 	}
+	if (!pcFileReader->ReadSize(&iCount))
+	{
+		Kill();
+		return ARRAY_ELEMENT_NOT_FOUND;
+	}
+	return iCount;
 }
 
 

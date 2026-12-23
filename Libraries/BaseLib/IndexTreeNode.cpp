@@ -1,5 +1,8 @@
 #include "IndexTree.h"
 #include "IntegerHelper.h"
+#include "PointerRemapper.h"
+#include "IndexTreeDataNode.h"
+#include "IndexTreeDataOrderer.h"
 #include "IndexTreeNode.h"
 
 
@@ -780,3 +783,22 @@ char* CIndexTreeNode::GetFlagsString(CChars* psz)
 	return psz->Text();
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// This node has been reallocated from pcOldNode: pcDataOrderer's list is pointed
+// at it.  pcOldNode has been freed, so only its address is used.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexTreeNode::RemapDataLinks(CIndexTreeNode* pcOldNode, CIndexTreeDataOrderer* pcDataOrderer)
+{
+	CIndexTreeDataNode*		pcDataNode;
+	CIndexTreeDataNode*		pcOldDataNode;
+
+	pcDataNode = GetNodeData();
+	if (pcDataNode)
+	{
+		pcOldDataNode = (CIndexTreeDataNode*)RemapSinglePointer(pcOldNode, (ptr)pcDataNode - (ptr)this);
+		pcDataOrderer->RemapNode(pcOldDataNode, pcDataNode);
+	}
+}

@@ -425,6 +425,82 @@ void TestIndexTreeFileDataOrdererEviction(EIndexWriteThrough eWriteThrough)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nodes with data move as they get children.  The orderer's list must follow
+// them: each is walked once, both ways, the last put first.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileDataOrdererMovedNodes(EIndexWriteThrough eWriteThrough)
+{
+	CIndexTreeFile			cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	CAccessDataOrderer		cOrderer;
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	SDataOrderIterator		sIter;
+	char					szKey[5];
+	char					c;
+	uint8					auiKey[MAX_KEY_SIZE];
+	char					szData[MAX_DATA_SIZE];
+	size					iKeySize;
+	size					iDataSize;
+	size					i;
+	bool					bExists;
+
+	cHelper.Init("Output" _FS_"IndexTreeDataOrderer6", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	cOrderer.Init();
+	cIndexTree.Init(&cController, "Index", eWriteThrough, IKR_No, LifeLocal<CIndexTreeDataOrderer>(&cOrderer));
+	cAccess.Init(&cIndexTree);
+
+	AssertTrue(cAccess.PutStringChar("AB", 'a'));
+	AssertTrue(cAccess.PutStringChar("Z", 'z'));
+	AssertTrue(cAccess.PutStringChar("CD", 'c'));
+	AssertTrue(cAccess.PutStringChar("ABM", 'm'));
+	if (eWriteThrough == IWT_No)
+	{
+		AssertTrue(cIndexTree.Flush());
+	}
+	StrCpySafe(szKey, "AB", 5);
+	szKey[3] = 0;
+	for (c = ' '; c <= '~'; c++)
+	{
+		szKey[2] = c;
+		if (c != 'M')
+		{
+			AssertTrue(cAccess.PutStringChar(szKey, '.'));
+			AssertTrue(cAccess.DeleteString(szKey));
+		}
+	}
+	AssertTrue(cAccess.PutStringChar("CDA", 'd'));
+	AssertTrue(cAccess.PutStringChar("CD~", 'e'));
+
+	i = 0;
+	bExists = cOrderer.StartIteration(&sIter, auiKey, &iKeySize, MAX_KEY_SIZE, szData, &iDataSize, MAX_DATA_SIZE);
+	while (bExists && (i < 20))
+	{
+		i++;
+		bExists = cOrderer.Iterate(&sIter, auiKey, &iKeySize, MAX_KEY_SIZE, szData, &iDataSize, MAX_DATA_SIZE);
+	}
+	AssertSize(6, i);
+	if (i == 6)
+	{
+		AssertIndexTreeFileDataOrdererString(&cOrderer, "edmcza");
+	}
+	cAccess.Flush();
+	AssertTrue(cIndexTree.ValidateIndexTree());
+	cController.End();
+	cIndexTree.Kill();
+	cAccess.Kill();
+	cOrderer.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFileDataOrderer(void)
@@ -444,6 +520,8 @@ void TestIndexTreeFileDataOrderer(void)
 	TestIndexTreeFileDataOrdererCreation(IWT_Yes);
 	TestIndexTreeFileDataOrdererEviction(IWT_No);
 	TestIndexTreeFileDataOrdererEviction(IWT_Yes);
+	TestIndexTreeFileDataOrdererMovedNodes(IWT_No);
+	TestIndexTreeFileDataOrdererMovedNodes(IWT_Yes);
 
 	TestStatistics();
 	DataMemoryKill();

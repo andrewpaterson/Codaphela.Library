@@ -23,7 +23,6 @@ public:
 	CIndexTreeNodeMemory*	GetParent(void) const;
 
 	void					RemapChildNodes(CIndexTreeNodeMemory* pcOldNode, CIndexTreeNodeMemory* pcNewNode);
-	void					RemapvDataLinks(CIndexTreeNodeMemory* pcOldNode, CIndexTreeDataOrderer* pcDataOrderer);
 	void					Contain(size uiIndex);
 
 	size					FindPrevLastIndex(void);

@@ -134,25 +134,6 @@ void CIndexTreeNodeMemory::RemapChildNodes(CIndexTreeNodeMemory* pcOldNode, CInd
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexTreeNodeMemory::RemapvDataLinks(CIndexTreeNodeMemory* pcOldNode, CIndexTreeDataOrderer* pcDataOrderer)
-{
-	CIndexTreeDataNode*		pcDataNode;
-	CIndexTreeDataNode*		pcOldDataNode;
-
-	//This node has been reallocated from pcOldNode.  pcOldNode has been freed so only its address is used.
-	pcDataNode = GetNodeData();
-	if (pcDataNode)
-	{
-		pcOldDataNode = (CIndexTreeDataNode*)RemapSinglePointer(pcOldNode, (ptr)pcDataNode - (ptr)this);
-		pcDataOrderer->RemapNode(pcOldDataNode, pcDataNode);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CIndexTreeNodeMemory::Contain(size uiIndex)
 {
 	CIndexTreeNode::Contain(uiIndex, 0);

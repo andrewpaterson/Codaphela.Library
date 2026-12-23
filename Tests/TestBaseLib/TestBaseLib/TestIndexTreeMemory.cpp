@@ -2597,6 +2597,81 @@ void TestIndexTreeMemoryReInit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file cut short anywhere isn't read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryReadUnreadable(void)
+{
+	CMemoryFile*			pcMemory;
+	CFileBasic				cFile;
+	CFileBasic				cShort;
+	CIndexTreeMemory		cIndex;
+	CIndexTreeMemory		cIndexIn;
+	CIndexTreeMemoryAccess	cAccess;
+	size					uiLength;
+	size					uiRead;
+	SLogConfig				sLogConfig;
+
+	cIndex.Init();
+	cAccess.Init(&cIndex);
+	AssertTrue(cAccess.PutStringString("AA", "First"));
+	AssertTrue(cAccess.PutStringString("AAB", "Second"));
+	pcMemory = MemoryFile();
+	cFile.Init(pcMemory);
+	cFile.Open(EFM_Write_Create);
+	AssertTrue(cIndex.Write(&cFile));
+	cFile.Close();
+	cAccess.Kill();
+	cIndex.Kill();
+
+	uiRead = 0;
+	sLogConfig = gcLogger.SetSilent();
+	for (uiLength = 0; uiLength < (size)pcMemory->GetBufferSize(); uiLength++)
+	{
+		cShort.Init(MemoryFile(pcMemory->GetBufferPointer(), uiLength));
+		cShort.Open(EFM_Read);
+		if (cIndexIn.Read(&cShort))
+		{
+			uiRead++;
+			cIndexIn.Kill();
+		}
+		cShort.Close();
+		cShort.Kill();
+	}
+	gcLogger.SetConfig(&sLogConfig);
+	AssertSize(0, uiRead);
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A key or data of no bytes is refused and not counted.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryPutEmpty(void)
+{
+	CIndexTreeMemory	cIndexTree;
+	char				szData[] = "Data";
+	uint8				auiKey[] = { 'K', 'e', 'y' };
+	SLogConfig			sLogConfig;
+
+	cIndexTree.Init();
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cIndexTree.Put(auiKey, 0, szData, 5));
+	AssertFalse(cIndexTree.Put(auiKey, 3, szData, 0));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertSize(0, cIndexTree.NumElements());
+	AssertFalse(cIndexTree.HasKey(auiKey, 3));
+	AssertTrue(cIndexTree.Put(auiKey, 3, szData, 5));
+	AssertSize(1, cIndexTree.NumElements());
+	AssertTrue(cIndexTree.ValidateIndexTree());
+	cIndexTree.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeMemory(void)
@@ -2644,6 +2719,8 @@ void TestIndexTreeMemory(void)
 	TestIndexTreeMemoryKeyReverse();
 	TestIndexTreeMemoryRecursor();
 	TestIndexTreeMemoryReInit();
+	TestIndexTreeMemoryReadUnreadable();
+	TestIndexTreeMemoryPutEmpty();
 
 	DataOrderersKill();
 	MemoryKill();

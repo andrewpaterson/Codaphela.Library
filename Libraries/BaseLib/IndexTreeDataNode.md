@@ -13,7 +13,7 @@ removed.
 Its list link puts the data on the tree's data orderer's list ([`CIndexTreeDataOrderer`]).  The link is its first
 field, so a list entry is the data head itself: the orderer casts the entry back, and from it finds the node and the
 key.  When a node moves in memory, its list neighbours still point at the old place:
-[`CIndexTreeNodeMemory::RemapvDataLinks`] and [`CIndexTreeDataOrderer::RemapNode`] mend them.  A tree without an
+[`CIndexTreeNode::RemapDataLinks`] and [`CIndexTreeDataOrderer::RemapNode`] mend them.  A tree without an
 orderer leaves the links NULL.
 
 It is 24 bytes in a 64 bit build and 12 in a 32 bit one (measured with g++).

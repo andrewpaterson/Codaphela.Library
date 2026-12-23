@@ -171,9 +171,11 @@ B. Parsers
 C. Freed memory, crashes and hangs
 ----------------------------------
 
-- C1 CIndexTreeFile::RemapNodePointers: leaves the eviction list pointing at freed memory [test].  Fix: call the data
-  orderer's RemapNode, as the memory tree does.
-- C2 CIndexTreeFile::AllocateKey: goes on through a node that couldn't be read [read].  Fix: stop and fail the Put.
+- C1 Done 2026-12-24.  CIndexTreeFile::RemapNodePointers left the eviction list pointing at freed memory.  It mends
+  the list as the tree in memory does, by one function of the node's (CIndexTreeNode::RemapDataLinks).  Test:
+  TestIndexTreeFileDataOrdererMovedNodes.
+- C2 Done 2026-12-24.  CIndexTreeFile::AllocateKey went on through a node that couldn't be read.  It stops, and the
+  Put fails.  Test: TestIndexTreeFilePutBelowUnreadable.
 - C3 Done.  CIndexTreeMemory::ReInit used an orderer or mallocator it had just freed [test].  It keeps both, and frees
   only the nodes.
 - C4 Done.  CTreeTemplate RemoveLeaf and Remove freed the root and kept pointing at it, and RemoveBranch used a tree
@@ -283,8 +285,9 @@ F. Wrong answers
 - F10 gcTypeNames: the number type has the string type's names [test].  Fix: give it its own.
 - F11 CMapBlock::Read with no compare makes a map that can't be searched, and CSetBlock::Read the same [read].  Fix:
   give them the key compare.
-- F12 CIndexTreeMemory: Read returns true for an unreadable file, and Put of no bytes counts a key [test].  Fix:
-  return false, and refuse it.
+- F12 Done 2026-12-24.  CIndexTreeMemory: Read returned true for an unreadable file, and Put of no bytes counted a
+  key.  Read returns false and leaves nothing to kill, and the Put is refused.  Test:
+  TestIndexTreeMemoryReadUnreadable, TestIndexTreeMemoryPutEmpty.
 - F13 CFileUtil: extensions match by their start, and CollapsePath loses a leading .. [test].  Fix: compare whole, and
   keep it.
 - F14 Smaller: SetByte, FindNextSetBit, CompareByteReverse, TruncateFloat and RoundFloat for negative doubles,

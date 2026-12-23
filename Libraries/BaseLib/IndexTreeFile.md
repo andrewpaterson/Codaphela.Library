@@ -89,18 +89,6 @@ node, writes them.  The marks are four flags on a node ([`CIndexTreeNode::muiFla
 With [`IKR_Yes`] a key's bytes are walked last first, so keys that end alike share nodes.  The data is kept in
 memory as given; the [`CIndexTreeFileDataCallback`] given to Init converts it to and from its form in the record.
 
-**Three bugs, and one in its writer.**
-
-- Put doesn't refuse an empty key.  It puts the data on the root, whose record then moves to another file, and
-  nothing writes the root's new place to `Root.IDX`.  A scratch program put two keys and an empty key in a
-  write-through tree, ended the controller and opened the tree again: it had no keys.
-- A node that moves in memory isn't reported to the tree's data orderer (RemapNodePointers), so the orderer's list
-  goes on pointing at the freed block.  An evicting tree chooses what to evict from that list, and the Codabase's
-  trees are made with one ([`CCodabaseFactory`]): its names' tree is open to this when one name starts with
-  another.  This is a bug of memory safety.
-- Put doesn't check that every node on the key's path could be read: after one that can't, it calls through a NULL
-  pointer (AllocateKey).
-
 ### [`CIndexTreeFile::mpcRoot`]
 
 The root node.  It is in memory from Init to Kill, has no key, and always keeps all 256 slots.
@@ -202,12 +190,10 @@ Sets a key's data, adding the key if it isn't there.
    other marks the node dirty and its path to the root, and unmarks a removal waiting on the key (DirtySetPaths).
 5. It tells the data orderer, of a new entry if the key had no data, and the diagnostic callback.
 
-An empty key is a bug (see the class).  Data of no bytes isn't refused either: it leaves the key's node in the
-tree, written to its file, with no data, where HasKey doesn't find it and nothing removes it.
-
 - `pvObject`: the data; it is copied.
 - `iDataSize`: its size in bytes.
-- Returns: false if a size is over the tree's limit, the node couldn't be reallocated or a write failed.
+- Returns: false if a size is 0 or over the tree's limit, a node on the key's path couldn't be read, the node couldn't
+  be reallocated or a write failed.
 
 ### [`CIndexTreeFile::Remove`]
 
@@ -604,11 +590,10 @@ Copies data into a node, reallocating it if the size differs from what it has, a
 
 ### [`CIndexTreeFile::AllocateKey`]
 
-Returns the node a key ends at, making each node on its path that isn't there (AllocateChildNode).  For an empty
-key that is the root.
+Returns the node a key ends at, making each node on its path that isn't there (AllocateChildNode).  For an empty key
+that is the root.
 
-This is a bug: it passes on to the next byte without looking at what AllocateChildNode returned, so a node that
-can't be read makes it call through a NULL pointer.
+- Returns: the node; NULL if one on the path couldn't be read.  The nodes made before that one stay.
 
 ### [`CIndexTreeFile::HasData`]
 
@@ -618,13 +603,11 @@ waiting to be written.
 ### [`CIndexTreeFile::RemapNodePointers`]
 
 Mends the pointers to a node that a reallocation has moved: its parent's slot for it
-([`CIndexTreeNodeFile::RemapChildNodes`]) and its children's pointers to their parent.  It does nothing if the node
-didn't move.
+([`CIndexTreeNodeFile::RemapChildNodes`]), its children's pointers to their parent and, in a tree with a data orderer,
+the orderer's list ([`CIndexTreeNode::RemapDataLinks`]).  It does nothing if the node didn't move.
 
-This is a bug: it doesn't mend the data orderer's list, as [`CIndexTreeMemory::RemapNodePointers`] does
-([`CIndexTreeDataOrderer::RemapNode`]).  A node with data is on that list by pointers into its block, so after it
-moves the entries beside it point at freed memory.  A node with data moves when a longer key that starts with its
-key is put, or when its own data is put at another size.
+A node marked deleted still has its data until it is flushed, but the orderer has let go of it, so the list isn't
+touched for one (HasData).
 
 ### [`CIndexTreeFile::RemoveWriteThrough`]
 

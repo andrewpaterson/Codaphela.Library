@@ -509,14 +509,6 @@ Open questions:
 
 Faults.  Each is read from the code and was seen in a test program unless it says otherwise:
 
-- **A tree on disk leaves its data orderer pointing at freed memory.**  A node that grows can move, and
-  [`CIndexTreeFile::RemapNodePointers`] mends its parent and children and not the orderer's list, where the tree
-  in memory mends all three.  Eviction picks what to evict from that list.  The factory gives both of a
-  Codabase's trees an access orderer, and the names' tree moves a node whenever one name starts with another.  A
-  walk of the list after such a move never ended.
-- **An empty key loses the tree.**  [`CIndexTreeFile::Put`] doesn't refuse a key of no bytes.  The data goes on
-  the root, the root's record moves, and the file that says where the root is isn't rewritten: reopened, the tree
-  had no keys.
 - **A put of no bytes on a new index fails the commit.**  [`CWriteTransaction::Put`] takes it, the commit fails
   and the Codabase is marked failed.  After a failed commit, reads can show part of it, as its changes are already
   in the caches.

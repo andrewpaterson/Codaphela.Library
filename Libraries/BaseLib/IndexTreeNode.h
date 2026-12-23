@@ -7,6 +7,7 @@
 
 class CChars;
 class CIndexTreeDataNode;
+class CIndexTreeDataOrderer;
 
 //
 //  Bytes 0     [muiFirstIndex ..... muiLastIndex]       255
@@ -55,6 +56,8 @@ public:
 	void*				GetDataPtr(void) const;
 	bool				HasData(void) const;
 	void				SetData(bool bHasData);
+
+	void				RemapDataLinks(CIndexTreeNode* pcOldNode, CIndexTreeDataOrderer* pcDataOrderer);
 
 	void*				GetNodesMemory(void);
 

@@ -118,6 +118,14 @@ moves nothing.
 - `pvObject`: the bytes to copy, or NULL for zeros.
 - `uiSize`: how many bytes the data has.
 
+### [`CIndexTreeNode::RemapDataLinks`]
+
+Mends the data orderer's list after this node has moved in memory from pcOldNode.  It works out where the node's data
+head was in the old block, at the same offset, and has the orderer point the data's neighbours, or the list's head or
+tail, at its new place ([`CIndexTreeDataOrderer::RemapNode`]).  The old block has been freed: only its address is
+used.  It does nothing if the node has no data.  [`CIndexTreeMemory::RemapNodePointers`] and
+[`CIndexTreeFile::RemapNodePointers`] call it.
+
 ### [`CIndexTreeNode::GetDataSize`]
 
 Returns how many bytes of data the node has, 0 if it has none.

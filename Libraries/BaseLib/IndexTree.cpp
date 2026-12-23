@@ -161,12 +161,12 @@ void CIndexTree::FreeNode(CIndexTreeNode* pcNode)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTree::ValidatePut(size iKeySize, size iDataSize)
 {
-	if (iKeySize > miMaxKeySize)
+	if ((iKeySize == 0) || (iKeySize > miMaxKeySize))
 	{
 		gcLogger.Error2(__METHOD__, "Key size [", SizeToString(iKeySize), "] must be positive and <= [", SizeToString(miMaxKeySize), "].", NULL);
 		return false;
 	}
-	if (iDataSize > miMaxDataSize)
+	if ((iDataSize == 0) || (iDataSize > miMaxDataSize))
 	{
 		gcLogger.Error2(__METHOD__, "Data size [", SizeToString(iDataSize), "] must be positive and <= [", SizeToString(miMaxDataSize), "].", NULL);
 		return false;

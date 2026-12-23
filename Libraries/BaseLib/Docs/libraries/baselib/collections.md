@@ -736,14 +736,8 @@ Reading a file:
 
 - [`CArrayBlockBase::Read`] of a plain [`CArrayBlock`] takes the file's element size, so a caller that uses the array
   as one type must give it the size, as [`CArrayTemplateBase::Read`] does.
-- [`CIndexTreeMemory::Read`] returns true for a file whose settings can't be read, an empty one among them, and
-  leaves the tree uninitialised.
 - [`CMapBlock::Read`] with no compare given makes a map that can be walked and nothing else: a look-up reads the
   keys' bytes as addresses.
-
-Changing a collection:
-
-- [`CIndexTreeMemory::Put`] of data of no bytes returns NULL but counts a key, and leaves its nodes.
 
 What isn't finished:
 

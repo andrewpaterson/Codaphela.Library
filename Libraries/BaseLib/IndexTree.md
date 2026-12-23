@@ -194,10 +194,9 @@ Frees memory the tree's mallocator allocated.
 ### [`CIndexTree::ValidatePut`]
 
 Checks that a key of iKeySize bytes and data of iDataSize bytes are within the tree's limits, and logs an error if
-either is too long.  The errors' text says a size must be positive, but 0 passes here: each tree refuses an empty key
-itself.
+either has no bytes or is too long.
 
-- Returns: false if the key or the data is too long.
+- Returns: false if the key or the data is empty or too long.
 
 ### [`CIndexTree::InsertReorderData`]
 

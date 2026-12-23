@@ -255,22 +255,18 @@ Get's, and the orderer is told of a get of the key found.
 ### [`CIndexTreeMemory::Put`]
 
 Puts a copy of the data under the key, replacing the data the key had.  It checks the sizes
-([`CIndexTree::ValidatePut`], which logs an error for a key or data that is too long), makes the nodes the key needs
-that aren't there (GetOrAllocateKey), calls the data free callback on data being replaced, and resizes the key's node
-to hold the new data (SetNodeData).  It tells the orderer of a new key, and of the put.
+([`CIndexTree::ValidatePut`], which logs an error for a key or data that is empty or too long), makes the nodes the
+key needs that aren't there (GetOrAllocateKey), calls the data free callback on data being replaced, and resizes the
+key's node to hold the new data (SetNodeData).  It tells the orderer of a new key, and of the put.
 
 The pointer it returns is to the data inside the node.  It is good until the next Put or Remove, either of which can
 move the node.
-
-This is a bug: a data size of 0 isn't refused.  The key's nodes are made and the key is counted, but a node with no
-data isn't a key: Put returns NULL, HasKey says false, NumElements is one too many from then on, ValidateIndexTree
-fails, and the empty nodes stay until Kill.
 
 - `puiKey`: the key.  It isn't checked for NULL.
 - `iKeySize`: its length; 0 returns NULL.
 - `pvData`: the data to copy, or NULL to fill the node's data with zeros, for a caller that writes it through the
   pointer returned.
-- `iDataSize`: the data's size.
+- `iDataSize`: the data's size; 0 returns NULL.
 - Returns: a pointer to the key's data in the tree; NULL if a size is refused or memory runs out.
 
 ### [`CIndexTreeMemory::Remove`]
@@ -390,15 +386,12 @@ Writes the tree to a file: the header (WriteIndexTreeHeader), then every key (Wr
 ### [`CIndexTreeMemory::Read`]
 
 Reads a tree that Write wrote, into a tree that isn't initialised: it initialises the tree from the settings in the
-file (ReadIndexTreeHeader), then reads and puts each key (ReadElements).  A tree already initialised leaks its
-nodes.  The form with one parameter makes the tree its own callbacks, with no data free callback.
+file (ReadIndexTreeHeader), then reads and puts each key (ReadElements).  A tree already initialised leaks its nodes.
+The form with one parameter makes the tree its own callbacks, with no data free callback.
 
-If a key can't be read the tree is left initialised, holding the keys read before it, and still needs Kill.
+When it fails, the tree holds nothing and needn't be killed.
 
-This is a bug: a file whose settings can't be read gives true.  ReadIndexTreeHeader returns 0 for it, which Read
-takes as no keys, and the tree is left uninitialised.  An empty file reads as true this way.
-
-- Returns: false if the key count or a key couldn't be read.
+- Returns: false if the settings, the key count or a key couldn't be read.
 
 ### [`CIndexTreeMemory::WriteConfig`]
 
@@ -432,7 +425,7 @@ The key's bytes go in a buffer of [`MAX_KEY_SIZE`] on the stack, so both sizes a
 first ([`CIndexTree::ValidatePut`]).
 
 - Returns: false if a read failed or the callback returned false, or, logging an error, if the key or its data is
-  longer than the tree takes.
+  empty or longer than the tree takes.
 
 ### [`CIndexTreeMemory::WriteIndexTreeHeader`]
 
@@ -446,9 +439,8 @@ from WriteElements, so that [`CIndexObject::Save`] can write this header and the
 Reads the settings and initialises the tree with them (ReadConfig), then reads the number of keys.  The form with one
 parameter makes the tree its own callbacks.
 
-- Returns: the number of keys to read with ReadElements, or [`ARRAY_ELEMENT_NOT_FOUND`] if the count couldn't be
-  read.  This is a bug: if the settings couldn't be read it returns 0, the same as for a tree with no keys, and the
-  tree isn't initialised.
+- Returns: the number of keys to read with ReadElements, or [`ARRAY_ELEMENT_NOT_FOUND`] if the settings or the count
+  couldn't be read, when the tree holds nothing.
 
 ### [`CIndexTreeMemory::WriteElements`]
 
@@ -459,7 +451,8 @@ Walks the tree with an unsafe iterator and writes each key (WriteElement).  It r
 
 ### [`CIndexTreeMemory::ReadElements`]
 
-Reads iCount keys (ReadElement) and stops at the first that fails.
+Reads iCount keys (ReadElement) and stops at the first that fails, leaving the tree initialised with the keys before
+it.
 
 - `iCount`: the number ReadIndexTreeHeader returned.
 - Returns: false if a key couldn't be read.
@@ -637,7 +630,7 @@ Sets pcCurrent's data to a copy of pvData, reallocating the node if the size dif
 Fixes what pointed at a node that a reallocation moved from pcOldNode to pcNode.  It does nothing if the two are the
 same.  Otherwise the parent's slot is set to pcNode ([`CIndexTreeNodeMemory::RemapChildNodes`]), each child's parent
 is set to it ([`CIndexTreeNodeMemory::SetChildrensParent`]), and, in a tree with an orderer, the orderer's list is
-relinked to the data head's new place ([`CIndexTreeNodeMemory::RemapvDataLinks`]).  mpcRoot isn't among them, as the
+relinked to the data head's new place ([`CIndexTreeNode::RemapDataLinks`]).  mpcRoot isn't among them, as the
 root is never reallocated.
 
 ### [`CIndexTreeMemory::SetOldWithCurrent`]

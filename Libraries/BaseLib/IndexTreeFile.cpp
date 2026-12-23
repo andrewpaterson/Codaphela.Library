@@ -724,6 +724,10 @@ bool CIndexTreeFile::Put(uint8* puiKey, size iKeySize, const void* pvData, size 
 	uiDataSize = (uint16)iDataSize;
 
 	pcCurrent = AllocateKey(puiKey, iKeySize);
+	if (pcCurrent == NULL)
+	{
+		return false;
+	}
 
 	bNewNode = false;
 	if (!HasData(pcCurrent))
@@ -786,6 +790,11 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateKey(uint8* puiKey, size iKeySize)
 	{
 		c = ((char*)puiKey)[i];
 		pcCurrent = AllocateChildNode(pcCurrent, c);
+		if (pcCurrent == NULL)
+		{
+			//A node on the way couldn't be read.
+			return NULL;
+		}
 		bExecute = LoopKey(&i, iKeySize);
 	}
 	return pcCurrent;
@@ -988,6 +997,12 @@ void CIndexTreeFile::RemapNodePointers(CIndexTreeNodeFile* pcOldNode, CIndexTree
 			pcParent->RemapChildNodes(pcOldNode, pcNode);
 		}
 		pcNode->SetChildrensParent();
+
+		//A removed node that hasn't been flushed isn't in the orderer's list.
+		if (mpcDataOrderer && HasData(pcNode))
+		{
+			pcNode->RemapDataLinks(pcOldNode, mpcDataOrderer);
+		}
 	}
 }
 

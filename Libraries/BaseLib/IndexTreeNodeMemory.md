@@ -12,7 +12,7 @@ index to its last, both included.  A slot is NULL or points to the child.  The o
 Growing or shrinking the range or the data means reallocating the block
 ([`CIndexTreeMemory::ReallocateNodeForIndex`] and the other Reallocate functions), which may move the node.
 [`CIndexTreeMemory::RemapNodePointers`] then mends the pointers to it: its parent's slot (RemapChildNodes), its
-children's parent (SetChildrensParent) and its data's neighbours on the data orderer's list (RemapvDataLinks).
+children's parent (SetChildrensParent) and its data's neighbours on the data orderer's list (RemapDataLinks).
 
 The root always keeps all 256 slots, 0 to 255 ([`CIndexTreeMemory::AllocateRoot`]).  Another node starts with no
 slots and no data ([`CIndexTreeMemory::AllocateNode`]), and its range grows as children are added to it (Contain).
@@ -83,13 +83,6 @@ Returns the node above this one, NULL for the root.
 Points this node's slot for a child that has moved in memory at its new place, found by the child's index in its
 parent.  [`CIndexTreeMemory::RemapNodePointers`] calls it on the parent after it reallocates a node.  pcOldNode isn't
 used.
-
-### [`CIndexTreeNodeMemory::RemapvDataLinks`]
-
-Mends the data orderer's list after this node has moved in memory from pcOldNode.  It works out where the node's
-data head was in the old block, at the same offset, and has the orderer point the data's neighbours, or the list's
-head or tail, at its new place ([`CIndexTreeDataOrderer::RemapNode`]).  The old block has been freed: only its address
-is used.  It does nothing if the node has no data.
 
 ### [`CIndexTreeNodeMemory::Contain`]
 

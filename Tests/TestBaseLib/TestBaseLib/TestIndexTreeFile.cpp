@@ -3230,6 +3230,109 @@ void TestIndexTreeFileFlushLoadsNoFileNodes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A key put below a node whose file has been cut short fails, and the tree goes on
+// without it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFilePutBelowUnreadable(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CIndexTreeFile			cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	CFileUtil				cFileUtil;
+	CArrayChars				aszFiles;
+	size					i;
+	SLogConfig				sLogConfig;
+
+	cHelper.Init("Output" _FS_"IndexTreeUnreadable", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringString("Hello", "World"));
+	AssertTrue(cAccess.PutStringString("Help", "Me"));
+	AssertTrue(cController.End());
+	cAccess.Kill();
+	cIndexTree.Kill();
+
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cController.End());
+
+	aszFiles.Init();
+	cFileUtil.FindFilesWithExtension(cHelper.GetPrimaryDirectory(), "IDAT", &aszFiles);
+	AssertTrue(aszFiles.NumElements() != 0);
+	for (i = 0; i < aszFiles.NumElements(); i++)
+	{
+		fclose(fopen(aszFiles.GetText(i), "wb"));
+	}
+	aszFiles.Kill();
+
+	AssertTrue(cController.Begin());
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cAccess.PutStringString("Held", "Up"));
+	AssertFalse(cAccess.PutStringString("Hello", "There"));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(cAccess.PutStringString("Other", "Way"));
+	AssertString("Way", GetString(&cAccess, "Other"));
+	cController.End();
+
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A key or data of no bytes is refused, and the tree on disk still has the rest.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFilePutEmpty(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CIndexTreeFile			cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	char					szData[] = "Data";
+	uint8					auiKey[] = { 'K', 'e', 'y' };
+	SLogConfig				sLogConfig;
+
+	cHelper.Init("Output" _FS_"IndexTreeEmpty", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringString("Hello", "World"));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cIndexTree.Put(auiKey, 0, szData, 5));
+	AssertFalse(cIndexTree.Put(auiKey, 3, szData, 0));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertSize(1, cIndexTree.NumElements());
+	AssertTrue(cController.End());
+	cAccess.Kill();
+	cIndexTree.Kill();
+
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertSize(1, cIndexTree.NumElements());
+	AssertString("World", GetString(&cAccess, "Hello"));
+	AssertTrue(cController.End());
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -3292,6 +3395,8 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileFlushNodes();
 	TestIndexTreeFileRemoveComplex(IWT_No, IKR_No);
 	TestIndexTreeFileRemoveComplex(IWT_Yes, IKR_No);
+	TestIndexTreeFilePutBelowUnreadable();
+	TestIndexTreeFilePutEmpty();
 
 	TestStatistics();
 	DataMemoryKill();
