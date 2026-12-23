@@ -621,6 +621,7 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent)
 	CCPPScope*							pcQualifier;
 	SCPPParserState						sOutside;
 	int64								lliName;
+	bool	bSpecialisation;
 
 	//enum [class] name [: type] { enumerators }  [dcl.enum]
 	pcQualifier = NULL;
@@ -672,6 +673,11 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent)
 			//An unscoped enum declared without its body gives its type: enum E : int;  [dcl.enum] 2
 			ErrorAt(pcEnum->miFirstToken, (char*)"An enum declared without its enumerators is a scoped one, or gives its underlying type");
 		}
+		if ((pcEnum->mbScoped || pcEnum->mpcBase) && !pcEnum->mpcName->IsSimple() && (miTentative == 0) && !IsSkimming(pcEnum->miFirstToken))
+		{
+			//enum S::E : int; isn't a declaration: only a definition's name is qualified.  [dcl.enum] 1
+			ErrorAt(pcEnum->miFirstToken, (char*)"An enum declared without its enumerators has a name that isn't qualified");
+		}
 		//The enum specifier made before its body was looked for is left: the tree's memory is freed only with the tree.
 		pcElaborated = mpcMemory->Create<CCPPSyntaxElaboratedTypeSpecifier>(pcParent);
 		pcElaborated->miFirstToken = pcEnum->miFirstToken;
@@ -705,6 +711,7 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent)
 		return pcElaborated;
 	}
 
+	bSpecialisation = false;
 	pcSymbol = NULL;
 	if (lliName != -1)
 	{
@@ -726,25 +733,33 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent)
 			//one's enumerators are A's names, as if it were defined there.  It is one A declared, defined once, as
 			//it was declared.  [dcl.enum] 2, 5, 10
 			pcDeclarationScope = pcQualifier;
+			bSpecialisation = (mpcScope->meKind == CPPSC_Template) && !mbDeclaringTemplate;
 			if ((miTentative == 0) && !IsSkimming(pcEnum->miFirstToken))
 			{
-				if ((mpcScope->meKind == CPPSC_Template) && !mbDeclaringTemplate)
-				{
-					//template<> enum A<int>::E : int { ... };  [temp.expl.spec] 1
-					ErrorAt(pcEnum->miFirstToken, (char*)"An explicit specialisation of a member enum is not supported by the compiler yet");
-				}
-				else if (!pcSymbol || (pcSymbol->meKind != CPPSK_Enum))
+				if (!pcSymbol || (pcSymbol->meKind != CPPSK_Enum))
 				{
 					ErrorAt(pcEnum->miFirstToken, (char*)"The class or namespace declares no enum of that name");
 				}
-				else if (pcSymbol->mpcMembers)
+				else if ((mpcScope->meKind != CPPSC_Template) && pcEnum->mpcName->GetQualifier()->mbTemplateArguments && !WrittenSpecialisationScope(pcEnum->mpcName->GetQualifier(), false))
 				{
+					ErrorAt(pcEnum->miFirstToken, (char*)"The explicit specialisation of a class template's member begins with template<>");
+				}
+				else if (pcSymbol->mpcMembers && !(bSpecialisation && pcEnum->mbScoped))
+				{
+					//Naming A<int> made its unscoped enumerations, defined if the class template's were; its scoped
+					//ones are only declared.  [temp.inst] 2
 					ErrorAt(pcEnum->miFirstToken, (char*)"The enum is defined twice");
 				}
 				else
 				{
-					CheckEnumRedeclaration(pcSymbol, pcEnum);
+					CheckEnumRedeclaration(pcSymbol, pcEnum, bSpecialisation);
 				}
+			}
+			if (bSpecialisation && pcSymbol && (pcSymbol->meKind == CPPSK_Enum))
+			{
+				//template<> enum A<int>::E : int { ... }; is an enumeration of its own that no lookup in A finds: the
+				//instance is given it (CCPPEnums::Specialise).  [temp.expl.spec] 1
+				pcSymbol = mpcSymbols->CreateSymbol(pcSymbol->mlliName, CPPSK_Enum, pcEnum, pcSymbol->mpcScope);
 			}
 		}
 	}
@@ -795,10 +810,10 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent)
 
 		//An enumerator is declared after its definition, so its own value names the x outside in enum { x = x };, and
 		//it can be used in the values of the ones after it.  [basic.scope.pdecl] 3
-		CheckRedeclaration(lliName, CPPSK_Enumerator, false, pcEnumerator->miName, pcEnum->mbScoped ? pcEnum->mpcScope : pcDeclarationScope);
+		CheckRedeclaration(lliName, CPPSK_Enumerator, false, pcEnumerator->miName, (pcEnum->mbScoped || bSpecialisation) ? pcEnum->mpcScope : pcDeclarationScope);
 		pcEnumeratorSymbol = Declare(lliName, pcEnumerator->miName, CPPSK_Enumerator, pcEnumerator, pcEnum->mpcScope);
 		pcEnumerator->mpcSymbol = pcEnumeratorSymbol;
-		if (pcEnumeratorSymbol && !pcEnum->mbScoped)
+		if (pcEnumeratorSymbol && !pcEnum->mbScoped && !bSpecialisation)
 		{
 			pcDeclarationScope->AddAlias(lliName, pcEnumeratorSymbol, -1);
 			if (mpapcRecorded && (pcDeclarationScope == mpcRecordScope))
@@ -1402,16 +1417,20 @@ CCPPSyntax* CCPPParser::ParseTemplateParameter(CCPPSyntax* pcParent)
 //////////////////////////////////////////////////////////////////////////
 //
 // An enum declared again is scoped or not as it was first, with the same
-// underlying type (an unscoped one's definition may leave it out where the
-// first gave none).  [dcl.enum] 5
+// underlying type: a scoped one's is int where none is given.  An explicit
+// specialisation's (bSpecialisation) is the instance's, E : int for a
+// template's E : T: only the unit can compare it (CCPPEnums::Specialise).
+// [dcl.enum] 5
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPParser::CheckEnumRedeclaration(CCPPSymbol* pcSymbol, CCPPSyntaxEnumSpecifier* pcEnum)
+void CCPPParser::CheckEnumRedeclaration(CCPPSymbol* pcSymbol, CCPPSyntaxEnumSpecifier* pcEnum, bool bSpecialisation)
 {
 	SCPPEnumFirst*	psFirst;
 	SCPPEnumFirst	sFirst;
 	int				iFirst;
 	int				iLast;
+	int				iType;
+	bool			bSame;
 
 	if (!pcSymbol || (miTentative > 0) || IsSkimming(pcEnum->miFirstToken))
 	{
@@ -1428,8 +1447,18 @@ void CCPPParser::CheckEnumRedeclaration(CCPPSymbol* pcSymbol, CCPPSyntaxEnumSpec
 		mcEnumFirsts.Put((int64)(size)pcSymbol, &sFirst);
 		return;
 	}
-	if ((psFirst->bScoped != pcEnum->mbScoped) || ((psFirst->iBaseFirst == -1) != (iFirst == -1) && (pcEnum->mbScoped || (iFirst != -1))) ||
-		((psFirst->iBaseFirst != -1) && (iFirst != -1) && !SameTokens(psFirst->iBaseFirst, psFirst->iBaseLast, iFirst, iLast)))
+	bSame = psFirst->bScoped == pcEnum->mbScoped;
+	if ((psFirst->iBaseFirst == -1) != (iFirst == -1))
+	{
+		//Without one a scoped enumeration's is int; an unscoped one's isn't fixed, which is another enumeration's.
+		iType = (iFirst == -1) ? psFirst->iBaseFirst : iFirst;
+		bSame = bSame && pcEnum->mbScoped && (bSpecialisation || ((iType == ((iFirst == -1) ? psFirst->iBaseLast : iLast)) && mpcTokeniser->Get(iType)->Is(CT_int)));
+	}
+	else if ((iFirst != -1) && !bSpecialisation)
+	{
+		bSame = bSame && SameTokens(psFirst->iBaseFirst, psFirst->iBaseLast, iFirst, iLast);
+	}
+	if (!bSame)
 	{
 		ErrorAt(pcEnum->miFirstToken, (char*)"An enum declared again is scoped as it was, with the same underlying type");
 	}

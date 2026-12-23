@@ -45,11 +45,16 @@ protected:
 	CHashMapPrimitiveTemplate<CCPPSyntaxEnumerator*, int64>	mcEnumeratorValues;	//The values enumerators are given, folded once (GivenEnumeratorValue).
 	CHashMapPrimitiveTemplate<CCPPSyntaxEnumerator*, SCPP65Type*>	mcEnumeratorBodyTypes;	//While EnumType works out an enum's type, each of its enumerators' so far: its value's.  [dcl.enum] 5
 
+	CHashMapPrimitiveTemplate<CCPPSymbol*, SCPP65Type*>	mcSpecialised;	//The type of each explicit specialisation of a member enum: the instance's (Specialise).
+
 public:
 	void	Init(CCPPUnit* pcUnit);
 	void	Kill(void);
 
 	bool					CheckEnumerators(CCPPSyntax* pcType);
+	bool					Specialise(CCPPSyntaxEnumSpecifier* pcSpecifier);
+	CCPPSymbol*				Definition(SCPP65Type* psEnum);
+	void					FixedEnumerators(CCPPSyntaxEnumSpecifier* pcSpecifier, SCPP65Type* psBase);
 	void					CheckEnumeratorFits(CCPPSyntaxEnumSpecifier* pcEnum, CCPPSyntaxEnumerator* pcEnumerator, int64 lliValue);
 	bool					GivenEnumeratorValue(CCPPSyntaxEnumSpecifier* pcEnum, size uiEnumerator, int64* plliValue);
 	bool					EnterOutsideBindings(CCPPSyntaxEnumSpecifier* pcEnum);

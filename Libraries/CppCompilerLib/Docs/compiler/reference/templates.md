@@ -265,6 +265,13 @@ are one entity, with one label, when their arguments are the same.
 <!-- tests TempClassMembersOutside TempMemberEnumDefinedOutside
 TempMemberEnumDefinedOutsideClassMadeFirst TempMemberEnumBaseOtherParameterNames
 TempMemberEnumBaseOtherParameterRefused TempMemberEnumBaseTooSmallRefused
+TempMemberEnumSpecialised TempMemberEnumSpecialisedOnly TempMemberEnumSpecialisedScoped
+TempMemberEnumSpecialisedOneType TempMemberEnumSpecialisedDefinedRefused
+TempMemberEnumSpecialisedTwiceRefused TempMemberEnumSpecialisedOtherBaseRefused
+TempMemberEnumSpecialisedNoBaseRefused TempMemberEnumSpecialisedValueRefused
+TempMemberEnumSpecialisedTemplatesEnumeratorRefused
+TempMemberEnumSpecialisedNotDeclaredRefused TempMemberEnumSpecialisedNoTemplateRefused
+TempMemberEnumSpecialisedNoHeaderRefused TempMemberEnumSpecialisedDeclaratorRefused
 TempMemberEnumNotDeclaredInClassBodyRefused TempEnumTemplateRefused TemplateStaticMember
 TemplateDeclaredBeforeDefined
 TypedefOfInstanceQualifier TypedefOfInstanceCall TestCPP65GeneratorDependentMembers
@@ -310,9 +317,41 @@ the definition, so the class's own body can't name them
 E { a };` is refused `#!case TempEnumTemplateRefused`.  Its values are folded with the instance's
 arguments renamed for the definition ([`CCPPEnums::EnterOutsideBindings`]).  g++ 13 takes the definition,
 and its `-pedantic` calls it "an enumeration template"; clang 18 refuses an enumerator that names
-the class's static member, "it has not yet been instantiated" (tried).  An explicit specialisation
-of a member enumeration, `template<> enum A<int>::E : int { ... };`, is refused
-([Not supported](#not-supported)).
+the class's static member, "it has not yet been instantiated" (tried).
+
+One instance's member enumeration may be an explicit specialisation ([temp.expl.spec] p1):
+
+```cpp
+template<class T> struct A { enum E : int; };
+template<> enum A<int>::E : int { e1 = 7 };
+template<class T> enum A<T>::E : int { e1 = 3 };
+```
+
+`A<int>::e1` is 7 and `A<char>::e1` is 3 `#!case TempMemberEnumSpecialised`.  The specialisation's
+enumerators are its own: it may have ones the class template's hasn't
+(`#!case TempMemberEnumSpecialisedOnly`), and one of the class template's that it hasn't isn't the
+instance's `#!case TempMemberEnumSpecialisedTemplatesEnumeratorRefused`.  It is the type the
+instance's members were declared with, whether they or the specialisation are seen first
+`#!case TempMemberEnumSpecialisedOneType`, and a scoped enumeration is specialised the same way
+`#!case TempMemberEnumSpecialisedScoped`.  The parser gives it a symbol that no lookup in the class
+template finds, and the instance is given it ([`CCPPEnums::Specialise`],
+[`CCPPClass::FindMemberSymbol`]).  Refused are:
+
+| Refused | Case |
+| --- | --- |
+| An unscoped one after the class template's is defined: naming `A<int>` defined it ([temp.inst] p2) | `#!case TempMemberEnumSpecialisedDefinedRefused` |
+| One specialised already | `#!case TempMemberEnumSpecialisedTwiceRefused` |
+| Another underlying type than the instance's, or none given | `#!case TempMemberEnumSpecialisedOtherBaseRefused`, `#!case TempMemberEnumSpecialisedNoBaseRefused` |
+| A value that isn't one of its type | `#!case TempMemberEnumSpecialisedValueRefused` |
+| An enumeration the class template doesn't declare, or a class's that is no template | `#!case TempMemberEnumSpecialisedNotDeclaredRefused`, `#!case TempMemberEnumSpecialisedNoTemplateRefused` |
+| No `template<>` | `#!case TempMemberEnumSpecialisedNoHeaderRefused` |
+| A variable declared with it | `#!case TempMemberEnumSpecialisedDeclaratorRefused` |
+
+A scoped enumeration specialised after a use of the class template's enumerators for the instance
+is a mistake that C++14 lets a compiler leave unsaid ([temp.expl.spec] p6), as this one does.
+g++ 13's `-pedantic` says that ISO C++ doesn't allow such a specialisation, and where the class
+template's scoped enumeration is defined first it gives `A<int>::E::e1` the class template's value
+(tried).
 
 An instance's members are named through it as a class's are, and depend on its arguments:
 `ST<3>::Bits` is 3, a typedef `ST<short>::T` is `short`, and both work in casts, declarations,
@@ -1382,7 +1421,4 @@ It gives a wrong answer here:
 
 ## Not supported
 
-- An explicit specialisation of a class template's member enumeration,
-  `template<> enum A<int>::E : int { e1 = 7 };` ([temp.expl.spec] p1): "An explicit specialisation
-  of a member enum is not supported by the compiler yet".
 - `export` templates, removed from C++ in C++11.

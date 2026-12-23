@@ -66,6 +66,7 @@ void CCPPClass::Init(CCPPSymbol* pcSymbol, int64 lliName)
 	mpcBindings = NULL;
 	mpcPrimaryBindings = NULL;
 	mszArguments.Init();
+	mapcSpecialisedEnums.Init();
 	msNeeded.Init(this, NULL);
 	mbExternInstance = false;
 	mbPlaceholder = false;
@@ -82,6 +83,7 @@ void CCPPClass::Init(CCPPSymbol* pcSymbol, int64 lliName)
 //////////////////////////////////////////////////////////////////////////
 void CCPPClass::Kill(void)
 {
+	mapcSpecialisedEnums.Kill();
 	mszArguments.Kill();
 	mcVtable.Kill();
 	mapcMembers.Kill();
@@ -900,6 +902,7 @@ CCPPSymbol* CCPPClass::FindMemberSymbol(int64 lliName, ECPPSymbolKind eKind, CCP
 
 	pcMembers = mpcSpecifier ? mpcSpecifier->mpcScope : (mpcSymbol ? mpcSymbol->mpcMembers : NULL);
 	pcSymbol = pcMembers ? pcMembers->FindHere(lliName) : NULL;
+	pcSymbol = SpecialisedMember(pcSymbol, lliName, eKind);
 	if (pcSymbol && (pcSymbol->meKind == eKind))
 	{
 		*ppcClass = this;
@@ -911,6 +914,64 @@ CCPPSymbol* CCPPClass::FindMemberSymbol(int64 lliName, ECPPSymbolKind eKind, CCP
 		if (pcSymbol)
 		{
 			return pcSymbol;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the instance has for pcSymbol, its class template's member lliName
+// (NULL for none), where the instance's enumerations may be explicit
+// specialisations: the enumeration's symbol, or its enumerator, and NULL for
+// an enumerator of the template's that the instance's hasn't.
+// [temp.expl.spec] 1
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPClass::SpecialisedMember(CCPPSymbol* pcSymbol, int64 lliName, ECPPSymbolKind eKind)
+{
+	CCPPSymbol*	pcEnum;
+	CCPPSymbol*	pcEnumerator;
+	size		i;
+
+	if (eKind == CPPSK_Enum)
+	{
+		pcEnum = FindSpecialisedEnum(lliName);
+		return pcEnum ? pcEnum : pcSymbol;
+	}
+	for (i = 0; (eKind == CPPSK_Enumerator) && (i < mapcSpecialisedEnums.NumElements()); i++)
+	{
+		pcEnum = mapcSpecialisedEnums.GetPtr(i);
+		pcEnumerator = ((CCPPSyntaxEnumSpecifier*)pcEnum->mpcDeclaration)->mbScoped ? NULL : pcEnum->mpcMembers->FindHere(lliName);
+		if (pcEnumerator)
+		{
+			return pcEnumerator;
+		}
+		if (pcSymbol && (pcSymbol->meKind == CPPSK_Enumerator) && pcSymbol->mpcScope->mpcOwner && (pcSymbol->mpcScope->mpcOwner->mlliName == pcEnum->mlliName))
+		{
+			pcSymbol = NULL;
+		}
+	}
+	return pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The explicit specialisation of the instance's member enumeration lliName,
+// or NULL if it is as the class template has it.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPClass::FindSpecialisedEnum(int64 lliName)
+{
+	size	i;
+
+	for (i = 0; i < mapcSpecialisedEnums.NumElements(); i++)
+	{
+		if (mapcSpecialisedEnums.GetPtr(i)->mlliName == lliName)
+		{
+			return mapcSpecialisedEnums.GetPtr(i);
 		}
 	}
 	return NULL;

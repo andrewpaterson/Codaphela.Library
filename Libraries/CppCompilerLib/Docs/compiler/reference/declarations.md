@@ -663,7 +663,8 @@ DclEnumOpaqueScopedToIntRefused DclEnumDefinedOutsideItsScope
 DclEnumDefinedOutsideNotGlobalRefused DclEnumDefinedOutsideNamespaceNotGlobalRefused
 DclEnumDefinedOutsideTwiceRefused DclEnumDefinedTwiceRefused
 DclEnumDefinedOutsideOtherTypeRefused DclEnumDefinedOutsideNotDeclaredRefused
-DclEnumDefinedInTheirOwnScopes -->
+DclEnumDefinedInTheirOwnScopes DclEnumOpaqueQualifiedRefused DclEnumDefinedWithoutBaseRefused
+DclEnumDeclaredAgainWithBaseRefused DclEnumScopedBaseIsInt -->
 
 An enumeration may be declared without its enumerators, `enum class E : int;` or
 `enum F : char;`, and defined later ([dcl.enum] p3).  Such a declaration fixes the underlying
@@ -691,10 +692,16 @@ one name in different scopes are different enumerations, each defined once
 `#!case DclEnumDefinedInTheirOwnScopes`.
 
 An unscoped enumeration's opaque declaration must give the type: `enum F;` is refused
-([dcl.enum] p2, `#!case DclEnumOpaqueNoBaseRefused`).  Every declaration of an enumeration is
+([dcl.enum] p2, `#!case DclEnumOpaqueNoBaseRefused`).  Its name isn't qualified: `enum S::E : int;`
+declares nothing ([dcl.enum] p1, `#!case DclEnumOpaqueQualifiedRefused`).  Every declaration of an enumeration is
 scoped or unscoped as the first was, with the same underlying type ([dcl.enum] p3):
 `enum class E : int;` then `enum class E : short { X };` is refused
 `#!case DclEnumOtherBaseRefused`, and so is `enum E : int { A };` after `enum class E : int;`.  An
+unscoped enumeration with no type given is another than one with a type, so neither is declared
+after the other (`#!case DclEnumDefinedWithoutBaseRefused`,
+`#!case DclEnumDeclaredAgainWithBaseRefused`); a scoped one with none has `int`, and may be
+declared again with `: int` `#!case DclEnumScopedBaseIsInt`.  The types are compared as they are
+written ([`CCPPParser::CheckEnumRedeclaration`]).  An
 enumeration declared `enum class E;` is scoped before its definition, so its value doesn't convert
 to `int` there either `#!case DclEnumOpaqueScopedToIntRefused`.
 

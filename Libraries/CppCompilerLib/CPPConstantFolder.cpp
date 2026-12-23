@@ -554,8 +554,8 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 	if (!pcSymbol || (pcSymbol->meKind == CPPSK_Enumerator))
 	{
 		uiRefused = mpcUnit->GetInstantiator()->NumRefusedArguments();
-		pcEnumerator = mpcUnit->GetNames()->QualifiedEnumerator(pcId->mpcName, pcId, &pcClass);
-		if (pcEnumerator)
+		pcEnumerator = mpcUnit->GetNames()->NamedEnumerator(pcId->mpcName, pcId, &pcClass);
+		if (pcEnumerator && (pcClass || (mpcUnit->GetInstantiator()->NumRefusedArguments() == uiRefused)))
 		{
 			mpcContext->EnterBindings(pcClass ? pcClass->mpcBindings : mpcContext->GetBindings());
 			bResult = mpcUnit->GetEnums()->EnumeratorValue(pcEnumerator, plliValue);

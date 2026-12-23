@@ -61,12 +61,16 @@ public:
 	CCPPScope*		ComponentLookup(CCPPSyntaxNameComponent* pcComponent);
 	CCPPClass*		EnclosingInstance(CCPPSymbol* pcSymbol);
 	CCPPClass*		MemberScopeClass(CCPPSymbol* pcSymbol);
+	CCPPClass*		ScopeClass(CCPPScope* pcScope);
 	CCPPClass*		ExplicitSpecialisationClass(CCPPScope* pcScope);
 	CCPPClass*		UnnamedScopeClass(CCPPSymbol* pcSymbol);
 	CCPPClass*		QualifierClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSyntax* pcNode);
 
 	CCPPSymbol*		QualifiedMember(CCPPSyntaxName* pcName, ECPPSymbolKind eKind, CCPPSyntax* pcNode, CCPPClass** ppcClass);
 	CCPPSymbol*		QualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
+	CCPPSymbol*		NamedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
+	CCPPSymbol*		BaseEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
+	CCPPSymbol*		EnumeratorOfBases(CCPPClass* pcClass, CCPPSyntaxName* pcName, CCPPClass** ppcClass);
 	CCPPSymbol*		EnumQualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
 	bool			IsAmbiguousName(CCPPSyntaxName* pcName);
 	bool			HasMember(CCPPClass* pcClass, int64 lliName);

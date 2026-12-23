@@ -2106,9 +2106,9 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 		return;
 	}
 
-	if (!pcSymbol)
+	if (!pcSymbol || ((pcSymbol->meKind == CPPSK_Enumerator) && !CCPPEnums::IsOutsideTemplates(pcSymbol->mpcDeclaration)))
 	{
-		pcSymbol = mcNames.QualifiedEnumerator(pcId->mpcName, pcId, &pcEnumeratorClass);
+		pcSymbol = mcNames.NamedEnumerator(pcId->mpcName, pcId, &pcEnumeratorClass);
 		pcBound->mpcSymbol = pcSymbol;
 	}
 	if (pcSymbol && ((pcSymbol->meKind == CPPSK_Enumerator) || (pcSymbol->meKind == CPPSK_ValueParameter)))

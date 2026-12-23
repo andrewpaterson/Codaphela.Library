@@ -152,7 +152,7 @@ void CCPP65DebugWriter::Describe(int32 iIndex, SCPP65Type* psType, CChars* pszKe
 		{
 			szKind = "enum";
 			iTarget = TypeIndex(mpcTypes->IntegerOfKind(psType->eInteger));
-			DescribeEnum(psType->pcEnum, &szMembers);
+			DescribeEnum(mpcEnums->Definition(psType), &szMembers);
 			break;
 		}
 		szKind = "integer";
@@ -325,9 +325,9 @@ void CCPP65DebugWriter::AppendKey(SCPP65Type* psType, CChars* pszDest)
 		return;
 	default:
 		cWriter.AppendType(psType, pszDest);
-		if (psType->pcEnum && psType->pcEnum->mpcDeclaration)
+		if (psType->pcEnum && mpcEnums->Definition(psType)->mpcDeclaration)
 		{
-			AppendPlace(psType->pcEnum->mpcDeclaration->miFirstToken, pszDest);
+			AppendPlace(mpcEnums->Definition(psType)->mpcDeclaration->miFirstToken, pszDest);
 		}
 		else if ((psType->eKind == CPP65TK_Class) && psType->pcClass->mpcSymbol && psType->pcClass->mpcSymbol->mpcDeclaration)
 		{

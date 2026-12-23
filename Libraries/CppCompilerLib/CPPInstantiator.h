@@ -119,6 +119,7 @@ enum ECPPTemplateForm
 	CPPTF_MemberVariableDefinition,		//template<class C> template<class T> T W<C>::value = T(2);
 	CPPTF_ClassSpecialisation,			//template<class T> struct SAlign<T*> { ... } and template<> struct SAlign<char> { ... }
 	CPPTF_OutsideMemberClass,			//template<class T> struct Outer<T>::Inner { ... };
+	CPPTF_MemberEnumSpecialisation,		//template<> enum Outer<int>::E : int { ... };
 	CPPTF_ClassTemplate,				//template<class T> struct SAlign { ... };
 	CPPTF_ClassTemplateDeclaration,		//template<class... T> struct Tuple;
 	CPPTF_StaticMember,					//template<class T> int S<T>::count = 3;

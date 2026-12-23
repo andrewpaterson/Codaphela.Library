@@ -316,7 +316,7 @@ protected:
 	CCPPScope*						QualifierScope(CCPPSyntaxDeclarator* pcDeclarator);
 	void							CheckRedeclaration(int64 lliName, ECPPSymbolKind eKind, bool bExtern, int iToken, CCPPScope* pcScope);
 	void							CheckDeclSpecifiers(CCPPSyntaxDeclSpecifiers* pcSpecifiers, ECPPDeclarationContext eContext);
-	void							CheckEnumRedeclaration(CCPPSymbol* pcSymbol, CCPPSyntaxEnumSpecifier* pcEnum);
+	void							CheckEnumRedeclaration(CCPPSymbol* pcSymbol, CCPPSyntaxEnumSpecifier* pcEnum, bool bSpecialisation = false);
 	bool							SameTokens(int iFirst, int iLast, int iOtherFirst, int iOtherLast);
 	bool							SameName(int iToken, int iOther);
 	bool							SameText(CCPPToken* pcToken, CCPPToken* pcOther);

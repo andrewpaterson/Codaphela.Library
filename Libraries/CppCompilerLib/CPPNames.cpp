@@ -468,10 +468,19 @@ CCPPClass* CCPPNames::UnnamedScopeClass(CCPPSymbol* pcSymbol)
 //////////////////////////////////////////////////////////////////////////
 CCPPClass* CCPPNames::MemberScopeClass(CCPPSymbol* pcSymbol)
 {
-	CCPPScope*				pcScope;
+	return pcSymbol ? ScopeClass(pcSymbol->mpcScope) : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class whose members the scope holds (MemberScopeClass), or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPNames::ScopeClass(CCPPScope* pcScope)
+{
 	CCPPTemplateArguments*	pcBindings;
 
-	pcScope = pcSymbol ? pcSymbol->mpcScope : NULL;
 	if (!pcScope || (pcScope->meKind != CPPSC_Class) || !pcScope->mpcOwner)
 	{
 		return NULL;
@@ -650,6 +659,114 @@ CCPPSymbol* CCPPNames::QualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The enumerator a name means: the one Class::Name names
+// (QualifiedEnumerator), else the parser's, or for an instance whose
+// enumeration is an explicit specialisation the specialisation's, NULL if it
+// has none of the name.  In ppcClass the class that declares it, if it is an
+// instance's: found through the bases of the class a name alone is in
+// (BaseEnumerator).  NULL if it is none.  [temp.expl.spec] 1
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPNames::NamedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass)
+{
+	CCPPSymbol*		pcSymbol;
+	CCPPSymbol*		pcEnum;
+	CCPPSymbol*		pcFound;
+	CCPPClass*		pcClass;
+
+	pcSymbol = QualifiedEnumerator(pcName, pcNode, ppcClass);
+	if (pcSymbol)
+	{
+		return pcSymbol;
+	}
+	pcSymbol = pcName->mpcSymbol;
+	if (!pcSymbol)
+	{
+		return pcName->IsSimple() ? BaseEnumerator(pcName, pcNode, ppcClass) : NULL;
+	}
+	if ((pcSymbol->meKind != CPPSK_Enumerator) || CCPPEnums::IsOutsideTemplates(pcSymbol->mpcDeclaration))
+	{
+		return (pcSymbol->meKind == CPPSK_Enumerator) ? pcSymbol : NULL;
+	}
+
+	pcEnum = pcSymbol->mpcScope ? pcSymbol->mpcScope->mpcOwner : NULL;
+	pcClass = pcEnum ? (pcName->IsQualified() ? QualifyingClass(pcName, pcNode) : EnclosingInstance(pcEnum)) : NULL;
+	if (!pcClass && pcName->IsSimple())
+	{
+		pcFound = BaseEnumerator(pcName, pcNode, ppcClass);
+		return pcFound ? pcFound : pcSymbol;
+	}
+	pcFound = pcClass ? pcClass->FindMemberSymbol(pcEnum->mlliName, CPPSK_Enum, &pcClass) : NULL;
+	if (!pcFound || (pcFound == pcEnum) || (pcFound->meKind != CPPSK_Enum) || !pcClass->FindSpecialisedEnum(pcEnum->mlliName))
+	{
+		return pcSymbol;
+	}
+	*ppcClass = pcClass;
+	return pcFound->mpcMembers->FindHere(pcSymbol->mlliName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The enumerator a name alone finds in a base of the class it is written in,
+// a member of which the function being written is or whose definition pcNode
+// is in, and in ppcClass the base: struct D : A<int> names A<int>'s, not its
+// template's, which the parser found.  One it didn't find is only an explicit
+// specialisation's.  NULL if there is none.  [class.member.lookup] 5
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPNames::BaseEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass)
+{
+	CCPPFunction*	pcFunction;
+	CCPPSyntax*		pcParent;
+	CCPPSymbol*		pcSymbol;
+
+	pcFunction = mpcUnit->GetClosures()->OuterFunction();
+	pcSymbol = pcFunction ? EnumeratorOfBases(pcFunction->mpcClass, pcName, ppcClass) : NULL;
+	for (pcParent = pcNode; !pcSymbol && pcParent; pcParent = pcParent->mpcParent)
+	{
+		if (pcParent->GetKind() == CPPS_ClassSpecifier)
+		{
+			pcSymbol = EnumeratorOfBases(ScopeClass(((CCPPSyntaxClassSpecifier*)pcParent)->mpcScope), pcName, ppcClass);
+		}
+	}
+	return pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// BaseEnumerator in the bases of pcClass (NULL has none), but for those that
+// depend on a template parameter, which a name alone isn't looked for in.
+// [temp.dep] 3
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPNames::EnumeratorOfBases(CCPPClass* pcClass, CCPPSyntaxName* pcName, CCPPClass** ppcClass)
+{
+	CCPPSymbol*	pcSymbol;
+	CCPPSymbol*	pcEnum;
+	size		i;
+
+	for (i = 0; pcClass && (i < pcClass->macBases.NumElements()); i++)
+	{
+		if (pcClass->mpcSpecifier && pcClass->mpcSpecifier->mpcScope && pcClass->mpcSpecifier->mpcScope->IsDependentBase(i))
+		{
+			continue;
+		}
+		pcSymbol = pcClass->macBases.Get(i)->pcClass->FindMemberSymbol(mpcUnit->GetComponentName(pcName->GetLast()), CPPSK_Enumerator, ppcClass);
+		pcEnum = pcSymbol ? pcSymbol->mpcScope->mpcOwner : NULL;
+		if (pcSymbol && ((pcSymbol == pcName->mpcSymbol) || (pcEnum && ((*ppcClass)->FindSpecialisedEnum(pcEnum->mlliName) == pcEnum))))
+		{
+			return pcSymbol;
+		}
+	}
+	*ppcClass = NULL;
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Class::E::A, the enumerator of a member enum named through its class (a
 // scoped enum's are named so), and in ppcClass the class that declares the
 // enum: S<long>::E::A is S<long>'s.  NULL if the name isn't one.
@@ -660,26 +777,27 @@ CCPPSymbol* CCPPNames::EnumQualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSynta
 {
 	CCPPSyntaxNameComponent*	pcEnum;
 	CCPPSymbol*					pcSymbol;
+	CCPPSymbol*					pcFound;
 	CCPPClass*					pcClass;
 	size						uiComponents;
 
 	uiComponents = pcName->macpComponents.NumElements();
 	pcEnum = (uiComponents >= 3) ? pcName->GetQualifier() : NULL;
 	pcSymbol = pcName->mpcSymbol;
-	if (!pcEnum || !pcEnum->mpcSymbol || (pcEnum->mpcSymbol->meKind != CPPSK_Enum) || !pcSymbol || (pcSymbol->meKind != CPPSK_Enumerator))
+	if (!pcEnum || !pcEnum->mpcSymbol || (pcEnum->mpcSymbol->meKind != CPPSK_Enum) || (pcSymbol && (pcSymbol->meKind != CPPSK_Enumerator)))
 	{
 		return NULL;
 	}
 	mpcDiagnostics->BeginSilent();
 	pcClass = ComponentsClass(pcName, uiComponents - 2, pcNode);
-	pcClass = (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode) && pcClass->FindMemberSymbol(mpcUnit->GetComponentName(pcEnum), CPPSK_Enum, ppcClass)) ? *ppcClass : NULL;
+	pcFound = (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode)) ? pcClass->FindMemberSymbol(mpcUnit->GetComponentName(pcEnum), CPPSK_Enum, ppcClass) : NULL;
 	mpcDiagnostics->EndSilent();
-	if (!pcClass)
+	if (!pcFound)
 	{
 		*ppcClass = NULL;
 		return NULL;
 	}
-	return pcSymbol;
+	return (pcFound == pcEnum->mpcSymbol) ? pcSymbol : pcFound->mpcMembers->FindHere(mpcUnit->GetComponentName(pcName->GetLast()));
 }
 
 
@@ -696,6 +814,7 @@ CCPPSymbol* CCPPNames::DecltypeEnumerator(CCPPSyntaxName* pcName, CCPPClass** pp
 	SCPP65Type*	psEnum;
 	SCPP65Type*	psType;
 	CCPPSymbol*	pcEnum;
+	CCPPSymbol*	pcDefinition;
 	CCPPSymbol*	pcSymbol;
 
 	if (!pcName->IsQualifiedByDecltype() || (pcName->macpComponents.NumElements() != 2))
@@ -713,8 +832,9 @@ CCPPSymbol* CCPPNames::DecltypeEnumerator(CCPPSyntaxName* pcName, CCPPClass** pp
 	}
 
 	//A scoped enumeration's enumerators are its members; one that isn't scoped has them in the scope it is in too.
-	pcSymbol = pcEnum->mpcMembers ? pcEnum->mpcMembers->FindHere(mpcUnit->GetComponentName(pcName->GetLast())) : NULL;
-	pcSymbol = pcSymbol ? pcSymbol : (pcEnum->mpcScope ? pcEnum->mpcScope->FindHere(mpcUnit->GetComponentName(pcName->GetLast())) : NULL);
+	pcDefinition = mpcUnit->GetEnums()->Definition(psEnum);
+	pcSymbol = pcDefinition->mpcMembers ? pcDefinition->mpcMembers->FindHere(mpcUnit->GetComponentName(pcName->GetLast())) : NULL;
+	pcSymbol = pcSymbol ? pcSymbol : ((pcEnum->mpcScope && (pcDefinition == pcEnum)) ? pcEnum->mpcScope->FindHere(mpcUnit->GetComponentName(pcName->GetLast())) : NULL);
 	psType = (pcSymbol && (pcSymbol->meKind == CPPSK_Enumerator)) ? mpcUnit->GetEnums()->EnumeratorType(pcSymbol, psEnum->pcEnumClass) : NULL;
 	if (!psType || (psType->pcEnum != pcEnum))
 	{

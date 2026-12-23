@@ -34,6 +34,7 @@ void CCPPEnums::Init(CCPPUnit* pcUnit)
 	mpcUnit = pcUnit;
 	mpcDiagnostics = pcUnit->GetDiagnostics();
 	mpcTypes = pcUnit->GetTypes();
+	mcSpecialised.Init();
 	mcEnumeratorValues.Init();
 	mcEnumeratorBodyTypes.Init();
 }
@@ -47,6 +48,7 @@ void CCPPEnums::Kill(void)
 {
 	mcEnumeratorBodyTypes.Kill();
 	mcEnumeratorValues.Kill();
+	mcSpecialised.Kill();
 }
 
 
@@ -64,6 +66,7 @@ void CCPPEnums::Kill(void)
 SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcSpecifier)
 {
 	SCPP65Type*				psType;
+	SCPP65Type**			ppsSpecialised;
 	CCPPTemplateArguments*	pcBindings;
 	CCPPClass*				pcClass;
 	bool					bEnter;
@@ -72,6 +75,11 @@ SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcS
 	pcClass = NULL;
 	if (pcEnum)
 	{
+		ppsSpecialised = mcSpecialised.Get(pcEnum);
+		if (ppsSpecialised)
+		{
+			return *ppsSpecialised;
+		}
 		pcBindings = InstanceOf(pcEnum, &pcClass);
 		psType = mpcTypes->FindEnum(pcEnum, pcBindings);
 		if (psType)
@@ -210,14 +218,9 @@ SCPP65Type* CCPPEnums::MakeEnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier*
 		bEntered = EnterOutsideBindings(pcSpecifier);
 		psBase = mpcUnit->GetDeclarators()->GetTypeIdType(pcSpecifier->mpcBase);
 		psBase = (psBase && psBase->IsInteger()) ? psBase->Unqualified() : NULL;
-		for (i = 0; psBase && (i < pcSpecifier->macpEnumerators.NumElements()); i++)
+		if (psBase)
 		{
-			pcEnumerator = (CCPPSyntaxEnumerator*)pcSpecifier->macpEnumerators.GetPtr(i);
-			if (pcEnumerator->mpcValue && mpcUnit->GetFolder()->Constant(pcEnumerator->mpcValue, &lliValue))
-			{
-				CheckEnumeratorFits(pcSpecifier, pcEnumerator, lliValue);
-			}
-			SetEnumeratorBodyType(pcSpecifier, i, psBase);
+			FixedEnumerators(pcSpecifier, psBase);
 		}
 		if (bEntered)
 		{
@@ -451,6 +454,93 @@ bool CCPPEnums::CheckEnumerators(CCPPSyntax* pcType)
 		bResult = mpcDiagnostics->GetErrors()->NumErrors() == uiErrors;
 	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// template<> enum A<int>::E : int { ... };: A<int>'s E has these enumerators,
+// not the ones its class template's has.  It is the type A<int>::E already is,
+// with the underlying type it was declared with.  [temp.expl.spec] 1, 6,
+// [dcl.enum] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPEnums::Specialise(CCPPSyntaxEnumSpecifier* pcSpecifier)
+{
+	CCPPClass*	pcClass;
+	CCPPClass*	pcDeclaring;
+	CCPPSymbol*	pcEnum;
+	SCPP65Type*	psType;
+	SCPP65Type*	psBase;
+
+	pcClass = pcSpecifier->mpcSymbol ? mpcUnit->GetNames()->NameQualifierClass(pcSpecifier->mpcName, pcSpecifier) : NULL;
+	if (!pcClass || !pcClass->mpcBindings)
+	{
+		return mpcDiagnostics->Error(pcSpecifier, "The enum's class isn't an instance of a class template");
+	}
+	if (pcClass->FindSpecialisedEnum(pcSpecifier->mpcSymbol->mlliName))
+	{
+		return mpcDiagnostics->Error(pcSpecifier, "The enum is defined twice");
+	}
+	pcEnum = pcClass->FindMemberSymbol(pcSpecifier->mpcSymbol->mlliName, CPPSK_Enum, &pcDeclaring);
+	if (!pcEnum || (pcDeclaring != pcClass))
+	{
+		return mpcDiagnostics->Error(pcSpecifier, "The class or namespace declares no enum of that name");
+	}
+
+	mpcUnit->GetContext()->EnterBindings(pcClass->mpcBindings);
+	psType = EnumType(pcEnum, NULL);
+	mpcUnit->GetContext()->LeaveBindings();
+	psBase = pcSpecifier->mpcBase ? mpcUnit->GetDeclarators()->GetTypeIdType(pcSpecifier->mpcBase) : (pcSpecifier->mbScoped ? &mpcTypes->msInt : NULL);
+	psBase = (psBase && psBase->IsInteger()) ? psBase->Unqualified() : NULL;
+	if (!psType || !psBase || (psType->iBytes != psBase->iBytes) || (psType->bSigned != psBase->bSigned) || (psType->eInteger != psBase->eInteger))
+	{
+		return mpcDiagnostics->Error(pcSpecifier, "An enum declared again is scoped as it was, with the same underlying type");
+	}
+	FixedEnumerators(pcSpecifier, psBase);
+	ForgetEnumeratorBodyTypes(pcSpecifier);
+	mcSpecialised.Put(pcSpecifier->mpcSymbol, &psType);
+	pcClass->mapcSpecialisedEnums.Add(pcSpecifier->mpcSymbol);
+	return CheckEnumerators(pcSpecifier);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The symbol whose members are the enumerators of an enum's type: an
+// explicit specialisation's, for an instance's that is one.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPEnums::Definition(SCPP65Type* psEnum)
+{
+	CCPPSymbol*	pcSpecialised;
+
+	pcSpecialised = psEnum->pcEnumClass ? psEnum->pcEnumClass->FindSpecialisedEnum(psEnum->pcEnum->mlliName) : NULL;
+	return pcSpecialised ? pcSpecialised : psEnum->pcEnum;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The values given in an enum with a fixed underlying type, psBase, are that
+// type's; its enumerators are of it until its closing brace.  [dcl.enum] 5
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPEnums::FixedEnumerators(CCPPSyntaxEnumSpecifier* pcSpecifier, SCPP65Type* psBase)
+{
+	CCPPSyntaxEnumerator*	pcEnumerator;
+	int64					lliValue;
+	size					i;
+
+	for (i = 0; i < pcSpecifier->macpEnumerators.NumElements(); i++)
+	{
+		pcEnumerator = (CCPPSyntaxEnumerator*)pcSpecifier->macpEnumerators.GetPtr(i);
+		if (pcEnumerator->mpcValue && mpcUnit->GetFolder()->Constant(pcEnumerator->mpcValue, &lliValue))
+		{
+			CheckEnumeratorFits(pcSpecifier, pcEnumerator, lliValue);
+		}
+		SetEnumeratorBodyType(pcSpecifier, i, psBase);
+	}
 }
 
 

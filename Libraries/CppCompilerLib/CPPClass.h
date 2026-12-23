@@ -175,6 +175,7 @@ public:
 	CCPPTemplateArguments*		mpcBindings;
 	CCPPTemplateArguments*		mpcPrimaryBindings;	//The primary template's arguments, where mpcBindings are a partial specialisation's (A<int*>'s int* where A<T*>'s T is int), else NULL.
 	CChars						mszArguments;		//The instance's template arguments, mangled for its label.
+	CArrayCPPSymbols			mapcSpecialisedEnums;	//Its member enumerations that are explicit specialisations (CCPPEnums::Specialise).
 	SCPPNeededBy				msNeeded;			//The instance needed it.
 	bool						mbExternInstance;	//extern template class Name<Arguments>; names it: its members defined outside it
 													//that aren't inline are another unit's
@@ -218,6 +219,8 @@ public:
 	CCPPClass*		FindFieldClass(SCPPField* psField);
 	CCPPClass*		FindFieldOwner(int64 lliName);
 	CCPPSymbol*		FindMemberSymbol(int64 lliName, ECPPSymbolKind eKind, CCPPClass** ppcClass);
+	CCPPSymbol*		SpecialisedMember(CCPPSymbol* pcSymbol, int64 lliName, ECPPSymbolKind eKind);
+	CCPPSymbol*		FindSpecialisedEnum(int64 lliName);
 	size			NumAggregateFields(void);
 	SCPPField*		AggregateField(size uiValue);
 	bool			NeedsConstructor(void);

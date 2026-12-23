@@ -933,7 +933,7 @@ SCPP65Type* CCPP65TypeChecker::ConstantValue(CCPPSyntax* pcExpression)
 {
 	SCPP65Type*		psType;
 	CCPPSymbol*		pcSymbol;
-	CCPPSymbol*		pcQualified;
+	CCPPSymbol*		pcNamed;
 	CCPPClass*		pcClass;
 	int64			lliValue;
 	double			dValue;
@@ -947,8 +947,8 @@ SCPP65Type* CCPP65TypeChecker::ConstantValue(CCPPSyntax* pcExpression)
 		pcClass = NULL;
 		if (!pcSymbol || ((pcSymbol->meKind == CPPSK_Enumerator) && !CCPPEnums::IsOutsideTemplates(pcSymbol->mpcDeclaration)))
 		{
-			pcQualified = mpcUnit->GetNames()->QualifiedEnumerator(((CCPPSyntaxIdExpression*)pcExpression)->mpcName, pcExpression, &pcClass);
-			pcSymbol = pcQualified ? pcQualified : pcSymbol;
+			pcNamed = mpcUnit->GetNames()->NamedEnumerator(((CCPPSyntaxIdExpression*)pcExpression)->mpcName, pcExpression, &pcClass);
+			pcSymbol = pcNamed ? pcNamed : pcSymbol;
 		}
 		psType = mpcUnit->GetEnums()->EnumeratorType(pcSymbol, pcClass);
 	}

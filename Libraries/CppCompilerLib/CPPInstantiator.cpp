@@ -857,6 +857,13 @@ bool CCPPInstantiator::TemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemp
 		//Each instance's member class (FindSpecifier).
 		AddOutsideDefinition(CPPOD_MemberClass, sForm.pcDeclaration, NULL, sForm.pcDefined);
 		return true;
+	case CPPTF_MemberEnumSpecialisation:
+		if (((CCPPSyntaxSimpleDeclaration*)sForm.pcDefined)->macpDeclarators.NumElements() > 0)
+		{
+			//[temp] 3
+			return mpcDiagnostics->Error(sForm.pcDefined, "An explicit specialisation of an enum declares nothing else");
+		}
+		return mpcUnit->GetEnums()->Specialise((CCPPSyntaxEnumSpecifier*)((CCPPSyntaxSimpleDeclaration*)sForm.pcDefined)->mpcSpecifiers->mpcType);
 	case CPPTF_ClassTemplate:
 		DefineClassTemplate(sForm.pcSpecifier->mpcSymbol, sForm.pcDeclaration, sForm.pcSpecifier);
 		return true;
@@ -997,6 +1004,11 @@ ECPPTemplateForm CCPPInstantiator::ClassifyTemplateDeclaration(CCPPSyntaxTemplat
 				return CPPTF_OutsideMemberClass;
 			}
 			return CPPTF_ClassTemplate;
+		}
+		if (psForm->bExplicit && pcSimple->mpcSpecifiers && pcSimple->mpcSpecifiers->mpcType && (pcSimple->mpcSpecifiers->mpcType->GetKind() == CPPS_EnumSpecifier))
+		{
+			//template<> enum A<int>::E : int { ... };
+			return CPPTF_MemberEnumSpecialisation;
 		}
 		if (!psForm->bExplicit && pcSimple->mpcSpecifiers && pcSimple->mpcSpecifiers->mpcType && (pcSimple->mpcSpecifiers->mpcType->GetKind() == CPPS_ElaboratedTypeSpecifier) && (pcSimple->macpDeclarators.NumElements() == 0))
 		{

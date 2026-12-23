@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B32, B34-B50, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B33 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B50, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B51 and B52 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B51 and B52 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1141,7 +1141,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: TemplateTakes forms the type of each parameter past the call's arguments, as planned; the enable_if
       idiom written as a defaulted parameter (typename EnableIf<...>::Type* = 0) chooses between two templates
       with it.  Case TempSfinaeDefaultedParameter (Clause14c); templates.md's SFINAE table has the row.
-  33. Not built (added 2026-12-22, the user's standing rule; found building B15): valid code refused.  An
+  33. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
+      standing rule; found building B15): valid code refused.  An
       explicit specialisation of a class template's member enum ([temp.expl.spec] p1) is refused, "An explicit
       specialisation of a member enum is not supported by the compiler yet"; g++ 13 gives 73 (tried):
           template<class T> struct A { enum E : int; };
@@ -1154,6 +1155,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above; the specialisation after the instance was used refused ([temp.expl.spec] p6).
         c. templates.md's item under "Not supported" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
+      Built: CppParserClasses.cpp gives the specialisation a symbol of its own that no lookup in A finds, and
+      CCPPEnums::Specialise gives it to the instance, whose enumerators are then its (CCPPClass::SpecialisedMember,
+      CCPPNames::NamedEnumerator).  The specialisation after the instance was used is refused where naming the instance
+      defined its enum, an unscoped one that is defined already; a scoped one's use isn't noticed (p6 asks for no
+      diagnostic, and g++ gives none).  Building it, CheckEnumRedeclaration: enum class E; enum class E : int { a };
+      was refused, enum E : int; enum E { a }; was taken, and so was enum S::E : int;.  Cases: TempMemberEnumSpecialised
+      and TempMemberEnumSpecialised...: Only, Scoped, OneType, DefinedRefused, TwiceRefused, OtherBaseRefused,
+      NoBaseRefused, ValueRefused, TemplatesEnumeratorRefused, NotDeclaredRefused, NoTemplateRefused, NoHeaderRefused,
+      DeclaratorRefused (Clause14c), DclEnumOpaqueQualifiedRefused, DclEnumDefinedWithoutBaseRefused,
+      DclEnumDeclaredAgainWithBaseRefused, DclEnumScopedBaseIsInt (Clause07b).
   34. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
       standing rule; found building B31, and older than it): valid code
       refused.  A function template's declarations are matched by their parameters' text (CCPPSymbolKey), so one
@@ -1470,6 +1481,32 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       OverOperatorUsingOtherBlockRefused, OverOperatorUsingBeforeRefused, OverOperatorUsingOtherNamespaceRefused,
       OverOperatorHiddenByNamespaceRefused, OverOperatorHiddenByUsing, OverOperatorNotHidden,
       OverOperatorUsingDirectiveGlobalInitialiser, OverLiteralUsing, OverLiteralUsingOtherBlockRefused (Clause13).
+  51. Not built (added 2026-12-23, the user's standing rule; found building B33, and older than it): valid code
+      refused.  In a class derived from a class template's instance that is no template itself, or is one but has the
+      instance as a base that doesn't depend on its parameters, a member of the base named alone is the template's, not
+      the instance's: a typedef, an enumeration, a nested class, a member class template or a static constant whose type
+      or value names T is refused, "A template parameter used outside an instantiation".  g++ 13 gives 21 (tried):
+          template<class T> struct A { typedef T X; };
+          struct D : A<char> { X y; int F(X x) { X z = x; return sizeof(z) + sizeof(X); } };
+          int main() { D d; return d.F(1) * 10 + sizeof(d); }
+      D::X and A<char>::X are found.
+        a. A name alone whose symbol is a class template's member is looked for in the bases of the class it is written
+           in, and worked out with the bindings of the instance it is found in.
+        b. Cases: each kind of member, in D's body, its member functions and those defined outside it, in a class
+           derived from D, a nested class and a lambda; a base that depends on a parameter still not looked in.
+        c. The whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  52. Not built (added 2026-12-23, the user's standing rule; found building B33, and older than it): invalid code
+      taken.  A member of a class template's instance defined with no template<>, and an explicit specialisation of a
+      class that declares a variable too ([temp.expl.spec] p5, [temp] p3).  g++ 13 refuses each (tried):
+          template<class T> struct A { struct X; int F(); };
+          struct A<int>::X { int v; };
+          int A<int>::F() { return 1; }
+          template<> struct A<long> { } x;
+        a. A definition whose qualifier has template arguments that no explicit specialisation is written with is an
+           error, as B33 has it for an enum.
+        b. Cases: each refused, and with template<> or no variable taken; a member of an explicit specialisation,
+           which has no template<>, still taken.
+        c. templates.md; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
       Release|MSVC-x64 from git archive copies of CommonLibraries and HCP65 side by side, no errors and no warnings
