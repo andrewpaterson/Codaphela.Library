@@ -619,17 +619,19 @@ case left out.
 
 Access control is enforced; what it broke in BaseLib and HCP65 was fixed with it (2026-11-15).
 
-| Groups | State on 2026-12-04 |
+| Groups | State on 2026-12-23 |
 |---|---|
-| Clauses 2, 3, 4, 6 to 14 and 16 | Every case passes on both processors. |
+| Clauses 2, 3, 4, 6 to 10, 12 to 14 and 16 | Every case passes on both processors. |
+| Clause 11 | All but AccessPrivateTypeInMemberDefinitions and AccessFriendByNameOnlyRefused ([Access Control](../reference/access.md)). |
 | Clause 5 | All but ConstantInactiveUnionMemberRefused on the 65C64 (the interpreter keeps bytes, not which union member is active; it is left unfixed). |
 | Clause 15 (the Exceptions group, built with the option on) | All 180 pass. |
 | Stage1 to Stage10, Works | The hand-written cases of the first C++11 and C++14 work: all pass. |
 
-The checks owed on Windows and the freestanding headers are done; what is left (gaps found since the sweeps, and the
-standard library) is in [`Cpp14CompliancePlan.txt`].  The record of the first compliance work, its numbered
-questions and how each stage was built, [`CppParserTodo.txt`], is kept only as the record the sources cite by number;
-its questions' answers are on this page and in the reference, under their subjects.
+The gaps found since the sweeps, the checks owed on Windows and the freestanding headers are done:
+[`Cpp14CompliancePlan.txt`], finished 2026-12-23, is the record the sources cite by item.  The
+record of the first compliance work, its numbered questions and how each stage was built,
+[`CppParserTodo.txt`], is kept only as the record the sources cite by number; its questions' answers
+are on this page and in the reference, under their subjects.
 
 Where the standard leaves the compiler a choice, it takes the answer most correct for the standard, whatever it
 costs in speed:
@@ -681,10 +683,7 @@ tools cite by step and decision, and for the bugs and questions found while the 
   neighbours in `Init`; [`CCPPNames`]' `GetNameClass` keeps its own rules for a name's last component; the error list
   is still counted to learn whether a trial failed, where a resolver could return "none, and why"; and the expression
   record's cost in the types phase isn't won back.
-- The gaps [`Cpp14CompliancePlan.txt`] lists as B13 to B20, found since the clause sweeps and not built (B17
-  miscompiles).
-- The C++ standard library beyond the freestanding headers: not planned, and how a program would come by it isn't
-  decided.
+- The C++ standard library beyond the freestanding headers: it stays a freestanding implementation.
 - The semantic pass's list in `TestCPPConformanceChecked.h` (above).
 - `__cplusplus` was to have a setting for `201703L` (2026-11-15); there is none.
 - The declarations phase, after 2026-11-21's work, has only small costs left, none chased since:

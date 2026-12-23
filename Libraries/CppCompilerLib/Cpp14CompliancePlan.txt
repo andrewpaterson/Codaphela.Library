@@ -1,5 +1,4 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B117, C1-C3, D1 (freestanding headers) and E done; B1 won't do; D2 won't do (2026-12-22: it stays freestanding)
-Next: the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: finished 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B117, C1-C3, D1 (freestanding headers) and E done; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2236,6 +2235,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the
   items above ask for, is run once, after the last of them.
+
+  That run, 2026-12-23: over every solution of HCP65 but the tests of the host's own programs, LogiCim, Sculpt, the
+  Emulator and the IDE, 40 in all, beside the compiler from before the B items.  It found B110 to B113, B116 and B117;
+  B114 and B115 were found beside B113.  With them built, no solution has an error it didn't have before.  Of those
+  built for the HCP65, three have errors, the same as before, though they build: the run gives Raster65Lib's two
+  programs no __HCP65_COPROCESSOR__ and finds DRGView no HCP65User.h, so they are its settings' and not the
+  compiler's.  The rest, looked through by their messages, are the host's: its system headers, GCC's built-ins and
+  extensions, and int128 as longint; but for one, CPPPreprocessor.cpp's GetDirectiveHandler, a protected type named in
+  a member's definition (AccessPrivateTypeInMemberDefinitions).
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
