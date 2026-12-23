@@ -71,14 +71,11 @@ Limits:
 
 - A file is at most 4 GB: the size and position are 32 bits.  Write doesn't check that the position and the length
   together stay under that.
-- A walk along more than 65,535 clusters goes wrong (Seek, Truncate).
 - On a volume with clusters of 64 KB, which mounts, every read returns no bytes and every write fails: the file
   and its cluster cache keep offsets in a cluster in 16 bits.
 - The volume doesn't know which files are open.  Two files opened on the same entry each keep their own size and
   cache, and [`CFatVolume::Delete`] and [`CFatVolume::Rename`] change an open file's entry under it.
 - Nothing here locks: one thread at a time uses a volume and its files.
-- This is a bug: a Close that fails leaves the file marked open with its cluster cache freed, so another Close, or a
-  Read or Write, uses the freed cache.  A second Close crashed in a test.
 
 On the W65C816 the reading half is hand-written assembly ([`FatFileW65C816.asm`]): Init, both Opens,
 CalculateFirstCluster, Seek, Read, Close, Size, Tell, IsBusy and GetAccessFlags.  The C++ bodies of those are
@@ -145,8 +142,8 @@ read the volume's directories at all.  The entry is copied.
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] for no path, one longer than [`FAT_MAX_PATH`], or one to make
   that ends in a backslash; [`FAT_FILE_NOT_FOUND`] if the path names nothing and isn't to be made;
   [`FAT_INVALID_PATH`] for a path to make with no backslash in it; [`FAT_DIRECTORY_DOES_NOT_EXIST`] if the directory
-  to make it in isn't there; [`FAT_NOT_A_FILE`] for a directory; otherwise what making the entry, emptying the file
-  or seeking to its end returned.
+  to make it in isn't there; [`FAT_NOT_A_FILE`] for a directory; [`FAT_FILE_IS_READ_ONLY`] for a read-only file opened
+  to be written; otherwise what making the entry, emptying the file or seeking to its end returned.
 
 ### [`CFatFile::Close`]
 
@@ -157,9 +154,7 @@ cluster cache.  The file's size and dates are then in the volume's sector cache,
 A file that isn't open has its cluster cache killed all the same, which frees what an Open by path that failed had
 made.  On a file that was only initialised there is nothing to free.
 
-If the flush fails, the bytes not yet on the drive are lost: the cache is killed and the file stays marked open.
-This is a bug.  Calling Close again, or reading or writing the file, then uses the killed cache through NULL
-pointers: a second Close crashed in a test.  After a Close that failed, Init the file before using it again.
+If the flush fails, the bytes not yet on the drive are lost, and the file is closed all the same.
 
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_HANDLE`] if the file isn't open; [`FAT_FILE_HANDLE_IN_USE`] if it is
   marked busy, with nothing done; or what Flush returned, [`FAT_CANNOT_WRITE_MEDIA`] if the drive didn't take the
@@ -201,10 +196,6 @@ Moves the position, and finds the cluster of the volume the new position is in b
 the FAT.  A chain only goes forward, so it walks on from the position's cluster if the new position isn't before
 it, and from the file's first cluster otherwise.  The position can't be put past the file's end.
 
-This is a bug: the number of clusters to walk is cut to 16 bits, so a walk of more than 65,535 clusters ends on the
-wrong cluster, and what is read or written next is another part of the file.  A file written from its start past
-65,535 clusters so writes over its own start.
-
 - `uiOffset`: with [`FAT_SEEK_START`] the new position; with [`FAT_SEEK_CURRENT`] how far forward of the position
   it is; with [`FAT_SEEK_END`] how far before the file's end.
 - `eMode`: which of the three.
@@ -225,23 +216,22 @@ to read has nothing to flush.  The entry isn't on the drive until the volume's s
 
 ### [`CFatFile::Truncate`]
 
-Cuts the file off at the position: sets the size to the position and frees the clusters after the one the last
-byte kept is in ([`CFatVolume::FreeChain`]), marking that one the end of the chain.  At position 0 it frees every
-cluster and clears the entry's first cluster and size ([`CFatVolume::FreeDirectoryEntry`]).  The directory entry
-gets the new size when the file is flushed or closed.
+Cuts the file off at the position (TruncateAfterPosition).  At position 0 it empties the cluster cache without writing
+it, frees every cluster, and clears the entry's first cluster and size ([`CFatVolume::FreeDirectoryEntry`]).  The
+directory entry gets the new size when the file is flushed or closed.
 
-It has four faults:
+- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_HANDLE`] if the file isn't open;
+  [`FAT_FILE_NOT_OPENED_FOR_WRITE_ACCESS`]; [`FAT_FILE_HANDLE_IN_USE`]; [`FAT_CANNOT_WRITE_MEDIA`] if the drive didn't
+  take the cluster cache's sectors; or what reading or writing the FAT returned.
 
-- This is a bug: it doesn't empty the cluster cache.  If the cache holds a freed cluster with changed sectors, the
-  file's next flush or close writes them to that cluster, which by then may be another file's.
-- It leaves the file marked busy on every error return after the first, and every later call on the file then
-  returns [`FAT_FILE_HANDLE_IN_USE`].
-- It checks only that the file was opened to write, not that it is open or not busy, so it acts on a file that
-  was closed.
-- At a position on a cluster boundary it walks from the file's first cluster with a count cut to 16 bits, as
-  Seek does.
+### [`CFatFile::TruncateAfterPosition`]
 
-- Returns: [`FAT_SUCCESS`]; [`FAT_FILE_NOT_OPENED_FOR_WRITE_ACCESS`]; or what reading or writing the FAT returned.
+Truncate's work at a position past the file's start.  It writes the cluster cache's changed sectors to the drive and
+empties the cache, as the cluster it holds may be one that is freed.  Then it finds the cluster that the last byte
+kept is in, sets the size to the position, frees the clusters after that one ([`CFatVolume::FreeChain`]) and marks it
+the end of the chain.  On a cluster boundary the position's cluster becomes that one too.
+
+- Returns: as Truncate.
 
 ### [`CFatFile::Tell`]
 
@@ -255,8 +245,7 @@ Returns the file's size in bytes, with what has been written since it was opened
 
 ### [`CFatFile::IsBusy`]
 
-Whether the file is marked busy, as it is inside a call and after one of the error returns that leave it so.
-Nothing calls it.
+Whether the file is marked busy, as it is inside a call.  Nothing calls it.
 
 ### [`CFatFile::GetVolume`]
 
@@ -275,13 +264,10 @@ last one ([`CFatVolume::AllocateClusters`], which also erases them) and, for a f
 into the directory entry ([`CFatVolume::UpdateDirectoryEntry`]).  Write calls it; a caller can too, to take a
 file's room before writing it.
 
-It leaves the file marked busy if the chain couldn't be counted, and every later call on the file then returns
-[`FAT_FILE_HANDLE_IN_USE`].
-
 - `bytes`: the size the file is to have room for.
 - Returns: [`FAT_SUCCESS`], also when the file has the room already; [`FAT_INVALID_HANDLE`];
-  [`FAT_FILE_HANDLE_IN_USE`]; otherwise what the volume returned, [`FAT_INSUFFICIENT_DISK_SPACE`] or
-  [`FAT_UNKNOWN_ERROR`] when it has no room.
+  [`FAT_FILE_HANDLE_IN_USE`]; otherwise what the volume returned, [`FAT_INSUFFICIENT_DISK_SPACE`]
+  when it has no room.
 
 ### [`CFatFile::CalculateFirstCluster`]
 
@@ -303,8 +289,9 @@ position's cluster on the file's first.  Then, by the flags:
 It adds [`FAT_FILE_ACCESS_READ`] to the flags, and [`FAT_FILE_ACCESS_WRITE`] if they have create, append or
 overwrite.
 
-- Returns: [`FAT_SUCCESS`]; [`FAT_NOT_A_FILE`] if the entry is a directory, with the file not marked open; or what
-  the seek or the freeing returned, with the file marked not open again.
+- Returns: [`FAT_SUCCESS`]; [`FAT_NOT_A_FILE`] if the entry is a directory, and [`FAT_FILE_IS_READ_ONLY`] if it is
+  read-only and the flags have [`FAT_FILE_ACCESS_WRITE`], both with the file not marked open; or what the seek or the
+  freeing returned, with the file marked not open again.
 
 ### [`CFatFile::FatFileGetUniqueId`]
 

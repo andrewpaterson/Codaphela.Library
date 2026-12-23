@@ -43,6 +43,7 @@ V_FRAME			= 12
 V_THIS			= V_FRAME + 6
 V_ARGUMENT1		= V_FRAME + 10
 V_ARGUMENT2		= V_FRAME + 14
+V_COPIES		= V_FRAME + 18
 
 C_CACHE			= 1
 C_FRAME			= 4
@@ -186,6 +187,15 @@ _CFatInfoSectorCache__Init:
 		ldy CFatInfoSectorCache_muiCreationStamp + 4
 		sta [[D + 6]:24 + Y]
 		ldy CFatInfoSectorCache_muiCreationStamp + 6
+		sta [[D + 6]:24 + Y]
+		; No FATs (SetFats).
+		ldy CFatInfoSectorCache_muiFirstFatSector
+		sta [[D + 6]:24 + Y]
+		ldy CFatInfoSectorCache_muiFirstFatSector + 2
+		sta [[D + 6]:24 + Y]
+		ldy CFatInfoSectorCache_muiLastFatSector
+		sta [[D + 6]:24 + Y]
+		ldy CFatInfoSectorCache_muiLastFatSector + 2
 		sta [[D + 6]:24 + Y]
 		lda [D + 6]
 		clc
@@ -950,7 +960,15 @@ InitialiseRead:
 		lda [D + V_ARGUMENT2]
 		bra DriveReturn
 InitialiseFailed:
-		ldx 0
+		; Its bytes aren't the sector's: not found by the next read.
+		lda NO_SECTOR_CACHED & 0xFFFF
+		ldy CFatSectorCache_muiInfoSector
+		sta [[D + V_ARGUMENT2]:24 + Y]
+		iny
+		iny
+		sta [[D + V_ARGUMENT2]:24 + Y]
+		lda 0
+		tax
 		bra DriveReturn
 
 
@@ -995,6 +1013,70 @@ CallFunction:
 		rtl
 
 
+; Carry clear if the sector V_DATA is before this's sector at offset Y.
+CompareSector:
+		.width (A, X), 16
+		lda [D + V_DATA]
+		cmp [[D + V_THIS]:24 + Y]
+		iny
+		iny
+		lda [D + V_DATA + 2]
+		sbc [[D + V_THIS]:24 + Y]
+		rts
+
+
+; void CFatInfoSectorCache::SetFats(uint32 uiFirstSector, uint32 uiSectors, uint8 uiCopies): where the FAT's copies
+; are.  this, the first sector (V_ARGUMENT1), the sectors in a copy (V_ARGUMENT2), the copies (V_COPIES).
+		.global _CFatInfoSectorCache__SetFats
+_CFatInfoSectorCache__SetFats:
+		.width (A, X), 16
+		phd
+		tsc
+		sec
+		sbc V_FRAME
+		tcs
+		tcd
+		lda [D + V_ARGUMENT1]
+		ldy CFatInfoSectorCache_muiFirstFatSector
+		sta [[D + V_THIS]:24 + Y]
+		lda [D + V_ARGUMENT1 + 2]
+		iny
+		iny
+		sta [[D + V_THIS]:24 + Y]
+		lda [D + V_ARGUMENT2]
+		ldy CFatInfoSectorCache_muiFatSectors
+		sta [[D + V_THIS]:24 + Y]
+		lda [D + V_ARGUMENT2 + 2]
+		iny
+		iny
+		sta [[D + V_THIS]:24 + Y]
+		; The last copy's first sector: the first's and uiSectors for each copy but one.
+		lda [D + V_COPIES]
+		and 0xFF
+		tax
+SetFatsCopy:
+		dex
+		beq SetFatsLast
+		bmi SetFatsLast
+		lda [D + V_ARGUMENT1]
+		clc
+		adc [D + V_ARGUMENT2]
+		sta [D + V_ARGUMENT1]
+		lda [D + V_ARGUMENT1 + 2]
+		adc [D + V_ARGUMENT2 + 2]
+		sta [D + V_ARGUMENT1 + 2]
+		bra SetFatsCopy
+SetFatsLast:
+		lda [D + V_ARGUMENT1]
+		ldy CFatInfoSectorCache_muiLastFatSector
+		sta [[D + V_THIS]:24 + Y]
+		lda [D + V_ARGUMENT1 + 2]
+		iny
+		iny
+		sta [[D + V_THIS]:24 + Y]
+		bra DriveReturn
+
+
 ; bool CFatInfoSectorCache::FlushCache(CFatSectorCache* pcCachedSector)
 ; this, the cache (V_ARGUMENT1).
 		.global _CFatInfoSectorCache__FlushCache
@@ -1010,7 +1092,15 @@ _CFatInfoSectorCache__FlushCache:
 		lda [[D + V_ARGUMENT1]:24 + Y]
 		and 0xFF
 		beq FlushCacheClean
-		; mpcDrive->Write(pcCachedSector->muiInfoSector, pvData)
+		ldy CFatSectorCache_muiInfoSector
+		lda [[D + V_ARGUMENT1]:24 + Y]
+		sta [D + V_DATA]
+		iny
+		iny
+		lda [[D + V_ARGUMENT1]:24 + Y]
+		sta [D + V_DATA + 2]
+FlushCacheWrite:
+		; mpcDrive->Write(V_DATA, pvData)
 		ldy VTABLE_WRITE
 		jsr DriveFunction
 		lda [D + V_ARGUMENT1]
@@ -1023,12 +1113,8 @@ _CFatInfoSectorCache__FlushCache:
 		phx
 		pea 0
 		pea 0
-		ldy CFatSectorCache_muiInfoSector + 2
-		lda [[D + V_ARGUMENT1]:24 + Y]
-		pha
-		ldy CFatSectorCache_muiInfoSector
-		lda [[D + V_ARGUMENT1]:24 + Y]
-		pha
+		pei [D + V_DATA + 2]
+		pei [D + V_DATA]
 		pei [D + V_DRIVE + 2]
 		pei [D + V_DRIVE]
 		phk
@@ -1044,6 +1130,25 @@ FlushCacheWritten:
 		tya
 		and 0xFF
 		beq DriveReturn
+		; In a copy of the FAT before the last: the same sector of the next.
+		ldy CFatInfoSectorCache_muiFirstFatSector
+		jsr CompareSector
+		bcc FlushCacheWrote
+		ldy CFatInfoSectorCache_muiLastFatSector
+		jsr CompareSector
+		bcs FlushCacheWrote
+		ldy CFatInfoSectorCache_muiFatSectors
+		lda [D + V_DATA]
+		clc
+		adc [[D + V_THIS]:24 + Y]
+		sta [D + V_DATA]
+		iny
+		iny
+		lda [D + V_DATA + 2]
+		adc [[D + V_THIS]:24 + Y]
+		sta [D + V_DATA + 2]
+		bra FlushCacheWrite
+FlushCacheWrote:
 		sep m
 		lda 0
 		ldy CFatSectorCache_mbDirty

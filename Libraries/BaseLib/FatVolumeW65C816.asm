@@ -1128,6 +1128,17 @@ QueryFirstEntry:
 		lda 0
 		ldy SFatQueryState_auiLongFilename
 		sta [[D + Q_QUERY]:24 + Y]
+		lda [D + QF_DIRECTORY]
+		ora [D + QF_DIRECTORY + 2]
+		beq QueryFirstNotFile
+		ldy RAW_uiAttributes
+		lda [[D + QF_DIRECTORY]:24 + Y]
+		and FAT_ATTR_DIRECTORY
+		bne QueryFirstNotFile
+		; An empty file has no first cluster either.
+		lda FAT_NOT_A_DIRECTORY
+		jmp Leave
+QueryFirstNotFile:
 		ldx QF_DIRECTORY
 		jsr IsRootEntry
 		bne QueryFirstDirectory
@@ -1139,13 +1150,6 @@ QueryFirstEntry:
 		jsr GetMember32
 		bra QueryFirstSector
 QueryFirstDirectory:
-		ldy RAW_uiAttributes
-		lda [[D + QF_DIRECTORY]:24 + Y]
-		and FAT_ATTR_DIRECTORY
-		bne QueryFirstIsDirectory
-		lda FAT_NOT_A_DIRECTORY
-		jmp Leave
-QueryFirstIsDirectory:
 		ldx QF_DIRECTORY
 		jsr EntryFirstCluster
 		jsr FirstSector
@@ -1235,7 +1239,7 @@ QueryNextShort:
 		ldy SFatQueryState_uiSequence
 		jsr SetQueryByte
 QueryNextAttributes:
-		; Each of hidden, system, volume and any long name bit the entry has, the query must ask for.
+		; Each of hidden, system and volume the entry has, the query must ask for.
 		ldx 0
 		lda FAT_ATTR_HIDDEN
 		jsr AttributeAllowed
@@ -1244,9 +1248,6 @@ QueryNextAttributes:
 		jsr AttributeAllowed
 		bcc QueryNextPass
 		lda FAT_ATTR_VOLUME_ID
-		jsr AttributeAllowed
-		bcc QueryNextPass
-		lda FAT_ATTR_LONG_NAME
 		jsr AttributeAllowed
 		bcc QueryNextPass
 		inx
@@ -1766,14 +1767,14 @@ ShiftRight32Done:
 
 
 ; Copies (A) the label's 11 bytes at the pointer in F_POINTER into mszLabel, stripped (mszLabel.Kill(), Init(sz, 0,
-; 10), StripWhitespace()).
+; 11), StripWhitespace()).
 SetLabel:
 		.width (A, X), 16
 		jsr PushLabel
 		jsl _CCharsBase__T_C6CChars_C10CArrayChar__Kill
 		ply
 		ply
-		pea 10
+		pea 11
 		pea 0
 		pei [D + F_POINTER + 2]
 		pei [D + F_POINTER]
@@ -2137,8 +2138,15 @@ _CFatVolume__Mount:
 MountRead:
 		jsr FindBiosParameterBlock
 		bcc MountFound
+		; What was refused may have set it.
+		pha
+		lda FAT_FS_TYPE_UNSPECIFIED
+		ldy CFatVolume_meFileSystem
+		sta [[D + F_THIS]:24 + Y]
+		pla
 		jmp Leave
 MountFound:
+		jsr SetFatCopies
 		jsr InitialiseVolumeLabel
 		cmp FAT_SUCCESS
 		beq MountLabelled
@@ -2182,6 +2190,43 @@ MountLabelled:
 MountMounted:
 		lda FAT_SUCCESS
 		jmp Leave
+
+
+; mcSectorCache.SetFats(muiNoOfReservedSectors, muiFatSize, muiNoOfFatTables): every copy of the FAT is written, unless
+; a FAT32 volume says only one of them is.
+SetFatCopies:
+		.width (A, X), 16
+		ldy CFatVolume_muiNoOfFatTables
+		lda [[D + F_THIS]:24 + Y]
+		and 0xFF
+		sta [D + F_WORK]
+		jsr IsFat32
+		bne SetFatCopiesAll
+		ldy BPB32_uiExtendedFlags
+		jsr BPBWord
+		and FAT32_ONE_FAT_WRITTEN
+		beq SetFatCopiesAll
+		lda 1
+		sta [D + F_WORK]
+SetFatCopiesAll:
+		jsr SectorCache
+		pei [D + F_WORK]
+		ldy CFatVolume_muiFatSize
+		jsr LoadMember32
+		phx
+		pha
+		ldy CFatVolume_muiNoOfReservedSectors
+		jsr LoadMember32
+		phx
+		pha
+		pei [D + F_WORK2 + 2]
+		pei [D + F_WORK2]
+		jsl _CFatInfoSectorCache__SetFats
+		tsc
+		clc
+		adc 14
+		tcs
+		rts
 
 
 ; FindBiosParameterBlock(sMBRSector = F_CACHE): the partitionless volume, else the MBR's partitions in turn.  Carry
@@ -2559,6 +2604,9 @@ _CFatVolume__Unmount:
 		ldy CFatVolume_muiFileSystemInfoSector
 		ldx F_SECTOR
 		jsr GetMember32
+		lda [D + F_SECTOR]
+		ora [D + F_SECTOR + 2]
+		beq UnmountFlush
 		lda [D + F_SECTOR]
 		and [D + F_SECTOR + 2]
 		cmp 0xFFFF
@@ -3084,7 +3132,7 @@ GetEntryLevelFound:
 		pea 1
 		pei [D + Q_QUERY + 2]
 		pei [D + Q_QUERY]
-		pea 0
+		pea FAT_ATTR_ANY_FILE
 		pei [D + GE_CURRENT + 2]
 		pei [D + GE_CURRENT]
 		pei [D + F_THIS + 2]
@@ -3334,7 +3382,7 @@ NextPathItemReturn:
 		rts
 
 
-; EFatCode CFatVolume::SeekByClusterCount(uint32 uiClusterIndex, uint16 uiClusterCount, uint32* puiNewClusterIndex)
+; EFatCode CFatVolume::SeekByClusterCount(uint32 uiClusterIndex, uint32 uiClusterCount, uint32* puiNewClusterIndex)
 		.global _CFatVolume__SeekByClusterCount
 _CFatVolume__SeekByClusterCount:
 		.width (A, X), 16
@@ -3344,6 +3392,7 @@ _CFatVolume__SeekByClusterCount:
 		lda [D + F_ARGUMENT + 2]
 		sta [D + F_CLUSTER + 2]
 		lda [D + F_ARGUMENT + 4]
+		ora [D + F_ARGUMENT + 6]
 		beq SeekDone
 SeekNext:
 		lda [D + F_CLUSTER + 2]
@@ -3366,13 +3415,17 @@ SeekRead:
 		jmp Leave
 SeekCount:
 		lda [D + F_ARGUMENT + 4]
+		bne SeekCountLow
+		dec [D + F_ARGUMENT + 6]
+SeekCountLow:
 		dec A
 		sta [D + F_ARGUMENT + 4]
+		ora [D + F_ARGUMENT + 6]
 		bne SeekNext
 SeekDone:
 		lda [D + F_CLUSTER]
 		ldx [D + F_CLUSTER + 2]
-		ldy F_ARGUMENT + 6
+		ldy F_ARGUMENT + 8
 		jsr StoreThrough
 		lda FAT_SUCCESS
 		jmp Leave
@@ -3390,7 +3443,7 @@ SeekDone:
 		.global _CFatVolume__GetPageSize.ax, _CFatVolume__FatIsEOFEntry.ax, _CFatVolume__GetEndOfClusterMarker.ax, _CFatVolume__GetBadClusterMarker.ax, _CFatVolume__GetClusterEntryMask.ax, _CFatVolume__GetEntryCluster.ax
 		.global _CFatVolume__CalculateFirstSectorOfCluster.ax, _CFatVolume__CalculateFATIndexAndOffset.ax, _CFatVolume__ReadSector.axssssy, _CFatVolume__ReadFatEntry.ax
 		.global _CFatVolume__GetNextClusterEntry.ax, _CFatVolume__Flush.ax, _CFatVolume__Mount.ax, _CFatVolume__Unmount.ax
-		.global _CFatVolume__FillDirectoryEntryFromRawEntry.ax, _CFatVolume__FindFirstFATEntry.axssy, _CFatVolume__FindNextFATEntry.ax, _CFatVolume__GetFileEntry.ax, _CFatVolume__SeekByClusterCount.axssy
+		.global _CFatVolume__FillDirectoryEntryFromRawEntry.ax, _CFatVolume__FindFirstFATEntry.axssy, _CFatVolume__FindNextFATEntry.ax, _CFatVolume__GetFileEntry.ax, _CFatVolume__SeekByClusterCount.ax
 
 _CFatVolume__GetID.ax:
 		.width (A, X), 16
@@ -3576,11 +3629,10 @@ _CFatVolume__GetFileEntry.ax:
 		ldy _CFatVolume__GetFileEntry & 0xFFFF
 		brl RegisterEntry_ax_4
 
-_CFatVolume__SeekByClusterCount.axssy:
+_CFatVolume__SeekByClusterCount.ax:
 		.width (A, X), 16
-		phy
 		ldy _CFatVolume__SeekByClusterCount & 0xFFFF
-		brl RegisterEntry_axssy_4
+		brl RegisterEntry_ax_6
 
 
 RegisterEntry_ax_0:
@@ -3787,35 +3839,3 @@ RegisterEntry_axssy_6_Return:
 		tcs
 		tya
 		rtl
-
-RegisterEntry_axssy_4:
-		.width (A, X), 16
-		pha
-		lda [S + 14]
-		pha
-		lda [S + 14]
-		pha
-		lda [S + 7]
-		pha
-		lda [S + 16]
-		pha
-		lda [S + 16]
-		pha
-		phx
-		lda [S + 13]
-		pha
-		phk
-		per RegisterEntry_axssy_4_Return - 1
-		dey
-		phy
-		rts
-RegisterEntry_axssy_4_Return:
-		.width (A, X), 16
-		tay
-		tsc
-		clc
-		adc 18
-		tcs
-		tya
-		rtl
-

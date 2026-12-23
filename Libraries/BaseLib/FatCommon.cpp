@@ -9,6 +9,7 @@ char gszFatSuccess[] = "SUCCESS";
 
 char gszFatBad[] = "BAD_FAT_CODE";
 
+//In EFatCode's order, from FAT_UNKNOWN_ERROR to FAT_LAST_ERROR_ENUM.
 char gaszFatErrors[][34] = {"UNKNOWN_ERROR" ,
 	"CANNOT_READ_MEDIA",
 	"CANNOT_WRITE_MEDIA",
@@ -39,10 +40,12 @@ char gaszFatErrors[][34] = {"UNKNOWN_ERROR" ,
 	"DIRECTORY_LIMIT_EXCEEDED",
 	"INVALID_PARAMETERS",
 	"FILE_HANDLE_IN_USE",
-	"FILE_BUFFER_NOT_SET",
-	"MISALIGNED_IO",
-	"AWAITING_DATA",
-	"BUFFER_TOO_BIG"};
+	"INVALID_FAT_CACHE",
+	"NO_CACHE_LOCK",
+	"SHORT_NAME_FOUND",
+	"NOT_ALL_CLUSTERS_ALLOCATED",
+	"DIRECTORY_NOT_EMPTY",
+	"FILE_IS_READ_ONLY"};
 
 char gaszFatAttributes[][10] = {"READ_ONLY",
 	"HIDDEN",
@@ -167,7 +170,7 @@ char* FatCodeToString(EFatCode eCode)
 
 	if (eCode >= FAT_UNKNOWN_ERROR && eCode <= FAT_LAST_ERROR_ENUM)
 	{
-		return gaszFatErrors[eCode - 0x20];
+		return gaszFatErrors[eCode - FAT_UNKNOWN_ERROR];
 	}
 
 	return gszFatBad;

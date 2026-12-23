@@ -122,14 +122,14 @@ bool CFatVolume::InitialiseVolumeParametersFromBPB(uint8* puiPartitionsTried, SF
 	{
 		muiID = psBPB->uFatEx.sFat16.uiVolumeID;
 		mszLabel.Kill();
-		mszLabel.Init(psBPB->uFatEx.sFat16.szVolumeLabel, 0, 10);
+		mszLabel.Init(psBPB->uFatEx.sFat16.szVolumeLabel, 0, 11);
 		mszLabel.StripWhitespace();
 	}
 	else if (meFileSystem == FAT_FS_TYPE_FAT32)
 	{
 		muiID = psBPB->uFatEx.sFat32.uiVolumeID;
 		mszLabel.Kill();
-		mszLabel.Init(psBPB->uFatEx.sFat32.szVolumeLabel, 0, 10);
+		mszLabel.Init(psBPB->uFatEx.sFat32.szVolumeLabel, 0, 11);
 		mszLabel.StripWhitespace();
 	}
 
@@ -267,7 +267,7 @@ EFatCode CFatVolume::InitialiseVolumeLabel(void) noexcept
 			if (sQuery.psCurrentEntryRaw->uEntry.sFatRawCommon.uiAttributes == FAT_ATTR_VOLUME_ID)
 			{
 				mszLabel.Kill();
-				mszLabel.Init((char*)sQuery.psCurrentEntryRaw->uEntry.sFatRawCommon.szShortName, 0, 10);
+				mszLabel.Init((char*)sQuery.psCurrentEntryRaw->uEntry.sFatRawCommon.szShortName, 0, 11);
 				mszLabel.StripWhitespace();
 			}
 		}
@@ -287,6 +287,7 @@ EFatCode CFatVolume::Mount(CFileDrive* pcDevice) noexcept
 {
 	SFatCache	sMBRSector;
 	EFatCode	eResult;
+	uint8		uiFatCopies;
 
 	mcSectorCache.Init(pcDevice, 3);
 	mszLabel.Init();
@@ -301,8 +302,17 @@ EFatCode CFatVolume::Mount(CFileDrive* pcDevice) noexcept
 	eResult = FindBiosParameterBlock(sMBRSector);
 	if (eResult != FAT_SUCCESS)
 	{
+		meFileSystem = FAT_FS_TYPE_UNSPECIFIED;		//What was refused may have set it.
 		return eResult;
 	}
+
+	//Every copy of the FAT is written, unless a FAT32 volume says only one of them is.
+	uiFatCopies = muiNoOfFatTables;
+	if ((meFileSystem == FAT_FS_TYPE_FAT32) && (msBPB.uFatEx.sFat32.uiExtendedFlags & FAT32_ONE_FAT_WRITTEN))
+	{
+		uiFatCopies = 1;
+	}
+	mcSectorCache.SetFats(muiNoOfReservedSectors, muiFatSize, uiFatCopies);
 
 	eResult = InitialiseVolumeLabel();
 	RETURN_ON_FAT_FAILURE(eResult);
@@ -336,7 +346,7 @@ EFatCode CFatVolume::Unmount(void) noexcept
 	SFatCache				sBuffer;
 
 	eResult = FAT_SUCCESS;
-	if (meFileSystem == FAT_FS_TYPE_FAT32 && muiFileSystemInfoSector != 0xFFFFFFFF)
+	if ((meFileSystem == FAT_FS_TYPE_FAT32) && (muiFileSystemInfoSector != 0) && (muiFileSystemInfoSector != 0xFFFFFFFF))
 	{
 		sBuffer = ReadSector(muiFileSystemInfoSector);
 		if (sBuffer.IsValid())
@@ -454,6 +464,11 @@ EFatCode CFatVolume::QueryFirstEntry(SFatRawDirectoryEntry* psDirectoryEntry, ui
 
 	psQuery->auiLongFilename[0] = 0;
 
+	if ((psDirectoryEntry != NULL) && !(psDirectoryEntry->uEntry.sFatRawCommon.uiAttributes & FAT_ATTR_DIRECTORY))
+	{
+		return FAT_NOT_A_DIRECTORY;		//An empty file has no first cluster either.
+	}
+
 	if ((psDirectoryEntry == NULL) ||
 		(psDirectoryEntry->uEntry.sFatRawCommon.uiFirstClusterHighWord == 0 && psDirectoryEntry->uEntry.sFatRawCommon.uiFirstClusterLowWord == 0))
 	{
@@ -462,11 +477,6 @@ EFatCode CFatVolume::QueryFirstEntry(SFatRawDirectoryEntry* psDirectoryEntry, ui
 	}
 	else
 	{
-		if (!(psDirectoryEntry->uEntry.sFatRawCommon.uiAttributes & FAT_ATTR_DIRECTORY))
-		{
-			return FAT_NOT_A_DIRECTORY;
-		}
-
 		psQuery->uiCurrentCluster = GetFirstClusterFromFatEntry(psDirectoryEntry, meFileSystem == FAT_FS_TYPE_FAT32);
 
 		uiFirstSector = CalculateFirstSectorOfCluster(psQuery->uiCurrentCluster);
@@ -761,8 +771,7 @@ EFatCode CFatVolume::QueryNextEntry(SFatQueryState* psQuery, bool bBufferLocked,
 			bPass =
 				(!(psQuery->psCurrentEntryRaw->uEntry.sFatRawCommon.uiAttributes & FAT_ATTR_HIDDEN) || (psQuery->uiAttributes & FAT_ATTR_HIDDEN)) &&
 				(!(psQuery->psCurrentEntryRaw->uEntry.sFatRawCommon.uiAttributes & FAT_ATTR_SYSTEM) || (psQuery->uiAttributes & FAT_ATTR_SYSTEM)) &&
-				(!(psQuery->psCurrentEntryRaw->uEntry.sFatRawCommon.uiAttributes & FAT_ATTR_VOLUME_ID) || (psQuery->uiAttributes & FAT_ATTR_VOLUME_ID)) &&
-				(!(psQuery->psCurrentEntryRaw->uEntry.sFatRawCommon.uiAttributes & FAT_ATTR_LONG_NAME) || (psQuery->uiAttributes & FAT_ATTR_LONG_NAME));
+				(!(psQuery->psCurrentEntryRaw->uEntry.sFatRawCommon.uiAttributes & FAT_ATTR_VOLUME_ID) || (psQuery->uiAttributes & FAT_ATTR_VOLUME_ID));
 		}
 	}
 	while (!bPass || psQuery->psCurrentEntryRaw->uEntry.sFatRawCommon.szShortName[0] == FAT_DELETED_ENTRY);
@@ -876,6 +885,10 @@ EFatCode CFatVolume::AllocateClusters(uint32 uiClustersNeeded, uint32 uiCluster,
 	}
 
 	eResult = EraseClusterChainContents(*puiNewClusterInVolume);
+	if (eResult != FAT_SUCCESS)
+	{
+		AbandonClusters(*puiNewClusterInVolume, uiPreviousCluster);
+	}
 	return eResult;
 }
 
@@ -1108,6 +1121,21 @@ void CFatVolume::InitialiseDottyDirectoryEntry(SFatRawDirectoryEntry* psEntries,
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The cluster a directory in psParent has in its ".." entry: psParent's
+// first, or 0 for the root directory, on FAT32 (where it has a cluster) too.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CFatVolume::GetDotDotCluster(SFatRawDirectoryEntry* psParent) noexcept
+{
+	uint32	uiCluster;
+
+	uiCluster = GetEntryCluster(psParent);
+	return (uiCluster == GetRootCluster()) ? 0 : uiCluster;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatVolume::InitializeDirectoryCluster(SFatRawDirectoryEntry* psDirectoryParent, uint32 uiCluster) noexcept
@@ -1131,23 +1159,8 @@ EFatCode CFatVolume::InitializeDirectoryCluster(SFatRawDirectoryEntry* psDirecto
 
 	psEntries++;
 
-	InitialiseDottyDirectoryEntry(psEntries, "..", GetEntryCluster(psDirectoryParent));
-
+	InitialiseDottyDirectoryEntry(psEntries, "..", GetDotDotCluster(psDirectoryParent));
 	DirtySector(sBuffer);
-
-	// when the parent is the root directory the dotdot entry always points to cluster 0, even in FAT32 when the root directory is not actually on
-	// cluster 0 so we need to check if the parent is the root directory and in that case set the 1st cluster to 0.
-	if (meFileSystem == FAT_FS_TYPE_FAT32)
-	{
-		uint32 uiParentCluster;
-
-		uiParentCluster = GetFirstClusterFromFatEntry(psDirectoryParent, true);
-		if (GetRootCluster() == uiParentCluster)
-		{
-			psEntries->uEntry.sFatRawCommon.uiFirstClusterLowWord = 0;
-			psEntries->uEntry.sFatRawCommon.uiFirstClusterHighWord = 0;
-		}
-	}
 
 	uiFirstClusterSector = CalculateFirstSectorOfCluster(uiCluster) + 1;
 	uiLastClusterSector = uiFirstClusterSector + NumSectorsPerCluster() - 2;
@@ -1192,34 +1205,44 @@ EFatCode CFatVolume::InitialiseAllocatedFatCluster(SFatRawDirectoryEntry* psPare
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Past the last cluster: the search for free clusters goes round to cluster 2,
+// once.  Started there, or round already, there are no more.
 //
 //////////////////////////////////////////////////////////////////////////
-EFatCode CFatVolume::WrapAllocate(uint32 uiStartCluster, uint32 uiLastFatEntry, bool* pbWrappedAround, uint32* puiClusterIndex, uint32* puiOffsetInSector, uint32* puiFirstClusterSector) noexcept
+EFatCode CFatVolume::WrapAllocate(uint32 uiStartCluster, bool* pbWrappedAround, uint32* puiClusterIndex, uint32* puiOffsetInSector, uint32* puiFirstClusterSector) noexcept
 {
-	if (uiStartCluster > 2 && !*pbWrappedAround)
+	if ((uiStartCluster <= 2) || *pbWrappedAround)
 	{
-		*puiClusterIndex = 2;
-		*pbWrappedAround = true;
-
-		CalculateFATIndexAndOffset(puiOffsetInSector, *puiClusterIndex, puiFirstClusterSector);
-
-		// break from this loop so that sector gets loaded
-		return FAT_SUCCESS;
-	}
-	else if (*pbWrappedAround && (*puiClusterIndex >= uiStartCluster))
-	{
-		// free any clusters that we've allocated so far
-		if (!FatIsEOFEntry(uiLastFatEntry))
-		{
-			FreeChain(uiLastFatEntry);
-		}
-
 		return FAT_INSUFFICIENT_DISK_SPACE;
 	}
-	else
+
+	*puiClusterIndex = 2;
+	*pbWrappedAround = true;
+	CalculateFATIndexAndOffset(puiOffsetInSector, *puiClusterIndex, puiFirstClusterSector);
+	return FAT_SUCCESS;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Frees the chain of new clusters starting at uiFirstCluster (0 for none), as
+// not all that was wanted could be had, and ends the chain of uiPreviousCluster
+// (a file's last, or the end of chain marker) as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFatVolume::AbandonClusters(uint32 uiFirstCluster, uint32 uiPreviousCluster) noexcept
+{
+	if (uiFirstCluster == 0)
 	{
-		return FAT_UNKNOWN_ERROR;
+		return;
 	}
+
+	if (!FatIsEOFEntry(uiPreviousCluster))
+	{
+		SetClusterEntry(uiPreviousCluster, GetEndOfClusterMarker());
+	}
+	FreeChain(uiFirstCluster);
+	SetNextFreeCluster(uiFirstCluster);
 }
 
 
@@ -1378,9 +1401,10 @@ uint32 CFatVolume::AllocateClusters(SFatRawDirectoryEntry* psParentDirectory, ui
 		{
 			if ((uiCluster > GetNumClusters() + 1))
 			{
-				*peResult = WrapAllocate(uiStartCluster, uiLastClusterIndex, &bWrappedAround, &uiCluster, &uiOffsetInSector, &uiFirstClusterSector);
+				*peResult = WrapAllocate(uiStartCluster, &bWrappedAround, &uiCluster, &uiOffsetInSector, &uiFirstClusterSector);
 				if (*peResult != FAT_SUCCESS)
 				{
+					AbandonClusters(uiFirstEmptyCluster, uiPreviousCluster);
 					return 0;
 				}
 				break;
@@ -1389,6 +1413,7 @@ uint32 CFatVolume::AllocateClusters(SFatRawDirectoryEntry* psParentDirectory, ui
 			*peResult = ReadFatEntry(uiOffsetInSector, uiCluster, uiFirstClusterSector, &uiFatEntry);
 			if (*peResult != FAT_SUCCESS)
 			{
+				AbandonClusters(uiFirstEmptyCluster, uiPreviousCluster);
 				return 0;
 			}
 
@@ -1403,6 +1428,7 @@ uint32 CFatVolume::AllocateClusters(SFatRawDirectoryEntry* psParentDirectory, ui
 				*peResult = WriteAllocatedFatEntry(uiCluster, uiOffsetInSector, uiFirstClusterSector, uiLastClusterIndex, uiLastClusterSector, uiLastEntryOffset);
 				if (*peResult != FAT_SUCCESS)
 				{
+					AbandonClusters(uiFirstEmptyCluster, uiPreviousCluster);
 					return 0;
 				}
 
@@ -1413,6 +1439,7 @@ uint32 CFatVolume::AllocateClusters(SFatRawDirectoryEntry* psParentDirectory, ui
 					*peResult = InitialiseAllocatedFatCluster(psParentDirectory, uiCluster, bEraseCluster);
 					if (*peResult != FAT_SUCCESS)
 					{
+						AbandonClusters(uiFirstEmptyCluster, uiPreviousCluster);
 						return 0;
 					}
 
@@ -1453,7 +1480,7 @@ EFatCode CFatVolume::UpdateDirectoryEntry(SFatDirectoryEntry* psEntry, uint32 ui
 	{
 		psEntry->sRaw.uEntry.sFatRawCommon.uiFirstClusterLowWord = (uint16)uiNewClusterInVolume;
 		psEntry->sRaw.uEntry.sFatRawCommon.uiFirstClusterHighWord = (uint16)(uiNewClusterInVolume >> 16);
-		psEntry->sRaw.uEntry.sFatRawCommon.uiAttributes = FAT_ATTR_ARCHIVE;
+		psEntry->sRaw.uEntry.sFatRawCommon.uiAttributes |= FAT_ATTR_ARCHIVE;
 
 		READ_SECTOR(sBuffer, psEntry->uiSectorAddress);
 
@@ -1577,7 +1604,7 @@ EFatCode CFatVolume::IncreaseFat32ClusterAddress(uint32* puiClusterIndex, uint32
 // other sector is read meanwhile, so its cache stays put).
 //
 //////////////////////////////////////////////////////////////////////////
-EFatCode CFatVolume::SeekFat32ByClusterCount(uint32 uiClusterIndex, uint16 uiClusterCount, uint32* puiNewClusterIndex) noexcept
+EFatCode CFatVolume::SeekFat32ByClusterCount(uint32 uiClusterIndex, uint32 uiClusterCount, uint32* puiNewClusterIndex) noexcept
 {
 	SFatCache	sBuffer;
 	uint8*		puiBuffer;
@@ -1619,7 +1646,7 @@ EFatCode CFatVolume::SeekFat32ByClusterCount(uint32 uiClusterIndex, uint16 uiClu
 //
 //
 //////////////////////////////////////////////////////////////////////////
-EFatCode CFatVolume::SeekByClusterCount(uint32 uiClusterIndex, uint16 uiClusterCount, uint32* puiNewClusterIndex) noexcept
+EFatCode CFatVolume::SeekByClusterCount(uint32 uiClusterIndex, uint32 uiClusterCount, uint32* puiNewClusterIndex) noexcept
 {
 	uint32		uiOffsetInSector;
 	uint32		uiFirstClusterSector;
@@ -2348,7 +2375,7 @@ EFatCode CFatVolume::GenerateUniqueShortNameWithSuffix(SFatRawDirectoryEntry* ps
 	{
 		bIsValidEntry = true;
 		sQuery.Kill(GetSectorCache());
-		eResult = QueryFirstEntry(psParentDirectory, 0, &sQuery, 0);
+		eResult = QueryFirstEntry(psParentDirectory, FAT_ATTR_ANY_FILE, &sQuery, 0);
 		if (eResult != FAT_SUCCESS)
 		{
 			break;
@@ -2904,6 +2931,7 @@ FAT_WRITE_ENTRY EFatCode CFatVolume::CreateFATEntry(SFatRawDirectoryEntry* psPar
 {
 	EFatCode				eResult;
 	int						iLFNEntriesNeeded;
+	bool					bNewCluster;
 
 	eResult = CheckEntryName(szName);
 	RETURN_ON_FAT_FAILURE(eResult);
@@ -2929,15 +2957,19 @@ FAT_WRITE_ENTRY EFatCode CFatVolume::CreateFATEntry(SFatRawDirectoryEntry* psPar
 		iLFNEntriesNeeded = 1;
 	}
 
-	if (IsRootDirectoryCluster(uiEntryCluster) && (uiAttributes & FAT_ATTR_DIRECTORY))
+	bNewCluster = IsRootDirectoryCluster(uiEntryCluster) && (uiAttributes & FAT_ATTR_DIRECTORY);
+	if (bNewCluster)
 	{
 		uiEntryCluster = AllocateDirectoryCluster(psParentDirectory, &eResult);
 		RETURN_ON_FAT_FAILURE(eResult);
 	}
 
 	InitialiseNewEntry(psNewEntry, szName, uiAttributes, uiEntryCluster);
-
 	eResult = WriteFATEntry(psNewEntry, szName, psParentDirectory, iLFNEntriesNeeded);
+	if ((eResult != FAT_SUCCESS) && bNewCluster)
+	{
+		AbandonClusters(uiEntryCluster, GetEndOfClusterMarker());
+	}
 	return eResult;
 }
 
@@ -3038,7 +3070,7 @@ EFatCode CFatVolume::GetFileEntry(const char* szPath, SFatDirectoryEntry* psEntr
 			break;
 		}
 
-		eResult = QueryFirstEntry(psCurrentEntry, 0, &sQuery, true);
+		eResult = QueryFirstEntry(psCurrentEntry, FAT_ATTR_ANY_FILE, &sQuery, true);
 		if (eResult != FAT_SUCCESS)
 		{
 			break;
@@ -3220,6 +3252,10 @@ EFatCode CFatVolume::Delete(const char* szFilename) noexcept
 		{
 			return FAT_NOT_A_FILE;
 		}
+		if (sEntry.uiAttributes & FAT_ATTR_READ_ONLY)
+		{
+			return FAT_FILE_IS_READ_ONLY;
+		}
 
 		uiFirstCluster = GetFirstClusterFromFatEntry(&sEntry.sRaw, meFileSystem == FAT_FS_TYPE_FAT32);
 
@@ -3271,6 +3307,65 @@ void CFatVolume::CopyRawEntry(SFatDirectoryEntry* psOriginalEntry, SFatDirectory
 
 //////////////////////////////////////////////////////////////////////////
 //
+// FAT_INVALID_PATH if the directory szPath names is the one that starts at
+// uiCluster or is below it: a directory can't be moved into itself.  psEntry
+// is looked up in for each part of the path, and left as szPath's own entry.
+//
+//////////////////////////////////////////////////////////////////////////
+EFatCode CFatVolume::CheckPathAvoids(char* szPath, uint32 uiCluster, SFatDirectoryEntry* psEntry) noexcept
+{
+	EFatCode	eResult;
+	size		i;
+	char		c;
+
+	for (i = 0;; i++)
+	{
+		c = szPath[i];
+		if ((c == '\\') || (c == '\0'))
+		{
+			szPath[i] = '\0';
+			eResult = GetFileEntry(szPath, psEntry);
+			szPath[i] = c;
+			RETURN_ON_FAT_FAILURE(eResult);
+
+			if (GetEntryCluster(&psEntry->sRaw) == uiCluster)
+			{
+				return FAT_INVALID_PATH;
+			}
+		}
+		if (c == '\0')
+		{
+			return FAT_SUCCESS;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Makes the directory that starts at uiDirectoryCluster one of the directory
+// that starts at uiParentCluster (0 for the root): its ".." entry, the second.
+//
+//////////////////////////////////////////////////////////////////////////
+EFatCode CFatVolume::SetDotDotCluster(uint32 uiDirectoryCluster, uint32 uiParentCluster) noexcept
+{
+	SFatCache				sBuffer;
+	SFatRawDirectoryEntry*	psDotDot;
+
+	READ_SECTOR(sBuffer, CalculateFirstSectorOfCluster(uiDirectoryCluster));
+	psDotDot = (SFatRawDirectoryEntry*)sBuffer.Get() + 1;
+	if (memcmp(psDotDot->uEntry.sFatRawCommon.szShortName, "..         ", 11) == 0)
+	{
+		psDotDot->uEntry.sFatRawCommon.uiFirstClusterLowWord = (uint16)uiParentCluster;
+		psDotDot->uEntry.sFatRawCommon.uiFirstClusterHighWord = (uint16)(uiParentCluster >> 16);
+		DirtySector(sBuffer);
+	}
+	return FAT_SUCCESS;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatVolume::Rename(const char* szOriginalFilename, const char* szNewFilename) noexcept
@@ -3294,13 +3389,15 @@ EFatCode CFatVolume::Rename(const char* szOriginalFilename, const char* szNewFil
 	ParsePathAndFilename(szOriginalFilename, szOriginalParent, &szOriginalFilenamePart);
 	ParsePathAndFilename(szNewFilename, szNewParent, &szNewFilenamePart);
 
-	GetFileEntry(szNewFilename, &sNewEntry);
+	eResult = GetFileEntry(szNewFilename, &sNewEntry);
+	RETURN_ON_FAT_FAILURE(eResult);
 	if (*sNewEntry.szName != 0)
 	{
 		return FAT_FILENAME_ALREADY_EXISTS;
 	}
 
-	GetFileEntry(szOriginalFilename, &sOriginalEntry);
+	eResult = GetFileEntry(szOriginalFilename, &sOriginalEntry);
+	RETURN_ON_FAT_FAILURE(eResult);
 
 	if (sOriginalEntry.szName[0] != '\0')
 	{
@@ -3312,6 +3409,19 @@ EFatCode CFatVolume::Rename(const char* szOriginalFilename, const char* szNewFil
 
 		eResult = GetFileEntry(szNewParent, &parent);
 		RETURN_ON_FAT_FAILURE(eResult);
+		if (parent.szName[0] == '\0')
+		{
+			return FAT_DIRECTORY_DOES_NOT_EXIST;
+		}
+		if (!(parent.uiAttributes & FAT_ATTR_DIRECTORY))
+		{
+			return FAT_NOT_A_DIRECTORY;
+		}
+		if (sOriginalEntry.uiAttributes & FAT_ATTR_DIRECTORY)
+		{
+			eResult = CheckPathAvoids(szNewParent, uiEntryCluster, &parent);
+			RETURN_ON_FAT_FAILURE(eResult);
+		}
 
 		eResult = CreateFATEntry(&parent.sRaw, szNewFilenamePart, sOriginalEntry.uiAttributes, uiEntryCluster, &sNewEntry);
 		RETURN_ON_FAT_FAILURE(eResult);
@@ -3322,6 +3432,12 @@ EFatCode CFatVolume::Rename(const char* szOriginalFilename, const char* szNewFil
 
 		memcpy(sBuffer.Get() + sNewEntry.uiSectorOffset, &sNewEntry.sRaw, sizeof(sNewEntry.sRaw));
 		DirtySector(sBuffer);
+
+		if (sOriginalEntry.uiAttributes & FAT_ATTR_DIRECTORY)
+		{
+			eResult = SetDotDotCluster(uiEntryCluster, GetDotDotCluster(&parent.sRaw));
+			RETURN_ON_FAT_FAILURE(eResult);
+		}
 
 		eResult = DeleteLongNameEntries(szOriginalParent, sOriginalEntry.uiSectorAddress, sOriginalEntry.uiSectorOffset, uiChecksum);
 		RETURN_ON_FAT_FAILURE(eResult);
@@ -3409,7 +3525,7 @@ EFatCode CFatVolume::RemoveDirectory(const char* szDirectory) noexcept
 
 	sQuery.Init();
 	bEmpty = true;
-	eResult = FindFirstFATEntry(szDirectory, 0, &psChild, &sQuery);
+	eResult = FindFirstFATEntry(szDirectory, FAT_ATTR_ANY_FILE, &psChild, &sQuery);
 	while (eResult == FAT_SUCCESS)
 	{
 		szName = (const char*)psChild->szName;
@@ -3439,7 +3555,7 @@ EFatCode CFatVolume::RemoveDirectory(const char* szDirectory) noexcept
 	{
 		return FAT_CANNOT_READ_MEDIA;
 	}
-	sEntry.sRaw.uEntry.sFatRawCommon.uiAttributes = (uint8)(sEntry.sRaw.uEntry.sFatRawCommon.uiAttributes & ~FAT_ATTR_DIRECTORY);
+	sEntry.sRaw.uEntry.sFatRawCommon.uiAttributes = (uint8)(sEntry.sRaw.uEntry.sFatRawCommon.uiAttributes & ~(FAT_ATTR_DIRECTORY | FAT_ATTR_READ_ONLY));
 	memcpy(sBuffer.Get() + sEntry.uiSectorOffset, &sEntry.sRaw, sizeof(sEntry.sRaw));
 	DirtySector(sBuffer);
 	return Delete(szDirectory);

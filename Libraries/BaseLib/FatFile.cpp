@@ -185,6 +185,10 @@ EFatCode CFatFile::OpenFileByEntry(SFatDirectoryEntry* psEntry, uint8 uiAccessFl
 	{
 		return FAT_NOT_A_FILE;
 	}
+	if ((psEntry->uiAttributes & FAT_ATTR_READ_ONLY) && (uiAccessFlags & FAT_FILE_ACCESS_WRITE))
+	{
+		return FAT_FILE_IS_READ_ONLY;
+	}
 
 	msFile.sDirectoryEntry = *psEntry;
 	msFile.uiFileSize = psEntry->uiSize;
@@ -298,7 +302,11 @@ EFatCode CFatFile::AllocateClusters(uint32 uiBytes) noexcept
 	uiFirstCluster = CalculateFirstCluster();
 
 	eResult = CounterClustersInFile(&uiClustersInFile, &uiPreviousCluster, uiFirstCluster);
-	RETURN_ON_FAT_FAILURE(eResult);
+	if (eResult != FAT_SUCCESS)
+	{
+		msFile.bBusy = false;
+		return eResult;
+	}
 
 	uiClustersNeeded = mpcVolume->BytesToClusters(uiBytes + mpcVolume->GetClusterSize() - 1);
 
@@ -443,7 +451,7 @@ EFatCode CFatFile::Seek(uint32 offset, EFatSeek eSeekMode) noexcept
 	msFile.uiFilePositionCluster = uiStartCluster;
 	if (uiClusterIndex > uiStartIndex)
 	{
-		eResult = mpcVolume->SeekByClusterCount(msFile.uiFilePositionCluster, (uint16)(uiClusterIndex - uiStartIndex), &msFile.uiFilePositionCluster);
+		eResult = mpcVolume->SeekByClusterCount(msFile.uiFilePositionCluster, uiClusterIndex - uiStartIndex, &msFile.uiFilePositionCluster);
 		if (eResult != FAT_SUCCESS)
 		{
 			msFile.bBusy = false;
@@ -813,74 +821,70 @@ FAT_WRITE_ENTRY EFatCode CFatFile::Flush(void) noexcept
 FAT_WRITE_ENTRY EFatCode CFatFile::Truncate(void) noexcept
 {
 	EFatCode	eResult;
-	fatEntry	uiFatEntry;
-	uint32		uiLastCluster;
 
-	if (!(msFile.uiAccessFlags & FAT_FILE_ACCESS_WRITE))
-	{
-		return FAT_FILE_NOT_OPENED_FOR_WRITE_ACCESS;
-	}
+	eResult = ValidateCanWrite();
+	RETURN_ON_FAT_FAILURE(eResult);
 
 	msFile.bBusy = true;
-
 	if (msFile.uiFilePosition > 0)
 	{
-		//The last cluster kept holds the byte before the position (on a cluster boundary the position's cluster goes too).
-		uiLastCluster = msFile.uiFilePositionCluster;
-		if (mpcVolume->OffsetInCluster(msFile.uiFilePosition) == 0)
-		{
-			uiLastCluster = CalculateFirstCluster();
-			if (msFile.uiFilePosition > mpcVolume->GetClusterSize())
-			{
-				eResult = mpcVolume->SeekByClusterCount(uiLastCluster, (uint16)(mpcVolume->BytesToClusters(msFile.uiFilePosition) - 1), &uiLastCluster);
-				if (eResult != FAT_SUCCESS)
-				{
-					return eResult;
-				}
-			}
-			msFile.uiFilePositionCluster = uiLastCluster;
-		}
-
-		eResult = mpcVolume->GetNextClusterEntry(uiLastCluster, &uiFatEntry);
-		if (eResult != FAT_SUCCESS)
-		{
-			return eResult;
-		}
-
-		msFile.uiFileSize = msFile.uiFilePosition;
-
-		if (!mpcVolume->FatIsEOFEntry(uiFatEntry))
-		{
-			eResult = mpcVolume->FreeChain(uiFatEntry);
-			if (eResult != FAT_SUCCESS)
-			{
-				return eResult;
-			}
-
-			uiFatEntry = mpcVolume->GetEndOfClusterMarker();
-			eResult = mpcVolume->SetClusterEntry(uiLastCluster, uiFatEntry);
-			if (eResult != FAT_SUCCESS)
-			{
-				return eResult;
-			}
-		}
+		eResult = TruncateAfterPosition();
 	}
 	else
 	{
+		mcCache.Clear();
 		eResult = mpcVolume->FreeDirectoryEntry(&msFile.sDirectoryEntry);
-		if (eResult != FAT_SUCCESS)
+		if (eResult == FAT_SUCCESS)
 		{
-			return eResult;
+			msFile.uiFileSize = 0;
+			msFile.uiFilePositionCluster = 0;
 		}
+	}
+	msFile.bBusy = false;
+	return eResult;
+}
 
-		msFile.uiFileSize = 0;
-		msFile.uiFilePosition = 0;
-		msFile.uiFilePositionCluster = 0;
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Truncate at a position that isn't the file's start: the clusters after the
+// last one kept are freed.  The cluster cached may be one of them, so what
+// changed in it is written first and it is let go.
+//
+//////////////////////////////////////////////////////////////////////////
+EFatCode CFatFile::TruncateAfterPosition(void) noexcept
+{
+	EFatCode	eResult;
+	fatEntry	uiFatEntry;
+	uint32		uiLastCluster;
+
+	if (!mcCache.Flush())
+	{
+		return FAT_CANNOT_WRITE_MEDIA;
+	}
+	mcCache.Clear();
+
+	//The last cluster kept holds the byte before the position (on a cluster boundary the position's cluster goes too).
+	uiLastCluster = msFile.uiFilePositionCluster;
+	if (mpcVolume->OffsetInCluster(msFile.uiFilePosition) == 0)
+	{
+		eResult = mpcVolume->SeekByClusterCount(CalculateFirstCluster(), mpcVolume->BytesToClusters(msFile.uiFilePosition) - 1, &uiLastCluster);
+		RETURN_ON_FAT_FAILURE(eResult);
+		msFile.uiFilePositionCluster = uiLastCluster;
 	}
 
-	msFile.bBusy = false;
+	eResult = mpcVolume->GetNextClusterEntry(uiLastCluster, &uiFatEntry);
+	RETURN_ON_FAT_FAILURE(eResult);
 
-	return FAT_SUCCESS;
+	msFile.uiFileSize = msFile.uiFilePosition;
+	if (mpcVolume->FatIsEOFEntry(uiFatEntry))
+	{
+		return FAT_SUCCESS;
+	}
+
+	eResult = mpcVolume->FreeChain(uiFatEntry);
+	RETURN_ON_FAT_FAILURE(eResult);
+	return mpcVolume->SetClusterEntry(uiLastCluster, mpcVolume->GetEndOfClusterMarker());
 }
 
 
@@ -903,18 +907,11 @@ EFatCode CFatFile::Close(void) noexcept
 		return FAT_FILE_HANDLE_IN_USE;
 	}
 
+	//Closed whether or not it could be written: its cache is gone.
 	eResult = Flush();
-	if (eResult != FAT_SUCCESS)
-	{
-		mcCache.Kill();
-		return eResult;
-	}
-
-	mcCache.Flush();
-
 	msFile.uiMagic = 0;
 	mcCache.Kill();
-	return FAT_SUCCESS;
+	return eResult;
 }
 #endif // __W65C816_ASSEMBLY__
 

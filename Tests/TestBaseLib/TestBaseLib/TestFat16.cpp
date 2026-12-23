@@ -707,7 +707,7 @@ void TestFat16PrintClusters(void)
 
 	cDrive.mbFailReads = true;
 	sz.Init();
-	AssertFalse(FAT_SUCCESS == PrintFATClusters(&sz, &cVolume, uiClusters - 4, uiClusters));
+	AssertFalse(FAT_SUCCESS == PrintFATClusters(&sz, &cVolume, uiClusters / 2, uiClusters / 2 + 4));
 	sz.Kill();
 	cDrive.mbFailReads = false;
 

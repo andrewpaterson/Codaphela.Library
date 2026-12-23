@@ -51,9 +51,15 @@ protected:
 	CFileDrive*			mpcDrive;
 	uint64				muiCreationStamp;
 
+	//The FAT's copies: a sector of one before the last is written to those after it too.
+	uint32				muiFirstFatSector;
+	uint32				muiFatSectors;
+	uint32				muiLastFatSector;		//The last copy's first sector.
+
 public:
 	void				Init(CFileDrive* pcDrive, uint16 uiMinimumUnlockedCaches) noexcept;
 	bool				Kill(void) noexcept;
+	void				SetFats(uint32 uiFirstSector, uint32 uiSectors, uint8 uiCopies) noexcept;
 	SFatCache			ReadSector(uint32 uiInfoSector) noexcept;
 	void				Lock(SFatCache sSectorCache) noexcept;
 	bool				Unlock(SFatCache sSectorCache) noexcept;

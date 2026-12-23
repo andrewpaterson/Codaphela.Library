@@ -179,40 +179,33 @@ EFatCode PrintFATClusters(CChars* psz, CFatVolume* pcVolume, uint32 uiStartClust
 EFatCode PrintInterestingFATClusters(CChars* psz, CFatVolume* pcVolume)
 {
 	EFatCode	eResult;
-	fatEntry	uiClusterIndex;
-	bool		bAllEntriesSame;
+	uint32		uiClusterIndex;
+	uint32		uiFirstCluster;
+	uint32		uiEndCluster;
 	uint32		uiOffsetInSector;
 	uint32		uiSector;
 	uint32		uiPreviousSector;
-	uint32		uiFirstCluster;
-	bool		bFirst;
+	bool		bAllEntriesSame;
 
-	uiPreviousSector = 0;
+	uiEndCluster = pcVolume->GetNumClusters() + 2;		//Clusters 0 and 1 are the FAT's own entries.
 	uiFirstCluster = 0;
-	bFirst = true;
+	pcVolume->CalculateFATIndexAndOffset(&uiOffsetInSector, 0, &uiPreviousSector);
 
-	for (uiClusterIndex = 0; uiClusterIndex < pcVolume->GetNumClusters(); uiClusterIndex ++)
+	for (uiClusterIndex = 1; uiClusterIndex <= uiEndCluster; uiClusterIndex++)
 	{
 		pcVolume->CalculateFATIndexAndOffset(&uiOffsetInSector, uiClusterIndex, &uiSector);
 
-		if (uiSector != uiPreviousSector)
+		if ((uiSector != uiPreviousSector) || (uiClusterIndex == uiEndCluster))
 		{
-			uiPreviousSector = uiSector;
-			if (!bFirst)
-			{
-				eResult = AllFATClustersEntriesSame(&bAllEntriesSame, pcVolume, uiFirstCluster, uiClusterIndex);
-				RETURN_ON_FAT_FAILURE(eResult);
+			eResult = AllFATClustersEntriesSame(&bAllEntriesSame, pcVolume, uiFirstCluster, uiClusterIndex);
+			RETURN_ON_FAT_FAILURE(eResult);
 
-				if (!bAllEntriesSame)
-				{
-					eResult = PrintFATClusters(psz, pcVolume, uiFirstCluster, uiClusterIndex);
-					RETURN_ON_FAT_FAILURE(eResult);
-				}
-			}
-			else
+			if (!bAllEntriesSame)
 			{
-				bFirst = false;
+				eResult = PrintFATClusters(psz, pcVolume, uiFirstCluster, uiClusterIndex);
+				RETURN_ON_FAT_FAILURE(eResult);
 			}
+			uiPreviousSector = uiSector;
 			uiFirstCluster = uiClusterIndex;
 		}
 	}
@@ -441,11 +434,45 @@ EFatCode PrintRootDirectoryEntries(CChars* psz, CFatVolume* pcVolume, bool bPrin
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A line: the name szName and the number uiValue.
+//
+//////////////////////////////////////////////////////////////////////////
+static void PrintBiosParameter(CChars* psz, const char* szName, uint32 uiValue)
+{
+	psz->Append(szName)->Append(uiValue)->AppendNewLine();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void PrintBiosParameterBlock(CChars* psz, CFatVolume* pcVolume)
 {
+	bool	bFat32;
 
+	bFat32 = (pcVolume->GetFileSystemType() == FAT_FS_TYPE_FAT32);
+
+	psz->Append("File system:          ")->Append(bFat32 ? "FAT32" : "FAT16")->AppendNewLine();
+	psz->Append("Label:                ")->Append(pcVolume->GetLabel())->AppendNewLine();
+	PrintBiosParameter(psz, "ID:                   ", pcVolume->GetID());
+	PrintBiosParameter(psz, "Bytes per sector:     ", pcVolume->GetSectorSize());
+	PrintBiosParameter(psz, "Sectors per cluster:  ", pcVolume->NumSectorsPerCluster());
+	PrintBiosParameter(psz, "Sectors:              ", pcVolume->GetNoOfSectors());
+	PrintBiosParameter(psz, "Clusters:             ", pcVolume->GetNumClusters());
+	PrintBiosParameter(psz, "First FAT's sector:   ", pcVolume->GetNoOfReservedSectors());
+	PrintBiosParameter(psz, "FATs:                 ", pcVolume->GetNoOfFatTables());
+	PrintBiosParameter(psz, "Sectors per FAT:      ", pcVolume->GetFatSize());
+	PrintBiosParameter(psz, "First data sector:    ", pcVolume->GetFirstDataSector());
+	if (bFat32)
+	{
+		PrintBiosParameter(psz, "Root cluster:         ", pcVolume->GetRootCluster());
+		PrintBiosParameter(psz, "Information sector:   ", pcVolume->GetFileSystemInfoSector());
+	}
+	else
+	{
+		PrintBiosParameter(psz, "Root sectors:         ", pcVolume->GetRootDirectorySectors());
+	}
 }
 
 

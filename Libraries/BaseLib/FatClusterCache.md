@@ -125,13 +125,7 @@ flushed and emptied first.  The length is cut to what the cluster has, up to uiM
 covers and the buffer doesn't hold are read from the drive, each run of them in one read; then the bytes are
 copied out of the buffer.
 
-Two faults:
-
-- It doesn't look at whether the drive read the sectors.  After a read that failed it marks them held, copies
-  what the buffer had, and returns true.
-- With uiOffset and uiMaximumOffset both 0, it takes the whole cluster as wanted: it copies a cluster's bytes to
-  puiDestination and takes the cluster size off *puiLength.  [`CFatFile`] never asks for that, as it reads nothing
-  at or past the file's end.
+With no bytes to copy, because *puiLength is 0 or uiOffset is at uiMaximumOffset, it copies nothing and returns true.
 
 - `uiCluster`: the cluster's number, which says whether the buffer already holds it.
 - `uiClusterFirstSector`: the drive's number for the cluster's first sector.
@@ -140,8 +134,9 @@ Two faults:
 - `uiMaximumOffset`: where the file's contents end in this cluster: the cluster size, or less in the file's last
   cluster.
 - Returns: false if uiOffset is past uiMaximumOffset or the cluster's end, if uiMaximumOffset is past the cluster's
-  end, if uiOffset is at uiMaximumOffset on the start of a sector after the first, or if the cluster held before
-  couldn't be written to the drive (its changes are then lost).
+  end, if uiOffset is at uiMaximumOffset on the start of a sector after the first, if the cluster held before couldn't
+  be written to the drive (its changes are then lost), or if the drive couldn't read a sector (*puiLength is then
+  unchanged).
 
 ### [`CFatClusterCache::Write`]
 
@@ -154,13 +149,7 @@ the drive before the copy, each only if the write covers part of it, the buffer 
 the file's old contents (up to the sector of the byte before uiPreviousMaximumOffset).  With
 uiPreviousMaximumOffset 0, sector 0 still counts as old contents and is read.
 
-This is a bug: the index of the write's last sector is kept as 16 bits.  With more than 65,535 sectors still to
-write (32 MB of 512 byte sectors) the index wraps, and when what is left of it is inside the cluster the write is
-taken to end in this cluster: *puiLength is set to 0 with only one cluster's worth, or less, copied.
-[`CFatFile::Write`] then returns success for bytes never written.
-
-*puiLength must not be 0: the last sector's index then wraps the other way and a whole cluster is copied from
-puiSource.  [`CFatFile::Write`] returns before it gets here.
+With *puiLength 0 it copies nothing and returns true.
 
 - `uiCluster`: the cluster's number.
 - `uiClusterFirstSector`: the drive's number for the cluster's first sector.

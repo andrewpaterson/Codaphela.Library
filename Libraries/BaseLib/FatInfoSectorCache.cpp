@@ -78,6 +78,7 @@ void CFatInfoSectorCache::Init(CFileDrive* pcDrive, uint16 uiMinimumUnlockedCach
 	muiMinimumUnlockedCaches = uiMinimumUnlockedCaches;
 	muiCaches = 0;
 	muiCreationStamp = 0;
+	SetFats(0, 0, 0);
 }
 
 
@@ -104,6 +105,25 @@ bool CFatInfoSectorCache::Kill(void) noexcept
 	mllcCachedSectors.Kill();
 
 	return uiLockCount == 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the FAT is: uiCopies of it, of uiSectors each, from uiFirstSector.
+// A changed sector of the first is written to all of them.  With one copy or
+// none (as after Init) a sector is written where it was read.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFatInfoSectorCache::SetFats(uint32 uiFirstSector, uint32 uiSectors, uint8 uiCopies) noexcept
+{
+	muiFirstFatSector = uiFirstSector;
+	muiFatSectors = uiSectors;
+	muiLastFatSector = uiFirstSector;
+	if (uiCopies > 1)
+	{
+		muiLastFatSector += uiSectors * (uiCopies - 1);
+	}
 }
 
 
@@ -251,6 +271,8 @@ CFatSectorCache* CFatInfoSectorCache::InitialiseCache(uint32 uiInfoSector, CFatS
 	bSuccess = mpcDrive->Read(uiInfoSector, pvData);
 	if (!bSuccess)
 	{
+		//Its bytes aren't the sector's: not found by the next read.
+		pcCachedSector->muiInfoSector = NO_SECTOR_CACHED;
 		return NULL;
 	}
 	else
@@ -267,22 +289,30 @@ CFatSectorCache* CFatInfoSectorCache::InitialiseCache(uint32 uiInfoSector, CFatS
 bool CFatInfoSectorCache::FlushCache(CFatSectorCache* pcCachedSector) noexcept
 {
 	void*	pvData;
-	bool	bSuccess;
+	uint32	uiSector;
 
-	if (pcCachedSector->mbDirty)
+	if (!pcCachedSector->mbDirty)
 	{
-		pvData = pcCachedSector->GetCache();
-		bSuccess = mpcDrive->Write(pcCachedSector->muiInfoSector, pvData);
-		if (!bSuccess)
+		return true;
+	}
+
+	pvData = pcCachedSector->GetCache();
+	uiSector = pcCachedSector->muiInfoSector;
+	for (;;)
+	{
+		if (!mpcDrive->Write(uiSector, pvData))
 		{
 			return false;
 		}
-		else
+
+		//The same sector of the FAT's next copy.
+		if ((uiSector < muiFirstFatSector) || (uiSector >= muiLastFatSector))
 		{
-			pcCachedSector->mbDirty = false;
-			return true;
+			break;
 		}
+		uiSector += muiFatSectors;
 	}
+	pcCachedSector->mbDirty = false;
 	return true;
 }
 

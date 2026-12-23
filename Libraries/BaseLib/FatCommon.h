@@ -209,6 +209,8 @@ const char*	FatAttributeToString(uint8 uiAttribute);
 											FAT_ATTR_HIDDEN |	\
 											FAT_ATTR_SYSTEM |	\
 											FAT_ATTR_VOLUME_ID)
+#define FAT_ATTR_ANY_FILE				(FAT_ATTR_HIDDEN | FAT_ATTR_SYSTEM)		//A query for every file and directory.
+#define FAT32_ONE_FAT_WRITTEN			0x80		//In uiExtendedFlags: the FATs aren't kept the same.
 
 // file access flags
 #define FAT_FILE_ACCESS_READ					0x1
@@ -268,7 +270,8 @@ enum EFatCode
 	FAT_SHORT_NAME_FOUND				= 0x20 + 0x21,
 	FAT_NOT_ALL_CLUSTERS_ALLOCATED		= 0x20 + 0x22,
 	FAT_DIRECTORY_NOT_EMPTY				= 0x20 + 0x23,	//CFatVolume::RemoveDirectory.
-	FAT_LAST_ERROR_ENUM					= FAT_SHORT_NAME_FOUND
+	FAT_FILE_IS_READ_ONLY				= 0x20 + 0x24,	//Opened to be written, or deleted.
+	FAT_LAST_ERROR_ENUM					= FAT_FILE_IS_READ_ONLY
 };
 
 

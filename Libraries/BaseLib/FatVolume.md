@@ -60,26 +60,14 @@ CountFreeClusters counts the FAT and makes the count right.
 
 What isn't done, and the faults:
 
-- Only the first FAT is written.  [`FatFormat`] makes two, and the second goes stale with the first change.
-- This is a bug: a file that is read-only, hidden or a system file isn't found by its path, so it can't be opened,
-  deleted or renamed, and RemoveDirectory takes a directory that holds only such files as empty (GetFileEntry).
-- A volume without room loses clusters, or has a file's last cluster freed under it (AllocateClusters).
-- A walk of more than 65,535 clusters along a chain goes wrong (SeekByClusterCount's count is 16 bits).
-- An empty file in the middle of a path is taken as the root directory (GetFileEntry).
-- A directory moved to another parent keeps its old `..`, and Rename has other faults.
-- CreateDirectory reads memory before a path that has no backslash.
 - The volume doesn't know which files are open: Delete and Rename change an open file's entry under it.
-- Unmount writes over sector 0 of the drive on a FAT32 volume that has no information sector, and writes to a
-  drive that isn't a volume after one kind of failed Mount.
-- The label keeps ten of its eleven characters (mszLabel).
 - Where `#!text char` is signed, a name with a byte of 0x80 or more is refused (CheckEntryName).
 - Not there at all: FAT12, exFAT, sectors of more than 512 bytes, Unicode names, the FAT's marks for a clean
   shutdown and a hard error ([`FAT32_CLEAN_SHUTDOWN`] and [`FAT32_HARD_ERROR`] are defined and unused), marking
   bad clusters, and any locking between threads.
 
 Most functions return an [`EFatCode`], [`FAT_SUCCESS`] or what went wrong.  [`FatCodeToString`] names one for
-printing.  This is a bug: it names every code but [`FAT_SUCCESS`] as the code after it, so
-[`FAT_UNKNOWN_ERROR`] prints as "CANNOT_READ_MEDIA", and it has no name for the last two codes.
+printing.
 
 On the W65C816 the reading half is hand-written assembly ([`FatVolumeW65C816.asm`]): Mount, Unmount, Flush,
 GetFileEntry, FindFirstFATEntry, FindNextFATEntry, FillDirectoryEntryFromRawEntry, the functions that read the
@@ -197,8 +185,8 @@ the three.
 
 ### [`CFatVolume::muiNoOfFatTables`]
 
-How many copies of the FAT the volume has.  It is used to find where the root directory and the clusters start;
-only the first copy is read or written.
+How many copies of the FAT the volume has.  It is used to find where the root directory and the clusters start, and
+Mount tells the sector cache of it, which writes a changed sector to every copy.  Only the first copy is read.
 
 ### [`CFatVolume::mszLabel`]
 
@@ -218,15 +206,19 @@ The cache of the FAT's and the directories' sectors.  Mount initialises it and U
 
 ### [`CFatVolume::msBPB`]
 
-A copy of the BIOS parameter block the volume was mounted from.  Only FindBiosParameterBlock uses it.
+A copy of the BIOS parameter block the volume was mounted from.  FindBiosParameterBlock sets it, and Mount reads its
+extended flags.
 
 ### [`CFatVolume::Mount`]
 
 Mounts the volume that is on pcDevice.  It initialises the sector cache and the label, reads the drive's sector 0,
-and finds the volume's boot sector from it (FindBiosParameterBlock), which sets the layout fields.  Then it reads
-the label from the root directory (InitialiseVolumeLabel) and sets what it knows of the free clusters: no cluster
-to start from and all but one free, or on a FAT32 volume what its information sector says
-(InitialiseFat32FileSystemInfo).
+and finds the volume's boot sector from it (FindBiosParameterBlock), which sets the layout fields.  If there is none
+it sets the file system back to unspecified, as what was refused may have set it.
+
+It tells the sector cache where the copies of the FAT are ([`CFatInfoSectorCache::SetFats`]): all of them, or only the
+first if a FAT32 volume's extended flags have [`FAT32_ONE_FAT_WRITTEN`].  Then it reads the label from the root
+directory (InitialiseVolumeLabel) and sets what it knows of the free clusters: no cluster to start from and all but
+one free, or on a FAT32 volume what its information sector says (InitialiseFat32FileSystemInfo).
 
 It doesn't check whether the volume is mounted already: mounting twice without an Unmount loses the first sector
 cache.  Unmount after a Mount that failed too.
@@ -242,17 +234,9 @@ cache.  Unmount after a Mount that failed too.
 Writes what is changed to the drive and frees the volume's memory.  On a FAT32 volume it first writes the next free
 cluster, the count of free clusters and the three signatures into the information sector ([`SFatFileSystemInfo`]).
 Then it calls Flush, kills the label and kills the sector cache.  A sector that can't be read or written doesn't stop
-it: the rest is still done and the memory is always freed.  After a Mount that failed it is meant to write nothing and
-only free, and mostly does: the file system is unspecified, or no information sector is set.
-
-This is a bug: a Mount can fail with both set.  A sector that is a FAT32 boot sector by its numbers but whose FAT
-doesn't start with its media type is refused after the layout fields are set, and Unmount then writes the
-signatures and two numbers that were never set into the sector that boot sector named, on a drive that isn't a
-volume.
-
-This is a bug: a FAT32 volume whose boot sector gives 0 for its information sector has none, but the numbers and
-signatures are written all the same, into the drive's sector 0.  That is the volume's boot sector, or on a
-partitioned drive the sector with the partition table.
+it: the rest is still done and the memory is always freed.  A FAT32 volume whose boot sector gives 0 for its
+information sector has none, and nothing is written for it.  After a Mount that failed it writes nothing and only
+frees, as the file system is unspecified.
 
 - Returns: [`FAT_SUCCESS`]; [`FAT_CANNOT_WRITE_MEDIA`] if a changed sector couldn't be written; otherwise
   [`FAT_CANNOT_READ_MEDIA`] if the information sector couldn't be read; otherwise [`FAT_NO_CACHE_LOCK`] if a sector
@@ -294,19 +278,18 @@ writes a new entry with the new name in the new path's directory (CreateFATEntry
 attributes, dates, first cluster and size into it (CopyRawEntry), then marks the original's long name entries and
 its short name's entry deleted.  The contents don't move: the new entry has the same first cluster.
 
-It has these faults:
+A directory has its `..` entry changed to its new parent's first cluster (SetDotDotCluster).  It can't be moved into
+itself or a directory below it (CheckPathAvoids).
 
-- A directory moved to another parent keeps its old `..` entry, which still names the old parent.
-- This is a bug: it doesn't check that the new path's directory was found.  If it wasn't, the new entry is
-  written from a parent entry that was never filled in.
-- It doesn't know which files are open: an open file keeps writing its size and dates into the original entry's
-  place.
+It doesn't know which files are open: an open file keeps writing its size and dates into the original entry's place.
 
 - `szOriginalFilename`: the path of the file or directory as it is.
 - `szNewFilename`: the path it is to have.  In both, the first backslash can be left out.
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] if either path is empty or longer than [`FAT_MAX_PATH`];
   [`FAT_FILENAME_ALREADY_EXISTS`] if something has the new path;
-  [`FAT_FILE_NOT_FOUND`] if nothing has the original; otherwise what writing the entries returned.
+  [`FAT_FILE_NOT_FOUND`] if nothing has the original; [`FAT_DIRECTORY_DOES_NOT_EXIST`] if the directory to move it to
+  isn't there, and [`FAT_NOT_A_DIRECTORY`] if that is a file; [`FAT_INVALID_PATH`] for a directory moved into itself;
+  otherwise what looking the paths up or writing the entries returned.
 
 ### [`CFatVolume::Delete`]
 
@@ -318,17 +301,15 @@ opened to write copies its entry back over the deleted one when it is flushed or
 path is longer than [`FAT_MAX_PATH`], as one in a directory renamed to a longer name can be, can't be deleted by it.
 
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] for a path that is empty or longer than [`FAT_MAX_PATH`];
-  [`FAT_FILE_NOT_FOUND`]; [`FAT_NOT_A_FILE`] for a directory; otherwise what reading or
+  [`FAT_FILE_NOT_FOUND`]; [`FAT_NOT_A_FILE`] for a directory; [`FAT_FILE_IS_READ_ONLY`]; otherwise what reading or
   writing the FAT and the directory returned.
 
 ### [`CFatVolume::RemoveDirectory`]
 
 Removes the directory szDirectory if it is empty.  It lists the directory, and if it finds nothing but `.` and
 `..` it clears the directory attribute in the directory's entry and calls Delete, which frees its clusters and
-entries as a file's.
-
-This is a bug: the listing passes over read-only, hidden and system entries, so a directory that holds only such
-files is removed, and their clusters stay taken with no entry that names them.
+entries as a file's.  Hidden and system entries count as something in it.  It clears the read-only attribute too, so a
+read-only directory can be removed.
 
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] for a path that is empty or longer than [`FAT_MAX_PATH`];
   [`FAT_DIRECTORY_DOES_NOT_EXIST`]; [`FAT_NOT_A_DIRECTORY`] for a file and for the root;
@@ -350,15 +331,9 @@ uiClusterCount of them.  It then initialises the last cluster taken, and only th
 cluster if psParentDirectory is given (InitializeDirectoryCluster), or by erasing it if bEraseCluster is set.  Past
 the volume's last cluster it goes round to cluster 2, once (WrapAllocate).
 
-On a volume without enough free clusters it goes wrong in these ways:
-
-- This is a bug: if the search started at cluster 2, it returns [`FAT_UNKNOWN_ERROR`] and every cluster it took
-  stays taken, linked after uiPreviousCluster.
-- This is a bug: if it started further on, it returns [`FAT_INSUFFICIENT_DISK_SPACE`] and frees only the last
-  cluster it took.  The others stay linked, in a chain that now ends in a free cluster.
-- This is a bug: if it took no cluster at all, it frees uiPreviousCluster, the file's own last cluster, which the
-  file's chain still leads to.
-- After going round it searches to the volume's end again, not only back to where it started.
+If the volume runs out, or a sector can't be read or written, the clusters it took are freed again and
+uiPreviousCluster ends the chain as it did before (AbandonClusters).  After going round it searches to the volume's
+end again, not only back to where it started.
 
 - `uiClustersNeeded`: how many clusters to take.  The six-argument overload refuses 0, and more than one for a
   directory, with [`FAT_UNKNOWN_ERROR`].
@@ -411,19 +386,12 @@ the query.
 A path that names nothing is not an error: it returns [`FAT_SUCCESS`] with psEntry's name empty and the rest of
 psEntry untouched.  Check the name.
 
-It has two faults:
-
-- This is a bug: its walk passes over read-only, hidden and system entries ([`SFatQueryState::uiAttributes`]), so
-  such a file or directory isn't found.  It can't be opened, deleted or renamed, and a new one can be made with
-  its name.
-- This is a bug: an empty file in the middle of a path, which has no first cluster, is taken as the root
-  directory.  `\EMPTY.TXT\X.TXT` so finds the root's `X.TXT`, and a file or directory made at such a path is made
-  in the root.
+Read-only, hidden and system entries are found as any other is ([`FAT_ATTR_ANY_FILE`]).
 
 - `szPath`: the path; its first backslash can be left out.  Nothing here checks the length of the whole path.
 - `psEntry`: filled in with the entry.
 - Returns: [`FAT_SUCCESS`], found or not; [`FAT_INVALID_FILENAME`] for a part longer than [`FAT_MAX_PATH`] or one
-  FAT doesn't take; [`FAT_NOT_A_DIRECTORY`] if a part before the last is a file with contents; otherwise what
+  FAT doesn't take; [`FAT_NOT_A_DIRECTORY`] if a part before the last is a file; otherwise what
   reading the directory returned.
 
 ### [`CFatVolume::CalculateFirstSectorOfCluster`]
@@ -443,9 +411,6 @@ Reads cluster uiCurrentCluster's entry in the FAT.
 
 Follows a chain uiClusterCount clusters on from cluster uiClusterIndex.  On a FAT32 volume it calls
 SeekFat32ByClusterCount; on FAT16 it reads an entry a step (IncreaseFat16ClusterAddress).
-
-The count is 16 bits.  A caller that has more clusters to go has its count cut, which is what goes wrong in
-[`CFatFile::Seek`] past 65,535 clusters.
 
 - `puiNewClusterIndex`: set to the cluster reached.  With a count of 0 it is uiClusterIndex.
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_CLUSTER`] if the chain leads to a cluster below 2;
@@ -502,8 +467,8 @@ Initialise psQuery before, and kill it after, also when this fails: the walk may
 directory other than the root lists its `.` and `..` entries too.
 
 - `szParentPath`: the directory's path; NULL, an empty path or a lone backslash for the root.
-- `uiAttributes`: which entries to list ([`SFatQueryState::uiAttributes`]).  With 0, read-only, hidden and system
-  entries and the label are left out.
+- `uiAttributes`: which entries to list ([`SFatQueryState::uiAttributes`]).  With 0, hidden and system entries and
+  the label are left out.
 - `ppsDirectoryEntry`: set to point at psQuery's current entry, unless NULL.
 - Returns: [`FAT_SUCCESS`]; [`FAT_DIRECTORY_DOES_NOT_EXIST`]; [`FAT_NOT_A_DIRECTORY`]; otherwise what reading the
   directory returned.
@@ -676,7 +641,7 @@ Returns how many copies of the FAT the volume has.
 
 ### [`CFatVolume::GetLabel`]
 
-Returns the volume's label as text, with the spaces round it taken off: at most its first ten characters
+Returns the volume's label as text, with the spaces round it taken off: at most eleven characters
 (mszLabel).  The text is the volume's and goes with it at Unmount.
 
 ### [`CFatVolume::GetFileDrive`]
@@ -733,12 +698,12 @@ Starts a walk along a directory's entries and moves it to the first entry that t
 the directory's first sector through the sector cache and locks it, records the lock in the query, points the
 query at the sector's first entry, and calls QueryNextEntry for that entry.  It doesn't use bBufferLocked.
 
-- `directory`: the directory's raw entry.  NULL, or an entry with no first cluster, is the root directory; that
-  is how an empty file comes to be read as the root (GetFileEntry).
+- `directory`: the directory's raw entry.  NULL, or a directory's entry with no first cluster, is the root
+  directory.
 - `attributes`: the filter ([`SFatQueryState::uiAttributes`]).
 - `query`: the walk's state, initialised by the caller.
 - Returns: [`FAT_SUCCESS`], with the query at an entry or at the directory's end; [`FAT_NOT_A_DIRECTORY`] if the
-  entry has a cluster and isn't a directory's; [`FAT_CANNOT_READ_MEDIA`]; [`FAT_NO_CACHE_LOCK`] if the query
+  entry isn't a directory's; [`FAT_CANNOT_READ_MEDIA`]; [`FAT_NO_CACHE_LOCK`] if the query
   already holds 32 locked sectors.
 
 ### [`CFatVolume::QueryNextEntry`]
@@ -926,18 +891,20 @@ Decides what the search for free clusters does when it passes the volume's last 
 
 - If the search started past cluster 2 and hasn't gone round yet, it sets the search to cluster 2, notes that it
   went round, and returns [`FAT_SUCCESS`].
-- If it has gone round and is at or past where it started, it frees the chain from uiLastFatEntry on (FreeChain)
-  and returns [`FAT_INSUFFICIENT_DISK_SPACE`].
-- Otherwise, which is a search that started at cluster 2, it returns [`FAT_UNKNOWN_ERROR`] and frees nothing.
-
-uiLastFatEntry is the last cluster the search took, so only that one is freed.  If it took none, it is the cluster
-the new ones were to be linked after, which is then freed though its file still has it.  AllocateClusters lists
-what follows from this.
+- Otherwise there are no more free clusters, and it returns [`FAT_INSUFFICIENT_DISK_SPACE`].  AllocateClusters frees
+  what it took.
 
 - `uiStartCluster`: where the search started.
-- `uiLastFatEntry`: the last cluster linked.
 - `pbWrappedAround`: whether the search has gone round; set when it does.
 - `puiClusterIndex`: the search's cluster; set to 2 when it goes round, with its entry's place in the two after.
+
+### [`CFatVolume::AbandonClusters`]
+
+Frees the chain of clusters that starts at uiFirstCluster (FreeChain), when what they were taken for failed.  It marks
+the cluster they were linked after as the end of its chain, and has the next search start at uiFirstCluster.  With
+uiFirstCluster 0, as when none was taken, it does nothing.
+
+- `uiPreviousCluster`: the file's last cluster before, or the end of chain mark if there was none.
 
 ### [`CFatVolume::InitialiseAllocatedFatCluster`]
 
@@ -955,8 +922,8 @@ Erases the sectors of cluster uiCluster on the drive itself ([`CFileDrive::Erase
 ### [`CFatVolume::InitializeDirectoryCluster`]
 
 Makes cluster uiCluster a new directory's first.  It sets the cluster's first sector to zeros in the sector cache
-and writes two entries there: `.` with the cluster itself, and `..` with the parent's first cluster, or 0 when the
-parent is a FAT32 volume's root.  It erases the cluster's other sectors on the drive.
+and writes two entries there: `.` with the cluster itself, and `..` with the parent's (GetDotDotCluster).  It erases
+the cluster's other sectors on the drive.
 
 - `psDirectoryParent`: the raw entry of the directory the new one is in.
 - Returns: [`FAT_SUCCESS`], [`FAT_CANNOT_READ_MEDIA`] or [`FAT_CANNOT_WRITE_MEDIA`].
@@ -967,6 +934,19 @@ Fills the raw entry psEntries in as a directory's `.` or `..` entry: sz's two ch
 name, the directory attribute, size 0, uiCluster as the first cluster, and the time now as its dates.
 
 - `sz`: `. ` or `..`.
+
+### [`CFatVolume::GetDotDotCluster`]
+
+Returns the cluster that a directory in psParent has in its `..` entry: psParent's first cluster, or 0 when psParent
+is the root directory.  On FAT32 the root has a cluster, and `..` still gives 0 for it.
+
+### [`CFatVolume::SetDotDotCluster`]
+
+Writes uiParentCluster into the `..` entry of the directory that starts at uiDirectoryCluster, for Rename.  A
+directory whose second entry isn't `..` is left as it is.
+
+- `uiParentCluster`: the new parent's first cluster, 0 for the root directory (GetDotDotCluster).
+- Returns: [`FAT_SUCCESS`], or [`FAT_CANNOT_READ_MEDIA`].
 
 ### [`CFatVolume::IsFreeFat`]
 
@@ -1057,13 +1037,12 @@ Changes the short name szShortName, which was made from a long name, until no en
 psParentDirectory has it: it puts a `~` and a number at the end of the name's eight characters
 ([`GenerateShortNameWithSuffix`]) and walks the directory comparing, with the next number each time one matches.
 
-What it does differs from that in three ways:
+What it does differs from that in two ways:
 
 - The numbers it tries are 0, 2, 4 and so on.  After a match it writes the next number, and then at the top of
   its loop the one after over it, before it compares.
 - On a name of fewer than six characters the second number goes after the first, not in its place: `ABCD~0`,
   then `ABCD~0~2`, then `ABCD~0~4`.
-- Its walk passes over read-only, hidden and system entries, so it can give a name one of those has.
 
 - `szShortName`: the 11 bytes of the raw entry's short name, changed in place.
 - Returns: [`FAT_SUCCESS`], or what walking the directory returned.
@@ -1122,8 +1101,8 @@ first.
 ### [`CFatVolume::InitialiseVolumeLabel`]
 
 Reads the volume's label from the root directory when the volume is mounted.  It starts a walk of the root that
-lets the label's entry through, and if the entry the walk stops at has the label attribute alone, takes the first
-ten characters of its short name as the label, in place of the boot sector's.  A label's entry that isn't the
+lets the label's entry through, and if the entry the walk stops at has the label attribute alone, takes its short
+name as the label, in place of the boot sector's.  A label's entry that isn't the
 first the walk stops at isn't found.
 
 - Returns: what starting the walk returned.
@@ -1258,3 +1237,13 @@ Call it before the short name's entry is marked deleted: a listing passes over d
 
 Copies a raw entry's fields from psOriginalEntry to psNewEntry, all but the short name: the attributes, the lower
 case bits, the dates and times, the first cluster and the size.  Rename calls it.
+
+### [`CFatVolume::CheckPathAvoids`]
+
+Checks that no directory along the path szPath is the one that starts at uiCluster, so Rename doesn't move a directory
+into itself, where nothing would lead to it.  It looks up each part of the path in turn (GetFileEntry).
+
+- `szPath`: the path of the directory to move to.  It is cut at each backslash in turn while that part is looked up,
+  and is put back.
+- `psEntry`: used for the entries on the way, and left as szPath's own.
+- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_PATH`] if the directory is on the path; or what looking a part up returned.

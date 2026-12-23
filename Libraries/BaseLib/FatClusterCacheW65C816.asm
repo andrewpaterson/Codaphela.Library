@@ -552,60 +552,33 @@ BeginFail:
 		rts
 
 
-; F_FIRST = the offset's sector, F_LAST = the sector of offset + length - 1 (worked out in 32 bits, then 16).
+; F_LENGTH no more than A.
+ClipLength:
+		.width (A, X), 16
+		ldx [D + F_LENGTH + 2]
+		bne ClipLengthTo
+		cmp [D + F_LENGTH]
+		bcs ClipLengthReturn
+ClipLengthTo:
+		sta [D + F_LENGTH]
+		stz [D + F_LENGTH + 2]
+ClipLengthReturn:
+		rts
+
+
+; F_FIRST = the offset's sector, F_LAST = the sector of offset + length - 1 (the length has been clipped to the
+; cluster, and isn't 0).
 Sectors:
 		.width (A, X), 16
 		lda [D + F_ARGUMENT4]
 		jsr ShiftToSector
 		sta [D + F_FIRST]
-		lda [D + F_LENGTH]
-		sec
-		sbc 1
-		sta [D + F_POINTER]
-		lda [D + F_LENGTH + 2]
-		sbc 0
-		sta [D + F_POINTER + 2]
-		lda [D + F_POINTER]
+		lda [D + F_ARGUMENT4]
 		clc
-		adc [D + F_ARGUMENT4]
-		sta [D + F_POINTER]
-		bcc SectorsShift
-		inc [D + F_POINTER + 2]
-SectorsShift:
-		ldy CFatClusterCache_muiSectorSizeShift
-		lda [[D + F_THIS]:24 + Y]
-		tax
-SectorsShiftNext:
-		dex
-		bmi SectorsShifted
-		lsr [D + F_POINTER + 2]
-		ror [D + F_POINTER]
-		bra SectorsShiftNext
-SectorsShifted:
-		lda [D + F_POINTER]
-		sta [D + F_LAST]
-		rts
-
-
-; F_LAST past the cluster's last sector: it ends at the cluster's end, and the length (F_LENGTH) is what is left of
-; the cluster after the offset.  Carry set if it did.
-ClipToCluster:
-		.width (A, X), 16
-		ldy CFatClusterCache_muiSectorsPerCluster
-		lda [D + F_LAST]
-		cmp [[D + F_THIS]:24 + Y]
-		bcc ClipReturn
-		lda [[D + F_THIS]:24 + Y]
+		adc [D + F_LENGTH]
 		dec A
+		jsr ShiftToSector
 		sta [D + F_LAST]
-		ldy CFatClusterCache_muiClusterSize
-		lda [[D + F_THIS]:24 + Y]
-		sec
-		sbc [D + F_ARGUMENT4]
-		sta [D + F_LENGTH]
-		stz [D + F_LENGTH + 2]
-		sec
-ClipReturn:
 		rts
 
 
@@ -632,24 +605,11 @@ _CFatClusterCache__Read:
 		bcc ReadBegun
 		jmp ReturnFalse
 ReadBegun:
-		; uiOffset + uiLength > uiMaximumOffset: uiLength = uiMaximumOffset - uiOffset.
-		lda [D + F_ARGUMENT4]
-		clc
-		adc [D + F_LENGTH]
-		tax
-		lda [D + F_LENGTH + 2]
-		adc 0
-		bne ReadLimit
-		cpx [D + F_ARGUMENT6]
-		beq ReadLimited
-		bcc ReadLimited
-ReadLimit:
+		; No more than is left before uiMaximumOffset.
 		lda [D + F_ARGUMENT6]
 		sec
 		sbc [D + F_ARGUMENT4]
-		sta [D + F_LENGTH]
-		stz [D + F_LENGTH + 2]
-ReadLimited:
+		jsr ClipLength
 		jsr Sectors
 		lda [D + F_ARGUMENT6]
 		jsr SectorBefore
@@ -657,8 +617,10 @@ ReadLimited:
 		bcs ReadInCluster
 		jmp ReturnFalse
 ReadInCluster:
-		jsr ClipToCluster
-		jsr SubtractLength
+		lda [D + F_LENGTH]
+		bne ReadSome
+		jmp ReturnTrue
+ReadSome:
 
 		; Reads the sectors from the first to the last that aren't cached, a run at a time.
 		lda [D + F_FIRST]
@@ -711,10 +673,15 @@ ReadRunEnded:
 		jsr CallFunction
 ReadRunRead:
 		.width (A, X), 16
+		tay
 		tsc
 		clc
 		adc 20
 		tcs
+		tya
+		and 0xFF
+		bne ReadRunCached
+		jmp ReturnFalse
 		; SetBits(iStart, pbCachedSectors, true, uiNumSectors)
 ReadRunCached:
 		ldx [D + F_START]
@@ -742,6 +709,7 @@ ReadCopy:
 		clc
 		adc 10
 		tcs
+		jsr SubtractLength
 		jmp ReturnTrue
 
 
@@ -754,17 +722,18 @@ _CFatClusterCache__Write:
 		bcc WriteBegun
 		jmp ReturnFalse
 WriteBegun:
-		jsr Sectors
-		jsr ClipToCluster
-		bcc WriteAll
+		; No more than is left of the cluster.
+		ldy CFatClusterCache_muiClusterSize
+		lda [[D + F_THIS]:24 + Y]
+		sec
+		sbc [D + F_ARGUMENT4]
+		jsr ClipLength
+		lda [D + F_LENGTH]
+		bne WriteSome
+		jmp ReturnTrue
+WriteSome:
 		jsr SubtractLength
-		bra WriteClipped
-WriteAll:
-		lda 0
-		sta [[D + F_ARGUMENT5]:24]
-		ldy 2
-		sta [[D + F_ARGUMENT5]:24 + Y]
-WriteClipped:
+		jsr Sectors
 		lda [D + F_ARGUMENT6]
 		jsr SectorBefore
 		sta [D + F_MAXIMUM]

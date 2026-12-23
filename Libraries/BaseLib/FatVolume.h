@@ -59,7 +59,7 @@ public:
 	EFatCode				GetFileEntry(const char* szPath, SFatDirectoryEntry* psEntry) noexcept;
 	uint32					CalculateFirstSectorOfCluster(uint32 uiCluster) noexcept;
 	EFatCode				GetNextClusterEntry(uint32 uiCurrentCluster, fatEntry* puiNextCluster) noexcept;
-	EFatCode				SeekByClusterCount(uint32 uiClusterIndex, uint16 uiClusterCount, uint32* puiNewClusterIndex) noexcept;
+	EFatCode				SeekByClusterCount(uint32 uiClusterIndex, uint32 uiClusterCount, uint32* puiNewClusterIndex) noexcept;
 	bool					FatIsEOFEntry(fatEntry uiFat) noexcept;
 	EFatCode				FreeChain(uint32 uiClusterIndex) noexcept;
 	EFatCode				SetClusterEntry(uint32 uiClusterIndex, fatEntry uiClusterInVolume) noexcept;
@@ -133,7 +133,7 @@ protected:
 
 	EFatCode				IncreaseFat16ClusterAddress(uint32* puiClusterIndex, uint32 uiSector, uint32 uiOffsetInSector) noexcept;
 	EFatCode				IncreaseFat32ClusterAddress(uint32* puiClusterIndex, uint32 uiSector, uint32 uiOffsetInSector) noexcept;
-	EFatCode				SeekFat32ByClusterCount(uint32 uiClusterIndex, uint16 uiClusterCount, uint32* puiNewClusterIndex) noexcept;
+	EFatCode				SeekFat32ByClusterCount(uint32 uiClusterIndex, uint32 uiClusterCount, uint32* puiNewClusterIndex) noexcept;
 
 	EFatCode				ReadFat16Entry(uint32 uiOffsetInSector, uint32 uiSector, fatEntry* puiFatEntry) noexcept;
 	EFatCode				ReadFat32Entry(uint32 uiOffsetInSector, uint32 uiSector, fatEntry* puiFatEntry) noexcept;
@@ -147,9 +147,11 @@ protected:
 	uint32					FindNextPageCluster(uint32 uiPageSize, uint32 uiCluster, uint16 uiStep) noexcept;
 	bool					HasNextFreeCluser(void) const noexcept;
 	uint16					CalculateClusterStepSize(uint32 uiPageSize) noexcept;
-	EFatCode				WrapAllocate(uint32 uiStartCluster, uint32 uiLastFatEntry, bool* pbWrappedAround, uint32* puiClusterIndex, uint32* puiOffsetInSector, uint32* puiFirstClusterSector) noexcept;
+	EFatCode				WrapAllocate(uint32 uiStartCluster, bool* pbWrappedAround, uint32* puiClusterIndex, uint32* puiOffsetInSector, uint32* puiFirstClusterSector) noexcept;
+	void					AbandonClusters(uint32 uiFirstCluster, uint32 uiPreviousCluster) noexcept;
 	EFatCode				InitialiseAllocatedFatCluster(SFatRawDirectoryEntry* psParentDirectory, uint32 uiCluster, bool bZero) noexcept;
 	EFatCode				EraseClusterContents(uint32 uiCluster) noexcept;
+	uint32					GetDotDotCluster(SFatRawDirectoryEntry* psParent) noexcept;
 	EFatCode				InitializeDirectoryCluster(SFatRawDirectoryEntry* psDirectoryParent, uint32 uiCluster) noexcept;
 	void					InitialiseDottyDirectoryEntry(SFatRawDirectoryEntry* psEntries, const char* sz, uint32 uiCluster) noexcept;
 	bool					IsFreeFat(fatEntry uifat) noexcept;
@@ -198,6 +200,8 @@ protected:
 	EFatCode				CreateDirectory(const char* szDirectory, SFatDirectoryEntry* psEntry) noexcept;
 
 	EFatCode				DeleteLongNameEntries(const char* szParentPath, uint32 uiSectorAddress, uint16 uiSectorOffset, uint8 uiChecksum) noexcept;
+	EFatCode				CheckPathAvoids(char* szPath, uint32 uiCluster, SFatDirectoryEntry* psEntry) noexcept;
+	EFatCode				SetDotDotCluster(uint32 uiDirectoryCluster, uint32 uiParentCluster) noexcept;
 	void					CopyRawEntry(SFatDirectoryEntry* psOriginalEntry, SFatDirectoryEntry* psNewEntry) noexcept;
 };
 

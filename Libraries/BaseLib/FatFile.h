@@ -67,6 +67,7 @@ protected:
 	EFatCode		ValidateCanWrite(void) noexcept;
 
 	EFatCode	PotentiallyAllocateClusters(uint32 uiLength) noexcept;
+	EFatCode	TruncateAfterPosition(void) noexcept;
 	EFatCode	CounterClustersInFile(uint32* puiClustersInFile, fatEntry* puiPreviousCluster, fatEntry uiFirstCluster) noexcept;
 
 	EFatCode	CalculateSeekPosition(uint32 uiOffset, EFatSeek eMode, uint32* puiBytePositionInFile) noexcept;

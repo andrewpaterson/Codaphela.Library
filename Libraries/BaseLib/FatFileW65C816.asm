@@ -468,19 +468,6 @@ CacheKill:
 		rts
 
 
-; mcCache.Flush().
-CacheFlush:
-		.width (A, X), 16
-		lda CFatFile_mcCache
-		jsr ThisAddress
-		pei [D + F_ADDRESS + 2]
-		pei [D + F_ADDRESS]
-		jsl _CFatClusterCache__Flush
-		ply
-		ply
-		rts
-
-
 ; EFatCode CFatFile::Open(const char* szFilename, uint8 uiAccessFlags)
 		.global _CFatFile__Open__FPKch
 _CFatFile__Open__FPKch:
@@ -706,9 +693,17 @@ OpenByEntryFlags:
 		sta [D + F_FLAGS]
 		ldy SFatDirectoryEntry_uiAttributes
 		lda [[D + F_POINTER]:24 + Y]
-		and FAT_ATTR_DIRECTORY
-		beq OpenByEntryFile
+		bit FAT_ATTR_DIRECTORY
+		beq OpenByEntryNotDirectory
 		lda FAT_NOT_A_FILE
+		rts
+OpenByEntryNotDirectory:
+		bit FAT_ATTR_READ_ONLY
+		beq OpenByEntryFile
+		lda [D + F_FLAGS]
+		and FAT_FILE_ACCESS_WRITE
+		beq OpenByEntryFile
+		lda FAT_FILE_IS_READ_ONLY
 		rts
 OpenByEntryFile:
 		; msFile.sDirectoryEntry = *psEntry (it may be msFile.sDirectoryEntry: copying it onto itself changes nothing).
@@ -972,18 +967,19 @@ SeekToWalk:
 		sta [D + F_COUNT + 2]
 		ora [D + F_COUNT]
 		beq SeekToEnd
-		; SeekByClusterCount(uiFilePositionCluster, (uint16)uiClusterCount, &msFile.uiFilePositionCluster)
+		; SeekByClusterCount(uiFilePositionCluster, uiClusterCount, &msFile.uiFilePositionCluster)
 		lda SFatFile_uiFilePositionCluster
 		jsr ThisAddress
 		pei [D + F_ADDRESS + 2]
 		pei [D + F_ADDRESS]
+		pei [D + F_COUNT + 2]
 		pei [D + F_COUNT]
 		pei [D + F_FIRST + 2]
 		pei [D + F_FIRST]
 		pei [D + F_VOLUME + 2]
 		pei [D + F_VOLUME]
 		jsl _CFatVolume__SeekByClusterCount
-		ldx 14
+		ldx 16
 		jsr Drop
 		cmp FAT_SUCCESS
 		beq SeekToEnd
@@ -1277,16 +1273,18 @@ CloseNotBusy:
 		jsl _CFatFile__Flush
 		ply
 		ply
-		cmp FAT_SUCCESS
-		bne CloseKill
+		bra CloseForget
 CloseFlushed:
-		jsr CacheFlush
+		lda FAT_SUCCESS
+CloseForget:
+		; Closed whether or not it could be written: its cache is gone.
+		pha
 		sep m
 		lda 0
 		ldy SFatFile_uiMagic
 		sta [[D + F_THIS]:24 + Y]
 		rep m
-		lda FAT_SUCCESS
+		pla
 CloseKill:
 		jsr CacheKill
 		jmp Leave

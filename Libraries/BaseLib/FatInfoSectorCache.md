@@ -51,8 +51,8 @@ for, and an [`SFatCache`] keeps its low 32 bits to check the slot still holds it
 
 ### [`CFatSectorCache::muiInfoSector`]
 
-The number of the sector on the drive that the slot holds.  Init sets it.  The cache treats NO_SECTOR_CACHED as an
-empty slot, but nothing sets it: a new slot is zero-filled and given its sector straight away.
+The number of the sector on the drive that the slot holds.  Init sets it.  It is NO_SECTOR_CACHED in an
+empty slot, which is one whose sector the drive couldn't read.
 
 ### [`CFatSectorCache::muiLocks`]
 
@@ -113,9 +113,11 @@ it, ReadSector finds a slot for it (GetOrCacheSector):
   That is the slot filled first, not the one used least lately: a sector found in the cache often still goes before
   one read once since.
 
-If the drive can't read a sector, ReadSector returns an empty [`SFatCache`], but the slot keeps the sector's number
-with bytes that aren't the sector's.  The next ReadSector of that sector finds the slot and returns those bytes as if
-they had been read.  The W65C816's assembly does the same: it sets the slot's sector before it reads.
+If the drive can't read a sector, ReadSector returns an empty [`SFatCache`] and the slot is marked empty, so the next
+ReadSector of that sector asks the drive again.
+
+**Copies of the FAT.**  A volume usually has two FATs, the second there for when the first is damaged.  The cache is
+told where they are (SetFats), and writes a changed sector of the first to the same place in each of the others.
 
 The W65C816 runs its own assembly of everything but Dump (FatInfoSectorCacheW65C816.asm), which reaches the fields at
 the offsets in FatW65C816.inc.
@@ -149,9 +151,23 @@ The drive the sectors are read from and written to.  Init sets it; the cache doe
 How many sectors the cache has read into slots.  InitialiseCache adds one and stamps the slot with it, so a slot's
 stamp says how long ago its sector was read.
 
+### [`CFatInfoSectorCache::muiFirstFatSector`]
+
+The first sector of the first FAT.  SetFats sets it.
+
+### [`CFatInfoSectorCache::muiFatSectors`]
+
+How many sectors each FAT has, which is how far a sector of one is from the same sector of the next.
+
+### [`CFatInfoSectorCache::muiLastFatSector`]
+
+The first sector of the last FAT.  A sector from muiFirstFatSector up to it has a copy further on.  With one FAT, or
+none, it is muiFirstFatSector and no sector has.
+
 ### [`CFatInfoSectorCache::Init`]
 
-Initialises the cache empty, for pcDrive's sectors, keeping at least uiMinimumUnlockedCaches unlocked slots.
+Initialises the cache empty, for pcDrive's sectors, keeping at least uiMinimumUnlockedCaches unlocked slots.  It is
+told of no FATs, so a sector is written only where it was read.
 
 - `uiMinimumUnlockedCaches`: how many unlocked slots to have before reusing one; it must be at least 1.
 
@@ -160,6 +176,15 @@ Initialises the cache empty, for pcDrive's sectors, keeping at least uiMinimumUn
 Frees every slot.  It doesn't write changed sectors: flush first.
 
 - Returns: false if any slot was still locked, which [`CFatVolume::Unmount`] reports as FAT_NO_CACHE_LOCK.
+
+### [`CFatInfoSectorCache::SetFats`]
+
+Sets where the volume's FATs are, so that a change to the first is written to all of them.  [`CFatVolume::Mount`]
+calls it once it knows.
+
+- `uiFirstSector`: the first sector of the first FAT.
+- `uiSectors`: how many sectors each has.
+- `uiCopies`: how many there are to write.  With 1, or 0, a sector is written only where it was read.
 
 ### [`CFatInfoSectorCache::ReadSector`]
 
@@ -188,8 +213,7 @@ How many slots there are.  Nothing calls it.
 
 ### [`CFatInfoSectorCache::GetNumCachedSectors`]
 
-How many slots hold a sector: those whose sector isn't NO_SECTOR_CACHED, which is every slot, since nothing empties
-one.  Nothing calls it.
+How many slots hold a sector: those whose sector isn't NO_SECTOR_CACHED.  Nothing calls it.
 
 ### [`CFatInfoSectorCache::GetLockedCachedSectors`]
 
@@ -223,7 +247,7 @@ Adds a slot at the end of the list, with room for a sector's bytes, all zeros.
 ### [`CFatInfoSectorCache::GetOrCacheSector`]
 
 Returns the slot holding sector uiInfoSector, giving it one and reading it in if none does.  The slot is chosen as the
-class's section says: an empty slot (there never is one), else a new one while fewer than the minimum are unlocked,
+class's section says: an empty slot if there is one, else a new one while fewer than the minimum are unlocked,
 else the unlocked one read the longest ago, flushed first.
 
 - Returns: the slot; NULL if the old slot couldn't be written or the sector couldn't be read.
@@ -233,13 +257,14 @@ else the unlocked one read the longest ago, flushed first.
 Gives pcCachedSector to sector uiInfoSector: stamps it with the next count, marks it unlocked and unchanged, and reads
 the sector's bytes into it from the drive.
 
-- Returns: the slot; NULL if the drive couldn't read the sector, in which case the slot still claims the sector.
+- Returns: the slot; NULL if the drive couldn't read the sector, with the slot marked empty (NO_SECTOR_CACHED).
 
 ### [`CFatInfoSectorCache::FlushCache`]
 
-Writes pcCachedSector's bytes to the drive if they changed, and marks them unchanged.
+Writes pcCachedSector's bytes to the drive if they changed, and marks them unchanged.  A sector of the first FAT is
+written to the same place in every copy after it (SetFats).
 
-- Returns: false if the drive couldn't write them.
+- Returns: false if the drive couldn't write them to every place, with the slot still marked changed.
 
 ### [`CFatInfoSectorCache::FindCachedSector`]
 

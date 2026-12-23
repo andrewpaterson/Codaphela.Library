@@ -109,31 +109,25 @@ bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiCl
 	}
 
 	uiLength = *puiLength;
-	if (uiOffset + uiLength > uiMaximumOffset)
+	if (uiLength > (uint32)(uiMaximumOffset - uiOffset))
 	{
 		uiLength = uiMaximumOffset - uiOffset;
 	}
 
 	uiFirstSectorIndex = uiOffset >> muiSectorSizeShift;
-	uiLastSectorIndexInclusive = (uiOffset + (uiLength - 1)) >> muiSectorSizeShift;
-
 	uiMaximumSector = LastSectorBefore(uiMaximumOffset);
 
 	if (uiFirstSectorIndex > uiMaximumSector)
 	{
 		return false;
 	}
+	if (uiLength == 0)
+	{
+		return true;
+	}
 
-	if (uiLastSectorIndexInclusive >= muiSectorsPerCluster)
-	{
-		uiLastSectorIndexInclusive = muiSectorsPerCluster - 1;
-		uiLength = muiClusterSize - uiOffset;
-		*puiLength -= uiLength;
-	}
-	else
-	{
-		*puiLength -= uiLength;
-	}
+	//Inside the cluster, as uiMaximumOffset is.
+	uiLastSectorIndexInclusive = (uint16)((uiOffset + uiLength - 1) >> muiSectorSizeShift);
 
 	for (;;)
 	{
@@ -150,7 +144,10 @@ bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiCl
 		}
 
 		uiNumSectors = (uint16)(iEnd - iStart);
-		mpcDrive->Read(msCluster.uiClusterFirstSector + iStart, uiNumSectors, &msCluster.pvCache[iStart << muiSectorSizeShift]);
+		if (!mpcDrive->Read(msCluster.uiClusterFirstSector + iStart, uiNumSectors, &msCluster.pvCache[iStart << muiSectorSizeShift]))
+		{
+			return false;
+		}
 		SetBits(iStart, msCluster.pbCachedSectors, true, uiNumSectors);
 
 		if (iEnd > uiLastSectorIndexInclusive)
@@ -160,6 +157,7 @@ bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiCl
 	}
 
 	memcpy(puiDestination, &msCluster.pvCache[uiOffset], uiLength);
+	*puiLength -= uiLength;
 
 	return true;
 }
@@ -205,19 +203,18 @@ bool CFatClusterCache::Write(uint8* puiSource, uint32 uiCluster, uint32 uiCluste
 	}
 
 	uiLength = *puiLength;
-	uiFirstSectorIndex = uiOffset >> muiSectorSizeShift;
-	uiLastSectorIndexInclusive = (uiOffset + (uiLength - 1)) >> muiSectorSizeShift;
-
-	if (uiLastSectorIndexInclusive >= muiSectorsPerCluster)
+	if (uiLength > (uint32)(muiClusterSize - uiOffset))
 	{
-		uiLastSectorIndexInclusive = muiSectorsPerCluster - 1;
 		uiLength = muiClusterSize - uiOffset;
-		*puiLength -= uiLength;
 	}
-	else
+	if (uiLength == 0)
 	{
-		*puiLength = 0;
+		return true;
 	}
+	*puiLength -= uiLength;
+
+	uiFirstSectorIndex = uiOffset >> muiSectorSizeShift;
+	uiLastSectorIndexInclusive = (uint16)((uiOffset + uiLength - 1) >> muiSectorSizeShift);
 
 	uiPreviousMaximumSector = LastSectorBefore(uiPreviousMaximumOffset);
 

@@ -1,6 +1,6 @@
-Status: in progress 2026-12-23 — stages 1 (security) and 2 (crashes and hangs) finished; stages 3 to 6 being built
-Next: stage 3, FAT: C16, D1 to D8 and D17
-Waiting on the user: Q1, in Questions for the user
+Status: in progress 2026-12-23 — stages 1 (security), 2 (crashes and hangs) and 3 (FAT) finished; stages 4 to 6 being built
+Next: stage 4, the Codabase and files: C1, C2, C15, D9 to D16, F12, F13 and F15
+Waiting on the user: Q1 and Q2, in Questions for the user
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -51,7 +51,9 @@ What could go wrong
 - F3 swaps true and false in ParseBool, so check every caller before touching it.
 - B4 Done.  CTextParser GetIdentifier and GetString wrote to the caller's memory with no size: a Java file with an
   identifier over 4 KB overran the tokeniser's stack [test].  They take a size, and what doesn't fit is an error.
-- C16 and A6 need the same change in C++ and in assembly.
+- C16 Done 2026-12-23.  CFatFile::Close that failed left the file marked open with its cache freed, so a second Close
+  crashed.  It is closed whether or not it could be written, in C++ and in the assembly.  Test:
+  TestFatBugFailingDrive.
 
 Decided (2026-12-23)
 --------------------
@@ -67,6 +69,8 @@ Questions for the user
 
 - Q1 (B1): on the W65C816 the nesting limit can't be 256: its whole stack holds 200 levels and not 256.  Is 64 there
   right?  A program can still give its own.  (Assumed: 64 there, 256 everywhere else.)
+- Q2 (D5): a read-only file on a FAT volume is now found by its path, so it could be written or deleted.  Should both
+  be refused?  (Assumed: yes, with FAT_FILE_IS_READ_ONLY.  It can still be renamed, and a read-only folder removed.)
 
 Already fixed by another session
 --------------------------------
@@ -76,7 +80,7 @@ Already fixed by another session
 - GetFloatLiteral dropping a decimal exponent's sign (21e685025).  Its other two faults remain: F1, F2.
 - CLogger::Init overrunning its buffer with a long name (e63a113a1).
 - A cluster cache that can't be written now fails the file's Close (815d6f205).
-- CFatVolume::Unmount letting go of its caches when it fails (815d6f205).  D7 remains.
+- CFatVolume::Unmount letting go of its caches when it fails (815d6f205).
 - Leaks when a read fails: CFileCompare, CMarkupTextParser::ReadBool, ParseFloat, CIndexedFile, CXMLParser entities,
   arrays (84b14eebf).
 - C13, CFreeList::RemoveDuringIteration returning earlier elements twice (860012f62).
@@ -200,20 +204,28 @@ C. Freed memory, crashes and hangs
 D. Lost or wrong data on disk
 -----------------------------
 
-- D1 FAT: only the first of the two tables is kept up to date [test].  Fix: write both when a table's sector is
-  flushed.
-- D2 FAT: a seek past 65,535 clusters wraps, so a large file writes over its own start [test].  Fix: count clusters in
-  32 bits.
-- D3 FAT: one write of more than 32 MB loses data and reports success [test].  Fix: keep the last sector in 32 bits.
-- D4 FAT: a directory moved to another parent keeps its old .. [test].  Fix: rewrite that entry.
-- D5 FAT: read-only, hidden and system files aren't found, and a folder of them is deleted as empty [test].  Fix: skip
-  only the volume label and long name entries.
-- D6 FAT: a full volume keeps clusters it couldn't use, and Truncate leaves a freed cluster in the cache [test].  Fix:
-  free all it took, and clear the cache.
-- D7 FAT: Unmount writes to sector 0 when the volume has no information sector [test].  Fix: skip it for sector 0 and
-  for a failed mount.
-- D8 FAT: Read ignores a failed drive read, and some errors leave a file marked busy [read].  Fix: return the error,
-  and clear the mark on every path.
+- D1 Done 2026-12-23.  FAT: only the first of the two tables was kept up to date.  CFatInfoSectorCache is told where
+  they are (SetFats) and writes a changed sector to each, unless a FAT32 volume says only one is written.  Test:
+  TestFatBugBothTables.
+- D2 Done 2026-12-23.  FAT: a seek past 65,535 clusters wrapped, so a large file wrote over its own start.  Clusters
+  are counted in 32 bits.  Test: TestFatBugSeekManyClusters.
+- D3 Done 2026-12-23.  FAT: one write of more than 32 MB lost data and reported success.  The length is cut to the
+  cluster before its last sector is found, in Read too, where a length near 4 GB overran the caller's buffer.  Test:
+  TestFatBugWriteManySectors, TestFatBugReadTheRest.
+- D4 Done 2026-12-23.  FAT: a directory moved to another parent kept its old `..`.  Rename changes it, checks that the
+  new parent is there and is a directory, and refuses to move a directory into itself.  Test: TestFatBugMoveDirectory.
+- D5 Done 2026-12-23.  FAT: read-only, hidden and system files weren't found, and a folder of them was deleted as
+  empty.  They are found, and a read-only file is refused for writing and deleting (FAT_FILE_IS_READ_ONLY; Q2).  An
+  empty file in the middle of a path was taken as the root directory; it is refused.  Test: TestFatBugAttributes,
+  TestFatBugNames.
+- D6 Done 2026-12-23.  FAT: a full volume kept clusters it couldn't use, and Truncate left a freed cluster in the
+  cache.  What was taken is given back (AbandonClusters), also the cluster of a directory whose entry had no room, and
+  Truncate writes the cache and empties it.  Test: TestFatBugFullVolume, TestFatBugFullRoot,
+  TestFatBugTruncateCachedCluster.
+- D7 Done 2026-12-23.  FAT: Unmount wrote to sector 0 when the volume had no information sector, and to a drive whose
+  mount had failed.  It does neither.  Test: TestFatBugNoInformationSector.
+- D8 Done 2026-12-23.  FAT: Read ignored a failed drive read, and some errors left a file marked busy.  Both are put
+  right, and a sector that couldn't be read isn't found in the cache by the next read.  Test: TestFatBugFailingDrive.
 - D9 Pack files: adding to an existing pack writes over it [test].  Fix: start after the last file, or refuse to open
   it for adding.
 - D10 Codabase: a key of no bytes loses the tree, and a put of no bytes fails the commit [test].  Fix: refuse both at
@@ -227,8 +239,9 @@ D. Lost or wrong data on disk
 - D15 CChunkFile: wrong position after ReadChunkEnd, and WriteClose with a chunk open makes an unreadable file [test].
   Fix: restore the position, and refuse the close.
 - D16 SFloat4x4 and SDouble4x4 Save and Load: succeed if any one row did [read].  Fix: need all four.
-- D17 FAT printing: PrintBiosParameterBlock is empty [test], and PrintInterestingFATClusters never shows the last
-  sector [read].  Fix: write the one, and print after the loop in the other.
+- D17 Done 2026-12-23.  FAT printing: PrintBiosParameterBlock was empty, and PrintInterestingFATClusters never showed
+  the last sector.  FatCodeToString also named every error as the one after it, and a label lost its eleventh
+  character.  Test: TestFatBugPrinting, TestFatBugNames.
 - D18 Done.  FatFormat on a drive with sectors over 512 bytes wrote what followed its 512-byte buffer to the drive
   [test].  It refuses such a drive, as Mount does.
 

@@ -3,6 +3,8 @@
 #include <time.h>
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/Fat32.h"
+#include "BaseLib/FatClusterCache.h"
+#include "BaseLib/FatDebug.h"
 #include "BaseLib/FatFilenameHelper.h"
 #include "BaseLib/FatTime.h"
 #include "TestLib/Assert.h"
@@ -1189,6 +1191,677 @@ void TestFatLongestNameKept(void)
 }
 
 
+//A test drive whose reads fail while mbFailReads is set, and writes while mbFailWrites is.
+class CFatBugFailingDrive : public CFatTestDrive
+{
+public:
+	bool	mbFailReads;
+	bool	mbFailWrites;
+
+	bool	Read(uint64 uiSector, void* pvData) override
+	{
+		return !mbFailReads && CFatTestDrive::Read(uiSector, pvData);
+	}
+
+	bool	Read(uint64 uiSector, uint32 uiNumSectors, void* pvData) override
+	{
+		return !mbFailReads && CFatTestDrive::Read(uiSector, uiNumSectors, pvData);
+	}
+
+	bool	Write(uint64 uiSector, void* pvData) override
+	{
+		return !mbFailWrites && CFatTestDrive::Write(uiSector, pvData);
+	}
+
+	bool	Write(uint64 uiSector, uint32 uiNumSectors, void* pvData) override
+	{
+		return !mbFailWrites && CFatTestDrive::Write(uiSector, uiNumSectors, pvData);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A FAT16 volume (formatted and mounted) of a little over 4,200 clusters of
+// a sector: few enough to fill.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FatBugSmallVolume(CFatBugFailingDrive* pcDrive, CFatVolume* pcVolume)
+{
+	pcDrive->mbFailReads = false;
+	pcDrive->mbFailWrites = false;
+	pcDrive->Init((uint64)4300);
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Small", 1, pcDrive));
+	AssertInt(FAT_SUCCESS, pcVolume->Mount(pcDrive));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether each of the volume's FATs is the same as the first, on the drive.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool FatBugSameTables(CFatTestDrive* pcDrive, CFatVolume* pcVolume)
+{
+	uint8	auiFirst[512];
+	uint8	auiOther[512];
+	uint32	uiSector;
+	uint32	uiTable;
+
+	AssertTrue(pcVolume->GetNoOfFatTables() > 1);
+	for (uiSector = 0; uiSector < pcVolume->GetFatSize(); uiSector++)
+	{
+		pcDrive->Read(pcVolume->GetNoOfReservedSectors() + uiSector, auiFirst);
+		for (uiTable = 1; uiTable < pcVolume->GetNoOfFatTables(); uiTable++)
+		{
+			pcDrive->Read(pcVolume->GetNoOfReservedSectors() + (uint64)uiTable * pcVolume->GetFatSize() + uiSector, auiOther);
+			if (memcmp(auiFirst, auiOther, 512) != 0)
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Only the first FAT was written: another computer that used the second saw
+// the files' clusters free.  A FAT32 volume that says its FATs aren't kept the
+// same has only the first written.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugBothTables(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	uint8					auiData[3000];
+	uint8					auiBoot[512];
+
+	FatBugFill(auiData, 3000, 20);
+	FatBugSmallVolume(&cDrive, &cVolume);
+	FatBugCreate(&cVolume, "\\First.bin", auiData, 3000);
+	FatBugCreate(&cVolume, "\\Second.bin", auiData, 3000);
+	AssertInt(FAT_SUCCESS, cVolume.Delete("\\First.bin"));
+	AssertInt(FAT_SUCCESS, cVolume.Flush());
+	AssertTrue(FatBugSameTables(&cDrive, &cVolume));
+	FatBugKill(&cDrive, &cVolume);
+
+	FatBugVolume(&cDrive, &cVolume, 1);
+	FatBugCreate(&cVolume, "\\First.bin", auiData, 3000);
+	AssertInt(FAT_SUCCESS, cVolume.Flush());
+	AssertTrue(FatBugSameTables(&cDrive, &cVolume));
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+
+	AssertTrue(cDrive.Read(0, auiBoot));
+	((SFatBIOSParameterBlock*)auiBoot)->uFatEx.sFat32.uiExtendedFlags = 0x80;
+	AssertTrue(cDrive.Write(0, auiBoot));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertTrue(FatBugSameTables(&cDrive, &cVolume));
+	FatBugCreate(&cVolume, "\\Second.bin", auiData, 3000);
+	AssertInt(FAT_SUCCESS, cVolume.Flush());
+	AssertFalse(FatBugSameTables(&cDrive, &cVolume));
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A walk of more than 65,535 clusters was cut to 16 bits: a file that long
+// was written over its own start.  Three clusters in a ring make the walk.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugSeekManyClusters(void)
+{
+	CFatTestDrive	cDrive;
+	CFatVolume		cVolume;
+	uint32			uiCluster;
+	uint32			uiCount;
+
+	FatBugVolume(&cDrive, &cVolume, 1);
+	AssertInt(FAT_SUCCESS, cVolume.SetClusterEntry(5, 6));
+	AssertInt(FAT_SUCCESS, cVolume.SetClusterEntry(6, 7));
+	AssertInt(FAT_SUCCESS, cVolume.SetClusterEntry(7, 5));
+	AssertInt(FAT_SUCCESS, cVolume.SeekByClusterCount(5, 1, &uiCluster));
+	AssertInt((uint32)6, uiCluster);
+	uiCount = 65536 + 1;
+	AssertInt(FAT_SUCCESS, cVolume.SeekByClusterCount(5, uiCount, &uiCluster));
+	AssertInt((uint32)7, uiCluster);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One write of 32MB or more to the cluster cache kept its last sector in 16
+// bits: it took the first sector's bytes only and said it had done them all.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugWriteManySectors(void)
+{
+	CFatTestDrive		cDrive;
+	CFatClusterCache	cCache;
+	uint8				auiData[2048];
+	uint8				auiRead[2048];
+	uint32				uiLength;
+
+	FatBugFill(auiData, 2048, 21);
+	cDrive.Init((uint64)64);
+	cCache.Init(&cDrive, 2048, 512);
+	uiLength = 0x02000000 + 512;
+	AssertTrue(cCache.Write(auiData, 3, 8, 0, &uiLength, 0));
+	AssertInt((uint32)(0x02000000 + 512 - 2048), uiLength);
+	AssertTrue(cCache.Flush());
+	AssertTrue(cDrive.Read(8, 4, auiRead));
+	AssertMemory(auiData, auiRead, 2048);
+
+	uiLength = 0xffffffff;
+	AssertTrue(cCache.Write(&auiData[100], 4, 12, 100, &uiLength, 100));
+	AssertInt((uint32)(0xffffffff - 1948), uiLength);
+	cCache.Kill();
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A read of the most bytes there can be, from past a cluster's start, was
+// taken as a short one and copied 4GB over its caller's memory.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugReadTheRest(void)
+{
+	CFatTestDrive	cDrive;
+	CFatVolume		cVolume;
+	CFatFile		cFile;
+	uint8			auiData[1000];
+	uint8			auiRead[1000];
+	lsize			uiBytesRead;
+
+	FatBugVolume(&cDrive, &cVolume, 1);
+	FatBugFill(auiData, 1000, 19);
+	FatBugCreate(&cVolume, "\\Rest.bin", auiData, 1000);
+
+	memset(auiRead, 0, 1000);
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Rest.bin", FAT_FILE_ACCESS_READ));
+	AssertInt(FAT_SUCCESS, cFile.Seek(100, FAT_SEEK_START));
+	AssertInt(FAT_SUCCESS, cFile.Read(auiRead, MAX_UINT32, &uiBytesRead));
+	AssertLSize(900, uiBytesRead);
+	AssertMemory(&auiData[100], auiRead, 900);
+	AssertInt(0, auiRead[900]);
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cluster the directory szPath's .. names.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint32 FatBugParentCluster(CFatVolume* pcVolume, const char* szPath)
+{
+	SFatDirectoryEntry		sEntry;
+	SFatCache				sBuffer;
+	SFatRawDirectoryEntry*	psDotDot;
+
+	AssertInt(FAT_SUCCESS, pcVolume->GetFileEntry(szPath, &sEntry));
+	sBuffer = pcVolume->ReadSector(pcVolume->CalculateFirstSectorOfCluster(pcVolume->GetEntryCluster(&sEntry.sRaw)));
+	AssertTrue(sBuffer.IsValid());
+	psDotDot = (SFatRawDirectoryEntry*)sBuffer.Get() + 1;
+	AssertInt(0, memcmp(psDotDot->uEntry.sFatRawCommon.szShortName, "..         ", 11));
+	return pcVolume->GetEntryCluster(psDotDot);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A directory moved to another one kept the .. of the one it left, and one
+// could be moved into itself, where nothing could reach it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugMoveDirectory(void)
+{
+	CFatTestDrive		cDrive;
+	CFatVolume			cVolume;
+	SFatDirectoryEntry	sEntry;
+	uint8				auiData[100];
+
+	FatBugVolume(&cDrive, &cVolume, 1);
+	FatBugFill(auiData, 100, 22);
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\First"));
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Second"));
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\First\\Moved"));
+	FatBugCreate(&cVolume, "\\First\\Moved\\File.bin", auiData, 100);
+
+	AssertInt(FAT_SUCCESS, cVolume.Rename("\\First\\Moved", "\\Second\\Moved"));
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Second", &sEntry));
+	AssertInt(cVolume.GetEntryCluster(&sEntry.sRaw), FatBugParentCluster(&cVolume, "\\Second\\Moved"));
+	FatBugCheckFile(&cVolume, "\\Second\\Moved\\File.bin", auiData, 100);
+
+	AssertInt(FAT_SUCCESS, cVolume.Rename("\\Second\\Moved", "\\Moved"));
+	AssertInt((uint32)0, FatBugParentCluster(&cVolume, "\\Moved"));
+	AssertInt(FAT_SUCCESS, cVolume.Rename("\\Moved", "\\First\\Moved"));
+	AssertInt(FAT_SUCCESS, cVolume.Rename("\\First\\Moved", "\\First\\Renamed"));
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\First", &sEntry));
+	AssertInt(cVolume.GetEntryCluster(&sEntry.sRaw), FatBugParentCluster(&cVolume, "\\First\\Renamed"));
+
+	AssertInt(FAT_DIRECTORY_DOES_NOT_EXIST, cVolume.Rename("\\First\\Renamed", "\\Missing\\Renamed"));
+	AssertInt(FAT_NOT_A_DIRECTORY, cVolume.Rename("\\Second", "\\First\\Renamed\\File.bin\\Second"));
+	AssertInt(FAT_INVALID_PATH, cVolume.Rename("\\First", "\\First\\Inside"));
+	AssertInt(FAT_INVALID_PATH, cVolume.Rename("\\First", "\\First\\Renamed\\Inside"));
+	FatBugCheckFile(&cVolume, "\\First\\Renamed\\File.bin", auiData, 100);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Gives the file or directory szPath attributes too.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FatBugAddAttributes(CFatVolume* pcVolume, const char* szPath, uint8 uiAttributes)
+{
+	SFatDirectoryEntry		sEntry;
+	SFatCache				sBuffer;
+	SFatRawDirectoryEntry*	psRaw;
+
+	AssertInt(FAT_SUCCESS, pcVolume->GetFileEntry(szPath, &sEntry));
+	AssertTrue(sEntry.szName[0] != '\0');
+	sBuffer = pcVolume->ReadSector(sEntry.uiSectorAddress);
+	AssertTrue(sBuffer.IsValid());
+	psRaw = (SFatRawDirectoryEntry*)(sBuffer.Get() + sEntry.uiSectorOffset);
+	psRaw->uEntry.sFatRawCommon.uiAttributes |= uiAttributes;
+	pcVolume->DirtySector(sBuffer);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Read-only, hidden and system files weren't found by their paths: they
+// couldn't be opened, another of the same name was made beside them, and a
+// directory of them was removed as empty.  A read-only file is read, and not
+// written or deleted.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugAttributes(void)
+{
+	static const uint8	auiAttributes[] = { FAT_ATTR_READ_ONLY, FAT_ATTR_HIDDEN, FAT_ATTR_SYSTEM };
+	static const char*	aszPaths[] = { "\\Folder\\Read only.bin", "\\Folder\\HIDDEN.BIN", "\\Folder\\System.bin" };
+
+	CFatTestDrive		cDrive;
+	CFatVolume			cVolume;
+	CFatFile			cFile;
+	SFatDirectoryEntry	sEntry;
+	uint8				auiData[600];
+	uint32				uiSize;
+	uint32				uiCount;
+	int					i;
+
+	FatBugVolume(&cDrive, &cVolume, 1);
+	FatBugFill(auiData, 600, 23);
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Folder"));
+	for (i = 0; i < 3; i++)
+	{
+		FatBugCreate(&cVolume, aszPaths[i], auiData, 600);
+		FatBugAddAttributes(&cVolume, aszPaths[i], auiAttributes[i]);
+		FatBugCheckFile(&cVolume, aszPaths[i], auiData, 600);
+		AssertInt(FAT_DIRECTORY_NOT_EMPTY, cVolume.RemoveDirectory("\\Folder"));
+		if (i != 0)
+		{
+			FatBugCreate(&cVolume, aszPaths[i], auiData, 300);
+			FatBugCheckFile(&cVolume, aszPaths[i], auiData, 600);
+			AssertInt(FAT_SUCCESS, cVolume.Delete(aszPaths[i]));
+			AssertInt(FAT_SUCCESS, cVolume.GetFileEntry(aszPaths[i], &sEntry));
+			AssertTrue(sEntry.szName[0] == '\0');
+			AssertInt(FAT_DIRECTORY_NOT_EMPTY, cVolume.RemoveDirectory("\\Folder"));
+		}
+	}
+
+	//Listed: the read-only one, not the hidden.
+	FatBugCreate(&cVolume, aszPaths[1], auiData, 600);
+	FatBugAddAttributes(&cVolume, aszPaths[1], FAT_ATTR_HIDDEN);
+	AssertTrue(FatBugListed(&cVolume, "\\Folder", "Read only.bin", &uiSize, &uiCount));
+	AssertInt((uint32)1, uiCount);
+
+	cFile.Init(&cVolume);
+	AssertInt(FAT_FILE_IS_READ_ONLY, cFile.Open(aszPaths[0], FAT_FILE_ACCESS_WRITE));
+	AssertInt(FAT_INVALID_HANDLE, cFile.Close());
+	AssertInt(FAT_FILE_IS_READ_ONLY, cFile.Open(aszPaths[0], FAT_FILE_ACCESS_CREATE_OR_OVERWRITE));
+	AssertInt(FAT_INVALID_HANDLE, cFile.Close());
+	AssertInt(FAT_FILE_IS_READ_ONLY, cVolume.Delete(aszPaths[0]));
+	FatBugCheckFile(&cVolume, aszPaths[0], auiData, 600);
+	AssertInt(FAT_SUCCESS, cVolume.Rename(aszPaths[0], "\\Moved.bin"));
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Moved.bin", &sEntry));
+	AssertTrue((sEntry.uiAttributes & FAT_ATTR_READ_ONLY) != 0);
+	AssertInt(FAT_SUCCESS, cVolume.Delete(aszPaths[1]));
+	FatBugAddAttributes(&cVolume, "\\Folder", FAT_ATTR_READ_ONLY);
+	AssertInt(FAT_SUCCESS, cVolume.RemoveDirectory("\\Folder"));
+
+	//An empty file keeps its attributes when it is written.
+	FatBugCreate(&cVolume, "\\Empty.bin", NULL, 0);
+	FatBugAddAttributes(&cVolume, "\\Empty.bin", FAT_ATTR_HIDDEN);
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Empty.bin", FAT_FILE_ACCESS_WRITE));
+	AssertInt(FAT_SUCCESS, cFile.Write(auiData, 10));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Empty.bin", &sEntry));
+	AssertTrue((sEntry.uiAttributes & FAT_ATTR_HIDDEN) != 0);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A volume that ran out kept every cluster that the write which failed had
+// taken, or lost the file's own last one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugFullVolume(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	CFatFile				cFile;
+	SFatDirectoryEntry		sEntry;
+	uint8					auiData[1024];
+	uint32					uiFree;
+	uint32					uiNow;
+	uint32					uiPass;
+
+	FatBugFill(auiData, 1024, 24);
+	FatBugSmallVolume(&cDrive, &cVolume);
+	AssertInt(FAT_SUCCESS, cVolume.CountFreeClusters(&uiFree));
+
+	//From cluster 2, then from the cluster after the last taken, with a file that has clusters and one that has none.
+	for (uiPass = 0; uiPass < 3; uiPass++)
+	{
+		cFile.Init(&cVolume);
+		AssertInt(FAT_SUCCESS, cFile.Open("\\Big.bin", FAT_FILE_ACCESS_WRITE | FAT_FILE_ACCESS_CREATE));
+		if (uiPass == 1)
+		{
+			AssertInt(FAT_SUCCESS, cFile.Write(auiData, 1024));
+		}
+		AssertInt(FAT_INSUFFICIENT_DISK_SPACE, cFile.AllocateClusters((uiFree + 1) * 512));
+		AssertFalse(cFile.IsBusy());
+		AssertInt(FAT_SUCCESS, cFile.Close());
+		AssertInt(FAT_SUCCESS, cVolume.CountFreeClusters(&uiNow));
+		AssertInt((uiPass == 0) ? uiFree : uiFree - 2, uiNow);
+	}
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Big.bin", &sEntry));
+	AssertInt((uint32)2, FatBugChainLength(&cVolume, cVolume.GetEntryCluster(&sEntry.sRaw)));
+	FatBugCheckFile(&cVolume, "\\Big.bin", auiData, 1024);
+
+	//All of them can still be had.
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Big.bin", FAT_FILE_ACCESS_WRITE));
+	AssertInt(FAT_SUCCESS, cFile.AllocateClusters(uiFree * 512));
+	AssertInt(FAT_SUCCESS, cVolume.CountFreeClusters(&uiNow));
+	AssertInt((uint32)0, uiNow);
+	AssertInt(FAT_INSUFFICIENT_DISK_SPACE, cVolume.CreateDirectory("\\None"));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	FatBugCheckFile(&cVolume, "\\Big.bin", auiData, 1024);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Truncate left the cluster it freed in the file's cache: closing the file
+// wrote it over whatever file had the cluster by then.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugTruncateCachedCluster(void)
+{
+	CFatTestDrive	cDrive;
+	CFatVolume		cVolume;
+	CFatFile		cFile;
+	uint8			auiData[1024];
+	uint8			auiOther[512];
+
+	FatBugVolume(&cDrive, &cVolume, 1);
+	FatBugFill(auiData, 1024, 25);
+	FatBugFill(auiOther, 512, 26);
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Truncated.bin", FAT_FILE_ACCESS_WRITE | FAT_FILE_ACCESS_CREATE));
+	AssertInt(FAT_SUCCESS, cFile.Write(auiData, 1024));
+	AssertInt(FAT_SUCCESS, cFile.Seek(100, FAT_SEEK_START));
+	AssertInt(FAT_SUCCESS, cFile.Truncate());
+
+	//The cluster freed is the first one free.
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cVolume.Mount(&cDrive);
+	FatBugCreate(&cVolume, "\\Other.bin", auiOther, 512);
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	FatBugCheckFile(&cVolume, "\\Other.bin", auiOther, 512);
+	FatBugCheckFile(&cVolume, "\\Truncated.bin", auiData, 100);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Unmount wrote the free cluster count to sector 0 of a FAT32 volume that has
+// no information sector, and to a drive whose mount had failed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugNoInformationSector(void)
+{
+	CFatTestDrive	cDrive;
+	CFatVolume		cVolume;
+	uint8			auiBoot[512];
+	uint8			auiNow[512];
+	uint8			auiInformation[512];
+
+	FatBugVolume(&cDrive, &cVolume, 1);
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertTrue(cDrive.Read(0, auiBoot));
+	((SFatBIOSParameterBlock*)auiBoot)->uFatEx.sFat32.uiFileSystemInformation = 0;
+	AssertTrue(cDrive.Write(0, auiBoot));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertTrue(cDrive.Read(0, auiNow));
+	AssertMemory(auiBoot, auiNow, 512);
+
+	//Not a volume: its media byte isn't the FAT's.
+	((SFatBIOSParameterBlock*)auiBoot)->uFatEx.sFat32.uiFileSystemInformation = 1;
+	((SFatBIOSParameterBlock*)auiBoot)->uiMediaType ^= 0x55;
+	AssertTrue(cDrive.Write(0, auiBoot));
+	memset(auiInformation, 0x77, 512);
+	AssertTrue(cDrive.Write(1, auiInformation));
+	AssertFalse(FAT_SUCCESS == cVolume.Mount(&cDrive));
+	cVolume.Unmount();
+	AssertTrue(cDrive.Read(1, auiNow));
+	AssertMemory(auiInformation, auiNow, 512);
+	AssertTrue(cDrive.Read(0, auiNow));
+	AssertMemory(auiBoot, auiNow, 512);
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Reads sectors after the volume's own until its sector cache holds none of
+// its FAT or directories.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FatBugForgetSectors(CFatVolume* pcVolume)
+{
+	uint32	i;
+
+	AssertInt(FAT_SUCCESS, pcVolume->Flush());
+	for (i = 0; i < 8; i++)
+	{
+		AssertTrue(pcVolume->ReadSector(pcVolume->GetFirstDataSector() + 1000 + i).IsValid());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A drive that fails: a read that couldn't be done said it had been, a file
+// whose Close failed was still open with its cache freed, and one whose
+// Truncate or AllocateClusters failed was in use for ever.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugFailingDrive(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	CFatFile				cFile;
+	uint8					auiData[1024];
+	uint8					auiRead[1024];
+	lsize					uiBytesRead;
+
+	FatBugFill(auiData, 1024, 27);
+	FatBugSmallVolume(&cDrive, &cVolume);
+	FatBugCreate(&cVolume, "\\File.bin", auiData, 1024);
+
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\File.bin", FAT_FILE_ACCESS_READ));
+	cDrive.mbFailReads = true;
+	uiBytesRead = 7;
+	AssertInt(FAT_CANNOT_READ_MEDIA, cFile.Read(auiRead, 1024, &uiBytesRead));
+	AssertLSize(0, uiBytesRead);
+	AssertInt((uint32)0, cFile.Tell());
+	AssertFalse(cFile.IsBusy());
+	cDrive.mbFailReads = false;
+	AssertInt(FAT_SUCCESS, cFile.Read(auiRead, 1024, &uiBytesRead));
+	AssertLSize(1024, uiBytesRead);
+	AssertMemory(auiData, auiRead, 1024);
+	AssertInt(FAT_SUCCESS, cFile.Close());
+
+	//Truncate has to write the cluster it has cached first.
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\File.bin", FAT_FILE_ACCESS_WRITE));
+	AssertInt(FAT_SUCCESS, cFile.Write(auiData, 10));
+	cDrive.mbFailWrites = true;
+	AssertInt(FAT_CANNOT_WRITE_MEDIA, cFile.Truncate());
+	AssertFalse(cFile.IsBusy());
+
+	AssertInt(FAT_CANNOT_WRITE_MEDIA, cFile.Close());
+	cDrive.mbFailWrites = false;
+	AssertInt(FAT_INVALID_HANDLE, cFile.Read(auiRead, 1, &uiBytesRead));
+	AssertInt(FAT_INVALID_HANDLE, cFile.Write(auiData, 1));
+	AssertInt(FAT_INVALID_HANDLE, cFile.Truncate());
+	AssertInt(FAT_INVALID_HANDLE, cFile.Close());
+	FatBugCheckFile(&cVolume, "\\File.bin", auiData, 1024);
+
+	//The chain can't be read: nothing of it is cached in a volume just mounted but its first sectors.
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertInt(FAT_SUCCESS, cFile.Open("\\File.bin", FAT_FILE_ACCESS_WRITE));
+	FatBugForgetSectors(&cVolume);
+	cDrive.mbFailReads = true;
+	AssertInt(FAT_CANNOT_READ_MEDIA, cFile.AllocateClusters(4096));
+	AssertFalse(cFile.IsBusy());
+	cDrive.mbFailReads = false;
+	AssertInt(FAT_SUCCESS, cFile.AllocateClusters(4096));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Printing a volume: its BIOS parameter block, which printed nothing, and its
+// FAT's last sector, which was left out.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugPrinting(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	CChars					sz;
+	char					szSector[64];
+
+	FatBugSmallVolume(&cDrive, &cVolume);
+	sz.Init("Before");
+	PrintBiosParameterBlock(&sz, &cVolume);
+	AssertTrue(sz.StartsWith("Before"));
+	AssertNotNull(strstr(sz.Text(), "Sectors per cluster:  1\n"));
+	AssertNotNull(strstr(sz.Text(), "Bytes per sector:     512\n"));
+	AssertNotNull(strstr(sz.Text(), "FATs:                 2\n"));
+	sz.Kill();
+
+	AssertInt(FAT_SUCCESS, cVolume.SetClusterEntry(cVolume.GetNumClusters() + 1, cVolume.GetEndOfClusterMarker()));
+	sz.Init();
+	AssertInt(FAT_SUCCESS, PrintInterestingFATClusters(&sz, &cVolume));
+	sprintf(szSector, "Sector (%u)", (unsigned)(cVolume.GetNoOfReservedSectors() + (cVolume.GetNumClusters() + 1) / 256));
+	AssertNotNull(strstr(sz.Text(), szSector));
+	sz.Kill();
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A directory that had no room for its entry in a full root directory kept its
+// own cluster.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugFullRoot(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	SFatCache				sBuffer;
+	uint32					uiFree;
+	uint32					uiNow;
+	uint32					i;
+
+	FatBugSmallVolume(&cDrive, &cVolume);
+	for (i = 0; i < cVolume.GetRootDirectorySectors(); i++)
+	{
+		sBuffer = cVolume.ReadSector(cVolume.GetRootSector() + i);
+		AssertTrue(sBuffer.IsValid());
+		memset(sBuffer.Get(), FAT_ATTR_ARCHIVE, 512);
+		cVolume.DirtySector(sBuffer);
+	}
+	AssertInt(FAT_SUCCESS, cVolume.CountFreeClusters(&uiFree));
+	AssertInt(FAT_ROOT_DIRECTORY_LIMIT_EXCEEDED, cVolume.CreateDirectory("\\NONE"));
+	AssertInt(FAT_SUCCESS, cVolume.CountFreeClusters(&uiNow));
+	AssertInt(uiFree, uiNow);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An empty file in the middle of a path was taken as the root directory, a
+// label lost its eleventh character, and an error was named as the one after
+// it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugNames(void)
+{
+	CFatTestDrive		cDrive;
+	CFatVolume			cVolume;
+	SFatDirectoryEntry	sEntry;
+	uint8				auiData[10];
+
+	cDrive.Init((uint64)4300);
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "ELEVENCHARS", 1, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertString("ELEVENCHARS", cVolume.GetLabel());
+
+	FatBugFill(auiData, 10, 28);
+	FatBugCreate(&cVolume, "\\File.bin", auiData, 10);
+	FatBugCreate(&cVolume, "\\Empty.bin", NULL, 0);
+	AssertInt(FAT_NOT_A_DIRECTORY, cVolume.GetFileEntry("\\Empty.bin\\File.bin", &sEntry));
+	AssertInt(FAT_NOT_A_DIRECTORY, cVolume.CreateDirectory("\\Empty.bin\\Folder"));
+	FatBugKill(&cDrive, &cVolume);
+
+	AssertString("SUCCESS", FatCodeToString(FAT_SUCCESS));
+	AssertString("UNKNOWN_ERROR", FatCodeToString(FAT_UNKNOWN_ERROR));
+	AssertString("INSUFFICIENT_DISK_SPACE", FatCodeToString(FAT_INSUFFICIENT_DISK_SPACE));
+	AssertString("SHORT_NAME_FOUND", FatCodeToString(FAT_SHORT_NAME_FOUND));
+	AssertString("FILE_IS_READ_ONLY", FatCodeToString(FAT_FILE_IS_READ_ONLY));
+	AssertString("BAD_FAT_CODE", FatCodeToString((EFatCode)(FAT_LAST_ERROR_ENUM + 1)));
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1224,5 +1897,32 @@ void TestFat32Bugs(void)
 
 	TestStatistics();
 	TypeConverterKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bugs found on writing BaseLib's pages: few enough clusters to simulate.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatFaults(void)
+{
+	BeginTests();
+
+	TestFatBugBothTables();
+	TestFatBugSeekManyClusters();
+	TestFatBugWriteManySectors();
+	TestFatBugMoveDirectory();
+	TestFatBugAttributes();
+	TestFatBugFullVolume();
+	TestFatBugTruncateCachedCluster();
+	TestFatBugNoInformationSector();
+	TestFatBugFailingDrive();
+	TestFatBugPrinting();
+	TestFatBugReadTheRest();
+	TestFatBugFullRoot();
+	TestFatBugNames();
+
+	TestStatistics();
 }
 

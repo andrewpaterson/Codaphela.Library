@@ -18,7 +18,8 @@ used again ([`CFatVolume::IsFreeDirectoryEntry`]).
 The attribute bits are [`FAT_ATTR_READ_ONLY`], [`FAT_ATTR_HIDDEN`], [`FAT_ATTR_SYSTEM`], [`FAT_ATTR_VOLUME_ID`] (the
 volume's label, in the root directory), [`FAT_ATTR_DIRECTORY`] and [`FAT_ATTR_ARCHIVE`].  The first four together
 are [`FAT_ATTR_LONG_NAME`].  [`FatAttributeToString`] names an attributes byte by one of them, the first it finds
-set, for printing.  Nothing in BaseLib refuses to write or delete a read-only file.
+set, for printing.  A read-only file can't be opened to be written, or deleted ([`FAT_FILE_IS_READ_ONLY`]); it can be
+renamed.
 
 ### [`SFatRawDirectoryEntry::sFatRawCommon`]
 
@@ -346,11 +347,10 @@ A query used on its own is for the volume's own searches.  A caller listing a di
 ### [`SFatQueryState::uiAttributes`]
 
 Which entries the walk stops at.  A hidden entry, a system entry and the volume's label are each passed over unless
-their own bit is set here ([`FAT_ATTR_HIDDEN`], [`FAT_ATTR_SYSTEM`], [`FAT_ATTR_VOLUME_ID`]).  An entry with any of
-those three bits or the read-only bit is also passed over unless at least one of the four is set here, so a filter
-of 0 passes over read-only files as well.  With exactly [`FAT_ATTR_LONG_NAME`], which is all four, the walk stops at
-long name entries too: [`CFatVolume::DeleteLongNameEntries`] finds them that way.  Deleted entries are always passed
-over.
+their own bit is set here ([`FAT_ATTR_HIDDEN`], [`FAT_ATTR_SYSTEM`], [`FAT_ATTR_VOLUME_ID`]).
+[`FAT_ATTR_ANY_FILE`] has the first two, for every file and directory.  With exactly [`FAT_ATTR_LONG_NAME`], the walk
+stops at long name entries too: [`CFatVolume::DeleteLongNameEntries`] finds them that way.  Deleted entries are always
+passed over.
 
 ### [`SFatQueryState::uiCurrentSector`]
 

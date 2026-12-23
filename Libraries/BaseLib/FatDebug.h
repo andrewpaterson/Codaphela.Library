@@ -1,4 +1,5 @@
 #ifndef __FAT_DEBUG_H__
+#define __FAT_DEBUG_H__
 #include "FatCommon.h"
 
 

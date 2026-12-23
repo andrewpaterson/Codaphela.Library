@@ -80,8 +80,7 @@ volume of up to 65,524 clusters ([`FAT16_MAX_CLUSTERS`]) is FAT16, and a bigger 
 
 [`CFatVolume::Unmount`] writes FAT32's free cluster count back, writes every changed sector to the drive and frees the
 cache.  If the drive refuses a sector it still frees everything, and returns what failed.  It is called after a mount
-that failed too, as it frees what the mount made.  It then writes nothing, but for one kind of failed mount: see Not
-done.
+that failed too, as it frees what the mount made.  It then writes nothing.
 
 ### Free clusters
 
@@ -132,11 +131,15 @@ on FAT32, holding the number of the next cluster in the chain or the end mark.  
 
 **Taking clusters** ([`CFatVolume::AllocateClusters`]).  The search starts from the volume's next-free cluster, or
 from cluster 2 if it has none, and goes up the FAT.  Each free entry found is linked on to the chain.  At the end of
-the FAT it goes round to cluster 2 once.  With clusters still wanted after that the volume is full and the call
-fails.  What it does then with the clusters it took is wrong: see Not done.
+the FAT it goes round to cluster 2 once.  With clusters still wanted after that the volume is full: the call gives
+back those it took and returns [`FAT_INSUFFICIENT_DISK_SPACE`].
 
 **What a new cluster holds.**  The clusters taken for a file are erased on the drive, so they read as zeros.  A new
 directory's cluster gets its two own entries, `.` and `..`, and its other sectors are erased.
+
+**Copies of the FAT.**  A volume usually has two FATs.  The first is the one read, and a sector changed in it is
+written to the same place in each of the others when the sector cache writes it.  A FAT32 volume can say in its boot
+sector that its FATs aren't kept the same ([`FAT32_ONE_FAT_WRITTEN`]), and then only the first is written.
 
 **Giving clusters back** ([`CFatVolume::FreeChain`]).  Each entry of the chain is set to zero, and the free count
 goes up by one for each.
@@ -160,7 +163,7 @@ them.  Each carries a checksum of the short name it belongs to.
 - A name in capitals that fits eight and three is written as its short name's entry only.
 - Any other name gets a short name made from it with `~` and a number that no entry of the directory has
   ([`CFatVolume::GenerateUniqueShortNameWithSuffix`]), and its long name entries.  The numbers tried are 0, 2, 4
-  and on, and entries that are read-only, hidden or system aren't compared.
+  and on.
 - The entries go in the first run of free entries long enough.  A directory with no such run gets another cluster.
   A full FAT16 root directory returns [`FAT_ROOT_DIRECTORY_LIMIT_EXCEEDED`], and a directory can't have more than
   65,535 entries.
@@ -186,12 +189,12 @@ is killed afterwards, which unlocks its sectors.
 - [`CFatVolume::CreateDirectory`] makes a directory in one that exists.  It returns
   [`FAT_FILENAME_ALREADY_EXISTS`] for a name that is there.
 - [`CFatVolume::Delete`] frees a file's clusters, marks its long name entries and then its short name's entry as
-  deleted.  A directory is refused ([`FAT_NOT_A_FILE`]).
+  deleted.  A directory is refused ([`FAT_NOT_A_FILE`]), and so is a read-only file ([`FAT_FILE_IS_READ_ONLY`]).
 - [`CFatVolume::RemoveDirectory`] removes a directory that has nothing in it but `.` and `..`
   ([`FAT_DIRECTORY_NOT_EMPTY`] otherwise).  It makes the entry a file's and deletes it as one.
 - [`CFatVolume::Rename`] makes an entry of the new name, copies the old entry's contents into it and deletes the
-  old one.  The new name may be in another directory of the same volume.  A new name that is there already is
-  refused.
+  old one.  The new name may be in another directory of the same volume, and a directory moved so has its `..` entry
+  changed.  A new name that is there already is refused, and so is moving a directory into itself.
 
 **Dates.**  An entry's create, modify and access dates are set from the host's clock, in local time
 ([`FatEncodeDateTime`]).  FAT's dates go from 1980 to 2107: a time before 1980, as a machine with no clock has, is
@@ -337,7 +340,7 @@ append to a [`CChars`].  A Dump one prints the same to the console.
 | [`PrintFatDirectories`] | | The paths of every directory under a directory, each after those inside it. |
 | [`PrintFATClusters`] | | The FAT's entries for a range of clusters, 16 to a line, under a heading for each sector. |
 | [`PrintInterestingFATClusters`] | [`DumpInterestingFATClusters`] | The same for each sector of the FAT whose entries aren't all alike. |
-| [`PrintBiosParameterBlock`] | | Nothing: it isn't written. |
+| [`PrintBiosParameterBlock`] | | The volume's layout, a line a number: its sector and cluster sizes, where its FATs and its data start, and how many there are of each. |
 
 `#!text RecurseFindFatFilenames` and [`RecurseFindFatDirectories`] gather the paths into a [`CArrayChars`], and the
 first can be told how deep to go.  A path they build can be any length, longer than [`FAT_MAX_PATH`] too: renaming a
@@ -364,6 +367,7 @@ TestBaseLib's FAT tests run on a [`CMemoryDrive`] or the tests' own sparse drive
 - TestFat32 formats, mounts, makes directories, and writes, seeks, truncates, renames and deletes files.  TestFat16
   does the FAT16 cases: a volume, FAT12 refused, the end of the fixed root directory.
 - TestFat32Bugs has a test for each bug found, which fails on the code as it was.
+- TestFatFaults, in the same file, has those on small volumes, which the simulated W65C816 runs too.
 - TestFatStress does random operations against a model, on a drive of 65,600 clusters.
 - TestFatFormat, TestFatCache, TestMemoryDrive, TestImageFileDrive and TestFatImageFile test those parts.
 - TestFatBench is a benchmark, not a test.
@@ -372,53 +376,14 @@ HCP65's TestBaseLib65 runs them compiled for the W65C816, the assembly and the c
 
 ## Not done
 
-These are faults.  Each was seen in a test program on a memory drive, in a debug build, unless it says otherwise.
+These are faults:
 
-- **Only the first FAT is written.**  [`FatFormat`] makes two FATs, and taking or freeing a cluster changes the
-  first only.  After a file was written the second still showed the file's clusters free.  Another computer that
-  trusts the second FAT sees a different volume.
-- **A walk of more than 65,535 clusters goes wrong.**  [`CFatFile::Seek`] hands the count to
-  [`CFatVolume::SeekByClusterCount`] as 16 bits.  A seek from the start of a file to its cluster 71,680 landed on
-  cluster 6,144.  Writing does such a seek, so a file written past 65,535 clusters is written over its own start:
-  32 MB with 512 byte clusters, 256 MB with 4 KB ones.
-- **One write of more than 32 MB loses data.**  [`CFatClusterCache::Write`] keeps the write's last sector as 16
-  bits.  A single [`CFatFile::Write`] of 40 MB returned success with the file's size 40 MB, and everything after the
-  first 8 MB was never written.  The same bytes written 1 MB at a time were right.
-- **A directory moved to another parent keeps its old `..`.**  [`CFatVolume::Rename`] doesn't change the moved
-  directory's own entries, so its `..` still names the directory it came from.
-
-- **A file that is read-only, hidden or system isn't found by its path.**  The search for a path's entry passes
-  over entries with those attributes, so such a file can't be opened, deleted or renamed.  A directory holding only
-  such files is removed as empty, and their clusters stay taken.
-- **Unmount can write where there is no information sector.**  On a FAT32 volume whose boot sector gives 0 for the
-  information sector, [`CFatVolume::Unmount`] writes its signatures and free count into the drive's sector 0.  And
-  after a mount that failed on the media byte, with the numbers before it reading as FAT32, Unmount still writes
-  that sector, on a drive that isn't a volume.
-- **A file whose Close failed is still marked open, with its cluster cache freed.**  [`CFatFile::Close`] fails when
-  the drive refuses the file's last bytes.  A second Close, or a read or a write, then uses the freed cache: a second
-  Close crashed in a test.
-- **A full volume keeps what a failed allocation took.**  When [`CFatVolume::AllocateClusters`] runs out, a search
-  that started at cluster 2 returns [`FAT_UNKNOWN_ERROR`] with every cluster it took still taken.  One that started
-  further on returns [`FAT_INSUFFICIENT_DISK_SPACE`] and frees only the last it took, or, having taken none, the
-  file's own last cluster.
-- **[`CFatFile::Truncate`] leaves the cluster cache as it was.**  A later flush writes the cached cluster, which
-  is now free and may be another file's.
 - A volume with 64 KB clusters mounts, and writes to it fail: an offset in a cluster is kept as 16 bits.
-- [`FatCodeToString`] names every error as the one after it.
-- [`CFatVolume::GetLabel`] gives ten of the label's eleven characters.
 - A name with a byte of 0x80 or more is refused where `char` is signed.
-- [`PrintBiosParameterBlock`] has an empty body, so it prints nothing.
-
-Read from the code, not tested:
-
-- [`PrintInterestingFATClusters`] never shows the last sector of the FAT.  It prints a sector when it reaches the
-  next.
-- [`CFatClusterCache::Read`] doesn't look at whether the drive read its sectors, so a read that failed returns what
-  the buffer held.
-- [`CFatFile::Truncate`] and [`CFatFile::AllocateClusters`] mark the file busy and leave it so on some of their
-  errors.  Every later call on that file returns [`FAT_FILE_HANDLE_IN_USE`].
+- A FAT32 volume that says only one of its FATs is written can say which, and it is taken to be the first whichever it
+  is.  This was read from the code, not tested.
 - [`CFatVolume::Delete`] and [`CFatVolume::Rename`] don't know which files are open, so nothing stops a file being
-  deleted while it is open.
+  deleted while it is open.  This was read from the code, not tested.
 
 And what isn't there:
 
