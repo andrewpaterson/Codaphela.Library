@@ -53,6 +53,7 @@ bool CIndexTreeWriter::Write(CIndexTreeMemory* pcIndexTreeMemory, char* szDirect
 	}
 	cController.Kill();
 	cHelper.Kill(false);
+	//noinspection KillPaths: Discard kills cIndexTreeFile when the write failed.
 	return bResult;
 }
 
