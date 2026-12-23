@@ -206,7 +206,7 @@ bool CCPPCheck::Check(CCPPSemanticPass* pcPass, bool bRemember)
 			CheckTemplatesAsThemselves();
 		}
 	}
-	while (CheckDefinitions());
+	while (CheckDefinitions() | CheckDefaultInitialisers());
 	mpcDiagnostics->ReportDeferred();
 	ReportUndeclaredTypes();
 	ReportNamedInstances();
@@ -380,6 +380,7 @@ void CCPPCheck::CheckFunction(CCPPFunction* pcFunction)
 	size							i;
 
 	pcDefinition = pcFunction->mpcDefinition;
+	CheckConstructorInitialisers(pcFunction);
 	if (!pcDefinition || pcFunction->mbImplicit)
 	{
 		return;
@@ -484,6 +485,137 @@ void CCPPCheck::CheckUncalledFunctions(void)
 		CheckFunction(pcFunction);
 		mpcContext->LeaveBindings();
 	}
+	CheckDefaultInitialisers();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The default member initialisers of the classes that are whole: each is
+// checked once, whether or not a constructor uses it, as what is wrong in
+// one is wrong where it is written.  A class template's instance's aren't:
+// one of those is made only where a constructor uses it, and is checked
+// there (the IR front end's in a build, CheckConstructorInitialisers in
+// the IDE's check).  True if any was checked, as checking one can make a
+// class whole.  [class.mem] 4, 5, [temp.inst] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPCheck::CheckDefaultInitialisers(void)
+{
+	CCPPClass*	pcClass;
+	SCPPField*	psField;
+	size		i;
+	size		j;
+	bool		bChecked;
+
+	bChecked = false;
+	for (i = 0; i < mpcUnit->GetClasses()->GetClassList()->NumElements(); i++)
+	{
+		pcClass = mpcUnit->GetClasses()->GetClassList()->GetPtr(i);
+		if (!pcClass->IsComplete() || pcClass->mpcTemplate || pcClass->mpcBindings || pcClass->mpsLambda)
+		{
+			continue;
+		}
+		for (j = 0; j < pcClass->macFields.NumElements(); j++)
+		{
+			psField = pcClass->macFields.Get(j);
+			if (psField->pcInitialiser && !psField->bInitialiserChecked)
+			{
+				CheckDefaultInitialiser(pcClass, psField);
+				bChecked = true;
+			}
+		}
+	}
+	return bChecked;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A constructor of a class template's instance that is checked, one the
+// compiler writes too: the default member initialisers of the members it
+// doesn't name are made for it, and checked here, once each, with the
+// instance's arguments (the function's, which are in use).  Not a copy
+// or move constructor the compiler writes, and not a delegating
+// constructor: they use none.  The IDE's check only: a build's
+// constructors are written, the initialisers with them.
+// [temp.inst] 1, [class.base.init] 6, 8
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPCheck::CheckConstructorInitialisers(CCPPFunction* pcFunction)
+{
+	CArraySyntax*					papcInitialisers;
+	CCPPSyntaxMemberInitializer*	pcMember;
+	CCPPClass*						pcClass;
+	SCPPField*						psField;
+	size							i;
+	size							j;
+	bool							bNamed;
+
+	pcClass = pcFunction->mpcClass;
+	if (!mpcUnit->GetSemanticPass() || (pcFunction->meKind != CPPFK_Constructor) || !pcClass || !pcClass->mpcBindings || !pcClass->IsComplete())
+	{
+		return;
+	}
+	if (pcFunction->mbImplicit ? ((pcFunction->mapsParameters.NumElements() != 0) && !pcFunction->mpcInherited) : (!pcFunction->mpcDefinition || (pcFunction->mpcDefinition->meBody != CPPFB_Body)))
+	{
+		return;
+	}
+	papcInitialisers = pcFunction->mbImplicit ? NULL : mpcUnit->GetInstantiator()->ExpandArguments(&pcFunction->mpcDefinition->macpMemberInitializers);
+	for (i = 0; papcInitialisers && (i < papcInitialisers->NumElements()); i++)
+	{
+		pcMember = (CCPPSyntaxMemberInitializer*)papcInitialisers->GetPtr(i);
+		if ((pcMember->GetKind() != CPPS_MemberInitializer) || (mpcUnit->GetNames()->GetNameClass(pcMember->mpcName, pcMember) == pcClass))
+		{
+			return;
+		}
+	}
+	for (i = 0; i < pcClass->macFields.NumElements(); i++)
+	{
+		psField = pcClass->macFields.Get(i);
+		bNamed = false;
+		for (j = 0; papcInitialisers && !bNamed && (j < papcInitialisers->NumElements()); j++)
+		{
+			pcMember = (CCPPSyntaxMemberInitializer*)papcInitialisers->GetPtr(j);
+			bNamed = (pcMember->mpcName->mpcSymbol == psField->pcSymbol) || (mpcUnit->GetComponentName(pcMember->mpcName->GetLast()) == psField->lliName);
+		}
+		if (psField->pcInitialiser && !psField->bInitialiserChecked && !bNamed)
+		{
+			CheckDefaultInitialiser(pcClass, psField);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A member's default initialiser, as the initialiser of an object of the
+// member's type: it is written in the class, so this is the class's
+// object, and it names the other members and the member functions.  If it
+// can't be typed, its expressions are typed on their own.
+// [class.mem] 5, [expr.prim.general] 4
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPCheck::CheckDefaultInitialiser(CCPPClass* pcClass, SCPPField* psField)
+{
+	CCPPSyntax*	pcInitialiser;
+	bool		bResult;
+
+	pcInitialiser = psField->pcInitialiser;
+	psField->bInitialiserChecked = true;
+	mpcContext->EnterObject(pcClass);
+	bResult = mpcUnit->GetExceptions()->CheckFieldExceptions(psField, pcInitialiser, true) && mpcTypeChecker->Construct(psField->psType, NULL, pcInitialiser, pcInitialiser);
+	if (bResult)
+	{
+		CheckLambdas(pcInitialiser);
+	}
+	else
+	{
+		mpcDiagnostics->BeginQuiet();
+		CheckNode(pcInitialiser);
+		mpcDiagnostics->EndQuiet();
+	}
+	mpcContext->LeaveObject();
 }
 
 

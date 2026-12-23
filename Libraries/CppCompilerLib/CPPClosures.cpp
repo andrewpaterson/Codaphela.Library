@@ -453,7 +453,9 @@ bool CCPPClosures::IsEnclosingConstant(CCPPSymbol* pcSymbol, SCPPLambda* psLambd
 //
 // True if a variable is an automatic one of a function the one being
 // written is in: of the function a local class is defined in, when one of
-// the class's member functions is written.  [class.local] 1
+// the class's member functions is written, or one of its default member
+// initialisers is checked where the class is defined, in no function.
+// [class.local] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPClosures::IsOuterLocal(CCPPSymbol* pcSymbol)
@@ -471,11 +473,11 @@ bool CCPPClosures::IsOuterLocal(CCPPSymbol* pcSymbol)
 		return false;
 	}
 	pcFunction = OuterFunction();
-	if (!pcFunction || !pcFunction->mpcDefinition || !pcFunction->mpcDefinition->mpcScope)
+	if (pcFunction ? (!pcFunction->mpcDefinition || !pcFunction->mpcDefinition->mpcScope) : !mpcContext->GetObject())
 	{
 		return false;
 	}
-	for (pcScope = pcSymbol->mpcScope; pcScope; pcScope = pcScope->mpcParent)
+	for (pcScope = pcFunction ? pcSymbol->mpcScope : NULL; pcScope; pcScope = pcScope->mpcParent)
 	{
 		if (pcScope == pcFunction->mpcDefinition->mpcScope)
 		{
@@ -1134,6 +1136,28 @@ CCPPFunction* CCPPClosures::OuterFunction(void)
 		pcFunction = BodyLambda(pcFunction)->pcEnclosing;
 	}
 	return pcFunction;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class whose member what is being written is in: the class whose
+// default member initialiser it is (CCPPContext::EnterObject), which is
+// written in the class wherever its object is made, else the class of
+// the function it is in (OuterFunction).  NULL outside any class.
+// [class.mem] 5, [expr.prim.general] 4
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPClosures::MemberClass(void)
+{
+	CCPPFunction*	pcFunction;
+
+	if (mpcContext->GetObject())
+	{
+		return mpcContext->GetObject();
+	}
+	pcFunction = OuterFunction();
+	return pcFunction ? pcFunction->mpcClass : NULL;
 }
 
 

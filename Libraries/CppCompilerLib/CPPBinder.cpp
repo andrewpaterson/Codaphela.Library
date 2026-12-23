@@ -172,7 +172,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	CArraySyntax*				papcExplicit;
 	CCPPSymbol*					pcSymbol;
 	CCPPFunction*				pcFunction;
-	CCPPFunction*				pcMember;
+	CCPPClass*					pcInClass;
 	CCPPFunction*				pcInstance;
 	CCPPSymbol*					pcDeclaration;
 	CCPPTemplate*				pcTemplate;
@@ -207,10 +207,10 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 			return;
 		}
 	}
-	pcMember = mpcUnit->GetClosures()->OuterFunction();
+	pcInClass = mpcUnit->GetClosures()->MemberClass();
 
 	//In a class but not in its member functions (sizeof(test<T>(0)) in an enumerator), a member's name is its member.
-	if (pcName && !pcName->mbGlobal && !(pcMember && pcMember->mpcClass) && mcNames.MemberScopeClass(pcSymbol))
+	if (pcName && !pcName->mbGlobal && !pcInClass && mcNames.MemberScopeClass(pcSymbol))
 	{
 		ResolveMember(pcCall, pcBound);
 		return;
@@ -220,7 +220,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	if (pcSymbol && (pcSymbol->meKind == CPPSK_FunctionTemplate))
 	{
 		pcBound->mlliName = pcSymbol->mlliName;
-		if (pcMember && pcMember->mpcClass && !pcName->mbGlobal && (mcOverloads.FindMemberTemplate(pcMember->mpcClass, pcSymbol->mlliName, pcBound->mpapcArguments->NumElements()) || mcNames.HasMember(pcMember->mpcClass, pcSymbol->mlliName)))
+		if (pcInClass && !pcName->mbGlobal && (mcOverloads.FindMemberTemplate(pcInClass, pcSymbol->mlliName, pcBound->mpapcArguments->NumElements()) || mcNames.HasMember(pcInClass, pcSymbol->mlliName)))
 		{
 			ResolveMember(pcCall, pcBound);
 			return;
@@ -284,7 +284,7 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	//f() in a member function may be a member, even when the parser could not resolve it in a template.
 	lliName = pcSymbol ? pcSymbol->mlliName : mpcUnit->GetFunctionName(pcComponent);
 	pcBound->mlliName = lliName;
-	if (pcName && !pcName->mbGlobal && pcMember && pcMember->mpcClass && (!pcSymbol || (pcSymbol->meKind == CPPSK_Function)) && mcNames.HasMember(pcMember->mpcClass, lliName))
+	if (pcName && !pcName->mbGlobal && pcInClass && (!pcSymbol || (pcSymbol->meKind == CPPSK_Function)) && mcNames.HasMember(pcInClass, lliName))
 	{
 		ResolveMember(pcCall, pcBound);
 		return;
@@ -587,6 +587,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 	CCPPClass*					pcClass;
 	CCPPClass*					pcLookup;
 	CCPPClass*					pcThis;
+	CCPPClass*					pcInClass;
 	CCPPFunction*				pcFunction;
 	CCPPFunction*				pcInstance;
 	CCPPFunction*				pcIn;
@@ -601,6 +602,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 
 	pcCallee = pcBound->mpcCallee;
 	pcIn = mpcUnit->GetClosures()->OuterFunction();
+	pcInClass = mpcUnit->GetClosures()->MemberClass();
 	pcClass = NULL;
 	pcObject = NULL;
 	bArrow = false;
@@ -655,7 +657,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 		}
 		else
 		{
-			pcClass = (pcIn && pcIn->mpcClass) ? pcIn->mpcClass : mcNames.MemberScopeClass(pcName->mpcSymbol);
+			pcClass = pcInClass ? pcInClass : mcNames.MemberScopeClass(pcName->mpcSymbol);
 			if (pcClass && mcNames.MemberScopeClass(pcName->mpcSymbol) && !mcNames.HasMember(pcClass, mpcUnit->GetFunctionName(pcName->GetLast())))
 			{
 				//The enclosing class's member, which the function's own class doesn't have.
@@ -780,12 +782,12 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 		}
 		return;
 	}
-	if (!pcObject && !pcFunction->mbStatic && (!pcIn || !pcIn->mpcClass || !mpcUnit->GetClasses()->IsDerived(pcIn->mpcClass, pcFunction->mpcClass, NULL)))
+	if (!pcObject && !pcFunction->mbStatic && (!pcInClass || !mpcUnit->GetClasses()->IsDerived(pcInClass, pcFunction->mpcClass, NULL)))
 	{
 		mpcDiagnostics->Error(pcCallee, "A member function needs an object");
 		return;
 	}
-	if (!pcObject && !pcFunction->mbStatic && pcIn && pcIn->mbStatic && !mpcUnit->GetClosures()->WritingLambda())
+	if (!pcObject && !pcFunction->mbStatic && pcIn && pcIn->mbStatic && !mpcContext->GetObject() && !mpcUnit->GetClosures()->WritingLambda())
 	{
 		//A static member function has no this to call it on.  [over.call.func] 3, [class.static.mfct] 2
 		mpcDiagnostics->Error(pcCallee, "A member function that isn't static is called with no object: a static member function has none");

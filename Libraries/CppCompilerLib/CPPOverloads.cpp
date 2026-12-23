@@ -1376,9 +1376,9 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 		pcClass = mpcUnit->GetNames()->NameQualifierClass(pcName, pcNode);
 		mpcDiagnostics->EndQuiet();
 	}
-	else if (mpcUnit->GetClosures()->OuterFunction() && mpcUnit->GetClosures()->OuterFunction()->mpcClass)
+	else
 	{
-		pcClass = mpcUnit->GetClosures()->OuterFunction()->mpcClass;
+		pcClass = mpcUnit->GetClosures()->MemberClass();
 	}
 	if (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode))
 	{

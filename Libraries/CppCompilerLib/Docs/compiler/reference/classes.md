@@ -161,7 +161,13 @@ class in each instance.
 
 ### Default member initialisers
 
-<!-- tests ClassDefaultMemberInitialisers -->
+<!-- tests ClassDefaultMemberInitialisers ClassDefaultInitialiserCheckedRefused
+ClassDefaultInitialiserNotUsedByConstructorRefused ClassDefaultInitialiserNarrowingRefused
+ClassDefaultInitialiserExplicitRefused ClassDefaultInitialiserPrivateRefused
+ClassDefaultInitialiserNestedRefused ClassDefaultInitialiserUnionRefused
+ClassDefaultInitialiserLocalClassRefused ClassDefaultInitialiserLocalUsesAutomaticRefused
+ClassDefaultInitialiserInstanceRefused ClassDefaultInitialiserInstanceConstructorRefused
+ClassDefaultInitialisersTaken ClassDefaultInitialiserStaticFunctionAddress -->
 
 A non-static data member may have an initialiser in its class, after `=` or in braces: a *default
 member initialiser* ([class.mem] p4).  A constructor that doesn't initialise the member in its
@@ -174,6 +180,42 @@ taken, and `this` is the object being made ([Expressions](expressions.md#this)).
 A class with default member initialisers is still an aggregate in C++14: `S s = { 2 };` gives the
 first member 2 and the rest their initialisers.  The order of initialisation, and what a
 constructor does with these, is on [Special Member Functions](special.md).
+
+A default member initialiser is checked once, where its class is defined, as the initialiser of an
+object of the member's type written in the class ([`CCPPCheck::CheckDefaultInitialisers`]), by a
+build and by the IDE's check alike.  It is wrong whether or not anything uses it: with no object
+of the class made (`#!case ClassDefaultInitialiserCheckedRefused`), and with the class's only
+constructor naming the member (`#!case ClassDefaultInitialiserNotUsedByConstructorRefused`).  It
+is held to its form's rules: braces don't narrow (`#!case ClassDefaultInitialiserNarrowingRefused`),
+`= value` uses no explicit constructor (`#!case ClassDefaultInitialiserExplicitRefused`), and it
+names a base's private member no more than a member function could
+(`#!case ClassDefaultInitialiserPrivateRefused`).  A nested class's, a union's and a local class's
+are checked the same (`#!case ClassDefaultInitialiserNestedRefused`,
+`#!case ClassDefaultInitialiserUnionRefused`, `#!case ClassDefaultInitialiserLocalClassRefused`),
+and a local class's can't use an automatic variable of its function
+(`#!case ClassDefaultInitialiserLocalUsesAutomaticRefused`).
+
+A class template's instance's is made only where a constructor uses it ([temp.inst] p1): the
+default constructor the compiler writes (`#!case ClassDefaultInitialiserInstanceRefused`) or one
+that is written and doesn't name the member
+(`#!case ClassDefaultInitialiserInstanceConstructorRefused`); in an instance that is never made,
+or whose constructors all name the member, what is wrong with it for those arguments is no error
+([`CCPPCheck::CheckConstructorInitialisers`] is the IDE's check's; a build's constructor writes
+it).
+
+In one the class is whose member it is, wherever the object is made
+([`CCPPClosures::MemberClass`]): it calls the class's private member functions and ones declared
+after it, names a base's protected members and `this`, and an aggregate filled in another class's
+member function still calls its own class's functions.  `#!case ClassDefaultInitialisersTaken` has
+these, with lists, references, class members, strings, a lambda and a pointer to member.  A static
+member function's name there is its address, `int (*f)() = F;`
+(`#!case ClassDefaultInitialiserStaticFunctionAddress`).
+
+The compiler differs from C++14 here: it refuses a default member initialiser that names a static
+data member, an enumerator, a type or a member function that isn't called, which the class
+declares after it, `int a = k; static const int k = 6;`: "The name has not been declared"
+([class.mem] p2, [basic.scope.class] p1; tried).  A member function that is called, and a
+non-static data member, declared after it are found.
 
 ## Complete and incomplete classes
 
@@ -688,6 +730,8 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - a pointer to member of a bit-field, and a bit-field's default member initialiser
     ([bit-fields](#bit-fields)).
 - It refuses what C++14 takes:
+  - a default member initialiser naming a static member, enumerator or type the class declares
+    after it ([default member initialisers](#default-member-initialisers));
   - an unnamed bit-field after another in one declaration ([bit-fields](#bit-fields));
   - `sizeof` of an enclosing class's member in a nested class's member function
     ([nested classes](#nested-classes));

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B26, B30-B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B27-B29 and B33-B35 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B27-B29 and B33-B35 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B26, B29-B32, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B27, B28 and B33-B36 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B27, B28 and B33-B36 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1033,7 +1033,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            with typename still taken; a name the primary declares as a value and the specialisation as a type.
         c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
-  29. Not built (added 2026-12-22, the user's standing rule; found building B16): the IDE's check
+  29. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
+      standing rule; found building B16): the IDE's check
       ([`CCPPCheck`]) doesn't check a default member initialiser.  A build does, where a constructor makes the
       member (the IR front end), so nothing wrong is compiled; the check of a file as it is written says nothing:
           struct S { int* p = 1.5; };                     // the build: "Only 0 or nullptr becomes a pointer
@@ -1046,6 +1047,18 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            default initialiser that names another member and a member function still taken.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions (it will
            look at every default member initialiser of the libraries for the first time).
+      Built: a build missed them as well, where no constructor made the member: a class nothing made an object
+      of, a member every constructor names, a union's, a nested or local class's (each refused by g++ 13,
+      tried).  CCPPCheck::CheckDefaultInitialisers checks each default member initialiser of every whole class
+      that is no template's instance once, in a build (after CheckUncalledFunctions) and in the IDE's check;
+      CheckConstructorInitialisers checks an instance's, for the IDE's check, where a constructor that uses it
+      is checked.  SCPPField::bInitialiserChecked says it was.  The initialiser is checked with its class's
+      object as this and in no function, which three places didn't allow for: the binder took the class a call
+      is in from the function being written (CCPPClosures::MemberClass now), so an aggregate's default
+      initialiser that called a member function was refused by a build too ("A member function needs an
+      object"; struct S { int F(); int b = F(); }; S s{};), and IsOuterLocal knew no automatic variable
+      outside a function.  Cases: the twelve ClassDefaultInitialiser... (Clause09);
+      PointerDefaultMemberInitialiserLooserRefused left the checked list.  Found on the way: item 36.
   30. Built 2026-12-22 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-22, the user's
       standing rule; found building B24): invalid code accepted.  A local
       class's member function that nothing calls isn't checked, by a build or by the IDE's check, so what is wrong
@@ -1146,6 +1159,24 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above refused; without the call, and with W right, taken.
         c. classes.md's sentence taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over
            the solutions.
+  36. Not built (added 2026-12-23, the user's standing rule; found building B29, and older than it): valid code
+      refused.  A default member initialiser is parsed where it is written, so a name the class declares after
+      it isn't found unless the binder finds it later by its name: a member function that is called and a
+      non-static data member are, a static data member, an enumerator, a type and a function that isn't called
+      aren't.  Each of these is refused by a build and by the IDE's check ("The name has not been declared",
+      or "The class has no member of that name"), and g++ 13 gives the value (tried):
+          struct S { int a = k; static const int k = 6; };                      // 6
+          struct S { int a = e; enum { e = 5 }; };                              // 5
+          struct S { int a = sizeof(I); typedef char I; };                      // 1
+          struct S { int (*f)() = F; static int F() { return 7; } };            // 7
+          struct S { int a = In::k; struct In { static const int k = 9; }; };   // 9
+        a. A default member initialiser's tokens are kept and parsed when the class is whole, as a member
+           function's body defined in the class is ([class.mem] 2, [basic.scope.class] 1); what is read to find
+           its end is what a default argument's is.
+        b. Cases: the five programs above, g++ checked; a name the class declares after it that hides a
+           namespace's (the class's is meant).
+        c. classes.md's item under "Where the compiler differs" taken out; the whole TestCppCompilerLib, the 65
+           suites, the IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

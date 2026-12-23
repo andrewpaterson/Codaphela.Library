@@ -45,6 +45,7 @@ struct SCPPField
 	int				iOffset;
 	int				iAlign;				//Its alignas, 0 for none.
 	CCPPSyntax*		pcInitialiser;		//The default member initialiser, or NULL.
+	bool			bInitialiserChecked;	//It has been checked (CCPPCheck::CheckDefaultInitialiser): once, whatever uses it.
 	bool			bMutable;			//Declared mutable: not const in a const object.
 	int				iBitWidth;			//A bit-field's width, -1 for a field that isn't one.  An unnamed bit-field (int : 3;) has no symbol.
 	int				iBitOffset;			//A bit-field's first bit in the unit of its type at iOffset, 0 the lowest.

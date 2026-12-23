@@ -533,8 +533,6 @@ type, so its specification is the one compared.  The specification is read where
 declared, as it isn't part of the type: a default argument is looked at where a call uses it, and
 a call through a pointer to a function isn't, as the pointer's type doesn't say what its
 parameters allow.  g++ 13 with `-std=c++14` takes every form; clang 18 refuses every one (tried).
-The IDE's check, [`CCPPCheck`], misses the member's own default initialiser, as it doesn't check
-default member initialisers: a build refuses it.
 
 ### Implicit specifications
 

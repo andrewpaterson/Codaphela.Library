@@ -81,6 +81,9 @@ public:
 	void					CheckClasses(CArraySyntax* papcDeclarations);
 	void					CheckFunction(CCPPFunction* pcFunction);
 	void					CheckUncalledFunctions(void);
+	bool					CheckDefaultInitialisers(void);
+	void					CheckDefaultInitialiser(CCPPClass* pcClass, SCPPField* psField);
+	void					CheckConstructorInitialisers(CCPPFunction* pcFunction);
 	bool					IsInSourceFile(CCPPSyntax* pcNode);
 	bool					IsSourceFileName(const char* szName);
 	void					CheckNode(CCPPSyntax* pcNode);
