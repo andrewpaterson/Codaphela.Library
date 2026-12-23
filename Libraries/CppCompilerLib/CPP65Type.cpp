@@ -636,6 +636,7 @@ void CCPP65Types::InitBuiltin(SCPP65Type* psType, ECPP65TypeKind eKind, int iByt
 	psType->psNextEnum = NULL;
 	psType->bScopedEnum = false;
 	psType->bNonNegativeEnum = false;
+	psType->bFixedEnum = false;
 	psType->bConst = false;
 	psType->bVolatile = false;
 	psType->psUnqualified = psType;

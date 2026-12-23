@@ -598,7 +598,11 @@ and `S*` `#!case NullPointerArgument`.  With `f(int*)` and `f(int)`, `f(nullptr)
 
 <!-- tests OverRankReferenceBindings RvalueOverload ConstReferenceAndRvalueOverload
 ConstPointerOverload TestCPPOverloadsQualifiers TestCPP65IRConstOverloads
-OverRankLiteralByValueBindsRvalue OverRankPointerConversions OverRankFunctionLvalueReference
+OverRankLiteralByValueBindsRvalue OverRankFixedEnum OverRankFixedEnumTypes
+OverRankFixedEnumPromoted OverRankUnfixedEnum OverRankFixedEnumOverConversion
+OverRankFixedEnumConstructor OverRankFixedEnumOwnType OverRankFixedEnumUnsigned
+OverRankFixedEnumAmbiguousRefused OverRankScopedEnumRefused
+OverRankPointerConversions OverRankFunctionLvalueReference
 OverValueAndReferenceOtherArgument OverValueAndReferenceRefused
 OverValueAndReferenceScalarRefused -->
 
@@ -676,8 +680,20 @@ Among Conversions, where `B` is derived from `A` and `C` from `B` ([over.ics.ran
 to base Conversion (tried).
 
 An unscoped enumeration with a fixed underlying type promotes both to that type and to what that
-type promotes to, and the first is the better ([over.ics.rank] p4).  The compiler gets this wrong:
-with `enum E : short`, `f(A)` calls `f(int)` over `f(short)`, where C++14 calls `f(short)` (tried).
+type promotes to, and the first is the better ([over.ics.rank] p4, [conv.prom] p4).  With
+`enum E : short`:
+
+- `f(short)` is called over `f(int)` `#!case OverRankFixedEnum`, by a constructor too
+  `#!case OverRankFixedEnumConstructor`, and over `f(double)` `#!case OverRankFixedEnumOverConversion`;
+  so it is for the other types `#!case OverRankFixedEnumTypes` `#!case OverRankFixedEnumUnsigned`.
+- `f(int)` is called over `f(long)`, a promotion over a conversion `#!case OverRankFixedEnumPromoted`.
+- `f(E)` is called over both, being exact `#!case OverRankFixedEnumOwnType`.
+- With `f(int, int)` and `f(short, long)`, `f(e, 1)` is ambiguous
+  `#!case OverRankFixedEnumAmbiguousRefused`.
+
+An enumeration without a fixed type promotes only to `int` or the first wider type that holds its
+values, so it calls `f(int)` over `f(short)` `#!case OverRankUnfixedEnum`; a scoped one promotes to
+nothing `#!case OverRankScopedEnumRefused`.
 
 ### User-defined and ellipsis conversions
 
@@ -1204,8 +1220,6 @@ And it chooses another function here:
   converted and the built-in operator done ([Operators](operators.md#operands-of-class-type)).
 - An `operator&` that isn't a member is never called; `&s` is the built-in address
   ([Operators in expressions](#operators-in-expressions)).
-- An enumeration with a fixed underlying type calls `f(int)` over `f(short)` for `enum E : short`
-  ([Ranking within a rank](#ranking-within-a-rank)).
 
 ## Not supported
 

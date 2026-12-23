@@ -307,6 +307,7 @@ SCPP65Type* CCPPEnums::MakeEnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier*
 	{
 		psType = mpcTypes->Enum(pcEnum, pcBindings, psBase ? psBase : mpcTypes->Integer(iBytes, bSigned), bScoped);
 		psType->bNonNegativeEnum = bNonNegative;
+		psType->bFixedEnum = psBase != NULL;
 		mpcUnit->GetObserver()->EnumMade(mpcUnit, psType);
 		return psType;
 	}

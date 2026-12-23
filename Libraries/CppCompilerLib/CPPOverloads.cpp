@@ -2643,6 +2643,11 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 			//Only the same enum (an exact match) converts to an enum, and an enum class's value to nothing else.
 			return CPPCR_None;
 		}
+		if (psArgument->bFixedEnum && psArgument->eInteger && psParameter->Unqualified()->Equals(mpcUnit->GetTypes()->IntegerOfKind(psArgument->eInteger)))
+		{
+			//enum E : short to short, a promotion as to int is, and the better of the two.  [conv.prom] 4, [over.ics.rank] 4
+			return CPPCR_FixedPromotion;
+		}
 		if (psArgument->IsInteger() && psParameter->Unqualified()->Equals(mpcUnit->GetTypes()->Promote(psArgument)))
 		{
 			//An integral promotion (short to int, unsigned short to unsigned int where int is 16 bits); int to long is a

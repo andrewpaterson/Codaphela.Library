@@ -1848,11 +1848,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       gave 1); a comparison or ! whose operator function returns an object that converts to bool was refused as a
       condition; ! and & that return an object weren't compiled; and & of an object of a class with only the
       operator& of two operands was refused.
-  76. Not built (added 2026-12-23, on the reference pages already): wrong code.  For enum E : short, f(int) is called
-      over f(short) ([over.ics.rank] p4, [conv.prom] p4).
+  76. Built 2026-12-23 (added 2026-12-23, on the reference pages already): wrong code.  For enum E : short, f(int)
+      is called over f(short) ([over.ics.rank] p4, [conv.prom] p4).
         a. Cases: a fixed type of each size, f(int) alone, a scoped enumeration, which has neither.
         b. overloading.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
            last item.
+      Built: a rank between a promotion and an exact match (CPPCR_FixedPromotion) for a value of an enumeration whose
+      type is written, to that type.
   77. Not built (added 2026-12-23, on the reference pages already): invalid code taken, and run wrongly.  A goto to a
       label the function hasn't goes to the end of the function ([stmt.goto] p1).
         a. Refused.  Cases: a function, a template, a lambda naming a label of the function around it; a label after

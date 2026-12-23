@@ -104,6 +104,7 @@ struct SCPP65Type
 	SCPP65Type*		psNextEnum;		//The next instance's type of the same enum (CCPP65Types::FindEnum).
 	bool			bScopedEnum;	//...an enum class: no value of it becomes another type, or another type's it, without a cast.
 	bool			bNonNegativeEnum;	//...an enum with no fixed type and no negative value: a bit-field of it is unsigned.  [class.bit] 4
+	bool			bFixedEnum;		//...an enum whose underlying type is written: its values promote to that as well.  [conv.prom] 4
 	bool			bConst;			//const T: a copy of psUnqualified that can't be written through.
 	bool			bVolatile;		//volatile T: a copy of psUnqualified that loads and stores can't remove or move.
 	SCPP65Type*		psUnqualified;	//The type without const and volatile (itself when it is neither).
