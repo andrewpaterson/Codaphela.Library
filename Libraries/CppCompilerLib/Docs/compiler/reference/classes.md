@@ -231,7 +231,7 @@ in the class isn't one of these, and finds only what is declared before it
 ## Complete and incomplete classes
 
 <!-- tests ClassCompleteInMemberBodies TestCppParserClasses ClassMemberOfOwnTypeRefused
-ClassMemberIncompleteRefused ClassIncomplete* ClassCompleteInBodies ClassCompleteInNestedBody
+ClassMemberIncompleteRefused ClassMemberTypeSizeof* ClassIncomplete* ClassCompleteInBodies ClassCompleteInNestedBody
 ClassCompleteInNoexcept* -->
 
 A class is complete after its closing brace.  Inside its braces it is incomplete, but complete in
@@ -271,7 +271,11 @@ A non-static data member is of a complete type ([class.mem] p9): a class can't h
 itself (`#!case ClassMemberOfOwnTypeRefused`) or of a class only declared
 (`#!case ClassMemberIncompleteRefused`).  A pointer or reference to either is a member like any
 other, and a static data member, a member function's parameter or result may be of an incomplete
-class (`struct T; struct S { T* p; static T t; T F(T); };` is taken).  What may be done with an
+class (`struct T; struct S { T* p; static T t; T F(T); };` is taken).  A member's type that is wrong
+is an error once, wherever the class is first laid out, in an operand that isn't evaluated too: an
+array's bound `#!case ClassMemberTypeSizeofBoundRefused`, a type that isn't declared
+`#!case ClassMemberTypeSizeofUndeclaredRefused` and one that isn't complete
+`#!case ClassMemberTypeSizeofIncompleteRefused`.  What may be done with an
 incomplete class elsewhere is on [Basic Concepts](basic.md#incomplete-types).
 
 ## Member functions

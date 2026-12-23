@@ -101,6 +101,7 @@ protected:
 	bool					AddPackBases(CCPPClass* pcClass, CCPPSyntaxBaseSpecifier* pcBaseSpecifier);
 	bool					LayoutClass(CCPPClass* pcClass);
 	void					AddLayout(CCPPClass* pcClass);
+	void					EndMemberType(CCPPClass* pcClass, bool bMade);
 	bool					ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember);
 	bool					ClassBitField(CCPPClass* pcClass, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxInitDeclarator* pcInit);
 	bool					CheckInClassInitialiser(CCPPClass* pcClass, CCPPVariable* pcVariable, CCPPSyntax* pcInitialiser);

@@ -811,6 +811,7 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 	bool							bFriend;
 	int64							lliZero;
 	int								iAlign;
+	bool							bComplete;
 
 	switch (pcMember->GetKind())
 	{
@@ -953,7 +954,9 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 				continue;
 			}
 
+			mpcDiagnostics->BeginKeeping();
 			psType = mpcDeclarators->GetType(pcSpecifiers, pcInit->mpcDeclarator, pcInit, pcInit->mpcInitializer);
+			EndMemberType(pcClass, psType != NULL);
 			if (!psType)
 			{
 				bResult = false;
@@ -996,7 +999,10 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 				continue;
 			}
 			psElement = psType->ElementType();
-			if (psElement->IsClass() && !CompleteClass(psElement->pcClass, pcInit))
+			mpcDiagnostics->BeginKeeping();
+			bComplete = !psElement->IsClass() || CompleteClass(psElement->pcClass, pcInit);
+			EndMemberType(pcClass, bComplete);
+			if (!bComplete)
 			{
 				bResult = false;
 				continue;
@@ -1016,6 +1022,28 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 	default:
 		return mpcDiagnostics->Error(pcMember, "This member is not supported by the compiler yet");
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ends the keeping of what is said of a member's type, and says it.  A class
+// is laid out once, wherever it is first needed (in quiet code, or in an
+// expression that has a type all the same, sizeof's), so what is wrong with
+// a type that failed is deferred too: but an instance's, which is wrong only
+// where the instance is used.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPClasses::EndMemberType(CCPPClass* pcClass, bool bMade)
+{
+	CCPPErrors*	pcErrors;
+
+	pcErrors = mpcDiagnostics->EndKeeping();
+	if (!bMade && !pcClass->mpcTemplate && !pcClass->mpcEnclosing)
+	{
+		mpcDiagnostics->DeferKept(pcErrors);
+	}
+	mpcDiagnostics->Repeat(pcErrors);
 }
 
 

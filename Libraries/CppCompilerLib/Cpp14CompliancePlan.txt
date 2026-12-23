@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B107, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B108 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B108, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B109, C1-C3, D1 (freestanding headers) and E done; B1 won't do; D2 won't do (2026-12-22: it stays freestanding)
+Next: the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2160,6 +2160,10 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         c. As B66's c.
       Built: CCPP65TypeChecker::Construct asks CCPPBinder::CopyInitialises of every list that copy initialises
       (CCPPBinder::IsCopyList), so an argument, an array's element and an aggregate's member refuse it too.
+  109. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B99, and older than it): invalid
+      code not reported by the IDE's check.  An error in the type of a class's member was dropped where sizeof of the
+      class was the first to lay it out: struct B { int a[-1]; }; with sizeof(B) in a function.
+      Built: CCPPClasses::ClassMember defers what a member's type says in quiet code, but an instance's.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the
