@@ -84,6 +84,7 @@ public:
 	const char*					GetReference(void);
 	const char*					GetValue(void);
 
+	void						UseInstance(const char* szPath);
 	size						NumInstances(void) const;
 	CKicadSchemSymbolInstance*	GetInstance(size uiIndex);
 

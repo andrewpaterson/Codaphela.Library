@@ -39,6 +39,7 @@ public:
 	void				Init(const char* szName, const char* szValue);
 	void				Kill(void);
 
+	void				SetValue(const char* szValue);
 	void				SetPosition(SFloat64Vec2* psPosition, float64 fAngle);
 	void				SetHidden(bool bHidden);
 

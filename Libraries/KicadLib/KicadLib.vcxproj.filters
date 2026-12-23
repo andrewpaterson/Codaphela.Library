@@ -87,6 +87,9 @@
     <ClCompile Include="KicadSchemSheetPin.cpp">
       <Filter>Source\Sheets</Filter>
     </ClCompile>
+    <ClCompile Include="KicadSchemSheetUse.cpp">
+      <Filter>Source\Sheets</Filter>
+    </ClCompile>
     <ClCompile Include="KicadSchemSubnet.cpp">
       <Filter>Source\Netlist</Filter>
     </ClCompile>
@@ -171,6 +174,9 @@
       <Filter>Source\Sheets</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemSheetPin.h">
+      <Filter>Source\Sheets</Filter>
+    </ClInclude>
+    <ClInclude Include="KicadSchemSheetUse.h">
       <Filter>Source\Sheets</Filter>
     </ClInclude>
     <ClInclude Include="KicadSchemSubnet.h">

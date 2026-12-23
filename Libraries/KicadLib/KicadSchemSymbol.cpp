@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
 #include "KicadSchemLibPin.h"
 #include "KicadSchemLibSymbol.h"
 #include "KicadSchemSymbol.h"
@@ -358,6 +359,32 @@ const char* CKicadSchemSymbol::GetReference(void)
 const char* CKicadSchemSymbol::GetValue(void)
 {
 	return mcProperties.GetValue("Value");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The symbol's reference and unit are those of its use with the path (see
+// CKicadSchemSheetUse).  They're left as they're drawn if it hasn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemSymbol::UseInstance(const char* szPath)
+{
+	size						i;
+	CKicadSchemSymbolInstance*	pcInstance;
+	CKicadSchemProperty*		pcReference;
+
+	pcReference = mcProperties.Get("Reference");
+	for (i = 0; i < NumInstances(); i++)
+	{
+		pcInstance = GetInstance(i);
+		if ((pcReference != NULL) && (StringCompare(pcInstance->GetPath(), szPath) == 0))
+		{
+			pcReference->SetValue(pcInstance->GetReference());
+			SetUnit(pcInstance->GetUnit());
+			return;
+		}
+	}
 }
 
 

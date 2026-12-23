@@ -726,6 +726,30 @@ CKicadSchemSheet* CKicadSchemFile::GetSheet(size uiIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes the file one use of the schematic, once it's loaded: its symbols'
+// references are the use's, and the variables in its symbols' and sheets'
+// fields that are the use's are put in (CKicadSchemSheetUse::Expand).  A
+// file is one use's for good: another use loads it again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CKicadSchemFile::UseSheet(CKicadSchemSheetUse* pcUse)
+{
+	size	i;
+
+	for (i = 0; i < NumSymbols(); i++)
+	{
+		GetSymbol(i)->UseInstance(pcUse->GetPath());
+		pcUse->Expand(GetSymbol(i)->GetProperties());
+	}
+	for (i = 0; i < NumSheets(); i++)
+	{
+		pcUse->Expand(GetSheet(i)->GetProperties());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CKicadSchemFile::GetPinPosition(SFloat64Vec2* psDest, CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin)

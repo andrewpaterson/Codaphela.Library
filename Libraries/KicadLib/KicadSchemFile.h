@@ -29,6 +29,7 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "KicadSchemBusEntry.h"
 #include "KicadSchemLabel.h"
 #include "KicadSchemSheet.h"
+#include "KicadSchemSheetUse.h"
 
 
 //One .kicad_sch file: one sheet of a schematic.  Sub-sheets are the files named by its sheets' GetSheetFile and are
@@ -117,6 +118,8 @@ public:
 	CKicadSchemLabel*		GetLabel(size uiIndex);
 	size					NumSheets(void) const;
 	CKicadSchemSheet*		GetSheet(size uiIndex);
+
+	void					UseSheet(CKicadSchemSheetUse* pcUse);
 
 	bool					GetPinPosition(SFloat64Vec2* psDest, CKicadSchemSymbol* pcSymbol, CKicadSchemLibPin* pcPin);
 };

@@ -90,6 +90,7 @@
     <ClCompile Include="KicadSchemProperty.cpp" />
     <ClCompile Include="KicadSchemSheet.cpp" />
     <ClCompile Include="KicadSchemSheetPin.cpp" />
+    <ClCompile Include="KicadSchemSheetUse.cpp" />
     <ClCompile Include="KicadSchemSubnet.cpp" />
     <ClCompile Include="KicadSchemSubnetGraph.cpp" />
     <ClCompile Include="KicadSchemSymbol.cpp" />
@@ -120,6 +121,7 @@
     <ClInclude Include="KicadSchemProperty.h" />
     <ClInclude Include="KicadSchemSheet.h" />
     <ClInclude Include="KicadSchemSheetPin.h" />
+    <ClInclude Include="KicadSchemSheetUse.h" />
     <ClInclude Include="KicadSchemSubnet.h" />
     <ClInclude Include="KicadSchemSubnetGraph.h" />
     <ClInclude Include="KicadSchemSymbol.h" />
