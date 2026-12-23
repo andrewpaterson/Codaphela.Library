@@ -24,7 +24,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __UNDO_STACK_H__
 #include "Chars.h"
 #include "QueueTemplate.h"
-#include "ArrayTemplate.h"
 
 
 //The most snapshots an undo stack keeps; the oldest are dropped.

@@ -22,9 +22,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __CALC_PARENTHESES_H__
 #define __CALC_PARENTHESES_H__
-#include "CalculatorError.h"
-#include "CalcOperator.h"
 #include "CalcExpression.h"
+
+
+class CChars;
+class CCalculatorError;
 
 
 //An expression in parentheses.

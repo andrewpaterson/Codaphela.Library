@@ -20,7 +20,6 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ArrayUint32.h"
 #include "BaseLib/Atomic.h"
-#include "BaseLib/IntegerHelper.h"
 #include "StandardLib/Objects.h"
 #include "BitmapPacker.h"
 #include "VirtualTexture.h"

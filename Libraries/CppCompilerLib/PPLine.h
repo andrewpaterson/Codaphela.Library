@@ -21,9 +21,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __P_P_LINE_H__
 #define __P_P_LINE_H__
 #include "GeneralToken.h"
-#include "PPToken.h"
-#include "PPTokenList.h"
 #include "PPTokenListHolder.h"
+
+
+class CPPToken;
+class CPPTokenMemory;
 
 
 class CPPLine : public CPPTokenListHolder

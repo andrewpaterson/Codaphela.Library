@@ -1,12 +1,13 @@
 #include <stdio.h>
 #include "BaseLib/TypeConverter.h"
-#include "BaseLib/GlobalDataTypesIO.h"
-#include "MicroprocessorLib/W65C02.h"
 #include "MicroprocessorLib/W65C02InstructionFactory.h"
 #include "MicroprocessorLib/W65C02Meta.h"
 #include "MicroprocessorLib/W65C02InstructionCodes.h"
 #include "TestLib/Assert.h"
 #include "TestSingleStep.h"
+
+
+class CW65CCore;
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -1,6 +1,5 @@
 #include <string.h>
 #include "BaseLib/Chars.h"
-#include "BaseLib/Logger.h"
 #include "BaseLib/StackMemory.h"
 #include "BaseLib/PointerRemapper.h"
 #include "BaseLib/Timer.h"

@@ -20,7 +20,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/TextFile.h"
-#include "BaseLib/Numbers.h"
 #include "BaseLib/FileUtil.h"
 #include "Library.h"
 #include "SourceFile.h"

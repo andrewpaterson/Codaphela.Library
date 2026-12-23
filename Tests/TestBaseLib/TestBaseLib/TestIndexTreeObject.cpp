@@ -1,5 +1,4 @@
 #include <string.h>
-#include "BaseLib/StringHelper.h"
 #include "TestIndexTreeObject.h"
 
 

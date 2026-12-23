@@ -19,6 +19,7 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "KicadSchemWire.h"
+#include "KicadSchemPoint.h"
 
 
 //////////////////////////////////////////////////////////////////////////

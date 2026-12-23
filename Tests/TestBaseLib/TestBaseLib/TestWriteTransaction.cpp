@@ -6,7 +6,6 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/FileUtil.h"
-#include "BaseLib/NativeThread.h"
 #include "BaseLib/CodabaseFactory.h"
 #include "BaseLib/Codabase.h"
 #include "BaseLib/WriteTransaction.h"

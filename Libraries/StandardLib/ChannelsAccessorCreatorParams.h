@@ -21,9 +21,10 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __CHANNELS_ACCESSOR_CREATOR_PARAMS_H__
 #define __CHANNELS_ACCESSOR_CREATOR_PARAMS_H__
 #include "BaseLib/DataTypes.h"
-#include "Unknown.h"
 #include "ChannelsAccessor.h"
-#include "Channels.h"
+
+
+class CChannels;
 
 
 struct SChannelAccess

@@ -20,11 +20,8 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
-#include "PointerFunctions.h"
-#include "PointerRemapper.h"
 #include <string.h>
-#include "Chars.h"
-#include "IndexedDataDescriptor.h"
+#include "PointerRemapper.h"
 #include "IndexedCache.h"
 #include "IndexedGeneral.h"
 

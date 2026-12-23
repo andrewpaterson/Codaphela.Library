@@ -20,11 +20,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "PreprocessorLexer.h"
-#include "BaseLib/ErrorHandler.h"
 #include "BaseLib/ExternalString.h"
 #include "BaseLib/Chars.h"
 #include "CPPNameCharacters.h"
-#include "GeneralToken.h"
 #include "PPText.h"
 #include "PPTextWithSource.h"
 #include "PPWhiteSpace.h"

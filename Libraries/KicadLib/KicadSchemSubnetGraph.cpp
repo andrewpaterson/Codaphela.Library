@@ -20,6 +20,7 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include "KicadSchemSubnetGraph.h"
+#include "KicadSchemPoint.h"
 
 
 //////////////////////////////////////////////////////////////////////////

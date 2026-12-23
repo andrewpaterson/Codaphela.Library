@@ -1,4 +1,3 @@
-#include "BaseLib/StringHelper.h"
 #include "SupportLib/TextMarkupParser.h"
 #include "TestLib/Assert.h"
 

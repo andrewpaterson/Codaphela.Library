@@ -5,7 +5,6 @@
 #include "ThreadLib/InterProcessDone.h"
 #include "TestSharedMemoryQueue.h"
 #include "SharedMemoryQueueTheadElement.h"
-#include "BaseLib/WindowsHeaders.h"
 
 
 //////////////////////////////////////////////////////////////////////////

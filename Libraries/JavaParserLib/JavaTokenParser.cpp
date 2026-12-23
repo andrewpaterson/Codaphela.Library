@@ -20,7 +20,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/TextParser.h"
 #include "BaseLib/Numbers.h"
-#include "BaseLib/Newline.h"
 #include "JavaTokenParser.h"
 #include "JavaToken.h"
 #include "JavaTokenAmbiguous.h"

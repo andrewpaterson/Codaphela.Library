@@ -1,12 +1,11 @@
 #ifndef __INDEX_TREE_NODE_H__
 #define __INDEX_TREE_NODE_H__
 #include <string.h>
-#include "Define.h"
 #include "DataTypes.h"
-#include "Chars.h"
 #include "Atomic.h"
 
 
+class CChars;
 class CIndexTreeDataNode;
 
 //

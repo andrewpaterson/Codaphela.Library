@@ -25,7 +25,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include <stdlib.h>
 #include <string.h>
 #include "FreeList.h"
-#include "FreeList.h"
 #include "Chars.h"
 #include "IntegerHelper.h"
 

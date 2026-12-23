@@ -20,12 +20,14 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "BaseLib/ConstructorCall.h"
-#include "BaseLib/Logger.h"
 #include "W65C816InstructionFactory.h"
 #include "LongTime.h"
 #include "StateXMLFields.h"
 #include "W65C816Chip.h"
-#include "Timeline.h"
+
+
+class CTimeline;
+class CSubcircuitSimulation;
 
 
 #define W65C816_MEASURED_MIN_VCC	4.5f

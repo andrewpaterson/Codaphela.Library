@@ -3,6 +3,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #endif // LINUX_GNU
+//noinspection IncludeHygiene: the file attributes the Windows code sets come from it, and Linux's build has none.
 #include "BaseLib/WindowsHeaders.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileUtil.h"

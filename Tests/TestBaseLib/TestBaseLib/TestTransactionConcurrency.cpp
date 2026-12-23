@@ -5,7 +5,6 @@
 #include "BaseLib/Logger.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/NativeThread.h"
-#include "BaseLib/Mutex.h"
 #include "BaseLib/LockManager.h"
 #include "BaseLib/CodabaseFactory.h"
 #include "BaseLib/Codabase.h"

@@ -19,7 +19,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Numbers.h"
+#include "BaseLib/Chars.h"
 #include "PPTokenMemory.h"
+#include "PPToken.h"
 
 
 //////////////////////////////////////////////////////////////////////////

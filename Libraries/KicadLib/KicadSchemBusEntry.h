@@ -21,7 +21,6 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __KICAD_SCHEM_BUS_ENTRY_H__
 #define __KICAD_SCHEM_BUS_ENTRY_H__
 #include "BaseLib/Float64Vec2.h"
-#include "KicadSchemPoint.h"
 
 
 //(bus_entry (at x y) (size dx dy) ...) is the diagonal stub from (x, y) to (x + dx, y + dy) joining a wire to a bus.

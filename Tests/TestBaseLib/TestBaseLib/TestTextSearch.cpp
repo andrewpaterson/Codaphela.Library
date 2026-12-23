@@ -1,4 +1,3 @@
-#include "BaseLib/GlobalMemory.h"
 #include "BaseLib/TextSearch.h"
 #include "TestLib/Assert.h"
 

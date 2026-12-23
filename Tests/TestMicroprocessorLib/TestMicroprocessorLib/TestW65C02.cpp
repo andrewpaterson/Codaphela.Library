@@ -1,6 +1,5 @@
 #include <string.h>
 #include "BaseLib/TypeConverter.h"
-#include "BaseLib/GlobalDataTypesIO.h"
 #include "MicroprocessorLib/W65C02.h"
 #include "MicroprocessorLib/W65C02InstructionFactory.h"
 #include "MicroprocessorLib/W65C02Meta.h"

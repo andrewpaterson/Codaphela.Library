@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include "ArrayElementNotFound.h"
-#include "PointerFunctions.h"
 #include "IntegerHelper.h"
 #include "GlobalMemory.h"
 #include "ArrayBit.h"

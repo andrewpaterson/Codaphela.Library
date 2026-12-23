@@ -3,7 +3,6 @@
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/MemoryFile.h"
 #include "TestLib/Assert.h"
-#include "ArrayTemplateTestClasses.h"
 
 
 //////////////////////////////////////////////////////////////////////////

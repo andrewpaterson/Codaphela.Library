@@ -23,8 +23,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __PACK_FILE_NODE_H__
 #define __PACK_FILE_NODE_H__
 #include "FileWriter.h"
-#include "FileReader.h"
-#include "AbstractFile.h"
+
+
+class CFileReader;
 
 
 //Where one file's bytes are in a pack file, and whether its name is written.

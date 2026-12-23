@@ -23,9 +23,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayRecords.h"
 #include "BaseObject.h"
 #include "Class.h"
-#include "EmbeddedObjectField.h"
 #include "PointerField.h"
-#include "PrimitiveField.h"
 #include "UnmanagedField.h"
 #include "ObjectDescriptions.h"
 

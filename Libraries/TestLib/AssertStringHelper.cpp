@@ -3,7 +3,6 @@
 #include "BaseLib/Newline.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/Logger.h"
-#include "BaseLib/FileCompare.h"
 #include "BaseLib/Float32Vec3.h"
 #include "AssertStringHelper.h"
 #include "AssertStatistics.h"

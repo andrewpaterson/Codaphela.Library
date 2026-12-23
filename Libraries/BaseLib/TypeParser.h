@@ -24,7 +24,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __TYPE_PARSER_H__
 #include "ErrorTypes.h"
 #include "DataTypes.h"
-#include "IntVec2.h"
 
 
 class SInt32Vec2;

@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/Logger.h"
-#include "BaseLib/SystemAllocator.h"
 #include "InputDeviceState.h"
 #include "InputDevice.h"
 #include "InputDeviceValue.h"

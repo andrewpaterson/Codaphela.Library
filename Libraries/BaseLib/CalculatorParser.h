@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "CalcParentheses.h"
 #include "Calculator.h"
 #include "TextParser.h"
+#include "CalcOperator.h"
 
 
 //Parses text into a calculator's expressions and variable definitions.

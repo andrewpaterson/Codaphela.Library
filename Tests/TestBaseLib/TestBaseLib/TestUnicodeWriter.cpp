@@ -1,5 +1,4 @@
 #include "BaseLib/TextFile.h"
-#include "BaseLib/IntegerHelper.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/NaiveFile.h"
 #include "BaseLib/UnicodeWriter.h"

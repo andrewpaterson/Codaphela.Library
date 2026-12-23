@@ -36,6 +36,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "LiteralHelper.h"
 #include "CPPConstants.h"
 #include "CPPTypeWriter.h"
+#include "CPPClassLayout.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -21,7 +21,6 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __KICAD_SCHEM_JUNCTION_H__
 #define __KICAD_SCHEM_JUNCTION_H__
 #include "BaseLib/Float64Vec2.h"
-#include "KicadSchemPoint.h"
 
 
 //(junction (at x y) (diameter 0) ...) joins every wire passing through or ending at its position.

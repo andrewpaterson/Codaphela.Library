@@ -21,7 +21,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "InputVirtualDeviceDesc.h"
-#include "InputDeviceCopyContext.h"
 #include "InputDevice.h"
 
 

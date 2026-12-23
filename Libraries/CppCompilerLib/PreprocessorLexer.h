@@ -26,6 +26,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "PPDirective.h"
 #include "PPText.h"
 #include "PPComment.h"
+#include "PPConditional.h"
 
 
 

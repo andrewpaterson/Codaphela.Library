@@ -22,7 +22,6 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __KICAD_SCHEM_WIRE_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/Float64Vec2.h"
-#include "KicadSchemPoint.h"
 
 
 //A straight wire or bus segment: (wire (pts (xy x1 y1) (xy x2 y2)) ...).  A wire is joined to what touches it

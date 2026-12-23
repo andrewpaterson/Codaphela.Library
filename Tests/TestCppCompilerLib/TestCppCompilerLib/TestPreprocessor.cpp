@@ -1,4 +1,3 @@
-#include "BaseLib/PointerRemapper.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/FileUtil.h"
@@ -8,7 +7,6 @@
 #include "CppCompilerLib/PPLine.h"
 #include "CppCompilerLib/PPDirective.h"
 #include "CppCompilerLib/HeaderFileMap.h"
-#include "CppCompilerLib/CPPCompileOptions.h"
 #include "TestLib/Assert.h"
 
 

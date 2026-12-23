@@ -1,4 +1,3 @@
-#include "BaseLib/GlobalMemory.h"
 #include "StandardLib/Objects.h"
 #include "InputLib/InputDataFormat.h"
 #include "InputLib/InputSourceValue.h"

@@ -21,7 +21,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "Logger.h"
-#include "PointerFunctions.h"
 #include "PointerRemapper.h"
 #include "Chars.h"
 #include "CircularMemoryList.h"

@@ -19,9 +19,11 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "Class.h"
-#include "Classes.h"
 #include "PrimitiveObject.h"
 #include "PrimitiveField.h"
+
+
+class CBaseObject;
 
 
 //////////////////////////////////////////////////////////////////////////

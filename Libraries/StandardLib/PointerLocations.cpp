@@ -18,11 +18,10 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/SystemAllocator.h"
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/SystemAllocator.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/PointerFunctions.h"
 #include "BaseLib/Logger.h"
 #include "PointerLocations.h"
 

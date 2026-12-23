@@ -19,7 +19,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "ObjectWriter.h"
-#include "ObjectReader.h"
 #include "PointerContainer.h"
 
 

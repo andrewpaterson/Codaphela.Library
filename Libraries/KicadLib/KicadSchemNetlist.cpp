@@ -21,6 +21,7 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
 #include "KicadSchemNetlist.h"
+#include "KicadSchemPoint.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -1,5 +1,4 @@
 #include "Logger.h"
-#include "DataMacro.h"
 #include "GlobalMemory.h"
 #include "StackMemory.h"
 #include "MapHelper.h"

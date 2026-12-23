@@ -20,11 +20,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include <time.h>
+#include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/Logger.h"
-#include <string.h>
-#include "BaseLib/Numbers.h"
 #include "BaseLib/StringHelper.h"
 #include "PreprocessorExpression.h"
 #include "Punctuators.h"
@@ -38,6 +37,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "PPTokenMemory.h"
 #include "CPPNameCharacters.h"
 #include "LiteralHelper.h"
+#include "PPHashes.h"
 
 
 #define MAX_INCLUDE_DEPTH	200

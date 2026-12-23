@@ -22,7 +22,6 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __KICAD_SCHEM_PROPERTY_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/Float64Vec2.h"
-#include "KicadSchemPoint.h"
 
 
 //A named field of a symbol or sheet: (property "Reference" "U1" (at x y angle) ...).

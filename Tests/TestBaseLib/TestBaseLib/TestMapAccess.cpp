@@ -2,7 +2,6 @@
 #include "BaseLib/IndexMapAccess.h"
 #include "BaseLib/MapBlock.h"
 #include "BaseLib/IndexBlock.h"
-#include "BaseLib/IndexMapAccess.h"
 #include "TestLib/Assert.h"
 
 

@@ -23,7 +23,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPFunction.h"
 #include "CPPSignature.h"
 #include "CPPTemplate.h"
-#include "CPPLambda.h"
 #include "CPPSyntaxEnums.h"
 
 

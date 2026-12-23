@@ -2,7 +2,6 @@
 #include "W65COPVector.h"
 #include "W65NMIVector.h"
 #include "W65IRQVector.h"
-#include "W65AbortVector.h"
 #include "W65ResetVector.h"
 #include "W65C816InstructionFactory.h"
 #include "W65C816.h"

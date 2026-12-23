@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include <string.h>
-#include "Define.h"
 #include "IntegerHelper.h"
 #include "ConstructorCall.h"
 #include "MemoryFile.h"

@@ -1,5 +1,4 @@
 #include <string.h>
-#include "BaseLib/GlobalMemory.h"
 #include "BaseLib/Regex.h"
 #include "TestLib/Assert.h"
 

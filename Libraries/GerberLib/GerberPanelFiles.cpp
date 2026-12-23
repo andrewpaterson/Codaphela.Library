@@ -1,7 +1,6 @@
 #include "BaseLib/Logger.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/FileUtil.h"
-#include "BaseLib/StringHelper.h"
 #include "GerberLayerMerger.h"
 #include "ExcellonDrillMerger.h"
 #include "GerberPanelFiles.h"

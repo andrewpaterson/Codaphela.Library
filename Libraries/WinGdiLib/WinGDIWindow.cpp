@@ -19,12 +19,10 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <windowsx.h>
-#include "BaseLib/Define.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/WindowsError.h"
-#include "BaseLib/DebugOutput.h"
 #include "SupportLib/Int32Rect.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/ComponentInput.h"

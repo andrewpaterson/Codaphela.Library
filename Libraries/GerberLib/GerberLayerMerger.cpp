@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
-#include "BaseLib/IntegerHelper.h"
 #include "BaseLib/CalculatorSymbols.h"
 #include "GerberApertureMacroCircle.h"
 #include "GerberApertureMacroVectorLine.h"
