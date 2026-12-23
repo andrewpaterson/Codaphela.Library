@@ -64,7 +64,7 @@ negative 64 bit number can't be read (tested).
 
 ### [`CTypeParser::GetCharAndFloat`]
 
-Reads the character c, unless it is 0, and then a float into pf.  ParseFloats reads each of its numbers with it, c
+Reads the character c, unless it is 0, and then a float into pf.  ParseNumbers reads each float with it, c
 being the opening bracket for the first and the separator for the rest, and puts the position back if one isn't there.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] as the character's or the float's read returned, with the
@@ -72,16 +72,25 @@ being the opening bracket for the first and the separator for the rest, and puts
 
 ### [`CTypeParser::GetCharAndInt`]
 
-Reads the character c, unless it is 0, and then a 32 bit whole number into pi: GetCharAndFloat for ParseInts.
+Reads the character c, unless it is 0, and then a 32 bit whole number into pi: GetCharAndFloat for whole numbers.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] as the character's or the number's read returned, with the
   position after the character if that was there.
 
+### [`CTypeParser::ParseNumbers`]
+
+Reads uiNum numbers, each with the character before it (GetCharAndFloat or GetCharAndInt), and then cClose.  A
+character that is 0 is left out.  If any part isn't there the position goes back to where it was.  ParseFloats and
+ParseInts are this.
+
+- `pvNumbers`: room for uiNum [`float32`]s, or [`int32`]s if bFloats is false.
+- `cOpen`: the character before the first number; cSplit is the one before each of the others.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] as the first part that wasn't there returned.
+
 ### [`CTypeParser::ParseFloats`]
 
 Reads uiNum floats into af, with cOpen before them, cSplit between them and cClose after them, each left out if it is
-0.  GetCharAndFloat reads each number.  If any part isn't there the position goes back to where it was.  The vector
-functions are written with it.
+0 (ParseNumbers).  The vector functions are written with it.
 
 - `af`: room for uiNum numbers.  Those before a part that isn't there are written all the same.
 - Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] as the first part that wasn't there returned.
@@ -89,8 +98,7 @@ functions are written with it.
 ### [`CTypeParser::ParseInts`]
 
 Reads uiNum 32 bit whole numbers into ai, with cOpen before them, cSplit between them and cClose after them, each left
-out if it is 0.  GetCharAndInt reads each number.  If any part isn't there the position goes back to where it was.
-The vector functions are written with it.
+out if it is 0 (ParseNumbers).  The vector functions are written with it.
 
 - `ai`: room for uiNum numbers.  Those before a part that isn't there are written all the same.
 - Returns: [`TRITRUE`]; [`TRIFALSE`] or [`TRIERROR`] as the first part that wasn't there returned.

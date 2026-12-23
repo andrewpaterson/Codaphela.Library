@@ -67,6 +67,7 @@ public:
 	ETristate	ParseUChar(uint8* puiDest);
 	ETristate	ParseLong(int64* piDest);
 	ETristate	ParseULong(uint64* puiDest);
+	ETristate	ParseNumbers(void* pvNumbers, bool bFloats, uint16 uiNum, char cOpen, char cSplit, char cClose);
 	ETristate	ParseFloats(float32* af, uint16 uiNum, char cOpen, char cSplit, char cClose);
 	ETristate	ParseFloat2(SFloat32Vec2* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
 	ETristate	ParseFloat3(SFloat32Vec3* psDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');

@@ -365,16 +365,18 @@ ETristate CTypeParser::GetCharAndInt(char c, int32* pi)
 // them.  If one of the parts isn't there the position is put back.
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTypeParser::ParseFloats(float32* af, uint16 uiNum, char cOpen, char cSplit, char cClose)
+ETristate CTypeParser::ParseNumbers(void* pvNumbers, bool bFloats, uint16 uiNum, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
 	uint16		i;
+	char		c;
 
 	mpcParser->PushPosition();
 	tResult = TRITRUE;
 	for (i = 0; (i < uiNum) && (tResult == TRITRUE); i++)
 	{
-		tResult = GetCharAndFloat((i == 0) ? cOpen : cSplit, &af[i]);
+		c = (i == 0) ? cOpen : cSplit;
+		tResult = bFloats ? GetCharAndFloat(c, &((float32*)pvNumbers)[i]) : GetCharAndInt(c, &((int32*)pvNumbers)[i]);
 	}
 	if ((tResult == TRITRUE) && cClose)
 	{
@@ -397,6 +399,16 @@ ETristate CTypeParser::ParseFloats(float32* af, uint16 uiNum, char cOpen, char c
 //
 //
 //////////////////////////////////////////////////////////////////////////
+ETristate CTypeParser::ParseFloats(float32* af, uint16 uiNum, char cOpen, char cSplit, char cClose)
+{
+	return ParseNumbers(af, true, uiNum, cOpen, cSplit, cClose);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 ETristate CTypeParser::ParseFloat2(SFloat32Vec2* psDest, char cOpen, char cSplit, char cClose)
 {
 	ETristate	tResult;
@@ -405,6 +417,7 @@ ETristate CTypeParser::ParseFloat2(SFloat32Vec2* psDest, char cOpen, char cSplit
 	tResult = ParseFloats(af, 2, cOpen, cSplit, cClose);
 	if (tResult == TRITRUE)
 	{
+		//noinspection RepeatedExpression: each vector type is filled a member at a time, and they share no base to fill it by.
 		psDest->x = af[0];
 		psDest->y = af[1];
 	}
@@ -442,6 +455,7 @@ ETristate CTypeParser::ParseFloat4(SFloat32Vec4* psDest, char cOpen, char cSplit
 	float32		af[4];
 
 	tResult = ParseFloats(af, 4, cOpen, cSplit, cClose);
+	//noinspection DuplicatedCode: ParseInt4 fills another type of vector; the reading is shared already, in ParseNumbers.
 	if (tResult == TRITRUE)
 	{
 		psDest->x = af[0];
@@ -455,35 +469,11 @@ ETristate CTypeParser::ParseFloat4(SFloat32Vec4* psDest, char cOpen, char cSplit
 
 //////////////////////////////////////////////////////////////////////////
 //
-// uiNum numbers with cOpen before them, cSplit between them and cClose after
-// them.  If one of the parts isn't there the position is put back.
 //
 //////////////////////////////////////////////////////////////////////////
 ETristate CTypeParser::ParseInts(int32* ai, uint16 uiNum, char cOpen, char cSplit, char cClose)
 {
-	ETristate	tResult;
-	uint16		i;
-
-	mpcParser->PushPosition();
-	tResult = TRITRUE;
-	for (i = 0; (i < uiNum) && (tResult == TRITRUE); i++)
-	{
-		tResult = GetCharAndInt((i == 0) ? cOpen : cSplit, &ai[i]);
-	}
-	if ((tResult == TRITRUE) && cClose)
-	{
-		tResult = mpcParser->GetExactCharacter(cClose);
-	}
-
-	if (tResult == TRITRUE)
-	{
-		mpcParser->PassPosition();
-	}
-	else
-	{
-		mpcParser->PopPosition();
-	}
-	return tResult;
+	return ParseNumbers(ai, false, uiNum, cOpen, cSplit, cClose);
 }
 
 
@@ -536,6 +526,7 @@ ETristate CTypeParser::ParseInt4(SInt32Vec4* psDest, char cOpen, char cSplit, ch
 	int32		ai[4];
 
 	tResult = ParseInts(ai, 4, cOpen, cSplit, cClose);
+	//noinspection DuplicatedCode: ParseFloat4 fills another type of vector; the reading is shared already, in ParseNumbers.
 	if (tResult == TRITRUE)
 	{
 		psDest->x = ai[0];
