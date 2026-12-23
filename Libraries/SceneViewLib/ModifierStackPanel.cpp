@@ -55,6 +55,8 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mpsLook = psLook;
 	mapEditors.Init();
 	mapModifiers.Init();
+	mbSameBases = true;
+	mbInstanced = true;
 	mapEnabled.Init();
 	mapNames.Init();
 	miFixedBelow = 0;
@@ -183,6 +185,8 @@ void CModifierStackPanel::Class(void)
 	M_Pointer(mpBaseComponent);
 	M_Embedded(mapEditors);
 	M_Embedded(mapModifiers);
+	U_Bool(mbSameBases);
+	U_Bool(mbInstanced);
 	//noinspection RepeatedExpression: the field described, as each class describes its own.
 	M_Pointer(mpRows);
 	M_Embedded(mapEnabled);
@@ -261,6 +265,15 @@ void CModifierStackPanel::SetBaseComponent(Ptr<CComponent> pComponent)
 		FillRollout();
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A modifier added to several stacks is one object in all of them, as it
+// is unless this says not, or one of each stack's own.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierStackPanel::SetInstanced(bool bInstanced) { mbInstanced = bInstanced; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -392,26 +405,147 @@ void CModifierStackPanel::StacksChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The panel's modifiers are the first editor's but for the fixed ones.
+// The panel's modifiers are those every editor's stack has, looked for
+// from the top down, as what is added to several goes on top.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::ListModifiers(void)
 {
-	Ptr<CMeshEditor>	pEditor;
-	int					j;
-	int					iNumModifiers;
+	Ptr<CMeshEditor>				pEditor;
+	Ptr<CMeshModifier>				pModifier;
+	CArray<CArray<CMeshModifier>>	apFound;
+	Ptr<CArray<CMeshModifier>>		pRow;
+	CArrayInt						aiBelow;
+	CArrayInt						aiFound;
+	size							i;
+	int								j;
+	int								iLike;
 
 	mapModifiers.RemoveAll();
-	if (mapEditors.NumElements() > 0)
+	mbSameBases = HaveSameBases();
+	if (mapEditors.NumElements() == 0)
 	{
-		pEditor = mapEditors.Get(0);
-		iNumModifiers = pEditor->mcModifiers.NumModifiers();
-		for (j = miFixedBelow; j < iNumModifiers - miHiddenAbove; j++)
+		return;
+	}
+
+	apFound.Init();
+	aiBelow.Init();
+	aiFound.Init();
+	for (i = 0; i < mapEditors.NumElements(); i++)
+	{
+		aiBelow.Add(mapEditors.Get(i)->mcModifiers.NumModifiers() - miHiddenAbove);
+	}
+	pEditor = mapEditors.Get(0);
+	for (j = aiBelow.GetValue(0) - 1; j >= miFixedBelow; j--)
+	{
+		pModifier = pEditor->mcModifiers.GetModifier(j);
+		pRow = OLMalloc<CArray<CMeshModifier>>(Lifetime());
+		pRow->Add(pModifier);
+		aiFound.RemoveAll();
+		aiFound.Add(j);
+		for (i = 1; i < mapEditors.NumElements(); i++)
 		{
-			mapModifiers.Add(pEditor->mcModifiers.GetModifier(j));
+			iLike = FindLike(i, pModifier, aiBelow.GetValue(i));
+			if (iLike < 0)
+			{
+				break;
+			}
+			pRow->Add(mapEditors.Get(i)->mcModifiers.GetModifier(iLike));
+			aiFound.Add(iLike);
+		}
+		if (i == mapEditors.NumElements())
+		{
+			apFound.Add(pRow);
+			aiBelow.Copy(&aiFound);
 		}
 	}
+	for (i = apFound.NumElements(); i > 0; i--)
+	{
+		mapModifiers.Add(apFound.Get(i - 1));
+	}
+	aiFound.Kill();
+	aiBelow.Kill();
+	apFound.Kill();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CModifierStackPanel::HaveSameBases(void)
+{
+	Ptr<CMeshEditor>	pFirst;
+	Ptr<CMeshEditor>	pEditor;
+	size				i;
+	int32				j;
+
+	for (i = 1; i < mapEditors.NumElements(); i++)
+	{
+		pFirst = mapEditors.Get(0);
+		pEditor = mapEditors.Get(i);
+		for (j = 0; j < miFixedBelow; j++)
+		{
+			if ((j >= pFirst->mcModifiers.NumModifiers()) || (j >= pEditor->mcModifiers.NumModifiers()) ||
+				(StringCompare(pFirst->mcModifiers.GetModifier(j)->ClassName(), pEditor->mcModifiers.GetModifier(j)->ClassName()) != 0))
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where an editor's stack has pModifier, or else the highest of its class,
+// among its modifiers under iBelow that are listed.  -1 if nowhere.
+//
+//////////////////////////////////////////////////////////////////////////
+int CModifierStackPanel::FindLike(size uiEditor, Ptr<CMeshModifier> pModifier, int iBelow)
+{
+	Ptr<CMeshEditor>	pEditor;
+	int					i;
+
+	pEditor = mapEditors.Get(uiEditor);
+	i = pEditor->mcModifiers.IndexOf(pModifier);
+	if ((i >= miFixedBelow) && (i < iBelow))
+	{
+		return i;
+	}
+	for (i = iBelow - 1; i >= miFixedBelow; i--)
+	{
+		if (StringCompare(pEditor->mcModifiers.GetModifier(i)->ClassName(), pModifier->ClassName()) == 0)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An editor's own of one of the panel's modifiers, NULL for the base row.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMeshModifier> CModifierStackPanel::GetModifierOf(int32 iModifier, size uiEditor)
+{
+	if ((iModifier < 0) || (iModifier >= NumModifiers()))
+	{
+		return NULL;
+	}
+	return mapModifiers.Get(iModifier)->Get(uiEditor);
+}
+
+
+//Where an editor's stack has its own of one of the panel's modifiers.
+int CModifierStackPanel::IndexIn(int32 iModifier, size uiEditor) { return mapEditors.Get(uiEditor)->mcModifiers.IndexOf(GetModifierOf(iModifier, uiEditor)); }
+
+
+//The list's row of a modifier (-1, the base's, is the last), and the modifier of a row.
+int32 CModifierStackPanel::RowOf(int32 iModifier) { return NumModifiers() - 1 - iModifier; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -429,14 +563,7 @@ int32 CModifierStackPanel::NumModifiers(void)
 // In their stacks' order, the first at the bottom of the list.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMeshModifier> CModifierStackPanel::GetModifier(int32 iIndex)
-{
-	if ((iIndex < 0) || (iIndex >= NumModifiers()))
-	{
-		return NULL;
-	}
-	return mapModifiers.Get(iIndex);
-}
+Ptr<CMeshModifier> CModifierStackPanel::GetModifier(int32 iIndex) { return GetModifierOf(iIndex, 0); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -460,12 +587,12 @@ int32 CModifierStackPanel::GetSelected(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CModifierStackPanel::AddModifier(int32 iListed)
 {
-	Ptr<CMeshModifier>	pModifier;
-	Ptr<CMeshModifier>	pSelected;
-	Ptr<CMeshEditor>	pEditor;
-	CMeshModifierStack*	pcStack;
-	size				i;
-	int					iIndex;
+	Ptr<CMeshModifier>			pModifier;
+	Ptr<CMeshEditor>			pEditor;
+	Ptr<CArray<CMeshModifier>>	pRow;
+	size						i;
+	int							iIndex;
+	bool						bOnTop;
 
 	if (mapEditors.NumElements() == 0)
 	{
@@ -477,25 +604,29 @@ bool CModifierStackPanel::AddModifier(int32 iListed)
 		return false;
 	}
 
-	pSelected = GetModifier(miSelected);
+	bOnTop = (miSelected == NumModifiers() - 1);
+	pRow = OLMalloc<CArray<CMeshModifier>>(Lifetime());
 	for (i = 0; i < mapEditors.NumElements(); i++)
 	{
-		pEditor = mapEditors.Get(i);
-		pcStack = &pEditor->mcModifiers;
-		if (pSelected.IsNull())
+		if (!mbInstanced && (i > 0))
 		{
-			iIndex = miFixedBelow;
+			pModifier = MakeListedMeshModifier(Lifetime(), iListed, mpRows->GetSize());
+		}
+		pEditor = mapEditors.Get(i);
+		if (bOnTop)
+		{
+			iIndex = pEditor->mcModifiers.NumModifiers() - miHiddenAbove;
 		}
 		else
 		{
-			iIndex = pcStack->IndexOf(pSelected);
-			iIndex = (iIndex >= 0) ? iIndex + 1 : pcStack->NumModifiers() - miHiddenAbove;
+			iIndex = (miSelected < 0) ? miFixedBelow : IndexIn(miSelected, i) + 1;
 		}
-		pcStack->InsertModifier(iIndex, pModifier);
+		pEditor->mcModifiers.InsertModifier(iIndex, pModifier);
+		pRow->Add(pModifier);
 	}
 
 	miSelected++;
-	mapModifiers.Insert(miSelected, pModifier);
+	mapModifiers.Insert(miSelected, pRow);
 	ApplyShown();
 	FillList();
 	FillRollout();
@@ -512,17 +643,14 @@ bool CModifierStackPanel::AddModifier(int32 iListed)
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::Select(int32 iModifier)
 {
-	int32	iRow;
-
 	if ((iModifier < -1) || (iModifier >= NumModifiers()))
 	{
 		return;
 	}
 
 	miSelected = iModifier;
-	iRow = (miSelected >= 0) ? NumModifiers() - 1 - miSelected : NumModifiers();
 	mpList->GetSelectionEvent()->Remove(this);
-	mpList->Select(iRow);
+	mpList->Select(RowOf(miSelected));
 	mpList->GetSelectionEvent()->Add(this, &CModifierStackPanel::ListSelected);
 	ApplyShown();
 	FillRollout();
@@ -541,20 +669,16 @@ void CModifierStackPanel::Select(int32 iModifier)
 //////////////////////////////////////////////////////////////////////////
 bool CModifierStackPanel::RemoveSelected(void)
 {
-	Ptr<CMeshModifier>	pModifier;
-	Ptr<CMeshEditor>	pEditor;
-	size				i;
+	size	i;
 
-	pModifier = GetModifier(miSelected);
-	if (pModifier.IsNull())
+	if (miSelected < 0)
 	{
 		return false;
 	}
 
 	for (i = 0; i < mapEditors.NumElements(); i++)
 	{
-		pEditor = mapEditors.Get(i);
-		pEditor->mcModifiers.RemoveModifier(pEditor->mcModifiers.IndexOf(pModifier));
+		mapEditors.Get(i)->mcModifiers.RemoveModifier(IndexIn(miSelected, i));
 	}
 	mapModifiers.RemoveAt(miSelected);
 	miSelected--;
@@ -575,34 +699,23 @@ bool CModifierStackPanel::RemoveSelected(void)
 //////////////////////////////////////////////////////////////////////////
 bool CModifierStackPanel::MoveSelected(bool bUp)
 {
-	Ptr<CMeshModifier>	pModifier;
-	Ptr<CMeshModifier>	pOther;
-	Ptr<CMeshEditor>	pEditor;
-	size				i;
-	int32				iTo;
-	int					iFrom;
-	int					iPast;
+	Ptr<CArray<CMeshModifier>>	pRow;
+	size						i;
+	int32						iTo;
 
 	iTo = bUp ? miSelected + 1 : miSelected - 1;
-	pModifier = GetModifier(miSelected);
-	pOther = GetModifier(iTo);
-	if (pModifier.IsNull() || pOther.IsNull())
+	if (GetModifier(miSelected).IsNull() || GetModifier(iTo).IsNull())
 	{
 		return false;
 	}
 
 	for (i = 0; i < mapEditors.NumElements(); i++)
 	{
-		pEditor = mapEditors.Get(i);
-		iFrom = pEditor->mcModifiers.IndexOf(pModifier);
-		iPast = pEditor->mcModifiers.IndexOf(pOther);
-		if ((iFrom >= 0) && (iPast >= 0))
-		{
-			pEditor->mcModifiers.MoveModifier(iFrom, iPast);
-		}
+		mapEditors.Get(i)->mcModifiers.MoveModifier(IndexIn(miSelected, i), IndexIn(iTo, i));
 	}
+	pRow = mapModifiers.Get(miSelected);
 	mapModifiers.RemoveAt(miSelected);
-	mapModifiers.Insert(iTo, pModifier);
+	mapModifiers.Insert(iTo, pRow);
 	miSelected = iTo;
 	ApplyShown();
 	FillList();
@@ -620,20 +733,16 @@ bool CModifierStackPanel::MoveSelected(bool bUp)
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::SetModifierEnabled(int32 iModifier, bool bEnabled)
 {
-	Ptr<CMeshModifier>	pModifier;
-	Ptr<CMeshEditor>	pEditor;
-	size				i;
+	size	i;
 
-	pModifier = GetModifier(iModifier);
-	if (pModifier.IsNull())
+	if (GetModifier(iModifier).IsNull())
 	{
 		return;
 	}
 
 	for (i = 0; i < mapEditors.NumElements(); i++)
 	{
-		pEditor = mapEditors.Get(i);
-		pEditor->mcModifiers.SetEnabled(pEditor->mcModifiers.IndexOf(pModifier), bEnabled);
+		mapEditors.Get(i)->mcModifiers.SetEnabled(IndexIn(iModifier, i), bEnabled);
 	}
 	ShowEnabled(iModifier);
 	Changed();
@@ -690,7 +799,7 @@ void CModifierStackPanel::SetParameter(int32 iParameter, float64 fValue)
 	if (pModifier.IsNotNull())
 	{
 		pModifier->SetParameterValue(iModifierParameter, fValue);
-		TouchStacks(pModifier);
+		ParameterSet(pModifier, iModifierParameter);
 	}
 }
 
@@ -721,7 +830,7 @@ Ptr<CMeshModifier> CModifierStackPanel::FindRowParameter(int32 iParameter, int32
 		return (iParameter < pModifier->NumParameters()) ? pModifier : NULL;
 	}
 
-	if (mapEditors.NumElements() == 0)
+	if ((mapEditors.NumElements() == 0) || !mbSameBases)
 	{
 		return NULL;
 	}
@@ -743,22 +852,27 @@ Ptr<CMeshModifier> CModifierStackPanel::FindRowParameter(int32 iParameter, int32
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A setting of pModifier's changed: the stacks it's in are touched, and
-// whoever draws them told.
+// The selected row's pModifier, the first editor's, had one of its
+// parameters changed: every other editor's of the row has the same value.
 //
 //////////////////////////////////////////////////////////////////////////
-void CModifierStackPanel::TouchStacks(Ptr<CMeshModifier> pModifier)
+void CModifierStackPanel::ParameterSet(Ptr<CMeshModifier> pModifier, int32 iParameter)
 {
 	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshModifier>	pLike;
 	size				i;
+	int					iBase;
 
+	iBase = mapEditors.Get(0)->mcModifiers.IndexOf(pModifier);
 	for (i = 0; i < mapEditors.NumElements(); i++)
 	{
 		pEditor = mapEditors.Get(i);
-		if (pEditor->mcModifiers.IndexOf(pModifier) >= 0)
+		pLike = (miSelected < 0) ? pEditor->mcModifiers.GetModifier(iBase) : GetModifierOf(miSelected, i);
+		if (pLike != pModifier)
 		{
-			pEditor->mcModifiers.Touch();
+			pLike->SetParameterValue(iParameter, pModifier->GetParameterValue(iParameter));
 		}
+		pEditor->mcModifiers.Touch();
 	}
 	Changed();
 }
@@ -884,16 +998,10 @@ void CModifierStackPanel::AddChosen(CComboBox* pcAdd)
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::ListSelected(CListContainer* pcList)
 {
-	int32	iRow;
-	int32	iModifier;
-
-	iRow = pcList->GetSelected();
-	if (iRow < 0)
+	if (pcList->GetSelected() >= 0)
 	{
-		return;
+		Select(RowOf(pcList->GetSelected()));
 	}
-	iModifier = NumModifiers() - 1 - iRow;
-	Select((iModifier >= 0) ? iModifier : -1);
 }
 
 
@@ -964,7 +1072,7 @@ void CModifierStackPanel::EnabledChanged(CCheckBox* pcBox)
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::ParameterChanged(CModifierParameterRows* pcRows)
 {
-	TouchStacks(pcRows->GetChanged());
+	ParameterSet(pcRows->GetChanged(), pcRows->GetChangedParameter());
 }
 
 
@@ -1014,7 +1122,7 @@ void CModifierStackPanel::FillList(void)
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
 	mpList->AddToRow(iRow, pLabel, 1, 1, 1);
 
-	mpList->Select((miSelected >= 0) ? NumModifiers() - 1 - miSelected : NumModifiers());
+	mpList->Select(RowOf(miSelected));
 	mpList->GetSelectionEvent()->Add(this, &CModifierStackPanel::ListSelected);
 	mpList->InvalidateLayout();
 	SizeListPane();
@@ -1137,6 +1245,11 @@ void CModifierStackPanel::FillBaseRollout(void)
 	{
 		mpRollout->AddRow(NULL, mpBaseComponent);
 	}
+	if (!mbSameBases)
+	{
+		mpRollout->AddText("They're of different kinds.", true);
+		return;
+	}
 	if (mapEditors.NumElements() > 0)
 	{
 		pEditor = mapEditors.Get(0);
@@ -1221,28 +1334,20 @@ void CModifierStackPanel::FillMeshRollout(void)
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::ApplyShown(void)
 {
-	Ptr<CMeshModifier>	pSelected;
-	Ptr<CMeshEditor>	pEditor;
-	size				i;
-	int					iIndex;
+	size	i;
+	int		iShown;
 
-	pSelected = GetModifier(miSelected);
 	for (i = 0; i < mapEditors.NumElements(); i++)
 	{
-		pEditor = mapEditors.Get(i);
 		if (mpEndResult->IsTicked())
 		{
-			pEditor->mcModifiers.SetShown(MESH_MODIFIER_STACK_ALL);
-		}
-		else if (pSelected.IsNull())
-		{
-			pEditor->mcModifiers.SetShown(miFixedBelow);
+			iShown = MESH_MODIFIER_STACK_ALL;
 		}
 		else
 		{
-			iIndex = pEditor->mcModifiers.IndexOf(pSelected);
-			pEditor->mcModifiers.SetShown((iIndex >= 0) ? iIndex + 1 : MESH_MODIFIER_STACK_ALL);
+			iShown = (miSelected < 0) ? miFixedBelow : IndexIn(miSelected, i) + 1;
 		}
+		mapEditors.Get(i)->mcModifiers.SetShown(iShown);
 	}
 }
 

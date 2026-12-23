@@ -36,6 +36,7 @@ void CModifierParameterRows::Init(Ptr<CForm> pForm, CWindowTheme* pcTheme)
 	mapModifiers.Init();
 	maiParameters.Init();
 	mpChanged = NULL;
+	miChanged = -1;
 	mfSize = 1;
 	mcChanged.Init();
 	PostInit();
@@ -56,6 +57,7 @@ void CModifierParameterRows::Class(void)
 	M_Embedded(mapModifiers);
 	U_Unknown(CArrayInt, maiParameters);
 	M_Pointer(mpChanged);
+	U_Int32(miChanged);
 	U_Float64(mfSize);
 	U_Unknown(CComponentEvent<CModifierParameterRows>, mcChanged);
 }
@@ -72,6 +74,7 @@ void CModifierParameterRows::SetSize(float64 fSize) { mfSize = (fSize > 0) ? fSi
 float64 CModifierParameterRows::GetSize(void) const { return mfSize; }
 size CModifierParameterRows::NumFields(void) { return mapFields.NumElements(); }
 Ptr<CMeshModifier> CModifierParameterRows::GetChanged(void) const { return mpChanged; }
+int32 CModifierParameterRows::GetChangedParameter(void) const { return miChanged; }
 CComponentEvent<CModifierParameterRows>* CModifierParameterRows::GetChangeEvent(void) { return &mcChanged; }
 
 
@@ -273,6 +276,7 @@ void CModifierParameterRows::Set(CComponent* pcField, float64 fValue)
 	}
 	pModifier->SetParameterValue(iParameter, fValue);
 	mpChanged = pModifier;
+	miChanged = iParameter;
 	mcChanged.Call(this);
 }
 

@@ -796,6 +796,185 @@ void TestModifierStackPanelLengths(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The names of an editor's stack's modifiers, the first at the bottom.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestModifierStackPanelStack(const char* szExpected, Ptr<CMeshEditor> pEditor)
+{
+	CChars	szNames;
+	int		i;
+
+	szNames.Init();
+	for (i = 0; i < pEditor->mcModifiers.NumModifiers(); i++)
+	{
+		if (i != 0)
+		{
+			szNames.Append(",");
+		}
+		szNames.Append(GetMeshModifierName(&pEditor->mcModifiers.GetModifier(i)));
+	}
+	AssertString(szExpected, szNames.Text());
+	szNames.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestModifierStackPanelGive(Ptr<CMeshEditor> pEditor, const char* szName)
+{
+	pEditor->mcModifiers.AddModifier(MakeListedMeshModifier(LT_Persistent, TestModifierStackPanelListed(szName), 1));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Editors whose stacks differ, each with modifiers of its own: the rows
+// are what they all have, and a change to one is made in each stack.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestModifierStackPanelInCommon(void)
+{
+	ObjectsInit();
+	{
+		CTestModifierStackPanelWindow	cWindow;
+		CChars							szNames;
+		Ptr<CMeshEditor>				pFirst;
+		Ptr<CMeshEditor>				pSecond;
+		float64							fOther;
+
+		szNames.Init();
+		cWindow.Init(1);
+		pFirst = cWindow.Editor(0);
+		pSecond = cWindow.Editor(1);
+		TestModifierStackPanelGive(pFirst, "Flat faces");
+		TestModifierStackPanelGive(pFirst, "Quantise");
+		TestModifierStackPanelGive(pFirst, "Edge collapse");
+		TestModifierStackPanelGive(pSecond, "Quantise");
+		TestModifierStackPanelGive(pSecond, "Smooth faces");
+		TestModifierStackPanelGive(pSecond, "Edge collapse");
+		pSecond->mcModifiers.GetModifier(2)->SetParameterValue(0, 0.25);
+		cWindow.pPanel->SetInstanced(false);
+		cWindow.pPanel->SetEditors(&cWindow.pEditors, 1);
+		cWindow.Names(&szNames);
+		AssertString("Quantise,Edge collapse", szNames.Text());
+		AssertInt(1, cWindow.pPanel->GetSelected());
+		AssertTrue(&cWindow.pPanel->GetModifier(1) == &pFirst->mcModifiers.GetModifier(2));
+
+		//A parameter changed is that one's in both, whatever it was, and no other's.
+		fOther = pSecond->mcModifiers.GetModifier(2)->GetParameterValue(1);
+		pFirst->mcModifiers.GetModifier(2)->SetParameterValue(1, fOther + 1.0);
+		cWindow.pPanel->SetParameter(0, 0.125);
+		AssertDouble(0.125, pFirst->mcModifiers.GetModifier(2)->GetParameterValue(0), 4);
+		AssertDouble(0.125, pSecond->mcModifiers.GetModifier(2)->GetParameterValue(0), 4);
+		AssertDouble(fOther, pSecond->mcModifiers.GetModifier(2)->GetParameterValue(1), 4);
+
+		//Off and on in both, and shown up to where each has it.
+		cWindow.pPanel->SetModifierEnabled(0, false);
+		AssertFalse(pFirst->mcModifiers.IsEnabled(1));
+		AssertFalse(pSecond->mcModifiers.IsEnabled(0));
+		AssertTrue(pFirst->mcModifiers.IsEnabled(0));
+		cWindow.pPanel->SetModifierEnabled(0, true);
+		cWindow.pPanel->Select(0);
+		cWindow.pPanel->SetShowEndResult(false);
+		AssertInt(2, pFirst->mcModifiers.GetShown());
+		AssertInt(1, pSecond->mcModifiers.GetShown());
+		cWindow.pPanel->SetShowEndResult(true);
+
+		//Added above the one selected in each, an object of each stack's own.
+		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Flat faces")));
+		TestModifierStackPanelStack("Flat faces,Quantise,Flat faces,Edge collapse", pFirst);
+		TestModifierStackPanelStack("Quantise,Flat faces,Smooth faces,Edge collapse", pSecond);
+		AssertFalse(&pFirst->mcModifiers.GetModifier(2) == &pSecond->mcModifiers.GetModifier(1));
+
+		//Moved past the row above, over what only the second has, and removed from both.
+		AssertTrue(cWindow.pPanel->MoveSelected(true));
+		TestModifierStackPanelStack("Flat faces,Quantise,Edge collapse,Flat faces", pFirst);
+		TestModifierStackPanelStack("Quantise,Smooth faces,Edge collapse,Flat faces", pSecond);
+		AssertTrue(cWindow.pPanel->RemoveSelected());
+		TestModifierStackPanelStack("Flat faces,Quantise,Edge collapse", pFirst);
+		TestModifierStackPanelStack("Quantise,Smooth faces,Edge collapse", pSecond);
+
+		//With nothing in common there's the base row alone, and one added goes on top of each.
+		pFirst->mcModifiers.ReInit();
+		TestModifierStackPanelGive(pFirst, "Flat faces");
+		cWindow.pPanel->SetEditors(&cWindow.pEditors, 1);
+		AssertInt(0, cWindow.pPanel->NumModifiers());
+		AssertInt(-1, cWindow.pPanel->GetSelected());
+		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Quantise")));
+		TestModifierStackPanelStack("Flat faces,Quantise", pFirst);
+		TestModifierStackPanelStack("Quantise,Smooth faces,Edge collapse,Quantise", pSecond);
+
+		//The one of a class nearest the top is the one they share.
+		cWindow.pPanel->SetEditors(&cWindow.pEditors, 1);
+		AssertInt(1, cWindow.pPanel->NumModifiers());
+		AssertTrue(cWindow.pPanel->RemoveSelected());
+		TestModifierStackPanelStack("Quantise,Smooth faces,Edge collapse", pSecond);
+
+		pFirst = NULL;
+		pSecond = NULL;
+		szNames.Kill();
+		cWindow.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The base rows of several: their parameters are set together if they're
+// of the same classes, and there are none to set if not.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestModifierStackPanelInCommonBases(void)
+{
+	ObjectsInit();
+	{
+		CTestModifierStackPanelWindow	cWindow;
+		Ptr<CMeshEditor>				pFirst;
+		Ptr<CMeshEditor>				pSecond;
+
+		cWindow.Init(1);
+		pFirst = cWindow.Editor(0);
+		pSecond = cWindow.Editor(1);
+		TestModifierStackPanelGive(pFirst, "Edge collapse");
+		TestModifierStackPanelGive(pSecond, "Edge collapse");
+		cWindow.pPanel->SetFixed(1, 0);
+		cWindow.pPanel->SetInstanced(false);
+		cWindow.pPanel->SetEditors(&cWindow.pEditors, 1);
+		AssertInt(0, cWindow.pPanel->NumModifiers());
+		AssertTrue(cWindow.pPanel->GetParameterField(0).IsNotNull());
+		cWindow.pPanel->SetParameter(0, 0.125);
+		AssertDouble(0.125, pFirst->mcModifiers.GetModifier(0)->GetParameterValue(0), 4);
+		AssertDouble(0.125, pSecond->mcModifiers.GetModifier(0)->GetParameterValue(0), 4);
+
+		pSecond->mcModifiers.ReInit();
+		TestModifierStackPanelGive(pSecond, "Quantise");
+		cWindow.pPanel->StacksChanged();
+		AssertTrue(cWindow.pPanel->GetParameterField(0).IsNull());
+		cWindow.pPanel->SetParameter(0, 0.5);
+		AssertDouble(0.125, pFirst->mcModifiers.GetModifier(0)->GetParameterValue(0), 4);
+
+		//A modifier can still be added to them both, over their bases.
+		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Flat faces")));
+		TestModifierStackPanelStack("Edge collapse,Flat faces", pFirst);
+		TestModifierStackPanelStack("Quantise,Flat faces", pSecond);
+
+		pFirst = NULL;
+		pSecond = NULL;
+		cWindow.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestModifierStackPanel(void)
@@ -810,6 +989,8 @@ void TestModifierStackPanel(void)
 	TestModifierStackPanelFixed();
 	TestModifierStackPanelStacksChanged();
 	TestModifierStackPanelLengths();
+	TestModifierStackPanelInCommon();
+	TestModifierStackPanelInCommonBases();
 
 	TestStatistics();
 }

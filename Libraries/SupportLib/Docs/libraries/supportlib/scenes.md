@@ -684,8 +684,19 @@ places it.  From the top, it has:
   as a percentage of the scene's radius: edge collapse's maximum error goes from 0% to 50% of it, as Goober goes from
   960 faces at 10% to 760 at 50% and hardly further.  A length is shown as it is.  The mesh's rollout is its faces, corners, UV layers and skins.
 
-It acts on every editor it's given ([`CScene::GetMeshEditors`] gives a scene's), each modifier one object in all their
-stacks.  After a change it calls its change event, for [`CSceneCanvasDraw::SceneChanged`].  It posts the faces before
+It acts on every editor it's given ([`CScene::GetMeshEditors`] gives a scene's).  As in 3ds Max with several objects
+selected, the rows are the modifiers that all of their stacks have, in the same order:
+
+- It's one object in all of the stacks, or one of the same class in each.  Of several of a class, the ones nearest the
+  top are taken for the same.
+- A row shows the first editor's.  A parameter changed is set to the same value in each, and turning off, moving and
+  removing are done in each.
+- One added goes above the selected row's in each stack, or on top of each stack while the top row's selected.  It's
+  one object in all of them, unless the program says each is to have its own ([`CModifierStackPanel::SetInstanced`]:
+  Sculpt, whose objects keep their stacks apart).
+- The base row has parameters only if the editors' bases are of the same classes.
+
+After a change it calls its change event, for [`CSceneCanvasDraw::SceneChanged`].  It posts the faces before
 and after, and how long the stacks took.  On WindowInputTester's scene page, Goober's 6,134 faces are 3,768 after
 edge collapse at its default, in 8 ms (Release x64).  So a change is made again on the window's thread.  How the panel
 was built is [`SceneViewLib/ModifierStackPlan.txt`].

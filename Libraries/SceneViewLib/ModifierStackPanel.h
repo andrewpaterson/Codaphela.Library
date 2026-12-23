@@ -53,9 +53,11 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //the meshes' faces, corners, UV layers and skins when the mesh is selected; and under it the faces before and after the
 //stacks, and how long they took.  They're packed at the top, the height they don't need left empty under them.
 //
-//It acts on every editor it's given (SetEditors), each modifier one object in all of their stacks (an instanced modifier),
-//so a change is the same change to each; what it adds it puts above the selected modifier in each stack, so editors that
-//had none keep its order.  Given none it's empty: no rows and no rollout.  A program that changes the stacks itself (an undo of a change made here) says so
+//It acts on every editor it's given (SetEditors).  The rows are the modifiers all of their stacks have, in the same
+//order: one object in several stacks (an instanced modifier), or one in each of the same class.  A row shows the first
+//editor's, and a change to it is the same change to each.  What it adds is one object in all of the stacks, or one in
+//each (SetInstanced), above the selected modifier in each stack, or on top of each stack if the top row's selected.
+//Given none it's empty: no rows and no rollout.  A program that changes the stacks itself (an undo of a change made here) says so
 //(StacksChanged): the rows are made again from them, the same row selected if there are as many and the top one if
 //not, and "Show end result" applied as it is; it isn't a change of the panel's, so there's no changed event.
 //
@@ -63,7 +65,8 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //bottom and unwrap and bake at the top.  The ones at the bottom are shown as one row in the Mesh row's place, named as the
 //program says (SetBaseName), as 3ds Max shows a base object: it can't be removed, moved or turned off, nothing is added
 //under it, and its rollout is their parameters, numbered on from one modifier's to the next, under a component of the program's
-//own if it gives one (SetBaseComponent: buttons for what is done to the base by hand).  The ones at the top aren't
+//own if it gives one (SetBaseComponent: buttons for what is done to the base by hand).  If the editors' aren't of the same
+//classes it has no parameters.  The ones at the top aren't
 //shown at all, and are always shown in the stacks (CMeshModifierStack::SetAlwaysShown): "Show end result" off passes
 //over the modifiers above the selected one and still runs those.  A program whose outputs are made elsewhere, whose
 //stacks the counts would make them again, turns the counts off (SetCountsShown).  The rows of the rollout are
@@ -88,7 +91,9 @@ protected:
 	Ptr<CLabel>								mpCounts;
 	Ptr<CComponent>							mpBaseComponent;  //At the top of the base row's rollout, the program's own; NULL for none.
 	CArray<CMeshEditor>						mapEditors;
-	CArray<CMeshModifier>					mapModifiers;  //The panel's, in their stacks' order: the first is at the bottom of the list.
+	CArray<CArray<CMeshModifier>>			mapModifiers;  //The panel's, in their stacks' order: the first is at the bottom of the list.  Each has every editor's own, in mapEditors' order.
+	bool									mbSameBases;  //The modifiers of each stack's base row are of the same classes.
+	bool									mbInstanced;  //A modifier added is one object in every stack.
 	Ptr<CModifierParameterRows>				mpRows;  //The rollout's parameter fields.
 	CArray<CCheckBox>						mapEnabled;  //Each modifier's on/off box, in its row of the list, in mapModifiers' order,
 	CArray<CLabel>							mapNames;  //and its name beside it.
@@ -108,6 +113,7 @@ public:
 	void									SetFixed(int32 iBelow, int32 iAbove);  //Before SetEditors.
 	void									SetBaseName(const char* szName);
 	void									SetBaseComponent(Ptr<CComponent> pComponent);
+	void									SetInstanced(bool bInstanced);
 	void									SetCountsShown(bool bShown);
 	void									SetSize(float64 fSize);
 	const char*								GetBaseName(void);
@@ -141,13 +147,18 @@ public:
 
 protected:
 	void									ListModifiers(void);
+	bool									HaveSameBases(void);
+	int										FindLike(size uiEditor, Ptr<CMeshModifier> pModifier, int iBelow);
+	Ptr<CMeshModifier>						GetModifierOf(int32 iModifier, size uiEditor);
+	int										IndexIn(int32 iModifier, size uiEditor);
+	int32									RowOf(int32 iModifier);
 	void									FillList(void);
 	void									SizeListPane(void);
 	void									FillRollout(void);
 	void									FillMeshRollout(void);
 	void									FillBaseRollout(void);
 	Ptr<CMeshModifier>						FindRowParameter(int32 iParameter, int32* piModifierParameter);
-	void									TouchStacks(Ptr<CMeshModifier> pModifier);
+	void									ParameterSet(Ptr<CMeshModifier> pModifier, int32 iParameter);
 	void									ApplyShown(void);
 	void									Changed(void);
 	void									ShowEnabled(int32 iModifier);

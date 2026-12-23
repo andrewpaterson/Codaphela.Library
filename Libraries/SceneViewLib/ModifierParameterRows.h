@@ -48,7 +48,8 @@ protected:
 	CArray<CComponent>							mapFields;
 	CArray<CMeshModifier>						mapModifiers;  //The modifier each field is of,
 	CArrayInt									maiParameters;  //and which of its parameters.
-	Ptr<CMeshModifier>							mpChanged;
+	Ptr<CMeshModifier>							mpChanged;  //The modifier last changed,
+	int32										miChanged;  //and which of its parameters.
 	float64										mfSize;  //What a distance is a share of.
 	CComponentEvent<CModifierParameterRows>		mcChanged;
 
@@ -66,6 +67,7 @@ public:
 	bool										HasDistances(void);  //Some field shows a share of the size.
 	Ptr<CComponent>								GetField(int32 iField);  //NULL past the last.
 	Ptr<CMeshModifier>							GetChanged(void) const;
+	int32										GetChangedParameter(void) const;
 	CComponentEvent<CModifierParameterRows>*	GetChangeEvent(void);
 
 	void										NumberChanged(CNumberField* pcField);
