@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B96, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B97, B98 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B97, B98, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B97, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B98-B100 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B98-B100, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2050,7 +2050,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       object with an operator().  Only a pointer to a function through an object, and either by its name alone, worked.
       Built: CCPPBinder::ResolveMember asks for the member's type's operator() (ResolveCallOperator), and calls it as a
       pointer to a function if it has none.
-  97. Not built (added 2026-12-23, the user's standing rule; found building B95, and older than it): valid code
+  97. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B95, and older than it): valid code
       refused.  A class's own static_assert can't read an element of its static constexpr array, or what its static
       constexpr pointer points to: "A member that isn't static is used without an object of its class"
       ([class.static.data] p3, [dcl.dcl] p4).  g++ 13 takes it (tried):
@@ -2060,6 +2060,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: an array, a pointer to a string literal, an object of another class; a class template's; an
            enumerator's value and an array member's bound that read one.
         c. As B66's c.
+      Built: CCPPBinder::StaticOfWholeClass lays the class out when its own static_assert or enumerator names a static
+      member of it, as the class is whole by then.
   98. Not built (added 2026-12-23, the user's standing rule; found building B74, and older than it): valid code
       refused.  An aggregate of static storage whose reference member is bound to a temporary: "A temporary bound to a
       reference member of an object of static storage is not supported by the compiler yet" ([class.temporary] p5,
@@ -2071,6 +2073,28 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            aggregate; one in a constant expression, constexpr A a = { 5 };, is part of the constant.
         b. Cases: a global's, a static local's and a static member's; a number's, a class's with a destructor, a
            list's; an array of them; constexpr.
+        c. As B66's c.
+  99. Not built (added 2026-12-23, the user's standing rule; found building B97, and older than it): invalid code
+      taken.  A class's own static_assert or enumerator may use the class as if it was complete ([class.mem] p2,
+      [expr.sizeof] p1, [expr.const] p2).  g++ 13 refuses both (tried):
+          struct A { int n; static_assert(sizeof(A) == sizeof(int), ""); };
+          struct B { static constexpr int f() { return 3; } static_assert(f() == 3, ""); };
+        a. sizeof, alignof and the traits of the class being defined are an error there, as they are in a member's
+           array bound; and a member function has no body until the class is complete.
+        b. Cases: each, in a static_assert, an enumerator and an array's bound; a nested class's; a class template's;
+           the same after the class, which is taken.
+        c. As B66's c.
+  100. Not built (added 2026-12-23, the user's standing rule; found building B97, and older than it): valid code
+      refused.  A member of a static constexpr object of a class can't be read without a definition of the object: an
+      undefined symbol at the link ([basic.def.odr] p3, whose potential results a member access is among).  g++ 13
+      takes it (tried):
+          struct B { int x, y; };
+          struct A { static constexpr B b = { 3, 4 }; };
+          int main() { return A::b.x; }
+        a. The member's value is the constant's, as a static constexpr number's or pointer's is (B95).  An element of
+           an array, A::k[1], is a use C++14 wants a definition for; g++ takes it, so it is taken too.
+        b. Cases: a member, a member's member, a float, a pointer; through an object and this; a class template's;
+           a constexpr member function called for a constant; an address taken still needs the definition.
         c. As B66's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and

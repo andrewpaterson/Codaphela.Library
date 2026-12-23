@@ -48,7 +48,8 @@ members, enumerations with and without a fixed type, pointers to functions and t
 ## static_assert
 
 <!-- tests DclStaticAssert DclStaticAssertFalseRefused DclStaticAssertNotConstantRefused
-StaticAssertTrue StaticAssertFalse StaticAssertFalseInFunction StaticAssertFalseInClass -->
+StaticAssertTrue StaticAssertFalse StaticAssertFalseInFunction StaticAssertFalseInClass
+ClassStaticConstantUsed* -->
 
 `static_assert(constant, "message");` may be written at namespace scope, in a class and in a block
 `#!case DclStaticAssert`.  Its first operand is a constant expression converted to `bool`; when it
@@ -64,6 +65,27 @@ the instance is made.  The operand is worked out for the processor the program i
 one may hold on one processor and fail on the other: `static_assert(sizeof(int) == 4, "...")`
 fails on the W65C816 only, and `static_assert(sizeof(long) == 4, "long")` holds on both
 `#!case StaticAssertTrue`.
+
+A class's own `static_assert` may name the static constants declared before it
+([class.static.data] p3, [`CCPPBinder::StaticOfWholeClass`]): an element of an array
+`#!case ClassStaticConstantUsedArray`, of an array of arrays `#!case ClassStaticConstantUsedRows` or
+of a string `#!case ClassStaticConstantUsedString`, what a pointer points to
+`#!case ClassStaticConstantUsedPointer`, an object's member `#!case ClassStaticConstantUsedObject` or
+member function `#!case ClassStaticConstantUsedObjectCall`, and a constant made of those
+`#!case ClassStaticConstantUsedSum`.  They may be named by their class
+`#!case ClassStaticConstantUsedQualified`, be a base's `#!case ClassStaticConstantUsedBase`, and give
+a template's argument `#!case ClassStaticConstantUsedArgument`.  It is so in a class template
+`#!case ClassStaticConstantUsedTemplate`, a nested class `#!case ClassStaticConstantUsedNested` and a
+class with a vtable `#!case ClassStaticConstantUsedVirtual`, and for an enumerator's value, an
+array's bound `#!case ClassStaticConstantUsedEnumerator` and a bit-field's width
+`#!case ClassStaticConstantUsedBitField`.  One that is false is refused
+`#!case ClassStaticConstantUsedArrayFalseRefused`, and so is one that names a member declared after
+it `#!case ClassStaticConstantUsedLaterRefused`, one that isn't static
+`#!case ClassStaticConstantUsedNotStaticRefused` or one that is no constant
+`#!case ClassStaticConstantUsedNotConstantRefused`.
+
+The class isn't complete there, so C++14 refuses `sizeof` of it and a call of its own `constexpr`
+functions; the compiler takes both in a `static_assert`.
 
 The error is `The static_assert failed`, without the message the declaration gives.  C++14 wants
 the message in the diagnostic ([dcl.dcl] p6).  Where a constant is needed and how it is worked out
@@ -1149,6 +1171,8 @@ The compiler differs from C++14 in these, each said in its section above:
 - `extern int b;` then `static int b = 2;`, and `int F();` then `static int F()`, are accepted;
   the function's label is left public ([static and extern](#static-and-extern)).
 - `static_assert`'s error doesn't give its message ([static_assert](#static_assert)).
+- A class's own `static_assert` may use `sizeof` of the class and call its `constexpr` functions
+  ([static_assert](#static_assert)).
 - `auto x{3};` is an `int`, as C++17 has it ([auto variables](#auto-variables)).
 - An enumeration with a fixed type doesn't check an enumerator that runs past the type's top
   ([Enumerators](#enumerators)).

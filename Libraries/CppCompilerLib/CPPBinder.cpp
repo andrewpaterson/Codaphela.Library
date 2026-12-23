@@ -2016,6 +2016,37 @@ void CCPPBinder::BindName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBound)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The variable of a static data member of a class that is defined but not
+// laid out, which it then is: its own static_assert or enumerator names the
+// member as soon as it is defined.  NULL for any other symbol.
+// [class.static.data] 3
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPVariable* CCPPBinder::StaticOfWholeClass(CCPPSymbol* pcSymbol)
+{
+	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
+	CCPPClass*						pcClass;
+
+	if ((pcSymbol->meKind != CPPSK_Field) || !pcSymbol->mpcDeclaration || !pcSymbol->mpcDeclaration->mpcParent || (pcSymbol->mpcDeclaration->mpcParent->GetKind() != CPPS_SimpleDeclaration))
+	{
+		return NULL;
+	}
+	pcDeclaration = (CCPPSyntaxSimpleDeclaration*)pcSymbol->mpcDeclaration->mpcParent;
+	if (!pcDeclaration->mpcSpecifiers || !(pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_STATIC))
+	{
+		return NULL;
+	}
+	pcClass = mcNames.MemberScopeClass(pcSymbol);
+	if (!pcClass || !pcClass->mpcSpecifier || pcClass->IsComplete() || pcClass->IsBeingMade() || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcSymbol->mpcDeclaration))
+	{
+		return NULL;
+	}
+	return mpcUnit->GetVariable(pcSymbol);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the name is, in *pcBound: the one cascade, in the order a name is looked at.
 // It reports nothing and remembers nothing (a local's variable is made again each
 // time its function is written): what a name can't be used as is its user's error.
@@ -2115,6 +2146,7 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 	if (!pcBound->mpcVariable && pcSymbol)
 	{
 		pcBound->mpcVariable = mpcUnit->GetVariable(pcSymbol);
+		pcBound->mpcVariable = pcBound->mpcVariable ? pcBound->mpcVariable : StaticOfWholeClass(pcSymbol);
 	}
 	if (!pcBound->mpcVariable && pcSymbol && (pcSymbol->meKind == CPPSK_Variable))
 	{
