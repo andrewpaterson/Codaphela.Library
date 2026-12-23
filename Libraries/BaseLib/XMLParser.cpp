@@ -1272,14 +1272,17 @@ ETristate CXMLParser::ParseEntity(void)
 
 	if (bSystem)
 	{
-		ParseExternalEntity(szEntityName.Text(), szContent.Text());
+		tResult = ParseExternalEntity(szEntityName.Text(), szContent.Text());
 	}
 	else
 	{
-		ParseInternalEntity(szEntityName.Text(), szContent.Text());
+		tResult = ParseInternalEntity(szEntityName.Text(), szContent.Text());
 	}
 
-	tResult = mcParser.GetExactCharacter('>');
+	if (tResult == TRITRUE)
+	{
+		tResult = mcParser.GetExactCharacter('>');
+	}
 	if ((tResult == TRIERROR) || (tResult == TRIFALSE))
 	{
 		szContent.Kill();

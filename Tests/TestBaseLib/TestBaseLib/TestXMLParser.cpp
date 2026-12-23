@@ -335,6 +335,49 @@ void TestXMLParserErrors(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The entities of a DOCTYPE: an external one with no name for its file
+// is an error, and an internal one with no text isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertXMLParserEntity(ETristate tExpected, size uiExpectedEntities, const char* szEntity)
+{
+	CXMLParser		cXMLParser;
+	CMarkup			cMarkup;
+	CLogger			cLogger;
+	CMemoryFile		cMemory;
+	CChars			szXML;
+
+	cMemory.Init();
+	cMemory.Open(EFM_ReadWrite_Create);
+	cLogger.Init(&cMemory, NULL);
+	cLogger.SetSilent();
+	cMarkup.Init();
+	szXML.Init("<!DOCTYPE Root [\n");
+	szXML.Append(szEntity);
+	szXML.Append("\n]>\n<Root></Root>\n");
+
+	cXMLParser.Init(szXML.Text(), "InMemory", &cMarkup, &cLogger);
+	AssertTristate(tExpected, cXMLParser.Parse());
+	AssertSize(uiExpectedEntities, cXMLParser.macEntities.NumElements());
+
+	cXMLParser.Kill();
+	szXML.Kill();
+	cMarkup.Kill();
+	cLogger.Kill();
+	cMemory.Kill();
+}
+
+
+void TestXMLParserEntities(void)
+{
+	AssertXMLParserEntity(TRITRUE, 1, "<!ENTITY name \"text\">");
+	AssertXMLParserEntity(TRITRUE, 1, "<!ENTITY name SYSTEM \"file:Other.xml\">");
+	AssertXMLParserEntity(TRIERROR, 0, "<!ENTITY name SYSTEM \"\">");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParserLogisimFile(void)
@@ -454,6 +497,7 @@ void TestXMLParser(void)
 	TestXMLParserComments();
 	TestXMLParserNamedReferences();
 	TestXMLParserErrors();
+	TestXMLParserEntities();
 	TestXMLParserLogisimFile();
 	TestXMLParserSpaceBeforeTagEnd();
 	TestXMLParserEncoding();

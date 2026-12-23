@@ -248,10 +248,10 @@ declarations and `]`, and `>`.  Only the entities are kept; the name isn't compa
 Reads one `<!ENTITY name "value">` or `<!ENTITY name SYSTEM "file">` and adds it to the entities (ParseInternalEntity,
 ParseExternalEntity).  The value is taken as written between its quotes.
 
-It doesn't look at what ParseExternalEntity returns, so an external entity with an empty value isn't added and the
-parse goes on.  For a missing value it leaves a saved position, which Kill frees.  Both are read from the code.
+For a missing value it leaves a saved position, which Kill frees.
 
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no `<!ENTITY` is next; [`TRIERROR`] for a missing name, value or `>`.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if no `<!ENTITY` is next; [`TRIERROR`] for a missing name, value or `>`, or an
+  external entity with an empty value.
 
 ### [`CXMLParser::ParseEntities`]
 
