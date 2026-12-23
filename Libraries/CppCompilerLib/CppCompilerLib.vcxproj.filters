@@ -177,6 +177,9 @@
     <ClCompile Include="CPPEnums.cpp">
       <Filter>Source\Semantic\Types</Filter>
     </ClCompile>
+    <ClCompile Include="CPPTemplateHeads.cpp">
+      <Filter>Source\Semantic\Types</Filter>
+    </ClCompile>
     <ClCompile Include="CPPAttributes.cpp">
       <Filter>Source\Semantic\Functions</Filter>
     </ClCompile>
@@ -1038,6 +1041,9 @@
       <Filter>Source\Semantic\Classes</Filter>
     </ClInclude>
     <ClInclude Include="CPPEnums.h">
+      <Filter>Source\Semantic\Types</Filter>
+    </ClInclude>
+    <ClInclude Include="CPPTemplateHeads.h">
       <Filter>Source\Semantic\Types</Filter>
     </ClInclude>
     <ClInclude Include="CPPAttributes.h">

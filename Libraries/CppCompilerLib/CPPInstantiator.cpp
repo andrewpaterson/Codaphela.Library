@@ -858,11 +858,6 @@ bool CCPPInstantiator::TemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemp
 		AddOutsideDefinition(CPPOD_MemberClass, sForm.pcDeclaration, NULL, sForm.pcDefined);
 		return true;
 	case CPPTF_MemberEnumSpecialisation:
-		if (((CCPPSyntaxSimpleDeclaration*)sForm.pcDefined)->macpDeclarators.NumElements() > 0)
-		{
-			//[temp] 3
-			return mpcDiagnostics->Error(sForm.pcDefined, "An explicit specialisation of an enum declares nothing else");
-		}
 		return mpcUnit->GetEnums()->Specialise((CCPPSyntaxEnumSpecifier*)((CCPPSyntaxSimpleDeclaration*)sForm.pcDefined)->mpcSpecifiers->mpcType);
 	case CPPTF_ClassTemplate:
 		DefineClassTemplate(sForm.pcSpecifier->mpcSymbol, sForm.pcDeclaration, sForm.pcSpecifier);

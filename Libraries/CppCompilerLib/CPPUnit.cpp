@@ -375,6 +375,7 @@ void CCPPUnit::Init(CCPPSyntaxTree* pcTree, CCPPTarget* pcTarget)
 	mcClasses.Init(this);
 	mcMangler.Init(mpcTokeniser, mcClasses.GetClassList(), &mcFunctionsOfNames);
 	mcEnums.Init(this);
+	mcTemplateHeads.Init(this);
 	mcAttributes.Init(this);
 	mcClosures.Init(this);
 	mcClassData.Init(this);
@@ -807,6 +808,7 @@ bool CCPPUnit::Declarations(CArraySyntax* papcDeclarations)
 	for (i = 0; i < papcDeclarations->NumElements(); i++)
 	{
 		pcDeclaration = papcDeclarations->GetPtr(i);
+		bResult &= mcTemplateHeads.Check(pcDeclaration);
 		if (acOutside.Get(i))
 		{
 			continue;

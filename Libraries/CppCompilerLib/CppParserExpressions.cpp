@@ -1782,7 +1782,7 @@ void CCPPParser::CheckDependentMemberTemplate(CCPPSyntaxMemberExpression* pcMemb
 	{
 		pcSpecifiers = ((CCPPSyntaxSimpleDeclaration*)pcDeclaration->mpcParent)->mpcSpecifiers;
 	}
-	if (pcSpecifiers && NamesTemplateParameter(pcSpecifiers))
+	if (pcSpecifiers && pcSpecifiers->NamesTemplateParameter())
 	{
 		ErrorAt(pcComponent->miFirstToken, (char*)"A member template of an object whose type depends on a template parameter is named after the keyword template");
 	}

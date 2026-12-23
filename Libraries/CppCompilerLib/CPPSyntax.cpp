@@ -529,3 +529,52 @@ CCPPSyntaxParameter* CCPPSyntax::DefaultArgumentOf(void)
 	}
 	return NULL;
 }
+
+
+//Walks a node's descendants for a name that is a template parameter.
+class CCPPTemplateParameterFinder : public CCPPSyntaxFields
+{
+public:
+	bool	mbFound;
+
+	CCPPTemplateParameterFinder(void) { mbFound = false; }
+	void	NodeField(CCPPSyntax** ppcNode) override
+	{
+		if (*ppcNode && !mbFound)
+		{
+			(*ppcNode)->VisitFields(this);
+		}
+	}
+	void	NodesField(CArraySyntax* papcNodes) override
+	{
+		size	i;
+
+		for (i = 0; !mbFound && (i < papcNodes->NumElements()); i++)
+		{
+			NodeField(papcNodes->Get(i));
+		}
+	}
+	void	SymbolField(CCPPSymbol** ppcSymbol) override
+	{
+		if (*ppcSymbol && (((*ppcSymbol)->meKind == CPPSK_TypeParameter) || ((*ppcSymbol)->meKind == CPPSK_ValueParameter) || ((*ppcSymbol)->meKind == CPPSK_TemplateTemplateParameter)))
+		{
+			mbFound = true;
+		}
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the node names a template parameter anywhere in it: a base class
+// named so is a dependent base.  [temp.dep.type]
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPSyntax::NamesTemplateParameter(void)
+{
+	CCPPTemplateParameterFinder	cFinder;
+
+	VisitFields(&cFinder);
+	return cFinder.mbFound;
+}
+

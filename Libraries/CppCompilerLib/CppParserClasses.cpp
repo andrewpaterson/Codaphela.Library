@@ -291,54 +291,6 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, b
 }
 
 
-//Walks a node's descendants for a name that is a template parameter.
-class CCPPTemplateParameterFinder : public CCPPSyntaxFields
-{
-public:
-	bool	mbFound;
-
-	CCPPTemplateParameterFinder(void) { mbFound = false; }
-	void	NodeField(CCPPSyntax** ppcNode) override
-	{
-		if (*ppcNode && !mbFound)
-		{
-			(*ppcNode)->VisitFields(this);
-		}
-	}
-	void	NodesField(CArraySyntax* papcNodes) override
-	{
-		size	i;
-
-		for (i = 0; !mbFound && (i < papcNodes->NumElements()); i++)
-		{
-			NodeField(papcNodes->Get(i));
-		}
-	}
-	void	SymbolField(CCPPSymbol** ppcSymbol) override
-	{
-		if (*ppcSymbol && (((*ppcSymbol)->meKind == CPPSK_TypeParameter) || ((*ppcSymbol)->meKind == CPPSK_ValueParameter) || ((*ppcSymbol)->meKind == CPPSK_TemplateTemplateParameter)))
-		{
-			mbFound = true;
-		}
-	}
-};
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether a node names a template parameter anywhere in it: a base class
-// named so is a dependent base.  [temp.dep.type]
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPParser::NamesTemplateParameter(CCPPSyntax* pcNode)
-{
-	CCPPTemplateParameterFinder	cFinder;
-
-	cFinder.NodeField(&pcNode);
-	return cFinder.mbFound;
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // A class's bases.  One that depends on a template parameter is marked in
@@ -394,7 +346,7 @@ bool CCPPParser::ParseBaseSpecifiers(CCPPSyntaxClassSpecifier* pcClass)
 		pcSymbol = pcBase->mpcName->mpcSymbol;
 		if (pcSymbol && pcSymbol->mpcMembers && (pcSymbol->mpcMembers != pcClass->mpcScope))
 		{
-			if (NamesTemplateParameter(pcBase->mpcName))
+			if (pcBase->mpcName->NamesTemplateParameter())
 			{
 				pcClass->mpcScope->SetDependentBase(pcClass->mpcScope->mapcBases.NumElements());
 			}
@@ -873,6 +825,7 @@ CCPPSyntaxDeclaration* CCPPParser::ParseTemplateDeclaration(CCPPSyntax* pcParent
 			return NULL;
 		}
 		pcTemplate->miLastToken = PreviousToken();
+		CheckDeclaresOne(pcTemplate);
 		return pcTemplate;
 	}
 
@@ -902,11 +855,39 @@ CCPPSyntaxDeclaration* CCPPParser::ParseTemplateDeclaration(CCPPSyntax* pcParent
 		return NULL;
 	}
 	pcTemplate->miLastToken = PreviousToken();
+	CheckDeclaresOne(pcTemplate);
 	if (pcTemplate->macpParameters.NumElements() > 0)
 	{
 		CheckTemplateDeclaration(pcTemplate);
 	}
 	return pcTemplate;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A template, an explicit specialisation and an explicit instantiation
+// declare one thing: one declarator, and none after a class's or an enum's
+// definition.  [temp] 3
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPParser::CheckDeclaresOne(CCPPSyntaxTemplateDeclaration* pcTemplate)
+{
+	CCPPSyntaxSimpleDeclaration*	pcSimple;
+	CCPPSyntax*						pcType;
+	bool							bDefines;
+
+	if ((miTentative > 0) || (pcTemplate->mpcDeclaration->GetKind() != CPPS_SimpleDeclaration))
+	{
+		return;
+	}
+	pcSimple = (CCPPSyntaxSimpleDeclaration*)pcTemplate->mpcDeclaration;
+	pcType = pcSimple->mpcSpecifiers ? pcSimple->mpcSpecifiers->mpcType : NULL;
+	bDefines = pcType && ((pcType->GetKind() == CPPS_ClassSpecifier) || (pcType->GetKind() == CPPS_EnumSpecifier));
+	if (pcSimple->macpDeclarators.NumElements() > (size)(bDefines ? 0 : 1))
+	{
+		ErrorAt(pcSimple->macpDeclarators.GetPtr(bDefines ? 0 : 1)->miFirstToken, (char*)"A declaration after template declares one thing: nothing else follows it");
+	}
 }
 
 
@@ -1074,7 +1055,7 @@ void CCPPParser::CheckPartialSpecialisation(CCPPSyntaxTemplateDeclaration* pcTem
 		pcArgument = pcComponent->macpTemplateArguments.GetPtr(i);
 		pcPrimaryParameter = (*ppcPrimary)->macpParameters.GetPtr(i);
 		if ((pcPrimaryParameter->GetKind() == CPPS_Parameter) && !ArgumentSymbol(pcArgument) && ((CCPPSyntaxParameter*)pcPrimaryParameter)->mpcSpecifiers &&
-			NamesTemplateParameter(((CCPPSyntaxParameter*)pcPrimaryParameter)->mpcSpecifiers))
+			((CCPPSyntaxParameter*)pcPrimaryParameter)->mpcSpecifiers->NamesTemplateParameter())
 		{
 			ErrorAt(pcArgument->miFirstToken, (char*)"A specialised non-type argument's parameter has no type that depends on the specialisation's parameters");
 			return;

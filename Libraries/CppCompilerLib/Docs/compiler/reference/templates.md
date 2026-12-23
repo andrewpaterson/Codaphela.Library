@@ -23,6 +23,9 @@ W65C816 and 4 on the 65C64, `long` 4 on both ([Data Layout](data.md)).
 ## Template declarations
 
 <!-- tests TempDeclarationInBlockRefused TempLinkageCRefused TempNameUniqueRefused
+TempDeclaresOneClassRefused TempDeclaresOneSpecialisationRefused TempDeclaresOneMemberRefused
+TempDeclaresOneFunctionRefused TempDeclaresOneStaticRefused TempDeclaresOneInstantiationRefused
+TempHeadTooManyParametersRefused
 TestCppParserTemplates TestCPPTemplatesExportRefused -->
 
 A template declaration is `template<` a list of template parameters `>` followed by a
@@ -33,6 +36,17 @@ specialisation a template's name with arguments.  `template<>` with no parameter
 explicit specialisation ([Explicit specialisation](#explicit-specialisation)), and `template`
 with no list an explicit instantiation ([Explicit instantiation](#explicit-instantiation))
 `#!case TestCppParserTemplates`.
+
+What follows `template` declares one thing ([temp] p3).  A class's definition declares no variable
+as well, `template<class T> struct A { ... } x;`, whether it is a template's
+`#!case TempDeclaresOneClassRefused`, an explicit specialisation's
+`#!case TempDeclaresOneSpecialisationRefused` or a member template's
+`#!case TempDeclaresOneMemberRefused`; and a function template
+`#!case TempDeclaresOneFunctionRefused`, an explicit specialisation
+`#!case TempDeclaresOneStaticRefused` and an explicit instantiation
+`#!case TempDeclaresOneInstantiationRefused` have one declarator.  A template has one list of
+parameters `#!case TempHeadTooManyParametersRefused`, with its class template's before it if it is
+a member defined outside.
 
 A template is declared at namespace scope or in a class only: one in a block is refused
 ([temp] p2, `#!case TempDeclarationInBlockRefused`).  A template's name has linkage, and a
@@ -1145,7 +1159,14 @@ there is no `extern template`, is on [Assembly Output](output.md#what-units-shar
 TempExplicitSpecialisationAfterUseRefused TempExplicitSpecialisationOtherNamespaceRefused
 TempExplicitSpecialisationDefaultArgumentRefused TempMemberSpecialisationDefaultArgumentRefused
 TempStaticMemberExplicitSpecialisation FunctionSpecialisation MemberSpecialisation
-TemplateSpecialisedInNamespace TestCPP65IRSpecialisationMembers -->
+TemplateSpecialisedInNamespace TestCPP65IRSpecialisationMembers
+TempHeadMissingFunctionRefused TempHeadMissingStaticRefused TempHeadMissingClassRefused
+TempHeadMissingNestedMemberRefused TempHeadMissingConstructorRefused
+TempHeadMissingConversionRefused TempHeadMissingTypedefRefused
+TempHeadMissingMemberTemplateRefused TempHeadMissingMemberClassTemplateRefused
+TempHeadMissingFunctionTemplateRefused TempHeadMissingVariableTemplateRefused
+TempHeadMissingClassTemplateRefused TempHeadOfSpecialisedClassRefused TempHeadTooManyRefused
+TempHeadOfMemberTemplateMissingRefused TempHeadsOfSpecialisedClassMembers -->
 
 `template<>` followed by a declaration gives one instance a definition of its own
 ([temp.expl.spec] p1): of a class template, `template<> struct A<int> { ... };`; of a function
@@ -1171,6 +1192,22 @@ template's instance is refused ([temp.expl.spec] p6,
 template, or of a class template's member function, has no default arguments
 ([temp.expl.spec] p19, `#!case TempExplicitSpecialisationDefaultArgumentRefused`,
 `#!case TempMemberSpecialisationDefaultArgumentRefused`).
+
+A declaration outside a class begins with one `template<...>` for each part of its name that has
+template arguments, outermost first, and with its own if it is a template ([temp.expl.spec] p5,
+p16, [temp.mem] p1): the parameters where the part names them, and `template<>` where it is an
+instance.  None is written for an explicit specialisation, or for what it is a member of
+`#!case TempHeadsOfSpecialisedClassMembers`.  These are refused ([`CCPPTemplateHeads::Check`]):
+
+| Refused | Case |
+| --- | --- |
+| No `template<>` for a member of an instance: `int A<int>::F() { ... }`, a static member, a nested class | `#!case TempHeadMissingFunctionRefused`, `#!case TempHeadMissingStaticRefused`, `#!case TempHeadMissingClassRefused` |
+| A nested class's member, a constructor, a conversion function | `#!case TempHeadMissingNestedMemberRefused`, `#!case TempHeadMissingConstructorRefused`, `#!case TempHeadMissingConversionRefused` |
+| One named through a typedef of the instance | `#!case TempHeadMissingTypedefRefused` |
+| A member template of an instance with only its own parameters, or one `template<>` for two instances | `#!case TempHeadMissingMemberTemplateRefused`, `#!case TempHeadMissingMemberClassTemplateRefused` |
+| No `template<>` for `F<int>`, `V<int>` or `struct A<int>` | `#!case TempHeadMissingFunctionTemplateRefused`, `#!case TempHeadMissingVariableTemplateRefused`, `#!case TempHeadMissingClassTemplateRefused` |
+| A member template with only its class template's parameters | `#!case TempHeadOfMemberTemplateMissingRefused` |
+| `template<>` for a member of an explicit specialisation, or more of them than there are instances | `#!case TempHeadOfSpecialisedClassRefused`, `#!case TempHeadTooManyRefused` |
 
 An explicit specialisation of a function template has the instance's own label, so another unit
 calling the instance calls it ([Names](names.md#templates)).
@@ -1461,6 +1498,12 @@ It gives a wrong answer here:
 ## Not supported
 
 - `export` templates, removed from C++ in C++11.
+- An explicit specialisation, for one instance, of its class template's nested class
+  (`template<> struct A<int>::X { ... };`), of a member class template or variable template
+  (`template<> template<> struct A<int>::P<char>`), or of a member template that stays a template
+  (`template<> template<class U> int A<int>::F(U u)`).  It is taken, and the class template's is used.
+- A member template of an explicit specialisation defined outside it, `template<class U> int
+  A<int>::G(U u)` of `template<> struct A<int>`: write its body in the class.
 - A name alone that is a member of a base that is an instance, where only the explicit or partial
   specialisation the instance is of declares it, not the class template: `Y` in `struct D : A<long>`
   with `template<> struct A<long> { typedef char Y; };`.  Write `A<long>::Y`.  g++ 13 finds it.

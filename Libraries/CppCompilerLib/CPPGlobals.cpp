@@ -93,6 +93,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 	CCPPSyntax*					pcInitialiser;
 	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
 	CCPPVariable*				pcVariable;
+	CCPPVariable*				pcStatic;
 	CCPPFunction*				pcFunction;
 	SCPP65Type*					psType;
 	SCPP65Type*					psElement;
@@ -175,6 +176,13 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 			if (pcClass)
 			{
 				mpcUnit->GetClasses()->CompleteClass(pcClass, pcInit);
+				pcStatic = (!pcDefining && pcClass->mpcTemplate && pcClass->mpcTemplate->IsExplicitSpecialisation()) ? mpcUnit->GetClasses()->FindStatic(pcClass, mpcUnit->GetComponentName(pcName->GetLast())) : NULL;
+				if (pcStatic)
+				{
+					//int AI::s with typedef A<int> AI, or written with other tokens than template<> struct A<int> was: the
+					//parser looks in the class template.
+					pcInit->mpcSymbol = pcStatic->mpcSymbol;
+				}
 				pcVariable = (pcInit->mpcSymbol && !pcDefining) ? mpcUnit->GetInstantiator()->OwnStatic(pcClass, pcInit->mpcSymbol) : pcVariable;
 			}
 		}

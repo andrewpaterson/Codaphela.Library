@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B51, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B52 and B53 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B52 and B53 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B52, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B53-B55 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B54, B55 and B53 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1502,8 +1502,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       with it and fixed: a member alias template sees its instance's arguments (A<char>::Q<int>, refused before), and
       E::x of a scoped enumeration defined after its class template is found in a member function of it.  A name that
       only a specialisation declares is item 53.
-  52. Not built (added 2026-12-23, the user's standing rule; found building B33, and older than it): invalid code
-      taken.  A member of a class template's instance defined with no template<>, and an explicit specialisation of a
+  52. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
+      rule; found building B33, and older than it): invalid code taken.  A member of a class template's instance defined with no template<>, and an explicit specialisation of a
       class that declares a variable too ([temp.expl.spec] p5, [temp] p3).  g++ 13 refuses each (tried):
           template<class T> struct A { struct X; int F(); };
           struct A<int>::X { int v; };
@@ -1514,6 +1514,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: each refused, and with template<> or no variable taken; a member of an explicit specialisation,
            which has no template<>, still taken.
         c. templates.md; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: CCPPTemplateHeads (new) counts what a declaration outside a class begins with against its name: one
+      template<...> for each part with template arguments, with parameters or template<>, none for an explicit
+      specialisation or before it, and its own if it is a template; so F<int>, V<int>, struct A<int>, constructors,
+      member templates and names through a typedef are held to it, too few and too many.  CCPPParser::CheckDeclaresOne
+      refuses a second declarator, and one after a class's or an enum's definition, after any template.  The parser's
+      search for a template parameter in a name is CCPPSyntax::NamesTemplateParameter.  Found with it and fixed: a
+      static member of an explicit specialisation defined through a typedef of it (int AI::s = 5;) was refused.
   53. Not built (added 2026-12-23, the user's standing rule; found building B51, and older than it): valid code
       refused.  A name alone that is a member of a base that is an instance, where only the explicit or partial
       specialisation it is of declares the name, not the class template.  g++ 13 gives 19 (tried):
@@ -1525,6 +1532,33 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            (CCPPNames::SurroundingClass), as BaseEnumerator does for a specialised enumeration's enumerators.
         b. Cases: each kind of member, of an explicit and of a partial specialisation; one that hides a global of the
            name; a base that depends on a parameter still not looked in.
+        c. templates.md's item taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
+           solutions.
+  54. Not built (added 2026-12-23, the user's standing rule; found building B52, and older than it): valid code given
+      the wrong value, or refused.  An explicit specialisation, for one instance, of a class template's nested class, of
+      a member class template or variable template, or of a member template that stays a template ([temp.expl.spec] p1,
+      p16) is taken and does nothing: the class template's is used.  g++ 13 gives 43, 71 and 31 (tried); the compiler
+      111, 11 and "The function is defined twice":
+          template<class T> struct A { template<class U> struct P { int F() { return 1; } }; };
+          template<> template<> struct A<int>::P<char> { int F() { return 4; } };         // A<int>::P<char>
+          template<> template<class U> struct A<short>::P { int F() { return 7; } };      // A<short>::P<any>
+          template<class T> struct B { struct X { int H() { return 1; } }; };
+          template<> struct B<int>::X { int v; int H(); };
+          int B<int>::X::H() { return v; }
+        a. ClassifyTemplateDeclaration tells them, each is kept with the instance it is of, and given to that instance
+           (its member class, or its member template) as SpecialiseMembers gives it functions.
+        b. Cases: each kind, with other instances keeping the class template's; members defined outside; one after a
+           use refused where g++ does.
+        c. templates.md's item taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
+           solutions.
+  55. Not built (added 2026-12-23, the user's standing rule; found building B52, and older than it): valid code
+      refused.  A member template of an explicit specialisation defined outside it.  g++ 13 gives 1 (tried):
+          template<class T> struct A { };
+          template<> struct A<int> { template<class U> int G(U u); };
+          template<class U> int A<int>::G(U u) { return sizeof(u); }     // "The member template has not been defined"
+          int main() { A<int> a; return a.G((char)1); }
+        a. The definition is the explicit specialisation's member template's, as a class's that is no template is.
+        b. Cases: a function, a class template and its members, and a variable template.
         c. templates.md's item taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
            solutions.
 C. Checks that are owed.

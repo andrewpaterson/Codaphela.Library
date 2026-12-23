@@ -290,8 +290,8 @@ protected:
 	//Classes, enums and templates.  CppParserClasses.cpp
 	CCPPSyntaxTypeSpecifier*		ParseClassSpecifier(CCPPSyntax* pcParent, bool bFriend);
 	bool							ParseBaseSpecifiers(CCPPSyntaxClassSpecifier* pcClass);
-	bool							NamesTemplateParameter(CCPPSyntax* pcNode);
 	void							CheckTemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemplate);
+	void							CheckDeclaresOne(CCPPSyntaxTemplateDeclaration* pcTemplate);
 	void							CheckMemberEnumDefinition(CCPPSyntaxEnumSpecifier* pcEnum);
 	void							CheckDependentMemberTemplate(CCPPSyntaxMemberExpression* pcMember);
 	void							CheckDefaultsOnce(CCPPSyntaxTemplateDeclaration* pcTemplate, CCPPSymbol* pcSymbol);

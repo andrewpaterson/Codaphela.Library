@@ -51,6 +51,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPGlobals.h"
 #include "CPPClasses.h"
 #include "CPPEnums.h"
+#include "CPPTemplateHeads.h"
 #include "CPPAttributes.h"
 #include "CPPDeduction.h"
 #include "CPPTarget.h"
@@ -171,6 +172,7 @@ protected:
 	CCPPDeclarators			mcDeclarators;
 	CCPPFunctionDeclarer	mcFunctionDeclarer;	//Declares the functions.
 	CCPPAttributes			mcAttributes;		//The attributes declarations are written with.
+	CCPPTemplateHeads		mcTemplateHeads;	//That a declaration outside a class begins with the template<...> its name needs.
 	CCPPEnums				mcEnums;			//The enums: their types and their enumerators' values.
 	CCPPClasses				mcClasses;			//The classes: made, laid out and checked.
 	CCPPGlobals				mcGlobals;			//The data of static storage, and what makes and destroys it.

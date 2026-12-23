@@ -124,6 +124,7 @@ public:
 			bool		NamesFunction(void);
 			bool		IsDecltypeOperand(void);
 			bool		IsInUnevaluatedOperand(void);
+			bool		NamesTemplateParameter(void);
 	CCPPSyntaxParameter*	DefaultArgumentOf(void);
 			void		SetTokens(int iFirstToken, int iLastToken);
 			void		Dump(void);
