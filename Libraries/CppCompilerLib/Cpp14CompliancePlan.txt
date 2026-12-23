@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B104, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B105-B108 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B105-B108, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B105, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B106-B108 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B106-B108, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2135,12 +2135,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: false in each, sizeof of the class itself, and true.
         c. As B66's c.
       Built: CCPPCheck::CheckLocalClass checks them (CCPPUnit::ClassStaticAsserts).
-  106. Not built (added 2026-12-23, the user's standing rule; found building B99, and older than it): invalid code taken.  A
-      typedef nothing uses isn't looked at: typedef char C[-1]; at namespace scope, in a class and in a function
-      ([dcl.array] p1).
+  106. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B99, and older than it): invalid
+      code taken.  A typedef nothing uses isn't looked at: typedef char C[-1]; at namespace scope, in a class and in a
+      function ([dcl.array] p1).
         a. A typedef's array bounds are worked out where it is declared; so are an alias's, using C = char[-1].
         b. Cases: each, sizeof of the class in its own typedef's bound, a template's (which waits for its instance).
         c. As B66's c.
+      Built: CCPPUnit::CheckTypedefBounds works out only the bounds (CCPPDeclarators::CheckBounds), as a typedef may name
+      an array of a class not yet defined.
   107. Not built (added 2026-12-23, the user's standing rule; found building B99, and older than it): invalid code taken.  The
       initialiser of a static constexpr local, or of a static constexpr member of a class or array type nothing uses,
       needn't be constant ([dcl.constexpr] p9): static constexpr int k = F(); in a function.

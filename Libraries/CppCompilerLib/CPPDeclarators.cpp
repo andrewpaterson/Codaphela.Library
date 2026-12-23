@@ -415,6 +415,46 @@ bool CCPPDeclarators::GetParameterTypes(CCPPSyntaxFunctionSuffix* pcSuffix, CArr
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the bounds a declarator is written with are constants above 0,
+// for a type nothing asks for: an error for one that isn't.  What the
+// elements are is let be, as a typedef may name an array of a class not
+// yet defined.  [dcl.array] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeclarators::CheckBounds(CCPPSyntaxDeclarator* pcDeclarator)
+{
+	CCPPSyntaxArraySuffix*	pcArray;
+	int64					lliCount;
+	size					i;
+	bool					bResult;
+
+	bResult = true;
+	for (; pcDeclarator; pcDeclarator = pcDeclarator->mpcNested)
+	{
+		for (i = 0; i < pcDeclarator->macpSuffixes.NumElements(); i++)
+		{
+			pcArray = (pcDeclarator->macpSuffixes.GetPtr(i)->GetKind() == CPPS_ArraySuffix) ? (CCPPSyntaxArraySuffix*)pcDeclarator->macpSuffixes.GetPtr(i) : NULL;
+			if (!pcArray || !pcArray->mpcSize)
+			{
+				continue;
+			}
+			if (!mpcUnit->GetFolder()->Constant(pcArray->mpcSize, &lliCount))
+			{
+				mpcUnit->GetFolder()->ConstantError(pcArray->mpcSize, "An array size must be a positive constant");
+				bResult = false;
+			}
+			else if (lliCount <= 0)
+			{
+				bResult = mpcDiagnostics->Error(pcArray->mpcSize, "An array size must be a positive constant");
+			}
+		}
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The number of elements an initialiser gives an array of psElement without
 // a size: the elements of a list (its values grouped as the elements take
 // them: P a[] = { 1, 2, 3, 4 } is two of a P with two members), or a

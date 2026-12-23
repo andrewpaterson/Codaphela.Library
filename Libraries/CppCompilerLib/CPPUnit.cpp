@@ -853,6 +853,9 @@ bool CCPPUnit::Declarations(CArraySyntax* papcDeclarations)
 		case CPPS_UsingDeclaration:
 			mcBinder.AddOperatorUsing((CCPPSyntaxUsingDeclaration*)pcDeclaration);
 			break;
+		case CPPS_AliasDeclaration:
+			bResult &= CheckTypedefBounds(pcDeclaration);
+			break;
 		case CPPS_EmptyDeclaration:
 		case CPPS_LazyDeclaration:		//A header declaration the unit never used, so never parsed.
 			break;
@@ -1692,7 +1695,7 @@ bool CCPPUnit::CheckTypedefs(CCPPSyntaxSimpleDeclaration* pcDeclaration)
 	size						i;
 	bool						bResult;
 
-	bResult = true;
+	bResult = CheckTypedefBounds(pcDeclaration);
 	for (i = 0; i < pcDeclaration->macpDeclarators.NumElements(); i++)
 	{
 		pcInit = (CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(i);
@@ -1744,8 +1747,42 @@ bool CCPPUnit::CheckTypedefs(CCPPSyntaxSimpleDeclaration* pcDeclaration)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The static_asserts among a class's members, when the class is defined: it
-// may never be laid out, and they are wrong all the same.  [dcl.dcl] 6
+// The bounds of the arrays a typedef or an alias names, wherever it is
+// declared: they are wrong whether or not it is used.  True for any other
+// declaration.  [dcl.array] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPUnit::CheckTypedefBounds(CCPPSyntax* pcDeclaration)
+{
+	CCPPSyntaxSimpleDeclaration*	pcSimple;
+	CCPPSyntaxTypeId*				pcType;
+	size							i;
+	bool							bResult;
+
+	if (pcDeclaration && (pcDeclaration->GetKind() == CPPS_AliasDeclaration))
+	{
+		pcType = ((CCPPSyntaxAliasDeclaration*)pcDeclaration)->mpcType;
+		return !pcType || mcDeclarators.CheckBounds(pcType->mpcDeclarator);
+	}
+	pcSimple = (pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration)) ? (CCPPSyntaxSimpleDeclaration*)pcDeclaration : NULL;
+	if (!pcSimple || !pcSimple->mpcSpecifiers || !(pcSimple->mpcSpecifiers->muiFlags & CPPDS_TYPEDEF))
+	{
+		return true;
+	}
+	bResult = true;
+	for (i = 0; i < pcSimple->macpDeclarators.NumElements(); i++)
+	{
+		bResult &= mcDeclarators.CheckBounds(((CCPPSyntaxInitDeclarator*)pcSimple->macpDeclarators.GetPtr(i))->mpcDeclarator);
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The static_asserts and the typedefs among a class's members, when the class is defined: it
+// may never be laid out, and they are wrong all the same.  [dcl.dcl] 6,
+// [dcl.array] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPUnit::ClassStaticAsserts(CCPPSyntaxClassSpecifier* pcSpecifier)
@@ -1766,6 +1803,7 @@ bool CCPPUnit::ClassStaticAsserts(CCPPSyntaxClassSpecifier* pcSpecifier)
 		{
 			bResult &= mcEnums.CheckEnumerators(((CCPPSyntaxSimpleDeclaration*)pcMember)->mpcSpecifiers->mpcType);
 		}
+		bResult &= CheckTypedefBounds(pcMember);
 	}
 	return bResult;
 }

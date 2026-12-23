@@ -981,7 +981,7 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 		return;
 	case CPPS_DeclarationStatement:
 		//A namespace or a function defined in a block (a lambda's definition is no declaration statement).
-		if (!CheckBlockDeclaration(((CCPPSyntaxDeclarationStatement*)pcNode)->mpcDeclaration))
+		if (!CheckBlockDeclaration(((CCPPSyntaxDeclarationStatement*)pcNode)->mpcDeclaration) || !mpcUnit->CheckTypedefBounds(((CCPPSyntaxDeclarationStatement*)pcNode)->mpcDeclaration))
 		{
 			return;
 		}

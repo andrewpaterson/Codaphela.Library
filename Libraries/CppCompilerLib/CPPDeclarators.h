@@ -51,6 +51,7 @@ public:
 	bool					GetParameterTypes(CCPPSyntaxFunctionSuffix* pcSuffix, CArrayCPP65Types* papsTypes, CArraySyntax* papcDefaults);
 	bool					IsWholeVoid(CCPPSyntaxFunctionSuffix* pcSuffix, CCPPSyntaxParameter* pcParameter);
 	bool					IsReturnable(SCPP65Type* psReturn, CCPPSyntax* pcNode);
+	bool					CheckBounds(CCPPSyntaxDeclarator* pcDeclarator);
 	int						GetInitialiserCount(CCPPSyntax* pcInitialiser, SCPP65Type* psElement);
 	SCPP65Type*				GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntax* pcNode);
 	bool					IsAuto(CCPPSyntaxDeclSpecifiers* pcSpecifiers);

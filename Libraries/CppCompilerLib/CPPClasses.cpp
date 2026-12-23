@@ -816,8 +816,11 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 	{
 	case CPPS_AccessSpecifier:
 	case CPPS_EmptyDeclaration:
-	case CPPS_AliasDeclaration:
 		return true;
+
+	case CPPS_AliasDeclaration:
+		//A class's own were checked with its static_asserts.
+		return !pcClass->mpcTemplate || mpcUnit->CheckTypedefBounds(pcMember);
 
 	case CPPS_StaticAssert:
 		//A class template's are worked out for each instance, whose arguments they may be about; a class's own were
@@ -880,7 +883,7 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 		}
 		if (pcSpecifiers && (pcSpecifiers->muiFlags & CPPDS_TYPEDEF))
 		{
-			return true;
+			return !pcClass->mpcTemplate || mpcUnit->CheckTypedefBounds(pcMember);
 		}
 		if (pcSpecifiers && pcSpecifiers->mpcType && (pcSpecifiers->mpcType->GetKind() == CPPS_ClassSpecifier))
 		{

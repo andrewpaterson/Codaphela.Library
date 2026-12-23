@@ -236,7 +236,7 @@ function is used only where the conversion is written or is to `bool` in a condi
 
 <!-- tests DclTypedefRedeclared DclTypedefRedeclaredOtherRefused DclTypedefNamesClassOtherRefused
 DclTypedefSameClass DclTypedefUnnamedClass DclTypedefFunctionType AliasDeclaration
-TypedefInNamespace -->
+TypedefInNamespace DclTypedefBound* -->
 
 A declaration with `typedef` declares each of its names as another name for the type its
 declarator gives; it makes no new type ([dcl.typedef] p1).  A `typedef` may name any type,
@@ -258,6 +258,20 @@ An unnamed class or enumeration declared in a `typedef` takes the typedef's name
 ([dcl.typedef] p9): `typedef struct { int a; int b; } Pair;` can be returned, copied and passed
 as `Pair` `#!case DclTypedefUnnamedClass`, and is labelled by that name
 ([Basic Concepts](basic.md#program-and-linkage)).
+
+The bounds of the arrays it names are worked out where it is declared, though nothing uses it
+([dcl.array] p1, [`CCPPUnit::CheckTypedefBounds`]).  So `typedef char C[-1];` is refused at
+namespace scope `#!case DclTypedefBoundRefused`, in a class `#!case DclTypedefBoundMemberRefused`
+and in a function `#!case DclTypedefBoundLocalRefused`, and so is an alias of the same
+`#!case DclTypedefBoundAliasRefused`, `#!case DclTypedefBoundMemberAliasRefused`,
+`#!case DclTypedefBoundLocalAliasRefused`, a pointer to such an array
+`#!case DclTypedefBoundPointerRefused`, a bound that isn't a constant
+`#!case DclTypedefBoundNotConstantRefused`, and `sizeof` of the class the typedef is in
+`#!case DclTypedefBoundOwnSizeRefused`.  A template's are worked out for each instance
+`#!case DclTypedefBoundTemplate`, `#!case DclTypedefBoundLocalTemplate`.  A typedef may name an
+array of unknown bound or of a class not yet defined `#!case DclTypedefBoundKinds`, the class it is
+in among them `#!case DclTypedefBoundOwnClass`, and a pointer or a reference to an array
+`#!case DclTypedefBoundPointerAndReference`.
 
 The compiler accepts these, which C++14 refuses ([dcl.typedef] p1, p4, p7, p8, [dcl.dcl] p5):
 `typedef` with a storage class (`typedef static int I;`) or on a parameter; a class declared with
