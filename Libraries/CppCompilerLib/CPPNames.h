@@ -68,6 +68,7 @@ public:
 	CCPPClass*		QualifierClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSyntax* pcNode);
 
 	CCPPSymbol*		QualifiedMember(CCPPSyntaxName* pcName, ECPPSymbolKind eKind, CCPPSyntax* pcNode, CCPPClass** ppcClass);
+	CCPPSymbol*		QualifiedType(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPSymbol*		QualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
 	CCPPSymbol*		NamedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
 	CCPPSymbol*		BaseEnumerator(CCPPSyntaxName* pcName, CCPPClass** ppcClass);

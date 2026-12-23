@@ -230,7 +230,8 @@ public:
 	bool			QualifiedImplicitAssignment(CCPPBoundCall* pcBound, CCPPSyntaxName* pcName, CCPPClass* pcLookup, CCPPFunction* pcIn, CCPPSyntaxCallExpression* pcCall, CCPPSyntax* pcCallee);
 	bool			ReachesBase(CCPPClass* pcClass, CCPPClass* pcBase, CCPPSyntax* pcNode);
 	bool			ReachesDestructor(CCPPClass* pcClass, CCPPSyntax* pcNode);
-	void			CheckTypeName(CCPPSymbol* pcSymbol, CCPPSyntaxName* pcName);
+	bool			CanName(CCPPSymbol* pcMember, CCPPSyntaxName* pcName);
+	bool			CheckTypeName(CCPPSymbol* pcSymbol, CCPPSyntaxName* pcName);
 	CCPPClass*		NamingClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	bool			IsConvertible(SCPP65Type* psTo, SCPP65Type* psFrom);
 	bool			IsConstructible(SCPP65Type* psType, CArrayCPP65Types* papsArguments);

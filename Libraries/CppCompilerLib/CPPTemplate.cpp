@@ -216,6 +216,38 @@ void CCPPTemplate::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pcFunction is an instance of the function template, once.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPTemplate::AddInstance(CCPPFunction* pcFunction)
+{
+	if (mapcInstances.Find(pcFunction) == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		mapcInstances.Add(pcFunction);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcFunction is no instance of the template after all: what it returns
+// can't be made with its arguments.  [temp.deduct] 8
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPTemplate::RemoveInstance(CCPPFunction* pcFunction)
+{
+	size	uiIndex;
+
+	uiIndex = mapcInstances.Find(pcFunction);
+	if (uiIndex != ARRAY_ELEMENT_NOT_FOUND)
+	{
+		mapcInstances.RemoveAt(uiIndex, true);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The template has this definition from now on, whose parameters it uses:
 // pcClassDeclaration is its class template's, as a definition outside the
 // class names them, or NULL.

@@ -3674,6 +3674,7 @@ CCPPFunction* CCPPInstantiator::MakeInstance(CCPPTemplate* pcTemplate, CCPPTempl
 	CCPPFunction*					pcFunction;
 	CCPPSyntaxFunctionSuffix*		pcInClass;
 	CCPPSyntaxParameter*			pcParameter;
+	SCPPSubstitution				sSubstitution;
 	size							i;
 
 	if (!CanInstantiate(pcTemplate, pcNode))
@@ -3696,9 +3697,12 @@ CCPPFunction* CCPPInstantiator::MakeInstance(CCPPTemplate* pcTemplate, CCPPTempl
 	//A member template (or a specialisation) only declared has instances only declared.
 	pcDeclarator = pcMade->FunctionDeclarator();
 	pcSpecifiers = pcMade->FunctionSpecifiers();
+	sSubstitution = { pcTemplate, pcDeclarator->mpcParent, pszArguments };
 	mpcContext->EnterBindings(pcBindings);
 	mpcContext->EnterNamespace(pcTemplate->mpcNamespace);
+	mpcContext->EnterSubstitution(&sSubstitution);
 	pcFunction = mpcUnit->GetFunctionDeclarer()->DeclareInstance(pcSpecifiers, pcDeclarator, pcTemplate, pszArguments, pcDefinition ? CPPDA_Definition : CPPDA_Declaration);
+	mpcContext->LeaveSubstitution();
 	mpcContext->LeaveNamespace();
 	mpcContext->LeaveBindings();
 	if (!pcTemplate->mpcClass)

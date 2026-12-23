@@ -430,7 +430,10 @@ class `#!case AccessDefaultArgument`.  A default template argument is checked wh
 too ([class.access] p9): N4140's `D<C<B> >` whose default argument names a protected `typedef` is
 refused `#!case AccessDefaultTemplateArgumentRefused`.
 
-A template is checked when an instance is made: a private member named through a template
+In a function template's declaration, or a partial specialisation's pattern, a private member named
+through a template parameter is no error: the template can't take the arguments, and another
+function may be called ([Templates](templates.md#access)).  Otherwise a
+template is checked when an instance is made: a private member named through a template
 parameter is refused only in the instance that names it `#!case AccessTemplateInstanceRefused`, and
 `Read(p)` of a class whose `v` is public is taken beside it
 `#!case AccessTemplateCheckedWhenInstantiated`; nothing is checked in a template that no instance
@@ -449,7 +452,8 @@ A default argument of a function that isn't a member, naming a private member, i
 a call uses it; C++14 refuses the declaration.  And a private member named in a constant that is
 worked out while the program is compiled, an array's size `int v[X::a];`, a `static_assert` or a
 template's argument `W<X::a>`, is taken where `return X::a;` is refused (the IDE's checker refuses
-the template argument).
+the template argument); in a class template's instance too, but for a static constant's own
+initialiser, `static const int v = T::k;`.
 
 ## Left to the implementation
 

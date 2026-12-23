@@ -675,6 +675,29 @@ CCPPSymbol* CCPPNames::QualifiedMember(CCPPSyntaxName* pcName, ECPPSymbolKind eK
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The class, class template, enum or alias template a name the parser bound
+// to nothing means as a member of what qualifies it: typename T::P,
+// typename T::template P<int>.  NULL for none, or a name with a symbol.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPNames::QualifiedType(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
+{
+	static const ECPPSymbolKind	aeKinds[] = { CPPSK_Class, CPPSK_Enum, CPPSK_ClassTemplate, CPPSK_AliasTemplate };
+	CCPPSymbol*					pcSymbol;
+	CCPPClass*					pcDeclaring;
+	size						i;
+
+	pcSymbol = NULL;
+	for (i = 0; !pcName->mpcSymbol && !pcSymbol && (pcName->macpComponents.NumElements() >= 2) && (i < sizeof(aeKinds) / sizeof(aeKinds[0])); i++)
+	{
+		pcSymbol = QualifiedMember(pcName, aeKinds[i], pcNode, &pcDeclaring);
+	}
+	return pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The enumerator Class::Name names.  See QualifiedMember.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -1964,7 +1964,11 @@ void CCPPBinder::BindName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBound)
 	ResolveName(pcId, pcBound);
 	if ((pcBound->meWhat != CPPBN_Nothing) && (pcBound->meWhat != CPPBN_FunctionName))
 	{
-		mcAccess.CheckSymbol(pcBound->mpcSymbol, pcBound->mpcClass ? pcBound->mpcClass : NamingClass(pcId->mpcName, pcId), pcId);
+		if (!mcAccess.CheckSymbol(pcBound->mpcSymbol, pcBound->mpcClass ? pcBound->mpcClass : NamingClass(pcId->mpcName, pcId), pcId) && mcAccess.IsSubstituted(pcId))
+		{
+			//The template can't take these arguments.  [temp.deduct] 8
+			pcBound->meWhat = CPPBN_Nothing;
+		}
 	}
 	if ((pcBound->meWhat != CPPBN_Nothing) && (pcBound->meWhat != CPPBN_FunctionName) && (pcBound->meWhat != CPPBN_Field))
 	{
@@ -1992,6 +1996,7 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 	CCPPClass*		pcEnumeratorClass;
 	CCPPClass*		pcMemberClass;
 	CCPPClass*		pcLookup;
+	CCPPSymbol*		pcMember;
 	SCPPBinding*	psBinding;
 	SCPPLambda*		psLambda;
 
@@ -2055,7 +2060,7 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 	if (!pcSymbol || (pcSymbol->meKind == CPPSK_Field))
 	{
 		pcMemberClass = NULL;
-		mcNames.QualifiedMember(pcId->mpcName, CPPSK_Field, pcId, &pcMemberClass);
+		pcMember = mcNames.QualifiedMember(pcId->mpcName, CPPSK_Field, pcId, &pcMemberClass);
 		if (!pcMemberClass && pcSymbol && (pcId->mpcName->macpComponents.NumElements() == 1))
 		{
 			pcIn = mpcUnit->GetClosures()->OuterFunction();
@@ -2064,6 +2069,8 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 		if (pcMemberClass)
 		{
 			pcBound->mpcVariable = mpcUnit->GetClasses()->FindStatic(pcMemberClass, mpcUnit->GetComponentName(pcId->mpcName->GetLast()));
+			//T::s, which has no symbol until T is a class.
+			pcBound->mpcSymbol = (pcBound->mpcVariable && !pcSymbol) ? pcMember : pcSymbol;
 		}
 	}
 
@@ -3084,12 +3091,27 @@ CCPPFunction* CCPPBinder::FindIntegerConversion(CCPPClass* pcClass, CCPPSyntax* 
 // A type named in a declaration (Class::Nested, or a name alone): if it is
 // a class's member (a nested class or enum, or a typedef) it must be one
 // that may be named there, as a member of the class before :: if there is
-// one.
+// one.  typename T::P, which has no symbol, is a member of what T is.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPBinder::CheckTypeName(CCPPSymbol* pcSymbol, CCPPSyntaxName* pcName)
+bool CCPPBinder::CheckTypeName(CCPPSymbol* pcSymbol, CCPPSyntaxName* pcName)
 {
-	mcAccess.CheckSymbol(pcSymbol, NamingClass(pcName, pcName), pcName);
+	return mcAccess.CheckSymbol(pcSymbol ? pcSymbol : mcNames.QualifiedType(pcName, pcName), NamingClass(pcName, pcName), pcName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a member of what a template parameter is may be named, T::k: the
+// parser, which doesn't know T, couldn't say.  False where it is in a
+// template's declaration whose arguments are being put into it (char
+// (*)[T::k]): they can't be.  Elsewhere it is an error, and named all the
+// same.  [temp.deduct] 8, [class.access] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::CanName(CCPPSymbol* pcMember, CCPPSyntaxName* pcName)
+{
+	return mcAccess.CheckSymbol(pcMember, NamingClass(pcName, pcName), pcName) || !mcAccess.IsSubstituted(pcName);
 }
 
 
@@ -3751,5 +3773,5 @@ CCPPSyntaxIdExpression* CCPPBinder::FunctionNameOf(CCPPSyntax* pcExpression)
 	pcSymbol = pcId->mpcName->mpcSymbol;
 	//A function template's name is an overload set too, of its instances: their arguments are those written or
 	//deduced from the type wanted.  [over.over] 2
-	return (pcSymbol && ((pcSymbol->meKind == CPPSK_Function) || (pcSymbol->meKind == CPPSK_FunctionTemplate))) ? pcId : NULL;
+	return (pcSymbol && pcSymbol->IsFunction()) ? pcId : NULL;
 }

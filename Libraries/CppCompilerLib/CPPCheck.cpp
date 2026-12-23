@@ -858,6 +858,15 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 	case CPPS_StaticAssert:
 		mpcUnit->StaticAssert((CCPPSyntaxStaticAssert*)pcNode);
 		return;
+	case CPPS_DecltypeSpecifier:
+		//decltype(T::m): its operand isn't evaluated, so it may be a member with no object.  [expr.prim.general] 13
+		pcValue = ((CCPPSyntaxDecltypeSpecifier*)pcNode)->mpcOperand;
+		if (pcValue && IsCheckedExpression(pcValue))
+		{
+			mpcUnit->GetDeclarators()->DecltypeType(pcValue);
+			return;
+		}
+		break;
 	case CPPS_CaseStatement:
 		//A case or default label is in a switch's statement.  [stmt.label] 2
 		CheckCaseInSwitch(pcNode);

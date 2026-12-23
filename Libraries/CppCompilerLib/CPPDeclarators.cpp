@@ -678,7 +678,15 @@ SCPP65Type* CCPPDeclarators::OperandType(CCPPSyntax* pcOperand)
 	psType = mpcUnit->GetTypeChecker()->DeclaredTypeOf(pcOperand);
 	if (!psType)
 	{
-		mpcUnit->GetTypeChecker()->ReportTypeOf(pcOperand);
+		if (mpcUnit->GetContext()->GetSubstitution())
+		{
+			//The template can't take the arguments, which is no error yet.  [temp.deduct] 8
+			mpcUnit->GetTypeChecker()->RepeatTypeOf(pcOperand);
+		}
+		else
+		{
+			mpcUnit->GetTypeChecker()->ReportTypeOf(pcOperand);
+		}
 		return NULL;
 	}
 	if (psType->IsReference())
@@ -919,7 +927,11 @@ SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers,
 				mpcDiagnostics->Error(pcNode, "What qualifies the name is no instance: its template can't have these arguments");
 				return NULL;
 			}
-			mpcUnit->GetBinder()->CheckTypeName(pcMember ? pcMember : pcName->mpcSymbol, pcName);
+			if (!mpcUnit->GetBinder()->CheckTypeName(pcMember ? pcMember : pcName->mpcSymbol, pcName) && mpcUnit->GetContext()->GetSubstitution())
+			{
+				//The template can't take these arguments.  [temp.deduct] 8
+				return NULL;
+			}
 			mpcUnit->GetAttributes()->WarnDeprecatedSymbol(pcMember ? pcMember : pcName->mpcSymbol, pcName);
 			if (!pcMember && !mpcUnit->GetNames()->CheckBaseMemberName(pcName, pcNode))
 			{

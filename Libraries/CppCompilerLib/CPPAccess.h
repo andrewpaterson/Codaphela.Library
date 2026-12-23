@@ -28,6 +28,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 class CCPPUnit;
 class CCPPDiagnostics;
+struct SCPPSubstitution;
 
 
 //Says whether a class's member may be named where it is named: private, protected and public, friends, and the
@@ -50,7 +51,9 @@ class CCPPDiagnostics;
 //refused when it is taken from an object of the base ([class.protected] 1, CheckProtectedObject).
 //
 //That a member may not be named is an error where it is, whatever is being tried around it (it doesn't change
-//what the name means), and is reported once for each place.
+//what the name means), and is reported once for each place.  Not in the declaration of a function template whose
+//arguments are being put into it: it can't take them, and what names the member is the template, not its caller
+//(SCPPSubstitution).  [temp.deduct] 8
 class CCPPAccess
 {
 protected:
@@ -70,20 +73,24 @@ public:
 	bool	CheckUsing(CCPPSymbol* pcSymbol, CCPPSyntax* pcUsing);
 	bool	CheckProtectedObject(CCPPSyntax* pcDeclaration, CCPPClass* pcObjectClass, CCPPSyntax* pcNode);
 	bool	HasOnlyPublicFields(CCPPClass* pcClass);
+	bool	IsSubstituted(CCPPSyntax* pcNode);
 
 	static int	DeclaredAccess(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier** ppcClass);
 
 protected:
-	CCPPSyntax*	FindUsingDeclaration(CCPPClass* pcClass, CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier* pcDeclaring);
-	int		AccessAs(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared);
-	bool	IsAccessible(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared, CCPPSyntax* pcNode);
-	bool	IsAllowed(int iAccess, CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
-	bool	IsInClass(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
-	bool	IsInMemberOf(CCPPSymbol* pcClass, CCPPSyntax* pcNode);
-	bool	IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
-	bool	IsInDerivedFrom(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
-	bool	IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator);
-	bool	HasBase(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcBase);
+	CCPPSyntax*			FindUsingDeclaration(CCPPClass* pcClass, CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier* pcDeclaring);
+	int					AccessAs(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared);
+	bool				IsAccessible(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared, CCPPSyntax* pcNode);
+	bool				IsAllowed(int iAccess, CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
+	bool				IsInClass(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
+	bool				IsInMemberOf(CCPPSymbol* pcClass, CCPPSyntax* pcNode);
+	bool				IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
+	bool				IsInDerivedFrom(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
+	bool				IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode);
+	CCPPClass*			FunctionClass(CCPPSyntax* pcNode);
+	SCPPSubstitution*	Substitution(CCPPSyntax* pcNode);
+	bool				Refused(CCPPSyntax* pcNode, const char* szMessage);
+	bool				HasBase(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcBase);
 };
 
 

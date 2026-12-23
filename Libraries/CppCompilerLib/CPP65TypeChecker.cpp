@@ -7316,12 +7316,12 @@ SCPP65Type* CCPP65TypeChecker::QualifiedFieldType(CCPPSyntax* pcExpression)
 		return NULL;
 	}
 	pcName = ((CCPPSyntaxIdExpression*)pcExpression)->mpcName;
-	if (pcName->IsQualifiedByDecltype() && !pcName->mpcSymbol)
+	if (pcName->GetQualifier() && !pcName->mpcSymbol)
 	{
-		//decltype(d)::m: the parser doesn't know d's class, so the field is found by its name.
+		//decltype(d)::m, or T::m in a template: the parser doesn't know the class, so the field is found by its name.
 		pcClass = mpcUnit->GetNames()->QualifiersClass(pcName, pcExpression);
 		psField = (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcExpression)) ? pcClass->FindField(mpcUnit->GetComponentName(pcName->GetLast()), &iOffset) : NULL;
-		return psField ? psField->psType : NULL;
+		return (psField && mpcBinder->CanName(psField->pcSymbol, pcName)) ? psField->psType : NULL;
 	}
 	if (!pcName->mpcSymbol || (pcName->mpcSymbol->meKind != CPPSK_Field) || !pcName->IsQualifiedByClass())
 	{

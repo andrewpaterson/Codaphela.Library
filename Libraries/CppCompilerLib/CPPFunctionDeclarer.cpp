@@ -135,7 +135,16 @@ CCPPFunction* CCPPFunctionDeclarer::Declare(SCPPSignature* psSignature)
 		}
 		if (!ResolveReturn(pcFunction, psSignature->pcSpecifiers, psSignature->pcWritten))
 		{
+			if (psSignature->pcTemplate)
+			{
+				//The template can't take the arguments: a later call that tries them again finds no instance of them.
+				psSignature->pcTemplate->RemoveInstance(pcFunction);
+			}
 			return NULL;
+		}
+		if (psSignature->pcTemplate)
+		{
+			psSignature->pcTemplate->AddInstance(pcFunction);
 		}
 	}
 	return pcFunction;
@@ -411,7 +420,7 @@ CCPPFunction* CCPPFunctionDeclarer::AddDeclared(SCPPSignature* psSignature)
 	pcFunction->mbFinal |= mpcUnit->GetClasses()->HasVirtSpecifier(psSignature->pcSuffix, mpcUnit->GetTokeniser()->mlliFinal);
 	if (psSignature->pcTemplate)
 	{
-		psSignature->pcTemplate->mapcInstances.Add(pcFunction);
+		psSignature->pcTemplate->AddInstance(pcFunction);
 	}
 	if (psSignature->eKind == CPPFK_Constructor)
 	{

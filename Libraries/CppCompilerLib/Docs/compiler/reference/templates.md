@@ -1675,9 +1675,64 @@ made, after the template was chosen, and is an error `#!case TempSfinaeBodyError
 The compiler tries the template's type with its diagnostics held back, and any error in that
 trial is a soft failure: also one that C++14 makes a hard error, outside the immediate context of
 the substitution, such as a `static_assert` failing in a class template instance the return type
-names ([Where the compiler differs](#where-the-compiler-differs)).  Two errors C++14 makes soft
-are hard or missed: an array bound that is zero or negative in a parameter's type is refused, and
-a private member named in the function's type is no failure.
+names ([Where the compiler differs](#where-the-compiler-differs)).  One error C++14 makes soft is
+hard: an array bound that is zero or negative in a parameter's type is refused.
+
+#### Access
+
+<!-- tests TempAccessParameter TempAccessSizeof TempAccessArrayBound TempAccessDecltypeCall
+TempAccessDecltypeStatic TempAccessRepeated TempAccessOverloads TempAccessEnum
+TempAccessClassTemplate TempAccessDetection TempAccessConstructor TempAccessCopyConstructor
+TempAccessPartialSpecialisation TempAccessDefaultArgument TempAccessDefaultConstant
+TempAccessConstructorTemplate TempAccessAlias TempAccessPrivateBase TempAccessUsingDeclaration
+TempAccessFriendTemplate TempAccessFriendReturn TempAccessMemberTemplate TempAccessProtected
+TempAccessCaller TempAccessCallerDefault TempAccessUnnamedType TempDecltypeMember
+TempDecltypeMemberMissing TempAccessFriendInstance TempAccessNoOtherRefused
+TempAccessReturnRefused TempAccessAddressRefused TempAccessInstantiationRefused
+TempAccessInstanceMemberRefused TempAccessInstanceConstantRefused
+TempAccessDecltypeMemberRefused -->
+
+A member that may not be named is a substitution failure too ([temp.deduct] p8,
+[`CCPPAccess::Refused`]): with `class A { struct P { }; };`, `f<A>(0)` passes
+`template<class T> int f(typename T::P* p)` over `#!case TempAccessParameter`.  It may be named
+anywhere in the declaration:
+
+- In a parameter: a type, an enum `#!case TempAccessEnum`, a class template
+  `#!case TempAccessClassTemplate`, a static member in `sizeof` `#!case TempAccessSizeof`, or a
+  constant in an array's bound or a template's argument `#!case TempAccessArrayBound`; of one of two
+  overloads `#!case TempAccessOverloads`, or of a constructor `#!case TempAccessConstructorTemplate`.
+- In what the function returns or in a template parameter's default
+  `#!case TempAccessDefaultArgument` `#!case TempAccessDefaultConstant`.
+- In `decltype`: a member function called `#!case TempAccessDecltypeCall`, a static member
+  `#!case TempAccessDecltypeStatic`, a default constructor `#!case TempAccessConstructor` or a copy
+  constructor `#!case TempAccessCopyConstructor`.
+- In an alias template the declaration names `#!case TempAccessAlias`, and in a partial
+  specialisation's pattern `#!case TempAccessPartialSpecialisation`.
+
+So a trait can ask whether a class has a public `type` `#!case TempAccessDetection`, and each call
+with the same arguments gets the same answer `#!case TempAccessRepeated`.  A type is as private as
+the base it comes from `#!case TempAccessPrivateBase` or the `using` declaration that brings it
+`#!case TempAccessUsingDeclaration`.  An object of a private type may still be passed, and its
+public members used `#!case TempAccessUnnamedType`.
+
+What names the member is the template, not the function that calls it
+`#!case TempAccessCaller` `#!case TempAccessCallerDefault`.  A template that is a friend may name it
+`#!case TempAccessFriendTemplate` `#!case TempAccessFriendReturn`, and so may a member template of
+the class `#!case TempAccessMemberTemplate`, one of a derived class for a protected member
+`#!case TempAccessProtected`, and an instance of a friend class template
+`#!case TempAccessFriendInstance`.
+
+With no other function to call, the call is refused `#!case TempAccessNoOtherRefused`
+`#!case TempAccessReturnRefused`, as are the address of the instance
+`#!case TempAccessAddressRefused` and its explicit instantiation
+`#!case TempAccessInstantiationRefused`.  Outside a declaration the arguments are being put into, a
+private member is an error: in a class template's instance `#!case TempAccessInstanceMemberRefused`
+`#!case TempAccessInstanceConstantRefused`, or in a function's body
+`#!case TempAccessDecltypeMemberRefused`.
+
+`decltype(T::m)` names a member that isn't static with no object, as it isn't evaluated
+([expr.prim.general] p13, `#!case TempDecltypeMember`), and a `T` with no `m` is a substitution
+failure `#!case TempDecltypeMemberMissing`.
 
 ### Overload resolution
 
@@ -1772,8 +1827,6 @@ It gives a wrong answer here:
   definition, and it isn't a constant expression ([expr.const] p2).
 - A using-declaration of a name that the base it names hasn't, `using A::nothing;`, is taken
   ([namespace.udecl] p3).
-- A private member type named in a function template's parameter type is no substitution failure,
-  and the template is called ([temp.deduct] p8 makes access part of substitution).
 
 ## Not supported
 

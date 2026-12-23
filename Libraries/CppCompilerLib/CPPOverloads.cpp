@@ -3955,6 +3955,7 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 	SCPP65Type*					psArgument;
 	SCPP65Type*					psParameter;
 	CCPPFunction*				pcInstance;
+	SCPPSubstitution			sSubstitution;
 	bool						bTakes;
 	bool						bPack;
 	int							iRank;
@@ -3967,6 +3968,8 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 
 	//A failure here is not one of the quiet code around it.
 	mpcDiagnostics->BeginTrial();
+	sSubstitution = { pcTemplate, pcTemplate->FunctionDeclarator() ? pcTemplate->FunctionDeclarator()->mpcParent : NULL, NULL };
+	mpcUnit->GetContext()->EnterSubstitution(&sSubstitution);
 	apsArguments.Init();
 	pcBindings = NULL;
 	bTakes = !pcTemplate->mpcClass || mpcUnit->GetInstantiator()->DefineMemberTemplate(pcTemplate);
@@ -4079,6 +4082,7 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 		}
 	}
 	apsArguments.Kill();
+	mpcUnit->GetContext()->LeaveSubstitution();
 	bTakes = mpcDiagnostics->EndTrial() && bTakes;
 	return bTakes;
 }

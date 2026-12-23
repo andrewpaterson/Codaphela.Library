@@ -39,6 +39,7 @@ void CCPPContext::Init(void)
 	miQuiet = 0;
 	miKeeping = 0;
 	miKeptQuiet = 0;
+	mpsSubstitution = NULL;
 	mbQuietFailed = false;
 	masEntered.Init();
 	mbBroken = false;
@@ -259,6 +260,34 @@ void CCPPContext::LeaveObject(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A template's arguments are put into its declaration, until
+// LeaveSubstitution.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPContext::EnterSubstitution(SCPPSubstitution* psSubstitution)
+{
+	Enter(CPPCE_Substitution)->pvSaved = mpsSubstitution;
+	mpsSubstitution = psSubstitution;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPContext::LeaveSubstitution(void)
+{
+	SCPPContextEntry	sEntry;
+
+	if (Leave(CPPCE_Substitution, &sEntry))
+	{
+		mpsSubstitution = (SCPPSubstitution*)sEntry.pvSaved;
+	}
+}
+
+
 CCPPClass* CCPPContext::GetObject(void) const { return mpcObject; }
 
 
@@ -471,6 +500,7 @@ void CCPPContext::EndLoud(void)
 
 
 CCPPTemplateArguments* CCPPContext::GetBindings(void) const { return mpcBindings; }
+SCPPSubstitution* CCPPContext::GetSubstitution(void) const { return mpsSubstitution; }
 CCPPScope* CCPPContext::GetNamespace(void) const { return mpcDeclaringNamespace; }
 bool CCPPContext::IsCLinkage(void) const { return mbCLinkage; }
 //////////////////////////////////////////////////////////////////////////

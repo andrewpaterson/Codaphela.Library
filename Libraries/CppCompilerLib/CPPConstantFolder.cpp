@@ -585,6 +585,10 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 	if (!pcSymbol || (pcSymbol->meKind == CPPSK_Field))
 	{
 		pcMember = mpcUnit->GetNames()->QualifiedMember(pcId->mpcName, CPPSK_Field, pcId, &pcClass);
+		if (pcMember && !mpcBinder->CanName(pcMember, pcId->mpcName))
+		{
+			return false;
+		}
 		if (pcMember)
 		{
 			pcSymbol = pcMember;

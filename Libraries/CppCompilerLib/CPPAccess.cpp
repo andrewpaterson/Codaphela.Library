@@ -151,9 +151,9 @@ bool CCPPAccess::Check(CCPPSyntax* pcDeclaration, CCPPClass* pcNaming, CCPPSynta
 	}
 	if (iDeclared == CPPA_Public)
 	{
-		return mpcDiagnostics->ReportOnce(pcNode, "The member is in a base class that can't be reached from here");
+		return Refused(pcNode, "The member is in a base class that can't be reached from here");
 	}
-	return mpcDiagnostics->ReportOnce(pcNode, (iDeclared == CPPA_Private) ? "The member is private" : "The member is protected");
+	return Refused(pcNode, (iDeclared == CPPA_Private) ? "The member is private" : "The member is protected");
 }
 
 
@@ -195,7 +195,7 @@ bool CCPPAccess::CheckBase(CCPPClass* pcClass, CCPPClass* pcBase, CCPPSyntax* pc
 	{
 		return true;
 	}
-	return IsAccessible(pcClass, pcBase->mpcSpecifier, CPPA_Public, pcNode) || mpcDiagnostics->ReportOnce(pcNode, "The base class is private or protected: it can't be reached from here");
+	return IsAccessible(pcClass, pcBase->mpcSpecifier, CPPA_Public, pcNode) || Refused(pcNode, "The base class is private or protected: it can't be reached from here");
 }
 
 
@@ -285,7 +285,6 @@ CCPPSyntax* CCPPAccess::FindUsingDeclaration(CCPPClass* pcClass, CCPPSyntax* pcD
 	{
 		return NULL;
 	}
-	lliName = mpcUnit->GetComponentName(pcName->GetLast());
 	for (i = 0; i < pcClass->mpcSpecifier->macpMembers.NumElements(); i++)
 	{
 		pcMember = pcClass->mpcSpecifier->macpMembers.GetPtr(i);
@@ -437,7 +436,7 @@ bool CCPPAccess::IsInClass(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode
 bool CCPPAccess::IsInMemberOf(CCPPSymbol* pcClass, CCPPSyntax* pcNode)
 {
 	CCPPSyntax*					pcParent;
-	CCPPFunction*				pcFunction;
+	CCPPClass*					pcFunctionClass;
 	CCPPSyntaxName*				pcName;
 	CCPPSyntaxNameComponent*	pcQualifier;
 
@@ -462,8 +461,8 @@ bool CCPPAccess::IsInMemberOf(CCPPSymbol* pcClass, CCPPSyntax* pcNode)
 			}
 		}
 	}
-	pcFunction = mbClassAlone ? NULL : mpcUnit->GetClosures()->OuterFunction();
-	for (pcParent = (pcFunction && pcFunction->mpcClass) ? pcFunction->mpcClass->mpcSpecifier : NULL; pcParent; pcParent = pcParent->mpcParent)
+	pcFunctionClass = mbClassAlone ? NULL : FunctionClass(pcNode);
+	for (pcParent = pcFunctionClass ? pcFunctionClass->mpcSpecifier : NULL; pcParent; pcParent = pcParent->mpcParent)
 	{
 		if ((pcParent->GetKind() == CPPS_ClassSpecifier) && (((CCPPSyntaxClassSpecifier*)pcParent)->mpcSymbol == pcClass))
 		{
@@ -503,7 +502,7 @@ bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcN
 		if (pcMember && (pcMember->GetKind() == CPPS_FunctionDefinition))
 		{
 			pcDefinition = (CCPPSyntaxFunctionDefinition*)pcMember;
-			if (pcDefinition->mpcSpecifiers && (pcDefinition->mpcSpecifiers->muiFlags & CPPDS_FRIEND) && IsFriendFunction(pcDefinition->mpcDeclarator))
+			if (pcDefinition->mpcSpecifiers && (pcDefinition->mpcSpecifiers->muiFlags & CPPDS_FRIEND) && IsFriendFunction(pcDefinition->mpcDeclarator, pcNode))
 			{
 				return true;
 			}
@@ -519,7 +518,7 @@ bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcN
 		}
 		for (j = 0; j < pcDeclaration->macpDeclarators.NumElements(); j++)
 		{
-			if ((pcDeclaration->macpDeclarators.GetPtr(j)->GetKind() == CPPS_InitDeclarator) && IsFriendFunction(((CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(j))->mpcDeclarator))
+			if ((pcDeclaration->macpDeclarators.GetPtr(j)->GetKind() == CPPS_InitDeclarator) && IsFriendFunction(((CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(j))->mpcDeclarator, pcNode))
 			{
 				return true;
 			}
@@ -553,32 +552,44 @@ bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcN
 // [temp.friend] 1
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPAccess::IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator)
+bool CCPPAccess::IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode)
 {
 	CCPPFunction*				pcFunction;
+	CCPPTemplate*				pcTemplate;
+	SCPPSubstitution*			psSubstitution;
 	CCPPSyntaxNameComponent*	pcComponent;
+	CChars*						pszFunction;
 	CChars						szArguments;
 	int64						lliName;
+	int64						lliFunction;
 	bool						bSame;
 
-	pcFunction = mbClassAlone ? NULL : mpcUnit->GetClosures()->OuterFunction();
-	if (!pcFunction || !pcDeclarator || !pcDeclarator->GetName())
+	psSubstitution = Substitution(pcNode);
+	pcFunction = (mbClassAlone || psSubstitution) ? NULL : mpcUnit->GetClosures()->OuterFunction();
+	pcTemplate = psSubstitution ? psSubstitution->pcTemplate : (pcFunction ? pcFunction->mpcTemplate : NULL);
+	if ((!pcFunction && !pcTemplate) || !pcDeclarator || !pcDeclarator->GetName())
 	{
 		return false;
 	}
 	pcComponent = pcDeclarator->GetName()->GetLast();
 	lliName = mpcUnit->GetFunctionName(pcComponent);
-	if ((lliName == -1) || (lliName != pcFunction->mlliName))
+	lliFunction = pcFunction ? pcFunction->mlliName : ((pcTemplate->mpcSymbol && !pcTemplate->mbMemberTemplate) ? pcTemplate->mpcSymbol->mlliName : pcTemplate->mlliName);
+	if ((lliName == -1) || (lliName != lliFunction))
 	{
 		return false;
 	}
-	if (!pcComponent->mbTemplateArguments || (pcComponent->macpTemplateArguments.NumElements() == 0) || !pcFunction->mpcTemplate || !pcFunction->mpcTemplate->mpcDeclaration)
+	if (!pcComponent->mbTemplateArguments || (pcComponent->macpTemplateArguments.NumElements() == 0) || !pcTemplate || !pcTemplate->mpcDeclaration)
+	{
+		return true;
+	}
+	pszFunction = pcFunction ? &pcFunction->mszArguments : psSubstitution->pszArguments;
+	if (!pszFunction)
 	{
 		return true;
 	}
 	szArguments.Init();
 	mpcDiagnostics->BeginQuiet();
-	bSame = mpcUnit->GetArgumentBinder()->BindArguments(pcFunction->mpcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcDeclarator, NULL) && szArguments.Equals(&pcFunction->mszArguments);
+	bSame = mpcUnit->GetArgumentBinder()->BindArguments(pcTemplate, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcDeclarator, NULL) && szArguments.Equals(pszFunction);
 	mpcDiagnostics->EndQuiet();
 	szArguments.Kill();
 	return bSame;
@@ -628,7 +639,7 @@ bool CCPPAccess::CheckProtectedObject(CCPPSyntax* pcDeclaration, CCPPClass* pcOb
 	{
 		return true;
 	}
-	return mpcDiagnostics->ReportOnce(pcNode, "The member is protected: a class derived from its class reaches it only through an object of its own class (or one derived from it)");
+	return Refused(pcNode, "The member is protected: a class derived from its class reaches it only through an object of its own class (or one derived from it)");
 }
 
 
@@ -650,7 +661,6 @@ bool CCPPAccess::IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpec
 	CCPPSyntaxNameComponent*	pcComponent;
 	CCPPSyntax*					pcParent;
 	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
-	CCPPFunction*				pcFunction;
 	CArrayCPPClasses*			papcClasses;
 	CCPPClass*					pcDerived;
 	CCPPClass*					pcIn;
@@ -690,8 +700,8 @@ bool CCPPAccess::IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpec
 	{
 		return true;
 	}
-	pcFunction = mpcUnit->GetClosures()->OuterFunction();
-	pcIn = (pcFunction && pcFunction->mpcClass && pcFunction->mpcClass->mpcSpecifier) ? pcFunction->mpcClass : NULL;
+	pcIn = FunctionClass(pcNode);
+	pcIn = (pcIn && pcIn->mpcSpecifier) ? pcIn : NULL;
 	if (pcIn && ((pcNaming == pcIn) || HasBase(pcNaming, pcIn->mpcSpecifier)))
 	{
 		return true;
@@ -727,13 +737,13 @@ bool CCPPAccess::IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpec
 //////////////////////////////////////////////////////////////////////////
 bool CCPPAccess::IsInDerivedFrom(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode)
 {
-	CCPPFunction*		pcFunction;
+	CCPPClass*			pcFunctionClass;
 	CArrayCPPClasses*	papcClasses;
 	CCPPClass*			pcDerived;
 	size				i;
 
-	pcFunction = mpcUnit->GetClosures()->OuterFunction();
-	if (pcFunction && pcFunction->mpcClass && HasBase(pcFunction->mpcClass, pcClass))
+	pcFunctionClass = FunctionClass(pcNode);
+	if (pcFunctionClass && HasBase(pcFunctionClass, pcClass))
 	{
 		return true;
 	}
@@ -767,5 +777,78 @@ bool CCPPAccess::HasBase(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcBase)
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class of the function that names something at pcNode, NULL if it is
+// no member: of the function being written, or of the template whose
+// arguments are being put into its declaration, whatever calls it.
+// [class.access] 6, [temp.deduct] 8
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPAccess::FunctionClass(CCPPSyntax* pcNode)
+{
+	SCPPSubstitution*	psSubstitution;
+	CCPPFunction*		pcFunction;
+
+	psSubstitution = Substitution(pcNode);
+	if (psSubstitution)
+	{
+		return psSubstitution->pcTemplate ? psSubstitution->pcTemplate->mpcClass : NULL;
+	}
+	pcFunction = mpcUnit->GetClosures()->OuterFunction();
+	return pcFunction ? pcFunction->mpcClass : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The template whose arguments are being put into the declaration pcNode is
+// in, or into one that names the alias template pcNode is in; else NULL, as
+// it is in a function's body.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPSubstitution* CCPPAccess::Substitution(CCPPSyntax* pcNode)
+{
+	SCPPSubstitution*	psSubstitution;
+	CCPPSyntax*			pcParent;
+
+	psSubstitution = mpcUnit->GetContext()->GetSubstitution();
+	for (pcParent = psSubstitution ? pcNode : NULL; pcParent && (pcParent->GetKind() != CPPS_CompoundStatement); pcParent = pcParent->mpcParent)
+	{
+		if ((pcParent == psSubstitution->pcDeclaration) || (pcParent->GetKind() == CPPS_AliasDeclaration))
+		{
+			return psSubstitution;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcNode is in a template's declaration whose arguments are being
+// put into it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPAccess::IsSubstituted(CCPPSyntax* pcNode)
+{
+	return Substitution(pcNode) != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What is named at pcNode may not be named there.  In a template's
+// declaration its arguments are being put into, the template can't take
+// them; elsewhere it is an error whatever is being tried.  Always false.
+// [temp.deduct] 8
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPAccess::Refused(CCPPSyntax* pcNode, const char* szMessage)
+{
+	return Substitution(pcNode) ? mpcDiagnostics->Error(pcNode, szMessage) : mpcDiagnostics->ReportOnce(pcNode, szMessage);
 }
 

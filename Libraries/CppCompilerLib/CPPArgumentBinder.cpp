@@ -103,10 +103,21 @@ CCPPTemplateArguments* CCPPArgumentBinder::BindArguments(CCPPSyntaxTemplateDecla
 //////////////////////////////////////////////////////////////////////////
 CCPPTemplateArguments* CCPPArgumentBinder::BindArguments(CCPPTemplate* pcTemplate, CArraySyntax* papcArguments, CArrayCPP65Types* papsDeduced, CChars* pszArguments, CCPPSyntax* pcNode, CArrayInt64* palliDeduced, CArrayCPPDeducedPacks* pasPacks)
 {
-	SCPPArgumentSources	sSources;
+	SCPPArgumentSources		sSources;
+	SCPPSubstitution		sSubstitution;
+	CCPPTemplateArguments*	pcBindings;
 
 	sSources = { pcTemplate, papsDeduced, palliDeduced, pasPacks, pszArguments, pcNode };
-	return BindParameters(pcTemplate->mpcDeclaration, papcArguments, &sSources);
+	if (!pcTemplate->IsFunction())
+	{
+		return BindParameters(pcTemplate->mpcDeclaration, papcArguments, &sSources);
+	}
+	//A default argument of a function template's parameter is named by the template.
+	sSubstitution = { pcTemplate, pcTemplate->mpcDeclaration, NULL };
+	mpcContext->EnterSubstitution(&sSubstitution);
+	pcBindings = BindParameters(pcTemplate->mpcDeclaration, papcArguments, &sSources);
+	mpcContext->LeaveSubstitution();
+	return pcBindings;
 }
 
 

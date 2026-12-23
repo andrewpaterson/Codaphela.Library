@@ -1952,6 +1952,7 @@ bool CCPPPatternMatch::MatchDeferred(void)
 	SCPPDeferredPattern*		psDeferred;
 	SCPP65Type*					psType;
 	CCPPTemplateArguments*		pcOuter;
+	SCPPSubstitution			sSubstitution;
 	size						i;
 	bool						bResult;
 
@@ -1969,7 +1970,10 @@ bool CCPPPatternMatch::MatchDeferred(void)
 	{
 		psDeferred = masDeferred.Get(i);
 		PatternParts(psDeferred->pcPattern, &pcSpecifiers, &pcDeclarator);
+		sSubstitution = { NULL, psDeferred->pcPattern, NULL };
+		mpcUnit->GetContext()->EnterSubstitution(&sSubstitution);
 		psType = mpcUnit->GetDeclarators()->GetType(pcSpecifiers, pcDeclarator, psDeferred->pcPattern);
+		mpcUnit->GetContext()->LeaveSubstitution();
 		bResult = psType && psType->Same(psDeferred->psArgument);
 	}
 	mpcDiagnostics->EndTrial();

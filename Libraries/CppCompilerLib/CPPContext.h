@@ -28,6 +28,9 @@ class CCPPScope;
 class CCPPTemplateArguments;
 struct SCPPBinding;
 class CCPPClass;
+class CCPPTemplate;
+class CChars;
+class CCPPSyntax;
 
 
 enum ECPPContextEntry
@@ -44,6 +47,7 @@ enum ECPPContextEntry
 	CPPCE_Loud,
 	CPPCE_Keeping,
 	CPPCE_Working,
+	CPPCE_Substitution,
 };
 
 
@@ -58,6 +62,16 @@ enum ECPPWorking
 	CPPWK_ConstantValue,	//An expression's value, by running it (CCPPConstants::Value).
 	CPPWK_Initialiser,		//A const variable's initialiser, for its value (CCPPConstantFolder::NameConstant).
 	CPPWK_Warning,			//A warning's check, which works types and constants out: one at a time (on NULL).
+};
+
+
+//A template whose declaration is having its arguments put in: what is named there is named by the template, not by
+//what uses it.  [temp.deduct] 8
+struct SCPPSubstitution
+{
+	CCPPTemplate*	pcTemplate;		//NULL for a partial specialisation being matched.
+	CCPPSyntax*		pcDeclaration;	//What the arguments are put into: the function's declaration, a parameter's default, or a pattern.
+	CChars*			pszArguments;	//The arguments, NULL while they are being bound.
 };
 
 
@@ -103,6 +117,7 @@ protected:
 	int						miKeeping;				//Above 0, in a part whose errors are kept (EnterKeeping)...
 	int						miKeptQuiet;			//...and how deep in quiet code that began inside it: at 0 an error is its own, and is kept.
 	bool					mbQuietFailed;
+	SCPPSubstitution*		mpsSubstitution;		//The template whose arguments are being put into its declaration, or NULL.
 	CArrayCPPContextEntries	masEntered;
 	bool					mbBroken;
 
@@ -134,6 +149,10 @@ public:
 	CCPPClass*				GetObject(void) const;
 	void					EnterNoThis(void);
 	void					LeaveNoThis(void);
+
+	void					EnterSubstitution(SCPPSubstitution* psSubstitution);
+	void					LeaveSubstitution(void);
+	SCPPSubstitution*		GetSubstitution(void) const;
 
 	void					EnterUnevaluated(void);
 	void					LeaveUnevaluated(void);
