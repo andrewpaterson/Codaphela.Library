@@ -80,7 +80,8 @@ struct SSceneViewLeft
 
 
 //A canvas showing a scene (its draw is a CSceneCanvasDraw) with the view's mouse and keys: a drag turns or pans the view
-//(by meButtons), the wheel zooms, R switches between Vulkan and the rasteriser and Home puts the view back.  The left
+//(by meButtons), the wheel zooms, Home puts the view back and, but for SVB_Max, R switches between Vulkan and the rasteriser
+//(with SVB_Max it's a command with no key, as R is Max's for scaling).  The left
 //button pressed and let go without moving further than SCENE_VIEW_CLICK_PIXELS is a click, which its click event tells of
 //(GetClick is where); with SVB_LeftTurns anything further is a drag.  What else a page wants of its keys it adds
 //(AddInputAction).

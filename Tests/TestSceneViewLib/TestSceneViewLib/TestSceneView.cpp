@@ -1095,7 +1095,16 @@ void TestSceneViewKeys(void)
 		//The help and the walking status say the commands' keys.
 		szHelp.Init();
 		pView->AppendHelp(&szHelp);
-		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, G shows the grid, Up walks, R switches the renderer.", szHelp.Text());
+		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, G shows the grid, Up walks.", szHelp.Text());
+
+		//The renderer's switch has no key until it's given one.
+		aszKeys.Init();
+		aszKeys.Add("F3");
+		pCommands->Find("View.SwitchRenderer")->SetKeys(&aszKeys);
+		aszKeys.Kill();
+		szHelp.Clear();
+		pView->AppendHelp(&szHelp);
+		AssertTrue(szHelp.EndsWith("Up walks, F3 switches the renderer."));
 		szHelp.Clear();
 		pView->AppendWalkingHelp(&szHelp);
 		AssertString("W or Up, S or Down, A or Left, D or Right walk; Escape ends; Space or Shift+Up rises, C or Shift+Down or Right Button falls; Q rolls left, E rolls right; drag to look; Z walks slower, ] lengthens the step, [ shortens the step, Alt+[ resets the step, Shift+Space looks level", szHelp.Text());

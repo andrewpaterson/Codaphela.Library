@@ -80,7 +80,7 @@ struct SSceneViewCommand
 
 static SSceneViewCommand	gasSceneViewCommands[] =
 {
-	{ "View.SwitchRenderer",	"Switch Renderer",	"R",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SwitchRenderer,	0 },
+	{ "View.SwitchRenderer",	"Switch Renderer",	"",				NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SwitchRenderer,	0 },
 	{ "View.Home",				"Reset View",		"Home",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_Home,			0 },
 	{ "View.ZoomExtents",		"Zoom Extents",		"Z",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_ZoomExtents,	0 },
 	{ "View.Undo",				"Undo View Change",	"Shift+Z",		NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_UndoView,		0 },
@@ -644,7 +644,8 @@ void CSceneView::RightReleaseAction(SComponentInputEvent* psEvent)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// R, with SVB_LeftTurns (with SVB_Max it's View.SwitchRenderer's).
+// R, with SVB_LeftTurns (with SVB_Max it's View.SwitchRenderer, which has
+// no key until a keymap gives it one).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneView::RendererAction(SComponentInputEvent* psEvent)
