@@ -1497,12 +1497,14 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 
 							if (!mbOutsideText)
 							{
+								//An exponent with no digits is an error, as one the text ends on is: GetDigits sets nothing then.
 								tResult = GetDigits((uint64*)&lliExponentNumber, &iSign, &iNumExponentDigits, false, true, uiBase, uiAllowedSeparator);
-								if (tResult == TRIERROR)
+								if (tResult != TRITRUE)
 								{
 									PassPosition();
 									return TRIERROR;
 								}
+								lliExponentNumber *= iSign;
 							}
 							else
 							{
@@ -1527,7 +1529,7 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 							if (!mbOutsideText)
 							{
 								tResult = GetDigits((uint64*) &lliExponentNumber, &iSign, &iNumExponentDigits, false, true, 10, uiAllowedSeparator);
-								if (tResult == TRIERROR)
+								if (tResult != TRITRUE)
 								{
 									PassPosition();
 									return TRIERROR;

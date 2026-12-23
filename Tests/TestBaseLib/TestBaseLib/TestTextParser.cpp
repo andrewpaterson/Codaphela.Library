@@ -282,6 +282,35 @@ void TestTextParserGetFloatLiteral(void)
 	AssertInt(3, iNumWholeDigits);
 	AssertInt(1, iNumDecimalDigits);
 	AssertInt(1, iNumExponentDigits);
+
+	//An exponent, and a negative one: its sign is the number's power of ten.
+	cTextParser.Init("1.5e3\n");
+	tResult = cTextParser.GetFloatLiteral(&ldValue, FLOAT_PREFIX_ALL, &iBase, FLOAT_SUFFIX_CPP, &iSuffix, FLOAT_EXPONENT_ALL, &iExponent, NUMBER_SEPARATOR_UNDERSCORE, &iNumWholeDigits, &iNumDecimalDigits, &iNumExponentDigits, true);
+	cTextParser.Kill();
+	AssertTritrue(tResult);
+	AssertDouble(1500, ldValue, 9);
+	AssertInt(1, iNumWholeDigits);
+	AssertInt(1, iNumDecimalDigits);
+	AssertInt(1, iNumExponentDigits);
+
+	cTextParser.Init("1.5e-3\n");
+	tResult = cTextParser.GetFloatLiteral(&ldValue, FLOAT_PREFIX_ALL, &iBase, FLOAT_SUFFIX_CPP, &iSuffix, FLOAT_EXPONENT_ALL, &iExponent, NUMBER_SEPARATOR_UNDERSCORE, &iNumWholeDigits, &iNumDecimalDigits, &iNumExponentDigits, true);
+	cTextParser.Kill();
+	AssertTritrue(tResult);
+	AssertDouble(0.0015, ldValue, 9);
+	AssertInt(10, iBase);
+	AssertInt(1, iNumExponentDigits);
+
+	//An exponent's letter with no digits after it is an error, in either base.
+	cTextParser.Init("1.5ex\n");
+	tResult = cTextParser.GetFloatLiteral(&ldValue, FLOAT_PREFIX_ALL, &iBase, FLOAT_SUFFIX_CPP, &iSuffix, FLOAT_EXPONENT_ALL, &iExponent, NUMBER_SEPARATOR_UNDERSCORE, &iNumWholeDigits, &iNumDecimalDigits, &iNumExponentDigits, true);
+	cTextParser.Kill();
+	AssertTrierror(tResult);
+
+	cTextParser.Init("0x1.8pz\n");
+	tResult = cTextParser.GetFloatLiteral(&ldValue, FLOAT_PREFIX_ALL, &iBase, FLOAT_SUFFIX_CPP, &iSuffix, FLOAT_EXPONENT_ALL, &iExponent, NUMBER_SEPARATOR_UNDERSCORE, &iNumWholeDigits, &iNumDecimalDigits, &iNumExponentDigits, true);
+	cTextParser.Kill();
+	AssertTrierror(tResult);
 }
 
 
