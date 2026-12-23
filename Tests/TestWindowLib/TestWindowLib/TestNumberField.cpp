@@ -274,6 +274,21 @@ void TestNumberFieldTyped(void)
 		AssertDouble(3.0, pField->GetValue(), 6);
 		AssertInt(3, sChanges.iChanges);
 
+		//A least value and no greatest: a pixel's drag is a hundredth of the number, as with no range.
+		pField->SetMinimum(0.5);
+		pField->SetValue(1000.0);
+		AssertDouble(1000.0, pField->GetValue(), 6);
+		pField->ActivateComponent(10, 5);
+		pField->ContDragSelect(20, 5);
+		AssertDouble(1100.0, pField->GetValue(), 6);
+		pField->ContDragSelect(-190, 5);
+		AssertDouble(0.5, pField->GetValue(), 6);
+		pField->StopDragSelect(-190, 5);
+		AssertInt(5, sChanges.iChanges);
+		pField->SetRange(0.0, 10.0);
+		pField->SetValue(20.0);
+		AssertDouble(10.0, pField->GetValue(), 6);
+
 		pField->GetChangeEvent()->Remove(&sChanges);
 		pFocus = NULL;
 		pField = NULL;

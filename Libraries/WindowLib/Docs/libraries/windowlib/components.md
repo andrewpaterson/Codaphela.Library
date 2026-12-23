@@ -460,7 +460,7 @@ drive them ([`TestWindowLib/TestToolTips.cpp`]).
 | [`CTreeTable`] | A tree whose rows have columns under captions, as Visual Studio's Locals and Watch. |
 | [`CTable`] | Captions over a scrolling list of rows of cells. |
 | [`CTabbedContainer`] | Pages under tabs, with a tab side, an overflow menu and tabs that can be dragged off (see [Docking](docking.md)). |
-| [`CNumberField`] | A text field a number is typed into. |
+| [`CNumberField`] | A number that is dragged sideways, or clicked to type it.  It may have a range ([`CNumberField::SetRange`]), which a drag across it covers, or only a least value ([`CNumberField::SetMinimum`]), as a length has. |
 | [`CCompletionField`] | A text field offering completions in a list under it. |
 | [`CKeyCaptureField`] | A field showing the keys pressed in it, for a keymap. |
 | [`CColourField`] | A colour chosen by its numbers: red, green, blue, hue, saturation, value and hex. |

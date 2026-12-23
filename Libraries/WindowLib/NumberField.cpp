@@ -97,6 +97,7 @@ void CNumberField::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const ch
 	mfMinimum = 0;
 	mfMaximum = 0;
 	mbRange = false;
+	mbMinimum = false;
 	mbWhole = false;
 	mbPressed = false;
 	mbDragged = false;
@@ -156,6 +157,7 @@ void CNumberField::Class(void)
 	U_Float64(mfMinimum);
 	U_Float64(mfMaximum);
 	U_Bool(mbRange);
+	U_Bool(mbMinimum);
 	U_Bool(mbWhole);
 	U_Bool(mbPressed);
 	U_Bool(mbDragged);
@@ -187,6 +189,22 @@ void CNumberField::SetRange(float64 fMinimum, float64 fMaximum)
 	mfMinimum = fMinimum;
 	mfMaximum = fMaximum;
 	mbRange = fMaximum > fMinimum;
+	mbMinimum = false;
+	SetValue(mfValue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The value is kept from fMinimum up from now on, in place of a range:
+// it drags as a number with none, and the bar shows nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNumberField::SetMinimum(float64 fMinimum)
+{
+	mfMinimum = fMinimum;
+	mbRange = false;
+	mbMinimum = true;
 	SetValue(mfValue);
 }
 
@@ -216,6 +234,10 @@ float64 CNumberField::Kept(float64 fValue)
 	if (mbRange)
 	{
 		fValue = fmax(mfMinimum, fmin(mfMaximum, fValue));
+	}
+	else if (mbMinimum)
+	{
+		fValue = fmax(mfMinimum, fValue);
 	}
 	return fValue;
 }

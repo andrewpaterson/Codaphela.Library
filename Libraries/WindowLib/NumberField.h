@@ -63,7 +63,8 @@ public:
 //
 //Dragged sideways the number changes: one with a range (SetRange) goes from one end of the range to the other across the
 //field's width and the bar shows how far along it is; one with none changes by a hundredth of its size for each pixel (a
-//number near nothing by a hundredth), a whole number (SetWhole) by one every few pixels.
+//number near nothing by a hundredth), a whole number (SetWhole) by one every few pixels.  One with only a least value
+//(SetMinimum), such as a length, is kept to that and drags as one with no range.
 //
 //Clicked (pressed and let go without dragging) it's typed into: the bar and its labels give way to a text field holding
 //the number, all of it selected.  Enter, or focus going elsewhere, takes what was typed if it's a number, kept to the
@@ -85,6 +86,7 @@ protected:
 	float64							mfMinimum;
 	float64							mfMaximum;
 	bool							mbRange;  //The value is kept between mfMinimum and mfMaximum.
+	bool							mbMinimum;  //The value is kept from mfMinimum up, with no range.
 	bool							mbWhole;  //The value is a whole number.
 	bool							mbPressed;  //The button is down on it.
 	bool							mbDragged;  //And the pointer has moved far enough to be dragging.
@@ -98,6 +100,7 @@ public:
 	void							Free(void) override;
 
 	void							SetRange(float64 fMinimum, float64 fMaximum);
+	void							SetMinimum(float64 fMinimum);
 	void							SetWhole(bool bWhole);
 	void							SetValue(float64 fValue);
 	float64							GetValue(void) const;
