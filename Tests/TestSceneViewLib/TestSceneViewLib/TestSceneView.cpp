@@ -21,6 +21,7 @@
 #include "WindowLib/WindowTick.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "VulkanWindowLib/VulkanRefWindowFactory.h"
+#include "SceneViewLib/SceneGuides.h"
 #include "SceneViewLib/SceneView.h"
 #include "TestLib/Assert.h"
 
@@ -413,7 +414,7 @@ void TestSceneViewMax(void)
 		pWindow->SetContainer(pGrid);
 		AssertTrue(pView->UseWindowCommands());
 		AssertFalse(pView->AddCommands(pWindow->GetCommands()));
-		AssertSize(20, pWindow->GetCommands()->NumCommands());
+		AssertSize(21, pWindow->GetCommands()->NumCommands());
 		pWindow->Show();
 		sStart = pDraw->GetView();
 		AssertSize(0, pDraw->NumViewUndos());
@@ -980,7 +981,7 @@ void TestSceneViewKeys(void)
 		//The help and the walking status say the commands' keys.
 		szHelp.Init();
 		pView->AppendHelp(&szHelp);
-		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, Up walks, R switches the renderer.", szHelp.Text());
+		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, G shows the grid, Up walks, R switches the renderer.", szHelp.Text());
 		szHelp.Clear();
 		pView->AppendWalkingHelp(&szHelp);
 		AssertString("W or Up, S or Down, A or Left, D or Right walk; Escape ends; Space or Shift+Up rises, C or Shift+Down or Right Button falls; Q rolls left, E rolls right; drag to look; Z walks slower, ] lengthens the step, [ shortens the step, Alt+[ resets the step, Shift+Space looks level", szHelp.Text());
@@ -1007,7 +1008,7 @@ void TestSceneViewKeys(void)
 		AssertTrue(szHelp.StartsWith("I, S or Down, A or Left"));
 		szHelp.Clear();
 		pView->AppendHelp(&szHelp);
-		AssertTrue(szHelp.EndsWith("Home resets, Up walks."));
+		AssertTrue(szHelp.EndsWith("Home resets, G shows the grid, Up walks."));
 		szHelp.Kill();
 
 		//Esc ends it; W is nothing again.
@@ -1282,6 +1283,249 @@ void TestSceneViewVulkan(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where the end of the tripod's line is on the picture psView is of,
+// from where its axes meet, and how far in front of the eye.
+//
+//////////////////////////////////////////////////////////////////////////
+static SFloat32Vec3 TestSceneViewTripodEnd(CRenderLines* pcLines, size uiLine, SRenderLinesView* psView)
+{
+	SFloat32Vec3	sView;
+	SFloat32Vec3	sEnd;
+
+	psView->ToView(&sView, &pcLines->GetLine(uiLine)->sEnd);
+	psView->Screen(&sEnd.x, &sEnd.y, &sView);
+	sEnd.x -= AXIS_TRIPOD_MIDDLE;
+	sEnd.y -= (float32)psView->iHeight - AXIS_TRIPOD_MIDDLE;
+	sEnd.z = sView.z;
+	return sEnd;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The home grid is on the ground, as far each way as it's asked for,
+// every tenth line heavier.  The tripod's axes go the ways the eye sees
+// them, wherever it is, one that comes towards it nearer it than one that
+// goes away, and a small picture has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneViewGuides(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CRenderLines>	pGrid;
+		Ptr<CRenderLines>	pTripod;
+		Ptr<CCamera>		pCamera;
+		SRenderLinesView	sView;
+		SRenderLine*		psLine;
+		STurntable			sTurntable;
+		SFloat32Vec3		sFrom;
+		SFloat32Vec3		sEnd;
+		size				i;
+		int32				iPlace;
+		int32				iHeavy;
+		int32				iWrong;
+
+		pGrid = OTMalloc<CRenderLines>(false);
+		MakeHomeGrid(&pGrid, 0.5f, 20, 10, 1, 2);
+		MakeHomeGrid(&pGrid, 0.5f, 20, 10, 1, 2);
+		AssertSize(82, pGrid->NumLines());
+		iHeavy = 0;
+		iWrong = 0;
+		for (i = 0; i < pGrid->NumLines(); i++)
+		{
+			psLine = pGrid->GetLine(i);
+			iHeavy += (psLine->uiColour == 2) ? 1 : 0;
+			iWrong += ((psLine->sStart.y != 0.0f) || (psLine->sEnd.y != 0.0f) || ((psLine->sEnd - psLine->sStart).Magnitude() != 20.0f)) ? 1 : 0;
+		}
+		AssertInt(10, iHeavy);
+		AssertInt(0, iWrong);
+		sFrom.Init(0, 0, 0);
+		AssertFloat(14.1421f, pGrid->FarthestFrom(&sFrom), 3);
+
+		pTripod = OTMalloc<CRenderLines>(true);
+		pCamera = OTMalloc<CCamera>();
+		pCamera->mpConnection = OTMalloc<CConnection>();
+		AssertFloat(0.0f, pTripod->FarthestFrom(&sFrom), 3);
+		for (iPlace = 0; iPlace < 2; iPlace++)
+		{
+			//Turned half way to its right, and from above.
+			sTurntable.Init();
+			sTurntable.sTarget.Init(50.0f * (float32)iPlace, 3.0f, 0.0f);
+			sTurntable.fDistance = 10.0f + 90.0f * (float32)iPlace;
+			sTurntable.fYaw = 0.7853982f;
+			sTurntable.fPitch = 0.5235988f;
+			sTurntable.World(&pCamera->mpConnection->msWorldMatrix);
+			pCamera->mfFOV = 1.0f;
+			pCamera->mfNear = 0.01f;
+			pCamera->mfFar = 1000.0f;
+			AssertTrue(sView.Init(&pCamera, 640, 480));
+
+			MakeAxisTripod(&pTripod, &sView);
+			AssertSize(11, pTripod->NumLines());
+			sEnd = TestSceneViewTripodEnd(&pTripod, 0, &sView);
+			AssertFloat(sView.sRight.x * AXIS_TRIPOD_ARM, sEnd.x, 1);
+			AssertFloat(-sView.sUp.x * AXIS_TRIPOD_ARM, sEnd.y, 1);
+			sEnd = TestSceneViewTripodEnd(&pTripod, 1, &sView);
+			AssertFloat(0.0f, sEnd.x, 1);
+			AssertFloat(-0.866f * AXIS_TRIPOD_ARM, sEnd.y, 1);
+			AssertTrue(sEnd.z < 3.1622f);  //Up comes towards an eye that's above.
+			sEnd = TestSceneViewTripodEnd(&pTripod, 2, &sView);
+			AssertFloat(sView.sRight.z * AXIS_TRIPOD_ARM, sEnd.x, 1);
+			AssertFloat(-sView.sUp.z * AXIS_TRIPOD_ARM, sEnd.y, 1);
+			AssertTrue((sEnd.z > 3.1623f) == (sView.sForward.z > 0.0f));
+		}
+		AssertTrue(sView.Init(&pCamera, 640, AXIS_TRIPOD_LEAST - 1));
+		MakeAxisTripod(&pTripod, &sView);
+		AssertSize(0, pTripod->NumLines());
+	}
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many pixels of a rectangle of the picture aren't as they were kept
+// (TestSceneViewKeep).
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 TestSceneViewDiffer(CArrayTemplate<uint32>* pauiBefore, Ptr<CImage> pImage, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom)
+{
+	int32	iDiffer;
+	int32	x;
+	int32	y;
+
+	iDiffer = 0;
+	for (y = iTop; y < iBottom; y++)
+	{
+		for (x = iLeft; x < iRight; x++)
+		{
+			iDiffer += (*pauiBefore->Get((size)(y * pImage->GetWidth() + x)) != TestSceneViewPixel(pImage, x, y)) ? 1 : 0;
+		}
+	}
+	return iDiffer;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every pixel of the picture, along its rows.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSceneViewKeep(CArrayTemplate<uint32>* pauiPixels, Ptr<CImage> pImage)
+{
+	int32	x;
+	int32	y;
+
+	pauiPixels->Kill();
+	pauiPixels->Init();
+	for (y = 0; y < (int32)pImage->GetHeight(); y++)
+	{
+		for (x = 0; x < (int32)pImage->GetWidth(); x++)
+		{
+			*pauiPixels->Add() = TestSceneViewPixel(pImage, x, y);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A view starts with neither.  G shows the grid and hides it, its command
+// ticked while it's shown; the box covers what's behind it.  The tripod is
+// drawn in its corner and nowhere else.  The far plane reaches the grid
+// round a small scene, and no further than the raster renderer's units do.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneViewGuidesDrawn(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+	CFileUtil					cFileUtil;
+	char						szDirectory[] = "Output" _FS_ "SceneViewGuides";
+	CArrayTemplate<uint32>		auiWithout;
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.TouchDir(szDirectory);
+	auiWithout.Init();
+
+	ObjectsInit();
+	{
+		Ptr<CWindow>			pWindow;
+		Ptr<CSceneView>			pView;
+		Ptr<CSceneCanvasDraw>	pDraw;
+		Ptr<CWindowTheme>		pTheme;
+		Ptr<CImage>				pImage;
+		Ptr<CCommand>			pGrid;
+		CPointer				pNull;
+		STurntable				sView;
+		int32					iCorner;
+
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
+		pWindow = OTMalloc<CWindow>("Scene View Guides", &pNativeFactory, OTMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pWindow);
+		pTheme = OTMalloc<CWindowTheme>(Ptr<CFont>());
+		pTheme->SetColour(TC_Editor, Set32BitColour((uint8)40, (uint8)44, (uint8)52));
+		pView = OTMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_Max);
+		pView->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pDraw = pView->GetDraw();
+		pDraw->UseVulkan(false);
+		pDraw->SetScene(TestSceneViewBox(), "Box");
+		pWindow->SetContainer(pView);
+		pWindow->Layout();
+		AssertTrue(pView->UseWindowCommands());
+		pDraw->Orbit(40, 90);
+
+		pDraw->Draw(pView);
+		pImage = pDraw->GetImage();
+		TestSceneViewKeep(&auiWithout, pImage);
+		AssertFalse(pDraw->IsGridShown());
+		AssertFalse(pDraw->IsTripodShown());
+
+		pGrid = pWindow->GetCommands()->FindKeys("G", SCENE_VIEW_CONTEXT);
+		AssertString("View.Grid", pGrid->GetName());
+		AssertFalse(pGrid->IsChecked());
+		AssertTrue(TestSceneViewRun(pView, "View.Grid"));
+		AssertTrue(pGrid->IsChecked());
+		pDraw->Draw(pView);
+		AssertTrue(TestSceneViewDiffer(&auiWithout, pImage, 0, 0, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT) > 200);
+		AssertInt(0, TestSceneViewDiffer(&auiWithout, pImage, TEST_SCENE_VIEW_WIDTH / 2 - 4, TEST_SCENE_VIEW_HEIGHT / 2 - 12, TEST_SCENE_VIEW_WIDTH / 2 + 4, TEST_SCENE_VIEW_HEIGHT / 2 - 4));
+		AssertTrue(TestSceneViewRun(pView, "View.Grid"));
+		AssertFalse(pGrid->IsChecked());
+		pDraw->Draw(pView);
+		AssertInt(0, TestSceneViewDiffer(&auiWithout, pImage, 0, 0, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT));
+
+		pDraw->SetTripodShown(true);
+		pDraw->Draw(pView);
+		iCorner = (int32)(AXIS_TRIPOD_MIDDLE * 2.0f);
+		AssertTrue(TestSceneViewDiffer(&auiWithout, pImage, 0, TEST_SCENE_VIEW_HEIGHT - iCorner, iCorner, TEST_SCENE_VIEW_HEIGHT) > 60);
+		AssertInt(0, TestSceneViewDiffer(&auiWithout, pImage, iCorner, 0, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT));
+		AssertInt(0, TestSceneViewDiffer(&auiWithout, pImage, 0, 0, iCorner, TEST_SCENE_VIEW_HEIGHT - iCorner));
+		pDraw->SetTripodShown(false);
+
+		//Looking along the ground from its edge, the grid's far edge, 40 away, is drawn.
+		sView = pDraw->GetView();
+		sView.sTarget.Init(0.0f, 0.5f, 19.0f);
+		sView.fDistance = 1.0f;
+		sView.fYaw = 0.0f;
+		sView.fPitch = 0.05f;
+		pDraw->SetView(&sView);
+		pDraw->Draw(pView);
+		TestSceneViewKeep(&auiWithout, pImage);
+		pDraw->SetGridShown(true);
+		pDraw->Draw(pView);
+		AssertTrue(TestSceneViewDiffer(&auiWithout, pImage, 0, 0, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT) > 200);
+
+		pGrid = NULL;
+		pImage = NULL;
+		ORoot()->Remove(pWindow);
+	}
+	ObjectsKill();
+	auiWithout.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneView(void)
@@ -1292,6 +1536,8 @@ void TestSceneView(void)
 	TestSceneViewMax();
 	TestSceneViewWalk();
 	TestSceneViewKeys();
+	TestSceneViewGuides();
+	TestSceneViewGuidesDrawn();
 	TestSceneViewVulkan();
 
 	TestStatistics();

@@ -80,6 +80,9 @@ typedef CArrayTemplate<STurntable>	CArrayTurntable;
 //AddLines has a set of lines drawn over the scene (CRenderLines: a grid, a gizmo, brackets), which stays its adder's to change:
 //LinesChanged draws them again as they are.  They're the view's, not the scene's, so another scene leaves them.  HitLines is the
 //line with a handle nearest a pixel, one on top before any that isn't.
+//
+//The draw has two sets of its own (SceneGuides.h), hidden until they're asked for: the home grid (SetGridShown), and the axis
+//tripod (SetTripodShown), made again for each frame as the view looks.
 class CSceneCanvasDraw : public CCanvasDraw
 {
 CONSTRUCTABLE(CSceneCanvasDraw);
@@ -119,6 +122,8 @@ protected:
 	CChars						mszWalking;  //and with which keys (SetWalking), empty for none said.
 	bool						mbBoundsStale;  //The scene changed since its bounds were found: ZoomExtents finds them again.
 	Ptr<CArrayRenderLines>		mpLines;  //Drawn over the scene, by whichever renderer.
+	Ptr<CRenderLines>			mpGrid;  //The home grid, and the axis tripod: two of them.
+	Ptr<CRenderLines>			mpTripod;
 	CArrayTurntable				masViewRedo;  //Where it was before each UndoView, the last most recent.
 
 	bool						mbPlaying;
@@ -150,6 +155,10 @@ public:
 	void				AddLines(Ptr<CRenderLines> pLines);
 	void				RemoveLines(Ptr<CRenderLines> pLines);
 	void				LinesChanged(void);
+	void				SetGridShown(bool bShown);
+	bool				IsGridShown(void);
+	void				SetTripodShown(bool bShown);
+	bool				IsTripodShown(void);
 	bool				HitLines(int32 x, int32 y, float32 fWithin, SRenderLinesHit* psHit);
 	Ptr<CImage>			GetImage(void) const;
 	Ptr<CScene>			GetScene(void) const;
@@ -189,6 +198,7 @@ protected:
 	bool		StartFromCamera(Ptr<CCamera> pCamera);
 	void		StartFramed(void);
 	void		PlaceCamera(void);
+	void		MakeTripod(void);
 	void		MakeVulkanFrame(Ptr<CVulkanDevice> pDevice);
 	CVulkanTarget*	FindVulkanTarget(Ptr<CCanvas> pCanvas);
 	bool		DrawRaster(void);

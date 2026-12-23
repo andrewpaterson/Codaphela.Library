@@ -62,7 +62,8 @@ typedef CArrayTemplatePrimitive<ARGB32>		CArrayRenderColour;
 //place on the screen, and what goes on for ever has no place in the rasteriser's integers.  It gives the ends across, up and
 //in front of the eye, and is false for a line that's all out of view.  Corners are the four of the ribbon a line is drawn as,
 //in the world, anticlockwise as the eye sees them; false for a line out of view.  Screen is where a point across, up and in
-//front of the eye is on the picture, in pixels, x right and y down.
+//front of the eye is on the picture, in pixels, x right and y down.  Place is the point of the world that's there on the picture,
+//fDepth in front of the eye.
 struct SRenderLinesView
 {
 	SFloat32Vec3	sEye;
@@ -79,6 +80,7 @@ struct SRenderLinesView
 	void	ToView(SFloat32Vec3* psDest, SFloat32Vec3* psWorld);
 	void	ToWorld(SFloat32Vec3* psDest, SFloat32Vec3* psView);
 	void	Screen(float32* pfX, float32* pfY, SFloat32Vec3* psView);
+	void	Place(SFloat32Vec3* psWorld, float32 fX, float32 fY, float32 fDepth);
 	bool	Clip(SFloat32Vec3* psStart, SFloat32Vec3* psEnd, SRenderLine* psLine);
 	bool	Corners(SFloat32Vec3* asCorners, SRenderLine* psLine);
 };
@@ -106,6 +108,8 @@ struct SRenderLinesHit
 //Hit finds the line nearest a pixel, no more than fWithin pixels from its edge, and of those the pixel is on the one nearest
 //the eye.  It looks only at lines with a handle.
 //
+//FarthestFrom is how far the farthest end of a line is from a point, 0 with no lines: what a far plane has to reach.
+//
 //Design page: Docs/libraries/supportlib/scenes.md
 class CRenderLines : public CObject
 {
@@ -130,6 +134,7 @@ public:
 	bool			IsOnTop(void) const;
 	size			NumLines(void) const;
 	SRenderLine*	GetLine(size uiLine);
+	float32			FarthestFrom(SFloat32Vec3* psWhere);
 
 	bool			Hit(SRenderLinesView* psView, int32 x, int32 y, float32 fWithin, SRenderLinesHit* psHit);
 	size			MakeRibbons(CArrayFloat32Vec3* pasCorners, CArrayRenderColour* pauiColours, SRenderLinesView* psView);

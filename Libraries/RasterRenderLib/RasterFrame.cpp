@@ -216,6 +216,7 @@ void CRasterFrame::Class(void)
 	U_Size(muiPagesLoaded);
 	U_Pointer(mpcEncoder);
 	M_Pointer(mpParticleDisc);
+	//noinspection RepeatedExpression: the field described, as each class describes its own.
 	M_Pointer(mpLines);
 	M_Embedded(mapLineMeshes);
 	U_Unknown(CArrayRasterInstance, masTop);

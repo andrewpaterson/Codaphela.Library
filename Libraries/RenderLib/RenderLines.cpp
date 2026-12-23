@@ -38,6 +38,7 @@ const int32	gaaiRibbonFaces[2][3] = { { 0, 1, 2 }, { 0, 2, 3 } };
 // across the picture, as both renderers' frames have it.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection FeatureEnvy: it fills this from the camera, which knows nothing of pictures or pixels.
 bool SRenderLinesView::Init(CCamera* pcCamera, int32 iPictureWidth, int32 iPictureHeight)
 {
 	SFloat4x4*	psWorld;
@@ -137,6 +138,19 @@ static bool RenderLineCut(float32* pfFrom, float32* pfTo, float32 fStart, float3
 		*pfTo = fWhere;
 	}
 	return *pfFrom <= *pfTo;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SRenderLinesView::Place(SFloat32Vec3* psWorld, float32 fX, float32 fY, float32 fDepth)
+{
+	SFloat32Vec3	sView;
+
+	sView.Init((fX - (float32)iWidth * 0.5f) / fPixels * fDepth, ((float32)iHeight * 0.5f - fY) / fPixels * fDepth, fDepth);
+	ToWorld(psWorld, &sView);
 }
 
 
@@ -265,6 +279,7 @@ void CRenderLines::Class(void)
 	Transient();  //A view's own: never saved.
 	U_Unknown(CArrayRenderLine, masLines);
 	U_Bool(mbOnTop);
+	//noinspection RepeatedExpression: the field described, as each class describes its own.
 	U_Bool(mbShown);
 }
 
@@ -353,6 +368,33 @@ static float32 RenderLineNearest(float32 fStartX, float32 fStartY, float32 fEndX
 		return 0.0f;
 	}
 	return (fWhere > 1.0f) ? 1.0f : fWhere;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CRenderLines::FarthestFrom(SFloat32Vec3* psWhere)
+{
+	SRenderLine*	psLine;
+	SFloat32Vec3	sTo;
+	float32			fFarthest;
+	float32			fDistance;
+	size			i;
+
+	fFarthest = 0.0f;
+	for (i = 0; i < masLines.NumElements(); i++)
+	{
+		psLine = masLines.Get(i);
+		sTo = psLine->sStart - *psWhere;
+		fDistance = sTo.Magnitude();
+		fFarthest = (fDistance > fFarthest) ? fDistance : fFarthest;
+		sTo = psLine->sEnd - *psWhere;
+		fDistance = sTo.Magnitude();
+		fFarthest = (fDistance > fFarthest) ? fDistance : fFarthest;
+	}
+	return fFarthest;
 }
 
 

@@ -28,6 +28,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NativeCanvas.h"
 #include "WindowLib/Window.h"
 #include "SceneCanvasDraw.h"
+#include "SceneGuides.h"
 
 
 #define SCENE_FRAME_MILLISECONDS	16		//From the start of a frame to the start of the next while it plays, about 60 a second.
@@ -35,6 +36,32 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCENE_VIEW_HISTORY			100		//Changes to the view kept for UndoView.
 #define SCENE_LONGEST_STEP			0.1f	//Seconds the animations move on by at most in a frame, after a pause say.
 #define SCENE_RASTER_UNITS			(1 << 20)	//The raster renderer's units the scene's radius is.
+#define SCENE_FARTHEST_LINES		300.0f	//The scene's radiuses in front of the eye that lines are drawn to at most, which the raster renderer's units have room for.
+#define SCENE_GRID_LIGHT			0.13f	//How far from the background's colour the grid's are, towards white or black.
+#define SCENE_GRID_HEAVY			0.32f
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// sColour, fHowFar of the way to white, or to black if it's light itself.
+//
+//////////////////////////////////////////////////////////////////////////
+static ARGB32 SceneAgainst(ARGB32 sColour, float32 fHowFar)
+{
+	float32	fRed;
+	float32	fGreen;
+	float32	fBlue;
+	float32	fTo;
+
+	fRed = (float32)Get8BitRedColour(sColour);
+	fGreen = (float32)Get8BitGreenColour(sColour);
+	fBlue = (float32)Get8BitBlueColour(sColour);
+	fTo = ((fRed + fGreen + fBlue) > (127.5f * 3.0f)) ? 0.0f : 255.0f;
+	fRed += (fTo - fRed) * fHowFar;
+	fGreen += (fTo - fGreen) * fHowFar;
+	fBlue += (fTo - fBlue) * fHowFar;
+	return Set32BitColour((uint8)fRed, (uint8)fGreen, (uint8)fBlue);
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -60,6 +87,13 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	mpPick = NULL;
 	mpPicked = NULL;
 	mpLines = OTMalloc<CArrayRenderLines>();
+	mpGrid = OTMalloc<CRenderLines>(false);
+	MakeHomeGrid(&mpGrid, HOME_GRID_SPACING, HOME_GRID_LINES, HOME_GRID_HEAVY, SceneAgainst(sColour, SCENE_GRID_LIGHT), SceneAgainst(sColour, SCENE_GRID_HEAVY));
+	mpGrid->SetShown(false);
+	mpLines->Add(mpGrid);
+	mpTripod = OTMalloc<CRenderLines>(true);
+	mpTripod->SetShown(false);
+	mpLines->Add(mpTripod);
 
 	mcVulkanFactory.Init();
 	mpVulkanDevice = NULL;
@@ -114,6 +148,8 @@ void CSceneCanvasDraw::Class(void)
 	M_Pointer(mpPick);
 	M_Pointer(mpPicked);
 	M_Pointer(mpLines);
+	M_Pointer(mpGrid);
+	M_Pointer(mpTripod);
 	U_Unknown(CVulkanRenderFactory, mcVulkanFactory);
 	Nes(M_Pointer(mpVulkanDevice));  //The device is freed after the renderers made on it.
 	M_Pointer(mpVulkanRenderer);
@@ -484,6 +520,32 @@ void CSceneCanvasDraw::LinesChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetGridShown(bool bShown)
+{
+	mpGrid->SetShown(bShown);
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetTripodShown(bool bShown)
+{
+	mpTripod->SetShown(bShown);
+	Changed();
+}
+
+
+bool CSceneCanvasDraw::IsGridShown(void) { return mpGrid->IsShown(); }
+bool CSceneCanvasDraw::IsTripodShown(void) { return mpTripod->IsShown(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The line with a handle nearest the canvas's pixel x, y as the view is
 // now, no more than fWithin pixels from its edge, of those on top or, with
 // none of them there, of the rest.  False, leaving psHit as it was, for
@@ -753,17 +815,60 @@ void CSceneCanvasDraw::ResetView(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The camera is where the view is.  Near and far keep the scene in front
-// of it.
+// The camera is where the view is.  Near and far keep the scene, and the
+// lines shown over it, between them, but for lines very far off: with a
+// small scene the grid goes a long way in the raster renderer's units.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::PlaceCamera(void)
 {
-	msView.World(&mpCamera->mpConnection->msWorldMatrix);
-	mpCamera->mpConnection->msLocalMatrix = mpCamera->mpConnection->msWorldMatrix;
+	Ptr<CRenderLines>	pLines;
+	SFloat4x4*			psWorld;
+	SFloat32Vec3		sEye;
+	float32				fLines;
+	float32				fReach;
+	size				i;
+
+	psWorld = &mpCamera->mpConnection->msWorldMatrix;
+	msView.World(psWorld);
+	mpCamera->mpConnection->msLocalMatrix = *psWorld;
 	mpCamera->mfFOV = msView.fFOV;
 	mpCamera->mfNear = mfRadius * 0.001f;
 	mpCamera->mfFar = (msView.fDistance + mfRadius) * 4.0f;
+
+	sEye.Init(psWorld->pos.x, psWorld->pos.y, psWorld->pos.z);
+	fLines = 0.0f;
+	for (i = 0; i < mpLines->NumElements(); i++)
+	{
+		pLines = mpLines->Get(i);
+		if (pLines->IsShown() && !pLines->IsOnTop())
+		{
+			fReach = pLines->FarthestFrom(&sEye);
+			fLines = (fReach > fLines) ? fReach : fLines;
+		}
+	}
+	fReach = mfRadius * SCENE_FARTHEST_LINES;
+	fLines = (fLines < fReach) ? fLines : fReach;
+	if (fLines > mpCamera->mfFar)
+	{
+		mpCamera->mfFar = fLines;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The axis tripod as the view looks, once its camera is placed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::MakeTripod(void)
+{
+	SRenderLinesView	sView;
+
+	if (mpTripod->IsShown() && sView.Init(&mpCamera, msSize.x, msSize.y))
+	{
+		MakeAxisTripod(&mpTripod, &sView);
+	}
 }
 
 
@@ -1241,6 +1346,7 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	iNow = GetDebugTickCount();
 	Advance(iNow);
 	PlaceCamera();
+	MakeTripod();
 
 	iStart = GetDebugTickCount();
 	if (pcTarget)

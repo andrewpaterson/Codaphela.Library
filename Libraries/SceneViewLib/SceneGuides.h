@@ -1,0 +1,51 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SceneViewLib
+
+Codaphela SceneViewLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SceneViewLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __SCENE_GUIDES_H__
+#define __SCENE_GUIDES_H__
+#include "RenderLib/RenderLines.h"
+
+
+#define HOME_GRID_SPACING		1.0f	//From one line of the home grid to the next.
+#define HOME_GRID_LINES			20		//Each way from the origin.
+#define HOME_GRID_HEAVY			10		//Every so many lines from the origin is heavier, the ones through it among them.
+
+#define AXIS_TRIPOD_MIDDLE		44.0f	//Pixels from the picture's left and bottom to where the tripod's axes meet.
+#define AXIS_TRIPOD_ARM			28.0f	//How long an axis is, in pixels, across the way the eye looks.
+#define AXIS_TRIPOD_LETTER		37.0f	//How far along its axis the middle of its letter is.
+#define AXIS_TRIPOD_LEAST		120		//The least picture it's drawn on, pixels a side.
+
+
+//What a view draws to say where things are, as lines (CRenderLines).  Each puts its lines in place of what the set had.
+//
+//The home grid is 3D Studio Max's: the ground, the plane of x and z through the origin with y up, its lines fSpacing apart and
+//iEachWay of them each way from the origin, every iHeavy of them in the heavier colour.
+//
+//The axis tripod says which way x (red), y (green) and z (blue) are, each with its letter, in the picture's bottom left corner.
+//It's as it would be seen with no perspective, so where the eye is makes no difference to it.  It's made again whenever the way
+//the eye looks changes.  It's put halfway between the near and far planes (their depths' geometric mean), as it's drawn on top.
+//
+//Design page: Docs/libraries/supportlib/scenes.md
+void	MakeHomeGrid(CRenderLines* pcLines, float32 fSpacing, int32 iEachWay, int32 iHeavy, ARGB32 uiLight, ARGB32 uiHeavy);
+void	MakeAxisTripod(CRenderLines* pcLines, SRenderLinesView* psView);
+
+
+#endif // __SCENE_GUIDES_H__
+

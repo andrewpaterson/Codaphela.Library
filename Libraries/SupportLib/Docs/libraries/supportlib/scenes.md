@@ -612,6 +612,16 @@ The view's own lines ([Lines over a scene](#lines-over-a-scene)) are given to it
 stay when another scene is set.  Whoever added a set changes it and calls [`CSceneCanvasDraw::LinesChanged`].
 [`CSceneCanvasDraw::HitLines`] is the line with a handle under the mouse, one on top before any that isn't.
 
+Two sets are the view's own, hidden until they are asked for ([`SceneViewLib/SceneGuides.h`]):
+
+- The home grid ([`MakeHomeGrid`], [`CSceneCanvasDraw::SetGridShown`]) is the ground, the plane of x and z through the
+  origin: a line each unit for 20 units each way, every tenth heavier.  With SVB_Max, G shows it and hides it.
+- The axis tripod ([`MakeAxisTripod`], [`CSceneCanvasDraw::SetTripodShown`]) is in the bottom left corner, on top.
+  It is made again for each frame, its lines all at much the same depth so that it is seen with no perspective.
+
+The far plane reaches the lines shown that aren't on top, so a grid round a small scene isn't cut off, up to 300 times
+the scene's radius ([`CSceneCanvasDraw::PlaceCamera`]).
+
 With 3D Studio Max's navigation (SVB_Max), the view's keys are commands, View.* and Walk.*
 ([`CSceneView::AddCommands`]), so a keymap can change them.  They are bound in the view's key contexts: "3D View",
 and "Walking" inside it while walking ([`CSceneView::AddContexts`]).  Walking's commands are held commands.  They

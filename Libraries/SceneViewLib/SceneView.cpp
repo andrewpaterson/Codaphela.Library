@@ -51,6 +51,7 @@ enum ESceneViewCommand
 	SVC_ZoomExtents,
 	SVC_UndoView,
 	SVC_RedoView,
+	SVC_Grid,
 	SVC_StartWalk,
 	SVC_Walk,  //Held: its uiWalkBit while its keys are down.
 	SVC_Slower,
@@ -84,6 +85,7 @@ static SSceneViewCommand	gasSceneViewCommands[] =
 	{ "View.ZoomExtents",		"Zoom Extents",		"Z",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_ZoomExtents,	0 },
 	{ "View.Undo",				"Undo View Change",	"Shift+Z",		NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_UndoView,		0 },
 	{ "View.Redo",				"Redo View Change",	"Shift+Y",		NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_RedoView,		0 },
+	{ "View.Grid",				"Show Home Grid",	"G",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_Grid,			0 },
 	{ "Walk.Start",				"Walk Through",		"Cursor Up",	NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_StartWalk,		0 },
 	{ "Walk.Forward",			"Walk Forward",		"W",			"Cursor Up",			NULL,		SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_Forward },
 	{ "Walk.Back",				"Walk Back",		"S",			"Cursor Down",			NULL,		SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_Back },
@@ -169,8 +171,8 @@ static bool SceneViewPhrases(CChars* pszDest, CCommandSet* pcCommands, const cha
 }
 
 
-static const char*	gaszSceneViewHelpNames[] = { "View.ZoomExtents", "View.Undo", "View.Redo", "View.Home", "Walk.Start", "View.SwitchRenderer", NULL };
-static const char*	gaszSceneViewHelpSaid[] = { "fits", "undoes", "redoes", "resets", "walks", "switches the renderer", NULL };
+static const char*	gaszSceneViewHelpNames[] = { "View.ZoomExtents", "View.Undo", "View.Redo", "View.Home", "View.Grid", "Walk.Start", "View.SwitchRenderer", NULL };
+static const char*	gaszSceneViewHelpSaid[] = { "fits", "undoes", "redoes", "resets", "shows the grid", "walks", "switches the renderer", NULL };
 static const char*	gaszSceneViewWalkNames[] = { "Walk.Forward", "Walk.Back", "Walk.Left", "Walk.Right", NULL };
 static const char*	gaszSceneViewRiseNames[] = { "Walk.Rise", "Walk.Fall", NULL };
 static const char*	gaszSceneViewRiseSaid[] = { "rises", "falls", NULL };
@@ -631,6 +633,10 @@ bool CSceneView::AddCommands(Ptr<CCommandSet> pCommands)
 		{
 			pCommand->SetEnabledCheck(this, &CSceneView::CanStartWalkCommand);
 		}
+		else if (psCommand->eCommand == SVC_Grid)
+		{
+			pCommand->SetCheckedCheck(this, &CSceneView::IsGridCommand);
+		}
 	}
 	mwCommands = pCommands;
 	return true;
@@ -757,6 +763,9 @@ void CSceneView::RunCommand(CCommand* pcCommand)
 	case SVC_RedoView:
 		mpDraw->RedoView();
 		break;
+	case SVC_Grid:
+		mpDraw->SetGridShown(!mpDraw->IsGridShown());
+		break;
 	case SVC_StartWalk:
 		StartWalk();
 		break;
@@ -836,11 +845,12 @@ float32 CSceneView::WalkValue(uint32 uiBit)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the walking commands and Walk.Start can run: while walking, and
-// while not.
+// while not.  And whether what View.Grid turns on and off is on.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSceneView::CanWalkCommand(void) { return mbWalking; }
 bool CSceneView::CanStartWalkCommand(void) { return !mbWalking; }
+bool CSceneView::IsGridCommand(void) { return mpDraw->IsGridShown(); }
 
 
 //////////////////////////////////////////////////////////////////////////
