@@ -412,6 +412,29 @@ bool CCPP65IRFrontEnd::CallThroughPointer(CArraySyntax* papcArguments, CCPPSynta
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a member's call reads the function from the object's vtable: a
+// virtual one (mbVirtual), or one on a named object whose class has another
+// final overrider of the function, which a using-declaration names in a
+// base.  [class.virtual] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::CallsThroughVtable(CCPPBoundCall* pcBound)
+{
+	CCPPFunction*	pcOverrider;
+	bool			bAmbiguous;
+
+	if (pcBound->mbVirtual || !pcBound->mpcObject || !pcBound->mpcClass || pcBound->mpcQualifier || !pcBound->mpcFunction || !pcBound->mpcFunction->mbVirtual || (pcBound->mpcFunction->meKind != CPPFK_Function))
+	{
+		return pcBound->mbVirtual;
+	}
+	bAmbiguous = false;
+	pcOverrider = OverriderIn(pcBound->mpcClass, pcBound->mpcFunction, &bAmbiguous);
+	return pcOverrider && !bAmbiguous && (pcOverrider != pcBound->mpcFunction);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A call of a member function, as the binder bound it.  The object's
 // expression is worked out for a static member function too, which has no
 // use for it ([expr.ref] 1).  A name qualified by a base, p->C::f() or
@@ -434,7 +457,7 @@ bool CCPP65IRFrontEnd::MemberCall(CCPPBoundCall* pcBound, SCPP65IRValue* psValue
 	}
 	if (!pcFunction->mbStatic && !pcBound->mpcQualifier)
 	{
-		return Call(pcFunction, FunctionSymbol(pcFunction), NULL, pcBound->mpapcArguments, psValue, pcBound->mpcObject, pcBound->mbArrow, pcBound->mpcObject ? pcBound->mpcClass : NULL, pcBound->mbVirtual);
+		return Call(pcFunction, FunctionSymbol(pcFunction), NULL, pcBound->mpapcArguments, psValue, pcBound->mpcObject, pcBound->mbArrow, pcBound->mpcObject ? pcBound->mpcClass : NULL, CallsThroughVtable(pcBound));
 	}
 
 	sObject = msThis;
@@ -1183,7 +1206,7 @@ bool CCPP65IRFrontEnd::BoundOperatorCall(CCPPBoundCall* pcBound, ECppTokens eOpe
 	}
 
 	//a = b and a op= b work out b first, other operators their left first, as the built in ones do.  [over.match.oper] 2
-	bResult = Call(pcBound->mpcFunction, FunctionSymbol(pcBound->mpcFunction), NULL, &apcArguments, psValue, pcBound->mpcObject, false, pcBound->mpcClass, pcBound->mbVirtual,
+	bResult = Call(pcBound->mpcFunction, FunctionSymbol(pcBound->mpcFunction), NULL, &apcArguments, psValue, pcBound->mpcObject, false, pcBound->mpcClass, CallsThroughVtable(pcBound),
 				   IRNone(), IsCPPAssignment(eOperator));
 	apcArguments.Kill();
 	return bResult;

@@ -342,7 +342,10 @@ override` is taken.
 ### Final overrider
 
 <!-- tests DerivedFinalOverriderInDiamond DerivedFinalOverriderAmbiguousRefused
-VirtualFunctionsThroughVirtualBase DerivedOverriderRulesKept -->
+VirtualFunctionsThroughVirtualBase DerivedOverriderRulesKept
+DerivedUsingVirtualFinalOverrider DerivedUsingVirtualQualified DerivedUsingVirtualInherited
+DerivedUsingVirtualOneBase DerivedUsingVirtualOverload DerivedUsingVirtualBaseThis
+DerivedUsingVirtualNotOverridden DerivedUsingVirtualTemplate -->
 
 Each virtual function of each base subobject has a final overrider in the complete object: the
 override in the class nearest the complete object's class that has one ([class.virtual] p2).  A
@@ -357,6 +360,18 @@ virtual base `A`'s `F`, give the virtual base no final overrider, and the class 
 ([class.virtual] p2, `#!case DerivedFinalOverriderAmbiguousRefused`), also when nothing makes an
 object of it.  A function of the class that overrides both settles it
 `#!case DerivedOverriderRulesKept`.
+
+A using-declaration that names a base's virtual function doesn't change which function a call runs:
+the final overrider, on the object itself as through a pointer or a reference
+`#!case DerivedUsingVirtualFinalOverrider`.  With `B : A` overriding `A::f` and
+`C : B { using A::f; }`, `c.f()` calls `B::f` `#!case DerivedUsingVirtualOneBase`, on the object's `B`
+part `#!case DerivedUsingVirtualBaseThis`, and so does a call in a class derived from `C`
+`#!case DerivedUsingVirtualInherited` or where `C` is a template's instance
+`#!case DerivedUsingVirtualTemplate`.  An overload the using-declaration brings in that nothing
+overrides is called as it is (`#!case DerivedUsingVirtualOverload`,
+`#!case DerivedUsingVirtualNotOverridden`), and `c.A::f()` calls `A`'s
+`#!case DerivedUsingVirtualQualified`.  The call reads the function from the object's vtable
+([`CCPP65IRFrontEnd::CallsThroughVtable`]).
 
 ### Covariant return types
 
@@ -552,11 +567,6 @@ It refuses these, which C++14 takes:
 - A base named where a variable or function of the same name hides the class:
   `int B = 1; struct D : B { };` is refused, though looking up a base's name ignores what isn't a
   type ([class.derived] p2).
-
-And it gives a wrong value here: a call on an object, not through a pointer or reference, of a
-virtual function that a using-declaration names, calls the function named, not its final
-overrider.  With `B : virtual A` overriding `A::f`, and `C : B, virtual A { using A::f; }`, `c.f()`
-calls `A::f`; C++14 calls `B::f`, as `p->f()` through a `C*` does.
 
 ## Not supported
 

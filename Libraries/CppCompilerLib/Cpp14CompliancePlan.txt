@@ -1814,11 +1814,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            checker once, after the last item.
       Built: a call knows that its arguments are a list in braces (CCPP65IRFrontEnd::ConstructClass and
       GatherArguments' bList) and works them out first to last; they are still passed as any call's are.
-  72. Not built (added 2026-12-23, on the reference pages already): wrong code.  c.f(), where a using-declaration in
-      the class names a base's virtual function, calls the one named, not its final overrider ([class.virtual] p2).
+  72. Built 2026-12-23 (added 2026-12-23, on the reference pages already): wrong code.  c.f(), where a
+      using-declaration in the class names a base's virtual function, calls the one named, not its final overrider
+      ([class.virtual] p2).
         a. Cases: the object, a reference and a pointer; a virtual base; c.A::f(), which still calls A's.
         b. derived.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
            last item.
+      Built: such a call on a named object goes through the vtable (CCPP65IRFrontEnd::CallsThroughVtable) when the
+      object's class has another final overrider; any other call on a named object is still a direct one.
   73. Not built (added 2026-12-23, on the reference pages already): wrong code.  An unscoped enumeration with an
       enumerator only unsigned long long holds is an int ([dcl.enum] p6, p7).
         a. Cases: the value, sizeof, a comparison and a switch, on both processors.

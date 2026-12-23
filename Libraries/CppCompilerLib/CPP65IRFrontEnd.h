@@ -552,6 +552,7 @@ protected:
 	bool			ConvertObject(SCPP65IRValue* psValue, SCPP65Type* psTo, bool bExplicit = true);
 	bool			ConvertObjectBy(SCPP65IRValue* psValue, CCPPBoundConversion* pcBound, SCPP65Type* psTo);
 	bool			CallExpression(CCPPSyntaxCallExpression* pcCall, SCPP65IRValue* psValue);
+	bool			CallsThroughVtable(CCPPBoundCall* pcBound);
 	bool			MemberCall(CCPPBoundCall* pcBound, SCPP65IRValue* psValue);
 	bool			CallThroughPointer(CArraySyntax* papcArguments, CCPPSyntax* pcCallee, SCPP65IRValue* psValue);
 	bool			GatherArguments(CArraySyntax* papcArguments, CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, CCPPTemplateArguments* pcDefaultBindings, bool bVariadic, SCPP65Type* psReturn,
