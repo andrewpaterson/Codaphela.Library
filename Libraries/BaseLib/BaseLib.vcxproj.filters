@@ -3737,8 +3737,20 @@
     <None Include="TemporaryMemory.md">
       <Filter>Source\Memory\Temporary</Filter>
     </None>
+    <None Include="TextDocument.md">
+      <Filter>Source\Text\Editor</Filter>
+    </None>
+    <None Include="TextEditing.md">
+      <Filter>Source\Text\Editor</Filter>
+    </None>
     <None Include="TextFile.md">
       <Filter>Source\File\Text</Filter>
+    </None>
+    <None Include="TextNavigation.md">
+      <Filter>Source\Text\Editor</Filter>
+    </None>
+    <None Include="TextUndo.md">
+      <Filter>Source\Text\Editor</Filter>
     </None>
     <None Include="ThreadMallocator.md">
       <Filter>Source\Memory\Mallocator</Filter>
@@ -3748,6 +3760,12 @@
     </None>
     <None Include="TrueMallocator.md">
       <Filter>Source\Memory\Mallocator</Filter>
+    </None>
+    <None Include="UndoLog.md">
+      <Filter>Source\Undo</Filter>
+    </None>
+    <None Include="UndoStack.md">
+      <Filter>Source\Undo</Filter>
     </None>
     <None Include="ValueIndexedDataConfig.md">
       <Filter>Source\File\Indexed\Config</Filter>

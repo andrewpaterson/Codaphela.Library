@@ -1247,11 +1247,17 @@
     <None Include="StdErrFile.md" />
     <None Include="SystemAllocator.md" />
     <None Include="TemporaryMemory.md" />
+    <None Include="TextDocument.md" />
+    <None Include="TextEditing.md" />
     <None Include="TextFile.md" />
+    <None Include="TextNavigation.md" />
+    <None Include="TextUndo.md" />
     <None Include="ThreadMallocator.md" />
     <None Include="TrackingAllocator.md" />
     <None Include="TreeBlock.md" />
     <None Include="TrueMallocator.md" />
+    <None Include="UndoLog.md" />
+    <None Include="UndoStack.md" />
     <None Include="ValueIndexedDataConfig.md" />
     <None Include="ValueNamedIndexesConfig.md" />
     <None Include="XMLEntity.md" />

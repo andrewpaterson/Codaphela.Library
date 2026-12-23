@@ -38,8 +38,7 @@ enum ETextDocumentChange
 };
 
 
-//An edit of a text document (CTextDocument::Insert and Remove), as its listeners are told it.  Positions are bytes of
-//the UTF8 text and lines are numbered from 0, both as they were before the edit.
+//An edit of a text document, as its listeners are told it.
 struct STextDocumentChange
 {
 	ETextDocumentChange	eChange;
@@ -54,8 +53,7 @@ struct STextDocumentChange
 };
 
 
-//Told each edit of a text document, after the text and its lines have changed, to keep what is anchored to positions
-//or lines of the text (the caret, styles, colours, gaps below lines) in step with it.
+//Told each edit of a text document, after the text and its lines changed.
 class CTextDocumentListener
 {
 public:
@@ -66,15 +64,7 @@ public:
 typedef CArrayTemplatePtr<CTextDocumentListener>	CArrayTextDocumentListener;
 
 
-//A UTF8 text being edited (by CTextArea and CTextField): the text, where its lines start (lines are ended by line
-//feeds), its undo history and how many times it has been edited.  Insert and Remove are its only edits; each tells its
-//listeners what changed.  Setting or appending text isn't an edit: nothing anchored to the text moves and nothing is
-//kept in the history.
-//
-//The history is that of a CTextUndo, which the editor drives: it begins an edit with the caret and selection before it
-//(BeginEdit, StartEdit), makes the edit's changes and ends it (EndEdit) with the caret and selection after it.  A
-//document that isn't undoable (SetUndoable) keeps no history.  Undoing or redoing (Load) changes only the parts of the
-//text that differ from the state loaded, each in its own place, so the listeners move as little as they can.
+//A UTF-8 text being edited: its lines, its undo history and its listeners.
 //Design page: Docs/libraries/baselib/text-editing.md
 class CTextDocument
 {

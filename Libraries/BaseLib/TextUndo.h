@@ -53,16 +53,7 @@ struct STextUndoPlace
 typedef CArrayTemplate<STextUndoPlace>	CArrayTextUndoPlaces;
 
 
-//The undo history of a text being edited.  The text after each edit is kept (Keep) with the caret and selection from
-//before the edit (BeginEdit, or as they are when it is kept) and after it.  Typing goes on the state of the typing
-//before it, as one edit, while each character is typed (Typed) where the last left the caret, without a pause
-//(SetTypingPause), up to the space after a word or a new line.  Loading a state to undo or redo to isn't an edit: its
-//text is got (GetLoadText), put in the editor's text, and the history moved to it (Loading) before the editor does
-//what it does with a changed text, then Loaded.
-//
-//An edit that changes the text in several places (a rename) is one state.  Where they were is kept with it (Changed),
-//so that loading the state next to it changes each of them in its own place (FindPlaces) and what is anchored to the
-//text between them stays with it.  A state further away is the one difference from its start to its end.  CTextArea and CTextField keep their text's history in one.
+//The undo history of a text being edited: its text after each edit.
 //Design page: Docs/libraries/baselib/text-editing.md
 class CTextUndo
 {

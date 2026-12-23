@@ -30,14 +30,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define UNDO_LOG_MAXIMUM	1000
 
 
-//An edit of one document, its undo stack's snapshot ids before and after it, the group it was made in and, if it has
-//been undone, when (the log's count of undos when it was, 0 if it hasn't been).  Or a document renamed (a file
-//renamed): szDocument its old name and szRenamed its new one, its ids 0; the log's user renames it back to undo it.
-//Or a document made (a file made for what was moved to it): szDocument its name and szRenamed the document it was
-//made beside, its ids 0; the log's user takes it away to undo it, keeping its text here (szContent), and makes it
-//again with that text to redo it.  It stays in the log when its document is closed.  Or a document taken away (a
-//file deleted with the class that was all it had): the same the other way round, its text kept from the start; the
-//log's user makes it again to undo it and takes it away to redo it.
+//One step of an undo log: an edit, a rename, or a document made or removed.
 struct SUndoLogStep
 {
 	CChars	szDocument;
@@ -56,16 +49,7 @@ struct SUndoLogStep
 typedef CArrayTemplate<SUndoLogStep>	CArrayUndoLogStep;
 
 
-//The edits of many documents, each with its own undo stack (CUndoStack), in the order they were made: an undo across
-//them all, like IntelliJ's global undo.  The log only records; the editor undoes each document's step with its own
-//undo stack (going to the step's uiIdBefore, or back to its uiIdAfter for a redo) and tells the log.
-//
-//The edits made between BeginGroup and EndGroup, of any number of documents (a reload of every changed file, a rename),
-//are one group: undoing or redoing one of them undoes or redoes them all.  Every other edit is a group of its own.
-//
-//FindUndoGroup is the group of the newest edit not undone; FindRedoGroup the group undone last.  Undoing a document's
-//edit with its own undo is told with Undone, which finds the step and returns its group, so the rest of the group can
-//be undone too.  A new edit of a document drops its undone steps, they can't be redone any more.
+//The edits of many documents in the order they were made, in groups.
 //Design page: Docs/libraries/baselib/text-editing.md
 class CUndoLog
 {

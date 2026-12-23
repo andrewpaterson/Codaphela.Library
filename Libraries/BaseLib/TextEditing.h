@@ -36,6 +36,7 @@ enum ETextUndoChange
 };
 
 
+//What happened to a text's undo history, as the view is told it.
 struct STextUndoChange
 {
 	ETextUndoChange	eChange;
@@ -66,10 +67,7 @@ enum ETextBoxMove
 };
 
 
-//What shows a text being edited (a CTextEditing): the rows its text is laid out in, and what it does when the caret
-//moves or the text is edited.  Rows are numbered from 0, and x and y are the view's.  A position at the start of a
-//wrapped row can be drawn at the end of the row above (bRowEnd).  A view with no rows (HasRows false, no text laid out
-//yet) is asked nothing about them.
+//What shows a text being edited: it lays the text out in rows.
 //Design page: Docs/libraries/baselib/text-editing.md
 class CTextEditingView
 {
@@ -102,7 +100,7 @@ struct STextSelection
 typedef CArrayTemplate<STextSelection>	CArrayTextSelection;
 
 
-//A box (column) selection's corners, each a row and an x of the view: where it started and where its caret is.
+//A box (column) selection's corners, each a row and an x of the view.
 struct STextBox
 {
 	size	uiAnchorRow;
@@ -120,9 +118,7 @@ struct STextBox
 };
 
 
-//More ranges Extend Selection can grow a selection to than the text's own (CTextEditing::SetSelectionRanges): a
-//parse's syntax, say.  AddSelectionRanges adds those around uiStart to uiEnd, or all it has; the ones that aren't
-//around the selection, or are no bigger, aren't used.
+//Adds ranges Extend Selection can grow a selection to, a parse's say.
 class CTextSelectionRanges
 {
 public:
@@ -130,40 +126,7 @@ public:
 };
 
 
-//The caret, the selection and the edits of a text document, as IntelliJ's editor has them, shown by a view.  Positions
-//are bytes of the UTF8 text, always at the start of a character, and the caret and selection follow the document's
-//edits.  Up, down, home and end work on the view's rows, so on wrapped lines too; up and down keep the caret's x and
-//home is smart, it goes to the first character that isn't a space and then to the start of the line, and a second home
-//or end on a wrapped row goes to the ends of the line.  Tab types a tab, or with a selection over more than one line
-//indents its lines with one; back tab removes a tab, or a tab's worth of spaces, from them.  Enter starts the new
-//line with the indent of the line it leaves, and so do Enter at Line Start and at Line End; in code (SetBraceIndent)
-//a line after one that ends with "{" has a tab more, a "}" typed on a line of its own goes under the line of the "{"
-//it closes, and Enter between a "{" and its "}" puts the "}" on a line of its own after the new one.  Lines move up
-//and down over the line beside them (MoveLines).  With the text's comment marks given (SetComments) lines are
-//commented out with its line mark, at their indent, and uncommented (CommentLines), and the selection is made a
-//comment with its block marks or stops being one (ToggleBlockComment).  A text that isn't
-//editable can still be navigated, selected and copied from.  A single line text (SetSingleLine) gets no line feeds:
-//enters do nothing, line breaks pasted become spaces, and cutting with nothing selected cuts nothing.
-//
-//Extend Selection, as IntelliJ's, grows the selection to the smallest range around it that is bigger: the word, inside
-//quotes then with them, inside brackets then with them, the line without its indent, whole lines, a comment, the whole
-//text, and the ranges a CTextSelectionRanges adds.  Shrink Selection goes back through the selections it grew from,
-//until the selection is changed any other way or the text is edited.
-//
-//A box (column) selection, as Visual Studio's, is the rows between its anchor's and its caret's, each from the box's
-//left x to its right x (BoxSelect, BoxSelectUp ...): a row shorter than the left edge has an empty range at its end.
-//Typing, tab, backspace, delete, paste and cut act on every row's range as one edit; a box with no width is a caret on
-//every row.  Copy gives the rows' ranges joined by line feeds; pasting as many lines as the box has rows puts one on
-//each, any other text goes on every row.  While there is a box nothing else is selected and the caret is its caret
-//corner.  What a box copies is a block: pasted back at a plain caret with PasteBlock its lines go in as a column from
-//the caret down, each at the caret's column of its line (a shorter line is filled out with spaces, and lines are
-//added past the text's end).  The commands that work on whole lines (back tab, delete line, duplicate, cut line) work on the lines of the
-//box's rows: the box becomes a selection of them first.  Moving the caret any other way, clearing the selection, or
-//any other edit (enter, deleting a word, undo) ends it, the caret at its caret corner.
-//
-//Each edit begins with the caret and selection as they are (BeginEdit, for undo to put back), changes the document and
-//ends (EditDone): it is kept in the document's history, the view is told what was kept (UndoChanged) and that the text
-//was edited (TextEdited).  An edit that didn't change the text (backspace at its start) isn't kept or told.
+//The caret, the selection and the edits of a text document, shown by a view.
 //Design page: Docs/libraries/baselib/text-editing.md
 class CTextEditing : public CTextDocumentListener
 {
