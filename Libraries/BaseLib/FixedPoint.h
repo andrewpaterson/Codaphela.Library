@@ -40,6 +40,7 @@ int32	FloatToIntScaled(float32 f, int32 iScale);
 
 
 //A fixed point number whose format is part of its type.
+//Design page: Docs/libraries/baselib/numbers.md
 template<class M, class N, int BITS>
 class SFixed
 {

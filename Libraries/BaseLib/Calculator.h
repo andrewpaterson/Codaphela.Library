@@ -37,6 +37,7 @@ class CCalculatorOperator;
 
 
 //A calculator: builds expression trees, keeps variables and evaluates them.
+//Design page: Docs/libraries/baselib/numbers.md
 class CCalculator
 {
 public:

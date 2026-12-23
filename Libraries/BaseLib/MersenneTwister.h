@@ -8,6 +8,7 @@
 
 
 //MT19937, the 32 bit Mersenne Twister: a seed gives the same numbers anywhere.
+//Design page: Docs/libraries/baselib/numbers.md
 class CMersenneTwister
 {
 private:

@@ -35,6 +35,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //CNumber's scratch pad for working numbers, and its pi and e.
+//Design page: Docs/libraries/baselib/numbers.md
 class CNumberControl
 {
 protected:

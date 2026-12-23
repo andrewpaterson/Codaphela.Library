@@ -26,6 +26,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A matrix most of whose numbers are zero, held as its entries.
+//Design page: Docs/libraries/baselib/numbers.md
 class CFloat64SparseMatrix
 {
 public:

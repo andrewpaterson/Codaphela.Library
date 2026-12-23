@@ -64,7 +64,7 @@ protected:
 
 class CNumberControl;
 //A decimal number of fixed precision, kept in packed BCD.
-//Design page: Docs/libraries/baselib/numbers-and-lines.md
+//Design page: Docs/libraries/baselib/numbers.md
 class CNumber : public CNumberDetail
 {
 public:
