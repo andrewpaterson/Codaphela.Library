@@ -9,7 +9,8 @@
                                            latest whole run's).
     python analysis_hook.py all [<text>...]  A whole run, by hand now and then: every finding, not only a commit's
                                            lines, over every solution of every repository (or those whose path has
-                                           one of the texts in it).  Waits for the hook's runs, and they for it.
+                                           one of the texts in it).  Waits for the hook's runs, and they for it.  On
+                                           Windows it reads the PC's solutions in MSVC's configuration.
 
 The hook (post-commit) runs `analysis_hook.py commit <repository>`, which starts the run of the commit in the background
 and returns at once, saying where its findings will be, and what each run of that repository finished since the last
@@ -18,7 +19,7 @@ commit changed, its diff read in the committing repository.  They are the reposi
 the files, and the smallest others that have the rest (choose_solutions).  Most repositories' SOLUTIONS are the IDE's
 and LogiCim's, which take in most of CommonLibraries' libraries and HCP65's assembler and compiler: about eight minutes
 and 8 GB, however small the commit, as the unused and duplicate checks need the whole solution.  A commit that changes
-no C++ has no run, but is told of the checks it turns off or sets for review (a `.inspections` file's lines).  Runs go one at a time on the machine (a lock in ../build/Analysis), and a run that gets the lock
+no C++ has no run, but is told of the checks it turns off or sets for review (a `.inspections` file's lines).  Runs go one at a time on the machine (a lock in ../CodeAnalysis), and a run that gets the lock
 takes the other commits of its repository waiting for it with it, as one range: a burst of commits is one run.  The
 files analysed are the working tree's, so a line another session has since changed may be out by a few.
 
@@ -58,11 +59,14 @@ GIT_OWN = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMM
            'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE')  # What git sets for a hook: not for the gits run from here.
 MOST_ADDED = 4  # Solutions added to the usual ones for one run; a file in none read is said to be not analysed.
 MANY_UNPARSED = 50  # Units that don't parse in a run worth a warning: a Linux configuration has 8 of Windows' own.
-WORK = ROOT / 'build' / 'Analysis'  # The lock, the private copy of hcp65index and the whole runs.
+WORK = ROOT / 'CodeAnalysis'  # The lock, the private copy of hcp65index and the whole runs.
+WHOLE_RUNS = WORK / 'WholeRuns'
 KEEP = 20
 KEEP_WHOLE = 5
 MARK = '# Written by CommonLibraries/analysis_hook.py.'
 WINDOWS = sys.platform == 'win32'
+# A whole run's: each solution is read in its first configuration, for the PC's Linux's, which leaves out Windows' code.
+WHOLE_OPTIONS = ['-hostconfig', 'Debug|MSVC-x64'] if WINDOWS else []
 
 
 def leave_git_environment():
@@ -410,7 +414,7 @@ def analyse(part, heading, options, solutions, changed, missing):
 
 
 def whole_runs():
-    return finished(WORK / 'Whole')
+    return finished(WHOLE_RUNS)
 
 
 def whole_summary(path):
@@ -423,14 +427,14 @@ def whole(arguments):
     solutions = [path for path in every_solution() if not arguments.text or any(text.lower() in path.lower() for text in arguments.text)]
     if not solutions:
         sys.exit('analysis_hook: no solution has %s in its path.' % ' or '.join(arguments.text))
-    folder = WORK / 'Whole'
-    folder.mkdir(parents=True, exist_ok=True)
+    folder = WHOLE_RUNS
     print('analysis_hook: a whole run over %d solutions, after any run before it.' % len(solutions), flush=True)
     with Lock():
+        folder.mkdir(parents=True, exist_ok=True)  # Here, as a wait can be long enough for it to be deleted.
         name = time.strftime('%Y-%m-%d-%H%M%S')
         part = folder / (name + '.part')
         with Counts(solutions[0], None if arguments.text else folder / 'Whole.analysis'):  # Compared with the last over everything.
-            code = analyse(part, 'Whole run of %d solutions\n' % len(solutions), [], solutions, [], [])
+            code = analyse(part, 'Whole run of %d solutions\n' % len(solutions), WHOLE_OPTIONS, solutions, [], [])
         path = folder / (name + '.txt')
         part.replace(path)
     for old in whole_runs()[KEEP_WHOLE:]:
@@ -449,7 +453,7 @@ def status(arguments):
         print('%s:' % name)
         print('\n'.join(rows) if rows else '    no runs')
     print('Whole runs:')
-    rows = ['    %s running' % path.stem for path in (WORK / 'Whole').glob('*.part')]
+    rows = ['    %s running' % path.stem for path in WHOLE_RUNS.glob('*.part')]
     rows += ['    %s %s' % (path.stem, whole_summary(path)) for path in whole_runs()]
     print('\n'.join(rows) if rows else '    none (analysis_hook.py all)')
 

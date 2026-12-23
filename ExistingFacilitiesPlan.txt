@@ -736,7 +736,7 @@ Questions from the reading (asked one at a time):
     Answered 2026-12-14: "Run in background".  Built 2026-12-14: analysis_hook.py (install, status, show); the hook
     runs hcp65index -analyse -changed <commit>~1..<commit> -repository <repository> over the IDE's and LogiCim's
     solutions, for each of CommonLibraries, HCP65, HCP65-IDE and LogiCim (two lines added to HCP65's and LogiCim's Git
-    LFS hooks), one run at a time behind a lock in ../build/Analysis with its own copy of hcp65index, a run taking
+    LFS hooks), one run at a time behind a lock in ../CodeAnalysis with its own copy of hcp65index, a run taking
     the other waiting commits of its repository with it.  hcp65index learned the range, -repository and white space
     aside (HCP65-IDE 0b2f392c).  The first run, of HCP65-IDE 30aadcbd, took 317 s and found 2: DuplicatedCode's printf
     runs again, and an old CMapStringInt that was only realigned, which is why the diff ignores white space now.
