@@ -2443,13 +2443,44 @@ bool CCPP65TypeChecker::Arguments(CArrayCPP65Types* papsParameters, CArraySyntax
 	//declared: a template's instance's with its template arguments (T b = T(6)).  [dcl.fct.default] 5
 	uiGiven = (uiArguments < uiParameters) ? uiArguments : uiParameters;
 	mpcContext->EnterBindings(pcDefaultBindings ? pcDefaultBindings : mpcContext->GetBindings());
-	bResult = ParameterArguments(papsParameters, papcDefaults, uiParameters, uiGiven, pcNode);
+	bResult = true;
+	for (i = uiParameters; bResult && (i > uiGiven); i--)
+	{
+		bResult = DefaultArgument(papsParameters, papcDefaults, i - 1, pcNode);
+	}
 	mpcContext->LeaveBindings();
 	if (!bResult || !ParameterArguments(papsParameters, papcArguments, uiGiven, 0, pcNode))
 	{
 		return false;
 	}
 	return !(psReturn && psReturn->IsClass()) || pcNode->IsDecltypeOperand() || mpcUnit->GetClasses()->CompleteClass(psReturn->pcClass, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The default argument of the parameter uiParameter: it is copy initialised
+// from it.  A call's own argument the overload resolution has found to
+// convert; a default one nothing has.  An error (at pcNode if the
+// parameter has none) and false if it can't be.  [dcl.fct.default] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::DefaultArgument(CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, size uiParameter, CCPPSyntax* pcNode)
+{
+	CCPPSyntax*	pcDefault;
+	SCPP65Type*	psParameter;
+
+	pcDefault = papcDefaults ? papcDefaults->GetPtr(uiParameter) : NULL;
+	psParameter = papsParameters->GetPtr(uiParameter);
+	if (pcDefault && (psParameter->IsClass() || (psParameter->IsReference() && psParameter->psBase->IsClass() && mpcBinder->BindsToTemporary(psParameter, pcDefault))))
+	{
+		psParameter = psParameter->WithoutReference();
+		if (!mpcUnit->GetClasses()->CompleteClass(psParameter->pcClass, pcDefault) || !mpcBinder->CopyInitialises(psParameter->pcClass, pcDefault, pcDefault))
+		{
+			return false;
+		}
+	}
+	return ParameterArguments(papsParameters, papcDefaults, uiParameter + 1, uiParameter, pcNode);
 }
 
 
@@ -2524,6 +2555,10 @@ bool CCPP65TypeChecker::ParameterArguments(CArrayCPP65Types* papsParameters, CAr
 		if (psType && psType->IsInteger() && (psParameter->eKind == CPP65TK_Integer) && (psParameter->iBytes < 4) && psType->IsSupported())
 		{
 			//An integer to a narrow integer parameter keeps its low bytes.
+			if (!KeepsEnum(psType, psParameter, pcArgument))
+			{
+				return false;
+			}
 			continue;
 		}
 		if (!ImplicitConvert(psType, psParameter, pcArgument, pcArgument))

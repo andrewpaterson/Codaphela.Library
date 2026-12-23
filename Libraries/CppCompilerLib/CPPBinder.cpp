@@ -2951,15 +2951,27 @@ bool CCPPBinder::HasMemberMadeByCode(CCPPClass* pcClass)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether pcInit's = value, or = { values }, may make an object of pcClass
-// by the constructor that takes it: copy initialisation uses no explicit
-// constructor, and the constructor is the one conversion of the program's
-// own there is, so its parameter takes the value by none.  An error (and
-// false) if not.  Any other initialiser may, and so may an object of
-// another class that its conversion function makes (ConversionToClass).
-// [dcl.init] 17, [over.match.copy], [over.match.list], [class.conv] 4
+// (CopyInitialises, below).  Any other initialiser may.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* pcInit)
+{
+	return (pcInit->meInitializer != CPPI_Equals) || !pcInit->mpcInitializer || CopyInitialises(pcClass, pcInit->mpcInitializer, pcInit);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a value, or { values }, may make an object of pcClass by copy
+// initialisation, by the constructor that takes it: it uses no explicit
+// constructor, and the constructor is the one conversion of the program's
+// own there is, so its parameter takes the value by none.  An error at
+// pcNode (and false) if not.  An object of another class that its
+// conversion function makes one of may (ConversionToClass).
+// [dcl.init] 17, [over.match.copy], [over.match.list], [class.conv] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode)
 {
 	CCPPBoundConstruction	cBound;
 	CArraySyntax			apcValue;
@@ -2968,17 +2980,17 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* p
 	SCPP65Type*				psParameter;
 	bool					bResult;
 
-	if ((pcInit->meInitializer != CPPI_Equals) || !pcInit->mpcInitializer || !pcClass->mbConstructors)
+	if (!pcClass->mbConstructors)
 	{
 		return true;
 	}
 	apcValue.Init();
-	apcValue.Add(pcInit->mpcInitializer);
-	papcArguments = (pcInit->mpcInitializer->GetKind() == CPPS_InitializerList) ? mpcUnit->GetPacks()->ListElements(pcInit->mpcInitializer) : &apcValue;
-	if ((papcArguments == &apcValue) && !CopiesByConstructor(pcClass, pcInit->mpcInitializer))
+	apcValue.Add(pcInitialiser);
+	papcArguments = (pcInitialiser->GetKind() == CPPS_InitializerList) ? mpcUnit->GetPacks()->ListElements(pcInitialiser) : &apcValue;
+	if ((papcArguments == &apcValue) && !CopiesByConstructor(pcClass, pcInitialiser))
 	{
 		//= an object of the class, which no constructor of its own copies: it is copied as its parts or bytes are.
-		psValue = mpcTypeChecker->ValueTypeOf(pcInit->mpcInitializer);
+		psValue = mpcTypeChecker->ValueTypeOf(pcInitialiser);
 		psValue = psValue ? psValue->WithoutReference() : NULL;
 		if (psValue && psValue->IsClass() && mpcUnit->GetClasses()->IsDerived(psValue->pcClass, pcClass, NULL))
 		{
@@ -2986,23 +2998,23 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* p
 			return true;
 		}
 	}
-	if ((papcArguments == &apcValue) && ConversionToClass(pcClass, pcInit->mpcInitializer, pcInit))
+	if ((papcArguments == &apcValue) && ConversionToClass(pcClass, pcInitialiser, pcNode))
 	{
 		apcValue.Kill();
 		return true;
 	}
 	bResult = true;
-	if ((papcArguments->NumElements() > 0) && BindConstruction(pcClass, papcArguments, pcInit, &cBound, false) && (cBound.meHow == CPPBO_Constructor))
+	if ((papcArguments->NumElements() > 0) && BindConstruction(pcClass, papcArguments, pcNode, &cBound, false) && (cBound.meHow == CPPBO_Constructor))
 	{
-		psValue = (papcArguments == &apcValue) ? mpcTypeChecker->ValueTypeOf(pcInit->mpcInitializer) : NULL;
+		psValue = (papcArguments == &apcValue) ? mpcTypeChecker->ValueTypeOf(pcInitialiser) : NULL;
 		psParameter = (cBound.mpcConstructor->mapsParameters.NumElements() > 0) ? cBound.mpcConstructor->mapsParameters.GetPtr(0)->WithoutReference() : NULL;
 		if (cBound.mpcConstructor->mbExplicit)
 		{
-			bResult = mpcDiagnostics->ReportOnce(pcInit, "An explicit constructor isn't used by = : write the class's name before the value");
+			bResult = mpcDiagnostics->ReportOnce(pcNode, "An explicit constructor isn't used by = : write the class's name before the value");
 		}
-		else if (psValue && psParameter && !(psParameter->IsClass() && (psParameter->pcClass == pcClass)) && (mcOverloads.ConversionRank(psParameter, psValue, pcInit->mpcInitializer, false) == CPPCR_None))
+		else if (psValue && psParameter && !(psParameter->IsClass() && (psParameter->pcClass == pcClass)) && (mcOverloads.ConversionRank(psParameter, psValue, pcInitialiser, false) == CPPCR_None))
 		{
-			bResult = mpcDiagnostics->ReportOnce(pcInit, "= converts the value by one constructor or conversion function of the program's, not two");
+			bResult = mpcDiagnostics->ReportOnce(pcNode, "= converts the value by one constructor or conversion function of the program's, not two");
 		}
 	}
 	apcValue.Kill();

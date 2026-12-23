@@ -109,6 +109,7 @@ public:
 	bool			CanInitialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser);
 	bool			InitialisesReference(SCPP65Type* psTo, CCPPSyntax* pcOperand, CCPPSyntax* pcCast);
 	bool			Construct(SCPP65Type* psType, CArraySyntax* papcArguments, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode);
+	bool			DefaultArgument(CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, size uiParameter, CCPPSyntax* pcNode);
 	bool			BindsFunction(SCPP65Type* psReference, CCPPSyntaxIdExpression* pcFunction, CCPPSyntax* pcValue);
 	const char*		NotAPlace(CCPPSyntaxName* pcName);
 	void			VisitDefault(CCPPSyntax* pcNode) override;
@@ -285,8 +286,8 @@ protected:
 	SCPP65Type*		QualifiedImplicitAssignment(CCPPBoundCall* pcBound, CCPPSyntax* pcCall);
 	SCPP65Type*		CallThroughPointer(CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, SCPP65Type* psFunctionType);
 	SCPP65Type*		Call(CCPPFunction* pcFunction, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
-	bool			Arguments(CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, bool bVariadic, CArraySyntax* papcArguments, CCPPSyntax* pcNode, SCPP65Type* psReturn, CCPPTemplateArguments* pcDefaultBindings = NULL);
 	bool			ParameterArguments(CArrayCPP65Types* papsParameters, CArraySyntax* papcArguments, size uiFrom, size uiTo, CCPPSyntax* pcNode);
+	bool			Arguments(CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, bool bVariadic, CArraySyntax* papcArguments, CCPPSyntax* pcNode, SCPP65Type* psReturn, CCPPTemplateArguments* pcDefaultBindings = NULL);
 	SCPP65Type*		Builtin(CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, int64 lliName);
 	SCPP65Type*		InlineMemcpy(CArraySyntax* papcArguments);
 

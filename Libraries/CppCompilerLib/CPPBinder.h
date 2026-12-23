@@ -257,6 +257,7 @@ public:
 	bool			ReachesFunction(CCPPFunction* pcFunction, CCPPClass* pcNaming, CCPPSyntax* pcNode);
 	bool			UsingReaches(CCPPSymbol* pcSymbol, CCPPSyntax* pcUsing);
 	bool			CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* pcInit);
+	bool			CopyInitialises(CCPPClass* pcClass, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode);
 	void			BindConversion(CCPPSyntax* pcExpression, SCPP65Type* psTo, bool bExplicit, CCPPBoundConversion* pcBound);
 	void			BindObjectConversion(CCPPClass* pcClass, bool bConstObject, SCPP65Type* psTo, bool bExplicit, CCPPSyntax* pcNode, CCPPBoundConversion* pcBound);
 

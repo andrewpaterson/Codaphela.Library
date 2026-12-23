@@ -79,6 +79,7 @@ void CCPPFunction::Init(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKin
 	mbImplicit = false;
 	mbDeleting = false;
 	mbDefaultedAfter = false;
+	mbDefaultsChecked = false;
 	mbDeleted = false;
 	mpcInherited = NULL;
 	mpcCovariantOf = NULL;

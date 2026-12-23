@@ -209,6 +209,7 @@ public:
 	bool							mbImplicit;		//A constructor or destructor the compiler wrote.
 	bool							mbDefaultedAfter;	//Declared in its class and defined = default after it: user-provided.  [dcl.fct.def.default] 5
 	bool							mbDeleting;		//Its class's deleting destructor (CCPPClass::mpcDeleting): the compiler writes its body.
+	bool							mbDefaultsChecked;	//Its default arguments have been checked where they are written (CCPPCheck::CheckDefaultArguments).
 	bool							mbDeleted;		//= delete: it is an overload like any other, and an error if it is the one chosen.
 	CCPPFunction*					mpcInherited;	//The base's constructor an inherited constructor calls (using Base::Base).
 	CCPPFunction*					mpcCovariantOf;	//A covariant thunk (CCPPVtable::EntryFor): the overrider it calls, whose result it moves...

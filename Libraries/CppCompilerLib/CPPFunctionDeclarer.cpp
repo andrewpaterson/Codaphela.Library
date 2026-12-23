@@ -894,6 +894,16 @@ void CCPPFunctionDeclarer::CheckBlockDefaults(CCPPSyntaxInitDeclarator* pcInit)
 		apcDefaults.SetPtr(i, pcDefault ? pcDefault : apcDefaults.GetPtr(i));
 	}
 	CheckDefaultsFollow(&apcDefaults, pcInit->mpcDeclarator);
+	//(A template's instance's block's are checked by a call that takes them, as the instance's own are.)
+	mpcDiagnostics->BeginLoud();
+	for (i = 0; !mpcUnit->GetCheck()->IsOfInstance(mpcContext->GetFunction()) && (i < pcSuffix->NumParameters()) && (i < apcDefaults.NumElements()); i++)
+	{
+		if (((CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i))->mpcDefault)
+		{
+			mpcUnit->GetCheck()->CheckDefaultArgument(psType->papsParameters, &apcDefaults, i);
+		}
+	}
+	mpcDiagnostics->EndLoud();
 	apcDefaults.Kill();
 }
 

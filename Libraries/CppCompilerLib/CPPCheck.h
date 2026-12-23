@@ -84,6 +84,9 @@ public:
 	bool					IsLocalOfInstance(CCPPFunction* pcFunction);
 	bool					CheckDefaultInitialisers(void);
 	void					CheckDefaultInitialiser(CCPPClass* pcClass, SCPPField* psField);
+	bool					CheckDefaultArguments(bool bLocal);
+	void					CheckDefaultArgument(CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, size uiParameter);
+	bool					IsOfInstance(CCPPFunction* pcFunction);
 	void					CheckConstructorInitialisers(CCPPFunction* pcFunction);
 	bool					IsInSourceFile(CCPPSyntax* pcNode);
 	bool					IsSourceFileName(const char* szName);
@@ -98,6 +101,8 @@ public:
 	bool					CheckGoto(CCPPSyntaxGotoStatement* pcGoto);
 	SCPP65Type*				ConditionVariableType(CCPPSyntax* pcCondition);
 	bool					CheckCaseInSwitch(CCPPSyntax* pcCase);
+	void					CompleteNested(CCPPSyntaxClassSpecifier* pcSpecifier);
+	CCPPFunction*			LocalFunction(CCPPFunction* pcFunction);
 	bool					CheckLocalClass(CCPPSyntax* pcDeclaration);
 	bool					CheckBlockDeclaration(CCPPSyntax* pcDeclaration);
 	const char*				StringArrayError(CCPPSyntax* pcString, SCPP65Type* psElement);

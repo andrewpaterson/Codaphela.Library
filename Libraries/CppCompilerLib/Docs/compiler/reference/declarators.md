@@ -384,7 +384,14 @@ DclDefaultArgumentBlockCalled DclDefaultArgumentBlockTemporary DclDefaultArgumen
 DclDefaultArgumentQualifiedCall DclDefaultArgumentAfterBlockRefused
 DclDefaultArgumentOtherFunctionRefused DclDefaultArgumentInnerHidesRefused
 DclDefaultArgumentNamespaceHiddenRefused DclDefaultArgumentBlockGapRefused
-DclDefaultArgumentBlockTwiceRefused -->
+DclDefaultArgumentBlockTwiceRefused DclDefaultArgumentUncalled*
+DclDefaultArgumentExplicitCalledRefused DclDefaultArgumentExplicitTemplateRefused
+DclDefaultArgumentKinds DclDefaultArgumentLaterMember DclDefaultArgumentLaterFunction
+DclDefaultArgumentConstructed DclDefaultArgumentCopied DclDefaultArgumentConverted
+DclDefaultArgumentLists DclDefaultArgumentEnums DclDefaultArgumentFunctionOverload
+DclDefaultArgumentPrivateMember DclDefaultArgumentLambdaCalled DclDefaultArgumentOwnClass
+DclDefaultArgumentTemplateUncalled DclDefaultArgumentMemberTemplateUncalled
+DclDefaultArgumentLocalTemplateUncalled -->
 
 A parameter given `= expression` has a default argument, used by a call that leaves the argument
 out ([dcl.fct.default] p1): `One(1)`, `One(1, 5)` and `One(1, 5, 6)` of
@@ -399,6 +406,50 @@ up where the function is declared, but it is worked out at each call that uses i
 (`#!case DclDefaultArguments`).  A member function's default argument may name its class's static
 members.  The order default arguments are worked out in, and their place among the arguments given,
 are on [Expressions](expressions.md#order-of-evaluation).
+
+It is refused where it is written, whether or not a call takes it
+([`CCPPCheck::CheckDefaultArguments`]): of a function that is only declared
+`#!case DclDefaultArgumentUncalledRefused` or defined
+`#!case DclDefaultArgumentUncalledDefinitionRefused`, a member function
+`#!case DclDefaultArgumentUncalledMemberRefused`, a constructor
+`#!case DclDefaultArgumentUncalledConstructorRefused`, a friend
+`#!case DclDefaultArgumentUncalledFriendRefused`, a lambda
+`#!case DclDefaultArgumentUncalledLambdaRefused` and a block's declaration
+`#!case DclDefaultArgumentUncalledBlockRefused`.  So is one that:
+
+- no constructor takes `#!case DclDefaultArgumentUncalledClassRefused`, or only a private one
+  `#!case DclDefaultArgumentUncalledPrivateRefused` or an explicit one, for a parameter
+  `#!case DclDefaultArgumentUncalledExplicitRefused` or a reference
+  `#!case DclDefaultArgumentUncalledExplicitReferenceRefused`, as the parameter is copy initialised
+  ([dcl.init] p15); a call that takes it is refused too
+  `#!case DclDefaultArgumentExplicitCalledRefused`, a template's
+  `#!case DclDefaultArgumentExplicitTemplateRefused`;
+- only an explicit conversion function converts
+  `#!case DclDefaultArgumentUncalledExplicitConversionRefused`;
+- is an rvalue for an `int&` `#!case DclDefaultArgumentUncalledReferenceRefused`, a number for a
+  pointer to a function `#!case DclDefaultArgumentUncalledFunctionPointerRefused` or an enum
+  `#!case DclDefaultArgumentUncalledEnumRefused`, too long a list
+  `#!case DclDefaultArgumentUncalledListRefused`, or of a class that isn't defined
+  `#!case DclDefaultArgumentUncalledIncompleteRefused`;
+- uses `this` `#!case DclDefaultArgumentUncalledThisRefused` or a member that isn't static
+  `#!case DclDefaultArgumentUncalledFieldRefused`.
+
+What converts is taken: numbers, a string and a temporary for a `const int&`
+`#!case DclDefaultArgumentKinds`, enums, `bool` and `char` `#!case DclDefaultArgumentEnums`, lists
+`#!case DclDefaultArgumentLists`, what a constructor `#!case DclDefaultArgumentConstructed`, a copy
+constructor `#!case DclDefaultArgumentCopied` or a conversion function
+`#!case DclDefaultArgumentConverted` makes, a lambda's call `#!case DclDefaultArgumentLambdaCalled`,
+and the overload of a function that the parameter's type chooses
+`#!case DclDefaultArgumentFunctionOverload`.  A member function's may use what its class declares
+after it, a static member `#!case DclDefaultArgumentLaterMember` or function
+`#!case DclDefaultArgumentLaterFunction`, a private one `#!case DclDefaultArgumentPrivateMember` and
+an object of the class itself `#!case DclDefaultArgumentOwnClass`.
+
+A template's instance's default argument is worked out only where a call takes it
+([temp.inst] p12): one that couldn't be converted is no error while none does, of a function
+template `#!case DclDefaultArgumentTemplateUncalled`, a class template's member function
+`#!case DclDefaultArgumentMemberTemplateUncalled` and what is written in a template
+`#!case DclDefaultArgumentLocalTemplateUncalled`.
 
 A default argument may not use:
 

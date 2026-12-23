@@ -206,7 +206,7 @@ bool CCPPCheck::Check(CCPPSemanticPass* pcPass, bool bRemember)
 			CheckTemplatesAsThemselves();
 		}
 	}
-	while (CheckDefinitions() | CheckDefaultInitialisers());
+	while (CheckDefinitions() | CheckDefaultInitialisers() | CheckDefaultArguments(false));
 	mpcDiagnostics->ReportDeferred();
 	ReportUndeclaredTypes();
 	ReportNamedInstances();
@@ -529,6 +529,106 @@ void CCPPCheck::CheckUncalledFunctions(void)
 		mpcContext->LeaveBindings();
 	}
 	CheckDefaultInitialisers();
+	CheckDefaultArguments(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The default arguments of the unit's functions: each is checked once,
+// whether or not a call takes it, as one that can't be converted to its
+// parameter is wrong where it is written.  A template's instance's aren't:
+// one of those is made only where a call takes it, and is checked there.
+// bLocal: only those of the classes defined in the function being checked,
+// which may name its locals where they aren't evaluated; else all but such.
+// True if any was checked, as checking one can make a class whole.
+// [dcl.fct.default] 5, [temp.inst] 12
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPCheck::CheckDefaultArguments(bool bLocal)
+{
+	CCPPFunction*	pcFunction;
+	size			i;
+	size			j;
+	bool			bChecked;
+
+	bChecked = false;
+	for (i = 0; i < mpcUnit->GetFunctions()->NumElements(); i++)
+	{
+		pcFunction = mpcUnit->GetFunctions()->GetPtr(i);
+		if (pcFunction->mbDefaultsChecked || pcFunction->mpcInherited || ((LocalFunction(pcFunction) != NULL) != bLocal) || IsOfInstance(pcFunction))
+		{
+			continue;
+		}
+		pcFunction->mbDefaultsChecked = true;
+		for (j = 0; j < pcFunction->mapcDefaults.NumElements(); j++)
+		{
+			if (pcFunction->mapcDefaults.GetPtr(j))
+			{
+				CheckDefaultArgument(&pcFunction->mapsParameters, &pcFunction->mapcDefaults, j);
+				bChecked = true;
+			}
+		}
+	}
+	return bChecked;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The default argument of the parameter uiParameter, as a call that takes
+// it would give it, but that it has no this.  [dcl.fct.default] 5, 9
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPCheck::CheckDefaultArgument(CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, size uiParameter)
+{
+	CCPPSyntax*	pcDefault;
+
+	pcDefault = papcDefaults->GetPtr(uiParameter);
+	mpcContext->EnterNoThis();
+	if (mpcTypeChecker->DefaultArgument(papsParameters, papcDefaults, uiParameter, pcDefault))
+	{
+		CheckLambdas(pcDefault);
+	}
+	else
+	{
+		mpcDiagnostics->BeginQuiet();
+		CheckNode(pcDefault);
+		mpcDiagnostics->EndQuiet();
+	}
+	mpcContext->LeaveNoThis();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the function is an instance of a function template, or is written
+// in one or in a class template's instance: a member of it, or of a class
+// nested in it or local to it, or a lambda's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPCheck::IsOfInstance(CCPPFunction* pcFunction)
+{
+	CCPPClass*	pcClass;
+
+	while (pcFunction)
+	{
+		if (pcFunction->mpcTemplate || pcFunction->mpcBindings)
+		{
+			return true;
+		}
+		pcClass = pcFunction->mpcClass;
+		while (pcClass && pcClass->mpcEnclosing && !pcClass->mpcTemplate && !pcClass->mpcBindings)
+		{
+			pcClass = pcClass->mpcEnclosing;
+		}
+		if (pcClass && (pcClass->mpcTemplate || pcClass->mpcBindings))
+		{
+			return true;
+		}
+		pcFunction = pcClass ? pcClass->mpcLocalFunction : NULL;
+	}
+	return false;
 }
 
 
@@ -1302,11 +1402,63 @@ bool CCPPCheck::CheckCaseInSwitch(CCPPSyntax* pcCase)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The function that the class a function is a member of is defined in, that
+// class or one it is nested in; NULL for one of no local class's.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPCheck::LocalFunction(CCPPFunction* pcFunction)
+{
+	CCPPClass*	pcClass;
+
+	pcClass = pcFunction->mpcClass;
+	while (pcClass && pcClass->mpcEnclosing)
+	{
+		pcClass = pcClass->mpcEnclosing;
+	}
+	return pcClass ? pcClass->mpcLocalFunction : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The classes defined in a local class, laid out as it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPCheck::CompleteNested(CCPPSyntaxClassSpecifier* pcSpecifier)
+{
+	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
+	CCPPSyntaxClassSpecifier*	pcNested;
+	CCPPClass*					pcClass;
+	CCPPSyntax*					pcMember;
+	size						i;
+
+	for (i = 0; i < pcSpecifier->macpMembers.NumElements(); i++)
+	{
+		pcMember = pcSpecifier->macpMembers.GetPtr(i);
+		pcSpecifiers = (pcMember->GetKind() == CPPS_SimpleDeclaration) ? ((CCPPSyntaxSimpleDeclaration*)pcMember)->mpcSpecifiers : NULL;
+		if (!pcSpecifiers || !pcSpecifiers->mpcType || (pcSpecifiers->mpcType->GetKind() != CPPS_ClassSpecifier))
+		{
+			continue;
+		}
+		pcNested = (CCPPSyntaxClassSpecifier*)pcSpecifiers->mpcType;
+		pcClass = pcNested->mpcSymbol ? mpcUnit->GetClasses()->GetClass(pcNested->mpcSymbol, pcNested) : NULL;
+		if (pcClass && !pcClass->IsComplete() && !pcClass->IsBeingMade())
+		{
+			mpcUnit->GetClasses()->CompleteClass(pcClass, pcNested);
+		}
+		CompleteNested(pcNested);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A class defined in a block: what final and override say of it is
 // checked where it is defined (CheckVirtSpecifiers), as a class's at
 // namespace scope is.  It is laid out there too, though nothing in the
 // block uses it, so its member functions are declared and those nothing
-// calls are checked with the unit's others (CheckUncalledFunctions): what
+// calls are checked with the unit's others (CheckUncalledFunctions), their
+// default arguments here, where the function's locals are known: what
 // is wrong in one is wrong whether or not it is called.
 // [class.virtual] 4, 5, [class] 3, [class.local] 1
 //
@@ -1331,6 +1483,8 @@ bool CCPPCheck::CheckLocalClass(CCPPSyntax* pcDeclaration)
 	{
 		bResult &= mpcUnit->GetClasses()->CompleteClass(pcClass, pcSpecifier);
 	}
+	CompleteNested(pcSpecifier);
+	CheckDefaultArguments(true);
 	mpcDiagnostics->EndLoud();
 	return bResult;
 }
