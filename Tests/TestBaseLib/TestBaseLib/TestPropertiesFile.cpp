@@ -119,6 +119,55 @@ void TestPropertiesFileLongName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What szText, written as a file, reads as: its properties as Print has them.
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertPropertiesRead(const char* szText, const char* szExpected)
+{
+	CPropertiesFile		cFile;
+	CFileUtil			cFileUtil;
+	CTextFile			cText;
+	CChars				sz;
+
+	cFileUtil.MakeDir("Output");
+	cFileUtil.Delete("Output/Properties.txt");
+	cText.Init(szText);
+	cText.Write("Output/Properties.txt");
+	cText.Kill();
+
+	cFile.Init("Output/Properties.txt");
+	AssertTrue(cFile.Read());
+	sz.Init();
+	cFile.Print(&sz);
+	AssertString(szExpected, sz.Text());
+	sz.Kill();
+	cFile.Kill();
+
+	cFileUtil.Delete("Output/Properties.txt");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file a person wrote: a last line with no newline, comments, and lines that
+// aren't a property (Read never returned for these).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPropertiesFileLines(void)
+{
+	AssertPropertiesRead("A = 1\nB = 2", "A = 1\nB = 2\n");
+	AssertPropertiesRead("A = 1\nB", "A = 1\nB\n");
+	AssertPropertiesRead("A = 1\nB =", "A = 1\nB\n");
+	AssertPropertiesRead("# A comment\nA = 1\n// Another\nB = 2\n", "A = 1\nB = 2\n");
+	AssertPropertiesRead("1 = 2\nA.b = 3\nC = 4\n-\n", "C = 4\n");
+	AssertPropertiesRead("= Nameless\nA = 1 # 2\n", "A = 1 # 2\n");
+	AssertPropertiesRead("A =\nB = 2\n", "A\nB = 2\n");
+	AssertPropertiesRead("A = http://x\r\n\r\n  \t\r\nB=2\r\n", "A = http://x\nB = 2\n");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPropertiesFile(void)
@@ -128,6 +177,7 @@ void TestPropertiesFile(void)
 	TestPropertiesFileRead();
 	TestPropertiesFileWrite();
 	TestPropertiesFileLongName();
+	TestPropertiesFileLines();
 
 	TestStatistics();
 }

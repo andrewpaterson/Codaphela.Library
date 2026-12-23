@@ -44,6 +44,9 @@ public:
 	size	NumProperties(void);
 	void	Print(CChars* pszDest);
 	void	Dump(void);
+
+protected:
+	void	ReadLine(const char* szLine, size uiLength);
 };
 
 

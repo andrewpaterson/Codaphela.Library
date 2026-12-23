@@ -73,13 +73,10 @@ void CPropertiesFile::Set(const char* szProperty, const char* szValue)
 bool CPropertiesFile::Read(void)
 {
 	CTextFile		cFile;
-	CTextParser		cParser;
-	size			iLen;
-	CChars			szValue;
-	CChars			szProperty;
-	ETristate		tResult;
-	const char*		szStartOfProperty;
-	const char*		szStartOfValue;
+	const char*		szText;
+	size			uiLength;
+	size			uiStart;
+	size			uiEnd;
 
 	cFile.Init();
 	if (!cFile.Read(mszName.Text()))
@@ -90,67 +87,69 @@ bool CPropertiesFile::Read(void)
 
 	cFile.mcText.PassifyNewlines();
 
-	cParser.Init(cFile.mcText.Text(), cFile.mcText.Length());
-
-	for (;;)
+	szText = cFile.mcText.Text();
+	uiLength = cFile.mcText.Length();
+	for (uiStart = 0; uiStart < uiLength; uiStart = uiEnd + 1)
 	{
-		szProperty.Init();
-		szValue.Init();
-
-		//The name is taken from the text: GetIdentifier would copy it into a buffer whose size it isn't given.
-		cParser.SkipWhitespace();
-		szStartOfProperty = cParser.mszParserPos;
-		tResult = cParser.GetIdentifier(NULL, &iLen, false);
-		if (tResult == TRITRUE)
+		uiEnd = uiStart;
+		while ((uiEnd < uiLength) && (szText[uiEnd] != '\n'))
 		{
-			szProperty.Append(szStartOfProperty, iLen);
+			uiEnd++;
 		}
-		else if (tResult == TRIERROR)
-		{
-			szProperty.Kill();
-			szValue.Kill();
-			break;
-		}
-
-		tResult = cParser.GetExactCharacter('=');
-		if (tResult == TRITRUE)
-		{
-			cParser.SkipWhitespace();
-			szStartOfValue = cParser.mszParserPos;
-			tResult = cParser.FindEndOfLine();
-
-			if (tResult == TRITRUE)
-			{
-				if (szStartOfValue < cParser.mszParserPos)
-				{
-					szValue.AppendSubString(szStartOfValue, cParser.mszParserPos);
-				}
-				if (szProperty.Length() > 0)
-				{
-					mcProperties.Put(szProperty.Text(), szValue.Text());
-				}
-			}
-			else
-			{
-				szProperty.Kill();
-				szValue.Kill();
-				break;
-			}
-		}
-		else
-		{
-			if (szProperty.Length() > 0)
-			{
-				mcProperties.Put(szProperty.Text(), "");
-			}
-		}
-		szProperty.Kill();
-		szValue.Kill();
+		ReadLine(&szText[uiStart], uiEnd - uiStart);
 	}
 
-	cParser.Kill();
 	cFile.Kill();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Sets the property a line of the file gives.  A line that isn't a name, or a
+// name, '=' and a value, gives none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPropertiesFile::ReadLine(const char* szLine, size uiLength)
+{
+	CTextParser		cParser;
+	CChars			szProperty;
+	CChars			szValue;
+	size			iLen;
+	const char*		szStart;
+	const char*		szEnd;
+
+	cParser.Init(szLine, uiLength);
+
+	//The name is taken from the text: GetIdentifier would copy it into a buffer whose size it isn't given.
+	cParser.SkipWhitespace();
+	szStart = cParser.mszParserPos;
+	if (cParser.GetIdentifier(NULL, &iLen, false) == TRITRUE)
+	{
+		szProperty.Init();
+		szProperty.Append(szStart, iLen);
+		cParser.SkipWhitespace();
+		if (cParser.IsOutside())
+		{
+			mcProperties.Put(szProperty.Text(), "");
+		}
+		else if (cParser.GetExactCharacter('=', false) == TRITRUE)
+		{
+			//Only spaces and tabs are skipped before the value: it may start with what is a comment elsewhere.
+			szStart = cParser.mszParserPos;
+			szEnd = szLine + uiLength;
+			while ((szStart < szEnd) && ((*szStart == ' ') || (*szStart == '\t')))
+			{
+				szStart++;
+			}
+			szValue.Init();
+			szValue.Append(szStart, (size)(szEnd - szStart));
+			mcProperties.Put(szProperty.Text(), szValue.Text());
+			szValue.Kill();
+		}
+		szProperty.Kill();
+	}
+	cParser.Kill();
 }
 
 

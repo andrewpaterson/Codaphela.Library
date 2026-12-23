@@ -156,8 +156,9 @@ B. Parsers
 - B11 Done.  CMarkupTag::GetNextTag after a GetTag that found nothing crashed [test].  It returns NULL.
 - B12 Done.  CMarkupDoc::FixReferences called twice freed the named references again [test].  Those it joins are taken
   off the list.
-- B13 CPropertiesFile::Read never returns for a last line with no newline, or for a comment line [test].  Fix: end at
-  the text's end, and skip or refuse such a line.
+- B13 Done.  CPropertiesFile::Read never returned for a last line with no newline, or for a comment line, and a line
+  ending at its = took the next line as its value [test].  It reads a line at a time, and skips one that isn't a
+  property.
 
 C. Freed memory, crashes and hangs
 ----------------------------------

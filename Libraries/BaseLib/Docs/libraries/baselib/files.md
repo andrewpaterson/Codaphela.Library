@@ -196,9 +196,8 @@ A cell is whatever is between two separators.  Quotes mean nothing, so a cell ca
 
 A [`CPropertiesFile`] is lines of `name = value`, kept in a [`CMapStringString`].  The name is an identifier and the
 value is the rest of the line.  A name with no `=` is a property whose value is empty, and is written back as the
-name alone.  [`CPropertiesFile::Write`] writes the properties in the map's order, which is sorted by name.
-
-The reader is safe only on a file this class wrote: see Not done.
+name alone.  [`CPropertiesFile::Write`] writes the properties in the map's order, which is sorted by name.  A line that
+is neither, such as a comment, is skipped.
 
 ### Intel HEX
 
@@ -320,9 +319,6 @@ neighbours.
 - [`CDebugOutputFile::Write`] passes its buffer on as a zero terminated string whatever size it was given.
 - The directory watcher isn't built for the HCP65: [`DirectoryWatcher.cpp`] compiles to nothing there.  Its
   header says its Init returns false on the HCP65, but no such Init exists.
-- [`CPropertiesFile::Read`] never returns for two kinds of file: one whose last line has a value and no newline
-  after it, and one with a line that starts with neither a name nor `=`, such as a comment.  Both were seen in a
-  test.
 - The finders match an extension as the start of the file's: [`CFileUtil::FindFilesWithExtension`] asked for `c`
   finds `one.c` and `two.cpp`, and asked for an empty extension finds every file.  Seen in a test.
 - [`CFileUtil::CollapsePath`] is wrong for a path that climbs above where it starts: `../a` becomes an empty path

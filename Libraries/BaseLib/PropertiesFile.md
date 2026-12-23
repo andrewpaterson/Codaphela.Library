@@ -8,16 +8,10 @@ It is driven in this order: Init with the file's name, which reads nothing; Read
 properties; Get and Set as needed; Write to save them; Kill.  Names are case sensitive, and a name set or read twice
 keeps the last value.
 
-Only the tests use it, and Read is not safe on a file a person wrote.  Its bugs:
-
-- Read never returns for a file whose last line has a value and no newline after it.
-- Read never returns for a file with a line that starts with something that is neither a name nor `=`: a comment, a
-  digit, or what follows a name with a dot in it (`A.b = 1`).  Nothing steps over such a line.
-- A line that ends at its `=` takes the next line as its value: `A=` followed by `B=2` reads as one property, A,
-  with the value `B=2`.  If it is the file's last line the property is dropped.
-- The spaces before a value are dropped and those after it are kept.
-
-There are no comments, no quotes and no escapes: a value can't start with a space or hold a newline.
+A line that is none of these gives no property and is skipped, with nothing logged: a comment, a line that starts with
+a digit, a name with a dot in it (`A.b = 1`).  The spaces before a value are dropped and those after it are kept.
+There are no quotes and no escapes: a value can't start with a space or hold a newline, and a `#` or `//` after an `=`
+is part of the value.  Only the tests use the class.
 
 ### [`CPropertiesFile::mcProperties`]
 
@@ -52,19 +46,26 @@ function doesn't report.
 ### [`CPropertiesFile::Read`]
 
 Reads the file ([`CTextFile::Read`]) and adds its properties to the map, on top of any already there.  It takes
-the carriage returns out of the text, so that every line ends at a newline, then takes the lines one by one with a
-[`CTextParser`]:
+the carriage returns out of the text, so that every line ends at a newline, then takes the lines one by one
+([`CPropertiesFile::ReadLine`]):
 
 - A name, `=` and text: the property, with the text from the first character after the `=` that isn't white space
   up to the end of the line.
 - A name alone: the property, with an empty value.
-- `=` and text with no name: nothing.
-- An empty line: nothing.
+- A name and `=` with nothing after it: the same.
+- Anything else: nothing.
 
-White space between lines and before a name is skipped, which is how a line that ends at its `=` comes to take the
-next line: the newline is white space too.  The class's text lists the files it never returns for.
+The last line needs no newline after it.
 
-- Returns: false only if the file couldn't be read.  It returns true for a file it stopped part of the way through.
+- Returns: false only if the file couldn't be read.
+
+### [`CPropertiesFile::ReadLine`]
+
+Puts the property one line of the file gives in the map, if it gives one.  White space before the name is skipped as
+C++ skips it, comments with it; between the `=` and the value only spaces and tabs are, so a value may start with `//`.
+
+- `szLine`: the line, in the file's text.
+- `uiLength`: its length without the newline.
 
 ### [`CPropertiesFile::Write`]
 
