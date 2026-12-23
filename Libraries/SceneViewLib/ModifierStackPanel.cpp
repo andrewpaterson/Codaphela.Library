@@ -413,8 +413,8 @@ void CModifierStackPanel::ListModifiers(void)
 {
 	Ptr<CMeshEditor>				pEditor;
 	Ptr<CMeshModifier>				pModifier;
-	CArray<CArray<CMeshModifier>>	apFound;
-	Ptr<CArray<CMeshModifier>>		pRow;
+	CArray<CArrayMeshModifier>		apFound;
+	Ptr<CArrayMeshModifier>			pRow;
 	CArrayInt						aiBelow;
 	CArrayInt						aiFound;
 	size							i;
@@ -439,7 +439,7 @@ void CModifierStackPanel::ListModifiers(void)
 	for (j = aiBelow.GetValue(0) - 1; j >= miFixedBelow; j--)
 	{
 		pModifier = pEditor->mcModifiers.GetModifier(j);
-		pRow = OLMalloc<CArray<CMeshModifier>>(Lifetime());
+		pRow = OLMalloc<CArrayMeshModifier>(Lifetime());
 		pRow->Add(pModifier);
 		aiFound.RemoveAll();
 		aiFound.Add(j);
@@ -589,7 +589,7 @@ bool CModifierStackPanel::AddModifier(int32 iListed)
 {
 	Ptr<CMeshModifier>			pModifier;
 	Ptr<CMeshEditor>			pEditor;
-	Ptr<CArray<CMeshModifier>>	pRow;
+	Ptr<CArrayMeshModifier>		pRow;
 	size						i;
 	int							iIndex;
 	bool						bOnTop;
@@ -605,7 +605,7 @@ bool CModifierStackPanel::AddModifier(int32 iListed)
 	}
 
 	bOnTop = (miSelected == NumModifiers() - 1);
-	pRow = OLMalloc<CArray<CMeshModifier>>(Lifetime());
+	pRow = OLMalloc<CArrayMeshModifier>(Lifetime());
 	for (i = 0; i < mapEditors.NumElements(); i++)
 	{
 		if (!mbInstanced && (i > 0))
@@ -699,7 +699,7 @@ bool CModifierStackPanel::RemoveSelected(void)
 //////////////////////////////////////////////////////////////////////////
 bool CModifierStackPanel::MoveSelected(bool bUp)
 {
-	Ptr<CArray<CMeshModifier>>	pRow;
+	Ptr<CArrayMeshModifier>		pRow;
 	size						i;
 	int32						iTo;
 
@@ -998,6 +998,7 @@ void CModifierStackPanel::AddChosen(CComboBox* pcAdd)
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::ListSelected(CListContainer* pcList)
 {
+	//noinspection HelperBypassed: a table list's WantsEnter asks the same of its own list, for another reason.
 	if (pcList->GetSelected() >= 0)
 	{
 		Select(RowOf(pcList->GetSelected()));

@@ -43,6 +43,9 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MODIFIER_STACK_PANEL_BUTTON_SPACER	12		//Pixels between Remove and Up, more than between Up and Down, so that Remove stands apart.
 
 
+typedef CArray<CMeshModifier>	CArrayMeshModifier;
+
+
 //A modifier stack as 3ds Max shows one, beside a view: the modifiers its editors share, a list to add one from and the
 //selected one's parameters in a rollout under them.  From the top: the "Modifier list" combo box, which adds the modifier
 //chosen above the selected one (above the mesh when the mesh is selected); the stack, the last modifier at the top and
@@ -91,7 +94,7 @@ protected:
 	Ptr<CLabel>								mpCounts;
 	Ptr<CComponent>							mpBaseComponent;  //At the top of the base row's rollout, the program's own; NULL for none.
 	CArray<CMeshEditor>						mapEditors;
-	CArray<CArray<CMeshModifier>>			mapModifiers;  //The panel's, in their stacks' order: the first is at the bottom of the list.  Each has every editor's own, in mapEditors' order.
+	CArray<CArrayMeshModifier>				mapModifiers;  //The panel's, in their stacks' order: the first is at the bottom of the list.  Each has every editor's own, in mapEditors' order.
 	bool									mbSameBases;  //The modifiers of each stack's base row are of the same classes.
 	bool									mbInstanced;  //A modifier added is one object in every stack.
 	Ptr<CModifierParameterRows>				mpRows;  //The rollout's parameter fields.
