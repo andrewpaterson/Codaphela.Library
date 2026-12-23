@@ -1075,6 +1075,9 @@
     <None Include="CalcVariable.md" />
     <None Include="CalcVariableDefinition.md" />
     <None Include="CharEncoding.md" />
+    <None Include="Chars.md" />
+    <None Include="CharsHelper.md" />
+    <None Include="CharsImmutable.md" />
     <None Include="ChunkFile.md" />
     <None Include="ChunkFileFile.md" />
     <None Include="ChunkFileFileSystem.md" />
@@ -1114,6 +1117,7 @@
     <None Include="DurableFileController.md" />
     <None Include="DurableSet.md" />
     <None Include="ErrorHandler.md" />
+    <None Include="ExternalString.md" />
     <None Include="FatAbstractFile.md" />
     <None Include="FatClusterCache.md" />
     <None Include="FatCommon.md" />
@@ -1256,6 +1260,7 @@
     <None Include="IntVec4.md" />
     <None Include="Jobs.md" />
     <None Include="Killable.md" />
+    <None Include="Latin1.md" />
     <None Include="LayeredConnection.md" />
     <None Include="LifeCycle.md" />
     <None Include="Line.md" />
@@ -1327,6 +1332,7 @@
     <None Include="NamedIndexedHeader.md" />
     <None Include="NamedIndexes.md" />
     <None Include="NamedIndexesConfig.md" />
+    <None Include="NameMatcher.md" />
     <None Include="NativeThread.md" />
     <None Include="Noise.md" />
     <None Include="NullAllocator.md" />
@@ -1348,6 +1354,7 @@
     <None Include="RecursiveLock.md" />
     <None Include="RedBlackTree.md" />
     <None Include="Refered.md" />
+    <None Include="Regex.md" />
     <None Include="ReuseAllocator.md" />
     <None Include="SafeArrayBlock.md" />
     <None Include="SafeLinkedListBlock.md" />
@@ -1377,6 +1384,7 @@
     <None Include="TextEditing.md" />
     <None Include="TextFile.md" />
     <None Include="TextNavigation.md" />
+    <None Include="TextSearch.md" />
     <None Include="TextUndo.md" />
     <None Include="ThreadMallocator.md" />
     <None Include="Timer.md" />
@@ -1389,7 +1397,12 @@
     <None Include="UInt32Vec2.md" />
     <None Include="UndoLog.md" />
     <None Include="UndoStack.md" />
+    <None Include="Unicode.md" />
+    <None Include="UnicodeReader.md" />
+    <None Include="UnicodeWriter.md" />
     <None Include="UnionFind.md" />
+    <None Include="UTF16.md" />
+    <None Include="UTF8.md" />
     <None Include="ValueIndexedDataConfig.md" />
     <None Include="ValueNamedIndexesConfig.md" />
     <None Include="ValueSequenceConfig.md" />

@@ -25,6 +25,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Unicode.h"
 
 
+//The interface of a reader of encoded text: CUTF8, CUTF16 and CLatin1.
+//Design page: Docs/libraries/baselib/strings.md
 class CUnicodeReader : public CUnicode
 {
 protected:

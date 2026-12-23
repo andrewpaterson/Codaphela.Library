@@ -30,6 +30,7 @@ class CRandom;
 //The strings are counted with size, but together they can pass 64KB (CChars are 20 bytes on the W65C816).
 typedef CArrayLargeTemplate<CChars>	__CArrayChars;
 //A list of strings: an array of CChars, each its own allocation; not a set.
+//Design page: Docs/libraries/baselib/strings.md
 class CArrayChars
 {
 public:

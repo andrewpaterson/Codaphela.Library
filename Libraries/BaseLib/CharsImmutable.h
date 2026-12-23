@@ -28,6 +28,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define MAX_EMBEDDED_CHARS	12
 
 
+//An allocated text: its mallocator, its characters and its length.
 struct SStringAlloc
 {
 	CMallocator*	pcMalloc;
@@ -36,6 +37,7 @@ struct SStringAlloc
 };
 
 
+//A CCharsImmutable's text: held in it when short, allocated when not.
 union UString
 {
 	SStringAlloc	sStringAlloc;
@@ -44,8 +46,8 @@ union UString
 
 
 class CChars;
-//A string that doesn't change once it is made: a short one held in the object (MAX_EMBEDDED_CHARS with its
-//end), a longer one allocated.  For names kept many times over, as a markup tag's.
+//A string set once and not grown, a short one held in the object itself.
+//Design page: Docs/libraries/baselib/strings.md
 class CCharsImmutable
 {
 NAMED_CLASS(CCharsImmutable)

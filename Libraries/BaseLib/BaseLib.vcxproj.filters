@@ -3380,6 +3380,15 @@
     <None Include="CharEncoding.md">
       <Filter>Source\Text\XML</Filter>
     </None>
+    <None Include="Chars.md">
+      <Filter>Source\Data\String</Filter>
+    </None>
+    <None Include="CharsHelper.md">
+      <Filter>Source\Data\String</Filter>
+    </None>
+    <None Include="CharsImmutable.md">
+      <Filter>Source\Data\String</Filter>
+    </None>
     <None Include="ChunkFile.md">
       <Filter>Source\File\Chunk</Filter>
     </None>
@@ -3490,6 +3499,9 @@
     </None>
     <None Include="ErrorHandler.md">
       <Filter>Source\Error</Filter>
+    </None>
+    <None Include="ExternalString.md">
+      <Filter>Source\Data\String</Filter>
     </None>
     <None Include="FatAbstractFile.md">
       <Filter>Source\FileSystem\Fat32</Filter>
@@ -3854,6 +3866,9 @@
     <None Include="Killable.md">
       <Filter>Source\Constructor</Filter>
     </None>
+    <None Include="Latin1.md">
+      <Filter>Source\Text\Encoding</Filter>
+    </None>
     <None Include="LayeredConnection.md">
       <Filter>Source\Database\Codabase</Filter>
     </None>
@@ -3995,6 +4010,9 @@
     <None Include="NamedIndexesConfig.md">
       <Filter>Source\File\Indexed\Named\Config</Filter>
     </None>
+    <None Include="NameMatcher.md">
+      <Filter>Source\Text</Filter>
+    </None>
     <None Include="NativeThread.md">
       <Filter>Source\Thread</Filter>
     </None>
@@ -4054,6 +4072,9 @@
     </None>
     <None Include="Refered.md">
       <Filter>Source\Constructor</Filter>
+    </None>
+    <None Include="Regex.md">
+      <Filter>Source\Text</Filter>
     </None>
     <None Include="ReuseAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
@@ -4127,6 +4148,9 @@
     <None Include="TextNavigation.md">
       <Filter>Source\Text\Editor</Filter>
     </None>
+    <None Include="TextSearch.md">
+      <Filter>Source\Text</Filter>
+    </None>
     <None Include="TextUndo.md">
       <Filter>Source\Text\Editor</Filter>
     </None>
@@ -4160,8 +4184,23 @@
     <None Include="UndoStack.md">
       <Filter>Source\Undo</Filter>
     </None>
+    <None Include="Unicode.md">
+      <Filter>Source\Text\Encoding</Filter>
+    </None>
+    <None Include="UnicodeReader.md">
+      <Filter>Source\Text\Encoding</Filter>
+    </None>
+    <None Include="UnicodeWriter.md">
+      <Filter>Source\Text\Encoding</Filter>
+    </None>
     <None Include="UnionFind.md">
       <Filter>Source\Data\Set</Filter>
+    </None>
+    <None Include="UTF16.md">
+      <Filter>Source\Text\Encoding</Filter>
+    </None>
+    <None Include="UTF8.md">
+      <Filter>Source\Text\Encoding</Filter>
     </None>
     <None Include="ValueIndexedDataConfig.md">
       <Filter>Source\File\Indexed\Config</Filter>

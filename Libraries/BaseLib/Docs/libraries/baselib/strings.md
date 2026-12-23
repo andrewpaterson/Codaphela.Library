@@ -645,6 +645,9 @@ In the strings:
   gone round, `0x0f` came back as `0f54321`.  The signed form given a negative number crashed.
 - [`CCharsImmutable::StartsWith`] says yes to a text longer than the string that starts with all of it: `abc`
   starts with `abcd`.  [`CChars`]'s doesn't.
+- [`CCharsImmutable::InitLength`] allocates a text of fewer than 12 characters, which the other Inits hold in the
+  object, and [`CCharsImmutable::WriteString`] and [`CCharsImmutable::ReadString`] then don't agree about it: the
+  one writes a mallocator and the other, going by the length, doesn't expect it.  This is read from the code.
 - A string copied from one that borrows part of a text has no zero at its end: the copy of `Wor` printed `Worl`.
 - [`CArrayChars::Split`], the one that takes a C string, splits a copy of the text and frees the copy.  Into a
   faked array that leaves every part pointing at freed memory.

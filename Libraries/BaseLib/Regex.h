@@ -59,6 +59,7 @@ enum ERegexOp
 };
 
 
+//One instruction of the program a pattern compiles to.
 struct SRegexInstruction
 {
 	uint8	uiOp;	//ERegexOp.
@@ -86,6 +87,7 @@ enum ERegexFrame
 };
 
 
+//An entry of the matcher's stack: a way to try, or a value to put back.
 struct SRegexFrame
 {
 	uint16	uiType;
@@ -94,8 +96,7 @@ struct SRegexFrame
 };
 
 
-//Where a pattern matched: all of it, and each group (group 0 is all of it).  A group that took no part starts and
-//ends at REGEX_NO_POSITION.
+//Where a pattern matched: all of it, and each of its groups.
 struct SRegexMatch
 {
 	size	uiStart;
@@ -111,36 +112,8 @@ typedef CArrayTemplate<SRegexFrame>			CArrayRegexFrames;
 typedef CArrayTemplate<size>				CArrayRegexMarks;
 
 
-//A regular expression, as IntelliJ IDEA's find takes them (Java's, which is ECMAScript's for what is here), compiled
-//once (Compile) and then matched against any text (MatchAt, Find).  The pattern is parsed with a CTextParser.
-//
-//  x          the character x; \ before a character that means something here (\. \* \( \[ \\ ...) is that character
-//  .          any character but a line's end
-//  [abc] [a-z0-9_] [^abc]    one of a set of characters, a range of them, or one that isn't
-//  \d \w \s    a digit, a word character (a letter, digit or underscore), white space; \D \W \S one that isn't;
-//             all of them in a set too
-//  \t \n \r \f \v \0 \xHH    a tab, a line feed, ..., the character with a hexadecimal code
-//  ^ $        the start and the end of a line (or of the text)
-//  \b \B      at a word's start or end, and not at one
-//  (x)        a group, remembered: \1 to \9 match what the group matched again, and a replacement's $1 to $9 are it
-//  (?:x)      a group that isn't remembered
-//  x|y        x or y
-//  x* x+ x?   none or more, one or more, none or one: as many as it can; with ? after (x*? x+? x??) as few
-//  x{n} x{n,} x{n,m}    n of them, n or more, n to m; with ? after as few.  A { that doesn't start one of these is
-//             a {, so C++ can be searched for without escaping every brace
-//
-//Matching can ignore the case of letters.  It works a byte at a time, so a character outside ASCII is the bytes it is
-//written with.
-//
-//The matcher backtracks: where the pattern can go on two ways (x*, x|y) it takes the first and remembers the second
-//on a stack of its own, not the machine's, so a long text doesn't overflow one (the W65C816's is small).  A loop
-//whose turn matches nothing ends rather than turn for ever ((a*)*).  A pattern that backtracks without end on a text
-//((a+)+b on a run of a) is given up on after a number of steps in proportion to the text, as is one that has more
-//ways kept than its stack is let hold (REGEX_MAX_STACK; with a 16 bit size, as the W65C816's, a few thousand, so a
-//.* over a line longer than that): Find and MatchAt return false and GaveUp says so.
-//
-//A replacement (AppendReplacement) is text with $0 to $9 for the groups; \$ and \\ are those characters, \n a line
-//feed and \t a tab.
+//A regular expression, compiled once and then matched against any text.
+//Design page: Docs/libraries/baselib/strings.md
 class CRegex
 {
 protected:

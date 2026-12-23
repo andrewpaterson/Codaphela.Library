@@ -26,8 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "UnicodeReader.h"
 
 
-//Reads Latin-1 (ISO 8859-1) text, as X11's STRING is, so a CUnicodeWriter can write it as UTF8 or UTF16.  Every byte
-//is a character, the code point of the same value, so Latin-1 text is never invalid.
+//Reads Latin-1 (ISO 8859-1) text, every byte a code point.
 class CLatin1 : public CUnicodeReader
 {
 protected:

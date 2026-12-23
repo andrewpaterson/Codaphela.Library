@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "UnicodeReader.h"
 
 
+//Reads UTF-8 text, a code point or a joined character at a time.
 //Facility: Text
 class CUTF8 : public CUnicodeReader
 {

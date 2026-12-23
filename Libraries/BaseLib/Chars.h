@@ -33,9 +33,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 class CExternalString;
 class CArrayChars;
-//CChars (a string counted in size, its characters a CArrayChar) and CLargeChars (counted in lsize, a CArrayLargeChar)
-//are this, written once: STRING is the class deriving from it, whose functions take and return it, and TEXT the array
-//it keeps its characters in.
+//A string that grows, written once for CChars and CLargeChars.
+//Design page: Docs/libraries/baselib/strings.md
 template<class STRING, class TEXT>
 class CCharsBase
 {
@@ -226,7 +225,7 @@ protected:
 };
 
 
-//The names the strings are known by.  A large string also appends a natural one.
+//A string that grows, its characters counted in a size.
 //Facility: Text
 class CChars : public CCharsBase<CChars, CArrayChar>
 {
@@ -234,6 +233,7 @@ NAMED_CLASS(CChars)
 };
 
 
+//A string that grows, its characters counted in an lsize.
 class CLargeChars : public CCharsBase<CLargeChars, CArrayLargeChar>
 {
 NAMED_CLASS(CLargeChars)

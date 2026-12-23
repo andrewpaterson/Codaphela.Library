@@ -39,7 +39,7 @@ struct SNameMatchRange
 };
 
 
-//How well a name matched: higher is better.  The ranges are in the name, or in a path's file name.
+//How well a name matched a pattern, and the runs of it to highlight.
 struct SNameMatch
 {
 	int32				iScore;
@@ -48,19 +48,8 @@ struct SNameMatch
 };
 
 
-//Matches names against what is typed to find them, like IntelliJ IDEA's Go to Class and Go to File: the pattern's
-//characters are found in the name in order, ignoring case, each either straight after the one before or at the start
-//of a word of the name ("CTA" and "TeArea" find CTextArea, "tarea" finds TextArea).  The first must start a word.
-//Words start at the name's start, at an upper case letter after a lower case one or a digit, at the last upper case
-//letter of a run of them followed by a lower case one (the P of HTMLParser), at a digit after a letter, and at a
-//letter or digit after anything else (an underscore, a dot).  A '*' or a space in the pattern lets the next character
-//be anywhere further on.
-//
-//A path matches (MatchPath) when the pattern's last piece, after its last '/', matches the file name and each piece
-//before it matches one of the path's folders, in order ("wl/tf" finds WindowLib/TextField.h).
-//
-//The score puts exact names first, then names it is the start of, then fewer, longer runs nearer the start and in the
-//same case, then shorter names.
+//Matches names against a few typed letters, and scores the matches.
+//Design page: Docs/libraries/baselib/strings.md
 //Facility: Text
 class CNameMatcher
 {

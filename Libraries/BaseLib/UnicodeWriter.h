@@ -29,6 +29,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 class CUnicodeReader;
+//Writes what a CUnicodeReader reads as UTF-8, UTF-16 or Latin-1.
+//Design page: Docs/libraries/baselib/strings.md
 class CUnicodeWriter
 {
 private:

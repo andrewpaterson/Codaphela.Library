@@ -56,6 +56,7 @@ enum EUnicodeEncoding
 };
 
 
+//The Unicode values and conversions the readers and the writer share.
 class CUnicode : public CKillable
 {
 protected:

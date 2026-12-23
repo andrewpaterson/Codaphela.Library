@@ -29,17 +29,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define TEXT_SEARCH_NOT_FOUND	MAX_SIZE
 
 
-//Finds a piece of text in a longer one, as an editor's Find does: every place it is, whatever the case of its letters
-//unless the case must match, and with whole words only the places where it isn't part of a longer word (the character
-//before it and the one after it aren't letters, digits or underscores, unless its own first or last isn't either).
-//The text searched needn't end with a zero and may have zeros in it.  An empty pattern is never found.
-//
-//The pattern can be a regular expression instead (CRegex): then what is found is as long as what it matched
-//(GetFoundLength, after each Find), never nothing, and with whole words only where what it matched isn't part of a
-//longer word.  One that isn't a regular expression finds nothing: IsValid and GetError say so.
-//
-//What a find is to be replaced with (AppendReplacement, for what Find last found) is the replacement as it is, or for
-//a regular expression with its $1 for a group and its \n and \t (CRegex::AppendReplacement).
+//Finds a piece of text or a regular expression in a longer text.
+//Design page: Docs/libraries/baselib/strings.md
 //Facility: Text
 class CTextSearch
 {
