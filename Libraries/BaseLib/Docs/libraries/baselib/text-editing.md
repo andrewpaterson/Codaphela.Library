@@ -584,6 +584,23 @@ against a real clock, and an edit of a text with characters of several bytes thr
   ends are then mixed.  Seen in a test.  The IDE puts the carriage returns back as it saves a file that had them.
 - [`CTextDocument::GetLineEnd`] and [`CTextNavigation::FindLineEnd`] differ on such a line: the document's is the
   line feed, after the carriage return, and the navigation's is before it.  Seen in a test.
+- [`CTextNavigation::PreviousPosition`] and [`CTextNavigation::CountColumns`] never return for a position past
+  the text's end.  Seen in a test.  The editing keeps its positions inside the text, so only a caller of the
+  navigation's own meets it.
+- A row of a box selection counts as reaching the box only if a gap between two of its characters is at exactly
+  the box's left x.  With characters of different widths a row long enough can have none there, and a Backspace
+  or Delete in a box of no width then passes that row by.  Seen in a test.
+- [`CUndoLog::Undone`] and [`CUndoLog::Redone`] find a step by both its ids, so an undo over several states at
+  once ([`CTextEditing::UndoTo`]) marks no step.  The IDE undoes a state at a time and doesn't meet it.  Seen in a
+  test.
+- A string that [`CUndoStack::Get`] returned, given to [`CUndoStack::Push`] while the current state isn't the
+  newest, pushes the current state again: Push makes the current state first, into the same string.  Seen in a
+  test.
+- An undo to a state whose text is the same as the text now, as a replace of `a` with `a` leaves, tells the view
+  [`TUC_Undone`] and doesn't count a change or say the text was edited.  Seen in a test.
+- An unpaired quote earlier on a line ends [`CTextNavigation::FindQuotesAround`]'s search: nothing after the
+  apostrophe of `don't` is found.  [`CTextNavigation::FindOccurrences`] can return a place that overlaps the range
+  asked about: for the middle two letters of `aaaa` it gave the first two and the last two.  Seen in a test.
 - Brackets and quotes are read without a language.  The `(` of `f(")", x)` was paired with the `)` in the string.
   Seen in a test.  Quotes are paired a line at a time, so a string over several lines isn't found.
 - Every byte that isn't ASCII is a letter, so a dash or a quotation mark that isn't ASCII is part of the word
