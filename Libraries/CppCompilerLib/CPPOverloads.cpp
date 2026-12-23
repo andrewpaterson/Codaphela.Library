@@ -2558,7 +2558,6 @@ int CCPPOverloads::ListRank(SCPP65Type* psParameter, CCPPSyntax* pcList)
 //////////////////////////////////////////////////////////////////////////
 int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgument, CCPPSyntax* pcArgument, bool bUserDefined)
 {
-	int64			lliValue;
 	bool			bReference;
 	bool			bRvalue;
 	bool			bTemporary;
@@ -2702,8 +2701,9 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 		}
 		return CPPCR_None;
 	}
-	if ((psParameter->IsPointer() || psParameter->IsMemberPointer()) && psArgument->IsInteger() && pcArgument && mpcUnit->GetFolder()->Constant(pcArgument, &lliValue) && (lliValue == 0))
+	if ((psParameter->IsPointer() || psParameter->IsMemberPointer()) && psArgument->IsInteger() && pcArgument && mpcUnit->GetTypeChecker()->IsNullPointerConstant(pcArgument))
 	{
+		//The literal 0, not all that is zero: an enumerator or a const int isn't one.  [conv.ptr] 1
 		return CPPCR_Conversion;
 	}
 	if ((psParameter->eKind == CPP65TK_Bool) && (psArgument->IsPointer() || psArgument->IsMemberPointer()))

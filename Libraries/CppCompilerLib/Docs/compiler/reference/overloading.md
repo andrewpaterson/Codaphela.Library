@@ -586,7 +586,9 @@ the sequence that converts the argument to the referred type (p2).
 
 <!-- tests OverRankPromotionsAndConversions OverRankConversionsAmbiguousRefused
 OverRankExactMatchCategory TestCPP65GeneratorOverloadRanking NullPointerArgument
-NullPointerOverload -->
+NullPointerOverload
+OverRankZeroEnumerator OverRankZeroConstant OverRankZeroMember OverRankZeroToClass
+OverRankZeroLiteralAmbiguousRefused -->
 
 Each standard conversion has a rank ([over.ics.scs] p3): the lvalue to rvalue, array to pointer,
 function to pointer and qualification conversions are *Exact Match*; the integral and floating
@@ -614,6 +616,13 @@ and `S*` `#!case NullPointerArgument`.  With `f(int*)` and `f(int)`, `f(nullptr)
 `nullptr` not converting to `int`, and `f(0)` calls `f(int)`, an exact match
 `#!case NullPointerOverload`.  A `std::nullptr_t` doesn't convert to `bool` in an argument, so
 `f(bool)` doesn't take it.
+
+Only the literal 0 is a null pointer constant ([conv.ptr] p1).  So with `F(const char*)` and
+`F(long)`, `F(A)` calls `F(long)` for an enumerator `A` that is 0 `#!case OverRankZeroEnumerator`,
+and so do a `const int` of 0, `1 - 1` and `false` `#!case OverRankZeroConstant`, a member function's
+overloads being chosen in the same way `#!case OverRankZeroMember`; `F(0)` is ambiguous
+`#!case OverRankZeroLiteralAmbiguousRefused`.  A class whose constructor takes a pointer takes `0`
+and not `A` `#!case OverRankZeroToClass`.
 
 ### Ranking within a rank
 
