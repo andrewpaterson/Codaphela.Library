@@ -108,6 +108,9 @@ A. Security: memory overrun by a file, a name or a path
   the larger ran into the next block or its header [test].  One that isn't a power of two could put a block outside
   its memory, and one of 0 divided by zero [test].  Such an alignment is refused, and lists are looked up by their
   elements' size with the header.
+- A13 New: a map or set read from a file takes and clears memory for as many elements as the file's count says before
+  it reads one, so a damaged file of a few bytes can take gigabytes [test].  Fix: take the memory as the elements are
+  read.
 
 B. Parsers
 ----------

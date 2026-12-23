@@ -23,6 +23,11 @@
 #include "BaseLib/TreeBlock.h"
 #include "BaseLib/TreeTemplate.h"
 #include "TestLib/Assert.h"
+#ifdef LINUX_GNU
+#include <stdio.h>
+#include <sys/resource.h>
+#include <unistd.h>
+#endif // LINUX_GNU
 
 
 #if defined(__SANITIZE_ADDRESS__)
@@ -782,11 +787,49 @@ void TestDamagedMallocators(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A damaged count can ask for gigabytes, which a map's or a set's reader clears before it finds the file too short.
+// The memory the program may take is limited to DAMAGED_MEMORY more than it has: past that malloc gives NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+#if defined(LINUX_GNU) && !defined(__SANITIZE_ADDRESS__)
+#define DAMAGED_MEMORY		((rlim_t)256 * 1024 * 1024)
+
+static void DamagedMemoryLimit(struct rlimit* psOld)
+{
+	FILE*			pfStatM;
+	unsigned long	uiPages;
+	struct rlimit	sLimit;
+
+	getrlimit(RLIMIT_AS, psOld);
+	pfStatM = fopen("/proc/self/statm", "r");
+	if (!pfStatM)
+	{
+		return;
+	}
+	if (fscanf(pfStatM, "%lu", &uiPages) == 1)
+	{
+		sLimit = *psOld;
+		sLimit.rlim_cur = (rlim_t)uiPages * (rlim_t)sysconf(_SC_PAGESIZE) + DAMAGED_MEMORY;
+		if (sLimit.rlim_cur < psOld->rlim_cur)
+		{
+			setrlimit(RLIMIT_AS, &sLimit);
+		}
+	}
+	fclose(pfStatM);
+}
+#endif // LINUX_GNU
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDamagedFiles(void)
 {
-	lsize	uiMaxDebugAllocatorSize;
+	lsize			uiMaxDebugAllocatorSize;
+#ifdef DAMAGED_MEMORY
+	struct rlimit	sOldLimit;
+#endif // DAMAGED_MEMORY
 
 	BeginTests();
 	MemoryInit();
@@ -794,6 +837,9 @@ void TestDamagedFiles(void)
 	//A damaged count can ask for any amount of memory, which a Debug build would break on.
 	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
 	InitAllocatorDebug(MAX_LSIZE);
+#ifdef DAMAGED_MEMORY
+	DamagedMemoryLimit(&sOldLimit);
+#endif // DAMAGED_MEMORY
 
 	TestDamagedArrayBit();
 	TestDamagedArray();
@@ -807,6 +853,9 @@ void TestDamagedFiles(void)
 	TestDamagedStrings();
 	TestDamagedMallocators();
 
+#ifdef DAMAGED_MEMORY
+	setrlimit(RLIMIT_AS, &sOldLimit);
+#endif // DAMAGED_MEMORY
 	InitAllocatorDebug(uiMaxDebugAllocatorSize);
 	MemoryKill();
 	TestStatistics();
