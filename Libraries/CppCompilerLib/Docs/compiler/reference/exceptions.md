@@ -363,7 +363,8 @@ an array or a function, which C++14 takes as a pointer ([except.handle] p2), isn
 CatchSecondBase CatchPointerToBase CatchPointerToSecondBase CatchVoidPointer CatchConstPointer
 PointerKeepsConst NoArithmeticConversion CatchNullPointer HandlerConstIgnored EnumIsNotInt
 PrivateBaseNotCaught AmbiguousBaseNotCaught VirtualBaseCaught CatchReferenceToPointer
-PointerIsNotReferenceToClass TestCPPExceptionsNullAndZeroHandlers PointerReferenceHandlerExact -->
+PointerIsNotReferenceToClass TestCPPExceptionsNullAndZeroHandlers PointerReferenceHandlerExact
+CatchNullMemberFunction CatchNullMemberFunctionReference -->
 
 A `try`'s handlers are tried in the order they are written, and the first that matches is
 entered, even when a later one matches better: a handler of `B&` before one of `D&` takes a `D`
@@ -386,9 +387,9 @@ matches an exception object of type `E` when ([except.handle] p3):
   doesn't match `#!case PointerKeepsConst`;
 - the handler is `T` or `const T&`, `T` is a pointer or a pointer to a member and `E` is
   `std::nullptr_t`: `throw nullptr` is caught as a null `int*` `#!case CatchNullPointer`, and as a
-  null `int S::*` `#!case TestCPPExceptionsNullAndZeroHandlers`.  A handler of a pointer to a
-  member function takes it too, but its parameter isn't null, which is wrong
-  ([Where the compiler differs](#where-the-compiler-differs)).
+  null `int S::*` `#!case TestCPPExceptionsNullAndZeroHandlers`, a null pointer to a member function
+  `#!case CatchNullMemberFunction` or a `const` reference to one
+  `#!case CatchNullMemberFunctionReference`.
 
 So a handler of a reference to a pointer that isn't `const`, `catch (B*& r)` or
 `catch (const int*& r)`, takes only a `B*` or a `const int*`: not a `D*`, an `int*` or `nullptr`,
@@ -754,10 +755,6 @@ The compiler accepts these, which C++14 refuses:
 
 It differs in what these do:
 
-- A handler of a pointer to a member function takes a thrown `nullptr`, but its parameter isn't a
-  null pointer: `p == 0` is false in `catch (int (S::*p)())` ([except.handle] p3).  A handler of a
-  pointer to a data member is given a null one
-  ([Which handler is chosen](#which-handler-is-chosen)).
 - A pack expansion in a `throw(...)` list, `throw(T...)`, is dropped: the function allows nothing,
   so `noexcept` of a call of it is true and an exception from it calls [`std::unexpected`]
   ([except.spec] p17).

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B73, B75-B77, B79, B84-B91, B94-B96, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B74, B78, B80-B83, B92, B93, B97 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B74, B78, B80-B83, B92, B93, B97, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B73, B75-B77, B79, B80, B84-B91, B94-B96, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B74, B78, B81-B83, B92, B93, B97 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B74, B78, B81-B83, B92, B93, B97, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1879,11 +1879,12 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            checker once, after the last item.
       Built: CCPP65IRFrontEnd::PlacementArgument works a reference's argument out once, to where the object is, and both
       functions are given it.
-  80. Not built (added 2026-12-23, on the reference pages already): wrong code.  A handler of a pointer to a member
-      function takes a thrown nullptr, but its parameter isn't null ([except.handle] p3).
+  80. Built 2026-12-23 (added 2026-12-23, on the reference pages already): wrong code.  A handler of a pointer to a
+      member function takes a thrown nullptr, but its parameter isn't null ([except.handle] p3).
         a. Cases: p == 0 and !p in the handler; a pointer to a data member, right already.
         b. exceptions.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
            last item.
+      Built: Libc65's Match gives the handler a null pointer of a pointer to a member function's size.
   81. Not built (added 2026-12-23, on the reference pages already): wrong code.  A pack expansion in a throw(...)
       list, throw(T...), is dropped, so the function allows nothing ([except.spec] p17).
         a. Cases: a pack of none, one and several; noexcept of a call; an exception allowed and one not.
