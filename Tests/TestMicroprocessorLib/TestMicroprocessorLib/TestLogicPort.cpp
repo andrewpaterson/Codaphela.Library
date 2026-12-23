@@ -881,6 +881,49 @@ void TestLogicPortIdealSignals(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Driven back up a tick into its fall, an output has less than a tick's
+// slew to do.  It is still driven back up, rather than left to fall.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogicPortShortSlew(void)
+{
+	CTestLogicCircuit			cTest;
+	CFixedVoltageConfiguration	cFastRise;
+	CTestBuffer*				pcDriver;
+	CLogicPort*					pcDriverOut;
+	CTrace*						pcA;
+	int64						iT;
+
+	cTest.Init();
+	cFastRise.Init(4.0f, 1.0f, 3.0f, 0.0f, 4.0f, 1024, 512);
+	pcDriver = cTest.AddBuffer("D", &cFastRise);
+	cTest.mpSimulation->SimulationStarted();
+	pcDriverOut = pcDriver->GetBufferPins()->mpcOut;
+	pcA = cTest.mpcCircuit->AddTrace();
+	pcDriverOut->Connect(pcA);
+	pcDriverOut->Write(cTest.mpcTimeline, true);
+	cTest.mpcTimeline->Run();
+	iT = cTest.mpcTimeline->GetTime();
+	AssertFloat(4.0f, pcA->GetVoltage(iT), 3);
+
+	//Falls after a hold of 512 and rises after one of 384, the average of the two as it's still high.
+	pcDriverOut->Write(cTest.mpcTimeline, false);
+	AssertFalse(cTest.mpcTimeline->RunToTime(512 + 1 - 384));
+	pcDriverOut->Write(cTest.mpcTimeline, true);
+	AssertTrue(cTest.mpcTimeline->RunToTime(384));
+	AssertLong(iT + 512 + 1, cTest.mpcTimeline->GetTime());
+	AssertLong(1, pcDriverOut->GetOutput()->GetSlewTime());
+	cTest.mpcTimeline->Run();
+	AssertTrue(pcDriverOut->GetOutput()->IsDrive());
+	AssertFloat(4.0f, pcA->GetVoltage(cTest.mpcTimeline->GetTime()), 3);
+
+	cTest.Kill();
+	cFastRise.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLogicPort(void)
@@ -895,6 +938,7 @@ void TestLogicPort(void)
 	TestLogicPortImpedanceSeen();
 	TestLogicPortDriversOverlap();
 	TestLogicPortSlewInterrupted();
+	TestLogicPortShortSlew();
 	TestLogicPortNoPower();
 	TestLogicPortTraceConnected();
 	TestLogicPortDisconnect();

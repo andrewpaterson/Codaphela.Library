@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/Logger.h"
 #include "Voltage.h"
@@ -177,37 +178,29 @@ CDriveEvent* CSlewEvent::Update(CTimeline* pcTimeline)
 //////////////////////////////////////////////////////////////////////////
 //
 // The time to slew from the start to the end voltage at the family's
-// rate, truncated; 1 when they are the same and MAX_INT64 with no power.
+// rate, truncated but at least 1, as an output turned back just after it
+// started to change has less than that to go; MAX_INT64 with no power.
 //
 //////////////////////////////////////////////////////////////////////////
 int64 CSlewEvent::CalculateSlewTime(CVoltageConfigurationSource* pcVoltageConfiguration, float32 fVcc)
 {
 	float32	fVoltageDiff;
 	float32	fVoltsPerTime;
+	int64	iSlewTime;
 
 	fVoltageDiff = mfEndVoltage - mfStartVoltage;
-	if (fVoltageDiff > 0)
-	{
-		fVoltsPerTime = pcVoltageConfiguration->GetVoltsPerTimeLowToHigh(fVcc);
-		if (!IsInfinite(fVoltsPerTime))
-		{
-			return (int64)(fVoltageDiff / fVoltsPerTime);
-		}
-		return MAX_INT64;
-	}
-	else if (fVoltageDiff < 0)
-	{
-		fVoltsPerTime = pcVoltageConfiguration->GetVoltsPerTimeHighToLow(fVcc);
-		if (!IsInfinite(fVoltsPerTime))
-		{
-			return -(int64)(fVoltageDiff / fVoltsPerTime);
-		}
-		return MAX_INT64;
-	}
-	else
+	if (fVoltageDiff == 0)
 	{
 		return 1;
 	}
+
+	fVoltsPerTime = (fVoltageDiff > 0) ? pcVoltageConfiguration->GetVoltsPerTimeLowToHigh(fVcc) : pcVoltageConfiguration->GetVoltsPerTimeHighToLow(fVcc);
+	if (IsInfinite(fVoltsPerTime))
+	{
+		return MAX_INT64;
+	}
+	iSlewTime = (int64)(fabsf(fVoltageDiff) / fVoltsPerTime);
+	return (iSlewTime > 0) ? iSlewTime : 1;
 }
 
 
