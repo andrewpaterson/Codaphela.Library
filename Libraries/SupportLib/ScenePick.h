@@ -91,13 +91,13 @@ protected:
 
 //A mesh made elsewhere than by its editor, ready to be picked: the mesh, the tree over its faces and its bounds, all in its own
 //space.  Making one builds the tree, so it's made where the mesh is, on a worker thread if that's where (the main object system
-//then adopts it, as it does the mesh), and is given to CScenePick::SetMade for one editor.  The mesh isn't changed afterwards.
+//then adopts it, as it does the mesh), and is given to CScenePick::SetMade for each editor it's the output of: one that's a copy of
+//another has the same.  The mesh isn't changed afterwards.
 class CScenePickMade : public CObject
 {
 CONSTRUCTABLE(CScenePickMade);
 DESTRUCTABLE(CScenePickMade);
 public:
-	Ptr<CMeshEditor>	mpEditor;  //Set by CScenePick::SetMade.
 	Ptr<CMesh>			mpMesh;
 	CMeshFaceTree		mcTree;
 	SFloat32Bounds		msBounds;
@@ -108,7 +108,7 @@ public:
 };
 
 
-//CScenePick's CScenePickMades, by the editor each was given for: it holds the editor, so its address isn't reused while it's a key.
+//CScenePick's CScenePickMades, by the editor each was given for, which CScenePick holds, so its address isn't reused while it's a key.
 typedef CHashMapPrimitiveTemplate<CMeshEditor*, CScenePickMade*>	CHashMapScenePickMades;
 
 
@@ -142,8 +142,9 @@ DESTRUCTABLE(CScenePick);
 protected:
 	Ptr<CScene>				mpScene;
 	CArray<CScenePickMesh>	mapMeshes;
-	CArray<CScenePickMade>	mapMade;
-	CHashMapScenePickMades	mcByEditor;  //mapMade's.
+	CArray<CMeshEditor>		mapEditors;  //Those given a mesh made elsewhere,
+	CArray<CScenePickMade>	mapMade;  //and what each was given: at the same index.
+	CHashMapScenePickMades	mcByEditor;  //The same.
 
 public:
 	void	Init(Ptr<CScene> pScene);

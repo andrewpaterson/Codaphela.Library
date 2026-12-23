@@ -318,7 +318,6 @@ void CScenePickMade::Init(Ptr<CMesh> pMesh)
 {
 	PreInit();
 
-	mpEditor = NULL;
 	mpMesh = pMesh;
 	mcTree.Init();
 	msBounds.Init();
@@ -339,7 +338,6 @@ void CScenePickMade::Init(Ptr<CMesh> pMesh)
 void CScenePickMade::Class(void)
 {
 	Transient();  //Made with its mesh, each run: never saved.
-	M_Pointer(mpEditor);
 	M_Pointer(mpMesh);
 	U_Unknown(CMeshFaceTree, mcTree);
 	U_Data(SFloat32Bounds, msBounds);
@@ -366,6 +364,7 @@ void CScenePick::Init(Ptr<CScene> pScene)
 
 	mpScene = pScene;
 	mapMeshes.Init();
+	mapEditors.Init();
 	mapMade.Init();
 	mcByEditor.Init();
 
@@ -382,6 +381,7 @@ void CScenePick::Class(void)
 	Transient();  //Made again from the scene when it is next asked: never saved.
 	M_Pointer(mpScene);
 	M_Embedded(mapMeshes);
+	M_Embedded(mapEditors);
 	M_Embedded(mapMade);
 	U_Unknown(CHashMapScenePickMades, mcByEditor);
 }
@@ -400,25 +400,30 @@ void CScenePick::Free(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // pEditor's instances are picked by pMade, and it isn't asked for its
-// output, until this is called again: NULL for it to be asked.  pMade is
-// for one editor.
+// output, until this is called again: NULL for it to be asked.
 //
 //////////////////////////////////////////////////////////////////////////
 void CScenePick::SetMade(Ptr<CMeshEditor> pEditor, Ptr<CScenePickMade> pMade)
 {
 	CScenePickMade*		pcMade;
-	CScenePickMade**	ppcMade;
+	size				i;
 
-	ppcMade = mcByEditor.Get(&pEditor);
-	if (ppcMade != NULL)
+	if (mcByEditor.Get(&pEditor) != NULL)
 	{
-		pcMade = *ppcMade;
 		mcByEditor.Remove(&pEditor);
-		mapMade.Remove(Ptr<CScenePickMade>(pcMade));
+		for (i = 0; i < mapEditors.NumElements(); i++)
+		{
+			if (mapEditors.Get(i) == pEditor)
+			{
+				mapEditors.RemoveAt(i);
+				mapMade.RemoveAt(i);
+				break;
+			}
+		}
 	}
 	if (pMade.IsNotNull())
 	{
-		pMade->mpEditor = pEditor;
+		mapEditors.Add(pEditor);
 		mapMade.Add(pMade);
 		pcMade = &pMade;
 		mcByEditor.Put(&pEditor, &pcMade);

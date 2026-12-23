@@ -787,6 +787,7 @@ An editor whose meshes are made elsewhere, on a worker's thread say, isn't asked
 to make again.  Whoever makes the mesh makes a [`CScenePickMade`] of it there, the tree and the bounds, and gives it
 to [`CScenePick::SetMade`] (or [`CSceneCanvasDraw::SetMade`]) beside giving the renderer the mesh cooked.  Every rigid
 instance of the editor is then picked with that one tree, whatever the editor's counters say, until another is given.
+The same one may be given for several editors whose meshes are the same, as a copied object's is.
 The scene's bounds, which Zoom Extents and the walking speed are found from, come from it as well.
 
 [`CSceneCanvasDraw::PickAt`] gives the face and the point in the world too, when asked for them ([`SScenePickHit`]).

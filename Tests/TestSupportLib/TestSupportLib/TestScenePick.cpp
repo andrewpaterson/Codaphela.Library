@@ -268,6 +268,62 @@ void TestScenePickSetMade(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One mesh made elsewhere, given for two editors: each is picked by it, and
+// one that lets it go, or is given another, leaves the other its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestScenePickSetMadeShared(void)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CMeshEditor>	apEditors[2];
+	Ptr<CInstance>		apInstances[2];
+	Ptr<CMeshEditor>	pLarge;
+	Ptr<CScenePick>		pPick;
+	Ptr<CScenePickMade>	pMade;
+	SScenePickHit		sHit;
+	SFloat4x4			sMatrix;
+	int32				i;
+
+	pScene = OPMalloc<CScene>();
+	for (i = 0; i < 2; i++)
+	{
+		apEditors[i] = TestScenePickSquare();
+		sMatrix.Init();
+		sMatrix.pos.Init(0, 0, (i == 0) ? 2.0f : -8.0f, 1.0f);
+		apInstances[i] = TestScenePickPlace(pScene, apEditors[i], &sMatrix);
+	}
+	pScene->UpdateConnections();
+	pLarge = TestScenePickSquare();
+	pLarge->AddCorner(0, 0, 5);
+	pLarge->AddCorner(1, 0, 5);
+	pLarge->AddCorner(0, 1, 5);
+	pLarge->AddFace(4, 5, 6);
+
+	pPick = OTMalloc<CScenePick>(pScene);
+	pMade = OTMalloc<CScenePickMade>(pLarge->GetOutput());
+	pPick->SetMade(apEditors[0], pMade);
+	pPick->SetMade(apEditors[1], pMade);
+	pMade = NULL;
+	AssertTrue(TestScenePickRay(pPick, 10, -1, 100, &sHit));
+	AssertPointer(&apInstances[0], sHit.pcInstance);
+	AssertFloat3(SFloat32Vec3(0.2f, 0.3f, 7.0f), &sHit.sPoint, 5);
+	AssertTrue(TestScenePickRay(pPick, 1, -1, 100, &sHit));
+	AssertPointer(&apInstances[1], sHit.pcInstance);
+	AssertFloat3(SFloat32Vec3(0.2f, 0.3f, -3.0f), &sHit.sPoint, 5);
+
+	pPick->SetMade(apEditors[1], NULL);
+	AssertTrue(TestScenePickRay(pPick, 1, -1, 100, &sHit));
+	AssertFloat3(SFloat32Vec3(0.2f, 0.3f, -8.0f), &sHit.sPoint, 5);
+	AssertTrue(TestScenePickRay(pPick, 10, -1, 100, &sHit));
+	AssertFloat3(SFloat32Vec3(0.2f, 0.3f, 7.0f), &sHit.sPoint, 5);
+	pPick->SetMade(apEditors[0], OTMalloc<CScenePickMade>(OPMalloc<CMesh>()));
+	AssertTrue(TestScenePickRay(pPick, 10, -1, 100, &sHit));
+	AssertPointer(&apInstances[1], sHit.pcInstance);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The face the ray meets first of every posed face, as the pick should
 // find it.
 //
@@ -434,6 +490,7 @@ void TestScenePick(void)
 
 	TestScenePickRigid();
 	TestScenePickSetMade();
+	TestScenePickSetMadeShared();
 #ifndef NO_65X	//Over the 4G instructions a 65 suite gives it, even at a fiftieth of the rays: Goober is posed and his faces tested one by one in simulated floats.
 	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
 	InitAllocatorDebug(32 MB);  //Goober's images are bigger than the debug allocator's limit.
