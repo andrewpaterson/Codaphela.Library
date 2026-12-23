@@ -72,7 +72,7 @@ out again more often than anything else (an empty test, a quoted append, a text 
 |---|---|---|
 | Joining, splitting and collapsing paths; a file's name or extension | [`CFileUtil`] ([`CFileUtil::AppendToPath`], [`CFileUtil::SplitPath`], [`CFileUtil::CollapsePath`], [`CFileUtil::FindExtension`]) | BaseLib |
 | A path given as a `const char*` looked into where it is, nothing copied: whether a character separates folders (either slash), the last separator, the file's name, its extension, where its name ends without the extension | [`IsPathSeparator`], [`FindLastPathSeparator`], [`FindPathFileName`], [`FindPathExtension`], [`FindPathStemEnd`] (the stem is from FindPathFileName to it) | BaseLib |
-| A path made relative to a folder (`../` for each folder left) | [`CFileUtil::RelativePath`] ([`BaseLib/FileUtil.h`]) | BaseLib |
+| A path made relative to a folder (`../` for each folder left) | [`CFileUtil::RelativePath`] ([`FileUtil.h`]) | BaseLib |
 | The same with either separator, and a relative path made whole from a folder | [`MakeRelativePath`], [`FullPathFrom`] ([`BuildLib/BuildWorkspace.h`]) | BuildLib |
 | Whether a file is there, its size, copying, deleting, renaming over another ([`CFileUtil::Rename`]), making folders | [`CFileUtil`] | BaseLib |
 | The files of a folder, by extension or by name | [`CFileUtil::FindFilesWithExtension`], [`CFileUtil::FindFilesWithNameContaining`] | BaseLib |
