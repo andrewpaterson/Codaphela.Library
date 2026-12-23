@@ -298,8 +298,8 @@ memory; the protected form takes the node.
 3. The diagnostic callback is told, and the node is freed with the ancestors that held nothing else in memory
    (EvictNode).
 
-- Returns: false if the key is empty or its node isn't in memory, the node has a child in memory, or a write
-  failed.
+- Returns: false if the key is empty or its node isn't in memory, the node isn't its parent's
+  ([`CIndexTreeNodeFile::ValidateParent`]) or has a child in memory, or a write failed.
 
 ### [`CIndexTreeFile::SetDiagnosticCallback`]
 

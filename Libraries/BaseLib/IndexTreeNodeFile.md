@@ -225,7 +225,7 @@ Checks that the node is marked as having no slots exactly when none of its slots
 
 Checks that the node's parent's slot for it points to this node.
 
-[`CIndexTreeFile::Evict`] and ConvertToFileNode call it before evicting the node, and both go on whatever it returns.
+[`CIndexTreeFile::Evict`] and ConvertToFileNode call it before evicting the node, and neither goes on if it fails.
 
 - Returns: true if it does; false, logging an error with the node's key, if the slot holds a place on disk or another
   node, or if the node has no parent (the root).

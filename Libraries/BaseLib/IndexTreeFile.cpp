@@ -1335,7 +1335,11 @@ bool CIndexTreeFile::Evict(CIndexTreeNodeFile* pcNode)
 {
 	bool	bResult;
 
-	pcNode->ValidateParent();
+	if (!pcNode->ValidateParent())
+	{
+		return false;
+	}
+
 	bResult = CanEvict(pcNode);
 	if (!bResult)
 	{

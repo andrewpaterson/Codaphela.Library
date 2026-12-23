@@ -772,7 +772,10 @@ bool CIndexTreeNodeFile::ConvertToFileNode(CIndexTreeNodeFile* pcNode)
 	CIndexTreeChildNode*	pcNodeReference;
 	uint8					szKey[MAX_KEY_SIZE];
 
-	pcNode->ValidateParent();
+	if (!pcNode->ValidateParent())
+	{
+		return false;
+	}
 
 	c = pcNode->GetIndexInParent();
 	pcNodeReference = Get(c);
