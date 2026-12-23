@@ -1263,6 +1263,27 @@ void TestTreeCheckBoxes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tree several of whose rows can be selected, in a theme with check
+// boxes.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CTreeContainer> TestTreeOfSeveral(Ptr<CWindow> pWindow, Ptr<CWindowTheme>& pTheme)
+{
+	Ptr<CTreeContainer>	pTree;
+	CColourFormatHelper	cFormat;
+
+	pTheme = CreateTestTheme(ReadLabelFont());
+	CJewelTheme::SetImages(pTheme, pWindow);
+	pWindow->GetColourFormat(&cFormat);
+	pTheme->SetCheckBoxImages(CJewelImageGenerator::CreateCheckBoxImages(&cFormat));
+	pTree = OTMalloc<CTreeContainer>(pWindow, pTheme);
+	pTree->SetMultiSelect(true);
+	return pTree;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The pointer at x across the tree and the middle of iRow, or under the
 // last row for one past it.
 //
@@ -1423,7 +1444,6 @@ void TestTreeSelectedNodes(void)
 		CPointer				pNull;
 		CChars					szLog;
 		Ptr<CWindowTheme>		pTheme;
-		CColourFormatHelper		cFormat;
 		SComponentInputEvent	sEvent;
 		CArrayInt				aiNodes;
 		int32					iParent;
@@ -1437,12 +1457,7 @@ void TestTreeSelectedNodes(void)
 		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
 		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pTheme = CreateTestTheme(ReadLabelFont());
-		CJewelTheme::SetImages(pTheme, pTestWindow);
-		pTestWindow->GetColourFormat(&cFormat);
-		pTheme->SetCheckBoxImages(CJewelImageGenerator::CreateCheckBoxImages(&cFormat));
-		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
-		pTree->SetMultiSelect(true);
+		pTree = TestTreeOfSeveral(pTestWindow, pTheme);
 		pTree->GetSelectionEvent()->Add(&cListener, &CTestTreeListener::SelectionChanged);
 		pTestWindow->SetContainer(pTree);
 		iParent = pTree->AddNode(TREE_NO_NODE, "Table");
@@ -1550,7 +1565,6 @@ void TestTreeDraggedRows(void)
 		CPointer				pNull;
 		CChars					szLog;
 		Ptr<CWindowTheme>		pTheme;
-		CColourFormatHelper		cFormat;
 		Ptr<CScrollPane>		pPane;
 		int32					i;
 
@@ -1560,12 +1574,7 @@ void TestTreeDraggedRows(void)
 		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
 		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pTheme = CreateTestTheme(ReadLabelFont());
-		CJewelTheme::SetImages(pTheme, pTestWindow);
-		pTestWindow->GetColourFormat(&cFormat);
-		pTheme->SetCheckBoxImages(CJewelImageGenerator::CreateCheckBoxImages(&cFormat));
-		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
-		pTree->SetMultiSelect(true);
+		pTree = TestTreeOfSeveral(pTestWindow, pTheme);
 		pTree->SetAlignment(CSH_Stretch, CSV_Top);
 		pTree->GetDroppedEvent()->Add(&cListener, &CTestTreeListener::NodeDropped);
 		pPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
