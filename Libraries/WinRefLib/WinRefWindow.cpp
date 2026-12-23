@@ -54,6 +54,8 @@ void CWinRefWindow::Kill(void)
 {
 	GetFactory()->GetScreen()->Remove(this);
 	mcShown.Kill();
+	mcPresenting.Kill();
+	mcPresented.Kill();
 	mszImagePath = NULL;
 	mbCreated = false;
 	CNativeWindow::Kill();

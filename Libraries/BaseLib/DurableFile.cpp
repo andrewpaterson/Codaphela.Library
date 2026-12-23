@@ -133,6 +133,7 @@ bool CDurableFile::Kill(void)
 
 	bAnyOpen = mcPrimaryFile.IsOpen();
 	mcPrimaryFile.Kill();
+	mcLogFile.Kill();  //It asks its disk file whether that is its to free.
 	mcPrimaryDiskFile.Kill();
 	mszFilename.Kill();
 
@@ -144,8 +145,6 @@ bool CDurableFile::Kill(void)
 	mcRewriteFile.Kill();
 	mcRewriteDiskFile.Kill();
 	mszRewriteName.Kill();
-
-	mcLogFile.Kill();
 
 	return !bAnyOpen;
 }
