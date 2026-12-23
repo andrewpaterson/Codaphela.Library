@@ -261,8 +261,8 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, b
 		pcClass->mpcScope->AddAlias(pcSymbol->mlliName, pcSymbol, -1);
 		if (!bSimple && pcComponent && pcComponent->mbTemplateArguments && pcSymbol->IsTemplate())
 		{
-			//A specialisation's members, which a name through an instance of it may be one of (SpecialisationType).
-			mapcSpecialisationScopes.Add(pcClass->mpcScope);
+			//A specialisation's members, which a name through an instance of it may be one of (SpecialisationMember).
+			AddSpecialisationScope(pcClass, pcComponent);
 		}
 	}
 	if (bTemplate || mpcScope->IsDependent())
@@ -1680,6 +1680,28 @@ bool CCPPParser::IsLocalClass(CCPPSyntaxClassSpecifier* pcClass)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The members of a specialisation that is being defined are kept, with its
+// name (pcComponent, B<long>), for a name through an instance of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPParser::AddSpecialisationScope(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent)
+{
+	SCPPSpecialisationScope*	psScope;
+	CCPPSyntax*					pcParent;
+
+	for (pcParent = pcClass->mpcParent; pcParent && (pcParent->GetKind() != CPPS_TemplateDeclaration); pcParent = pcParent->mpcParent)
+	{
+	}
+	psScope = masSpecialisationScopes.Add();
+	psScope->pcScope = pcClass->mpcScope;
+	psScope->iFirstToken = pcComponent->miFirstToken;
+	psScope->iLastToken = pcComponent->miLastToken;
+	psScope->bExplicit = pcParent && (((CCPPSyntaxTemplateDeclaration*)pcParent)->macpParameters.NumElements() == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether two identifiers are the same name: a template parameter's is its
 // place in its parameter list, as a member defined outside its class
 // template may name the parameters its own way.  [temp.over.link] 5
@@ -1781,10 +1803,32 @@ bool CCPPParser::SameTokens(int iFirst, int iLast, int iOtherFirst, int iOtherLa
 				return false;
 			}
 		}
-		else
+		else if (!SameText(pcToken, pcOther))
 		{
 			return false;
 		}
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two tokens are written the same: a number's, say.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::SameText(CCPPToken* pcToken, CCPPToken* pcOther)
+{
+	CChars	szToken;
+	CChars	szOther;
+	bool	bSame;
+
+	szToken.Init();
+	szOther.Init();
+	pcToken->Append(&szToken, mpcTokeniser);
+	pcOther->Append(&szOther, mpcTokeniser);
+	bSame = szToken.Equals(&szOther);
+	szOther.Kill();
+	szToken.Kill();
+	return bSame;
 }

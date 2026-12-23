@@ -1222,7 +1222,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       ...LaterMemberHides, ...LaterType, ...LaterMembersLocalAndTemplate, ...NeverDeclaredTypeRefused and
       ClassStaticInitialiserLaterMemberRefused (Clause09).  One that never can be read leaves its member a skipped
       declaration (CCPPParser::SkipMember).  Found on the way: items 39 to 43.
-  37. Not built (added 2026-12-23, the user's standing rule; left by B28): valid code refused.  A name the class
+  37. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; left by B28): valid code refused.  A name the class
       template declares as something that is no type and a specialisation declares as a type is read as the
       class template's, so it is no type without typename.  g++ 13 gives 6 (tried):
           template<class U> struct B { static int X; };
@@ -1237,6 +1238,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above, g++ checked; B<int>::X as a value still a value.
         c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
            IDE's checker over the solutions.
+      Built: the parser keeps each specialisation's name with its members (SCPPSpecialisationScope), so a name written
+      as an explicit specialisation's is that one's, a type or a value (CCPPParser::SpecialisationMember), and a member
+      defined outside it finds its names (CCPPParser::QualifyingScope), not its template's.  Any other instance's is a
+      type where a declarator's name follows, as planned, and after typename or new: typename C<int*>::X* p was
+      refused, though a declared object's typename was taken.  Elsewhere it needs typename (templates.md, "It refuses
+      these").  Cases: TempSpecialisationTypeForValue, TempSpecialisationValueForType, TempSpecialisationMemberScope,
+      TempSpecialisationTypeOtherInstanceRefused, TempSpecialisationTypeAsValueRefused,
+      TempPartialSpecialisationTypeForValue, TempSpecialisationTypenameOfValueRefused (Clause14c).
   38. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
       standing rule; found building B34): invalid code accepted.  enum Q
       in a type, where no enumeration Q is declared, declares one, as struct E does a class; an enumeration

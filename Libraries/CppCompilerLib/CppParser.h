@@ -98,6 +98,20 @@ struct SCPPEnumFirst
 typedef CHashMapLongTemplate<SCPPEnumFirst>	CMapEnumFirsts;
 
 
+//The members of a partial or explicit specialisation of a class template, which its template's symbol owns, and the
+//tokens of its name, B<long>.
+struct SCPPSpecialisationScope
+{
+	CCPPScope*	pcScope;
+	int			iFirstToken;
+	int			iLastToken;
+	bool		bExplicit;		//template<>: every argument is given.
+};
+
+
+typedef CArrayTemplate<SCPPSpecialisationScope>	CArraySpecialisationScopes;
+
+
 enum ECPPDeclarationContext
 {
 	CPPDC_Namespace,
@@ -147,7 +161,7 @@ protected:
 	int						miTemplateArguments;	//Template arguments being parsed, nested; while above 0 each one's
 	CHashMapLongTemplate<bool>	mcTypeIdArguments;		//decision (type-id or not) is kept by its first token.
 	CHashMapLongTemplate<CCPPSyntaxTemplateDeclaration*>	mcFirstClassTemplates;	//Each class template's first declaration, by its symbol (CheckDefaultsOnce).
-	CArrayScopes			mapcSpecialisationScopes;	//The members of each partial and explicit specialisation of a class template: its template's symbol owns it (SpecialisationType).
+	CArraySpecialisationScopes	masSpecialisationScopes;	//The members of each partial and explicit specialisation of a class template (SpecialisationMember).
 	bool					mbNoGreater;			//In a template argument list, where '>' ends the argument.
 	bool					mbLambdaDeclarator;		//A lambda's parameters are being read: mutable is one of their qualifiers.
 	bool					mbMemberName;			//The name after . or ->, which is a member of a type the parser doesn't know.
@@ -305,6 +319,7 @@ protected:
 	void							CheckEnumRedeclaration(CCPPSymbol* pcSymbol, CCPPSyntaxEnumSpecifier* pcEnum);
 	bool							SameTokens(int iFirst, int iLast, int iOtherFirst, int iOtherLast);
 	bool							SameName(int iToken, int iOther);
+	bool							SameText(CCPPToken* pcToken, CCPPToken* pcOther);
 	bool							TemplateParameterPlace(CCPPSymbol* pcSymbol, int* piDepth, int* piIndex);
 	void							CheckClassMembers(CCPPSyntaxClassSpecifier* pcClass);
 	void							CheckSpecialMember(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator);
@@ -341,7 +356,11 @@ protected:
 	bool							IsTypeIdArgument(void);
 	bool							IsNameStart(void);
 	CCPPSymbol*						LookupNameAhead(int* piLength);
+	CCPPSymbol*						SpecialisationMember(CCPPSyntaxNameComponent* pcQualifier, int64 lliName, ECPPLookup eLookup, CCPPSymbol* pcSymbol, bool bDeclaration, bool bTypeOnly);
+	CCPPScope*						QualifyingScope(CCPPSyntaxName* pcName, CCPPScope* pcScope);
+	CCPPScope*						ExplicitSpecialisationScope(CCPPSyntaxNameComponent* pcComponent);
 	CCPPSymbol*						SpecialisationType(CCPPSyntaxNameComponent* pcQualifier, int64 lliName);
+	void							AddSpecialisationScope(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent);
 	bool							IsTypeNameAhead(void);
 	bool							IsUnderlyingTypeAhead(void);
 

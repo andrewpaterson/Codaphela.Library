@@ -691,7 +691,7 @@ CCPPScope* CCPPParser::QualifierScope(CCPPSyntaxDeclarator* pcDeclarator)
 	{
 		return NULL;
 	}
-	return pcName->mpcLookup;
+	return QualifyingScope(pcName, pcName->mpcLookup);
 }
 
 

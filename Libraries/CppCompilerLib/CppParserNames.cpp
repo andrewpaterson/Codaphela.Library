@@ -104,12 +104,14 @@ CCPPSyntaxName* CCPPParser::ParseName(CCPPSyntax* pcParent, bool bDeclaration, C
 	bool						bMember;
 	ECPPLookup					eLast;
 	ECPPLookup					eLookup;
+	bool						bTypeOnly;
 
 	//id-expression: [::] nested-name-specifier unqualified-id, looked up as it is read.  [basic.lookup.qual]
 	bMember = mbMemberName;
 	mbMemberName = false;
 	eLast = meNameLookup;
 	meNameLookup = CPPL_Ordinary;
+	bTypeOnly = IsAhead(-1, CT_typename) || IsAhead(-1, CT_new);
 	pcName = mpcMemory->Create<CCPPSyntaxName>(pcParent);
 	pcName->miFirstToken = CurrentToken();
 	pcScope = NULL;
@@ -160,9 +162,9 @@ CCPPSyntaxName* CCPPParser::ParseName(CCPPSyntax* pcParent, bool bDeclaration, C
 			else if (pcScope)
 			{
 				pcSymbol = pcScope->FindMember(lliName, eLookup);
-				if (!pcSymbol && !bDeclaration && (pcName->macpComponents.NumElements() > 0))
+				if (pcName->macpComponents.NumElements() > 0)
 				{
-					pcSymbol = SpecialisationType((CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(pcName->macpComponents.NumElements() - 1), lliName);
+					pcSymbol = SpecialisationMember((CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(pcName->macpComponents.NumElements() - 1), lliName, eLookup, pcSymbol, bDeclaration, bTypeOnly || IsIdentifierAhead(1));
 				}
 			}
 			else
@@ -263,7 +265,7 @@ CCPPSyntaxName* CCPPParser::ParseName(CCPPSyntax* pcParent, bool bDeclaration, C
 	pcName->mpcLookup = pcScope ? pcScope : mpcScope;
 	if (ppcQualifier)
 	{
-		*ppcQualifier = bQualified ? pcScope : NULL;
+		*ppcQualifier = bQualified ? QualifyingScope(pcName, pcScope) : NULL;
 	}
 	pcName->miLastToken = PreviousToken();
 	return pcName;
@@ -584,6 +586,79 @@ CCPPSymbol* CCPPParser::LookupNameAhead(int* piLength)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What Qualifier::Name is where the class template Qualifier names declares
+// pcSymbol of the name (NULL for none).  A<long> written as an explicit
+// specialisation's name is that specialisation, whose member is a type or
+// isn't whatever the template's is.  Of any other instance a specialisation
+// may be chosen that the parser can't tell (SpecialisationType): its type is
+// what is meant where the template has nothing of the name, or something
+// that is no type where only a type can be (bTypeOnly): after typename or
+// new, or before a declarator's name.  Not where the name is being declared (bDeclaration), which is a
+// member of the class its qualifier writes.
+// [temp.expl.spec] 4, 5, [temp.class.spec.mfunc] 1
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPParser::SpecialisationMember(CCPPSyntaxNameComponent* pcQualifier, int64 lliName, ECPPLookup eLookup, CCPPSymbol* pcSymbol, bool bDeclaration, bool bTypeOnly)
+{
+	CCPPScope*		pcScope;
+	CCPPSymbol*		pcMember;
+
+	pcScope = ExplicitSpecialisationScope(pcQualifier);
+	if (pcScope)
+	{
+		pcMember = pcScope->FindMember(lliName, eLookup);
+		return pcMember ? pcMember : pcSymbol;
+	}
+	if (bDeclaration || (pcSymbol && (pcSymbol->IsType() || pcSymbol->IsTemplate() || !bTypeOnly)))
+	{
+		return pcSymbol;
+	}
+	pcMember = SpecialisationType(pcQualifier, lliName);
+	return pcMember ? pcMember : pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The scope a member defined outside its class is defined in, where pcScope
+// is the one its name was looked up in: an explicit specialisation's own (the
+// B<long> of int B<long>::F()), not its template's.  [temp.expl.spec] 5
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPScope* CCPPParser::QualifyingScope(CCPPSyntaxName* pcName, CCPPScope* pcScope)
+{
+	CCPPScope*	pcSpecialisation;
+
+	pcSpecialisation = (pcName->macpComponents.NumElements() > 1) ? ExplicitSpecialisationScope((CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(pcName->macpComponents.NumElements() - 2)) : NULL;
+	return pcSpecialisation ? pcSpecialisation : pcScope;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The members of the explicit specialisation the name writes as it was
+// declared, B<long>, or NULL.  [temp.expl.spec] 4
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPScope* CCPPParser::ExplicitSpecialisationScope(CCPPSyntaxNameComponent* pcComponent)
+{
+	SCPPSpecialisationScope*	psScope;
+	size						i;
+
+	for (i = 0; pcComponent->mbTemplateArguments && (i < masSpecialisationScopes.NumElements()); i++)
+	{
+		psScope = masSpecialisationScopes.Get(i);
+		if (psScope->bExplicit && (psScope->pcScope->mpcOwner == pcComponent->mpcSymbol) && SameTokens(psScope->iFirstToken, psScope->iLastToken, pcComponent->miFirstToken, pcComponent->miLastToken))
+		{
+			return psScope->pcScope;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A<char*>::In, where the class template A declares no In: the type of
 // that name that a partial or explicit specialisation of A declares, the
 // first that does, or NULL.  Which specialisation the arguments choose
@@ -609,9 +684,9 @@ CCPPSymbol* CCPPParser::SpecialisationType(CCPPSyntaxNameComponent* pcQualifier,
 	{
 		return NULL;
 	}
-	for (i = 0; i < mapcSpecialisationScopes.NumElements(); i++)
+	for (i = 0; i < masSpecialisationScopes.NumElements(); i++)
 	{
-		pcScope = mapcSpecialisationScopes.GetPtr(i);
+		pcScope = masSpecialisationScopes.Get(i)->pcScope;
 		pcSymbol = (pcScope->mpcOwner == pcTemplate) ? pcScope->FindMember(lliName, CPPL_Type) : NULL;
 		if (pcSymbol && pcSymbol->IsType())
 		{

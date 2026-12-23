@@ -590,7 +590,10 @@ TempSpecialisationMembersOfPackDefinedOutside TempSpecialisationMemberOtherParam
 TempSpecialisationMemberType TempSpecialisationMemberTypeInTemplate
 TempSpecialisationMemberTypeMissingRefused TempSpecialisationMemberTypedefMissingRefused
 TempSpecialisationMemberEnumMissingRefused TempExplicitSpecialisationLacksMemberClassRefused
-TempExplicitSpecialisationLacksMemberTypedefRefused -->
+TempExplicitSpecialisationLacksMemberTypedefRefused TempSpecialisationTypeForValue
+TempSpecialisationValueForType TempSpecialisationMemberScope
+TempSpecialisationTypeOtherInstanceRefused TempSpecialisationTypeAsValueRefused
+TempPartialSpecialisationTypeForValue TempSpecialisationTypenameOfValueRefused -->
 
 A partial specialisation is a class template of its own: its members are the ones it declares,
 none of the primary template's, and one defined outside it has its parameter list,
@@ -616,6 +619,20 @@ or enumeration (`#!case TempSpecialisationMemberTypeMissingRefused`,
 member type of the class template that it doesn't declare ([temp.expl.spec] p4,
 `#!case TempExplicitSpecialisationLacksMemberClassRefused`,
 `#!case TempExplicitSpecialisationLacksMemberTypedefRefused`).
+
+A specialisation may declare as a type what the class template declares as a value, or the other
+way round ([temp.expl.spec] p4).  `B<long>::X`, written as the explicit specialisation
+`template<> struct B<long>` is, is that specialisation's `X`, a type or a value as it declares it
+(`#!case TempSpecialisationTypeForValue`, `#!case TempSpecialisationValueForType`,
+`#!case TempSpecialisationTypeAsValueRefused`), and a member of it defined outside it finds its
+names, not the class template's `#!case TempSpecialisationMemberScope`
+([`CCPPParser::SpecialisationMember`], [`CCPPParser::QualifyingScope`]).  Of an instance written
+any other way, a partial specialisation's or through a typedef, the parser can't tell which is
+meant: the name is the class template's value but where only a type can be, before a declarator's
+name, `C<int*>::X c;`, or after `typename` or `new` `#!case TempPartialSpecialisationTypeForValue`.
+An instance whose member is no type is then refused
+(`#!case TempSpecialisationTypeOtherInstanceRefused`,
+`#!case TempSpecialisationTypenameOfValueRefused`).
 
 A member defined outside belongs to the primary template when the class's arguments are the
 declaration's parameters in order and the primary has as many, a pack where they have one; else to the
@@ -1335,11 +1352,11 @@ It refuses these, which C++14 takes:
   substitution failure ([SFINAE](#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it
   ([Variable templates](#variable-templates)).
-- A member type of a specialisation whose name the class template declares as something that is
-  no type, named without `typename`: with `template<class U> struct B { static int X; };` and
-  `template<> struct B<long> { struct X { }; };`, `B<long>::X x;` is refused, "Expected ';'", as
-  the parser finds the class template's `X` ([temp.expl.spec] p4; tried).  `typename B<long>::X
-  x;` is taken.
+- A member type of a partial specialisation whose name the class template declares as a value,
+  named without `typename` where a value could be: with
+  `template<class T> struct C { static const int X = 1; };` and
+  `template<class T> struct C<T*> { struct X { int v; }; };`, `C<int*>::X * p;` and
+  `sizeof(C<int*>::X)` ([temp.class.spec.mfunc] p1; tried).  `typename C<int*>::X * p;` is taken.
 
 It gives a wrong answer here:
 
