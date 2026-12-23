@@ -51,13 +51,19 @@ Frees the name only.  Kill calls it after freeing the text; nothing else does.
 Reads a whole file as the text, replacing the text the object had.  Read(szFilename) remembers the name and reads
 the disk file of that name.  Read(pcAbstractFile) opens the file it is given, which must be closed, sets the text's
 length to the file's size, reads the file's bytes into it, closes the file, and kills and frees it if it is marked
-for that ([`CFileBasic::Kill`]).  Read(pcFile) does the same with a [`CFileBasic`] of the caller's, which is left
-closed and not killed, so it can be read again.  Neither checks that the text could be made that long.
+for that ([`CFileBasic::Kill`]).  It doesn't check that the text could be made that long.
 
 An empty file reads as an empty text and returns true.
 
 - Returns: false if szFilename is NULL, the file couldn't be opened, or not every byte could be read; the text is
   then empty, but for a file that couldn't be opened, which leaves the text as it was.
+
+### [`CTextFile::Read(CFileBasic*)`]
+
+Reads a whole file as Read(pcAbstractFile) does, but the file stays the caller's: it is left closed and isn't killed,
+so it can be read again.  [`CObjectConverterText::Convert`] reads its source's file with it.
+
+- Returns: as the others.
 
 ### [`CTextFile::Write`]
 
