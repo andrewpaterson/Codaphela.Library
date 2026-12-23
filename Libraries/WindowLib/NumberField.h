@@ -115,6 +115,7 @@ public:
 	void							BeginEdit(void);
 	void							EndEdit(bool bCommit);
 	bool							IsEditing(void) const;
+	bool							IsPressed(void) const;  //The button is down on it: it may be being dragged.
 	Ptr<CTextField>					GetEdit(void) const;
 
 protected:

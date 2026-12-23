@@ -302,6 +302,7 @@ float64 CNumberField::GetValue(void) const { return mfValue; }
 const char* CNumberField::GetNumberText(void) { return mpNumber->GetText(); }
 CComponentEvent<CNumberField>* CNumberField::GetChangeEvent(void) { return &mcChanged; }
 bool CNumberField::IsEditing(void) const { return mpEdit.IsNotNull(); }
+bool CNumberField::IsPressed(void) const { return mbPressed; }
 Ptr<CTextField> CNumberField::GetEdit(void) const { return mpEdit; }
 
 
