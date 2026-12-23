@@ -30,6 +30,8 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //The four source pixels and their weights for each dest pixel along one axis.
 struct SBicubicAxis
 {
+	uint32		uiSource;		//Pixels along it in the source, and in the dest.
+	uint32		uiDest;
 	int32*		paiPixels;		//BICUBIC_TAPS per dest pixel.
 	float64*	pafWeights;		//BICUBIC_TAPS per dest pixel.
 
@@ -57,6 +59,8 @@ void SBicubicAxis::Init(uint32 uiSourceSize, uint32 uiDestSize)
 	int32*		paiTaps;
 	float64*	pafTaps;
 
+	uiSource = uiSourceSize;
+	uiDest = uiDestSize;
 	paiPixels = (int32*)malloc(sizeof(int32) * BICUBIC_TAPS * (uiDestSize + 1));
 	pafWeights = (float64*)malloc(sizeof(float64) * BICUBIC_TAPS * (uiDestSize + 1));
 
@@ -106,7 +110,7 @@ void SBicubicAxis::Kill(void)
 // dest height.  False with no memory for the rows between.
 //
 //////////////////////////////////////////////////////////////////////////
-bool ResampleBicubicFloats(float64* pafSource, uint32 uiSourceWidth, uint32 uiSourceHeight, float64* pafDest, uint32 uiDestWidth, uint32 uiDestHeight, SBicubicAxis* psX, SBicubicAxis* psY)
+bool ResampleBicubicFloats(float64* pafSource, float64* pafDest, SBicubicAxis* psX, SBicubicAxis* psY)
 {
 	float64*	pafRows;
 	float64*	pafSourceRow;
@@ -115,6 +119,11 @@ bool ResampleBicubicFloats(float64* pafSource, uint32 uiSourceWidth, uint32 uiSo
 	float64*	pafTaps;
 	uint32		x;
 	uint32		y;
+	uint32		uiDestWidth;
+	uint32		uiSourceHeight;
+
+	uiDestWidth = psX->uiDest;
+	uiSourceHeight = psY->uiSource;
 
 	//The dest's width by the source's height: neither image has that many, so that they exist doesn't say it fits.
 	if (uiDestWidth > MAX_SIZE / sizeof(float64) / uiSourceHeight)
@@ -128,7 +137,7 @@ bool ResampleBicubicFloats(float64* pafSource, uint32 uiSourceWidth, uint32 uiSo
 	}
 	for (y = 0; y < uiSourceHeight; y++)
 	{
-		pafSourceRow = &pafSource[(lsize)y * uiSourceWidth];
+		pafSourceRow = &pafSource[(lsize)y * psX->uiSource];
 		pafRow = &pafRows[(lsize)y * uiDestWidth];
 		for (x = 0; x < uiDestWidth; x++)
 		{
@@ -141,7 +150,7 @@ bool ResampleBicubicFloats(float64* pafSource, uint32 uiSourceWidth, uint32 uiSo
 		}
 	}
 
-	for (y = 0; y < uiDestHeight; y++)
+	for (y = 0; y < psY->uiDest; y++)
 	{
 		paiTaps = &psY->paiPixels[y * BICUBIC_TAPS];
 		pafTaps = &psY->pafWeights[y * BICUBIC_TAPS];
@@ -210,7 +219,7 @@ bool ResampleBicubic(Ptr<CImage> pSource, Ptr<CImage> pDest)
 			if (bResult)
 			{
 				cSourceChannel.GetFloats(pafSource);
-				bResult = ResampleBicubicFloats(pafSource, uiSourceWidth, uiSourceHeight, pafDest, uiDestWidth, uiDestHeight, &sX, &sY);
+				bResult = ResampleBicubicFloats(pafSource, pafDest, &sX, &sY);
 			}
 			if (bResult)
 			{
