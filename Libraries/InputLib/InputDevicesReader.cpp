@@ -69,7 +69,8 @@ bool CInputDevicesReader::ReadInputDevicesXML(void)
 	CMarkup*		pcMarkup;
 
 	cXMLFile.Init();
-	bResult = cXMLFile.Read("InputDevices.xml", mszDirectory.Text());
+	//The devices are WinInputLib's and the categories they include InputLib's, so a file outside the folder is allowed.
+	bResult = cXMLFile.Read("InputDevices.xml", mszDirectory.Text(), true);
 	if (!bResult)
 	{
 		cXMLFile.Kill();
