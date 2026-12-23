@@ -26,6 +26,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSymbolTable.h"
 
 
+class CCPPSyntaxTranslationUnit;
+class CCPPSyntaxName;
+class CCPPSyntaxClassSpecifier;
+
+
 //What a token was found to be by the parser.
 enum ECPPTokenRole
 {
@@ -46,6 +51,21 @@ struct SCPPTokenSymbol
 typedef CArrayTemplate<SCPPTokenSymbol>	CArrayTokenSymbols;
 
 
+//A name alone that may be a member of a base of a class it is written in, where the base is an instance whose
+//specialisation the parser can't tell (CCPPParser::BaseMember).  The unit binds it once the instance is known
+//(CCPPNames::BindBaseMembers).  One written in several such classes has an entry for each, the innermost first.
+struct SCPPBaseMemberName
+{
+	CCPPSyntaxName*				pcName;
+	CCPPSyntaxClassSpecifier*	pcClass;	//The class whose bases may have it.
+	CCPPSymbol*					pcOutside;	//What the name finds if they haven't, or NULL.
+	bool						bBound;
+};
+
+
+typedef CArrayTemplate<SCPPBaseMemberName>	CArrayBaseMemberNames;
+
+
 //Where a syntax tree is allocated (CCPPSyntaxTree::Init): a builder compiling unit after unit on a thread gives it
 //allocators that keep their memory for the next unit (CCPP65UnitWorkspace).
 //A syntax block's reading's working arrays (CCPPSyntaxBlockReader::Read), each with its own mallocator.
@@ -62,7 +82,6 @@ struct SCPPSyntaxTreeMallocators
 };
 
 
-class CCPPSyntaxTranslationUnit;
 class CCPPSyntaxTree
 {
 protected:
@@ -72,6 +91,7 @@ protected:
 	CCPPSyntaxTranslationUnit*	mpcRoot;
 	CCPPErrors					mcErrors;
 	CArrayTokenSymbols			masTokenSymbols;
+	CArrayBaseMemberNames		masBaseMemberNames;
 	CMallocator*				mpcNodeArrays;
 	CMallocator*				mapcBlockReading[CPP_SYNTAX_BLOCK_READING_ARRAYS];
 
@@ -94,6 +114,7 @@ public:
 
 	void						SetTokenSymbol(int iToken, CCPPSymbol* pcSymbol, ECPPTokenRole eRole);
 	SCPPTokenSymbol*			GetTokenSymbol(int iToken);
+	CArrayBaseMemberNames*		GetBaseMemberNames(void);
 
 	void						PrettyPrint(CChars* pszDest);
 	void						TypePrint(CChars* pszDest);

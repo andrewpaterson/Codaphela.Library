@@ -169,7 +169,7 @@ CCPPSyntaxName* CCPPParser::ParseName(CCPPSyntax* pcParent, bool bDeclaration, C
 			}
 			else
 			{
-				pcSymbol = mpcScope->Find(lliName, eLookup);
+				pcSymbol = BaseMember(pcName, lliName, eLookup, mpcScope->Find(lliName, eLookup));
 			}
 			pcComponent->mpcSymbol = pcSymbol;
 			Resolve(CurrentToken(), pcSymbol, pcSymbol ? CPPTR_Reference : CPPTR_Unresolved);
@@ -614,6 +614,12 @@ CCPPSymbol* CCPPParser::SpecialisationMember(CCPPSyntaxNameComponent* pcQualifie
 		return pcSymbol;
 	}
 	pcMember = SpecialisationType(pcQualifier, lliName);
+	if (!pcMember && pcQualifier->mpcSymbol && pcQualifier->mpcSymbol->mpcMembers)
+	{
+		//D::Y, of a class derived from an instance.
+		pcMember = FindSpecialisedBaseMember(pcQualifier->mpcSymbol->mpcMembers, lliName, 0);
+		pcMember = (pcMember && (pcMember->IsType() || pcMember->IsTemplate())) ? pcMember : NULL;
+	}
 	return pcMember ? pcMember : pcSymbol;
 }
 
@@ -717,6 +723,158 @@ CCPPSyntaxNameComponent* CCPPParser::EnclosingComponent(CCPPSyntaxNameComponent*
 		pcPrevious = pcName->GetComponent(i);
 	}
 	return (pcPrevious && !(pcPrevious->mpcSymbol && pcPrevious->mpcSymbol->IsNamespace())) ? pcPrevious : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A name alone in a class with a base that is an instance, struct D : A<char*>,
+// where a specialisation of the base's template declares the name or the
+// template does: which one the arguments choose isn't known here, so the
+// name is kept for the unit to bind (CCPPNames::BindBaseMembers), with
+// pcSymbol, what it finds (NULL for none).  Where it finds nothing it is
+// taken for what a specialisation declares, to be parsed as one.
+// [class.member.lookup] 5, [temp.class.spec.mfunc] 1
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPParser::BaseMember(CCPPSyntaxName* pcName, int64 lliName, ECPPLookup eLookup, CCPPSymbol* pcSymbol)
+{
+	SCPPBaseMemberName*			psName;
+	CCPPSyntaxClassSpecifier**	ppcClass;
+	CCPPScope*					pcScope;
+	CCPPScope*					pcOutside;
+	CCPPSymbol*					pcFound;
+	CCPPSymbol*					pcMember;
+	bool						bInBases;
+
+	if (mcDerivedClasses.NumElements() == 0)
+	{
+		return pcSymbol;
+	}
+	pcFound = pcSymbol;
+	pcOutside = NULL;
+	for (pcScope = mpcScope; pcScope; pcScope = NextLookupScope(pcScope, &pcOutside))
+	{
+		if (pcScope->Pick(pcScope->FindHere(lliName), eLookup))
+		{
+			break;
+		}
+		ppcClass = (pcScope->meKind == CPPSC_Class) ? mcDerivedClasses.Get((int64)(size)pcScope) : NULL;
+		pcMember = ppcClass ? FindSpecialisedBaseMember(pcScope, lliName, 0) : NULL;
+		bInBases = ppcClass && pcScope->FindDeclared(lliName, 0, eLookup);
+		if (pcMember && (miTentative == 0))
+		{
+			psName = mpcTree->GetBaseMemberNames()->Add();
+			psName->pcName = pcName;
+			psName->pcClass = *ppcClass;
+			psName->pcOutside = (bInBases && pcScope->mpcParent) ? pcScope->mpcParent->Find(lliName, eLookup) : pcSymbol;
+			psName->bBound = false;
+			muiSpecialisedBases++;
+		}
+		pcFound = pcFound ? pcFound : pcMember;
+		if (bInBases)
+		{
+			break;
+		}
+	}
+	return pcFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The scope a name alone is looked for in after pcScope: the class a member
+// defined outside it is of, and those that is in, then the scope pcScope is
+// in (*ppcOutside, while the classes are searched).
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPScope* CCPPParser::NextLookupScope(CCPPScope* pcScope, CCPPScope** ppcOutside)
+{
+	if (pcScope->mpcQualifier && !*ppcOutside)
+	{
+		*ppcOutside = pcScope;
+		return pcScope->mpcQualifier;
+	}
+	if (*ppcOutside && (!pcScope->mpcParent || (pcScope->mpcParent->meKind == CPPSC_Namespace)))
+	{
+		pcScope = *ppcOutside;
+		*ppcOutside = NULL;
+	}
+	return pcScope->mpcParent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What an instance pcClass has for a base may have of the name, as the
+// parser can't tell which definition its arguments choose: what one of its
+// class template's specialisations declares, or the template; or what a base
+// that depends on its own template's parameters, which are known in the
+// instance, declares.  NULL if there is no such base or none declares it.
+// A base of pcClass itself that depends on a template parameter isn't looked
+// in ([temp.dep] 3).
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPParser::FindSpecialisedBaseMember(CCPPScope* pcClass, int64 lliName, int iDepth)
+{
+	CCPPScope*	pcBase;
+	CCPPScope*	pcMembers;
+	CCPPSymbol*	pcMember;
+	size		i;
+	size		j;
+
+	for (i = 0; (i < pcClass->mapcBases.NumElements()) && (iDepth < MAX_LOOKUP_DEPTH); i++)
+	{
+		pcBase = pcClass->mapcBases.GetPtr(i);
+		if (pcClass->IsDependentBase(i) && (iDepth == 0))
+		{
+			continue;
+		}
+		pcMember = pcClass->IsDependentBase(i) ? pcBase->FindHere(lliName) : NULL;
+		for (j = 0; !pcMember && (j < masSpecialisationScopes.NumElements()); j++)
+		{
+			pcMembers = SpecialisedMembers(masSpecialisationScopes.Get(j)->pcScope, pcBase);
+			pcMember = pcMembers ? pcMembers->FindHere(lliName) : NULL;
+			pcMember = (pcMembers && !pcMember) ? pcBase->FindHere(lliName) : pcMember;
+		}
+		pcMember = pcMember ? pcMember : FindSpecialisedBaseMember(pcBase, lliName, iDepth + 1);
+		if (pcMember)
+		{
+			return pcMember;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The scope in pcSpecialisation, a class template's specialisation's, that
+// has what pcMembers has in the template: it, for the template's own scope,
+// or its nested class's for a nested class's.  NULL if it is no other.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPScope* CCPPParser::SpecialisedMembers(CCPPScope* pcSpecialisation, CCPPScope* pcMembers)
+{
+	CCPPSymbol*	pcOwner;
+	CCPPSymbol*	pcNested;
+
+	pcOwner = pcMembers->mpcOwner;
+	if (!pcOwner || (pcOwner->mpcMembers != pcMembers))
+	{
+		//An explicit specialisation's own scope: it is known already.
+		return NULL;
+	}
+	if (pcSpecialisation->mpcOwner == pcOwner)
+	{
+		return pcSpecialisation;
+	}
+	if (!pcOwner->mpcScope || (pcOwner->mpcScope->mpcOwner != pcSpecialisation->mpcOwner) || (pcOwner->mpcScope == pcSpecialisation))
+	{
+		return NULL;
+	}
+	pcNested = pcSpecialisation->FindHere(pcOwner->mlliName);
+	return pcNested ? pcNested->mpcMembers : NULL;
 }
 
 

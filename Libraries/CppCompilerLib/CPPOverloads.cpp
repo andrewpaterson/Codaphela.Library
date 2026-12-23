@@ -3471,20 +3471,11 @@ CCPPTemplate* CCPPOverloads::OperatorTemplate(CCPPSyntaxFunctionDefinition* pcDe
 //////////////////////////////////////////////////////////////////////////
 bool CCPPOverloads::IsOverloadedWith(CCPPTemplate* pcTemplate, CCPPTemplate* pcOther)
 {
-	if (pcOther->mpcClass)
+	if (pcTemplate->IsOperatorOfNamespace() && pcOther->IsOperatorOfNamespace())
 	{
-		return pcTemplate->mbMemberTemplate && (pcTemplate->mpcClass == pcOther->mpcClass) && (pcTemplate->mlliName == pcOther->mlliName);
+		return (pcTemplate->mpcNamespace == pcOther->mpcNamespace) && IsOperatorTemplate(pcTemplate, mpcUnit->GetFunctionName(pcOther->FunctionDeclarator()->GetName()->GetLast()));
 	}
-	if (pcTemplate->mbMember || (pcTemplate->mpcPrimary != pcTemplate) || !pcTemplate->IsFunction())
-	{
-		return false;
-	}
-	if (!pcOther->mpcSymbol || !pcTemplate->mpcSymbol)
-	{
-		//An operator template has no symbol.
-		return !pcOther->mpcSymbol && !pcTemplate->mpcSymbol && (pcTemplate->mpcNamespace == pcOther->mpcNamespace) && IsOperatorTemplate(pcTemplate, mpcUnit->GetFunctionName(pcOther->FunctionDeclarator()->GetName()->GetLast()));
-	}
-	return (pcTemplate->mpcSymbol->mlliName == pcOther->mpcSymbol->mlliName) && (pcTemplate->mpcSymbol->mpcScope == pcOther->mpcSymbol->mpcScope);
+	return pcTemplate->IsNamedAs(pcOther);
 }
 
 

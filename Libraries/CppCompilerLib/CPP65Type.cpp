@@ -338,7 +338,7 @@ bool SCPP65Type::Equals(SCPP65Type* psOther)
 	{
 		return false;
 	}
-	if (eKind == CPP65TK_Function)
+	if (IsFunction())
 	{
 		//They do make a function's type another where they are of what a parameter or the returned type points or refers
 		//to.  [dcl.fct] 5
@@ -491,7 +491,7 @@ bool SCPP65Type::Same(SCPP65Type* psOther)
 		return false;
 	}
 	//(Equals tells what a function's parameters point to apart.)
-	return (eKind == CPP65TK_Function) || !psBase || psBase->Same(psOther->psBase);
+	return IsFunction() || !psBase || psBase->Same(psOther->psBase);
 }
 
 

@@ -38,6 +38,7 @@ void CCPPParser::ParseDeclarations(CArraySyntax* papcDeclarations, CCPPSyntax* p
 	CArrayTemplate<CCPPSymbol*>	apcDeclared;
 	CArrayTemplate<CCPPSymbol*>*	papcRecorded;
 	CCPPScope*					pcRecordScope;
+	size						uiSpecialisedBases;
 
 	papcRecorded = NULL;
 	pcRecordScope = NULL;
@@ -69,13 +70,15 @@ void CCPPParser::ParseDeclarations(CArraySyntax* papcDeclarations, CCPPSyntax* p
 			mpapcRecorded = &apcDeclared;
 			mpcRecordScope = mpcScope;
 		}
+		uiSpecialisedBases = muiSpecialisedBases;
 		pcDeclaration = ParseDeclaration(pcParent, CPPDC_Namespace);
 		if (bRecord)
 		{
 			mpapcRecorded = papcRecorded;
 			mpcRecordScope = pcRecordScope;
-			if (pcDeclaration)
+			if (pcDeclaration && (muiSpecialisedBases == uiSpecialisedBases))
 			{
+				//(What a base's specialisation has to do with isn't kept with a declaration's block.)
 				RecordHeaderDeclaration(sStart.iToken, PreviousToken(), pcDeclaration, &apcDeclared);
 			}
 			apcDeclared.Kill();
@@ -1079,11 +1082,24 @@ CCPPSymbol* CCPPParser::GetTypeSymbol(CCPPSyntaxDeclSpecifiers* pcSpecifiers)
 CCPPScope* CCPPParser::TypeMembers(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSymbol* pcType)
 {
 	CCPPSyntaxName*	pcName;
-	CCPPScope*		pcMembers;
 
 	pcName = (pcSpecifiers->mpcType->GetKind() == CPPS_NamedTypeSpecifier) ? ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifiers->mpcType)->mpcName : NULL;
-	pcMembers = (pcName && pcName->GetLast()->mbTemplateArguments) ? WrittenSpecialisationScope(pcName->GetLast(), false) : NULL;
-	return pcMembers ? pcMembers : pcType->mpcMembers;
+	return pcName ? NamedMembers(pcName, pcType) : pcType->mpcMembers;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The members of the class the name names, whose symbol pcSymbol is: the
+// explicit specialisation's that it writes, A<int>, or the symbol's.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPScope* CCPPParser::NamedMembers(CCPPSyntaxName* pcName, CCPPSymbol* pcSymbol)
+{
+	CCPPScope*	pcMembers;
+
+	pcMembers = pcSymbol->IsTemplate() || pcName->IsQualified() ? WrittenSpecialisationScope(pcName->GetLast(), false) : NULL;
+	return pcMembers ? pcMembers : pcSymbol->mpcMembers;
 }
 
 

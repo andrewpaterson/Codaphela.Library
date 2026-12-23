@@ -742,6 +742,109 @@ CCPPSymbol* CCPPNames::NamedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNod
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Gives each name alone in the declaration, which is next to be worked on,
+// that may be a member of its class's base (SCPPBaseMemberName) what it is:
+// the base instance's member of the name, or what it finds outside the class.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPNames::BindBaseMembers(CCPPSyntax* pcDeclaration)
+{
+	CArrayBaseMemberNames*	pasNames;
+	SCPPBaseMemberName*		psName;
+	CCPPSyntaxName*			pcBound;
+	CCPPSymbol*				pcSymbol;
+	size					i;
+
+	pcBound = NULL;
+	pasNames = mpcUnit->GetTree()->GetBaseMemberNames();
+	for (i = 0; i < pasNames->NumElements(); i++)
+	{
+		psName = pasNames->Get(i);
+		if (psName->bBound || (psName->pcName->miFirstToken < pcDeclaration->miFirstToken) || (psName->pcName->miLastToken > pcDeclaration->miLastToken))
+		{
+			continue;
+		}
+		psName->bBound = true;
+		if (psName->pcName == pcBound)
+		{
+			//A class further in has it.
+			continue;
+		}
+		pcSymbol = FindInBases(psName->pcClass, mpcUnit->GetComponentName(psName->pcName->GetComponent(0)), psName->pcName);
+		pcBound = pcSymbol ? psName->pcName : pcBound;
+		pcSymbol = pcSymbol ? pcSymbol : psName->pcOutside;
+		psName->pcName->GetComponent(0)->mpcSymbol = pcSymbol;
+		if (psName->pcName->IsSimple())
+		{
+			psName->pcName->mpcSymbol = pcSymbol;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The member of the name that a base of the class, which isn't made yet, has:
+// the instance's own, whichever specialisation it is of.  An error if two of
+// the bases each have one.  NULL if none has, or the base isn't known.
+// [class.member.lookup] 5, 6
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPNames::FindInBases(CCPPSyntaxClassSpecifier* pcClass, int64 lliName, CCPPSyntaxName* pcName)
+{
+	CCPPSyntaxBaseSpecifier*	pcBase;
+	CCPPClass*					pcBaseClass;
+	CCPPSymbol*					pcFound;
+	CCPPSymbol*					pcMember;
+	size						i;
+
+	pcFound = NULL;
+	for (i = 0; i < pcClass->macpBases.NumElements(); i++)
+	{
+		pcBase = (CCPPSyntaxBaseSpecifier*)pcClass->macpBases.GetPtr(i);
+		if (pcBase->mbPack || pcBase->mpcName->NamesTemplateParameter())
+		{
+			continue;
+		}
+		mpcDiagnostics->BeginSilent();
+		pcBaseClass = GetNameClass(pcBase->mpcName, pcBase);
+		pcMember = (pcBaseClass && mpcUnit->GetClasses()->CompleteClass(pcBaseClass, pcBase)) ? FindDeclaredMember(pcBaseClass, lliName) : NULL;
+		mpcDiagnostics->EndSilent();
+		if (pcFound && pcMember && (pcMember != pcFound))
+		{
+			mpcDiagnostics->ReportOnce(pcName, "The name is a member of more than one of the class's bases");
+			return pcFound;
+		}
+		pcFound = pcFound ? pcFound : pcMember;
+	}
+	return pcFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the class's own definition declares of the name, whatever kind it is,
+// or else the first of its bases' that does; or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPNames::FindDeclaredMember(CCPPClass* pcClass, int64 lliName)
+{
+	CCPPScope*	pcMembers;
+	CCPPSymbol*	pcSymbol;
+	size		i;
+
+	pcMembers = pcClass->mpcSpecifier ? pcClass->mpcSpecifier->mpcScope : (pcClass->mpcSymbol ? pcClass->mpcSymbol->mpcMembers : NULL);
+	pcSymbol = pcMembers ? pcMembers->FindHere(lliName) : NULL;
+	for (i = 0; !pcSymbol && (i < pcClass->macBases.NumElements()); i++)
+	{
+		pcSymbol = FindDeclaredMember(pcClass->macBases.Get(i)->pcClass, lliName);
+	}
+	return pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The enumerator of an explicit specialisation of a member enumeration that
 // a name alone finds, which the parser doesn't: one of a base of the class it
 // is written in (SurroundingClass), and in ppcClass the base.  NULL if there is
@@ -808,6 +911,11 @@ CCPPClass* CCPPNames::SurroundingClass(CCPPSyntax** ppcNode)
 		pcClass = (pcScope && (pcScope->meKind == CPPSC_Class)) ? ScopeClass(pcScope) : NULL;
 		if (pcClass)
 		{
+			if (pcDeclarator && pcClass->mpcSpecifier)
+			{
+				//Outwards of a member defined outside its class are the classes that is in.
+				*ppcNode = pcClass->mpcSpecifier->mpcParent;
+			}
 			return pcClass;
 		}
 		if (!*ppcNode)

@@ -183,6 +183,8 @@ public:
 	bool		IsDeclaredClass(void) const;
 	bool		IsExplicitSpecialisation(void) const;
 	bool		IsFunction(void) const;
+	bool		IsOperatorOfNamespace(void) const;
+	bool		IsNamedAs(CCPPTemplate* pcOther) const;
 
 	CCPPSyntaxDeclarator*		FunctionDeclarator(void);
 	CCPPSyntaxDeclSpecifiers*	FunctionSpecifiers(void);

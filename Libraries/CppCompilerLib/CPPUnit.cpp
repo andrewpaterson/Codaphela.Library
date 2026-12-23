@@ -814,6 +814,10 @@ bool CCPPUnit::Declarations(CArraySyntax* papcDeclarations)
 	for (i = 0; i < papcDeclarations->NumElements(); i++)
 	{
 		pcDeclaration = papcDeclarations->GetPtr(i);
+		if ((pcDeclaration->GetKind() != CPPS_LinkageSpecification) && (pcDeclaration->GetKind() != CPPS_Namespace))
+		{
+			GetNames()->BindBaseMembers(pcDeclaration);
+		}
 		bResult &= mcTemplateHeads.Check(pcDeclaration) && mcTemplateDefinitions.Check(pcDeclaration);
 		if (acOutside.Get(i))
 		{

@@ -315,9 +315,11 @@ bool CCPPParser::ParseBaseSpecifiers(CCPPSyntaxClassSpecifier* pcClass)
 {
 	CCPPSyntaxBaseSpecifier*	pcBase;
 	CCPPSymbol*					pcSymbol;
+	CCPPScope*					pcMembers;
 
 	//: base-specifier, ...  [class.derived]
 	Expect(CT_Colon);
+	mcDerivedClasses.Put((int64)(size)pcClass->mpcScope, &pcClass);
 	for (;;)
 	{
 		pcBase = mpcMemory->Create<CCPPSyntaxBaseSpecifier>(pcClass);
@@ -357,13 +359,15 @@ bool CCPPParser::ParseBaseSpecifiers(CCPPSyntaxClassSpecifier* pcClass)
 		pcClass->macpBases.Add(pcBase);
 
 		pcSymbol = pcBase->mpcName->mpcSymbol;
-		if (pcSymbol && pcSymbol->mpcMembers && (pcSymbol->mpcMembers != pcClass->mpcScope))
+		pcMembers = pcSymbol ? NamedMembers(pcBase->mpcName, pcSymbol) : NULL;
+		if (pcMembers && (pcMembers != pcClass->mpcScope))
 		{
 			if (pcBase->mpcName->NamesTemplateParameter())
 			{
 				pcClass->mpcScope->SetDependentBase(pcClass->mpcScope->mapcBases.NumElements());
 			}
-			pcClass->mpcScope->mapcBases.Add(pcSymbol->mpcMembers);
+			muiSpecialisedBases += (pcMembers != pcSymbol->mpcMembers);
+			pcClass->mpcScope->mapcBases.Add(pcMembers);
 		}
 		else
 		{

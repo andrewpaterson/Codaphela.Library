@@ -590,20 +590,10 @@ CCPPFunction* CCPPArgumentBinder::ArgumentFunction(CCPPSymbol* pcParameter, CCPP
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntaxIdExpression* CCPPArgumentBinder::ArgumentFunctionName(CCPPSyntax* pcArgument)
 {
-	CCPPSyntax*	pcEntity;
-	CCPPSymbol*	pcSymbol;
+	CCPPSyntaxIdExpression*	pcName;
 
-	pcEntity = CPPSkipParentheses(pcArgument);
-	if (pcEntity && (pcEntity->GetKind() == CPPS_UnaryExpression) && (((CCPPSyntaxUnaryExpression*)pcEntity)->meOperator == CT_BitwiseAnd))
-	{
-		pcEntity = CPPSkipParentheses(((CCPPSyntaxUnaryExpression*)pcEntity)->mpcOperand);
-	}
-	if (!pcEntity || (pcEntity->GetKind() != CPPS_IdExpression))
-	{
-		return NULL;
-	}
-	pcSymbol = ((CCPPSyntaxIdExpression*)pcEntity)->mpcName->mpcSymbol;
-	return (pcSymbol && (pcSymbol->meKind == CPPSK_Function)) ? (CCPPSyntaxIdExpression*)pcEntity : NULL;
+	pcName = mpcUnit->GetBinder()->FunctionNameOf(pcArgument);
+	return (pcName && (pcName->mpcName->mpcSymbol->meKind == CPPSK_Function)) ? pcName : NULL;
 }
 
 

@@ -26,6 +26,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSymbol.h"
 
 
+//How far bases and nominated namespaces are followed for a name (code being written may have a class be its own base).
+#define MAX_LOOKUP_DEPTH	32
+
+
 enum ECPPScopeKind
 {
 	CPPSC_Namespace,

@@ -80,10 +80,13 @@ public:
 	bool			CheckBaseMemberName(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	bool			CheckSpecialisationMember(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPClass*		FindBase(CCPPClass* pcClass, CCPPSymbol* pcTemplate, CCPPScope* pcScope);
+	void			BindBaseMembers(CCPPSyntax* pcDeclaration);
 
 protected:
 	CCPPClass*		MemberClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSyntax* pcNode);
 	CCPPClass*		SurroundingClass(CCPPSyntax** ppcNode);
+	CCPPSymbol*		FindInBases(CCPPSyntaxClassSpecifier* pcClass, int64 lliName, CCPPSyntaxName* pcName);
+	CCPPSymbol*		FindDeclaredMember(CCPPClass* pcClass, int64 lliName);
 	bool			HoldsMembers(CCPPClass* pcClass, CCPPScope* pcScope);
 	CCPPSymbol*		DecltypeEnumerator(CCPPSyntaxName* pcName, CCPPClass** ppcClass = NULL);
 	void			FindInBases(CCPPClass* pcClass, int64 lliName, CArrayCPPClasses* papcFound);

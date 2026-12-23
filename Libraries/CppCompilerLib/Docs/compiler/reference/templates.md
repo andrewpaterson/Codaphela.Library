@@ -986,7 +986,9 @@ outside it is refused `#!case TempResDependentBaseNotFoundRefused`.  A using-dec
 
 <!-- tests TempInstanceBaseTypedef TempInstanceBaseEnum TempInstanceBaseClass TempInstanceBaseStatic
 TempInstanceBaseInTemplate TempInstanceBaseMemberClass TempInstanceBasePartial
-TempInstanceBasesAmbiguousRefused -->
+TempInstanceBasesAmbiguousRefused TempInstanceBaseExplicit TempInstanceBasePartialMembers
+TempInstanceBaseSpecialisedHides TempInstanceBaseDependentSpecialised TempInstanceBaseNested
+TempInstanceBaseNoSuchMemberRefused TempInstanceBaseSpecialisedAmbiguousRefused -->
 
 ```cpp
 template<class T> struct A { typedef T X; };
@@ -1007,8 +1009,33 @@ it once `#!case TempInstanceBasesAmbiguousRefused`.
 
 The parser finds the template's member; the instance is the one among the bases of the classes the
 name is written in, outwards ([`CCPPNames::BaseInstance`], [`CCPPNames::SurroundingClass`]), whose
-bindings the member is then worked out with.  A name that only a specialisation declares isn't
-found: see "Not supported".
+bindings the member is then worked out with.
+
+The name may be one that only a specialisation declares, explicit `#!case TempInstanceBaseExplicit`
+or partial `#!case TempInstanceBasePartialMembers`:
+
+```cpp
+template<class T> struct A { typedef T X; };
+template<class T> struct A<T*> { typedef T Y; };
+struct E : A<char*> { Y y; };
+```
+
+The base's member hides what is declared outside the class.  Where the specialisation the base is of
+has no such member, the name is what is declared outside, though another specialisation has one
+`#!case TempInstanceBaseSpecialisedHides`, and is refused if nothing is
+`#!case TempInstanceBaseNoSuchMemberRefused`.  One that another base has too is ambiguous
+`#!case TempInstanceBaseSpecialisedAmbiguousRefused`.  A base that depends on a parameter isn't
+looked in ([temp.dep] p3); an instance of the class that has it is
+`#!case TempInstanceBaseDependentSpecialised`.  A nested class's members, wherever they are defined,
+look in the bases of the class around it, and a base may be a specialisation's nested class or an
+instance of its member template `#!case TempInstanceBaseNested`.
+
+A base written as an explicit specialisation is, `A<long>`, has its members for the parser
+([`CCPPParser::NamedMembers`]).  Which specialisation any other arguments choose isn't known until
+the instance is made, so the parser takes such a name for what a specialisation declares, or what it
+finds outside the class, and keeps it ([`CCPPParser::BaseMember`]); it is bound before the
+declaration it is in is worked on ([`CCPPNames::BindBaseMembers`]).  A header's declaration with such
+a name is parsed in each unit, not read as it was parsed before.
 
 ### Dependent typedefs as bases
 
@@ -1649,6 +1676,10 @@ It gives a wrong answer here:
   ([temp.func.order] p2): of `A(T)` and `A(T*)`, or `operator*(T, S)` and `operator*(T*, S)`, the
   first declared that takes the arguments is called, and a function that isn't a template is
   preferred to an operator template that fits better.
+- A static constant member named through an object, `a.k` or `p->k`, is read from memory: it needs its
+  definition, and it isn't a constant expression ([expr.const] p2).
+- A using-declaration of a name that the base it names hasn't, `using A::nothing;`, is taken
+  ([namespace.udecl] p3).
 - A private member type named in a function template's parameter type is no substitution failure,
   and the template is called ([temp.deduct] p8 makes access part of substitution).
 
@@ -1658,6 +1689,6 @@ It gives a wrong answer here:
 - Two definitions of an instance's member template's explicit specialisation aren't known to be one
   if only one writes its arguments: `template<> template<> int A<int>::F(char)` and
   `template<> template<> int A<int>::F<char>(char)`.  The first is used.
-- A name alone that is a member of a base that is an instance, where only the explicit or partial
-  specialisation the instance is of declares it, not the class template: `Y` in `struct D : A<long>`
-  with `template<> struct A<long> { typedef char Y; };`.  Write `A<long>::Y`.  g++ 13 finds it.
+- A name alone that is a type or a template of the partial specialisation a base is of, where
+  a variable, function or enumerator outside the class has the name: with `int Y;`, `Y y;` in
+  `struct D : A<char*>`.  The parser reads the name as a value.  Write `A<char*>::Y`.

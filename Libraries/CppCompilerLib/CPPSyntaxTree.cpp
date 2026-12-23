@@ -38,6 +38,7 @@ void CCPPSyntaxTree::Init(CCPPTokeniser* pcTokeniser, SCPPSyntaxTreeMallocators*
 	mcMemory.Init(this, psMallocators ? psMallocators->pcSyntaxes : NULL, psMallocators ? psMallocators->pcArena : NULL);
 	mcSymbols.Init(psMallocators ? psMallocators->pcArena : NULL);
 	mpcRoot = NULL;
+	masBaseMemberNames.Init();
 	mcErrors.Init();
 	mpcNodeArrays = (psMallocators && psMallocators->pcNodeArrays) ? psMallocators->pcNodeArrays : &gcSystemAllocator;
 	for (i = 0; i < CPP_SYNTAX_BLOCK_READING_ARRAYS; i++)
@@ -68,6 +69,7 @@ void CCPPSyntaxTree::Init(CCPPTokeniser* pcTokeniser, SCPPSyntaxTreeMallocators*
 //////////////////////////////////////////////////////////////////////////
 void CCPPSyntaxTree::Kill(void)
 {
+	masBaseMemberNames.Kill();
 	masTokenSymbols.Kill();
 	mcErrors.Kill();
 	mpcRoot = NULL;
@@ -217,6 +219,18 @@ void CCPPSyntaxTree::SetTokenSymbol(int iToken, CCPPSymbol* pcSymbol, ECPPTokenR
 SCPPTokenSymbol* CCPPSyntaxTree::GetTokenSymbol(int iToken)
 {
 	return masTokenSymbols.SafeGet(iToken);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The names whose meaning waits for the instances that are their classes'
+// bases.
+//
+//////////////////////////////////////////////////////////////////////////
+CArrayBaseMemberNames* CCPPSyntaxTree::GetBaseMemberNames(void)
+{
+	return &masBaseMemberNames;
 }
 
 

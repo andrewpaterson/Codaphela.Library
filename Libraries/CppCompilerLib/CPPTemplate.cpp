@@ -258,6 +258,38 @@ bool CCPPTemplate::IsFunction(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether it is an operator's template declared in a namespace, a primary
+// one: it has no symbol.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTemplate::IsOperatorOfNamespace(void) const
+{
+	return !mpcClass && !mpcSymbol && !mbMember && (mpcPrimary == this) && IsFunction();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the function template has the name of pcOther, another, in one
+// class, or in one scope.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTemplate::IsNamedAs(CCPPTemplate* pcOther) const
+{
+	if (pcOther->mpcClass)
+	{
+		return mbMemberTemplate && (mpcClass == pcOther->mpcClass) && (mlliName == pcOther->mlliName);
+	}
+	if (mbMember || (mpcPrimary != this) || !IsFunction() || !mpcSymbol || !pcOther->mpcSymbol)
+	{
+		return false;
+	}
+	return (mpcSymbol->mlliName == pcOther->mpcSymbol->mlliName) && (mpcSymbol->mpcScope == pcOther->mpcSymbol->mpcScope);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // True if it is a class template declared but not (yet) defined.
 //
 //////////////////////////////////////////////////////////////////////////

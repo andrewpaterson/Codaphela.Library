@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B52, B54-B60, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B53 and B61-B65 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B53 and B61-B65 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B60, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B61-B67 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B61-B67 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1522,7 +1522,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       refuses a second declarator, and one after a class's or an enum's definition, after any template.  The parser's
       search for a template parameter in a name is CCPPSyntax::NamesTemplateParameter.  Found with it and fixed: a
       static member of an explicit specialisation defined through a typedef of it (int AI::s = 5;) was refused.
-  53. Not built (added 2026-12-23, the user's standing rule; found building B51, and older than it): valid code
+  53. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
+      rule; found building B51, and older than it): valid code
       refused.  A name alone that is a member of a base that is an instance, where only the explicit or partial
       specialisation it is of declares the name, not the class template.  g++ 13 gives 19 (tried):
           template<class T> struct A { typedef T X; };
@@ -1535,6 +1536,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            name; a base that depends on a parameter still not looked in.
         c. templates.md's item taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
            solutions.
+      Built: a base written as an explicit specialisation has that specialisation's scope for the parser
+      (CCPPParser::NamedMembers).  For any other instance the parser can't tell which specialisation the arguments
+      choose, so CCPPParser::BaseMember keeps the name with its class and what it finds outside
+      (SCPPBaseMemberName), parses it as what a specialisation declares, and CCPPNames::BindBaseMembers binds it
+      before its declaration is worked on.  A header's declaration with such a name isn't kept for the next unit.
+      Found with it and fixed: a nested class's member defined outside it wasn't looked for in the bases of the class
+      around it (CCPPNames::SurroundingClass).  Left: a type of a partial specialisation with the name of a variable
+      outside the class is parsed as a value (templates.md, "Not supported").
   54. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
       rule; found building B52, and older than it): valid code given
       the wrong value, or refused.  An explicit specialisation, for one instance, of a class template's nested class, of
@@ -1716,6 +1725,23 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. Access is checked while a template's type is substituted.
         b. Cases: a private type, a private static in sizeof; a friend, which may.
         c. As B61's c.
+  66. Not built (added 2026-12-23, the user's standing rule; found building B53, and older than it): valid code
+      refused.  A static constant member named through an object is read from memory, so it needs a definition, and it
+      isn't a constant expression ([expr.const] p2, [basic.def.odr] p3).  g++ 13 gives 6 (tried):
+          struct A { static const int k = 3; };
+          int main() { A d; A* p = &d; int a[d.k]; return p->k + sizeof(a) / sizeof(int); }
+        a. The member's value is taken where a value is wanted, the object still evaluated for what it does.
+        b. Cases: . and ->, this->k, an instance's; an array's size; a call for the object; &d.k still the member.
+        c. templates.md's item taken out; as B61's c.
+  67. Not built (added 2026-12-23, the user's standing rule; found building B53, and older than it): invalid code
+      taken.  A using-declaration in a class of a name the base it names hasn't ([namespace.udecl] p3).  g++ 13 refuses
+      it (tried):
+          struct A { int v; };
+          struct D : A { using A::nothing; };
+        a. The base, or the instance it is, is asked for a member of the name when the class is completed.
+        b. Cases: a class's, an instance's, one only the class template of a specialisation has; a dependent base's in
+           an instance that hasn't it; each kind of member taken.
+        c. As B66's c.
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
       Release|MSVC-x64 from git archive copies of CommonLibraries and HCP65 side by side, no errors and no warnings

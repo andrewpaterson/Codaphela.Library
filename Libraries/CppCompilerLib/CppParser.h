@@ -162,6 +162,8 @@ protected:
 	int						miTemplateArguments;	//Template arguments being parsed, nested; while above 0 each one's
 	CHashMapLongTemplate<bool>	mcTypeIdArguments;		//decision (type-id or not) is kept by its first token.
 	CHashMapLongTemplate<CCPPSyntaxTemplateDeclaration*>	mcFirstClassTemplates;	//Each class template's first declaration, by its symbol (CheckDefaultsOnce).
+	CHashMapLongTemplate<CCPPSyntaxClassSpecifier*>	mcDerivedClasses;	//Each class with bases, by its scope (BaseMember).
+	size					muiSpecialisedBases;	//Bases written as an explicit specialisation, and names that wait for a base's instance, so far.
 	CArraySpecialisationScopes	masSpecialisationScopes;	//The members of each partial and explicit specialisation of a class template (SpecialisationMember).
 	bool					mbNoGreater;			//In a template argument list, where '>' ends the argument.
 	bool					mbLambdaDeclarator;		//A lambda's parameters are being read: mutable is one of their qualifiers.
@@ -288,6 +290,7 @@ protected:
 	bool							IsConstructorName(CCPPSyntaxName* pcName);
 	CCPPSymbol*						GetTypeSymbol(CCPPSyntaxDeclSpecifiers* pcSpecifiers);
 	CCPPScope*						TypeMembers(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSymbol* pcType);
+	CCPPScope*						NamedMembers(CCPPSyntaxName* pcName, CCPPSymbol* pcSymbol);
 
 	//Classes, enums and templates.  CppParserClasses.cpp
 	CCPPSyntaxTypeSpecifier*		ParseClassSpecifier(CCPPSyntax* pcParent, bool bFriend);
@@ -361,6 +364,10 @@ protected:
 	CCPPSymbol*						SpecialisationMember(CCPPSyntaxNameComponent* pcQualifier, int64 lliName, ECPPLookup eLookup, CCPPSymbol* pcSymbol, bool bDeclaration, bool bTypeOnly);
 	CCPPScope*						QualifyingScope(CCPPSyntaxName* pcName, CCPPScope* pcScope);
 	CCPPScope*						WrittenSpecialisationScope(CCPPSyntaxNameComponent* pcComponent, bool bDeclaration);
+	CCPPSymbol*						BaseMember(CCPPSyntaxName* pcName, int64 lliName, ECPPLookup eLookup, CCPPSymbol* pcSymbol);
+	CCPPScope*						NextLookupScope(CCPPScope* pcScope, CCPPScope** ppcOutside);
+	CCPPScope*						SpecialisedMembers(CCPPScope* pcSpecialisation, CCPPScope* pcMembers);
+	CCPPSymbol*						FindSpecialisedBaseMember(CCPPScope* pcClass, int64 lliName, int iDepth);
 	CCPPSymbol*						SpecialisationType(CCPPSyntaxNameComponent* pcQualifier, int64 lliName);
 	void							CheckNestedDefinition(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent);
 	void							AddSpecialisationScope(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSymbol* pcNamed);

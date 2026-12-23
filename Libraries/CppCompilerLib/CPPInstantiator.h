@@ -131,7 +131,6 @@ class CCPPInstantiator
 {
 protected:
 	CCPPUnit*						mpcUnit;
-	CCPPPacks*						mpcPacks;
 	CCPPArgumentBinder*				mpcArguments;
 	CCPPDiagnostics*				mpcDiagnostics;
 	CCPPContext*					mpcContext;

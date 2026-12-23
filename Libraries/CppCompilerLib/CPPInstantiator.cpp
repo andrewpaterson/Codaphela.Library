@@ -38,7 +38,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPPInstantiator::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
-	mpcPacks = pcUnit->GetPacks();
 	mpcArguments = pcUnit->GetArgumentBinder();
 	mpcDiagnostics = pcUnit->GetDiagnostics();
 	mpcContext = pcUnit->GetContext();

@@ -21,9 +21,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPScope.h"
 
 
-#define MAX_LOOKUP_DEPTH	32
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //
