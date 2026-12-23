@@ -261,6 +261,7 @@ are one entity, with one label, when their arguments are the same.
 ## Class templates
 
 <!-- tests TempClassMembersOutside TempMemberEnumDefinedOutside
+TempMemberEnumDefinedOutsideClassMadeFirst
 TempMemberEnumNotDeclaredInClassBodyRefused TempEnumTemplateRefused TemplateStaticMember
 TemplateDeclaredBeforeDefined
 TypedefOfInstanceQualifier TypedefOfInstanceCall TestCPP65GeneratorDependentMembers
@@ -295,11 +296,12 @@ template<class U> enum class A<U>::F : char { f1 = 4 };
 Each instance has the enumeration as its own type, and its enumerators' values are worked out
 from the definition with the instance's arguments, bound to the definition's own parameter names
 (`U` here): `A<char>::e3` is 1 and `A<char[3]>::e3` is 3
-`#!case TempMemberEnumDefinedOutside`.  The enumerators aren't declared until the definition, so
-the class's own body can't name them `#!case TempMemberEnumNotDeclaredInClassBodyRefused`.  Only a
-class template's member enumeration is defined in a template declaration: `template<class T> enum
-E { a };` is refused `#!case TempEnumTemplateRefused`.  [`CCPPEnums::FoldEnumeratorValue`] folds
-each value with the instance's arguments renamed for the definition.  g++ 13 takes the definition,
+`#!case TempMemberEnumDefinedOutside`, whether the instance's class or its enumeration is named
+first `#!case TempMemberEnumDefinedOutsideClassMadeFirst`.  The enumerators aren't declared until
+the definition, so the class's own body can't name them
+`#!case TempMemberEnumNotDeclaredInClassBodyRefused`.  Only a class template's member enumeration is defined in a template declaration: `template<class T> enum
+E { a };` is refused `#!case TempEnumTemplateRefused`.  Its values are folded with the instance's
+arguments renamed for the definition ([`CCPPEnums::EnterOutsideBindings`]).  g++ 13 takes the definition,
 and its `-pedantic` calls it "an enumeration template"; clang 18 refuses an enumerator that names
 the class's static member, "it has not yet been instantiated" (tried).  An explicit specialisation
 of a member enumeration, `template<> enum A<int>::E : int { ... };`, is refused

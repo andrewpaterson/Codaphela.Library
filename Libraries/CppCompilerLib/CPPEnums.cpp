@@ -164,6 +164,7 @@ SCPP65Type* CCPPEnums::MakeEnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier*
 	bool								bSigned;
 	bool								bNonNegative;
 	bool								bScoped;
+	bool								bEntered;
 	size								i;
 
 	bNonNegative = false;
@@ -206,6 +207,7 @@ SCPP65Type* CCPPEnums::MakeEnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier*
 	{
 		//Fixed: enum E : short is a short underneath, though int is as wide.  Each value given is one of that type's.
 		//[dcl.enum] 5
+		bEntered = EnterOutsideBindings(pcSpecifier);
 		psBase = mpcUnit->GetDeclarators()->GetTypeIdType(pcSpecifier->mpcBase);
 		psBase = (psBase && psBase->IsInteger()) ? psBase->Unqualified() : NULL;
 		for (i = 0; psBase && (i < pcSpecifier->macpEnumerators.NumElements()); i++)
@@ -216,6 +218,10 @@ SCPP65Type* CCPPEnums::MakeEnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier*
 				CheckEnumeratorFits(pcSpecifier, pcEnumerator, lliValue);
 			}
 			SetEnumeratorBodyType(pcSpecifier, i, psBase);
+		}
+		if (bEntered)
+		{
+			mpcUnit->GetContext()->LeaveBindings();
 		}
 		ForgetEnumeratorBodyTypes(pcSpecifier);
 	}
@@ -498,32 +504,48 @@ bool CCPPEnums::GivenEnumeratorValue(CCPPSyntaxEnumSpecifier* pcEnum, size uiEnu
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A member enum of a class template that is defined outside it
+// (template<class U> enum A<U>::E : int { e = sizeof(U) }) names its own
+// declaration's parameters, so what it is written with is worked out with
+// the instance's arguments bound to those (CCPPInstantiator::RenameBindings).
+// False, and nothing entered, for any other enum; the caller leaves the
+// bindings when it is true.  [temp.mem.enum] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPEnums::EnterOutsideBindings(CCPPSyntaxEnumSpecifier* pcEnum)
+{
+	CCPPSyntaxTemplateDeclaration*	pcOutside;
+	CCPPClass*						pcClass;
+
+	pcOutside = OutsideDeclaration(pcEnum);
+	if (!pcOutside || !pcEnum->mpcSymbol)
+	{
+		return false;
+	}
+	InstanceOf(pcEnum->mpcSymbol, &pcClass);
+	if (!pcClass || !pcClass->mpcBindings)
+	{
+		return false;
+	}
+	mpcUnit->GetContext()->EnterBindings(mpcUnit->GetInstantiator()->RenameBindings(pcClass, pcOutside));
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The value pcEnumerator (of pcEnum) is given, folded, and checked against
-// the enum's fixed type.  A member enum of a class template that is
-// defined outside it (template<class U> enum A<U>::E : int { e = sizeof(U) })
-// names its own declaration's parameters, so the instance's arguments are
-// bound to those for the fold (CCPPInstantiator::RenameBindings).
-// [temp.mem.enum] 1
+// the enum's fixed type.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPEnums::FoldEnumeratorValue(CCPPSyntaxEnumSpecifier* pcEnum, CCPPSyntaxEnumerator* pcEnumerator, int64* plliValue)
 {
-	CCPPSyntaxTemplateDeclaration*	pcOutside;
-	CCPPClass*						pcClass;
-	bool							bFolded;
+	bool	bEntered;
+	bool	bFolded;
 
-	pcOutside = OutsideDeclaration(pcEnum);
-	pcClass = NULL;
-	if (pcOutside && pcEnum->mpcSymbol)
-	{
-		InstanceOf(pcEnum->mpcSymbol, &pcClass);
-	}
-	if (pcClass && pcClass->mpcBindings)
-	{
-		mpcUnit->GetContext()->EnterBindings(mpcUnit->GetInstantiator()->RenameBindings(pcClass, pcOutside));
-	}
+	bEntered = EnterOutsideBindings(pcEnum);
 	bFolded = mpcUnit->GetFolder()->Constant(pcEnumerator->mpcValue, plliValue);
-	if (pcClass && pcClass->mpcBindings)
+	if (bEntered)
 	{
 		mpcUnit->GetContext()->LeaveBindings();
 	}

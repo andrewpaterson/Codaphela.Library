@@ -52,6 +52,7 @@ public:
 	bool					CheckEnumerators(CCPPSyntax* pcType);
 	void					CheckEnumeratorFits(CCPPSyntaxEnumSpecifier* pcEnum, CCPPSyntaxEnumerator* pcEnumerator, int64 lliValue);
 	bool					GivenEnumeratorValue(CCPPSyntaxEnumSpecifier* pcEnum, size uiEnumerator, int64* plliValue);
+	bool					EnterOutsideBindings(CCPPSyntaxEnumSpecifier* pcEnum);
 	bool					FoldEnumeratorValue(CCPPSyntaxEnumSpecifier* pcEnum, CCPPSyntaxEnumerator* pcEnumerator, int64* plliValue);
 	static bool				IsOutsideTemplates(CCPPSyntax* pcNode);
 	static CCPPSyntaxTemplateDeclaration*	OutsideDeclaration(CCPPSyntaxEnumSpecifier* pcEnum);
