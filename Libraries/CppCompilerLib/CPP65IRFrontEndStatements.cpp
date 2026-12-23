@@ -422,7 +422,6 @@ bool CCPP65IRFrontEnd::Declaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, C
 	SCPP65IRPlace					sPlace;
 	size							ui;
 	size							uiTemporaries;
-	bool							bResult;
 	bool							bChecked;
 
 	if (pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_TYPEDEF))
@@ -485,18 +484,14 @@ bool CCPP65IRFrontEnd::Declaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, C
 		uiTemporaries = mcCleanups.NumTemporaries();
 		if (ElementType(pcVariable->mpsType)->IsClass())
 		{
-			//Objects are constructed (by default without an initialiser) and destroyed when their scope is left; a
-			//std::initializer_list's array lives as long as it does.
-			mbListLocal = mpcUnit->GetDesugarings()->InitializerListElement(pcVariable->mpsType) != NULL;
-			bResult = Construct(&sPlace, NULL, pcInit->mpcInitializer);
-			mbListLocal = false;
-			if (!bResult)
+			//Objects are constructed (by default without an initialiser) and destroyed when their scope is left.
+			if (!Construct(&sPlace, NULL, pcInit->mpcInitializer, CPP65LT_Scope))
 			{
 				return false;
 			}
 			AddLiving(&sPlace);
 		}
-		else if (pcInit->mpcInitializer && !LocalInitialiser(&sPlace, pcInit->mpcInitializer, true))
+		else if (pcInit->mpcInitializer && !LocalInitialiser(&sPlace, pcInit->mpcInitializer, CPP65LT_Scope))
 		{
 			return false;
 		}
@@ -606,12 +601,12 @@ bool CCPP65IRFrontEnd::GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* 
 	uiTemporaries = mcCleanups.NumTemporaries();
 	if (ElementType(pcVariable->mpsType)->IsClass())
 	{
-		if (!Construct(&sPlace, NULL, pcInitialiser))
+		if (!Construct(&sPlace, NULL, pcInitialiser, CPP65LT_Static))
 		{
 			return false;
 		}
 	}
-	else if (pcInitialiser && !LocalInitialiser(&sPlace, pcInitialiser, false))
+	else if (pcInitialiser && !LocalInitialiser(&sPlace, pcInitialiser, CPP65LT_Static))
 	{
 		return false;
 	}
@@ -676,16 +671,13 @@ bool CCPP65IRFrontEnd::IsReferenceCall(CCPPSyntax* pcInitialiser)
 //////////////////////////////////////////////////////////////////////////
 //
 // = value, (value), {value} or {} for a scalar; a reference takes its
-// initialiser's address; an array its list or string.  bInFrame is for a
-// local variable: its reference to a value (const int& r = 3, int&& r = 3)
-// refers to a temporary in the frame.
+// initialiser's address (BindReference); an array its list or string.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::LocalInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcInitialiser, bool bInFrame)
+bool CCPP65IRFrontEnd::LocalInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcInitialiser, ECPP65Lifetime eLifetime)
 {
 	CArraySyntax*	papcElements;
 	SCPP65IRValue	sValue;
-	SCPP65IRPlace	sReferred;
 	bool			bDirect;
 	bool			bExplicit;
 
@@ -747,31 +739,7 @@ bool CCPP65IRFrontEnd::LocalInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcIn
 
 	if (psPlace->psType->IsReference())
 	{
-		pcInitialiser = mpcUnit->GetBinder()->BoundInitialiser(psPlace->psType, pcInitialiser);
-		if (mpcUnit->GetBinder()->BindsToTemporary(psPlace->psType, pcInitialiser))
-		{
-			//const int& r = 3, int&& r = 3 and const S& r = 3: a temporary in the function's frame, which lasts as
-			//long as a local reference does.  A global's, or a field's, would outlast it.
-			if (!bInFrame)
-			{
-				return Unsupported(__FILE__, __LINE__);
-			}
-			if (!ValueTemporary(pcInitialiser, psPlace->psType->psBase, &sReferred) || !ReferenceAddress(&sReferred, psPlace->psType, &sValue.sValue))
-			{
-				return false;
-			}
-		}
-		else if (!ReferredPlace(pcInitialiser, psPlace->psType, &sReferred) || !ReferenceAddress(&sReferred, psPlace->psType, &sValue.sValue))
-		{
-			return false;
-		}
-		if (bInFrame)
-		{
-			ExtendTemporary(sReferred.sAddress);
-		}
-		sValue.psType = psPlace->psType;
-		mpcFunction->Store(mpcBlock, IRType(IRTK_Pointer), sValue.sValue, psPlace->sAddress);
-		return true;
+		return BindReference(psPlace, pcInitialiser, eLifetime);
 	}
 	mpcUnit->GetWarner()->ConversionOverflow(pcInitialiser, psPlace->psType);
 	if (!ValueFor(pcInitialiser, psPlace->psType, &sValue, bExplicit))
@@ -790,6 +758,54 @@ bool CCPP65IRFrontEnd::LocalInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcIn
 		return false;
 	}
 	Store(psPlace, &sValue);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The reference at a place bound to its initialiser.  A temporary it is
+// bound to (const int& r = 3, int&& r = 3 and const S& r = S(3)) is in the
+// function's frame.  One with a destructor is destroyed when the reference's
+// scope is left (CPP65LT_Scope), and what the temporary, an aggregate, has
+// references bound to with it.  [class.temporary] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::BindReference(SCPP65IRPlace* psPlace, CCPPSyntax* pcInitialiser, ECPP65Lifetime eLifetime)
+{
+	SCPP65IRPlace	sReferred;
+	SIRReference	sAddress;
+	CCPPSyntax*		pcValue;
+	bool			bResult;
+
+	pcInitialiser = mpcUnit->GetBinder()->BoundInitialiser(psPlace->psType, pcInitialiser);
+	if ((eLifetime == CPP65LT_Static) && mpcUnit->GetGlobals()->TemporaryType(psPlace->psType, pcInitialiser))
+	{
+		//The frame the temporary would be in is gone before the reference is.
+		return mpcDiagnostics->ReportOnce(pcInitialiser, "A temporary bound to a reference member of an object of static storage is not supported by the compiler yet");
+	}
+	pcValue = CPPSkipParentheses(pcInitialiser);
+	if (mpcUnit->GetBinder()->BindsToTemporary(psPlace->psType, pcInitialiser))
+	{
+		bResult = ValueTemporary(pcInitialiser, psPlace->psType->psBase, &sReferred, eLifetime);
+	}
+	else if (psPlace->psType->psBase->IsClass() && (pcValue->GetKind() == CPPS_ConstructExpression))
+	{
+		bResult = ConstructedTemporary((CCPPSyntaxConstructExpression*)pcValue, &sReferred, eLifetime);
+	}
+	else
+	{
+		bResult = ReferredPlace(pcInitialiser, psPlace->psType, &sReferred);
+	}
+	if (!bResult || !ReferenceAddress(&sReferred, psPlace->psType, &sAddress))
+	{
+		return false;
+	}
+	if (eLifetime == CPP65LT_Scope)
+	{
+		ExtendTemporary(sReferred.sAddress);
+	}
+	mpcFunction->Store(mpcBlock, IRType(IRTK_Pointer), sAddress, psPlace->sAddress);
 	return true;
 }
 
@@ -1186,7 +1202,7 @@ bool CCPP65IRFrontEnd::RangeForStatement(CCPPSyntaxRangeForStatement* pcFor)
 	psRangeFor = mpcUnit->GetDesugarings()->GetRangeFor(pcFor);
 	uiLiving = mcCleanups.NumLocals();
 	uiTemporaries = mcCleanups.NumTemporaries();
-	if (!VariablePlace(psRangeFor->pcRange, &sRange) || !LocalInitialiser(&sRange, pcFor->mpcRange, true))
+	if (!VariablePlace(psRangeFor->pcRange, &sRange) || !LocalInitialiser(&sRange, pcFor->mpcRange, CPP65LT_Scope))
 	{
 		return false;
 	}
@@ -1352,13 +1368,13 @@ bool CCPP65IRFrontEnd::RangeForVariable(CCPPSyntaxRangeForStatement* pcFor, CCPP
 	uiTemporaries = mcCleanups.NumTemporaries();
 	if (ElementType(sPlace.psType)->IsClass())
 	{
-		if (!Construct(&sPlace, NULL, pcElement))
+		if (!Construct(&sPlace, NULL, pcElement, CPP65LT_Scope))
 		{
 			return false;
 		}
 		AddLiving(&sPlace);
 	}
-	else if (!LocalInitialiser(&sPlace, pcElement, true))
+	else if (!LocalInitialiser(&sPlace, pcElement, CPP65LT_Scope))
 	{
 		return false;
 	}

@@ -4042,6 +4042,15 @@ bool CCPP65TypeChecker::Narrows(CCPPSyntax* pcSource, SCPP65Type* psTo)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::NotNarrowed(CCPPSyntax* pcSource, SCPP65Type* psTo)
 {
+	if (psTo->IsReference())
+	{
+		//A reference is bound to a temporary of the converted value.  [dcl.init.list] 3.5
+		if (!psTo->psBase->IsScalar() || !mpcBinder->BindsToTemporary(psTo, pcSource))
+		{
+			return true;
+		}
+		psTo = psTo->psBase;
+	}
 	if (!mpcUnit->IsCSource() && Narrows(pcSource, psTo))
 	{
 		return Error(pcSource, "The conversion could lose some of the value, which an initialiser in braces may not");
@@ -4142,7 +4151,6 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 	CCPPFunction*					pcConstructor;
 	CCPPSyntax*						pcList;
 	CCPPSyntax*						pcString;
-	CCPPSyntaxIdExpression*			pcFunctionName;
 	SCPP65Type*						psElement;
 	int								i;
 	bool							bResult;
@@ -4170,13 +4178,12 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 		{
 			pcInitialiser = papcArguments->GetPtr(0);
 		}
-		pcFunctionName = (pcInitialiser && psType->psBase->IsFunction()) ? mpcBinder->FunctionNameOf(pcInitialiser) : NULL;
-		if (pcFunctionName && pcFunctionName->mpcName->mpcSymbol)
+		if (!pcInitialiser && psType->psBase->IsClass())
 		{
-			apcArguments.Kill();
-			return BindsFunction(psType, pcFunctionName, pcInitialiser);
+			//const P& p given { 1, 2 }: a P made from the list.
+			pcInitialiser = pcList;
 		}
-		bResult = pcInitialiser ? (Place(pcInitialiser) != NULL) : Error(pcNode, "A reference must be initialised with one object");
+		bResult = pcInitialiser ? InitialiseReference(psType, pcInitialiser, pcNode) : Error(pcNode, "A reference must be initialised with one object");
 		apcArguments.Kill();
 		return bResult;
 	}
@@ -4393,7 +4400,7 @@ bool CCPP65TypeChecker::ConstructClass(CCPPClass* pcClass, CArraySyntax* papcArg
 		if ((i < papcArguments->NumElements()) || !psField->pcInitialiser)
 		{
 			bResult &= Construct(psField->psType, NULL, (i < papcArguments->NumElements()) ? papcArguments->GetPtr(i) : NULL, pcNode);
-			if (bResult && mpcUnit->GetSemanticPass() && (i < papcArguments->NumElements()) && psField->psType->IsScalar() && (papcArguments->GetPtr(i)->GetKind() != CPPS_InitializerList))
+			if (bResult && mpcUnit->GetSemanticPass() && (i < papcArguments->NumElements()) && psField->psType->WithoutReference()->IsScalar() && (papcArguments->GetPtr(i)->GetKind() != CPPS_InitializerList))
 			{
 				//A member's value from the list isn't narrowed (the semantic pass only: the IR front end checks it where
 				//it writes the member, and asking twice costs a quiet trial each).  [dcl.init.aggr] 2, [dcl.init.list] 7
@@ -4569,7 +4576,6 @@ SCPP65Type* CCPP65TypeChecker::ObjectType(CCPPSyntax* pcExpression)
 bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode, bool bBraced)
 {
 	CArraySyntax*				papcElements;
-	CCPPSyntaxIdExpression*		pcFunctionName;
 	SCPP65Type*					psElement;
 	SCPP65Type*					psValue;
 	size						i;
@@ -4644,52 +4650,7 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 
 	if (psType->IsReference())
 	{
-		pcFunctionName = psType->psBase->IsFunction() ? mpcBinder->FunctionNameOf(pcInitialiser) : NULL;
-		if (pcFunctionName && pcFunctionName->mpcName->mpcSymbol)
-		{
-			return BindsFunction(psType, pcFunctionName, pcInitialiser);
-		}
-		if (!BindsCategory(psType, pcInitialiser, pcNode))
-		{
-			return false;
-		}
-		if (mpcBinder->BindsToTemporary(psType, pcInitialiser))
-		{
-			//It refers to a temporary holding the value: an object made from it (const S& r = 4;), or the value converted.
-			if (psType->psBase->IsClass())
-			{
-				return Construct(psType->psBase->Unqualified(), NULL, pcInitialiser, pcNode);
-			}
-			return ImplicitConvert(ValueFor(pcInitialiser, psType->psBase, false), psType->psBase, pcNode, pcInitialiser);
-		}
-		mpcDiagnostics->BeginQuiet();
-		psValue = Place(pcInitialiser);
-		mpcDiagnostics->EndQuiet();
-		if (psValue && !psType->psBase->bConst)
-		{
-			mpcUnit->GetCheck()->Changed(pcInitialiser, CPPPC_REFERENCE);
-		}
-		if (psValue && (!psType->psBase->bConst || psType->psBase->bVolatile) && IsBitField(pcInitialiser))
-		{
-			//Only a const reference binds to a bit-field, through a temporary.  [dcl.init.ref] 5, [class.bit] 3
-			return BitFieldError(pcInitialiser);
-		}
-		if (!psValue && !psType->bRvalue && !psType->psBase->bConst)
-		{
-			psValue = Value(pcInitialiser);
-			if (psValue && !psValue->WithoutReference()->IsClass())
-			{
-				//T& binds to an lvalue.  [dcl.init.ref] 5
-				return Error(pcInitialiser, "A reference that isn't const binds to an object: the value has no place to refer to");
-			}
-			return psValue != NULL;
-		}
-		if (psValue && !psValue->IsClass() && !psType->psBase->IsFunction() && !psType->bRvalue && !psType->psBase->bConst && IsRvalue(pcInitialiser))
-		{
-			//Nor to an xvalue, which has a place.  [dcl.init.ref] 5
-			return Error(pcInitialiser, "A reference that isn't const binds to an object: the value has no place to refer to");
-		}
-		return psValue ? CanBind(psType, psValue, pcNode) : (Value(pcInitialiser) != NULL);
+		return InitialiseReference(psType, pcInitialiser, pcNode);
 	}
 	//T x(object) and T x{object} take the class's explicit conversion function too.  [over.match.conv] 1
 	psValue = ValueFor(pcInitialiser, psType, bExplicit);
@@ -4700,6 +4661,66 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 
 	//What is wrong with the value is said at the value.
 	return ImplicitConvert(psValue, psType, pcInitialiser, pcInitialiser) && (!bBraced || NotNarrowed(pcInitialiser, psType));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A reference of psType, a variable or an aggregate's member, initialised by
+// pcInitialiser.  [dcl.init.ref] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::InitialiseReference(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode)
+{
+	CCPPSyntaxIdExpression*	pcFunctionName;
+	SCPP65Type*				psValue;
+
+	pcFunctionName = psType->psBase->IsFunction() ? mpcBinder->FunctionNameOf(pcInitialiser) : NULL;
+	if (pcFunctionName && pcFunctionName->mpcName->mpcSymbol)
+	{
+		return BindsFunction(psType, pcFunctionName, pcInitialiser);
+	}
+	if (!BindsCategory(psType, pcInitialiser, pcNode))
+	{
+		return false;
+	}
+	if (mpcBinder->BindsToTemporary(psType, pcInitialiser))
+	{
+		//It refers to a temporary holding the value: an object made from it (const S& r = 4;), or the value converted.
+		if (psType->psBase->IsClass())
+		{
+			return Construct(psType->psBase->Unqualified(), NULL, pcInitialiser, pcNode);
+		}
+		return ImplicitConvert(ValueFor(pcInitialiser, psType->psBase, false), psType->psBase, pcNode, pcInitialiser);
+	}
+	mpcDiagnostics->BeginQuiet();
+	psValue = Place(pcInitialiser);
+	mpcDiagnostics->EndQuiet();
+	if (psValue && !psType->psBase->bConst)
+	{
+		mpcUnit->GetCheck()->Changed(pcInitialiser, CPPPC_REFERENCE);
+	}
+	if (psValue && (!psType->psBase->bConst || psType->psBase->bVolatile) && IsBitField(pcInitialiser))
+	{
+		//Only a const reference binds to a bit-field, through a temporary.  [dcl.init.ref] 5, [class.bit] 3
+		return BitFieldError(pcInitialiser);
+	}
+	if (!psValue && !psType->bRvalue && !psType->psBase->bConst)
+	{
+		psValue = Value(pcInitialiser);
+		if (psValue && !psValue->WithoutReference()->IsClass())
+		{
+			//T& binds to an lvalue.  [dcl.init.ref] 5
+			return Error(pcInitialiser, "A reference that isn't const binds to an object: the value has no place to refer to");
+		}
+		return psValue != NULL;
+	}
+	if (psValue && !psValue->IsClass() && !psType->psBase->IsFunction() && !psType->bRvalue && !psType->psBase->bConst && IsRvalue(pcInitialiser))
+	{
+		//Nor to an xvalue, which has a place.  [dcl.init.ref] 5
+		return Error(pcInitialiser, "A reference that isn't const binds to an object: the value has no place to refer to");
+	}
+	return psValue ? CanBind(psType, psValue, pcNode) : (Value(pcInitialiser) != NULL);
 }
 
 

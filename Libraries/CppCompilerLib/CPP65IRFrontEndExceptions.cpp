@@ -1267,6 +1267,7 @@ bool CCPP65IRFrontEnd::FunctionTryBlock(CCPPFunction* pcFunction, CCPPSyntaxTryS
 	CIRBlock*		pcDispatch;
 	CIRBlock*		pcAfter;
 	size			uiBase;
+	size			uiLiving;
 	bool			bConstructor;
 	bool			bDestructor;
 	bool			bResult;
@@ -1284,6 +1285,7 @@ bool CCPP65IRFrontEnd::FunctionTryBlock(CCPPFunction* pcFunction, CCPPSyntaxTryS
 	psTry = masTries.Add();
 	psTry->uiBase = uiBase;
 	psTry->pcDispatch = pcDispatch;
+	uiLiving = mcCleanups.NumLocals();
 	if (bConstructor && !ConstructorStart(pcFunction->mpcDefinition))
 	{
 		return false;
@@ -1297,7 +1299,7 @@ bool CCPP65IRFrontEnd::FunctionTryBlock(CCPPFunction* pcFunction, CCPPSyntaxTryS
 		}
 		DestructorStart();
 	}
-	if (!ScopedStatement(pcTry->mpcBlock))
+	if (!ScopedStatement(pcTry->mpcBlock) || !LeaveScope(uiLiving))
 	{
 		return false;
 	}

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B73, B75-B77, B79-B91, B94-B96, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B74, B78, B92, B93, B97 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B74, B78, B92, B93, B97, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B77, B79-B91, B94-B96, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B78, B92, B93, B97, B98 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B78, B92, B93, B97, B98, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1829,12 +1829,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            the last item.
       Built: CCPPEnums::MakeEnumType follows which enumerators are unsigned long long's, given or one past the largest
       long long, and refuses an enumeration no type holds.
-  74. Not built (added 2026-12-23, on the reference pages already): wrong code.  Temporaries destroyed at the wrong
-      time: one bound to a reference member by an aggregate's initialiser or by a member initialiser, and those of the
-      default arguments of an array's elements ([class.temporary] p4, p5).
+  74. Built 2026-12-23 (added 2026-12-23, on the reference pages already): wrong code.  Temporaries destroyed at the
+      wrong time: one bound to a reference member by an aggregate's initialiser or by a member initialiser, and those of
+      the default arguments of an array's elements ([class.temporary] p4, p5).
         a. Cases: each of the three, the order of the destructors, and an exception thrown meanwhile.
         b. special.md and declarators.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker
            once, after the last item.
+      Built: how long what is bound to a reference lives (ECPP65Lifetime: the expression, the scope or static storage)
+      goes with each thing that is initialised, so a list's reference member keeps its temporary with the aggregate and
+      a member initialiser's until the constructor returns; an array's elements' temporaries go one element at a time.
+      A const reference member is given a number, a conversion or a list too (InitialiseReference), and a value that
+      would be narrowed is refused.  A static or global aggregate's is refused: B98.
   75. Built 2026-12-23 (I asked for the plan of B61 to B83 and said yes to it; added 2026-12-23, on the reference
       pages already): wrong code.  An overloaded && or || of a class that also converts to bool isn't called, and one
       that is the class's only way is refused; an operator& that isn't a member is never called ([over.match.oper] p3).
@@ -2047,6 +2052,18 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            no variable yet; sizeof(A) there is still refused.
         b. Cases: an array, a pointer to a string literal, an object of another class; a class template's; an
            enumerator's value and an array member's bound that read one.
+        c. As B66's c.
+  98. Not built (added 2026-12-23, the user's standing rule; found building B74, and older than it): valid code
+      refused.  An aggregate of static storage whose reference member is bound to a temporary: "A temporary bound to a
+      reference member of an object of static storage is not supported by the compiler yet" ([class.temporary] p5,
+      [basic.stc.static]).  g++ 13 takes it (tried):
+          struct A { const int& r; int k; };
+          A g = { 5, 1 };
+          int main() { return g.r + g.k; }
+        a. The temporary has static storage of its own, as a global reference's has (__Bound), destroyed after the
+           aggregate; one in a constant expression, constexpr A a = { 5 };, is part of the constant.
+        b. Cases: a global's, a static local's and a static member's; a number's, a class's with a destructor, a
+           list's; an array of them; constexpr.
         c. As B66's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and

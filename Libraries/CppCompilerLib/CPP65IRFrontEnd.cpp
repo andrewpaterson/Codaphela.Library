@@ -101,7 +101,6 @@ void CCPP65IRFrontEnd::Init(CCPPUnit* pcUnit, bool bConstants)
 	mbUnwinding = false;
 	muiLandingTop = MAX_SIZE;
 	mbConstructorHandler = false;
-	mbListLocal = false;
 	mbRoutine = false;
 	miConditional = 0;
 	mpcExit = NULL;
@@ -448,7 +447,6 @@ void CCPP65IRFrontEnd::BeginWriting(CCPPFunction* pcFunction, const char* szLabe
 	mbUnwinding = false;
 	muiLandingTop = MAX_SIZE;
 	mbConstructorHandler = false;
-	mbListLocal = false;
 	mbRoutine = false;
 	miConditional = 0;
 	maszRuntime.ReInit();
@@ -796,7 +794,7 @@ CIRFunction* CCPP65IRFrontEnd::ConstantInitialiser(const char* szLabel, SCPP65Ty
 	sPlace.sAddress = mpcFunction->AddParameter(IRType(IRTK_Pointer));
 	sPlace.psType = psType;
 	mpcDiagnostics->BeginQuiet();
-	bResult = Construct(&sPlace, NULL, pcInitialiser) && DestroyTemporaries(0);
+	bResult = Construct(&sPlace, NULL, pcInitialiser, CPP65LT_Static) && DestroyTemporaries(0);
 	mpcDiagnostics->EndQuiet();
 	if (bResult)
 	{
@@ -843,7 +841,7 @@ bool CCPP65IRFrontEnd::GlobalRoutine(const char* szLabel, const char* szGlobal, 
 	}
 	else
 	{
-		bResult = Construct(&sPlace, NULL, pcInitialiser) && DestroyTemporaries(0);
+		bResult = Construct(&sPlace, NULL, pcInitialiser, CPP65LT_Static) && DestroyTemporaries(0);
 		if (bResult && szExitNode)
 		{
 			//Made: it is destroyed from an exit list.

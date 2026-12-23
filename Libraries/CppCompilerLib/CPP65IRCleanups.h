@@ -45,6 +45,16 @@ struct SCPP65IRPlace
 };
 
 
+//How long what an initialiser makes lasts, and with it a temporary that an aggregate's reference member or a
+//std::initializer_list is given.  [class.temporary] 5
+enum ECPP65Lifetime
+{
+	CPP65LT_Expression,		//Until its full expression ends: a temporary, an argument, what new makes.
+	CPP65LT_Scope,			//A local's: until its scope is left.  A constructor's reference member's: until the constructor returns.
+	CPP65LT_Static,			//Until the program ends: nothing in a function's frame lasts so long.
+};
+
+
 //What a cleanup is of.
 enum ECPP65IRCleanup
 {

@@ -479,7 +479,8 @@ bool CCPP65IRFrontEnd::ConstructorStart(CCPPSyntaxFunctionDefinition* pcFunction
 				//void (*p)() noexcept = f; as a member, with an f that may throw.  [except.spec] 5
 				return false;
 			}
-			if (!Construct(&sPlace, NULL, pcInitialiser) || !MemberInitialised(uiAt, uiTemporaries, sPlace.sAddress, psField->psType, NULL))
+			//A temporary a reference is bound to lasts until the constructor returns.  [class.temporary] 5
+			if (!Construct(&sPlace, NULL, pcInitialiser, CPP65LT_Scope) || !MemberInitialised(uiAt, uiTemporaries, sPlace.sAddress, psField->psType, NULL))
 			{
 				return false;
 			}
@@ -912,7 +913,7 @@ void CCPP65IRFrontEnd::DescribeVtable(CArrayCPPVtableEntries* pasEntries, CCPPCl
 // used when pcInitialiser is NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArguments, CCPPSyntax* pcInitialiser)
+bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArguments, CCPPSyntax* pcInitialiser, ECPP65Lifetime eLifetime)
 {
 	SCPP65Type*						psType;
 	SCPP65Type*						psSource;
@@ -929,6 +930,7 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 	SCPP65IRValue					sMade;
 	int								i;
 	size							uiMark;
+	size							uiTemporaries;
 	bool							bResult;
 	bool							bValueInitialise;
 
@@ -952,7 +954,7 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 		}
 		if (pcInitialiser)
 		{
-			return LocalInitialiser(psPlace, pcInitialiser);
+			return LocalInitialiser(psPlace, pcInitialiser, eLifetime);
 		}
 		if (psType->IsReference())
 		{
@@ -1006,11 +1008,17 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 		for (i = 0; i < psType->iCount; i++)
 		{
 			sElement.sAddress = AddressAt(psPlace->sAddress, i * psType->psBase->iBytes);
-			if (!Construct(&sElement, NULL, ((size)i < papcArguments->NumElements()) ? papcArguments->GetPtr(i) : NULL))
+			uiTemporaries = mcCleanups.NumTemporaries();
+			if (!Construct(&sElement, NULL, ((size)i < papcArguments->NumElements()) ? papcArguments->GetPtr(i) : NULL, eLifetime))
 			{
 				return false;
 			}
 			PushDestroyPart(sElement.sAddress, sElement.psType, NULL);
+			if (((size)i >= papcArguments->NumElements()) && !DestroyTemporaries(uiTemporaries))
+			{
+				//The default constructor's default arguments' go before the next element is made.  [class.temporary] 4
+				return false;
+			}
 		}
 		mcCleanups.RemovePartsFrom(uiMark);
 		return true;
@@ -1028,7 +1036,7 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 		psElement = mpcUnit->GetDesugarings()->InitializerListElement(psType);
 		if (psElement)
 		{
-			return InitializerList(psPlace, psElement, papcArguments);
+			return InitializerList(psPlace, psElement, papcArguments, eLifetime);
 		}
 		pcConstructor = mpcUnit->GetBinder()->InitializerListConstructor(pcClass, pcList);
 		if (pcConstructor)
@@ -1064,6 +1072,11 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 		if (pcInitialiser->GetKind() == CPPS_ConstructExpression)
 		{
 			pcConstruct = (CCPPSyntaxConstructExpression*)pcInitialiser;
+			if ((mpcUnit->GetDeclarators()->GetTypeIdType(pcConstruct->mpcType) == psType) && pcConstruct->mpcInitializer && (pcConstruct->mpcInitializer->GetKind() == CPPS_InitializerList) && mpcUnit->GetTypeChecker()->IsAggregate(psType) && !IsCopyDeleted(pcClass, true))
+			{
+				//= Class{values}: what its reference members are bound to lasts as long as the object.
+				return Construct(psPlace, NULL, pcConstruct->mpcInitializer, eLifetime);
+			}
 			if ((mpcUnit->GetDeclarators()->GetTypeIdType(pcConstruct->mpcType) == psType) && pcConstruct->mpcInitializer && (pcConstruct->mpcInitializer->GetKind() == CPPS_ParenthesisedInitializer))
 			{
 				papcElements = &((CCPPSyntaxParenthesisedInitializer*)pcConstruct->mpcInitializer)->macpElements;
@@ -1119,7 +1132,7 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 	{
 		return false;
 	}
-	return ConstructClass(psPlace, pcClass, papcArguments, pcList != NULL);
+	return ConstructClass(psPlace, pcClass, papcArguments, pcList != NULL, eLifetime);
 }
 
 
@@ -1198,12 +1211,12 @@ bool CCPP65IRFrontEnd::ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcC
 // in braces: they are an array in the frame, which it points to with their
 // count (or end).  [dcl.init.list] 5  An exception from an element
 // destroys those made before it.  Objects that need destroying are then
-// living ones of the local list being declared (mbListLocal), whose scope
+// living ones of the local list being declared (CPP65LT_Scope), whose scope
 // they end with, or temporaries of the full expression: the array lives as
 // long as the list.  [dcl.init.list] 6, [class.temporary] 5
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::InitializerList(SCPP65IRPlace* psPlace, SCPP65Type* psElement, CArraySyntax* papcElements)
+bool CCPP65IRFrontEnd::InitializerList(SCPP65IRPlace* psPlace, SCPP65Type* psElement, CArraySyntax* papcElements, ECPP65Lifetime eLifetime)
 {
 	SCPP65IRPlace	sElement;
 	SCPP65IRPlace	sField;
@@ -1215,16 +1228,13 @@ bool CCPP65IRFrontEnd::InitializerList(SCPP65IRPlace* psPlace, SCPP65Type* psEle
 	size			uiMark;
 	size			i;
 	bool			bEnd;
-	bool			bListLocal;
 
 	if (!mpcUnit->GetDesugarings()->InitializerListLayout(psPlace->psType->pcClass, &bEnd))
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
-	bListLocal = mbListLocal;
-	mbListLocal = false;
 	uiCount = papcElements->NumElements();
-	if (NeedsDestroying(psElement) && !bListLocal && (miConditional > 0))
+	if (NeedsDestroying(psElement) && (eLifetime != CPP65LT_Scope) && (miConditional > 0))
 	{
 		//A temporary made where it may not be would need a flag for each element.
 		return Unsupported(__FILE__, __LINE__);
@@ -1236,7 +1246,7 @@ bool CCPP65IRFrontEnd::InitializerList(SCPP65IRPlace* psPlace, SCPP65Type* psEle
 	for (i = 0; i < uiCount; i++)
 	{
 		sElement.sAddress = AddressAt(sArray, (int)(i * psElement->iBytes));
-		if (sElement.psType->IsClass() ? !Construct(&sElement, NULL, papcElements->GetPtr(i)) : !LocalInitialiser(&sElement, papcElements->GetPtr(i), false))
+		if (sElement.psType->IsClass() ? !Construct(&sElement, NULL, papcElements->GetPtr(i)) : !LocalInitialiser(&sElement, papcElements->GetPtr(i)))
 		{
 			return false;
 		}
@@ -1246,7 +1256,7 @@ bool CCPP65IRFrontEnd::InitializerList(SCPP65IRPlace* psPlace, SCPP65Type* psEle
 	for (i = 0; NeedsDestroying(sElement.psType) && (i < uiCount); i++)
 	{
 		sElement.sAddress = AddressAt(sArray, (int)(i * psElement->iBytes));
-		if (bListLocal)
+		if (eLifetime == CPP65LT_Scope)
 		{
 			AddLiving(&sElement);
 		}
@@ -1281,16 +1291,10 @@ bool CCPP65IRFrontEnd::InitializerList(SCPP65IRPlace* psPlace, SCPP65Type* psEle
 // they are a list in braces (bList).  [dcl.init.list] 4
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass, CArraySyntax* papcArguments, bool bList)
+bool CCPP65IRFrontEnd::ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass, CArraySyntax* papcArguments, bool bList, ECPP65Lifetime eLifetime)
 {
 	CCPPBoundConstruction	cBound;
-	SCPPField*				psField;
-	SCPP65IRPlace			sField;
-	CCPPSyntax*				pcValue;
-	SIRReference			sThis;
-	size					ui;
 	size					uiErrors;
-	bool					bResult;
 
 	papcArguments = mpcUnit->GetPacks()->ExpandArguments(papcArguments);
 	if (!papcArguments || !mpcUnit->GetBinder()->BindConstruction(pcClass, papcArguments, mpcCPPFunction->mpcDefinition, &cBound, false))
@@ -1317,22 +1321,41 @@ bool CCPP65IRFrontEnd::ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass
 		return true;
 	}
 
-	//An aggregate: the fields its list fills (CCPPClass::AggregateField), in order, the rest by their default member
-	//initialisers, or zero.  [dcl.init.aggr] 7, 16
+	return ConstructAggregate(psPlace, pcClass, papcArguments, eLifetime);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An aggregate at a place: the fields its list fills
+// (CCPPClass::AggregateField), in order, the rest by their default member
+// initialisers, or zero.  A temporary a reference member is bound to lasts
+// as long as the aggregate.  [dcl.init.aggr] 7, 16, [class.temporary] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::ConstructAggregate(SCPP65IRPlace* psPlace, CCPPClass* pcClass, CArraySyntax* papcValues, ECPP65Lifetime eLifetime)
+{
+	SCPPField*		psField;
+	SCPP65IRPlace	sField;
+	CCPPSyntax*		pcValue;
+	SIRReference	sThis;
+	size			ui;
+	bool			bResult;
+
 	for (ui = 0; (psField = pcClass->AggregateField(ui)) != NULL; ui++)
 	{
 		sField.sAddress = AddressAt(psPlace->sAddress, psField->iOffset);
 		sField.psType = psField->psType;
 		sField.psBitField = psField->IsBitField() ? psField : NULL;
-		pcValue = (ui < papcArguments->NumElements()) ? papcArguments->GetPtr(ui) : NULL;
-		if (pcValue && (psField->psType->IsInteger() || psField->psType->IsFloat()) && (pcValue->GetKind() != CPPS_InitializerList) && !mpcUnit->GetTypeChecker()->CheckBracedValue(pcValue, psField->psType))
+		pcValue = (ui < papcValues->NumElements()) ? papcValues->GetPtr(ui) : NULL;
+		if (pcValue && (psField->psType->WithoutReference()->IsInteger() || psField->psType->WithoutReference()->IsFloat()) && (pcValue->GetKind() != CPPS_InitializerList) && !mpcUnit->GetTypeChecker()->CheckBracedValue(pcValue, psField->psType))
 		{
 			//A list's value isn't narrowed to its field.  [dcl.init.aggr] 12, [dcl.init.list] 7
 			return false;
 		}
 		if (pcValue || !psField->pcInitialiser)
 		{
-			bResult = Construct(&sField, NULL, pcValue);
+			bResult = Construct(&sField, NULL, pcValue, eLifetime);
 		}
 		else
 		{
@@ -1340,7 +1363,7 @@ bool CCPP65IRFrontEnd::ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass
 			sThis = msThis;
 			msThis = psPlace->sAddress;
 			mpcUnit->GetContext()->EnterObject(pcClass);
-			bResult = Construct(&sField, NULL, psField->pcInitialiser);
+			bResult = Construct(&sField, NULL, psField->pcInitialiser, eLifetime);
 			mpcUnit->GetContext()->LeaveObject();
 			msThis = sThis;
 		}
@@ -1593,6 +1616,7 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	int64				lliRow;
 	size				uiFirst;
 	size				uiMark;
+	size				uiTemporaries;
 	size				i;
 	bool				bCookie;
 	bool				bValue;
@@ -1738,7 +1762,7 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	for (i = 0; papcElements && (i < uiFirst); i++)
 	{
 		sElement.sAddress = AddressAt(sMemory, (int)(i * psType->iBytes));
-		if (psType->IsClass() ? !Construct(&sElement, NULL, papcElements->GetPtr(i)) : !LocalInitialiser(&sElement, papcElements->GetPtr(i), false))
+		if (psType->IsClass() ? !Construct(&sElement, NULL, papcElements->GetPtr(i)) : !LocalInitialiser(&sElement, papcElements->GetPtr(i)))
 		{
 			return false;
 		}
@@ -1750,7 +1774,8 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	sElement.psType = psMade;
 	if (bValue || (psMade->IsClass() && psMade->pcClass->NeedsConstructor()))
 	{
-		//loop: the index counts up to the count.
+		//loop: the index counts up to the count.  The default arguments' temporaries go before the next element is made.
+		//[class.temporary] 4
 		sIndex = BeginCountedLoop(&sLoop, sSize, mpcFunction->AddInteger(sSize, uiFirst), IRO_ULt, sTotal);
 		sElement.sAddress = mpcFunction->Add(mpcBlock, IRO_PtrAdd, IRType(IRTK_Pointer), sMemory, mpcFunction->Add(mpcBlock, IRO_Mul, sSize, sIndex, mpcFunction->AddInteger(sSize, psMade->iBytes)));
 		if (bValue && psMade->IsClass() && !psMade->pcClass->mbConstructors)
@@ -1758,6 +1783,7 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 			//An object without a constructor of its own is zeroed first.  [dcl.init] 8
 			ZeroBytes(sElement.sAddress, psMade->iBytes);
 		}
+		uiTemporaries = mcCleanups.NumTemporaries();
 		if (psMade->IsClass() ? !Construct(&sElement, NULL, NULL) : !ValueInitialise(&sElement))
 		{
 			return false;
@@ -1766,6 +1792,10 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 		if (!sMade.IsNone())
 		{
 			mpcFunction->Store(mpcBlock, sSize, sNext, sMade);
+		}
+		if (!DestroyTemporaries(uiTemporaries))
+		{
+			return false;
 		}
 		EndCountedLoop(&sLoop, sNext);
 	}
@@ -2290,19 +2320,12 @@ bool CCPP65IRFrontEnd::ObjectValue(CCPPSyntax* pcExpression, SCPP65IRValue* psVa
 		}
 		return Assignment((CCPPSyntaxBinaryExpression*)pcExpression, psValue);
 	case CPPS_ConstructExpression:
-		pcConstruct = (CCPPSyntaxConstructExpression*)pcExpression;
-		psType = mpcUnit->GetDeclarators()->GetTypeIdType(pcConstruct->mpcType);
-		if (!psType || !psType->IsClass() || !Temporary(psType, &sPlace, &sTemporary))
-		{
-			return Unsupported(__FILE__, __LINE__);
-		}
-		if (!Construct(&sPlace, NULL, pcConstruct->mpcInitializer))
+		if (!ConstructedTemporary((CCPPSyntaxConstructExpression*)pcExpression, &sPlace))
 		{
 			return false;
 		}
-		TemporaryMade(&sTemporary);
 		psValue->sValue = sPlace.sAddress;
-		psValue->psType = psType;
+		psValue->psType = sPlace.psType;
 		return true;
 	case CPPS_CastExpression:
 	case CPPS_NamedCastExpression:
@@ -2367,7 +2390,7 @@ bool CCPP65IRFrontEnd::ObjectValue(CCPPSyntax* pcExpression, SCPP65IRValue* psVa
 // [dcl.init.ref] 5.2.1.2
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::ValueTemporary(CCPPSyntax* pcValue, SCPP65Type* psType, SCPP65IRPlace* psPlace)
+bool CCPP65IRFrontEnd::ValueTemporary(CCPPSyntax* pcValue, SCPP65Type* psType, SCPP65IRPlace* psPlace, ECPP65Lifetime eLifetime)
 {
 	SCPP65IRValue	sValue;
 	SCPP65IRMade	sTemporary;
@@ -2386,7 +2409,7 @@ bool CCPP65IRFrontEnd::ValueTemporary(CCPPSyntax* pcValue, SCPP65Type* psType, S
 		{
 			return Unsupported(__FILE__, __LINE__);
 		}
-		if (!Construct(psPlace, NULL, pcValue))
+		if (!Construct(psPlace, NULL, pcValue, eLifetime))
 		{
 			return false;
 		}
@@ -2404,6 +2427,32 @@ bool CCPP65IRFrontEnd::ValueTemporary(CCPPSyntax* pcValue, SCPP65Type* psType, S
 	psPlace->psType = psType;
 	psPlace->sAddress = mpcFunction->Slot(mpcBlock, IRType(IRTK_Pointer), (uint32)psType->iBytes, 4);
 	Store(psPlace, &sValue);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The temporary Class(arguments) or Class{values} makes, destroyed at the
+// end of the full expression (or a local reference's scope,
+// ExtendTemporary).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::ConstructedTemporary(CCPPSyntaxConstructExpression* pcConstruct, SCPP65IRPlace* psPlace, ECPP65Lifetime eLifetime)
+{
+	SCPP65IRMade	sTemporary;
+	SCPP65Type*		psType;
+
+	psType = mpcUnit->GetDeclarators()->GetTypeIdType(pcConstruct->mpcType);
+	if (!psType || !psType->IsClass() || !Temporary(psType, psPlace, &sTemporary))
+	{
+		return Unsupported(__FILE__, __LINE__);
+	}
+	if (!Construct(psPlace, NULL, pcConstruct->mpcInitializer, eLifetime))
+	{
+		return false;
+	}
+	TemporaryMade(&sTemporary);
 	return true;
 }
 

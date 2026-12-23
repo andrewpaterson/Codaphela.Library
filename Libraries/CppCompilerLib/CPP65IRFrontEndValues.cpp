@@ -1081,7 +1081,6 @@ void CCPP65IRFrontEnd::StringData(char* szBytes, size uiLength, SCPP65IRValue* p
 		}
 		iString += (int32)muiFirstString;
 	}
-	szText.Kill();
 
 	szLabel.Init("Str");
 	szLabel.Append(iString);

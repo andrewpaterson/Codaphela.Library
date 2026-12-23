@@ -81,6 +81,7 @@ public:
 	void					UseDynamicCast(void);
 	bool					WriteExitRoutines(void);
 	bool					WriteDynamicCast(void);
+	SCPP65Type*				TemporaryType(SCPP65Type* psReference, CCPPSyntax* pcInitialiser);
 
 protected:
 	bool					GlobalInitialiser(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode, bool* pbInitialise);
@@ -90,7 +91,6 @@ protected:
 	bool					SameVariableType(SCPP65Type* psFirst, SCPP65Type* psSecond);
 	bool					CheckRedeclaredType(SCPP65Type* psDeclared, SCPP65Type* psType, CCPPSyntax* pcNode);
 	void					CompleteDeclaredArrays(CCPPVariable* pcDefined);
-	SCPP65Type*				TemporaryType(SCPP65Type* psReference, CCPPSyntax* pcInitialiser);
 	ECPPBoundTemporary		BoundTemporary(SCPP65Type* psReference, CCPPSyntax* pcInitialiser, CChars* pszLabel, bool bGlobal, const char* szOptions, CChars* pszBound, int* piOffset);
 	bool					GlobalStartUpRoutines(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CChars* pszData, bool bConstruct, bool bDestroy, bool bThread);
 	bool					StartUpRoutine(bool bFinalise, SCPP65Type* psType, CCPPSyntax* pcInitialiser, CChars* pszData, CChars* pszNode, CChars* pszFinaliser, bool bEntry, bool bThread);

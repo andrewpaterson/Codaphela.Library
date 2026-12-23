@@ -168,6 +168,7 @@ public:
 	bool			NotNarrowed(CCPPSyntax* pcSource, SCPP65Type* psTo);
 	bool			ConstantNotNarrowed(CCPPSyntax* pcSource, SCPP65Type* psTo);
 	bool			Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode, bool bBraced = false);
+	bool			InitialiseReference(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode);
 
 	SCPP65Type*				CompositePointee(SCPP65Type* psLeft, SCPP65Type* psRight, bool bFirstLevel);
 	SCPP65Type*				CompositePointerType(SCPP65Type* psLeft, SCPP65Type* psRight);

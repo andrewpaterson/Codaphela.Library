@@ -621,7 +621,10 @@ for its members: `P q(1, 2)` of an aggregate is refused, as C++14 refuses it
 <!-- tests DclAggregates DclAggregateTooManyRefused DclArrayTooManyRefused
 DclAggregateWithBaseRefused DclAggregateWithConstructorRefused DclAggregatePrivateMemberRefused
 DclAggregateReferenceMissingRefused AggregateMemberInitialisers BraceInitialisation
-BracedTemporaryArgument -->
+BracedTemporaryArgument AggregateReferenceNumber AggregateReferenceConverted
+AggregateReferenceBraces AggregateReferenceFunction AggregateReferenceString
+AggregateReferenceBitField AggregateReferenceArgument AggregateReferenceVirtual
+AggregateReferenceLvalueRefused AggregateReferenceConstRefused AggregateReferenceRvalueRefused -->
 
 An aggregate is an array, or a class with no user-provided constructors, no private or protected
 non-static data members, no bases and no virtual functions ([dcl.init.aggr] p1).  C++14 lets it have
@@ -654,10 +657,21 @@ arrays of a class, global, static or `thread_local`, is made so too, each elemen
 objects are: from its values, by its constructor, or zero filled (`#!case Diff01ArrayOfArraysOfClass`,
 `#!case Diff01ArrayOfArraysConstructed`, `#!case Diff01LocalArrayOfArraysOfClass`).
 
-A reference member of an aggregate binds only to an lvalue: `A a = { 5, 1 }` with a
-`const int& r` member is refused, and a temporary of a class bound to a `const T&` member is
-destroyed at once.  C++14 binds both, and keeps the temporary as long as the aggregate
-([class.temporary] p5; tried).
+A reference member of an aggregate binds as a reference that is a variable does
+([References](#binding-references), [`CCPP65TypeChecker::InitialiseReference`]): a
+`const int&` to a number `#!case AggregateReferenceNumber`, to a converted value or an `int&&` to a
+number `#!case AggregateReferenceConverted`, to an aggregate made from a list of its own
+`#!case AggregateReferenceBraces`, to a function `#!case AggregateReferenceFunction`, to a string
+literal's array `#!case AggregateReferenceString`, to a copy of a bit-field
+`#!case AggregateReferenceBitField`, and to a derived class's temporary
+`#!case AggregateReferenceVirtual`, in an argument too `#!case AggregateReferenceArgument`.  The
+temporary lives as long as the aggregate
+([Special Member Functions](special.md#temporary-objects)).  An `int&` isn't bound to a number
+`#!case AggregateReferenceLvalueRefused` or a `const int` `#!case AggregateReferenceConstRefused`,
+nor an `int&&` to a variable `#!case AggregateReferenceRvalueRefused`.
+
+An aggregate of static storage, `static A a = { S(1) };` or a global, whose reference member would
+be bound to a temporary is refused, as not supported yet; one bound to a variable is taken.
 
 ### Brace elision
 
@@ -814,14 +828,10 @@ A temporary a reference is bound to lives as long as the reference ([dcl.init.re
   to a function's returned object, and one bound to `c ? S(1) : S(2)`
   (`#!case DclReferenceTemporaryKept`).
 - A `D` temporary bound to `const B&` or `B&&` is kept whole and destroyed as a `D`.
-- A temporary bound to a reference member by a constructor's member initialiser is destroyed at the
-  end of that initialiser, before the next member is made; C++14 keeps it until the constructor
-  returns ([class.temporary] p5).  One bound to a reference parameter lives until the call's full
-  expression ends, and one bound to a returned reference isn't kept (tried;
-  [Special Member Functions](special.md)).
-
-The compiler doesn't keep a temporary bound to an aggregate's reference member
-([Aggregates](#aggregates)).
+- One bound to an aggregate's reference member lives as long as the aggregate, and one bound to a
+  reference member by a constructor's member initialiser until the constructor returns.  One bound
+  to a reference parameter lives until the call's full expression ends, and one bound to a returned
+  reference isn't kept ([Special Member Functions](special.md#temporary-objects)).
 
 ## List initialisation
 
@@ -1018,13 +1028,11 @@ It refuses these, which C++14 takes:
 
 - A pointer or a reference to an array of unknown bound, `int (*p)[] = &a` ([dcl.array] p3, tried).
 - A reference to an array bound to a list in braces ([List initialisation](#list-initialisation)).
-- A `const` reference member of an aggregate given a value that isn't an lvalue
+- An aggregate of static storage whose reference member is bound to a temporary
   ([Aggregates](#aggregates)).
 
 And it does these differently:
 
-- A class temporary bound to an aggregate's reference member is destroyed at the end of its full
-  expression, leaving the reference dangling ([Aggregates](#aggregates)).
 - It follows later resolutions of C++14 that g++ follows too, on purpose: `auto x{5}` is an `int`
   (N3922), and a default argument may name a local where it isn't evaluated (CWG 2082,
   `#!case DclDefaultArgumentUnevaluatedLocal`).

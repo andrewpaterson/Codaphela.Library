@@ -132,7 +132,8 @@ the array's size in time each time an object is made.
 <!-- tests SpecialTemporaryLifetime TemporariesDestroyed TemporariesReverseOrder
 ConditionalTemporaryOrder SpecialTemporaryBoundToReference ReferenceBoundToTemporary
 SpecialTemporaryOfReferenceCall
-ReferenceMemberAndGlobal ReferenceTemporaryScopes GlobalReferenceTemporaries -->
+ReferenceMemberAndGlobal ReferenceTemporaryScopes GlobalReferenceTemporaries
+AggregateReferenceTemporary* MemberReferenceTemporary* ArrayDefaultArgumentTemporaries* -->
 
 A temporary object of a class is made when a reference is bound to a prvalue, a prvalue is
 returned, a conversion makes a prvalue, an exception is thrown, and by some initialisations
@@ -170,20 +171,42 @@ A namespace scope reference bound to a temporary keeps it to the end of the prog
 `const long& g4 = 7;` (`#!case GlobalReferenceTemporaries`).  A reference member bound by a
 constructor to its parameter refers to what the argument was (`#!case ReferenceMemberAndGlobal`).
 
-C++14 makes exceptions to these rules ([class.temporary] p4, p5).  A temporary bound to a reference
-parameter lives until the call's full expression ends, and one bound to the value a `return` gives
-isn't kept: the compiler does both.  It differs in the others:
+A temporary bound to an aggregate's reference member by its list lives as long as the aggregate
+([class.temporary] p5): `A a = { S(1), 2 };` with a `const S& s` member keeps the `S` until the
+block ends `#!case AggregateReferenceTemporary`, and it is destroyed with the block's other objects,
+the last made first `#!case AggregateReferenceTemporaryOrder`.  It is so for an aggregate in another
+`#!case AggregateReferenceTemporaryNested`, for each element of an array
+`#!case AggregateReferenceTemporaryArray`, each time round a loop
+`#!case AggregateReferenceTemporaryLoop`, where a `return` leaves the block
+`#!case AggregateReferenceTemporaryReturn`, in a template
+`#!case AggregateReferenceTemporaryInstance`, for a derived class's temporary bound to a base
+`#!case AggregateReferenceTemporaryBase`, and for an aggregate that is itself a temporary a
+reference keeps `#!case AggregateReferenceTemporaryBound`.  The initialiser's other temporaries go
+at its end `#!case AggregateReferenceTemporaryOthers`.  An aggregate made in an expression goes at
+the expression's end with what it keeps `#!case AggregateReferenceTemporaryExpression`, and one made
+by `new` keeps nothing past the full expression, so its reference dangles
+`#!case AggregateReferenceTemporaryNew`.
 
-- A temporary bound to a reference member in a constructor's member initialiser lives, in C++14,
-  until the constructor returns.  The compiler destroys it at the end of that member initialiser:
-  with `H() : r(T(4)), seen(giGone) { }` the later initialiser already sees it destroyed (tried).
-  The reference is left dangling either way once the constructor returns.
-- A temporary made by a default argument of the default constructor that makes an array's element
-  is destroyed, in C++14, before the next element is made.  The compiler destroys them all after
-  the last element is made: `E a[2];` with `E(const T& t = T(1))` makes, then destroys, each `T`
-  in the order `T`, `E`, `T`, `E`, `~T`, `~T` (tried).
-- An aggregate's reference member doesn't keep a class temporary bound to it
-  ([Declarators](declarators.md#aggregates)).
+A temporary bound to a reference member by a constructor's member initialiser lives until the
+constructor returns ([class.temporary] p5, `#!case MemberReferenceTemporary`), by a `return` in its
+body too `#!case MemberReferenceTemporaryReturn`: a base's constructor's goes before the derived
+class's body `#!case MemberReferenceTemporaryBase`, a delegated constructor's before the body of the
+one that delegates `#!case MemberReferenceTemporaryDelegated`, and a number's is as any other
+`#!case MemberReferenceTemporaryScalar`.  The reference dangles once the constructor has returned.
+
+The temporaries of the default arguments of the constructor that makes an array's element are
+destroyed before the next element is made ([class.temporary] p4,
+`#!case ArrayDefaultArgumentTemporaries`), in an array made by `new`
+`#!case ArrayDefaultArgumentTemporariesNew` and in a member
+`#!case ArrayDefaultArgumentTemporariesMember`.  An exception thrown meanwhile destroys those made
+and not yet destroyed: with an aggregate's next value `#!case AggregateReferenceTemporaryThrow` or
+in its block `#!case AggregateReferenceTemporaryThrowBody`, in the constructor's body
+`#!case MemberReferenceTemporaryThrow` or its next member initialiser, where its handler finds them
+gone `#!case MemberReferenceTemporaryTryBlock`, and with an element
+`#!case ArrayDefaultArgumentTemporariesThrow`, `#!case ArrayDefaultArgumentTemporariesNewThrow`.
+
+A temporary bound to a reference parameter lives until the call's full expression ends, and one
+bound to the value a `return` gives isn't kept ([class.temporary] p5).
 
 A local reference given what a call returns by reference, `const T& r = Pass(T(5));` with
 `const T& Pass(const T&)`, or `const S& r = Maker().Get();`, is bound to no temporary of its
@@ -843,10 +866,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
 - It refuses what C++14 takes:
   - a conversion function to its own class ([conversion functions](#conversion-functions)).
 - It gives other results:
-  - a temporary bound to a reference member in a member initialiser is destroyed at the end of that
-    initialiser, and default arguments' temporaries of an array's elements after the whole array;
-    a class temporary bound to an aggregate's reference member is destroyed at once
-    ([temporary objects](#temporary-objects));
   - a constructor zeroes a member array of scalars it leaves alone
     ([members a constructor leaves alone](#members-a-constructor-leaves-alone));
   - `__has_trivial_constructor` is false for a constructor `= default` in its class, and

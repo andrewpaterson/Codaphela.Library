@@ -284,7 +284,6 @@ protected:
 	CIRBlock*				mpcTerminate;		//Its block that calls std::terminate, once something needs it.
 	bool					mbUnwinding;		//A cleanup is being written for an exception on its way: a call that throws there is std::terminate.
 	size					muiLandingTop;		//While a normal way out destroys the cleanup entry at this index, an exception goes to the ones below it (MAX_SIZE: all of them).
-	bool					mbListLocal;		//A local std::initializer_list is being made: its array lives as long as the local does (InitializerList).
 	bool					mbConstructorHandler;	//A handler of a constructor's function-try-block is being written: it can't return.
 	bool					mbRoutine;			//The function is one the compiler writes for itself (a global's initialiser or finaliser): no exception leaves it.
 	CCPP65IRCleanups		mcCleanups;			//What needs destroying: the objects of the scopes being written and the temporaries of the full expression.
@@ -469,7 +468,8 @@ protected:
 	bool			DeclarationStatement(CCPPSyntaxDeclarationStatement* pcStatement);
 	bool			Declaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, CCPPVariable** ppcLast);
 	bool			GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* pcInitialiser);
-	bool			LocalInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcInitialiser, bool bInFrame = false);
+	bool			LocalInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcInitialiser, ECPP65Lifetime eLifetime = CPP65LT_Expression);
+	bool			BindReference(SCPP65IRPlace* psPlace, CCPPSyntax* pcInitialiser, ECPP65Lifetime eLifetime);
 	bool			IsReferenceCall(CCPPSyntax* pcInitialiser);
 	bool			ArrayInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcInitialiser);
 	bool			ArrayElements(SCPP65IRPlace* psPlace, CArraySyntax* papcElements, size* puiNext);
@@ -625,10 +625,11 @@ protected:
 	SIRReference	CompleteVTT(CCPPClass* pcClass);
 	bool			DestroyBase(SIRReference sAddress, CCPPClass* pcBase);
 	void			DescribeVtable(CArrayTemplate<SCPPVtableEntry>* pasEntries, CCPPClass* pcClass, uint32 uiSymbol);
-	bool			Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArguments, CCPPSyntax* pcInitialiser);
-	bool			InitializerList(SCPP65IRPlace* psPlace, SCPP65Type* psElement, CArraySyntax* papcElements);
+	bool			Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArguments, CCPPSyntax* pcInitialiser, ECPP65Lifetime eLifetime = CPP65LT_Expression);
+	bool			ConstructAggregate(SCPP65IRPlace* psPlace, CCPPClass* pcClass, CArraySyntax* papcValues, ECPP65Lifetime eLifetime);
+	bool			InitializerList(SCPP65IRPlace* psPlace, SCPP65Type* psElement, CArraySyntax* papcElements, ECPP65Lifetime eLifetime);
 	bool			ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcConversion, CCPPSyntax* pcSource);
-	bool			ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass, CArraySyntax* papcArguments, bool bList = false);
+	bool			ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass, CArraySyntax* papcArguments, bool bList = false, ECPP65Lifetime eLifetime = CPP65LT_Expression);
 	CArraySyntax*	MemberArguments(CCPPSyntaxMemberInitializer* pcMember, bool* pbList);
 	bool			Destroy(SIRReference sAddress, SCPP65Type* psType);
 	SIRReference	Phi(CIRBlock* pcBlock, SIRType sType, CIRBlock* pcFrom1, SIRReference sValue1, CIRBlock* pcFrom2, SIRReference sValue2);
@@ -653,7 +654,8 @@ protected:
 	bool			ObjectValue(CCPPSyntax* pcExpression, SCPP65IRValue* psValue);
 	bool			Temporary(SCPP65Type* psType, SCPP65IRPlace* psPlace, SCPP65IRMade* psMade);
 	void			TemporaryMade(SCPP65IRMade* psMade);
-	bool			ValueTemporary(CCPPSyntax* pcValue, SCPP65Type* psType, SCPP65IRPlace* psPlace);
+	bool			ValueTemporary(CCPPSyntax* pcValue, SCPP65Type* psType, SCPP65IRPlace* psPlace, ECPP65Lifetime eLifetime = CPP65LT_Expression);
+	bool			ConstructedTemporary(CCPPSyntaxConstructExpression* pcConstruct, SCPP65IRPlace* psPlace, ECPP65Lifetime eLifetime = CPP65LT_Expression);
 	bool			CopyConstruct(SCPP65IRPlace* psPlace, CCPPSyntax* pcSource);
 	bool			CopyObject(SCPP65IRPlace* psPlace, CCPPSyntax* pcSource);
 	bool			CopyBytes(SCPP65IRPlace* psPlace, SCPP65IRValue* psSource);
