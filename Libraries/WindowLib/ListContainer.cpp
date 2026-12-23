@@ -815,7 +815,7 @@ void CListContainer::ContextMenuClick(SComponentInputEvent* psEvent)
 	psEvent->bPass = true;
 	sPosition = GetPosition();
 	iRow = FindRowAt(psEvent->x + sPosition.x, psEvent->y + sPosition.y);
-	if (iRow >= 0)
+	if ((iRow >= 0) && !(mbMultiSelect && mabSelected.Get(iRow)))
 	{
 		Select(iRow);
 	}

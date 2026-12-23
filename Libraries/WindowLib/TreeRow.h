@@ -20,6 +20,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __TREE_ROW_H__
 #define __TREE_ROW_H__
+#include "BaseLib/ArrayBit.h"
 #include "BaseLib/ArrayInt.h"
 #include "StandardLib/Array.h"
 #include "SupportLib/ImageCel.h"
@@ -46,7 +47,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //time a struck node needs it).
 //
 //A tree with columns (CTreeContainer::SetNumColumns) has a label for each of the node's cells too, each at its
-//column's place in the row and cut off at its width, as the name is at the name column's (SetColumns).
+//column's place in the row and cut off at its width, as the name is at the name column's (SetColumns).  A cell that is a
+//check box (CTreeContainer::SetCellChecked) has the box there in place of its text.
 class CTreeRow : public CContainer
 {
 CONSTRUCTABLE(CTreeRow);
@@ -59,6 +61,8 @@ protected:
 	size				muiNumLabels;
 	CArray<CCanvas>		maStrikes;		//The line through each label, as many as a struck node shown has needed.
 	CArray<CLabel>		maCells;		//As many as the tree has columns after the name.
+	CArray<CIconComponent>	maCellChecks;	//The check boxes of the cells, as many as a node shown with one has needed.
+	CArrayBit			mabCellChecks;	//Whether each cell is a check box and not its text.
 	CArrayInt			maiCellLefts;	//Each cell's place in the row and its width.
 	CArrayInt			maiCellWidths;
 	int32				miNameWidth;	//0 when the name isn't cut off.
@@ -92,6 +96,10 @@ public:
 	Ptr<CLabel>		GetLabel(size uiIndex);
 	void			SetCell(size uiIndex, Ptr<CFont> pFont, const char* szText);
 	Ptr<CLabel>		GetCell(size uiIndex);
+	void			SetCellCheck(size uiIndex, Ptr<CImageCel> pCel);
+	bool			IsCellCheck(size uiIndex);
+	//noinspection UnusedLibraryFunction: TestWindowLib's TestTree asks it, which the analysed solutions don't build.
+	Ptr<CIconComponent>	GetCellCheck(size uiIndex);
 	void			SetColumns(int32 iNameWidth, CArrayInt* paiLefts, CArrayInt* paiWidths);
 	bool			HasChevron(void) const;
 	bool			HasCheck(void) const;

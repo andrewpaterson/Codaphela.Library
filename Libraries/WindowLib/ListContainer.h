@@ -56,7 +56,8 @@ class CScrollPane;
 //the one the keys move from (GetSelected); the rows selected with it are asked for one by one (IsRowSelected).  Shift
 //with up, down, page up, page down, home and end, or with a press, selects the rows from where the selection started
 //to the row moved to; Control with a press selects or unselects that row and keeps the others; Control+A selects them
-//all.  A plain move or press selects one row again.
+//all.  A plain move or press selects one row again, but the right button on a selected row keeps them, as the context menu is of
+//them all.
 //
 //Like a button, a list keeps the size its rows need unless a desired size is set on an axis, so in a scroll pane it is
 //its rows' height.
@@ -125,7 +126,7 @@ public:
 	void			SetMultiSelect(bool bMultiSelect);
 	bool			IsMultiSelect(void) const;
 	bool			IsRowSelected(int32 iRow);
-	int32			NumSelected(void);
+	virtual int32	NumSelected(void);
 	void			SelectRange(int32 iFrom, int32 iTo);
 	void			ToggleRow(int32 iRow);
 	void			SelectAll(void);
@@ -176,7 +177,7 @@ public:
 	void			MovedOutof(void) override;
 	void			MovedOver(int x, int y) override;
 	virtual void	ActivateComponent(int x, int y);
-	void			ExecuteComponent(int x, int y);
+	virtual void	ExecuteComponent(int x, int y);
 	void			ContextMenuClick(SComponentInputEvent* psEvent);
 	SInt32Vec2		GetContextMenuPosition(void) override;
 	void			Up(void);
@@ -188,7 +189,7 @@ public:
 	void			PageUp(void);
 	void			PageDown(void);
 	void			SelectMove(SComponentInputEvent* psEvent);
-	void			SelectPress(SComponentInputEvent* psEvent);
+	virtual void	SelectPress(SComponentInputEvent* psEvent);
 	void			SelectAllAction(SComponentInputEvent* psEvent);
 	void			Space(void);
 	void			FindPrintableAction(SComponentInputEvent* psEvent);
@@ -211,7 +212,7 @@ protected:
 	void			SelectEnabled(int32 iRow);
 	int32			FindMove(EComponentInputCommand eMove);
 	void			SelectionChanged(void);
-	void			ClearSelected(void);
+	virtual void	ClearSelected(void);
 	int32			GetPageRows(void);
 	void			SetHover(int32 iRow);
 	bool			IsRowFound(int32 iRow);

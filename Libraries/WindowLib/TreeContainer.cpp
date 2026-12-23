@@ -26,8 +26,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define TREE_ROW_COMPONENTS_STEP	8	//How many more components are made when more rows show than there are.
-
-
+#define TREE_CELL_TEXT				-1	//No check box in the cell: its text.
+#define TREE_DRAG_PIXELS			4	//Moved further than this with the button down, a press on a row is a drag.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -53,6 +53,7 @@ void CTreeContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	muiNumColumns = 0;
 	maszCells.Init();
 	maCellFonts.Init();
+	maiCellChecks.Init();
 	maiColumnLefts.Init();
 	maiColumnWidths.Init();
 	miNameWidth = 0;
@@ -74,10 +75,20 @@ void CTreeContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mcShowing.Init();
 	mcChecked.Init();
 	mbShowingNode = false;
+	mcCellChecked.Init();
+	mcDropped.Init();
+	miCheckedColumn = -1;
+	miPressedRow = -1;
+	msPressed.Init(0, 0);
+	mbKeptPress = false;
+	mbDraggingRows = false;
+	mbRowsDraggable = false;
 	mbActivationToggles = true;
 	SetDoubleClickActivates(true);
 	AddInputAction(CIC_Left, this, &CTreeContainer::Left);
 	AddInputAction(CIC_Right, this, &CTreeContainer::Right);
+	AddInputAction(CIC_ContDragSelect, this, &CTreeContainer::ContDragSelect);
+	AddInputAction(CIC_StopDragSelect, this, &CTreeContainer::StopDragSelect);
 	AddInputAction(IAF_Printable, NULL, this, &CTreeContainer::ExpandLevelAction)->SetGoesFirst(true);
 
 	PostInit();
@@ -103,6 +114,7 @@ void CTreeContainer::Class(void)
 	U_Size(muiNumColumns);
 	U_Unknown(CArrayChars, maszCells);
 	M_Embedded(maCellFonts);
+	U_Unknown(CArrayInt, maiCellChecks);
 	U_Unknown(CArrayInt, maiColumnLefts);
 	U_Unknown(CArrayInt, maiColumnWidths);
 	U_Int32(miNameWidth);
@@ -119,6 +131,14 @@ void CTreeContainer::Class(void)
 	U_Unknown(CTreeNodeEvent, mcShowing);
 	U_Unknown(CTreeNodeEvent, mcChecked);
 	U_Bool(mbShowingNode);
+	U_Unknown(CTreeNodeEvent, mcCellChecked);
+	U_Unknown(CTreeNodeEvent, mcDropped);
+	U_Int32(miCheckedColumn);
+	U_Int32(miPressedRow);
+	U_2Int32(msPressed);
+	U_Bool(mbKeptPress);
+	U_Bool(mbDraggingRows);
+	U_Bool(mbRowsDraggable);
 	U_Bool(mbActivationToggles);
 }
 
@@ -129,11 +149,14 @@ void CTreeContainer::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CTreeContainer::Free(void)
 {
+	mcDropped.Kill();
+	mcCellChecked.Kill();
 	mcChecked.Kill();
 	mcShowing.Kill();
 	mcExpanded.Kill();
 	maiColumnWidths.Kill();
 	maiColumnLefts.Kill();
+	maiCellChecks.Kill();
 	maszCells.Kill();
 	maiTopNodes.Kill();
 	maiRowNodes.Kill();
@@ -179,6 +202,7 @@ int32 CTreeContainer::AddNode(int32 iParent, const char* szText, Ptr<CImageCel> 
 	psNode->bStruck = false;
 	psNode->bCheckable = false;
 	psNode->bChecked = false;
+	psNode->bSelected = false;
 	psNode->bShown = false;
 	mszTexts.Append(szText);
 	maIcons.Add(pIcon);
@@ -187,6 +211,7 @@ int32 CTreeContainer::AddNode(int32 iParent, const char* szText, Ptr<CImageCel> 
 	{
 		maszCells.Add("");
 		maCellFonts.Add(NULL);
+		maiCellChecks.Add(TREE_CELL_TEXT);
 	}
 
 	if (iParent == TREE_NO_NODE)
@@ -230,6 +255,7 @@ void CTreeContainer::RemoveAllNodes(void)
 	maFonts.RemoveAll();
 	maszCells.ReInit();
 	maCellFonts.RemoveAll();
+	maiCellChecks.ReInit();
 	masRanges.ReInit();
 	maRangeFonts.RemoveAll();
 	maiTopNodes.ReInit();
@@ -577,7 +603,18 @@ void CTreeContainer::UpdateRows(void)
 		iOldSelected = TREE_NO_NODE;
 	}
 	iSelected = iOldSelected;
-	while ((iSelected != TREE_NO_NODE) && !IsNodeVisible(iSelected))
+	if (mbMultiSelect)
+	{
+		//The selection is the nodes', kept for those with no row until they have one.
+		for (i = 0; (i < maiRowNodes.NumElements()) && (i < mabSelected.NumElements()); i++)
+		{
+			if (mabSelected.Get(i) && (maiRowNodes.GetValue(i) < NumNodes()))
+			{
+				masNodes.Get(maiRowNodes.GetValue(i))->bSelected = true;
+			}
+		}
+	}
+	while (!mbMultiSelect && (iSelected != TREE_NO_NODE) && !IsNodeVisible(iSelected))
 	{
 		iSelected = GetNodeParent(iSelected);
 	}
@@ -606,7 +643,11 @@ void CTreeContainer::UpdateRows(void)
 	}
 	miSelected = iRow;
 	miAnchor = iRow;
-	if (iRow >= 0)
+	if (mbMultiSelect)
+	{
+		SelectRows();
+	}
+	else if (iRow >= 0)
 	{
 		mabSelected.Set(iRow, true);
 	}
@@ -616,6 +657,142 @@ void CTreeContainer::UpdateRows(void)
 		RowSelected(iRow);
 		mcSelectionChanged.Call(this);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rows of the nodes kept as selected are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::SelectRows(void)
+{
+	STreeNode*	psNode;
+	size		i;
+
+	for (i = 0; i < maiRowNodes.NumElements(); i++)
+	{
+		psNode = masNodes.Get(maiRowNodes.GetValue(i));
+		if (psNode->bSelected)
+		{
+			psNode->bSelected = false;
+			mabSelected.Set(i, true);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// These nodes are selected and no others, the last being the one the keys
+// move from, in a tree several can be selected in.  Those in a closed node
+// are too, and it isn't opened.  Whoever sets them knows, so the listeners
+// aren't told.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::SetSelectedNodes(CArrayInt* paiNodes)
+{
+	int32	iNode;
+	size	i;
+
+	if (!mbMultiSelect)
+	{
+		return;
+	}
+	UpdateRows();
+	ClearSelected();
+	iNode = TREE_NO_NODE;
+	for (i = 0; i < paiNodes->NumElements(); i++)
+	{
+		iNode = paiNodes->GetValue(i);
+		masNodes.Get(iNode)->bSelected = true;
+	}
+	SelectRows();
+	miSelected = (iNode == TREE_NO_NODE) ? -1 : FindNodeRow(iNode);
+	miAnchor = miSelected;
+	UpdateHighlights();
+	Invalidate();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The nodes selected added to paiDest, those with rows from the top and
+// then those in closed nodes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::GetSelectedNodes(CArrayInt* paiDest)
+{
+	size	i;
+
+	for (i = 0; i < maiRowNodes.NumElements(); i++)
+	{
+		if (IsRowSelected((int32)i))
+		{
+			paiDest->Add(maiRowNodes.GetValue(i));
+		}
+	}
+	for (i = 0; i < masNodes.NumElements(); i++)
+	{
+		if (masNodes.Get(i)->bSelected)
+		{
+			paiDest->Add((int32)i);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Those with no row too: a press that selects one row alone unselects
+// them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::ClearSelected(void)
+{
+	size	i;
+
+	CListContainer::ClearSelected();
+	for (i = 0; i < masNodes.NumElements(); i++)
+	{
+		masNodes.Get(i)->bSelected = false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CTreeContainer::NumSelected(void)
+{
+	int32	iNum;
+	size	i;
+
+	iNum = CListContainer::NumSelected();
+	for (i = 0; i < masNodes.NumElements(); i++)
+	{
+		iNum += masNodes.Get(i)->bSelected ? 1 : 0;
+	}
+	return iNum;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In a closed node or not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTreeContainer::IsNodeSelected(int32 iNode)
+{
+	int32	iRow;
+
+	if ((iNode < 0) || (iNode >= NumNodes()))
+	{
+		return false;
+	}
+	iRow = FindNodeRow(iNode);
+	return masNodes.Get(iNode)->bSelected || ((iRow >= 0) && IsRowSelected(iRow));
 }
 
 
@@ -912,6 +1089,7 @@ void CTreeContainer::BindRow(Ptr<CTreeRow> pRow, int32 iNode)
 	for (uiColumn = 0; uiColumn < muiNumColumns; uiColumn++)
 	{
 		pRow->SetCell(uiColumn, GetCellFont(iNode, uiColumn), GetCellText(iNode, uiColumn));
+		pRow->SetCellCheck(uiColumn, (IsCellCheckable(iNode, uiColumn) && mpTheme->GetCheckBoxImages().IsNotNull()) ? mpTheme->GetCheckBoxImages()->GetCel(IsCellChecked(iNode, uiColumn), CBS_Normal) : Ptr<CImageCel>());
 	}
 }
 
@@ -1017,6 +1195,35 @@ Ptr<CFont> CTreeContainer::GetCellFont(int32 iNode, size uiColumn)
 	}
 	return pFont.IsNotNull() ? pFont : mpTheme->GetFont();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cell is a check box, ticked or not, and its text isn't shown.  The
+// listeners aren't told.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::SetCellChecked(int32 iNode, size uiColumn, bool bChecked)
+{
+	size	uiCell;
+
+	if ((iNode < 0) || (iNode >= NumNodes()) || (uiColumn >= muiNumColumns))
+	{
+		return;
+	}
+	uiCell = iNode * muiNumColumns + uiColumn;
+	if (maiCellChecks.GetValue(uiCell) != (bChecked ? 1 : 0))
+	{
+		maiCellChecks.SetValue(uiCell, bChecked ? 1 : 0);
+		CellChanged(iNode);
+	}
+}
+
+
+bool CTreeContainer::IsCellCheckable(int32 iNode, size uiColumn) { return (iNode >= 0) && (iNode < NumNodes()) && (uiColumn < muiNumColumns) && (maiCellChecks.GetValue(iNode * muiNumColumns + uiColumn) != TREE_CELL_TEXT); }
+bool CTreeContainer::IsCellChecked(int32 iNode, size uiColumn) { return IsCellCheckable(iNode, uiColumn) && (maiCellChecks.GetValue(iNode * muiNumColumns + uiColumn) == 1); }
+CTreeNodeEvent* CTreeContainer::GetCellCheckedEvent(void) { return &mcCellChecked; }
+int32 CTreeContainer::GetCheckedColumn(void) const { return miCheckedColumn; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1401,18 +1608,64 @@ bool CTreeContainer::IsOverChevron(int32 iRow, int x)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A press selects the row; on a chevron it also opens or closes its node,
-// and on a check box ticks or clears it.
+// The column of the check box at x across the tree in the row, -1 if
+// there's none there.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CTreeContainer::FindCheckColumn(int32 iRow, int x)
+{
+	size	i;
+	int32	iLeft;
+
+	for (i = 0; i < maiColumnLefts.NumElements(); i++)
+	{
+		iLeft = maiColumnLefts.GetValue(i);
+		if ((x >= iLeft) && (x < iLeft + miCheckWidth) && IsCellCheckable(GetRowNode(iRow), i))
+		{
+			return (int32)i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A press on the chevron opens or closes the node, and one on its check
+// box ticks or clears it, the node being selected too; one on a cell's
+// check box only ticks or clears that.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTreeContainer::ActivateComponent(int x, int y)
 {
 	SInt32Vec2	sPosition;
 	int32		iRow;
+	int32		iNode;
+	int32		iColumn;
 
-	CListContainer::ActivateComponent(x, y);
 	sPosition = GetPosition();
 	iRow = FindRowAt(x + sPosition.x, y + sPosition.y);
+	iColumn = (iRow >= 0) ? FindCheckColumn(iRow, x) : -1;
+	if (iColumn >= 0)
+	{
+		StopFinding();
+		iNode = GetRowNode(iRow);
+		SetCellChecked(iNode, iColumn, !IsCellChecked(iNode, iColumn));
+		miCheckedColumn = iColumn;
+		mcCellChecked.Call(this, iNode);
+		return;
+	}
+
+	mbKeptPress = mbRowsDraggable && mbMultiSelect && (iRow >= 0) && IsRowSelected(iRow) && (NumSelected() > 1) && !IsOverChevron(iRow, x);
+	if (mbKeptPress)
+	{
+		StopFinding();
+		mbPressed = true;
+	}
+	else
+	{
+		CListContainer::ActivateComponent(x, y);
+	}
 	if ((iRow >= 0) && IsOverChevron(iRow, x))
 	{
 		Toggle(GetRowNode(iRow));
@@ -1421,7 +1674,128 @@ void CTreeContainer::ActivateComponent(int x, int y)
 	{
 		ToggleNodeChecked(GetRowNode(iRow));
 	}
+	else if (mbRowsDraggable && (iRow >= 0))
+	{
+		miPressedRow = iRow;
+		msPressed.Init(x, y);
+		mpWindow->GetFocus()->StartDrag(FD_Select, x, y);
+	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The button's up over the tree: the end of a drag, or a click.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::ExecuteComponent(int x, int y)
+{
+	int32	iRow;
+	bool	bKept;
+
+	if (miPressedRow >= 0)
+	{
+		iRow = miPressedRow;
+		bKept = mbKeptPress;
+		if (mbDraggingRows)
+		{
+			mbPressed = false;
+		}
+		mpWindow->GetFocus()->StopDrag(FD_Select);
+		if (bKept && mbPressed)
+		{
+			Select(iRow);
+		}
+	}
+	CListContainer::ExecuteComponent(x, y);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A press with Shift or Control, which starts a drag as well: not the
+// start of the tree's own, which is told as the same command.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::SelectPress(SComponentInputEvent* psEvent)
+{
+	if (miPressedRow < 0)
+	{
+		CListContainer::SelectPress(psEvent);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pointer's moved with a row pressed.  Past the rows in view the row
+// it's level with is scrolled to, one for each movement.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::ContDragSelect(int x, int y)
+{
+	int32	iRow;
+
+	if (miPressedRow < 0)
+	{
+		return;
+	}
+	if (!mbDraggingRows && (abs(x - msPressed.x) <= TREE_DRAG_PIXELS) && (abs(y - msPressed.y) <= TREE_DRAG_PIXELS))
+	{
+		return;
+	}
+	mbDraggingRows = true;
+	ShowRow(FindRowAtY(y + GetPosition().y));
+	SetHover(FindDrop(x, y, &iRow) ? iRow : -1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Let go: dropped if it was a drag, wherever the pointer is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::StopDragSelect(int x, int y)
+{
+	int32	iRow;
+	bool	bDragged;
+
+	bDragged = mbDraggingRows;
+	miPressedRow = -1;
+	mbKeptPress = false;
+	mbDraggingRows = false;
+	if (bDragged)
+	{
+		SetHover(-1);
+		if (FindDrop(x, y, &iRow) && ((iRow < 0) || !IsRowSelected(iRow)))
+		{
+			mcDropped.Call(this, GetRowNode(iRow));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The row at x, y of the tree, -1 under the last.  False outside what
+// shows the tree, where nothing's dropped.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTreeContainer::FindDrop(int x, int y, int32* piRow)
+{
+	Ptr<CScrollPane>	pPane;
+	SInt32Vec2			sPosition;
+
+	sPosition = GetPosition();
+	pPane = FindScrollPane();
+	*piRow = FindRowAtY(y + sPosition.y);
+	return pPane.IsNotNull() ? pPane->IsPointIn(x + sPosition.x, y + sPosition.y) : IsPointIn(x + sPosition.x, y + sPosition.y);
+}
+
+
+void CTreeContainer::SetRowsDraggable(bool bDraggable) { mbRowsDraggable = bDraggable; }
+bool CTreeContainer::IsDraggingRows(void) const { return mbDraggingRows; }
+CTreeNodeEvent* CTreeContainer::GetDroppedEvent(void) { return &mcDropped; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -57,6 +57,16 @@ public:
 		}
 	}
 
+	void CellChecked(CTreeContainer* pcTree, int32 iNode)
+	{
+		mpszLog->Append("Cell ")->Append(iNode)->Append(",")->Append(pcTree->GetCheckedColumn())->Append(";");
+	}
+
+	void NodeDropped(CTreeContainer* pcTree, int32 iNode)
+	{
+		mpszLog->Append("Dropped ")->Append(iNode)->Append(";");
+	}
+
 	void NodeChecked(CTreeContainer* pcTree, int32 iNode)
 	{
 		mpszLog->Append("Checked ");
@@ -1253,6 +1263,413 @@ void TestTreeCheckBoxes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The pointer at x across the tree and the middle of iRow, or under the
+// last row for one past it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestTreePoint(Ptr<CWindow> pWindow, Ptr<CTreeContainer> pTree, int32 iRow, int32 x)
+{
+	int32	iTop;
+	int32	iHeight;
+
+	AssertTrue(pTree->GetRowBounds(0, &iTop, &iHeight));
+	pWindow->PointerMoved(pTree->GetPosition().x + x, iTop + iRow * iHeight + iHeight / 2);
+}
+
+
+static void TestTreePress(Ptr<CWindow> pWindow, Ptr<CTreeContainer> pTree, int32 iRow, int32 x)
+{
+	TestTreePoint(pWindow, pTree, iRow, x);
+	pWindow->InputCommand(CIC_ActivateComponent, true);
+}
+
+
+static void TestTreeClick(Ptr<CWindow> pWindow, Ptr<CTreeContainer> pTree, int32 iRow, int32 x)
+{
+	TestTreePress(pWindow, pTree, iRow, x);
+	pWindow->InputCommand(CIC_ExecuteComponent, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Cells that are check boxes: a press on one ticks it, selects nothing
+// and tells of it, one beside it selects the row, and setting one tells
+// nobody.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeCellCheckBoxes(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CTreeContainer>		pTree;
+		Ptr<CTickTestRefWindow>	pTick;
+		SDataTestRefWindow		cData;
+		CTestTreeListener		cListener;
+		CPointer				pNull;
+		CChars					szLog;
+		Ptr<CWindowTheme>		pTheme;
+		CColourFormatHelper		cFormat;
+		Ptr<CTreeRow>			pRow;
+		CArrayInt				aiLefts;
+		CArrayInt				aiWidths;
+		int32					iFirst;
+		int32					iSecond;
+
+		szLog.Init();
+		cListener.Init(&szLog);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+
+		pTheme = CreateTestTheme(ReadLabelFont());
+		CJewelTheme::SetImages(pTheme, pTestWindow);
+		pTestWindow->GetColourFormat(&cFormat);
+		pTheme->SetCheckBoxImages(CJewelImageGenerator::CreateCheckBoxImages(&cFormat));
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree->GetCellCheckedEvent()->Add(&cListener, &CTestTreeListener::CellChecked);
+		pTestWindow->SetContainer(pTree);
+		AssertTrue(pTree->SetNumColumns(2));
+		aiLefts.Init();
+		aiWidths.Init();
+		aiLefts.Add(100);
+		aiLefts.Add(150);
+		aiWidths.Add(40);
+		aiWidths.Add(40);
+		pTree->SetColumnBounds(90, &aiLefts, &aiWidths);
+		aiWidths.Kill();
+		aiLefts.Kill();
+		iFirst = pTree->AddNode(TREE_NO_NODE, "Box01");
+		iSecond = pTree->AddNode(TREE_NO_NODE, "Sphere01");
+		pTree->SetCellText(iFirst, 0, "text");
+		pTree->SetCellChecked(iFirst, 1, false);
+		pTree->SetCellChecked(iSecond, 0, true);
+		pTree->SetCellChecked(iSecond, 1, false);
+		pTree->SetCellChecked(iSecond, 2, true);  //No such column.
+		pTestWindow->Layout();
+		AssertString("", szLog.Text());
+		AssertFalse(pTree->IsCellCheckable(iFirst, 0));
+		AssertFalse(pTree->IsCellChecked(iFirst, 0));
+		AssertTrue(pTree->IsCellCheckable(iFirst, 1));
+		AssertTrue(pTree->IsCellChecked(iSecond, 0));
+		AssertFalse(pTree->IsCellCheckable(iSecond, 2));
+
+		pRow = pTree->GetRowComponent(0);
+		AssertTrue(pRow->GetCellCheck(0).IsNull());
+		AssertTrue(pRow->IsChildDrawn(&pRow->GetCell(0)));
+		AssertFalse(pRow->IsChildDrawn(&pRow->GetCell(1)));
+		AssertTrue(pRow->IsChildDrawn(&pRow->GetCellCheck(1)));
+		AssertInt(150, pRow->GetCellCheck(1)->GetPosition().x - pTree->GetPosition().x);
+		pRow = pTree->GetRowComponent(1);
+		AssertTrue(pRow->GetCellCheck(0)->GetCel() == pTheme->GetCheckBoxImages()->GetCel(true, CBS_Normal));
+		AssertTrue(pRow->GetCellCheck(1)->GetCel() == pTheme->GetCheckBoxImages()->GetCel(false, CBS_Normal));
+
+		TestTreeClick(pTestWindow, pTree, 1, 152);
+		AssertString("Cell 1,1;", szLog.Text());
+		AssertTrue(pTree->IsCellChecked(iSecond, 1));
+		AssertInt(-1, pTree->GetSelected());
+		TestTreeClick(pTestWindow, pTree, 1, 102);
+		AssertString("Cell 1,1;Cell 1,0;", szLog.Text());
+		AssertFalse(pTree->IsCellChecked(iSecond, 0));
+		pTestWindow->Layout();
+		AssertTrue(pTree->GetRowComponent(1)->GetCellCheck(0)->GetCel() == pTheme->GetCheckBoxImages()->GetCel(false, CBS_Normal));
+
+		//The text's cell and beside a box are the row.
+		szLog.Clear();
+		TestTreeClick(pTestWindow, pTree, 0, 102);
+		AssertInt(iFirst, pTree->GetSelectedNode());
+		TestTreeClick(pTestWindow, pTree, 1, 185);
+		AssertInt(iSecond, pTree->GetSelectedNode());
+		AssertString("", szLog.Text());
+
+		pTree->RemoveAllNodes();
+		iFirst = pTree->AddNode(TREE_NO_NODE, "Again");
+		AssertFalse(pTree->IsCellCheckable(iFirst, 1));
+
+		pTree->GetCellCheckedEvent()->Remove(&cListener);
+		pRow = NULL;
+		szLog.Kill();
+		pTheme = NULL;
+		pTree = NULL;
+		pTick = NULL;
+		pTestWindow = NULL;
+	}
+
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Several nodes selected: one in a node that's closed stays selected and
+// is seen again when it's opened, telling nobody; a plain press unselects
+// it, and one with Control doesn't.  The right button on one of several
+// keeps them all.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeSelectedNodes(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CTreeContainer>		pTree;
+		Ptr<CTickTestRefWindow>	pTick;
+		SDataTestRefWindow		cData;
+		CTestTreeListener		cListener;
+		CPointer				pNull;
+		CChars					szLog;
+		Ptr<CWindowTheme>		pTheme;
+		CColourFormatHelper		cFormat;
+		SComponentInputEvent	sEvent;
+		CArrayInt				aiNodes;
+		int32					iParent;
+		int32					iChild;
+		int32					iOther;
+		int32					iLast;
+
+		szLog.Init();
+		cListener.Init(&szLog);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+
+		pTheme = CreateTestTheme(ReadLabelFont());
+		CJewelTheme::SetImages(pTheme, pTestWindow);
+		pTestWindow->GetColourFormat(&cFormat);
+		pTheme->SetCheckBoxImages(CJewelImageGenerator::CreateCheckBoxImages(&cFormat));
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree->SetMultiSelect(true);
+		pTree->GetSelectionEvent()->Add(&cListener, &CTestTreeListener::SelectionChanged);
+		pTestWindow->SetContainer(pTree);
+		iParent = pTree->AddNode(TREE_NO_NODE, "Table");
+		iChild = pTree->AddNode(iParent, "Leg");
+		iOther = pTree->AddNode(TREE_NO_NODE, "Chair");
+		iLast = pTree->AddNode(TREE_NO_NODE, "Lamp");
+		pTree->SetExpanded(iParent, true);
+		pTestWindow->Layout();
+
+		//Set by its owner, who isn't told.
+		aiNodes.Init();
+		aiNodes.Add(iOther);
+		aiNodes.Add(iChild);
+		pTree->SetSelectedNodes(&aiNodes);
+		AssertInt(2, pTree->NumSelected());
+		AssertTrue(pTree->IsNodeSelected(iChild));
+		AssertTrue(pTree->IsNodeSelected(iOther));
+		AssertFalse(pTree->IsNodeSelected(iParent));
+		AssertInt(iChild, pTree->GetSelectedNode());
+		pTree->SetExpanded(iParent, false);
+		AssertInt(2, pTree->NumSelected());
+		AssertTrue(pTree->IsNodeSelected(iChild));
+		AssertTrue(pTree->IsNodeSelected(iOther));
+		AssertFalse(pTree->IsNodeSelected(iParent));
+		AssertInt(TREE_NO_NODE, pTree->GetSelectedNode());
+		aiNodes.ReInit();
+		pTree->GetSelectedNodes(&aiNodes);
+		AssertSize(2, aiNodes.NumElements());
+		AssertInt(iOther, aiNodes.GetValue(0));
+		AssertInt(iChild, aiNodes.GetValue(1));
+		pTree->SetExpanded(iParent, true);
+		AssertTrue(pTree->IsRowSelected(1));
+		AssertTrue(pTree->IsRowSelected(2));
+		AssertString("", szLog.Text());
+
+		//Set while its parent's closed; Control adds to it, a plain press doesn't keep it.
+		pTree->SetExpanded(iParent, false);
+		aiNodes.ReInit();
+		aiNodes.Add(iChild);
+		pTree->SetSelectedNodes(&aiNodes);
+		AssertInt(1, pTree->NumSelected());
+		AssertFalse(pTree->IsExpanded(iParent));
+		pTree->ToggleRow(2);
+		AssertInt(2, pTree->NumSelected());
+		AssertTrue(pTree->IsNodeSelected(iChild));
+		AssertTrue(pTree->IsNodeSelected(iLast));
+		szLog.Clear();
+		TestTreeClick(pTestWindow, pTree, 2, 60);
+		AssertInt(1, pTree->NumSelected());
+		AssertFalse(pTree->IsNodeSelected(iChild));
+		AssertTrue(pTree->IsNodeSelected(iLast));
+		AssertString("Selected;", szLog.Text());
+
+		//The right button.
+		pTree->ToggleRow(1);
+		memset(&sEvent, 0, sizeof(sEvent));
+		sEvent.x = 60;
+		sEvent.y = pTree->GetActualSize().y / 2;  //Of three rows, the middle one.
+		pTree->ContextMenuClick(&sEvent);
+		AssertInt(2, pTree->NumSelected());
+		sEvent.y = 2;
+		pTree->ContextMenuClick(&sEvent);
+		AssertInt(1, pTree->NumSelected());
+		AssertTrue(pTree->IsNodeSelected(iParent));
+
+		aiNodes.ReInit();
+		pTree->SetSelectedNodes(&aiNodes);
+		AssertInt(0, pTree->NumSelected());
+		AssertInt(-1, pTree->GetSelected());
+		aiNodes.Kill();
+		pTree->RemoveAllNodes();
+		AssertInt(0, pTree->NumSelected());
+
+		pTree->GetSelectionEvent()->Remove(&cListener);
+		szLog.Kill();
+		pTheme = NULL;
+		pTree = NULL;
+		pTick = NULL;
+		pTestWindow = NULL;
+	}
+
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Rows dragged: a press that moves a little is a click, one that moves on
+// is a drag, which the row it's over shows, and a drop tells of that row,
+// of none under the last, and nothing outside the scroll pane or on
+// itself.  One of several pressed keeps them until it's let go.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeDraggedRows(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CTreeContainer>		pTree;
+		Ptr<CTickTestRefWindow>	pTick;
+		SDataTestRefWindow		cData;
+		CTestTreeListener		cListener;
+		CPointer				pNull;
+		CChars					szLog;
+		Ptr<CWindowTheme>		pTheme;
+		CColourFormatHelper		cFormat;
+		Ptr<CScrollPane>		pPane;
+		int32					i;
+
+		szLog.Init();
+		cListener.Init(&szLog);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+
+		pTheme = CreateTestTheme(ReadLabelFont());
+		CJewelTheme::SetImages(pTheme, pTestWindow);
+		pTestWindow->GetColourFormat(&cFormat);
+		pTheme->SetCheckBoxImages(CJewelImageGenerator::CreateCheckBoxImages(&cFormat));
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree->SetMultiSelect(true);
+		pTree->SetAlignment(CSH_Stretch, CSV_Top);
+		pTree->GetDroppedEvent()->Add(&cListener, &CTestTreeListener::NodeDropped);
+		pPane = OTMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pPane->SetContent(pTree);
+		pPane->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pPane->SetInsets(0, 0, 0, 20);
+		pTestWindow->SetContainer(pPane);
+		for (i = 0; i < 4; i++)
+		{
+			pTree->AddNode(TREE_NO_NODE, "Box");
+		}
+		pTestWindow->Layout();
+
+		//Not until it's asked for.
+		TestTreePress(pTestWindow, pTree, 0, 60);
+		TestTreePoint(pTestWindow, pTree, 2, 60);
+		AssertFalse(pTree->IsDraggingRows());
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		pTree->SetRowsDraggable(true);
+
+		TestTreePress(pTestWindow, pTree, 0, 60);
+		TestTreePoint(pTestWindow, pTree, 0, 63);
+		AssertFalse(pTree->IsDraggingRows());
+		TestTreePoint(pTestWindow, pTree, 2, 60);
+		AssertTrue(pTree->IsDraggingRows());
+		AssertInt(2, pTree->GetHover());
+		AssertInt(0, pTree->GetSelectedNode());
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertFalse(pTree->IsDraggingRows());
+		AssertString("Dropped 2;", szLog.Text());
+		AssertInt(0, pTree->GetSelectedNode());
+
+		//Several: the press keeps them, and so does the drop.
+		pTree->ToggleRow(1);
+		szLog.Clear();
+		TestTreePress(pTestWindow, pTree, 0, 60);
+		AssertInt(2, pTree->NumSelected());
+		TestTreePoint(pTestWindow, pTree, 5, 60);
+		AssertTrue(pTree->IsDraggingRows());
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertString("Dropped -1;", szLog.Text());
+		AssertInt(2, pTree->NumSelected());
+
+		//On one of themselves, or outside the pane, nothing.
+		szLog.Clear();
+		TestTreePress(pTestWindow, pTree, 0, 60);
+		TestTreePoint(pTestWindow, pTree, 1, 60);
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		TestTreePress(pTestWindow, pTree, 0, 60);
+		pTestWindow->PointerMoved(60, 400);
+		AssertTrue(pTree->IsDraggingRows());
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertFalse(pTree->IsDraggingRows());
+		AssertString("", szLog.Text());
+		AssertInt(2, pTree->NumSelected());
+
+		//Let go where it was pressed, it's selected alone.
+		TestTreeClick(pTestWindow, pTree, 0, 60);
+		AssertInt(1, pTree->NumSelected());
+		AssertInt(0, pTree->GetSelectedNode());
+
+		//Those between aren't selected by a press on one of several.
+		pTree->ToggleRow(3);
+		TestTreePress(pTestWindow, pTree, 0, 60);
+		AssertInt(2, pTree->NumSelected());
+		TestTreePoint(pTestWindow, pTree, 2, 60);
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertString("Dropped 2;", szLog.Text());
+		AssertInt(2, pTree->NumSelected());
+		AssertFalse(pTree->IsRowSelected(1));
+		szLog.Clear();
+
+		//Past the last row in view the tree scrolls.
+		for (i = 0; i < 40; i++)
+		{
+			pTree->AddNode(TREE_NO_NODE, "Box");
+		}
+		pTestWindow->Layout();
+		TestTreePress(pTestWindow, pTree, 0, 60);
+		for (i = 0; i < 6; i++)
+		{
+			pTestWindow->PointerMoved(60 + i, 199);
+		}
+		AssertTrue(pPane->GetScrollPosition().y > 0);
+		pTestWindow->PointerMoved(60, 50);
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertTrue(StringStartsWith(szLog.Text(), "Dropped "));
+
+		pTree->GetDroppedEvent()->Remove(&cListener);
+		pPane = NULL;
+		szLog.Kill();
+		pTheme = NULL;
+		pTree = NULL;
+		pTick = NULL;
+		pTestWindow = NULL;
+	}
+
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTree(void)
@@ -1271,6 +1688,9 @@ void TestTree(void)
 	TestTreeExpandLevel();
 	TestTreeShowingEvent();
 	TestTreeCheckBoxes();
+	TestTreeCellCheckBoxes();
+	TestTreeSelectedNodes();
+	TestTreeDraggedRows();
 
 	ObjectsFlush();
 	ObjectsKill();

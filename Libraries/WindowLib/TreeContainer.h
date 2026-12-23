@@ -49,6 +49,7 @@ struct STreeNode
 	bool	bStruck;		//Its name is struck through (SetNodeStruck).
 	bool	bCheckable;		//It has a check box (SetNodeChecked),
 	bool	bChecked;		//ticked or not.
+	bool	bSelected;		//Selected while it has no row, in a node that is closed (SetMultiSelect).
 	bool	bShown;			//Its row has been made at least once (the showing event was called).
 };
 
@@ -109,7 +110,19 @@ typedef CArrayTemplate<STreeNodeRange>	CArrayTreeNodeRange;
 //
 //A node can have a check box, between its chevron and its icon (SetNodeChecked), as Visual Studio's Breakpoints window
 //has for each breakpoint.  A press on the box, or space on the selected node, ticks it or clears it and tells the
-//listeners to the checked event; setting it from code doesn't.
+//listeners to the checked event; setting it from code doesn't.  A cell can be a check box too (SetCellChecked), as 3ds
+//Max's Scene Explorer has for what is hidden and frozen: a press on it ticks it or clears it, selecting nothing, and tells the
+//listeners to the cell checked event, GetCheckedColumn being its column.
+//
+//When several nodes can be selected (SetMultiSelect) the selection is the nodes': one in a node that is closed stays
+//selected, seen again when it is opened, and the listeners aren't told.  A plain press or move selects one node alone, of
+//those not seen too.
+//
+//Rows can be dragged onto one another (SetRowsDraggable), as files onto a folder.  A press on one of several selected rows
+//keeps them until the button is let go, so all of them can be dragged.  The row under the pointer is highlighted and at
+//the edge of its scroll pane the tree scrolls.  Let go over a row that isn't selected, or under the last, the listeners to
+//the dropped event are told of the node, or TREE_NO_NODE: what the drop does is theirs.  Let go outside the scroll
+//pane it does nothing.
 class CTreeContainer : public CListContainer
 {
 CONSTRUCTABLE(CTreeContainer);
@@ -127,6 +140,7 @@ protected:
 	size				muiNumColumns;	//After the name.
 	CArrayChars			maszCells;		//Each node's cells, node by node.
 	CArray<CFont>		maCellFonts;	//The same, NULL for the theme's font.
+	CArrayInt			maiCellChecks;	//Each cell's check box: ticked, cleared or, for text, none.
 	CArrayInt			maiColumnLefts;	//Each column's left and width, from a row's left.
 	CArrayInt			maiColumnWidths;
 	int32				miNameWidth;	//Where the name is cut off, 0 when it isn't (there are no columns).
@@ -143,6 +157,14 @@ protected:
 	CTreeNodeEvent		mcShowing;		//Called the first time a node's row is made, with the node.
 	CTreeNodeEvent		mcChecked;		//Called when a press or space ticks or clears a node's check box, with the node.
 	bool				mbShowingNode;	//In the showing event: its range changes don't lay the tree out again.
+	CTreeNodeEvent		mcCellChecked;	//Called when a press ticks or clears a cell's check box, with the node.
+	CTreeNodeEvent		mcDropped;		//Called when the selected rows are dropped on a node, with it.
+	int32				miCheckedColumn;	//Of the cell ticked or cleared last.
+	int32				miPressedRow;	//The row a drag may start from, -1 for none,
+	SInt32Vec2			msPressed;		//and where on the tree it was pressed.
+	bool				mbKeptPress;	//It was one of several selected, which it is alone if it is let go without a drag.
+	bool				mbDraggingRows;
+	bool				mbRowsDraggable;
 	bool				mbActivationToggles;	//A double click or enter on a node with children opens or closes it.
 
 public:
@@ -186,6 +208,14 @@ public:
 	const char*		GetCellText(int32 iNode, size uiColumn);
 	void			SetCellFont(int32 iNode, size uiColumn, Ptr<CFont> pFont);
 	Ptr<CFont>		GetCellFont(int32 iNode, size uiColumn);
+	//noinspection UnusedLibraryFunction: used by SculptLib's CSculptExplorer, which the analysed solutions don't build.
+	void			SetCellChecked(int32 iNode, size uiColumn, bool bChecked);
+	bool			IsCellCheckable(int32 iNode, size uiColumn);
+	bool			IsCellChecked(int32 iNode, size uiColumn);
+	//noinspection UnusedLibraryFunction: used by SculptLib's CSculptExplorer, which the analysed solutions don't build.
+	CTreeNodeEvent*	GetCellCheckedEvent(void);
+	//noinspection UnusedLibraryFunction: used by SculptLib's CSculptExplorer, which the analysed solutions don't build.
+	int32			GetCheckedColumn(void) const;
 
 	void			SetExpanded(int32 iNode, bool bExpanded);
 	bool			IsExpanded(int32 iNode);
@@ -199,6 +229,19 @@ public:
 
 	bool			SelectNode(int32 iNode);
 	int32			GetSelectedNode(void);
+	//noinspection UnusedLibraryFunction: used by SculptLib's CSculptExplorer, which the analysed solutions don't build.
+	void			SetSelectedNodes(CArrayInt* paiNodes);
+	//noinspection UnusedLibraryFunction: used by SculptLib's CSculptExplorer, which the analysed solutions don't build.
+	void			GetSelectedNodes(CArrayInt* paiDest);
+	//noinspection UnusedLibraryFunction: used by SculptLib's CSculptExplorer, which the analysed solutions don't build.
+	bool			IsNodeSelected(int32 iNode);
+	int32			NumSelected(void) override;
+	//noinspection UnusedLibraryFunction: used by SculptLib's CSculptExplorer, which the analysed solutions don't build.
+	void			SetRowsDraggable(bool bDraggable);
+	//noinspection UnusedLibraryFunction: TestWindowLib's TestTree asks it, which the analysed solutions don't build.
+	bool			IsDraggingRows(void) const;
+	//noinspection UnusedLibraryFunction: used by SculptLib's CSculptExplorer, which the analysed solutions don't build.
+	CTreeNodeEvent*	GetDroppedEvent(void);
 	int32			GetRowNode(int32 iRow);
 	int32			FindNodeRow(int32 iNode);
 	void			UpdateRows(void);
@@ -211,16 +254,24 @@ public:
 	size			NumRowComponents(void);
 	Ptr<CTreeRow>	GetRowComponent(int32 iRow);
 	void			ActivateComponent(int x, int y) override;
+	void			ExecuteComponent(int x, int y) override;
+	void			SelectPress(SComponentInputEvent* psEvent) override;
+	void			ContDragSelect(int x, int y);
+	void			StopDragSelect(int x, int y);
 	void			Left(void);
 	void			Right(void);
 	size			ExpandLevel(void);
 	void			ExpandLevelAction(SComponentInputEvent* psEvent);
 	bool			IsOverChevron(int32 iRow, int x);
 	bool			IsOverCheck(int32 iRow, int x);
+	int32			FindCheckColumn(int32 iRow, int x);
 	bool			TakeSpace(void) override;
 
 protected:
 	void			RowActivated(int32 iRow) override;
+	void			ClearSelected(void) override;
+	void			SelectRows(void);
+	bool			FindDrop(int x, int y, int32* piRow);
 	int32			FindRowAtY(int32 y) override;
 	void			AddVisibleRows(int32 iNode);
 	bool			IsNodeVisible(int32 iNode);

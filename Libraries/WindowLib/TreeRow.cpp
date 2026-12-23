@@ -44,6 +44,8 @@ void CTreeRow::Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iCheckWidth
 	muiNumLabels = 0;
 	maStrikes.Init();
 	maCells.Init();
+	maCellChecks.Init();
+	mabCellChecks.Init();
 	maiCellLefts.Init();
 	maiCellWidths.Init();
 	miNameWidth = 0;
@@ -86,6 +88,8 @@ void CTreeRow::Class(void)
 	U_Size(muiNumLabels);
 	M_Embedded(maStrikes);
 	M_Embedded(maCells);
+	M_Embedded(maCellChecks);
+	U_Unknown(CArrayBit, mabCellChecks);
 	U_Unknown(CArrayInt, maiCellLefts);
 	U_Unknown(CArrayInt, maiCellWidths);
 	U_Int32(miNameWidth);
@@ -110,6 +114,7 @@ void CTreeRow::Free(void)
 {
 	maiCellWidths.Kill();
 	maiCellLefts.Kill();
+	mabCellChecks.Kill();
 	CContainer::Free();
 }
 
@@ -211,6 +216,43 @@ Ptr<CLabel> CTreeRow::GetCell(size uiIndex)
 {
 	return (uiIndex < maCells.NumElements()) ? maCells.Get(uiIndex) : Ptr<CLabel>();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cell shows pCel, a check box, and not its text, or its text for
+// NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeRow::SetCellCheck(size uiIndex, Ptr<CImageCel> pCel)
+{
+	Ptr<CIconComponent>	pCheck;
+
+	while (mabCellChecks.NumElements() <= uiIndex)
+	{
+		mabCellChecks.Add(false);
+	}
+	mabCellChecks.Set(uiIndex, pCel.IsNotNull());
+	if (pCel.IsNull())
+	{
+		return;
+	}
+	while (maCellChecks.NumElements() <= uiIndex)
+	{
+		pCheck = OTMalloc<CIconComponent>(mpWindow, Ptr<CImageCel>(), miCheckWidth, miRowHeight);
+		pCheck->SetCelAlignment(CSH_Left, CSV_Center);
+		maCellChecks.Add(pCheck);
+		CContainer::AddComponent(pCheck);
+	}
+	if (maCellChecks.Get(uiIndex)->GetCel() != pCel)
+	{
+		maCellChecks.Get(uiIndex)->SetCel(pCel);
+	}
+}
+
+
+bool CTreeRow::IsCellCheck(size uiIndex) { return (uiIndex < mabCellChecks.NumElements()) && mabCellChecks.Get(uiIndex); }
+Ptr<CIconComponent> CTreeRow::GetCellCheck(size uiIndex) { return IsCellCheck(uiIndex) ? maCellChecks.Get(uiIndex) : Ptr<CIconComponent>(); }  //NULL for a cell that isn't one.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -392,6 +434,10 @@ void CTreeRow::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 		sCellPosition.x += sCellSize.x;
 	}
 
+	for (i = 0; (i < maCellChecks.NumElements()) && (i < maiCellLefts.NumElements()); i++)
+	{
+		LayoutComponentInArea(maCellChecks.Get(i), SInt32Vec2(sOrigin.x + maiCellLefts.GetValue(i), sOrigin.y), SInt32Vec2(miCheckWidth, sArea.y));
+	}
 	for (i = 0; (i < maCells.NumElements()) && (i < maiCellLefts.NumElements()); i++)
 	{
 		LayoutLabel(maCells.Get(i), SInt32Vec2(sOrigin.x + maiCellLefts.GetValue(i), sOrigin.y), sArea.y, maiCellWidths.GetValue(i));
@@ -511,7 +557,11 @@ bool CTreeRow::IsChildDrawn(CComponent* pcChild)
 	{
 		if (pcChild == maCells.GetPlain(i))
 		{
-			return true;
+			return !IsCellCheck(i);
+		}
+		if ((i < maCellChecks.NumElements()) && (pcChild == maCellChecks.GetPlain(i)))
+		{
+			return IsCellCheck(i);
 		}
 	}
 	return false;
