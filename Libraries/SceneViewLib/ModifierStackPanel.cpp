@@ -182,7 +182,6 @@ void CModifierStackPanel::Class(void)
 	M_Pointer(mpEndResult);
 	M_Pointer(mpRollout);
 	M_Pointer(mpCounts);
-	M_Pointer(mpBaseComponent);
 	M_Embedded(mapEditors);
 	M_Embedded(mapModifiers);
 	U_Bool(mbSameBases);
@@ -246,25 +245,6 @@ void CModifierStackPanel::SetBaseName(const char* szName)
 	}
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pComponent is at the top of the base row's rollout, over its
-// parameters, until another is or NULL for none.
-//
-//////////////////////////////////////////////////////////////////////////
-void CModifierStackPanel::SetBaseComponent(Ptr<CComponent> pComponent)
-{
-	if (pComponent == mpBaseComponent)
-	{
-		return;
-	}
-	mpBaseComponent = pComponent;
-	if (miSelected < 0)
-	{
-		FillRollout();
-	}
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1242,10 +1222,6 @@ void CModifierStackPanel::FillBaseRollout(void)
 	int32				i;
 
 	mpRollout->AddDivider(mszBase.Text());
-	if (mpBaseComponent.IsNotNull())
-	{
-		mpRollout->AddRow(NULL, mpBaseComponent);
-	}
 	if (!mbSameBases)
 	{
 		mpRollout->AddText("They're of different kinds.", true);
@@ -1259,7 +1235,7 @@ void CModifierStackPanel::FillBaseRollout(void)
 			mpRows->Add(pEditor->mcModifiers.GetModifier(i));
 		}
 	}
-	if ((mpRows->NumFields() == 0) && mpBaseComponent.IsNull())
+	if (mpRows->NumFields() == 0)
 	{
 		mpRollout->AddText("It has no settings.", true);
 	}

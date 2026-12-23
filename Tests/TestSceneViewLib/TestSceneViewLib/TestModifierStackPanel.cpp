@@ -461,7 +461,6 @@ void TestModifierStackPanelFixed(void)
 		CTestModifierStackPanelWindow	cWindow;
 		Ptr<CMeshEditor>				pEditor;
 		Ptr<CMeshModifier>				pQuantise;
-		Ptr<CGridContainer>		pOwn;
 		Ptr<CMeshModifier>				pCollapse;
 		Ptr<CNumberField>				pField;
 		size							i;
@@ -502,19 +501,6 @@ void TestModifierStackPanelFixed(void)
 		AssertDouble(1.0, pQuantise->GetParameterValue(2), 6);
 		cWindow.pPanel->SetParameter(iQuantiseParameters, 1);  //Nothing.
 
-		//A component of the program's own is in the base row's rollout, above its parameters, and in no other's.
-		pOwn = OTMalloc<CGridContainer>(cWindow.pWindow);
-		cWindow.pPanel->SetBaseComponent(pOwn);
-		AssertTrue(pOwn->GetParent().IsNotNull());
-		AssertTrue(cWindow.pPanel->GetParameterField(0).IsNotNull());
-		AssertTrue(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Smooth faces")));
-		AssertTrue(pOwn->GetParent().IsNull());
-		AssertTrue(cWindow.pPanel->RemoveSelected());
-		cWindow.pPanel->Select(-1);
-		AssertTrue(pOwn->GetParent().IsNotNull());
-		cWindow.pPanel->SetBaseComponent(NULL);
-		AssertTrue(pOwn->GetParent().IsNull());
-		pOwn = NULL;
 		AssertFalse(cWindow.pPanel->RemoveSelected());
 		AssertFalse(cWindow.pPanel->MoveSelected(true));
 

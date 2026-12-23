@@ -726,8 +726,7 @@ HCP65-Sculpt's stacks, for example, mesh a shape at the bottom, and unwrap and b
 - The ones at the bottom are one row in the Mesh row's place, named as the program says
   ([`CModifierStackPanel::SetBaseName`]: Sculpt's is its shape's name).  This is how 3ds Max shows a base object.
   The row has no on/off box, is not removed or moved, and nothing is added under it.  Its rollout is their
-  parameters, numbered on from one modifier's to the next, under a component of the program's own if it gives one
-  ([`CModifierStackPanel::SetBaseComponent`]: Sculpt's buttons for dropping spheres).
+  parameters, numbered on from one modifier's to the next.
 - The ones at the top aren't listed, and the panel makes them always shown.  So "Show end result" off still unwraps
   and bakes what it shows.
 

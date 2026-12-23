@@ -67,16 +67,14 @@ typedef CArray<CMeshModifier>	CArrayMeshModifier;
 //A program whose stacks start and end with modifiers of its own says so (SetFixed), as HCP65-Sculpt's mesh a shape at the
 //bottom and unwrap and bake at the top.  The ones at the bottom are shown as one row in the Mesh row's place, named as the
 //program says (SetBaseName), as 3ds Max shows a base object: it can't be removed, moved or turned off, nothing is added
-//under it, and its rollout is their parameters, numbered on from one modifier's to the next, under a component of the program's
-//own if it gives one (SetBaseComponent: buttons for what is done to the base by hand).  If the editors' aren't of the same
-//classes it has no parameters.  The ones at the top aren't
-//shown at all, and are always shown in the stacks (CMeshModifierStack::SetAlwaysShown): "Show end result" off passes
-//over the modifiers above the selected one and still runs those.  A program whose outputs are made elsewhere, whose
-//stacks the counts would make them again, turns the counts off (SetCountsShown).  The rows of the rollout are
-//CModifierParameterRows'.  After each change the stacks are touched and the changed event is called, for whoever draws them; the counts
-//are made after the event that changed them, posted to the window, so changes that come together (a number
-//field dragged) make the outputs once.  A page that picks a mesh gives it the one editor picked (CSceneCanvasDraw::PickAt).
-//Design page: Docs/libraries/supportlib/scenes.md
+//under it, and its rollout is their parameters, numbered on from one modifier's to the next.  If the editors' aren't of the
+//same classes it has no parameters.  The ones at the top aren't shown at all, and are always shown in the stacks
+//(CMeshModifierStack::SetAlwaysShown): "Show end result" off passes over the modifiers above the selected one and still runs
+//those.  A program whose outputs are made elsewhere, whose stacks the counts would make them again, turns the counts off
+//(SetCountsShown).  The rows of the rollout are CModifierParameterRows'.  After each change the stacks are touched and the
+//changed event is called, for whoever draws them; the counts are made after the event that changed them, posted to the
+//window, so changes that come together (a number field dragged) make the outputs once.  A page that picks a mesh gives it
+//the one editor picked (CSceneCanvasDraw::PickAt). Design page: Docs/libraries/supportlib/scenes.md
 class CModifierStackPanel : public CGridContainer
 {
 CONSTRUCTABLE(CModifierStackPanel);
@@ -92,7 +90,6 @@ protected:
 	Ptr<CCheckBox>							mpEndResult;
 	Ptr<CForm>								mpRollout;
 	Ptr<CLabel>								mpCounts;
-	Ptr<CComponent>							mpBaseComponent;  //At the top of the base row's rollout, the program's own; NULL for none.
 	CArray<CMeshEditor>						mapEditors;
 	CArray<CArrayMeshModifier>				mapModifiers;  //The panel's, in their stacks' order: the first is at the bottom of the list.  Each has every editor's own, in mapEditors' order.
 	bool									mbSameBases;  //The modifiers of each stack's base row are of the same classes.
@@ -115,7 +112,6 @@ public:
 
 	void									SetFixed(int32 iBelow, int32 iAbove);  //Before SetEditors.
 	void									SetBaseName(const char* szName);
-	void									SetBaseComponent(Ptr<CComponent> pComponent);
 	void									SetInstanced(bool bInstanced);
 	void									SetCountsShown(bool bShown);
 	void									SetSize(float64 fSize);
