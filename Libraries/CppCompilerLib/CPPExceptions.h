@@ -67,6 +67,8 @@ public:
 	void					DeclaredExceptions(CCPPFunction* pcFunction, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntaxExceptionSpecification* pcSpecification, CCPPExceptionSpec* pcDest);
 	void					CheckCondition(CCPPSyntax* pcCondition);
 	void					SetDeclaredExceptions(CCPPFunction* pcFunction, CCPPSyntaxDeclarator* pcDeclarator);
+	void					SetMemberExceptions(CCPPClass* pcClass);
+	void					WaitingExceptions(CCPPFunction* pcFunction);
 	bool					CheckRedeclaredExceptions(CCPPFunction* pcFunction, CCPPSyntaxDeclarator* pcDeclarator);
 	CCPPExceptionSpec*		ExceptionsOf(CCPPFunction* pcFunction);
 	bool					IsNoexcept(CCPPFunction* pcFunction);

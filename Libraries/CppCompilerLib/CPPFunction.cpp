@@ -69,6 +69,7 @@ void CCPPFunction::Init(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKin
 	mbConstexpr = false;
 	mcExceptions.Init();
 	mbExceptionsWritten = false;
+	mbExceptionsWaiting = false;
 	mbExceptionsKnown = false;
 	mbOverride = false;
 	mbFinal = false;

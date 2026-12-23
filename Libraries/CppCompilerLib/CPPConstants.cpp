@@ -42,6 +42,8 @@ void CCPPConstants::Init(CCPPUnit* pcUnit)
 	mcInterpreter.Init(this);
 	mapcFrontEnds.Init();
 	muiWriting = 0;
+	mpcWhere = NULL;
+	mbBeforeBodies = false;
 	masFunctions.Init();
 	masVariables.Init();
 	masTemporaries.Init();
@@ -185,6 +187,7 @@ bool CCPPConstants::Value(CCPPSyntax* pcExpression, SCPP65Type* psType, SCPPCons
 {
 	CCPP65IRFrontEnd*	pcFrontEnd;
 	CIRFunction*		pcIR;
+	CCPPSyntax*			pcWhere;
 	SIRValue			sResult;
 	double				dValue;
 	CChars				szName;
@@ -220,7 +223,10 @@ bool CCPPConstants::Value(CCPPSyntax* pcExpression, SCPP65Type* psType, SCPPCons
 		return false;
 	}
 
+	pcWhere = mpcWhere;
+	mpcWhere = pcExpression;
 	bResult = Run(pcFrontEnd->GetModule(), pcIR, NULL, 0, &sResult);
+	mpcWhere = pcWhere;
 	pcFrontEnd->GetModule()->RemoveFunction(pcIR);
 	if (!bResult)
 	{
@@ -296,11 +302,17 @@ bool CCPPConstants::Run(CIRModule* pcModule, CIRFunction* pcIR, SIRValue* pasArg
 
 	//The depth is of constexpr calls: the function the constant expression is written as is one more.
 	mcInterpreter.SetLimits(mpcUnit->GetOptions()->muiConstantSteps, mpcUnit->GetOptions()->muiConstantDepth + 1);
+	mbBeforeBodies = false;
 	if (mcInterpreter.Call(pcModule, pcIR, pasArguments, uiNumArguments, psResult))
 	{
 		return true;
 	}
 	ClearReason();
+	if (mbBeforeBodies)
+	{
+		mszReason.Append("It calls a member function of a class before the end of the class's definition");
+		return false;
+	}
 	mszReason.Append(mcInterpreter.GetError());
 	paszTrail = mcInterpreter.GetTrail();
 	pcLast = NULL;
@@ -481,6 +493,11 @@ CIRFunction* CCPPConstants::ConstantFunction(const char* szName, CIRModule** ppc
 	psFunction = FindFunction(szName);
 	if (!psFunction)
 	{
+		return NULL;
+	}
+	if (psFunction->pcFunction->mpcClass && mpcUnit->GetClasses()->IsBeforeBodies(psFunction->pcFunction->mpcClass, mpcWhere))
+	{
+		mbBeforeBodies = true;
 		return NULL;
 	}
 	if (!psFunction->bAsked)
@@ -683,6 +700,7 @@ uint32 CCPPConstants::Evaluate(CCPPVariable* pcVariable, const char* szName)
 {
 	CCPP65IRFrontEnd*		pcFrontEnd;
 	CCPPSyntax*				pcInitialiser;
+	CCPPSyntax*				pcWhere;
 	CIRFunction*			pcIR;
 	CChars					szInitialiser;
 	CChars					szLabel;
@@ -744,7 +762,10 @@ uint32 CCPPConstants::Evaluate(CCPPVariable* pcVariable, const char* szName)
 	uiObject = mcInterpreter.NewNamedObject(szName, (size)pcVariable->mpsType->iBytes);
 	AddTemporaries(pcFrontEnd, uiObject);
 	sObject = mcInterpreter.PointerTo(uiObject, 0, pcFrontEnd->GetModule()->GetPointerSize(0));
+	pcWhere = mpcWhere;
+	mpcWhere = pcInitialiser;
 	bResult = Run(pcFrontEnd->GetModule(), pcIR, &sObject, 1, &sResult);
+	mpcWhere = pcWhere;
 	pcFrontEnd->GetModule()->RemoveFunction(pcIR);
 	if (!bResult)
 	{
@@ -883,8 +904,12 @@ bool CCPPConstants::CheckObject(const char* szLabel, CCPPSyntax* pcNode)
 	{
 		return true;
 	}
-	szMessage.Init("A constexpr variable's initialiser must be a constant: ");
-	szMessage.Append(mszReason.Text());
+	szMessage.Init("A constexpr variable's initialiser must be a constant");
+	if (!mszReason.Empty())
+	{
+		szMessage.Append(": ");
+		szMessage.Append(mszReason.Text());
+	}
 	mpcDiagnostics->ReportError(pcNode, szMessage.Text());
 	szMessage.Kill();
 	return false;

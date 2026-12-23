@@ -395,7 +395,7 @@ bool CCPPConstantFolder::FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValu
 			return false;
 		}
 		psType = psType->WithoutReference();
-		if (psType->ElementType()->IsClass() && !mpcUnit->GetClasses()->CompleteClass(psType->ElementType()->pcClass, pcExpression))
+		if (psType->ElementType()->IsClass() && !mpcUnit->GetClasses()->CompleteWhere(psType->ElementType()->pcClass, pcExpression))
 		{
 			return false;
 		}

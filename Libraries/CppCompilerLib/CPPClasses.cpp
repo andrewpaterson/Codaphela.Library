@@ -339,6 +339,123 @@ CCPPClass* CCPPClasses::FindClass(int64 lliName, CCPPScope* pcLookup)
 
 
 //////////////////////////////////////////////////////////////////////////
+//
+// CompleteClass for what needs the class whole at pcNode, sizeof (A) or a
+// type trait: false, with an error, in the class's own definition.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClasses::CompleteWhere(CCPPClass* pcClass, CCPPSyntax* pcNode)
+{
+	if (IsDefinedAround(pcClass, pcNode))
+	{
+		mpcUnit->GetConstants()->SetReason("A class isn't complete until the end of its definition");
+		return mpcDiagnostics->Error(pcNode, "A class isn't complete until the end of its definition");
+	}
+	return CompleteClass(pcClass, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcNode is in the definition of pcClass where the class isn't
+// complete yet: anywhere but in a function's body or its constructor's
+// initialisers, a default argument, an exception specification or the
+// initialiser of a member that isn't static, its own or a nested class's.
+// (A class template's instance, and a class in one, is laid out as its
+// declarations are looked at, so it isn't complete to them.)
+// [class.mem] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClasses::IsDefinedAround(CCPPClass* pcClass, CCPPSyntax* pcNode)
+{
+	return pcClass->mpcSpecifier && !pcClass->mpcTemplate && !pcClass->mpcEnclosing && IsDefinedAround(pcClass->mpcSpecifier, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcNode is where the bodies of the functions defined in pcClass
+// aren't there yet: a nested class's wait for the end of the outermost
+// class's definition too.  [class.mem] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClasses::IsBeforeBodies(CCPPClass* pcClass, CCPPSyntax* pcNode)
+{
+	CCPPSyntax*	pcParent;
+
+	if (pcClass->mpcTemplate || pcClass->mpcEnclosing)
+	{
+		return false;
+	}
+	for (pcParent = pcNode ? pcClass->mpcSpecifier : NULL; pcParent; pcParent = pcParent->mpcParent)
+	{
+		if ((pcParent->GetKind() == CPPS_ClassSpecifier) && IsDefinedAround((CCPPSyntaxClassSpecifier*)pcParent, pcNode))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As above, of a class's definition as it is written.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClasses::IsDefinedAround(CCPPSyntaxClassSpecifier* pcSpecifier, CCPPSyntax* pcNode)
+{
+	CCPPSyntax*						pcParent;
+	CCPPSyntaxFunctionDefinition*	pcFunction;
+	CCPPSyntaxInitDeclarator*		pcInit;
+	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
+
+	for (pcParent = pcNode ? pcNode->mpcParent : NULL; pcParent; pcNode = pcParent, pcParent = pcParent->mpcParent)
+	{
+		switch (pcParent->GetKind())
+		{
+		case CPPS_ClassSpecifier:
+			if (pcParent == pcSpecifier)
+			{
+				return true;
+			}
+			break;
+		case CPPS_FunctionDefinition:
+			pcFunction = (CCPPSyntaxFunctionDefinition*)pcParent;
+			if ((pcNode != pcFunction->mpcSpecifiers) && (pcNode != pcFunction->mpcDeclarator))
+			{
+				return false;
+			}
+			break;
+		case CPPS_Parameter:
+			if (pcNode == ((CCPPSyntaxParameter*)pcParent)->mpcDefault)
+			{
+				return false;
+			}
+			break;
+		case CPPS_FunctionSuffix:
+			if (pcNode == ((CCPPSyntaxFunctionSuffix*)pcParent)->mpcExceptionSpecification)
+			{
+				return false;
+			}
+			break;
+		case CPPS_InitDeclarator:
+			pcInit = (CCPPSyntaxInitDeclarator*)pcParent;
+			pcDeclaration = pcInit->GetDeclaration();
+			if ((pcNode == pcInit->mpcInitializer) && pcDeclaration && !(pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_STATIC)))
+			{
+				return false;
+			}
+			break;
+		default:
+			break;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
 bool CCPPClasses::CompleteClass(CCPPClass* pcClass, CCPPSyntax* pcNode)
 {
 	SCPPNeededBy*	psPrevious;
@@ -597,6 +714,7 @@ bool CCPPClasses::LayoutClass(CCPPClass* pcClass)
 		AddLayout(pcClass);
 	}
 	pcClass->meState = CPPCS_Complete;
+	mpcUnit->GetExceptions()->SetMemberExceptions(pcClass);
 	bResult &= CheckOverrides(pcClass);
 	if (pcClass->mcVtable.mpcAmbiguous)
 	{

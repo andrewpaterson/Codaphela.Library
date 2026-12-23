@@ -104,6 +104,8 @@ protected:
 	CCPPDiagnostics*			mpcDiagnostics;	//Where its errors go: the unit's.
 	CIRInterpreter				mcInterpreter;
 	CArrayCPPConstantFrontEnds	mapcFrontEnds;
+	bool						mbBeforeBodies;		//The call that failed was of a function that mpcWhere says has no body yet.
+	CCPPSyntax*					mpcWhere;			//The constant expression being worked out: a function of a class whose definition it is in has no body yet.
 	size						muiWriting;			//How many of the front ends are writing a function now.
 	CArrayCPPConstantFunctions	masFunctions;
 	CArrayCPPConstantVariables	masVariables;

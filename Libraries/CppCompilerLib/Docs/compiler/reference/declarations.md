@@ -84,8 +84,8 @@ it `#!case ClassStaticConstantUsedLaterRefused`, one that isn't static
 `#!case ClassStaticConstantUsedNotStaticRefused` or one that is no constant
 `#!case ClassStaticConstantUsedNotConstantRefused`.
 
-The class isn't complete there, so C++14 refuses `sizeof` of it and a call of its own `constexpr`
-functions; the compiler takes both in a `static_assert`.
+The class isn't complete there, so `sizeof` of it and a call of its own `constexpr` functions are
+refused ([Complete and incomplete classes](classes.md#complete-and-incomplete-classes)).
 
 The error is `The static_assert failed`, without the message the declaration gives.  C++14 wants
 the message in the diagnostic ([dcl.dcl] p6).  Where a constant is needed and how it is worked out
@@ -1171,8 +1171,6 @@ The compiler differs from C++14 in these, each said in its section above:
 - `extern int b;` then `static int b = 2;`, and `int F();` then `static int F()`, are accepted;
   the function's label is left public ([static and extern](#static-and-extern)).
 - `static_assert`'s error doesn't give its message ([static_assert](#static_assert)).
-- A class's own `static_assert` may use `sizeof` of the class and call its `constexpr` functions
-  ([static_assert](#static_assert)).
 - `auto x{3};` is an `int`, as C++17 has it ([auto variables](#auto-variables)).
 - An enumeration with a fixed type doesn't check an enumerator that runs past the type's top
   ([Enumerators](#enumerators)).

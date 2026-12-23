@@ -375,7 +375,12 @@ void CCPPExceptions::SetDeclaredExceptions(CCPPFunction* pcFunction, CCPPSyntaxD
 	CCPPSyntaxExceptionSpecification*	pcSpecification;
 
 	pcSpecification = WrittenSpecification(pcDeclarator->GetFunctionSuffix());
-	if (pcSpecification)
+	if (pcSpecification && pcSpecification->mpcCondition && pcFunction->mpcClass && pcFunction->mpcClass->IsBeingMade() && (pcDeclarator == pcFunction->mpcDeclarator))
+	{
+		pcFunction->mbExceptionsWaiting = true;
+		pcFunction->mbExceptionsWritten = true;
+	}
+	else if (pcSpecification)
 	{
 		DeclaredExceptions(pcFunction, pcDeclarator, pcSpecification, &pcFunction->mcExceptions);
 		pcFunction->mbExceptionsWritten = true;
@@ -385,6 +390,42 @@ void CCPPExceptions::SetDeclaredExceptions(CCPPFunction* pcFunction, CCPPSyntaxD
 		pcFunction->mcExceptions.SetNothing();
 		pcFunction->mbExceptionsWritten = true;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The noexcept(e)s of a class that is now complete, which each e takes it
+// to be: void f() noexcept(sizeof(A) == 2).  [class.mem] 2
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPExceptions::SetMemberExceptions(CCPPClass* pcClass)
+{
+	size	i;
+
+	for (i = 0; i < pcClass->mapcMembers.NumElements(); i++)
+	{
+		WaitingExceptions(pcClass->mapcMembers.GetPtr(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Works out the noexcept(e) of a member function that waits for its class
+// to be complete, if it does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPExceptions::WaitingExceptions(CCPPFunction* pcFunction)
+{
+	if (!pcFunction->mbExceptionsWaiting)
+	{
+		return;
+	}
+	pcFunction->mbExceptionsWaiting = false;
+	mpcUnit->GetContext()->EnterBindings(pcFunction->mpcBindings ? pcFunction->mpcBindings : pcFunction->mpcClass->mpcBindings);
+	DeclaredExceptions(pcFunction, pcFunction->mpcDeclarator, WrittenSpecification(pcFunction->mpcDeclarator->GetFunctionSuffix()), &pcFunction->mcExceptions);
+	mpcUnit->GetContext()->LeaveBindings();
 }
 
 
@@ -449,6 +490,7 @@ bool CCPPExceptions::CheckRedeclaredExceptions(CCPPFunction* pcFunction, CCPPSyn
 //////////////////////////////////////////////////////////////////////////
 CCPPExceptionSpec* CCPPExceptions::ExceptionsOf(CCPPFunction* pcFunction)
 {
+	WaitingExceptions(pcFunction);
 	if (pcFunction->mbExceptionsWritten || pcFunction->mbExceptionsKnown)
 	{
 		return &pcFunction->mcExceptions;

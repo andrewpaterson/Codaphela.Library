@@ -199,6 +199,7 @@ public:
 	bool							mbConstexpr;	//Declared constexpr: its value may be worked out when the program is compiled.
 	CCPPExceptionSpec				mcExceptions;	//What it may throw.  Ask CCPPExceptions::ExceptionsOf: one that wasn't written is worked out when it is asked for.
 	bool							mbExceptionsWritten;	//mcExceptions is what a declaration says (or what an operator delete declared without one has).
+	bool							mbExceptionsWaiting;	//Its noexcept(e) is worked out once its class is complete, or when it is asked for before (CCPPExceptions::WaitingExceptions).
 	bool							mbExceptionsKnown;		//mcExceptions has been worked out (a destructor's, or a function's the compiler writes).
 	bool							mbOverride;		//Declared override: it must override a base class's virtual function.
 	bool							mbFinal;		//Declared final: no derived class's function may override it.

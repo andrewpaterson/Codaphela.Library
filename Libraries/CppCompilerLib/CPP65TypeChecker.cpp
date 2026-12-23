@@ -3739,6 +3739,7 @@ SCPP65Type* CCPP65TypeChecker::CheckedSizeofType(CCPPSyntax* pcSizeof)
 {
 	CCPPSyntaxTypeTraitExpression*	pcTrait;
 	CCPPSyntaxSizeofExpression*		pcExpression;
+	CCPPClass*						pcClass;
 	CChars							szTrait;
 	SCPP65Type*						psType;
 	bool							bComplete;
@@ -3759,8 +3760,14 @@ SCPP65Type* CCPP65TypeChecker::CheckedSizeofType(CCPPSyntax* pcSizeof)
 		}
 		mpcDiagnostics->BeginQuiet();
 		psType = OperandType(pcExpression->mpcType, pcExpression->mpcOperand);
-		bComplete = !psType || !psType->IsClass() || mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcSizeof);
 		mpcDiagnostics->EndQuiet();
+		pcClass = (psType && psType->ElementType()->IsClass()) ? psType->ElementType()->pcClass : NULL;
+		bComplete = !pcClass || pcClass->IsComplete() || (mpcUnit->GetInstantiator()->FindSpecifier(pcClass) && !mpcUnit->GetClasses()->IsDefinedAround(pcClass, pcSizeof) && !pcClass->IsBeingMade());
+		if (pcClass && bComplete && !mpcUnit->GetClasses()->CompleteClass(pcClass, pcSizeof))
+		{
+			//The class has said what is wrong in it.
+			return mpcTypes->Size();
+		}
 		if (!psType && pcExpression->mpcOperand)
 		{
 			//An expression that has no type is wrong though it isn't worked out (s.T of a member type): its value is
@@ -6725,11 +6732,7 @@ bool CCPP65TypeChecker::TypeTraitClass(int iTrait, size uiArgument, CArrayCPP65T
 
 	psType = papsTypes->GetPtr(uiArgument)->WithoutReference();
 	pcClass = psType->IsClass() ? psType->pcClass : NULL;
-	if (!pcClass || pcClass->IsComplete())
-	{
-		return true;
-	}
-	return !TypeTraitNeedsComplete(iTrait, uiArgument, papsTypes) || mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode);
+	return !pcClass || !TypeTraitNeedsComplete(iTrait, uiArgument, papsTypes) || mpcUnit->GetClasses()->CompleteWhere(pcClass, pcNode);
 }
 
 

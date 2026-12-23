@@ -231,7 +231,8 @@ in the class isn't one of these, and finds only what is declared before it
 ## Complete and incomplete classes
 
 <!-- tests ClassCompleteInMemberBodies TestCppParserClasses ClassMemberOfOwnTypeRefused
-ClassMemberIncompleteRefused -->
+ClassMemberIncompleteRefused ClassIncomplete* ClassCompleteInBodies ClassCompleteInNestedBody
+ClassCompleteInNoexcept* -->
 
 A class is complete after its closing brace.  Inside its braces it is incomplete, but complete in
 its member functions' bodies, their default arguments and exception specifications, and its
@@ -239,8 +240,32 @@ default member initialisers, nested classes' included ([class.mem] p2).  So a me
 may take `sizeof` of its class, which counts the members declared after the function
 (`#!case ClassCompleteInMemberBodies`), and a body may use members declared after it: a
 constructor's member initialiser and a function's body naming `miValue` declared at the class's
-end find it (`#!case TestCppParserClasses`).  An array member `char a[sizeof(S)];` in `S` is
-refused, as `S` isn't complete there.
+end find it (`#!case TestCppParserClasses`).  All of those may use it
+`#!case ClassCompleteInBodies`, `#!case ClassCompleteInNoexceptKinds`: a nested class's function's
+body `#!case ClassCompleteInNestedBody`, and an exception specification, `noexcept(sizeof(S) == 4)`
+`#!case ClassCompleteInNoexcept`, a class template's `#!case ClassCompleteInNoexceptTemplate` and a
+constructor's `#!case ClassCompleteInNoexceptConstructor`.  A `noexcept(e)` is worked out when the
+class is complete, or when it is first asked for ([`CCPPExceptions::WaitingExceptions`]): one that
+isn't a constant is refused then `#!case ClassIncompleteNoexceptNotConstantRefused`, and so is one
+that makes an override allow more than what it overrides
+`#!case ClassIncompleteNoexceptOverrideRefused`.
+
+Anywhere else in its braces, `sizeof`, `alignof` and the type traits that need a complete class are
+refused of it ([`CCPPClasses::IsDefinedAround`]):
+
+| Where | Case |
+|---|---|
+| Its `static_assert`: `sizeof`, `alignof`, a trait | `#!case ClassIncompleteInStaticAssertRefused`, `#!case ClassIncompleteInAlignofRefused`, `#!case ClassIncompleteInTraitRefused` |
+| An enumerator's value | `#!case ClassIncompleteInEnumeratorRefused` |
+| A static member's initialiser | `#!case ClassIncompleteInStaticMemberRefused` |
+| An array member's bound, `char a[sizeof(S)];` | `#!case ClassIncompleteInBoundRefused` |
+| A bit-field's width | `#!case ClassIncompleteInBitFieldRefused` |
+| A nested class's `static_assert` | `#!case ClassIncompleteInNestedRefused` |
+| A class template's `static_assert`, when an instance is made | `#!case ClassIncompleteInTemplateRefused` |
+
+A pointer to the class and the size of a member declared before may be used there
+`#!case ClassIncompleteUses`.  A member function has no body yet there either
+([Constant Expressions](constants.md#calls)).
 
 A non-static data member is of a complete type ([class.mem] p9): a class can't hold a member of
 itself (`#!case ClassMemberOfOwnTypeRefused`) or of a class only declared

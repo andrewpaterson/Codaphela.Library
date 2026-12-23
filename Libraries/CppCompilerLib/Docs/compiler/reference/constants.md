@@ -112,7 +112,12 @@ ConstantOperatorMember ConstantOperatorLogicalAndAddress ConstantOperatorNotBuil
 ConstantOperatorNotBuiltinComparison ConstantOperatorEnum ConstantOperatorPlaces
 ConstantOperatorObjects ConstantOperatorLiterals ConstantOperatorTemplates ConstantOperatorFloat
 ConstantOperatorBuiltinConversion ConstantOperatorNotConstexpr ConstantOperatorNotConstexprRefused
-ConstantOperatorEnumNotConstexprRefused ConstantOperatorDivideRefused -->
+ConstantOperatorEnumNotConstexprRefused ConstantOperatorDivideRefused
+ConstantMemberFunctionStaticAssertRefused ConstantMemberFunctionStaticMemberRefused
+ConstantMemberFunctionBoundRefused ConstantMemberFunctionNestedRefused
+ConstantMemberFunctionBodies ConstantMemberFunctionLater ConstantMemberFunctionOtherClass
+ConstantMemberFunctionTemplate ConstantMemberFunctionTemplateStaticAssert
+ConstantMemberFunctionTemplateNested ConstantMemberFunctionTemplateConstructor -->
 
 The only calls allowed in a constant expression are of a `constexpr` function or of a `constexpr`
 constructor of a literal class ([expr.const] p2.2).  A `constexpr` function that calls one that
@@ -157,6 +162,22 @@ positive constant` (`char a[__builtin_popcount(7u)];`, tried on both processors)
 W65C816 `clz` and `ctz` are never constants: they call runtime routines
 ([Extensions](extensions.md#counting-bits)), `It calls what isn't a function whose value can be
 worked out [R816_Clz16]`.
+
+A function a class defines has no body until the class's closing brace ([class.mem] p2), so calling
+it in the class's own `static_assert` `#!case ConstantMemberFunctionStaticAssertRefused`, a static
+member's initialiser `#!case ConstantMemberFunctionStaticMemberRefused`, an array member's bound
+`#!case ConstantMemberFunctionBoundRefused` or a nested class's enumerator
+`#!case ConstantMemberFunctionNestedRefused` is no constant: `It calls a member function of a class
+before the end of the class's definition` ([`CCPPClasses::IsBeforeBodies`]).  A nested class's
+functions wait for the outer class's brace too.  Its functions' bodies and what comes after
+the class may call it `#!case ConstantMemberFunctionBodies`, `#!case ConstantMemberFunctionLater`,
+and another class's functions may be called anywhere `#!case ConstantMemberFunctionOtherClass`.  A
+class template's are there when an instance is made: a static member's initialiser
+`#!case ConstantMemberFunctionTemplate`, a `static_assert`
+`#!case ConstantMemberFunctionTemplateStaticAssert`, a nested class
+`#!case ConstantMemberFunctionTemplateNested` and its constructor
+`#!case ConstantMemberFunctionTemplateConstructor` may use them.  The compiler also takes such a
+call in an exception specification, `void f() noexcept(Yes());`, which g++ and Clang refuse (tried).
 
 ### Undefined behaviour
 
