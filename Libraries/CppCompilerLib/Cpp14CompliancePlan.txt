@@ -1,4 +1,4 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B98, B101-B103, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B99, B100 not built; D2 won't do (2026-12-22: it stays freestanding)
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B98, B101-B104, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B99, B100 not built; D2 won't do (2026-12-22: it stays freestanding)
 Next: B99, B100, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
@@ -2116,6 +2116,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       ([expr.const] p2.7): static constexpr P p = { 3, 4 }; static_assert(p.x == 3, "");.
       Built: CCPPConstants::IsConstantVariable takes a static local, whose value is forgotten with its variable once
       its function is written (CCPPUnit::FreeVariables).
+  104. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B98, and older than it): wrong
+      code.  A static local that is a reference, static int& r = g;, was never bound: its initialiser was stored
+      through the null pointer it held.  One to a class, an array or a function was refused.
+      Built: CCPP65IRFrontEnd::VariableStorage is where a variable is itself, which GuardedStaticLocal binds;
+      VariablePlace is what a reference refers to, as before.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

@@ -545,7 +545,7 @@ bool CCPP65IRFrontEnd::GuardedStaticLocal(CCPPVariable* pcVariable, CCPPSyntax* 
 	bool			bShared;
 	bool			bResult;
 
-	if (!VariablePlace(pcVariable, &sPlace))
+	if (!VariableStorage(pcVariable, &sPlace))
 	{
 		return false;
 	}

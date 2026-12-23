@@ -464,7 +464,8 @@ cast sees the object as that class (`#!case SpecialDynamicCastInConstructor`).
 
 ## Static local guards
 
-<!-- tests TestCPP65GeneratorStaticLocalGuard TestCPPObjectsGuardReset TestCPP816SharedGuards -->
+<!-- tests TestCPP65GeneratorStaticLocalGuard TestCPPObjectsGuardReset TestCPP816SharedGuards
+DclStaticReference* -->
 
 A static local is data with a label of its own.  One whose type is a class, or a reference, or
 whose initialiser isn't a constant, is made the first time its declaration is reached, and has a
@@ -513,6 +514,18 @@ interrupts held off, so no other thread runs between its look and its change:
   throws, wakes it, then looks again, as C++14 asks ([stmt.dcl] p4).
 
 A `thread_local` static local keeps the byte guard: each thread has its own.
+
+A static local that is a reference is data that holds the address of what it is bound to, bound the
+first time its declaration is reached and not again `#!case DclStaticReferenceOnce`
+([`CCPP65IRFrontEnd::VariableStorage`]).  It may refer to a global `#!case DclStaticReference`, to
+what a function returns `#!case DclStaticReferenceCall`, to a function
+`#!case DclStaticReferenceFunction` or an array `#!case DclStaticReferenceArray`, be named in a
+lambda `#!case DclStaticReferenceLambda`, be a template's instance's or an inline function's
+`#!case DclStaticReferenceTemplate`, and be `thread_local` `#!case DclStaticReferenceThread`.  One
+bound to a temporary keeps it in static storage until the program ends: a number
+`#!case DclStaticReferenceNumber`, an object `#!case DclStaticReferenceObject`, one made from a list
+`#!case DclStaticReferenceAggregate`, by an rvalue reference `#!case DclStaticReferenceRvalue`, and
+one with a destructor `#!case DclStaticReferenceDestroyed`.
 
 A static local of an inline function or a template's instance is one object in the whole
 program: its object and its guard are labelled for the function (`_h__Fi__S0_w` and

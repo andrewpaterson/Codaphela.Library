@@ -1608,6 +1608,27 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::VariablePlace(CCPPVariable* pcVariable, SCPP65IRPlace* psPlace)
 {
+	if (!VariableStorage(pcVariable, psPlace))
+	{
+		return false;
+	}
+	if (psPlace->psType->IsReference())
+	{
+		psPlace->sAddress = mpcFunction->Load(mpcBlock, IRType(IRTK_Pointer), psPlace->sAddress);
+		psPlace->psType = psPlace->psType->psBase;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the variable is itself: for a reference, where its address of what
+// it refers to is kept, which is what binding it writes.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::VariableStorage(CCPPVariable* pcVariable, SCPP65IRPlace* psPlace)
+{
 	SIRReference*	psAddress;
 	CChars			szLabel;
 
@@ -1676,11 +1697,6 @@ bool CCPP65IRFrontEnd::VariablePlace(CCPPVariable* pcVariable, SCPP65IRPlace* ps
 		psPlace->sAddress = ThreadAddress(psPlace->sAddress, pcVariable->mbThreadLocal);
 	}
 	psPlace->psType = pcVariable->mpsType;
-	if (psPlace->psType->IsReference())
-	{
-		psPlace->sAddress = mpcFunction->Load(mpcBlock, IRType(IRTK_Pointer), psPlace->sAddress);
-		psPlace->psType = psPlace->psType->psBase;
-	}
 	return true;
 }
 
