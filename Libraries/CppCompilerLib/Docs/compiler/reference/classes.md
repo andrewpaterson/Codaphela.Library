@@ -389,7 +389,11 @@ ClassStaticConstantThroughObjectForms ClassStaticConstantThroughDerived
 ClassStaticConstantDefinedOutside ClassStaticConstantTypes ClassStaticConstantFloat
 ClassStaticConstantEnum ClassStaticConstantObject ClassStaticConstantArrow
 ClassStaticConstantDependent ClassStaticConstantMemberOfMember ClassStaticConstantVolatileObject
-ClassStaticVariableThroughCall ClassStaticConstantAssignedRefused -->
+ClassStaticVariableThroughCall ClassStaticConstantAssignedRefused ClassStaticPointerConstant
+ClassStaticPointerConstantInstance ClassStaticNullptrConstant ClassStaticFunctionPointerConstant
+ClassStaticMemberFunctionPointerConstant ClassStaticPointerConstantOfMember
+ClassStaticPointerConstantInConstant ClassStaticPointerConstantInMember
+ClassStaticPointerConstantAddress -->
 
 A static data member is one object, not part of any object of its class ([class.static.data] p1):
 `a.n = 5` is seen as `b.n` and `S::n`, and `sizeof(S)` doesn't count it
@@ -412,6 +416,20 @@ that is used and never defined compiles and fails at link, its label missing, as
 address, a class template's instance's too: `&ic<int, 5>::value` compared with itself is equal, and
 references and pointers to `constexpr`, `const` and plain static members of classes and class
 templates read and change the one object (`#!case StaticMemberAddress`).
+
+A `static constexpr` member that is a pointer is its value as well
+([`CCPP65IRFrontEnd::PointerConstant`]), so `static constexpr const char* s = "ab";` is read, and
+subscripted, with no definition `#!case ClassStaticPointerConstant`:
+
+- It may point to a function `#!case ClassStaticFunctionPointerConstant` or into a static member that
+  is defined `#!case ClassStaticPointerConstantOfMember`, be a pointer to a member function
+  `#!case ClassStaticMemberFunctionPointerConstant` or a `std::nullptr_t`
+  `#!case ClassStaticNullptrConstant`, and be a class template's
+  `#!case ClassStaticPointerConstantInstance`.
+- It is read so by its class's name, in a member function or a lambda
+  `#!case ClassStaticPointerConstantInMember`, and in a constant expression
+  `#!case ClassStaticPointerConstantInConstant`.
+- Its address, or a reference to it, needs its definition `#!case ClassStaticPointerConstantAddress`.
 
 A static member that is a constant is one through an object too ([`CCPP65IRFrontEnd::MemberConstant`]):
 `a.k` is its value, so `k` needs no definition for it ([basic.def.odr] p3), and an array's size

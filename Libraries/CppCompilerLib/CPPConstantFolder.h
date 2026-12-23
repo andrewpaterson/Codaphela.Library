@@ -91,6 +91,7 @@ public:
 	bool					BinaryFloat(ECppTokens eOperator, SCPPConstant* psLeft, SCPPConstant* psRight, SCPPConstant* psValue);
 	bool					CastConstant(CCPPSyntaxTypeId* pcType, CCPPSyntax* pcOperand, SCPPConstant* psValue);
 	bool					ConstexprFloat(CCPPSyntaxIdExpression* pcId, SCPPConstant* psValue);
+	CCPPSyntax*				ConstexprInitialiser(CCPPVariable* pcVariable);
 	bool					ConstexprVariable(CCPPVariable* pcVariable, SCPPConstant* psValue);
 	bool					NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliValue);
 	bool					ConstInteger(CCPPSymbol* pcSymbol, CCPPClass* pcClass, int64* plliValue);

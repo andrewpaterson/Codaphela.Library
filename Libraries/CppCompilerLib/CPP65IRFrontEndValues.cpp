@@ -146,6 +146,7 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 	CCPPFunction*					pcFunction;
 	CCPPVariable*					pcVariable;
 	SCPPConstant					sConstant;
+	SCPP65Type*						psObject;
 
 	pcExpression = CPPSkipParentheses(pcExpression);
 	if (!pcExpression || mbUnsupported)
@@ -229,6 +230,10 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 			{
 				return true;
 			}
+			if (IsPointerConstant(cBound.mpcVariable))
+			{
+				return PointerConstant(cBound.mpcVariable, psValue);
+			}
 			break;
 		default:
 			//A variable or a field: a place, which is loaded.
@@ -269,6 +274,10 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 		if (pcVariable && mpcUnit->GetFolder()->MemberConstant(pcVariable, &sConstant))
 		{
 			return MemberConstant((CCPPSyntaxMemberExpression*)pcExpression, pcVariable, &sConstant, psValue);
+		}
+		if (pcVariable && IsPointerConstant(pcVariable))
+		{
+			return StaticMemberObject((CCPPSyntaxMemberExpression*)pcExpression, &psObject) && PointerConstant(pcVariable, psValue);
 		}
 		break;
 	case CPPS_ThisExpression:
@@ -1778,6 +1787,73 @@ bool CCPP65IRFrontEnd::MemberConstant(CCPPSyntaxMemberExpression* pcMember, CCPP
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a variable is a static constexpr member that is a pointer, a
+// pointer to a member or a std::nullptr_t, given its value in its class:
+// its value is known, and reading it needs no definition.
+// [basic.def.odr] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::IsPointerConstant(CCPPVariable* pcVariable)
+{
+	SCPP65Type*	psType;
+
+	if (!pcVariable->mpcClass || !pcVariable->mpcInClassInitialiser)
+	{
+		return false;
+	}
+	psType = pcVariable->mpsType->Unqualified();
+	return !pcVariable->mpsType->bVolatile && (psType->IsPointer() || psType->IsMemberPointer() || psType->IsNullPointer()) && mpcUnit->GetFolder()->ConstexprInitialiser(pcVariable);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an expression names such a member (IsPointerConstant), alone, by
+// its class or through an object.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::NamesPointerConstant(CCPPSyntax* pcExpression)
+{
+	CCPPBoundName	cBound;
+	CCPPVariable*	pcVariable;
+
+	pcVariable = NULL;
+	if (pcExpression->GetKind() == CPPS_MemberExpression)
+	{
+		pcVariable = mpcUnit->GetBinder()->MemberStatic((CCPPSyntaxMemberExpression*)pcExpression);
+	}
+	else if (pcExpression->GetKind() == CPPS_IdExpression)
+	{
+		mpcUnit->GetBinder()->BindName((CCPPSyntaxIdExpression*)pcExpression, &cBound);
+		pcVariable = (cBound.meWhat == CPPBN_Variable) ? cBound.mpcVariable : NULL;
+	}
+	return pcVariable && IsPointerConstant(pcVariable);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The value of such a member (IsPointerConstant): its initialiser's, a
+// constant expression, worked out as a member of its class.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::PointerConstant(CCPPVariable* pcVariable, SCPP65IRValue* psValue)
+{
+	CCPPSyntax*		pcInitialiser;
+	SCPP65Type*		psType;
+	bool			bResult;
+
+	psType = pcVariable->mpsType->Unqualified();
+	pcInitialiser = mpcUnit->GetFolder()->ConstexprInitialiser(pcVariable);
+	mpcUnit->GetContext()->EnterBindings(pcVariable->mpcClass->mpcBindings ? pcVariable->mpcClass->mpcBindings : mpcUnit->GetContext()->GetBindings());
+	bResult = ValueFor(pcInitialiser, psType, psValue) && ConvertImplicit(psValue, psType, pcInitialiser);
+	mpcUnit->GetContext()->LeaveBindings();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // object.field and pointer->field (a static member is its variable).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1940,7 +2016,7 @@ bool CCPP65IRFrontEnd::ArrayValue(CCPPSyntax* pcArray, SCPP65IRValue* psPointer,
 		bPlace = false;
 		break;
 	}
-	if (!bPlace)
+	if (!bPlace || NamesPointerConstant(pcArray))
 	{
 		return Value(pcArray, psPointer);
 	}

@@ -2020,6 +2020,10 @@ B. Gaps that are known.  Each was probed against g++; none is common.
           static_assert(G(E()) == 4, "");
       Built: an object's piece is loaded with a flag (IRF_ObjectPiece, CCPP65IRFrontEnd::LoadPiece) and the interpreter
       copies the bytes that have no value as such (SIRValue::uiUnwritten); using one is still no constant.
+  95. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B66, and older than it): valid code
+      that didn't link.  A static constexpr member that is a pointer needed a definition to be read ([basic.def.odr]
+      p3): struct A { static constexpr const char* s = "ab"; }; and A::s[1].
+      Built: its value is its initialiser's, worked out where it is read (CCPP65IRFrontEnd::PointerConstant).
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

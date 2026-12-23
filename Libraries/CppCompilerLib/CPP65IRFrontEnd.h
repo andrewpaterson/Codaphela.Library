@@ -511,6 +511,9 @@ protected:
 	bool			StringLiteral(CCPPSyntax* pcString, SCPP65IRValue* psValue);
 	bool			ScalarConstruct(CCPPSyntaxConstructExpression* pcConstruct, SCPP65IRValue* psValue);
 	bool			MemberEnumerator(CCPPSyntaxMemberExpression* pcMember, SCPP65IRValue* psValue);
+	bool			IsPointerConstant(CCPPVariable* pcVariable);
+	bool			NamesPointerConstant(CCPPSyntax* pcExpression);
+	bool			PointerConstant(CCPPVariable* pcVariable, SCPP65IRValue* psValue);
 	bool			MemberConstant(CCPPSyntaxMemberExpression* pcMember, CCPPVariable* pcVariable, SCPPConstant* psConstant, SCPP65IRValue* psValue);
 	bool			FunctionName(CCPPSyntaxIdExpression* pcId, SCPP65IRValue* psValue);
 	bool			FunctionAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* psTarget, SCPP65IRValue* psValue);

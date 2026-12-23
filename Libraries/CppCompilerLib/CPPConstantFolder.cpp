@@ -515,33 +515,44 @@ bool CCPPConstantFolder::ConstexprFloat(CCPPSyntaxIdExpression* pcId, SCPPConsta
 //////////////////////////////////////////////////////////////////////////
 bool CCPPConstantFolder::ConstexprVariable(CCPPVariable* pcVariable, SCPPConstant* psValue)
 {
-	CCPPSyntax*						pcInitialiser;
-	SCPPConstant					sInitialiser;
-	CCPPSyntaxInitDeclarator*		pcInit;
-	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
+	CCPPSyntax*		pcInitialiser;
+	SCPPConstant	sInitialiser;
 
-	//Its declaration says constexpr; the initialiser is there or, for a static member, in its class.
-	pcInit = mpcUnit->GetInstantiator()->VariableDeclarator(pcVariable);
-	pcDeclaration = pcInit ? pcInit->GetDeclaration() : NULL;
-	if (!pcDeclaration || !pcDeclaration->mpcSpecifiers || !(pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_CONSTEXPR))
-	{
-		return false;
-	}
-	pcInitialiser = pcInit->mpcInitializer ? pcInit->mpcInitializer : pcVariable->mpcInClassInitialiser;
-	if (!pcInitialiser)
-	{
-		return false;
-	}
-	if ((pcInitialiser->GetKind() == CPPS_InitializerList) && (mpcUnit->GetPacks()->ListElements(pcInitialiser)->NumElements() == 1))
-	{
-		pcInitialiser = mpcUnit->GetPacks()->ListElements(pcInitialiser)->GetPtr(0);
-	}
-	if (!Evaluate(pcInitialiser, &sInitialiser))
+	pcInitialiser = ConstexprInitialiser(pcVariable);
+	if (!pcInitialiser || !Evaluate(pcInitialiser, &sInitialiser))
 	{
 		return false;
 	}
 	psValue->SetFloatOf(pcVariable->mpsType->Unqualified(), &sInitialiser);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a variable declared constexpr is initialised with (the element of a
+// list of one), there or, for a static member, in its class.  NULL if it
+// isn't constexpr.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPConstantFolder::ConstexprInitialiser(CCPPVariable* pcVariable)
+{
+	CCPPSyntax*						pcInitialiser;
+	CCPPSyntaxInitDeclarator*		pcInit;
+	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
+
+	pcInit = mpcUnit->GetInstantiator()->VariableDeclarator(pcVariable);
+	pcDeclaration = pcInit ? pcInit->GetDeclaration() : NULL;
+	if (!pcDeclaration || !pcDeclaration->mpcSpecifiers || !(pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_CONSTEXPR))
+	{
+		return NULL;
+	}
+	pcInitialiser = pcInit->mpcInitializer ? pcInit->mpcInitializer : pcVariable->mpcInClassInitialiser;
+	if (pcInitialiser && (pcInitialiser->GetKind() == CPPS_InitializerList) && (mpcUnit->GetPacks()->ListElements(pcInitialiser)->NumElements() == 1))
+	{
+		pcInitialiser = mpcUnit->GetPacks()->ListElements(pcInitialiser)->GetPtr(0);
+	}
+	return pcInitialiser;
 }
 
 
