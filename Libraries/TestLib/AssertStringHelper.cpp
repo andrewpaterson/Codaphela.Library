@@ -342,12 +342,9 @@ void ToCharString(char c, char* szString, size iStringLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void ToFloatString(float f, char* sz, int iDecimals)
+void ToFloatString(float f, char* sz, size iStringLength, int iDecimals)
 {
-	char szFormatter[10];
-
-	sprintf(szFormatter, "%%.%if", iDecimals);
-	sprintf(sz, szFormatter, f);
+	ToDoubleString(f, sz, iStringLength, iDecimals);
 }
 
 
@@ -370,12 +367,19 @@ void ToFloat3String(SFloat32Vec3* psFloat3, char* sz, int iWholeNumbers, int iDe
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void ToDoubleString(double f, char* sz, int iDecimals)
+void ToDoubleString(double f, char* sz, size iStringLength, int iDecimals)
 {
-	char szFormatter[20];
+	char	szFormatter[20];
+	int		iLength;
 
-	sprintf(szFormatter, "%%.%if", iDecimals);
-	sprintf(sz, szFormatter, f);
+	snprintf(szFormatter, sizeof(szFormatter), "%%.%if", iDecimals);
+	iLength = snprintf(sz, iStringLength, szFormatter, f);
+	if ((iLength < 0) || ((size)iLength >= iStringLength))
+	{
+		//Too long written out as digits (1e300 has 301 of them): with an exponent instead, not cut short.
+		snprintf(szFormatter, sizeof(szFormatter), "%%.%ie", iDecimals);
+		snprintf(sz, iStringLength, szFormatter, f);
+	}
 }
 
 

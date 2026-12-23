@@ -735,8 +735,8 @@ bool PrivateAssertFloat(float32 fExpected, float32 fActual, int iDecimals, char*
 	fTolerance = Float32ToleranceForDecimals(iDecimals);
 	if (!FloatEqual(fExpected, fActual, fTolerance))
 	{
-		ToFloatString(fExpected, szExpected, iDecimals);
-		ToFloatString(fActual, szActual, iDecimals);
+		ToFloatString(fExpected, szExpected, sizeof(szExpected), iDecimals);
+		ToFloatString(fActual, szActual, sizeof(szActual), iDecimals);
 		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
 	}
 	else
@@ -769,8 +769,8 @@ bool PrivateAssertDouble(float64 fExpected, float64 fActual, int iDecimals, char
 	fTolerance = Float64ToleranceForDecimals(iDecimals);
 	if (!FloatEqual(fExpected, fActual, fTolerance))
 	{
-		ToDoubleString(fExpected, szExpected, iDecimals);
-		ToDoubleString(fActual, szActual, iDecimals);
+		ToDoubleString(fExpected, szExpected, sizeof(szExpected), iDecimals);
+		ToDoubleString(fActual, szActual, sizeof(szActual), iDecimals);
 		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
 	}
 	else
@@ -794,8 +794,8 @@ bool PrivateAssertLongDouble(float128 fExpected, float128 fActual, int iDecimals
 	fTolerance = Float64ToleranceForDecimals(iDecimals);
 	if (!LongDoubleEqual(fExpected, fActual, fTolerance))
 	{
-		ToDoubleString(fExpected, szExpected, iDecimals);
-		ToDoubleString(fActual, szActual, iDecimals);
+		ToDoubleString(fExpected, szExpected, sizeof(szExpected), iDecimals);
+		ToDoubleString(fActual, szActual, sizeof(szActual), iDecimals);
 		return Failed((const char*)szExpected, (const char*)szActual, szPrefix, iLine, szFile, false);
 	}
 	else
