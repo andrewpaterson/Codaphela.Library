@@ -37,6 +37,14 @@ static const int gaaiIcosahedronFaces[GEOSPHERE_ICOSAHEDRON_FACES][3] =
 };
 
 
+//CMeshGeosphereEditor's parameters, in the order its GetSetting takes them.
+static const SMeshModifierParameter gasMeshGeosphereParameters[] =
+{
+	{ "Radius",				MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Segments",			MMPK_Whole,	MMPU_None,		1.0,	MESH_SHAPE_MOST_SEGMENTS,	4.0,	NULL,	0 },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -90,6 +98,27 @@ void CMeshGeosphereEditor::SetFlipFaces(bool bFlipFaces)
 void CMeshGeosphereEditor::SetFaceName(int iFaceName)
 {
 	miFaceName = iFaceName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshGeosphereEditor::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshGeosphereParameters) / sizeof(gasMeshGeosphereParameters[0]));
+	return gasMeshGeosphereParameters;
+}
+
+
+SMeshSourceSetting CMeshGeosphereEditor::GetSetting(int32 iIndex)
+{
+	switch (iIndex)
+	{
+	case 0:		return LengthSetting(&mfRadius);
+	default:	return SegmentsSetting(&miSegments);
+	}
 }
 
 

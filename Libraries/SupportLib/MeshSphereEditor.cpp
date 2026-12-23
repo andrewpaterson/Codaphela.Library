@@ -21,6 +21,7 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
+#include <stdlib.h>
 #include "BaseLib/Numbers.h"
 #include "MeshEditor.h"
 #include "MeshSphereEditor.h"
@@ -117,7 +118,7 @@ void CMeshSphereEditor::WriteParameter(int32 iIndex, float64 fValue)
 {
 	if (iIndex == MESH_SPHERE_RADIUS)
 	{
-		mfRadius = (float32)((fValue < MESH_SHAPE_SMALLEST_LENGTH) ? MESH_SHAPE_SMALLEST_LENGTH : fValue);
+		mfRadius = (float32)KeptLength(fValue);
 		return;
 	}
 	miWedgeSegments = (fValue < MESH_SPHERE_LEAST_SEGMENTS) ? MESH_SPHERE_LEAST_SEGMENTS : (int)fValue;
@@ -147,82 +148,28 @@ int CMeshSphereEditor::ExpectedCornerChunkSize(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pole against msZDirection, then a ring of corners at the top of each
-// band but the last, then the pole along msZDirection.  The bottom pole's
-// faces turn the way CMeshConeEditor's bottom disc's do, the top's the way
-// its top disc's do and the bands the way its ring's do.
+// The bands are the same angle each, from pole to pole.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshSphereEditor::Generate(CMeshEditor* pcMeshEditor)
 {
-	SFloat32Vec3	sAcross;
-	SFloat32Vec3	sPosition;
-	SFloat32Vec3	sAlong;
-	float32			fWedgeRad;
-	float32			fRingRad;
-	float32			fRingRadius;
-	int				iBottom;
-	int				iFirstRing;
-	int				iTop;
-	int				iLower;
-	int				iUpper;
-	int				k;
-	int				i;
+	float32*	pafRadii;
+	float32*	pafZs;
+	float32		fRingRad;
+	int			k;
 
-	fWedgeRad = (N_PI*2.0f) / miWedgeSegments;
+	pafRadii = (float32*)malloc(sizeof(float32) * (miRingSegments + 1));
+	pafZs = (float32*)malloc(sizeof(float32) * (miRingSegments + 1));
 	fRingRad = N_PI / miRingSegments;
-	WedgeDirection(&sAcross, &msZDirection);
-
-	iBottom = pcMeshEditor->NumCorners();
-	sPosition.Init(&msZDirection);
-	sPosition *= -mfRadius;
-	sPosition.Add(&msCentre);
-	pcMeshEditor->AddCorner(&sPosition);
-
-	iFirstRing = pcMeshEditor->NumCorners();
-	for (k = 1; k < miRingSegments; k++)
+	for (k = 0; k <= miRingSegments; k++)
 	{
-		fRingRadius = sinf(fRingRad * k) * mfRadius;
-		sAlong.Init(&msZDirection);
-		sAlong *= -cosf(fRingRad * k) * mfRadius;
-		sAlong.Add(&msCentre);
-		for (i = 0; i < miWedgeSegments; i++)
-		{
-			Float32Vec3RotateAboutNormalisedAxis(&sPosition, sAcross, fWedgeRad * i, msZDirection);
-			sPosition *= fRingRadius;
-			sPosition.Add(&sAlong);
-			pcMeshEditor->AddCorner(&sPosition);
-		}
+		pafRadii[k] = sinf(fRingRad * k) * mfRadius;
+		pafZs[k] = -cosf(fRingRad * k) * mfRadius;
 	}
-
-	iTop = pcMeshEditor->NumCorners();
-	sPosition.Init(&msZDirection);
-	sPosition *= mfRadius;
-	sPosition.Add(&msCentre);
-	pcMeshEditor->AddCorner(&sPosition);
-
-	for (i = 0; i + 1 < miWedgeSegments; i++)
-	{
-		pcMeshEditor->AddFace(iBottom, iFirstRing + i, iFirstRing + i + 1, miFaceName, true, true, true, !mbFlipFaces);
-	}
-	pcMeshEditor->AddFace(iBottom, iFirstRing + i, iFirstRing, miFaceName, true, true, true, !mbFlipFaces);
-
-	for (k = 0; k + 2 < miRingSegments; k++)
-	{
-		iLower = iFirstRing + (k * miWedgeSegments);
-		iUpper = iLower + miWedgeSegments;
-		for (i = 0; i + 1 < miWedgeSegments; i++)
-		{
-			pcMeshEditor->AddQuad(iLower + i + 1, iLower + i, iUpper + i, iUpper + i + 1, miFaceName, !mbFlipFaces);
-		}
-		pcMeshEditor->AddQuad(iLower, iLower + i, iUpper + i, iUpper, miFaceName, !mbFlipFaces);
-	}
-
-	iUpper = iFirstRing + ((miRingSegments - 2) * miWedgeSegments);
-	for (i = 0; i + 1 < miWedgeSegments; i++)
-	{
-		pcMeshEditor->AddFace(iTop, iUpper + i, iUpper + i + 1, miFaceName, true, true, true, mbFlipFaces);
-	}
-	pcMeshEditor->AddFace(iTop, iUpper + i, iUpper, miFaceName, true, true, true, mbFlipFaces);
+	pafZs[0] = -mfRadius;
+	pafZs[miRingSegments] = mfRadius;
+	GenerateRound(pcMeshEditor, &msZDirection, &msCentre, pafRadii, pafZs, miRingSegments + 1, miWedgeSegments, miFaceName, mbFlipFaces);
+	free(pafZs);
+	free(pafRadii);
 }
 

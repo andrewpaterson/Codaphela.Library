@@ -1,7 +1,9 @@
+#include "BaseLib/Float32Bounds.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Mesh.h"
 #include "SupportLib/MeshBoxEditor.h"
+#include "SupportLib/MeshCapsuleEditor.h"
 #include "SupportLib/MeshConeEditor.h"
 #include "SupportLib/MeshCylinderEditor.h"
 #include "SupportLib/MeshDiscEditor.h"
@@ -30,6 +32,7 @@ enum ETestMeshShape
 	TMS_Sphere,
 	TMS_Geosphere,
 	TMS_Torus,
+	TMS_Capsule,
 	TMS_NumShapes
 };
 
@@ -81,6 +84,9 @@ static void TestMeshSourceAddShape(CMeshModifierStack* pcStack, ETestMeshShape e
 		break;
 	case TMS_Torus:
 		pcStack->AddModifier<CMeshTorusEditor>(&sZ, &sStart, 1.0f, 0.25f, 4, 3);
+		break;
+	case TMS_Capsule:
+		pcStack->AddModifier<CMeshCapsuleEditor>(&sZ, &sStart, 0.5f, 2.0f, 8, 2);
 		break;
 	default:
 		break;
@@ -559,6 +565,152 @@ void TestMeshSourceSphereParameters(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How big a mesh is each way, and how many edges have a face on one side
+// alone.
+//
+//////////////////////////////////////////////////////////////////////////
+static int TestMeshSourceOpenEdges(CMesh* pcMesh, SFloat32Bounds* psBounds)
+{
+	int*	piCorners;
+	int*	piOthers;
+	int		iOpen;
+	int		iSame;
+	int		i;
+	int		j;
+	int		k;
+	int		n;
+
+	psBounds->Init();
+	for (i = 0; i < pcMesh->NumCorners(); i++)
+	{
+		psBounds->Add(pcMesh->GetPosition(i));
+	}
+	iOpen = 0;
+	for (i = 0; i < pcMesh->NumFaces(); i++)
+	{
+		piCorners = pcMesh->GetFaceCorners(i);
+		for (k = 0; k < 3; k++)
+		{
+			iSame = 0;
+			for (j = 0; j < pcMesh->NumFaces(); j++)
+			{
+				piOthers = pcMesh->GetFaceCorners(j);
+				for (n = 0; n < 3; n++)
+				{
+					iSame += ((piOthers[n] == piCorners[(k + 1) % 3]) && (piOthers[(n + 1) % 3] == piCorners[k])) ? 1 : 0;
+				}
+			}
+			iOpen += (iSame == 1) ? 0 : 1;
+		}
+	}
+	return iOpen;
+}
+
+
+struct STestMeshSourceSettings
+{
+	ETestMeshShape	eShape;
+	const char*		szNames;
+	float64			afValues[6];  //Set,
+	float32			afSize[3];  //and how big its mesh then is, along x, y and z,
+	float32			fVolume;  //0 for one with no inside,
+	int				iFaces;
+	int				iOpenEdges;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The other shapes' parameters are 3ds Max's settings of them: each is
+// kept as it's set, and the mesh made is of them, closed and facing out of
+// itself.  With many sides its size is nearly the round shape's.  None
+// can be set too small for a mesh.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshSourceParameters(void)
+{
+	static const STestMeshSourceSettings	asSettings[] =
+	{
+		{ TMS_Cone,			"Radius 1,Radius 2,Height,Height segments,Cap segments,Sides",	{ 2, 1, 3, 2, 3, 64 },	{ 4, 4, 3 },	21.99f,	(2 * 5 + 2 * 2) * 64,	0 },
+		{ TMS_Cylinder,		"Radius,Height,Height segments,Cap segments,Sides",				{ 2, 3, 1, 1, 64 },		{ 4, 4, 3 },	37.70f,	(2 * 1 + 2 * 1) * 64,	0 },
+		{ TMS_Tube,			"Radius 1,Radius 2,Height,Height segments,Cap segments,Sides",	{ 2, 1, 3, 2, 1, 64 },	{ 4, 4, 3 },	28.27f,	2 * 64 * 6,				0 },
+		{ TMS_Tube,			"Radius 1,Radius 2,Height,Height segments,Cap segments,Sides",	{ 1, 2, 3, 2, 1, 64 },	{ 4, 4, 3 },	28.27f,	2 * 64 * 6,				0 },
+		{ TMS_Torus,		"Radius 1,Radius 2,Segments,Sides",								{ 3, 1, 64, 48 },		{ 8, 8, 2 },	59.22f,	2 * 64 * 48,			0 },
+		{ TMS_Geosphere,	"Radius,Segments",												{ 2, 8 },				{ 4, 4, 4 },	33.51f,	20 * 64,				0 },
+		{ TMS_Capsule,		"Radius,Height,Height segments,Sides",							{ 1, 5, 3, 64 },		{ 2, 2, 5 },	13.61f,	(2 * 31 + 2 * 3) * 64,	0 },
+		{ TMS_Capsule,		"Radius,Height,Height segments,Sides",							{ 1, 1, 3, 64 },		{ 2, 2, 2 },	4.189f,	2 * 31 * 64,			0 },
+		{ TMS_Capsule,		"Radius,Height,Height segments,Sides",							{ 1, 3, 1, 4 },			{ 2, 2, 3 },	0.0f,	(2 + 2) * 4,			0 },
+		{ TMS_Disc,			"Radius,Cap segments,Sides",									{ 2, 3, 16 },			{ 4, 4, 0 },	0.0f,	5 * 16,					16 },
+		{ TMS_Ring,			"Radius 1,Radius 2,Height,Height segments,Sides",				{ 2, 1, 3, 2, 16 },		{ 4, 4, 3 },	0.0f,	2 * 2 * 16,				32 },
+		{ TMS_Plane,		"Length,Width,Length segments,Width segments",					{ 4, 2, 3, 5 },			{ 2, 4, 0 },	0.0f,	2 * 3 * 5,				16 },
+	};
+	CMeshModifierStack				cStack;
+	Ptr<CMeshModifier>				pModifier;
+	Ptr<CMesh>						pMesh;
+	const STestMeshSourceSettings*	psSettings;
+	SFloat32Bounds					sBounds;
+	CChars							szNames;
+	float64							fDefault;
+	size							i;
+	int32							k;
+
+	for (i = 0; i < sizeof(asSettings) / sizeof(asSettings[0]); i++)
+	{
+		psSettings = &asSettings[i];
+		cStack.Init();
+		TestMeshSourceAddShape(&cStack, psSettings->eShape);
+		pModifier = cStack.GetModifier(0);
+		szNames.Init();
+		for (k = 0; k < pModifier->NumParameters(); k++)
+		{
+			szNames.Append((k == 0) ? "" : ",");
+			szNames.Append(pModifier->GetParameter(k)->szName);
+			AssertInt((pModifier->GetParameter(k)->eKind == MMPK_Whole) ? MMPU_None : MMPU_Length, pModifier->GetParameter(k)->eUnits);
+		}
+		AssertString(psSettings->szNames, szNames.Text());
+		szNames.Kill();
+
+		pModifier->SetParameterDefaults(100);
+		for (k = 0; k < pModifier->NumParameters(); k++)
+		{
+			fDefault = pModifier->GetParameter(k)->fDefault;
+			AssertDouble((fDefault == 0) ? MESH_SHAPE_SMALLEST_LENGTH : fDefault, pModifier->GetParameterValue(k), 6);
+			pModifier->SetParameterValue(k, psSettings->afValues[k]);
+		}
+		for (k = 0; k < pModifier->NumParameters(); k++)
+		{
+			AssertDouble(psSettings->afValues[k], pModifier->GetParameterValue(k), 6);
+		}
+		pMesh = pModifier->Modify(LT_Persistent, OPMalloc<CMesh>());
+		AssertInt(psSettings->iFaces, pMesh->NumFaces());
+		AssertInt(psSettings->iOpenEdges, TestMeshSourceOpenEdges(&pMesh, &sBounds));
+		AssertFloat(psSettings->afSize[0], sBounds.sMaximum.x - sBounds.sMinimum.x, 1);
+		AssertFloat(psSettings->afSize[1], sBounds.sMaximum.y - sBounds.sMinimum.y, 1);
+		AssertFloat(psSettings->afSize[2], sBounds.sMaximum.z - sBounds.sMinimum.z, 1);
+		if (psSettings->fVolume != 0.0f)
+		{
+			AssertTrue(TestMeshSourceVolume(&pMesh) > psSettings->fVolume * 0.98f);
+			AssertTrue(TestMeshSourceVolume(&pMesh) < psSettings->fVolume * 1.001f);
+		}
+
+		//Nothing is too small.
+		for (k = 0; k < pModifier->NumParameters(); k++)
+		{
+			pModifier->SetParameterValue(k, 0);
+			AssertTrue(pModifier->GetParameterValue(k) > 0);
+			AssertTrue(pModifier->GetParameterValue(k) >= pModifier->GetParameter(k)->fMinimum);
+		}
+		pMesh = pModifier->Modify(LT_Persistent, OPMalloc<CMesh>());
+		AssertTrue(pMesh->NumFaces() > 0);
+		pMesh = NULL;
+		pModifier = NULL;
+		cStack.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshSourceModifier(void)
@@ -576,6 +728,7 @@ void TestMeshSourceModifier(void)
 	TestMeshSourceStackKeepsDetails();
 	TestMeshSourceBoxParameters();
 	TestMeshSourceSphereParameters();
+	TestMeshSourceParameters();
 
 	ObjectsKill(false);
 	DataIOKill();

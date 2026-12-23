@@ -55,6 +55,10 @@ public:
 
 	void	Generate(CMeshEditor* pcMeshEditor) override;
 	void	AddZStrip(CMeshEditor* pcMeshEditor, int iStartPosition1, int iStartPosition2, bool bFlipFaces);
+
+protected:
+	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
+	SMeshSourceSetting				GetSetting(int32 iIndex) override;
 };
 
 

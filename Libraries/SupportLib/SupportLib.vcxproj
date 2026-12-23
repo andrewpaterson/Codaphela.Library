@@ -328,6 +328,7 @@
     <ClInclude Include="MeshSmoothing.h" />
     <ClInclude Include="MeshSourceModifier.h" />
     <ClInclude Include="MeshBoxEditor.h" />
+    <ClInclude Include="MeshCapsuleEditor.h" />
     <ClInclude Include="MeshTorusEditor.h" />
     <ClInclude Include="MeshDiscEditor.h" />
     <ClInclude Include="MeshPlaneEditor.h" />
@@ -624,6 +625,7 @@
     <ClCompile Include="MeshSmoothing.cpp" />
     <ClCompile Include="MeshSourceModifier.cpp" />
     <ClCompile Include="MeshBoxEditor.cpp" />
+    <ClCompile Include="MeshCapsuleEditor.cpp" />
     <ClCompile Include="MeshDiscEditor.cpp" />
     <ClCompile Include="MeshPlaneEditor.cpp" />
     <ClCompile Include="MeshRingEditor.cpp" />

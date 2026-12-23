@@ -28,6 +28,18 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshConeEditor.h"
 
 
+//CMeshConeEditor's parameters, in the order its GetSetting takes them.
+static const SMeshModifierParameter gasMeshConeParameters[] =
+{
+	{ "Radius 1",			MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Radius 2",			MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	0.0,	NULL,	0 },
+	{ "Height",				MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Height segments",	MMPK_Whole,	MMPU_None,		1.0,	MESH_SHAPE_MOST_SEGMENTS,	5.0,	NULL,	0 },
+	{ "Cap segments",		MMPK_Whole,	MMPU_None,		1.0,	MESH_SHAPE_MOST_SEGMENTS,	1.0,	NULL,	0 },
+	{ "Sides",				MMPK_Whole,	MMPU_None,		3.0,	MESH_SHAPE_MOST_SEGMENTS,	24.0,	NULL,	0 },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -105,6 +117,43 @@ void CMeshConeEditor::KillParts(CMeshDiscEditor* pcTopDisc, CMeshRingEditor* pcR
 	pcBottomDisc->Kill();
 	pcRing->Kill();
 	pcTopDisc->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshConeEditor::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshConeParameters) / sizeof(gasMeshConeParameters[0]));
+	return gasMeshConeParameters;
+}
+
+
+SMeshSourceSetting CMeshConeEditor::GetSetting(int32 iIndex)
+{
+	switch (iIndex)
+	{
+	case 0:		return LengthSetting(&mfBottomRadius);
+	case 1:		return LengthSetting(&mfTopRadius);
+	case 2:		return LengthSetting(&mfLength);
+	case 3:		return SegmentsSetting(&miRingSegments, 1);
+	case 4:		return SegmentsSetting(&miTopCircleSegments);
+	default:	return SegmentsSetting(&miWedgeSegments);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ends have as many segments as each other.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshConeEditor::WriteParameter(int32 iIndex, float64 fValue)
+{
+	CMeshSourceModifier::WriteParameter(iIndex, fValue);
+	miBottomCircleSegments = miTopCircleSegments;
 }
 
 

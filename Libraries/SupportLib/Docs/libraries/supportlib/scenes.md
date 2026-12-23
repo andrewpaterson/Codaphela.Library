@@ -195,9 +195,9 @@ measures (a distance, an angle, texels per unit) and the range it is shown over,
 degrees whatever the modifier keeps.  A distance's range and default are shares of a size, as a distance that suits one
 mesh is far too small for another: [`CMeshModifier::SetParameterDefaults`] is given the size (a scene's radius).  A
 primitive's dimension is a length instead ([`MMPU_Length`]), in the mesh's own units.  Edge collapse, corner merge,
-merge normals, quantise, smooth groups and unwrap describe theirs, and of the source modifiers the box
-([`CMeshBoxEditor`]) and the sphere ([`CMeshSphereEditor`]), as 3ds Max's; the others have none.
-[`MeshModifierList.h`] lists the modifiers a panel can add, by name: those that change the mesh they're
+merge normals, quantise, smooth groups and unwrap describe theirs.  So do the source modifiers, by 3ds Max's names
+for them: the box, sphere, geosphere, cylinder, cone, tube, torus, capsule ([`CMeshCapsuleEditor`]), plane, disc and
+ring.  [`MeshModifierList.h`] lists the modifiers a panel can add, by name: those that change the mesh they're
 given, not the source modifiers or [`CMeshBake`].
 
 Pose (skinning) is per instance and never changes the shared [`CMesh`].  [`CInstanceMesh::Pose`] poses the editor's

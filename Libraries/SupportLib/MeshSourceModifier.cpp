@@ -210,3 +210,167 @@ void CMeshSourceModifier::GenerateRevolved(CMeshEditor* pcMeshEditor, SFloat32Ve
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A profile from pole to pole turned round psZDirection: a point on it
+// against it, then a ring of corners at each point but the last, then the
+// point on it along it.  The poles' faces are triangles and the rest
+// quads.  The bottom pole's turn the way CMeshConeEditor's bottom disc's
+// do, the top's the way its top disc's do and the rest the way its ring's
+// do.  The first and the last radius aren't used.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshSourceModifier::GenerateRound(CMeshEditor* pcMeshEditor, SFloat32Vec3* psZDirection, SFloat32Vec3* psStart, float32* pafRadii, float32* pafZs, int iNumPoints, int iWedgeSegments, int iFaceName, bool bFlipFaces)
+{
+	SFloat32Vec3	sAcross;
+	SFloat32Vec3	sPosition;
+	SFloat32Vec3	sAlong;
+	float32			fWedgeRad;
+	int				iBottom;
+	int				iFirstRing;
+	int				iTop;
+	int				iLower;
+	int				iUpper;
+	int				iNext;
+	int				k;
+	int				i;
+
+	fWedgeRad = (N_PI*2.0f) / iWedgeSegments;
+	WedgeDirection(&sAcross, psZDirection);
+	iBottom = pcMeshEditor->NumCorners();
+	iFirstRing = iBottom + 1;
+	iTop = iFirstRing + ((iNumPoints - 2) * iWedgeSegments);
+
+	for (k = 0; k < iNumPoints; k++)
+	{
+		sAlong.Init(psZDirection);
+		sAlong *= pafZs[k];
+		sAlong.Add(psStart);
+		if ((k == 0) || (k == iNumPoints - 1))
+		{
+			pcMeshEditor->AddCorner(&sAlong);
+			continue;
+		}
+		for (i = 0; i < iWedgeSegments; i++)
+		{
+			Float32Vec3RotateAboutNormalisedAxis(&sPosition, sAcross, fWedgeRad * i, *psZDirection);
+			sPosition *= pafRadii[k];
+			sPosition.Add(&sAlong);
+			pcMeshEditor->AddCorner(&sPosition);
+		}
+	}
+
+	for (i = 0; i < iWedgeSegments; i++)
+	{
+		iNext = (i + 1) % iWedgeSegments;
+		pcMeshEditor->AddFace(iBottom, iFirstRing + i, iFirstRing + iNext, iFaceName, true, true, true, !bFlipFaces);
+	}
+	for (k = 0; k + 3 < iNumPoints; k++)
+	{
+		iLower = iFirstRing + (k * iWedgeSegments);
+		iUpper = iLower + iWedgeSegments;
+		for (i = 0; i < iWedgeSegments; i++)
+		{
+			iNext = (i + 1) % iWedgeSegments;
+			pcMeshEditor->AddQuad(iLower + iNext, iLower + i, iUpper + i, iUpper + iNext, iFaceName, !bFlipFaces);
+		}
+	}
+	iUpper = iTop - iWedgeSegments;
+	for (i = 0; i < iWedgeSegments; i++)
+	{
+		iNext = (i + 1) % iWedgeSegments;
+		pcMeshEditor->AddFace(iTop, iUpper + i, iUpper + iNext, iFaceName, true, true, true, bFlipFaces);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where parameter iIndex is kept.  Only asked of one with parameters.
+//
+//////////////////////////////////////////////////////////////////////////
+SMeshSourceSetting CMeshSourceModifier::GetSetting(int32 iIndex)
+{
+	return LengthSetting(NULL);
+}
+
+
+SMeshSourceSetting CMeshSourceModifier::LengthSetting(float32* pfLength)
+{
+	SMeshSourceSetting	sSetting;
+
+	sSetting.pfLength = pfLength;
+	sSetting.piSegments = NULL;
+	sSetting.iMore = 0;
+	return sSetting;
+}
+
+
+SMeshSourceSetting CMeshSourceModifier::SegmentsSetting(int* piSegments, int iMore)
+{
+	SMeshSourceSetting	sSetting;
+
+	sSetting.pfLength = NULL;
+	sSetting.piSegments = piSegments;
+	sSetting.iMore = iMore;
+	return sSetting;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshSourceModifier::ReadParameter(int32 iIndex)
+{
+	SMeshSourceSetting	sSetting;
+
+	sSetting = GetSetting(iIndex);
+	return (sSetting.pfLength != NULL) ? (float64)*sSetting.pfLength : (float64)(*sSetting.piSegments - sSetting.iMore);
+}
+
+
+void CMeshSourceModifier::WriteParameter(int32 iIndex, float64 fValue)
+{
+	SMeshSourceSetting	sSetting;
+	float64				fLeast;
+
+	sSetting = GetSetting(iIndex);
+	if (sSetting.pfLength != NULL)
+	{
+		*sSetting.pfLength = (float32)KeptLength(fValue);
+		return;
+	}
+	fLeast = GetParameter(iIndex)->fMinimum;
+	*sSetting.piSegments = (int)((fValue < fLeast) ? fLeast : fValue) + sSetting.iMore;
+}
+
+
+float64 CMeshSourceModifier::KeptLength(float64 fLength) { return (fLength < MESH_SHAPE_SMALLEST_LENGTH) ? MESH_SHAPE_SMALLEST_LENGTH : fLength; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A side's direction is given a length.  With psStart, the corner it's
+// from, it grows both ways from its middle.  Scaled as a float64, a
+// direction along an axis has the length it's given to the last bit, so
+// what's read is what was written.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshSourceModifier::SetDirectionLength(SFloat32Vec3* psDirection, float64 fLength, SFloat32Vec3* psStart)
+{
+	SFloat32Vec3	sHalf;
+	float64			fScale;
+
+	sHalf = *psDirection;
+	fScale = KeptLength(fLength) / psDirection->Magnitude();
+	psDirection->Init((float32)(psDirection->x * fScale), (float32)(psDirection->y * fScale), (float32)(psDirection->z * fScale));
+	if (psStart != NULL)
+	{
+		Float32Vec3Subtract(&sHalf, &sHalf, psDirection);
+		Float32Vec3Scale(&sHalf, &sHalf, 0.5f);
+		psStart->Add(&sHalf);
+	}
+}
+

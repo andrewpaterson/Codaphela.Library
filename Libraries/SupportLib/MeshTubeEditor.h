@@ -29,7 +29,8 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 //A pipe from psStart fLength along psZDirection, with walls from fInnerRadius out to fOuterRadius.  Like
 //CMeshConeEditor's, its walls have iRingSegments rings of corners from end to end, and its ends iCircleSegments bands
-//from wall to wall.  Its faces are named 1 on the top, 2 outside, 3 on the bottom and 4 inside.
+//from wall to wall.  Its faces are named 1 on the top, 2 outside, 3 on the bottom and 4 inside.  Either radius may be the
+//larger, as 3ds Max's Tube's may, and the larger is the outside.
 class CMeshTubeEditor : public CMeshSourceModifier
 {
 CONSTRUCTABLE(CMeshTubeEditor);
@@ -55,6 +56,9 @@ public:
 	void	Generate(CMeshEditor* pcMeshEditor) override;
 
 protected:
+	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
+	SMeshSourceSetting				GetSetting(int32 iIndex) override;
+
 	int		NumProfilePoints(void) const;
 };
 

@@ -27,6 +27,16 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshTorusEditor.h"
 
 
+//CMeshTorusEditor's parameters, in the order its GetSetting takes them.
+static const SMeshModifierParameter gasMeshTorusParameters[] =
+{
+	{ "Radius 1",			MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Radius 2",			MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	0.25,	NULL,	0 },
+	{ "Segments",			MMPK_Whole,	MMPU_None,		3.0,	MESH_SHAPE_MOST_SEGMENTS,	24.0,	NULL,	0 },
+	{ "Sides",				MMPK_Whole,	MMPU_None,		3.0,	MESH_SHAPE_MOST_SEGMENTS,	12.0,	NULL,	0 },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -84,6 +94,29 @@ void CMeshTorusEditor::SetFlipFaces(bool bFlipFaces)
 void CMeshTorusEditor::SetFaceName(int iFaceName)
 {
 	miFaceName = iFaceName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshTorusEditor::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshTorusParameters) / sizeof(gasMeshTorusParameters[0]));
+	return gasMeshTorusParameters;
+}
+
+
+SMeshSourceSetting CMeshTorusEditor::GetSetting(int32 iIndex)
+{
+	switch (iIndex)
+	{
+	case 0:		return LengthSetting(&mfRadius);
+	case 1:		return LengthSetting(&mfTubeRadius);
+	case 2:		return SegmentsSetting(&miWedgeSegments);
+	default:	return SegmentsSetting(&miTubeSegments);
+	}
 }
 
 

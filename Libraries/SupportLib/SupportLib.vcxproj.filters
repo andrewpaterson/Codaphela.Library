@@ -753,6 +753,9 @@
     <ClInclude Include="MeshBoxEditor.h">
       <Filter>Source\Mesh\Modifier\Source\Shape</Filter>
     </ClInclude>
+    <ClInclude Include="MeshCapsuleEditor.h">
+      <Filter>Source\Mesh\Modifier\Source\Shape</Filter>
+    </ClInclude>
     <ClInclude Include="MeshTorusEditor.h">
       <Filter>Source\Mesh\Modifier\Source\Shape</Filter>
     </ClInclude>
@@ -1647,6 +1650,9 @@
       <Filter>Source\Mesh\Modifier\Source</Filter>
     </ClCompile>
     <ClCompile Include="MeshBoxEditor.cpp">
+      <Filter>Source\Mesh\Modifier\Source\Shape</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshCapsuleEditor.cpp">
       <Filter>Source\Mesh\Modifier\Source\Shape</Filter>
     </ClCompile>
     <ClCompile Include="MeshDiscEditor.cpp">

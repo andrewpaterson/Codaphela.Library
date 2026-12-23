@@ -135,33 +135,17 @@ float64 CMeshBoxEditor::ReadParameter(int32 iIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A length or width grows both ways from the base's middle.  Scaled as a
-// float64, a direction along an axis has the length it's given to the
-// last bit, so what's read is what was written.
+// A length or width grows both ways from the base's middle.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshBoxEditor::WriteParameter(int32 iIndex, float64 fValue)
 {
-	SFloat32Vec3*	psDirection;
-	SFloat32Vec3	sHalf;
-	float64			fScale;
-
 	if (iIndex >= MESH_BOX_LENGTHS)
 	{
 		*GetSegments(iIndex) = (fValue < 1) ? 1 : (int)fValue;
 		return;
 	}
-
-	psDirection = GetDirection(iIndex);
-	sHalf = *psDirection;
-	fScale = ((fValue < MESH_SHAPE_SMALLEST_LENGTH) ? MESH_SHAPE_SMALLEST_LENGTH : fValue) / psDirection->Magnitude();
-	psDirection->Init((float32)(psDirection->x * fScale), (float32)(psDirection->y * fScale), (float32)(psDirection->z * fScale));
-	if (iIndex != MESH_BOX_HEIGHT)
-	{
-		Float32Vec3Subtract(&sHalf, &sHalf, psDirection);
-		Float32Vec3Scale(&sHalf, &sHalf, 0.5f);
-		msStart.Add(&sHalf);
-	}
+	SetDirectionLength(GetDirection(iIndex), fValue, (iIndex == MESH_BOX_HEIGHT) ? NULL : &msStart);
 }
 
 

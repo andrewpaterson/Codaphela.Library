@@ -27,6 +27,19 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshEditor.h"
 
 
+#define MESH_PLANE_LENGTHS	2	//Its first parameters, its length and its width.
+
+
+//CMeshPlaneEditor's parameters, in the order its GetSetting takes them.
+static const SMeshModifierParameter gasMeshPlaneParameters[] =
+{
+	{ "Length",				MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Width",				MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Length segments",	MMPK_Whole,	MMPU_None,		1.0,	MESH_SHAPE_MOST_SEGMENTS,	4.0,	NULL,	0 },
+	{ "Width segments",		MMPK_Whole,	MMPU_None,		1.0,	MESH_SHAPE_MOST_SEGMENTS,	4.0,	NULL,	0 },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -110,6 +123,54 @@ void CMeshPlaneEditor::SetFlipFaces(bool bFlipFaces)
 void CMeshPlaneEditor::SetFaceName(int iFaceName)
 {
 	miFaceName = iFaceName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshPlaneEditor::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshPlaneParameters) / sizeof(gasMeshPlaneParameters[0]));
+	return gasMeshPlaneParameters;
+}
+
+
+SMeshSourceSetting CMeshPlaneEditor::GetSetting(int32 iIndex)
+{
+	switch (iIndex)
+	{
+	case 2:		return SegmentsSetting(&miYSegments);
+	default:	return SegmentsSetting(&miXSegments);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first two are how long its sides are, along y and x, which grow both
+// ways from its middle.
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshPlaneEditor::ReadParameter(int32 iIndex)
+{
+	if (iIndex < MESH_PLANE_LENGTHS)
+	{
+		return (iIndex == 0) ? msYDirection.Magnitude() : msXDirection.Magnitude();
+	}
+	return CMeshSourceModifier::ReadParameter(iIndex);
+}
+
+
+void CMeshPlaneEditor::WriteParameter(int32 iIndex, float64 fValue)
+{
+	if (iIndex < MESH_PLANE_LENGTHS)
+	{
+		SetDirectionLength((iIndex == 0) ? &msYDirection : &msXDirection, fValue, &msStart);
+		return;
+	}
+	CMeshSourceModifier::WriteParameter(iIndex, fValue);
 }
 
 

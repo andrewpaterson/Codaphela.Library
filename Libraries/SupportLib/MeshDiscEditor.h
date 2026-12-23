@@ -50,6 +50,10 @@ public:
 	int		ExpectedCornerChunkSize(void) override;
 
 	void	Generate(CMeshEditor* pcMeshEditor) override;
+
+protected:
+	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
+	SMeshSourceSetting				GetSetting(int32 iIndex) override;
 };
 
 

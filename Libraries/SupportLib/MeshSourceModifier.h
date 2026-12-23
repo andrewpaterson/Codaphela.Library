@@ -32,8 +32,21 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #define MESH_SHAPE_MOST_SEGMENTS	200		//A panel's limit, 3ds Max's.
 
 
+//What one of a source modifier's parameters sets: a length, or a number of segments, which is iMore less than what's kept
+//(a wall of one segment has two rings of corners).
+struct SMeshSourceSetting
+{
+	float32*	pfLength;  //NULL for segments.
+	int*		piSegments;
+	int			iMore;
+};
+
+
 //A modifier that adds a shape from its own settings to what it is given, so that a stack can add many to one mesh.
 //A stack starts from its source, or an empty mesh if it hasn't one (see CMeshModifierStack).
+//
+//Each describes its settings as its parameters, 3ds Max's names for them, and says where each is kept (GetSetting).  A length is
+//kept to MESH_SHAPE_SMALLEST_LENGTH and up, and a number of segments to the least its parameter has.
 class CMeshEditor;
 class CMeshSourceModifier : public CMeshModifier
 {
@@ -48,8 +61,17 @@ public:
 	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 
 protected:
+	virtual SMeshSourceSetting	GetSetting(int32 iIndex);
+	float64						ReadParameter(int32 iIndex) override;
+	void						WriteParameter(int32 iIndex, float64 fValue) override;
+	static SMeshSourceSetting	LengthSetting(float32* pfLength);
+	static SMeshSourceSetting	SegmentsSetting(int* piSegments, int iMore = 0);
+	static float64				KeptLength(float64 fLength);
+	static void					SetDirectionLength(SFloat32Vec3* psDirection, float64 fLength, SFloat32Vec3* psStart = NULL);
+
 	static void	WedgeDirection(SFloat32Vec3* psDest, SFloat32Vec3* psZDirection);
 	void		GenerateRevolved(CMeshEditor* pcMeshEditor, SFloat32Vec3* psZDirection, SFloat32Vec3* psStart, float32* pafRadii, float32* pafZs, int* paiFaceNames, int iNumPoints, int iWedgeSegments, bool bFlipFaces);
+	void		GenerateRound(CMeshEditor* pcMeshEditor, SFloat32Vec3* psZDirection, SFloat32Vec3* psStart, float32* pafRadii, float32* pafZs, int iNumPoints, int iWedgeSegments, int iFaceName, bool bFlipFaces);
 };
 
 

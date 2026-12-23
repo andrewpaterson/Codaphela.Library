@@ -27,6 +27,18 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshTubeEditor.h"
 
 
+//CMeshTubeEditor's parameters, in the order its GetSetting takes them.
+static const SMeshModifierParameter gasMeshTubeParameters[] =
+{
+	{ "Radius 1",			MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Radius 2",			MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	0.5,	NULL,	0 },
+	{ "Height",				MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Height segments",	MMPK_Whole,	MMPU_None,		1.0,	MESH_SHAPE_MOST_SEGMENTS,	5.0,	NULL,	0 },
+	{ "Cap segments",		MMPK_Whole,	MMPU_None,		1.0,	MESH_SHAPE_MOST_SEGMENTS,	1.0,	NULL,	0 },
+	{ "Sides",				MMPK_Whole,	MMPU_None,		3.0,	MESH_SHAPE_MOST_SEGMENTS,	18.0,	NULL,	0 },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -93,6 +105,31 @@ int CMeshTubeEditor::NumProfilePoints(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshTubeEditor::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshTubeParameters) / sizeof(gasMeshTubeParameters[0]));
+	return gasMeshTubeParameters;
+}
+
+
+SMeshSourceSetting CMeshTubeEditor::GetSetting(int32 iIndex)
+{
+	switch (iIndex)
+	{
+	case 0:		return LengthSetting(&mfOuterRadius);
+	case 1:		return LengthSetting(&mfInnerRadius);
+	case 2:		return LengthSetting(&mfLength);
+	case 3:		return SegmentsSetting(&miRingSegments, 1);
+	case 4:		return SegmentsSetting(&miCircleSegments);
+	default:	return SegmentsSetting(&miWedgeSegments);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 int CMeshTubeEditor::ExpectedFaceChunkSize(void)
 {
 	return miWedgeSegments * NumProfilePoints() * 2;
@@ -120,11 +157,15 @@ void CMeshTubeEditor::Generate(CMeshEditor* pcMeshEditor)
 	float32*	pafRadii;
 	float32*	pafZs;
 	int*		paiFaceNames;
+	float32		fInner;
+	float32		fOuter;
 	int			iNumPoints;
 	int			iWallBands;
 	int			p;
 	int			j;
 
+	fInner = (mfInnerRadius < mfOuterRadius) ? mfInnerRadius : mfOuterRadius;
+	fOuter = (mfInnerRadius < mfOuterRadius) ? mfOuterRadius : mfInnerRadius;
 	iNumPoints = NumProfilePoints();
 	iWallBands = miRingSegments - 1;
 	pafRadii = (float32*)malloc(sizeof(float32) * iNumPoints);
@@ -134,25 +175,25 @@ void CMeshTubeEditor::Generate(CMeshEditor* pcMeshEditor)
 	p = 0;
 	for (j = 0; j < iWallBands; j++, p++)
 	{
-		pafRadii[p] = mfOuterRadius;
+		pafRadii[p] = fOuter;
 		pafZs[p] = (mfLength * j) / iWallBands;
 		paiFaceNames[p] = 2;
 	}
 	for (j = 0; j < miCircleSegments; j++, p++)
 	{
-		pafRadii[p] = mfOuterRadius + (((mfInnerRadius - mfOuterRadius) * j) / miCircleSegments);
+		pafRadii[p] = fOuter + (((fInner - fOuter) * j) / miCircleSegments);
 		pafZs[p] = mfLength;
 		paiFaceNames[p] = 1;
 	}
 	for (j = 0; j < iWallBands; j++, p++)
 	{
-		pafRadii[p] = mfInnerRadius;
+		pafRadii[p] = fInner;
 		pafZs[p] = mfLength - ((mfLength * j) / iWallBands);
 		paiFaceNames[p] = 4;
 	}
 	for (j = 0; j < miCircleSegments; j++, p++)
 	{
-		pafRadii[p] = mfInnerRadius + (((mfOuterRadius - mfInnerRadius) * j) / miCircleSegments);
+		pafRadii[p] = fInner + (((fOuter - fInner) * j) / miCircleSegments);
 		pafZs[p] = 0.0f;
 		paiFaceNames[p] = 3;
 	}

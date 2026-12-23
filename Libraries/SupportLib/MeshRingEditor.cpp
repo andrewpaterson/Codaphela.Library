@@ -27,6 +27,17 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshRingEditor.h"
 
 
+//CMeshRingEditor's parameters, in the order its GetSetting takes them.
+static const SMeshModifierParameter gasMeshRingParameters[] =
+{
+	{ "Radius 1",			MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Radius 2",			MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Height",				MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Height segments",	MMPK_Whole,	MMPU_None,		1.0,	MESH_SHAPE_MOST_SEGMENTS,	1.0,	NULL,	0 },
+	{ "Sides",				MMPK_Whole,	MMPU_None,		3.0,	MESH_SHAPE_MOST_SEGMENTS,	18.0,	NULL,	0 },
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -100,6 +111,30 @@ void CMeshRingEditor::SetZOffsets(int iZStartOffset, int iZEndOffset)
 {
 	miZI = iZStartOffset;
 	miZE = iZEndOffset;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshRingEditor::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshRingParameters) / sizeof(gasMeshRingParameters[0]));
+	return gasMeshRingParameters;
+}
+
+
+SMeshSourceSetting CMeshRingEditor::GetSetting(int32 iIndex)
+{
+	switch (iIndex)
+	{
+	case 0:		return LengthSetting(&mfBottomRadius);
+	case 1:		return LengthSetting(&mfTopRadius);
+	case 2:		return LengthSetting(&mfLength);
+	case 3:		return SegmentsSetting(&miRingSegments, 1);
+	default:	return SegmentsSetting(&miWedgeSegments);
+	}
 }
 
 

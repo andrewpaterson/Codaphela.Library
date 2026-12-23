@@ -58,6 +58,9 @@ public:
 	void	Generate(CMeshEditor* pcMeshEditor) override;
 
 protected:
+	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
+	SMeshSourceSetting				GetSetting(int32 iIndex) override;
+
 	void	IcosahedronCorners(SFloat32Vec3* asCorners);
 	int		EdgeCorner(int iEdges[GEOSPHERE_ICOSAHEDRON_EDGES][2], int iFrom, int iTo, int iStep);
 	void	AddCorner(CMeshEditor* pcMeshEditor, SFloat32Vec3* asDirections, int iCorner, SFloat32Vec3* psDirection);
