@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B68, B75, B84-B91, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B69-B74, B76-B83, B92 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B69-B74, B76-B83, B92, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B69, B75, B84-B91, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B70-B74, B76-B83, B92, B93 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B70-B74, B76-B83, B92, B93, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1781,12 +1781,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            the last item.
       Built: CCPPParser::CheckSpecialisesInNamespace, for an explicit instantiation in a class as well
       ([temp.explicit] p3), which was taken too.
-  69. Not built (added 2026-12-23, my answer: "Plan it as a B item"): invalid code taken.  A block's declaration int
-      f(int a = 5); gives the default argument after the block too ([dcl.fct.default] p4).
+  69. Built 2026-12-23 (added 2026-12-23, my answer: "Plan it as a B item"): invalid code taken.  A block's
+      declaration int f(int a = 5); gives the default argument after the block too ([dcl.fct.default] p4).
         a. Cases: a call in the block, one after it refused, one in a nested block, and two blocks with different
            defaults.
         b. declarators.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
            last item.
+      Built: a block's default arguments stay with its declarations (CCPPFunctionDeclarer::BlockDefaults); overload
+      resolution counts them (CCPPOverloads::RankArguments), and the binder adds them to the call's arguments
+      (WithBlockDefaults).  With it: a block's declaration hides the namespace's defaults and a class's function of the
+      name, and a block may declare a function by a typedef of its type (F f;), which was refused.
   B70 to B78 are the documented differences that give a wrong result (2026-12-23, I chose "Those that give wrong
   results"); each is written up on its page.
   70. Not built (added 2026-12-23, on the reference pages already): wrong code.  new T[n][m] of a class makes and
@@ -1983,6 +1987,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            the instance; and typename declares the name as a type.
         b. Cases: the three, from a public and a private base, and named in the class and outside it.
         c. As B61's c.
+  93. Not built (added 2026-12-23, the user's standing rule; found building B69, and older than it): invalid code
+      taken.  A default argument that can't be converted to its parameter's type is refused only where a call uses it
+      ([dcl.fct.default] p5).  g++ 13 refuses it where it is written (tried):
+          int f(int* p = 5);
+          int main() { return 0; }
+        a. The default is checked with its declaration, a member function's once its class is complete and a function
+           template's with its instance.
+        b. Cases: a function only declared, one defined and not called, a member, a block's, a constructor's.
+        c. As B66's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

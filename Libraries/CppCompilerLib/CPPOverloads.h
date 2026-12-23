@@ -99,7 +99,7 @@ protected:
 	CMapCPPResolved		mcResolved;		//The nodes and names FindFunction has chosen for (CPPCC_FindFunctionAgain).
 	CArrayCPPOpUsings		masOperatorUsings;	//Those in namespaces, in the order seen (AddOperatorUsing).
 	bool				mbConverting;	//The next FindFunction of constructors takes only converting ones (FindConstructor).
-	CArrayCPP65Types*	mpapsOnly;		//The next FindFunction takes only functions of these types: a block's declarations of the name (FindNamedFunction).
+	CCPPSymbol*			mpcBlock;		//The next FindFunction takes only the functions these declarations of a block declare, with the default arguments they give (FindNamedFunction).
 
 public:
 	bool				mbAmbiguousConversion;	//FindConversion found two as good.
@@ -150,7 +150,7 @@ public:
 	int						TemplateToken(CCPPTemplate* pcTemplate);
 	void					LimitToUse(CCPPSyntax* pcUse, CCPPOverloadScopes* pcNamespaces);
 	bool					IsCandidate(CCPPCandidates* pcCandidates, CCPPFunction* pcFunction);
-	bool					RankArguments(CCPPFunction* pcFunction, SCPP65Type** apsArguments, CArraySyntax* papcArguments, int* aiRanks);
+	bool					RankArguments(CCPPFunction* pcFunction, SCPP65Type** apsArguments, CArraySyntax* papcArguments, int* aiRanks, CArraySyntax* papcDefaults = NULL);
 	bool					IsBetterFunction(CCPPFunction* pcFirst, CCPPFunction* pcSecond, CArraySyntax* papcArguments);
 	int						CompareOperators(CCPPFunction* pcMember, CCPPClass* pcClass, CCPPFunction* pcFree, CCPPSyntax* pcLeft, CCPPSyntax* pcRight, ECPPCalledObject eObject);
 	int						CompareWithBuiltin(ECppTokens eOperator, CCPPFunction* pcFunction, CCPPClass* pcClass, CCPPSyntax* pcLeft, CCPPSyntax* pcRight, ECPPCalledObject eObject);

@@ -38,6 +38,7 @@ void CCPPFunctionDeclarer::Init(CCPPUnit* pcUnit)
 	mpcDeclarators = pcUnit->GetDeclarators();
 	mpcContext = pcUnit->GetContext();
 	masFailed.Init();
+	mapcWithDefaults.Init();
 	mbInBlock = false;
 }
 
@@ -48,6 +49,15 @@ void CCPPFunctionDeclarer::Init(CCPPUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 void CCPPFunctionDeclarer::Kill(void)
 {
+	CArraySyntax*	papcArguments;
+	size			i;
+
+	for (i = 0; i < mapcWithDefaults.NumElements(); i++)
+	{
+		papcArguments = mapcWithDefaults.GetPtr(i);
+		SafeKill(papcArguments);
+	}
+	mapcWithDefaults.Kill();
 	masFailed.Kill();
 }
 
@@ -368,14 +378,14 @@ void CCPPFunctionDeclarer::Redeclare(CCPPFunction* pcFunction, SCPPSignature* ps
 	{
 		mpcDiagnostics->ReportOnce(psSignature->pcDeclarator, "The function is declared again with another return type");
 	}
-	for (i = 0; i < psSignature->apcDefaults.NumElements(); i++)
+	for (i = 0; !mbInBlock && (i < psSignature->apcDefaults.NumElements()); i++)
 	{
 		pcDefault = psSignature->apcDefaults.GetPtr(i);
 		if (!pcDefault)
 		{
 			continue;
 		}
-		if (pcFunction->mapcDefaults.GetPtr(i) && (pcDefault != pcFunction->mapcDefaults.GetPtr(i)) && !psSignature->pcTemplate && !mbInBlock)
+		if (pcFunction->mapcDefaults.GetPtr(i) && (pcDefault != pcFunction->mapcDefaults.GetPtr(i)) && !psSignature->pcTemplate)
 		{
 			OperatorError(pcDefault, "The parameter's default argument is given once: an earlier declaration has it");
 		}
@@ -383,7 +393,7 @@ void CCPPFunctionDeclarer::Redeclare(CCPPFunction* pcFunction, SCPPSignature* ps
 	}
 	if (!psSignature->pcTemplate)
 	{
-		CheckDefaultsFollow(pcFunction, psSignature->pcDeclarator);
+		CheckDefaultsFollow(&pcFunction->mapcDefaults, psSignature->pcDeclarator);
 	}
 	pcFunction->Redeclare(psSignature);
 	ReadAttributes(pcFunction, psSignature);
@@ -401,6 +411,7 @@ CCPPFunction* CCPPFunctionDeclarer::AddDeclared(SCPPSignature* psSignature)
 {
 	CCPPFunction*	pcFunction;
 	CCPPClass*		pcClass;
+	size			i;
 
 	if (!psSignature->pcTemplate)
 	{
@@ -409,9 +420,13 @@ CCPPFunction* CCPPFunctionDeclarer::AddDeclared(SCPPSignature* psSignature)
 	pcClass = psSignature->pcClass;
 	pcFunction = mpcUnit->AddFunction(pcClass, psSignature->lliName, psSignature->eKind, psSignature->psReturn);
 	pcFunction->Adopt(psSignature);
+	for (i = 0; mbInBlock && (i < pcFunction->mapcDefaults.NumElements()); i++)
+	{
+		pcFunction->mapcDefaults.SetPtr(i, NULL);
+	}
 	if (!psSignature->pcTemplate)
 	{
-		CheckDefaultsFollow(pcFunction, psSignature->pcDeclarator);
+		CheckDefaultsFollow(&pcFunction->mapcDefaults, psSignature->pcDeclarator);
 	}
 	pcFunction->miDeprecated = (pcFunction->miDeprecated != -1) ? pcFunction->miDeprecated : mpcUnit->GetAttributes()->FindAttribute(psSignature->pcDeclarator, "deprecated");
 	ReadAttributes(pcFunction, psSignature);
@@ -715,15 +730,171 @@ CCPPFunction* CCPPFunctionDeclarer::DeclareQuietly(CCPPSyntaxDeclSpecifiers* pcS
 //
 // int F(int a); in a block declares a function of the namespace around the
 // block, as if it was declared there.  [basic.link] 6  Its default
-// arguments are the block's own, so it may give one the namespace's
-// declaration gave.  [dcl.fct.default] 4
+// arguments are the block's own and stay with its declaration
+// (BlockDefaults): the function doesn't get them.  [dcl.fct.default] 4
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPFunctionDeclarer::DeclareBlockFunction(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator)
+void CCPPFunctionDeclarer::DeclareBlockFunction(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxInitDeclarator* pcInit)
 {
 	mbInBlock = true;
-	DeclareQuietly(pcSpecifiers, pcDeclarator, NULL, CPPDA_Declaration);
+	DeclareQuietly(pcSpecifiers, pcInit->mpcDeclarator, NULL, CPPDA_Declaration);
 	mbInBlock = false;
+	CheckBlockDefaults(pcInit);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The declarations a name in a block means where the block, or one around
+// it, declares functions of that name: the first of them (mpcNext the
+// others), or NULL where the name isn't a block's function.  They hide the
+// others of the name.  [over.dcl] 2
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPFunctionDeclarer::BlockDeclarations(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
+{
+	CCPPSymbol*	pcSymbol;
+	SCPP65Type*	psType;
+
+	if (!pcName || !pcName->mpcSymbol || !pcName->mpcSymbol->mpcScope || ((pcName->mpcSymbol->mpcScope->meKind != CPPSC_Block) && (pcName->mpcSymbol->mpcScope->meKind != CPPSC_Function)))
+	{
+		return NULL;
+	}
+	for (pcSymbol = pcName->mpcSymbol; pcSymbol; pcSymbol = pcSymbol->mpcNext)
+	{
+		psType = (pcSymbol->meKind == CPPSK_Function) ? mpcDeclarators->GetSymbolType(pcSymbol, pcNode) : NULL;
+		if (psType && psType->IsFunction())
+		{
+			return pcName->mpcSymbol;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The default arguments a block's declarations (pcSymbol and its mpcNext)
+// that are written before pcBefore give the function of psType: one for
+// each parameter, or NULL.  False if none of the declarations, wherever it
+// is written, declares that function.  [dcl.fct.default] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::BlockDefaults(CCPPSymbol* pcSymbol, SCPP65Type* psType, CCPPSyntax* pcBefore, CArraySyntax* papcDefaults)
+{
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	SCPP65Type*					psDeclared;
+	CCPPSyntax*					pcDefault;
+	size						i;
+	bool						bDeclared;
+
+	for (i = 0; psType->papsParameters && (i < psType->papsParameters->NumElements()); i++)
+	{
+		papcDefaults->Add(NULL);
+	}
+	bDeclared = false;
+	for (; pcSymbol; pcSymbol = pcSymbol->mpcNext)
+	{
+		psDeclared = (pcSymbol->meKind == CPPSK_Function) ? mpcDeclarators->GetSymbolType(pcSymbol, pcBefore) : NULL;
+		if (!psDeclared || !psDeclared->Equals(psType))
+		{
+			continue;
+		}
+		bDeclared = true;
+		if ((pcSymbol->mpcDeclaration->GetKind() != CPPS_InitDeclarator) || (pcSymbol->mpcDeclaration->miFirstToken >= pcBefore->miFirstToken))
+		{
+			continue;
+		}
+		pcSuffix = ((CCPPSyntaxInitDeclarator*)pcSymbol->mpcDeclaration)->mpcDeclarator->GetFunctionSuffix();
+		for (i = 0; pcSuffix && (i < pcSuffix->NumParameters()) && (i < papcDefaults->NumElements()); i++)
+		{
+			pcDefault = ((CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i))->mpcDefault;
+			if (pcDefault)
+			{
+				papcDefaults->SetPtr(i, pcDefault);
+			}
+		}
+	}
+	return bDeclared;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The arguments of a call to pcFunction, by the name of a block's
+// declaration of it, with the default arguments the block gives after them
+// (this keeps the list).  The arguments as they are for any other call, and
+// where they are all given.  [dcl.fct.default] 4
+//
+//////////////////////////////////////////////////////////////////////////
+CArraySyntax* CCPPFunctionDeclarer::WithBlockDefaults(CCPPSyntaxName* pcName, CCPPFunction* pcFunction, CArraySyntax* papcArguments, CCPPSyntax* pcCall)
+{
+	CCPPSymbol*		pcSymbol;
+	CArraySyntax*	papcAll;
+	CArraySyntax	apcDefaults;
+	size			i;
+
+	if (papcArguments->NumElements() >= pcFunction->mapsParameters.NumElements())
+	{
+		return papcArguments;
+	}
+	pcSymbol = BlockDeclarations(pcName, pcCall);
+	if (!pcSymbol)
+	{
+		return papcArguments;
+	}
+	papcAll = papcArguments;
+	apcDefaults.Init();
+	if (BlockDefaults(pcSymbol, FunctionType(pcFunction), pcCall, &apcDefaults) && pcFunction->TakesArgumentCount(papcArguments->NumElements(), &apcDefaults))
+	{
+		papcAll = NewMalloc<CArraySyntax>();
+		papcAll->Init();
+		for (i = 0; i < apcDefaults.NumElements(); i++)
+		{
+			papcAll->Add((i < papcArguments->NumElements()) ? papcArguments->GetPtr(i) : apcDefaults.GetPtr(i));
+		}
+		mapcWithDefaults.Add(papcAll);
+	}
+	apcDefaults.Kill();
+	return papcAll;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A block's declaration gives no parameter a default argument that another
+// of the block's gave it before, and after one with a default every
+// parameter has one, from this block's declarations alone.
+// [dcl.fct.default] 4
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPFunctionDeclarer::CheckBlockDefaults(CCPPSyntaxInitDeclarator* pcInit)
+{
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	SCPP65Type*					psType;
+	CCPPSyntax*					pcDefault;
+	CArraySyntax				apcDefaults;
+	size						i;
+
+	pcSuffix = pcInit->mpcDeclarator->GetFunctionSuffix();
+	psType = (pcSuffix && pcInit->mpcSymbol) ? mpcDeclarators->GetSymbolType(pcInit->mpcSymbol, pcInit) : NULL;
+	if (!psType || !psType->IsFunction())
+	{
+		return;
+	}
+	apcDefaults.Init();
+	BlockDefaults(pcInit->mpcSymbol->mpcScope->FindHere(pcInit->mpcSymbol->mlliName), psType, pcInit, &apcDefaults);
+	for (i = 0; (i < pcSuffix->NumParameters()) && (i < apcDefaults.NumElements()); i++)
+	{
+		pcDefault = ((CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i))->mpcDefault;
+		if (pcDefault && apcDefaults.GetPtr(i))
+		{
+			OperatorError(pcDefault, "The parameter's default argument is given once: an earlier declaration has it");
+		}
+		apcDefaults.SetPtr(i, pcDefault ? pcDefault : apcDefaults.GetPtr(i));
+	}
+	CheckDefaultsFollow(&apcDefaults, pcInit->mpcDeclarator);
+	apcDefaults.Kill();
 }
 
 
@@ -1047,20 +1218,20 @@ bool CCPPFunctionDeclarer::OperatorError(CCPPSyntax* pcNode, const char* szMessa
 // [dcl.fct.default] 4
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPFunctionDeclarer::CheckDefaultsFollow(CCPPFunction* pcFunction, CCPPSyntax* pcNode)
+void CCPPFunctionDeclarer::CheckDefaultsFollow(CArraySyntax* papcDefaults, CCPPSyntax* pcNode)
 {
 	size	i;
 	bool	bDefault;
 
 	bDefault = false;
-	for (i = 0; i < pcFunction->mapcDefaults.NumElements(); i++)
+	for (i = 0; i < papcDefaults->NumElements(); i++)
 	{
-		if (bDefault && !pcFunction->mapcDefaults.GetPtr(i))
+		if (bDefault && !papcDefaults->GetPtr(i))
 		{
 			OperatorError(pcNode, "A parameter after one with a default argument needs one too");
 			return;
 		}
-		bDefault |= pcFunction->mapcDefaults.GetPtr(i) != NULL;
+		bDefault |= papcDefaults->GetPtr(i) != NULL;
 	}
 }
 

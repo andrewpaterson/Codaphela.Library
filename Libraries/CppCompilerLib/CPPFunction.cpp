@@ -116,15 +116,17 @@ void CCPPFunction::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The number of parameters a call must give: those before the trailing ones
-// with defaults.
+// with defaults, its own or, for a call in a block that declares it, the
+// block's (papcDefaults, CCPPFunctionDeclarer::BlockDefaults).
 //
 //////////////////////////////////////////////////////////////////////////
-size CCPPFunction::RequiredParameters(void)
+size CCPPFunction::RequiredParameters(CArraySyntax* papcDefaults)
 {
 	size	uiRequired;
 
+	papcDefaults = papcDefaults ? papcDefaults : &mapcDefaults;
 	uiRequired = mapsParameters.NumElements();
-	while ((uiRequired > 0) && mapcDefaults.GetPtr(uiRequired - 1))
+	while ((uiRequired > 0) && papcDefaults->GetPtr(uiRequired - 1))
 	{
 		uiRequired--;
 	}
@@ -135,12 +137,13 @@ size CCPPFunction::RequiredParameters(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a call can give the function uiArguments arguments: at least its
-// required parameters, and no more than it has unless it is variadic.
+// required parameters (RequiredParameters), and no more than it has unless
+// it is variadic.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPFunction::TakesArgumentCount(size uiArguments)
+bool CCPPFunction::TakesArgumentCount(size uiArguments, CArraySyntax* papcDefaults)
 {
-	return (uiArguments >= RequiredParameters()) && ((uiArguments <= mapsParameters.NumElements()) || mbVariadic);
+	return (uiArguments >= RequiredParameters(papcDefaults)) && ((uiArguments <= mapsParameters.NumElements()) || mbVariadic);
 }
 
 

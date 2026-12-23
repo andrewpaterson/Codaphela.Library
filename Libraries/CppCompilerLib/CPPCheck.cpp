@@ -1710,9 +1710,9 @@ void CCPPCheck::CheckLocal(CCPPSyntaxInitDeclarator* pcInit)
 	CCPPVariable*					pcVariable;
 	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
 
-	if (pcInit->mpcDeclarator->IsFunction())
+	if (pcInit->mpcDeclarator->IsFunction() || (pcInit->mpcSymbol && (pcInit->mpcSymbol->meKind == CPPSK_Function)))
 	{
-		mpcUnit->GetFunctionDeclarer()->DeclareBlockFunction(((CCPPSyntaxSimpleDeclaration*)pcInit->mpcParent)->mpcSpecifiers, pcInit->mpcDeclarator);
+		mpcUnit->GetFunctionDeclarer()->DeclareBlockFunction(((CCPPSyntaxSimpleDeclaration*)pcInit->mpcParent)->mpcSpecifiers, pcInit);
 		return;
 	}
 	mpcUnit->GetExceptions()->CheckPointerExceptions(pcInit);

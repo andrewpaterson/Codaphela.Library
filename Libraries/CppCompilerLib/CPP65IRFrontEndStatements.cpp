@@ -432,9 +432,9 @@ bool CCPP65IRFrontEnd::Declaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, C
 	for (ui = 0; ui < pcDeclaration->macpDeclarators.NumElements(); ui++)
 	{
 		pcInit = (CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(ui);
-		if (pcInit->mpcDeclarator->IsFunction())
+		if (pcInit->mpcDeclarator->IsFunction() || (pcInit->mpcSymbol && (pcInit->mpcSymbol->meKind == CPPSK_Function)))
 		{
-			mpcUnit->GetFunctionDeclarer()->DeclareBlockFunction(pcDeclaration->mpcSpecifiers, pcInit->mpcDeclarator);
+			mpcUnit->GetFunctionDeclarer()->DeclareBlockFunction(pcDeclaration->mpcSpecifiers, pcInit);
 			continue;
 		}
 		pcVariable = pcInit->mpcSymbol ? mpcUnit->GetVariable(pcInit->mpcSymbol) : NULL;

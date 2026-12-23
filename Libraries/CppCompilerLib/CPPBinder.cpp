@@ -149,6 +149,10 @@ bool CCPPBinder::Bind(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBound, 
 			pcBound->meHow = CPPBC_Failed;
 		}
 		CheckAccess(pcBound, pcCall);
+		if ((pcBound->meHow == CPPBC_Function) && pcBound->mpcFunction && !pcBound->mpcFunction->mpcTemplate)
+		{
+			pcBound->mpapcArguments = mpcUnit->GetFunctionDeclarer()->WithBlockDefaults(pcBound->mpcName, pcBound->mpcFunction, pcBound->mpapcArguments, pcCall);
+		}
 	}
 	else
 	{
@@ -281,10 +285,11 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 		return;
 	}
 
-	//f() in a member function may be a member, even when the parser could not resolve it in a template.
+	//f() in a member function may be a member, even when the parser could not resolve it in a template: unless a block
+	//declares it, which hides the member.  [basic.scope.hiding] 1
 	lliName = pcSymbol ? pcSymbol->mlliName : mpcUnit->GetFunctionName(pcComponent);
 	pcBound->mlliName = lliName;
-	if (pcName && !pcName->mbGlobal && pcInClass && (!pcSymbol || (pcSymbol->meKind == CPPSK_Function)) && ((pcComponent->meKind == CPPNC_Conversion) || mcNames.HasMember(pcInClass, lliName)))
+	if (!mpcUnit->GetFunctionDeclarer()->BlockDeclarations(pcName, pcCall) && pcName && !pcName->mbGlobal && pcInClass && (!pcSymbol || (pcSymbol->meKind == CPPSK_Function)) && ((pcComponent->meKind == CPPNC_Conversion) || mcNames.HasMember(pcInClass, lliName)))
 	{
 		ResolveMember(pcCall, pcBound);
 		return;

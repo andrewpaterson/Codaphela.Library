@@ -84,7 +84,7 @@ void CCPPOverloads::Init(CCPPUnit* pcUnit)
 	mcResolved.Init();
 	masOperatorUsings.Init();
 	mbConverting = false;
-	mpapsOnly = NULL;
+	mpcBlock = NULL;
 	mbAmbiguousConversion = false;
 	mbAmbiguousTemplate = false;
 }
@@ -1287,14 +1287,15 @@ CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECP
 	bool				bFound;
 	bool				bQualifiedObject;
 	bool				bConverting;
-	CArrayCPP65Types*	papsOnly;
-	size				j;
+	CCPPSymbol*			pcBlock;
+	CArraySyntax		apcDefaults;
+	bool				bTakes;
 
 	//Asked of this search only (FindConstructor, FindNamedFunction), not of those made to rank its candidates.
 	bConverting = mbConverting && (eKind == CPPFK_Constructor);
 	mbConverting = false;
-	papsOnly = mpapsOnly;
-	mpapsOnly = NULL;
+	pcBlock = mpcBlock;
+	mpcBlock = NULL;
 	mpcUnit->GetStatistics()->Count(CPPCC_FindFunction);
 	lliResolved = (int64)(size)pcNode + lliName * 31;
 	if (mcResolved.Get(lliResolved))
@@ -1343,25 +1344,20 @@ CCPPFunction* CCPPOverloads::FindFunction(CCPPClass* pcClass, int64 lliName, ECP
 		{
 			continue;
 		}
-		if (papsOnly)
+		apcDefaults.Init();
+		if (pcBlock && !mpcUnit->GetFunctionDeclarer()->BlockDefaults(pcBlock, mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction), pcNode, &apcDefaults))
 		{
-			for (j = 0; (j < papsOnly->NumElements()) && !papsOnly->GetPtr(j)->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)); j++)
-			{
-			}
-			if (j == papsOnly->NumElements())
-			{
-				continue;
-			}
+			apcDefaults.Kill();
+			continue;
 		}
 		uiLooked++;
-		if (pcFunction->TakesObject(eObject))
+		bTakes = (pcFunction->TakesObject(eObject) || pcFunction->TakesObject(CPPCalledUnqualified(eObject))) && RankArguments(pcFunction, apsArguments, papcArguments, cCandidates.NextRanks(), pcBlock ? &apcDefaults : NULL);
+		apcDefaults.Kill();
+		if (bTakes && pcFunction->TakesObject(eObject))
 		{
-			if (RankArguments(pcFunction, apsArguments, papcArguments, cCandidates.NextRanks()))
-			{
-				cCandidates.Add(pcFunction, NULL);
-			}
+			cCandidates.Add(pcFunction, NULL);
 		}
-		else if (pcFunction->TakesObject(CPPCalledUnqualified(eObject)) && RankArguments(pcFunction, apsArguments, papcArguments, cCandidates.NextRanks()))
+		else if (bTakes)
 		{
 			//It would take the arguments, but not an object that is const or volatile.
 			bQualifiedObject = true;
@@ -1761,30 +1757,17 @@ CCPPFunction* CCPPOverloads::FindNamedFunction(CCPPSyntaxName* pcName, int64 lli
 {
 	CCPPOverloadScopes	apcNamespaces;
 	CCPPFunction*		pcFunction;
-	CArrayCPP65Types	apsBlock;
-	CCPPSymbol*			pcDeclaration;
-	SCPP65Type*			psType;
+	CCPPSymbol*			pcBlock;
 
 	mpcUnit->GetStatistics()->Count(CPPCC_FindNamedFunction);
-	apsBlock.Init();
-	if (pcName->mpcSymbol && pcName->mpcSymbol->mpcScope && ((pcName->mpcSymbol->mpcScope->meKind == CPPSC_Block) || (pcName->mpcSymbol->mpcScope->meKind == CPPSC_Function)))
-	{
-		//A function declared in a block hides the others of its name: only its declarations there are candidates (a
-		//call doesn't look in the arguments' namespaces either).  [over.dcl] 2, [basic.lookup.argdep] 3
-		for (pcDeclaration = pcName->mpcSymbol; pcDeclaration; pcDeclaration = pcDeclaration->mpcNext)
-		{
-			psType = (pcDeclaration->meKind == CPPSK_Function) ? mpcUnit->GetDeclarators()->GetSymbolType(pcDeclaration, pcNode) : NULL;
-			if (psType && psType->IsFunction())
-			{
-				apsBlock.Add(psType);
-			}
-		}
-	}
+	//A function declared in a block hides the others of its name: only its declarations there are candidates (a
+	//call doesn't look in the arguments' namespaces either).  [over.dcl] 2, [basic.lookup.argdep] 3
+	pcBlock = mpcUnit->GetFunctionDeclarer()->BlockDeclarations(pcName, pcNode);
 	apcNamespaces.Init();
-	if (apsBlock.NumElements() > 0)
+	if (pcBlock)
 	{
 		GetOverloadNamespaces(pcName, lliName, &apcNamespaces);
-		mpapsOnly = &apsBlock;
+		mpcBlock = pcBlock;
 	}
 	else
 	{
@@ -1792,9 +1775,8 @@ CCPPFunction* CCPPOverloads::FindNamedFunction(CCPPSyntaxName* pcName, int64 lli
 	}
 	NormaliseNamespaces(&apcNamespaces);
 	pcFunction = FindFunction(NULL, lliName, CPPFK_Function, papcArguments, false, pcNode, CPPCO_None, &apcNamespaces);
-	mpapsOnly = NULL;
+	mpcBlock = NULL;
 	apcNamespaces.Kill();
-	apsBlock.Kill();
 	return pcFunction;
 }
 
@@ -1859,8 +1841,9 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 		pcClass = mpcUnit->GetNames()->NameQualifierClass(pcName, pcNode);
 		mpcDiagnostics->EndQuiet();
 	}
-	else if (!pcName || (!pcName->mbGlobal && (pcName->macpComponents.NumElements() == 1)))
+	else if (!pcName || (!pcName->mbGlobal && (pcName->macpComponents.NumElements() == 1) && !mpcUnit->GetFunctionDeclarer()->BlockDeclarations(pcName, pcNode)))
 	{
+		//Not a function a block declares, which hides the class's of its name.  [basic.scope.hiding] 1
 		pcClass = mpcUnit->GetClosures()->MemberClass();
 		if (pcName && pcName->mpcSymbol && (pcName->mpcSymbol->meKind == CPPSK_Function) && !(pcClass && mpcUnit->GetNames()->HasMember(pcClass, lliName)))
 		{
@@ -2459,16 +2442,17 @@ CCPPFunction* CCPPOverloads::FindSurrogate(CCPPClass* pcClass, CCPPFunction* pcM
 //////////////////////////////////////////////////////////////////////////
 //
 // The rank of each argument's conversion to its parameter, in aiRanks.  Returns
-// false if the function cannot take the arguments.
+// false if the function cannot take the arguments, with papcDefaults the default
+// arguments of a block's declarations of it in the place of its own.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPOverloads::RankArguments(CCPPFunction* pcFunction, SCPP65Type** apsArguments, CArraySyntax* papcArguments, int* aiRanks)
+bool CCPPOverloads::RankArguments(CCPPFunction* pcFunction, SCPP65Type** apsArguments, CArraySyntax* papcArguments, int* aiRanks, CArraySyntax* papcDefaults)
 {
 	size	uiArguments;
 	size	i;
 
 	uiArguments = papcArguments ? papcArguments->NumElements() : 0;
-	if (!pcFunction->TakesArgumentCount(uiArguments))
+	if (!pcFunction->TakesArgumentCount(uiArguments, papcDefaults))
 	{
 		return false;
 	}

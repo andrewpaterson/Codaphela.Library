@@ -61,7 +61,8 @@ protected:
 	CCPPDeclarators*				mpcDeclarators;
 	CCPPContext*					mpcContext;
 	CArrayCPPFailedDeclarations		masFailed;	//Functions whose declarations were not supported, and why (ReportFailed).
-	bool							mbInBlock;	//The declaration being read is in a block (DeclareBlockFunction): it may give a default argument again.
+	bool							mbInBlock;	//The declaration being read is in a block (DeclareBlockFunction): its default arguments are the block's (BlockDefaults).
+	CArrayTemplatePtr<CArraySyntax>	mapcWithDefaults;	//Calls' arguments with a block's default arguments after them (WithBlockDefaults).
 
 public:
 	void					Init(CCPPUnit* pcUnit);
@@ -70,7 +71,10 @@ public:
 	CCPPFunction*			Declare(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPClass* pcClass, ECPPDeclaredAs eAs);
 	CCPPFunction*			DeclareInstance(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPTemplate* pcTemplate, CChars* pszArguments, ECPPDeclaredAs eAs);
 	CCPPFunction*			DeclareQuietly(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPClass* pcClass, ECPPDeclaredAs eAs, CCPPErrors** ppcErrors = NULL);
-	void					DeclareBlockFunction(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator);
+	void					DeclareBlockFunction(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxInitDeclarator* pcInit);
+	CCPPSymbol*				BlockDeclarations(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
+	bool					BlockDefaults(CCPPSymbol* pcSymbol, SCPP65Type* psType, CCPPSyntax* pcBefore, CArraySyntax* papcDefaults);
+	CArraySyntax*			WithBlockDefaults(CCPPSyntaxName* pcName, CCPPFunction* pcFunction, CArraySyntax* papcArguments, CCPPSyntax* pcCall);
 	CCPPFunction*			AddImplicit(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type* psReturn, bool bDefined);
 	bool					ResolveReturn(CCPPFunction* pcFunction, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator);
 	void					ReportFailed(int64 lliName);
@@ -108,7 +112,8 @@ protected:
 	bool					OperatorOperands(int64 lliName, size* puiFewest, size* puiMost);
 	bool					CheckAbstract(SCPP65Type* psReturn, CArrayCPP65Types* papsParameters, CCPPSyntax* pcNode);
 	bool					OperatorError(CCPPSyntax* pcNode, const char* szMessage);
-	void					CheckDefaultsFollow(CCPPFunction* pcFunction, CCPPSyntax* pcNode);
+	void					CheckDefaultsFollow(CArraySyntax* papcDefaults, CCPPSyntax* pcNode);
+	void					CheckBlockDefaults(CCPPSyntaxInitDeclarator* pcInit);
 	bool					TakesOwnClass(SCPP65Type* psParameter, CCPPClass* pcClass);
 	bool					DefaultedError(CCPPSyntaxFunctionDefinition* pcDefinition);
 };

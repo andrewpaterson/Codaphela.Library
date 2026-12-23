@@ -234,8 +234,8 @@ public:
 	bool	IsConversion(void) const;	//operator T.
 	bool	IsOperator(void) const;		//An operator or a conversion: its name is no identifier.
 
-	size	RequiredParameters(void);
-	bool	TakesArgumentCount(size uiArguments);
+	size	RequiredParameters(CArraySyntax* papcDefaults = NULL);
+	bool	TakesArgumentCount(size uiArguments, CArraySyntax* papcDefaults = NULL);
 	bool	SameParameters(CCPPFunction* pcOther);
 	bool	TakesParameters(CArrayCPP65Types* papsParameters);
 	bool	IsDeclaredBy(SCPPSignature* psSignature);

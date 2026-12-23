@@ -245,7 +245,8 @@ so a bigger array is indexed by a `long`.  The frame's limit is on
 
 <!-- tests DclFunctionTypes DclFunctionReturnsArrayRefused DclFunctionReturnsFunctionRefused
 DclVoidParameterWithOthersRefused DclVoidParameterNamedRefused
-DclFunctionRedeclaredDifferentReturnRefused DclFunctionsByTypedef TestCppParserParameterCounts
+DclFunctionRedeclaredDifferentReturnRefused DclFunctionsByTypedef
+DclFunctionByTypedefInBlock TestCppParserParameterCounts
 DclFunctionTypeOfPointedConst -->
 
 `(parameters)` after a name makes a function ([dcl.fct] p1).  A function's type is its return type
@@ -262,7 +263,8 @@ it returns a pointer to one instead (`int (*Returned(int which))(int)`, `#!case 
 A typedef or alias of a function type declares functions: `Binary Add;` declares
 `int Add(int, int)`, defined later in full.  It declares member functions too (a `const` one from
 `typedef int Getter() const`, a static one and a virtual one), and a parameter, which becomes a
-pointer ([dcl.fct] p10, `#!case DclFunctionsByTypedef`).  It can't define a function: `F f { ... }`
+pointer ([dcl.fct] p10, `#!case DclFunctionsByTypedef`), in a block too
+`#!case DclFunctionByTypedefInBlock`.  It can't define a function: `F f { ... }`
 is refused.
 
 ### Parameter lists
@@ -373,7 +375,16 @@ DclDefaultArgumentAddedToTemplateRefused DclDefaultArgumentAddedBeforeDefinition
 DclDefaultArgumentMemberTemplateOutsideRefused DclDefaultArgumentClassTemplateMemberOutsideRefused
 DerivedDefaultArgumentStaticType DclDefaultArgumentGapDeclaredOnlyRefused
 DclDefaultArgumentTwiceDeclaredOnlyRefused DclDefaultArgumentGapMemberRefused
-DclDefaultArgumentGapBlockRefused DclDefaultArgumentsDeclaredOnly -->
+DclDefaultArgumentGapBlockRefused DclDefaultArgumentsDeclaredOnly DclDefaultArgumentBlock
+DclDefaultArgumentTwoBlocks DclDefaultArgumentInnerBlock DclDefaultArgumentBlockAndNamespace
+DclDefaultArgumentNamespaceAfterBlock DclDefaultArgumentBlockAdded DclDefaultArgumentBlockLoop
+DclDefaultArgumentBlockTemplate DclDefaultArgumentBlockLambda DclDefaultArgumentBlockHidesMember
+DclDefaultArgumentBlockBeforeDefinition DclDefaultArgumentBlockUnevaluated
+DclDefaultArgumentBlockCalled DclDefaultArgumentBlockTemporary DclDefaultArgumentBlockOverload
+DclDefaultArgumentQualifiedCall DclDefaultArgumentAfterBlockRefused
+DclDefaultArgumentOtherFunctionRefused DclDefaultArgumentInnerHidesRefused
+DclDefaultArgumentNamespaceHiddenRefused DclDefaultArgumentBlockGapRefused
+DclDefaultArgumentBlockTwiceRefused -->
 
 A parameter given `= expression` has a default argument, used by a call that leaves the argument
 out ([dcl.fct.default] p1): `One(1)`, `One(1, 5)` and `One(1, 5, 6)` of
@@ -414,11 +425,32 @@ class nothing uses (`#!case DclDefaultArgumentGapMemberRefused`) and a block's d
 in a namespace opened twice too, are taken, and a block's declaration may give a default the
 namespace's gave (`#!case DclDefaultArgumentsDeclaredOnly`).
 
-A declaration in a block may give other defaults, which C++14 uses for the calls in that block
-only, as declarations in different scopes have different defaults.  The compiler uses them for the
-calls in the block, and then for every call after it in the unit, outside the block too.  After
-`int Inner() { int F(int a = 5, int b = 7); return F(); }`, `F(3)` of `int F(int a, int b = 2)`
-passes 7, not 2.
+A declaration in a block has defaults of its own, for the calls in that block that it is found by
+([dcl.fct.default] p4, [`CCPPFunctionDeclarer::BlockDefaults`]).  With `int f(int a = 5);` in a block:
+
+- `f()` in the block passes 5 `#!case DclDefaultArgumentBlock`, in a lambda there
+  `#!case DclDefaultArgumentBlockLambda`, a loop's body `#!case DclDefaultArgumentBlockLoop`, a
+  template's `#!case DclDefaultArgumentBlockTemplate` and in `sizeof` or `decltype`
+  `#!case DclDefaultArgumentBlockUnevaluated`.  It is worked out at each call
+  `#!case DclDefaultArgumentBlockCalled`, a temporary destroyed after it
+  `#!case DclDefaultArgumentBlockTemporary`, and lets an overload take the call
+  `#!case DclDefaultArgumentBlockOverload`.
+- `f()` after the block `#!case DclDefaultArgumentAfterBlockRefused` or in another function
+  `#!case DclDefaultArgumentOtherFunctionRefused` is refused, or has the default the namespace's
+  declaration gives, before the block `#!case DclDefaultArgumentBlockAndNamespace` or after it
+  `#!case DclDefaultArgumentNamespaceAfterBlock`.  `::f()` in the block is the namespace's too
+  `#!case DclDefaultArgumentQualifiedCall`.
+- Each block's are its own, in two functions `#!case DclDefaultArgumentTwoBlocks` and in a block in
+  the block `#!case DclDefaultArgumentInnerBlock`.  A declaration there without a default hides the
+  outer block's `#!case DclDefaultArgumentInnerHidesRefused`, and one in a block the namespace's
+  `#!case DclDefaultArgumentNamespaceHiddenRefused`.
+- The block's next declaration may add to them `#!case DclDefaultArgumentBlockAdded` and not repeat
+  one `#!case DclDefaultArgumentBlockTwiceRefused`; a parameter after one with a default needs one from
+  the block, whatever the namespace gave it `#!case DclDefaultArgumentBlockGapRefused`.
+
+The function may be defined after the block `#!case DclDefaultArgumentBlockBeforeDefinition`, and one
+declared in a member function's block hides the class's function of the name
+`#!case DclDefaultArgumentBlockHidesMember`.
 
 A member function defined outside its class may add defaults there (p6).  A member template's, a
 class template's member's and a function template's later declarations may not, and keep the
@@ -978,8 +1010,6 @@ And it does these differently:
   ([Order of initialisers](#order-of-initialisers)).
 - A class temporary bound to an aggregate's reference member is destroyed at the end of its full
   expression, leaving the reference dangling ([Aggregates](#aggregates)).
-- A block scope declaration's default arguments are used after the block too
-  ([Default arguments](#default-arguments)).
 - It follows later resolutions of C++14 that g++ follows too, on purpose: `auto x{5}` is an `int`
   (N3922), and a default argument may name a local where it isn't evaluated (CWG 2082,
   `#!case DclDefaultArgumentUnevaluatedLocal`).

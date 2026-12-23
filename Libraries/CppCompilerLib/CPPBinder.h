@@ -73,7 +73,7 @@ public:
 	CCPPSyntaxName*		mpcName;		//The callee's name, or NULL if it isn't one.
 	int64				mlliName;		//The function's name (-1 if the callee has none).
 	CCPPFunction*		mpcFunction;	//The function chosen (a template's instance is made); NULL for a destructor there isn't.
-	CArraySyntax*		mpapcArguments;	//A call expression's arguments: the node's own, or with args... expanded (the binder's).
+	CArraySyntax*		mpapcArguments;	//A call expression's arguments: the node's own, or with args... expanded and a block's default arguments after them (CCPPPacks' and CCPPFunctionDeclarer's).
 
 	//A member's call and a destructor's.
 	CCPPSyntax*			mpcObject;		//What it is called on: the left of . or ->, or NULL for this.
