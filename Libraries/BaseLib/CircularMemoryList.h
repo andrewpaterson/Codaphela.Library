@@ -4,6 +4,7 @@
 #include "MemoryCacheDescriptor.h"
 
 
+//The header at the start of a circular memory list's block: its size and ends.
 struct SCircularMemoryList
 {
 	lsize						muiCacheSize;
@@ -13,6 +14,7 @@ struct SCircularMemoryList
 };
 
 
+//A ring of variable-sized elements in one block of memory, oldest to newest.
 class CCircularMemoryList
 {
 friend class CMemoryCache;

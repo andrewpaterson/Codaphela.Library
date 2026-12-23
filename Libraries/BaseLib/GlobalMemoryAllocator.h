@@ -4,6 +4,7 @@
 #include "GeneralMemory.h"
 
 
+//The mallocator over the program's global general memory.
 class CGlobalMemoryAllocator : public CMallocator
 {
 CONSTRUCTABLE(CGlobalMemoryAllocator)

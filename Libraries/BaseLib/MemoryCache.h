@@ -28,6 +28,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MemoryCacheEvictionCallback.h"
 
 
+//A fixed-size cache of elements that evicts its oldest to make room for new ones.
 class CMemoryCache
 {
 protected:

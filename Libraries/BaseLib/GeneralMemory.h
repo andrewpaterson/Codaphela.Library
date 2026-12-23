@@ -27,9 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "BaseMemory.h"
 
 
-//CGeneralMemory is designed to sit behind multiple collections with similar allocation patterns.
-//  It finds it's use mostly in CUnknowns.
-//  It It's not a replacement for malloc / free.
+//A memory of slabbed free lists by size and alignment; not a malloc replacement.
 //Design page: Docs/libraries/baselib/memory.md
 class CGeneralMemory : public CBaseMemory
 {

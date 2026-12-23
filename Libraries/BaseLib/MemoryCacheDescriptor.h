@@ -3,6 +3,7 @@
 #include "PrimitiveTypes.h"
 
 
+//The header before each element of a circular memory list: its links and size.
 class SMemoryCacheDescriptor
 {
 private:

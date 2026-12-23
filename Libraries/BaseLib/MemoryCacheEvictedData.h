@@ -5,6 +5,7 @@
 #include "ListVariable.h"
 
 
+//An eviction callback that keeps a copy of every element its cache evicts.
 class CMemoryCacheEvictedData : public CMemoryCacheEvictionCallback
 {
 protected:

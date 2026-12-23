@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "StackMark.h"
 
 
+//One block of memory handed out a piece after another and given back whole.
 class CMemoryStack
 {
 protected:

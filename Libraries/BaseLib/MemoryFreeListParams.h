@@ -6,6 +6,7 @@
 #define MEMORY_FREE_LIST_SIZE_LIMIT	2048
 
 
+//One size class of a memory: the range of sizes that share a free list.
 struct SMemoryFreeListParams
 {
 	size	iMaxListSize;	//This is the size of the actual element in the free list including SGeneralMemoryAllocation
@@ -27,6 +28,7 @@ typedef CArrayTemplate<uint16>						CArrayFreeListParamIndices;
 int CompareFreeListParam(const void* pv1, const void* pv2);
 
 
+//The size classes of a memory's free lists, and which class each size falls in.
 class CMemoryFreeListParams
 {
 private:

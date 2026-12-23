@@ -5,6 +5,7 @@
 #include "Numbers.h"
 
 
+//A buffer on the stack that is allocated instead when it must be larger.
 //Facility: Memory kept from use to use
 template<size I = 512>
 class CStackMemory

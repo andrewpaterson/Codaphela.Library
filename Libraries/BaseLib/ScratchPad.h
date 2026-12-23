@@ -32,6 +32,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #endif // __W65C816__
 
 
+//The header before each piece of a scratch pad: its size and whether it is used.
 struct SSPNode
 {
 public:
@@ -40,12 +41,14 @@ public:
 };
 
 
+//A scratch pad's settings as a file holds them: its chunk size.
 struct SScratchPadParams
 {
 	int32	iChunkSize;	//Written to files: four bytes everywhere.
 };
 
 
+//Scratch memory for one pass: pieces added in turn and all given back together.
 //Facility: Memory kept from use to use
 class CScratchPad
 {

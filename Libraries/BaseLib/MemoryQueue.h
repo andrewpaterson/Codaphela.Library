@@ -3,6 +3,7 @@
 #include "CircularMemoryList.h"
 
 
+//A first in, first out queue of variable-sized elements in one block of memory.
 class CMemoryQueue : public CCircularMemoryList
 {
 public:

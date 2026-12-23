@@ -12,6 +12,7 @@
 #define MEMORY_FREED_FILL	0xef
 
 
+//The header before each allocation of a data memory: its size and its node.
 struct SDataMemoryAllocation
 {
 	lsize		uiSize;
@@ -19,7 +20,7 @@ struct SDataMemoryAllocation
 };
 
 
-//General memory free lists are made of slabs so the free list node is found from the allocation's address, see CFreeList::GetSlabNode.
+//The header before each allocation of a general memory: size, number and label.
 struct SGeneralMemoryAllocation
 {
 	lsize	uiSize;
@@ -31,6 +32,7 @@ struct SGeneralMemoryAllocation
 };
 
 
+//An entry of a data memory's ordered list of free lists: a stride and its list.
 struct SFreeListDesc
 {
 	CFreeList*	pcFreeList;
@@ -41,8 +43,7 @@ struct SFreeListDesc
 };
 
 
-//Not using a SAlignedFreeListDesc does not imply the elements in the list are not aligned.
-//Just that they all have the same alignment and offset.
+//A general memory's free list entry: a stride, alignment and offset and its list.
 struct SAlignedFreeListDesc : SFreeListDesc
 {
 	uint8	iAlignment;
@@ -53,6 +54,7 @@ struct SAlignedFreeListDesc : SFreeListDesc
 };
 
 
+//Where a walk over a memory's allocations has got to.
 struct SMemoryIterator
 {
 	bool				bInFreeLists;
@@ -64,7 +66,7 @@ struct SMemoryIterator
 };
 
 
-//Memory Iterator result.
+//One allocation as a walk over a memory returns it, or the end of the walk.
 struct SMemory
 {
 	bool	bValid;

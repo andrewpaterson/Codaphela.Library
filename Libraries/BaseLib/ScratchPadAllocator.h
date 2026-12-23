@@ -5,6 +5,7 @@
 #include "LifeCycle.h"
 
 
+//A mallocator over a scratch pad: nothing is freed until the pad is reset.
 class CScratchPadAllocator : public CLocalMallocator
 {
 CONSTRUCTABLE(CScratchPadAllocator)

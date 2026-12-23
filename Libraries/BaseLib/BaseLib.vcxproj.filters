@@ -3272,6 +3272,9 @@
     <None Include="BaseFileNode.md">
       <Filter>Source\File\Names</Filter>
     </None>
+    <None Include="BaseMemory.md">
+      <Filter>Source\Memory\Manager</Filter>
+    </None>
     <None Include="BaseParserString.md">
       <Filter>Source\Text\Parser</Filter>
     </None>
@@ -3299,6 +3302,9 @@
     <None Include="ChunkStack.md">
       <Filter>Source\File\Chunk</Filter>
     </None>
+    <None Include="CircularMemoryList.md">
+      <Filter>Source\Memory\Cache</Filter>
+    </None>
     <None Include="CountingAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
     </None>
@@ -3313,6 +3319,12 @@
     </None>
     <None Include="DataIO.md">
       <Filter>Source\Data\Types\File</Filter>
+    </None>
+    <None Include="DataMemory.md">
+      <Filter>Source\Memory\Manager</Filter>
+    </None>
+    <None Include="DataMemoryAllocator.md">
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </None>
     <None Include="DatasIO.md">
       <Filter>Source\Data\Types\File</Filter>
@@ -3406,6 +3418,12 @@
     </None>
     <None Include="FreeListAllocator.md">
       <Filter>Source\Memory\Freelist</Filter>
+    </None>
+    <None Include="GeneralMemory.md">
+      <Filter>Source\Memory\Manager</Filter>
+    </None>
+    <None Include="GlobalMemoryAllocator.md">
+      <Filter>Source\Memory\Manager\Allocator</Filter>
     </None>
     <None Include="HashBlock.md">
       <Filter>Source\Data\Map\Hash</Filter>
@@ -3584,14 +3602,50 @@
     <None Include="MD5HashFile.md">
       <Filter>Source\File\Chains</Filter>
     </None>
+    <None Include="MemoryAllocator.md">
+      <Filter>Source\Memory\Manager\Allocator</Filter>
+    </None>
     <None Include="MemoryBlock.md">
       <Filter>Source\Memory\Allocator</Filter>
+    </None>
+    <None Include="MemoryCache.md">
+      <Filter>Source\Memory\Cache</Filter>
+    </None>
+    <None Include="MemoryCacheAllocation.md">
+      <Filter>Source\Memory\Cache</Filter>
+    </None>
+    <None Include="MemoryCacheDescriptor.md">
+      <Filter>Source\Memory\Cache</Filter>
+    </None>
+    <None Include="MemoryCacheEvictedData.md">
+      <Filter>Source\Memory\Cache</Filter>
+    </None>
+    <None Include="MemoryCacheEvictionCallback.md">
+      <Filter>Source\Memory\Cache</Filter>
     </None>
     <None Include="MemoryDrive.md">
       <Filter>Source\FileSystem\Underlying</Filter>
     </None>
     <None Include="MemoryFile.md">
       <Filter>Source\File\Chains</Filter>
+    </None>
+    <None Include="MemoryFreeListParams.md">
+      <Filter>Source\Memory\Manager</Filter>
+    </None>
+    <None Include="MemoryHeader.md">
+      <Filter>Source\Memory\Manager</Filter>
+    </None>
+    <None Include="MemoryManager.md">
+      <Filter>Source\Memory\Manager</Filter>
+    </None>
+    <None Include="MemoryQueue.md">
+      <Filter>Source\Memory\Cache</Filter>
+    </None>
+    <None Include="MemoryStack.md">
+      <Filter>Source\Memory\Stack</Filter>
+    </None>
+    <None Include="MemoryStackExtended.md">
+      <Filter>Source\Memory\Stack</Filter>
     </None>
     <None Include="NaiveFile.md">
       <Filter>Source\File\Naive</Filter>
@@ -3638,17 +3692,32 @@
     <None Include="ReuseAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
     </None>
+    <None Include="ScratchPad.md">
+      <Filter>Source\Memory\ScratchPad</Filter>
+    </None>
+    <None Include="ScratchPadAllocator.md">
+      <Filter>Source\Memory\ScratchPad</Filter>
+    </None>
     <None Include="SharedLibrary.md">
       <Filter>Source\SharedLibrary</Filter>
     </None>
     <None Include="SlabAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
     </None>
+    <None Include="StackMark.md">
+      <Filter>Source\Memory\Stack</Filter>
+    </None>
+    <None Include="StackMemory.md">
+      <Filter>Source\Memory\Temporary</Filter>
+    </None>
     <None Include="StdErrFile.md">
       <Filter>Source\File\Chains</Filter>
     </None>
     <None Include="SystemAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
+    </None>
+    <None Include="TemporaryMemory.md">
+      <Filter>Source\Memory\Temporary</Filter>
     </None>
     <None Include="TextFile.md">
       <Filter>Source\File\Text</Filter>

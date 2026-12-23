@@ -3,6 +3,7 @@
 #include "ArrayVoidPtr.h"
 #include "MemoryCacheDescriptor.h"
 
+//One cache allocation in progress: where it goes and which elements it evicts.
 class CMemoryCacheAllocation
 {
 friend class CMemoryCache;

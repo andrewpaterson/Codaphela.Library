@@ -9,6 +9,7 @@
 #define MM_NODE_SIZE_MASK 0x7f
 
 
+//The header before each block of a memory manager's heap: its links and size.
 struct SMMNode : public SLLNode
 {
 	uint16	uiSize;
@@ -20,6 +21,7 @@ struct SMMNode : public SLLNode
 #define MM_EMPTY_NODE_CACHE_SIZE	32
 
 
+//A heap in a range of memory it is given, its blocks in one linked list.
 class CMemoryManager
 {
 protected:

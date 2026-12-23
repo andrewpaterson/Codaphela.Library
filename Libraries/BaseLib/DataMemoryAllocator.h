@@ -6,6 +6,7 @@
 #include "LifeCycle.h"
 
 
+//A mallocator over a data memory of its own.
 class CDataMemoryAllocator : public CLocalMallocator
 {
 CONSTRUCTABLE(CDataMemoryAllocator)

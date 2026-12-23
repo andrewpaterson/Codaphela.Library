@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplate.h"
 
 
+//How much of a memory stack was used at one moment, to roll back to.
 struct SStackMark
 {
 	lsize	miUsedMemory;
@@ -37,6 +38,7 @@ struct SStackMark
 typedef CArrayTemplate<SStackMark>	CArrayStackMarks;
 
 
+//A mark of an extended memory stack: one mark for each of its chunks.
 class CStackMarkExtended
 {
 public:

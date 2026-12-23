@@ -5,6 +5,7 @@
 #include "LifeCycle.h"
 
 
+//A mallocator over a general memory of its own.
 class CMemoryAllocator : public CLocalMallocator
 {
 CONSTRUCTABLE(CMemoryAllocator)

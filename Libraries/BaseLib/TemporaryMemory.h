@@ -3,6 +3,7 @@
 #include "PrimitiveTypes.h"
 
 
+//One block kept between uses and made bigger when more is asked for.
 class CTemporaryMemory
 {
 protected:

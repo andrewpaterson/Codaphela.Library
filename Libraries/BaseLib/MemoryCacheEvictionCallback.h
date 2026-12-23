@@ -3,6 +3,7 @@
 
 
 class SMemoryCacheDescriptor;
+//What a memory cache calls with each element it is about to evict.
 class CMemoryCacheEvictionCallback
 {
 public:
