@@ -1340,7 +1340,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       OverFunctionReferences and its three ...OtherTypeRefused, OverFunctionNamesInConstructorList,
       OverFunctionNameArguments, OverFunctionReferenceArgumentPrivateRefused (Clause13), TempFunctionReferenceDeduced,
       TempPointerParameterTypedef (Clause14).
-  45. Not built (added 2026-12-23, the user's standing rule; found building B44): valid code refused.  A parameter pack in
+  45. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B44): valid code refused.  A parameter pack in
       a function type isn't deduced, "A template parameter used outside an instantiation" (tried):
           int Z(int, char c) { return c; }
           template<class R, class... P> int D(R (*r)(P...)) { return sizeof...(P); }
@@ -1350,7 +1351,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above, R (&)(P...), R (C::*)(P...), and D(R (*r)(P...), P... p), where the two
            deductions must agree.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
-  46. Not built (added 2026-12-23, the user's standing rule; found building B42): valid code refused.  A call of the
+      Built: no function type's pack was expanded, int (*g)(P...) of a class's own pack neither:
+      CCPPDeclarators::GetParameterTypes expands them, for a function type and a function's declaration alike
+      (CCPPFunctionDeclarer::ReadParameters had the only expansion).  CCPPDeduction::DeducePackTypes takes the types
+      CCPPPatternMatch deduced, and a pack deduced twice must be the same types.  Cases: TempPackInFunctionType,
+      TempPackInFunctionTypeConflictRefused, TempPackInFunctionTypesConflictRefused (Clause14c).
+  46. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B42): valid code refused.  A call of the
       class's own member function in a member's declaration's decltype, "A class cannot contain itself" (tried):
           struct S { static char F(int); decltype(F(1)) f; };
           int main() { return sizeof(S); }                                         // 1

@@ -47,6 +47,7 @@ public:
 	SCPP65Type*				CompletedArray(SCPP65Type* psType, CCPPSyntax* pcInitialiser);
 	bool					DeclaresNoObject(CCPPSyntaxDeclarator* pcDeclarator);
 	SCPP65Type*				GetFunctionType(SCPP65Type* psReturn, CCPPSyntaxFunctionSuffix* pcSuffix, CCPPSyntax* pcNode);
+	bool					GetParameterTypes(CCPPSyntaxFunctionSuffix* pcSuffix, CArrayCPP65Types* papsTypes, CArraySyntax* papcDefaults);
 	bool					IsWholeVoid(CCPPSyntaxFunctionSuffix* pcSuffix, CCPPSyntaxParameter* pcParameter);
 	bool					IsReturnable(SCPP65Type* psReturn, CCPPSyntax* pcNode);
 	int						GetInitialiserCount(CCPPSyntax* pcInitialiser, SCPP65Type* psElement);

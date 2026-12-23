@@ -304,34 +304,87 @@ bool CCPPDeclarators::IsWholeVoid(CCPPSyntaxFunctionSuffix* pcSuffix, CCPPSyntax
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPPDeclarators::GetFunctionType(SCPP65Type* psReturn, CCPPSyntaxFunctionSuffix* pcSuffix, CCPPSyntax* pcNode)
 {
-	CCPPSyntaxParameter*	pcParameter;
-	CArrayCPP65Types		apsParameters;
-	SCPP65Type*				psType;
-	size					i;
+	CArrayCPP65Types	apsParameters;
+	SCPP65Type*			psType;
 
 	if (!IsReturnable(psReturn, pcNode))
 	{
 		return NULL;
 	}
 	apsParameters.Init();
-	for (i = 0; i < pcSuffix->macpParameters.NumElements(); i++)
+	psType = NULL;
+	if (GetParameterTypes(pcSuffix, &apsParameters, NULL))
 	{
-		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		psType = GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
-		if (!psType || (psType->IsVoid() && !IsWholeVoid(pcSuffix, pcParameter)))
-		{
-			apsParameters.Kill();
-			return NULL;
-		}
-		if (psType->IsVoid())
-		{
-			break;
-		}
-		apsParameters.Add(mpcUnit->GetFunctionDeclarer()->ParameterType(psType));
+		psType = mpcUnit->GetTypes()->Function(psReturn, &apsParameters, pcSuffix->mbVariadic, pcSuffix->IsConst(), pcSuffix->IsVolatile());
 	}
-	psType = mpcUnit->GetTypes()->Function(psReturn, &apsParameters, pcSuffix->mbVariadic, pcSuffix->IsConst(), pcSuffix->IsVolatile());
 	apsParameters.Kill();
 	return psType;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The types of a function's parameters, as its type has them (CCPPFunctionDeclarer::
+// ParameterType), and their defaults in papcDefaults, if wanted.
+// Args... args, and any pack expansion a parameter is declared with
+// (Pair<Count<Ts...>, Ts>... p, or the P... of int (*)(P...)), is a parameter
+// for each of its packs' elements.  False after an error.  [temp.variadic] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeclarators::GetParameterTypes(CCPPSyntaxFunctionSuffix* pcSuffix, CArrayCPP65Types* papsTypes, CArraySyntax* papcDefaults)
+{
+	CCPPSyntaxParameter*	pcParameter;
+	SCPP65Type*				psType;
+	CArrayCPPBindingPtrs	apsPacks;
+	CCPPPackElements		cElements;
+	size					i;
+	size					j;
+	size					uiPack;
+	bool					bResult;
+
+	bResult = true;
+	apsPacks.Init();
+	for (i = 0; bResult && (i < pcSuffix->macpParameters.NumElements()); i++)
+	{
+		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
+		apsPacks.ReInit();
+		uiPack = 1;
+		if (pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack && pcParameter->mpcSpecifiers)
+		{
+			mpcUnit->GetInstantiator()->FindPacks(pcParameter->mpcSpecifiers, &apsPacks, NULL);
+			if ((apsPacks.NumElements() > 0) && !mpcUnit->GetInstantiator()->PackExpansionLength(&apsPacks, NULL, pcParameter, &uiPack))
+			{
+				bResult = false;
+				break;
+			}
+		}
+		cElements.Init(&apsPacks);
+		for (j = 0; j < uiPack; j++)
+		{
+			if (apsPacks.NumElements() > 0)
+			{
+				cElements.Enter(j);
+			}
+			psType = GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+			if (!psType || (psType->IsVoid() && !IsWholeVoid(pcSuffix, pcParameter)))
+			{
+				bResult = false;
+				break;
+			}
+			if (psType->IsVoid())
+			{
+				break;
+			}
+			papsTypes->Add(mpcUnit->GetFunctionDeclarer()->ParameterType(psType));
+			if (papcDefaults)
+			{
+				papcDefaults->Add(pcParameter->mpcDefault);
+			}
+		}
+		cElements.Kill();
+	}
+	apsPacks.Kill();
+	return bResult;
 }
 
 

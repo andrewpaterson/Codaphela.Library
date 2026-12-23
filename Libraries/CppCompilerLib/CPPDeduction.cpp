@@ -277,6 +277,8 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 	size						k;
 	size						uiPointers;
 	bool						bForwarding;
+	SCPPDeducedPack*			psPack;
+	CArrayCPP65Types			apsPack;
 
 	if (pcParameter->mpcDeclarator && !pcParameter->mpcDeclarator->mbPack && !HasArray(pcParameter->mpcDeclarator) && NeedsPattern(pcParameter->mpcDeclarator) && papsArguments->GetPtr(i))
 	{
@@ -330,6 +332,8 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 		if (pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack)
 		{
 			//Args ... args takes the types of the rest of the arguments (the pack is the last parameter).
+			psPack = FindPack(j);
+			apsPack.Init();
 			for (k = i; k < papsArguments->NumElements(); k++)
 			{
 				psArgument = papsArguments->GetPtr(k);
@@ -338,7 +342,13 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 				{
 					psArgument = bForwarding ? ForwardedType(psArgument, papcArguments ? papcArguments->GetPtr(k) : NULL) : psArgument->Unqualified();
 				}
-				if (k == i)
+				if (psPack)
+				{
+					//The pack is deduced already, R (*)(P...): these are its types, or there is no deduction.
+					//[temp.deduct.type] 2
+					apsPack.Add(psArgument);
+				}
+				else if (k == i)
 				{
 					mapsDeduced.SetPtr(j, psArgument);
 				}
@@ -347,6 +357,8 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 					mapsDeduced.Add(psArgument);
 				}
 			}
+			mbConflict |= psPack && !SameTypes(psPack->papsTypes, &apsPack);
+			apsPack.Kill();
 			return false;
 		}
 		if (psArray)
@@ -750,6 +762,10 @@ void CCPPDeduction::DeduceFromTypeId(CCPPSyntaxTypeId* pcTypeId, SCPP65Type* psT
 			{
 				DeduceType(psBinding->pcParameter, psBinding->psType);
 			}
+			else if (psBinding->papsPack && psBinding->pcParameter)
+			{
+				DeducePackTypes(psBinding->pcParameter, psBinding->papsPack);
+			}
 		}
 	}
 	cMatch.Kill();
@@ -923,6 +939,10 @@ void CCPPDeduction::DeduceByPattern(CCPPSyntaxParameter* pcParameter, SCPP65Type
 			{
 				DeduceType(psBinding->pcParameter, psBinding->psType);
 			}
+			else if (psBinding->papsPack && psBinding->pcParameter)
+			{
+				DeducePackTypes(psBinding->pcParameter, psBinding->papsPack);
+			}
 		}
 	}
 	cMatch.Kill();
@@ -958,6 +978,85 @@ void CCPPDeduction::DeduceFromList(CCPPSyntaxName* pcName, CCPPSyntax* pcList)
 			DeduceType(pcSymbol, psElement->WithoutReference()->Unqualified());
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The template's type parameter pack of the symbol is the types, which a
+// function type's parameters gave (R (*)(P...)): the ones it was deduced as
+// before, if it was.  [temp.deduct.type] 2, 10
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPDeduction::DeducePackTypes(CCPPSymbol* pcSymbol, CArrayCPP65Types* papsTypes)
+{
+	CCPPSyntax*			pcParameter;
+	SCPPDeducedPack*	psPack;
+	size				j;
+
+	for (j = 0; j < mpcTemplate->mpcDeclaration->macpParameters.NumElements(); j++)
+	{
+		pcParameter = mpcTemplate->mpcDeclaration->macpParameters.GetPtr(j);
+		if ((pcParameter->GetKind() != CPPS_TypeParameter) || (((CCPPSyntaxTypeParameter*)pcParameter)->mpcSymbol != pcSymbol) || !((CCPPSyntaxTypeParameter*)pcParameter)->mbPack)
+		{
+			continue;
+		}
+		psPack = FindPack(j);
+		if (psPack)
+		{
+			mbConflict |= !SameTypes(psPack->papsTypes, papsTypes);
+			return;
+		}
+		psPack = masPacks.Add();
+		psPack->uiParameter = j;
+		psPack->papsTypes = papsTypes;
+		psPack->palliValues = NULL;
+		return;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the template's parameter uiParameter, a pack, was deduced as
+// (masPacks), or NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPDeducedPack* CCPPDeduction::FindPack(size uiParameter)
+{
+	size	i;
+
+	for (i = 0; i < masPacks.NumElements(); i++)
+	{
+		if (masPacks.Get(i)->uiParameter == uiParameter)
+		{
+			return masPacks.Get(i);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeduction::SameTypes(CArrayCPP65Types* papsTypes, CArrayCPP65Types* papsOthers)
+{
+	size	i;
+
+	if (!papsTypes || !papsOthers || (papsTypes->NumElements() != papsOthers->NumElements()))
+	{
+		return false;
+	}
+	for (i = 0; i < papsTypes->NumElements(); i++)
+	{
+		if (!papsTypes->GetPtr(i) || !papsOthers->GetPtr(i) || !papsTypes->GetPtr(i)->Same(papsOthers->GetPtr(i)))
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 
@@ -1013,12 +1112,9 @@ bool CCPPDeduction::DeducePack(CCPPSyntax* pcArgument, CCPPTemplateArguments* pc
 	{
 		return true;
 	}
-	for (j = 0; j < masPacks.NumElements(); j++)
+	if (FindPack(uiParameter))
 	{
-		if (masPacks.Get(j)->uiParameter == uiParameter)
-		{
-			return true;
-		}
+		return true;
 	}
 	psPack = masPacks.Add();
 	psPack->uiParameter = uiParameter;

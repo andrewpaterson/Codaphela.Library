@@ -244,63 +244,13 @@ bool CCPPFunctionDeclarer::ReadSignature(SCPPSignature* psSignature)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The parameters' types, as the function's type has them (ParameterType),
-// and their defaults.  Args... args, and any pack expansion a parameter is
-// declared with (Pair<Count<Ts...>, Ts>... p), is a parameter for each of
-// its packs' elements.  False after an error.  [temp.variadic] 5
+// The parameters' types and their defaults (GetParameterTypes).  False
+// after an error.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPFunctionDeclarer::ReadParameters(SCPPSignature* psSignature)
 {
-	CCPPSyntaxParameter*	pcParameter;
-	SCPP65Type*				psType;
-	CArrayCPPBindingPtrs	apsPacks;
-	CCPPPackElements		cElements;
-	size					i;
-	size					j;
-	size					uiPack;
-	bool					bResult;
-
-	bResult = true;
-	apsPacks.Init();
-	for (i = 0; bResult && (i < psSignature->pcSuffix->macpParameters.NumElements()); i++)
-	{
-		pcParameter = (CCPPSyntaxParameter*)psSignature->pcSuffix->macpParameters.GetPtr(i);
-		apsPacks.ReInit();
-		uiPack = 1;
-		if (pcParameter->mpcDeclarator && pcParameter->mpcDeclarator->mbPack && pcParameter->mpcSpecifiers)
-		{
-			mpcUnit->GetInstantiator()->FindPacks(pcParameter->mpcSpecifiers, &apsPacks, NULL);
-			if ((apsPacks.NumElements() > 0) && !mpcUnit->GetInstantiator()->PackExpansionLength(&apsPacks, NULL, pcParameter, &uiPack))
-			{
-				bResult = false;
-				break;
-			}
-		}
-		cElements.Init(&apsPacks);
-		for (j = 0; j < uiPack; j++)
-		{
-			if (apsPacks.NumElements() > 0)
-			{
-				cElements.Enter(j);
-			}
-			psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
-			if (!psType || (psType->IsVoid() && !mpcDeclarators->IsWholeVoid(psSignature->pcSuffix, pcParameter)))
-			{
-				bResult = false;
-				break;
-			}
-			if (psType->IsVoid())
-			{
-				break;
-			}
-			psSignature->apsParameters.Add(ParameterType(psType));
-			psSignature->apcDefaults.Add(pcParameter->mpcDefault);
-		}
-		cElements.Kill();
-	}
-	apsPacks.Kill();
-	return bResult;
+	return mpcDeclarators->GetParameterTypes(psSignature->pcSuffix, &psSignature->apsParameters, &psSignature->apcDefaults);
 }
 
 

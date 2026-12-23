@@ -413,6 +413,7 @@ is copied from a `const` object, so never by the template `#!case TempConstructo
 ## Variadic templates
 
 <!-- tests TempPackBases TempVariadicClassPackThenOwn TempVariadicClassPackTooFewRefused
+TempPackInFunctionType
 TempVariadicSizeofAndExpansions TempVariadicLockstep TempVariadicLengthMismatchRefused
 TempVariadicUnexpandedRefused TempVariadicNestedSamePack TempVariadicNestedInParameters
 TempVariadicNestedAfterElement PackSizeof PackExpandedExpression PackInInitialiser PackBases
@@ -438,6 +439,7 @@ expansions are taken:
 | A class's bases | `struct D : T... { }`, `Wrap<T>...`, `Leaf<I, T>...` | `#!case PackBases` `#!case TempPackBases` |
 | A constructor's initialisers | `D() : T()... { }`, `Base<N>()...` | `#!case PackBases` `#!case TempVariadicLockstep` |
 | A function's parameters | `Pair<Count<Ts...>, Ts>... p` | `#!case TempVariadicNestedInParameters` |
+| A function type's parameters | `int (*g)(P...)`, `R (T::*m)(P...)` | `#!case TempPackInFunctionType` |
 | A lambda's captures | `[t...] { return Sum(t...); }` | `#!case TempVariadicLockstep` |
 
 An empty pack expands to nothing: `Count()` and `Sum()` take no arguments
@@ -1164,6 +1166,7 @@ that isn't `const`, and an array for a reference to a pointer.
 ### Deduction from a type
 
 <!-- tests TempDeductionFromTypes TempFunctionReferenceDeduced TempDeduceTemplateTemplate
+TempPackInFunctionTypeConflictRefused TempPackInFunctionTypesConflictRefused
 TempDeductionNonDeducedContext
 TempDeductionNonDeducedRefused TempDeductionTemplateArgumentForm
 TempDeductionTemplateArgumentFormRefused TempDeductionPartialSpecialisationInstance
@@ -1188,8 +1191,10 @@ A template template parameter is deduced from an instance: `Get(C<T>& c)` from a
 parameter deduced from an instance, `Count(A<N>& a)`, takes the instance's value
 `#!case TestCPPDeduction`.  A reference to a function takes the function or what a pointer to one
 points to, and `T&` of a function makes `T` the function's type
-`#!case TempFunctionReferenceDeduced`.  A pack in a function type, `R (*)(P...)`, isn't deduced
-(tried: "A template parameter used outside an instantiation"), though C++14 deduces it.
+`#!case TempFunctionReferenceDeduced`.  A pack in a function type, `R (*)(P...)`, takes the rest
+of the function's parameters; if it is deduced twice, `C(R (*r)(P...), P... p)`, the two must be the
+same types (`#!case TempPackInFunctionTypeConflictRefused`,
+`#!case TempPackInFunctionTypesConflictRefused`).
 
 An argument's template arguments are compared with the parameter's form: `A<T*>` from an
 `A<int*>` gives `T` as `int`, and from an `A<int>` deduces nothing, refused when there is no other

@@ -81,6 +81,9 @@ protected:
 	CCPPClass*			FindInstanceBase(CCPPClass* pcClass, CCPPSymbol* pcTemplate);
 	CCPPSymbol*			GetArgumentSymbol(CCPPSyntax* pcArgument);
 	bool				DeducePack(CCPPSyntax* pcArgument, CCPPTemplateArguments* pcArguments, size uiFirst);
+	void				DeducePackTypes(CCPPSymbol* pcSymbol, CArrayCPP65Types* papsTypes);
+	SCPPDeducedPack*	FindPack(size uiParameter);
+	bool				SameTypes(CArrayCPP65Types* papsTypes, CArrayCPP65Types* papsOthers);
 	void				DeduceFromList(CCPPSyntaxName* pcName, CCPPSyntax* pcList);
 	bool				IsReference(CCPPSyntaxDeclarator* pcDeclarator);
 	bool				IsPlainType(SCPP65Type* psType);
