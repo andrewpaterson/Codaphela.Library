@@ -143,7 +143,8 @@ undefined behaviour.  What the compiler does, on both processors, which
 | A parameter given no argument | its default argument, the last first, before the arguments given |
 | `x.f(a)`, `p->f(a)`, and `x(a)` and `x[a]` of a class | `x` or `p`, then the arguments, the last first |
 | `a + b` with `operator+(A, B)` not a member | `b`, then `a`: it is a call |
-| `T{a, b}`, `T(a, b)` and `T t{a, b}` calling a constructor | `b`, then `a`: it is a call |
+| `T(a, b)` calling a constructor | `b`, then `a`: it is a call |
+| `T{a, b}` and `T t{a, b}` calling a constructor | `a`, then `b`, as C++14 requires |
 | `{a, b}` initialising an aggregate | `a`, then `b` |
 | `a && b`, `a \|\| b`, `a ? b : c`, `a, b` | the left first, as C++14 requires |
 
@@ -157,8 +158,8 @@ The side effect of `x++` and `x--` is done when the operand is worked out, so `i
 was `#!case TestCPPExprEvaluationOrder`.  C++14 makes all three undefined, and a program shouldn't
 lean on the answer.
 
-A braced list that calls a constructor, `T{a, b}`, is worked out the last first; C++14 makes the
-elements of every braced list sequenced in order, first to last ([dcl.init.list] p4).
+The elements of every braced list are worked out in order, the first first, also where they are a
+constructor's arguments ([dcl.init.list] p4, [Declarators](declarators.md#order-of-initialisers)).
 
 ## Literals
 
@@ -718,7 +719,7 @@ Each is a prvalue of type `T`.  The type is one word: a name, a typedef, a templ
 instance, or a single keyword (`int`, `char`, `bool`).  `unsigned int(3)` is refused
 (`#!case FunctionalCastTwoWordTypeRefused`); a build with the `MultiWordCasts` option takes it
 ([Extensions](extensions.md)).  `unsigned(3)` is one word.  A constructor's arguments, in
-parentheses or in braces, are worked out the last first
+parentheses are worked out the last first, and in braces the first first
 ([Order of evaluation](#order-of-evaluation)).
 
 ## Pseudo destructor calls
@@ -856,8 +857,6 @@ section:
   ([Names](#names)); a `constexpr` local of a floating type read in a lambda that doesn't capture it
   ([Constants a lambda needn't capture](#constants-a-lambda-neednt-capture)); an object passed to
   `...` ([Variadic calls](#variadic-calls)).
-- A braced list that calls a constructor, `T{a, b}`, works its elements out the last first, where
-  C++14 requires the first first ([Order of evaluation](#order-of-evaluation)).
 
 What isn't supported: a lambda with C's `...` among its parameters, and template arguments given
 to a generic lambda's `operator()` by name ([Lambda expressions](#lambda-expressions)).

@@ -263,6 +263,7 @@ protected:
 	SIRReference			msClosure;			//A lambda's operator(): the closure it is called on, IRNone in others.
 	SIRReference			msResult;			//Where a function that returns an object makes it, IRNone in others.
 	SIRReference			msElide;			//Where the next call that returns an object makes it, instead of a temporary.
+	bool					mbListArguments;	//The next call's arguments are a list in braces, worked out the first first (Call).
 	SIRReference			msVTT;				//A base version's VTT entries (its hidden parameter after this), IRNone in others.
 	SIRReference			msVTTArgument;		//The VTT entries the next call (of a base version) is given, or IRNone.
 	CCPPSyntax*				mpcValue;			//The expression Value last started on (where a conversion's error is).
@@ -554,12 +555,13 @@ protected:
 	bool			MemberCall(CCPPBoundCall* pcBound, SCPP65IRValue* psValue);
 	bool			CallThroughPointer(CArraySyntax* papcArguments, CCPPSyntax* pcCallee, SCPP65IRValue* psValue);
 	bool			GatherArguments(CArraySyntax* papcArguments, CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, CCPPTemplateArguments* pcDefaultBindings, bool bVariadic, SCPP65Type* psReturn,
-									SIRReference* psMade, SCPP65IRMade* psReturned, CArrayTemplate<SCPP65IRValue>* pasArguments, CArrayIRReferences* pasLoaded, CArrayTemplate<int32>* paiLoaded);
+									SIRReference* psMade, SCPP65IRMade* psReturned, CArrayTemplate<SCPP65IRValue>* pasArguments, CArrayIRReferences* pasLoaded, CArrayTemplate<int32>* paiLoaded, bool bList);
+	bool			VariadicArguments(CArraySyntax* papcArguments, size uiParameters, CArrayTemplate<SCPP65IRValue>* pasArguments, bool bList);
 	bool			ParameterArguments(CArraySyntax* papcArguments, CArrayCPP65Types* papsParameters, size uiFrom, size uiTo, bool bVariadic, CArrayTemplate<SCPP65IRValue>* pasArguments,
-									   CArrayIRReferences* pasLoaded, CArrayTemplate<int32>* paiLoaded);
+									   CArrayIRReferences* pasLoaded, CArrayTemplate<int32>* paiLoaded, bool bList);
 	bool			Call(CCPPFunction* pcFunction, SIRReference sCallee, SCPP65Type* psFunctionType, CArraySyntax* papcArguments, SCPP65IRValue* psValue, CCPPSyntax* pcObject = NULL, bool bArrow = false, CCPPClass* pcObjectClass = NULL, bool bVirtual = false, SIRReference sGivenObject = IRNone(), bool bObjectLast = false);
 	bool			ArgumentPieces(CArraySyntax* papcArguments, CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, CCPPTemplateArguments* pcDefaultBindings, bool bVariadic, SCPP65Type* psReturn, SIRReference* psMade,
-								   SCPP65IRMade* psReturned, CArrayIRReferences* pasPieces);
+								   SCPP65IRMade* psReturned, CArrayIRReferences* pasPieces, bool bList);
 	void			CallResult(SCPP65Type* psReturn, SIRReference sMade, SIRReference sResult, SCPP65IRValue* psValue);
 	bool			ThisObject(CCPPFunction* pcFunction, CCPPSyntax* pcObject, bool bArrow, CCPPClass* pcObjectClass, bool bVirtual, SIRReference sGivenObject, SIRReference* psObject, SIRReference* psCallee);
 	CCPPFunction*	KnownOverrider(CCPPFunction* pcFunction, CCPPClass* pcObjectClass);
@@ -621,7 +623,8 @@ protected:
 	bool			Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArguments, CCPPSyntax* pcInitialiser);
 	bool			InitializerList(SCPP65IRPlace* psPlace, SCPP65Type* psElement, CArraySyntax* papcElements);
 	bool			ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcConversion, CCPPSyntax* pcSource);
-	bool			ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass, CArraySyntax* papcArguments);
+	bool			ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass, CArraySyntax* papcArguments, bool bList = false);
+	CArraySyntax*	MemberArguments(CCPPSyntaxMemberInitializer* pcMember, bool* pbList);
 	bool			Destroy(SIRReference sAddress, SCPP65Type* psType);
 	SIRReference	Phi(CIRBlock* pcBlock, SIRType sType, CIRBlock* pcFrom1, SIRReference sValue1, CIRBlock* pcFrom2, SIRReference sValue2);
 	SIRReference	LoopPhi(CIRBlock* pcLoop, SIRType sType, CIRBlock* pcEntry, SIRReference sStart);

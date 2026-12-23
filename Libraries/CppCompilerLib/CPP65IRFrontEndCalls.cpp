@@ -600,7 +600,9 @@ CCPPFunction* CCPP65IRFrontEnd::OverriderIn(CCPPClass* pcClass, CCPPFunction* pc
 //////////////////////////////////////////////////////////////////////////
 //
 // A member function's object is worked out first (ThisObject; last if
-// bObjectLast, for a = b's operator), then the arguments (GatherArguments).
+// bObjectLast, for a = b's operator), then the arguments (GatherArguments):
+// the last first, but a list in braces' (mbListArguments) the first first.
+// [expr.call] 8, [dcl.init.list] 4
 // A reference gets the argument's address.  The result comes back as the
 // IR return type and is narrowed to the C++ type.
 //
@@ -615,6 +617,7 @@ bool CCPP65IRFrontEnd::Call(CCPPFunction* pcFunction, SIRReference sCallee, SCPP
 	size				ui;
 	SIRReference		sObject;
 	bool				bThisCall;
+	bool				bList;
 	SIRReference		sMade;
 	SIRReference		sResult;
 	SCPP65IRMade		sReturned;
@@ -635,6 +638,8 @@ bool CCPP65IRFrontEnd::Call(CCPPFunction* pcFunction, SIRReference sCallee, SCPP
 		psReturn = psFunctionType->psBase;
 		bVariadic = psFunctionType->bVariadic;
 	}
+	bList = mbListArguments;
+	mbListArguments = false;
 	//Where an object the call returns is made (msElide is the next call's, not the arguments'), and a base version's
 	//VTT entries (CallObject).
 	sMade = msElide;
@@ -661,7 +666,7 @@ bool CCPP65IRFrontEnd::Call(CCPPFunction* pcFunction, SIRReference sCallee, SCPP
 
 	asPieces.Init();
 	sReturned.bDestroy = false;
-	if (!ArgumentPieces(papcArguments, papsParameters, papcDefaults, pcFunction ? pcFunction->mpcBindings : NULL, bVariadic, psReturn, &sMade, &sReturned, &asPieces))
+	if (!ArgumentPieces(papcArguments, papsParameters, papcDefaults, pcFunction ? pcFunction->mpcBindings : NULL, bVariadic, psReturn, &sMade, &sReturned, &asPieces, bList))
 	{
 		asPieces.Kill();
 		return false;
@@ -767,7 +772,7 @@ bool CCPP65IRFrontEnd::TypeInfoCall(CCPPFunction* pcFunction, SIRReference sObje
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::ArgumentPieces(CArraySyntax* papcArguments, CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, CCPPTemplateArguments* pcDefaultBindings, bool bVariadic, SCPP65Type* psReturn, SIRReference* psMade,
-									  SCPP65IRMade* psReturned, CArrayIRReferences* pasPieces)
+									  SCPP65IRMade* psReturned, CArrayIRReferences* pasPieces, bool bList)
 {
 	CArrayTemplate<SCPP65IRValue>	asArguments;
 	CArrayIRReferences				asLoaded;		//The pieces of the objects passed by value...
@@ -785,7 +790,7 @@ bool CCPP65IRFrontEnd::ArgumentPieces(CArraySyntax* papcArguments, CArrayCPP65Ty
 	asLoaded.Init();
 	aiLoaded.Init();
 	aiLoaded.GrowToAtLeastNumElements(asArguments.NumElements(), true, 0xFF);
-	bResult = GatherArguments(papcArguments, papsParameters, papcDefaults, pcDefaultBindings, bVariadic, psReturn, psMade, psReturned, &asArguments, &asLoaded, &aiLoaded);
+	bResult = GatherArguments(papcArguments, papsParameters, papcDefaults, pcDefaultBindings, bVariadic, psReturn, psMade, psReturned, &asArguments, &asLoaded, &aiLoaded, bList);
 	for (ui = 0; bResult && (ui < asArguments.NumElements()); ui++)
 	{
 		iLoaded = *aiLoaded.Get(ui);
@@ -832,7 +837,7 @@ void CCPP65IRFrontEnd::CallResult(SCPP65Type* psReturn, SIRReference sMade, SIRR
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Call's arguments, last first: each converted to its parameter's type
+// Call's arguments, last first (first first where bList): each converted to its parameter's type
 // (missing ones are the defaults; a variadic function's extra ones are
 // promoted), an object passed by value loaded as its pieces into pasLoaded
 // (paiLoaded: per argument where its pieces start, -1 for none), and the
@@ -841,45 +846,28 @@ void CCPP65IRFrontEnd::CallResult(SCPP65Type* psReturn, SIRReference sMade, SIRR
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::GatherArguments(CArraySyntax* papcArguments, CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, CCPPTemplateArguments* pcDefaultBindings, bool bVariadic, SCPP65Type* psReturn,
-									   SIRReference* psMade, SCPP65IRMade* psReturned, CArrayTemplate<SCPP65IRValue>* pasArguments, CArrayIRReferences* pasLoaded, CArrayTemplate<int32>* paiLoaded)
+									   SIRReference* psMade, SCPP65IRMade* psReturned, CArrayTemplate<SCPP65IRValue>* pasArguments, CArrayIRReferences* pasLoaded, CArrayTemplate<int32>* paiLoaded, bool bList)
 {
 	size			uiArguments;
 	size			uiParameters;
 	size			uiGiven;
-	size			ui;
-	CCPPSyntax*		pcArgument;
-	SCPP65Type*		psParameter;
-	SCPP65IRValue	sArgument;
 	SCPP65IRPlace	sPlace;
 	bool			bResult;
 
 	uiArguments = papcArguments->NumElements();
 	uiParameters = papsParameters ? papsParameters->NumElements() : 0;
-	for (ui = uiArguments; ui > uiParameters; ui--)
+	if (!bList && !VariadicArguments(papcArguments, uiParameters, pasArguments, bList))
 	{
-		pcArgument = papcArguments->GetPtr(ui - 1);
-		if (!Operand(pcArgument, &sArgument))
-		{
-			return false;
-		}
-		psParameter = mpcUnit->GetTypeChecker()->VariadicArgumentType(sArgument.psType);
-		if (!psParameter)
-		{
-			return Unsupported(__FILE__, __LINE__);
-		}
-		if (!Convert(&sArgument, psParameter))
-		{
-			return false;
-		}
-		*pasArguments->Get(ui - 1) = sArgument;
+		return false;
 	}
 	//The parameters given none take their default arguments, the last first, written where the function is declared: a
 	//template's instance's with its template arguments.  [dcl.fct.default] 5
 	uiGiven = (uiArguments < uiParameters) ? uiArguments : uiParameters;
 	mpcUnit->GetContext()->EnterBindings(pcDefaultBindings ? pcDefaultBindings : mpcUnit->GetContext()->GetBindings());
-	bResult = ParameterArguments(papcDefaults, papsParameters, uiParameters, uiGiven, bVariadic, pasArguments, pasLoaded, paiLoaded);
+	bResult = ParameterArguments(papcDefaults, papsParameters, uiParameters, uiGiven, bVariadic, pasArguments, pasLoaded, paiLoaded, false);
 	mpcUnit->GetContext()->LeaveBindings();
-	if (!bResult || !ParameterArguments(papcArguments, papsParameters, uiGiven, 0, bVariadic, pasArguments, pasLoaded, paiLoaded))
+	if (!bResult || !ParameterArguments(papcArguments, papsParameters, uiGiven, 0, bVariadic, pasArguments, pasLoaded, paiLoaded, bList) ||
+		(bList && !VariadicArguments(papcArguments, uiParameters, pasArguments, bList)))
 	{
 		return false;
 	}
@@ -901,15 +889,53 @@ bool CCPP65IRFrontEnd::GatherArguments(CArraySyntax* papcArguments, CArrayCPP65T
 
 //////////////////////////////////////////////////////////////////////////
 //
+// GatherArguments for the arguments after the last parameter, a variadic
+// function's, promoted.  [expr.call] 7
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::VariadicArguments(CArraySyntax* papcArguments, size uiParameters, CArrayTemplate<SCPP65IRValue>* pasArguments, bool bList)
+{
+	size			uiArguments;
+	size			uiDone;
+	size			ui;
+	SCPP65Type*		psParameter;
+	SCPP65IRValue	sArgument;
+
+	uiArguments = papcArguments->NumElements();
+	for (uiDone = uiParameters; uiDone < uiArguments; uiDone++)
+	{
+		ui = bList ? uiDone : uiArguments - 1 - (uiDone - uiParameters);
+		if (!Operand(papcArguments->GetPtr(ui), &sArgument))
+		{
+			return false;
+		}
+		psParameter = mpcUnit->GetTypeChecker()->VariadicArgumentType(sArgument.psType);
+		if (!psParameter)
+		{
+			return Unsupported(__FILE__, __LINE__);
+		}
+		if (!Convert(&sArgument, psParameter))
+		{
+			return false;
+		}
+		*pasArguments->Get(ui) = sArgument;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // GatherArguments for the parameters from uiFrom down to the one after
 // uiTo, each its parameter's argument in papcArguments (the call's, or the
-// function's default arguments).
+// function's default arguments); up from that one where bList.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::ParameterArguments(CArraySyntax* papcArguments, CArrayCPP65Types* papsParameters, size uiFrom, size uiTo, bool bVariadic, CArrayTemplate<SCPP65IRValue>* pasArguments,
-										  CArrayIRReferences* pasLoaded, CArrayTemplate<int32>* paiLoaded)
+										  CArrayIRReferences* pasLoaded, CArrayTemplate<int32>* paiLoaded, bool bList)
 {
 	size			uiParameters;
+	size			uiDone;
 	size			ui;
 	CCPPSyntax*		pcArgument;
 	SCPP65Type*		psParameter;
@@ -923,8 +949,9 @@ bool CCPP65IRFrontEnd::ParameterArguments(CArraySyntax* papcArguments, CArrayCPP
 	int				iPiece;
 
 	uiParameters = papsParameters ? papsParameters->NumElements() : 0;
-	for (ui = uiFrom; ui > uiTo; ui--)
+	for (uiDone = uiTo; uiDone < uiFrom; uiDone++)
 	{
+		ui = bList ? uiDone + 1 : uiFrom - (uiDone - uiTo);
 		pcArgument = papcArguments ? papcArguments->GetPtr(ui - 1) : NULL;
 		psParameter = papsParameters->GetPtr(ui - 1);
 		if (pcArgument && psParameter->IsClass() && (!bVariadic || (ui < uiParameters)) && mpcUnit->GetClasses()->CompleteClass(psParameter->pcClass, NULL) && IsPassedByAddress(psParameter))

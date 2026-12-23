@@ -517,6 +517,7 @@ bool CCPP65IRFrontEnd::ConstructBase(CArraySyntax* papcInitialisers, CCPPClass* 
 	CCPPClass*						pcNamed;
 	size							uiMember;
 	bool							bResult;
+	bool							bList;
 
 	pcFound = NULL;
 	for (uiMember = 0; uiMember < papcInitialisers->NumElements(); uiMember++)
@@ -528,11 +529,7 @@ bool CCPP65IRFrontEnd::ConstructBase(CArraySyntax* papcInitialisers, CCPPClass* 
 			pcFound = pcMember;
 		}
 	}
-	papcArguments = &mapcNone;
-	if (pcFound && pcFound->mpcInitializer && ((pcFound->mpcInitializer->GetKind() == CPPS_ParenthesisedInitializer) || (pcFound->mpcInitializer->GetKind() == CPPS_InitializerList)))
-	{
-		papcArguments = mpcUnit->GetPacks()->ListElements(pcFound->mpcInitializer);
-	}
+	papcArguments = MemberArguments(pcFound, &bList);
 	sPlace.sAddress = sAddress;
 	sPlace.psType = pcBase->mpsType;
 	sPlace.psBitField = NULL;
@@ -554,7 +551,7 @@ bool CCPP65IRFrontEnd::ConstructBase(CArraySyntax* papcInitialisers, CCPPClass* 
 	}
 	else
 	{
-		bResult = ConstructClass(&sPlace, pcBase, papcArguments);
+		bResult = ConstructClass(&sPlace, pcBase, papcArguments, bList);
 	}
 	mpcBaseObject = NULL;
 	return bResult;
@@ -618,6 +615,23 @@ bool CCPP65IRFrontEnd::CopyBase(SCPP65IRPlace* psPlace, CCPPSyntax* pcSource)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a base's or a delegating constructor's member initialiser gives the
+// constructor: none for one that isn't written (NULL).  *pbList is set where
+// it is a list in braces.
+//
+//////////////////////////////////////////////////////////////////////////
+CArraySyntax* CCPP65IRFrontEnd::MemberArguments(CCPPSyntaxMemberInitializer* pcMember, bool* pbList)
+{
+	CCPPSyntax*	pcInitialiser;
+
+	pcInitialiser = pcMember ? pcMember->mpcInitializer : NULL;
+	*pbList = pcInitialiser && (pcInitialiser->GetKind() == CPPS_InitializerList);
+	return (*pbList || (pcInitialiser && (pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer))) ? mpcUnit->GetPacks()->ListElements(pcInitialiser) : &mapcNone;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A delegating constructor's start: the constructor its member initialiser
 // pcMember chooses from its arguments (C(7)) makes the object at this.
 //
@@ -627,23 +641,13 @@ bool CCPP65IRFrontEnd::DelegatedConstructor(CCPPClass* pcClass, CCPPSyntaxMember
 	CArraySyntax*	papcArguments;
 	SCPP65IRPlace	sPlace;
 	bool			bResult;
+	bool			bList;
 
-	papcArguments = &mapcNone;
-	if (pcMember->mpcInitializer)
-	{
-		if (pcMember->mpcInitializer->GetKind() == CPPS_ParenthesisedInitializer)
-		{
-			papcArguments = mpcUnit->GetPacks()->ListElements(pcMember->mpcInitializer);
-		}
-		else if (pcMember->mpcInitializer->GetKind() == CPPS_InitializerList)
-		{
-			papcArguments = mpcUnit->GetPacks()->ListElements(pcMember->mpcInitializer);
-		}
-	}
+	papcArguments = MemberArguments(pcMember, &bList);
 	sPlace.sAddress = msThis;
 	sPlace.psType = pcClass->mpsType;
 	mpcBaseObject = mbBaseVersion ? pcClass : NULL;
-	bResult = ConstructClass(&sPlace, pcClass, papcArguments);
+	bResult = ConstructClass(&sPlace, pcClass, papcArguments, bList);
 	mpcBaseObject = NULL;
 	return bResult;
 }
@@ -1115,7 +1119,7 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 	{
 		return false;
 	}
-	return ConstructClass(psPlace, pcClass, papcArguments);
+	return ConstructClass(psPlace, pcClass, papcArguments, pcList != NULL);
 }
 
 
@@ -1273,10 +1277,11 @@ bool CCPP65IRFrontEnd::InitializerList(SCPP65IRPlace* psPlace, SCPP65Type* psEle
 //
 // Calls the constructor of pcClass that matches the arguments for the
 // object at a place.  A class without constructors takes its fields from
-// {arguments}, in order.
+// {arguments}, in order.  A constructor's are worked out in order too where
+// they are a list in braces (bList).  [dcl.init.list] 4
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass, CArraySyntax* papcArguments)
+bool CCPP65IRFrontEnd::ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass, CArraySyntax* papcArguments, bool bList)
 {
 	CCPPBoundConstruction	cBound;
 	SCPPField*				psField;
@@ -1304,6 +1309,7 @@ bool CCPP65IRFrontEnd::ConstructClass(SCPP65IRPlace* psPlace, CCPPClass* pcClass
 	}
 	if (cBound.meHow == CPPBO_Constructor)
 	{
+		mbListArguments = bList;
 		return CallObject(cBound.mpcConstructor, psPlace->sAddress, pcClass, papcArguments, false);
 	}
 	if (cBound.meHow == CPPBO_Nothing)

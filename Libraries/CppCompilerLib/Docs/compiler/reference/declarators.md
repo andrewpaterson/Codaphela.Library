@@ -954,7 +954,10 @@ The compiler can warn of an integer narrowed outside braces too (`mbWarnNarrowin
 
 ## Order of initialisers
 
-<!-- tests DclInitialisationFirstToLast -->
+<!-- tests DclInitialisationFirstToLast DclListOrderVariable DclListOrderCopy DclListOrderTemporary
+DclListOrderMembers DclListOrderReturn DclListOrderArgument DclListOrderBase DclListOrderArray
+DclListOrderVariadic DclListOrderObjects DclListOrderPack DclListOrderConverted
+DclListOrderInAggregate DclListOrderNested DclListOrderStatic ListElementThrows -->
 
 A declaration's declarators are initialised one after another, first to last, each before the next
 is declared, so `int a = N(1), b = N(2) + a` calls `N(1)` first and gives `b` the new `a`
@@ -963,12 +966,26 @@ effects before the next ([dcl.init.list] p4).  The compiler does so for an aggre
 made in order and destroyed the last first, and for a `std::initializer_list`'s array
 (`#!case DclInitialisationFirstToLast`).
 
-A list in braces that calls a constructor is worked out the last first: in `C d{ N(1), N(2) }`,
-`C{ N(1), N(2) }` and `C d = { N(3), N(4) }`, `N(2)` and `N(4)` are called first, on both
-processors.  The list's values become the constructor's arguments, which the compiler works out
-the last first as for any call ([`CCPP65IRFrontEnd::GatherArguments`];
-[Expressions](expressions.md#order-of-evaluation)).  C++14 requires the first first here too.  The
-arguments of `C c(N(1), N(2))`, in brackets, are a call's, whose order C++14 leaves open.
+A list in braces that calls a constructor is worked out the same way, though its values are the
+constructor's arguments: in `C d{ N(1), N(2) }` `N(1)` is called first, on both processors
+([`CCPP65IRFrontEnd::GatherArguments`]).  It is so in each place a list may be:
+
+- a variable's, `T t{...}` `#!case DclListOrderVariable` and `T t = {...}` `#!case DclListOrderCopy`,
+  one with static storage `#!case DclListOrderStatic`, and each element's of an array
+  `#!case DclListOrderArray` or member's of an aggregate `#!case DclListOrderInAggregate`;
+- a temporary's, `T{...}` `#!case DclListOrderTemporary`, an argument's
+  `#!case DclListOrderArgument` and a `return`'s `#!case DclListOrderReturn`;
+- a member's `#!case DclListOrderMembers` or a base's `#!case DclListOrderBase` in a constructor.
+
+Each element is worked out and converted to its parameter's type `#!case DclListOrderConverted`, one
+for `...` too `#!case DclListOrderVariadic`, before the next.  A pack's are in its order
+`#!case DclListOrderPack`, and a list within an element is worked out with that element
+`#!case DclListOrderNested`.  Objects made for the elements are destroyed the last first
+`#!case DclListOrderObjects`, and an element that throws keeps those after it from being worked out
+`#!case ListElementThrows`.
+
+The arguments of `C c(N(1), N(2))`, in brackets, are a call's, whose order C++14 leaves open: the
+last is worked out first ([Expressions](expressions.md#order-of-evaluation)).
 
 ## Left to the implementation
 
@@ -1006,8 +1023,6 @@ It refuses these, which C++14 takes:
 
 And it does these differently:
 
-- A list in braces calling a constructor is worked out the last first
-  ([Order of initialisers](#order-of-initialisers)).
 - A class temporary bound to an aggregate's reference member is destroyed at the end of its full
   expression, leaving the reference dangling ([Aggregates](#aggregates)).
 - It follows later resolutions of C++14 that g++ follows too, on purpose: `auto x{5}` is an `int`

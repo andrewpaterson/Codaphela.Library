@@ -73,6 +73,7 @@ void CCPP65IRFrontEnd::Init(CCPPUnit* pcUnit, bool bConstants)
 	msThis = IRNone();
 	msResult = IRNone();
 	msElide = IRNone();
+	mbListArguments = false;
 	msVTT = IRNone();
 	msVTTArgument = IRNone();
 	msClosure = IRNone();
@@ -475,6 +476,7 @@ void CCPP65IRFrontEnd::BeginWriting(CCPPFunction* pcFunction, const char* szLabe
 	msClosure = IRNone();
 	msResult = IRNone();
 	msElide = IRNone();
+	mbListArguments = false;
 	mpcValue = NULL;
 	mpcBlock = mpcFunction->AddBlock();
 }
