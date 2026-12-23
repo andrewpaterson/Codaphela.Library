@@ -73,6 +73,7 @@ void CCookedMesh::Init(void)
 	mauiIndices.Init();
 	masSubmeshes.Init();
 	mapMaterials.Init();
+	mapMade.Init();
 	msMin.Zero();
 	msMax.Zero();
 	mbVirtual = false;
@@ -119,6 +120,7 @@ void CCookedMesh::Class(void)
 	U_Unknown(CArrayCookedUint, mauiIndices);
 	U_Unknown(CArrayCookedSubmesh, masSubmeshes);
 	M_Embedded(mapMaterials);
+	M_Embedded(mapMade);
 	U_3Float32(msMin);
 	U_3Float32(msMax);
 	U_Bool(mbVirtual);
@@ -172,7 +174,7 @@ uint32 CookedVertexColour(ARGB32 uiColour)
 // tiles is on its own layer, beside the unwrap's.
 //
 //////////////////////////////////////////////////////////////////////////
-static int32 GetCookedFaceLayer(CMesh* pcMesh, int iFace)
+static int32 GetCookedFaceLayer(CMesh* pcMesh, CArrayMaterial* papMaterials, int iFace)
 {
 	CMaterial*	pcMaterial;
 	int32		iSlot;
@@ -183,13 +185,13 @@ static int32 GetCookedFaceLayer(CMesh* pcMesh, int iFace)
 		return 0;
 	}
 	iSlot = pcMesh->mcMaterials.mcFaces.GetValue((size)iFace);
-	if ((iSlot < 0) || ((size)iSlot >= pcMesh->mcMaterials.mapMaterials.NumElements()))
+	if ((iSlot < 0) || ((size)iSlot >= papMaterials->NumElements()))
 	{
 		return 0;
 	}
 	//GetPlain, here and wherever only the pointer is kept: the array holds the material, and a Ptr made and freed a
 	//face or a corner was most of the lookups' cost on the W65C816 (HCP65's DRGViewPlan G6 (e)).
-	pcMaterial = pcMesh->mcMaterials.mapMaterials.GetPlain((size)iSlot);
+	pcMaterial = papMaterials->GetPlain((size)iSlot);
 	if (pcMaterial == NULL)
 	{
 		return 0;
@@ -205,7 +207,7 @@ static int32 GetCookedFaceLayer(CMesh* pcMesh, int iFace)
 // with no normal of its own has its face's.
 //
 //////////////////////////////////////////////////////////////////////////
-static void GetCookedCorner(CMesh* pcMesh, int iFace, int k, bool bUVs, SCookedCorner* psCorner)
+static void GetCookedCorner(CMesh* pcMesh, CArrayMaterial* papMaterials, int iFace, int k, bool bUVs, SCookedCorner* psCorner)
 {
 	SMeshNormalFace*	psNormalFace;
 
@@ -226,7 +228,7 @@ static void GetCookedCorner(CMesh* pcMesh, int iFace, int k, bool bUVs, SCookedC
 	}
 	if (bUVs)
 	{
-		psCorner->iLayer = GetCookedFaceLayer(pcMesh, iFace);
+		psCorner->iLayer = GetCookedFaceLayer(pcMesh, papMaterials, iFace);
 		psCorner->iUV = pcMesh->mcUVs.mcLayers.Get((size)psCorner->iLayer)->mcFaces.Get(iFace)->aiUVs[k];
 	}
 	if (pcMesh->mcColours.InUse())
@@ -257,7 +259,7 @@ static bool CookedTangentBump(CMaterial* pcMaterial)
 // Whether any of a mesh's materials has a bump image in tangent space.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool CookedMeshTangentBump(CMesh* pcMesh)
+static bool CookedMeshTangentBump(CMesh* pcMesh, CArrayMaterial* papMaterials)
 {
 	size	i;
 
@@ -265,9 +267,9 @@ static bool CookedMeshTangentBump(CMesh* pcMesh)
 	{
 		return false;
 	}
-	for (i = 0; i < pcMesh->mcMaterials.mapMaterials.NumElements(); i++)
+	for (i = 0; i < papMaterials->NumElements(); i++)
 	{
-		if (CookedTangentBump(pcMesh->mcMaterials.mapMaterials.GetPlain(i)))
+		if (CookedTangentBump(papMaterials->GetPlain(i)))
 		{
 			return true;
 		}
@@ -377,17 +379,48 @@ static int32 GetCookedFaceHand(CMesh* pcMesh, SCookedCorner* asCorners)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A face's material slot, -1 for none, and whether it's transparent or
-// additive.  Its material's opacity says (MO_Opaque, MO_Translucent and
-// MO_Transparent, MO_Additive); MO_Unknown is transparent if the diffuse
-// colour's alpha is below one.
+// How a material's faces are blended: its opacity says (MO_Opaque,
+// MO_Translucent and MO_Transparent, MO_Additive); MO_Unknown is
+// transparent if the diffuse colour's alpha is below one.  No material is
+// opaque.
 //
 //////////////////////////////////////////////////////////////////////////
-static void GetCookedFaceKind(CMesh* pcMesh, int iFace, SCookedFaceKind* psKind)
+static void CookedMaterialBlend(CMaterial* pcMaterial, bool* pbTransparent, bool* pbAdditive)
 {
-	CMaterial*			pcMaterial;
 	EMaterialOpacity	eOpacity;
-	int					iColour;
+
+	*pbTransparent = false;
+	*pbAdditive = false;
+	if (pcMaterial == NULL)
+	{
+		return;
+	}
+	eOpacity = pcMaterial->msProperties.meOpacity;
+	if (eOpacity == MO_Additive)
+	{
+		*pbAdditive = true;
+	}
+	else if ((eOpacity == MO_Translucent) || (eOpacity == MO_Transparent))
+	{
+		*pbTransparent = true;
+	}
+	else if (eOpacity == MO_Unknown)
+	{
+		*pbTransparent = (CookedMaterialColour(pcMaterial) >> 24) != 0xFF;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A face's material slot, -1 for none, and whether it's transparent or
+// additive: its material's (CookedMaterialBlend), and transparent if its
+// first corner's colour is, unless it's additive.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetCookedFaceKind(CMesh* pcMesh, CArrayMaterial* papMaterials, int iFace, SCookedFaceKind* psKind)
+{
+	int	iColour;
 
 	psKind->iSlot = -1;
 	psKind->bTransparent = false;
@@ -395,22 +428,12 @@ static void GetCookedFaceKind(CMesh* pcMesh, int iFace, SCookedFaceKind* psKind)
 	if (pcMesh->mcMaterials.InUse())
 	{
 		psKind->iSlot = pcMesh->mcMaterials.mcFaces.GetValue((size)iFace);
-		if ((psKind->iSlot >= 0) && ((size)psKind->iSlot < pcMesh->mcMaterials.mapMaterials.NumElements()))
+		if ((psKind->iSlot >= 0) && ((size)psKind->iSlot < papMaterials->NumElements()))
 		{
-			pcMaterial = pcMesh->mcMaterials.mapMaterials.GetPlain((size)psKind->iSlot);
-			eOpacity = (pcMaterial != NULL) ? pcMaterial->msProperties.meOpacity : MO_Unknown;
-			if (eOpacity == MO_Additive)
+			CookedMaterialBlend(papMaterials->GetPlain((size)psKind->iSlot), &psKind->bTransparent, &psKind->bAdditive);
+			if (psKind->bAdditive)
 			{
-				psKind->bAdditive = true;
 				return;
-			}
-			else if ((eOpacity == MO_Translucent) || (eOpacity == MO_Transparent))
-			{
-				psKind->bTransparent = true;
-			}
-			else if (eOpacity == MO_Unknown)
-			{
-				psKind->bTransparent = (pcMaterial != NULL) && ((CookedMaterialColour(pcMaterial) >> 24) != 0xFF);
 			}
 		}
 		else
@@ -534,7 +557,7 @@ static void AddCookedVertex(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedCorner*
 // so submeshes are in the order their first faces are.
 //
 //////////////////////////////////////////////////////////////////////////
-static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceKind* psKind, bool bTangents)
+static size FindCookedSubmesh(CCookedMesh* pcCooked, CArrayMaterial* papMaterials, SCookedFaceKind* psKind, bool bTangents)
 {
 	SCookedSubmesh*	psSubmesh;
 	CMaterial*		pcMaterial;
@@ -548,7 +571,7 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceK
 			return i;
 		}
 	}
-	pcMaterial = (psKind->iSlot >= 0) ? pcMesh->mcMaterials.mapMaterials.GetPlain((size)psKind->iSlot) : NULL;
+	pcMaterial = (psKind->iSlot >= 0) ? papMaterials->GetPlain((size)psKind->iSlot) : NULL;
 	psSubmesh = pcCooked->masSubmeshes.Add();
 	psSubmesh->iSlot = psKind->iSlot;
 	psSubmesh->uiColour = CookedMaterialColour(pcMaterial);
@@ -558,7 +581,7 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceK
 	psSubmesh->bAdditive = psKind->bAdditive;
 	psSubmesh->bUnlit = (pcMaterial != NULL) && pcMaterial->msProperties.mbUnlit;
 	psSubmesh->bTangentBump = bTangents && CookedTangentBump(pcMaterial);
-	pcCooked->mapMaterials.Add((psKind->iSlot >= 0) ? pcMesh->mcMaterials.mapMaterials.Get((size)psKind->iSlot) : Ptr<CMaterial>());
+	pcCooked->mapMaterials.Add((psKind->iSlot >= 0) ? papMaterials->Get((size)psKind->iSlot) : Ptr<CMaterial>());
 	return pcCooked->masSubmeshes.NumElements() - 1;
 }
 
@@ -571,7 +594,7 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceK
 // them), the faces a vertex is on all have their UVs the same way round.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCookedMesh::CookVertices(CMesh* pcMesh, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes, CWorkProgress* pcProgress)
+void CCookedMesh::CookVertices(CMesh* pcMesh, CArrayMaterial* papMaterials, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes, CWorkProgress* pcProgress)
 {
 	SCookedCorner					asCorners[3];
 	SCookedCorner*					psCorner;
@@ -589,7 +612,7 @@ void CCookedMesh::CookVertices(CMesh* pcMesh, bool bTangents, CArrayCookedInt* p
 
 	bUVs = pcMesh->mcUVs.InUse() && (pcMesh->mcUVs.mcLayers.NumElements() > 0);
 	bSkinned = pcMesh->mcSkin.InUse() && (pcMesh->mcSkin.mcSkinVerts.NumElements() >= (size)pcMesh->NumCorners());
-	bTangents = bTangents && bUVs && CookedMeshTangentBump(pcMesh);
+	bTangents = bTangents && bUVs && CookedMeshTangentBump(pcMesh, papMaterials);
 	if (bSkinned)
 	{
 		muiNumMatrices = (uint32)pcMesh->mcSkin.mcInverseSkinMatricies.NumElements();
@@ -606,11 +629,11 @@ void CCookedMesh::CookVertices(CMesh* pcMesh, bool bTangents, CArrayCookedInt* p
 		{
 			pcProgress->Step((size)i, (size)pcMesh->NumFaces());
 		}
-		GetCookedFaceKind(pcMesh, i, &sKind);
-		paiFaceSubmeshes->Add((int32)FindCookedSubmesh(this, pcMesh, &sKind, bTangents));
+		GetCookedFaceKind(pcMesh, papMaterials, i, &sKind);
+		paiFaceSubmeshes->Add((int32)FindCookedSubmesh(this, papMaterials, &sKind, bTangents));
 		for (k = 0; k < 3; k++)
 		{
-			GetCookedCorner(pcMesh, i, k, bUVs, &asCorners[k]);
+			GetCookedCorner(pcMesh, papMaterials, i, k, bUVs, &asCorners[k]);
 		}
 		if (bTangents)
 		{
@@ -790,14 +813,30 @@ void CCookedMesh::CookBounds(void)
 // Replaces what it had.  With bTangents false it makes no tangents, as if
 // no material had a bump image in tangent space.  pcProgress, if not NULL,
 // is told how far it has got: making the vertices is nearly all of it.
+// papOwn, if not NULL, replaces the mesh's materials, slot for slot, as an
+// instance's do (CInstanceMesh::mapMaterials): NULL keeps the mesh's.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCookedMesh::Cook(CMesh* pcMesh, bool bTangents, CWorkProgress* pcProgress)
+void CCookedMesh::Cook(CMesh* pcMesh, bool bTangents, CWorkProgress* pcProgress, CArrayMaterial* papOwn)
 {
+	CArrayMaterial	apReplaced;
+	CArrayMaterial*	papMaterials;
 	CArrayCookedInt	aiFaceVertices;
 	CArrayCookedInt	aiFaceSubmeshes;
 	CWorkProgress	cVertices;
 	CWorkProgress	cRest;
+	size			i;
+
+	papMaterials = &pcMesh->mcMaterials.mapMaterials;
+	apReplaced.Init();
+	if (papOwn != NULL)
+	{
+		for (i = 0; i < papMaterials->NumElements(); i++)
+		{
+			apReplaced.Add(((i < papOwn->NumElements()) && papOwn->Get(i).IsNotNull()) ? papOwn->Get(i) : papMaterials->Get(i));
+		}
+		papMaterials = &apReplaced;
+	}
 
 	masPositions.ReInit();
 	masNormals.ReInit();
@@ -810,12 +849,13 @@ void CCookedMesh::Cook(CMesh* pcMesh, bool bTangents, CWorkProgress* pcProgress)
 	mauiIndices.ReInit();
 	masSubmeshes.ReInit();
 	mapMaterials.RemoveAll();
+	mapMade.RemoveAll();
 	muiNumMatrices = 0;
 
 	aiFaceVertices.Init();
 	aiFaceSubmeshes.Init();
 	cVertices.Init(pcProgress, 0, COOKED_MESH_VERTICES);
-	CookVertices(pcMesh, bTangents, &aiFaceVertices, &aiFaceSubmeshes, &cVertices);
+	CookVertices(pcMesh, papMaterials, bTangents, &aiFaceVertices, &aiFaceSubmeshes, &cVertices);
 	cRest.Init(pcProgress, COOKED_MESH_VERTICES, WORK_PROGRESS_WHOLE);
 	CookIndices(&aiFaceVertices, &aiFaceSubmeshes);
 	CookTangents();
@@ -823,6 +863,98 @@ void CCookedMesh::Cook(CMesh* pcMesh, bool bTangents, CWorkProgress* pcProgress)
 	cRest.Step(1, 1);
 	aiFaceSubmeshes.Kill();
 	aiFaceVertices.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a mesh cooked with pcMade in a slot is cooked with pcOwn in it
+// by changing its submesh alone: they blend alike, neither or both have a
+// tangent space bump, and with UVs their images read one layer.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool CookedAlike(CMaterial* pcMade, CMaterial* pcOwn, bool bUVs)
+{
+	bool	bMadeTransparent;
+	bool	bMadeAdditive;
+	bool	bOwnTransparent;
+	bool	bOwnAdditive;
+	int32	iMadeLayer;
+	int32	iOwnLayer;
+
+	CookedMaterialBlend(pcMade, &bMadeTransparent, &bMadeAdditive);
+	CookedMaterialBlend(pcOwn, &bOwnTransparent, &bOwnAdditive);
+	iMadeLayer = (pcMade != NULL) ? (int32)pcMade->GetImage(MI_Diffuse)->meUVSource : 0;
+	iOwnLayer = (pcOwn != NULL) ? (int32)pcOwn->GetImage(MI_Diffuse)->meUVSource : 0;
+	return (bMadeTransparent == bOwnTransparent) && (bMadeAdditive == bOwnAdditive) &&
+		(CookedTangentBump(pcMade) == CookedTangentBump(pcOwn)) && (!bUVs || (iMadeLayer == iOwnLayer));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its submeshes have papOwn's materials in place of those it was cooked
+// with, slot for slot, as if it had been cooked with them; NULL, or an
+// empty list, is those it was cooked with again.  False, with nothing
+// changed, if its vertices or submeshes would be others (CookedAlike), or
+// it's in a virtual texture: it must be cooked for them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCookedMesh::Dress(CArrayMaterial* papOwn)
+{
+	CArrayMaterial	apWorn;
+	Ptr<CMaterial>	pMade;
+	Ptr<CMaterial>	pWorn;
+	SCookedSubmesh*	psSubmesh;
+	size			i;
+
+	if ((papOwn != NULL) && (papOwn->NumElements() == 0))
+	{
+		papOwn = NULL;
+	}
+	if ((papOwn == NULL) && (mapMade.NumElements() == 0))
+	{
+		return true;  //It has never worn any others.
+	}
+	if (mbVirtual)
+	{
+		return false;
+	}
+	if (mapMade.NumElements() == 0)
+	{
+		for (i = 0; i < mapMaterials.NumElements(); i++)
+		{
+			mapMade.Add(mapMaterials.Get(i));
+		}
+	}
+
+	apWorn.Init();
+	for (i = 0; i < masSubmeshes.NumElements(); i++)
+	{
+		psSubmesh = masSubmeshes.Get(i);
+		pMade = mapMade.Get(i);
+		pWorn = pMade;
+		if ((papOwn != NULL) && (psSubmesh->iSlot >= 0) && ((size)psSubmesh->iSlot < papOwn->NumElements()) && papOwn->Get((size)psSubmesh->iSlot).IsNotNull())
+		{
+			pWorn = papOwn->Get((size)psSubmesh->iSlot);
+		}
+		if (!CookedAlike(&pMade, &pWorn, HasUVs()))
+		{
+			return false;
+		}
+		apWorn.Add(pWorn);
+	}
+
+	mapMaterials.RemoveAll();
+	for (i = 0; i < masSubmeshes.NumElements(); i++)
+	{
+		psSubmesh = masSubmeshes.Get(i);
+		pWorn = apWorn.Get(i);
+		psSubmesh->uiColour = CookedMaterialColour(&pWorn);
+		psSubmesh->bUnlit = pWorn.IsNotNull() && pWorn->msProperties.mbUnlit;
+		mapMaterials.Add(pWorn);
+	}
+	return true;
 }
 
 

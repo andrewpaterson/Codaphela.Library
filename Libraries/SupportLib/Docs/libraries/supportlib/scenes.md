@@ -310,6 +310,17 @@ baker and the emulator's board model loaders do this.  Until the new mesh comes,
 one drawn stand for an editor changed since, so that the change isn't made on the thread that draws as well:
 Sculpt's page keeps its mesh so when its modifier stack panel changes the stack.
 
+An instance may have materials of its own in place of its mesh's ([`CInstanceMesh`]'s mapMaterials, slot for slot).
+Both renderers draw them: the instances of one editor with the same list share a render mesh made for that list, and
+[`CRenderScene::GetInstanceMesh`] is the one a frame draws an instance with.  A list that names only the mesh's own
+materials, as a file writes for every instance, needs no other render mesh.
+
+One cooked mesh serves several lists where it can.  [`CCookedMesh::Dress`] puts another material on its submeshes if
+its vertices would be the same, as they are for another colour; one that blends otherwise, reads another UV layer or
+brings a tangent space bump is cooked again from the output.  A material is told from another by its object, so
+changing one in place isn't seen.  In a scene with a virtual texture such an instance is drawn with its materials'
+own images.
+
 Lifetimes: a render mesh holds a Nes pointer to its [`CRenderer`], so every mesh is freed before the renderer and the
 pointer is still valid in the mesh's Free (only a cycle made entirely of Nes pointers can't be ordered; see
 [`TestStandardLib/TestStandardLib/TestObjectFreeOrdering.cpp`]).  The factory ([`CRenderFactory`]) isn't an object in

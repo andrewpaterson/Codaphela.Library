@@ -257,7 +257,7 @@ void CVulkanFrame::ExtractInstances(void)
 			{
 				continue;
 			}
-			pRenderMesh = mpRenderScene->GetMesh(pInstanceMesh->mpEditor);
+			pRenderMesh = mpRenderScene->GetInstanceMesh(&pInstanceMesh);
 			if (pRenderMesh.IsNull() || !pRenderMesh->IsDrawable())
 			{
 				continue;

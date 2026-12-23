@@ -639,7 +639,7 @@ void CRasterFrame::ExtractInstances(int32 iScale)
 			{
 				continue;
 			}
-			pRenderMesh = mpRenderScene->GetMesh(pInstanceMesh->mpEditor);
+			pRenderMesh = mpRenderScene->GetInstanceMesh(&pInstanceMesh);
 			if (pRenderMesh.IsNull())
 			{
 				continue;

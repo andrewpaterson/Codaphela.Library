@@ -1768,6 +1768,66 @@ void TestVulkanFrameTexturesFreed(CVulkanRenderFactory* pcFactory)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two instances of one box, the second with a material of its own, are
+// drawn as two boxes of those materials are, pixel for pixel, by both
+// renderers: another colour, then one half transparent.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameOwnMaterials(CVulkanRenderFactory* pcFactory)
+{
+	Ptr<CScene>			pShared;
+	Ptr<CScene>			pApart;
+	Ptr<CCamera>		pCamera;
+	Ptr<CMeshEditor>	pBox;
+	Ptr<CMeshEditor>	pOther;
+	Ptr<CInstanceMesh>	pInstanceMesh;
+	uint32*				apuiPixels[4];
+	SFloat4x4			sWorld;
+	size				uiSize;
+	int					i;
+	int					j;
+
+	uiSize = TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32);
+	for (i = 0; i < 4; i++)
+	{
+		apuiPixels[i] = (uint32*)malloc(uiSize);
+	}
+	pCamera = TestVulkanScene()->mapCameras.Get(0);
+	for (i = 0; i < 2; i++)
+	{
+		pBox = TestVulkanBox(1.5f, 1.0f, 0.9f, 0.2f, 0.2f);
+		pOther = TestVulkanBox(1.5f, (i == 0) ? 1.0f : 0.5f, 0.2f, 0.4f, 0.9f);
+		pShared = OPMalloc<CScene>();
+		pApart = OPMalloc<CScene>();
+		for (j = 0; j < 2; j++)
+		{
+			Float4x4RotationY(&sWorld, 0.5f);
+			sWorld.pos.Init((j == 0) ? -0.6f : 0.6f, 0.0f, (float32)j, 1.0f);
+			AddTestVulkanInstance(pShared, pBox, &sWorld);
+			AddTestVulkanInstance(pApart, (j == 0) ? pBox : pOther, &sWorld);
+		}
+		pInstanceMesh = pShared->mapInstances.Get(1)->mapMeshes.Get(0);
+		pInstanceMesh->mapMaterials.Add(pOther->mpMesh->mcMaterials.mapMaterials.Get(0));
+		TestVulkanDrawBoth(pShared, pCamera, pcFactory, 2, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, apuiPixels[0], apuiPixels[1]);
+		TestVulkanDrawBoth(pApart, pCamera, pcFactory, 2, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, apuiPixels[2], apuiPixels[3]);
+		AssertMemory(apuiPixels[2], apuiPixels[0], uiSize);
+		AssertMemory(apuiPixels[3], apuiPixels[1], uiSize);
+
+		//And not as two of the first's.
+		pInstanceMesh->mapMaterials.RemoveAll();
+		TestVulkanDrawBoth(pShared, pCamera, pcFactory, 2, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, apuiPixels[0], apuiPixels[1]);
+		AssertFalse(memcmp(apuiPixels[2], apuiPixels[0], uiSize) == 0);
+		AssertFalse(memcmp(apuiPixels[3], apuiPixels[1], uiSize) == 0);
+	}
+	for (i = 0; i < 4; i++)
+	{
+		free(apuiPixels[i]);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // With no camera there's nothing to draw.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1844,6 +1904,8 @@ void TestVulkanFrame(void)
 		TestVulkanFrameHidden(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameParticlesKept(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameOwnMaterials(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameNoCamera(&cFactory);
 	}

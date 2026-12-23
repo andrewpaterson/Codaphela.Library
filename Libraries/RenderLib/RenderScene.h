@@ -30,7 +30,9 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "RenderFactory.h"
 
 
-//The render mesh made for one editor's output, and what the editor's counters were when it was made.
+//The render mesh made for one editor's output, and what the editor's counters were when it was made.  mapOwn is empty for the
+//mesh with its editor's materials.  One in its mapLooks is the same output with the materials some of the editor's instances
+//have of their own (CInstanceMesh::mapMaterials), which are its mapOwn.
 class CRenderSceneMesh : public CObject
 {
 CONSTRUCTABLE(CRenderSceneMesh);
@@ -41,11 +43,14 @@ public:
 	size				muiStructureChanges;
 	size				muiShapeChanges;
 	size				muiModifierChanges;
-	bool				mbUsed;  //By an instance, in this update.
+	bool				mbUsed;  //By an instance, in this update: an editor's own mesh's record, by one with any materials,
+	bool				mbDrawn;  //and this says whether by one with the editor's.
 	Ptr<CCookedMesh>	mpCooked;  //The editor's output cooked elsewhere (CRenderScene::SetCooked), until a render mesh is made of it.
 	size				muiCookedStructure;  //What the editor's counters were when it was given.
 	size				muiCookedShape;
 	size				muiCookedModifiers;
+	CArrayMaterial		mapOwn;
+	CArray<CRenderSceneMesh>	mapLooks;  //One for each other list of materials its instances have.
 
 	void	Init(Ptr<CMeshEditor> pEditor);
 	void	Class(void) override;
@@ -54,7 +59,9 @@ public:
 	bool				IsOutOfDate(void);
 	void				Made(Ptr<CRenderMesh> pMesh);
 	void				SetCooked(Ptr<CCookedMesh> pCooked);
-	Ptr<CCookedMesh>	TakeCooked(void);  //NULL if none was given, or the editor has changed since it was.
+	Ptr<CCookedMesh>	GetCooked(void);  //NULL if none was given, or the editor has changed since it was.
+	Ptr<CRenderSceneMesh>	FindLook(CArrayMaterial* papOwn);
+	Ptr<CRenderSceneMesh>	FindOrAddLook(CArrayMaterial* papOwn);
 };
 
 
@@ -71,6 +78,12 @@ public:
 //what's given for another is let go then, as any mesh the scene doesn't use is.  Whoever will give an editor's next
 //mesh so can say the one it has stands for the editor as it is meanwhile, changed though it is (KeepMesh), so that
 //it isn't made here as well: HCP65-Sculpt's page, whose baker thread makes its meshes.
+//
+//An instance's own materials, where they aren't the mesh's, are drawn: such instances have another render mesh of the
+//editor's output, one for each different list of materials (GetInstanceMesh).  It's made of the same cooked mesh when that can be
+//dressed in them (CCookedMesh::Dress), as another colour can, given elsewhere or not, and otherwise of the output cooked
+//again.  A material is told from another by its object, so one changed in place isn't seen: give the instance another.  In
+//a scene with a virtual texture these are drawn with their materials' own images, not from it.
 //
 //The factory isn't an object in the graph, so the app keeps it for as long as this.
 //Each editor's CRenderSceneMesh, by the editor: the mesh holds the editor, so its address isn't reused while it's a key.
@@ -101,12 +114,17 @@ public:
 	CRenderFactory*		GetFactory(void) const;
 
 	Ptr<CRenderMesh>	GetMesh(Ptr<CMeshEditor> pEditor);  //NULL if the scene's instances didn't use it at the last update.
-	size				NumMeshes(void);
+	Ptr<CRenderMesh>	GetInstanceMesh(CInstanceMesh* pcInstanceMesh);  //What an instance's mesh is drawn with: the editor's, or that of its own materials.
+	size				NumMeshes(void);  //Editors': NumLooks more have instances' own materials.
+	size				NumLooks(void);
 	Ptr<CScene>			GetScene(void) const;
 	Ptr<CRenderer>		GetRenderer(void) const;
 
 protected:
-	void					UpdateEditor(Ptr<CMeshEditor> pEditor);
+	static bool				HasOwnMaterials(CInstanceMesh* pcInstanceMesh);
+	void					Use(CInstanceMesh* pcInstanceMesh);
+	void					UpdateMesh(Ptr<CRenderSceneMesh> pSceneMesh);
+	void					Make(Ptr<CRenderSceneMesh> pSceneMesh, Ptr<CRenderSceneMesh> pLook);
 	void					UseVirtualTexture(CMeshEditor* pcEditor, CMesh* pcOutput, CCookedMesh* pcCooked);
 	Ptr<CRenderSceneMesh>	FindMesh(Ptr<CMeshEditor> pEditor);
 	Ptr<CRenderSceneMesh>	FindOrAddMesh(Ptr<CMeshEditor> pEditor);

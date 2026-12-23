@@ -36,10 +36,13 @@ void CRenderSceneMesh::Init(Ptr<CMeshEditor> pEditor)
 	muiShapeChanges = 0;
 	muiModifierChanges = 0;
 	mbUsed = false;
+	mbDrawn = false;
 	mpCooked = NULL;
 	muiCookedStructure = 0;
 	muiCookedShape = 0;
 	muiCookedModifiers = 0;
+	mapOwn.Init();
+	mapLooks.Init();
 
 	PostInit();
 }
@@ -58,10 +61,13 @@ void CRenderSceneMesh::Class(void)
 	U_Size(muiShapeChanges);
 	U_Size(muiModifierChanges);
 	U_Bool(mbUsed);
+	U_Bool(mbDrawn);
 	M_Pointer(mpCooked);
 	U_Size(muiCookedStructure);
 	U_Size(muiCookedShape);
 	U_Size(muiCookedModifiers);
+	M_Embedded(mapOwn);
+	M_Embedded(mapLooks);
 }
 
 
@@ -97,7 +103,6 @@ void CRenderSceneMesh::Made(Ptr<CRenderMesh> pMesh)
 	muiStructureChanges = mpEditor->NumStructureChanges();
 	muiShapeChanges = mpEditor->NumShapeChanges();
 	muiModifierChanges = mpEditor->NumModifierChanges();
-	mpCooked = NULL;
 }
 
 
@@ -119,16 +124,66 @@ void CRenderSceneMesh::SetCooked(Ptr<CCookedMesh> pCooked)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CCookedMesh> CRenderSceneMesh::TakeCooked(void)
+Ptr<CCookedMesh> CRenderSceneMesh::GetCooked(void)
 {
-	Ptr<CCookedMesh>	pCooked;
-
 	if ((muiCookedStructure == mpEditor->NumStructureChanges()) && (muiCookedShape == mpEditor->NumShapeChanges()) && (muiCookedModifiers == mpEditor->NumModifierChanges()))
 	{
-		pCooked = mpCooked;
+		return mpCooked;
 	}
-	mpCooked = NULL;
-	return pCooked;
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The render mesh made with papOwn, an instance's materials, or NULL.
+// Instances of one look each have a list of the same materials.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CRenderSceneMesh> CRenderSceneMesh::FindLook(CArrayMaterial* papOwn)
+{
+	CRenderSceneMesh*	pcLook;
+	size				i;
+	size				j;
+
+	for (i = 0; i < mapLooks.NumElements(); i++)
+	{
+		pcLook = mapLooks.GetPlain(i);
+		if (pcLook->mapOwn.NumElements() == papOwn->NumElements())
+		{
+			for (j = 0; (j < papOwn->NumElements()) && (pcLook->mapOwn.GetPlain(j) == papOwn->GetPlain(j)); j++)
+			{
+			}
+			if (j == papOwn->NumElements())
+			{
+				return mapLooks.Get(i);
+			}
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CRenderSceneMesh> CRenderSceneMesh::FindOrAddLook(CArrayMaterial* papOwn)
+{
+	Ptr<CRenderSceneMesh>	pLook;
+	size					i;
+
+	pLook = FindLook(papOwn);
+	if (pLook.IsNull())
+	{
+		pLook = OTMalloc<CRenderSceneMesh>(mpEditor);
+		for (i = 0; i < papOwn->NumElements(); i++)
+		{
+			pLook->mapOwn.Add(papOwn->Get(i));
+		}
+		mapLooks.Add(pLook);
+	}
+	return pLook;
 }
 
 
@@ -181,13 +236,20 @@ void CRenderScene::Free(void)
 //////////////////////////////////////////////////////////////////////////
 void CRenderScene::Update(void)
 {
-	Ptr<CInstance>	pInstance;
-	size			i;
-	size			j;
+	Ptr<CInstance>			pInstance;
+	Ptr<CRenderSceneMesh>	pSceneMesh;
+	size					i;
+	size					j;
 
 	for (i = 0; i < mapMeshes.NumElements(); i++)
 	{
-		mapMeshes.Get(i)->mbUsed = false;
+		pSceneMesh = mapMeshes.Get(i);
+		pSceneMesh->mbUsed = false;
+		pSceneMesh->mbDrawn = false;
+		for (j = 0; j < pSceneMesh->mapLooks.NumElements(); j++)
+		{
+			pSceneMesh->mapLooks.Get(j)->mbUsed = false;
+		}
 	}
 
 	for (i = 0; i < mpScene->mapInstances.NumElements(); i++)
@@ -195,11 +257,76 @@ void CRenderScene::Update(void)
 		pInstance = mpScene->mapInstances.Get(i);
 		for (j = 0; j < pInstance->mapMeshes.NumElements(); j++)
 		{
-			UpdateEditor(pInstance->mapMeshes.Get(j)->mpEditor);
+			Use(&pInstance->mapMeshes.Get(j));
 		}
 	}
 
 	RemoveUnused();
+	for (i = 0; i < mapMeshes.NumElements(); i++)
+	{
+		UpdateMesh(mapMeshes.Get(i));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an instance's mesh has a material that isn't its mesh's in the
+// same slot.  A file writes an instance's whole list, so most have one
+// that is their mesh's all through.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRenderScene::HasOwnMaterials(CInstanceMesh* pcInstanceMesh)
+{
+	CArrayMaterial*	papMesh;
+	CMaterial*		pcOwn;
+	size			i;
+
+	if (pcInstanceMesh->mapMaterials.NumElements() == 0)
+	{
+		return false;
+	}
+	if (pcInstanceMesh->mpEditor->mpMesh.IsNull())
+	{
+		return false;
+	}
+	papMesh = &pcInstanceMesh->mpEditor->mpMesh->mcMaterials.mapMaterials;
+	for (i = 0; i < pcInstanceMesh->mapMaterials.NumElements(); i++)
+	{
+		pcOwn = pcInstanceMesh->mapMaterials.GetPlain(i);
+		if ((pcOwn != NULL) && ((i >= papMesh->NumElements()) || (papMesh->GetPlain(i) != pcOwn)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The render mesh an instance's mesh is drawn with is one to keep, made
+// after if there isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRenderScene::Use(CInstanceMesh* pcInstanceMesh)
+{
+	Ptr<CRenderSceneMesh>	pSceneMesh;
+
+	if (pcInstanceMesh->mpEditor.IsNull())
+	{
+		return;
+	}
+	pSceneMesh = FindOrAddMesh(pcInstanceMesh->mpEditor);
+	pSceneMesh->mbUsed = true;
+	if (HasOwnMaterials(pcInstanceMesh))
+	{
+		pSceneMesh->FindOrAddLook(&pcInstanceMesh->mapMaterials)->mbUsed = true;
+	}
+	else
+	{
+		pSceneMesh->mbDrawn = true;
+	}
 }
 
 
@@ -245,40 +372,85 @@ void CRenderScene::UseVirtualTexture(CMeshEditor* pcEditor, CMesh* pcOutput, CCo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The render meshes of one editor's output its instances are drawn with
+// are made where they're out of date, and those they aren't drawn with
+// let go.  The output, and what it was cooked to, are kept until the last
+// is made, so an editor of many looks applies its modifiers once.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRenderScene::UpdateEditor(Ptr<CMeshEditor> pEditor)
+void CRenderScene::UpdateMesh(Ptr<CRenderSceneMesh> pSceneMesh)
 {
-	Ptr<CRenderSceneMesh>	pSceneMesh;
-	Ptr<CMesh>				pOutput;
-	Ptr<CCookedMesh>		pCooked;
+	Ptr<CRenderSceneMesh>	pLook;
+	size					i;
+	bool					bMade;
 
-	if (pEditor.IsNull())
+	bMade = false;
+	if (!pSceneMesh->mbDrawn)
 	{
-		return;
+		pSceneMesh->mpMesh = NULL;
 	}
-
-	pSceneMesh = FindOrAddMesh(pEditor);
-	if (pSceneMesh->mbUsed)
+	else if (pSceneMesh->IsOutOfDate())
 	{
-		return;
+		Make(pSceneMesh, pSceneMesh);
+		bMade = true;
 	}
-
-	pSceneMesh->mbUsed = true;
-	if (pSceneMesh->IsOutOfDate())
+	for (i = pSceneMesh->mapLooks.NumElements(); i > 0; i--)
 	{
-		pCooked = pSceneMesh->TakeCooked();
-		if (pCooked.IsNull())
+		pLook = pSceneMesh->mapLooks.Get(i - 1);
+		if (!pLook->mbUsed)
 		{
-			pOutput = pEditor->GetOutput();
-			pCooked = OTMalloc<CCookedMesh>();
+			pSceneMesh->mapLooks.RemoveAt(i - 1);
+		}
+		else if (pLook->IsOutOfDate())
+		{
+			Make(pSceneMesh, pLook);
+			bMade = true;
+		}
+	}
+	if (bMade)
+	{
+		pSceneMesh->mpEditor->ClearOutput();
+		pSceneMesh->mpCooked = NULL;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pLook, pSceneMesh itself or one of its looks, has a render mesh made:
+// of the cooked mesh pSceneMesh was given, or made here for another look,
+// dressed for it, or of the output cooked with its materials.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRenderScene::Make(Ptr<CRenderSceneMesh> pSceneMesh, Ptr<CRenderSceneMesh> pLook)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMesh>			pOutput;
+	Ptr<CCookedMesh>	pCooked;
+
+	pEditor = pSceneMesh->mpEditor;
+	pCooked = pSceneMesh->GetCooked();
+	if (pCooked.IsNull() || !pCooked->Dress(&pLook->mapOwn))
+	{
+		pOutput = pEditor->GetOutput();
+		pCooked = OTMalloc<CCookedMesh>();
+		if (pLook == pSceneMesh)
+		{
 			pCooked->Cook(&pOutput);
 			UseVirtualTexture(&pEditor, &pOutput, &pCooked);
-			pOutput = NULL;
+			pSceneMesh->SetCooked(pCooked);
 		}
-		pEditor->ClearOutput();
-		pSceneMesh->Made(mpcFactory->CreateMesh(mpRenderer, &pCooked));
+		else
+		{
+			pCooked->Cook(&pOutput, true, NULL, &pLook->mapOwn);
+		}
 	}
+	if (pSceneMesh->mapLooks.NumElements() == 0)
+	{
+		pOutput = NULL;  //Nothing else is made of it: it goes before the render mesh is made, which is its size again.
+		pEditor->ClearOutput();
+	}
+	pLook->Made(mpcFactory->CreateMesh(mpRenderer, &pCooked));
 }
 
 
@@ -304,13 +476,17 @@ void CRenderScene::SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCooked)
 //////////////////////////////////////////////////////////////////////////
 void CRenderScene::SetMesh(Ptr<CMeshEditor> pEditor, Ptr<CRenderMesh> pMesh)
 {
-	FindOrAddMesh(pEditor)->Made(pMesh);
+	Ptr<CRenderSceneMesh>	pSceneMesh;
+
+	pSceneMesh = FindOrAddMesh(pEditor);
+	pSceneMesh->Made(pMesh);
+	pSceneMesh->mpCooked = NULL;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The editor's render mesh, as it is, stands for the editor as it is now
+// The editor's render mesh, and each look of it, stands for the editor as it is now
 // until it changes again: whoever changed it gives its next mesh made
 // elsewhere (SetCooked or SetMesh).  An editor that has no render mesh
 // yet has one made at the next update, as it would.
@@ -319,11 +495,22 @@ void CRenderScene::SetMesh(Ptr<CMeshEditor> pEditor, Ptr<CRenderMesh> pMesh)
 void CRenderScene::KeepMesh(Ptr<CMeshEditor> pEditor)
 {
 	Ptr<CRenderSceneMesh>	pSceneMesh;
+	Ptr<CRenderSceneMesh>	pLook;
+	size					i;
 
 	pSceneMesh = FindOrAddMesh(pEditor);
+	pSceneMesh->mpCooked = NULL;
 	if (pSceneMesh->mpMesh.IsNotNull())
 	{
 		pSceneMesh->Made(pSceneMesh->mpMesh);
+	}
+	for (i = 0; i < pSceneMesh->mapLooks.NumElements(); i++)
+	{
+		pLook = pSceneMesh->mapLooks.Get(i);
+		if (pLook->mpMesh.IsNotNull())
+		{
+			pLook->Made(pLook->mpMesh);
+		}
 	}
 }
 
@@ -407,9 +594,44 @@ Ptr<CRenderMesh> CRenderScene::GetMesh(Ptr<CMeshEditor> pEditor)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+Ptr<CRenderMesh> CRenderScene::GetInstanceMesh(CInstanceMesh* pcInstanceMesh)
+{
+	Ptr<CRenderSceneMesh>	pSceneMesh;
+
+	pSceneMesh = FindMesh(pcInstanceMesh->mpEditor);
+	if (pSceneMesh.IsNotNull() && HasOwnMaterials(pcInstanceMesh))
+	{
+		pSceneMesh = pSceneMesh->FindLook(&pcInstanceMesh->mapMaterials);
+	}
+	return pSceneMesh.IsNull() ? Ptr<CRenderMesh>() : pSceneMesh->mpMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 size CRenderScene::NumMeshes(void)
 {
 	return mapMeshes.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CRenderScene::NumLooks(void)
+{
+	size	uiLooks;
+	size	i;
+
+	uiLooks = 0;
+	for (i = 0; i < mapMeshes.NumElements(); i++)
+	{
+		uiLooks += mapMeshes.Get(i)->mapLooks.NumElements();
+	}
+	return uiLooks;
 }
 
 

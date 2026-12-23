@@ -96,6 +96,10 @@ typedef CArrayTemplate<SCookedSkinWeight>		CArrayCookedSkinWeight;
 //A triangle is transparent if its first corner's colour is, or its material's diffuse colour is.  A skinned mesh's vertices are
 //where it was bound, each with its position's weights, made to add up to one, most first, and none of nothing.
 //
+//An instance's own materials (CInstanceMesh::mapMaterials) are cooked in place of the mesh's by giving them to Cook.  Those
+//that need no other vertices, as one of another colour doesn't, can be put on a mesh already cooked by Dress, which is a
+//walk of its submeshes: one cooked mesh is dressed for each look its instances have, and a render mesh made of each.
+//
 //It holds its materials, in submesh order, so it's an object.
 class CCookedMesh : public CObject
 {
@@ -114,6 +118,7 @@ public:
 	CArrayCookedUint		mauiIndices;
 	CArrayCookedSubmesh		masSubmeshes;
 	CArrayMaterial			mapMaterials;  //One for each submesh, NULL for none.
+	CArrayMaterial			mapMade;  //Those it was cooked with, once Dress has put others on it; empty until then.
 	SFloat32Vec3			msMin;
 	SFloat32Vec3			msMax;
 	bool					mbVirtual;  //Textured by its scene's virtual texture: its UVs are over the whole of it (CRenderScene).
@@ -122,7 +127,8 @@ public:
 	void	Free(void) override;
 	void	Class(void) override;
 
-	void	Cook(CMesh* pcMesh, bool bTangents = true, CWorkProgress* pcProgress = NULL);
+	void	Cook(CMesh* pcMesh, bool bTangents = true, CWorkProgress* pcProgress = NULL, CArrayMaterial* papOwn = NULL);
+	bool	Dress(CArrayMaterial* papOwn);
 
 	size	NumVertices(void) const;
 	size	NumTriangles(void) const;
@@ -132,7 +138,7 @@ public:
 	bool	HasTangents(void) const;
 
 protected:
-	void	CookVertices(CMesh* pcMesh, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes, CWorkProgress* pcProgress);
+	void	CookVertices(CMesh* pcMesh, CArrayMaterial* papMaterials, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes, CWorkProgress* pcProgress);
 	void	CookIndices(CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes);
 	void	CookTangents(void);
 	void	CookBounds(void);

@@ -270,6 +270,189 @@ void TestRenderSceneMadeElsewhere(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An instance of pEditor whose own material is pOwn, NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CInstanceMesh> TestRenderSceneAddOwn(Ptr<CScene> pScene, Ptr<CMeshEditor> pEditor, Ptr<CMaterial> pOwn)
+{
+	Ptr<CInstanceMesh>	pInstanceMesh;
+
+	TestRenderSceneAddInstance(pScene, pEditor);
+	pInstanceMesh = pScene->mapInstances.Get(pScene->mapInstances.NumElements() - 1)->mapMeshes.Get(0);
+	if (pOwn.IsNotNull())
+	{
+		pInstanceMesh->mapMaterials.Add(pOwn);
+	}
+	return pInstanceMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMaterial> TestRenderSceneMaterial(float32 fAlpha, float32 fRed, float32 fGreen)
+{
+	Ptr<CMaterial>	pMaterial;
+
+	pMaterial = OPMalloc<CMaterial>();
+	pMaterial->msProperties.mcDiffuseColour.Init(fAlpha, fRed, fGreen, 0.0f);
+	return pMaterial;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every face of pEditor's mesh is of pMaterial.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestRenderScenePaint(Ptr<CMeshEditor> pEditor, Ptr<CMaterial> pMaterial)
+{
+	CMesh*	pcMesh;
+	int		i;
+
+	pcMesh = &pEditor->mpMesh;
+	pcMesh->mcMaterials.mapMaterials.Add(pMaterial);
+	pcMesh->mcMaterials.mcFaces.ReInit();
+	for (i = 0; i < pcMesh->NumFaces(); i++)
+	{
+		pcMesh->mcMaterials.mcFaces.Add(0);
+	}
+	pcMesh->mcMaterials.mbInUse = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The opaque and transparent triangles pInstanceMesh is drawn with, and
+// the first's colour.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertRenderSceneDrawn(Ptr<CRenderScene> pRenderScene, Ptr<CInstanceMesh> pInstanceMesh, size uiOpaque, size uiTransparent, uint32 uiColour)
+{
+	Ptr<CRasterRenderMesh>	pMesh;
+	Ptr<CRasterMesh>		pRaster;
+
+	pMesh = pRenderScene->GetInstanceMesh(&pInstanceMesh);
+	AssertTrue(pMesh.IsNotNull());
+	if (pMesh.IsNotNull())
+	{
+		pRaster = pMesh->GetRasterMesh();
+		AssertSize(uiOpaque, pRaster->masOpaque.NumElements());
+		AssertSize(uiTransparent, pRaster->masTransparent.NumElements());
+		AssertInt((int)uiColour, (int)((uiOpaque > 0) ? pRaster->masOpaque.Get(0)->uiColour : pRaster->masTransparent.Get(0)->uiColour));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Instances of one editor with materials of their own have another render
+// mesh for each different list, shared by those alike; one listing its
+// mesh's own materials, or none, has the editor's.  A mesh no instance
+// draws with goes.  One cooked elsewhere is dressed for each it can be,
+// and the output cooked again for one it can't, a transparent one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRenderSceneOwnMaterials(void)
+{
+	CRasterRenderFactory	cFactory;
+	Ptr<CScene>				pScene;
+	Ptr<CRenderScene>		pRenderScene;
+	Ptr<CMeshEditor>		pEditor;
+	Ptr<CMeshEditor>		pOther;
+	Ptr<CMaterial>			pRed;
+	Ptr<CMaterial>			pGreen;
+	Ptr<CMaterial>			pGlass;
+	Ptr<CInstanceMesh>		pPlain;
+	Ptr<CInstanceMesh>		pListed;
+	Ptr<CInstanceMesh>		pFirst;
+	Ptr<CInstanceMesh>		pSecond;
+	Ptr<CInstanceMesh>		pThird;
+	Ptr<CCookedMesh>		pCooked;
+	Ptr<CRenderMesh>		pMesh;
+
+	cFactory.Init(100);
+	pScene = OPMalloc<CScene>();
+	pRed = TestRenderSceneMaterial(1.0f, 1.0f, 0.0f);
+	pGreen = TestRenderSceneMaterial(1.0f, 0.0f, 1.0f);
+	pGlass = TestRenderSceneMaterial(0.5f, 0.0f, 1.0f);
+	pEditor = TestRenderSceneEditor();
+	TestRenderScenePaint(pEditor, pRed);
+
+	pPlain = TestRenderSceneAddOwn(pScene, pEditor, NULL);
+	pListed = TestRenderSceneAddOwn(pScene, pEditor, pRed);
+	pFirst = TestRenderSceneAddOwn(pScene, pEditor, pGreen);
+	pSecond = TestRenderSceneAddOwn(pScene, pEditor, pGreen);
+	pThird = TestRenderSceneAddOwn(pScene, pEditor, pGlass);
+
+	pRenderScene = OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
+	pRenderScene->Update();
+	AssertSize(1, pRenderScene->NumMeshes());
+	AssertSize(2, pRenderScene->NumLooks());
+	AssertRenderSceneDrawn(pRenderScene, pPlain, 1, 0, 0xFFFF0000);
+	AssertRenderSceneDrawn(pRenderScene, pFirst, 1, 0, 0xFF00FF00);
+	AssertRenderSceneDrawn(pRenderScene, pThird, 0, 1, 0x8000FF00);
+	AssertTrue(pRenderScene->GetInstanceMesh(&pListed) == pRenderScene->GetMesh(pEditor));
+	AssertTrue(pRenderScene->GetInstanceMesh(&pPlain) == pRenderScene->GetMesh(pEditor));
+	AssertTrue(pRenderScene->GetInstanceMesh(&pFirst) == pRenderScene->GetInstanceMesh(&pSecond));
+
+	//Nothing changed: nothing made again.
+	pMesh = pRenderScene->GetInstanceMesh(&pFirst);
+	pRenderScene->Update();
+	AssertTrue(pRenderScene->GetInstanceMesh(&pFirst) == pMesh);
+
+	//Kept through a change of the editor's, each look too.
+	pEditor->mcModifiers.Touch();
+	pRenderScene->KeepMesh(pEditor);
+	pRenderScene->Update();
+	AssertTrue(pRenderScene->GetInstanceMesh(&pFirst) == pMesh);
+
+	//Another mesh, of two triangles, cooked elsewhere, is what each look is made of but the glass one's.
+	pOther = TestRenderSceneEditor();
+	pOther->AddCorner(0, 0, 1);
+	pOther->AddFace(0, 1, 3);
+	TestRenderScenePaint(pOther, pRed);
+	pCooked = OTMalloc<CCookedMesh>();
+	pCooked->Cook(&pOther->GetOutput());
+	pEditor->mcModifiers.Touch();
+	pRenderScene->SetCooked(pEditor, pCooked);
+	pRenderScene->Update();
+	AssertRenderSceneDrawn(pRenderScene, pPlain, 2, 0, 0xFFFF0000);
+	AssertRenderSceneDrawn(pRenderScene, pFirst, 2, 0, 0xFF00FF00);
+	AssertRenderSceneDrawn(pRenderScene, pThird, 0, 1, 0x8000FF00);
+
+	//Every instance has materials of its own: the editor's mesh goes, and the look no instance has.
+	pPlain->mapMaterials.Add(pGreen);
+	pListed->mapMaterials.RemoveAll();
+	pListed->mapMaterials.Add(pGreen);
+	pThird->mapMaterials.RemoveAll();
+	pThird->mapMaterials.Add(pGreen);
+	pRenderScene->Update();
+	AssertTrue(pRenderScene->GetMesh(pEditor).IsNull());
+	AssertSize(1, pRenderScene->NumLooks());
+	AssertRenderSceneDrawn(pRenderScene, pThird, 2, 0, 0xFF00FF00);
+
+	//And comes back, of the editor's output now.
+	pPlain->mapMaterials.RemoveAll();
+	pRenderScene->Update();
+	AssertRenderSceneDrawn(pRenderScene, pPlain, 1, 0, 0xFFFF0000);
+
+	pMesh = NULL;
+	pCooked = NULL;
+	pPlain = NULL;
+	pListed = NULL;
+	pFirst = NULL;
+	pSecond = NULL;
+	pThird = NULL;
+	pRenderScene = NULL;
+	pScene = NULL;
+	cFactory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRenderScene(void)
@@ -284,6 +467,7 @@ void TestRenderScene(void)
 	TestRenderSceneReplace();
 	TestRenderSceneUnused();
 	TestRenderSceneMadeElsewhere();
+	TestRenderSceneOwnMaterials();
 
 	ObjectsKill(false);
 	NumberKill();
