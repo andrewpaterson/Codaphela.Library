@@ -117,7 +117,9 @@ each).
 Each text area with a link has plain links ([`CTextArea::SetPlainLinks`]): a press and release without a drag on a
 character calls its link event, as a link in a page is followed, while a drag still selects.  The link's text is a
 link range ([`CTextArea::AddLinkRange`]), so the pointer is a hand over it.  The view finds the run pressed and calls
-its own link event ([`CRichView::GetLinkEvent`]) with the run's target; what a target means is the owner's.  A press
+its own link event ([`CRichView::GetLinkEvent`]) with the run's target; what a target means is the owner's.  The right
+button on a link opens the owner's link menu, if it has given one ([`CRichView::SetLinkMenu`]), whose items ask for the
+link's target ([`CRichView::GetMenuLink`]); beside a link the press goes on to the window's text menu.  A press
 on a collapsible's title opens or closes it, and the view is made again at the next tick ([`CWindow::Post`]), as the
 press came from a text area that making the view again takes away.
 

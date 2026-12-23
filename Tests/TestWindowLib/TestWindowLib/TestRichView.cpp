@@ -290,6 +290,7 @@ void TestRichViewPress(void)
 		Ptr<CWindowInputSource>		pInputSource;
 		CComponentInput				cComponentInput;
 		CTestRichViewListener		cListener;
+		Ptr<CMenuContainer>			pMenu;
 		CTextArea*					pcArea;
 		SRichRun*					psRun;
 		size						uiStart;
@@ -330,6 +331,25 @@ void TestRichViewPress(void)
 		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
 		AssertInt(1, cListener.miPressed);
 		AssertString("page.md#anchor", cListener.mszTarget.Text());
+
+		//The right button on the link opens nothing until the view has a link menu, then that, with the link's target
+		//kept for it, and presses nothing.  Beside the link, on the same text, it doesn't open it.
+		pTestWindow->InputCommand(CIC_ContextMenu, true);
+		AssertString("", pView->GetMenuLink());
+		pMenu = OTMalloc<CMenuContainer>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()));
+		pMenu->AddItem("Open Elsewhere");
+		pView->SetLinkMenu(pMenu);
+		pTestWindow->PointerMoved(pcArea->GetPosition().x + 1, y);
+		pTestWindow->InputCommand(CIC_ContextMenu, true);
+		AssertFalse(pMenu->IsOpen());
+		AssertString("", pView->GetMenuLink());
+		pTestWindow->PointerMoved(x, y);
+		pTestWindow->InputCommand(CIC_ContextMenu, true);
+		AssertTrue(pMenu->IsOpen());
+		AssertString("page.md#anchor", pView->GetMenuLink());
+		AssertInt(1, cListener.miPressed);
+		pMenu->Close();
+		AssertFalse(pMenu->IsOpen());
 
 		//A drag from the paragraph's start selects within it and follows nothing.
 		pTestWindow->PointerMoved(pcArea->GetPosition().x + 1, y);
@@ -382,6 +402,7 @@ void TestRichViewPress(void)
 		pInputSource = NULL;
 		cDevices.Kill();
 		pcArea = NULL;
+		pMenu = NULL;
 		pView = NULL;
 		pFill = NULL;
 		pTestWindow = NULL;

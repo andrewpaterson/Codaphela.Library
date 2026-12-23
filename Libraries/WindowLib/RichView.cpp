@@ -92,6 +92,7 @@ void CRichView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFa
 	masAreas.Init();
 	masPlaces.Init();
 	mcLinkPressed.Init();
+	mszMenuLink.Init();
 	muiBuilds = 0;
 
 	mpBack = MakeFill(msColours.sBackground, -1, -1);
@@ -131,6 +132,8 @@ void CRichView::Class(void)
 	U_Unknown(CArrayRichViewAreas, masAreas);
 	U_Unknown(CArrayRichViewPlaces, masPlaces);
 	U_Unknown(CRichViewLinkEvent, mcLinkPressed);
+	M_Pointer(mpLinkMenu);
+	U_String(mszMenuLink);
 	U_Size(muiBuilds);
 }
 
@@ -146,6 +149,7 @@ void CRichView::Free(void)
 	{
 		mpWindow->CancelPosted(this);
 	}
+	mszMenuLink.Kill();
 	mcLinkPressed.Kill();
 	masPlaces.Kill();
 	masAreas.Kill();
@@ -485,6 +489,7 @@ Ptr<CTextArea> CRichView::MakeText(CRichBlock* pcBlock, STextStyle* psStyle, boo
 		pArea->SetLinkEvent(true);
 		pArea->SetPlainLinks(true);
 		pArea->GetLinkEvent()->Add(this, &CRichView::LinkPressed);
+		pArea->AddInputAction(CIC_ContextMenu, this, &CRichView::LinkMenuAction);
 	}
 
 	psArea = masAreas.Add();
@@ -979,40 +984,123 @@ void CRichView::LinkPressed(CTextArea* pcArea, size uiPosition)
 //////////////////////////////////////////////////////////////////////////
 void CRichView::PressLink(CTextArea* pcArea, size uiPosition)
 {
-	size			i;
-	size			j;
 	SRichViewArea*	psArea;
-	SRichRun*		psRun;
 	const char*		szTarget;
+
+	psArea = FindArea(pcArea);
+	if (psArea == NULL)
+	{
+		return;
+	}
+	if (psArea->bToggle)
+	{
+		psArea->pcBlock->bOpen = !psArea->pcBlock->bOpen;
+		mpWindow->Post(this, &CRichView::RebuildPosted);
+		return;
+	}
+	szTarget = FindLinkAt(psArea, uiPosition);
+	if (szTarget != NULL)
+	{
+		mcLinkPressed.Call(this, szTarget);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The view's text area that is pcArea, NULL if none is.
+//
+//////////////////////////////////////////////////////////////////////////
+SRichViewArea* CRichView::FindArea(CComponent* pcArea)
+{
+	size	i;
 
 	for (i = 0; i < masAreas.NumElements(); i++)
 	{
-		psArea = masAreas.Get(i);
-		if (psArea->pcArea != pcArea)
+		if (masAreas.Get(i)->pcArea == pcArea)
 		{
-			continue;
+			return masAreas.Get(i);
 		}
-		if (psArea->bToggle)
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The target of the link the character at uiPosition of an area's text is
+// in, NULL if it is in none.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CRichView::FindLinkAt(SRichViewArea* psArea, size uiPosition)
+{
+	SRichRun*	psRun;
+	size		i;
+
+	for (i = 0; i < psArea->pcBlock->NumRuns(); i++)
+	{
+		psRun = psArea->pcBlock->GetRun(i);
+		if ((psRun->iLink >= 0) && (uiPosition >= psRun->uiStart) && (uiPosition < psRun->uiStart + psRun->uiLength))
 		{
-			psArea->pcBlock->bOpen = !psArea->pcBlock->bOpen;
-			mpWindow->Post(this, &CRichView::RebuildPosted);
-			return;
+			return mpcDocument->GetLink(psRun->iLink);
 		}
-		for (j = 0; j < psArea->pcBlock->NumRuns(); j++)
-		{
-			psRun = psArea->pcBlock->GetRun(j);
-			if ((psRun->iLink >= 0) && (uiPosition >= psRun->uiStart) && (uiPosition < psRun->uiStart + psRun->uiLength))
-			{
-				szTarget = mpcDocument->GetLink(psRun->iLink);
-				if (szTarget != NULL)
-				{
-					mcLinkPressed.Call(this, szTarget);
-				}
-				return;
-			}
-		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The menu the right button opens on a link, NULL for none.  It is the
+// background's context menu, which the page covers, so only
+// LinkMenuAction opens it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichView::SetLinkMenu(Ptr<CMenuContainer> pMenu)
+{
+	mpLinkMenu = pMenu;
+	mpBack->SetContextMenu(pMenu);
+}
+
+
+Ptr<CMenuContainer> CRichView::GetLinkMenu(void) const { return mpLinkMenu; }
+const char* CRichView::GetMenuLink(void) { return mszMenuLink.Text(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The right button on a text area with links: on one of them the link menu
+// opens at the pointer.  Elsewhere the press goes on to the area's parents,
+// and so to the window's text menu.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRichView::LinkMenuAction(SComponentInputEvent* psEvent)
+{
+	Ptr<CComponent>	pUnder;
+	SRichViewArea*	psArea;
+	const char*		szTarget;
+	size			uiPosition;
+	SInt32Vec2		sPosition;
+
+	szTarget = NULL;
+	psArea = NULL;
+	pUnder = mpWindow->GetFocus()->GetMouseOverComponent();
+	if (mpLinkMenu.IsNotNull() && pUnder.IsNotNull())
+	{
+		psArea = FindArea(&pUnder);
+	}
+	if ((psArea != NULL) && !psArea->bToggle && psArea->pcArea->FindCharacterAt(psEvent->x, psEvent->y, &uiPosition))
+	{
+		szTarget = FindLinkAt(psArea, uiPosition);
+	}
+	if (szTarget == NULL)
+	{
+		psEvent->bPass = true;
 		return;
 	}
+	mszMenuLink.Set(szTarget);
+	sPosition = psArea->pcArea->GetPosition();
+	mpBack->OpenContextMenu(SInt32Vec2(sPosition.x + psEvent->x, sPosition.y + psEvent->y));
 }
 
 

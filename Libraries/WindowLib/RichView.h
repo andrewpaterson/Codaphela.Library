@@ -27,6 +27,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TextArea.h"
 #include "Canvas.h"
 #include "WindowTheme.h"
+#include "MenuContainer.h"
 #include "ComponentEvent.h"
 #include "SupportLib/DiagramFonts.h"
 #include "RichDocument.h"
@@ -92,11 +93,12 @@ typedef CArrayTemplate<SRichViewPlace>	CArrayRichViewPlaces;
 //A paragraph, a heading, a table's cell and a list item's text are each a read only, word wrapped text area in the
 //view's family, its runs as spans: bold, italic, superscript, a code run in the code family on the code background,
 //a link in the link colour with the pointer a hand over it.  A press on a link (a press and release without a drag)
-//calls the link event with the link's target.  Text can be selected within a block and copied.  A code block is in
-//the code family, not wrapped, scrolling sideways, in the colours its block gives.  A list's items are beside their
-//bullets or numbers; a table is a grid whose columns are as wide as their text is long, shrunk to the width; a quote
-//is beside a bar; a box (an admonition) has a bar, a background and a title; a collapsible's title opens and closes
-//it; an image is its picture; a rule is a line.
+//calls the link event with the link's target.  The right button on a link opens the link menu, if it has been given one
+//(SetLinkMenu); GetMenuLink is the link's target, for the menu's opening event and its items.  Text can be selected
+//within a block and copied.  A code block is in the code family, not wrapped, scrolling sideways, in the colours its
+//block gives.  A list's items are beside their bullets or numbers; a table is a grid whose columns are as wide as their
+//text is long, shrunk to the width; a quote is beside a bar; a box (an admonition) has a bar, a background and a title;
+//a collapsible's title opens and closes it; an image is its picture; a rule is a line.
 //
 //The view keeps where each block with source lines was laid out, so a source line has a height in the view and a
 //height a line (FindLineY, FindLineAtY): an editor beside it and the view can be scrolled together.  A document given
@@ -119,6 +121,8 @@ protected:
 	CArrayRichViewAreas		masAreas;
 	CArrayRichViewPlaces	masPlaces;
 	CRichViewLinkEvent		mcLinkPressed;
+	Ptr<CMenuContainer>		mpLinkMenu;  //NULL for none.
+	CChars					mszMenuLink;  //The target of the link it was last opened on.
 	size					muiBuilds;  //How many times the components were made, for tests.
 
 public:
@@ -132,6 +136,9 @@ public:
 	void					SetDocument(CRichDocument* pcDocument);
 	CRichDocument*			GetDocument(void);
 	CRichViewLinkEvent*		GetLinkEvent(void);
+	void					SetLinkMenu(Ptr<CMenuContainer> pMenu);
+	Ptr<CMenuContainer>		GetLinkMenu(void) const;
+	const char*				GetMenuLink(void);
 	Ptr<CScrollPane>		GetScrollPane(void);
 	Ptr<CGridContainer>		GetBody(void);
 
@@ -165,6 +172,9 @@ protected:
 	const char*				ChooseSymbol(const char* szSymbol, const char* szPlain);
 	int						GetColumnWeight(CArrayInt* paiWeights, int iColumn, int iSpan);
 	void					LinkPressed(CTextArea* pcArea, size uiPosition);
+	void					LinkMenuAction(SComponentInputEvent* psEvent);
+	SRichViewArea*			FindArea(CComponent* pcArea);
+	const char*				FindLinkAt(SRichViewArea* psArea, size uiPosition);
 	void					TakeLines(CRichBlock* pcDest, CRichBlock* pcSource);
 	void					GetPlaceSpan(SRichViewPlace* psPlace, int32* piTop, int32* piHeight);
 	SRichViewPlace*			FindPlaceAtLine(int32 iLine);
