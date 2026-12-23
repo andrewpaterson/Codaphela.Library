@@ -892,12 +892,44 @@ enumerator (`using E::A;`), and of a class's member in a block.
 
 <!-- tests DclUsingDeclarationInClass DclUsingDeclarationHidden DclUsingDeclarationNotBaseRefused
 UsingDeclarationInClass UsingDeclarationAccess UsingMemberConstBelowNotHidden
-UsingMemberConstNotHidden AccessUsingDeclarationOfPrivateRefused -->
+UsingMemberConstNotHidden AccessUsingDeclarationOfPrivateRefused DclUsingDeclarationTypes
+DclUsingDeclarationClass DclUsingDeclarationStatic DclUsingDeclarationThroughBase
+DclUsingDeclarationAnonymousUnion DclUsingDeclarationAssignment DclUsingDeclarationInstance
+DclUsingDeclarationUnusedInstance DclUsingDeclarationBothBases DclUsingDeclarationNothingRefused
+DclUsingDeclarationNothingInstanceRefused DclUsingDeclarationNothingSpecialisedRefused
+DclUsingDeclarationNothingDependentRefused DclUsingDeclarationNothingParameterRefused
+DclUsingDeclarationNoConversionRefused DclUsingDeclarationNoOperatorRefused
+DclUsingDeclarationDestructorRefused DclUsingDeclarationMemberTwiceRefused
+DclUsingDeclarationVariableTwiceRefused -->
 
 In a class a `using` declaration names a member of a base class ([namespace.udecl] p3): one of a
 namespace's members is refused `#!case DclUsingDeclarationNotBaseRefused`.  It brings the base's
 overloads into the class, to be overloaded with the class's own: `d.F(1)` calls `B::F(int)` and
 `d.F('c')` `D::F(char)` (`#!case DclUsingDeclarationInClass`, `#!case UsingDeclarationInClass`).
+
+The base must have a member of the name ([`CCPPClasses::HasNamedMember`]): its own or a base's of it
+`#!case DclUsingDeclarationThroughBase`, an enum, an enumerator `#!case DclUsingDeclarationTypes`, a
+class `#!case DclUsingDeclarationClass`, a static member `#!case DclUsingDeclarationStatic`, an
+anonymous union's member `#!case DclUsingDeclarationAnonymousUnion` or an `operator=` it has
+implicitly `#!case DclUsingDeclarationAssignment`.  A name it hasn't is refused
+`#!case DclUsingDeclarationNothingRefused`, a conversion function
+`#!case DclUsingDeclarationNoConversionRefused` and an operator
+`#!case DclUsingDeclarationNoOperatorRefused` among them.
+
+- A base that is an instance is asked as the instance it is
+  `#!case DclUsingDeclarationNothingInstanceRefused`: a name that only the class template of its
+  explicit specialisation has is refused `#!case DclUsingDeclarationNothingSpecialisedRefused`.
+- A base that depends on a template parameter is asked when the instance is completed: one that has
+  the name is taken `#!case DclUsingDeclarationInstance`, and one that hasn't is refused
+  `#!case DclUsingDeclarationNothingDependentRefused`
+  `#!case DclUsingDeclarationNothingParameterRefused`, but not where only a pointer to the instance is
+  used `#!case DclUsingDeclarationUnusedInstance`.
+
+A destructor can't be named ([namespace.udecl] p4, `#!case DclUsingDeclarationDestructorRefused`).
+The same member can't be named twice in a class (p10,
+`#!case DclUsingDeclarationMemberTwiceRefused`), nor a variable through two bases that share it
+`#!case DclUsingDeclarationVariableTwiceRefused`; a function of the base and one of the same name of
+the base's own base are both brought `#!case DclUsingDeclarationBothBases`.
 
 A member function of the class hides a base's that the declaration brings when they have the same
 name, parameter types, `const` and ref-qualifier ([namespace.udecl] p15): `D::G(int)` hides

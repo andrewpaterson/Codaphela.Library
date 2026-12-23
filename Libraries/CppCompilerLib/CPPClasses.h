@@ -101,6 +101,7 @@ protected:
 	bool					ClassBitField(CCPPClass* pcClass, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxInitDeclarator* pcInit);
 	bool					CheckInClassInitialiser(CCPPClass* pcClass, CCPPVariable* pcVariable, CCPPSyntax* pcInitialiser);
 	void					ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcUsing);
+	bool					HasNamedMember(CCPPClass* pcClass, int64 lliName);
 	void					InheritConstructors(CCPPClass* pcClass);
 	bool					InjectedNameReached(CCPPClass* pcClass, CCPPSyntaxDeclSpecifiers* pcSpecifiers, SCPP65Type* psType, CCPPSyntax* pcNode);
 	bool					IsDeclaredAgainInClass(CCPPClass* pcClass, CCPPFunction* pcFunction, size uiMembers);

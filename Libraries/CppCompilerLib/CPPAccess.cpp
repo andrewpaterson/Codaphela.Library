@@ -252,6 +252,57 @@ int CCPPAccess::DeclaredAccess(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifi
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The name of the member pcDeclaration declares: a function or a variable
+// by its declarator, or a class, an enum, an enumerator or an alias.  -1 if
+// it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CCPPAccess::MemberName(CCPPSyntax* pcDeclaration)
+{
+	CCPPSyntaxDeclarator*	pcDeclarator;
+	CCPPSyntaxName*			pcName;
+	CCPPSymbol*				pcSymbol;
+
+	pcDeclarator = NULL;
+	pcName = NULL;
+	pcSymbol = NULL;
+	switch (pcDeclaration->GetKind())
+	{
+	case CPPS_Declarator:
+		pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclaration;
+		break;
+	case CPPS_InitDeclarator:
+		pcDeclarator = ((CCPPSyntaxInitDeclarator*)pcDeclaration)->mpcDeclarator;
+		break;
+	case CPPS_ClassSpecifier:
+		pcSymbol = ((CCPPSyntaxClassSpecifier*)pcDeclaration)->mpcSymbol;
+		break;
+	case CPPS_ElaboratedTypeSpecifier:
+		pcName = ((CCPPSyntaxElaboratedTypeSpecifier*)pcDeclaration)->mpcName;
+		break;
+	case CPPS_EnumSpecifier:
+		pcSymbol = ((CCPPSyntaxEnumSpecifier*)pcDeclaration)->mpcSymbol;
+		break;
+	case CPPS_Enumerator:
+		pcSymbol = ((CCPPSyntaxEnumerator*)pcDeclaration)->mpcSymbol;
+		break;
+	case CPPS_AliasDeclaration:
+		pcSymbol = ((CCPPSyntaxAliasDeclaration*)pcDeclaration)->mpcSymbol;
+		break;
+	default:
+		break;
+	}
+	if (pcSymbol)
+	{
+		return pcSymbol->mlliName;
+	}
+	pcName = pcDeclarator ? pcDeclarator->GetName() : pcName;
+	return (pcName && pcName->GetLast()) ? mpcUnit->GetComponentName(pcName->GetLast()) : -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The using-declaration of the member pcDeclaration declares, in pcClass or
 // in a base of it on the way to pcDeclaring (the member's class), nearest
 // first, or NULL: struct D : B { public: using B::p; } makes B's protected p
@@ -260,28 +311,18 @@ int CCPPAccess::DeclaredAccess(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifi
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntax* CCPPAccess::FindUsingDeclaration(CCPPClass* pcClass, CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier* pcDeclaring)
 {
-	CCPPSyntaxDeclarator*	pcDeclarator;
-	CCPPSyntaxName*			pcName;
-	CCPPSyntax*				pcMember;
-	CCPPSyntax*				pcFound;
-	int64					lliName;
-	size					i;
+	CCPPSyntaxName*		pcName;
+	CCPPSyntax*			pcMember;
+	CCPPSyntax*			pcFound;
+	int64				lliName;
+	size				i;
 
 	if (!pcClass->mpcSpecifier || (pcClass->mpcSpecifier == pcDeclaring))
 	{
 		return NULL;
 	}
-	pcDeclarator = NULL;
-	if (pcDeclaration->GetKind() == CPPS_Declarator)
-	{
-		pcDeclarator = (CCPPSyntaxDeclarator*)pcDeclaration;
-	}
-	else if (pcDeclaration->GetKind() == CPPS_InitDeclarator)
-	{
-		pcDeclarator = ((CCPPSyntaxInitDeclarator*)pcDeclaration)->mpcDeclarator;
-	}
-	pcName = pcDeclarator ? pcDeclarator->GetName() : NULL;
-	if (!pcName || !pcName->GetLast())
+	lliName = MemberName(pcDeclaration);
+	if (lliName == -1)
 	{
 		return NULL;
 	}

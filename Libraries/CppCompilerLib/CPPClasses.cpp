@@ -900,6 +900,39 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a complete class, or a base of it, has a member of the name for a
+// using-declaration to name: of any kind, a function without a symbol (an
+// operator), an operator template and a base's own name among them.  An
+// operator= it always has.  [namespace.udecl] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClasses::HasNamedMember(CCPPClass* pcClass, int64 lliName)
+{
+	CCPPSymbol*		pcSymbol;
+	CCPPClass*		pcDeclaring;
+	CCPPScope*		pcMembers;
+	int				iOffset;
+	size			i;
+
+	pcMembers = pcClass->mpcSpecifier ? pcClass->mpcSpecifier->mpcScope : NULL;
+	pcSymbol = pcMembers ? pcMembers->FindHere(lliName) : NULL;
+	if (!pcMembers || pcSymbol || (pcClass->mlliName == lliName) || (lliName == CPP_OPERATOR_NAME(CT_Assignment)) || pcClass->FindMemberSymbol(lliName, CPPSK_Field, &pcDeclaring) || pcClass->FindField(lliName, &iOffset) || mpcUnit->GetNames()->HasMember(pcClass, lliName) || mpcUnit->GetBinder()->HasMemberTemplate(pcClass, lliName, 0))
+	{
+		return true;
+	}
+	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	{
+		if (HasNamedMember(pcClass->macBases.Get(i)->pcClass, lliName))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // using Base::f; in a class makes Base's functions named f overloads of the class's
 // own.  using Base::Base; inherits Base's constructors (see InheritConstructors).
 // Other using declarations (of types) are left out.
@@ -913,11 +946,18 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 	int64			lliName;
 	CCPPSymbol*		pcSymbol;
 	CCPPClass*		pcDeclaring;
+	size			i;
 	bool			bReached;
 
 	pcName = pcUsing->mpcName;
-	if (pcUsing->mbTypename || !pcName || !pcName->IsQualifiedByClass())
+	if (!pcName || !pcName->IsQualifiedByClass())
 	{
+		return;
+	}
+	if (pcName->GetLast()->meKind == CPPNC_Destructor)
+	{
+		//[namespace.udecl] 4
+		mpcDiagnostics->Defer(pcUsing->miFirstToken, "A using-declaration can't name a destructor");
 		return;
 	}
 	lliName = mpcUnit->GetFunctionName(pcName->GetLast());
@@ -934,7 +974,16 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 	}
 	if (pcBase->mlliName == lliName)
 	{
-		pcClass->mpcInheritedBase = pcBase;
+		pcClass->mpcInheritedBase = pcUsing->mbTypename ? pcClass->mpcInheritedBase : pcBase;
+		return;
+	}
+	if (!HasNamedMember(pcBase, lliName))
+	{
+		mpcDiagnostics->Defer(pcUsing->miFirstToken, "The base class has no member of the using-declaration's name");
+		return;
+	}
+	if (pcUsing->mbTypename)
+	{
 		return;
 	}
 
@@ -956,9 +1005,20 @@ void CCPPClasses::ClassUsing(CCPPClass* pcClass, CCPPSyntaxUsingDeclaration* pcU
 			return;
 		}
 	}
+	pcDeclaring = pcSymbol ? pcDeclaring : pcBase;
+	for (i = 0; i < pcClass->macUsings.NumElements(); i++)
+	{
+		psUsing = pcClass->macUsings.Get(i);
+		if ((psUsing->lliName == lliName) && (psUsing->pcDeclaring == pcDeclaring) && ((psUsing->pcBase == pcBase) || (pcSymbol && (pcSymbol->meKind == CPPSK_Field))))
+		{
+			//[namespace.udecl] 10
+			mpcDiagnostics->Defer(pcUsing->miFirstToken, "The class has a using-declaration of the member already");
+			return;
+		}
+	}
 	psUsing = pcClass->macUsings.Add();
 	psUsing->pcBase = pcBase;
-	psUsing->pcDeclaring = pcSymbol ? pcDeclaring : pcBase;
+	psUsing->pcDeclaring = pcDeclaring;
 	psUsing->lliName = lliName;
 }
 

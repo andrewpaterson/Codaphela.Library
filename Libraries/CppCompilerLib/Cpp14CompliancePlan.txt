@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B65, B75, B84-B91, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B66-B74, B76-B83 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B66-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B65, B67, B75, B84-B91, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B66, B68-B74, B76-B83, B92 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B66, B68-B74, B76-B83, B92, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1757,7 +1757,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. The member's value is taken where a value is wanted, the object still evaluated for what it does.
         b. Cases: . and ->, this->k, an instance's; an array's size; a call for the object; &d.k still the member.
         c. templates.md's item taken out; as B61's c.
-  67. Not built (added 2026-12-23, the user's standing rule; found building B53, and older than it): invalid code
+  67. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B53, and older than it): invalid code
       taken.  A using-declaration in a class of a name the base it names hasn't ([namespace.udecl] p3).  g++ 13 refuses
       it (tried):
           struct A { int v; };
@@ -1766,6 +1766,9 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: a class's, an instance's, one only the class template of a specialisation has; a dependent base's in
            an instance that hasn't it; each kind of member taken.
         c. As B66's c.
+      Built: CCPPClasses::ClassUsing asks the base for the name (HasNamedMember) when the class, or the instance, is
+      completed.  With it: a destructor and the same member twice are refused, and a type or an enumerator that a
+      using-declaration brings from a private base may be named (CCPPAccess::MemberName), which was refused.
   68. Not built (added 2026-12-23, my answer: "Refuse it, as C++14 does"): invalid code taken.  An explicit
       specialisation written inside a class, which C++14 has only in a namespace ([temp.expl.spec] p2).  clang and
       later standards take it, g++ 13 refuses it.  A function's is taken and ignored: with template<> int f(int t)
@@ -1963,6 +1966,18 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         c. As B61's c.
       Built: CCPPInstantiator::MatchDeferred tries the type in a trial of its own, and CCPPDeclarators::GetBaseType
       asks CCPPArgumentBinder::NumRefusedArguments whether the qualifier's arguments were refused.
+  92. Not built (added 2026-12-23, the user's standing rule; found building B67, and older than it): valid code
+      refused.  Three using-declarations in a class ([namespace.udecl] p3).  A member class template: D::W<int> isn't
+      found (g++ 13 gives 2, tried):
+          struct A { template<class U> struct W { U u; }; };
+          struct D : A { using A::W; };
+          int main() { D::W<int> w; w.u = 2; return w.u; }
+      Two of a dependent class template's bases, using A::f; using B::f; in template<class A, class B> struct D : A, B:
+      d.f(1) is said to be ambiguous.  And using typename A::T; of a dependent base, whose T isn't declared after it.
+        a. The class template is found through the class that names it; a dependent base's declarations are kept with
+           the instance; and typename declares the name as a type.
+        b. Cases: the three, from a public and a private base, and named in the class and outside it.
+        c. As B61's c.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

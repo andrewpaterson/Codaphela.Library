@@ -1825,8 +1825,6 @@ It gives a wrong answer here:
 
 - A static constant member named through an object, `a.k` or `p->k`, is read from memory: it needs its
   definition, and it isn't a constant expression ([expr.const] p2).
-- A using-declaration of a name that the base it names hasn't, `using A::nothing;`, is taken
-  ([namespace.udecl] p3).
 
 ## Not supported
 
