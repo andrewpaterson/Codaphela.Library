@@ -577,6 +577,19 @@ lambda's conversion gives its instance's (`#!case LambdaGenericConversion`).  A 
 function or a template's instance has a closure named for that function, the same class in every
 unit; any other lambda's closure is its unit's own.  The labels are on [Names](names.md).
 
+## Objects of a class with a vtable
+
+<!-- tests ObjectBesideVtable* -->
+
+A vtable and a type information object are written when something first needs them, which may be in
+the middle of an object's own bytes.  They are kept apart until those bytes are finished
+([`CCPPUnitData::FlushClasses`]), so an object's data is never split: a global made by `D()`
+`#!case ObjectBesideVtable` or a `constexpr` constructor `#!case ObjectBesideVtableConstexpr`, one
+with default member initialisers and an array of them `#!case ObjectBesideVtableInitialised`, a
+`const` one and the data after it `#!case ObjectBesideVtableConst`, a temporary used in a constant
+`#!case ObjectBesideVtableConstant`, a static local `#!case ObjectBesideVtableStaticLocal`, and an
+array made partly at run time `#!case ObjectBesideVtableRunTime`.
+
 ## std::initializer_list
 
 <!-- tests TestCPPObjectsInitializerListLayout -->

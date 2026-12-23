@@ -595,6 +595,7 @@ bool CCPPUnit::GenerateAfterTurn(CCPP65Assembly* pcDest)
 	pszText = pcDest->GetText();
 	pszText->Append(mszCode.Text(), mszCode.Length());
 	pszText->Append(mcClassData.GetThunks()->Text(), mcClassData.GetThunks()->Length());
+	mcData.FlushClasses();
 	pszText->Append(mcData.GetText()->Text(), mcData.GetText()->Length());
 	pszText->Append(szStrings.Text(), szStrings.Length());
 	szStrings.Kill();

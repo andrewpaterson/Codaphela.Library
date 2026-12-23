@@ -60,6 +60,7 @@ class CCPPUnitData
 {
 protected:
 	CChars				mszData;
+	CChars				mszClasses;		//The vtables and type infos written since the last BeginData, which may be in the middle of an object's bytes: put after it (FlushClasses).
 	CArrayCPPStrings	maszStrings;
 	CArrayTemplate<bool>	mabSharedStrings;	//Whether each of maszStrings is one every unit shares (StringLabel).
 	CHashMapString<int32>	mmStrings;		//Each of maszStrings the unit has for itself to its number, so a string is written once (no limit to a key's length).
@@ -83,6 +84,8 @@ public:
 	int			GetStartUp(void) const;
 	void		NextStartUp(void) { miStartUps++; }
 	CChars*		GetText(void);
+	CChars*		GetClassText(void);
+	void		FlushClasses(void);
 
 	int			AddString(char* szBytes, size uiLength, bool bShared = false);
 	int			AppendString(char* szBytes, size uiLength, bool bShared = false);

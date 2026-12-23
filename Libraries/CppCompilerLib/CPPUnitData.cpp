@@ -33,6 +33,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPPUnitData::Init(void)
 {
 	mszData.Init();
+	mszClasses.Init();
 	maszStrings.Init();
 	mabSharedStrings.Init();
 	mmStrings.Init();
@@ -60,6 +61,7 @@ void CCPPUnitData::Kill(void)
 	mmStrings.Kill();
 	mmSharedStrings.Kill();
 	mszData.Kill();
+	mszClasses.Kill();
 }
 
 
@@ -157,6 +159,7 @@ void CCPPUnitData::AppendGlobal(CChars* psz, CChars* pszLabel)
 void CCPPUnitData::BeginData(CChars* pszLabel, int iAlignment, bool bGlobal, const char* szOptions, bool bBss, bool bThread)
 {
 	//A thread_local's data is tdata, zeros and all, on a target with thread blocks (CCPPTarget::HasThreadBlocks).
+	FlushClasses();
 	mszDataKind = bThread ? "tdata" : (bBss ? "bss" : "data");
 	muiDataKind = mszData.Length() + CPP65_SECTION_DIRECTIVE_LENGTH;
 	AppendSection(&mszData, mszDataKind, pszLabel, szOptions);
@@ -463,6 +466,20 @@ int CCPPUnitData::FindString(CChars* pszText, bool bShared)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The vtables and type infos written since the last data began go after
+// it.  A constant worked out for an object's bytes may need one before they
+// are written.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitData::FlushClasses(void)
+{
+	mszData.Append(&mszClasses);
+	mszClasses.Clear();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A string's bytes and its zero as a .byte directive's operands, which is
 // also how the unit tells strings apart: "72, 105, 0".
 //
@@ -482,4 +499,5 @@ void CCPPUnitData::StringText(char* szBytes, size uiLength, CChars* pszDest)
 
 int CCPPUnitData::GetStartUp(void) const { return miStartUps; }
 CChars* CCPPUnitData::GetText(void) { return &mszData; }
+CChars* CCPPUnitData::GetClassText(void) { return &mszClasses; }
 size CCPPUnitData::NumStrings(void) const { return maszStrings.NumElements(); }
