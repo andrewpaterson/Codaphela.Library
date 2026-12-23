@@ -44,8 +44,7 @@ along with Codaphela SceneLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The channels of an image a scene file can hold as it is, or NULL: it has
-// to be bytes in that order.
+//
 //
 //////////////////////////////////////////////////////////////////////////
 static bool IsSceneFileImageChannel(CImage* pcImage, size uiIndex, size uiChannel)
@@ -56,6 +55,10 @@ static bool IsSceneFileImageChannel(CImage* pcImage, size uiIndex, size uiChanne
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The channels of an image a scene file can hold as it is, or NULL: it has
+// to be bytes in that order.  A normal's x, y and z (a bake's bump image)
+// are held as red, green and blue, as a normal map is in any image file,
+// and read back as those: a material's bump image is normals either way.
 //
 //////////////////////////////////////////////////////////////////////////
 static const char* GetSceneFileImageChannels(CImage* pcImage)
@@ -75,6 +78,10 @@ static const char* GetSceneFileImageChannels(CImage* pcImage)
 			return SCENE_IMAGE_RGBA;
 		}
 		return NULL;
+	}
+	if ((pcImage->NumChannels() == 3) && IsSceneFileImageChannel(pcImage, 0, IMAGE_NORMAL_X) && IsSceneFileImageChannel(pcImage, 1, IMAGE_NORMAL_Y) && IsSceneFileImageChannel(pcImage, 2, IMAGE_NORMAL_Z))
+	{
+		return SCENE_IMAGE_RGB;
 	}
 	if ((pcImage->NumChannels() == 1) && IsSceneFileImageChannel(pcImage, 0, IMAGE_OPACITY))
 	{
@@ -1165,7 +1172,7 @@ bool CSceneFileSave::WriteImages(void)
 		szChannels = GetSceneFileImageChannels(&pImage);
 		if (szChannels == NULL)
 		{
-			return gcLogger.Error2(__METHOD__, " Image [", maszImageNames.GetText(i), "] isn't bytes of RGBA, RGB or A.", NULL);
+			return gcLogger.Error2(__METHOD__, " Image [", maszImageNames.GetText(i), "] isn't bytes of RGBA, RGB, a normal's XYZ or A.", NULL);
 		}
 		mcWriter.BeginImage(maszImageNames.GetText(i));
 		mcWriter.WritePixels((int32)pImage->GetWidth(), (int32)pImage->GetHeight(), szChannels, (uint8*)pImage->GetData());

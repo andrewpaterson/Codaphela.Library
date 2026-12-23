@@ -748,6 +748,44 @@ void TestSceneBumpSpace(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A bump image of normals' x, y and z, as a bake makes one, is written: its
+// bytes are read back as red, green and blue.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneNormals(void)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CMaterial>		pRed;
+	Ptr<CImage>			pNormals;
+	Ptr<CImage>			pRead;
+	uint8*				puiData;
+	size				i;
+
+	pScene = OPMalloc<CScene>();
+	AssertTrue(pScene->ReadFile(SCENE_SAMPLE));
+	pRed = pScene->mapInstances.Get(0)->mapMeshes.Get(0)->mpEditor->mpMesh->mcMaterials.mapMaterials.Get(1);
+	pNormals = OPMalloc<CImage>(3, 2, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
+	puiData = (uint8*)pNormals->GetData();
+	for (i = 0; i < 18; i++)
+	{
+		puiData[i] = (uint8)(i * 13 + 5);
+	}
+	pRed->GetImage(MI_Bump)->mpImage = pNormals;
+	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
+
+	pScene = OPMalloc<CScene>();
+	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
+	pRead = pScene->mapInstances.Get(0)->mapMeshes.Get(0)->mpEditor->mpMesh->mcMaterials.mapMaterials.Get(1)->GetImage(MI_Bump)->mpImage;
+	AssertInt(3, (int)pRead->GetWidth());
+	AssertInt(2, (int)pRead->GetHeight());
+	AssertInt(3, (int)pRead->NumChannels());
+	AssertTrue(pRead->GetChannelAtIndex(0)->iChannel == IMAGE_DIFFUSE_RED);
+	AssertTrue(memcmp(pNormals->GetData(), pRead->GetData(), 18) == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A spot light's cone is kept in a Cone chunk; a spot without one has none
 // written, and reads back as a spot with no cone, lighting every way.  An
 // omni's angles aren't written.
@@ -1150,6 +1188,7 @@ void TestScene(void)
 	TestSceneParticleMaterial();
 	TestSceneTexelDensity();
 	TestSceneBumpSpace();
+	TestSceneNormals();
 	TestSceneInstancesComeAndGo();
 	TestSceneMeshEditors();
 

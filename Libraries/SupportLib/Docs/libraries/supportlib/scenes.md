@@ -514,7 +514,7 @@ A bump image's normals are in the space its material says ([`EBumpSpace`], the s
 the mesh's, as a bake makes them, or tangent space (across the surface: x along U, y down the image, z out of it), as
 normal maps made by other programs are and a scene file's are unless it says.  Goober's (goober_n) is tangent space:
 read as the mesh's, from 2026-12-01 until this was found on 2026-12-06, its every pixel was lit as if it faced the
-mesh's +z.
+mesh's +z.  A scene file holds normals as red, green and blue, and that is what a baked bump image is read back as.
 
 Green is down the image, the way V grows, as 3ds Max and DirectX make them.  Goober's goober_n, the one tangent space
 map there is, is a surface read that way and isn't read the other: the mean squared curl of its slopes is 0.0014
