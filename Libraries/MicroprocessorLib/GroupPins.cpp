@@ -25,6 +25,19 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void SGroupPinRole::Init(const char* szRoleName, size uiBitCount, EPortType ePortType, bool bSharedByGroups)
+{
+	szName = szRoleName;
+	uiBits = uiBitCount;
+	eType = ePortType;
+	bShared = bSharedByGroups;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The roles' pins in order, each group's after the last's.  A shared
 // role's pins are named without a group number.
 //

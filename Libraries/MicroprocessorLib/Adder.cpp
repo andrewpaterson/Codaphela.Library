@@ -49,26 +49,11 @@ size CAdder::GetRoles(SGroupPinRole* asRoles, size uiBits)
 	{
 		uiBits = ADDER_MAX_BITS;
 	}
-	asRoles[AR_A].szName = "A";
-	asRoles[AR_A].uiBits = uiBits;
-	asRoles[AR_A].eType = PT_Input;
-	asRoles[AR_A].bShared = false;
-	asRoles[AR_B].szName = "B";
-	asRoles[AR_B].uiBits = uiBits;
-	asRoles[AR_B].eType = PT_Input;
-	asRoles[AR_B].bShared = false;
-	asRoles[AR_CarryIn].szName = "CI";
-	asRoles[AR_CarryIn].uiBits = 1;
-	asRoles[AR_CarryIn].eType = PT_Input;
-	asRoles[AR_CarryIn].bShared = false;
-	asRoles[AR_Sum].szName = "S";
-	asRoles[AR_Sum].uiBits = uiBits;
-	asRoles[AR_Sum].eType = PT_Output;
-	asRoles[AR_Sum].bShared = false;
-	asRoles[AR_CarryOut].szName = "CO";
-	asRoles[AR_CarryOut].uiBits = 1;
-	asRoles[AR_CarryOut].eType = PT_Output;
-	asRoles[AR_CarryOut].bShared = false;
+	asRoles[AR_A].Init("A", uiBits, PT_Input, false);
+	asRoles[AR_B].Init("B", uiBits, PT_Input, false);
+	asRoles[AR_CarryIn].Init("CI", 1, PT_Input, false);
+	asRoles[AR_Sum].Init("S", uiBits, PT_Output, false);
+	asRoles[AR_CarryOut].Init("CO", 1, PT_Output, false);
 	return 5;
 }
 

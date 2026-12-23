@@ -46,26 +46,14 @@ void CBusTransceiver::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulati
 //////////////////////////////////////////////////////////////////////////
 size CBusTransceiver::GetRoles(SGroupPinRole* asRoles, size uiBits, bool bOutputEnable)
 {
-	asRoles[BTR_A].szName = "A";
-	asRoles[BTR_A].uiBits = uiBits;
-	asRoles[BTR_A].eType = PT_Bidirectional;
-	asRoles[BTR_A].bShared = false;
-	asRoles[BTR_B].szName = "B";
-	asRoles[BTR_B].uiBits = uiBits;
-	asRoles[BTR_B].eType = PT_Bidirectional;
-	asRoles[BTR_B].bShared = false;
-	asRoles[BTR_Direction].szName = "DIR";
-	asRoles[BTR_Direction].uiBits = 1;
-	asRoles[BTR_Direction].eType = PT_Input;
-	asRoles[BTR_Direction].bShared = false;
+	asRoles[BTR_A].Init("A", uiBits, PT_Bidirectional, false);
+	asRoles[BTR_B].Init("B", uiBits, PT_Bidirectional, false);
+	asRoles[BTR_Direction].Init("DIR", 1, PT_Input, false);
 	if (!bOutputEnable)
 	{
 		return BTR_OutputEnable;
 	}
-	asRoles[BTR_OutputEnable].szName = "OE";
-	asRoles[BTR_OutputEnable].uiBits = 1;
-	asRoles[BTR_OutputEnable].eType = PT_Input;
-	asRoles[BTR_OutputEnable].bShared = false;
+	asRoles[BTR_OutputEnable].Init("OE", 1, PT_Input, false);
 	return BTR_OutputEnable + 1;
 }
 

@@ -45,22 +45,10 @@ void CComparator::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, 
 //////////////////////////////////////////////////////////////////////////
 size CComparator::GetRoles(SGroupPinRole* asRoles, size uiBits)
 {
-	asRoles[CR_P].szName = "P";
-	asRoles[CR_P].uiBits = uiBits;
-	asRoles[CR_P].eType = PT_Input;
-	asRoles[CR_P].bShared = false;
-	asRoles[CR_Q].szName = "Q";
-	asRoles[CR_Q].uiBits = uiBits;
-	asRoles[CR_Q].eType = PT_Input;
-	asRoles[CR_Q].bShared = false;
-	asRoles[CR_Enable].szName = "OE";
-	asRoles[CR_Enable].uiBits = 1;
-	asRoles[CR_Enable].eType = PT_Input;
-	asRoles[CR_Enable].bShared = false;
-	asRoles[CR_Equal].szName = "EQ";
-	asRoles[CR_Equal].uiBits = 1;
-	asRoles[CR_Equal].eType = PT_Output;
-	asRoles[CR_Equal].bShared = false;
+	asRoles[CR_P].Init("P", uiBits, PT_Input, false);
+	asRoles[CR_Q].Init("Q", uiBits, PT_Input, false);
+	asRoles[CR_Enable].Init("OE", 1, PT_Input, false);
+	asRoles[CR_Equal].Init("EQ", 1, PT_Output, false);
 	return 4;
 }
 

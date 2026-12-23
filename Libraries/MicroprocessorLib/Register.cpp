@@ -67,22 +67,10 @@ void CRegister::Class(void)
 //////////////////////////////////////////////////////////////////////////
 size CRegister::GetRoles(SGroupPinRole* asRoles, size uiBits, bool bTransparent, bool bMasterReset)
 {
-	asRoles[RR_Data].szName = "D";
-	asRoles[RR_Data].uiBits = uiBits;
-	asRoles[RR_Data].eType = PT_Input;
-	asRoles[RR_Data].bShared = false;
-	asRoles[RR_Clock].szName = bTransparent ? "LE" : "CP";
-	asRoles[RR_Clock].uiBits = 1;
-	asRoles[RR_Clock].eType = PT_Input;
-	asRoles[RR_Clock].bShared = false;
-	asRoles[RR_OutputEnable].szName = bMasterReset ? "MR" : "OE";
-	asRoles[RR_OutputEnable].uiBits = 1;
-	asRoles[RR_OutputEnable].eType = PT_Input;
-	asRoles[RR_OutputEnable].bShared = false;
-	asRoles[RR_Output].szName = "Q";
-	asRoles[RR_Output].uiBits = uiBits;
-	asRoles[RR_Output].eType = PT_Output;
-	asRoles[RR_Output].bShared = false;
+	asRoles[RR_Data].Init("D", uiBits, PT_Input, false);
+	asRoles[RR_Clock].Init(bTransparent ? "LE" : "CP", 1, PT_Input, false);
+	asRoles[RR_OutputEnable].Init(bMasterReset ? "MR" : "OE", 1, PT_Input, false);
+	asRoles[RR_Output].Init("Q", uiBits, PT_Output, false);
 	return 4;
 }
 

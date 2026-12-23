@@ -73,14 +73,8 @@ size CDecoder::GetRoles(SGroupPinRole* asRoles, size uiAddressBits, size uiEnabl
 	{
 		uiEnables = DECODER_MAX_ENABLES;
 	}
-	asRoles[DR_Address].szName = "A";
-	asRoles[DR_Address].uiBits = uiAddressBits;
-	asRoles[DR_Address].eType = PT_Input;
-	asRoles[DR_Address].bShared = false;
-	asRoles[DR_Output].szName = "Y";
-	asRoles[DR_Output].uiBits = (size)1 << uiAddressBits;
-	asRoles[DR_Output].eType = PT_Output;
-	asRoles[DR_Output].bShared = false;
+	asRoles[DR_Address].Init("A", uiAddressBits, PT_Input, false);
+	asRoles[DR_Output].Init("Y", (size)1 << uiAddressBits, PT_Output, false);
 	for (i = 0; i < uiEnables; i++)
 	{
 		asRoles[DR_Enable + i].szName = (uiEnables == 1) ? "E" : aszEnables[i];

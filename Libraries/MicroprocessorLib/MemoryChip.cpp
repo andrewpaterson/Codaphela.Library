@@ -169,10 +169,7 @@ size CMemoryChip::GetRoles(SGroupPinRole* asRoles, size uiAddressBits)
 
 	for (i = 0; i < MCR_Count; i++)
 	{
-		asRoles[i].szName = aszNames[i];
-		asRoles[i].uiBits = 1;
-		asRoles[i].eType = PT_Input;
-		asRoles[i].bShared = false;
+		asRoles[i].Init(aszNames[i], 1, PT_Input, false);
 	}
 	asRoles[MCR_Address].uiBits = uiAddressBits;
 	asRoles[MCR_Data].uiBits = MEMORY_CHIP_DATA_BITS;

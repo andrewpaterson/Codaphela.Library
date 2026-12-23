@@ -73,14 +73,8 @@ size CBusBuffer::GetRoles(SGroupPinRole* asRoles, size uiBits, size uiEnables)
 	{
 		uiEnables = BUS_BUFFER_MAX_ENABLES;
 	}
-	asRoles[BUS_BUFFER_INPUT].szName = "A";
-	asRoles[BUS_BUFFER_INPUT].uiBits = uiBits;
-	asRoles[BUS_BUFFER_INPUT].eType = PT_Input;
-	asRoles[BUS_BUFFER_INPUT].bShared = false;
-	asRoles[BUS_BUFFER_OUTPUT].szName = "Y";
-	asRoles[BUS_BUFFER_OUTPUT].uiBits = uiBits;
-	asRoles[BUS_BUFFER_OUTPUT].eType = PT_Output;
-	asRoles[BUS_BUFFER_OUTPUT].bShared = false;
+	asRoles[BUS_BUFFER_INPUT].Init("A", uiBits, PT_Input, false);
+	asRoles[BUS_BUFFER_OUTPUT].Init("Y", uiBits, PT_Output, false);
 	for (i = 0; i < uiEnables; i++)
 	{
 		asRoles[BUS_BUFFER_ENABLE + i].szName = (uiEnables == 1) ? "OE" : aszEnables[i];

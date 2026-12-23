@@ -59,6 +59,7 @@ void CLTC6903::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, con
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedPattern: a Class function declares its own class's fields, of whatever types they are.
 void CLTC6903::Class(void)
 {
 	CIntegratedCircuit::Class();
@@ -82,10 +83,7 @@ size CLTC6903::GetRoles(SGroupPinRole* asRoles)
 
 	for (i = 0; i < LTCR_Count; i++)
 	{
-		asRoles[i].szName = aszNames[i];
-		asRoles[i].uiBits = 1;
-		asRoles[i].eType = (i >= LTCR_Clock) ? PT_Output : PT_Input;
-		asRoles[i].bShared = false;
+		asRoles[i].Init(aszNames[i], 1, (i >= LTCR_Clock) ? PT_Output : PT_Input, false);
 	}
 	return LTCR_Count;
 }

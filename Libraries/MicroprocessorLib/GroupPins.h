@@ -36,6 +36,8 @@ struct SGroupPinRole
 	size			uiBits;
 	EPortType		eType;
 	bool			bShared;
+
+	void	Init(const char* szRoleName, size uiBitCount, EPortType ePortType, bool bSharedByGroups);
 };
 
 

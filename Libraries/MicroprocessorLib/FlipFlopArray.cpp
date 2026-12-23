@@ -71,10 +71,7 @@ size CFlipFlopArray::GetRoles(SGroupPinRole* asRoles, bool bClockOnly)
 	uiRoles = bClockOnly ? FFAR_Q + 1 : FFAR_QB + 1;
 	for (i = 0; i < uiRoles; i++)
 	{
-		asRoles[i].szName = aszNames[i];
-		asRoles[i].uiBits = 1;
-		asRoles[i].eType = ((i == FFAR_Q) || (i == FFAR_QB)) ? PT_Output : PT_Input;
-		asRoles[i].bShared = false;
+		asRoles[i].Init(aszNames[i], 1, ((i == FFAR_Q) || (i == FFAR_QB)) ? PT_Output : PT_Input, false);
 	}
 	return uiRoles;
 }

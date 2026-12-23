@@ -69,26 +69,14 @@ size CMultiplexer::GetRoles(SGroupPinRole* asRoles, size uiSelectBits, bool bCha
 	{
 		uiSelectBits = MULTIPLEXER_MAX_SELECT_BITS;
 	}
-	asRoles[MR_Input].szName = "I";
-	asRoles[MR_Input].uiBits = (size)1 << uiSelectBits;
-	asRoles[MR_Input].eType = PT_Input;
-	asRoles[MR_Input].bShared = false;
-	asRoles[MR_Output].szName = "Y";
-	asRoles[MR_Output].uiBits = 1;
-	asRoles[MR_Output].eType = PT_Output;
-	asRoles[MR_Output].bShared = false;
-	asRoles[MR_Select].szName = "S";
-	asRoles[MR_Select].uiBits = uiSelectBits;
-	asRoles[MR_Select].eType = PT_Input;
-	asRoles[MR_Select].bShared = true;
+	asRoles[MR_Input].Init("I", (size)1 << uiSelectBits, PT_Input, false);
+	asRoles[MR_Output].Init("Y", 1, PT_Output, false);
+	asRoles[MR_Select].Init("S", uiSelectBits, PT_Input, true);
 	if (!bEnable)
 	{
 		return MR_Enable;
 	}
-	asRoles[MR_Enable].szName = "E";
-	asRoles[MR_Enable].uiBits = 1;
-	asRoles[MR_Enable].eType = PT_Input;
-	asRoles[MR_Enable].bShared = !bChannelEnables;
+	asRoles[MR_Enable].Init("E", 1, PT_Input, !bChannelEnables);
 	return MR_Enable + 1;
 }
 

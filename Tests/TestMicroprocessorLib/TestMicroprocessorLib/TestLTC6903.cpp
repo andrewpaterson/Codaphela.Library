@@ -1,4 +1,3 @@
-#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/XMLWriter.h"
 #include "BaseLib/Logger.h"
 #include "MicroprocessorLib/GroupPins.h"

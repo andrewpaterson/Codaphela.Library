@@ -86,10 +86,7 @@ size CLatchedTransceiver::GetRoles(SGroupPinRole* asRoles, size uiBits)
 
 	for (i = 0; i < LTR_NumRoles; i++)
 	{
-		asRoles[i].szName = aszNames[i];
-		asRoles[i].uiBits = (i < LTR_ChipEnable) ? uiBits : 1;
-		asRoles[i].eType = (i < LTR_ChipEnable) ? PT_Bidirectional : PT_Input;
-		asRoles[i].bShared = false;
+		asRoles[i].Init(aszNames[i], (i < LTR_ChipEnable) ? uiBits : 1, (i < LTR_ChipEnable) ? PT_Bidirectional : PT_Input, false);
 	}
 	return LTR_NumRoles;
 }
