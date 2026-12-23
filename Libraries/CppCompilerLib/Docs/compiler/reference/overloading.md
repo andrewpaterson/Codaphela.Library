@@ -269,7 +269,11 @@ surrogate wins only where it takes some argument better and none worse
 OverOperatorMemberLeftOperandRefused OverOperatorUsingInBlock OverOperatorUsingInNamespace
 OverOperatorUsingOtherBlockRefused OverOperatorUsingBeforeRefused
 OverOperatorUsingOtherNamespaceRefused OverOperatorHiddenByNamespaceRefused
-OverOperatorHiddenByUsing OverOperatorNotHidden OverOperatorUsingDirectiveGlobalInitialiser -->
+OverOperatorHiddenByUsing OverOperatorNotHidden OverOperatorUsingDirectiveGlobalInitialiser
+OverLogicalOperators OverLogicalObjects OverLogicalConditions OverLogicalBuiltin
+OverLogicalTemplates OverLogicalNoexcept OverLogicalAmbiguousRefused OverLogicalOtherClassRefused
+OverComparisonValue OverAddressOperator OverAddressOperatorBuiltin
+OverAddressOperatorAmbiguousRefused -->
 
 An operator none of whose operands is a class or an enumeration is the built-in operator
 ([over.match.oper] p1).  Otherwise it may be an operator function's call: `@a` is `a.operator@()` or
@@ -319,15 +323,32 @@ the namespaces around it, to the first that has the operator
   one declared after the expression; and the operands' namespaces are looked in whatever is found
   `#!case OverOperatorNotHidden`.
 
-The compiler differs from this in three ways ([`CCPPBinder::BindOperator`]):
+`&&` and `||` are chosen as any operator is, a member or not, a template's instance or an enum's
+`#!case OverLogicalOperators` `#!case OverLogicalTemplates`:
 
-- It looks at the built-in operators only when no operator function takes the operands, so an
-  operator function is chosen, with a warning, where C++14 finds it ambiguous with a built-in
-  operator or chooses the built-in operator ([Operators](operators.md#operands-of-class-type)).
-- `&&` and `||` never call an operator function
-  ([Operators](operators.md#operands-of-class-type)).
-- Unary `&` calls only a member `operator&`; an `operator&(const S&)` that isn't a member is never
-  called, and `&s` is the built-in address (tried: `S* p = &s;` is accepted, `int r = &s;` refused).
+- An operator function's call works both operands out, in no order a program may rely on, though the
+  class converts to `bool` too.  Where none takes the operands the built-in one is used, which works
+  the right operand out only where it decides `#!case OverLogicalBuiltin`.
+- The value is what the function returns, an object or a reference to one among them
+  `#!case OverLogicalObjects`; a comparison's is too: an `operator==` that returns 7 gives 7
+  `#!case OverComparisonValue`.  As a condition it is converted to `bool` as any other expression
+  `#!case OverLogicalConditions`.
+- `noexcept` looks at the function called `#!case OverLogicalNoexcept`.
+- Two that take the operands as well are refused `#!case OverLogicalAmbiguousRefused`, and so are
+  objects that no `operator&&` takes and that don't convert to `bool`
+  `#!case OverLogicalOtherClassRefused`.
+
+Unary `&` of an object or an enum's value calls the `operator&` that takes it, a member or not
+([`CCPPBinder::IsOverloadedAddress`]): `&s`, `&Make()` of a temporary, an element's, and one in a
+global's initialiser `#!case OverAddressOperator`.  Two that are as good are refused
+`#!case OverAddressOperatorAmbiguousRefused`.  It is the built-in address where none does
+([over.match.oper] p9): of a class that has only the `operator&` of two operands, of one that is only
+declared, and in `&Class::member`, a pointer to a member `#!case OverAddressOperatorBuiltin`.
+
+The compiler differs from this in one way ([`CCPPBinder::BindOperator`]): it looks at the built-in
+operators only when no operator function takes the operands, so an operator function is chosen, with
+a warning, where C++14 finds it ambiguous with a built-in operator or chooses the built-in operator
+([Operators](operators.md#operands-of-class-type)).
 
 ### Initialisation by constructor
 
@@ -861,9 +882,7 @@ second operand first on both processors `#!case TestCPPOverloadsOperandsRightFir
 the order of a call's arguments open ([expr.call] p8); g++ 13 makes the comma's left operand first,
 with `-std=c++14` too (tried).
 
-Unary `&` with a member `operator&` calls it, and with none is the built-in address
-([over.match.oper] p9).  An `operator&` that isn't a member is never called
-([Operators in expressions](#operators-in-expressions)).
+Unary `&`, `&&` and `||` are on [Operators in expressions](#operators-in-expressions).
 
 ### Assignment
 
@@ -1094,8 +1113,6 @@ It refuses these, which C++14 takes:
 - A literal operator named as an expression ([User-defined literals](#user-defined-literals)).
 - A direct initialisation of a type that isn't a class by an `explicit` conversion function
   ([Initialisation by conversion function](#initialisation-by-conversion-function)).
-- An object of a class whose only `operator&&` or `operator||` takes it, used with `&&` or `||`
-  ([Operators](operators.md#operands-of-class-type)).
 - A move of a class whose defaulted move constructor is defined as deleted: such a constructor is no
   candidate, and the copy constructor is used ([over.match.funcs] p8).  With a member whose move
   constructor is deleted, `Y b = static_cast<Y&&>(a)` is refused, *"The class's copy constructor is

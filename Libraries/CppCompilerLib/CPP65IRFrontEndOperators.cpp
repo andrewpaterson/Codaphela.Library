@@ -85,9 +85,9 @@ bool CCPP65IRFrontEnd::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnary, SCPP6
 		{
 			return false;
 		}
-		if (mpcUnit->GetTypeChecker()->IsObject(pcOperand) && mpcUnit->GetNames()->HasMember(mpcUnit->GetTypeChecker()->ObjectClass(pcOperand), mpcUnit->GetOperatorName(CT_BitwiseAnd, false)))
+		if (mpcUnit->GetBinder()->IsOverloadedAddress(pcUnary))
 		{
-			//&object with the object's operator&.
+			//&object with an operator& that takes it.
 			return OperatorExpression(CT_BitwiseAnd, pcOperand, NULL, psValue);
 		}
 		if ((pcOperand->GetKind() == CPPS_IdExpression) && ((CCPPSyntaxIdExpression*)pcOperand)->mpcName->mpcSymbol && (((CCPPSyntaxIdExpression*)pcOperand)->mpcName->mpcSymbol->meKind == CPPSK_Function))
@@ -273,9 +273,9 @@ bool CCPP65IRFrontEnd::BinaryExpression(CCPPSyntaxBinaryExpression* pcBinary, SC
 	{
 		return Assignment(pcBinary, psValue);
 	}
-	if (IsCPPComparison(pcBinary->meOperator))
+	if (IsCPPComparison(pcBinary->meOperator) || IsCPPLogical(pcBinary->meOperator))
 	{
-		return ConditionValue(pcBinary, psValue);
+		return HasOperatorFunction(pcBinary) ? OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, psValue) : ConditionValue(pcBinary, psValue);
 	}
 	switch (pcBinary->meOperator)
 	{
@@ -294,9 +294,6 @@ bool CCPP65IRFrontEnd::BinaryExpression(CCPPSyntaxBinaryExpression* pcBinary, SC
 			return OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, psValue);
 		}
 		return Value(pcBinary->mpcLeft, &sLeft) && Value(pcBinary->mpcRight, psValue);
-	case CT_LogicalAnd:
-	case CT_LogicalOr:
-		return ConditionValue(pcBinary, psValue);
 	default:
 		if (HasOperatorFunction(pcBinary))
 		{
@@ -977,25 +974,15 @@ bool CCPP65IRFrontEnd::Condition(CCPPSyntax* pcExpression, CIRBlock* pcTrue, CIR
 	if (pcExpression->GetKind() == CPPS_UnaryExpression)
 	{
 		pcUnary = (CCPPSyntaxUnaryExpression*)pcExpression;
-		if (pcUnary->meOperator == CT_LogicalNot)
+		if ((pcUnary->meOperator == CT_LogicalNot) && !(mpcUnit->GetBinder()->IsOperatorOperand(pcUnary->mpcOperand, CT_LogicalNot) && mpcUnit->GetBinder()->BindOperator(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary, &cOperatorCall, false)))
 		{
-			if (mpcUnit->GetBinder()->IsOperatorOperand(pcUnary->mpcOperand, CT_LogicalNot) && mpcUnit->GetBinder()->BindOperator(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary, &cOperatorCall, false))
-			{
-				//!object with the object's operator!.
-				if (!OperatorExpression(CT_LogicalNot, pcUnary->mpcOperand, NULL, &sValue) || !Truth(&sValue, &sCondition))
-				{
-					return false;
-				}
-				mpcBlock->Branch(sCondition, pcTrue, pcFalse);
-				return true;
-			}
 			return Condition(pcUnary->mpcOperand, pcFalse, pcTrue);
 		}
 	}
 	else if (pcExpression->GetKind() == CPPS_BinaryExpression)
 	{
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
-		if ((pcBinary->meOperator == CT_LogicalAnd) || (pcBinary->meOperator == CT_LogicalOr))
+		if (IsCPPLogical(pcBinary->meOperator) && !HasOperatorFunction(pcBinary))
 		{
 			pcRight = NewBlock();
 			if (!Condition(pcBinary->mpcLeft, (pcBinary->meOperator == CT_LogicalAnd) ? pcRight : pcTrue, (pcBinary->meOperator == CT_LogicalAnd) ? pcFalse : pcRight))
@@ -1008,18 +995,8 @@ bool CCPP65IRFrontEnd::Condition(CCPPSyntax* pcExpression, CIRBlock* pcTrue, CIR
 			miConditional--;
 			return bResult;
 		}
-		if (IsCPPComparison(pcBinary->meOperator))
+		if (IsCPPComparison(pcBinary->meOperator) && !HasOperatorFunction(pcBinary))
 		{
-			if (HasOperatorFunction(pcBinary))
-			{
-				//An operator function's result.
-				if (!OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, &sValue) || !sValue.psType->IsScalar() || !Truth(&sValue, &sCondition))
-				{
-					return Unsupported(__FILE__, __LINE__);
-				}
-				mpcBlock->Branch(sCondition, pcTrue, pcFalse);
-				return true;
-			}
 			mpcUnit->GetWarner()->ComparisonRange(pcBinary);
 			if (!Operands(pcBinary, &sLeft, &sRight) || !Compare(pcBinary->meOperator, &sLeft, &sRight, &sCondition))
 			{
@@ -1068,7 +1045,7 @@ bool CCPP65IRFrontEnd::Condition(CCPPSyntax* pcExpression, CIRBlock* pcTrue, CIR
 		return true;
 	}
 
-	//An object is converted to bool (with its conversion function).
+	//An operator function's result among them; an object is converted to bool (with its conversion function).
 	if (!Value(pcExpression, &sValue))
 	{
 		return false;

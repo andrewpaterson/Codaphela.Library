@@ -429,7 +429,7 @@ void CCPPWarnings::LoopCounterComparisons(CCPPSyntax* pcCondition, CArrayVoidPtr
 	}
 	pcBinary = (CCPPSyntaxBinaryExpression*)pcInner;
 	eOperator = pcBinary->meOperator;
-	if ((eOperator == CT_LogicalAnd) || (eOperator == CT_LogicalOr))
+	if (IsCPPLogical(eOperator))
 	{
 		LoopCounterComparisons(pcBinary->mpcLeft, papcCounters);
 		LoopCounterComparisons(pcBinary->mpcRight, papcCounters);

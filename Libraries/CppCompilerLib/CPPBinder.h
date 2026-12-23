@@ -301,6 +301,7 @@ public:
 	bool					ConvertsToReferred(CCPPClass* pcClass, bool bConstObject, SCPP65Type* psReference);
 	bool					IsUncapturedConstant(CCPPSyntax* pcExpression);
 	bool					IsOverloadedComma(CCPPSyntaxBinaryExpression* pcBinary);
+	bool					IsOverloadedAddress(CCPPSyntaxUnaryExpression* pcAddress);
 	bool					IsOperatorOperand(CCPPSyntax* pcExpression, ECppTokens eOperator);
 	bool					IsNamed(int64 lliName, const char* szName);
 	bool					IsStdName(int64 lliName, CCPPScope* pcScope, const char* szName);

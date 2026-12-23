@@ -199,6 +199,7 @@ enum ECppTokens
 //What an operator token is, from the punctuators' table (CppTokeniser.cpp).  False for a token that is no punctuator.
 bool		IsCPPAssignment(ECppTokens eToken);		//= or a compound assignment.
 bool		IsCPPComparison(ECppTokens eToken);		//== != < > <= or >=.
+bool		IsCPPLogical(ECppTokens eToken);		//&& or ||.
 
 //The operator of x op= y, which is x = x op y ([expr.ass] 7); any other token is itself.
 ECppTokens	CPPCompoundOperation(ECppTokens eAssignment);

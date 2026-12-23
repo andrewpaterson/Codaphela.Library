@@ -1283,7 +1283,7 @@ SCPP65Type* CCPP65TypeChecker::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnar
 	case CT_BitwiseAnd:
 		pcOperand = CPPSkipParentheses(pcUnary->mpcOperand);
 		mpcUnit->GetCheck()->Changed(pcOperand, CPPPC_ADDRESS);
-		if (IsObject(pcOperand) && mpcUnit->GetNames()->HasMember(ObjectClass(pcOperand), mpcUnit->GetOperatorName(CT_BitwiseAnd, false)))
+		if (mpcBinder->IsOverloadedAddress(pcUnary))
 		{
 			return OperatorExpression(CT_BitwiseAnd, pcOperand, NULL, pcUnary);
 		}
@@ -1445,9 +1445,9 @@ SCPP65Type* CCPP65TypeChecker::BinaryExpression(CCPPSyntaxBinaryExpression* pcBi
 		}
 		return Assignment(pcBinary);
 	}
-	if (IsCPPComparison(pcBinary->meOperator))
+	if (IsCPPComparison(pcBinary->meOperator) || IsCPPLogical(pcBinary->meOperator))
 	{
-		return ConditionValue(pcBinary);
+		return HasOperatorFunction(pcBinary) ? OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary) : ConditionValue(pcBinary);
 	}
 	switch (pcBinary->meOperator)
 	{
@@ -1469,9 +1469,6 @@ SCPP65Type* CCPP65TypeChecker::BinaryExpression(CCPPSyntaxBinaryExpression* pcBi
 			return NULL;
 		}
 		return Value(pcBinary->mpcRight);
-	case CT_LogicalAnd:
-	case CT_LogicalOr:
-		return ConditionValue(pcBinary);
 	default:
 		if (HasOperatorFunction(pcBinary))
 		{
@@ -2075,11 +2072,7 @@ bool CCPP65TypeChecker::Condition(CCPPSyntax* pcExpression)
 	if (pcExpression->GetKind() == CPPS_UnaryExpression)
 	{
 		pcUnary = (CCPPSyntaxUnaryExpression*)pcExpression;
-		if ((pcUnary->meOperator == CT_LogicalNot) && mpcBinder->IsOperatorOperand(pcUnary->mpcOperand, CT_LogicalNot) && mpcBinder->BindOperator(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary, &cOperatorCall, false))
-		{
-			return Truth(OperatorExpression(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary), pcUnary);
-		}
-		if (pcUnary->meOperator == CT_LogicalNot)
+		if ((pcUnary->meOperator == CT_LogicalNot) && !(mpcBinder->IsOperatorOperand(pcUnary->mpcOperand, CT_LogicalNot) && mpcBinder->BindOperator(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary, &cOperatorCall, false)))
 		{
 			return Condition(pcUnary->mpcOperand);
 		}
@@ -2087,16 +2080,12 @@ bool CCPP65TypeChecker::Condition(CCPPSyntax* pcExpression)
 	else if (pcExpression->GetKind() == CPPS_BinaryExpression)
 	{
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
-		if ((pcBinary->meOperator == CT_LogicalAnd) || (pcBinary->meOperator == CT_LogicalOr))
+		if (IsCPPLogical(pcBinary->meOperator) && !HasOperatorFunction(pcBinary))
 		{
 			return Condition(pcBinary->mpcLeft) && Condition(pcBinary->mpcRight);
 		}
-		if (IsCPPComparison(pcBinary->meOperator))
+		if (IsCPPComparison(pcBinary->meOperator) && !HasOperatorFunction(pcBinary))
 		{
-			if (HasOperatorFunction(pcBinary))
-			{
-				return Truth(OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary), pcBinary);
-			}
 			mpcUnit->GetWarner()->ComparisonRange(pcBinary);
 			return Operands(pcBinary, &psLeft, &psRight) && Compare(pcBinary, psLeft, psRight);
 		}

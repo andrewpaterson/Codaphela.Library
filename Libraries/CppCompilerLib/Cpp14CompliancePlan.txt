@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B61, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B62-B83 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B62-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B61, B75, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B62-B74 and B76-B85 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B84 and B85, B62-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1795,13 +1795,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. Cases: each of the three, the order of the destructors, and an exception thrown meanwhile.
         b. special.md and declarators.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker
            once, after the last item.
-  75. Not built (added 2026-12-23, on the reference pages already): wrong code.  An overloaded && or || of a class
-      that also converts to bool isn't called, and one that is the class's only way is refused; an operator& that
-      isn't a member is never called ([over.match.oper] p3).
+  75. Built 2026-12-23 (I asked for the plan of B61 to B83 and said yes to it; added 2026-12-23, on the reference
+      pages already): wrong code.  An overloaded && or || of a class that also converts to bool isn't called, and one
+      that is the class's only way is refused; an operator& that isn't a member is never called ([over.match.oper] p3).
         a. Cases: a member and a function of each, both operands worked out, the built-in one still short-circuiting,
            & of a class with none.
         b. overloading.md and operators.md's item taken out; g++ probed first; checks as B61's c, but the IDE's
            checker once, after the last item.
+      Built: && and || ask HasOperatorFunction as the other binary operators do, and unary & asks
+      CCPPBinder::IsOverloadedAddress, one question for the type checker and the generator.  Found with it and fixed:
+      the value of a comparison was always true or false, whatever its operator function returned (operator== giving 7
+      gave 1); a comparison or ! whose operator function returns an object that converts to bool was refused as a
+      condition; ! and & that return an object weren't compiled; and & of an object of a class with only the
+      operator& of two operands was refused.
   76. Not built (added 2026-12-23, on the reference pages already): wrong code.  For enum E : short, f(int) is called
       over f(short) ([over.ics.rank] p4, [conv.prom] p4).
         a. Cases: a fixed type of each size, f(int) alone, a scoped enumeration, which has neither.
@@ -1847,6 +1853,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. Cases: in that handler, in a destructor while unwinding, in a handler.
         b. exceptions.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
            last item.
+  84. Not built (added 2026-12-23, the user's standing rule; found building B75, and older than it): valid code
+      refused.  What an operator function of a number's type returns by reference is no place, so -a += 10 with
+      int& operator-(S&), (a + b)++ and (a < b)++ are refused ([expr.call] p10, [over.match.oper] p2).  A call written
+      as a.operator-() is one, and so is an operator that returns a class's reference.
+        a. Cases: a unary, a binary, a comparison, && and & of objects, one of an enum; assigned, stepped, bound to a
+           reference and its address taken; one returned by value Refused.
+        b. g++ probed first; checks as B61's c, but the IDE's checker once, after the last item.
+  85. Not built (added 2026-12-23, the user's standing rule; found building B75, and older than it): valid code
+      refused.  A constexpr operator function's result is no constant: int a[(s + 4)] with a constexpr S s and a
+      constexpr operator+ ([expr.const] p2).  A call written as s.operator+(4) is one.
+        a. Cases: a member and a function, unary and binary, in an array's bound, a constexpr variable, a case, a
+           template's argument and a static_assert; one that isn't constexpr Refused.
+        b. g++ probed first; checks as B61's c, but the IDE's checker once, after the last item.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the

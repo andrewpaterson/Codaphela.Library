@@ -154,12 +154,10 @@ The warning looks only at the binary arithmetic, bitwise, shift and comparison o
 compares the function with the built-in operator on the numbers the operands are or convert to
 ([`CCPPOverloads::CompareWithBuiltin`]).
 
-`&&` and `||` never call an operator function.  An object whose class or namespace declares an
-`operator&&` or `operator||` is refused, `A condition must be an integer or a pointer`, and one
-whose class also converts to `bool` is converted and the operator function isn't called:
-`int r = a && b;` with an `int operator&&(const S&) const` that returns 7 gives 1 (tried on both
-processors).  C++14 calls the operator function, both operands evaluated ([over.match.oper] p2,
-[expr] p2).  An `explicit operator bool` does work with `&&`, `||` and `!`, as their operands are
+`&&` and `||` call an operator function that takes the operands, both of them worked out
+([over.match.oper] p2), though they convert to `bool` too
+([Overloading](overloading.md#operators-in-expressions)).  Otherwise each is converted to `bool`.
+An `explicit operator bool` does work with `&&`, `||` and `!`, as their operands are
 contextually converted ([Standard Conversions](conversions.md#conversion-sequences)).
 
 ## Indirection
@@ -709,8 +707,8 @@ and pointers to members as operands; `(5 && 7) + (0 || 3)` is 2.
 
 An operand that doesn't convert to `bool` is refused: an object of a class with no conversion
 `#!case LogicalClassRefused`, a scoped enumeration's value `#!case LogicalScopedEnumRefused`, and a
-call of a `void` function `#!case LogicalVoidRefused`.  An operator function `operator&&` or
-`operator||` is never called ([Operands of class type](#operands-of-class-type)).
+call of a `void` function `#!case LogicalVoidRefused`.  An object an `operator&&` or
+`operator||` takes is its operand instead ([Operands of class type](#operands-of-class-type)).
 
 ## Conditional operator
 

@@ -162,7 +162,7 @@ bool CCPP65IRFrontEnd::IsObjectCall(CCPPSyntax* pcExpression)
 		return !IsCPPAssignment(pcBinary->meOperator) && !pcExpression->IsMemberPointerOperator() && ((pcBinary->meOperator != CT_Comma) || mpcUnit->GetBinder()->IsOverloadedComma(pcBinary));
 	case CPPS_UnaryExpression:
 		eOperator = ((CCPPSyntaxUnaryExpression*)pcExpression)->meOperator;
-		return (eOperator == CT_Subtract) || (eOperator == CT_Add) || (eOperator == CT_BitwiseNot);
+		return (eOperator == CT_Subtract) || (eOperator == CT_Add) || (eOperator == CT_BitwiseNot) || (eOperator == CT_LogicalNot) || (eOperator == CT_BitwiseAnd);
 	default:
 		return false;
 	}
@@ -2230,7 +2230,9 @@ bool CCPP65IRFrontEnd::ObjectValue(CCPPSyntax* pcExpression, SCPP65IRValue* psVa
 		case CT_Subtract:
 		case CT_Add:
 		case CT_BitwiseNot:
-			//-object, +object, ~object, ++object, --object: the object's operator.
+		case CT_LogicalNot:
+		case CT_BitwiseAnd:
+			//-object, +object, ~object, !object, &object, ++object, --object: the operator that takes the object.
 			return OperatorExpression(((CCPPSyntaxUnaryExpression*)pcExpression)->meOperator, ((CCPPSyntaxUnaryExpression*)pcExpression)->mpcOperand, NULL, psValue);
 		default:
 			return Unsupported(__FILE__, __LINE__);

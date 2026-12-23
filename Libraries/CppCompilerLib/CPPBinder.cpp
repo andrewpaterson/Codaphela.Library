@@ -3528,6 +3528,38 @@ bool CCPPBinder::IsOverloadedComma(CCPPSyntaxBinaryExpression* pcBinary)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether &operand is a call of an operator&, because the operand is an
+// object, or an enum's value, that one takes: the built-in & otherwise, as
+// of a class that only has the operator& of two operands.  &Class::member is
+// never one.  [over.match.oper] 1, 9
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsOverloadedAddress(CCPPSyntaxUnaryExpression* pcAddress)
+{
+	CCPPBoundCall	cBound;
+	CCPPSyntax*		pcOperand;
+	SCPP65Type*		psType;
+	int64			lliName;
+
+	pcOperand = CPPSkipParentheses(pcAddress->mpcOperand);
+	if ((MemberPointerName(pcAddress) && mpcTypeChecker->QualifiedFieldType(MemberPointerName(pcAddress))) || !IsOperatorOperand(pcOperand, CT_BitwiseAnd))
+	{
+		return false;
+	}
+
+	//Most classes have none, and an object of a class only declared has an address too.
+	lliName = mpcUnit->GetOperatorName(CT_BitwiseAnd, false);
+	psType = mpcTypeChecker->ValueTypeOf(pcOperand);
+	if (!HasFreeOperator(lliName) && !(psType->IsClass() && mcNames.HasOperator(psType->pcClass, lliName, 0)))
+	{
+		return false;
+	}
+	return BindOperator(CT_BitwiseAnd, pcOperand, NULL, pcAddress, &cBound, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether an operator's operand may make it an operator function's call: an
 // object, or an enumerator or enum value where an operator function of the
 // operator's name that is no class's is declared (else it is only ever the

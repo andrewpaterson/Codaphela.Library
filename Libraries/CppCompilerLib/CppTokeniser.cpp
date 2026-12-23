@@ -89,6 +89,16 @@ bool IsCPPComparison(ECppTokens eToken)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+bool IsCPPLogical(ECppTokens eToken)
+{
+	return (eToken == CT_LogicalAnd) || (eToken == CT_LogicalOr);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 ECppTokens CPPCompoundOperation(ECppTokens eAssignment)
 {
 	return ((size)eAssignment < NUM_CPP_OPERATORS) ? gasCPPOperators[eAssignment].eOperation : eAssignment;
