@@ -835,9 +835,9 @@ bool CFreeList::FindPrevAllocatedElement(SFreeListIterator* psIterator)
 		}
 		else if (psIterator->iPosition == 0)
 		{
+			//The start of this node: on into the end of the one before it.
 			psIterator->iPosition = ARRAY_ELEMENT_NOT_FOUND;
-			psIterator->psCurrent = NULL;
-			return false;
+			continue;
 		}
 		else
 		{

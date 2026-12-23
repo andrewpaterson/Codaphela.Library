@@ -382,35 +382,27 @@ void TestFreeListRemoveDuringIteration2()
 		*pi = (int)ui;
 	}
 
+	//All but the first are removed: stepping back from the start of a node goes on into the node before it.
 	pi = (int*)cFreeList.StartIteration(&sIter);
 	ui = 1;
 	pi = (int*)cFreeList.Iterate(&sIter);
-	AssertInt(1, *pi);
 
 	while (pi)
 	{
+		AssertInt((int)ui, *pi);
 		AssertSize(501 - ui, cFreeList.NumElements());
 		cFreeList.RemoveDuringIteration(&sIter);
 		ui++;
 
-		if (ui == 500)
-		{
-			break;
-		}
-
 		pi = (int*)cFreeList.Iterate(&sIter);
 	}
+	AssertSize(500, ui);
 	AssertSize(1, cFreeList.NumElements());
-	AssertInt(498, *pi);
 
-	ui = 499;
 	pi = (int*)cFreeList.StartIteration(&sIter);
-	while (pi)
-	{
-		AssertSize((size)*pi, ui);
-		ui++;
-		pi = (int*)cFreeList.Iterate(&sIter);
-	}
+	AssertNotNull(pi);
+	AssertInt(0, *pi);
+	AssertNull(cFreeList.Iterate(&sIter));
 
 	cFreeList.Kill();
 }
@@ -441,32 +433,28 @@ void TestFreeListRemoveDuringIteration3()
 	{
 		pi = (int*)cFreeList.Iterate(&sIter);
 	}
-	AssertInt(7, *pi);
 
 	while (pi)
 	{
+		AssertInt((int)ui, *pi);
 		AssertSize(507 - ui, cFreeList.NumElements());
 		cFreeList.RemoveDuringIteration(&sIter);
 		ui++;
 
-		if (ui == 500)
-		{
-			break;
-		}
-
 		pi = (int*)cFreeList.Iterate(&sIter);
 	}
+	AssertSize(500, ui);
 	AssertSize(7, cFreeList.NumElements());
-	AssertInt(492, *pi);
 
-	ui = 493;
+	ui = 0;
 	pi = (int*)cFreeList.StartIteration(&sIter);
 	while (pi)
 	{
-		AssertSize((size)*pi, ui);
+		AssertInt((int)ui, *pi);
 		ui++;
 		pi = (int*)cFreeList.Iterate(&sIter);
 	}
+	AssertSize(7, ui);
 
 	cFreeList.Kill();
 }
