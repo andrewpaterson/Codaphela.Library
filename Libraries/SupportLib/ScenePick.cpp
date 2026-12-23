@@ -563,10 +563,11 @@ bool CScenePick::PickMesh(Ptr<CInstanceMesh> pInstanceMesh, SFloat32Ray* psRay, 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each shown instance's meshes that are drawn (PickMesh).
+// Each shown instance's meshes that are drawn (PickMesh), but for those
+// fPass passes over, NULL for none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CScenePick::Pick(SFloat32Ray* psRay, float32 fFar, SScenePickHit* psHit)
+bool CScenePick::Pick(SFloat32Ray* psRay, float32 fFar, SScenePickHit* psHit, ScenePickPassFunc fPass, void* pvPass)
 {
 	Ptr<CInstance>		pInstance;
 	Ptr<CInstanceMesh>	pInstanceMesh;
@@ -593,7 +594,7 @@ bool CScenePick::Pick(SFloat32Ray* psRay, float32 fFar, SScenePickHit* psHit)
 		for (j = 0; j < pInstance->mapMeshes.NumElements(); j++)
 		{
 			pInstanceMesh = pInstance->mapMeshes.Get(j);
-			if (PickMesh(pInstanceMesh, psRay, fBest, &sHit))
+			if (PickMesh(pInstanceMesh, psRay, fBest, &sHit) && ((fPass == NULL) || !fPass(&pInstanceMesh, pvPass)))
 			{
 				fBest = sHit.sHit.fDistance;
 				psHit->pcInstance = &pInstance;

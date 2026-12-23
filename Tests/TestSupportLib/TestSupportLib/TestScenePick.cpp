@@ -55,6 +55,17 @@ static Ptr<CInstance> TestScenePickPlace(Ptr<CScene> pScene, Ptr<CMeshEditor> pE
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Passes over pvData's instance's mesh, or every one for NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestScenePickPassOver(CInstanceMesh* pcInstanceMesh, void* pvData)
+{
+	return (pvData == NULL) || (&((CInstance*)pvData)->mapMeshes.Get(0) == pcInstanceMesh);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 static bool TestScenePickRay(Ptr<CScenePick> pPick, float32 fZ, float32 fDirectionZ, float32 fFar, SScenePickHit* psHit)
@@ -86,6 +97,9 @@ void TestScenePickRigid(void)
 	Ptr<CInstance>		pHigh;
 	Ptr<CInstance>		pSmall;
 	Ptr<CScenePick>		pPick;
+	SFloat32Ray			sRay;
+	SFloat32Vec3		sOrigin;
+	SFloat32Vec3		sDirection;
 	SFloat4x4			sMatrix;
 	SScenePickHit		sHit;
 
@@ -114,6 +128,16 @@ void TestScenePickRigid(void)
 	AssertTrue(sHit.pcInstance == &pLow);
 	AssertFloat(10.0f, sHit.sHit.fDistance, 4);
 	pHigh->Show();
+
+	//Passed over, the nearer one is picked through, and nothing is met with both passed over.
+	sOrigin.Init(0.2f, 0.3f, 5.0f);
+	sDirection.Init(0, 0, -1.0f);
+	sRay.Init(&sOrigin, &sDirection);
+	AssertTrue(pPick->Pick(&sRay, 100.0f, &sHit, TestScenePickPassOver, &pHigh));
+	AssertTrue(sHit.pcInstance == &pLow);
+	AssertTrue(pPick->Pick(&sRay, 100.0f, &sHit, TestScenePickPassOver, &pLow));
+	AssertTrue(sHit.pcInstance == &pHigh);
+	AssertFalse(pPick->Pick(&sRay, 100.0f, &sHit, TestScenePickPassOver, NULL));
 
 	sMatrix.Identity();
 	sMatrix.x.x = -1.0f;

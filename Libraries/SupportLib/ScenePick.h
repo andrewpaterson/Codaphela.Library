@@ -52,6 +52,10 @@ struct SScenePickHit
 };
 
 
+//Whether a pick passes an instance mesh over, as if it weren't there, though it's drawn: pvData is whoever picks' own.
+typedef bool (*ScenePickPassFunc)(CInstanceMesh* pcInstanceMesh, void* pvData);
+
+
 //What a pick keeps for one instance mesh: the tree over its editor's output and what the editor's counters were when it was
 //built, and for a skinned one a box for each of its skin's matrices, in the mesh's space, of the corners weighted to it, and a
 //box of those weighted to none.
@@ -126,6 +130,8 @@ typedef CHashMapPrimitiveTemplate<CMeshEditor*, CScenePickMade*>	CHashMapScenePi
 //next is made (CRenderScene::KeepMesh) gives each here beside giving it to the renderer, and what's picked is what's drawn.  Its one
 //tree serves every instance of the editor.  A skinned instance's mesh is posed, so its editor is asked all the same.
 //
+//A pick given a ScenePickPassFunc asks it only of a mesh the ray meets nearer than any before, so it may be slow.
+//
 //AddBounds adds where an instance's mesh is in the world to a box, of a mesh given from the corners of its bounds moved, which
 //hold it but may be larger, and of another from each of its positions as posed.
 //Design page: Docs/libraries/supportlib/scenes.md
@@ -145,7 +151,7 @@ public:
 	void	Free(void) override;
 
 	void	SetMade(Ptr<CMeshEditor> pEditor, Ptr<CScenePickMade> pMade);  //NULL for none: the editor is asked again.
-	bool	Pick(SFloat32Ray* psRay, float32 fFar, SScenePickHit* psHit);
+	bool	Pick(SFloat32Ray* psRay, float32 fFar, SScenePickHit* psHit, ScenePickPassFunc fPass = NULL, void* pvPass = NULL);
 	//noinspection UnusedResult: a view adds every mesh's and needn't know which had none; whoever asks of one does, as TestScenePick.
 	bool	AddBounds(CInstanceMesh* pcInstanceMesh, SFloat32Bounds* psWorld);
 

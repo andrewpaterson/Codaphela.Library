@@ -94,6 +94,7 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	mpTripod = OTMalloc<CRenderLines>(true);
 	mpTripod->SetShown(false);
 	mpLines->Add(mpTripod);
+	mcDrawing.Init();
 
 	mcVulkanFactory.Init();
 	mpVulkanDevice = NULL;
@@ -150,6 +151,7 @@ void CSceneCanvasDraw::Class(void)
 	M_Pointer(mpLines);
 	M_Pointer(mpGrid);
 	M_Pointer(mpTripod);
+	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcDrawing);
 	U_Unknown(CVulkanRenderFactory, mcVulkanFactory);
 	Nes(M_Pointer(mpVulkanDevice));  //The device is freed after the renderers made on it.
 	M_Pointer(mpVulkanRenderer);
@@ -212,6 +214,7 @@ void CSceneCanvasDraw::Free(void)
 	masViewUndo.Kill();
 	mszWalking.Kill();
 	mszName.Kill();
+	mcDrawing.Kill();
 	CCanvasDraw::Free();
 }
 
@@ -463,16 +466,16 @@ bool CSceneCanvasDraw::ScreenRay(int32 x, int32 y, SFloat32Ray* psDest)
 // The instance mesh drawn at the canvas's pixel x, y, as the scene is
 // posed now, kept for the status; NULL for none, or before the canvas has
 // been drawn.  psHit, if it isn't NULL, is given what was met when
-// something was.
+// something was.  What fPass passes over is picked through.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CInstanceMesh> CSceneCanvasDraw::PickAt(int32 x, int32 y, SScenePickHit* psHit)
+Ptr<CInstanceMesh> CSceneCanvasDraw::PickAt(int32 x, int32 y, SScenePickHit* psHit, ScenePickPassFunc fPass, void* pvPass)
 {
 	SFloat32Ray		sRay;
 	SScenePickHit	sHit;
 
 	mpPicked = NULL;
-	if (mpScene.IsNotNull() && ScreenRay(x, y, &sRay) && mpPick->Pick(&sRay, FLOAT32_BOUNDS_LARGEST, &sHit))
+	if (mpScene.IsNotNull() && ScreenRay(x, y, &sRay) && mpPick->Pick(&sRay, FLOAT32_BOUNDS_LARGEST, &sHit, fPass, pvPass))
 	{
 		mpPicked = sHit.pcInstanceMesh;
 		if (psHit != NULL)
@@ -546,6 +549,22 @@ bool CSceneCanvasDraw::IsTripodShown(void) { return mpTripod->IsShown(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The camera as the view is now, as lines see it.  False before the
+// canvas has been drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneCanvasDraw::GetLinesView(SRenderLinesView* psDest)
+{
+	PlaceCamera();
+	return psDest->Init(&mpCamera, msSize.x, msSize.y);
+}
+
+
+CComponentEvent<CSceneCanvasDraw>* CSceneCanvasDraw::GetDrawingEvent(void) { return &mcDrawing; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The line with a handle nearest the canvas's pixel x, y as the view is
 // now, no more than fWithin pixels from its edge, of those on top or, with
 // none of them there, of the rest.  False, leaving psHit as it was, for
@@ -560,8 +579,7 @@ bool CSceneCanvasDraw::HitLines(int32 x, int32 y, float32 fWithin, SRenderLinesH
 	size				i;
 	bool				bHit;
 
-	PlaceCamera();
-	if (!sView.Init(&mpCamera, msSize.x, msSize.y))
+	if (!GetLinesView(&sView))
 	{
 		return false;
 	}
@@ -1345,6 +1363,7 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 
 	iNow = GetDebugTickCount();
 	Advance(iNow);
+	mcDrawing.Call(this);
 	PlaceCamera();
 	MakeTripod();
 

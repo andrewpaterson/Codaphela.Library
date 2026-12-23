@@ -42,9 +42,13 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //It's as it would be seen with no perspective, so where the eye is makes no difference to it.  It's made again whenever the way
 //the eye looks changes.  It's put halfway between the near and far planes (their depths' geometric mean), as it's drawn on top.
 //
+//A picture's rectangle is a rectangle of its pixels, two of its corners given, put at the same depth as the tripod: what's dragged
+//round things to select them.
+//
 //Design page: Docs/libraries/supportlib/scenes.md
 void	MakeHomeGrid(CRenderLines* pcLines, float32 fSpacing, int32 iEachWay, int32 iHeavy, ARGB32 uiLight, ARGB32 uiHeavy);
 void	MakeAxisTripod(CRenderLines* pcLines, SRenderLinesView* psView);
+void	MakePictureRectangle(CRenderLines* pcLines, SRenderLinesView* psView, SInt32Vec2* psFrom, SInt32Vec2* psTo, ARGB32 uiColour);
 
 
 #endif // __SCENE_GUIDES_H__

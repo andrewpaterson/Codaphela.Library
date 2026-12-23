@@ -79,6 +79,42 @@ struct STestSceneViewClicks
 };
 
 
+//What the view's left and right button events say: a letter for each, and the left button as it was last told of.
+struct STestSceneViewButtons
+{
+	CChars			szTold;
+	SSceneViewLeft	sLeft;
+
+	void Left(CSceneView* pcView)
+	{
+		const char	acPhases[] = "PMRC";
+
+		sLeft = *pcView->GetLeft();
+		szTold.Append(acPhases[sLeft.ePhase]);
+	}
+
+	void Right(void)
+	{
+		szTold.Append('r');
+	}
+
+	void Expect(const char* szExpected)
+	{
+		AssertString(szExpected, szTold.Text());
+		szTold.Clear();
+	}
+};
+
+
+//Counts the frames about to be drawn.
+struct STestSceneViewDrawing
+{
+	int32	iFrames;
+
+	void Drawing(void) { iFrames++; }
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A scene of one box, two units a side about the point 3, 0, 0, with a
@@ -877,6 +913,9 @@ void TestSceneViewKeys(void)
 		Ptr<CSceneCanvasDraw>	pDraw;
 		Ptr<CWindowTheme>		pTheme;
 		CPointer				pNull;
+		STestSceneViewButtons	sButtons;
+		const char*				aszHeld[] = { "Left Shift", "Left Control", "Left Alt" };
+		size					i;
 		CTestSceneViewKeyboard	cKeyboard;
 		Ptr<CWindowInputSource>	pInputSource;
 		CComponentInput			cInput;
@@ -923,6 +962,61 @@ void TestSceneViewKeys(void)
 		AssertTrue(pCommands->FindKeys("W", SCENE_VIEW_CONTEXT).IsNull());
 		sStart = pDraw->GetView();
 		fStep = pDraw->GetRadius() * SCENE_VIEW_WALK_STEP;
+
+		//The left button is told of with whichever keys are held, though those make it a chord, and let go before the key or after it.
+		pWindow->PointerMoved(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2);
+		sButtons.szTold.Init();
+		pView->GetLeftEvent()->Add(&sButtons, &STestSceneViewButtons::Left);
+		pView->GetRightEvent()->Add(&sButtons, &STestSceneViewButtons::Right);
+		cKeyboard.PressButton("Button 1");
+		cKeyboard.ReleaseButton("Button 1");
+		sButtons.Expect("PR");
+		AssertFalse(sButtons.sLeft.bControl || sButtons.sLeft.bAlt || sButtons.sLeft.bShift || sButtons.sLeft.bDragged);
+		for (i = 0; i < 3; i++)
+		{
+			cKeyboard.Press(aszHeld[i]);
+			cKeyboard.PressButton("Button 1");
+			sButtons.Expect("P");
+			cKeyboard.ReleaseButton("Button 1");
+			sButtons.Expect("R");
+			AssertBool(i == 0, sButtons.sLeft.bShift);
+			AssertBool(i == 1, sButtons.sLeft.bControl);
+			AssertBool(i == 2, sButtons.sLeft.bAlt);
+			cKeyboard.PressButton("Button 1");
+			cKeyboard.Release(aszHeld[i]);
+			cKeyboard.ReleaseButton("Button 1");
+			sButtons.Expect("PR");
+		}
+
+		//The right button cancels it, and is told of only when it had nothing to cancel.
+		cKeyboard.PressButton("Button 1");
+		cKeyboard.PressButton("Button 2");
+		sButtons.Expect("PC");
+		cKeyboard.ReleaseButton("Button 2");
+		cKeyboard.ReleaseButton("Button 1");
+		sButtons.Expect("");
+		cKeyboard.PressButton("Button 2");
+		cKeyboard.ReleaseButton("Button 2");
+		sButtons.Expect("r");
+
+		//Starting to walk cancels it, and while walking neither is told of.
+		cKeyboard.PressButton("Button 1");
+		cKeyboard.Tap("Cursor Up");
+		sButtons.Expect("PC");
+		cKeyboard.ReleaseButton("Button 1");
+		cKeyboard.PressButton("Button 1");
+		cKeyboard.ReleaseButton("Button 1");
+		cKeyboard.PressButton("Button 2");
+		cKeyboard.ReleaseButton("Button 2");
+		sButtons.Expect("");
+		cKeyboard.Tap("Escape");
+		AssertFalse(pView->IsWalking());
+		pView->WalkStep();  //The step the walk posted, which finds it over.
+		pView->GetLeftEvent()->Remove(&sButtons);
+		pView->GetRightEvent()->Remove(&sButtons);
+		sButtons.szTold.Kill();
+		cKeyboard.With("Left Shift", "Z");
+		AssertSize(0, pDraw->NumViewUndos());
 
 		//Z fits; with Control it's someone else's.
 		cKeyboard.With("Left Control", "Z");
@@ -1458,6 +1552,13 @@ void TestSceneViewGuidesDrawn(void)
 		Ptr<CCommand>			pGrid;
 		CPointer				pNull;
 		STurntable				sView;
+		STestSceneViewButtons	sButtons;
+		STestSceneViewDrawing	sDrawing;
+		SComponentInputEvent	sEvent;
+		Ptr<CRenderLines>		pLines;
+		SRenderLinesView		sLinesView;
+		SInt32Vec2				sFrom;
+		SInt32Vec2				sTo;
 		int32					iCorner;
 
 		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
@@ -1502,6 +1603,53 @@ void TestSceneViewGuidesDrawn(void)
 		AssertInt(0, TestSceneViewDiffer(&auiWithout, pImage, 0, 0, iCorner, TEST_SCENE_VIEW_HEIGHT - iCorner));
 		pDraw->SetTripodShown(false);
 
+		//The left button moved: a drag once it's further than a click may be, and still one brought back.
+		sButtons.szTold.Init();
+		pView->GetLeftEvent()->Add(&sButtons, &STestSceneViewButtons::Left);
+		sEvent = TestSceneViewEvent(50, 30, 0);
+		pView->PressAction(&sEvent);
+		AssertTrue(sEvent.bPass);
+		sEvent = TestSceneViewEvent(50 + SCENE_VIEW_CLICK_PIXELS, 30, 0);
+		pView->MovementAction(&sEvent);
+		AssertFalse(sButtons.sLeft.bDragged);
+		sEvent = TestSceneViewEvent(90, 70, 0);
+		pView->MovementAction(&sEvent);
+		AssertTrue(sButtons.sLeft.bDragged);
+		AssertInt(50, sButtons.sLeft.sPressed.x);
+		AssertInt(30, sButtons.sLeft.sPressed.y);
+		AssertInt(90, sButtons.sLeft.sPointer.x);
+		AssertInt(70, sButtons.sLeft.sPointer.y);
+		sEvent = TestSceneViewEvent(50, 30, 0);
+		pView->MovementAction(&sEvent);
+		pView->ReleaseAction(&sEvent);
+		AssertTrue(sButtons.sLeft.bDragged);
+		sButtons.Expect("PMMMR");
+		pView->MovementAction(&sEvent);
+		sButtons.Expect("");
+		pView->GetLeftEvent()->Remove(&sButtons);
+		sButtons.szTold.Kill();
+
+		//A rectangle is drawn on its pixels, over the box, and nowhere else.  A function is told of each frame before it's drawn.
+		sDrawing.iFrames = 0;
+		pDraw->GetDrawingEvent()->Add(&sDrawing, &STestSceneViewDrawing::Drawing);
+		pLines = OTMalloc<CRenderLines>(true);
+		pDraw->AddLines(pLines);
+		AssertTrue(pDraw->GetLinesView(&sLinesView));
+		sFrom.Init(100, 80);
+		sTo.Init(60, 30);
+		MakePictureRectangle(&pLines, &sLinesView, &sFrom, &sTo, Set32BitColour((uint8)255, (uint8)255, (uint8)255));
+		AssertSize(4, pLines->NumLines());
+		pDraw->LinesChanged();
+		pDraw->Draw(pView);
+		AssertInt(1, sDrawing.iFrames);
+		AssertInt(0, TestSceneViewDiffer(&auiWithout, pImage, 62, 32, 99, 79));
+		AssertInt(0, TestSceneViewDiffer(&auiWithout, pImage, 0, 0, 59, TEST_SCENE_VIEW_HEIGHT));
+		AssertInt(0, TestSceneViewDiffer(&auiWithout, pImage, 102, 0, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT));
+		AssertTrue(TestSceneViewDiffer(&auiWithout, pImage, 59, 29, 102, 82) >= 2 * (40 + 50) - 4);
+		pDraw->GetDrawingEvent()->Remove(&sDrawing);
+		pLines->Clear();
+		pDraw->LinesChanged();
+
 		//Looking along the ground from its edge, the grid's far edge, 40 away, is drawn.
 		sView = pDraw->GetView();
 		sView.sTarget.Init(0.0f, 0.5f, 19.0f);
@@ -1515,6 +1663,7 @@ void TestSceneViewGuidesDrawn(void)
 		pDraw->Draw(pView);
 		AssertTrue(TestSceneViewDiffer(&auiWithout, pImage, 0, 0, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT) > 200);
 
+		pLines = NULL;
 		pGrid = NULL;
 		pImage = NULL;
 		ORoot()->Remove(pWindow);

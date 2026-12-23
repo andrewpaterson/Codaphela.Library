@@ -35,6 +35,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "VulkanLib/VulkanFrame.h"
 #include "VulkanLib/VulkanRenderFactory.h"
 #include "WindowLib/CanvasDraw.h"
+#include "WindowLib/ComponentEvent.h"
 #include "WindowLib/ImageCanvasDraw.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/WindowTheme.h"
@@ -81,6 +82,10 @@ typedef CArrayTemplate<STurntable>	CArrayTurntable;
 //LinesChanged draws them again as they are.  They're the view's, not the scene's, so another scene leaves them.  HitLines is the
 //line with a handle nearest a pixel, one on top before any that isn't.
 //
+//GetDrawingEvent is called before each frame, for lines made from the view or only when they're drawn: its functions change their
+//sets, with no LinesChanged, which would draw again.  GetLinesView is the camera as lines see it: where a point of the world is on
+//the canvas, and the other way.
+//
 //The draw has two sets of its own (SceneGuides.h), hidden until they're asked for: the home grid (SetGridShown), and the axis
 //tripod (SetTripodShown), made again for each frame as the view looks.
 class CSceneCanvasDraw : public CCanvasDraw
@@ -124,6 +129,7 @@ protected:
 	Ptr<CArrayRenderLines>		mpLines;  //Drawn over the scene, by whichever renderer.
 	Ptr<CRenderLines>			mpGrid;  //The home grid, and the axis tripod: two of them.
 	Ptr<CRenderLines>			mpTripod;
+	CComponentEvent<CSceneCanvasDraw>	mcDrawing;  //A frame is about to be drawn: whoever's lines are made from the view makes them.
 	CArrayTurntable				masViewRedo;  //Where it was before each UndoView, the last most recent.
 
 	bool						mbPlaying;
@@ -151,7 +157,9 @@ public:
 	void				KeepMesh(Ptr<CMeshEditor> pEditor);
 	bool				ScreenToPlane(int32 x, int32 y, SFloat32Vec3* psDest);
 	bool				ScreenRay(int32 x, int32 y, SFloat32Ray* psDest);
-	Ptr<CInstanceMesh>	PickAt(int32 x, int32 y, SScenePickHit* psHit = NULL);
+	Ptr<CInstanceMesh>	PickAt(int32 x, int32 y, SScenePickHit* psHit = NULL, ScenePickPassFunc fPass = NULL, void* pvPass = NULL);
+	bool				GetLinesView(SRenderLinesView* psDest);
+	CComponentEvent<CSceneCanvasDraw>*	GetDrawingEvent(void);
 	void				AddLines(Ptr<CRenderLines> pLines);
 	void				RemoveLines(Ptr<CRenderLines> pLines);
 	void				LinesChanged(void);

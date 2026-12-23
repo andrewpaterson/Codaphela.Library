@@ -143,3 +143,26 @@ void MakeAxisTripod(CRenderLines* pcLines, SRenderLinesView* psView)
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void MakePictureRectangle(CRenderLines* pcLines, SRenderLinesView* psView, SInt32Vec2* psFrom, SInt32Vec2* psTo, ARGB32 uiColour)
+{
+	SFloat32Vec3	asCorners[4];
+	float32			fDepth;
+	size			i;
+
+	pcLines->Clear();
+	fDepth = sqrtf(psView->fNear * psView->fFar);
+	for (i = 0; i < 4; i++)
+	{
+		psView->Place(&asCorners[i], (float32)(((i == 1) || (i == 2)) ? psTo->x : psFrom->x) + 0.5f, (float32)((i >= 2) ? psTo->y : psFrom->y) + 0.5f, fDepth);
+	}
+	for (i = 0; i < 4; i++)
+	{
+		pcLines->AddLine(&asCorners[i], &asCorners[(i + 1) % 4], uiColour, 1.0f);
+	}
+}
+

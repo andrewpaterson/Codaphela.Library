@@ -612,6 +612,11 @@ The view's own lines ([Lines over a scene](#lines-over-a-scene)) are given to it
 stay when another scene is set.  Whoever added a set changes it and calls [`CSceneCanvasDraw::LinesChanged`].
 [`CSceneCanvasDraw::HitLines`] is the line with a handle under the mouse, one on top before any that isn't.
 
+Lines made from the view, or only while they're drawn, are made again in the drawing event
+([`CSceneCanvasDraw::GetDrawingEvent`]), which is called before each frame. [`CSceneCanvasDraw::GetLinesView`] says where
+a point of the world is on the canvas, and [`MakePictureRectangle`] makes a rectangle of the canvas's pixels, such as
+one dragged round what is to be selected.
+
 Two sets are the view's own, hidden until they are asked for ([`SceneViewLib/SceneGuides.h`]):
 
 - The home grid ([`MakeHomeGrid`], [`CSceneCanvasDraw::SetGridShown`]) is the ground, the plane of x and z through the
@@ -627,6 +632,18 @@ With 3D Studio Max's navigation (SVB_Max), the view's keys are commands, View.* 
 and "Walking" inside it while walking ([`CSceneView::AddContexts`]).  Walking's commands are held commands.  They
 are told when their keys go down and up, and how far they're pushed, so a controller's stick bound to one walks as
 fast as it's pushed ([`CCommand::GetValue`]).
+
+With SVB_Max the left button is for the page that holds the view, to select and to move things with. Two events tell
+of the buttons:
+
+- The left event ([`CSceneView::GetLeftEvent`]) is called when the button is pressed, at each movement with it down, and
+  when it's let go. [`CSceneView::GetLeft`] is where it went down, where the pointer is, whether that is a drag rather
+  than a click, and which of Shift, Control and Alt were held.
+- Pressing the right button meanwhile cancels it, as in Max, and so does starting to walk. The left event says so, and
+  then nothing until the next press.
+- The right event ([`CSceneView::GetRightEvent`]) is called when the right button is let go, unless it cancelled.
+
+Neither tells of anything while walking, when the buttons look about and fall.
 
 A program with no keymap of its own puts the commands in its window's set ([`CSceneView::UseWindowCommands`]).  There
 is one such view to a set.  The mouse's drags aren't commands.  But the right button is one of Walk.Fall's keys, in
@@ -729,6 +746,8 @@ instance of the editor is then picked with that one tree, whatever the editor's 
 The scene's bounds, which Zoom Extents and the walking speed are found from, come from it as well.
 
 [`CSceneCanvasDraw::PickAt`] gives the face and the point in the world too, when asked for them ([`SScenePickHit`]).
+Given a function ([`ScenePickPassFunc`]), it picks through the meshes the function passes over, as a page does those
+that are drawn but may not be selected.
 
 A ray meets a triangle by the watertight test of Woop, Benthin and Wald (2013), its edge functions in float64, so a
 ray down an edge two faces share meets one of them, never neither ([`SFloat32Ray`], [Value

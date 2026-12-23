@@ -221,6 +221,11 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	mfLookSpeed = 1.0f;
 	mwCommands = (CEmbeddedObject*)NULL;
 	mcClicked.Init();
+	memset(&msLeft, 0, sizeof(msLeft));
+	mbLeft = false;
+	mbRight = false;
+	mcLeft.Init();
+	mcRight.Init();
 
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	SetCanGetFocus(true);
@@ -231,6 +236,11 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	if (meButtons == SVB_Max)
 	{
 		AddInputAction(IAF_KeyUp, "Button 3", this, &CSceneView::MiddleReleaseAction);
+		AddInputAction(CIC_StartDragSelect, this, &CSceneView::PressAction);  //The left button with Shift, Control or Alt held is a chord.
+		AddInputAction(CIC_StartDragBox, this, &CSceneView::PressAction);
+		AddInputAction(CIC_StopDragSelect, this, &CSceneView::ReleaseAction);
+		AddInputAction(IAF_KeyDown, "Button 2", this, &CSceneView::RightPressAction);
+		AddInputAction(IAF_KeyUp, "Button 2", this, &CSceneView::RightReleaseAction);
 	}
 	else
 	{
@@ -268,6 +278,11 @@ void CSceneView::Class(void)
 	U_Float32(mfLookSpeed);
 	W_Pointer(mwCommands);
 	U_Unknown(CComponentEvent<CSceneView>, mcClicked);
+	U_Data(SSceneViewLeft, msLeft);
+	U_Bool(mbLeft);
+	U_Bool(mbRight);
+	U_Unknown(CComponentEvent<CSceneView>, mcLeft);
+	U_Unknown(CComponentEvent<CSceneView>, mcRight);
 }
 
 
@@ -282,6 +297,8 @@ void CSceneView::Free(void)
 		GetWindow()->CancelPosted(this);
 	}
 	RemoveCommands();
+	mcRight.Kill();
+	mcLeft.Kill();
 	mcClicked.Kill();
 	CCanvas::Free();
 }
@@ -320,6 +337,11 @@ SInt32Vec2 CSceneView::GetClick(void) const
 }
 
 
+CComponentEvent<CSceneView>* CSceneView::GetLeftEvent(void) { return &mcLeft; }
+SSceneViewLeft* CSceneView::GetLeft(void) { return &msLeft; }
+CComponentEvent<CSceneView>* CSceneView::GetRightEvent(void) { return &mcRight; }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Once the view is in its window, so its mouse, wheel and keys work
@@ -340,8 +362,9 @@ void CSceneView::FocusView(void)
 //////////////////////////////////////////////////////////////////////////
 void CSceneView::MovementAction(SComponentInputEvent* psEvent)
 {
-	int32	iRight;
-	int32	iDown;
+	CComponentInput*	pcInput;
+	int32				iRight;
+	int32				iDown;
 
 	psEvent->bPass = true;
 
@@ -357,6 +380,31 @@ void CSceneView::MovementAction(SComponentInputEvent* psEvent)
 		Drag(iRight, iDown);
 	}
 	msLastPointer.Init(psEvent->x, psEvent->y);
+
+	if (mbLeft)
+	{
+		msLeft.sPointer = msLastPointer;
+		if ((abs(psEvent->x - msLeft.sPressed.x) > SCENE_VIEW_CLICK_PIXELS) || (abs(psEvent->y - msLeft.sPressed.y) > SCENE_VIEW_CLICK_PIXELS))
+		{
+			msLeft.bDragged = true;
+		}
+		pcInput = GetWindow()->GetComponentInput();
+		TellLeft(((pcInput != NULL) && !pcInput->IsSourceDown("Button 1")) ? SVL_Released : SVL_Moved);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The left event's functions are called with the button doing ePhase.
+// It isn't told of any more once it's let go or cancelled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::TellLeft(ESceneViewLeft ePhase)
+{
+	msLeft.ePhase = ePhase;
+	mbLeft = (ePhase == SVL_Pressed) || (ePhase == SVL_Moved);
+	mcLeft.Call(this);
 }
 
 
@@ -523,6 +571,17 @@ void CSceneView::PressAction(SComponentInputEvent* psEvent)
 	msLastPointer.Init(psEvent->x, psEvent->y);
 	mbClick = !mbWalking && (mcClicked.NumCalls() > 0);
 	psEvent->bPass = true;
+
+	if (!mbWalking && (meButtons == SVB_Max) && (mcLeft.NumCalls() > 0))
+	{
+		msLeft.sPressed = msPressed;
+		msLeft.sPointer = msPressed;
+		msLeft.bDragged = false;
+		msLeft.bShift = psEvent->bShift;
+		msLeft.bControl = psEvent->bControl;
+		msLeft.bAlt = psEvent->bAlt;
+		TellLeft(SVL_Pressed);
+	}
 }
 
 
@@ -537,6 +596,39 @@ void CSceneView::ReleaseAction(SComponentInputEvent* psEvent)
 	{
 		mbClick = false;
 		mcClicked.Call(this);
+	}
+	if (mbLeft)
+	{
+		msLeft.sPointer.Init(psEvent->x, psEvent->y);
+		TellLeft(SVL_Released);
+	}
+	psEvent->bPass = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The right button cancels what the left one is doing, and letting it go
+// is told of when it didn't.  It goes on, for a context menu.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::RightPressAction(SComponentInputEvent* psEvent)
+{
+	mbRight = !mbLeft && !mbWalking;
+	if (mbLeft)
+	{
+		TellLeft(SVL_Cancelled);
+	}
+	psEvent->bPass = true;
+}
+
+
+void CSceneView::RightReleaseAction(SComponentInputEvent* psEvent)
+{
+	if (mbRight)
+	{
+		mbRight = false;
+		mcRight.Call(this);
 	}
 	psEvent->bPass = true;
 }
@@ -888,6 +980,10 @@ void CSceneView::HoldWalk(uint32 uiBit, bool bDown, float32 fValue)
 //////////////////////////////////////////////////////////////////////////
 void CSceneView::StartWalk(void)
 {
+	if (mbLeft)
+	{
+		TellLeft(SVL_Cancelled);
+	}
 	mpDraw->KeepView();
 	miLastWheel = 0;
 	mbWalking = true;

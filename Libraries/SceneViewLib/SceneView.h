@@ -56,11 +56,37 @@ enum ESceneViewAxis
 };
 
 
+//What the left button is doing (CSceneView::GetLeftEvent).
+enum ESceneViewLeft
+{
+	SVL_Pressed,
+	SVL_Moved,		//The pointer moved with it down.
+	SVL_Released,
+	SVL_Cancelled,	//The right button was pressed while it was down, or the view started to walk: it isn't told of again until it's next pressed.
+};
+
+
+struct SSceneViewLeft
+{
+	ESceneViewLeft	ePhase;
+	SInt32Vec2		sPressed;  //Where in the view it went down,
+	SInt32Vec2		sPointer;  //and where the pointer is.
+	bool			bDragged;  //It has been further than SCENE_VIEW_CLICK_PIXELS from there: let go it isn't a click.
+	bool			bShift;  //Held when it went down.
+	bool			bControl;
+	bool			bAlt;
+};
+
+
 //A canvas showing a scene (its draw is a CSceneCanvasDraw) with the view's mouse and keys: a drag turns or pans the view
 //(by meButtons), the wheel zooms, R switches between Vulkan and the rasteriser and Home puts the view back.  The left
 //button pressed and let go without moving further than SCENE_VIEW_CLICK_PIXELS is a click, which its click event tells of
 //(GetClick is where); with SVB_LeftTurns anything further is a drag.  What else a page wants of its keys it adds
 //(AddInputAction).
+//With SVB_Max the left button is whoever's holds the view: the left event tells of its pressing, each movement with it down and its
+//letting go, or its cancelling (GetLeft), with the keys held, and the right event of the right button let go when it cancelled
+//nothing.  Neither tells of anything while walking.
+//
 //With SVB_Max, as 3D Studio Max's: the wheel zooms about the point under the pointer, Shift held while turning keeps the
 //turn to the way it first moved, Z fits the scene to the view the way it looks (Zoom Extents), and each drag, run of the
 //wheel, Z and Home is kept to be undone by Shift+Z and redone by Shift+Y (CSceneCanvasDraw::KeepView).  G shows the home grid
@@ -104,6 +130,11 @@ protected:
 	float32						mfLookSpeed;  //Looking about while walking turns by this times what orbiting does for a drag.
 	Weak<CCommandSet>			mwCommands;  //The set AddCommands put the view's commands in, which it takes them from as it goes.
 	CComponentEvent<CSceneView>	mcClicked;
+	SSceneViewLeft				msLeft;
+	bool						mbLeft;  //The left button is down and the left event is being told of it.
+	bool						mbRight;  //The right button is down and cancelled nothing.
+	CComponentEvent<CSceneView>	mcLeft;
+	CComponentEvent<CSceneView>	mcRight;
 
 public:
 	void							Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pcStatus, ESceneViewButtons eButtons);
@@ -113,6 +144,9 @@ public:
 	Ptr<CSceneCanvasDraw>			GetDraw(void) const;
 	CComponentEvent<CSceneView>*	GetClickEvent(void);
 	SInt32Vec2						GetClick(void) const;
+	CComponentEvent<CSceneView>*	GetLeftEvent(void);
+	SSceneViewLeft*					GetLeft(void);
+	CComponentEvent<CSceneView>*	GetRightEvent(void);
 	void							FocusView(void);
 
 	void							MovementAction(SComponentInputEvent* psEvent);
@@ -122,6 +156,8 @@ public:
 	void							RendererAction(SComponentInputEvent* psEvent);
 	void							HomeAction(SComponentInputEvent* psEvent);
 	void							MiddleReleaseAction(SComponentInputEvent* psEvent);
+	void							RightPressAction(SComponentInputEvent* psEvent);
+	void							RightReleaseAction(SComponentInputEvent* psEvent);
 
 	bool							AddCommands(Ptr<CCommandSet> pCommands);
 	static bool						AddContexts(CComponentInput* pcInput);
@@ -147,6 +183,7 @@ public:
 protected:
 	void							Drag(int32 iRight, int32 iDown);
 	void							KeepDrag(void);
+	void							TellLeft(ESceneViewLeft ePhase);
 	void							StartWalk(void);
 	void							EndWalk(void);
 	void							HoldWalk(uint32 uiBit, bool bDown, float32 fValue);
