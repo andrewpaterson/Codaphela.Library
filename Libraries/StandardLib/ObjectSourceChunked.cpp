@@ -76,6 +76,7 @@ bool CObjectSourceChunked::ReadNames(void)
 {
 	SChunkFilenameIterator	sIter;
 	char*					szName;
+	bool					bResult;
 
 	szName = mcChunkFileFileSystem.StartNameIteration(&sIter);
 	while (szName)
@@ -86,12 +87,11 @@ bool CObjectSourceChunked::ReadNames(void)
 		}
 		szName = mcChunkFileFileSystem.IterateName(&sIter);
 	}
-	mcChunkFileFileSystem.StopIteration(&sIter);
-
+	bResult = mcChunkFileFileSystem.StopIteration(&sIter);
 
 	mcNames.QuickSort(true);
 
-	return true;
+	return bResult;
 }
 
 

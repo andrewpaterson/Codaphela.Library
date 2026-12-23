@@ -187,7 +187,11 @@ bool CEvolverFile::ReadRecords(void)
 		}
 		szName = cFileSystem.IterateName(&sIter);
 	}
-	cFileSystem.StopIteration(&sIter);
+	if (!cFileSystem.StopIteration(&sIter))
+	{
+		gcLogger.Error2(__METHOD__, " The file [", szFilename.Text(), "] can't be read from its start again.", NULL);
+		bResult = false;
+	}
 
 	for (i = 0; bResult && (i < aszNames.NumElements()); i++)
 	{

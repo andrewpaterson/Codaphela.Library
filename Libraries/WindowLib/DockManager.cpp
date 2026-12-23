@@ -487,7 +487,10 @@ bool CDockManager::Close(Ptr<CDockPane> pPane)
 	{
 		return false;
 	}
-	RemovePane(pPane);
+	if (!RemovePane(pPane))
+	{
+		return false;
+	}
 	if (mpState->GetListener())
 	{
 		mpState->GetListener()->PaneClosed(&pPane);

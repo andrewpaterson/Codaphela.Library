@@ -312,6 +312,7 @@ bool CTileMapGenerator::AddPattern(char* szTileGridSource, int iCelType, char* s
 	}
 	else
 	{
+		pcPattern->Kill();
 		macTileMapPatterns.Remove(pcPattern);
 		return false;
 	}

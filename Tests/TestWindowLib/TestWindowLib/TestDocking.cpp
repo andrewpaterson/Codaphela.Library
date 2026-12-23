@@ -635,6 +635,10 @@ void TestDockingHideFloatAutoHide(void)
 		AssertTrue(sTest.pManager->GetPane("Doc:Second.cpp").IsNull());
 		AssertInt(1, sTest.cListener.miClosed);
 
+		//Closed already, it isn't closed again.
+		AssertFalse(sTest.pManager->Close(sTest.pSecondDoc));
+		AssertInt(1, sTest.cListener.miClosed);
+
 		//Reset puts everything in its default place.
 		sTest.pManager->ResetLayout();
 		sTest.pWindow->Layout();
