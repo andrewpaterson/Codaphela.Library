@@ -86,9 +86,10 @@ void CMapBlock::Init(CMallocator* pcMalloc, DataCompare fKeyCompare, DataCompare
 
 //////////////////////////////////////////////////////////////////////////
 //
+// NO_INLINE: the reads call it wherever they can fail.
 //
 //////////////////////////////////////////////////////////////////////////
-void CMapBlock::Kill(void)
+NO_INLINE void CMapBlock::Kill(void)
 {
 	SArraySortedIterator	sIter;
 	SMNode**				ppsNode;

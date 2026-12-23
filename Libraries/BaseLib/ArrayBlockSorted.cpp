@@ -79,9 +79,10 @@ bool CArrayBlockSorted::Init(CMallocator* pcMalloc, size iElementSize, size iHol
 
 //////////////////////////////////////////////////////////////////////////
 //
+// NO_INLINE: the reads call it wherever they can fail.
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayBlockSorted::Kill(void)
+NO_INLINE void CArrayBlockSorted::Kill(void)
 {
 	CArrayBlock*	paHoldingArray;
 	size			i;

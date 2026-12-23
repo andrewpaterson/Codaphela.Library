@@ -133,11 +133,12 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __ENGINE_PRETTY_FUNCTION__ __PRETTY_FUNCTION__
 #define restrict __restrict
 #define FORCE_INLINE inline
-#define NO_INLINE
+#define NO_INLINE __attribute__((noinline))
 #endif // __LIBC65__
 
 
-//Inlined even where the compiler would not choose to.  For the small functions a hot loop calls.
+//FORCE_INLINE: inlined even where the compiler would not choose to.  For the small functions a hot loop calls.
+//NO_INLINE: never inlined.  For what seldom runs and has many callers, which would each have a copy of it.
 #ifndef FORCE_INLINE
 #define FORCE_INLINE inline
 #define NO_INLINE

@@ -234,10 +234,12 @@ bool CArrayBlockBase<SIZE>::SetChunkSize(Count iChunkSize)
 // needs more memory and can't have it (or, where size is 16 bits, more
 // than MAX_SIZE bytes): then nothing changes, the elements and the counts
 // as they were.  A shrink whose realloc fails keeps the memory it has.
+// NO_INLINE: every member that grows or shrinks the array calls it, and a
+// copy in each was 7KB of the HCP65's kernal.
 //
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>
-bool CArrayBlockBase<SIZE>::SetArraySize(Count iNeededElements)
+NO_INLINE bool CArrayBlockBase<SIZE>::SetArraySize(Count iNeededElements)
 {
 	void*	pv;
 	Count	iNumElements;
