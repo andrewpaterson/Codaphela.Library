@@ -170,7 +170,8 @@ public:
 	CCPPSyntaxName*					mpcMemberOf;	//The name of an outside definition of a member class template's member, S<T>::P<U>::f, or NULL (CCPPInstantiator::NamesTemplateOf).
 	CCPPSyntaxName*					mpcInstance;	//The name of a member function template's definition for one instance of its class template, or NULL.
 	bool							mbInstances;	//A class's member template that is its own, an instance's explicit specialisation (CCPPInstantiator::TakeOutsideDefinitions).
-	bool							mbArguments;	//mszArguments is worked out (a function specialisation's).
+	bool							mbArguments;	//mszArguments is worked out (a function specialisation's)...
+	CCPPTemplateArguments*			mpcBindings;	//...and the template's parameters bound to them, NULL if they can't be.
 	CCPPScope*						mpcNamespace;	//The namespace it was declared in, NULL for the global one: of an instance with no symbol (an operator).
 	CChars							mszArguments;
 	CArrayCPPFunctions				mapcInstances;	//A function template's instances.

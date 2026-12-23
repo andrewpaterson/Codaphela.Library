@@ -1330,7 +1330,18 @@ TempHeadAfterParametersRefused
 TempSpecialisesMostSpecialised TempSpecialisesConstReference TempSpecialisesInNamespace
 TempSpecialisesByReturn TempSpecialisesOperator TempSpecialisesMember
 TempSpecialisesDefaultArguments TempSpecialisesNoneRefused TempSpecialisesNoneReturnRefused
-TempSpecialisesNoneArgumentsRefused TempSpecialisesNoMemberRefused -->
+TempSpecialisesNoneArgumentsRefused TempSpecialisesNoMemberRefused
+TempSpecialisationDeclared TempSpecialisationDeclaredWritten TempSpecialisationDeclaredMember
+TempSpecialisationDeclaredMemberTemplate TempSpecialisationDeclaredInstanceTemplate
+TempSpecialisationDeclaredTwice TempSpecialisationDeclaredOperator
+TempSpecialisationDeclaredNamespace TempSpecialisationDeclaredAddress
+TempSpecialisationDeclaredDefault TempSpecialisationDeclaredConstexpr
+TempSpecialisationDeclaredSpecial TempSpecialisationDeclaredOverloads
+TempSpecialisationDeclaredUnused TempSpecialisationDeclaredAfterUseRefused
+TempSpecialisationDeclaredTwiceDefinedRefused TempSpecialisationDeclaredNoneRefused
+TempSpecialisationDeclaredStatic TempSpecialisationDeclaredStaticUnused
+TempSpecialisationDeclaredStaticTwiceRefused
+TestCPP65GeneratorSpecialisationProject TestCPP816SpecialisationProject -->
 
 `template<>` followed by a declaration gives one instance a definition of its own
 ([temp.expl.spec] p1): of a class template, `template<> struct A<int> { ... };`; of a function
@@ -1395,6 +1406,41 @@ instance.  None is written for an explicit specialisation, or for what it is a m
 
 An explicit specialisation of a function template has the instance's own label, so another unit
 calling the instance calls it ([Names](names.md#templates)).
+
+A function's explicit specialisation may be declared first and defined later, `template<> int f(int);`
+([temp.expl.spec] p6, `#!case TempSpecialisationDeclared`).  A call after the declaration calls the
+specialisation, never the template's instance:
+
+- The function may be a template's, its arguments written `#!case TempSpecialisationDeclaredWritten`
+  or deduced among overloads `#!case TempSpecialisationDeclaredOverloads`, an operator's
+  `#!case TempSpecialisationDeclaredOperator` or a namespace's
+  `#!case TempSpecialisationDeclaredNamespace`.
+- It may be a class template's member function `#!case TempSpecialisationDeclaredMember`, a
+  constructor, a destructor or a static one `#!case TempSpecialisationDeclaredSpecial`, or a member
+  template's, of a class `#!case TempSpecialisationDeclaredMemberTemplate` or of an instance
+  `#!case TempSpecialisationDeclaredInstanceTemplate`.
+- It may be declared more than once, and before the template is defined
+  `#!case TempSpecialisationDeclaredTwice`; be `inline` `#!case TempSpecialisationDeclaredAddress` or
+  `constexpr` `#!case TempSpecialisationDeclaredConstexpr`; and take the template's default arguments
+  `#!case TempSpecialisationDeclaredDefault`.
+- One that nothing calls need not be defined `#!case TempSpecialisationDeclaredUnused`.
+- A class template's static member is declared so without an initialiser,
+  `template<> int H<long>::s;`, and defined with one, `= 5;` `#!case TempSpecialisationDeclaredStatic`
+  ([temp.expl.spec] p13).  One nothing names need not be defined
+  `#!case TempSpecialisationDeclaredStaticUnused`, and two definitions are refused
+  `#!case TempSpecialisationDeclaredStaticTwiceRefused`.
+
+The declaration is refused as a definition is: after a use that made the template's instance
+`#!case TempSpecialisationDeclaredAfterUseRefused`, or of no template
+`#!case TempSpecialisationDeclaredNoneRefused`.  Two definitions are refused
+`#!case TempSpecialisationDeclaredTwiceDefinedRefused`.
+
+So a header may declare a specialisation that one source file defines.  A unit that only declares it
+calls it by its label and writes nothing.  The unit that defines it writes it whether anything there
+calls it or not, unless it is `inline` or `constexpr` ([`CCPPInstantiator::DefineDeclaredSpecialisation`]).
+`#!case TestCPP65GeneratorSpecialisationProject` and `#!case TestCPP816SpecialisationProject` link
+such a header's two units.  One that is called and that no unit defines is a missing name when the
+program is linked.
 
 ## One definition
 

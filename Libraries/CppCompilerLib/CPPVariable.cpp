@@ -40,6 +40,7 @@ void CCPPVariable::Init(CCPPSymbol* pcSymbol, SCPP65Type* psType, ECPPStorage eS
 	mpcInClassInitialiser = NULL;
 	mpcOutsideInitialiser = NULL;
 	mbDefined = false;
+	mbSpecialised = false;
 	mbUsed = false;
 	mbInternal = pcSymbol && pcSymbol->mpcScope && pcSymbol->mpcScope->IsInUnnamedNamespace();
 	mbCLinkage = bCLinkage;

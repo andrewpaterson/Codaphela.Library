@@ -120,7 +120,7 @@ public:
 	CCPPTemplate*			ChooseTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CCPPSyntax* pcCall, CArraySyntax* papcArguments);
 	bool					TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, int* aiRanks, SCPP65Type** apsParameters = NULL);
 	CCPPTemplate*			DeclaredTemplate(CCPPTemplate* pcAny, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CArraySyntax* papcExplicit);
-	CCPPTemplate*			OperatorTemplate(CCPPSyntaxFunctionDefinition* pcDefinition);
+	CCPPTemplate*			OperatorTemplate(CCPPSyntaxDeclarator* pcDeclarator);
 	bool					IsOverloadedWith(CCPPTemplate* pcTemplate, CCPPTemplate* pcOther);
 	bool					HasInstanceOf(CCPPTemplate* pcTemplate, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode);
 	void					MostSpecialised(CArrayCPPTemplates* papcTemplates, size uiArguments, CCPPSyntax* pcNode);

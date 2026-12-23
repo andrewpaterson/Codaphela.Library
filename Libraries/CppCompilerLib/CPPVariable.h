@@ -59,6 +59,7 @@ public:
 	bool			mbCLinkage;				//Declared in extern "C": its label is only its name.
 	bool			mbDefined;				//A global's data has been written.
 	bool			mbUsed;
+	bool			mbSpecialised;			//An instance's static member with an explicit specialisation that only declares it: the template's definition isn't its.
 	bool			mbRestrict;				//A global or parameter pointer declared __restrict.
 	bool			mbGuarded;				//A static local initialised the first time its declaration is reached, its guard beside it.
 	bool			mbThreadLocal;			//thread_local: static storage (there is one thread), destroyed from the thread's exit list.

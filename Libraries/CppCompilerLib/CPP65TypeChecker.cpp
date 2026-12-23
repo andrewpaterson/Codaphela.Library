@@ -2350,7 +2350,7 @@ SCPP65Type* CCPP65TypeChecker::Call(CCPPFunction* pcFunction, CArraySyntax* papc
 		//[[deprecated]]: it can still be called, and the program is told.  [dcl.attr.deprecated] 4
 		mpcUnit->GetAttributes()->WarnDeprecated(pcNode, "function", pcFunction->miDeprecated);
 	}
-	if (pcFunction->mpcTemplate && !pcFunction->mpcDefinition && pcFunction->mpcTemplate->mbMemberTemplate && !mpcContext->IsUnevaluated())
+	if (pcFunction->mpcTemplate && !pcFunction->mpcDefinition && pcFunction->mpcTemplate->mbMemberTemplate && !pcFunction->mbSpecialised && !mpcContext->IsUnevaluated())
 	{
 		//A template only declared can be named in sizeof and decltype, not called.  [basic.def.odr] 4
 		Error(pcNode, "The member template has not been defined");

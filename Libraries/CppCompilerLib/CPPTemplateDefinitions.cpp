@@ -77,7 +77,7 @@ bool CCPPTemplateDefinitions::Check(CCPPSyntax* pcDeclaration)
 	case CPPTF_OutsideMember:
 	case CPPTF_MemberSpecialisation:
 	case CPPTF_MemberTemplateSpecialisation:
-		return CheckFunction((CCPPSyntaxFunctionDefinition*)sForm.pcDefined);
+		return !sForm.IsDefinition() || CheckFunction((CCPPSyntaxFunctionDefinition*)sForm.pcDefined);
 	case CPPTF_ClassSpecialisation:
 	case CPPTF_OutsideMemberClass:
 	case CPPTF_OutsideMemberClassTemplate:

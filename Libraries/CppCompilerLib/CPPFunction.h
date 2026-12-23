@@ -222,6 +222,7 @@ public:
 	CCPPTemplate*					mpcTemplate;	//The function template this is an instance of.
 	CChars							mszArguments;	//The instance's template arguments, mangled for its label.
 	SCPPNeededBy					msNeeded;		//The instance (or a member of a class's instance) needed it.
+	bool							mbSpecialised;		//A template's instance, or a member of a class template's, that is explicitly specialised: the template's definition isn't its.
 	bool							mbExternInstance;	//A function template's instance extern template names: another unit's.
 	CCPPFunction*					mpcNextOfName;	//The next function added with the same mlliName (see CCPPUnit::FirstFunctionOfName).
 

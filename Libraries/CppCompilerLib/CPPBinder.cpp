@@ -1186,7 +1186,7 @@ void CCPPBinder::AddOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing)
 }
 
 
-CCPPTemplate* CCPPBinder::OperatorTemplate(CCPPSyntaxFunctionDefinition* pcDefinition) { return mcOverloads.OperatorTemplate(pcDefinition); }
+CCPPTemplate* CCPPBinder::OperatorTemplate(CCPPSyntaxDeclarator* pcDeclarator) { return mcOverloads.OperatorTemplate(pcDeclarator); }
 CCPPTemplate* CCPPBinder::DeclaredTemplate(CCPPTemplate* pcAny, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CArraySyntax* papcExplicit) { return mcOverloads.DeclaredTemplate(pcAny, pcSpecifiers, pcDeclarator, papcExplicit); }
 
 

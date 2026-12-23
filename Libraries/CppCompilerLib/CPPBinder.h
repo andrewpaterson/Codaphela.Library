@@ -265,7 +265,7 @@ public:
 	CCPPFunction*	FindLiteralOperator(int64 lliName, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	bool			HasFreeOperator(int64 lliName);
 	void			AddOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing);
-	CCPPTemplate*	OperatorTemplate(CCPPSyntaxFunctionDefinition* pcDefinition);
+	CCPPTemplate*	OperatorTemplate(CCPPSyntaxDeclarator* pcDeclarator);
 	CCPPTemplate*	DeclaredTemplate(CCPPTemplate* pcAny, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CArraySyntax* papcExplicit);
 	bool			ListConverts(SCPP65Type* psElement, CCPPSyntax* pcList);
 	bool			InDependentBase(CCPPClass* pcClass, CCPPClass* pcDeclaring);

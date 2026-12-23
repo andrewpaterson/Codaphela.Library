@@ -1,4 +1,4 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B63, B75, B84-B88, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B64-B74, B76-B83 not built; D2 won't do (2026-12-22: it stays freestanding)
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B63, B75, B84-B89, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B64-B74, B76-B83 not built; D2 won't do (2026-12-22: it stays freestanding)
 Next: B64-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
@@ -1913,10 +1913,27 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: what a call, an operator and an address find is limited to the functions and the templates declared before
       it (CCPPOverloads::LimitToUse), but for friends in the class around it; in a template's instance the arguments'
       namespaces aren't limited, as before.  A call that finds only later ones, which was taken, is refused.
+  89. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B64, and older than it): wrong
+      code, and valid code refused.  An explicit specialisation of a function that is declared before it is defined
+      ([temp.expl.spec] p6): the declaration was ignored.  g++ 13 gives 1 (tried), and the compiler refused it as
+      declared after a use; a member template's gave the template's 0, and so did a unit that only had the declaration,
+      from a header:
+          template<class T> int f(T t) { return 0; }
+          template<> int f(int);
+          int main() { return f(1); }
+          template<> int f(int) { return 1; }
+        a. The declaration is kept as a specialisation with no definition, and given it when it is seen.
+        b. Cases: a function template's, a class template's member, a member template; operators, defaults, overloads;
+           declared after a use, of none, defined twice, refused; two units.
+        c. As B61's c.
+      Built: CCPPInstantiator::ClassifyTemplateDeclaration takes the declaration for what the definition is,
+      NewFunctionSpecialisation keeps it, and DefineDeclaredSpecialisation gives the instance its definition and
+      writes it for the units that only declare it.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the
   items above ask for, is run once, after the last of them.
+
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
       Release|MSVC-x64 from git archive copies of CommonLibraries and HCP65 side by side, no errors and no warnings

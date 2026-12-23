@@ -94,6 +94,7 @@ void CCPPFunction::Init(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKin
 	mpcTemplate = NULL;
 	mszArguments.Init();
 	msNeeded.Init(NULL, this);
+	mbSpecialised = false;
 	mbExternInstance = false;
 	mpcNextOfName = NULL;
 }

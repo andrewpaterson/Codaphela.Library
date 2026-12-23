@@ -3851,7 +3851,7 @@ CCPPTemplate* CCPPOverloads::DeclaredTemplate(CCPPTemplate* pcAny, CCPPSyntaxDec
 // the specialisation names or is in.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPTemplate* CCPPOverloads::OperatorTemplate(CCPPSyntaxFunctionDefinition* pcDefinition)
+CCPPTemplate* CCPPOverloads::OperatorTemplate(CCPPSyntaxDeclarator* pcDeclarator)
 {
 	CCPPSyntaxNameComponent*	pcQualifier;
 	CCPPSyntaxName*				pcName;
@@ -3860,7 +3860,7 @@ CCPPTemplate* CCPPOverloads::OperatorTemplate(CCPPSyntaxFunctionDefinition* pcDe
 	CCPPTemplate*				pcTemplate;
 	size						i;
 
-	pcName = pcDefinition->mpcDeclarator->GetName();
+	pcName = pcDeclarator->GetName();
 	pcQualifier = pcName->GetQualifier();
 	pcNamespace = (pcQualifier && pcQualifier->mpcSymbol) ? pcQualifier->mpcSymbol->mpcMembers : mpcUnit->GetContext()->GetNamespace();
 	lliName = mpcUnit->GetFunctionName(pcName->GetLast());

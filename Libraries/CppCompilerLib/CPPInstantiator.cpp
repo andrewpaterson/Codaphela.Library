@@ -33,6 +33,38 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether what is declared is a function's definition.
+//
+//////////////////////////////////////////////////////////////////////////
+bool SCPPTemplateForm::IsDefinition(void) const
+{
+	return pcDefined->GetKind() == CPPS_FunctionDefinition;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The declarator of the function defined, or only declared.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxDeclarator* SCPPTemplateForm::FunctionDeclarator(void) const
+{
+	return IsDefinition() ? ((CCPPSyntaxFunctionDefinition*)pcDefined)->mpcDeclarator : ((CCPPSyntaxInitDeclarator*)((CCPPSyntaxSimpleDeclaration*)pcDefined)->macpDeclarators.GetPtr(0))->mpcDeclarator;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxDeclSpecifiers* SCPPTemplateForm::FunctionSpecifiers(void) const
+{
+	return IsDefinition() ? ((CCPPSyntaxFunctionDefinition*)pcDefined)->mpcSpecifiers : ((CCPPSyntaxSimpleDeclaration*)pcDefined)->mpcSpecifiers;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPInstantiator::Init(CCPPUnit* pcUnit)
@@ -409,8 +441,14 @@ bool CCPPInstantiator::DefinesStaticOf(SCPPOutsideDefinition* psDefinition, CCPP
 CCPPSyntax* CCPPInstantiator::InstanceStaticInitialiser(CCPPClass* pcClass, CCPPSymbol* pcSymbol, CCPPTemplateArguments** ppcBindings)
 {
 	SCPPOutsideDefinition*	psDefinition;
+	CCPPVariable*			pcVariable;
 	size					i;
 
+	pcVariable = OwnStatic(pcClass, pcSymbol);
+	if (pcVariable && pcVariable->mbSpecialised)
+	{
+		return NULL;
+	}
 	for (i = 0; i < masOutsideDefinitions.NumElements(); i++)
 	{
 		psDefinition = masOutsideDefinitions.Get(i);
@@ -811,6 +849,38 @@ CCPPVariable* CCPPInstantiator::ClassVariableInstance(CCPPSymbol* pcSymbol, CCPP
 
 //////////////////////////////////////////////////////////////////////////
 //
+// template<> int S<int>::count;, with no initialiser, says that the
+// instance's static member is its own and is defined elsewhere, here
+// further on or in another unit.  False if it has an initialiser, or names
+// no member.  [temp.expl.spec] 13
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::DeclaresStaticSpecialisation(CCPPSyntaxSimpleDeclaration* pcSimple)
+{
+	CCPPSyntaxInitDeclarator*	pcInit;
+	CCPPSyntaxName*				pcName;
+	CCPPClass*					pcClass;
+	CCPPVariable*				pcVariable;
+
+	pcInit = (CCPPSyntaxInitDeclarator*)pcSimple->macpDeclarators.GetPtr(0);
+	if (pcInit->mpcInitializer)
+	{
+		return false;
+	}
+	pcName = pcInit->mpcDeclarator->GetName();
+	pcClass = mpcUnit->GetNames()->NameQualifierClass(pcName, pcInit);
+	pcVariable = (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcInit)) ? OwnStatic(pcClass, pcName->mpcSymbol) : NULL;
+	if (!pcVariable)
+	{
+		return false;
+	}
+	pcVariable->mbSpecialised = true;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // True if the instance's static member the name is of is defined, or it
 // has none of the name (it can't be).
 //
@@ -820,7 +890,7 @@ bool CCPPInstantiator::IsInstanceStaticDefined(CCPPClass* pcClass, CCPPSyntaxNam
 	CCPPVariable*	pcVariable;
 
 	pcVariable = OwnStatic(pcClass, pcName->mpcSymbol);
-	return !pcVariable || pcVariable->mbDefined;
+	return !pcVariable || pcVariable->mbDefined || pcVariable->mbSpecialised;
 }
 
 
@@ -879,7 +949,7 @@ bool CCPPInstantiator::TemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemp
 	case CPPTF_MemberTemplateSpecialisation:
 		//Found when that instance's member template is instantiated.  [temp.expl.spec] 16
 		AddOutsideDefinition(CPPOD_MemberTemplateSpecialisation, sForm.pcDeclaration, NULL, sForm.pcDefined);
-		return IsOfMemberTemplate((CCPPSyntaxFunctionDefinition*)sForm.pcDefined);
+		return MemberTemplateSpecialisation(&sForm);
 	case CPPTF_OutsideMemberClassTemplate:
 		//Each instance's member class template (MemberTemplate).
 		AddOutsideDefinition(CPPOD_MemberClass, sForm.pcClassTemplate, sForm.pcDeclaration, sForm.pcDefined);
@@ -920,8 +990,9 @@ bool CCPPInstantiator::TemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemp
 		AddOutsideDefinition(CPPOD_StaticMember, sForm.pcDeclaration, NULL, sForm.pcDefined);
 		return true;
 	case CPPTF_StaticMemberSpecialisation:
-		//Defines that instance's, which DefineInstanceStatics then leaves be.  [temp.expl.spec] 13
-		return mpcUnit->GetGlobals()->GlobalDeclaration((CCPPSyntaxSimpleDeclaration*)sForm.pcDefined);
+		//Defines that instance's, which DefineInstanceStatics then leaves be; without an initialiser it only declares it.
+		//[temp.expl.spec] 13
+		return DeclaresStaticSpecialisation((CCPPSyntaxSimpleDeclaration*)sForm.pcDefined) || mpcUnit->GetGlobals()->GlobalDeclaration((CCPPSyntaxSimpleDeclaration*)sForm.pcDefined);
 	case CPPTF_StaticMemberTemplate:
 		StaticMemberTemplate(&sForm);
 		return true;
@@ -942,8 +1013,8 @@ bool CCPPInstantiator::TemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemp
 		OutsideMember(&sForm);
 		return true;
 	case CPPTF_MemberSpecialisation:
-		NoDefaultArguments(((CCPPSyntaxFunctionDefinition*)sForm.pcDefined)->mpcDeclarator, "An explicit specialisation is given no default argument");
-		MemberSpecialisation((CCPPSyntaxFunctionDefinition*)sForm.pcDefined);
+		NoDefaultArguments(sForm.FunctionDeclarator(), "An explicit specialisation is given no default argument");
+		MemberSpecialisation(&sForm);
 		return true;
 	case CPPTF_FunctionSpecialisation:
 		FunctionSpecialisation(&sForm);
@@ -997,6 +1068,11 @@ ECPPTemplateForm CCPPInstantiator::ClassifyTemplateDeclaration(CCPPSyntaxTemplat
 	{
 		//template<> enum A<int>::E : int { ... };
 		return CPPTF_MemberEnumSpecialisation;
+	}
+	if (psForm->bExplicit && psForm->pcName && (pcSimple->macpDeclarators.NumElements() == 1) && psForm->FunctionDeclarator()->IsFunction())
+	{
+		//template<> int Size<char>(char c);, defined later or in another unit.
+		return ClassifyFunction(psForm, bNested);
 	}
 	if (!bNested && !psForm->bExplicit && pcType && (pcType->GetKind() == CPPS_ElaboratedTypeSpecifier) && (pcSimple->macpDeclarators.NumElements() == 0))
 	{
@@ -1424,40 +1500,119 @@ bool CCPPInstantiator::NamesTemplateOf(CCPPSyntaxName* pcName, size uiComponents
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A function template's explicit specialisation: template<> int
-// Size<char>(char c) { ... } and template<> int Size(short s) { ... }.  An
-// error if it is a second one, or a use before it made the template's own
-// instance for its arguments.  [temp.expl.spec] 5, 6
+// template<> int Size<char>(char c) { ... } or template<> int Size(short);:
+// the template's explicit specialisation for these arguments, which must
+// come before a use that makes the template's instance.
+// [temp.expl.spec] 6, 13
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPInstantiator::FunctionSpecialisation(SCPPTemplateForm* psForm)
 {
-	CCPPSyntaxFunctionDefinition*	pcFunction;
-	CCPPTemplate*					pcTemplate;
-	CCPPTemplate*					pcOther;
-	size							i;
+	CCPPSyntaxDeclarator*	pcDeclarator;
+	CCPPTemplate*			pcPrimary;
+	CCPPTemplate*			pcTemplate;
+	CCPPTemplate*			pcOther;
+	size					i;
 
-	pcFunction = (CCPPSyntaxFunctionDefinition*)psForm->pcDefined;
-	NoDefaultArguments(pcFunction->mpcDeclarator, "An explicit specialisation is given no default argument");
-	pcTemplate = Specialisation(psForm->pcName->mpcSymbol, psForm->pcDeclaration, pcFunction, psForm->pcName->GetLast());
-	if (pcTemplate)
+	pcDeclarator = psForm->FunctionDeclarator();
+	NoDefaultArguments(pcDeclarator, "An explicit specialisation is given no default argument");
+	pcPrimary = SpecialisedTemplate(psForm->pcName->mpcSymbol, CPPS_FunctionDefinition, psForm->pcName->GetLast());
+	if (!pcPrimary && (psForm->pcName->GetLast()->meKind != CPPNC_Identifier))
 	{
-		SpecialisationArguments(pcTemplate, pcFunction);
-		pcOther = pcTemplate->mszArguments.Empty() ? NULL : FindFunctionSpecialisation(pcTemplate->mpcPrimary, &pcTemplate->mszArguments, pcFunction);
-		if (pcOther && (pcOther != pcTemplate) && IsSameSignature(((CCPPSyntaxFunctionDefinition*)pcOther->mpcDefinition)->mpcDeclarator, pcFunction->mpcDeclarator))
-		{
-			mpcDiagnostics->Error(pcFunction->mpcDeclarator, "The function is defined twice");
-			return;
-		}
+		pcPrimary = mpcUnit->GetBinder()->OperatorTemplate(pcDeclarator);
 	}
-	for (i = 0; pcTemplate && (i < pcTemplate->mpcPrimary->mapcInstances.NumElements()); i++)
+	if (!pcPrimary || (pcPrimary->DefinitionKind() != CPPS_FunctionDefinition))
 	{
-		if (FindFunctionSpecialisation(pcTemplate->mpcPrimary, &pcTemplate->mpcPrimary->mapcInstances.GetPtr(i)->mszArguments, pcFunction) == pcTemplate)
+		return;
+	}
+	pcPrimary = mpcUnit->GetBinder()->DeclaredTemplate(pcPrimary, psForm->FunctionSpecifiers(), pcDeclarator, WrittenArguments(psForm->pcName->GetLast()));
+	if (!pcPrimary)
+	{
+		mpcDiagnostics->Error(pcDeclarator, "The explicit specialisation is of no function template declared before it");
+		return;
+	}
+	if (!IsSpecialisedHere(pcPrimary, psForm->pcDefined))
+	{
+		return;
+	}
+	pcTemplate = NewFunctionSpecialisation(pcPrimary, psForm->pcDeclaration, psForm->pcDefined, psForm->pcName->GetLast());
+	SpecialisationArguments(pcTemplate, pcDeclarator);
+	if (pcTemplate->mszArguments.Empty())
+	{
+		return;
+	}
+	pcOther = FindFunctionSpecialisation(pcPrimary, &pcTemplate->mszArguments, pcDeclarator);
+	if ((pcOther != pcTemplate) && pcOther->mpcDefinition)
+	{
+		if (psForm->IsDefinition() && IsSameSignature(pcOther->FunctionDeclarator(), pcDeclarator))
 		{
-			mpcDiagnostics->Error(pcFunction->mpcDeclarator, "The explicit specialisation is declared after a use of it that made the template's instance");
+			mpcDiagnostics->Error(pcDeclarator, "The function is defined twice");
+		}
+		return;
+	}
+	if (DefineDeclaredSpecialisation(pcTemplate))
+	{
+		return;
+	}
+	for (i = 0; (pcOther == pcTemplate) && (i < pcPrimary->mapcInstances.NumElements()); i++)
+	{
+		if (pcPrimary->mapcInstances.GetPtr(i)->mszArguments.Equals(&pcTemplate->mszArguments))
+		{
+			mpcDiagnostics->Error(pcDeclarator, "The explicit specialisation is declared after a use of it that made the template's instance");
 			break;
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function template's explicit specialisation that has been declared
+// (template<> int f(int);) is defined by pcTemplate: the instance calls of
+// it made is given the definition.  It is written, unless it is inline,
+// whether this unit calls it or not, as another that only declares it may.
+// False if it wasn't declared before.  [temp.expl.spec] 6, 12
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::DefineDeclaredSpecialisation(CCPPTemplate* pcTemplate)
+{
+	CCPPTemplate*	pcOther;
+	CCPPFunction*	pcFunction;
+	size			i;
+	bool			bDeclared;
+
+	bDeclared = false;
+	for (i = 0; !bDeclared && (i < mapcTemplates.NumElements()); i++)
+	{
+		pcOther = mapcTemplates.GetPtr(i);
+		if ((pcOther != pcTemplate) && (pcOther->mpcPrimary == pcTemplate->mpcPrimary) && (pcOther != pcTemplate->mpcPrimary) && !pcOther->mpcDefinition)
+		{
+			SpecialisationArguments(pcOther, pcOther->FunctionDeclarator());
+			bDeclared = pcOther->mszArguments.Equals(&pcTemplate->mszArguments);
+		}
+	}
+	if (!bDeclared || !pcTemplate->mpcDefinition || !pcTemplate->mpcBindings)
+	{
+		return bDeclared;
+	}
+	pcFunction = MakeInstance(pcTemplate->mpcPrimary, pcTemplate->mpcBindings, &pcTemplate->mszArguments, pcTemplate->mpcDefinition);
+	if (pcFunction && (pcFunction->mbCalled || IsWrittenUncalled(pcTemplate->FunctionSpecifiers())))
+	{
+		mpcUnit->RequireFunction(pcFunction);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a declared specialisation's definition is written though nothing
+// in the unit calls it: it isn't inline, so other units call this one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::IsWrittenUncalled(CCPPSyntaxDeclSpecifiers* pcSpecifiers)
+{
+	return !mpcUnit->GetSemanticPass() && !(pcSpecifiers && (pcSpecifiers->muiFlags & (CPPDS_INLINE | CPPDS_CONSTEXPR)));
 }
 
 
@@ -1967,12 +2122,30 @@ void CCPPInstantiator::SpecifyInstances(CCPPTemplate* pcTemplate, CCPPSyntaxClas
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Records a specialisation of the template pcSymbol names, which must be declared
-// before it.  pcPattern holds its template arguments (a function specialisation's
-// may have none: they are deduced from its parameters).
+// An explicit or partial specialisation of a class or variable template
+// (FunctionSpecialisation is a function template's).
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPTemplate* CCPPInstantiator::Specialisation(CCPPSymbol* pcSymbol, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefinition, CCPPSyntaxNameComponent* pcPattern)
+{
+	CCPPTemplate*	pcPrimary;
+
+	pcPrimary = SpecialisedTemplate(pcSymbol, pcDefinition->GetKind(), pcPattern);
+	if (!pcPrimary || (pcPrimary->DefinitionKind() != pcDefinition->GetKind()) || !IsSpecialisedHere(pcPrimary, pcDefinition))
+	{
+		return NULL;
+	}
+	return NewSpecialisation(pcPrimary, pcDeclaration, pcDefinition, pcPattern);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The template a specialisation names, NULL if it is none (or an operator
+// template, which has no symbol).
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplate* CCPPInstantiator::SpecialisedTemplate(CCPPSymbol* pcSymbol, ECPPSyntax eKind, CCPPSyntaxNameComponent* pcPattern)
 {
 	CCPPTemplate*	pcPrimary;
 	int64			lliName;
@@ -1980,34 +2153,23 @@ CCPPTemplate* CCPPInstantiator::Specialisation(CCPPSymbol* pcSymbol, CCPPSyntaxT
 	//template<> int Size(short s) names a new function; its template is found by name.
 	pcPrimary = pcSymbol ? GetTemplate(pcSymbol) : NULL;
 	lliName = pcPattern ? mpcUnit->GetComponentName(pcPattern) : -1;
-	if (!pcPrimary && (lliName != -1))
-	{
-		pcPrimary = GetTemplateByName(lliName, pcDefinition->GetKind(), mpcUnit->GetNames()->ComponentLookup(pcPattern));
-	}
-	if (!pcPrimary && pcPattern && (pcDefinition->GetKind() == CPPS_FunctionDefinition) && ((pcPattern->meKind == CPPNC_Operator) || (pcPattern->meKind == CPPNC_Literal)))
-	{
-		pcPrimary = mpcUnit->GetBinder()->OperatorTemplate((CCPPSyntaxFunctionDefinition*)pcDefinition);
-	}
-	if (!pcPrimary || (pcPrimary->DefinitionKind() != pcDefinition->GetKind()))
-	{
-		return NULL;
-	}
-	if (pcDefinition->GetKind() == CPPS_FunctionDefinition)
-	{
-		pcPrimary = mpcUnit->GetBinder()->DeclaredTemplate(pcPrimary, ((CCPPSyntaxFunctionDefinition*)pcDefinition)->mpcSpecifiers, ((CCPPSyntaxFunctionDefinition*)pcDefinition)->mpcDeclarator, WrittenArguments(pcPattern));
-		if (!pcPrimary)
-		{
-			mpcDiagnostics->Error(((CCPPSyntaxFunctionDefinition*)pcDefinition)->mpcDeclarator, "The explicit specialisation is of no function template declared before it");
-			return NULL;
-		}
-	}
+	return (pcPrimary || (lliName == -1)) ? pcPrimary : GetTemplateByName(lliName, eKind, mpcUnit->GetNames()->ComponentLookup(pcPattern));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A template is specialised in its own namespace or one around it: an error
+// (and false) elsewhere.  [temp.expl.spec] 2, [temp.class.spec] 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::IsSpecialisedHere(CCPPTemplate* pcPrimary, CCPPSyntax* pcNode)
+{
 	if (mpcContext->GetNamespace() && !mpcContext->GetNamespace()->Encloses(pcPrimary->mpcNamespace))
 	{
-		//[temp.expl.spec] 2, [temp.class.spec] 6
-		mpcDiagnostics->Error(pcDefinition, "A specialisation is declared in a namespace that encloses its template");
-		return NULL;
+		return mpcDiagnostics->Error(pcNode, "A specialisation is declared in a namespace that encloses its template");
 	}
-	return NewSpecialisation(pcPrimary, pcDeclaration, pcDefinition, pcPattern);
+	return true;
 }
 
 
@@ -2219,6 +2381,28 @@ CCPPTemplate* CCPPInstantiator::NewSpecialisation(CCPPTemplate* pcPrimary, CCPPS
 	pcTemplate = NewTemplate(pcPrimary->mpcSymbol, pcDeclaration, pcDefinition, false);
 	pcTemplate->mpcPrimary = pcPrimary;
 	pcTemplate->mpcPattern = pcPattern;
+	return pcTemplate;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function template's explicit specialisation, defined or only declared
+// (mpcDefinition is then NULL).
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplate* CCPPInstantiator::NewFunctionSpecialisation(CCPPTemplate* pcPrimary, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefined, CCPPSyntaxNameComponent* pcPattern)
+{
+	CCPPTemplate*					pcTemplate;
+	CCPPSyntaxSimpleDeclaration*	pcSimple;
+
+	pcSimple = (pcDefined->GetKind() == CPPS_SimpleDeclaration) ? (CCPPSyntaxSimpleDeclaration*)pcDefined : NULL;
+	pcTemplate = NewSpecialisation(pcPrimary, pcDeclaration, pcSimple ? NULL : pcDefined, pcPattern);
+	if (pcSimple)
+	{
+		pcTemplate->mpcDeclarator = ((CCPPSyntaxInitDeclarator*)pcSimple->macpDeclarators.GetPtr(0))->mpcDeclarator;
+		pcTemplate->mpcSpecifiers = pcSimple->mpcSpecifiers;
+	}
 	return pcTemplate;
 }
 
@@ -3455,17 +3639,9 @@ CCPPFunction* CCPPInstantiator::InstantiateFunctionFor(CCPPTemplate* pcTemplate,
 //////////////////////////////////////////////////////////////////////////
 CCPPFunction* CCPPInstantiator::InstanceOfFunction(CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcBindings, CChars* pszArguments, CCPPSyntax* pcNode)
 {
-	CCPPSyntaxFunctionDefinition*	pcDefinition;
-	CCPPSyntaxDeclarator*			pcDeclarator;
-	CCPPSyntaxDeclarator*			pcDeclared;
-	CCPPSyntaxDeclSpecifiers*		pcSpecifiers;
-	CCPPTemplate*					pcSpecialisation;
-	CCPPFunction*					pcFunction;
-	CCPPSyntaxFunctionSuffix*		pcInClass;
-	CCPPSyntaxParameter*			pcParameter;
-	size							i;
+	CCPPFunction*	pcFunction;
+	size			i;
 
-	pcDefinition = (CCPPSyntaxFunctionDefinition*)pcTemplate->mpcDefinition;
 	for (i = 0; i < pcTemplate->mapcInstances.NumElements(); i++)
 	{
 		pcFunction = pcTemplate->mapcInstances.GetPtr(i);
@@ -3474,16 +3650,37 @@ CCPPFunction* CCPPInstantiator::InstanceOfFunction(CCPPTemplate* pcTemplate, CCP
 			return pcFunction;
 		}
 	}
+	return MakeInstance(pcTemplate, pcBindings, pszArguments, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instance is made: declared, with its definition if the template, or
+// its explicit specialisation for the arguments, has one.  One declared
+// before is given the definition.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPInstantiator::MakeInstance(CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcBindings, CChars* pszArguments, CCPPSyntax* pcNode)
+{
+	CCPPSyntaxFunctionDefinition*	pcDefinition;
+	CCPPSyntaxDeclarator*			pcDeclarator;
+	CCPPSyntaxDeclarator*			pcDeclared;
+	CCPPSyntaxDeclSpecifiers*		pcSpecifiers;
+	CCPPTemplate*					pcSpecialisation;
+	CCPPTemplate*					pcMade;
+	CCPPFunction*					pcFunction;
+	CCPPSyntaxFunctionSuffix*		pcInClass;
+	CCPPSyntaxParameter*			pcParameter;
+	size							i;
 
 	if (!CanInstantiate(pcTemplate, pcNode))
 	{
 		return NULL;
 	}
 	pcSpecialisation = pcBindings->mbSelf ? NULL : FindFunctionSpecialisation(pcTemplate, pszArguments, pcNode);
-	if (pcSpecialisation)
-	{
-		pcDefinition = (CCPPSyntaxFunctionDefinition*)pcSpecialisation->mpcDefinition;
-	}
+	pcMade = pcSpecialisation ? pcSpecialisation : pcTemplate;
+	pcDefinition = (CCPPSyntaxFunctionDefinition*)pcMade->mpcDefinition;
 
 	//A member template's instance also sees its class's template arguments.
 	if (pcTemplate->mpcClass)
@@ -3494,9 +3691,9 @@ CCPPFunction* CCPPInstantiator::InstanceOfFunction(CCPPTemplate* pcTemplate, CCP
 	{
 		pcBindings->mpcOuter = mpcContext->GetBindings();
 	}
-	//A member template only declared has instances only declared.
-	pcDeclarator = pcDefinition ? pcDefinition->mpcDeclarator : pcTemplate->FunctionDeclarator();
-	pcSpecifiers = pcDefinition ? pcDefinition->mpcSpecifiers : pcTemplate->FunctionSpecifiers();
+	//A member template (or a specialisation) only declared has instances only declared.
+	pcDeclarator = pcMade->FunctionDeclarator();
+	pcSpecifiers = pcMade->FunctionSpecifiers();
 	mpcContext->EnterBindings(pcBindings);
 	mpcContext->EnterNamespace(pcTemplate->mpcNamespace);
 	pcFunction = mpcUnit->GetFunctionDeclarer()->DeclareInstance(pcSpecifiers, pcDeclarator, pcTemplate, pszArguments, pcDefinition ? CPPDA_Definition : CPPDA_Declaration);
@@ -3511,6 +3708,7 @@ CCPPFunction* CCPPInstantiator::InstanceOfFunction(CCPPTemplate* pcTemplate, CCP
 		//template<class T> int Exact(T) = delete;: each instance is deleted.  [dcl.fct.def.delete]
 		pcFunction->mbDeleted = pcDefinition && (pcDefinition->meBody == CPPFB_Delete);
 		pcFunction->mpcDefinition = pcFunction->mbDeleted ? NULL : pcDefinition;
+		pcFunction->mbSpecialised = (pcSpecialisation != NULL);
 		pcFunction->mpcBindings = pcBindings;
 		pcFunction->mbInline = true;
 		pcFunction->mbStatic |= pcTemplate->mbStatic;
@@ -3543,7 +3741,7 @@ CCPPFunction* CCPPInstantiator::InstanceOfFunction(CCPPTemplate* pcTemplate, CCP
 // [temp.expl.spec] 1, [temp.deduct.decl] 2
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::IsOfMemberTemplate(CCPPSyntaxFunctionDefinition* pcDefinition)
+bool CCPPInstantiator::MemberTemplateSpecialisation(SCPPTemplateForm* psForm)
 {
 	CCPPTemplate*	pcTemplate;
 	CCPPSyntaxName*	pcName;
@@ -3551,7 +3749,7 @@ bool CCPPInstantiator::IsOfMemberTemplate(CCPPSyntaxFunctionDefinition* pcDefini
 	int64			lliName;
 	size			i;
 
-	pcName = pcDefinition->mpcDeclarator->GetName();
+	pcName = psForm->FunctionDeclarator()->GetName();
 	pcClass = mpcUnit->GetNames()->NameQualifierClass(pcName, pcName);
 	if (!pcClass || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcName))
 	{
@@ -3563,7 +3761,19 @@ bool CCPPInstantiator::IsOfMemberTemplate(CCPPSyntaxFunctionDefinition* pcDefini
 		pcTemplate = mapcTemplates.GetPtr(i);
 		if (pcTemplate->mbMemberTemplate && (pcTemplate->mpcClass == pcClass) && (pcTemplate->mlliName == lliName))
 		{
-			return mpcUnit->GetBinder()->DeclaredTemplate(pcTemplate, pcDefinition->mpcSpecifiers, pcDefinition->mpcDeclarator, WrittenArguments(pcName->GetLast())) || mpcDiagnostics->Error(pcName, "The explicit specialisation is of no function template declared before it");
+			pcTemplate = mpcUnit->GetBinder()->DeclaredTemplate(pcTemplate, psForm->FunctionSpecifiers(), psForm->FunctionDeclarator(), WrittenArguments(pcName->GetLast()));
+			if (!pcTemplate)
+			{
+				return mpcDiagnostics->Error(pcName, "The explicit specialisation is of no function template declared before it");
+			}
+			AddMemberTemplateSpecialisations(pcTemplate);
+			pcTemplate = psForm->IsDefinition() ? *mapcTemplates.Tail() : NULL;
+			if (pcTemplate && (pcTemplate->mpcDefinition == psForm->pcDefined))
+			{
+				SpecialisationArguments(pcTemplate, pcName);
+				DefineDeclaredSpecialisation(pcTemplate);
+			}
+			return true;
 		}
 	}
 	return mpcDiagnostics->Error(pcName, "The explicit specialisation is of no function template declared before it");
@@ -3580,7 +3790,7 @@ bool CCPPInstantiator::IsOfMemberTemplate(CCPPSyntaxFunctionDefinition* pcDefini
 void CCPPInstantiator::AddMemberTemplateSpecialisations(CCPPTemplate* pcPrimary)
 {
 	CCPPSyntaxTemplateDeclaration*	pcInner;
-	CCPPSyntaxFunctionDefinition*	pcDefinition;
+	CCPPSyntaxDeclarator*			pcDeclarator;
 	CCPPSyntaxName*					pcName;
 	CCPPTemplate*					pcTemplate;
 	size							i;
@@ -3594,7 +3804,7 @@ void CCPPInstantiator::AddMemberTemplateSpecialisations(CCPPTemplate* pcPrimary)
 			continue;
 		}
 		pcInner = masOutsideDefinitions.Get(i)->pcDeclaration;
-		pcDefinition = masOutsideDefinitions.Get(i)->pcFunction;
+		pcDeclarator = masOutsideDefinitions.Get(i)->FunctionDeclarator();
 		pcName = masOutsideDefinitions.Get(i)->pcName;
 		if (!pcName || (mpcUnit->GetFunctionName(pcName->GetLast()) != pcPrimary->mlliName))
 		{
@@ -3604,13 +3814,13 @@ void CCPPInstantiator::AddMemberTemplateSpecialisations(CCPPTemplate* pcPrimary)
 		for (j = 0; !bMade && (j < mapcTemplates.NumElements()); j++)
 		{
 			pcTemplate = mapcTemplates.GetPtr(j);
-			bMade = (pcTemplate->mpcPrimary == pcPrimary) && (pcTemplate->mpcDefinition == pcDefinition);
+			bMade = (pcTemplate->mpcPrimary == pcPrimary) && (pcTemplate->FunctionDeclarator() == pcDeclarator);
 		}
-		if (bMade || !NamesMemberOf(pcName, pcPrimary->mpcClass) || (mpcUnit->GetBinder()->DeclaredTemplate(pcPrimary, pcDefinition->mpcSpecifiers, pcDefinition->mpcDeclarator, WrittenArguments(pcName->GetLast())) != pcPrimary))
+		if (bMade || !NamesMemberOf(pcName, pcPrimary->mpcClass) || (mpcUnit->GetBinder()->DeclaredTemplate(pcPrimary, masOutsideDefinitions.Get(i)->FunctionSpecifiers(), pcDeclarator, WrittenArguments(pcName->GetLast())) != pcPrimary))
 		{
 			continue;
 		}
-		NewSpecialisation(pcPrimary, pcInner, pcDefinition, pcName->GetLast());
+		NewFunctionSpecialisation(pcPrimary, pcInner, masOutsideDefinitions.Get(i)->Defined(), pcName->GetLast());
 	}
 }
 
@@ -3638,7 +3848,7 @@ void CCPPInstantiator::SpecialisationArguments(CCPPTemplate* pcTemplate, CCPPSyn
 	mpcContext->EnterBindings(NULL);
 	mpcDiagnostics->BeginQuiet();
 	apsParameters.Init();
-	pcSuffix = ((CCPPSyntaxFunctionDefinition*)pcTemplate->mpcDefinition)->mpcDeclarator->GetFunctionSuffix();
+	pcSuffix = pcTemplate->FunctionDeclarator()->GetFunctionSuffix();
 	for (i = 0; pcSuffix && (i < pcSuffix->macpParameters.NumElements()); i++)
 	{
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
@@ -3652,7 +3862,8 @@ void CCPPInstantiator::SpecialisationArguments(CCPPTemplate* pcTemplate, CCPPSyn
 	{
 		cDeduction.DeduceReturned(psType);
 	}
-	if (!mpcArguments->BindArguments(pcTemplate->mpcPrimary, WrittenArguments(pcTemplate->mpcPattern), cDeduction.GetTypes(), &pcTemplate->mszArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks()))
+	pcTemplate->mpcBindings = mpcArguments->BindArguments(pcTemplate->mpcPrimary, WrittenArguments(pcTemplate->mpcPattern), cDeduction.GetTypes(), &pcTemplate->mszArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
+	if (!pcTemplate->mpcBindings)
 	{
 		pcTemplate->mszArguments.Clear();
 	}
@@ -3673,26 +3884,32 @@ void CCPPInstantiator::SpecialisationArguments(CCPPTemplate* pcTemplate, CCPPSyn
 CCPPTemplate* CCPPInstantiator::FindFunctionSpecialisation(CCPPTemplate* pcPrimary, CChars* pszArguments, CCPPSyntax* pcNode)
 {
 	CCPPTemplate*	pcTemplate;
+	CCPPTemplate*	pcDeclared;
 	size			i;
 
 	if (pcPrimary->mbMemberTemplate && pcPrimary->mpcClass)
 	{
 		AddMemberTemplateSpecialisations(pcPrimary);
 	}
+	pcDeclared = NULL;
 	for (i = 0; i < mapcTemplates.NumElements(); i++)
 	{
 		pcTemplate = mapcTemplates.GetPtr(i);
-		if ((pcTemplate->mpcPrimary != pcPrimary) || (pcTemplate == pcPrimary) || (pcTemplate->mpcDefinition->GetKind() != CPPS_FunctionDefinition))
+		if ((pcTemplate->mpcPrimary != pcPrimary) || (pcTemplate == pcPrimary) || !pcTemplate->IsFunction())
 		{
 			continue;
 		}
 		SpecialisationArguments(pcTemplate, pcNode);
 		if (!pcTemplate->mszArguments.Empty() && pcTemplate->mszArguments.Equals(pszArguments))
 		{
-			return pcTemplate;
+			if (pcTemplate->mpcDefinition)
+			{
+				return pcTemplate;
+			}
+			pcDeclared = pcDeclared ? pcDeclared : pcTemplate;
 		}
 	}
-	return NULL;
+	return pcDeclared;
 }
 
 
@@ -4186,6 +4403,11 @@ void CCPPInstantiator::AddOutsideDefinition(ECPPOutsideDefinition eKind, CCPPSyn
 	psDefinition->pcSimple = (CCPPSyntaxSimpleDeclaration*)pcDefined;
 	switch (eKind)
 	{
+	case CPPOD_MemberSpecialisation:
+	case CPPOD_MemberTemplateSpecialisation:
+		psDefinition->pcInit = (CCPPSyntaxInitDeclarator*)psDefinition->pcSimple->macpDeclarators.GetPtr(0);
+		psDefinition->pcName = psDefinition->pcInit->mpcDeclarator->GetName();
+		break;
 	case CPPOD_MemberClass:
 		psDefinition->pcSpecifier = (CCPPSyntaxClassSpecifier*)psDefinition->pcSimple->mpcSpecifiers->mpcType;
 		psDefinition->pcName = psDefinition->pcSpecifier->mpcName;
@@ -4215,7 +4437,32 @@ void CCPPInstantiator::AddOutsideDefinition(ECPPOutsideDefinition eKind, CCPPSyn
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntax* SCPPOutsideDefinition::Defined(void) const
 {
+	if (pcFunction)
+	{
+		return pcFunction;
+	}
 	return pcSpecifier ? (CCPPSyntax*)pcSpecifier : pcSimple;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The declarator of the function defined, or only declared.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxDeclarator* SCPPOutsideDefinition::FunctionDeclarator(void) const
+{
+	return pcFunction ? pcFunction->mpcDeclarator : pcInit->mpcDeclarator;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxDeclSpecifiers* SCPPOutsideDefinition::FunctionSpecifiers(void) const
+{
+	return pcFunction ? pcFunction->mpcSpecifiers : pcSimple->mpcSpecifiers;
 }
 
 
@@ -4250,18 +4497,37 @@ CCPPSymbol* SCPPOutsideDefinition::Symbol(void) const
 // it is laid out, or now if it has been.  [temp.expl.spec] 16
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPInstantiator::MemberSpecialisation(CCPPSyntaxFunctionDefinition* pcDefinition)
+void CCPPInstantiator::MemberSpecialisation(SCPPTemplateForm* psForm)
 {
-	CCPPClass*	pcClass;
-	size		i;
+	SCPPOutsideDefinition*	psDefinition;
+	CCPPClass*				pcClass;
+	size					uiAdded;
+	size					i;
 
-	AddOutsideDefinition(CPPOD_MemberSpecialisation, NULL, NULL, pcDefinition);
+	uiAdded = masOutsideDefinitions.NumElements();
+	AddOutsideDefinition(CPPOD_MemberSpecialisation, NULL, NULL, psForm->pcDefined);
+	for (i = 0; psForm->IsDefinition() && (i < uiAdded); i++)
+	{
+		psDefinition = masOutsideDefinitions.Get(i);
+		if ((psDefinition->eKind != CPPOD_MemberSpecialisation) || psDefinition->pcFunction || (mpcUnit->GetFunctionName(psDefinition->pcName->GetLast()) != mpcUnit->GetFunctionName(psForm->pcName->GetLast())))
+		{
+			continue;
+		}
+		//One declared before is written for the units that only declare it, so its class is made though nothing here
+		//uses it.
+		pcClass = mpcUnit->GetNames()->NameQualifierClass(psForm->pcName, psForm->pcName);
+		if (pcClass && NamesMemberOf(psDefinition->pcName, pcClass) && !pcClass->IsComplete())
+		{
+			mpcUnit->GetClasses()->CompleteClass(pcClass, psForm->pcName);
+			return;
+		}
+	}
 	for (i = 0; i < mpcUnit->GetClasses()->GetClassList()->NumElements(); i++)
 	{
 		pcClass = mpcUnit->GetClasses()->GetClassList()->GetPtr(i);
 		if ((pcClass->mpcTemplate || pcClass->mpcEnclosing) && pcClass->IsComplete())
 		{
-			SpecialiseMember(pcClass, pcDefinition);
+			SpecialiseMember(pcClass, masOutsideDefinitions.Get(uiAdded));
 		}
 	}
 }
@@ -4280,7 +4546,7 @@ void CCPPInstantiator::SpecialiseMembers(CCPPClass* pcClass)
 	{
 		if (masOutsideDefinitions.Get(i)->eKind == CPPOD_MemberSpecialisation)
 		{
-			SpecialiseMember(pcClass, masOutsideDefinitions.Get(i)->pcFunction);
+			SpecialiseMember(pcClass, masOutsideDefinitions.Get(i));
 		}
 	}
 }
@@ -4354,26 +4620,40 @@ bool CCPPInstantiator::NamesClass(CCPPSyntaxName* pcName, size uiComponents, CCP
 // is defined by it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPInstantiator::SpecialiseMember(CCPPClass* pcClass, CCPPSyntaxFunctionDefinition* pcDefinition)
+void CCPPInstantiator::SpecialiseMember(CCPPClass* pcClass, SCPPOutsideDefinition* psDefinition)
 {
-	CCPPFunction*	pcFunction;
+	CCPPSyntaxFunctionDefinition*	pcDefinition;
+	CCPPFunction*					pcFunction;
+	bool							bDeclared;
 
-	if (!NamesMemberOf(pcDefinition->mpcDeclarator->GetName(), pcClass))
+	if (!NamesMemberOf(psDefinition->pcName, pcClass))
 	{
 		return;
 	}
 
+	pcDefinition = psDefinition->pcFunction;
 	mpcContext->EnterBindings(pcClass->mpcBindings);
 	mpcDiagnostics->BeginQuiet();
-	pcFunction = mpcUnit->GetFunctionDeclarer()->Declare(pcDefinition->mpcSpecifiers, pcDefinition->mpcDeclarator, pcClass, CPPDA_Definition);
+	pcFunction = mpcUnit->GetFunctionDeclarer()->Declare(psDefinition->FunctionSpecifiers(), psDefinition->FunctionDeclarator(), pcClass, pcDefinition ? CPPDA_Definition : CPPDA_Declaration);
 	mpcDiagnostics->EndQuiet();
 	mpcContext->LeaveBindings();
-	if (pcFunction && (pcDefinition->meBody == CPPFB_Body))
+	if (!pcFunction)
+	{
+		return;
+	}
+	bDeclared = pcFunction->mbSpecialised;
+	pcFunction->mbSpecialised = true;
+	if (!pcDefinition && !bDeclared)
+	{
+		//Only declared: the template's definition isn't its.
+		pcFunction->mpcDefinition = NULL;
+	}
+	if (pcDefinition && (pcDefinition->meBody == CPPFB_Body))
 	{
 		pcFunction->mpcDefinition = pcDefinition;
 		pcFunction->mpcBindings = pcClass->mpcBindings;
 		pcFunction->mbInline = true;
-		if (pcFunction->mbCalled)
+		if (pcFunction->mbCalled || (bDeclared && IsWrittenUncalled(pcDefinition->mpcSpecifiers)))
 		{
 			mpcUnit->RequireFunction(pcFunction);
 		}
@@ -4402,7 +4682,7 @@ void CCPPInstantiator::DefineOutsideMember(CCPPClass* pcClass, CCPPTemplate* pcM
 	pcFunction = mpcUnit->GetFunctionDeclarer()->Declare(pcDefinition->mpcSpecifiers, pcDefinition->mpcDeclarator, pcClass, CPPDA_Definition);
 	mpcDiagnostics->EndQuiet();
 	mpcContext->LeaveBindings();
-	if (pcFunction && (pcDefinition->meBody == CPPFB_Body) && !pcFunction->mpcDefinition)
+	if (pcFunction && (pcDefinition->meBody == CPPFB_Body) && !pcFunction->mpcDefinition && !pcFunction->mbSpecialised)
 	{
 		pcFunction->mpcDefinition = pcDefinition;
 		pcFunction->mpcBindings = pcMemberBindings;
