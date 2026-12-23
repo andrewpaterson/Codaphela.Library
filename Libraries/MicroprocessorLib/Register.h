@@ -30,12 +30,13 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define REGISTER_MAX_BITS		32
 
 
-//The pins of a register, in order.
+//The pins of a register, in order.  One with a master reset has it in place of its output enable.
 enum ERegisterRole
 {
 	RR_Data,
 	RR_Clock,
 	RR_OutputEnable,
+	RR_MasterReset = RR_OutputEnable,
 	RR_Output,
 };
 
@@ -44,7 +45,8 @@ enum ERegisterRole
 //74LVC16374 (two) are: "D0" up in, "CP", "OE" and "Q0" up out.  A rising clock takes the data; a transparent register
 //(a latch, as a 74LVC573) takes it while its latch enable ("LE" for "CP") is high and holds it when it goes low.  The
 //outputs drive what's held while their output enable is low and stop driving otherwise (an undriven output enable
-//isn't asserted).  A data bit that isn't high or low isn't taken.  What each group holds is what it remembers, from
+//isn't asserted).  A register with a master reset, as a 74LVC273, has "MR" for "OE": its outputs always drive, and while
+//MR is low what it holds is cleared and its clock ignored.  A latch has no master reset.  A data bit that isn't high or low isn't taken.  What each group holds is what it remembers, from
 //the simulation's power-up state (EPowerUpState), its outputs at VCC/2 while it isn't known.  Its pins are a CGroupPins
 //of GetRoles' roles.
 class CRegister : public CIntegratedCircuit
@@ -52,11 +54,12 @@ class CRegister : public CIntegratedCircuit
 CONSTRUCTABLE(CRegister);
 protected:
 	bool	mbTransparent;
+	bool	mbMasterReset;
 	uint32	mauiValues[REGISTER_MAX_GROUPS];
 	bool	mabUnset[REGISTER_MAX_GROUPS];  //Not known since power up.
 
 public:
-			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bTransparent);
+			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bTransparent, bool bMasterReset = false);
 			void			Class(void) override;
 
 	virtual void			SimulationStarted(CTimeline* pcTimeline);
@@ -70,13 +73,15 @@ public:
 
 			CGroupPins*		GetGroupPins(void);
 			bool			IsTransparent(void) const;
+			bool			HasMasterReset(void) const;
 			uint32			GetValue(size uiGroup);
 			void			SetValue(size uiGroup, uint32 uiValue);
 
-	static	size			GetRoles(SGroupPinRole* asRoles, size uiBits, bool bTransparent);
+	static	size			GetRoles(SGroupPinRole* asRoles, size uiBits, bool bTransparent, bool bMasterReset = false);
 
 protected:
 			void			TakeData(CTimeline* pcTimeline, size uiGroup);
+			void			ClearGroup(CTimeline* pcTimeline, size uiGroup);
 			void			WriteGroupOutputs(CTimeline* pcTimeline, size uiGroup);
 };
 

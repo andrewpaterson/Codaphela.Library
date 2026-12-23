@@ -189,7 +189,7 @@ undriven inputs and keeps the output.  There is no per-family rule that a floati
 | [`CAndGate`], [`CNandGate`], [`COrGate`], [`CNorGate`], [`CXorGate`], [`CXnorGate`], [`CBuffer`], [`CInverter`] | Logicim's gates |
 | [`CConstant`], [`CProbe`], [`CClockOscillator`], [`COscilloscope`] | a fixed value, inputs read from outside the simulation, a clock, sampled traces |
 | [`CDTypeFlipFlop`], [`CCounter`] | Logicim's flip-flop and counter (a 74161, optionally with its synchronous load) |
-| [`CGateArray`], [`CBusBuffer`], [`CBusTransceiver`], [`CRegister`], [`CFlipFlopArray`], [`CDecoder`], [`CMultiplexer`], [`CAdder`], [`CComparator`] | generic 74 series parts, groups of bits whose pins are a [`CGroupPins`] (a 74LVC16373 is two groups of an 8 bit latch) |
+| [`CGateArray`], [`CBusBuffer`], [`CBusTransceiver`], [`CRegister`], [`CFlipFlopArray`], [`CDecoder`], [`CMultiplexer`], [`CAdder`], [`CComparator`] | generic 74 series parts, groups of bits whose pins are a [`CGroupPins`] (a 74LVC16373 is two groups of an 8 bit latch; a 74LVC273 is a register with a master reset in place of its output enable) |
 | [`CResetSupervisor`] | a power-on reset supervisor, a DS1813: reset low while VCC is under its trip voltage and for its reset time after, or after a button pulls it low; its open drain reset has its own levels and pull-up ([`CResetSupervisorPins`]) |
 | [`CW65C816Chip`], [`C65C64Chip`] | the processors |
 

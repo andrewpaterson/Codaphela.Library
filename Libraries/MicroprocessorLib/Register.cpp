@@ -32,12 +32,13 @@ class CSubcircuitSimulation;
 // Keeps pPins.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRegister::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bTransparent)
+void CRegister::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bTransparent, bool bMasterReset)
 {
 	PreInit();
 
 	CIntegratedCircuit::Init(pcContainingSubcircuitSimulation, szName, pPins);
 	mbTransparent = bTransparent;
+	mbMasterReset = bMasterReset;
 	ResetState();
 
 	PostInit();
@@ -53,6 +54,7 @@ void CRegister::Class(void)
 	CIntegratedCircuit::Class();
 
 	U_Bool(mbTransparent);
+	U_Bool(mbMasterReset);
 	U_Data(uint32[REGISTER_MAX_GROUPS], mauiValues);
 	U_Data(bool[REGISTER_MAX_GROUPS], mabUnset);
 }
@@ -63,7 +65,7 @@ void CRegister::Class(void)
 // The roles of a register's pins (see ERegisterRole), into asRoles.
 //
 //////////////////////////////////////////////////////////////////////////
-size CRegister::GetRoles(SGroupPinRole* asRoles, size uiBits, bool bTransparent)
+size CRegister::GetRoles(SGroupPinRole* asRoles, size uiBits, bool bTransparent, bool bMasterReset)
 {
 	asRoles[RR_Data].szName = "D";
 	asRoles[RR_Data].uiBits = uiBits;
@@ -73,7 +75,7 @@ size CRegister::GetRoles(SGroupPinRole* asRoles, size uiBits, bool bTransparent)
 	asRoles[RR_Clock].uiBits = 1;
 	asRoles[RR_Clock].eType = PT_Input;
 	asRoles[RR_Clock].bShared = false;
-	asRoles[RR_OutputEnable].szName = "OE";
+	asRoles[RR_OutputEnable].szName = bMasterReset ? "MR" : "OE";
 	asRoles[RR_OutputEnable].uiBits = 1;
 	asRoles[RR_OutputEnable].eType = PT_Input;
 	asRoles[RR_OutputEnable].bShared = false;
@@ -133,7 +135,8 @@ void CRegister::WriteOutputs(CTimeline* pcTimeline)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What's held while the output enable is low, otherwise nothing.
+// What's held while the output enable is low, otherwise nothing.  With a
+// master reset instead they're always driven.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRegister::WriteGroupOutputs(CTimeline* pcTimeline, size uiGroup)
@@ -141,7 +144,7 @@ void CRegister::WriteGroupOutputs(CTimeline* pcTimeline, size uiGroup)
 	CGroupPins*		pcPins;
 
 	pcPins = GetGroupPins();
-	if (pcPins->IsLow(pcTimeline, RR_OutputEnable, uiGroup))
+	if (mbMasterReset || pcPins->IsLow(pcTimeline, RR_OutputEnable, uiGroup))
 	{
 		if (mabUnset[uiGroup])
 		{
@@ -190,6 +193,13 @@ void CRegister::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 			TakeData(pcTimeline, uiGroup);
 		}
 	}
+	else if ((uiRole == RR_MasterReset) && mbMasterReset)
+	{
+		if (pcPins->IsLow(pcTimeline, RR_MasterReset, uiGroup))
+		{
+			ClearGroup(pcTimeline, uiGroup);
+		}
+	}
 	else if (uiRole == RR_OutputEnable)
 	{
 		WriteGroupOutputs(pcTimeline, uiGroup);
@@ -200,7 +210,7 @@ void CRegister::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each data bit that's high or low, then the outputs if what's held
-// changed.
+// changed.  Nothing's taken while the master reset is low.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRegister::TakeData(CTimeline* pcTimeline, size uiGroup)
@@ -211,6 +221,11 @@ void CRegister::TakeData(CTimeline* pcTimeline, size uiGroup)
 	STraceValue		sValue;
 
 	pcPins = GetGroupPins();
+	if (mbMasterReset && pcPins->IsLow(pcTimeline, RR_MasterReset, uiGroup))
+	{
+		return;
+	}
+
 	uiValue = mauiValues[uiGroup];
 	for (i = 0; i < pcPins->GetBitCount(RR_Data); i++)
 	{
@@ -235,11 +250,28 @@ void CRegister::TakeData(CTimeline* pcTimeline, size uiGroup)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Zero, and known.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRegister::ClearGroup(CTimeline* pcTimeline, size uiGroup)
+{
+	if ((mauiValues[uiGroup] != 0) || mabUnset[uiGroup])
+	{
+		mauiValues[uiGroup] = 0;
+		mabUnset[uiGroup] = false;
+		WriteGroupOutputs(pcTimeline, uiGroup);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CRegister::GetType(void) { return mbTransparent ? LATCH_TYPE : REGISTER_TYPE; }
 CGroupPins* CRegister::GetGroupPins(void) { return (CGroupPins*)&mpPins; }
 bool CRegister::IsTransparent(void) const { return mbTransparent; }
+bool CRegister::HasMasterReset(void) const { return mbMasterReset; }
 uint32 CRegister::GetValue(size uiGroup) { return (uiGroup < REGISTER_MAX_GROUPS) ? mauiValues[uiGroup] : 0; }
 void CRegister::SetValue(size uiGroup, uint32 uiValue) { if (uiGroup < REGISTER_MAX_GROUPS) { mauiValues[uiGroup] = uiValue; mabUnset[uiGroup] = false; } }
 const char* CRegister::GetStateXMLName(void) const { return "RegisterState"; }

@@ -255,6 +255,73 @@ void TestGroupRegister(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A 74LVC273: the data is taken on a rising clock, and while master reset
+// is low what's held is cleared and the clock ignored.  Its outputs always
+// drive.  Not known at power up, the reset makes it known.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGroupRegisterMasterReset(void)
+{
+	CTestBoard			cBoard;
+	SGroupPinRole		asRoles[8];
+	size				uiRoles;
+	CRegister*			pcRegister;
+	SGroupTestBus		sData;
+	SGroupTestBus		sClock;
+	SGroupTestBus		sReset;
+	SGroupTestOutputs	sQ;
+
+	cBoard.Init();
+	cBoard.mpSimulation->SetPowerUpState(PUS_HalfSupply);
+	uiRoles = CRegister::GetRoles(asRoles, 8, false, true);
+	pcRegister = &OTMalloc<CRegister>(cBoard.mpcTop, "U1", OTMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), false, true);
+	cBoard.Power(pcRegister);
+	AssertString("MR", pcRegister->GetGroupPins()->GetPin(RR_MasterReset, 0)->GetName());
+	AssertTrue(pcRegister->HasMasterReset());
+
+	sData.Init(&cBoard, "D", 0xA5, 8);
+	sClock.Init(&cBoard, "CP", 0, 1);
+	sReset.Init(&cBoard, "MR", 0, 1);
+	sData.Connect(pcRegister->GetGroupPins(), RR_Data, 0);
+	sClock.Connect(pcRegister->GetGroupPins(), RR_Clock, 0);
+	sReset.Connect(pcRegister->GetGroupPins(), RR_MasterReset, 0);
+	sQ.Init(&cBoard, pcRegister->GetGroupPins(), RR_Output, 0);
+	cBoard.Start();
+	SettleGroupTest(&cBoard);
+	AssertLong(0, sQ.Read(&cBoard));
+
+	//Held in reset, a clock takes nothing, nor does letting the reset go with the clock high.
+	sClock.Write(&cBoard, 1);
+	SettleGroupTest(&cBoard);
+	AssertLong(0, sQ.Read(&cBoard));
+	sReset.Write(&cBoard, 1);
+	SettleGroupTest(&cBoard);
+	AssertLong(0, sQ.Read(&cBoard));
+
+	sClock.Write(&cBoard, 0);
+	SettleGroupTest(&cBoard);
+	AssertLong(0, sQ.Read(&cBoard));
+	sClock.Write(&cBoard, 1);
+	SettleGroupTest(&cBoard);
+	AssertLong(0xA5, sQ.Read(&cBoard));
+
+	//The clock high, the data moving isn't taken.
+	sData.Write(&cBoard, 0x3C);
+	SettleGroupTest(&cBoard);
+	AssertLong(0xA5, sQ.Read(&cBoard));
+
+	//The reset needs no clock.
+	sReset.Write(&cBoard, 0);
+	SettleGroupTest(&cBoard);
+	AssertLong(0, sQ.Read(&cBoard));
+	AssertInt(0, pcRegister->GetValue(0));
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A 74LVC244: two groups of four, each driven while its own enable is
 // low.  A 74LVC541's group needs both its enables low.
 //
@@ -697,6 +764,7 @@ void TestGroupIntegratedCircuits(void)
 
 	TestGroupGateArray();
 	TestGroupRegister();
+	TestGroupRegisterMasterReset();
 	TestGroupBusBuffer();
 	TestGroupBusTransceiver();
 	TestGroupMultiplexerAndDecoder();
