@@ -74,7 +74,7 @@ void CKeyGiver::Init(CKeyListSource* pcSource, CComponentInput* pcInput)
 {
 	mpcSource = pcSource;
 	mpcInput = pcInput;
-	mpOwner = NULL;
+	mpcOwner = NULL;
 	mpsLook = NULL;
 	meAnswer = KGA_Ask;
 }
@@ -86,7 +86,7 @@ void CKeyGiver::Init(CKeyListSource* pcSource, CComponentInput* pcInput)
 //////////////////////////////////////////////////////////////////////////
 void CKeyGiver::Kill(void)
 {
-	mpOwner = NULL;
+	mpcOwner = NULL;
 }
 
 
@@ -98,7 +98,7 @@ void CKeyGiver::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CKeyGiver::SetDialog(Ptr<CWindow> pOwner, SDialogLook* psLook)
 {
-	mpOwner = pOwner;
+	mpcOwner = &pOwner;
 	mpsLook = psLook;
 }
 
@@ -292,7 +292,7 @@ bool CKeyGiver::AskToMove(size uiIndex, size uiOwner, const char* szKeys)
 	{
 		return meAnswer == KGA_Give;
 	}
-	if (mpOwner.IsNull())
+	if (mpcOwner == NULL)
 	{
 		return true;
 	}
@@ -304,7 +304,7 @@ bool CKeyGiver::AskToMove(size uiIndex, size uiOwner, const char* szKeys)
 	szMessage.Append(".  Give it to ");
 	AppendWithoutEllipsis(&szMessage, mpcSource->GetKeyListCommand(uiIndex)->GetCaption());
 	szMessage.Append(" instead?");
-	pAsk = OTMalloc<CMessageDialog>(mpOwner, mpsLook, "Shortcut in Use", szMessage.Text());
+	pAsk = OTMalloc<CMessageDialog>(Ptr<CWindow>(mpcOwner), mpsLook, "Shortcut in Use", szMessage.Text());
 	szMessage.Kill();
 	pAsk->GetDialog()->SetOKCaption("Give");
 	return pAsk->Show();

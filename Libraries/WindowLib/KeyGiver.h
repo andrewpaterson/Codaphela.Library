@@ -77,7 +77,7 @@ class CKeyGiver
 protected:
 	CKeyListSource*		mpcSource;  //Not held.
 	CComponentInput*	mpcInput;  //Not held.
-	Ptr<CWindow>		mpOwner;  //The clash pop up's, NULL to give without asking.
+	CWindow*			mpcOwner;  //The clash pop up's, NULL to give without asking.  Not held: the window of the dialog the giver is on.
 	SDialogLook*		mpsLook;
 	EKeyGiverAnswer		meAnswer;
 
