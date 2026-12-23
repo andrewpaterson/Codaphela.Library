@@ -378,6 +378,7 @@ void CRenderScene::UseVirtualTexture(CMeshEditor* pcEditor, CMesh* pcOutput, CCo
 // is made, so an editor of many looks applies its modifiers once.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection FeatureEnvy: it makes the mesh's render meshes with the scene's factory and renderer (Make), which a CRenderSceneMesh hasn't.
 void CRenderScene::UpdateMesh(Ptr<CRenderSceneMesh> pSceneMesh)
 {
 	Ptr<CRenderSceneMesh>	pLook;

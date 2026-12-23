@@ -438,6 +438,7 @@ void TestRenderSceneOwnMaterials(void)
 	pRenderScene->Update();
 	AssertRenderSceneDrawn(pRenderScene, pPlain, 1, 0, 0xFFFF0000);
 
+	//noinspection DuplicatedCode: each test lets go of the objects it holds, by name.
 	pMesh = NULL;
 	pCooked = NULL;
 	pPlain = NULL;

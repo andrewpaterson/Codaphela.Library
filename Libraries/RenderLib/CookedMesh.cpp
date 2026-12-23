@@ -940,6 +940,7 @@ bool CCookedMesh::Dress(CArrayMaterial* papOwn)
 		}
 		if (!CookedAlike(&pMade, &pWorn, HasUVs()))
 		{
+			apWorn.Kill();
 			return false;
 		}
 		apWorn.Add(pWorn);
@@ -954,6 +955,7 @@ bool CCookedMesh::Dress(CArrayMaterial* papOwn)
 		psSubmesh->bUnlit = pWorn.IsNotNull() && pWorn->msProperties.mbUnlit;
 		mapMaterials.Add(pWorn);
 	}
+	apWorn.Kill();
 	return true;
 }
 

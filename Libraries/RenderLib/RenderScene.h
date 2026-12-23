@@ -65,6 +65,10 @@ public:
 };
 
 
+//Each editor's CRenderSceneMesh, by the editor: the mesh holds the editor, so its address isn't reused while it's a key.
+typedef CHashMapPrimitiveTemplate<CMeshEditor*, CRenderSceneMesh*>	CHashMapRenderSceneMeshes;
+
+
 //What a renderer has made for a scene's meshes.  Update, at a frame boundary, makes a render mesh for the output of each editor
 //the scene's instances use, hidden ones too (so a mesh whose instances come and go isn't made again each time they come), one for an editor that many share, and makes it again when the editor's counters say its output has
 //changed.  Nothing has to tell it, as it looks.  A mesh is never changed in place: a new one replaces it.  A mesh the scene no
@@ -86,10 +90,6 @@ public:
 //a scene with a virtual texture these are drawn with their materials' own images, not from it.
 //
 //The factory isn't an object in the graph, so the app keeps it for as long as this.
-//Each editor's CRenderSceneMesh, by the editor: the mesh holds the editor, so its address isn't reused while it's a key.
-typedef CHashMapPrimitiveTemplate<CMeshEditor*, CRenderSceneMesh*>	CHashMapRenderSceneMeshes;
-
-
 class CRenderScene : public CObject
 {
 CONSTRUCTABLE(CRenderScene);

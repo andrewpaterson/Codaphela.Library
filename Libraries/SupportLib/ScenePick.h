@@ -146,6 +146,7 @@ public:
 
 	void	SetMade(Ptr<CMeshEditor> pEditor, Ptr<CScenePickMade> pMade);  //NULL for none: the editor is asked again.
 	bool	Pick(SFloat32Ray* psRay, float32 fFar, SScenePickHit* psHit);
+	//noinspection UnusedResult: a view adds every mesh's and needn't know which had none; whoever asks of one does, as TestScenePick.
 	bool	AddBounds(CInstanceMesh* pcInstanceMesh, SFloat32Bounds* psWorld);
 
 protected:

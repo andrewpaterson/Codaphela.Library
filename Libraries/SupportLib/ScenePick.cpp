@@ -238,6 +238,7 @@ static bool ScenePickToMesh(SFloat32Ray* psDest, SFloat32Ray* psRay, SFloat4x4* 
 // pcMesh, whose tree is pcTree, where pcInstanceMesh places it.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DataClump: a ray, how far along it to look and where the hit goes are what every pick is given; a struct would be made only to be taken apart.
 static bool ScenePickRigid(CInstanceMesh* pcInstanceMesh, CMeshFaceTree* pcTree, CMesh* pcMesh, SFloat32Ray* psRay, float32 fFar, SMeshFaceTreeHit* psHit)
 {
 	Ptr<CConnection>	pConnection;
