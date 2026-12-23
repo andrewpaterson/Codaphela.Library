@@ -49,6 +49,7 @@ void CBusSwitch::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, c
 	mbSelect = bSelect;
 	mbHighEnables = bHighEnables;
 	mbTranslator = bTranslator;
+	//noinspection RepeatedExpression: how the Init of every chip that remembers something ends.
 	CIntegratedCircuit::Init(pcContainingSubcircuitSimulation, szName, pPins);
 	ResetState();
 

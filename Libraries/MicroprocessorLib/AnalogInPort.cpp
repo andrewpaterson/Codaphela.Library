@@ -71,8 +71,7 @@ bool CAnalogInPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool b
 		return false;
 	}
 	fSlewStart = pcSlew->GetStartVoltage();
-	fStartVoltage = (fSlewStart < fPass) ? fSlewStart : fPass;
-	fEndVoltage = (pcSlew->GetEndVoltage() < fPass) ? pcSlew->GetEndVoltage() : fPass;
+	pcSlew->GetPassedVoltages(fPass, &fStartVoltage, &fEndVoltage);
 	iDelay = 1;
 	if (fStartVoltage != fEndVoltage)
 	{

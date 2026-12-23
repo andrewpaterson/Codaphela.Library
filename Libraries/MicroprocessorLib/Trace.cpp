@@ -235,6 +235,7 @@ bool CTrace::HasStrongDriver(int64 iTime)
 // than only supplies and pulls.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: goes over the joined traces, all it shares with the others that do.
 bool CTrace::HasLogicDriver(int64 iTime)
 {
 	CArrayTraceReach	asReached;
@@ -520,6 +521,7 @@ void CTrace::NotifyConnected(CTimeline* pcTimeline, CPort* pcExcept)
 // than fPass, is about to slew: the trace's other logic ports are told.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: goes over the ports, all it shares with the others that do.
 void CTrace::NotifySlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bWasUndriven, CPort* pcExcept, float32 fPass)
 {
 	size	i;
@@ -542,6 +544,7 @@ void CTrace::NotifySlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bWasUnd
 // already going on on them.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: goes over the ports, all it shares with the others that do.
 void CTrace::NotifySlewsInProgress(CTimeline* pcTimeline)
 {
 	size	i;
@@ -564,6 +567,7 @@ void CTrace::NotifySlewsInProgress(CTimeline* pcTimeline)
 // cut off at the voltage it charges to.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: goes over the joined traces, all it shares with the others that do.
 float32 CTrace::GetWeakCapacitance(float32 fWeakVoltage)
 {
 	CArrayTraceReach	asReached;

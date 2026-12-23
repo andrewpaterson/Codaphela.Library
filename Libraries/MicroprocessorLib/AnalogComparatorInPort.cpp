@@ -91,8 +91,7 @@ bool CAnalogComparatorInPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSl
 		return false;
 	}
 	fSlewStart = pcSlew->GetStartVoltage();
-	fStartVoltage = (fSlewStart < fPass) ? fSlewStart : fPass;
-	fEndVoltage = (pcSlew->GetEndVoltage() < fPass) ? pcSlew->GetEndVoltage() : fPass;
+	pcSlew->GetPassedVoltages(fPass, &fStartVoltage, &fEndVoltage);
 	fOther = NoVoltage();
 	if ((mpcOther != NULL) && (mpcOther->GetTrace() != NULL))
 	{

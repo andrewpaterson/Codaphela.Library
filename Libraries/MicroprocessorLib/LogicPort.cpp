@@ -424,9 +424,8 @@ bool CLogicPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTra
 	}
 
 	fSlewStart = pcSlew->GetStartVoltage();
-	fStartVoltage = (fSlewStart < fPass) ? fSlewStart : fPass;
+	pcSlew->GetPassedVoltages(fPass, &fStartVoltage, &fEndVoltage);
 	iSlewTime = pcSlew->GetSlewTime();
-	fEndVoltage = (pcSlew->GetEndVoltage() < fPass) ? pcSlew->GetEndVoltage() : fPass;
 	if (iSlewTime == MAX_INT64)
 	{
 		return false;

@@ -70,6 +70,7 @@ public:
 	int64		GetTime(void) const;
 	float32		GetStartVoltage(void) const;
 	float32		GetEndVoltage(void) const;
+	void		GetPassedVoltages(float32 fPass, float32* pfStart, float32* pfEnd) const;
 	int64		GetSlewTime(void) const;
 	int64		GetTimeConstant(void) const;
 	bool		IsCurve(void) const;

@@ -304,7 +304,7 @@ void CPort::Join(CPort* pcOther, float32 fPassVoltage, float32 fHoldVoltage)
 //////////////////////////////////////////////////////////////////////////
 void CPort::Unjoin(void)
 {
-	if (mpcJoined != NULL)
+	if (IsJoined())
 	{
 		mpcJoined->SetJoined(NULL, 0.0f, 0.0f);
 		SetJoined(NULL, 0.0f, 0.0f);

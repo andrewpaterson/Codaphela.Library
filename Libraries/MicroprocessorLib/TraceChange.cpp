@@ -64,6 +64,7 @@ void CTraceChange::Add(CTrace* pcTrace)
 // The traces joined to the trace, but not it.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: goes over the joined traces, all it shares with the others that do.
 void CTraceChange::AddJoined(CTrace* pcTrace)
 {
 	CArrayTraceReach	asReached;

@@ -1,5 +1,3 @@
-#include "BaseLib/Markup.h"
-#include "BaseLib/XMLParser.h"
 #include "BaseLib/XMLWriter.h"
 #include "BaseLib/Logger.h"
 #include "MicroprocessorLib/BusSwitch.h"
@@ -10,6 +8,9 @@
 #include "MicroprocessorLib/Voltage.h"
 #include "TestCircuitBoard.h"
 #include "TestLib/Assert.h"
+
+
+bool LoadTestChipState(const char* szState, CIntegratedCircuit* pcOther);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -605,25 +606,6 @@ void TestBusSwitchPower(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-bool TestBusSwitchLoad(const char* szState, CBusSwitch* pcSwitch)
-{
-	CMarkup		cMarkup;
-	CXMLParser	cParser;
-	bool		bLoaded;
-
-	cMarkup.Init();
-	cParser.Init(szState, "State.xml", &cMarkup, &gcLogger);
-	bLoaded = (cParser.Parse() == TRITRUE) && pcSwitch->LoadXML(cMarkup.GetRootTag());
-	cParser.Kill();
-	cMarkup.Kill();
-	return bLoaded;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Saved on and loaded into another, its traces are joined at once; a state
 // with too few groups, or a select it hasn't, isn't loaded.
 //
@@ -653,7 +635,7 @@ void TestBusSwitchState(void)
 	pcOther = sOther.Switch("CBT", sOther.pc5V, sOther.cBoard.Input("OE", false));
 	sOther.Pin(pcOther, BSR_A, 0)->Connect(sOther.pc5V);
 	pcB0 = sOther.Wire(pcOther, BSR_B, 0);
-	AssertTrue(TestBusSwitchLoad(cWriter.GetText(), pcOther));
+	AssertTrue(LoadTestChipState(cWriter.GetText(), pcOther));
 	AssertInt(0, pcOther->GetOn(0));
 	AssertFloat(4.0f, sOther.Voltage(pcB0), 3);
 	cAgain.Init();
@@ -665,9 +647,9 @@ void TestBusSwitchState(void)
 	cWriter.Kill();
 
 	sLogConfig = gcLogger.SetSilent();
-	AssertFalse(TestBusSwitchLoad("<BusSwitchState passVoltage=\"4\" holdVoltage=\"4\"/>", pcOther));
-	AssertFalse(TestBusSwitchLoad("<BusSwitchState passVoltage=\"4\"/>", pcOther));
-	AssertFalse(TestBusSwitchLoad("<BusSwitchState passVoltage=\"4\" holdVoltage=\"4\"><Group on=\"1\" next=\"0\" nextTime=\"0\"/></BusSwitchState>", pcOther));
+	AssertFalse(LoadTestChipState("<BusSwitchState passVoltage=\"4\" holdVoltage=\"4\"/>", pcOther));
+	AssertFalse(LoadTestChipState("<BusSwitchState passVoltage=\"4\"/>", pcOther));
+	AssertFalse(LoadTestChipState("<BusSwitchState passVoltage=\"4\" holdVoltage=\"4\"><Group on=\"1\" next=\"0\" nextTime=\"0\"/></BusSwitchState>", pcOther));
 	gcLogger.SetConfig(&sLogConfig);
 	sOther.Kill();
 }
