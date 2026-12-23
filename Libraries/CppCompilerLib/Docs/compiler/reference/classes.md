@@ -772,7 +772,8 @@ ClassLocalMemberDefinedOutsideRefused ClassLocalStaticMemberRefused ClassLocalTe
 ClassLocalUncalledMemberCheckedRefused ClassLocalUncalledMemberUndeclaredRefused
 ClassLocalUncalledInUncalledFunctionRefused ClassLocalUncalledMembersTaken
 ClassLocalOfInstanceUncalledRefused ClassLocalOfInstanceMemberUncalledRefused
-ClassLocalOfInstanceLocalClassRefused ClassLocalOfInstanceUncalledTaken -->
+ClassLocalOfInstanceLocalClassRefused ClassLocalOfInstanceUncalledTaken
+DclStaticAssertLocalClass* -->
 
 A class defined in a function is a local class: its name is known in its block only, and its
 member functions are defined in it (`#!case LocalClass`).  It sees what the function sees, its
@@ -800,6 +801,17 @@ member function of a class template's instance
 (`#!case ClassLocalOfInstanceLocalClassRefused`).  An instance that isn't made, or is only named in
 an operand that isn't evaluated, has none to check
 (`#!case ClassLocalOfInstanceUncalledTaken`).
+
+A local class's `static_assert` is checked where the class is defined, used or not: a false one is
+refused `#!case DclStaticAssertLocalClassRefused`, in a class nested in it
+`#!case DclStaticAssertLocalClassNestedRefused`, a lambda
+`#!case DclStaticAssertLocalClassLambdaRefused` and a function template's instance
+`#!case DclStaticAssertLocalClassTemplateRefused`, and so is one with `sizeof` of the class itself,
+which isn't complete there `#!case DclStaticAssertLocalClassSizeofRefused`.  One that is true is
+taken `#!case DclStaticAssertLocalClass`, about the class's own enumerator
+`#!case DclStaticAssertLocalClassEnumerator`, an instance's argument
+`#!case DclStaticAssertLocalClassTemplate`, or in a member function's body
+`#!case DclStaticAssertLocalClassBody`.
 
 Local classes of one name in two functions, or in two blocks of one function, are different
 classes, each with its own member functions, static member functions and vtable

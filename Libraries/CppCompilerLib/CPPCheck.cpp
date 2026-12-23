@@ -1453,9 +1453,9 @@ void CCPPCheck::CompleteNested(CCPPSyntaxClassSpecifier* pcSpecifier)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A class defined in a block: what final and override say of it is
-// checked where it is defined (CheckVirtSpecifiers), as a class's at
-// namespace scope is.  It is laid out there too, though nothing in the
+// A class defined in a block: its static_asserts (ClassStaticAsserts) and
+// what final and override say of it (CheckVirtSpecifiers) are checked where
+// it is defined, as those of a class at namespace scope are.  It is laid out there too, though nothing in the
 // block uses it, so its member functions are declared and those nothing
 // calls are checked with the unit's others (CheckUncalledFunctions), their
 // default arguments here, where the function's locals are known: what
@@ -1477,7 +1477,8 @@ bool CCPPCheck::CheckLocalClass(CCPPSyntax* pcDeclaration)
 	}
 	pcSpecifier = (CCPPSyntaxClassSpecifier*)pcSpecifiers->mpcType;
 	mpcDiagnostics->BeginLoud();
-	bResult = mpcUnit->GetClasses()->CheckVirtSpecifiers(pcSpecifier);
+	bResult = mpcUnit->ClassStaticAsserts(pcSpecifier);
+	bResult &= mpcUnit->GetClasses()->CheckVirtSpecifiers(pcSpecifier);
 	pcClass = pcSpecifier->mpcSymbol ? mpcUnit->GetClasses()->GetClass(pcSpecifier->mpcSymbol, pcSpecifier) : NULL;
 	if (pcClass && !pcClass->IsComplete() && !pcClass->IsBeingMade())
 	{

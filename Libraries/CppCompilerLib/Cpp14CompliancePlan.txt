@@ -2128,12 +2128,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       through the null pointer it held.  One to a class, an array or a function was refused.
       Built: CCPP65IRFrontEnd::VariableStorage is where a variable is itself, which GuardedStaticLocal binds;
       VariablePlace is what a reference refers to, as before.
-  105. Not built (added 2026-12-23, the user's standing rule; found building B99, and older than it): invalid code taken.  A
-      local class's static_assert isn't looked at ([dcl.dcl] p6): struct A { static_assert(false, ""); }; in a function,
-      a lambda or a function template's instance.
+  105. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B99, and older than it): invalid
+      code taken.  A local class's static_assert isn't looked at ([dcl.dcl] p6): struct A { static_assert(false, ""); };
+      in a function, a lambda or a function template's instance.
         a. CCPPCheck::CheckLocalClass checks them, as a class's at namespace scope are where it is defined.
         b. Cases: false in each, sizeof of the class itself, and true.
         c. As B66's c.
+      Built: CCPPCheck::CheckLocalClass checks them (CCPPUnit::ClassStaticAsserts).
   106. Not built (added 2026-12-23, the user's standing rule; found building B99, and older than it): invalid code taken.  A
       typedef nothing uses isn't looked at: typedef char C[-1]; at namespace scope, in a class and in a function
       ([dcl.array] p1).
