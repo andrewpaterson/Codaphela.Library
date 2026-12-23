@@ -105,6 +105,7 @@ public:
 	virtual void			ResetState(void);
 
 			CGroupPins*		GetGroupPins(void);
+			//noinspection UnusedLibraryFunction: used by TestLogicimLib's TestMemoryView, which the analysed solutions don't build.
 			bool			IsFlash(void) const;
 			size			GetSize(void) const;
 			uint8			GetByte(size uiAddress);
@@ -119,7 +120,7 @@ protected:
 			bool			IsReading(CTimeline* pcTimeline);
 			bool			IsWriting(CTimeline* pcTimeline);
 			void			TakeData(CTimeline* pcTimeline);
-			int64			GetValidTime(CTimeline* pcTimeline);
+			int64			GetValidTime(void);
 			int64			GetOffTime(CTimeline* pcTimeline);
 			int64			GetDriveTime(CTimeline* pcTimeline);
 			void			ScheduleOutputs(CTimeline* pcTimeline);

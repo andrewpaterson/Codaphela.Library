@@ -96,6 +96,7 @@ void CMemoryChip::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedPattern: a Class function declares its own class's fields, of whatever types they are.
 void CMemoryChip::Class(void)
 {
 	CIntegratedCircuit::Class();
@@ -351,7 +352,7 @@ void CMemoryChip::TakeData(CTimeline* pcTimeline)
 // When the byte at the address is at the pins, reading: the slowest access.
 //
 //////////////////////////////////////////////////////////////////////////
-int64 CMemoryChip::GetValidTime(CTimeline* pcTimeline)
+int64 CMemoryChip::GetValidTime(void)
 {
 	int64	iTime;
 	int64	iOther;
@@ -432,7 +433,7 @@ void CMemoryChip::ScheduleOutputs(CTimeline* pcTimeline)
 	CIntegratedCircuit::Disconnect(pcTimeline);
 	if (IsReading(pcTimeline))
 	{
-		iTime = GetValidTime(pcTimeline) - GetDriveTime(pcTimeline);
+		iTime = GetValidTime() - GetDriveTime(pcTimeline);
 	}
 	else if (mbDriving)
 	{
