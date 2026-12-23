@@ -129,6 +129,7 @@ static void MeshTessellateCorners(CMesh* pcOutput, CMesh* pcMesh, CArrayLargeInt
 		piPoints = paiFacePoints->Get((lsize)iFace * MESH_TESSELLATE_FACE_POINTS);
 		for (i = 0; i < NUM_FACE_CORNERS; i++)
 		{
+			//noinspection RepeatedExpression: a corner and the one after it; a function would take as many arguments as it has terms.
 			iNext = piCorners[(i + 1) % NUM_FACE_CORNERS];
 			piPoints[i] = piCorners[i];
 			piPoints[NUM_FACE_CORNERS + i] = MeshTessellateMiddle(&miiMiddles, piCorners[i], iNext, pcOutput->NumCorners(), &bNew);

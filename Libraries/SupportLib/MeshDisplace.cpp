@@ -25,6 +25,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseLib/FloatHelper.h"
 #include "BaseLib/HashMapTemplate.h"
 #include "StandardLib/Objects.h"
+#include "MeshCharts.h"
 #include "MeshDisplace.h"
 
 
@@ -81,23 +82,6 @@ static float32 MeshDisplaceAngle(CMesh* pcMesh, int* piCorners, int iCorner, flo
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A face's own normal, a unit; none where it has no area.
-//
-//////////////////////////////////////////////////////////////////////////
-static void MeshDisplaceFaceNormal(SFloat32Vec3* psNormal, CMesh* pcMesh, int* piCorners)
-{
-	SFloat32Vec3	sFirst;
-	SFloat32Vec3	sSecond;
-
-	sFirst = *pcMesh->GetPosition(piCorners[1]) - *pcMesh->GetPosition(piCorners[0]);
-	sSecond = *pcMesh->GetPosition(piCorners[2]) - *pcMesh->GetPosition(piCorners[0]);
-	Float32Vec3Cross(psNormal, &sFirst, &sSecond);
-	psNormal->Normalize();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Each corner's normal, a unit, and its faces' shortest edge there.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -128,7 +112,8 @@ static void MeshDisplaceMeasure(CArrayMeshDisplaceCorner* pasCorners, CMesh* pcM
 	for (iFace = 0; iFace < iNumFaces; iFace++)
 	{
 		piCorners = pcMesh->GetFaceCorners(iFace);
-		MeshDisplaceFaceNormal(&sFaceNormal, pcMesh, piCorners);
+		MeshFaceAreaNormal(&sFaceNormal, pcMesh, iFace);
+		sFaceNormal.Normalize();
 		for (i = 0; i < NUM_FACE_CORNERS; i++)
 		{
 			fAngle = MeshDisplaceAngle(pcMesh, piCorners, i, &fShorter);
@@ -184,7 +169,8 @@ static void MeshDisplaceMakeNormals(CMesh* pcOutput, CMesh* pcMesh)
 	{
 		piCorners = pcOutput->GetFaceCorners(iFace);
 		piNormals = pcMesh->mcNormals.mcFaces.Get(iFace)->aiCornerNormals;
-		MeshDisplaceFaceNormal(&sFaceNormal, pcOutput, piCorners);
+		MeshFaceAreaNormal(&sFaceNormal, pcOutput, iFace);
+		sFaceNormal.Normalize();
 		for (i = 0; i < NUM_FACE_CORNERS; i++)
 		{
 			if (piNormals[i] < 0)
