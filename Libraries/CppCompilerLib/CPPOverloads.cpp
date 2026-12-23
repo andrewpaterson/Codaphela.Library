@@ -683,10 +683,11 @@ CCPPFunction* CCPPOverloads::UnambiguousInstance(CCPPFunction* pcChosen, CCPPFun
 // The instance the arguments deduce of pcClass's (or a base's) member
 // template of the name, of several the one that takes them best
 // (ChooseTemplate; *pbAmbiguous if two do), or NULL: it has none, or the
-// arguments deduce none of it, which is no error.  [temp.deduct] 8
+// arguments deduce none of it, which is no error.  Its arguments convert
+// by standard conversions alone unless bUserDefined.  [temp.deduct] 8
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPOverloads::MemberInstance(CCPPClass* pcClass, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode, ECPPCalledObject eObject, bool* pbAmbiguous)
+CCPPFunction* CCPPOverloads::MemberInstance(CCPPClass* pcClass, int64 lliName, CArraySyntax* papcArguments, CCPPSyntax* pcNode, ECPPCalledObject eObject, bool* pbAmbiguous, bool bUserDefined)
 {
 	CArrayCPPTemplates	apcCandidates;
 	CCPPTemplate*		pcTemplate;
@@ -694,7 +695,7 @@ CCPPFunction* CCPPOverloads::MemberInstance(CCPPClass* pcClass, int64 lliName, C
 
 	apcCandidates.Init();
 	GetMemberTemplates(pcClass, lliName, papcArguments ? papcArguments->NumElements() : 0, &apcCandidates);
-	pcTemplate = BestTemplate(&apcCandidates, eObject, NULL, papcArguments, pcNode, pbAmbiguous);
+	pcTemplate = BestTemplate(&apcCandidates, eObject, NULL, papcArguments, pcNode, pbAmbiguous, bUserDefined);
 	apcCandidates.Kill();
 	if (!pcTemplate)
 	{
@@ -714,13 +715,13 @@ CCPPFunction* CCPPOverloads::MemberInstance(CCPPClass* pcClass, int64 lliName, C
 // S(S), which nothing could give its argument to.  [class.copy] 6
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPOverloads::ConstructorInstance(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool* pbAmbiguous)
+CCPPFunction* CCPPOverloads::ConstructorInstance(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool* pbAmbiguous, bool bUserDefined)
 {
 	CCPPFunction*	pcInstance;
 	SCPP65Type*		psFirst;
 	bool			bAmbiguous;
 
-	pcInstance = MemberInstance(pcClass, pcClass->mlliName, papcArguments, pcNode, CPPCO_None, pbAmbiguous ? pbAmbiguous : &bAmbiguous);
+	pcInstance = MemberInstance(pcClass, pcClass->mlliName, papcArguments, pcNode, CPPCO_None, pbAmbiguous ? pbAmbiguous : &bAmbiguous, bUserDefined);
 	psFirst = (pcInstance && (pcInstance->mapsParameters.NumElements() > 0)) ? pcInstance->mapsParameters.GetPtr(0) : NULL;
 	if (psFirst && psFirst->IsClass() && (psFirst->pcClass == pcClass))
 	{
@@ -2980,7 +2981,9 @@ int CCPPOverloads::QualificationRank(SCPP65Type* psTo, SCPP65Type* psFrom, bool 
 // Whether pcClass has a constructor that takes one argument of psArgument's type
 // through a standard conversion (any other parameters have defaults): one it
 // declares, or else the instance of a constructor template for the argument.
-// It is not the class's copy constructor or explicit.
+// It is not the class's copy constructor or explicit.  No argument is converted by
+// two constructors, so a template's is held to a standard conversion too: asked for
+// another, template<class D = int> S(S&&) would ask it of S again.  [over.best.ics] 4
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPOverloads::HasConvertingConstructor(CCPPClass* pcClass, SCPP65Type* psArgument, CCPPSyntax* pcArgument)
@@ -3025,7 +3028,7 @@ int CCPPOverloads::ConvertingConstructorRank(CCPPClass* pcClass, SCPP65Type* psA
 	}
 	apcArguments.Init();
 	apcArguments.Add(pcArgument);
-	pcFunction = ConstructorInstance(pcClass, &apcArguments, pcArgument);
+	pcFunction = ConstructorInstance(pcClass, &apcArguments, pcArgument, NULL, false);
 	apcArguments.Kill();
 	iRank = pcFunction ? ConvertRank(pcFunction, pcClass, psArgument, pcArgument) : CPPCR_None;
 	return (iRank > iBest) ? iRank : iBest;
@@ -3588,7 +3591,7 @@ void CCPPOverloads::AddCallTemplates(CCPPSymbol* pcSymbol, CArraySyntax* papcArg
 // calls, is NULL to choose by the number of arguments alone.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPTemplate* CCPPOverloads::ChooseTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CCPPSyntax* pcCall, CArraySyntax* papcArguments)
+CCPPTemplate* CCPPOverloads::ChooseTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CCPPSyntax* pcCall, CArraySyntax* papcArguments, bool bUserDefined)
 {
 	CCPPCandidates				cTaken;
 	CArrayCPP65Types			apsParameters;
@@ -3612,7 +3615,7 @@ CCPPTemplate* CCPPOverloads::ChooseTemplate(CArrayCPPTemplates* papcCandidates, 
 		{
 			apsParameters.Add(NULL);
 		}
-		if (TemplateTakes(pcTemplate, papcExplicit, papcArguments, pcCall, cTaken.NextRanks(), (uiArguments > 0) ? apsParameters.Get(cTaken.NumElements() * uiArguments) : NULL))
+		if (TemplateTakes(pcTemplate, papcExplicit, papcArguments, pcCall, cTaken.NextRanks(), (uiArguments > 0) ? apsParameters.Get(cTaken.NumElements() * uiArguments) : NULL, bUserDefined))
 		{
 			cTaken.Add(NULL, pcTemplate);
 		}
@@ -3673,7 +3676,7 @@ CCPPTemplate* CCPPOverloads::ChooseTemplate(CArrayCPPTemplates* papcCandidates, 
 // which has its own (mbAmbiguousTemplate), isn't told.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPTemplate* CCPPOverloads::BestTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool* pbAmbiguous)
+CCPPTemplate* CCPPOverloads::BestTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool* pbAmbiguous, bool bUserDefined)
 {
 	CArraySyntax	apcNone;
 	CCPPTemplate*	pcTemplate;
@@ -3681,7 +3684,7 @@ CCPPTemplate* CCPPOverloads::BestTemplate(CArrayCPPTemplates* papcCandidates, EC
 
 	bAmbiguousTemplate = mbAmbiguousTemplate;
 	apcNone.Init();
-	pcTemplate = ChooseTemplate(papcCandidates, eObject, papcExplicit, pcNode, papcArguments ? papcArguments : &apcNone);
+	pcTemplate = ChooseTemplate(papcCandidates, eObject, papcExplicit, pcNode, papcArguments ? papcArguments : &apcNone, bUserDefined);
 	apcNone.Kill();
 	*pbAmbiguous = mbAmbiguousTemplate;
 	mbAmbiguousTemplate = bAmbiguousTemplate;
@@ -4063,12 +4066,13 @@ bool CCPPOverloads::HasInstanceOf(CCPPTemplate* pcTemplate, SCPP65Type* psFuncti
 // Whether a call with papcArguments (and the explicit template arguments
 // papcExplicit) can use pcTemplate: its parameters can be deduced and bound, each
 // parameter whose argument is a pointer to a member function is of that
-// argument's type, and every other argument converts to its parameter.  aiRanks
+// argument's type, and every other argument converts to its parameter, by a
+// constructor or a conversion function only if bUserDefined.  aiRanks
 // (one per argument, may be NULL) gets each conversion's rank (ConversionRank).
 // Nothing is reported; a template the call can't use is passed over.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, int* aiRanks, SCPP65Type** apsParameters)
+bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, int* aiRanks, SCPP65Type** apsParameters, bool bUserDefined)
 {
 	CArrayCPP65Types			apsArguments;
 	CCPPDeduction				cDeduction;
@@ -4156,7 +4160,7 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 			}
 			else if (psParameter)
 			{
-				iRank = ConversionRank(psParameter, apsArguments.GetPtr(i), papcArguments->GetPtr(i));
+				iRank = ConversionRank(psParameter, apsArguments.GetPtr(i), papcArguments->GetPtr(i), bUserDefined);
 				bTakes = iRank != CPPCR_None;
 				if (aiRanks)
 				{

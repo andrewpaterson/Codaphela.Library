@@ -738,7 +738,8 @@ nothing `#!case OverRankScopedEnumRefused`.
 <!-- tests OverRankUserDefined OverRankUserDefinedAmbiguousRefused OverRankNullptrToClass
 OverRankNullptrToClassReference OverRankNullptrToClassTemplate OverRankNullptrToClassLast
 OverRankNullptrExplicitRefused OverRankNullptrBoolConstructorRefused
-OverRankNullptrAmbiguousRefused OverRankNullptrTwoClassesRefused -->
+OverRankNullptrAmbiguousRefused OverRankNullptrTwoClassesRefused
+OverRankConstructorTemplateOfItsClass OverRankConstructorTemplateTwoClassesRefused -->
 
 A standard conversion sequence is better than a user-defined one, and a user-defined one better
 than an ellipsis ([over.ics.rank] p2).  Two user-defined sequences are told apart only when they use
@@ -759,6 +760,12 @@ refused where the constructor is explicit `#!case OverRankNullptrExplicitRefused
 `#!case OverRankNullptrBoolConstructorRefused`, where two take it as well as each other
 `#!case OverRankNullptrAmbiguousRefused`, and where it would take two classes' constructors
 `#!case OverRankNullptrTwoClassesRefused`.
+
+An argument is converted by one constructor, never two in a row ([over.best.ics] p4), and a
+constructor template is held to that too `#!case OverRankConstructorTemplateTwoClassesRefused`.  So
+a class whose constructor template takes the class itself, `template<class D = int> U(U&&)` as in
+other libraries' `unique_ptr`, is made from a pointer by its own `U(int*)`
+`#!case OverRankConstructorTemplateOfItsClass`.
 
 The compiler tells apart user-defined sequences that use different functions too, which C++14
 doesn't: a conversion function whose result matches the parameter or promotes to it, or a
