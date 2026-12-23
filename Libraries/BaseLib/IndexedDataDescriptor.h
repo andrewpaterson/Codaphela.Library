@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileIndex.h"
 
 
+//The part of a record's descriptor kept on disk: its size and where it is.
 struct SIndexedFileDataDescriptor
 {
 public:
@@ -34,6 +35,7 @@ public:
 };
 
 
+//A record's size, its slot in a data file and where it is in the data cache.
 class CIndexedDataDescriptor
 {
 private:

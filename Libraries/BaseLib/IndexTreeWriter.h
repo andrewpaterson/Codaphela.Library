@@ -7,6 +7,7 @@ class CIndexTreeFile;
 class CIndexTreeNodeFile;
 
 
+//Writes a CIndexTreeMemory to a directory as a CIndexTreeFile's files.
 class CIndexTreeWriter
 {
 public:

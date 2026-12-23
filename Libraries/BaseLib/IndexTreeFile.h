@@ -16,6 +16,7 @@
 #include "IndexWriteThrough.h"
 
 
+//Where an unsafe walk of a CIndexTreeFile is: a node in memory and a slot.
 struct SIndexTreeFileUnsafeIterator
 {
 	CIndexTreeNodeFile*		pcNode;
@@ -23,6 +24,7 @@ struct SIndexTreeFileUnsafeIterator
 };
 
 
+//Where a walk of a CIndexTreeFile is, kept as a key so the tree can change.
 struct SIndexTreeFileIterator
 {
 	CArrayTemplateEmbedded<uint8, INDEX_TREE_ITERATOR_KEY_SIZE>	acKey;
@@ -35,8 +37,7 @@ struct SIndexTreeFileIterator
 };
 
 
-//The index tree on disk, its nodes read as they are needed and written through a CDurableFileController: the
-//Codabase's storage.
+//An index tree on disk: nodes read as needed, written through durable files.
 class CIndexTreeFile : public CIndexTree
 {
 friend class CIndexTreeEvicting;

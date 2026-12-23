@@ -3,6 +3,7 @@
 #include "IndexedGeneral.h"
 
 
+//Something that hands out new indices, one at a time.
 class CSequenceConnection
 {
 public:

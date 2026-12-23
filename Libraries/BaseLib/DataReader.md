@@ -1,0 +1,110 @@
+## [`CDataReader`]
+
+Reads records by index or name, from one store or a stack of layers.  It is the interface code reads a Codabase
+through without knowing which kind of reader it has: a record is a block of bytes kept by a 64 bit index
+([`OIndex`]), and some records also have a unique name.  [`CDataConnection`] adds writing.
+
+Four classes implement it:
+
+- [`CCodabase`], which reads the committed store, or through its direct session while one is open.
+- [`CReadTransaction`], which reads the store as it was when the transaction began.
+- [`CWriteTransaction`], which reads its own changes first and locks what it reads.
+- [`CLayeredConnection`], which reads the highest of several readers that holds the record.
+
+The functions that can fail return false, or [`INVALID_O_INDEX`] for an index, and say nothing more: "no such
+record" and "the transaction has died" look the same here.  A name is a zero terminated string; a NULL or empty name
+names nothing.
+
+A reader may be a stack of layers, each a reader of its own.  NumLayers, GetLayer and LayerOf say so, and this class
+gives the answers for a reader of one store, which is its only layer.  [`CObjects`] asks them to read each layer's
+schema and to know which layer's class numbers a record was written with.
+
+Iteration goes over every index, or every name, the reader holds.  The start function returns the first and the
+iterate function each next one, both taking the same [`SIndexTreeFileIterator`].  Only a store walks its tree with
+the iterator; the transactions keep their own lists and only initialise it, so each has one index iteration and one
+name iteration at a time.
+
+### [`CDataReader::NumLayers`]
+
+Returns 1: a reader of one store is its only layer.  [`CLayeredConnection::NumLayers`] returns how many it stacks.
+
+### [`CDataReader::GetLayer`]
+
+Returns the reader of one layer, which here is this reader itself for layer 0.
+
+- `uiLayer`: the layer, the top one being 0.
+- Returns: the layer's reader, or NULL past the last layer.
+
+### [`CDataReader::LayerOf`]
+
+Returns which layer the record of index oi is read from.  Here it asks Contains, so it is 0 for a record the reader
+holds.
+
+- Returns: the layer, the top one being 0, or [`ARRAY_ELEMENT_NOT_FOUND`] if no layer holds the record.
+
+### [`CDataReader::Kill`]
+
+Ends the reader and frees what it holds.  Each implementation says what that is.
+
+### [`CDataReader::Get`]
+
+Copies a record's bytes into pvData.  The record is found by its index (oi) or by its name (szName or pszName).
+
+The forms without a size copy the whole record, however long it is: pvData must have room for it.  The forms with
+puiDataSize set it to the record's length and copy at most uiMaxDataSize bytes; with a NULL pvData they only give the
+length.
+
+- `puiDataSize`: set to the record's whole length, which may be more than was copied.  It may be NULL.
+- `uiMaxDataSize`: how many bytes pvData has room for.
+- Returns: false if the reader holds no such record.
+
+### [`CDataReader::GetName`]
+
+Gives the name of the record of index oi.  The form with pszName appends the name to it; the form with szName copies
+it there, cut short to fit uiMaxNameLength chars with their zero.  A record without a name gives an empty name and
+returns true.
+
+- `puiNameLength`: set to the name's whole length.  It may be NULL.
+- Returns: false if the reader holds no record of that index.
+
+### [`CDataReader::GetIndex`]
+
+Returns the index of the record named szName or pszName.
+
+- Returns: [`INVALID_O_INDEX`] if no record has that name.
+
+### [`CDataReader::Contains`]
+
+Whether the reader holds a record of index oi, or one named szName or pszName.
+
+### [`CDataReader::StartIndexIteration`]
+
+Starts going over every record the reader holds, and gives the first: its index, and its bytes as the sized Get
+gives them.
+
+- `psIterator`: the iteration's place, which IndexIterate is given again.
+- `pvData`: where the record's bytes are copied, at most iMaxDataSize of them.  NULL, with an iMaxDataSize of 0, to
+  be given the indices alone.
+- `piDataSize`: set to the record's whole length.  It may be NULL.
+- Returns: the first index, or [`INVALID_O_INDEX`] if the reader holds no records.
+
+### [`CDataReader::IndexIterate`]
+
+Gives the next record of the iteration StartIndexIteration began, as that gave the first.
+
+- Returns: the next index, or [`INVALID_O_INDEX`] when there are no more.
+
+### [`CDataReader::StartNameIteration`]
+
+Starts going over every name the reader holds, and gives the first: the name and the index of its record.
+
+- `psIterator`: the iteration's place, which NameIterate is given again.
+- `szKey`: where the name is copied, with room for [`MAX_KEY_SIZE`] chars and a zero.
+- `poi`: set to the index of the name's record, and to [`INVALID_O_INDEX`] when there is no name to give.
+- Returns: false if the reader holds no names.
+
+### [`CDataReader::NameIterate`]
+
+Gives the next name of the iteration StartNameIteration began, as that gave the first.
+
+- Returns: false when there are no more.

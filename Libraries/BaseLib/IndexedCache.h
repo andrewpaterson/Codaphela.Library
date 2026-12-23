@@ -30,6 +30,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define CACHE_DESCRIPTOR_FLAG_DIRTY		0x02
 
 
+//The header before each record in the data cache: its OIndex and dirty flag.
 struct SIndexedCacheDescriptor : public SMemoryCacheDescriptor
 {
 	lsize	iFlags;
@@ -37,6 +38,7 @@ struct SIndexedCacheDescriptor : public SMemoryCacheDescriptor
 };
 
 
+//The cache of records' bytes in memory, each with its OIndex and a dirty flag.
 class CIndexedCache
 {
 protected:

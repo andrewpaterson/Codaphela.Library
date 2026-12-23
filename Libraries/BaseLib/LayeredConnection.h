@@ -6,18 +6,7 @@
 #include "Sequence.h"
 
 
-//A stack of Codabases that CObjects sees as one connection (see CodabaseLayers.txt).  The top layer is writable; the
-//layers below it are read-only and are only ever read.
-//
-//  - An object is read from the highest layer that holds it.  The same OIndex in two layers: the top one wins.
-//  - Writes go to the writable layer.  A changed lower-layer object is copied up with its name and keeps its OIndex.
-//  - Removing an object a lower layer holds records its OIndex in the Removed Codabase (a tombstone), so it does not
-//    reappear.  Names need no tombstones: a record carries its object's name, so a name found in a lower layer only
-//    counts when no higher layer holds (or removed) its OIndex.
-//  - The writable sequence starts above every read-only layer's own sequence.
-//
-//The Codabases and sequences are owned by the caller.  The writable and Removed Codabases must be open (writes need
-//their sessions).  The Removed Codabase holds a byte per removed object: CCodabaseFactory::CreateSmall makes one.  Only one index iteration and one name iteration may be in progress at a time.
+//A stack of Codabases seen as one connection, the top one writable.
 class CLayeredConnection : public CDataConnection
 {
 protected:

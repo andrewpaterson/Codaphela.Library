@@ -7,9 +7,7 @@
 class CCodabase;
 
 
-//Reads a Codabase as it was at the last commit before the transaction began (its snapshot).  It never waits for a
-//writer and never sees changes committed after its snapshot, including while they are being written.  Kill ends it.
-//Only one index iteration and one name iteration can be in progress at a time; the iterator argument is not used.
+//Reads a Codabase as it was at the last commit before it began.
 class CReadTransaction : public CDataReader
 {
 protected:

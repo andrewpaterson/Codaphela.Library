@@ -15,6 +15,7 @@ enum ELogFileCommand
 };
 
 
+//One file operation in a CLogFile's list, to be made at Commit.
 class CLogFileCommand
 {
 public:
@@ -32,6 +33,7 @@ public:
 };
 
 
+//A logged open of the file, in a given mode.
 class CLogFileCommandOpen : public CLogFileCommand
 {
 public:
@@ -43,6 +45,7 @@ public:
 };
 
 
+//A logged write: a position and a size, the bytes to write after it.
 class CLogFileCommandWrite : public CLogFileCommand
 {
 public:
@@ -57,6 +60,7 @@ public:
 };
 
 
+//A logged close of the file.
 class CLogFileCommandClose : public CLogFileCommand
 {
 public:
@@ -66,6 +70,7 @@ public:
 };
 
 
+//A logged delete of the file.
 class CLogFileCommandDelete : public CLogFileCommand
 {
 public:
@@ -75,6 +80,7 @@ public:
 };
 
 
+//A logged change of the file's length.
 class CLogFileCommandTruncate : public CLogFileCommand
 {
 public:

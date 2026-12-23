@@ -1,0 +1,119 @@
+## [`CReadTransaction`]
+
+Reads a Codabase as it was at the last commit before it began.  That commit's number is its snapshot.  It never
+sees a change committed after its snapshot, not even part of one being written, and it takes no locks, so it never
+waits for a write transaction and never dies.  It only reads: it is a [`CDataReader`], with nothing to commit.
+
+[`CCodabase::BeginReadTransaction`] allocates one and adds its snapshot to the Codabase's list of open snapshots.
+While any is open, each commit keeps the records it changes as they were ([`CCodabaseVersions`]).  Every read here
+goes to one of the Codabase's snapshot functions, which gives the old version if the record has changed since the
+snapshot and the store's own if it hasn't.  Kill ends the transaction, which lets the Codabase drop the versions
+only it needed; its caller then frees it ([`SafeKill`] does both).
+
+Each read locks the Codabase's store mutex for the call.  A commit holds that mutex while it is written, so a read
+waits for a commit in progress but never for a transaction that hasn't committed.
+
+A transaction is for one thread at a time, and must be killed before its Codabase is.  After Kill it has no
+Codabase and any call on it crashes.
+
+It has one index iteration and one name iteration at a time ([`CTransactionIteration`]), and they don't use the
+iterator they are given.
+
+### [`CReadTransaction::mpcCodabase`]
+
+The Codabase the transaction reads.  Init sets it and Kill clears it.
+
+### [`CReadTransaction::miSnapshot`]
+
+The number of the last commit when the transaction began: it sees that commit and none after it.
+
+### [`CReadTransaction::mbActive`]
+
+Whether the transaction has begun and not been killed.  Kill reads it so that only the first Kill tells the Codabase.
+
+### [`CReadTransaction::mcIteration`]
+
+The lists of indices and names its iterations step through.
+
+### [`CReadTransaction::Init`]
+
+Initialises the transaction for pcCodabase at snapshot iSnapshot, active, with empty iteration lists.
+[`CCodabase::BeginReadTransaction`] calls it, having recorded the snapshot as open.
+
+### [`CReadTransaction::Kill`]
+
+Ends the transaction.  The first time, it tells the Codabase its snapshot is no longer open
+([`CCodabase::EndRead`]), which frees the old versions no other read transaction needs.  It frees the iteration
+lists and forgets the Codabase.
+
+### [`CReadTransaction::GetSnapshot`]
+
+Returns the snapshot: the number of the last commit the transaction sees.
+
+### [`CReadTransaction::Get`]
+
+Copies into pvData the bytes a record had at the snapshot ([`CCodabase::SnapshotGet`]).  The forms with a name find
+the record's index first, as GetIndex does.
+
+The forms without a size copy the whole record: pvData must have room for it.  The forms with puiDataSize set it to
+the record's length and copy at most uiMaxDataSize bytes, or none into a NULL pvData.
+
+- `pszName`: a NULL one names nothing.
+- Returns: false if no record of that index or name existed at the snapshot.
+
+### [`CReadTransaction::GetName`]
+
+Gives the name the record of index oi had at the snapshot ([`CCodabase::SnapshotGetName`]).  The form with pszName
+appends it; the form with szName copies it there, cut to fit uiMaxNameLength chars with their zero, and sets
+puiNameLength to its whole length ([`CopyTransactionName`]).  When there is no such record that form makes szName
+empty and the length 0.
+
+- Returns: false if no record of that index existed at the snapshot; true for a record without a name, whose name
+  is empty.
+
+### [`CReadTransaction::GetIndex`]
+
+Returns the index of the record that had the name at the snapshot ([`CCodabase::SnapshotGetIndex`]).
+
+- Returns: [`INVALID_O_INDEX`] if no record had the name then, or the name is NULL or empty.
+
+### [`CReadTransaction::Contains`]
+
+Whether a record of index oi existed at the snapshot ([`CCodabase::SnapshotContains`]), or a record had the name
+then.
+
+### [`CReadTransaction::StartIndexIteration`]
+
+Starts going over every record that existed at the snapshot, lowest index first, and gives the first.  It
+initialises psIterator, which is all it does with it, fills its list with the indices
+([`CCodabase::SnapshotIndices`]), sorts it, and returns what IndexIterate returns.  Starting again forgets an index
+iteration in progress.
+
+- Returns: the first index, or [`INVALID_O_INDEX`] if there were no records.
+
+### [`CReadTransaction::IndexIterate`]
+
+Gives the next record of the list: its index, its length in piDataSize, and at most iMaxDataSize of its bytes in
+pvData, read as the sized Get reads them.  It passes over an index whose record it can't read.
+
+- `psIterator`: not used.
+- Returns: the next index, or [`INVALID_O_INDEX`] when the list is used up.
+
+### [`CReadTransaction::StartNameIteration`]
+
+Starts going over every name that existed at the snapshot, in sorted order, and gives the first.  It initialises
+psIterator, fills its list with the names ([`CCodabase::SnapshotNames`]), sorts it, and returns what NameIterate
+returns.  Starting again forgets a name iteration in progress.
+
+- Returns: false if there were no names.
+
+### [`CReadTransaction::NameIterate`]
+
+Gives the next name of the list and the index it had at the snapshot.  It copies the name to szKey, cut to
+[`MAX_KEY_SIZE`] chars with their zero, and sets poi.  At the end it sets poi to [`INVALID_O_INDEX`], since some
+callers test only that.
+
+- `psIterator`: not used.
+- `szKey`: where the name is copied.  It may be NULL.
+- `poi`: where the index is put.  It may be NULL.
+- Returns: false when the list is used up.

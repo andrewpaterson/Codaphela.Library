@@ -11,6 +11,7 @@
 #define SEQUENCE_BLOCK_SIZE		256
 
 
+//What a sequence is made from: its directory, sync, block size and range.
 class CSequenceConfig : public CConstructable, public CKillable
 {
 CONSTRUCTABLE(CSequenceConfig)

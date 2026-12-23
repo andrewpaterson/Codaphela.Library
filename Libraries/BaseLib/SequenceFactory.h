@@ -3,6 +3,7 @@
 #include "Sequence.h"
 
 
+//Makes a sequence over a directory, whole or limited to a range.
 class CSequenceFactory
 {
 public:

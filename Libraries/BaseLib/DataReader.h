@@ -5,8 +5,7 @@
 #include "IndexedGeneral.h"
 
 
-//Reading objects by index or name.  CDataConnection adds writing.  A reader may be a stack of layers, each a reader of
-//its own (CLayeredConnection): NumLayers, GetLayer and LayerOf say so, a reader of one store being its only layer.
+//Reads records by index or name, from one store or a stack of layers.
 class CDataReader
 {
 public:

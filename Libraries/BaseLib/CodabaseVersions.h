@@ -8,8 +8,7 @@
 class CArrayChars;
 
 
-//An object as it was before the commit iValidUntil changed it.  The name (with its terminating zero) and then the
-//data follow it.
+//A record as it was before a commit changed it, its name and data after it.
 class CVersion
 {
 public:
@@ -24,7 +23,7 @@ public:
 };
 
 
-//The index a name had before the commit iValidUntil changed it.  INVALID_O_INDEX means the name did not exist.
+//The index a name had before a commit changed it.
 struct SNameVersion
 {
 	int64			iValidUntil;
@@ -33,9 +32,7 @@ struct SNameVersion
 };
 
 
-//Old versions of objects and names, kept only while a read transaction may still need them.  Each chain is ordered
-//from oldest to newest.  A reader with snapshot S uses the first version whose iValidUntil is greater than S, or the
-//store when there is none.  The versions are not durable: no read transaction survives a restart.
+//Old versions of records and names, kept while a read transaction needs them.
 class CCodabaseVersions
 {
 protected:

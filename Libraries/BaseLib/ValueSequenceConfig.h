@@ -3,6 +3,7 @@
 #include "SequenceConfig.h"
 
 
+//A sequence config that holds its values in fields.
 class CValueSequenceConfig : public CSequenceConfig
 {
 protected:

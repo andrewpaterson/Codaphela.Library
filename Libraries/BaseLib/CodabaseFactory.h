@@ -9,6 +9,7 @@
 #define CODABASE_SMALL_NAMES_CACHE_SIZE		(64 KB)
 
 
+//Makes a started Codabase with the usual caches, or with small ones.
 class CCodabaseFactory
 {
 public:

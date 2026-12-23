@@ -5,8 +5,7 @@
 #include "IndexedGeneral.h"
 #include "SequenceConnection.h"
 
-//Hands out OIndexes from GetFirstIndex up to (not including) GetEndIndex of its config.  ReserveRange takes a range out of
-//the sequence, written to its file at once, for a range-limited sequence (CValueSequenceConfig::CreateRange) to hand out.
+//Hands out new indices in order, keeping its place in a durable file.
 class CSequence : public CSequenceConnection
 {
 protected:

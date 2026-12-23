@@ -3401,6 +3401,15 @@
     <None Include="CircularMemoryList.md">
       <Filter>Source\Memory\Cache</Filter>
     </None>
+    <None Include="Codabase.md">
+      <Filter>Source\Database\Codabase</Filter>
+    </None>
+    <None Include="CodabaseFactory.md">
+      <Filter>Source\Database\Codabase</Filter>
+    </None>
+    <None Include="CodabaseVersions.md">
+      <Filter>Source\Database\Codabase</Filter>
+    </None>
     <None Include="Constructable.md">
       <Filter>Source\Constructor</Filter>
     </None>
@@ -3422,6 +3431,9 @@
     <None Include="CSVFileImutable.md">
       <Filter>Source\File\CSV</Filter>
     </None>
+    <None Include="DataConnection.md">
+      <Filter>Source\Database</Filter>
+    </None>
     <None Include="DataIO.md">
       <Filter>Source\Data\Types\File</Filter>
     </None>
@@ -3430,6 +3442,9 @@
     </None>
     <None Include="DataMemoryAllocator.md">
       <Filter>Source\Memory\Manager\Allocator</Filter>
+    </None>
+    <None Include="DataReader.md">
+      <Filter>Source\Database</Filter>
     </None>
     <None Include="DatasIO.md">
       <Filter>Source\Data\Types\File</Filter>
@@ -3450,6 +3465,9 @@
       <Filter>Source\Data\Geometric\Matrix</Filter>
     </None>
     <None Include="DurableFile.md">
+      <Filter>Source\File\Durable</Filter>
+    </None>
+    <None Include="DurableFileController.md">
       <Filter>Source\File\Durable</Filter>
     </None>
     <None Include="DurableSet.md">
@@ -3626,6 +3644,9 @@
     <None Include="ImageFileDrive.md">
       <Filter>Source\FileSystem\Underlying</Filter>
     </None>
+    <None Include="IndexedCache.md">
+      <Filter>Source\File\Indexed\Cache</Filter>
+    </None>
     <None Include="IndexedCacheResult.md">
       <Filter>Source\File\Indexed\Cache</Filter>
     </None>
@@ -3640,6 +3661,9 @@
     </None>
     <None Include="IndexedDataConfig.md">
       <Filter>Source\File\Indexed\Config</Filter>
+    </None>
+    <None Include="IndexedDataDescriptor.md">
+      <Filter>Source\File\Indexed\Descriptors</Filter>
     </None>
     <None Include="IndexedDataEvictedList.md">
       <Filter>Source\File\Indexed\Cache</Filter>
@@ -3689,6 +3713,9 @@
     <None Include="IndexTreeEvictionCallback.md">
       <Filter>Source\File\Indexed\Index\Evicting</Filter>
     </None>
+    <None Include="IndexTreeEvictionCallbackWrapper.md">
+      <Filter>Source\File\Indexed\Index\Evicting</Filter>
+    </None>
     <None Include="IndexTreeEvictionCounter.md">
       <Filter>Source\File\Indexed\Index\Evicting</Filter>
     </None>
@@ -3703,6 +3730,9 @@
     </None>
     <None Include="IndexTreeEvictionStrategyRandom.md">
       <Filter>Source\File\Indexed\Index\Evicting\Strategy</Filter>
+    </None>
+    <None Include="IndexTreeFile.md">
+      <Filter>Source\File\Indexed\Index</Filter>
     </None>
     <None Include="IndexTreeFileAccess.md">
       <Filter>Source\File\Indexed\Index\Access</Filter>
@@ -3742,6 +3772,9 @@
     </None>
     <None Include="IndexTreeRecursor.md">
       <Filter>Source\Data\Index\Iterator</Filter>
+    </None>
+    <None Include="IndexTreeWriter.md">
+      <Filter>Source\File\Indexed\Index</Filter>
     </None>
     <None Include="Int16Vec2.md">
       <Filter>Source\Data\Geometric\Vector2</Filter>
@@ -3785,6 +3818,9 @@
     <None Include="Killable.md">
       <Filter>Source\Constructor</Filter>
     </None>
+    <None Include="LayeredConnection.md">
+      <Filter>Source\Database\Codabase</Filter>
+    </None>
     <None Include="LifeCycle.md">
       <Filter>Source\Constructor</Filter>
     </None>
@@ -3803,7 +3839,13 @@
     <None Include="LocalMallocator.md">
       <Filter>Source\Memory\Allocator\Local</Filter>
     </None>
+    <None Include="LockManager.md">
+      <Filter>Source\Database\Codabase</Filter>
+    </None>
     <None Include="LogFile.md">
+      <Filter>Source\File\Log</Filter>
+    </None>
+    <None Include="LogFileCommands.md">
       <Filter>Source\File\Log</Filter>
     </None>
     <None Include="LogToMemory.md">
@@ -3890,6 +3932,9 @@
     <None Include="NaiveFile.md">
       <Filter>Source\File\Naive</Filter>
     </None>
+    <None Include="NamedIndexedData.md">
+      <Filter>Source\File\Indexed\Named</Filter>
+    </None>
     <None Include="NamedIndexedHeader.md">
       <Filter>Source\File\Indexed\Named</Filter>
     </None>
@@ -3935,6 +3980,9 @@
     <None Include="QueueTemplate.md">
       <Filter>Source\Data\Array\Basic</Filter>
     </None>
+    <None Include="ReadTransaction.md">
+      <Filter>Source\Database\Codabase</Filter>
+    </None>
     <None Include="RecentFiles.md">
       <Filter>Source\File\XML</Filter>
     </None>
@@ -3949,6 +3997,18 @@
     </None>
     <None Include="ScratchPadAllocator.md">
       <Filter>Source\Memory\ScratchPad</Filter>
+    </None>
+    <None Include="Sequence.md">
+      <Filter>Source\Sequence</Filter>
+    </None>
+    <None Include="SequenceConfig.md">
+      <Filter>Source\Sequence\Config</Filter>
+    </None>
+    <None Include="SequenceConnection.md">
+      <Filter>Source\Sequence</Filter>
+    </None>
+    <None Include="SequenceFactory.md">
+      <Filter>Source\Sequence</Filter>
     </None>
     <None Include="SetNode.md">
       <Filter>Source\Data\Set</Filter>
@@ -3998,6 +4058,12 @@
     <None Include="TrackingAllocator.md">
       <Filter>Source\Memory\Allocator</Filter>
     </None>
+    <None Include="TransactionIteration.md">
+      <Filter>Source\Database\Codabase</Filter>
+    </None>
+    <None Include="TransientSequence.md">
+      <Filter>Source\Sequence</Filter>
+    </None>
     <None Include="TreeTemplate.md">
       <Filter>Source\Data\Tree</Filter>
     </None>
@@ -4022,6 +4088,9 @@
     <None Include="ValueNamedIndexesConfig.md">
       <Filter>Source\File\Indexed\Named\Config</Filter>
     </None>
+    <None Include="ValueSequenceConfig.md">
+      <Filter>Source\Sequence\Config</Filter>
+    </None>
     <None Include="Vec2.md">
       <Filter>Source\Data\Geometric\Vector2</Filter>
     </None>
@@ -4030,6 +4099,9 @@
     </None>
     <None Include="Vec4.md">
       <Filter>Source\Data\Geometric\Vector4</Filter>
+    </None>
+    <None Include="WriteTransaction.md">
+      <Filter>Source\Database\Codabase</Filter>
     </None>
     <None Include="XMLEntity.md">
       <Filter>Source\Text\XML</Filter>

@@ -5,8 +5,7 @@
 #include "IndexedGeneral.h"
 
 
-//The indices and names a transaction iterates.  The lists are made when an iteration starts and returned in order,
-//each once.  The transaction checks each one is still visible to it as it is returned.
+//The sorted lists of indices and names a transaction iterates.
 class CTransactionIteration
 {
 protected:

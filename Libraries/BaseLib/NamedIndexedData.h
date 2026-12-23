@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "NamedIndexes.h"
 
 
+//Records kept by index, each with an optional name that finds its index.
 class CNamedIndexedData
 {
 protected:

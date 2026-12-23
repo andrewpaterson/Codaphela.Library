@@ -4,6 +4,7 @@
 #include "IndexTreeEvictionCallback.h"
 
 
+//Passes each eviction to two callbacks; the node goes only if both agree.
 class CIndexTreeEvictionCallbackWrapper : public CIndexTreeEvictionCallback
 {
 protected:

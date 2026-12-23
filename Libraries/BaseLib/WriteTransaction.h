@@ -12,8 +12,7 @@
 class CCodabase;
 
 
-//The change a write transaction makes to one object.  The name (with its terminating zero) follows it.  The data is
-//allocated on its own (FreeData frees it): a map value is at most 64KB with a 16 bit size, the object's data isn't.
+//The change a write transaction makes to one record, its name after it.
 class CWriteRecord
 {
 public:
@@ -29,7 +28,7 @@ public:
 };
 
 
-//How the numbers of objects and names change when a write transaction commits, and how many it adds.
+//How a write transaction's commit will change the store's counts.
 struct SWriteCounts
 {
 	int64	iIndices;
@@ -40,19 +39,7 @@ struct SWriteCounts
 };
 
 
-//Changes made to a Codabase that are kept private until Commit, which applies them all in one durable commit.
-//Abort, or Kill before Commit, discards them.
-//
-//Write transactions run at the same time.  Each object is locked before it is used: shared to read it, exclusive to
-//change it, held until the transaction commits or aborts.  A transaction that would wait for an older one dies instead
-//(wait-die): its changes are discarded, its locks released, and the call that found the conflict returns false.
-//HasDied tells it apart from other failures and Restart begins it again with its original start number, so it gets
-//older and will eventually succeed.
-//
-//A name being added is reserved until commit, so another transaction adding the same name fails straight away.  Name
-//lookups and iteration do not lock what they do not find, so they are not protected against other transactions adding
-//objects (phantoms).  Only one index iteration and one name iteration can be in progress at a time; the iterator
-//argument is not used.
+//Changes to a Codabase kept private until Commit applies them in one commit.
 class CWriteTransaction : public CDataConnection
 {
 protected:

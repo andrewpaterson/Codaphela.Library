@@ -3,6 +3,7 @@
 #include "SequenceConnection.h"
 
 
+//Hands out indices from memory only, starting again each run.
 class CTransientSequence : public CSequenceConnection
 {
 protected:

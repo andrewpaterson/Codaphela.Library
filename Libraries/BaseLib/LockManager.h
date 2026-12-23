@@ -23,6 +23,7 @@ enum ELockResult
 };
 
 
+//One transaction's request for a lock on a record, held or waiting.
 struct SLockRequest
 {
 	int64				iTransaction;	//The transaction's start number.  Lower is older.
@@ -34,6 +35,7 @@ struct SLockRequest
 typedef CArrayTemplate<SLockRequest>	CArrayLockRequest;
 
 
+//The transactions that hold one record's lock and those waiting for it.
 class CLockEntry
 {
 public:
@@ -46,10 +48,7 @@ public:
 };
 
 
-//Locks objects by OIndex for write transactions until they commit or abort.  Deadlocks are prevented with wait-die: a
-//request that conflicts waits only if it is older than every transaction it conflicts with, otherwise it dies.
-//Waiting requests ahead of a new one count as conflicts, so a waiting writer cannot be passed for ever by new readers.
-//A waiting request is only woken when the object it waits for changes.
+//Locks records by index for write transactions, with wait-die.
 class CLockManager
 {
 protected:

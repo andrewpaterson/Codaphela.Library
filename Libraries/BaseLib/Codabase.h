@@ -19,11 +19,7 @@ class CReadTransaction;
 typedef CArrayTemplatePtr<CWriteTransaction> CArrayWriteTransaction;
 
 
-//A durable bracket is always open while the Codabase is started, so the store can be read at any time.  Writes are
-//made by write transactions, which run at the same time and lock the objects they use (wait-die), or by a direct
-//session.  A direct session (Open ... Close) is an implicit write transaction that is always the oldest, so it waits
-//but never dies.  Direct calls between Open and Close go through it, from any thread; Close commits it.  Without a
-//session direct reads see the committed store and direct writes fail.
+//A durable database of records kept by index and name, with transactions.
 //Design page: Docs/libraries/baselib/codabase.md
 class CCodabase : public CDataConnection, public CKillable
 {
