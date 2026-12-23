@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __DATE_TIME_H__
 #define __DATE_TIME_H__
+#include <time.h>
 #include "Date.h"
 #include "Chars.h"
 
@@ -33,7 +34,8 @@ public:
 	CDate		mcDate;
 	int64		miNanosecondsInDay;
 
-	void	Init(void);  //Sets date/time to now.
+	void	Init(void);  //Sets date/time to now, to the second.
+	void	Init(time_t tTime);
 	bool	Save(CFileWriter* pcFileWriter);
 	bool	Load(CFileReader* pcFileReader);
 };

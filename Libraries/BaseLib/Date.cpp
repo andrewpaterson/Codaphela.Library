@@ -20,7 +20,18 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "DateTime.h"
 #include "Date.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDate::Init(void)
+{
+	Today();
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -32,6 +43,20 @@ void CDate::Init(int16 iYear, int8 iMonth, int8 iDay)
 	miYear = iYear;
 	miMonth = iMonth;
 	miDay = iDay;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The machine's local date.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDate::Today(void)
+{
+	CDateTime	cNow;
+
+	cNow.Init();
+	Init(cNow.mcDate.miYear, cNow.mcDate.miMonth, cNow.mcDate.miDay);
 }
 
 
