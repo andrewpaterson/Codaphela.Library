@@ -710,7 +710,6 @@ bool DamagedReadMallocator(CFileReader* pcFile)
 	CMallocator*	pcMalloc;
 	size			i;
 	void*			apv[64];
-	bool			bFill;
 
 	pcMalloc = gcMallocators.Read(pcFile);
 	if (pcMalloc == NULL)
@@ -718,17 +717,11 @@ bool DamagedReadMallocator(CFileReader* pcFile)
 		return false;
 	}
 
-	//What was read is used: a class whose elements don't fit its list would have them written over each other.  They
-	//aren't filled for an alignment over 8: CGeneralMemory's blocks can overlap then, whether or not a file gave it.
-	bFill = true;
-	if (StringCompare(pcMalloc->ClassName(), "CMemoryAllocator") == 0)
-	{
-		bFill = ((CMemoryAllocator*)pcMalloc)->GetMemory()->GetDefaultAlignment() <= 8;
-	}
+	//What was read is used: a class whose elements don't fit its list would have them written over each other.
 	for (i = 0; i < 64; i++)
 	{
 		apv[i] = pcMalloc->Malloc(i + 1);
-		if (bFill && (apv[i] != NULL))
+		if (apv[i] != NULL)
 		{
 			memset(apv[i], (int)i, i + 1);
 		}

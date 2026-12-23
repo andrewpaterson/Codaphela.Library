@@ -630,6 +630,79 @@ void TestGeneralMemoryRemoveFillsFreed(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Blocks of every size at an alignment keep to their own bytes: none is
+// written over by another or by another's header.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGeneralMemoryAlignment(uint16 uiAlignment)
+{
+	CGeneralMemory	cMemory;
+	uint8*			apui[200];
+	size			i;
+	size			j;
+	size			iWrong;
+
+	cMemory.Init(uiAlignment);
+	for (i = 0; i < 200; i++)
+	{
+		apui[i] = (uint8*)cMemory.Add(i + 1);
+		memset(apui[i], (int)i, i + 1);
+	}
+
+	iWrong = 0;
+	for (i = 0; i < 200; i++)
+	{
+		if (cMemory.GetSize(apui[i]) != i + 1)
+		{
+			iWrong++;
+		}
+		for (j = 0; j <= i; j++)
+		{
+			if (apui[i][j] != (uint8)i)
+			{
+				iWrong++;
+			}
+		}
+	}
+	AssertSize(0, iWrong);
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGeneralMemoryAlignments(void)
+{
+	CGeneralMemory	cMemory;
+	uint16			uiAlignment;
+
+	for (uiAlignment = 1; uiAlignment <= 128; uiAlignment *= 2)
+	{
+		TestGeneralMemoryAlignment(uiAlignment);
+	}
+
+	//One that isn't a power of two would put blocks outside their memory: it is refused, for small and large blocks.
+	cMemory.Init();
+	AssertNull(cMemory.Add(10, 0, 0));
+	AssertNull(cMemory.Add(10, 24, 0));
+	AssertNull(cMemory.Add(10, 256, 0));
+	AssertNull(cMemory.Add(10, 8, 128));
+	AssertNull(cMemory.Add(5000, 0, 0));
+	AssertNull(cMemory.Add(5000, 24, 0));
+	AssertNotNull(cMemory.Add(10, 128, 0));
+	cMemory.Kill();
+
+	cMemory.Init(24);
+	AssertNull(cMemory.Add(10));
+	AssertNull(cMemory.Add(5000));
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGeneralMemory(void)
@@ -646,6 +719,7 @@ void TestGeneralMemory(void)
 	TestGeneralMemoryRemoveFillsFreed();
 	TestGeneralMemoryIteration();
 	TestGeneralMemoryFreeListSizeIndices();
+	TestGeneralMemoryAlignments();
 
 	TestStatistics();
 }

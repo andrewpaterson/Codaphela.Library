@@ -354,12 +354,20 @@ void* CGeneralMemory::Add(lsize uiSize, uint16 uiAlignment, int16 iOffset)
 	if (uiSize <= mcFreeListParams.GetMaxFreeListElementSize())
 	{
 		pcFreeList = GetOrAddFreeList(uiSize, uiAlignment, iOffset);
+		if (pcFreeList == NULL)
+		{
+			return NULL;
+		}
 		pv = AllocateInFreeList(pcFreeList, uiSize);
 		muiAllocCount++;
 		return pv;
 	}
 	else
 	{
+		if (!CanAlign(uiAlignment, iOffset))
+		{
+			return NULL;
+		}
 		pv = AllocateInLargeList(uiSize, uiAlignment, iOffset);
 		muiAllocCount++;
 		return pv;
@@ -496,7 +504,7 @@ void CGeneralMemory::FreeFreeList(CFreeList* pcFreeList)
 		}
 	}
 
-	//Found by pointer because the order key can't be rebuilt from the free list when the header size is not a multiple of the alignment.
+	//Found by pointer because the free list doesn't keep the offset asked for, which is part of the order's key.
 	uiNumElements = mcOrder.NumElements();
 	for (iIndex = 0; iIndex < uiNumElements; iIndex++)
 	{
@@ -559,8 +567,13 @@ CFreeList* CGeneralMemory::GetFreeList(size iElementSize, uint16 uiAlignment, in
 	SMemoryFreeListParams*	psParams;
 	size					iStride;
 
+	if (!CanAlign(uiAlignment, iOffset))
+	{
+		return NULL;
+	}
+
 	psParams = mcFreeListParams.GetFreeListParamsForSize(iElementSize);
-	iStride = CalculateStride(psParams->iMaxElementSize, uiAlignment);
+	iStride = CalculateStride(psParams->iMaxListSize, uiAlignment);
 
 	sDesc.Init(iStride, uiAlignment, iOffset);
 	bResult = mcOrder.FindInSorted(&sDesc, CompareAlignedFreeListDesc, &iIndex);
@@ -580,6 +593,18 @@ CFreeList* CGeneralMemory::GetFreeList(size iElementSize, uint16 uiAlignment, in
 CFreeList* CGeneralMemory::GetFreeList(size iElementSize)
 {
 	return GetFreeList(iElementSize, muiDefaultAlignment, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether blocks can be given this alignment and offset.  One that isn't a
+// power of two would put a free list's elements outside its nodes.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGeneralMemory::CanAlign(uint16 uiAlignment, int16 iOffset)
+{
+	return (uiAlignment != 0) && (uiAlignment <= 128) && IsPowerOfTwo(uiAlignment) && (iOffset >= -128) && (iOffset <= 127);
 }
 
 
@@ -614,17 +639,14 @@ CFreeList* CGeneralMemory::GetOrAddFreeList(size iElementSize, uint16 uiAlignmen
 		}
 	}
 
-	if ((iOffset < -128) || (iOffset > 127))
-	{
-		return NULL;
-	}
-	if (uiAlignment > 255)
+	if (!CanAlign(uiAlignment, iOffset))
 	{
 		return NULL;
 	}
 
+	//The list's elements have the header: classes share a list only if they fill the same bytes with it.
 	psParams = mcFreeListParams.GetFreeListParamsForSize(iElementSize);
-	iStride = CalculateStride(psParams->iMaxElementSize, uiAlignment);
+	iStride = CalculateStride(psParams->iMaxListSize, uiAlignment);
 
 	sDesc.Init(iStride, uiAlignment, iOffset);
 	bResult = mcOrder.FindInSorted(&sDesc, CompareAlignedFreeListDesc, &iIndex);

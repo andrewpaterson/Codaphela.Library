@@ -44,8 +44,6 @@ Traps:
 - Remove, Grow, GetSize, GetNode and SetDebugName read the header before the pointer they are given, so NULL crashes
   them.  Add returns NULL for a size of 0, which then can't be given to any of them.
 - A pointer that isn't a block of this memory isn't noticed: the bytes before it are read as a header.
-- An alignment over 255, or an offset outside -128 to 127, for a size that goes in a free list makes Add write
-  through NULL (GetOrAddFreeList).
 - Grow of a large block inherits the fault in [`CLinkedListBlockAligned::Grow`], which can leave a block in place
   past the end of its allocation.
 
@@ -60,7 +58,7 @@ The blocks too large for a free list, each an allocation of its own from the sys
 ### [`CGeneralMemory::mcOrder`]
 
 The free lists sorted by stride, alignment and offset ([`SAlignedFreeListDesc`]), searched to find the list for a
-size class at an alignment and offset.
+size class at an alignment and offset.  The stride is that of the class's list size, the header included.
 
 ### [`CGeneralMemory::mcFreeListParams`]
 
@@ -69,7 +67,8 @@ own before the first Add.
 
 ### [`CGeneralMemory::muiDefaultAlignment`]
 
-The alignment Add(iSize) asks for.  It is 8 bits.
+The alignment Add(iSize) asks for.  It is 8 bits.  Init doesn't check it: with one that isn't a power of two up to
+128, every Add(iSize) returns NULL.
 
 ### [`CGeneralMemory::mcDefaultFreeLists`]
 
@@ -111,12 +110,12 @@ are: no block moves.
 
 Allocates a block of iSize bytes and returns it.  Add(iSize) asks for the default alignment.  The block's bytes
 are whatever was there.  If BreakOnAdd named this call's number, it first prints a line and breaks into the
-debugger.  Every call adds one to muiAllocCount.
+debugger.  Every call adds one to muiAllocCount, but for one whose alignment or offset is refused.
 
 - `iSize`: the block's size in bytes.
 - `uiAlignment`: the alignment of the block's header; see the class's section for what that gives the block.
 - `iOffset`: how far past a multiple of the alignment the header starts, for a large block only.
-- Returns: the block; NULL for a size of 0.
+- Returns: the block; NULL for a size of 0, or an alignment or offset blocks can't be given (CanAlign).
 
 ### [`CGeneralMemory::Remove`]
 
@@ -148,9 +147,9 @@ when it dumps its objects.
 ### [`CGeneralMemory::GetFreeList`]
 
 Returns the free list that blocks of iElementSize bytes come from at an alignment and offset, or NULL if none has
-been made yet.  GetFreeList(iElementSize) asks for the default alignment and no offset.  The size must be one that
-goes in a free list, from 1 to [`CMemoryFreeListParams::GetMaxFreeListElementSize`]: 0 and larger sizes aren't
-checked.  Only tests call it.
+been made yet or blocks can't be given them (CanAlign).  GetFreeList(iElementSize) asks for the default alignment and
+no offset.  The size must be one that goes in a free list, from 1 to
+[`CMemoryFreeListParams::GetMaxFreeListElementSize`]: 0 and larger sizes aren't checked.  Only tests call it.
 
 ### [`CGeneralMemory::Grow`]
 
@@ -243,6 +242,11 @@ is at or before the node's last used element, which in a sorted array means it i
 
 - Returns: how many blocks it freed.
 
+### [`CGeneralMemory::CanAlign`]
+
+Whether blocks can be given an alignment and offset: a power of two up to 128, and from -128 to 127.  An alignment
+that isn't a power of two would put a free list's elements outside its slabs.
+
 ### [`CGeneralMemory::GetOrAddFreeList`]
 
 Returns the free list for a size's class at an alignment and offset, making it if there is none.  With the default
@@ -252,8 +256,10 @@ searches mcOrder, and makes a new slabbed free list of the class's list size at 
 The new free list is always given an offset of 0, whatever iOffset is: iOffset only chooses which entry of mcOrder
 the list is under.
 
-- Returns: the free list; NULL for an alignment over 255 or an offset outside -128 to 127.  Add doesn't check for
-  it.
+Classes whose list sizes come to the same stride at the alignment share a list, as each element then has room for the
+largest of them with its header.
+
+- Returns: the free list; NULL for an alignment or offset blocks can't be given (CanAlign).
 
 ### [`CGeneralMemory::AllocateInFreeList`]
 

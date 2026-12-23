@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A1, A3, A4, A5 and A8 fixed; stage 1 (security) being built
-Next: stage 1: A12, A6, A7, A9, A10, A11, D18, in that order
+Status: in progress 2026-12-23 — A1, A3, A4, A5, A8 and A12 fixed; stage 1 (security) being built
+Next: stage 1: A6, A7, A9, A10, A11, D18, in that order
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -12,8 +12,8 @@ The order
 ---------
 
 Each stage is a set of small commits, reported at its end.
-- Stage 1, security (taken 2026-12-23).  A12, A6, A7, A9 to A11, D18: memory overrun by a file, a path or a drive, and the open socket.
-  A5 is done.
+- Stage 1, security (taken 2026-12-23).  A12, A6, A7, A9 to A11, D18: memory overrun by a file, a path or a drive, and
+  the open socket.  A5 is done.
 - Stage 2, crashes and hangs.  B1 to B5, B11 to B13, then C3 to C12 and C14: anything a text, a file or an ordinary
   call can bring down.
 - Stage 3, FAT. C16, D1 to D8 and D17, together, as they share FatVolume.cpp, FatFile.cpp and the W65C816 assembly.
@@ -102,10 +102,10 @@ A. Security: memory overrun by a file, a name or a path
   [read].  Fix: kill the map when the load fails.
 - A11 New: a map with text keys read from a file doesn't check that each key ends, so a compare reads past it [read].
   Fix: check it as the key is read.
-- A12 New: CGeneralMemory with an alignment of 16, 32 or 64 can give two size classes one free list, so a block of the
-  larger runs into the next block or its header [test].  One that isn't a power of two can put a block outside its
-  memory [test].  Fix: look the list up by its elements' real size, and refuse an alignment that isn't a power of two.
-  A file can give a memory allocator an alignment of 16 or more, so it goes first.
+- A12 Done.  CGeneralMemory with an alignment of 16, 32 or 64 could give two size classes one free list, so a block of
+  the larger ran into the next block or its header [test].  One that isn't a power of two could put a block outside
+  its memory, and one of 0 divided by zero [test].  Such an alignment is refused, and lists are looked up by their
+  elements' size with the header.
 
 B. Parsers
 ----------

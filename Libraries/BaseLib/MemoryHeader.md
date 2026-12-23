@@ -78,8 +78,8 @@ offset, so the entry needn't say which.
 
 ### [`SAlignedFreeListDesc::iAlignment`]
 
-The alignment asked for, in bytes.  It is 8 bits; [`CGeneralMemory::GetOrAddFreeList`] refuses an alignment over
-255.
+The alignment asked for, in bytes.  It is 8 bits; [`CGeneralMemory::GetOrAddFreeList`] refuses one that isn't
+a power of two up to 128.
 
 ### [`SAlignedFreeListDesc::iOffset`]
 

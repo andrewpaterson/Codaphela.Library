@@ -83,6 +83,7 @@ protected:
 	size					RemoveElements(CArrayVoidPtr* pav, size i, SFNode* psNode, CFreeList* pcList);
 
 private:
+	bool					CanAlign(uint16 uiAlignment, int16 iOffset);
 	CFreeList*				GetOrAddFreeList(size iElementSize, uint16 uiAlignment, int16 iOffset);
 	void*					AllocateInFreeList(CFreeList* pcFreeList, size uiElementSize);
 	bool					DeallocateInFreeList(CFreeList* pcFreeList, SGeneralMemoryAllocation* psAlloc);
