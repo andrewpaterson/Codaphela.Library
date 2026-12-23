@@ -632,8 +632,8 @@ The lower the level, the tighter the operator binds.
 
 **Divide binds tighter than multiply.**  That is not C's rule, where they are equal.  `2 * 6 / 3` is `2 * (6 / 3)`,
 and `4 * 2 / 8 * 3` is `(4 * (2 / 8)) * 3`.  With whole answers nothing shows.  With lost decimals it does: the order
-decides which division is cut.  Whether `%` is meant to bind tighter than `*` too the code doesn't say; with modulus
-not working there is nothing to see.
+decides which division is cut.  `%` binds tighter than `*` too, so `2 * 7 % 3` is `2 * (7 % 3)`; whether that is meant
+the code doesn't say.
 
 The rest follows C: shifts below sums, compares below shifts, `&` below `==`.  So `1 & 3 == 3` is `1 & (3 == 3)`, as
 it is in C.
@@ -643,9 +643,10 @@ it is in C.
 [`CCalculatorParser::Parse`] takes text, or a [`CTextParser`] that is already part of the way through a text.  It
 reads one expression and returns it, and the caller gives it to [`CCalculator::Add`].
 
-1. If the text starts with a name and the assignment symbol, what follows is that name's definition.
+1. If the text starts with a name and the assignment symbol, what follows is that name's definition.  In `x == 1` the
+   `=` is part of a longer operator, so that is a compare.
 2. It then reads operators and operands in turn into a list: any number of operators, then one operand, and again.
-3. An operand is an expression in brackets, a number or a name.
+3. An operand is an expression in brackets, a number or a name.  A number can end in its point: `5.` is 5.
 4. It stops at the first thing that is none of these, and builds the tree from the list.
 
 An operator's text is tried in the order of [`ECalcOperator`], which has the two-character operators first.  So `--2`
@@ -653,6 +654,10 @@ is "one less than 2" and is 1, and `3--2` is an error.  A space parts them: `2 -
 
 **Numbers.**  A number is hexadecimal with `0x` in front, or a decimal read by [`CTextParser::GetNumber`], with an `L`
 allowed after it.  There are no exponents, no octal and no binary: `1e5` and `0b101` are errors, and `077` is 77.
+
+**How long an expression can be.**  It can have 1,024 operators and pairs of brackets together, or 64 on the W65C816
+([`CALCULATOR_MAX_OPERATORS`]).  Each can make the tree a level deeper, and the tree is worked out by functions that
+call themselves, so a longer text would overflow the stack.  One more is an error.
 
 **Building the tree** ([`CCalculator::BuildExpression`]) works on the list.
 
@@ -679,7 +684,7 @@ at 16 decimals: `1 / 3 * 3` is 0.9999999999999999.
 
 | Operators | How they are worked out |
 |---|---|
-| `+` `-` `*` `/` | [`CNumber`] arithmetic. |
+| `+` `-` `*` `/` `%` | [`CNumber`] arithmetic. |
 | Compares | 1 or 0. |
 | `&&` `||` `!` | Anything but 0 is true.  Both sides are always worked out. |
 | `&` `|` `^` `~` `<<` `>>` | On the values as [`int32`]s, with the fraction dropped. |
@@ -700,6 +705,9 @@ x = 4          Eval of the first line is 5
 ```
 
 A name with no definition is an error, `Variable [x] is not assigned.`, and the value is a not-a-number.
+
+A name whose definition needs its own value, as `y = y + 1` or two that use each other, is the error `Variable [y] is
+defined by itself.`
 
 A name can be defined once.  A second definition of the same name is refused by the map with a logged error, and the
 first stays.
@@ -791,31 +799,15 @@ Each fault below was seen in a test program written for this page, unless it say
 
 ### In the calculator
 
-- **A name defined by itself crashes.**  `y = y + 1` and then `y + 0` ran out of stack and ended the program.
-  Evaluating a variable has no test for a loop.
-- **The calculator's not-a-number isn't a whole number.**  [`CCalculator::Eval`] and [`CCalcVariable::Evaluate`]
-  make it on a [`CNumber`] that was never initialised, and [`CNumber::NotANumber`] sets only its flag and its two
-  digit positions.  With a name that has no definition as the whole expression, cleaning the answer read memory
-  that was never set, and one run ended with the stack overwritten.
 - **An error doesn't change the answer.**  `1 == x` with no `x` returns 0 with the error set, so a caller must ask
   [`CCalculator::HasError`] before it trusts a value.
-- **Changing an operator after a parse breaks the table.**  [`CCalculatorSymbols::SetOperator`] doesn't mark the
-  table as changed, so the highest level kept is stale: with add's level set to 20 after one parse, `1 + 2` failed.
-- **A table with no assignment symbol** takes any text that starts with a name as a definition, and a symbol
-  that is a letter is confused with the names beside it: with `x` as multiply, `2 x x1` fails.
+- **A symbol that is a letter is confused with the names beside it**: with `x` as multiply, `2 x x1` fails.
 - **A name can't be given a new value.**  The second definition is refused and logged, and the calculator's own error
   isn't set.
-- **Modulus does nothing**, as the number's doesn't: `7 % 3` is 7.
 - **Power isn't written.**  `^^` is in the table and `2 ^^ 3` is an error.
-- **Negative zero shows here.**  `-1 + 1 == 0` is 0, while `1 - 1 == 0` is 1.  `-1 + 1` by itself prints 0, because
-  Eval cleans its answer.
 - **Hexadecimal is 32 bits and signed.**  `0xFFFFFFFF` is -1 and `0x100000000` is 0.
 - **Bit operators and shifts work on 32 bits.**  `1.9 << 1` is 2.  A shift of 32 or more is whatever the processor
   does: `1 << 32` was 1 and `1 << 40` was 256 on the hosts.  The code doesn't settle it.
-- **A name can't end the text.**  `x` by itself fails with `Cannot evaluate expression`, because the test for an
-  assignment runs off the end.  `x + 0` works, and so does `x;` from a caller's parser.
-- **A name can't start a compare.**  `x == 1` is taken as an assignment of `= 1` and fails.  `1 == x` works.
-- **`5.` is an error**, though `.5` is 0.5.
 - With skipping of spaces turned off, `1 + 2` is 1: the parse stops at the space and says nothing.
 - An operator that nothing can evaluate sets [`gcUserError`] directly, whatever the calculator was told about passing
   errors on.  This is read from the code.

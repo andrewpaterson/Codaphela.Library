@@ -78,41 +78,25 @@ CCalcObject* CCalculatorParser::Parse(CTextParser* pcParser, bool bErrorOnBadExp
 	CCalcExpression*			pcExpression;
 	CChars						sz;
 	CCalcVariable*				pcIdentifier;
-	ETristate					tAssignment;
-	CCalculatorOperator*		pcAssignment;
 	CCalcVariableDefinition*	pcVariableDefinition;
 
 	mpcCalculator->GetSymbols()->ValidateSymbols();
 
 	mpcParser = pcParser;
+	muiNumOperators = 0;
 
 	mpcParser->PushPosition();
 	pcIdentifier = Identifier();
 	if (pcIdentifier)
 	{
-		pcAssignment = mpcCalculator->GetAssignment();
-		tAssignment = mpcParser->GetExactCharacterSequence(pcAssignment->GetSymbol(), mbSkipWhitespace);
-
-		if (tAssignment == TRIERROR)
+		if (Assignment())
 		{
-			sz.Init("Cannot evaluate expression [");
-			sz.Append(mpcParser->Start());
-			sz.Append("]\n");
-			mpcCalculator->SetError(sz.Text());
-			sz.Kill();
-
-			SafeKill(pcIdentifier);
 			mpcParser->PassPosition();
-			return NULL;
-		}
-		else if (tAssignment == TRIFALSE)
-		{
-			SafeKill(pcIdentifier);
-			mpcParser->PopPosition();
 		}
 		else
 		{
-			mpcParser->PassPosition();
+			SafeKill(pcIdentifier);
+			mpcParser->PopPosition();
 		}
 	}
 	else
@@ -177,6 +161,11 @@ CCalcExpression* CCalculatorParser::Expression(void)
 				break;
 			}
 			apcExpressions.Add(pcOperator);
+			if (!CountOperator())
+			{
+				apcExpressions.Kill();
+				return NULL;
+			}
 		}
 
 		pcOperand = Operand();
@@ -284,6 +273,105 @@ CCalcVariable* CCalculatorParser::Identifier(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Steps over the assignment's symbol, if it is next.  A longer operator that
+// starts with it, as == starts with =, isn't it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCalculatorParser::Assignment(void)
+{
+	CCalculatorOperator*		pcAssignment;
+	CCalculatorOperator*		pcDefinition;
+	CArrayCalculatorOperators*	pacOperators;
+	size						uiLength;
+	size						i;
+
+	pcAssignment = mpcCalculator->GetAssignment();
+	if (pcAssignment->GetOperator() == CO_Invalid)
+	{
+		return false;
+	}
+
+	uiLength = StrLen(pcAssignment->GetSymbol());
+	pacOperators = mpcCalculator->GetOperators();
+	mpcParser->PushPosition();
+	for (i = CO_Invalid + 1; i <= CO_NumExplicitOperators; i++)
+	{
+		pcDefinition = pacOperators->Get(i);
+		if ((pcDefinition->GetOperator() != CO_Invalid) && (StrLen(pcDefinition->GetSymbol()) > uiLength))
+		{
+			if (mpcParser->GetExactCharacterSequence(pcDefinition->GetSymbol(), mbSkipWhitespace) == TRITRUE)
+			{
+				mpcParser->PopPosition();
+				return false;
+			}
+		}
+	}
+	mpcParser->PopPosition();
+
+	return mpcParser->GetExactCharacterSequence(pcAssignment->GetSymbol(), mbSkipWhitespace) == TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Counts an operator or a pair of parentheses.  One too many is an error.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCalculatorParser::CountOperator(void)
+{
+	CChars	sz;
+
+	muiNumOperators++;
+	if (muiNumOperators <= CALCULATOR_MAX_OPERATORS)
+	{
+		return true;
+	}
+
+	sz.Init("Expression has more than [");
+	sz.Append(CALCULATOR_MAX_OPERATORS);
+	sz.Append("] operators and parentheses.");
+	mpcCalculator->SetError(sz.Text());
+	sz.Kill();
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Reads a number whose decimal point has no digits after it, which the text
+// parser doesn't take: 5.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CCalculatorParser::NumberEndingInPoint(CNumber* pcNumber)
+{
+	const char*		szStart;
+	uint16			uiDigit;
+
+	mpcParser->PushPosition();
+	if (mbSkipWhitespace)
+	{
+		mpcParser->SkipWhitespace();
+	}
+
+	szStart = mpcParser->Position();
+	while (mpcParser->GetDigit(&uiDigit) == TRITRUE)
+	{
+	}
+
+	if ((mpcParser->Position() == szStart) || (mpcParser->GetExactCharacter('.', false) != TRITRUE))
+	{
+		mpcParser->PopPosition();
+		return TRIFALSE;
+	}
+
+	pcNumber->Init(szStart, (size)(mpcParser->Position() - szStart));
+	mpcParser->PassPosition();
+	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CCalcConstExpression* CCalculatorParser::Value(void)
@@ -304,6 +392,10 @@ CCalcConstExpression* CCalculatorParser::Value(void)
 
 	//This should be a part of the STextParserConfig.
 	tResult = mpcParser->GetNumber(&cNumber, mbSkipWhitespace);
+	if (tResult != TRITRUE)
+	{
+		tResult = NumberEndingInPoint(&cNumber);
+	}
 	if (tResult == TRITRUE)
 	{
 		tResult = mpcParser->GetExactCharacter('L', false);
@@ -394,7 +486,7 @@ CCalcParentheses* CCalculatorParser::Parentheses(void)
 		}
 		else
 		{
-			pcExpression = Expression();
+			pcExpression = CountOperator() ? Expression() : NULL;
 			if (pcExpression)
 			{
 				tResult = mpcParser->GetExactCharacter(')', mbSkipWhitespace);

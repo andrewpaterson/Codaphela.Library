@@ -36,16 +36,14 @@ Copies the name and keeps where to look it up.
 
 ### [`CCalcVariable::Evaluate`]
 
-Looks the name up ([`CCalculatorVariables::Get`]) and returns the value of its definition's expression, which it
-evaluates each time.
+Looks the name up ([`CCalculatorVariables::Get`]) and returns the value of its definition's expression, which is
+worked out each time ([`CCalcVariableDefinition::Evaluate`]).
 
 If no definition has that name it sets the error "Variable [x] is not assigned." in the calculator, with the
-variable's name, and returns not a number.  This is a bug: the not a number is made with [`CNumber::NotANumber`]
-on a number never initialised, which sets the flag and leaves the number's digit counts as whatever was on the
-stack ([`CCalculator::Eval`] says what follows).
+variable's name, and returns not a number.
 
-A definition that uses its own variable, or two that use each other, is not caught: "x = x + 1" then "x + 0"
-recurses until the stack overflows.
+A definition that uses its own variable, or two that use each other, has no value.  It sets the error "Variable [x] is
+defined by itself." and returns not a number.
 
 - Returns: the definition's value, or a number flagged not a number.
 

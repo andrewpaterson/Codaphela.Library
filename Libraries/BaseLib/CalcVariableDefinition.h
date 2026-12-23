@@ -31,11 +31,13 @@ protected:
 	CCalcVariable*		mpcVariable;
 	CCalcExpression*	mpcExpression;
 	bool				mbPrintSpace;
+	bool				mbEvaluating;	//So a definition that uses its own variable is found.
 
 public:
 	void				Init(CCalculatorError* pcError) override;
 	void				Kill(void) override;
 	void				Set(CCalcVariable* pcVariable, CCalcExpression* pcExpression, bool bPrintSpace);
+	bool				Evaluate(CNumber* pcAnswer);
 	void				Print(CChars* psz) override;
 	char*				GetName(void) const;
 	CCalcExpression*	GetExpression(void) const;

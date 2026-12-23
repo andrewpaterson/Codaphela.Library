@@ -48,8 +48,7 @@ Works out a binary operator's result into pcAnswer:
 - Add, subtract, multiply and divide, and the logical and and or, copy the left number into the answer and call
   [`CNumber`]'s function of that name on it with the right number.  Dividing by zero gives an answer flagged
   division by zero; it sets no error in the calculator.
-- Modulus does the same with [`CNumber::Modulus`], which has no body, so the answer is the left number: "10 % 4"
-  is 10.
+- Modulus does the same with [`CNumber::Modulus`], so the answer has the left number's sign: "-7 % 3" is -1.
 - The shifts and the bitwise and, or and exclusive or turn both numbers into 32 bit integers
   ([`CNumber::IntValue`], which drops the fraction), apply C++'s operator, and make the answer from the result:
   "6.5 >> 2" is 1 and "7.9 & 3.9" is 3.  A shift by 32 or more is whatever the processor does: "1 << 40" was 256.

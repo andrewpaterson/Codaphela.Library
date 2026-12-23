@@ -1,6 +1,6 @@
-Status: in progress 2026-12-24 — stages 1 (security), 2 (crashes and hangs), 3 (FAT), 4 (the Codabase and files) and 5 (wrong answers) finished; stage 6 being built
-Next: stage 6, numbers: G1 to G11
-Waiting on the user: Q1 and Q2, in Questions for the user
+Status: in progress 2026-12-24 — stages 1 (security), 2 (crashes and hangs), 3 (FAT), 4 (the Codabase and files), 5 (wrong answers) and 6 (numbers) finished
+Next: stage 7, the rest: B15, E15 and H1 to H8, when the user says
+Waiting on the user: Q1 to Q4, in Questions for the user
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -68,6 +68,10 @@ Questions for the user
   right?  A program can still give its own.  (Assumed: 64 there, 256 everywhere else.)
 - Q2 (D5): a read-only file on a FAT volume is now found by its path, so it could be written or deleted.  Should both
   be refused?  (Assumed: yes, with FAT_FILE_IS_READ_ONLY.  It can still be renamed, and a read-only folder removed.)
+- Q3 (G8): what should the modulus of a negative number be?  C's `%` gives -7 % 3 the sign of the -7, so -1; Python's
+  gives 2.  (Assumed: C's, as the calculator's other operators are C's.)
+- Q4 (G13): is 1,024 operators and pairs of brackets in one calculator expression enough (64 on the W65C816)?  Longer
+  ones are now refused, where up to about 30,000 worked before.  (Assumed: yes.)
 
 Already fixed by another session
 --------------------------------
@@ -338,9 +342,9 @@ G. Numbers and the calculator
   longer fall.  Test: TestRootsThatHaveNone, TestLogarithmBases, TestPowersPast16Bits.
 - G2 Done 2026-12-24.  A power of an error wrote outside the number.  An error is returned at once, and a copy of one
   has no digits.  Test: TestPowersOfErrors.
-- G3 A calculator name defined by itself overflows the stack [test].  Fix: mark a name while it is evaluated, and fail
-  on meeting it again.
-- G4 The calculator's not-a-number is made on memory never set [test].  Fix: initialise the number first.
+- G3 Done 2026-12-24.  A calculator name defined by itself overflowed the stack.  It is an error.  Test:
+  TestCalculatorDefinedByItself.
+- G4 Done 2026-12-24.  The calculator's not-a-number was made on memory never set.  Test: TestCalculatorNotANumber.
 - G5 Done 2026-12-24.  Whole powers past 32,767 were cut to 16 bits.  Test: TestPowersPast16Bits.
 - G6 Done 2026-12-24.  Negative zero wasn't equal to 0.  A sum, a difference or a negation of zero has no sign.  Test:
   TestZeroHasNoSign.
@@ -353,10 +357,17 @@ G. Numbers and the calculator
   expects the rounded ones, checked with Python's decimal.  Test: TestRootsExact, TestLogarithmBases.
 - G10 Done 2026-12-24.  The float printer wrote nothing for a not-a-number, and printed the smallest doubles with a
   float's exponent.  Test: TestFloatPrinterNotANumber, TestDoublePrinterSubnormal.
-- G11 The calculator refuses x, x == 1 and 5.  [test].  Fix: look ahead before taking a name as an assignment.
+- G11 Done 2026-12-24.  The calculator refused x, x == 1 and 5.  Test: TestCalculatorNameFirst,
+  TestCalculatorNumberEndingInPoint.
 - G12 Done 2026-12-24.  Found with G1 to G9.  The logical functions and Ceiling wrote a default sized number over a
   smaller one, the sized Half made 2, SetDigit to 0 found the wrong end again, and the most negative int32 made digits
   that aren't digits [test].  Test: TestSmallNumbers, TestNumberFromFloat.
+- G13 Done 2026-12-24.  Found with G3.  An expression of 30,000 terms or 200,000 brackets overflowed the stack [test],
+  and a Gerber file's macros are parsed so.  One of more than 1,024 operators and pairs of brackets (64 on the
+  W65C816) is an error.  Test: TestCalculatorTooManyOperators.
+- G14 Done 2026-12-24.  Found with G11.  CCalculatorSymbols::SetOperator after a parse left the highest precedence
+  stale and leaked the old symbol, and a table with no assignment took any name as a definition [test].  Test:
+  TestCalculatorSetOperatorAfterParse.
 
 H. The rest, lowest first need
 ------------------------------

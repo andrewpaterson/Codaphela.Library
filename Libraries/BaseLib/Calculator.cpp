@@ -95,7 +95,7 @@ CNumber CCalculator::Eval(CCalcExpression* pcExpression)
 	}
 	else
 	{
-		cAnswer.NotANumber();
+		cAnswer.Zero()->NotANumber();
 	}
 
 	return cAnswer;
@@ -120,7 +120,7 @@ CNumber CCalculator::Eval(void)
 	}
 	else
 	{
-		cAnswer.NotANumber();
+		cAnswer.Zero()->NotANumber();
 	}
 
 	return cAnswer;

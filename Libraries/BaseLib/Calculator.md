@@ -81,11 +81,6 @@ It returns not a number, without evaluating, when an error is set, when pcExpres
 expression.  An error set while it evaluates doesn't change the answer: "1 == x" with no x returns 0 and sets the
 error, so the caller checks HasError after it.
 
-This is a bug: the not a number is made by [`CNumber::NotANumber`] on a number that was never initialised.  That sets
-the flag and nothing else, so the number's digit counts and other flags are whatever was on the stack.
-[`CCalcVariable::Evaluate`] returns the same for a variable with no definition, and when that variable is the whole
-expression Eval cleans it: valgrind reports the uninitialised reads, and one run ended with the stack overwritten.
-
 - Returns: the answer, or a number flagged not a number.
 
 ### [`CCalculator::BuildExpression`]

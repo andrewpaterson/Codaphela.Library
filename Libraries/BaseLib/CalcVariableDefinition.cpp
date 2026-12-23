@@ -13,6 +13,7 @@ void CCalcVariableDefinition::Init(CCalculatorError* pcError)
 	mpcVariable = NULL;
 	mpcExpression = NULL;
 	mbPrintSpace = false;
+	mbEvaluating = false;
 }
 
 
@@ -36,6 +37,25 @@ void CCalcVariableDefinition::Set(CCalcVariable* pcVariable, CCalcExpression* pc
 	mpcVariable = pcVariable;
 	mpcExpression = pcExpression;
 	mbPrintSpace = bPrintSpace;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The variable's value, or false if evaluating it needs it already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCalcVariableDefinition::Evaluate(CNumber* pcAnswer)
+{
+	if (mbEvaluating)
+	{
+		return false;
+	}
+
+	mbEvaluating = true;
+	*pcAnswer = mpcExpression->Evaluate();
+	mbEvaluating = false;
+	return true;
 }
 
 

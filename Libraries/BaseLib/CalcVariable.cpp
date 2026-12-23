@@ -44,29 +44,22 @@ void CCalcVariable::Set(const char* szName, CCalculatorVariables* pcVariableDefi
 CNumber	CCalcVariable::Evaluate(void)
 {
 	CCalcVariableDefinition*	pcVariableDefinition;
-	CCalcExpression*			pcExpression;
 	CNumber						cNumber;
 	CChars						sz;
 
 	pcVariableDefinition = mpcVariableDefinitions->Get(mszName.Text());
-	if (pcVariableDefinition)
+	if (pcVariableDefinition && pcVariableDefinition->Evaluate(&cNumber))
 	{
-		pcExpression = pcVariableDefinition->GetExpression();
+		return cNumber;
+	}
 
-		cNumber = pcExpression->Evaluate();
-		return cNumber;
-	}
-	else
-	{
-		//AssertString("Variable [x] is not assigned.", cCalculator.GetError());
-		sz.Init("Variable [");
-		sz.Append(mszName.Text());
-		sz.Append("] is not assigned.");
-		mpcError->SetError(sz.Text());
-		sz.Kill();
-		cNumber.NotANumber();
-		return cNumber;
-	}
+	sz.Init("Variable [");
+	sz.Append(mszName.Text());
+	sz.Append(pcVariableDefinition ? "] is defined by itself." : "] is not assigned.");
+	mpcError->SetError(sz.Text());
+	sz.Kill();
+	cNumber.Zero()->NotANumber();
+	return cNumber;
 }
 
 

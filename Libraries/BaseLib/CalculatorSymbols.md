@@ -51,8 +51,8 @@ The assignment operator, which is the element for [`CO_Assignment`].  Init sets 
 
 ### [`CCalculatorSymbols::mbValidated`]
 
-Whether ValidateSymbols has checked the operators and worked out the highest precedence.  Init clears it and
-ValidateSymbols sets it; nothing clears it again, so a SetOperator after that isn't checked or counted.
+Whether ValidateSymbols has checked the operators and worked out the highest precedence.  Init and SetOperator clear
+it and ValidateSymbols sets it.
 
 ### [`CCalculatorSymbols::muiMaxPrecedence`]
 
@@ -72,8 +72,9 @@ Kills the operators, which frees their symbols.
 
 ### [`CCalculatorSymbols::ValidateSymbols`]
 
-Checks the operators and works out the highest precedence, the first time it is called; after that it does nothing.
-[`CCalculatorParser::Parse`] and [`CCalculator::Eval`] call it each time, and both ignore what it returns.
+Checks the operators and works out the highest precedence, the first time it is called and the first time after a
+SetOperator; otherwise it does nothing.  [`CCalculatorParser::Parse`] and [`CCalculator::Eval`] call it each time, and
+both ignore what it returns.
 
 The check is that each operator in use holds its own index as its operator.  SetOperator always sets that, so it can
 only fail for an array changed through GetOperators.  When it fails it logs an error and leaves the highest
@@ -88,12 +89,9 @@ Returns the operator for eOp, in use or not.  [`CCalculator::GetMinPrecedence`] 
 
 ### [`CCalculatorSymbols::SetOperator`]
 
-Sets an operator's symbol and precedence, and marks it in use, by initialising its element again
-([`CCalculatorOperator::Init`]).
-
-It doesn't clear mbValidated.  So setting an operator after the first parse or evaluation leaves the highest
-precedence as it was, and an operator given a higher one is never found by [`CCalculator::GetMinPrecedence`].  Set
-the operators before the symbols are used.
+Sets an operator's symbol and precedence and marks it in use, by killing its element and initialising it again
+([`CCalculatorOperator::Init`]).  It clears mbValidated, so the next parse or evaluation checks the operators again
+and works out the highest precedence.
 
 - `szSymbol`: the text to match, which is copied.
 - `uiPrecedence`: lower binds tighter.

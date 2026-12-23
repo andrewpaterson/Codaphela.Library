@@ -22,9 +22,13 @@ The expression the variable stands for, which the definition owns.
 Whether Print puts a space on each side of the "=".  Set sets it, from whether the parser skips white space; Init
 sets it to false.
 
+### [`CCalcVariableDefinition::mbEvaluating`]
+
+Whether Evaluate is working out the expression now.  It is how a definition that uses its own variable is found.
+
 ### [`CCalcVariableDefinition::Init`]
 
-Initialises the definition with no variable, no expression and mbPrintSpace false, and keeps pcError.
+Initialises the definition with no variable, no expression and its two flags false, and keeps pcError.
 
 ### [`CCalcVariableDefinition::Kill`]
 
@@ -35,6 +39,14 @@ Kills and frees the variable and the expression.
 Gives the definition its variable and its expression, which it owns from then on, and sets how it prints.
 
 - `bPrintSpace`: true for Print to put a space on each side of the "=".
+
+### [`CCalcVariableDefinition::Evaluate`]
+
+Works out the expression's value into pcAnswer.  If it is called again while it does, the expression uses the variable
+it defines, itself or through others: it returns false then and leaves pcAnswer alone.  [`CCalcVariable::Evaluate`]
+calls it.
+
+- Returns: false if the variable is defined by itself.
 
 ### [`CCalcVariableDefinition::Print`]
 

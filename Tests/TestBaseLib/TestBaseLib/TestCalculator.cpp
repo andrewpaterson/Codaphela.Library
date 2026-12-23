@@ -864,6 +864,220 @@ void TestCalculatorShift(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The text's value, given these definitions first, or how its error starts.
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertCalculation(const char* szExpected, const char* szDefinition1, const char* szDefinition2, const char* szText)
+{
+	CCalculator			cCalculator;
+	CCalculatorParser	cParser;
+	CCalculatorSymbols	cSymbols;
+	CNumber				cResult;
+	CChars				sz;
+	CCalcObject*		pcObject;
+
+	cSymbols.Init(false);
+	cCalculator.Init(&cSymbols, true, false);
+	cParser.Init(&cCalculator);
+	if (szDefinition1)
+	{
+		cCalculator.Add(cParser.Parse(szDefinition1));
+	}
+	if (szDefinition2)
+	{
+		cCalculator.Add(cParser.Parse(szDefinition2));
+	}
+
+	pcObject = cParser.Parse(szText);
+	cCalculator.Add(pcObject);
+	cParser.Kill();
+	cResult = cCalculator.Eval();
+
+	sz.Init();
+	if (cCalculator.HasError())
+	{
+		sz.Append(cCalculator.GetError());
+		if (sz.StartsWith(szExpected))
+		{
+			sz.SetLength(StrLen(szExpected));
+		}
+	}
+	else
+	{
+		cResult.Print(&sz);
+	}
+	AssertString(szExpected, sz.Text());
+	sz.Kill();
+
+	cCalculator.Kill();
+	cSymbols.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorDefinedByItself(void)
+{
+	AssertCalculation("Variable [y] is defined by itself.", "y = y + 1", NULL, "y + 0");
+	AssertCalculation("Variable [x] is defined by itself.", "x = y + 1", "y = x + 1", "x + 0");
+	AssertCalculation("14", "x = y + 1", "y = 6", "x + x");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorNotANumber(void)
+{
+	CCalculator			cCalculator;
+	CCalculatorParser	cParser;
+	CCalculatorSymbols	cSymbols;
+	CNumber				cResult;
+	CCalcExpression*	pcExpression;
+
+	cSymbols.Init(false);
+	cCalculator.Init(&cSymbols, true, false);
+	cParser.Init(&cCalculator);
+
+	memset(&cResult, 0x55, sizeof(CNumber));
+	cResult = cCalculator.Eval();
+	AssertTrue(cResult.IsNAN());
+	AssertInt(26, cResult.GetMaxWholeNumbers());
+	AssertInt(16, cResult.GetMaxDecimals());
+
+	pcExpression = (CCalcExpression*)cParser.Parse("(x)");
+	cResult = cCalculator.Eval(pcExpression);
+	AssertTrue(cResult.IsNAN());
+	AssertInt(26, cResult.GetMaxWholeNumbers());
+	AssertInt(16, cResult.GetMaxDecimals());
+	SafeKill(pcExpression);
+
+	cParser.Kill();
+	cCalculator.Kill();
+	cSymbols.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorNameFirst(void)
+{
+	AssertCalculation("7", "x = 7", NULL, "x");
+	AssertCalculation("7", "x = 7", NULL, " x ");
+	AssertCalculation("1", "x = 1", NULL, "x == 1");
+	AssertCalculation("0", "x = 7", NULL, "x==1");
+	AssertCalculation("1", "x = 7", NULL, "x != 1");
+	AssertCalculation("-1", "x = -1", NULL, "x");
+	AssertCalculation("1", "x = 7 == 7", NULL, "x");
+	AssertCalculation("Variable [x] is not assigned.", NULL, NULL, "x");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorNumberEndingInPoint(void)
+{
+	AssertCalculation("5", NULL, NULL, "5.");
+	AssertCalculation("5.5", NULL, NULL, "5. + .5");
+	AssertCalculation("-12", NULL, NULL, "-12.");
+	AssertCalculation("8", NULL, NULL, "(5.)+3.L");
+	AssertCalculation("99999999999999999999999998", NULL, NULL, "99999999999999999999999999. - 1");
+	AssertCalculation("Cannot evaluate expression [.]\n", NULL, NULL, ".");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorModulus(void)
+{
+	AssertCalculation("1", NULL, NULL, "7 % 3");
+	AssertCalculation("-1", NULL, NULL, "-7 % 3");
+	AssertCalculation("1", NULL, NULL, "-1 + 1 == 0");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorTooManyOperators(void)
+{
+	CChars	szTerms;
+	CChars	szParentheses;
+	CChars	szError;
+	size	i;
+
+	szError.Init("Expression has more than [");
+	szError.Append(CALCULATOR_MAX_OPERATORS);
+	szError.Append("] operators and parentheses.");
+
+	szTerms.Init("1");
+	for (i = 0; i < CALCULATOR_MAX_OPERATORS; i++)
+	{
+		szTerms.Append("+0");
+	}
+	AssertCalculation("1", NULL, NULL, szTerms.Text());
+	szTerms.Append("+0");
+	AssertCalculation(szError.Text(), NULL, NULL, szTerms.Text());
+	szTerms.Kill();
+
+	szParentheses.Init();
+	szParentheses.Append('(', CALCULATOR_MAX_OPERATORS);
+	szParentheses.Append("7");
+	szParentheses.Append(')', CALCULATOR_MAX_OPERATORS);
+	AssertCalculation("7", NULL, NULL, szParentheses.Text());
+	szParentheses.Insert(0, '(');
+	szParentheses.Append(')');
+	AssertCalculation(szError.Text(), NULL, NULL, szParentheses.Text());
+	szParentheses.Kill();
+
+	szError.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorSetOperatorAfterParse(void)
+{
+	CCalculator			cCalculator;
+	CCalculatorParser	cParser;
+	CCalculatorSymbols	cSymbols;
+	CNumber				cResult;
+	CCalcExpression*	pcExpression;
+
+	cSymbols.Init(false);
+	cCalculator.Init(&cSymbols, true, false);
+	cParser.Init(&cCalculator);
+
+	pcExpression = (CCalcExpression*)cParser.Parse("1 + 2");
+	SafeKill(pcExpression);
+
+	cSymbols.SetOperator("+", CO_Add, 20);
+	pcExpression = (CCalcExpression*)cParser.Parse("1 + 2");
+	AssertNotNull(pcExpression);
+	cResult = cCalculator.Eval(pcExpression);
+	AssertNumber("3", &cResult);
+	SafeKill(pcExpression);
+
+	cParser.Kill();
+	cCalculator.Kill();
+	cSymbols.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCalculator(void)
@@ -889,6 +1103,14 @@ void TestCalculator(void)
 	TestCalculatorCleanExpression();
 	TestCalculatorComplex();
 	TestCalculatorShift();
+	TestCalculatorLogicalNot();
+	TestCalculatorDefinedByItself();
+	TestCalculatorNotANumber();
+	TestCalculatorNameFirst();
+	TestCalculatorNumberEndingInPoint();
+	TestCalculatorModulus();
+	TestCalculatorTooManyOperators();
+	TestCalculatorSetOperatorAfterParse();
 
 	TestStatistics();
 	NumberKill();

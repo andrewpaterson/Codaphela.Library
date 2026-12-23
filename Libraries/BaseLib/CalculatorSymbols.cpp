@@ -155,7 +155,9 @@ bool CCalculatorSymbols::SetOperator(const char* szSymbol, ECalcOperator eOp, ui
 	pcOperator = macOperators.SafeGet(eOp);
 	if (pcOperator)
 	{
+		pcOperator->Kill();
 		pcOperator->Init(szSymbol, eOp, uiPrecedence);
+		mbValidated = false;
 		return true;
 	}
 	else

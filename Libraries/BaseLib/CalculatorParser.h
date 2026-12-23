@@ -28,6 +28,14 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "CalcOperator.h"
 
 
+//How many operators and pairs of parentheses one expression may have.  Each can be a call deeper to evaluate.
+#ifdef __W65C816__
+#define CALCULATOR_MAX_OPERATORS	64
+#else
+#define CALCULATOR_MAX_OPERATORS	1024
+#endif // __W65C816__
+
+
 //Parses text into a calculator's expressions and variable definitions.
 //Design page: Docs/libraries/baselib/numbers.md
 class CCalculatorParser
@@ -36,6 +44,7 @@ public:
 	CCalculator*	mpcCalculator;
 	CTextParser*	mpcParser;
 	bool			mbSkipWhitespace;
+	size			muiNumOperators;
 
 public:
 	void					Init(CCalculator* pcCalculator);
@@ -50,6 +59,11 @@ public:
 	CCalcParentheses*		Parentheses(void);
 	CCalcConstExpression*	Value(void);
 	CCalcVariable*			Identifier(void);
+
+protected:
+	bool					Assignment(void);
+	ETristate				NumberEndingInPoint(CNumber* pcNumber);
+	bool					CountOperator(void);
 };
 
 

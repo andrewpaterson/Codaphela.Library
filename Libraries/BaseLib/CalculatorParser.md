@@ -8,8 +8,8 @@ that the caller owns: it kills and frees the object ([`SafeKill`]) or gives it t
 
 What it reads:
 
-- Numbers: hexadecimal with "0x", or decimal with an optional fraction and an optional "L" or "l" after it.  There is
-  no exponent form.
+- Numbers: hexadecimal with "0x", or decimal with an optional fraction and an optional "L" or "l" after it.  A
+  fraction can have no digits: "5." is 5.  There is no exponent form.
 - Names: whatever the text parser takes as an identifier.  A caller can give the text parser an identifier parser of
   its own first, as GerberLib and a test do for names like "$1".
 - Operators: the symbols of the calculator's [`CCalculatorSymbols`].
@@ -27,15 +27,13 @@ Either way, text after the expression is left unread and is not an error: "1 + 2
 An error is set in the calculator ([`CCalculator::SetError`]) and Parse returns NULL.  While the calculator has an
 error every Parse returns NULL, so [`CCalculator::ClearError`] comes before the next one.
 
-What goes wrong:
+An expression can have [`CALCULATOR_MAX_OPERATORS`] operators and pairs of parentheses together: 1,024, or 64 on the
+W65C816.  Each can make the tree a level deeper, and evaluating, printing and killing it a call deeper, so a text of
+any length can't overflow the stack.  One more is the error "Expression has more than [1024] operators and
+parentheses.".
 
-- A name followed by "==" doesn't parse with the default symbols.  Parse takes the first "=" as the assignment
-  symbol and then can't read an expression from "= 1": "x == 1" is "Cannot evaluate expression", though "1 == x"
-  parses.  This is a bug.
-- A name that is the whole text doesn't parse: "x" and "x " are "Cannot evaluate expression", though "x;", "(x)"
-  and "1 + x" parse.  After a name at the start Parse looks for the assignment symbol, the text parser reports the
-  end of the text as an error ([`CTextParser::GetExactCharacterSequence`]), and Parse treats it as one.  This is a
-  bug.
+What to watch for:
+
 - A hexadecimal number keeps only its low 32 bits, as a signed number: "0xFFFFFFFF" is -1 and "0x100000001" is 1.
 - With white space not skipped, an expression ends at the first space: "1 + 2" parses as "1".
 
@@ -54,6 +52,11 @@ Whether white space is skipped before each operator, number, name and parenthesi
 calculator ([`CCalculator::IsSkipWhitespace`]).  A definition and each binary expression print spaces round their
 operator when it is set.
 
+### [`CCalculatorParser::muiNumOperators`]
+
+How many operators and pairs of parentheses the current Parse has read.  Parse sets it to 0 and CountOperator adds to
+it.
+
 ### [`CCalculatorParser::Init`]
 
 Initialises the parser for pcCalculator, taking from it whether to skip white space.
@@ -68,16 +71,13 @@ Reads one expression or one variable definition.  Parse(szText) makes a [`CTextP
 and kills it.  Parse(pcParser, bErrorOnBadExpression) reads from pcParser, in these steps:
 
 1. It validates the calculator's symbols ([`CCalculatorSymbols::ValidateSymbols`]).
-2. It tries to read a name (Identifier) and then the assignment symbol.  With both, what follows is a definition's
-   expression.  With a name and no assignment symbol it frees the name and goes back to before it.  If looking for the
-   symbol is an error, which the end of the text is, it sets "Cannot evaluate expression" and returns NULL.
+2. It tries to read a name (Identifier) and then the assignment symbol (Assignment).  With both, what follows is a
+   definition's expression.  With a name and no assignment symbol it frees the name and goes back to before it.
 3. It reads an expression (Expression).  If there is none it returns NULL, setting "Cannot evaluate expression" and
    the text parser's whole text if bErrorOnBadExpression is true.
 4. It takes the parentheses nodes out of the tree ([`CCalculator::CleanExpression`]).
 5. For a definition it makes a [`CCalcVariableDefinition`] from the name and the expression and returns that;
    otherwise it returns the expression.
-
-The class's section lists what this gets wrong.
 
 - `bErrorOnBadExpression`: false when finding no expression isn't an error to the caller, as at the end of a list
   of them; errors found inside an expression are set either way, so the caller checks [`CCalculator::HasError`].
@@ -95,6 +95,7 @@ It returns NULL and frees everything it read when:
 - no operand was read at all, which sets no error ("" and "-");
 - the calculator has an error after an operand is read, as empty parentheses or a failed expression inside
   parentheses set;
+- there are too many operators, which sets an error (CountOperator);
 - the build fails, which sets an error, as for "1 +".
 
 Parse and Parentheses call it, so it calls itself through Operand for each pair of parentheses.
@@ -129,8 +130,8 @@ Parse's "Cannot evaluate expression".
 ### [`CCalculatorParser::Value`]
 
 Reads a number and returns it in a new [`CCalcConstExpression`].  It tries a hexadecimal number first
-([`CTextParser::GetHexadecimal`]), then a decimal one ([`CTextParser::GetNumber`]), after which it reads past an "L"
-or "l" if one comes straight after the digits.
+([`CTextParser::GetHexadecimal`]), then a decimal one ([`CTextParser::GetNumber`]), then one that ends in its point
+(NumberEndingInPoint), after which it reads past an "L" or "l" if one comes straight after the digits.
 
 The hexadecimal value is cast to a signed 32 bit integer on its way into the number, so its higher bits are lost; a
 comment in the code says it should take 64.
@@ -143,3 +144,23 @@ Reads a name and returns it in a new [`CCalcVariable`] that looks itself up in t
 the name twice with [`CTextParser::GetIdentifier`], once for its length and once into a buffer of that size.
 
 - Returns: the variable, or NULL if no name is next.
+
+### [`CCalculatorParser::Assignment`]
+
+Steps over the assignment symbol if it is next.  A longer operator that starts with the symbol isn't it: with the
+default symbols the "=" of "x == 1" is part of "==".  If the calculator's symbols have no assignment it is never next.
+
+- Returns: true if it stepped over the symbol; the position is where it was if not.
+
+### [`CCalculatorParser::NumberEndingInPoint`]
+
+Reads a decimal number whose point has no digits after it, as "5.", which [`CTextParser::GetNumber`] doesn't take.
+
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if there is no such number, with the position where it was.
+
+### [`CCalculatorParser::CountOperator`]
+
+Counts one more operator or pair of parentheses.  Past [`CALCULATOR_MAX_OPERATORS`] it sets an error in the
+calculator.
+
+- Returns: false if that was one too many.
