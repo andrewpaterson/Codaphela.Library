@@ -668,6 +668,7 @@ Refused: a string with more characters than the array, its zero not counted: `ch
 ## Binding references
 
 <!-- tests DclReferenceBinding DclReferenceToRvalueRefused DclReferenceToOtherTypeRefused
+DclReferenceXvalueRefused DclReferenceXvalueMemberRefused
 DclReferenceDropsConstRefused DclRvalueReferenceToLvalueRefused DclReferenceToBitFieldRefused
 DclReferenceToCallValueRefused DclReferenceToEnumRefused DclReferenceToOtherCharRefused
 DclConstReferenceToBitField ReferenceToValue RvalueBindsVariable RvalueLocal RvalueMember
@@ -701,6 +702,7 @@ So these are refused:
 | Binding | Why | Case |
 |---|---|---|
 | `int& r = 5;`, `int& r = Value();`, `f(3)` to an `int&` | An lvalue reference to non-`const` binds to an lvalue | `#!case DclReferenceToRvalueRefused`, `#!case DclReferenceToCallValueRefused`, `#!case ReferenceToValue` |
+| `int& r = static_cast<int&&>(i);`, `int& r = static_cast<S&&>(s).v;` | An xvalue isn't an lvalue, though it has a place | `#!case DclReferenceXvalueRefused`, `#!case DclReferenceXvalueMemberRefused` |
 | `long& r = i;`, `int& r = e;` of an enum, `signed char& r = c;` of a `char` | Not reference-related: `char` and `signed char` are different types | `#!case DclReferenceToOtherTypeRefused`, `#!case DclReferenceToEnumRefused`, `#!case DclReferenceToOtherCharRefused` |
 | `int& r = i;` of a `const int i` | The reference has fewer qualifiers | `#!case DclReferenceDropsConstRefused` |
 | `int&& r = i;` of a variable | An rvalue reference doesn't bind to an lvalue | `#!case DclRvalueReferenceToLvalueRefused`, `#!case RvalueBindsVariable` |

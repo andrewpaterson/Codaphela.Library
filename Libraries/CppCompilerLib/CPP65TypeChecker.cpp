@@ -218,7 +218,7 @@ ECPPValueCategory CCPP65TypeChecker::Category(CCPPSyntax* pcExpression)
 //
 // The category of each kind of expression, from its clause: a name that
 // has a place, a string, *p, ++x, x = y and p->m are lvalues, and a.m is
-// a's; a call, a cast and an operator function's call are what their type
+// a's, as is a[i] of an array a, and of a pointer an lvalue; a call, a cast and an operator function's call are what their type
 // is declared to be (T& an lvalue, T&& an xvalue, T a prvalue); x, y is
 // y's; c ? x : y is an lvalue or an xvalue if both are; anything else is a
 // prvalue.  [expr.prim.general] 8, [expr.ref] 4, [expr.call] 10,
@@ -267,7 +267,11 @@ ECPPValueCategory CCPP65TypeChecker::WorkOutCategory(CCPPSyntax* pcExpression)
 		return (eObject == CPPVC_Lvalue) ? CPPVC_Lvalue : CPPVC_Xvalue;
 
 	case CPPS_SubscriptExpression:
-		return IsOperatorCall(pcExpression) ? DeclaredCategory(pcExpression) : CPPVC_Lvalue;
+		if (IsOperatorCall(pcExpression))
+		{
+			return DeclaredCategory(pcExpression);
+		}
+		return IsRvalueArray(((CCPPSyntaxSubscriptExpression*)pcExpression)->mpcArray) || IsRvalueArray(((CCPPSyntaxSubscriptExpression*)pcExpression)->mpcIndex) ? CPPVC_Xvalue : CPPVC_Lvalue;
 
 	case CPPS_CallExpression:
 	case CPPS_CastExpression:
@@ -342,6 +346,25 @@ ECPPValueCategory CCPP65TypeChecker::WorkOutCategory(CCPPSyntax* pcExpression)
 	}
 	psType = Facts(pcExpression)->psType;
 	return (psType && psType->IsClass()) ? CPPVC_ClassPrvalue : CPPVC_Prvalue;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an expression is an array that is no lvalue, as a temporary's
+// member: its elements are xvalues.  [expr.sub] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::IsRvalueArray(CCPPSyntax* pcExpression)
+{
+	SCPP65Type*	psPlace;
+
+	if (Category(pcExpression) == CPPVC_Lvalue)
+	{
+		return false;
+	}
+	psPlace = PlaceFact(pcExpression);
+	return psPlace && psPlace->IsArray();
 }
 
 
@@ -1399,7 +1422,7 @@ SCPP65Type* CCPP65TypeChecker::IncrementExpression(CCPPSyntaxUnaryExpression* pc
 		return OperatorExpression(pcUnary->meOperator, pcUnary->mpcOperand, pcUnary->mbPostfix ? mpcDesugarings->ImplicitZero() : NULL, pcUnary);
 	}
 	psType = Place(pcUnary->mpcOperand);
-	if (!psType || !CanChange(psType, pcUnary))
+	if (!psType || !CanChange(psType, pcUnary) || !IsAssignable(psType, pcUnary->mpcOperand, pcUnary))
 	{
 		return NULL;
 	}
@@ -1526,7 +1549,7 @@ SCPP65Type* CCPP65TypeChecker::Assignment(CCPPSyntaxBinaryExpression* pcBinary)
 	}
 
 	psPlace = Place(pcBinary->mpcLeft);
-	if (!psPlace || !CanChange(psPlace, pcBinary))
+	if (!psPlace || !CanChange(psPlace, pcBinary) || !IsAssignable(psPlace, pcBinary->mpcLeft, pcBinary))
 	{
 		return NULL;
 	}
@@ -4654,6 +4677,11 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 			}
 			return psValue != NULL;
 		}
+		if (psValue && !psValue->IsClass() && !psType->psBase->IsFunction() && !psType->bRvalue && !psType->psBase->bConst && IsRvalue(pcInitialiser))
+		{
+			//Nor to an xvalue, which has a place.  [dcl.init.ref] 5
+			return Error(pcInitialiser, "A reference that isn't const binds to an object: the value has no place to refer to");
+		}
 		return psValue ? CanBind(psType, psValue, pcNode) : (Value(pcInitialiser) != NULL);
 	}
 	//T x(object) and T x{object} take the class's explicit conversion function too.  [over.match.conv] 1
@@ -5203,6 +5231,20 @@ bool CCPP65TypeChecker::KeepsPointerQualifiers(SCPP65Type* psFrom, SCPP65Type* p
 bool CCPP65TypeChecker::CanChange(SCPP65Type* psPlace, CCPPSyntax* pcNode)
 {
 	return !psPlace->bConst || Error(pcNode, "A const object cannot be changed");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcPlace, whose place is psPlace, can be on the left of a built-in
+// = or op=, or be incremented: an lvalue, which what a T&& refers to isn't
+// but by a name.  A class's = is a member function, called on any object.
+// [expr.ass] 1, [expr.pre.incr] 1, [expr.post.incr] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::IsAssignable(SCPP65Type* psPlace, CCPPSyntax* pcPlace, CCPPSyntax* pcNode)
+{
+	return psPlace->IsClass() || (Category(pcPlace) == CPPVC_Lvalue) || Error(pcNode, "The expression is an rvalue, which can't be changed: only what has a name, or an lvalue reference to it, can");
 }
 
 

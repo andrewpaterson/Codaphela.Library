@@ -181,7 +181,7 @@ pointer isn't checked: `*` of one reads or writes address 0.
 
 <!-- tests UnaryAddressOf UnaryAddressOfRvalueRefused UnaryAddressOfBitFieldRefused
 UnaryAddressOfParenthesisedMemberRefused UnaryAddressOfUnqualifiedMemberRefused
-UnaryAddressOfOverloadAmbiguousRefused -->
+UnaryAddressOfOverloadAmbiguousRefused UnaryAddressOfXvalueRefused UnaryAddressOfXvalueFunction -->
 
 Unary `&` gives a pointer to its operand, a prvalue ([expr.unary.op] p2, p3).  The operand is an
 lvalue or a qualified name:
@@ -199,7 +199,9 @@ lvalue or a qualified name:
 not in brackets ([expr.unary.op] p4): `&(S::m)` is refused
 `#!case UnaryAddressOfParenthesisedMemberRefused`, and so is `&m` in a member function, which is
 `&this->m`, an `int*`, not an `int S::*` `#!case UnaryAddressOfUnqualifiedMemberRefused`.  A prvalue
-has no address: `&S()` is refused `#!case UnaryAddressOfRvalueRefused`.  A bit-field has none either
+has no address: `&S()` is refused `#!case UnaryAddressOfRvalueRefused`, and so is `&F()` of an
+`int&& F()`, an xvalue `#!case UnaryAddressOfXvalueRefused`; a call that returns a function's `&&`
+is an lvalue `#!case UnaryAddressOfXvalueFunction`.  A bit-field has none either
 ([expr.unary.op] p5, [class.bit] p3), so `&s.b` is refused `#!case UnaryAddressOfBitFieldRefused`,
 and so is `&` of a `?:` that picks a bit-field (in [Conditional
 operator](#conditional-operator)).
@@ -262,7 +264,8 @@ is the promoted one, so `~us` of an `unsigned short` 1 is the `int` -2 on the 65
 ## Prefix increment and decrement
 
 <!-- tests PreIncrementForms PreIncrementBool PreDecrementBoolRefused PreIncrementConstRefused
-PreIncrementRvalueRefused PreIncrementPostResultRefused PreIncrementFunctionPointerTargetRefused -->
+PreIncrementRvalueRefused PreIncrementPostResultRefused PreIncrementFunctionPointerTargetRefused
+PreIncrementXvalueRefused -->
 
 `++x` adds 1 to `x` and `--x` takes 1 from it; each is `x += 1` or `x -= 1` ([expr.pre.incr] p1,
 p2).  The operand is a modifiable lvalue of an arithmetic type, or a pointer to a complete object
@@ -277,8 +280,9 @@ read and written once `#!case PreIncrementForms`.
 `#!case PreIncrementBool`, and `--` of a `bool` is refused `#!case PreDecrementBoolRefused`.  `++`
 of an enumeration is refused (`An enum can't be incremented`), as an enumeration has no `+=` with an
 `int`.  The operand must be modifiable: a `const` `#!case PreIncrementConstRefused`, a prvalue
-`++(i + 1)` `#!case PreIncrementRvalueRefused` and the prvalue of `i++`, so `++i++`
-`#!case PreIncrementPostResultRefused`, are refused.  A pointer to a function doesn't move
+`++(i + 1)` `#!case PreIncrementRvalueRefused`, the prvalue of `i++`, so `++i++`
+`#!case PreIncrementPostResultRefused`, and an xvalue, `++F()` of an `int&& F()`
+`#!case PreIncrementXvalueRefused`, are refused.  A pointer to a function doesn't move
 `#!case PreIncrementFunctionPointerTargetRefused`, nor one to a class only declared
 (`The class has not been defined`).  The postfix forms are on the [Expressions](expressions.md)
 page.
@@ -808,7 +812,13 @@ pointer constant `#!case ConditionalMismatchRefused`, and pointers to unrelated 
 AssignToSumRefused AssignToConstRefused AssignArrayRefused AssignFunctionRefused
 AssignEnumFromIntRefused AssignEnumCompoundRefused AssignNarrowingBracedRefused
 AssignTwoInBracesRefused AssignPointerPlusFloatRefused AssignPointerTimesRefused
-AssignFloatRemainderRefused AssignClassFromIntRefused AssignConstMemberClassRefused -->
+AssignFloatRemainderRefused AssignClassFromIntRefused AssignConstMemberClassRefused
+AssignXvalueCallRefused AssignXvalueCompoundRefused AssignXvalueCastRefused
+AssignXvalueOperatorRefused AssignXvalueMemberRefused AssignPrvalueMemberRefused
+AssignXvalueBitFieldRefused AssignXvalueMemberPointerRefused AssignXvalueCommaRefused
+AssignXvalueConditionalRefused AssignXvalueEnumRefused AssignXvaluePointerRefused
+AssignXvalueTemplateRefused AssignXvalueClass AssignThroughXvalue AssignThroughXvaluePointer
+AssignNamedRvalueReference AssignForwardedLvalue AssignXvalueNotViable -->
 
 `=` and the compound assignments `*=`, `/=`, `%=`, `+=`, `-=`, `<<=`, `>>=`, `&=`, `^=` and `|=`
 group right to left.  The left operand is a modifiable lvalue; the result is that lvalue, after the
@@ -839,7 +849,27 @@ parameter constructor `#!case AssignmentBraced`.  A narrowing conversion in the 
 `i = { 1.5 }` `#!case AssignNarrowingBracedRefused`, and so is a list of two for an `int`
 `#!case AssignTwoInBracesRefused`.
 
-Refused:
+An xvalue is no left operand either ([`CCPP65TypeChecker::IsAssignable`]).  Refused are, on the left
+of `=` or a compound assignment, and not of a class:
+
+- a call that returns `int&&` `#!case AssignXvalueCallRefused` `#!case AssignXvalueCompoundRefused`,
+  a template's `#!case AssignXvalueTemplateRefused` or an operator function's
+  `#!case AssignXvalueOperatorRefused`, and a cast to one `#!case AssignXvalueCastRefused`;
+- a member of an xvalue `#!case AssignXvalueMemberRefused`, `S().v` of a temporary
+  `#!case AssignPrvalueMemberRefused`, a bit-field `#!case AssignXvalueBitFieldRefused` and `.*`
+  `#!case AssignXvalueMemberPointerRefused`;
+- a comma whose right operand is one `#!case AssignXvalueCommaRefused`, and `?:` of two
+  `#!case AssignXvalueConditionalRefused`;
+- an enumeration's value `#!case AssignXvalueEnumRefused` and a pointer
+  `#!case AssignXvaluePointerRefused`.
+
+In a template's return type such an assignment takes the template out of the overloads
+`#!case AssignXvalueNotViable`.  Accepted are a class's own `=`, `+=` and `++`, which are functions
+called on any object `#!case AssignXvalueClass`; what a pointer or a reference member of an xvalue
+leads to `#!case AssignThroughXvalue` `#!case AssignThroughXvaluePointer`; an `int&&` by its name
+`#!case AssignNamedRvalueReference`; and a `T&&` that is an `int&` `#!case AssignForwardedLvalue`.
+
+Refused too:
 
 | | |
 |---|---|

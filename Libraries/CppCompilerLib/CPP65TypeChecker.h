@@ -101,6 +101,7 @@ protected:
 	SCPPExpressionFacts*	FactsEntry(CCPPSyntax* pcExpression);
 	ECPPValueCategory	WorkOutCategory(CCPPSyntax* pcExpression);
 	ECPPValueCategory	DeclaredCategory(CCPPSyntax* pcExpression);
+	bool					IsRvalueArray(CCPPSyntax* pcExpression);
 	bool				IsOperatorCall(CCPPSyntax* pcExpression);
 	SCPP65Type*			mpsResult;		//What the Visit function of the expression Result was asked for found.
 
@@ -321,6 +322,7 @@ protected:
 
 	SCPP65Type*		FieldType(SCPPField* psField, bool bConst, bool bVolatile);
 	bool			CanChange(SCPP65Type* psPlace, CCPPSyntax* pcNode);
+	bool			IsAssignable(SCPP65Type* psPlace, CCPPSyntax* pcPlace, CCPPSyntax* pcNode);
 	SCPP65Type*		TemporaryObject(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode);
 	bool			ConstructClass(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	bool			CopyConstruct(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);

@@ -34,8 +34,9 @@ is given a call or a parenthesised name: `decltype(Ref())` is `int&` for a funct
 `int&&` with or without the parentheses (`#!case ExprReferenceAdjusted`).
 
 An expression is an xvalue where it is a call of a function returning an rvalue reference to an
-object, a cast to an rvalue reference, a member of an xvalue or prvalue of a class (`Make().m`), or
-`.*` of an xvalue with a pointer to a data member ([expr] p6).  A named rvalue reference is an
+object, a cast to an rvalue reference, a member of an xvalue or prvalue of a class (`Make().m`), an
+element of an array that is an xvalue (`Make().a[1]`), or `.*` of an xvalue with a pointer to a
+data member ([expr] p6).  A named rvalue reference is an
 lvalue.  Where an operator needs a prvalue and is given a glvalue, the value is read, and an array
 or a function becomes a pointer ([expr] p9; the conversions are on
 [Standard Conversions](conversions.md)).  The sections below give each expression's category.
@@ -539,13 +540,25 @@ template, one made in a template, a copied closure of an object, and a generic l
 
 <!-- tests SubscriptForms SubscriptEnumIndex SubscriptNotPointerRefused SubscriptFloatIndexRefused
 SubscriptVoidPointerRefused SubscriptBracedOperator SubscriptBracedBuiltInRefused
-SubscriptOperatorReturnsObject ExprSubscriptByValueIsPrvalue -->
+SubscriptOperatorReturnsObject ExprSubscriptByValueIsPrvalue SubscriptXvalueArrayAssignedRefused
+SubscriptXvalueArrayRowAssignedRefused SubscriptXvalueArrayBoundRefused
+SubscriptXvalueArrayAddressRefused SubscriptXvalueArrayOverload SubscriptTemporaryArray
+SubscriptXvaluePointer -->
 
 `a[i]` is `*((a) + (i))`: one operand is a pointer to a complete object type, or an array, which
 becomes a pointer to its first element, and the other an unscoped enumeration or an integer
 ([expr.sub] p1).  So `2[a]` is `a[2]`, `p[-1]` is the element before `p`, `1[m][2]` subscripts a
 two dimensional array, and `"abc"[1]` is `'b'`.  The result is an lvalue of the element's type:
 `a[0]` is `int&`, `m[0]` is `int (&)[3]`, and `"ab"[0]` is `const char&` (`#!case SubscriptForms`).
+An element of an array that is an xvalue, a temporary's or an `S&&`'s member, is an xvalue:
+
+- It is read, and bound to a `const int&`, as any value is `#!case SubscriptTemporaryArray`, and
+  chooses `f(int&&)` `#!case SubscriptXvalueArrayOverload`.
+- It isn't assigned `#!case SubscriptXvalueArrayAssignedRefused`
+  `#!case SubscriptXvalueArrayRowAssignedRefused`, bound to an `int&`
+  `#!case SubscriptXvalueArrayBoundRefused` or pointed to `#!case SubscriptXvalueArrayAddressRefused`.
+- An element by a pointer is an lvalue, whatever the pointer is `#!case SubscriptXvaluePointer`.
+
 The index may be any integer type, signed or not, or `bool`, or an unscoped enumeration; a scoped
 enumeration must be cast to one (`#!case SubscriptEnumIndex`).  The index is widened to an address
 as its type's value: an `unsigned int` index of 65535 is 65535 elements on, and a `short` -1 one
@@ -787,7 +800,7 @@ ambiguous: `e.a` through two virtual bases and `d.s()` through two non-virtual o
 
 <!-- tests PostIncrementForms PostIncrementBool PostIncrementPointerSizes PostDecrementBoolRefused
 PostIncrementAssignedRefused PostIncrementConstRefused PostIncrementRvalueRefused
-PostIncrementEnumRefused PostIncrementVoidPointerRefused -->
+PostIncrementEnumRefused PostIncrementVoidPointerRefused PostIncrementXvalueRefused -->
 
 `x++` gives `x`'s value and then adds 1 to `x`; `x--` subtracts 1 ([expr.post.incr] p1, p2).  The
 operand is a modifiable lvalue of an arithmetic type or a pointer to a complete object type, and
@@ -805,7 +818,8 @@ the compiler takes it with no warning, on purpose, where g++ warns that it is de
 
 Refused: assigning to the result, `i++ = 5` (`#!case PostIncrementAssignedRefused`); a `const`
 operand (`#!case PostIncrementConstRefused`); a prvalue, `(i + 1)++`
-(`#!case PostIncrementRvalueRefused`); an enumeration, which has no value past its own
+(`#!case PostIncrementRvalueRefused`), or an xvalue, `F()--` of an `int&& F()`
+(`#!case PostIncrementXvalueRefused`); an enumeration, which has no value past its own
 (`#!case PostIncrementEnumRefused`); and a `void*` (`#!case PostIncrementVoidPointerRefused`).  A
 class's `x++` is a call of its `operator++(int)` ([Overloading](overloading.md)).  The prefix forms
 are on [Operators](operators.md).
