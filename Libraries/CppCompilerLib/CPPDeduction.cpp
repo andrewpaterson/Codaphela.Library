@@ -822,6 +822,33 @@ void CCPPDeduction::DeduceFromInstance(CCPPSyntaxNameComponent* pcComponent, SCP
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Deduces the template parameters a type's form was found to stand for.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPDeduction::DeduceFromMatch(CCPPPatternMatch* pcMatch)
+{
+	CCPPTemplateArguments*	pcDeduced;
+	SCPPBinding*			psBinding;
+	size					i;
+
+	pcDeduced = pcMatch->GetDeduced();
+	for (i = 0; i < pcDeduced->macBindings.NumElements(); i++)
+	{
+		psBinding = pcDeduced->macBindings.Get(i);
+		if (psBinding->psType && psBinding->pcParameter)
+		{
+			DeduceType(psBinding->pcParameter, psBinding->psType);
+		}
+		else if (psBinding->papsPack && psBinding->pcParameter)
+		{
+			DeducePackTypes(psBinding->pcParameter, psBinding->papsPack);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Deduces the template parameters a template argument's type (T* of A<T*>)
 // is made of from the type the instance has for it (CCPPPatternMatch).
 // [temp.deduct.type] 8
@@ -829,27 +856,12 @@ void CCPPDeduction::DeduceFromInstance(CCPPSyntaxNameComponent* pcComponent, SCP
 //////////////////////////////////////////////////////////////////////////
 void CCPPDeduction::DeduceFromTypeId(CCPPSyntaxTypeId* pcTypeId, SCPP65Type* psType)
 {
-	CCPPPatternMatch		cMatch;
-	CCPPTemplateArguments*	pcDeduced;
-	SCPPBinding*			psBinding;
-	size					i;
+	CCPPPatternMatch	cMatch;
 
 	cMatch.Init(mpcUnit, mpcTemplate->mpcDeclaration);
 	if (cMatch.MatchTypeId(pcTypeId, psType))
 	{
-		pcDeduced = cMatch.GetDeduced();
-		for (i = 0; i < pcDeduced->macBindings.NumElements(); i++)
-		{
-			psBinding = pcDeduced->macBindings.Get(i);
-			if (psBinding->psType && psBinding->pcParameter)
-			{
-				DeduceType(psBinding->pcParameter, psBinding->psType);
-			}
-			else if (psBinding->papsPack && psBinding->pcParameter)
-			{
-				DeducePackTypes(psBinding->pcParameter, psBinding->papsPack);
-			}
-		}
+		DeduceFromMatch(&cMatch);
 	}
 	cMatch.Kill();
 }
@@ -1068,27 +1080,12 @@ SCPP65Type* CCPPDeduction::PatternArgument(CCPPSyntaxParameter* pcParameter, SCP
 //////////////////////////////////////////////////////////////////////////
 void CCPPDeduction::DeduceByPattern(CCPPSyntaxParameter* pcParameter, SCPP65Type* psArgument)
 {
-	CCPPPatternMatch		cMatch;
-	CCPPTemplateArguments*	pcDeduced;
-	SCPPBinding*			psBinding;
-	size					i;
+	CCPPPatternMatch	cMatch;
 
 	cMatch.Init(mpcUnit, mpcTemplate->mpcDeclaration);
 	if (MatchesParameter(&cMatch, pcParameter, psArgument))
 	{
-		pcDeduced = cMatch.GetDeduced();
-		for (i = 0; i < pcDeduced->macBindings.NumElements(); i++)
-		{
-			psBinding = pcDeduced->macBindings.Get(i);
-			if (psBinding->psType && psBinding->pcParameter)
-			{
-				DeduceType(psBinding->pcParameter, psBinding->psType);
-			}
-			else if (psBinding->papsPack && psBinding->pcParameter)
-			{
-				DeducePackTypes(psBinding->pcParameter, psBinding->papsPack);
-			}
-		}
+		DeduceFromMatch(&cMatch);
 	}
 	cMatch.Kill();
 }

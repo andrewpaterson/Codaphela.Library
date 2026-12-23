@@ -1935,7 +1935,7 @@ void CCPPOverloads::GetAddressedTypes(CCPPSyntax* pcArgument, CArrayCPP65Types* 
 	GetOverloadNamespaces(pcName, lliName, &apcNamespaces);
 	NormaliseNamespaces(&apcNamespaces);
 	LimitToUse(pcName, &apcNamespaces);
-	GetAddressedTemplates(pcName, lliName, &apcNamespaces, &apcTemplates);
+	GetAddressedTemplates(lliName, &apcNamespaces, &apcTemplates);
 	for (pcFunction = mpcUnit->FirstFunctionOfName(lliName); pcFunction && (apcTemplates.NumElements() == 0); pcFunction = pcFunction->mpcNextOfName)
 	{
 		if (!pcFunction->mpcClass && !pcFunction->mpcTemplate && apcNamespaces.Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction)))
@@ -1996,7 +1996,7 @@ bool CCPPOverloads::GetMemberTypes(CCPPClass* pcClass, int64 lliName, bool bAddr
 // The function templates of a name (in pcNamespaces, if given).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPOverloads::GetAddressedTemplates(CCPPSyntaxName* pcName, int64 lliName, CCPPOverloadScopes* pcNamespaces, CArrayCPPTemplates* papcDest)
+void CCPPOverloads::GetAddressedTemplates(int64 lliName, CCPPOverloadScopes* pcNamespaces, CArrayCPPTemplates* papcDest)
 {
 	CCPPTemplate*		pcTemplate;
 	CCPPSyntaxName*		pcTemplateName;
@@ -2053,7 +2053,7 @@ CCPPFunction* CCPPOverloads::AddressedInstance(CCPPSyntaxName* pcName, int64 lli
 	CCPPFunction*			pcInstance;
 
 	apcTemplates.Init();
-	GetAddressedTemplates(pcName, lliName, pcNamespaces, &apcTemplates);
+	GetAddressedTemplates(lliName, pcNamespaces, &apcTemplates);
 	pcInstance = InstanceOfType(&apcTemplates, mpcUnit->GetInstantiator()->WrittenArguments(pcName ? pcName->GetLast() : NULL), psTarget, pcNode, pbAmbiguous);
 	apcTemplates.Kill();
 	return pcInstance;
