@@ -20,7 +20,6 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __MODIFIER_STACK_PANEL_H__
 #define __MODIFIER_STACK_PANEL_H__
-#include "BaseLib/ArrayInt.h"
 #include "BaseLib/Chars.h"
 #include "StandardLib/Array.h"
 #include "SupportLib/MeshEditor.h"
@@ -32,8 +31,8 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/Label.h"
 #include "WindowLib/ListContainer.h"
-#include "WindowLib/NumberField.h"
 #include "WindowLib/ScrollPane.h"
+#include "ModifierParameterRows.h"
 
 
 #define MODIFIER_STACK_PANEL_WIDTH			280		//Pixels across, the rollout's fields included.
@@ -67,8 +66,8 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //own if it gives one (SetBaseComponent: buttons for what is done to the base by hand).  The ones at the top aren't
 //shown at all, and are always shown in the stacks (CMeshModifierStack::SetAlwaysShown): "Show end result" off passes
 //over the modifiers above the selected one and still runs those.  A program whose outputs are made elsewhere, whose
-//stacks the counts would make them again, turns the counts off (SetCountsShown).  A distance is shown as a percentage of the size it's given (the scene's radius), an angle in
-//degrees.  After each change the stacks are touched and the changed event is called, for whoever draws them; the counts
+//stacks the counts would make them again, turns the counts off (SetCountsShown).  The rows of the rollout are
+//CModifierParameterRows'.  After each change the stacks are touched and the changed event is called, for whoever draws them; the counts
 //are made after the event that changed them, posted to the window, so changes that come together (a number
 //field dragged) make the outputs once.  A page that picks a mesh gives it the one editor picked (CSceneCanvasDraw::PickAt).
 //Design page: Docs/libraries/supportlib/scenes.md
@@ -90,12 +89,9 @@ protected:
 	Ptr<CComponent>							mpBaseComponent;  //At the top of the base row's rollout, the program's own; NULL for none.
 	CArray<CMeshEditor>						mapEditors;
 	CArray<CMeshModifier>					mapModifiers;  //The panel's, in their stacks' order: the first is at the bottom of the list.
-	CArray<CComponent>						maFields;  //The rollout's parameter fields,
-	CArray<CMeshModifier>					mapFieldModifiers;  //the modifier each is of,
-	CArrayInt								maiFieldParameters;  //and which of its parameters, at the same index.
+	Ptr<CModifierParameterRows>				mpRows;  //The rollout's parameter fields.
 	CArray<CCheckBox>						mapEnabled;  //Each modifier's on/off box, in its row of the list, in mapModifiers' order,
 	CArray<CLabel>							mapNames;  //and its name beside it.
-	float64									mfSize;  //What a distance is a share of.
 	int32									miFixedBelow;  //The modifiers at the bottom of each stack shown as its base row,
 	int32									miHiddenAbove;  //and those at the top not shown.
 	CChars									mszBase;  //The base row's name: "Mesh" unless the program says.
@@ -141,9 +137,7 @@ public:
 	void									DownClicked(CButton* pcButton);
 	void									EndResultChanged(CCheckBox* pcBox);
 	void									EnabledChanged(CCheckBox* pcBox);
-	void									NumberChanged(CNumberField* pcField);
-	void									BoxChanged(CCheckBox* pcBox);
-	void									ChoiceChanged(CComboBox* pcChoice);
+	void									ParameterChanged(CModifierParameterRows* pcRows);
 
 protected:
 	void									ListModifiers(void);
@@ -153,10 +147,7 @@ protected:
 	void									FillMeshRollout(void);
 	void									FillBaseRollout(void);
 	Ptr<CMeshModifier>						FindRowParameter(int32 iParameter, int32* piModifierParameter);
-	void									SetModifierParameter(Ptr<CMeshModifier> pModifier, int32 iParameter, float64 fValue);
-	void									AddParameterField(Ptr<CMeshModifier> pModifier, int32 iParameter);
-	int32									FindField(CComponent* pcField);
-	float64									ShownScale(const SMeshModifierParameter* psParameter);
+	void									TouchStacks(Ptr<CMeshModifier> pModifier);
 	void									ApplyShown(void);
 	void									Changed(void);
 	void									ShowEnabled(int32 iModifier);

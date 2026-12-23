@@ -439,6 +439,126 @@ void TestMeshSourceStackKeepsDetails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The volume inside a closed mesh, less than nothing if its faces face in.
+//
+//////////////////////////////////////////////////////////////////////////
+static float32 TestMeshSourceVolume(CMesh* pcMesh)
+{
+	SFloat32Vec3	sCross;
+	float32			fVolume;
+	int*			piCorners;
+	int				i;
+
+	fVolume = 0;
+	for (i = 0; i < pcMesh->NumFaces(); i++)
+	{
+		piCorners = pcMesh->GetFaceCorners(i);
+		Float32Vec3Cross(&sCross, pcMesh->GetPosition(piCorners[1]), pcMesh->GetPosition(piCorners[2]));
+		fVolume += Float32Vec3Dot(pcMesh->GetPosition(piCorners[0]), &sCross) / 6;
+	}
+	return fVolume;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A box's lengths are along its own directions, which may be any way: a
+// length and a width change about the base's middle and a height from the
+// base.  Nothing is too small to say which way it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshSourceBoxParameters(void)
+{
+	Ptr<CMeshBoxEditor>	pBox;
+	Ptr<CMesh>			pMesh;
+	SFloat32Vec3		sWidth;
+	SFloat32Vec3		sLength;
+	SFloat32Vec3		sHeight;
+	SFloat32Vec3		sStart;
+
+	sWidth.Init(1, 0, 0);
+	sLength.Init(0, 0, -1);
+	sHeight.Init(0, 1, 0);
+	sStart.Init(-0.5f, 0, 0.5f);
+	pBox = OPMalloc<CMeshBoxEditor>(&sWidth, &sLength, &sHeight, &sStart, 1, 1, 1);
+	AssertInt(6, pBox->NumParameters());
+	AssertString("Length", pBox->GetParameter(0)->szName);
+	AssertInt(MMPU_Length, pBox->GetParameter(2)->eUnits);
+	AssertDouble(1, pBox->GetParameterValue(0), 6);
+
+	pBox->SetParameterValue(0, 4);
+	pBox->SetParameterValue(1, 2);
+	pBox->SetParameterValue(2, 3);
+	AssertDouble(4, pBox->GetParameterValue(0), 6);
+	AssertDouble(2, pBox->GetParameterValue(1), 6);
+	AssertDouble(3, pBox->GetParameterValue(2), 6);
+	AssertFloat3(SFloat32Vec3(-1, 0, 2), &pBox->msStart, 4);
+	AssertFloat3(SFloat32Vec3(0, 0, -4), &pBox->msYDirection, 4);
+
+	pBox->SetParameterValue(3, 2);
+	pBox->SetParameterValue(4, 3);
+	pBox->SetParameterValue(5, 0);
+	AssertInt(2, pBox->miYSegments);
+	AssertInt(3, pBox->miXSegments);
+	AssertInt(1, pBox->miZSegments);
+	pMesh = pBox->Modify(LT_Persistent, OPMalloc<CMesh>());
+	AssertInt(2 * 2 * (2 * 3 + 2 + 3), pMesh->NumFaces());
+	AssertFloat(24, TestMeshSourceVolume(&pMesh), 3);
+
+	pBox->SetParameterValue(2, 0);
+	AssertTrue(pBox->GetParameterValue(2) > 0);
+	pBox->SetParameterValue(2, 5);
+	AssertFloat3(SFloat32Vec3(0, 5, 0), &pBox->msZDirection, 4);
+
+	//The defaults are lengths and not shares of the size given.
+	pBox->SetParameterDefaults(100);
+	AssertDouble(1, pBox->GetParameterValue(0), 6);
+	AssertInt(1, pBox->miXSegments);
+	AssertFloat3(SFloat32Vec3(-0.5f, 0, 0.5f), &pBox->msStart, 4);
+	pMesh = NULL;
+	pBox = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sphere's one number of segments is its wedges, with half as many
+// bands: 3ds Max's sphere of 32 has 482 corners.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshSourceSphereParameters(void)
+{
+	Ptr<CMeshSphereEditor>	pSphere;
+	Ptr<CMesh>				pMesh;
+	SFloat32Vec3			sUp;
+	SFloat32Vec3			sCentre;
+
+	sUp.Init(0, 1, 0);
+	sCentre.Init(0, 0, 0);
+	pSphere = OPMalloc<CMeshSphereEditor>(&sUp, &sCentre, 2.0f, 8, 4);
+	AssertInt(2, pSphere->NumParameters());
+	AssertDouble(2, pSphere->GetParameterValue(0), 6);
+	AssertDouble(8, pSphere->GetParameterValue(1), 6);
+
+	pSphere->SetParameterDefaults(100);
+	AssertFloat(1, pSphere->mfRadius, 4);
+	AssertInt(16, pSphere->miRingSegments);
+	pMesh = pSphere->Modify(LT_Persistent, OPMalloc<CMesh>());
+	AssertInt(482, pMesh->NumCorners());
+	AssertTrue(TestMeshSourceVolume(&pMesh) > 4);
+
+	pSphere->SetParameterValue(1, 1);
+	AssertInt(4, pSphere->miWedgeSegments);
+	AssertInt(2, pSphere->miRingSegments);
+	pSphere->SetParameterValue(0, 0);
+	AssertTrue(pSphere->mfRadius > 0);
+	pMesh = NULL;
+	pSphere = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshSourceModifier(void)
@@ -454,6 +574,8 @@ void TestMeshSourceModifier(void)
 	TestMeshSourceEditorKeepsNormals();
 	TestMeshSourceStackAddsShapes();
 	TestMeshSourceStackKeepsDetails();
+	TestMeshSourceBoxParameters();
+	TestMeshSourceSphereParameters();
 
 	ObjectsKill(false);
 	DataIOKill();

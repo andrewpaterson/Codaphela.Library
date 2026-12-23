@@ -23,6 +23,7 @@
     <ClCompile Include="SceneCanvasDraw.cpp" />
     <ClCompile Include="SceneGuides.cpp" />
     <ClCompile Include="SceneView.cpp" />
+    <ClCompile Include="ModifierParameterRows.cpp" />
     <ClCompile Include="ModifierStackPanel.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -30,6 +31,7 @@
     <ClInclude Include="SceneCanvasDraw.h" />
     <ClInclude Include="SceneGuides.h" />
     <ClInclude Include="SceneView.h" />
+    <ClInclude Include="ModifierParameterRows.h" />
     <ClInclude Include="ModifierStackPanel.h" />
   </ItemGroup>
   <ItemGroup>

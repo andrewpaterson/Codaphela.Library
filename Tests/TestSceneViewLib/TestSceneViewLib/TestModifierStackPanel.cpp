@@ -718,6 +718,82 @@ void TestModifierStackPanelStacksChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A base that is a primitive: its lengths are shown as they are, whatever
+// the size, and dragged with no greatest value.  The rows in a form of
+// their own, with no stack, show what's set elsewhere.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestModifierStackPanelLengths(void)
+{
+	ObjectsInit();
+	{
+		CTestModifierStackPanelWindow	cWindow;
+		CArray<CMeshEditor>				apEditors;
+		Ptr<CMeshEditor>				pEditor;
+		Ptr<CNumberField>				pField;
+		Ptr<CMeshModifier>				pBox;
+		Ptr<CForm>						pForm;
+		Ptr<CModifierParameterRows>		pRows;
+		SFloat32Vec3					sX;
+		SFloat32Vec3					sY;
+		SFloat32Vec3					sZ;
+		SFloat32Vec3					sStart;
+
+		cWindow.Init(4);
+		sX.Init(200, 0, 0);
+		sY.Init(0, 2, 0);
+		sZ.Init(0, 0, 2);
+		sStart.Init(0, 0, 0);
+		pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+		pBox = pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 1, 1, 1);
+		apEditors.Init();
+		apEditors.Add(pEditor);
+		cWindow.pPanel->SetFixed(1, 0);
+		cWindow.pPanel->SetEditors(&apEditors, 4);
+		AssertInt(0, cWindow.pPanel->NumModifiers());
+		pField = cWindow.pPanel->GetParameterField(1);
+		AssertDouble(200, pField->GetValue(), 6);
+		AssertTrue(cWindow.pPanel->GetParameterField(5).IsNotNull());
+		AssertTrue(cWindow.pPanel->GetParameterField(6).IsNull());
+		cWindow.sChanges.iChanges = 0;
+		pField->ActivateComponent(0, 5);
+		pField->ContDragSelect(10, 5);
+		pField->StopDragSelect(10, 5);
+		AssertDouble(220, pBox->GetParameterValue(1), 6);
+		AssertInt(1, cWindow.sChanges.iChanges);
+
+		pForm = OPMallocHeldByRoot<CForm>(cWindow.pWindow, &cWindow.sLook);
+		pRows = OPMallocHeldByRoot<CModifierParameterRows>(pForm, &cWindow.pTheme);
+		pRows->Add(pBox);
+		AssertSize(6, pRows->NumFields());
+		pField = pRows->GetField(1);
+		AssertDouble(220, pField->GetValue(), 6);
+		pBox->SetParameterValue(1, 50);
+		pRows->ShowValues();
+		AssertDouble(50, pField->GetValue(), 6);
+		AssertTrue(pRows->GetChanged().IsNull());
+		pField->ActivateComponent(0, 5);
+		pField->ContDragSelect(10, 5);
+		pField->StopDragSelect(10, 5);
+		AssertDouble(55, pBox->GetParameterValue(1), 6);
+		AssertPointer(&pBox, &pRows->GetChanged());
+
+		pField = NULL;
+		ORoot()->Remove(pRows);
+		ORoot()->Remove(pForm);
+		pRows = NULL;
+		pForm = NULL;
+		pBox = NULL;
+		pEditor = NULL;
+		apEditors.Kill();
+		cWindow.Kill();
+	}
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestModifierStackPanel(void)
@@ -731,6 +807,7 @@ void TestModifierStackPanel(void)
 	TestModifierStackPanelSetEditors();
 	TestModifierStackPanelFixed();
 	TestModifierStackPanelStacksChanged();
+	TestModifierStackPanelLengths();
 
 	TestStatistics();
 }

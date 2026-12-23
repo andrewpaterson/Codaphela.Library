@@ -26,6 +26,18 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshSphereEditor.h"
 
 
+//CMeshSphereEditor's parameters, in the order its ReadParameter and WriteParameter take them.
+static const SMeshModifierParameter gasMeshSphereParameters[] =
+{
+	{ "Radius",		MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Segments",	MMPK_Whole,	MMPU_None,		4.0,	MESH_SHAPE_MOST_SEGMENTS,	32.0,	NULL,	0 },
+};
+
+
+#define MESH_SPHERE_RADIUS			0	//Its first parameter.
+#define MESH_SPHERE_LEAST_SEGMENTS	4	//Two bands.
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -81,6 +93,35 @@ void CMeshSphereEditor::SetFlipFaces(bool bFlipFaces)
 void CMeshSphereEditor::SetFaceName(int iFaceName)
 {
 	miFaceName = iFaceName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshSphereEditor::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshSphereParameters) / sizeof(gasMeshSphereParameters[0]));
+	return gasMeshSphereParameters;
+}
+
+
+float64 CMeshSphereEditor::ReadParameter(int32 iIndex)
+{
+	return (iIndex == MESH_SPHERE_RADIUS) ? (float64)mfRadius : (float64)miWedgeSegments;
+}
+
+
+void CMeshSphereEditor::WriteParameter(int32 iIndex, float64 fValue)
+{
+	if (iIndex == MESH_SPHERE_RADIUS)
+	{
+		mfRadius = (float32)((fValue < MESH_SHAPE_SMALLEST_LENGTH) ? MESH_SHAPE_SMALLEST_LENGTH : fValue);
+		return;
+	}
+	miWedgeSegments = (fValue < MESH_SPHERE_LEAST_SEGMENTS) ? MESH_SPHERE_LEAST_SEGMENTS : (int)fValue;
+	miRingSegments = miWedgeSegments / 2;
 }
 
 

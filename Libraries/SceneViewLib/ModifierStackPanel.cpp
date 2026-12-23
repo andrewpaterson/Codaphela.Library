@@ -55,12 +55,8 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mpsLook = psLook;
 	mapEditors.Init();
 	mapModifiers.Init();
-	maFields.Init();
-	mapFieldModifiers.Init();
-	maiFieldParameters.Init();
 	mapEnabled.Init();
 	mapNames.Init();
-	mfSize = 1;
 	miFixedBelow = 0;
 	miHiddenAbove = 0;
 	mszBase.Init("Mesh");
@@ -137,6 +133,8 @@ void CModifierStackPanel::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mpEndResult->GetChangeEvent()->Add(this, &CModifierStackPanel::EndResultChanged);
 
 	OLMallocHeld<CForm>(Lifetime(), mpRollout, pWindow, psLook);
+	OLMallocHeld<CModifierParameterRows>(Lifetime(), mpRows, mpRollout, psLook->pcTheme);
+	mpRows->GetChangeEvent()->Add(this, &CModifierStackPanel::ParameterChanged);
 	OLMallocHeld<CLabel>(Lifetime(), mpCounts, pWindow, psLook->pcDimFont, "No meshes.");
 	mpCounts->SetAlignment(CSH_Left, CSV_Center);
 
@@ -185,12 +183,9 @@ void CModifierStackPanel::Class(void)
 	M_Pointer(mpBaseComponent);
 	M_Embedded(mapEditors);
 	M_Embedded(mapModifiers);
-	M_Embedded(maFields);
-	M_Embedded(mapFieldModifiers);
-	U_Unknown(CArrayInt, maiFieldParameters);
+	M_Pointer(mpRows);
 	M_Embedded(mapEnabled);
 	M_Embedded(mapNames);
-	U_Float64(mfSize);
 	U_Int32(miFixedBelow);
 	U_Int32(miHiddenAbove);
 	U_Unknown(CChars, mszBase);
@@ -212,7 +207,6 @@ void CModifierStackPanel::Free(void)
 		mpWindow->CancelPosted(this);
 	}
 	mcChanged.Kill();
-	maiFieldParameters.Kill();
 	mszBase.Kill();
 	CGridContainer::Free();
 }
@@ -308,11 +302,11 @@ void CModifierStackPanel::SetCountsShown(bool bShown)
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::SetSize(float64 fSize)
 {
-	if (fSize == mfSize)
+	if (fSize == mpRows->GetSize())
 	{
 		return;
 	}
-	mfSize = fSize;
+	mpRows->SetSize(fSize);
 	FillRollout();
 }
 
@@ -355,7 +349,7 @@ void CModifierStackPanel::SetEditors(CArray<CMeshEditor>* papEditors, float64 fS
 	}
 	ListModifiers();
 
-	mfSize = (fSize > 0) ? fSize : 1;
+	mpRows->SetSize(fSize);
 	miSelected = NumModifiers() - 1;
 	mpEndResult->SetTicked(true);
 	ApplyShown();
@@ -473,7 +467,7 @@ bool CModifierStackPanel::AddModifier(int32 iListed)
 	{
 		return false;
 	}
-	pModifier = MakeListedMeshModifier(Lifetime(), iListed, mfSize);
+	pModifier = MakeListedMeshModifier(Lifetime(), iListed, mpRows->GetSize());
 	if (pModifier.IsNull())
 	{
 		return false;
@@ -691,7 +685,8 @@ void CModifierStackPanel::SetParameter(int32 iParameter, float64 fValue)
 	pModifier = FindRowParameter(iParameter, &iModifierParameter);
 	if (pModifier.IsNotNull())
 	{
-		SetModifierParameter(pModifier, iModifierParameter, fValue);
+		pModifier->SetParameterValue(iModifierParameter, fValue);
+		TouchStacks(pModifier);
 	}
 }
 
@@ -744,15 +739,15 @@ Ptr<CMeshModifier> CModifierStackPanel::FindRowParameter(int32 iParameter, int32
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pModifier's parameter, and every stack it's in touched.
+// A setting of pModifier's changed: the stacks it's in are touched, and
+// whoever draws them told.
 //
 //////////////////////////////////////////////////////////////////////////
-void CModifierStackPanel::SetModifierParameter(Ptr<CMeshModifier> pModifier, int32 iParameter, float64 fValue)
+void CModifierStackPanel::TouchStacks(Ptr<CMeshModifier> pModifier)
 {
 	Ptr<CMeshEditor>	pEditor;
 	size				i;
 
-	pModifier->SetParameterValue(iParameter, fValue);
 	for (i = 0; i < mapEditors.NumElements(); i++)
 	{
 		pEditor = mapEditors.Get(i);
@@ -831,11 +826,7 @@ void CModifierStackPanel::UpdateCounts(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CModifierStackPanel::GetParameterField(int32 iParameter)
 {
-	if ((iParameter < 0) || ((size)iParameter >= maFields.NumElements()))
-	{
-		return NULL;
-	}
-	return maFields.Get(iParameter);
+	return mpRows->GetField(iParameter);
 }
 
 
@@ -964,55 +955,12 @@ void CModifierStackPanel::EnabledChanged(CCheckBox* pcBox)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A number field's value is shown in its parameter's shown units.
+// A field of the rollout set its parameter.
 //
 //////////////////////////////////////////////////////////////////////////
-void CModifierStackPanel::NumberChanged(CNumberField* pcField)
+void CModifierStackPanel::ParameterChanged(CModifierParameterRows* pcRows)
 {
-	Ptr<CMeshModifier>	pModifier;
-	int32				iField;
-	int32				iParameter;
-
-	iField = FindField(pcField);
-	if (iField < 0)
-	{
-		return;
-	}
-	pModifier = mapFieldModifiers.Get(iField);
-	iParameter = maiFieldParameters.GetValue(iField);
-	SetModifierParameter(pModifier, iParameter, pcField->GetValue() / ShownScale(pModifier->GetParameter(iParameter)));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CModifierStackPanel::BoxChanged(CCheckBox* pcBox)
-{
-	int32	iField;
-
-	iField = FindField(pcBox);
-	if (iField >= 0)
-	{
-		SetModifierParameter(mapFieldModifiers.Get(iField), maiFieldParameters.GetValue(iField), pcBox->IsTicked() ? 1 : 0);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CModifierStackPanel::ChoiceChanged(CComboBox* pcChoice)
-{
-	int32	iField;
-
-	iField = FindField(pcChoice);
-	if (iField >= 0)
-	{
-		SetModifierParameter(mapFieldModifiers.Get(iField), maiFieldParameters.GetValue(iField), pcChoice->GetSelected());
-	}
+	TouchStacks(pcRows->GetChanged());
 }
 
 
@@ -1138,13 +1086,9 @@ void CModifierStackPanel::ShowEnabled(int32 iModifier)
 void CModifierStackPanel::FillRollout(void)
 {
 	Ptr<CMeshModifier>	pModifier;
-	int32				i;
-	int32				iNumParameters;
 
 	mpRollout->RemoveAllRows();
-	maFields.RemoveAll();
-	mapFieldModifiers.RemoveAll();
-	maiFieldParameters.RemoveAll();
+	mpRows->Forget();
 	if (mapEditors.NumElements() == 0)
 	{
 		mpRollout->InvalidateLayout();
@@ -1163,12 +1107,8 @@ void CModifierStackPanel::FillRollout(void)
 	else
 	{
 		mpRollout->AddDivider(GetMeshModifierName(&pModifier));
-		iNumParameters = pModifier->NumParameters();
-		for (i = 0; i < iNumParameters; i++)
-		{
-			AddParameterField(pModifier, i);
-		}
-		if (iNumParameters == 0)
+		mpRows->Add(pModifier);
+		if (pModifier->NumParameters() == 0)
 		{
 			mpRollout->AddText("It has no settings.", true);
 		}
@@ -1185,11 +1125,8 @@ void CModifierStackPanel::FillRollout(void)
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::FillBaseRollout(void)
 {
-	Ptr<CMeshModifier>	pModifier;
 	Ptr<CMeshEditor>	pEditor;
 	int32				i;
-	int32				j;
-	int32				iNumParameters;
 
 	mpRollout->AddDivider(mszBase.Text());
 	if (mpBaseComponent.IsNotNull())
@@ -1201,15 +1138,10 @@ void CModifierStackPanel::FillBaseRollout(void)
 		pEditor = mapEditors.Get(0);
 		for (i = 0; (i < miFixedBelow) && (i < pEditor->mcModifiers.NumModifiers()); i++)
 		{
-			pModifier = pEditor->mcModifiers.GetModifier(i);
-			iNumParameters = pModifier->NumParameters();
-			for (j = 0; j < iNumParameters; j++)
-			{
-				AddParameterField(pModifier, j);
-			}
+			mpRows->Add(pEditor->mcModifiers.GetModifier(i));
 		}
 	}
-	if ((maFields.NumElements() == 0) && mpBaseComponent.IsNull())
+	if ((mpRows->NumFields() == 0) && mpBaseComponent.IsNull())
 	{
 		mpRollout->AddText("It has no settings.", true);
 	}
@@ -1278,116 +1210,6 @@ void CModifierStackPanel::FillMeshRollout(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A number field for a float or a whole number, its name saying its
-// units; a check box for a bool; a combo box for a choice.
-//
-//////////////////////////////////////////////////////////////////////////
-void CModifierStackPanel::AddParameterField(Ptr<CMeshModifier> pModifier, int32 iParameter)
-{
-	const SMeshModifierParameter*	psParameter;
-	Ptr<CNumberField>				pNumber;
-	Ptr<CCheckBox>					pBox;
-	Ptr<CComboBox>					pChoice;
-	CChars							szName;
-	float64							fValue;
-	float64							fScale;
-	int32							i;
-
-	psParameter = pModifier->GetParameter(iParameter);
-	fValue = pModifier->GetParameterValue(iParameter);
-	if (psParameter->eKind == MMPK_Bool)
-	{
-		pBox = OLMalloc<CCheckBox>(Lifetime(), mpWindow, mpsLook->pcTheme, psParameter->szName, fValue != 0);
-		pBox->SetAlignment(CSH_Left, CSV_Center);
-		pBox->GetChangeEvent()->Add(this, &CModifierStackPanel::BoxChanged);
-		mpRollout->AddRow(NULL, pBox);
-		maFields.Add(pBox);
-	}
-	else if (psParameter->eKind == MMPK_Choice)
-	{
-		pChoice = OLMalloc<CComboBox>(Lifetime(), mpWindow, mpsLook->pcTheme);
-		for (i = 0; i < psParameter->iNumChoices; i++)
-		{
-			pChoice->AddItem(psParameter->paszChoices[i]);
-		}
-		pChoice->Select((int32)fValue);
-		pChoice->SetAlignment(CSH_Stretch, CSV_Center);
-		pChoice->GetSelectionEvent()->Add(this, &CModifierStackPanel::ChoiceChanged);
-		mpRollout->AddRow(psParameter->szName, pChoice);
-		maFields.Add(pChoice);
-	}
-	else
-	{
-		fScale = ShownScale(psParameter);
-		szName.Init(psParameter->szName);
-		if (psParameter->eUnits == MMPU_Distance)
-		{
-			szName.Append(" (%)");
-		}
-		else if (psParameter->eUnits == MMPU_Degrees)
-		{
-			szName.Append(" (degrees)");
-		}
-		pNumber = OLMalloc<CNumberField>(Lifetime(), mpWindow, mpsLook->pcTheme, szName.Text(), fValue * fScale);
-		szName.Kill();
-		pNumber->SetWhole(psParameter->eKind == MMPK_Whole);
-		if (psParameter->eUnits == MMPU_Distance)
-		{
-			pNumber->SetRange(psParameter->fMinimum * 100.0, psParameter->fMaximum * 100.0);
-		}
-		else
-		{
-			pNumber->SetRange(psParameter->fMinimum, psParameter->fMaximum);
-		}
-		pNumber->SetValue(fValue * fScale);
-		pNumber->SetAlignment(CSH_Stretch, CSV_Center);
-		pNumber->GetChangeEvent()->Add(this, &CModifierStackPanel::NumberChanged);
-		mpRollout->AddRow(NULL, pNumber);
-		maFields.Add(pNumber);
-	}
-	mapFieldModifiers.Add(pModifier);
-	maiFieldParameters.Add(iParameter);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The index of a rollout field in maFields, -1 if it isn't one.
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CModifierStackPanel::FindField(CComponent* pcField)
-{
-	size	i;
-
-	for (i = 0; i < maFields.NumElements(); i++)
-	{
-		if (&maFields.Get(i) == pcField)
-		{
-			return (int32)i;
-		}
-	}
-	return -1;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What a parameter's value is multiplied by to show it: a distance as a
-// percentage of the size.
-//
-//////////////////////////////////////////////////////////////////////////
-float64 CModifierStackPanel::ShownScale(const SMeshModifierParameter* psParameter)
-{
-	if ((psParameter != NULL) && (psParameter->eUnits == MMPU_Distance))
-	{
-		return 100.0 / mfSize;
-	}
-	return 1;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Every stack's output made of all its modifiers, or with "Show end
 // result" off of those up to the selected one (the base row's for the
 // base row), and of those always shown.
@@ -1435,3 +1257,4 @@ void CModifierStackPanel::Changed(void)
 		mpWindow->Post(this, &CModifierStackPanel::UpdateCounts);
 	}
 }
+

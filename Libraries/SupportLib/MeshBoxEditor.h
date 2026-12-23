@@ -27,6 +27,12 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshSourceModifier.h"
 
 
+//A box from msStart along three directions, of faces named 1 to 6.  Its faces are outward when msZDirection is along the
+//cross product of the other two.
+//
+//Its parameters are 3ds Max's Box's: the length, width and height (along y, x and z), then the segments along each.  A length or
+//width set is set about the middle of the base, the side at msStart, and a height from it, so the base stays where it is.  None
+//is less than MESH_SHAPE_SMALLEST_LENGTH, as a direction of no length has lost which way it was.
 class CMeshBoxEditor : public CMeshSourceModifier
 {
 CONSTRUCTABLE(CMeshBoxEditor);
@@ -54,6 +60,13 @@ public:
 	void	AddYStrip(CMeshEditor* pcMeshEditor, int iIndex1, int iIndex3, bool bFlipFaces, int iName);
 	void	AddZStrip(CMeshEditor* pcMeshEditor, int iIndex1, int iIndex2, int iIndex3, int iIndex4, bool bFlipFaces, int iName);
 	void	AddZStrip(CMeshEditor* pcMeshEditor, int iIndex1, int iIndex3, bool bFlipFaces, int iName);
+
+protected:
+	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
+	float64							ReadParameter(int32 iIndex) override;
+	void							WriteParameter(int32 iIndex, float64 fValue) override;
+	SFloat32Vec3*					GetDirection(int32 iIndex);
+	int*							GetSegments(int32 iIndex);
 };
 
 

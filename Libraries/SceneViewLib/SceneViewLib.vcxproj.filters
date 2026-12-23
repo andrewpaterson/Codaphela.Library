@@ -27,6 +27,9 @@
     <ClCompile Include="SceneView.cpp">
       <Filter>Source\View</Filter>
     </ClCompile>
+    <ClCompile Include="ModifierParameterRows.cpp">
+      <Filter>Source\Panels</Filter>
+    </ClCompile>
     <ClCompile Include="ModifierStackPanel.cpp">
       <Filter>Source\Panels</Filter>
     </ClCompile>
@@ -43,6 +46,9 @@
     </ClInclude>
     <ClInclude Include="SceneView.h">
       <Filter>Source\View</Filter>
+    </ClInclude>
+    <ClInclude Include="ModifierParameterRows.h">
+      <Filter>Source\Panels</Filter>
     </ClInclude>
     <ClInclude Include="ModifierStackPanel.h">
       <Filter>Source\Panels</Filter>

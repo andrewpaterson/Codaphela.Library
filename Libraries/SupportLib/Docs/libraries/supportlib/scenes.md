@@ -193,8 +193,10 @@ an [`SMeshModifierParameter`] each, its name, its kind (a float, a whole number,
 measures (a distance, an angle, texels per unit) and the range it is shown over, written by hand for each modifier.
 [`CMeshModifier::GetParameterValue`] and [`CMeshModifier::SetParameterValue`] read and write one as a number, an angle in
 degrees whatever the modifier keeps.  A distance's range and default are shares of a size, as a distance that suits one
-mesh is far too small for another: [`CMeshModifier::SetParameterDefaults`] is given the size (a scene's radius).  Edge
-collapse, corner merge, merge normals, quantise, smooth groups and unwrap describe theirs; the others have none.
+mesh is far too small for another: [`CMeshModifier::SetParameterDefaults`] is given the size (a scene's radius).  A
+primitive's dimension is a length instead ([`MMPU_Length`]), in the mesh's own units.  Edge collapse, corner merge,
+merge normals, quantise, smooth groups and unwrap describe theirs, and of the source modifiers the box
+([`CMeshBoxEditor`]) and the sphere ([`CMeshSphereEditor`]), as 3ds Max's; the others have none.
 [`MeshModifierList.h`] lists the modifiers a panel can add, by name: those that change the mesh they're
 given, not the source modifiers or [`CMeshBake`].
 
@@ -675,7 +677,7 @@ places it.  From the top, it has:
 - Remove, Up, Down and "Show end result";
 - a rollout of the selected modifier's settings: a number field, a check box or a combo box each.  A distance is shown
   as a percentage of the scene's radius: edge collapse's maximum error goes from 0% to 50% of it, as Goober goes from
-  960 faces at 10% to 760 at 50% and hardly further.  The mesh's rollout is its faces, corners, UV layers and skins.
+  960 faces at 10% to 760 at 50% and hardly further.  A length is shown as it is.  The mesh's rollout is its faces, corners, UV layers and skins.
 
 It acts on every editor it's given ([`CScene::GetMeshEditors`] gives a scene's), each modifier one object in all their
 stacks.  After a change it calls its change event, for [`CSceneCanvasDraw::SceneChanged`].  It posts the faces before
@@ -708,6 +710,9 @@ Three more calls are for programs such as Sculpt:
   when it puts back the modifiers a step had.  The rows are made again from the stacks.  The same row is selected if
   there are as many (an undo of a parameter keeps its rollout), and the top one if not.  "Show end result" is applied
   as it is.  There is no changed event, as it isn't a change of the panel's.
+
+The rollout's rows can be had without a stack ([`CModifierParameterRows`]): given a form and modifiers, it adds a row
+for each parameter, sets a parameter when its field changes, and tells its holder.
 
 ### Picking
 

@@ -29,6 +29,8 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 //A sphere of iRingSegments bands from the pole against psZDirection to the pole along it, and iWedgeSegments wedges
 //around it.  The bands at the poles are triangles, the others quads.
+//
+//Its parameters are 3ds Max's Sphere's: the radius, and the segments, the wedges, which set makes half as many bands.
 class CMeshSphereEditor : public CMeshSourceModifier
 {
 CONSTRUCTABLE(CMeshSphereEditor);
@@ -51,6 +53,11 @@ public:
 	int		ExpectedCornerChunkSize(void) override;
 
 	void	Generate(CMeshEditor* pcMeshEditor) override;
+
+protected:
+	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
+	float64							ReadParameter(int32 iIndex) override;
+	void							WriteParameter(int32 iIndex, float64 fValue) override;
 };
 
 

@@ -28,6 +28,22 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshEditor.h"
 
 
+//CMeshBoxEditor's parameters, in the order its ReadParameter and WriteParameter take them: three lengths then their segments.
+static const SMeshModifierParameter gasMeshBoxParameters[] =
+{
+	{ "Length",				MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Width",				MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Height",				MMPK_Float,	MMPU_Length,	0.0,	MESH_SHAPE_LARGEST_LENGTH,	1.0,	NULL,	0 },
+	{ "Length segments",	MMPK_Whole,	MMPU_None,		1.0,	MESH_SHAPE_MOST_SEGMENTS,	1.0,	NULL,	0 },
+	{ "Width segments",		MMPK_Whole,	MMPU_None,		1.0,	MESH_SHAPE_MOST_SEGMENTS,	1.0,	NULL,	0 },
+	{ "Height segments",	MMPK_Whole,	MMPU_None,		1.0,	MESH_SHAPE_MOST_SEGMENTS,	1.0,	NULL,	0 },
+};
+
+
+#define MESH_BOX_LENGTHS	3	//The parameters before the segments.
+#define MESH_BOX_HEIGHT		2	//The one set from the base and not about its middle.
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -62,6 +78,90 @@ void CMeshBoxEditor::Class(void)
 	U_SInt(miXSegments);
 	U_SInt(miYSegments);
 	U_SInt(miZSegments);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const SMeshModifierParameter* CMeshBoxEditor::GetParameters(int32* piNumParameters)
+{
+	*piNumParameters = (int32)(sizeof(gasMeshBoxParameters) / sizeof(gasMeshBoxParameters[0]));
+	return gasMeshBoxParameters;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which direction a length is along, and which segments go with it.
+//
+//////////////////////////////////////////////////////////////////////////
+SFloat32Vec3* CMeshBoxEditor::GetDirection(int32 iIndex)
+{
+	switch (iIndex % MESH_BOX_LENGTHS)
+	{
+	case 0:		return &msYDirection;
+	case 1:		return &msXDirection;
+	default:	return &msZDirection;
+	}
+}
+
+
+int* CMeshBoxEditor::GetSegments(int32 iIndex)
+{
+	switch (iIndex % MESH_BOX_LENGTHS)
+	{
+	case 0:		return &miYSegments;
+	case 1:		return &miXSegments;
+	default:	return &miZSegments;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CMeshBoxEditor::ReadParameter(int32 iIndex)
+{
+	if (iIndex >= MESH_BOX_LENGTHS)
+	{
+		return *GetSegments(iIndex);
+	}
+	return GetDirection(iIndex)->Magnitude();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A length or width grows both ways from the base's middle.  Scaled as a
+// float64, a direction along an axis has the length it's given to the
+// last bit, so what's read is what was written.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshBoxEditor::WriteParameter(int32 iIndex, float64 fValue)
+{
+	SFloat32Vec3*	psDirection;
+	SFloat32Vec3	sHalf;
+	float64			fScale;
+
+	if (iIndex >= MESH_BOX_LENGTHS)
+	{
+		*GetSegments(iIndex) = (fValue < 1) ? 1 : (int)fValue;
+		return;
+	}
+
+	psDirection = GetDirection(iIndex);
+	sHalf = *psDirection;
+	fScale = ((fValue < MESH_SHAPE_SMALLEST_LENGTH) ? MESH_SHAPE_SMALLEST_LENGTH : fValue) / psDirection->Magnitude();
+	psDirection->Init((float32)(psDirection->x * fScale), (float32)(psDirection->y * fScale), (float32)(psDirection->z * fScale));
+	if (iIndex != MESH_BOX_HEIGHT)
+	{
+		Float32Vec3Subtract(&sHalf, &sHalf, psDirection);
+		Float32Vec3Scale(&sHalf, &sHalf, 0.5f);
+		msStart.Add(&sHalf);
+	}
 }
 
 

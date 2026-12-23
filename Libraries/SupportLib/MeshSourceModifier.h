@@ -27,6 +27,11 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshModifier.h"
 
 
+#define MESH_SHAPE_SMALLEST_LENGTH	0.0001	//A length a source modifier's parameter sets is no less.
+#define MESH_SHAPE_LARGEST_LENGTH	100000.0  //A panel's limit.
+#define MESH_SHAPE_MOST_SEGMENTS	200		//A panel's limit, 3ds Max's.
+
+
 //A modifier that adds a shape from its own settings to what it is given, so that a stack can add many to one mesh.
 //A stack starts from its source, or an empty mesh if it hasn't one (see CMeshModifierStack).
 class CMeshEditor;
