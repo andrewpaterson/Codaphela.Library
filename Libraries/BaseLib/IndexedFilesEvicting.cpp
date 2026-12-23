@@ -335,9 +335,20 @@ bool CIndexedFilesEvicting::SetData(OIndex oi, CIndexedDataDescriptor* pcDescrip
 
 		if (meWriteThrough == IWT_Yes)
 		{
-			cPosIndex = WriteThroughData(pcDescriptor, pvData, uiDataSize);
-			uiFileDataSize = uiDataSize;
-			bResult |= cPosIndex.HasFile();
+			bResult = WriteThroughData(pcDescriptor, pvData, uiDataSize, &cPosIndex);
+			if (bResult)
+			{
+				uiFileDataSize = uiDataSize;
+			}
+			else
+			{
+				//The file keeps the old bytes.  The cache has the new ones, which the next flush tries to write again.
+				uiFileDataSize = (pcDescriptor != NULL) ? pcDescriptor->GetFileDataSize() : 0;
+				if (pvNewCache != NULL)
+				{
+					mcDataCache.SetDirty(pvNewCache);
+				}
+			}
 		}
 		else if (meWriteThrough == IWT_No)
 		{
@@ -365,19 +376,22 @@ bool CIndexedFilesEvicting::SetData(OIndex oi, CIndexedDataDescriptor* pcDescrip
 	}
 	else
 	{
+		if (!WriteThroughData(pcDescriptor, pvData, uiDataSize, &cPosIndex))
+		{
+			//The record stays as it was, in its file and in the cache.
+			return false;
+		}
 		if (pcDescriptor != NULL)
 		{
 			mcDataCache.Invalidate(pcDescriptor->GetCache());
 		}
 		pvNewCache = NULL;
-
-		cPosIndex = WriteThroughData(pcDescriptor, pvData, uiDataSize);
 		uiFileDataSize = uiDataSize;
-		bResult = cPosIndex.HasFile();
+		bResult = true;
 	}
 
 	cResultDescriptor.Init(uiFileDataSize, &cPosIndex, uiDataSize, pvNewCache);
-	bResult |= mpcEvictionCallback->SetDescriptor(oi, &cResultDescriptor);
+	bResult &= mpcEvictionCallback->SetDescriptor(oi, &cResultDescriptor);
 	return bResult;
 }
 
@@ -441,42 +455,42 @@ void* CIndexedFilesEvicting::SetCacheData(OIndex oi, CIndexedDataDescriptor* pcD
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Writes the record to its slot, or to a new one if it has none or its size
+// changed.  pcPosIndex is where the record's bytes are after that: where
+// they were, if false is returned as the write failed.
 //
 //////////////////////////////////////////////////////////////////////////
-CFilePosIndex CIndexedFilesEvicting::WriteThroughData(CIndexedDataDescriptor* pcDescriptor, const void* pvData, lsize uiDataSize)
+bool CIndexedFilesEvicting::WriteThroughData(CIndexedDataDescriptor* pcDescriptor, const void* pvData, lsize uiDataSize, CFilePosIndex* pcPosIndex)
 {
 	CFileDataIndex			cDataIndex;
 	CFileDataIndex			cNewDataIndex;
-	CFilePosIndex			cPosIndex;
 
 	if ((pcDescriptor == NULL) || (!pcDescriptor->HasFile()))
 	{
 		//File not written.
-		cDataIndex = mcDataFiles.WriteNew(pvData, uiDataSize);
-		cPosIndex = cDataIndex.ToFilePosIndex(uiDataSize);
-		return cPosIndex;
+		cNewDataIndex = mcDataFiles.WriteNew(pvData, uiDataSize);
+		*pcPosIndex = cNewDataIndex.ToFilePosIndex(uiDataSize);
+		return cNewDataIndex.HasFile();
 	}
-	else
+
+	//File exists.
+	*pcPosIndex = *pcDescriptor->GetFilePosIndex();
+	cDataIndex = pcDescriptor->GetFileDataIndex();
+	if (uiDataSize == pcDescriptor->GetFileDataSize())
 	{
-		//File exists.
-		if (uiDataSize == pcDescriptor->GetFileDataSize())
-		{
-			//Descriptor size same as Set size.   File exists.
-			cDataIndex = pcDescriptor->GetFileDataIndex();
-			mcDataFiles.WriteExisting(&cDataIndex, pvData, uiDataSize);
-			cPosIndex = cDataIndex.ToFilePosIndex(uiDataSize);
-			return cPosIndex;
-		}
-		else
-		{
-			//Descriptor size different to Set size.  File exists.
-			cDataIndex = pcDescriptor->GetFileDataIndex();
-			cNewDataIndex = mcDataFiles.WriteNew(pvData, uiDataSize);
-			cPosIndex = cNewDataIndex.ToFilePosIndex(uiDataSize);
-			mcDataFiles.Delete(&cDataIndex);
-			return cPosIndex;
-		}
+		//Descriptor size same as Set size.
+		return mcDataFiles.WriteExisting(&cDataIndex, pvData, uiDataSize);
 	}
+
+	//Descriptor size different to Set size.  The old slot is emptied only once the new one is written.
+	cNewDataIndex = mcDataFiles.WriteNew(pvData, uiDataSize);
+	if (!cNewDataIndex.HasFile())
+	{
+		return false;
+	}
+	*pcPosIndex = cNewDataIndex.ToFilePosIndex(uiDataSize);
+	mcDataFiles.Delete(&cDataIndex);
+	return true;
 }
 
 
@@ -493,7 +507,9 @@ bool CIndexedFilesEvicting::CacheDataEvicted(void* pvData, SMemoryCacheDescripto
 	bResult = WriteEvictedData1b(psIndexedDescriptor, pvData, CC_YesDontInvalidate, false);
 	if (!bResult)
 	{
-		return false;
+		//The cache takes the block all the same: the record goes back to the bytes in its file.
+		mpcEvictionCallback->UpdateDescriptorCache(psIndexedDescriptor->oi, NULL, 0);
+		return gcLogger.Error2(__METHOD__, " Could not write evicted data with index [", IndexToString(psIndexedDescriptor->oi), "].  Its changes are lost.", NULL);
 	}
 
 	bResult = mpcEvictionCallback->DescriptorEvicted(psIndexedDescriptor->oi, pvData, psIndexedDescriptor->GetSize());
@@ -566,9 +582,7 @@ bool CIndexedFilesEvicting::EvictWriteData(CIndexedDataDescriptor* pcDescriptor,
 	psCached = mcDataCache.GetDescriptor(pvData);
 	if (psCached->iFlags & CACHE_DESCRIPTOR_FLAG_DIRTY)
 	{
-		bResult = WriteEvictedData2(pcDescriptor, psCached->oi, pvData, eClearCache, true);
-		psCached->iFlags &= ~CACHE_DESCRIPTOR_FLAG_DIRTY;
-		return bResult;
+		return WriteEvictedData2(pcDescriptor, psCached->oi, pvData, eClearCache, true);
 	}
 	else
 	{
@@ -604,9 +618,7 @@ bool CIndexedFilesEvicting::WriteEvictedData1b(SIndexedCacheDescriptor* psCached
 			return false;
 		}
 
-		bResult = WriteEvictedData2(&cDescriptor, psCached->oi, pvData, eClearCache, bNoEviction);
-		psCached->iFlags &= ~CACHE_DESCRIPTOR_FLAG_DIRTY;
-		return bResult;
+		return WriteEvictedData2(&cDescriptor, psCached->oi, pvData, eClearCache, bNoEviction);
 	}
 	else
 	{
@@ -635,6 +647,13 @@ bool CIndexedFilesEvicting::WriteEvictedData2(CIndexedDataDescriptor* pcDescript
 		return gcLogger.Error2(__METHOD__, " Cannot write evicted data with index [", IndexToString(oi), "] with [0] size.", NULL);
 	}
 
+	if (!WriteThroughData(pcDescriptor, pvData, uiDataSize, &cFilePosIndex))
+	{
+		//It stays in the cache, dirty, to be written again.
+		return false;
+	}
+	mcDataCache.GetDescriptor(pvData)->iFlags &= ~CACHE_DESCRIPTOR_FLAG_DIRTY;
+
 	if (eClearCache == CC_Yes)
 	{
 		mcDataCache.Invalidate(pcDescriptor->GetCache());
@@ -643,12 +662,6 @@ bool CIndexedFilesEvicting::WriteEvictedData2(CIndexedDataDescriptor* pcDescript
 	else if (eClearCache == CC_YesDontInvalidate)
 	{
 		pcDescriptor->ClearCache();
-	}
-
-	cFilePosIndex = WriteThroughData(pcDescriptor, pvData, uiDataSize);
-	if (!cFilePosIndex.HasFile())
-	{
-		return false;
 	}
 
 	cResultDescriptor.Init(uiDataSize, &cFilePosIndex, pcDescriptor->GetCacheDataSize(), pcDescriptor->GetCache());

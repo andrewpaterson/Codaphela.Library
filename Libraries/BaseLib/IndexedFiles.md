@@ -85,8 +85,8 @@ Writes the path of the data file for records of uiDataSize bytes numbered uiFile
 Returns the first file for records of uiDataSize bytes that isn't full ([`CIndexedFile::IsFull`]).  If there is none,
 it adds one, numbered by how many full files of that size there are, initialises it and writes the list file.
 
-- Returns: NULL if the new file couldn't be added, initialised or listed.  A file whose Init failed is left in the
-  list all the same.
+- Returns: NULL if the durable file controller isn't begun, when nothing could be written to the file, or if the new
+  file couldn't be added, initialised or listed.  A file whose Init failed is left in the list all the same.
 
 ### [`CIndexedFiles::GetFile`]
 

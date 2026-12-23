@@ -264,6 +264,13 @@ CIndexedFile* CIndexedFiles::GetOrCreateFile(lsize uiDataSize)
 	bool			bResult;
 	size			uiNumFiles;
 
+	if (!mpcDurableFileControl->IsBegun())
+	{
+		//A file made now would be in the list here but not in the one on disk: what is written to it later would be lost.
+		gcLogger.Error2(__METHOD__, " Cannot get a file to write to if the Durable Controller is not begun.", NULL);
+		return NULL;
+	}
+
 	iNumFilesWithSize = 0;
 	uiNumFiles = mcFiles.NumElements();
 	for (i = 0; i < uiNumFiles; i++)

@@ -18,8 +18,9 @@ A record of a new size gets a new slot at the end of the file for that size, and
 ([`CIndexedFiles`] says why the files only grow).  Everything that touches a file needs the durable file controller's
 bracket open.
 
-A trap in the writing: SetData returns true if any of its steps succeeded, and Flush and eviction mark a record clean
-even when writing it failed, so a failed write can go unreported.
+A record that can't be written keeps its old slot and bytes, and SetData, Flush or Evict returns false.  The new bytes
+stay in the cache, marked dirty, and the next Flush writes them again.  They are lost only if the cache needs their
+block before that (CacheDataEvicted, which logs an error).
 
 ### [`CIndexedFilesEvicting::mcDataCache`]
 
@@ -75,11 +76,15 @@ into pvData: whole ([`CIndexedFiles::Read`]) if pvData has room for it, else onl
 Writes uiDataSize bytes as the record oi, whose present descriptor is pcDescriptor (NULL for a new record), then
 gives the owner the new descriptor (SetDescriptor).  With a cache and a record that fits it, the bytes go into the
 cache (SetCacheData): with [`IWT_Yes`] they are written to the file too, with [`IWT_No`] the block is marked dirty and
-the descriptor keeps the old slot.  Otherwise any cached copy is dropped and the bytes go to the file
-(WriteThroughData).
+the descriptor keeps the old slot.  Otherwise the bytes go to the file (WriteThroughData) and any cached copy is
+dropped.
 
-- Returns: true if any step succeeded: the cache, the file or setting the descriptor.  So with [`IWT_No`], a cache
-  that can't give a block leaves the record's old bytes in place and still returns true.
+If the file can't be written, the descriptor keeps the old slot.  With a cache the new bytes stay in it, marked dirty,
+for Flush to write; without one the record is left as it was.
+
+- Returns: false if the file can't be written, the owner can't set the descriptor or, with [`IWT_No`], the cache can't
+  give a block, which leaves the record's old bytes in place.  With [`IWT_Yes`], a record that is written but that
+  the cache can't give a block returns true.
 
 ### [`CIndexedFilesEvicting::Flush`]
 
@@ -168,32 +173,31 @@ evict other records, calling CacheDataEvicted for each.
 Writes the record's bytes to a slot: a new slot at the end of a file if pcDescriptor has none, its slot if the size is
 unchanged, or a new slot (the old one emptied) if the size changed.
 
-- Returns: the slot written, as a place in bytes ([`CFilePosIndex`]); one with no file if a new slot couldn't be
-  written.  Overwriting a slot in place returns that slot even if the write failed.
+- `pcPosIndex`: set to where the record's bytes are, as a place in bytes ([`CFilePosIndex`]): the slot written or, if
+  the write failed, the slot it had, which is one with no file for a record that had none.
+- Returns: false if the write failed.  The old slot is emptied only once a new one is written.
 
 ### [`CIndexedFilesEvicting::WriteEvictedData1b`]
 
 Writes a cached record to its file if its block is dirty: it gets the record's descriptor from the owner (by the
-[`OIndex`] in the block's header), writes it (WriteEvictedData2) and marks the block clean, even if the write failed.
-A clean record is only told to stop pointing at the cache, if eClearCache asks for that.  Flush and CacheDataEvicted
-call it.
+[`OIndex`] in the block's header) and writes it (WriteEvictedData2).  A clean record is only told to stop pointing at
+the cache, if eClearCache asks for that.  Flush and CacheDataEvicted call it.
 
 - `bNoEviction`: true to keep the owner's descriptor tree from evicting while it is asked; Flush passes true.
 
 ### [`CIndexedFilesEvicting::EvictWriteData`]
 
-Does what WriteEvictedData1b does, for the record pcDescriptor describes: writes it if dirty and marks its block clean
-(even if the write failed); a clean one, with [`CC_Yes`], is told to stop pointing at the cache and its block given
-back.  Evict calls it.
+Does what WriteEvictedData1b does, for the record pcDescriptor describes: writes it if dirty; a clean one, with
+[`CC_Yes`], is told to stop pointing at the cache and its block given back.  Evict calls it.
 
 ### [`CIndexedFilesEvicting::WriteEvictedData2`]
 
-Writes the cached bytes pvData to the record's file and gives the owner its new descriptor (SetDescriptor).  Before
-writing, with [`CC_Yes`] it gives the block back and clears the descriptor's cache; with [`CC_YesDontInvalidate`] it
-only clears the descriptor's cache, the caller giving the block back.  It reads pvData after the block is given back,
-which holds because nothing takes a block in between.
+Writes the cached bytes pvData to the record's file, marks the block clean and gives the owner its new descriptor
+(SetDescriptor).  Once they are written, with [`CC_Yes`] it gives the block back and clears the descriptor's cache;
+with [`CC_YesDontInvalidate`] it only clears the descriptor's cache, the caller giving the block back.
 
-- Returns: false if the descriptor says the cached record is 0 bytes, the write fails, or the owner fails.
+- Returns: false if the descriptor says the cached record is 0 bytes, the write fails, or the owner fails.  If the
+  write fails the record stays in the cache, dirty.
 
 ### [`CIndexedFilesEvicting::CompareDiskToMemory`]
 

@@ -1,5 +1,6 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/Logger.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/IndexTreeHelper.h"
 #include "BaseLib/IndexedMap.h"
@@ -126,6 +127,138 @@ void TestIndexedFilesEvictingFlush(EIndexWriteThrough eWriteThrough, bool bClear
 
 	cController.Kill();
 	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A record that can't be written (the controller's bracket isn't open)
+// isn't lost: Set or Flush fails, its old bytes stay in its file and the
+// new ones in the cache, to be written by the next Flush.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedFilesEvictingWriteFails(EIndexWriteThrough eWriteThrough, char* szNew)
+{
+	CDurableFileController		cController;
+	CIndexTreeHelper			cHelper;
+	CIndexedMap					cDescriptors;
+	char						szOld[] = "Their old bytes are kept";
+	char						sz[200];
+	OIndex						oi;
+	CIndexedDataDescriptor		cDescriptor;
+	lsize						uiSize;
+	lsize						uiOldSize;
+	SLogConfig					sLogConfig;
+
+	oi = 45;
+	uiOldSize = strlen(szOld) + 1;
+	cHelper.Init("Output" _FS_ "TestEvictingFails", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, eWriteThrough);
+	AssertTrue(cController.Begin());
+	AssertTrue(cDescriptors.Add(oi, szOld, uiOldSize));
+	AssertTrue(cDescriptors.Flush(false));
+	AssertTrue(cController.End());
+
+	sLogConfig = gcLogger.SetSilent();
+	if (eWriteThrough == IWT_Yes)
+	{
+		AssertFalse(cDescriptors.Set(oi, szNew, strlen(szNew) + 1));
+	}
+	else
+	{
+		AssertTrue(cDescriptors.Set(oi, szNew, strlen(szNew) + 1));
+	}
+	AssertFalse(cDescriptors.Flush(true));
+	gcLogger.SetConfig(&sLogConfig);
+
+	AssertFalse(cDescriptors.CanKill());
+	AssertTrue(cDescriptors.TestGetDescriptor(oi, &cDescriptor));
+	AssertTrue(cDescriptor.IsCached());
+	AssertTrue(cDescriptor.HasFile());
+	AssertLSize(uiOldSize, cDescriptor.GetFileDataSize());
+	AssertTrue(cDescriptors.Get(oi, &uiSize, sz, 200));
+	AssertString(szNew, sz);
+
+	AssertTrue(cController.Begin());
+	AssertTrue(cDescriptors.Flush(true));
+	AssertTrue(cController.End());
+	AssertTrue(cDescriptors.CanKill());
+	cDescriptors.Kill();
+
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, eWriteThrough);
+	AssertTrue(cController.Begin());
+	AssertTrue(cDescriptors.Get(oi, &uiSize, sz, 200));
+	AssertLSize(strlen(szNew) + 1, uiSize);
+	AssertString(szNew, sz);
+	AssertTrue(cController.End());
+	cDescriptors.Kill();
+
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With no cache, a record that can't be written keeps its old bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedFilesEvictingWriteFailsUncached(char* szNew)
+{
+	CDurableFileController		cController;
+	CIndexTreeHelper			cHelper;
+	CIndexedMap					cDescriptors;
+	char						szOld[] = "Their old bytes are kept";
+	char						sz[200];
+	OIndex						oi;
+	lsize						uiSize;
+	SLogConfig					sLogConfig;
+
+	oi = 45;
+	cHelper.Init("Output" _FS_ "TestEvictingFails", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 0, IWT_Yes);
+	AssertTrue(cController.Begin());
+	AssertTrue(cDescriptors.Add(oi, szOld, strlen(szOld) + 1));
+	AssertTrue(cController.End());
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cDescriptors.Set(oi, szNew, strlen(szNew) + 1));
+	gcLogger.SetConfig(&sLogConfig);
+
+	AssertTrue(cController.Begin());
+	AssertTrue(cDescriptors.Get(oi, &uiSize, sz, 200));
+	AssertLSize(strlen(szOld) + 1, uiSize);
+	AssertString(szOld, sz);
+	AssertTrue(cDescriptors.Flush(true));
+	AssertTrue(cController.End());
+	cDescriptors.Kill();
+
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedFilesEvictingWriteFails(void)
+{
+	char	szAsMany[] = "These bytes are as many.";
+	char	szMore[] = "There are more of these bytes than of those.";
+
+	TestIndexedFilesEvictingWriteFails(IWT_Yes, szAsMany);
+	TestIndexedFilesEvictingWriteFails(IWT_No, szAsMany);
+	TestIndexedFilesEvictingWriteFails(IWT_Yes, szMore);
+	TestIndexedFilesEvictingWriteFails(IWT_No, szMore);
+	TestIndexedFilesEvictingWriteFailsUncached(szAsMany);
+	TestIndexedFilesEvictingWriteFailsUncached(szMore);
 }
 
 
@@ -883,6 +1016,7 @@ void TestIndexedFilesEvicting(void)
 	TestIndexedFilesEvictingFlush(IWT_Yes, true);
 	TestIndexedFilesEvictingFlush(IWT_No, false);
 	TestIndexedFilesEvictingFlush(IWT_Yes, false);
+	TestIndexedFilesEvictingWriteFails();
 	TestIndexedFilesEvictingEviction(IWT_No);
 	TestIndexedFilesEvictingEviction(IWT_Yes);
 
