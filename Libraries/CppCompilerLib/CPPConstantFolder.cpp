@@ -160,7 +160,7 @@ bool CCPPConstantFolder::FloatConstant(CCPPSyntax* pcExpression, double* pfValue
 // constant or, by its kind, may be one only running it gives
 // (CPPFO_Run): a name, a member or an element (of a constant object), *
 // of a pointer, a comparison or a difference (of what aren't integers), a
-// cast but dynamic_cast, and an object made.
+// cast but dynamic_cast, an object made, and an operator function's call.
 //
 //////////////////////////////////////////////////////////////////////////
 ECPPFold CCPPConstantFolder::Fold(CCPPSyntax* pcExpression, SCPPConstant* psValue)
@@ -256,6 +256,11 @@ bool CCPPConstantFolder::FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValu
 	case CPPS_UnaryExpression:
 		pcUnary = (CCPPSyntaxUnaryExpression*)pcExpression;
 		*pbRunnable = pcUnary->meOperator == CT_Multiply;
+		if (CallsOperator(pcUnary))
+		{
+			*pbRunnable = true;
+			return false;
+		}
 		if (!Evaluate(pcUnary->mpcOperand, &sLeft))
 		{
 			return false;
@@ -274,6 +279,11 @@ bool CCPPConstantFolder::FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValu
 	case CPPS_BinaryExpression:
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
 		*pbRunnable = IsCPPComparison(pcBinary->meOperator) || (pcBinary->meOperator == CT_Subtract);
+		if (CallsOperator(pcBinary))
+		{
+			*pbRunnable = true;
+			return false;
+		}
 		if (!Evaluate(pcBinary->mpcLeft, &sLeft))
 		{
 			return false;
@@ -859,7 +869,7 @@ bool CCPPConstantFolder::RunConstant(CCPPSyntax* pcExpression, SCPPConstant* psV
 	{
 		return mpcConstants->Value(pcExpression, psType, psValue);
 	}
-	if (!NamesConstexpr(pcExpression))
+	if (!NamesConstexpr(pcExpression) && !CallsOperator(pcExpression))
 	{
 		return false;
 	}
@@ -876,6 +886,30 @@ bool CCPPConstantFolder::RunConstant(CCPPSyntax* pcExpression, SCPPConstant* psV
 		return false;
 	}
 	return mpcConstants->Value(pcExpression, psType, psValue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a unary or binary operator is an operator function's call, of an
+// object or an enum's value: its value is what running that gives, if it is
+// constexpr, and not the built-in operator's on what the operands convert
+// to.  [over.match.oper] 3, [expr.const] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstantFolder::CallsOperator(CCPPSyntax* pcExpression)
+{
+	bool	bCalls;
+
+	if (!mpcContext->EnterWorking(CPPWK_OperatorConstant, pcExpression))
+	{
+		return false;
+	}
+	mpcDiagnostics->BeginSilent();
+	bCalls = mpcBinder->HasOperatorFunction(pcExpression);
+	mpcDiagnostics->EndSilent();
+	mpcContext->LeaveWorking();
+	return bCalls;
 }
 
 

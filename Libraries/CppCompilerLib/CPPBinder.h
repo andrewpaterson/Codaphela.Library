@@ -305,6 +305,7 @@ public:
 	bool					HasOperatorFunction(CCPPSyntax* pcExpression);
 	bool					IsMemberPointerAccess(CCPPSyntax* pcExpression);
 	bool					IsOperatorOperand(CCPPSyntax* pcExpression, ECppTokens eOperator);
+	bool					IsInOwnEnum(CCPPSyntax* pcExpression, CCPPSymbol* pcEnum);
 	bool					IsNamed(int64 lliName, const char* szName);
 	bool					IsStdName(int64 lliName, CCPPScope* pcScope, const char* szName);
 

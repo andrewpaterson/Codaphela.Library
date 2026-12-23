@@ -100,6 +100,7 @@ public:
 	bool					FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValue, bool* pbRunnable);
 	SCPP65Type*				ObjectConstantType(CCPPSyntax* pcExpression);
 	bool					NamesConstexpr(CCPPSyntax* pcNode);
+	bool					CallsOperator(CCPPSyntax* pcExpression);
 	SCPP65Type*				ConstantTypeOf(CCPPSyntax* pcExpression);
 	bool					ConstexprCall(CCPPSyntaxCallExpression* pcCall, SCPPConstant* psValue);
 	bool					ConstexprResult(CCPPFunction* pcFunction, CCPPSyntax* pcExpression, SCPPConstant* psValue);

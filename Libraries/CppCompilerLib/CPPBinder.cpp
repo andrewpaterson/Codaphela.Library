@@ -3633,7 +3633,29 @@ bool CCPPBinder::IsOperatorOperand(CCPPSyntax* pcExpression, ECppTokens eOperato
 	{
 		return true;
 	}
-	return psType->pcEnum && HasFreeOperator(mpcUnit->GetOperatorName(eOperator, false));
+	return psType->pcEnum && HasFreeOperator(mpcUnit->GetOperatorName(eOperator, false)) && !IsInOwnEnum(pcExpression, psType->pcEnum);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an expression is in the list of the enum pcEnum (enum E { A, B,
+// C = A | B }), where an enumerator is a number: it has the enum's type
+// after the closing brace.  [dcl.enum] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsInOwnEnum(CCPPSyntax* pcExpression, CCPPSymbol* pcEnum)
+{
+	CCPPSyntax*	pcParent;
+
+	for (pcParent = pcExpression; pcParent; pcParent = pcParent->mpcParent)
+	{
+		if (pcParent->GetKind() == CPPS_EnumSpecifier)
+		{
+			return ((CCPPSyntaxEnumSpecifier*)pcParent)->mpcSymbol == pcEnum;
+		}
+	}
+	return false;
 }
 
 

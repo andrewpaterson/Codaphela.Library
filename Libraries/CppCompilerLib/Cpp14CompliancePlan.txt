@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B61, B75, B84, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B62-B74, B76-B83 and B85-B87 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B85-B87, B62-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B61, B75, B84, B85, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B62-B74, B76-B83 and B86-B88 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B88, B86, B87, B62-B74, B76-B83, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1864,12 +1864,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       for a unary or a binary operator, for the checker and the generator.  Found with it and fixed: ++ and -- of an
       enum's value never called its operator function; x op= y called no operator function of an enum; and an
       operator->* was taken for the built-in one where its result was assigned, called or returned by reference.
-  85. Not built (added 2026-12-23, the user's standing rule; found building B75, and older than it): valid code
+  85. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B75, and older than it): valid code
       refused.  A constexpr operator function's result is no constant: int a[(s + 4)] with a constexpr S s and a
-      constexpr operator+ ([expr.const] p2).  A call written as s.operator+(4) is one.
+      constexpr operator+ ([expr.const] p2).
         a. Cases: a member and a function, unary and binary, in an array's bound, a constexpr variable, a case, a
            template's argument and a static_assert; one that isn't constexpr Refused.
         b. g++ probed first; checks as B61's c, but the IDE's checker once, after the last item.
+      Built: the folder asks whether an operator is an operator function's call (CCPPConstantFolder::CallsOperator)
+      before it folds the operands, and leaves such a call to the interpreter.  Found with it and fixed: an enumerator
+      had its enum's type in the enum's own list, so C = A | B there called an operator| of the enum
+      (CCPPBinder::IsInOwnEnum).
   86. Not built (added 2026-12-23, the user's standing rule; found building B84, and older than it): invalid code
       taken.  An xvalue of a number is assigned: F() = 4 of an int&& F(), and static_cast<int&&>(g) = 4
       ([expr.ass] p1, [basic.lval] p1).
@@ -1881,6 +1885,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       int (&F())[3] are refused ([conv.array] p1).
         a. Cases: a function's, a member's, an operator function's and a cast's; subscripted, dereferenced, passed to
            a pointer and to a reference to an array, sizeof, two dimensions, and by an xvalue.
+        b. g++ probed first; checks as B61's c, but the IDE's checker once, after the last item.
+  88. Not built (added 2026-12-23, the user's standing rule; found building B85, and older than it): wrong code.  What
+      is generated after the declarations that follow it finds them: a member function's body, a constructor's list, a
+      field's initialiser and a default argument call a function or an operator declared after the class or the
+      function, if it takes the arguments better ([basic.lookup.unqual] p1, p8, [basic.lookup.argdep] p3).
+        a. Cases: each of the four, by a named function, one its arguments' namespace finds and an operator; a friend
+           defined further on in the class, which is found; a template's instance, which finds those declared before
+           it is instantiated by its arguments' namespaces; a function declared before and defined after.
         b. g++ probed first; checks as B61's c, but the IDE's checker once, after the last item.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and

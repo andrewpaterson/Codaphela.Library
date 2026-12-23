@@ -100,7 +100,12 @@ isn't a constant` (tried on both processors).
 ### Calls
 
 <!-- tests ConstantUndefinedFunctionRefused ConstantDefinedBeforeUse ConstexprCallsOrdinary
-ConstantLiteralOperator ConstantLiteralOperatorNotConstexprRefused ConstantLambdaRefused -->
+ConstantLiteralOperator ConstantLiteralOperatorNotConstexprRefused ConstantLambdaRefused
+ConstantOperatorMember ConstantOperatorLogicalAndAddress ConstantOperatorNotBuiltin
+ConstantOperatorNotBuiltinComparison ConstantOperatorEnum ConstantOperatorPlaces
+ConstantOperatorObjects ConstantOperatorLiterals ConstantOperatorTemplates ConstantOperatorFloat
+ConstantOperatorBuiltinConversion ConstantOperatorNotConstexpr ConstantOperatorNotConstexprRefused
+ConstantOperatorEnumNotConstexprRefused ConstantOperatorDivideRefused -->
 
 The only calls allowed in a constant expression are of a `constexpr` function or of a `constexpr`
 constructor of a literal class ([expr.const] p2.2).  A `constexpr` function that calls one that
@@ -109,6 +114,24 @@ worked out [_f__Fi], in g(int)` `#!case ConstexprCallsOrdinary`.  The same holds
 operator: `3_twice` is a constant when `operator"" _twice` is `constexpr`, in an array's bound, an
 enumerator, a template argument and a `case` `#!case ConstantLiteralOperator`, and isn't when it
 isn't `#!case ConstantLiteralOperatorNotConstexprRefused` ([lex.ext] p2).
+
+An operator on an object or an enum's value that an operator function takes is a call of it, and a
+constant when the function is `constexpr`: `int a[(s + 4)];` `#!case ConstantOperatorMember`, `&&`
+and `&` among them `#!case ConstantOperatorLogicalAndAddress`.
+
+- Its value is what the function gives, though the class converts to a number too
+  `#!case ConstantOperatorNotBuiltin` `#!case ConstantOperatorNotBuiltinComparison`; and `A + B` of
+  an enum is its `operator+` `#!case ConstantOperatorEnum`, in an enumerator, a `case` and a
+  template argument as well `#!case ConstantOperatorPlaces`.
+- It may return an object `#!case ConstantOperatorObjects` or a `double`
+  `#!case ConstantOperatorFloat`, take literals `#!case ConstantOperatorLiterals`, and be a
+  template's `#!case ConstantOperatorTemplates`.
+- One that isn't `constexpr` gives no constant, whatever the operands convert to
+  `#!case ConstantOperatorNotConstexprRefused` `#!case ConstantOperatorEnumNotConstexprRefused`, but
+  is called where the program runs `#!case ConstantOperatorNotConstexpr`; nor does one that divides
+  by 0 `#!case ConstantOperatorDivideRefused`.
+- With no operator function, the built-in operator works on what a `constexpr` conversion function
+  gives `#!case ConstantOperatorBuiltinConversion`.
 
 The `constexpr` function called must be defined before the constant is worked out
 ([expr.const] p2.3).  A `constexpr` variable is worked out where it is defined, so one that calls a
@@ -419,6 +442,8 @@ operators on integers and floating point values.  An integer is kept as its type
 its width and sign or zero extended, so unsigned and narrow arithmetic wraps as the processor's
 does; a signed operation that overflows, a division by 0 and a shift out of range are no value.
 Most array bounds, enumerators and `case` labels are worked out here, without running anything.
+An operator function's call isn't folded: the interpreter runs it
+([`CCPPConstantFolder::CallsOperator`]).
 
 ### Interpreter
 

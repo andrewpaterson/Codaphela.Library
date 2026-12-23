@@ -568,7 +568,8 @@ definition ([dcl.enum] p1).  It is *unscoped*, `enum E { ... }`, or *scoped*,
 
 ### Enumerators
 
-<!-- tests DclEnumValuesIncrease DclEnumValueNotFitRefused TestCPP65IREnumeratorChain -->
+<!-- tests DclEnumValuesIncrease DclEnumValueNotFitRefused TestCPP65IREnumeratorChain
+DclEnumeratorsInOwnList DclEnumeratorsBeforeOperator -->
 
 An enumerator given a value with `=` has that value, which is a constant expression; the first
 enumerator without one is 0, and any other without one is one more than the enumerator before it
@@ -584,6 +585,11 @@ An enumerator of an enumeration with a fixed underlying type must fit that type:
 enumerator that isn't an integer constant, `A = 1.5`, is refused.  An enumerator given no value
 after one at the type's top isn't checked: `enum E : unsigned char { X = 255, Y };` is accepted
 with `Y` 0, which C++14 refuses.
+
+An enumerator has the enum's type only after the closing brace ([dcl.enum] p5).  In the enum's own
+list it is a number, so `C = A | B` there is the built-in `|`, though an `operator|` of the enum is
+declared before it `#!case DclEnumeratorsInOwnList` or after it
+`#!case DclEnumeratorsBeforeOperator`.
 
 ### Underlying type
 

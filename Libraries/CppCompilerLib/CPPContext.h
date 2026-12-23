@@ -51,6 +51,7 @@ enum ECPPContextEntry
 //there yet, where it would otherwise be asked for without end.
 enum ECPPWorking
 {
+	CPPWK_OperatorConstant,	//A constant's operator, to see whether an operator function is called (CCPPConstantFolder::CallsOperator).
 	CPPWK_ObjectConstant,	//An expression's type, to see whether it is an object that converts to a constant (CCPPConstantFolder::ObjectConstantType).
 	CPPWK_ConstantType,		//An expression's type, for folding its constant (CCPPConstantFolder::ConstantTypeOf).
 	CPPWK_RunType,			//An expression's type, for running its constant (CCPPConstantFolder::RunConstant).
