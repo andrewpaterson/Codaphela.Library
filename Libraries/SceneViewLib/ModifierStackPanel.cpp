@@ -998,8 +998,8 @@ void CModifierStackPanel::ChoiceChanged(CComboBox* pcChoice)
 //////////////////////////////////////////////////////////////////////////
 //
 // A row for each modifier, top first, its on/off box then its name, then
-// the base row; the selected one's row selected.  The list's own selecting
-// isn't heard.
+// the base row; the selected one's row selected.  No rows with no
+// editors.  The list's own selecting isn't heard.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::FillList(void)
@@ -1030,6 +1030,12 @@ void CModifierStackPanel::FillList(void)
 	{
 		ShowEnabled(i);
 	}
+	if (mapEditors.NumElements() == 0)
+	{
+		mpList->GetSelectionEvent()->Add(this, &CModifierStackPanel::ListSelected);
+		mpList->InvalidateLayout();
+		return;  //The pane stays the size it was.
+	}
 	iRow = mpList->AddRow();
 	pLabel = OLMalloc<CLabel>(Lifetime(), mpWindow, mpsLook->pcTheme->GetFont(), mszBase.Text());
 	pLabel->SetAlignment(CSH_Left, CSV_Center);
@@ -1046,8 +1052,8 @@ void CModifierStackPanel::FillList(void)
 //
 // The list's pane shows its rows and MODIFIER_STACK_PANEL_SPARE_ROWS more,
 // but no more than MODIFIER_STACK_PANEL_MAX_ROWS: a longer stack scrolls.
-// A row is the list's height over its rows, which are never none: the
-// base row is always there.
+// A row is the list's height over its rows, which are never none when
+// this is called: the base row is always there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::SizeListPane(void)
@@ -1104,7 +1110,8 @@ void CModifierStackPanel::ShowEnabled(int32 iModifier)
 //////////////////////////////////////////////////////////////////////////
 //
 // The selected modifier's parameters, or the base row's: its fixed
-// modifiers' parameters, or the meshes' counts with none fixed.
+// modifiers' parameters, or the meshes' counts with none fixed.  Nothing
+// with no editors.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierStackPanel::FillRollout(void)
@@ -1117,6 +1124,11 @@ void CModifierStackPanel::FillRollout(void)
 	maFields.RemoveAll();
 	mapFieldModifiers.RemoveAll();
 	maiFieldParameters.RemoveAll();
+	if (mapEditors.NumElements() == 0)
+	{
+		mpRollout->InvalidateLayout();
+		return;
+	}
 
 	pModifier = GetModifier(miSelected);
 	if (pModifier.IsNull() && (miFixedBelow > 0))

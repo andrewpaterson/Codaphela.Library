@@ -56,7 +56,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //It acts on every editor it's given (SetEditors), each modifier one object in all of their stacks (an instanced modifier),
 //so a change is the same change to each; what it adds it puts above the selected modifier in each stack, so editors that
-//had none keep its order.  A program that changes the stacks itself (an undo of a change made here) says so
+//had none keep its order.  Given none it's empty: no rows and no rollout.  A program that changes the stacks itself (an undo of a change made here) says so
 //(StacksChanged): the rows are made again from them, the same row selected if there are as many and the top one if
 //not, and "Show end result" applied as it is; it isn't a change of the panel's, so there's no changed event.
 //
