@@ -1,4 +1,5 @@
-Status: finished 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B117, C1-C3, D1 (freestanding headers) and E done; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B117, C1-C3, D1 (freestanding headers) and E done; B118 planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B118, when I say so
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2231,6 +2232,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. The class that has the overload is the pointer's, an exact match, or a base of it, a conversion.
         b. As B66's c.
       Built: CCPPOverloads::OverloadRank, HasOverloadOfType before.
+  118. Planned (added 2026-12-23, the user's standing rule; it stopped the HCP65's kernal building, BaseLib's
+      XMLFile.cpp): valid code refused.  A member defined outside its class can't name a private or protected type of
+      the class in its parameters, its return type or a static member's type, nor can a friend: "The member is private"
+      ([class.access] 6).  The conformance case is there, not passing: AccessPrivateTypeInMemberDefinitions (Access
+      Control, Not implemented).
+        a. The access of the names in a declarator is asked once what it declares is known, as a member of its class or
+           a friend of it.
+        b. As B66's c, and the case is taken off the not passing lists.
+        c. CXMLFile::SReading (BaseLib) is private again: it is public only for this.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the
