@@ -438,9 +438,10 @@ void TestYAMLParserReadsJSON(void)
 		"{\"widget\": {\"on\": true, \"off\": false, \"parent\": null, \"word\": \"true\", \"list\": [true, false, null]}}\n",
 		"{\n\"glossary\": {\n\t\"title\": \"example glossary\",\n\t\t\"GlossDiv\" : {\n\t\t\t\"title\": \"S\",\n\t\t\t\"GlossList\": [\"GML\", \"XML\", {\"para\": \"A \\\"meta\\\" language\"}]\n\t\t}\n\t}\n}\n",
 		"{\"painting\": [{\"img@src\": \"madonna.jpg\", \"size\": 12.5}, {\"caption\": [\"This is\", {\"date\": \"1511\"}, \"-\", {\"date\": 1512}]}]}",
+		"5\n", " \"text\"", "true", "null", "\n-1.5\n", "\"\"",
 	};
 
-	for (i = 0; i < 3; i++)
+	for (i = 0; i < sizeof(aszDocuments) / sizeof(aszDocuments[0]); i++)
 	{
 		cJSONMarkup.Init();
 		cJSONParser.Init(aszDocuments[i], "", &cJSONMarkup, &gcLogger);

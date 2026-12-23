@@ -123,7 +123,8 @@ JSON and YAML have the same data, so they make the same tree:
 - A mapping is a tag: its scalar values are attributes named by their keys, its mappings and sequences child tags
   named by their keys.
 - A sequence is a tag whose scalars are unnamed attributes and whose mappings and sequences are unnamed child tags.
-- The root is a tag named "" (and an empty YAML document has no root).
+- The root is a tag named "" (and an empty YAML document has no root).  A document that is one scalar is an unnamed
+  attribute of that tag.
 
 [`CMarkup::Print`] shows a tag with no name and only attributes as `[...]`.
 
@@ -177,8 +178,6 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
   and `0` are read rightly.  A text that is none of the four returns [`TRIERROR`], not [`TRIFALSE`].
 - A caller that gives [`CTextParser::GetIdentifier`] or [`CTextParser::GetString`] an array of a fixed size has it
   written past by a longer identifier or string.
-- **A JSON document whose root is a string, a number or a literal crashes**: there is no tag to add the value to.
-  JSON allows such a document.
 - **[`CTextParser::GetFloatLiteral`] takes a hexadecimal float's exponent as a power of 16**: it gives `0x1.8p1` as
   24, where it is 3.  It names an `L` suffix as [`FLOAT_SUFFIX_D`].  The Java tokeniser reads its floats with it.
 - [`CTextParser::GetInteger`] with both separators allowed looks only for the apostrophe, so `1_000` reads as 1.

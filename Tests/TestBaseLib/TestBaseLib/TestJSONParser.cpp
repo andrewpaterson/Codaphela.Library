@@ -416,6 +416,42 @@ void TestJSONParserByteOrderMark(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A document may be one plain value: it is in an unnamed root tag (there was
+// no tag to put it in).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestJSONParserPlainRoot(void)
+{
+	CMarkup		cMarkup;
+	CJSONParser	cJSONParser;
+	CMarkupTag*	pcRoot;
+
+	cMarkup.Init();
+	cJSONParser.Init(" \"text\" ", "", &cMarkup, &gcLogger);
+	AssertTritrue(cJSONParser.Parse());
+	cJSONParser.Kill();
+	pcRoot = cMarkup.mpcDoc->GetRootTag();
+	AssertNotNull(pcRoot);
+	AssertTrue(pcRoot->Is(""));
+	AssertSize(1, pcRoot->GetNumAttributes());
+	cMarkup.Kill();
+
+	cMarkup.Init();
+	cJSONParser.Init("", "", &cMarkup, &gcLogger);
+	AssertTristate(TRIERROR, cJSONParser.Parse());
+	cJSONParser.Kill();
+	cMarkup.Kill();
+
+	cMarkup.Init();
+	cJSONParser.Init("nought", "", &cMarkup, &gcLogger);
+	AssertTristate(TRIERROR, cJSONParser.Parse());
+	cJSONParser.Kill();
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestJSONParser(void)
@@ -430,6 +466,7 @@ void TestJSONParser(void)
 	TestJSONParserNullAttribute();
 	TestJSONParser65816SampleTest();
 	TestJSONParserByteOrderMark();
+	TestJSONParserPlainRoot();
 
 	DataMemoryKill();
 	TestStatistics();

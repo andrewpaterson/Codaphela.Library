@@ -93,6 +93,7 @@ ETristate CJSONParser::Parse(void)
 {
 	ETristate			tResult;
 	SBaseParserString	sString;
+	bool				bPlain;
 
 	if (mbRefused)
 	{
@@ -105,6 +106,15 @@ ETristate CJSONParser::Parse(void)
 		return TRIERROR;
 	}
 
+	//A document that is one plain value needs a tag to hold it, as an object or an array is.
+	mcParser.SkipWhitespace();
+	bPlain = !mcParser.IsOutside() && (mcParser.Current() != '{') && (mcParser.Current() != '[');
+	if (bPlain)
+	{
+		tResult = BeginTag(mpcDoc, "", mcParser.Line(), mcParser.Column());
+		ReturnOnError(tResult);
+	}
+
 	sString.Init(mcParser.Column(), mcParser.Line());
 	tResult = ParseElement(&sString);
 	sString.Kill();
@@ -112,6 +122,10 @@ ETristate CJSONParser::Parse(void)
 	if (tResult != TRITRUE)
 	{
 		return TRIERROR;
+	}
+	if (bPlain)
+	{
+		EndTag();
 	}
 	return TRITRUE;
 }

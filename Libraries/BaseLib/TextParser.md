@@ -8,7 +8,7 @@ tokeniser, the model and font readers of SupportLib, the Gerber and KiCad reader
 How it is driven:
 
 - Init with the text.  The text must not hold a carriage return: Init logs an error and returns false for one, and the
-  parser must not then be read from (see Init).  A file reader passes its line ends first
+  parser then has no text to read (see Init).  A file reader passes its line ends first
   ([`CChars::PassifyNewlines`], [`CTextFile::PassifyNewlines`]).
 - Call the Get functions in the order the grammar allows.  Each returns an [`ETristate`]: [`TRITRUE`] when what it
   looked for was there, with the position after it; [`TRIFALSE`] when it wasn't, with the position where it was (but

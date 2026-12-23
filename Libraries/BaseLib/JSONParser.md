@@ -12,7 +12,8 @@ The tree it makes, which [`CYAMLParser`] makes too:
 - An array is a tag as well.  Its strings, numbers and literals are unnamed attributes in order, and its objects and
   arrays unnamed child tags in order.  The order between an array's plain values and its nested ones is lost: they are
   kept in two lists.
-- The root object or array is a tag named "".
+- The root object or array is a tag named "".  A document that is one string, number or literal is an unnamed attribute
+  of such a tag.
 - A string is a string attribute, a number a [`CNumber`] attribute (so no digits are lost), `true` and `false` boolean
   attributes and `null` a null attribute ([`CMarkupTag::GetAttribute(size, uint*, char**)`] gives each with its type).
 - Each tag has the line and column it was read from: for a member, those of its key's opening quote.
@@ -29,8 +30,6 @@ It reads less, and more, than JSON:
 
 Faults, tested:
 
-- This is a bug: a document whose root is a string, a number or a literal, which JSON allows, crashes.  There is no
-  tag to add the value to, and [`CBaseParser::AddNumberAttribute`] and the others use the NULL current tag.
 - A parse leaves saved positions on the text parser's stack, one for every number read and one for a trailing comma
   ([`CBaseParser::GetString`], which is asked for a string before a number is tried).  They are freed by Kill.
 

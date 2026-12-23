@@ -44,8 +44,7 @@ gives a logger of its own.
 
 The tag being filled: the one whose start has been read and whose end hasn't.  Init sets it to NULL, which is what it
 is before the root tag is made and after the root tag ends.  BeginTag and EndTag move it.  The Add functions add to it
-and don't test it, so a value read outside any tag is a NULL pointer used ([`CJSONParser::Parse`] of a document that
-is one number does this).
+and don't test it, so a value needs a tag to be read into: a document that is one value is put in a tag named "".
 
 ### [`CBaseParser::muiDepth`]
 
