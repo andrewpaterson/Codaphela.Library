@@ -158,6 +158,7 @@ void CCircularMemoryList::RemapDifferentMemory(void* pvNewCache, lsize uiCacheSi
 		//Both ends before either's descriptor is asked for: a list with no tail is empty, and has none.
 		mpsDetail->mpsHead = CIRCULAR_MEMORY_LIST_ONE;
 		mpsDetail->mpsTail = MapFromCacheBasedToZeroBased(psNewPrev);
+		//noinspection RepeatedExpression: the ring's two ends joined, a call each; a function would say no more.
 		GetFirstDescriptor()->SetPrev(mpsDetail->mpsTail);
 		GetLastDescriptor()->SetNext(mpsDetail->mpsHead);
 	}
