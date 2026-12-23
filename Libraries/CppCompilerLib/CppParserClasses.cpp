@@ -492,6 +492,38 @@ bool CCPPParser::ParseClassBody(CCPPSyntaxClassSpecifier* pcClass)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The declaration of a data member whose initialiser can't be read is kept
+// as its tokens in its class, as any other that can't be parsed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPParser::SkipMember(CCPPSyntaxInitDeclarator* pcInit)
+{
+	CCPPSyntaxClassSpecifier*		pcClass;
+	CCPPSyntaxSkippedDeclaration*	pcSkipped;
+	CCPPSyntax*						pcMember;
+	size							i;
+
+	pcMember = pcInit->mpcParent;
+	if (!pcMember->mpcParent || (pcMember->mpcParent->GetKind() != CPPS_ClassSpecifier))
+	{
+		return;
+	}
+	pcClass = (CCPPSyntaxClassSpecifier*)pcMember->mpcParent;
+	for (i = 0; i < pcClass->macpMembers.NumElements(); i++)
+	{
+		if (pcClass->macpMembers.GetPtr(i) == pcMember)
+		{
+			pcSkipped = mpcMemory->Create<CCPPSyntaxSkippedDeclaration>(pcClass);
+			pcSkipped->SetTokens(pcMember->miFirstToken, pcMember->miLastToken);
+			pcClass->macpMembers.SetPtr(i, pcSkipped);
+			return;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPParser::ParseDeferredBodies(void)
@@ -501,6 +533,7 @@ void CCPPParser::ParseDeferredBodies(void)
 	SCPPParserPosition	sBody;
 	SCPPParserState		sState;
 	CCPPSyntax*			pcDefault;
+	ECPPInitializer		eInitializer;
 
 	//The bodies of member functions defined in a class, now that the class is complete.  [class.mem] 6  A class in one
 	//of them comes back here when it ends, and takes the rest: this loop then has none left.
@@ -525,6 +558,27 @@ void CCPPParser::ParseDeferredBodies(void)
 			if (pcDefault && (PreviousToken() == sDeferred.iEnd))
 			{
 				sDeferred.pcParameter->mpcDefault = pcDefault;
+			}
+		}
+		else if (sDeferred.pcInit)
+		{
+			//A non-static data member's initialiser, the same way: in int a = k; static const int k = 6; it now
+			//finds k, and an enumerator, a type or a member function the class declares after it.
+			//One that couldn't be read where it is written, int b = (I)4; typedef int I;, is first read here.
+			mpcScope = sDeferred.pcScope;
+			pcDefault = ParseInitializer(sDeferred.pcInit, &eInitializer);
+			if (pcDefault && (PreviousToken() == sDeferred.iEnd))
+			{
+				sDeferred.pcInit->mpcInitializer = pcDefault;
+				sDeferred.pcInit->meInitializer = eInitializer;
+			}
+			else if (!sDeferred.pcInit->mpcInitializer)
+			{
+				if (pcDefault)
+				{
+					Expect(CT_SemiColon);
+				}
+				SkipMember(sDeferred.pcInit);
 			}
 		}
 		else if (ParseFunctionBody(sDeferred.pcFunction))

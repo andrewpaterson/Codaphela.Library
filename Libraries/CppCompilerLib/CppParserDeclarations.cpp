@@ -529,7 +529,13 @@ CCPPSyntaxDeclaration* CCPPParser::ParseSimpleDeclaration(CCPPSyntax* pcParent, 
 	CCPPSyntaxDeclSpecifiers*		pcSpecifiers;
 	CCPPSyntaxDeclarator*			pcDeclarator;
 	CCPPSyntaxInitDeclarator*		pcInit;
+	SCPPDeferredBody*				psDeferred;
+	SCPPTentative					sTentative;
+	ECPPInitializer					eInitializer;
 	int								iFirstToken;
+	int								iInitializer;
+	bool							bMember;
+	bool							bLater;
 	ECPPDeclaratorKind				eDeclaratorKind;
 	CCPPScope*						pcQualifierScope;
 
@@ -603,14 +609,39 @@ CCPPSyntaxDeclaration* CCPPParser::ParseSimpleDeclaration(CCPPSyntax* pcParent, 
 				//does, and int N::x = y; in N.  [basic.lookup.unqual] 13, 14
 				PushScope(CPPSC_Block, NULL)->mpcQualifier = pcQualifierScope;
 			}
-			pcInit->mpcInitializer = ParseInitializer(pcInit, &pcInit->meInitializer);
+			//A non-static data member's is parsed again when the class is complete (ParseDeferredBodies), and only
+			//then where it can't be read before: int b = (I)4; typedef int I;  [basic.scope.class] 1
+			iInitializer = CurrentToken();
+			bMember = (eContext == CPPDC_Class) && (mpcScope->meKind == CPPSC_Class) && (miTentative == 0) && !pcQualifierScope && !pcDeclarator->IsFunction() &&
+				!(pcSpecifiers->muiFlags & (CPPDS_STATIC | CPPDS_TYPEDEF | CPPDS_FRIEND));
+			bLater = false;
+			if (bMember)
+			{
+				BeginTentative(&sTentative);
+				bLater = !ParseInitializer(pcInit, &eInitializer) || !(Is(CT_SemiColon) || Is(CT_Comma));
+				bLater = !EndTentative(&sTentative, !bLater) && SkipMemberInitializer();
+			}
+			if (!bLater)
+			{
+				pcInit->mpcInitializer = ParseInitializer(pcInit, &pcInit->meInitializer);
+			}
 			if (pcQualifierScope)
 			{
 				PopScope(mpcScope);
 			}
-			if (!pcInit->mpcInitializer && (pcInit->meInitializer != CPPI_Default) && (pcInit->meInitializer != CPPI_Delete))
+			if (!bLater && !pcInit->mpcInitializer && (pcInit->meInitializer != CPPI_Default) && (pcInit->meInitializer != CPPI_Delete))
 			{
 				return NULL;
+			}
+			if (bMember && (bLater || pcInit->mpcInitializer))
+			{
+				psDeferred = macDeferred.Add();
+				psDeferred->pcFunction = NULL;
+				psDeferred->pcParameter = NULL;
+				psDeferred->pcInit = pcInit;
+				psDeferred->pcScope = mpcScope;
+				psDeferred->iStart = iInitializer;
+				psDeferred->iEnd = PreviousToken();
 			}
 		}
 		pcInit->miLastToken = PreviousToken();
@@ -779,6 +810,7 @@ CCPPSyntaxDeclaration* CCPPParser::ParseFunctionDefinition(CCPPSyntax* pcParent,
 			psDeferred = macDeferred.Add();
 			psDeferred->pcFunction = pcFunction;
 			psDeferred->pcParameter = NULL;
+			psDeferred->pcInit = NULL;
 			psDeferred->pcScope = pcFunction->mpcScope;
 			psDeferred->iStart = pcFunction->miBodyStart;
 			psDeferred->iEnd = pcFunction->miBodyEnd;
@@ -791,6 +823,46 @@ CCPPSyntaxDeclaration* CCPPParser::ParseFunctionDefinition(CCPPSyntax* pcParent,
 
 	pcFunction->SetTokens(iFirstToken, PreviousToken());
 	return pcFunction;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Moves past a data member's initialiser that can't be read yet, = x or
+// { x }: to the , or ; that isn't in brackets or in what can be a template
+// argument list, X<1, 2>::k (TemplateArgumentsEnd).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::SkipMemberInitializer(void)
+{
+	int		i;
+	int		iArguments;
+
+	if (Is(CT_OpenCurlyBracket))
+	{
+		return SkipBalanced();
+	}
+	if (!Accept(CT_Assignment))
+	{
+		return false;
+	}
+	while (!IsEnd() && !Is(CT_SemiColon) && !Is(CT_Comma))
+	{
+		if (Is(CT_OpenRoundBracket) || Is(CT_OpenSquareBracket) || Is(CT_OpenCurlyBracket))
+		{
+			if (!SkipBalanced())
+			{
+				return false;
+			}
+			continue;
+		}
+		iArguments = (IsIdentifier() && IsAhead(1, CT_LessThan)) ? TemplateArgumentsEnd(1) : 1;
+		for (i = (iArguments == -1) ? 1 : iArguments; i > 0; i--)
+		{
+			Next();
+		}
+	}
+	return !IsEnd();
 }
 
 

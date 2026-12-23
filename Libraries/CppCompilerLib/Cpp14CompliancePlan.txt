@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B32, B34, B38, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33 and B35-B37 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B33 and B35-B37 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B32, B34, B36, B38, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33, B35, B37 and B39-B43 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B33, B35, B37 and B39-B43 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1190,7 +1190,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above refused; without the call, and with W right, taken.
         c. classes.md's sentence taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over
            the solutions.
-  36. Not built (added 2026-12-23, the user's standing rule; found building B29, and older than it): valid code
+  36. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B29, and older than it): valid code
       refused.  A default member initialiser is parsed where it is written, so a name the class declares after
       it isn't found unless the binder finds it later by its name: a member function that is called and a
       non-static data member are, a static data member, an enumerator, a type and a function that isn't called
@@ -1208,6 +1209,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            namespace's (the class's is meant).
         c. classes.md's item under "Where the compiler differs" taken out; the whole TestCppCompilerLib, the 65
            suites, the IDE's checker over the solutions.
+      Built: a non-static data member's initialiser is kept with the member functions' bodies
+      (SCPPDeferredBody::pcInit) and parsed again when the class is whole (CCPPParser::ParseDeferredBodies), as a
+      default argument is.  One whose first reading fails, (I)4 where I is declared after it, is passed over by
+      its tokens (CCPPParser::SkipMemberInitializer, with CCPPParser::TemplateArgumentsEnd for a comma in a
+      template argument list) and first read then.  Cases: ClassDefaultInitialiserNamesLaterMembers,
+      ...LaterMemberHides, ...LaterType, ...LaterMembersLocalAndTemplate, ...NeverDeclaredTypeRefused and
+      ClassStaticInitialiserLaterMemberRefused (Clause09).  One that never can be read leaves its member a skipped
+      declaration (CCPPParser::SkipMember).  Found on the way: items 39 to 43.
   37. Not built (added 2026-12-23, the user's standing rule; left by B28): valid code refused.  A name the class
       template declares as something that is no type and a specialisation declares as a type is read as the
       class template's, so it is no type without typename.  g++ 13 gives 6 (tried):
@@ -1238,6 +1247,52 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: CCPPParser::ParseEnumSpecifier says "The enumeration has not been declared" where an enum
       specifier without enumerators names none and isn't an opaque declaration.  Cases: the four
       DclElaboratedEnumNotDeclared...Refused and DclElaboratedEnumDeclared (Clause07b).
+  39. Not built (added 2026-12-23, the user's standing rule; found building B28): valid code refused.  A member enumeration whose
+      underlying type names the class template's parameter, defined outside under another name for it, "An enum
+      declared again is scoped as it was, with the same underlying type"; g++ 13 takes it (tried):
+          template<class T> struct A { enum E : T; E e; };
+          template<class U> enum A<U>::E : U { e1 = 3 };
+          int main() { A<char> a; a.e = A<char>::e1; return a.e; }                 // 3
+        a. CCPPParser::CheckEnumRedeclaration compares the two types' tokens: a template parameter's name is
+           compared by its place in its parameter list.
+        b. Cases: the program above; U* or another parameter of the list still refused.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  40. Not built (added 2026-12-23, the user's standing rule; found building B36): valid code refused.  An enclosing class's
+      static member function named as a value in a nested class, "The function has not been declared"; its call,
+      P(), and O::P are taken (tried):
+          struct O { static int P() { return 3; } struct In { int (*f)() = P; }; };
+          int main() { O::In i; return i.f(); }                                    // 3
+        a. CCPPOverloads::FindAddressedFunction looks in the class and its bases, then in the namespaces: the
+           classes around it are looked in between, innermost first, as a call's are.  [basic.lookup.unqual] 7, 8
+        b. Cases: the program above, in a member function's body, a constructor's initialiser and an overloaded
+           name; a nested class's own function of the name hides it.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  41. Not built (added 2026-12-23, the user's standing rule; found building B36): invalid code accepted.  The address of a
+      private or protected static member function taken outside its class, which a call isn't (tried: "The member is
+      private"):
+          class O { static int P() { return 3; } };
+          int main() { int (*f)() = &O::P; return f(); }
+        a. The function found is held to CCPPAccess where its address is taken, a non-static one's (&O::Q) too.
+        b. Cases: the program above and &O::Q refused; a friend, a member and a derived class taken.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  42. Not built (added 2026-12-23, the user's standing rule; found building B36): valid code refused.  decltype of a
+      non-static data member in a member's declaration, "A member that isn't static is used without an object of its
+      class"; sizeof(x) is taken (tried):
+          struct S { int x; decltype(x) u; };
+          int main() { S s; s.u = 2; return s.u; }                                 // 2
+        a. An operand that isn't evaluated may name a non-static data member with no object ([expr.prim.general]
+           13): decltype's as sizeof's is.
+        b. Cases: the program above, decltype(S::x) outside the class, decltype((x)) a reference.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  43. Not built (added 2026-12-23, the user's standing rule; found building B36): wrong code.  ::Ov in a class with a member
+      function Ov is the class's where its address is taken (tried: 5, g++ 13 gives 2):
+          int Ov(char) { return 2; }
+          struct S { static int Ov(long) { return 5; } int (*g)(char); S() : g(::Ov) {} };
+          int main() { S s; return s.g(1); }
+        a. CCPPOverloads::FindAddressedFunction: a name qualified by :: or a namespace isn't looked for in the
+           class.  [basic.lookup.qual] 4
+        b. Cases: the program above, N::Ov, and a call ::Ov(1).
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

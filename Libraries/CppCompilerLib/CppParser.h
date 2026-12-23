@@ -46,12 +46,14 @@ struct SCPPParserState
 };
 
 
-//A member function body, parsed when its class is complete; or a member function's parameter's default argument,
-//parsed then again so it finds the members declared after it.  [class.mem] 2, [basic.scope.class] 1
+//A member function body, parsed when its class is complete; or a member function's parameter's default argument or a
+//non-static data member's initialiser, parsed then again so it finds the members declared after it.  [class.mem] 2,
+//[basic.scope.class] 1
 struct SCPPDeferredBody
 {
 	CCPPSyntaxFunctionDefinition*	pcFunction;
 	CCPPSyntaxParameter*			pcParameter;
+	CCPPSyntaxInitDeclarator*		pcInit;
 	CCPPScope*						pcScope;
 	int								iStart;
 	int								iEnd;
@@ -225,6 +227,7 @@ protected:
 	bool							IsDecltypeQualifier(void);
 	bool							SkipPragma(void);
 	bool							SkipFunctionBody(void);
+	bool							SkipMemberInitializer(void);
 	void							SkipDeclaration(void);
 	void							SkipStatement(void);
 	CCPPScope*						PushScope(ECPPScopeKind eKind, CCPPSymbol* pcOwner);
@@ -281,6 +284,7 @@ protected:
 	void							CheckPartialSpecialisation(CCPPSyntaxTemplateDeclaration* pcTemplate, CCPPSyntaxName* pcName);
 	CCPPSymbol*						ArgumentSymbol(CCPPSyntax* pcArgument);
 	bool							ParseClassBody(CCPPSyntaxClassSpecifier* pcClass);
+	void							SkipMember(CCPPSyntaxInitDeclarator* pcInit);
 	void							ParseDeferredBodies(void);
 	CCPPSyntaxTypeSpecifier*		ParseEnumSpecifier(CCPPSyntax* pcParent);
 	CCPPSyntaxDeclaration*			ParseTemplateDeclaration(CCPPSyntax* pcParent, ECPPDeclarationContext eContext);
@@ -292,6 +296,7 @@ protected:
 	CCPPSyntaxDeclarator*			ParseDeclarator(CCPPSyntax* pcParent, ECPPDeclaratorKind eKind, ECPPDeclarationContext eContext);
 	CCPPSyntaxPointerOperator*		ParsePointerOperator(CCPPSyntax* pcParent);
 	bool							IsPointerOperatorStart(void);
+	int								TemplateArgumentsEnd(int iAhead);
 	bool							IsMemberPointerAhead(void);
 	CCPPSyntaxFunctionSuffix*		ParseFunctionSuffix(CCPPSyntax* pcParent, CCPPScope* pcQualifierScope);
 	CCPPScope*						QualifierScope(CCPPSyntaxDeclarator* pcDeclarator);

@@ -170,12 +170,51 @@ bool CCPPParser::IsPointerOperatorStart(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How far ahead the token after a template argument list is, whose < is
+// iAhead tokens ahead, by its tokens alone.  -1 if the < is a comparison's:
+// nothing closes it before a ;, a { or an =.
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPParser::TemplateArgumentsEnd(int iAhead)
+{
+	int		i;
+	int		iDepth;
+
+	iDepth = 0;
+	for (i = iAhead; Peek(i); i++)
+	{
+		if (IsAhead(i, CT_LessThan))
+		{
+			iDepth++;
+		}
+		else if (IsAhead(i, CT_GreaterThan))
+		{
+			iDepth--;
+		}
+		else if (IsAhead(i, CT_RightShift))
+		{
+			iDepth -= 2;
+		}
+		else if (IsAhead(i, CT_SemiColon) || IsAhead(i, CT_OpenCurlyBracket) || IsAhead(i, CT_Assignment))
+		{
+			return -1;
+		}
+		if (iDepth <= 0)
+		{
+			return i + 1;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPParser::IsMemberPointerAhead(void)
 {
 	int		i;
-	int		iDepth;
 
 	//X::* or A::B<C>::*  [dcl.mptr]
 	i = 0;
@@ -192,34 +231,10 @@ bool CCPPParser::IsMemberPointerAhead(void)
 		i++;
 		if (IsAhead(i, CT_LessThan))
 		{
-			iDepth = 0;
-			for (;;)
+			i = TemplateArgumentsEnd(i);
+			if (i == -1)
 			{
-				if (!Peek(i))
-				{
-					return false;
-				}
-				if (IsAhead(i, CT_LessThan))
-				{
-					iDepth++;
-				}
-				else if (IsAhead(i, CT_GreaterThan))
-				{
-					iDepth--;
-				}
-				else if (IsAhead(i, CT_RightShift))
-				{
-					iDepth -= 2;
-				}
-				else if (IsAhead(i, CT_SemiColon) || IsAhead(i, CT_OpenCurlyBracket))
-				{
-					return false;
-				}
-				i++;
-				if (iDepth <= 0)
-				{
-					break;
-				}
+				return false;
 			}
 		}
 		if (!IsAhead(i, CT_ScopeResolution))
@@ -679,6 +694,7 @@ CCPPSyntaxParameter* CCPPParser::ParseParameter(CCPPSyntax* pcParent)
 			psDeferred = macDeferred.Add();
 			psDeferred->pcFunction = NULL;
 			psDeferred->pcParameter = pcParameter;
+			psDeferred->pcInit = NULL;
 			psDeferred->pcScope = mpcScope;
 			psDeferred->iStart = iStart;
 			psDeferred->iEnd = PreviousToken();

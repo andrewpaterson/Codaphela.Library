@@ -167,7 +167,10 @@ ClassDefaultInitialiserExplicitRefused ClassDefaultInitialiserPrivateRefused
 ClassDefaultInitialiserNestedRefused ClassDefaultInitialiserUnionRefused
 ClassDefaultInitialiserLocalClassRefused ClassDefaultInitialiserLocalUsesAutomaticRefused
 ClassDefaultInitialiserInstanceRefused ClassDefaultInitialiserInstanceConstructorRefused
-ClassDefaultInitialisersTaken ClassDefaultInitialiserStaticFunctionAddress -->
+ClassDefaultInitialisersTaken ClassDefaultInitialiserStaticFunctionAddress
+ClassDefaultInitialiserNamesLaterMembers ClassDefaultInitialiserLaterMemberHides
+ClassDefaultInitialiserLaterType ClassDefaultInitialiserLaterMembersLocalAndTemplate
+ClassStaticInitialiserLaterMemberRefused ClassDefaultInitialiserNeverDeclaredTypeRefused -->
 
 A non-static data member may have an initialiser in its class, after `=` or in braces: a *default
 member initialiser* ([class.mem] p4).  A constructor that doesn't initialise the member in its
@@ -211,11 +214,19 @@ these, with lists, references, class members, strings, a lambda and a pointer to
 member function's name there is its address, `int (*f)() = F;`
 (`#!case ClassDefaultInitialiserStaticFunctionAddress`).
 
-The compiler differs from C++14 here: it refuses a default member initialiser that names a static
-data member, an enumerator, a type or a member function that isn't called, which the class
-declares after it, `int a = k; static const int k = 6;`: "The name has not been declared"
-([class.mem] p2, [basic.scope.class] p1; tried).  A member function that is called, and a
-non-static data member, declared after it are found.
+It finds the members the class declares after it ([class.mem] p2, [basic.scope.class] p1): in
+`int a = k; static const int k = 6;`, `a` is 6, and an enumerator, a type, a function and a
+nested class are found the same (`#!case ClassDefaultInitialiserNamesLaterMembers`), in a class
+template and a local class too (`#!case ClassDefaultInitialiserLaterMembersLocalAndTemplate`),
+rather than a namespace's name that they hide (`#!case ClassDefaultInitialiserLaterMemberHides`).
+The parser reads the initialiser again when the class is complete, as it does a member function's
+default argument ([`CCPPParser::ParseDeferredBodies`]).  One that can't be read before the name
+is known to be a type, `int b = (I)4; typedef int I;`, is passed over
+([`CCPPParser::SkipMemberInitializer`]) and first read then
+(`#!case ClassDefaultInitialiserLaterType`); a type the class never declares is an error there
+(`#!case ClassDefaultInitialiserNeverDeclaredTypeRefused`).  A static data member's initialiser
+in the class isn't one of these, and finds only what is declared before it
+(`#!case ClassStaticInitialiserLaterMemberRefused`).
 
 ## Complete and incomplete classes
 
@@ -730,8 +741,12 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - a pointer to member of a bit-field, and a bit-field's default member initialiser
     ([bit-fields](#bit-fields)).
 - It refuses what C++14 takes:
-  - a default member initialiser naming a static member, enumerator or type the class declares
-    after it ([default member initialisers](#default-member-initialisers));
+  - `decltype` of a non-static data member in a member's declaration, `int x; decltype(x) y;`
+    ([decltype.simple] p1; tried: "A member that isn't static is used without an object of its
+    class");
+  - the address of an enclosing class's static member function named without its class in a nested
+    class, `int (*f)() = P;` ([class.nest] p1; tried: "The function has not been declared"), where
+    `O::P` and a call `P()` are taken;
   - an unnamed bit-field after another in one declaration ([bit-fields](#bit-fields));
   - `sizeof` of an enclosing class's member in a nested class's member function
     ([nested classes](#nested-classes));
