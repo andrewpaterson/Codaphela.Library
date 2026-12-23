@@ -230,13 +230,13 @@ char* SubnormalNumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxD
 	}
 
 	pui = (uint8*)&f;
-	iExponent = -126;
+	iExponent = 1 - iExponentBias;
 	iMantissa = *((INTEGER*)pui) & iMantissaMask;
 	bNegative = FixBool((*((INTEGER*)pui) & iNegativeBit) == iNegativeBit);
 
 	iValue = iMantissa;
 
-	cExponent.Init(-126);
+	cExponent.Init(iExponent);
 	cTwo.Init(2, 1, 0);
 
 	iWholeDigits = GetPow2DigitsToPow10Digits(-iExponent);
@@ -379,12 +379,12 @@ char* NumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxDecimals, 
 				sz.Append("-");
 			}
 			sz.Append(NUMBER_INFINITE_STRING);
-			sz.CopyIntoBuffer(szDest, iDestLength);
 		}
 		else
 		{
 			sz.Append(NUMBER_NOT_A_NUMBER);
 		}
+		sz.CopyIntoBuffer(szDest, iDestLength);
 		sz.Kill();
 
 		return szDest;

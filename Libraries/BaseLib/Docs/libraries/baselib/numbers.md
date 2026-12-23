@@ -441,7 +441,6 @@ asked for.
 - [`NumberInit`] must have been called.  If not, the function logs an error and returns [`NULL`], with the buffer as
   it was.
 - Text longer than the buffer is cut with no sign of it.
-- A not-a-number writes nothing to the buffer at all ([Not done](#not-done)).
 
 **It is slow**, because it is exact.  0.1f took about 700 microseconds, 1e-30f about 5,000, and the double 1e-300
 about 150,000: a seventh of a second, as its expansion has more than 300 decimals.  The C library printed the same
@@ -784,10 +783,6 @@ Each fault below was seen in a test program written for this page, unless it say
 
 ### In the float printer
 
-- **A not-a-number writes nothing.**  The text is made in a string of the function's own and never copied to the
-  buffer, which is returned as it was.  A caller that prints the buffer prints what was there before.
-- **The smallest doubles are wrong.**  A double below about 2.2e-308 is printed with the float's exponent: 1e-310 gave
-  `5.2829453113566363e-41`.  The smallest floats are right.
 - With the f asked for, the decimals asked for aren't made up with zeros: 1.0f to 2 decimals is `1.f`.
 - The [`FloatToString`] of [`LogString.h`] pads to nine decimals when no count is given: 1.25f is `1.250000000`.  Its
   default of -1 is taken as an unsigned number.

@@ -351,8 +351,8 @@ G. Numbers and the calculator
 - G9 Done 2026-12-24.  The cube root of 27 gave 2.99, and logarithms lost their last digits.  Roots, powers that
   aren't whole, the exponential and logarithms are rounded.  TestNumber expected the cut digits in 24 places and now
   expects the rounded ones, checked with Python's decimal.  Test: TestRootsExact, TestLogarithmBases.
-- G10 The float printer writes nothing for a not-a-number, and a string then takes unset bytes [test].  Fix: copy the
-  text out.
+- G10 Done 2026-12-24.  The float printer wrote nothing for a not-a-number, and printed the smallest doubles with a
+  float's exponent.  Test: TestFloatPrinterNotANumber, TestDoublePrinterSubnormal.
 - G11 The calculator refuses x, x == 1 and 5.  [test].  Fix: look ahead before taking a name as an assignment.
 - G12 Done 2026-12-24.  Found with G1 to G9.  The logical functions and Ceiling wrote a default sized number over a
   smaller one, the sized Half made 2, SetDigit to 0 found the wrong end again, and the most negative int32 made digits

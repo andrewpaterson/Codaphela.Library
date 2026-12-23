@@ -373,6 +373,36 @@ void TestFloatPrinterScratchPad(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestFloatPrinterNotANumber(void)
+{
+	char	sz[32];
+
+	memset(sz, 'z', 32);
+	AssertString("nan", FloatToString(sz, 32, NAN));
+	memset(sz, 'z', 32);
+	AssertString("nan", DoubleToString(sz, 32, (double)NAN));
+	AssertString("-inf", FloatToString(sz, 32, -INFINITY));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDoublePrinterSubnormal(void)
+{
+	char	sz[32];
+
+	AssertString("9.9999999999999694e-311", DoubleToString(sz, 32, 1e-310));
+	AssertString("4.9406564584124654e-324", DoubleToString(sz, 32, 4.9406564584124654e-324));
+	AssertString("-2.2250738585072009e-308", DoubleToString(sz, 32, -2.2250738585072009e-308));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestFloatPrinter(void)
 {
 	BeginTests();
@@ -383,6 +413,8 @@ void TestFloatPrinter(void)
 	TestFloatPrinterNegativeRounding();
 	TestDoublePrinterFullRangeSixteenDigits();
 	TestFloatPrinterSubnormal();
+	TestDoublePrinterSubnormal();
+	TestFloatPrinterNotANumber();
 
 	TestStatistics();
 }
