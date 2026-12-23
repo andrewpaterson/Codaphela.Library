@@ -70,7 +70,7 @@ struct STransformGizmo
 private:
 	SFloat32Vec3	Along(int32 iAxis, float32 fDistance);
 
-	void	AddLine(CRenderLines* pcLines, SFloat32Vec3 sFrom, SFloat32Vec3 sTo, ARGB32 uiColour, int32 iHandle);
+	void	AddLine(CRenderLines* pcLines, SFloat32Vec3 sFrom, SFloat32Vec3 sTo, int32 iAxis, int32 iHandle, int32 iHot);
 	void	AddAxis(CRenderLines* pcLines, float32 fArm, int32 iAxis, int32 iHot);
 	void	AddMove(CRenderLines* pcLines, float32 fArm, int32 iHot);
 	void	AddRotate(CRenderLines* pcLines, SRenderLinesView* psView, float32 fArm, int32 iHot);

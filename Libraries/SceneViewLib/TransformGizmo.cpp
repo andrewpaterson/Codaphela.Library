@@ -76,6 +76,17 @@ bool STransformGizmo::GetArm(SRenderLinesView* psView, float32* pfArm)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An axis's colour, or yellow for the handle under the pointer.
+//
+//////////////////////////////////////////////////////////////////////////
+static ARGB32 GizmoColour(int32 iAxis, int32 iHandle, int32 iHot)
+{
+	return (iHandle == iHot) ? Set32BitColour((uint8)255, (uint8)255, (uint8)0) : GetAxisColour(iAxis);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void STransformGizmo::AddLines(CRenderLines* pcLines, SRenderLinesView* psView, int32 iHot)
@@ -105,22 +116,15 @@ SFloat32Vec3 STransformGizmo::Along(int32 iAxis, float32 fDistance)
 }
 
 
-void STransformGizmo::AddLine(CRenderLines* pcLines, SFloat32Vec3 sFrom, SFloat32Vec3 sTo, ARGB32 uiColour, int32 iHandle)
+void STransformGizmo::AddLine(CRenderLines* pcLines, SFloat32Vec3 sFrom, SFloat32Vec3 sTo, int32 iAxis, int32 iHandle, int32 iHot)
 {
-	pcLines->AddLine(&sFrom, &sTo, uiColour, TRANSFORM_GIZMO_WIDTH, iHandle);
-}
-
-
-//An axis's part's colour: its own, or the hot one's.
-static ARGB32 GizmoColour(int32 iAxis, int32 iHandle, int32 iHot)
-{
-	return (iHandle == iHot) ? Set32BitColour((uint8)255, (uint8)255, (uint8)0) : GetAxisColour(iAxis);
+	pcLines->AddLine(&sFrom, &sTo, GizmoColour(iAxis, iHandle, iHot), TRANSFORM_GIZMO_WIDTH, iHandle);
 }
 
 
 void STransformGizmo::AddAxis(CRenderLines* pcLines, float32 fArm, int32 iAxis, int32 iHot)
 {
-	AddLine(pcLines, Along(iAxis, fArm * TRANSFORM_GIZMO_GAP), Along(iAxis, fArm), GizmoColour(iAxis, 1 << iAxis, iHot), 1 << iAxis);
+	AddLine(pcLines, Along(iAxis, fArm * TRANSFORM_GIZMO_GAP), Along(iAxis, fArm), iAxis, 1 << iAxis, iHot);
 }
 
 
@@ -149,13 +153,13 @@ void STransformGizmo::AddMove(CRenderLines* pcLines, float32 fArm, int32 iHot)
 		{
 			sSide = Along(iAxis, fArm * (1.0f - TRANSFORM_GIZMO_HEAD));
 			sSide += asAxes[(i < 2) ? iNext : (iAxis + 2) % 3] * (((i % 2 == 0) ? fArm : -fArm) * TRANSFORM_GIZMO_HEAD_WIDTH);
-			AddLine(pcLines, Along(iAxis, fArm), sSide, GizmoColour(iAxis, 1 << iAxis, iHot), 1 << iAxis);
+			AddLine(pcLines, Along(iAxis, fArm), sSide, iAxis, 1 << iAxis, iHot);
 		}
 
 		iHandle = (1 << iAxis) | (1 << iNext);
 		sCorner = Along(iAxis, fCorner) + asAxes[iNext] * fCorner;
-		AddLine(pcLines, Along(iAxis, fCorner), sCorner, GizmoColour(iAxis, iHandle, iHot), iHandle);
-		AddLine(pcLines, Along(iNext, fCorner), sCorner, GizmoColour(iNext, iHandle, iHot), iHandle);
+		AddLine(pcLines, Along(iAxis, fCorner), sCorner, iAxis, iHandle, iHot);
+		AddLine(pcLines, Along(iNext, fCorner), sCorner, iNext, iHandle, iHot);
 	}
 }
 
@@ -254,8 +258,8 @@ void STransformGizmo::AddScale(CRenderLines* pcLines, float32 fArm, int32 iHot)
 
 		iHandle = (1 << iAxis) | (1 << iNext);
 		sMiddle = (Along(iAxis, fAcross) + Along(iNext, fAcross)) * 0.5f;
-		AddLine(pcLines, Along(iAxis, fAcross), sMiddle, GizmoColour(iAxis, iHandle, iHot), iHandle);
-		AddLine(pcLines, sMiddle, Along(iNext, fAcross), GizmoColour(iNext, iHandle, iHot), iHandle);
+		AddLine(pcLines, Along(iAxis, fAcross), sMiddle, iAxis, iHandle, iHot);
+		AddLine(pcLines, sMiddle, Along(iNext, fAcross), iNext, iHandle, iHot);
 	}
 	uiColour = (iHot == TRANSFORM_GIZMO_ALL) ? GizmoColour(0, iHot, iHot) : Set32BitColour((uint8)200, (uint8)200, (uint8)200);
 	pcLines->AddPoint(&sCentre, uiColour, TRANSFORM_GIZMO_SQUARE, TRANSFORM_GIZMO_ALL);
