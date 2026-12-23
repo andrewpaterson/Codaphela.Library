@@ -47,6 +47,7 @@ typedef CArrayTemplate<CLineRow>	CArrayLineRow;
 
 //Horizontal and vertical lines found by the points they pass through, ported from Logicim's LinePositionCache.  Lines
 //that are neither are dropped.  The CLine pointers returned are only good until the cache next changes.
+//Design page: Docs/libraries/baselib/geometry.md
 class CLinePositionCache
 {
 protected:

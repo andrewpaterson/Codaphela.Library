@@ -3875,6 +3875,9 @@
     <None Include="TreeBlock.md">
       <Filter>Source\Data\Tree</Filter>
     </None>
+    <None Include="Docs\libraries\baselib\geometry.md">
+      <Filter>Docs\libraries\baselib</Filter>
+    </None>
     <None Include="Docs\libraries\baselib\index.md">
       <Filter>Docs\libraries\baselib</Filter>
     </None>

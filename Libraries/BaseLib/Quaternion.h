@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ChunkFile.h"
 
 
+//Design page: Docs/libraries/baselib/geometry.md
 class SQuaternion
 {
 NAMED_CLASS(SQuaternion);

@@ -1227,6 +1227,7 @@
     <None Include="ValueNamedIndexesConfig.md" />
     <None Include="XMLEntity.md" />
     <None Include="XMLProlog.md" />
+    <None Include="Docs\libraries\baselib\geometry.md" />
     <None Include="Docs\libraries\baselib\index.md" />
     <None Include="Docs\libraries\facilities.md" />
     <None Include="Docs\libraries\baselib\choosing.md" />

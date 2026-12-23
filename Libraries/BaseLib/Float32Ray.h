@@ -45,6 +45,7 @@ struct SFloat32RayHit
 //down one meets one of them or both, never neither.  A triangle's front is the side its plane's normal, (B - A) x (C - A), is on (SFloat32Plane),
 //and its back is only met when bBackFaces says so.  A ray meets a box by the slab test, an axis it doesn't move along taken
 //as a case of its own rather than through an infinity.
+//Design page: Docs/libraries/baselib/geometry.md
 class SFloat32Ray
 {
 public:

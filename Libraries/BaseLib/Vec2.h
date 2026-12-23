@@ -31,6 +31,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FloatHelper.h"
 
 
+//Design page: Docs/libraries/baselib/geometry.md
 template<class M, class N>
 class SVec2
 {
