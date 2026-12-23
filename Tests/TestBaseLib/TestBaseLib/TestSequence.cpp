@@ -391,6 +391,45 @@ void TestSequenceLevelAndGame(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An index the file doesn't promise isn't handed out.  It is once the file can be
+// written again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSequenceUnsaved(void)
+{
+	CSequence					cSequence;
+	CLifeInit<CSequenceConfig>	cConfig;
+	char						szDirectory[] = "Output" _FS_ "SequenceUnsaved";
+	char						szMark[] = "Output" _FS_ "SequenceUnsaved" _FS_ "Primary" _FS_ "Mark1.Write";
+	CFileUtil					cFileUtil;
+	SLogConfig					sLogConfig;
+
+	cFileUtil.RemoveDir(szDirectory);
+	cConfig = CValueSequenceConfig::Create(szDirectory, DS_No, 1);
+	AssertTrue(cSequence.Init(cConfig));
+	AssertLong(1LL, cSequence.GetNext());
+
+	//The file isn't written while the mark of a write that didn't finish is there.
+	AssertTrue(cFileUtil.Touch(szMark));
+	sLogConfig = gcLogger.SetSilent();
+	AssertLong(INVALID_O_INDEX, cSequence.GetNext());
+	gcLogger.SetConfig(&sLogConfig);
+	AssertLong(2LL, cSequence.PeekNext());
+
+	AssertTrue(cFileUtil.Delete(szMark));
+	AssertLong(2LL, cSequence.GetNext());
+	cSequence.Kill();
+
+	cConfig = CValueSequenceConfig::Create(szDirectory, DS_No, 1);
+	AssertTrue(cSequence.Init(cConfig));
+	AssertLong(3LL, cSequence.GetNext());
+	cSequence.Kill();
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSequence(void)
@@ -408,6 +447,7 @@ void TestSequence(void)
 	TestSequenceRange();
 	TestSequenceAdvanceTo();
 	TestSequenceLevelAndGame();
+	TestSequenceUnsaved();
 
 	TestStatistics();
 	DataMemoryKill();

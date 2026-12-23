@@ -59,14 +59,16 @@ logs an error and leaves the list with no block, and the old block is neither ke
 ### [`CMemoryCache::Allocate`]
 
 Makes room for an element of uiDataSize bytes and returns its bytes.  It calls PreAllocate to choose the place and
-find the elements in the way, calls the eviction callback for each of those, oldest first, while their bytes are
-still whole, then calls PostAllocate to link the new element in.  The callback's result is ignored.  The new
-element's bytes hold whatever was there before.
+find the elements in the way, calls the eviction callback for each of those, oldest first, while their bytes are still
+whole, then calls PostAllocate to link the new element in.  If the callback refuses one, that element and those after
+it stay in the cache, those before it are taken out, and there is no room for the new one.  The new element's bytes
+hold whatever was there before.
 
 The size is cut to 32 bits on the way to PreAllocate, so in a 64 bit build a request of 4GB or more returns an
 element of the low 32 bits' size.  [`CIndexedCache::Allocate`] checks the size of what it got.
 
-- Returns: the element's bytes; NULL if the element and its descriptor are larger than the whole cache.
+- Returns: the element's bytes; NULL if the element and its descriptor are larger than the whole cache, or the
+  callback refused an eviction.
 
 ### [`CMemoryCache::GetSize`]
 

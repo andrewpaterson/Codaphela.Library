@@ -232,9 +232,10 @@ D. Lost or wrong data on disk
   it for adding.
 - D10 Codabase: a key of no bytes loses the tree, and a put of no bytes fails the commit [test].  Fix: refuse both at
   Put.
-- D11 Codabase: a failed write at an eviction is logged but not returned, and loses the change; and a sequence that
-  can't be saved hands out indices again [read].  Fix: fail unless the file took it.
-- D12 CNamedIndexes::Set: its test is the wrong way round [read].  Fix: turn it round.  Nothing calls it.
+- D11 Done 2026-12-24.  Codabase: a failed write at an eviction was logged but not returned, and lost the change; and
+  a sequence that couldn't be saved handed out indices again.  The cache keeps a record its file won't take, and
+  GetNext fails.  Test: TestMemoryCacheEvictionRefused, TestIndexedFilesEvictionFails, TestSequenceUnsaved.
+- D12 Done 2026-12-24.  CNamedIndexes::Set had its test the wrong way round.  Test: TestNamedIndexesSet.
 - D13 CBufferedFile::Size: wrong after a large write or a Truncate [test].  Fix: update the length in both.
 - D14 CFileUtil: Copy onto itself empties the file, Touch empties it, and MakeDirs stops at a folder that exists
   [test].  Fix: refuse, open without truncating, and go on.

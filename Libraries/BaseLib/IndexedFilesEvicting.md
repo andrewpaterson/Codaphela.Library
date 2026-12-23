@@ -19,8 +19,8 @@ A record of a new size gets a new slot at the end of the file for that size, and
 bracket open.
 
 A record that can't be written keeps its old slot and bytes, and SetData, Flush or Evict returns false.  The new bytes
-stay in the cache, marked dirty, and the next Flush writes them again.  They are lost only if the cache needs their
-block before that (CacheDataEvicted, which logs an error).
+stay in the cache, marked dirty, and the next Flush writes them again.  The cache doesn't give their block to another
+record: a record it can't make room for is read and written straight from and to its file.
 
 ### [`CIndexedFilesEvicting::mcDataCache`]
 
@@ -61,30 +61,28 @@ Kills the cache and the record files.
 
 ### [`CIndexedFilesEvicting::GetData`]
 
-Copies the record pcDescriptor describes into pvData.  From the cache if it is there; otherwise, if it fits the
-cache, it reads the slot into a new cache block, copies it and tells the owner where it is cached
-(UpdateDescriptorCache).  A record that can't be cached (no cache, or too big for it) is read straight from its file
-into pvData: whole ([`CIndexedFiles::Read`]) if pvData has room for it, else only its first uiMaxDataSize bytes
-([`CIndexedFiles::ReadPart`]).  [`CNamedIndexedData::GetWithName`] and the other Gets beside it first read into a
-2 KB buffer and read again if the record was bigger, so they rely on this.
+Copies the record pcDescriptor describes into pvData.  From the cache if it is there; otherwise, if it fits the cache,
+it reads the slot into a new cache block, copies it and tells the owner where it is cached (UpdateDescriptorCache).  A
+record that can't be cached (no cache, too big for it, or no room can be made) is read straight from its file into
+pvData: whole ([`CIndexedFiles::Read`]) if pvData has room for it, else only its first uiMaxDataSize bytes
+([`CIndexedFiles::ReadPart`]).  [`CNamedIndexedData::GetWithName`] and the other Gets beside it first read into a 2 KB
+buffer and read again if the record was bigger, so they rely on this.
 
 - `uiMaxDataSize`: the most bytes copied, 0 for all.
-- Returns: false if the slot can't be read, or the cache can't give a block for a record that fits it.
+- Returns: false if the slot can't be read.
 
 ### [`CIndexedFilesEvicting::SetData`]
 
-Writes uiDataSize bytes as the record oi, whose present descriptor is pcDescriptor (NULL for a new record), then
-gives the owner the new descriptor (SetDescriptor).  With a cache and a record that fits it, the bytes go into the
-cache (SetCacheData): with [`IWT_Yes`] they are written to the file too, with [`IWT_No`] the block is marked dirty and
-the descriptor keeps the old slot.  Otherwise the bytes go to the file (WriteThroughData) and any cached copy is
-dropped.
+Writes uiDataSize bytes as the record oi, whose present descriptor is pcDescriptor (NULL for a new record), then gives
+the owner the new descriptor (SetDescriptor).  With a cache that has or can make room for the record, the bytes go
+into the cache (SetCacheData): with [`IWT_Yes`] they are written to the file too, with [`IWT_No`] the block is marked
+dirty and the descriptor keeps the old slot.  Otherwise the bytes go to the file (WriteThroughData) and any cached
+copy is dropped.
 
-If the file can't be written, the descriptor keeps the old slot.  With a cache the new bytes stay in it, marked dirty,
-for Flush to write; without one the record is left as it was.
+If the file can't be written, the descriptor keeps the old slot.  Bytes that went into the cache stay in it, marked
+dirty, for Flush to write; if they didn't, the record is left as it was.
 
-- Returns: false if the file can't be written, the owner can't set the descriptor or, with [`IWT_No`], the cache can't
-  give a block, which leaves the record's old bytes in place.  With [`IWT_Yes`], a record that is written but that
-  the cache can't give a block returns true.
+- Returns: false if the file can't be written or the owner can't set the descriptor.
 
 ### [`CIndexedFilesEvicting::Flush`]
 
@@ -156,10 +154,10 @@ whole cache.  The tests use it.
 
 Puts uiDataSize bytes for oi into the cache.  A cached copy of the same size is overwritten in place; otherwise a new
 block is taken (CacheAllocate, which may evict other records) and filled, and a cached copy of another size is given
-back.  It marks nothing dirty: SetData does.
+back.  Taking the block may evict that very copy, so pcDescriptor is asked for again (GetDescriptor) after it.  It
+marks nothing dirty: SetData does.
 
-- Returns: the block, or NULL if the cache couldn't give one.  An old copy of another size is then kept in the cache,
-  though the descriptor SetData sets no longer points at it.
+- Returns: the block, or NULL if the cache couldn't give one.  An old copy of another size is then left where it was.
 
 ### [`CIndexedFilesEvicting::CacheAllocate`]
 
@@ -212,7 +210,7 @@ it.
 ### [`CIndexedFilesEvicting::CacheDataEvicted`]
 
 Writes a record the cache is evicting to its file if it is dirty, its descriptor no longer pointing at the cache, then
-calls the owner's DescriptorEvicted.  [`CMemoryCache::Allocate`] calls it for each record it evicts to make room, and
-ignores what it returns: a record whose write failed is evicted all the same.
+calls the owner's DescriptorEvicted, whose answer it ignores.  [`CMemoryCache::Allocate`] calls it for each record it
+evicts to make room, and keeps a record it returns false for.
 
-- Returns: false if the write or the owner failed.
+- Returns: false, logging an error, if the record couldn't be written.  It is still cached and dirty.

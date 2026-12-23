@@ -762,6 +762,82 @@ void TestMemoryCacheTooBig(void)
 #endif // __LIBC65__
 
 
+//Refuses to let an element of one size be evicted.
+class CMemoryCacheRefuser : public CMemoryCacheEvictionCallback
+{
+public:
+	lsize	muiRefused;
+	int		miEvicted;
+
+	bool	CacheDataEvicted(void* pvData, SMemoryCacheDescriptor* psDescriptor) override;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemoryCacheRefuser::CacheDataEvicted(void* pvData, SMemoryCacheDescriptor* psDescriptor)
+{
+	if (psDescriptor->GetSize() == muiRefused)
+	{
+		return false;
+	}
+	miEvicted++;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An element that can't be evicted stays, with those after it, and there is no
+// room for the new one.  Those before it have gone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryCacheEvictionRefused(void)
+{
+	CMemoryCache			cCache;
+	CMemoryCacheRefuser		cRefuser;
+	void*					pvA;
+	void*					pvB;
+	void*					pvC;
+	void*					pvD;
+
+	cRefuser.muiRefused = 9;
+	cRefuser.miEvicted = 0;
+	cCache.Init(25 + 3 * sizeof(SMemoryCacheDescriptor), &cRefuser);
+	pvA = cCache.Allocate(8);
+	FillCachedElement(pvA, 8, 'A');
+	pvB = cCache.Allocate(9);
+	FillCachedElement(pvB, 9, 'B');
+	pvC = cCache.Allocate(8);
+	FillCachedElement(pvC, 8, 'C');
+
+	AssertNull(cCache.Allocate(20));
+	AssertInt(1, cRefuser.miEvicted);
+	AssertLSize(2, cCache.NumElements());
+	AssertPointer(pvB, cCache.GetFirst());
+	AssertCacheElement(&cCache, pvB, 9, 'B');
+	AssertCacheElement(&cCache, pvC, 8, 'C');
+	AssertTrue(cCache.ValidateCache());
+
+	//Room for one where the first was, and then none again.
+	pvD = cCache.Allocate(8);
+	AssertNotNull(pvD);
+	FillCachedElement(pvD, 8, 'D');
+	AssertNull(cCache.Allocate(8));
+	AssertCacheElement(&cCache, pvB, 9, 'B');
+	AssertCacheElement(&cCache, pvC, 8, 'C');
+	AssertCacheElement(&cCache, pvD, 8, 'D');
+
+	//Once it may be evicted there is.
+	cRefuser.muiRefused = 0;
+	AssertNotNull(cCache.Allocate(20));
+	AssertTrue(cCache.ValidateCache());
+	cCache.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -783,6 +859,7 @@ void TestMemoryCache(void)
 	TestMemoryCacheNoMemory();
 #ifndef __LIBC65__
 	TestMemoryCacheTooBig();
+	TestMemoryCacheEvictionRefused();
 #endif // __LIBC65__
 
 	DataMemoryKill();

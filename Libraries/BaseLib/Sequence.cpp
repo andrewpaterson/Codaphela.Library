@@ -106,8 +106,10 @@ OIndex CSequence::GetNext(void)
 		bResult = Reserve(oiReserve);
 		if (!bResult)
 		{
-			//Keep counting in memory.  Going back to the first index would hand out indices that are already used.
+			//The file promises only the indices before this one: a later open would hand it out again.
+			moiNext = uiNext;
 			gcLogger.Error2(__METHOD__, " Could not write Sequence file.", NULL);
+			return INVALID_O_INDEX;
 		}
 	}
 

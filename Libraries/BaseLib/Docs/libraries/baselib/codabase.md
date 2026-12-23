@@ -515,18 +515,11 @@ Faults.  Each is read from the code and was seen in a test program unless it say
 - **A logged write of no bytes fails the bracket's end**, where no other logged write touches its place.
 - **Removing the key an iteration is at ends the iteration early**, in a write-through tree, when the key is a
   leaf.
-- **A sequence whose file can't be written still hands out indices**, past what the file promises, and a later
-  open hands them out again.  This is read from the code.
 - [`CCodabase::Kill`] doesn't end the transactions still alive.  Killing one afterwards uses what was freed.  This
   is read from the code.
 - A thread whose write transaction holds a record's lock, and which then makes a direct call that waits for that
   lock, waits for ever: the direct call holds the session's mutex.  [`CLockManager::Lock`] has no time-out.  This
   is read from the code.
-- **A write that fails at an eviction loses the change.**  When the data cache makes room and the file doesn't take
-  the record it evicts, the record goes back to the bytes in its file.  An error is logged, but the call that needed
-  the room isn't told ([`CMemoryCache::Allocate`]).  This is read from the code.
-- [`CNamedIndexes::Set(const char*, OIndex)`] has its test the wrong way round: it refuses a name that exists and
-  adds one that doesn't.  Nothing calls it.  This is read from the code.
 - The two list files are written as the structs are in memory, with a size as wide as the build's [`lsize`], so a
   store written by a 64 bit build isn't read by a 32 bit one.  This is read from the code.
 - A data cache of no bytes crashes [`CNamedIndexedData::GetDataSystemMemorySize`].

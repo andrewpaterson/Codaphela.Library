@@ -14,4 +14,4 @@ is needed must be copied or written out now.  It isn't called by [`CMemoryCache:
 - `pvData`: the evicted element's bytes.
 - `psDescriptor`: its descriptor, which gives its size; it is the user's own larger descriptor if the cache was
   given one.
-- Returns: whether the element was dealt with.  [`CMemoryCache::Allocate`] ignores it.
+- Returns: whether the element may go.  False keeps it, and [`CMemoryCache::Allocate`] then returns NULL.

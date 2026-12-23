@@ -26,9 +26,8 @@ each read-only layer's own next index.
 
 A sequence whose Init failed hands out nothing: its fields are [`INVALID_O_INDEX`] and GetNext returns that.
 
-One trap.  If the file can't be written when GetNext needs a new block, GetNext logs the error and goes on handing
-out indices from memory.  Those indices are past what the file promises, so a sequence opened over the same directory
-later hands them out again.  Nothing tells the caller: GetNext returns the index as usual.
+If the file can't be written when GetNext needs a new block, GetNext fails: an index past what the file promises would
+be handed out again by a sequence opened over the same directory later.
 
 It isn't thread safe.
 
@@ -85,10 +84,10 @@ kills the file, the controller and the config.  A failed write is logged and tho
 
 Returns the next index and moves on by one.  When that passes what the file promises, it first writes the file with
 the next block promised (Reserve), a block being the config's block size, cut short at the end of the range.  If the
-write fails it logs the error and returns the index all the same, and tries the write again on the next call: see
-the trap in the class's text.
+write fails it doesn't move on, and the next call tries the write again.
 
-- Returns: the index, or [`INVALID_O_INDEX`], logged, when the range is used up or Init failed.
+- Returns: the index, or [`INVALID_O_INDEX`], logged, when the range is used up, the file can't be written or Init
+  failed.
 
 ### [`CSequence::PeekNext`]
 

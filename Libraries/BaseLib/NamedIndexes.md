@@ -13,9 +13,7 @@ start of the record ([`CNamedIndexedHeader`]).  Keeping the two agreeing is [`CN
 There are three ways to store a name, which differ in what they expect to be there already:
 
 - Add: the name mustn't exist yet.
-- Set: the name must exist already.  **Set(const char\*) has its test the wrong way round**: it fails, logging "The
-  Name does not exist", when the name does exist, and adds it when it doesn't, so it behaves as Add.
-  Set(CChars\*) checks the right way.  Nothing calls either.
+- Set: the name must exist already; its index is replaced.  Nothing calls it but the tests.
 - Put: either; the name is added or its index replaced.  Nothing calls it: [`CNamedIndexedData`] uses Add, Get and
   Remove.
 
@@ -60,8 +58,8 @@ iNameLength takes that many bytes of szName as the name, which needn't end there
 
 ### [`CNamedIndexes::Set`]
 
-Sets the index of a name already there; see the class's list for Set(const char\*), which does the opposite.  It
-logs an error for a NULL or empty name.  Neither form checks that oi is a valid index.
+Sets the index of a name already there.  It logs an error for a name that isn't, and for a NULL or empty one.  Neither
+form checks that oi is a valid index.
 
 - Returns: false if the index wasn't set.
 

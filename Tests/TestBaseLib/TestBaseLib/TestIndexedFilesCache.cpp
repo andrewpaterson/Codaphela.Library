@@ -995,6 +995,77 @@ void TestIndexedFilesEvictingSetDataCacheDiffSizeFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Records that can't be written stay in the cache as it fills, and nothing else
+// takes their place: a Set there is no room for fails, and a Get reads its record
+// from its file.  All of it can be written later.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedFilesEvictionFails(void)
+{
+	CDurableFileController	cController;
+	CIndexTreeHelper		cHelper;
+	CIndexedMap				cDescriptors;
+	char					sz[200];
+	char					szRecord[100];
+	OIndex					oi;
+	lsize					uiSize;
+	int						iSet;
+	int						iKept;
+	SLogConfig				sLogConfig;
+	bool					abSet[20];
+
+	cHelper.Init("Output" _FS_ "TestEvictionFails", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cDescriptors.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, IWT_No);
+
+	AssertTrue(cController.Begin());
+	for (oi = 0; oi < 20; oi++)
+	{
+		memset(szRecord, 'a' + (char)oi, 99);
+		szRecord[99] = 0;
+		AssertTrue(cDescriptors.Add(oi + 1, szRecord, 100));
+	}
+	AssertTrue(cDescriptors.Flush(true));
+	AssertTrue(cController.End());
+
+	iSet = 0;
+	iKept = 0;
+	sLogConfig = gcLogger.SetSilent();
+	for (oi = 0; oi < 20; oi++)
+	{
+		memset(szRecord, 'A' + (char)oi, 99);
+		abSet[oi] = cDescriptors.Set(oi + 1, szRecord, 100);
+		if (abSet[oi])
+		{
+			iSet++;
+		}
+	}
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue((iSet > 0) && (iSet < 20));
+
+	AssertTrue(cController.Begin());
+	AssertTrue(cDescriptors.Flush(false));
+	for (oi = 0; oi < 20; oi++)
+	{
+		memset(szRecord, (abSet[oi] ? 'A' : 'a') + (char)oi, 99);
+		if (cDescriptors.Get(oi + 1, &uiSize, sz, 200) && (uiSize == 100) && (memcmp(szRecord, sz, 100) == 0))
+		{
+			iKept++;
+		}
+	}
+	AssertInt(20, iKept);
+	AssertTrue(cDescriptors.Flush(true));
+	AssertTrue(cController.End());
+	AssertTrue(cDescriptors.CanKill());
+	cDescriptors.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexedFilesEvicting(void)
@@ -1019,6 +1090,7 @@ void TestIndexedFilesEvicting(void)
 	TestIndexedFilesEvictingWriteFails();
 	TestIndexedFilesEvictingEviction(IWT_No);
 	TestIndexedFilesEvictingEviction(IWT_Yes);
+	TestIndexedFilesEvictionFails();
 
 	TestStatistics();
 	DataMemoryKill();

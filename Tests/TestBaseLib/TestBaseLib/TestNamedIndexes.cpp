@@ -562,6 +562,47 @@ void TestNamedIndexesMoreCacheEviction(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Set changes the index of a name that exists and refuses one that doesn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNamedIndexesSet(void)
+{
+	CNamedIndexes						cNamedIndexes;
+	CDurableFileController				cController;
+	CFileUtil							cFileUtil;
+	char								szDirectory[] = "Output" _FS_ "NamedIndexes" _FS_ "6";
+	char								szRewriteDirectory[] = "Output" _FS_ "_NamedIndexes" _FS_ "6";
+	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
+	CLifeInit<CNamedIndexesConfig>		cConfig;
+	SLogConfig							sLogConfig;
+
+	cFileUtil.MakeDirs(true, szDirectory, szRewriteDirectory, NULL);
+	cController.Init(szDirectory, szRewriteDirectory);
+	cController.SetSync(DS_No);
+	cController.Begin();
+	cEvictionStrategy.Init();
+	cConfig = CValueNamedIndexesConfig::Create(NULL, 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), IWT_No);
+	cNamedIndexes.Init(&cController, cConfig);
+
+	AssertTrue(cNamedIndexes.Add("Berty", 45LL));
+	AssertTrue(cNamedIndexes.Set("Berty", 46LL));
+	AssertLong(46LL, cNamedIndexes.Get("Berty"));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cNamedIndexes.Set("Alfred", 73LL));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertLong(INVALID_O_INDEX, cNamedIndexes.Get("Alfred"));
+	AssertLong(1, cNamedIndexes.NumElements());
+
+	cNamedIndexes.Flush();
+	cController.End();
+	cNamedIndexes.Kill();
+	cEvictionStrategy.Kill();
+	cController.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNamedIndexes(void)
@@ -578,6 +619,7 @@ void TestNamedIndexes(void)
 	TestNamedIndexesCacheEviction();
 	TestNamedIndexesLoad();
 	TestNamedIndexesMoreCacheEviction();
+	TestNamedIndexesSet();
 
 	cFileUtil.RemoveDirs("Output" _FS_ "NamedIndexes", "Output" _FS_ "_NamedIndexes", NULL);
 

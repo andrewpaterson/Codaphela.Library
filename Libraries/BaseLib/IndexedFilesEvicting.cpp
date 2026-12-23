@@ -78,42 +78,34 @@ bool CIndexedFilesEvicting::GetData(OIndex oi, CIndexedDataDescriptor* pcExistin
 	{
 		//Data not in cache.
 		uiDataSize = pcExistingDescriptor->GetFileDataSize();
+		cDataIndex = pcExistingDescriptor->GetFileDataIndex();
+		cResult.Fail();
 		if (mbCaching && mcDataCache.CanCache(uiDataSize))
 		{
 			cResult = CacheAllocate(oi, uiDataSize);
-			if (cResult.IsCached())
+		}
+		if (cResult.IsCached())
+		{
+			pvCache = cResult.GetCache();
+			bResult = mcDataFiles.Read(&cDataIndex, pvCache);
+			if (!bResult)
 			{
-				pvCache = cResult.GetCache();
-				cDataIndex = pcExistingDescriptor->GetFileDataIndex();
-				bResult = mcDataFiles.Read(&cDataIndex, pvCache);
-				if (bResult)
-				{
-					memcpy(pvData, pvCache, MinDataSize(uiDataSize, uiMaxDataSize));
-					mpcEvictionCallback->UpdateDescriptorCache(oi, pvCache, uiDataSize);
-					return true;
-				}
-				else
-				{
-					return false;
-				}
-			}
-			else
-			{
+				mcDataCache.Invalidate(pvCache);
 				return false;
 			}
+			memcpy(pvData, pvCache, MinDataSize(uiDataSize, uiMaxDataSize));
+			mpcEvictionCallback->UpdateDescriptorCache(oi, pvCache, uiDataSize);
+			return true;
+		}
+
+		//Not caching, too large to cache, or the cache can't make room: read only what the caller has room for.
+		if (MinDataSize(uiDataSize, uiMaxDataSize) == uiDataSize)
+		{
+			return mcDataFiles.Read(&cDataIndex, pvData);
 		}
 		else
 		{
-			//Too large to cache (or not caching): read only what the caller has room for.
-			cDataIndex = pcExistingDescriptor->GetFileDataIndex();
-			if (MinDataSize(uiDataSize, uiMaxDataSize) == uiDataSize)
-			{
-				return mcDataFiles.Read(&cDataIndex, pvData);
-			}
-			else
-			{
-				return mcDataFiles.ReadPart(&cDataIndex, pvData, uiMaxDataSize);
-			}
+			return mcDataFiles.ReadPart(&cDataIndex, pvData, uiMaxDataSize);
 		}
 	}
 }
@@ -328,11 +320,15 @@ bool CIndexedFilesEvicting::SetData(OIndex oi, CIndexedDataDescriptor* pcDescrip
 	CFilePosIndex			cPosIndex;
 	lsize					uiFileDataSize;
 
+	pvNewCache = NULL;
 	if (mbCaching && mcDataCache.CanCache(uiDataSize))
 	{
 		pvNewCache = SetCacheData(oi, pcDescriptor, pvData, uiDataSize);
-		bResult = pvNewCache != NULL;
+	}
 
+	if (pvNewCache != NULL)
+	{
+		bResult = true;
 		if (meWriteThrough == IWT_Yes)
 		{
 			bResult = WriteThroughData(pcDescriptor, pvData, uiDataSize, &cPosIndex);
@@ -344,19 +340,12 @@ bool CIndexedFilesEvicting::SetData(OIndex oi, CIndexedDataDescriptor* pcDescrip
 			{
 				//The file keeps the old bytes.  The cache has the new ones, which the next flush tries to write again.
 				uiFileDataSize = (pcDescriptor != NULL) ? pcDescriptor->GetFileDataSize() : 0;
-				if (pvNewCache != NULL)
-				{
-					mcDataCache.SetDirty(pvNewCache);
-				}
+				mcDataCache.SetDirty(pvNewCache);
 			}
 		}
 		else if (meWriteThrough == IWT_No)
 		{
-			if (pvNewCache != NULL)
-			{
-				mcDataCache.SetDirty(pvNewCache);
-			}
-
+			mcDataCache.SetDirty(pvNewCache);
 			if (pcDescriptor != NULL)
 			{
 				cPosIndex = *pcDescriptor->GetFilePosIndex();
@@ -376,6 +365,7 @@ bool CIndexedFilesEvicting::SetData(OIndex oi, CIndexedDataDescriptor* pcDescrip
 	}
 	else
 	{
+		//Not caching, too large to cache, or the cache can't make room: straight to its file.
 		if (!WriteThroughData(pcDescriptor, pvData, uiDataSize, &cPosIndex))
 		{
 			//The record stays as it was, in its file and in the cache.
@@ -385,7 +375,6 @@ bool CIndexedFilesEvicting::SetData(OIndex oi, CIndexedDataDescriptor* pcDescrip
 		{
 			mcDataCache.Invalidate(pcDescriptor->GetCache());
 		}
-		pvNewCache = NULL;
 		uiFileDataSize = uiDataSize;
 		bResult = true;
 	}
@@ -438,7 +427,9 @@ void* CIndexedFilesEvicting::SetCacheData(OIndex oi, CIndexedDataDescriptor* pcD
 		}
 		else
 		{
+			//Making room can evict the record's own old bytes, which moves them to its file.
 			cCacheResult = CacheAllocate(oi, uiDataSize);
+			mpcEvictionCallback->GetDescriptor(oi, pcDescriptor, true);
 			if (!cCacheResult.IsCached())
 			{
 				return NULL;
@@ -446,7 +437,7 @@ void* CIndexedFilesEvicting::SetCacheData(OIndex oi, CIndexedDataDescriptor* pcD
 
 			pvNewCache = cCacheResult.GetCache();
 			memcpy(pvNewCache, pvData, uiDataSize);
-			mcDataCache.Invalidate(pvExistingCache);
+			mcDataCache.Invalidate(pcDescriptor->GetCache());
 			return pvNewCache;
 		}
 	}
@@ -507,17 +498,12 @@ bool CIndexedFilesEvicting::CacheDataEvicted(void* pvData, SMemoryCacheDescripto
 	bResult = WriteEvictedData1b(psIndexedDescriptor, pvData, CC_YesDontInvalidate, false);
 	if (!bResult)
 	{
-		//The cache takes the block all the same: the record goes back to the bytes in its file.
-		mpcEvictionCallback->UpdateDescriptorCache(psIndexedDescriptor->oi, NULL, 0);
-		return gcLogger.Error2(__METHOD__, " Could not write evicted data with index [", IndexToString(psIndexedDescriptor->oi), "].  Its changes are lost.", NULL);
+		//It stays in the cache, to be written by the next flush.
+		return gcLogger.Error2(__METHOD__, " Could not write evicted data with index [", IndexToString(psIndexedDescriptor->oi), "].", NULL);
 	}
 
-	bResult = mpcEvictionCallback->DescriptorEvicted(psIndexedDescriptor->oi, pvData, psIndexedDescriptor->GetSize());
-	if (!bResult)
-	{
-		return false;
-	}
-
+	//The record is in its file, whatever the callback makes of it.
+	mpcEvictionCallback->DescriptorEvicted(psIndexedDescriptor->oi, pvData, psIndexedDescriptor->GetSize());
 	return true;
 }
 

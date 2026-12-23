@@ -139,7 +139,7 @@ bool CNamedIndexes::Set(const char* szName, OIndex oi)
 	{
 		iKeySize = StrLen(szName);
 		bExists = mcIndexTree.HasKey((uint8*)szName, iKeySize);
-		if (bExists)
+		if (!bExists)
 		{
 			return gcLogger.Error2(__METHOD__, " Cannot Set Name [", szName, "] and index [", IndexToString(oi), "].  The Name does not exist.", NULL);
 		}

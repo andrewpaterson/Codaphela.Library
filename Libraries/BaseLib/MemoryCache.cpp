@@ -177,6 +177,7 @@ void* CMemoryCache::Allocate(lsize uiDataSize)
 	bool					bResult;
 	void*					pvCache;
 	size					i;
+	size					j;
 	size					iNumEvictions;
 	SMemoryCacheDescriptor*	psDescriptor;
 	void*					pvEvictedData;
@@ -197,7 +198,16 @@ void* CMemoryCache::Allocate(lsize uiDataSize)
 		{
 			psDescriptor = cPreAllocation.Get(i);
 			pvEvictedData = mcMemoryList.GetData(psDescriptor);
-			mpcEvictionCallback->CacheDataEvicted(pvEvictedData, psDescriptor);
+			if (!mpcEvictionCallback->CacheDataEvicted(pvEvictedData, psDescriptor))
+			{
+				//It stays, so there is no room.  Those before it have gone.
+				for (j = 0; j < i; j++)
+				{
+					mcMemoryList.Deallocate(cPreAllocation.Get(j));
+				}
+				cPreAllocation.Kill();
+				return NULL;
+			}
 		}
 	}
 
