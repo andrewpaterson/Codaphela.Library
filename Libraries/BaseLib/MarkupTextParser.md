@@ -42,9 +42,6 @@ decimal point after it isn't read.
 
 Reads the text of pcIntTag as a boolean: `true` or `false` in any case, after any white space.
 
-On each path that returns false it doesn't kill its text parser, so what that allocated is lost.  This is a bug, read
-from the code.
-
 - `bLogErrors`: false to log nothing.
 - Returns: true with the value in pbBool; false, with an error logged, for any other text or none.
 

@@ -304,7 +304,8 @@ The only program that calls [`NumberInit`] outside the tests is the HCP65's Devi
 
 - **Sizes.**  [`KB`], [`MB`] and [`GB`] are written after a number: `16 KB` is 16,384.  Each is a multiply by a `long
   long`, so the result is 64 bits wide on every target.
-- **Constants as floats**: [`N_PI`], [`N_E`], [`N_SQRT2`], the logarithms [`N_LN2`] and [`N_LN10`] and their like.
+- **Constants as floats**: [`N_PI`], [`N_E`], [`N_SQRT2`], the logarithms [`N_LN2`], [`N_LN10`],
+  [`N_LOG2E`] and [`N_LOG10E`], and [`N_2_SQRTPI`], two over the square root of pi.
   [`N_PI_64`] is pi as a double.  [`Deg2Rad`] turns degrees into radians and [`Deg2Dot`] gives the cosine of an angle
   in degrees, the value a dot product is compared with.
 - **Tolerances.**  [`SMALL_NUMBER`] is 0.00001, what two floats may differ by and still be equal.

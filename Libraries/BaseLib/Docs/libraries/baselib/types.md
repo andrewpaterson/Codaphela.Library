@@ -15,7 +15,9 @@ pointer helpers, dates and GUIDs.
 - [`size`] and [`lsize`] for counts, [`ptr`] and [`ptrdiff`] for addresses as numbers (the next section);
 - `#!text longint` and `#!text ulongint`, the type twice as wide as an `#!text int`.
 
-Each has its limits beside it ([`MAX_INT16`], [`MIN_INT32`], [`MAX_UINT64`], [`MAX_SIZE`]).
+Each has its limits beside it ([`MAX_INT16`], [`MIN_INT32`], [`MAX_UINT64`], [`MAX_SIZE`]).  A signed type's lowest
+value is written as its bits, not as a negative number: [`MIN_INT8`] is 128 and [`MIN_INT16`] is 32,768.  Cast it to
+its type before comparing with it, as `(int8)MIN_INT8`: without the cast, -5 is less than [`MIN_INT8`].
 
 On 64 bit Linux [`int64`], [`uint64`], [`size`] and [`ptr`] are `long long` types, as they are with MSVC, and not
 the `long` that `#!text int64_t` and [`size_t`] are there.  So an overload on [`int64`] and one on `long long` are
@@ -91,6 +93,11 @@ and [`TypesKill`] empties it.  A type has three names: a short one for people an
 
 [`CTypeNames::GetByteSize`] and [`CTypeNames::GetBitSize`] give a type's size.  A type smaller than a byte has a
 size in bits only, and its size in bytes is 0.  A string's size is 0 too: its size isn't its type's.
+
+[`DataTypes.h`] has the sizes themselves as constants: one for each type in bytes ([`INT_BYTE_SIZE`],
+[`FLOAT3_BYTE_SIZE`], [`DOUBLE4x4_BYTE_SIZE`]) and one for each smaller than a byte in bits ([`BIT_SIZE`],
+[`NYBBLE_SIZE`]).  Those in bits have the flag [`SIZE_IN_BITS`] set, so the two kinds can be told apart.  An
+enumeration's, [`ENUM_BYTE_SIZE`], is room for two values: the enumerator and which enumeration it is of.
 
 [`IntPrimitive`], [`UIntPrimitive`] and [`SizePrimitive`] say which fixed type an `#!text int`, a [`uint`] and a
 [`size`] are on the target being built for.
@@ -237,7 +244,9 @@ and [`GetNULLCall`] makes an empty one.  They are macros that cast the function 
   data as the element is freed.
 - **A pointer with a type.**  An [`SIntAndPointer`] is a pointer and a number saying what it points at, and an
   [`SNameIntAndPointer`] adds a name.
-- **The platform.**  [`Define.h`] has what differs between compilers: [`FILE_SEPARATOR`], [`MAX_PATH`],
+- **A size after `...`.**  [`VA_ARG_SIZE`] takes a [`size`] from a function's variable arguments.  In a
+  host build that makes [`size`] 16 bits it is passed as an `#!text int`, which the macro allows for.
+- **The platform.**  [`Define.h`] has what differs between compilers: [`FILE_SEPARATOR`] (or [`_FS_`]), [`MAX_PATH`],
   [`FORCE_INLINE`] and [`NO_INLINE`], and the name of the function being compiled
   ([`__ENGINE_PRETTY_FUNCTION__`]).  The build defines one of `LINUX_GNU`, `WIN_GNU_32` (MinGW) and `_MSC_VER`'s
   own; a program for the HCP65 has `__LIBC65__`.
@@ -245,7 +254,9 @@ and [`GetNULLCall`] makes an empty one.  They are macros that cast the function 
 ## Dates and GUIDs
 
 A [`CDate`] is a year, a month and a day in four bytes, and a [`CDateTime`] a date and the nanoseconds since its
-midnight.  Both save and load themselves.  That is all they do: see Not done.
+midnight.  [`CDate::Today`] sets a date to the machine's local date.  [`CDateTime::Init`] sets the date and the time
+to the machine's local time, to the second: the time now, or a time of the C library's given to it.  Both save and
+load themselves.  Reading, printing and comparing them aren't done.
 
 A [`CGuidClass`] is a GUID in the layout Windows uses: a 32 bit number, two of 16 bits and eight bytes.
 [`CGuidClass::Init(char8*)`] reads one from text in three forms, with or without braces or parentheses round it:
@@ -275,9 +286,10 @@ it.  GUIDs have no test.
   through a pointer to a [`size`].  On a 64 bit build that reads four bytes too many and throws them away.  This is
   read from the code.
 - The converter has no row for [`PT_bool`], the vectors or the matrices.
-- Of [`CDate`]'s functions only [`CDate::Init(int16, int8, int8)`], [`CDate::Save`] and [`CDate::Load`] have
-  bodies.  The others its header declares (today's date, adding days, the days between two dates, comparing) have
-  none, and a call of one doesn't link.  [`CDateTime::Init`] has an empty body and doesn't set the time.
+- Of [`CDate`]'s functions only [`CDate::Init`]'s two forms, [`CDate::Today`], [`CDate::Save`] and [`CDate::Load`]
+  have bodies.  The others its header declares (adding days, the years and months between two dates, comparing,
+  printing) have none, and a call of one doesn't link.  Nothing reads a [`CDateTime`]'s time back as hours, minutes
+  and seconds.
 - [`CGuidClass::Append`] writes the last eight bytes in reverse order and with no hyphen in them:
   `{3f2504e0-4f89-11d3-01332ce805030c9a}` for the GUID above.  [`CGuidClass::Init(char8*)`] doesn't read that back.
 - [`CLife::IsKilled`] is true only after a kill of an object that was to be killed.  For an object handed over as

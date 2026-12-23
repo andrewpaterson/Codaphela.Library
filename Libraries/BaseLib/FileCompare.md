@@ -26,8 +26,7 @@ is:
 - `Compare(szName1, pvMemory, iLength, psz1, psz2)` compares the file with iLength bytes at pvMemory, named "Memory"
   in the texts.  A missing file and a NULL pvMemory count as the same.  A missing file with memory differs: psz1 gets
   `<name> does not exist` and psz2 "Memory is NOT NULL".  So does a file with a NULL pvMemory: `<name> exists` and
-  "Memory is NULL".  In the paths that return early this overload doesn't Kill its CNaiveFile, so the copy of the
-  file's name that [`CNaiveFile::Read`] made is not freed.
+  "Memory is NULL".
 - The protected one, given both names, buffers and lengths, only calls [`MemCompare`]; the other two call it once they
   have both buffers.
 

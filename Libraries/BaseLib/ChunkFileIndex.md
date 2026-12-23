@@ -29,7 +29,7 @@ header's size from here to read the chunk's header.
 
 ### [`SChunkIndex::Init`]
 
-Sets the entry's three values, after setting every byte to 0xEE so the padding is the same in every file.
+Sets the entry's three values, and its padding to 0xEEEEEEEE, so the padding is the same in every file.
 
 - `iChunkDataPos`: where in the file the chunk's data starts.
 - `iName`: the number of the chunk's name.

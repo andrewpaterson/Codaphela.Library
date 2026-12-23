@@ -15,11 +15,11 @@ The file's full path on disk, copied by SetFullName.  It is empty until then.
 ### [`CFileNodeSystemFile::miExtensionIndex`]
 
 Where in mszFullPath the dot before the extension is, or -1 if the name has no extension.  SetFullName sets it; Init
-leaves it unset.
+sets it to -1.
 
 ### [`CFileNodeSystemFile::Init`]
 
-Sets the path to an empty string that owns no memory.  It doesn't set miExtensionIndex.
+Sets the path to an empty string that owns no memory, and miExtensionIndex to -1.
 
 ### [`CFileNodeSystemFile::Kill`]
 

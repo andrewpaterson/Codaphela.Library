@@ -22,12 +22,15 @@ Writes pcIndexTree under szDirectory.  It makes a [`CDurableFileController`] ove
 [`CIndexTreeHelper`] no subdirectories, and the directory isn't emptied first), begins it, initialises a
 write-through [`CIndexTreeFile`] in it, copies the nodes, writes them, ends the controller and kills both.
 
-It doesn't check RecurseWrite's answer, so it returns true when a node couldn't be written.  When a step before that
-fails it returns at once and kills nothing it had initialised.
+If the tree on disk can't be initialised, a node can't be written or the controller can't be ended, it aborts the
+controller ([`CDurableFileController::Abort`]) and discards the tree ([`CIndexTreeFile::Discard`]).  Whether it worked
+or not, it frees everything it made.  An end that fails part way can leave its marks in the directory, which the next
+controller there recovers from.
 
 - `pcIndexTree`: the tree to write; it isn't changed.
 - `szDirectory`: the directory the tree's files go in.
-- Returns: false if the controller or the tree on disk couldn't be initialised, begun or ended.
+- Returns: false if the controller couldn't be initialised, begun or ended, the tree on disk couldn't be initialised,
+  or a node couldn't be written.
 
 ### [`CIndexTreeWriter::RecurseAllocate`]
 

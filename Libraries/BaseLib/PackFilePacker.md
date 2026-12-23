@@ -13,13 +13,12 @@ isn't a pack or whose names were never written, or, for Pack, one that can't be 
 
 Packs every file under szSourceDirectory, its subdirectories' too, into a new pack file at szDestPakFile.  It deletes
 any file at szDestPakFile first, then adds the folder's files ([`CPackFiles::AddDirectory`]) and closes the pack,
-which writes its names ([`CPackFiles::Close`]).  A file that failed part way is left there.
+which writes its names ([`CPackFiles::Close()`]).  A file that failed part way is left there.
 
 - `szSourceDirectory`: the folder to pack; each file's path in the pack is its path under it.
 - `szPackDirectory`: the directory in the pack to put the files under, or NULL for the pack's root.
 - Returns: false if the pack can't be made, the folder can't be listed, a file can't be added or the names can't be
-  written, logging "Failed to pack.".  An empty folder
-  makes a pack with no files.
+  written, logging "Failed to pack.".  An empty folder makes a pack with no files.
 
 ### [`CPackFilePacker::Unpack`]
 
@@ -27,8 +26,8 @@ Writes every file in the pack file at szSourcePakFile under szDestDirectory ([`C
 files already there.
 
 - `bRemoveDestDir`: removes szDestDirectory first, with everything in it, once the pack is open.
-- Returns: false, logging an error, if there is no pack file at szSourcePakFile or a file can't be unpacked.  When there
-  is no file, the [`CDiskFile`] it made for it isn't freed.
+- Returns: false, logging an error, if there is no pack file at szSourcePakFile or a file can't be unpacked.  When
+  there is no file, the [`CDiskFile`] it made for it isn't freed.
 
 ### [`CPackFilePacker::List`]
 

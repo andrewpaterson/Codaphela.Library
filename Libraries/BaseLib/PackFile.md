@@ -54,8 +54,8 @@ check the file isn't open already.
 
 ### [`CPackFile::Close`]
 
-Closes the file and calls [`CPackFiles::Close`], which flushes a pack being written and lets another file be
-written.
+Closes the file and calls [`CPackFiles::Close(CPackFile*)`], which flushes a pack being written and lets another file
+be written.
 
 - Returns: false if the file wasn't open.
 

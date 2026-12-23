@@ -36,16 +36,15 @@ the destination and still give the length, so a caller measures first, allocates
 
 Two free functions read a whole text as one number.  [`ParseInteger`] makes a parser over a text, calls GetInteger and
 kills the parser.  [`ParseFloat`] reads a float and an optional `e` and exponent; it returns [`TRIFALSE`] for anything
-it can't read, and it returns before it kills its parser on every path, so what the parser allocated for its saved
-positions is lost each call.  This is a bug, read from the code.
+it can't read.
 
 What isn't done, and the faults found (each is in its member's section):
 
 - Numbers aren't checked for overflow: digits past 64 bits wrap round and the function still returns [`TRITRUE`]
   (GetDigits).
 - GetInteger(uint32) never sets its sign.
-- GetFloatLiteral drops a decimal exponent's minus sign, applies a hexadecimal float's exponent as a power of 16,
-  reports an `L` suffix as a `D`, and needs a decimal point.
+- GetFloatLiteral applies a hexadecimal float's exponent as a power of 16, reports an `L` suffix as a `D`, and needs a
+  decimal point.
 - GetDigits tests only the apostrophe when both separators are allowed.
 - GetStringLiteral isn't held to the size of its destination for one-byte characters, and a `\u` or `\x` escape takes
   every hexadecimal digit after it.
@@ -568,22 +567,18 @@ exponent.  The Java tokeniser reads its floats with it.
 
 Faults, tested:
 
-- This is a bug: a decimal exponent's sign is read and dropped, so `1.5e-3` gives 1500.  A hexadecimal float's sign is
-  applied.
 - This is a bug: a hexadecimal float's exponent is applied as a power of 16 (MakeLongDouble), where it is a power of
   2: `0x1.8p1` gives 24 and should give 3.
 - This is a bug: an `L` suffix is reported as [`FLOAT_SUFFIX_D`] (GetFloatSuffix).
 - The decimal point is needed: `1e5` and `5` return [`TRIFALSE`], and so does `.5`.  `5.` is read as 5.
-- An `e` with no digits after it is taken and the number returned without an exponent, with puiNumExponentDigits not
-  set.
 - uiAllowedExponent isn't read.
 
 - `puiBase`: is set to 10 or 16.  May be NULL, as may the other outputs.
 - `puiSuffix`: is set to [`FLOAT_SUFFIX_F`], [`FLOAT_SUFFIX_D`] or [`FLOAT_SUFFIX_NONE`].
 - `puiExponent`: is set to [`FLOAT_EXPONENT_DECIMAL`], [`FLOAT_EXPONENT_BINARY`] or [`FLOAT_EXPONENT_DEFAULT`] with
   none.
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no number with a point is next; [`TRIERROR`] if the text ends in the number,
-  and for a hexadecimal float with no `p`.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if no number with a point is next; [`TRIERROR`] for an exponent with no digits,
+  as `1.5e` and `1.5e+x`, and for a hexadecimal float with no `p`.
 
 ### [`CTextParser::FindExactIdentifier`]
 

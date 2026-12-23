@@ -121,7 +121,7 @@ functions that write log an error and fail.
 
 ### [`CIndexTreeFile::mcRootIndex`]
 
-The durable file `Root.IDX`, which holds the place of the root's record.
+The durable file `Root.IDX`, which holds the place of the root's record.  Init initialises it.
 
 ### [`CIndexTreeFile::mcMalloc`]
 
@@ -146,11 +146,12 @@ A test's hook, told of each Put, Get, Remove, flush and eviction of a key, or NU
 
 ### [`CIndexTreeFile::Init`]
 
-Initialises the tree over szSubDirectory of the controller's directories: it reads the list of record files and
-then the root, or makes and writes an empty root if the directory has none (InitRoot).  The eight forms differ in
-what they leave to defaults: the data callback ([`CIndexTreeFileDefaultDataCallback`], which copies the bytes), the
-mallocator (the system's), the most data ([`MAX_DATA_SIZE`]), the longest key ([`MAX_KEY_SIZE`]) and the data
-orderer (none).  The form that takes only the two sizes makes a write-through tree whose keys aren't reversed.
+Initialises the tree over szSubDirectory of the controller's directories: it makes mcRootIndex over `Root.IDX`, reads
+the list of record files and then the root, or makes and writes an empty root if the directory has none (InitRoot).
+The eight forms differ in what they leave to defaults: the data callback ([`CIndexTreeFileDefaultDataCallback`], which
+copies the bytes), the mallocator (the system's), the most data ([`MAX_DATA_SIZE`]), the longest key
+([`MAX_KEY_SIZE`]) and the data orderer (none).  The form that takes only the two sizes makes a write-through tree
+whose keys aren't reversed.
 
 - `pcDurableFileControl`: the controller; it must have begun.
 - `szSubDirectory`: the tree's directory under the controller's, or NULL for the controller's own.
@@ -485,9 +486,9 @@ Appends the root's line and then every node in memory to pszDest (RecurseDump).
 
 ### [`CIndexTreeFile::InitRoot`]
 
-Makes mcRootIndex over `Root.IDX` and gets the root.  If the file gives the root's place, it allocates the root,
-checks that the root's record is the size of the slots of the file it is in, and reads it.  Otherwise the tree is
-new: it allocates an empty root, writes it and writes its place to `Root.IDX`.
+Gets the root.  If `Root.IDX` gives the root's place, it allocates the root, checks that the root's record is the size
+of the slots of the file it is in, and reads it.  Otherwise the tree is new: it allocates an empty root, writes it and
+writes its place to `Root.IDX`.
 
 - Returns: false, logging an error, if the record file the root's place names isn't there, the sizes differ or the
   read fails; false if the new root can't be written.

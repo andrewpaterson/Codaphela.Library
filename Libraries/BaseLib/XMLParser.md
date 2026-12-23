@@ -54,8 +54,8 @@ Faults:
 - A tag that follows a comment on the same line has a column three too big for each comment before it (tested), from
   [`CTextParser::FindExactCharacterSequence`]'s fault.
 - The `;` that ends an entity or a reference is optional: `&ampy` reads as `&y` (tested).
-- An entity declaration that fails part way leaves its strings unfreed, and leaves a saved position (ParseEntity,
-  ParseExternalEntity; read from the code).
+- An entity declaration with no value leaves a saved position, and an external entity with an empty value is left out
+  without failing the parse (ParseEntity; read from the code).
 
 ### [`CXMLParser::mcProlog`]
 
@@ -248,8 +248,8 @@ declarations and `]`, and `>`.  Only the entities are kept; the name isn't compa
 Reads one `<!ENTITY name "value">` or `<!ENTITY name SYSTEM "file">` and adds it to the entities (ParseInternalEntity,
 ParseExternalEntity).  The value is taken as written between its quotes.
 
-It doesn't look at what ParseExternalEntity returns.  On its failure paths after the name it leaves a string unfreed,
-and for a missing value a saved position; read from the code.
+It doesn't look at what ParseExternalEntity returns, so an external entity with an empty value isn't added and the
+parse goes on.  For a missing value it leaves a saved position, which Kill frees.  Both are read from the code.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if no `<!ENTITY` is next; [`TRIERROR`] for a missing name, value or `>`.
 
@@ -265,10 +265,7 @@ Adds an external entity named szName to the entities.  A value that starts with 
 rest of it is the file's name; any other value is an XET_External with the whole value as the name.  [`CXMLFile`]
 reads the two the same way.
 
-For an empty value it returns [`TRIERROR`] without adding the entity and without killing the text parser it made; read
-from the code.
-
-- Returns: [`TRITRUE`]; [`TRIERROR`] for an empty value.
+- Returns: [`TRITRUE`]; [`TRIERROR`] for an empty value, without adding the entity.
 
 ### [`CXMLParser::ParseInternalEntity`]
 

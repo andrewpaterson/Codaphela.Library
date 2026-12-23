@@ -50,7 +50,9 @@ writes the line and a `^` under the place.  It needs the text still to be there.
   [`CTextParser::GetFloatLiteral`], [`CTextParser::GetCharacterLiteral`], [`CTextParser::GetStringLiteral`]).  The
   caller says which prefixes (`0x`, `0b`, a leading `0`), suffixes (`U`, `L`, `F`) and digit separators (`_`, `'`)
   its language allows, with the flags of [`TextParserParameters.h`], and is told the base and the suffix it
-  found.  The Java parser reads its numbers with these.
+  found.  There is a flag for each and one for a set of them: every prefix ([`INTEGER_PREFIX_ALL`],
+  [`FLOAT_PREFIX_ALL`]), C++'s suffixes ([`INTEGER_SUFFIX_CPP`], [`FLOAT_SUFFIX_CPP`]) and Java's
+  ([`INTEGER_SUFFIX_JAVA`], [`FLOAT_SUFFIX_JAVA`]).  The Java parser reads its numbers with these.
 - Searches forward for a word or a run of characters, and for the start or end of the line
   ([`CTextParser::FindExactIdentifier`], [`CTextParser::FindEndOfLine`]).
 
@@ -175,9 +177,8 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
   A text from outside should be limited in size before it is parsed.
 - **A JSON document whose root is a string, a number or a literal crashes**: there is no tag to add the value to.
   JSON allows such a document.
-- **[`CTextParser::GetFloatLiteral`] drops a decimal exponent's sign**: `1.5e-3` gives 1500.  It gives `0x1.8p1` as
-  24, where it is 3, and names an `L` suffix as [`FLOAT_SUFFIX_D`].  The Java tokeniser reads its floats with it; the
-  other float functions read an exponent rightly.
+- **[`CTextParser::GetFloatLiteral`] takes a hexadecimal float's exponent as a power of 16**: it gives `0x1.8p1` as
+  24, where it is 3.  It names an `L` suffix as [`FLOAT_SUFFIX_D`].  The Java tokeniser reads its floats with it.
 - [`CTextParser::GetInteger`] with both separators allowed looks only for the apostrophe, so `1_000` reads as 1.
 - [`CTextParser::Init`] refuses a text with a carriage return, and the parsers' own Inits don't pass that on.  A parse
   then goes ahead with no text and may crash, or say it succeeded with an empty tree.  The file classes turn the line

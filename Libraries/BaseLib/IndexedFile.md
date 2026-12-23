@@ -134,8 +134,7 @@ How many slots the file holds, emptied ones included: the count kept, not measur
 Adds a bit to pab for each slot, in order: set if it holds a record, clear if it is filled with
 [`INDEX_FILE_EMPTY_CHAR`] bytes.  A record whose bytes are all 0x55 reads as empty.  The tests use it.
 
-- Returns: how many slots hold a record, or -1 if a slot can't be read.  On -1 it doesn't free its two buffers, which
-  are on the heap when a slot is larger than 2 KB.
+- Returns: how many slots hold a record, or -1 if a slot can't be read.
 
 ### [`CIndexedFile::GetFileSize`]
 

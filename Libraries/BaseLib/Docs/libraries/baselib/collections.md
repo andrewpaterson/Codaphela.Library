@@ -671,10 +671,10 @@ that isn't there would go, and added to with [`CArrayBlockBase::InsertIntoSorted
 array that keeps itself sorted.
 
 [`FNVHash.h`] is the hash for bytes: FNV-1a, 32 and 64 bit ([`FNVHash32`], [`FNVHash64`]).  The same bytes give the
-same hash in every build, so a hash can be written to a file.  A hash can be carried on: bytes hashed in pieces,
-each call given the hash so far, hash as they would all together.  [`FNVMix64`] mixes a whole word in at one step,
-for a key made of pointers or numbers.  The hash maps' own hashing is [`SHashOf`]'s (
-[Templates](#templates)).
+same hash in every build, so a hash can be written to a file.  A hash can be carried on: bytes hashed in pieces, each
+call given the hash so far, hash as they would all together.  The first is started from [`FNV_HASH32_START`] or
+[`FNV_HASH64_START`], which a call given no hash uses.  [`FNVMix64`] mixes a whole word in at one step, for a key made
+of pointers or numbers.  The hash maps' own hashing is [`SHashOf`]'s ( [Templates](#templates)).
 
 ## Iterating and saving
 

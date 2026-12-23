@@ -151,10 +151,12 @@ buffer is cut short and terminated, and the rest of it is read past, so the next
 
 ### File header
 
-[`CFileHeader`] is 256 bytes at the start of a file ([`FILE_HEADER_SIZE`]) saying what wrote it: the name
-"Codaphela", the engine's version ([`ENGINE_VERSION`]), the writer's type and the writer's version, each a fixed
-length string.  [`CFileHeader::Load`] reads one and logs an error if the type or the version isn't the one it was
-told to expect.  [Pack files](pack-files.md#pack-files) are the only files that have one.
+[`CFileHeader`] is 256 bytes at the start of a file ([`FILE_HEADER_SIZE`]) saying what wrote it: the name "Codaphela",
+the engine's version ([`ENGINE_VERSION`]), the writer's type and the writer's version, each a fixed length string
+([`FILE_HEADER_CODAPHELA_SIZE`], [`FILE_HEADER_ENGINE_VERSION_SIZE`], [`FILE_HEADER_WRITER_TYPE_SIZE`] and
+[`FILE_HEADER_WRITER_VERSION_SIZE`]: 10, 30, 108 and 108 bytes).  [`CFileHeader::Load`] reads one and logs an error if
+the type or the version isn't the one it was told to expect.  [Pack files](pack-files.md#pack-files) are the only
+files that have one.
 
 ## Whole files
 
@@ -313,8 +315,6 @@ neighbours.
 - No CSV file is written, and quoted cells aren't read.
 - When the first name [`MemCompare`] is given is shorter than the second, it pads the second, the longer one,
   instead of the first, so the two strings don't line up.  This is a bug.
-- [`CFileCompare`]'s compare with memory returns without killing the file it read when the file isn't there, and
-  leaks the file's name.
 - [`CDebugOutputFile::Write`] passes its buffer on as a zero terminated string whatever size it was given.
 - The directory watcher isn't built for the HCP65: [`DirectoryWatcher.cpp`] compiles to nothing there.  Its
   header says its Init returns false on the HCP65, but no such Init exists.

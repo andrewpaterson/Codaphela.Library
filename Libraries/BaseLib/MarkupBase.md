@@ -32,17 +32,18 @@ The document the node belongs to.  The [`CMarkup`] function that allocates the n
 
 ### [`CMarkupBase::miLine`]
 
-The line of the text the node was read from, from 0.  It isn't set by Init, so it is only meaningful where a parser
-has called SetLineAndColumn; a tag's starts as [`ARRAY_LARGE_ELEMENT_NOT_FOUND`].  Printing a tag overwrites it
+The line of the text the node was read from, from 0.  It is [`ARRAY_LARGE_ELEMENT_NOT_FOUND`] from Init until a parser
+calls SetLineAndColumn, and stays so for a node no parser read.  Printing a tag overwrites it
 ([`CMarkupTag::Print`]).
 
 ### [`CMarkupBase::miColumn`]
 
-The column of the text the node was read from, from 0 and in bytes.  It is set, not set and overwritten as miLine is.
+The column of the text the node was read from, from 0 and in bytes.  It is set and overwritten where miLine is.
 
 ### [`CMarkupBase::Init`]
 
-Sets the node's type and its parent.  It doesn't touch the document, which is set already, or the line and column.
+Sets the node's type and its parent, and its line and column to [`ARRAY_LARGE_ELEMENT_NOT_FOUND`] until a parser sets
+them.  It doesn't touch the document, which is set already.
 
 ### [`CMarkupBase::IsTag`]
 

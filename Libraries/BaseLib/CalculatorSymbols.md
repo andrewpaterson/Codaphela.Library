@@ -56,12 +56,12 @@ ValidateSymbols sets it; nothing clears it again, so a SetOperator after that is
 
 ### [`CCalculatorSymbols::muiMaxPrecedence`]
 
-The highest precedence number among the operators in use.  Only ValidateSymbols sets it: Init doesn't, so until the
-first validation it holds whatever was in its memory.
+The highest precedence number among the operators in use.  ValidateSymbols sets it; until the first validation it is
+0, as Init leaves it.
 
 ### [`CCalculatorSymbols::Init`]
 
-Initialises the operators and marks them not validated.
+Initialises the operators, sets muiMaxPrecedence to 0 and marks the operators not validated.
 
 - `bEmpty`: true, the default, leaves every operator unused for SetOperator to fill in; false gives the default
   symbols and precedences in the class's table.

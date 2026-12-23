@@ -239,11 +239,11 @@ cache.  Unmount after a Mount that failed too.
 
 ### [`CFatVolume::Unmount`]
 
-Writes what is changed to the drive and frees the volume's memory.  On a FAT32 volume it first writes the next
-free cluster, the count of free clusters and the three signatures into the information sector
-([`SFatFileSystemInfo`]).  Then it calls Flush, kills the label and kills the sector cache.  After a Mount that
-failed it is meant to write nothing and only free, and mostly does: the file system is unspecified, or no
-information sector is set.
+Writes what is changed to the drive and frees the volume's memory.  On a FAT32 volume it first writes the next free
+cluster, the count of free clusters and the three signatures into the information sector ([`SFatFileSystemInfo`]).
+Then it calls Flush, kills the label and kills the sector cache.  A sector that can't be read or written doesn't stop
+it: the rest is still done and the memory is always freed.  After a Mount that failed it is meant to write nothing and
+only free, and mostly does: the file system is unspecified, or no information sector is set.
 
 This is a bug: a Mount can fail with both set.  A sector that is a FAT32 boot sector by its numbers but whose FAT
 doesn't start with its media type is refused after the layout fields are set, and Unmount then writes the
@@ -254,9 +254,9 @@ This is a bug: a FAT32 volume whose boot sector gives 0 for its information sect
 signatures are written all the same, into the drive's sector 0.  That is the volume's boot sector, or on a
 partitioned drive the sector with the partition table.
 
-- Returns: [`FAT_SUCCESS`]; [`FAT_CANNOT_READ_MEDIA`] if the information sector couldn't be read, or
-  [`FAT_CANNOT_WRITE_MEDIA`] if a changed sector couldn't be written, both with nothing freed;
-  [`FAT_NO_CACHE_LOCK`] if a sector was still locked, by a query that wasn't killed, with everything freed.
+- Returns: [`FAT_SUCCESS`]; [`FAT_CANNOT_WRITE_MEDIA`] if a changed sector couldn't be written; otherwise
+  [`FAT_CANNOT_READ_MEDIA`] if the information sector couldn't be read; otherwise [`FAT_NO_CACHE_LOCK`] if a sector
+  was still locked, by a query that wasn't killed.
 
 ### [`CFatVolume::Flush`]
 

@@ -77,6 +77,8 @@ Limits:
 - The volume doesn't know which files are open.  Two files opened on the same entry each keep their own size and
   cache, and [`CFatVolume::Delete`] and [`CFatVolume::Rename`] change an open file's entry under it.
 - Nothing here locks: one thread at a time uses a volume and its files.
+- This is a bug: a Close that fails leaves the file marked open with its cluster cache freed, so another Close, or a
+  Read or Write, uses the freed cache.  A second Close crashed in a test.
 
 On the W65C816 the reading half is hand-written assembly ([`FatFileW65C816.asm`]): Init, both Opens,
 CalculateFirstCluster, Seek, Read, Close, Size, Tell, IsBusy and GetAccessFlags.  The C++ bodies of those are
@@ -95,8 +97,7 @@ The volume the file is on, as Init was given it.  The file doesn't own it.
 
 ### [`CFatFile::mcCache`]
 
-The cache of the one cluster the file is reading or writing.  Open initialises it and Close kills it; Init
-doesn't touch it.
+The cache of the one cluster the file is reading or writing.  Init clears it, Open initialises it and Close kills it.
 
 ### [`CFatFile::mszName`]
 
@@ -109,8 +110,8 @@ The buffer SetCache gave for the cluster cache, or NULL for the cache to allocat
 
 ### [`CFatFile::Init`]
 
-Sets the file's state to zeros, which marks it not open, remembers pcVolume, and sets the buffer SetCache gives
-to NULL.  It doesn't touch the cluster cache.
+Sets the file's state to zeros, which marks it not open, remembers pcVolume, sets the buffer SetCache gives to NULL,
+and clears the cluster cache, so that a Close of a file that was never opened frees nothing.
 
 - `pcVolume`: the mounted volume the file is on.  It must stay mounted while the file is used.
 
@@ -156,15 +157,16 @@ Flushes the file, writes the cluster cache's changed sectors to the drive, marks
 cluster cache.  The file's size and dates are then in the volume's sector cache, not yet on the drive:
 [`CFatVolume::Flush`] writes them.
 
-It doesn't check whether the drive took the cluster's sectors, so a failed write of the file's last bytes still
-returns [`FAT_SUCCESS`].
+A file that isn't open has its cluster cache killed all the same, which frees what an Open by path that failed had
+made.  On a file that was only initialised there is nothing to free.
 
-This is a trap: a file that isn't open has its cluster cache killed all the same.  That is right after an Open
-by path that failed, but on a file that was only initialised the cache was never initialised, and killing it
-frees whatever its pointers hold.
+If the flush fails, the bytes not yet on the drive are lost: the cache is killed and the file stays marked open.
+This is a bug.  Calling Close again, or reading or writing the file, then uses the killed cache through NULL
+pointers: a second Close crashed in a test.  After a Close that failed, Init the file before using it again.
 
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_HANDLE`] if the file isn't open; [`FAT_FILE_HANDLE_IN_USE`] if it is
-  marked busy, with nothing done; or what Flush returned, with the cache killed and the file still marked open.
+  marked busy, with nothing done; or what Flush returned, [`FAT_CANNOT_WRITE_MEDIA`] if the drive didn't take the
+  file's last bytes.
 
 ### [`CFatFile::Write`]
 
@@ -221,7 +223,8 @@ to read has nothing to flush.  The entry isn't on the drive until the volume's s
 ([`CFatVolume::Flush`]).
 
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_HANDLE`] if the file isn't open; [`FAT_FILE_HANDLE_IN_USE`];
-  [`FAT_CANNOT_READ_MEDIA`] if the entry's sector couldn't be read.
+  [`FAT_CANNOT_WRITE_MEDIA`] if the drive didn't take the cluster cache's sectors; [`FAT_CANNOT_READ_MEDIA`] if the
+  entry's sector couldn't be read.
 
 ### [`CFatFile::Truncate`]
 
@@ -346,12 +349,13 @@ the next byte is in, as Seek leaves it.
 
 ### [`CFatFile::FlushCacheUpdateAccess`]
 
-Writes the cluster cache's changed sectors to the drive, then writes the file's size, the time now as its modify
-date and time, and that date as its access date into its raw entry, and copies the raw entry over the file's
-entry in the volume's sector cache, marking that sector changed.  It doesn't check whether the drive took the
-cluster's sectors.
+Writes the cluster cache's changed sectors to the drive.  Only once they are there does it write the file's size, the
+time now as its modify date and time, and that date as its access date into its raw entry, and copy the raw entry over
+the file's entry in the volume's sector cache, marking that sector changed.  So an entry never gives a size whose
+bytes the drive refused.
 
-- Returns: [`FAT_SUCCESS`], or [`FAT_CANNOT_READ_MEDIA`] if the entry's sector couldn't be read.
+- Returns: [`FAT_SUCCESS`]; [`FAT_CANNOT_WRITE_MEDIA`] if the drive didn't take the cluster's sectors, with the entry
+  as it was; [`FAT_CANNOT_READ_MEDIA`] if the entry's sector couldn't be read.
 
 ### [`CFatFile::GetShortFileName`]
 

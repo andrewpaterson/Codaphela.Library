@@ -78,9 +78,10 @@ A boot sector is taken as a volume's only if all of these hold, and otherwise th
 A sector size above 512 bytes ([`MAX_SECTOR_LENGTH`]) fails the mount with [`FAT_SECTOR_SIZE_NOT_SUPPORTED`].  A
 volume of up to 65,524 clusters ([`FAT16_MAX_CLUSTERS`]) is FAT16, and a bigger one FAT32.
 
-[`CFatVolume::Unmount`] writes FAT32's free cluster count back, writes every changed sector to the drive and frees
-the cache.  It is called after a mount that failed too, as it frees what the mount made.  It then writes nothing,
-but for one kind of failed mount: see Not done.
+[`CFatVolume::Unmount`] writes FAT32's free cluster count back, writes every changed sector to the drive and frees the
+cache.  If the drive refuses a sector it still frees everything, and returns what failed.  It is called after a mount
+that failed too, as it frees what the mount made.  It then writes nothing, but for one kind of failed mount: see Not
+done.
 
 ### Free clusters
 
@@ -117,7 +118,7 @@ handle across other reads asks whether it is still good ([`CFatVolume::ValidateF
 **Locks.**  A locked slot isn't given to another sector.  A walk along a directory locks the sector it is in and
 unlocks the one it has left.  It can hold up to 32 at once ([`FAT_MAX_SECTOR_QUERY_LOCKS`]), and ending the walk
 unlocks what it still holds.  A cache killed with a sector still locked makes [`CFatVolume::Unmount`] return
-[`FAT_NO_CACHE_LOCK`].
+[`FAT_NO_CACHE_LOCK`], if nothing else went wrong.
 
 **Changes.**  A changed sector is marked, and is written when its slot is taken or the cache is flushed.  Nothing
 flushes it on its own, so a file written and closed has its directory entry and its FAT chain only in the cache until
@@ -229,6 +230,7 @@ found, and closed.
 | [`FAT_FILE_ACCESS_CREATE`] | A file that isn't there is made, in a directory that is.  Without it, [`FAT_FILE_NOT_FOUND`]. |
 | [`FAT_FILE_ACCESS_APPEND`] | The position starts at the file's end. |
 | [`FAT_FILE_ACCESS_OVERWRITE`] | The file's clusters are freed and it starts empty. |
+| [`FAT_FILE_ACCESS_CREATE_OR_OVERWRITE`], [`FAT_FILE_ACCESS_CREATE_OR_APPEND`] | Two of the above at once: the file is made if it isn't there, and emptied or added to if it is. |
 
 A directory can't be opened ([`FAT_NOT_A_FILE`]).  A file is at most 4 GB: its size and position are 32 bits.
 
@@ -273,18 +275,22 @@ loads programs off a card this way.
 one partition, of type `0x0C` (FAT32) or `0x0E` (FAT16), and makes the volume in it.
 
 - **The type.**  Asked for, or chosen: FAT16 for a drive up to 512 MB, and FAT32 above.  FAT12 is never made.
-- **The cluster size.**  Asked for in sectors, or taken from a table by the drive's size: for FAT32, 512 bytes up
-  to 260 MB, 4 KB up to 8 GB, then 8 KB, 16 KB and 32 KB.  The tables are for 512 byte sectors, so a drive with
-  another sector size must be told both the type and the cluster size.
+- **The cluster size.**  Asked for in sectors, which is allowed only when the type is asked for too, or taken from a
+  table by the drive's size: for FAT32, 512 bytes up to 260 MB, 4 KB up to 8 GB, then 8 KB, 16 KB and 32 KB.  The
+  tables are for 512 byte sectors, so a drive with another sector size must be told both the type and the cluster
+  size.
 - **What is written.**  The boot sector; on FAT32 its copy in sector 6 and the file system information sector in
-  sector 1; two FATs, a sector at a time; an empty root directory with the volume's label as its first entry.
-- **The label** is at most eleven characters, with none a short name can't have, and is written in capitals.
+  sector 1; two FATs; an empty root directory with the volume's label as its first entry.  The zeros are written
+  eight sectors at a time, which an SD card takes faster, or one at a time if there is no memory for eight.
+- **The label** is at most eleven characters, with no full stop and none a short name can't have, and is written in
+  capitals.  Any other returns [`FAT_INVALID_VOLUME_LABEL`].
 - **A partitioned volume's clusters** start on a multiple of 64 KB on a drive under 2 GB and of 4 MB on a bigger one,
   so a cluster isn't split between two of an SD card's erase blocks.  What is left before them goes to FAT32's
   reserved sectors, or before a FAT16 volume.
 
 A parameter that doesn't fit returns [`FAT_INVALID_FORMAT_PARAMETERS`]: a cluster size that gives FAT16 too many
-clusters or FAT32 too few, or a drive too small.
+clusters or FAT32 too few, or a drive too small.  All this is worked out before anything is written, so a drive that
+is refused is left as it was.
 
 The whole of a FAT32 root directory's cluster is cleared, not only its first sector.  A card formatted again would
 otherwise show its old root entries once the root directory grew past that sector.
@@ -333,7 +339,8 @@ append to a [`CChars`].  A Dump one prints the same to the console.
 | [`PrintBiosParameterBlock`] | | Nothing: it isn't written. |
 
 `#!text RecurseFindFatFilenames` and [`RecurseFindFatDirectories`] gather the paths into a [`CArrayChars`], and the
-first can be told how deep to go.  A file is listed only if it has the archive attribute, which [`CFatFile`]
+first can be told how deep to go.  A path they build can be any length, longer than [`FAT_MAX_PATH`] too: renaming a
+directory can make the paths under it so.  A file is listed only if it has the archive attribute, which [`CFatFile`]
 gives every file it makes.
 
 ## W65C816's assembly
@@ -386,6 +393,9 @@ These are faults.  Each was seen in a test program on a memory drive, in a debug
   information sector, [`CFatVolume::Unmount`] writes its signatures and free count into the drive's sector 0.  And
   after a mount that failed on the media byte, with the numbers before it reading as FAT32, Unmount still writes
   that sector, on a drive that isn't a volume.
+- **A file whose Close failed is still marked open, with its cluster cache freed.**  [`CFatFile::Close`] fails when
+  the drive refuses the file's last bytes.  A second Close, or a read or a write, then uses the freed cache: a second
+  Close crashed in a test.
 - **A full volume keeps what a failed allocation took.**  When [`CFatVolume::AllocateClusters`] runs out, a search
   that started at cluster 2 returns [`FAT_UNKNOWN_ERROR`] with every cluster it took still taken.  One that started
   further on returns [`FAT_INSUFFICIENT_DISK_SPACE`] and frees only the last it took, or, having taken none, the
@@ -401,6 +411,9 @@ These are faults.  Each was seen in a test program on a memory drive, in a debug
 
 Read from the code, not tested:
 
+- [`FatFormat`] writes each sector it makes from a buffer of 512 bytes.  On a drive with bigger sectors, given both
+  the type and the cluster size, what follows the buffer on the stack goes to the drive too.  Such a drive can't be
+  mounted either.
 - [`PrintInterestingFATClusters`] never shows the last sector of the FAT.  It prints a sector when it reaches the
   next.
 - [`CFatVolume::Rename`] copies each path's directory into 256 bytes on the stack, and [`CFatVolume::Delete`]
@@ -420,6 +433,7 @@ And what isn't there:
 
 - FAT12, exFAT, and sectors bigger than 512 bytes.
 - Unicode in names.
-- The FAT's clean shutdown and hard error marks ([`FAT32_CLEAN_SHUTDOWN`], [`FAT32_HARD_ERROR`]) are defined and
+- The FAT's clean shutdown and hard error marks ([`FAT32_CLEAN_SHUTDOWN`], [`FAT32_HARD_ERROR`], and FAT16's
+  [`FAT16_CLEAN_SHUTDOWN`] and [`FAT16_HARD_ERROR`]) are defined and
   not used, and nothing marks or avoids a bad cluster.
 - A volume has one drive and one user: nothing locks it against two threads.

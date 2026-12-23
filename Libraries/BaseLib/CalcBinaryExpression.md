@@ -21,11 +21,11 @@ The right operand, which this owns.
 ### [`CCalcBinaryExpression::mbPrintSpace`]
 
 Whether Print puts a space on each side of the operator.  Set sets it, from whether the calculator's parser skips
-white space; Init doesn't set it.
+white space; Init sets it to false.
 
 ### [`CCalcBinaryExpression::Init`]
 
-Initialises the expression with no operands and no operator, and keeps pcError.
+Initialises the expression with no operands, no operator and mbPrintSpace false, and keeps pcError.
 
 ### [`CCalcBinaryExpression::Kill`]
 

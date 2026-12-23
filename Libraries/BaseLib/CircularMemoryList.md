@@ -178,12 +178,12 @@ Returns the bytes the elements take, descriptors included, added up by walking t
 
 ### [`CCircularMemoryList::ValidateCache`]
 
-Checks the list: that it has a block and a size, and for every element that its links aren't NULL, that its
-neighbours link back to it, that its size isn't 0 and that it ends inside the block.  It logs the first fault found
-through [`gcLogger`].  It also calls ValidateEnds, but ignores what that returns, so a fault ValidateEnds finds is
-logged and not returned.  RemapDifferentMemory calls it in a debug build.
+Checks the list: that it has a block and a size, that its head and tail are right (ValidateEnds), and for every
+element that its links aren't NULL, that its neighbours link back to it, that its size isn't 0 and that it ends inside
+the block.  It logs the first fault found through [`gcLogger`] and stops there.  RemapDifferentMemory calls it in a
+debug build and ignores the answer.
 
-- Returns: false at the first fault of its own.
+- Returns: false if it found a fault.
 
 ### [`CCircularMemoryList::ValidateEnds`]
 

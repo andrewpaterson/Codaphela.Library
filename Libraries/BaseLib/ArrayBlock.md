@@ -716,7 +716,8 @@ Reads an array that Write wrote: finds the allocator named, reads the header, al
 their bytes into them.  It initialises the array itself and must not follow an Init, whose allocator and element
 size it would replace.  The element size is the file's, whatever type the array is used as (see the class).
 
-- Returns: false if the allocator isn't known, a read failed or the elements couldn't be allocated.
+- Returns: false if the allocator isn't known, a read failed or the elements couldn't be allocated.  If the elements'
+  bytes couldn't be read the array has been killed, so it holds nothing.
 
 ### [`CArrayBlockBase::WriteAllocatorAndHeader`]
 

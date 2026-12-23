@@ -7,8 +7,7 @@ of an expression, for text that starts with a name and the assignment symbol.  G
 It keeps the expression, not its value: the expression is evaluated each time the variable is.  It is not an
 expression itself, so it can't be evaluated, and [`CCalculator::Eval`] with no argument passes over it.
 
-The parser makes it with [`NewMalloc`] and Set and never calls Init, so its mpcError is NULL; nothing in the class
-uses it.
+The parser makes it with [`NewMalloc`], Init and Set.  Nothing in the class uses its mpcError.
 
 ### [`CCalcVariableDefinition::mpcVariable`]
 
@@ -21,11 +20,11 @@ The expression the variable stands for, which the definition owns.
 ### [`CCalcVariableDefinition::mbPrintSpace`]
 
 Whether Print puts a space on each side of the "=".  Set sets it, from whether the parser skips white space; Init
-doesn't set it.
+sets it to false.
 
 ### [`CCalcVariableDefinition::Init`]
 
-Initialises the definition with no variable and no expression, and keeps pcError.
+Initialises the definition with no variable, no expression and mbPrintSpace false, and keeps pcError.
 
 ### [`CCalcVariableDefinition::Kill`]
 

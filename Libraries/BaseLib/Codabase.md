@@ -46,6 +46,9 @@ write transactions and commits until it is killed and started again, when Start 
 working, but some of the failed commit's changes may be in the caches, so they can show records that were never
 committed.
 
+Before Start there is no store.  A direct read then fails with a logged error, a count is 0, and the checks and
+IsWriteThrough answer false.
+
 Traps:
 
 - A direct call holds the session mutex while the session waits for a record's lock.  Every other thread's direct
@@ -82,7 +85,8 @@ The config for the store's names, kept and freed as mcIndexConfig is.
 ### [`CCodabase::mbStarted`]
 
 Whether Start has initialised the store.  Open and the Begin functions refuse a Codabase that isn't started, and
-Kill reads it to know whether there is a store and a bracket to throw away.
+Kill reads it to know whether there is a store and a bracket to throw away.  The functions that read the store
+directly look at it first (IsStarted).
 
 ### [`CCodabase::mbControllerInitialised`]
 
@@ -225,7 +229,7 @@ with it that versions are dropped when no read transaction needs them.
 ### [`CCodabase::ValidateConfigInitialised`]
 
 Passes on [`CNamedIndexedData::ValidateConfigInitialised`], under the store mutex: whether the store's configs are
-initialised.  A test of the factory calls it.
+initialised, and false before Start.  A test of the factory calls it.
 
 ### [`CCodabase::ValidateConfigKilled`]
 
@@ -235,7 +239,7 @@ after Kill, so it locks nothing.
 ### [`CCodabase::ValidateIdentifiers`]
 
 Passes on [`CNamedIndexedData::ValidateIdentifiers`], under the store mutex: whether every stored name leads to a
-record that has that name, and every named record's name leads back to it.
+record that has that name, and every named record's name leads back to it.  Before Start it is false.
 
 ### [`CCodabase::Add`]
 
@@ -262,25 +266,25 @@ Copies a record's bytes into pvData.  With a session open it reads through the s
 ([`CWriteTransaction::Get`]), which sees the session's own writes and locks the record, so it can wait for a write
 transaction.  Without one it reads the committed store under the store mutex.
 
-- Returns: false if there is no such record.
+- Returns: false if there is no such record, or, with an error logged, before Start.
 
 ### [`CCodabase::GetName`]
 
 Gives the name of the record of index oi, through the session if one is open and from the committed store if not.
 
-- Returns: false if there is no such record.
+- Returns: false if there is no such record, or, with an error logged, before Start.
 
 ### [`CCodabase::GetIndex`]
 
 Returns the index of the record with the name, through the session if one is open and from the committed store if
 not.
 
-- Returns: [`INVALID_O_INDEX`] if no record has the name.
+- Returns: [`INVALID_O_INDEX`] if no record has the name, or, with an error logged, before Start.
 
 ### [`CCodabase::Contains`]
 
 Whether there is a record of index oi, or one with the name, through the session if one is open and in the committed
-store if not.
+store if not.  Before Start it logs an error and returns false.
 
 ### [`CCodabase::Remove`]
 
@@ -294,11 +298,12 @@ Writes what the store's caches hold unwritten into the open bracket ([`CNamedInd
 mutex.  It doesn't commit, and it doesn't touch a session's writes, which are in the session until Close.  The form
 without bClearCache passes false.
 
-- Returns: false if a write failed.
+- Returns: false if a write failed, or, with an error logged, before Start.
 
 ### [`CCodabase::IsWriteThrough`]
 
-Whether the store writes each change at once rather than keeping it in its caches ([`IWT_Yes`]).
+Whether the store writes each change at once rather than keeping it in its caches ([`IWT_Yes`]).  Before Start it is
+false.
 
 ### [`CCodabase::CommitSoFar`]
 
@@ -311,7 +316,7 @@ Close then Open would, but with no other thread's session between.
 ### [`CCodabase::NumIndices`]
 
 Returns how many records there are: the store's count, plus the change an open session would make (the records it
-adds less the ones it removes).
+adds less the ones it removes).  Before Start it is 0, as every count here is.
 
 ### [`CCodabase::NumIndicesCached`]
 
@@ -340,7 +345,8 @@ open session adds.
 
 ### [`CCodabase::Dump`]
 
-Prints the store's names and indices ([`CNamedIndexedData::Dump`]).  Nothing calls it: it is for debugging.
+Prints the store's names and indices ([`CNamedIndexedData::Dump`]), and nothing before Start.  Nothing calls it: it is
+for debugging.
 
 ### [`CCodabase::StartIndexIteration`]
 
@@ -348,7 +354,7 @@ Starts going over every record and gives the first.  With a session open it is t
 ([`CWriteTransaction::StartIndexIteration`]), which doesn't use psIterator; without one it is the committed store's,
 which walks its tree with psIterator.
 
-- Returns: the first index, or [`INVALID_O_INDEX`] if there are no records.
+- Returns: the first index, or [`INVALID_O_INDEX`] if there are no records or, with an error logged, before Start.
 
 ### [`CCodabase::IndexIterate`]
 
@@ -356,21 +362,21 @@ Gives the next record of the iteration, from the session if one is open and from
 call is locked on its own.  An iteration must be finished in the state it was started in: the session's and the
 store's iterations keep their place differently.
 
-- Returns: the next index, or [`INVALID_O_INDEX`] when there are no more.
+- Returns: the next index, or [`INVALID_O_INDEX`] when there are no more or, with an error logged, before Start.
 
 ### [`CCodabase::StartNameIteration`]
 
 Starts going over every name and gives the first with its index, from the session if one is open and from the
 committed store if not.
 
-- Returns: false if there are no names.
+- Returns: false if there are no names or, with an error logged, before Start.
 
 ### [`CCodabase::NameIterate`]
 
 Gives the next name of the iteration with its index, from the session if one is open and from the committed store
 if not.
 
-- Returns: false when there are no more.
+- Returns: false when there are no more or, with an error logged, before Start.
 
 ### [`CCodabase::StoredGet`]
 
@@ -517,6 +523,14 @@ If any read transaction is open, it first keeps each record it is about to chang
 Logs that writing directly needs Open first, as an error of the function named szMethod.
 
 - Returns: false always.
+
+### [`CCodabase::IsStarted`]
+
+Whether Start has made the store (mbStarted).  If it hasn't, it logs that a Codabase that isn't started can't be read,
+as an error of the function named szMethod.  The direct reads, the iterations and Flush ask it before they use the
+store; with a session open the reads and iterations go through the session and don't ask.
+
+- Returns: false if the Codabase isn't started.
 
 ### [`CCodabase::HasWriterOnThisThread`]
 

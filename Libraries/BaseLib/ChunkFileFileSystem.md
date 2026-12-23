@@ -71,7 +71,7 @@ WriteClose ends the containers but leaves their names here.
 ### [`CChunkFileFileSystem::mszLastChunkName`]
 
 The last name of the path WriteChunkBegin was given, which WriteChunkEnd names the chunk with and then frees.  Init
-doesn't initialise it (_Init does) and Kill doesn't free it.
+and _Init make it empty.  Kill doesn't free it.
 
 ### [`CChunkFileFileSystem::mpcChunkFile`]
 
@@ -84,8 +84,8 @@ before its Begin calls Init.
 
 ### [`CChunkFileFileSystem::Init`]
 
-Initialises the file system on pcChunkFile, with no open containers.  The chunk file must already be initialised on
-its file ([`CChunkFile::Init`]).
+Initialises the file system on pcChunkFile, with no open containers and no last name.  The chunk file must already be
+initialised on its file ([`CChunkFile::Init`]).
 
 ### [`CChunkFileFileSystem::Kill`]
 

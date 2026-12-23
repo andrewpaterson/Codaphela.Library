@@ -104,14 +104,22 @@ parser for an escaped end of line.
 
 - [`ReturnOnError`], [`ReturnOnFalse`], [`ReturnOnTrue`] and [`ReturnOnErrorAndFalse`] return the answer from the
   calling function when it is the one named.
-- [`ReturnErrorOnFalse`], [`ReturnFalseOnError`] and their like return a different answer from the one they got.
-- [`BreakOnError`], [`BreakOnFalse`], [`BreakOnTrue`] and [`ContinueOnTrue`] leave or go round a loop.
+- [`ReturnErrorOnFalse`], [`ReturnFalseOnError`], [`ReturnNullOnFalse`], [`ReturnErrorOnErrorAndFalse`] and
+  [`ReturnFalseOnErrorAndFalse`] return a different answer from the one they got.
+- [`BreakOnError`], [`BreakOnFalse`], [`BreakOnTrue`], [`BreakOnErrorAndFalse`] and [`ContinueOnTrue`] leave or go
+  round a loop.
+- [`ReturnOnErrorBreakOnFalse`], [`ReturnOnErrorBreakOnTrue`] and [`ContinueOnTrueReturnOnError`] do both: an error
+  returns, and the other answer named leaves or goes round the loop.
+
+Two more aren't about an [`ETristate`]: [`ReturnZeroOnZero`] and [`ReturnMinusOneOnMinusOne`] pass on a number that
+means failure.
 
 Three functions work on an answer.  [`Negate(ETristate)`] turns yes to no and no to yes, and keeps an error an error.
-[`Fix(ETristate)`] makes anything that is neither yes nor no an error.  [`NotTrue`] is true for all but a yes.
+[`Fix(ETristate)`] makes anything that is neither yes nor no an error.  [`NotTrue`] is true for all but a yes.  The
+macro [`InvertTrueAndFalse`] does Negate's work on a variable in place.
 
-Several of them keep the answer in one global, [`gTriState`], between testing it and returning it.  It isn't one a
-thread: see Not done.
+Several of the macros keep the answer in one global, [`gTriState`], between testing it and returning it.  It isn't one
+a thread: see Not done.
 
 ## Stopping on an error
 
@@ -165,9 +173,6 @@ test run, and have no test of their own.
   parsing at once can each read the other's answer.  This is read from the code, not seen in a test.
 - [`eprintf`] takes every argument as a string, whatever the format asks for, so only `%s` is right.  This is read
   from the code.
-- [`CLogger::Init(CAbstractFile*, const char*)`] formats the log's name into 512 bytes on the stack without
-  looking at its length, so a name of more than about 375 characters writes past them.  This is read from the
-  code.
 - [`CLogger::Kill`] kills and frees every output whose file is marked to be freed, and a file made by
   [`DiskFile`], [`MemoryFile`] or [`StdErrFile`] is marked so.  One of those given to [`CLogger::AddOutput`] and
   still there at the kill is freed under its owner.  This is read from the code.

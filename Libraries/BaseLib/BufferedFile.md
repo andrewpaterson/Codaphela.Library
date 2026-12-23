@@ -46,8 +46,8 @@ goes straight to the wrapped file.  A Read or Write of more bytes than this goes
 
 ### [`CBufferedFile::miBufferSizeRead`]
 
-How many bytes BufferSourceFileRead last read into the buffer: less than its size near the end of the file.  Read
-uses it while the buffer holds bytes read ahead.
+How many bytes BufferSourceFileRead last read into the buffer, 0 before it has read any: less than its size near the
+end of the file.  Read uses it while the buffer holds bytes read ahead.
 
 ### [`CBufferedFile::miBufferPos`]
 
@@ -79,15 +79,15 @@ out when it writes past it.  A Write too large for the buffer and Truncate don't
 
 ### [`CBufferedFile::meLastOp`]
 
-The last call made on the wrapped file ([`EBufferLastOperation`]): none since Open, a seek, a read or a write.  Read
-and Write read it, to seek the wrapped file to the caller's position when a read follows a write or a write follows a
-read.
+The last call made on the wrapped file ([`EBufferLastOperation`]): none since Init or Open, a seek, a read or a write.
+Read and Write read it, to seek the wrapped file to the caller's position when a read follows a write or a write
+follows a read.
 
 ### [`CBufferedFile::Init`]
 
 Initialises it around pcFile and allocates the buffer: iBufferSize bytes, or BUFFERED_FILE_CACHE_SIZE (64 KB) without
-it.  If the allocation fails the buffer's size is 0.  It doesn't set the positions or what the buffer holds, which
-Open sets, so Tell and Size mean nothing before Open.
+it.  If the allocation fails the buffer's size is 0.  The buffer is empty, and the positions and the length are 0
+until Open sets them.
 
 - `pcFile`: the file to wrap; it may be opened or not, as Open opens it.
 - `iBufferSize`: the buffer's size in bytes.

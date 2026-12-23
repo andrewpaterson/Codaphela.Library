@@ -89,10 +89,9 @@ after, until that returns NULL.  The elements come in the order of the list's no
 node, not the order they were added in.  StandardLib's [`CIterables`] walks its lists this way.
 
 [`CFreeList::RemoveDuringIteration`] removes the element the iterator is at and steps the iterator back to the
-used element before it in the same node, so the next [`CFreeList::Iterate`] returns the element after the one
-removed.  When no used element is before it in that node it sets psCurrent to NULL instead, and the next
-[`CFreeList::Iterate`] starts again at the list's first element.  This is a bug when the node isn't the list's
-first: the elements of the nodes before it are returned a second time.
+used element before it, in that node or one before, so the next [`CFreeList::Iterate`] returns the element after the
+one removed.  When no used element is before it in the list it sets psCurrent to NULL, and the next
+[`CFreeList::Iterate`] starts at the list's first element, which is then the one after.
 
 Removing the iterator's own element with [`CFreeList::Remove`] instead can leave psCurrent naming a node the list
 has taken out, when the element was the node's last.
@@ -258,10 +257,10 @@ last element, or one a removal left that way.
 
 ### [`CFreeList::RemoveDuringIteration`]
 
-Removes the element psIterator is at and steps the iterator back, so that the next Iterate returns the element
-after the one removed.  It steps back only within the node: when no used element is before it there, the
-iterator's node is set to NULL and the next Iterate starts again from the list's first element.  This is a bug
-when the node isn't the list's first: the elements of the nodes before it are returned again.
+Removes the element psIterator is at and steps the iterator back, so that the next Iterate returns the element after
+the one removed.  It steps back to the used element before it, into the nodes before if there is none in this one
+(FindPrevAllocatedElement).  When there is none at all the iterator's node is NULL, and the next Iterate starts at the
+list's first element.
 
 - Returns: true if removing the element emptied its node and the node was taken out, false otherwise; not whether
   the element was removed.  An iterator that isn't at an element logs an error.
@@ -413,9 +412,9 @@ word of unused elements at a time.
 
 ### [`CFreeList::FindPrevAllocatedElement`]
 
-Moves psIterator back to the used element before the one it is at in the same node.  If there is none it sets the
-iterator's node to NULL and its position to [`ARRAY_ELEMENT_NOT_FOUND`]; it has code to go on into the node
-before, which only an iterator already at that position reaches, and RemoveDuringIteration never passes one.
+Moves psIterator back to the used element before the one it is at, going on into the end of the node before at each
+node's start.  If there is none it sets the iterator's node to NULL and its position to
+[`ARRAY_ELEMENT_NOT_FOUND`].
 
 - Returns: whether it found one.
 

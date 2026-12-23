@@ -57,9 +57,8 @@ Its bugs and traps:
 - A ReadOpen that fails after it opened the file leaves the file open, and what it allocated allocated: ReadClose
   frees both.
 - SeekStart begins the file's own chunk again on top of whatever chunks are open.
-- Init and InitHashed don't initialise the stack, the names or the counts: WriteOpen and ReadOpen do, and
-  WriteClose and ReadClose free them.  So StackDepth and the others are not to be called before the file is opened,
-  unless _Init was called, and Kill frees neither.
+- WriteOpen and ReadOpen initialise the stack and the names, and WriteClose and ReadClose free them.  Kill frees
+  neither, so a file that is killed while it is open, or opened again without a close, loses their memory.
 - GetNumChunks returns 0 both for a chunk with no chunks and when no chunk is open.
 - The [`CFileBasic`] calls are still public.  A Seek or a Close called directly, in place of ReadChunkBegin or
   ReadClose, goes behind the stack's back.
@@ -91,8 +90,8 @@ the first name is 1, and ReadOpen sets it to the highest number among the names 
 
 ### [`CChunkFile::muiIndicesRead`]
 
-How many chunk indexes have been read from the file since ReadOpen, which NumIndicesRead returns.  ReadOpen sets it
-to 0, and each chunk begun for reading that holds chunks adds one.
+How many chunk indexes have been read from the file since ReadOpen, which NumIndicesRead returns.  _Init, WriteOpen
+and ReadOpen set it to 0, and each chunk begun for reading that holds chunks adds one.
 
 ### [`CChunkFile::__PrivateReadChunkBegin`]
 
@@ -115,17 +114,18 @@ muiIndicesRead.
 ### [`CChunkFile::_Init`]
 
 Sets every field to an empty value: no hashing file, an empty stack, no names, counts of 0 and a header of zeros.
-It doesn't take a file, and Init doesn't call it.  [`CChunkFileObjectWriter::Init`] calls it for the chunk file it
-holds, before that file is given its file; nothing else does.
+It doesn't take a file.  Init and InitHashed call it first, and [`CChunkFileObjectWriter::Init`] calls it for the
+chunk file it holds, before that file is given its file.
 
 ### [`CChunkFile::Init`]
 
-Sets the file to pcFile, with no hashes.  It initialises nothing else: WriteOpen or ReadOpen does.
+Sets every field empty (_Init), then sets the file to pcFile, with no hashes.
 
 ### [`CChunkFile::InitHashed`]
 
-Allocates a [`CMD5HashFile`] over pcFile ([`MD5HashFile`]) and sets that as the file, so that what is written is
-hashed.  Kill frees the hashing file, and through it pcFile if it is marked to be freed.  Only the tests call it.
+Sets every field empty (_Init), allocates a [`CMD5HashFile`] over pcFile ([`MD5HashFile`]) and sets that as the file,
+so that what is written is hashed.  Kill frees the hashing file, and through it pcFile if it is marked to be freed.
+Only the tests call it.
 
 ### [`CChunkFile::Kill`]
 

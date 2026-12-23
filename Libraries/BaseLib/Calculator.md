@@ -119,8 +119,8 @@ The other errors:
 - An operator that is neither unary nor binary by [`CCalcOperator::IsUnary`] and [`CCalcOperator::IsBinary`], which
   the power operator is: "2 ^^ 3" is "Don't know what style of operator this is".
 
-Given an empty list it sets "No elements remain in expression", reading the kept text after killing it and killing
-it again; the parser never gives it one.  The "INCREASED" and "Too many elements remain" errors can't happen.
+Given an empty list it sets "No elements remain in expression"; the parser never gives it one.  The "INCREASED" and
+"Too many elements remain" errors can't happen.
 
 - `pcArray`: the list, changed in place.
 - Returns: the tree, or NULL with the error set.

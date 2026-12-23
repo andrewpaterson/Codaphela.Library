@@ -40,8 +40,6 @@ What isn't done, or is a trap:
   [`DiskFile`], [`StdErrFile`] and [`MemoryFile`] set), one added with AddOutput included.  An output that doesn't
   say so is left to its owner.
 - Init doesn't look for an earlier Init: a second one without a Kill between loses the first's outputs.
-- Init(pcFile, szName) builds its heading in 512 bytes on the stack without measuring the name: a name of more
-  than 375 characters is written past the buffer's end.  This is a bug.
 - A message has no time and no thread on it.
 
 ### [`CLogger::mapcFiles`]
@@ -76,8 +74,8 @@ Initialises the logger.
   says (ApplyBreakSwitch).
 - Init(pcFile, szName) initialises the lock and the outputs, adds pcFile if it isn't NULL, makes the console's file
   and adds it, and enables logging.  If szName isn't NULL it writes a heading of three lines with the name in it.
-  The heading is made with `#!text sprintf` in a buffer of 512 bytes, 136 of them the heading's own, and the
-  name's length isn't checked: a longer name overruns the stack.  This is a bug.  It doesn't touch the breaks.
+  The heading is made in a buffer of 512 bytes, 136 of them the heading's own, and is cut at the buffer's end if the
+  name is longer than the rest.  It doesn't touch the breaks.
 
 The log file isn't opened here: each message opens it.
 

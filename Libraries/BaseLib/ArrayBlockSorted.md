@@ -175,7 +175,8 @@ doesn't touch the big array: the caller reads that ([`CArrayBlockBase::ReadHeade
 Reads an array Write wrote, in place of an Init: the allocator, the settings and the elements, which go in the big
 array.
 
-- Returns: false if a read failed or the allocator isn't known.
+- Returns: false if a read failed or the allocator isn't known.  When it is the elements that couldn't be read, the
+  big array has been killed and the holding arrays are still there, for Kill to free.
 
 ### [`CArrayBlockSorted::SetOverwrite`]
 

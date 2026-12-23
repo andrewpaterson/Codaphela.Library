@@ -2,8 +2,8 @@
 
 A pack file: many files, each named by a path, kept in one file.  The file underneath is any [`CAbstractFile`]: a
 [`CDiskFile`] for a .PAK file on disk, or a [`CMemoryFile`].  Init opens it for reading (PFM_Read) or for writing
-(PFM_Write), and the pack stays in that mode until Close or Kill.  The pack takes the file over: Kill kills it, and frees it
-if it must be freed (mbBasicFileMustFree, which DiskFile and MemoryFile set).
+(PFM_Write), and the pack stays in that mode until Close or Kill.  The pack takes the file over: Kill kills it, and
+frees it if it must be freed (mbBasicFileMustFree, which DiskFile and MemoryFile set).
 
 Its users:
 
@@ -120,9 +120,9 @@ calls Close first.
 
 A [`CPackFile`] still open isn't closed or freed: its owner does that.
 
-### [`CPackFiles::Close`]
+### [`CPackFiles::Close()`]
 
-The public Close finishes the pack and closes its file.  For a pack being written it writes the names not written yet
+Finishes the pack and closes its file.  For a pack being written it writes the names not written yet
 first (EndWrite), and closes the file even if they can't be written.  No file of the pack can be opened after it.
 The pack still has to be killed.
 
@@ -259,11 +259,11 @@ Frees maReads and closes the file underneath.
 
 ### [`CPackFiles::EndWrite`]
 
-Writes the names not written yet (WriteNodes) and closes the file underneath.
+Writes the names not written yet (WriteNodes) and closes the file underneath, whether or not they could be written.
 
-- Returns: false if the names can't be written, leaving the file open, or the file can't be closed.
+- Returns: false if the names can't be written or the file can't be closed.
 
-### [`CPackFiles::Close`]
+### [`CPackFiles::Close(CPackFile*)`]
 
 Flushes the file underneath if the pack is being written, and forgets which file was last read or written
 (mpsLastAccessed), so another file can be opened for writing.  It doesn't look at pcPackFile: closing any file
