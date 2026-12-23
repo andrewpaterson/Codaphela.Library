@@ -3350,8 +3350,23 @@
     <None Include="FatAbstractFile.md">
       <Filter>Source\FileSystem\Fat32</Filter>
     </None>
+    <None Include="FatClusterCache.md">
+      <Filter>Source\FileSystem\Fat32\Cache</Filter>
+    </None>
+    <None Include="FatCommon.md">
+      <Filter>Source\FileSystem\Fat32</Filter>
+    </None>
+    <None Include="FatFile.md">
+      <Filter>Source\FileSystem\Fat32</Filter>
+    </None>
+    <None Include="FatImageFile.md">
+      <Filter>Source\FileSystem\Fat32</Filter>
+    </None>
     <None Include="FatInfoSectorCache.md">
       <Filter>Source\FileSystem\Fat32\Cache</Filter>
+    </None>
+    <None Include="FatVolume.md">
+      <Filter>Source\FileSystem\Fat32</Filter>
     </None>
     <None Include="FileBasic.md">
       <Filter>Source\File\Basic</Filter>
@@ -3454,6 +3469,9 @@
     </None>
     <None Include="HashText.md">
       <Filter>Source\Data\Map\Hash</Filter>
+    </None>
+    <None Include="ImageFileDrive.md">
+      <Filter>Source\FileSystem\Underlying</Filter>
     </None>
     <None Include="IndexedCacheResult.md">
       <Filter>Source\File\Indexed\Cache</Filter>

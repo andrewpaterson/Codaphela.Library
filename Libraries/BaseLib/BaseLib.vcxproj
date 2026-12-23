@@ -1067,7 +1067,12 @@
     <None Include="DurableFile.md" />
     <None Include="DurableSet.md" />
     <None Include="FatAbstractFile.md" />
+    <None Include="FatClusterCache.md" />
+    <None Include="FatCommon.md" />
+    <None Include="FatFile.md" />
+    <None Include="FatImageFile.md" />
     <None Include="FatInfoSectorCache.md" />
+    <None Include="FatVolume.md" />
     <None Include="FileBasic.md" />
     <None Include="FileCompare.md" />
     <None Include="FileCopier.md" />
@@ -1102,6 +1107,7 @@
     <None Include="HashSetTemplate.md" />
     <None Include="HashStringBase.md" />
     <None Include="HashText.md" />
+    <None Include="ImageFileDrive.md" />
     <None Include="IndexAccess.md" />
     <None Include="IndexBlock.md" />
     <None Include="IndexedCacheResult.md" />

@@ -7,6 +7,7 @@
 #define	NO_CLUSTER_CACHED	0xffffffff
 
 
+//The cluster a FAT cluster cache holds: its number, bytes and sector flags.
 struct SClusterCache
 {
 	uint32	uiCluster;
@@ -17,6 +18,7 @@ struct SClusterCache
 };
 
 
+//An open FAT file's cache of the one cluster it is reading or writing.
 //Design page: Docs/libraries/baselib/fat.md
 class CFatClusterCache
 {

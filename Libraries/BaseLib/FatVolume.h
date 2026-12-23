@@ -6,6 +6,7 @@
 #include "FatCommon.h"
 
 
+//A mounted FAT16 or FAT32 volume: its layout, its FAT and its directories.
 //Design page: Docs/libraries/baselib/fat.md
 class CFatVolume
 {

@@ -5,6 +5,7 @@
 
 
 class CFatVolume;
+//An open FAT file's state: its directory entry, size, position and flags.
 struct SFatFile
 {
 	SFatDirectoryEntry	sDirectoryEntry;
@@ -18,6 +19,7 @@ struct SFatFile
 };
 
 
+//One open file on a FAT volume.
 //Design page: Docs/libraries/baselib/fat.md
 class CFatFile
 {

@@ -7,10 +7,7 @@
 #include "FileDrive.h"
 
 
-//A disk image file (an SD card's) as a drive, never held whole: a sector is read from the file unless it was written,
-//and the sectors written are kept in memory, a block each, until Save writes them into the image file or into a copy
-//of it.  An erased sector is kept as none (all zeros).  So a 512 MB card costs what was written to it, not 512 MB in
-//one piece, which a 32-bit process, its address space broken up by threads, often hasn't.
+//A disk image file as a drive, its written sectors kept in memory until saved.
 //Design page: Docs/libraries/baselib/fat.md
 class CImageFileDrive : public CFileDrive
 {

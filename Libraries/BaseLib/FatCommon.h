@@ -28,8 +28,8 @@ typedef uint32 fatEntry;
 #endif // __W65C816_ASSEMBLY__
 
 
-// fat 32-byte directory entry structure
 #pragma pack(push, 1)
+//A FAT directory entry as it is on the drive: 32 bytes, a short or long name's.
 struct SFatRawDirectoryEntry
 {
 	union
@@ -71,9 +71,8 @@ struct SFatRawDirectoryEntry
 #define FAT_FILE_SYSTEM_INFO_TRAIL		0xAA550000
 
 
-// FAT32 FSInfo structure, in the sector's order (it was written backwards until 2026-12-12, so BaseLib found no
-// other formatter's free count and wrote its own over the sector's ends).
 #pragma pack(push, 1)
+//A FAT32 volume's file system information sector, in the sector's order.
 struct SFatFileSystemInfo
 {
 	uint32	uiLeadSignature;		//+0    FAT_FILE_SYSTEM_INFO_LEAD.
@@ -93,6 +92,7 @@ struct SFatFileSystemInfo
 
 
 #pragma pack(push, 1)
+//One of the four partition entries in a partitioned drive's sector 0.
 struct SFatPartitionEntry
 {
 	uint8	uiStatus;
@@ -106,6 +106,7 @@ struct SFatPartitionEntry
 
 
 #pragma pack(push, 1)
+//The start of a FAT volume's boot sector: its BIOS parameter block.
 struct SFatBIOSParameterBlock
 {
 	uint8	uiJumpInstrustion[3];
@@ -159,6 +160,7 @@ struct SFatBIOSParameterBlock
 #pragma pack(pop)
 
 
+//A directory entry found on a FAT volume: its name, its place, its raw entry.
 struct SFatDirectoryEntry
 {
 	uint8					szName[FAT_MAX_FILENAME + 1];  //Converting this to a char causes a failure with sign extension ... somewhere.

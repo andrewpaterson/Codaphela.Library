@@ -5,12 +5,7 @@
 #include "FatVolume.h"
 
 
-//A disk image file (an SD card's) changed in memory: Open mounts its FAT volume, the Puts write files and folders on
-//the volume, and Save writes the image to a file, the one it came from or another (a card a run starts from, copied to
-//the card it runs on); Close drops what wasn't saved.  The image is never held whole: its sectors are read from the
-//file, and only those written are kept, until Save (CImageFileDrive).  For many files at once: the image is opened
-//and saved once, not once a file.  Paths on the volume are FAT's (\Games\modplay.exe); the folders a file is in are made if they
-//aren't there.
+//A disk image file's FAT volume, changed in memory and saved to a file.
 //Design page: Docs/libraries/baselib/fat.md
 class CFatImage
 {
