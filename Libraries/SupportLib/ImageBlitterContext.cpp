@@ -21,6 +21,7 @@ void CImageBlitterContext::Init(Ptr<CImage> pSource, Ptr<CImage> pDest)
 	ValidatePtr(pSource);
 	ValidatePtr(pDest);
 
+	Init();
 	miSourcePixelStride = (size)pSource->GetPixelByteStride();
 	miDestPixelStride = (size)pDest->GetPixelByteStride();
 	miSourceWidth = pSource->GetWidth();
@@ -43,7 +44,7 @@ void CImageBlitterContext::Init(Ptr<CImage> pSource, Ptr<CImage> pDest, CColourF
 	InitSourceFormat(pcSourceFormatHelper);
 
 	muiDestColourOffset = pcDestFormatHelper->GetFirstColourIndex();
-	eType = pcSourceFormatHelper->GetColourType(0);
+	eType = pcDestFormatHelper->GetColourType(0);
 	uiTypeSize = gcTypeNames.GetByteSize(eType);
 	muiDestColourOffset *= uiTypeSize;
 

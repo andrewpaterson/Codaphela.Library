@@ -1318,6 +1318,40 @@ void TestImageDrawBlitterContextInit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each image's offsets are by its own colours' size: a 16 bit source's and
+// a byte destination's whose opacity comes first.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageDrawBlitterContextMixedSizes(void)
+{
+	Ptr<CImage>				pSource;
+	Ptr<CImage>				pDest;
+	CColourFormatHelper		cSourceHelper;
+	CColourFormatHelper		cDestHelper;
+	CImageBlitterContext	cContext;
+
+	pSource = OPMalloc<CImage>(2, 1, PT_uint16, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pDest = OPMalloc<CImage>(2, 1, PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	cSourceHelper.Init(CFT_ARGB, CCO_RGB, CRGB_48bit, ARGB_16bit);
+	cDestHelper.Init(CFT_ARGB, CCO_RGB, CRGB_24bit, ARGB_8bit);
+
+	cContext.Init(pSource, pDest, &cSourceHelper, &cDestHelper);
+	AssertSize(8, cContext.miSourcePixelStride);
+	AssertSize(4, cContext.miDestPixelStride);
+	AssertSize(0, cContext.muiSourceAlphaOffset);
+	AssertSize(2, cContext.muiSourceColourOffset);
+	AssertSize(0, cContext.muiDestAlphaOffset);
+	AssertSize(1, cContext.muiDestColourOffset);
+	AssertSize(6, cContext.muiColourWidth);
+
+	cContext.Init(pDest, pSource, &cDestHelper, &cSourceHelper);
+	AssertSize(1, cContext.muiSourceColourOffset);
+	AssertSize(2, cContext.muiDestColourOffset);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImage> CreateDrawCelTranslucentImage(int32 iWidth, int32 iHeight)
@@ -2373,6 +2407,7 @@ void TestImageDraw(void)
 	TestImageDrawCelTranslucentBGROntoDestOpacity();
 	TestImageDrawCelAlignment();
 	TestImageDrawBlitterContextInit();
+	TestImageDrawBlitterContextMixedSizes();
 	TestImageDrawCelSizedOpaque();
 	TestImageDrawCelSizedTranslucent();
 	TestImageDrawCelSizedBorders();
