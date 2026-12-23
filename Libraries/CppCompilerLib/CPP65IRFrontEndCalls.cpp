@@ -1038,7 +1038,7 @@ bool CCPP65IRFrontEnd::ParameterArguments(CArraySyntax* papcArguments, CArrayCPP
 			{
 				iPiece = PieceBytes(psParameter->iBytes - iOffset);
 				sPiece = IRIntegerType(iPiece);
-				sLoaded = mpcFunction->Load(mpcBlock, sPiece, AddressAt(sArgument.sValue, iOffset));
+				sLoaded = LoadPiece(sPiece, AddressAt(sArgument.sValue, iOffset));
 				pasLoaded->Add(&sLoaded);
 			}
 		}

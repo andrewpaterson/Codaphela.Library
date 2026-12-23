@@ -142,6 +142,8 @@ enum EIRShape
 #define IRF_NumWordFlags	6
 #define IRF_FullExpression	0x40		//any: ends a full-expression in a constant's IR (CIRInterpreter counts them).  Not
 //written, and allowed on every opcode.
+#define IRF_ObjectPiece	0x08		//load: a piece of an object copied in a constant's IR, whose bytes may have no value
+//(CIRInterpreter::Load).  Not written.
 
 
 //What optimising may do with an opcode's instructions.

@@ -37,6 +37,7 @@ void SIRValue::Set(uint64 ulliValue)
 	ulliBits = ulliValue;
 	memset(auiSource, 0, sizeof(auiSource));
 	bPointer = false;
+	uiUnwritten = 0;
 }
 
 
@@ -470,9 +471,11 @@ bool CIRInterpreter::Place(SIRValue* psAddress, int iPointerBytes, size uiBytes,
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Reads a value.  A byte never written is a failure, but in an object's
+// piece (bPiece), which is copied with that byte still without a value.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIRInterpreter::Load(CIRModule* pcModule, SIRType sType, SIRValue* psAddress, int iAddressBytes, SIRValue* psResult)
+bool CIRInterpreter::Load(CIRModule* pcModule, SIRType sType, SIRValue* psAddress, int iAddressBytes, bool bPiece, SIRValue* psResult)
 {
 	SIRObject*	psObject;
 	size		uiOffset;
@@ -489,7 +492,12 @@ bool CIRInterpreter::Load(CIRModule* pcModule, SIRType sType, SIRValue* psAddres
 	{
 		if (!psObject->pucWritten[uiOffset + i])
 		{
-			return Fail("It reads a variable that has no value yet");
+			if (!bPiece)
+			{
+				return Fail("It reads a variable that has no value yet");
+			}
+			psResult->uiUnwritten |= (uint8)(1 << i);
+			continue;
 		}
 		psResult->ulliBits |= ((uint64)psObject->pucBytes[uiOffset + i]) << (8 * i);
 		psResult->auiSource[i] = psObject->pauiSource[uiOffset + i];
@@ -522,7 +530,7 @@ bool CIRInterpreter::Store(CIRModule* pcModule, SIRType sType, SIRValue* psValue
 	for (i = 0; i < iBytes; i++)
 	{
 		psObject->pucBytes[uiOffset + i] = (uint8)(psValue->ulliBits >> (8 * i));
-		psObject->pucWritten[uiOffset + i] = 1;
+		psObject->pucWritten[uiOffset + i] = !((psValue->uiUnwritten >> i) & 1);
 		psObject->pauiSource[uiOffset + i] = psValue->auiSource[i];
 	}
 	return true;
@@ -889,6 +897,11 @@ bool CIRInterpreter::Step(SIRFrame* psFrame, SIRInstruction* psInstruction)
 		return false;
 	}
 
+	if (sRight.uiUnwritten || (sLeft.uiUnwritten && (psInstruction->uiOpcode != IRO_Store) && (psInstruction->uiOpcode != IRO_Arg)))
+	{
+		return Fail("It reads a variable that has no value yet");
+	}
+
 	sType = psInstruction->sType;
 	iPointerBytes = pcModule->GetPointerSize(sType.IsPointer() ? sType.uiSpace : 0);
 	sResult.Set(0);
@@ -927,7 +940,7 @@ bool CIRInterpreter::Step(SIRFrame* psFrame, SIRInstruction* psInstruction)
 		{
 			return Fail("It reads a volatile variable");
 		}
-		if (!Load(pcModule, sType, &sLeft, pcModule->GetPointerSize(pcFunction->TypeOf(psInstruction->asArguments[0]).uiSpace), &sResult))
+		if (!Load(pcModule, sType, &sLeft, pcModule->GetPointerSize(pcFunction->TypeOf(psInstruction->asArguments[0]).uiSpace), (psInstruction->uiFlags & IRF_ObjectPiece) != 0, &sResult))
 		{
 			return false;
 		}

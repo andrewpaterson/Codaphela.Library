@@ -3020,7 +3020,7 @@ bool CCPP65IRFrontEnd::AssignByValue(CCPPFunction* pcOperator, SIRReference sDes
 		for (iOffset = 0; iOffset < psParameter->iBytes; iOffset += iPiece)
 		{
 			iPiece = PieceBytes(psParameter->iBytes - iOffset);
-			sLoaded = mpcFunction->Load(mpcBlock, IRIntegerType(iPiece), AddressAt(sCopy.sAddress, iOffset));
+			sLoaded = LoadPiece(IRIntegerType(iPiece), AddressAt(sCopy.sAddress, iOffset));
 			asPieces.Add(&sLoaded);
 		}
 	}
@@ -3116,6 +3116,26 @@ bool CCPP65IRFrontEnd::CopyPlace(SCPP65IRPlace* psPlace, SCPP65IRPlace* psSource
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Reads a piece of an object that is copied or passed.  In a constant's IR
+// it is marked: a byte of it may have no value (an empty member's, or one
+// past a union's member), which is no fault until it is used.
+//
+//////////////////////////////////////////////////////////////////////////
+SIRReference CCPP65IRFrontEnd::LoadPiece(SIRType sPiece, SIRReference sAddress)
+{
+	SIRReference	sLoaded;
+
+	sLoaded = mpcFunction->Load(mpcBlock, sPiece, sAddress);
+	if (mbConstants)
+	{
+		mpcBlock->masInstructions.Tail()->uiFlags |= IRF_ObjectPiece;
+	}
+	return sLoaded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Copies iBytes from sSource to sDest.  Up to as many as a constant memcpy
 // is copied in place (CPP65_INLINE_MEMCPY, or CPP65_INLINE_MEMCPY_SIZE
 // preferring size: CCPPBuiltins::IsInlineMemcpy), they are loads and stores
@@ -3148,7 +3168,7 @@ void CCPP65IRFrontEnd::CopyPieces(SIRReference sDest, SIRReference sSource, int 
 			iPiece = iWidest;
 		}
 		sPiece = IRIntegerType(iPiece);
-		mpcFunction->Store(mpcBlock, sPiece, mpcFunction->Load(mpcBlock, sPiece, AddressAt(sSource, iOffset)), AddressAt(sDest, iOffset));
+		mpcFunction->Store(mpcBlock, sPiece, LoadPiece(sPiece, AddressAt(sSource, iOffset)), AddressAt(sDest, iOffset));
 	}
 }
 

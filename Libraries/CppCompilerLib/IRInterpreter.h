@@ -44,6 +44,7 @@ struct SIRValue
 	uint64	ulliBits;
 	uint32	auiSource[IR_VALUE_BYTES];	//Per byte: (object << 3) | the byte of the pointer it is, 0 for none.
 	bool	bPointer;					//Some byte has a source.
+	uint8	uiUnwritten;				//A bit for each byte that has no value: only an object's piece has any (IRF_ObjectPiece).
 
 	void	Set(uint64 ulliValue);
 };
@@ -173,7 +174,7 @@ protected:
 	bool		ValueOf(CIRModule* pcModule, CIRFunction* pcFunction, SIRValue* pasTemporaries, SIRReference sReference, SIRValue* psValue);
 	bool		Integer(CIRModule* pcModule, CIRFunction* pcFunction, SIRInstruction* psInstruction, SIRValue* psLeft, SIRValue* psRight, SIRValue* psResult);
 	bool		Float(CIRFunction* pcFunction, SIRInstruction* psInstruction, SIRValue* psLeft, SIRValue* psRight, SIRValue* psResult);
-	bool		Load(CIRModule* pcModule, SIRType sType, SIRValue* psAddress, int iAddressBytes, SIRValue* psResult);
+	bool		Load(CIRModule* pcModule, SIRType sType, SIRValue* psAddress, int iAddressBytes, bool bPiece, SIRValue* psResult);
 	bool		Store(CIRModule* pcModule, SIRType sType, SIRValue* psValue, SIRValue* psAddress, int iAddressBytes);
 	bool		CallInstruction(SIRFrame* psFrame, SIRInstruction* psInstruction);
 

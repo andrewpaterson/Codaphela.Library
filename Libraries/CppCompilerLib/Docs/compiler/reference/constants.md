@@ -205,7 +205,9 @@ it is no constant there.
 
 ### Unions, lifetimes and changes
 
-<!-- tests ConstantInactiveUnionMemberRefused ConstantModifiesGlobalRefused
+<!-- tests ConstantEmptyClassByValue ConstantEmptyClassChooses ConstantEmptyClassStaticMember
+ConstantEmptyClassReturned ConstantEmptyMemberByValue ConstantUnionByValue
+ConstantUninitialisedReadRefused ConstantInactiveUnionMemberRefused ConstantModifiesGlobalRefused
 ConstantAssignsGlobalRefused -->
 
 Reading a member of a union that isn't its active member, the one last given a value, is no
@@ -217,6 +219,14 @@ where the `int` is 2 bytes and the `long` 4: `It reads a variable that has no va
 accepted on the 65C64, where both are 4 bytes, and gives 1.  On both processors a `short` read from
 a union made by its `long`, and an `unsigned long` read from one made by its `float` (giving the
 `float`'s bits), are accepted (tried); C++14 refuses all of these.
+
+An object is copied, or passed by value, with the bytes that have no value left so: those of an
+empty class, which a function may take to choose an overload `#!case ConstantEmptyClassChooses` or
+for its static members `#!case ConstantEmptyClassStaticMember`, those of an empty member
+`#!case ConstantEmptyMemberByValue`, and those of a union past the member it was made by
+`#!case ConstantUnionByValue`.  An empty class made by another call is one too
+(`#!case ConstantEmptyClassReturned`, `#!case ConstantEmptyClassByValue`).  Only a use of such a byte
+is no constant, as reading a local that was given no value is `#!case ConstantUninitialisedReadRefused`.
 
 An object may be changed only if its life began in the evaluation ([expr.const] p2.15).  A
 `constexpr` function that increments or assigns a global is no constant
@@ -467,7 +477,8 @@ finds, and gives as the reason a value isn't a constant:
 
 - a read or write outside its object, through a null pointer, or of a local of a call that has
   returned;
-- a read of a byte that was never written: `It reads a variable that has no value yet`;
+- a read of a byte that was never written, but in a copy of its whole object
+  ([`CCPP65IRFrontEnd::LoadPiece`]): `It reads a variable that has no value yet`;
 - a read or write of a global that isn't constant: `It reads what isn't a constant`,
   `It writes what isn't a constant`;
 - a write to a `constexpr` object, or other constant data, that isn't being made by the
