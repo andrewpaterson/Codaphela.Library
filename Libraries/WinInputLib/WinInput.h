@@ -40,10 +40,7 @@ public:
 	CWinXInput		mcXInput;
 	HWND			mhWnd;
 	bool			mbExclusive;
-	bool			mbNotInitialised;
-	bool			mbUsable;
 
-	void	Init(void);
 	void	Init(HWND hWnd, bool bExclusive);
 	void	Kill(void) override;
 	void	AddDevicesTo(CInputDevices* pcDevices) override;
@@ -55,8 +52,6 @@ public:
 	const CWinXInput*	GetXInput(void) const;
 	HWND				GetHWnd(void) const;
 	bool				IsExclusive(void) const;
-	bool				IsNotInitialised(void) const;
-	bool				IsUsable(void) const;
 };
 
 

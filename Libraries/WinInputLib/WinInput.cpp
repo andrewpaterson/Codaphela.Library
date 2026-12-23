@@ -27,24 +27,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-//noinspection MemberNotInitialised: the devices are made by the other Init, which sets mbUsable: without it nothing uses them.
-void CWinInput::Init(void)
-{
-	mbNotInitialised = false;
-	mbUsable = false;
-	mhWnd = NULL;
-	mbExclusive = false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CWinInput::Init(HWND hWnd, bool bExclusive)
 {
-	mbNotInitialised = false;
-	mbUsable = true;
 	mhWnd = hWnd;
 	mbExclusive = bExclusive;
 	mcRaw.Init(this);
@@ -59,12 +43,9 @@ void CWinInput::Init(HWND hWnd, bool bExclusive)
 //////////////////////////////////////////////////////////////////////////
 void CWinInput::Kill(void)
 {
-	if ((mbNotInitialised == false) && (mbUsable == true))
-	{
-		mcXInput.Kill();
-		mcJoystick.Kill();
-		mcRaw.Kill();
-	}
+	mcXInput.Kill();
+	mcJoystick.Kill();
+	mcRaw.Kill();
 }
 
 
@@ -74,12 +55,9 @@ void CWinInput::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CWinInput::AddDevicesTo(CInputDevices* pcDevices)
 {
-	if ((mbNotInitialised == false) && (mbUsable == true))
-	{
-		mcRaw.AddDevicesTo(pcDevices);
-		mcJoystick.AddDevicesTo(pcDevices);
-		mcXInput.AddDevicesTo(pcDevices);
-	}
+	mcRaw.AddDevicesTo(pcDevices);
+	mcJoystick.AddDevicesTo(pcDevices);
+	mcXInput.AddDevicesTo(pcDevices);
 }
 
 
@@ -89,12 +67,9 @@ void CWinInput::AddDevicesTo(CInputDevices* pcDevices)
 //////////////////////////////////////////////////////////////////////////
 void CWinInput::Update(CInputDevices* pcDevices, uint32 uiSequence)
 {
-	if ((mbNotInitialised == false) && (mbUsable == true))
-	{
-		mcRaw.Update(pcDevices, uiSequence);
-		mcJoystick.Update(pcDevices, uiSequence);
-		mcXInput.Update(pcDevices, uiSequence);
-	}
+	mcRaw.Update(pcDevices, uiSequence);
+	mcJoystick.Update(pcDevices, uiSequence);
+	mcXInput.Update(pcDevices, uiSequence);
 }
 
 
@@ -104,5 +79,3 @@ CWinRawInput* CWinInput::GetRaw(void) { return &mcRaw; }
 const CWinXInput* CWinInput::GetXInput(void) const { return &mcXInput; }
 HWND CWinInput::GetHWnd(void) const { return mhWnd; }
 bool CWinInput::IsExclusive(void) const { return mbExclusive; }
-bool CWinInput::IsNotInitialised(void) const { return mbNotInitialised; }
-bool CWinInput::IsUsable(void) const { return mbUsable; }
