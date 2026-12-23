@@ -1793,7 +1793,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       name, and a block may declare a function by a typedef of its type (F f;), which was refused.
   B70 to B78 are the documented differences that give a wrong result (2026-12-23, I chose "Those that give wrong
   results"); each is written up on its page.
-  70. Not built (added 2026-12-23, on the reference pages already): wrong code.  new T[n][m] of a class makes and
+  70. Built 2026-12-23 (added 2026-12-23, on the reference pages already): wrong code.  new T[n][m] of a class makes and
       destroys no element; and on the 65C64 new char[n] with a negative n fails as an allocation, not with
       std::bad_array_new_length ([expr.new] p7, p17).  g++ 13 and clang 18 throw std::bad_alloc for the negative count
       too (tried), so g++ can't check that case: C++14's text is followed.
@@ -1801,6 +1801,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            negative count on both processors.
         b. casts-and-memory.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once,
            after the last item.
+      Built: CCPP65IRFrontEnd::NewArray makes the innermost elements one after another and keeps their count, and
+      DeleteExpression destroys as many; the class's own operator new[] and operator delete[] are found for an array of
+      arrays (CCPPBinder::FindAllocation).  A count is compared before it is converted to a pointer's size.  Found with
+      it and fixed: new T[n]() of a class with neither constructor nor destructor wasn't zeroed, and new T[n] of a
+      class with a private destructor was taken ([expr.new] p19).
   71. Not built (added 2026-12-23, on the reference pages already): wrong code.  A list in braces that calls a
       constructor, T{a, b}, is worked out the last first ([dcl.init.list] p4).
         a. Cases: a declaration, a temporary, a member initialiser, a return, new, an initializer_list among the

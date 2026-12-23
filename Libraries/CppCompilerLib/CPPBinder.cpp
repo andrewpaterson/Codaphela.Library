@@ -1255,6 +1255,10 @@ CCPPFunction* CCPPBinder::FindAllocation(CCPPSyntaxNewExpression* pcNew, SCPP65T
 	CCPPClass*		pcClass;
 	int64			lliName;
 
+	//An array of arrays of a class is of the class for this too.  [expr.new] 9
+	for (; psType->IsArray(); psType = psType->psBase)
+	{
+	}
 	*pbFailed = false;
 	lliName = mpcUnit->GetOperatorName(CT_new, mpcTypeChecker->IsArrayNew(pcNew));
 	pcClass = (psType->IsClass() && !pcNew->mbGlobal) ? psType->pcClass : NULL;
@@ -1483,6 +1487,9 @@ bool CCPPBinder::KeepsArrayCount(SCPP65Type* psElement)
 {
 	CCPPFunction*	pcDeallocation;
 
+	for (; psElement->IsArray(); psElement = psElement->psBase)
+	{
+	}
 	if (!psElement->IsClass())
 	{
 		return false;

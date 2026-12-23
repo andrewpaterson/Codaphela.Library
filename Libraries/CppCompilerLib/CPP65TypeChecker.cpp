@@ -3894,8 +3894,9 @@ SCPP65Type* CCPP65TypeChecker::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Ty
 	for (psElement = psType; psElement->IsArray(); psElement = psElement->psBase)
 	{
 	}
-	if (psElement->IsClass() && psElement->pcClass->NeedsConstructor() && !Construct(psElement, NULL, NULL, pcNew))
+	if (psElement->IsClass() && ((psElement->pcClass->NeedsConstructor() && !Construct(psElement, NULL, NULL, pcNew)) || !mpcBinder->ReachesDestructor(psElement->pcClass, pcNew)))
 	{
+		//The destructor is named too: those made are destroyed when a later one's constructor throws.  [expr.new] 19
 		return NULL;
 	}
 	return mpcTypes->Pointer(psType);
@@ -3951,7 +3952,9 @@ SCPP65Type* CCPP65TypeChecker::DeleteExpression(CCPPSyntaxDeleteExpression* pcDe
 		Error(pcDelete, "delete needs a pointer to an object");
 		return NULL;
 	}
-	psType = psPointer->psBase;
+	for (psType = psPointer->psBase; pcDelete->mbArray && psType->IsArray(); psType = psType->psBase)
+	{
+	}
 	if (psType->IsClass() && !(mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcDelete) && mpcBinder->ReachesDestructor(psType->pcClass, pcDelete)))
 	{
 		return NULL;

@@ -546,9 +546,8 @@ and gives `p - 4` to `operator delete[]`, the class's own if it has one, with
 `n × sizeof(T) + 4` if it takes a size.  An array without a count is given to `operator
 delete[]` that takes only the pointer (`#!case NewArrayForms`).
 
-`new T[n][m]` of a class `T` that has a constructor or destructor doesn't call them: the memory is
-allocated but no element is made, and `delete[]` of it destroys none.  C++14 makes and destroys
-each of the n × m elements ([expr.new] p17, [expr.delete] p6).
+`new T[n][m]` is laid out as an array of `n × m` elements, and its count is that many
+(`#!case NewArrayOfArraysOrder`).
 
 ## Closures
 

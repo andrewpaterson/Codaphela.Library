@@ -526,7 +526,8 @@ bool CCPP65IRFrontEnd::Deallocation(CCPPSyntaxNewExpression* pcNew, CCPPFunction
 	psFree->Clear(CPP65IRC_Part);
 	psFree->ePart = CPP65IRP_Deallocate;
 	psFree->pcFor = pcNew;
-	bArray = pcNew->macpArraySizes.NumElements() > 0;
+	bArray = mpcUnit->GetTypeChecker()->IsArrayNew(pcNew);
+	psType = ElementType(psType);
 	if (!pcAllocation)
 	{
 		psFree->szRuntime = pcNew->mbPlacement ? NULL : (bArray ? "opDeleteArray" : "opDelete");

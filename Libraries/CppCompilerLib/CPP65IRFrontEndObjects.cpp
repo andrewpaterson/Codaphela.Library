@@ -1558,13 +1558,18 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	CCPPSyntax*			pcString;
 	SCPP65Type*			psElement;
 	SCPP65Type*			psWhole;
+	SCPP65Type*			psMade;
+	SCPP65Type*			psCount;
 	SIRType				sSize;
 	SIRType				sBytesType;
+	SIRType				sWide;
 	SIRReference		sMemory;
 	SIRReference		sIndex;
 	SIRReference		sTooMany;
 	SIRReference		sMade;
 	SIRReference		sNext;
+	SIRReference		sTotal;
+	SIRReference		sWritten;
 	SCPP65IRCleanup		sFree;
 	SCPP65IRCleanup		sElements;
 	SCPP65IRCountedLoop	sLoop;
@@ -1578,15 +1583,15 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	CIRBlock*			pcEnd;
 	uint64				ulliMost;
 	uint64				ulliCookie;
+	uint64				ulliGiven;
+	int64				lliRow;
 	size				uiFirst;
 	size				uiMark;
 	size				i;
 	bool				bCookie;
 	bool				bValue;
 
-	for (psElement = psType; psElement->IsArray(); psElement = psElement->psBase)
-	{
-	}
+	psElement = ElementType(psType);
 	if (psElement->IsClass() && !mpcUnit->GetClasses()->CompleteClass(psElement->pcClass, NULL))
 	{
 		return Unsupported(__FILE__, __LINE__);
@@ -1602,6 +1607,11 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	{
 		return false;
 	}
+	//A class's elements are made one by one, however many arrays they are in: lliRow in each of the counted.
+	psMade = psElement->IsClass() ? psElement : psType;
+	lliRow = (psElement->IsClass() && (psElement->iBytes > 0)) ? psType->iBytes / psElement->iBytes : 1;
+	psCount = sCount.psType;
+	sWritten = sCount.sValue;
 	if (!Convert(&sCount, mpcTypes->Integer(mcModule.GetPointerSize(0), false)))
 	{
 		return false;
@@ -1618,13 +1628,21 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	pcEnd = NULL;
 	if (psType->iBytes > 0)
 	{
+		//The count is compared as it is written, before it is narrowed: a negative one is too many as well.
 		ulliMost = (IRTruncate(sBytesType, ~(uint64)0) - ulliCookie) / (uint64)psType->iBytes;
-		if (ulliMost < IRTruncate(sSize, ~(uint64)0))
+		sWide = (psCount->iBytes > sCount.psType->iBytes) ? IRTypeOf(psCount) : sSize;
+		sWritten = (psCount->iBytes > sCount.psType->iBytes) ? sWritten : sCount.sValue;
+		ulliGiven = IRTruncate(sWide, ~(uint64)0);
+		if (psCount->bSigned)
+		{
+			ulliMost = (ulliMost < (ulliGiven >> 1)) ? ulliMost : (ulliGiven >> 1);
+		}
+		if (ulliMost < ulliGiven)
 		{
 			pcStart = mpcBlock;
 			pcAllocate = NewBlock();
 			pcEnd = NewBlock();
-			sTooMany = mpcFunction->Add(mpcBlock, IRO_UGt, sSize, sCount.sValue, mpcFunction->AddInteger(sSize, (int64)ulliMost));
+			sTooMany = mpcFunction->Add(mpcBlock, IRO_UGt, sWide, sWritten, mpcFunction->AddInteger(sWide, (int64)ulliMost));
 			if (mpcUnit->GetOptions()->mbExceptions)
 			{
 				//Too many: std::bad_array_new_length.  [expr.new] 7
@@ -1667,16 +1685,17 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 
 	//If an element's construction throws, the elements made are destroyed and the memory given back.  [expr.new] 20
 	uiMark = mcCleanups.NumEntries();
-	if (PartsWanted() && (sFree.pcFunction || sFree.szRuntime) && (psType->IsClass() || pcNew->mpcInitializer))
+	if (PartsWanted() && (sFree.pcFunction || sFree.szRuntime) && (psElement->IsClass() || pcNew->mpcInitializer))
 	{
 		sFree.sPlace.sAddress = sMemory;
 		mcCleanups.PushPart(&sFree);
 	}
+	sTotal = (lliRow == 1) ? sCount.sValue : mpcFunction->Add(mpcBlock, IRO_Mul, sSize, sCount.sValue, mpcFunction->AddInteger(sSize, lliRow));
 	if (bCookie)
 	{
 		//The count is just before the elements, after what aligns them (CCPPBinder::ArrayCountBytes).
 		sMemory = AddressAt(sMemory, (int)ulliCookie);
-		mpcFunction->Store(mpcBlock, sSize, sCount.sValue, AddressAt(sMemory, -mcModule.GetPointerSize(0)));
+		mpcFunction->Store(mpcBlock, sSize, sTotal, AddressAt(sMemory, -mcModule.GetPointerSize(0)));
 	}
 	sMade = IRNone();
 	if (PartsWanted() && NeedsDestroying(psType))
@@ -1686,7 +1705,7 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 		sElements.Clear(CPP65IRC_Part);
 		sElements.ePart = CPP65IRP_Elements;
 		sElements.sPlace.sAddress = sMemory;
-		sElements.sPlace.psType = psType;
+		sElements.sPlace.psType = psMade;
 		sElements.sCount = sMade;
 		mcCleanups.PushPart(&sElements);
 	}
@@ -1722,12 +1741,18 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 			mpcFunction->Store(mpcBlock, sSize, mpcFunction->AddInteger(sSize, (int64)(i + 1)), sMade);
 		}
 	}
-	if ((psType->IsClass() && psType->pcClass->NeedsConstructor()) || (bValue && !psType->IsClass()))
+	sElement.psType = psMade;
+	if (bValue || (psMade->IsClass() && psMade->pcClass->NeedsConstructor()))
 	{
 		//loop: the index counts up to the count.
-		sIndex = BeginCountedLoop(&sLoop, sSize, mpcFunction->AddInteger(sSize, uiFirst), IRO_ULt, sCount.sValue);
-		sElement.sAddress = mpcFunction->Add(mpcBlock, IRO_PtrAdd, IRType(IRTK_Pointer), sMemory, mpcFunction->Add(mpcBlock, IRO_Mul, sSize, sIndex, mpcFunction->AddInteger(sSize, psType->iBytes)));
-		if (psType->IsClass() ? !Construct(&sElement, NULL, NULL) : !ValueInitialise(&sElement))
+		sIndex = BeginCountedLoop(&sLoop, sSize, mpcFunction->AddInteger(sSize, uiFirst), IRO_ULt, sTotal);
+		sElement.sAddress = mpcFunction->Add(mpcBlock, IRO_PtrAdd, IRType(IRTK_Pointer), sMemory, mpcFunction->Add(mpcBlock, IRO_Mul, sSize, sIndex, mpcFunction->AddInteger(sSize, psMade->iBytes)));
+		if (bValue && psMade->IsClass() && !psMade->pcClass->mbConstructors)
+		{
+			//An object without a constructor of its own is zeroed first.  [dcl.init] 8
+			ZeroBytes(sElement.sAddress, psMade->iBytes);
+		}
+		if (psMade->IsClass() ? !Construct(&sElement, NULL, NULL) : !ValueInitialise(&sElement))
 		{
 			return false;
 		}
@@ -1879,7 +1904,8 @@ bool CCPP65IRFrontEnd::DeleteExpression(CCPPSyntaxDeleteExpression* pcDelete, SC
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
-	psType = sPointer.psType->psBase;
+	//delete[] of an array of arrays destroys the elements.  [expr.delete] 6
+	psType = pcDelete->mbArray ? ElementType(sPointer.psType->psBase) : sPointer.psType->psBase;
 	if (psType->IsClass() && !mpcUnit->GetClasses()->CompleteClass(psType->pcClass, NULL))
 	{
 		return Unsupported(__FILE__, __LINE__);

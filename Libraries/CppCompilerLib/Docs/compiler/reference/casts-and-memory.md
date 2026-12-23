@@ -412,7 +412,13 @@ The allocation function is called first and the initialiser's arguments worked o
 
 <!-- tests NewArrays NewArrayBound NewArrayForms NewParenthesisedArray
 NewParenthesisedArrayNoBoundRefused NewCharArrayFromString NewLaterBoundNotConstantRefused
-NewNegativeBoundRefused NewFloatBoundRefused TestCPP816NewDelete -->
+NewNegativeBoundRefused NewFloatBoundRefused TestCPP816NewDelete NewArrayOfArraysMade
+NewArrayOfArraysOrder NewArrayOfArraysThreeBounds NewArrayOfTypedefArray
+NewArrayOfArraysDefaultArgument NewArrayOfArraysZeroed NewArrayOfArraysClassOperators
+NewArrayOfArraysSizedDelete NewArrayOfArraysNone NewArrayOfArraysMembers NewArrayOfArraysTemplate
+NewArrayOfArraysAligned NewArrayOfArraysVirtual NewArrayOfArraysNoDefaultRefused
+NewArrayPrivateDestructorRefused DeleteArrayOfArraysPrivateDestructorRefused NewNegativeCharCount
+NewArrayOfArraysNegativeCount NewArrayOfArraysConstructorThrows -->
 
 `new T[n]` makes an array of `n` elements and is a pointer to its first, a `T*`; `new int[n][3]` is
 an `int (*)[3]` ([expr.new] p5, `#!case NewArrays`).  A type in parentheses that is an array, or a
@@ -436,11 +442,10 @@ more than 65535 bytes: `new long[16384]` gives null, `new long[16383]` asks for 
 (`#!case TestCPP816NewDelete`).  A count of 0 makes an array of no elements, whose pointer isn't
 null (`#!case NewArrays`).
 
-A negative count is converted to the 4 byte unsigned count first, so it is a large one.  That is
-too many for every array on the W65C816, and on the 65C64 for every array of elements bigger than
-a byte; but on the 65C64 `new char[n]` with `n` -1 asks for `0xFFFFFFFF` bytes, which fails as an
-allocation does, with null or [`std::bad_alloc`] (tried).  C++14 has every negative count throw
-[`std::bad_array_new_length`] ([expr.new] p7).
+A negative count is too many for every array, of a byte's elements `#!case NewNegativeCharCount` and
+of arrays `#!case NewArrayOfArraysNegativeCount` too ([expr.new] p7); g++ and clang call the
+allocation function for these, and throw the [`std::bad_alloc`] it does.  A count wider than 4 bytes
+is compared before it is converted, so one of 2<sup>32</sup> isn't taken for 0.
 
 The elements are initialised in order, first to last ([expr.new] p17):
 
@@ -468,9 +473,27 @@ stored in front of the elements, 4 bytes on both processors (8 for elements alig
 [alignment](#alignment)), and the allocation function is asked for that much more; any other array
 is asked for its elements' bytes only, `new char[10]` for 10 ([expr.new] p11).  [Objects at Run Time](objects.md#new-and-delete) has the layout.
 
-`new T[n][m]` of a class `T` that has a constructor or destructor makes nothing: the memory is
-allocated, but no element's constructor runs, and `delete[]` of it runs no destructor.  C++14 makes
-and destroys each of the `n × m` elements ([expr.new] p17, [expr.delete] p6).
+`new T[n][m]` makes each of the `n × m` elements, in order, and `delete[]` of it destroys them the
+last first ([expr.new] p17, [expr.delete] p6; `#!case NewArrayOfArraysMade`,
+`#!case NewArrayOfArraysOrder`).  It is one array of the innermost elements
+([`CCPP65IRFrontEnd::NewArray`]), and the count kept in front is of those:
+
+- The same is so of three bounds `#!case NewArrayOfArraysThreeBounds`, a typedef of an array
+  `#!case NewArrayOfTypedefArray`, a first bound of 0 `#!case NewArrayOfArraysNone`, and in a
+  template `#!case NewArrayOfArraysTemplate`.
+- The class may have a constructor with default arguments `#!case NewArrayOfArraysDefaultArgument`,
+  virtual functions `#!case NewArrayOfArraysVirtual`, members that are arrays of a class
+  `#!case NewArrayOfArraysMembers`, or an alignment of 8 `#!case NewArrayOfArraysAligned`.
+- With `()` a class without a constructor is zeroed `#!case NewArrayOfArraysZeroed`.
+- The class's own `operator new[]` and `operator delete[]` are called
+  `#!case NewArrayOfArraysClassOperators`, a sized one with the bytes asked for
+  `#!case NewArrayOfArraysSizedDelete`.
+- When a constructor throws, the elements made are destroyed, the last first, and the memory is
+  given back `#!case NewArrayOfArraysConstructorThrows`.
+- A class without a default constructor is refused `#!case NewArrayOfArraysNoDefaultRefused`, and so
+  is one whose destructor is private, by `new T[n]` ([expr.new] p19,
+  `#!case NewArrayPrivateDestructorRefused`) and by `delete[]`
+  `#!case DeleteArrayOfArraysPrivateDestructorRefused`.
 
 ### Allocation functions
 
@@ -677,9 +700,6 @@ section:
   time writes past the array ([arrays](#arrays)).
 - It refuses what C++14 takes: `delete` of a pointer to a class only declared
   ([delete](#delete)).
-- `new T[n][m]` of a class makes and destroys no element, and on the 65C64 `new char[n]` with a
-  negative `n` fails as an allocation rather than throwing [`std::bad_array_new_length`]
-  ([arrays](#arrays)).
 - A placement `operator delete` that takes a reference isn't called when a constructor throws
   ([placement](#placement)).
 - `new` of a class aligned to more than 8 is refused, where C++14 has the allocation fail when the
