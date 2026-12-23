@@ -718,7 +718,10 @@ nothing `#!case OverRankScopedEnumRefused`.
 
 ### User-defined and ellipsis conversions
 
-<!-- tests OverRankUserDefined OverRankUserDefinedAmbiguousRefused -->
+<!-- tests OverRankUserDefined OverRankUserDefinedAmbiguousRefused OverRankNullptrToClass
+OverRankNullptrToClassReference OverRankNullptrToClassTemplate OverRankNullptrToClassLast
+OverRankNullptrExplicitRefused OverRankNullptrBoolConstructorRefused
+OverRankNullptrAmbiguousRefused OverRankNullptrTwoClassesRefused -->
 
 A standard conversion sequence is better than a user-defined one, and a user-defined one better
 than an ellipsis ([over.ics.rank] p2).  Two user-defined sequences are told apart only when they use
@@ -729,6 +732,16 @@ through `U(int)`; and `K(1)` calls `K(U)` over `K(...)` `#!case OverRankUserDefi
 conversion functions that both reach the parameter make an ambiguous conversion
 `#!case OverRankUserDefinedAmbiguousRefused`, and so do two constructors of different classes:
 `f(1)` with `f(A)` and `f(B)`, `A(int)` and `B(long)`, is refused (tried).
+
+`nullptr` converts to a class whose constructor takes a pointer, as a pointer does: `F(nullptr)`
+with `F(R)` and `R(O*)` `#!case OverRankNullptrToClass`, a `const R&` or `R&&`, a member function's
+parameter or an operator's `#!case OverRankNullptrToClassReference`, and a class template's
+instance `#!case OverRankNullptrToClassTemplate`.  A pointer parameter is better, and the class is
+better than `bool`, which `nullptr` doesn't become `#!case OverRankNullptrToClassLast`.  It is
+refused where the constructor is explicit `#!case OverRankNullptrExplicitRefused` or takes a `bool`
+`#!case OverRankNullptrBoolConstructorRefused`, where two take it as well as each other
+`#!case OverRankNullptrAmbiguousRefused`, and where it would take two classes' constructors
+`#!case OverRankNullptrTwoClassesRefused`.
 
 The compiler tells apart user-defined sequences that use different functions too, which C++14
 doesn't: a conversion function whose result matches the parameter or promotes to it, or a

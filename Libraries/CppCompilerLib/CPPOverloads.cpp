@@ -2660,10 +2660,11 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 		}
 		return CPPCR_Conversion;
 	}
-	if (psArgument->IsNullPointer())
+	if (psArgument->IsNullPointer() && !psParameter->IsClass())
 	{
 		//A std::nullptr_t is one exactly, becomes a null pointer or pointer to a member of any type ([conv.ptr] 1,
-		//[conv.mem] 1), and nothing else without a cast: not a bool ([conv.bool]: direct initialisation only).
+		//[conv.mem] 1), and nothing else without a cast, but a class whose constructor takes it (below): not a bool
+		//([conv.bool]: direct initialisation only).
 		if (psParameter->WithoutReference()->IsNullPointer())
 		{
 			return CPPCR_Exact;
