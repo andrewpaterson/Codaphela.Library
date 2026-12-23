@@ -52,7 +52,12 @@ type as the type-id it stands for ([dcl.name] p2): with `typedef int Row[3]`, `R
 ## Ambiguity resolution
 
 <!-- tests DclAmbiguityFunctionOrObject DclAmbiguityStatement DclAmbiguityTypeId
-DclAmbiguityInitialisers DclAmbiguityParameterInBrackets -->
+DclAmbiguityInitialisers DclAmbiguityParameterInBrackets DclAmbiguityValueInBrackets
+DclAmbiguityValueInBracketsArgument DclAmbiguityValueInBracketsInitialiser
+DclAmbiguityValueInBracketsTemplate DclAmbiguityValueInBracketsMember
+DclAmbiguityValueInBracketsOperator DclAmbiguityValueInBracketsList
+DclAmbiguityValueInBracketsScalar DclAmbiguityFunctionTypeCast
+DclAmbiguityFunctionTypeCastRefused DclAmbiguityFunctionTypeCallRefused -->
 
 A declaration whose initialiser is in brackets can sometimes be read as a function's declaration
 with a parameter list.  Whatever can be a declaration of a function is one ([dcl.ambig.res] p1):
@@ -76,6 +81,19 @@ and one that can't be, `T(a)->m = 7;` or `int(Call(3));`, is an expression
 Where a type-id and an expression look alike, as a template argument or in `sizeof`, what can be a
 type is one ([dcl.ambig.res] p2): `Holder<int()>` is given the type of a function returning `int`,
 not the value `int()` (`#!case DclAmbiguityTypeId`).
+
+`(A())` begins a cast to the type of a function returning `A` only where an operand of the cast
+follows it ([expr.cast] p2, [`CCPPParser::IsOperandAhead`]).  Where none does it is an `A()` in
+brackets: the argument of `S a((A()));` `#!case DclAmbiguityValueInBrackets` or of a call
+`#!case DclAmbiguityValueInBracketsArgument`, an initialiser
+`#!case DclAmbiguityValueInBracketsInitialiser`, an instance's
+`#!case DclAmbiguityValueInBracketsTemplate`, or an element of a list
+`#!case DclAmbiguityValueInBracketsList`.  So it is before `.` and `[`
+`#!case DclAmbiguityValueInBracketsMember`, `==` and `?` `#!case DclAmbiguityValueInBracketsOperator`,
+and a comma `#!case DclAmbiguityValueInBracketsScalar`.  `(A()) + 1` and `(A())(3)` are casts of `+1`
+and `(3)` to a function's type, which is refused `#!case DclAmbiguityFunctionTypeCastRefused`
+`#!case DclAmbiguityFunctionTypeCallRefused`; a cast to a pointer or a reference to a function is
+taken `#!case DclAmbiguityFunctionTypeCast`.
 
 A parameter's declarator in brackets is read the same way ([dcl.ambig.res] p7): with `T` a type,
 `int f(int(T))` takes a pointer to a function taking a `T`, and `int g(int(x))` an `int` named `x`

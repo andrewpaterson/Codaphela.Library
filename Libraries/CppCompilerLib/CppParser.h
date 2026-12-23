@@ -417,6 +417,7 @@ protected:
 	bool							IsTypeTraitName(void);
 	bool							IsStringPart(void);
 	bool							IsCastAhead(void);
+	bool							IsOperandAhead(void);
 	bool							IsDecltypeMemberCast(CCPPSyntaxName* pcName);
 	int								DecltypeMemberIsType(CCPPSyntaxName* pcName);
 	int								DeclaredClassMemberIsType(CCPPSyntax* pcDeclaration, bool bFunction, int64 lliMember);

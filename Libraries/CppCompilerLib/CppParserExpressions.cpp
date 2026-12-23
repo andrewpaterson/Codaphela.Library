@@ -308,6 +308,12 @@ bool CCPPParser::IsCastAhead(void)
 		Next();
 		bCast = IsDecltypeMemberCast(((CCPPSyntaxNamedTypeSpecifier*)pcSpecifier)->mpcName);
 	}
+	else if (bCast && pcType->mpcDeclarator && pcType->mpcDeclarator->IsFunction())
+	{
+		//( S() ) reads as the type of a function too, and is a value in parentheses where no operand follows.  [dcl.ambig.res] 2
+		Next();
+		bCast = IsOperandAhead();
+	}
 	return EndTentative(&sTentative, bCast);
 }
 
@@ -324,18 +330,28 @@ bool CCPPParser::IsCastAhead(void)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPParser::IsDecltypeMemberCast(CCPPSyntaxName* pcName)
 {
+	int	iType;
+
+	iType = Peek(0) ? DecltypeMemberIsType(pcName) : -1;
+	return (iType != -1) ? (iType == 1) : IsOperandAhead();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the operand of a cast can begin here, after the brackets of its
+// type.  What begins one and also continues an expression ( + - * & and an
+// open bracket) is taken to begin it.  [expr.cast] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::IsOperandAhead(void)
+{
 	CCPPToken*	pcToken;
-	int			iType;
 
 	pcToken = Peek(0);
 	if (!pcToken)
 	{
 		return false;
-	}
-	iType = DecltypeMemberIsType(pcName);
-	if (iType != -1)
-	{
-		return iType == 1;
 	}
 	if (!pcToken->IsReservedWord())
 	{
