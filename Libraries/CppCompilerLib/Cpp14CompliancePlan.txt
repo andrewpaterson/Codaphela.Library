@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B73, B75-B77, B79-B82, B84-B91, B94-B96, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B74, B78, B83, B92, B93, B97 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B74, B78, B83, B92, B93, B97, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B73, B75-B77, B79-B91, B94-B96, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B74, B78, B92, B93, B97 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B74, B78, B92, B93, B97, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1898,11 +1898,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. exceptions.md and startup.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker
            once, after the last item.
       Built: Libc65's RunExitList is noexcept, for the functions of at_quick_exit and static objects' destructors too.
-  83. Not built (added 2026-12-23, on the reference pages already): wrong value.  std::uncaught_exception is true in a
-      terminate handler called for an exception nobody handled ([except.handle] p7).
+  83. Built 2026-12-23 (added 2026-12-23, on the reference pages already): wrong value.  std::uncaught_exception is
+      true in a terminate handler called for an exception nobody handled ([except.handle] p7).
         a. Cases: in that handler, in a destructor while unwinding, in a handler.
         b. exceptions.md's item taken out; g++ probed first; checks as B61's c, but the IDE's checker once, after the
            last item.
+      Built: Libc65's __Terminate, which the compiled code calls, begins the exception's catch before the terminate
+      handler is called; std::terminate called by the program doesn't.
   84. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B75, and older than it): valid code
       refused.  What an operator function returns by reference to a number is no place, so -a += 10 with
       int& operator-(S&), (a + b)++ and (a < b)++ are refused ([expr.call] p10, [over.match.oper] p2).

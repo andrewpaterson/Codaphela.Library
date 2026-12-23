@@ -650,7 +650,9 @@ give constants for the others, and throws at run time `#!case ConstexprThrowNotT
 
 ## Special functions
 
-<!-- tests TerminateCallsHandler SetTerminateReturnsPrevious UncaughtException -->
+<!-- tests TerminateCallsHandler SetTerminateReturnsPrevious UncaughtException
+UncaughtExceptionInTerminate UncaughtExceptionLeavesNoexcept UncaughtExceptionTerminateCalled
+TerminateHandlerRethrows TerminateHandlerCurrentException -->
 
 [`std::terminate`] ends the program when exception handling can't go on ([except.terminate] p1),
 in the cases above: an exception nobody handles, one that leaves a `noexcept` function or a
@@ -664,9 +666,15 @@ too.  It calls the handler [`std::set_terminate`] gave (`#!case TerminateCallsHa
 
 [`std::uncaught_exception`] is true from the moment an exception object is made until a handler for
 it is entered, and again from a `throw;` until the exception is caught again ([except.uncaught]
-p1): a destructor run by unwinding sees true, and the handler false `#!case UncaughtException`.  In
-a terminate handler called for an exception nobody handled it is true, where C++14 says false
-([Where the compiler differs](#where-the-compiler-differs)).
+p1): a destructor run by unwinding sees true, and the handler false `#!case UncaughtException`.
+
+An exception that calls [`std::terminate`] is being handled while the terminate handler runs
+([except.handle] p9), whether nobody handled it `#!case UncaughtExceptionInTerminate` or it would have
+left a `noexcept` function `#!case UncaughtExceptionLeavesNoexcept`: [`std::uncaught_exception`] is
+false, `throw;` throws it again `#!case TerminateHandlerRethrows`, and [`std::current_exception`]
+gives it `#!case TerminateHandlerCurrentException`.  A program that calls [`std::terminate`] itself
+handles nothing by that, so in a destructor run by unwinding it is still true
+`#!case UncaughtExceptionTerminateCalled`.
 
 ## What the language and the library throw
 
@@ -763,8 +771,6 @@ The compiler accepts these, which C++14 refuses:
 
 It differs in what these do:
 
-- [`std::uncaught_exception`] is true in a terminate handler called for an exception nobody
-  handled; [except.handle] p7 makes [`std::terminate`] a handler there, so C++14 says false.
 - `noexcept` of a call that is itself a constant expression is false, as in g++
   ([Operators](operators.md#noexcept)).
 - Built without exceptions, Libc65's `operator new` returns null when it has no memory, where
