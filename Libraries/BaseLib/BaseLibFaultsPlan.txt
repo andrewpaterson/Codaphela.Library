@@ -333,21 +333,30 @@ F. Wrong answers
 G. Numbers and the calculator
 -----------------------------
 
-- G1 Roots of negatives, errors or 0, a logarithm to base 1, and a power of 32,768 never return [test].  Fix: test the
-  arguments first, and limit the steps.
-- G2 A power of an error writes outside the number [test].  Fix: return the error at once.
+- G1 Done 2026-12-24.  Roots of negatives, errors and 0, a logarithm to base 1 or just above it, and a power of 32,768
+  never returned.  The arguments are tested first, and Newton's steps start above the root and stop when they no
+  longer fall.  Test: TestRootsThatHaveNone, TestLogarithmBases, TestPowersPast16Bits.
+- G2 Done 2026-12-24.  A power of an error wrote outside the number.  An error is returned at once, and a copy of one
+  has no digits.  Test: TestPowersOfErrors.
 - G3 A calculator name defined by itself overflows the stack [test].  Fix: mark a name while it is evaluated, and fail
   on meeting it again.
 - G4 The calculator's not-a-number is made on memory never set [test].  Fix: initialise the number first.
-- G5 Whole powers past 32,767 are cut to 16 bits [test].  Fix: use 32 bits.
-- G6 Negative zero isn't equal to 0 [test].  Fix: clear the sign when the answer is zero.
-- G7 CNumber::Init(float32): right only for small exponents [test].  Fix: make the powers of two for the whole range.
-- G8 Modulus does nothing, and Floor and Ceiling are wrong below zero [test].  Fix: write them.
-- G9 Cube root of 27 gives 2.99, and logarithms lose their last digits [test].  Fix: work with spare digits, then
-  round.
+- G5 Done 2026-12-24.  Whole powers past 32,767 were cut to 16 bits.  Test: TestPowersPast16Bits.
+- G6 Done 2026-12-24.  Negative zero wasn't equal to 0.  A sum, a difference or a negation of zero has no sign.  Test:
+  TestZeroHasNoSign.
+- G7 Done 2026-12-24.  CNumber::Init(float32) was right only for small exponents.  The value is worked out exactly and
+  then rounded.  Test: TestNumberFromFloat.
+- G8 Done 2026-12-24.  Modulus did nothing, and Floor and Ceiling were wrong below zero.  Modulus takes the sign of
+  the number divided (question 3).  Test: TestModulus, TestFloorAndCeiling, TestCalculatorModulus.
+- G9 Done 2026-12-24.  The cube root of 27 gave 2.99, and logarithms lost their last digits.  Roots, powers that
+  aren't whole, the exponential and logarithms are rounded.  TestNumber expected the cut digits in 24 places and now
+  expects the rounded ones, checked with Python's decimal.  Test: TestRootsExact, TestLogarithmBases.
 - G10 The float printer writes nothing for a not-a-number, and a string then takes unset bytes [test].  Fix: copy the
   text out.
 - G11 The calculator refuses x, x == 1 and 5.  [test].  Fix: look ahead before taking a name as an assignment.
+- G12 Done 2026-12-24.  Found with G1 to G9.  The logical functions and Ceiling wrote a default sized number over a
+  smaller one, the sized Half made 2, SetDigit to 0 found the wrong end again, and the most negative int32 made digits
+  that aren't digits [test].  Test: TestSmallNumbers, TestNumberFromFloat.
 
 H. The rest, lowest first need
 ------------------------------

@@ -564,12 +564,12 @@ void TestPower(void)
 	AssertNumber(" 25", cNumber1.Init(5)->Power(cNumber2.Init(2)));
 	AssertNumber("729", cNumber1.Init(9)->Power(cNumber2.Init(3)));
 	AssertNumber("  8",	cNumber1.Init(2)->Power(cNumber2.Init("3")));
-	AssertNumber("26482031752276.0277477348278374", cNumber1.Init("456.214")->Power(cNumber2.Init("5.0478")));
-	AssertNumber("             2.2360679774997896", cNumber1.Init("5")->Power(cNumber2.Init("0.5")));
-	AssertNumber("             2.0800838230519039", cNumber1.Init("9")->Power(cNumber2.Init("3")->Inverse()));
-	AssertNumber("          1995.4606863463604380", cNumber1.Init("23")->Power(cNumber2.Init("2.42342345412")));
+	AssertNumber("26482031752276.0277477348278375", cNumber1.Init("456.214")->Power(cNumber2.Init("5.0478")));
+	AssertNumber("             2.2360679774997897", cNumber1.Init("5")->Power(cNumber2.Init("0.5")));
+	AssertNumber("             2.0800838230519040", cNumber1.Init("9")->Power(cNumber2.Init("3")->Inverse()));
+	AssertNumber("          1995.4606863463604381", cNumber1.Init("23")->Power(cNumber2.Init("2.42342345412")));
 	AssertNumber("          7619.4156630113937693", cNumber1.Init("17.1933")->Power(cNumber2.Init("3.14234235451299")));
-	AssertNumber("             1.1858287765828849", cNumber1.Init("234")->Power(cNumber2.Init("0.03124324234")));
+	AssertNumber("             1.1858287765828850", cNumber1.Init("234")->Power(cNumber2.Init("0.03124324234")));
 
 	AssertInt(0, gcNumberControl.NumElements());
 }
@@ -584,11 +584,11 @@ void TestRoot(void)
 	CNumber	cNumber1;
 	CNumber	cNumber2;
 
-	AssertNumber("26482031752276.1186823146005396", cNumber1.Init("456.214")->Root(cNumber2.Init("0.1981061056301755")));
-	AssertNumber("			  10.6919179362360959", cNumber1.Init("823478.1238912")->Root(cNumber2.Init("5.7486223")));
+	AssertNumber("26482031752276.1186823146005397", cNumber1.Init("456.214")->Root(cNumber2.Init("0.1981061056301755")));
+	AssertNumber("			  10.6919179362360960", cNumber1.Init("823478.1238912")->Root(cNumber2.Init("5.7486223")));
 	AssertNumber("			  15.2451039371814556", cNumber1.Init("823478.1238912")->Root(cNumber2.Init("5.0000001")));
 	AssertNumber("			  15.2451047678135269", cNumber1.Init("823478.1238912")->Root(cNumber2.Init("5")));
-	AssertNumber("             2.2360679774997896", cNumber1.Init("5")->Root(cNumber2.Init("2")));
+	AssertNumber("             2.2360679774997897", cNumber1.Init("5")->Root(cNumber2.Init("2")));
 	AssertNumber("             2.0800838230519041", cNumber1.Init("9")->Root(cNumber2.Init("3")));
 }
 
@@ -605,19 +605,19 @@ void TestNaturalLogarithm(void)
 	AssertNumber("46.051701859880913680349829093687", uNumber1.c.Init("99999999999999999999", 26, 30)->NaturalLogarithm());
 	AssertNumber("-0.693147180559945309417232121458", uNumber1.c.Init("0.5", 26, 30)->NaturalLogarithm());
 	AssertNumber("59.832099999999959348204946348859", uNumber1.c.Init("96549687107865177125153989.7228030628", 26, 30)->NaturalLogarithm());
-	AssertNumber("-0.761426021313239740524443075318", uNumber1.c.Init("0.467", 26, 30)->NaturalLogarithm());
-	AssertNumber(" 0.607589292198298721215760207503", uNumber1.c.Init("1.836", 26, 30)->NaturalLogarithm());
-	AssertNumber(" 0.210721023218417341672392615930", uNumber1.c.Init("1.2345678912379812", DEFAULT_WHOLE_NUMBERS, 30)->NaturalLogarithm());
+	AssertNumber("-0.761426021313239740524443075319", uNumber1.c.Init("0.467", 26, 30)->NaturalLogarithm());
+	AssertNumber(" 0.607589292198298721215760207504", uNumber1.c.Init("1.836", 26, 30)->NaturalLogarithm());
+	AssertNumber(" 0.210721023218417341672392615931", uNumber1.c.Init("1.2345678912379812", DEFAULT_WHOLE_NUMBERS, 30)->NaturalLogarithm());
 
 	UNumber(26, 60)		uNumber2;
 
 	AssertNumber(" 0.693147180559945309417232121458176568075500134360255254120680", uNumber2.c.Init(2, 26, 60)->NaturalLogarithm());
-	AssertNumber("46.051701859880913680349829093687284152021979772575459520666557", uNumber2.c.Init("99999999999999999999", 26, 60)->NaturalLogarithm());
+	AssertNumber("46.051701859880913680349829093687284152021979772575459520666558", uNumber2.c.Init("99999999999999999999", 26, 60)->NaturalLogarithm());
 	AssertNumber("-0.693147180559945309417232121458176568075500134360255254120680", uNumber2.c.Init("0.5", 26, 60)->NaturalLogarithm());
-	AssertNumber("59.832099999999959348204946348859395584510264049665522611580253", uNumber2.c.Init("96549687107865177125153989.7228030628", 26, 60)->NaturalLogarithm());
+	AssertNumber("59.832099999999959348204946348859395584510264049665522611580254", uNumber2.c.Init("96549687107865177125153989.7228030628", 26, 60)->NaturalLogarithm());
 	AssertNumber("-0.761426021313239740524443075318823636652462475325747369485896", uNumber2.c.Init("0.467", 26, 60)->NaturalLogarithm());
 	AssertNumber(" 0.607589292198298721215760207503964162878370488888184722642697", uNumber2.c.Init("1.836", 26, 60)->NaturalLogarithm());
-	AssertNumber(" 0.210721023218417341672392615930853311767258874872887732536673", uNumber2.c.Init("1.2345678912379812", DEFAULT_WHOLE_NUMBERS, 60)->NaturalLogarithm());
+	AssertNumber(" 0.210721023218417341672392615930853311767258874872887732536674", uNumber2.c.Init("1.2345678912379812", DEFAULT_WHOLE_NUMBERS, 60)->NaturalLogarithm());
 
 	UNumber(26, 102)	uNumber3;
 
@@ -625,7 +625,7 @@ void TestNaturalLogarithm(void)
 	AssertNumber("46.051701859880913680349829093687284152021979772575459520666557686018118860213716268886610768458632633486", uNumber3.c.Init("99999999999999999999", DEFAULT_WHOLE_NUMBERS, 102)->NaturalLogarithm());
 	AssertNumber("-0.693147180559945309417232121458176568075500134360255254120680009493393621969694715605863326996418687542", uNumber3.c.Init("0.5", DEFAULT_WHOLE_NUMBERS, 102)->NaturalLogarithm());
 	AssertNumber("59.832099999999959348204946348859395584510264049665522611580253566029875921038191976969958986177991457508", uNumber3.c.Init("96549687107865177125153989.7228030628", DEFAULT_WHOLE_NUMBERS, 102)->NaturalLogarithm());
-	AssertNumber("-0.761426021313239740524443075318823636652462475325747369485896032915659385841000090585731967273138949168", uNumber3.c.Init("0.467", DEFAULT_WHOLE_NUMBERS, 102)->NaturalLogarithm());
+	AssertNumber("-0.761426021313239740524443075318823636652462475325747369485896032915659385841000090585731967273138949169", uNumber3.c.Init("0.467", DEFAULT_WHOLE_NUMBERS, 102)->NaturalLogarithm());
 	AssertNumber(" 0.607589292198298721215760207503964162878370488888184722642697054878844870364090172036677171202741693940", uNumber3.c.Init("1.836", DEFAULT_WHOLE_NUMBERS, 102)->NaturalLogarithm());
 	AssertNumber(" 0.210721023218417341672392615930853311767258874872887732536673787994647093653812636130792225811993635713", uNumber3.c.Init("1.2345678912379812", DEFAULT_WHOLE_NUMBERS, 102)->NaturalLogarithm());
 
@@ -653,7 +653,7 @@ void TestExponential(void)
 {
 	UNumber(26, 31)		uNumber2;
 
-	AssertNumber("            26482031752276.1186823146005396637907899035099", uNumber2.c.Init("30.9074875718589175770492405427543", 26, 31)->Exponential());
+	AssertNumber("            26482031752276.1186823146005396637907899035100", uNumber2.c.Init("30.9074875718589175770492405427543", 26, 31)->Exponential());
 	//Input has 31 decimal places to fit UNumber(26, 31).  Expected checked against a 90 digit calculation.
 	//Use https://keisan.casio.com/calculator
 	//2.7182818284590452353602874713526624 ^ 30.9074875718589175770492405427543
@@ -664,17 +664,17 @@ void TestExponential(void)
 
 	AssertNumber("42012104037905142549565934.3071916176841111197329909678646", uNumber2.c.Init("59", 26, 31)->Exponential());
 	AssertNumber("						  12.5535061366682314080320232000754", uNumber2.c.Init("2.53", 26, 31)->Exponential());
-	AssertNumber("                        12.1824939607034734380701759511679", uNumber2.c.Init("2.5", 26, 31)->Exponential());
+	AssertNumber("                        12.1824939607034734380701759511680", uNumber2.c.Init("2.5", 26, 31)->Exponential());
 	AssertNumber("						  26.0849364446438480919234611552938", uNumber2.c.Init("3.261358", 26, 31)->Exponential());
-	AssertNumber("						   4.4816890703380648226020554601192", uNumber2.c.Init("1.5", 26, 31)->Exponential());
-	AssertNumber("						   1.6487212707001281468486507878141", uNumber2.c.Init("0.5", 26, 31)->Exponential());
+	AssertNumber("						   4.4816890703380648226020554601193", uNumber2.c.Init("1.5", 26, 31)->Exponential());
+	AssertNumber("						   1.6487212707001281468486507878142", uNumber2.c.Init("0.5", 26, 31)->Exponential());
 	AssertNumber("						   7.3890560989306502272304274605750", uNumber2.c.Init("2", 26, 31)->Exponential());
-	AssertNumber("						   2.7182818284590452353602874713526", uNumber2.c.Init("1", 26, 31)->Exponential());
+	AssertNumber("						   2.7182818284590452353602874713527", uNumber2.c.Init("1", 26, 31)->Exponential());
 	AssertNumber("						   1.0",							 uNumber2.c.Init("0", 26, 31)->Exponential());
-	AssertNumber("						   0.3678794411714423215955237701614", uNumber2.c.Init("-1", 26, 31)->Exponential());
+	AssertNumber("						   0.3678794411714423215955237701615", uNumber2.c.Init("-1", 26, 31)->Exponential());
 	AssertNumber("						   0.2231301601484298289332804707640", uNumber2.c.Init("-1.5", 26, 31)->Exponential());
-	AssertNumber("						   0.1353352832366126918939994949724", uNumber2.c.Init("-2", 26, 31)->Exponential());
-	AssertNumber("						   0.0820849986238987951695286744671", uNumber2.c.Init("-2.5", 26, 31)->Exponential());
+	AssertNumber("						   0.1353352832366126918939994949725", uNumber2.c.Init("-2", 26, 31)->Exponential());
+	AssertNumber("						   0.0820849986238987951695286744672", uNumber2.c.Init("-2.5", 26, 31)->Exponential());
 	AssertNumber("						   0.0796590202858980257650549064864", uNumber2.c.Init("-2.53", 26, 31)->Exponential());
 }
 
@@ -745,8 +745,8 @@ void TestArithmeticGeometricMean(void)
 	CNumber				cNumber1;
 	CNumber				cNumber2;
 
-	AssertNumber("   13.4581714817256152", cNumber1.Init(24)->ArithmeticGeometricMean(cNumber2.Init(6)));
-	AssertNumber("43622.5572810216407774", cNumber1.Init("23536.0287471352662497")->ArithmeticGeometricMean(cNumber2.Init("69995.9574966967627724")));
+	AssertNumber("   13.4581714817256154", cNumber1.Init(24)->ArithmeticGeometricMean(cNumber2.Init(6)));
+	AssertNumber("43622.5572810216407776", cNumber1.Init("23536.0287471352662497")->ArithmeticGeometricMean(cNumber2.Init("69995.9574966967627724")));
 }
 
 
@@ -1107,6 +1107,257 @@ void TestNumberPackedDigits(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each of these ran for ever, or for as long as a power of its root took.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRootsThatHaveNone(void)
+{
+	CNumber		cNumber;
+	CNumber		cOther;
+
+	AssertTrue(cNumber.Init(-4)->SquareRoot()->IsNAN());
+	AssertTrue(cNumber.NotANumber()->SquareRoot()->IsNAN());
+	AssertTrue(cNumber.Init(-8)->Root(cOther.Init("2.5"))->IsNAN());
+	AssertTrue(cNumber.Init(2)->Root(cOther.Init(0))->IsDivisionByZero());
+	AssertTrue(cNumber.Init(0)->Root(cOther.Init(-3))->IsDivisionByZero());
+	AssertTrue(cNumber.Init(4)->Root(cOther.Init(4)->NotANumber())->IsNAN());
+	AssertNumber("0", cNumber.Init(0)->CubeRoot());
+	AssertNumber("0", cNumber.Init(0)->SquareRoot());
+	AssertNumber("10000000000000", cNumber.Init("99999999999999999999999999.9999999999999999")->SquareRoot());
+	AssertNumber("464158883.3612778892410076", cNumber.Init("99999999999999999999999999")->CubeRoot());
+	AssertTrue(cNumber.Init(-2)->ArithmeticGeometricMean(cOther.Init(3))->IsNAN());
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRootsExact(void)
+{
+	CNumber		cNumber;
+	CNumber		cOther;
+
+	AssertNumber("3", cNumber.Init(27)->CubeRoot());
+	AssertNumber("2", cNumber.Init(8)->CubeRoot());
+	AssertNumber("1", cNumber.Init(1)->CubeRoot());
+	AssertNumber("-3", cNumber.Init(-27)->CubeRoot());
+	AssertNumber("4", cNumber.Init(2)->Root(cOther.Init("0.5")));
+	AssertNumber("0.5", cNumber.Init(4)->Root(cOther.Init(-2)));
+	AssertNumber("2", cNumber.Init(2)->Root(cOther.Init(1)));
+	AssertNumber("0.5", cNumber.Init(2)->Root(cOther.Init(-1)));
+	AssertNumber("2", cNumber.Init(1024)->Root(cOther.Init(10)));
+	AssertNumber("0.00000001", cNumber.Init("0.0000000000000001")->SquareRoot());
+	AssertNumber("0.0000046415888336", cNumber.Init("0.0000000000000001")->CubeRoot());
+	AssertNumber("0.0166810053720006", cNumber.Init("0.0000000000000001")->Root(cOther.Init(9)));
+	AssertNumber("1.0616955571987246", cNumber.Init("99999999999999999999999999")->Root(cOther.Init(1000)));
+	AssertNumber("8", cNumber.Init(4)->Power(cOther.Init("1.5")));
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPowersOfErrors(void)
+{
+	CNumber		cNumber;
+	CNumber		cOther;
+
+	AssertTrue(cNumber.Init(-8)->Power(cOther.Init("0.5"))->IsNAN());
+	AssertTrue(cNumber.Init(2)->Power(cOther.Init(1)->NotANumber())->IsNAN());
+	AssertTrue(cNumber.Init(2)->Power(cOther.Init(1)->Overflow(1))->IsOverflow());
+	AssertTrue(cNumber.NotANumber()->Exponential()->IsNAN());
+	AssertTrue(cNumber.Init(0)->Power(cOther.Init(-5))->IsDivisionByZero());
+	AssertTrue(cNumber.Init(0)->Power(cOther.Init("-0.5"))->IsDivisionByZero());
+	AssertNumber("0", cNumber.Init(0)->Power(cOther.Init("0.5")));
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPowersPast16Bits(void)
+{
+	CNumber		cNumber;
+	CNumber		cOther;
+
+	AssertNumber("1.3877425492218769", cNumber.Init("1.00001")->Power(cOther.Init(32768)));
+	AssertNumber("1.4918217140147494", cNumber.Init("1.00001")->Power(cOther.Init(40000)));
+	AssertNumber("1.9258293829208335", cNumber.Init("1.00001")->Power(cOther.Init(65536)));
+	AssertNumber("0.5192567985868703", cNumber.Init("1.00001")->Power(cOther.Init(-65536)));
+	AssertNumber("1", cNumber.Init(-1)->Power(cOther.Init("10000000000")));
+	AssertNumber("-1", cNumber.Init(-1)->Power(cOther.Init("10000000001")));
+	AssertNumber("-1", cNumber.Init(-1)->Power(cOther.Init("-10000000001")));
+	AssertNumber("0", cNumber.Init(3)->Power(cOther.Init("-10000000001")));
+	AssertTrue(cNumber.Init(3)->Power(cOther.Init("10000000001"))->IsOverflow());
+	AssertNumber("1099511627776", cNumber.Init("0.5")->Power(cOther.Init(-40)));
+	AssertNumber("0", cNumber.Init(2)->Power(cOther.Init(-100)));
+	AssertTrue(cNumber.Init("0.5")->Power(cOther.Init(-100))->IsOverflow());
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogarithmBases(void)
+{
+	CNumber		cNumber;
+	CNumber		cOther;
+
+	AssertNumber("0.3010299956639812", cNumber.Init(2)->CommonLogarithm());
+	AssertNumber("3", cNumber.Init(1000)->CommonLogarithm());
+	AssertNumber("3.3219280948873623", cNumber.Init(10)->BinaryLogarithm());
+	AssertNumber("-3", cNumber.Init("0.125")->BinaryLogarithm());
+	AssertNumber("0", cNumber.Init(1)->BinaryLogarithm());
+	AssertTrue(cNumber.Init(2)->Logarithm(cOther.Init(1))->IsNAN());
+	AssertTrue(cNumber.Init(1)->Logarithm(cOther.Init(1))->IsNAN());
+	AssertTrue(cNumber.Init(2)->Logarithm(cOther.Init("0.5"))->IsNAN());
+	AssertTrue(cNumber.Init(2)->Logarithm(cOther.Init(-2))->IsNAN());
+	AssertTrue(cNumber.Init(2)->Logarithm(cOther.Init(0))->IsNAN());
+	AssertTrue(cNumber.Init(0)->NaturalLogarithm()->IsNAN());
+	AssertTrue(cNumber.NotANumber()->NaturalLogarithm()->IsNAN());
+	AssertNumber("1.7095112913514548", cNumber.Init(2)->Logarithm(cOther.Init("1.5")));
+	AssertNumber("69315.0646290071911520", cNumber.Init(2)->Logarithm(cOther.Init("1.00001")));
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestZeroHasNoSign(void)
+{
+	CNumber		cNumber;
+	CNumber		cZero;
+
+	cZero.Init(0);
+	AssertTrue(cNumber.Init(-1)->Add(cZero.Init(1))->Equals(cZero.Init(0)));
+	AssertFalse(cNumber.IsNegative());
+	AssertTrue(cNumber.Init(-1)->Subtract(cZero.Init(-1))->Equals(cZero.Init(0)));
+	AssertTrue(cNumber.Init(0)->Negate()->Equals(&cZero));
+	AssertNumber("0", &cNumber);
+	AssertTrue(cNumber.Init(-0.0f)->Equals(&cZero));
+	AssertNumber("-2", cNumber.Init(2)->Negate());
+	AssertNumber("2", cNumber.Negate());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNumberFromFloat(void)
+{
+	UNumber(42, 60)		uNumber;
+	CNumber				cNumber;
+
+	AssertNumber("4294967300", cNumber.Init(4294967296.0f));
+	AssertNumber("2147483600", cNumber.Init(2147483648.0f));
+	AssertNumber("10000000000", cNumber.Init(1e10f));
+	AssertNumber("0.001", cNumber.Init(0.001f));
+	AssertNumber("0.000000000001", cNumber.Init(1e-12f));
+	AssertNumber("-0.0009765625", cNumber.Init(-0.0009765625f));
+	AssertNumber("0", cNumber.Init(1e-30f));
+	AssertTrue(cNumber.IsUnderflow());
+	AssertTrue(cNumber.Init(1e30f)->IsOverflow());
+	AssertNumber("340282350000000000000000000000000000000", uNumber.c.Init(3.402823466e38f, 42, 60));
+	AssertNumber("0.000000000000000000000000000000000000011754944", uNumber.c.Init(1.175494351e-38f, 42, 60));
+	AssertNumber("0.0000000000000000000000000000000000000000000014012985", uNumber.c.Init(1.401298464e-45f, 42, 60));
+	AssertNumber("-2147483648", cNumber.Init((int32)(-2147483647 - 1)));
+	AssertNumber("18446744073709551616", cNumber.BinaryOne(64, 26, 16));
+	AssertNumber("0.0000000000000002", cNumber.BinaryOne(-52, 26, 16));
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestModulus(void)
+{
+	CNumber		cNumber;
+	CNumber		cOther;
+
+	AssertNumber("1", cNumber.Init(7)->Modulus(cOther.Init(3)));
+	AssertNumber("-1", cNumber.Init(-7)->Modulus(cOther.Init(3)));
+	AssertNumber("1", cNumber.Init(7)->Modulus(cOther.Init(-3)));
+	AssertNumber("0", cNumber.Init(-6)->Modulus(cOther.Init(3)));
+	AssertFalse(cNumber.IsNegative());
+	AssertNumber("2", cNumber.Init(2)->Modulus(cOther.Init(3)));
+	AssertNumber("0.3", cNumber.Init("5.5")->Modulus(cOther.Init("0.4")));
+	AssertNumber("0.0001", cNumber.Init("10000000000000000000000000")->Modulus(cOther.Init("0.0003")));
+	AssertNumber("0", cNumber.Init(0)->Modulus(cOther.Init(3)));
+	AssertTrue(cNumber.Init(7)->Modulus(cOther.Init(0))->IsDivisionByZero());
+	AssertTrue(cNumber.Init(7)->Modulus(cOther.Init(1)->NotANumber())->IsNAN());
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloorAndCeiling(void)
+{
+	CNumber		cNumber;
+
+	AssertNumber("1", cNumber.Init("1.5")->Floor());
+	AssertNumber("2", cNumber.Init("1.5")->Ceiling());
+	AssertNumber("-2", cNumber.Init("-1.5")->Floor());
+	AssertNumber("-1", cNumber.Init("-1.5")->Ceiling());
+	AssertNumber("-1", cNumber.Init("-0.5")->Floor());
+	AssertNumber("0", cNumber.Init("-0.5")->Ceiling());
+	AssertFalse(cNumber.IsNegative());
+	AssertNumber("1", cNumber.Init("0.5")->Ceiling());
+	AssertNumber("-3", cNumber.Init(-3)->Floor());
+	AssertNumber("-3", cNumber.Init(-3)->Ceiling());
+	AssertNumber("0", cNumber.Init(0)->Ceiling());
+	AssertTrue(cNumber.NotANumber()->Ceiling()->IsNAN());
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Numbers of another size than the default stay it: a smaller one's memory
+// was written past.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSmallNumbers(void)
+{
+	UNumber(4, 4)	uNumbers[2];
+	UNumber(4, 4)	uOther;
+
+	memset(uNumbers, 0x55, sizeof(uNumbers));
+	AssertNumber("2", uNumbers[0].c.Init("1.5", 4, 4)->Ceiling());
+	AssertNumber("0", uNumbers[0].c.LogicalNot());
+	AssertNumber("1", uNumbers[0].c.LogicalNot());
+	AssertNumber("1", uNumbers[0].c.LogicalOr(uOther.c.Init((int32)0, 4, 4)));
+	AssertNumber("1", uNumbers[0].c.LogicalAnd(uOther.c.Init((int32)1, 4, 4)));
+	AssertNumber("0.5", uNumbers[0].c.Half(4, 4));
+	AssertNumber("-0.5", uNumbers[0].c.Half(4, 4, false));
+	AssertInt(4, uNumbers[0].c.GetMaxWholeNumbers());
+	AssertInt(0x55, uNumbers[1].a[0]);
+
+	uNumbers[0].c.Init(123, 4, 4)->SetDigit(3, 0);
+	AssertNumber("23", &uNumbers[0].c);
+	uNumbers[0].c.Init(123, 4, 4)->SetDigit(1, 0);
+	AssertNumber("120", &uNumbers[0].c);
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNumber(void)
@@ -1141,6 +1392,16 @@ void TestNumber(void)
 	TestExponential();
 	TestRoot();
 	TestPower();
+	TestRootsThatHaveNone();
+	TestRootsExact();
+	TestPowersOfErrors();
+	TestPowersPast16Bits();
+	TestLogarithmBases();
+	TestZeroHasNoSign();
+	TestNumberFromFloat();
+	TestModulus();
+	TestFloorAndCeiling();
+	TestSmallNumbers();
 
 	NumberKill();
 	TypeConverterKill();

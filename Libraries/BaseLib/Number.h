@@ -201,9 +201,15 @@ public:
 	bool		PrivateOverflow(CNumber* pcNumber);
 	bool		PrivateDivisionByZero(CNumber* pcNumber);
 	bool		PrivateError(CNumber* pcNumber);
-	void		PrivateIntegerRoot(CNumber* pcRoot);
+	void		PrivateIntegerRoot(int16 iRoot);
+	CNumber*	PrivateRoot(CNumber* pcRoot);
+	void		PrivateRounded(CNumber* pcNumber);
 	void		PrivateIntegerExponent(CNumber* pcExponent);  //The number returned is not this.
-	void		PrivateIntegerExponent(int16 iExponent);
+	void		PrivateIntegerExponent(int32 iExponent);
+	void		PrivateWholePower(uint32 uiExponent, CNumber* pcExponent);
+	void		PrivateInversePower(uint32 uiExponent, CNumber* pcExponent);
+	void		PrivateLogarithm(CNumber* pcBase);
+	int16		PrivateLogarithmDecimals(void) const;
 	void		PrivateIntegerFactorial(int16 iN, int16 iMaxWholeNumbers, int16 iMaxDecimals);
 	CNumber*	PrivateSine(void);
 	CNumber*	PrivateCosine(void);

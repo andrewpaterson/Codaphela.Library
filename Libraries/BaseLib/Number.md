@@ -59,26 +59,19 @@ them is 0.  A number that keeps that rule is clean (IsClean), and the arithmetic
 between the two ends.  Zero is the number whose first and last digits are both 1, whose units digit is 0 and which
 isn't negative.
 
-**Errors.**  Not a number, overflow and division by zero are errors (IsError): the number then has no value.
-Adding, subtracting, multiplying or dividing with an error gives an error, so a chain of them needs one test at
-its end.  Underflow isn't an error: it says that decimals which weren't all 0 were dropped on the way to this
-value.  Dropped decimals are cut, never rounded.
+**Errors.**  Not a number, overflow and division by zero are errors (IsError): the number then has no value.  Adding,
+subtracting, multiplying or dividing with an error gives an error, so a chain of them needs one test at its end.
+Underflow isn't an error: it says that decimals which weren't all 0 were dropped on the way to this value.  Dropped
+decimals are cut, but for the roots, the powers that aren't whole, the exponential, the logarithms and Init from a
+float, which work with decimals to spare and round.
 
 **The operations.**  Each changes the number it is called on and returns it, so calls chain.  The other number
 may be of any precision; the result has this number's.  Anything past holding a value takes working numbers from
 [`gcNumberControl`], so [`NumberInit`] must have been called, and only one thread at a time can work with
 numbers.
 
-What is wrong or unfinished, each said again at its function:
+What to watch for, each said again at its function:
 
-- Modulus does nothing.  Floor and Ceiling are wrong below zero.  The sized Half makes 2.
-- A sum or a difference that comes to zero from a negative number is a negative zero, which doesn't equal zero.
-- Init from a [`float32`] is right only between about 0.004 and 2,000,000,000, and Init from the most negative
-  [`int32`] makes digits that aren't digits.
-- A whole number power past 32,767 is wrong.  A root of a negative number, and a logarithm to base 1, never
-  return.
-- SetDigit to 0 at the number's first or last digit leaves that end wrong.
-- LogicalNot, LogicalOr, LogicalAnd and Ceiling are right only for a number of the default precision.
 - IntValue, ULongValue, FloatValue and DoubleValue are right only for values that fit what they go through.
 - The compares don't look for an error, and Init from text steps over any character it doesn't know.
 
@@ -96,14 +89,11 @@ Initialises the number: at the default precision, or at iMaxWholeNumbers and iMa
 them.
 
 - With nothing more, the number is 0.
-- From an [`int32`], it is that whole number.  One with more digits than iMaxWholeNumbers is an overflow.  The most
-  negative [`int32`] can't be negated, and its digits come out as values that aren't digits.  This is a bug.
-- From a [`float32`], it takes the float's bits apart, adds a power of two for each set bit (AddBinaryOne) and
-  rounds to 8 significant digits: 0.1f is 0.1.  An infinity is an overflow, a float's not-a-number a
-  not-a-number, and a denormal is 0 with underflow.  The powers of two are made only for exponents from -31 to
-  30 (BinaryOne), so it is right only for floats below 2,147,483,648 whose lowest set bit is worth more than
-  2 to the power -32; a float below about 0.004 can have a lower one.  4e9f, 1e10f and 0.001f came out wrong
-  when run.  This is a bug.  -0.0f makes a negative zero.
+- From an [`int32`], it is that whole number.  One with more digits than iMaxWholeNumbers is an overflow.
+- From a [`float32`], it takes the float's bits apart and works its value out exactly in a working number: the
+  mantissa, a whole number of 24 bits, times a power of two.  It rounds that to 8 significant digits and then to
+  iMaxDecimals: 0.1f is 0.1 and 4294967296.0f is 4,294,967,300.  An infinity or a float too large for the number is an
+  overflow, and a float's not-a-number a not-a-number.
 - From text, it reads the digits in order with one `.` as the decimal point and a `-` before the first digit as
   the sign.  A second `.`, or a `-` after a digit, makes a not-a-number, and so does text with no digit.  Every
   other character is stepped over silently, so `1e5` is 15: a caller that wants a wrong character to be an error
@@ -132,9 +122,7 @@ Initialises the number as 2, or as -2 if bPositive is false, at the default prec
 
 ### [`CNumber::Half`]
 
-Initialises the number as 0.5, or -0.5 if bPositive is false.  The plain form does, at the default precision.
-The form that takes the two counts sets the units digit to 2 and so makes 2 (run: Half(26, 16) printed 2).  This
-is a bug.  Nothing calls that form.
+Initialises the number as 0.5, or -0.5 if bPositive is false, at the default precision or the one given.
 
 ### [`CNumber::Pi`]
 
@@ -161,10 +149,9 @@ number the default precision whatever pcNumber's is; the sized form makes it the
 
 ### [`CNumber::BinaryOne`]
 
-Initialises the number as 2 to the power iBinaryExponent, at the precision given.  From 0 to 30 it is Init with
-the bit shifted; from -1 to -31 it is the inverse of that.  For 31 it shifts into the sign bit and gets the most
-negative [`int32`], which Init can't take.  For 32 and above, and -32 and below, it does nothing at all: the number
-isn't even initialised (the code says `Complete me please...`).  This is a bug, and Init from a float inherits it.
+Initialises the number as 2 to the power iBinaryExponent, at the precision given.  From 0 to 30 it is Init with the
+bit shifted, and above that 2 is raised to the power.  A negative power is 0.5 raised to it in a working number with a
+decimal for each binary place, which holds it exactly; decimals past the last are then cut, with underflow.
 
 ### [`CNumber::NotANumber`]
 
@@ -287,19 +274,18 @@ Whether the number is an overflow, a not-a-number or a division by zero.  Underf
 
 ### [`CNumber::AddBinaryOne`]
 
-Adds 2 to the power iBinaryExponent to the number: it makes the power in a working number (BinaryOne) and adds
-it.  For an exponent BinaryOne doesn't make, what is added is whatever the scratch pad held.  This is a bug.
+Adds 2 to the power iBinaryExponent to the number: it makes the power in a working number (BinaryOne) and adds it.
+Nothing calls it.
 
 ### [`CNumber::SetDigit`]
 
 Sets one digit to cValue, a value from 0 to 9, and keeps the header's first and last digits right.
 
-- A digit above the most whole numbers makes the number an overflow.  One below the most decimals sets underflow
-  and changes nothing else.  Digit 0 sets the not-a-number flag, unless cValue is the character `.`.
+- A digit above the most whole numbers makes the number an overflow.  One below the most decimals sets underflow and
+  changes nothing else.  Digit 0 sets the not-a-number flag, unless cValue is the character `.`.
 - A value from 1 to 9 is written, and the first or last digit moves out to it if it is outside them.
-- A 0 is written, and if the digit was the first or the last, that end should be found again.  The two calls are
-  the wrong way round: the last is found again when the first digit was cleared, and the first when the last was.
-  So 123 with its digit 3 set to 0 printed `023 (Unclean!)`.  This is a bug.
+- A 0 is written, and if the digit was the first or the last, that end is found again: 123 with its digit 3 set to 0
+  is 23.
 - Any other value makes a not-a-number.
 
 ### [`CNumber::SetDigitUnsafe`]
@@ -424,8 +410,7 @@ Whether this number is less than or equal to pcNumber: not GreaterThan.
 ### [`CNumber::IsZero`]
 
 Whether the number is zero: its first and last digits are both 1 and its units digit is 0.  It doesn't look at
-the sign, so it is true for a negative zero.  An error copied by PrivateCopy can pass for zero, as its first and
-last digits are then whatever they were.
+the sign, so it is true for a negative zero.  An error isn't zero: its first and last digits are 0.
 
 ### [`CNumber::IsOdd`]
 
@@ -547,26 +532,77 @@ zero, from pcNumber or already in this number.  If there is none it carries pcNu
 
 ### [`CNumber::PrivateIntegerRoot`]
 
-Replaces the number with its pcRoot'th root, for a whole number pcRoot, by Newton's method.  It starts from 1,
-works three decimals longer than the number, and stops when two steps agree to the number's own decimals; each
-step is a power, a divide, an add and a multiply.
+Replaces the number, which has to be above 0, with its iRoot'th root, for an iRoot of 2 to 9, by Newton's method.
+PrivateRoot calls it, on a working number.
 
-It has no count of steps and no test of what it is given.  The square root of -4 didn't return when run, and the
-design page lists others that don't: the root of an error, the cube root of 0, the root 0 of a number.  This is a
-bug.  The answer is cut, not rounded: the cube root of -8 came out as -1.9999999999999999.
+The first guess is a power of ten that isn't below the root, taken from where the number's first digit is.  From there
+each step gives a smaller guess, until the steps are down to digits the number doesn't have.  So it stops at the first
+step that isn't smaller, or that is an error, and always ends.  Each step is a whole number power, a divide, two
+multiplies and an add.  The working numbers have iRoot more whole number digits than the number, as the guess's power
+can be that much larger.
+
+The answer is cut, and its last few decimals can be wrong: PrivateRoot gives it decimals to spare.
+
+- `iRoot`: which root, 2 to 9.
+
+### [`CNumber::PrivateRoot`]
+
+Replaces the number with its pcRoot'th root.  Root, SquareRoot and CubeRoot are this.
+
+It answers what has no root first.  An error on either side gives the error.  The root 0 is a division by zero.  0 has
+the root 0, but for a negative pcRoot, which is a division by zero.  A negative number has only the roots that are odd
+whole numbers, so the cube root of -27 is -3 and its square root is a not-a-number.
+
+The rest is worked out in a working number and rounded to this one's decimals (PrivateRounded).  A whole root below 10
+goes to PrivateIntegerRoot, with three decimals to spare for a square root and twice the decimals for the others,
+whose steps divide by smaller numbers.  Any other root is e to the power of the natural logarithm divided by the root,
+with a decimal to spare for each whole number digit the answer can have.  A negative root is one over the positive
+one.
+
+- Returns: the number.
+
+### [`CNumber::PrivateRounded`]
+
+Makes this number pcNumber's value rounded to this one's decimals, halves away from zero.  This number keeps its
+precision.  It adds 5 at the first digit that will be lost and cuts there.  A value whose digits past the last weren't
+all 0 sets underflow, as cutting them does.  The roots, the powers that aren't whole, the exponential, the logarithms
+and Init from a float end with it.
+
+- `pcNumber`: the number to round, which is changed.
 
 ### [`CNumber::PrivateIntegerExponent`]
 
-Raises the number to a whole number power, by squaring and multiplying.
+Raises the number to a whole number power.  Both forms answer a power of 0 with 1.
 
-The form that takes an [`int16`] handles 0 (the answer is 1), 1, 2, 3 and their negatives directly.  Any other
-power is made in a working number three decimals longer from the power's bits, and a negative one is the inverse
-of the positive.
+The form that takes an [`int32`] does 1, 2 and 3 directly.  Any other power goes to PrivateWholePower, and a negative
+one to PrivateInversePower.
 
-The form that takes a number calls the first if the power has nine digits or fewer, passing IntValue's [`int32`]
-as an [`int16`]: a power past 32,767 or below -32,768 is narrowed and the answer is wrong (run: 1.0001 to the
-power 40,000 gave 0.0778110109795988, which is the power -25,536).  This is a bug.  A power of ten digits or more
-is worked with the power as a number, halving it until it is zero; a negative one never gets there, by the code.
+The form that takes a number calls the first if the power has nine digits or fewer.  A longer one is copied to a
+working number, which PrivateWholePower or PrivateInversePower halves until it is 0: a number to the power
+10,000,000,001 takes 34 squarings.
+
+### [`CNumber::PrivateWholePower`]
+
+Raises the number to a whole number power above 0 by squaring and multiplying: it squares the number once for each bit
+of the power and multiplies the answer by the squares whose bits are 1.  It works with three decimals to spare and one
+more for each digit of the power, since each squaring doubles what the last decimal is out by.  The answer is cut.
+Each PrivateIntegerExponent calls it with one of the two arguments.
+
+- `uiExponent`: the power, when pcExponent is NULL.
+- `pcExponent`: the power as a number, or NULL.  It is left 0.
+
+### [`CNumber::PrivateInversePower`]
+
+Makes the number 1 divided by its power, as PrivateWholePower raises it.  0 is a division by zero, and an error is
+left as it is.
+
+A number below 1 is turned over first and raised after, with a decimal to spare for each whole number digit, because
+its power would have few digits left or none: 0.5 to the power -40 is 1,099,511,627,776.  Any other is raised and then
+turned over.  If its power overflows, one over it is smaller than the number can hold, and the answer is 0 with
+underflow.
+
+- `uiExponent`: how many times, when pcExponent is NULL.
+- `pcExponent`: how many times as a number, or NULL.  It is left 0.
 
 ### [`CNumber::PrivateIntegerFactorial`]
 
@@ -620,15 +656,13 @@ pcNumber's digits one at a time to the same places counted from the point.  A fi
 an overflow of pcNumber's sign.  Decimals that don't fit are cut, with underflow, and a number all of whose
 digits are below the smallest decimal becomes zero with underflow.
 
-If pcNumber is an error it copies the flags and returns, leaving this number's first and last digits as they
-were: garbage in memory fresh from the scratch pad.  Code that then reads them, as IsZero does, is misled.  This
-is a bug: Power's wrong answer for a negative number comes from it.
+If pcNumber is an error it copies the flags and leaves the number with no digits: its first and last digits are 0, as
+NotANumber leaves them.
 
 ### [`CNumber::PrivateEquals`]
 
 Whether the two numbers have the same sign and the same digits down to iDecimals decimals.  It is false if this
-number is an error.  Equals calls it with this number's decimals, and PrivateIntegerRoot to find when its steps
-agree.
+number is an error.  Equals calls it with this number's decimals.
 
 ### [`CNumber::Add`]
 
@@ -637,15 +671,13 @@ smaller digits from the greater and give the answer the sign of the greater.  pc
 number's smallest are left out, with underflow; a sum too large is an overflow; an error on either side gives the
 error.
 
-A negative number added to a positive one of the same size gives a zero with its negative flag set (run: -5 + 5
-printed `-0 (Unclean!)`), which doesn't equal zero.  This is a bug.  5 + -5 gives a true zero.
+A sum of zero has no sign.
 
 - Returns: the number.
 
 ### [`CNumber::Subtract`]
 
-Subtracts pcNumber from the number, by the signs as Add does.  A negative number less itself gives a negative
-zero, as in Add.  This is a bug.
+Subtracts pcNumber from the number, by the signs as Add does.  A difference of zero has no sign.
 
 - Returns: the number.
 
@@ -676,7 +708,7 @@ Replaces the number with 1 divided by it.  The inverse of zero is a division by 
 
 ### [`CNumber::Negate`]
 
-Flips the negative flag.  It flips it for zero too, which makes a negative zero, and for an error.
+Changes the number's sign.  Zero stays zero, which has no sign.
 
 ### [`CNumber::Absolute`]
 
@@ -693,20 +725,18 @@ Adds 1 to the number.
 ### [`CNumber::Power`]
 
 Raises the number to the power pcExponentIn.  A whole number power is made by squaring and multiplying
-(PrivateIntegerExponent), with that function's fault past 32,767.  Any other power is e to the power of the
-number's natural logarithm times the exponent, worked with twice the decimals.
+(PrivateIntegerExponent), and its lost decimals are cut.  Any other power is e to the power of the number's natural
+logarithm times the exponent, worked with a decimal to spare for each whole number digit and five more, and rounded.
 
-A negative number has no logarithm, so its power that isn't whole should be a not-a-number.  It isn't: -4 to the
-power 0.5 gave 1 with no flag when run, and the design page records a crash from the same path.  This is a bug,
-PrivateCopy's.
+An error on either side gives the error.  0 to a negative power is a division by zero, and to any other that isn't
+whole it is 0.  A negative number has no power that isn't whole: it gives a not-a-number.  0 to the power 0 is 1.
 
 - Returns: the number.
 
 ### [`CNumber::Root`]
 
-Replaces the number with its pcRoot'th root.  A whole number root is Newton's method (PrivateIntegerRoot), which
-may not return for a number or a root it wasn't meant for.  Any other root is e to the power of the number's
-natural logarithm divided by the root, worked with twice the decimals.
+Replaces the number with its pcRoot'th root, rounded.  PrivateRoot says which numbers have one and how it is worked
+out.
 
 - Returns: the number.
 
@@ -716,28 +746,44 @@ Replaces the number with pcBase to the power of the number: the inverse of Logar
 
 ### [`CNumber::Exponential`]
 
-Replaces the number with e to the power of the number.  It splits the number: e to the whole part is a whole
-number power of e, inverted for a negative one, and e to the fraction is the series 1 + x + x * x / 2 and so on,
-with as many terms as there are working decimals.  It works with the number's decimals, its whole numbers and
-three more, since the whole part's power can fill the whole number digits.  Zero gives 1.  It doesn't test for an
-error first.
+Replaces the number with e to the power of the number.  It splits the number: e to the whole part is a whole number
+power of e, inverted for a negative one, and e to the fraction is the series 1 + x + x * x / 2 and so on, with as many
+terms as there are working decimals.  It works with the number's decimals, its whole numbers and three more, since the
+whole part's power can fill the whole number digits, and rounds the answer.  Zero gives 1.  An error is left as it is.
 
 ### [`CNumber::Logarithm`]
 
-Replaces the number with its logarithm to the base pcBase.  It finds the whole part by dividing by the base until
-the number is below it, then the fraction a binary place at a time: square the number, and if it has reached the
-base, divide by the base and add that place.  A number below 1 is inverted first and the answer negated.
+Replaces the number with its logarithm to the base pcBase, rounded.  PrivateLogarithm works it out with decimals to
+spare (PrivateLogarithmDecimals).
 
-The logarithm of zero or of a negative number is a not-a-number, and so is one to a base below 1.  The logarithm
-of 1 is 0.  It works at the number's own decimals, with none to spare, so its last digits can be wrong.  A base of
-exactly 1 never returns (run), as dividing by it never brings the number below it.  This is a bug.
+For a base between 1 and 2 it divides the number's natural logarithm by the base's instead, as dividing by a base just
+above 1 until nothing is left could take for ever.  Such a base's natural logarithm is close to 0, so two more
+decimals are kept for each 0 that starts the base's fraction.
+
+The logarithm of zero or of a negative number is a not-a-number, and so is one to a base of 1 or less.  The logarithm
+of 1 is 0.  An error on either side gives the error.
 
 - Returns: the number.
 
+### [`CNumber::PrivateLogarithm`]
+
+Replaces the number, which has to be above 0, with its logarithm to the base pcBase, which has to be above 1.  It
+finds the whole part by dividing by the base until the number is below it, then the fraction a binary place at a time:
+square the number, and if it has reached the base, divide by the base and add that place.  A number below 1 is
+inverted first and the answer negated.
+
+It works at the number's own decimals, so its last ones can be wrong.  Logarithm and NaturalLogarithm call it on a
+working number with some to spare.
+
+### [`CNumber::PrivateLogarithmDecimals`]
+
+How many decimals a logarithm is worked out to: the number's own and five to spare, six above 50 decimals and seven
+above 100.
+
 ### [`CNumber::NaturalLogarithm`]
 
-Replaces the number with its logarithm to base e, worked with three decimals to spare, four above 50 decimals and
-five above 100.
+Replaces the number with its logarithm to base e, worked with decimals to spare (PrivateLogarithmDecimals) and
+rounded.  The logarithm of zero or of a negative number is a not-a-number, and an error is left as it is.
 
 ### [`CNumber::CommonLogarithm`]
 
@@ -749,13 +795,13 @@ Replaces the number with its logarithm to base 2 (Logarithm).
 
 ### [`CNumber::SquareRoot`]
 
-Replaces the number with its square root (PrivateIntegerRoot).  The square root of a negative number never
-returns; the square root of 0 is 0 with underflow set.
+Replaces the number with its square root, rounded (PrivateRoot).  The square root of a negative number is a
+not-a-number.
 
 ### [`CNumber::CubeRoot`]
 
-Replaces the number with its cube root (PrivateIntegerRoot).  The answer is cut short, not rounded: the cube root
-of -8 came out as -1.9999999999999999.
+Replaces the number with its cube root, rounded (PrivateRoot).  The cube root of a negative number is negative: that
+of -27 is -3.
 
 ### [`CNumber::Squared`]
 
@@ -775,35 +821,35 @@ Replaces the number with 1 divided by its cube.
 
 ### [`CNumber::Modulus`]
 
-Does nothing and returns the number as it was: 5 modulus 3 is 5.  The calculator's modulus operator calls it
-([`CCalcOperator::Evaluate`]), so that operator gives its left operand.  This is a bug.
+Replaces the number with what is left of it when pcNumber is taken from it as many whole times as it goes.  The answer
+has this number's sign, as C's `%` has it: 7 modulus 3 is 1, -7 modulus 3 is -1 and 7 modulus -3 is 1.  Neither number
+has to be whole: 5.5 modulus 0.4 is 0.3.
+
+It is worked out by long division in numbers with room for both, so it is exact however many times pcNumber goes.  A
+pcNumber of 0 is a division by zero, and an error on either side gives the error.  The calculator's modulus operator
+calls it ([`CCalcOperator::Evaluate`]).
+
+- Returns: the number.
 
 ### [`CNumber::ArithmeticGeometricMean`]
 
-Replaces the number with the arithmetic-geometric mean of it and pcOther: it takes the two's arithmetic mean and
-their geometric mean, again and again, until the two means are equal to the last decimal.  Whether cut digits can
-keep them apart for ever the code doesn't say; the mean of 1 and 2 ended, at 1.4567910310469066.  Only the tests
-call it.
+Replaces the number with the arithmetic-geometric mean of it and pcOther, rounded.  It takes the two's arithmetic mean
+and their geometric mean, again and again, with three decimals to spare.  After the first step the arithmetic mean is
+the larger and falls, so it stops when that no longer falls or the two are equal.  A negative number on either side
+gives a not-a-number, and an error the error.  Only the tests call it.
 
 ### [`CNumber::LogicalNot`]
 
-Makes the number 1 if it was zero and 0 if it wasn't.  The calculator's operators call the three logical
-functions.
-
-It is right only for a number of the default precision.  It initialises a working number, and the 1 it answers
-with, by the plain Zero and One, which write a default sized number: over a working block that is smaller, or
-over this number if its own precision is smaller.  This is a bug, read from the code.  A negative zero counts as
-not zero.
+Makes the number 1 if it was zero and 0 if it wasn't.  The number keeps its precision.  The calculator's operators
+call the three logical functions.
 
 ### [`CNumber::LogicalOr`]
 
-Makes the number 0 if both it and pcRight are zero, and 1 otherwise.  It has LogicalNot's fault with a number
-that isn't of the default precision.
+Makes the number 0 if both it and pcRight are zero, and 1 otherwise.  The number keeps its precision.
 
 ### [`CNumber::LogicalAnd`]
 
-Makes the number 0 if it or pcRight is zero, and 1 otherwise.  It has LogicalNot's fault with a number that isn't
-of the default precision.
+Makes the number 0 if it or pcRight is zero, and 1 otherwise.  The number keeps its precision.
 
 ### [`CNumber::Sine`]
 
@@ -889,16 +935,13 @@ Drops the whole number digits: TruncateHigh at 1.  The fraction keeps the number
 
 ### [`CNumber::Ceiling`]
 
-Should replace the number with the least whole number that isn't below it.  It drops the decimals and, if there
-were any, adds 1, whatever the sign: right above zero, wrong below it.  The ceiling of -1.5 came out as a
-negative zero and of -0.5 as 1 when run.  This is a bug.  The 1 it adds is made by the plain One, so it also has
-LogicalNot's fault with a number that isn't of the default precision.  The float printer calls it.
+Replaces the number with the smallest whole number that isn't below it: the ceiling of 1.5 is 2 and of -1.5 is -1.  An
+error is left as it is.  The float printer calls it.
 
 ### [`CNumber::Floor`]
 
-Should replace the number with the greatest whole number that isn't above it.  It is Integer, which drops the
-decimals: right above zero, wrong below it, where the floor of -1.5 came out as -1.  This is a bug.  Nothing
-calls it.
+Replaces the number with the largest whole number that isn't above it: the floor of 1.5 is 1 and of -1.5 is -2.  An
+error is left as it is.  Only the tests call it.
 
 ### [`CNumber::IntValue`]
 

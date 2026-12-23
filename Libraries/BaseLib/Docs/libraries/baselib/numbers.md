@@ -101,12 +101,14 @@ A number carries four flags besides its sign.
 
 The first three are errors: [`CNumber::IsError`] is true for them.  Adding, subtracting, multiplying or dividing with
 an error gives the error back, so a long sum needs one test at its end.  Two overflows of opposite signs make a
-not-a-number.  Not every function built on those four looks for an error first: [Not done](#not-done) has the ones
-that were seen not to.
+not-a-number.  The roots, powers, logarithms and the modulus do the same.
 
-**Lost decimals are cut, never rounded.**  1 / 3 is 0.3333333333333333 and 2 / 3 is 0.6666666666666666, both with
-underflow set; 1 / 8 is 0.125 with nothing set.  Underflow is not an error and nothing stops on it.  A sum also takes
-the underflow of the number added, so the flag says some digit was lost somewhere on the way to this value.
+**The arithmetic cuts lost decimals and doesn't round them.**  1 / 3 is 0.3333333333333333 and 2 / 3 is
+0.6666666666666666, both with underflow set; 1 / 8 is 0.125 with nothing set.  Underflow is not an error and nothing
+stops on it.  A sum also takes the underflow of the number added, so the flag says some digit was lost somewhere on
+the way to this value.  The functions whose answers rarely end are rounded instead: the roots, a power that isn't a
+whole number, the exponential and the logarithms work with decimals to spare and round at the end, so the cube root of
+27 is 3.
 
 A copy to a smaller size follows the same rules.  Copied into a number of 4 and 2, 123.456 became 123.45 with
 underflow, and 123456 became an overflow.
@@ -139,10 +141,9 @@ So the text must be checked before it gets here if a wrong character is to be an
 does that for the parsers: it finds where a number ends and gives only that span to Init ([Parsers and
 Markup](parsers-and-markup.md#what-it-reads)).
 
-**From a float**, [`CNumber::Init(float32)`] takes the float's bits apart and adds a power of two for each set bit of
-its mantissa, then rounds to 8 significant digits: 0.1f becomes 0.1 and 123456.789f becomes 123456.79.  It is right
-only for floats between about 0.004 and 2,147,483,648 ([Not done](#not-done)).  An infinity becomes an overflow, a
-float's not-a-number a not-a-number.
+**From a float**, [`CNumber::Init(float32)`] works the float out exactly, as its mantissa times a power of two, and
+rounds that to 8 significant digits: 0.1f becomes 0.1 and 123456.789f becomes 123456.79.  An infinity becomes an
+overflow, a float's not-a-number a not-a-number.
 
 ### Scratch memory
 
@@ -190,15 +191,15 @@ Each operation changes the number it is called on and returns it, so calls chain
 
 | Group | Functions |
 |---|---|
-| Arithmetic | Add, Subtract, Multiply, Divide, Increment, Decrement, Negate, Absolute, Inverse, Squared, Cubed |
+| Arithmetic | Add, Subtract, Multiply, Divide, Modulus, Increment, Decrement, Negate, Absolute, Inverse, Squared, Cubed |
 | Powers and roots | Power, Root, SquareRoot, CubeRoot, Exponential, Logarithm to a base, NaturalLogarithm, CommonLogarithm, BinaryLogarithm |
 | Angles | Sine, Cosine, Tangent, ArcSine, ArcCosine, ArcTangent, the three hyperbolic ones, DegreesToRadians, RadiansToDegrees |
-| Parts | Integer, Fractional, Truncate to a number of decimals, Shift by decimal places, RoundSignificant |
+| Parts | Integer, Fractional, Floor, Ceiling, Truncate to a number of decimals, Shift by decimal places, RoundSignificant |
 | Compares | Equals, GreaterThan, LessThan and their or-equals forms, IsZero, IsOdd, IsNegative |
 | Truth | LogicalNot, LogicalOr, LogicalAnd: anything but 0 is true, and the answer is 1 or 0 |
 
-Modulus, Floor and Ceiling are declared too and are wrong or unfinished, so they aren't in the table.  [Not
-done](#not-done) has them, with the faults of the functions that are.
+The **modulus** has the sign of the number divided, as C's `%` has: -7 modulus 3 is -1.  It is worked out by long
+division, so it is exact for numbers of any size, and neither number has to be whole.
 
 **Add and subtract** look at the two signs and then add or subtract the digits.  The other number's decimals below
 this number's last one are left out, with underflow set if any isn't 0.  A carry past the top digit is an overflow.
@@ -212,22 +213,25 @@ number of digits in one number times the words in the other.
 borrows and adding it back once.  It stops when nothing is left or when the decimals run out, and sets underflow in
 the second case.
 
-**Roots.**  A root that is a whole number, SquareRoot and CubeRoot among them, is Newton's method
-([`CNumber::PrivateIntegerRoot`]).  It starts at 1, works three decimals longer than the number, and stops when two
-steps agree to the number's own decimals.  Every step has a power and a divide in it.  Any other root is e to the
-logarithm divided by the root.
+**Roots** ([`CNumber::PrivateRoot`]).  A whole number root below 10, SquareRoot and CubeRoot among them, is Newton's
+method ([`CNumber::PrivateIntegerRoot`]).  It starts at a power of ten that isn't below the root, so each step is
+smaller than the last until the digits run out, and there it stops.  Every step has a power and a divide in it.  Any
+other root is e to the logarithm divided by the root.  A negative number has only odd whole number roots, and the root
+0 is a division by zero.
 
-**Powers.**  A power that is a whole number is made by squaring and multiplying ([`CNumber::PrivateIntegerExponent`]):
-the power's bits are taken one at a time, so a power of 1,000 is about 15 multiplies.  A negative one is the inverse
-of the positive.  Any other power is e to the logarithm times the power, worked with twice the decimals.
+**Powers.**  A power that is a whole number is made by squaring and multiplying ([`CNumber::PrivateWholePower`]): the
+power's bits are taken one at a time, so a power of 1,000 is about 15 multiplies.  A negative one is the inverse of
+the positive.  Any other power is e to the logarithm times the power, worked with enough spare decimals for an answer
+that fills the whole number digits.
 
 **Exponential** splits the number.  e to the whole part is a whole number power of e.  e to the fraction is the series
 1 + x + x * x / 2 and so on, with as many terms as there are working decimals.
 
 **Logarithm** to a base finds the whole part by multiplying or dividing by the base until the number is between 1 and
 the base.  It then finds the fraction a binary digit at a time: square the number, and if it has passed the base,
-divide by the base and add that binary place to the answer.  NaturalLogarithm does this to base e with three or more
-decimals to spare.  The base must be 1 or more.
+divide by the base and add that binary place to the answer.  It works with five or more decimals to spare.  A base
+between 1 and 2 is done with two natural logarithms, as dividing by a base just above 1 could take for ever.  A base
+of 1 or less has no logarithms.
 
 **Sine and cosine** take whole turns off the angle, fold it into a quarter turn and sum the Taylor series, working six
 decimals longer plus the number's whole number digits ([`NUMBER_TRIGONOMETRY_GUARD_DECIMALS`]).  So the sine of a very
@@ -252,14 +256,14 @@ page was written on.  They moved by a factor of two between runs.  Read them as 
 | Divide | 20 to 50 |
 | Sine, hyperbolic tangent | 500 to 1,200 |
 | Square root | 600 to 1,600 |
-| Common logarithm | 1,200 to 1,600 |
+| Common logarithm | 1,800 to 2,300 |
 | Natural logarithm, exponential, arc tangent | 2,000 to 3,700 |
 | Cube root | 3,500 to 4,400 |
-| A power that isn't a whole number | 15,000 to 19,000 |
+| A power that isn't a whole number | 30,000 to 40,000 |
 
 The simple operations are quick enough for anything.  The others are thousands of multiplies and divides each, and a
-power that isn't a whole number is a logarithm and an exponential at twice the decimals.  They suit a value worked out
-once, not a loop.
+power that isn't a whole number is a logarithm and an exponential at three times the decimals.  They suit a value
+worked out once, not a loop.
 
 ### To text and to other types
 
@@ -730,9 +734,9 @@ TestBaseLib has a file for each part.
 
 | Test | What it checks |
 |---|---|
-| TestNumber | Add, subtract, multiply and divide; making numbers from text and the constants; the errors; whole number powers, powers, roots; the natural logarithm and the exponential; the sines, the arc functions and the hyperbolic ones against known digits; copying between sizes; underflow; IntValue and DoubleValue; the packed layout. |
-| TestCalculator | Each kind of operator, signs, names, definitions and their evaluation, a parser of the caller's, a table of the caller's, precedence, brackets and shifts. |
-| TestFloatPrinter | Floats across their whole range at nine digits and doubles at sixteen, rounding to decimals of positive and negative values, the smallest floats, and that the scratch memory is given back. |
+| TestNumber | Add, subtract, multiply and divide; making numbers from text and the constants; the errors; whole number powers, powers, roots and logarithms, with the ones that have no answer; the modulus, the floor and the ceiling; numbers from floats across their range; the sines, the arc functions and the hyperbolic ones against known digits; copying between sizes; underflow; IntValue and DoubleValue; the packed layout. |
+| TestCalculator | Each kind of operator, signs, names, definitions and their evaluation, a parser of the caller's, a table of the caller's, precedence, brackets and shifts; names that are defined by themselves, start a compare or end the text; and expressions that are too long. |
+| TestFloatPrinter | Floats across their whole range at nine digits and doubles at sixteen, rounding to decimals of positive and negative values, the smallest floats and doubles, a not-a-number, and that the scratch memory is given back. |
 | TestIntegerHelper | Finding bits, each finder against [`GetBit`] bit by bit, the Large forms, counting and setting bits, byte order, BCD adds and subtracts. |
 | TestFloatHelper, TestNumbers | Truncating and rounding floats and doubles, and the compares with a tolerance. |
 | TestFixedPoint | The three divisions, the conversions, rounding, the integer square root and [`SFixed`]. |
@@ -746,12 +750,7 @@ What has no test:
 - [`CMersenneTwister`] and [`CRandom`] in TestBaseLib.  The sequence and the range are checked only by the compiler's
   tests, which compile the generator for the W65C816 and compare it with the host.
 - [`IsWhitespace`].
-- [`CNumber::Init(float32)`] past four values, all between 0.06 and 800.  The faults below are outside that.
-- The rounding of negative doubles.
-- A not-a-number given to the float printer, and the smallest doubles.
-- The calculator's modulus and power, two signs in a row, a name defined twice or by itself.  TestCalculator has a
-  test of the logical not that nothing calls.
-- A root or a power of 0, of a negative number or of an error.
+- The calculator's power, two signs in a row, and a name defined twice.
 
 ## Not done
 
@@ -759,44 +758,8 @@ Each fault below was seen in a test program written for this page, unless it say
 
 ### In CNumber
 
-- **A root can run for ever.**  [`CNumber::PrivateIntegerRoot`] loops until two steps are equal and has no count of
-  steps and no test for an error.  The square root of a negative number, of a not-a-number and of the largest number a
-  size holds never returned.  Nor did the cube root of 0, or the root 0 or -1 of 2.  A program that takes a root of a
-  value it was given must test the value first.
-- **A power of an error can write outside the number.**  An error copied to another size keeps only its flags; its
-  first and last digits are whatever the scratch memory held.  [`CNumber::Exponential`] doesn't test for an error and
-  uses them.  -8 to the power 0.5 gave 1 with no flag in one run and crashed in [`CNumber::PrivateZeroPositions`] in
-  another.  0 to the power 0.5 gave 1.
-- **A whole number power past 32,767 is wrong.**  The power is narrowed to an [`int16`].  1.00001 to the power 40,000
-  gave 0.7746385672816767, which is the power -25,536, and to the power 65,536 gave 1.  The power 32,768 never
-  returned: negated, it is still negative as an [`int16`], and the loop that halves it never reaches 0.
-- **Negative zero.**  -1 + 1, -1 - -1 and the negation of 0 give a zero with its negative flag set.  It prints as `-0
-  (Unclean!)` and doesn't equal 0.
-- **[`CNumber::Modulus`] does nothing.**  It returns the number as it was: 7 modulus 3 is 7.
-- **[`CNumber::Floor`] and [`CNumber::Ceiling`] are wrong below zero.**  Floor drops the fraction, so the floor of
-  -1.5 is -1.  Ceiling drops it and adds 1, so the ceiling of -1.5 is negative zero.
-- **[`CNumber::Init(float32)`] is right only for small exponents.**  The power of two for a bit is made only for
-  exponents from -31 to 30; past them it is left unset, and 31 shifts into the sign.  -0.0f makes a negative zero.  A
-  float's lowest bit is 23 places below its highest, so a float below about 0.004 can have one.  4,294,967,296 became
-  0, 1e10f became 1,410,065,400, 0.001f became a not-a-number and 1e-12f became 0.
-- **[`CNumber::Init(int32)`] of the most negative number** makes a number whose digits aren't digits.
-- **Roots come out short.**  The cube root of 27 is 2.9999999999999999, of 8 is 1.9999999999999999, and of 1 is
-  0.9999999999999999.  The root 0.5 of 2, which is 4, is 3.9999999999999999.  The arithmetic cuts, and nothing rounds
-  the answer.
-- **A negative root is wrong.**  The root -2 of 4 gave -0.5.  It should be 0.5.
-- **The logarithms to base 10 and 2 lose their last digits.**  [`CNumber::Logarithm`] has no decimals to spare, where
-  the natural logarithm has three.  The common logarithm of 2 came out as 0.3010299956639785 and should end 9811.
-- **The sized [`CNumber::Half`] makes 2.**  The form with the two counts sets the units digit to 2.  The plain form
-  makes 0.5.  Nothing calls the sized form.
 - **[`CNumber::IntValue`] wraps.**  3,000,000,000 gave -1,294,967,296.  [`CNumber::DoubleValue`] is wrong above about
   18,000,000,000,000,000,000, because it goes through a [`uint64`].
-- **[`CNumber::SetDigit`] cleans the wrong side when it sets a digit to 0.**  123 with its hundreds set to 0
-  printed `023 (Unclean!)`.
-- **The logical functions and Ceiling are right only at the default size.**  [`CNumber::LogicalNot`],
-  [`CNumber::LogicalOr`], [`CNumber::LogicalAnd`] and [`CNumber::Ceiling`] make their 0 and 1 with the plain forms,
-  which write a default sized number over this one or over a smaller working number.  This is read from the code.
-- **A logarithm to base 1 never returns.**  Nor, by reading, does a negative whole number power of ten digits or
-  more.
 - **Compares don't look at errors.**  5 is greater than a not-a-number and greater than a positive overflow.
   [`CNumber::Equals`] is false when the number it is called on is an error, so a not-a-number doesn't equal itself.
 - **Equals depends on which side is asked.**  It compares to the decimals of the number it is called on.  A number of
@@ -805,9 +768,9 @@ Each fault below was seen in a test program written for this page, unless it say
 - Nothing in the number's own functions tests that [`NumberInit`] was called.
 - [`CTypeParser::ParseNumber`], which would read a number as a value of the type [`PT_Number`], isn't written: it
   returns an error for every text.  This is read from the code.
-- Nothing calls [`CNumber::Antilog`], [`CNumber::BinaryLogarithm`], [`CNumber::CommonLogarithm`],
-  [`CNumber::CubeRoot`], [`CNumber::Floor`] or [`CNumber::IsEven`].  Only tests call
-  [`CNumber::ArithmeticGeometricMean`] and [`CNumber::DegreesToRadians`].
+- Nothing calls [`CNumber::Antilog`], [`CNumber::AddBinaryOne`] or [`CNumber::IsEven`].  Only tests call
+  [`CNumber::ArithmeticGeometricMean`], [`CNumber::BinaryLogarithm`], [`CNumber::CommonLogarithm`],
+  [`CNumber::CubeRoot`], [`CNumber::DegreesToRadians`] and [`CNumber::Floor`].
 
 ### In the helpers
 
