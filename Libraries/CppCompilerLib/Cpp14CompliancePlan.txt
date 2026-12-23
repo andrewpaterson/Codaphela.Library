@@ -1,5 +1,5 @@
-Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B32, B34, B36, B38, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33, B35, B37 and B39-B43 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B33, B35, B37 and B39-B43 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-22 — A (clauses 2-16 swept and fixed), B2-B32, B34, B36, B38, B40, B41, B43, B44, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33, B35, B37, B39, B42, B45 and B46 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B33, B35, B37, B39, B42, B45 and B46 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1257,7 +1257,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            compared by its place in its parameter list.
         b. Cases: the program above; U* or another parameter of the list still refused.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
-  40. Not built (added 2026-12-23, the user's standing rule; found building B36): valid code refused.  An enclosing class's
+  40. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B36): valid code refused.  An enclosing class's
       static member function named as a value in a nested class, "The function has not been declared"; its call,
       P(), and O::P are taken (tried):
           struct O { static int P() { return 3; } struct In { int (*f)() = P; }; };
@@ -1267,7 +1268,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: the program above, in a member function's body, a constructor's initialiser and an overloaded
            name; a nested class's own function of the name hides it.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
-  41. Not built (added 2026-12-23, the user's standing rule; found building B36): invalid code accepted.  The address of a
+      Built: CCPPOverloads::FindAddressedFunction takes the class around the function's class that declares the
+      parser's symbol (CCPPNames::MemberScopeClass) where the function's class has no member of the name.  Case:
+      OverAddressOfEnclosingClassFunction (Clause13).
+  41. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B36): invalid code accepted.  The address of a
       private or protected static member function taken outside its class, which a call isn't (tried: "The member is
       private"):
           class O { static int P() { return 3; } };
@@ -1275,7 +1280,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. The function found is held to CCPPAccess where its address is taken, a non-static one's (&O::Q) too.
         b. Cases: the program above and &O::Q refused; a friend, a member and a derived class taken.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
-  42. Not built (added 2026-12-23, the user's standing rule; found building B36): valid code refused.  decltype of a
+      Built: CCPPBinder::ReachesFunction, which CCPP65TypeChecker::FunctionAddress and MemberAddress ask, and the IR
+      front end's own two, as a constructor's member initialisers aren't typed in a build.  A pointer to a protected
+      member is formed through the class that names it ([class.protected] 1).  AccessMemberPointerPrivateRefused passes
+      now.  Cases: the five AccAddress...Refused, AccAddressesTaken (Clause11).  A private conversion function is
+      refused already; AccPrivateConversionFunctionRefused and AccPrivateConversionFunctionConditionRefused pin it.
+  42. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B36): valid code refused.  decltype of a
       non-static data member in a member's declaration, "A member that isn't static is used without an object of its
       class"; sizeof(x) is taken (tried):
           struct S { int x; decltype(x) u; };
@@ -1292,6 +1303,48 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. CCPPOverloads::FindAddressedFunction: a name qualified by :: or a namespace isn't looked for in the
            class.  [basic.lookup.qual] 4
         b. Cases: the program above, N::Ov, and a call ::Ov(1).
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: CCPPOverloads::FindAddressedFunction looks in the class only for a name nothing qualifies.  Case:
+      OverAddressOfQualifiedNamespaceFunction (Clause13).
+  44. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B40 and B41): a function's name where a reference, an argument or a constructor's
+      member initialiser wants one (each tried against g++ 13).
+          int V(int a) { return a; }  int V(char a) { return a + 10; }
+          int (&g)(int) = V;                          // "This global's construction ... doesn't support yet"
+          int G(int (&r)(char));  G(V);               // "No function matches the arguments"; G(S::F) of S's F too
+          struct S { int (&r)(int); S() : r(V) {} };  // refused by the IDE's check
+          double W(double);  int (&&u)(int) = V;      // "This function uses C++ ..."
+          int (&r)(char) = W;                         // taken
+          template<class T> int A(T (&r)(int));       // T deduced as a pointer
+          typedef int (*PF)();  template<PF F> ...    // F not taken for a pointer parameter
+        a. A reference to a function is bound to the overload of its type in one place, and that a function has no
+           other type's reference ([dcl.init.ref] 4, 5, [over.over] 1).
+        b. Cases: each of the above and its refused partner.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: CCPP65TypeChecker::BindsFunction, asked by Construct, Initialise, ParameterArguments, CCPPCheck::CheckReturn
+      and CCPP65IRFrontEnd::ReferredPlace; CCPPBinder::BindsToTemporary makes no temporary for a function;
+      CCPPOverloads::HasOverloadOfType takes S::F and &S::F, and a function is taken better by T& than by T&&
+      (CPPCR_RvalueToConst); CCPPCheck::CheckMemberInitializer gives a function's name its member's type;
+      CCPPDeduction deduces through T (&)(int); CCPPInstantiator::IsEntityParameter sees through a typedef.  Cases:
+      OverFunctionReferences and its three ...OtherTypeRefused, OverFunctionNamesInConstructorList,
+      OverFunctionNameArguments, OverFunctionReferenceArgumentPrivateRefused (Clause13), TempFunctionReferenceDeduced,
+      TempPointerParameterTypedef (Clause14).
+  45. Not built (added 2026-12-23, the user's standing rule; found building B44): valid code refused.  A parameter pack in
+      a function type isn't deduced, "A template parameter used outside an instantiation" (tried):
+          int Z(int, char c) { return c; }
+          template<class R, class... P> int D(R (*r)(P...)) { return sizeof...(P); }
+          int main() { return D(Z); }                                              // 2
+        a. CCPPDeduction::DeduceByPattern gives the packs CCPPPatternMatch deduces to the function's packs (masPacks),
+           not only the types.  [temp.deduct.type] 10
+        b. Cases: the program above, R (&)(P...), R (C::*)(P...), and D(R (*r)(P...), P... p), where the two
+           deductions must agree.
+        c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  46. Not built (added 2026-12-23, the user's standing rule; found building B42): valid code refused.  A call of the
+      class's own member function in a member's declaration's decltype, "A class cannot contain itself" (tried):
+          struct S { static char F(int); decltype(F(1)) f; };
+          int main() { return sizeof(S); }                                         // 1
+        a. The call's type is asked of the functions declared so far, without completing the class.
+        b. Cases: the program above, an overload chosen by the argument, and a function declared later refused.
         c. Checks: the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
 
 C. Checks that are owed.

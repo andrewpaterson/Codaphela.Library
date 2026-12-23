@@ -744,9 +744,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - `decltype` of a non-static data member in a member's declaration, `int x; decltype(x) y;`
     ([decltype.simple] p1; tried: "A member that isn't static is used without an object of its
     class");
-  - the address of an enclosing class's static member function named without its class in a nested
-    class, `int (*f)() = P;` ([class.nest] p1; tried: "The function has not been declared"), where
-    `O::P` and a call `P()` are taken;
   - an unnamed bit-field after another in one declaration ([bit-fields](#bit-fields));
   - `sizeof` of an enclosing class's member in a nested class's member function
     ([nested classes](#nested-classes));

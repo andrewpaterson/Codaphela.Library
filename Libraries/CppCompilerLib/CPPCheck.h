@@ -105,6 +105,8 @@ public:
 	bool					CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement* pcReturn);
 	void					CheckHandlerReturn(CCPPFunction* pcFunction, CCPPSyntax* pcReturn);
 	void					CheckMemberInitializer(CCPPSyntaxMemberInitializer* pcInitializer);
+	bool					NamesFunction(CCPPSyntax* pcExpression);
+	SCPP65Type*				MemberInitializerType(CCPPSyntaxMemberInitializer* pcInitializer);
 	void					CheckChildren(CCPPSyntax* pcNode);
 	void					CheckExpression(CCPPSyntax* pcExpression);
 	void					CheckLambdas(CCPPSyntax* pcNode);

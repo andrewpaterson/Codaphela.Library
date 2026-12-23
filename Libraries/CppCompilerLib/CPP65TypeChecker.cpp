@@ -1105,7 +1105,31 @@ SCPP65Type* CCPP65TypeChecker::FunctionAddress(CCPPSyntax* pcNode, int64 lliName
 		Error(pcNode, "The function has not been declared");
 		return NULL;
 	}
+	if (!mpcBinder->ReachesFunction(pcFound, mpcBinder->NamingClass(pcName, pcNode), pcNode))
+	{
+		return NULL;
+	}
 	return mpcTypes->Pointer(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a reference to a function binds to pcValue, which names one (F,
+// or &F, pcFunction the name in it): the overload of F of the reference's
+// type.  [over.over] 1, [dcl.init.ref] 4, 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::BindsFunction(SCPP65Type* psReference, CCPPSyntaxIdExpression* pcFunction, CCPPSyntax* pcValue)
+{
+	SCPP65Type*	psPointer;
+
+	psPointer = FunctionAddress(pcFunction, pcFunction->mpcName->mpcSymbol->mlliName, psReference->psBase);
+	if (!psPointer)
+	{
+		return false;
+	}
+	return psPointer->psBase->Equals(psReference->psBase) || TypesError(pcValue, "A reference to ", psReference->psBase, " doesn't bind to ", psPointer->psBase, "");
 }
 
 
@@ -1175,6 +1199,10 @@ bool CCPP65TypeChecker::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* 
 	if (bOverloaded)
 	{
 		Error(pcId, "The address of an overloaded function needs the type of the function it is for");
+		return true;
+	}
+	if (pcFunction && !mpcBinder->ReachesFunction(pcFunction, pcClass, pcId))
+	{
 		return true;
 	}
 	if (pcFunction)
@@ -2421,10 +2449,11 @@ bool CCPP65TypeChecker::Arguments(CArrayCPP65Types* papsParameters, CArraySyntax
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::ParameterArguments(CArrayCPP65Types* papsParameters, CArraySyntax* papcArguments, size uiFrom, size uiTo, CCPPSyntax* pcNode)
 {
-	size			i;
-	SCPP65Type*		psType;
-	SCPP65Type*		psParameter;
-	CCPPSyntax*		pcArgument;
+	size					i;
+	SCPP65Type*				psType;
+	SCPP65Type*				psParameter;
+	CCPPSyntax*				pcArgument;
+	CCPPSyntaxIdExpression*	pcFunctionName;
 
 	for (i = uiFrom; i > uiTo; i--)
 	{
@@ -2442,6 +2471,15 @@ bool CCPP65TypeChecker::ParameterArguments(CArrayCPP65Types* papsParameters, CAr
 				return false;
 			}
 			psParameter = psParameter->psBase->Unqualified();
+		}
+		pcFunctionName = (psParameter->IsReference() && psParameter->psBase->IsFunction()) ? mpcBinder->FunctionNameOf(pcArgument) : NULL;
+		if (pcFunctionName && pcFunctionName->mpcName->mpcSymbol)
+		{
+			if (!BindsFunction(psParameter, pcFunctionName, pcArgument))
+			{
+				return false;
+			}
+			continue;
 		}
 		if (psParameter->IsReference())
 		{
@@ -4082,6 +4120,7 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 	CCPPFunction*					pcConstructor;
 	CCPPSyntax*						pcList;
 	CCPPSyntax*						pcString;
+	CCPPSyntaxIdExpression*			pcFunctionName;
 	SCPP65Type*						psElement;
 	int								i;
 	bool							bResult;
@@ -4108,6 +4147,12 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 		if (!pcInitialiser && (papcArguments->NumElements() == 1))
 		{
 			pcInitialiser = papcArguments->GetPtr(0);
+		}
+		pcFunctionName = (pcInitialiser && psType->psBase->IsFunction()) ? mpcBinder->FunctionNameOf(pcInitialiser) : NULL;
+		if (pcFunctionName && pcFunctionName->mpcName->mpcSymbol)
+		{
+			apcArguments.Kill();
+			return BindsFunction(psType, pcFunctionName, pcInitialiser);
 		}
 		bResult = pcInitialiser ? (Place(pcInitialiser) != NULL) : Error(pcNode, "A reference must be initialised with one object");
 		apcArguments.Kill();
@@ -4580,8 +4625,7 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 		pcFunctionName = psType->psBase->IsFunction() ? mpcBinder->FunctionNameOf(pcInitialiser) : NULL;
 		if (pcFunctionName && pcFunctionName->mpcName->mpcSymbol)
 		{
-			//int (&f)(int) = F; binds to the overload of F of the type.  [over.over] 1
-			return FunctionAddress(pcFunctionName, pcFunctionName->mpcName->mpcSymbol->mlliName, psType->psBase) != NULL;
+			return BindsFunction(psType, pcFunctionName, pcInitialiser);
 		}
 		if (!BindsCategory(psType, pcInitialiser, pcNode))
 		{
@@ -5211,7 +5255,8 @@ bool CCPP65TypeChecker::BitFieldError(CCPPSyntax* pcNode)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether pcValue is the kind of expression a reference of type
-// psReference binds to: T&& only to what has no name or is about to go,
+// psReference binds to: T&& only to what has no name or is about to go
+// (int (&&)(int) to any function, which is always an lvalue),
 // to the temporary a value of another type is converted to (long&& of an
 // int, int&& of an object with operator int), or to what an object's
 // operator T&& returns; not to a T an object's conversion function returns
@@ -5227,7 +5272,7 @@ bool CCPP65TypeChecker::BindsCategory(SCPP65Type* psReference, CCPPSyntax* pcVal
 	{
 		return Error(pcNode, "A reference declared && cannot be bound to what the conversion function returns: it is an lvalue");
 	}
-	if (!psReference->bRvalue || IsRvalue(pcValue) || mpcBinder->BindsToTemporary(psReference, pcValue))
+	if (!psReference->bRvalue || psReference->psBase->IsFunction() || IsRvalue(pcValue) || mpcBinder->BindsToTemporary(psReference, pcValue))
 	{
 		return true;
 	}

@@ -614,17 +614,17 @@ bool CCPPAccess::CheckUsing(CCPPSymbol* pcSymbol, CCPPSyntax* pcUsing)
 // not.  [class.protected] 1
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPAccess::CheckProtectedObject(CCPPSymbol* pcSymbol, CCPPClass* pcObjectClass, CCPPSyntax* pcNode)
+bool CCPPAccess::CheckProtectedObject(CCPPSyntax* pcDeclaration, CCPPClass* pcObjectClass, CCPPSyntax* pcNode)
 {
 	CCPPSyntaxClassSpecifier*	pcDeclaring;
 	CCPPSyntax*					pcUsing;
 
-	if (!pcSymbol || !pcObjectClass || (DeclaredAccess(pcSymbol->mpcDeclaration, &pcDeclaring) != CPPA_Protected))
+	if (!pcDeclaration || !pcObjectClass || (DeclaredAccess(pcDeclaration, &pcDeclaring) != CPPA_Protected))
 	{
 		return true;
 	}
-	pcUsing = FindUsingDeclaration(pcObjectClass, pcSymbol->mpcDeclaration, pcDeclaring);
-	if ((pcUsing && (DeclaredAccess(pcUsing, &pcDeclaring) == CPPA_Public)) || IsThroughDerived(pcSymbol->mpcDeclaration, pcDeclaring, pcObjectClass, pcNode))
+	pcUsing = FindUsingDeclaration(pcObjectClass, pcDeclaration, pcDeclaring);
+	if ((pcUsing && (DeclaredAccess(pcUsing, &pcDeclaring) == CPPA_Public)) || IsThroughDerived(pcDeclaration, pcDeclaring, pcObjectClass, pcNode))
 	{
 		return true;
 	}

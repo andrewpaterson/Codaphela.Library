@@ -199,6 +199,7 @@ the type `B`, as an argument and elsewhere (`Same< ::B, B>`; [basic.lookup.qual]
 
 <!-- tests TempNonTypeArguments TempNonTypeStringLiteralRefused TempNonTypeNoLinkageRefused
 TempNonTypeSubobjectRefused TempNonTypeNotConstantRefused TempNonTypeNarrowingRefused
+TempPointerParameterTypedef
 TempValueArgumentExtremes PointerTemplateArgument -->
 
 What a non-type parameter takes depends on its type ([temp.arg.nontype] p1)
@@ -228,7 +229,8 @@ its largest; each value is an instance of its own, with functions of its own
 
 A function given for a pointer parameter is one argument whether it is written `F` or `&F`, so
 `K<Fn>` and `K<&Fn>` are one type; functions of one name in two namespaces or a class are
-different arguments ([Names](names.md#templates)).
+different arguments ([Names](names.md#templates)).  The parameter's type may be written with a
+typedef of a pointer or a reference, `template<PF F>` `#!case TempPointerParameterTypedef`.
 
 ### Template template arguments
 
@@ -1156,7 +1158,8 @@ that isn't `const`, and an array for a reference to a pointer.
 
 ### Deduction from a type
 
-<!-- tests TempDeductionFromTypes TempDeduceTemplateTemplate TempDeductionNonDeducedContext
+<!-- tests TempDeductionFromTypes TempFunctionReferenceDeduced TempDeduceTemplateTemplate
+TempDeductionNonDeducedContext
 TempDeductionNonDeducedRefused TempDeductionTemplateArgumentForm
 TempDeductionTemplateArgumentFormRefused TempDeductionPartialSpecialisationInstance
 TempDeductionPartialSpecialisationInstanceRefused -->
@@ -1168,7 +1171,7 @@ reference, array, function type, pointer to member or template instance ([temp.d
 | Parameter | Argument | Deduced |
 |---|---|---|
 | `const char (&)[N]` | `"abc"` | `N` is 4 |
-| `R (*)(A)` | `long Fn(char)` | `R` is `long`, `A` is `char` |
+| `R (*)(A)`, `R (&)(A)` | `long Fn(char)` | `R` is `long`, `A` is `char` |
 | `const Arr<T, N>&` | `Arr<int, 3>` | `T` is `int`, `N` is 3 |
 | `M C::*` | `&S::m` | `C` is `S`, `M` is `int` |
 | `T (&)[N]` | `double[2][3]` | `T` is `double[3]`, `N` is 2 |
@@ -1178,7 +1181,10 @@ reference, array, function type, pointer to member or template instance ([temp.d
 A template template parameter is deduced from an instance: `Get(C<T>& c)` from a `V<int>` gives
 `C` as `V`, and `Rebind` returns `C<T*>` `#!case TempDeduceTemplateTemplate`.  A non-type
 parameter deduced from an instance, `Count(A<N>& a)`, takes the instance's value
-`#!case TestCPPDeduction`.
+`#!case TestCPPDeduction`.  A reference to a function takes the function or what a pointer to one
+points to, and `T&` of a function makes `T` the function's type
+`#!case TempFunctionReferenceDeduced`.  A pack in a function type, `R (*)(P...)`, isn't deduced
+(tried: "A template parameter used outside an instantiation"), though C++14 deduces it.
 
 An argument's template arguments are compared with the parameter's form: `A<T*>` from an
 `A<int*>` gives `T` as `int`, and from an `A<int>` deduces nothing, refused when there is no other

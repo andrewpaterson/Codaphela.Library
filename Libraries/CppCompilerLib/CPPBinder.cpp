@@ -2271,7 +2271,7 @@ bool CCPPBinder::BindMember(CCPPClass* pcClass, CCPPSyntaxName* pcName, CCPPSynt
 	//It is the member whether or not it may be named here: that it may not is an error of its own.
 	if (mcAccess.CheckSymbol(pcBound->mpcSymbol, pcClass, pcNode))
 	{
-		mcAccess.CheckProtectedObject(pcBound->mpcSymbol, pcClass, pcNode);
+		mcAccess.CheckProtectedObject(pcBound->mpcSymbol ? pcBound->mpcSymbol->mpcDeclaration : NULL, pcClass, pcNode);
 	}
 	return true;
 }
@@ -2794,7 +2794,20 @@ ECPPCopier CCPPBinder::FindCopier(CCPPClass* pcClass, bool bAssignment, bool bRv
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::ReachesMember(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSyntax* pcNode)
 {
-	return mcAccess.CheckSymbol(pcSymbol, pcNaming, pcNode) && mcAccess.CheckProtectedObject(pcSymbol, pcNaming, pcNode);
+	return mcAccess.CheckSymbol(pcSymbol, pcNaming, pcNode) && mcAccess.CheckProtectedObject(pcSymbol->mpcDeclaration, pcNaming, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same for the member function whose address is taken, &C::F or F:
+// the overload chosen, which no symbol says.  A function that is no
+// class's is reached from anywhere.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::ReachesFunction(CCPPFunction* pcFunction, CCPPClass* pcNaming, CCPPSyntax* pcNode)
+{
+	return mcAccess.CheckFunction(pcFunction, pcNaming, pcNode) && (!pcFunction->mpcClass || pcFunction->mbStatic || mcAccess.CheckProtectedObject(pcFunction->mpcDeclarator, pcNaming, pcNode));
 }
 
 
@@ -3392,8 +3405,9 @@ bool CCPPBinder::BindsToTemporary(SCPP65Type* psReference, CCPPSyntax* pcArgumen
 	SCPP65Type*			psValue;
 	CCPPBoundConversion	cConversion;
 
-	if (!(psReference->psBase->bConst || psReference->bRvalue))
+	if (!(psReference->psBase->bConst || psReference->bRvalue) || (psReference->psBase->IsFunction() && FunctionNameOf(pcArgument)))
 	{
+		//(A function is itself what a reference to one is bound to, int (&&f)(int) = F; too.  [dcl.init.ref] 5.2.1)
 		return false;
 	}
 	if (pcArgument->GetKind() == CPPS_InitializerList)

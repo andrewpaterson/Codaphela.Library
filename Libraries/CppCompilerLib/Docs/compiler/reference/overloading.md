@@ -675,6 +675,10 @@ A string literal is an array of `const char`, so `f("x")` calls `f(const char*)`
 
 <!-- tests OverAddressByTarget OverAddressTemplates OverAddressNoMatchRefused
 OverAddressNoTargetRefused OverloadedFunctionAddress PointerToOverloadedMember
+OverFunctionReferences OverFunctionReferenceOtherTypeRefused
+OverFunctionReferenceMemberOtherTypeRefused OverFunctionReferenceReturnedOtherTypeRefused
+OverFunctionNamesInConstructorList OverFunctionNameArguments OverAddressOfEnclosingClassFunction
+OverAddressOfQualifiedNamespaceFunction
 TestCPP65IROverloadedFunctionPointers TestCPP816OverloadedFunctionPointers -->
 
 An overloaded function's name used without a call, with or without `&`, means the overload whose
@@ -713,6 +717,26 @@ A target with no overload of its type is refused, `int (*p)(double) = F` of `F(i
 `#!case OverAddressNoMatchRefused`; and so is a use with no target, `auto p = F`
 `#!case OverAddressNoTargetRefused`.  There are no conversions between pointers to functions, so
 the type must be the overload's exactly (p7).
+
+A reference to a function takes the overload of its type wherever it is made: a global, a local, a
+parameter, a result, and a member by its default initialiser or in a constructor's list
+`#!case OverFunctionReferences`.  `int (&&)(int)` binds to a function's name too, as a function is
+always an lvalue and a reference to one binds to it either way ([dcl.init.ref] p5).  A function of
+another type is refused, "A reference to int (char) doesn't bind to double (double)"
+(`#!case OverFunctionReferenceOtherTypeRefused`,
+`#!case OverFunctionReferenceMemberOtherTypeRefused`,
+`#!case OverFunctionReferenceReturnedOtherTypeRefused`).  In a constructor's list a name is the
+overload its base's or member's constructor, reference, array element or pointer to member wants
+`#!case OverFunctionNamesInConstructorList`.
+
+An argument is the overload of its parameter's type, and a function that has no such parameter
+isn't a candidate: `f`, `S::f` and `&S::f`, for a pointer, a reference and a pointer to member
+`#!case OverFunctionNameArguments`.
+
+The name is looked for as a call's is.  In a nested class, `P` alone is the enclosing class's
+static `P`, unless the nested class has one ([basic.lookup.unqual] p7,
+`#!case OverAddressOfEnclosingClassFunction`); and `::Ov` and `N::Ov` are the namespace's though
+the class has an `Ov` ([namespace.qual] p1, `#!case OverAddressOfQualifiedNamespaceFunction`).
 
 ## Overloaded operators
 

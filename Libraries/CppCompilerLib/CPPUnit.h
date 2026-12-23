@@ -92,7 +92,8 @@ enum ECPPConversionRank
 	CPPCR_Conversion,
 	CPPCR_Promotion,
 	CPPCR_Qualification,	//An exact match but for const or volatile added: worse than the same type.  [over.ics.rank] 3.2.6
-	CPPCR_RvalueToConst,	//An object with no name bound to const T&: exact, but T&& takes it better.  [over.ics.rank] 3.2.3
+	CPPCR_RvalueToConst,	//An object with no name bound to const T&: exact, but T&& takes it better, or a function to T&&, which
+								//T& takes better.  [over.ics.rank] 3.2.3, 3.2.4
 	CPPCR_Exact,
 };
 

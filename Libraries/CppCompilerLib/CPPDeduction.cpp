@@ -361,10 +361,10 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 		psArgument = papsArguments->GetPtr(i);
 		if (psArgument && papcArguments && IsReference(pcParameter->mpcDeclarator))
 		{
-			//T& of an array: T is the array, not the pointer it decays to.  [temp.deduct.call] 2.  T&& takes the pointer
-			//(ForwardedType).
+			//T& of an array or a function: T is the array or the function, not the pointer it decays to.
+			//[temp.deduct.call] 2.  T&& takes the pointer (ForwardedType).
 			psArray = mpcUnit->GetTypeChecker()->PlaceTypeOf(papcArguments->GetPtr(i));
-			if (psArray && psArray->WithoutReference()->IsArray())
+			if (psArray && (psArray->WithoutReference()->IsArray() || psArray->WithoutReference()->IsFunction()))
 			{
 				psArgument = psArray;
 			}
@@ -896,11 +896,19 @@ void CCPPDeduction::DeduceByPattern(CCPPSyntaxParameter* pcParameter, SCPP65Type
 {
 	CCPPPatternMatch		cMatch;
 	CCPPTemplateArguments*	pcDeduced;
+	CCPPSyntaxDeclarator*	pcNested;
 	SCPPBinding*			psBinding;
 	size					i;
 
 	psArgument = psArgument->WithoutReference();
-	if (psArgument->IsFunction())
+	pcNested = pcParameter->mpcDeclarator->mpcNested;
+	if (pcNested && (pcNested->NumPointers() == 1) && ((pcNested->GetPointer(0)->meKind == CPPP_Reference) || (pcNested->GetPointer(0)->meKind == CPPP_RValueReference)) && psArgument->IsPointer() && !psArgument->IsMemberPointer() && psArgument->psBase->IsFunction())
+	{
+		//T (&f)(int) of a function, whose type here is the pointer it decays to: a reference to the function.
+		//[temp.deduct.call] 2
+		psArgument = mpcUnit->GetTypes()->Reference(psArgument->psBase, pcNested->GetPointer(0)->meKind == CPPP_RValueReference);
+	}
+	else if (psArgument->IsFunction())
 	{
 		psArgument = mpcUnit->GetTypes()->Pointer(psArgument);
 	}

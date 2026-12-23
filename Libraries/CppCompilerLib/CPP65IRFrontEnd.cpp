@@ -1166,13 +1166,18 @@ bool CCPP65IRFrontEnd::ReferredPlace(CCPPSyntax* pcExpression, SCPP65Type* psRef
 {
 	CCPPSyntaxIdExpression*	pcName;
 	SCPP65IRValue			sAddress;
+	bool					bBinds;
 
 	pcName = psReference->psBase->IsFunction() ? mpcUnit->GetBinder()->FunctionNameOf(pcExpression) : NULL;
 	if (!pcName || !pcName->mpcName->mpcSymbol)
 	{
 		return Place(pcExpression, psPlace);
 	}
-	if (!FunctionAddress(pcName, psReference->psBase, &sAddress))
+	//(Said aloud: a member's initialiser in a constructor's list hasn't been checked before this.)
+	mpcUnit->GetDiagnostics()->BeginLoud();
+	bBinds = mpcUnit->GetTypeChecker()->BindsFunction(psReference, pcName, pcExpression);
+	mpcUnit->GetDiagnostics()->EndLoud();
+	if (!bBinds || !FunctionAddress(pcName, psReference->psBase, &sAddress))
 	{
 		return false;
 	}

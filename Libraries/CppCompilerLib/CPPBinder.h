@@ -252,6 +252,7 @@ public:
 	bool			IsCopierOf(CCPPClass* pcClass, CCPPFunction* pcFunction, bool bAssignment);
 	ECPPCopier		FindCopier(CCPPClass* pcClass, bool bAssignment, bool bRvalue, bool bConstSource, bool bConstObject, CCPPFunction** ppcFunction);
 	bool			ReachesMember(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSyntax* pcNode);
+	bool			ReachesFunction(CCPPFunction* pcFunction, CCPPClass* pcNaming, CCPPSyntax* pcNode);
 	bool			UsingReaches(CCPPSymbol* pcSymbol, CCPPSyntax* pcUsing);
 	bool			CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* pcInit);
 	void			BindConversion(CCPPSyntax* pcExpression, SCPP65Type* psTo, bool bExplicit, CCPPBoundConversion* pcBound);

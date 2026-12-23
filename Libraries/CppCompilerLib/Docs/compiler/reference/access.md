@@ -77,7 +77,11 @@ A member declared again in its class must have the access it was first declared 
 AccessPrivateConstructorRefused PrivateConstructor AccessPrivateConstructorFactory
 AccessPrivateDestructorRefused AccessOverloadChosen AccessOverloadChosenPrivateRefused
 AccessPrivateCopyConstructorRefused AccessNewPrivateDestructor
-AccessDeletePrivateDestructorRefused -->
+AccessDeletePrivateDestructorRefused AccAddressesTaken AccAddressOfPrivateStaticRefused
+AccAddressOfPrivateFunctionRefused AccAddressInConstructorListRefused
+AccAddressOfPrivateOverloadRefused AccAddressOfProtectedThroughBaseRefused
+OverFunctionReferenceArgumentPrivateRefused AccessMemberPointerPrivateRefused
+AccPrivateConversionFunctionRefused AccPrivateConversionFunctionConditionRefused -->
 
 Access is checked on names, wherever a name is used, in an expression or in a declaration
 ([class.access] p4).  A public `typedef` of a private type is named outside the class, and the type
@@ -107,10 +111,20 @@ The functions a declaration or expression calls without naming them are checked 
 `#!case AccessNewPrivateDestructor`.  In the class's own members the private constructor may be
 used, as a static function that makes the objects does `#!case AccessPrivateConstructorFactory`.
 
-The compiler leaves two of these unchecked: the address of a member function, `&C::F`, is taken
-outside the class though `F` is private, static or not; and a private conversion function is used
-for an implicit conversion, `int i = c;` or `if (c)`, while `c.operator int()` is refused.  C++14
-refuses both ([where the compiler differs](#where-the-compiler-differs)).
+Taking a member function's address names it.  `&C::F` of a private `F` is refused outside the
+class, `F` static (`#!case AccAddressOfPrivateStaticRefused`) or not
+(`#!case AccAddressOfPrivateFunctionRefused`, `#!case AccessMemberPointerPrivateRefused`), and in
+another class's constructor's member initialisers `#!case AccAddressInConstructorListRefused`.  The
+overload that the target's type chooses is the one that is checked, for a pointer
+`#!case AccAddressOfPrivateOverloadRefused` and for a parameter
+`#!case OverFunctionReferenceArgumentPrivateRefused`.  A derived class forms a pointer to a
+protected member function through itself, `&D::Q`, and `&B::Q` is refused
+`#!case AccAddressOfProtectedThroughBaseRefused`.  Members, friends, a public overload and a
+`using` that makes a protected member public are taken `#!case AccAddressesTaken`.
+
+A private conversion function is refused where a conversion calls it, `int i = c;`
+`#!case AccPrivateConversionFunctionRefused` and `if (c)`
+`#!case AccPrivateConversionFunctionConditionRefused`, as `c.operator int()` is.
 
 ## Base classes
 
@@ -445,8 +459,7 @@ access are laid out is left open by [class.mem] p13, and given on [Classes](clas
 
 ## Where the compiler differs
 
-<!-- tests AccessFriendByNameOnlyRefused AccessMemberPointerPrivateRefused
-AccessPrivateTypeInMemberDefinitions -->
+<!-- tests AccessFriendByNameOnlyRefused AccessPrivateTypeInMemberDefinitions -->
 
 Each has a case giving what C++14 asks, which the compiler doesn't pass yet.
 
@@ -459,9 +472,6 @@ The compiler accepts these, which C++14 refuses:
   `#!case AccessFriendByNameOnlyRefused`).
 - A type, static data member or enumerator that a class has from a private or protected base,
   named alone in a class derived from that class ([Base classes](#base-classes)).
-- The address of a private or protected member function, `&C::F`, and a private conversion
-  function used for an implicit conversion ([Names, not entities](#names-not-entities),
-  `#!case AccessMemberPointerPrivateRefused`).
 - A protected constructor of a base making an object of the base in a member of the derived class
   ([Protected members](#protected-members)).
 - A private or protected nested class as a base of a class with no right to it; a private member

@@ -779,6 +779,8 @@ bool CCPP65IRFrontEnd::FunctionAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type*
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
+	//(A value given to a member in a constructor's list hasn't been typed: that it may not be named is said here.)
+	mpcUnit->GetBinder()->ReachesFunction(pcFound, mpcUnit->GetBinder()->NamingClass(pcName, pcId), pcId);
 	psValue->sValue = FunctionSymbol(pcFound);
 	psValue->psType = mpcTypes->Pointer(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound));
 	return true;
@@ -825,6 +827,7 @@ bool CCPP65IRFrontEnd::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* p
 	if (pcFound)
 	{
 		*pbMember = true;
+		mpcUnit->GetBinder()->ReachesFunction(pcFound, pcClass, pcId);
 		if (pcFound->mbVirtual)
 		{
 			szThunk.Init();

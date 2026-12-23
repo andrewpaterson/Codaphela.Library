@@ -2560,13 +2560,31 @@ SCPP65Type* CCPPInstantiator::ValueParameterType(CCPPSymbol* pcParameter, SCPP65
 //////////////////////////////////////////////////////////////////////////
 //
 // True if a non-type template parameter is a pointer or a reference
-// (template<int* P>, template<int (*F)(int)>, template<int& R>): its
+// (template<int* P>, template<int (*F)(int)>, template<int& R>, or a
+// typedef of one): its
 // argument names an object or a function, not a value.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPInstantiator::IsEntityParameter(CCPPSyntaxParameter* pcParameter)
 {
-	return pcParameter->mpcDeclarator && ((pcParameter->mpcDeclarator->NumPointers() > 0) || pcParameter->mpcDeclarator->mpcNested);
+	CCPPSyntaxTypeSpecifier*	pcSpecifier;
+	SCPP65Type*					psType;
+
+	if (pcParameter->mpcDeclarator && ((pcParameter->mpcDeclarator->NumPointers() > 0) || pcParameter->mpcDeclarator->mpcNested))
+	{
+		return true;
+	}
+
+	//A typedef of one, template<PF F> with typedef int (*PF)();, is one too.  [dcl.typedef] 1
+	pcSpecifier = pcParameter->mpcSpecifiers ? pcParameter->mpcSpecifiers->mpcType : NULL;
+	if (!pcSpecifier || (pcSpecifier->GetKind() != CPPS_NamedTypeSpecifier) || !((CCPPSyntaxNamedTypeSpecifier*)pcSpecifier)->mpcName->mpcSymbol || (((CCPPSyntaxNamedTypeSpecifier*)pcSpecifier)->mpcName->mpcSymbol->meKind != CPPSK_Typedef))
+	{
+		return false;
+	}
+	mpcDiagnostics->BeginQuiet();
+	psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+	mpcDiagnostics->EndQuiet();
+	return psType && (psType->IsPointer() || psType->IsReference());
 }
 
 

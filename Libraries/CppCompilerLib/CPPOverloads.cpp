@@ -396,20 +396,38 @@ CCPPFunction* CCPPOverloads::ConversionInstance(CCPPTemplate* pcTemplate, SCPP65
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a function of pcFunction's (unqualified) name has the function type
-// psPointer (a pointer to a function, or a reference to one) points to: an
-// overloaded name passed for a parameter of that type is that overload.
+// Whether a function pcArgument names (f, &f or &Class::f) has the
+// function type psPointer (a pointer to a function or to a member function,
+// or a reference to a function) points to: an overloaded name passed for a
+// parameter of that type is that overload.  [over.over] 1
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPOverloads::HasOverloadOfType(CCPPSyntaxIdExpression* pcFunction, SCPP65Type* psPointer)
+bool CCPPOverloads::HasOverloadOfType(CCPPSyntax* pcArgument, SCPP65Type* psPointer)
 {
-	CCPPFunction*		pcFound;
-	bool				bOverloaded;
+	CCPPSyntaxIdExpression*	pcFunction;
+	CCPPFunction*			pcFound;
+	CCPPClass*				pcClass;
+	bool					bOverloaded;
 
-	psPointer = psPointer->WithoutReference();
-	if (!psPointer->IsPointer() || psPointer->IsMemberPointer() || !psPointer->psBase || !psPointer->psBase->IsFunction() || pcFunction->mpcName->IsQualifiedByClass())
+	pcFunction = mpcUnit->GetBinder()->MemberFunctionNameFor(pcArgument, psPointer->WithoutReference());
+	if (pcFunction)
+	{
+		pcClass = mpcUnit->GetNames()->NameQualifierClass(pcFunction->mpcName, pcFunction);
+		pcFound = pcClass ? FindMemberFunction(pcClass, mpcUnit->GetFunctionName(pcFunction->mpcName->GetLast()), psPointer->WithoutReference()->psBase, false, NULL, &bOverloaded) : NULL;
+		return pcFound && psPointer->WithoutReference()->psBase->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound));
+	}
+	pcFunction = mpcUnit->GetBinder()->FunctionNameOf(pcArgument);
+	if (!pcFunction)
 	{
 		return false;
+	}
+	if (!psPointer->IsReference() || !psPointer->psBase->IsFunction())
+	{
+		psPointer = psPointer->WithoutReference();
+		if (!psPointer->IsPointer() || psPointer->IsMemberPointer() || !psPointer->psBase || !psPointer->psBase->IsFunction())
+		{
+			return false;
+		}
 	}
 	pcFound = FindAddressedFunction(pcFunction->mpcName, pcFunction->mpcName->mpcSymbol->mlliName, psPointer->psBase, pcFunction, &bOverloaded);
 	return pcFound && psPointer->psBase->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound));
@@ -1351,9 +1369,11 @@ CCPPFunction* CCPPOverloads::FindAssociatedFunction(CCPPSyntaxName* pcName, int6
 //////////////////////////////////////////////////////////////////////////
 //
 // The function a name's address is of: a static member of the class that
-// qualifies it or of the class of the function being written, or a function
+// qualifies it, or, for a name nothing qualifies, of the class of the
+// function being written or of one that class is nested in, or a function
 // it can name.  The one of psTarget's type, else the only one; *pbOverloaded is
 // set when the name has several and psTarget doesn't pick one.
+// [basic.lookup.unqual] 7, 8, [basic.lookup.qual] 4
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64 lliName, SCPP65Type* psTarget, CCPPSyntax* pcNode, bool* pbOverloaded)
@@ -1376,9 +1396,14 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 		pcClass = mpcUnit->GetNames()->NameQualifierClass(pcName, pcNode);
 		mpcDiagnostics->EndQuiet();
 	}
-	else
+	else if (!pcName || (!pcName->mbGlobal && (pcName->macpComponents.NumElements() == 1)))
 	{
 		pcClass = mpcUnit->GetClosures()->MemberClass();
+		if (pcName && pcName->mpcSymbol && (pcName->mpcSymbol->meKind == CPPSK_Function) && !(pcClass && mpcUnit->GetNames()->HasMember(pcClass, lliName)))
+		{
+			//A static member function of a class the function's class is nested in.  [class.nest] 1
+			pcClass = mpcUnit->GetNames()->MemberScopeClass(pcName->mpcSymbol);
+		}
 	}
 	if (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode))
 	{
@@ -1918,7 +1943,7 @@ bool CCPPOverloads::RankArguments(CCPPFunction* pcFunction, SCPP65Type** apsArgu
 		if (!apsArguments[i])
 		{
 			//An overloaded function's name (FindFunction) is an exact match for a pointer to one of its overloads.
-			aiRanks[i] = ((i < pcFunction->mapsParameters.NumElements()) && HasOverloadOfType(mpcUnit->GetBinder()->FunctionNameOf(papcArguments->GetPtr(i)), pcFunction->mapsParameters.GetPtr(i))) ? CPPCR_Exact : CPPCR_None;
+			aiRanks[i] = ((i < pcFunction->mapsParameters.NumElements()) && HasOverloadOfType(papcArguments->GetPtr(i), pcFunction->mapsParameters.GetPtr(i))) ? (pcFunction->mapsParameters.GetPtr(i)->IsRvalueReference() ? CPPCR_RvalueToConst : CPPCR_Exact) : CPPCR_None;
 			if (aiRanks[i] == CPPCR_None)
 			{
 				return false;
@@ -2029,10 +2054,10 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 	}
 	if (bRvalue)
 	{
-		if (pcArgument && !mpcUnit->GetTypeChecker()->IsRvalue(pcArgument) && !bTemporary && !(bUserDefined && IsOtherClass(psArgument, psParameter)))
+		if (pcArgument && !psParameter->IsFunction() && !mpcUnit->GetTypeChecker()->IsRvalue(pcArgument) && !bTemporary && !(bUserDefined && IsOtherClass(psArgument, psParameter)))
 		{
 			//What has a name doesn't bind to T&&, but for the temporary it is converted to, or what an object of
-			//another class's conversion function returns as an rvalue (below).  [dcl.init.ref] 5.2
+			//another class's conversion function returns as an rvalue (below), and a function.  [dcl.init.ref] 5.2
 			return CPPCR_None;
 		}
 	}
@@ -2050,7 +2075,12 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 	{
 		if (bRvalue)
 		{
-			//T&& takes what it binds to as it is, and const T&& a T.
+			//T&& takes what it binds to as it is, and const T&& a T.  A function's name, an lvalue, is better taken
+			//by an lvalue reference.  [over.ics.rank] 3.2.4
+			if (psParameter->IsFunction())
+			{
+				return CPPCR_RvalueToConst;
+			}
 			return psParameter->HasQualifiersOf(psArgument) ? CPPCR_Exact : CPPCR_None;
 		}
 		if (bReference && psArgument->IsClass() && !psArgument->bConst && pcArgument && IsTemporary(pcArgument, psArgument->pcClass))

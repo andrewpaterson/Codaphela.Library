@@ -411,6 +411,7 @@ void CCPPCheck::CheckMemberInitializer(CCPPSyntaxMemberInitializer* pcInitialize
 {
 	CCPPSyntax*		pcList;
 	CArraySyntax*	papcElements;
+	SCPP65Type*		psType;
 	size			i;
 
 	CheckNode(pcInitializer->mpcName);
@@ -423,8 +424,65 @@ void CCPPCheck::CheckMemberInitializer(CCPPSyntaxMemberInitializer* pcInitialize
 	papcElements = mpcUnit->GetInstantiator()->ListElements(pcList);
 	for (i = 0; i < papcElements->NumElements(); i++)
 	{
+		psType = NamesFunction(papcElements->GetPtr(i)) ? MemberInitializerType(pcInitializer) : NULL;
+		if (psType)
+		{
+			//f(F): the function F is, and whether it may be named here, are the type's it is given to.
+			//[over.over] 1
+			if (mpcTypeChecker->Construct(psType, NULL, pcList, pcInitializer))
+			{
+				CheckLambdas(pcList);
+			}
+			return;
+		}
+	}
+	for (i = 0; i < papcElements->NumElements(); i++)
+	{
 		CheckNode(papcElements->GetPtr(i));
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an expression is a function's name, F, &F or &C::F, whose type
+// can be that of what it is given to.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPCheck::NamesFunction(CCPPSyntax* pcExpression)
+{
+	CCPPSymbol*	pcSymbol;
+
+	pcExpression = pcExpression->WithoutParentheses();
+	if ((pcExpression->GetKind() == CPPS_UnaryExpression) && (((CCPPSyntaxUnaryExpression*)pcExpression)->meOperator == CT_BitwiseAnd))
+	{
+		pcExpression = ((CCPPSyntaxUnaryExpression*)pcExpression)->mpcOperand->WithoutParentheses();
+	}
+	pcSymbol = (pcExpression->GetKind() == CPPS_IdExpression) ? ((CCPPSyntaxIdExpression*)pcExpression)->mpcName->mpcSymbol : NULL;
+	return pcSymbol && (pcSymbol->meKind == CPPSK_Function);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type of the member or the base a constructor's member initializer
+// names, NULL if it names neither.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPCheck::MemberInitializerType(CCPPSyntaxMemberInitializer* pcInitializer)
+{
+	CCPPClass*	pcClass;
+	SCPPField*	psField;
+	int			iOffset;
+
+	pcClass = mpcClosures->OuterFunction() ? mpcClosures->OuterFunction()->mpcClass : NULL;
+	psField = (pcClass && pcInitializer->mpcName->IsSimple()) ? pcClass->FindField(mpcUnit->GetComponentName(pcInitializer->mpcName->GetLast()), &iOffset) : NULL;
+	if (psField)
+	{
+		return psField->psType;
+	}
+	pcClass = mpcUnit->GetNames()->GetNameClass(pcInitializer->mpcName, pcInitializer);
+	return pcClass ? pcClass->mpsType : NULL;
 }
 
 
@@ -711,8 +769,11 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 		psValue = (psValue && psValue->IsReference() && psValue->psBase->IsFunction()) ? mpcTypes->Pointer(psValue->psBase) : psValue;
 		if (psValue && mpcBinder->FunctionNameFor(pcValue, psValue))
 		{
-			mpcTypeChecker->ValueFor(pcValue, psValue, false);
-			mpcUnit->GetExceptions()->CheckReturnedExceptions(mpcContext->GetFunction(), (CCPPSyntaxReturnStatement*)pcNode);
+			if (!mpcContext->GetFunction()->mpsReturn->IsReference())
+			{
+				mpcTypeChecker->ValueFor(pcValue, psValue, false);
+			}
+			CheckReturn(mpcContext->GetFunction(), (CCPPSyntaxReturnStatement*)pcNode);
 			return;
 		}
 
@@ -1403,6 +1464,7 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 	SCPP65Type*				psValue;
 	CArraySyntax			apcValue;
 	CArraySyntax*			papcArguments;
+	CCPPSyntaxIdExpression*	pcFunctionName;
 	CCPPBoundConstruction	cBound;
 	bool					bResult;
 
@@ -1430,6 +1492,14 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 	{
 		//[except.spec] 5
 		return false;
+	}
+	pcFunctionName = (psReturn->IsReference() && psReturn->psBase->IsFunction()) ? mpcBinder->FunctionNameOf(pcReturn->mpcValue) : NULL;
+	if (pcFunctionName && pcFunctionName->mpcName->mpcSymbol)
+	{
+		mpcDiagnostics->BeginLoud();
+		bResult = mpcTypeChecker->BindsFunction(psReturn, pcFunctionName, pcReturn->mpcValue);
+		mpcDiagnostics->EndLoud();
+		return bResult;
 	}
 	if (!psReturn->IsClass() || !mpcUnit->GetClasses()->CompleteClass(psReturn->pcClass, pcReturn))
 	{

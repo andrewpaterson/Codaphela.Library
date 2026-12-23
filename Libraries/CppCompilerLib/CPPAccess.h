@@ -68,7 +68,7 @@ public:
 	bool	IsThroughDerived(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier* pcDeclaring, CCPPClass* pcNaming, CCPPSyntax* pcNode);
 	bool	CheckBase(CCPPClass* pcClass, CCPPClass* pcBase, CCPPSyntax* pcNode);
 	bool	CheckUsing(CCPPSymbol* pcSymbol, CCPPSyntax* pcUsing);
-	bool	CheckProtectedObject(CCPPSymbol* pcSymbol, CCPPClass* pcObjectClass, CCPPSyntax* pcNode);
+	bool	CheckProtectedObject(CCPPSyntax* pcDeclaration, CCPPClass* pcObjectClass, CCPPSyntax* pcNode);
 	bool	HasOnlyPublicFields(CCPPClass* pcClass);
 
 	static int	DeclaredAccess(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier** ppcClass);
