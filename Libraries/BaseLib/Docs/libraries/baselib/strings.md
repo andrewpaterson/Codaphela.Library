@@ -333,7 +333,8 @@ the three readers differ in what a step is:
 - [`CUnicodeReader::GetCodePointUint32`] returns the next code point and steps past it.  At the end of the text it
   returns 0.
 - [`CUnicodeReader::GetCodePointUint16`] is the same for a caller that keeps 16 bits.  For a code point that needs
-  more it returns 0xFFFD ([`UNICODE_REPLACEMENT_CHARACTER`]) and doesn't step.
+  more it returns a value that [`CUnicodeReader::IsTooSmall`] tests for ([`UNICODE_TOO_SMALL`]) and doesn't step.
+  [`CUTF8`]'s takes a character of one or two bytes, so up to U+07FF.
 - [`CUnicodeReader::PeekUTFBytes`] says how many bytes the next character takes, without stepping.
 - [`CUnicodeReader::GetPosition`] and [`CUnicodeReader::GetCurrentData`] say where the reader is.
 
@@ -345,16 +346,16 @@ up by those bytes.
 
 ### Bad input
 
-A reader that can't read what is next returns an error value and doesn't move: 0xFFFF
-([`UNICODE_NON_CHARACTER`]), which [`CUnicodeReader::IsError`] tests for.  The caller has to stop, since asking
-again gives the same answer.
+A reader that can't read what is next returns an error value and doesn't move: [`UNICODE_ERROR`], which
+[`CUnicodeReader::IsError`] tests for.  It is half of a surrogate pair, as [`UNICODE_TOO_SMALL`] is, so no code point
+read from a text is ever taken for one.  The caller has to stop, since asking again gives the same answer.
 
-[`CUTF8`] checks a character of three or four bytes fully.  It is an error if the text ends inside it, if a byte
-after the first isn't a continuation byte, if it is written longer than it need be, if it is a surrogate, or if
-it is above U+10FFFF.  A character of two bytes is not checked: see Not done.
+[`CUTF8`] checks each character.  It is an error if its first byte can't start one, if the text ends inside it, if a
+byte after the first isn't a continuation byte, if it is written longer than it need be, if it is a surrogate, or if
+it is above U+10FFFF.  So a character can't be hidden from a check of the text by writing it another way.
 
-[`CUTF16`] returns an error for a high surrogate with no low one after it.  A low surrogate alone is returned as
-it is, and the writer then refuses it.  [`CLatin1`] has no bad input: every byte is a character.
+[`CUTF16`] returns an error for half of a surrogate pair without the other.  It reads either byte order: the text's
+mark sets which, or [`CUTF16::SetBigEndian`].  [`CLatin1`] has no bad input: every byte is a character.
 
 ### Byte order marks
 
@@ -368,8 +369,8 @@ UTF-16 in either byte order, and plain UTF-8 for everything else.  It never answ
 ### Writer
 
 A [`CUnicodeWriter`] converts.  It is given a reader, the encoding to write ([`UE_UTF8`], [`UE_UTF8BOM`],
-[`UE_UTF16LE`] or [`UE_Latin1`]) and the array to append to: a [`CArrayUint8`] for UTF-8 and Latin-1, a
-[`CArrayUint16`] for UTF-16.  The caller then does these in order:
+[`UE_UTF16LE`], [`UE_UTF16BE`] or [`UE_Latin1`]) and the array to append to: a [`CArrayUint8`] for UTF-8 and Latin-1,
+a [`CArrayUint16`] for UTF-16.  The caller then does these in order:
 
 1. [`CUnicodeWriter::ReadBOM`], to step over the input's mark if it may have one.
 2. [`CUnicodeWriter::WriteBOM`], if the output is to start with one.  It writes nothing for [`UE_UTF8`] and returns
@@ -613,32 +614,6 @@ endian order; and a string or an array of strings with a mallocator of its own.
 
 These are faults.  Each was seen in a test program, in a debug build on the host, unless it says otherwise.
 
-In the encodings:
-
-- **The writer spoils a code point that has a zero byte in it.**  It reads a joined character's code points out of
-  the reader's buffer as C strings, and takes a zero byte inside a code point for the end of it.  It reads every
-  UTF-8 character of three or four bytes that way when writing UTF-8, and every surrogate pair when reading
-  UTF-16.  U+4E00 from UTF-8 to UTF-8 came out as the bytes `00 E2 80 8D 4E`, and U+1F600, the first emoji face,
-  from UTF-16 to UTF-8 as `00 E2 80 8D C7 B6`.  One code point in 256 has a zero for its low byte.  The Windows
-  clipboard's paste is such a conversion.
-- **The writer stops at a long joined character.**  Its buffer is 19 bytes, and [`CUTF8::GetCodePointMulti`] compares
-  that with the character's length in the text, not with the bytes it puts in the buffer.  An emoji of a family of
-  three is 18 bytes of UTF-8 and is written; one of a family of four is 25, and [`CUnicodeWriter::WriteCharacters`]
-  returned 0 with nothing of it or after it written.
-- **A UTF-8 character of two bytes isn't checked.**  Its second byte needn't be a continuation byte (`C3 28` read
-  as U+00E8, swallowing the bracket), and a form longer than need be is taken: `C0 80` read as U+0000 and `C1 81`
-  as `A`.  Text checked for a character before it is decoded can hide the character that way.
-- **UTF-16 is written wrongly above U+1FFFF.**  [`CUnicode::GetUTF16ElementUint32`] makes the pair from the code
-  point's low 16 bits.  U+20000 was written as `D800 DC00` (it is `D840 DC00`) and U+10FFFF as `D83F DFFF`.
-- **Big endian UTF-16 isn't read or written.**  [`CUTF16::GetByteOrderMark`] knows the big endian mark and notes
-  it, and nothing swaps the bytes after: `a` came out as U+6100.  Writing [`UE_UTF16BE`] writes the mark and then
-  fails.
-- **Two real code points are taken for the error values.**  U+FFFD in a text makes writing UTF-16 fail, so text
-  with one in it can't be copied to the Windows clipboard.  U+FFFF read from UTF-8 is the error value itself.
-- [`CUTF8`]'s [`CUnicodeReader::GetCodePointUint32`] returns 0xFFFD, not the error value, for a continuation
-  byte on its own and for a first byte of F8 or more, and doesn't step.  A caller that tests only for the error
-  value never gets past it.
-
 In the strings:
 
 - **[`CChars::CopyIntoBuffer`] is wrong when the text doesn't fit.**  It copies two characters fewer than the
@@ -671,9 +646,6 @@ In the strings:
 
 Read from the code, not tested:
 
-- [`CUTF8::GetByteOrderMark`] reads four bytes wherever it is, and [`GetUnicodeEncoding`] four from a text of
-  three, so each can read past a short text's end.  [`CUTF16::GetByteOrderMark`] reads a unit from an empty
-  text.
 - [`CListCharsMinimal::IndexOf`] returns -1 for not found, which is [`ARRAY_ELEMENT_NOT_FOUND`] only because
   both are every bit set.
 

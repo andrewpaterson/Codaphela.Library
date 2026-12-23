@@ -32,8 +32,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define UNICODE_CARRIAGE_RETURN	((uint16)'\r')
 #define UNICODE_SPACE	((uint16)' ')
 
-#define UNICODE_NON_CHARACTER 0xFFFF
-#define UNICODE_REPLACEMENT_CHARACTER 0xFFFD
+//What is returned in place of a code point or a length: halves of a surrogate pair, which no text's code points are.
+#define UNICODE_ERROR		0xDFFF
+#define UNICODE_TOO_SMALL	0xDFFE
 
 
 

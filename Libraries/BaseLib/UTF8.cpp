@@ -59,19 +59,12 @@ void CUTF8::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 bool CUTF8::GetByteOrderMark(void)
 {
-	uint32  uiBOM;
-
-	uiBOM = *(uint32*)(&mszText[muiPos]);
-	uiBOM &= 0xFFFFFF;
-	if (uiBOM == UTF8_BOM)
+	if ((muiTextLength - muiPos >= 3) && (GetUnicodeEncoding(&mszText[muiPos], 3) == UE_UTF8BOM))
 	{
 		muiPos += 3;
 		return true;
 	}
-	else
-	{
-		return false;
-	}
+	return false;
 }
 
 
@@ -86,15 +79,20 @@ void* CUTF8::GetCurrentData(void) const
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// The code point at the position, and how many bytes it is.  0 and no bytes at
+// the end of the text; muiError and no bytes if it isn't valid there.
+//
 //////////////////////////////////////////////////////////////////////////
-uint16 CUTF8::GetCodePointUint16(void)
+uint32 CUTF8::ReadCodePoint(size* puiLength) const
 {
 	uint8	c;
-	uint8	c2;
-	uint16	c16;
+	size	uiLength;
+	size	i;
+	uint32	c32;
+	uint32	uiSmallest;
 
+	*puiLength = 0;
 	if (muiPos >= muiTextLength)
 	{
 		return 0;
@@ -103,34 +101,73 @@ uint16 CUTF8::GetCodePointUint16(void)
 	c = mszText[muiPos];
 	if (c <= 0x7F)
 	{
-		muiPos += 1;
+		*puiLength = 1;
 		return c;
 	}
 
 	if ((c & 0xE0) == 0xC0)
 	{
-		if (muiPos + 1 >= muiTextLength)
+		uiLength = 2;
+		c32 = c & 0x1F;
+		uiSmallest = 0x80;
+	}
+	else if ((c & 0xF0) == 0xE0)
+	{
+		uiLength = 3;
+		c32 = c & 0x0F;
+		uiSmallest = 0x800;
+	}
+	else if ((c & 0xF8) == 0xF0)
+	{
+		uiLength = 4;
+		c32 = c & 0x07;
+		uiSmallest = 0x10000;
+	}
+	else
+	{
+		return muiError;
+	}
+
+	if (muiTextLength - muiPos < uiLength)
+	{
+		return muiError;
+	}
+	for (i = 1; i < uiLength; i++)
+	{
+		c = mszText[muiPos + i];
+		if ((c & 0xC0) != 0x80)
 		{
-			return (uint16)muiError;
+			return muiError;
 		}
-
-		c2 = mszText[muiPos + 1];
-		c16 = ((c & 0x1F) << 6) | (c2 & 0x3F);
-		muiPos += 2;
-		return c16;
+		c32 = (c32 << 6) | (c & 0x3F);
 	}
 
-	if ((c & 0xF0) == 0xE0)
+	//Not written longer than it need be, and a code point (a surrogate isn't one).
+	if ((c32 < uiSmallest) || (c32 > 0x10FFFF) || ((c32 >= 0xD800) && (c32 <= 0xDFFF)))
+	{
+		return muiError;
+	}
+	*puiLength = uiLength;
+	return c32;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+uint16 CUTF8::GetCodePointUint16(void)
+{
+	uint32	c32;
+	size	uiLength;
+
+	c32 = ReadCodePoint(&uiLength);
+	if (uiLength > 2)
 	{
 		return muiTooSmall;
 	}
-
-	if ((c & 0xF8) == 0xF0)
-	{
-		return muiTooSmall;
-	}
-
-	return muiError;
+	muiPos += uiLength;
+	return (uint16)c32;
 }
 
 
@@ -140,87 +177,12 @@ uint16 CUTF8::GetCodePointUint16(void)
 //////////////////////////////////////////////////////////////////////////
 uint32 CUTF8::GetCodePointUint32(void)
 {
-	uint8	c;
-	uint8	c2;
-	uint8	c3;
-	uint8	c4;
 	uint32	c32;
+	size	uiLength;
 
-	if (muiPos >= muiTextLength)
-	{
-		return 0;
-	}
-
-	c = mszText[muiPos];
-	if (c <= 0x7F)
-	{
-		muiPos += 1;
-		return c;
-	}
-
-	if ((c & 0xE0) == 0xC0)
-	{
-		if (muiPos + 1 >= muiTextLength)
-		{
-			return muiError;
-		}
-
-		c2 = mszText[muiPos + 1];
-		c32 = ((uint32)(c & 0x1F) << 6) | (c2 & 0x3F);
-		muiPos += 2;
-		return c32;
-	}
-
-	if ((c & 0xF0) == 0xE0)
-	{
-		if (muiPos + 2 >= muiTextLength)
-		{
-			return muiError;
-		}
-
-		c2 = mszText[muiPos + 1];
-		c3 = mszText[muiPos + 2];
-
-		if (((c2 & 0xC0) != 0x80) || ((c3 & 0xC0) != 0x80))
-		{
-			return muiError;
-		}
-
-		c32 = ((uint32)(c & 0x0F) << 12) | ((uint32)(c2 & 0x3F) << 6) | (c3 & 0x3F);
-		if (c32 < 0x0800 || (c32 >= 0xD800 && c32 <= 0xDFFF))
-		{
-			return muiError;
-		}
-		muiPos += 3;
-		return c32;
-	}
-
-	if ((c & 0xF8) == 0xF0)
-	{
-		if (muiPos + 3 >= muiTextLength)
-		{
-			return muiError;
-		}
-
-		c2 = mszText[muiPos + 1];
-		c3 = mszText[muiPos + 2];
-		c4 = mszText[muiPos + 3];
-
-		if (((c2 & 0xC0) != 0x80) || ((c3 & 0xC0) != 0x80) || ((c4 & 0xC0) != 0x80))
-		{
-			return muiError;
-		}
-
-		c32 = ((uint32)(c & 0x07) << 18) | ((uint32)(c2 & 0x3F) << 12) | ((uint32)(c3 & 0x3F) << 6) | (c4 & 0x3F);
-		if (c32 < 0x10000 || c32 > 0x10FFFF)
-		{
-			return muiError;
-		}
-		muiPos += 4;
-		return c32;
-	}
-
-	return muiTooSmall;
+	c32 = ReadCodePoint(&uiLength);
+	muiPos += uiLength;
+	return c32;
 }
 
 
@@ -233,7 +195,6 @@ size CUTF8::GetCodePointMulti(uint8* puiBuffer, size uiBufferLength)
 	size	uiLength;
 	bool	bLastZWJ;
 	size	uiStartPos;
-	size	uiTotalElementLength;
 	size	uiUsedBuffer;
 	size	uiBufferPos;
 	size	uiCodePointLength;
@@ -247,14 +208,14 @@ size CUTF8::GetCodePointMulti(uint8* puiBuffer, size uiBufferLength)
 
 	bLastZWJ = true;
 	uiStartPos = muiPos;
-	uiTotalElementLength = 0;
 	uiUsedBuffer = 0;
 	uiBufferPos = 0;
 	for (;;)
 	{
 		uiLength = GetUTF8ElementLength();
-		if (uiLength == muiError)
+		if ((uiLength == muiError) && bLastZWJ)
 		{
+			//What isn't valid after a whole character only ends it, as in PeekUTFBytes.
 			muiPos = uiStartPos;
 			return muiError;
 		}
@@ -268,7 +229,6 @@ size CUTF8::GetCodePointMulti(uint8* puiBuffer, size uiBufferLength)
 			}
 
 			muiPos += 3;
-			uiTotalElementLength += 3;
 			bLastZWJ = true;
 			uiBufferPos = AppendCodePoint((uint16)0, 1, puiBuffer, uiBufferPos, uiBufferLength);
 			uiUsedBuffer += 1;
@@ -291,18 +251,13 @@ size CUTF8::GetCodePointMulti(uint8* puiBuffer, size uiBufferLength)
 					uiBufferPos = AppendCodePoint(c32, uiCodePointLength, puiBuffer, uiBufferPos, uiBufferLength);
 					uiUsedBuffer += uiCodePointLength;
 				}
-
-				uiTotalElementLength += uiLength;
 			}
 			else
 			{
-				if (uiTotalElementLength > 0)
+				if (uiBufferLength < uiUsedBuffer)
 				{
-					if (uiBufferLength < uiTotalElementLength)
-					{
-						muiPos = uiStartPos;
-						return muiError;
-					}
+					muiPos = uiStartPos;
+					return muiError;
 				}
 				AppendCodePoint((uint16)0, 1, puiBuffer, uiBufferPos, uiBufferLength);  //Append a final trailing 0 if possible but don't include it in the buffer size.
 				return uiUsedBuffer;
@@ -372,85 +327,15 @@ size CUTF8::PeekUTFBytes(void)
 //////////////////////////////////////////////////////////////////////////
 size CUTF8::GetUTF8ElementLength(void) const
 {
-	uint8	c;
-	uint8	c2;
-	uint8	c3;
-	uint8	c4;
 	uint32	c32;
+	size	uiLength;
 
-	if (muiPos >= muiTextLength)
+	c32 = ReadCodePoint(&uiLength);
+	if ((c32 == muiError) || (c32 == UNICODE_ZWJ))
 	{
-		return 0;
+		return (size)c32;
 	}
-
-	c = mszText[muiPos];
-	if (c <= 0x7F)
-	{
-		return 1;
-	}
-
-	if ((c & 0xE0) == 0xC0)
-	{
-		if (muiPos + 1 >= muiTextLength)
-		{
-			return muiError;
-		}
-		return 2;
-	}
-
-	if ((c & 0xF0) == 0xE0)
-	{
-		if (muiPos + 2 >= muiTextLength)
-		{
-			return muiError;
-		}
-
-		c2 = mszText[muiPos + 1];
-		c3 = mszText[muiPos + 2];
-
-		if (((c2 & 0xC0) != 0x80) || ((c3 & 0xC0) != 0x80))
-		{
-			return muiError;
-		}
-
-		c32 = ((uint32)(c & 0x0F) << 12) | ((uint32)(c2 & 0x3F) << 6) | (c3 & 0x3F);
-		if (c32 < 0x0800 || (c32 >= 0xD800 && c32 <= 0xDFFF))
-		{
-			return muiError;
-		}
-		if (c32 == UNICODE_ZWJ)
-		{
-			return c32;
-		}
-
-		return 3;
-	}
-
-	if ((c & 0xF8) == 0xF0)
-	{
-		if (muiPos + 3 >= muiTextLength)
-		{
-			return muiError;
-		}
-
-		c2 = mszText[muiPos + 1];
-		c3 = mszText[muiPos + 2];
-		c4 = mszText[muiPos + 3];
-
-		if (((c2 & 0xC0) != 0x80) || ((c3 & 0xC0) != 0x80) || ((c4 & 0xC0) != 0x80))
-		{
-			return muiError;
-		}
-
-		c32 = ((uint32)(c & 0x07) << 18) | ((uint32)(c2 & 0x3F) << 12) | ((uint32)(c3 & 0x3F) << 6) | (c4 & 0x3F);
-		if (c32 < 0x10000 || c32 > 0x10FFFF)
-		{
-			return muiError;
-		}
-		return 4;
-	}
-
-	return muiError;
+	return uiLength;
 }
 
 

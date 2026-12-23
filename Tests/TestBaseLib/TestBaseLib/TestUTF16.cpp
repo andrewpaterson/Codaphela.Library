@@ -425,6 +425,88 @@ void TestUTF16Example6(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Text with the high byte first is read as that, once its byte order mark or
+// SetBigEndian has said so.  A mark is looked for in the text only.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUTF16BigEndian(void)
+{
+	CUTF16	cUTF16;
+	uint8	auiText[] = { 0xFE, 0xFF, 0x00, 'a', 0x20, 0xAC, 0xD8, 0x3D, 0xDE, 0x00, 0xFF, 0xFD };
+	uint16	aui[6];
+
+	memcpy(aui, auiText, 12);
+	AssertInt(UE_UTF16BE, GetUnicodeEncoding(aui, 12));
+	cUTF16.Init(aui, 6);
+	AssertTrue(cUTF16.GetByteOrderMark());
+	AssertIntHex('a', cUTF16.GetCodePointUint16());
+	AssertIntHex(0x20AC, cUTF16.GetCodePointUint32());
+	AssertSize(4, cUTF16.PeekUTFBytes());
+	AssertTrue(cUTF16.IsTooSmall(cUTF16.GetCodePointUint16()));
+	AssertIntHex(0x1F600, cUTF16.GetCodePointUint32());
+	AssertIntHex((uint32)0xFFFD, cUTF16.GetCodePointUint32());
+	AssertIntHex(0, cUTF16.GetCodePointUint32());
+	cUTF16.Kill();
+
+	cUTF16.Init(&aui[1], 1);
+	cUTF16.SetBigEndian();
+	AssertFalse(cUTF16.GetByteOrderMark());
+	AssertIntHex('a', cUTF16.GetCodePointUint16());
+	cUTF16.Kill();
+
+	cUTF16.Init(aui, 0);
+	AssertFalse(cUTF16.GetByteOrderMark());
+	cUTF16.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Either half of a surrogate pair on its own isn't a code point.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUTF16Half(void)
+{
+	CUTF16	cUTF16;
+	uint16	auiHalves[] = { 0xDC00, 0xD800, 'a' };
+	size	i;
+
+	for (i = 0; i < 2; i++)
+	{
+		cUTF16.Init(&auiHalves[i], 3 - i);
+		AssertTrue(cUTF16.IsError(cUTF16.GetCodePointUint16()));
+		AssertTrue(cUTF16.IsError(cUTF16.GetCodePointUint32()));
+		AssertTrue(cUTF16.IsError((uint32)cUTF16.PeekUTFBytes()));
+		AssertSize(0, cUTF16.GetPosition());
+		cUTF16.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Three code points joined are eight bytes of buffer, and refused one shorter.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUTF16Buffer(void)
+{
+	CUTF16	cUTF16;
+	uint16	auiText[] = { 0x2601, 0x200D, 0x2602, 0x200D, 0x2603 };
+	uint8	auiExpected[] = { 0x01, 0x26, 0, 0x02, 0x26, 0, 0x03, 0x26 };
+	uint8	auiBuffer[8];
+
+	cUTF16.Init(auiText, 5);
+	AssertTrue(cUTF16.IsError((uint32)cUTF16.GetCodePointMulti(auiBuffer, 7)));
+	AssertSize(0, cUTF16.GetPosition());
+	AssertSize(8, cUTF16.GetCodePointMulti(auiBuffer, 8));
+	AssertMemory(auiExpected, auiBuffer, 8);
+	AssertSize(5, cUTF16.GetPosition());
+	cUTF16.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUTF16(void)
@@ -437,6 +519,9 @@ void TestUTF16(void)
 	TestUTF16Example4();
 	TestUTF16Example5();
 	TestUTF16Example6();
+	TestUTF16BigEndian();
+	TestUTF16Half();
+	TestUTF16Buffer();
 
 	TestStatistics();
 }

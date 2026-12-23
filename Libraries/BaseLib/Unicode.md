@@ -5,28 +5,28 @@ of [`CUTF8`], [`CUTF16`] and [`CLatin1`]; a [`CUnicodeWriter`] calls its convers
 It keeps no text: the functions turn one code point into its UTF-8 bytes or its UTF-16 units, say how long those
 are, and put a code point's value into a buffer.
 
-A function that can fail returns one of two values in place of its answer: 0xFFFF ([`UNICODE_NON_CHARACTER`], kept
-in muiError) for something that isn't a code point, and 0xFFFD ([`UNICODE_REPLACEMENT_CHARACTER`], kept in
-muiTooSmall) for an answer that doesn't fit the type returned.  This is a trap: both are code points too, so
-U+FFFF and U+FFFD themselves are taken for the failures by the code that tests for them.
+A function that can fail returns one of two values in place of its answer: 0xDFFF ([`UNICODE_ERROR`], kept in
+muiError) for something that isn't a code point, and 0xDFFE ([`UNICODE_TOO_SMALL`], kept in muiTooSmall) for an answer
+that doesn't fit the type returned.  Both are halves of a surrogate pair, which is never a code point, so neither can
+be taken for one, and U+FFFD and U+FFFF are code points like any other.  Lengths fail with the same two values: a
+joined character would have to be over 57,000 bytes long to be taken for a failure.
 
 The conversions pack their bytes into a number so that its first byte in memory is the first to write.  That is
 right on a machine that keeps a number's low byte first, which every target is.
 
 [`Unicode.h`] also has the encodings' names ([`EUnicodeEncoding`]), the byte order marks ([`UTF8_BOM`],
-[`UTF16_LITTLE_ENDIAN_BOM`], [`UTF16_BIG_ENDIAN_BOM`]) and the free function [`GetUnicodeEncoding`], which says
-what encoding some bytes are in from the byte order mark they start with: UTF-8 with a mark, UTF-16 of either
-order, and plain UTF-8 for anything else.  It reads four bytes at once when given three or more, so with exactly
-three it reads one byte past them.
+[`UTF16_LITTLE_ENDIAN_BOM`], [`UTF16_BIG_ENDIAN_BOM`]) and the free function [`GetUnicodeEncoding`], which says what
+encoding some bytes are in from the byte order mark they start with: UTF-8 with a mark, UTF-16 of either order, and
+plain UTF-8 for anything else.  It reads no more than the first three of them, and no more than it is given.
 
 ### [`CUnicode::muiError`]
 
-The value returned for something that isn't a code point, or for text that isn't valid: 0xFFFF.  Init sets it and
+The value returned for something that isn't a code point, or for text that isn't valid: 0xDFFF.  Init sets it and
 nothing changes it.
 
 ### [`CUnicode::muiTooSmall`]
 
-The value returned when the answer doesn't fit the type asked for: 0xFFFD.  Init sets it and nothing changes it.
+The value returned when the answer doesn't fit the type asked for: 0xDFFE.  Init sets it and nothing changes it.
 
 ### [`CUnicode::muiZWJ`]
 
@@ -55,7 +55,7 @@ The readers build a joined character's bytes with it.
 
 - `uiCodePointLength`: how many bytes to copy: 1 to 4, or 1 to 2 for the form that takes a uint16.
 - `uiBufferLength`: how many bytes puiBuffer has.
-- Returns: the index after the bytes copied; the error value, 0xFFFF, and nothing copied, if they don't fit or the
+- Returns: the index after the bytes copied; the error value and nothing copied, if they don't fit or the
   length isn't one of those.
 
 ### [`CUnicode::GetUTF16Length`]
@@ -75,8 +75,7 @@ Returns the one UTF-16 unit of a code point up to U+FFFF, which is the code poin
 Returns a code point's UTF-16 units in one number: the code point itself up to U+FFFF, and above that the pair of
 surrogates, the high one in the low 16 bits so that it is first in memory.
 
-This is a bug: for a code point above U+FFFF it keeps the code point's low 16 bits where it should take 0x10000
-off, so every code point above U+1FFFF gets the pair of another: U+20000 is given U+10000's.
+U+20000 is D840 DC00, so 0xDC00D840.
 
 - Returns: the units; the error value for one that isn't a code point.
 
@@ -101,7 +100,7 @@ Returns a code point's UTF-8 bytes in one number, the first byte lowest: U+20AC,
 
 ### [`CUnicode::GetError`]
 
-Returns the error value, 0xFFFF.  Nothing calls it: the readers' IsError is what code tests with.
+Returns the error value.  Nothing calls it: the readers' IsError is what code tests with.
 
 ### [`CUnicode::GetZWJCodePoint`]
 

@@ -332,6 +332,76 @@ void TestUnicodeWriterUTFToLatin1(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Text of every kind of code point, those with a zero byte among them, joined and
+// not, is the same after being written as UTF-16 of either order and back.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUnicodeWriterAnyCodePoint(void)
+{
+	CArrayUint8			auiUTF8;
+	CArrayUint16		auiUTF16;
+	CUnicodeWriter		cWriter;
+	CUTF8				cUTF8;
+	CUTF16				cUTF16;
+	//U+4E00, U+0100, U+20000, U+10FFFF, U+FFFD, U+FFFF, a family of four, and U+1F600 joined to U+2600.
+	const char*			szText = "a\xE4\xB8\x80\xC4\x80\xF0\xA0\x80\x80\xF4\x8F\xBF\xBF\xEF\xBF\xBD\xEF\xBF\xBF"
+								 "\xF0\x9F\x91\xA8\xE2\x80\x8D\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x91\xA7\xE2\x80\x8D\xF0\x9F\x91\xA6"
+								 "\xF0\x9F\x98\x80\xE2\x80\x8D\xE2\x98\x80z";
+	EUnicodeEncoding	aeEncoding[] = { UE_UTF16LE, UE_UTF16BE };
+	int					i;
+
+	auiUTF8.Init();
+	cUTF8.Init(szText);
+	cWriter.Init(&cUTF8, UE_UTF8, &auiUTF8);
+	AssertInt(-1, cWriter.WriteCharacters());
+	AssertBytes(szText, &auiUTF8);
+	cWriter.Kill();
+	cUTF8.Kill();
+	auiUTF8.Kill();
+
+	for (i = 0; i < 2; i++)
+	{
+		auiUTF16.Init();
+		cUTF8.Init(szText);
+		cWriter.Init(&cUTF8, aeEncoding[i], &auiUTF16);
+		AssertTrue(cWriter.WriteBOM());
+		AssertInt(-1, cWriter.WriteCharacters());
+		cWriter.Kill();
+		cUTF8.Kill();
+
+		//U+20000's pair, after the mark, a, U+4E00 and U+0100.
+		AssertSize(26, auiUTF16.NumElements());
+		AssertIntHex((i == 0) ? 0xD840 : 0x40D8, auiUTF16.GetData()[4]);
+		AssertIntHex((i == 0) ? 0xDC00 : 0x00DC, auiUTF16.GetData()[5]);
+
+		auiUTF8.Init();
+		cUTF16.Init(auiUTF16.GetData(), auiUTF16.NumElements());
+		cWriter.Init(&cUTF16, UE_UTF8, &auiUTF8);
+		AssertTrue(cWriter.ReadBOM());
+		AssertInt(-1, cWriter.WriteCharacters());
+		AssertBytes(szText, &auiUTF8);
+		cWriter.Kill();
+		cUTF16.Kill();
+		auiUTF8.Kill();
+		auiUTF16.Kill();
+	}
+
+	//Stopped between characters, and carried on with.
+	auiUTF8.Init();
+	cUTF8.Init("a\xE4\xB8\x80z");
+	cWriter.Init(&cUTF8, UE_UTF8, &auiUTF8);
+	AssertInt(1, cWriter.WriteCharacters(2));
+	AssertSize(4, auiUTF8.NumElements());
+	AssertInt(-1, cWriter.WriteCharacters());
+	AssertBytes("a\xE4\xB8\x80z", &auiUTF8);
+	cWriter.Kill();
+	cUTF8.Kill();
+	auiUTF8.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnicodeWriter(void)
@@ -344,6 +414,7 @@ void TestUnicodeWriter(void)
 	TestUnicodeWriterDelete();
 	TestUnicodeWriterLatin1ToUTF();
 	TestUnicodeWriterUTFToLatin1();
+	TestUnicodeWriterAnyCodePoint();
 
 	TestStatistics();
 }

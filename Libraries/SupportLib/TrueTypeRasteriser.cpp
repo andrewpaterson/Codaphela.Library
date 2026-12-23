@@ -186,7 +186,7 @@ SCoverageSubpixel CTrueTypeRasteriser::GetTextWidthSubpixels(char* szUTF8)
 	for (;;)
 	{
 		uiCodePoint = cUTF8.GetCodePointUint32();
-		if (uiCodePoint == 0)
+		if ((uiCodePoint == 0) || cUTF8.IsError(uiCodePoint))  //The reader stays where the text isn't valid.
 		{
 			break;
 		}
@@ -282,7 +282,7 @@ bool CTrueTypeRasteriser::GetTextBounds(char* szUTF8, STrueTypePixelBounds* psBo
 	for (;;)
 	{
 		uiCodePoint = cUTF8.GetCodePointUint32();
-		if (uiCodePoint == 0)
+		if ((uiCodePoint == 0) || cUTF8.IsError(uiCodePoint))  //The reader stays where the text isn't valid.
 		{
 			break;
 		}
@@ -484,7 +484,7 @@ bool CTrueTypeRasteriser::AddText(char* szUTF8, SCoverageSubpixel sX, SCoverageS
 	for (;;)
 	{
 		uiCodePoint = cUTF8.GetCodePointUint32();
-		if (uiCodePoint == 0)
+		if ((uiCodePoint == 0) || cUTF8.IsError(uiCodePoint))  //The reader stays where the text isn't valid.
 		{
 			break;
 		}

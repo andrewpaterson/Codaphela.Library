@@ -224,6 +224,11 @@ Ptr<CText> CSimpleTextReader::Read(ELifetime eLifetime, CUnicodeReader* pcUnicod
 		else
 		{
 			uiCodePointsLength = pcUnicodeReader->GetCodePointMulti(auiBuffer, 0x13);
+			if (pcUnicodeReader->IsError((uint32)uiCodePointsLength))
+			{
+				cTextBuilder.Kill();
+				return NULL;
+			}
 			bResult = cTextBuilder.Push(auiBuffer, uiCodePointsLength);
 			if (!bResult)
 			{

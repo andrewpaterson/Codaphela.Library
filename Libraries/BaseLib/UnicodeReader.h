@@ -41,8 +41,8 @@ public:
 	void	Init(void);
 	void	Kill(void) override;
 
-	virtual uint16	GetCodePointUint16(void) =0;  // Retuns 0xFFFD if larger than uint16
-	virtual uint32	GetCodePointUint32(void) =0;  // Retuns 0xFFFD if larger than uint32
+	virtual uint16	GetCodePointUint16(void) =0;  //See IsTooSmall and IsError.
+	virtual uint32	GetCodePointUint32(void) =0;  //See IsError.
 	virtual size	GetCodePointMulti(uint8* puiBuffer, size uiBufferLength) =0;
 
 	virtual void*	GetCurrentData(void) const =0;

@@ -54,6 +54,7 @@ public:
 	size	GetPosition(void) const override;
 
 protected:
+	uint32	ReadCodePoint(size* puiLength) const;
 	size	GetUTF8ElementLength(void) const;
 };
 

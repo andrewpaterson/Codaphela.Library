@@ -268,15 +268,18 @@ D. Lost or wrong data on disk
 E. Text
 -------
 
-- E1 CUnicodeWriter: spoils characters with a zero byte in them, such as U+4E00 [test].  Fix: go by each code point's
-  length, not by zeros.
-- E2 CUTF8::GetCodePointMulti: refuses a family-of-four emoji and loses the text after it [test].  Fix: compare the
-  bytes it needs with the buffer.  CUTF16's check needs the same.
-- E3 CUTF8: takes any second byte in a two-byte character [test].  Fix: check it, and refuse long forms.
-- E4 CUnicode::GetUTF16ElementUint32: wrong above U+1FFFF [test].  Fix: take 0x10000 off first.
-- E5 U+FFFD and U+FFFF are taken for errors [test].  Fix: return the error apart from the value.
-- E6 Big endian UTF-16 is noted and read as little endian [test].  Fix: swap the bytes.
-- E7 Byte order mark checks read past a short text [read].  Fix: check the length first.
+- E1 Done 2026-12-24.  CUnicodeWriter spoiled characters with a zero byte in them, such as U+4E00.  It writes a joined
+  character code point by code point, straight from the reader.  Test: TestUnicodeWriterAnyCodePoint.
+- E2 Done 2026-12-24.  CUTF8::GetCodePointMulti refused a family-of-four emoji, and CUTF16's could write past its
+  count.  Each compares the bytes it needs with the buffer.  Test: TestUTF8Joined, TestUTF16Buffer.
+- E3 Done 2026-12-24.  CUTF8 took any second byte in a two-byte character.  Every character is checked by one function
+  (ReadCodePoint), long forms and all.  Test: TestUTF8Invalid.
+- E4 Done 2026-12-24.  CUnicode::GetUTF16ElementUint32 was wrong above U+1FFFF.  Test: TestUnicodeWriterAnyCodePoint.
+- E5 Done 2026-12-24.  U+FFFD and U+FFFF were taken for errors.  The two error values are now halves of a surrogate
+  pair, which are never code points.  Test: TestUTF8NotErrors.
+- E6 Done 2026-12-24.  Big endian UTF-16 is read and written.  Test: TestUTF16BigEndian,
+  TestUnicodeWriterAnyCodePoint.
+- E7 Done 2026-12-24.  Byte order mark checks read past a short text.  Test: TestUTF8BOMPastEnd.
 - E8 CChars::CopyIntoBuffer: leaves a byte unset, and overruns with a buffer of 1 [test].  Fix: copy one less than the
   buffer and end it there.
 - E9 HexByteToString and HexShortToString: don't end their text [test].  Fix: write the zero after the padding.
@@ -285,6 +288,12 @@ E. Text
 - E12 Smaller: MakeCPlusPlus doesn't escape, AppendData prints a line feed as \r, PassifyNewlines joins lines at a
   lone \r [test].  Fix: each in its function.
 - E13 NumberOfDigits: 999,999,999,999,999 gives 16, not 15 [test].  Fix: count by dividing by ten.
+- E14 Done 2026-12-24.  Found with E3 (SupportLib).  Text that isn't valid hung the TrueType rasteriser for ever and
+  read past the simple text reader's buffer [test].  Each stops at the error.  Test: TestFontInvalidText,
+  TestTrueTypeRasteriseText.
+- E15 CTextBuilder::Push (SupportLib) splits a joined character at its zero bytes, so one with a code point such as
+  U+2600 in it is split wrongly [read].  Fix: give it the code points, not GetCodePointMulti's bytes.  Goes with stage
+  7.
 
 F. Wrong answers
 ----------------

@@ -289,12 +289,9 @@ size CFontDescription::ReadKey(CUnicodeReader* pcUTFReader, uint8* puiKey, size 
 		uiCodePoint32 = pcUTFReader->GetCodePointUint32();
 		if (!pcUTFReader->IsError(uiCodePoint32))
 		{
-			if ((uiCodePoint32 != 0xFFFD) && (uiCodePoint32 != 0xFFFF))
-			{
-				uiCodePointLength = pcUTFReader->GetUnicodeCodePointLength(uiCodePoint32);
-				memcpy(puiKey, &uiCodePoint32, uiCodePointLength);
-				return uiCodePointLength;
-			}
+			uiCodePointLength = pcUTFReader->GetUnicodeCodePointLength(uiCodePoint32);
+			memcpy(puiKey, &uiCodePoint32, uiCodePointLength);
+			return uiCodePointLength;
 		}
 	}
 	else

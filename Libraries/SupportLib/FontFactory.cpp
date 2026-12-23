@@ -164,10 +164,11 @@ Ptr<CFont> CFontFactory::Generate(CFontImportParameters* pcImportParams, CFontCr
 		else
 		{
 			uiCodePointLength = cUTF8.GetCodePointMulti(auiBuffer, 20);
-			if ((uiCodePointLength != 0) || (uiCodePointLength != cUTF8.GetError()))
+			if (cUTF8.IsError((uint32)uiCodePointLength))
 			{
-				pDescription->PutGlyph(auiBuffer, uiCodePointLength, pCel->GetSubImage(), pcImportParams->msCharSize.x);
+				break;  //Joined from more than the buffer holds.
 			}
+			pDescription->PutGlyph(auiBuffer, uiCodePointLength, pCel->GetSubImage(), pcImportParams->msCharSize.x);
 		}
 
 		ui++;

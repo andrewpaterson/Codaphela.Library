@@ -400,6 +400,27 @@ void TestTextNavigationRanges(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A byte that isn't valid is a character by itself however much text there is
+// after it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextNavigationInvalidByteOfMany(void)
+{
+	CTextNavigation		cNavigation;
+	CChars				sz;
+
+	sz.Init('a', 70000);
+	sz.Text()[1] = (char)0xFF;
+	cNavigation.Init(&sz);
+	AssertSize(1, cNavigation.CharacterLength(0));
+	AssertSize(1, cNavigation.CharacterLength(1));
+	AssertSize(2, cNavigation.NextPosition(1));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextNavigation(void)
@@ -412,6 +433,7 @@ void TestTextNavigation(void)
 	TestTextNavigationAround();
 	TestTextNavigationOccurrences();
 	TestTextNavigationRanges();
+	TestTextNavigationInvalidByteOfMany();
 
 	TestStatistics();
 }

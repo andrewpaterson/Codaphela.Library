@@ -9,8 +9,8 @@
 //////////////////////////////////////////////////////////////////////////
 void CUnicode::Init(void)
 {
-	muiError = UNICODE_NON_CHARACTER;
-	muiTooSmall = UNICODE_REPLACEMENT_CHARACTER;
+	muiError = UNICODE_ERROR;
+	muiTooSmall = UNICODE_TOO_SMALL;
 	muiZWJ = UNICODE_ZWJ;
 }
 
@@ -305,7 +305,7 @@ uint32 CUnicode::GetUTF16ElementUint32(uint32 uiCodePoint)
 	}
 	else
 	{
-		uiCodePoint &= 0xFFFF;
+		uiCodePoint -= 0x10000;
 		uiHighSurrogate = 0xD800 + (uiCodePoint >> 10);
 		uiLowSurrogate = 0xDC00 + (uiCodePoint & 0x3FF);
 
@@ -328,50 +328,21 @@ uint16 CUnicode::GetZWJCodePoint(void) const { return muiZWJ; }
 //////////////////////////////////////////////////////////////////////////
 EUnicodeEncoding GetUnicodeEncoding(void* pvData, size uiDataLength)
 {
-	uint32	uiData32;
-	uint16	uiData16;
+	uint8*	puiData;
 
-	if (uiDataLength <= 1)
+	puiData = (uint8*)pvData;
+	if ((uiDataLength >= 3) && (puiData[0] == 0xEF) && (puiData[1] == 0xBB) && (puiData[2] == 0xBF))
 	{
-		return UE_UTF8;
+		return UE_UTF8BOM;
 	}
-	else if (uiDataLength == 2)
+	if ((uiDataLength >= 2) && (puiData[0] == 0xFF) && (puiData[1] == 0xFE))
 	{
-		uiData16 = *((uint16*)pvData);
-
-		if ((uiData16 & UTF16_BOM_MASK) == UTF16_LITTLE_ENDIAN_BOM)
-		{
-			return UE_UTF16LE;
-		}
-		else if ((uiData16 & UTF16_BOM_MASK) == UTF16_BIG_ENDIAN_BOM)
-		{
-			return UE_UTF16BE;
-		}
-		else
-		{
-			return UE_UTF8;
-		}
+		return UE_UTF16LE;
 	}
-	else
+	if ((uiDataLength >= 2) && (puiData[0] == 0xFE) && (puiData[1] == 0xFF))
 	{
-		uiData32 = *((uint32*)pvData);
-
-		if ((uiData32 & UTF8_BOM_MASK) == UTF8_BOM)
-		{
-			return UE_UTF8BOM;
-		}
-		else if ((uiData32 & UTF16_BOM_MASK) == UTF16_LITTLE_ENDIAN_BOM)
-		{
-			return UE_UTF16LE;
-		}
-		else if ((uiData32 & UTF16_BOM_MASK) == UTF16_BIG_ENDIAN_BOM)
-		{
-			return UE_UTF16BE;
-		}
-		else
-		{
-			return UE_UTF8;
-		}
+		return UE_UTF16BE;
 	}
+	return UE_UTF8;
 }
 

@@ -458,6 +458,11 @@ void TestTrueTypeRasteriseText(void)
 		cRasteriser.Init(&cFont, 10.0f);
 		AssertFloat(30.0f, cRasteriser.GetTextWidth("Hello"), 3);
 
+		//Text is drawn as far as it is valid.
+		AssertFloat(30.0f, cRasteriser.GetTextWidth("Hello\xFF" "Hello"), 3);
+		pcImage = cRasteriser.RasteriseText(LT_Persistent, "\xC3" "A", &iOriginX, &iOriginY);
+		AssertTrue(pcImage.IsNull());
+
 		pcImage = cRasteriser.RasteriseText(LT_Persistent, "Hi", &iOriginX, &iOriginY);
 		AssertTrue(pcImage.IsNotNull());
 		AssertInt(0, iOriginX);

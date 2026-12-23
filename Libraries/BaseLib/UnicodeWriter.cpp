@@ -61,339 +61,122 @@ bool CUnicodeWriter::WriteBOM(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// -1 when the whole text is written, 1 when uiMaxToWrite units have been and
+// there may be more, 0 if the text isn't valid.
 //
 //////////////////////////////////////////////////////////////////////////
 int CUnicodeWriter::WriteCharacters(size uiMaxToWrite)
 {
-	size uiNumWritten;
+	size	uiNumWritten;
+	size	uiNumUnits;
+	size	uiCharacterLength;
+
+	uiNumWritten = 0;
+	for (;;)
+	{
+		if (uiNumWritten >= uiMaxToWrite)
+		{
+			return 1;
+		}
+
+		uiCharacterLength = mpcReader->PeekUTFBytes();
+		if (uiCharacterLength == 0)
+		{
+			return -1;
+		}
+		//Invalid text: the reader hasn't moved past it.
+		if (mpcReader->IsError((uint32)uiCharacterLength))
+		{
+			return 0;
+		}
+
+		uiNumUnits = WriteCharacter(uiCharacterLength);
+		if (uiNumUnits == 0)
+		{
+			return 0;
+		}
+		uiNumWritten += uiNumUnits;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The reader's next character, uiCharacterLength bytes of its text: a code point,
+// or several and the joiners between them.  Returns how many bytes or UTF-16
+// units were written, 0 for an encoding that isn't written.
+//
+//////////////////////////////////////////////////////////////////////////
+size CUnicodeWriter::WriteCharacter(size uiCharacterLength)
+{
+	uint8*	puiEnd;
+	uint32	uiCodePoint;
+	size	uiNumWritten;
+	size	uiNumUnits;
+
+	uiNumWritten = 0;
+	puiEnd = (uint8*)mpcReader->GetCurrentData() + uiCharacterLength;
+	do
+	{
+		uiCodePoint = mpcReader->GetCodePointUint32();
+		if ((meOutputEncoding == UE_Latin1) && ((uint8*)mpcReader->GetCurrentData() < puiEnd))
+		{
+			//Latin-1 has no joined characters.
+			uiCodePoint = '?';
+			while ((uint8*)mpcReader->GetCurrentData() < puiEnd)
+			{
+				mpcReader->GetCodePointUint32();
+			}
+		}
+
+		uiNumUnits = WriteCodePoint(uiCodePoint);
+		if (uiNumUnits == 0)
+		{
+			return 0;
+		}
+		uiNumWritten += uiNumUnits;
+	} while ((uint8*)mpcReader->GetCurrentData() < puiEnd);
+	return uiNumWritten;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CUnicodeWriter::WriteCodePoint(uint32 uiCodePoint)
+{
+	uint32	uiElement;
+	uint16*	puiElement;
+	size	uiLength;
 
 	switch (meOutputEncoding)
 	{
 	case UE_UTF8:
 	case UE_UTF8BOM:
-		uiNumWritten = WriteUTF8(mpcReader, ((CArrayUint8*)mpauiDest), uiMaxToWrite);
-		break;
+		uiElement = mpcReader->GetUTF8ElementUint32(uiCodePoint);
+		uiLength = mpcReader->GetUTF8Length(uiCodePoint);
+		((CArrayUint8*)mpauiDest)->InsertBlockAfterEnd((uint8*)&uiElement, uiLength);
+		return uiLength;
+
 	case UE_UTF16LE:
-		uiNumWritten = WriteUTF16LE(mpcReader, ((CArrayUint16*)mpauiDest), uiMaxToWrite);
-		break;
 	case UE_UTF16BE:
-		uiNumWritten = WriteUTF16BE(mpcReader, ((CArrayUint16*)mpauiDest), uiMaxToWrite);
-		break;
+		uiElement = mpcReader->GetUTF16ElementUint32(uiCodePoint);
+		uiLength = mpcReader->GetUTF16Length(uiCodePoint);
+		if (meOutputEncoding == UE_UTF16BE)
+		{
+			uiElement = ((uiElement & 0x00FF00FF) << 8) | ((uiElement >> 8) & 0x00FF00FF);
+		}
+		puiElement = (uint16*)&uiElement;
+		((CArrayUint16*)mpauiDest)->InsertBlockAfterEnd(puiElement, uiLength);
+		return uiLength;
+
 	case UE_Latin1:
-		uiNumWritten = WriteLatin1(mpcReader, ((CArrayUint8*)mpauiDest), uiMaxToWrite);
-		break;
+		((CArrayUint8*)mpauiDest)->Push((uiCodePoint <= 0xFF) ? (uint8)uiCodePoint : (uint8)'?');
+		return 1;
+
 	default:
 		return 0;
 	}
-
-	if (uiNumWritten == ARRAY_ELEMENT_NOT_FOUND)
-	{
-		return 0;
-	}
-	if (uiNumWritten >= uiMaxToWrite)
-	{
-		return 1;
-	}
-	return -1;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-size CUnicodeWriter::WriteUTF16LE(CUnicodeReader* pcUnicodeReader, CArrayUint16* puiUTF16Dest, size uiMaxToWrite)
-{
-	uint32	cCodePoint32;
-	uint16	cUTF16Element16;
-	uint32	cUTF16Element32;
-	size	uiUTFLength;
-	size	uiUTF16Length;
-	uint8	auiBuffer[0x13];
-	uint8*	puiCodePoint;
-	size	uiCodePointsLength;
-	size	uiCodePointLength;
-	size	uiNumWritten;
-
-	uiNumWritten = 0;
-	uiUTFLength = pcUnicodeReader->PeekUTFBytes();
-	while ((uiUTFLength != 0) && (uiNumWritten < uiMaxToWrite))
-	{
-		//Invalid text: the reader hasn't moved past it.
-		if (pcUnicodeReader->IsError((uint32)uiUTFLength))
-		{
-			return ARRAY_ELEMENT_NOT_FOUND;
-		}
-
-		if (uiUTFLength <= 4)
-		{
-			cCodePoint32 = pcUnicodeReader->GetCodePointUint32();
-			uiUTF16Length = pcUnicodeReader->GetUTF16Length(cCodePoint32);
-			if (uiUTF16Length == 1)
-			{
-				cUTF16Element16 = pcUnicodeReader->GetUTF16ElementUint16(cCodePoint32);
-				if (pcUnicodeReader->IsTooSmallOrError(cUTF16Element16))
-				{
-					return ARRAY_ELEMENT_NOT_FOUND;
-				}
-
-				if (uiUTF16Length == 1)
-				{
-					uiNumWritten++;
-					puiUTF16Dest->Push(cUTF16Element16);
-				}
-				else
-				{
-					uiNumWritten += uiUTF16Length;
-					puiUTF16Dest->InsertBlockAfterEnd(&cUTF16Element16, uiUTF16Length);
-				}
-			}
-			else if (uiUTF16Length == 2)
-			{
-				cUTF16Element32 = pcUnicodeReader->GetUTF16ElementUint32(cCodePoint32);
-				if (pcUnicodeReader->IsTooSmallOrError(cUTF16Element32))
-				{
-					return ARRAY_ELEMENT_NOT_FOUND;
-				}
-
-				if (uiUTF16Length == 1)
-				{
-					uiNumWritten++;
-					puiUTF16Dest->Push((uint16)cUTF16Element32);
-				}
-				else
-				{
-					uiNumWritten += uiUTF16Length;
-					puiUTF16Dest->InsertBlockAfterEnd((uint16*)&cUTF16Element32, uiUTF16Length);
-				}
-			}
-			else if ((uiUTF16Length == 0) || mpcReader->IsError((uint32)uiUTF16Length))
-			{
-				return ARRAY_ELEMENT_NOT_FOUND;
-			}
-		}
-		else
-		{
-			uiCodePointsLength = pcUnicodeReader->GetCodePointMulti(auiBuffer, 0x13);
-			if ((uiCodePointsLength == 0) || pcUnicodeReader->IsError((uint32)uiCodePointsLength))
-			{
-				return ARRAY_ELEMENT_NOT_FOUND;
-			}
-
-			puiCodePoint = auiBuffer;
-			for (;;)
-			{
-				uiCodePointLength = StrLen((char*)puiCodePoint);
-				cCodePoint32 = pcUnicodeReader->MakeCodePointUint32FromBuffer(puiCodePoint, uiCodePointLength);
-				uiUTF16Length = pcUnicodeReader->GetUTF16Length(cCodePoint32);
-				cUTF16Element32 = pcUnicodeReader->GetUTF16ElementUint32(cCodePoint32);
-
-				if (uiUTF16Length == 1)
-				{
-					uiNumWritten++;
-					puiUTF16Dest->Push((uint16)cUTF16Element32);
-				}
-				else
-				{
-					uiNumWritten += uiUTF16Length;
-					puiUTF16Dest->InsertBlockAfterEnd((uint16*)&cUTF16Element32, uiUTF16Length);
-				}
-
-				puiCodePoint = (uint8*)NextString((char*)puiCodePoint);
-
-				if (uiCodePointLength + 1 >= uiCodePointsLength)
-				{
-					break;
-				}
-				uiUTF16Length = pcUnicodeReader->GetZWJLength(UE_UTF16LE) / sizeof(uint16);
-				uiNumWritten += uiUTF16Length;
-				puiUTF16Dest->InsertBlockAfterEnd((uint16*)pcUnicodeReader->GetZWJBytes(UE_UTF16LE), uiUTF16Length);
-				uiCodePointsLength -= (uiCodePointLength + 1);
-			}
-		}
-
-		uiUTFLength = pcUnicodeReader->PeekUTFBytes();
-	}
-
-	return uiNumWritten;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-size CUnicodeWriter::WriteUTF16BE(CUnicodeReader* pcUnicodeReader, CArrayUint16* puiUTF16Dest, size uiMaxToWrite)
-{
-	return ARRAY_ELEMENT_NOT_FOUND;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-size CUnicodeWriter::WriteUTF8(CUnicodeReader* pcUnicodeReader, CArrayUint8* puiUTF8Dest, size uiMaxToWrite)
-{
-	uint32	cCodePoint32;
-	uint16	cUTF8Element16;
-	uint32	cUTF8Element32;
-	size	uiUTFLength;
-	size	uiUTF8Length;
-	uint8	auiBuffer[0x13];
-	uint8*	puiCodePoint;
-	size	uiCodePointsLength;
-	size	uiCodePointLength;
-	size	uiNumWritten;
-
-	uiNumWritten = 0;
-	uiUTFLength = pcUnicodeReader->PeekUTFBytes();
-	while ((uiUTFLength != 0) && (uiNumWritten < uiMaxToWrite))
-	{
-		//Invalid text: the reader hasn't moved past it.
-		if (pcUnicodeReader->IsError((uint32)uiUTFLength))
-		{
-			return ARRAY_ELEMENT_NOT_FOUND;
-		}
-
-		if (uiUTFLength <= 2)
-		{
-			cCodePoint32 = pcUnicodeReader->GetCodePointUint32();
-			uiUTF8Length = pcUnicodeReader->GetUTF8Length(cCodePoint32);
-			if (uiUTF8Length <= 2)
-			{
-				cUTF8Element16 = pcUnicodeReader->GetUTF8ElementUint16(cCodePoint32);
-				if (pcUnicodeReader->IsTooSmallOrError(cUTF8Element16))
-				{
-					return ARRAY_ELEMENT_NOT_FOUND;
-				}
-
-				if (uiUTF8Length == 1)
-				{
-					uiNumWritten++;
-					puiUTF8Dest->Push((uint8)cUTF8Element16);
-				}
-				else
-				{
-					uiNumWritten += uiUTF8Length;
-					puiUTF8Dest->InsertBlockAfterEnd((uint8*)&cUTF8Element16, uiUTF8Length);
-				}
-			}
-			else if (uiUTF8Length <= 4)
-			{
-				cUTF8Element32 = pcUnicodeReader->GetUTF8ElementUint32(cCodePoint32);
-				if (pcUnicodeReader->IsTooSmallOrError(cUTF8Element32))
-				{
-					return ARRAY_ELEMENT_NOT_FOUND;
-				}
-
-				if (uiUTF8Length == 1)
-				{
-					uiNumWritten++;
-					puiUTF8Dest->Push((uint8)cUTF8Element32);
-				}
-				else
-				{
-					uiNumWritten += uiUTF8Length;
-					puiUTF8Dest->InsertBlockAfterEnd((uint8*)&cUTF8Element32, uiUTF8Length);
-				}
-			}
-			else
-			{
-				//Not a code point UTF8 can hold, like a surrogate half from UTF16.
-				return ARRAY_ELEMENT_NOT_FOUND;
-			}
-		}
-		else
-		{
-			uiCodePointsLength = pcUnicodeReader->GetCodePointMulti(auiBuffer, 0x13);
-			if ((uiCodePointsLength == 0) || pcUnicodeReader->IsError((uint32)uiCodePointsLength))
-			{
-				return ARRAY_ELEMENT_NOT_FOUND;
-			}
-			puiCodePoint = auiBuffer;
-			for (;;)
-			{
-				uiCodePointLength = StrLen((char*)puiCodePoint);
-				cCodePoint32 = pcUnicodeReader->MakeCodePointUint32FromBuffer(puiCodePoint, uiCodePointLength);
-				uiUTF8Length = pcUnicodeReader->GetUTF8Length(cCodePoint32);
-				cUTF8Element32 = pcUnicodeReader->GetUTF8ElementUint32(cCodePoint32);
-
-				if (uiUTF8Length == 1)
-				{
-					uiNumWritten++;
-					puiUTF8Dest->Push((uint8)cUTF8Element32);
-				}
-				else
-				{
-					uiNumWritten += uiUTF8Length;
-					puiUTF8Dest->InsertBlockAfterEnd((uint8*)&cUTF8Element32, uiUTF8Length);
-				}
-
-				puiCodePoint = (uint8*)NextString((char*)puiCodePoint);
-
-				if (uiCodePointLength + 1 >= uiCodePointsLength)
-				{
-					break;
-				}
-
-				uiUTF8Length = pcUnicodeReader->GetZWJLength(UE_UTF8);
-				uiNumWritten += uiUTF8Length;
-				puiUTF8Dest->InsertBlockAfterEnd(pcUnicodeReader->GetZWJBytes(UE_UTF8), uiUTF8Length);
-				uiCodePointsLength -= (uiCodePointLength + 1);
-			}
-		}
-
-		uiUTFLength = pcUnicodeReader->PeekUTFBytes();
-	}
-	return uiNumWritten;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Each character Latin-1 has is its code point's byte.  A character it
-// doesn't have, including one joined from several code points by ZWJs,
-// is a question mark.
-//
-//////////////////////////////////////////////////////////////////////////
-size CUnicodeWriter::WriteLatin1(CUnicodeReader* pcUnicodeReader, CArrayUint8* puiLatin1Dest, size uiMaxToWrite)
-{
-	uint32	cCodePoint32;
-	uint8	auiBuffer[0x13];
-	size	uiUTFLength;
-	size	uiCodePointsLength;
-	size	uiNumWritten;
-
-	uiNumWritten = 0;
-	uiUTFLength = pcUnicodeReader->PeekUTFBytes();
-	while ((uiUTFLength != 0) && (uiNumWritten < uiMaxToWrite))
-	{
-		//Invalid text: the reader hasn't moved past it.
-		if (pcUnicodeReader->IsError((uint32)uiUTFLength))
-		{
-			return ARRAY_ELEMENT_NOT_FOUND;
-		}
-
-		//A single code point is at most four bytes, a joined character is longer.
-		if (uiUTFLength <= 4)
-		{
-			cCodePoint32 = pcUnicodeReader->GetCodePointUint32();
-			puiLatin1Dest->Push((cCodePoint32 <= 0xFF) ? (uint8)cCodePoint32 : (uint8)'?');
-		}
-		else
-		{
-			uiCodePointsLength = pcUnicodeReader->GetCodePointMulti(auiBuffer, 0x13);
-			if ((uiCodePointsLength == 0) || pcUnicodeReader->IsError((uint32)uiCodePointsLength))
-			{
-				return ARRAY_ELEMENT_NOT_FOUND;
-			}
-			puiLatin1Dest->Push((uint8)'?');
-		}
-		uiNumWritten++;
-
-		uiUTFLength = pcUnicodeReader->PeekUTFBytes();
-	}
-	return uiNumWritten;
 }
 

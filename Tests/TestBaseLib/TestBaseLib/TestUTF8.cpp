@@ -39,7 +39,7 @@ void TestUTF8Example1(void)
 	AssertChar(' ', (char)c16);
 
 	c16 = cUTF8.GetCodePointUint16();
-	AssertShort((uint16)0xFFFD, c16);
+	AssertTrue(cUTF8.IsTooSmall(c16));
 
 	c32 = cUTF8.GetCodePointUint32();
 	AssertInt((uint32)0x4E16, c32);
@@ -434,7 +434,7 @@ void TestUTF8BOMExample1(void)
 	AssertChar(' ', (char)c16);
 
 	c16 = cUTF8.GetCodePointUint16();
-	AssertShort((uint16)0xFFFD, c16);
+	AssertTrue(cUTF8.IsTooSmall(c16));
 
 	c32 = cUTF8.GetCodePointUint32();
 	AssertInt((uint32)0x4E16, c32);
@@ -474,6 +474,112 @@ void TestUTF8BOMExample1(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What isn't UTF-8 is an error in every function, and the position stays: a byte
+// that can't start a character, a second byte that isn't one, and characters
+// written longer than they need be, surrogates or past the last code point.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUTF8Invalid(void)
+{
+	CUTF8			cUTF8;
+	const char*		aszInvalid[] = { "\xC3\x41", "\xC3", "\xC0\x80", "\xC1\xBF", "\x80", "\xBF\xBF", "\xF8\x88\x80\x80\x80", "\xFF", "\xE0\x9F\xBF", "\xED\xA0\x80", "\xF0\x8F\xBF\xBF", "\xF4\x90\x80\x80", "\xE2\x82" };
+	uint8			auiBuffer[20];
+	size			i;
+
+	for (i = 0; i < sizeof(aszInvalid) / sizeof(const char*); i++)
+	{
+		cUTF8.Init(aszInvalid[i]);
+		AssertTrue(cUTF8.IsError(cUTF8.GetCodePointUint32()));
+		AssertTrue(cUTF8.IsError((uint32)cUTF8.PeekUTFBytes()));
+		AssertTrue(cUTF8.IsError((uint32)cUTF8.GetCodePointMulti(auiBuffer, 20)));
+		AssertTrue(cUTF8.IsTooSmallOrError(cUTF8.GetCodePointUint16()));
+		AssertSize(0, cUTF8.GetPosition());
+		cUTF8.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// U+FFFD and U+FFFF are code points like any other.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUTF8NotErrors(void)
+{
+	CUTF8	cUTF8;
+	uint32	c32;
+
+	cUTF8.Init("\xEF\xBF\xBD\xEF\xBF\xBF" "a");
+	c32 = cUTF8.GetCodePointUint32();
+	AssertIntHex((uint32)0xFFFD, c32);
+	AssertFalse(cUTF8.IsTooSmallOrError((uint16)c32));
+	c32 = cUTF8.GetCodePointUint32();
+	AssertIntHex((uint32)0xFFFF, c32);
+	AssertFalse(cUTF8.IsError(c32));
+	AssertFalse(cUTF8.IsTooSmallOrError((uint16)c32));
+	AssertInt('a', cUTF8.GetCodePointUint32());
+	cUTF8.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A character fits a buffer by what is put in it: a family of four is 25 bytes of
+// UTF-8 and 15 of buffer.  What isn't valid after a character only ends it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUTF8Joined(void)
+{
+	CUTF8		cUTF8;
+	const char*	szFamily = "\xF0\x9F\x91\xA8\xE2\x80\x8D\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x91\xA7\xE2\x80\x8D\xF0\x9F\x91\xA6\x80";
+	uint8		auiExpected[] = { 0x68, 0xF4, 0x01, 0, 0x69, 0xF4, 0x01, 0, 0x67, 0xF4, 0x01, 0, 0x66, 0xF4, 0x01 };
+	uint8		auiBuffer[15];
+
+	cUTF8.Init(szFamily);
+	AssertSize(25, cUTF8.PeekUTFBytes());
+	AssertTrue(cUTF8.IsError((uint32)cUTF8.GetCodePointMulti(auiBuffer, 14)));
+	AssertSize(0, cUTF8.GetPosition());
+	AssertSize(15, cUTF8.GetCodePointMulti(auiBuffer, 15));
+	AssertMemory(auiExpected, auiBuffer, 15);
+	AssertSize(25, cUTF8.GetPosition());
+	cUTF8.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A byte order mark is looked for in the text only.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUTF8BOMPastEnd(void)
+{
+	CUTF8		cUTF8;
+	uint8		auiMark[] = { 0xEF, 0xBB, 0xBF, 'a' };
+	uint8*		puiShort;
+
+	cUTF8.Init(auiMark, 2);
+	AssertFalse(cUTF8.GetByteOrderMark());
+	cUTF8.Kill();
+	cUTF8.Init(auiMark, 4);
+	AssertTrue(cUTF8.GetByteOrderMark());
+	AssertSize(3, cUTF8.GetPosition());
+	AssertFalse(cUTF8.GetByteOrderMark());
+	cUTF8.Kill();
+
+	//Three bytes and no more: a fourth read is past the end.
+	puiShort = (uint8*)malloc(3);
+	memcpy(puiShort, auiMark, 3);
+	AssertInt(UE_UTF8BOM, GetUnicodeEncoding(puiShort, 3));
+	AssertInt(UE_UTF8, GetUnicodeEncoding(puiShort, 2));
+	cUTF8.Init(puiShort, 3);
+	AssertTrue(cUTF8.GetByteOrderMark());
+	cUTF8.Kill();
+	free(puiShort);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUTF8(void)
@@ -488,6 +594,10 @@ void TestUTF8(void)
 	TestUTF8Example6();
 
 	TestUTF8BOMExample1();
+	TestUTF8Invalid();
+	TestUTF8NotErrors();
+	TestUTF8Joined();
+	TestUTF8BOMPastEnd();
 
 	TestStatistics();
 }

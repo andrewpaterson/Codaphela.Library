@@ -11,10 +11,10 @@ A character can be taken three ways:
 - as a joined character (GetCodePointMulti): one code point, or several joined by zero width joiners (U+200D), as
   an emoji of a family is.  PeekUTFBytes says how long the next one is in the text without taking it.
 
-Each returns 0 at the end of the text.  For text that isn't valid they return the error value, 0xFFFF, and for a
-code point that doesn't fit the too small value, 0xFFFD ([`CUnicode`] has both), and the position stays where it
-was: a caller that goes on calling without testing (IsError, IsTooSmallOrError) never ends.  Both values are code
-points as well, so U+FFFF and U+FFFD in a text are taken for the failures.
+Each returns 0 at the end of the text.  For text that isn't valid they return the error value and for a code point
+that doesn't fit the too small value ([`CUnicode`] has both; neither can be a code point read from a text).  The
+position then stays where it was, so a caller that goes on calling without testing (IsError, IsTooSmallOrError) never
+ends.
 
 The class also keeps the bytes of the zero width joiner and of the byte order mark in each encoding, for the
 writer.
@@ -56,33 +56,32 @@ Calls [`CUnicode::Kill`], which does nothing.
 
 Takes the next code point, if it fits in 16 bits, and moves past it.
 
-- Returns: the code point; 0 at the end of the text; the too small value, 0xFFFD, for one above U+FFFF and the
-  error value, 0xFFFF, for text that isn't valid, the position not moved for either.
+- Returns: the code point; 0 at the end of the text; the too small value for one that doesn't fit and the error value
+  for text that isn't valid, the position not moved for either.  [`CUTF8`]'s finds one too small above U+07FF.
 
 ### [`CUnicodeReader::GetCodePointUint32`]
 
-Takes the next code point and moves past it.  The comment beside it in the header, "0xFFFD if larger than uint32",
-was copied from the function above: every code point fits.
+Takes the next code point and moves past it.
 
-- Returns: the code point; 0 at the end of the text; the error value, 0xFFFF, for text that isn't valid, the
-  position not moved.  [`CUTF8`]'s also returns 0xFFFD, for a byte that can't start a character.
+- Returns: the code point; 0 at the end of the text; the error value for text that isn't valid, the position not
+  moved.
 
 ### [`CUnicodeReader::GetCodePointMulti`]
 
 Takes the next joined character, one code point or several joined by zero width joiners, and moves past all of it.
 It puts each code point's value in puiBuffer, lowest byte first, in as many bytes as
 [`CUnicode::GetUnicodeCodePointLength`] says (1 to 3), with one zero byte where each joiner was, and one more zero
-after the last if there is room.  SupportLib's fonts use these bytes as the key they find a character's glyph by,
-and [`CUnicodeWriter`] turns them back into code points.
+after the last if there is room.  SupportLib's fonts use these bytes as the key they find a character's glyph by.
 
-This is a trap: a code point whose value has a zero byte in it (U+0100, U+4E00, U+20000) can't be told from the
-zeros between code points by a reader of the buffer that goes by zeros, as the writer does.
+This is a trap: a code point whose value has a zero byte in it (U+0100, U+4E00, U+20000) can't be told from the zeros
+between code points.  So the bytes will do as a key, but they can't always be turned back into code points: take those
+one at a time with GetCodePointUint32, up to where PeekUTFBytes says the character ends, as [`CUnicodeWriter`] does.
 
 - `puiBuffer`: gets the bytes.
 - `uiBufferLength`: how many bytes it has.
-- Returns: how many bytes were put in, not counting the last zero; 0 at the end of the text; the error value,
-  0xFFFF, for text that isn't valid or a buffer that is too small, the position not moved, though some of the
-  buffer may have been written.
+- Returns: how many bytes were put in, not counting the last zero; 0 at the end of the text; the error value for text
+  that isn't valid there or a buffer that is too small, the position not moved, though some of the buffer may have
+  been written.
 
 ### [`CUnicodeReader::GetCurrentData`]
 
@@ -100,7 +99,7 @@ taken.
 Returns how many bytes of the text the next joined character takes, without moving: what GetCodePointMulti would
 move past.  A caller chooses by it between taking one code point and taking a joined character.
 
-- Returns: the length in bytes; 0 at the end of the text; the error value, 0xFFFF, if the text isn't valid there.
+- Returns: the length in bytes; 0 at the end of the text; the error value if the text isn't valid there.
 
 ### [`CUnicodeReader::GetPosition`]
 
@@ -134,11 +133,12 @@ made.  It takes 16 bits, and a wider value passed to it is cut to its low 16.
 
 ### [`CUnicodeReader::IsError`]
 
-Whether a value, a code point or a length, is the error value, 0xFFFF.
+Whether a value, a code point or a length, is the error value.
 
 ### [`CUnicodeReader::IsTooSmall`]
 
-Whether a value is the too small value, 0xFFFD.  Nothing calls it.
+Whether a value is the too small value: a code point that has to be read with GetCodePointUint32.  SupportLib's fonts
+and text layout ask it after GetCodePointUint16.
 
 ### [`CUnicodeReader::MakeCodePointUint32FromBuffer`]
 

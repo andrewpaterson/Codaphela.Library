@@ -226,6 +226,46 @@ void TestFontLookupText(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Text that isn't valid UTF-8, or has a character joined from more code points than
+// the reader's buffer holds, is refused.  U+FFFD is a character like any other.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFontInvalidText(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CFont>			pFont;
+		Ptr<CText>			pText;
+		CSimpleTextReader	cTextReader;
+		CUTF8				cUTF8;
+		const char*			aszInvalid[] = { "A\xFF" "A", "A\xC3" "A", "\xE2\x82",
+											 "\xF0\x9F\x91\xA8\xE2\x80\x8D\xF0\x9F\x91\xA8\xE2\x80\x8D\xF0\x9F\x91\xA8\xE2\x80\x8D\xF0\x9F\x91\xA8\xE2\x80\x8D\xF0\x9F\x91\xA8\xE2\x80\x8D\xF0\x9F\x91\xA8" };
+		size				i;
+
+		pFont = CreateFont("anuvverbubbla_8x8", 8, 8);
+		cTextReader.Init(&pFont);
+		for (i = 0; i < 4; i++)
+		{
+			cUTF8.Init(aszInvalid[i]);
+			pText = cTextReader.Read(LT_Persistent, &cUTF8, true);
+			AssertTrue(pText.IsNull());
+			cUTF8.Kill();
+		}
+
+		cUTF8.Init("A\xEF\xBF\xBD" "A");
+		pText = cTextReader.Read(LT_Persistent, &cUTF8, true);
+		AssertTrue(pText.IsNotNull());
+		cUTF8.Kill();
+		cTextReader.Kill();
+		pText = NULL;
+		pFont = NULL;
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A new line is allocated its own size, not CTextUTF16Multi's (the line
 // it was copied from): what AllocateNewLine takes from the text's
 // allocator is what a CTextNewLine takes.
@@ -1127,6 +1167,7 @@ void TestFont(void)
 
 	TestFontCreateFont();
 	TestFontLookupText();
+	TestFontInvalidText();
 	TestFontAllocateNewLine();
 	TestFontGetGlyphsFromText();
 	TestFontReadKeyBadText();

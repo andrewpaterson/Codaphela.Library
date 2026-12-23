@@ -57,11 +57,11 @@ size CTextNavigation::CharacterLength(size uiPosition)
 	uiRemaining = mpszText->Length() - uiPosition;
 	cUTF8.Init((uint8*)mpszText->Text() + uiPosition, uiRemaining);
 	uiCharLength = cUTF8.PeekUTFBytes();
-	cUTF8.Kill();
-	if ((uiCharLength == 0) || (uiCharLength > uiRemaining))
+	if ((uiCharLength == 0) || cUTF8.IsError((uint32)uiCharLength))
 	{
-		return 1;
+		uiCharLength = 1;
 	}
+	cUTF8.Kill();
 	return uiCharLength;
 }
 

@@ -407,7 +407,7 @@ void TestUnicodePeekBeforeInvalid(void)
 	cUTF8.Kill();
 
 	cUTF8.Init((uint8*)"\xFF\xFF", 2);
-	AssertSize(UNICODE_NON_CHARACTER, cUTF8.PeekUTFBytes());
+	AssertTrue(cUTF8.IsError((uint32)cUTF8.PeekUTFBytes()));
 	cUTF8.Kill();
 
 	auiUTF16[0] = 0x00E9;
