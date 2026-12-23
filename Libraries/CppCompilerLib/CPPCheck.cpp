@@ -451,15 +451,12 @@ void CCPPCheck::CheckMemberInitializer(CCPPSyntaxMemberInitializer* pcInitialize
 //////////////////////////////////////////////////////////////////////////
 bool CCPPCheck::NamesFunction(CCPPSyntax* pcExpression)
 {
-	CCPPSymbol*	pcSymbol;
-
 	pcExpression = pcExpression->WithoutParentheses();
 	if ((pcExpression->GetKind() == CPPS_UnaryExpression) && (((CCPPSyntaxUnaryExpression*)pcExpression)->meOperator == CT_BitwiseAnd))
 	{
 		pcExpression = ((CCPPSyntaxUnaryExpression*)pcExpression)->mpcOperand->WithoutParentheses();
 	}
-	pcSymbol = (pcExpression->GetKind() == CPPS_IdExpression) ? ((CCPPSyntaxIdExpression*)pcExpression)->mpcName->mpcSymbol : NULL;
-	return pcSymbol && (pcSymbol->meKind == CPPSK_Function);
+	return pcExpression->NamesFunction();
 }
 
 
