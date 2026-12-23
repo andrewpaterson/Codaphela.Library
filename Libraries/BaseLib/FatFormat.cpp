@@ -625,6 +625,12 @@ static EFatCode FatFormatDrive(EFatFileSystemType e_type, const char* const sz_l
 		return FAT_INVALID_VOLUME_LABEL;
 	}
 
+	//Each sector is made in auiSector, and Mount takes no bigger one either.
+	if (device->GetSectorSize() > MAX_SECTOR_LENGTH)
+	{
+		return FAT_SECTOR_SIZE_NOT_SUPPORTED;
+	}
+
 	sFormat.pcDrive = device;
 	sFormat.szLabel = sz_label;
 	sFormat.eType = e_type;

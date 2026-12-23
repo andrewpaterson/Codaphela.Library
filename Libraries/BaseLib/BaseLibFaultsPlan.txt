@@ -208,8 +208,8 @@ D. Lost or wrong data on disk
 - D16 SFloat4x4 and SDouble4x4 Save and Load: succeed if any one row did [read].  Fix: need all four.
 - D17 FAT printing: PrintBiosParameterBlock is empty [test], and PrintInterestingFATClusters never shows the last
   sector [read].  Fix: write the one, and print after the loop in the other.
-- D18 FatFormat: on a drive with sectors over 512 bytes it writes past its 512-byte buffer [read].  Fix: refuse such a
-  drive, as Mount does.
+- D18 Done.  FatFormat on a drive with sectors over 512 bytes wrote what followed its 512-byte buffer to the drive
+  [test].  It refuses such a drive, as Mount does.
 
 E. Text
 -------

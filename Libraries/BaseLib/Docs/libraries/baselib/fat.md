@@ -277,7 +277,7 @@ one partition, of type `0x0C` (FAT32) or `0x0E` (FAT16), and makes the volume in
 - **The type.**  Asked for, or chosen: FAT16 for a drive up to 512 MB, and FAT32 above.  FAT12 is never made.
 - **The cluster size.**  Asked for in sectors, which is allowed only when the type is asked for too, or taken from a
   table by the drive's size: for FAT32, 512 bytes up to 260 MB, 4 KB up to 8 GB, then 8 KB, 16 KB and 32 KB.  The
-  tables are for 512 byte sectors, so a drive with another sector size must be told both the type and the cluster
+  tables are for 512 byte sectors, so a drive with smaller sectors must be told both the type and the cluster
   size.
 - **What is written.**  The boot sector; on FAT32 its copy in sector 6 and the file system information sector in
   sector 1; two FATs; an empty root directory with the volume's label as its first entry.  The zeros are written
@@ -289,8 +289,9 @@ one partition, of type `0x0C` (FAT32) or `0x0E` (FAT16), and makes the volume in
   reserved sectors, or before a FAT16 volume.
 
 A parameter that doesn't fit returns [`FAT_INVALID_FORMAT_PARAMETERS`]: a cluster size that gives FAT16 too many
-clusters or FAT32 too few, or a drive too small.  All this is worked out before anything is written, so a drive that
-is refused is left as it was.
+clusters or FAT32 too few, or a drive too small.  A drive whose sectors are over 512 bytes, which
+couldn't be mounted, returns [`FAT_SECTOR_SIZE_NOT_SUPPORTED`].  All this is worked out before anything is written, so
+a drive that is refused is left as it was.
 
 The whole of a FAT32 root directory's cluster is cleared, not only its first sector.  A card formatted again would
 otherwise show its old root entries once the root directory grew past that sector.
@@ -410,9 +411,6 @@ These are faults.  Each was seen in a test program on a memory drive, in a debug
 
 Read from the code, not tested:
 
-- [`FatFormat`] writes each sector it makes from a buffer of 512 bytes.  On a drive with bigger sectors, given both
-  the type and the cluster size, what follows the buffer on the stack goes to the drive too.  Such a drive can't be
-  mounted either.
 - [`PrintInterestingFATClusters`] never shows the last sector of the FAT.  It prints a sector when it reaches the
   next.
 - [`CFatClusterCache::Read`] doesn't look at whether the drive read its sectors, so a read that failed returns what

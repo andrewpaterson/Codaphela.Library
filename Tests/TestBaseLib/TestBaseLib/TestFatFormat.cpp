@@ -1,5 +1,6 @@
 #include <string.h>
 #include "BaseLib/Fat32.h"
+#include "BaseLib/MemoryDrive.h"
 #include "TestLib/Assert.h"
 #include "TestFat32Common.h"
 
@@ -223,6 +224,40 @@ static void TestFatFormatPartitionTooSmall(void)
 }
 
 
+#ifndef NO_65X	//Its drive is 4.5MB of memory.
+//////////////////////////////////////////////////////////////////////////
+//
+// A drive whose sectors are bigger than a volume can have is refused, as
+// Mount refuses the volume, and nothing is written to it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFatFormatBigSectors(void)
+{
+	CMemoryDrive	cDrive;
+	size			uiBytes;
+	uint8*			puiMemory;
+	size			i;
+	bool			bUntouched;
+
+	uiBytes = (size)4500 * 1024;
+	cDrive.Init(uiBytes, 1024);
+	puiMemory = (uint8*)cDrive.GetMemory();
+	memset(puiMemory, 0xA5, uiBytes);
+
+	AssertInt(FAT_SECTOR_SIZE_NOT_SUPPORTED, FatFormat(FAT_FS_TYPE_FAT16, "Big", 1, &cDrive));
+	AssertInt(FAT_SECTOR_SIZE_NOT_SUPPORTED, FatFormatPartitioned(FAT_FS_TYPE_FAT16, "Big", 1, &cDrive));
+
+	bUntouched = true;
+	for (i = 0; i < uiBytes; i++)
+	{
+		bUntouched = bUntouched && (puiMemory[i] == 0xA5);
+	}
+	AssertTrue(bUntouched);
+	cDrive.Kill();
+}
+#endif
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -239,6 +274,9 @@ void TestFatFormat(void)
 	TestFatFormatPartitionedAndWhole();
 	TestFatFormatPartitionToLastSector();
 	TestFatFormatPartitionTooSmall();
+#ifndef NO_65X
+	TestFatFormatBigSectors();
+#endif
 
 	TestStatistics();
 }
