@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "Voltage.h"
 #include "Timeline.h"
 #include "Trace.h"
+#include "TraceChange.h"
 #include "PortHolder.h"
 #include "Port.h"
 
@@ -38,6 +39,9 @@ void CPort::Init(EPortType eType, const char* szName, CPortHolder* pcHolder)
 	mpcHolder = pcHolder;
 	mpcTrace = NULL;
 	mbExplicit = true;
+	mpcJoined = NULL;
+	mfPassVoltage = 0.0f;
+	mfHoldVoltage = 0.0f;
 	mpcHolder->AddPort(this);
 }
 
@@ -49,6 +53,7 @@ void CPort::Init(EPortType eType, const char* szName, CPortHolder* pcHolder)
 //////////////////////////////////////////////////////////////////////////
 void CPort::Kill(void)
 {
+	Unjoin();
 	if (mpcTrace != NULL)
 	{
 		mpcTrace->Disconnect(this);
@@ -108,21 +113,27 @@ bool CPort::Connect(CTrace* pcTrace)
 //////////////////////////////////////////////////////////////////////////
 bool CPort::ConnectLive(CTrace* pcTrace, CTimeline* pcTimeline)
 {
-	int64	iTime;
-	float32	fVoltageBefore;
-	float32	fVoltageAfter;
-	size	i;
-	CPort*	pcOther;
+	int64			iTime;
+	float32			fVoltageBefore;
+	float32			fVoltageAfter;
+	CTraceChange	cJoined;
 
 	iTime = pcTimeline->GetTime();
 	fVoltageBefore = NoVoltage();
+	cJoined.Init(iTime);
 	if (pcTrace != NULL)
 	{
 		fVoltageBefore = pcTrace->GetVoltage(iTime);
+		cJoined.AddJoined(pcTrace);
+	}
+	if (IsJoined())
+	{
+		cJoined.Add(mpcJoined->GetTrace());
 	}
 
 	if (!Connect(pcTrace))
 	{
+		cJoined.Kill();
 		return false;
 	}
 	TraceConnected(pcTimeline);
@@ -130,15 +141,10 @@ bool CPort::ConnectLive(CTrace* pcTrace, CTimeline* pcTimeline)
 	fVoltageAfter = mpcTrace->GetVoltage(iTime);
 	if (!IsVoltage(fVoltageBefore) && IsVoltage(fVoltageAfter))
 	{
-		for (i = 0; i < mpcTrace->NumConnectedPorts(); i++)
-		{
-			pcOther = mpcTrace->GetConnectedPort(i);
-			if (pcOther != this)
-			{
-				pcOther->TraceConnected(pcTimeline);
-			}
-		}
+		mpcTrace->NotifyConnected(pcTimeline, this);
 	}
+	cJoined.Notify(pcTimeline);
+	cJoined.Kill();
 	return true;
 }
 
@@ -160,9 +166,10 @@ void CPort::TraceKilled(void)
 //////////////////////////////////////////////////////////////////////////
 void CPort::Disconnect(CTimeline* pcTimeline)
 {
-	CTrace*	pcTrace;
-	int64	iTime;
-	float32	fVoltageBefore;
+	CTrace*			pcTrace;
+	int64			iTime;
+	float32			fVoltageBefore;
+	CTraceChange	cJoined;
 
 	if (mpcTrace == NULL)
 	{
@@ -172,6 +179,8 @@ void CPort::Disconnect(CTimeline* pcTimeline)
 	pcTrace = mpcTrace;
 	iTime = pcTimeline->GetTime();
 	fVoltageBefore = pcTrace->GetVoltage(iTime);
+	cJoined.Init(iTime);
+	cJoined.AddJoined(pcTrace);
 	pcTrace->Disconnect(this);
 	mpcTrace = NULL;
 
@@ -183,6 +192,8 @@ void CPort::Disconnect(CTimeline* pcTimeline)
 		}
 		TraceUndriven(pcTimeline);
 	}
+	cJoined.Notify(pcTimeline);
+	cJoined.Kill();
 }
 
 
@@ -255,6 +266,66 @@ float32 CPort::GetDrive(int64 iTime, float32* pfResistance)
 {
 	*pfResistance = 0.0f;
 	return GetVoltageOut(iTime);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the port's drive of fVoltage holds the traces beyond a switch
+// down to it, rather than only raising them: a switch conducts while one
+// side is below fHoldVoltage.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPort::IsHolding(int64 iTime, float32 fVoltage, float32 fHoldVoltage)
+{
+	return fVoltage < fHoldVoltage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The port and pcOther are the two sides of a switch that is on.  A port has
+// one other side at a time.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPort::Join(CPort* pcOther, float32 fPassVoltage, float32 fHoldVoltage)
+{
+	Unjoin();
+	pcOther->Unjoin();
+	SetJoined(pcOther, fPassVoltage, fHoldVoltage);
+	pcOther->SetJoined(this, fPassVoltage, fHoldVoltage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The switch is off.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPort::Unjoin(void)
+{
+	if (mpcJoined != NULL)
+	{
+		mpcJoined->SetJoined(NULL, 0.0f, 0.0f);
+		SetJoined(NULL, 0.0f, 0.0f);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One side of joining or unjoining.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPort::SetJoined(CPort* pcOther, float32 fPassVoltage, float32 fHoldVoltage)
+{
+	mpcJoined = pcOther;
+	mfPassVoltage = fPassVoltage;
+	mfHoldVoltage = fHoldVoltage;
+	if (mpcTrace != NULL)
+	{
+		mpcTrace->PortJoined(pcOther != NULL);
+	}
 }
 
 
@@ -339,4 +410,8 @@ EPortType CPort::GetPortType(void) const { return meType; }
 CTrace* CPort::GetTrace(void) const { return mpcTrace; }
 CPortHolder* CPort::GetHolder(void) const { return mpcHolder; }
 bool CPort::IsExplicit(void) const { return mbExplicit; }
+bool CPort::IsJoined(void) const { return mpcJoined != NULL; }
+CPort* CPort::GetJoined(void) const { return mpcJoined; }
+float32 CPort::GetPassVoltage(void) const { return mfPassVoltage; }
+float32 CPort::GetHoldVoltage(void) const { return mfHoldVoltage; }
 

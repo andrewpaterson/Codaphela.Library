@@ -37,7 +37,7 @@ protected:
 public:
 			void		Init(CPins* pcPins, const char* szName);
 	virtual void		ReadTraceLevel(CTimeline* pcTimeline);
-	virtual bool		TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTraceWasUndriven = false);
+	virtual bool		TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTraceWasUndriven = false, float32 fPass = TRACE_PASS_ALL);
 	virtual void		TraceUndriven(CTimeline* pcTimeline);
 	virtual void		TraceVoltageChanged(CTimeline* pcTimeline, float32 fOldVoltage);
 	virtual void		TransitionEvent(CTimeline* pcTimeline, CTransitionEvent* pcEvent);

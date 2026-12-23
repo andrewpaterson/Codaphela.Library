@@ -21,12 +21,34 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #ifndef __TRACE_H__
 #define __TRACE_H__
 #include "BaseLib/PrimitiveTypes.h"
+#include "BaseLib/ArrayTemplate.h"
 #include "Port.h"
 #include "PortOutput.h"
 
 
 //A trace's capacitance unless whoever builds the circuit knows better: a few centimetres of track and its pads.
 #define TRACE_CAPACITANCE	3e-12f
+
+//More than any voltage: nothing between two traces limits what passes.
+#define TRACE_PASS_ALL		1e30f
+
+
+//A trace that another reaches through switches that are on: the most the switches between them pass, the level from
+//which a drive only raises and doesn't hold (see CTrace), and the voltage it was at before a change (CTraceChange).
+class CTrace;
+struct STraceReach
+{
+	CTrace*		pcTrace;
+	float32		fPass;
+	float32		fHold;
+	float32		fVoltage;
+};
+
+
+typedef CArrayTemplate<STraceReach>	CArrayTraceReach;
+
+
+class CTraceDrives;
 
 
 //Logicim's Trace: an analog wire.  Its voltage is the average of what the ports connected to it drive it with, NaN
@@ -38,6 +60,13 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //it was to its pulls' level, an RC curve of the pulls' resistance in parallel and its capacitance (SetCapacitance), and
 //its logic ports are told as for a slew, so each transitions where the curve crosses its threshold (see
 //NotifyVoltageChanged).  A strong driver taking it ends the curve.
+//
+//A switch that is on joins the traces of the two ports either side of it (CPort::Join), and each trace is then driven by
+//what drives the other, but by no more than the switch passes: a field effect transistor conducts only while one side is
+//far enough below its gate.  So a drive below the level the switch holds to drives the traces beyond as it does its own,
+//and one at or above it only raises them, as far as the switch passes: it doesn't stop a pull taking a trace higher.
+//A supply holds its trace whatever is beyond a switch, and nothing passes through its trace to another.
+//Which traces are joined is worked out each time (GetReached), so nothing is left behind when a switch turns off.
 class CTrace
 {
 protected:
@@ -45,6 +74,9 @@ protected:
 	int64			miID;
 	float32			mfCapacitance;  //Farads.
 	CPortOutput		mcWeakCurve;  //None while there is no curve.
+	size			muiJoins;  //Of its ports, those joined to another by a switch.
+	size			muiSupplies;  //And its power out ports.
+	bool			mbReaching;  //While what drives the traces joined to it is being worked out.
 
 public:
 	void			Init(void);
@@ -61,19 +93,35 @@ public:
 	float32			GetCapacitance(void) const;
 	CPortOutput*	GetWeakCurve(void);
 	void			StopWeakCurve(void);
+	void			EndStaleWeakCurve(int64 iTime);
 	bool			HasLogicDriver(int64 iTime);
 	void			AppendVoltage(CChars* psz, int64 iTime);
 
 	void			Connect(CPort* pcPort);
 	void			NotifyUndriven(CTimeline* pcTimeline, CPort* pcExcept);
 	void			NotifyVoltageChanged(CTimeline* pcTimeline, float32 fOldVoltage, CPort* pcExcept);
+	void			NotifySupplyChanged(CTimeline* pcTimeline, float32 fOldVoltage, CPort* pcExcept);
+	void			NotifyConnected(CTimeline* pcTimeline, CPort* pcExcept);
+	void			NotifySlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bWasUndriven, CPort* pcExcept, float32 fPass = TRACE_PASS_ALL);
+	void			NotifySlewsInProgress(CTimeline* pcTimeline);
 	void			Disconnect(CPort* pcPort);
 	size			NumConnectedPorts(void) const;
 	CPort*			GetConnectedPort(size uiIndex);
 	int64			GetID(void) const;
+	void			PortJoined(bool bJoined);
+	bool			HasJoins(void) const;
+	bool			HasSupply(void) const;
+	void			GetReached(CArrayTraceReach* pasReached);
 
 	static int64	GetID(CTrace* pcTrace);
 	static void		ResetNextID(void);
+
+protected:
+	void			GetDrives(int64 iTime, CTraceDrives* pcDrives);
+	void			AddReachedDrives(int64 iTime, CTraceDrives* pcDrives);
+	bool			AddReachedThrough(CTrace* pcFrom, float32 fPass, float32 fHold, CArrayTraceReach* pasReached);
+	float32			GetWeakCapacitance(float32 fWeakVoltage);
+	bool			HasOwnLogicDriver(int64 iTime);
 };
 
 

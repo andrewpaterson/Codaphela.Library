@@ -59,9 +59,10 @@ void CAnalogInPort::ReadTraceLevel(CTimeline* pcTimeline)
 // chip has no power) is no change.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CAnalogInPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTraceWasUndriven)
+bool CAnalogInPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTraceWasUndriven, float32 fPass)
 {
 	int64	iDelay;
+	float32	fSlewStart;
 	float32	fStartVoltage;
 	float32	fEndVoltage;
 
@@ -69,12 +70,13 @@ bool CAnalogInPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool b
 	{
 		return false;
 	}
-	fStartVoltage = pcSlew->GetStartVoltage();
-	fEndVoltage = pcSlew->GetEndVoltage();
+	fSlewStart = pcSlew->GetStartVoltage();
+	fStartVoltage = (fSlewStart < fPass) ? fSlewStart : fPass;
+	fEndVoltage = (pcSlew->GetEndVoltage() < fPass) ? pcSlew->GetEndVoltage() : fPass;
 	iDelay = 1;
 	if (fStartVoltage != fEndVoltage)
 	{
-		iDelay = pcSlew->CalculateTimeAtVoltage(fStartVoltage, (fStartVoltage + fEndVoltage) / 2);
+		iDelay = pcSlew->CalculateTimeAtVoltage(fSlewStart, (fStartVoltage + fEndVoltage) / 2);
 		if (iDelay < 1)
 		{
 			iDelay = 1;

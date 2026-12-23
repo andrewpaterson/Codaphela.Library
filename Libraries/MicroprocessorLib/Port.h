@@ -45,6 +45,10 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //GetDrive is what a port drives its trace with and how strongly: no resistance is a strong drive (an output, a supply),
 //a resistance a weak one (a pull, CPullPort, or an open drain output's pull-up).  A trace's strong drives win over its
 //weak ones (CTrace::GetVoltage).
+//
+//A switch that is on (CBusSwitch) joins its two ports, and through them their traces (see CTrace): each then sees what
+//drives the other, up to the pass voltage, and a drive at or above the hold voltage only raises it.  Joining and
+//unjoining tell no one: the switch tells the traces' ports what changed with a CTraceChange.
 class CTimeline;
 class CTrace;
 class CPortHolder;
@@ -57,6 +61,9 @@ protected:
 	CTrace*			mpcTrace;
 	CPortHolder*	mpcHolder;
 	bool			mbExplicit;
+	CPort*			mpcJoined;  //The other side of the switch the port is on, while it's on.
+	float32			mfPassVoltage;
+	float32			mfHoldVoltage;
 
 public:
 			void			Init(EPortType eType, const char* szName, CPortHolder* pcHolder);
@@ -76,6 +83,14 @@ public:
 	virtual bool			IsPowerIn(void) const;
 	virtual float32			GetVoltageOut(int64 iTime);
 	virtual float32			GetDrive(int64 iTime, float32* pfResistance);
+	virtual bool			IsHolding(int64 iTime, float32 fVoltage, float32 fHoldVoltage);
+
+			void			Join(CPort* pcOther, float32 fPassVoltage, float32 fHoldVoltage);
+			void			Unjoin(void);
+			bool			IsJoined(void) const;
+			CPort*			GetJoined(void) const;
+			float32			GetPassVoltage(void) const;
+			float32			GetHoldVoltage(void) const;
 
 			const char*		GetName(void) const;
 			EPortType		GetPortType(void) const;
@@ -86,6 +101,9 @@ public:
 	virtual void			AppendDescription(CChars* psz);
 	virtual void			AppendDebugString(CChars* psz);
 			void			AppendType(CChars* psz);
+
+protected:
+			void			SetJoined(CPort* pcOther, float32 fPassVoltage, float32 fHoldVoltage);
 };
 
 

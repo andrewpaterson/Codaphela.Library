@@ -82,6 +82,7 @@ public:
 	virtual void							ResetState(void);
 	virtual void							WriteOutputs(CTimeline* pcTimeline);
 	virtual void							VccChanged(CTimeline* pcTimeline, float32 fOldVcc);
+	virtual void							PowerGone(CTimeline* pcTimeline);
 
 	virtual void							SimulationStarted(CTimeline* pcTimeline) =0;
 	virtual void							InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort) =0;

@@ -206,7 +206,7 @@ void CPowerOutPort::Step(CTimeline* pcTimeline)
 	mfToldVoltage = GetVoltageOut(pcTimeline->GetTime());
 	if ((mpcTrace != NULL) && (mfToldVoltage != fOldVoltage))
 	{
-		mpcTrace->NotifyVoltageChanged(pcTimeline, fOldVoltage, this);
+		mpcTrace->NotifySupplyChanged(pcTimeline, fOldVoltage, this);
 	}
 	mpcHolder->TraceConnected(pcTimeline, this);
 	if (mpcStepEvent == NULL)

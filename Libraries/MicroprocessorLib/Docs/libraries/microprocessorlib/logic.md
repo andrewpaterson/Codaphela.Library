@@ -101,6 +101,23 @@ Driving and undriving are changes the ports must see:
 - A chip with no power slews forever (its slew time is the largest [`int64`]); such a slew drives nothing and its
   transition isn't worked out, where Logicim would never finish working it out.
 
+### Switched traces
+
+A bus switch joins two traces while it is on ([`CPort::Join`], from its port on one to its port on the other), and each
+is then driven by what drives either.  Nothing is copied from one to the other: a trace asked for its voltage finds
+every trace it is joined to, through any number of switches ([`CTrace::GetReached`]), and adds up the drives on all of
+them ([`CTraceDrives`]).  So two traces can't hold each other at a level once what drove them has let go, and switches
+joined in a ring are no special case.
+
+A switch has two voltages.  It passes no more than one of them, whatever the far side is driven to: that is what an
+input on 3.3V sees of a 5V signal.  Below the other it holds, and the far drive is as good as one on the trace itself.
+From there up it only lifts the trace to what it passes, so a pull-up can take the trace higher.  Of several ways to a
+trace the one that passes the most counts.  A trace on a supply is always at its supply's voltage, and passes nothing
+on from the traces joined to it.
+
+A port on any of them slewing, letting go or being connected, or a switch turning on or off, can move them all.  A
+[`CTraceChange`] has each one's voltage from before the change, and tells the ports on those it moved.
+
 ## Supplies
 
 A supply ([`CPowerSource`], its [`CPowerOutPort`]) is switched on and off ([`CPowerSource::Switch`]).  Switched on, it
@@ -198,10 +215,23 @@ undriven inputs and keeps the output.  There is no per-family rule that a floati
 | [`CConstant`], [`CProbe`], [`CClockOscillator`], [`COscilloscope`] | a fixed value, inputs read from outside the simulation, a clock, sampled traces |
 | [`CDTypeFlipFlop`], [`CCounter`] | Logicim's flip-flop and counter (a 74161, optionally with its synchronous load and, a 74163, its synchronous reset) |
 | [`CGateArray`], [`CBusBuffer`], [`CBusTransceiver`], [`CLatchedTransceiver`], [`CRegister`], [`CFlipFlopArray`], [`CDecoder`], [`CMultiplexer`], [`CAdder`], [`CComparator`] | generic 74 series parts, groups of bits whose pins are a [`CGroupPins`] (a 74LVC16373 is two groups of an 8 bit latch; a 74LVC273 is a register with a master reset in place of its output enable; a 74LVC543 is a latched transceiver, a latch each way between two buses) |
+| [`CBusSwitch`] | field effect transistors that join traces both ways, a 74CBT3244 or a multiplexer of them ([Bus switches](#bus-switches)) |
 | [`CMemoryChip`] | an SRAM or a flash of bytes, any size up to 24 address bits, with its datasheet's access and disable times ([Memories](#memories)) |
 | [`CLTC6903`] | an oscillator whose frequency is set over its serial pins ([Oscillators](#oscillators)) |
 | [`CResetSupervisor`] | a power-on reset supervisor, a DS1813: reset low while VCC is under its trip voltage and for its reset time after, or after a button pulls it low; its open drain reset has its own levels and pull-up ([`CResetSupervisorPins`]) |
 | [`CW65C816Chip`], [`C65C64Chip`] | the processors |
+
+### Bus switches
+
+A [`CBusSwitch`] is groups of switches with an enable each or one for them all, joining A pins to B pins (a 74CBT3244), or
+with a select, joining one pin to the one of several it chooses (a 74CBT3257, a PI3B3251, a QS3253): see
+[Switched traces](#switched-traces).  It turns on, off and to another input at its datasheet's times.  An enable or a
+select that nothing drives, or no power, is off.
+
+What it passes is its family's VOH in PropagationTimes.csv, and it holds below that.  A level translator (an LSF0204)
+lets go at its VIH instead, a high on one side leaving the other to its pull-up, which is how it translates to the
+higher supply.  Two things a real one does aren't simulated: the 0.25ns or so its resistance takes to charge the far
+side, and the voltage across that resistance when much current flows.
 
 ### Oscillators
 
@@ -277,6 +307,7 @@ That is the glitch filtering of the boards' RC filters.
 | [`TestMicroprocessorLib/TestPassive.cpp`] | power sources, pins, splitters, subcircuit instances and simulations |
 | [`TestMicroprocessorLib/TestStandardIntegratedCircuits.cpp`] | truth tables, gates made of NANDs, a 4 bit ripple adder over all 256 sums, latches, flip-flops and counters on LVC at 3.3V, live wiring |
 | [`TestMicroprocessorLib/TestGroupIntegratedCircuits.cpp`] | the generic 74 series parts |
+| [`TestMicroprocessorLib/TestBusSwitch.cpp`] | a switch driven from each side, the most it passes, against pulls, its times, a multiplexer, switches in a ring, a translator, its power, its saved state |
 | [`TestMicroprocessorLib/TestMemoryChip.cpp`] | a flash's contents and ignored writes, each access and disable time measured from its pin, an SRAM's writes, its power-up states, its saved state |
 | [`TestMicroprocessorLib/TestLTC6903.cpp`] | its register shifted in, its frequencies against its datasheet's formula, its outputs' choices and enable, its saved state |
 | [`TestMicroprocessorLib/TestPower.cpp`] | supplies switching and ramping, regulators, chips starting and stopping with their power, the power-up states, the DS1813 |

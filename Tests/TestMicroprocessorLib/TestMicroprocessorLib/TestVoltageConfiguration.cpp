@@ -304,12 +304,14 @@ void TestVoltageConfigurationStoreLoad(void)
 	cStore.Init();
 	AssertTrue(cStore.Load("Input/PropagationTimes.csv"));
 
-	AssertSize(17, cStore.NumFamilies());
+	AssertSize(21, cStore.NumFamilies());
 	AssertString("LVC", cStore.GetFamily(0)->GetFamily());
 	AssertString("HCT", cStore.GetFamily(1)->GetFamily());
 	AssertString("LCX", cStore.GetFamily(13)->GetFamily());
 	AssertString("VHC", cStore.GetFamily(16)->GetFamily());
-	AssertNull(cStore.GetFamily(17));
+	AssertString("CBT", cStore.GetFamily(17)->GetFamily());
+	AssertString("LSF", cStore.GetFamily(20)->GetFamily());
+	AssertNull(cStore.GetFamily(21));
 	AssertNull(cStore.Get("CD4000"));
 
 	pcFamily = cStore.GetDefaultFamily();
@@ -392,7 +394,7 @@ void TestVoltageConfigurationStoreLoad(void)
 	AssertFalse(cStore.Load("Input/PropagationTimes.csv"));
 	AssertFalse(cStore.Load("Input/NoSuchPropagationTimes.csv"));
 	gcLogger.SetConfig(&sLogConfig);
-	AssertSize(17, cStore.NumFamilies());
+	AssertSize(21, cStore.NumFamilies());
 
 	cStore.Kill();
 }

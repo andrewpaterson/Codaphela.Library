@@ -47,6 +47,7 @@ void TestRCFilter(void);
 void TestStandardIntegratedCircuits(void);
 void TestGroupIntegratedCircuits(void);
 void TestMemoryChip(void);
+void TestBusSwitch(void);
 void TestLTC6903(void);
 void TestProcessorChips(void);
 void TestTransientTools(void);
@@ -103,6 +104,7 @@ int __cdecl main(void)
 	TestStandardIntegratedCircuits();
 	TestGroupIntegratedCircuits();
 	TestMemoryChip();
+	TestBusSwitch();
 	TestLTC6903();
 	TestProcessorChips();
 	TestTransientTools();

@@ -77,8 +77,9 @@ void CAnalogComparatorInPort::ReadTraceLevel(CTimeline* pcTimeline)
 // starts on its end's side, or never ends (its chip has no power).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CAnalogComparatorInPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTraceWasUndriven)
+bool CAnalogComparatorInPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTraceWasUndriven, float32 fPass)
 {
+	float32	fSlewStart;
 	float32	fStartVoltage;
 	float32	fEndVoltage;
 	float32	fOther;
@@ -89,8 +90,9 @@ bool CAnalogComparatorInPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSl
 	{
 		return false;
 	}
-	fStartVoltage = pcSlew->GetStartVoltage();
-	fEndVoltage = pcSlew->GetEndVoltage();
+	fSlewStart = pcSlew->GetStartVoltage();
+	fStartVoltage = (fSlewStart < fPass) ? fSlewStart : fPass;
+	fEndVoltage = (pcSlew->GetEndVoltage() < fPass) ? pcSlew->GetEndVoltage() : fPass;
 	fOther = NoVoltage();
 	if ((mpcOther != NULL) && (mpcOther->GetTrace() != NULL))
 	{
@@ -109,7 +111,7 @@ bool CAnalogComparatorInPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSl
 		{
 			return false;
 		}
-		iTransitionTime = CalculateHighTransitionTime(pcSlew, fStartVoltage, fThreshold);
+		iTransitionTime = CalculateHighTransitionTime(pcSlew, fSlewStart, fThreshold);
 	}
 	else if (fEndVoltage <= fOther - ANALOG_COMPARATOR_OFFSET)
 	{
@@ -118,7 +120,7 @@ bool CAnalogComparatorInPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSl
 		{
 			return false;
 		}
-		iTransitionTime = CalculateLowTransitionTime(pcSlew, fStartVoltage, fThreshold);
+		iTransitionTime = CalculateLowTransitionTime(pcSlew, fSlewStart, fThreshold);
 	}
 	else
 	{

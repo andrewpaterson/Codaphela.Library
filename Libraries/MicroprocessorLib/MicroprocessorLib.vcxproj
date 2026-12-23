@@ -180,6 +180,8 @@
     <ClCompile Include="TracePort.cpp" />
     <ClCompile Include="PortOutput.cpp" />
     <ClCompile Include="Trace.cpp" />
+    <ClCompile Include="TraceChange.cpp" />
+    <ClCompile Include="TraceDrives.cpp" />
     <ClCompile Include="LogicPort.cpp" />
     <ClCompile Include="PortEvent.cpp" />
     <ClCompile Include="DriveEvent.cpp" />
@@ -218,6 +220,7 @@
     <ClCompile Include="LTC6903.cpp" />
     <ClCompile Include="MemoryChip.cpp" />
     <ClCompile Include="Multiplexer.cpp" />
+    <ClCompile Include="BusSwitch.cpp" />
     <ClCompile Include="BusTransceiver.cpp" />
     <ClCompile Include="LatchedTransceiver.cpp" />
     <ClCompile Include="BusBuffer.cpp" />
@@ -426,6 +429,8 @@
     <ClInclude Include="TracePort.h" />
     <ClInclude Include="PortOutput.h" />
     <ClInclude Include="Trace.h" />
+    <ClInclude Include="TraceChange.h" />
+    <ClInclude Include="TraceDrives.h" />
     <ClInclude Include="LogicPort.h" />
     <ClInclude Include="PortEvent.h" />
     <ClInclude Include="PortInputEvent.h" />
@@ -467,6 +472,7 @@
     <ClInclude Include="LTC6903.h" />
     <ClInclude Include="MemoryChip.h" />
     <ClInclude Include="Multiplexer.h" />
+    <ClInclude Include="BusSwitch.h" />
     <ClInclude Include="BusTransceiver.h" />
     <ClInclude Include="LatchedTransceiver.h" />
     <ClInclude Include="BusBuffer.h" />

@@ -99,7 +99,7 @@ void CPull::TraceConnected(CTimeline* pcTimeline, CPort* pcPort)
 	pcSignal = mpcSignalPort->GetTrace();
 	if ((pcSignal != NULL) && (fSupplyVoltage != mfSupplyVoltage) && !pcSignal->HasStrongDriver(iTime))
 	{
-		pcSignal->NotifyVoltageChanged(pcTimeline, mfSupplyVoltage, mpcSignalPort);
+		pcSignal->NotifySupplyChanged(pcTimeline, mfSupplyVoltage, mpcSignalPort);
 	}
 	mfSupplyVoltage = fSupplyVoltage;
 }

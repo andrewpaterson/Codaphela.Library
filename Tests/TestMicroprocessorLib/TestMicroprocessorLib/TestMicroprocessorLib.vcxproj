@@ -108,6 +108,7 @@
     <ClCompile Include="TestVoltageConfiguration.cpp" />
     <ClCompile Include="TestLogicPort.cpp" />
     <ClCompile Include="TestLTC6903.cpp" />
+    <ClCompile Include="TestBusSwitch.cpp" />
     <ClCompile Include="TestMemoryChip.cpp" />
     <ClCompile Include="TestPassive.cpp" />
     <ClCompile Include="TestPower.cpp" />

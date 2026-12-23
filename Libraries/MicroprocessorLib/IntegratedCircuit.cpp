@@ -409,6 +409,18 @@ void CIntegratedCircuit::Stop(CTimeline* pcTimeline)
 			}
 		}
 	}
+	PowerGone(pcTimeline);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The chip has just stopped.  Chips that do more to their traces than drive
+// them, as a switch does, override it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIntegratedCircuit::PowerGone(CTimeline* pcTimeline)
+{
 }
 
 

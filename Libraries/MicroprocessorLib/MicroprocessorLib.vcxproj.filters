@@ -636,6 +636,9 @@
     <ClCompile Include="MemoryChip.cpp">
       <Filter>Source\Components\Generic\MemoryChip</Filter>
     </ClCompile>
+    <ClCompile Include="BusSwitch.cpp">
+      <Filter>Source\Components\Generic\BusSwitch</Filter>
+    </ClCompile>
     <ClCompile Include="Multiplexer.cpp">
       <Filter>Source\Components\Generic\Multiplexer</Filter>
     </ClCompile>
@@ -757,6 +760,12 @@
       <Filter>Source\Components\Generic\XorGate</Filter>
     </ClCompile>
     <ClCompile Include="Trace.cpp">
+      <Filter>Source\Wire</Filter>
+    </ClCompile>
+    <ClCompile Include="TraceChange.cpp">
+      <Filter>Source\Wire</Filter>
+    </ClCompile>
+    <ClCompile Include="TraceDrives.cpp">
       <Filter>Source\Wire</Filter>
     </ClCompile>
     <ClCompile Include="TracePort.cpp">
@@ -1379,6 +1388,9 @@
     <ClInclude Include="MemoryChip.h">
       <Filter>Source\Components\Generic\MemoryChip</Filter>
     </ClInclude>
+    <ClInclude Include="BusSwitch.h">
+      <Filter>Source\Components\Generic\BusSwitch</Filter>
+    </ClInclude>
     <ClInclude Include="Multiplexer.h">
       <Filter>Source\Components\Generic\Multiplexer</Filter>
     </ClInclude>
@@ -1502,6 +1514,12 @@
     <ClInclude Include="Trace.h">
       <Filter>Source\Wire</Filter>
     </ClInclude>
+    <ClInclude Include="TraceChange.h">
+      <Filter>Source\Wire</Filter>
+    </ClInclude>
+    <ClInclude Include="TraceDrives.h">
+      <Filter>Source\Wire</Filter>
+    </ClInclude>
     <ClInclude Include="TracePort.h">
       <Filter>Source\Port</Filter>
     </ClInclude>
@@ -1553,6 +1571,9 @@
     </Filter>
     <Filter Include="Source\Components\Generic\Decoder">
       <UniqueIdentifier>{d7075b6f-4e5f-40eb-adf3-281f718be2b5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\BusSwitch">
+      <UniqueIdentifier>{5b0c2f7e-83d4-4a1b-9c66-2f1d7e90ab43}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Components\Generic\Multiplexer">
       <UniqueIdentifier>{978ba4cf-60c0-4757-8ae5-ae9745f24187}</UniqueIdentifier>

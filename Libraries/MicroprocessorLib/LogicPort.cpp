@@ -23,6 +23,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "Voltage.h"
 #include "Timeline.h"
 #include "Trace.h"
+#include "TraceChange.h"
 #include "Pins.h"
 #include "PowerInPort.h"
 #include "DriveEvent.h"
@@ -281,15 +282,20 @@ void CLogicPort::RemoveEvents(CTimeline* pcTimeline)
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::DriveEvent(CTimeline* pcTimeline, CDriveEvent* pcDriveEvent)
 {
-	float32	fVoltageBefore;
+	float32			fVoltageBefore;
+	CTraceChange	cJoined;
 
 	fVoltageBefore = (mpcTrace != NULL) ? mpcTrace->GetVoltage(pcTimeline->GetTime()) : NoVoltage();
+	cJoined.Init(pcTimeline->GetTime());
+	cJoined.AddJoined(mpcTrace);
 	pcDriveEvent->CopyOutput(&mcOutput);
 	if ((mpcTrace != NULL) && IsVoltage(mcOutput.GetEndVoltage()))
 	{
 		mpcTrace->StopWeakCurve();
 	}
 	NotifyTraceChange(pcTimeline, fVoltageBefore);
+	cJoined.Notify(pcTimeline, IsVoltage(GetVoltageOut(pcTimeline->GetTime())));
+	cJoined.Kill();
 }
 
 
@@ -342,32 +348,27 @@ void CLogicPort::TraceUndriven(CTimeline* pcTimeline)
 //////////////////////////////////////////////////////////////////////////
 //
 // Works out the slew, which is executing, tells the other logic ports on
-// the trace about it and then drives it.
+// the trace, and on those joined to it, about it and then drives it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::SlewEvent(CTimeline* pcTimeline, CSlewEvent* pcSlewEvent)
 {
 	CPortOutput		cSlew;
-	size			i;
-	CPort*			pcConnectedPort;
 	bool			bTraceWasUndriven;
 	float32			fVoltageBefore;
+	CTraceChange	cJoined;
 
 	fVoltageBefore = (mpcTrace != NULL) ? mpcTrace->GetVoltage(pcTimeline->GetTime()) : NoVoltage();
 	bTraceWasUndriven = (mpcTrace != NULL) && !IsVoltage(fVoltageBefore);
 	pcSlewEvent->Update(pcTimeline);
 	pcSlewEvent->CopyOutput(&cSlew);
 
+	cJoined.Init(pcTimeline->GetTime());
 	if (mpcTrace != NULL)
 	{
-		for (i = 0; i < mpcTrace->NumConnectedPorts(); i++)
-		{
-			pcConnectedPort = mpcTrace->GetConnectedPort(i);
-			if ((pcConnectedPort != this) && pcConnectedPort->IsLogicPort())
-			{
-				((CLogicPort*)pcConnectedPort)->TraceSlew(pcTimeline, &cSlew, bTraceWasUndriven);
-			}
-		}
+		mpcTrace->NotifySlew(pcTimeline, &cSlew, bTraceWasUndriven, this);
+		cJoined.AddJoined(mpcTrace);
+		cJoined.NotifySlew(pcTimeline, &cSlew);
 	}
 
 	mcOutput = cSlew;
@@ -376,6 +377,8 @@ void CLogicPort::SlewEvent(CTimeline* pcTimeline, CSlewEvent* pcSlewEvent)
 		mpcTrace->StopWeakCurve();
 	}
 	NotifyTraceChange(pcTimeline, fVoltageBefore);
+	cJoined.Notify(pcTimeline, IsVoltage(GetVoltageOut(pcTimeline->GetTime())));
+	cJoined.Kill();
 }
 
 
@@ -399,9 +402,13 @@ void CLogicPort::SlewEvent(CTimeline* pcTimeline, CSlewEvent* pcSlewEvent)
 // power; working out their transition never ends either, so they are
 // skipped here.
 //
+// A slew on a trace joined to the port's reaches it only up to fPass, at the
+// times the slew itself gets there.
+//
 //////////////////////////////////////////////////////////////////////////
-bool CLogicPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTraceWasUndriven)
+bool CLogicPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTraceWasUndriven, float32 fPass)
 {
+	float32	fSlewStart;
 	float32	fStartVoltage;
 	int64	iSlewTime;
 	float32	fEndVoltage;
@@ -416,9 +423,10 @@ bool CLogicPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTra
 		return false;
 	}
 
-	fStartVoltage = pcSlew->GetStartVoltage();
+	fSlewStart = pcSlew->GetStartVoltage();
+	fStartVoltage = (fSlewStart < fPass) ? fSlewStart : fPass;
 	iSlewTime = pcSlew->GetSlewTime();
-	fEndVoltage = pcSlew->GetEndVoltage();
+	fEndVoltage = (pcSlew->GetEndVoltage() < fPass) ? pcSlew->GetEndVoltage() : fPass;
 	if (iSlewTime == MAX_INT64)
 	{
 		return false;
@@ -442,7 +450,7 @@ bool CLogicPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTra
 		{
 			return false;
 		}
-		iTransitionTime = CalculateLowTransitionTime(pcSlew, fStartVoltage, fTransitionVoltage);
+		iTransitionTime = CalculateLowTransitionTime(pcSlew, fSlewStart, fTransitionVoltage);
 	}
 	else if (fEndVoltage >= fHighVoltageIn)
 	{
@@ -451,7 +459,7 @@ bool CLogicPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTra
 		{
 			return false;
 		}
-		iTransitionTime = CalculateHighTransitionTime(pcSlew, fStartVoltage, fTransitionVoltage);
+		iTransitionTime = CalculateHighTransitionTime(pcSlew, fSlewStart, fTransitionVoltage);
 	}
 	else
 	{
@@ -460,7 +468,7 @@ bool CLogicPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTra
 		{
 			return false;
 		}
-		iTransitionTime = pcSlew->CalculateTimeAtVoltage(fStartVoltage, fTransitionVoltage);
+		iTransitionTime = pcSlew->CalculateTimeAtVoltage(fSlewStart, fTransitionVoltage);
 	}
 
 	if (iTransitionTime > 0)
@@ -481,31 +489,67 @@ bool CLogicPort::TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTra
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::TraceConnected(CTimeline* pcTimeline)
 {
+	CPort::TraceConnected(pcTimeline);
+
+	if (!TraceSlewsInProgress(pcTimeline))
+	{
+		ReadTraceLevel(pcTimeline);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The slews in progress on the port's trace and those joined to it.  True
+// if one schedules a transition.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicPort::TraceSlewsInProgress(CTimeline* pcTimeline)
+{
+	CArrayTraceReach	asReached;
+	size				i;
+	bool				bSlewInProgress;
+
+	bSlewInProgress = TraceSlewsOn(pcTimeline, mpcTrace, TRACE_PASS_ALL);
+	if (mpcTrace->HasJoins())
+	{
+		asReached.Init();
+		mpcTrace->GetReached(&asReached);
+		for (i = 0; i < asReached.NumElements(); i++)
+		{
+			bSlewInProgress |= TraceSlewsOn(pcTimeline, asReached.Get(i)->pcTrace, asReached.Get(i)->fPass);
+		}
+		asReached.Kill();
+	}
+	return bSlewInProgress;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicPort::TraceSlewsOn(CTimeline* pcTimeline, CTrace* pcTrace, float32 fPass)
+{
 	size			i;
 	CPort*			pcConnectedPort;
 	CPortOutput*	pcOutput;
 	bool			bSlewInProgress;
 
-	CPort::TraceConnected(pcTimeline);
-
 	bSlewInProgress = false;
-	for (i = 0; i < mpcTrace->NumConnectedPorts(); i++)
+	for (i = 0; i < pcTrace->NumConnectedPorts(); i++)
 	{
-		pcConnectedPort = mpcTrace->GetConnectedPort(i);
+		pcConnectedPort = pcTrace->GetConnectedPort(i);
 		if (pcConnectedPort->IsLogicPort())
 		{
 			pcOutput = ((CLogicPort*)pcConnectedPort)->GetOutput();
 			if (pcOutput->IsSlew() && pcOutput->ForTime(pcTimeline->GetTime()))
 			{
-				bSlewInProgress |= TraceSlew(pcTimeline, pcOutput);
+				bSlewInProgress |= TraceSlew(pcTimeline, pcOutput, false, fPass);
 			}
 		}
 	}
-
-	if (!bSlewInProgress)
-	{
-		ReadTraceLevel(pcTimeline);
-	}
+	return bSlewInProgress;
 }
 
 
@@ -736,6 +780,7 @@ void CLogicPort::Reset(void)
 	mcOutput.Init();
 	mapcEvents.ReInit();
 	meWritten = PW_None;
+	Unjoin();
 }
 
 
@@ -767,6 +812,22 @@ float32 CLogicPort::GetDrive(int64 iTime, float32* pfResistance)
 		return GetVCC(iTime);
 	}
 	return fVoltage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A slew that starts or ends below fHoldVoltage holds all the way, so what
+// it reaches follows it until the drive at its end lets it go.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogicPort::IsHolding(int64 iTime, float32 fVoltage, float32 fHoldVoltage)
+{
+	if (mcOutput.IsSlew() && mcOutput.ForTime(iTime))
+	{
+		return (mcOutput.GetStartVoltage() < fHoldVoltage) || (mcOutput.GetEndVoltage() < fHoldVoltage);
+	}
+	return CPort::IsHolding(iTime, fVoltage, fHoldVoltage);
 }
 
 

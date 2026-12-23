@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define __LOGIC_PORT_H__
 #include "Port.h"
 #include "PortOutput.h"
+#include "Trace.h"
 #include "LogicSignal.h"
 #include "VoltageConfigurationSource.h"
 #include "Event.h"
@@ -105,6 +106,7 @@ public:
 	virtual bool							IsLogicPort(void) const;
 	virtual float32							GetVoltageOut(int64 iTime);
 	virtual float32							GetDrive(int64 iTime, float32* pfResistance);
+	virtual bool							IsHolding(int64 iTime, float32 fVoltage, float32 fHoldVoltage);
 			void							SetPullUp(float32 fResistance);
 			float32							GetPullUp(void) const;
 			void							SetSupply(CPowerInPort* pcSupply);
@@ -112,7 +114,8 @@ public:
 
 			void							DriveEvent(CTimeline* pcTimeline, CDriveEvent* pcDriveEvent);
 			void							SlewEvent(CTimeline* pcTimeline, CSlewEvent* pcSlewEvent);
-	virtual bool							TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTraceWasUndriven = false);
+	virtual bool							TraceSlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bTraceWasUndriven = false, float32 fPass = TRACE_PASS_ALL);
+			bool							TraceSlewsInProgress(CTimeline* pcTimeline);
 	virtual void							TransitionEvent(CTimeline* pcTimeline, CTransitionEvent* pcEvent);
 			void							GetFutureDriveEvents(int64 iTime, CArrayEventPtr* papcDriveEvents);
 			void							GetOutputEventsAfter(int64 iTime, CArrayEventPtr* papcOutputEvents);
@@ -128,6 +131,7 @@ protected:
 			void							WriteVoltage(CTimeline* pcTimeline, float32 fOutVoltage);
 			bool							CreateTransitionEventFromVoltage(CTimeline* pcTimeline, float32 fVoltage);
 			void							NotifyTraceChange(CTimeline* pcTimeline, float32 fVoltageBefore);
+			bool							TraceSlewsOn(CTimeline* pcTimeline, CTrace* pcTrace, float32 fPass);
 			int64							CalculateLowTransitionTime(CPortOutput* pcSlew, float32 fStartVoltage, float32 fLowVoltageIn);
 			int64							CalculateHighTransitionTime(CPortOutput* pcSlew, float32 fStartVoltage, float32 fHighVoltageIn);
 };
