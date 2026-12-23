@@ -1204,6 +1204,7 @@ bool CFileUtil::IsFindMatch(const char* szName, bool bDirectory, bool bDirectori
 		iFileExtension = (int)FindExtension(szFake.Text());
 		if (iFileExtension != -1)
 		{
+			//noinspection HelperBypassed: IsSamePath is the HCP65 IDE's, and these are extensions.
 			bValid = (StringCompare(szFake.Text(iFileExtension + 1), szExtension) == 0);
 		}
 		else

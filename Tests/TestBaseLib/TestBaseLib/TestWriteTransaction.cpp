@@ -460,6 +460,7 @@ void TestWriteTransactionPutEmpty(void)
 	AssertTrue(pcTransaction->Put(9LL, szData, 5));
 	AssertTrue(pcTransaction->Commit());
 	SafeKill(pcTransaction);
+	//noinspection DuplicatedCode: a test's steps read as the case they check.
 	AssertFalse(pcDatabase->IsFailed());
 	AssertStoredString(pcDatabase, 9LL, szData);
 	SafeKill(pcDatabase);
@@ -520,6 +521,7 @@ void TestWriteTransactionCodabaseKilled(void)
 	AssertFalse(pcReader->StartNameIteration(&sIter, szResult, &oi));
 	sIter.Kill();
 	gcLogger.SetConfig(&sLogConfig);
+	//noinspection DuplicatedCode: a test's steps read as the case they check.
 	SafeKill(pcWriter);
 	SafeKill(pcCommitted);
 	SafeKill(pcReader);

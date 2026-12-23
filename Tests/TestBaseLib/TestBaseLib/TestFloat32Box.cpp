@@ -147,6 +147,7 @@ void TestMatrixSavedWhole(void)
 // A matrix is saved and loaded only if all four of its rows are.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection TestWithoutAssert: TestMatrixSavedWhole, a template, asserts.
 void TestMatricesSavedWhole(void)
 {
 	TestMatrixSavedWhole<SFloat4x4>();

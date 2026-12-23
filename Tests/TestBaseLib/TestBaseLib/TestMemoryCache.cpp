@@ -806,6 +806,7 @@ void TestMemoryCacheEvictionRefused(void)
 	cRefuser.muiRefused = 9;
 	cRefuser.miEvicted = 0;
 	cCache.Init(25 + 3 * sizeof(SMemoryCacheDescriptor), &cRefuser);
+	//noinspection DuplicatedCode: a test's steps read as the case they check.
 	pvA = cCache.Allocate(8);
 	FillCachedElement(pvA, 8, 'A');
 	pvB = cCache.Allocate(9);

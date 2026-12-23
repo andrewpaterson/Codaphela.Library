@@ -662,6 +662,7 @@ void TestTransactionConcurrencyOneThread(void)
 	AssertString(szYounger, szResult);
 	AssertTrue(pcOlder->Set(1LL, szOlder, strlen(szOlder) + 1));
 	AssertTrue(pcOlder->Commit());
+	//noinspection DuplicatedCode: a test's steps read as the case they check.
 	SafeKill(pcOlder);
 	SafeKill(pcYounger);
 	AssertStoredString(pcDatabase, 1LL, szOlder);
