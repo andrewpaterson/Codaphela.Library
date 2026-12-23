@@ -8,7 +8,13 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/StdRandom.h"
+#include "BaseLib/Logger.h"
+#include "BaseLib/MemoryFile.h"
 #include "StandardLib/ArrayObject.h"
+#include "StandardLib/IndexObject.h"
+#include "StandardLib/ObjectReader.h"
+#include "StandardLib/ObjectWriter.h"
+#include "StandardLib/SetObject.h"
 #include "TestLib/Assert.h"
 #include "TestMapObject.h"
 #include "NamedObjectTestClasses.h"
@@ -2043,6 +2049,146 @@ void TestMapObjectLoadKeepsOrder(size uiNumKeys)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Points what is read at an object in memory, as a store's reader does, or (mbPoint false) leaves it for later, as a
+// file's reader does.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestLoadDependents : public CDependentReadObjects
+{
+public:
+	bool	mbPoint;
+
+	bool AddDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcContaining, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex) override
+	{
+		CPointer	pObject;
+
+		if (!mbPoint)
+		{
+			return true;
+		}
+		pObject = gcObjects.TestGetFromMemory(pcHeader->moi);
+		return PointTo((CBaseObject*)pObject.Object(), uiEmbeddedIndex, ppcPtrToBeUpdated, pcContaining);
+	}
+
+	bool AddReverseDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcContaining, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex) override
+	{
+		return true;
+	}
+
+	CBaseObject* AllocateForDeserialisation(CObjectHeader* pcHeader) override
+	{
+		return NULL;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Saves pCollection and loads it into another cut short at each length, then whole.  A collection whose Load
+// failed is let go like any other, and what it had read of pMember is let go with it.  bRefuses says whether each file
+// cut short is refused.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class C>
+void TestCollectionLoadCutShort(Ptr<C> pCollection, Ptr<CTestObject> pMember, bool bPoint, bool bRefuses)
+{
+	CTestLoadDependents		cDependents;
+	CObjectWriter			cWriter;
+	CObjectReader			cReader;
+	CMemoryFile				cMemory;
+	CMemoryFile				cCut;
+	Ptr<C>					pLoaded;
+	SLogConfig				sLogConfig;
+	size					uiSize;
+	size					uiLength;
+	size					uiNumFroms;
+	bool					bLoaded;
+	bool					bResult;
+
+	cMemory.Init();
+	cMemory.Open(EFM_ReadWrite_Create);
+	cWriter.Init(&cMemory, NULL);
+	AssertTrue(pCollection->Save(&cWriter));
+	cMemory.Close();
+	cWriter.Kill();
+
+	cDependents.mbPoint = bPoint;
+	uiNumFroms = pMember->NumHeapFroms();
+	uiSize = (size)cMemory.GetBufferSize();
+	bResult = true;
+	sLogConfig = gcLogger.SetSilent();
+	for (uiLength = 0; uiLength <= uiSize; uiLength++)
+	{
+		cCut.Init(cMemory.GetBufferPointer(), uiLength);
+		cCut.Open(EFM_Read);
+		cReader.Init(&cCut, &cDependents);
+		pLoaded = OPMallocNoI<C>();
+		bLoaded = pLoaded->Load(&cReader);
+		bResult = bResult && ((bLoaded == (uiLength == uiSize)) || (bLoaded && !bRefuses));
+		cCut.Close();
+		cReader.Kill();
+		cCut.Kill();
+		pLoaded = NULL;
+		bResult = bResult && (pMember->NumHeapFroms() == uiNumFroms);
+	}
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(bResult);
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapObjectLoadCutShort(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CMapObject>		pMap;
+		Ptr<CArrayObject>	pArray;
+		Ptr<CSetObject>		pSet;
+		Ptr<CIndexObject>	pIndex;
+		Ptr<CTestObject>	pMember;
+		Ptr<CTestObject>	pOther;
+		char				szKey[] = "Key 0";
+		int					i;
+		bool				bPoint;
+
+		pMap = OPMalloc<CMapObject>();
+		pArray = OPMalloc<CArrayObject>();
+		pSet = OPMalloc<CSetObject>();
+		pIndex = OPMalloc<CIndexObject>();
+		pMember = OPMalloc<CTestObject>();
+		for (i = 0; i < 6; i++)
+		{
+			pOther = OPMalloc<CTestObject>();
+			pMap->Put(pOther, pMember);
+			pArray->Add(pMember);
+			pArray->Add(pOther);
+			pSet->Add(pOther);
+			szKey[4] = (char)('0' + i);
+			pIndex->Put(szKey, pMember);
+		}
+		pSet->Add(pMember);
+
+		for (i = 0; i < 2; i++)
+		{
+			bPoint = (i == 1);
+			TestCollectionLoadCutShort<CMapObject>(pMap, pMember, bPoint, true);
+			TestCollectionLoadCutShort<CArrayObject>(pArray, pMember, bPoint, true);
+			TestCollectionLoadCutShort<CSetObject>(pSet, pMember, bPoint, true);
+			//An index cut short in its settings loads as an empty one (BaseLibFaultsPlan.txt F12).
+			TestCollectionLoadCutShort<CIndexObject>(pIndex, pMember, bPoint, false);
+		}
+	}
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapObject(void)
@@ -2085,6 +2231,7 @@ void TestMapObject(void)
 	TestMapObjectEmbeddedInObjectsKill();
 	TestMapObjectLoadKeepsOrder(10);
 	TestMapObjectLoadKeepsOrder(200);
+	TestMapObjectLoadCutShort();
 
 	DataIOKill();
 	TypesKill();

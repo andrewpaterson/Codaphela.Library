@@ -203,7 +203,11 @@ bool CArrayCommonUnknown::Load(CFileReader* pcFile)
 	uint16		iFlags;
 
 	ReturnOnFalse(ReadArrayHeader(pcFile, &iFlags, &iNumElements));
-	ReturnOnFalse(ReadElements(pcFile, iNumElements));
+	if (!ReadElements(pcFile, iNumElements))
+	{
+		PostLoadPointers(iFlags);  //Whether killing it kills the elements that were read.
+		return false;
+	}
 	miNonNullElements = CountNonNull();  //What was read, not what the header said.
 	PostLoad(iFlags);
 	return true;
@@ -240,10 +244,28 @@ bool CArrayCommonUnknown::ReadElements(CFileReader* pcFile, size iNumElements)
 
 	for (i = 0; i < iNumElements; i++)
 	{
-		ReturnOnFalse(ReadElement(pcFile, &pcUnknown));
+		if (!ReadElement(pcFile, &pcUnknown))
+		{
+			DropUnread(i);
+			return false;
+		}
 		mcArray.Set(i, &pcUnknown);
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Leaves out the elements from uiNumRead on, which hold nothing: a reader
+// that stops part way calls it, so that the array can be walked and
+// killed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CArrayCommonUnknown::DropUnread(size uiNumRead)
+{
+	mcArray.SetUsedElements(uiNumRead);
+	miNonNullElements = CountNonNull();
 }
 
 

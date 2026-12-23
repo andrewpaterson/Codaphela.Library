@@ -631,6 +631,78 @@ void TestArrayUnknownCleanAllNull(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An array whose file is cut short isn't loaded, and can be killed with
+// what was read of it, in another array too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayUnknownLoadCutShort(void)
+{
+	MemoryInit();
+	UnknownsInit();
+
+	CArrayUnknown	cArray;
+	CArrayUnknown*	pcInner;
+	CTestUnknown*	pcTest;
+	CFileBasic		cFile;
+	CMemoryFile*	pcMemory;
+	SLogConfig		sLogConfig;
+	size			uiSize;
+	size			uiLength;
+	int				i;
+	bool			bResult;
+
+	gcUnknowns.AddConstructor<CArrayUnknown>();
+	gcUnknowns.AddConstructor<CTestUnknown>();
+
+	cArray.Init();
+	pcInner = gcUnknowns.Add<CArrayUnknown>();
+	pcInner->Init();
+	for (i = 0; i < 4; i++)
+	{
+		pcTest = gcUnknowns.Add<CTestUnknown>();
+		pcTest->Init(i);
+		cArray.Add(pcTest);
+		pcTest = gcUnknowns.Add<CTestUnknown>();
+		pcTest->Init(i);
+		pcInner->Add(pcTest);
+	}
+	cArray.Add(pcInner);
+
+	pcMemory = MemoryFile();
+	cFile.Init(pcMemory);
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertTrue(cArray.Save(&cFile));
+	AssertTrue(cFile.Close());
+	cArray.Kill();
+	AssertSize(0, gcUnknowns.NumElements());
+
+	uiSize = (size)pcMemory->GetBufferSize();
+	bResult = true;
+	sLogConfig = gcLogger.SetSilent();
+	for (uiLength = 0; uiLength <= uiSize; uiLength++)
+	{
+		CArrayUnknown	cLoaded;
+		CFileBasic		cCut;
+
+		cCut.Init(MemoryFile(pcMemory->GetBufferPointer(), uiLength));
+		cCut.Open(EFM_Read);
+		cLoaded._Init();
+		bResult = bResult && (cLoaded.Load(&cCut) == (uiLength == uiSize));
+		cLoaded.Kill();
+		cCut.Close();
+		cCut.Kill();
+	}
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(bResult);
+	cFile.Kill();
+
+	UnknownsKill();
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayUnknown(void)
@@ -647,6 +719,7 @@ void TestArrayUnknown(void)
 	TestArrayUnknownRemoveDuringIterationMiddle();
 	TestArrayUnknownLoadBadNonNullCount();
 	TestArrayUnknownCleanAllNull();
+	TestArrayUnknownLoadCutShort();
 
 	TestStatistics();
 }

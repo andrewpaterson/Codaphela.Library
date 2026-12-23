@@ -155,7 +155,12 @@ bool CArrayCommonObject::Load(CObjectReader* pcFile)
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcPointedTo = (CEmbeddedObject**)mcArray.UnsafeGetPointer(i);
-		ReturnOnFalse(pcFile->ReadDependent(pcPointedTo, this));
+		if (!pcFile->ReadDependent(pcPointedTo, this))
+		{
+			//The elements read so far are let go with the array, as any array's are.
+			mcArray.DropUnread(i + 1);
+			return false;
+		}
 	}
 
 	mcArray.PostLoadPointers(iFlags);

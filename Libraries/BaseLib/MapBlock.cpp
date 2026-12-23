@@ -718,13 +718,26 @@ bool CMapBlock::Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Leaves out the sorted array's places from uiNumRead on, which hold no
+// node: a reader that fills them in itself (PutInSorted) and stops part
+// way calls it, so that the map can be walked and killed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMapBlock::DropUnread(size uiNumRead)
+{
+	mapArray.GetSortedArray()->SetUsedElements(uiNumRead);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Kills a map whose nodes from iIndex on weren't read: its caller, which mustn't
 // Init it, can't know to Kill it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMapBlock::KillPartRead(size iIndex)
 {
-	mapArray.GetSortedArray()->SetUsedElements(iIndex);
+	DropUnread(iIndex);
 	Kill();
 }
 

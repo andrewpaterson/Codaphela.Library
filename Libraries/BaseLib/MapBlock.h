@@ -72,6 +72,7 @@ public:
 	bool				ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO* pcDataIO, CDataFree* pcDataFree);
 	bool				WriteMapBlockElements(CFileWriter* pcFileWriter);
 	bool				ReadMapBlockElements(CFileReader* pcFileReader);
+	void				DropUnread(size uiNumRead);
 
 	lsize				ByteSize(void);
 	void				Dump(void);

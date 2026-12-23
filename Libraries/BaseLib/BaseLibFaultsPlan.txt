@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A1, A3 to A9 and A12 fixed; stage 1 (security) being built
-Next: stage 1: A10, A11, D18, in that order
+Status: in progress 2026-12-23 — A1, A3 to A10 and A12 fixed; stage 1 (security) being built
+Next: stage 1: A11, D18, in that order
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -100,8 +100,9 @@ A. Security: memory overrun by a file, a name or a path
   more overran the node [test].
 - A9 Done.  CListenSocket::Init(int) listened on every network address the machine has.  Nothing called it, so it is
   gone, and Init(address, port) is the one way: a program that wants every address says so with NULL.
-- A10 New: CMapObject::Load (StandardLib) that fails part way leaves the map's unread places unset, for Kill to free
-  [read].  Fix: kill the map when the load fails.
+- A10 Done.  CMapObject::Load (StandardLib) that failed part way left the map's unread places unset, and letting the
+  map go used them as entries [test].  CArrayObject and CSetObject did the same [test], and a CArrayUnknown leaked
+  what it had read [test].  They keep only what was read now, and it is let go with them.
 - A11 New: a map with text keys read from a file doesn't check that each key ends, so a compare reads past it [read].
   Fix: check it as the key is read.
 - A12 Done.  CGeneralMemory with an alignment of 16, 32 or 64 could give two size classes one free list, so a block of
@@ -111,6 +112,8 @@ A. Security: memory overrun by a file, a name or a path
 - A13 New: a map or set read from a file takes and clears memory for as many elements as the file's count says before
   it reads one, so a damaged file of a few bytes can take gigabytes [test].  Fix: take the memory as the elements are
   read.
+- A14 New: CMapUnknownUnknown::ReadData (StandardLib) doesn't free a key whose own Load, or whose value's, fails
+  [read].  Fix: kill the key.
 
 B. Parsers
 ----------

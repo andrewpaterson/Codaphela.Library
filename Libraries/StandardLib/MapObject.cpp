@@ -312,7 +312,11 @@ void CMapObject::BaseGetPointerTos(CArrayEmbeddedObjectPtr* papcTos)
 	bExists = mcMap.StartIteration(&sIter, (CUnknown**)&pcPointedToKey, (CUnknown**)&pcPointedToValue);
 	while (bExists)
 	{
-		papcTos->Add(pcPointedToKey);
+		//A map read from a file has no keys until they are read too, and never if that fails.
+		if (pcPointedToKey)
+		{
+			papcTos->Add(pcPointedToKey);
+		}
 		if (pcPointedToValue)
 		{
 			papcTos->Add(pcPointedToValue);
@@ -422,8 +426,14 @@ bool CMapObject::Load(CObjectReader* pcFile)
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcMapPtrPtr->PutInSorted(i, (void***)(&pcPointedToKey), (void***)&pcPointedToValue);
-		ReturnOnFalse(pcFile->ReadDependent((CEmbeddedObject**)pcPointedToKey, this));
-		ReturnOnFalse(pcFile->ReadDependent((CEmbeddedObject**)pcPointedToValue, this));
+		*pcPointedToKey = NULL;
+		*pcPointedToValue = NULL;
+		if (!pcFile->ReadDependent(pcPointedToKey, this) || !pcFile->ReadDependent(pcPointedToValue, this))
+		{
+			//The entries read so far are let go with the map, as any map's are.
+			pcMapPtrPtr->DropUnread(i + 1);
+			return false;
+		}
 	}
 
 	//It was saved in order, and its keys keep their indexes.

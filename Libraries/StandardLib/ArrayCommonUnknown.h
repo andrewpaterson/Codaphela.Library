@@ -137,6 +137,7 @@ public:
 			size				UnsafeNonNullElements(void);
 
 			bool				ReadArrayHeader(CFileReader* pcFile, uint16* puiFlags, size* piNumElements);
+			void				DropUnread(size uiNumRead);
 			bool				WriteArrayHeader(CFileWriter* pcFile);
 			void				PostLoad(uint16 uiFlags);
 			void				PostLoadPointers(uint16 uiFlags);

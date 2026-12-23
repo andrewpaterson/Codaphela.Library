@@ -306,10 +306,16 @@ failed on is freed without telling the free callback, as its key and value aren'
 
 - Returns: false if a read or an allocation failed.
 
+### [`CMapBlock::DropUnread`]
+
+Lowers the sorted array's count to the uiNumRead places that hold a node.  A reader that fills the places in itself
+(PutInSorted), as StandardLib's [`CMapObject::Load`] does, calls it when it stops part way: the places after those
+hold nothing, and walking or killing the map would use them as nodes.
+
 ### [`CMapBlock::KillPartRead`]
 
 Kills a map whose nodes were being read when a read failed: it lowers the sorted array's count to the iIndex nodes
-that were read, then kills the map, which frees those and tells the free callback of each.
+that were read (DropUnread), then kills the map, which frees those and tells the free callback of each.
 
 ### [`CMapBlock::ByteSize`]
 
