@@ -441,7 +441,8 @@ TempMemberTemplateOverloadsOutside TempMemberTemplateThroughTypedef TempMemberTe
 TempMemberTemplateMembersOutsideNested TempMemberTemplateDefinedAfterUse
 TempMemberTemplatePartialSpecialisation TempMemberClassTemplateSpecialised
 TempMemberTemplateOfInstance TempMemberTemplateFunctionOfInstance
-TempSpecialisedClassTemplatesOutside TempHeadOfInstancesTemplateMemberRefused -->
+TempSpecialisedClassTemplatesOutside TempHeadOfInstancesTemplateMemberRefused
+TempMemberTemplatesToldApartByParameters TempMemberTemplatesToldApartByReturn -->
 
 A class or a class template may declare templates as members: member function templates, member
 class templates and static data member templates ([temp.mem] p1).  A member function template is
@@ -456,7 +457,10 @@ default arguments its declaration gives, which may name its template parameter
 `#!case TempMemberTemplateDefinedLater` `#!case TestCPP65IRMemberTemplateDefinedLater`.  Each
 overload takes the definition whose parameters are written the same, each template parameter
 named by its place, whatever the two call them `#!case TempMemberTemplateOverloadsOutside`
-([`CCPPInstantiator::FindOutsideMemberTemplate`]).  The class may be named through a typedef,
+([`CCPPInstantiator::FindOutsideMemberTemplate`]).  Overloads with the same parameters are told
+apart by their own template parameters, `template<int N> int F();` and `template<class U> int F();`
+`#!case TempMemberTemplatesToldApartByParameters`, or by the type they return, as with `enable_if`
+([temp.over.link] p5, p6, `#!case TempMemberTemplatesToldApartByReturn`).  The class may be named through a typedef,
 `template<class U> int Y::G(U u)` `#!case TempMemberTemplateThroughTypedef`.
 
 A member class template of a class template has each instance's arguments as well as its own:
@@ -873,7 +877,9 @@ refused ([temp.alias] p3, `#!case TempAliasSelfReferenceRefused`).
 
 <!-- tests VariableTemplate TempVariablePartialSpecialisation TempVariableTemplateStaticMember
 TempMemberVariableTemplateOfClassTemplate TempMemberVariableTemplatePartialOutside
-TempMemberVariableTemplatePartialInClassRefused -->
+TempMemberVariableTemplatePartialInClassRefused TempVariableTemplateExtern
+TempVariableTemplateExternTwiceRefused TempVariableTemplateSpecialisedOutside
+TempVariableTemplateSpecialisedOutsideTwiceRefused -->
 
 A variable declared after `template<...>` is a variable template, a variable for each list of
 arguments ([temp] p1): `template<class T> constexpr T pi = T(3);`.  Each instance is a variable of
@@ -882,6 +888,16 @@ its own, which may be changed if it isn't `const`; an explicit specialisation,
 `#!case VariableTemplate`.  A variable template is partially specialised as a class template is,
 `template<class T> int gKind<T*> = 2;`, `template<class T, int N> int gKind<T[N]> = N;`
 ([temp.class.spec], `#!case TempVariablePartialSpecialisation`).
+
+A variable template may be declared `extern`, `template<class T> extern T v;`, and used before it is
+defined `#!case TempVariableTemplateExtern` ([`CCPPInstantiator::DefineVariableTemplate`]).  g++ 13
+leaves such an instance undefined at the link; clang 18 defines it.  Two definitions after the
+declaration are refused `#!case TempVariableTemplateExternTwiceRefused`, as clang refuses them.
+
+One in a namespace may be specialised outside it by its qualified name,
+`template<> int N::v<char> = 3;` and `template<class T> int N::v<T*> = 5;`
+`#!case TempVariableTemplateSpecialisedOutside`, each once
+`#!case TempVariableTemplateSpecialisedOutsideTwiceRefused`.
 
 A variable template in a class is a static data member template ([temp] p1,
 [temp.static] p1): `template<class T> static const int size = sizeof(T);`.  It may be defined
@@ -1233,7 +1249,11 @@ TempHeadMissingMemberTemplateRefused TempHeadMissingMemberClassTemplateRefused
 TempHeadMissingFunctionTemplateRefused TempHeadMissingVariableTemplateRefused
 TempHeadMissingClassTemplateRefused TempHeadOfSpecialisedClassRefused TempHeadTooManyRefused
 TempHeadOfMemberTemplateMissingRefused TempHeadsOfSpecialisedClassMembers
-TempHeadAfterParametersRefused -->
+TempHeadAfterParametersRefused
+TempSpecialisesMostSpecialised TempSpecialisesConstReference TempSpecialisesInNamespace
+TempSpecialisesByReturn TempSpecialisesOperator TempSpecialisesMember
+TempSpecialisesDefaultArguments TempSpecialisesNoneRefused TempSpecialisesNoneReturnRefused
+TempSpecialisesNoneArgumentsRefused TempSpecialisesNoMemberRefused -->
 
 `template<>` followed by a declaration gives one instance a definition of its own
 ([temp.expl.spec] p1): of a class template, `template<> struct A<int> { ... };`; of a function
@@ -1258,7 +1278,26 @@ template's instance is refused ([temp.expl.spec] p6,
 `#!case TempExplicitSpecialisationAfterUseRefused`).  An explicit specialisation of a function
 template, or of a class template's member function, has no default arguments
 ([temp.expl.spec] p19, `#!case TempExplicitSpecialisationDefaultArgumentRefused`,
-`#!case TempMemberSpecialisationDefaultArgumentRefused`).
+`#!case TempMemberSpecialisationDefaultArgumentRefused`).  A call to one takes the default
+arguments of its template ([temp.expl.spec] p21, `#!case TempSpecialisesDefaultArguments`).
+
+Where function templates are overloaded, an explicit specialisation is of the one that has an
+instance of its type, with the arguments written and those deduced from its parameters
+([temp.deduct.decl] p1, [`CCPPOverloads::DeclaredTemplate`]).  Where several have one, it is of the
+most specialised: with `f(T)` and `f(T*)`, `template<> int f(char*)` is of `f(T*)` and
+`template<> int f<char*>(char*)` of `f(T)` `#!case TempSpecialisesMostSpecialised`.  With `f(T&)`
+and `f(const T&)`, `const` tells which `#!case TempSpecialisesConstReference`.  An argument may be
+deduced from the type returned alone, `template<> int g()` of `template<class T> T g()`, and a
+conversion function's from the type it converts to `#!case TempSpecialisesByReturn`.  The template
+may be in a namespace `#!case TempSpecialisesInNamespace`, an operator
+`#!case TempSpecialisesOperator`, or a member of a class or of an instance, a constructor among them
+`#!case TempSpecialisesMember`.  An explicit instantiation finds its template in the same way.
+
+A specialisation that is of none is refused, "The explicit specialisation is of no function template
+declared before it" ([temp.deduct.decl] p2): with other parameters
+`#!case TempSpecialisesNoneRefused`, returning another type `#!case TempSpecialisesNoneReturnRefused`,
+not what its written arguments make it `#!case TempSpecialisesNoneArgumentsRefused`, or a member
+`#!case TempSpecialisesNoMemberRefused`.
 
 A declaration outside a class begins with one `template<...>` for each part of its name that has
 template arguments, outermost first, and with its own if it is a template ([temp.expl.spec] p5,
@@ -1573,6 +1612,8 @@ What C++14 leaves to the implementation in this clause, and the compiler's answe
 
 The compiler accepts these, which C++14 refuses:
 
+- A function template, or an explicit specialisation of one, declared with `noexcept` and defined
+  without it ([except.spec] p4).
 - Two template parameters of one name, `template<class T, class T>` ([temp.local] p6).
 - A partial specialisation whose non-type argument is an expression of its parameters,
   `template<int I> struct A<I + 5, I * 2>` ([temp.class.spec] p8): it is never chosen.
@@ -1585,6 +1626,13 @@ It refuses these, which C++14 takes:
 - Two function templates whose non-type parameters differ only in type,
   `template<int (*F)(int)> int Call()` and `template<long (*F)(long)> int Call()`: "The function
   template is defined twice" ([temp.over.link] p6).
+- Conversion function templates to `T` and to `T*` in one class, where a pointer is wanted
+  ([temp.func.order] p2).
+- The address of an overloaded function template with its arguments written, `f<char>` with `f(T)`
+  and `f(T*)`, converted to a type only one of its instances has ([over.over] p2).
+- An explicit instantiation of a member template of a class that isn't a template,
+  `template int A::f<int>(int);` ([temp.explicit] p3), and a call to a conversion function
+  template's instance by its name, `a.operator int()`.
 - A zero or negative array bound in a function template's parameter type, which C++14 makes a
   substitution failure ([SFINAE](#sfinae)).
 - A partial specialisation of a member variable template in its class, as g++ refuses it
@@ -1597,13 +1645,10 @@ It refuses these, which C++14 takes:
 
 It gives a wrong answer here:
 
-- A partial specialisation of a member class template of a class template is ignored, in its
-  class or defined outside, `template<class T> template<class U> struct A<T>::B<U*>`, as is one
-  in the class of a class that isn't a template: the primary template is used for every
-  argument.  One of a class that isn't a template, defined outside, `struct A::B<U*>`, is used.
-- An explicit specialisation `template<> int F(int*)`, with `F(T)` and `F(T*)` declared,
-  specialises `F(T)` (with `T` as `int*`); C++14 specialises the more specialised `F(T*)`
-  ([temp.deduct.decl] p1), so `F(&i)` calls the template's `F(T*)`, not the specialisation.
+- Overloaded constructor templates and operator templates aren't partially ordered
+  ([temp.func.order] p2): of `A(T)` and `A(T*)`, or `operator*(T, S)` and `operator*(T*, S)`, the
+  first declared that takes the arguments is called, and a function that isn't a template is
+  preferred to an operator template that fits better.
 - A private member type named in a function template's parameter type is no substitution failure,
   and the template is called ([temp.deduct] p8 makes access part of substitution).
 

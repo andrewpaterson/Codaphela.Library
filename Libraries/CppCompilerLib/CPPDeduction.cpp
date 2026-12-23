@@ -87,19 +87,50 @@ void CCPPDeduction::Deduce(CArrayCPP65Types* papsArguments, CArraySyntax* papcAr
 //////////////////////////////////////////////////////////////////////////
 void CCPPDeduction::DeduceConversion(CCPPSyntaxTypeId* pcType, SCPP65Type* psTo)
 {
-	CCPPSyntaxDeclarator*		pcDeclarator;
+	DeduceResult(pcType->mpcSpecifiers, pcType->mpcDeclarator, psTo);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Deduces from the type a function that is declared as an instance of the
+// template returns: template<> int g(); of template<class T> T g();.
+// [temp.deduct.decl] 1
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPDeduction::DeduceReturned(SCPP65Type* psFunction)
+{
+	CCPPSyntaxNameComponent*	pcComponent;
+
+	pcComponent = mpcTemplate->FunctionDeclarator()->GetName()->GetLast();
+	if (pcComponent->meKind == CPPNC_Conversion)
+	{
+		DeduceConversion(pcComponent->mpcType, psFunction->psBase);
+		return;
+	}
+	DeduceResult(mpcTemplate->FunctionSpecifiers(), mpcTemplate->FunctionDeclarator(), psFunction);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Deduces from psTo, the type of what the specifiers and the declarator
+// declare: a conversion's type, or a function's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPDeduction::DeduceResult(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, SCPP65Type* psTo)
+{
 	CCPPSyntaxTypeSpecifier*	pcSpecifier;
-	CCPPSymbol*					pcSymbol;
+	CCPPSyntaxNameComponent*	pcComponent;
 	SCPP65Type*					psType;
 	ECPPPointer					eOuter;
 
-	pcDeclarator = pcType->mpcDeclarator;
-	pcSpecifier = pcType->mpcSpecifiers ? pcType->mpcSpecifiers->mpcType : NULL;
+	pcSpecifier = pcSpecifiers ? pcSpecifiers->mpcType : NULL;
 	if (!pcSpecifier || (pcSpecifier->GetKind() != CPPS_NamedTypeSpecifier))
 	{
 		return;
 	}
-	pcSymbol = ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifier)->mpcName->mpcSymbol;
+	pcComponent = ((CCPPSyntaxNamedTypeSpecifier*)pcSpecifier)->mpcName->GetLast();
 
 	eOuter = (pcDeclarator && (pcDeclarator->NumPointers() > 0)) ? pcDeclarator->GetPointer(pcDeclarator->NumPointers() - 1)->meKind : CPPP_Pointer;
 	psType = ((eOuter == CPPP_Reference) || (eOuter == CPPP_RValueReference)) ? psTo : psTo->WithoutReference()->Unqualified();
@@ -108,7 +139,12 @@ void CCPPDeduction::DeduceConversion(CCPPSyntaxTypeId* pcType, SCPP65Type* psTo)
 	{
 		return;
 	}
-	DeduceType(pcSymbol, WithoutQualifiersOf(pcType->mpcSpecifiers, psType));
+	if (pcComponent->mbTemplateArguments)
+	{
+		DeduceFromInstance(pcComponent, psType);
+		return;
+	}
+	DeduceType(((CCPPSyntaxNamedTypeSpecifier*)pcSpecifier)->mpcName->mpcSymbol, WithoutQualifiersOf(pcSpecifiers, psType));
 }
 
 
@@ -539,6 +575,12 @@ SCPP65Type* CCPPDeduction::StripDeclarator(CCPPSyntaxDeclarator* pcDeclarator, S
 	{
 		pcSuffix = pcDeclarator->macpSuffixes.GetPtr(i);
 		psType = psType->WithoutReference();
+		if ((pcSuffix->GetKind() == CPPS_FunctionSuffix) && psType->IsFunction())
+		{
+			//What the function returns.
+			psType = psType->psBase;
+			continue;
+		}
 		if ((pcSuffix->GetKind() != CPPS_ArraySuffix) || !psType->IsArray())
 		{
 			return NULL;

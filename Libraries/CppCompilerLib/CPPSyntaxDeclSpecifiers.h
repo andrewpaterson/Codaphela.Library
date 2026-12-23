@@ -38,6 +38,7 @@ public:
 	void						Init(CCPPSyntaxTree* pcTree, CCPPSyntax* pcParent) override;
 	void						Kill(void) override;
 	void						CountTypeKeyword(ECppTokens eToken);
+	bool						NamesType(void);
 	bool						DefinesType(void);
 	CCPPSyntaxDeclarator*		TypedefDeclarator(CCPPSyntaxDeclSpecifiers** ppcSpecifiers);
 	bool						NamesFunctionType(CCPPSyntaxDeclSpecifiers** ppcSpecifiers, CCPPSyntaxDeclarator** ppcDeclarator);

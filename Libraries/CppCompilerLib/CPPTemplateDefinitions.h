@@ -48,6 +48,7 @@ public:
 	void	Kill(void);
 
 	bool	Check(CCPPSyntax* pcDeclaration);
+	bool	IsDefinitionOf(CCPPTemplate* pcDeclared, CCPPSyntaxFunctionDefinition* pcFunction);
 
 protected:
 	bool	CheckFunction(CCPPSyntaxFunctionDefinition* pcFunction);
@@ -56,7 +57,7 @@ protected:
 	void	AppendKey(CCPPSyntaxName* pcName, CChars* pszDest);
 	void	AppendComponent(CCPPSyntaxName* pcName, size uiComponent, CChars* pszDest);
 	bool	AppendInstance(CCPPSyntaxNameComponent* pcComponent, CCPPTemplate* pcTemplate, CChars* pszDest);
-	void	AppendMember(CCPPSyntaxFunctionDefinition* pcFunction, CChars* pszDest);
+	void	AppendMember(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest);
 	void	AppendParameters(CCPPSyntaxTemplateDeclaration* pcTemplate, CChars* pszDest);
 	void	NameParametersByPlace(CCPPSyntax* pcNode, CChars* pszDest);
 	bool	IsDefinedInClass(CCPPSyntaxFunctionDefinition* pcFunction, CChars* pszMember);
@@ -65,7 +66,7 @@ protected:
 	CCPPSyntax*						Definition(CCPPSyntaxNameComponent* pcComponent, CCPPTemplate* pcTemplate);
 	bool							NamesPrimary(CCPPSyntaxNameComponent* pcComponent, CCPPSyntaxTemplateDeclaration* pcHead);
 	CCPPSyntaxTemplateDeclaration*	Head(CCPPSyntax* pcNode);
-	CCPPSyntaxTemplateDeclaration*	OwnHead(CCPPSyntaxFunctionDefinition* pcFunction);
+	CCPPSyntaxTemplateDeclaration*	OwnHead(CCPPSyntaxDeclarator* pcDeclarator);
 };
 
 

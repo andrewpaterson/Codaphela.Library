@@ -338,25 +338,28 @@ bool SCPP65Type::Equals(SCPP65Type* psOther)
 	{
 		return false;
 	}
-	if (psBase && !psBase->Equals(psOther->psBase))
-	{
-		return false;
-	}
 	if (eKind == CPP65TK_Function)
 	{
+		//They do make a function's type another where they are of what a parameter or the returned type points or refers
+		//to.  [dcl.fct] 5
+		if (!psBase->Unqualified()->Same(psOther->psBase->Unqualified()))
+		{
+			return false;
+		}
 		if ((bVariadic != psOther->bVariadic) || (bConstFunction != psOther->bConstFunction) || (bVolatileFunction != psOther->bVolatileFunction) || (papsParameters->NumElements() != psOther->papsParameters->NumElements()))
 		{
 			return false;
 		}
 		for (i = 0; i < papsParameters->NumElements(); i++)
 		{
-			if (!papsParameters->GetPtr(i)->Equals(psOther->papsParameters->GetPtr(i)))
+			if (!papsParameters->GetPtr(i)->Unqualified()->Same(psOther->papsParameters->GetPtr(i)->Unqualified()))
 			{
 				return false;
 			}
 		}
+		return true;
 	}
-	return true;
+	return !psBase || psBase->Equals(psOther->psBase);
 }
 
 
@@ -479,8 +482,6 @@ void SCPP65Type::Append(CChars* psz)
 //////////////////////////////////////////////////////////////////////////
 bool SCPP65Type::Same(SCPP65Type* psOther)
 {
-	size	i;
-
 	if (this == psOther)
 	{
 		return true;
@@ -489,21 +490,8 @@ bool SCPP65Type::Same(SCPP65Type* psOther)
 	{
 		return false;
 	}
-	if (psBase && !psBase->Same(psOther->psBase))
-	{
-		return false;
-	}
-	if (eKind == CPP65TK_Function)
-	{
-		for (i = 0; i < papsParameters->NumElements(); i++)
-		{
-			if (!papsParameters->GetPtr(i)->Same(psOther->papsParameters->GetPtr(i)))
-			{
-				return false;
-			}
-		}
-	}
-	return true;
+	//(Equals tells what a function's parameters point to apart.)
+	return (eKind == CPP65TK_Function) || !psBase || psBase->Same(psOther->psBase);
 }
 
 

@@ -228,6 +228,7 @@ public:
 	CCPPClasses*			GetClasses(void);
 	CCPPEnums*				GetEnums(void);
 	CCPPTemplateHeads*		GetTemplateHeads(void);
+	CCPPTemplateDefinitions*	GetTemplateDefinitions(void);
 	CCPPAttributes*			GetAttributes(void);
 	CArrayCPPVariables*		GetGlobalVariables(void);
 	CArrayCPPFunctions*		GetFunctions(void);

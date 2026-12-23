@@ -93,6 +93,18 @@ size CCPPSyntaxDeclSpecifiers::NumTypeKeywords(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the specifiers have a type: a constructor's, a destructor's and a
+// conversion function's have none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPSyntaxDeclSpecifiers::NamesType(void)
+{
+	return mpcType || (muiTypeKeywords != 0) || (miLongs > 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the specifiers define the type they name: a class with its
 // members, or an enum with its enumerators.
 //

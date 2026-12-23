@@ -76,3 +76,18 @@ void CCPPSyntaxSimpleDeclaration::VisitFields(CCPPSyntaxFields* pcFields)
 	pcFields->Bool(&mbNoSemicolon);
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it is of a variable that it doesn't define: extern int x;, but
+// not extern int x = 1;.  [basic.def] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPSyntaxSimpleDeclaration::IsExternVariable(void)
+{
+	CCPPSyntax*	pcInit;
+
+	pcInit = (macpDeclarators.NumElements() > 0) ? macpDeclarators.GetPtr(0) : NULL;
+	return mpcSpecifiers && (mpcSpecifiers->muiFlags & CPPDS_EXTERN) && pcInit && (pcInit->GetKind() == CPPS_InitDeclarator) && !((CCPPSyntaxInitDeclarator*)pcInit)->mpcInitializer;
+}
+

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B52, B54-B58, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B53, B59 and B60 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B59, B60 and B53 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B52, B54-B60, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B53 and B61-B65 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B53 and B61-B65 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1628,7 +1628,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       with each template parameter named by its place, and an instance's arguments mangled.  It covers every member of a
       class template too, in its class and outside it, which were taken twice as well.  A function template's explicit
       specialisations are compared by the arguments they are for (CCPPInstantiator::FunctionSpecialisation).
-  59. Not built (added 2026-12-23, the user's standing rule; found building B58, and older than it): valid code refused.
+  59. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
+      rule; found building B58, and older than it): valid code refused.
       Two member templates with the same parameters, told apart by their own template parameters or by the type they
       return, that are defined outside their class: both take the first definition ([temp.over.link] p5, p6).  And a
       variable template declared extern before it is defined, whose instance is undefined at the link.  g++ 13 gives 39
@@ -1645,7 +1646,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            extern template's definition is the later one.
         b. Cases: each of the three; for a class template's and a class's; in either order.
         c. templates.md; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
-  60. Not built (added 2026-12-23, the user's standing rule; found building B58, and older than it): wrong code.  An
+      Built: CCPPInstantiator::FindOutsideMemberTemplate prefers the definition whose own template parameters and
+      returned type are written the same.  DefineVariableTemplate gives an extern variable template its later definition, with
+      the instances named already.  A variable template in a namespace may be specialised by its qualified name too.
+  60. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
+      rule; found building B58, and older than it): wrong code.  An
       explicit specialisation of an overloaded function template is one of the first declared, not of the one its
       parameters are deduced from ([temp.deduct.decl] p1, [temp.expl.spec] p11), so it is never used.  g++ 13 gives 34,
       the compiler 32 (tried):
@@ -1658,6 +1663,59 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: arguments written and deduced; the templates in either order; one in a namespace; a specialisation
            that is of none, refused.
         c. templates.md; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: CCPPOverloads::DeclaredTemplate finds the template: each overload is deduced from the declared type, its
+      instance's type compared, and the most specialised taken.  Explicit specialisations of functions, operators,
+      constructors, conversions and members use it, and explicit instantiations.  SCPP65Type::Equals now tells int
+      (char&) from int (const char&), which overloads and addresses need too.  A call to a specialisation takes its
+      template's default arguments.
+  61. Not built (added 2026-12-23, the user's standing rule; found building B60, and older than it): wrong code.
+      Constructor, conversion and operator templates that are overloaded aren't partially ordered ([temp.func.order]
+      p2), and a function is preferred to an operator template that fits better ([over.match.best] p1).  g++ 13 gives
+      12, 12, 12 and 13, the compiler 11, a refusal, 11 and 33 (tried):
+          struct A { template<class T> A(T t) { v = 1; } template<class T> A(T* t) { v = 2; } int v; };
+          struct C { template<class T> operator T() { return 1; } template<class T> operator T*(); };
+          template<class T> int operator*(T a, S b);   template<class T> int operator*(T* a, S b);
+          int operator*(long a, S b);                  template<class T> int operator*(T a, S b);        // char * S
+        a. Each chooses as a named function does: the best instance of every template and function, then the ordering.
+        b. Cases: each of the four, a member operator, a copy from another instance (A(const A<U>&) with A(U)).
+        c. templates.md's items taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
+           solutions.
+  62. Not built (added 2026-12-23, the user's standing rule; found building B60, and older than it): valid code refused.
+      The address of an overloaded function template with its arguments written, by the type wanted ([over.over] p2).
+      g++ 13 gives 2 (tried):
+          template<class T> int f(T t) { return 1; }
+          template<class T> int f(T* t) { return 2; }
+          int main() { int (*q)(char*) = f<char>; char c; return q(&c); }
+        a. Each overload is tried with the arguments written.
+        b. Cases: an initialiser, an argument, a member template's address; none that fits, refused.
+        c. As B61's c.
+  63. Not built (added 2026-12-23, the user's standing rule; found building B60, and older than it): valid code refused.
+      An explicit instantiation of a member template of a class that isn't a template ([temp.explicit] p3), and a call
+      to a conversion function template's instance by its name.  g++ 13 takes both (tried):
+          struct A { template<class T> int f(T t) { return 1; } template<class T> operator T() { return 1; } };
+          template int A::f<int>(int);
+          int main() { A a; return a.operator int(); }
+        a. The first finds its template as an explicit specialisation does; the second deduces from the type named.
+        b. Cases: each; arguments written and deduced; one that is of no template, refused.
+        c. As B61's c.
+  64. Not built (added 2026-12-23, the user's standing rule; found building B60, and older than it): invalid code taken.
+      A function template, or its explicit specialisation, declared with noexcept and defined without ([except.spec]
+      p4).  g++ 13 refuses both (tried):
+          template<class T> int f(T t) noexcept;
+          template<class T> int f(T t) { return 1; }
+        a. The check functions have, for each declaration of a template and of a specialisation.
+        b. Cases: each of the two; a member template's; the same specification twice, taken.
+        c. As B61's c.
+  65. Not built (added 2026-12-23, the user's standing rule; on templates.md already): wrong code.  A private member
+      type named in a function template's parameter is no substitution failure ([temp.deduct] p8).  g++ 13 gives 2, the
+      compiler 1 (tried):
+          class A { struct P { }; };
+          template<class T> int f(typename T::P* p) { return 1; }
+          template<class T> int f(...) { return 2; }
+          int main() { return f<A>(0); }
+        a. Access is checked while a template's type is substituted.
+        b. Cases: a private type, a private static in sizeof; a friend, which may.
+        c. As B61's c.
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
       Release|MSVC-x64 from git archive copies of CommonLibraries and HCP65 side by side, no errors and no warnings

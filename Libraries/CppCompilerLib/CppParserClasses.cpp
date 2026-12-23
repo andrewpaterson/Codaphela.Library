@@ -1583,7 +1583,7 @@ void CCPPParser::CheckSpecialMember(CCPPSyntaxClassSpecifier* pcClass, CCPPSynta
 	{
 		return;
 	}
-	bType = pcSpecifiers->mpcType || (pcSpecifiers->muiTypeKeywords != 0) || (pcSpecifiers->miLongs > 0);
+	bType = pcSpecifiers->NamesType();
 	bConstructor = (pcComponent->meKind == CPPNC_Identifier) && (pcComponent->miName != -1) && pcClass->mpcSymbol && (GetTokenIdentifier(pcComponent->miName) == pcClass->mpcSymbol->mlliName);
 	if (bConstructor && (pcSpecifiers->muiFlags & (CPPDS_VIRTUAL | CPPDS_STATIC)))
 	{

@@ -1944,6 +1944,7 @@ CCPPGlobals* CCPPUnit::GetGlobals(void) { return &mcGlobals; }
 CCPPClasses* CCPPUnit::GetClasses(void) { return &mcClasses; }
 CCPPEnums* CCPPUnit::GetEnums(void) { return &mcEnums; }
 CCPPTemplateHeads* CCPPUnit::GetTemplateHeads(void) { return &mcTemplateHeads; }
+CCPPTemplateDefinitions* CCPPUnit::GetTemplateDefinitions(void) { return &mcTemplateDefinitions; }
 CCPPAttributes* CCPPUnit::GetAttributes(void) { return &mcAttributes; }
 bool CCPPUnit::IsCompiledBefore(void) const { return mbCompiledBefore; }
 CArrayCPPVariables* CCPPUnit::GetGlobalVariables(void) { return &mapcGlobals; }

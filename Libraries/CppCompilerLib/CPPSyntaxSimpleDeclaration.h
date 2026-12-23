@@ -38,6 +38,7 @@ public:
 	CPP_SYNTAX_NODE(SimpleDeclaration)
 	void						PrettyPrint(CChars* pszDest, int iDepth) override;
 	void						VisitFields(CCPPSyntaxFields* pcFields) override;
+	bool						IsExternVariable(void);
 };
 
 

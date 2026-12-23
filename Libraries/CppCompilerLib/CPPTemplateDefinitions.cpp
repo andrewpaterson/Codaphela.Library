@@ -92,7 +92,7 @@ bool CCPPTemplateDefinitions::Check(CCPPSyntax* pcDeclaration)
 	}
 	pcName = mpcInstantiator->DefinedName(sForm.pcDefined);
 	pcSimple = (CCPPSyntaxSimpleDeclaration*)sForm.pcDefined;
-	if (!pcName || (!sForm.pcSpecifier && pcSimple->mpcSpecifiers && (pcSimple->mpcSpecifiers->muiFlags & CPPDS_EXTERN)))
+	if (!pcName || (!sForm.pcSpecifier && pcSimple->IsExternVariable()))
 	{
 		return true;
 	}
@@ -164,7 +164,7 @@ bool CCPPTemplateDefinitions::CheckFunction(CCPPSyntaxFunctionDefinition* pcFunc
 
 	pcName = pcFunction->mpcDeclarator->GetName();
 	szMember.Init();
-	AppendMember(pcFunction, &szMember);
+	AppendMember(pcFunction->mpcSpecifiers, pcFunction->mpcDeclarator, &szMember);
 	if (IsDefinedInClass(pcFunction, &szMember))
 	{
 		szMember.Kill();
@@ -314,30 +314,54 @@ bool CCPPTemplateDefinitions::AppendInstance(CCPPSyntaxNameComponent* pcComponen
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a member template's declaration and a definition outside its
+// class are of one: by their parameters, their own template parameters and
+// the type they return.  [temp.over.link] 5, 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTemplateDefinitions::IsDefinitionOf(CCPPTemplate* pcDeclared, CCPPSyntaxFunctionDefinition* pcFunction)
+{
+	CChars	szDeclared;
+	CChars	szDefined;
+	bool	bSame;
+
+	szDeclared.Init();
+	szDefined.Init();
+	AppendMember(pcDeclared->FunctionSpecifiers(), pcDeclared->mpcDeclarator, &szDeclared);
+	AppendMember(pcFunction->mpcSpecifiers, pcFunction->mpcDeclarator, &szDefined);
+	bSame = szDeclared.Equals(&szDefined);
+	szDefined.Kill();
+	szDeclared.Kill();
+	return bSame;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What tells a member function from its class's others: its name, its
 // parameters, and a member template's own template parameters and the type it
 // returns.  [temp.over.link] 5, 6
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPTemplateDefinitions::AppendMember(CCPPSyntaxFunctionDefinition* pcFunction, CChars* pszDest)
+void CCPPTemplateDefinitions::AppendMember(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest)
 {
 	CCPPSyntaxTemplateDeclaration*	pcOwn;
 	CCPPSyntaxFunctionSuffix*		pcSuffix;
 	size							i;
 
-	pcSuffix = pcFunction->mpcDeclarator->GetFunctionSuffix();
-	pcOwn = OwnHead(pcFunction);
+	pcSuffix = pcDeclarator->GetFunctionSuffix();
+	pcOwn = OwnHead(pcDeclarator);
 	if (pcOwn)
 	{
 		AppendParameters(pcOwn, pszDest);
-		if (pcFunction->mpcSpecifiers && pcFunction->mpcSpecifiers->mpcType)
+		if (pcSpecifiers && pcSpecifiers->mpcType)
 		{
-			pszDest->Append((pcFunction->mpcSpecifiers->muiFlags & CPPDS_CONST) ? "const " : "");
-			mcKeys.GetTypeText(pcFunction->mpcSpecifiers->mpcType, pszDest);
+			pszDest->Append((pcSpecifiers->muiFlags & CPPDS_CONST) ? "const " : "");
+			mcKeys.GetTypeText(pcSpecifiers->mpcType, pszDest);
 		}
-		for (i = 0; i < pcFunction->mpcDeclarator->macpPrefix.NumElements(); i++)
+		for (i = 0; i < pcDeclarator->macpPrefix.NumElements(); i++)
 		{
-			pcFunction->mpcDeclarator->macpPrefix.GetPtr(i)->PrettyPrint(pszDest, 0);
+			pcDeclarator->macpPrefix.GetPtr(i)->PrettyPrint(pszDest, 0);
 		}
 		if (pcSuffix && pcSuffix->mpcTrailingReturn)
 		{
@@ -345,12 +369,12 @@ void CCPPTemplateDefinitions::AppendMember(CCPPSyntaxFunctionDefinition* pcFunct
 		}
 		pszDest->Append(' ');
 	}
-	mcKeys.GetNameText(pcFunction->mpcDeclarator->GetName()->GetLast(), pszDest);
+	mcKeys.GetNameText(pcDeclarator->GetName()->GetLast(), pszDest);
 	if (pcSuffix)
 	{
 		mcKeys.GetSignature(pcSuffix, pszDest);
 	}
-	NameParametersByPlace(pcFunction, pszDest);
+	NameParametersByPlace(pcDeclarator, pszDest);
 }
 
 
@@ -442,7 +466,7 @@ bool CCPPTemplateDefinitions::IsDefinedInClass(CCPPSyntaxFunctionDefinition* pcF
 			continue;
 		}
 		szOther.Init();
-		AppendMember(pcOther, &szOther);
+		AppendMember(pcOther->mpcSpecifiers, pcOther->mpcDeclarator, &szOther);
 		bSame = szOther.Equals(pszMember);
 		szOther.Kill();
 	}
@@ -470,7 +494,7 @@ CCPPSyntaxClassSpecifier* CCPPTemplateDefinitions::OwnerSpecifier(CCPPSyntaxFunc
 	size							i;
 
 	pcName = pcFunction->mpcDeclarator->GetName();
-	pcHead = OwnHead(pcFunction);
+	pcHead = OwnHead(pcFunction->mpcDeclarator);
 	pcHead = pcHead ? pcHead->OuterTemplate() : Head(pcFunction->mpcParent);
 	for (pcOutermost = pcHead; pcOutermost && pcOutermost->OuterTemplate(); pcOutermost = pcOutermost->OuterTemplate())
 	{
@@ -547,14 +571,18 @@ CCPPSyntaxTemplateDeclaration* CCPPTemplateDefinitions::Head(CCPPSyntax* pcNode)
 // the one more than the class templates its name has.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSyntaxTemplateDeclaration* CCPPTemplateDefinitions::OwnHead(CCPPSyntaxFunctionDefinition* pcFunction)
+CCPPSyntaxTemplateDeclaration* CCPPTemplateDefinitions::OwnHead(CCPPSyntaxDeclarator* pcDeclarator)
 {
 	CCPPSyntaxTemplateDeclaration*	pcInner;
 	CCPPSyntaxTemplateDeclaration*	pcOutermost;
+	CCPPSyntax*						pcNode;
 	SCPPTemplateForm				sForm;
 
-	pcInner = Head(pcFunction->mpcParent);
-	if (!pcInner || !pcFunction->mpcDeclarator->GetName()->IsQualifiedByClass())
+	for (pcNode = pcDeclarator; pcNode && (pcNode->GetKind() != CPPS_FunctionDefinition) && (pcNode->GetKind() != CPPS_SimpleDeclaration); pcNode = pcNode->mpcParent)
+	{
+	}
+	pcInner = pcNode ? Head(pcNode->mpcParent) : NULL;
+	if (!pcInner || !pcDeclarator->GetName()->IsQualifiedByClass())
 	{
 		return pcInner;
 	}

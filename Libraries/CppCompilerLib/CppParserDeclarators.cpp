@@ -754,7 +754,7 @@ CCPPSyntaxTypeId* CCPPParser::ParseTypeId(CCPPSyntax* pcParent)
 	{
 		return NULL;
 	}
-	if (!pcType->mpcSpecifiers->mpcType && (pcType->mpcSpecifiers->muiTypeKeywords == 0) && (pcType->mpcSpecifiers->miLongs == 0))
+	if (!pcType->mpcSpecifiers->NamesType())
 	{
 		Error("Expected a type.");
 		return NULL;
@@ -787,7 +787,7 @@ CCPPSyntaxTypeId* CCPPParser::ParseConversionTypeId(CCPPSyntax* pcParent)
 	{
 		return NULL;
 	}
-	if (!pcType->mpcSpecifiers->mpcType && (pcType->mpcSpecifiers->muiTypeKeywords == 0) && (pcType->mpcSpecifiers->miLongs == 0))
+	if (!pcType->mpcSpecifiers->NamesType())
 	{
 		//operator needs an operator or a conversion type: int operator ; has neither.
 		if (pcType->mpcSpecifiers->macpSpecifiers.NumElements() == 0)

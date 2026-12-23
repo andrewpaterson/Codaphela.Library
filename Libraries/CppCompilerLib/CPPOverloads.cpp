@@ -3389,6 +3389,148 @@ bool CCPPOverloads::TemplateParameterTypes(CCPPTemplate* pcTemplate, CCPPTemplat
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The function template that an explicit specialisation or an explicit
+// instantiation (pcDeclarator, with the template arguments papcExplicit, or
+// NULL) is of: of those overloaded with pcAny, the most specialised with an
+// instance of the type declared.  pcAny if that type isn't known yet, as an
+// auto function's isn't, and NULL if none has.  [temp.deduct.decl] 1, 2
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplate* CCPPOverloads::DeclaredTemplate(CCPPTemplate* pcAny, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CArraySyntax* papcExplicit)
+{
+	CArrayCPPTemplates	apcTemplates;
+	CCPPTemplate*		pcTemplate;
+	SCPP65Type*			psFunction;
+	size				i;
+
+	mpcDiagnostics->BeginSilent();
+	mpcUnit->GetContext()->EnterBindings(pcAny->mpcClass ? pcAny->mpcClass->mpcBindings : NULL);
+	psFunction = mpcUnit->GetDeclarators()->GetDeclaredFunctionType(pcSpecifiers, pcDeclarator);
+	mpcUnit->GetContext()->LeaveBindings();
+	if (!psFunction || !psFunction->IsFunction())
+	{
+		mpcDiagnostics->EndSilent();
+		return pcAny;
+	}
+	apcTemplates.Init();
+	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
+	{
+		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
+		if (IsOverloadedWith(pcTemplate, pcAny) && HasInstanceOf(pcTemplate, psFunction, papcExplicit, pcDeclarator))
+		{
+			apcTemplates.Add(pcTemplate);
+		}
+	}
+	if (apcTemplates.NumElements() > 1)
+	{
+		MostSpecialised(&apcTemplates, psFunction->papsParameters->NumElements(), pcDeclarator);
+	}
+	pcTemplate = (apcTemplates.NumElements() > 0) ? apcTemplates.GetPtr(0) : NULL;
+	apcTemplates.Kill();
+	mpcDiagnostics->EndSilent();
+	return pcTemplate;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A template of the operator, or literal operator, that is explicitly
+// specialised: it has no symbol, and is one of its operator in the namespace
+// the specialisation names or is in.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplate* CCPPOverloads::OperatorTemplate(CCPPSyntaxFunctionDefinition* pcDefinition)
+{
+	CCPPSyntaxNameComponent*	pcQualifier;
+	CCPPSyntaxName*				pcName;
+	CCPPScope*					pcNamespace;
+	int64						lliName;
+	CCPPTemplate*				pcTemplate;
+	size						i;
+
+	pcName = pcDefinition->mpcDeclarator->GetName();
+	pcQualifier = pcName->GetQualifier();
+	pcNamespace = (pcQualifier && pcQualifier->mpcSymbol) ? pcQualifier->mpcSymbol->mpcMembers : mpcUnit->GetContext()->GetNamespace();
+	lliName = mpcUnit->GetFunctionName(pcName->GetLast());
+	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
+	{
+		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
+		if (!pcTemplate->mpcSymbol && (pcTemplate->mpcNamespace == pcNamespace) && IsOperatorTemplate(pcTemplate, lliName))
+		{
+			return pcTemplate;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two function templates have one name in one scope.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::IsOverloadedWith(CCPPTemplate* pcTemplate, CCPPTemplate* pcOther)
+{
+	if (pcOther->mpcClass)
+	{
+		return pcTemplate->mbMemberTemplate && (pcTemplate->mpcClass == pcOther->mpcClass) && (pcTemplate->mlliName == pcOther->mlliName);
+	}
+	if (pcTemplate->mbMember || (pcTemplate->mpcPrimary != pcTemplate) || !pcTemplate->IsFunction())
+	{
+		return false;
+	}
+	if (!pcOther->mpcSymbol || !pcTemplate->mpcSymbol)
+	{
+		//An operator template has no symbol.
+		return !pcOther->mpcSymbol && !pcTemplate->mpcSymbol && (pcTemplate->mpcNamespace == pcOther->mpcNamespace) && IsOperatorTemplate(pcTemplate, mpcUnit->GetFunctionName(pcOther->FunctionDeclarator()->GetName()->GetLast()));
+	}
+	return (pcTemplate->mpcSymbol->mlliName == pcOther->mpcSymbol->mlliName) && (pcTemplate->mpcSymbol->mpcScope == pcOther->mpcSymbol->mpcScope);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the function template has an instance of the type psFunction, with
+// the explicit arguments and those deduced from its parameters.  The instance
+// isn't made.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::HasInstanceOf(CCPPTemplate* pcTemplate, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode)
+{
+	CCPPTemplateArguments*	pcBindings;
+	CArrayCPP65Types		apsArguments;
+	CCPPDeduction			cDeduction;
+	SCPP65Type*				psInstance;
+	CChars					szArguments;
+	size					i;
+
+	apsArguments.Init();
+	for (i = 0; i < psFunction->papsParameters->NumElements(); i++)
+	{
+		apsArguments.Add(psFunction->papsParameters->GetPtr(i)->WithoutReference());
+	}
+	cDeduction.Init(mpcUnit, pcTemplate);
+	cDeduction.Deduce(&apsArguments, NULL);
+	cDeduction.DeduceReturned(psFunction);
+	apsArguments.Kill();
+	szArguments.Init();
+	pcBindings = mpcUnit->GetInstantiator()->BindArguments(pcTemplate, papcExplicit, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
+	szArguments.Kill();
+	cDeduction.Kill();
+	if (!pcBindings)
+	{
+		return false;
+	}
+	pcBindings->mpcOuter = pcTemplate->mpcClass ? mpcUnit->GetInstantiator()->MemberTemplateClassBindings(pcTemplate) : NULL;
+	mpcUnit->GetContext()->EnterBindings(pcBindings);
+	psInstance = mpcUnit->GetDeclarators()->GetDeclaredFunctionType(pcTemplate->FunctionSpecifiers(), pcTemplate->FunctionDeclarator());
+	mpcUnit->GetContext()->LeaveBindings();
+	return psInstance && psInstance->IsFunction() && psInstance->Same(psFunction);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a call with papcArguments (and the explicit template arguments
 // papcExplicit) can use pcTemplate: its parameters can be deduced and bound, each
 // parameter whose argument is a pointer to a member function is of that

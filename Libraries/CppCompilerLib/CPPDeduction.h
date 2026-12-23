@@ -55,6 +55,8 @@ public:
 
 	void				Deduce(CArrayCPP65Types* papsArguments, CArraySyntax* papcArguments);
 	void				DeduceConversion(CCPPSyntaxTypeId* pcType, SCPP65Type* psTo);
+	void				DeduceReturned(SCPP65Type* psFunction);
+	void				DeduceResult(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, SCPP65Type* psTo);
 	CArrayCPP65Types*	GetTypes(void);
 	CArrayInt64*		GetValues(void);
 	CArrayCPPDeducedPacks*	GetPacks(void);

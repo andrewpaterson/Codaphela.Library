@@ -299,6 +299,31 @@ bool CCPPDeclarators::IsWholeVoid(CCPPSyntaxFunctionSuffix* pcSuffix, CCPPSyntax
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The type of the function that is declared with the specifiers and the
+// declarator, which has its name.  A conversion function returns the type
+// its name says, and a constructor, as it has none, void.  NULL after an
+// error.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPDeclarators::GetDeclaredFunctionType(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator)
+{
+	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	CCPPSyntaxTypeId*			pcConversion;
+	SCPP65Type*					psReturn;
+
+	pcSuffix = pcDeclarator->GetFunctionSuffix();
+	pcConversion = (pcDeclarator->GetName()->GetLast()->meKind == CPPNC_Conversion) ? pcDeclarator->GetName()->GetLast()->mpcType : NULL;
+	if (!pcSuffix || (!pcConversion && pcSpecifiers && pcSpecifiers->NamesType()))
+	{
+		return GetType(pcSpecifiers, pcDeclarator, pcDeclarator);
+	}
+	psReturn = pcConversion ? GetTypeIdType(pcConversion) : &mpcUnit->GetTypes()->msVoid;
+	return psReturn ? GetFunctionType(psReturn, pcSuffix, pcDeclarator) : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A function type: what it returns and its parameters' types.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -118,6 +118,10 @@ public:
 	void					AddCallTemplates(CCPPSymbol* pcSymbol, CArraySyntax* papcArguments, CArrayCPPTemplates* papcCandidates);
 	CCPPTemplate*			ChooseTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments);
 	bool					TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, int* aiRanks, SCPP65Type** apsParameters = NULL);
+	CCPPTemplate*			DeclaredTemplate(CCPPTemplate* pcAny, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CArraySyntax* papcExplicit);
+	CCPPTemplate*			OperatorTemplate(CCPPSyntaxFunctionDefinition* pcDefinition);
+	bool					IsOverloadedWith(CCPPTemplate* pcTemplate, CCPPTemplate* pcOther);
+	bool					HasInstanceOf(CCPPTemplate* pcTemplate, SCPP65Type* psFunction, CArraySyntax* papcExplicit, CCPPSyntax* pcNode);
 	void					MostSpecialised(CArrayCPPTemplates* papcTemplates, size uiArguments, CCPPSyntax* pcNode);
 	bool					AtLeastAsSpecialised(CCPPTemplate* pcFirst, CCPPTemplate* pcSecond, size uiArguments, CCPPSyntax* pcNode);
 	bool					HasPackAt(CCPPTemplate* pcTemplate, size uiIndex, size uiArguments);

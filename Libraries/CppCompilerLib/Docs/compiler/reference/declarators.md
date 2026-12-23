@@ -227,10 +227,14 @@ so a bigger array is indexed by a `long`.  The frame's limit is on
 
 <!-- tests DclFunctionTypes DclFunctionReturnsArrayRefused DclFunctionReturnsFunctionRefused
 DclVoidParameterWithOthersRefused DclVoidParameterNamedRefused
-DclFunctionRedeclaredDifferentReturnRefused DclFunctionsByTypedef TestCppParserParameterCounts -->
+DclFunctionRedeclaredDifferentReturnRefused DclFunctionsByTypedef TestCppParserParameterCounts
+DclFunctionTypeOfPointedConst -->
 
 `(parameters)` after a name makes a function ([dcl.fct] p1).  A function's type is its return type
-and its parameters' types, adjusted as below, with whether it is variadic ([dcl.fct] p5).  Every
+and its parameters' types, adjusted as below, with whether it is variadic ([dcl.fct] p5).  A
+parameter's own `const` isn't in it, and `const` of what it points or refers to is: `int (char&)`
+and `int (const char&)` are two types ([`SCPP65Type::Equals`],
+`#!case DclFunctionTypeOfPointedConst`).  Every
 declaration of one function agrees on all of them: a second declaration with another return type
 is refused (`#!case DclFunctionRedeclaredDifferentReturnRefused`), as the return type doesn't tell
 overloads apart.  A function returns no array and no function, even through a typedef

@@ -1207,6 +1207,10 @@ void CCPPBinder::AddOperatorUsing(CCPPSyntaxUsingDeclaration* pcUsing)
 }
 
 
+CCPPTemplate* CCPPBinder::OperatorTemplate(CCPPSyntaxFunctionDefinition* pcDefinition) { return mcOverloads.OperatorTemplate(pcDefinition); }
+CCPPTemplate* CCPPBinder::DeclaredTemplate(CCPPTemplate* pcAny, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CArraySyntax* papcExplicit) { return mcOverloads.DeclaredTemplate(pcAny, pcSpecifiers, pcDeclarator, papcExplicit); }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether each of a braced list's elements converts to psElement, as an
