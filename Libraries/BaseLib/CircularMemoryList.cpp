@@ -361,7 +361,7 @@ lsize CCircularMemoryList::GetAllocatedSize(void)
 //////////////////////////////////////////////////////////////////////////
 SMemoryCacheDescriptor* CCircularMemoryList::GetFirstDescriptor(void)
 {
-	return IsEmpty() ? NULL : MapFromZeroBasedToCacheBased(mpsDetail->mpsHead);
+	return (mpsDetail != NULL) ? MapFromZeroBasedToCacheBased(mpsDetail->mpsHead) : NULL;
 }
 
 
@@ -401,7 +401,7 @@ SMemoryCacheDescriptor* CCircularMemoryList::GetPrevDescriptor(SMemoryCacheDescr
 //////////////////////////////////////////////////////////////////////////
 SMemoryCacheDescriptor* CCircularMemoryList::GetLastDescriptor(void)
 {
-	return IsEmpty() ? NULL : MapFromZeroBasedToCacheBased(mpsDetail->mpsTail);
+	return (mpsDetail != NULL) ? MapFromZeroBasedToCacheBased(mpsDetail->mpsTail) : NULL;
 }
 
 

@@ -104,7 +104,9 @@ void TestMemoryQueuePush(void)
 
 	cQueue.ValidateCache();
 
+	//Zeros: Remap reads nothing of the new memory before it has written it.
 	pvTemp = malloc(196 + 5 * sizeof(SMemoryCacheDescriptor));
+	memset(pvTemp, 0, 196 + 5 * sizeof(SMemoryCacheDescriptor));
 	cQueue.Remap(pvTemp, 196 + 5 * sizeof(SMemoryCacheDescriptor));
 	free(pvQueue);
 	pvQueue = pvTemp;
