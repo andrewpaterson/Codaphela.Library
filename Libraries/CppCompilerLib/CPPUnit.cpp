@@ -1133,7 +1133,7 @@ void CCPPUnit::FreeVariables(CArrayCPPVariables* papcVariables)
 
 	for (i = 0; i < papcVariables->NumElements(); i++)
 	{
-		if (mpcConstants && (papcVariables->GetPtr(i)->meStorage == CPPVS_Local))
+		if (mpcConstants && ((papcVariables->GetPtr(i)->meStorage == CPPVS_Local) || (papcVariables->GetPtr(i)->meStorage == CPPVS_Static)))
 		{
 			mpcConstants->ForgetLocal(papcVariables->GetPtr(i));
 		}

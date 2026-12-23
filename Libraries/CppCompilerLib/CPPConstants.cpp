@@ -594,7 +594,7 @@ bool CCPPConstants::IsConstantVariable(CCPPVariable* pcVariable)
 	SCPP65Type*	psType;
 	uint32		uiFlags;
 
-	if ((pcVariable->meStorage != CPPVS_Global) && (pcVariable->meStorage != CPPVS_Local))
+	if ((pcVariable->meStorage != CPPVS_Global) && (pcVariable->meStorage != CPPVS_Local) && (pcVariable->meStorage != CPPVS_Static))
 	{
 		return false;
 	}
@@ -698,7 +698,7 @@ uint32 CCPPConstants::Evaluate(CCPPVariable* pcVariable, const char* szName)
 	//those its definition is being made with (CCPPInstantiator::DefineInstanceStatics', under its own parameter names,
 	//with the class's outside them for the initialiser the class gave it) when it is, else the class's.
 	pcBindings = pcVariable->mpcBindings;
-	if (pcVariable->meStorage == CPPVS_Local)
+	if ((pcVariable->meStorage == CPPVS_Local) || (pcVariable->meStorage == CPPVS_Static))
 	{
 		//A local is of the function being written, whose bindings are in use.
 		pcBindings = mpcUnit->GetContext()->GetBindings();

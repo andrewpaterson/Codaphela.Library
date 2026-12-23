@@ -51,7 +51,7 @@ program runs: `Pick(0)` and `Guarded(-1)`, which reads a global, give 7 and the 
 ConstantConstDoubleRefused ConstantVolatileRefused ConstantStaticMemberOutside
 ConstantClassTemplateStaticMember ConstantObjects ConstantLocalObjects ConstexprNotConstant
 ConstexprAggregate ConstexprArray ConstexprString ConstexprReferencesAndPointers
-ConstantReadBeforeInitialiserRefused ConstantConstClassObjectRefused -->
+ConstantReadBeforeInitialiserRefused ConstantConstClassObjectRefused ConstantStaticLocal* -->
 
 Reading the value of an object (the lvalue to rvalue conversion) is allowed in a constant
 expression only for these objects ([expr.const] p2.7):
@@ -74,7 +74,14 @@ expression only for these objects ([expr.const] p2.7):
   element, also through a pointer a `constexpr` function is given `#!case ConstexprArray`; a value
   through a `constexpr` reference or pointer `#!case ConstexprReferencesAndPointers`.  A
   `constexpr` local is read the same way, `p.Sum() + q.y` as an array's bound
-  `#!case ConstantLocalObjects`.
+  `#!case ConstantLocalObjects`, and so is a `static constexpr` one: its member
+  `#!case ConstantStaticLocal`, an array's element `#!case ConstantStaticLocalArray`, a string, a
+  `double` or an `int` `#!case ConstantStaticLocalKinds`, through a pointer in a `constexpr`
+  function `#!case ConstantStaticLocalCall`, in a local class
+  `#!case ConstantStaticLocalArrayOfObjects` or a lambda `#!case ConstantStaticLocalLambda`, in each
+  instance of a template `#!case ConstantStaticLocalTemplate`, and each block's own of one name
+  `#!case ConstantStaticLocalSameName`.  A `static const` object of a class isn't one
+  `#!case ConstantStaticLocalNotConstexprRefused`.
 - An object whose life began while the expression is being worked out: a `constexpr` function's
   locals and parameters ([constexpr functions](#constexpr-functions-as-they-are-run)).
 

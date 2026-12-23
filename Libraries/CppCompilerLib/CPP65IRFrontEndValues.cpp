@@ -1658,10 +1658,10 @@ bool CCPP65IRFrontEnd::VariablePlace(CCPPVariable* pcVariable, SCPP65IRPlace* ps
 			psPlace->psType = pcVariable->mpsType;
 			return true;
 		}
-		if (mbConstants && (pcVariable->meStorage == CPPVS_Global))
+		if (mbConstants)
 		{
-			//The interpreter may ask what its data is.  Only a global's can be a constant's (IsConstantVariable): a
-			//static local's variable is freed once its function is written, so it isn't kept.
+			//The interpreter may ask what its data is.  A static local's is forgotten with its variable, once its
+			//function is written (CCPPUnit::FreeVariables).
 			mpcUnit->GetConstants()->NoteVariable(szLabel.Text(), pcVariable);
 		}
 		szLabel.Kill();
