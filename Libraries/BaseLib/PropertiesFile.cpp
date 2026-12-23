@@ -121,10 +121,10 @@ void CPropertiesFile::ReadLine(const char* szLine, size uiLength)
 
 	cParser.Init(szLine, uiLength);
 
-	//The name is taken from the text: GetIdentifier would copy it into a buffer whose size it isn't given.
+	//The name is taken from the text, so it can be of any length.
 	cParser.SkipWhitespace();
 	szStart = cParser.mszParserPos;
-	if (cParser.GetIdentifier(NULL, &iLen, false) == TRITRUE)
+	if (cParser.GetIdentifier(NULL, 0, &iLen, false) == TRITRUE)
 	{
 		szProperty.Init();
 		szProperty.Append(szStart, iLen);

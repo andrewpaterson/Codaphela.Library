@@ -103,7 +103,7 @@ ETristate CBaseParser::GetString(SBaseParserString* psString, bool bSkipWhitespa
 		mcParser.SkipWhitespace();
 	}
 
-	tResult = mcParser.GetString(NULL, &iLength, false);
+	tResult = mcParser.GetString(NULL, 0, &iLength, false);
 	if (tResult == TRIERROR)
 	{
 		return TRIERROR;
@@ -123,7 +123,7 @@ ETristate CBaseParser::GetString(SBaseParserString* psString, bool bSkipWhitespa
 
 	psString->uiLine = mcParser.Line();
 	psString->uiColumn = mcParser.Column();
-	mcParser.GetString(psString->szString.Text(), NULL, false);
+	mcParser.GetString(psString->szString.Text(), iLength + 1, NULL, false);
 	return TRITRUE;
 }
 

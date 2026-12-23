@@ -124,12 +124,12 @@ ETristate CGerberParser::Error(char* szError)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CGerberParser::GetCommentString(char* szString, size* piLength)
+ETristate CGerberParser::GetCommentString(char* szString, size uiSize, size* piLength)
 {
 	ETristate	tResult;
 
 	mcParser.SetStringParser(ParseGerberCommentString);
-	tResult = mcParser.GetString(szString, piLength, mbSkipWhitespace);
+	tResult = mcParser.GetString(szString, uiSize, piLength, mbSkipWhitespace);
 	mcParser.SetStringParser(ParseGerberStringUnset);
 	return tResult;
 }
@@ -139,12 +139,12 @@ ETristate CGerberParser::GetCommentString(char* szString, size* piLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CGerberParser::GetFieldString(char* szString, size* piLength)
+ETristate CGerberParser::GetFieldString(char* szString, size uiSize, size* piLength)
 {
 	ETristate	tResult;
 
 	mcParser.SetStringParser(ParseGerberFieldString);
-	tResult = mcParser.GetString(szString, piLength, mbSkipWhitespace);
+	tResult = mcParser.GetString(szString, uiSize, piLength, mbSkipWhitespace);
 	mcParser.SetStringParser(ParseGerberStringUnset);
 	return tResult;
 }
@@ -154,12 +154,12 @@ ETristate CGerberParser::GetFieldString(char* szString, size* piLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CGerberParser::GetNameString(char* szString, size* piLength)
+ETristate CGerberParser::GetNameString(char* szString, size uiSize, size* piLength)
 {
 	ETristate	tResult;
 
 	mcParser.SetIdentifierParser(ParseGerberIdentifier);
-	tResult = mcParser.GetIdentifier(szString, piLength, mbSkipWhitespace);
+	tResult = mcParser.GetIdentifier(szString, uiSize, piLength, mbSkipWhitespace);
 	mcParser.SetIdentifierParser(ParseGerberMacroVariable);
 	return tResult;
 }
@@ -169,12 +169,12 @@ ETristate CGerberParser::GetNameString(char* szString, size* piLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CGerberParser::GetStandardNameString(char* szString, size* piLength)
+ETristate CGerberParser::GetStandardNameString(char* szString, size uiSize, size* piLength)
 {
 	ETristate	tResult;
 
 	mcParser.SetIdentifierParser(ParseGerberIdentifier);
-	tResult = mcParser.GetIdentifier(szString, piLength, mbSkipWhitespace);
+	tResult = mcParser.GetIdentifier(szString, uiSize, piLength, mbSkipWhitespace);
 	mcParser.SetIdentifierParser(ParseGerberMacroVariable);
 	return tResult;
 }
@@ -184,12 +184,12 @@ ETristate CGerberParser::GetStandardNameString(char* szString, size* piLength)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CGerberParser::GetUserNameString(char* szString, size* piLength)
+ETristate CGerberParser::GetUserNameString(char* szString, size uiSize, size* piLength)
 {
 	ETristate	tResult;
 
 	mcParser.SetIdentifierParser(ParseGerberIdentifier);
-	tResult = mcParser.GetIdentifier(szString, piLength, mbSkipWhitespace);
+	tResult = mcParser.GetIdentifier(szString, uiSize, piLength, mbSkipWhitespace);
 	mcParser.SetIdentifierParser(ParseGerberMacroVariable);
 	return tResult;
 }
@@ -209,12 +209,12 @@ ETristate CGerberParser::ParseCommandG04()
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
 
 	mcParser.PushPosition();
-	tResult = GetCommentString(NULL, &iLength);
+	tResult = GetCommentString(NULL, 0, &iLength);
 	mcParser.PopPosition();
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 	pcComment = mpcCommands->AddComment(iLength);
-	GetCommentString(pcComment->Text(), &iLength);
+	GetCommentString(pcComment->Text(), iLength + 1, &iLength);
 
 	return TRITRUE;
 }
@@ -364,12 +364,12 @@ ETristate CGerberParser::ParseCommandAD()
 
 	//The template is C, R, O, P or the name of an aperture macro.
 	mcParser.PushPosition();
-	tResult = GetNameString(NULL, &uiLength);
+	tResult = GetNameString(NULL, 0, &uiLength);
 	mcParser.PopPosition();
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 	pcApertureDefine = mpcCommands->AddApertureDefine((uint32)ulliDCode, uiLength);
-	GetNameString(pcApertureDefine->TemplateText(), &uiLength);
+	GetNameString(pcApertureDefine->TemplateText(), uiLength + 1, &uiLength);
 
 	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
 	ReturnSyntaxErrorOnError(tResult);
@@ -411,12 +411,12 @@ ETristate CGerberParser::ParseCommandAM()
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
 
 	mcParser.PushPosition();
-	tResult = GetNameString(NULL, &uiLength);
+	tResult = GetNameString(NULL, 0, &uiLength);
 	mcParser.PopPosition();
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 	pcApertureMacro = mpcCommands->AddApertureMacro(uiLength);
-	GetNameString(pcApertureMacro->NameText(), &uiLength);
+	GetNameString(pcApertureMacro->NameText(), uiLength + 1, &uiLength);
 
 	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
@@ -511,12 +511,12 @@ ETristate CGerberParser::ParseApertureMacroComment(CGerberCommandApertureMacro* 
 	CGerberApertureMacroComment*	pcComment;
 
 	mcParser.PushPosition();
-	tResult = GetCommentString(NULL, &uiLength);
+	tResult = GetCommentString(NULL, 0, &uiLength);
 	mcParser.PopPosition();
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 	pcComment = pcApertureMacro->AddComment(uiLength);
-	GetCommentString(pcComment->Text(), &uiLength);
+	GetCommentString(pcComment->Text(), uiLength + 1, &uiLength);
 
 	return TRITRUE;
 }
@@ -1648,12 +1648,12 @@ ETristate CGerberParser::ParseAttributeArguments(CGerberCommandAttribute* pcComm
 		}
 
 		mcParser.PushPosition();
-		tResult = GetFieldString(NULL, &iLength);
+		tResult = GetFieldString(NULL, 0, &iLength);
 		mcParser.PopPosition();
 		ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 		szValue = pcCommandAttribute->AddValue(iLength);
-		GetFieldString(szValue, &iLength);
+		GetFieldString(szValue, iLength + 1, &iLength);
 
 		mcParser.StepLeft();
 	}
@@ -1676,12 +1676,12 @@ ETristate CGerberParser::ParseCommandTF()
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
 
 	mcParser.PushPosition();
-	tResult = GetNameString(NULL, &iLength);
+	tResult = GetNameString(NULL, 0, &iLength);
 	mcParser.PopPosition();
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 	pcFileAttribute = mpcCommands->AddFileAttribute(iLength);
-	GetNameString(pcFileAttribute->NameText(), &iLength);
+	GetNameString(pcFileAttribute->NameText(), iLength + 1, &iLength);
 
 	return ParseAttributeArguments(pcFileAttribute);
 }
@@ -1701,12 +1701,12 @@ ETristate CGerberParser::ParseCommandTA()
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
 
 	mcParser.PushPosition();
-	tResult = GetNameString(NULL, &iLength);
+	tResult = GetNameString(NULL, 0, &iLength);
 	mcParser.PopPosition();
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 	pcApertureAttribute = mpcCommands->AddApertureAttribute(iLength);
-	GetNameString(pcApertureAttribute->NameText(), &iLength);
+	GetNameString(pcApertureAttribute->NameText(), iLength + 1, &iLength);
 
 	return ParseAttributeArguments(pcApertureAttribute);
 }
@@ -1726,12 +1726,12 @@ ETristate CGerberParser::ParseCommandTO()
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
 
 	mcParser.PushPosition();
-	tResult = GetNameString(NULL, &iLength);
+	tResult = GetNameString(NULL, 0, &iLength);
 	mcParser.PopPosition();
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 	pcObjectAttribute = mpcCommands->AddObjectAttribute(iLength);
-	GetNameString(pcObjectAttribute->NameText(), &iLength);
+	GetNameString(pcObjectAttribute->NameText(), iLength + 1, &iLength);
 
 	return ParseAttributeArguments(pcObjectAttribute);
 }
@@ -1752,7 +1752,7 @@ ETristate CGerberParser::ParseCommandTD()
 
 	//No name deletes all attributes.
 	mcParser.PushPosition();
-	tResult = GetNameString(NULL, &iLength);
+	tResult = GetNameString(NULL, 0, &iLength);
 	mcParser.PopPosition();
 	ReturnSyntaxErrorOnError(tResult);
 	if (tResult == TRIFALSE)
@@ -1763,7 +1763,7 @@ ETristate CGerberParser::ParseCommandTD()
 	pcDeleteAttribute = mpcCommands->AddDeleteAttribute(iLength);
 	if (iLength > 0)
 	{
-		GetNameString(pcDeleteAttribute->NameText(), &iLength);
+		GetNameString(pcDeleteAttribute->NameText(), iLength + 1, &iLength);
 	}
 
 	tResult = mcParser.GetExactCharacterSequence("*%", mbSkipWhitespace);

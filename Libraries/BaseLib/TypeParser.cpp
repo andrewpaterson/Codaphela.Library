@@ -691,7 +691,7 @@ ETristate CTypeParser::ParseString(CChars* pszDest)
 	ETristate	tResult;
 
 	mpcParser->PushPosition();
-	tResult = mpcParser->GetString(NULL, &iLen);
+	tResult = mpcParser->GetString(NULL, 0, &iLen);
 	mpcParser->PopPosition();
 
 	if (tResult != TRITRUE)
@@ -700,7 +700,7 @@ ETristate CTypeParser::ParseString(CChars* pszDest)
 	}
 
 	pszDest->InitLength(iLen);
-	mpcParser->GetString(pszDest->Text(), NULL);
+	mpcParser->GetString(pszDest->Text(), iLen + 1);
 	return TRITRUE;
 }
 
@@ -715,7 +715,7 @@ ETristate CTypeParser::ParseString(CCharsImmutable* pszDest)
 	ETristate	tResult;
 
 	mpcParser->PushPosition();
-	tResult = mpcParser->GetString(NULL, &iLen);
+	tResult = mpcParser->GetString(NULL, 0, &iLen);
 	mpcParser->PopPosition();
 
 	if (tResult != TRITRUE)
@@ -724,7 +724,7 @@ ETristate CTypeParser::ParseString(CCharsImmutable* pszDest)
 	}
 
 	pszDest->InitLength(iLen);
-	mpcParser->GetString(pszDest->Text(), NULL);
+	mpcParser->GetString(pszDest->Text(), iLen + 1);
 	return TRITRUE;
 }
 

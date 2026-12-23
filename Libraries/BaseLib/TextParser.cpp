@@ -743,30 +743,60 @@ ETristate CTextParser::GetExactIdentifier(const char* szIdentifier, bool bSkipWh
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Reads with one of the format's functions.  They aren't told how much szDest
+// holds, so the text is measured before it is copied.
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetIdentifier(char* szIdentifier, size* piLength, bool bSkipWhitespace)
+ETristate CTextParser::ReadInto(TextParserParseString fParse, char* szDest, size uiSize, size* piLength, bool bSkipWhitespace)
 {
-	ETristate	tResult;
+	ETristate		tResult;
+	size			uiLength;
+	STextPosition	sStart;
+
+	if (szDest && (uiSize > 0))
+	{
+		szDest[0] = '\0';
+	}
 
 	PushPosition();
-
 	if (bSkipWhitespace)
 	{
 		SkipWhitespace();
 	}
+	GetPosition(&sStart);
 
-	tResult = msConfig.fParseIdentifier(this, szIdentifier, piLength);
-	if ((tResult == TRIERROR) || (tResult == TRIFALSE))
+	uiLength = 0;
+	tResult = fParse(this, NULL, &uiLength);
+	if (tResult != TRITRUE)
 	{
 		PopPosition();
 		return tResult;
 	}
-	else
+	SafeAssign(piLength, uiLength);
+
+	if (szDest)
 	{
-		PassPosition();
-		return tResult;
+		if (uiLength >= uiSize)
+		{
+			PopPosition();
+			SetErrorSyntaxError();
+			return TRIERROR;
+		}
+		SetPosition(&sStart);
+		tResult = fParse(this, szDest, NULL);
 	}
+	PassPosition();
+	return tResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CTextParser::GetIdentifier(char* szIdentifier, size uiSize, size* piLength, bool bSkipWhitespace)
+{
+	return ReadInto(msConfig.fParseIdentifier, szIdentifier, uiSize, piLength, bSkipWhitespace);
 }
 
 
@@ -774,28 +804,9 @@ ETristate CTextParser::GetIdentifier(char* szIdentifier, size* piLength, bool bS
 //
 //
 /////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetString(char* szString, size* piLength, bool bSkipWhitespace)
+ETristate CTextParser::GetString(char* szString, size uiSize, size* piLength, bool bSkipWhitespace)
 {
-	ETristate	tResult;
-
-	PushPosition();
-
-	if (bSkipWhitespace)
-	{
-		SkipWhitespace();
-	}
-
-	tResult = msConfig.fParseString(this, szString, piLength);
-	if ((tResult == TRIERROR) || (tResult == TRIFALSE))
-	{
-		PopPosition();
-		return tResult;
-	}
-	else
-	{
-		PassPosition();
-		return tResult;
-	}
+	return ReadInto(msConfig.fParseString, szString, uiSize, piLength, bSkipWhitespace);
 }
 
 
@@ -2538,7 +2549,7 @@ ETristate CTextParser::GetHFExactIdentifierAndInteger(char* szIdentifier, int64*
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetHFExactIdentifierAndString(char* szIdentifier, char* szString)
+ETristate CTextParser::GetHFExactIdentifierAndString(char* szIdentifier, char* szString, size uiSize)
 {
 	ETristate	tReturn;
 
@@ -2550,7 +2561,7 @@ ETristate CTextParser::GetHFExactIdentifierAndString(char* szIdentifier, char* s
 		PopPosition();
 		return tReturn;
 	}
-	tReturn = GetString(szString);
+	tReturn = GetString(szString, uiSize);
 	if ((tReturn == TRIERROR) || (tReturn == TRIFALSE))
 	{
 		PopPosition();

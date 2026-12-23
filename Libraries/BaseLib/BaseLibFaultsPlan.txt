@@ -49,7 +49,8 @@ What could go wrong
   written by a 32 bit build and read by a 64 bit one, and a scratch pad's settings with chunks over 64MB. The first
   overran memory before.
 - F3 swaps true and false in ParseBool, so check every caller before touching it.
-- B4 changes two functions that many parsers call, so it is one large commit.
+- B4 Done.  CTextParser GetIdentifier and GetString wrote to the caller's memory with no size: a Java file with an
+  identifier over 4 KB overran the tokeniser's stack [test].  They take a size, and what doesn't fit is an error.
 - C16 and A6 need the same change in C++ and in assembly.
 
 Decided (2026-12-23)

@@ -22,7 +22,7 @@ c\n\
 ";
 
 	cTextParser.Init(szText);
-	tResult = cTextParser.GetIdentifier(szTemp);
+	tResult = cTextParser.GetIdentifier(szTemp, sizeof(szTemp));
 	AssertTristate(TRITRUE, tResult);
 	AssertString("identifier", szTemp);
 
@@ -31,14 +31,14 @@ c\n\
 	tResult = cTextParser.GetExactIdentifier("id2");
 	AssertTristate(TRITRUE, tResult);
 
-	tResult = cTextParser.GetString(szTemp);
+	tResult = cTextParser.GetString(szTemp, sizeof(szTemp));
 	AssertString("string", szTemp);
 	AssertTristate(TRITRUE, tResult);
 
-	tResult = cTextParser.GetString(szTemp);
+	tResult = cTextParser.GetString(szTemp, sizeof(szTemp));
 	AssertString("1", szTemp);
 	AssertTristate(TRITRUE, tResult);
-	tResult = cTextParser.GetString(szTemp);
+	tResult = cTextParser.GetString(szTemp, sizeof(szTemp));
 	AssertString("2", szTemp);
 	AssertTristate(TRITRUE, tResult);
 
@@ -49,10 +49,10 @@ c\n\
 	cTextParser.Kill();
 
 	cTextParser.Init("One Line");
-	tResult = cTextParser.GetIdentifier(szTemp);
+	tResult = cTextParser.GetIdentifier(szTemp, sizeof(szTemp));
 	AssertTristate(TRITRUE, tResult);
 	AssertString("One", szTemp);
-	tResult = cTextParser.GetIdentifier(szTemp);
+	tResult = cTextParser.GetIdentifier(szTemp, sizeof(szTemp));
 	AssertTristate(TRITRUE, tResult);
 	AssertString("Line", szTemp);
 	AssertBool(true, cTextParser.mbOutsideText);
@@ -518,18 +518,61 @@ void TestTextParserGetIdentifierWithWhitespace()
 	char		szText[] = "Hello/* Not * */ World // bleugh\n  Another/*//*/";
 
 	cTextParser.Init(szText);
-	tResult = cTextParser.GetIdentifier(szTemp);
+	tResult = cTextParser.GetIdentifier(szTemp, sizeof(szTemp));
 	AssertTristate(TRITRUE, tResult);
 	AssertString("Hello", szTemp);
 
-	tResult = cTextParser.GetIdentifier(szTemp);
+	tResult = cTextParser.GetIdentifier(szTemp, sizeof(szTemp));
 	AssertTristate(TRITRUE, tResult);
 	AssertString("World", szTemp);
 
-	tResult = cTextParser.GetIdentifier(szTemp);
+	tResult = cTextParser.GetIdentifier(szTemp, sizeof(szTemp));
 	AssertTristate(TRITRUE, tResult);
 	AssertString("Another", szTemp);
 
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An identifier or a string longer than the memory given for it is an error, with
+// the parser where it was and nothing written past that memory.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserSizes(void)
+{
+	CTextParser		cTextParser;
+	char			szTemp[8];
+	size			uiLength;
+
+	cTextParser.Init(" Hello World \"A\\tBCD\"");
+	memset(szTemp, 'x', 8);
+	uiLength = 0;
+	AssertTristate(TRIERROR, cTextParser.GetIdentifier(szTemp, 5, &uiLength));
+	AssertSize(5, uiLength);
+	AssertString("", szTemp);
+	AssertMemory("xxxxxxx", &szTemp[1], 7);
+	AssertTristate(TRITRUE, cTextParser.GetIdentifier(szTemp, 6, &uiLength));
+	AssertString("Hello", szTemp);
+	AssertMemory("xx", &szTemp[6], 2);
+	AssertTristate(TRITRUE, cTextParser.GetIdentifier(NULL, 0, &uiLength));
+	AssertSize(5, uiLength);
+
+	memset(szTemp, 'x', 8);
+	AssertTristate(TRIERROR, cTextParser.GetString(szTemp, 0));
+	AssertMemory("xxxxxxxx", szTemp, 8);
+	AssertTristate(TRIERROR, cTextParser.GetString(szTemp, 5));
+	AssertMemory("xxxxxxx", &szTemp[1], 7);
+	AssertTristate(TRITRUE, cTextParser.GetString(szTemp, 6, &uiLength));
+	AssertString("A\tBCD", szTemp);
+	AssertSize(5, uiLength);
+	cTextParser.Kill();
+
+	cTextParser.Init("Hello \"World\"");
+	AssertTristate(TRIERROR, cTextParser.GetHFExactIdentifierAndString("Hello", szTemp, 5));
+	AssertTristate(TRITRUE, cTextParser.GetHFExactIdentifierAndString("Hello", szTemp, 6));
+	AssertString("World", szTemp);
 	cTextParser.Kill();
 }
 
@@ -546,15 +589,15 @@ void TestTextParserGetString()
 	char		szText[] = "\"Hello /* Hey */\"/* */\"Wor\nld\"\n\"Hi\"";
 
 	cTextParser.Init(szText);
-	tResult = cTextParser.GetString(szTemp);
+	tResult = cTextParser.GetString(szTemp, sizeof(szTemp));
 	AssertTristate(TRITRUE, tResult);
 	AssertString("Hello /* Hey */", szTemp);
 
-	tResult = cTextParser.GetString(szTemp);
+	tResult = cTextParser.GetString(szTemp, sizeof(szTemp));
 	AssertTristate(TRITRUE, tResult);
 	AssertString("Wor\nld", szTemp);
 
-	tResult = cTextParser.GetString(szTemp);
+	tResult = cTextParser.GetString(szTemp, sizeof(szTemp));
 	AssertTristate(TRITRUE, tResult);
 	AssertString("Hi", szTemp);
 
@@ -678,6 +721,7 @@ void TestTextParser(void)
 	TestTextParserGetFloat();
 	TestTextParserGetFloatWithExponent();
 	TestTextParserGetIdentifierWithWhitespace();
+	TestTextParserSizes();
 	TestTextParserGetString();
 	TestTextParserSkipUTF8BOM();
 	TestTextParserPositionsDeep();

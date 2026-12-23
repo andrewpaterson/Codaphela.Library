@@ -98,8 +98,8 @@ public:
 	ETristate		GetEscapeCode(char* c);
 
 	ETristate		GetExactIdentifier(const char* szIdentifier, bool bSkipWhitespace = true);
-	ETristate		GetIdentifier(char* szIdentifier, size* piLength = NULL, bool bSkipWhitespace = true);
-	ETristate		GetString(char* szString, size* piLength = NULL, bool bSkipWhitespace = true);
+	ETristate		GetIdentifier(char* szIdentifier, size uiSize, size* piLength = NULL, bool bSkipWhitespace = true);
+	ETristate		GetString(char* szString, size uiSize, size* piLength = NULL, bool bSkipWhitespace = true);
 	ETristate		GetExactCharacterSequence(const char* szSequence, bool bSkipWhitespace = true);
 	ETristate		GetLongestIdentifier(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace = true);
 	ETristate		GetLongestCharacterSequence(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace = true);
@@ -135,7 +135,7 @@ public:
 
 	//Helper Functions.
 	ETristate		GetHFExactIdentifierAndInteger(char* szIdentifier, int64* piInt);
-	ETristate		GetHFExactIdentifierAndString(char* szIdentifier, char* szString);
+	ETristate		GetHFExactIdentifierAndString(char* szIdentifier, char* szString, size uiSize);
 	ETristate		GetHFOpeningQuote(char* pcDestQuoteType);
 	ETristate		GetHFClosingQuote(char cQuoteType);
 	ETristate		ReadLine(CTextParser* pcLine);
@@ -166,6 +166,7 @@ public:
 	void			GetLineLocationMarkerString(CChars* pszDest);
 
 protected:
+	ETristate	ReadInto(TextParserParseString fParse, char* szDest, size uiSize, size* piLength, bool bSkipWhitespace);
 	ETristate	GetLongest(const char* const* aszNames, size uiNumNames, size* puiIndex, bool bSkipWhitespace, bool bIdentifier);
 	ETristate	GetSingleInteger(char cCurrent, uint64* pulli, uint16* puiBase, uint16* puiNumDigits);
 	uint16		GetDigit(char cCurrent, uint16 uiBase);

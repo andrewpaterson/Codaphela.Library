@@ -410,7 +410,7 @@ bool CIRParser::GetName(void)
 	mcParser.SkipWhitespace();
 	szStart = mcParser.Position();
 	mszName.Clear();
-	if (mcParser.GetIdentifier(NULL, &uiLength, false) != TRITRUE)
+	if (mcParser.GetIdentifier(NULL, 0, &uiLength, false) != TRITRUE)
 	{
 		return false;
 	}

@@ -431,6 +431,40 @@ void TestJavaTokenParserSpecialOperators(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An identifier longer than the tokeniser has memory for is an error (it was
+// written past the end of the stack's array).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestJavaTokenParserLongIdentifier(void)
+{
+	CJavaTokenParser		cTokenParser;
+	CJavaTokenMemory		cTokenMemory;
+	CJavaTokenDefinitions	cTokenDefinitions;
+	CLogger					cLogger;
+	CChars					szText;
+	size					i;
+
+	//One that just fits, one that just doesn't, and one far past it.
+	for (i = 0; i < 3; i++)
+	{
+		cLogger.Init(NULL);
+		cLogger.SetSilent(true);
+		cTokenMemory.Init();
+		cTokenDefinitions.Init();
+		szText.Init('N', (i == 0) ? (4 KB) - 1 : (i == 1) ? (size)(4 KB) : (size)(40 KB));
+		cTokenParser.Init(&cLogger, &cTokenDefinitions, &cTokenMemory, "Test1.Java", szText.Text());
+		AssertBool(i == 0, cTokenParser.Parse(true));
+		cTokenParser.Kill();
+		szText.Kill();
+		cTokenMemory.Kill();
+		cTokenDefinitions.Kill();
+		cLogger.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestJavaTokenParser(void)
@@ -444,6 +478,7 @@ void TestJavaTokenParser(void)
 	TestJavaTokenParserStringEscapeChars();
 	TestJavaTokenParserSpecialOperators();
 	TestJavaTokenParserFiles();
+	TestJavaTokenParserLongIdentifier();
 
 	TestStatistics();
 }

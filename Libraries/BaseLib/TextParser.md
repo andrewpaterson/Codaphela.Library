@@ -322,12 +322,13 @@ after must not be one an identifier can hold.  The position is put back when it 
 Reads an identifier of any name into szIdentifier, zero terminated, by calling the config's function
 ([`STextParserConfig::fParseIdentifier`]).  The position is put back when there isn't one.
 
-It writes as many bytes as the identifier has and one more, and isn't told how many szIdentifier holds.  A NULL
-szIdentifier writes nothing and still sets piLength, so a caller can measure first ([`CXMLParser::ParseIdentifier`]
-does, then goes back and reads into a string of that length).
+A NULL szIdentifier writes nothing and still sets piLength, so a caller can measure first
+([`CXMLParser::ParseIdentifier`] does, then goes back and reads into a string of that length).
 
-- `piLength`: is set to the identifier's length, without its zero.  May be NULL.
-- Returns: [`TRITRUE`], [`TRIFALSE`], or [`TRIERROR`] if the text has ended.
+- `uiSize`: how many bytes szIdentifier holds.  The identifier and its zero must fit; nothing is written past them.
+- `piLength`: is set to the identifier's length, without its zero, even when it doesn't fit.  May be NULL.
+- Returns: [`TRITRUE`]; [`TRIFALSE`]; [`TRIERROR`] if the text has ended or the identifier doesn't fit, with
+  szIdentifier an empty string.
 
 ### [`CTextParser::GetString`]
 
@@ -335,12 +336,21 @@ Reads a string in quotes into szString, zero terminated, by calling the config's
 ([`STextParserConfig::fParseString`]).  With C++'s function the string is in double quotes and its escapes are turned
 into the characters they stand for.  The position is put back when there isn't one.
 
-It writes as many bytes as the string has and one more, and isn't told how many szString holds.  A NULL szString
-writes nothing and still sets piLength, so a caller can measure first.
+A NULL szString writes nothing and still sets piLength, so a caller can measure first.
 
-- `piLength`: is set to the string's length, without its quotes or its zero.  May be NULL.
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no quote is next; [`TRIERROR`] if the text ends before the closing quote or an
-  escape is unknown.
+- `uiSize`: how many bytes szString holds.  The string and its zero must fit; nothing is written past them.
+- `piLength`: is set to the string's length, without its quotes or its zero, even when it doesn't fit.  May be NULL.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if no quote is next; [`TRIERROR`] if the text ends before the closing quote, an
+  escape is unknown or the string doesn't fit, with szString an empty string.
+
+### [`CTextParser::ReadInto`]
+
+Reads with one of the config's two functions that write, for GetIdentifier and GetString.  Those functions aren't told
+how much memory szDest has, so it calls the function with no destination first, which only measures, and calls it
+again to copy only if the text and its zero fit.  A read with a destination therefore goes over the text twice.
+
+- `fParse`: the function: the config's fParseString or fParseIdentifier.
+- Returns: what fParse returned; [`TRIERROR`], as a syntax error and with the position put back, if it doesn't fit.
 
 ### [`CTextParser::GetExactCharacterSequence`]
 
@@ -626,8 +636,9 @@ SupportLib's font, cel and RAD readers read their header lines with it.
 ### [`CTextParser::GetHFExactIdentifierAndString`]
 
 Reads szIdentifier and then a string in quotes into szString, as one step.  The position is put back if either isn't
-there.  The string is written as GetString writes it, with no limit.  Nothing calls it.
+there.  Nothing calls it.
 
+- `uiSize`: how many bytes szString holds, as GetString is given it.
 - Returns: [`TRITRUE`]; [`TRIFALSE`]; [`TRIERROR`] if the text has ended.
 
 ### [`CTextParser::GetHFOpeningQuote`]

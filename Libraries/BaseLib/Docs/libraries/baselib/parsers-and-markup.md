@@ -56,9 +56,10 @@ writes the line and a `^` under the place.  It needs the text still to be there.
 - Searches forward for a word or a run of characters, and for the start or end of the line
   ([`CTextParser::FindExactIdentifier`], [`CTextParser::FindEndOfLine`]).
 
-[`CTextParser::GetIdentifier`] and [`CTextParser::GetString`] write into memory of the caller's and aren't told how
-much there is.  They are called twice: first with [`NULL`] for the memory, which only measures, and then with
-memory of that length.  The XML, JSON and type parsers do.
+[`CTextParser::GetIdentifier`] and [`CTextParser::GetString`] write into memory of the caller's, which tells them how
+much there is; an identifier or a string that doesn't fit is an error.  For one of any length they are called twice:
+first with [`NULL`] for the memory, which only measures, and then with memory of that length.  The XML, JSON and type
+parsers do.
 
 A parser made without a config reads as C++ is written: `/* */` and `//` comments are white space, a string is in
 double quotes with C's escapes, and an identifier is letters, digits and underscores
@@ -177,8 +178,6 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
 
 - [`CTypeParser::ParseBool`] reads the words the wrong way round: `true` gives false and `false` gives true.  `1`
   and `0` are read rightly.  A text that is none of the four returns [`TRIERROR`], not [`TRIFALSE`].
-- A caller that gives [`CTextParser::GetIdentifier`] or [`CTextParser::GetString`] an array of a fixed size has it
-  written past by a longer identifier or string.
 - **[`CTextParser::GetFloatLiteral`] takes a hexadecimal float's exponent as a power of 16**: it gives `0x1.8p1` as
   24, where it is 3.  It names an `L` suffix as [`FLOAT_SUFFIX_D`].  The Java tokeniser reads its floats with it.
 - [`CTextParser::GetInteger`] with both separators allowed looks only for the apostrophe, so `1_000` reads as 1.

@@ -408,7 +408,7 @@ ETristate CXMLParser::ParseIdentifier(CChars* pszIdentifier)
 	size		uiStringLength;
 
 	mcParser.PushPosition();
-	tResult = mcParser.GetIdentifier(NULL, &uiIdentifierLength, true);
+	tResult = mcParser.GetIdentifier(NULL, 0, &uiIdentifierLength, true);
 	mcParser.PopPosition();
 	if (tResult != TRITRUE)
 	{
@@ -419,7 +419,7 @@ ETristate CXMLParser::ParseIdentifier(CChars* pszIdentifier)
 	pszIdentifier->Append(' ', uiIdentifierLength);
 
 	psz = pszIdentifier->Text(uiStringLength);
-	tResult = mcParser.GetIdentifier(psz, NULL, true);
+	tResult = mcParser.GetIdentifier(psz, uiIdentifierLength + 1, NULL, true);
 	return tResult;
 }
 
@@ -440,7 +440,7 @@ ETristate CXMLParser::ParseValue(CChars* pszValue)
 	}
 
 	szStart = mcParser.mszParserPos;
-	tResult = mcParser.GetString(NULL, NULL, true);
+	tResult = mcParser.GetString(NULL, 0, NULL, true);
 	ReturnOnError(tResult);
 	if (tResult == TRIFALSE)
 	{
@@ -1142,7 +1142,7 @@ ETristate CXMLParser::ParseDocType(void)
 	}
 	else if (tResult == TRITRUE)
 	{
-		tResult = mcParser.GetString(NULL);
+		tResult = mcParser.GetString(NULL, 0);
 		if (tResult == TRIERROR)
 		{
 			szRootName.Kill();
@@ -1262,7 +1262,7 @@ ETristate CXMLParser::ParseEntity(void)
 	}
 
 	mcParser.PushPosition();
-	tResult = mcParser.GetString(NULL, &iLength);
+	tResult = mcParser.GetString(NULL, 0, &iLength);
 	if (tResult == TRIERROR)
 	{
 		szEntityName.Kill();
@@ -1276,7 +1276,7 @@ ETristate CXMLParser::ParseEntity(void)
 	mcParser.PopPosition();
 
 	szContent.InitLength(iLength);
-	mcParser.GetString(szContent.Text());
+	mcParser.GetString(szContent.Text(), iLength + 1);
 
 	if (bSystem)
 	{

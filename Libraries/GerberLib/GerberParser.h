@@ -95,12 +95,12 @@ protected:
 
 	ETristate	Error(char* szError);
 
-	ETristate	GetCommentString(char* szString, size* piLength);
-	ETristate	GetFieldString(char* szString, size* piLength);
+	ETristate	GetCommentString(char* szString, size uiSize, size* piLength);
+	ETristate	GetFieldString(char* szString, size uiSize, size* piLength);
 
-	ETristate	GetNameString(char* szString, size* piLength);
-	ETristate	GetStandardNameString(char* szString, size* piLength);
-	ETristate	GetUserNameString(char* szString, size* piLength);
+	ETristate	GetNameString(char* szString, size uiSize, size* piLength);
+	ETristate	GetStandardNameString(char* szString, size uiSize, size* piLength);
+	ETristate	GetUserNameString(char* szString, size uiSize, size* piLength);
 };
 
 

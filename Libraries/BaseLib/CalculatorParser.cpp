@@ -262,13 +262,13 @@ CCalcVariable* CCalculatorParser::Identifier(void)
 	CCalculatorVariables*	pcVariables;
 
 	mpcParser->PushPosition();
-	tResult = mpcParser->GetIdentifier(NULL, &iLength, mbSkipWhitespace);
+	tResult = mpcParser->GetIdentifier(NULL, 0, &iLength, mbSkipWhitespace);
 	mpcParser->PopPosition();
 	if (tResult == TRITRUE)
 	{
 		pcVariables = mpcCalculator->GetVariables();
 		sz = (char*)cStack.Init(iLength + 1);
-		mpcParser->GetIdentifier(sz, NULL, mbSkipWhitespace);
+		mpcParser->GetIdentifier(sz, iLength + 1, NULL, mbSkipWhitespace);
 		pcIdentifier = NewMalloc<CCalcVariable>();
 		pcIdentifier->Init(mpcCalculator->GetErrors());
 		pcIdentifier->Set(sz, pcVariables);

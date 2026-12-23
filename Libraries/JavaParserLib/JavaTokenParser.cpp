@@ -1036,7 +1036,7 @@ ETristate CJavaTokenParser::ParseIdentifier(CJavaToken** ppcCurrent)
 	STextPosition	sPos;
 
 	mcParser.GetPosition(&sPos);
-	tResult = mcParser.GetIdentifier(szText, &iLength, false);
+	tResult = mcParser.GetIdentifier(szText, sizeof(szText), &iLength, false);
 	if (tResult == TRITRUE)
 	{
 		*ppcCurrent = mpcTokens->CreateIdentifier(&sPos, szText, (int)iLength);
@@ -1069,7 +1069,7 @@ ETristate CJavaTokenParser::ParseAnnotation(CJavaToken** ppcCurrent)
 	tResult = mcParser.GetExactCharacter('@', false);
 	if (tResult == TRITRUE)
 	{
-		tResult = mcParser.GetIdentifier(szText, &iLength, false);
+		tResult = mcParser.GetIdentifier(szText, sizeof(szText), &iLength, false);
 		if (tResult == TRITRUE)
 		{
 			*ppcCurrent = mpcTokens->CreateAnnotation(&sPos, szText, (int)iLength);
