@@ -313,8 +313,8 @@ damaged by a load.
 
 ## [`STextUndoPlace`]
 
-A place an edit changed: its bytes in the text before the edit, and in the text after it.  Between two of an edit's
-places the text is the same.  [`CTextUndo::FindPlaces`] gives them too, from the text as it is to the text to load.
+A place an edit changed: its bytes before the edit and after it.  Between two of an edit's places the text is
+the same.  [`CTextUndo::FindPlaces`] gives them too, from the text as it is to the text to load.
 
 ### [`STextUndoPlace::uiFrom`]
 
