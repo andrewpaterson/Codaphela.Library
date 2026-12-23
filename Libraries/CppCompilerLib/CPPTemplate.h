@@ -177,6 +177,7 @@ public:
 
 	ECPPSyntax	DefinitionKind(void);
 	bool		IsDeclaredClass(void) const;
+	bool		IsExplicitSpecialisation(void) const;
 	bool		IsFunction(void) const;
 
 	CCPPSyntaxDeclarator*		FunctionDeclarator(void);

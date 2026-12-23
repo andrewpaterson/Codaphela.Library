@@ -593,7 +593,9 @@ TempSpecialisationMemberEnumMissingRefused TempExplicitSpecialisationLacksMember
 TempExplicitSpecialisationLacksMemberTypedefRefused TempSpecialisationTypeForValue
 TempSpecialisationValueForType TempSpecialisationMemberScope
 TempSpecialisationTypeOtherInstanceRefused TempSpecialisationTypeAsValueRefused
-TempPartialSpecialisationTypeForValue TempSpecialisationTypenameOfValueRefused -->
+TempPartialSpecialisationTypeForValue TempSpecialisationTypenameOfValueRefused
+TempSpecialisationNestedClassDefinedOutside TempSpecialisationNestedClassFirstNeeded
+TempSpecialisationNestedClassNotDefinedRefused -->
 
 A partial specialisation is a class template of its own: its members are the ones it declares,
 none of the primary template's, and one defined outside it has its parameter list,
@@ -633,6 +635,14 @@ name, `C<int*>::X c;`, or after `typename` or `new` `#!case TempPartialSpecialis
 An instance whose member is no type is then refused
 (`#!case TempSpecialisationTypeOtherInstanceRefused`,
 `#!case TempSpecialisationTypenameOfValueRefused`).
+
+An explicit specialisation's nested classes are its own as well, whatever its template's of the
+name are ([temp.expl.spec] p5).  They and their members may be defined outside it,
+`struct B<long>::Y { ... };` and `int B<long>::X::G() { ... }`, and a member function defined there
+may take one `#!case TempSpecialisationNestedClassDefinedOutside`, though nothing has used
+`B<long>` before `#!case TempSpecialisationNestedClassFirstNeeded`
+([`CCPPNames::ExplicitSpecialisationClass`]).  One that isn't defined isn't its template's
+`#!case TempSpecialisationNestedClassNotDefinedRefused`.
 
 A member defined outside belongs to the primary template when the class's arguments are the
 declaration's parameters in order and the primary has as many, a pack where they have one; else to the

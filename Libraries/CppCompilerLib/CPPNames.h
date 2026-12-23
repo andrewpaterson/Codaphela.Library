@@ -61,6 +61,7 @@ public:
 	CCPPScope*		ComponentLookup(CCPPSyntaxNameComponent* pcComponent);
 	CCPPClass*		EnclosingInstance(CCPPSymbol* pcSymbol);
 	CCPPClass*		MemberScopeClass(CCPPSymbol* pcSymbol);
+	CCPPClass*		ExplicitSpecialisationClass(CCPPScope* pcScope);
 	CCPPClass*		UnnamedScopeClass(CCPPSymbol* pcSymbol);
 	CCPPClass*		QualifierClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSyntax* pcNode);
 

@@ -461,8 +461,9 @@ CCPPClass* CCPPNames::UnnamedScopeClass(CCPPSymbol* pcSymbol)
 //
 // The class a member's symbol is declared in, where the member is named in
 // its class but not in a member function (sizeof(t(0)) in an enumerator):
-// for a class template, its instance in the bindings in use.  NULL if the
-// symbol isn't a member, or its class template's instance isn't in use.
+// for a class template, its instance in the bindings in use, or the explicit
+// specialisation it is a member of.  NULL if the symbol isn't a member, or
+// its class template's instance isn't in use.
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPClass* CCPPNames::MemberScopeClass(CCPPSymbol* pcSymbol)
@@ -482,7 +483,35 @@ CCPPClass* CCPPNames::MemberScopeClass(CCPPSymbol* pcSymbol)
 			return pcBindings->mpcClass;
 		}
 	}
-	return mpcUnit->GetInstantiator()->GetTemplate(pcScope->mpcOwner) ? NULL : mpcUnit->GetClasses()->GetClass(pcScope->mpcOwner, NULL);
+	return mpcUnit->GetInstantiator()->GetTemplate(pcScope->mpcOwner) ? ExplicitSpecialisationClass(pcScope) : mpcUnit->GetClasses()->GetClass(pcScope->mpcOwner, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The explicit specialisation of a class template whose members the scope
+// holds, which is one class whatever bindings are in use: made here if its
+// member's definition is the first to need it, int B<long>::X::G() { ... }.
+// NULL if the scope is a template's, whose instances share it.
+// [temp.expl.spec] 5
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPNames::ExplicitSpecialisationClass(CCPPScope* pcScope)
+{
+	CArrayCPPTemplates*	papcTemplates;
+	CCPPTemplate*		pcTemplate;
+	size				i;
+
+	papcTemplates = mpcUnit->GetInstantiator()->GetTemplates();
+	for (i = 0; i < papcTemplates->NumElements(); i++)
+	{
+		pcTemplate = papcTemplates->GetPtr(i);
+		if (pcTemplate->IsExplicitSpecialisation() && (pcTemplate->mpcDefinition->GetKind() == CPPS_ClassSpecifier) && (((CCPPSyntaxClassSpecifier*)pcTemplate->mpcDefinition)->mpcScope == pcScope))
+		{
+			return GetComponentClass(pcTemplate->mpcPattern, NULL, pcTemplate->mpcDefinition);
+		}
+	}
+	return NULL;
 }
 
 

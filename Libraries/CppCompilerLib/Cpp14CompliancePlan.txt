@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B32, B34, B36, B38-B46, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33, B35 and B37 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B33, B35 and B37 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B32, B34-B47, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B33, B48 and B49 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B48, B49 and B33 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1383,6 +1383,47 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       CCPP65TypeChecker::Call refuses a call there that uses a default argument.  Cases: DclDecltypeOfMemberCall,
       DclDecltypeOfMemberCallNoObjectRefused, DclDecltypeOfLaterMemberCallRefused,
       DclDecltypeOfMemberCallDefaultRefused (Clause07b).
+  47. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's
+      standing rule; found building B37, and older than it): valid code
+      refused.  An explicit specialisation's members that are defined outside it, where a nested class of its own is
+      in them ([temp.expl.spec] p5).  g++ 13 takes all three (tried):
+          template<class U> struct B { };
+          template<> struct B<long> { struct X { int v; int G(); }; struct Y; int F(X x); };
+          int B<long>::X::G() { return v; }            // not found by the linker
+          int B<long>::F(X x) { return x.v; }          // not found by the linker
+          struct B<long>::Y { int v; };                // "The class has not been defined" where a Y is made
+        a. Where the class a definition's name is qualified by is an explicit specialisation, its nested classes
+           are the specialisation's own.
+        b. Cases: the three above, with a template whose X is another class.
+        c. templates.md's item under "It refuses these" taken out; the whole TestCppCompilerLib, the 65 suites, the
+           IDE's checker over the solutions.
+      Built: CCPPNames::ExplicitSpecialisationClass is the class an explicit specialisation's scope is of, made there if
+      the definition is the first to name it, which MemberScopeClass asks.  Cases:
+      TempSpecialisationNestedClassDefinedOutside, TempSpecialisationNestedClassFirstNeeded,
+      TempSpecialisationNestedClassNotDefinedRefused (Clause14c).
+  48. Not built (added 2026-12-23, the user's standing rule; found building B47, and older than it): invalid code
+      accepted.  A member function defined outside its class with parameters no declaration in the class has is
+      taken as another overload ([class.mfct] p2).  g++ 13 refuses it, "no declaration matches" (tried):
+          struct S { int F(int); };
+          int S::F(char*) { return 1; }
+      A class template's and an explicit specialisation's are taken too.  A name the class doesn't declare at all is
+      refused.
+        a. A definition that matches no declaration of its class (CCPPFunctionDeclarer::FindDeclared) is an error, a
+           template's member's where the template is defined.
+        b. Cases: the program above, const left out, a class template's and a specialisation's, all refused; the
+           parameter types written another way (typedefs, int[] for int*, top const) taken.
+        c. The whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  49. Not built (added 2026-12-23, the user's standing rule; found building B47, and older than it): invalid code
+      accepted.  A nested class defined outside a class that doesn't declare it, or that defines it already
+      ([class.nest] p3, [basic.def.odr] p1).  g++ 13 refuses all three (tried):
+          struct S { struct X { }; };
+          struct S::X { int v; };                      // a redefinition
+          struct S::Y { int v; };                      // S has no Y
+          template<class T> struct A { struct X { }; };
+          template<class T> struct A<T>::Y { int v; }; // A<T> has no Y
+        a. The parser refuses a class definition whose qualified name found nothing, or found a class defined before.
+        b. Cases: the three above and a specialisation's refused; one declared and then defined taken.
+        c. The whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

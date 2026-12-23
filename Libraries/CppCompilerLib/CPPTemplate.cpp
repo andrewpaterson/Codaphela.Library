@@ -251,6 +251,18 @@ bool CCPPTemplate::IsDeclaredClass(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// True if it is an explicit specialisation, template<> struct B<long>, which
+// has no parameters: it is of one instance.  [temp.expl.spec] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTemplate::IsExplicitSpecialisation(void) const
+{
+	return (mpcPrimary != this) && mpcPattern && mpcDefinition && mpcDeclaration && (mpcDeclaration->macpParameters.NumElements() == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A function template's declarator: its definition's, or for one only
 // declared (template<class T> T Twice(T v); and in a class template<class U>
 // static char t(int U::*);), its declaration's.
