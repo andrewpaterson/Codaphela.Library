@@ -63,7 +63,8 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //A program whose stacks start and end with modifiers of its own says so (SetFixed), as HCP65-Sculpt's mesh a shape at the
 //bottom and unwrap and bake at the top.  The ones at the bottom are shown as one row in the Mesh row's place, named as the
 //program says (SetBaseName), as 3ds Max shows a base object: it can't be removed, moved or turned off, nothing is added
-//under it, and its rollout is their parameters, numbered on from one modifier's to the next.  The ones at the top aren't
+//under it, and its rollout is their parameters, numbered on from one modifier's to the next, under a component of the program's
+//own if it gives one (SetBaseComponent: buttons for what is done to the base by hand).  The ones at the top aren't
 //shown at all, and are always shown in the stacks (CMeshModifierStack::SetAlwaysShown): "Show end result" off passes
 //over the modifiers above the selected one and still runs those.  A program whose outputs are made elsewhere, whose
 //stacks the counts would make them again, turns the counts off (SetCountsShown).  A distance is shown as a percentage of the size it's given (the scene's radius), an angle in
@@ -86,6 +87,7 @@ protected:
 	Ptr<CCheckBox>							mpEndResult;
 	Ptr<CForm>								mpRollout;
 	Ptr<CLabel>								mpCounts;
+	Ptr<CComponent>							mpBaseComponent;  //At the top of the base row's rollout, the program's own; NULL for none.
 	CArray<CMeshEditor>						mapEditors;
 	CArray<CMeshModifier>					mapModifiers;  //The panel's, in their stacks' order: the first is at the bottom of the list.
 	CArray<CComponent>						maFields;  //The rollout's parameter fields,
@@ -109,6 +111,7 @@ public:
 
 	void									SetFixed(int32 iBelow, int32 iAbove);  //Before SetEditors.
 	void									SetBaseName(const char* szName);
+	void									SetBaseComponent(Ptr<CComponent> pComponent);
 	void									SetCountsShown(bool bShown);
 	void									SetSize(float64 fSize);
 	const char*								GetBaseName(void);
