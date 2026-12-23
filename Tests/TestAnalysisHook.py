@@ -82,7 +82,13 @@ class CTestAnalysisHook(unittest.TestCase):
 						 "This change turns off: UnusedLocal (.inspections).\n")
 		self.assertEqual("On the changed lines: 0 findings. This change turns off: UnusedLocal (.inspections).", analysis_hook.summary_line(cPath))
 
-	def testChecksTurnedOff(self):
+	def testSummarySetForReview(self):
+		cPath = self.cRoot / "1.txt"
+		cPath.write_text("On the changed lines: 1 finding, shown above.\nSeverities set by .inspections: DeadStore review\n"
+						 "This change sets for review: DeadStore (.inspections).\n")
+		self.assertEqual("On the changed lines: 1 finding. This change sets for review: DeadStore (.inspections).", analysis_hook.summary_line(cPath))
+
+	def testChecksSet(self):
 		cRepository = self.cRoot / "Repo"
 		(cRepository / "Tools").mkdir(parents=True)
 
@@ -95,11 +101,13 @@ class CTestAnalysisHook(unittest.TestCase):
 
 		subprocess.run(["git", "init", str(cRepository)], check=True, capture_output=True)
 		Commit("StubBody off\n", "StubBody on\n")
-		Commit("StubBody off\n# UnusedLocal off\nUnusedField off  # noisy\nDeadStore on\n", "StubBody on\nLongFunction off\n")
-		self.assertEqual(["UnusedField (.inspections)", "LongFunction (Tools/.inspections)"], analysis_hook.checks_turned_off(cRepository, "HEAD", "HEAD"))
+		Commit("StubBody off\n# UnusedLocal off\nUnusedField off  # noisy\nDeadStore review\n", "StubBody on\nLongFunction off\nUnusedLocal warning\n")
+		self.assertEqual(["UnusedField (.inspections)", "LongFunction (Tools/.inspections)"], analysis_hook.checks_set(cRepository, "HEAD", "HEAD", "off"))
+		self.assertEqual(["DeadStore (.inspections)"], analysis_hook.checks_set(cRepository, "HEAD", "HEAD", "review"))
 		self.assertEqual([], analysis_hook.changed_files(cRepository, "HEAD", "HEAD"))
 		Commit("UnusedField off  # noisy\n", "StubBody on\nLongFunction off\n")
-		self.assertEqual([], analysis_hook.checks_turned_off(cRepository, "HEAD", "HEAD"))
+		self.assertEqual([], analysis_hook.checks_set(cRepository, "HEAD", "HEAD", "off"))
+		self.assertEqual([], analysis_hook.checks_set(cRepository, "HEAD", "HEAD", "review"))
 
 	def testChangedFiles(self):
 		cRepository = self.cRoot / "Repo"

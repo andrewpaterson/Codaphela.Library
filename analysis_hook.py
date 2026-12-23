@@ -18,7 +18,7 @@ commit changed, its diff read in the committing repository.  They are the reposi
 the files, and the smallest others that have the rest (choose_solutions).  Most repositories' SOLUTIONS are the IDE's
 and LogiCim's, which take in most of CommonLibraries' libraries and HCP65's assembler and compiler: about eight minutes
 and 8 GB, however small the commit, as the unused and duplicate checks need the whole solution.  A commit that changes
-no C++ has no run, but is told of the checks it turns off (a `.inspections` file's lines).  Runs go one at a time on the machine (a lock in ../build/Analysis), and a run that gets the lock
+no C++ has no run, but is told of the checks it turns off or sets for review (a `.inspections` file's lines).  Runs go one at a time on the machine (a lock in ../build/Analysis), and a run that gets the lock
 takes the other commits of its repository waiting for it with it, as one range: a burst of commits is one run.  The
 files analysed are the working tree's, so a line another session has since changed may be out by a few.
 
@@ -137,18 +137,18 @@ def oldest_first(repository, hashes):
     return sorted(hashes, key=lambda hash: places.get(hash, -1))
 
 
-def checks_turned_off(repository, first, last):
-    """The checks the .inspections lines the commits from first to last add turn off, each with its file."""
+def checks_set(repository, first, last, state):
+    """The checks the .inspections lines the commits from first to last add set to state (off, review), each with its file."""
     diff = git(repository, '-c', 'core.quotePath=false', 'diff', '--unified=0', '--no-renames', '--no-ext-diff', '--no-color',
                '--src-prefix=a/', '--dst-prefix=b/', first + '~1', last, '--', '.inspections', '**/.inspections') or ''
     checks = []
     name = ''
     for line in diff.splitlines():
-        off = re.match(r'\+[ \t]*([^\s#]+)[ \t]+off[ \t]*(#|$)', line)
+        found = re.match(r'\+[ \t]*([^\s#]+)[ \t]+%s[ \t]*(#|$)' % state, line)
         if line.startswith('+++ b/'):
             name = line[len('+++ b/'):]
-        elif off:
-            checks.append('%s (%s)' % (off.group(1), name))
+        elif found:
+            checks.append('%s (%s)' % (found.group(1), name))
     return checks
 
 
@@ -272,13 +272,13 @@ def uninstall(arguments):
 
 
 def summary_line(path):
-    """A finished run's 'On the changed lines' line, or its error, what it says it didn't analyse, and the checks turned off."""
+    """A finished run's 'On the changed lines' line, or its error, what it says it didn't analyse, and the checks turned off or set for review."""
     summary = None
     notes = []
     for line in path.read_text(errors='replace').splitlines():
         if line.startswith('Taken with the run of '):
             return line.split(':')[0]
-        if line.startswith(('Changed files not analysed:', 'Warning: ', 'This change turns off: ')):
+        if line.startswith(('Changed files not analysed:', 'Warning: ', 'This change turns off: ', 'This change sets for review: ')):
             notes.append(line)
         elif summary is None and line.startswith(('On the changed lines:', 'hcp65index: error', 'Run failed', 'Not run:')):
             summary = line.replace(', shown above.', '.')
@@ -319,9 +319,10 @@ def commit(arguments):
         return  # A first commit: nothing to diff against.
     if not changed_files(repository, hash, hash):
         print('analysis_hook: %s changes no C++: no run.' % hash[:9])
-        off = checks_turned_off(repository, hash, hash)
-        if off:
-            print('    This change turns off: %s.' % ', '.join(off))
+        for state, does in (('off', 'turns off'), ('review', 'sets for review')):
+            checks = checks_set(repository, hash, hash, state)
+            if checks:
+                print('    This change %s: %s.' % (does, ', '.join(checks)))
         return
     (folder / (hash + '.waiting')).write_text('%s\n' % time.time())
     options = {'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL, 'close_fds': True}
