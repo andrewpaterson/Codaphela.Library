@@ -258,9 +258,9 @@ Links a detached element in before the first element fCompare says is greater, o
 ### [`CBaseLinkedListBlock::AllocateDetached`]
 
 Allocates an element of uiDataSize bytes with a header of muiNodeSize bytes in front, its links cleared and in no
-list.  It doesn't check that the allocation succeeded.
+list.
 
-- Returns: the element's header.
+- Returns: the element's header; NULL if the allocation failed.
 
 ### [`CBaseLinkedListBlock::Swap`]
 

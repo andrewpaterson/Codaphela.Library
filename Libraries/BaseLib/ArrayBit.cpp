@@ -63,6 +63,7 @@ void CArrayBit::Kill(void)
 	{
 		Free(u.aLarge.mpvData);
 	}
+	miNumBits = 0;
 	CMalloc::Kill();
 }
 
@@ -238,7 +239,6 @@ bool CArrayBit::Read(CFileReader* pcFileReader)
 	//Do not call .Init() before Read().
 
 	lsize			iNumBits;
-	bool			bResult;
 	CMallocator*	pcMalloc;
 
 	pcMalloc = ReadMallocator(pcFileReader);
@@ -248,14 +248,28 @@ bool CArrayBit::Read(CFileReader* pcFileReader)
 	}
 
 	Init(pcMalloc);
-	bResult = pcFileReader->ReadSize(&iNumBits);
-	if (!bResult)
+	//The count is the file's: near the largest an lsize holds, ByteSize's rounding up would wrap round to 0.
+	if (!pcFileReader->ReadSize(&iNumBits) || (iNumBits > MAX_LSIZE - 7))
 	{
+		Kill();
 		return false;
 	}
 
 	GrowBy(iNumBits);
-	return pcFileReader->ReadBits(GetData(), ByteSize(iNumBits));
+	if (GetData() == NULL)
+	{
+		miNumBits = 0;
+		Kill();
+		return false;
+	}
+
+	//An array that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
+	if (!pcFileReader->ReadBits(GetData(), ByteSize(iNumBits)))
+	{
+		Kill();
+		return false;
+	}
+	return true;
 }
 
 

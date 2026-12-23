@@ -452,6 +452,11 @@ bool CLinkedListBlockAligned::Read(CFileReader* pcFileReader)
 	}
 
 	bResult = ReadData(pcFileReader, iNumElements);
+	if (!bResult)
+	{
+		//A list that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
+		Kill();
+	}
 	return bResult;
 }
 
@@ -490,6 +495,7 @@ bool CLinkedListBlockAligned::ReadData(CFileReader* pcFileReader, size iNumEleme
 	void*				pvData;
 	lsize				uiSize;
 	SAlignedDataDesc	sDataDesc;
+	SLLAlignedNode*		psNode;
 
 	for (i = 0; i < iNumElements; i++)
 	{
@@ -498,8 +504,18 @@ bool CLinkedListBlockAligned::ReadData(CFileReader* pcFileReader, size iNumEleme
 			return false;
 		}
 
+		//They are the file's: the size with the node's own and the alignment's mustn't wrap round.
 		uiSize = sDataDesc.uiSize;
-		pvData = InsertAfterTail(uiSize, sDataDesc.iAlignment, sDataDesc.iOffset);
+		if ((sDataDesc.iAlignment == 0) || (uiSize > MAX_LSIZE - sizeof(SLLAlignedNode) - sDataDesc.iAlignment))
+		{
+			return false;
+		}
+		psNode = AllocateDetached(uiSize, sDataDesc.iAlignment, sDataDesc.iOffset);
+		if (psNode == NULL)
+		{
+			return false;
+		}
+		pvData = CBaseLinkedListBlock::InsertDetachedAfterTail(&psNode->sNode);
 		if (!pcFileReader->ReadData(pvData, uiSize))
 		{
 			return false;

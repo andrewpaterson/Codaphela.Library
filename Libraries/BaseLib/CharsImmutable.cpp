@@ -690,13 +690,23 @@ bool CCharsImmutable::ReadString(CFileReader* pcReader)
 			return false;
 		}
 		InitLength(uiLength - 1, pcMalloc);
+		if (Text() == NULL)
+		{
+			Init();
+			return false;
+		}
 	}
 	else
 	{
 		Init();
 	}
 
-	bResult = pcReader->ReadStringChars(Text(), uiLength);
+	//The length counts the zero at the text's end, which must be there.
+	bResult = (uiLength != 0) && pcReader->ReadStringChars(Text(), uiLength) && (Text()[uiLength - 1] == '\0');
+	if (!bResult)
+	{
+		Kill();
+	}
 	return bResult;
 }
 

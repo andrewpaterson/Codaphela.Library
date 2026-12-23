@@ -582,18 +582,18 @@ pairs with ReadString.
 ### [`CCharsBase::ReadString`]
 
 Reads into the string what WriteString wrote.  The string must not be initialised: the array is initialised by the
-read.  An array of no elements becomes an empty string sharing the zero byte.
+read.  An array of no elements becomes an empty string sharing the zero byte.  If it fails, the string holds nothing
+and needn't be killed.
 
-- Returns: false if a read failed.
+- Returns: false if a read failed, or the text doesn't end in a zero.
 
 ### [`CCharsBase::ReadChars`]
 
 Reads into the string a C string that [`CFileWriter::WriteString`] wrote: a length that counts the zero, then the
-characters and the zero.  The string must not be initialised.  For a length of 1, an empty text, it initialises the
-string empty and then reads the one byte into the zero byte every empty string shares; that is harmless while the
-byte read is a zero, and a file that has something else there changes every empty string.
+characters and the zero.  The string must not be initialised.  A length of 1, an empty text, makes an empty string
+sharing the zero byte.  If it fails, the string holds nothing and needn't be killed.
 
-- Returns: false if a read failed.
+- Returns: false if a read or the allocation failed, or the text doesn't end in a zero.
 
 ### [`CCharsBase::CopyIntoBuffer`]
 

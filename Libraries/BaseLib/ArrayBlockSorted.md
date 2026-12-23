@@ -87,6 +87,8 @@ is off.
 - `iHoldingBufferSize`: the most elements a holding array holds.
 - `iHoldingBuffers`: how many holding arrays; 0 adds straight into the big array.
 - `fCompare`: the order, as mfCompare says.
+- Returns: from the form given pcMalloc, false if the holding arrays couldn't be allocated, and then there are none;
+  the other forms return nothing.
 
 ### [`CArrayBlockSorted::Kill`]
 
@@ -160,23 +162,27 @@ first, so it writes only the big array, and the array is left merged.
 
 ### [`CArrayBlockSorted::ReadHeader`]
 
-Initialises the array from settings WriteHeader wrote, with empty holding arrays and overwrite as written.  It
-doesn't touch the big array: the caller reads that ([`CArrayBlockBase::ReadHeader`] or Read).
+Initialises the array from settings WriteHeader wrote, with empty holding arrays and overwrite as written.  The big
+array is left empty: the caller reads that ([`CArrayBlockBase::ReadHeader`] or Read).
+
+It refuses settings that can't be right: elements of no size, more than 1,024 holding arrays ([`MAX_HOLDING_ARRAYS`]),
+holding arrays of no elements, or so many elements in them that the insertion indices' size would wrap round.
 
 - `pcMalloc`: the allocator to use.
 - `pcFileReader`: the file.
 - `fCompare`: the order; it isn't written.
 - `uiFileElementSize`: the element size the file must have, or [`MAX_SIZE`] to take the file's.
 - `uiElementSize`: the element size in memory, when the file's is given.
-- Returns: false if a read failed, or the file's element size isn't uiFileElementSize.
+- Returns: false if a read failed, the settings were refused, the file's element size isn't uiFileElementSize, or the
+  holding arrays couldn't be allocated.  The array holds nothing then.
 
 ### [`CArrayBlockSorted::Read`]
 
 Reads an array Write wrote, in place of an Init: the allocator, the settings and the elements, which go in the big
-array.
+array.  The big array's elements must be the size the settings say.
 
-- Returns: false if a read failed or the allocator isn't known.  When it is the elements that couldn't be read, the
-  big array has been killed and the holding arrays are still there, for Kill to free.
+- Returns: false if the array couldn't be read or the allocator isn't known.  It holds nothing then and needn't be
+  killed.
 
 ### [`CArrayBlockSorted::SetOverwrite`]
 

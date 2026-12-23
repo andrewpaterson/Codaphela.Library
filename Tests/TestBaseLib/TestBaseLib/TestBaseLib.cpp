@@ -139,6 +139,7 @@ void TestChunkFileFile(void);
 void TestChunkFileFileSystem(void);
 void TestPackFile(void);
 void TestFileIO(void);
+void TestDamagedFiles(void);
 void TestFileSystem(void);
 void TestSorting(void);
 void TestIntegerHelper(void);
@@ -393,6 +394,7 @@ int __cdecl main(void)
 	TestChunkFileFile();
 	TestPackFile();
 	TestFileIO();
+	TestDamagedFiles();
 	TestFileSystem();
 	TestChunkFileFileSystem();
 	TestCSVFileImmutable();

@@ -21,9 +21,9 @@ one is needed past 64KB.  What the two differ in is a size policy, a struct give
 | Copy, Move, Set, Compare, Swap | [`memcpy`], [`memmove`], [`memset`], [`memcmp`], [`MemSwp`] | the 32 bit forms ([`Memory32.h`]) |
 
 The functions only forward and are inlined everywhere.  Their counts are constants the compiler folds:
-`if (SIZE::CheckSize && ...)` costs nothing where it is false.  Where [`size`] is 16 bits, an array that would need
-more than [`MAX_SIZE`] bytes fails as if out of memory, and a debug build says why ([`CArrayBlockBase::Overflowed`]:
-make it a large array).
+`if (SIZE::CheckSize && ...)` costs nothing where it is false.  An array that would need more bytes than its count
+holds fails as if out of memory.  Where [`size`] is 16 bits, a natural array's debug build says why
+([`CArrayBlockBase::Overflowed`]: make it a large array).
 
 ## Array templates
 
@@ -731,9 +731,10 @@ from the code.  Each is said in full in its class's description.
 
 Reading a file:
 
-- **[`CTreeTemplate::ReadTreeTemplate`], [`CArrayBit::Read`] and [`CArrayBlockBase::Read`] trust the counts in the
-  file**, so a damaged file, or one made to do harm, makes them read or write outside their memory.  None of
-  the collections should be read from a file that isn't trusted.
+- [`CArrayBlockBase::Read`] of a plain [`CArrayBlock`] takes the file's element size, so a caller that uses the array
+  as one type must give it the size, as [`CArrayTemplateBase::Read`] does.
+- A map with text keys doesn't check that a key read from a file ends, so a compare can read past it.  This is read
+  from the code.
 - [`CIndexTreeMemory::Read`] returns true for a file whose settings can't be read, an empty one among them, and
   leaves the tree uninitialised.
 - [`CMapBlock::Read`] with no compare given makes a map that can be walked and nothing else: a look-up reads the

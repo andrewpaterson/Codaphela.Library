@@ -102,6 +102,7 @@
     <ClCompile Include="TestDataTypesIO.cpp" />
     <ClCompile Include="TestEscapeCodes.cpp" />
     <ClCompile Include="TestFileIO.cpp" />
+    <ClCompile Include="TestDamagedFiles.cpp" />
     <ClCompile Include="TestFloat32Vec2.cpp" />
     <ClCompile Include="TestFloat32Bounds.cpp" />
     <ClCompile Include="TestFloat32Box.cpp" />

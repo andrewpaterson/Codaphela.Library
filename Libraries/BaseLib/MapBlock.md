@@ -284,7 +284,7 @@ read by ReadMapBlockElements, or put one by one with PutInSorted, as [`CMapObjec
   orders its keys as their bytes do, or not at all.
 - `pcDataIO`: reads each node's key and value.
 - `pcDataFree`: told of each node as it is freed, or NULL.
-- Returns: false if fKeyCompare is NULL, the allocator isn't known, or a read failed.
+- Returns: false if fKeyCompare is NULL, the allocator isn't known, or a read failed.  The map holds nothing then.
 
 ### [`CMapBlock::WriteMapBlockElements`]
 
@@ -301,10 +301,15 @@ Reads a node into each place of the sorted array that ReadMapBlockHeader made: i
 taken to be in order, as written.  [`CMapUnknownUnknown::Load`] sorts afterwards (Sort): its keys are pointers to
 the objects its reader has just loaded.
 
-If it fails part way, the places after the failure hold no nodes; whether such a map can then be killed the code
-here doesn't settle.
+If it fails part way it kills the map (KillPartRead), so the map holds nothing and needn't be killed.  The node it
+failed on is freed without telling the free callback, as its key and value aren't there.
 
 - Returns: false if a read or an allocation failed.
+
+### [`CMapBlock::KillPartRead`]
+
+Kills a map whose nodes were being read when a read failed: it lowers the sorted array's count to the iIndex nodes
+that were read, then kills the map, which frees those and tells the free callback of each.
 
 ### [`CMapBlock::ByteSize`]
 
@@ -334,7 +339,8 @@ it isn't checked.
 Reads a key's and a value's sizes, allocates a node for them (AllocateNode) and puts it at iIndex of the sorted
 array, over the pointer that was there.  The index must be in the array: it isn't checked.
 
-- Returns: the node, its key and value still to be read; NULL if a read or the allocation failed.
+- Returns: the node, its key and value still to be read; NULL if a read or the allocation failed, or the sizes are so
+  large that the node's would wrap round.
 
 ### [`CMapBlock::GetValue`]
 

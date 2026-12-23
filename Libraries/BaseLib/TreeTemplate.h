@@ -140,6 +140,8 @@ protected:
 	void	RecursiveFreeNodes(STNode* psNode);
 	void	RecursiveAddNodeForCreate(CTreeTemplate<M>* pcTreeSource, M* pvData1Source, M* pvData2Dest);
 	STNode*	PrivateFindLeftChild(STNode* psNodeHeader);
+	bool	CanInsertOnPath(size* auiPos, size uiLevel);
+	bool	ReadNodes(CFileReader* pcFileReader, size uiNumElements);
 
 public:
 	size		CountElements(void);
@@ -491,6 +493,41 @@ M* CTreeTemplate<M>::InsertOnPath(size* auiPos, size uiLevel, size* aiOldPos, si
 	return psNode;
 }
 
+
+//Whether the tree has a place for a new node there: none yet for the root's, or its parent and the children before it.
+template<class M>
+bool CTreeTemplate<M>::CanInsertOnPath(size* auiPos, size uiLevel)
+{
+	STNode*	psNode;
+	size	i;
+	size	j;
+
+	if (uiLevel == 0)
+	{
+		return mpsRoot == NULL;
+	}
+
+	psNode = mpsRoot;
+	for (i = 0; (i < uiLevel - 1) && (psNode != NULL); i++)
+	{
+		psNode = psNode->psUp;
+		for (j = 0; (j < auiPos[i]) && (psNode != NULL); j++)
+		{
+			psNode = psNode->psAcross;
+		}
+	}
+	if (psNode == NULL)
+	{
+		return false;
+	}
+
+	psNode = psNode->psUp;
+	for (j = 0; (j < auiPos[uiLevel - 1]) && (psNode != NULL); j++)
+	{
+		psNode = psNode->psAcross;
+	}
+	return j == auiPos[uiLevel - 1];
+}
 
 template<class M>
 M* CTreeTemplate<M>::InsertOnPath(size* auiPos, size uiLevel)
@@ -1360,14 +1397,8 @@ bool CTreeTemplate<M>::WriteTreeTemplate(CFileWriter* pcFileWriter)
 template<class M>
 bool CTreeTemplate<M>::ReadTreeTemplate(CFileReader* pcFileReader)
 {
-	M*				pvData[2];
 	size			iElementSize;
-	size			i;
-	size			uiPathSize[2];
-	size			auiPath[2][MAX_TREE_DEPTH];
 	size			uiNumElements;
-	size			iPathNum;
-	size			iOldPath;
 	CMallocator*	pcMalloc;
 
 	pcMalloc = ReadMallocator(pcFileReader);
@@ -1377,48 +1408,72 @@ bool CTreeTemplate<M>::ReadTreeTemplate(CFileReader* pcFileReader)
 	}
 
 	Init(pcMalloc);
-	if (!pcFileReader->ReadSize(&iElementSize))
+	if (!pcFileReader->ReadSize(&iElementSize) || (iElementSize != sizeof(M)) || !ReadTreeObject(pcFileReader, &uiNumElements))
 	{
 		return false;
 	}
 
-	if (iElementSize != sizeof(M))
+	//A tree that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
+	if (!ReadNodes(pcFileReader, uiNumElements))
 	{
+		Kill();
 		return false;
 	}
+	return true;
+}
 
-	if (!ReadTreeObject(pcFileReader, &uiNumElements))
-	{
-		return false;
-	}
 
-	iPathNum = 0;
-	iOldPath = 0;
-	Init();
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+//Each node's path, and then its data.  The paths are the file's: one that is too long or has no place in the tree fails.
+template<class M>
+bool CTreeTemplate<M>::ReadNodes(CFileReader* pcFileReader, size uiNumElements)
+{
+	size	auiPath[2][MAX_TREE_DEPTH];
+	size*	puiPath;
+	size*	puiOldPath;
+	size	uiPathSize;
+	size	uiOldPathSize;
+	size	i;
+	bool	bNextAcross;
+	M*		pvData;
 
+	puiOldPath = auiPath[1];
+	uiOldPathSize = 0;
+	pvData = NULL;
 	for (i = 0; i < uiNumElements; i++)
 	{
-		if (!pcFileReader->ReadSize(&uiPathSize[iPathNum]))
+		puiPath = auiPath[i % 2];
+		if (!pcFileReader->ReadSize(&uiPathSize) || (uiPathSize >= MAX_TREE_DEPTH) || !pcFileReader->ReadSizes(puiPath, uiPathSize))
 		{
 			return false;
 		}
 
-		if (uiPathSize[iPathNum] != 0)
+		//One right of the node before, as most are, it goes after it without walking from the root.
+		bNextAcross = (uiPathSize != 0) && (uiPathSize == uiOldPathSize) &&
+					  (puiPath[uiPathSize - 1] == puiOldPath[uiPathSize - 1] + 1) &&
+					  (memcmp(puiPath, puiOldPath, (uiPathSize - 1) * sizeof(size)) == 0);
+		if (bNextAcross)
 		{
-			if (!pcFileReader->ReadSizes(auiPath[iPathNum], uiPathSize[iPathNum]))
+			pvData = InsertOnPath(puiPath, uiPathSize, puiOldPath, uiOldPathSize, pvData);
+		}
+		else
+		{
+			if (!CanInsertOnPath(puiPath, uiPathSize))
 			{
 				return false;
 			}
+			pvData = InsertOnPath(puiPath, uiPathSize);
 		}
-		pvData[iPathNum] = InsertOnPath(auiPath[iPathNum], uiPathSize[iPathNum], auiPath[iOldPath], uiPathSize[iOldPath], pvData[iOldPath]);
-		if (!pcFileReader->ReadData(pvData[iPathNum], sizeof(M)))
+		if (!pcFileReader->ReadData(pvData, sizeof(M)))
 		{
 			return false;
 		}
 
-		iOldPath = iPathNum;
-		iPathNum++;
-		iPathNum = iPathNum % 2;
+		puiOldPath = puiPath;
+		uiOldPathSize = uiPathSize;
 	}
 	return true;
 }

@@ -196,11 +196,13 @@ public:
 
 	bool	Write(CFileWriter* pcFileWriter);
 	bool	Read(CFileReader* pcFileReader);
+	bool	Read(CFileReader* pcFileReader, Count uiElementSize);
 
 	bool	WriteAllocatorAndHeader(CFileWriter* pcFileWriter);
 	bool	WriteHeader(CFileWriter* pcFileWriter);
 	bool	WriteHeader(CFileWriter* pcFileWriter, Count uiFileElementSize);
 	bool	ReadAllocatorAndHeader(CFileReader* pcFileReader);
+	bool	ReadAllocatorAndHeader(CFileReader* pcFileReader, Count uiFileElementSize, Count uiElementSize);
 	bool	ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc);
 	bool	ReadHeader(CFileReader* pcFileReader, CMallocator* pcMalloc, Count uiFileElementSize, Count uiElementSize);
 

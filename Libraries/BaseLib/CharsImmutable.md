@@ -214,4 +214,7 @@ two agree for every string the Init functions made.  For a short one made by Ini
 character string written that way was read back as one character of the mallocator's bytes, and the string read
 after it failed.
 
-- Returns: false if a read failed or the mallocator isn't one the program has.
+If it fails, the string holds nothing and needn't be killed.
+
+- Returns: false if a read or the allocation failed, the mallocator isn't one the program has, the length is 0 or the
+  text doesn't end in a zero.

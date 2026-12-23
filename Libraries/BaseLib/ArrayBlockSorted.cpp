@@ -44,7 +44,8 @@ void CArrayBlockSorted::Init(size iElementSize, size iHoldingBufferSize, size iH
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CArrayBlockSorted::Init(CMallocator* pcMalloc, size iElementSize, size iHoldingBufferSize, size iHoldingBuffers, DataCompare fCompare)
+//False if the holding arrays couldn't be allocated: it has none then.
+bool CArrayBlockSorted::Init(CMallocator* pcMalloc, size iElementSize, size iHoldingBufferSize, size iHoldingBuffers, DataCompare fCompare)
 {
 	CArrayBlock*	paHoldingArray;
 	size			i;
@@ -57,17 +58,22 @@ void CArrayBlockSorted::Init(CMallocator* pcMalloc, size iElementSize, size iHol
 
 	maSortedArray.Init(pcMalloc, miElementSize);
 	maaHoldingArrays.Init(pcMalloc);
+	//Made when first needed (CalculateInsertionIndices): an array nothing is added to stays small.
+	mpuiInsertionIndices = NULL;
 	if (iHoldingBuffers > 0)
 	{
 		maaHoldingArrays.Resize(iHoldingBuffers);
+		if (maaHoldingArrays.NumElements() != iHoldingBuffers)
+		{
+			return false;
+		}
 		for (i = 0; i < iHoldingBuffers; i++)
 		{
 			paHoldingArray = maaHoldingArrays.Get(i);
 			paHoldingArray->Init(pcMalloc, miElementSize);
 		}
 	}
-	//Made when first needed (CalculateInsertionIndices): an array nothing is added to stays small.
-	mpuiInsertionIndices = NULL;
+	return true;
 }
 
 
@@ -681,14 +687,11 @@ bool CArrayBlockSorted::ReadHeader(CMallocator* pcMalloc, CFileReader* pcFileRea
 //both uses the element size in the file.
 bool CArrayBlockSorted::ReadHeader(CMallocator* pcMalloc, CFileReader* pcFileReader, DataCompare fCompare, size uiFileElementSize, size uiElementSize)
 {
-	CArrayBlock*	paHoldingArray;
-	size			i;
 	size			iHoldingBufferSize;
 	size			iElementSize;
 	size			iHoldingBuffers;
 	bool			bOverwrite;
 
-	CMalloc::Init(pcMalloc);
 	ReturnOnFalse(pcFileReader->ReadSize(&iHoldingBufferSize));
 	ReturnOnFalse(pcFileReader->ReadSize(&iElementSize));
 	ReturnOnFalse(pcFileReader->ReadSize(&iHoldingBuffers));
@@ -703,20 +706,18 @@ bool CArrayBlockSorted::ReadHeader(CMallocator* pcMalloc, CFileReader* pcFileRea
 		iElementSize = uiElementSize;
 	}
 
-	miHoldingBufferSize = iHoldingBufferSize;
-	miElementSize = iElementSize;
-	mfCompare = fCompare;
-	mbOverwrite = bOverwrite;
-
-	maaHoldingArrays.Init(mpcMalloc);
-	maaHoldingArrays.Resize(iHoldingBuffers);
-	for (i = 0; i < iHoldingBuffers; i++)
+	//The counts are the file's: the insertion indices' size, all the holding arrays' elements, mustn't wrap round.
+	if ((iElementSize == 0) || (iHoldingBuffers > MAX_HOLDING_ARRAYS) || ((iHoldingBuffers != 0) && ((iHoldingBufferSize == 0) || (iHoldingBufferSize > MAX_LSIZE / sizeof(size) / iHoldingBuffers))))
 	{
-		paHoldingArray = maaHoldingArrays.Get(i);
-		paHoldingArray->Init(mpcMalloc, miElementSize);
+		return false;
 	}
 
-	mpuiInsertionIndices = NULL;
+	if (!Init(pcMalloc, iElementSize, iHoldingBufferSize, iHoldingBuffers, fCompare))
+	{
+		Kill();
+		return false;
+	}
+	mbOverwrite = bOverwrite;
 	return true;
 }
 
@@ -740,7 +741,12 @@ bool CArrayBlockSorted::Read(CFileReader* pcFileReader, DataCompare fCompare)
 		return false;
 	}
 
-	return maSortedArray.Read(pcFileReader);
+	if (!maSortedArray.Read(pcFileReader, miElementSize))
+	{
+		Kill();
+		return false;
+	}
+	return true;
 }
 
 

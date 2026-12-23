@@ -108,6 +108,7 @@ each element's bytes from the head.  The bytes are written as they are: pointers
 
 Reads a list Write wrote, into this one, which must not have been initialised: Read initialises it, with the
 mallocator named in the file, once the header has been read.  The elements' bytes are copied in, not constructed.
+If it fails, the list holds nothing and needn't be killed.
 
 - Returns: false if a read failed, the mallocator's name isn't known ([`ReadMallocator`]), or the file's node size or
   element size isn't this build's.

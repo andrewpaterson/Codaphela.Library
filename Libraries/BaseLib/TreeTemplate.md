@@ -166,6 +166,12 @@ of a walk, does.
 - `uiOldLevel`: how many indices the old path has.
 - `psOldData`: the node put in before.
 
+### [`CTreeTemplate::CanInsertOnPath`]
+
+Whether the tree has a place for a new node at a path.  An empty path (uiLevel 0) has one while there is no root.  Any
+other has one if the path leads to a parent that is there, and the parent has all the children that come before the
+path's last index.  It changes nothing; the reads ask it before they insert at a path a file gave.
+
 ### [`CTreeTemplate::InsertOnPath`]
 
 Allocates a node and puts it where a path says, as InsertDetachedOnPath does.
@@ -366,20 +372,20 @@ checked, so a node deeper than that writes past it.
 ### [`CTreeTemplate::ReadTreeTemplate`]
 
 Reads a tree WriteTreeTemplate wrote.  It initialises the tree itself, dropping any nodes it held without freeing
-them, checks that the file's element size is the size of an M, reads the node count, then for each node reads its
-path, puts a new node there (InsertOnPath, the form that takes the short way after the node before) and reads the
-M's bytes into it.
+them, checks that the file's element size is the size of an M, reads the node count and then the nodes (ReadNodes).
+The nodes come from the allocator the file names.
 
-Two faults:
+- Returns: false if the allocator isn't known, the element size differs, a node couldn't be read or a path has no
+  place in the tree.  The tree holds nothing then and needn't be killed.
 
-- It reads a path's indices into [`MAX_TREE_DEPTH`] (1024) places on the stack without checking the length the file
-  gives, so a damaged or hostile file writes past them.  This is a security risk if the file isn't trusted.  The
-  paths themselves aren't checked either: one that names a parent not yet read crashes.
-- It initialises the tree with the allocator the file names, and then initialises it again with none, so the nodes
-  always come from [`gcSystemAllocator`].
+### [`CTreeTemplate::ReadNodes`]
 
-- Returns: false if the allocator isn't known, the element size differs or a read failed; the nodes read so far
-  stay in the tree.
+Reads uiNumElements nodes into the tree.  For each it reads the path, puts a new node there and reads the M's bytes
+into it.  A node one to the right of the node before, as most are, is put after it without walking from the root
+(InsertOnPath, the form with an old path); any other must have a place in the tree (CanInsertOnPath).
+
+- Returns: false if a read failed, or a path has [`MAX_TREE_DEPTH`] (1024) indices or more, or no place in the tree.
+  The nodes read so far stay in the tree, for ReadTreeTemplate to free.
 
 ### [`CTreeTemplate::WriteTreeObject`]
 

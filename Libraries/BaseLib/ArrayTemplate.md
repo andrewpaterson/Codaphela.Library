@@ -249,6 +249,22 @@ and clears the elements added before it.
 
 - Returns: false if the array couldn't grow.
 
+### [`CArrayTemplateBase::Read`]
+
+Reads an array that Write wrote, whose elements must be sizeof(M) bytes in the file ([`CArrayBlockBase::Read`]).  An
+array of a struct that is another size in a 32 and a 64 bit build can so be read only by the kind of build that wrote
+it.
+
+- Returns: false if the array couldn't be read, and then it holds nothing.
+
+### [`CArrayTemplateBase::ReadAllocatorAndHeader`]
+
+Reads the allocator and the header of an array, leaving room for its elements, which the caller reads one by one
+([`CArrayBlockBase::ReadAllocatorAndHeader`]).  The elements are sizeof(M) bytes in memory whatever the file's size
+is.
+
+- Returns: false if the header couldn't be read.
+
 ## [`CArrayTemplate`]
 
 An array of M counted in size, a CArrayBlock whose elements are M.  It is [`CArrayTemplateBase`] with BLOCK a

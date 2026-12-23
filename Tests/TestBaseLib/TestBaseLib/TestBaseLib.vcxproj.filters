@@ -450,6 +450,9 @@
     <ClCompile Include="TestFileIO.cpp">
       <Filter>Source\File\IO</Filter>
     </ClCompile>
+    <ClCompile Include="TestDamagedFiles.cpp">
+      <Filter>Source\File\IO</Filter>
+    </ClCompile>
     <ClCompile Include="FileIOTestObjects.cpp">
       <Filter>Source\File\IO</Filter>
     </ClCompile>

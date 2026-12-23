@@ -6,6 +6,10 @@
 #include "Malloc.h"
 
 
+//The most holding arrays one read from a file may have: each is made as it is read, and searched by every look-up.
+#define MAX_HOLDING_ARRAYS	1024
+
+
 typedef CArrayTemplate<CArrayBlock> CArrayArrayBlock;
 
 
@@ -36,7 +40,7 @@ public:
 	void			_Init(void);
 	void			Init(size iElementSize, DataCompare fCompare);
 	void			Init(size iElementSize, size iHoldingBufferSize, size iHoldingBuffers, DataCompare fCompare);
-	void			Init(CMallocator* pcMalloc, size iElementSize, size iHoldingBufferSize, size iHoldingBuffers, DataCompare fCompare);
+	bool			Init(CMallocator* pcMalloc, size iElementSize, size iHoldingBufferSize, size iHoldingBuffers, DataCompare fCompare);
 	void			Kill(void);
 
 	bool			Add(void* pv);

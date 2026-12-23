@@ -12,8 +12,8 @@ are the ordinary ones, which count in [`size`] there.
 
 ### [`SArrayNaturalSize::Max`]
 
-The largest count: [`MAX_SIZE`].  [`CArrayBlockBase`] checks byte sizes against it where CheckSize is true, and
-[`CArrayBlockBase::ReadHeader`] takes it to mean "the element size the file has".
+The largest count: [`MAX_SIZE`].  [`CArrayBlockBase`] checks byte sizes against it, and
+[`CArrayBlockBase::ReadHeader`] takes it to mean any element size in the file, or the file's in memory.
 
 ### [`SArrayNaturalSize::NotFound`]
 
@@ -22,9 +22,10 @@ The index the array's searches return when they find nothing: [`ARRAY_ELEMENT_NO
 ### [`SArrayNaturalSize::CheckSize`]
 
 Whether a natural array must check that its bytes fit in a count: true where SIZE_16 is defined (a 16 bit
-[`size`]), false elsewhere.  Where it is true, an array that would need more than [`MAX_SIZE`] bytes fails to grow
-as if it were out of memory ([`CArrayBlockBase::SetArraySize`]).  It is a constant, so the checks cost nothing where
-it is false.
+[`size`]), false elsewhere.  Where it is true, Add, AddNum, InsertAt and InsertBatch check it before they grow, and an
+array that would need more than [`MAX_SIZE`] bytes is reported ([`CArrayBlockBase::Overflowed`]).
+[`CArrayBlockBase::SetArraySize`] refuses such an array whatever CheckSize is.  It is a constant, so the checks cost
+nothing where it is false.
 
 ### [`SArrayNaturalSize::Copy`]
 
@@ -74,8 +75,8 @@ The index the array's searches return when they find nothing: [`ARRAY_LARGE_ELEM
 
 ### [`SArrayLargeSize::CheckSize`]
 
-False: a large array doesn't check that its bytes fit in a count.  So where [`lsize`] is the widest type, an element
-size times an element count that wraps round isn't caught.
+False: only [`CArrayBlockBase::SetArraySize`] checks that a large array's bytes fit in a count, and a refusal isn't
+reported.
 
 ### [`SArrayLargeSize::Copy`]
 
@@ -188,12 +189,13 @@ Searching by value (Find, Contains, AddIfUnique, RemoveArray, Equals) compares e
 included.  The sorts and the sorted members take a [`DataCompare`], which is given pointers to two elements.
 
 An array can be written to a file and read back (Write, Read): the name of its allocator, then a twelve-byte header
-([`SArrayHeaderBase`]), then the elements' bytes as they are in memory.  Read trusts the header: it takes the
-element size and the count from the file, checks neither against the file's length nor against the type the array
-is used as, and allocates their product.  So a file that is damaged, or was written for another element type, can
-make it ask for an enormous block, and a typed array read from a file with a smaller element size is then read
-past the end of its block.  The maps and sets, which write pointers, give the header an element size of
-[`ARRAY_FILE_POINTER_SIZE`] so their files are the same in 32 and 64 bit builds, and check it when they read.
+([`SArrayHeaderBase`]), then the elements' bytes as they are in memory.  Read fails for a header whose elements are of
+no size, or whose bytes don't fit in a count.  The count isn't checked against the file's length, so a damaged file
+can make it ask for a very large block before it fails.  Read takes the file's element size unless it is given the one
+the array needs, which a typed array's Read gives it ([`CArrayTemplateBase::Read`]); a plain [`CArrayBlock`] used as
+one type should give it too, or a file with smaller elements leaves it reading past the end of its block.  The maps
+and sets, which write pointers, give the header an element size of [`ARRAY_FILE_POINTER_SIZE`] so their files are the
+same in 32 and 64 bit builds, and check it when they read.
 
 Not done: Get, Set and Swap check no index, and the guard InsertAt and InsertNumAt have tests the wrong count (see
 InsertAt).
@@ -715,10 +717,12 @@ element's layout.
 
 Reads an array that Write wrote: finds the allocator named, reads the header, allocates the elements and reads
 their bytes into them.  It initialises the array itself and must not follow an Init, whose allocator and element
-size it would replace.  The element size is the file's, whatever type the array is used as (see the class).
+size it would replace.  Read(pcFileReader) takes the file's element size, whatever type the array is used as (see the
+class).  When it fails, the array holds nothing and needn't be killed.
 
-- Returns: false if the allocator isn't known, a read failed or the elements couldn't be allocated.  If the elements'
-  bytes couldn't be read the array has been killed, so it holds nothing.
+- `uiElementSize`: the element size the file must have; the policy's Max accepts any.
+- Returns: false if the allocator isn't known, the file's element size is 0 or isn't uiElementSize, a read failed or
+  the elements couldn't be allocated.
 
 ### [`CArrayBlockBase::WriteAllocatorAndHeader`]
 
@@ -739,8 +743,11 @@ same in 32 and 64 bit builds.
 ### [`CArrayBlockBase::ReadAllocatorAndHeader`]
 
 Reads an allocator's name and finds the allocator ([`ReadMallocator`]), then reads the header with it
-(ReadHeader), which leaves the array allocated but its elements not yet read.
+(ReadHeader), which leaves the array allocated but its elements not yet read.  ReadAllocatorAndHeader(pcFileReader)
+takes the file's element size.
 
+- `uiFileElementSize`: the element size the file must have, as ReadHeader takes it.
+- `uiElementSize`: the element size in memory, as ReadHeader takes it.
 - Returns: false if the allocator isn't known or the header couldn't be read.
 
 ### [`CArrayBlockBase::ReadHeader`]
@@ -753,10 +760,10 @@ ReadHeader(pcFileReader, pcMalloc) takes the element size from the file.  The fo
 file's element size must be uiFileElementSize, and the array's elements are uiElementSize bytes in memory.
 [`CMapBlock`] and [`CSetBlock`] read pointers this way, 4 bytes in the file and a pointer's size in memory.
 
-- `uiFileElementSize`: the element size the file must have; the policy's Max accepts any, and then the file's is
-  also the size in memory and uiElementSize is ignored.
-- Returns: false if the header couldn't be read, its element size isn't the one asked for, or the elements
-  couldn't be allocated.
+- `uiFileElementSize`: the element size the file must have; the policy's Max accepts any.
+- `uiElementSize`: the element size in memory; the policy's Max takes the file's.
+- Returns: false if the header couldn't be read, its element size isn't the one asked for, the size in memory is 0,
+  or the elements couldn't be allocated, their bytes not fitting in a count among the reasons.
 
 ### [`CArrayBlockBase::BinarySearch`]
 
@@ -813,8 +820,8 @@ never less than the present one) and the room as the elements rounded up to whol
 if the room changes.  The elements kept keep their bytes; the block may move.
 
 If it must grow and can't, it changes nothing: the block, the counts and the chunk size are as they were.  That
-is when the allocator returns NULL, or, where the policy's CheckSize is true, when the room in bytes would pass
-[`MAX_SIZE`], which it reports through Overflowed.  If it is shrinking and the allocator returns NULL, it keeps
+is when the allocator returns NULL, or when the room in bytes would pass the policy's Max, which it reports through
+Overflowed where the policy's CheckSize is true.  If it is shrinking and the allocator returns NULL, it keeps
 the larger block and only lowers the count.
 
 - Returns: false if the array had to grow and couldn't.

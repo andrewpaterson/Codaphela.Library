@@ -397,6 +397,11 @@ bool CLinkedListTemplate<M>::Read(CFileReader* pcFileReader)
 	}
 
 	bResult = ReadData(pcFileReader, iNumElements);
+	if (!bResult)
+	{
+		//A list that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
+		Kill();
+	}
 	return bResult;
 }
 

@@ -3344,8 +3344,15 @@ bool CCharsBase<STRING, TEXT>::ReadString(CFileReader* pcReader)
 	bResult = mcText.Read(pcReader);
 	if (bResult)
 	{
-		if ((mcText.NumElements() == 0) && (mcText.IsMalloc(&gcNullAllocator)))
+		//A text must end: everything that reads it looks for the zero.
+		if ((mcText.NumElements() != 0) && (*mcText.Tail() != '\0'))
 		{
+			mcText.Kill();
+			return false;
+		}
+		if (mcText.NumElements() == 0)
+		{
+			mcText.Kill();
 			InitEmpty();
 		}
 		return true;
@@ -3373,19 +3380,20 @@ bool CCharsBase<STRING, TEXT>::ReadChars(CFileReader* pcReader)
 		Init();
 		return true;
 	}
-	else if (iLength != 0)
+
+	//The length is the file's, and counts the zero at the text's end, which must be there.
+	mcText.Init();
+	if ((mcText.AddNum(iLength) != 0) || !pcReader->ReadData(mcText.GetData(), iLength) || (*mcText.Tail() != '\0'))
 	{
-		Init('@', iLength - 1);
-		if (!pcReader->ReadData(Text(), iLength))
-		{
-			return false;
-		}
-		return true;
-	}
-	else
-	{
+		mcText.Kill();
 		return false;
 	}
+	if (iLength == 1)
+	{
+		mcText.Kill();
+		InitEmpty();
+	}
+	return true;
 }
 
 

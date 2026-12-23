@@ -157,6 +157,10 @@ SLLBlockNode* CLinkedListBlock::AllocateDetached(lsize uiDataSize)
 	SLLBlockNode*		psNode;
 
 	psNode = (SLLBlockNode*)CBaseLinkedListBlock::AllocateDetached(uiDataSize);
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 	psNode->uiSize = uiDataSize;
 	return psNode;
 }
@@ -284,6 +288,11 @@ bool CLinkedListBlock::Read(CFileReader* pcFileReader)
 	}
 
 	bResult = ReadData(pcFileReader, iNumElements);
+	if (!bResult)
+	{
+		//A list that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
+		Kill();
+	}
 	return bResult;
 }
 
@@ -318,18 +327,25 @@ bool CLinkedListBlock::ReadHeader(CFileReader* pcFileReader, CMallocator* pcMall
 //////////////////////////////////////////////////////////////////////////
 bool CLinkedListBlock::ReadData(CFileReader* pcFileReader, size iNumElements)
 {
-	size	i;
-	void*	pvData;
-	lsize	iSize;
+	size			i;
+	void*			pvData;
+	lsize			iSize;
+	SLLBlockNode*	psNode;
 
 	for (i = 0; i < iNumElements; i++)
 	{
-		if (!pcFileReader->ReadSize(&iSize))
+		//The size is the file's: with the node's own it mustn't wrap round.
+		if (!pcFileReader->ReadSize(&iSize) || (iSize > MAX_LSIZE - muiNodeSize))
 		{
 			return false;
 		}
 
-		pvData = InsertAfterTail(iSize);
+		psNode = AllocateDetached(iSize);
+		if (psNode == NULL)
+		{
+			return false;
+		}
+		pvData = CBaseLinkedListBlock::InsertDetachedAfterTail(psNode);
 		if (!pcFileReader->ReadData(pvData, iSize))
 		{
 			return false;

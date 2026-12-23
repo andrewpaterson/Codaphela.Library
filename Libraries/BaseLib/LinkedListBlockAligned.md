@@ -188,7 +188,7 @@ element from the head, an [`SAlignedDataDesc`] and then its bytes.
 
 Reads a list Write wrote, into this one, which must not have been initialised: Read initialises it, with the
 mallocator named in the file, once the header has been read.  Each element is allocated again with its alignment and
-offset, so its address differs but is aligned as it was.
+offset, so its address differs but is aligned as it was.  If it fails, the list holds nothing and needn't be killed.
 
 - Returns: false if a read failed, the mallocator's name isn't known ([`ReadMallocator`]), or the file's node size
   isn't [`LINKED_LIST_FILE_NODE_SIZE`].
@@ -238,4 +238,5 @@ Reads an [`SLinkedListBlockDesc`], checks its node size, and initialises the lis
 Reads iNumElements elements as WriteData wrote them, allocating each again with its alignment and offset and adding
 it last.
 
-- Returns: false if a read failed; the elements read so far stay in the list.
+- Returns: false if a read or an allocation failed, an alignment is 0, or an element's size is so large that its
+  node's would wrap round; the elements read so far stay in the list, for Read to free.

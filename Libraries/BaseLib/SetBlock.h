@@ -88,6 +88,7 @@ public:
 
 protected:
 	void				InsertHoldingIntoSorted(void);
+	void				KillPartRead(size iIndex);
 
 	bool				WriteData(CFileWriter* pcFileWriter, void* pvData) override;
 	bool				ReadData(CFileReader* pcFileReader, void* pvData) override;

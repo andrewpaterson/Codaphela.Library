@@ -181,6 +181,10 @@ void* CTreeBlock::AllocateDetached(size uiDataSize)
 	STUNode*	psNode;
 
 	psNode = (STUNode*)Malloc(sizeof(STUNode) + uiDataSize);
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 	psNode->iSize = uiDataSize;
 	return HeaderGetData<STUNode, void>(psNode);
 }
@@ -366,9 +370,9 @@ bool CTreeBlock::ReadTreeUnknown(CFileReader* pcFileReader)
 	void*				pvData;
 	size				i;
 	size				iPathSize;
-	size				aiPath[1024];
+	size				aiPath[MAX_TREE_DEPTH];
 	size				iNumElements;
-	size				iSize;;
+	size				iSize;
 
 	if (!ReadTreeObject(pcFileReader, &iNumElements))
 	{
@@ -379,21 +383,24 @@ bool CTreeBlock::ReadTreeUnknown(CFileReader* pcFileReader)
 
 	for (i = 0; i < iNumElements; i++)
 	{
-		if (!pcFileReader->ReadSize(&iSize))
+		//The sizes and the path are the file's: the node's size mustn't wrap round, and the path must have a place.
+		if (!pcFileReader->ReadSize(&iSize) || (iSize > MAX_SIZE - sizeof(STUNode)) ||
+			!pcFileReader->ReadSize(&iPathSize) || (iPathSize >= MAX_TREE_DEPTH) ||
+			!pcFileReader->ReadSizes(aiPath, iPathSize) || !CanInsertOnPath(aiPath, iPathSize))
 		{
+			Kill();
 			return false;
 		}
-		if (!pcFileReader->ReadSize(&iPathSize))
+		pvData = AllocateDetached(iSize);
+		if (pvData == NULL)
 		{
+			Kill();
 			return false;
 		}
-		if (!pcFileReader->ReadSizes(aiPath, iPathSize))
-		{
-			return false;
-		}
-		pvData = InsertOnPath(aiPath, iPathSize, iSize);
+		InsertDetachedOnPath(aiPath, iPathSize, pvData);
 		if (!pcFileReader->ReadData(pvData, iSize))
 		{
+			Kill();
 			return false;
 		}
 	}

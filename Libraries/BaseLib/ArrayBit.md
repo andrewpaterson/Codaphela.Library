@@ -153,15 +153,10 @@ Reads an array that Write wrote.  It initialises the array itself, with the mall
 block.  It then reads the number of bits ([`CFileReader::ReadSize`], four bytes), grows to it and reads the bits'
 bytes over the array's.
 
-The number of bits is taken from the file as it is.  This is a bug, and a security risk if the file isn't trusted.
-ReadSize sign extends the four bytes, so a count of 0xfffffff9 or more becomes a number so large that ByteSize wraps
-round to 0.  The array then claims nearly every bit an lsize can count while its data pointer is NULL (the zeroed
-twelve bytes, read as a pointer), Read returns true, and a later Get or Set of bit n reads or writes the byte at
-address n divided by 8.  A count from 0x80000000 up is also sign extended, to a size no mallocator can give, and
-GrowBy doesn't check the allocation.  SupportLib reads meshes' selections and tile layers from files this way.
+A number of bits so large that ByteSize would wrap round to 0, or that the mallocator can't give the bytes for, fails.
+When Read fails, the array holds nothing and needn't be killed.
 
-- Returns: false if the file names no known mallocator, in which case the array isn't initialised, or if a read
-  failed.
+- Returns: false if the file names no known mallocator, the number of bits can't be held, or a read failed.
 
 ### [`CArrayBit::Write`]
 

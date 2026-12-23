@@ -1,0 +1,728 @@
+#include "BaseLib/ArrayBit.h"
+#include "BaseLib/ArrayBlock.h"
+#include "BaseLib/ArrayBlockSorted.h"
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/Chars.h"
+#include "BaseLib/CharsImmutable.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/GlobalMemory.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
+#include "BaseLib/IntegerHelper.h"
+#include "BaseLib/LinkedListBlock.h"
+#include "BaseLib/LinkedListBlockAligned.h"
+#include "BaseLib/LinkedListTemplate.h"
+#include "BaseLib/Logger.h"
+#include "BaseLib/MapBlock.h"
+#include "BaseLib/MemoryFile.h"
+#include "BaseLib/SetBlock.h"
+#include "BaseLib/TreeBlock.h"
+#include "BaseLib/TreeTemplate.h"
+#include "TestLib/Assert.h"
+
+
+#if defined(__SANITIZE_ADDRESS__)
+//A damaged count can ask for more memory than there is: malloc gives NULL then, and so must AddressSanitizer's, which
+//would end the program.  Nor does it mark out gigabytes for a file of a few bytes, which takes it seconds.
+extern "C" const char* __asan_default_options(void)
+{
+	return "allocator_may_return_null=1:max_allocation_size_mb=256";
+}
+#endif // __SANITIZE_ADDRESS__
+
+
+//Reads one kind of collection from the file and kills it if it was read.  Whether it was.
+typedef bool(*DamagedRead)(CFileReader* pcFile);
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedFileRead(DamagedRead fRead, void* pvFile, size uiSize)
+{
+	CFileBasic	cFile;
+	SLogConfig	sLogConfig;
+	bool		bResult;
+
+	cFile.Init(MemoryFile(pvFile, uiSize));
+	cFile.Open(EFM_Read);
+	sLogConfig = gcLogger.SetSilent();
+	bResult = fRead(&cFile);
+	gcLogger.SetConfig(&sLogConfig);
+	cFile.Close();
+	cFile.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Reads the file whole, then cut short at each length, then with each of its
+// bytes' places holding a number a count or size mustn't be.  Whether it is
+// read or refused the memory it uses must be its own: that is for
+// AddressSanitizer and the leak check to say.
+//
+//////////////////////////////////////////////////////////////////////////
+void DamageFile(DamagedRead fRead, CMemoryFile* pcFile)
+{
+	static const uint32		auiDamage[] = { 0, 1, 0x7f, 0x401, 0x7fffffff, 0x80000000, 0xaaaaaaab, 0xfffffff0, 0xfffffff9, 0xffffffff };
+
+	uint8*	puiDamaged;
+	size	uiSize;
+	size	uiPos;
+	size	i;
+
+	uiSize = (size)pcFile->GetBufferSize();
+	AssertTrue(DamagedFileRead(fRead, pcFile->GetBufferPointer(), uiSize));
+
+	for (uiPos = 0; uiPos < uiSize; uiPos++)
+	{
+		AssertFalse(DamagedFileRead(fRead, pcFile->GetBufferPointer(), uiPos));
+	}
+
+	puiDamaged = (uint8*)malloc(uiSize);
+	for (uiPos = 0; uiPos + sizeof(uint32) <= uiSize; uiPos++)
+	{
+		for (i = 0; i < sizeof(auiDamage) / sizeof(uint32); i++)
+		{
+			memcpy(puiDamaged, pcFile->GetBufferPointer(), uiSize);
+			memcpy(&puiDamaged[uiPos], &auiDamage[i], sizeof(uint32));
+			DamagedFileRead(fRead, puiDamaged, uiSize);
+		}
+	}
+	free(puiDamaged);
+	Pass();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file to write an undamaged collection to, which DamagedFileEnd damages.
+//
+//////////////////////////////////////////////////////////////////////////
+CMemoryFile* DamagedFileBegin(CFileBasic* pcFile)
+{
+	CMemoryFile*	pcMemory;
+
+	pcMemory = MemoryFile();
+	pcFile->Init(pcMemory);
+	pcFile->Open(EFM_Write_Create);
+	return pcMemory;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void DamagedFileEnd(DamagedRead fRead, CMemoryFile* pcMemory, CFileBasic* pcFile)
+{
+	pcFile->Close();
+	DamageFile(fRead, pcMemory);
+	pcFile->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadArrayBit(CFileReader* pcFile)
+{
+	CArrayBit	cArray;
+
+	if (!cArray.Read(pcFile))
+	{
+		return false;
+	}
+	if (cArray.NumElements() != 0)
+	{
+		cArray.Set(cArray.NumElements() - 1, true);
+	}
+	cArray.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedArrayBit(void)
+{
+	CArrayBit		cArray;
+	CFileBasic		cFile;
+	CMemoryFile*	pcMemory;
+	int				i;
+
+	cArray.Init();
+	for (i = 0; i < 130; i++)
+	{
+		cArray.Add((i % 3) == 0);
+	}
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cArray.Write(&cFile));
+	cArray.Kill();
+	DamagedFileEnd(&DamagedReadArrayBit, pcMemory, &cFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadArrayInt(CFileReader* pcFile)
+{
+	CArrayInt	cArray;
+
+	if (!cArray.Read(pcFile))
+	{
+		return false;
+	}
+	if (cArray.NumElements() != 0)
+	{
+		cArray.SetValue(cArray.NumElements() - 1, 77);
+	}
+	cArray.Add(78);
+	cArray.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedArray(void)
+{
+	CArrayInt		cArray;
+	CFileBasic		cFile;
+	CMemoryFile*	pcMemory;
+	int				i;
+
+	cArray.Init();
+	for (i = 0; i < 9; i++)
+	{
+		cArray.Add(i);
+	}
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cArray.Write(&cFile));
+	cArray.Kill();
+	DamagedFileEnd(&DamagedReadArrayInt, pcMemory, &cFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An array of a type isn't read from a file of elements of another size.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedArrayElementSize(void)
+{
+	CArrayBlock		cArray;
+	CArrayInt		cArrayIn;
+	CFileBasic		cFile;
+	int16			i;
+
+	cArray.Init(sizeof(int16));
+	for (i = 0; i < 9; i++)
+	{
+		cArray.Add(&i);
+	}
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_Write_Create);
+	AssertTrue(cArray.Write(&cFile));
+	cArray.Kill();
+	cFile.Close();
+
+	cFile.Open(EFM_Read);
+#ifndef __W65C816__
+	AssertFalse(cArrayIn.Read(&cFile));
+#else
+	AssertTrue(cArrayIn.Read(&cFile));
+	cArrayIn.Kill();
+#endif // __W65C816__
+	cFile.Close();
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadArraySorted(CFileReader* pcFile)
+{
+	CArrayBlockSorted	cArray;
+
+	if (!cArray.Read(pcFile, &CompareInt))
+	{
+		return false;
+	}
+	cArray.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedArraySorted(void)
+{
+	CArrayBlockSorted	cArray;
+	CFileBasic			cFile;
+	CMemoryFile*		pcMemory;
+	int					i;
+
+	cArray.Init(sizeof(int), 4, 2, &CompareInt);
+	for (i = 0; i < 10; i++)
+	{
+		AssertTrue(cArray.Add(&i));
+	}
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cArray.Write(&cFile));
+	cArray.Kill();
+	DamagedFileEnd(&DamagedReadArraySorted, pcMemory, &cFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadMap(CFileReader* pcFile)
+{
+	CMapBlock	cMap;
+
+	cMap._Init();
+	if (!cMap.Read(pcFile, &CompareInt))
+	{
+		//Killing it again does no harm.
+		cMap.Kill();
+		return false;
+	}
+	cMap.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedMap(void)
+{
+	CMapBlock		cMap;
+	CFileBasic		cFile;
+	CMemoryFile*	pcMemory;
+	int				i;
+
+	cMap.Init(&CompareInt);
+	for (i = 0; i < 4; i++)
+	{
+		AssertTrue(cMap.Put(&i, sizeof(int), "Value", 6));
+	}
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cMap.Write(&cFile));
+	cMap.Kill();
+	DamagedFileEnd(&DamagedReadMap, pcMemory, &cFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadSet(CFileReader* pcFile)
+{
+	CSetBlock	cSet;
+
+	cSet._Init();
+	if (!cSet.Read(pcFile, &CompareInt))
+	{
+		cSet.Kill();
+		return false;
+	}
+	cSet.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedSet(void)
+{
+	CSetBlock		cSet;
+	CFileBasic		cFile;
+	CMemoryFile*	pcMemory;
+	int				i;
+
+	cSet.Init(&CompareInt);
+	for (i = 0; i < 5; i++)
+	{
+		AssertTrue(cSet.Put(&i, sizeof(int)));
+	}
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cSet.Write(&cFile));
+	cSet.Kill();
+	DamagedFileEnd(&DamagedReadSet, pcMemory, &cFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadListBlock(CFileReader* pcFile)
+{
+	CLinkedListBlock	cList;
+
+	if (!cList.Read(pcFile))
+	{
+		return false;
+	}
+	cList.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadListAligned(CFileReader* pcFile)
+{
+	CLinkedListBlockAligned	cList;
+
+	if (!cList.Read(pcFile))
+	{
+		return false;
+	}
+	cList.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadListTemplate(CFileReader* pcFile)
+{
+	CLinkedListTemplate<int32>	cList;
+
+	if (!cList.Read(pcFile))
+	{
+		return false;
+	}
+	cList.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedLists(void)
+{
+	CLinkedListBlock			cBlock;
+	CLinkedListBlockAligned		cAligned;
+	CLinkedListTemplate<int32>	cTemplate;
+	CFileBasic					cFile;
+	CMemoryFile*				pcMemory;
+	size						i;
+
+	cBlock.Init();
+	cAligned.Init();
+	cTemplate.Init();
+	for (i = 0; i < 3; i++)
+	{
+		memset(cBlock.InsertAfterTail(7 + i), 'B', 7 + i);
+		memset(cAligned.InsertAfterTail(7 + i, 8, 4), 'A', 7 + i);
+		*cTemplate.InsertAfterTail() = (int32)i;
+	}
+
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cBlock.Write(&cFile));
+	cBlock.Kill();
+	DamagedFileEnd(&DamagedReadListBlock, pcMemory, &cFile);
+
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cAligned.Write(&cFile));
+	cAligned.Kill();
+	DamagedFileEnd(&DamagedReadListAligned, pcMemory, &cFile);
+
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cTemplate.Write(&cFile));
+	cTemplate.Kill();
+	DamagedFileEnd(&DamagedReadListTemplate, pcMemory, &cFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadTree(CFileReader* pcFile)
+{
+	CTreeTemplate<int32>	cTree;
+	int32*					pi;
+
+	if (!cTree.ReadTreeTemplate(pcFile))
+	{
+		return false;
+	}
+	for (pi = cTree.StartTraversal(); pi != NULL; pi = cTree.TraverseFrom(pi))
+	{
+		*pi = 5;
+	}
+	cTree.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadTreeBlock(CFileReader* pcFile)
+{
+	CTreeBlock	cTree;
+
+	if (!cTree.ReadTreeUnknown(pcFile))
+	{
+		return false;
+	}
+	cTree.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedTrees(void)
+{
+	CTreeTemplate<int32>	cTree;
+	CTreeBlock				cBlock;
+	CFileBasic				cFile;
+	CMemoryFile*			pcMemory;
+	int32*					piRoot;
+	int32*					piChild;
+	void*					pvRoot;
+	void*					pvChild;
+
+	cTree.Init();
+	piRoot = cTree.InsertRoot();
+	*piRoot = 1;
+	piChild = cTree.InsertOnRightOfChildren(piRoot);
+	*piChild = 2;
+	*cTree.InsertOnRightOfChildren(piChild) = 3;
+	*cTree.InsertOnRightOfChildren(piChild) = 4;
+	*cTree.InsertOnRightOfChildren(piRoot) = 5;
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cTree.WriteTreeTemplate(&cFile));
+	cTree.Kill();
+	DamagedFileEnd(&DamagedReadTree, pcMemory, &cFile);
+
+	cBlock.Init();
+	pvRoot = cBlock.InsertRoot(4);
+	memset(pvRoot, 'R', 4);
+	pvChild = cBlock.InsertOnRightOfChildren(pvRoot, 5);
+	memset(pvChild, 'C', 5);
+	memset(cBlock.InsertOnRightOfChildren(pvChild, 6), 'G', 6);
+	memset(cBlock.InsertOnRightOfChildren(pvRoot, 7), 'D', 7);
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cBlock.WriteTreeUnknown(&cFile));
+	cBlock.Kill();
+	DamagedFileEnd(&DamagedReadTreeBlock, pcMemory, &cFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A tree is read with the mallocator it was written with, a path as deep as
+// a path can be, and not one deeper.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedTreeDepth(void)
+{
+	CTreeTemplate<int32>	cTree;
+	CTreeTemplate<int32>	cTreeIn;
+	CFileBasic				cFile;
+	int32*					pi;
+	int32					i;
+
+	cTree.Init(&gcMemoryAllocator);
+	pi = cTree.InsertRoot();
+	*pi = 0;
+	for (i = 1; i < MAX_TREE_DEPTH; i++)
+	{
+		pi = cTree.InsertOnRightOfChildren(pi);
+		*pi = i;
+	}
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_Write_Create);
+	AssertTrue(cTree.WriteTreeTemplate(&cFile));
+	cTree.Kill();
+	cFile.Close();
+
+	cFile.Open(EFM_Read);
+	AssertTrue(cTreeIn.ReadTreeTemplate(&cFile));
+	cFile.Close();
+	cFile.Kill();
+	AssertSize(MAX_TREE_DEPTH, cTreeIn.NumElements());
+	AssertTrue(cTreeIn.IsMalloc(&gcMemoryAllocator));
+	cTreeIn.Kill();
+
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_Write_Create);
+	AssertTrue(WriteMallocator(&cFile, &gcSystemAllocator));
+	AssertTrue(cFile.WriteSize((size)sizeof(int32)));
+	AssertTrue(cFile.WriteInt32((uint32)0));
+	AssertTrue(cFile.WriteInt32((uint32)0));
+	AssertTrue(cFile.WriteSize((size)1));
+	AssertTrue(cFile.WriteInt32((uint32)0));
+	AssertTrue(cFile.WriteSize((size)(MAX_TREE_DEPTH * 3)));
+	for (i = 0; i < MAX_TREE_DEPTH * 3 + 1; i++)
+	{
+		cFile.WriteInt32((uint32)0);
+	}
+	cFile.Close();
+	cFile.Open(EFM_Read);
+	AssertFalse(cTreeIn.ReadTreeTemplate(&cFile));
+	cFile.Close();
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadString(CFileReader* pcFile)
+{
+	CChars	sz;
+
+	if (!sz.ReadString(pcFile))
+	{
+		return false;
+	}
+	AssertTrue(strlen(sz.Text()) <= sz.Length());
+	sz.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadChars(CFileReader* pcFile)
+{
+	CChars	sz;
+
+	if (!sz.ReadChars(pcFile))
+	{
+		return false;
+	}
+	AssertTrue(strlen(sz.Text()) <= sz.Length());
+	sz.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadImmutable(CFileReader* pcFile)
+{
+	CCharsImmutable		sz;
+
+	if (!sz.ReadString(pcFile))
+	{
+		return false;
+	}
+	AssertTrue(strlen(sz.Text()) <= sz.Length());
+	sz.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedStrings(void)
+{
+	CChars			sz;
+	CCharsImmutable	szImmutable;
+	CChars			szEmpty;
+	CFileBasic		cFile;
+	CMemoryFile*	pcMemory;
+
+	sz.Init("A text that is long enough to be allocated");
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(sz.WriteString(&cFile));
+	DamagedFileEnd(&DamagedReadString, pcMemory, &cFile);
+
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cFile.WriteString(sz.Text()));
+	DamagedFileEnd(&DamagedReadChars, pcMemory, &cFile);
+
+	szImmutable.Init(sz.Text());
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(szImmutable.WriteString(&cFile));
+	szImmutable.Kill();
+	DamagedFileEnd(&DamagedReadImmutable, pcMemory, &cFile);
+
+	szImmutable.Init("Short");
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(szImmutable.WriteString(&cFile));
+	szImmutable.Kill();
+	DamagedFileEnd(&DamagedReadImmutable, pcMemory, &cFile);
+	sz.Kill();
+
+	//The zero every empty string shares is still one.
+	szEmpty.Init();
+	AssertString("", szEmpty.Text());
+	szEmpty.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedFiles(void)
+{
+	lsize	uiMaxDebugAllocatorSize;
+
+	BeginTests();
+	MemoryInit();
+
+	//A damaged count can ask for any amount of memory, which a Debug build would break on.
+	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
+	InitAllocatorDebug(MAX_LSIZE);
+
+	TestDamagedArrayBit();
+	TestDamagedArray();
+	TestDamagedArrayElementSize();
+	TestDamagedArraySorted();
+	TestDamagedMap();
+	TestDamagedSet();
+	TestDamagedLists();
+	TestDamagedTrees();
+	TestDamagedTreeDepth();
+	TestDamagedStrings();
+
+	InitAllocatorDebug(uiMaxDebugAllocatorSize);
+	MemoryKill();
+	TestStatistics();
+}

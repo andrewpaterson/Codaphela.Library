@@ -145,10 +145,11 @@ them, parents before children: the data's size, the path's length, the path and 
 ### [`CTreeBlock::ReadTreeUnknown`]
 
 Reads a tree WriteTreeUnknown wrote.  It initialises the tree with the system allocator, dropping any nodes it held
-without freeing them, then puts each node where its path says and reads its data into it.  A path's length isn't
-checked against the 1024 on the stack it is read into, so a damaged file can write past it.
+without freeing them, then puts each node where its path says and reads its data into it.
 
-- Returns: false if a read failed.
+- Returns: false if a read or an allocation failed, a node's size is so large that it would wrap round, or a path has
+  [`MAX_TREE_DEPTH`] (1024) indices or more, or no place in the tree.  The tree holds nothing then and needn't be
+  killed.
 
 ### [`CTreeBlock::FreeDetached`]
 
@@ -157,9 +158,9 @@ Frees the node pvNodeData, which must already be out of the tree; NULL does noth
 ### [`CTreeBlock::AllocateDetached`]
 
 Allocates a node of uiDataSize bytes, not yet in the tree, and sets its size.  Its links are left for the insert to
-set, and the allocation isn't checked.
+set.
 
-- Returns: the node's data.
+- Returns: the node's data; NULL if the allocation failed.
 
 ### [`CTreeBlock::RecursiveFreeNodes`]
 

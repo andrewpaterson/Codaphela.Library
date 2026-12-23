@@ -59,8 +59,8 @@ holding pointers is written with them, and they mean nothing when read back.
 ### [`CLinkedListBlock::Read`]
 
 Reads a list Write wrote, into this one, which must not have been initialised: Read initialises it, with the
-mallocator named in the file, once the header has been read.  If a read fails before that, the list isn't
-initialised; if one fails after, it holds the elements read so far, the last one perhaps part read.
+mallocator named in the file, once the header has been read.  If it fails, the list holds nothing and needn't be
+killed.
 
 - Returns: false if a read failed, the mallocator's name isn't known ([`ReadMallocator`]), or the file's node size
   isn't [`LINKED_LIST_BLOCK_FILE_NODE_SIZE`].
@@ -106,10 +106,9 @@ Returns how many bytes pvData's element has, not counting its header.
 
 ### [`CLinkedListBlock::AllocateDetached`]
 
-Allocates an element of uiDataSize bytes, in no list, and records its size in its header.  It doesn't check that the
-allocation succeeded.
+Allocates an element of uiDataSize bytes, in no list, and records its size in its header.
 
-- Returns: the element's header.
+- Returns: the element's header; NULL if the allocation failed.
 
 ### [`CLinkedListBlock::DataGetNode`]
 
@@ -139,4 +138,5 @@ Reads an [`SLinkedListBlockDesc`], checks its node size, and initialises the lis
 
 Reads iNumElements elements as WriteData wrote them, adding each last.
 
-- Returns: false if a read failed; the elements read so far stay in the list.
+- Returns: false if a read or an allocation failed, or an element's size is so large that its node's would wrap round;
+  the elements read so far stay in the list, for Read to free.

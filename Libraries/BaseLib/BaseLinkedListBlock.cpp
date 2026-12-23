@@ -339,6 +339,10 @@ SLLNode* CBaseLinkedListBlock::AllocateDetached(lsize uiDataSize)
 	SLLNode* psNode;
 
 	psNode = (SLLNode*)Malloc(muiNodeSize + uiDataSize);
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 	psNode->psNext = NULL;
 	psNode->psPrev = NULL;
 	return psNode;

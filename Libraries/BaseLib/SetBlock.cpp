@@ -450,6 +450,7 @@ bool CSetBlock::ReadSetBlockHeader(CFileReader* pcFileReader, DataCompare fCompa
 	bResult = mapArray.GetSortedArray()->ReadHeader(pcFileReader, pcMalloc, ARRAY_FILE_POINTER_SIZE, sizeof(SSNode*));
 	if (!bResult)
 	{
+		mapArray.Kill();
 		return false;
 	}
 
@@ -495,6 +496,11 @@ SSNode* CSetBlock::ReadSizes(CFileReader* pcFileReader, size iIndex)
 	size		iDataSize;
 
 	if (!pcFileReader->ReadSize(&iDataSize))
+	{
+		return NULL;
+	}
+	//The size is the file's: with the node's own it mustn't wrap round.
+	if (iDataSize > MAX_SIZE - sizeof(SSNode))
 	{
 		return NULL;
 	}
@@ -598,6 +604,19 @@ bool CSetBlock::Read(CFileReader* pcFileReader, DataCompare fCompare, CDataIO* p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Kills a set whose nodes from iIndex on weren't read: its caller, which mustn't
+// Init it, can't know to Kill it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSetBlock::KillPartRead(size iIndex)
+{
+	mapArray.GetSortedArray()->SetUsedElements(iIndex);
+	Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSetBlock::ReadSetBlockElements(CFileReader* pcFileReader)
@@ -614,12 +633,16 @@ bool CSetBlock::ReadSetBlockElements(CFileReader* pcFileReader)
 		psNode = ReadSizes(pcFileReader, i);
 		if (!psNode)
 		{
+			KillPartRead(i);
 			return false;
 		}
 
 		bResult = mpcDataIO->ReadData(pcFileReader, psNode);
 		if (!bResult)
 		{
+			//Not FreeNode: the free callback mustn't be told of a node whose bytes aren't there.
+			mpcMalloc->Free(psNode);
+			KillPartRead(i);
 			return false;
 		}
 	}

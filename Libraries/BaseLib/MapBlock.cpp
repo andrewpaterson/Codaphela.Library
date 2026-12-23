@@ -555,6 +555,7 @@ bool CMapBlock::ReadMapBlockHeader(CFileReader* pcFileReader, DataCompare fKeyCo
 	bResult = mapArray.GetSortedArray()->ReadHeader(pcFileReader, pcMalloc, ARRAY_FILE_POINTER_SIZE, sizeof(SMNode*));
 	if (!bResult)
 	{
+		mapArray.Kill();
 		return false;
 	}
 
@@ -609,6 +610,11 @@ SMNode* CMapBlock::ReadSizes(CFileReader* pcFileReader, size iIndex)
 		return NULL;
 	}
 	if (!pcFileReader->ReadSize(&iDataSize))
+	{
+		return NULL;
+	}
+	//The sizes are the file's: with the node's own they mustn't wrap round.
+	if ((iKeySize > MAX_SIZE - sizeof(SMNode)) || (iDataSize > MAX_SIZE - sizeof(SMNode) - iKeySize))
 	{
 		return NULL;
 	}
@@ -712,6 +718,19 @@ bool CMapBlock::Read(CFileReader* pcFileReader, DataCompare fKeyCompare, CDataIO
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Kills a map whose nodes from iIndex on weren't read: its caller, which mustn't
+// Init it, can't know to Kill it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMapBlock::KillPartRead(size iIndex)
+{
+	mapArray.GetSortedArray()->SetUsedElements(iIndex);
+	Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMapBlock::ReadMapBlockElements(CFileReader* pcFileReader)
@@ -728,12 +747,16 @@ bool CMapBlock::ReadMapBlockElements(CFileReader* pcFileReader)
 		psNode = ReadSizes(pcFileReader, i);
 		if (!psNode)
 		{
+			KillPartRead(i);
 			return false;
 		}
 
 		bResult = mpcDataIO->ReadData(pcFileReader, psNode);
 		if (!bResult)
 		{
+			//Not FreeNode: the free callback mustn't be told of a node whose bytes aren't there.
+			mpcMalloc->Free(psNode);
+			KillPartRead(i);
 			return false;
 		}
 	}

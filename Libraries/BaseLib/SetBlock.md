@@ -215,7 +215,7 @@ Reads what WriteSetBlockHeader wrote, initialising the set: the mallocator ([`Re
 - `fCompare`: compares two elements' bytes; NULL fails.
 - `pcDataIO`: reads each element.
 - `pcDataFree`: told of each node as it is freed; NULL for nothing.
-- Returns: false if fCompare is NULL, the mallocator isn't known, or a read failed.
+- Returns: false if fCompare is NULL, the mallocator isn't known, or a read failed.  The set holds nothing then.
 
 ### [`CSetBlock::WriteSetBlockElements`]
 
@@ -229,9 +229,15 @@ Write does.
 
 Reads each element WriteSetBlockElements wrote into the sorted array's slots ReadSetBlockHeader made: its size and a
 new node (ReadSizes), then its bytes through the reader.  It doesn't sort: the elements are taken to be in order, as
-written.
+written.  If it fails part way it kills the set (KillPartRead), so the set holds nothing and needn't be killed.  The
+node it failed on is freed without telling the free callback, as its element isn't there.
 
 - Returns: false if a read or allocation failed.
+
+### [`CSetBlock::KillPartRead`]
+
+Kills a set whose nodes were being read when a read failed: it lowers the sorted array's count to the iIndex nodes
+that were read, then kills the set, which frees those and tells the free callback of each.
 
 ### [`CSetBlock::ByteSize`]
 
@@ -257,7 +263,8 @@ Writes the size of the element at iIndex of the sorted array.
 Reads an element's size, allocates a node for it, and puts the node at iIndex of the sorted array, over what was
 there.
 
-- Returns: the node, or NULL if the read or allocation failed.
+- Returns: the node, or NULL if the read or allocation failed, or the size is so large that the node's would wrap
+  round.
 
 ### [`CSetBlock::GetData`]
 
