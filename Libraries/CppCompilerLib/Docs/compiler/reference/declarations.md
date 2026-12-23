@@ -918,7 +918,7 @@ DclUsingDeclarationNothingInstanceRefused DclUsingDeclarationNothingSpecialisedR
 DclUsingDeclarationNothingDependentRefused DclUsingDeclarationNothingParameterRefused
 DclUsingDeclarationNoConversionRefused DclUsingDeclarationNoOperatorRefused
 DclUsingDeclarationDestructorRefused DclUsingDeclarationMemberTwiceRefused
-DclUsingDeclarationVariableTwiceRefused -->
+DclUsingDeclarationVariableTwiceRefused DclUsingMember* -->
 
 In a class a `using` declaration names a member of a base class ([namespace.udecl] p3): one of a
 namespace's members is refused `#!case DclUsingDeclarationNotBaseRefused`.  It brings the base's
@@ -942,6 +942,23 @@ implicitly `#!case DclUsingDeclarationAssignment`.  A name it hasn't is refused
   `#!case DclUsingDeclarationNothingDependentRefused`
   `#!case DclUsingDeclarationNothingParameterRefused`, but not where only a pointer to the instance is
   used `#!case DclUsingDeclarationUnusedInstance`.
+
+A base's member class template is the class's too `#!case DclUsingMemberTemplate`, named in the
+class `#!case DclUsingMemberTemplateInside` or through another that uses it from there
+`#!case DclUsingMemberTemplateTwice`, of a private base `#!case DclUsingMemberTemplatePrivate` (whose
+member can't be named without the declaration `#!case DclUsingMemberPrivateTemplateRefused`) or a
+base that is an instance `#!case DclUsingMemberTemplateInstance`; so is an alias template
+`#!case DclUsingMemberAliasTemplate`.  What it means is worked out in the base that declares it
+([`CCPPClass::FindMemberSymbol`]).
+
+`using typename B<T>::V;` names a type of a base that depends on a template parameter
+`#!case DclUsingMemberTypename`, a member class too `#!case DclUsingMemberTypenameClass`, and
+`D<int>::V` is the type outside the class `#!case DclUsingMemberTypenameNamed`.  Where two bases are
+the class template's parameters, `using P::f; using Q::f;` brings the functions of each
+`#!case DclUsingMemberParameterBases`, of private bases `#!case DclUsingMemberParameterBasesPrivate`,
+beside the class's own `#!case DclUsingMemberParameterBasesOwn`.  Two that take the same parameters
+can't be told apart in a call `#!case DclUsingMemberParameterBasesSameRefused`, and a base without
+the name is refused `#!case DclUsingMemberParameterBasesNothingRefused`.
 
 A destructor can't be named ([namespace.udecl] p4, `#!case DclUsingDeclarationDestructorRefused`).
 The same member can't be named twice in a class (p10,

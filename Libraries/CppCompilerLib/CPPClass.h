@@ -219,6 +219,7 @@ public:
 	CCPPClass*		FindFieldClass(SCPPField* psField);
 	CCPPClass*		FindFieldOwner(int64 lliName);
 	CCPPSymbol*		FindMemberSymbol(int64 lliName, ECPPSymbolKind eKind, CCPPClass** ppcClass);
+	bool			HasUsing(int64 lliName);
 	CCPPSymbol*		SpecialisedMember(CCPPSymbol* pcSymbol, int64 lliName, ECPPSymbolKind eKind);
 	CCPPSymbol*		FindSpecialised(int64 lliName);
 	size			NumAggregateFields(void);

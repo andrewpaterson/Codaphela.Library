@@ -942,14 +942,37 @@ int CCPPClass::GetVtablePointerOffset(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The member of the kind eKind named lliName of the class or of a base, and in ppcClass the class that declares it.  A
-// specialisation has its own members: its symbol is its primary template's, whose members they aren't.
+// Whether the class has a using-declaration of a base's member of the
+// name (CCPPClasses::ClassUsing).  [namespace.udecl] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClass::HasUsing(int64 lliName)
+{
+	size	i;
+
+	for (i = 0; i < macUsings.NumElements(); i++)
+	{
+		if (macUsings.Get(i)->lliName == lliName)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The member of the kind eKind named lliName of the class or of a base, and in ppcClass the class that declares it: a
+// base, where the class only has a using-declaration of it ([namespace.udecl] 3).  A specialisation has its own members:
+// its symbol is its primary template's, whose members they aren't.
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPSymbol* CCPPClass::FindMemberSymbol(int64 lliName, ECPPSymbolKind eKind, CCPPClass** ppcClass)
 {
 	CCPPScope*	pcMembers;
 	CCPPSymbol*	pcSymbol;
+	bool		bUsing;
 	size		i;
 
 	pcMembers = mpcSpecifier ? mpcSpecifier->mpcScope : (mpcSymbol ? mpcSymbol->mpcMembers : NULL);
@@ -958,6 +981,15 @@ CCPPSymbol* CCPPClass::FindMemberSymbol(int64 lliName, ECPPSymbolKind eKind, CCP
 	if (pcSymbol && (pcSymbol->meKind == eKind))
 	{
 		*ppcClass = this;
+		bUsing = pcSymbol->mpcScope && (pcSymbol->mpcScope != pcMembers) && (pcSymbol->mpcScope->meKind == CPPSC_Class);
+		for (i = 0; bUsing && (i < macBases.NumElements()); i++)
+		{
+			if (macBases.Get(i)->pcClass->FindMemberSymbol(lliName, eKind, ppcClass) == pcSymbol)
+			{
+				return pcSymbol;
+			}
+			*ppcClass = this;
+		}
 		return pcSymbol;
 	}
 	for (i = 0; i < macBases.NumElements(); i++)

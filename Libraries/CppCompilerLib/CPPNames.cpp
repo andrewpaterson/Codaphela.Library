@@ -1203,14 +1203,7 @@ bool CCPPNames::HasOperator(CCPPClass* pcClass, int64 lliName, size uiArguments)
 				return true;
 			}
 		}
-		for (i = 0; i < pcClass->macUsings.NumElements(); i++)
-		{
-			if (pcClass->macUsings.Get(i)->lliName == lliName)
-			{
-				return true;
-			}
-		}
-		return mpcBinder->HasOwnMemberTemplate(pcClass, lliName, uiArguments);
+		return pcClass->HasUsing(lliName) || mpcBinder->HasOwnMemberTemplate(pcClass, lliName, uiArguments);
 	}
 	return HasMember(pcClass, lliName) || mpcBinder->HasMemberTemplate(pcClass, lliName, uiArguments);
 }
@@ -1262,7 +1255,9 @@ bool CCPPNames::IsAmbiguousInBases(CCPPClass* pcClass, int64 lliName)
 //////////////////////////////////////////////////////////////////////////
 //
 // The classes whose declaration of a name lookup in a class finds: the
-// class itself, whose own hides its bases', or else each base's.
+// class itself, whose own hides its bases', as a using-declaration in it
+// does (of a base that is a template's parameter, whose member no name of
+// the class's stands for), or else each base's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPNames::FindInBases(CCPPClass* pcClass, int64 lliName, CArrayCPPClasses* papcFound)
@@ -1272,7 +1267,7 @@ void CCPPNames::FindInBases(CCPPClass* pcClass, int64 lliName, CArrayCPPClasses*
 
 	mpcUnit->GetStatistics()->Count(CPPCC_BaseWalks);
 	pcScope = pcClass->mpcSpecifier ? pcClass->mpcSpecifier->mpcScope : ((pcClass->mpcSymbol) ? pcClass->mpcSymbol->mpcMembers : NULL);
-	if (pcScope && pcScope->FindHere(lliName))
+	if ((pcScope && pcScope->FindHere(lliName)) || pcClass->HasUsing(lliName))
 	{
 		if (papcFound->Find(pcClass) == ARRAY_ELEMENT_NOT_FOUND)
 		{

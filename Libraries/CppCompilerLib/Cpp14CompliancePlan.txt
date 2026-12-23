@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B91, B94-B96, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B92, B93, B97, B98 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B92, B93, B97, B98, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B92, B94-B96, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B93, B97, B98 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B93, B97, B98, then the IDE's checker over the solutions once for them all (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2006,7 +2006,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         c. As B61's c.
       Built: CCPPInstantiator::MatchDeferred tries the type in a trial of its own, and CCPPDeclarators::GetBaseType
       asks CCPPArgumentBinder::NumRefusedArguments whether the qualifier's arguments were refused.
-  92. Not built (added 2026-12-23, the user's standing rule; found building B67, and older than it): valid code
+  92. Built 2026-12-23 (added 2026-12-23, the user's standing rule; found building B67, and older than it): valid code
       refused.  Three using-declarations in a class ([namespace.udecl] p3).  A member class template: D::W<int> isn't
       found (g++ 13 gives 2, tried):
           struct A { template<class U> struct W { U u; }; };
@@ -2018,6 +2018,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            the instance; and typename declares the name as a type.
         b. Cases: the three, from a public and a private base, and named in the class and outside it.
         c. As B61's c.
+      Built: CCPPClass::FindMemberSymbol gives the base that declares what a using-declaration names, and lookup in a
+      class's bases (CCPPNames::FindInBases) stops at a class with a using-declaration of the name.
   93. Not built (added 2026-12-23, the user's standing rule; found building B69, and older than it): invalid code
       taken.  A default argument that can't be converted to its parameter's type is refused only where a call uses it
       ([dcl.fct.default] p5).  g++ 13 refuses it where it is written (tried):
