@@ -68,19 +68,22 @@ struct STransformGizmo
 	bool	GetArm(SRenderLinesView* psView, float32* pfArm);
 
 private:
-	void	AddMove(CRenderLines* pcLines, SRenderLinesView* psView, float32 fArm, int32 iHot);
+	SFloat32Vec3	Along(int32 iAxis, float32 fDistance);
+
+	void	AddLine(CRenderLines* pcLines, SFloat32Vec3 sFrom, SFloat32Vec3 sTo, ARGB32 uiColour, int32 iHandle);
+	void	AddAxis(CRenderLines* pcLines, float32 fArm, int32 iAxis, int32 iHot);
+	void	AddMove(CRenderLines* pcLines, float32 fArm, int32 iHot);
 	void	AddRotate(CRenderLines* pcLines, SRenderLinesView* psView, float32 fArm, int32 iHot);
 	void	AddScale(CRenderLines* pcLines, float32 fArm, int32 iHot);
 	void	AddRing(CRenderLines* pcLines, SRenderLinesView* psView, SFloat32Vec3* psAxis, float32 fRadius, bool bHalf, ARGB32 uiColour, int32 iHandle);
-	void	Point(SFloat32Vec3* psDest, float32 fX, float32 fY, float32 fZ);
 };
 
 
 //A gizmo's part being dragged, from where the pointer was when it was taken hold of.  Each function is how far it has gone altogether,
-//so nothing builds up from one movement to the next, and is false, its result left as it was, where the pointer says nothing: past the
-//horizon of a plane, or along an axis that points at the eye.
+//so nothing builds up from one movement to the next.
 //
-//Move is the distance along each axis.  Turn is an axis in the world and the angle about it, by the right hand's rule: for a ring,
+//Move is the distance along each axis.  It's false, and that's left as it was, where the pointer says nothing: past the horizon of a
+//plane, or along an axis that points at the eye.  Turn is an axis in the world and the angle about it, by the right hand's rule: for a ring,
 //how far the pointer has gone along it from where it was taken hold of.  Scale is what each axis's size is multiplied by, never
 //nothing or less.
 //
@@ -99,7 +102,7 @@ struct STransformDrag
 
 	void	Init(STransformGizmo* psGizmo, SRenderLinesView* psView, int32 iPart, int32 x, int32 y);
 	bool	Move(SRenderLinesView* psView, int32 x, int32 y, SFloat32Vec3* psDistances);
-	bool	Turn(SRenderLinesView* psView, int32 x, int32 y, SFloat32Vec3* psAxis, float32* pfRadians);
+	void	Turn(SRenderLinesView* psView, int32 x, int32 y, SFloat32Vec3* psAxis, float32* pfRadians);
 	void	Scale(int32 x, int32 y, SFloat32Vec3* psFactors);
 
 private:

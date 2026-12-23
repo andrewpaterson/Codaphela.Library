@@ -88,17 +88,26 @@ void STransformGizmo::AddLines(CRenderLines* pcLines, SRenderLinesView* psView, 
 	}
 	switch (eKind)
 	{
-	case TG_Move:	AddMove(pcLines, psView, fArm, iHot); break;
+	case TG_Move:	AddMove(pcLines, fArm, iHot); break;
 	case TG_Rotate:	AddRotate(pcLines, psView, fArm, iHot); break;
 	case TG_Scale:	AddScale(pcLines, fArm, iHot); break;
 	}
 }
 
 
-//The world's point that far along each axis from the middle.
-void STransformGizmo::Point(SFloat32Vec3* psDest, float32 fX, float32 fY, float32 fZ)
+//The world's point that far along an axis from the middle.
+SFloat32Vec3 STransformGizmo::Along(int32 iAxis, float32 fDistance)
 {
-	*psDest = sCentre + asAxes[0] * fX + asAxes[1] * fY + asAxes[2] * fZ;
+	SFloat32Vec3	sPoint;
+
+	sPoint = sCentre + asAxes[iAxis] * fDistance;
+	return sPoint;
+}
+
+
+void STransformGizmo::AddLine(CRenderLines* pcLines, SFloat32Vec3 sFrom, SFloat32Vec3 sTo, ARGB32 uiColour, int32 iHandle)
+{
+	pcLines->AddLine(&sFrom, &sTo, uiColour, TRANSFORM_GIZMO_WIDTH, iHandle);
 }
 
 
@@ -109,44 +118,44 @@ static ARGB32 GizmoColour(int32 iAxis, int32 iHandle, int32 iHot)
 }
 
 
+void STransformGizmo::AddAxis(CRenderLines* pcLines, float32 fArm, int32 iAxis, int32 iHot)
+{
+	AddLine(pcLines, Along(iAxis, fArm * TRANSFORM_GIZMO_GAP), Along(iAxis, fArm), GizmoColour(iAxis, 1 << iAxis, iHot), 1 << iAxis);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // An arrow's head is four lines from its point.  Each side of a corner
 // is the colour of the axis it's at right angles to, as Max's.
 //
 //////////////////////////////////////////////////////////////////////////
-void STransformGizmo::AddMove(CRenderLines* pcLines, SRenderLinesView* psView, float32 fArm, int32 iHot)
+void STransformGizmo::AddMove(CRenderLines* pcLines, float32 fArm, int32 iHot)
 {
-	SFloat32Vec3	sStart;
-	SFloat32Vec3	sEnd;
 	SFloat32Vec3	sSide;
-	ARGB32			uiColour;
+	SFloat32Vec3	sCorner;
+	float32			fCorner;
 	int32			iAxis;
 	int32			iNext;
 	int32			iHandle;
 	int32			i;
 
+	fCorner = fArm * TRANSFORM_GIZMO_CORNER;
 	for (iAxis = 0; iAxis < 3; iAxis++)
 	{
 		iNext = (iAxis + 1) % 3;
-		iHandle = 1 << iAxis;
-		uiColour = GizmoColour(iAxis, iHandle, iHot);
-		sStart = sCentre + asAxes[iAxis] * (fArm * TRANSFORM_GIZMO_GAP);
-		sEnd = sCentre + asAxes[iAxis] * fArm;
-		pcLines->AddLine(&sStart, &sEnd, uiColour, TRANSFORM_GIZMO_WIDTH, iHandle);
+		AddAxis(pcLines, fArm, iAxis, iHot);
 		for (i = 0; i < 4; i++)
 		{
-			sSide = (i < 2) ? asAxes[iNext] : asAxes[(iAxis + 2) % 3];
-			sStart = sEnd - asAxes[iAxis] * (fArm * TRANSFORM_GIZMO_HEAD) + sSide * (((i % 2 == 0) ? fArm : -fArm) * TRANSFORM_GIZMO_HEAD_WIDTH);
-			pcLines->AddLine(&sEnd, &sStart, uiColour, TRANSFORM_GIZMO_WIDTH, iHandle);
+			sSide = Along(iAxis, fArm * (1.0f - TRANSFORM_GIZMO_HEAD));
+			sSide += asAxes[(i < 2) ? iNext : (iAxis + 2) % 3] * (((i % 2 == 0) ? fArm : -fArm) * TRANSFORM_GIZMO_HEAD_WIDTH);
+			AddLine(pcLines, Along(iAxis, fArm), sSide, GizmoColour(iAxis, 1 << iAxis, iHot), 1 << iAxis);
 		}
 
 		iHandle = (1 << iAxis) | (1 << iNext);
-		sEnd = sCentre + (asAxes[iAxis] + asAxes[iNext]) * (fArm * TRANSFORM_GIZMO_CORNER);
-		sStart = sCentre + asAxes[iAxis] * (fArm * TRANSFORM_GIZMO_CORNER);
-		pcLines->AddLine(&sStart, &sEnd, GizmoColour(iAxis, iHandle, iHot), TRANSFORM_GIZMO_WIDTH, iHandle);
-		sStart = sCentre + asAxes[iNext] * (fArm * TRANSFORM_GIZMO_CORNER);
-		pcLines->AddLine(&sStart, &sEnd, GizmoColour(iNext, iHandle, iHot), TRANSFORM_GIZMO_WIDTH, iHandle);
+		sCorner = Along(iAxis, fCorner) + asAxes[iNext] * fCorner;
+		AddLine(pcLines, Along(iAxis, fCorner), sCorner, GizmoColour(iAxis, iHandle, iHot), iHandle);
+		AddLine(pcLines, Along(iNext, fCorner), sCorner, GizmoColour(iNext, iHandle, iHot), iHandle);
 	}
 }
 
@@ -227,30 +236,26 @@ void STransformGizmo::AddRing(CRenderLines* pcLines, SRenderLinesView* psView, S
 //////////////////////////////////////////////////////////////////////////
 void STransformGizmo::AddScale(CRenderLines* pcLines, float32 fArm, int32 iHot)
 {
-	SFloat32Vec3	sStart;
 	SFloat32Vec3	sEnd;
 	SFloat32Vec3	sMiddle;
 	ARGB32			uiColour;
+	float32			fAcross;
 	int32			iAxis;
 	int32			iNext;
 	int32			iHandle;
 
+	fAcross = fArm * TRANSFORM_GIZMO_ACROSS;
 	for (iAxis = 0; iAxis < 3; iAxis++)
 	{
 		iNext = (iAxis + 1) % 3;
-		iHandle = 1 << iAxis;
-		uiColour = GizmoColour(iAxis, iHandle, iHot);
-		sStart = sCentre + asAxes[iAxis] * (fArm * TRANSFORM_GIZMO_GAP);
-		sEnd = sCentre + asAxes[iAxis] * fArm;
-		pcLines->AddLine(&sStart, &sEnd, uiColour, TRANSFORM_GIZMO_WIDTH, iHandle);
-		pcLines->AddPoint(&sEnd, uiColour, TRANSFORM_GIZMO_SQUARE, iHandle);
+		AddAxis(pcLines, fArm, iAxis, iHot);
+		sEnd = Along(iAxis, fArm);
+		pcLines->AddPoint(&sEnd, GizmoColour(iAxis, 1 << iAxis, iHot), TRANSFORM_GIZMO_SQUARE, 1 << iAxis);
 
 		iHandle = (1 << iAxis) | (1 << iNext);
-		sStart = sCentre + asAxes[iAxis] * (fArm * TRANSFORM_GIZMO_ACROSS);
-		sEnd = sCentre + asAxes[iNext] * (fArm * TRANSFORM_GIZMO_ACROSS);
-		sMiddle = (sStart + sEnd) * 0.5f;
-		pcLines->AddLine(&sStart, &sMiddle, GizmoColour(iAxis, iHandle, iHot), TRANSFORM_GIZMO_WIDTH, iHandle);
-		pcLines->AddLine(&sMiddle, &sEnd, GizmoColour(iNext, iHandle, iHot), TRANSFORM_GIZMO_WIDTH, iHandle);
+		sMiddle = (Along(iAxis, fAcross) + Along(iNext, fAcross)) * 0.5f;
+		AddLine(pcLines, Along(iAxis, fAcross), sMiddle, GizmoColour(iAxis, iHandle, iHot), iHandle);
+		AddLine(pcLines, sMiddle, Along(iNext, fAcross), GizmoColour(iNext, iHandle, iHot), iHandle);
 	}
 	uiColour = (iHot == TRANSFORM_GIZMO_ALL) ? GizmoColour(0, iHot, iHot) : Set32BitColour((uint8)200, (uint8)200, (uint8)200);
 	pcLines->AddPoint(&sCentre, uiColour, TRANSFORM_GIZMO_SQUARE, TRANSFORM_GIZMO_ALL);
@@ -545,7 +550,7 @@ bool STransformDrag::Move(SRenderLinesView* psView, int32 x, int32 y, SFloat32Ve
 // Dragged freely it turns as a ball under the pointer would.
 //
 //////////////////////////////////////////////////////////////////////////
-bool STransformDrag::Turn(SRenderLinesView* psView, int32 x, int32 y, SFloat32Vec3* psAxis, float32* pfRadians)
+void STransformDrag::Turn(SRenderLinesView* psView, int32 x, int32 y, SFloat32Vec3* psAxis, float32* pfRadians)
 {
 	SFloat32Vec3	sFree;
 	float32			fPixels;
@@ -554,7 +559,7 @@ bool STransformDrag::Turn(SRenderLinesView* psView, int32 x, int32 y, SFloat32Ve
 	{
 		*psAxis = sAxis;
 		*pfRadians = Along(x, y);
-		return true;
+		return;
 	}
 	sFree = psView->sUp * (float32)(x - sFrom.x) + psView->sRight * (float32)(y - sFrom.y);
 	fPixels = (float32)sFree.Magnitude();
@@ -562,11 +567,10 @@ bool STransformDrag::Turn(SRenderLinesView* psView, int32 x, int32 y, SFloat32Ve
 	{
 		*psAxis = psView->sUp;
 		*pfRadians = 0.0f;
-		return true;
+		return;
 	}
 	*psAxis = sFree * (1.0f / fPixels);
 	*pfRadians = fPixels / TRANSFORM_GIZMO_ARM;
-	return true;
 }
 
 

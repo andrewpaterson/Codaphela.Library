@@ -248,23 +248,23 @@ void TestTransformGizmoTurnAndScale(void)
 		sPoint.Init(fArm * 0.7071f, 0.0f, fArm * 0.7071f);
 		sFrom = TestTransformGizmoPixel(&sView, sPoint.x, sPoint.y, sPoint.z);
 		sDrag.Init(&sGizmo, &sView, TRANSFORM_GIZMO_Y, sFrom.x, sFrom.y);
-		AssertTrue(sDrag.Turn(&sView, sFrom.x + 40, sFrom.y, &sAxis, &fRadians));
+		sDrag.Turn(&sView, sFrom.x + 40, sFrom.y, &sAxis, &fRadians);
 		AssertFloat3(SFloat32Vec3(0.0f, 1.0f, 0.0f), &sAxis, 5);
 		AssertFloat(0.5f, fRadians, 2);
 		Float32Vec3RotateAboutNormalisedAxis(&sTurned, sPoint, fRadians, sAxis);
 		sTo = TestTransformGizmoPixel(&sView, sTurned.x, sTurned.y, sTurned.z);
 		AssertTrue(sTo.x > sFrom.x + 20);
-		AssertTrue(sDrag.Turn(&sView, sFrom.x - 80, sFrom.y, &sAxis, &fRadians));
+		sDrag.Turn(&sView, sFrom.x - 80, sFrom.y, &sAxis, &fRadians);
 		AssertFloat(-1.0f, fRadians, 2);
 
 		//Dragged without being on it, the same.
 		sDrag.Init(&sGizmo, &sView, TRANSFORM_GIZMO_Y, 100, 100);
-		AssertTrue(sDrag.Turn(&sView, 140, 100, &sAxis, &fRadians));
+		sDrag.Turn(&sView, 140, 100, &sAxis, &fRadians);
 		AssertFloat(0.5f, fRadians, 2);
 
 		//The outer ring turns what's at the right of the middle up as the pointer goes up there.
 		sDrag.Init(&sGizmo, &sView, TRANSFORM_GIZMO_SCREEN, 500 + 92, 400);
-		AssertTrue(sDrag.Turn(&sView, 500 + 92, 360, &sAxis, &fRadians));
+		sDrag.Turn(&sView, 500 + 92, 360, &sAxis, &fRadians);
 		AssertFloat(0.5f, fRadians, 2);
 		sPoint = sView.sRight;
 		Float32Vec3RotateAboutNormalisedAxis(&sTurned, sPoint, fRadians, sAxis);
@@ -272,15 +272,15 @@ void TestTransformGizmoTurnAndScale(void)
 
 		//The ball turns with the pointer: what's nearest the eye goes right, and down.
 		sDrag.Init(&sGizmo, &sView, TRANSFORM_GIZMO_FREE, 500, 400);
-		AssertTrue(sDrag.Turn(&sView, 540, 400, &sAxis, &fRadians));
+		sDrag.Turn(&sView, 540, 400, &sAxis, &fRadians);
 		AssertFloat(0.5f, fRadians, 4);
 		sPoint = sView.sForward * -1.0f;
 		Float32Vec3RotateAboutNormalisedAxis(&sTurned, sPoint, fRadians, sAxis);
 		AssertTrue(Float32Vec3Dot(&sTurned, &sView.sRight) > 0.4f);
-		AssertTrue(sDrag.Turn(&sView, 500, 440, &sAxis, &fRadians));
+		sDrag.Turn(&sView, 500, 440, &sAxis, &fRadians);
 		Float32Vec3RotateAboutNormalisedAxis(&sTurned, sPoint, fRadians, sAxis);
 		AssertTrue(Float32Vec3Dot(&sTurned, &sView.sUp) < -0.4f);
-		AssertTrue(sDrag.Turn(&sView, 500, 400, &sAxis, &fRadians));
+		sDrag.Turn(&sView, 500, 400, &sAxis, &fRadians);
 		AssertFloat(0.0f, fRadians, 6);
 
 		//Up y doubles it an arm on, and halves it an arm back; the middle scales them all, up the picture.

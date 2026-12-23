@@ -606,10 +606,11 @@ after every frame; and with a cache of four, too small for a still view, nothing
 
 ### Viewing a scene
 
-SceneViewLib shows a scene in a window.  [`SceneViewLib/SceneCanvasDraw.h`] draws a scene file with Vulkan or the
+SceneViewLib shows a scene in a window. [`SceneViewLib/SceneCanvasDraw.h`] draws a scene file with Vulkan or the
 rasteriser: R switches between them, or the command View.SwitchRenderer with 3D Studio Max's navigation, where it has no
-key.  With no Vulkan 1.3 device it is the rasteriser.  It loops the scene's animations, and has a turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scene's first
-camera.  [`SceneViewLib/SceneView.h`] is the canvas with the view's mouse and keys.
+key. With no Vulkan 1.3 device it is the rasteriser. It loops the scene's animations, and has a turntable view of its
+own ([`SceneViewLib/Turntable.h`]) that starts at the scene's first camera. [`SceneViewLib/SceneView.h`] is the canvas
+with the view's mouse and keys.
 
 The view's own lines ([Lines over a scene](#lines-over-a-scene)) are given to it by [`CSceneCanvasDraw::AddLines`], and
 stay when another scene is set.  Whoever added a set changes it and calls [`CSceneCanvasDraw::LinesChanged`].
