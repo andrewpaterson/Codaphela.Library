@@ -55,6 +55,7 @@ static void CaptureThemeLog(Ptr<CWindowTheme> pTheme, void (*fCall)(Ptr<CWindowT
 		cBasicMemory.ReadStringChars(szDest, (int)((cBasicMemory.Size() < (filePos)uiSize - 1) ? cBasicMemory.Size() : (filePos)uiSize - 1));
 	}
 	cMemory.Close();
+	cBasicMemory.Kill();
 	cMemory.Kill();
 }
 

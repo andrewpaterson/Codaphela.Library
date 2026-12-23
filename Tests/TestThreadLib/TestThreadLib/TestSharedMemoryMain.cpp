@@ -23,6 +23,7 @@ int TestSharedMemoryProcessReverse(char* szSharedMemoryName, char* szMemorySize)
 	if (pcClient == NULL)
 	{
 		cSharedClient.Close();
+		cSharedClient.Kill();
 		return 1;
 	}
 

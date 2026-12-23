@@ -1005,6 +1005,7 @@ static void CaptureShownLog(Ptr<CWindow> pWindow, CTestShownFrom* pcTest, void (
 		cBasicMemory.ReadStringChars(szDest, (int)((cBasicMemory.Size() < (filePos)uiSize - 1) ? cBasicMemory.Size() : (filePos)uiSize - 1));
 	}
 	cMemory.Close();
+	cBasicMemory.Kill();
 	cMemory.Kill();
 }
 

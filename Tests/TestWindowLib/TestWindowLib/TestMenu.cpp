@@ -1785,6 +1785,7 @@ static void EndLogCapture(CMemoryFile* pcMemory, SLogConfig* psLogConfig, char* 
 		cBasicMemory.ReadStringChars(szDest, (int)((cBasicMemory.Size() < (filePos)uiSize - 1) ? cBasicMemory.Size() : (filePos)uiSize - 1));
 	}
 	pcMemory->Close();
+	cBasicMemory.Kill();
 	pcMemory->Kill();
 }
 

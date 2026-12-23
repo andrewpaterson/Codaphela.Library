@@ -95,6 +95,7 @@ void TestThreadInThreadPool(void)
 	//You should probably write this test.
 
 	cPool.Kill();
+	cQueue.Kill();
 }
 
 

@@ -1062,6 +1062,7 @@ void ValidateObjectsCapturingErrors(char* szErrors, size uiSize)
 		cBasicMemory.ReadStringChars(szErrors, (size)((cBasicMemory.Size() < (filePos)uiSize - 1) ? cBasicMemory.Size() : (filePos)uiSize - 1));
 	}
 	cMemory.Close();
+	cBasicMemory.Kill();
 	cMemory.Kill();
 }
 
