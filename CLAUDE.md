@@ -236,8 +236,9 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
 - Build, run and measure in Release x64 by default; Debug for full test sweeps or chasing a problem.  Say which build
   a number came from.  A speed claim that feeds a decision needs a like-for-like A/B (same commit but the change, in
   the whole test program) judged by instruction counts (callgrind) with the clock beside them.
-- Never add or change a `.inspections` file, which turns the Analyse command's checks off for a folder, unless told to.
-  Keep one finding out with a `//noinspection <Check>: <reason>` comment, and say if a check looks wrong for the code.
+- Never add or change a `.inspections` file, which turns the Analyse command's checks off, or sets their severity, for
+  a folder, unless told to.  Keep one finding out with a `//noinspection <Check>: <reason>` comment, and say if a check
+  looks wrong for the code.
 - A decision the user states while planning settles that question only: plan with them, and wait to be told to
   build.
 - Put decisions to the user one at a time, each explained plainly (what changes, what it costs), with the
