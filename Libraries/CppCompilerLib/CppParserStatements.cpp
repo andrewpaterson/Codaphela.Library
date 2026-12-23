@@ -818,8 +818,8 @@ void CCPPParser::BeginLabels(SCPPLabelsStart* psStart)
 //////////////////////////////////////////////////////////////////////////
 //
 // The function body has ended: each of its gotos is a reference to the
-// label of its name, the first if it is declared twice (none if it is
-// declared nowhere, which the checker reports).
+// label of its name, the first if it is declared twice, and an error if it
+// is declared nowhere.  [stmt.goto] 1
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPParser::EndLabels(SCPPLabelsStart* psStart)
@@ -840,6 +840,10 @@ void CCPPParser::EndLabels(SCPPLabelsStart* psStart)
 				Resolve(iToken, *mapcLabels.Get(j), CPPTR_Reference);
 				break;
 			}
+		}
+		if ((j == malliLabels.NumElements()) && !IsSkimming(iToken))
+		{
+			ErrorAt(iToken, (char*)"The goto names a label the function hasn't");
 		}
 	}
 	maiGotos.SetUsedElements(muiGotosStart);

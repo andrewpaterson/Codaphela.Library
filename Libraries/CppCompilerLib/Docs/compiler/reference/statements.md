@@ -341,10 +341,25 @@ on [Calling Conventions](calling.md#results).
 
 ### goto
 
-<!-- tests BasicGotoPastDeclarationRefused BasicGotoIntoBlockRefused -->
+<!-- tests BasicGotoPastDeclarationRefused BasicGotoIntoBlockRefused StmtGotoForwardAndBack
+StmtGotoOutOfLoops StmtGotoIntoBlock StmtGotoInLambda StmtGotoNoLabelRefused
+StmtGotoNoLabelNotReachedRefused StmtGotoNoLabelInlineRefused StmtGotoNoLabelMemberRefused
+StmtGotoNoLabelTemplateRefused StmtGotoOtherFunctionRefused StmtGotoOutOfLambdaRefused
+StmtGotoIntoLambdaRefused StmtGotoIntoLocalClassRefused -->
 
-A `goto` goes to the label it names, in the same function ([stmt.goto] p1), forwards or back,
-into a block or out of one.  Leaving blocks destroys their objects
+A `goto` goes to the label it names, in the same function ([stmt.goto] p1), forwards or back
+`#!case StmtGotoForwardAndBack`, into a block `#!case StmtGotoIntoBlock` or out of several
+`#!case StmtGotoOutOfLoops`.  A label the function hasn't is refused as its body ends
+([`CCPPParser::EndLabels`]), whether or not the `goto` is reached
+(`#!case StmtGotoNoLabelRefused`, `#!case StmtGotoNoLabelNotReachedRefused`) or the function called:
+in an inline function `#!case StmtGotoNoLabelInlineRefused`, a member
+`#!case StmtGotoNoLabelMemberRefused` and a template `#!case StmtGotoNoLabelTemplateRefused`.
+Another function's label is none of its own `#!case StmtGotoOtherFunctionRefused`: a lambda has its
+own `#!case StmtGotoInLambda`, and can't go to those of the function around it
+`#!case StmtGotoOutOfLambdaRefused`, nor that function to the lambda's
+`#!case StmtGotoIntoLambdaRefused` or a local class's `#!case StmtGotoIntoLocalClassRefused`.
+
+Leaving blocks destroys their objects
 ([above](#leaving-a-block)).  Going into the scope of an object with a destructor, past its
 declaration or into its block, is refused (`#!case BasicGotoPastDeclarationRefused`,
 `#!case BasicGotoIntoBlockRefused`); the rest of that rule, which the compiler doesn't keep for
@@ -476,8 +491,6 @@ The compiler accepts these, which C++14 refuses:
 
 - A `goto` past an initialised scalar, or past an object whose class has a constructor and no
   destructor ([above](#jumping-past-a-declaration)).
-- A `goto` to a label the function doesn't have: the jump goes to the end of the function, which
-  returns as when its end is reached.
 - `return 1;` in a constructor or a destructor: the value is thrown away.
 - A narrowing conversion in a `return` of a list in braces: `return { d };` with a `double d`, from
   a function returning `int`, though `int x{d};` is refused.
