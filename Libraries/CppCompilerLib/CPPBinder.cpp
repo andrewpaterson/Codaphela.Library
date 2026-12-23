@@ -2070,11 +2070,8 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 	if (!pcSymbol || (pcSymbol->meKind == CPPSK_Field))
 	{
 		pcMemberClass = NULL;
-		if (pcId->mpcName->macpComponents.NumElements() > 1)
-		{
-			mcNames.QualifiedMember(pcId->mpcName, CPPSK_Field, pcId, &pcMemberClass);
-		}
-		else if (pcSymbol)
+		mcNames.QualifiedMember(pcId->mpcName, CPPSK_Field, pcId, &pcMemberClass);
+		if (!pcMemberClass && pcSymbol && (pcId->mpcName->macpComponents.NumElements() == 1))
 		{
 			pcIn = mpcUnit->GetClosures()->OuterFunction();
 			pcMemberClass = (pcIn && pcIn->mpcClass && pcIn->mpcClass->mpcTemplate) ? pcIn->mpcClass : NULL;

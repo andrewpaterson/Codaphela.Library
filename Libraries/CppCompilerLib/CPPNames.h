@@ -69,8 +69,8 @@ public:
 	CCPPSymbol*		QualifiedMember(CCPPSyntaxName* pcName, ECPPSymbolKind eKind, CCPPSyntax* pcNode, CCPPClass** ppcClass);
 	CCPPSymbol*		QualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
 	CCPPSymbol*		NamedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
-	CCPPSymbol*		BaseEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
-	CCPPSymbol*		EnumeratorOfBases(CCPPClass* pcClass, CCPPSyntaxName* pcName, CCPPClass** ppcClass);
+	CCPPSymbol*		BaseEnumerator(CCPPSyntaxName* pcName, CCPPClass** ppcClass);
+	CCPPClass*		BaseInstance(CCPPSymbol* pcSymbol, CCPPSyntax* pcName);
 	CCPPSymbol*		EnumQualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
 	bool			IsAmbiguousName(CCPPSyntaxName* pcName);
 	bool			HasMember(CCPPClass* pcClass, int64 lliName);
@@ -81,6 +81,9 @@ public:
 
 protected:
 	CCPPClass*		MemberClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSyntax* pcNode);
+	CCPPClass*		SurroundingClass(CCPPSyntax** ppcNode);
+	CCPPClass*		FindBaseOfScope(CCPPClass* pcClass, CCPPScope* pcScope);
+	bool			HoldsMembers(CCPPClass* pcClass, CCPPScope* pcScope);
 	CCPPClass*		FindBaseInstance(CCPPClass* pcClass, CCPPTemplate* pcTemplate);
 	CCPPSymbol*		DecltypeEnumerator(CCPPSyntaxName* pcName, CCPPClass** ppcClass = NULL);
 	void			FindInBases(CCPPClass* pcClass, int64 lliName, CArrayCPPClasses* papcFound);

@@ -743,6 +743,8 @@ SCPP65Type* CCPPDeclarators::AliasTemplateType(CCPPSyntaxName* pcName, CCPPSynta
 {
 	CCPPSyntaxAliasDeclaration*	pcAlias;
 	CCPPTemplateArguments*		pcBindings;
+	CCPPClass*					pcClass;
+	CCPPClass*					pcDeclaring;
 	SCPP65Type*					psType;
 	CChars						szArguments;
 
@@ -758,6 +760,12 @@ SCPP65Type* CCPPDeclarators::AliasTemplateType(CCPPSyntaxName* pcName, CCPPSynta
 	if (!pcBindings)
 	{
 		return NULL;
+	}
+	pcClass = pcAliasSymbol ? NULL : mpcUnit->GetNames()->QualifyingClass(pcName, pcNode);
+	if (pcClass && pcClass->FindMemberSymbol(pcName->mpcSymbol->mlliName, CPPSK_AliasTemplate, &pcDeclaring) && pcDeclaring->mpcBindings)
+	{
+		//A<char>::Q<int>, or Q<int> in a class derived from A<char>, sees that instance's arguments.  [temp.mem] 1
+		pcBindings->mpcOuter = pcDeclaring->mpcBindings;
 	}
 	mpcUnit->GetContext()->EnterBindings(pcBindings);
 	psType = GetTypeIdType(pcAlias->mpcType);

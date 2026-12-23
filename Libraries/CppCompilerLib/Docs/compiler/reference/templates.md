@@ -264,6 +264,7 @@ are one entity, with one label, when their arguments are the same.
 
 <!-- tests TempClassMembersOutside TempMemberEnumDefinedOutside
 TempMemberEnumDefinedOutsideClassMadeFirst TempMemberEnumBaseOtherParameterNames
+DclEnumScopedDefinedAfterTemplate
 TempMemberEnumBaseOtherParameterRefused TempMemberEnumBaseTooSmallRefused
 TempMemberEnumSpecialised TempMemberEnumSpecialisedOnly TempMemberEnumSpecialisedScoped
 TempMemberEnumSpecialisedOneType TempMemberEnumSpecialisedDefinedRefused
@@ -313,7 +314,9 @@ declared with, whatever the definition calls the parameters: `enum E : T;` is de
 another of the parameters `#!case TempMemberEnumBaseOtherParameterRefused`; and a value must be one
 of the instance's type `#!case TempMemberEnumBaseTooSmallRefused`.  The enumerators aren't declared until
 the definition, so the class's own body can't name them
-`#!case TempMemberEnumNotDeclaredInClassBodyRefused`.  Only a class template's member enumeration is defined in a template declaration: `template<class T> enum
+`#!case TempMemberEnumNotDeclaredInClassBodyRefused`; but `E::x` of a scoped one in a member
+function is looked for in each instance, so its definition may follow the class template's
+`#!case DclEnumScopedDefinedAfterTemplate`.  Only a class template's member enumeration is defined in a template declaration: `template<class T> enum
 E { a };` is refused `#!case TempEnumTemplateRefused`.  Its values are folded with the instance's
 arguments renamed for the definition ([`CCPPEnums::EnterOutsideBindings`]).  g++ 13 takes the definition,
 and its `-pedantic` calls it "an enumeration template"; clang 18 refuses an enumerator that names
@@ -767,7 +770,7 @@ and `F(int, T)` `#!case TempFunctionOrderingAmbiguousRefused`.
 
 ## Alias templates
 
-<!-- tests AliasTemplate TempAliasTemplates TempAliasSelfReferenceRefused TempDeduceThroughAlias -->
+<!-- tests TempAliasMemberOfInstance AliasTemplate TempAliasTemplates TempAliasSelfReferenceRefused TempDeduceThroughAlias -->
 
 An alias declaration after `template<...>` declares an alias template, a name for a family of
 types ([temp.alias] p1): `template<class T> using B = Box<T>;`, `using Ptr = T*;`,
@@ -778,6 +781,10 @@ with arguments is the type it names with the arguments put in ([temp.alias] p2):
 written through an alias is deduced as the type it names: `Read(Ptr<T> p)` from a `long*` gives
 `T` as `long`, `Get(A<T>& a)` from a `V<int>`, and `Other(Second<int, U>* p)`, with an alias that
 drops its first parameter, from a `V<char>*` `#!case TempDeduceThroughAlias`.
+
+A class template's member alias template
+sees the arguments of the instance it is named through: with `template<class U> using R = T;` in
+`A<T>`, `A<char>::R<int>` is `char` `#!case TempAliasMemberOfInstance`.
 
 The type an alias template names doesn't name the alias template itself: `using A = S<A<T>>` is
 refused ([temp.alias] p3, `#!case TempAliasSelfReferenceRefused`).
@@ -870,7 +877,7 @@ the namespaces the class is in `#!case TestCppParserOutsideMemberTemplateParamet
 
 ### Dependent bases
 
-<!-- tests TempResDependentBase TempResDependentBaseNotFoundRefused TempDependentTypedefBase -->
+<!-- tests TempResDependentBase TempResDependentBaseNotFoundRefused -->
 
 A base that depends on a template parameter isn't looked in by an unqualified name, in the
 template's definition or its instances ([temp.dep] p3).  A base's member is named through
@@ -878,6 +885,38 @@ template's definition or its instances ([temp.dep] p3).  A base's member is name
 is defined, a global `v`, not the base's `#!case TempResDependentBase`, and when there is nothing
 outside it is refused `#!case TempResDependentBaseNotFoundRefused`.  A using-declaration,
 `using B<T>::v;`, brings the base's member into the class, and then `v` names it.
+
+### Bases that are instances
+
+<!-- tests TempInstanceBaseTypedef TempInstanceBaseEnum TempInstanceBaseClass TempInstanceBaseStatic
+TempInstanceBaseInTemplate TempInstanceBaseMemberClass TempInstanceBasePartial
+TempInstanceBasesAmbiguousRefused -->
+
+```cpp
+template<class T> struct A { typedef T X; };
+struct D : A<char> { X y; X F(X x); };
+```
+
+A base that is an instance and depends on no parameter is looked in by a name alone, which is then
+that instance's member: `X` is `char`.  It is so in the class's body, its functions wherever they
+are defined, a class derived from it, a local class and a lambda `#!case TempInstanceBaseTypedef`;
+for a member enumeration and its enumerators `#!case TempInstanceBaseEnum`, a nested class and a
+member template of any kind `#!case TempInstanceBaseClass`, and a static member or constant
+`#!case TempInstanceBaseStatic`.  The class may itself be a template or a specialisation of one, if
+the base is the same for all its arguments `#!case TempInstanceBaseInTemplate`; and the base may be
+an instance's nested class `#!case TempInstanceBaseMemberClass` or an instance of a partial
+specialisation, whose member of the name it then is `#!case TempInstanceBasePartial`.  A name that
+two different instances give is ambiguous ([class.member.lookup] p6), though the template declares
+it once `#!case TempInstanceBasesAmbiguousRefused`.
+
+The parser finds the template's member; the instance is the one among the bases of the classes the
+name is written in, outwards ([`CCPPNames::BaseInstance`], [`CCPPNames::SurroundingClass`]), whose
+bindings the member is then worked out with.  A name that only a specialisation declares isn't
+found: see "Not supported".
+
+### Dependent typedefs as bases
+
+<!-- tests TempDependentTypedefBase -->
 
 A base named by a dependent typedef, `Cond<B, One, Two>::type` or `I<T>::type`, is the class it
 names in each instance ([temp.dep.type] p8, `#!case TempDependentTypedefBase`).
@@ -1422,3 +1461,6 @@ It gives a wrong answer here:
 ## Not supported
 
 - `export` templates, removed from C++ in C++11.
+- A name alone that is a member of a base that is an instance, where only the explicit or partial
+  specialisation the instance is of declares it, not the class template: `Y` in `struct D : A<long>`
+  with `template<> struct A<long> { typedef char Y; };`.  Write `A<long>::Y`.  g++ 13 finds it.

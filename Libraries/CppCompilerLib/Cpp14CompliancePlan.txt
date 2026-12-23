@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B50, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B51 and B52 not built; D2 won't do (2026-12-22: it stays freestanding)
-Next: B51 and B52 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
+Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B51, C1-C3, D1 (freestanding headers) and E done; B1 won't do; B52 and B53 not built; D2 won't do (2026-12-22: it stays freestanding)
+Next: B52 and B53 (I asked 2026-12-22: "Build all the B items, commit as you go", then "Carry on with the rest of B when you're done")
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -1481,7 +1481,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       OverOperatorUsingOtherBlockRefused, OverOperatorUsingBeforeRefused, OverOperatorUsingOtherNamespaceRefused,
       OverOperatorHiddenByNamespaceRefused, OverOperatorHiddenByUsing, OverOperatorNotHidden,
       OverOperatorUsingDirectiveGlobalInitialiser, OverLiteralUsing, OverLiteralUsingOtherBlockRefused (Clause13).
-  51. Not built (added 2026-12-23, the user's standing rule; found building B33, and older than it): valid code
+  51. Built 2026-12-23 (I asked: "Carry on with the rest of B when you're done"; added 2026-12-23, the user's standing
+      rule; found building B33, and older than it): valid code
       refused.  In a class derived from a class template's instance that is no template itself, or is one but has the
       instance as a base that doesn't depend on its parameters, a member of the base named alone is the template's, not
       the instance's: a typedef, an enumeration, a nested class, a member class template or a static constant whose type
@@ -1495,6 +1496,12 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: each kind of member, in D's body, its member functions and those defined outside it, in a class
            derived from D, a nested class and a lambda; a base that depends on a parameter still not looked in.
         c. The whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+      Built: CCPPNames::BaseInstance finds the base, an instance, that a name alone's symbol is a member of, from the
+      classes the name is written in outwards (SurroundingClass), and QualifyingClass gives it for a name alone, so what
+      works out a qualified name's member does this one's.  A name two instances give is refused as ambiguous.  Found
+      with it and fixed: a member alias template sees its instance's arguments (A<char>::Q<int>, refused before), and
+      E::x of a scoped enumeration defined after its class template is found in a member function of it.  A name that
+      only a specialisation declares is item 53.
   52. Not built (added 2026-12-23, the user's standing rule; found building B33, and older than it): invalid code
       taken.  A member of a class template's instance defined with no template<>, and an explicit specialisation of a
       class that declares a variable too ([temp.expl.spec] p5, [temp] p3).  g++ 13 refuses each (tried):
@@ -1507,6 +1514,19 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         b. Cases: each refused, and with template<> or no variable taken; a member of an explicit specialisation,
            which has no template<>, still taken.
         c. templates.md; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the solutions.
+  53. Not built (added 2026-12-23, the user's standing rule; found building B51, and older than it): valid code
+      refused.  A name alone that is a member of a base that is an instance, where only the explicit or partial
+      specialisation it is of declares the name, not the class template.  g++ 13 gives 19 (tried):
+          template<class T> struct A { typedef T X; };
+          template<> struct A<long> { typedef char Y; static const int k = 4; enum { e = 5 }; };
+          struct D : A<long> { Y y; int F() { return sizeof(Y) * 10 + k + e; } };    // "Y isn't declared"
+          int main() { D d; return d.F(); }
+        a. A name alone the parser bound to nothing is looked for in the bases of the classes it is written in
+           (CCPPNames::SurroundingClass), as BaseEnumerator does for a specialised enumeration's enumerators.
+        b. Cases: each kind of member, of an explicit and of a partial specialisation; one that hides a global of the
+           name; a base that depends on a parameter still not looked in.
+        c. templates.md's item taken out; the whole TestCppCompilerLib, the 65 suites, the IDE's checker over the
+           solutions.
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
       Release|MSVC-x64 from git archive copies of CommonLibraries and HCP65 side by side, no errors and no warnings

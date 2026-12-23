@@ -686,7 +686,7 @@ CCPPSyntaxInitDeclarator* CCPPInstantiator::VariableDeclarator(CCPPVariable* pcV
 //////////////////////////////////////////////////////////////////////////
 CCPPVariable* CCPPInstantiator::VariableInstance(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
 {
-	return ClassVariableInstance(pcName->mpcSymbol, pcName->GetLast(), pcName->IsQualifiedByClass() ? mpcUnit->GetNames()->NameQualifierClass(pcName, pcNode) : NULL, pcNode);
+	return ClassVariableInstance(pcName->mpcSymbol, pcName->GetLast(), pcName->IsQualifiedByClass() ? mpcUnit->GetNames()->NameQualifierClass(pcName, pcNode) : mpcUnit->GetNames()->BaseInstance(pcName->mpcSymbol, pcName), pcNode);
 }
 
 
