@@ -262,9 +262,10 @@ CCPPSyntaxExceptionSpecification* CCPPExceptions::WrittenSpecification(CCPPSynta
 //////////////////////////////////////////////////////////////////////////
 void CCPPExceptions::WrittenExceptions(CCPPSyntaxExceptionSpecification* pcSpecification, CCPPExceptionSpec* pcDest)
 {
-	SCPP65Type*	psType;
-	int64		lliValue;
-	size		i;
+	CArrayCPPExpandedArguments	asTypes;
+	SCPP65Type*					psType;
+	int64						lliValue;
+	size						i;
 
 	pcDest->SetAnything();
 	if (pcSpecification->mbNoexcept)
@@ -279,16 +280,20 @@ void CCPPExceptions::WrittenExceptions(CCPPSyntaxExceptionSpecification* pcSpeci
 	{
 		return;
 	}
+	//throw(T...) allows each type of the pack.  [except.spec] 17
 	pcDest->SetNothing();
 	pcDest->mbDynamic = true;
-	for (i = 0; i < pcSpecification->macpTypes.NumElements(); i++)
+	asTypes.Init();
+	mpcUnit->GetPacks()->ExpandTemplateArguments(&pcSpecification->macpTypes, &asTypes);
+	for (i = 0; i < asTypes.NumElements(); i++)
 	{
-		psType = mpcDeclarators->GetTypeIdType((CCPPSyntaxTypeId*)pcSpecification->macpTypes.GetPtr(i));
+		psType = mpcUnit->GetPacks()->ExpandedArgumentType(asTypes.Get(i));
 		if (psType)
 		{
 			pcDest->AddType(mpcUnit->GetFunctionDeclarer()->ParameterType(psType)->Unqualified());
 		}
 	}
+	asTypes.Kill();
 }
 
 

@@ -633,6 +633,16 @@ CCPPSyntaxExceptionSpecification* CCPPParser::ParseExceptionSpecification(CCPPSy
 			{
 				return NULL;
 			}
+			if (pcType->mpcDeclarator && pcType->mpcDeclarator->mbPack)
+			{
+				//throw(T...): the abstract declarator took the ellipsis, which expands the whole type.  [except.spec] 17
+				pcType->mpcDeclarator->mbPack = false;
+				pcType->mbPack = true;
+			}
+			else if (Accept(CT_Elipsis))
+			{
+				pcType->mbPack = true;
+			}
 			pcSpecification->macpTypes.Add(pcType);
 			if (!Accept(CT_Comma))
 			{

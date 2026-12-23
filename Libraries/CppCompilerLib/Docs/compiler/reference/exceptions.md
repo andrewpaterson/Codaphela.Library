@@ -444,7 +444,9 @@ leaves a function registered with [`atexit`] is lost instead
 
 <!-- tests NoexceptSpecification NoexceptForms NoexceptFalseThrows NoexceptDependent
 NoexceptSpecificationUndeclaredRefused NoexceptFunctionPointer NoexceptLambda
-PointerToPointerSpecification -->
+PointerToPointerSpecification
+DynamicSpecPack DynamicSpecPackPattern DynamicSpecPackAndType DynamicSpecPackUnexpected
+DynamicSpecPackEmpty -->
 
 A function's declarator may end with an exception specification, which says what may leave the
 function ([except.spec] p1, p8, p12):
@@ -463,6 +465,12 @@ name the function's parameters: `noexcept(noexcept(t.f()))` gives each instance 
 answer for its own `T` `#!case NoexceptDependent`.  Its names must be declared
 `#!case NoexceptSpecificationUndeclaredRefused`.  `throw(A, B)` is deprecated in C++14
 ([except.spec] p18) and is taken.
+
+In a template `throw(T...)` allows each type of the pack ([except.spec] p17,
+[`CCPPExceptions::WrittenExceptions`], `#!case DynamicSpecPack`), `throw(T*...)` a pointer to each
+`#!case DynamicSpecPackPattern`, beside others as in `throw(T..., char)`
+`#!case DynamicSpecPackAndType`, and nothing else `#!case DynamicSpecPackUnexpected`.  With an empty
+pack it is `throw()` `#!case DynamicSpecPackEmpty`.
 
 A specification may be on a pointer to a function, and a call through it is then as noexcept as
 the pointer says (`#!case NoexceptFunctionPointer`, `#!case PointerToPointerSpecification`); and on
@@ -755,9 +763,6 @@ The compiler accepts these, which C++14 refuses:
 
 It differs in what these do:
 
-- A pack expansion in a `throw(...)` list, `throw(T...)`, is dropped: the function allows nothing,
-  so `noexcept` of a call of it is true and an exception from it calls [`std::unexpected`]
-  ([except.spec] p17).
 - [`std::uncaught_exception`] is true in a terminate handler called for an exception nobody
   handled; [except.handle] p7 makes [`std::terminate`] a handler there, so C++14 says false.
 - `noexcept` of a call that is itself a constant expression is false, as in g++
