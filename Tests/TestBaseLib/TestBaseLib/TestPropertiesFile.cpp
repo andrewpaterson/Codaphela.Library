@@ -1,4 +1,5 @@
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/MapHelper.h"
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/PropertiesFile.h"
 #include "TestLib/Assert.h"
@@ -82,8 +83,8 @@ void TestPropertiesFileRead(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A property's name can be any length (it was read into 1024 characters on the
-// stack, whatever its length).
+// A property's name can be as long as a map's key can (it was read into 1024
+// characters on the stack, whatever its length).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPropertiesFileLongName(void)
@@ -96,7 +97,7 @@ void TestPropertiesFileLongName(void)
 	cFileUtil.MakeDir("Output");
 	cFileUtil.Delete("Output/Properties.txt");
 
-	szName.Init('N', 3000);
+	szName.Init('N', MAX_KEY_SIZE - 1);  //The key has its zero too.
 	cText.Init("Before=1\n  ");
 	cText.mcText.Append(&szName);
 	cText.mcText.Append(" = Long\nAfter=2\n\n");

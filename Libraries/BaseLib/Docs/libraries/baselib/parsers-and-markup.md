@@ -171,7 +171,7 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
 - [`CTypeParser::ParseBool`] reads the words the wrong way round: `true` gives false and `false` gives true.  `1`
   and `0` are read rightly.  A text that is none of the four returns [`TRIERROR`], not [`TRIFALSE`].
 - A caller that gives [`CTextParser::GetIdentifier`] or [`CTextParser::GetString`] an array of a fixed size has it
-  written past by a longer identifier or string.  [`CPropertiesFile::Read`] does ([Files](files.md#not-done)).
+  written past by a longer identifier or string.
 - **A text nested deeply enough overflows the stack**, in all three formats: each element, array or mapping inside
   another is another call, and nothing limits them.  In a debug build 1,000 levels were read and 100,000 crashed.
   A text from outside should be limited in size before it is parsed.

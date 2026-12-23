@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A1 and A3 to A12 fixed; stage 1 (security) being built
-Next: stage 1: D18
+Status: in progress 2026-12-23 — A1, A3 to A12 and D18 fixed; stage 1 (security) finished
+Next: stage 2, when the user says
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
