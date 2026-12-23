@@ -13,6 +13,7 @@ struct SLLNode
 
 
 //A doubly linked list of nodes its caller allocates; it allocates nothing.
+//Design page: Docs/libraries/baselib/collections.md
 class CLinkedList
 {
 protected:

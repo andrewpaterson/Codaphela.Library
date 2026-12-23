@@ -38,6 +38,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //Up to I elements held inside the object, and an array past that.
+//Design page: Docs/libraries/baselib/collections.md
 template<class M, int8 I>
 class CArrayTemplateEmbedded : protected CPostMalloc<M>
 {

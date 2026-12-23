@@ -33,6 +33,7 @@ struct SLLBlockNode : public SLLNode
 
 
 //A linked list of elements of any size, each allocated apart.
+//Design page: Docs/libraries/baselib/collections.md
 class CLinkedListBlock : public CBaseLinkedListBlock
 {
 public:

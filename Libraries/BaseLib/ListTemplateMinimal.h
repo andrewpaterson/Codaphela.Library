@@ -3,6 +3,7 @@
 
 
 //A fixed number of elements of any size packed into one block, read by index.
+//Design page: Docs/libraries/baselib/collections.md
 template <class M>
 class CListTemplateMinimal
 {

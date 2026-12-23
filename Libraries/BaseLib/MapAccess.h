@@ -8,6 +8,7 @@ class CMapIterator;
 
 
 //Typed keys and values over a map, PutIntInt and the rest; values not copied.
+//Design page: Docs/libraries/baselib/collections.md
 class CMapAccess : public CKillable
 {
 public:

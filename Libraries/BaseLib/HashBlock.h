@@ -26,6 +26,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A hash table of entries of one size, kept in the order they were added.
+//Design page: Docs/libraries/baselib/collections.md
 template<class SIZE>
 class CHashBlockBase : public CMalloc
 {

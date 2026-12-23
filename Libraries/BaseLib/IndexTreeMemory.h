@@ -51,6 +51,7 @@ public:
 
 
 //A trie in memory, a node for each byte of a key: for prefix look-ups only.
+//Design page: Docs/libraries/baselib/collections.md
 class CIndexTreeMemory : public CIndexTree, public CDataIO, public CIndexTreeDataSize
 {
 friend class CIndexTreeWriter;

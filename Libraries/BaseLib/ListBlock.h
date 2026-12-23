@@ -5,6 +5,7 @@
 
 
 //Elements of one size that stay where they are, found by index.
+//Design page: Docs/libraries/baselib/collections.md
 class CListBlock
 {
 protected:

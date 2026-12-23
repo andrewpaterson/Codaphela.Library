@@ -41,6 +41,7 @@ struct STNode
 
 
 //A tree of parents and children, each node an M: never use this tree.
+//Design page: Docs/libraries/baselib/collections.md
 template<class M>
 class CTreeTemplate : public CMalloc, protected CPostMalloc<M>
 {

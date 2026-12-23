@@ -19,6 +19,7 @@ struct SArraySortedIterator
 
 class CChars;
 //A sorted array whose adds go to small sorted holding arrays, merged in later.
+//Design page: Docs/libraries/baselib/collections.md
 class CArrayBlockSorted : public CMalloc
 {
 protected:

@@ -27,6 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //An array of M in one block; BLOCK is CArrayBlock or CArrayLargeBlock.
+//Design page: Docs/libraries/baselib/collections.md
 template<class M, class BLOCK>
 class CArrayTemplateBase : public BLOCK, protected CPostMalloc<M>
 {

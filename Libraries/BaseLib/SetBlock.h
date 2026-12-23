@@ -15,6 +15,7 @@ struct SSetBlockIterator : SArraySortedIterator
 
 
 //A sorted set of elements of any size, each copied into a node of its own.
+//Design page: Docs/libraries/baselib/collections.md
 class CSetBlock : public CMalloc, public CDataIO
 {
 friend struct SSNode;

@@ -24,6 +24,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Elements in disjoint sets: Join merges two sets, Find gives a set's root.
+//Design page: Docs/libraries/baselib/collections.md
 template<class SIZE>
 class CUnionFindBase
 {

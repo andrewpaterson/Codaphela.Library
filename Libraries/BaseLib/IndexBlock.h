@@ -14,6 +14,7 @@ struct SIndexBlockNode
 
 
 //A trie from keys of bytes to values of any size, each in a block of its own.
+//Design page: Docs/libraries/baselib/collections.md
 class CIndexBlock : public CDataIO, public CIndexTreeDataSize, public CDataFree
 {
 friend class CIndexBlockDataFree;

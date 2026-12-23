@@ -28,6 +28,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A queue of M: pushed at the back, taken at the front, cut from the back.
+//Design page: Docs/libraries/baselib/collections.md
 template<class M, class BLOCK = CArrayBlock>
 class CQueueTemplate
 {

@@ -149,7 +149,7 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
 - A caller that gives [`CTextParser::GetIdentifier`] or [`CTextParser::GetString`] an array of a fixed size has it
   written past by a longer identifier or string.  [`CPropertiesFile::Read`] does ([Files](files.md#not-done)).
 - **A text nested deeply enough overflows the stack**, in all three formats: each element, array or mapping inside
-  another is another call, and nothing limits them.  In a release build 1,000 levels were read and 100,000 crashed.
+  another is another call, and nothing limits them.  In a debug build 1,000 levels were read and 100,000 crashed.
   A text from outside should be limited in size before it is parsed.
 - **A JSON document whose root is a string, a number or a literal crashes**: there is no tag to add the value to.
   JSON allows such a document.

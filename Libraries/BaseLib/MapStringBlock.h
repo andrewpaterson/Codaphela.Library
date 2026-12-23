@@ -30,6 +30,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //The sorted map with text keys under CMapStringInt and the like; values any size.
+//Design page: Docs/libraries/baselib/collections.md
 class CMapStringBlock : public CMapBlock
 {
 public:

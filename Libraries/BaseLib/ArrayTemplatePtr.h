@@ -5,6 +5,7 @@
 
 
 //An array of pointers to things owned elsewhere, which killing it doesn't free.
+//Design page: Docs/libraries/baselib/collections.md
 template<class M>
 class CArrayTemplatePtr : public CArrayTemplate<M*>
 {

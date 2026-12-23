@@ -57,6 +57,7 @@ struct SLLAlignedNode
 
 
 //A linked list of elements each allocated apart at a given alignment.
+//Design page: Docs/libraries/baselib/collections.md
 class CLinkedListBlockAligned : public CBaseLinkedListBlock
 {
 public:

@@ -5,6 +5,7 @@
 
 
 //A CLinkedListBlock that locks a mutex around each call.
+//Design page: Docs/libraries/baselib/collections.md
 class CSafeLinkedListBlock
 {
 private:

@@ -57,6 +57,7 @@ struct SRedBlackTreeIterator
 
 
 //A red-black tree of fixed size elements, smallest key first.
+//Design page: Docs/libraries/baselib/collections.md
 class CRedBlackTree
 {
 protected:

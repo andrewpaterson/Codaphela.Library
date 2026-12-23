@@ -16,6 +16,7 @@ struct SDataOrderIterator
 
 class CIndexTree;
 //An order kept over an index tree's data, for a walk or an eviction by it.
+//Design page: Docs/libraries/baselib/collections.md
 class CIndexTreeDataOrderer : public CConstructable, public CKillable
 {
 protected:

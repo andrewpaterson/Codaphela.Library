@@ -15,6 +15,7 @@ struct SMapIterator : SArraySortedIterator
 
 
 //The sorted map under the CMap classes: keys and values of any size.
+//Design page: Docs/libraries/baselib/collections.md
 class CMapBlock : public CMalloc, public CDataIO
 {
 friend struct SMNode;

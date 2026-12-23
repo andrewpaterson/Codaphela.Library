@@ -37,6 +37,7 @@ typedef CArrayTemplate<SPointerAndSize> CArrayTypedPointerAndSize;
 
 
 //Elements of different sizes in order, each allocated apart, found by index.
+//Design page: Docs/libraries/baselib/collections.md
 class CListVariable
 {
 private:

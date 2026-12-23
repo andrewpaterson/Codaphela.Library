@@ -6,6 +6,7 @@
 
 
 //A CArrayBlock any thread may use: each call that changes it takes a mutex.
+//Design page: Docs/libraries/baselib/collections.md
 class CSafeArrayBlock
 {
 private:

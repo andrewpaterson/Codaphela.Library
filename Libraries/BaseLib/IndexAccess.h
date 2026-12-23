@@ -6,6 +6,7 @@
 
 
 //Typed keys and values over an index, PutIntInt and the rest; values copied.
+//Design page: Docs/libraries/baselib/collections.md
 class CIndexAccess
 {
 public:
