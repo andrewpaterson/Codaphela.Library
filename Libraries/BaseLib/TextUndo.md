@@ -16,7 +16,12 @@ How an edit is kept:
   [`ETextUndoKeep`]: [`TUK_Started`] if the history was empty and the text is now its first state, [`TUK_Pushed`] for
   a new state, [`TUK_Merged`] if typing went on the state of the typing before it, and [`TUK_None`] if nothing was
   kept because a load is under way.
+- Changed is told of each place the edit changes, as it changes it.
 - DropEdit ends an edit that changed nothing, without keeping anything.
+
+An edit that changes the text in several places, as a rename does, is one state.  Where the places were is kept with
+it, so that an undo or a redo changes each of them on its own, and what is anchored to the text between them stays
+where it is.
 
 The first state is where the text started, and undo doesn't go past it.  The history has to be started with Clear
 and a text: if it is left empty, the first edit's text becomes the first state and that edit can't be undone.
@@ -29,7 +34,7 @@ How a state is loaded, for an undo or a redo ([`CTextDocument::Load`] and [`CTex
 
 - FindUndo, FindRedo or FindId gives the index of the state, and CanLoad says whether it can be loaded.
 - GetLoadText gives its text and where the caret and anchor go.
-- FindDifference says how much of the two texts' ends is the same, so only the middle is changed.
+- FindPlaces says which parts of the text differ from the state's, so only those are changed.
 - Loading moves the history to the state.  Until Loaded is called nothing is kept, so the changes that put the
   loaded text in aren't taken for an edit.
 
@@ -94,6 +99,16 @@ state.  Init sets it to 1,000 and SetTypingPause changes it.
 Whether a state is being loaded.  Loading sets it and Loaded clears it.  While it is set BeginEdit notes nothing and
 Keep keeps nothing.
 
+### [`CTextUndo::masEditing`]
+
+The places the edit being made has changed so far, in order, with something unchanged between each two.  Changed adds
+to it; Keep and DropEdit empty it.
+
+### [`CTextUndo::masPlaces`]
+
+The places of the edits kept that changed the text in more than one, each edit's together and in order, under the id
+of the state it made.  An edit that changed one place has none here.  KeepPlaces adds to it and Clear empties it.
+
 ### [`CTextUndo::Init`]
 
 Initialises the history empty, with the typing pause at 1,000 ms.  It keeps no text: Clear starts the history.
@@ -122,6 +137,17 @@ and Keep then decides whether the edit merges with the one before.
 - `c`: the character.
 - `uiAt`: the caret where it was typed, or [`MAX_SIZE`] if it replaces a selection, which never merges.
 
+### [`CTextUndo::Changed`]
+
+Notes that the edit being made took bytes out of the text, put bytes in, or both, at one position.
+[`CTextDocument::Insert`] and [`CTextDocument::Remove`] call it for every change.  A change that touches or overlaps
+places already noted becomes one place with them, and the places after it move along.  It does nothing while a state
+is being loaded.
+
+- `uiStart`: where the change is, in the text as it was just before it.
+- `uiRemoved`: how many bytes were taken out there.
+- `uiInserted`: how many were put in.
+
 ### [`CTextUndo::Keep`]
 
 Keeps szText as the state after the edit being made, and ends the edit.  The caret and anchor before the edit are
@@ -130,8 +156,8 @@ those BeginEdit noted, or uiCaret and uiAnchor if no edit was begun.
 - With no states it pushes the text as the first state and answers [`TUK_Started`].
 - If the edit is typing that goes on the typing before (MergesTyping), it replaces the current state with the text
   and answers [`TUK_Merged`].  The merged state keeps the caret and anchor from before its first character.
-- Otherwise it pushes a new state and answers [`TUK_Pushed`].  The stack drops the states after the current one,
-  which is what ends the redo side.
+- Otherwise it pushes a new state, with the places the edit changed (KeepPlaces), and answers [`TUK_Pushed`].  The
+  stack drops the states after the current one, which is what ends the redo side.
 - While a state is being loaded it keeps nothing and answers [`TUK_None`].
 
 It also remembers what MergesTyping needs for the next edit: whether this one was typing, its character, the caret
@@ -144,8 +170,9 @@ after it and, for typing, the time.
 
 ### [`CTextUndo::DropEdit`]
 
-Ends the edit being made without keeping it: forgets that one was begun and that it was typing.  [`CTextEditing`]
-calls it for an edit that didn't change the text, and [`CTextDocument::EndEdit`] for a document that keeps no history.
+Ends the edit being made without keeping it: forgets that one was begun, that it was typing and the places it changed.
+[`CTextEditing`] calls it for an edit that didn't change the text, and [`CTextDocument::EndEdit`] for a document that
+keeps no history.
 
 ### [`CTextUndo::Clear`]
 
@@ -208,6 +235,22 @@ Returns where the caret would go if the state at uiIndex were loaded, as GetLoad
 text and without keeping it inside the text.  [`CTextEditing::GetUndoCaret`] calls it to say where the next undo or
 redo is.
 
+### [`CTextUndo::FindPlaces`]
+
+Finds the places where the text differs from the state about to be loaded, in order.  [`CTextDocument::Load`] changes
+each of them, the last first.
+
+For the state just before or just after the current one, they are the places the edit between the two changed, if it
+changed several (FindKeptPlaces).  For any other state there is one place.  Each is then cut down to what differs in
+it (FindDifference), so the one place runs from the first difference to the last.
+
+- `uiIndex`: the state to be loaded.
+- `szText`: the text as it is.
+- `uiLength`: its length in bytes.
+- `szTarget`: the state's text, from GetLoadText.
+- `uiTargetLength`: its length in bytes.
+- `pasDest`: given the places, each its bytes in szText (uiFrom) and in szTarget (uiTo).
+
 ### [`CTextUndo::Loading`]
 
 Moves the history to the state at uiIndex and marks a load as under way.  The caller has the state's text by then
@@ -247,3 +290,48 @@ Whether the edit being kept goes on the state before it, as typing in one run do
 So a word and the spaces before it are one state.
 
 - `iNow`: the time now, in milliseconds.
+
+### [`CTextUndo::KeepPlaces`]
+
+Keeps the places of the edit just kept under its state's id, if there is more than one.  First it drops the places of
+states the stack no longer has.  Only Keep calls it, when it pushes a state after another.
+
+### [`CTextUndo::FindKeptPlaces`]
+
+Gives the places kept for the edit between the current state and the one at uiIndex, turned round for an undo.  It
+checks that everything outside them is the same in the two texts, so a text that was changed outside an edit isn't
+damaged by a load.
+
+- `uiIndex`: the state to be loaded.
+- `szText`: the text as it is.
+- `uiLength`: its length in bytes.
+- `szTarget`: the state's text.
+- `uiTargetLength`: its length in bytes.
+- `pasDest`: given the places.  When it returns false it may hold some of them, and FindPlaces empties it.
+- Returns: false if the state isn't next to the current one, if no places were kept for the edit, or if the texts
+  differ outside them.
+
+## [`STextUndoPlace`]
+
+A place an edit changed: its bytes in the text before the edit, and in the text after it.  Between two of an edit's
+places the text is the same.  [`CTextUndo::FindPlaces`] gives them too, from the text as it is to the text to load.
+
+### [`STextUndoPlace::uiFrom`]
+
+Where the place starts in the text before, in bytes.
+
+### [`STextUndoPlace::uiFromLength`]
+
+How many bytes it is in the text before; 0 if the edit only put text in.
+
+### [`STextUndoPlace::uiTo`]
+
+Where it starts in the text after.
+
+### [`STextUndoPlace::uiToLength`]
+
+How many bytes it is in the text after; 0 if the edit only took text out.
+
+### [`STextUndoPlace::uiId`]
+
+The id of the state the edit made ([`CTextUndo::GetCurrentId`]), or 0 while the edit is being made.

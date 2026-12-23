@@ -88,8 +88,8 @@ The history is a [`CTextUndo`], which the document owns and its editor drives th
 - BeginEdit (or StartEdit) notes the caret and the selection's anchor before an edit.
 - The editor makes the edit's changes with Insert and Remove.
 - EndEdit counts the change and keeps the text in the history with the caret and anchor after it.
-- Load changes the text to a state of the history, for an undo or a redo, changing only the part that differs so
-  the listeners move as little as they can.
+- Load changes the text to a state of the history, for an undo or a redo, changing only the parts that differ, each
+  in its own place, so the listeners move as little as they can.
 
 A change made with Insert or Remove outside an edit is not counted or kept by itself: the next edit's state holds
 it.  A document that isn't undoable (SetUndoable) keeps no history.  The history has to be started, with ClearUndo,
@@ -271,10 +271,10 @@ Whether there is a state to redo to: the document is undoable and the current st
 
 ### [`CTextDocument::Load`]
 
-Changes the text to state uiIndex of the history, for an undo or a redo.  It asks the history what the text and the
-state both start with and both end with ([`CTextUndo::FindDifference`]), moves the history to the state
-([`CTextUndo::Loading`]), and then takes out what is between the two ends and puts in the state's.  The listeners are
-told of that part alone, as a removal and an insertion, so what is anchored outside it doesn't move.
+Changes the text to state uiIndex of the history, for an undo or a redo.  It asks the history for the places where the
+text and the state differ ([`CTextUndo::FindPlaces`]) and moves the history to the state ([`CTextUndo::Loading`]).
+Then, from the last place to the first, it takes out what is there and puts in the state's.  The listeners are told of
+those places alone, each a removal and an insertion, so what is anchored outside them doesn't move.
 
 The caller finishes the load: it puts the caret and anchor back, calls EndEdit, and then the history's
 [`CTextUndo::Loaded`].  Until Loaded is called the history keeps no edit.  [`CTextEditing::LoadUndo`] does all of
