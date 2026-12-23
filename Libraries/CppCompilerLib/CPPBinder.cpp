@@ -483,6 +483,9 @@ bool CCPPBinder::ResolveCallOperator(CCPPSyntaxCallExpression* pcCall, CCPPBound
 		mpcUnit->GetClosures()->GenericLambdaCall(psType->pcClass->mpsLambda, pcBound->mpapcArguments);
 	}
 
+	//The object is what is called, whatever it is itself named through.
+	pcBound->mbArrow = false;
+	pcBound->mpcQualifier = NULL;
 	pcBound->mlliName = mpcUnit->GetOperatorName(CT_OpenRoundBracket, false);
 	uiErrors = mpcDiagnostics->GetErrors()->NumErrors();
 	pcFunction = NULL;
@@ -569,6 +572,24 @@ void CCPPBinder::ResolvePseudoDestructor(CCPPSyntaxMemberExpression* pcMember, S
 	pcBound->mpcName = pcMember->mpcName;
 	pcBound->mpcObject = pcMember->mpcObject;
 	pcBound->mbArrow = pcMember->mbArrow;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what is called, a name or object.name, is a static data member.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::NamesStaticMember(CCPPSyntax* pcCallee)
+{
+	CCPPBoundName	cBound;
+
+	if (pcCallee->GetKind() == CPPS_MemberExpression)
+	{
+		return MemberStatic((CCPPSyntaxMemberExpression*)pcCallee) != NULL;
+	}
+	BindName((CCPPSyntaxIdExpression*)pcCallee, &cBound);
+	return (cBound.meWhat == CPPBN_Variable) && cBound.mpcVariable && cBound.mpcVariable->mpcClass;
 }
 
 
@@ -723,15 +744,15 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 		return;
 	}
 
-	//object.pf() calls through a field that points to a function.
-	if (pcObject && !mcNames.HasMember(pcLookup, lliName) && pcLookup->FindField(lliName, &iOffset))
+	//object.f() and A::f(), of a data member: an object with an operator(), or else a pointer to a function if it is
+	//anything.  [over.call.object] 1, [expr.call] 1
+	if (!mcNames.HasMember(pcLookup, lliName) && (pcLookup->FindField(lliName, &iOffset) || NamesStaticMember(pcCallee)))
 	{
-		psType = mpcTypeChecker->TypeOf(pcCallee);
-		if (psType && psType->IsPointer() && psType->psBase->IsFunction())
+		if (!ResolveCallOperator(pcCall, pcBound))
 		{
 			pcBound->meHow = CPPBC_Pointer;
-			return;
 		}
+		return;
 	}
 
 	uiErrors = mpcDiagnostics->GetErrors()->NumErrors();

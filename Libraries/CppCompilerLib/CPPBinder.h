@@ -322,6 +322,7 @@ protected:
 	void	Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBound);
 	void	ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBound);
 	void	CheckAccess(CCPPBoundCall* pcBound, CCPPSyntax* pcNode);
+	bool	NamesStaticMember(CCPPSyntax* pcCallee);
 	void	ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBound);
 	CCPPFunction*	FindConversion(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, ECPPCalledObject eObject);
 	void	ResolvePseudoDestructor(CCPPSyntaxMemberExpression* pcMember, SCPP65Type* psType, CCPPBoundCall* pcBound);

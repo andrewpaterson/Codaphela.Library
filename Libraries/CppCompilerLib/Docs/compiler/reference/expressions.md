@@ -584,7 +584,12 @@ How a call is made on each processor, where its arguments and result go, and wha
 
 ### How a function is named
 
-<!-- tests CallForms CallNotAFunctionRefused CallOperatorFunctionByName -->
+<!-- tests CallForms CallNotAFunctionRefused CallOperatorFunctionByName
+CallStaticFunctionPointerMember CallStaticFunctionPointerDerived CallStaticFunctionReferenceMember
+CallStaticFunctionPointerInstance CallStaticFunctionPointerArray CallObjectStaticMember
+CallObjectMember CallObjectMemberForms CallObjectMemberReference CallObjectMemberSurrogate
+CallObjectMemberTemplate CallObjectMemberAnonymousUnion CallScalarMemberRefused
+CallScalarStaticMemberRefused CallObjectMemberNoOperatorRefused -->
 
 A call is a postfix expression followed by the arguments in parentheses ([expr.call] p1).  The
 expression before them is a function's name, an lvalue of function type, or a pointer to a
@@ -595,6 +600,23 @@ returns a pointer, `(s.*pm)()` and `(ps->*pm)()`, `S::Stat(1)` and `s.Stat(2)` o
 and `s(1)` of an object are all calls.  A function's name becomes a pointer as often as wanted:
 `(&f)(1, 1)`, `(***f)(1, 1)` and `(true ? f : f)(2, 1)` call `f` (`#!case CallForms`).  Calling what
 is none of these, `i(2)` of an `int`, is refused (`#!case CallNotAFunctionRefused`).
+
+What is called may be a data member, `a.m(1)`, `p->m(1)`, `A::m(1)` or `m(1)` in the class
+([`CCPPBinder::ResolveMember`]):
+
+- A static pointer to a function (`#!case CallStaticFunctionPointerMember`), a base's
+  `#!case CallStaticFunctionPointerDerived`, a template instance's
+  `#!case CallStaticFunctionPointerInstance`, an element of an array of them
+  `#!case CallStaticFunctionPointerArray`, or a static reference to one
+  `#!case CallStaticFunctionReferenceMember`.
+- An object, whose `operator()` is called (`#!case CallObjectMember`), a static one
+  `#!case CallObjectStaticMember`, an unnamed union's `#!case CallObjectMemberAnonymousUnion` or one
+  of a template parameter's type `#!case CallObjectMemberTemplate`.  The overload is chosen as for any
+  object, `const` where the object it is in is `#!case CallObjectMemberForms`.  A reference's
+  `operator()` may be virtual `#!case CallObjectMemberReference`, and an object that converts to a
+  pointer to a function is called through that `#!case CallObjectMemberSurrogate`.
+- A member that is neither is refused (`#!case CallScalarMemberRefused`,
+  `#!case CallScalarStaticMemberRefused`, `#!case CallObjectMemberNoOperatorRefused`).
 
 An operator function is called by its name as any function is: `operator+(a, b)`,
 `operator==(a, a)`, `a.operator-()`, `a.operator[](2)`, the global `operator new(8)` and
