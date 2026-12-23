@@ -70,7 +70,7 @@ the file the entity names is read into at once (the private Read, so that file's
 - `bAnyFolder`: whether their files may be outside pszDirectory.
 - Returns: true; false as soon as one entity's file can't be read or parsed, with the entities after it not made.
 
-### [`CXMLFile::Read(const char*, CMarkupDoc*, CChars*, SReading*, bool)`]
+### [`CXMLFile::Read(const char*, CMarkupDoc*, CChars*, CXMLFile::SReading*, bool)`]
 
 Reads one file into one document: reads the text, turns its line ends into line feeds, parses it with a [`CXMLParser`]
 logging to the global logger, and makes its entities (Entities, which reads their files through this function again).
