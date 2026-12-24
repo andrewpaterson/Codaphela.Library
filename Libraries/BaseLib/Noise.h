@@ -29,6 +29,9 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 //Each takes the width of what is looking (a texel, in the noise's units) where it matters, and gives its average over that
 //width rather than its value at the point, so something sampled coarsely is the blur of the same thing sampled finely, not
 //its flicker.
+//
+//Each may be made to repeat: paiPeriod is how many whole units it repeats after along x, y and z, 0 along an axis for never.  What it
+//gives has the same look and the same averages, but isn't the noise it was without.
 
 
 //A lattice point and a seed to 32 well mixed bits.
@@ -42,7 +45,7 @@ float32	NoiseHashUnit(uint32 uiHash);
 float32	NoiseKept(float32 fWidth);
 
 //Perlin's improved noise (2002): -1 to 1, 0 at every lattice point, smooth.  psGradient, if given, is its slope along each axis.
-float32	GradientNoise(SFloat32Vec3* psPosition, uint32 uiSeed, SFloat32Vec3* psGradient = NULL);
+float32	GradientNoise(SFloat32Vec3* psPosition, uint32 uiSeed, SFloat32Vec3* psGradient = NULL, const int32* paiPeriod = NULL);
 
 
 enum EFractalNoise
@@ -54,7 +57,7 @@ enum EFractalNoise
 
 //uiOctaves of gradient noise, each twice as fine and half as strong as the one before, over the sum of their strengths.  An
 //octave too fine for fWidth is its average (NoiseKept), so finer octaves cost nothing.  psGradient, if given, is its slope.
-float32	FractalNoise(EFractalNoise eKind, SFloat32Vec3* psPosition, uint32 uiSeed, size uiOctaves, float32 fWidth, SFloat32Vec3* psGradient = NULL);
+float32	FractalNoise(EFractalNoise eKind, SFloat32Vec3* psPosition, uint32 uiSeed, size uiOctaves, float32 fWidth, SFloat32Vec3* psGradient = NULL, const int32* paiPeriod = NULL);
 
 
 //Worley's cellular noise at a point: how far the two nearest points are.
@@ -66,7 +69,7 @@ struct SCellularNoise
 };
 
 //Each of the three is its average over all space as fWidth nears a unit (NoiseKept).
-void	CellularNoise(SCellularNoise* psNoise, SFloat32Vec3* psPosition, uint32 uiSeed, float32 fWidth);
+void	CellularNoise(SCellularNoise* psNoise, SFloat32Vec3* psPosition, uint32 uiSeed, float32 fWidth, const int32* paiPeriod = NULL);
 
 
 #endif // __NOISE_H__

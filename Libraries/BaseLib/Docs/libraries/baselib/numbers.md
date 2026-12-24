@@ -530,6 +530,11 @@ own seed and is moved off the whole points, so the octaves' zeros don't line up.
 **Cellular noise** puts one point in each unit cube, placed by the cube's hash.  It searches the 27 cubes around the
 point asked for, and further only when the nearest point found could still be beaten.
 
+**Repeating.**  GradientNoise, FractalNoise and CellularNoise take a period last: how many whole units the noise repeats
+after along each axis, 0 for an axis it never repeats along.  It's for an image that is to be laid side by side with no
+seam.  The lattice's points are wrapped before they are hashed, so a noise with a period has the look and the averages
+of one without, and is a different noise.
+
 **Filtering.**  Noise finer than a pixel flickers when the view moves.  FractalNoise and CellularNoise take a width,
 the size of the area the value stands for, in the noise's own units.  [`NoiseKept`] says how much of a pattern of that
 size survives: all of it at a width of 0, none from two and a half units, smoothly between.  An octave that is too
@@ -747,7 +752,7 @@ TestBaseLib has a file for each part.
 | TestIntegerHelper | Finding bits, each finder against [`GetBit`] bit by bit, the Large forms, counting and setting bits, byte order, BCD adds and subtracts. |
 | TestFloatHelper, TestNumbers | Truncating and rounding floats and doubles, and the compares with a tolerance. |
 | TestFixedPoint | The three divisions, the conversions, rounding, the integer square root and [`SFixed`]. |
-| TestNoise | The hash, the filter, gradient noise's values and slope, fractal noise with and without a width, cellular noise and its cell edges. |
+| TestNoise | The hash, the filter, gradient noise's values and slope, fractal noise with and without a width, cellular noise and its cell edges, and a noise that repeats. |
 | TestFloat64SparseMatrix | Multiplying, both conjugate gradient solvers, the skyline factor, the ordering and the direct solve. |
 
 HCP65's TestBaseLib65 runs TestBaseLib's tests compiled for the 65C64 and the W65C816.

@@ -469,6 +469,86 @@ void TestNoiseCellularEdges(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How far a fractal or cellular noise is, at most, from itself fPeriod
+// on along an axis, at points on both sides of the origin.
+//
+//////////////////////////////////////////////////////////////////////////
+static float32 TestNoiseRepeatError(const int32* paiPeriod, int iAxis, float32 fPeriod, float32 fWidth)
+{
+	SFloat32Vec3	sPoint;
+	SFloat32Vec3	sOn;
+	SCellularNoise	sHere;
+	SCellularNoise	sThere;
+	float32			fError;
+	int				i;
+
+	fError = 0.0f;
+	for (i = 0; i < 12; i++)
+	{
+		sPoint.Init(((float32)i * 0.625f) - 3.25f, 1.375f - ((float32)i * 0.4375f), ((float32)i * 0.3125f) - 1.75f);
+		sOn = sPoint;
+		sOn.x += (iAxis == 0) ? fPeriod : 0.0f;
+		sOn.y += (iAxis == 1) ? fPeriod : 0.0f;
+		sOn.z += (iAxis == 2) ? fPeriod : 0.0f;
+		fError = maxf(fError, fabsf(FractalNoise(FN_Sum, &sPoint, 3, 3, fWidth, NULL, paiPeriod) - FractalNoise(FN_Sum, &sOn, 3, 3, fWidth, NULL, paiPeriod)));
+		fError = maxf(fError, fabsf(GradientNoise(&sPoint, 3, NULL, paiPeriod) - GradientNoise(&sOn, 3, NULL, paiPeriod)));
+		CellularNoise(&sHere, &sPoint, 3, fWidth, paiPeriod);
+		CellularNoise(&sThere, &sOn, 3, fWidth, paiPeriod);
+		fError = maxf(fError, maxf(fabsf(sHere.fNearest - sThere.fNearest), maxf(fabsf(sHere.fSecond - sThere.fSecond), fabsf(sHere.fCell - sThere.fCell))));
+	}
+	return fError;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A noise repeats after its period along each axis that has one, down to
+// a period of one cube, and along none that hasn't.  With no period along
+// any axis, and where every lattice point it reads is in the first of
+// its periods, it's the noise it was without.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNoisePeriod(void)
+{
+	static const int32	aiEach[3] = { 4, 3, 5 };
+	static const int32	aiOne[3] = { 1, 0, 0 };
+	static const int32	aiNone[3] = { 0, 0, 0 };
+	static const int32	aiFar[3] = { 1000, 1000, 1000 };
+	SFloat32Vec3		sPoint;
+	SFloat32Vec3		sSlope;
+	SFloat32Vec3		sRepeated;
+	SCellularNoise		sNoise;
+	SCellularNoise		sSame;
+	int					i;
+
+	AssertTrue(TestNoiseRepeatError(aiEach, 0, 4.0f, 0.0f) < 1e-4f);
+	AssertTrue(TestNoiseRepeatError(aiEach, 1, 3.0f, 0.0f) < 1e-4f);
+	AssertTrue(TestNoiseRepeatError(aiEach, 2, 5.0f, 0.25f) < 1e-4f);
+	AssertTrue(TestNoiseRepeatError(aiEach, 0, 2.0f, 0.0f) > 0.1f);
+	AssertTrue(TestNoiseRepeatError(aiOne, 0, 1.0f, 0.0f) < 1e-4f);
+	AssertTrue(TestNoiseRepeatError(aiOne, 1, 1.0f, 0.0f) > 0.1f);
+	AssertTrue(TestNoiseRepeatError(NULL, 0, 4.0f, 0.0f) > 0.1f);
+
+	for (i = 0; i < 8; i++)
+	{
+		TestNoisePoint(&sPoint, i);
+		AssertFloat(FractalNoise(FN_Ridged, &sPoint, 7, 4, 0.1f), FractalNoise(FN_Ridged, &sPoint, 7, 4, 0.1f, NULL, aiNone), 7);
+		CellularNoise(&sNoise, &sPoint, 7, 0.1f);
+		CellularNoise(&sSame, &sPoint, 7, 0.1f, aiNone);
+		AssertFloat(sNoise.fCell, sSame.fCell, 7);
+
+		sPoint.Init(20.25f + ((float32)i * 1.3125f), 31.5f + ((float32)i * 0.875f), 40.75f - ((float32)i * 1.0625f));
+		AssertFloat(GradientNoise(&sPoint, 7, &sSlope), GradientNoise(&sPoint, 7, &sRepeated, aiFar), 7);
+		AssertFloat(sSlope.x, sRepeated.x, 7);
+		CellularNoise(&sNoise, &sPoint, 7, 0.0f);
+		CellularNoise(&sSame, &sPoint, 7, 0.0f, aiFar);
+		AssertFloat(sNoise.fSecond, sSame.fSecond, 7);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNoise(void)
@@ -483,6 +563,7 @@ void TestNoise(void)
 	TestNoiseFractalFiltered();
 	TestNoiseCellular();
 	TestNoiseCellularEdges();
+	TestNoisePeriod();
 
 	TestStatistics();
 }

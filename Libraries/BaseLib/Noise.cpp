@@ -71,6 +71,35 @@ uint32 NoiseHash(int32 x, int32 y, int32 z, uint32 uiSeed)
 }
 
 
+//A coordinate as it is in the first of its periods: itself with none.
+static int32 NoiseWrap(int32 i, int32 iPeriod)
+{
+	if (iPeriod <= 0)
+	{
+		return i;
+	}
+	i %= iPeriod;
+	return (i < 0) ? (i + iPeriod) : i;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The hash of a lattice point that repeats after paiPeriod, if it's
+// given.  Everything a noise knows of the lattice it has from here, so
+// the noise repeats when this does.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint32 NoiseHashRepeated(int32 x, int32 y, int32 z, uint32 uiSeed, const int32* paiPeriod)
+{
+	if (paiPeriod == NULL)
+	{
+		return NoiseHash(x, y, z, uiSeed);
+	}
+	return NoiseHash(NoiseWrap(x, paiPeriod[0]), NoiseWrap(y, paiPeriod[1]), NoiseWrap(z, paiPeriod[2]), uiSeed);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -181,7 +210,7 @@ static float32 NoiseGradientDot(const int8* paiGradient, float32 fX, float32 fY,
 // when it's asked for.
 //
 //////////////////////////////////////////////////////////////////////////
-float32 GradientNoise(SFloat32Vec3* psPosition, uint32 uiSeed, SFloat32Vec3* psGradient)
+float32 GradientNoise(SFloat32Vec3* psPosition, uint32 uiSeed, SFloat32Vec3* psGradient, const int32* paiPeriod)
 {
 	SFloat32Vec3	sFloor;
 	SFloat32Vec3	sIn;
@@ -215,7 +244,7 @@ float32 GradientNoise(SFloat32Vec3* psPosition, uint32 uiSeed, SFloat32Vec3* psG
 	afZ[1] = sIn.z - 1.0f;
 	for (i = 0; i < 8; i++)
 	{
-		apaiGradients[i] = gaaiNoiseGradients[NoiseHash(x + (i & 1), y + ((i >> 1) & 1), z + (i >> 2), uiSeed) & 15];
+		apaiGradients[i] = gaaiNoiseGradients[NoiseHashRepeated(x + (i & 1), y + ((i >> 1) & 1), z + (i >> 2), uiSeed, paiPeriod) & 15];
 		afValues[i] = NoiseGradientDot(apaiGradients[i], afX[i & 1], afY[(i >> 1) & 1], afZ[i >> 2]);
 	}
 
@@ -293,10 +322,11 @@ static float32 FractalNoiseMean(EFractalNoise eKind)
 // octaves' lattices don't coincide), with its own seed, 1 / 2^i as strong.
 // Averaged over the width it is its mean and what is kept of its
 // difference from it: an octave of which nothing is kept isn't worked out,
-// and nor are those after it, which are finer still.
+// and nor are those after it, which are finer still.  One twice as fine
+// as the last repeats after twice as many of its own units.
 //
 //////////////////////////////////////////////////////////////////////////
-float32 FractalNoise(EFractalNoise eKind, SFloat32Vec3* psPosition, uint32 uiSeed, size uiOctaves, float32 fWidth, SFloat32Vec3* psGradient)
+float32 FractalNoise(EFractalNoise eKind, SFloat32Vec3* psPosition, uint32 uiSeed, size uiOctaves, float32 fWidth, SFloat32Vec3* psGradient, const int32* paiPeriod)
 {
 	SFloat32Vec3	sPosition;
 	SFloat32Vec3	sOctaveGradient;
@@ -308,8 +338,15 @@ float32 FractalNoise(EFractalNoise eKind, SFloat32Vec3* psPosition, uint32 uiSee
 	float32			fKept;
 	float32			fSlope;
 	float32			fSum;
+	int32			aiPeriod[3];
 	size			i;
 
+	if (paiPeriod != NULL)
+	{
+		aiPeriod[0] = paiPeriod[0];
+		aiPeriod[1] = paiPeriod[1];
+		aiPeriod[2] = paiPeriod[2];
+	}
 	fMean = FractalNoiseMean(eKind);
 	fFrequency = 1.0f;
 	fStrength = 1.0f;
@@ -322,7 +359,7 @@ float32 FractalNoise(EFractalNoise eKind, SFloat32Vec3* psPosition, uint32 uiSee
 		if (fKept > 0.0f)
 		{
 			sPosition.Init((psPosition->x * fFrequency) + (NOISE_OCTAVE_OFFSET_X * (float32)i), (psPosition->y * fFrequency) + (NOISE_OCTAVE_OFFSET_Y * (float32)i), (psPosition->z * fFrequency) + (NOISE_OCTAVE_OFFSET_Z * (float32)i));
-			fSum += fStrength * (fMean + (fKept * (FractalNoiseShape(eKind, GradientNoise(&sPosition, uiSeed + (uint32)i, psGradient ? &sOctaveGradient : NULL), &fSlope) - fMean)));
+			fSum += fStrength * (fMean + (fKept * (FractalNoiseShape(eKind, GradientNoise(&sPosition, uiSeed + (uint32)i, psGradient ? &sOctaveGradient : NULL, (paiPeriod == NULL) ? NULL : aiPeriod), &fSlope) - fMean)));
 			if (psGradient)
 			{
 				sGradient += sOctaveGradient * (fStrength * fKept * fSlope * fFrequency);
@@ -335,6 +372,12 @@ float32 FractalNoise(EFractalNoise eKind, SFloat32Vec3* psPosition, uint32 uiSee
 		fStrengths += fStrength;
 		fFrequency *= 2.0f;
 		fStrength *= 0.5f;
+		if (paiPeriod != NULL)
+		{
+			aiPeriod[0] *= 2;
+			aiPeriod[1] *= 2;
+			aiPeriod[2] *= 2;
+		}
 	}
 
 	if (fStrengths == 0.0f)
@@ -365,7 +408,7 @@ struct SCellularPoint
 // its hash's three ten bit numbers, as fractions of the cube.
 //
 //////////////////////////////////////////////////////////////////////////
-static void CellularNoiseSearch(SCellularPoint* pasNearest, SFloat32Vec3* psPosition, int32* paiCube, int32 iReach, uint32 uiSeed)
+static void CellularNoiseSearch(SCellularPoint* pasNearest, SFloat32Vec3* psPosition, int32* paiCube, int32 iReach, uint32 uiSeed, const int32* paiPeriod)
 {
 	SCellularPoint	sPoint;
 	uint32			uiHash;
@@ -386,7 +429,7 @@ static void CellularNoiseSearch(SCellularPoint* pasNearest, SFloat32Vec3* psPosi
 		{
 			for (x = paiCube[0] - iReach; x <= paiCube[0] + iReach; x++)
 			{
-				uiHash = NoiseHash(x, y, z, uiSeed);
+				uiHash = NoiseHashRepeated(x, y, z, uiSeed, paiPeriod);
 				sPoint.sOffset.Init((float32)x + ((float32)(uiHash & 0x3FF) / 1024.0f) - psPosition->x, (float32)y + ((float32)((uiHash >> 10) & 0x3FF) / 1024.0f) - psPosition->y, (float32)z + ((float32)((uiHash >> 20) & 0x3FF) / 1024.0f) - psPosition->z);
 				sPoint.fSquared = Float32Vec3Dot(&sPoint.sOffset, &sPoint.sOffset);
 				sPoint.aiCube[0] = x;
@@ -413,9 +456,9 @@ static void CellularNoiseSearch(SCellularPoint* pasNearest, SFloat32Vec3* psPosi
 // that placed it.
 //
 //////////////////////////////////////////////////////////////////////////
-static float32 CellularNoiseCell(SCellularPoint* psPoint, uint32 uiSeed)
+static float32 CellularNoiseCell(SCellularPoint* psPoint, uint32 uiSeed, const int32* paiPeriod)
 {
-	return NoiseHashUnit(NoiseHash(psPoint->aiCube[0], psPoint->aiCube[1], psPoint->aiCube[2], ~uiSeed));
+	return NoiseHashUnit(NoiseHashRepeated(psPoint->aiCube[0], psPoint->aiCube[1], psPoint->aiCube[2], ~uiSeed, paiPeriod));
 }
 
 
@@ -433,7 +476,7 @@ static float32 CellularNoiseCell(SCellularPoint* psPoint, uint32 uiSeed)
 // texel is wide, not stepped.
 //
 //////////////////////////////////////////////////////////////////////////
-void CellularNoise(SCellularNoise* psNoise, SFloat32Vec3* psPosition, uint32 uiSeed, float32 fWidth)
+void CellularNoise(SCellularNoise* psNoise, SFloat32Vec3* psPosition, uint32 uiSeed, float32 fWidth, const int32* paiPeriod)
 {
 	SCellularPoint	asNearest[2];
 	SFloat32Vec3	sFloor;
@@ -456,21 +499,21 @@ void CellularNoise(SCellularNoise* psNoise, SFloat32Vec3* psPosition, uint32 uiS
 	do
 	{
 		iReach++;
-		CellularNoiseSearch(asNearest, psPosition, aiCube, iReach, uiSeed);
+		CellularNoiseSearch(asNearest, psPosition, aiCube, iReach, uiSeed, paiPeriod);
 		fReach = (float32)iReach + fEdge;
 	}
 	while (asNearest[1].fSquared > (fReach * fReach));
 
 	psNoise->fNearest = sqrtf(asNearest[0].fSquared);
 	psNoise->fSecond = sqrtf(asNearest[1].fSquared);
-	psNoise->fCell = CellularNoiseCell(&asNearest[0], uiSeed);
+	psNoise->fCell = CellularNoiseCell(&asNearest[0], uiSeed, paiPeriod);
 	if (fWidth > 0.0f)
 	{
 		sBetween = asNearest[1].sOffset - asNearest[0].sOffset;
 		fShare = 0.5f - ((asNearest[1].fSquared - asNearest[0].fSquared) / (2.0f * sBetween.Magnitude() * fWidth));
 		if (fShare > 0.0f)
 		{
-			psNoise->fCell += (CellularNoiseCell(&asNearest[1], uiSeed) - psNoise->fCell) * fShare;
+			psNoise->fCell += (CellularNoiseCell(&asNearest[1], uiSeed, paiPeriod) - psNoise->fCell) * fShare;
 		}
 	}
 
