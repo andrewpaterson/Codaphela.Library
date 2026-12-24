@@ -1,5 +1,6 @@
-Status: in progress 2026-12-24 — stages 1 (security), 2 (crashes and hangs), 3 (FAT), 4 (the Codabase and files), 5 (wrong answers) and 6 (numbers) finished
-Next: stage 7, the rest: B15, E15 and H1 to H8 (being built since 2026-12-24)
+Status: in progress 2026-12-24 — all seven stages finished: 1 (security), 2 (crashes and hangs), 3 (FAT), 4 (the Codabase and files), 5 (wrong answers), 6 (numbers) and 7 (the rest)
+Next: the website is built once with everything in it, when the user says
+Waiting on the user: Q1, whether the cross product of two whole number vectors of two is returned in a wider type too
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -66,6 +67,14 @@ Decided (2026-12-23, and 2026-12-24 where it says so)
 - H8: a whole number vector's dot product and length are returned in a wider type, so they don't wrap: an int32 for
   Int16Vec2Dot and a float32 for the lengths.  What calls them is checked first (2026-12-24).
 - Code that nothing calls: its faults are fixed, with tests.  None of it is deleted.
+
+Questions for the user
+----------------------
+
+- Q1 (2026-12-24): is the cross product of two whole number vectors of two (Int16Vec2Cross, Int32Vec2Cross and the
+  others) to be returned in a wider type, as H8's dot products are?  It is one number, x1 times y2 less y1 times x2, so
+  it wraps as they did.  Nothing calls it.  Recommended: yes, the dot product's type.  Until it is answered it is left
+  as it was, and geometry.md says that it wraps.
 
 Already fixed by another session
 --------------------------------
