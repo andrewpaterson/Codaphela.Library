@@ -466,7 +466,6 @@ value's block when the tree drops its record.
 | [`CIndexPrimitiveBlock`]`<M>`, [`CIndexPrimitiveTemplate`]`<M, D>` | An `M` by value: its bytes | Bytes, a `D` |
 | [`CIndexStringBlock`], [`CIndexStringTemplate`]`<D>` | Text, without its zero | Bytes, a `D` |
 | [`CIndexStringPrimitive`]`<D>`, [`CIndexStringInt`] | Text | A `D` by value, an int |
-| [`CIndexTemplateTemplate`]`<M, D>` | Unfinished: see Not done | |
 
 What differs from the sorted maps:
 
@@ -739,7 +738,6 @@ Reading a file:
 
 What isn't finished:
 
-- [`CIndexTemplateTemplate`] is a start only.
 - [`CMapIndexAccess::CreateIterator`] returns NULL: there is no iterator over a map through that class.
 - [`CArrayTemplateEmbedded`]'s Write and Read are empty and return false.
 

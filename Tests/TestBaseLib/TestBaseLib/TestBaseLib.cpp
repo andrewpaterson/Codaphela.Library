@@ -37,7 +37,6 @@ void TestArrayGrowFails(void);
 void TestIndexBlock(void);
 void TestIndexAccess(void);
 void TestIndexPtr(void);
-void TestIndexTemplateTemplate(void);
 void TestMapAccess(void);
 void TestListBlock(void);
 void TestListTemplate(void);
@@ -416,7 +415,6 @@ void TestBaseLibCalls(void)
 	TEST_PART(TestIndexTreeDataOrderer());
 	TEST_PART(TestIndexTreeMemoryConfig());
 	TEST_PART(TestIndexPtr());
-	TEST_PART(TestIndexTemplateTemplate());
 	TEST_PART(TestCalculator());
 
 	NumberInit();	//In every part: the calls from here on use the numbers.

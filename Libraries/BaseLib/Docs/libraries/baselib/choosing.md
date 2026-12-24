@@ -145,7 +145,6 @@ row, and its place above, when it is written.
 | [`CIndexStringPrimitive`] | Prefixes only | the trie typed; else a hash map |
 | [`CIndexStringTemplate`] | Prefixes only | the trie typed; else a hash map |
 | [`CIndexTemplate`] | Prefixes only | the trie typed; else a hash map |
-| [`CIndexTemplateTemplate`] | Unused | it can't be used: its members are private and don't compile.  For a struct key, [`CIndexPrimitiveTemplate`] or [`CHashMapTemplate`] |
 | [`CIndexTree`] | Part | the trie's base |
 | [`CIndexTreeChildNode`] | Part | a part of the trie (a node, an iterator, a configuration) |
 | [`CIndexTreeConfig`] | Part | a part of the trie (a node, an iterator, a configuration) |

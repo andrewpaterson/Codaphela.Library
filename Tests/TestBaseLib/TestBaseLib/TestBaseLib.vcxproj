@@ -124,7 +124,6 @@
     <ClCompile Include="TestIndexBlock.cpp" />
     <ClCompile Include="TestIndexPtr.cpp" />
     <ClCompile Include="TestIndexString.cpp" />
-    <ClCompile Include="TestIndexTemplate.cpp" />
     <ClCompile Include="TestIndexTreeConfig.cpp" />
     <ClCompile Include="TestIndexTreeDataOrderer.cpp" />
     <ClCompile Include="TestIndexTreeMemory.cpp" />

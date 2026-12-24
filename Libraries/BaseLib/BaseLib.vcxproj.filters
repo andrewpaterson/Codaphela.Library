@@ -1248,9 +1248,6 @@
     <ClInclude Include="TimSort.h">
       <Filter>Source\Sort</Filter>
     </ClInclude>
-    <ClInclude Include="IndexTemplateTemplate.h">
-      <Filter>Source\Data\Map\Index</Filter>
-    </ClInclude>
     <ClInclude Include="IndexStringTemplate.h">
       <Filter>Source\Data\Map\Index\String</Filter>
     </ClInclude>
@@ -4371,9 +4368,6 @@
       <Filter>Source\Data\Map\Index\String</Filter>
     </None>
     <None Include="IndexTemplate.md">
-      <Filter>Source\Data\Map\Index</Filter>
-    </None>
-    <None Include="IndexTemplateTemplate.md">
       <Filter>Source\Data\Map\Index</Filter>
     </None>
     <None Include="IndexTreeConfig.md">

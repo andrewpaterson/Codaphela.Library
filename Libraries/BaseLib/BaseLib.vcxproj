@@ -175,7 +175,6 @@
     <ClInclude Include="IndexStringInt.h" />
     <ClInclude Include="IndexStringPrimitive.h" />
     <ClInclude Include="IndexStringTemplate.h" />
-    <ClInclude Include="IndexTemplateTemplate.h" />
     <ClInclude Include="LogToMemory.h" />
     <ClInclude Include="Malloc.h" />
     <ClInclude Include="Memory32.h" />
@@ -1210,7 +1209,6 @@
     <None Include="IndexStringPrimitive.md" />
     <None Include="IndexStringTemplate.md" />
     <None Include="IndexTemplate.md" />
-    <None Include="IndexTemplateTemplate.md" />
     <None Include="IndexTree.md" />
     <None Include="IndexTreeChildNode.md" />
     <None Include="IndexTreeConfig.md" />

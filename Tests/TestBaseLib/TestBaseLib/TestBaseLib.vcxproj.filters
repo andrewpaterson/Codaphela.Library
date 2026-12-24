@@ -708,9 +708,6 @@
     <ClCompile Include="TestIndexString.cpp">
       <Filter>Source\Data\Map\Index\String</Filter>
     </ClCompile>
-    <ClCompile Include="TestIndexTemplate.cpp">
-      <Filter>Source\Data\Map\Index</Filter>
-    </ClCompile>
     <ClCompile Include="TestLogString.cpp">
       <Filter>Source\Error</Filter>
     </ClCompile>
