@@ -213,6 +213,10 @@ A record ([`CSerialisedObject`] maps onto its start) is:
 | Length, [`OBJECT_FROM_HEAP`] | The froms part |
 | Froms | Each embedded object's froms, then the number of holders and each holder's identifier ([`CBaseObject::SaveHeapFroms`]) |
 
+A collection is one record, about 16 bytes for each unnamed member.  Adding or removing one member writes the whole
+record again: 1.6 MB, in both copies of the store, for an array of 100,000.  Changing a member's own fields doesn't.  A
+world that is saved often is better held in several smaller collections, one for each region of it say, than in one.
+
 The store's schema ([`CObjectSchema`]) is a record of its own, laid out as an object's, at [`SCHEMA_O_INDEX`] and
 named `@Schema`: it holds every class the store has stored, each with its number and its description.  [`CObjects`]
 reads it as it is made, before any class is registered, so a class has the store's number in memory too; a class new

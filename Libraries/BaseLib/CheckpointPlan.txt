@@ -1,6 +1,6 @@
 Status: in progress 2026-12-24 — step 1 measured; step 2a's first tests show that D1, D3 and E1 are real faults; nothing of the checkpoints built
 Next: the questions (Questions for the user, below), then step 2 and step 2a's fixes
-Waiting on the user: the questions, the next of which is 6, a big collection's record; whether steps 4, 5 and 6 are worth building
+Waiting on the user: the questions, the next of which is 7, the sequence's commits; whether steps 4, 5 and 6 are worth building
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -28,6 +28,7 @@ Decided by the user, 2026-12-24
 - Saving an object saves the new objects it points at too, and those they point at (E1, step 2a).
 - The writable layer is the world: it is saved in checkpoints, kept at shutdown and carried on from next time.  A saved
   game is still a copy of its own, of what can be reached, made when it is asked for (CodabaseLayers.txt, Save games).
+- A collection stays one record, written whole when its members change.  A big world is divided into smaller ones.
 - The store uses emptied slots again and removes a file with nothing live in it (step 3a).
 
 Why write-through doesn't do it (read from the code, not tested)
@@ -71,15 +72,19 @@ Step 2, one commit for a layered world.  CLayeredConnection keeps the objects re
     object or its tombstone.  It looks for the tombstone only in a layer that doesn't hold the object.
   - A layer with no tombstones isn't searched for them.  The lowest layer never has any, as Remove writes one only when
     a layer below holds the object.  A layer in the middle has them only if it was once the writable one over others.
-    A layer says so with a record of its own, written in the same commit as its first tombstone, at the lowest index
-    there is: it would be the tombstone of the highest index, which no object has.  The connection asks for that record
-    once as a layer is added, and keeps the answer.  A stack of worlds made alone then costs no extra lookup below the
-    writable layer, nor in it until something is removed.
+    A layer says so with a record of its own, a marker, written in the same commit as its first tombstone.  The
+    connection asks for it once as a layer is added, and keeps the answer.  A stack of worlds made alone then costs no
+    extra lookup below the writable layer, nor in it until something is removed.
+  - The marker's index is ~(MAX_O_INDEX - 2), and MAX_O_INDEX - 2 is reserved with it (FIRST_RESERVED_O_INDEX moves
+    down one), so that it is no record's tombstone.  It can't be the lowest index: that is ~MAX_O_INDEX, the schema's
+    tombstone (SCHEMA_O_INDEX).  A layer with removals and no schema of its own would seem to have removed the schema
+    of the layers below, and the store would be refused.  ~(MAX_O_INDEX - 1) is the merges' in the same way.
   - HeldBelowWritable stops at a tombstone too, or an object already removed below would be given another.
   - NextIndex must skip the indices below 0 in every layer, or an iteration returns the tombstones.  Contains, Get, Set,
     Put and Remove through the layered connection refuse an index below 0.
   - Test: a world with removals stacked read-only under a new one, and that under a third: the removed objects stay
-    removed, one added again in a higher layer is found, and no iteration returns a tombstone.
+    removed, one added again in a higher layer is found, and no iteration returns a tombstone.  The writable layer
+    has removals only, and the schema is still read from the layer below.
   - Test: TestLayeredConnection and TestLayeredObjects; and a crash at each step of the commit (as
     TestDurableFileController does it) leaves the writes and the removals of one checkpoint together, or neither.
 
@@ -261,7 +266,7 @@ One at a time, in this order.  Each has what is recommended first.
 5. Answered 2026-12-24: emptied slots are used again and dead files removed (step 3a).  Records that nothing reaches
    are left to the store's garbage collection, as designed on the Codabase page.
 5a. Answered 2026-12-24: the writable layer is kept, and a saved game is a copy made when it is asked for.
-6. A big collection is written whole at each checkpoint that changes it: accept that, or split its record?
+6. Answered 2026-12-24: a collection stays one record.  The Codabase page says so.
 7. The sequence's durable commit every 256 indices, 5 to 9 ms on the game's thread: a bigger block?
 8. CObjects::CommitSoFar commits nothing while a never stored object can't find the root: does it leave such objects
    out, as Checkpoint does?  And what does the size limit measure?
