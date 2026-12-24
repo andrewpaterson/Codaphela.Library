@@ -3312,9 +3312,9 @@ CNumber* CNumber::Power(CNumber* pcExponentIn)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Root(CNumber* pcRootIn)
+CNumber* CNumber::Root(CNumber* pcRoot)
 {
-	return PrivateRoot(pcRootIn);
+	return PrivateRoot(pcRoot);
 }
 
 
