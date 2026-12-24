@@ -38,6 +38,7 @@ void CSolidRepeated::Init(Ptr<CSolidTexture> pTexture, const int32* paiWraps)
 }
 
 
+//noinspection RepeatedExpression: the fields described, as each class describes its own.
 void CSolidRepeated::Class(void)
 {
 	Transient();

@@ -309,6 +309,12 @@ void CSolidTexture::TextureSampleWrapped(SFloat32Vec3* psPosition, SFloat32Vec3*
 }
 
 
+ESolidRepeats CSolidTexture::LatticeRepeats(SSolidPeriod* psPeriod, int32* paiWraps)
+{
+	return (!psPeriod->bTurned && IsWhole(psPeriod->afLengths[0], &paiWraps[0]) && IsWhole(psPeriod->afLengths[1], &paiWraps[1]) && IsWhole(psPeriod->afLengths[2], &paiWraps[2])) ? SRS_Wrapped : SRS_Never;
+}
+
+
 ESolidRepeats CSolidTexture::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps) { return SRS_Never; }
 
 

@@ -118,6 +118,7 @@ public:
 protected:
 	virtual void	TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample) = 0;  //At a point in its own space; psSample is Init'd, so it sets only what it has.
 	virtual void	TextureSampleWrapped(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, const int32* paiWraps, SSolidSample* psSample);  //One that's ever SRS_Wrapped has its own.
+	static ESolidRepeats	LatticeRepeats(SSolidPeriod* psPeriod, int32* paiWraps);  //One read from a lattice a unit apart: wrapped if the period is whole along every axis.
 	virtual ESolidRepeats	TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps);  //Of a period in its own space.  SRS_Never, for one that doesn't say.
 };
 

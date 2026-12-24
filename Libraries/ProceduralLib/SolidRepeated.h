@@ -26,7 +26,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //A texture that reads a lattice, a noise, made the same again a period on: it's sampled with its lattice's points wrapped
 //(CSolidTexture::SampleWrapped), which it was asked for (Repeats).  It takes that one's place in a graph made for one bake, so the texture
 //itself says nothing of it, and one read by two others whose spaces aren't alike has one of these for each.  Never saved.
-//Design page: Docs/libraries/procedurallib/textures.md
+//Design page: Docs/libraries/procedurallib/tiles.md
 class CSolidRepeated : public CSolidTexture
 {
 CONSTRUCTABLE(CSolidRepeated);

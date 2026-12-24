@@ -78,8 +78,5 @@ void CSolidCells::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal
 }
 
 
-ESolidRepeats CSolidCells::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps)
-{
-	return (!psPeriod->bTurned && IsWhole(psPeriod->afLengths[0], &paiWraps[0]) && IsWhole(psPeriod->afLengths[1], &paiWraps[1]) && IsWhole(psPeriod->afLengths[2], &paiWraps[2])) ? SRS_Wrapped : SRS_Never;
-}
+ESolidRepeats CSolidCells::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps) { return LatticeRepeats(psPeriod, paiWraps); }
 
