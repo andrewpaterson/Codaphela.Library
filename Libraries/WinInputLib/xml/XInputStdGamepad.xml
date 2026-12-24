@@ -277,7 +277,7 @@
           <LessThanOrEquals>0</LessThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbLX</Value>
-        <Max>-0.5</Max>
+        <Max>-1.0</Max>
         <Min>0</Min>
       </State>
       <State>
@@ -296,7 +296,7 @@
           <GreaterThanOrEquals>0</GreaterThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbLX</Value>
-        <Max>0.5</Max>
+        <Max>1.0</Max>
         <Min>0</Min>
       </State>
       <State>
@@ -315,7 +315,7 @@
           <LessThanOrEquals>0</LessThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbLY</Value>
-        <Max>-0.5</Max>
+        <Max>-1.0</Max>
         <Min>0</Min>
       </State>
       <State>
@@ -334,7 +334,7 @@
           <GreaterThanOrEquals>0</GreaterThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbLY</Value>
-        <Max>0.5</Max>
+        <Max>1.0</Max>
         <Min>0</Min>
       </State>
       <State>
@@ -353,7 +353,7 @@
           <LessThanOrEquals>0</LessThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbRX</Value>
-        <Max>-0.5</Max>
+        <Max>-1.0</Max>
         <Min>0</Min>
       </State>
       <State>
@@ -371,7 +371,7 @@
           <GreaterThanOrEquals>0</GreaterThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbRX</Value>
-        <Max>0.5</Max>
+        <Max>1.0</Max>
         <Min>0</Min>
       </State>
       <State>
@@ -389,7 +389,7 @@
           <LessThanOrEquals>0</LessThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbRY</Value>
-        <Max>-0.5</Max>
+        <Max>-1.0</Max>
         <Min>0</Min>
       </State>
       <State>
@@ -407,7 +407,7 @@
           <GreaterThanOrEquals>0</GreaterThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbRY</Value>
-        <Max>0.5</Max>
+        <Max>1.0</Max>
         <Min>0</Min>
       </State>
       <State>
