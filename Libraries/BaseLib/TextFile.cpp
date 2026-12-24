@@ -96,6 +96,11 @@ bool CTextFile::Read(CAbstractFile* pcAbstractFile)
 	CFileBasic	cFile;
 	bool		bResult;
 
+	if (!pcAbstractFile)
+	{
+		return false;
+	}
+
 	cFile.Init(pcAbstractFile);
 	bResult = Read(&cFile);
 	cFile.Kill();
@@ -118,10 +123,15 @@ bool CTextFile::Read(CFileBasic* pcFile)
 		return false;
 	}
 
+	//The file must fit in memory and be read completely.
 	iSize = pcFile->Size();
-	mcText.SetLength((lsize)iSize);
-	bResult = true;
-	if (iSize != 0)
+	bResult = (iSize >= 0) && ((filePos)(lsize)iSize == iSize);
+	if (bResult)
+	{
+		mcText.SetLength((lsize)iSize);
+		bResult = mcText.Length() == (lsize)iSize;
+	}
+	if (bResult && (iSize != 0))
 	{
 		bResult = pcFile->ReadData(mcText.Text(), (lsize)iSize);
 	}

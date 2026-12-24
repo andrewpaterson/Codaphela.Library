@@ -20,7 +20,6 @@ Its traps:
 
 - Write of an empty text returns false, though it has made the empty file: writing no bytes to a [`CDiskFile`]
   fails.
-- Read(pcAbstractFile) doesn't check for NULL.
 
 ### [`CTextFile::mszFilename`]
 
@@ -51,12 +50,13 @@ Frees the name only.  Kill calls it after freeing the text; nothing else does.
 Reads a whole file as the text, replacing the text the object had.  Read(szFilename) remembers the name and reads
 the disk file of that name.  Read(pcAbstractFile) opens the file it is given, which must be closed, sets the text's
 length to the file's size, reads the file's bytes into it, closes the file, and kills and frees it if it is marked
-for that ([`CFileBasic::Kill`]).  It doesn't check that the text could be made that long.
+for that ([`CFileBasic::Kill`]).
 
 An empty file reads as an empty text and returns true.
 
-- Returns: false if szFilename is NULL, the file couldn't be opened, or not every byte could be read; the text is
-  then empty, but for a file that couldn't be opened, which leaves the text as it was.
+- Returns: false if szFilename or pcAbstractFile is NULL, the file couldn't be opened, the text couldn't be made as
+  long as the file, or not every byte could be read.  The text is then empty, but for a NULL or a file that couldn't
+  be opened, which leave the text as it was.
 
 ### [`CTextFile::Read(CFileBasic*)`]
 

@@ -77,6 +77,17 @@ public:
 };
 
 
+//A file in memory that says it has more bytes than there can be.
+class CTestTextFileHuge : public CMemoryFile
+{
+public:
+	filePos	Size(void) override
+	{
+		return -1;
+	}
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A file that opens but can't be read fails the read, and leaves no text;
@@ -86,6 +97,7 @@ public:
 void TestTextFileReadFails(void)
 {
 	CTestTextFileUnreadable	cFile;
+	CTestTextFileHuge		cHuge;
 	CTextFile				cText;
 	char					szData[] = "Never read";
 
@@ -95,6 +107,17 @@ void TestTextFileReadFails(void)
 	AssertInt(0, (int)cText.Length());
 	cText.Kill();
 	cFile.Kill();
+
+	//No file, and one that says it is bigger than any text.
+	cText.Init();
+	AssertFalse(cText.Read((CAbstractFile*)NULL));
+	cText.Kill();
+	cHuge.Init(szData, 10);
+	cText.Init();
+	AssertFalse(cText.Read(&cHuge));
+	AssertInt(0, (int)cText.Length());
+	cText.Kill();
+	cHuge.Kill();
 
 	cFile.Init(szData, 0);
 	cText.Init();
