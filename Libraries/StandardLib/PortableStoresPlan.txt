@@ -1,7 +1,6 @@
-Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); no step built
-Next: step 1, the list of what is really saved, in every repository
-Waiting on the user: the review's questions (Questions, below); steps 3 to 5 wait on question 1
-
+Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); step 1 built (What is really saved)
+Next: step 2, the kept 64 bit store and file and the tests that expect them refused
+Waiting on the user: the review's questions (Questions, below); steps 4 and 5 wait on question 1
 Object stores that open on every build
 ======================================
 
@@ -120,7 +119,8 @@ V5. What the plan leaves out.
       with it (WindowLib, HCP65-IDE, LogiCim).  Step 5 covers them: fixed width types pass, a size or an enum is
       declared as what it is.
     - LogiCim and HCP65-IDE declare U_Data, U_Size and U_LSize fields.  An unchecked struct being a logged error
-      would break their saves, so step 1's list covers every repository, and the proof adds their tests.
+      would break their saves if they saved, so step 1's list covers every repository.  [Step 1: every class of
+      theirs with such a field is transient, as MicroprocessorLib's chips are; nothing of theirs is saved.]
     - The 65C64.  Its int is 4 bytes and its layout MSVC's 32 bit one, so it is the 32 bit case; TestStandardLib65
       runs on it, so it is in the proof.
     - The BASELIB_SIZE16 host build (int 4, size 2) is a fourth combination, quick to run on the PC: in the proof,
@@ -136,12 +136,67 @@ V7. Smaller.
     - Already so, and left: a 32 bit build writes a size between 2 GB and 4 GB with WriteSize, which a 64 bit build
       reads sign extended.
 
+What is really saved (step 1, 2026-12-24)
+-----------------------------------------
+
+Read from every Class() and Save in CommonLibraries, HCP65, HCP65-IDE, HCP65-Sculpt, LogiCim and SFT65 (tests,
+WorldLib and DirectXLib left out).  A class is counted transient if its Class(), or a base's, calls Transient().
+
+It is smaller than the plan expected for fields, and larger for what classes save themselves.
+
+- 701 classes have a Class().  518 are transient: all of WindowLib, the IDE, LogiCim, MicroprocessorLib's chips and
+  the emulators.  183 can be saved, and 95 of those have a field that depends on the build or a Save.  They are in
+  StandardLib (8), SupportLib (74), ProceduralLib (9) and SculptLib (3).
+- Their fields that depend on the build: U_SInt 45, U_Size 28, U_LSize 5, U_Enum 32, U_Data 12.  Not saved, but
+  described with a size: U_Pointer 23 and U_Unknown 82 (described with size 0).  None uses U_SIntArray,
+  U_SizeArray, U_SUInt, U_Float96, U_Number, U_Date or U_Char16, here or in a transient class.
+- No Class() of a class that can be saved declares a field under #if: no field is one only some builds have.
+
+The U_Data fields (12, of 9 types; step 5):
+- Fixed width already, to be checked only: CInt32Rect (CImageModifierDrawBox, CImageRecolour), SInt32Vec2
+  (CTileLayer), SUInt32Vec2 (CImage), CSubImage (CImageCel: a CInt32Rect and three SInt32Vec2), SImageColour
+  (CImageCelTransparent, CImageCelMaskTransparent: bytes), SSolidSample (CSolidFlat: three float32), STurntable
+  (CSculptScene: eight float32).
+- Holding a size, saved member by member: SSizeVec2 (CTileLayer's msMapSize and msCelSize).
+- SModSample[31] (CModSong) holds a size and has unnamed padding, but CModSong::Save returns false: never saved.
+
+The Save functions (59, and four that a Save calls on an element):
+- 13 return false, so their classes are never saved: CModSong, CXMSong, CSoundCel, CSoundCelGroup, CSoundModifier,
+  CSoundModifierStack, CImageCelGroup, CImageModifier, CImageModifierStack, CText and its three CTextUTF16 classes,
+  CTextNewLine, and the two hollows.  CSFTEmulatorApp's too (an app).
+- 19 write nothing of their own (return true, or their base's Save).
+- The same on every build already (WriteSize, WriteInt32, WriteFloat, WriteBool, strings, WriteDependent):
+  CArrayCommonObject, CMapObject, CIndexObject (its key as bytes), CGeometryMap, CSpriteMap, CTextRun,
+  CTileLayerCel, COrdererHolder (CArrayChars), CSculptModifiers.
+- Whole collections of fixed width elements, the same on every build once their structs are checked:
+  CMeshPositions and CMeshNormals (SFloat32Vec3), CConvexHull (SFloat32Plane, SFloat32Vec3), CMeshSkin
+  (SFloat4x4), CMeshSmoothing and CMeshColours (uint32), CMeshEdgeVisibility and CVirtualPage (bytes),
+  CMeshSelections and CTileLayerBoolean (CArrayBit: its count by WriteSize, then bytes), CSolidRamp
+  (SSolidRampKey: four float32), CChannels' mabData (bytes).
+- Whole collections whose elements depend on the build (V1, question 1):
+  - of int: CMeshMaterials' mcFaces and CMeshPolygons' maiFacesToPolygons (CArrayLargeInt), CMeshPolygon's
+    maiFaces, CMeshModifierStack's maiEnabled, CMeshUnwrap's maiChartRects and CVirtualTexture's maiPlaces
+    (CArrayInt).
+  - of structs of int: CMeshConnectivity's mcFaces (CMeshFace, seven ints), CMeshNormals' mcFaces
+    (SMeshNormalFace, four), CMeshColours' mcFaces (SMeshFaceColour, three), CMeshUVLayer's mcFaces (SMeshUVFace,
+    three), CMeshSkinVert's mcWeights (SSkinWeight: a float32 and an int).
+  - of a struct of sizes: CChannels' masChannelOffsets (CChannel: a size, an EPrimitiveType, a bool, padding, then
+    four sizes; 48 bytes at 64 bit).  Every image saves one, so every image file differs between a 32 and a 64 bit
+    build today.  It holds sizes, so by step 5's rule it is saved member by member whatever question 1's answer.
+- WriteSInt: CMeshUVCoords (its count of layers, and each layer's width and height) and SMaterialProperties (two
+  enums).  WriteInt has no caller in any library, and CFileReader has no ReadInt.
+
+So step 4's WriteInt and WriteSInt are five calls, and its weight is the 11 collections of ints and structs of ints
+that the mesh classes write whole, with CChannels' one.
+
 Questions
 ---------
 
-1. (V1) An int in a collection or a struct that is written whole.  (a) The type becomes int32 in memory on every
-   build: CMeshFace's members, and the arrays of int that are saved become arrays of int32.  The bytes are then the
-   same with no conversion, and the code is one path; it costs the W65C816 4 byte indices, in memory and in speed,
-   in the mesh classes.  (b) They stay int and each such Save converts its elements as it writes and reads them:
-   nothing changes in memory, and each of about 30 writes gets a conversion of its own, structs member by member.
-   Recommended: (a) for structs, as step 5 already says of U_Data structs, and (b) only for the plain arrays of int.
+1. (V1) An int in a collection or a struct that is written whole: the mesh classes' 11 collections (What is really
+   saved).  (a) The type becomes int32 in memory on every build: CMeshFace's and the other four structs' members,
+   and the six saved arrays of int become arrays of int32.  The bytes are then the same with no conversion and the
+   code is one path; it costs the W65C816 4 byte indices in its meshes, in memory and in speed.  (b) They stay int,
+   and each of the 11 writes and reads converts its elements: nothing changes in memory, a mesh of more than 32,767
+   faces is refused on the W65C816 as the rule says, and each struct gets a conversion written by hand.
+   Recommended: (b).  A mesh on the W65C816 keeps 2 byte indices, which is what its speed work chose, and the
+   conversion is one function for an array of int and one a struct.
