@@ -1730,7 +1730,7 @@ int CNumber::PrivateGetSign(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNumber::GreaterThan(CNumber* pcNumber)
+bool CNumber::PrivateIsAbove(CNumber* pcNumber, bool bOrEqual)
 {
 	int	iThisSign;
 	int	iOtherSign;
@@ -1748,11 +1748,24 @@ bool CNumber::GreaterThan(CNumber* pcNumber)
 	}
 	if (iThisSign == 0)
 	{
-		return false;
+		return bOrEqual;
 	}
+	if (iThisSign < 0)
+	{
+		//Two negative numbers are in the other order than their digits.
+		return bOrEqual ? !PrivateGreaterThan(pcNumber) : !PrivateGreaterThanOrEquals(pcNumber);
+	}
+	return bOrEqual ? PrivateGreaterThanOrEquals(pcNumber) : PrivateGreaterThan(pcNumber);
+}
 
-	//Two negative numbers are in the other order than their digits.
-	return (iThisSign < 0) ? !PrivateGreaterThanOrEquals(pcNumber) : PrivateGreaterThan(pcNumber);
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNumber::GreaterThan(CNumber* pcNumber)
+{
+	return PrivateIsAbove(pcNumber, false);
 }
 
 
@@ -1762,27 +1775,7 @@ bool CNumber::GreaterThan(CNumber* pcNumber)
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::GreaterThanOrEquals(CNumber* pcNumber)
 {
-	int	iThisSign;
-	int	iOtherSign;
-
-	if (IsError() || pcNumber->IsError())
-	{
-		return false;
-	}
-
-	iThisSign = PrivateGetSign();
-	iOtherSign = pcNumber->PrivateGetSign();
-	if (iThisSign != iOtherSign)
-	{
-		return iThisSign > iOtherSign;
-	}
-	if (iThisSign == 0)
-	{
-		return true;
-	}
-
-	//Two negative numbers are in the other order than their digits.
-	return (iThisSign < 0) ? !PrivateGreaterThan(pcNumber) : PrivateGreaterThanOrEquals(pcNumber);
+	return PrivateIsAbove(pcNumber, true);
 }
 
 

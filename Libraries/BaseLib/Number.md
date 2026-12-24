@@ -485,6 +485,11 @@ out.
 
 Returns -1 if the number is below zero, 0 if it is zero, whatever its sign flag, and 1 if it is above.
 
+### [`CNumber::PrivateIsAbove`]
+
+Whether this number is greater than pcNumber, or equal to it if bOrEqual, by their signs and then their digits.
+GreaterThan and GreaterThanOrEquals are this.
+
 ### [`CNumber::PrivateGreaterThan`]
 
 Whether this number's digits are greater than pcNumber's, taking no notice of either sign.  Zero is tested for
