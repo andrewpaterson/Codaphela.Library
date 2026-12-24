@@ -725,6 +725,100 @@ void TestCodabaseThreads(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The size of record oi after change uiChange of it: one in 40 is big
+// beside the small Codabase's cache of data, and the rest are small.
+//
+//////////////////////////////////////////////////////////////////////////
+size TestCodabaseMixedSize(OIndex oi, size uiChange)
+{
+	if ((oi % 40) == (OIndex)uiChange)
+	{
+		return (size)(20000 + oi);
+	}
+	return (size)(16 + (oi * 7 + uiChange * 13) % 90);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Big records among many small ones, more of them than the cache of data
+// holds, changed and committed over and over: each reads back whole, and
+// from the files once the Codabase is opened again.  Left out on the 65s,
+// for its time: TestMemoryCache has the cache's own tests there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCodabaseMixedSizes(void)
+{
+	CCodabase*		pcDatabase;
+	CFileUtil		cFileUtil;
+	uint8*			puiData;
+	lsize			uiDataSize;
+	OIndex			oi;
+	OIndex			oiLast;
+	size			uiChange;
+	size			uiSize;
+	size			uiWrong;
+	size			i;
+	const char*		szDirectory = "Output" _FS_ "CodabaseMixed";
+
+	cFileUtil.RemoveDir(szDirectory);
+	pcDatabase = CCodabaseFactory::CreateSmall(szDirectory, IWT_No, DS_No);
+	AssertNotNull(pcDatabase);
+	AssertTrue(pcDatabase->Open());
+
+	puiData = (uint8*)malloc(32 KB);
+	oiLast = 2000;
+	uiWrong = 0;
+	for (uiChange = 0; uiChange < 4; uiChange++)
+	{
+		for (oi = FIRST_O_INDEX; oi <= oiLast; oi++)
+		{
+			uiSize = TestCodabaseMixedSize(oi, uiChange);
+			memset(puiData, (int)((oi + uiChange) & 0xff), uiSize);
+			if (!pcDatabase->Put(oi, puiData, uiSize))
+			{
+				uiWrong++;
+			}
+			if ((oi % 500) == 0)
+			{
+				AssertTrue(pcDatabase->CommitSoFar());
+			}
+		}
+	}
+	AssertTrue(pcDatabase->Close());
+	SafeKill(pcDatabase);
+
+	pcDatabase = CCodabaseFactory::CreateSmall(szDirectory, IWT_No, DS_No);
+	AssertNotNull(pcDatabase);
+	uiChange = 3;
+	for (oi = FIRST_O_INDEX; oi <= oiLast; oi++)
+	{
+		uiSize = TestCodabaseMixedSize(oi, uiChange);
+		uiDataSize = 0;
+		if (!pcDatabase->Get(oi, &uiDataSize, puiData, 32 KB) || (uiDataSize != uiSize))
+		{
+			uiWrong++;
+			continue;
+		}
+		for (i = 0; i < uiSize; i++)
+		{
+			if (puiData[i] != (uint8)((oi + uiChange) & 0xff))
+			{
+				uiWrong++;
+				break;
+			}
+		}
+	}
+	AssertSize(0, uiWrong);
+	AssertLong(oiLast, pcDatabase->NumIndices());
+	SafeKill(pcDatabase);
+	free(puiData);
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCodabase(void)
@@ -744,6 +838,9 @@ void TestCodabase(void)
 	TestCodabaseIterate(IWT_Yes);
 	TestCodabaseCrashRecovery(false);
 	TestCodabaseCrashRecovery(true);
+#ifndef __LIBC65__
+	TestCodabaseMixedSizes();
+#endif // __LIBC65__
 	TestCodabaseInUse();
 	TestCodabaseThreads();
 

@@ -975,18 +975,29 @@ bool CCircularMemoryList::IsLast(SMemoryCacheDescriptor* psCacheBasedDescriptor)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The elements in the way of uiNewSize bytes at psCachedBasedNew, oldest
+// first, from the head on: a new element goes after the tail or at the
+// cache's start, so they are in a row.  At the start of a cache whose tail
+// is below its head, the elements from the head to the cache's end are
+// older than those the new one lies over, and lie past the space it didn't
+// fit in: they are in the way too, or the row would stop at the first of
+// them and the new one be written over elements still in the list.
 //
 //////////////////////////////////////////////////////////////////////////
 size CCircularMemoryList::FindOverlapping(SMemoryCacheDescriptor* psCachedBasedNew, lsize uiNewSize, CArrayVoidPtr* pasOverlappingCacheDescriptors)
 {
 	SMemoryCacheDescriptor*	psCacheBasedNext;
+	SMemoryCacheDescriptor*	psTail;
 	lsize					iCount;
+	bool					bAtStart;
 
 	iCount = 0;
 	psCacheBasedNext = GetFirstDescriptor();
+	psTail = GetLastDescriptor();
+	bAtStart = psCachedBasedNew <= psTail;
 	for (;;)
 	{
-		if (Overlaps(psCachedBasedNew, uiNewSize, psCacheBasedNext))
+		if ((bAtStart && (psCacheBasedNext > psTail)) || Overlaps(psCachedBasedNew, uiNewSize, psCacheBasedNext))
 		{
 			pasOverlappingCacheDescriptors->Add(psCacheBasedNext);
 			psCacheBasedNext = GetNextDescriptor(psCacheBasedNext);

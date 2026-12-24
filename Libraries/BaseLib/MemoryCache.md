@@ -147,7 +147,7 @@ Prints every element ([`CCircularMemoryList::Dump`]).
 
 ### [`CMemoryCache::PreAllocate`]
 
-Chooses where a new element goes and lists what it would lie over, changing nothing in the cache.  The place is
+Chooses where a new element goes and lists what is in its way, changing nothing in the cache.  The place is
 straight after the newest element if the element and its descriptor fit between there and the block's end, and the
 block's start otherwise or when the cache is empty.  It fills pcPreAllocationResult with the place, the size with
 the descriptor, and the elements in the way ([`CCircularMemoryList::FindOverlapping`]).

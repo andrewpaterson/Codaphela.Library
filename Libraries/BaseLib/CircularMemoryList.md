@@ -327,9 +327,14 @@ Whether psCacheBasedDescriptor is the tail.
 
 ### [`CCircularMemoryList::FindOverlapping`]
 
-Adds to pasOverlappingCacheDescriptors each element that uiNewSize bytes at psCachedBasedNew would lie over.  It
-walks from the head and stops at the first element that doesn't overlap, or when it comes back to the head: a new
-element goes after the tail or at the block's start, so what it lies over is the oldest elements in a row.
+Adds to pasOverlappingCacheDescriptors each element in the way of uiNewSize bytes at psCachedBasedNew.  It walks from
+the head and stops at the first element that isn't in the way, or when it comes back to the head: a new element goes
+after the tail or at the block's start, so what is in its way is the oldest elements in a row.
+
+An element is in the way if the new bytes would lie over it.  When the new element goes at the block's start and the
+tail is below the head, the elements from the head to the block's end are in the way too.  They are older than the ones
+at the start that the new element lies over, so they leave first.
+
 [`CMemoryCache::PreAllocate`] calls it to find what to evict.
 
 - Returns: how many elements it added.

@@ -538,6 +538,13 @@ which are 64 bit.
 - I39 Done 2026-12-24.  The calculator.  With x as multiply, as in GerberLib's aperture macros, 0x2 was read as
   hexadecimal 2 and not as 0 times 2, and 0x$1 made the macro an error [test].  A calculator with an operator that
   starts with an x reads no hexadecimal.  Test: TestCalculatorLetterOperator, TestGerberInterpreterMacros.
+- I40 Done 2026-12-24.  Codabase.  A record too big for the space left at the end of the cache of data, added when the
+  newest record was already below the oldest, was written over records still in the cache [test].  Their changes were
+  lost, a commit was refused and the Codabase became read only, or it crashed.  Records of ordinary sizes do it: one in
+  40 of 20,000 bytes among small ones, or a 1.6 MB one in the 16 MB cache.  CCircularMemoryList::FindOverlapping
+  stopped at the oldest record, which the new one didn't reach.  It now takes those from the oldest to the cache's end
+  first.  It was found by the checkpoints' measurements (CheckpointPlan.txt step 1).  Test: TestMemoryCacheEvictWrapped,
+  TestMemoryCacheRandomSizes, TestCodabaseMixedSizes.
 
 Left out
 --------

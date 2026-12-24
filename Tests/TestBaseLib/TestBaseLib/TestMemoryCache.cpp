@@ -3,6 +3,7 @@
 #include "BaseLib/CircularMemoryList.h"
 #include "BaseLib/MemoryCacheEvictedData.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/StdRandom.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertStatistics.h"
 
@@ -839,6 +840,249 @@ void TestMemoryCacheEvictionRefused(void)
 }
 
 
+#define TEST_MEMORY_CACHE_MODEL_ELEMENTS	300
+
+
+//Every element allocated, in order, and whether the cache still holds it.
+class CMemoryCacheModel : public CMemoryCacheEvictionCallback
+{
+public:
+	void*	mapvData[TEST_MEMORY_CACHE_MODEL_ELEMENTS];
+	size	mauiSize[TEST_MEMORY_CACHE_MODEL_ELEMENTS];
+	bool	mabHeld[TEST_MEMORY_CACHE_MODEL_ELEMENTS];
+	size	muiNumElements;
+	size	muiWrong;	//Evicted when it wasn't held, before an older one, or with its bytes changed.
+
+	void	Init(void);
+	void	Add(void* pvData, size uiSize);
+	bool	IsWhole(size uiIndex);
+	size	Oldest(void);
+	size	NumHeld(void);
+	bool	CacheDataEvicted(void* pvData, SMemoryCacheDescriptor* psDescriptor) override;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMemoryCacheModel::Init(void)
+{
+	muiNumElements = 0;
+	muiWrong = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The element's bytes are all its number.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMemoryCacheModel::Add(void* pvData, size uiSize)
+{
+	memset(pvData, (int)(muiNumElements & 0xff), uiSize);
+	mapvData[muiNumElements] = pvData;
+	mauiSize[muiNumElements] = uiSize;
+	mabHeld[muiNumElements] = true;
+	muiNumElements++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemoryCacheModel::IsWhole(size uiIndex)
+{
+	size	i;
+
+	for (i = 0; i < mauiSize[uiIndex]; i++)
+	{
+		if (((uint8*)mapvData[uiIndex])[i] != (uint8)(uiIndex & 0xff))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The oldest element held; muiNumElements if none is.
+//
+//////////////////////////////////////////////////////////////////////////
+size CMemoryCacheModel::Oldest(void)
+{
+	size	i;
+
+	for (i = 0; i < muiNumElements; i++)
+	{
+		if (mabHeld[i])
+		{
+			return i;
+		}
+	}
+	return muiNumElements;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CMemoryCacheModel::NumHeld(void)
+{
+	size	i;
+	size	uiHeld;
+
+	uiHeld = 0;
+	for (i = 0; i < muiNumElements; i++)
+	{
+		if (mabHeld[i])
+		{
+			uiHeld++;
+		}
+	}
+	return uiHeld;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMemoryCacheModel::CacheDataEvicted(void* pvData, SMemoryCacheDescriptor* psDescriptor)
+{
+	size	uiOldest;
+
+	uiOldest = Oldest();
+	if ((uiOldest == muiNumElements) || (mapvData[uiOldest] != pvData) || (psDescriptor->GetSize() != mauiSize[uiOldest]) || !IsWhole(uiOldest))
+	{
+		muiWrong++;
+		return true;
+	}
+	mabHeld[uiOldest] = false;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The newest element is part of the way along, with older ones after it,
+// when one too big for the space to the cache's end is added.  It goes at
+// the start: the older ones to the end are evicted and then those it lies
+// over, and the one it doesn't reach stays.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryCacheEvictWrapped(void)
+{
+	CMemoryCache		cCache;
+	CMemoryCacheModel	cModel;
+	size				uiUnit;
+	size				uiBig;
+	size				i;
+	void*				pv;
+
+	//Eight elements fill it.  Five more take the places of the first five.
+	uiUnit = 16 + sizeof(SMemoryCacheDescriptor);
+	cModel.Init();
+	cCache.Init(uiUnit * 8, &cModel);
+	for (i = 0; i < 13; i++)
+	{
+		pv = cCache.Allocate(16);
+		AssertNotNull(pv);
+		cModel.Add(pv, 16);
+	}
+	AssertSize(5, cModel.Oldest());
+	AssertPointer(cModel.mapvData[0], cModel.mapvData[8]);
+
+	//Three elements' space is left after the newest.  This wants four.
+	uiBig = uiUnit * 4 - sizeof(SMemoryCacheDescriptor);
+	pv = cCache.Allocate(uiBig);
+	AssertPointer(cModel.mapvData[0], pv);
+	cModel.Add(pv, uiBig);
+
+	AssertSize(0, cModel.muiWrong);
+	AssertSize(12, cModel.Oldest());
+	AssertSize(2, cModel.NumHeld());
+	AssertLSize(2, cCache.NumElements());
+	AssertPointer(cModel.mapvData[12], cCache.GetFirst());
+	AssertPointer(pv, cCache.GetLast());
+	AssertTrue(cModel.IsWhole(12));
+	AssertTrue(cCache.ValidateCache());
+	cCache.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Elements of random sizes, most of them small and some near half the
+// cache, and now and then one taken out: what the cache holds is what the
+// model does, whole, and the oldest always goes first.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryCacheRandomSizes(void)
+{
+	CMemoryCache		cCache;
+	CMemoryCacheModel	cModel;
+	CRandom				cRandom;
+	size				uiSize;
+	size				uiTaken;
+	size				uiBad;
+	size				i;
+	void*				pv;
+
+	cRandom.Init(97);
+	cModel.Init();
+	cCache.Init(1 KB, &cModel);
+	uiBad = 0;
+	while (cModel.muiNumElements < TEST_MEMORY_CACHE_MODEL_ELEMENTS)
+	{
+		uiSize = (size)cRandom.Next(1, 40);
+		if (cRandom.Next(0, 9) == 0)
+		{
+			uiSize = (size)cRandom.Next(100, 500);
+		}
+		pv = cCache.Allocate(uiSize);
+		if (pv == NULL)
+		{
+			uiBad++;
+			break;
+		}
+		cModel.Add(pv, uiSize);
+
+		if (cRandom.Next(0, 5) == 0)
+		{
+			uiTaken = (size)cRandom.Next((int32)cModel.Oldest(), (int32)cModel.muiNumElements - 1);
+			if (cModel.mabHeld[uiTaken])
+			{
+				cCache.Deallocate(cModel.mapvData[uiTaken]);
+				cModel.mabHeld[uiTaken] = false;
+			}
+		}
+
+		if (!cCache.ValidateCache() || (cCache.NumElements() != cModel.NumHeld()))
+		{
+			uiBad++;
+			break;
+		}
+		for (i = cModel.Oldest(); i < cModel.muiNumElements; i++)
+		{
+			if (cModel.mabHeld[i] && !cModel.IsWhole(i))
+			{
+				uiBad++;
+			}
+		}
+	}
+	AssertSize(0, uiBad);
+	AssertSize(0, cModel.muiWrong);
+	AssertSize(TEST_MEMORY_CACHE_MODEL_ELEMENTS, cModel.muiNumElements);
+	cCache.Kill();
+	cRandom.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -858,6 +1102,8 @@ void TestMemoryCache(void)
 	TestMemoryCacheReallocate();
 	TestMemoryCacheClearZeroMemory();
 	TestMemoryCacheNoMemory();
+	TestMemoryCacheEvictWrapped();
+	TestMemoryCacheRandomSizes();
 #ifndef __LIBC65__
 	TestMemoryCacheTooBig();
 	TestMemoryCacheEvictionRefused();
