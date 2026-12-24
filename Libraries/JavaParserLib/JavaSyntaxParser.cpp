@@ -1328,6 +1328,7 @@ CJavaSyntaxEnum* CJavaSyntaxParser::ParseEnum(CJavaSyntax* pcParent)
 
 	PushPosition();
 
+	//noinspection DeadStore: ParseEnum is unfinished, and will read it.
 	bPublic = GetKeyword(JK_public);
 	if (!GetKeyword(JK_import))
 	{
@@ -1365,6 +1366,7 @@ CJavaSyntaxInterface* CJavaSyntaxParser::ParseInterface(CJavaSyntax* pcParent)
 	bAbstract = GetKeyword(JK_abstract);
 	if (bAbstract && !bPublic)
 	{
+		//noinspection DeadStore: ParseInterface is unfinished, and will read it.
 		bPublic = GetKeyword(JK_public);
 	}
 

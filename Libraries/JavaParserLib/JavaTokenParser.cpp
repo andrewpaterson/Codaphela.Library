@@ -360,9 +360,6 @@ bool CJavaTokenParser::IsMethodDeclaration(CJavaToken* pcStartToken, CJavaToken*
 	CJavaTokenSeparator*	pcSeparator;
 	CJavaTokenKeyword*		pcKeyword;
 	bool					bDone;
-	int						iLeftPosition;
-	int						iRightPosition;
-	int						iPosition;
 	int						iLeftCount;
 	int						iRightCount;
 	int						iModifierCount;
@@ -374,7 +371,6 @@ bool CJavaTokenParser::IsMethodDeclaration(CJavaToken* pcStartToken, CJavaToken*
 		return false;
 	}
 
-	iPosition = 0;
 	iLeftCount = 0;
 	iRightCount = 0;
 	iModifierCount = 0;
@@ -385,13 +381,10 @@ bool CJavaTokenParser::IsMethodDeclaration(CJavaToken* pcStartToken, CJavaToken*
 			pcSeparator = (CJavaTokenSeparator*)pcToken;
 			if (pcSeparator->Is(JS_RoundBracketLeft))
 			{
-				iLeftPosition = iPosition;
 				iLeftCount++;
 			}
 			else if (pcSeparator->Is(JS_RoundBracketRight))
 			{
-
-				iRightPosition = iPosition;
 				iRightCount++;
 			}
 		}
