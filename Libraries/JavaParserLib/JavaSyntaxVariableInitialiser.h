@@ -26,7 +26,7 @@ public:
 	bool								IsSingleExpression(void);
 
 	void								SetArrayValueExpression(CJavaSyntaxArrayValueExpression* pcArrayValueExpression);
-	void								SetSingleValueExpression(CJavaSyntaxValueExpression* pValueExpression);
+	void								SetSingleValueExpression(CJavaSyntaxValueExpression* pcValueExpression);
 
 	CJavaSyntaxArrayValueExpression*	GetArrayValueExpression(void);
 	CJavaSyntaxValueExpression*			GetSingleValueExpression(void);

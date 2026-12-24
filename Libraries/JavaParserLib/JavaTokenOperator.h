@@ -95,7 +95,7 @@ protected:
 	CChars					mszName;
 
 public:
-	void				Init(EJavaTokenOperatorType meType, EJavaTokenOperator eOperator, char* szName);
+	void				Init(EJavaTokenOperatorType eType, EJavaTokenOperator eOperator, char* szName);
 	void				Kill(void);
 	EJavaTokenOperatorType	GetType(void);
 	char*				GetName(void);

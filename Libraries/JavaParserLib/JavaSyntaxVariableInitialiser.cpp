@@ -81,7 +81,7 @@ bool CJavaSyntaxVariableInitialiser::IsSingleExpression(void)
 //////////////////////////////////////////////////////////////////////////
 bool CJavaSyntaxVariableInitialiser::IsVariableInitialiser(void) { return true; }
 void CJavaSyntaxVariableInitialiser::SetArrayValueExpression(CJavaSyntaxArrayValueExpression* pcArrayValueExpression) { mpcArrayValueExpression = pcArrayValueExpression; }
-void CJavaSyntaxVariableInitialiser::SetSingleValueExpression(CJavaSyntaxValueExpression* pValueExpression) { mpcSingleValueExpression = pValueExpression; }
+void CJavaSyntaxVariableInitialiser::SetSingleValueExpression(CJavaSyntaxValueExpression* pcValueExpression) { mpcSingleValueExpression = pcValueExpression; }
 CJavaSyntaxArrayValueExpression* CJavaSyntaxVariableInitialiser::GetArrayValueExpression(void) { return mpcArrayValueExpression; }
 CJavaSyntaxValueExpression* CJavaSyntaxVariableInitialiser::GetSingleValueExpression(void) { return mpcSingleValueExpression; }
 

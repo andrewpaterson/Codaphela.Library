@@ -44,8 +44,8 @@ protected:
 	bool				CalculateOutlineBounds(void);
 	bool				LoadLayer(char* szPathName);
 	bool				LoadDrill(char* szPathName);
-	bool				IsGerberFileName(CChars* szFileName);
-	bool				IsDrillFileName(CChars* szFileName);
+	bool				IsGerberFileName(CChars* pszFileName);
+	bool				IsDrillFileName(CChars* pszFileName);
 };
 
 

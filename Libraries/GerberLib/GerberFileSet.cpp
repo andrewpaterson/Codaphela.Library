@@ -188,23 +188,23 @@ bool CGerberFileSet::LoadDrill(char* szPathName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CGerberFileSet::IsGerberFileName(CChars* szFileName)
+bool CGerberFileSet::IsGerberFileName(CChars* pszFileName)
 {
 	size	iDot;
 	char*	szExtension;
 
 	//KiCad's Protel extensions (.gtl .gbl .gts .gm1 ...) or .gbr.  Not the .gbrjob job file.
-	iDot = szFileName->FindFromEnd('.');
+	iDot = pszFileName->FindFromEnd('.');
 	if (iDot == ARRAY_ELEMENT_NOT_FOUND)
 	{
 		return false;
 	}
-	szExtension = szFileName->Text(iDot + 1);
-	if (szFileName->EndsWithIgnoreCase(".gbr"))
+	szExtension = pszFileName->Text(iDot + 1);
+	if (pszFileName->EndsWithIgnoreCase(".gbr"))
 	{
 		return true;
 	}
-	return (szFileName->Length() - (iDot + 1) == 3) && ((szExtension[0] == 'g') || (szExtension[0] == 'G'));
+	return (pszFileName->Length() - (iDot + 1) == 3) && ((szExtension[0] == 'g') || (szExtension[0] == 'G'));
 }
 
 
@@ -212,9 +212,9 @@ bool CGerberFileSet::IsGerberFileName(CChars* szFileName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CGerberFileSet::IsDrillFileName(CChars* szFileName)
+bool CGerberFileSet::IsDrillFileName(CChars* pszFileName)
 {
-	return szFileName->EndsWithIgnoreCase(".drl");
+	return pszFileName->EndsWithIgnoreCase(".drl");
 }
 
 
