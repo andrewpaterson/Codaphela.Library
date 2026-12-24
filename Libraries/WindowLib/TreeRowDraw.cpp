@@ -34,7 +34,12 @@ void CTreeRowDraw::Init(void)
 }
 
 
-void CTreeRowDraw::Class(void) {}
+void CTreeRowDraw::Class(void)
+{
+	Transient();  //The UI is built by code: never saved.
+}
+
+
 void CTreeRowDraw::Free(void) {}
 
 
