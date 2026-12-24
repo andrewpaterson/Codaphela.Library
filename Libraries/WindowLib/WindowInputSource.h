@@ -96,7 +96,8 @@ public:
 	CInputChord*			AddChord(const char* szName);
 	bool					AddKeyChord(const char* szName, CInputDevice* pcModifierDevice, CInputSourceDesc* pcFirstModifier, CInputSourceDesc* pcSecondModifier, CInputDevice* pcKeyDevice, CInputSourceDesc* pcKey);
 	bool					AddKeyChord(const char* szName, CInputDevice* pcModifierDevice, CInputSourceDesc** apcModifiers, size uiNumModifiers, CInputDevice* pcKeyDevice, CInputSourceDesc* pcKey);
-	bool					AddKeySequenceChord(const char* szName, CInputDevice* pcKeyboard, CInputSourceDesc* pcFirstModifier, CInputSourceDesc* pcSecondModifier, CInputSourceDesc* pcFirstKey, CInputSourceDesc* pcSecondKey, bool bFirstModifierLetGo, bool bSecondModifierLetGo, uint32 uiEvictionMilliseconds);
+	//noinspection LongParameterList: a chord's keys, and which are let go between them: one caller, in a loop over them.
+	void					AddKeySequenceChord(const char* szName, CInputDevice* pcKeyboard, CInputSourceDesc* pcFirstModifier, CInputSourceDesc* pcSecondModifier, CInputSourceDesc* pcFirstKey, CInputSourceDesc* pcSecondKey, bool bFirstModifierLetGo, bool bSecondModifierLetGo, uint32 uiEvictionMilliseconds);
 
 	bool					IsDown(CInputDevice* pcDevice, CInputSourceDesc* pcSource);
 	float					GetValue(CInputDevice* pcDevice, CInputSourceDesc* pcSource, float fDeadZone = WINDOW_INPUT_DEAD_ZONE);

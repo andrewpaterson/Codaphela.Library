@@ -656,38 +656,6 @@ bool CIndexedFilesEvicting::WriteEvictedData2(CIndexedDataDescriptor* pcDescript
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIndexedFilesEvicting::CompareDiskToMemory(CIndexedDataDescriptor* pcDescriptor, void* pvData)
-{
-	//This function tells the disk whether it must update itself because the cached value has changed.
-	//It also timestamps the descriptor of the changed data.
-	lsize				uiDataSize;
-	void*				pvTemp;
-	CStackMemory<2 KB>	cStack;
-	bool				bResult;
-	CFileDataIndex		cDataIndex;
-
-	if (pcDescriptor->HasFile())
-	{
-		uiDataSize = pcDescriptor->GetFileDataSize();
-		pvTemp = cStack.Init(uiDataSize);
-
-		cDataIndex = pcDescriptor->GetFileDataIndex();
-		mcDataFiles.Read(&cDataIndex, pvTemp);
-		bResult = memcmp(pvTemp, pvData, uiDataSize) == 0;
-		cStack.Kill();
-		return bResult;
-	}
-	else
-	{
-		return false;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 lsize CIndexedFilesEvicting::TestGetCachedObjectSize(OIndex oi)
 {
 	SIndexedCacheDescriptor*	psDescriptor;

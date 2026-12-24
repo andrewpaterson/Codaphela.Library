@@ -34,7 +34,6 @@ bool CIndexedDataCommon::Add(OIndex oi, void* pvData, lsize uiDataSize)
 		return gcLogger.Error2(__METHOD__, " Cannot Add Index [", IndexToString(oi), "].  It already exists.", NULL);
 	}
 
-	//This init clears the file index.  This means CompareDiskToMemory() will not try and read it to test for changes.
 	return mcData.SetData(oi, NULL, pvData, uiDataSize);
 }
 

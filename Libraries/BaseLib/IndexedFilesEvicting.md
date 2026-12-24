@@ -197,11 +197,6 @@ with [`CC_YesDontInvalidate`] it only clears the descriptor's cache, the caller 
 - Returns: false if the descriptor says the cached record is 0 bytes, the write fails, or the owner fails.  If the
   write fails the record stays in the cache, dirty.
 
-### [`CIndexedFilesEvicting::CompareDiskToMemory`]
-
-Whether the record's slot holds the same bytes as pvData; false if it has no slot.  It doesn't check that the slot was
-read.  Its comment also says it timestamps the descriptor, which it doesn't.  Nothing calls it.
-
 ### [`CIndexedFilesEvicting::CacheDataEvicted`]
 
 Writes a record the cache is evicting to its file if it is dirty, its descriptor no longer pointing at the cache, then

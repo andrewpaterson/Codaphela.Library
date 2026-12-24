@@ -339,12 +339,13 @@ bool CWindowInputSource::AddKeyChord(const char* szName, CInputDevice* pcModifie
 // then h; pcSecondModifier is NULL for one.  The first key is let go
 // before the second is pressed, and so are the modifiers flagged to be
 // (in any order with the first key); the others are still held.  A chord
-// for each set of modifiers let go makes letting go of them optional.  All the keys are on the keyboard.  Once everything is let
-// go the second key must come within uiEvictionMilliseconds (0 for the
-// usual chord time).  Returns false as AddKeyChord.
+// for each set of modifiers let go makes letting go of them optional.
+// All the keys are on the keyboard.  Once everything is let go the second
+// key must come within uiEvictionMilliseconds (0 for the usual chord
+// time).  Nothing is added without a modifier or either key.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWindowInputSource::AddKeySequenceChord(const char* szName, CInputDevice* pcKeyboard, CInputSourceDesc* pcFirstModifier, CInputSourceDesc* pcSecondModifier, CInputSourceDesc* pcFirstKey, CInputSourceDesc* pcSecondKey, bool bFirstModifierLetGo, bool bSecondModifierLetGo, uint32 uiEvictionMilliseconds)
+void CWindowInputSource::AddKeySequenceChord(const char* szName, CInputDevice* pcKeyboard, CInputSourceDesc* pcFirstModifier, CInputSourceDesc* pcSecondModifier, CInputSourceDesc* pcFirstKey, CInputSourceDesc* pcSecondKey, bool bFirstModifierLetGo, bool bSecondModifierLetGo, uint32 uiEvictionMilliseconds)
 {
 	CInputChord*				pcChord;
 	COrderedInputChordCriteria*	pcOrdered;
@@ -352,7 +353,7 @@ bool CWindowInputSource::AddKeySequenceChord(const char* szName, CInputDevice* p
 
 	if (!pcFirstModifier || !pcFirstKey || !pcSecondKey)
 	{
-		return false;
+		return;
 	}
 	bSecondModifierLetGo = bSecondModifierLetGo && (pcSecondModifier != NULL);
 
@@ -388,7 +389,7 @@ bool CWindowInputSource::AddKeySequenceChord(const char* szName, CInputDevice* p
 	}
 	pcOrdered->AddActiveAction(pcChord->AddEvaluatorSpecificSource(pcKeyboard, pcSecondKey, ICT_Toggle));
 	pcChord->SetEvictionAge(uiEvictionMilliseconds);
-	return pcChord->Done();
+	pcChord->Done();
 }
 
 

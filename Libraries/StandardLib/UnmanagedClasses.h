@@ -103,10 +103,7 @@ public:
 	CClass*		GetWidechar(void) const;
 	CClass*		GetString(void) const;
 	CClass*		GetNumber(void) const;
-	CClass*		GetDate(void) const;
 	CClass*		GetBit(void) const;
-	CClass*		GetCrumb(void) const;
-	CClass*		GetNybble(void) const;
 	CClass*		GetEnum(void) const;
 
 protected:

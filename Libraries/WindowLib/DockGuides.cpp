@@ -306,10 +306,11 @@ void CDockGuides::AddCompassFor(CDockNode* pcNode, bool bInWell, bool bDocuments
 //
 // The guide at x, y in window client space; psTarget says what dropping
 // there does.  A group's title bar or tabs are its centre guide too, as
-// that's where a tab is expected to go.  Returns false over neither.
+// that's where a tab is expected to go.  Over neither its kind is
+// DTK_None.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDockGuides::Hit(int x, int y, SDockTarget* psTarget, SInt32Vec2 sDraggedSize)
+void CDockGuides::Hit(int x, int y, SDockTarget* psTarget, SInt32Vec2 sDraggedSize)
 {
 	size		i;
 	SDockGuide*	psGuide;
@@ -339,7 +340,7 @@ bool CDockGuides::Hit(int x, int y, SDockTarget* psTarget, SInt32Vec2 sDraggedSi
 	if (uiHover == MAX_SIZE)
 	{
 		mbPreview = false;
-		return false;
+		return;
 	}
 	psGuide = masGuides.Get(uiHover);
 	psTarget->eKind = psGuide->eKind;
@@ -349,7 +350,6 @@ bool CDockGuides::Hit(int x, int y, SDockTarget* psTarget, SInt32Vec2 sDraggedSi
 	PreviewFor(psGuide, sDraggedSize, &psTarget->cPreview);
 	mcPreview.Init(&psTarget->cPreview);
 	mbPreview = true;
-	return true;
 }
 
 

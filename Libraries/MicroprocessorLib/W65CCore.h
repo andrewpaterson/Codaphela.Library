@@ -23,7 +23,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/PrimitiveTypes.h"
 #include "W65Address.h"
 #include "TraceValue.h"
-#include "W65BCDResult.h"
 
 
 class CTimeline;
@@ -360,8 +359,6 @@ public:
 			void				Execute16BitSBC(void);
 			virtual void		Execute8BitBCDSBC(void);
 			void				Execute16BitBCDSBC(void);
-			CW65BCDResult		BCDAdd8Bit(uint16 uiBCDFirst, uint16 uiBCDSecond, bool bCarry);
-			CW65BCDResult		BCDSubtract8Bit(uint16 uiBCDFirst, uint16 uiBCDSecond, bool bBorrow);
 			uint16				SetBit(uint16 uiValue, bool bBitValue, uint16 uiBitNumber);
 			uint16				ClearBit(uint16 uiValue, uint16 uiBitNumber);
 			uint16				SetBit(uint16 uiValue, uint16 uiBitNumber);

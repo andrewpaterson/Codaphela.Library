@@ -32,11 +32,11 @@ class CArrayIntAndPointer : public CArrayTemplate<SIntAndPointer>
 public:
 	void	Add(void* pvData, uint uiType);
 	void	AddIfUnique(void* pvData, uint uiType);
-	bool	Get(size iElementPos, void** ppvData, uint* puiType);
-	void*	GetPtr(size iElementPos);
-	void*	SafeGetPtr(size iElementPos);
-	uint	GetType(size iElementPos);
-	void	Set(size iElementPos, void* pvData, uint uiType);
+	bool	Get(size uiIndex, void** ppvData, uint* puiType);
+	void*	GetPtr(size uiIndex);
+	void*	SafeGetPtr(size uiIndex);
+	uint	GetType(size uiIndex);
+	void	Set(size uiIndex, void* pvData, uint uiType);
 	void	Remove(void* pv);
 	void*	InsertIntoSorted(DataCompare fCompare, void* pvElement, uint uiType);
 	bool	FindInSorted(void* pvElement, DataCompare fCompare, size* piIndex);

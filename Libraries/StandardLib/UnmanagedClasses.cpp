@@ -170,9 +170,6 @@ CClass* CUnmanagedClasses::GetChar(void) const { return mpcChar8; }
 CClass* CUnmanagedClasses::GetWidechar(void) const { return mpcChar16; }
 CClass* CUnmanagedClasses::GetString(void) const { return mpcString; }
 CClass* CUnmanagedClasses::GetNumber(void) const { return mpcNumber; }
-CClass* CUnmanagedClasses::GetDate(void) const { return mpcDate; }
 CClass* CUnmanagedClasses::GetBit(void) const { return mpcBit; }
-CClass* CUnmanagedClasses::GetCrumb(void) const { return mpcCrumb; }
-CClass* CUnmanagedClasses::GetNybble(void) const { return mpcNybble; }
 CClass* CUnmanagedClasses::GetEnum(void) const { return mpcEnum; }
 

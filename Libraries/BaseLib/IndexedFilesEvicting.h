@@ -65,7 +65,6 @@ protected:
 	bool				EvictWriteData(CIndexedDataDescriptor* pcDescriptor, EClearCache eClearCache);
 	bool				WriteEvictedData2(CIndexedDataDescriptor* pcDescriptor, OIndex oi, void* pvData, EClearCache eClearCache, bool bNoEviction);
 
-	bool				CompareDiskToMemory(CIndexedDataDescriptor* pcDescriptor, void* pvData);
 
 	bool				CacheDataEvicted(void* pvData, SMemoryCacheDescriptor* psDescriptor) override;
 };

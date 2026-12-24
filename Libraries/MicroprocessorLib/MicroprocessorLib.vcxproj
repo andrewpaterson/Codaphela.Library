@@ -31,7 +31,6 @@
     <ClCompile Include="W65AddressBank.cpp" />
     <ClCompile Include="W65AddressOffset.cpp" />
     <ClCompile Include="W65AddressOffsetArray.cpp" />
-    <ClCompile Include="W65BCDResult.cpp" />
     <ClCompile Include="W65BRKVector.cpp" />
     <ClCompile Include="W65BusCycle.cpp" />
     <ClCompile Include="W65CompoundAddress.cpp" />
@@ -290,7 +289,6 @@
     <ClInclude Include="AddressingMode.h" />
     <ClInclude Include="W65AddressOffset.h" />
     <ClInclude Include="W65AddressOffsetArray.h" />
-    <ClInclude Include="W65BCDResult.h" />
     <ClInclude Include="W65BRKVector.h" />
     <ClInclude Include="W65BusCycle.h" />
     <ClInclude Include="W65BusCycleParameter.h" />

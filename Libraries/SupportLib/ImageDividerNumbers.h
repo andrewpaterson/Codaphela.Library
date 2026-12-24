@@ -39,6 +39,7 @@ public:
 	int	miHeightSpacing;
 
 public:
+	//noinspection LongParameterList: the eight numbers themselves, in the members' order, which the other two fill in for their cases.
 	void	InitGeneral(int iCelWidth, int iCelHeight, int iColumnCount, int iRowCount, int iLeftOffset, int iTopOffset, int iWidthSpacing, int iHeightSpacing);
 	void	InitFromRowsColumns(int iColumnCount, int iRowCount, int iLeftOffset = 0, int iTopOffset = 0, int iWidthSpacing = 0, int iHeightSpacing = 0);
 	void	InitFromSingle(int iLeftOffset = 0, int iTopOffset = 0, int iRightOffset = 0, int iBottomOffset = 0);

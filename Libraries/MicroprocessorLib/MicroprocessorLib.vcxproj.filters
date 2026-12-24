@@ -369,9 +369,6 @@
     <ClCompile Include="W65WidthFromRegister.cpp">
       <Filter>Source\Microprocessor\WDC</Filter>
     </ClCompile>
-    <ClCompile Include="W65BCDResult.cpp">
-      <Filter>Source\Microprocessor\WDC</Filter>
-    </ClCompile>
     <ClCompile Include="W65C816InstructionCycleFactory.cpp">
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction</Filter>
     </ClCompile>
@@ -1162,9 +1159,6 @@
     </ClInclude>
     <ClInclude Include="W65C816Func.h">
       <Filter>Source\Microprocessor\WDC\W65C816</Filter>
-    </ClInclude>
-    <ClInclude Include="W65BCDResult.h">
-      <Filter>Source\Microprocessor\WDC</Filter>
     </ClInclude>
     <ClInclude Include="W65C816InstructionCycleFactory.h">
       <Filter>Source\Microprocessor\WDC\W65C816\Instruction</Filter>

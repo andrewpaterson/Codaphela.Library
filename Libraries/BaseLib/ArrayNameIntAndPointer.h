@@ -31,13 +31,13 @@ class CArrayNameIntAndPointer : public CArrayTemplate<SNameIntAndPointer>
 {
 public:
 	void					Add(void* pvData, uint uiType, char* szName);
-	bool					Get(size iElementPos, void** ppvData, uint* puiType, char** pszName);
-	void*					GetPtr(size iElementPos);
-	uint					GetType(size iElementPos);
+	bool					Get(size uiIndex, void** ppvData, uint* puiType, char** pszName);
+	void*					GetPtr(size uiIndex);
+	uint					GetType(size uiIndex);
 	char*					GetName(size uiIndex);
 	SNameIntAndPointer*		GetWithName(const char* szName);
 	void*					GetPtr(const char* szName);
-	void					Set(size iElementPos, void* pvData, uint uiType, char* szName);
+	void					Set(size uiIndex, void* pvData, uint uiType, char* szName);
 };
 
 
