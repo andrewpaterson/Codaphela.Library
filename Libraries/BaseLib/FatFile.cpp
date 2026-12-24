@@ -196,6 +196,8 @@ EFatCode CFatFile::OpenFileByEntry(SFatDirectoryEntry* psEntry, uint8 uiAccessFl
 	msFile.uiMagic = FAT_OPEN_HANDLE_MAGIC;
 	msFile.bBusy = false;
 
+	//From the start, whatever the file open before was left at: a seek walks on from the position.
+	msFile.uiFilePosition = 0;
 	msFile.uiFilePositionCluster = GetFirstClusterFromFatEntry(&psEntry->sRaw, IsFat32Volume());
 
 	if (uiAccessFlags & FAT_FILE_ACCESS_APPEND)
@@ -217,12 +219,7 @@ EFatCode CFatFile::OpenFileByEntry(SFatDirectoryEntry* psEntry, uint8 uiAccessFl
 		}
 
 		msFile.uiFileSize = 0;
-		msFile.uiFilePosition = 0;
 		msFile.uiFilePositionCluster = 0;
-	}
-	else
-	{
-		msFile.uiFilePosition = 0;
 	}
 	return FAT_SUCCESS;
 }

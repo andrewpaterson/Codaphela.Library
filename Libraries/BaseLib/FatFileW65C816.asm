@@ -714,6 +714,8 @@ OpenByEntryCopy:
 		dey
 		dey
 		bpl OpenByEntryCopy
+		; From the start, whatever the file open before was left at: a seek walks on from the position.
+		jsr ClearPosition
 		ldy SFatDirectoryEntry_uiSize
 		ldx F_WORK
 		jsr GetMember32
@@ -746,7 +748,7 @@ OpenByEntryCopy:
 OpenByEntryNotAppend:
 		lda [D + F_FLAGS]
 		and FAT_FILE_ACCESS_OVERWRITE
-		beq OpenByEntryStart
+		beq OpenByEntryOpened
 		; FreeDirectoryEntry(&msFile.sDirectoryEntry), then no size, position or cluster.
 		pei [D + F_THIS + 2]
 		pei [D + F_THIS]
@@ -760,13 +762,7 @@ OpenByEntryNotAppend:
 		jsr ClearPosition
 		lda FAT_SUCCESS
 		rts
-OpenByEntryStart:
-		lda 0
-		ldy SFatFile_uiFilePosition
-		sta [[D + F_THIS]:24 + Y]
-		iny
-		iny
-		sta [[D + F_THIS]:24 + Y]
+OpenByEntryOpened:
 		lda FAT_SUCCESS
 		rts
 OpenByEntryFailed:

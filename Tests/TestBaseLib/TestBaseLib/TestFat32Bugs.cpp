@@ -2257,6 +2257,41 @@ void TestFatBugEmptyPathParts(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file opened to append with a CFatFile used before had its position's
+// cluster worked out from where that file was left: the bytes went over the
+// new file's middle.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugAppendAfterAnotherFile(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	CFatFile				cFile;
+	uint8					auiData[3004];
+	uint8					auiRead[3000];
+	lsize					uiBytesRead;
+
+	FatBugFill(auiData, 3004, 33);
+	FatBugSmallVolume(&cDrive, &cVolume);
+	FatBugCreate(&cVolume, "\\First.bin", auiData, 3000);
+	FatBugCreate(&cVolume, "\\Second.bin", auiData, 3000);
+
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\First.bin", FAT_FILE_ACCESS_READ));
+	AssertInt(FAT_SUCCESS, cFile.Read(auiRead, 2000, &uiBytesRead));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Second.bin", FAT_FILE_ACCESS_APPEND));
+	AssertInt((uint32)3000, cFile.Tell());
+	AssertInt(FAT_SUCCESS, cFile.Write(&auiData[3000], 4));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	FatBugCheckFile(&cVolume, "\\First.bin", auiData, 3000);
+	FatBugCheckFile(&cVolume, "\\Second.bin", auiData, 3004);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2282,6 +2317,7 @@ void TestFatFaults(void)
 	TestFatBugWideNames();
 	TestFatBugRenameRoot();
 	TestFatBugEmptyPathParts();
+	TestFatBugAppendAfterAnotherFile();
 
 	TestStatistics();
 }

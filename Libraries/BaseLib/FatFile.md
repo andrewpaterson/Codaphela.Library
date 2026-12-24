@@ -285,12 +285,11 @@ FAT16.
 ### [`CFatFile::OpenFileByEntry`]
 
 Marks the file open on psEntry: copies the entry, takes its size, sets the flags and the magic, and puts the
-position's cluster on the file's first.  Then, by the flags:
+position at 0 and its cluster on the file's first.  Then, by the flags:
 
 - With [`FAT_FILE_ACCESS_APPEND`], seeks to the end.
 - Otherwise with [`FAT_FILE_ACCESS_OVERWRITE`], frees the file's clusters and clears its size
   ([`CFatVolume::FreeDirectoryEntry`]), leaving an empty file.
-- Otherwise sets the position to 0.
 
 It adds [`FAT_FILE_ACCESS_READ`] to the flags, and [`FAT_FILE_ACCESS_WRITE`] if they have create, append or
 overwrite.
