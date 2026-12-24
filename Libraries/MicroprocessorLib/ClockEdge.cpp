@@ -120,6 +120,7 @@ void CClockEdge::SaveNumberedXML(CXMLWriter* pcWriter, const char* szName, size 
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a name with a number put after it and used, all it shares with the others.
 bool CClockEdge::LoadSavedNumberedXML(CMarkupTag* pcTag, const char* szName, size uiNumber)
 {
 	CChars	szNumbered;
