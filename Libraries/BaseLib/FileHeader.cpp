@@ -66,6 +66,12 @@ bool CFileHeader::Load(CFileReader* pcReader, const char* szExpectedWriterType, 
 		return gcLogger.Error2(__METHOD__, " Could not read file header of [", szExpectedWriterType, "] for file version [", szExpectedWriterVersion, "].", NULL);
 	}
 
+	//A damaged or foreign file may have no zero in a text.
+	mszCodaphela[FILE_HEADER_CODAPHELA_SIZE - 1] = '\0';
+	mszEngineVersion[FILE_HEADER_ENGINE_VERSION_SIZE - 1] = '\0';
+	mszWriterType[FILE_HEADER_WRITER_TYPE_SIZE - 1] = '\0';
+	mszWriterVersion[FILE_HEADER_WRITER_VERSION_SIZE - 1] = '\0';
+
 	if (!IsWriterVersion(szExpectedWriterVersion))
 	{
 		return gcLogger.Error2(__METHOD__, " File version mismatch.  Expected [", szExpectedWriterVersion, "] but read [", mszWriterVersion, "].", NULL);

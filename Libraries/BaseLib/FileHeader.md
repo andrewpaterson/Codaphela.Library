@@ -35,6 +35,9 @@ Reads the 256 bytes from pcReader into this header and checks that the file is t
 whole text of the version first and then of the type.  It logs an error that says which differed, with what was
 expected and what was read.  It checks neither the name nor the libraries' version.
 
+It ends each of the four texts at its field's last byte first: a file of something else, or a damaged one, may have
+no zero in them.
+
 - `szExpectedWriterType`: the type the file must have.
 - `szExpectedWriterVersion`: the version the file must have.
 - Returns: false if the bytes couldn't be read, or the version or the type isn't the expected one.
