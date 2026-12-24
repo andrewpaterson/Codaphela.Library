@@ -142,6 +142,7 @@ public:
 	bool	WriteShininess(float32 fPower, float32 fBase);
 	bool	WriteMaterialOpacity(int32 iOpacity);
 	bool	WriteMaterialBumpSpace(int32 iSpace);
+	bool	WriteMaterialTwoSided(void);
 	bool	WriteMaterialUVSources(const int32* paiSources, int32 iNumImages);
 	bool	WriteTexelDensity(float32 fTexelsPerUnit);
 	bool	WriteMaterialTexture(ESceneFileTexture eTexture, int32 iImage);

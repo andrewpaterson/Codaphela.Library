@@ -561,6 +561,7 @@ bool CSceneFileLoad::ReadMaterials(void)
 		mcReader.ReadShininess(&psProperties->mfShininessPower, &psProperties->mfShininessBase);
 		psProperties->meOpacity = (EMaterialOpacity)mcReader.GetMaterialOpacity(MO_Unknown);
 		psProperties->meBumpSpace = (EBumpSpace)mcReader.GetMaterialBumpSpace(BS_Tangent);
+		psProperties->mbTwoSided = mcReader.IsMaterialTwoSided();
 		if (mcReader.ReadMaterialUVSources(aiSources, MI_NumImages))
 		{
 			for (j = 0; j < MI_NumImages; j++)
@@ -1218,6 +1219,10 @@ void CSceneFileSave::WriteMaterials(void)
 		if (psProperties->meBumpSpace != BS_Tangent)
 		{
 			mcWriter.WriteMaterialBumpSpace(psProperties->meBumpSpace);
+		}
+		if (psProperties->mbTwoSided)
+		{
+			mcWriter.WriteMaterialTwoSided();
 		}
 		bSources = false;
 		for (j = 0; j < MI_NumImages; j++)

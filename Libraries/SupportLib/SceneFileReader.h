@@ -111,6 +111,7 @@ public:
 	bool	ReadShininess(float32* pfPower, float32* pfBase);
 	int32	GetMaterialOpacity(int32 iUnknown);
 	int32	GetMaterialBumpSpace(int32 iTangent);
+	bool	IsMaterialTwoSided(void);
 	bool	ReadMaterialUVSources(int32* paiSources, int32 iNumImages);  //False if it has none.
 	float32	GetTexelDensity(void);  //SCENE_TEXEL_DENSITY if the file doesn't say.
 	int32	GetMaterialTexture(ESceneFileTexture eTexture);

@@ -438,6 +438,7 @@ bool	CSceneFileReader::ReadParticleIntensities(float32* pafIntensities) { return
 int32	CSceneFileReader::GetParticleMaterial(void) { return GetInt32(SCENE_CHUNK_MATERIAL, SCENE_FILE_NONE); }
 int32	CSceneFileReader::GetMaterialOpacity(int32 iUnknown) { return GetInt32(SCENE_CHUNK_OPACITY, iUnknown); }
 int32	CSceneFileReader::GetMaterialBumpSpace(int32 iTangent) { return GetInt32(SCENE_CHUNK_BUMP_SPACE, iTangent); }
+bool	CSceneFileReader::IsMaterialTwoSided(void) { return GetInt32(SCENE_CHUNK_TWO_SIDED, 0) != 0; }
 bool	CSceneFileReader::ReadMaterialUVSources(int32* paiSources, int32 iNumImages) { return ReadFixed(SCENE_CHUNK_UV_SOURCES, paiSources, sizeof(int32) * (size)iNumImages); }
 
 

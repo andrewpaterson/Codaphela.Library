@@ -70,6 +70,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //				Shininess		float32 power, base
 //				Opacity			int32 EMaterialOpacity, none for MO_Unknown
 //				BumpSpace		int32 EBumpSpace, the space its bump image's normals are in; none for BS_Tangent
+//				TwoSided		int32 1, drawn from behind as well; none for a material that isn't
 //				UVSources		int32 for each of its images (MI_NumImages), the UV layer each reads; none for all the first
 //				One chunk for each image used, of an int32 image: see gaszSceneFileTextures
 //	Connection	Name
@@ -161,6 +162,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCENE_TEXEL_DENSITY				128.0f
 #define SCENE_CHUNK_OPACITY				"Opacity"
 #define SCENE_CHUNK_BUMP_SPACE			"BumpSpace"
+#define SCENE_CHUNK_TWO_SIDED			"TwoSided"
 #define SCENE_CHUNK_UV_SOURCES			"UVSources"
 
 #define SCENE_CHUNK_CONNECTION			"Connection"

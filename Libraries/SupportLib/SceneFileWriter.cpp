@@ -866,6 +866,18 @@ bool CSceneFileWriter::WriteMaterialBumpSpace(int32 iSpace)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Only for a material that's drawn from behind as well.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneFileWriter::WriteMaterialTwoSided(void)
+{
+	ReturnOnFalse(InBlock(SFB_Material));
+	return WriteInt32Chunk(SCENE_CHUNK_TWO_SIDED, 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Only for a material one of whose images reads a layer other than the
 // first.
 //

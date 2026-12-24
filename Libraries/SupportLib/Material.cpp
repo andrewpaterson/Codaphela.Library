@@ -85,6 +85,7 @@ void CMaterial::Class(void)
 	U_Bool(msProperties.mbUnlit);
 	U_Enum(msProperties.meBumpSpace);
 	U_Enum(msProperties.meOpacity);
+	U_Bool(msProperties.mbTwoSided);
 	M_Embedded(msDiffuse);
 	M_Embedded(msDiffuseLevel);
 	M_Embedded(msSpecular);

@@ -748,6 +748,33 @@ void TestSceneBumpSpace(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A material drawn from both sides is through a file, in a TwoSided chunk,
+// and one that isn't has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneTwoSided(void)
+{
+	Ptr<CScene>			pScene;
+	CArrayMaterial*		papMaterials;
+
+	pScene = OPMalloc<CScene>();
+	AssertTrue(pScene->ReadFile(SCENE_SAMPLE));
+	papMaterials = &pScene->mapInstances.Get(0)->mapMeshes.Get(0)->mpEditor->mpMesh->mcMaterials.mapMaterials;
+	AssertFalse(papMaterials->Get(0)->msProperties.mbTwoSided);
+	AssertFalse(papMaterials->Get(1)->msProperties.mbTwoSided);
+	papMaterials->Get(1)->msProperties.mbTwoSided = true;
+	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
+
+	pScene = OPMalloc<CScene>();
+	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
+	papMaterials = &pScene->mapInstances.Get(0)->mapMeshes.Get(0)->mpEditor->mpMesh->mcMaterials.mapMaterials;
+	AssertFalse(papMaterials->Get(0)->msProperties.mbTwoSided);
+	AssertTrue(papMaterials->Get(1)->msProperties.mbTwoSided);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A bump image of normals' x, y and z, as a bake makes one, is written: its
 // bytes are read back as red, green and blue.
 //
@@ -1188,6 +1215,7 @@ void TestScene(void)
 	TestSceneParticleMaterial();
 	TestSceneTexelDensity();
 	TestSceneBumpSpace();
+	TestSceneTwoSided();
 	TestSceneNormals();
 	TestSceneInstancesComeAndGo();
 	TestSceneMeshEditors();

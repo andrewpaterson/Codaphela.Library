@@ -64,6 +64,7 @@ public:
 	EBumpSpace			meBumpSpace;
 	bool				mbUnlit;  //Drawn unlit, its colour its own whatever the lights, as particles are (a bake of normals as colours).
 	EMaterialOpacity	meOpacity;
+	bool				mbTwoSided;  //Drawn from behind as well, lit there by the opposite normal: a leaf, cloth, paper.
 
 	void	Init(void);
 	void	Kill(void);
