@@ -333,7 +333,9 @@ def commit(arguments):
     (folder / (hash + '.waiting')).write_text('%s\n' % time.time())
     options = {'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL, 'close_fds': True}
     if WINDOWS:
-        options['creationflags'] = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
+        # A console with no window, which every git and hcp65index the run starts shares.  Not DETACHED_PROCESS: Windows
+        # ignores CREATE_NO_WINDOW beside it, and with no console to share each of them opens a terminal of its own.
+        options['creationflags'] = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
     else:
         options['start_new_session'] = True
     subprocess.Popen([sys.executable, str(Path(__file__).resolve()), 'run', str(repository), hash], **options)
