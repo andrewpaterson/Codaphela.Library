@@ -820,12 +820,14 @@ bool CPackFiles::WriteNodes(void)
 
 	iPosition = mcFile.Size();
 
-	mcFile.Seek(miNextNodesPtr, EFSO_SET);
-	ReturnOnFalse(mcFile.WriteInt64(iPosition));
-
 	mcFile.Seek(iPosition, EFSO_SET);
 	ReturnOnFalse(mcFile.WriteInt32(iNumFiles));
-	return WriteUnwrittenNames();
+	ReturnOnFalse(WriteUnwrittenNames());
+	ReturnOnFalse(mcFile.Flush());
+
+	//Last: until it is there, the pack is as it was before anything was added.
+	mcFile.Seek(miNextNodesPtr, EFSO_SET);
+	return mcFile.WriteInt64(iPosition);
 }
 
 

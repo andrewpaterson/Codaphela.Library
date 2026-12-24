@@ -317,6 +317,7 @@ class CTestPackFileMemory : public CMemoryFile
 public:
 	bool	mbFailWrites;
 	bool	mbOpenAtKill;
+	int		miWritesLeft;	//How many more writes work; -1 for all of them.
 
 	void Init(void* pvInitialMem, lsize iInitialLength)
 	{
@@ -335,6 +336,7 @@ public:
 		mbBasicFileMustFree = false;
 		mbFailWrites = false;
 		mbOpenAtKill = false;
+		miWritesLeft = -1;
 	}
 
 	void Kill(void) override
@@ -345,9 +347,13 @@ public:
 
 	lsize Write(const void* pvBuffer, lsize iSize, lsize iCount) override
 	{
-		if (mbFailWrites)
+		if ((mbFailWrites) || (miWritesLeft == 0))
 		{
 			return 0;
+		}
+		if (miWritesLeft > 0)
+		{
+			miWritesLeft--;
 		}
 		return CMemoryFile::Write(pvBuffer, iSize, iCount);
 	}
@@ -709,6 +715,61 @@ void TestPackFileAddToEmpty(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Adding to a pack can stop at any write and the files it had can still be read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileAddingStops(void)
+{
+	CTestPackFileMemory	cFirst;
+	CTestPackFileMemory	cMemory;
+	CPackFiles			cPack;
+	CPackFile*			pcPackFile;
+	CFileBasic			cBasic;
+	int					i;
+	bool				bAdded;
+
+	cFirst.Init();
+	AssertTrue(cPack.Init(&cFirst, PFM_Write));
+	WritePackFileString(&cPack, "One.txt", "The first of them");
+	AssertTrue(cPack.Close());
+	cPack.Kill();
+
+	bAdded = false;
+	for (i = 0; (i < 100) && !bAdded; i++)
+	{
+		cMemory.Init(cFirst.GetBufferPointer(), cFirst.GetBufferSize());
+		cMemory.miWritesLeft = i;
+		if (cPack.Init(&cMemory, PFM_Write))
+		{
+			pcPackFile = cPack.WriteOpen("Two.txt");
+			AssertNotNull(pcPackFile);
+			cBasic.Init(pcPackFile);
+			cBasic.WriteString("Second");
+			cBasic.Close();
+			cBasic.Kill();
+			bAdded = cPack.Close();
+		}
+		cPack.Kill();
+
+		cMemory.miWritesLeft = -1;
+		AssertTrue(cPack.Init(&cMemory, PFM_Read));
+		AssertPackFileString(&cPack, "One.txt", "The first of them");
+		if (bAdded)
+		{
+			AssertPackFileString(&cPack, "Two.txt", "Second");
+		}
+		AssertTrue(cPack.Close());
+		cPack.Kill();
+		cMemory.CMemoryFile::Kill();
+	}
+	AssertTrue(bAdded);
+	AssertTrue(i > 4);
+	cFirst.CMemoryFile::Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPackFile(void)
@@ -726,6 +787,7 @@ void TestPackFile(void)
 	TestPackFileClose();
 	TestPackFileAddToExisting();
 	TestPackFileAddToEmpty();
+	TestPackFileAddingStops();
 	TestPackFileReadAgain();
 	TestPackFileUnpackOutside();
 

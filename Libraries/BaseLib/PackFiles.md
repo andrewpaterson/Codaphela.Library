@@ -365,10 +365,11 @@ Reads one file's path, adds it to the name tree, and reads its node ([`CPackFile
 ### [`CPackFiles::WriteNodes`]
 
 Writes the names not written yet as a block at the end of the file, or nothing if there are none and the pack has
-files already: it writes the end's position at miNextNodesPtr, then at the end a four-byte count of the names and the
-names (WriteUnwrittenNames).
+files already: at the end a four-byte count of the names and the names (WriteUnwrittenNames), which it flushes, then
+the block's position at miNextNodesPtr.  The position goes last so that if any of it fails the pack still opens, with
+the files it had before.
 
-- Returns: false if miNextNodesPtr is 0 (no header was written or read), or a write fails.
+- Returns: false if miNextNodesPtr is 0 (no header was written or read), or a write or the flush fails.
 
 ### [`CPackFiles::GetNumUnwrittenNames`]
 
