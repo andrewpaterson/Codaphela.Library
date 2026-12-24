@@ -196,4 +196,4 @@ neighbours.
 - [`CChunkFile::WriteClose`] with a chunk still open closes the file without its names, logs an error and returns
   false, and the file can't be read back.
 - A [`CFileSystem`] doesn't see files made or deleted after it was initialised.
-- Nothing uses a [`CFiles`] but its tests.  StandardLib's [`CObjectsSource`] has one as a member and never calls it.
+- Nothing uses a [`CFiles`] but its tests.

@@ -20,7 +20,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __OBJECTS_SOURCE_H__
 #define __OBJECTS_SOURCE_H__
-#include "BaseLib/Files.h"
 #include "ArrayUnknown.h"
 #include "MapStringUnknown.h"
 #include "Unknown.h"
@@ -33,7 +32,6 @@ class CObjectsSource : public CUnknown
 {
 CONSTRUCTABLE(CObjectsSource)
 protected:
-	CFiles				mcFiles;
 	CArrayUnknown		macSources;
 	CMapStringUnknown	mmszpcConverters;
 	CObjects*			mpcObjects;

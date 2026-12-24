@@ -14,7 +14,7 @@ as in the pack files and in the pack paths a name must start with.
 The walk ([`CFiles::StartIteration`], [`CFiles::Iterate`], [`CFiles::StopIteration`], with a [`CFileIterator`]) gives
 back every copy of every file, the pack files' first; [`CFiles::GetFilenames`] counts the copies of each path.
 
-Only TestBaseLib's TestFiles.cpp uses a CFiles.  [`CObjectsSource`] declares one, which it never initialises or uses.
+Only TestBaseLib's TestFiles.cpp uses a CFiles.
 
 ### [`CFiles::mcFileSystem`]
 
