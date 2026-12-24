@@ -22,6 +22,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __VULKAN_FRAME_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Float4x4.h"
+#include "BaseLib/HashSetTemplate.h"
 #include "BaseLib/IndexedGeneral.h"
 #include "StandardLib/Array.h"
 #include "SupportLib/Camera.h"
@@ -52,6 +53,7 @@ struct SVulkanFrameInstance
 
 
 typedef CArrayTemplate<SVulkanFrameInstance>	CArrayVulkanFrameInstance;
+typedef CHashSetTemplate<CVulkanRenderMesh*>	CHashSetVulkanRenderMesh;
 typedef CArrayTemplatePrimitive<OIndex>			CArrayVulkanOIndex;
 
 
@@ -100,6 +102,7 @@ protected:
 	Ptr<CCamera>				mpCamera;
 	CArrayVulkanFrameInstance	masInstances;
 	CArray<CVulkanRenderMesh>	mapMeshes;
+	CHashSetVulkanRenderMesh	mcHeld;				//Those of them that are the scene's, each held once however many instances it has: a Ptr for each of ten thousand took most of a frame.
 	SVulkanFrameData			msData;
 	CArrayFloat4x4				masPalette;			//The skinned mesh being posed's matrices.
 	CArrayVulkanOIndex			maoiMirrorReported;	//The instance meshes a bone mirroring has been logged for.
@@ -142,6 +145,7 @@ protected:
 	bool	BeginDraw(int32 iWidth, int32 iHeight, uint32 uiBackground);
 	bool	EndDraw(bool bDrawn);
 	void	ExtractInstances(void);
+	void	Hold(Ptr<CVulkanRenderMesh>& pRenderMesh);
 	void	ExtractParticles(int32 iWidth);
 	void	ExtractLines(int32 iWidth, int32 iHeight);
 	Ptr<CVulkanRenderMesh>	GetLineMesh(size uiSet, size uiNumRibbons);

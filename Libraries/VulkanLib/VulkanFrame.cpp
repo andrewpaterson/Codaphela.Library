@@ -63,6 +63,7 @@ void CVulkanFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	mpCamera = pCamera;
 	masInstances.Init();
 	mapMeshes.Init();
+	mcHeld.Init();
 	memset(&msData, 0, sizeof(msData));
 	masPalette.Init();
 	maoiMirrorReported.Init();
@@ -99,6 +100,7 @@ void CVulkanFrame::Class(void)
 	M_Pointer(mpCamera);
 	U_Unknown(CArrayVulkanFrameInstance, masInstances);
 	M_Embedded(mapMeshes);
+	U_Unknown(CHashSetVulkanRenderMesh, mcHeld);
 	U_Data(SVulkanFrameData, msData);
 	U_Unknown(CArrayFloat4x4, masPalette);
 	U_Unknown(CArrayVulkanOIndex, maoiMirrorReported);
@@ -134,6 +136,7 @@ void CVulkanFrame::Free(void)
 		SafeFree(mpcEncoder);
 	}
 	masTop.Kill();
+	mcHeld.Kill();
 	masParticleUVs.Kill();
 	mauiParticleColours.Kill();
 	masParticleCorners.Kill();
@@ -250,6 +253,7 @@ void CVulkanFrame::ExtractInstances(void)
 
 	masInstances.ReInit();
 	mapMeshes.RemoveAll();
+	mcHeld.ReInit();
 	pRenderer = mpRenderScene->GetRenderer();
 	pRenderer->ClearPalette();
 	pScene = mpRenderScene->GetScene();
@@ -293,9 +297,22 @@ void CVulkanFrame::ExtractInstances(void)
 				VulkanNormalRows(sInstance.sDraw.aafNormal, psWorld);
 				sInstance.bMirrored = psWorld->Determinant() < 0.0f;
 			}
-			mapMeshes.Add(pRenderMesh);
+			Hold(pRenderMesh);
 			masInstances.Add(&sInstance);
 		}
+	}
+}
+
+
+//pRenderMesh stays while the frame is drawn.
+void CVulkanFrame::Hold(Ptr<CVulkanRenderMesh>& pRenderMesh)
+{
+	CVulkanRenderMesh*	pcRenderMesh;
+
+	pcRenderMesh = &pRenderMesh;
+	if (mcHeld.Add(&pcRenderMesh))
+	{
+		mapMeshes.Add(pRenderMesh);
 	}
 }
 

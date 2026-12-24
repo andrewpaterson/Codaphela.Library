@@ -22,6 +22,7 @@ along with Codaphela RasterRenderLib.  If not, see <http://www.gnu.org/licenses/
 #define __RASTER_FRAME_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Float4x4.h"
+#include "BaseLib/HashSetTemplate.h"
 #include "BaseLib/IndexedGeneral.h"
 #include "StandardLib/Array.h"
 #include "SupportLib/Camera.h"
@@ -50,6 +51,7 @@ struct SRasterFramePosed
 
 
 typedef CArrayTemplate<SRasterInstance>		CArrayRasterInstance;
+typedef CHashSetTemplate<CRasterMesh*>		CHashSetRasterMesh;
 typedef CArrayTemplate<SRasterFramePosed>	CArrayRasterFramePosed;
 typedef CArrayTemplate<SRasterBone>			CArrayRasterBone;
 
@@ -102,6 +104,7 @@ protected:
 	Ptr<CCamera>			mpCamera;
 	CArrayRasterInstance	masInstances;
 	CArray<CRasterMesh>		mapMeshes;
+	CHashSetRasterMesh		mcHeld;  //Those of them that are the scene's, each held once however many instances it has: a Ptr for each of ten thousand took most of a frame.
 	CArrayRasterFramePosed	masPosed;
 	CArrayFloat4x4			masPalette;  //The skinned mesh being posed's matrices,
 	CArrayRasterBone		masBones;  //and them as the rasteriser has them.
@@ -142,6 +145,7 @@ public:
 
 protected:
 	void				ExtractInstances(int32 iScale);
+	void				Hold(Ptr<CRasterMesh>& pRasterMesh);
 	void				ExtractParticles(int32 iWidth, int32 iScale);
 	void				ExtractLines(int32 iWidth, int32 iHeight, int32 iScale);
 	void				MakeLineMesh(CRasterMesh* pcRasterMesh, int32 iScale);

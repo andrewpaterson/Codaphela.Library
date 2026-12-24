@@ -167,6 +167,7 @@ void CRasterFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	mpCamera = pCamera;
 	masInstances.Init();
 	mapMeshes.Init();
+	mcHeld.Init();
 	masPosed.Init();
 	masPalette.Init();
 	masBones.Init();
@@ -202,6 +203,7 @@ void CRasterFrame::Class(void)
 	M_Pointer(mpCamera);
 	U_Unknown(CArrayRasterInstance, masInstances);
 	M_Embedded(mapMeshes);
+	U_Unknown(CHashSetRasterMesh, mcHeld);
 	U_Unknown(CArrayRasterFramePosed, masPosed);
 	U_Unknown(CArrayFloat4x4, masPalette);
 	U_Unknown(CArrayRasterBone, masBones);
@@ -241,6 +243,7 @@ void CRasterFrame::Free(void)
 	mauiLineColours.Kill();
 	masLineCorners.Kill();
 	masTop.Kill();
+	mcHeld.Kill();
 	masPosed.Kill();
 	masBones.Kill();
 	masPalette.Kill();
@@ -647,6 +650,7 @@ void CRasterFrame::ExtractInstances(int32 iScale)
 
 	masInstances.ReInit();
 	mapMeshes.RemoveAll();
+	mcHeld.ReInit();
 	pScene = mpRenderScene->GetScene();
 	for (i = 0; i < pScene->mapInstances.NumElements(); i++)
 	{
@@ -676,18 +680,31 @@ void CRasterFrame::ExtractInstances(int32 iScale)
 			{
 				if (ExtractPosed(&pInstance, &pInstanceMesh, &pRasterMesh, iScale))
 				{
-					mapMeshes.Add(pRasterMesh);
+					Hold(pRasterMesh);
 				}
 			}
 			else if (!pInstanceMesh->mpEditor->mpMesh->mcSkin.InUse())
 			{
 				pConnection = pInstanceMesh->mapConnections.Get(0);
-				mapMeshes.Add(pRasterMesh);
+				Hold(pRasterMesh);
 				RasterPlace(masInstances.Add(), &pRasterMesh, &pConnection->msWorldMatrix, iScale);
 			}
 		}
 	}
 	ReleaseUnusedPosed();
+}
+
+
+//pRasterMesh stays while the frame is drawn.
+void CRasterFrame::Hold(Ptr<CRasterMesh>& pRasterMesh)
+{
+	CRasterMesh*	pcRasterMesh;
+
+	pcRasterMesh = &pRasterMesh;
+	if (mcHeld.Add(&pcRasterMesh))
+	{
+		mapMeshes.Add(pRasterMesh);
+	}
 }
 
 
