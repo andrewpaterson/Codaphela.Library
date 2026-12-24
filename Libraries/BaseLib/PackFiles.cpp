@@ -749,7 +749,7 @@ bool CPackFiles::ReadNodes(void)
 				ReturnOnFalse(ReadNode());
 			}
 
-			miNextNodesPtr = miPosition;
+			miNextNodesPtr = mcFile.GetFilePos();
 			bResult = mcFile.ReadInt64(&miNodes);
 			if (!bResult || (miNodes == 0))
 			{

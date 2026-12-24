@@ -678,6 +678,37 @@ void TestPackFileUnpackOutside(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pack of no files can be added to.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileAddToEmpty(void)
+{
+	CFileUtil	cFileUtil;
+	CPackFiles	cPack;
+	char		szPack[] = "PackFile" _FS_ "Empty.PAK";
+
+	cFileUtil.RemoveDir("PackFile");
+	cFileUtil.MakeDir("PackFile");
+
+	AssertTrue(cPack.Init(DiskFile(szPack), PFM_Write));
+	AssertTrue(cPack.Close());
+	cPack.Kill();
+
+	AssertTrue(cPack.Init(DiskFile(szPack), PFM_Write));
+	WritePackFileString(&cPack, "One.txt", "The first of them");
+	AssertTrue(cPack.Close());
+	cPack.Kill();
+
+	AssertTrue(cPack.Init(DiskFile(szPack), PFM_Read));
+	AssertPackFileString(&cPack, "One.txt", "The first of them");
+	AssertTrue(cPack.Close());
+	cPack.Kill();
+	cFileUtil.RemoveDir("PackFile");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPackFile(void)
@@ -694,6 +725,7 @@ void TestPackFile(void)
 	TestPackFileInitFails();
 	TestPackFileClose();
 	TestPackFileAddToExisting();
+	TestPackFileAddToEmpty();
 	TestPackFileReadAgain();
 	TestPackFileUnpackOutside();
 
