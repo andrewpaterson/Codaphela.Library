@@ -36,6 +36,8 @@ Two traps:
 - The Windows source passes only the low 32 bits of a position to `#!text SetFilePointer` and reads only the low
   32 bits of the length (`#!text GetFileSize`), so Seek, Tell, Size and Truncate are wrong for a file past 4GB there.
   The Linux source uses all 64 bits.
+- Under the HCP65's kernal a position is 32 bits, as a FAT file's is: Seek refuses a position past 4GB and leaves
+  the file where it was, and Truncate refuses a size past 4GB.
 
 ### [`CDiskFile::mauiFile`]
 

@@ -311,6 +311,20 @@ void TestDiskFileSeekFar(void)
 	AssertTrue(cDiskFile.Open(EFM_ReadWrite_Create));
 	AssertLong(2, cDiskFile.Write("AB", 1, 2));
 
+#if defined(__LIBC65__) && defined(__HCP65_THREADS__)
+	//A program the HCP65's kernal runs (TESTBASE.EXE): its files are an SD card's, a FAT file ends at 4GB and the
+	//kernal's positions are 32 bits.  A position past 4GB is refused and the file stays where it was.
+	AssertFalse(cDiskFile.Seek(0x140000000LL, EFSO_SET));
+	AssertLong(2, cDiskFile.Tell());
+	AssertTrue(cDiskFile.Seek(0xC0000000LL, EFSO_SET));
+	AssertTrue(cDiskFile.Seek(0x3FFFFFFCLL, EFSO_CURRENT));
+	AssertLong(0xFFFFFFFCLL, cDiskFile.Tell());
+	AssertFalse(cDiskFile.Seek(4, EFSO_CURRENT));
+	AssertFalse(cDiskFile.Seek(0x100000000LL, EFSO_END));
+	AssertFalse(cDiskFile.Seek(0, (EFileSeekOrigin)99));
+	AssertLong(0xFFFFFFFCLL, cDiskFile.Tell());
+	AssertLong(2, cDiskFile.Size());
+#else
 	AssertTrue(cDiskFile.Seek(0x140000000LL, EFSO_SET));
 	AssertLong(0x140000000LL, cDiskFile.Tell());
 	AssertTrue(cDiskFile.Seek(-4, EFSO_CURRENT));
@@ -318,6 +332,7 @@ void TestDiskFileSeekFar(void)
 	AssertFalse(cDiskFile.Seek(0, (EFileSeekOrigin)99));
 	AssertLong(0x13FFFFFFCLL, cDiskFile.Tell());
 	AssertLong(2, cDiskFile.Size());
+#endif
 
 	AssertTrue(cDiskFile.Seek(-1, EFSO_END));
 	c = '\0';
