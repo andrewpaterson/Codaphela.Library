@@ -1,0 +1,109 @@
+# Wood
+
+A grown skeleton ([Growth](growth.md)) is points and radii. This is how it becomes a tree's mesh, with bark that runs
+along every branch.
+
+- [`CStems`] strings the skeleton's points into stems, and gives a trunk its flare and its roots.
+- [`CShapeStems`] is the thick stems as one solid, each branch blended into the one it grows from.
+- [`CMeshWood`] makes the mesh: that solid as an isosurface, and a tube round every thinner stem.
+- [`CSolidStems`] reads a texture along the stems, so its grain follows them.
+- [`CMeshTree`] is the [generator](generators.md) that puts them together.
+
+## Stems
+
+A stem is a line of joints from its foot to its end: a trunk, a root or a branch. A branch's first joint is on the axis
+of the stem it's from, with the branch's own radius, so it starts inside. A stem's parent is always before it.
+
+The growth says which way a stem goes on where it forks, so a stem follows that and each side branch starts another.
+
+Two things are added that a skeleton hasn't. A trunk widens towards the ground ([`SStemRoots`]'s `fFlare`), and roots go
+out from its foot and down.
+
+## Thick stems are one solid
+
+Each length between two joints is a round one, tapering, with a ball at each end. A stem is the nearest of its lengths.
+Stems are blended one after another in their order, each over a share of its own thickness at its foot, so a twig barely
+marks a trunk and a limb runs into it smoothly.
+
+The blend is a parabola between the two distances. Where they're equal it's nearer than either by a quarter of how far
+the blend reaches. Its slope is always a mix of the two slopes, so blending any number of distances gives one that
+changes no faster than a point moves. That makes it a bound, which is what the [mesher](isosurface.md) needs.
+
+The lengths are in a tree of boxes. Only those near a point are asked, since one further than the nearest by more than a
+blend reaches can't change it.
+
+## Thin stems are tubes
+
+A solid has to be meshed with cells about as small as its thinnest stem, so every twig in it would make the whole trunk
+finer. So the solid is only of stems at least a share of the trunk's thickness (the tree's Solid setting), and the rest
+are tubes.
+
+- A tube has a ring of corners at each joint. The rings turn no more than the stem does, so the tube isn't twisted.
+- It's closed: flat at its foot, which is inside what it grows from, and to a point at its end.
+- A stem that's thick enough only part of the way has a tube from where the solid ends, with a ring as wide.
+- A thinner tube has fewer sides, three at least.
+
+The solid and the tubes are separate closed parts of one mesh. They pass through each other where a tube starts.
+
+## Bark
+
+### On the solid
+
+Bark's texture has its grain up and down. [`CSolidStems`] reads a point where it would be if its stem stood upright at
+the origin: how far along the stem it is becomes its height, and the way the stem goes is turned to straight up.
+
+Where stems blend, the texture is read on each and what's read is mixed by the shares the solid was. So the grain turns
+from the trunk's to the branch's through the join. Each stem reads the texture somewhere of its own, so no two match.
+
+### On the tubes
+
+A tree has thousands of twigs. Unwrapped, each would have a texel or two. They share an image instead, a sheet
+([`CMeshSheet`], [Generators](generators.md#sheets)), which has [`MESH_WOOD_STRIPS`] strips of bark, each for tubes
+twice as thick as the last.
+
+Once round a tube is once across the strip nearest its thickness. Along the tube the UVs go up the strip and back down,
+so they never jump. Which height a tube starts at is by its number, so twigs side by side differ.
+
+The strips are baked from upright tubes of those thicknesses.
+
+## The tree
+
+[`CMeshTree`]'s settings are the growth's, then these:
+
+| Setting | Does |
+|---|---|
+| Joint length | the tree's scale: longer joints make a larger tree of the same shape |
+| Thickness | how thick a twig is, and so everything under it |
+| Roots | how many each trunk has |
+| Flare | how much wider a trunk is at its foot: 1 is twice as wide |
+| Solid | how thick a stem of the solid is at least, a share of the trunk's thickness; 0 for tubes all through |
+| Sides | how many sides the thickest tubes have |
+
+What's grown is kept until a setting changes, so placing a texture on the tree doesn't grow it again. Coarse, it's grown
+the same and is tubes all through, with half as many sides.
+
+### What it measured
+
+Release x64, the default tree (2026-12-24):
+
+| Age | Points | Faces | Seconds | Coarse faces | Coarse seconds |
+|---|---|---|---|---|---|
+| 10 | 544 | 17,564 | 0.53 | 4,454 | 0.004 |
+| 15 | 1,744 | 26,114 | 0.49 | 13,864 | 0.016 |
+| 20 | 4,559 | 51,808 | 0.45 | 35,970 | 0.042 |
+| 25 | 9,619 | 100,296 | 0.43 | 75,530 | 0.11 |
+| 30 | 18,988 | 193,814 | 0.57 | 149,780 | 0.24 |
+
+Nearly all of a whole tree's time is meshing the solid, which is 0.3 to 0.5 s whatever the age, because its cells are
+sized by its thinnest stem. Thinner stems in the solid cost much more. With those a quarter of the trunk's thickness a
+20 year old has 21 limbs in it; with an eighth it has 69, and takes 4 s.
+
+## Not done
+
+- A stem pointing straight down has a jump in its bark, as there's no one way to turn it upright.
+- Where a tube leaves the solid the bark changes from the solid's texture to the strips', which don't line up.
+- A tube passes into what it grows from with no blend, which shows on one just too thin for the solid.
+- Two stems that grow through each other are blended if both are thick, as if one grew from the other.
+
+Its tests are `TestProceduralLib/TestShapeStems.cpp` and `TestProceduralLib/TestMeshTree.cpp`; the times are printed when
+`TREE_REPORT` is set, and `TREE_FILE` names a file the trees' triangles are written to.

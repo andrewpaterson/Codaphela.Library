@@ -28,10 +28,16 @@
     <ClCompile Include="MeshShapeNormals.cpp" />
     <ClCompile Include="ShapeDisplaced.cpp" />
     <ClCompile Include="MeshGenerator.cpp" />
+    <ClCompile Include="MeshSheet.cpp" />
     <ClCompile Include="ShapeRock.cpp" />
     <ClCompile Include="Growth.cpp" />
     <ClCompile Include="GrowthShade.cpp" />
+    <ClCompile Include="ShapeStems.cpp" />
+    <ClCompile Include="SolidStems.cpp" />
+    <ClCompile Include="Stems.cpp" />
     <ClCompile Include="MeshRock.cpp" />
+    <ClCompile Include="MeshWood.cpp" />
+    <ClCompile Include="MeshTree.cpp" />
     <ClCompile Include="SolidColour.cpp" />
     <ClCompile Include="SolidFlat.cpp" />
     <ClCompile Include="SolidGradient.cpp" />
@@ -62,10 +68,16 @@
     <ClInclude Include="MeshShapeNormals.h" />
     <ClInclude Include="ShapeDisplaced.h" />
     <ClInclude Include="MeshGenerator.h" />
+    <ClInclude Include="MeshSheet.h" />
     <ClInclude Include="ShapeRock.h" />
     <ClInclude Include="Growth.h" />
     <ClInclude Include="GrowthShade.h" />
+    <ClInclude Include="ShapeStems.h" />
+    <ClInclude Include="SolidStems.h" />
+    <ClInclude Include="Stems.h" />
     <ClInclude Include="MeshRock.h" />
+    <ClInclude Include="MeshWood.h" />
+    <ClInclude Include="MeshTree.h" />
     <ClInclude Include="SolidColour.h" />
     <ClInclude Include="SolidFlat.h" />
     <ClInclude Include="SolidGradient.h" />
@@ -140,6 +152,7 @@
     <None Include="Docs\libraries\procedurallib\isosurface.md" />
     <None Include="Docs\libraries\procedurallib\generators.md" />
     <None Include="Docs\libraries\procedurallib\growth.md" />
+    <None Include="Docs\libraries\procedurallib\wood.md" />
     <None Include="Docs\libraries\procedurallib\textures.md" />
   </ItemGroup>
   <ItemGroup>

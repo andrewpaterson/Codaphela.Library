@@ -1,6 +1,6 @@
 # Generators
 
-A generator makes something from a table of settings and a seed: a rock here, and trees, plants and climbers later.
+A generator makes something from a table of settings and a seed: a rock here, and trees ([Wood](wood.md)).
 Every generator is a [`CMeshGenerator`], which is a source modifier. So a mesh editor's stack makes its mesh, and a
 panel shows its settings, as for a box. HCP65-Sculpt makes them with the mouse, as it does primitives.
 
@@ -46,6 +46,28 @@ A mesh keeps a material slot for each of its faces ([`CMeshMaterials`]). A gener
 what each is called ([`CMeshGenerator::NumSlots`], [`CMeshGenerator::GetSlotName`]) and gives faces their slot as it
 adds them ([`CMeshGenerator::GiveSlot`]). Once any face has been given one, a face given none is of the first. What
 material is in a slot is the holder's to say.
+
+### Sheets
+
+Some faces are too many and too small to be unwrapped and baked each for itself, as a tree's twigs are. They share an
+image, a sheet ([`CMeshSheet`]). The generator says how many sheets it has and which slot's material each is of
+([`CMeshGenerator::NumSheets`], [`CMeshGenerator::GetSheetSlot`]).
+
+- A face of the first sheet has the slot after the last, of the second the one after that, and so on.
+- The generator gives such a face its UVs, in layer 0. The holder unwraps only the others.
+- [`CMeshGenerator::MakeSheet`] makes the mesh the sheet's image is baked from, laid out over the whole image. The
+  holder bakes it with the material of the sheet's slot.
+- [`CMeshSheet::GetImageSize`] says how large the image is for a number of texels a unit. A sheet is worth several times
+  as many as other faces (`mfFiner`), since what it's on is small and it's one image for all of them.
+
+A baked bump image holds normals in the mesh's space ([`CMeshBake`]), which say nothing on a face turned another way. So
+a sheet is baked with its relief in its colour.
+
+### A texture that follows the mesh
+
+[`CMeshGenerator::PlaceTexture`] gives the texture a slot's is read through on the mesh, which is the texture itself
+unless the generator has a way for its grain to go. A tree's bark runs along its branches so
+([Wood](wood.md#bark)). A sheet's is read as it is.
 
 ## Rocks
 
@@ -97,7 +119,7 @@ Release x64, on a machine busy with other builds (2026-12-24), roughness 0.5:
 
 - Two bumps may meet within a cell, so a rough rock's mesh can have a corner or an edge where two parts of the surface
   touch (the isosurface's [known limits](isosurface.md#known-limits)). It's closed all the same.
-- The trees, plants and climbers. What they'll be made of is grown ([Growth](growth.md)).
+- Plants and climbers.
 
 Its tests are `TestProceduralLib/TestMeshGenerator.cpp` and `TestProceduralLib/TestMeshRock.cpp`; the times are printed
 when `ROCK_REPORT` is set.

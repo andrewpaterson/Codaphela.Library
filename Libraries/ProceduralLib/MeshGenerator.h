@@ -22,6 +22,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __MESH_GENERATOR_H__
 #include "SupportLib/MeshSourceModifier.h"
 #include "SupportLib/Shape.h"
+#include "SupportLib/SolidTexture.h"
+#include "MeshSheet.h"
 
 
 #define MESH_GENERATOR_SETTINGS		64			//The most settings a generator may have.
@@ -44,6 +46,12 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //A mesh may be of several materials.  The generator says how many slots it has, and their names, and gives each face its slot
 //(GiveSlot); what material is in a slot is the holder's to say.
+//
+//Faces of a slot that share an image are of a sheet (CMeshSheet): theirs is the slot after the last for the first sheet, and so on, and
+//GetSheetSlot says which slot's material the sheet is of.  The generator has given them UVs in the sheet's image, in layer 0.  A slot's
+//other faces are for the holder to unwrap.
+//
+//PlaceTexture is what a slot's texture is read through on the mesh, for grain that follows it.  A sheet's is read as it is.
 //Design page: Docs/libraries/procedurallib/generators.md
 class CMeshGenerator : public CMeshSourceModifier
 {
@@ -63,6 +71,10 @@ public:
 	virtual Ptr<CShape>	MakeShape(ELifetime eLifetime);
 	virtual int32		NumSlots(void);
 	virtual const char*	GetSlotName(int32 iSlot);
+	virtual int32		NumSheets(void);
+	virtual int32		GetSheetSlot(int32 iSheet);
+	virtual Ptr<CMeshSheet>		MakeSheet(ELifetime eLifetime, int32 iSheet);
+	virtual Ptr<CSolidTexture>	PlaceTexture(ELifetime eLifetime, int32 iSlot, Ptr<CSolidTexture> pTexture);
 
 	Ptr<CMesh>			Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 
@@ -71,13 +83,14 @@ public:
 	void				SetStop(int32* piStop);
 	bool				IsStopped(void) const;
 
+	static void			GiveSlot(CMeshEditor* pcMeshEditor, int iFirstFace, int32 iSlot);
+
 protected:
 	float64				ReadParameter(int32 iIndex) override;
 	void				WriteParameter(int32 iIndex, float64 fValue) override;
 	float32				Setting(int32 iSetting) const;
 	int32				WholeSetting(int32 iSetting) const;
 	void				GenerateShape(CMeshEditor* pcMeshEditor, Ptr<CShape> pShape, float32 fSmallest, float32 fLargest);
-	static void			GiveSlot(CMeshEditor* pcMeshEditor, int iFirstFace, int32 iSlot);
 };
 
 

@@ -66,6 +66,9 @@
     <ClCompile Include="MeshGenerator.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="MeshSheet.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="ShapeRock.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
@@ -75,7 +78,22 @@
     <ClCompile Include="GrowthShade.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="ShapeStems.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="SolidStems.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="Stems.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="MeshRock.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshWood.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshTree.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
     <ClCompile Include="SolidColour.cpp">
@@ -164,6 +182,9 @@
     <ClInclude Include="MeshGenerator.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
+    <ClInclude Include="MeshSheet.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
     <ClInclude Include="ShapeRock.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
@@ -173,7 +194,22 @@
     <ClInclude Include="GrowthShade.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
+    <ClInclude Include="ShapeStems.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="SolidStems.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="Stems.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
     <ClInclude Include="MeshRock.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshWood.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshTree.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="SolidColour.h">
@@ -245,6 +281,9 @@
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\growth.md">
+      <Filter>Docs\libraries\procedurallib</Filter>
+    </None>
+    <None Include="Docs\libraries\procedurallib\wood.md">
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\textures.md">

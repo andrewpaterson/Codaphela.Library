@@ -325,6 +325,7 @@ void TestGrowthStems(void)
 // is set.  GROWTH_FILE names a file their stems are written to, as text.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection TestWithoutAssert: a report of times, for a person to read
 void TestGrowthReport(void)
 {
 	SGrowth			sGrowth;

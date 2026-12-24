@@ -1,0 +1,116 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela ProceduralLib
+
+Codaphela ProceduralLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela ProceduralLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __MESH_TREE_H__
+#define __MESH_TREE_H__
+#include "Growth.h"
+#include "MeshGenerator.h"
+#include "MeshWood.h"
+#include "ShapeStems.h"
+
+
+//A tree's settings, in its table's order.  A holder keeps them by number: a new one goes at the end.
+enum EMeshTreeSetting
+{
+	MTS_Age,
+	MTS_Growth,
+	MTS_Trunk,
+	MTS_Angle,
+	MTS_Light,
+	MTS_Rise,
+	MTS_Shed,
+	MTS_Forks,
+	MTS_Thickness,
+	MTS_Seed,
+
+	MTS_Joint,
+	MTS_Buds,
+	MTS_Turn,
+	MTS_Wander,
+	MTS_Shade,
+	MTS_BudYears,
+	MTS_Thicken,
+	MTS_Roots,
+	MTS_Flare,
+	MTS_Solid,
+	MTS_Sides,
+
+	MTS_NumSettings,
+};
+
+
+enum EMeshTreeSlot
+{
+	MTL_Bark,
+
+	MTL_NumSlots,
+};
+
+
+enum EMeshTreeSheet
+{
+	MTH_Twigs,
+
+	MTH_NumSheets,
+};
+
+
+//A tree, grown from its settings and a seed (CGrowth) and made into wood (CMeshWood).
+//
+//Growing it is most of its settings', and what's grown is kept until one of those changes, so its texture's place, and a second look, don't
+//grow it again.  Coarse, it's grown the same and is tubes all through, with fewer sides.
+//Design page: Docs/libraries/procedurallib/wood.md
+class CMeshTree : public CMeshGenerator
+{
+CONSTRUCTABLE(CMeshTree);
+DESTRUCTABLE(CMeshTree);
+protected:
+	CGrowth				mcGrowth;
+	CStems				mcStems;
+	Ptr<CShapeStems>	mpSolid;  //NULL for nothing thick enough, or not grown.
+	bool				mbGrown;  //For mafGrown.  Neither is saved, nor what's grown.
+	float64				mafGrown[MESH_GENERATOR_SETTINGS];
+
+public:
+	void				Init(void);
+	void				Class(void) override;
+	void				Free(void) override;
+
+	void				Generate(CMeshEditor* pcMeshEditor) override;
+	int32				NumSlots(void) override;
+	const char*			GetSlotName(int32 iSlot) override;
+	int32				NumSheets(void) override;
+	int32				GetSheetSlot(int32 iSheet) override;
+	Ptr<CMeshSheet>		MakeSheet(ELifetime eLifetime, int32 iSheet) override;
+	Ptr<CSolidTexture>	PlaceTexture(ELifetime eLifetime, int32 iSlot, Ptr<CSolidTexture> pTexture) override;
+
+	bool				Grow(void);  //If it isn't.  False if it was stopped.
+	CGrowth*			GetGrowth(void);
+	CStems*				GetStems(void);
+
+protected:
+	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
+	void				GetGrowthSettings(SGrowth* psGrowth);
+	float32				LeastSolid(void);  //How thick a stem of the solid is at least.
+};
+
+
+#endif // __MESH_TREE_H__
+

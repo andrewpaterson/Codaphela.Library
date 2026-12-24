@@ -67,6 +67,10 @@ int CMeshGenerator::ExpectedCornerChunkSize(void) { return 0; }
 Ptr<CShape> CMeshGenerator::MakeShape(ELifetime eLifetime) { return NULL; }
 int32 CMeshGenerator::NumSlots(void) { return 1; }
 const char* CMeshGenerator::GetSlotName(int32 iSlot) { return "Material"; }
+int32 CMeshGenerator::NumSheets(void) { return 0; }
+int32 CMeshGenerator::GetSheetSlot(int32 iSheet) { return 0; }
+Ptr<CMeshSheet> CMeshGenerator::MakeSheet(ELifetime eLifetime, int32 iSheet) { return NULL; }
+Ptr<CSolidTexture> CMeshGenerator::PlaceTexture(ELifetime eLifetime, int32 iSlot, Ptr<CSolidTexture> pTexture) { return pTexture; }
 void CMeshGenerator::SetCoarse(bool bCoarse) { mbCoarse = bCoarse; }
 bool CMeshGenerator::IsCoarse(void) const { return mbCoarse; }
 void CMeshGenerator::SetStop(int32* piStop) { mpiStop = piStop; }
