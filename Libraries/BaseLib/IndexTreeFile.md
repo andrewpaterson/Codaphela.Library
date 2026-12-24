@@ -310,9 +310,6 @@ the flag and file checks.
 Checks that each child in memory points back at its parent, knows its slot in it, and is the node that slot points
 at.  The public form reads the whole tree.
 
-RecurseValidateParentIndex walks each node's children twice, so the time doubles with each byte of key: measured on
-four keys of 20 bytes, 0.76 seconds against 30 microseconds for ValidateMagic.
-
 - Returns: false, logging the node, at the first that doesn't.
 
 ### [`CIndexTreeFile::NumElements`]
@@ -415,8 +412,10 @@ Returns the lengths of the keys of the nodes in apvNodes, added up.
 
 ### [`CIndexTreeFile::ValidateKey`]
 
-Walks a key's path, reading its nodes.  It checks nothing: the two strings it compares at each node are always
-empty, so it returns true for any key that isn't empty, in the tree or not.  Only a test calls it.
+Walks a key's path, reading its nodes, and checks that each is there and is on disk as it is in memory
+(ValidateNodeOnDisk).  Only tests call it.
+
+- Returns: false, logging the key and how deep, at the first node that is missing or differs, and for an empty string.
 
 ### [`CIndexTreeFile::ByteSize`]
 
@@ -693,7 +692,7 @@ ValidateLimits' step for the recursor's node and those under it.
 
 ### [`CIndexTreeFile::RecurseValidateParentIndex`]
 
-ValidateParentIndex's step for the recursor's node and those under it.  It recurses into each child twice.
+ValidateParentIndex's step for the recursor's node and those under it.
 
 ### [`CIndexTreeFile::ValidateTransientFlags`]
 
@@ -724,6 +723,11 @@ Checks that each node but the root has a record on disk.
 ### [`CIndexTreeFile::RecurseValidateFileIndexes`]
 
 ValidateFileIndexes' step for the recursor's node and those under it.
+
+### [`CIndexTreeFile::ValidateNodeOnDisk`]
+
+Whether pcNode's record on disk is what the node would be written as now.  It is true for a node that is dirty or
+deleted, or has no record: it is waiting to be written, so there is nothing to compare.
 
 ### [`CIndexTreeFile::ValidateKeys`]
 

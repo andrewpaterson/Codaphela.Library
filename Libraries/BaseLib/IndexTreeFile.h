@@ -201,6 +201,7 @@ protected:
 	bool					RecurseValidateMagic(CIndexTreeRecursor* pcCursor, bool bReadNodes);
 	bool					ValidateFileIndexes(bool bReadNodes);
 	bool					RecurseValidateFileIndexes(CIndexTreeRecursor* pcCursor, bool bReadNodes);
+	bool					ValidateNodeOnDisk(CIndexTreeNodeFile* pcNode);
 	bool					ValidateKeys(bool bReadNodes);
 	bool					RecurseValidateKeys(CIndexTreeRecursor* pcCursor, bool bReadNodes);
 

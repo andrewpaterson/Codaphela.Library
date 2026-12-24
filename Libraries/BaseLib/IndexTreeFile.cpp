@@ -2998,20 +2998,6 @@ bool CIndexTreeFile::RecurseValidateParentIndex(CIndexTreeRecursor* pcCursor, bo
 					}
 				}
 			}
-
-			uiFirstIndex = pcNode->GetFirstIndex();
-			uiLastIndex = pcNode->GetLastIndex();
-			for (i = uiFirstIndex; i <= uiLastIndex; i++)
-			{
-				pcChild = ReadNode(pcNode, i, bReadNodes);
-				pcCursor->Push(pcChild, (uint8)i);
-				bResult = RecurseValidateParentIndex(pcCursor, bReadNodes);
-				if (!bResult)
-				{
-					pcCursor->Pop();
-					return false;
-				}
-			}
 		}
 	}
 	pcCursor->Pop();
@@ -3631,62 +3617,81 @@ CIndexTreeNodeFile* CIndexTreeFile::ParentPut(CIndexTreeNodeFile* pcParent, size
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Every node of the key's path is there, and is on disk as it is in memory.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFile::ValidateKey(uint8* puiKey, size iKeySize)
 {
 	CIndexTreeNodeFile*		pcCurrent;
-	uint8					c;
-	size					i;
-	CChars					szMemory;
-	CChars					szFile;
 	CChars					szKey;
+	size					i;
+	size					uiDepth;
 	bool					bExecute;
+	const char*				szFailure;
 
 	pcCurrent = mpcRoot;
-
-	szMemory.Init();
-	szFile.Init();
-	if (!szMemory.Equals(szFile))
-	{
-		szKey.Init();
-		szKey.AppendData((char*)puiKey, iKeySize, 80);
-		gcLogger.Error2(__METHOD__, " Key [", szKey.Text(), "] memory indexes do not match file indexes at depth [root]:\n", szMemory.Text(), "\n", szFile.Text(), NULL);
-		szKey.Kill();
-		szMemory.Kill();
-		szFile.Kill();
-		return false;
-	}
-	szMemory.Kill();
-	szFile.Kill();
-
+	uiDepth = 0;
+	szFailure = ValidateNodeOnDisk(pcCurrent) ? NULL : "] is not the same on disk as in memory at depth [";
 	bExecute = StartKey(&i, iKeySize);
-	while (bExecute)
+	while (bExecute && (szFailure == NULL))
 	{
-		c = ((uint8*)puiKey)[i];
-		if (pcCurrent != NULL)
+		uiDepth++;
+		pcCurrent = ReadNode(pcCurrent, puiKey[i]);
+		if (pcCurrent == NULL)
 		{
-			szMemory.Init();
-			szFile.Init();
-			if (!szMemory.Equals(szFile))
-			{
-				szKey.Init();
-				szKey.AppendData((char*)puiKey, iKeySize, 80);
-				gcLogger.Error2(__METHOD__, " Key [", szKey.Text(), "] memory indexes do not match file indexes at depth [", SizeToString(i + 1) , "]:\n", szMemory.Text(), "\n", szFile.Text(), NULL);
-				szKey.Kill();
-				szMemory.Kill();
-				szFile.Kill();
-				return false;
-			}
-			szMemory.Kill();
-			szFile.Kill();
-
-			pcCurrent = ReadNode(pcCurrent, c);
+			szFailure = "] has no node at depth [";
+		}
+		else if (!ValidateNodeOnDisk(pcCurrent))
+		{
+			szFailure = "] is not the same on disk as in memory at depth [";
 		}
 		bExecute = LoopKey(&i, iKeySize);
 	}
 
+	if (szFailure != NULL)
+	{
+		szKey.Init();
+		szKey.AppendData((char*)puiKey, iKeySize, 80);
+		gcLogger.Error2(__METHOD__, " Key [", szKey.Text(), szFailure, SizeToString(uiDepth), "].", NULL);
+		szKey.Kill();
+		return false;
+	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the node's record is what the node would be written as.  One that
+// is waiting to be written, or was never written, has nothing to be compared.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexTreeFile::ValidateNodeOnDisk(CIndexTreeNodeFile* pcNode)
+{
+	CStackMemory<2 KB>		cTemp;
+	CIndexedFile*			pcFile;
+	uint8*					puiBuffer;
+	size					uiSize;
+	bool					bSame;
+
+	if ((pcNode == NULL) || pcNode->IsDirty() || pcNode->IsDeleted() || !pcNode->GetFileIndex()->HasFile())
+	{
+		return true;
+	}
+
+	uiSize = pcNode->CalculateFileSize(mpcDataCallback);
+	pcFile = mcIndexFiles.GetFile(pcNode->GetFileIndex()->muiFile);
+	if ((pcFile == NULL) || (pcFile->GetDataSize() != uiSize))
+	{
+		return false;
+	}
+
+	puiBuffer = (uint8*)cTemp.Init((lsize)uiSize * 2);
+	bSame = (pcNode->WriteToBuffer(puiBuffer, uiSize, mpcDataCallback) == uiSize) &&
+		pcFile->Read(pcNode->GetFileIndex()->muiIndex, &puiBuffer[uiSize]) &&
+		(memcmp(puiBuffer, &puiBuffer[uiSize], uiSize) == 0);
+	cTemp.Kill();
+	return bSame;
 }
 
 

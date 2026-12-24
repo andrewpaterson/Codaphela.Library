@@ -2183,7 +2183,7 @@ void TestIndexTreeFileComplex(void)
 	while (bHasNext)
 	{
 		AssertTrue(cAccess.PutStringString(szKey, szValue));
-		cIndexTree.ValidateKey(szKey, strlen(szKey));
+		AssertTrue(cIndexTree.ValidateKey(szKey, strlen(szKey)));
 		bHasNext = cMap.Iterate(&sIter, (void**)&szKey, NULL, (void**)&szValue, NULL);
 	}
 	AssertLSize(cMap.NumElements(), cIndexTree.NumElements());
@@ -2258,13 +2258,13 @@ void TestIndexTreeFileAddToRoot(void)
 	a.Init("A1");
 	bResult = cAccess.PutStringPtr(a.GetName(), &a);
 	AssertTrue(bResult);
-	cIndexTree.ValidateKey(a.GetName(), a.NameLength());
+	AssertTrue(cIndexTree.ValidateKey(a.GetName(), a.NameLength()));
 	AssertTrue(cIndexTree.ValidateIndexTree());
 
 	b.Init("D1");
 	bResult = cAccess.PutStringPtr(b.GetName(), &b);
-	cIndexTree.ValidateKey(a.GetName(), a.NameLength());
-	cIndexTree.ValidateKey(b.GetName(), b.NameLength());
+	AssertTrue(cIndexTree.ValidateKey(a.GetName(), a.NameLength()));
+	AssertTrue(cIndexTree.ValidateKey(b.GetName(), b.NameLength()));
 	AssertTrue(bResult);
 	AssertTrue(cIndexTree.ValidateIndexTree());
 
@@ -3332,6 +3332,52 @@ void TestIndexTreeFilePutEmpty(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// ValidateKey finds a key that isn't there, and a node that isn't on disk as it is in memory.  Validating the parents of
+// keys of 40 bytes took twice as long for each byte: it never ended.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileValidateKey(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	CIndexTreeNodeFile*		pcNode;
+	uint8*					puiData;
+	SLogConfig				sLogConfig;
+
+	cHelper.Init("Output" _FS_"IndexTreeV", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No);
+	cAccess.Init(&cIndexTree);
+
+	AssertTrue(cAccess.PutStringString("abcdefghijklmnopqrstuvwxyzabcdefghijklmn", "First"));
+	AssertTrue(cAccess.PutStringString("abcdefghijklmnopqrstuvwxyzabcdefghijklzz", "Second"));
+	AssertTrue(cIndexTree.ValidateIndexTree());
+	AssertTrue(cIndexTree.ValidateKey((void*)"abcdefghijklmnopqrstuvwxyzabcdefghijklzz", 40));
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cIndexTree.ValidateKey((void*)"abd", 3));
+	pcNode = cIndexTree.GetNode((void*)"abcdefghijklmnopqrstuvwxyzabcdefghijklzz", 40);
+	puiData = (uint8*)pcNode->GetDataPtr();
+	puiData[0] ^= 1;
+	AssertFalse(cIndexTree.ValidateKey((void*)"abcdefghijklmnopqrstuvwxyzabcdefghijklzz", 40));
+	puiData[0] ^= 1;
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(cIndexTree.ValidateKey((void*)"abcdefghijklmnopqrstuvwxyzabcdefghijklzz", 40));
+
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -3396,6 +3442,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileRemoveComplex(IWT_Yes, IKR_No);
 	TestIndexTreeFilePutBelowUnreadable();
 	TestIndexTreeFilePutEmpty();
+	TestIndexTreeFileValidateKey();
 
 	TestStatistics();
 	DataMemoryKill();

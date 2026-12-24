@@ -520,8 +520,6 @@ Faults.  Each is read from the code and was seen in a test program unless it say
 - The two list files are written as the structs are in memory, with a size as wide as the build's [`lsize`], so a
   store written by a 64 bit build isn't read by a 32 bit one.  This is read from the code.
 - A data cache of no bytes crashes [`CNamedIndexedData::GetDataSystemMemorySize`].
-- [`CIndexTreeFile::ValidateKey`] compares two strings that are always empty, so it checks nothing, and the walk
-  that validates parents goes into each child twice, so its time doubles with every byte of a key.
 
 Not built:
 
