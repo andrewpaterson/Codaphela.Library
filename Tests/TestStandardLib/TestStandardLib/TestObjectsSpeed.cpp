@@ -22,6 +22,7 @@
 #include "StandardLib/Object.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/SetObject.h"
+#include "StandardLib/String.h"
 #include "TestLib/Assert.h"
 
 
@@ -44,6 +45,9 @@
 //The tree loaded from a database and the sets are counted the same way.  Each set function is called once for each
 //size of set, so to count one size OBJECTS_SPEED_SET_MEMBERS says which (the only size the sets are then made at).
 //Two runs at once mustn't share a directory: the tree is saved in Output.
+//
+//A checkpoint (BaseLib's CheckpointPlan.txt step 1) is measured over a world of 1,000 objects times OBJECTS_SPEED,
+//one in a hundred of them changed: at 100, the plan's 100,000.  Its fsyncs are measured only with OBJECTS_SPEED set.
 //
 //With threads: OBJECTS_SPEED_THREADS set to a number (with OBJECTS_SPEED) switches the object system's locking on
 //and registers that many other threads while the operations are timed.  They do nothing but be registered, unless
@@ -1055,6 +1059,266 @@ void TestObjectsSpeedFlush(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The least and the average of what each of uiRounds rounds took.
+//
+//////////////////////////////////////////////////////////////////////////
+struct STestSpeedRounds
+{
+	int64	iLeast;
+	int64	iTotal;
+	size	uiRounds;
+
+	void Init(void)
+	{
+		iLeast = 0;
+		iTotal = 0;
+		uiRounds = 0;
+	}
+
+	void Add(int64 iStart)
+	{
+		int64	iMicroseconds;
+
+		iMicroseconds = GetDebugMicroseconds() - iStart;
+		if ((uiRounds == 0) || (iMicroseconds < iLeast))
+		{
+			iLeast = iMicroseconds;
+		}
+		iTotal += iMicroseconds;
+		uiRounds++;
+	}
+
+	void Log(const char* szSync, const char* szWhat)
+	{
+		if (getenv("OBJECTS_SPEED"))
+		{
+			gcLogger.Info2("Checkpoint, ", szSync, ", ", szWhat, ": least ", LongToString(iLeast), " us, average ", LongToString(iTotal / (int64)uiRounds), " us", NULL);
+		}
+		AssertTrue(iLeast >= 0);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bytes in the files of szDirectory and what's under it.
+//
+//////////////////////////////////////////////////////////////////////////
+static filePos TestObjectsSpeedDirectorySize(const char* szDirectory)
+{
+	CFileUtil		cFileUtil;
+	CArrayChars		aszFiles;
+	filePos			iSize;
+	size			i;
+
+	aszFiles.Init();
+	cFileUtil.FindAllFiles(szDirectory, &aszFiles, true);
+	iSize = 0;
+	for (i = 0; i < aszFiles.NumElements(); i++)
+	{
+		iSize += cFileUtil.Size(aszFiles.GetText(i));
+	}
+	aszFiles.Kill();
+	return iSize;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The parts of a checkpoint, each a function of its own that callgrind can
+// be told to count inside.  A flush with nothing changed is the walk over
+// every object in memory; one with changes is the walk and the copying of
+// the changed objects into the session (CObjects::ForceSave).  The
+// database's commit is the session applied to the store
+// (CCodabase::ApplyLocked) and the files written, and synced too with
+// DS_Yes.
+//
+//////////////////////////////////////////////////////////////////////////
+NO_INLINE bool TestObjectsSpeedCheckpointFlush(void)
+{
+	return ObjectsFlush();
+}
+
+
+NO_INLINE bool TestObjectsSpeedCheckpointCommit(CCodabase* pcDatabase)
+{
+	return pcDatabase->CommitSoFar();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A world saved every few seconds: its changes flushed and committed, over
+// and over.  First objects that keep the size of their records, then ones
+// whose records grow each time, then one object added to the array that
+// holds the world, for what each adds to the files.  Last, what the
+// sequence takes to reserve its next block of indices, a commit of its
+// own.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsSpeedCheckpoint(EDurableSync eSync)
+{
+	CFileUtil				cFileUtil;
+	CCodabase*				pcDatabase;
+	CSequence*				pcSequence;
+	Ptr<CArrayObject>		pArray;
+	CArrayBaseObjectPtr		apcNodes;
+	CArrayBaseObjectPtr		apcStrings;
+	STestSpeedRounds		sWalk;
+	STestSpeedRounds		sFlush;
+	STestSpeedRounds		sCommit;
+	STestSpeedRounds		sEmpty;
+	STestSpeedRounds		sGrowing;
+	STestSpeedRounds		sAdded;
+	STestSpeedRounds		sReserve;
+	CChars					szText;
+	filePos					iWorld;
+	filePos					iBefore;
+	filePos					iSame;
+	filePos					iGrown;
+	filePos					iAdded;
+	OIndex					oi;
+	size					uiObjects;
+	size					uiChanged;
+	size					uiRounds;
+	size					uiRound;
+	size					i;
+	int64					iStart;
+	const char*				szSync;
+	char					szDirectory[] = "Output" _FS_ "ObjectsSpeed" _FS_ "Checkpoint";
+
+	szSync = (eSync == DS_Yes) ? "DS_Yes" : "DS_No";
+	uiObjects = 1000 * TestObjectsSpeedScale();
+	uiChanged = uiObjects / 100;
+	uiRounds = getenv("OBJECTS_SPEED") ? 20 : 2;
+	sWalk.Init();
+	sFlush.Init();
+	sCommit.Init();
+	sEmpty.Init();
+	sGrowing.Init();
+	sAdded.Init();
+	sReserve.Init();
+
+	cFileUtil.RemoveDir(szDirectory);
+	pcSequence = CSequenceFactory::Create(szDirectory, eSync);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, eSync);
+	pcDatabase->Open();
+	ObjectsInit(pcDatabase, pcSequence);
+	gcObjects.DisableValidation();
+	apcNodes.Init();
+	apcStrings.Init();
+
+	pArray = OPMalloc<CArrayObject>();
+	ORoot()->Add(pArray);
+	for (i = 0; i < uiObjects; i++)
+	{
+		Ptr<CTestSpeedNode>		pNode;
+
+		pNode = OPMalloc<CTestSpeedNode>();
+		pArray->Add(pNode);
+		apcNodes.Add(&pNode);
+	}
+	for (i = 0; i < uiChanged; i++)
+	{
+		Ptr<CString>			pString;
+
+		pString = OPString("");
+		pArray->Add(pString);
+		apcStrings.Add(&pString);
+	}
+	AssertTrue(gcObjects.CommitSoFar());
+	iWorld = TestObjectsSpeedDirectorySize(szDirectory);
+
+	for (uiRound = 0; uiRound < uiRounds; uiRound++)
+	{
+		iStart = GetDebugMicroseconds();
+		AssertTrue(TestObjectsSpeedCheckpointFlush());
+		sWalk.Add(iStart);
+		iStart = GetDebugMicroseconds();
+		AssertTrue(pcDatabase->CommitSoFar());
+		sEmpty.Add(iStart);
+
+		for (i = 0; i < uiChanged; i++)
+		{
+			((CTestSpeedNode*)apcNodes.GetPtr(i * 100 + uiRound))->Touch();
+			apcNodes.GetPtr(i * 100 + uiRound)->SetDirty(true);
+		}
+		iStart = GetDebugMicroseconds();
+		AssertTrue(TestObjectsSpeedCheckpointFlush());
+		sFlush.Add(iStart);
+		iStart = GetDebugMicroseconds();
+		AssertTrue(TestObjectsSpeedCheckpointCommit(pcDatabase));
+		sCommit.Add(iStart);
+	}
+	iBefore = TestObjectsSpeedDirectorySize(szDirectory);
+	iSame = iBefore - iWorld;
+
+	szText.Init();
+	for (uiRound = 0; uiRound < uiRounds; uiRound++)
+	{
+		szText.Append('x');
+		for (i = 0; i < uiChanged; i++)
+		{
+			((CString*)apcStrings.GetPtr(i))->Set(szText.Text());
+		}
+		iStart = GetDebugMicroseconds();
+		AssertTrue(gcObjects.CommitSoFar());
+		sGrowing.Add(iStart);
+	}
+	szText.Kill();
+	iGrown = TestObjectsSpeedDirectorySize(szDirectory) - iBefore;
+
+	iBefore += iGrown;
+	for (uiRound = 0; uiRound < uiRounds; uiRound++)
+	{
+		Ptr<CTestSpeedNode>		pNode;
+
+		pNode = OPMalloc<CTestSpeedNode>();
+		pArray->Add(pNode);
+		iStart = GetDebugMicroseconds();
+		AssertTrue(gcObjects.CommitSoFar());
+		sAdded.Add(iStart);
+	}
+	iAdded = TestObjectsSpeedDirectorySize(szDirectory) - iBefore;
+
+	//A block runs out once in every SEQUENCE_BLOCK_SIZE indices.
+	for (uiRound = 0; uiRound < uiRounds; uiRound++)
+	{
+		iStart = GetDebugMicroseconds();
+		for (i = 0; i < SEQUENCE_BLOCK_SIZE; i++)
+		{
+			oi = pcSequence->GetNext();
+			AssertTrue(oi != INVALID_O_INDEX);
+		}
+		sReserve.Add(iStart);
+	}
+
+	sWalk.Log(szSync, "a flush with nothing changed");
+	sFlush.Log(szSync, "a flush with one object in a hundred changed");
+	sEmpty.Log(szSync, "a commit of nothing");
+	sCommit.Log(szSync, "the commit of the changes");
+	sGrowing.Log(szSync, "the flush and commit of changes that make each record longer");
+	sAdded.Log(szSync, "the flush and commit of one object added to the world's array");
+	sReserve.Log(szSync, "a block of indices from the sequence");
+	if (getenv("OBJECTS_SPEED"))
+	{
+		gcLogger.Info2("Checkpoint, ", szSync, ", the world's files: ", LongToString(iWorld), " bytes; ", SizeToString(uiChanged), " changed records of the same size add ", LongToString(iSame / (filePos)uiRounds), " bytes a checkpoint, longer ones ", LongToString(iGrown / (filePos)uiRounds), ", one object added to the array ", LongToString(iAdded / (filePos)uiRounds), NULL);
+	}
+
+	apcStrings.Kill();
+	apcNodes.Kill();
+	pArray = NULL;
+	ObjectsFlush();
+	pcDatabase->Close();
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	ObjectsKill(false);
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A set of uiMembers nodes: filled, looked in uiCount times, and a member
 // removed and added back uiCount times (fewer for a big set, where each
 // moves the members after it).  Every node is held in an array as well,
@@ -1193,6 +1457,11 @@ void TestObjectsSpeed(void)
 	TestObjectsSpeedAdopt();
 	TestObjectsSpeedLoadTree();
 	TestObjectsSpeedFlush();
+	TestObjectsSpeedCheckpoint(DS_No);
+	if (getenv("OBJECTS_SPEED"))
+	{
+		TestObjectsSpeedCheckpoint(DS_Yes);
+	}
 	TestObjectsSpeedSets();
 
 	DataIOKill();

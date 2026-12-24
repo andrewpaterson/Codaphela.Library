@@ -1,6 +1,6 @@
-Status: not started 2026-12-24 — planned with the user, who approved it, then reviewed against the code before building: Destroy and Evict added as step 2a; no step built
-Next: step 2a's first tests (D1, D3 and E1), which show whether its suspected faults are real; then step 1, the measurements
-Waiting on the user: the go to start; the review's open items (Found in the review, below)
+Status: in progress 2026-12-24 — step 1 measured; step 2a's first tests show that D1, D3 and E1 are real faults; nothing of the checkpoints built
+Next: the questions (Questions for the user, below), then step 2 and step 2a's fixes
+Waiting on the user: the questions, the first of which decides step 2; whether steps 4, 5 and 6 are worth building
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -49,6 +49,7 @@ Step 1, measure.  In TestObjectsSpeed, a world of 100,000 objects with 1% change
   CObjects::CommitSoFar, split into finding the changed objects (GatherDirty walks every object in memory), copying
   them into the session, applying them to the store, and the fsyncs (DS_Yes and DS_No).  Write the numbers here.
   They decide whether steps 4, 5 and 6 are worth building: show the user before going on to those.
+  Done 2026-12-24: TestObjectsSpeedCheckpoint, and Step 1's numbers, below.
 
 Step 2, one commit for a layered world.  CLayeredConnection keeps the objects removed from a read-only layer in a
   second Codabase, and CommitSoFar commits the two one after the other, so a crash in between can bring a destroyed
@@ -62,16 +63,21 @@ Step 2, one commit for a layered world.  CLayeredConnection keeps the objects re
   - Test: TestLayeredConnection and TestLayeredObjects; and a crash at each step of the commit (as
     TestDurableFileController does it) leaves the writes and the removals of one checkpoint together, or neither.
 
-Step 2a, Destroy and Evict.  Read from the code and not run: each suspected fault gets a test that shows it before
-  anything is fixed.
+Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a test that shows it before anything is
+  fixed.  D1, D3 and E1 have been tested and are real (2026-12-24, 32 and 64 bit); the others haven't been run.  Their
+  tests fail until the fixes, so they aren't committed: they are Step2aFaultTests.patch, in ~/tmp/checkpoints on the
+  user's machine.
   - The one rule: no record in a commit points at an index that has no record.  Destroy, Evict, a free and a
     checkpoint must each keep it, and none is proved to.
   - Destroy, the checks:
     D1. A holder that pointed at the object while it was a hollow.  The object loaded later is clean, so its record's
         holder list seems to miss that holder, and Destroy wouldn't clear its pointer.
+        Real: two stored objects point at it, its record names one, and after Destroy the other still points at it.
     D2. A holder in memory that was never stored, and a transient holder.
     D3. Destroy removes the record at once and leaves the holders dirty.  A commit with no flush between
         (CCodabase::CommitSoFar, Close) would store holders that point at nothing.
+        Real when the holder is in memory, by CCodabase::CommitSoFar and by ObjectsDiscard and then Close.  A holder
+        loaded only for the Destroy is saved as it is freed, and is right.
     D4. What only the destroyed object held is freed and its records stay.  Confirm, and say so on the page.
     D5. A holder that won't load: nothing has changed when Destroy returns false.
     D6. Stack pointers to the destroyed object, and another thread holding it.
@@ -89,6 +95,7 @@ Step 2a, Destroy and Evict.  Read from the code and not run: each suspected faul
     E1. Kill on a changed stored object that points at a never stored one.  The record is saved with the pointer and
         the new object is freed unsaved (CObjects::SaveStoredDirty saves stored objects only).  A free has the same
         path.  Evict must not.
+        Real, by Kill and by the last pointer to it going: the new object is lost and the record points at nothing.
     E2. A pointer to a transient object is saved as NULL, so evicting and loading again loses it.  State it, test it.
     E3. The hollow left behind: its distance to the root, its holders, and a holder that changes its pointer while the
         object is out (D1 again).
@@ -143,15 +150,68 @@ Step 7, write-through goes: IWT_Yes, and with it EIndexWriteThrough, from the in
   flush.  18 test files of TestBaseLib and TestStandardLib do too: they flush instead, and none of what they check
   is dropped.  The stored format doesn't change.  It doesn't depend on steps 4 to 6.
 
+Step 1's numbers, 2026-12-24
+----------------------------
+
+Release x64, a world of 100,000 objects in one array with 1,000 of them changed, 20 checkpoints, on the user's machine
+(24 cores, ZFS) while it was busy with other work.  Each is the least of its run, and the range is over the runs that
+agreed; one run made while a build was going took up to twice as long and is left out.  The least is given because it
+is the one the other work disturbs least: with DS_Yes the averages of the commits with changes are 10 to 35 percent
+higher, and those of the two smallest commits up to two and a half times.
+
+  What                                                          DS_No           DS_Yes
+  Finding the changed objects (GatherDirty's walk)              2.1 - 2.4 ms    the same
+  Copying them into the session                                 4 - 5 ms        the same
+  The commit: applied to the store, and both copies written     11.4 - 12.6 ms  34 - 36 ms with the fsyncs
+  The whole checkpoint                                          18 - 20 ms      41 - 43 ms
+  A commit of nothing                                           0.5 ms          4.5 - 5.7 ms
+  1,000 other objects whose records grow, flush and commit      6 - 7 ms        22 - 24 ms
+  One object added to the array of 100,000, flush and commit    6.6 - 7.2 ms    43 ms
+  The next 256 indices from the sequence (one Reserve)          0.05 ms         5 - 9 ms
+
+- The files of that world take 135 MB, both copies.  1,000 changed records of the same size add nothing in a
+  checkpoint, and 1,000 longer ones 187 KB.  One object added to the array adds 3.2 MB: the array is one record of
+  1.6 MB, written whole to a new place in both copies.  At one checkpoint every 5 seconds that is 2.3 GB an hour.
+- Ten times the changes take more than ten times as long.  With 10,000 of the 100,000 changed (one run) the walk and
+  the copying took 78 ms, and the commit 235 ms with DS_No and 359 ms with DS_Yes: a pause of more than 400 ms.  Why
+  isn't proved.  CLogFile::FindTouchingWriteCommands looks through every write of the log for each new one, and was
+  14 percent of the commit's instructions at 200 changes of 20,000 objects (callgrind).
+- Of that commit's instructions 83 percent were CIndexedData::Flush, more than half of it the index tree's changed
+  nodes, and 10 percent CCodabase::ApplyLocked.
+- What they say of the steps.  Step 6 (no walk) saves about 2 ms of 41: not worth it.  Step 4 (a second thread) takes
+  about 35 ms of the 41 off the game's thread, and more with more changes.  Step 5 matters only once step 4 is built:
+  a load during a commit waits for it.
+- The first runs crashed: a fault of CMemoryCache, met by a big record among small ones in a Codabase.  It is fixed
+  (BaseLibFaultsPlan.txt I40).
+
+Questions for the user
+----------------------
+
+One at a time, in this order.  Each has what is recommended first.
+
+1. Step 2: are tombstones honoured in every layer, or in the writable one only?  Every layer: a world saved in one
+   session and stacked read-only in the next would otherwise bring its removed objects back.
+2. D1: a pointer to a removed record loads as NULL, or exact holder lists?
+3. D3: the removal and its holders' saves go in the same commit.  What does ObjectsDiscard do after a Destroy?
+4. E1: does a Kill and a plain free save the new objects that only the freed one holds, as Evict must?
+5. Records that nothing reaches, and files that never use a slot again: is a store made smaller by copying what can be
+   reached, and is a saved game that copy, or the writable layer itself?
+6. A big collection is written whole at each checkpoint that changes it: accept that, or split its record?
+7. The sequence's durable commit every 256 indices, 5 to 9 ms on the game's thread: a bigger block?
+8. CObjects::CommitSoFar commits nothing while a never stored object can't find the root: does it leave such objects
+   out, as Checkpoint does?  And what does the size limit measure?
+9. Are steps 4, 5 and 6 worth building?  Step 4 yes, 5 after it if loads are seen to wait, 6 no.
+
 Found in the review, 2026-12-24
 -------------------------------
 
-The plan was checked against the code before building, by reading: nothing was run.  These are open: none is decided.
+The plan was checked against the code before building, by reading; what step 1 measured since is said.  These are
+open: none is decided.
 
 - An object the game lets go of without destroying it is freed from memory and its record stays for ever.  The store
   can't tell an unloaded object from garbage, as stored holder lists miss holders, and nothing collects it.
 - The files never use an emptied slot again (CIndexedFile::Delete blanks it, and a write appends).  A world saved every
-  5 seconds grows without limit, even with no garbage.  Step 1 should measure how much the files grow in a checkpoint.
+  5 seconds grows without limit, even with no garbage, if its records change size: step 1's numbers say how much.
 - Step 3 leaves out an object that was never stored and can't find the root.  A stored object with no path to the
   root (one loaded by name) is saved all the same and may point at one: the commit then breaks step 2a's rule.
 - Step 4: CWriteTransaction::RemoveLocked drops the write record when the store doesn't hold the object.  If only the
@@ -166,7 +226,7 @@ The plan was checked against the code before building, by reading: nothing was r
 - The size limit: a write set holds only what was saved as it was freed, killed or destroyed.  The changed objects in
   memory aren't in it until the flush, so its bytes aren't "the changes not yet committed".
 - CSequence::Reserve is a durable commit of its own for every 256 new indices, on the game's thread, between
-  checkpoints.  Step 1 should measure it.
+  checkpoints.  Step 1 measured it: 5 to 9 ms.
 - Step 7: ObjectsLocking takes the threads' read level from CObjects::IsWriteThrough (ObjectsLock.cpp), and
   CEvolverFile overrides IsWriteThrough.  Taking the parameter from the factory reaches about 130 files, HCP65's kernal
   Codabase tests among them.
