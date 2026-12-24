@@ -387,12 +387,12 @@ HCP65's TestBaseLib65 runs them compiled for the W65C816, the assembly and the c
 
 ## Not done
 
-These are faults:
+[`CFatVolume::Delete`] and [`CFatVolume::Rename`] don't know which files are open.  A file deleted while it is open
+goes on writing to clusters that may be another file's by then, and one renamed goes on writing its size and dates to
+the directory entry it had.  Whoever calls them checks first that the file isn't open, as the HCP65's kernal does for
+its programs.
 
-- [`CFatVolume::Delete`] and [`CFatVolume::Rename`] don't know which files are open, so nothing stops a file being
-  deleted while it is open.  This was read from the code, not tested.
-
-And what isn't there:
+What isn't there:
 
 - FAT12, exFAT, and sectors bigger than 512 bytes.
 - Clusters of 64 KB on the W65C816, where a size is 16 bits: such a volume mounts, and its files can't be read or
