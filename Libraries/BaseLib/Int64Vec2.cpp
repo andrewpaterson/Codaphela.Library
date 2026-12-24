@@ -173,6 +173,7 @@ SInt64Vec2* Int64Vec2Scale(SInt64Vec2 *psOut, const SInt64Vec2 *psV, float32 s)
 //////////////////////////////////////////////////////////////////////////
 SInt64Vec2* Int64Vec2Lerp(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2, float32 s)
 {
+	//noinspection RepeatedExpression: each vector type has its functions written out, as the types share no base.
 	psOut->x = (int64)LerpInteger(psV1->x, psV2->x, s);
 	psOut->y = (int64)LerpInteger(psV1->y, psV2->y, s);
 	return psOut;

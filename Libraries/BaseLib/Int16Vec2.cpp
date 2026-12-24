@@ -81,6 +81,7 @@ int SInt16Vec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: each vector type has the same functions, for the programs that use the library.
 int32 Int16Vec2LengthSq(const SInt16Vec2 *psV)
 {
 	return (int32)psV->x * psV->x + (int32)psV->y * psV->y;
@@ -173,6 +174,7 @@ SInt16Vec2* Int16Vec2Scale(SInt16Vec2 *psOut, const SInt16Vec2 *psV, float32 s)
 //////////////////////////////////////////////////////////////////////////
 SInt16Vec2* Int16Vec2Lerp(SInt16Vec2 *psOut, const SInt16Vec2* psV1, const SInt16Vec2* psV2, float32 s)
 {
+	//noinspection RepeatedExpression: each vector type has its functions written out, as the types share no base.
 	psOut->x = (int16)LerpInteger(psV1->x, psV2->x, s);
 	psOut->y = (int16)LerpInteger(psV1->y, psV2->y, s);
 	return psOut;

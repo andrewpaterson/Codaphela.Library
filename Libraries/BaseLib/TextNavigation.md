@@ -71,16 +71,18 @@ as one character.  At or past the end of the text it returns the text's length.
 
 ### [`CTextNavigation::PreviousPosition`]
 
-Returns the position of the character before uiPosition.  Characters can only be measured going forward, so it steps
-from the start of uiPosition's line until the next step would reach uiPosition.  At a line's start it returns the
-position of the line feed before, or of the carriage return before that.  At 0 it returns 0.  From inside a character
-it returns that character's start, and from past the end of the text what it returns from the end.
+Returns the start of the character before uiPosition, which is the one FindCharacterStart finds for the byte before
+uiPosition.  At a line's start it returns the position of the line feed before, or of the carriage return before that.
+At 0 it returns 0.  From inside a character it returns that character's start, and from past the end of the text what
+it returns from the end.
 
 ### [`CTextNavigation::FindCharacterStart`]
 
 Returns the start of the character uiPosition is in, or uiPosition itself if a character starts there.  Between a
 carriage return and its line feed it returns the carriage return, and between two code points that a zero width joiner
 joins the first of them.  At or past the end of the text it returns the text's length.
+Characters can only be measured going forward, so unless the byte at uiPosition shows that a character starts there it
+steps from the start of uiPosition's line.
 [`CTextEditing::SetCaretPosition`] and [`CTextEditing::Select`] put the caret with it.
 
 ### [`CTextNavigation::IsInsideCodePoint`]

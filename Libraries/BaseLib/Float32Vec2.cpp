@@ -375,6 +375,7 @@ void Float32Vec2Normalise(SFloat32Vec2* psOut, SFloat32Vec2* psV)
 	float32	fInvLen;
 
 	fLength = psV->Magnitude();
+	//noinspection RepeatedExpression: each vector type has its functions written out, as the types share no base.
 	fInvLen = (fLength != 0.0f) ? (1.0f / fLength) : 0.0f;
 	psOut->x = psV->x * fInvLen;
 	psOut->y = psV->y * fInvLen;

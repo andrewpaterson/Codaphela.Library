@@ -81,6 +81,7 @@ uint32 SUInt32Vec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedLibraryFunction: each vector type has the same functions, for the programs that use the library.
 uint64 UInt32Vec2LengthSq(const SUInt32Vec2 *psV)
 {
 	return (uint64)psV->x * psV->x + (uint64)psV->y * psV->y;

@@ -227,6 +227,7 @@ Ptr<CText> CSimpleTextReader::Read(ELifetime eLifetime, CUnicodeReader* pcUnicod
 			puiEnd = (uint8*)pcUnicodeReader->GetCurrentData() + uiUTFLength;
 			auiCodePoints.Init();
 			uiJoinedLength = 0;
+			cCodePoint32 = 0;
 			while ((uint8*)pcUnicodeReader->GetCurrentData() < puiEnd)
 			{
 				cCodePoint32 = pcUnicodeReader->GetCodePointUint32();

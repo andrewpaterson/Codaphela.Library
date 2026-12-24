@@ -93,16 +93,11 @@ size CTextNavigation::NextPosition(size uiPosition)
 //////////////////////////////////////////////////////////////////////////
 //
 // The start of the character before uiPosition, or before the end of the
-// text if that is past it.  Characters can only be found going forward,
-// so they are from the start of the line.
+// text if that is past it: the one the byte before it is in.
 //
 //////////////////////////////////////////////////////////////////////////
 size CTextNavigation::PreviousPosition(size uiPosition)
 {
-	size	uiCurrent;
-	size	uiNext;
-	char*	szText;
-
 	if (uiPosition > mpszText->Length())
 	{
 		uiPosition = mpszText->Length();
@@ -111,27 +106,7 @@ size CTextNavigation::PreviousPosition(size uiPosition)
 	{
 		return 0;
 	}
-
-	szText = mpszText->Text();
-	uiCurrent = FindLineStart(uiPosition);
-	if (uiCurrent == uiPosition)
-	{
-		if ((uiPosition >= 2) && (szText[uiPosition - 2] == '\r'))
-		{
-			return uiPosition - 2;
-		}
-		return uiPosition - 1;
-	}
-
-	for (;;)
-	{
-		uiNext = NextPosition(uiCurrent);
-		if (uiNext >= uiPosition)
-		{
-			return uiCurrent;
-		}
-		uiCurrent = uiNext;
-	}
+	return FindCharacterStart(uiPosition - 1);
 }
 
 
@@ -139,6 +114,8 @@ size CTextNavigation::PreviousPosition(size uiPosition)
 //
 // The start of the character uiPosition is in, or uiPosition if one starts
 // there.  A position past the end of the text is its end.
+// Characters can only be found going forward, so they are from the start
+// of the line.
 //
 //////////////////////////////////////////////////////////////////////////
 size CTextNavigation::FindCharacterStart(size uiPosition)

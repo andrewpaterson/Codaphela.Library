@@ -173,6 +173,7 @@ SIntVec2* IntVec2Scale(SIntVec2 *psOut, const SIntVec2 *psV, float32 s)
 //////////////////////////////////////////////////////////////////////////
 SIntVec2* IntVec2Lerp(SIntVec2 *psOut, const SIntVec2* psV1, const SIntVec2* psV2, float32 s)
 {
+	//noinspection RepeatedExpression: each vector type has its functions written out, as the types share no base.
 	psOut->x = (int)LerpInteger(psV1->x, psV2->x, s);
 	psOut->y = (int)LerpInteger(psV1->y, psV2->y, s);
 	return psOut;
