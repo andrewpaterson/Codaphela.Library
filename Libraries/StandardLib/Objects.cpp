@@ -520,7 +520,7 @@ bool CObjects::CheckSchema(void)
 //
 // What, of a store's or a file's schema, refuses it in this program, said
 // in *pszFailure: an evolution started and not finished, another schema
-// name, a build of other sizes, another major version, then a class the
+// name, other sizes on disk, another major version, then a class the
 // program hasn't or that isn't as it was written; nothing if it passes.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -542,12 +542,12 @@ void CObjects::CheckSchemaAgainstProgram(CObjectSchema* pcSchema, CChars* pszFai
 		pszFailure->Append(mszSchemaName);
 		pszFailure->Append("]");
 	}
-	else if (!pcSchema->HasThisBuildsSizes())
+	else if (!pcSchema->HasSizesOnDisk())
 	{
-		pszFailure->Append("it was written by a build of sizes ");
+		pszFailure->Append("it was written with sizes ");
 		pcSchema->AppendSizes(pszFailure);
-		pszFailure->Append(", and this build's are ");
-		CObjectSchema::AppendThisBuildsSizes(pszFailure);
+		pszFailure->Append(", before every build wrote ");
+		CObjectSchema::AppendSizesOnDisk(pszFailure);
 	}
 	else if (pcSchema->GetMajorVersion() != muiMajorVersion)
 	{

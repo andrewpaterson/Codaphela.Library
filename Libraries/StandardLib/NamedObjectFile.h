@@ -32,7 +32,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //constructors added first (CObjects::AddConstructor).  An object in memory of the same name is replaced.
 //
 //The file holds its schema (objects.md, "Files hold their schema"): it reads only in a program of the schema's name and
-//major version, built with the same sizes, while its classes are as they were written with, field for field and in
+//major version, on whichever build, while its classes are as they were written with, field for field and in
 //order, and the version of each class's Save the same; one that isn't fails the whole read, with nothing read, which
 //*pbRefused says.  A file written before files held their schema is refused too.  NamedObjectFileKind says whether a
 //file holds a schema without reading its objects, so a program refuses an older file before anything is loaded.

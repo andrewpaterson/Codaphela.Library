@@ -410,10 +410,11 @@ static void TestEvolverRows(CEvolver* pcEvolver, bool bWrongOrder)
 //////////////////////////////////////////////////////////////////////////
 //
 // A store of every group evolved from major version 1 to 2, then opened
-// as version 2's program opens it.
+// as version 2's program opens it.  If bKept the store is a copy of one a
+// 64 bit build wrote, which every build evolves.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestEvolverEvolve(void)
+void TestEvolverEvolve(bool bKept)
 {
 	CFileUtil					cFileUtil;
 	CCodabase*					pcDatabase;
@@ -437,7 +438,16 @@ void TestEvolverEvolve(void)
 	lsize						uiKeeperSizeAfter;
 	char						szDirectory[] = "Output" _FS_ "Evolver" _FS_ "Evolve";
 
-	TestEvolverWriteOne(szDirectory, EVOLVER_ALL);
+	if (bKept)
+	{
+		cFileUtil.RemoveDir(szDirectory);
+		AssertTrue(cFileUtil.TouchDir(szDirectory));
+		AssertTrue(cFileUtil.CopyDir("Input" _FS_ "EvolverStore", szDirectory));
+	}
+	else
+	{
+		TestEvolverWriteOne(szDirectory, EVOLVER_ALL);
+	}
 
 	giEvolverBefore = 0;
 	giEvolverAfter = 0;
@@ -1628,7 +1638,8 @@ void TestEvolver(void)
 	BeginTests();
 
 	TestEvolverChecks();
-	TestEvolverEvolve();
+	TestEvolverEvolve(false);
+	TestEvolverEvolve(true);
 	TestEvolverWrongOrder();
 	TestEvolverBlockLeft();
 	TestEvolverFile();

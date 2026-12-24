@@ -54,9 +54,14 @@ class CBaseObject;
 #define SCHEMA_NO_CLASS_TYPE	0
 
 
+//A field's size on disk on every build, an int's and a size's; a raw pointer's is OBJECT_DESCRIPTION_POINTER_SIZE.
+#define OBJECT_SCHEMA_INT_SIZE	4
+#define OBJECT_SCHEMA_SIZE_SIZE	8
+
+
 //Design page: Docs/libraries/standardlib/objects.md
 //A store's schema: the name of the schema whose store it is, its classes' major version and the minor
-//version of the program that last wrote to it, the sizes of the build that wrote it, the next class number it gives,
+//version of the program that last wrote to it, the sizes its fields have on disk, the next class number it gives,
 //the mark of an evolution under way, and the description and number of every class stored in it.  It writes and reads
 //itself by hand in a layout that is never checked against a schema (Write, Read).
 class CObjectSchema
@@ -65,7 +70,7 @@ protected:
 	CChars										mszName;
 	uint32										muiMajorVersion;
 	uint32										muiMinorVersion;
-	uint32										muiIntSize;  //The build's sizes, a store opening only in a build of its own: of an int,
+	uint32										muiIntSize;  //On disk, the same whichever build wrote it: of an int,
 	uint32										muiSizeSize;  //a size,
 	uint32										muiPointerSize;  //and a pointer.
 	uint32										muiNextClassType;  //The number the next class new to the store takes.
@@ -91,9 +96,9 @@ public:
 	void						SetIdentity(const char* szName, uint32 uiMajorVersion, uint32 uiMinorVersion);
 	void						SetMinorVersion(uint32 uiMinorVersion);
 
-	bool						HasThisBuildsSizes(void);
+	bool						HasSizesOnDisk(void);
 	void						AppendSizes(CChars* psz);
-	static void					AppendThisBuildsSizes(CChars* psz);
+	static void					AppendSizesOnDisk(CChars* psz);
 
 	bool						IsEvolving(void);
 	uint32						GetEvolvingFrom(void);
@@ -119,7 +124,7 @@ public:
 protected:
 	void						Clear(void);
 	void						Reindex(void);
-	void						SetThisBuildsSizes(void);
+	void						SetSizesOnDisk(void);
 };
 
 

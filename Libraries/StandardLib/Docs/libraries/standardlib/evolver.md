@@ -39,7 +39,8 @@ order there is: a rule declares neither the classes it reads nor those it change
 [`CEvolver::Check`] finds everything that can be known before anything is written, says all of it at once, and leaves
 the store untouched.  [`CEvolver::Evolve`] calls it first, and logs what it found if the store can't be evolved.
 
-- The store must hold a readable schema of the evolver's schema name, written by a build of the same sizes.
+- The store must hold a readable schema of the evolver's schema name, with the sizes on disk every build writes
+  ([Objects](objects.md#every-build-writes-the-same)).  So the PC can evolve a store of the HCP65's.
 - Its major version must be the one before the evolver's.  A store two versions behind is told which evolver runs first.
 - A store marked as being evolved (a run that stopped) is refused.
 - Every class the store holds must be one the program has, after the renames.
@@ -180,7 +181,7 @@ The evolver doesn't read back what it wrote.  A record a rule wrote that the cla
 of the store to find, run after the evolution as a process of its own, which isn't built.  What exists covers part of
 it.
 
-- [`CObjects::CheckSchema`], at the next open, checks the schema: no mark of a run, its name, the build's sizes, its
+- [`CObjects::CheckSchema`], at the next open, checks the schema: no mark of a run, its name, the sizes on disk, its
   major version, and each class it holds against the program.
 - [`CCodabase::ValidateIdentifiers`] checks that the store's names and indices agree both ways: each name's index has
   that name, and each named index's name leads back to it.
@@ -202,8 +203,8 @@ None of them checks the records themselves:
 ## Making an evolver program
 
 A schema's evolver program is made when the schema first raises its major version, beside the program whose stores it
-evolves: in that program's repository and solution, a program of its own.  It is built for the machine its stores are
-written on, so an HCP65 program's stores are evolved on the HCP65.
+evolves: in that program's repository and solution, a program of its own.  A store is the same on every build, so an
+evolver built for the PC evolves an HCP65 program's stores, and one built for the HCP65 can too.
 
 - It makes the object system over the store, as the program does, with the schema's name and the new major version
   ([`CObjects::SetSchemaIdentity`]).

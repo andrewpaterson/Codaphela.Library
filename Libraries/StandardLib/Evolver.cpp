@@ -418,7 +418,7 @@ void CEvolver::CheckStore(CChars* pszFailures)
 
 	ApplyRenames();
 	CheckIdentity(pszFailures);
-	if (!mpcSchema->HasThisBuildsSizes() || mpcSchema->IsEvolving())
+	if (!mpcSchema->HasSizesOnDisk() || mpcSchema->IsEvolving())
 	{
 		return;
 	}
@@ -547,12 +547,12 @@ void CEvolver::CheckIdentity(CChars* pszFailures)
 		AppendFailure(pszFailures, sz.Text());
 		sz.Clear();
 	}
-	if (!mpcSchema->HasThisBuildsSizes())
+	if (!mpcSchema->HasSizesOnDisk())
 	{
-		sz.Append("it was written by a build of sizes ");
+		sz.Append("it was written with sizes ");
 		mpcSchema->AppendSizes(&sz);
-		sz.Append(", and this build's are ");
-		CObjectSchema::AppendThisBuildsSizes(&sz);
+		sz.Append(", before every build wrote ");
+		CObjectSchema::AppendSizesOnDisk(&sz);
 		AppendFailure(pszFailures, sz.Text());
 		sz.Clear();
 	}

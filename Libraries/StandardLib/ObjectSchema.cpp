@@ -28,7 +28,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An empty schema: no name, version 0.0, this build's sizes and no class.
+// An empty schema: no name, version 0.0, the sizes on disk and no class.
 //
 //////////////////////////////////////////////////////////////////////////
 void CObjectSchema::Init(void)
@@ -48,7 +48,7 @@ void CObjectSchema::Init(const char* szName, uint32 uiMajorVersion, uint32 uiMin
 	mszName.Init(szName);
 	muiMajorVersion = uiMajorVersion;
 	muiMinorVersion = uiMinorVersion;
-	SetThisBuildsSizes();
+	SetSizesOnDisk();
 	muiNextClassType = FIRST_PROGRAM_CLASS_TYPE;
 	mbEvolving = false;
 	muiEvolvingFrom = 0;
@@ -94,13 +94,15 @@ void CObjectSchema::Clear(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The sizes a field of each kind has on disk, the same on every build: a
+// 64 bit PC's, which every build writes.
 //
 //////////////////////////////////////////////////////////////////////////
-void CObjectSchema::SetThisBuildsSizes(void)
+void CObjectSchema::SetSizesOnDisk(void)
 {
-	muiIntSize = (uint32)sizeof(int);
-	muiSizeSize = (uint32)sizeof(size);
-	muiPointerSize = (uint32)sizeof(void*);
+	muiIntSize = OBJECT_SCHEMA_INT_SIZE;
+	muiSizeSize = OBJECT_SCHEMA_SIZE_SIZE;
+	muiPointerSize = OBJECT_DESCRIPTION_POINTER_SIZE;
 }
 
 
@@ -263,12 +265,13 @@ void CObjectSchema::SetMinorVersion(uint32 uiMinorVersion)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the store was written by a build of this build's sizes.
+// Whether the store was written with the sizes every build writes.  One a
+// 32 bit build or the HCP65 wrote before they did has its own.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CObjectSchema::HasThisBuildsSizes(void)
+bool CObjectSchema::HasSizesOnDisk(void)
 {
-	return (muiIntSize == (uint32)sizeof(int)) && (muiSizeSize == (uint32)sizeof(size)) && (muiPointerSize == (uint32)sizeof(void*));
+	return (muiIntSize == OBJECT_SCHEMA_INT_SIZE) && (muiSizeSize == OBJECT_SCHEMA_SIZE_SIZE) && (muiPointerSize == OBJECT_DESCRIPTION_POINTER_SIZE);
 }
 
 
@@ -292,16 +295,16 @@ void CObjectSchema::AppendSizes(CChars* psz)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// This build's sizes, as AppendSizes gives a schema's.
+// The sizes every build writes, as AppendSizes gives a schema's.
 //
 //////////////////////////////////////////////////////////////////////////
-void CObjectSchema::AppendThisBuildsSizes(CChars* psz)
+void CObjectSchema::AppendSizesOnDisk(CChars* psz)
 {
-	CObjectSchema	cThisBuild;
+	CObjectSchema	cSchema;
 
-	cThisBuild.Init();
-	cThisBuild.AppendSizes(psz);
-	cThisBuild.Kill();
+	cSchema.Init();
+	cSchema.AppendSizes(psz);
+	cSchema.Kill();
 }
 
 

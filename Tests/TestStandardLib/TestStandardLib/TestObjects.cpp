@@ -276,7 +276,7 @@ void TestObjectsFlushDurable(void)
 	ObjectsKill(false);
 
 
-	//Every build writes the same files, but for the schema's record (Index/1650_0.DAT), left out: it holds the build's sizes.
+	//Every build writes the same files.  The schema's record, Index/1650_0.DAT, isn't kept: it changes with the classes.
 	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "90_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "90_0.DAT");
 	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "94_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "94_0.DAT");
 	AssertFile("Input" _FS_ "Dehollowfication" _FS_ "Primary" _FS_ "Index" _FS_ "98_0.DAT", "Output" _FS_ "Flush2" _FS_ "Primary" _FS_ "Index" _FS_ "98_0.DAT");

@@ -510,12 +510,14 @@ share these rules:
 
 A file of objects holds its schema, as a store does ([`CObjectSchema`]; [Codabase](../baselib/codabase.md)): each
 class of its objects described, its fields by name and kind and the version of what its Save writes
-([`CObjectClassDescription`]), with the writing program's schema name, major and minor version and the build's sizes.
+([`CObjectClassDescription`]), with the writing program's schema name, major and minor version, and the sizes an
+`int`, a [`size`] and a pointer have on disk.
 The schema is per file, not with every object, so an object's record is as it is in a store but for its class, which a
 file's record holds by name.
 
-A file reads only in a program that would open its store: of the same schema name and major version, built with the
-same sizes, and with every class the file holds as it was written with.  A file that isn't is refused whole.  Nothing is
+A file reads only in a program that would open its store: of the same schema name and major version, and with every
+class the file holds as it was written with.  Which build the program is doesn't matter
+([Every build writes the same](#every-build-writes-the-same)).  A file that isn't is refused whole.  Nothing is
 matched by name, zeroed or passed over, because what a field a class has gained should hold can be costly and
 complicated to answer.  Bringing a store or a file to a new version is the job of the [evolver](evolver.md).
 
@@ -553,23 +555,27 @@ of a class refused by another, and one whose root class matches but an object it
 a field or saves a later version, refused with nothing left in memory and read again with the classes as they were; a
 file without a schema refused, and one refused for another schema name or major version but read at another minor
 version; each kind of file told apart without its objects being read.  The chunk file tests compare a file with the
-one kept in `Input` byte for byte, but for the build's sizes in its schema: the file was written by a 64-bit build,
-and every build's is the same apart from them.  In
+one kept in `Input` byte for byte: a 64-bit build wrote that one, and every build's is the same.  In
 [`TestStandardLib/TestObjectGraphSerialiser.cpp`] files of one object are written with a schema file in each folder,
 and in [`TestStandardLib/TestExternalObjectDeserialiser.cpp`] a directory whose schema file is gone is refused.
 
 [`TestStandardLib/TestPortableStore.cpp`] keeps a file and a store that a 64-bit build wrote, in
-`Input/PortableStore`, of classes with a field of every kind whose size depends on the build.  A build of those sizes
-writes both again, the file the same byte for byte and each of the store's records the same, and reads the kept ones.
-A build of other sizes is refused both.
+`Input/PortableStore`, of classes with a field of every kind whose size depends on the build.  Every build writes both
+again, the file the same byte for byte and each of the store's records the same, and reads the kept ones.  Each build
+then changes the PC's store, every field of one object and a number of another, and adds an object.  What it leaves is
+compared with what the W65C816 left, which it also opens.  [`TestStandardLib/TestEvolver.cpp`] evolves a store a 64-bit
+build wrote on every build.
 
 ## Every build writes the same
 
-A store or a file of objects is to be the same whichever build wrote it: the 64 bit PC's, the 32 bit PC's, the
-65C64's or the W65C816's, as a Codabase's own files are ([Codabase](../baselib/codabase.md)).  What every build writes
-is what a 64 bit build always wrote, so that build's files are as they were.  `PortableStoresPlan.txt` is the plan; the
-fields the object system saves itself, structs and what a class's own `Save` writes are built, and the rest is in
-[Not done](#not-done).
+A store or a file of objects is the same whichever build wrote it: the 64 bit PC's, the 32 bit PC's, the 65C64's or
+the W65C816's, as a Codabase's own files are ([Codabase](../baselib/codabase.md)).  So each opens on every other.  What
+every build writes is what a 64 bit build always wrote, so that build's files are as they were.
+
+A schema records the sizes an `int`, a [`size`] and a pointer have on disk: 4, 8 and 8 on every build
+([`CObjectSchema::HasSizesOnDisk`]).  A store or a file that a 32 bit build or the HCP65 wrote before this records its
+build's own sizes and holds its fields in them, so it is refused on every build, that one included.  Nothing converts
+it.
 
 A field whose size in memory depends on the build has one size on disk ([`EUnmanagedDisk`], kept by its
 [`CUnmanagedField`]):
@@ -624,7 +630,7 @@ What a class's own `Save` writes is up to that class, so it follows the same rul
 
 Tested in [`TestStandardLib/TestPortableStore.cpp`]: each kind of field at every width a build has in memory, its
 limits written and read, one past them refused, and all ones kept; and a file of an object with only such fields, kept
-as a 64 bit build wrote it, which every build writes byte for byte but for the sizes in its schema, and reads.
+as a 64 bit build wrote it, which every build writes byte for byte, and reads.
 [`TestSupportLib/TestPortableSaves.cpp`] does the same with a mesh and its details, a modifier stack, an unwrap, a
 virtual texture and an image.
 
@@ -688,9 +694,6 @@ copies; and the hubs, member locations and known-held distances above were added
 - Test-only methods (`TestGetPointerTo`, `TestRemoveHeapFrom` and others) are still members of the classes.
 - Test helper structures in TestLogicimLib and TestMicroprocessorLib hold [`Ptr`]s outside the stack-or-field rule;
   left as they are (2026-11-03).
-- Stores and files that open on every build ([Every build writes the same](#every-build-writes-the-same)) are part
-  built.  Every build writes the same, but a store or a file is still refused by a build of other sizes than the one
-  that wrote it.
 - A mesh with polygons, or with a skin in use, can't be saved on any build: a polygon's faces and a vert's weights are
   arrays embedded in the element, whose write isn't done ([`CArrayTemplateEmbedded::Write`]).
 - Eviction, putting some objects out to make room while the program carries on, isn't built.  When it is, it passes

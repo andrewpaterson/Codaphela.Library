@@ -66,7 +66,7 @@ static CObjectClassDescription* TestObjectSchemaClass(const char* szClassName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A new schema: its identity as given, this build's sizes, no class, a
+// A new schema: its identity as given, the sizes on disk, no class, a
 // program's first class number next and no evolution under way.  Its
 // record's index is one the index sequence never gives.
 //
@@ -87,7 +87,7 @@ void TestObjectSchemaNew(void)
 	AssertString("Sculpt", cSchema.GetName());
 	AssertInt(3, cSchema.GetMajorVersion());
 	AssertInt(7, cSchema.GetMinorVersion());
-	AssertTrue(cSchema.HasThisBuildsSizes());
+	AssertTrue(cSchema.HasSizesOnDisk());
 	AssertSize(0, cSchema.NumClasses());
 	AssertInt(FIRST_PROGRAM_CLASS_TYPE, cSchema.GetNextClassType());
 	AssertFalse(cSchema.IsEvolving());
@@ -97,16 +97,10 @@ void TestObjectSchemaNew(void)
 
 	szSizes.Init();
 	cSchema.AppendSizes(&szSizes);
-	szExpected.Init("int [");
-	szExpected.Append((int32)sizeof(int));
-	szExpected.Append("], size [");
-	szExpected.Append((int32)sizeof(size));
-	szExpected.Append("], pointer [");
-	szExpected.Append((int32)sizeof(void*));
-	szExpected.Append("]");
+	szExpected.Init("int [4], size [8], pointer [8]");
 	AssertString(szExpected.Text(), szSizes.Text());
 	szSizes.Clear();
-	CObjectSchema::AppendThisBuildsSizes(&szSizes);
+	CObjectSchema::AppendSizesOnDisk(&szSizes);
 	AssertString(szExpected.Text(), szSizes.Text());
 	szExpected.Kill();
 	szSizes.Kill();
@@ -208,7 +202,7 @@ void TestObjectSchemaWriteRead(void)
 	AssertString("Sculpt", cRead.GetName());
 	AssertInt(2, cRead.GetMajorVersion());
 	AssertInt(5, cRead.GetMinorVersion());
-	AssertTrue(cRead.HasThisBuildsSizes());
+	AssertTrue(cRead.HasSizesOnDisk());
 	AssertTrue(cRead.IsEvolving());
 	AssertInt(2, cRead.GetEvolvingFrom());
 	AssertInt(3, cRead.GetEvolvingTo());
@@ -543,7 +537,7 @@ static int64 TestObjectSchemaFind(char* pvRecord, lsize uiSize, uint32* auiNumbe
 //////////////////////////////////////////////////////////////////////////
 //
 // The check before a store's first use: it opens only in a program of
-// its schema's name, at its major version, built with the same sizes,
+// its schema's name, at its major version, written with the same sizes,
 // with every class it holds as stored, and not while an evolution of it
 // is unfinished; a store holding objects but no schema is refused.  The
 // minor version is the last writer's.  A file read beside it leaves its
@@ -601,18 +595,25 @@ void TestObjectSchemaCheck(void)
 
 	AssertFalse(TestObjectSchemaOpens(szDirectory, "Test", 2, 1, 3));  //A leaf whose Save writes a later block.
 
-	//Written by a build of other sizes: the record's sizes changed.  Then with no schema at all.
+	//As a 32 bit build and the W65C816 wrote before every build wrote the same: the record's sizes changed.  Then with
+	//no schema at all.
 	uiSize = TestObjectSchemaGetRecord(szDirectory, acRecord, sizeof(acRecord));
 	AssertTrue(uiSize > 0);
 	memcpy(acChanged, acRecord, (size)uiSize);
 	auiSizes[0] = 2;
 	auiSizes[1] = 5;
-	auiSizes[2] = (uint32)sizeof(int);
-	auiSizes[3] = (uint32)sizeof(size);
-	auiSizes[4] = (uint32)sizeof(void*);
+	auiSizes[2] = 4;
+	auiSizes[3] = 8;
+	auiSizes[4] = 8;
 	iSizes = TestObjectSchemaFind(acChanged, uiSize, auiSizes, 5);
 	AssertTrue(iSizes >= 0);
-	auiSizes[3] = 3;
+	auiSizes[3] = 4;
+	auiSizes[4] = 4;
+	memcpy(&acChanged[iSizes], auiSizes, sizeof(auiSizes));
+	TestObjectSchemaPutRecord(szDirectory, acChanged, uiSize);
+	AssertFalse(TestObjectSchemaOpens(szDirectory, "Test", 2, 1, 1));
+	auiSizes[2] = 2;
+	auiSizes[3] = 2;
 	memcpy(&acChanged[iSizes], auiSizes, sizeof(auiSizes));
 	TestObjectSchemaPutRecord(szDirectory, acChanged, uiSize);
 	AssertFalse(TestObjectSchemaOpens(szDirectory, "Test", 2, 1, 1));

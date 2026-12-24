@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); steps 1 to 5 and 7 built
-Next: step 6, the check at open, which is last (see it)
+Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); every step built; the whole proof (How it is proved) is being run
+Next: the proof's remaining runs, then this becomes the record
 Waiting on the user: nothing that stops the work; question 1 is built as (b), which writes the same bytes as (a)
 
 Object stores that open on every build
@@ -99,6 +99,16 @@ corrected in the same commit as the code.  Nothing is pushed.
    build.  The class by class check is unchanged.
    This step is built last, after 4, 5 and 7: the refusal is what keeps a build from reading, in its own layout, a
    collection or a struct another build wrote whole, so it goes only when nothing saved is written that way.
+   [built 2026-12-24: CObjectSchema records 4, 8 and 8 on every build (HasSizesOnDisk).  A store a 32 bit build or the
+   HCP65 wrote before records its own and is still refused, by that build too; tested with 4, 4, 4 and 2, 2, 4.
+   Tests: every build writes the kept files and store byte for byte, schema included, opens the PC's store, changes
+   every field of one object and a number of another, and adds one.  The 64 and 32 bit builds, the 65C64 and the
+   W65C816 leave the same store, every file of it; the W65C816's is kept (Input/PortableStore/Changed) and each build
+   compares its own with it and opens it.  A version 1 store the PC wrote (Input/EvolverStore) is evolved by every
+   build.
+   Found, and left: a new object put under one loaded by its name, whose root isn't in memory, isn't saved, and
+   ObjectsFlush returns false with nothing logged.  It is E1 of BaseLib's CheckpointPlan.txt, whose fix is settled
+   there; the test goes through the root.]
 7. The evolver.  It reads and writes fields at their size on disk, so a PC can evolve a store meant for the HCP65.
    [built 2026-12-24: a field copied across already went through CBaseObject::LoadUnmanagedField, and the old record is
    walked by its schema's sizes, which are the disk's, so both were right since step 3.  What a rule reads itself is

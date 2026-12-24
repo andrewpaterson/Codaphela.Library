@@ -17,7 +17,6 @@
 //sizes: a mesh and its details, an unwrap, a modifier stack, a virtual texture and an image's channels.
 #define TEST_PORTABLE_SAVES_OUTPUT	"Output" _FS_ "PortableSaves"
 #define TEST_PORTABLE_SAVES_WRITTEN	"Output" _FS_ "PortableSaves" _FS_ "Saves"
-#define TEST_PORTABLE_SAVES_PATCHED	"Output" _FS_ "PortableSaves" _FS_ "Patched"
 #define TEST_PORTABLE_SAVES_KEPT	"Input" _FS_ "PortableSaves" _FS_ "Saves"
 
 
@@ -228,47 +227,7 @@ static void TestPortableSavesCheck(Ptr<CArrayObject> pSaves)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where the writing build's sizes are in the schema of the file in
-// pcFile, the first three uint32s 4, 8 and 8 after the schema's magic;
-// -1 if they aren't there.
-//
-//////////////////////////////////////////////////////////////////////////
-//noinspection DuplicatedCode: a 65 suite makes each test file a program of its own, so it holds what it needs.
-static int64 TestPortableSavesFindSizes(CNaiveFile* pcFile)
-{
-	char*	pc;
-	lsize	uiSize;
-	lsize	i;
-	int32	iMagic;
-	uint32	auiSizes[3];
-	bool	bSchema;
-
-	pc = (char*)pcFile->Get();
-	uiSize = (lsize)pcFile->Size();
-	iMagic = OBJECT_SCHEMA;
-	auiSizes[0] = 4;
-	auiSizes[1] = 8;
-	auiSizes[2] = 8;
-	bSchema = false;
-	for (i = 0; i + sizeof(auiSizes) <= uiSize; i++)
-	{
-		if (!bSchema)
-		{
-			bSchema = memcmp(&pc[i], &iMagic, sizeof(iMagic)) == 0;
-		}
-		else if (memcmp(&pc[i], auiSizes, sizeof(auiSizes)) == 0)
-		{
-			return (int64)i;
-		}
-	}
-	return -1;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Every build writes the kept file, byte for byte but for its own sizes
-// in the schema, and reads it, through a copy with those put in.
+// Every build writes the kept file, byte for byte, and reads it.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPortableSavesFile(void)
@@ -277,9 +236,6 @@ void TestPortableSavesFile(void)
 	Ptr<CArrayObject>	pSaves;
 	CNaiveFile			cKept;
 	CNaiveFile			cWritten;
-	int64				iSizes;
-	uint32				auiSizes[3];
-	char*				pcSizes;
 	bool				bRefused;
 
 	cFileUtil.RemoveDir(TEST_PORTABLE_SAVES_OUTPUT);
@@ -296,16 +252,9 @@ void TestPortableSavesFile(void)
 	AssertTrue(cKept.Init()->Read(TEST_PORTABLE_SAVES_KEPT "." OBJECT_FILE_EXTENSION));
 	AssertTrue(cWritten.Init()->Read(TEST_PORTABLE_SAVES_WRITTEN "." OBJECT_FILE_EXTENSION));
 	AssertLong(cKept.Size(), cWritten.Size());
-	iSizes = TestPortableSavesFindSizes(&cKept);
-	AssertTrue(iSizes > 0);
-	if ((cKept.Size() == cWritten.Size()) && (iSizes > 0))
+	if (cKept.Size() == cWritten.Size())
 	{
-		pcSizes = &((char*)cWritten.Get())[iSizes];
-		memcpy(auiSizes, pcSizes, sizeof(auiSizes));
-		memcpy(pcSizes, &((char*)cKept.Get())[iSizes], sizeof(auiSizes));
 		AssertMemory(cKept.Get(), cWritten.Get(), (size)cKept.Size());
-		memcpy(&((char*)cKept.Get())[iSizes], auiSizes, sizeof(auiSizes));
-		AssertTrue(cKept.Write(TEST_PORTABLE_SAVES_PATCHED "." OBJECT_FILE_EXTENSION));
 	}
 	cWritten.Kill();
 	cKept.Kill();
@@ -313,7 +262,7 @@ void TestPortableSavesFile(void)
 	ObjectsInit();
 	TestPortableSavesConstructors();
 	bRefused = true;
-	pSaves = ReadNamedObjectFile(TEST_PORTABLE_SAVES_PATCHED, "Saves", &bRefused);
+	pSaves = ReadNamedObjectFile(TEST_PORTABLE_SAVES_KEPT, "Saves", &bRefused);
 	AssertFalse(bRefused);
 	TestPortableSavesCheck(pSaves);
 	pSaves = NULL;
