@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — stages 1 to 8 finished; I28 and I35 keep parts that wait on the user; I36 is new
-Next: the part of I28 decided and not built (a second process on a directory in use is refused); the user's answers to I35 and I36's "To ask"
+Status: in progress 2026-12-24 — stages 1 to 8 finished; I28 and I35 keep parts decided and not built; I36 waits on the user
+Next: the parts of I28 (a second process on a directory in use is refused) and I35 (the calculator's 64 bits) decided and not built; the user's answer to I36's "To ask"
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -509,8 +509,10 @@ which are 64 bit.
 - I34 Done 2026-12-24.  CSocket::Receive and Send failed when a signal interrupted them [test].  Test:
   TestSocketInterrupted, in TestThreadLib.
 - I35 Open in part.  The calculator.  Done 2026-12-24: an error left the answer 0, and a symbol that is a letter was
-  taken out of the names beside it [test].  Test: TestCalculatorLetterOperator and TestCalculator's.  To ask: whether
-  hexadecimal, the bit operators and shifts, 32 bits now, are to be 64.
+  taken out of the names beside it [test].  Test: TestCalculatorLetterOperator and TestCalculator's.  Decided
+  2026-12-24, not built: hexadecimal, the bit operators and shifts, 32 bits now, are to be 64 bits and signed, and a
+  shift by less than 0 or by 64 or more gets a defined answer.  GerberLib's macros use the calculator: check first
+  that none needs the 32 bits.
 - I36 Open.  Codabase.  One thread's older write transaction waits for ever, through another thread's, for its own
   younger one [test]: thread B's transaction 1 asks for a record that thread C's transaction 2 has, which waits for a
   record that thread B's transaction 3 has.  CCodabase::WouldWaitForThisThread looks only at who holds the record, not
