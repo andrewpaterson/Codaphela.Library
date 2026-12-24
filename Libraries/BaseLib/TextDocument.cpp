@@ -400,6 +400,29 @@ ETextUndoKeep CTextDocument::EndEdit(size uiCaret, size uiAnchor)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Keeps the text as it is as a new state of the history, for a change
+// that isn't the text's (CTextUndo::KeepState).  A history that hasn't
+// been started is, for the state to be undone to.  It isn't a change of
+// the text, and doesn't count as one.
+//
+//////////////////////////////////////////////////////////////////////////
+ETextUndoKeep CTextDocument::KeepState(size uiCaret, size uiAnchor)
+{
+	if (!mbUndoable)
+	{
+		mcUndo.DropEdit();
+		return TUK_None;
+	}
+	if (mcUndo.GetCurrentId() == 0)
+	{
+		ClearUndo(uiCaret, uiAnchor);
+	}
+	return mcUndo.KeepState(mszText.Text(), uiCaret, uiAnchor);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The history starts again with the text as it is.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -252,6 +252,154 @@ void TestTextUndoPlaces(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many states an undo can go back over from the current one; the
+// history is left at the oldest.
+//
+//////////////////////////////////////////////////////////////////////////
+static size TestTextUndoCountUndos(CTextUndo* pcUndo)
+{
+	size	uiIndex;
+	size	uiCount;
+
+	uiCount = 0;
+	uiIndex = pcUndo->FindUndo();
+	while (pcUndo->CanLoad(uiIndex))
+	{
+		pcUndo->Loading(uiIndex);
+		pcUndo->Loaded(0);
+		uiCount++;
+		uiIndex = pcUndo->FindUndo();
+	}
+	return uiCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A state kept for a change that isn't the text's: the same text is a new
+// state, undone and redone by itself, and no part of the typing before it
+// or after it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextUndoKeepState(void)
+{
+	CTextUndo				cUndo;
+	CChars					szText;
+	CArrayTextUndoPlaces	asPlaces;
+	size					uiIndex;
+	size					uiCaret;
+	size					uiAnchor;
+	size					uiFirst;
+	size					uiKept;
+	size					i;
+
+	cUndo.Init();
+	cUndo.SetTypingPause(TEST_TEXT_UNDO_NO_PAUSE);
+	szText.Init("ab");
+
+	//With no history the text is its first state, as an edit's would be, with nothing before it to undo to.
+	AssertInt(TUK_Started, cUndo.KeepState(szText.Text(), 2, MAX_SIZE));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, cUndo.FindUndo());
+	uiFirst = cUndo.GetCurrentId();
+
+	//The same text kept again is a new state, the caret and selection as they are both before it and after it.
+	AssertInt(TUK_Pushed, cUndo.KeepState(szText.Text(), 1, 0));
+	uiKept = cUndo.GetCurrentId();
+	AssertTrue(uiKept != uiFirst);
+	uiIndex = cUndo.FindUndo();
+	AssertSize(0, uiIndex);
+	AssertTrue(cUndo.CanLoad(uiIndex));
+	AssertTrue(cUndo.IsUndo(uiIndex));
+	AssertSize(1, cUndo.GetLoadCaret(uiIndex));
+	AssertString("ab", cUndo.GetLoadText(uiIndex, &uiCaret, &uiAnchor));
+	AssertSize(1, uiCaret);
+	AssertSize(0, uiAnchor);
+
+	//Nothing differs between the two states: the one place found has no bytes, at the text's end.
+	asPlaces.Init();
+	cUndo.FindPlaces(uiIndex, szText.Text(), 2, cUndo.GetLoadText(uiIndex, &uiCaret, &uiAnchor), 2, &asPlaces);
+	AssertSize(1, asPlaces.NumElements());
+	AssertSize(2, asPlaces.Get(0)->uiFrom);
+	AssertSize(0, asPlaces.Get(0)->uiFromLength);
+	AssertSize(2, asPlaces.Get(0)->uiTo);
+	AssertSize(0, asPlaces.Get(0)->uiToLength);
+	asPlaces.Kill();
+
+	//Undone by itself, and redone.
+	cUndo.Loading(uiIndex);
+	cUndo.Loaded(uiCaret);
+	AssertSize(uiFirst, cUndo.GetCurrentId());
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, cUndo.FindUndo());
+	uiIndex = cUndo.FindRedo();
+	AssertSize(1, uiIndex);
+	AssertFalse(cUndo.IsUndo(uiIndex));
+	AssertString("ab", cUndo.GetLoadText(uiIndex, &uiCaret, &uiAnchor));
+	AssertSize(1, uiCaret);
+	AssertSize(0, uiAnchor);
+	cUndo.Loading(uiIndex);
+	cUndo.Loaded(uiCaret);
+	AssertSize(uiKept, cUndo.GetCurrentId());
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, cUndo.FindRedo());
+
+	//Typing isn't merged across it: "cd" is one edit before it and "ef" another after it, though typed where "d"
+	//left the caret.
+	cUndo.Clear(szText.Text(), 2, MAX_SIZE);
+	AssertInt(TUK_Pushed, TestTextUndoType(&cUndo, &szText, 'c'));
+	AssertInt(TUK_Merged, TestTextUndoType(&cUndo, &szText, 'd'));
+	AssertInt(TUK_Pushed, cUndo.KeepState(szText.Text(), 4, MAX_SIZE));
+	AssertInt(TUK_Pushed, TestTextUndoType(&cUndo, &szText, 'e'));
+	AssertInt(TUK_Merged, TestTextUndoType(&cUndo, &szText, 'f'));
+	AssertString("abcd", cUndo.GetLoadText(cUndo.FindUndo(), &uiCaret, &uiAnchor));
+	AssertSize(4, uiCaret);
+	cUndo.Loading(cUndo.FindUndo());
+	cUndo.Loaded(4);
+	AssertString("abcd", cUndo.GetLoadText(cUndo.FindUndo(), &uiCaret, &uiAnchor));
+	cUndo.Loading(cUndo.FindUndo());
+	cUndo.Loaded(4);
+	AssertString("ab", cUndo.GetLoadText(cUndo.FindUndo(), &uiCaret, &uiAnchor));
+	AssertSize(2, uiCaret);
+
+	//Kept after an undo, at the typing's state, it drops what could be redone, as an edit does.
+	AssertSize(2, cUndo.FindRedo());
+	AssertInt(TUK_Pushed, cUndo.KeepState((char*)"abcd", 4, MAX_SIZE));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, cUndo.FindRedo());
+	AssertSize(2, TestTextUndoCountUndos(&cUndo));
+
+	//An edit being made when a state is kept is dropped, and the state's caret before is the caret it is given.
+	szText.Set("ab");
+	cUndo.Clear(szText.Text(), 2, MAX_SIZE);
+	cUndo.BeginEdit(0, 1);
+	cUndo.Typed('x', 0);
+	AssertTrue(cUndo.IsEditStarted());
+	AssertInt(TUK_Pushed, cUndo.KeepState(szText.Text(), 2, MAX_SIZE));
+	AssertFalse(cUndo.IsEditStarted());
+	cUndo.GetLoadText(cUndo.FindUndo(), &uiCaret, &uiAnchor);
+	AssertSize(2, uiCaret);
+	AssertSize(MAX_SIZE, uiAnchor);
+
+	//While a state loads nothing is kept.
+	cUndo.Loading(cUndo.FindUndo());
+	AssertInt(TUK_None, cUndo.KeepState(szText.Text(), 2, MAX_SIZE));
+	cUndo.Loaded(2);
+	AssertSize(1, cUndo.FindRedo());
+
+	//The history keeps no more of them than of edits: the oldest go.
+	cUndo.Clear(szText.Text(), 2, MAX_SIZE);
+	uiFirst = cUndo.GetCurrentId();
+	for (i = 0; i < UNDO_STACK_MAXIMUM + 5; i++)
+	{
+		AssertInt(TUK_Pushed, cUndo.KeepState(szText.Text(), 2, MAX_SIZE));
+	}
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, cUndo.FindId(uiFirst));
+	AssertSize(UNDO_STACK_MAXIMUM - 1, TestTextUndoCountUndos(&cUndo));
+
+	szText.Kill();
+	cUndo.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextUndo(void)
@@ -262,6 +410,7 @@ void TestTextUndo(void)
 	TestTextUndoLoad();
 	TestTextUndoDifference();
 	TestTextUndoPlaces();
+	TestTextUndoKeepState();
 
 	TestStatistics();
 }

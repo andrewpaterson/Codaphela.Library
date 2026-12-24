@@ -105,6 +105,7 @@ public:
 	void						BeginEdit(size uiCaret, size uiAnchor);
 	void						StartEdit(size uiCaret, size uiAnchor);
 	ETextUndoKeep				EndEdit(size uiCaret, size uiAnchor);
+	ETextUndoKeep				KeepState(size uiCaret, size uiAnchor);
 	void						ClearUndo(size uiCaret, size uiAnchor);
 	bool						CanUndo(void);
 	bool						CanRedo(void);

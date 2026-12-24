@@ -2739,6 +2739,32 @@ void CTextEditing::ClearUndo(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Keeps the text, the caret and the selection as they are as a new state
+// of the history, though nothing changed the text: for a change of
+// something the view holds beside the text, which an undo then takes
+// back by itself.  The view is told a state was kept, as for an edit.
+// False if none was: the document keeps no history, or an undo or redo
+// is loading.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextEditing::KeepState(void)
+{
+	size	uiIdBefore;
+
+	//A history that hasn't been started is, so the state before is one the view can be told of.
+	BeginEdit();
+	uiIdBefore = mpcDocument->GetUndo()->GetCurrentId();
+	if (mpcDocument->KeepState(muiCaret, muiAnchor) != TUK_Pushed)
+	{
+		return false;
+	}
+	UndoChanged(TUC_Kept, uiIdBefore, mpcDocument->GetUndo()->GetCurrentId());
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Changes the text to state uiIndex of the history, the caret and
 // selection as they were: undone, as before the first edit undone;
 // redone, as after the last edit redone.

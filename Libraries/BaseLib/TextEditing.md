@@ -9,7 +9,8 @@ history's states ([`CTextUndo::GetCurrentId`]): no two states of one history hav
 
 What happened, an [`ETextUndoChange`]:
 
-- [`TUC_Kept`]: an edit was kept as a new state, uiIdAfter, after the state uiIdBefore.
+- [`TUC_Kept`]: an edit was kept as a new state, uiIdAfter, after the state uiIdBefore.  So was a state kept for a
+  change that isn't the text's ([`CTextEditing::KeepState`]): its text is the text of the state before it.
 - [`TUC_Merged`]: an edit was kept as part of the one before, as typing a word is.  The state uiIdBefore was replaced
   and is now uiIdAfter.
 - [`TUC_Undone`]: the text went back from state uiIdBefore to uiIdAfter.
@@ -932,6 +933,22 @@ change that is out of view before undoing it.
 
 Forgets the history and starts it again with the text, the caret and the selection as they are now
 ([`CTextDocument::ClearUndo`]).  It is called after the text is set, or Undo would bring the old text back.
+
+### [`CTextEditing::KeepState`]
+
+Keeps the text, the caret and the selection as they are as a new state of the history, though nothing changed the
+text ([`CTextDocument::KeepState`]).  It is for a change of something the view's owner holds beside the text, such as
+which changes of a merge have been taken.  The owner makes that change and calls this; an undo then goes back over the
+state alone, and the owner, told of it as of any other, puts its own things back.
+
+It begins an edit first (BeginEdit), which starts a history that hasn't been started, so the state before has an id.
+It then tells the view [`TUC_Kept`] with the history's current id from before and after, as KeepEdit does for an
+edit.  The view isn't told that the text was edited, and the document's change count stays as it is.
+
+An undo or a redo over the state changes no text.  LoadUndo still puts the caret and the selection back as they were
+when it was kept, and tells the view [`TUC_Undone`] or [`TUC_Redone`] with the ids.
+
+- Returns: false if no state was kept: the document keeps no history, or an undo or a redo is being loaded.
 
 ### [`CTextEditing::DocumentChanged`]
 

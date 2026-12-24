@@ -1556,6 +1556,184 @@ void TestTextEditingHistoryNotStarted(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A view that keeps what it was last told of the history, the state
+// before with the state after.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestTextEditingUndoView : public CTestTextEditingView
+{
+public:
+	STextUndoChange	msLast;
+
+	void	UndoChanged(STextUndoChange* psChange) override
+	{
+		CTestTextEditingView::UndoChanged(psChange);
+		msLast = *psChange;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A state kept for a change that isn't the text's (something the view
+// holds beside the text): the view is told a state was kept, as for an
+// edit, and an undo goes back over it alone, changing no text.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextEditingKeepState(void)
+{
+	CTextDocument				cDocument;
+	CTestTextEditingUndoView	cView;
+	CTextEditing				cEditing;
+	size						uiFirst;
+	size						uiKept;
+	size						uiTyped;
+	size						uiLast;
+	size						uiCaret;
+	size						i;
+
+	cDocument.Init("x y");
+	cDocument.GetUndo()->SetTypingPause(TEST_TEXT_EDITING_NO_PAUSE);
+	cView.Init(&cDocument);
+	cEditing.Init(&cDocument, &cView);
+	cEditing.ClearUndo();
+	uiFirst = cDocument.GetUndo()->GetCurrentId();
+
+	//The view is told a state was kept, with the ids before and after, and not that the text was edited.
+	cEditing.SetCaretPosition(1);
+	AssertTrue(cEditing.KeepState());
+	uiKept = cDocument.GetUndo()->GetCurrentId();
+	AssertTrue(uiKept != uiFirst);
+	AssertSize(1, cView.maiUndoChanges.NumElements());
+	AssertInt(TUC_Kept, cView.msLast.eChange);
+	AssertSize(uiFirst, cView.msLast.uiIdBefore);
+	AssertSize(uiKept, cView.msLast.uiIdAfter);
+	AssertInt(0, cView.miTextEdited);
+	AssertSize(0, cDocument.GetChangeCount());
+	AssertString("x y", cDocument.Text());
+
+	//The next undo is where the caret was when it was kept, and undoes it alone: no text changes, the view is
+	//told, and the caret is put back.
+	cEditing.DocumentEnd();
+	AssertTrue(cEditing.GetUndoCaret(false, &uiCaret));
+	AssertSize(1, uiCaret);
+	AssertTrue(cEditing.Undo());
+	AssertString("x y", cDocument.Text());
+	AssertSize(1, cEditing.GetCaretPosition());
+	AssertInt(TUC_Undone, cView.msLast.eChange);
+	AssertSize(uiKept, cView.msLast.uiIdBefore);
+	AssertSize(uiFirst, cView.msLast.uiIdAfter);
+	AssertInt(0, cView.miTextEdited);
+	AssertSize(0, cDocument.GetChangeCount());
+	AssertFalse(cEditing.Undo());
+
+	//Redone alone.
+	cEditing.DocumentEnd();
+	AssertTrue(cEditing.GetUndoCaret(true, &uiCaret));
+	AssertSize(1, uiCaret);
+	AssertTrue(cEditing.Redo());
+	AssertString("x y", cDocument.Text());
+	AssertSize(1, cEditing.GetCaretPosition());
+	AssertInt(TUC_Redone, cView.msLast.eChange);
+	AssertSize(uiFirst, cView.msLast.uiIdBefore);
+	AssertSize(uiKept, cView.msLast.uiIdAfter);
+	AssertFalse(cEditing.Redo());
+	AssertSize(3, cView.maiUndoChanges.NumElements());
+
+	//Typing before it and after it are two edits, though the second is typed where the first left the caret.
+	cEditing.DocumentEnd();
+	cEditing.Printable('a', true);
+	cEditing.Printable('b', true);
+	AssertInt(TUC_Merged, cView.msLast.eChange);
+	uiTyped = cView.msLast.uiIdAfter;
+	AssertTrue(cEditing.KeepState());
+	AssertInt(TUC_Kept, cView.msLast.eChange);
+	AssertSize(uiTyped, cView.msLast.uiIdBefore);
+	cEditing.Printable('c', true);
+	AssertInt(TUC_Kept, cView.msLast.eChange);
+	cEditing.Printable('d', true);
+	AssertInt(TUC_Merged, cView.msLast.eChange);
+	uiLast = cView.msLast.uiIdAfter;
+	AssertString("x yabcd", cDocument.Text());
+	AssertSize(4, cDocument.GetChangeCount());
+
+	//Undone one at a time: "cd", the state, "ab", and the first state kept.
+	AssertTrue(cEditing.Undo());
+	AssertString("x yab", cDocument.Text());
+	AssertSize(5, cEditing.GetCaretPosition());
+	AssertTrue(cEditing.Undo());
+	AssertString("x yab", cDocument.Text());
+	AssertSize(uiTyped, cView.msLast.uiIdAfter);
+	AssertTrue(cEditing.Undo());
+	AssertString("x y", cDocument.Text());
+	AssertSize(uiKept, cView.msLast.uiIdAfter);
+	AssertTrue(cEditing.Undo());
+	AssertSize(uiFirst, cView.msLast.uiIdAfter);
+	AssertFalse(cEditing.Undo());
+
+	//To a state by its id, over the states kept between, there and back.
+	AssertTrue(cEditing.UndoTo(uiLast));
+	AssertString("x yabcd", cDocument.Text());
+	AssertInt(TUC_Redone, cView.msLast.eChange);
+	AssertSize(uiFirst, cView.msLast.uiIdBefore);
+	AssertSize(uiLast, cView.msLast.uiIdAfter);
+	AssertTrue(cEditing.UndoTo(uiKept));
+	AssertString("x y", cDocument.Text());
+	AssertInt(TUC_Undone, cView.msLast.eChange);
+	AssertSize(uiKept, cView.msLast.uiIdAfter);
+	AssertFalse(cEditing.UndoTo(uiKept));
+
+	//Kept after an undo it drops what could be redone, as an edit does.
+	AssertTrue(cEditing.KeepState());
+	AssertSize(uiKept, cView.msLast.uiIdBefore);
+	AssertFalse(cEditing.Redo());
+	AssertFalse(cEditing.UndoTo(uiLast));
+
+	//The history keeps no more states than it does of edits.
+	for (i = 0; i < UNDO_STACK_MAXIMUM + 3; i++)
+	{
+		AssertTrue(cEditing.KeepState());
+	}
+	i = 0;
+	while (cEditing.Undo())
+	{
+		i++;
+	}
+	AssertSize(UNDO_STACK_MAXIMUM - 1, i);
+	AssertString("x y", cDocument.Text());
+
+	cEditing.Kill();
+	cView.Kill();
+	cDocument.Kill();
+
+	//A history that hasn't been started is, with the text as it is, so the state can be undone.
+	cDocument.Init("q");
+	cView.Init(&cDocument);
+	cEditing.Init(&cDocument, &cView);
+	AssertSize(0, cDocument.GetUndo()->GetCurrentId());
+	AssertTrue(cEditing.KeepState());
+	AssertInt(TUC_Kept, cView.msLast.eChange);
+	AssertTrue(cView.msLast.uiIdBefore != 0);
+	AssertSize(cDocument.GetUndo()->GetCurrentId(), cView.msLast.uiIdAfter);
+	AssertTrue(cEditing.Undo());
+	AssertSize(cView.msLast.uiIdAfter, cDocument.GetUndo()->GetCurrentId());
+	AssertFalse(cEditing.Undo());
+
+	//A document that keeps no history keeps no state, and the view is told nothing.
+	cDocument.SetUndoable(false);
+	cEditing.ClearUndo();
+	AssertFalse(cEditing.KeepState());
+	AssertSize(2, cView.maiUndoChanges.NumElements());
+	AssertFalse(cDocument.GetUndo()->IsEditStarted());
+
+	cEditing.Kill();
+	cView.Kill();
+	cDocument.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextEditing(void)
@@ -1573,6 +1751,7 @@ void TestTextEditing(void)
 	TestTextEditingComments();
 	TestTextEditingLines();
 	TestTextEditingUndo();
+	TestTextEditingKeepState();
 	TestTextEditingMoveText();
 	TestTextEditingExtendSelection();
 	TestTextEditingBox();

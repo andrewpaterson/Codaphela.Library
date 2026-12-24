@@ -359,7 +359,25 @@ answers is an [`ETextUndoKeep`]:
 The caret before the edit is the one noted when the edit began.  An edit made of several changes notes it once,
 before the first ([`CTextDocument::StartEdit`]).
 
-### Typing is one edit
+### A state for a change that isn't the text's
+
+An owner sometimes holds something beside the text that the user changes and expects to undo with the text's undo:
+which changes of a merge have been taken or ignored, say.  Such a change may alter no text, and an edit that changes
+nothing is dropped, so it would have no state to undo.
+
+[`CTextEditing::KeepState`] keeps one for it: the text as it is, as a new state after the current one.  The view is
+told [`TUC_Kept`] as for an edit, so the owner can keep its own things under the new state's id.  An undo or a redo
+over the state changes no text, puts the caret back, and tells the view [`TUC_Undone`] or [`TUC_Redone`], which is
+when the owner puts its things back.
+
+Such a state is like an edit's in every other way: it drops the states after it, counts towards the history's limit,
+and has an id of its own.  It differs in three:
+
+- It doesn't count as a change of the text ([`CTextDocument::GetChangeCount`]), and the view isn't told the text was
+  edited, when it is kept or when it is undone or redone.
+- It is never typing: typing before it and after it are two states.
+- An owner that compares the current id with the id it saved sees a difference though the text is the same.
+
 
 A character typed goes on the state of the character before it, so a word comes back out in one undo and not a
 letter at a time.  [`CTextUndo::MergesTyping`] merges only when all of these hold:
@@ -396,14 +414,16 @@ and after a redo, as they were after the last edit redone.  A caret past the end
 end, and an anchor past it is dropped.
 
 A load isn't kept as an edit, but it counts as a change and the view is told the text was edited, and then
-[`TUC_Undone`] or [`TUC_Redone`].  Typing after a load starts a new state.
+[`TUC_Undone`] or [`TUC_Redone`].  A load that changes no text, over a state kept for a change that isn't the text's,
+counts nothing and tells only the second.  Typing after a load starts a new state.
 
 [`CTextEditing::GetUndoCaret`] says where the next undo or redo would put the caret without doing it.  WindowLib
 uses it to show a change that is out of view before undoing it.
 
 ### What ends the redo side
 
-- A new edit kept while the current state isn't the newest: the states after it are dropped.
+- A new edit kept while the current state isn't the newest: the states after it are dropped.  A state kept with
+  [`CTextEditing::KeepState`] does the same.
 - [`CTextEditing::ClearUndo`], which drops them all.
 - [`CTextEditing::SetEditable`], which clears the history whichever way it is set.
 

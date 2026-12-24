@@ -29,7 +29,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //What happened to a text's undo history (CTextEditingView::UndoChanged).
 enum ETextUndoChange
 {
-	TUC_Kept,	//An edit was kept: the text went from state uiIdBefore to the new state uiIdAfter.
+	TUC_Kept,	//An edit was kept, or a state with the same text (KeepState): from state uiIdBefore to the new uiIdAfter.
 	TUC_Merged,	//An edit was kept as part of the one before (typing a word): state uiIdBefore became uiIdAfter.
 	TUC_Undone,	//The text went back from state uiIdBefore to uiIdAfter.
 	TUC_Redone,	//The text went forward from state uiIdBefore to uiIdAfter.
@@ -264,6 +264,7 @@ public:
 	bool		UndoTo(size uiId);
 	bool		GetUndoCaret(bool bRedo, size* puiCaret);
 	void		ClearUndo(void);
+	bool		KeepState(void);
 
 	void		DocumentChanged(STextDocumentChange* psChange) override;
 

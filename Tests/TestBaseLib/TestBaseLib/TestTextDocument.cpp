@@ -500,6 +500,92 @@ void TestTextDocumentNotUndoable(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A state kept for a change that isn't the text's: the document's text
+// doesn't change, its listeners are told nothing and it counts no change,
+// but an undo goes back over it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextDocumentKeepState(void)
+{
+	CTextDocument				cDocument;
+	CTestTextDocumentListener	cListener;
+	size						uiCaret;
+	size						uiAnchor;
+
+	cListener.Init();
+	cDocument.Init("abc");
+	cDocument.AddListener(&cListener);
+
+	//A history that hasn't been started is, so the state can be undone to the text as it was.
+	AssertFalse(cDocument.CanUndo());
+	AssertInt(TUK_Pushed, cDocument.KeepState(1, MAX_SIZE));
+	AssertSize(0, cDocument.GetChangeCount());
+	AssertString("abc", cDocument.Text());
+	AssertTrue(cDocument.CanUndo());
+	AssertFalse(cDocument.CanRedo());
+
+	//Undone and redone: the caret is given back, and nothing of the text changes.
+	AssertTrue(cDocument.Load(cDocument.GetUndo()->FindUndo(), &uiCaret, &uiAnchor));
+	cDocument.GetUndo()->Loaded(uiCaret);
+	AssertSize(1, uiCaret);
+	AssertSize(MAX_SIZE, uiAnchor);
+	AssertString("abc", cDocument.Text());
+	AssertFalse(cDocument.CanUndo());
+	AssertTrue(cDocument.CanRedo());
+	AssertTrue(cDocument.Load(cDocument.GetUndo()->FindRedo(), &uiCaret, &uiAnchor));
+	cDocument.GetUndo()->Loaded(uiCaret);
+	AssertSize(1, uiCaret);
+	AssertFalse(cDocument.CanRedo());
+	AssertSize(0, cListener.masChanges.NumElements());
+	AssertSize(0, cDocument.GetChangeCount());
+
+	//Between two edits it is a state of its own: "d" put in, the state, "e" put in, undone one at a time.
+	cDocument.StartEdit(3, MAX_SIZE);
+	cDocument.Insert(3, "d");
+	AssertInt(TUK_Pushed, cDocument.EndEdit(4, MAX_SIZE));
+	AssertInt(TUK_Pushed, cDocument.KeepState(0, MAX_SIZE));
+	cDocument.StartEdit(4, MAX_SIZE);
+	cDocument.Insert(4, "e");
+	AssertInt(TUK_Pushed, cDocument.EndEdit(5, MAX_SIZE));
+	AssertSize(2, cDocument.GetChangeCount());
+	cListener.masChanges.ReInit();
+
+	AssertTrue(cDocument.Load(cDocument.GetUndo()->FindUndo(), &uiCaret, &uiAnchor));
+	cDocument.EndEdit(uiCaret, uiAnchor);
+	cDocument.GetUndo()->Loaded(uiCaret);
+	AssertString("abcd", cDocument.Text());
+	AssertSize(4, uiCaret);
+	AssertSize(1, cListener.masChanges.NumElements());
+
+	AssertTrue(cDocument.Load(cDocument.GetUndo()->FindUndo(), &uiCaret, &uiAnchor));
+	cDocument.GetUndo()->Loaded(uiCaret);
+	AssertString("abcd", cDocument.Text());
+	AssertSize(0, uiCaret);
+	AssertSize(1, cListener.masChanges.NumElements());
+
+	AssertTrue(cDocument.Load(cDocument.GetUndo()->FindUndo(), &uiCaret, &uiAnchor));
+	cDocument.EndEdit(uiCaret, uiAnchor);
+	cDocument.GetUndo()->Loaded(uiCaret);
+	AssertString("abc", cDocument.Text());
+	AssertSize(3, uiCaret);
+	AssertSize(2, cListener.masChanges.NumElements());
+
+	//A document that keeps no history keeps no state, and an edit begun is dropped.
+	cDocument.SetUndoable(false);
+	cDocument.ClearUndo(0, MAX_SIZE);
+	cDocument.StartEdit(0, MAX_SIZE);
+	AssertInt(TUK_None, cDocument.KeepState(0, MAX_SIZE));
+	AssertFalse(cDocument.GetUndo()->IsEditStarted());
+	AssertFalse(cDocument.CanUndo());
+
+	cDocument.RemoveListener(&cListener);
+	cDocument.Kill();
+	cListener.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Nothing goes in past the end of the text, and only what is there is taken out.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -539,6 +625,7 @@ void TestTextDocument(void)
 	TestTextDocumentUndoPlaces();
 	TestTextDocumentUndoPlacesMixed();
 	TestTextDocumentNotUndoable();
+	TestTextDocumentKeepState();
 	TestTextDocumentPastTheEnd();
 
 	TestStatistics();

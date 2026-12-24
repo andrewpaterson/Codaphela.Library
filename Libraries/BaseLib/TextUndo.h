@@ -82,6 +82,7 @@ public:
 	void			Typed(char c, size uiAt);
 	void			Changed(size uiStart, size uiRemoved, size uiInserted);
 	ETextUndoKeep	Keep(char* szText, size uiCaret, size uiAnchor);
+	ETextUndoKeep	KeepState(char* szText, size uiCaret, size uiAnchor);
 	void			DropEdit(void);
 	void			Clear(char* szText, size uiCaret, size uiAnchor);
 	void			SetTypingPause(int32 iMilliseconds);

@@ -18,6 +18,8 @@ How an edit is kept:
   kept because a load is under way.
 - Changed is told of each place the edit changes, as it changes it.
 - DropEdit ends an edit that changed nothing, without keeping anything.
+- KeepState keeps the text as a new state though nothing changed it, for a change that isn't the text's: something
+  its view holds beside it.
 
 An edit that changes the text in several places, as a rename does, is one state.  Where the places were is kept with
 it, so that an undo or a redo changes each of them on its own, and what is anchored to the text between them stays
@@ -166,6 +168,29 @@ after it and, for typing, the time.
 - `szText`: the whole text after the edit, copied.
 - `uiCaret`: the caret after the edit.
 - `uiAnchor`: the anchor after the edit, [`MAX_SIZE`] for no selection.
+- Returns: what was kept.
+
+### [`CTextUndo::KeepState`]
+
+Keeps szText as a new state though no edit changed it.  It is for a change that isn't the text's: something the
+text's view holds beside it, which an undo to the state before then takes back by itself.
+
+It drops the edit being made (DropEdit) and then keeps the text as Keep does.  With no edit begun, the state's
+positions before and after are both uiCaret and uiAnchor.  With no character typed, it never goes on the typing before
+it, and typing after it starts a new state.
+
+- With no states it pushes the text as the first state and answers [`TUK_Started`]: there is nothing before it to
+  undo to.  [`CTextDocument::KeepState`] starts the history first, so that doesn't happen through a document.
+- Otherwise it pushes a new state, the same text as the one before it, and answers [`TUK_Pushed`].  The stack drops
+  the states after the current one.
+- While a state is being loaded it keeps nothing and answers [`TUK_None`].
+
+Loading the state before or after it finds one place that differs, of no bytes (FindPlaces), so nothing in the text
+is changed.
+
+- `szText`: the whole text as it is, copied.
+- `uiCaret`: the caret as it is.
+- `uiAnchor`: the anchor as it is, [`MAX_SIZE`] for no selection.
 - Returns: what was kept.
 
 ### [`CTextUndo::DropEdit`]

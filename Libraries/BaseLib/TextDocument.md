@@ -88,6 +88,7 @@ The history is a [`CTextUndo`], which the document owns and its editor drives th
 - BeginEdit (or StartEdit) notes the caret and the selection's anchor before an edit.
 - The editor makes the edit's changes with Insert and Remove.
 - EndEdit counts the change and keeps the text in the history with the caret and anchor after it.
+- KeepState keeps the text as a state of the history when something else changed, not the text.
 - Load changes the text to a state of the history, for an undo or a redo, changing only the parts that differ, each
   in its own place, so the listeners move as little as they can.
 
@@ -252,6 +253,21 @@ aren't kept.
 - `uiCaret`: the caret after the edit.
 - `uiAnchor`: the anchor after the edit, [`MAX_SIZE`] for no selection.
 - Returns: what the history kept; [`TUK_None`] for a document that isn't undoable and for a load.
+
+### [`CTextDocument::KeepState`]
+
+Keeps the text as it is as a new state of the history ([`CTextUndo::KeepState`]).  It is for a change that isn't the
+text's: something the text's view holds beside it, which an undo to the state before then takes back by itself.
+
+In an undoable document whose history hasn't been started it starts it first (ClearUndo), so that there is a state
+before to undo to.  A document that isn't undoable keeps nothing, and drops an edit that was begun.
+
+It doesn't add to the change count.  The text hasn't changed, and the count is how an owner tells that it has: what
+was worked out for the text as it was is still right.  The listeners are told nothing.
+
+- `uiCaret`: the caret as it is.
+- `uiAnchor`: the anchor as it is, [`MAX_SIZE`] for no selection.
+- Returns: [`TUK_Pushed`] for the state kept; [`TUK_None`] for a document that isn't undoable and for a load.
 
 ### [`CTextDocument::ClearUndo`]
 

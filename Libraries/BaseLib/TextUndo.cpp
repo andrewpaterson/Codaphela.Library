@@ -229,6 +229,21 @@ ETextUndoKeep CTextUndo::Keep(char* szText, size uiCaret, size uiAnchor)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The text is kept as a new state though no edit changed it, for a change
+// that isn't the text's: something its view holds beside it, which an undo
+// to the state before then takes back alone.  It is no part of typing
+// before it or after it.  An edit being made is dropped.
+//
+//////////////////////////////////////////////////////////////////////////
+ETextUndoKeep CTextUndo::KeepState(char* szText, size uiCaret, size uiAnchor)
+{
+	DropEdit();
+	return Keep(szText, uiCaret, uiAnchor);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The current state is given the places the edit changed, if there is more
 // than one: the one difference from the state before finds a single one.
 // Those of states no longer in the history are dropped.
