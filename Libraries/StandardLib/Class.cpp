@@ -489,8 +489,8 @@ void CClass::UnmanagedInt32(CBaseObject* pcThis, int32* pi, const char* szFieldN
 void CClass::UnmanagedInt32(CBaseObject* pcThis, int32* pai, size uiLength, const char* szFieldName)		{ Unmanaged(pcThis, PT_int32, pai, uiLength, szFieldName); }
 void CClass::UnmanagedInt64(CBaseObject* pcThis, int64* pi, const char* szFieldName)						{ Unmanaged(pcThis, PT_int64, pi, szFieldName); }
 void CClass::UnmanagedInt64(CBaseObject* pcThis, int64* pai, size uiLength, const char* szFieldName)		{ Unmanaged(pcThis, PT_int64, pai, uiLength, szFieldName); }
-void CClass::UnmanagedSInt(CBaseObject* pcThis, int* pi, const char* szFieldName)							{ Unmanaged(pcThis, IntPrimitive(), pi, szFieldName); }
-void CClass::UnmanagedSInt(CBaseObject* pcThis, int* pai, size uiLength, const char* szFieldName)			{ Unmanaged(pcThis, IntPrimitive(), pai, uiLength, szFieldName); }
+void CClass::UnmanagedSInt(CBaseObject* pcThis, int* pi, const char* szFieldName)							{ Unmanaged(pcThis, PT_int32, UD_Signed, pi, sizeof(int), sizeof(int32), 1, szFieldName); }
+void CClass::UnmanagedSInt(CBaseObject* pcThis, int* pai, size uiLength, const char* szFieldName)			{ Unmanaged(pcThis, PT_int32, UD_Signed, pai, sizeof(int), sizeof(int32), uiLength, szFieldName); }
 void CClass::UnmanagedUInt8(CBaseObject* pcThis, uint8* pc, const char* szFieldName)						{ Unmanaged(pcThis, PT_uint8, pc, szFieldName); }
 void CClass::UnmanagedUInt8(CBaseObject* pcThis, uint8* pac, size uiLength, const char* szFieldName)		{ Unmanaged(pcThis, PT_uint8, pac, uiLength, szFieldName); }
 void CClass::UnmanagedUInt16(CBaseObject* pcThis, uint16* pc, const char* szFieldName)					{ Unmanaged(pcThis, PT_uint16, pc, szFieldName); }
@@ -499,10 +499,11 @@ void CClass::UnmanagedUInt32(CBaseObject* pcThis, uint32* pi, const char* szFiel
 void CClass::UnmanagedUInt32(CBaseObject* pcThis, uint32* pai, size uiLength, const char* szFieldName)	{ Unmanaged(pcThis, PT_uint32, pai, uiLength, szFieldName); }
 void CClass::UnmanagedUInt64(CBaseObject* pcThis, uint64* pi, const char* szFieldName)					{ Unmanaged(pcThis, PT_uint64, pi, szFieldName); }
 void CClass::UnmanagedUInt64(CBaseObject* pcThis, uint64* pai, size uiLength, const char* szFieldName)	{ Unmanaged(pcThis, PT_uint64, pai, uiLength, szFieldName); }
-void CClass::UnmanagedSUInt(CBaseObject* pcThis, uint* pi, const char* szFieldName)						{ Unmanaged(pcThis, UIntPrimitive(), pi, szFieldName); }
-void CClass::UnmanagedSUInt(CBaseObject* pcThis, uint* pai, size uiLength, const char* szFieldName)		{ Unmanaged(pcThis, UIntPrimitive(), pai, uiLength, szFieldName); }
-void CClass::UnmanagedSize(CBaseObject* pcThis, size* pi, const char* szFieldName)						{ Unmanaged(pcThis, SizePrimitive(), pi, szFieldName); }
-void CClass::UnmanagedSize(CBaseObject* pcThis, size* pai, size uiLength, const char* szFieldName)		{ Unmanaged(pcThis, SizePrimitive(), pai, uiLength, szFieldName); }
+void CClass::UnmanagedSUInt(CBaseObject* pcThis, uint* pi, const char* szFieldName)						{ Unmanaged(pcThis, PT_uint32, UD_Unsigned, pi, sizeof(uint), sizeof(uint32), 1, szFieldName); }
+void CClass::UnmanagedSUInt(CBaseObject* pcThis, uint* pai, size uiLength, const char* szFieldName)		{ Unmanaged(pcThis, PT_uint32, UD_Unsigned, pai, sizeof(uint), sizeof(uint32), uiLength, szFieldName); }
+void CClass::UnmanagedSize(CBaseObject* pcThis, size* pi, const char* szFieldName)						{ Unmanaged(pcThis, PT_uint64, UD_Size, pi, sizeof(size), sizeof(uint64), 1, szFieldName); }
+void CClass::UnmanagedSize(CBaseObject* pcThis, size* pai, size uiLength, const char* szFieldName)		{ Unmanaged(pcThis, PT_uint64, UD_Size, pai, sizeof(size), sizeof(uint64), uiLength, szFieldName); }
+void CClass::UnmanagedLSize(CBaseObject* pcThis, lsize* pi, const char* szFieldName)						{ Unmanaged(pcThis, PT_uint64, UD_Size, pi, sizeof(lsize), sizeof(uint64), 1, szFieldName); }
 void CClass::UnmanagedFloat(CBaseObject* pcThis, float32* pf, const char* szFieldName)					{ Unmanaged(pcThis, PT_float32, pf, szFieldName); }
 void CClass::UnmanagedFloat(CBaseObject* pcThis, float32* paf, size uiLength, const char* szFieldName)	{ Unmanaged(pcThis, PT_float32, paf, uiLength, szFieldName); }
 void CClass::UnmanagedFloat(CBaseObject* pcThis, float64* pf, const char* szFieldName)					{ Unmanaged(pcThis, PT_float64, pf, szFieldName); }
@@ -547,7 +548,7 @@ void CClass::Unmanaged4Int(CBaseObject* pcThis, SInt32Vec4* pf, size uiLength, c
 // size it would read and write past the field.
 //
 //////////////////////////////////////////////////////////////////////////
-void CClass::UnmanagedEnum(CBaseObject* pcThis, void* pe, size uiSizeof, const char* szFieldName)
+void CClass::UnmanagedEnum(CBaseObject* pcThis, void* pe, size uiSizeof, bool bSigned, const char* szFieldName)
 {
 	CUnmanagedField*	pcUnmanagedField;
 	ptrdiff_t			iOffset;
@@ -557,7 +558,35 @@ void CClass::UnmanagedEnum(CBaseObject* pcThis, void* pe, size uiSizeof, const c
 		return;
 	}
 	pcUnmanagedField = AddUnmanaged(szFieldName);
-	pcUnmanagedField->Init(PT_Enum, iOffset, this, uiSizeof, 1, szFieldName);
+	if ((uiSizeof == sizeof(int8)) || (uiSizeof == sizeof(int64)))
+	{
+		//A stated width of a byte keeps it; eight bytes are eight on every build.
+		pcUnmanagedField->Init(PT_Enum, iOffset, this, uiSizeof, 1, szFieldName);
+	}
+	else if ((uiSizeof == sizeof(int)) || (uiSizeof == sizeof(int32)))
+	{
+		//A plain enum is an int, where an int holds its values: four bytes on disk whatever an int is here.
+		pcUnmanagedField->Init(PT_Enum, bSigned ? UD_Signed : UD_Unsigned, iOffset, this, uiSizeof, sizeof(int32), 1, szFieldName);
+	}
+	else
+	{
+		//A stated width of two bytes, in a build whose int is four: where an int is two bytes it couldn't be told from a
+		//plain enum, so it has no one size on disk.
+		gcLogger.Error2(__METHOD__, " The enum field [", szFieldName, "] of class [", GetName(), "] is [", SizeToString(uiSizeof), "] bytes: an enum that is saved is a byte, or a plain enum.", NULL);
+		pcUnmanagedField->Init(PT_Enum, iOffset, this, uiSizeof, 1, szFieldName);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A size whose values have names: an enum of a size's width on disk,
+// eight bytes, where all ones (MAX_SIZE, no value) is all ones too.
+//
+//////////////////////////////////////////////////////////////////////////
+void CClass::UnmanagedEnumSize(CBaseObject* pcThis, size* pe, const char* szFieldName)
+{
+	Unmanaged(pcThis, PT_Enum, UD_Size, pe, sizeof(size), sizeof(uint64), 1, szFieldName);
 }
 
 
@@ -648,6 +677,26 @@ void CClass::Unmanaged(CBaseObject* pcThis, EPrimitiveType eType, void* pv, size
 	}
 	pcUnmanagedField = AddUnmanaged(szFieldName);
 	pcUnmanagedField->Init(eType, iOffset, this, uiLength, szFieldName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field whose size in memory depends on the build (an int, a size): it
+// is written as uiDiskElementSize bytes of eDiskType on every build.
+//
+//////////////////////////////////////////////////////////////////////////
+void CClass::Unmanaged(CBaseObject* pcThis, EPrimitiveType eDiskType, EUnmanagedDisk eDisk, void* pv, size uiElementSize, size uiDiskElementSize, size uiLength, const char* szFieldName)
+{
+	CUnmanagedField*	pcUnmanagedField;
+	ptrdiff_t			iOffset;
+
+	if (!FieldOffset(pcThis, pv, szFieldName, &iOffset))
+	{
+		return;
+	}
+	pcUnmanagedField = AddUnmanaged(szFieldName);
+	pcUnmanagedField->Init(eDiskType, eDisk, iOffset, this, uiElementSize, uiDiskElementSize, uiLength, szFieldName);
 }
 
 

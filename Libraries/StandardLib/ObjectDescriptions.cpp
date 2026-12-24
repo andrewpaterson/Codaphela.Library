@@ -111,13 +111,15 @@ bool SObjectFieldDescription::Read(CFileReader* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The same name and what it is: a field read as psOther was written.
+// The same name and what it is: a field read as psOther was written.  A
+// raw pointer isn't written, so its size, a build's own in the files
+// written before every build wrote the same, isn't compared.
 //
 //////////////////////////////////////////////////////////////////////////
 bool SObjectFieldDescription::Equals(SObjectFieldDescription* psOther)
 {
 	return szName.Equals(psOther->szName) && szClass.Equals(psOther->szClass) && szDeclaringClass.Equals(psOther->szDeclaringClass) && (eType == psOther->eType) &&
-		(uiElementSize == psOther->uiElementSize) && (uiLength == psOther->uiLength);
+		((uiElementSize == psOther->uiElementSize) || (eType == PT_Pointer)) && (uiLength == psOther->uiLength);
 }
 
 
@@ -155,6 +157,7 @@ void CObjectClassDescription::Init(CBaseObject* pcObject)
 	CUnmanagedField*	pcUnmanaged;
 	CPointerField*		pcPointer;
 	size				i;
+	uint32				uiElementSize;
 
 	pcClass = pcObject->GetClass();
 	Init(pcClass->GetName());
@@ -186,7 +189,13 @@ void CObjectClassDescription::Init(CBaseObject* pcObject)
 	for (i = 0; i < papv->NumElements(); i++)
 	{
 		pcUnmanaged = (CUnmanagedField*)papv->GetPtr(i);
-		macUnmanaged.Add()->Init(pcUnmanaged->GetName(), "", pcUnmanaged->GetType(), (uint32)pcUnmanaged->GetSizeOf(), (uint32)pcUnmanaged->GetLength(), pcUnmanaged->GetDeclaringClass());
+		uiElementSize = (uint32)pcUnmanaged->GetDiskSizeOf();
+		if (pcUnmanaged->GetType() == PT_Pointer)
+		{
+			//Not saved: described with the 64 bit build's size on every build, and not compared (Equals).
+			uiElementSize = OBJECT_DESCRIPTION_POINTER_SIZE;
+		}
+		macUnmanaged.Add()->Init(pcUnmanaged->GetName(), "", pcUnmanaged->GetType(), uiElementSize, (uint32)pcUnmanaged->GetLength(), pcUnmanaged->GetDeclaringClass());
 	}
 }
 

@@ -47,8 +47,8 @@ void CImageChannelRename::Init(EChannel eOldName, EChannel eNewName)
 void CImageChannelRename::Class(void)
 {
 	CImageModifier::Class();
-	U_Enum(meOldName);
-	U_Enum(meNewName);
+	U_EnumSize(meOldName);
+	U_EnumSize(meNewName);
 }
 
 

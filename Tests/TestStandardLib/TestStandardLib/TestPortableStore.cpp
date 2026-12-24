@@ -10,18 +10,24 @@
 #include "StandardLib/Objects.h"
 #include "StandardLib/Root.h"
 #include "StandardLib/NamedObjectFile.h"
+#include "BaseLib/MemoryFile.h"
+#include "BaseLib/FileBasic.h"
 #include "StandardLib/ObjectSchema.h"
+#include "StandardLib/UnmanagedField.h"
 #include "TestLib/Assert.h"
 #include "PortableStoreTestClasses.h"
 
 
-//A store and a file of objects written by a 64 bit build and kept, which every build is to open
-//(PortableStoresPlan.txt step 2).  Until the plan's step 6 a build of other sizes refuses both.
+//A store and a file of objects written by a 64 bit build and kept, which every build is to open.  A schema still
+//records its build's own int, size and pointer sizes, so a build of other sizes refuses both.
 #define TEST_PORTABLE_OUTPUT		"Output" _FS_ "PortableStore"
 #define TEST_PORTABLE_WRITTEN_FILE	"Output" _FS_ "PortableStore" _FS_ "Portable"
 #define TEST_PORTABLE_WRITTEN_STORE	"Output" _FS_ "PortableStore" _FS_ "Written"
 #define TEST_PORTABLE_OPENED_STORE	"Output" _FS_ "PortableStore" _FS_ "Opened"
 #define TEST_PORTABLE_KEPT_FILE		"Input" _FS_ "PortableStore" _FS_ "Portable"
+#define TEST_PORTABLE_WRITTEN_PLAIN	"Output" _FS_ "PortableStore" _FS_ "Plain"
+#define TEST_PORTABLE_PATCHED_PLAIN	"Output" _FS_ "PortableStore" _FS_ "Patched"
+#define TEST_PORTABLE_KEPT_PLAIN	"Input" _FS_ "PortableStore" _FS_ "Plain"
 #define TEST_PORTABLE_KEPT_STORE	"Input" _FS_ "PortableStore" _FS_ "Store"
 #define TEST_PORTABLE_SCHEMA		"Portable"
 #define TEST_PORTABLE_RECORD_SIZE	8192
@@ -63,6 +69,7 @@ static void TestPortableStoreBegin(const char* szDirectory, CCodabase** ppcDatab
 	gcObjects.SetSchemaIdentity(TEST_PORTABLE_SCHEMA, 1, 0);
 	gcObjects.AddConstructor<CPortableLeaf>();
 	gcObjects.AddConstructor<CPortablePart>();
+	gcObjects.AddConstructor<CPortablePlain>();
 	gcObjects.AddConstructor<CPortableThing>();
 }
 
@@ -75,6 +82,7 @@ static void TestPortableStoreEnd(CCodabase* pcDatabase, CSequence* pcSequence)
 {
 	if (pcDatabase != NULL)
 	{
+		//noinspection DuplicatedCode: this is the function this file's tests take their store down with; the other tests do it in line.
 		pcDatabase->Close();
 		SafeKill(pcDatabase);
 		SafeKill(pcSequence);
@@ -334,6 +342,331 @@ void TestPortableStoreFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An element of uiMemory bytes holding uiValue is written, the way eDisk
+// says, as uiDisk bytes holding uiExpected.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPortableStoreWrites(EUnmanagedDisk eDisk, size uiMemory, size uiDisk, uint64 uiValue, uint64 uiExpected)
+{
+	CMemoryFile	cMemory;
+	CFileBasic	cFile;
+	uint64		uiWritten;
+
+	cMemory.Init();
+	cFile.Init(&cMemory);
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(WriteUnmanagedElements(&cFile, &uiValue, uiMemory, uiDisk, eDisk, 1));
+	AssertLong((int64)uiDisk, (int64)cMemory.GetBufferSize());
+	uiWritten = 0;
+	if (cMemory.GetBufferSize() == uiDisk)
+	{
+		memcpy(&uiWritten, cMemory.GetBufferPointer(), uiDisk);
+	}
+	AssertTrue(uiWritten == uiExpected);
+	cFile.Close();
+	cFile.Kill();
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// uiDisk bytes holding uiValue are read, the way eDisk says, into an
+// element of uiMemory bytes, which then holds uiExpected; or, for
+// bFits false, are refused as too big with the element left as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPortableStoreReads(EUnmanagedDisk eDisk, size uiMemory, size uiDisk, uint64 uiValue, bool bFits, uint64 uiExpected)
+{
+	CMemoryFile	cMemory;
+	CFileBasic	cFile;
+	uint64		uiRead;
+	bool		bTooBig;
+
+	cMemory.Init();
+	cFile.Init(&cMemory);
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(cFile.WriteData(&uiValue, uiDisk));
+	cFile.Seek(0);
+	uiRead = 0;
+	bTooBig = !bFits;
+	AssertBool(bFits, ReadUnmanagedElements(&cFile, &uiRead, uiMemory, uiDisk, eDisk, 1, &bTooBig));
+	AssertBool(!bFits, bTooBig);
+	AssertTrue(uiRead == (bFits ? uiExpected : 0));
+	cFile.Close();
+	cFile.Kill();
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each kind of field at the widths every build has in memory (an int of
+// 2 or 4 bytes, a size of 2, 4 or 8, an lsize of 4 or 8): its limits
+// written and read, one past them refused, and all ones in a size, which
+// is "none", all ones on disk and in every memory.  A size's largest
+// value is so one less than all ones.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPortableStoreElements(void)
+{
+	CMemoryFile	cMemory;
+	CFileBasic	cFile;
+	int16		aiWritten[3];
+	int16		aiRead[3];
+	int32		ai32[3];
+	bool		bTooBig;
+
+	//An int of 2 bytes, 4 on disk.
+	TestPortableStoreWrites(UD_Signed, 2, 4, 0x7FFF, 0x00007FFF);
+	TestPortableStoreWrites(UD_Signed, 2, 4, 0x8000, 0xFFFF8000);
+	TestPortableStoreWrites(UD_Signed, 2, 4, 0xFFFF, 0xFFFFFFFF);
+	TestPortableStoreReads(UD_Signed, 2, 4, 0x00007FFF, true, 0x7FFF);
+	TestPortableStoreReads(UD_Signed, 2, 4, 0x00008000, false, 0);
+	TestPortableStoreReads(UD_Signed, 2, 4, 0xFFFF8000, true, 0x8000);
+	TestPortableStoreReads(UD_Signed, 2, 4, 0xFFFF7FFF, false, 0);
+	TestPortableStoreReads(UD_Signed, 2, 4, 0x7FFFFFFF, false, 0);
+	TestPortableStoreReads(UD_Signed, 2, 4, 0x80000000, false, 0);
+	TestPortableStoreReads(UD_Signed, 2, 4, 0xFFFFFFFF, true, 0xFFFF);
+
+	//An int of 4 bytes is its bytes.
+	TestPortableStoreWrites(UD_Signed, 4, 4, 0x80000000, 0x80000000);
+	TestPortableStoreReads(UD_Signed, 4, 4, 0x7FFFFFFF, true, 0x7FFFFFFF);
+
+	//A uint, or a plain enum with no negative value, of 2 bytes.
+	TestPortableStoreWrites(UD_Unsigned, 2, 4, 0xFFFF, 0x0000FFFF);
+	TestPortableStoreReads(UD_Unsigned, 2, 4, 0x0000FFFF, true, 0xFFFF);
+	TestPortableStoreReads(UD_Unsigned, 2, 4, 0x00010000, false, 0);
+	TestPortableStoreReads(UD_Unsigned, 2, 4, 0xFFFFFFFF, false, 0);
+
+	//A size of 2 bytes, 8 on disk.
+	TestPortableStoreWrites(UD_Size, 2, 8, 0, 0);
+	TestPortableStoreWrites(UD_Size, 2, 8, 0xFFFE, 0xFFFE);
+	TestPortableStoreWrites(UD_Size, 2, 8, 0xFFFF, 0xFFFFFFFFFFFFFFFFULL);
+	TestPortableStoreReads(UD_Size, 2, 8, 0xFFFE, true, 0xFFFE);
+	TestPortableStoreReads(UD_Size, 2, 8, 0xFFFF, false, 0);
+	TestPortableStoreReads(UD_Size, 2, 8, 0x10000, false, 0);
+	TestPortableStoreReads(UD_Size, 2, 8, 0xFFFFFFFFULL, false, 0);
+	TestPortableStoreReads(UD_Size, 2, 8, 0xFFFFFFFFFFFFFFFEULL, false, 0);
+	TestPortableStoreReads(UD_Size, 2, 8, 0xFFFFFFFFFFFFFFFFULL, true, 0xFFFF);
+
+	//A size, or an lsize, of 4 bytes.
+	TestPortableStoreWrites(UD_Size, 4, 8, 0xFFFFFFFEULL, 0xFFFFFFFEULL);
+	TestPortableStoreWrites(UD_Size, 4, 8, 0xFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL);
+	TestPortableStoreReads(UD_Size, 4, 8, 0xFFFFFFFEULL, true, 0xFFFFFFFEULL);
+	TestPortableStoreReads(UD_Size, 4, 8, 0xFFFFFFFFULL, false, 0);
+	TestPortableStoreReads(UD_Size, 4, 8, 0x100000000ULL, false, 0);
+	TestPortableStoreReads(UD_Size, 4, 8, 0xFFFFFFFFFFFFFFFFULL, true, 0xFFFFFFFFULL);
+
+	//A size of 8 bytes is its bytes.
+	TestPortableStoreWrites(UD_Size, 8, 8, 0xFFFFFFFFFFFFFFFEULL, 0xFFFFFFFFFFFFFFFEULL);
+	TestPortableStoreWrites(UD_Size, 8, 8, 0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL);
+	TestPortableStoreReads(UD_Size, 8, 8, 0xFFFFFFFFFFFFFFFFULL, true, 0xFFFFFFFFFFFFFFFFULL);
+
+	//An array: each element its own, and one too big refuses the read.
+	aiWritten[0] = 32767;
+	aiWritten[1] = -32767 - 1;
+	aiWritten[2] = -3;
+	cMemory.Init();
+	cFile.Init(&cMemory);
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(WriteUnmanagedElements(&cFile, aiWritten, sizeof(int16), sizeof(int32), UD_Signed, 3));
+	AssertLong(12, (int64)cMemory.GetBufferSize());
+	memcpy(ai32, cMemory.GetBufferPointer(), sizeof(ai32));
+	AssertTrue(ai32[0] == 32767);
+	AssertTrue(ai32[1] == -32767 - 1);
+	AssertTrue(ai32[2] == -3);
+	cFile.Seek(0);
+	AssertTrue(ReadUnmanagedElements(&cFile, aiRead, sizeof(int16), sizeof(int32), UD_Signed, 3, &bTooBig));
+	AssertFalse(bTooBig);
+	AssertTrue(memcmp(aiWritten, aiRead, sizeof(aiRead)) == 0);
+	ai32[1] = 40000;
+	cFile.Seek(0);
+	AssertTrue(cFile.WriteData(ai32, sizeof(ai32)));
+	cFile.Seek(0);
+	AssertFalse(ReadUnmanagedElements(&cFile, aiRead, sizeof(int16), sizeof(int32), UD_Signed, 3, &bTooBig));
+	AssertTrue(bTooBig);
+	cFile.Close();
+	cFile.Kill();
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPortableStoreFillPlain(Ptr<CPortablePlain> pPlain)
+{
+	pPlain->miInt = 32767;
+	pPlain->miNegative = -32767 - 1;
+	pPlain->maiInts[0] = 1;
+	pPlain->maiInts[1] = -2;
+	pPlain->maiInts[2] = 3;
+	pPlain->muiUnsigned = 65535U;
+	pPlain->muiSize = 65534;
+	pPlain->muiNone = MAX_SIZE;
+	pPlain->mauiSizes[0] = 0;
+	pPlain->mauiSizes[1] = MAX_SIZE;
+	pPlain->muiLarge = 0xFFFFFFFEUL;
+	pPlain->muiLargeNone = MAX_LSIZE;
+	pPlain->mePlain = PP_First;
+	pPlain->meSigned = PS_Below;
+	pPlain->meWide = PW_High;
+	pPlain->meByte = PB_High;
+	pPlain->muiNamed = 513;
+	pPlain->muiNamedNone = MAX_SIZE;
+	pPlain->mi32 = 0x12345678L;
+	pPlain->mpvUnsaved = pPlain->maiInts;
+	pPlain->msz.Set("plain");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPortableStoreCheckPlain(Ptr<CPortablePlain> pPlain)
+{
+	AssertTrue(pPlain.IsNotNull());
+	if (pPlain.IsNull())
+	{
+		return;
+	}
+	AssertInt(32767, pPlain->miInt);
+	AssertInt(-32767 - 1, pPlain->miNegative);
+	AssertInt(1, pPlain->maiInts[0]);
+	AssertInt(-2, pPlain->maiInts[1]);
+	AssertInt(3, pPlain->maiInts[2]);
+	AssertTrue(pPlain->muiUnsigned == 65535U);
+	AssertSize(65534, pPlain->muiSize);
+	AssertSize(MAX_SIZE, pPlain->muiNone);
+	AssertSize(0, pPlain->mauiSizes[0]);
+	AssertSize(MAX_SIZE, pPlain->mauiSizes[1]);
+	AssertTrue(pPlain->muiLarge == 0xFFFFFFFEUL);
+	AssertTrue(pPlain->muiLargeNone == MAX_LSIZE);
+	AssertTrue(pPlain->mePlain == PP_First);
+	AssertTrue(pPlain->meSigned == PS_Below);
+	AssertTrue(pPlain->meWide == PW_High);
+	AssertTrue(pPlain->meByte == PB_High);
+	AssertSize(513, pPlain->muiNamed);
+	AssertSize(MAX_SIZE, pPlain->muiNamedNone);
+	AssertTrue(pPlain->mi32 == 0x12345678L);
+	AssertNull(pPlain->mpvUnsaved);
+	AssertString("plain", pPlain->msz.Text());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the writing build's sizes are in the schema of the file in
+// pcFile, the first three uint32s 4, 8 and 8 after the schema's magic;
+// -1 if they aren't there.
+//
+//////////////////////////////////////////////////////////////////////////
+static int64 TestPortableStoreFindSizes(CNaiveFile* pcFile)
+{
+	char*	pc;
+	lsize	uiSize;
+	lsize	i;
+	int32	iMagic;
+	uint32	auiSizes[3];
+	bool	bSchema;
+
+	pc = (char*)pcFile->Get();
+	uiSize = (lsize)pcFile->Size();
+	iMagic = OBJECT_SCHEMA;
+	auiSizes[0] = 4;
+	auiSizes[1] = 8;
+	auiSizes[2] = 8;
+	bSchema = false;
+	for (i = 0; i + sizeof(auiSizes) <= uiSize; i++)
+	{
+		if (!bSchema)
+		{
+			bSchema = memcmp(&pc[i], &iMagic, sizeof(iMagic)) == 0;
+		}
+		else if (memcmp(&pc[i], auiSizes, sizeof(auiSizes)) == 0)
+		{
+			return (int64)i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file of an object with only plain fields: ints, sizes and enums at
+// the limits of the smallest build.  Every build writes the kept file,
+// byte for byte but for the build's sizes in its schema, and reads it:
+// a build of other sizes than the one that wrote it reads a copy with
+// its own sizes put in the schema, which a file is still refused
+// without.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPortableStorePlain(void)
+{
+	Ptr<CPortablePlain>	pPlain;
+	CNaiveFile			cKept;
+	CNaiveFile			cWritten;
+	int64				iSizes;
+	uint32				auiSizes[3];
+	char*				pcSizes;
+	bool				bRefused;
+
+	TestPortableStoreBegin(NULL, NULL, NULL);
+	pPlain = OPNMalloc<CPortablePlain>("Plain");
+	ORoot()->Add(pPlain);
+	TestPortableStoreFillPlain(pPlain);
+	AssertTrue(WriteNamedObjectFile(&pPlain, TEST_PORTABLE_WRITTEN_PLAIN));
+	ORoot()->Remove(pPlain);
+	pPlain = NULL;
+	TestPortableStoreEnd(NULL, NULL);
+
+	AssertTrue(cKept.Init()->Read(TEST_PORTABLE_KEPT_PLAIN "." OBJECT_FILE_EXTENSION));
+	AssertTrue(cWritten.Init()->Read(TEST_PORTABLE_WRITTEN_PLAIN "." OBJECT_FILE_EXTENSION));
+	AssertLong(cKept.Size(), cWritten.Size());
+	iSizes = TestPortableStoreFindSizes(&cKept);
+	AssertTrue(iSizes > 0);
+	if ((cKept.Size() == cWritten.Size()) && (iSizes > 0))
+	{
+		pcSizes = &((char*)cWritten.Get())[iSizes];
+		memcpy(auiSizes, pcSizes, sizeof(auiSizes));
+		AssertInt((uint32)sizeof(int), auiSizes[0]);
+		AssertInt((uint32)sizeof(size), auiSizes[1]);
+		AssertInt((uint32)sizeof(void*), auiSizes[2]);
+		memcpy(pcSizes, &((char*)cKept.Get())[iSizes], sizeof(auiSizes));
+		AssertMemory(cKept.Get(), cWritten.Get(), (size)cKept.Size());
+
+		//The kept file with this build's sizes in its schema.
+		memcpy(&((char*)cKept.Get())[iSizes], auiSizes, sizeof(auiSizes));
+		AssertTrue(cKept.Write(TEST_PORTABLE_PATCHED_PLAIN "." OBJECT_FILE_EXTENSION));
+	}
+	cWritten.Kill();
+	cKept.Kill();
+
+	TestPortableStoreBegin(NULL, NULL, NULL);
+	bRefused = true;
+	pPlain = ReadNamedObjectFile(TEST_PORTABLE_PATCHED_PLAIN, "Plain", &bRefused);
+	AssertFalse(bRefused);
+	if (pPlain.IsNotNull())
+	{
+		ORoot()->Add(pPlain);
+		TestPortableStoreCheckPlain(pPlain);
+		ORoot()->Remove(pPlain);
+	}
+	else
+	{
+		AssertTrue(pPlain.IsNotNull());
+	}
+	pPlain = NULL;
+	TestPortableStoreEnd(NULL, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The record at oi of the store in szDirectory, read straight from its
 // Codabase into pvRecord; its size, 0 if it has none.
 //
@@ -440,6 +773,8 @@ void TestPortableStore(void)
 	cFileUtil.RemoveDir(TEST_PORTABLE_OUTPUT);
 	cFileUtil.TouchDir(TEST_PORTABLE_OUTPUT);
 
+	TestPortableStoreElements();
+	TestPortableStorePlain();
 	TestPortableStoreFile();
 	TestPortableStoreStore();
 

@@ -1644,7 +1644,8 @@ bool CBaseObject::SaveUnmanaged(CObjectWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 //
 // An unmanaged field is saved by what it is: a string as its text, plain
-// data (U_Data, numbers, vectors, enums) as its bytes.  A pointer and an
+// data (U_Data, numbers, vectors, enums) as its bytes, an int, a size and
+// a plain enum at the one size each has on disk.  A pointer and an
 // unknown (U_Pointer, U_Unknown) can't be and aren't: a pointer loads as
 // NULL, and an unknown is left for the class's Save and Load.
 //
@@ -1678,7 +1679,7 @@ bool CBaseObject::SaveUnmanagedField(CObjectWriter* pcFile, CUnmanagedField* pcF
 		{
 			return true;
 		}
-		return pcFile->WriteData(pvData, (lsize)uiLength * pcField->GetSizeOf());
+		return WriteUnmanagedElements(pcFile, pvData, pcField->GetSizeOf(), pcField->GetDiskSizeOf(), pcField->GetDisk(), uiLength);
 	}
 }
 
@@ -1873,6 +1874,7 @@ bool CBaseObject::LoadUnmanagedField(CObjectReader* pcFile, CUnmanagedField* pcF
 	void*	pvData;
 	size	uiLength;
 	size	i;
+	bool	bTooBig;
 
 	pvData = pcField->GetData(this);
 	uiLength = pcField->GetLength();
@@ -1901,7 +1903,15 @@ bool CBaseObject::LoadUnmanagedField(CObjectReader* pcFile, CUnmanagedField* pcF
 		return true;
 
 	default:
-		return pcFile->ReadData(pvData, (lsize)uiLength * pcField->GetSizeOf());
+		if (!ReadUnmanagedElements(pcFile, pvData, pcField->GetSizeOf(), pcField->GetDiskSizeOf(), pcField->GetDisk(), uiLength, &bTooBig))
+		{
+			if (bTooBig)
+			{
+				return gcLogger.Error2(__METHOD__, " The field [", pcField->GetName(), "] of an object of class [", ClassName(), "] holds a value too big for this build: the object isn't loaded.", NULL);
+			}
+			return false;
+		}
+		return true;
 	}
 }
 
@@ -2470,6 +2480,7 @@ void CBaseObject::UnmanagedSUInt(uint* pi, const char* szFieldName)						{ if (m
 void CBaseObject::UnmanagedSUInt(uint* pai, size uiLength, const char* szFieldName)		{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedSUInt(this, pai, uiLength, szFieldName); };
 void CBaseObject::UnmanagedSize(size* pi, const char* szFieldName)						{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedSize(this, pi, szFieldName); };
 void CBaseObject::UnmanagedSize(size* pai, size uiLength, const char* szFieldName)		{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedSize(this, pai, uiLength, szFieldName); };
+void CBaseObject::UnmanagedLSize(lsize* pi, const char* szFieldName)						{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedLSize(this, pi, szFieldName); };
 void CBaseObject::UnmanagedFloat(float32* pf, const char* szFieldName)					{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedFloat(this, pf, szFieldName); }
 void CBaseObject::UnmanagedFloat(float32* paf, size uiLength, const char* szFieldName)	{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedFloat(this, paf, uiLength, szFieldName); }
 void CBaseObject::UnmanagedFloat(float64* pf, const char* szFieldName)					{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedFloat(this, pf, szFieldName); }
@@ -2483,7 +2494,8 @@ void CBaseObject::UnmanagedChar(char16* pac, size uiLength, const char* szFieldN
 void CBaseObject::UnmanagedBool(bool* pb, const char* szFieldName)						{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedBool(this, pb, szFieldName); }
 void CBaseObject::UnmanagedBool(bool* pab, size uiLength, const char* szFieldName)		{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedBool(this, pab, uiLength, szFieldName); }
 
-void CBaseObject::UnmanagedEnum(void* pe, size uiSizeof, const char* szFieldName)		{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedEnum(this, pe, uiSizeof, szFieldName); }
+void CBaseObject::UnmanagedEnum(void* pe, size uiSizeof, bool bSigned, const char* szFieldName)	{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedEnum(this, pe, uiSizeof, bSigned, szFieldName); }
+void CBaseObject::UnmanagedEnumSize(size* pe, const char* szFieldName)					{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedEnumSize(this, pe, szFieldName); }
 
 void CBaseObject::UnmanagedString(CChars* pcChars, const char* szFieldName)				{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedString(this, pcChars, szFieldName); };
 void CBaseObject::UnmanagedString(CCharsImmutable* pcChars, const char* szFieldName)		{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedString(this, pcChars, szFieldName); };

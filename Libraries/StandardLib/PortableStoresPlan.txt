@@ -1,6 +1,7 @@
-Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); steps 1 and 2 built
-Next: the files 64 bit builds of TestSupportLib, TestProceduralLib and Sculpt's tests write, kept before the work; then step 3, plain fields
-Waiting on the user: the review's questions (Questions, below); steps 4 and 5 wait on question 1
+Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); steps 1 to 3 built
+Next: step 4, what a class saves itself, then 5, 7 and 6 in that order: 6 is last (see it)
+Waiting on the user: nothing that stops the work; question 1 is built as (b), which writes the same bytes as (a)
+
 Object stores that open on every build
 ======================================
 
@@ -49,6 +50,25 @@ corrected in the same commit as the code.  Nothing is pushed.
 3. Plain fields.  int, enum and size fields are converted in CBaseObject::SaveUnmanagedField and LoadUnmanagedField.
    A class's description gives each field's size on disk.  A field that isn't saved (a pointer) is described with
    the 64 bit PC's size on every build, and its size isn't compared.
+   [built 2026-12-24: CUnmanagedField keeps how its elements go to disk (EUnmanagedDisk) and their size there;
+   WriteUnmanagedElements and ReadUnmanagedElements convert, and a build whose field is already that size writes its
+   bytes, so a 64 bit build converts nothing.  U_SInt and U_SUInt are 4 bytes, U_Size and U_LSize 8 (U_LSize has its
+   own CClass::UnmanagedLSize), a plain enum 4 by its underlying type's sign (V2), all ones in a size all ones (V3).
+   A class's description gives the size on disk and a pointer's as 8, not compared.  Tests: every kind of field at
+   every width, on every build, and Input/PortableStore/Plain.DRG, a file of plain fields a 64 bit build wrote, which
+   the 32 bit build, the 65C64 and the W65C816 write byte for byte but for their schema's sizes and read through a
+   copy with their own sizes put in (V4).  Before it, the files TestSupportLib, TestProceduralLib and TestSculptLib
+   write at 64 bit were kept in ~/tmp/portable-stores/before, each suite run twice (capture.c and compare.py there
+   say how): 603, 6 and 258 files, 195 of them object files.  Step 1 missed one kind of field: SupportLib's
+   EChannel is a typedef of size, declared with U_Enum in CImageChannelRename (two) and the two bump mappers, so an
+   enum of 8 bytes in a 64 bit build's files.  It has its own macro, U_EnumSize, written as a size is; U_Enum of a
+   field that isn't an enum no longer compiles, and no other repository has one.
+   Compared after it, every file of data those three suites write at 64 bit is as it was, but for what differs from
+   run to run anyway: the order of the names in a checkpoint's Mark1.Write (the directory's), two lists of recent
+   files, a byte of the three files of TestSculptEvolve's Old.DRG, and the object indices in TestSculptScene's
+   Measured.DRG, which move by whole blocks of 256 as its threads take theirs.
+   A fault that was there before: TestObjectsThreads.cpp line 798 fails in the Size16 build when the machine is
+   loaded, in 17 of 72 runs with this step and in 17 of 72 without it.]
 4. What a class saves itself.  CFileWriter::WriteInt and WriteSInt, and their reads, use 4 bytes on every build.  The
    BaseLib collections that write their memory as it is (CArrayBlock, CMapBlock) are checked for their headers and
    elements.
@@ -57,6 +77,8 @@ corrected in the same commit as the code.  Nothing is pushed.
    error.
 6. The check at open.  The schema always records the 64 bit PC's sizes, so the check stays and passes on every
    build.  The class by class check is unchanged.
+   This step is built last, after 4, 5 and 7: the refusal is what keeps a build from reading, in its own layout, a
+   collection or a struct another build wrote whole, so it goes only when nothing saved is written that way.
 7. The evolver.  It reads and writes fields at their size on disk, so a PC can evolve a store meant for the HCP65.
 
 Known before the start (the user, from the code)
@@ -204,5 +226,9 @@ Questions
    code is one path; it costs the W65C816 4 byte indices in its meshes, in memory and in speed.  (b) They stay int,
    and each of the 11 writes and reads converts its elements: nothing changes in memory, a mesh of more than 32,767
    faces is refused on the W65C816 as the rule says, and each struct gets a conversion written by hand.
-   Recommended: (b).  A mesh on the W65C816 keeps 2 byte indices, which is what its speed work chose, and the
+   Recommended, and being built: (b).  The files are the same either way, so (a) can still be chosen after.  A mesh on the W65C816 keeps 2 byte indices, which is what its speed work chose, and the
    conversion is one function for an array of int and one a struct.
+
+2. IntPrimitive, UIntPrimitive and SizePrimitive (BaseLib/DataTypes.cpp, on its types page) gave the fields a type
+   that depended on the build.  Step 3 was their last user, so nothing calls them.  Recommended: delete them, and
+   DataTypes.cpp with them, as it holds nothing else.

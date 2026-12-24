@@ -273,7 +273,7 @@ Ptr<CImage> CImageHeightToNormals::Modify(ELifetime eLifetime, Ptr<CImage> pImag
 void CImageHeightToNormals::Class(void)
 {
 	CImageModifier::Class();
-	U_Enum(meHeightChannel);
+	U_EnumSize(meHeightChannel);
 }
 
 
@@ -308,5 +308,5 @@ Ptr<CImage> CImageHeightToBumpUVs::Modify(ELifetime eLifetime, Ptr<CImage> pImag
 void CImageHeightToBumpUVs::Class(void)
 {
 	CImageModifier::Class();
-	U_Enum(meHeightChannel);
+	U_EnumSize(meHeightChannel);
 }

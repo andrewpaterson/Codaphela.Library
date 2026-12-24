@@ -76,6 +76,72 @@ void CPortablePart::Free(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CPortablePlain::Init(void)
+{
+	PreInit();
+	miInt = 0;
+	miNegative = 0;
+	memset(maiInts, 0, sizeof(maiInts));
+	muiUnsigned = 0;
+	muiSize = 0;
+	muiNone = MAX_SIZE;
+	memset(mauiSizes, 0, sizeof(mauiSizes));
+	muiLarge = 0;
+	muiLargeNone = MAX_LSIZE;
+	mePlain = PP_None;
+	meSigned = PS_Zero;
+	meWide = PW_Low;
+	meByte = PB_Low;
+	muiNamed = 0;
+	muiNamedNone = MAX_SIZE;
+	mi32 = 0;
+	mpvUnsaved = NULL;
+	msz.Init();
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPortablePlain::Class(void)
+{
+	U_SInt(miInt);
+	U_SInt(miNegative);
+	U_SIntArray(maiInts, 3);
+	U_SUInt(muiUnsigned);
+	U_Size(muiSize);
+	U_Size(muiNone);
+	U_SizeArray(mauiSizes, 2);
+	U_LSize(muiLarge);
+	U_LSize(muiLargeNone);
+	U_Enum(mePlain);
+	U_Enum(meSigned);
+	U_Enum(meWide);
+	U_Enum(meByte);
+	U_EnumSize(muiNamed);
+	U_EnumSize(muiNamedNone);
+	U_Int32(mi32);
+	U_Pointer(mpvUnsaved);
+	U_String(msz);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPortablePlain::Free(void)
+{
+	msz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CPortableThing::Init(void)
 {
 	PreInit();

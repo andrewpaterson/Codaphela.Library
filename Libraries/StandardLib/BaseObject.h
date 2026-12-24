@@ -377,6 +377,7 @@ protected:
 			void					UnmanagedSUInt(uint* pai, size uiLength, const char* szFieldName);
 			void					UnmanagedSize(size* pi, const char* szFieldName);
 			void					UnmanagedSize(size* pai, size uiLength, const char* szFieldName);
+			void					UnmanagedLSize(lsize* pi, const char* szFieldName);
 			void					UnmanagedFloat(float32* pf, const char* szFieldName);
 			void					UnmanagedFloat(float32* paf, size uiLength, const char* szFieldName);
 			void					UnmanagedFloat(float64* pf, const char* szFieldName);
@@ -390,7 +391,8 @@ protected:
 			void					UnmanagedBool(bool* pb, const char* szFieldName);
 			void					UnmanagedBool(bool* pab, size uiLength, const char* szFieldName);
 
-			void					UnmanagedEnum(void* pe, size uiSizeof, const char* szFieldName);
+			void					UnmanagedEnum(void* pe, size uiSizeof, bool bSigned, const char* szFieldName);
+			void					UnmanagedEnumSize(size* pe, const char* szFieldName);
 
 			void					UnmanagedString(CChars* pcChars, const char* szFieldName);
 			void					UnmanagedString(CCharsImmutable* pcChars, const char* szFieldName);

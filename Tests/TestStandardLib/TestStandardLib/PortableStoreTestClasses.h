@@ -7,8 +7,8 @@
 #include "StandardLib/Pointer.h"
 
 
-//Classes with a field of every kind whose size depends on the build, for the store and the file every build opens
-//(PortableStoresPlan.txt): the values the test gives them fit the smallest build, the W65C816's.
+//Classes with a field of every kind whose size depends on the build, for the store and the file every build is to
+//open: the values the test gives them fit the smallest build, the W65C816's.
 
 //A plain enum of small values: an int on every build.
 enum EPortablePlain
@@ -89,6 +89,37 @@ DESTRUCTABLE(CPortablePart)
 public:
 	int		miCount;
 	size	muiLength;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//Fields the object system saves at one size on every build, and nothing else: no struct, and no Save of its own.
+class CPortablePlain : public CObject
+{
+CONSTRUCTABLE(CPortablePlain)
+DESTRUCTABLE(CPortablePlain)
+public:
+	int				miInt;
+	int				miNegative;
+	int				maiInts[3];
+	uint			muiUnsigned;
+	size			muiSize;
+	size			muiNone;  //MAX_SIZE.
+	size			mauiSizes[2];
+	lsize			muiLarge;
+	lsize			muiLargeNone;  //MAX_LSIZE.
+	EPortablePlain	mePlain;
+	EPortableSigned	meSigned;
+	EPortableWide	meWide;
+	EPortableByte	meByte;
+	size			muiNamed;  //A size whose values have names, as SupportLib's EChannel is.
+	size			muiNamedNone;  //MAX_SIZE.
+	int32			mi32;
+	void*			mpvUnsaved;
+	CChars			msz;
 
 	void	Init(void);
 	void	Class(void) override;

@@ -34,6 +34,11 @@ class CClass;
 class CField;
 
 
+//The element size a raw pointer field is described with on every build: a pointer of the 64 bit build, whose files
+//every build writes.  The field isn't saved.
+#define OBJECT_DESCRIPTION_POINTER_SIZE	8
+
+
 //One field of a described class, as it was written: its name and what's needed to read it, or to pass over it.
 struct SObjectFieldDescription
 {
@@ -41,7 +46,7 @@ struct SObjectFieldDescription
 	CChars			szClass;  //An embedded object's class, a primitive's ("Int32"), or the class a pointer is declared to point to in full ("CArray<CFoo>"); empty for the rest.
 	CChars			szDeclaringClass;  //The class whose Class() declares it: a base's or the class's own.
 	EPrimitiveType	eType;  //An unmanaged field's type,
-	uint32			uiElementSize;  //its element's size,
+	uint32			uiElementSize;  //its element's size on disk,
 	uint32			uiLength;  //and how many elements.
 
 	void	Init(const char* szFieldName, const char* szClassName, EPrimitiveType eFieldType, uint32 uiFieldElementSize, uint32 uiFieldLength, const char* szDeclaringClassName = "");

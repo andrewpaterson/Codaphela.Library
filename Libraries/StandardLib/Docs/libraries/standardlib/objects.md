@@ -563,6 +563,44 @@ and in [`TestStandardLib/TestExternalObjectDeserialiser.cpp`] a directory whose 
 writes both again, the file the same byte for byte and each of the store's records the same, and reads the kept ones.
 A build of other sizes is refused both.
 
+## Every build writes the same
+
+A store or a file of objects is to be the same whichever build wrote it: the 64 bit PC's, the 32 bit PC's, the
+65C64's or the W65C816's, as a Codabase's own files are ([Codabase](../baselib/codabase.md)).  What every build writes
+is what a 64 bit build always wrote, so that build's files are as they were.  `PortableStoresPlan.txt` is the plan; the
+fields the object system saves itself are built, and the rest is in [Not done](#not-done).
+
+A field whose size in memory depends on the build has one size on disk ([`EUnmanagedDisk`], kept by its
+[`CUnmanagedField`]):
+
+- An `int` ([`U_SInt`]) and a [`uint`] ([`U_SUInt`]) are 4 bytes.
+- A [`size`] ([`U_Size`]) and an [`lsize`] ([`U_LSize`]) are 8 bytes.
+- A plain enum ([`U_Enum`]) is 4 bytes, made so as a signed or an unsigned number by its underlying type
+  ([`UnmanagedEnumIsSigned`]): where an `int` is 16 bits an enum is signed or not by its values.  An enum declared a
+  byte wide is a byte.  One declared two bytes wide couldn't be told from a plain enum where an `int` is two bytes, so
+  it has no one size and is a logged error ([`CClass::UnmanagedEnum`]).
+- A [`size`] whose values have names, as SupportLib's [`EChannel`] is, is declared with [`U_EnumSize`]: an enum of 8
+  bytes, as a 64 bit build always described it.  [`U_Enum`] of a field that isn't an enum doesn't compile.
+- An array of them ([`U_SIntArray`], [`U_SizeArray`]) is each element so.
+
+[`WriteUnmanagedElements`] and [`ReadUnmanagedElements`] do it, for [`CBaseObject::SaveUnmanagedField`] and
+[`CBaseObject::LoadUnmanagedField`].  A build whose field is already the size it has on disk writes and reads its
+bytes, so a 64 bit build converts nothing.
+
+- All ones in a size means "none" ([`MAX_SIZE`], [`MAX_LSIZE`]).  It is all ones on disk and reads as the build's own,
+  so the largest size a build reads is one less than its [`MAX_SIZE`]: 65,534 on the W65C816.
+- A value the reading build's field can't hold fails the object's load, logged with the field's name.  It is never cut
+  short.
+
+A class's description gives each field as it is on disk ([`CUnmanagedField::GetDiskSizeOf`]): an `int` is a 32 bit
+integer of 4 bytes and a size a 64 bit one of 8 on every build, so a class is described the same by all of them.  A
+raw pointer field isn't saved; it is described with 8 bytes on every build ([`OBJECT_DESCRIPTION_POINTER_SIZE`]) and
+its size isn't compared ([`SObjectFieldDescription::Equals`]).
+
+Tested in [`TestStandardLib/TestPortableStore.cpp`]: each kind of field at every width a build has in memory, its
+limits written and read, one past them refused, and all ones kept; and a file of an object with only such fields, kept
+as a 64 bit build wrote it, which every build writes byte for byte but for the sizes in its schema, and reads.
+
 ## Validation and tests
 
 In Debug builds every change is followed by [`CObjects::ValidateObjectsConsistency`], which walks memory once.
@@ -623,6 +661,10 @@ copies; and the hubs, member locations and known-held distances above were added
 - Test-only methods (`TestGetPointerTo`, `TestRemoveHeapFrom` and others) are still members of the classes.
 - Test helper structures in TestLogicimLib and TestMicroprocessorLib hold [`Ptr`]s outside the stack-or-field rule;
   left as they are (2026-11-03).
+- Stores and files that open on every build ([Every build writes the same](#every-build-writes-the-same)) are part
+  built.  What a class's own `Save` writes still differs between builds where it writes a collection of `int`s or of
+  structs whole, as the mesh classes and [`CChannels`] do; a [`U_Data`] struct holding a [`size`] differs too; and a
+  store or a file is still refused by a build of other sizes than the one that wrote it.
 - Eviction, putting some objects out to make room while the program carries on, isn't built.  When it is, it passes
   transient objects by: one that is held stays in memory.
 - Copying objects by serialising them (undo snapshots, an object clipboard) would drop their transient pointers, as

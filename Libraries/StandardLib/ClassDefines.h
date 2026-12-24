@@ -23,6 +23,16 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/PrimitiveTypes.h"  // SIZE_IS_LSIZE
 
 
+//Whether the enum pe points to has a signed underlying type: which way a plain enum, an int in memory, is made the four
+//bytes it is on disk.
+template<class E>
+inline bool UnmanagedEnumIsSigned(E* pe)
+{
+	(void)pe;
+	return (__underlying_type(E))-1 < (__underlying_type(E))1;
+}
+
+
 #define M_Class()			DeclaredBy(StaticClassName())  //In a Class() that declares no field, after its base's: the class is still among its derived classes' bases.
 #define M_Pointer(name)		(DeclaredBy(StaticClassName()), DeclaredPointer(name, #name))
 #define W_Pointer(name)		(DeclaredBy(StaticClassName()), WeakPointer(name.This(), #name))  //A Weak<M>: not counted, cleared when its object is freed, not saved.
@@ -77,11 +87,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define U_SUIntArray(name, length)		(DeclaredBy(StaticClassName()), UnmanagedSUInt(name, length, #name))
 #define U_Size(name)					(DeclaredBy(StaticClassName()), UnmanagedSize(&name, #name))
 #define U_SizeArray(name, length)		(DeclaredBy(StaticClassName()), UnmanagedSize(name, length, #name))
-#ifdef SIZE_IS_LSIZE
-#define U_LSize(name)					(DeclaredBy(StaticClassName()), UnmanagedSize(&name, #name))
-#else
-#define U_LSize(name)					(DeclaredBy(StaticClassName()), UnmanagedUInt32(&name, #name))
-#endif // SIZE_IS_LSIZE
+#define U_LSize(name)					(DeclaredBy(StaticClassName()), UnmanagedLSize(&name, #name))
 #define U_Float32(name)					(DeclaredBy(StaticClassName()), UnmanagedFloat(&name, #name))
 #define U_Float32Array(name, length)	(DeclaredBy(StaticClassName()), UnmanagedFloat(name, length, #name))
 #define U_Float64(name)					(DeclaredBy(StaticClassName()), UnmanagedFloat(&name, #name))
@@ -95,7 +101,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define U_Bool(name)					(DeclaredBy(StaticClassName()), UnmanagedBool(&name, #name))
 #define U_BoolArray(name, length)		(DeclaredBy(StaticClassName()), UnmanagedBool(name, length, #name))
 
-#define U_Enum(name)					(DeclaredBy(StaticClassName()), UnmanagedEnum(&name, sizeof(name), #name))
+#define U_Enum(name)					(DeclaredBy(StaticClassName()), UnmanagedEnum(&name, sizeof(name), UnmanagedEnumIsSigned(&name), #name))
+//A size whose values have names (SupportLib's EChannel): saved as an enum of a size's width.
+#define U_EnumSize(name)				(DeclaredBy(StaticClassName()), UnmanagedEnumSize(&name, #name))
 
 #define U_String(name)					(DeclaredBy(StaticClassName()), UnmanagedString(&name, #name))  /* CChars or CCharsImmutable */
 #define U_Number(name)					(DeclaredBy(StaticClassName()), UnmanagedNumber(&name, #name))

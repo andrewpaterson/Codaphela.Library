@@ -18,7 +18,11 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ErrorTypes.h"
 #include "BaseLib/TypeNames.h"
+#include "BaseLib/FileReader.h"
+#include "BaseLib/FileWriter.h"
+#include "BaseLib/PointerRemapper.h"
 #include "Class.h"
 #include "Classes.h"
 #include "UnmanagedField.h"
@@ -47,6 +51,7 @@ void CUnmanagedField::Init(EPrimitiveType eType, ptrdiff_t iOffset, CClass* pcCo
 	pcFieldClass = pcClasses->GetValid(eType);
 	CField::Init(pcFieldClass, iOffset, pcContainingClass, szName);
 	meType = eType;
+	meDisk = UD_AsMemory;
 	if (pcFieldClass != NULL)
 	{
 		muiElementSize = pcFieldClass->GetSizeOf();
@@ -58,6 +63,7 @@ void CUnmanagedField::Init(EPrimitiveType eType, ptrdiff_t iOffset, CClass* pcCo
 		muiElementSize = 0;
 		muiLength = 0;
 	}
+	muiDiskElementSize = muiElementSize;
 }
 
 
@@ -74,8 +80,24 @@ void CUnmanagedField::Init(EPrimitiveType eType, ptrdiff_t iOffset, CClass* pcCo
 	pcFieldClass = pcClasses->Get(eType);
 	CField::Init(pcFieldClass, iOffset, pcContainingClass, szName);
 	meType = eType;
+	meDisk = UD_AsMemory;
 	muiElementSize = uiElementSize;
+	muiDiskElementSize = uiElementSize;
 	muiLength = uiLength;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field whose elements are uiElementSize bytes in this build and
+// written as uiDiskElementSize bytes of eDiskType, the way eDisk says.
+//
+//////////////////////////////////////////////////////////////////////////
+void CUnmanagedField::Init(EPrimitiveType eDiskType, EUnmanagedDisk eDisk, ptrdiff_t iOffset, CClass* pcContainingClass, size uiElementSize, size uiDiskElementSize, size uiLength, const char* szName)
+{
+	Init(eDiskType, iOffset, pcContainingClass, uiElementSize, uiLength, szName);
+	meDisk = eDisk;
+	muiDiskElementSize = uiDiskElementSize;
 }
 
 
@@ -116,6 +138,26 @@ size CUnmanagedField::GetLength(void) const
 size CUnmanagedField::GetSizeOf(void) const
 {
 	return muiElementSize;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CUnmanagedField::GetDiskSizeOf(void) const
+{
+	return muiDiskElementSize;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+EUnmanagedDisk CUnmanagedField::GetDisk(void) const
+{
+	return meDisk;
 }
 
 
@@ -168,5 +210,151 @@ size CUnmanagedField::GetNameOffset(void) const
 bool UnmanagedTypeIsWritten(EPrimitiveType eType)
 {
 	return (eType != PT_Pointer) && (eType != PT_Undefined) && (eType != PT_void);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The largest unsigned number uiBytes bytes hold.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint64 UnmanagedAllOnes(size uiBytes)
+{
+	if (uiBytes >= sizeof(uint64))
+	{
+		return ~(uint64)0;
+	}
+	return ((uint64)1 << (uiBytes * 8)) - 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The signed number in the low uiBytes bytes of ui, as 64 bits.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint64 UnmanagedSignExtend(uint64 ui, size uiBytes)
+{
+	uint64	uiOnes;
+
+	uiOnes = UnmanagedAllOnes(uiBytes);
+	if (ui & ((uiOnes >> 1) + 1))
+	{
+		return ui | ~uiOnes;
+	}
+	return ui;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every machine these build for is little-endian, so a number's low
+// bytes are its first.
+//
+//////////////////////////////////////////////////////////////////////////
+bool WriteUnmanagedElements(CFileWriter* pcFile, const void* pvData, size uiElementSize, size uiDiskElementSize, EUnmanagedDisk eDisk, size uiLength)
+{
+	size	i;
+	uint64	ui;
+	uint64	uiDiskOnes;
+
+	if ((eDisk == UD_AsMemory) || (uiElementSize == uiDiskElementSize))
+	{
+		return pcFile->WriteData(pvData, (lsize)uiLength * uiElementSize);
+	}
+	if ((uiElementSize > sizeof(uint64)) || (uiDiskElementSize > sizeof(uint64)))
+	{
+		return false;
+	}
+
+	uiDiskOnes = UnmanagedAllOnes(uiDiskElementSize);
+	for (i = 0; i < uiLength; i++)
+	{
+		ui = 0;
+		memcpy(&ui, RemapSinglePointer(pvData, (ptrdiff_t)((lsize)i * uiElementSize)), uiElementSize);
+		if (eDisk == UD_Signed)
+		{
+			ui = UnmanagedSignExtend(ui, uiElementSize);
+			if (UnmanagedSignExtend(ui & uiDiskOnes, uiDiskElementSize) != ui)
+			{
+				return false;
+			}
+		}
+		else if (eDisk == UD_Size)
+		{
+			if (ui == UnmanagedAllOnes(uiElementSize))
+			{
+				ui = uiDiskOnes;
+			}
+			else if (ui >= uiDiskOnes)
+			{
+				return false;
+			}
+		}
+		else if (ui > uiDiskOnes)
+		{
+			return false;
+		}
+		ReturnOnFalse(pcFile->WriteData(&ui, uiDiskElementSize));
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The reverse of WriteUnmanagedElements.
+//
+//////////////////////////////////////////////////////////////////////////
+bool ReadUnmanagedElements(CFileReader* pcFile, void* pvData, size uiElementSize, size uiDiskElementSize, EUnmanagedDisk eDisk, size uiLength, bool* pbTooBig)
+{
+	size	i;
+	uint64	ui;
+	uint64	uiOnes;
+
+	*pbTooBig = false;
+	if ((eDisk == UD_AsMemory) || (uiElementSize == uiDiskElementSize))
+	{
+		return pcFile->ReadData(pvData, (lsize)uiLength * uiElementSize);
+	}
+	if ((uiElementSize > sizeof(uint64)) || (uiDiskElementSize > sizeof(uint64)))
+	{
+		return false;
+	}
+
+	uiOnes = UnmanagedAllOnes(uiElementSize);
+	for (i = 0; i < uiLength; i++)
+	{
+		ui = 0;
+		ReturnOnFalse(pcFile->ReadData(&ui, uiDiskElementSize));
+		if (eDisk == UD_Signed)
+		{
+			ui = UnmanagedSignExtend(ui, uiDiskElementSize);
+			if (UnmanagedSignExtend(ui & uiOnes, uiElementSize) != ui)
+			{
+				*pbTooBig = true;
+				return false;
+			}
+		}
+		else if (eDisk == UD_Size)
+		{
+			if (ui == UnmanagedAllOnes(uiDiskElementSize))
+			{
+				ui = uiOnes;
+			}
+			else if (ui >= uiOnes)
+			{
+				*pbTooBig = true;
+				return false;
+			}
+		}
+		else if (ui > uiOnes)
+		{
+			*pbTooBig = true;
+			return false;
+		}
+		memcpy(RemapSinglePointer(pvData, (ptrdiff_t)((lsize)i * uiElementSize)), &ui, uiElementSize);
+	}
+	return true;
 }
 
