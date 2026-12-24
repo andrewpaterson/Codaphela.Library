@@ -478,6 +478,7 @@ bool SVec2<M, N>::Contains(M x, M y)
 // psOut may be psV1 or psV2.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedExpression: a vector of three's and of four's first two numbers are done the same, each its own struct.
 template<class M, class N>
 void Vec2Add(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>* psV2)
 {
@@ -490,6 +491,7 @@ void Vec2Add(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>* psV
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedExpression: a vector of three's and of four's first two numbers are done the same, each its own struct.
 template<class M, class N>
 void Vec2Subtract(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>* psV2)
 {
@@ -502,6 +504,7 @@ void Vec2Subtract(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedExpression: a vector of three's and of four's first two numbers are done the same, each its own struct.
 template<class M, class N>
 void Vec2Minimize(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>* psV2)
 {
@@ -514,6 +517,7 @@ void Vec2Minimize(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedExpression: a vector of three's and of four's first two numbers are done the same, each its own struct.
 template<class M, class N>
 void Vec2Maximize(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>* psV2)
 {
@@ -526,6 +530,7 @@ void Vec2Maximize(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedExpression: a vector of three's and of four's first two numbers are done the same, each its own struct.
 template<class M, class N, class S>
 void Vec2Scale(SVec2<M, N>* psOut, const SVec2<M, N>* psV, S s)
 {
@@ -538,6 +543,7 @@ void Vec2Scale(SVec2<M, N>* psOut, const SVec2<M, N>* psV, S s)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedExpression: a vector of three's and of four's first two numbers are done the same, each its own struct.
 template<class M, class N, class S>
 void Vec2Lerp(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>* psV2, S s)
 {
@@ -573,6 +579,7 @@ bool Vec2CloselyEqual(const SVec2<M, N>* psV1, const SVec2<M, N>* psV2, S fToler
 // The digits before the point of the number with the most, for floats.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedExpression: a vector of three's and of four's first two numbers are done the same, each its own struct.
 template<class M, class N>
 int Vec2WholeNumbers(const SVec2<M, N>* psV)
 {
@@ -590,6 +597,7 @@ int Vec2WholeNumbers(const SVec2<M, N>* psV)
 // The digits of the number with the most, for integers.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedExpression: a vector of three's and of four's first two numbers are done the same, each its own struct.
 template<class M, class N>
 int Vec2CountDigits(const SVec2<M, N>* psV)
 {

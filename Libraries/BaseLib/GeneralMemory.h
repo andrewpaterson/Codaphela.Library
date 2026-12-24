@@ -58,6 +58,7 @@ public:
 	CFreeList*				GetFreeList(size iElementSize);
 	void*					Grow(void* pvInitial, lsize iSize);
 	void					SetDebugName(void* pv, char (*pszDebug)[4]);
+	//noinspection UnusedLibraryFunction: called by hand while debugging, with a leaked block's number.
 	void					BreakOnAdd(size uiAllocCount);
 	CMemoryFreeListParams*	GetFreeListParams(void);
 	size					GetDefaultAlignment(void) const;

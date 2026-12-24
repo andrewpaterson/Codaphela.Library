@@ -5,7 +5,7 @@
 
 
 bool SkipCStyleComment(CTextParser* pcTextParser, const char** pszBegin = NULL, const char** pszEnd = NULL);
-bool SkipCPPStyleComment(CTextParser* pcTextParser, const char** pszBegin = NULL, const char** pszEnd = NULL);
+void SkipCPPStyleComment(CTextParser* pcTextParser, const char** pszBegin = NULL, const char** pszEnd = NULL);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -52,10 +52,7 @@ void SkipCPPWhitespace(CTextParser* pcTextParser)
 				{
 					//Put the parser back where it was.
 					pcTextParser->StepLeft();
-					if (!SkipCPPStyleComment(pcTextParser))
-					{
-						break;
-					}
+					SkipCPPStyleComment(pcTextParser);
 				}
 				else
 				{
@@ -166,13 +163,13 @@ bool SkipCStyleComment(CTextParser* pcTextParser, const char** pszBegin, const c
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool SkipCPPStyleComment(CTextParser* pcTextParser, const char** pszBegin, const char** pszEnd)
+void SkipCPPStyleComment(CTextParser* pcTextParser, const char** pszBegin, const char** pszEnd)
 {
 	char	cCurrent;
 
 	if (pcTextParser->IsOutside())
 	{
-		return true;
+		return;
 	}
 
 	pcTextParser->PushPosition();
@@ -205,7 +202,7 @@ bool SkipCPPStyleComment(CTextParser* pcTextParser, const char** pszBegin, const
 							//This is the end of the line and the end of the comment.
 							pcTextParser->StepRight();
 							pcTextParser->PassPosition();
-							return true;
+							return;
 						}
 					}
 					else
@@ -213,24 +210,23 @@ bool SkipCPPStyleComment(CTextParser* pcTextParser, const char** pszBegin, const
 						SafeAssign(pszEnd, pcTextParser->End());
 
 						pcTextParser->PassPosition();
-						return true;
+						return;
 					}
 				}
 			}
 			else
 			{
 				pcTextParser->PopPosition();
-				return true;
+				return;
 			}
 		}
 		else
 		{
 			//Wasn't a comment.
 			pcTextParser->StepLeft();
-			return true;
+			return;
 		}
 	}
 	pcTextParser->PopPosition();
-	return true;
 }
 
