@@ -272,9 +272,11 @@ char* ShortToFlags(uint16 uiShort)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// NO_INLINE: only messages call it, and a copy would link this file to a
+// program with its own (the HCP65's kernal).
 //
 //////////////////////////////////////////////////////////////////////////
-char* SizeToString(size i, uint16 uiBase)
+NO_INLINE char* SizeToString(size i, uint16 uiBase)
 {
 	if (sizeof(size) == sizeof(uint16))
 	{
@@ -365,9 +367,11 @@ char* PointerToString(void* pv)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// NO_INLINE: only messages call it, and a copy would link this file to a
+// program with its own (the HCP65's kernal).
 //
 //////////////////////////////////////////////////////////////////////////
-char* MethodToString(const char* szFile, size iLine, const char* szFunction)
+NO_INLINE char* MethodToString(const char* szFile, size iLine, const char* szFunction)
 {
 	size		uiCount;
 	char*		sz;
@@ -395,9 +399,11 @@ char* MethodToString(const char* szFile, size iLine, const char* szFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// NO_INLINE: only messages call it, and a copy would link this file to a
+// program with its own (the HCP65's kernal).
 //
 //////////////////////////////////////////////////////////////////////////
-char* StringToString(const char* szSource)
+NO_INLINE char* StringToString(const char* szSource)
 {
 	size	uiCount;
 	char*	sz;
