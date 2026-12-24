@@ -30,8 +30,8 @@ codaphela_options("${COMMON_DIR}")
 
 codaphela_solution("${CMAKE_CURRENT_SOURCE_DIR}/TestCppCompilerLib.sln" TESTS TestCppCompilerLib)
 
-# TestUnit*.cpp are also input to the preprocessor tests, which check line
-# numbers in them, so they are left as they are.
+# TestUnit1.cpp and TestUnit2.cpp are also input to TestProject.cpp, which checks
+# what they include: their functions only need to compile.
 set_source_files_properties(
 	"${TESTCPPCOMPILERLIB_DIR}/TestUnit1.cpp"
 	"${TESTCPPCOMPILERLIB_DIR}/TestUnit2.cpp"
