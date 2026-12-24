@@ -16,8 +16,7 @@ answer first and returns that, unless its line says otherwise:
 
 - [`Int64Vec2Dot`] returns the dot product of two vectors, and [`Int64Vec2Cross`] the one number that is the z of
   their cross product, x1 times y2 less y1 times x2: positive when the second vector is anticlockwise of the first
-  with y up.  The dot product is worked out and returned in [`int64`], the widest there is, and wraps past it.  The
-  cross product is returned as an [`int64`] and wraps.
+  with y up.  Both are worked out and returned in [`int64`], the widest there is, and wrap past it.
 - [`Int64Vec2Add`], [`Int64Vec2Subtract`], [`Int64Vec2Minimize`] and [`Int64Vec2Maximize`] write the sum, the
   difference, the smaller of each element and the larger of each element of two vectors.  The answer may go where one
   of the two is.

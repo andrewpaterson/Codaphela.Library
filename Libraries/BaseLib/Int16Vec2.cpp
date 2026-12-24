@@ -102,9 +102,9 @@ int32 Int16Vec2Dot(const SInt16Vec2* psV1, const SInt16Vec2* psV2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int16 Int16Vec2Cross(const SInt16Vec2* psV1, const SInt16Vec2* psV2)
+int32 Int16Vec2Cross(const SInt16Vec2* psV1, const SInt16Vec2* psV2)
 {
-	return psV1->x * psV2->y - psV1->y * psV2->x;
+	return (int32)psV1->x * psV2->y - (int32)psV1->y * psV2->x;
 }
 
 

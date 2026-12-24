@@ -44,7 +44,7 @@ typedef CArrayTemplate<SIntVec2>		CArrayIntVec2;
 
 
 longint 		IntVec2Dot(const SIntVec2* psV1, const SIntVec2* psV2);
-int			IntVec2Cross(const SIntVec2* psV1, const SIntVec2* psV2);
+longint 		IntVec2Cross(const SIntVec2* psV1, const SIntVec2* psV2);
 SIntVec2* 	IntVec2Add(SIntVec2* psOut, const SIntVec2* psV1, const SIntVec2* psV2);
 SIntVec2* 	IntVec2Subtract(SIntVec2* psOut, const SIntVec2* psV1, const SIntVec2* psV2);
 SIntVec2* 	IntVec2Minimize(SIntVec2* psOut, const SIntVec2* psV1, const SIntVec2* psV2);

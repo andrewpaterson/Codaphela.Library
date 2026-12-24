@@ -18,8 +18,8 @@ answer first and returns that, unless its line says otherwise:
 
 - [`IntVec2Dot`] returns the dot product of two vectors, and [`IntVec2Cross`] the one number that is the z of their
   cross product, x1 times y2 less y1 times x2: positive when the second vector is anticlockwise of the first with y
-  up.  The dot product is worked out and returned in longint, as [`SVec2::SquareMagnitude`] is, so only the most
-  negative vector dotted with itself passes it.  The cross product is returned as an `#!text int` and wraps.
+  up.  Both are worked out and returned in longint, as [`SVec2::SquareMagnitude`] is.  Only the most negative vector
+  dotted with itself passes it, and no cross product does.
 - [`IntVec2Add`], [`IntVec2Subtract`], [`IntVec2Minimize`] and [`IntVec2Maximize`] write the sum, the difference, the
   smaller of each element and the larger of each element of two vectors.  The answer may go where one of the two is.
 - [`IntVec2Scale`] writes a vector times a [`float32`], each product's fraction cut off, towards zero.  The product is

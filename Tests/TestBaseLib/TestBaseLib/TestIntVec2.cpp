@@ -1,4 +1,5 @@
 #include "BaseLib/IntVec2.h"
+#include "BaseLib/Int64Vec2.h"
 #include "BaseLib/Int64Vec3.h"
 #include "BaseLib/Int32Vec4.h"
 #include "BaseLib/Int32Vec3.h"
@@ -163,6 +164,36 @@ void TestWholeNumberVecDots(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The cross product of two vectors of two is wider than the elements, and
+// the furthest apart they can be still fits.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWholeNumberVecCrosses(void)
+{
+	SInt16Vec2		sInt16Right(300, 0);
+	SInt16Vec2		sInt16Up(0, 300);
+	SInt16Vec2		sInt16Least(-32768, 32767);
+	SInt16Vec2		sInt16Most(-32768, -32768);
+	SInt32Vec2		sInt32Right(100000, 0);
+	SInt32Vec2		sInt32Up(0, 100000);
+	SInt64Vec2		sInt64Right(100000, 0);
+	SInt64Vec2		sInt64Up(0, 100000);
+	SIntVec2		sIntRight(30000, 0);
+	SIntVec2		sIntUp(0, 30000);
+
+	AssertInt(90000L, Int16Vec2Cross(&sInt16Right, &sInt16Up));
+	AssertInt(-90000L, Int16Vec2Cross(&sInt16Up, &sInt16Right));
+	AssertInt(2147450880L, Int16Vec2Cross(&sInt16Least, &sInt16Most));
+	AssertLong(10000000000LL, Int32Vec2Cross(&sInt32Right, &sInt32Up));
+	AssertLong(-10000000000LL, Int32Vec2Cross(&sInt32Up, &sInt32Right));
+	AssertLong(10000000000LL, Int64Vec2Cross(&sInt64Right, &sInt64Up));
+	AssertLong(900000000LL, IntVec2Cross(&sIntRight, &sIntUp));
+	AssertLong(-900000000LL, IntVec2Cross(&sIntUp, &sIntRight));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Part of the way is measured from the start, so the start and the end are
 // exact however big they are, and part way from a point to itself is there.
 //
@@ -245,6 +276,7 @@ void TestIntVec2(void)
 	NumberKill();
 	TestWholeNumberVecLengths();
 	TestWholeNumberVecDots();
+	TestWholeNumberVecCrosses();
 	TestWholeNumberVecLerps();
 	TestStatistics();
 }

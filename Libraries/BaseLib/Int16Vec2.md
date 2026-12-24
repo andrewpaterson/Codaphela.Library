@@ -16,9 +16,9 @@ answer first and returns that, unless its line says otherwise:
 
 - [`Int16Vec2Dot`] returns the dot product of two vectors, and [`Int16Vec2Cross`] the one number that is the z of
   their cross product, x1 times y2 less y1 times x2: positive when the second vector is anticlockwise of the first
-  with y up.  The dot product is worked out and returned in [`int32`], as [`SVec2::SquareMagnitude`] is, so only the
-  most negative vector dotted with itself passes it.  (300, 300) dotted with itself is 180,000.  The cross product is
-  returned as an [`int16`] and wraps.
+  with y up.  Both are worked out and returned in [`int32`], as [`SVec2::SquareMagnitude`] is.  Only the most negative
+  vector dotted with itself passes it, and no cross product does.  (300, 300) dotted with itself is 180,000, and
+  (300, 0) crossed with (0, 300) is 90,000.
 - [`Int16Vec2Add`], [`Int16Vec2Subtract`], [`Int16Vec2Minimize`] and [`Int16Vec2Maximize`] write the sum, the
   difference, the smaller of each element and the larger of each element of two vectors.  The answer may go where one
   of the two is.

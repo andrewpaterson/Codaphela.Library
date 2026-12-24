@@ -101,9 +101,9 @@ int64 Int32Vec2Dot(const SInt32Vec2* psV1, const SInt32Vec2* psV2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int32 Int32Vec2Cross(const SInt32Vec2* psV1, const SInt32Vec2* psV2)
+int64 Int32Vec2Cross(const SInt32Vec2* psV1, const SInt32Vec2* psV2)
 {
-	return psV1->x * psV2->y - psV1->y * psV2->x;
+	return (int64)psV1->x * psV2->y - (int64)psV1->y * psV2->x;
 }
 
 

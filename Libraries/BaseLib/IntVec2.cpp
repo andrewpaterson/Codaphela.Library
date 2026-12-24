@@ -101,9 +101,9 @@ longint IntVec2Dot(const SIntVec2* psV1, const SIntVec2* psV2)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int IntVec2Cross(const SIntVec2* psV1, const SIntVec2* psV2)
+longint IntVec2Cross(const SIntVec2* psV1, const SIntVec2* psV2)
 {
-	return psV1->x * psV2->y - psV1->y * psV2->x;
+	return (longint)psV1->x * psV2->y - (longint)psV1->y * psV2->x;
 }
 
 

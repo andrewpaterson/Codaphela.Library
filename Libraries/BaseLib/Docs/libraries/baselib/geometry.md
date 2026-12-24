@@ -170,8 +170,8 @@ The integer vectors do their arithmetic in their own type, but what easily passe
   [`int16`]s, an [`int64`] for [`int32`]s and for [`int64`]s.  For [`int64`] there is none wider: two elements of
   3,037,000,500 squared and added overflow it.  So do three or four products of nearly the largest [`int16`] or
   [`int32`].
-- A `Cross` returns the element's type and wraps: (300, 0) crossed with (0, 300), as [`int16`]s, is 24,464 and not
-  90,000.
+- The `Cross` of two vectors of two returns the same type as their `Dot`: (300, 0) crossed with (0, 300), as
+  [`int16`]s, is 90,000.  Only an [`int64`]'s can overflow it.
 - `Scale` takes a [`float32`] and rounds towards zero.  The product is made in [`float32`], which holds 24 bits, so an
   [`int64`] of 16,777,217 scaled by 1 comes back as 16,777,216.
 - Dividing cuts each element's fraction off, towards zero.
@@ -518,7 +518,7 @@ All of these are TestBaseLib's, and HCP65's TestBaseLib65 runs TestBaseLib's tes
 
 | Test | Checks |
 |---|---|
-| TestFloat32Vec2 to TestIntVec4, one for each of 18 vectors | `+=`, [`SFloat32Vec3::Print`] and [`SVec2::Magnitude`].  TestFloat32Vec4 also makes one from a vector of three.  TestFloat32Vec3 normalises vectors of no length, for all six float vectors.  TestIntVec2 checks the whole number vectors' lengths, `Dot`s, `Lerp`s and `InterpolatePosition`s, some of each size, and TestFloat64Vec4 [`SDouble4x4`]'s Init and the matrices' Print. |
+| TestFloat32Vec2 to TestIntVec4, one for each of 18 vectors | `+=`, [`SFloat32Vec3::Print`] and [`SVec2::Magnitude`].  TestFloat32Vec4 also makes one from a vector of three.  TestFloat32Vec3 normalises vectors of no length, for all six float vectors.  TestIntVec2 checks the whole number vectors' lengths, `Dot`s, `Cross`es of vectors of two, `Lerp`s and `InterpolatePosition`s, some of each size, and TestFloat64Vec4 [`SDouble4x4`]'s Init and the matrices' Print. |
 | TestQuaternion | The quaternion's matrix against [`Float4x4RotationX`], Y and Z, and back; [`QuaternionSlerp`]; [`Float4x4Decompose`] and [`Float4x4Compose`], with a mirror. |
 | TestFloat32Symmetric3x3 | Eigenvalues of a diagonal and of a full matrix; the pseudo inverse. |
 | TestFloat32Bounds, TestFloat32Box, TestFloat32Plane, TestFloat32Sphere, TestFloat32Triangle | Making each, its distance, and what the table above lists for it. |
@@ -527,7 +527,7 @@ All of these are TestBaseLib's, and HCP65's TestBaseLib65 runs TestBaseLib's tes
 
 What has no test in TestBaseLib:
 
-- The vectors' other operators; the float vectors' `Dot` and `Lerp`; every `Cross`, `MinMax` and transform;
+- The vectors' other operators; the float vectors' `Dot` and `Lerp`; every other `Cross`, `MinMax` and transform;
   [`SFloat32Vec3::CloselyEqual`], [`SFloat32Vec3::Fix`], saving and loading.
 - [`SSizeVec2`] and [`SUInt32Vec2`], which have no test file, but for a length of each and [`SUInt32Vec2`]'s `Lerp`.
 - [`Float4x4Multiply`], [`Float4x4Translation`], [`SFloat4x4::Inverse`] and [`SFloat4x4::Determinant`].  The other
@@ -543,8 +543,6 @@ The directions, orders and limits this page gives for those were found by runnin
 
 Traps and limits.  Each was seen in a test program unless it says it was read.
 
-- The `Cross` of two whole number vectors of two is one number of the element's type, and wraps ([Whole number
-  vectors](#whole-number-vectors)).  This is read from the code.
 - [`CLine::Extend`] sets the line again from its lowest end to its highest, so a line that ran south or east turns
   round even when its ends don't change.  [`MinimiseLines`] takes a line that merged with nothing as it was.
 - A float vector's Print, and a matrix's, come out as spaces before [`NumberInit`] is called, with an error logged

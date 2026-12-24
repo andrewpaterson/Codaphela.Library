@@ -18,9 +18,9 @@ answer first and returns that, unless its line says otherwise:
 
 - [`Int32Vec2Dot`] returns the dot product of two vectors, and [`Int32Vec2Cross`] the one number that is the z of
   their cross product, x1 times y2 less y1 times x2: positive when the second vector is anticlockwise of the first
-  with y up.  The dot product is worked out and returned in [`int64`], as [`SVec2::SquareMagnitude`] is, so only the
-  most negative vector dotted with itself passes it.  (100000, 0) dotted with itself is 10,000,000,000.  The cross
-  product is returned as an [`int32`] and wraps.
+  with y up.  Both are worked out and returned in [`int64`], as [`SVec2::SquareMagnitude`] is.  Only the most negative
+  vector dotted with itself passes it, and no cross product does.  (100000, 0) dotted with itself is 10,000,000,000,
+  and so is (100000, 0) crossed with (0, 100000).
 - [`Int32Vec2Add`], [`Int32Vec2Subtract`], [`Int32Vec2Minimize`] and [`Int32Vec2Maximize`] write the sum, the
   difference, the smaller of each element and the larger of each element of two vectors.  The answer may go where one
   of the two is.
