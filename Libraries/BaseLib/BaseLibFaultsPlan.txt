@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — stages 1 to 7 finished; stage 8 (I, what the design pages still list) being fixed
-Next: stage 8, then the website is built once with everything in it
+Status: in progress 2026-12-24 — stages 1 to 8 finished; I27, I28 and I35 keep parts that wait on the user
+Next: the user's answers to I27, I28 and I35's "To ask"
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -478,7 +478,9 @@ which are 64 bit.
   crashed GetDataSystemMemorySize, but ValidateCache called it broken [test].  Test: TestDurableFileWriteNothing,
   TestIndexTreeFileIterateRemoving, TestIndexTreeMemoryIterateRemoving, TestIndexedDataNoDataCache.  To ask: whether a
   direct call is refused to a thread with a write transaction while a session is open, since two threads can wait for
-  each other for ever [test], and whether a second process is refused a directory that is in use.
+  each other for ever [test], whether a second process is refused a directory that is in use, and whether the two list
+  files, whose sizes are as wide as the build's, so that a 32 bit build can't read a 64 bit one's store [read], are to
+  have 64 bit sizes in every build.
 - I29 Done 2026-12-24.  CIndexTreeFile::ValidateKey compared two strings that are always empty, and validating parents
   took twice as long for every byte of a key [test].  ValidateKey checks that each node of the key's path is on disk
   as it is in memory.  Test: TestIndexTreeFileValidateKey.
