@@ -3,6 +3,9 @@
 #include "BaseLib/UTF8.h"
 #include "BaseLib/UTF16.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/DiskFile.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/Timer.h"
 #include "BaseLib/MemoryAllocator.h"
 #include "StandardLib/Objects.h"
@@ -220,6 +223,65 @@ void TestFontLookupText(void)
 		AssertString("CTextNewLine", pcElement->ClassName());
 
 		pText->Kill();
+		pFont = NULL;
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file that starts with UTF-16's byte order mark, either way round, is read
+// to its end and no further.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFontUTF16File(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CFont>			pFont;
+		Ptr<CText>			pText;
+		CSimpleTextReader	cTextReader;
+		CFileUtil			cFileUtil;
+		CFileBasic			cFile;
+		CChars				sz;
+		const char*			szText = "ABCDEFGH";
+		uint8				auiText[18];
+		size				i;
+		size				uiOrder;
+
+		pFont = CreateFont("anuvverbubbla_8x8", 8, 8);
+		cFileUtil.MakeDir("Output" _FS_ "Text");
+		for (uiOrder = 0; uiOrder < 2; uiOrder++)
+		{
+			auiText[uiOrder] = 0xFF;
+			auiText[1 - uiOrder] = 0xFE;
+			for (i = 0; i < 8; i++)
+			{
+				auiText[2 + i * 2 + uiOrder] = (uint8)szText[i];
+				auiText[2 + i * 2 + 1 - uiOrder] = 0;
+			}
+			cFile.Init(DiskFile("Output" _FS_ "Text" _FS_ "UTF16.txt"));
+			AssertTrue(cFile.Open(EFM_Write_Create));
+			AssertTrue(cFile.WriteData(auiText, sizeof(auiText)));
+			AssertTrue(cFile.Close());
+			cFile.Kill();
+
+			cTextReader.Init(&pFont);
+			pText = cTextReader.Read(LT_Persistent, "Output" _FS_ "Text" _FS_ "UTF16.txt");
+			cTextReader.Kill();
+			AssertTrue(pText.IsNotNull());
+			if (pText.IsNotNull())
+			{
+				AssertSize(1, pText->NumRuns());
+				AssertSize(1, pText->GetRun(0)->NumElements());
+				sz.Init();
+				((CTextUTF16Short*)pText->GetRun(0)->GetElement(0))->PrintAsASCII(&sz);
+				AssertString("ABCDEFGH", sz.Text());
+				sz.Kill();
+			}
+			pText = NULL;
+		}
 		pFont = NULL;
 	}
 	ObjectsKill(false);
@@ -1225,6 +1287,7 @@ void TestFont(void)
 
 	TestFontCreateFont();
 	TestFontLookupText();
+	TestFontUTF16File();
 	TestFontInvalidText();
 	TestFontAllocateNewLine();
 	TestFontGetGlyphsFromText();

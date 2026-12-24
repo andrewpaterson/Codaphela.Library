@@ -74,7 +74,7 @@ CUnicodeReader* CSimpleTextReader::CreateReader(char* szFilename)
 	else if (eEncoding == UE_UTF16LE || eEncoding == UE_UTF16BE)
 	{
 		pcUTF16 = NewMalloc<CUTF16>();
-		pcUTF16->Init((uint16*)pvData, uiLength);
+		pcUTF16->Init((uint16*)pvData, uiLength / sizeof(uint16));
 		bResult = pcUTF16->GetByteOrderMark();
 		if (!bResult)
 		{
