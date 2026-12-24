@@ -30,6 +30,7 @@ protected:
 	CIndexedFilesEvictionCallback*	mpcEvictionCallback;
 
 public:
+	//noinspection LongParameterList: the data files' names and their cache's settings, each given once, by the store's Init.
 	bool			Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, EIndexWriteThrough eWriteThrough, CIndexedFilesEvictionCallback* pcEvictionCallback);
 	void			Kill(void);
 

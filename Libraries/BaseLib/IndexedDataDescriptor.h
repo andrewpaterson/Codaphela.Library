@@ -26,8 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileIndex.h"
 
 
-//The part of a record's descriptor kept on disk: its size and where it is.  Every build writes the same bytes, so the
-//fields are of fixed width and what a 64 bit build pads them with is named.
+//The part of a record's descriptor kept on disk: its size and where it is, the same bytes on every build.
 struct SIndexedFileDataDescriptor
 {
 	uint32	uiDataSize;
