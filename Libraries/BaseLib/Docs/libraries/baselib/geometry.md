@@ -232,9 +232,9 @@ There is no maker for a scale alone.  A caller multiplies the rows: `sMatrix.x *
 two it multiplies.
 
 **The inverse.**  [`SFloat4x4::Inverse`] divides the adjoint by the determinant, both worked out in [`float64`].  It
-returns false, and writes nothing, when the determinant is within 0.00001 of zero ([`SMALL_NUMBER`]).  That limit
-doesn't follow the matrix's size.  A matrix that only scales by 0.01 has a determinant of 0.000001 and isn't
-inverted, though nothing is wrong with it.  SupportLib's scene picking scales such a matrix up before inverting it.
+returns false, and writes nothing, for a matrix whose axes are in one plane or nearly so.  A small determinant alone
+isn't that, as small axes have one too: one under 0.00001 ([`SMALL_NUMBER`]) is measured against the lengths of the
+rows.
 
 **A view and a projection.**  [`Float4x4LookAtRH`] takes where the eye is, what it looks at and which way is up.
 Through its matrix the point looked at is straight ahead, on the negative z axis.  [`Float4x4PerspectiveFovRH`]
@@ -547,16 +547,14 @@ Traps and limits.  Each was seen in a test program unless it says it was read.
   round even when its ends don't change.  [`MinimiseLines`] takes a line that merged with nothing as it was.
 - A float vector's Print, and a matrix's, come out as spaces before [`NumberInit`] is called, with an error logged
   ([Numbers and Maths](numbers.md#printing-a-float)).
-- [`SFloat4x4::Inverse`] refuses a sound matrix whose determinant is small (see [Matrices](#matrices)), and leaves
-  its output unwritten.  A caller that doesn't look at what it returns goes on with a matrix of whatever was there.
+- [`SFloat4x4::Inverse`] leaves its output unwritten when it refuses a matrix (see [Matrices](#matrices)).  A caller
+  that doesn't look at what it returns goes on with a matrix of whatever was there.
 - An [`SSizeVec2`] and the `#!text int` vectors save their elements at the target's width: 8 bytes a [`size`] on a
   64 bit build, 4 on a 32 bit one and 2 on the W65C816.  A file with one in it is read back only by the same kind
   of build.  This is read from the code.
 - The transforms of [`SFloat64Vec2`] and [`SFloat64Vec3`] take an [`SFloat4x4`], so a [`float64`] point is moved
   with [`float32`] numbers.  Only [`SFloat64Vec4`]'s take an [`SDouble4x4`].  [`SFloat64Vec3::Copy`] from a vector of
   four takes an [`SFloat32Vec4`].
-- The two matrices have no C++ name in [`gcTypeNames`], so [`CTypeNames::GetTypeFromCPPName`] doesn't find them.
-  This is read from the code.
 
 Gaps.
 

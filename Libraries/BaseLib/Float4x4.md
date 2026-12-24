@@ -100,10 +100,10 @@ Works out the matrix that undoes this one: the adjoint (Adjoint) with every numb
 (Determinant).  It builds the answer in a matrix of its own and copies it to psOut at the end, so psOut may be this
 matrix.
 
-It refuses when the determinant is within 0.00001 of zero ([`SMALL_NUMBER`]): it returns false and writes neither
-psOut nor pfDeterminant.  That limit is a plain number, not a share of the matrix's size, so a sound matrix that only
-scales by 0.01 has a determinant of 0.000001 and isn't inverted.  SupportLib's scene picking scales a world matrix up
-by its largest number before inverting it for that reason ([`SupportLib/ScenePick.cpp`]).
+It refuses a matrix whose axes are in one plane or nearly so: it returns false and writes neither psOut nor
+pfDeterminant.  A determinant of 0.00001 ([`SMALL_NUMBER`]) or more is always divided by.  A smaller one may be only
+of small axes, so it is measured against the lengths of the four rows multiplied together, and refused if it is no
+more than 0.00001 of that, or too small for a [`float32`] to divide by.
 
 - `psOut`: where the inverse goes; untouched on false.
 - `pfDeterminant`: where the determinant goes, or [`NULL`] if it isn't wanted; untouched on false.

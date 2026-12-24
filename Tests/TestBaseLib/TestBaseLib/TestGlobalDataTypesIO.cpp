@@ -141,6 +141,8 @@ void TestTypeNamesNumber(void)
 	AssertInt(PT_String, gcTypeNames.GetTypeFromPrettyName("Chars"));
 	AssertInt(PT_Number, gcTypeNames.GetTypeFromCPPName("CNumber"));
 	AssertInt(PT_Number, gcTypeNames.GetTypeFromPrettyName("Number"));
+	AssertInt(PT_M4x4float32, gcTypeNames.GetTypeFromCPPName("SFloat4x4"));
+	AssertInt(PT_M4x4float64, gcTypeNames.GetTypeFromCPPName("SDouble4x4"));
 }
 
 

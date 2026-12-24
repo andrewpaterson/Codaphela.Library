@@ -20,6 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include <float.h>
 #include "PointerFunctions.h"
 #include "IntegerHelper.h"
 #include "Numbers.h"
@@ -191,10 +192,11 @@ bool SFloat4x4::Inverse(SFloat4x4* psOut, float* pfDeterminant)
 	/*  calculate the 4x4 determinant
 	*  if the determinant is zero,
 	*  then the inverse matrix is not unique.
+	*  A small one is of small axes or of axes nearly in one plane: beside the volume they could enclose it says which.
 	*/
 	fDet = Determinant();
 
-	if (fabsf(fDet) < SMALL_NUMBER)
+	if ((fabsf(fDet) < SMALL_NUMBER) && ((fabsf(fDet) <= SMALL_NUMBER * x.Magnitude() * y.Magnitude() * z.Magnitude() * pos.Magnitude()) || (fabsf(fDet) < FLT_MIN)))
 	{
 		return false;
 	}

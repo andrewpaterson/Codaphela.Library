@@ -2,6 +2,7 @@
 #include "BaseLib/Float4x4.h"
 #include "BaseLib/Float32Vec3.h"
 #include "BaseLib/Quaternion.h"
+#include "BaseLib/Double4x4.h"
 #include "TestLib/Assert.h"
 
 
@@ -187,6 +188,57 @@ void TestFloat4x4OfAxes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A sound matrix is inverted however small it is, and one with its axes in one plane isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMatrixInverseSmall(void)
+{
+	SFloat4x4		sMatrix;
+	SFloat4x4		sInverse;
+	SDouble4x4		sDouble;
+	SDouble4x4		sDoubleInverse;
+	SFloat32Vec3	sX;
+	SFloat32Vec3	sY;
+	SFloat32Vec3	sZ;
+	SFloat32Vec3	sPosition;
+	SFloat32Vec3	sPoint;
+
+	sX.Init(0.001f, 0, 0);
+	sY.Init(0, 0.001f, 0);
+	sZ.Init(0, 0, 0.002f);
+	sPosition.Init(5, 6, 7);
+	sMatrix.Init(&sX, &sY, &sZ, &sPosition);
+	AssertTrue(sMatrix.Inverse(&sInverse, NULL));
+	sPoint.Init(1, 2, 3);
+	Float32Vec3TransformCoord(&sPoint, &sPoint, &sMatrix);
+	Float32Vec3TransformCoord(&sPoint, &sPoint, &sInverse);
+	AssertFloat3(SFloat32Vec3(1, 2, 3), &sPoint, 2);
+
+	sX.Init(0.001f, 0.002f, 0);
+	sY.Init(0.002f, 0.004f, 0);
+	sMatrix.Init(&sX, &sY, &sZ, &sPosition);
+	AssertFalse(sMatrix.Inverse(&sInverse, NULL));
+	sX.Init(1, 2, 3);
+	sY.Init(4, 5, 6);
+	sZ.Init(7, 8, 9);
+	sMatrix.Init(&sX, &sY, &sZ, &sPosition);
+	AssertFalse(sMatrix.Inverse(&sInverse, NULL));
+	sMatrix.Zero();
+	AssertFalse(sMatrix.Inverse(&sInverse, NULL));
+
+	sDouble.Init();
+	sDouble.x.x = 1e-6;
+	sDouble.y.y = 1e-6;
+	sDouble.z.z = 1e-6;
+	AssertTrue(sDouble.Inverse(&sDoubleInverse, NULL));
+	AssertDouble(1.0, sDoubleInverse.x.x / 1e6, 8);
+	sDouble.x.x = 0;
+	AssertFalse(sDouble.Inverse(&sDoubleInverse, NULL));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestQuaternion(void)
@@ -197,6 +249,7 @@ void TestQuaternion(void)
 	TestQuaternionSlerp();
 	TestQuaternionDecompose();
 	TestFloat4x4OfAxes();
+	TestMatrixInverseSmall();
 
 	TestStatistics();
 }

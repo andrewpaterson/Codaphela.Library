@@ -77,9 +77,8 @@ Works out the matrix that undoes this one: the adjoint (Adjoint) with every numb
 (Determinant).  It builds the answer in a matrix of its own and copies it to psOut at the end, so psOut may be this
 matrix.
 
-It refuses when the determinant is within 0.00001 of zero: it returns false and writes neither psOut nor
-pfDeterminant.  The limit is [`SMALL_NUMBER`], the one [`SFloat4x4::Inverse`] uses, though a [`float64`] could divide
-by far less: a sound matrix that only scales by 0.01 has a determinant of 0.000001 and isn't inverted.
+It refuses a matrix whose axes are in one plane or nearly so, judged as [`SFloat4x4::Inverse`] does: it returns false
+and writes neither psOut nor pfDeterminant.
 
 - `psOut`: where the inverse goes; untouched on false.
 - `pfDeterminant`: where the determinant goes, or [`NULL`] if it isn't wanted; untouched on false.

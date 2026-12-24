@@ -132,8 +132,8 @@ void CTypeNames::Init(void)
 	AddType(PT_Pointer,			sizeof(void*),			"VoidPointer",		"void*",			"PT_Pointer");
 	AddType(PT_void,			VOID_BYTE_SIZE,			"Void",				"void",				"PT_void");
 	AddType(PT_Data,			BYTE_BYTE_SIZE,			"Data",				"",					"PT_Data");
-	AddType(PT_M4x4float32,		FLOAT4x4_BYTE_SIZE,		"Float4x4",			"",					"PT_M4x4float32");
-	AddType(PT_M4x4float64,		DOUBLE4x4_BYTE_SIZE,	"Double4x4",		"",					"PT_M4x4float64");
+	AddType(PT_M4x4float32,		FLOAT4x4_BYTE_SIZE,		"Float4x4",			"SFloat4x4",		"PT_M4x4float32");
+	AddType(PT_M4x4float64,		DOUBLE4x4_BYTE_SIZE,	"Double4x4",		"SDouble4x4",		"PT_M4x4float64");
 	AddType(PT_String,			0,						"Chars",			"CChars",			"PT_String");
 	AddType(PT_StringImmutable,	0,						"CCharsImmutable",	"CCharsImmutable",	"PT_StringImmutable");
 	AddType(PT_Number,			0,						"Number",			"CNumber",			"PT_Number");
