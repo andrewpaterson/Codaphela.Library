@@ -1,4 +1,5 @@
 #include "BaseLib/LogString.h"
+#include "BaseLib/WindowsError.h"
 #include "TestLib/Assert.h"
 
 
@@ -38,6 +39,27 @@ void TestLogStringSIntToString(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Windows' text for an error has no new line after it, and an error it has
+// no text for is its number.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogStringWindowsError(void)
+{
+#ifdef _WIN32
+	char*	szError;
+
+	AssertString("", WindowsErrorCodeToString(0));
+	szError = WindowsErrorCodeToString(ERROR_FILE_NOT_FOUND);
+	AssertTrue(strlen(szError) > 2);
+	AssertNull(strchr(szError, '\n'));
+	AssertNull(strchr(szError, '\r'));
+	AssertString("Error 536936447", WindowsErrorCodeToString(0x2000FFFF));
+#endif // _WIN32
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLogToString(void)
@@ -46,6 +68,7 @@ void TestLogToString(void)
 
 	TestLogStringStringToString();
 	TestLogStringSIntToString();
+	TestLogStringWindowsError();
 
 	TestStatistics();
 }

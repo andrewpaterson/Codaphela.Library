@@ -295,6 +295,43 @@ void TestDiskFileNaiveWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A position past 4GB, which Windows' 32 bit calls lost the top of.  Nothing
+// is written there: the file stays two bytes long.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDiskFileSeekFar(void)
+{
+	CFileUtil	cFileUtil;
+	CDiskFile	cDiskFile;
+	char		c;
+
+	cFileUtil.TouchDir("Output");
+	cFileUtil.Delete("Output" _FS_ "Far.txt");
+	cDiskFile.Init("Output" _FS_ "Far.txt");
+	AssertTrue(cDiskFile.Open(EFM_ReadWrite_Create));
+	AssertLong(2, cDiskFile.Write("AB", 1, 2));
+
+	AssertTrue(cDiskFile.Seek(0x140000000LL, EFSO_SET));
+	AssertLong(0x140000000LL, cDiskFile.Tell());
+	AssertTrue(cDiskFile.Seek(-4, EFSO_CURRENT));
+	AssertLong(0x13FFFFFFCLL, cDiskFile.Tell());
+	AssertFalse(cDiskFile.Seek(0, (EFileSeekOrigin)99));
+	AssertLong(0x13FFFFFFCLL, cDiskFile.Tell());
+	AssertLong(2, cDiskFile.Size());
+
+	AssertTrue(cDiskFile.Seek(-1, EFSO_END));
+	c = '\0';
+	AssertLong(1, cDiskFile.Read(&c, 1, 1));
+	AssertChar('B', c);
+
+	AssertTrue(cDiskFile.Close());
+	cDiskFile.Kill();
+	AssertTrue(cFileUtil.Delete("Output" _FS_ "Far.txt"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDiskFile(void)
@@ -305,6 +342,7 @@ void TestDiskFile(void)
 	TestDiskFileComplex();
 	TestDiskFileTruncate();
 	TestDiskFileNaiveWrite();
+	TestDiskFileSeekFar();
 
 	TestStatistics();
 }

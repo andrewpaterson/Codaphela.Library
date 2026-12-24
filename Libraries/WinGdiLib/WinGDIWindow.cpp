@@ -156,9 +156,7 @@ void CWinGDIWindow::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 i
 LRESULT CALLBACK WindowProc(HWND hWnd, UINT uiMessage, WPARAM wParam, LPARAM lParam)
 {
 	CWinGDIWindow*	pcWindow;
-	CREATESTRUCTA*	pCreateStruct = (CREATESTRUCTA*)lParam;
-
-	pCreateStruct = (CREATESTRUCTA*)lParam;
+	CREATESTRUCTA*	pCreateStruct;
 
 	pcWindow = (CWinGDIWindow*)GetWindowLongPtrA(hWnd, GWLP_USERDATA);
 

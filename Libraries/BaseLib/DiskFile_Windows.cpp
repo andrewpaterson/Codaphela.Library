@@ -24,7 +24,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include <stdio.h>
 #include <io.h>
 #include "WindowsHeaders.h"
-#include "WindowsError.h"
 #include "IntegerHelper.h"
 #include "FileUtil.h"
 #include "ConstructorCall.h"
@@ -292,28 +291,32 @@ lsize CDiskFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 //////////////////////////////////////////////////////////////////////////
 bool CDiskFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 {
-	size	uiResult;
+	LARGE_INTEGER	sOffset;
+	DWORD			uiMethod;
 
-	if (IsOpen())
+	if (!IsOpen())
 	{
-		if (eSeekOrigin == EFSO_SET)
-		{
-			uiResult = SetFilePointer(GetHandle(this), (uint32)iOffset, NULL, FILE_BEGIN);
-		}
-		else if (eSeekOrigin == EFSO_CURRENT)
-		{
-			uiResult = SetFilePointer(GetHandle(this), (uint32)iOffset, NULL, FILE_CURRENT);
-		}
-		else if (eSeekOrigin == EFSO_END)
-		{
-			uiResult = SetFilePointer(GetHandle(this), (uint32)iOffset, NULL, FILE_END);
-		}
-		return (uiResult != INVALID_SET_FILE_POINTER);
+		return false;
+	}
+
+	if (eSeekOrigin == EFSO_SET)
+	{
+		uiMethod = FILE_BEGIN;
+	}
+	else if (eSeekOrigin == EFSO_CURRENT)
+	{
+		uiMethod = FILE_CURRENT;
+	}
+	else if (eSeekOrigin == EFSO_END)
+	{
+		uiMethod = FILE_END;
 	}
 	else
 	{
 		return false;
 	}
+	sOffset.QuadPart = iOffset;
+	return SetFilePointerEx(GetHandle(this), sOffset, NULL, uiMethod) != 0;
 }
 
 
@@ -362,12 +365,13 @@ lsize CDiskFile::Write(const void* pvBuffer, lsize iSize, lsize iCount)
 //////////////////////////////////////////////////////////////////////////
 filePos CDiskFile::Tell(void)
 {
-	size	uiResult;
+	LARGE_INTEGER	sNone;
+	LARGE_INTEGER	sPosition;
 
-	if (IsOpen())
+	sNone.QuadPart = 0;
+	if (IsOpen() && SetFilePointerEx(GetHandle(this), sNone, &sPosition, FILE_CURRENT))
 	{
-		uiResult = SetFilePointer(GetHandle(this), 0, NULL, FILE_CURRENT);
-		return uiResult;
+		return sPosition.QuadPart;
 	}
 	else
 	{
@@ -392,12 +396,11 @@ bool CDiskFile::IsOpen(void)
 //////////////////////////////////////////////////////////////////////////
 filePos CDiskFile::Size(void)
 {
-	size	uiFileSize;
+	LARGE_INTEGER	sSize;
 
-	if (IsOpen())
+	if (IsOpen() && GetFileSizeEx(GetHandle(this), &sSize))
 	{
-		uiFileSize = GetFileSize(GetHandle(this), NULL);
-		return uiFileSize;
+		return sSize.QuadPart;
 	}
 	else
 	{
@@ -412,16 +415,7 @@ filePos CDiskFile::Size(void)
 //////////////////////////////////////////////////////////////////////////
 bool CDiskFile::Truncate(filePos iSize)
 {
-	size	uiResult;
-	bool	bResult;
-
-	uiResult = SetFilePointer(GetHandle(this), (uint32)iSize, NULL, FILE_BEGIN);
-	if (uiResult == INVALID_SET_FILE_POINTER)
-	{
-		return false;
-	}
-	bResult = SetEndOfFile(GetHandle(this));
-	return bResult;
+	return Seek(iSize, EFSO_SET) && SetEndOfFile(GetHandle(this));
 }
 
 
@@ -431,17 +425,9 @@ bool CDiskFile::Truncate(filePos iSize)
 //////////////////////////////////////////////////////////////////////////
 bool CDiskFile::Flush(void)
 {
-	bool	bResult;
-	char*	sz;
-
 	if (IsOpen())
 	{
-		bResult = FlushFileBuffers(GetHandle(this));
-		if (!bResult)
-		{
-			sz = WindowsErrorCodeToString(GetLastError());
-		}
-		return bResult;
+		return FlushFileBuffers(GetHandle(this)) != 0;
 	}
 	else
 	{

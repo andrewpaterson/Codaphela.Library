@@ -1,9 +1,12 @@
 #ifdef _WIN32
+#include <stdio.h>
 #include "WindowsError.h"
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Windows' text for the error, without the new line it ends with, or its
+// number if Windows has none for it.
 //
 //////////////////////////////////////////////////////////////////////////
 char* WindowsErrorCodeToString(DWORD errorMessageID)
@@ -18,7 +21,7 @@ char* WindowsErrorCodeToString(DWORD errorMessageID)
 	else
 	{
 		LPSTR messageBuffer = nullptr;
-		size size = FormatMessageA( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+		DWORD uiLength = FormatMessageA( FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
 		                            NULL,
 		                            errorMessageID,
 		                            MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
@@ -26,9 +29,19 @@ char* WindowsErrorCodeToString(DWORD errorMessageID)
 		                            0,
 		                            NULL);
 
+		if ((uiLength == 0) || (messageBuffer == NULL))
+		{
+			snprintf(gaszLogToStringScratchPad[iCount], LOG_TO_STRING_MAX_LENGTH, "Error %lu", errorMessageID);
+			return gaszLogToStringScratchPad[iCount];
+		}
+
 		StrCpySafe(gaszLogToStringScratchPad[iCount], messageBuffer, LOG_TO_STRING_MAX_LENGTH);
 		iLen = strlen(gaszLogToStringScratchPad[iCount]);
-		gaszLogToStringScratchPad[iCount][iLen - 2] = '\0';
+		while ((iLen > 0) && ((gaszLogToStringScratchPad[iCount][iLen - 1] == '\n') || (gaszLogToStringScratchPad[iCount][iLen - 1] == '\r')))
+		{
+			iLen--;
+			gaszLogToStringScratchPad[iCount][iLen] = '\0';
+		}
 
 		LocalFree(messageBuffer);
 	}

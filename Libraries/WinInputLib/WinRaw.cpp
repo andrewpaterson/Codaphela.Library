@@ -220,12 +220,20 @@ void CWinRawInput::ResetDeviceDetails(void)
 	size					i;
 
 	uiReturn = GetRawInputDeviceList(NULL, &uiNumDevices, sizeof(RAWINPUTDEVICELIST));
+	if ((uiReturn == (UINT)-1) || (uiNumDevices == 0))
+	{
+		return;
+	}
+
+	//The second call gives how many it wrote: fewer than the first counted if one was unplugged between them.
 	pRawList = (RAWINPUTDEVICELIST*)malloc(uiNumDevices*sizeof(RAWINPUTDEVICELIST));
 	uiReturn = GetRawInputDeviceList(pRawList, &uiNumDevices, sizeof(RAWINPUTDEVICELIST));
-
-	for (i = 0; i < (size)uiNumDevices; i++)
+	if (uiReturn != (UINT)-1)
 	{
-		AddDeviceDetails(&pRawList[i]);
+		for (i = 0; i < (size)uiReturn; i++)
+		{
+			AddDeviceDetails(&pRawList[i]);
+		}
 	}
 
 	free(pRawList);
@@ -272,6 +280,7 @@ CRawInputDeviceDetail* CWinRawInput::AddRawDeviceDetails(void* pvDevice, char* s
 	if (lRet == ERROR_SUCCESS)
 	{
 		lRet = RegQueryValueEx(hKey, "DeviceDesc", NULL, NULL, (unsigned char*)lszValue, &dwLength);
+		RegCloseKey(hKey);
 	}
 
 	memset(&uRawID, 0, sizeof(URawID));
@@ -310,7 +319,6 @@ CRawInputDeviceDetail* CWinRawInput::AddRawDeviceDetails(void* pvDevice, char* s
 	psRIDeviceDetail = masRIDeviceDetail.Add();
 	psRIDeviceDetail->Init((ERawDeviceType)pRawInputDeviceList->dwType, &cGuid, hDevice, szKeyName.Text(), lszValue, &uRawID);
 
-	RegCloseKey(hKey);
 	szKeyName.Kill();
 	szGuid.Kill();
 
@@ -322,7 +330,7 @@ CRawInputDeviceDetail* CWinRawInput::AddRawDeviceDetails(void* pvDevice, char* s
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWinRawInput::UpdateJoystickDetails(void* pvDevice, CRawInputDeviceDetail* psRIDeviceDetail, char* szDeviceName)
+void CWinRawInput::UpdateJoystickDetails(CRawInputDeviceDetail* psRIDeviceDetail, char* szDeviceName)
 {
 	LONG				lRet;
 	LONG				lEnumRet;
@@ -336,12 +344,10 @@ void CWinRawInput::UpdateJoystickDetails(void* pvDevice, CRawInputDeviceDetail* 
 	char				szValueName[1000];
 	char				szJoystickName[1000];
 	char				szJoystickRegPath[] = "SYSTEM\\CurrentControlSet\\Control\\MediaProperties\\PrivateProperties\\Joystick\\OEM";
-	RAWINPUTDEVICELIST*	pRawInputDeviceList;
 	size				iLen;
 
 	dwLength = 100;
 	j = 0;
-	pRawInputDeviceList = (RAWINPUTDEVICELIST*)pvDevice;
 	szKeyName.Init(szDeviceName);
 	iStart = szKeyName.Find(0, '#');
 	szKeyName.RemoveFromStart(iStart + 1);
@@ -374,17 +380,17 @@ void CWinRawInput::UpdateJoystickDetails(void* pvDevice, CRawInputDeviceDetail* 
 					psRIDeviceDetail->szAdditional.Set(szKeyName.Text(iLen));
 					psRIDeviceDetail->szID.Clear();
 					psRIDeviceDetail->AppendDescription(&psRIDeviceDetail->szID);
+					RegCloseKey(hKey2);
 				}
 				szFullKey.Kill();
-				RegCloseKey(hKey2);
 				break;
 			}
 			j++;
 			lEnumRet = RegEnumKey(hKey, j, szValueName, dwLength);
 		}
+		RegCloseKey(hKey);
 	}
 
-	RegCloseKey(hKey);
 	szKeyName.Kill();
 }
 
@@ -407,13 +413,25 @@ void CWinRawInput::AddDeviceDetails(void* pvDevice)
 
 	//Length is returned in uiLength.
 	uiReturn = GetRawInputDeviceInfo(pRawInputDeviceList->hDevice, RIDI_DEVICENAME, NULL, &uiLength);
+	if ((uiReturn != 0) || (uiLength > sizeof(szDeviceName)))
+	{
+		return;
+	}
 
 	//Get the device name into acName.
 	uiReturn = GetRawInputDeviceInfo(pRawInputDeviceList->hDevice, RIDI_DEVICENAME, szDeviceName, &uiLength);
+	if ((uiReturn == 0) || (uiReturn == (UINT)-1))
+	{
+		return;
+	}
 
 	uiSize = sizeof(sRidInfo);
 	sRidInfo.cbSize = uiSize;
 	uiReturn = GetRawInputDeviceInfo(pRawInputDeviceList->hDevice, RIDI_DEVICEINFO, &sRidInfo, &uiSize);
+	if ((uiReturn == 0) || (uiReturn == (UINT)-1))
+	{
+		return;
+	}
 
 	if ((pRawInputDeviceList->dwType == RIM_TYPEKEYBOARD) || (pRawInputDeviceList->dwType == RIM_TYPEMOUSE))
 	{
@@ -422,7 +440,7 @@ void CWinRawInput::AddDeviceDetails(void* pvDevice)
 	else
 	{
 		psRIDeviceDetail = AddRawDeviceDetails(pvDevice, szDeviceName, &sRidInfo);
-		UpdateJoystickDetails(pvDevice, psRIDeviceDetail, szDeviceName);
+		UpdateJoystickDetails(psRIDeviceDetail, szDeviceName);
 	}
 }
 

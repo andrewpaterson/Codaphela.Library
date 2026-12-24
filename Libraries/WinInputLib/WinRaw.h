@@ -158,7 +158,7 @@ public:
 	void					ResetDeviceDetails(void);
 	void					AddDeviceDetails(void* pvDevice);
 	CRawInputDeviceDetail*	AddRawDeviceDetails(void* pvDevice, char* szDeviceName, void* pvRidInfo);
-	void					UpdateJoystickDetails(void* pvDevice, CRawInputDeviceDetail* psRIDeviceDetail, char* szDeviceName);
+	void					UpdateJoystickDetails(CRawInputDeviceDetail* psRIDeviceDetail, char* szDeviceName);
 	void					DumpDetails(void);
 	CRawInputDeviceDetail*	GetDetailForName(char* szName);
 	CRawInputDeviceDetail*	GetDetailForHandle(ERawDeviceType eType, HANDLE hDevice);
