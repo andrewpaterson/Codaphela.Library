@@ -137,6 +137,98 @@ bool IRSameHeld(SIRHeld* psHeld, SIRHeld* psOther, int iRegisters, int iSlots)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The blocks going to each block, in block order: block ui's are
+// paiFrom[paiFromStart[ui]] up to paiFromStart[ui + 1].
+//
+//////////////////////////////////////////////////////////////////////////
+static void IRFindBlockSources(CArrayIRHeldBlock* pasBlocks, CArrayTemplate<int>* paiFromStart, CArrayTemplate<int>* paiFrom, CMallocator* pcMalloc)
+{
+	CArrayTemplate<int>	aiFill;
+	SIRHeldBlock*		psBlock;
+	size				uiBlocks;
+	size				ui;
+	int					i;
+	int					iTo;
+
+	uiBlocks = pasBlocks->NumElements();
+	paiFromStart->GrowToAtLeastNumElements(uiBlocks + 1, true, 0);
+	for (ui = 0; ui < uiBlocks; ui++)
+	{
+		psBlock = pasBlocks->Get(ui);
+		for (i = 0; i < 2; i++)
+		{
+			if ((psBlock->aiNext[i] >= 0) && ((i == 0) || (psBlock->aiNext[1] != psBlock->aiNext[0])))
+			{
+				(*paiFromStart->Get(psBlock->aiNext[i] + 1))++;
+			}
+		}
+	}
+	for (ui = 0; ui < uiBlocks; ui++)
+	{
+		*paiFromStart->Get(ui + 1) += *paiFromStart->Get(ui);
+	}
+	paiFrom->GrowToAtLeastNumElements(*paiFromStart->Get(uiBlocks), true, 0);
+	aiFill.Init(pcMalloc);
+	aiFill.GrowToAtLeastNumElements(uiBlocks, true, 0);
+	for (ui = 0; ui < uiBlocks; ui++)
+	{
+		psBlock = pasBlocks->Get(ui);
+		for (i = 0; i < 2; i++)
+		{
+			if ((psBlock->aiNext[i] >= 0) && ((i == 0) || (psBlock->aiNext[1] != psBlock->aiNext[0])))
+			{
+				iTo = psBlock->aiNext[i];
+				*paiFrom->Get(*paiFromStart->Get(iTo) + *aiFill.Get(iTo)) = (int)ui;
+				(*aiFill.Get(iTo))++;
+			}
+		}
+	}
+	aiFill.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lines that load a register with what it holds already marked in
+// pabLoads (made uiLines long), each block starting with what pasIn has
+// for it.  True if any was.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IRMarkHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, CArrayIRHeld* pasIn, CArrayTemplate<uint8>* pabDone, size uiLines, CArrayTemplate<bool>* pabLoads)
+{
+	SIRHeldBlock*	psBlock;
+	SIRHeld			sHeld;
+	size			ui;
+	size			uj;
+	bool			bAny;
+
+	pabLoads->FakeSetUsedElements(0);
+	pabLoads->GrowToAtLeastNumElements(uiLines, true, 0);
+	bAny = false;
+	for (ui = 0; ui < pasBlocks->NumElements(); ui++)
+	{
+		psBlock = pasBlocks->Get(ui);
+		sHeld = *pasIn->Get(ui);
+		for (uj = psBlock->uiFirst; uj < psBlock->uiEnd; uj++)
+		{
+			if (pcCode->IsHeldLoad(uj, uj == psBlock->uiFirst, *pabDone->Get(ui) != 0, &sHeld))
+			{
+				*pabLoads->Get(uj) = true;
+				bAny = true;
+				if (!pcCode->TransfersHeldLoads())
+				{
+					continue;
+				}
+			}
+			pcCode->Transfer(uj, uj == psBlock->uiFirst, &sHeld);
+		}
+	}
+	return bAny;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The lines of pcCode (uiLines of them, in pasBlocks) that load a register
 // with what it holds already, marked in pabLoads (made uiLines long).  A
 // block starts with what every block worked out so far that goes to it
@@ -159,15 +251,12 @@ bool IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiL
 	CArrayTemplate<uint8>	abDone;			//Per block: whether its end is worked out yet.
 	CArrayTemplate<int>		aiFromStart;	//Per block (and one more): where its blocks gone to from start in aiFrom.
 	CArrayTemplate<int>		aiFrom;
-	CArrayTemplate<int>		aiFill;
 	SIRHeldBlock*			psBlock;
 	SIRHeld					sHeld;
 	SIRHeld					sNone;
 	size					uiBlocks;
 	size					ui;
 	size					uj;
-	int						i;
-	int						iTo;
 	int						iFrom;
 	int						iRegisters;
 	int						iSlots;
@@ -191,42 +280,9 @@ bool IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiL
 		*asOut.Get(ui) = sNone;
 	}
 
-	//The blocks going to each block, in block order: block ui's are aiFrom[aiFromStart[ui]] up to aiFromStart[ui + 1].
 	aiFromStart.Init(pcMalloc);
 	aiFrom.Init(pcMalloc);
-	aiFromStart.GrowToAtLeastNumElements(uiBlocks + 1, true, 0);
-	for (ui = 0; ui < uiBlocks; ui++)
-	{
-		psBlock = pasBlocks->Get(ui);
-		for (i = 0; i < 2; i++)
-		{
-			if ((psBlock->aiNext[i] >= 0) && ((i == 0) || (psBlock->aiNext[1] != psBlock->aiNext[0])))
-			{
-				(*aiFromStart.Get(psBlock->aiNext[i] + 1))++;
-			}
-		}
-	}
-	for (ui = 0; ui < uiBlocks; ui++)
-	{
-		*aiFromStart.Get(ui + 1) += *aiFromStart.Get(ui);
-	}
-	aiFrom.GrowToAtLeastNumElements(*aiFromStart.Get(uiBlocks), true, 0);
-	aiFill.Init(pcMalloc);
-	aiFill.GrowToAtLeastNumElements(uiBlocks, true, 0);
-	for (ui = 0; ui < uiBlocks; ui++)
-	{
-		psBlock = pasBlocks->Get(ui);
-		for (i = 0; i < 2; i++)
-		{
-			if ((psBlock->aiNext[i] >= 0) && ((i == 0) || (psBlock->aiNext[1] != psBlock->aiNext[0])))
-			{
-				iTo = psBlock->aiNext[i];
-				*aiFrom.Get(*aiFromStart.Get(iTo) + *aiFill.Get(iTo)) = (int)ui;
-				(*aiFill.Get(iTo))++;
-			}
-		}
-	}
-	aiFill.Kill();
+	IRFindBlockSources(pasBlocks, &aiFromStart, &aiFrom, pcMalloc);
 
 	do
 	{
@@ -281,28 +337,7 @@ bool IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiL
 	}
 	while (bChanged);
 
-	//The loads of what the register holds.
-	pabLoads->FakeSetUsedElements(0);
-	pabLoads->GrowToAtLeastNumElements(uiLines, true, 0);
-	bAny = false;
-	for (ui = 0; ui < uiBlocks; ui++)
-	{
-		psBlock = pasBlocks->Get(ui);
-		sHeld = *asIn.Get(ui);
-		for (uj = psBlock->uiFirst; uj < psBlock->uiEnd; uj++)
-		{
-			if (pcCode->IsHeldLoad(uj, uj == psBlock->uiFirst, *abDone.Get(ui) != 0, &sHeld))
-			{
-				*pabLoads->Get(uj) = true;
-				bAny = true;
-				if (!pcCode->TransfersHeldLoads())
-				{
-					continue;
-				}
-			}
-			pcCode->Transfer(uj, uj == psBlock->uiFirst, &sHeld);
-		}
-	}
+	bAny = IRMarkHeldLoads(pcCode, pasBlocks, &asIn, &abDone, uiLines, pabLoads);
 
 	aiFrom.Kill();
 	aiFromStart.Kill();
