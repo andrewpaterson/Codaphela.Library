@@ -1687,8 +1687,8 @@ void TestTreeSelectedNodes(void)
 		aiNodes.ReInit();
 		pTree->GetSelectedNodes(&aiNodes);
 		AssertSize(2, aiNodes.NumElements());
-		AssertInt(iOther, aiNodes.GetValue(0));
-		AssertInt(iChild, aiNodes.GetValue(1));
+		AssertInt(iOther, (int32)aiNodes.GetValue(0));
+		AssertInt(iChild, (int32)aiNodes.GetValue(1));
 		pTree->SetExpanded(iParent, true);
 		AssertTrue(pTree->IsRowSelected(1));
 		AssertTrue(pTree->IsRowSelected(2));
