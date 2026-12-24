@@ -112,7 +112,7 @@ struct STestErrorTypesThread
 static void TestErrorTypesThread(void* pvData)
 {
 	STestErrorTypesThread*	psThread;
-	size					i;
+	uint32					i;
 
 	psThread = (STestErrorTypesThread*)pvData;
 	for (i = 0; i < TEST_ERROR_TYPES_STEPS; i++)
