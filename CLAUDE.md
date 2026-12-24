@@ -131,7 +131,7 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   the line above it.  `ANALYSIS_HOOK=0` skips the run (a rebase, a series of mechanical commits).  A run reads the
   solutions that have the changed files; "Changed files not analysed" or a "didn't parse" warning beside its count means
   no findings there says nothing.  `analysis_hook.py all` is a whole run, every finding over every solution, made by
-  hand when the user asks (`show all` prints it); on Windows it reads the PC's solutions in MSVC's configuration.
+  hand when the user asks (`show all` prints it).  On Windows both read the PC's solutions in MSVC's configuration.
 - House style is BaseLib's and SupportLib's: heap objects with Init/Kill through `NewMalloc<T>()` and `SafeKill(p)`;
   arrays of pointers as `CArrayTemplatePtr<T>`; `StringCompare`, not `strcmp`; constant tables at file scope with a
   `g` prefix (`gaszNames`); declarations aligned in one tab column per block; tabs, no trailing white space.

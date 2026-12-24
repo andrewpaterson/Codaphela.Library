@@ -9,8 +9,9 @@
                                            latest whole run's).
     python analysis_hook.py all [<text>...]  A whole run, by hand now and then: every finding, not only a commit's
                                            lines, over every solution of every repository (or those whose path has
-                                           one of the texts in it).  Waits for the hook's runs, and they for it.  On
-                                           Windows it reads the PC's solutions in MSVC's configuration.
+                                           one of the texts in it).  Waits for the hook's runs, and they for it.
+
+On Windows every run, a commit's or a whole one, reads the PC's solutions in MSVC's configuration (HOST_OPTIONS).
 
 The hook (post-commit) runs `analysis_hook.py commit <repository>`, which starts the run of the commit in the background
 and returns at once, saying where its findings will be, and what each run of that repository finished since the last
@@ -58,15 +59,16 @@ CPP = ('.c', '.cc', '.cpp', '.h', '.hpp', '.inl')
 GIT_OWN = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY',
            'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE')  # What git sets for a hook: not for the gits run from here.
 MOST_ADDED = 4  # Solutions added to the usual ones for one run; a file in none read is said to be not analysed.
-MANY_UNPARSED = 50  # Units that don't parse in a run worth a warning: a Linux configuration has 8 of Windows' own.
+# Units that don't parse in a run worth a warning: a Linux configuration has 8 of Windows' own, and MSVC's 3 of X11's.
+MANY_UNPARSED = 50
 WORK = ROOT / 'CodeAnalysis'  # The lock, the private copy of hcp65index and the whole runs.
 WHOLE_RUNS = WORK / 'WholeRuns'
 KEEP = 20
 KEEP_WHOLE = 5
 MARK = '# Written by CommonLibraries/analysis_hook.py.'
 WINDOWS = sys.platform == 'win32'
-# A whole run's: each solution is read in its first configuration, for the PC's Linux's, which leaves out Windows' code.
-WHOLE_OPTIONS = ['-hostconfig', 'Debug|MSVC-x64'] if WINDOWS else []
+# Every run's: each solution is read in its first configuration, for the PC's Linux's, which leaves out Windows' code.
+HOST_OPTIONS = ['-hostconfig', 'Debug|MSVC-x64'] if WINDOWS else []
 
 
 def leave_git_environment():
@@ -384,7 +386,7 @@ def run(arguments):
         usual = list(SOLUTIONS[repository.name])
         changed = changed_files(repository, first, last)
         solutions, missing = choose_solutions(usual, changed)
-        options = ['-repository', str(repository), '-changed', '%s~1..%s' % (first, last)]
+        options = HOST_OPTIONS + ['-repository', str(repository), '-changed', '%s~1..%s' % (first, last)]
         if not solutions:
             part.write_text('%s\nNot run: no solution has the files changed.\n%s\n' % (commits, '\n'.join(coverage_lines(changed, missing, []))))
         elif solutions == usual:
@@ -434,7 +436,7 @@ def whole(arguments):
         name = time.strftime('%Y-%m-%d-%H%M%S')
         part = folder / (name + '.part')
         with Counts(solutions[0], None if arguments.text else folder / 'Whole.analysis'):  # Compared with the last over everything.
-            code = analyse(part, 'Whole run of %d solutions\n' % len(solutions), WHOLE_OPTIONS, solutions, [], [])
+            code = analyse(part, 'Whole run of %d solutions\n' % len(solutions), HOST_OPTIONS, solutions, [], [])
         path = folder / (name + '.txt')
         part.replace(path)
     for old in whole_runs()[KEEP_WHOLE:]:
