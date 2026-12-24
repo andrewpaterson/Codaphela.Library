@@ -88,6 +88,8 @@ bool PrivateAssertShortHex(int16 iExpected, uint16 uiActual, char* szPrefix, siz
 bool PrivateAssertShortHex(uint16 uiExpected, uint16 uiActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertLongLongInt(int64 iExpected, int64 iActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertLongLongIntHex(int64 iExpected, int64 iActual, char* szPrefix, size iLine, const char* szFile);
+bool IsFloatExpected(float32 fExpected, float32 fActual, int iDecimals);
+bool IsDoubleExpected(float64 fExpected, float64 fActual, int iDecimals);
 bool PrivateAssertFloat(float32 fExpected, float32 fActual, int iDecimals, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertFloat(float32 fExpected, float32 fActual, char* szPrefix, size iLine, char* szFile);
 bool PrivateAssertFloat3(SFloat32Vec3 sExpected, SFloat32Vec3* psActual, int iDecimals, char* szPrefix, size iLine, char* szFile);

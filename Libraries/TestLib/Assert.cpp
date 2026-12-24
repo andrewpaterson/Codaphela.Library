@@ -49,6 +49,34 @@ static bool FailedValues(T tExpected, T tActual, void (*ToString)(T, char*, size
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the value is a NaN, by its bits: with fast floating point the
+// compiler takes it that none is.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsNaNBits(float32 f)
+{
+	uint32	ui;
+
+	memcpy(&ui, &f, sizeof(uint32));
+	return (ui & 0x7fffffff) > 0x7f800000;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsNaNBits(float64 f)
+{
+	uint64	ui;
+
+	memcpy(&ui, &f, sizeof(uint64));
+	return (ui & 0x7fffffffffffffffULL) > 0x7ff0000000000000ULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A size as text, in the width a size has.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -722,16 +750,44 @@ bool PrivateAssertLongHex(int64 iExpected, int64 iActual, char* szPrefix, size i
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the value is the expected one, to so many decimals.  FloatEqual
+// takes a NaN as equal to anything: here it's only as expected if a NaN is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsFloatExpected(float32 fExpected, float32 fActual, int iDecimals)
+{
+	if (IsNaNBits(fExpected) || IsNaNBits(fActual))
+	{
+		return IsNaNBits(fExpected) && IsNaNBits(fActual);
+	}
+	return FloatEqual(fExpected, fActual, Float32ToleranceForDecimals(iDecimals));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsDoubleExpected(float64 fExpected, float64 fActual, int iDecimals)
+{
+	if (IsNaNBits(fExpected) || IsNaNBits(fActual))
+	{
+		return IsNaNBits(fExpected) && IsNaNBits(fActual);
+	}
+	return FloatEqual(fExpected, fActual, Float64ToleranceForDecimals(iDecimals));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool PrivateAssertFloat(float32 fExpected, float32 fActual, int iDecimals, char* szPrefix, size iLine, const char* szFile)
 {
 	char	szExpected[32];
 	char	szActual[32];
-	float32	fTolerance;
 
-	fTolerance = Float32ToleranceForDecimals(iDecimals);
-	if (!FloatEqual(fExpected, fActual, fTolerance))
+	if (!IsFloatExpected(fExpected, fActual, iDecimals))
 	{
 		ToFloatString(fExpected, szExpected, sizeof(szExpected), iDecimals);
 		ToFloatString(fActual, szActual, sizeof(szActual), iDecimals);
@@ -762,10 +818,8 @@ bool PrivateAssertDouble(float64 fExpected, float64 fActual, int iDecimals, char
 {
 	char	szExpected[32];
 	char	szActual[32];
-	float64	fTolerance;
 
-	fTolerance = Float64ToleranceForDecimals(iDecimals);
-	if (!FloatEqual(fExpected, fActual, fTolerance))
+	if (!IsDoubleExpected(fExpected, fActual, iDecimals))
 	{
 		ToDoubleString(fExpected, szExpected, sizeof(szExpected), iDecimals);
 		ToDoubleString(fActual, szActual, sizeof(szActual), iDecimals);
