@@ -92,6 +92,10 @@ CNumber CCalculator::Eval(CCalcExpression* pcExpression)
 	{
 		cAnswer = pcExpression->Evaluate();
 		cAnswer.Clean();
+		if (HasError())
+		{
+			cAnswer.Zero()->NotANumber();
+		}
 	}
 	else
 	{

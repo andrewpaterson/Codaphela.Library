@@ -1078,6 +1078,71 @@ void TestCalculatorSetOperatorAfterParse(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An error found while it evaluates makes the answer not a number.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorErrorWhileEvaluating(void)
+{
+	CCalculator			cCalculator;
+	CCalculatorParser	cParser;
+	CCalculatorSymbols	cSymbols;
+	CNumber				cResult;
+
+	cSymbols.Init(false);
+	cCalculator.Init(&cSymbols, true, false);
+	cParser.Init(&cCalculator);
+	cCalculator.Add(cParser.Parse("1 == x"));
+	AssertFalse(cCalculator.HasError());
+	cResult = cCalculator.Eval();
+	AssertTrue(cCalculator.HasError());
+	AssertTrue(cResult.IsNAN());
+	cParser.Kill();
+	cCalculator.Kill();
+	cSymbols.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An operator that is a letter isn't taken out of a name where an operand is next.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorLetterOperator(void)
+{
+	CCalculator			cCalculator;
+	CCalculatorParser	cParser;
+	CCalculatorSymbols	cSymbols;
+	CNumber				cResult;
+	const char*			aszExpressions[4] = { "2 x x1", "x1x2", "x1 x x x 2 x3", "-x1 x -2" };
+	int					aiExpected[4] = { 14, 14, 210, 14 };
+	int					i;
+
+	for (i = 0; i < 4; i++)
+	{
+		cSymbols.Init(true);
+		cSymbols.SetOperator("+", CO_Add, 4);
+		cSymbols.SetOperator("-", CO_Subtract, 4);
+		cSymbols.SetOperator("x", CO_Multiply, 3);
+		cSymbols.SetOperator("=", CO_Assignment, 5);
+		cSymbols.SetOperator("-", CO_UnarySubtract, 1);
+		cCalculator.Init(&cSymbols, true, false);
+		cParser.Init(&cCalculator);
+		cCalculator.Add(cParser.Parse("x1 = 7"));
+		cCalculator.Add(cParser.Parse("x1x2 = 14"));
+		cCalculator.Add(cParser.Parse("x = 5"));
+		cCalculator.Add(cParser.Parse(aszExpressions[i]));
+		cResult = cCalculator.Eval();
+		AssertFalse(cCalculator.HasError());
+		AssertInt(aiExpected[i], cResult.IntValue());
+		cParser.Kill();
+		cCalculator.Kill();
+		cSymbols.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCalculator(void)
@@ -1111,6 +1176,8 @@ void TestCalculator(void)
 	TestCalculatorModulus();
 	TestCalculatorTooManyOperators();
 	TestCalculatorSetOperatorAfterParse();
+	TestCalculatorErrorWhileEvaluating();
+	TestCalculatorLetterOperator();
 
 	TestStatistics();
 	NumberKill();

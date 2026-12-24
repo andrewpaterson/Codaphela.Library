@@ -4,6 +4,18 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Its argument may be an expression.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNumbersDeg2Rad(void)
+{
+	AssertFloat(3.14159265f, (float)Deg2Rad(90 + 90), 5);
+	AssertFloat(1.57079633f, (float)Deg2Rad(90), 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNumbers(void)
@@ -46,6 +58,7 @@ void TestNumbers(void)
 	AssertTrue(FloatLessThan(10, 11));
 	AssertFalse(FloatLessThan(10-fTiny, 10));
 	AssertFalse(FloatLessThan(10, 10+fTiny));
+	TestNumbersDeg2Rad();
 
 	TestStatistics();
 }

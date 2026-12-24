@@ -1359,6 +1359,83 @@ void TestSmallNumbers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An int32 stops at its limits, and a float takes any number of digits.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNumberValuesPastTheirType(void)
+{
+	CNumber	cNumber;
+
+	AssertInt(2147483647, cNumber.Init("2147483647")->IntValue());
+	AssertInt(2147483647, cNumber.Init("2147483648")->IntValue());
+	AssertInt(2147483647, cNumber.Init("3000000000")->IntValue());
+	AssertInt((int32)-2147483647 - 1, cNumber.Init("-2147483648")->IntValue());
+	AssertInt((int32)-2147483647 - 1, cNumber.Init("-30000000000000")->IntValue());
+	AssertInt(-1000000000, cNumber.Init("-1000000000.9")->IntValue());
+	AssertInt(0, cNumber.Init("0.9")->IntValue());
+
+	AssertDouble(1.0, cNumber.Init("100000000000000000000")->DoubleValue() / 1e20, 12);
+	AssertDouble(-1.2345678901234567, cNumber.Init("-12345678901234567890123.5")->DoubleValue() / 1e22, 12);
+	AssertDouble(3.14159265358979, cNumber.Init("3.1415926535897932384626433", 4, 25)->DoubleValue(), 12);
+	AssertDouble(1.0, cNumber.Init("0.0000000000000000000001", 4, 25)->DoubleValue() * 1e22, 12);
+	AssertFloat(1.0f, cNumber.Init("100000000000000000000")->FloatValue() / 1e20f, 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every compare with an error is false, whichever side it is on.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNumberCompareErrors(void)
+{
+	CNumber	cFive;
+	CNumber	acErrors[3];
+	int		i;
+
+	cFive.Init("5");
+	acErrors[0].Init("1")->NotANumber();
+	acErrors[1].Init("1")->Overflow(1);
+	acErrors[2].Init("1")->DivisionByZero();
+	for (i = 0; i < 3; i++)
+	{
+		AssertTrue(acErrors[i].IsError());
+		AssertFalse(cFive.Equals(&acErrors[i]));
+		AssertFalse(cFive.GreaterThan(&acErrors[i]));
+		AssertFalse(cFive.GreaterThanOrEquals(&acErrors[i]));
+		AssertFalse(cFive.LessThan(&acErrors[i]));
+		AssertFalse(cFive.LessThanOrEquals(&acErrors[i]));
+		AssertFalse(acErrors[i].Equals(&cFive));
+		AssertFalse(acErrors[i].GreaterThan(&cFive));
+		AssertFalse(acErrors[i].GreaterThanOrEquals(&cFive));
+		AssertFalse(acErrors[i].LessThan(&cFive));
+		AssertFalse(acErrors[i].LessThanOrEquals(&cFive));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// It doesn't matter which of two numbers of different decimals is asked.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNumberEqualsEitherWay(void)
+{
+	CNumber	cTwo;
+	CNumber	cThree;
+
+	cTwo.Init("1.55", 4, 2);
+	cThree.Init("1.555", 4, 3);
+	AssertFalse(cTwo.Equals(&cThree));
+	AssertFalse(cThree.Equals(&cTwo));
+	cThree.Init("1.550", 4, 3);
+	AssertTrue(cTwo.Equals(&cThree));
+	AssertTrue(cThree.Equals(&cTwo));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNumber(void)
@@ -1403,6 +1480,9 @@ void TestNumber(void)
 	TestModulus();
 	TestFloorAndCeiling();
 	TestSmallNumbers();
+	TestNumberValuesPastTheirType();
+	TestNumberCompareErrors();
+	TestNumberEqualsEitherWay();
 
 	NumberKill();
 	TypeConverterKill();

@@ -115,7 +115,15 @@ Reads one operator.  It tries the symbol of each operator in use, from [`CO_Incr
 [`CCalcOperator`] set to that operator.  The signs and the assignment come after those in the enum and are never
 read here.  If none matches, or the text has ended, it goes back to where it started.
 
+- `bOperandNext`: whether an operand is next, where a symbol that is a letter may be a name's (IsNameNotOperator).
+
 - Returns: the operator, or NULL.
+
+### [`CCalculatorParser::IsNameNotOperator`]
+
+Whether an operator's symbol is to be read as a name where an operand is next: it starts with a letter or an
+underscore and the operator can't go before an operand.  With `x` as multiply, the second x of `2 x x1` starts the
+name x1.
 
 ### [`CCalculatorParser::Parentheses`]
 

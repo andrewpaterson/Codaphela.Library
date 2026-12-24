@@ -765,12 +765,6 @@ Each fault below was seen in a test program written for this page, unless it say
 
 ### In CNumber
 
-- **[`CNumber::IntValue`] wraps.**  3,000,000,000 gave -1,294,967,296.  [`CNumber::DoubleValue`] is wrong above about
-  18,000,000,000,000,000,000, because it goes through a [`uint64`].
-- **Compares don't look at errors.**  5 is greater than a not-a-number and greater than a positive overflow.
-  [`CNumber::Equals`] is false when the number it is called on is an error, so a not-a-number doesn't equal itself.
-- **Equals depends on which side is asked.**  It compares to the decimals of the number it is called on.  A number of
-  two decimals holding 1.55 equals 1.555, and 1.555 doesn't equal it.
 - **The tangent of a quarter turn is a large number**, 52,000,000,000,000,000 or so, and not an error.
 - Nothing in the number's own functions tests that [`NumberInit`] was called.
 - [`CTypeParser::ParseNumber`], which would read a number as a value of the type [`PT_Number`], isn't written: it
@@ -781,27 +775,17 @@ Each fault below was seen in a test program written for this page, unless it say
 
 ### In the helpers
 
-- **[`Deg2Rad`] doesn't bracket its argument.**  `Deg2Rad(90 + 90)` is 2.07 and not pi.  Only [`Deg2Dot`] uses it,
-  with one name.
-- [`CalculateOffset`] returns 0 for an offset of -8 with an alignment of 4 or 8, and what the alignment gives for
-  every other.  The code doesn't say why -8 is singled out.
 - Nothing outside the tests calls [`IsPowerOfTwo`], [`GetBestHighBit`], most of the Swap functions or the Reverse
   compares, or uses [`LARGE_NUMBER`].  Nothing at all calls [`FindFirstInt`] or `#!text SwapBit`.  [`FixedFromFloat`]
   is called only by [`SFixed::FromFloat`].
 
 ### In the float printer
 
-- With the f asked for, the decimals asked for aren't made up with zeros: 1.0f to 2 decimals is `1.f`.
-- The [`FloatToString`] of [`LogString.h`] pads to nine decimals when no count is given: 1.25f is `1.250000000`.  Its
-  default of -1 is taken as an unsigned number.
 - Outside the tests only the HCP65's DeviceROM calls [`NumberInit`].  In every other program the printer logs an error
   and returns [`NULL`], and a float appended to a string adds nothing.
 
 ### In the calculator
 
-- **An error doesn't change the answer.**  `1 == x` with no `x` returns 0 with the error set, so a caller must ask
-  [`CCalculator::HasError`] before it trusts a value.
-- **A symbol that is a letter is confused with the names beside it**: with `x` as multiply, `2 x x1` fails.
 - **A name can't be given a new value.**  The second definition is refused and logged, and the calculator's own error
   isn't set.
 - **Power isn't written.**  `^^` is in the table and `2 ^^ 3` is an error.

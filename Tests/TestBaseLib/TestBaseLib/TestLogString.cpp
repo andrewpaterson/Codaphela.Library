@@ -1,5 +1,7 @@
 #include "BaseLib/LogString.h"
 #include "BaseLib/WindowsError.h"
+#include "BaseLib/TypeConverter.h"
+#include "BaseLib/NumberControl.h"
 #include "TestLib/Assert.h"
 
 
@@ -60,6 +62,20 @@ void TestLogStringWindowsError(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// No count of decimals writes those there are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogStringFloat(void)
+{
+	AssertString("1.25", FloatToString(1.25f));
+	AssertString("1.25", DoubleToString(1.25));
+	AssertString("1.250", FloatToString(1.25f, 3));
+	AssertString("1.250", DoubleToString(1.25, 3));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLogToString(void)
@@ -69,6 +85,12 @@ void TestLogToString(void)
 	TestLogStringStringToString();
 	TestLogStringSIntToString();
 	TestLogStringWindowsError();
+
+	TypeConverterInit();
+	NumberInit();
+	TestLogStringFloat();
+	NumberKill();
+	TypeConverterKill();
 
 	TestStatistics();
 }

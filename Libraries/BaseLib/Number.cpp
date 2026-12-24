@@ -1665,7 +1665,7 @@ bool CNumber::PrivateEquals(CNumber* pcNumber, int16 iDecimals)
 	int16	iOtherFirstDigit;
 	int32	iResult;
 
-	if (IsError())
+	if (IsError() || pcNumber->IsError())
 	{
 		return false;
 	}
@@ -1706,7 +1706,8 @@ bool CNumber::PrivateEquals(CNumber* pcNumber, int16 iDecimals)
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::Equals(CNumber* pcNumber)
 {
-	return PrivateEquals(pcNumber, miMaxDecimals);
+	//To the decimals of whichever has more, so that it doesn't matter which is asked.
+	return PrivateEquals(pcNumber, (miMaxDecimals > pcNumber->miMaxDecimals) ? miMaxDecimals : pcNumber->miMaxDecimals);
 }
 
 
@@ -1720,6 +1721,11 @@ bool CNumber::GreaterThan(CNumber* pcNumber)
 	bool	bOtherNegative;
 	bool	bThisZero;
 	bool	bOtherZero;
+
+	if (IsError() || pcNumber->IsError())
+	{
+		return false;
+	}
 
 	bThisNegative = IsNegative();
 	bOtherNegative = pcNumber->IsNegative();
@@ -1785,6 +1791,11 @@ bool CNumber::GreaterThanOrEquals(CNumber* pcNumber)
 	bool	bThisZero;
 	bool	bOtherZero;
 
+	if (IsError() || pcNumber->IsError())
+	{
+		return false;
+	}
+
 	bThisNegative = IsNegative();
 	bOtherNegative = pcNumber->IsNegative();
 	bThisZero = IsZero();
@@ -1844,7 +1855,7 @@ bool CNumber::GreaterThanOrEquals(CNumber* pcNumber)
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::LessThan(CNumber* pcNumber)
 {
-	return !GreaterThanOrEquals(pcNumber);
+	return pcNumber->GreaterThan(this);
 }
 
 
@@ -1854,7 +1865,7 @@ bool CNumber::LessThan(CNumber* pcNumber)
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::LessThanOrEquals(CNumber* pcNumber)
 {
-	return !GreaterThan(pcNumber);
+	return pcNumber->GreaterThanOrEquals(this);
 }
 
 
@@ -4431,31 +4442,29 @@ CNumber* CNumber::RadiansToDegrees(void)
 //////////////////////////////////////////////////////////////////////////
 int32 CNumber::IntValue(void)
 {
-	int16	iFirst;
-	uint32	i;
-	int32	iTimes;
-	char	iValue;
-	int32	iResult;
+	int16	i;
+	uint32	uiLimit;
+	uint32	uiResult;
+	uint32	uiDigit;
 
-	iFirst = GetFirstNonZeroDigit();
-
-	if ((iFirst < 0) || (IsZero()))
+	if (IsError())
 	{
 		return 0;
 	}
 
-	iTimes = 1;
-	iResult = 0;
-
-	for (i = 1; i <= (uint32)iFirst; i++)
+	uiLimit = IsNegative() ? 0x80000000 : 0x7fffffff;
+	uiResult = 0;
+	for (i = GetFirstNonZeroDigit(); i >= 1; i--)
 	{
-		iValue = GetDigitUnsafe(i);
-		iResult += (iValue*iTimes);
-		iTimes *= 10;
+		uiDigit = GetDigitUnsafe(i);
+		if (uiResult > (uiLimit - uiDigit) / 10)
+		{
+			uiResult = uiLimit;
+			break;
+		}
+		uiResult = uiResult * 10 + uiDigit;
 	}
-	iResult *= GetSign();
-
-	return iResult;
+	return (int32)(IsNegative() ? (uint32)0 - uiResult : uiResult);
 }
 
 
@@ -4545,22 +4554,7 @@ uint64 CNumber::DecimalValue(uint16* puiNumDecimals)
 //////////////////////////////////////////////////////////////////////////
 float32 CNumber::FloatValue(void)
 {
-	float32		fValue;
-	uint64		uiWholeNumbers;
-	uint64		uiDecimalNumbers;
-	uint16		uiNumDecimals;
-
-	//ULongValue includes the sign; the conversion needs the magnitude.
-	uiWholeNumbers = ULongValue();
-	if (IsNegative())
-	{
-		uiWholeNumbers = (uint64)0 - uiWholeNumbers;
-	}
-	uiDecimalNumbers = DecimalValue(&uiNumDecimals);
-
-	fValue = (float32)ConvertDecimalFixedPointToLongDouble(uiWholeNumbers, uiDecimalNumbers, uiNumDecimals, 0);
-
-	return IsNegative() ? -fValue : fValue;
+	return (float32)PrivateFloatValue();
 }
 
 
@@ -4570,21 +4564,52 @@ float32 CNumber::FloatValue(void)
 //////////////////////////////////////////////////////////////////////////
 float64 CNumber::DoubleValue(void)
 {
-	float64		fValue;
+	return (float64)PrivateFloatValue();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The value as the biggest float there is.  A number whose whole part or
+// decimals are more digits than a uint64 holds is taken to its first 19,
+// which is more than a float64 has.
+//
+//////////////////////////////////////////////////////////////////////////
+float128 CNumber::PrivateFloatValue(void)
+{
+	float128	fValue;
 	uint64		uiWholeNumbers;
 	uint64		uiDecimalNumbers;
 	uint16		uiNumDecimals;
+	int16		iDigit;
+	int16		iLast;
+	int			i;
 
-	//ULongValue includes the sign; the conversion needs the magnitude.
-	uiWholeNumbers = ULongValue();
-	if (IsNegative())
+	iDigit = GetFirstNonZeroDigit();
+	iLast = GetLastNonZeroDigit();
+	if ((iDigit <= NUMBER_UINT64_DIGITS) && (iLast >= -NUMBER_UINT64_DIGITS))
 	{
-		uiWholeNumbers = (uint64)0 - uiWholeNumbers;
+		//ULongValue includes the sign; the conversion needs the magnitude.
+		uiWholeNumbers = ULongValue();
+		if (IsNegative())
+		{
+			uiWholeNumbers = (uint64)0 - uiWholeNumbers;
+		}
+		uiDecimalNumbers = DecimalValue(&uiNumDecimals);
+		fValue = ConvertDecimalFixedPointToLongDouble(uiWholeNumbers, uiDecimalNumbers, uiNumDecimals, 0);
 	}
-	uiDecimalNumbers = DecimalValue(&uiNumDecimals);
+	else
+	{
+		uiWholeNumbers = GetDigitUnsafe(iDigit);
+		for (i = 1; (i < NUMBER_UINT64_DIGITS) && (iDigit > iLast); i++)
+		{
+			iDigit = OffsetDigit(iDigit, -1);
+			uiWholeNumbers = uiWholeNumbers * 10 + GetDigitUnsafe(iDigit);
+		}
 
-	fValue = (float64)ConvertDecimalFixedPointToLongDouble(uiWholeNumbers, uiDecimalNumbers, uiNumDecimals, 0);
-
+		//The units are digit 1 and the tenths digit -1.
+		fValue = ConvertDecimalFixedPointToLongDouble(uiWholeNumbers, 0, 0, (iDigit > 0) ? iDigit - 1 : iDigit);
+	}
 	return IsNegative() ? -fValue : fValue;
 }
 

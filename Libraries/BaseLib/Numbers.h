@@ -42,7 +42,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define N_SQRT2    1.4142135623730950f
 
 
-#define Deg2Rad(x)		((N_PI * x) / 180.0f)
+#define Deg2Rad(x)		((N_PI * (x)) / 180.0f)
 float32	Deg2Dot(float32 fDegrees);
 float64	Deg2Dot(float64 fDegrees);
 

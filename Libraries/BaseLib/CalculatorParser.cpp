@@ -148,19 +148,25 @@ CCalcExpression* CCalculatorParser::Expression(void)
 	CCalcExpression*	pcOperand;
 	CCalcExpression*	pcExpression;
 	CCalcObjectArray	apcExpressions;
+	bool				bOperandNext;
 
 	apcExpressions.Init();
 	bFirst = true;
+	bOperandNext = true;
 	for (;;)
 	{
 		for (;;)
 		{
-			pcOperator = Operator();
+			pcOperator = Operator(bOperandNext);
 			if (!pcOperator)
 			{
 				break;
 			}
 			apcExpressions.Add(pcOperator);
+			if ((pcOperator->GetOperator() != CO_Increment) && (pcOperator->GetOperator() != CO_Decrement))
+			{
+				bOperandNext = true;
+			}
 			if (!CountOperator())
 			{
 				apcExpressions.Kill();
@@ -201,6 +207,7 @@ CCalcExpression* CCalculatorParser::Expression(void)
 		}
 		apcExpressions.Add(pcOperand);
 		bFirst = false;
+		bOperandNext = false;
 	}
 }
 
@@ -416,9 +423,41 @@ CCalcConstExpression* CCalculatorParser::Value(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where an operand is next, an operator whose symbol starts with a letter is
+// a name unless it can go before an operand: with x as multiply, the second
+// x of 2 x x1.
 //
 //////////////////////////////////////////////////////////////////////////
-CCalcOperator* CCalculatorParser::Operator(void)
+bool CCalculatorParser::IsNameNotOperator(CCalculatorOperator* pcDefinition)
+{
+	char	c;
+
+	c = pcDefinition->GetSymbol()[0];
+	if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_')))
+	{
+		return false;
+	}
+
+	switch (pcDefinition->GetOperator())
+	{
+	case CO_Increment:
+	case CO_Decrement:
+	case CO_LogicalNot:
+	case CO_BitwiseNot:
+	case CO_Add:
+	case CO_Subtract:
+		return false;
+	default:
+		return true;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CCalcOperator* CCalculatorParser::Operator(bool bOperandNext)
 {
 	ETristate					tResult;
 	size						i;
@@ -438,7 +477,7 @@ CCalcOperator* CCalculatorParser::Operator(void)
 	{
 		pcDefinition = pacOperators->Get(i);
 		eOp = pcDefinition->GetOperator();
-		if (eOp != CO_Invalid)
+		if ((eOp != CO_Invalid) && !(bOperandNext && IsNameNotOperator(pcDefinition)))
 		{
 			szSimpleOp = pcDefinition->GetSymbol();
 			tResult = mpcParser->GetExactCharacterSequence(szSimpleOp, mbSkipWhitespace);

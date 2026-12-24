@@ -55,7 +55,8 @@ public:
 
 	CCalcExpression*		Expression(void);
 	CCalcExpression*		Operand(void);
-	CCalcOperator*			Operator(void);
+	CCalcOperator*			Operator(bool bOperandNext);
+	bool					IsNameNotOperator(CCalculatorOperator* pcDefinition);
 	CCalcParentheses*		Parentheses(void);
 	CCalcConstExpression*	Value(void);
 	CCalcVariable*			Identifier(void);

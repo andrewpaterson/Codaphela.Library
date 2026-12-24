@@ -41,6 +41,44 @@ int GetPow2DigitsToPow10Digits(int iPow2)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes the decimals up to iMaxDecimals with zeros, unless there is an
+// exponent, and appends the type.  A point with nothing after it stays only
+// before the type: 1.f.
+//
+//////////////////////////////////////////////////////////////////////////
+static void EndNumberString(CChars* psz, bool bAppendType, const char* szType, int iMaxDecimals)
+{
+	int		iIndex;
+	int		iMissing;
+
+	if (!psz->Contains("e"))
+	{
+		if (iMaxDecimals > 0)
+		{
+			iIndex = (int)psz->Find('.');
+			if (iIndex >= 0)
+			{
+				iMissing = iMaxDecimals - ((int)psz->Length() - iIndex - 1);
+				if (iMissing > 0)
+				{
+					psz->Append('0', (size)iMissing);
+				}
+			}
+		}
+		else if (!bAppendType && psz->EndsWith('.'))
+		{
+			psz->RemoveFromEnd(1);
+		}
+	}
+	if (bAppendType)
+	{
+		psz->Append(szType);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 template<class FLOAT, class INTEGER>
@@ -62,8 +100,6 @@ char* NormalNumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxDeci
 	int			iFractionalPart;
 	bool		bNumeric;
 	int			iSignificantDigits;
-	int			iIndex;
-	int			iLength;
 
 	if (!gbNumberControl)
 	{
@@ -163,32 +199,7 @@ char* NormalNumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxDeci
 
 	sz.Init();
 	bNumeric = pcResult->PrintFloating(&sz);
-	if (bNumeric && bAppendType)
-	{
-		sz.Append(szType);
-	}
-	else
-	{
-		if (!sz.Contains("e"))
-		{
-			if (iMaxDecimals > 0)
-			{
-				iIndex = (int)sz.Find('.');
-				if (iIndex >= 0)
-				{
-					iLength = (int)sz.Length();
-					sz.Append('0', (size)((iMaxDecimals - (iLength - iIndex)) + 1));
-				}
-			}
-			else
-			{
-				if (sz.EndsWith('.'))
-				{
-					sz.RemoveFromEnd(1);
-				}
-			}
-		}
-	}
+	EndNumberString(&sz, bNumeric && bAppendType, szType, iMaxDecimals);
 	sz.CopyIntoBuffer(szDest, iDestLength);
 	sz.Kill();
 
@@ -220,8 +231,6 @@ char* SubnormalNumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxD
 	int			iFractionalPart;
 	bool		bNumeric;
 	int			iSignificantDigits;
-	int			iIndex;
-	int			iLength;
 
 	if (!gbNumberControl)
 	{
@@ -306,32 +315,7 @@ char* SubnormalNumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxD
 
 	sz.Init();
 	bNumeric = pcResult->PrintFloating(&sz);
-	if (bNumeric && bAppendType)
-	{
-		sz.Append(szType);
-	}
-	else
-	{
-		if (!sz.Contains("e"))
-		{
-			if (iMaxDecimals > 0)
-			{
-				iIndex = (int)sz.Find('.');
-				if (iIndex >= 0)
-				{
-					iLength = (int)sz.Length();
-					sz.Append('0', (size)((iMaxDecimals - (iLength - iIndex)) + 1));
-				}
-			}
-			else
-			{
-				if (sz.EndsWith('.'))
-				{
-					sz.RemoveFromEnd(1);
-				}
-			}
-		}
-	}
+	EndNumberString(&sz, bNumeric && bAppendType, szType, iMaxDecimals);
 	sz.CopyIntoBuffer(szDest, iDestLength);
 	sz.Kill();
 

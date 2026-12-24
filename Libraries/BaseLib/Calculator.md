@@ -78,8 +78,7 @@ result it ignores), calls [`CCalcExpression::Evaluate`] and cleans the answer ([
 the last expression added, not counting variable definitions.
 
 It returns not a number, without evaluating, when an error is set, when pcExpression is NULL, or when Eval() has no
-expression.  An error set while it evaluates doesn't change the answer: "1 == x" with no x returns 0 and sets the
-error, so the caller checks HasError after it.
+expression.  An error set while it evaluates makes the answer not a number too: "1 == x" with no x.
 
 - Returns: the answer, or a number flagged not a number.
 

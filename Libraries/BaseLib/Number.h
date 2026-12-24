@@ -40,6 +40,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define NUMBER_INFINITE_STRING "inf"
 #define NUMBER_NOT_A_NUMBER "nan"
 
+#define NUMBER_UINT64_DIGITS			19	//Any number of this many digits fits in a uint64.
+
 
 //A CNumber's header: its precision, where its digits are and its flags.
 class CNumberDetail
@@ -220,6 +222,7 @@ public:
 	void		PrivateInit(size uiWholeNumbers, size uiMaxDecimals);
 	void		PrivateCopy(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals);
 	bool		PrivateEquals(CNumber* pcNumber, int16 iDecimals);
+	float128	PrivateFloatValue(void);
 
 	//Mathematical
 	CNumber*	Add(CNumber* pcNumber);

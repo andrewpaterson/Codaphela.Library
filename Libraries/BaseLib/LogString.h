@@ -56,8 +56,8 @@ char* IntToString(uint16 i, uint16 iBase = 10);
 #endif // __W65C816__
 char* LongToString(int64 lli, uint16 uiBase = 10);
 char* LongToString(uint64 ulli, uint16 uiBase = 10);
-char* FloatToString(float f, uint16 uiDecimals = -1);
-char* DoubleToString(double d, uint16 uiDecimals = -1);
+char* FloatToString(float f, int iMaxDecimals = -1);
+char* DoubleToString(double d, int iMaxDecimals = -1);
 char* SizeToString(size i, uint16 uiBase = 10);
 char* SIntToString(int i, uint16 uiBase = 10);
 char* SIntToString(uint i, uint16 uiBase = 10);

@@ -401,6 +401,24 @@ void TestDoublePrinterSubnormal(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The decimals asked for are written before the type as they are without it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloatPrinterTypeAndDecimals(void)
+{
+	char	sz[64];
+
+	AssertString("1.00f", FloatToString(sz, 64, 1.0f, 2, true));
+	AssertString("1.00", FloatToString(sz, 64, 1.0f, 2, false));
+	AssertString("1.f", FloatToString(sz, 64, 1.0f, -1, true));
+	AssertString("1.f", FloatToString(sz, 64, 1.0f, 0, true));
+	AssertString("0.500f", FloatToString(sz, 64, 0.5f, 3, true));
+	AssertString("-2.250", DoubleToString(sz, 64, -2.25, 3, true));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloatPrinter(void)
@@ -414,6 +432,7 @@ void TestFloatPrinter(void)
 	TestDoublePrinterFullRangeSixteenDigits();
 	TestFloatPrinterSubnormal();
 	TestDoublePrinterSubnormal();
+	TestFloatPrinterTypeAndDecimals();
 	TestFloatPrinterNotANumber();
 
 	TestStatistics();

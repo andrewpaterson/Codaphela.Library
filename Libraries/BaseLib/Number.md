@@ -386,18 +386,17 @@ look for an error.
 
 ### [`CNumber::Equals`]
 
-Whether the two numbers have the same sign and the same digits, compared to this number's decimals: pcNumber's
-decimals past them are ignored, so the answer can depend on which of the two is asked.  It is false if this
-number is an error, so a not-a-number doesn't equal itself.  A negative zero doesn't equal zero.
+Whether the two numbers have the same sign and the same digits, compared to the decimals of whichever has more.  It is
+false if either is an error, so a not-a-number doesn't equal itself.  A negative zero doesn't equal zero.
 
 ### [`CNumber::GreaterThan`]
 
 Whether this number is greater than pcNumber, by their signs and then their digits.  Zero is neither above nor
-below itself whatever its sign flag.  Errors aren't looked for: with one on either side the answer means nothing.
+below itself whatever its sign flag.  Every compare with an error on either side is false.
 
 ### [`CNumber::LessThan`]
 
-Whether this number is less than pcNumber: not GreaterThanOrEquals.
+Whether this number is less than pcNumber: whether pcNumber is greater than it.
 
 ### [`CNumber::GreaterThanOrEquals`]
 
@@ -405,7 +404,7 @@ Whether this number is greater than or equal to pcNumber, as GreaterThan compare
 
 ### [`CNumber::LessThanOrEquals`]
 
-Whether this number is less than or equal to pcNumber: not GreaterThan.
+Whether this number is less than or equal to pcNumber: whether pcNumber is greater than or equal to it.
 
 ### [`CNumber::IsZero`]
 
@@ -661,8 +660,8 @@ NotANumber leaves them.
 
 ### [`CNumber::PrivateEquals`]
 
-Whether the two numbers have the same sign and the same digits down to iDecimals decimals.  It is false if this
-number is an error.  Equals calls it with this number's decimals.
+Whether the two numbers have the same sign and the same digits down to iDecimals decimals.  It is false if either
+number is an error.  Equals calls it with the decimals of whichever has more.
 
 ### [`CNumber::Add`]
 
@@ -945,18 +944,23 @@ error is left as it is.  Only the tests call it.
 
 ### [`CNumber::IntValue`]
 
-Returns the whole part as an [`int32`], with its sign; the decimals are dropped.  Nothing checks that it fits: a
-value past 2,147,483,647 wraps.  An error made by NotANumber, Overflow or DivisionByZero gives 0.
+Returns the whole part as an [`int32`], with its sign; the decimals are dropped.  A value that doesn't fit gives the
+nearest that does, 2,147,483,647 or -2,147,483,648.  An error gives 0.
 
 ### [`CNumber::FloatValue`]
 
-Returns the value as a [`float32`], made from the whole part and the decimals
-([`ConvertDecimalFixedPointToLongDouble`]).  Both go through a [`uint64`] (ULongValue, DecimalValue), so it is right
-only while each has no more than 19 digits.
+Returns the value as a [`float32`] (PrivateFloatValue).
 
 ### [`CNumber::DoubleValue`]
 
-Returns the value as a [`float64`], as FloatValue does and with the same limit.
+Returns the value as a [`float64`] (PrivateFloatValue).
+
+### [`CNumber::PrivateFloatValue`]
+
+Returns the value as a [`float128`], which FloatValue and DoubleValue round.  It is made from the whole part and the
+decimals ([`ConvertDecimalFixedPointToLongDouble`]), each taken through a [`uint64`] (ULongValue, DecimalValue).  A
+number with more than 19 digits ([`NUMBER_UINT64_DIGITS`]) on either side of the point is made from its first 19
+digits and a power of ten.
 
 ### [`CNumber::ULongValue`]
 

@@ -218,12 +218,12 @@ char* LongToString(uint64 ulli, uint16 uiBase)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* FloatToString(float f, uint16 uiDecimals)
+char* FloatToString(float f, int iMaxDecimals)
 {
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
-	return FloatToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, f, uiDecimals);
+	return FloatToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, f, iMaxDecimals);
 }
 
 
@@ -231,12 +231,12 @@ char* FloatToString(float f, uint16 uiDecimals)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* DoubleToString(double d, uint16 uiDecimals)
+char* DoubleToString(double d, int iMaxDecimals)
 {
 	size	uiCount;
 
 	uiCount = IncrementLogToStringCount();
-	return DoubleToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, d, uiDecimals);
+	return DoubleToString(gaszLogToStringScratchPad[uiCount], LOG_TO_STRING_MAX_LENGTH, d, iMaxDecimals);
 }
 
 
