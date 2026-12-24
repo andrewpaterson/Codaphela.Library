@@ -580,6 +580,7 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CArrayMaterial* papMaterial
 	psSubmesh->bTransparent = psKind->bTransparent;
 	psSubmesh->bAdditive = psKind->bAdditive;
 	psSubmesh->bUnlit = (pcMaterial != NULL) && pcMaterial->msProperties.mbUnlit;
+	psSubmesh->bTwoSided = (pcMaterial != NULL) && pcMaterial->msProperties.mbTwoSided;
 	psSubmesh->bTangentBump = bTangents && CookedTangentBump(pcMaterial);
 	pcCooked->mapMaterials.Add((psKind->iSlot >= 0) ? papMaterials->Get((size)psKind->iSlot) : Ptr<CMaterial>());
 	return pcCooked->masSubmeshes.NumElements() - 1;
@@ -953,6 +954,7 @@ bool CCookedMesh::Dress(CArrayMaterial* papOwn)
 		pWorn = apWorn.Get(i);
 		psSubmesh->uiColour = CookedMaterialColour(&pWorn);
 		psSubmesh->bUnlit = pWorn.IsNotNull() && pWorn->msProperties.mbUnlit;
+		psSubmesh->bTwoSided = pWorn.IsNotNull() && pWorn->msProperties.mbTwoSided;
 		mapMaterials.Add(pWorn);
 	}
 	apWorn.Kill();

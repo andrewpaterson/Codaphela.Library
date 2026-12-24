@@ -37,6 +37,7 @@ layout(location = 5) in vec3	inTurn1;
 layout(location = 6) in vec3	inTurn2;
 layout(location = 7) in vec3	inNormal;
 layout(location = 8) in vec4	inTangent;
+layout(location = 9) in vec3	inBackShade;
 
 layout(push_constant) uniform SDraw
 {
@@ -200,6 +201,7 @@ void main()
 	vec2	vCache;
 	float	fBump;
 	bool	bVirtual;
+	bool	bBack;
 	int		i;
 
 	bVirtual = sDraw.mWorld[0].w > 0.5;
@@ -217,7 +219,8 @@ void main()
 	{
 		vTexel = texture(sTexture, inUV);
 	}
-	vShade = inShade;
+	bBack = (sDraw.mWorld[1].w > 0.5) && !gl_FrontFacing;
+	vShade = bBack ? inBackShade : inShade;
 	fBump = abs(sDraw.avNormal[2].w);
 	if (fBump > 0.5)
 	{
@@ -249,7 +252,11 @@ void main()
 		{
 			vNormal = normalize(vNormal);
 		}
-		vShade = inShade * 256.0 + sFrame.vAmbient.rgb;
+		if (bBack)
+		{
+			vNormal = -vNormal;
+		}
+		vShade = vShade * 256.0 + sFrame.vAmbient.rgb;
 		for (i = 0; i < int(sFrame.vLights.y); i++)
 		{
 			vShade += max(dot(vNormal, sFrame.asDirectional[i].vTowards.xyz), 0.0) * sFrame.asDirectional[i].vAmount.rgb;

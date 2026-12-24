@@ -269,6 +269,50 @@ void TestRasterMeshRemoveDegenerate(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Triangles that differ only in being two sided are in runs of their own,
+// which keep it when degenerate triangles go, and through a file.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterMeshTwoSidedRuns(void)
+{
+	CFileUtil			cFileUtil;
+	Ptr<CRasterMesh>	pRaster;
+	Ptr<CRasterMesh>	pLoaded;
+
+	pRaster = OTMalloc<CRasterMesh>();
+	TestRasterAddVertex(&pRaster, 0, 0, 0);
+	TestRasterAddVertex(&pRaster, 100, 0, 0);
+	TestRasterAddVertex(&pRaster, 0, 100, 0);
+	TestRasterAddVertex(&pRaster, 200, 0, 0);
+	AssertFalse(pRaster->IsTwoSided());
+
+	TestRasterAddTriangle(&pRaster->masOpaque, 0, 1, 3, 0xFF111111);  //In a line.
+	pRaster->AddRun(&pRaster->masOpaqueRuns, 0, RASTER_NO_TEXTURE);
+	TestRasterAddTriangle(&pRaster->masOpaque, 0, 1, 2, 0xFF222222);
+	pRaster->AddRun(&pRaster->masOpaqueRuns, 1, RASTER_NO_TEXTURE, RASTER_NO_TEXTURE, RASTER_BUMP_MESH, true);
+	TestRasterAddTriangle(&pRaster->masOpaque, 0, 3, 2, 0xFF333333);
+	pRaster->AddRun(&pRaster->masOpaqueRuns, 2, RASTER_NO_TEXTURE, RASTER_NO_TEXTURE, RASTER_BUMP_MESH, true);
+	AssertSize(2, pRaster->masOpaqueRuns.NumElements());
+	AssertInt(2, (int)pRaster->masOpaqueRuns.Get(1)->uiNumTriangles);
+	AssertTrue(pRaster->IsTwoSided());
+	AssertSize(8, pRaster->NumScreenVertices());
+
+	AssertSize(1, pRaster->RemoveDegenerate());
+	AssertSize(1, pRaster->masOpaqueRuns.NumElements());
+	AssertInt(1, pRaster->masOpaqueRuns.Get(0)->iTwoSided);
+
+	cFileUtil.TouchDir("Output");
+	AssertTrue(pRaster->WriteFile("Output" _FS_ "TwoSided.rastermesh", 7));
+	pLoaded = OTMalloc<CRasterMesh>();
+	AssertTrue(pLoaded->ReadFile("Output" _FS_ "TwoSided.rastermesh", 7));
+	AssertTrue(pLoaded->IsTwoSided());
+	AssertInt(2, (int)pLoaded->masOpaqueRuns.Get(0)->uiNumTriangles);
+	cFileUtil.Delete("Output" _FS_ "TwoSided.rastermesh");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A run that loses all its triangles goes, and those after it keep their
 // textures, bumps and bumps' spaces.
 //
@@ -594,6 +638,7 @@ void TestRasterMesh(void)
 	TestRasterMeshBuildRemovesDegenerate();
 	TestRasterMeshRemoveDegenerate();
 	TestRasterMeshRemoveDegenerateRuns();
+	TestRasterMeshTwoSidedRuns();
 	TestRasterMeshPadding();
 	TestRasterMeshBuildTangents();
 	TestRasterMeshFile();

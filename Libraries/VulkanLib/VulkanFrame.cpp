@@ -877,6 +877,7 @@ void CVulkanFrame::DrawSubmeshes(CArrayVulkanFrameInstance* pasInstances, CVulka
 			psInstance->sDraw.aafNormal[1][3] = (psInstance->bUnlit || psSubmesh->bUnlit) ? 1.0f : 0.0f;
 			psInstance->sDraw.aafNormal[2][3] = 0.0f;
 			psInstance->sDraw.afWorld[3] = bVirtual ? 1.0f : 0.0f;
+			psInstance->sDraw.afWorld[7] = psSubmesh->bTwoSided ? 1.0f : 0.0f;
 			if ((psSubmesh->hBump || bVirtual) && (psInstance->sDraw.aafNormal[1][3] == 0.0f) && (eBumps != REB_None))
 			{
 				psInstance->sDraw.aafNormal[2][3] = (eBumps == REB_AllLights) ? 2.0f : 1.0f;
@@ -885,7 +886,7 @@ void CVulkanFrame::DrawSubmeshes(CArrayVulkanFrameInstance* pasInstances, CVulka
 					psInstance->sDraw.aafNormal[2][3] = -psInstance->sDraw.aafNormal[2][3];
 				}
 			}
-			pcRenderer->Draw(&psInstance->sDraw, psInstance->bMirrored, psSubmesh->uiFirstIndex, psSubmesh->uiNumIndices);
+			pcRenderer->Draw(&psInstance->sDraw, psInstance->bMirrored, psSubmesh->bTwoSided, psSubmesh->uiFirstIndex, psSubmesh->uiNumIndices);
 		}
 	}
 	aiOrder.Kill();

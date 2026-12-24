@@ -1259,6 +1259,21 @@ static void TestRasterAddBumps(CRasterMesh* pcRaster, uint32* puiRandom)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestRasterMakeTwoSided(CArrayRasterTextureRun* pasRuns)
+{
+	size	i;
+
+	for (i = 0; i < pasRuns->NumElements(); i += 2)
+	{
+		pasRuns->Get(i)->iTwoSided = 1;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Instances draw the same bytes with jobs as without, in a mesh big enough
 // for several jobs of each kind, with triangles across many bands and depths
 // fighting, and transparent ones over them.  Jobs that can't run at the same
@@ -1266,7 +1281,7 @@ static void TestRasterAddBumps(CRasterMesh* pcRaster, uint32* puiRandom)
 // textured, the second time runs of them are, which draw something else,
 // the third time those runs are bumped too, lit at each pixel, and the
 // fourth time with a coloured point light, worked out at each bumped pixel
-// (RBU_AllLights).
+// (RBU_AllLights).  The last time every other run is two sided.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasteriserJobs(void)
@@ -1368,7 +1383,7 @@ void TestRasteriserJobs(void)
 	asInstances[2] = asInstances[0];
 	asInstances[2].sOffset.Init(-(1 << 17), 1 << 16, 1 << 17);
 
-	for (iTextured = 0; iTextured < 4; iTextured++)
+	for (iTextured = 0; iTextured < 5; iTextured++)
 	{
 		if (iTextured == 1)
 		{
@@ -1387,6 +1402,15 @@ void TestRasteriserJobs(void)
 			sLightAt.Init(0, 0, 1 << 17);
 			AssertTrue(cRasteriser.GetLights()->AddPoint(&sLightAt, &sShade, RLD_Linear, 1 << 16, 1 << 20));
 			cRasteriser.SetBumps(RBU_AllLights);
+		}
+		else if (iTextured == 4)
+		{
+			for (i = 0; i < 2; i++)
+			{
+				TestRasterMakeTwoSided(&apRaster[i]->masOpaqueRuns);
+				TestRasterMakeTwoSided(&apRaster[i]->masTransparentRuns);
+				AssertTrue(apRaster[i]->IsTwoSided());
+			}
 		}
 		for (iCull = 0; iCull < 2; iCull++)
 		{
@@ -1418,6 +1442,7 @@ void TestRasteriserJobs(void)
 				{
 					bSame = memcmp(puiUnbumped, puiWithout, 200 * 150 * sizeof(uint32)) == 0;
 					AssertFalse(bSame);
+					memcpy(puiUnbumped, puiWithout, 200 * 150 * sizeof(uint32));
 				}
 			}
 
@@ -1455,7 +1480,9 @@ void TestRasteriserJobs(void)
 // A floor from far in front of the eye to behind it, two triangles, both
 // crossing the near plane: drawn cut, untextured, textured and bumped (lit
 // by a point light at each pixel), the same bytes with jobs as without,
-// and covering much of the screen.
+// and covering much of the screen.  Then it's two sided, and wound one way
+// and the other: its front or its back covers as much of the screen, though
+// back faces are culled.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasteriserNearCut(void)
@@ -1477,6 +1504,8 @@ void TestRasteriserNearCut(void)
 	uint32*				puiWith;
 	uint32				uiRandom;
 	int32				iHalf;
+	int32				iSwap;
+	int					iCovered;
 	int					i;
 	int					iPass;
 	bool				bSame;
@@ -1523,7 +1552,8 @@ void TestRasteriserNearCut(void)
 	sInstance.sOffset.Init(0, 0, 0);
 
 	uiRandom = 4321;
-	for (iPass = 0; iPass < 3; iPass++)
+	iCovered = 0;
+	for (iPass = 0; iPass < 5; iPass++)
 	{
 		if (iPass == 1)
 		{
@@ -1550,11 +1580,32 @@ void TestRasteriserNearCut(void)
 			pMesh->AddRun(&pMesh->masOpaqueRuns, 0, 0, 1);
 			pMesh->AddRun(&pMesh->masOpaqueRuns, 1, 0, 1);
 		}
+		else if (iPass >= 3)
+		{
+			cRasteriser.SetCullBackFaces(true);
+			for (i = 0; i < 2; i++)
+			{
+				psTriangle = pMesh->masOpaque.Get(i);
+				iSwap = psTriangle->aiVertex[1];
+				psTriangle->aiVertex[1] = psTriangle->aiVertex[2];
+				psTriangle->aiVertex[2] = iSwap;
+			}
+			pMesh->masOpaqueRuns.Get(0)->iTwoSided = 1;
+			AssertTrue(pMesh->IsTwoSided());
+		}
 
 		cRasteriser.SetJobs(NULL);
 		cWithout.Clear(TEST_BLACK);
 		cRasteriser.Draw(&sInstance, 1, &cCamera, &cWithout);
 		AssertTrue(CountPixels(&cWithout, TEST_BLACK) < (200 * 150) * 3 / 4);
+		if (iPass == 0)
+		{
+			iCovered = CountPixels(&cWithout, TEST_BLACK);
+		}
+		else if (iPass >= 3)
+		{
+			AssertInt(iCovered, CountPixels(&cWithout, TEST_BLACK));
+		}
 
 		cJobs.Init();
 		cRasteriser.SetJobs(&cJobs);

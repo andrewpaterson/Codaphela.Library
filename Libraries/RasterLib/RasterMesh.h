@@ -100,7 +100,7 @@ struct SRasterSkinVertex
 //uiNumTriangles of a list's triangles from uiFirst, all textured by the mesh's texture iTexture, or by none, and lit per pixel
 //by the normals in the mesh's texture iBump, x, y and z as red, green and blue, or by none.  iBumpSpace says the space they're
 //in: the mesh's (RASTER_BUMP_MESH, as a bake makes them) or its vertices' tangent spaces (RASTER_BUMP_TANGENT, see
-//SRasterTangent).
+//SRasterTangent).  iTwoSided is 1 if they're drawn from behind too, lit there by the opposite of their normals, and 0 if not.
 struct SRasterTextureRun
 {
 	uint32	uiFirst;
@@ -108,6 +108,7 @@ struct SRasterTextureRun
 	int32	iTexture;
 	int32	iBump;
 	int32	iBumpSpace;
+	int32	iTwoSided;
 };
 
 
@@ -137,7 +138,7 @@ typedef CArray<CRasterTexture>				CArrayRasterTexture;
 //
 //A textured mesh has a UV for each vertex, RASTER_UV_BITS of fraction, and its triangles in runs (masOpaqueRuns,
 //masTransparentRuns and masAdditiveRuns), each textured by one of mapTextures or by none, that cover every triangle of their list in order.  A mesh
-//with no textures has no UVs and no runs.  A triangle's colour is multiplied by its texture's, as the Vulkan renderer does.  Its
+//with no textures has no UVs, and runs only if some of its triangles are drawn from both sides.  A triangle's colour is multiplied by its texture's, as the Vulkan renderer does.  Its
 //textures aren't in its file: they're given again after ReadFile, and a run of a texture it hasn't got is drawn with none.
 //
 //A mesh with a run whose bump is in tangent space has each vertex's tangent space in masTangents, and one with none has none.
@@ -194,8 +195,10 @@ public:
 	bool			IsSkinned(void) const;
 	bool			IsTextured(void) const;
 	int32			AddTexture(Ptr<CRasterTexture> pTexture);
-	void	AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture, int32 iBump = RASTER_NO_TEXTURE, int32 iBumpSpace = RASTER_BUMP_MESH);
+	void	AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture, int32 iBump = RASTER_NO_TEXTURE, int32 iBumpSpace = RASTER_BUMP_MESH, bool bTwoSided = false);
 	bool	HasBumps(void);  //A bump image on a textured run, or the virtual texture's normals.
+	bool	IsTwoSided(void);  //Whether any run is.
+	size	NumScreenVertices(void);  //How many CRasteriser projects: its vertices, twice if it's two sided, the second time lit for their backs.
 	CRasterTexture*	GetTexture(int32 iTexture);
 };
 

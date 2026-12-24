@@ -1017,10 +1017,11 @@ void TestVulkanFrameGoober(CVulkanRenderFactory* pcFactory)
 //
 // A square two across facing +z, textured by a 2x2 image: red and green
 // over blue and white, top row first, its UVs 0 at the top left.  Its
-// material is white, so the texels are its colours.
+// material is white, so the texels are its colours.  With bTurned it faces
+// -z, and is otherwise the same.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CMeshEditor> TestVulkanTexturedSquare(void)
+static Ptr<CMeshEditor> TestVulkanTexturedSquare(bool bTurned = false)
 {
 	Ptr<CMeshEditor>	pEditor;
 	Ptr<CMaterial>		pMaterial;
@@ -1030,8 +1031,10 @@ static Ptr<CMeshEditor> TestVulkanTexturedSquare(void)
 	uint8				auiTexels[12] = { 255, 0, 0,  0, 255, 0,  0, 0, 255,  255, 255, 255 };
 	int					i;
 	int					k;
-	int					aiFaces[2][3] = { { 3, 2, 1 }, { 3, 1, 0 } };
+	int					aaiFaces[2][2][3] = { { { 3, 2, 1 }, { 3, 1, 0 } }, { { 3, 1, 2 }, { 3, 0, 1 } } };
+	int					(*aiFaces)[3];
 
+	aiFaces = aaiFaces[bTurned ? 1 : 0];
 	pImage = OPMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
 	memcpy(pImage->GetData(), auiTexels, sizeof(auiTexels));
 	pMaterial = OPMalloc<CMaterial>();
@@ -1524,6 +1527,233 @@ static void TestVulkanDrawDim(CVulkanRenderFactory* pcFactory, Ptr<CScene> pScen
 	TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, 68, 68, puiRaster, puiVulkan, eBumps);
 	pScene->mapLights.RemoveAll();
 	pScene->mapCameras.RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bumped square, white, or without its bump if !bBump: two sided, or as
+// what its back should be drawn as, a one sided one facing the other way
+// whose bump's normals are each the opposite.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMeshEditor> TestVulkanTwoSidedSquare(EBumpSpace eSpace, bool bBump, bool bBackAlone)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshEditor>	pTurned;
+	Ptr<CMaterial>		pMaterial;
+	Ptr<CMaterial>		pTurnedMaterial;
+	uint8*				puiNormals;
+	int					i;
+
+	pEditor = TestVulkanBumpedSquare(eSpace);
+	pMaterial = pEditor->mpMesh->mcMaterials.mapMaterials.Get(0);
+	if (!bBump)
+	{
+		pMaterial->GetImage(MI_Bump)->mpImage = NULL;
+	}
+	if (!bBackAlone)
+	{
+		pMaterial->msProperties.mbTwoSided = true;
+		return pEditor;
+	}
+
+	pTurned = TestVulkanTexturedSquare(true);
+	pTurnedMaterial = pTurned->mpMesh->mcMaterials.mapMaterials.Get(0);
+	pTurnedMaterial->GetImage(MI_Diffuse)->mpImage = pMaterial->GetImage(MI_Diffuse)->mpImage;
+	pTurnedMaterial->msProperties.meBumpSpace = eSpace;
+	if (bBump)
+	{
+		//In tangent space the normal it's along is already the opposite.
+		puiNormals = (uint8*)pMaterial->GetImage(MI_Bump)->mpImage->GetData();
+		for (i = 0; i < 6; i++)
+		{
+			if ((eSpace == BS_Mesh) || ((i % 3) != 2))
+			{
+				puiNormals[i] = 255 - puiNormals[i];
+			}
+		}
+		pTurnedMaterial->GetImage(MI_Bump)->mpImage = pMaterial->GetImage(MI_Bump)->mpImage;
+	}
+	return pTurned;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of a frame's pixels are drawn on, and that none differs from the
+// other's by more than iMost in a channel.
+//
+//////////////////////////////////////////////////////////////////////////
+static int AssertTestVulkanAlike(uint32* puiExpected, uint32* puiActual, int iMost)
+{
+	int		i;
+	int		iCovered;
+	int		iWorst;
+	int		iDifference;
+
+	iCovered = 0;
+	iWorst = 0;
+	for (i = 0; i < 68 * 68; i++)
+	{
+		iCovered += ((puiExpected[i] & 0xFFFFFF) != (TEST_VULKAN_BACKGROUND & 0xFFFFFF)) ? 1 : 0;
+		iDifference = TestVulkanChannelDifference(puiExpected[i], puiActual[i]);
+		iWorst = (iDifference > iWorst) ? iDifference : iWorst;
+	}
+	AssertTrue(iWorst <= iMost);
+	return iCovered;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A two sided square seen from behind is drawn as one facing the camera is,
+// in both renderers: by a light far away, or a point light at the vertices
+// or at each pixel.  The camera is TestVulkanFrameTexture's, or with bNear
+// AssertTestVulkanBumpNear's, below the square laid flat, and with bMirror
+// the square is put in the world mirrored in x.  One sided it isn't seen.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestVulkanTwoSided(CVulkanRenderFactory* pcFactory, EBumpSpace eSpace, bool bBump, bool bPoint, ERenderBumps eBumps, bool bNear, bool bMirror)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CCamera>		pCamera;
+	Ptr<CLight>			pLight;
+	Ptr<CMeshEditor>	pEditor;
+	SFloat4x4			sWorld;
+	SFloat4x4*			psLight;
+	uint32				aauiRaster[3][68 * 68];
+	uint32				aauiVulkan[3][68 * 68];
+	float32				fUp;
+	int					i;
+
+	for (i = 0; i < 3; i++)
+	{
+		pScene = OPMalloc<CScene>();
+		pEditor = TestVulkanTwoSidedSquare(eSpace, bBump, i == 1);
+		if (i == 2)
+		{
+			pEditor->mpMesh->mcMaterials.mapMaterials.Get(0)->msProperties.mbTwoSided = false;
+		}
+		fUp = 0.0f;
+		if (bNear)
+		{
+			Float4x4RotationX(&sWorld, -1.57079633f);
+			sWorld.pos.z = 1.0f;
+			fUp = (sWorld.z.y > 0.0f) ? -1.0f : 1.0f;
+		}
+		else
+		{
+			Float4x4RotationY(&sWorld, 3.14159265f);
+		}
+		if (bMirror)
+		{
+			sWorld.x.Init(-sWorld.x.x, -sWorld.x.y, -sWorld.x.z, 0.0f);
+		}
+		AddTestVulkanInstance(pScene, pEditor, &sWorld);
+
+		pLight = OPMalloc<CLight>();
+		pLight->meType = LT_Ambient;
+		pLight->mfIntensity = 0.2f;
+		pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+		pScene->mapLights.Add(pLight);
+
+		//On the camera's side of it and to its right: a directional light's z is towards it.
+		pLight = OPMalloc<CLight>();
+		pLight->meType = bPoint ? LT_Omni : LT_Directional;
+		pLight->mfIntensity = 0.7f;
+		pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+		pLight->mpConnection = OPMalloc<CConnection>();
+		psLight = &pLight->mpConnection->msWorldMatrix;
+		if (bPoint)
+		{
+			pLight->meDecay = LDT_None;
+			pLight->mfRange = 10.0f;
+			Float4x4Translation(psLight, 1.5f, fUp, 1.0f);
+		}
+		else if (bNear)
+		{
+			psLight->Identity();
+			psLight->z.Init(0.70710678f, fUp * 0.70710678f, 0.0f, 0.0f);
+			psLight->x.Init(0.0f, 0.0f, 1.0f, 0.0f);
+			psLight->y.Init(fUp * 0.70710678f, -0.70710678f, 0.0f, 0.0f);
+		}
+		else
+		{
+			Float4x4RotationY(psLight, 0.78539816f);
+		}
+		pScene->mapLights.Add(pLight);
+
+		pCamera = OPMalloc<CCamera>();
+		pCamera->mfFOV = 3.14159265f / 2.0f;
+		pCamera->mfNear = 0.1f;
+		pCamera->mfFar = 10.0f;
+		pCamera->mpConnection = OPMalloc<CConnection>();
+		Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.5f * fUp, 2.0f);
+		pScene->mapCameras.Add(pCamera);
+		TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, 68, 68, aauiRaster[i], aauiVulkan[i], eBumps);
+	}
+
+	AssertTrue(AssertTestVulkanAlike(aauiRaster[1], aauiRaster[0], 3) > 900);
+	AssertTrue(AssertTestVulkanAlike(aauiVulkan[1], aauiVulkan[0], 3) > 900);
+	for (i = 0; i < 68 * 68; i++)
+	{
+		if (((aauiRaster[2][i] ^ TEST_VULKAN_BACKGROUND) | (aauiVulkan[2][i] ^ TEST_VULKAN_BACKGROUND)) & 0xFFFFFF)
+		{
+			break;
+		}
+	}
+	AssertInt(68 * 68, i);
+
+	//The renderers alike, away from the edge between two texels.
+	if (!bNear)
+	{
+		AssertTrue(TestVulkanChannelDifference(aauiRaster[0][34 * 68 + 25], aauiVulkan[0][34 * 68 + 25]) <= 6);
+		AssertTrue(TestVulkanChannelDifference(aauiRaster[0][34 * 68 + 42], aauiVulkan[0][34 * 68 + 42]) <= 6);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Unbumped and bumped in either space, by each kind of light, in front and
+// across the near plane, as it is and mirrored.  From in front a two sided
+// square is what a one sided one is, to the byte.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameTwoSided(CVulkanRenderFactory* pcFactory)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CMeshEditor>	pEditor;
+	SFloat4x4			sWorld;
+	uint32				aauiRaster[2][68 * 68];
+	uint32				aauiVulkan[2][68 * 68];
+	int					i;
+
+	for (i = 0; i < 4; i++)
+	{
+		AssertTestVulkanTwoSided(pcFactory, BS_Mesh, false, false, REB_FarLights, (i & 1) != 0, (i & 2) != 0);
+		AssertTestVulkanTwoSided(pcFactory, BS_Mesh, false, true, REB_FarLights, (i & 1) != 0, (i & 2) != 0);
+		AssertTestVulkanTwoSided(pcFactory, BS_Mesh, true, false, REB_FarLights, (i & 1) != 0, (i & 2) != 0);
+		AssertTestVulkanTwoSided(pcFactory, BS_Mesh, true, true, REB_AllLights, (i & 1) != 0, (i & 2) != 0);
+		ObjectsFlush();
+		AssertTestVulkanTwoSided(pcFactory, BS_Tangent, true, false, REB_FarLights, (i & 1) != 0, (i & 2) != 0);
+		AssertTestVulkanTwoSided(pcFactory, BS_Tangent, true, true, REB_FarLights, (i & 1) != 0, (i & 2) != 0);
+		AssertTestVulkanTwoSided(pcFactory, BS_Tangent, true, true, REB_AllLights, (i & 1) != 0, (i & 2) != 0);
+		ObjectsFlush();
+	}
+
+	sWorld.Identity();
+	for (i = 0; i < 2; i++)
+	{
+		pScene = OPMalloc<CScene>();
+		pEditor = TestVulkanBumpedSquare();
+		pEditor->mpMesh->mcMaterials.mapMaterials.Get(0)->msProperties.mbTwoSided = (i == 1);
+		AddTestVulkanInstance(pScene, pEditor, &sWorld);
+		TestVulkanDrawDim(pcFactory, pScene, REB_FarLights, aauiRaster[i], aauiVulkan[i]);
+	}
+	AssertMemory(aauiRaster[0], aauiRaster[1], sizeof(aauiRaster[0]));
+	AssertMemory(aauiVulkan[0], aauiVulkan[1], sizeof(aauiVulkan[0]));
 }
 
 
@@ -2024,6 +2254,8 @@ void TestVulkanFrame(void)
 		TestVulkanFrameBumpGreen(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameBumpNear(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameTwoSided(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameBumpPoint(&cFactory);
 		ObjectsFlush();

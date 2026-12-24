@@ -226,7 +226,7 @@ static void AddRasterTriangles(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SCo
 			psTriangle->aiVertex[k] = paiCopyOf ? CopyRasterUnlitVertex(pcRaster, pcCooked, paiCopyOf, paiCookedOf, puiIndices[i + k]) : (int32)puiIndices[i + k];
 		}
 		psTriangle->uiColour = uiColour;
-		pcRaster->AddRun(pasRuns, (uint32)(pasTriangles->NumElements() - 1), iTexture, iBump, iBumpSpace);
+		pcRaster->AddRun(pasRuns, (uint32)(pasTriangles->NumElements() - 1), iTexture, iBump, iBumpSpace, psSubmesh->bTwoSided);
 	}
 }
 
@@ -383,8 +383,8 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 		}
 	}
 
-	//A mesh with no textures has no runs and no UVs, unless the virtual texture textures it.
-	if (pcRaster->mapTextures.NumElements() == 0)
+	//A mesh with no textures has no UVs, unless the virtual texture textures it, and runs only to say what's two sided.
+	if ((pcRaster->mapTextures.NumElements() == 0) && !pcRaster->IsTwoSided())
 	{
 		pcRaster->masOpaqueRuns.ReInit();
 		pcRaster->masTransparentRuns.ReInit();

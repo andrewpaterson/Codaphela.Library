@@ -467,6 +467,58 @@ void TestCookedMeshTangents(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A submesh is two sided if its material is, and if the one it's dressed in
+// is.  A raster mesh of it has runs that say so, though it has no textures,
+// and twice as many vertices on the screen as it has.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCookedMeshTwoSided(void)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CCookedMesh>	pCooked;
+	Ptr<CRasterMesh>	pRaster;
+	Ptr<CMaterial>		pOneSided;
+	CArrayMaterial		apOwn;
+
+	pEditor = TestCookedSquare();
+	pEditor->mpMesh->mcMaterials.mapMaterials.Get(0)->msProperties.mbTwoSided = true;
+	pCooked = OTMalloc<CCookedMesh>();
+	pCooked->Cook(&pEditor->mpMesh);
+	AssertSize(2, pCooked->masSubmeshes.NumElements());
+	AssertTrue(pCooked->masSubmeshes.Get(0)->bTwoSided);
+	AssertFalse(pCooked->masSubmeshes.Get(1)->bTwoSided);
+
+	pRaster = OTMalloc<CRasterMesh>();
+	BuildRasterMesh(&pRaster, &pCooked, 100);
+	AssertTrue(pRaster->IsTwoSided());
+	AssertSize(6, pRaster->masVertices.NumElements());
+	AssertSize(12, pRaster->NumScreenVertices());
+	AssertSize(0, pRaster->masUVs.NumElements());
+	AssertSize(1, pRaster->masOpaqueRuns.NumElements());
+	AssertInt(1, pRaster->masOpaqueRuns.Get(0)->iTwoSided);
+	AssertInt(2, (int)pRaster->masOpaqueRuns.Get(0)->uiNumTriangles);
+	AssertInt(RASTER_NO_TEXTURE, pRaster->masOpaqueRuns.Get(0)->iTexture);
+	AssertSize(1, pRaster->masTransparentRuns.NumElements());
+	AssertInt(0, pRaster->masTransparentRuns.Get(0)->iTwoSided);
+
+	pOneSided = TestCookedMaterial(1.0f, 0.0f, 1.0f);
+	apOwn.Init();
+	apOwn.Add(pOneSided);
+	AssertTrue(pCooked->Dress(&apOwn));
+	AssertFalse(pCooked->masSubmeshes.Get(0)->bTwoSided);
+	pRaster = OTMalloc<CRasterMesh>();
+	BuildRasterMesh(&pRaster, &pCooked, 100);
+	AssertFalse(pRaster->IsTwoSided());
+	AssertSize(6, pRaster->NumScreenVertices());
+	AssertSize(0, pRaster->masOpaqueRuns.NumElements());
+	AssertTrue(pCooked->Dress(NULL));
+	AssertTrue(pCooked->masSubmeshes.Get(0)->bTwoSided);
+	apOwn.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCookedMesh(void)
@@ -482,6 +534,7 @@ void TestCookedMesh(void)
 	TestCookedMeshSkin();
 	TestCookedMeshUVLayers();
 	TestCookedMeshTangents();
+	TestCookedMeshTwoSided();
 
 	ObjectsKill(false);
 	NumberKill();

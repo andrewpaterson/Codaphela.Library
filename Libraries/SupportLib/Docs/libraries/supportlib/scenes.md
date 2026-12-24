@@ -382,6 +382,26 @@ transparent ones the farthest instance first (by the depth of the middle of its 
 order, none of the last two writing its depth.  Within one instance the order is as stored, so a transparent mesh that
 overlaps itself can still be drawn wrong.
 
+### Two sided materials
+
+A material marked two sided ([`CMaterialProperties`]' mbTwoSided, the scene file's TwoSided chunk, written only when
+it's set) has its triangles drawn from behind as well: a leaf, cloth, paper.  From behind, a triangle is lit by the
+normals opposite its own, so it looks as a triangle of its own facing the other way would.  Any other material's backs
+are passed over.
+
+- The cook gives each submesh its material's ([`SCookedSubmesh`]).  An instance's own material may be two sided where
+  the mesh's isn't.
+- The rasteriser works a two sided mesh's vertices out twice, the second time by the opposite normals, and each triangle
+  takes the shades of the side it shows.  A mesh with none costs nothing more, and draws the same bytes.
+- Vulkan draws a two sided submesh with nothing culled.  Its vertices give the back's shade beside the front's, and each
+  pixel takes its side's.
+- A bump image's normal is turned round for a back, in both.
+
+[`TestVulkanLib/TestVulkanFrame.cpp`]'s TestVulkanFrameTwoSided draws a square's back beside a one sided square facing
+the other way, in both renderers, with and without bumps, lights of each kind and mirroring.
+
+### Particles
+
 Particles ([`CSceneParticles`]) are drawn by both renderers as squares facing the camera ([`MakeParticleQuads`]): each
 a particle's radius each way, never less than a pixel and a half across, of its set's material's diffuse image tinted
 by its colour times its intensity, unlit, and blended as the material says.  A set with no material is drawn with a
@@ -399,6 +419,8 @@ frames still being drawn keep theirs.  Vulkan filters textures, so a cell's edge
 a strip whose cells touch wants a texel of space between them.  [`TestRasterLib/TestRasterFrame.cpp`]'s
 TestRasterFrameParticlesAge and [`TestVulkanLib/TestVulkanFrame.cpp`]'s particle tests check them.
 
+### Unlit materials
+
 A material marked unlit ([`CMaterialProperties`]' mbUnlit) is drawn as particles are, its colour its own whatever the
 lights and its bump image unused: Vulkan marks each of its submeshes' draws as it marks particles' (aafNormal[1][3]),
 and the rasteriser shades its vertices the most.  mbLit isn't it: nothing reads it and it's false by default, so
@@ -408,7 +430,7 @@ with no copies, when every material is unlit; the raster mesh file is version 6)
 drawn unlit ([Unwrapping](unwrapping.md)).  TestVulkanFrameUnlit checks both renderers' pixels, and
 TestRasterMeshBuildUnlit the copies.
 
-#### Lines over a scene
+### Lines over a scene
 
 An editor draws lines and points over a scene: a grid, a gizmo, brackets round what is selected.  RenderLib's
 [`CRenderLines`] is a set of them.  They belong to a view and not to its scene, so a scene file, the scene's bounds and

@@ -39,6 +39,7 @@ class CMesh;
 //a triangle is with no vertex colours, 0xAARRGGBB: the material's diffuse colour, or a grey with none.  bUnlit is the
 //material's mbUnlit: its triangles are drawn as particles are, their colour their own whatever the lights.  bTangentBump is a
 //material with a bump image in tangent space (CMaterialProperties' meBumpSpace) on a mesh with UVs: its vertices have tangents.
+//bTwoSided is the material's mbTwoSided: its triangles are drawn from behind too, lit there by the opposite of their normals.
 struct SCookedSubmesh
 {
 	int32	iSlot;
@@ -49,6 +50,7 @@ struct SCookedSubmesh
 	bool	bAdditive;
 	bool	bUnlit;
 	bool	bTangentBump;
+	bool	bTwoSided;
 };
 
 

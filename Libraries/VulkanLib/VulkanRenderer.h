@@ -96,7 +96,7 @@ enum EVulkanBlend
 //bumped submesh's (CVulkanRenderMesh) has 1 (REB_FarLights) or 2 (REB_AllLights) in aafNormal[2][3]: its pixels are lit by
 //its bump's normals, -1 or -2 if they're in tangent space (SVulkanSubmesh::bTangentBump).  A submesh drawn from the virtual texture has a 1 in afWorld[3], the world matrix's x.w, which an affine
 //matrix has 0 in, so it needs no room of its own (the push constants are 128 bytes, the least a device must have): the
-//vertex shader puts the 0 back before it uses the matrix.
+//vertex shader puts the 0 back before it uses the matrix.  A two sided submesh has a 1 in afWorld[7], the same way.
 struct SVulkanDraw
 {
 	float32	afWorld[16];
@@ -107,7 +107,7 @@ struct SVulkanDraw
 
 //What everything a Vulkan device draws for a scene shares: the pipelines, the frame's uniforms, and the target it draws into,
 //which is offscreen and read back when a frame ends.  It draws on a CVulkanDevice, given (shared with a window's canvases) or
-//its own, which has version 1.3, which dynamic rendering and a dynamic front face need, and is ready (IsReady) if the device is:
+//its own, which has version 1.3, which dynamic rendering and a dynamic front face and cull mode need, and is ready (IsReady) if the device is:
 //a program can go on without one.
 //
 //A frame is recorded (BeginRecording) into a target's command buffer (SVulkanTarget, a window's canvas on the same device), which
@@ -233,7 +233,7 @@ public:
 	void					UseBump(VkDescriptorSet hBump);
 	void					UseSkin(VkDescriptorSet hSkin, uint32 uiPaletteOffset);
 	void					UseNoSkin(void);
-	void					Draw(SVulkanDraw* psDraw, bool bMirrored, uint32 uiFirstIndex, uint32 uiNumIndices);
+	void					Draw(SVulkanDraw* psDraw, bool bMirrored, bool bTwoSided, uint32 uiFirstIndex, uint32 uiNumIndices);
 	bool					EndFrame(uint32* puiPixels);
 	bool					EndFrame(SVulkanTarget* psTarget, int32 iX, int32 iY);
 

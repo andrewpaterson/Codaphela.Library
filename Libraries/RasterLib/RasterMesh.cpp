@@ -25,7 +25,7 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define RASTER_MESH_FILE_MAGIC		0x48534D52  //RMSH.
-#define RASTER_MESH_FILE_VERSION	7  //Version 2 added skins, 3 UVs and texture runs, 4 additive triangles, 5 runs' bumps, 6 unlit vertices, 7 tangents.
+#define RASTER_MESH_FILE_VERSION	8  //Version 2 added skins, 3 UVs and texture runs, 4 additive triangles, 5 runs' bumps, 6 unlit vertices, 7 tangents, 8 two sided runs.
 
 
 struct SRasterMeshFileHeader
@@ -234,15 +234,18 @@ int32 CRasterMesh::AddTexture(Ptr<CRasterTexture> pTexture)
 //////////////////////////////////////////////////////////////////////////
 //
 // Triangle uiTriangle of a list, the one after the last of its runs, is
-// textured by iTexture.  It's in the last run if that's the same texture.
+// textured by iTexture.  It's in the last run if that's the same texture,
+// and the rest of what a run says is too.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasterMesh::AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture, int32 iBump, int32 iBumpSpace)
+void CRasterMesh::AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture, int32 iBump, int32 iBumpSpace, bool bTwoSided)
 {
 	SRasterTextureRun*	psRun;
+	int32				iTwoSided;
 
+	iTwoSided = bTwoSided ? 1 : 0;
 	psRun = pasRuns->Tail();
-	if ((psRun != NULL) && (psRun->iTexture == iTexture) && (psRun->iBump == iBump) && (psRun->iBumpSpace == iBumpSpace) && (psRun->uiFirst + psRun->uiNumTriangles == uiTriangle))
+	if ((psRun != NULL) && (psRun->iTexture == iTexture) && (psRun->iBump == iBump) && (psRun->iBumpSpace == iBumpSpace) && (psRun->iTwoSided == iTwoSided) && (psRun->uiFirst + psRun->uiNumTriangles == uiTriangle))
 	{
 		psRun->uiNumTriangles++;
 		return;
@@ -253,7 +256,27 @@ void CRasterMesh::AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int
 	psRun->iTexture = iTexture;
 	psRun->iBump = iBump;
 	psRun->iBumpSpace = iBumpSpace;
+	psRun->iTwoSided = iTwoSided;
 }
+
+
+static bool RasterHasTwoSided(CArrayRasterTextureRun* pasRuns)
+{
+	size	i;
+
+	for (i = 0; i < pasRuns->NumElements(); i++)
+	{
+		if (pasRuns->Get(i)->iTwoSided != 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+bool CRasterMesh::IsTwoSided(void) { return RasterHasTwoSided(&masOpaqueRuns) || RasterHasTwoSided(&masTransparentRuns) || RasterHasTwoSided(&masAdditiveRuns); }
+size CRasterMesh::NumScreenVertices(void) { return masVertices.NumElements() * (IsTwoSided() ? 2 : 1); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -397,6 +420,7 @@ static size RasterRemoveDegenerate(CRasterMesh* pcMesh, CArrayRasterTriangle* pa
 			psKeptRun->iTexture = psRun->iTexture;
 			psKeptRun->iBump = psRun->iBump;
 			psKeptRun->iBumpSpace = psRun->iBumpSpace;
+			psKeptRun->iTwoSided = psRun->iTwoSided;
 			psKeptRun->uiFirst = (uint32)uiFirstKept;
 			psKeptRun->uiNumTriangles = (uint32)(uiKept - uiFirstKept);
 			uiRunsKept++;

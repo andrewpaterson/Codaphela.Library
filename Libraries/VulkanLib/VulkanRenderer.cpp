@@ -884,8 +884,9 @@ VkShaderModule CVulkanRenderer::CreateShader(const uint32* puiCode, size uiSize)
 //////////////////////////////////////////////////////////////////////////
 //
 // A mesh's vertices are a position, a normal, a colour, a UV and a
-// tangent, each a stream of its own.  Back faces are culled, and which way a front face is wound is
-// set for each draw, as a mirrored mesh's are wound the other way.  A
+// tangent, each a stream of its own.  Whether back faces are culled, which a
+// two sided submesh's aren't, and which way a front face is wound, as a
+// mirrored mesh's are wound the other way, are set for each draw.  A
 // transparent triangle tests depth and doesn't write it, and blends.
 // Alpha isn't written: the target's stays as it was cleared, opaque.
 //
@@ -903,7 +904,7 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 	VkPipelineDepthStencilStateCreateInfo		sDepth;
 	VkPipelineColorBlendAttachmentState			sBlendAttachment;
 	VkPipelineColorBlendStateCreateInfo			sBlend;
-	VkDynamicState								aeDynamic[3];
+	VkDynamicState								aeDynamic[4];
 	VkPipelineDynamicStateCreateInfo			sDynamic;
 	VkPipelineRenderingCreateInfo				sRendering;
 	VkGraphicsPipelineCreateInfo				sCreate;
@@ -958,7 +959,7 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 	memset(&sRasterisation, 0, sizeof(sRasterisation));
 	sRasterisation.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
 	sRasterisation.polygonMode = VK_POLYGON_MODE_FILL;
-	sRasterisation.cullMode = VK_CULL_MODE_BACK_BIT;
+	sRasterisation.cullMode = VK_CULL_MODE_BACK_BIT;  //Set for each draw, as the front face is.
 	sRasterisation.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
 	sRasterisation.lineWidth = 1.0f;
 
@@ -1003,9 +1004,10 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 	aeDynamic[0] = VK_DYNAMIC_STATE_VIEWPORT;
 	aeDynamic[1] = VK_DYNAMIC_STATE_SCISSOR;
 	aeDynamic[2] = VK_DYNAMIC_STATE_FRONT_FACE;
+	aeDynamic[3] = VK_DYNAMIC_STATE_CULL_MODE;
 	memset(&sDynamic, 0, sizeof(sDynamic));
 	sDynamic.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-	sDynamic.dynamicStateCount = 3;
+	sDynamic.dynamicStateCount = 4;
 	sDynamic.pDynamicStates = aeDynamic;
 
 	eColourFormat = VULKAN_COLOUR_FORMAT;
@@ -1437,9 +1439,10 @@ void CVulkanRenderer::UseNoSkin(void)
 // the screen's y being down, and a mirrored one is the other way.
 //
 //////////////////////////////////////////////////////////////////////////
-void CVulkanRenderer::Draw(SVulkanDraw* psDraw, bool bMirrored, uint32 uiFirstIndex, uint32 uiNumIndices)
+void CVulkanRenderer::Draw(SVulkanDraw* psDraw, bool bMirrored, bool bTwoSided, uint32 uiFirstIndex, uint32 uiNumIndices)
 {
 	mcVulkan.vkCmdSetFrontFace(mhCommands, bMirrored ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
+	mcVulkan.vkCmdSetCullMode(mhCommands, bTwoSided ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
 	mcVulkan.vkCmdPushConstants(mhCommands, mhPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(SVulkanDraw), psDraw);
 	mcVulkan.vkCmdDrawIndexed(mhCommands, uiNumIndices, 1, uiFirstIndex, 0, 0);
 }

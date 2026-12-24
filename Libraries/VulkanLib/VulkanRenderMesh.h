@@ -39,6 +39,7 @@ struct SVulkanSubmesh
 	bool			bTransparent;
 	bool			bAdditive;
 	bool			bUnlit;  //Its material's mbUnlit: drawn as particles are, whatever the lights.
+	bool			bTwoSided;  //Its material's mbTwoSided: drawn from behind too.
 	bool			bTangentBump;  //Its bump's normals are in tangent space (SCookedSubmesh::bTangentBump), not the mesh's.
 };
 

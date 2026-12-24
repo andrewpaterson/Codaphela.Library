@@ -536,6 +536,7 @@ void CookLineRibbons(CCookedMesh* pcCooked, size uiNumLines)
 	psSubmesh->bAdditive = false;
 	psSubmesh->bUnlit = true;
 	psSubmesh->bTangentBump = false;
+	psSubmesh->bTwoSided = false;
 	pcCooked->mapMaterials.Add(Ptr<CMaterial>());
 	pcCooked->msMin = sNone;
 	pcCooked->msMax = sNone;

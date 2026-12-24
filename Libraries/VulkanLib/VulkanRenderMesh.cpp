@@ -175,6 +175,7 @@ bool CVulkanRenderMesh::Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
 		psSubmesh->bAdditive = psCooked->bAdditive;
 		psSubmesh->bUnlit = psCooked->bUnlit;
 		psSubmesh->bTangentBump = psCooked->bTangentBump;
+		psSubmesh->bTwoSided = psCooked->bTwoSided;
 		pMaterial = pcCooked->mapMaterials.Get(i);
 		if (mbVirtual)
 		{

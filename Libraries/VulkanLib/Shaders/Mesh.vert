@@ -26,7 +26,8 @@ layout(location = 4) in vec4	inTangent;
 //CCookedMesh::masTangents), turned as the surface is, its w turned round if that mirrors it, so that down the bump's image is
 //still w times the normal crossed with the tangent.
 //A submesh drawn from the virtual texture has a 1 in mWorld[0].w (the world matrix's x.w, 0 in an affine matrix): it's put
-//back to 0 here, and Mesh.frag reads it.
+//back to 0 here, and Mesh.frag reads it.  A two sided submesh has a 1 in mWorld[1].w, put back to 0 too: its vertices have
+//outBackShade, what outShade is with the opposite normal, which Mesh.frag lights a triangle seen from behind with.
 layout(push_constant) uniform SDraw
 {
 	mat4	mWorld;
@@ -94,6 +95,7 @@ layout(location = 5) out vec3	outTurn1;
 layout(location = 6) out vec3	outTurn2;
 layout(location = 7) out vec3	outNormal;
 layout(location = 8) out vec4	outTangent;
+layout(location = 9) out vec3	outBackShade;
 
 
 vec3 PointShade(SPointLight sLight, vec3 vNormal, vec3 vWorld)
@@ -163,16 +165,43 @@ void Skin(out vec4 vWorld, out vec3 vNormal, out mat3 mTurn)
 }
 
 
+//What a vertex's lights shade it, from the vertices' part of a bumped one's to all of an unbumped one's.
+vec3 VertexShade(vec3 vNormal, vec3 vWorld, float fBump)
+{
+	vec3	vShade;
+	int		i;
+
+	vShade = vec3(0.0);
+	if (fBump > 1.5)
+	{
+		return vShade;
+	}
+	for (i = 0; i < int(sFrame.vLights.z); i++)
+	{
+		vShade += PointShade(sFrame.asPoint[i], vNormal, vWorld);
+	}
+	if (fBump > 0.5)
+	{
+		return vShade / 256.0;
+	}
+
+	vShade += sFrame.vAmbient.rgb;
+	for (i = 0; i < int(sFrame.vLights.y); i++)
+	{
+		vShade += max(dot(vNormal, sFrame.asDirectional[i].vTowards.xyz), 0.0) * sFrame.asDirectional[i].vAmount.rgb;
+	}
+	return min(vShade, vec3(256.0)) / 256.0;
+}
+
+
 void main()
 {
 	vec4	vWorld;
 	vec3	vNormal;
-	vec3	vShade;
 	mat3	mTurn;
 	mat3	mAlong;
 	mat4	mWorld;
 	float	fBump;
-	int		i;
 
 	if (sDraw.avNormal[0].w > 0.5)
 	{
@@ -183,6 +212,7 @@ void main()
 	{
 		mWorld = sDraw.mWorld;
 		mWorld[0].w = 0.0;
+		mWorld[1].w = 0.0;
 		vWorld = mWorld * vec4(inPosition, 1.0);
 		mTurn = mat3(sDraw.avNormal[0].xyz, sDraw.avNormal[1].xyz, sDraw.avNormal[2].xyz);
 		vNormal = mTurn * inNormal;
@@ -202,41 +232,14 @@ void main()
 	outTangent = vec4(mAlong * inTangent.xyz, (determinant(mAlong) < 0.0) ? -inTangent.w : inTangent.w);
 	fBump = abs(sDraw.avNormal[2].w);
 
+	outColour = inColour * sDraw.vColour;
+	outUV = inUV;
 	if (sDraw.avNormal[1].w > 0.5)
 	{
 		outShade = vec3(1.0);
-		outColour = inColour * sDraw.vColour;
-		outUV = inUV;
+		outBackShade = vec3(1.0);
 		return;
 	}
-
-	vShade = vec3(0.0);
-	if (fBump > 1.5)
-	{
-		outShade = vShade;
-		outColour = inColour * sDraw.vColour;
-		outUV = inUV;
-		return;
-	}
-	for (i = 0; i < int(sFrame.vLights.z); i++)
-	{
-		vShade += PointShade(sFrame.asPoint[i], vNormal, vWorld.xyz);
-	}
-	if (fBump > 0.5)
-	{
-		outShade = vShade / 256.0;
-		outColour = inColour * sDraw.vColour;
-		outUV = inUV;
-		return;
-	}
-
-	vShade += sFrame.vAmbient.rgb;
-	for (i = 0; i < int(sFrame.vLights.y); i++)
-	{
-		vShade += max(dot(vNormal, sFrame.asDirectional[i].vTowards.xyz), 0.0) * sFrame.asDirectional[i].vAmount.rgb;
-	}
-
-	outShade = min(vShade, vec3(256.0)) / 256.0;
-	outColour = inColour * sDraw.vColour;
-	outUV = inUV;
+	outShade = VertexShade(vNormal, vWorld.xyz, fBump);
+	outBackShade = (sDraw.mWorld[1].w > 0.5) ? VertexShade(-vNormal, vWorld.xyz, fBump) : vec3(0.0);
 }
