@@ -1,6 +1,6 @@
 Status: in progress 2026-12-24 — step 1 measured; step 2a's first tests show that D1, D3 and E1 are real faults; nothing of the checkpoints built
 Next: the questions (Questions for the user, below), then step 2 and step 2a's fixes
-Waiting on the user: the questions, the first of which decides step 2; whether steps 4, 5 and 6 are worth building
+Waiting on the user: the questions, the next of which is D1's fix; whether steps 4, 5 and 6 are worth building
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -20,6 +20,8 @@ Decided by the user, 2026-12-24
   not implemented.
 - A game deletes with Destroy.  Once a checkpoint has stored an object, a Kill of it is an unload.
 - Destroy and Evict are planned and checked for correctness before Checkpoint is built on them (step 2a).
+- A tombstone is honoured in every layer of a stack, not in the writable one only.  Most are in the first layer looked
+  in, so the layers that can't hold one aren't searched for one (step 2).
 
 Why write-through doesn't do it (read from the code, not tested)
 ----------------------------------------------------------------
@@ -58,8 +60,19 @@ Step 2, one commit for a layered world.  CLayeredConnection keeps the objects re
     ~oi is -2 or less: never INVALID_O_INDEX (-1), NULL_O_INDEX (0) or an object's.  The store's format is unchanged.
   - An empty record under oi itself can't be used: Add and Put refuse empty data, and Set with a size of 0 keeps the
     size a record has.
-  - NextIndex must skip the indices below 0 in the writable layer, or an iteration returns the tombstones.  Contains,
-    Get, Set, Put and Remove through the layered connection refuse an index below 0.
+  - Every layer's tombstones count.  FindLayer goes down from the writable layer and stops at the first that holds the
+    object or its tombstone.  It looks for the tombstone only in a layer that doesn't hold the object.
+  - A layer with no tombstones isn't searched for them.  The lowest layer never has any, as Remove writes one only when
+    a layer below holds the object.  A layer in the middle has them only if it was once the writable one over others.
+    A layer says so with a record of its own, written in the same commit as its first tombstone, at the lowest index
+    there is: it would be the tombstone of the highest index, which no object has.  The connection asks for that record
+    once as a layer is added, and keeps the answer.  A stack of worlds made alone then costs no extra lookup below the
+    writable layer, nor in it until something is removed.
+  - HeldBelowWritable stops at a tombstone too, or an object already removed below would be given another.
+  - NextIndex must skip the indices below 0 in every layer, or an iteration returns the tombstones.  Contains, Get, Set,
+    Put and Remove through the layered connection refuse an index below 0.
+  - Test: a world with removals stacked read-only under a new one, and that under a third: the removed objects stay
+    removed, one added again in a higher layer is found, and no iteration returns a tombstone.
   - Test: TestLayeredConnection and TestLayeredObjects; and a crash at each step of the commit (as
     TestDurableFileController does it) leaves the writes and the removals of one checkpoint together, or neither.
 
@@ -189,8 +202,7 @@ Questions for the user
 
 One at a time, in this order.  Each has what is recommended first.
 
-1. Step 2: are tombstones honoured in every layer, or in the writable one only?  Every layer: a world saved in one
-   session and stacked read-only in the next would otherwise bring its removed objects back.
+1. Answered 2026-12-24: tombstones are honoured in every layer (step 2).
 2. D1: a pointer to a removed record loads as NULL, or exact holder lists?
 3. D3: the removal and its holders' saves go in the same commit.  What does ObjectsDiscard do after a Destroy?
 4. E1: does a Kill and a plain free save the new objects that only the freed one holds, as Evict must?
@@ -216,8 +228,6 @@ open: none is decided.
   root (one loaded by name) is saved all the same and may point at one: the commit then breaks step 2a's rule.
 - Step 4: CWriteTransaction::RemoveLocked drops the write record when the store doesn't hold the object.  If only the
   sealed set holds it, that set's commit adds it back.  RemoveLocked and AddLocked must count the sealed set as stored.
-- Step 2 honours tombstones in the writable layer only.  A layer that was writable and is later stacked read-only
-  carries its tombstones: its removed objects would come back, and its indices below 0 would be iterated as objects.
 - CodabaseLayers.txt and the Codabase page have the game's writable layer not durable and discarded at shutdown, and a
   saved game a serialisation of what can be reached, so that garbage never reaches it.  This plan keeps the writable
   layer, and a copy of it has the garbage.  One of the two has to change.
