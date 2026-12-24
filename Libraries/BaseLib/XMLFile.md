@@ -52,13 +52,13 @@ makes its entities (Entities, which reads their files through this function agai
 main file.
 
 - `szFilename`: the file's name, which is also the name the parser's messages use.
-- `szDirectory`: the directory the file is in, and the one its external entities' files are looked for in.  It is made
-  a full path first.
-- `bAnyFolder`: whether an entity may name a file outside the directory, by a path that leads out of it or an absolute
-  one.  False if the public one isn't given it.
 - `pcDoc`: the document to fill.
+- `pszDirectory`: the directory the file is in, and the one its external entities' files are looked for in: the public
+  one's szDirectory, made a full path.
 - `psIncluder`: the file whose entity names this one, or NULL for the main file, whose name is the program's own and
   isn't checked.
+- `bAnyFolder`: whether an entity may name a file outside the directory, by a path that leads out of it or an absolute
+  one.  False if the public one isn't given it.
 - Returns: true; false if the file or one of its entities' files can't be read, is outside the directory or is being
   read already (an error naming the path is logged), if one doesn't parse, or, from the public one, if a reference
   names an entity that wasn't declared.
