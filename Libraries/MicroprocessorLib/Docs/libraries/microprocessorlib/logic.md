@@ -276,6 +276,8 @@ undriven inputs and keeps the output.  There is no per-family rule that a floati
 | [`CGateArray`], [`CBusBuffer`], [`CBusTransceiver`], [`CLatchedTransceiver`], [`CRegister`], [`CFlipFlopArray`], [`CDecoder`], [`CMultiplexer`], [`CAdder`], [`CComparator`] | generic 74 series parts, groups of bits whose pins are a [`CGroupPins`] (a 74LVC16373 is two groups of an 8 bit latch; a 74LVC273 is a register with a master reset in place of its output enable; a 74LVC543 is a latched transceiver, a latch each way between two buses) |
 | [`CUpDownCounter`], [`CRippleCounter`], [`CStorageRegister`], [`CFifo`] | a 74HCT193, a 74HCT4040, a 74HC590 or a 74LVC595, and a 74HCT40105 ([Counters and shift registers](#counters-and-shift-registers)) |
 | [`CBusSwitch`] | field effect transistors that join traces both ways, a 74CBT3244 or a multiplexer of them ([Bus switches](#bus-switches)) |
+| [`CContactSwitch`], [`CSwitchDebouncer`] | push buttons, power switches and DIP switches, and a MAX6816 ([Mechanical switches](#mechanical-switches)) |
+| [`CPowerSwitch`], [`CSegmentDisplay`] | a BV1LB150FJ low side switch, and digits of seven or fourteen segments ([Displays](#displays)) |
 | [`CMemoryChip`] | an SRAM or a flash of bytes, any size up to 24 address bits, with its datasheet's access and disable times ([Memories](#memories)) |
 | [`CLTC6903`] | an oscillator whose frequency is set over its serial pins ([Oscillators](#oscillators)) |
 | [`CResetSupervisor`] | a power-on reset supervisor, a DS1813: reset low while VCC is under its trip voltage and for its reset time after, or after a button pulls it low; its open drain reset has its own levels and pull-up ([`CResetSupervisorPins`]) |
@@ -319,6 +321,26 @@ What it passes is its family's VOH in PropagationTimes.csv, and it holds below t
 lets go at its VIH instead, a high on one side leaving the other to its pull-up, which is how it translates to the
 higher supply.  Two things a real one does aren't simulated: the 0.25ns or so its resistance takes to charge the far
 side, and the voltage across that resistance when much current flows.
+
+### Mechanical switches
+
+A [`CContactSwitch`] is a push button, a power switch or a DIP switch: contacts that each join two traces while they
+are closed, at any voltage and either way, as a bus switch does ([Switched traces](#switched-traces)).  Nothing in the
+circuit works it.  A test, or someone using LogiCim, calls [`CContactSwitch::SetClosed`].  Its contacts don't bounce.
+
+A [`CSwitchDebouncer`] is a MAX6816.  Its output is its input once that has been the same for the debounce time, 50ms,
+which can be set shorter for a simulation.  It has an internal pull-up, so an open switch is high.  Under its lockout
+voltage its output follows its input, so it comes up as the switch is.
+
+### Displays
+
+A [`CSegmentDisplay`] is digits of seven or fourteen segments, each a light emitting diode, with a common cathode or a
+common anode.  A segment is lit while its diode has 1.5V or more the right way round.  The current and the brightness
+aren't worked out.  A display wired for the other polarity shows nothing.
+
+A [`CPowerSwitch`] is a BV1LB150FJ, the transistor that switches a display's common cathode to ground.  It joins its
+drain to its source while its input is high, 80us after the input changes, the datasheet's longest.  It has no
+supply.  An input that nothing drives is low, as the part has a pull-down.
 
 ### Oscillators
 
@@ -436,6 +458,7 @@ That is the glitch filtering of the boards' RC filters.
 | [`TestMicroprocessorLib/TestStandardIntegratedCircuits.cpp`] | truth tables, gates made of NANDs, a 4 bit ripple adder over all 256 sums, latches, flip-flops and counters on LVC at 3.3V, live wiring |
 | [`TestMicroprocessorLib/TestGroupIntegratedCircuits.cpp`] | the generic 74 series parts |
 | [`TestMicroprocessorLib/TestBusSwitch.cpp`] | a switch driven from each side, the most it passes, against pulls, its times, a multiplexer, switches in a ring, a translator, its power, its saved state |
+| [`TestMicroprocessorLib/TestContactSwitch.cpp`] | contacts closing and opening against pulls and a supply, their saved state, a debouncer's time and a bounce, a power switch's time, displays with each polarity |
 | [`TestMicroprocessorLib/TestClockedChips.cpp`] | the 74HCT193's datasheet's sequence, the 74HCT4040's counts on its way from 7 to 8, storing with clocks apart and tied, bits not known, a FIFO filled, emptied, reset and two in a row, saved states, the parts' delays |
 | [`TestMicroprocessorLib/TestMemoryChip.cpp`] | a flash's contents and ignored writes, each access and disable time measured from its pin, an SRAM's writes, its power-up states, its saved state |
 | [`TestMicroprocessorLib/TestLTC6903.cpp`] | its register shifted in, its frequencies against its datasheet's formula, its outputs' choices and enable, its saved state |

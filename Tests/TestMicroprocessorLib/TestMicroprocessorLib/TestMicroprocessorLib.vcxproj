@@ -110,6 +110,7 @@
     <ClCompile Include="TestLTC6903.cpp" />
     <ClCompile Include="TestPartDatasheets.cpp" />
     <ClCompile Include="TestBusSwitch.cpp" />
+    <ClCompile Include="TestContactSwitch.cpp" />
     <ClCompile Include="TestSignalWatch.cpp" />
     <ClCompile Include="TestSignalTiming.cpp" />
     <ClCompile Include="TestClockedChips.cpp" />

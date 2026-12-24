@@ -660,6 +660,30 @@
     <ClCompile Include="KnownBits.cpp">
       <Filter>Source\Pins</Filter>
     </ClCompile>
+    <ClCompile Include="ContactSwitch.cpp">
+      <Filter>Source\Components\Generic\ContactSwitch</Filter>
+    </ClCompile>
+    <ClCompile Include="ContactSwitchPins.cpp">
+      <Filter>Source\Components\Generic\ContactSwitch</Filter>
+    </ClCompile>
+    <ClCompile Include="SwitchDebouncer.cpp">
+      <Filter>Source\Components\Generic\SwitchDebouncer</Filter>
+    </ClCompile>
+    <ClCompile Include="SwitchDebouncerPins.cpp">
+      <Filter>Source\Components\Generic\SwitchDebouncer</Filter>
+    </ClCompile>
+    <ClCompile Include="PowerSwitch.cpp">
+      <Filter>Source\Components\Generic\PowerSwitch</Filter>
+    </ClCompile>
+    <ClCompile Include="PowerSwitchPins.cpp">
+      <Filter>Source\Components\Generic\PowerSwitch</Filter>
+    </ClCompile>
+    <ClCompile Include="SegmentDisplay.cpp">
+      <Filter>Source\Components\Generic\SegmentDisplay</Filter>
+    </ClCompile>
+    <ClCompile Include="SegmentDisplayPins.cpp">
+      <Filter>Source\Components\Generic\SegmentDisplay</Filter>
+    </ClCompile>
     <ClCompile Include="BusSwitch.cpp">
       <Filter>Source\Components\Generic\BusSwitch</Filter>
     </ClCompile>
@@ -1445,6 +1469,30 @@
     <ClInclude Include="KnownBits.h">
       <Filter>Source\Pins</Filter>
     </ClInclude>
+    <ClInclude Include="ContactSwitch.h">
+      <Filter>Source\Components\Generic\ContactSwitch</Filter>
+    </ClInclude>
+    <ClInclude Include="ContactSwitchPins.h">
+      <Filter>Source\Components\Generic\ContactSwitch</Filter>
+    </ClInclude>
+    <ClInclude Include="SwitchDebouncer.h">
+      <Filter>Source\Components\Generic\SwitchDebouncer</Filter>
+    </ClInclude>
+    <ClInclude Include="SwitchDebouncerPins.h">
+      <Filter>Source\Components\Generic\SwitchDebouncer</Filter>
+    </ClInclude>
+    <ClInclude Include="PowerSwitch.h">
+      <Filter>Source\Components\Generic\PowerSwitch</Filter>
+    </ClInclude>
+    <ClInclude Include="PowerSwitchPins.h">
+      <Filter>Source\Components\Generic\PowerSwitch</Filter>
+    </ClInclude>
+    <ClInclude Include="SegmentDisplay.h">
+      <Filter>Source\Components\Generic\SegmentDisplay</Filter>
+    </ClInclude>
+    <ClInclude Include="SegmentDisplayPins.h">
+      <Filter>Source\Components\Generic\SegmentDisplay</Filter>
+    </ClInclude>
     <ClInclude Include="BusSwitch.h">
       <Filter>Source\Components\Generic\BusSwitch</Filter>
     </ClInclude>
@@ -1646,6 +1694,18 @@
     </Filter>
     <Filter Include="Source\Components\Generic\Fifo">
       <UniqueIdentifier>{9c257860-2ba9-45b8-9567-2b1aadd587d6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\ContactSwitch">
+      <UniqueIdentifier>{5f0c7e52-3a7b-4d0e-9c0a-6b1f2d9e4a71}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\SwitchDebouncer">
+      <UniqueIdentifier>{c2d1a6f4-70e9-4b38-8f55-1e94a7c3d062}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\PowerSwitch">
+      <UniqueIdentifier>{0a83e5b1-94c7-4f2d-b6aa-d715c08f3e29}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\SegmentDisplay">
+      <UniqueIdentifier>{e94b27c0-1f5d-4c63-a8d2-37f06b9a5c18}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Components\Generic\BusSwitch">
       <UniqueIdentifier>{5b0c2f7e-83d4-4a1b-9c66-2f1d7e90ab43}</UniqueIdentifier>

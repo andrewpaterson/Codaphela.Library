@@ -194,6 +194,9 @@
     <ClCompile Include="TestBusSwitch.cpp">
       <Filter>Source\Components\Generic</Filter>
     </ClCompile>
+    <ClCompile Include="TestContactSwitch.cpp">
+      <Filter>Source\Components\Generic</Filter>
+    </ClCompile>
     <ClCompile Include="TestSignalWatch.cpp">
       <Filter>Source\Components\Generic</Filter>
     </ClCompile>
