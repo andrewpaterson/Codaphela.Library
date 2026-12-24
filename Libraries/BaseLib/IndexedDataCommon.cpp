@@ -28,6 +28,10 @@ bool CIndexedDataCommon::Add(OIndex oi, void* pvData, lsize uiDataSize)
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot Add Index [", IndexToString(oi), "].", NULL);
 	}
+	if (uiDataSize == 0)
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot Add Index [", IndexToString(oi), "] with no data.", NULL);
+	}
 
 	bResult = GetDescriptor(oi, &cDescriptor, true);
 	if (bResult)
@@ -78,6 +82,10 @@ bool CIndexedDataCommon::Set(OIndex oi, void* pvData, lsize uiDataSize)
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot Set Index [", IndexToString(oi), "].", NULL);
 	}
+	if (uiDataSize == 0)
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot Set Index [", IndexToString(oi), "] with no data.", NULL);
+	}
 
 	bResult = GetDescriptor(oi, &cDescriptor);
 	if (bResult)
@@ -103,6 +111,10 @@ bool CIndexedDataCommon::Put(OIndex oi, const void* pvData, lsize uiDataSize)
 	if (!IsValidIndex(oi))
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot Put Index [", IndexToString(oi), "].", NULL);
+	}
+	if (uiDataSize == 0)
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot Put Index [", IndexToString(oi), "] with no data.", NULL);
 	}
 
 	bExists = GetDescriptor(oi, &cDescriptor);

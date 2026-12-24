@@ -60,7 +60,7 @@ Whether no record in the data cache is waiting to be written.  It doesn't look a
 
 Adds a record of uiDataSize bytes at oi.  It looks for oi without letting the descriptor tree evict anything.
 
-- Returns: false, logging an error, if oi isn't valid or already holds a record.  Otherwise what
+- Returns: false, logging an error, if oi isn't valid or already holds a record, or uiDataSize is 0.  Otherwise what
   [`CIndexedFilesEvicting::SetData`] returns, which is true if any of its steps succeeded.
 
 ### [`CIndexedDataCommon::Set`]
@@ -68,13 +68,13 @@ Adds a record of uiDataSize bytes at oi.  It looks for oi without letting the de
 Replaces the bytes of the record at oi.  `Set(oi, pvData)` writes as many bytes as the record holds now;
 `Set(oi, pvData, uiDataSize)` writes uiDataSize bytes, moving the record to a slot of the new size if it differs.
 
-- Returns: false, logging an error, if oi isn't valid or holds no record.  Otherwise as Add's.
+- Returns: false, logging an error, if oi isn't valid or holds no record, or uiDataSize is 0.  Otherwise as Add's.
 
 ### [`CIndexedDataCommon::Put`]
 
 Sets the record at oi to uiDataSize bytes, adding it if there is none.  [`CIndexedDataAccess::Put`] calls it.
 
-- Returns: false, logging an error, if oi isn't valid.  Otherwise as Add's.
+- Returns: false, logging an error, if oi isn't valid or uiDataSize is 0.  Otherwise as Add's.
 
 ### [`CIndexedDataCommon::Get`]
 

@@ -2423,6 +2423,52 @@ void TestIndexedDataFlushKeepsCache(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A record holds at least a byte.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedDataNoBytes(void)
+{
+	CIndexedData						cIndexedData;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
+	CFileUtil							cFileUtil;
+	SLogConfig							sLogConfig;
+	char								szDirectory[] = "Output" _FS_ "DatabaseNoBytes";
+	char								szData[] = "Seven";
+
+	cFileUtil.RemoveDir(szDirectory);
+	cEvictionStrategy.Init(15);
+	cController.Init(szDirectory, NULL);
+	cController.SetSync(DS_No);
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
+	AssertTrue(cIndexedData.Add(7, szData, 6));
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cIndexedData.Add(8, szData, 0));
+	AssertFalse(cIndexedData.Set(7, szData, 0));
+	AssertFalse(cIndexedData.Put(7, szData, 0));
+	AssertFalse(cIndexedData.Put(9, szData, 0));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertLong(1, cIndexedData.NumIndices());
+	AssertLong(6, cIndexedData.Size(7));
+
+	AssertTrue(cIndexedData.Flush(true));
+	AssertTrue(cIndexedData.ValidateCache());
+	AssertTrue(cController.End());
+	AssertTrue(cIndexedData.CanKill());
+	cIndexedData.Kill();
+
+	cEvictionStrategy.Kill();
+	cController.Kill();
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexedData(void)
@@ -2459,6 +2505,7 @@ void TestIndexedData(void)
 	TestIndexedDataWriteFails(IWT_No);
 	TestIndexedDataFlushFailsInPart();
 	TestIndexedDataFlushKeepsCache();
+	TestIndexedDataNoBytes();
 
 	TestStatistics();
 	DataMemoryKill();
