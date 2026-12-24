@@ -1034,7 +1034,7 @@ ClearBits:
 		rts
 
 
-; bool CFatClusterCache::FlushAndInvalidate(SClusterCache* psCluster)
+; bool CFatClusterCache::FlushAndInvalidate(SClusterCache* psCluster): what the drive refused is kept, still changed.
 		.global _CFatClusterCache__FlushAndInvalidate
 _CFatClusterCache__FlushAndInvalidate:
 		jsr Enter
@@ -1043,14 +1043,16 @@ _CFatClusterCache__FlushAndInvalidate:
 		pei [D + F_THIS + 2]
 		pei [D + F_THIS]
 		jsl _CFatClusterCache__Flush__FPC13SClusterCache
+		and 0xFF
 		sta [D + F_INDEX]
+		beq FlushInvalidateKept
 		jsl _CFatClusterCache__Invalidate
+FlushInvalidateKept:
 		ply
 		ply
 		ply
 		ply
 		lda [D + F_INDEX]
-		and 0xFF
 		jmp Leave
 
 

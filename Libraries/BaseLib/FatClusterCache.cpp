@@ -356,13 +356,14 @@ bool CFatClusterCache::Flush(SClusterCache* psCluster) noexcept
 //////////////////////////////////////////////////////////////////////////
 bool CFatClusterCache::FlushAndInvalidate(SClusterCache* psCluster) noexcept
 {
-	bool bResult;
-
-	bResult = Flush(psCluster);
+	//What the drive refused is kept, still changed: the next flush tries again.
+	if (!Flush(psCluster))
+	{
+		return false;
+	}
 
 	Invalidate(psCluster);
-
-	return bResult;;
+	return true;
 }
 
 

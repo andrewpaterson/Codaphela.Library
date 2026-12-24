@@ -198,8 +198,9 @@ others are zeros already.
 
 ### [`CFatClusterCache::FlushAndInvalidate`]
 
-Writes psCluster's changed sectors to the drive (Flush) and empties it (Invalidate).  It empties it even when the
-write failed, so those changes are lost.  Read and Write call it when they are given another cluster.
+Writes psCluster's changed sectors to the drive (Flush) and empties it (Invalidate).  When the write failed it leaves
+the cluster as it was, still changed, so the next Flush tries again.  Read and Write call it when they are given another
+cluster.
 
 - Returns: false if a sector couldn't be written.
 

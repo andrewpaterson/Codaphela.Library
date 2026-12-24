@@ -2292,6 +2292,43 @@ void TestFatBugAppendAfterAnotherFile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The cluster a file moved off was emptied though the drive refused it: its
+// bytes were lost, and Close said the file was written.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugRefusedCluster(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	CFatFile				cFile;
+	uint8					auiData[1024];
+	uint8					auiRead[512];
+	lsize					uiBytesRead;
+
+	FatBugFill(auiData, 1024, 34);
+	FatBugSmallVolume(&cDrive, &cVolume);
+	FatBugCreate(&cVolume, "\\Kept.bin", auiData, 1024);
+
+	//Nothing is changed but the first cluster, which the read of the second has written.
+	FatBugFill(auiData, 512, 35);
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Kept.bin", FAT_FILE_ACCESS_WRITE));
+	AssertInt(FAT_SUCCESS, cFile.Write(auiData, 512));
+	cDrive.mbFailWrites = true;
+	AssertInt(FAT_CANNOT_READ_MEDIA, cFile.Read(auiRead, 512, &uiBytesRead));
+	AssertInt(FAT_CANNOT_WRITE_MEDIA, cFile.Write(&auiData[512], 512));
+	AssertInt(FAT_CANNOT_WRITE_MEDIA, cFile.Flush());
+	cDrive.mbFailWrites = false;
+	AssertInt(FAT_SUCCESS, cFile.Read(auiRead, 512, &uiBytesRead));
+	AssertMemory(&auiData[512], auiRead, 512);
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	FatBugCheckFile(&cVolume, "\\Kept.bin", auiData, 1024);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2318,6 +2355,7 @@ void TestFatFaults(void)
 	TestFatBugRenameRoot();
 	TestFatBugEmptyPathParts();
 	TestFatBugAppendAfterAnotherFile();
+	TestFatBugRefusedCluster();
 
 	TestStatistics();
 }
