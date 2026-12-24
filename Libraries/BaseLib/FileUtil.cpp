@@ -422,6 +422,7 @@ bool CFileUtil::Compare(const char* szFilename1, const char* szFilename2, bool b
 bool CFileUtil::Copy(const char* szSource, const char* szDest)
 {
 	CFileCopier	cCopier;
+	bool		bReplaced;
 
 	if (!Exists(szSource))
 	{
@@ -432,10 +433,13 @@ bool CFileUtil::Copy(const char* szSource, const char* szDest)
 		//Opening the destination would empty the source.
 		return gcLogger.Error2(__METHOD__, " Cannot copy file [", szSource, "] onto itself.", NULL);
 	}
-	if (!cCopier.Copy(DiskFile(szSource), DiskFile(szDest)))
+	if (!cCopier.Copy(DiskFile(szSource), DiskFile(szDest), &bReplaced))
 	{
-		//Do not leave a partial copy behind.
-		Delete(szDest);
+		//Do not leave a partial copy behind, nor delete a file the copy never opened.
+		if (bReplaced)
+		{
+			Delete(szDest);
+		}
 		return false;
 	}
 	return true;

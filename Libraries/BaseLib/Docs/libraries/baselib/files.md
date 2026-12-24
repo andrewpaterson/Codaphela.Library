@@ -170,8 +170,8 @@ These read a file into memory in one go, or work on two files from start to end.
 | [`CFileCopier`] | Copies one file to another, 1MB at a time.  The destination is replaced.  Both files are closed when it is done, and one that a helper made for the copy is freed. |
 | [`CFileCompare`], [`MemCompare`] | Compares two files, or a file and a block of memory, and says how they differ in two strings, one for each side. |
 
-[`CFileUtil::Copy`] copies a file by name with a [`CFileCopier`], and deletes the destination if the copy fails, so
-that no part of a copy is left behind.
+[`CFileUtil::Copy`] copies a file by name with a [`CFileCopier`], and deletes the destination if the copy fails part
+way, so that no part of a copy is left behind.  If either file can't be opened the destination is left as it was.
 
 What [`MemCompare`] says is the two lengths if they differ.  If they are the same, it gives the position and value
 of each of the first 16 bytes that differ, on each side, and then how many more there are.

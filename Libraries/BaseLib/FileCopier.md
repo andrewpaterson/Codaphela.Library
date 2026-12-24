@@ -16,12 +16,13 @@ buffer at a time until that many bytes are copied.  It doesn't check that the bu
 Neither file may be open when it is called.  It closes both when it is done, and each file that is marked to be
 freed ([`CAbstractFile::mbBasicFileMustFree`], which [`DiskFile`], [`MemoryFile`] and their like set) is killed and
 freed, as [`CFileBasic::Kill`] does it.  A file that isn't marked is left closed and not killed: its owner kills it.
-The comment above the function says both are killed, which holds only for marked files.
 
 If pcSource or pcDest is NULL it returns at once and frees neither, so a marked file passed with a NULL partner is
 leaked.
 
 - `pcSource`: the file to read, closed.
 - `pcDest`: the file to write, closed; what it held is replaced.
+- `pbReplaced`: gets whether pcDest was opened, which emptied it.  When a copy fails with it false, pcDest still holds
+  what it held; with it true, pcDest holds part of a copy.  [`CFileUtil::Copy`] deletes the destination only then.
 - Returns: false if a file is NULL or couldn't be opened, a read or a write failed, or pcDest couldn't be closed.
   An empty source is copied as an empty file and returns true.

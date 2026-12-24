@@ -30,6 +30,7 @@ class CFileCopier
 {
 public:
 	bool	Copy(CAbstractFile* pcSource, CAbstractFile* pcDest);
+	bool	Copy(CAbstractFile* pcSource, CAbstractFile* pcDest, bool* pbReplaced);
 };
 
 

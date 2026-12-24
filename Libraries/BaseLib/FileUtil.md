@@ -153,8 +153,9 @@ the 65s the full paths are compared, letters' case ignored, so a link counts as 
 
 ### [`CFileUtil::Copy`]
 
-Copies the file szSource as szDest, replacing szDest, with a [`CFileCopier`].  If the copy fails it deletes szDest,
-so that part of a copy isn't left behind.  The folder of szDest must exist.
+Copies the file szSource as szDest, replacing szDest, with a [`CFileCopier`].  If the copy fails part way it deletes
+szDest, so that part of a copy isn't left behind.  If either file can't be opened, szDest is left as it was.  The
+folder of szDest must exist.
 
 A file isn't copied onto itself, under whichever name (IsSameFile): opening szDest for writing would empty it before
 it was read.

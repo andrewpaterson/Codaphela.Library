@@ -1018,6 +1018,20 @@ void TestFileUtilCopyAndCompare(void)
 	AssertFalse(cFileUtil.Copy(FILE_UTIL_TEST_DIR _FS_ "Missing.txt", FILE_UTIL_TEST_DIR _FS_ "Long.txt"));
 	AssertLong(18, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Long.txt"));
 
+#ifdef LINUX_GNU
+	//Nor does a source, or a destination, that can't be opened touch it (root can open them all the same).
+	if (geteuid() != 0)
+	{
+		TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "Locked.txt", "Locked");
+		AssertInt(0, chmod(FILE_UTIL_TEST_DIR _FS_ "Locked.txt", 0));
+		AssertFalse(cFileUtil.Copy(FILE_UTIL_TEST_DIR _FS_ "Locked.txt", FILE_UTIL_TEST_DIR _FS_ "Long.txt"));
+		AssertLong(18, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Long.txt"));
+		AssertInt(0, chmod(FILE_UTIL_TEST_DIR _FS_ "Locked.txt", 0444));
+		AssertFalse(cFileUtil.Copy(FILE_UTIL_TEST_DIR _FS_ "Short.txt", FILE_UTIL_TEST_DIR _FS_ "Locked.txt"));
+		AssertLong(6, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Locked.txt"));
+	}
+#endif // LINUX_GNU
+
 	//Copying over a longer file leaves nothing of it.
 	AssertTrue(cFileUtil.Copy(FILE_UTIL_TEST_DIR _FS_ "Short.txt", FILE_UTIL_TEST_DIR _FS_ "Long.txt"));
 	AssertLong(5, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Long.txt"));

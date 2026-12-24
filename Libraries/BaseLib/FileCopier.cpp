@@ -32,11 +32,25 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 //
 // pcSource's bytes in pcDest, which is replaced (emptied first, so it ends
-// up the same length).  Both are killed (and freed if they must be).
-// False if one couldn't be opened or read or written.
+// up the same length).  Both are left closed, and one marked to be freed is
+// killed and freed.  False if one couldn't be opened or read or written.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFileCopier::Copy(CAbstractFile* pcSource, CAbstractFile* pcDest)
+{
+	bool	bReplaced;
+
+	return Copy(pcSource, pcDest, &bReplaced);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As above.  pbReplaced gets whether pcDest was opened, so what it held is
+// gone even if the copy fails.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFileCopier::Copy(CAbstractFile* pcSource, CAbstractFile* pcDest, bool* pbReplaced)
 {
 	CFileBasic	cSource;
 	CFileBasic	cDest;
@@ -45,6 +59,7 @@ bool CFileCopier::Copy(CAbstractFile* pcSource, CAbstractFile* pcDest)
 	lsize		iChunk;
 	bool		bResult;
 
+	*pbReplaced = false;
 	if (!pcSource || !pcDest)
 	{
 		return false;
@@ -65,6 +80,7 @@ bool CFileCopier::Copy(CAbstractFile* pcSource, CAbstractFile* pcDest)
 		return false;
 	}
 
+	*pbReplaced = true;
 	bResult = true;
 	pvData = NULL;
 	iRemaining = cSource.GetFileLength();
