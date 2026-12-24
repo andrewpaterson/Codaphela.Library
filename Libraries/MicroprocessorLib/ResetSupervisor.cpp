@@ -202,6 +202,21 @@ void CResetSupervisor::ScheduleRelease(CTimeline* pcTimeline)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A reset that is already on its way out ends the new time from now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CResetSupervisor::SetResetTime(int64 iResetTime)
+{
+	miResetTime = iResetTime;
+	if (NumEvents() > 0)
+	{
+		ScheduleRelease(GetTimeline());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // While it holds the reset from power on and will let it go: VCC has
 // passed the trip voltage.  On a supply that stays under it, it holds
 // reset for good.
@@ -243,7 +258,6 @@ const char* CResetSupervisor::GetType(void) { return RESET_SUPERVISOR_TYPE; }
 const char* CResetSupervisor::GetStateXMLName(void) const { return "ResetSupervisorState"; }
 void CResetSupervisor::SetTripVoltage(float32 fTripVoltage) { mfTripVoltage = fTripVoltage; }
 float32 CResetSupervisor::GetTripVoltage(void) const { return mfTripVoltage; }
-void CResetSupervisor::SetResetTime(int64 iResetTime) { miResetTime = iResetTime; }
 int64 CResetSupervisor::GetResetTime(void) const { return miResetTime; }
 bool CResetSupervisor::IsAsserting(void) const { return mbAsserting; }
 CResetSupervisorPins* CResetSupervisor::GetResetSupervisorPins(void) { return (CResetSupervisorPins*)&mpPins; }

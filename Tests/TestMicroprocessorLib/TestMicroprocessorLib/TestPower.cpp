@@ -628,6 +628,19 @@ void TestPowerSupervisor(void)
 	AssertFalse(pcSupervisor->IsAsserting());
 	AssertInt(TV_High, cBoard.Value(pcReset));
 
+	//Its time shortened while it holds reset ends it that long from then.
+	cBoard.Write(pcButton, false);
+	cBoard.Run();
+	pcButtonOutput->WriteImpedance(cBoard.mpcTimeline);
+	cBoard.mpcTimeline->RunToTime(NanosecondsToTime((int64)50));
+	AssertTrue(pcSupervisor->IsAsserting());
+	pcSupervisor->SetResetTime(NanosecondsToTime((int64)200));
+	cBoard.mpcTimeline->RunToTime(NanosecondsToTime((int64)190));
+	AssertTrue(pcSupervisor->IsAsserting());
+	cBoard.mpcTimeline->RunToTime(NanosecondsToTime((int64)20));
+	AssertFalse(pcSupervisor->IsAsserting());
+	cBoard.Run();
+
 	//The supply switched off: at 4.3V reset goes low at once.
 	pcSupply->Switch(cBoard.mpcTimeline, false);
 	cBoard.mpcTimeline->RunToTime(6 * iStep + NanosecondsToTime((int64)50));
