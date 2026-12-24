@@ -1474,6 +1474,88 @@ void TestTextEditingReplaceText(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A caret or a selection put inside a character goes to its start; a
+// range or a move that would cut one is refused.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextEditingInsideCharacter(void)
+{
+	STestTextEditing	s;
+	STextRange			asRanges[2];
+
+	s.Init("a\xC3\xA9" "b");
+	s.cEditing.SetCaretPosition(2);
+	AssertSize(1, s.Caret());
+	s.cEditing.Backspace();
+	AssertString("\xC3\xA9" "b", s.Text());
+	AssertTrue(s.cEditing.Undo());
+
+	s.cEditing.Select(2, 4);
+	AssertTrue(s.cEditing.IsSelected());
+	AssertSize(4, s.Caret());
+	s.cEditing.Backspace();
+	AssertString("a", s.Text());
+	AssertTrue(s.cEditing.Undo());
+	s.cEditing.Select(0, 2);
+	s.cEditing.Backspace();
+	AssertString("\xC3\xA9" "b", s.Text());
+	AssertTrue(s.cEditing.Undo());
+	AssertString("a\xC3\xA9" "b", s.Text());
+
+	asRanges[0].uiStart = 0;
+	asRanges[0].uiEnd = 1;
+	asRanges[1].uiStart = 2;
+	asRanges[1].uiEnd = 3;
+	AssertFalse(s.cEditing.ReplaceRanges(asRanges, 2, "x"));
+	asRanges[1].uiStart = 1;
+	asRanges[1].uiEnd = 2;
+	AssertFalse(s.cEditing.ReplaceRanges(asRanges, 2, "x"));
+	AssertFalse(s.cEditing.MoveText(0, 2, 4, false));
+	AssertFalse(s.cEditing.MoveText(2, 3, 0, false));
+	AssertFalse(s.cEditing.MoveText(3, 4, 2, true));
+	AssertString("a\xC3\xA9" "b", s.Text());
+	asRanges[1].uiEnd = 3;
+	AssertTrue(s.cEditing.ReplaceRanges(asRanges, 2, "x"));
+	AssertString("xxb", s.Text());
+	s.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A history nothing started starts with the text and the caret from before
+// the first edit, so that edit is undone like any other.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextEditingHistoryNotStarted(void)
+{
+	CTextDocument			cDocument;
+	CTestTextEditingView	cView;
+	CTextEditing			cEditing;
+
+	cDocument.Init("one");
+	cView.Init(&cDocument);
+	cEditing.Init(&cDocument, &cView);
+	AssertFalse(cEditing.Undo());
+	cEditing.SetCaretPosition(1);
+	cEditing.Printable('x', true);
+	AssertString("oxne", cDocument.Text());
+	AssertTrue(cDocument.CanUndo());
+	AssertTrue(cEditing.Undo());
+	AssertString("one", cDocument.Text());
+	AssertSize(1, cEditing.GetCaretPosition());
+	AssertFalse(cEditing.Undo());
+	AssertTrue(cEditing.Redo());
+	AssertString("oxne", cDocument.Text());
+
+	cEditing.Kill();
+	cView.Kill();
+	cDocument.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextEditing(void)
@@ -1501,6 +1583,8 @@ void TestTextEditing(void)
 	TestTextEditingNothingChanged();
 	TestTextEditingSingleLine();
 	TestTextEditingReplaceText();
+	TestTextEditingInsideCharacter();
+	TestTextEditingHistoryNotStarted();
 
 	TestStatistics();
 }

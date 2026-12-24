@@ -236,7 +236,8 @@ Returns the history, for the editor to say an edit is typing ([`CTextUndo::Typed
 ### [`CTextDocument::BeginEdit`]
 
 Begins an edit in the history with the caret and the selection's anchor as they are before it
-([`CTextUndo::BeginEdit`]).  A second call replaces what the first noted.
+([`CTextUndo::BeginEdit`]).  A second call replaces what the first noted.  In an undoable document whose history
+hasn't been started it starts it first (ClearUndo), so that the first edit can be undone.
 
 - `uiAnchor`: where the selection started, or [`MAX_SIZE`] for none.
 

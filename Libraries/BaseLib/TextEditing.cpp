@@ -171,11 +171,7 @@ bool CTextEditing::IsSelected(void) const { return (muiAnchor != MAX_SIZE) && (m
 //////////////////////////////////////////////////////////////////////////
 void CTextEditing::SetCaretPosition(size uiPosition)
 {
-	if (uiPosition > mpcDocument->Length())
-	{
-		uiPosition = mpcDocument->Length();
-	}
-	MoveCaret(uiPosition, false);
+	MoveCaret(mpcNavigation->FindCharacterStart(uiPosition), false);
 }
 
 
@@ -259,16 +255,8 @@ bool CTextEditing::GetSelection(size* puiStart, size* puiEnd)
 //////////////////////////////////////////////////////////////////////////
 void CTextEditing::Select(size uiStart, size uiEnd)
 {
-	if (uiStart > mpcDocument->Length())
-	{
-		uiStart = mpcDocument->Length();
-	}
-	if (uiEnd > mpcDocument->Length())
-	{
-		uiEnd = mpcDocument->Length();
-	}
-	muiAnchor = uiStart;
-	MoveCaret(uiEnd, true);
+	muiAnchor = mpcNavigation->FindCharacterStart(uiStart);
+	MoveCaret(mpcNavigation->FindCharacterStart(uiEnd), true);
 }
 
 
@@ -1966,6 +1954,10 @@ bool CTextEditing::MoveText(size uiStart, size uiEnd, size uiTo, bool bCopy)
 	{
 		return false;
 	}
+	if (mpcNavigation->IsInsideCodePoint(uiStart) || mpcNavigation->IsInsideCodePoint(uiEnd) || mpcNavigation->IsInsideCodePoint(uiTo))
+	{
+		return false;
+	}
 
 	BeginEdit();
 	uiLength = uiEnd - uiStart;
@@ -2039,6 +2031,10 @@ bool CTextEditing::ReplaceRanges(STextRange* asRanges, size uiNumRanges, CArrayC
 	for (i = 0; i < uiNumRanges; i++)
 	{
 		if ((asRanges[i].uiStart > asRanges[i].uiEnd) || (asRanges[i].uiEnd > mpcDocument->Length()) || ((i > 0) && (asRanges[i].uiStart < asRanges[i - 1].uiEnd)))
+		{
+			return false;
+		}
+		if (mpcNavigation->IsInsideCodePoint(asRanges[i].uiStart) || mpcNavigation->IsInsideCodePoint(asRanges[i].uiEnd))
 		{
 			return false;
 		}

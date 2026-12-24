@@ -73,8 +73,7 @@ Each snapshot has an id that no other snapshot of the stack has had.  An owner t
 saved can tell when undo or redo comes back to it (FindId, GetCurrentId), and [`CUndoLog`] orders the edits of many
 stacks by their ids.
 
-The functions that take an index (Get apart) don't check it.  A stack made with a maximum of 0 keeps nothing and
-leaves muiCurrent wrong.
+The functions that take an index (Get apart) don't check it.
 
 ### [`CUndoStack::masSnapshots`]
 
@@ -107,8 +106,8 @@ set it back, so ids aren't used again while the stack lives.
 
 Initialises the stack with no snapshots, the first id 1.
 
-- `uiMaximum`: the most snapshots to keep, 100 if left out.  It must be at least 1: with 0, Push drops the snapshot it
-  has just added and leaves muiCurrent at [`MAX_SIZE`].
+- `uiMaximum`: the most snapshots to keep, 100 if left out.  0 is taken as 1, which keeps the current state and can
+  undo nothing.
 
 ### [`CUndoStack::Kill`]
 

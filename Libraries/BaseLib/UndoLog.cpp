@@ -37,7 +37,7 @@ void CUndoLog::Init(size uiMaximum)
 	muiGroupDepth = 0;
 	muiOpenGroup = 0;
 	muiUndoCount = 0;
-	muiMaximum = uiMaximum;
+	muiMaximum = (uiMaximum > 0) ? uiMaximum : 1;
 }
 
 

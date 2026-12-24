@@ -338,9 +338,10 @@ What closes a comment in a line, `*/` say, or NULL for none.  The pointer is kep
 
 ### [`CTextEditing::Init`]
 
-Initialises the editing for pcDocument, shown by pcView, and adds it to the document's listeners.  The caret is at
-the start with nothing selected, the text is editable, not single line and not code, has no comment marks, and the
-tab width is 4.  It doesn't start the history: call ClearUndo after it.
+Initialises the editing for pcDocument, shown by pcView, and adds it to the document's listeners.  The caret is at the
+start with nothing selected, the text is editable, not single line and not code, has no comment marks, and the tab
+width is 4.  It doesn't start the history, which starts by itself with the text as it is before the first edit, or at
+a ClearUndo.
 
 ### [`CTextEditing::Kill`]
 
@@ -425,8 +426,8 @@ Returns the x of the caret in the view.  It asks the view without checking that 
 
 ### [`CTextEditing::SetCaretPosition`]
 
-Moves the caret to uiPosition, or to the end of the text if that is past it, and drops the selection.  The position
-isn't checked to be the start of a character.
+Moves the caret to uiPosition, or to the end of the text if that is past it, and drops the selection.  A position
+inside a character is moved to that character's start ([`CTextNavigation::FindCharacterStart`]).
 
 ### [`CTextEditing::MoveCaret`]
 
@@ -458,7 +459,8 @@ calls it for a shift press of the pointer.
 ### [`CTextEditing::Select`]
 
 Selects from uiStart to uiEnd, with the anchor at uiStart and the caret at uiEnd.  Positions past the end of the text
-are put at its end.  The same start and end select nothing and put the caret there.
+are put at its end, and one inside a character at that character's start.  The same start and end select nothing and
+put the caret there.
 
 ### [`CTextEditing::FindPositionAt`]
 
@@ -869,8 +871,9 @@ they are given: their line ends aren't made insertable.  A box ends as the text 
 - With paszTexts alone, each range becomes the text at its index, and there must be a text for each range.
 - With both, paszTexts is used unless it is NULL, and then szText.  The other two forms call this one.
 
-It returns false, and changes nothing, if the text isn't editable, there are no ranges, or the ranges aren't as
-they must be.  The positions aren't checked to be the starts of characters.
+It returns false, and changes nothing, if the text isn't editable, there are no ranges, the ranges aren't as they must
+be, or one starts or ends inside a code point, as the text left wouldn't be UTF-8
+([`CTextNavigation::IsInsideCodePoint`]).
 
 - `asRanges`: the ranges, in order.
 - `uiNumRanges`: how many there are.
@@ -885,7 +888,7 @@ dropped.
 - `uiTo`: where it goes, a position in the text as it is before the move.
 - `bCopy`: true to leave the text where it was as well.
 - Returns: false, with nothing changed, if the text isn't editable, the range is empty or past the end, uiTo is past
-  the end, or uiTo is inside the range or at either end of it.
+  the end, uiTo is inside the range or at either end of it, or one of the three is inside a code point.
 
 ### [`CTextEditing::ReplaceText`]
 
@@ -932,7 +935,7 @@ change that is out of view before undoing it.
 ### [`CTextEditing::ClearUndo`]
 
 Forgets the history and starts it again with the text, the caret and the selection as they are now
-([`CTextDocument::ClearUndo`]).  It is called once after Init and after the text is set.
+([`CTextDocument::ClearUndo`]).  It is called after the text is set, or Undo would bring the old text back.
 
 ### [`CTextEditing::DocumentChanged`]
 

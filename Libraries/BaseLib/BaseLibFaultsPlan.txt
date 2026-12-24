@@ -1,5 +1,5 @@
 Status: in progress 2026-12-24 — stages 1 (security), 2 (crashes and hangs), 3 (FAT), 4 (the Codabase and files), 5 (wrong answers) and 6 (numbers) finished
-Next: stage 7, the rest: B15, E15 and H1 to H8, when the user says
+Next: stage 7, the rest: B15, E15 and H1 to H8 (being built since 2026-12-24)
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -366,9 +366,12 @@ G. Numbers and the calculator
 H. The rest, lowest first need
 ------------------------------
 
-- H1 Text editing: CTextNavigation PreviousPosition and CountColumns never return past the end, and positions inside a
-  character are taken [test].
-- H2 Text editing: a history not started loses the first edit, and a maximum of 0 crashes the log [test].
+- H1 Done 2026-12-24.  Text editing: CTextNavigation's PreviousPosition and CountColumns never returned past the end,
+  and positions inside a character were taken [test].  Test: TestTextNavigationPastTheEnd,
+  TestTextNavigationInsideCharacter, TestTextEditingInsideCharacter.
+- H2 Done 2026-12-24.  Text editing: a history not started lost the first edit, and a maximum of 0 crashed the log
+  [test].  The first edit starts the history, and 0 is taken as 1.  Test: TestTextEditingHistoryNotStarted,
+  TestUndoMaximumOfNone.
 - H3 Threads and sockets: CNativeThread::Start ignores a failure, and CConnectSocket::Connect gives up at the first
   address [read].
 - H4 Errors: gTriState is shared by every thread, and CLogger::Kill frees outputs their owner still holds [read].

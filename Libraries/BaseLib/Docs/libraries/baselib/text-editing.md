@@ -340,8 +340,9 @@ The history is a list of states, oldest first.  A state is the text after an edi
 and the anchor before the edit, and the caret and the anchor after it.  One of the states is the current one, the
 text as it is now.
 
-The history has to be started.  [`CTextEditing::ClearUndo`] forgets what there is and keeps the text as it is as
-the first state.  The first state is where the text started, and undo doesn't go past it.
+[`CTextEditing::ClearUndo`] starts the history: it forgets what there is and keeps the text as it is as the first
+state.  A history that hasn't been started when the first edit begins is started then, with the text from before the
+edit.  The first state is where the text started, and undo doesn't go past it.
 
 ### Keeping an edit
 
@@ -553,10 +554,10 @@ All of this is tested in TestBaseLib, without a window.  HCP65's TestBaseLib65 r
 | Test | Checks |
 |---|---|
 | TestTextDocument | Line starts, what an insert and a remove tell the listeners, set and append, the history through the document, a document that isn't undoable. |
-| TestTextNavigation | Characters (two bytes, a joined emoji, a carriage return and line feed, a bad byte), lines, words in their three forms, brackets, quotes, comments, occurrences. |
-| TestTextEditing | Typing, moving, up and down, selecting, tabs and indents, moving lines, comments, the line commands, undo, moving text, Extend Selection, boxes, block paste, a text that isn't editable, a single line text. |
+| TestTextNavigation | Characters (two bytes, a joined emoji, a carriage return and line feed, a bad byte), positions inside a character and past the end, lines, words in their three forms, brackets, quotes, comments, occurrences. |
+| TestTextEditing | Typing, moving, up and down, selecting, tabs and indents, moving lines, comments, the line commands, undo, moving text, Extend Selection, boxes, block paste, positions inside a character, a history that wasn't started, a text that isn't editable, a single line text. |
 | TestTextUndo | What merges as typing, loading a state, the difference between two texts with characters of several bytes. |
-| TestUndoStack | The stack's states, its maximum and selection-only states; and the log: two documents, groups, renames, documents made and taken away, its maximum. |
+| TestUndoStack | The stack's states, its maximum and selection-only states; and the log: two documents, groups, renames, documents made and taken away, its maximum.  Both with a maximum of 0. |
 
 The editing's tests use a view from TestLib, [`CTestTextEditingView`], that has a row a line and an x a column.  So
 they don't test wrapped rows.  WindowLib's tests of the text area do.
@@ -567,18 +568,11 @@ against a real clock, and an edit of a text with characters of several bytes thr
 
 ## Not done
 
-- A position isn't checked to be at a character's start.  [`CTextEditing::SetCaretPosition`],
-  [`CTextEditing::Select`], [`CTextEditing::ReplaceRanges`] and [`CTextEditing::MoveText`] take any byte.  With the
-  caret set inside a character of two bytes, a Backspace took out the first byte and left the second, which isn't
-  UTF-8.  Seen in a test.
 - Only a zero width joiner joins code points into a character.  A letter with a combining accent, the two halves of
   a flag, and an emoji with a skin tone are each two characters: the caret stops between them and a Backspace takes
   half.  Seen in a test.
 - [`CTextEditing::Printable`] takes one byte, and WindowLib's key events carry one.  A character of several bytes
   typed a byte at a time is an edit a byte, and the text isn't UTF-8 between them.  Seen in a test.
-- A history that was never started loses the first edit.  With no [`CTextEditing::ClearUndo`] after Init, the text
-  after the first edit becomes the first state, the view isn't told, and Undo can't take the edit back.  Seen in a
-  test.  Init doesn't start the history itself.
 - [`CTextDocument::SetText`] leaves the history and the caret alone.  Without a ClearUndo after it, Undo brought the
   old text back; without a Reset, the caret was left past the end of the new text.  Seen in a test.
 - A change made straight to the document, not through the editing, isn't an edit: the change count doesn't move
@@ -587,9 +581,6 @@ against a real clock, and an edit of a text with characters of several bytes thr
   ends are then mixed.  Seen in a test.  The IDE puts the carriage returns back as it saves a file that had them.
 - [`CTextDocument::GetLineEnd`] and [`CTextNavigation::FindLineEnd`] differ on such a line: the document's is the
   line feed, after the carriage return, and the navigation's is before it.  Seen in a test.
-- [`CTextNavigation::PreviousPosition`] and [`CTextNavigation::CountColumns`] never return for a position past
-  the text's end.  Seen in a test.  The editing keeps its positions inside the text, so only a caller of the
-  navigation's own meets it.
 - A row of a box selection counts as reaching the box only if a gap between two of its characters is at exactly
   the box's left x.  With characters of different widths a row long enough can have none there, and a Backspace
   or Delete in a box of no width then passes that row by.  Seen in a test.
@@ -614,7 +605,5 @@ against a real clock, and an edit of a text with characters of several bytes thr
   Nothing bounds the memory of a history of big changes.
 - [`CTextDocument::Insert`] and [`CTextDocument::Remove`] don't check their positions.  A position past the end
   leaves the line starts wrong.  This is read from the code.
-- A [`CUndoLog`] or a [`CUndoStack`] made with a maximum of 0 doesn't work: the log crashed on its first rename and
-  the stack kept nothing.  Seen in a test.  Every user but the tests takes the default.
 - A state is a string that ends at its first zero byte, so a stack can't keep data with zeros in it.
 - Nothing calls [`CTextDocument::GetLineStarts`].

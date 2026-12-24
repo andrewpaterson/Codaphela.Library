@@ -92,8 +92,9 @@ size CTextNavigation::NextPosition(size uiPosition)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The start of the character before uiPosition.  Characters can only be
-// found going forward, so they are from the start of the line.
+// The start of the character before uiPosition, or before the end of the
+// text if that is past it.  Characters can only be found going forward,
+// so they are from the start of the line.
 //
 //////////////////////////////////////////////////////////////////////////
 size CTextNavigation::PreviousPosition(size uiPosition)
@@ -102,6 +103,10 @@ size CTextNavigation::PreviousPosition(size uiPosition)
 	size	uiNext;
 	char*	szText;
 
+	if (uiPosition > mpszText->Length())
+	{
+		uiPosition = mpszText->Length();
+	}
 	if (uiPosition == 0)
 	{
 		return 0;
@@ -132,13 +137,94 @@ size CTextNavigation::PreviousPosition(size uiPosition)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The start of the line (ended by line feeds) uiPosition is on.
+// The start of the character uiPosition is in, or uiPosition if one starts
+// there.  A position past the end of the text is its end.
+//
+//////////////////////////////////////////////////////////////////////////
+size CTextNavigation::FindCharacterStart(size uiPosition)
+{
+	size	uiCurrent;
+	size	uiNext;
+	char*	szText;
+
+	if (uiPosition >= mpszText->Length())
+	{
+		return mpszText->Length();
+	}
+
+	//Only a line feed after a carriage return, and bytes that aren't ASCII, can be inside a character.
+	szText = mpszText->Text();
+	if ((uiPosition == 0) || ((((uint8)szText[uiPosition]) < 0x80) && ((szText[uiPosition] != '\n') || (szText[uiPosition - 1] != '\r'))))
+	{
+		return uiPosition;
+	}
+
+	uiCurrent = FindLineStart(uiPosition);
+	for (;;)
+	{
+		uiNext = NextPosition(uiCurrent);
+		if (uiNext > uiPosition)
+		{
+			return uiCurrent;
+		}
+		uiCurrent = uiNext;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether uiPosition is between the bytes of a valid UTF8 code point, so
+// that the text cut there wouldn't be valid.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextNavigation::IsInsideCodePoint(size uiPosition)
+{
+	CUTF8	cUTF8;
+	size	uiStart;
+	uint32	c32;
+	bool	bInside;
+	char*	szText;
+
+	if (uiPosition >= mpszText->Length())
+	{
+		return false;
+	}
+
+	//Every byte of a code point but its first is 10xxxxxx, and there are three of them at most.
+	szText = mpszText->Text();
+	uiStart = uiPosition;
+	while ((uiStart > 0) && (uiPosition - uiStart < 3) && ((((uint8)szText[uiStart]) & 0xC0) == 0x80))
+	{
+		uiStart--;
+	}
+	if (uiStart == uiPosition)
+	{
+		return false;
+	}
+
+	cUTF8.Init((uint8*)&szText[uiStart], mpszText->Length() - uiStart);
+	c32 = cUTF8.GetCodePointUint32();
+	bInside = !cUTF8.IsError(c32) && (cUTF8.GetPosition() > uiPosition - uiStart);
+	cUTF8.Kill();
+	return bInside;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The start of the line (ended by line feeds) uiPosition is on: the last
+// if it is past the end.
 //
 //////////////////////////////////////////////////////////////////////////
 size CTextNavigation::FindLineStart(size uiPosition)
 {
 	char*	szText;
 
+	if (uiPosition > mpszText->Length())
+	{
+		uiPosition = mpszText->Length();
+	}
 	szText = mpszText->Text();
 	while ((uiPosition > 0) && (szText[uiPosition - 1] != '\n'))
 	{
@@ -162,6 +248,10 @@ size CTextNavigation::FindLineEnd(size uiPosition)
 
 	szText = mpszText->Text();
 	uiLength = mpszText->Length();
+	if (uiPosition > uiLength)
+	{
+		uiPosition = uiLength;
+	}
 	uiStart = uiPosition;
 	while ((uiPosition < uiLength) && (szText[uiPosition] != '\n'))
 	{
@@ -198,13 +288,18 @@ size CTextNavigation::FindLineIndent(size uiLineStart)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The number of characters from the start of the line to uiPosition.
+// The number of characters from the start of the line to uiPosition, or
+// to the end of the text if that is past it.
 //
 //////////////////////////////////////////////////////////////////////////
 size CTextNavigation::CountColumns(size uiLineStart, size uiPosition)
 {
 	size	uiColumns;
 
+	if (uiPosition > mpszText->Length())
+	{
+		uiPosition = mpszText->Length();
+	}
 	uiColumns = 0;
 	while (uiLineStart < uiPosition)
 	{

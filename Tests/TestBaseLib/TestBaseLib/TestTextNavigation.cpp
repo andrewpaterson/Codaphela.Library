@@ -421,6 +421,83 @@ void TestTextNavigationInvalidByteOfMany(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A position past the end of the text is taken as its end.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextNavigationPastTheEnd(void)
+{
+	CChars			szText;
+	CTextNavigation	cNavigation;
+
+	szText.Init("one\ntwo");
+	cNavigation.Init(&szText);
+
+	AssertSize(6, cNavigation.PreviousPosition(8));
+	AssertSize(6, cNavigation.PreviousPosition(1000));
+	AssertSize(3, cNavigation.CountColumns(4, 8));
+	AssertSize(3, cNavigation.CountColumns(4, 1000));
+	AssertSize(4, cNavigation.FindLineStart(8));
+	AssertSize(4, cNavigation.FindLineStart(1000));
+	AssertSize(7, cNavigation.FindLineEnd(8));
+	AssertSize(4, cNavigation.FindWordLeft(1000));
+	AssertSize(7, cNavigation.FindWordRight(1000));
+
+	szText.Set("");
+	AssertSize(0, cNavigation.PreviousPosition(3));
+	AssertSize(0, cNavigation.CountColumns(0, 3));
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The start of the character a position is in, and whether a position is
+// inside a code point's bytes.  A byte that isn't valid UTF8 is a character.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextNavigationInsideCharacter(void)
+{
+	CChars			szText;
+	CTextNavigation	cNavigation;
+
+	szText.Init("a\xC3\xA9" "b\r\n" "\xF0\x9F\x91\xA9\xE2\x80\x8D\xF0\x9F\x92\xBB" "\xC3" "c\x80");
+	cNavigation.Init(&szText);
+
+	AssertSize(0, cNavigation.FindCharacterStart(0));
+	AssertSize(1, cNavigation.FindCharacterStart(1));
+	AssertSize(1, cNavigation.FindCharacterStart(2));
+	AssertSize(3, cNavigation.FindCharacterStart(3));
+	AssertSize(4, cNavigation.FindCharacterStart(4));
+	AssertSize(4, cNavigation.FindCharacterStart(5));
+	AssertSize(6, cNavigation.FindCharacterStart(6));
+	AssertSize(6, cNavigation.FindCharacterStart(8));
+	AssertSize(6, cNavigation.FindCharacterStart(10));
+	AssertSize(6, cNavigation.FindCharacterStart(13));
+	AssertSize(17, cNavigation.FindCharacterStart(17));
+	AssertSize(18, cNavigation.FindCharacterStart(18));
+	AssertSize(19, cNavigation.FindCharacterStart(19));
+	AssertSize(20, cNavigation.FindCharacterStart(20));
+	AssertSize(20, cNavigation.FindCharacterStart(99));
+
+	AssertFalse(cNavigation.IsInsideCodePoint(0));
+	AssertFalse(cNavigation.IsInsideCodePoint(1));
+	AssertTrue(cNavigation.IsInsideCodePoint(2));
+	AssertFalse(cNavigation.IsInsideCodePoint(5));
+	AssertFalse(cNavigation.IsInsideCodePoint(6));
+	AssertTrue(cNavigation.IsInsideCodePoint(7));
+	AssertTrue(cNavigation.IsInsideCodePoint(9));
+	AssertFalse(cNavigation.IsInsideCodePoint(10));
+	AssertTrue(cNavigation.IsInsideCodePoint(12));
+	AssertFalse(cNavigation.IsInsideCodePoint(13));
+	AssertFalse(cNavigation.IsInsideCodePoint(19));
+	AssertFalse(cNavigation.IsInsideCodePoint(20));
+	AssertFalse(cNavigation.IsInsideCodePoint(99));
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextNavigation(void)
@@ -434,6 +511,8 @@ void TestTextNavigation(void)
 	TestTextNavigationOccurrences();
 	TestTextNavigationRanges();
 	TestTextNavigationInvalidByteOfMany();
+	TestTextNavigationPastTheEnd();
+	TestTextNavigationInsideCharacter();
 
 	TestStatistics();
 }

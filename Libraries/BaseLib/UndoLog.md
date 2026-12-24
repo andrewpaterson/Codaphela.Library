@@ -131,8 +131,7 @@ The most steps kept, set by Init.  AddStep drops the oldest while there are more
 
 Initialises the log with no steps and no group open.
 
-- `uiMaximum`: the most steps to keep, 1,000 if left out.  It must be at least 1: with 0, AddStep drops the step it
-  has just added and returns NULL, which Renamed, Created and Deleted then write through.
+- `uiMaximum`: the most steps to keep, 1,000 if left out.  0 is taken as 1.
 
 ### [`CUndoLog::Kill`]
 

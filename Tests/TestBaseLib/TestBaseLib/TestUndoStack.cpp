@@ -475,6 +475,37 @@ void TestUndoLogMaximum(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A maximum of 0 is taken as 1: a stack has a current state, and a log the
+// step just added.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUndoMaximumOfNone(void)
+{
+	CUndoLog	cLog;
+	CUndoStack	cStack;
+
+	cLog.Init(0);
+	cLog.Renamed("a", "b");
+	AssertSize(1, cLog.NumSteps());
+	AssertTrue(cLog.IsRename(0));
+	cLog.Created("c", "b");
+	AssertSize(1, cLog.NumSteps());
+	AssertTrue(cLog.IsCreated(0));
+	cLog.Kill();
+
+	cStack.Init(0);
+	cStack.Push("one", false);
+	cStack.Push("two", false);
+	AssertSize(1, cStack.NumSnapshots());
+	AssertSize(0, cStack.GetCurrent());
+	AssertString("two", cStack.Get(0));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, cStack.FindUndo(true));
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUndoStack(void)
@@ -489,6 +520,7 @@ void TestUndoStack(void)
 	TestUndoLogRenamed();
 	TestUndoLogCreated();
 	TestUndoLogMaximum();
+	TestUndoMaximumOfNone();
 
 	TestStatistics();
 }

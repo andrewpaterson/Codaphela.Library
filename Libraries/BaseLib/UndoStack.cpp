@@ -35,7 +35,7 @@ void CUndoStack::Init(size uiMaximum)
 	mszNewest.Init();
 	mszGot.Init();
 	muiCurrent = 0;
-	muiMaximum = uiMaximum;
+	muiMaximum = (uiMaximum > 0) ? uiMaximum : 1;
 	muiNextId = 1;
 }
 

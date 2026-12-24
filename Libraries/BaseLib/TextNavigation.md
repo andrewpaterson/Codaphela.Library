@@ -40,9 +40,10 @@ Selection goes on to the next thing around.
 The brackets are `(`, `[` and `{` and what closes them.  Brackets, quotes and comments are read as characters, not as
 a language: a bracket in a string or in a comment is paired like any other.
 
-Few positions are checked.  The functions that take a range return false for one that is backwards or past the
-text's end, but a single position is trusted to be inside the text and at the start of a character.
-PreviousPosition and CountColumns never return if they are given a position past the text's end.
+Few positions are checked.  The functions that take a range return false for one that is backwards or past the text's
+end, and PreviousPosition, FindLineStart, FindLineEnd and CountColumns take a position past the text's end as the end.
+A position is otherwise trusted to be inside the text and at the start of a character.  FindCharacterStart gives the
+start of the character that a position may be inside of.
 
 The five character tests are static, and the HCP65 IDE's inspections call IsWordChar and IsSpaceOrTab on their own.
 
@@ -72,22 +73,34 @@ as one character.  At or past the end of the text it returns the text's length.
 
 Returns the position of the character before uiPosition.  Characters can only be measured going forward, so it steps
 from the start of uiPosition's line until the next step would reach uiPosition.  At a line's start it returns the
-position of the line feed before, or of the carriage return before that.  At 0 it returns 0.  From inside a
-character it returns that character's start.
+position of the line feed before, or of the carriage return before that.  At 0 it returns 0.  From inside a character
+it returns that character's start, and from past the end of the text what it returns from the end.
 
-This is a trap: with uiPosition past the end of the text it never returns, as its steps stop at the end.  Seen in a
-test.
+### [`CTextNavigation::FindCharacterStart`]
+
+Returns the start of the character uiPosition is in, or uiPosition itself if a character starts there.  Between a
+carriage return and its line feed it returns the carriage return, and between two code points that a zero width joiner
+joins the first of them.  At or past the end of the text it returns the text's length.
+[`CTextEditing::SetCaretPosition`] and [`CTextEditing::Select`] put the caret with it.
+
+### [`CTextNavigation::IsInsideCodePoint`]
+
+Whether uiPosition is between two bytes of one valid UTF-8 code point, so that a text cut there would no longer be
+UTF-8.  It is false at a code point's start, among bytes that aren't valid UTF-8, between code points that are joined
+and at or past the end of the text.  [`CTextEditing::ReplaceRanges`] and [`CTextEditing::MoveText`] refuse a position
+it is true for.
 
 ### [`CTextNavigation::FindLineStart`]
 
-Returns the start of the line uiPosition is on: it goes back to just after the line feed before uiPosition, or to
-0.
+Returns the start of the line uiPosition is on: it goes back to just after the line feed before uiPosition, or to 0.
+A position past the end of the text is on the last line.
 
 ### [`CTextNavigation::FindLineEnd`]
 
-Returns the end of the line uiPosition is on: the position of its line feed, or of the carriage return before the
-line feed, or the end of the text.  So it is where a caret at the end of the line is.  [`CTextDocument::GetLineEnd`]
-differs on a line that ends with a carriage return and a line feed: it gives the line feed.
+Returns the end of the line uiPosition is on: the position of its line feed, or of the carriage return before the line
+feed, or the end of the text.  So it is where a caret at the end of the line is.  A position past the end of the text
+is on the last line.  [`CTextDocument::GetLineEnd`] differs on a line that ends with a carriage return and a line
+feed: it gives the line feed.
 
 ### [`CTextNavigation::FindLineIndent`]
 
@@ -97,9 +110,7 @@ the line's end if it has no other.
 ### [`CTextNavigation::CountColumns`]
 
 Counts the characters from uiLineStart to uiPosition.  It doesn't look for the line's end, so it counts across lines
-if it is asked to.
-
-This is a trap: with uiPosition past the end of the text it never returns.  Seen in a test.
+if it is asked to.  With uiPosition past the end of the text it counts to the end.
 
 - `uiLineStart`: where to count from, a line's start.
 - `uiPosition`: where to count to.

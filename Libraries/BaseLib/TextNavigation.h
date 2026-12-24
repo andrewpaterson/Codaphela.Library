@@ -50,6 +50,8 @@ public:
 	size		CharacterLength(size uiPosition);
 	size		NextPosition(size uiPosition);
 	size		PreviousPosition(size uiPosition);
+	size		FindCharacterStart(size uiPosition);
+	bool		IsInsideCodePoint(size uiPosition);
 	size		FindLineStart(size uiPosition);
 	size		FindLineEnd(size uiPosition);
 	size		FindLineIndent(size uiLineStart);

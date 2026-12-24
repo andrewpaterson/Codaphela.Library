@@ -345,7 +345,22 @@ void CTextDocument::SetUndoable(bool bUndoable)
 //////////////////////////////////////////////////////////////////////////
 bool CTextDocument::IsUndoable(void) const { return mbUndoable; }
 CTextUndo* CTextDocument::GetUndo(void) { return &mcUndo; }
-void CTextDocument::BeginEdit(size uiCaret, size uiAnchor) { mcUndo.BeginEdit(uiCaret, uiAnchor); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An edit begins, before it changes the text.  A history that hasn't been
+// started is, with the text as it is, for the edit to be undone to.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextDocument::BeginEdit(size uiCaret, size uiAnchor)
+{
+	if (mbUndoable && (mcUndo.GetCurrentId() == 0))
+	{
+		ClearUndo(uiCaret, uiAnchor);
+	}
+	mcUndo.BeginEdit(uiCaret, uiAnchor);
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -358,7 +373,7 @@ void CTextDocument::StartEdit(size uiCaret, size uiAnchor)
 {
 	if (!mcUndo.IsEditStarted())
 	{
-		mcUndo.BeginEdit(uiCaret, uiAnchor);
+		BeginEdit(uiCaret, uiAnchor);
 	}
 }
 
