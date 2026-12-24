@@ -2543,6 +2543,33 @@ void TestFatBugFat32TopBits(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A write that would make a file more than 4 GB added no clusters, as its end
+// went round to 0, and wrote past the end of the file's chain.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugWritePast4GB(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	CFatFile				cFile;
+	uint8					auiData[512];
+
+	FatBugFill(auiData, 512, 36);
+	FatBugSmallVolume(&cDrive, &cVolume);
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Big.bin", FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_WRITE));
+	AssertInt(FAT_SUCCESS, cFile.Write(auiData, 512));
+	AssertInt(FAT_INVALID_PARAMETERS, cFile.Write(auiData, (lsize)MAX_UINT32 - 511));
+	AssertInt(FAT_INSUFFICIENT_DISK_SPACE, cFile.AllocateClusters(MAX_UINT32));
+	AssertInt((uint32)512, cFile.Tell());
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	FatBugCheckFile(&cVolume, "\\Big.bin", auiData, 512);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2574,6 +2601,7 @@ void TestFatFaults(void)
 	TestFatBugUnmountAfterFailedMount();
 	TestFatBugFreePastLastCluster();
 	TestFatBugFat32TopBits();
+	TestFatBugWritePast4GB();
 
 	TestStatistics();
 }

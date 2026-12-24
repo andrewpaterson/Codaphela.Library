@@ -69,8 +69,8 @@ Where the bytes go:
 
 Limits:
 
-- A file is at most 4 GB: the size and position are 32 bits.  Write doesn't check that the position and the length
-  together stay under that.
+- A file is at most 4 GB less a byte: the size and position are 32 bits.  Write refuses a length that would take the
+  file past that.
 - On the W65C816, where a [`size`] is 16 bits, a volume with clusters of 64 KB mounts, and every read of a file on it
   returns no bytes and every write fails.
 - The volume doesn't know which files are open.  Two files opened on the same entry each keep their own size and
@@ -173,10 +173,10 @@ On a volume without room the clusters can't be added and nothing is written; see
 
 - `puiSource`: the bytes to write.
 - `uiLength`: how many.
-- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_HANDLE`] if the file isn't open;
-  [`FAT_FILE_NOT_OPENED_FOR_WRITE_ACCESS`]; [`FAT_FILE_HANDLE_IN_USE`]; [`FAT_INVALID_PARAMETERS`] for a length over
-  4 GB; [`FAT_CANNOT_WRITE_MEDIA`] if the cluster cache couldn't read or write the drive; otherwise what adding
-  the clusters or reading the FAT returned.
+- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_HANDLE`] if the file isn't open; [`FAT_FILE_NOT_OPENED_FOR_WRITE_ACCESS`];
+  [`FAT_FILE_HANDLE_IN_USE`]; [`FAT_INVALID_PARAMETERS`] for a length that would make the file 4 GB or more;
+  [`FAT_CANNOT_WRITE_MEDIA`] if the cluster cache couldn't read or write the drive; otherwise what adding the clusters
+  or reading the FAT returned.
 
 ### [`CFatFile::Read`]
 

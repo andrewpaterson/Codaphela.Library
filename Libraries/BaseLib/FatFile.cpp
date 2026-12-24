@@ -295,7 +295,7 @@ EFatCode CFatFile::AllocateClusters(uint32 uiBytes) noexcept
 		return eResult;
 	}
 
-	uiClustersNeeded = mpcVolume->BytesToClusters(uiBytes + mpcVolume->GetClusterSize() - 1);
+	uiClustersNeeded = (uiBytes == 0) ? 0 : mpcVolume->BytesToClusters(uiBytes - 1) + 1;
 
 	if (uiClustersNeeded > uiClustersInFile)
 	{
@@ -517,8 +517,9 @@ FAT_WRITE_ENTRY EFatCode CFatFile::Write(uint8* puiSource, lsize uiLength) noexc
 	eResult = ValidateCanWrite();
 	RETURN_ON_FAT_FAILURE(eResult);
 
-	if (uiLength > MAX_UINT32)
+	if (uiLength > MAX_UINT32 - msFile.uiFilePosition)
 	{
+		//The file would be more than its size can say.
 		return FAT_INVALID_PARAMETERS;
 	}
 	if (uiLength == 0)
