@@ -1498,7 +1498,9 @@ void TestEvolverMore(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The store's files copied as they are on the disk now: what a crash now
-// would leave.
+// would leave.  Codabase.lock, beside the two directories, is left out: it
+// holds nothing, and the HCP65's kernal won't open it to read while the
+// store has it.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool TestEvolverCrashNow(CEvolver* pcEvolver)
@@ -1506,7 +1508,9 @@ static bool TestEvolverCrashNow(CEvolver* pcEvolver)
 	CFileUtil	cFileUtil;
 
 	cFileUtil.RemoveDir(TEST_EVOLVER_CRASHED);
-	return cFileUtil.TouchDir(TEST_EVOLVER_CRASHED) && cFileUtil.CopyDir(TEST_EVOLVER_CRASH, TEST_EVOLVER_CRASHED);
+	return cFileUtil.TouchDir(TEST_EVOLVER_CRASHED) &&
+		cFileUtil.CopyDir(TEST_EVOLVER_CRASH _FS_ "Primary", TEST_EVOLVER_CRASHED _FS_ "Primary") &&
+		cFileUtil.CopyDir(TEST_EVOLVER_CRASH _FS_ "Backup", TEST_EVOLVER_CRASHED _FS_ "Backup");
 }
 
 
