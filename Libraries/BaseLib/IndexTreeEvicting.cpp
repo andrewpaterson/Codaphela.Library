@@ -586,7 +586,8 @@ bool CIndexTreeEvicting::EvictNode(CIndexTreeNodeFile* pcNode)
 {
 	bool bEvict;
 
-	if (pcNode->HasData())
+	//The tree's answer, not the node's: a key removed but not yet flushed still has its bytes in the node.
+	if (mcIndexTree.HasData(pcNode))
 	{
 		bEvict = EvictNodeWithObject(pcNode);
 	}

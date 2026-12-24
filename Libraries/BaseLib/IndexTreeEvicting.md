@@ -253,7 +253,8 @@ Returns the key's node if it is in memory, without reading anything from the fil
 ### [`CIndexTreeEvicting::EvictNode`]
 
 Evicts pcNode: if it has data, tells the callback (EvictNodeWithObject), then has [`CIndexTreeFile::Evict`] write it
-if needed and free it.  The callback is told before the tree checks the node can go, so it can hear of a node
+if needed and free it.  A key that was removed has no data ([`CIndexTreeFile::HasData`]), though the node still holds
+its bytes until the removal is flushed, so the callback isn't told of it.  The callback is told before the tree checks the node can go, so it can hear of a node
 that is then kept.
 
 - Returns: false if the callback refused, or the node couldn't be evicted.

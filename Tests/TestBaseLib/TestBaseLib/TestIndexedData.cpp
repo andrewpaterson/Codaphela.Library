@@ -2469,6 +2469,52 @@ void TestIndexedDataNoBytes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A record removed stays removed when the tree evicts its node before a flush has
+// written the removal.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedDataEvictRemoved(void)
+{
+	CIndexedData						cIndexedData;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
+	CFileUtil							cFileUtil;
+	char								szDirectory[] = "Output" _FS_ "DatabaseEvictRemoved";
+	char								szData[] = "Here and then gone";
+
+	cFileUtil.RemoveDir(szDirectory);
+	cEvictionStrategy.Init(15);
+	cController.Init(szDirectory, NULL);
+	cController.SetSync(DS_No);
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
+	AssertTrue(cIndexedData.Add(5, szData, sizeof(szData)));
+	AssertTrue(cIndexedData.Add(6, szData, sizeof(szData)));
+	AssertTrue(cIndexedData.Flush(false));
+
+	//Changed since the flush, then removed.
+	szData[0] = 'T';
+	AssertTrue(cIndexedData.Set(5, szData));
+	AssertTrue(cIndexedData.Remove(5));
+	AssertTrue(cIndexedData.EvictKey(5));
+	AssertFalse(cIndexedData.Contains(5));
+	AssertTrue(cIndexedData.Contains(6));
+	AssertLong(1, cIndexedData.NumIndices());
+
+	AssertTrue(cIndexedData.Flush(true));
+	AssertFalse(cIndexedData.Contains(5));
+	AssertTrue(cController.End());
+	cIndexedData.Kill();
+	cEvictionStrategy.Kill();
+	cController.Kill();
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexedData(void)
@@ -2506,6 +2552,7 @@ void TestIndexedData(void)
 	TestIndexedDataFlushFailsInPart();
 	TestIndexedDataFlushKeepsCache();
 	TestIndexedDataNoBytes();
+	TestIndexedDataEvictRemoved();
 
 	TestStatistics();
 	DataMemoryKill();
