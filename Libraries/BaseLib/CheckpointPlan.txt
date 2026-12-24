@@ -93,7 +93,8 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
           becomes NULL.  The loads of the collections write a NULL where it was read and must do this instead.
         - An object named by a source and not yet in the store isn't missing.
         - It costs a Contains for each pointer whose object isn't in memory: measure the load of a big array.
-        - It is no longer an error.  TestStoredObjects has a test that it is (GhostHolder), which changes.
+        - It is no longer an error, as it was decided to be on 2026-11-06 (CodabaseLayers.txt, Kill and Destroy, and
+          the Codabase page, Reading an object).  Both change, and TestStoredObjects' test of it (GhostHolder).
         - Not a shared "destroyed" object instead: a Ptr<CShip> pointing at one would read a CShip's fields and call its
           functions on something else, unless every use asked first.
     D2. A holder in memory that was never stored, and a transient holder.
@@ -101,6 +102,12 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
         (CCodabase::CommitSoFar, Close) would store holders that point at nothing.
         Real when the holder is in memory, by CCodabase::CommitSoFar and by ObjectsDiscard and then Close.  A holder
         loaded only for the Destroy is saved as it is freed, and is right.
+        It isn't only Destroy.  A stored object is saved into the session as it is freed, so the session is whole only
+        just after a flush, and any commit at another time can store half a change.  Run 2026-12-24: Door moved from
+        First to Second and First freed.  After ObjectsDiscard and Close, and after CCodabase::CommitSoFar with no
+        flush, neither of them held Door.  Killing the Codabase without closing it went back to the last commit, for
+        the move and for a Destroy.  A count over TestStandardLib found 9 commits of a session that wasn't whole, in
+        6 of its files.
     D4. What only the destroyed object held is freed and its records stay.  Confirm, and say so on the page.
     D5. A holder that won't load: nothing has changed when Destroy returns false.
     D6. Stack pointers to the destroyed object, and another thread holding it.
@@ -213,7 +220,9 @@ One at a time, in this order.  Each has what is recommended first.
 
 1. Answered 2026-12-24: tombstones are honoured in every layer (step 2).
 2. Answered 2026-12-24: a pointer to a removed record loads as NULL (D1).
-3. D3: the removal and its holders' saves go in the same commit.  What does ObjectsDiscard do after a Destroy?
+3. D3: a session that isn't whole (saves since the last complete flush) must not be committed.  Is a commit or a Close
+   of one refused and dropped, or does ObjectsDiscard itself go back to the last commit, with or without loading the
+   world again?
 4. E1: does a Kill and a plain free save the new objects that only the freed one holds, as Evict must?
 5. Records that nothing reaches, and files that never use a slot again: is a store made smaller by copying what can be
    reached, and is a saved game that copy, or the writable layer itself?
