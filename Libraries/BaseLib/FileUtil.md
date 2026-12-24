@@ -59,7 +59,8 @@ there returns true.
 
 Copies the folder szSource, with every file and sub-folder in it, as the folder szDest.  It makes szDest and the
 folders above it if they aren't there; files already in szDest stay unless a copied file has their name.  It logs an
-error for each thing that stops it, and stops at the first.
+error for each thing that stops it, and stops at the first.  Whether szDest is inside szSource is told from their full
+paths, whatever the case of their letters but on Linux.
 
 - Returns: false if szSource isn't a folder, szDest is szSource or is inside it (the copy would never end), szDest
   couldn't be made, or a file or folder couldn't be copied.  What was copied before that is left.

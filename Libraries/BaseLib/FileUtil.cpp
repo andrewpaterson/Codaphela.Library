@@ -279,9 +279,15 @@ bool CFileUtil::CopyDir(const char* szSource, const char* szDest)
 	FullPath(&szFullSource);
 	szFullDest.Init(szDest);
 	FullPath(&szFullDest);
+#ifdef LINUX_GNU
 	bInside = szFullDest.Equals(szFullSource.Text());
 	szFullSource.Append(FILE_SEPARATOR);
 	bInside |= szFullDest.StartsWith(szFullSource.Text());
+#else // Names there are the same whatever their case.
+	bInside = szFullDest.EqualsIgnoreCase(szFullSource.Text());
+	szFullSource.Append(FILE_SEPARATOR);
+	bInside |= szFullDest.StartsWithIgnoreCase(szFullSource.Text());
+#endif // LINUX_GNU
 	szFullSource.Kill();
 	szFullDest.Kill();
 	if (bInside)
