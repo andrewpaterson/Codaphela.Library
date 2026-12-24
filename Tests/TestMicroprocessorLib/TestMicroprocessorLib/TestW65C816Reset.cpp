@@ -523,6 +523,55 @@ void TestW65C816ResetVector(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// It has no opcode until it's reset, and says so: LogiCim shows one that
+// has power but hasn't been reset yet.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestW65C816OpcodeBeforeReset(void)
+{
+	CW65C816		cW65C816;
+	CW65C816Pins	cPins;
+	CMetaBus8		cData;
+	CMetaBus16		cAddress;
+	CMetaTrace		cPhi2;
+	CMetaTrace		cResB;
+	CMetaTrace		cRWB;
+	CChars			sz;
+
+	CW65C816InstructionFactory::GetInstance()->Init();
+
+	cData.Init();
+	cAddress.Init();
+	cPhi2.Init(false);
+	cResB.Init(false);
+	cRWB.Init();
+
+	cPins.Init(&cAddress, &cData, &cPhi2, &cResB, &cRWB);
+	cW65C816.Init(&cPins);
+
+	AssertNull(cW65C816.GetOpcode());
+
+	sz.Init();
+	cW65C816.GetOpcodeValueHex(&sz, true);
+	AssertString("#####", sz.Text());
+	sz.ReInit();
+	cW65C816.GetOpcodeValueHex(&sz, false);
+	AssertString("###", sz.Text());
+	sz.Kill();
+
+	cW65C816.Kill();
+
+	cPhi2.Kill();
+	cResB.Kill();
+	cRWB.Kill();
+	cAddress.Kill();
+	cData.Kill();
+	CW65C816InstructionFactory::GetInstance()->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestW65C816Reset(void)
@@ -533,6 +582,7 @@ void TestW65C816Reset(void)
 
 
 	TestW65C816OnlyInitAndKill();
+	TestW65C816OpcodeBeforeReset();
 	TestW65C816ResetReleaseBeforePhi2Falling();
 	TestW65C816ResetReleaseBeforePhi2Rising();
 	TestW65C816ResetVector();

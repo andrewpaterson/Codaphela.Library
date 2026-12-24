@@ -659,13 +659,15 @@ void CW65CCore::GetProgramCounterValueHex(CChars* psz, bool bAppend0x)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pcInstruction is NULL until the first reset, which gives the
+// microprocessor its first opcode.
 //
 //////////////////////////////////////////////////////////////////////////
 void CW65CCore::GetOpcodeValueHex(CChars* psz, int cycle, CW65Instruction* pcInstruction, bool bAppend0x)
 {
 	uint16  uiCode;
 
-	if (cycle != 0)
+	if ((cycle != 0) && (pcInstruction != NULL))
 	{
 		uiCode = pcInstruction->GetCode();
 		if (uiCode <= 255)
