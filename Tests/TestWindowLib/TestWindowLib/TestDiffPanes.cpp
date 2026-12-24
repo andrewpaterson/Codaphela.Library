@@ -44,6 +44,30 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Three panes filling the window, in the dark theme, whose diff colours
+// are put in psColours.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CDiffPanes> CreateTestDiffPanes(Ptr<CWindow> pTestWindow, SDiffViewColours* psColours)
+{
+	Ptr<CFillContainer>	pFill;
+	Ptr<CWindowTheme>	pTheme;
+	Ptr<CDiffPanes>		pPanes;
+
+	pFill = OTMalloc<CFillContainer>(pTestWindow);
+	pTestWindow->SetContainer(pFill);
+
+	pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
+	psColours->Init(&pTheme);
+	pPanes = OTMalloc<CDiffPanes>(pTestWindow, pTheme, ReadLabelFont(), CreateMonoTextAreaFamily(15.0f), 3, psColours->sDivider);
+	pPanes->SetAlignment(CSH_Stretch, CSV_Stretch);
+	pFill->AddComponent(pPanes);
+	return pPanes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Three panes with a divider between each two, the middle one editable.
 // The left has two rows the middle hasn't (a band on the left, a thin line
 // in the middle where they would be) and the right has three rows for the
@@ -66,8 +90,6 @@ void TestDiffPanesShown(void)
 		Ptr<CTickTestRefWindow>		pTick;
 		SDataTestRefWindow			cData;
 		CPointer					pNull;
-		Ptr<CFillContainer>			pFill;
-		Ptr<CWindowTheme>			pTheme;
 		Ptr<CDiffPanes>				pPanes;
 		Ptr<CTextArea>				pText;
 		SDiffViewColours			sColours;
@@ -78,14 +100,7 @@ void TestDiffPanesShown(void)
 		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
 		pTestWindow = OTMallocHeldByRoot<CWindow>("Diff Panes Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OTMalloc<CFillContainer>(pTestWindow);
-		pTestWindow->SetContainer(pFill);
-
-		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
-		sColours.Init(&pTheme);
-		pPanes = OTMalloc<CDiffPanes>(pTestWindow, pTheme, ReadLabelFont(), CreateMonoTextAreaFamily(15.0f), 3, sColours.sDivider);
-		pPanes->SetAlignment(CSH_Stretch, CSV_Stretch);
-		pFill->AddComponent(pPanes);
+		pPanes = CreateTestDiffPanes(pTestWindow, &sColours);
 
 		AssertSize(3, pPanes->NumPanes());
 		AssertSize(2, pPanes->NumDividers());
@@ -157,8 +172,6 @@ void TestDiffPanesShown(void)
 
 		pText = NULL;
 		pPanes = NULL;
-		pTheme = NULL;
-		pFill = NULL;
 		ORoot()->Remove(pTestWindow);
 		pTestWindow = NULL;
 		pTick = NULL;
@@ -207,8 +220,6 @@ void TestDiffPanesScrolling(void)
 		Ptr<CTickTestRefWindow>		pTick;
 		SDataTestRefWindow			cData;
 		CPointer					pNull;
-		Ptr<CFillContainer>			pFill;
-		Ptr<CWindowTheme>			pTheme;
 		Ptr<CDiffPanes>				pPanes;
 		SDiffViewColours			sColours;
 		CTestDiffPanesWatcher		cWatcher;
@@ -224,14 +235,7 @@ void TestDiffPanesScrolling(void)
 		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
 		pTestWindow = OTMallocHeldByRoot<CWindow>("Diff Panes Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pFill = OTMalloc<CFillContainer>(pTestWindow);
-		pTestWindow->SetContainer(pFill);
-
-		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
-		sColours.Init(&pTheme);
-		pPanes = OTMalloc<CDiffPanes>(pTestWindow, pTheme, ReadLabelFont(), CreateMonoTextAreaFamily(15.0f), 3, sColours.sDivider);
-		pPanes->SetAlignment(CSH_Stretch, CSV_Stretch);
-		pFill->AddComponent(pPanes);
+		pPanes = CreateTestDiffPanes(pTestWindow, &sColours);
 		cWatcher.Init();
 		pPanes->GetScrollEvent()->Add(&cWatcher, &CTestDiffPanesWatcher::Scrolled);
 
@@ -310,8 +314,6 @@ void TestDiffPanesScrolling(void)
 
 		pPanes->GetScrollEvent()->Remove(&cWatcher);
 		pPanes = NULL;
-		pTheme = NULL;
-		pFill = NULL;
 		ORoot()->Remove(pTestWindow);
 		pTestWindow = NULL;
 		pTick = NULL;
