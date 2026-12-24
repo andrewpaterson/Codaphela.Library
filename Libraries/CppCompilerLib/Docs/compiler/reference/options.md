@@ -272,7 +272,7 @@ program's own project is read as HCP65C816 ([`CCPP65Builder::SetProjectPlatform`
 
 ### Include logs and preprocessed text
 
-<!-- tests TestNoInclude TestOneInclude TestReinclude TestWritePostFile TestNoPostFile -->
+<!-- tests TestNoInclude TestOneInclude TestReinclude TestIncludeOutsideSeparators TestWritePostFile TestNoPostFile -->
 
 A program that drives the preprocessor through [`CProject`] can ask for two records of each unit,
 which `hcp65build` doesn't write:
@@ -281,7 +281,8 @@ which `hcp65build` doesn't write:
   A header included three times is listed three times, though its include guard leaves the second
   and third empty and they include nothing more `#!case TestReinclude`.  A unit with no `#include`
   lists itself alone `#!case TestNoInclude`; one with one lists the header under it
-  `#!case TestOneInclude`.
+  `#!case TestOneInclude`.  A file an `#include` finds by its full path is one file, whichever separators its path
+  is spelt with `#!case TestIncludeOutsideSeparators`.
 - **The preprocessed text**: with [`CProject::Init`]'s `bWritePostFile`, each unit's text after
   preprocessing, comments gone and headers in place, is written to `Post/<unit>` as it is
   processed `#!case TestWritePostFile`.  Processed again it replaces the file whole.  Nothing reads
