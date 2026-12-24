@@ -404,6 +404,8 @@ void TestIndexTreeNodeMemoryFindNotEmpty(void)
 // IndexTreeCopyData copies a value one byte shorter than a pointer, a
 // pointer's size (on the 65s through the atomics, at any alignment) and
 // one byte longer, from and to every alignment, touching nothing beside.
+// Every byte of the value gets there: its last isn't lost on the W65C816
+// in a program with threads, where a pointer's top byte isn't kept.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeNodeMemoryCopyData(void)

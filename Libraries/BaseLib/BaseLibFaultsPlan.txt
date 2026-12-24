@@ -529,6 +529,12 @@ which are 64 bit.
   crash or a lost removal [test].  A cache smaller than the root's node met it at once, but any size could.
   CIndexTreeFile::EvictNode writes such a node first, and keeps one it can't let go.  Test:
   TestIndexTreeFileEvictBelowChanged, TestIndexTreeEvictingSmallCache.
+- I38 Done 2026-12-24.  An index tree lost the fourth byte of data four bytes long on the W65C816, in a program with
+  threads [test]: every tree in memory and on file, so "ear" came back as "ea" with a wrong byte after it.
+  IndexTreeCopyData copied it as a pointer, and a W65C816 pointer is a 24 bit address whose top byte the compiler
+  needn't carry.  It copies it as an int32.
+  It was found by TESTBASE.EXE, the only place TestBaseLib runs on a W65C816 with threads.  Test:
+  TestIndexTreeNodeMemoryCopyData, TestIndexTreeIteratorUnsafeIterate.
 
 Left out
 --------

@@ -123,21 +123,28 @@ protected:
 // Libc65's atomics hold the interrupts off, so on the 65s the data is
 // whole at any alignment, and nothing there is aligned: a memcpy would
 // be four byte copies, which a switch of the HCP65's threads can come between.
+// There it goes as an int32, the size of a W65C816's pointer: the data
+// needn't be a pointer, and a pointer's top byte is no part of its value
+// on the W65C816 (an address is 24 bits), so a copy made through a void*
+// lost the data's fourth byte.
 //
 //////////////////////////////////////////////////////////////////////////
 inline void IndexTreeCopyData(void* pvDest, const void* pvSource, size uiSize)
 {
+#ifdef __LIBC65__
+	if (uiSize == sizeof(int32))
+	{
+		AtomicStore((int32*)pvDest, AtomicLoad((int32*)pvSource));
+	}
+#else
 	void*	pv;
 
-#ifdef __LIBC65__
-	if (uiSize == sizeof(void*))
-#else
 	if ((uiSize == sizeof(void*)) && ((((ptr)pvDest | (ptr)pvSource) & (sizeof(void*) - 1)) == 0))
-#endif // __LIBC65__
 	{
 		pv = AtomicLoadPointer((void**)pvSource);
 		AtomicStorePointer((void**)pvDest, pv);
 	}
+#endif // __LIBC65__
 	else
 	{
 		memcpy(pvDest, pvSource, uiSize);

@@ -44,7 +44,9 @@ record it writes for a node ([`CIndexTreeNodeFile::WriteToBuffer`]).  A tree in 
 addresses a pointer may have, is read and written as one whole pointer ([`AtomicLoadPointer`],
 [`AtomicStorePointer`]); anything else is a `#!text memcpy`.  It is so because StandardLib's [`CIndexObject`] keeps
 object pointers in nodes that a load on one thread rewrites in place while another thread reads them.  On the 65
-processors every pointer-sized copy is done whole, whatever its address.
+processors every copy of four bytes, a W65C816 pointer's size, is done whole, whatever its address, as an int32
+([`AtomicLoad`], [`AtomicStore`]): the data needn't be a pointer, and a W65C816 pointer is a 24 bit address whose top
+byte the compiler needn't carry, so a copy made through a pointer lost the data's fourth byte in a program with threads.
 
 The object is 16 bytes in a 32 bit build, of which 14 are used, and 24 in a 64 bit one.  Not done: it could be
 smaller without mpcIndexTree in every node but the root (the commented-out flag `INDEX_TREE_NODE_FLAG_ROOT_NODE` would
