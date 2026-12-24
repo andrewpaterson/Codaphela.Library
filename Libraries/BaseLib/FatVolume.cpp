@@ -709,8 +709,10 @@ void CFatVolume::ProcessQueryLongFileNameEntry(SFatQueryState* psQuery) noexcept
 		}
 	}
 
-	//A sequence past the 20th entry (a broken entry) would put its characters past the end of the name.
-	if (psQuery->uiChecksum == psQuery->psCurrentEntryRaw->uEntry.sFatRawLongFileName.uiChecksum &&
+	//A sequence past the 20th entry (a broken entry) would put its characters past the end of the name, and one of 0 before
+	//its start.
+	if ((psQuery->psCurrentEntryRaw->uEntry.sFatRawLongFileName.uiSequence & (0xFF ^ FAT_FIRST_LFN_ENTRY)) != 0 &&
+		psQuery->uiChecksum == psQuery->psCurrentEntryRaw->uEntry.sFatRawLongFileName.uiChecksum &&
 		(psQuery->uiSequence == (psQuery->psCurrentEntryRaw->uEntry.sFatRawLongFileName.uiSequence & (0xFF ^ FAT_FIRST_LFN_ENTRY)) + 1) &&
 		(psQuery->uiSequence <= FAT_MAX_LFN_ENTRIES + 1))
 	{

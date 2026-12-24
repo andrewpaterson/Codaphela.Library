@@ -587,12 +587,13 @@ void TestFatMountSectorSizePowerOfTwo(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A broken long name entry with a sequence past the 20th (30) is not a long
-// name: its characters went past the end of the query's name (and over the
-// query).  The file is listed by its short name and still reads.
+// A broken long name entry with a sequence past the 20th (30), or of 0, is
+// not a long name: its characters went past the end of the query's name, or
+// before its start (and over the query).  The file is listed by its short
+// name and still reads.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestFatBugLongNameSequenceTooHigh(void)
+static void FatBugLongNameSequence(uint8 uiSequence)
 {
 	CFatTestDrive		cDrive;
 	CFatVolume			cVolume;
@@ -618,7 +619,7 @@ void TestFatBugLongNameSequenceTooHigh(void)
 	AssertTrue(uiOffset >= 32);
 	AssertTrue(cDrive.Read(uiSector, auiSector));
 	AssertInt(FAT_FIRST_LFN_ENTRY | 1, auiSector[uiOffset - 32]);
-	auiSector[uiOffset - 32] = FAT_FIRST_LFN_ENTRY | 30;
+	auiSector[uiOffset - 32] = (uint8)(FAT_FIRST_LFN_ENTRY | uiSequence);
 	AssertTrue(cDrive.Write(uiSector, auiSector));
 
 	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
@@ -627,6 +628,18 @@ void TestFatBugLongNameSequenceTooHigh(void)
 	AssertInt((uint32)40, uiSize);
 	AssertInt((uint32)1, uiCount);
 	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugLongNameSequence(void)
+{
+	FatBugLongNameSequence(30);
+	FatBugLongNameSequence(21);
+	FatBugLongNameSequence(0);
 }
 
 
@@ -1945,7 +1958,7 @@ void TestFat32Bugs(void)
 	TestFatDirectoryEntryTimes();
 	TestFatEncodeDateTime();
 	TestFatMountSectorSizePowerOfTwo();
-	TestFatBugLongNameSequenceTooHigh();
+	TestFatBugLongNameSequence();
 	TestFatPathLengths();
 	TestFatPathWithoutBackslash();
 	TestFatLongestNameKept();

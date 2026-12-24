@@ -1128,7 +1128,8 @@ is 0.
 Takes the long name entry a walk is at into the long name the query is gathering.  An entry marked as the name's
 last part, which comes first, starts a name: the query takes its checksum and expects its number.  An entry
 with the query's checksum and the number expected has its characters copied in (SetQueryLongFilenamePart), and the
-number expected goes down by one.  Any other entry drops what was gathered.
+number expected goes down by one.  Any other entry drops what was gathered, and so does a broken one whose number
+is 0 or past the 20 a name can have: its characters would go outside the name.
 
 ### [`CFatVolume::ConstructQueryLongFileNameFromShortName`]
 
