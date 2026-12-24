@@ -562,14 +562,13 @@ their bytes, a key before the longer keys that start with it: a test's `Cat`, `c
 | Walk | Keeps | If the tree changes |
 |---|---|---|
 | [`SIndexTreeMemoryUnsafeIterator`] | A pointer to the node it is at | The pointer may be to freed memory: change nothing during the walk |
-| [`SIndexTreeMemoryIterator`] | A copy of the key it is at | It finds the node again by the key at each step, so other keys may come and go |
+| [`SIndexTreeMemoryIterator`] | A copy of the key it is at | It finds the node again by the key at each step, so keys may come and go, the one it is at too |
 | [`CIndexTreeMemoryIterator`] | The same, as an object with a virtual Iterate | The same |
 | [`SDataOrderIterator`] | A pointer to a data node, in the orderer's order | As the unsafe one |
 
-The safe walk costs a look-up of the key at every step.  If the key it is at has been removed and its node freed,
-the walk ends there: a test that removed each key as it reached it saw two of four keys.  It keeps the key in an
-embedded array of 16 bytes, so a walk of longer keys allocates, and a walk stopped before its end must kill the
-iterator.
+The safe walk costs a look-up of the key at every step.  If the key it is at has been removed the walk goes on after
+where it was, so a walk can remove each key as it reaches it.  It keeps the key in an embedded array of 16 bytes, so a
+walk of longer keys allocates, and a walk stopped before its end must kill the iterator.
 
 [`CIndexTreeRecursor`] is the walk the tree's own checks and printing use: it carries the key so far and the nodes
 above the one it is at.  [`CIndexTreeNodeDebug`] makes the text that names a bad node and its key when

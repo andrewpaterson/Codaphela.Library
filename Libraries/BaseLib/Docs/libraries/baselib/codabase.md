@@ -510,16 +510,11 @@ Open questions:
 
 Faults.  Each is read from the code and was seen in a test program unless it says otherwise:
 
-- **A logged write of no bytes fails the bracket's end**, where no other logged write touches its place.
-- **Removing the key an iteration is at ends the iteration early**, in a write-through tree, when the key is a
-  leaf.
 - A direct call that waits for a record's lock holds the session's mutex.  If the thread whose write transaction has
-  that lock then makes a direct call too, both wait for ever: [`CLockManager::Lock`] has no time-out.  This is read
-  from the code.  A thread that would wait for a lock of its own is refused it
-  ([`CCodabase::WouldWaitForThisThread`]).
+  that lock then makes a direct call too, both wait for ever: [`CLockManager::Lock`] has no time-out.  A thread that
+  would wait for a lock of its own is refused it ([`CCodabase::WouldWaitForThisThread`]).
 - The two list files are written as the structs are in memory, with a size as wide as the build's [`lsize`], so a
   store written by a 64 bit build isn't read by a 32 bit one.  This is read from the code.
-- A data cache of no bytes crashes [`CNamedIndexedData::GetDataSystemMemorySize`].
 
 Not built:
 

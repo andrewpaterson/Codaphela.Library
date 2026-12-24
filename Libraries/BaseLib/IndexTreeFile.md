@@ -23,7 +23,7 @@ these ([`CNamedIndexedData::StartIndexIteration`], [`CNamedIndexes::StartIterati
 The key is held in an array with 16 bytes of its own, which allocates only for a longer key.  A walk that reaches
 its end frees it; a walk stopped early must be ended with Kill.
 
-Removing the key the walk is at can end the walk early: see [`CIndexTreeFile::Iterate`].
+The key the walk is at can be removed: the walk goes on after where it was.
 
 ### [`SIndexTreeFileIterator::acKey`]
 
@@ -245,13 +245,16 @@ each node it passes into memory, and counts as a read of each key for the data o
 ### [`CIndexTreeFile::Iterate`]
 
 Gives the next key of a walk, with StartIteration's parameters.  It finds the node of the key last given by that
-key (GetNode) and steps on from it.
+key and steps on from it, or from where it was if it has been removed (GetIteratorNode).
 
-If that node is no longer in the tree the walk ends there, though keys remain.  That happens in a write-through
-tree when the key last given is removed and its node had no children: a scratch program that removed each key as
-the walk gave it got two keys of three.
+- Returns: false at the end; the iterator is then killed.
 
-- Returns: false at the end, or when the walk can't go on; the iterator is then killed.
+### [`CIndexTreeFile::GetIteratorNode`]
+
+Finds the node a walk goes on from after the key it gave last.  That is the key's node, or, if the key has been
+removed and its node freed, the deepest node of its path that is left.
+
+- `piIndex`: set to the slot the path went on through, which is now empty, if the key's node is gone; else left alone.
 
 ### [`CIndexTreeFile::StartUnsafeIteration`]
 

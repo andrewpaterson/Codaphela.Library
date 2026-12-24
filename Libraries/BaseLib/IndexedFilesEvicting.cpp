@@ -687,6 +687,10 @@ lsize CIndexedFilesEvicting::GetSystemMemorySize(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedFilesEvicting::ValidateCache(void)
 {
+	if (!mbCaching)
+	{
+		return true;
+	}
 	return mcDataCache.ValidateCache();
 }
 

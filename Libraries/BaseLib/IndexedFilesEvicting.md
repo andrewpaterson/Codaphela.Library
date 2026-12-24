@@ -137,11 +137,11 @@ Drops the record pcDescriptor describes: gives its cache block back and empties 
 
 ### [`CIndexedFilesEvicting::GetSystemMemorySize`]
 
-Returns how many bytes the cache has allocated ([`CMemoryCache::GetAllocatedSize`]).
+Returns how many bytes the cache has allocated ([`CMemoryCache::GetAllocatedSize`]).  0 with no cache.
 
 ### [`CIndexedFilesEvicting::ValidateCache`]
 
-Checks the cache's structure ([`CMemoryCache::ValidateCache`]).
+Checks the cache's structure ([`CMemoryCache::ValidateCache`]).  True with no cache.
 
 - Returns: false if it is broken.
 

@@ -8,7 +8,7 @@ and its data with the [`CIndexTreeIterator`] getters after each true.
 It wraps the tree's own iteration, [`CIndexTreeMemory::StartIteration`] and [`CIndexTreeMemory::Iterate`], keeping
 its [`SIndexTreeMemoryIterator`]: the last key given and the slot to go on from.  Each step finds that key's node
 again from the key, then walks on from it, so nodes may move in memory between steps.  If the last key given has
-been removed and its node freed, the walk ends there.  Keys come in the order of their bytes as the tree holds them:
+been removed the walk goes on after where it was.  Keys come in the order of their bytes as the tree holds them:
 a key before the longer keys it starts, and keys that differ by their first different byte.  A tree that reverses
 its keys ([`EIndexKeyReverse`]) holds them last byte first, so orders them that way, but gives each key back in its
 own order.

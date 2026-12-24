@@ -3378,6 +3378,75 @@ void TestIndexTreeFileValidateKey(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A walk goes on when the key it is at is removed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileIterateRemoving(EIndexWriteThrough eWriteThrough)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CIndexTreeFile			cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	SIndexTreeFileIterator	sIter;
+	uint8					auiKey[8];
+	size					uiKeySize;
+	int32					iData;
+	size					uiDataSize;
+	size					i;
+	size					uiTest;
+	bool					bExists;
+	const char*				aszKeys[] = { "a", "ab", "abc", "b", "caa", "cab", "cb", "d" };
+
+	//First every key is removed as it is given, then every second one, then the one given and the next.
+	cHelper.Init("Output" _FS_ "IndexTreeRemoving", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	cIndexTree.Init(&cController, NULL, eWriteThrough, IKR_No);
+	cAccess.Init(&cIndexTree);
+
+	for (uiTest = 0; uiTest < 3; uiTest++)
+	{
+		for (i = 0; i < 8; i++)
+		{
+			AssertTrue(cAccess.PutStringInt(aszKeys[i], (int32)i));
+		}
+
+		i = 0;
+		bExists = cIndexTree.StartIteration(&sIter, auiKey, &uiKeySize, 8, &iData, &uiDataSize, sizeof(int32));
+		while (bExists)
+		{
+			AssertInt((int32)i, iData);
+			AssertSize(strlen(aszKeys[i]), uiKeySize);
+			AssertMemory(aszKeys[i], auiKey, uiKeySize);
+			if ((uiTest != 1) || ((i % 2) == 1))
+			{
+				AssertTrue(cAccess.DeleteString(aszKeys[i]));
+			}
+			i++;
+			if (uiTest == 2)
+			{
+				AssertTrue(cAccess.DeleteString(aszKeys[i]));
+				i++;
+			}
+			bExists = cIndexTree.Iterate(&sIter, auiKey, &uiKeySize, 8, &iData, &uiDataSize, sizeof(int32));
+		}
+		AssertSize(8, i);
+		AssertSize((uiTest == 1) ? 4 : 0, (size)cIndexTree.NumElements());
+	}
+
+	cAccess.Flush();
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.RemoveWorkingDirectory();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -3443,6 +3512,8 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFilePutBelowUnreadable();
 	TestIndexTreeFilePutEmpty();
 	TestIndexTreeFileValidateKey();
+	TestIndexTreeFileIterateRemoving(IWT_Yes);
+	TestIndexTreeFileIterateRemoving(IWT_No);
 
 	TestStatistics();
 	DataMemoryKill();

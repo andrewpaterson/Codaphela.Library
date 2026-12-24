@@ -2203,6 +2203,48 @@ void TestIndexedDataRemove2(EIndexWriteThrough eWriteThrough)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A data cache of no bytes: the records go straight to their files.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedDataNoDataCache(void)
+{
+	CIndexedData						cIndexedData;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
+	CFileUtil							cFileUtil;
+	char								szDirectory[] = "Output" _FS_ "DatabaseNoCache";
+	char								szSeven[] = "Seven";
+	char								szData[16];
+	lsize								uiDataSize;
+
+	cFileUtil.RemoveDir(szDirectory);
+	cEvictionStrategy.Init(15);
+	cController.Init(szDirectory, NULL);
+	cController.SetSync(DS_No);
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 0, 8 KB, IWT_Yes, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cController.Begin();
+	cIndexedData.Init(&cController, cIndexConfig);
+	AssertLSize(0, cIndexedData.GetDataSystemMemorySize());
+	AssertTrue(cIndexedData.ValidateCache());
+
+	AssertTrue(cIndexedData.Add(7, szSeven, 6));
+	AssertLSize(0, cIndexedData.GetDataSystemMemorySize());
+	AssertLSize(0, cIndexedData.NumDataCached());
+	AssertTrue(cIndexedData.Get(7, &uiDataSize, szData, 16));
+	AssertString("Seven", szData);
+
+	cIndexedData.Flush();
+	AssertTrue(cController.End());
+	cIndexedData.Kill();
+	cEvictionStrategy.Kill();
+	cController.Kill();
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexedData(void)
@@ -2234,6 +2276,7 @@ void TestIndexedData(void)
 	TestIndexedDataRemove(IWT_No);
 	TestIndexedDataRemove2(IWT_Yes);
 	TestIndexedDataRemove2(IWT_No);
+	TestIndexedDataNoDataCache();
 
 	TestStatistics();
 	DataMemoryKill();

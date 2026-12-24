@@ -1957,6 +1957,38 @@ void CIndexTreeFile::SetWriteThrough(EIndexWriteThrough eWriteThrough)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The node to go on from after the key, with the slot to look in next in
+// *piIndex (which is left alone if the key is there).  If the key has been
+// removed it is the deepest node of its path that is left, and the slot the
+// path went on through, which is empty: the walk goes on to the next.
+//
+//////////////////////////////////////////////////////////////////////////
+CIndexTreeNodeFile* CIndexTreeFile::GetIteratorNode(uint8* puiKey, size iKeySize, size* piIndex)
+{
+	CIndexTreeNodeFile*		pcCurrent;
+	CIndexTreeNodeFile*		pcChild;
+	size					i;
+	bool					bExecute;
+
+	pcCurrent = mpcRoot;
+	bExecute = StartKey(&i, iKeySize);
+	while (bExecute)
+	{
+		pcChild = ReadNode(pcCurrent, puiKey[i]);
+		if (pcChild == NULL)
+		{
+			*piIndex = puiKey[i];
+			return pcCurrent;
+		}
+		pcCurrent = pcChild;
+		bExecute = LoopKey(&i, iKeySize);
+	}
+	return pcCurrent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFile::StartIteration(SIndexTreeFileIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize)
@@ -2010,13 +2042,7 @@ bool CIndexTreeFile::Iterate(SIndexTreeFileIterator* psIterator, uint8* puiKey, 
 		return false;
 	}
 	sIter.iIndex = psIterator->iIndex;
-	sIter.pcNode = GetNode(psIterator->acKey.GetData(), psIterator->iKeyLength);
-
-	if (!sIter.pcNode)
-	{
-		psIterator->Kill();
-		return false;
-	}
+	sIter.pcNode = GetIteratorNode(psIterator->acKey.GetData(), psIterator->iKeyLength, &sIter.iIndex);
 
 	bResult = UnsafeIterate(&sIter, NULL, NULL, 0, NULL, NULL);
 	psIterator->iIndex = sIter.iIndex;
@@ -2278,7 +2304,7 @@ CIndexTreeNodeFile* CIndexTreeFile::StepNext(SIndexTreeFileIterator* psIterator)
 	size					iIndex;
 
 	iIndex = psIterator->iIndex;
-	pcNode = GetNode(psIterator->acKey.GetData(), psIterator->iKeyLength);
+	pcNode = GetIteratorNode(psIterator->acKey.GetData(), psIterator->iKeyLength, &iIndex);
 
 	if (pcNode)
 	{

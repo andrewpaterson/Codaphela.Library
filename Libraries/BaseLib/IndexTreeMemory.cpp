@@ -1234,6 +1234,38 @@ size CIndexTreeMemory::GetNodeData(CIndexTreeNode* pcNode, void* pvDestData, siz
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The node to go on from after the key, with the slot to look in next in
+// *piIndex (which is left alone if the key is there).  If the key has been
+// removed it is the deepest node of its path that is left, and the slot the
+// path went on through, which is empty: the walk goes on to the next.
+//
+//////////////////////////////////////////////////////////////////////////
+CIndexTreeNodeMemory* CIndexTreeMemory::GetIteratorNode(uint8* puiKey, size iKeySize, size* piIndex)
+{
+	CIndexTreeNodeMemory*	pcCurrent;
+	CIndexTreeNodeMemory*	pcChild;
+	size					i;
+	bool					bExecute;
+
+	pcCurrent = mpcRoot;
+	bExecute = StartKey(&i, iKeySize);
+	while (bExecute)
+	{
+		pcChild = pcCurrent->Get(puiKey[i]);
+		if (pcChild == NULL)
+		{
+			*piIndex = puiKey[i];
+			return pcCurrent;
+		}
+		pcCurrent = pcChild;
+		bExecute = LoopKey(&i, iKeySize);
+	}
+	return pcCurrent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeMemory::StartIteration(SIndexTreeMemoryIterator* psIterator, uint8* puiKey, size* piKeySize, size iMaxKeySize, void* pvData, size* piDataSize, size iMaxDataSize)
@@ -1292,13 +1324,7 @@ bool CIndexTreeMemory::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* puiK
 		return false;
 	}
 	sIter.iIndex = psIterator->iIndex;
-	sIter.pcNode = GetNode(psIterator->acKey.GetData(), psIterator->iKeyLength);
-
-	if (!sIter.pcNode)
-	{
-		psIterator->Kill();
-		return false;
-	}
+	sIter.pcNode = GetIteratorNode(psIterator->acKey.GetData(), psIterator->iKeyLength, &sIter.iIndex);
 
 	bResult = Iterate(&sIter, NULL, NULL, 0, NULL, NULL);
 	psIterator->iIndex = sIter.iIndex;

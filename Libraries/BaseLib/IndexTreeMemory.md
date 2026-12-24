@@ -28,12 +28,8 @@ The key is kept in acKey.  Its first [`INDEX_TREE_ITERATOR_KEY_SIZE`] bytes (16)
 key is allocated.  The walk frees it when it ends ([`CIndexTreeMemory::Iterate`] returns false).  A walk stopped
 before its end must call Kill, or a long key leaks; Kill does no harm after the end.
 
-Two traps:
-
-- Removing the key the walk has just given ends the walk early when no longer key begins with it.  The key's node is
-  then freed, the next step doesn't find it, and [`CIndexTreeMemory::Iterate`] returns false as it does at the end.
-  Removing any other key doesn't.
-- A key put during the walk may or may not be given: the code doesn't promise either.
+Any key can be removed during the walk, the one it has just given too.  A key put during the walk may or may not be
+given: the code doesn't promise either.
 
 ### [`SIndexTreeMemoryIterator::acKey`]
 
@@ -353,11 +349,10 @@ All return false for a tree that was never initialised or has been killed (mpcRo
 
 Gives the next key of a walk that StartIteration started.  The parameters are StartIteration's.
 
-The safe form returns false at once if the iterator isn't live.  It finds the node of the key it gave last (GetNode,
-a look-up at every step), steps on from it with an unsafe iterator of its own, and keeps and copies out the new key.
-At the end it kills the iterator, which frees a long key.  This is a trap: if the last key's node is gone, because
-the key was removed and nothing longer begins with it, the step can't find its place: it kills the iterator and
-returns false, so the walk ends early.
+The safe form returns false at once if the iterator isn't live.  It finds the node of the key it gave last, or the
+place where that was if the key has been removed (GetIteratorNode, a look-up at every step), steps on from it with an
+unsafe iterator of its own, and keeps and copies out the new key.  At the end it kills the iterator, which frees a
+long key.
 
 The unsafe forms call StepNext, then set the caller's data pointer, data size and key from the node the iterator is
 now at, and tell the orderer of a get.  They read psIterator's node without checking it: a Put or Remove since the
@@ -713,6 +708,13 @@ by the data pointer, not the flag.
 ### [`CIndexTreeMemory::NumAllocatedNodes`]
 
 Returns how many nodes the tree has, the root included (RecurseNumNodes).  Only a test class calls it.
+
+### [`CIndexTreeMemory::GetIteratorNode`]
+
+Finds the node a walk goes on from after the key it gave last.  That is the key's node, or, if the key has been
+removed and its node freed, the deepest node of its path that is left.
+
+- `piIndex`: set to the slot the path went on through, which is now empty, if the key's node is gone; else left alone.
 
 ### [`CIndexTreeMemory::StepNext`]
 

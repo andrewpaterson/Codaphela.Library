@@ -205,6 +205,7 @@ protected:
 	bool					ValidateKeys(bool bReadNodes);
 	bool					RecurseValidateKeys(CIndexTreeRecursor* pcCursor, bool bReadNodes);
 
+	CIndexTreeNodeFile*		GetIteratorNode(uint8* puiKey, size iKeySize, size* piIndex);
 	CIndexTreeNodeFile*		StepNext(SIndexTreeFileIterator* psIterator);
 	void					SetIteratorKey(SIndexTreeFileIterator* psIterator, CIndexTreeNodeFile* pcNode);
 	bool					StepNext(SIndexTreeFileUnsafeIterator* psIterator);

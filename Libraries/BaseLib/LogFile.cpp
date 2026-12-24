@@ -533,6 +533,11 @@ lsize CLogFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 		mbTouched = true;
 
 		iByteLength = iSize * iCount;
+		if (iByteLength == 0)
+		{
+			//Nothing to write, and a write command of none couldn't be written at the end.
+			return iCount;
+		}
 
 		bAny = FindTouchingWriteCommands(0, &apvOverlapping, miPosition, iByteLength, false);
 		if (bAny)

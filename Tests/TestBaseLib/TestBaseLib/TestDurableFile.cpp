@@ -539,6 +539,39 @@ void TestDurableFileNoController(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A write of no bytes, where nothing else is written, doesn't stop the end.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDurableFileWriteNothing(void)
+{
+	CFileUtil				cFileUtil;
+	CDurableFile			cDurableFile;
+	CDurableFileController	cController;
+	char					szDirectory[] = "Output" _FS_ "Durable8";
+	char					szRewrite[] = "Output" _FS_ "_Durable8";
+
+	cFileUtil.MakeDirs(true, szDirectory, szRewrite, NULL);
+	cController.Init(szDirectory, szRewrite);
+	cDurableFile.Init(&cController, "WrittenFile.txt", "_WrittenFile.txt");
+
+	AssertTrue(cController.Begin());
+	AssertLong(1, cDurableFile.Write("", 0, 1));
+	AssertSize(0, cDurableFile.GetNumWrites());
+	AssertLong(1, cDurableFile.Write("Something", 9, 1));
+	AssertLong(1, cDurableFile.Write(100, "", 0, 1));
+	AssertSize(1, cDurableFile.GetNumWrites());
+	AssertLong(9, cDurableFile.Size());
+	AssertTrue(cController.End());
+
+	cDurableFile.Kill();
+	cController.Kill();
+	AssertFileString("Output" _FS_ "Durable8" _FS_ "WrittenFile.txt", "Something");
+	cFileUtil.RemoveDirs(szDirectory, szRewrite, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDurableFile(void)
@@ -562,6 +595,7 @@ void TestDurableFile(void)
 	TestDurableFileReadNonExistant(true);
 	TestDurableFileReadNonExistant(false);
 	TestDurableFileNoController();
+	TestDurableFileWriteNothing();
 
 	TestStatistics();
 	DataMemoryKill();

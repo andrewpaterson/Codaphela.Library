@@ -168,6 +168,7 @@ protected:
 
 	size					NumAllocatedNodes(void);
 
+	CIndexTreeNodeMemory*	GetIteratorNode(uint8* puiKey, size iKeySize, size* piIndex);
 	bool					StepNext(SIndexTreeMemoryUnsafeIterator* psIterator);
 	void					SetIteratorKey(SIndexTreeMemoryIterator* psIterator, CIndexTreeNodeMemory* pcNode);
 

@@ -55,7 +55,8 @@ it, and Write and Read move it on past what they wrote or read.  Tell returns it
 ### [`CLogFile::miLength`]
 
 The file's length as the log has it.  Begin sets it to the backing file's length, 0 if there is none; Write grows it
-(UpdateLength), Truncate sets it, and Delete and End set it to 0.  Size returns it; Read stops at it, and Seek from the end counts from it.
+(UpdateLength), Truncate sets it, and Delete and End set it to 0.  Size returns it; Read stops at it, and Seek from
+the end counts from it.
 
 ### [`CLogFile::miBackingFileLength`]
 
@@ -175,7 +176,8 @@ Logs a write of iSize times iCount bytes from pvSource at the position, and move
 length if they end past it.  If the bytes overlap or touch logged writes, they are merged with them: into the last
 command if that is the one write they touch and they don't start before it (ExtendLastWrite), else into a new write
 at the end of the log that replaces all of them (AmalgamateOverlappingWrites).  Otherwise they are a new write
-command.  If the command can't be added the bytes aren't logged and the position stays where it was.
+command.  If the command can't be added the bytes aren't logged and the position stays where it was.  A write of no
+bytes logs nothing.
 
 - Returns: iCount; 0 if the file isn't open for writing or a new write command couldn't be added.
 

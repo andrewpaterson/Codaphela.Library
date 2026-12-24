@@ -2673,6 +2673,62 @@ void TestIndexTreeMemoryPutEmpty(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A walk goes on when the key it is at is removed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryIterateRemoving(void)
+{
+	CIndexTreeMemory		cIndex;
+	CIndexTreeMemoryAccess	cAccess;
+	SIndexTreeMemoryIterator	sIter;
+	uint8					auiKey[8];
+	size					uiKeySize;
+	int32					iData;
+	size					uiDataSize;
+	size					i;
+	size					uiTest;
+	bool					bExists;
+	const char*				aszKeys[] = { "a", "ab", "abc", "b", "caa", "cab", "cb", "d" };
+
+	//First every key is removed as it is given, then every second one, then the one given and the next.
+	cIndex.Init();
+	cAccess.Init(&cIndex);
+	for (uiTest = 0; uiTest < 3; uiTest++)
+	{
+		for (i = 0; i < 8; i++)
+		{
+			AssertTrue(cAccess.PutStringInt(aszKeys[i], (int32)i));
+		}
+
+		i = 0;
+		bExists = cIndex.StartIteration(&sIter, auiKey, &uiKeySize, 8, &iData, &uiDataSize, sizeof(int32));
+		while (bExists)
+		{
+			AssertInt((int32)i, iData);
+			AssertSize(strlen(aszKeys[i]), uiKeySize);
+			AssertMemory(aszKeys[i], auiKey, uiKeySize);
+			if ((uiTest != 1) || ((i % 2) == 1))
+			{
+				AssertTrue(cAccess.DeleteString(aszKeys[i]));
+			}
+			i++;
+			if (uiTest == 2)
+			{
+				AssertTrue(cAccess.DeleteString(aszKeys[i]));
+				i++;
+			}
+			bExists = cIndex.Iterate(&sIter, auiKey, &uiKeySize, 8, &iData, &uiDataSize, sizeof(int32));
+		}
+		AssertSize(8, i);
+		AssertSize((uiTest == 1) ? 4 : 0, (size)cIndex.NumElements());
+	}
+	cAccess.Kill();
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeMemory(void)
@@ -2726,6 +2782,8 @@ void TestIndexTreeMemory(void)
 	DataOrderersKill();
 	MemoryKill();
 	TypeConverterKill();
+	TestIndexTreeMemoryIterateRemoving();
+
 	TestStatistics();
 }
 
