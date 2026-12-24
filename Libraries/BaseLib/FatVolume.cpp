@@ -1972,7 +1972,8 @@ EFatCode CFatVolume::FreeChain(uint32 uiClusterIndex) noexcept
 
 		while (uiCurrentSector == uiFirstClusterSector)
 		{
-			if (uiClusterIndex < 2)
+			//One past the volume's last has no entry: what is there is the next FAT's, a directory's or a file's.
+			if ((uiClusterIndex < 2) || (uiClusterIndex > muiNoOfClusters + 1))
 			{
 				return FAT_INVALID_CLUSTER;
 			}

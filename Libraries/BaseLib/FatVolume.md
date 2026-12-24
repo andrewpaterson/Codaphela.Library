@@ -425,8 +425,9 @@ Frees the chain of clusters from uiClusterIndex to its end: sets each one's FAT 
 count of free clusters (FreeFat16Chain, FreeFat32Chain).  The clusters' contents are left, and the next free
 cluster isn't lowered.  Like every write of the FAT it changes the first FAT only.
 
-- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_CLUSTER`] if uiClusterIndex is below 2 or the chain leads to such a
-  cluster, as it does when it runs into a free one; [`FAT_CANNOT_READ_MEDIA`].
+- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_CLUSTER`] if uiClusterIndex is below 2 or past the volume's last cluster, or
+  the chain leads to such a cluster, as it does when it runs into a free one; [`FAT_CANNOT_READ_MEDIA`].  The clusters
+  before that one are freed.
 
 ### [`CFatVolume::SetClusterEntry`]
 

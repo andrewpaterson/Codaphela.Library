@@ -2473,6 +2473,40 @@ void TestFatBugUnmountAfterFailedMount(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Freeing a damaged chain that leads past the volume's last cluster wrote where
+// that cluster's entry would be: in a directory or a file.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugFreePastLastCluster(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	SFatDirectoryEntry		sEntry;
+	uint8					auiData[512];
+	uint8					auiSector[512];
+	uint32					uiSector;
+
+	memset(auiData, 0x22, 512);
+	FatBugSmallVolume(&cDrive, &cVolume);
+	FatBugCreate(&cVolume, "\\Chain.bin", auiData, 512);
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Chain.bin", &sEntry));
+
+	//FAT16's mark for a bad cluster, whose entry would be in the FAT's 256th sector.
+	uiSector = cVolume.GetNoOfReservedSectors() + 255;
+	AssertTrue(cVolume.GetFatSize() < 128);
+	AssertTrue(cDrive.Write(uiSector, auiData));
+	AssertInt(FAT_SUCCESS, cVolume.SetClusterEntry(cVolume.GetEntryCluster(&sEntry.sRaw), 0xFFF7));
+	AssertInt(FAT_INVALID_CLUSTER, cVolume.Delete("\\Chain.bin"));
+	AssertInt(FAT_INVALID_CLUSTER, cVolume.FreeChain(cVolume.GetNumClusters() + 2));
+	AssertInt(FAT_SUCCESS, cVolume.Flush());
+	AssertTrue(cDrive.Read(uiSector, auiSector));
+	AssertMemory(auiData, auiSector, 512);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2502,6 +2536,7 @@ void TestFatFaults(void)
 	TestFatBugRefusedCluster();
 	TestFatBugEraseLeavesBytes();
 	TestFatBugUnmountAfterFailedMount();
+	TestFatBugFreePastLastCluster();
 
 	TestStatistics();
 }
