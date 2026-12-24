@@ -20,6 +20,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __TURNTABLE_H__
 #define __TURNTABLE_H__
+#include "BaseLib/DataOnDisk.h"
 #include "BaseLib/Float32Ray.h"
 #include "BaseLib/Float32Vec3.h"
 #include "BaseLib/Float4x4.h"
@@ -65,6 +66,9 @@ struct STurntable
 protected:
 	bool	ScreenEye(int32 x, int32 y, int32 iWidth, int32 iHeight, SFloat32Vec3* psEye, SFloat32Vec3* psDirection);
 };
+
+
+DATA_OF_FIXED_WIDTH(STurntable, 32);
 
 
 #endif // __TURNTABLE_H__

@@ -32,6 +32,8 @@ enum EUnmanagedDisk
 	UD_Signed,		//A signed integer of the build's width (an int, a plain enum): 4 bytes on disk.
 	UD_Unsigned,	//An unsigned one (a uint, a plain enum with no negative value): 4 bytes on disk.
 	UD_Size,		//A size or an lsize: 8 bytes on disk, where all ones (MAX_SIZE, MAX_LSIZE) is all ones too.
+	UD_Sizes,		//A struct of nothing but sizes, each as UD_Size (DATA_OF_SIZES).
+	UD_Unchecked,	//Nothing says it is the same on every build (SDataOnDisk): it isn't saved, which is an error.
 };
 
 

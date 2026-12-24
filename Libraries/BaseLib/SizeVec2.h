@@ -23,6 +23,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "Chars.h"
+#include "DataOnDisk.h"
 #include "Vec2.h"
 
 
@@ -38,6 +39,9 @@ public:
 
 	size	WholeNumbers(void);
 };
+
+
+DATA_OF_SIZES(SSizeVec2, 2);
 
 
 typedef CArrayTemplate<SSizeVec2>		CArraySizeVec2;

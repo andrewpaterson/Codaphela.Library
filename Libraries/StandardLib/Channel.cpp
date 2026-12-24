@@ -74,6 +74,7 @@ bool CChannel::Is8BitAligned(void) const
 // three bytes of padding a 64 bit build has after bReverse, zero.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: writing and reading a channel go the opposite ways, member by member.
 bool CChannel::Save(CFileWriter* pcFile)
 {
 	uint8	auiPadding[3];
@@ -95,6 +96,7 @@ bool CChannel::Save(CFileWriter* pcFile)
 // False too if one of its sizes is too big for this build's.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: writing and reading a channel go the opposite ways, member by member.
 bool CChannel::Load(CFileReader* pcFile)
 {
 	uint8	auiPadding[3];

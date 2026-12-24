@@ -23,6 +23,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __INT32_RECT_H__
 #define __INT32_RECT_H__
+#include "BaseLib/DataOnDisk.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Int32Vec2.h"
 #include "BaseLib/Float32Vec2.h"
@@ -37,6 +38,9 @@ public:
 	void			GrowToContain(CInt32Rect* pcOther);
 
 };
+
+
+DATA_OF_FIXED_WIDTH(CInt32Rect, 16);
 
 
 typedef CArrayTemplate<CInt32Rect>	CArrayInt32Rect;

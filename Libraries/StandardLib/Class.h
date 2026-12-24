@@ -183,7 +183,7 @@ public:
 	void					UnmanagedNumber(CBaseObject* pcThis, CNumber* pcNumber, const char* szFieldName);
 	void					UnmanagedDate(CBaseObject* pcThis, CDate* pcDate, const char* szFieldName);
 
-	void					UnmanagedData(CBaseObject* pcThis, void* pv, size uiSizeof, const char* szFieldName);
+	void					UnmanagedData(CBaseObject* pcThis, void* pv, size uiSizeof, size uiFileSize, size uiNumSizes, const char* szFieldName);
 	void					UnmanagedUnknown(CBaseObject* pcThis, void* pv, size uiSizeof, const char* szFieldName);
 	void					UnmanagedPointer(CBaseObject* pcThis, void** pv, const char* szFieldName);
 

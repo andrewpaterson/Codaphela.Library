@@ -259,9 +259,17 @@ bool WriteUnmanagedElements(CFileWriter* pcFile, const void* pvData, size uiElem
 	uint64	ui;
 	uint64	uiDiskOnes;
 
+	if (eDisk == UD_Unchecked)
+	{
+		return false;
+	}
 	if ((eDisk == UD_AsMemory) || (uiElementSize == uiDiskElementSize))
 	{
 		return pcFile->WriteData(pvData, (lsize)uiLength * uiElementSize);
+	}
+	if (eDisk == UD_Sizes)
+	{
+		return WriteUnmanagedElements(pcFile, pvData, sizeof(size), sizeof(uint64), UD_Size, uiLength * (uiElementSize / sizeof(size)));
 	}
 	if ((uiElementSize > sizeof(uint64)) || (uiDiskElementSize > sizeof(uint64)))
 	{
@@ -315,9 +323,17 @@ bool ReadUnmanagedElements(CFileReader* pcFile, void* pvData, size uiElementSize
 	uint64	uiOnes;
 
 	*pbTooBig = false;
+	if (eDisk == UD_Unchecked)
+	{
+		return false;
+	}
 	if ((eDisk == UD_AsMemory) || (uiElementSize == uiDiskElementSize))
 	{
 		return pcFile->ReadData(pvData, (lsize)uiLength * uiElementSize);
+	}
+	if (eDisk == UD_Sizes)
+	{
+		return ReadUnmanagedElements(pcFile, pvData, sizeof(size), sizeof(uint64), UD_Size, uiLength * (uiElementSize / sizeof(size)), pbTooBig);
 	}
 	if ((uiElementSize > sizeof(uint64)) || (uiDiskElementSize > sizeof(uint64)))
 	{

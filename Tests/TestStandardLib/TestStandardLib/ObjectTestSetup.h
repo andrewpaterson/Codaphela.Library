@@ -16,6 +16,8 @@ public:
 	void Kill(void);
 };
 
+DATA_OF_FIXED_WIDTH(CGraphicPicture, 16);
+
 
 struct SPhysicsPoint
 {

@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); steps 1 to 4 built
-Next: step 5, structs, then 7 and 6 in that order: 6 is last (see it)
+Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); steps 1 to 5 built
+Next: step 7, the evolver, then 6, which is last (see it)
 Waiting on the user: nothing that stops the work; question 1 is built as (b), which writes the same bytes as (a)
 
 Object stores that open on every build
@@ -87,6 +87,14 @@ corrected in the same commit as the code.  Nothing is pushed.
 5. Structs.  A saved U_Data struct has members of fixed width, named padding and its size checked when it compiles.
    One holding a size (SSizeVec2) is saved member by member.  Saving a struct that hasn't been checked is a logged
    error.
+   [built 2026-12-24: BaseLib's DataOnDisk.h.  DATA_OF_FIXED_WIDTH(type, bytes) or DATA_OF_SIZES(type, sizes) after a
+   struct's declaration says how it is written, checked when it compiles; U_Data reads it.  Nine library types have
+   one, and SSolidRampKey, whose array is written whole.  Of the 91 U_Data fields of other types in all the
+   repositories, each is in a class that calls Transient(), but for CModSong's, whose Save has always refused, and the
+   test's own.  A field without one can't be saved or loaded, nor can a U_Float96, which nothing saves.
+   Found by it: the kill tests' mpsPoint was a pointer declared U_Data, so the pointer was saved; now U_Pointer.
+   The kept Portable.DRG, every kind of field, structs, and what a class saves itself, is written byte for byte by the
+   64 and 32 bit builds, the 65C64 and the W65C816 but for its schema's sizes, and read by all four.]
 6. The check at open.  The schema always records the 64 bit PC's sizes, so the check stays and passes on every
    build.  The class by class check is unchanged.
    This step is built last, after 4, 5 and 7: the refusal is what keeps a build from reading, in its own layout, a

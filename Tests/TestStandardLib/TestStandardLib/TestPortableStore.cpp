@@ -22,6 +22,8 @@
 //records its build's own int, size and pointer sizes, so a build of other sizes refuses both.
 #define TEST_PORTABLE_OUTPUT		"Output" _FS_ "PortableStore"
 #define TEST_PORTABLE_WRITTEN_FILE	"Output" _FS_ "PortableStore" _FS_ "Portable"
+#define TEST_PORTABLE_PATCHED_FILE	"Output" _FS_ "PortableStore" _FS_ "PatchedPortable"
+#define TEST_PORTABLE_UNCHECKED_FILE	"Output" _FS_ "PortableStore" _FS_ "Unchecked"
 #define TEST_PORTABLE_WRITTEN_STORE	"Output" _FS_ "PortableStore" _FS_ "Written"
 #define TEST_PORTABLE_OPENED_STORE	"Output" _FS_ "PortableStore" _FS_ "Opened"
 #define TEST_PORTABLE_KEPT_FILE		"Input" _FS_ "PortableStore" _FS_ "Portable"
@@ -280,38 +282,103 @@ static void TestPortableStoreCheckAll(Ptr<CPortableThing> pThing)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file of objects.  The build that wrote the kept file writes it
-// again, the same byte for byte, and reads the kept one.  A build of
-// other sizes is refused it.
+// Where the writing build's sizes are in the schema of the file in
+// pcFile, the first three uint32s 4, 8 and 8 after the schema's magic;
+// -1 if they aren't there.
+//
+//////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a 65 suite makes each test file a program of its own, so it holds what it needs.
+static int64 TestPortableStoreFindSizes(CNaiveFile* pcFile)
+{
+	char*	pc;
+	lsize	uiSize;
+	lsize	i;
+	int32	iMagic;
+	uint32	auiSizes[3];
+	bool	bSchema;
+
+	pc = (char*)pcFile->Get();
+	uiSize = (lsize)pcFile->Size();
+	iMagic = OBJECT_SCHEMA;
+	auiSizes[0] = 4;
+	auiSizes[1] = 8;
+	auiSizes[2] = 8;
+	bSchema = false;
+	for (i = 0; i + sizeof(auiSizes) <= uiSize; i++)
+	{
+		if (!bSchema)
+		{
+			bSchema = memcmp(&pc[i], &iMagic, sizeof(iMagic)) == 0;
+		}
+		else if (memcmp(&pc[i], auiSizes, sizeof(auiSizes)) == 0)
+		{
+			return (int64)i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// That the written file is the kept one byte for byte but for the
+// build's sizes in its schema.  The kept file with this build's sizes in
+// its schema is written to szPatched, which this build reads: a file is
+// still refused without.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPortableStoreCompare(const char* szKept, const char* szWritten, const char* szPatched)
+{
+	CNaiveFile	cKept;
+	CNaiveFile	cWritten;
+	int64		iSizes;
+	uint32		auiSizes[3];
+	char*		pcSizes;
+
+	AssertTrue(cKept.Init()->Read(szKept));
+	AssertTrue(cWritten.Init()->Read(szWritten));
+	AssertLong(cKept.Size(), cWritten.Size());
+	iSizes = TestPortableStoreFindSizes(&cKept);
+	AssertTrue(iSizes > 0);
+	if ((cKept.Size() == cWritten.Size()) && (iSizes > 0))
+	{
+		pcSizes = &((char*)cWritten.Get())[iSizes];
+		memcpy(auiSizes, pcSizes, sizeof(auiSizes));
+		AssertInt((uint32)sizeof(int), auiSizes[0]);
+		AssertInt((uint32)sizeof(size), auiSizes[1]);
+		AssertInt((uint32)sizeof(void*), auiSizes[2]);
+		memcpy(pcSizes, &((char*)cKept.Get())[iSizes], sizeof(auiSizes));
+		AssertMemory(cKept.Get(), cWritten.Get(), (size)cKept.Size());
+
+		memcpy(&((char*)cKept.Get())[iSizes], auiSizes, sizeof(auiSizes));
+		AssertTrue(cKept.Write(szPatched));
+	}
+	cWritten.Kill();
+	cKept.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file of objects, with every kind of field, structs, and what a
+// class saves itself.  Every build writes the kept file and reads it.
+// As it was written, a build of other sizes is still refused it.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPortableStoreFile(void)
 {
 	Ptr<CPortableThing>	pThing;
-	CNaiveFile			cKept;
-	CNaiveFile			cWritten;
 	bool				bRefused;
 	SLogConfig			sLogConfig;
 
-	if (TestPortableStoreIsWritingBuild())
-	{
-		TestPortableStoreBegin(NULL, NULL, NULL);
-		pThing = TestPortableStoreMake();
-		AssertTrue(WriteNamedObjectFile(&pThing, TEST_PORTABLE_WRITTEN_FILE));
-		ORoot()->Remove(pThing);
-		pThing = NULL;
-		TestPortableStoreEnd(NULL, NULL);
+	TestPortableStoreBegin(NULL, NULL, NULL);
+	pThing = TestPortableStoreMake();
+	AssertTrue(WriteNamedObjectFile(&pThing, TEST_PORTABLE_WRITTEN_FILE));
+	ORoot()->Remove(pThing);
+	pThing = NULL;
+	TestPortableStoreEnd(NULL, NULL);
 
-		AssertTrue(cKept.Init()->Read(TEST_PORTABLE_KEPT_FILE "." OBJECT_FILE_EXTENSION));
-		AssertTrue(cWritten.Init()->Read(TEST_PORTABLE_WRITTEN_FILE "." OBJECT_FILE_EXTENSION));
-		AssertLong(cKept.Size(), cWritten.Size());
-		if (cKept.Size() == cWritten.Size())
-		{
-			AssertMemory(cKept.Get(), cWritten.Get(), (size)cKept.Size());
-		}
-		cWritten.Kill();
-		cKept.Kill();
-	}
+	TestPortableStoreCompare(TEST_PORTABLE_KEPT_FILE "." OBJECT_FILE_EXTENSION, TEST_PORTABLE_WRITTEN_FILE "." OBJECT_FILE_EXTENSION, TEST_PORTABLE_PATCHED_FILE "." OBJECT_FILE_EXTENSION);
 
 	TestPortableStoreBegin(NULL, NULL, NULL);
 	AssertInt(NOF_Described, NamedObjectFileKind(TEST_PORTABLE_KEPT_FILE));
@@ -319,24 +386,59 @@ void TestPortableStoreFile(void)
 	sLogConfig = gcLogger.SetSilent();
 	pThing = ReadNamedObjectFile(TEST_PORTABLE_KEPT_FILE, "Portable", &bRefused);
 	gcLogger.SetConfig(&sLogConfig);
-	if (TestPortableStoreIsWritingBuild())
+	AssertBool(!TestPortableStoreIsWritingBuild(), bRefused);
+	AssertBool(!TestPortableStoreIsWritingBuild(), pThing.IsNull());
+	pThing = NULL;
+	TestPortableStoreEnd(NULL, NULL);
+
+	TestPortableStoreBegin(NULL, NULL, NULL);
+	bRefused = true;
+	pThing = ReadNamedObjectFile(TEST_PORTABLE_PATCHED_FILE, "Portable", &bRefused);
+	AssertFalse(bRefused);
+	AssertTrue(pThing.IsNotNull());
+	if (pThing.IsNotNull())
 	{
-		AssertFalse(bRefused);
-		AssertTrue(pThing.IsNotNull());
-		if (pThing.IsNotNull())
-		{
-			ORoot()->Add(pThing);
-			TestPortableStoreCheckAll(pThing);
-			ORoot()->Remove(pThing);
-		}
-	}
-	else
-	{
-		AssertTrue(bRefused);
-		AssertTrue(pThing.IsNull());
+		ORoot()->Add(pThing);
+		TestPortableStoreCheckAll(pThing);
+		ORoot()->Remove(pThing);
 	}
 	pThing = NULL;
 	TestPortableStoreEnd(NULL, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object with a field that isn't known to be the same on every build
+// isn't written: a struct nothing is said of, and a float96.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+static void TestPortableStoreIsRefused(void)
+{
+	Ptr<M>		pObject;
+	SLogConfig	sLogConfig;
+
+	TestPortableStoreBegin(NULL, NULL, NULL);
+	pObject = OPNMalloc<M>("Unchecked");
+	ORoot()->Add(pObject);
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(WriteNamedObjectFile(&pObject, TEST_PORTABLE_UNCHECKED_FILE));
+	gcLogger.SetConfig(&sLogConfig);
+	ORoot()->Remove(pObject);
+	pObject = NULL;
+	TestPortableStoreEnd(NULL, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPortableStoreUnchecked(void)
+{
+	TestPortableStoreIsRefused<CPortableUnchecked>();
+	TestPortableStoreIsRefused<CPortableFloat96>();
 }
 
 
@@ -410,12 +512,14 @@ static void TestPortableStoreReads(EUnmanagedDisk eDisk, size uiMemory, size uiD
 //////////////////////////////////////////////////////////////////////////
 void TestPortableStoreElements(void)
 {
-	CMemoryFile	cMemory;
-	CFileBasic	cFile;
-	int16		aiWritten[3];
-	int16		aiRead[3];
-	int32		ai32[3];
-	bool		bTooBig;
+	SPortableSizes	asSizes[2];
+	uint64			auiSizes[2];
+	CMemoryFile		cMemory;
+	CFileBasic		cFile;
+	int16			aiWritten[3];
+	int16			aiRead[3];
+	int32			ai32[3];
+	bool			bTooBig;
 
 	//An int of 2 bytes, 4 on disk.
 	TestPortableStoreWrites(UD_Signed, 2, 4, 0x7FFF, 0x00007FFF);
@@ -489,6 +593,35 @@ void TestPortableStoreElements(void)
 	cFile.Close();
 	cFile.Kill();
 	cMemory.Kill();
+
+	//A struct of sizes, each as a size is: MAX_SIZE is all ones, and one this build can't hold is refused.
+	asSizes[0].uiWidth = 7;
+	asSizes[0].uiHeight = MAX_SIZE;
+	cMemory.Init();
+	cFile.Init(&cMemory);
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(WriteUnmanagedElements(&cFile, asSizes, sizeof(SPortableSizes), 2 * sizeof(uint64), UD_Sizes, 1));
+	AssertLong(16, (int64)cMemory.GetBufferSize());
+	memcpy(auiSizes, cMemory.GetBufferPointer(), sizeof(auiSizes));
+	AssertTrue(auiSizes[0] == 7);
+	AssertTrue(auiSizes[1] == MAX_UINT64);
+	cFile.Seek(0);
+	AssertTrue(ReadUnmanagedElements(&cFile, &asSizes[1], sizeof(SPortableSizes), 2 * sizeof(uint64), UD_Sizes, 1, &bTooBig));
+	AssertSize(7, asSizes[1].uiWidth);
+	AssertSize(MAX_SIZE, asSizes[1].uiHeight);
+	auiSizes[1] = (uint64)MAX_SIZE;
+	cFile.Seek(0);
+	AssertTrue(cFile.WriteData(auiSizes, sizeof(auiSizes)));
+	cFile.Seek(0);
+	AssertBool(sizeof(size) == sizeof(uint64), ReadUnmanagedElements(&cFile, &asSizes[1], sizeof(SPortableSizes), 2 * sizeof(uint64), UD_Sizes, 1, &bTooBig));
+	AssertBool(sizeof(size) != sizeof(uint64), bTooBig);
+
+	//What isn't known to be the same on every build.
+	AssertFalse(WriteUnmanagedElements(&cFile, asSizes, sizeof(SPortableSizes), sizeof(SPortableSizes), UD_Unchecked, 1));
+	AssertFalse(ReadUnmanagedElements(&cFile, asSizes, sizeof(SPortableSizes), sizeof(SPortableSizes), UD_Unchecked, 1, &bTooBig));
+	cFile.Close();
+	cFile.Kill();
+	cMemory.Kill();
 }
 
 
@@ -559,61 +692,14 @@ static void TestPortableStoreCheckPlain(Ptr<CPortablePlain> pPlain)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Where the writing build's sizes are in the schema of the file in
-// pcFile, the first three uint32s 4, 8 and 8 after the schema's magic;
-// -1 if they aren't there.
-//
-//////////////////////////////////////////////////////////////////////////
-//noinspection DuplicatedCode: a 65 suite makes each test file a program of its own, so it holds what it needs.
-static int64 TestPortableStoreFindSizes(CNaiveFile* pcFile)
-{
-	char*	pc;
-	lsize	uiSize;
-	lsize	i;
-	int32	iMagic;
-	uint32	auiSizes[3];
-	bool	bSchema;
-
-	pc = (char*)pcFile->Get();
-	uiSize = (lsize)pcFile->Size();
-	iMagic = OBJECT_SCHEMA;
-	auiSizes[0] = 4;
-	auiSizes[1] = 8;
-	auiSizes[2] = 8;
-	bSchema = false;
-	for (i = 0; i + sizeof(auiSizes) <= uiSize; i++)
-	{
-		if (!bSchema)
-		{
-			bSchema = memcmp(&pc[i], &iMagic, sizeof(iMagic)) == 0;
-		}
-		else if (memcmp(&pc[i], auiSizes, sizeof(auiSizes)) == 0)
-		{
-			return (int64)i;
-		}
-	}
-	return -1;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A file of an object with only plain fields: ints, sizes and enums at
-// the limits of the smallest build.  Every build writes the kept file,
-// byte for byte but for the build's sizes in its schema, and reads it:
-// a build of other sizes than the one that wrote it reads a copy with
-// its own sizes put in the schema, which a file is still refused
-// without.
+// the limits of the smallest build.  Every build writes the kept file and
+// reads it.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPortableStorePlain(void)
 {
 	Ptr<CPortablePlain>	pPlain;
-	CNaiveFile			cKept;
-	CNaiveFile			cWritten;
-	int64				iSizes;
-	uint32				auiSizes[3];
-	char*				pcSizes;
 	bool				bRefused;
 
 	TestPortableStoreBegin(NULL, NULL, NULL);
@@ -625,27 +711,7 @@ void TestPortableStorePlain(void)
 	pPlain = NULL;
 	TestPortableStoreEnd(NULL, NULL);
 
-	AssertTrue(cKept.Init()->Read(TEST_PORTABLE_KEPT_PLAIN "." OBJECT_FILE_EXTENSION));
-	AssertTrue(cWritten.Init()->Read(TEST_PORTABLE_WRITTEN_PLAIN "." OBJECT_FILE_EXTENSION));
-	AssertLong(cKept.Size(), cWritten.Size());
-	iSizes = TestPortableStoreFindSizes(&cKept);
-	AssertTrue(iSizes > 0);
-	if ((cKept.Size() == cWritten.Size()) && (iSizes > 0))
-	{
-		pcSizes = &((char*)cWritten.Get())[iSizes];
-		memcpy(auiSizes, pcSizes, sizeof(auiSizes));
-		AssertInt((uint32)sizeof(int), auiSizes[0]);
-		AssertInt((uint32)sizeof(size), auiSizes[1]);
-		AssertInt((uint32)sizeof(void*), auiSizes[2]);
-		memcpy(pcSizes, &((char*)cKept.Get())[iSizes], sizeof(auiSizes));
-		AssertMemory(cKept.Get(), cWritten.Get(), (size)cKept.Size());
-
-		//The kept file with this build's sizes in its schema.
-		memcpy(&((char*)cKept.Get())[iSizes], auiSizes, sizeof(auiSizes));
-		AssertTrue(cKept.Write(TEST_PORTABLE_PATCHED_PLAIN "." OBJECT_FILE_EXTENSION));
-	}
-	cWritten.Kill();
-	cKept.Kill();
+	TestPortableStoreCompare(TEST_PORTABLE_KEPT_PLAIN "." OBJECT_FILE_EXTENSION, TEST_PORTABLE_WRITTEN_PLAIN "." OBJECT_FILE_EXTENSION, TEST_PORTABLE_PATCHED_PLAIN "." OBJECT_FILE_EXTENSION);
 
 	TestPortableStoreBegin(NULL, NULL, NULL);
 	bRefused = true;
@@ -777,6 +843,7 @@ void TestPortableStore(void)
 	TestPortableStoreElements();
 	TestPortableStorePlain();
 	TestPortableStoreFile();
+	TestPortableStoreUnchecked();
 	TestPortableStoreStore();
 
 	cFileUtil.RemoveDir(TEST_PORTABLE_OUTPUT);

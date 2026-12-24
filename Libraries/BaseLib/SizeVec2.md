@@ -7,7 +7,8 @@ Contains, Save and Load are the template's and are described there; the struct a
 tile maps hold their sizes in it.
 
 Its elements are as wide as the build's [`size`]: 8 bytes each on a 64 bit build, 4 on a 32 bit one and 2 where a size
-is 16 bits.  So its size and what Save writes change with the build, and it has no type number.  [`NAMED_CLASS`] gives
+is 16 bits.  So its size and what Save writes change with the build, and it has no type number;
+a field of it that StandardLib saves is two sizes of 8 bytes on every build ([`DATA_OF_SIZES`]).  [`NAMED_CLASS`] gives
 it StaticClassName and ClassName, which return "SSizeVec2", and ClassSize, which returns its size; those three have no
 sections.
 

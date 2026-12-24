@@ -345,6 +345,7 @@
     <ClInclude Include="MapTemplateTemplate.h" />
     <ClInclude Include="Date.h" />
     <ClInclude Include="DataTypes.h" />
+    <ClInclude Include="DataOnDisk.h" />
     <ClInclude Include="PrimitiveTypes.h" />
     <ClInclude Include="Markup.h" />
     <ClInclude Include="MarkupBase.h" />
@@ -1380,6 +1381,7 @@
     <None Include="SetTemplate.md" />
     <None Include="SharedLibrary.md" />
     <None Include="SharedMutex.md" />
+    <None Include="DataOnDisk.md" />
     <None Include="SizeVec2.md" />
     <None Include="SlabAllocator.md" />
     <None Include="Socket.md" />

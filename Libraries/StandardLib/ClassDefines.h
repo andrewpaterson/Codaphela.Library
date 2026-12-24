@@ -20,6 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __CLASS_DEFINES_H__
 #define __CLASS_DEFINES_H__
+#include "BaseLib/DataOnDisk.h"
 #include "BaseLib/PrimitiveTypes.h"  // SIZE_IS_LSIZE
 
 
@@ -60,7 +61,8 @@ inline bool UnmanagedEnumIsSigned(E* pe)
 
 //Unmanaged fields are saved and loaded by CBaseObject::SaveUnmanaged, by what they are:
 //  numbers, bools, chars, enums, vectors and U_Data as their bytes, so U_Data is only for plain data (no pointers, no
-//  memory of its own, no virtual functions);
+//  memory of its own, no virtual functions), and is saved only if DATA_OF_FIXED_WIDTH or DATA_OF_SIZES follows its
+//  type's declaration (BaseLib/DataOnDisk.h);
 //  U_String as its text;
 //  U_Pointer and U_Unknown not at all: a pointer loads as NULL, and an unknown (a container, or anything else that
 //  isn't plain data) is the class's to Save and Load if it is to be kept.
@@ -109,7 +111,7 @@ inline bool UnmanagedEnumIsSigned(E* pe)
 #define U_Number(name)					(DeclaredBy(StaticClassName()), UnmanagedNumber(&name, #name))
 #define U_Date(name)					(DeclaredBy(StaticClassName()), UnmanagedDate(&name, #name))
 
-#define U_Data(type, name)				(DeclaredBy(StaticClassName()), UnmanagedData(&name, sizeof(type), #name))
+#define U_Data(type, name)				(DeclaredBy(StaticClassName()), UnmanagedData(&name, sizeof(type), SDataOnDisk<type>::FileSize, SDataOnDisk<type>::NumSizes, #name))
 #define U_Unknown(type, name)			(DeclaredBy(StaticClassName()), UnmanagedUnknown(&name, sizeof(type), #name))
 #define U_Pointer(name)					(DeclaredBy(StaticClassName()), UnmanagedPointer((void**)&name, #name))
 

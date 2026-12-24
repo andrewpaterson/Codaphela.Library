@@ -23,6 +23,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __IMAGE_COLOUR_H__
 #define __IMAGE_COLOUR_H__
+#include "BaseLib/DataOnDisk.h"
 #include "BaseLib/FloatHelper.h"
 #include "StandardLib/Unknown.h"
 #include "ImageChannel.h"
@@ -46,6 +47,9 @@ struct SImageColour
 	bool	Equals(SImageColour* psColour, size iDataSize);
 	bool	Equals(void* pvColour, size iDataSize);
 };
+
+
+DATA_OF_FIXED_WIDTH(SImageColour, MAX_IMAGE_COLOUR_BYTES);
 
 
 class CImageColour : public CUnknown

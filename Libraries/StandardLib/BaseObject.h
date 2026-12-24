@@ -317,6 +317,7 @@ protected:
 			bool					SavePrimitives(CObjectWriter* pcFile);
 			bool					SaveUnmanaged(CObjectWriter* pcFile);
 			bool					SaveUnmanagedField(CObjectWriter* pcFile, CUnmanagedField* pcField);
+			bool					FailUncheckedField(CUnmanagedField* pcField);
 			bool					SaveEmbeddedObjectsHeapFroms(CObjectWriter* pcFile);
 			bool					LoadEmbeddedObjectsManaged(CObjectReader* pcFile);
 			bool					LoadPointers(CObjectReader* pcFile);
@@ -399,7 +400,7 @@ protected:
 			void					UnmanagedNumber(CNumber* pcNumber, const char* szFieldName);
 			void					UnmanagedDate(CDate* pcDate, const char* szFieldName);
 
-			void					UnmanagedData(void* pv, size uiSizeof, const char* szFieldName);
+			void					UnmanagedData(void* pv, size uiSizeof, size uiFileSize, size uiNumSizes, const char* szFieldName);
 			void					UnmanagedUnknown(void* pv, size uiSizeof, const char* szFieldName);
 			void					UnmanagedPointer(void** pv, const char* szFieldName);
 

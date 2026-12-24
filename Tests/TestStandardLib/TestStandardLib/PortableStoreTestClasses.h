@@ -3,6 +3,7 @@
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
+#include "BaseLib/DataOnDisk.h"
 #include "StandardLib/Object.h"
 #include "StandardLib/Pointer.h"
 
@@ -50,11 +51,22 @@ struct SPortableFixed
 	float32	fValue;
 };
 
+DATA_OF_FIXED_WIDTH(SPortableFixed, 12);
+
 //A struct holding sizes, as SSizeVec2 is.
 struct SPortableSizes
 {
 	size	uiWidth;
 	size	uiHeight;
+};
+
+DATA_OF_SIZES(SPortableSizes, 2);
+
+//A struct nothing is said of: its size depends on the build.
+struct SPortableUnchecked
+{
+	int32	iValue;
+	size	uiValue;
 };
 
 //A struct of ints written whole in an array, as CMeshFace is.
@@ -120,6 +132,34 @@ public:
 	int32			mi32;
 	void*			mpvUnsaved;
 	CChars			msz;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//A field of a struct nothing is said of, which can't be saved.
+class CPortableUnchecked : public CObject
+{
+CONSTRUCTABLE(CPortableUnchecked)
+DESTRUCTABLE(CPortableUnchecked)
+public:
+	SPortableUnchecked	msUnchecked;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//A float96, whose format depends on the build, which can't be saved.
+class CPortableFloat96 : public CObject
+{
+CONSTRUCTABLE(CPortableFloat96)
+DESTRUCTABLE(CPortableFloat96)
+public:
+	float128	mf96;
 
 	void	Init(void);
 	void	Class(void) override;

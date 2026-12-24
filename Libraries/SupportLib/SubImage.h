@@ -23,6 +23,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __SUB_IMAGE_H__
 #define __SUB_IMAGE_H__
+#include "BaseLib/DataOnDisk.h"
 #include "BaseLib/Int32Vec2.h"
 #include "Int32Rect.h"
 
@@ -124,6 +125,9 @@ public:
 	void		AdjustImageRect(int32 iLeft, int32 iTop, int32 iRight, int32 iBottom);
 	void		AdjustToEmpty(void);
 };
+
+
+DATA_OF_FIXED_WIDTH(CSubImage, 40);
 
 
 typedef CArrayTemplate<CSubImage> CArraySubImage;

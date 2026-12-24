@@ -568,7 +568,7 @@ A build of other sizes is refused both.
 A store or a file of objects is to be the same whichever build wrote it: the 64 bit PC's, the 32 bit PC's, the
 65C64's or the W65C816's, as a Codabase's own files are ([Codabase](../baselib/codabase.md)).  What every build writes
 is what a 64 bit build always wrote, so that build's files are as they were.  `PortableStoresPlan.txt` is the plan; the
-fields the object system saves itself and what a class's own `Save` writes are built, and the rest is in
+fields the object system saves itself, structs and what a class's own `Save` writes are built, and the rest is in
 [Not done](#not-done).
 
 A field whose size in memory depends on the build has one size on disk ([`EUnmanagedDisk`], kept by its
@@ -597,6 +597,17 @@ A class's description gives each field as it is on disk ([`CUnmanagedField::GetD
 integer of 4 bytes and a size a 64 bit one of 8 on every build, so a class is described the same by all of them.  A
 raw pointer field isn't saved; it is described with 8 bytes on every build ([`OBJECT_DESCRIPTION_POINTER_SIZE`]) and
 its size isn't compared ([`SObjectFieldDescription::Equals`]).
+
+A struct of plain data ([`U_Data`]) is saved only if its type says how it is written ([`SDataOnDisk`]), in one of two
+macros after its declaration:
+
+- [`DATA_OF_FIXED_WIDTH`]: every member has a fixed width and any padding is a named member.  The struct is written as
+  it is in memory.  Its size is given and checked when it compiles, so a build where it differs doesn't compile.
+- [`DATA_OF_SIZES`]: every member is a [`size`], as in an [`SSizeVec2`].  Each is written as a [`U_Size`] field is.
+
+A struct with neither may be a field of a class that is never saved, as most are (the UI's).  Saving or loading an object
+with one is a logged error that names the field ([`CBaseObject::FailUncheckedField`]).  So is one with a
+[`U_Float96`], whose size and format are the build's.
 
 What a class's own `Save` writes is up to that class, so it follows the same rule with BaseLib's writes:
 
@@ -678,8 +689,8 @@ copies; and the hubs, member locations and known-held distances above were added
 - Test helper structures in TestLogicimLib and TestMicroprocessorLib hold [`Ptr`]s outside the stack-or-field rule;
   left as they are (2026-11-03).
 - Stores and files that open on every build ([Every build writes the same](#every-build-writes-the-same)) are part
-  built.  A [`U_Data`] struct holding a [`size`] still differs between builds, and a store or a file is still refused
-  by a build of other sizes than the one that wrote it.
+  built.  Every build writes the same, but a store or a file is still refused by a build of other sizes than the one
+  that wrote it.
 - A mesh with polygons, or with a skin in use, can't be saved on any build: a polygon's faces and a vert's weights are
   arrays embedded in the element, whose write isn't done ([`CArrayTemplateEmbedded::Write`]).
 - Eviction, putting some objects out to make room while the program carries on, isn't built.  When it is, it passes

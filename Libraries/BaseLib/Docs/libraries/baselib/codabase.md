@@ -583,9 +583,8 @@ Faults.  Each is read from the code and was seen in a test program unless it say
 
 - A store of StandardLib's objects opens only in a build with the same sizes as the one that wrote it, though the
   Codabase under it opens in any.  Its schema holds the sizes of an int, a [`size`] and a pointer, and
-  [`CObjects::CheckSchemaAgainstProgram`] refuses others.  The check can't just be dropped: an object's int and size
-  fields, and its plain data ([`U_Data`]), are saved as the bytes they are in memory
-  ([`CBaseObject::SaveUnmanagedField`]), whose width and padding are the build's.
+  [`CObjects::CheckSchemaAgainstProgram`] refuses others.  Every build writes an object's fields the same now, but a
+  store written before that by a build of other sizes holds them in that build's, so the check stays.
 
 Not built:
 

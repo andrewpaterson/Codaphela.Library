@@ -1679,8 +1679,24 @@ bool CBaseObject::SaveUnmanagedField(CObjectWriter* pcFile, CUnmanagedField* pcF
 		{
 			return true;
 		}
+		if (pcField->GetDisk() == UD_Unchecked)
+		{
+			return FailUncheckedField(pcField);
+		}
 		return WriteUnmanagedElements(pcFile, pvData, pcField->GetSizeOf(), pcField->GetDiskSizeOf(), pcField->GetDisk(), uiLength);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A struct nothing says is laid out the same on every build, or a float96,
+// whose size and format differ between them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::FailUncheckedField(CUnmanagedField* pcField)
+{
+	return gcLogger.Error2(__METHOD__, " The field [", pcField->GetName(), "] of an object of class [", ClassName(), "] isn't known to be the same on every build, so it can't be saved or loaded: see BaseLib/DataOnDisk.h.", NULL);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -1907,6 +1923,10 @@ bool CBaseObject::LoadUnmanagedField(CObjectReader* pcFile, CUnmanagedField* pcF
 		return true;
 
 	default:
+		if (pcField->GetDisk() == UD_Unchecked)
+		{
+			return FailUncheckedField(pcField);
+		}
 		if (!ReadUnmanagedElements(pcFile, pvData, pcField->GetSizeOf(), pcField->GetDiskSizeOf(), pcField->GetDisk(), uiLength, &bTooBig))
 		{
 			if (bTooBig)
@@ -2507,7 +2527,7 @@ void CBaseObject::UnmanagedString(CCharsImmutable* pcChars, const char* szFieldN
 void CBaseObject::UnmanagedNumber(CNumber* pcNumber, const char* szFieldName)				{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedNumber(this, pcNumber, szFieldName); };
 void CBaseObject::UnmanagedDate(CDate* pcDate, const char* szFieldName)					{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedDate(this, pcDate, szFieldName); };
 
-void CBaseObject::UnmanagedData(void* pv, size uiSizeof, const char* szFieldName)			{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedData(this, pv, uiSizeof, szFieldName); };
+void CBaseObject::UnmanagedData(void* pv, size uiSizeof, size uiFileSize, size uiNumSizes, const char* szFieldName)			{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedData(this, pv, uiSizeof, uiFileSize, uiNumSizes, szFieldName); };
 void CBaseObject::UnmanagedUnknown(void* pv, size uiSizeof, const char* szFieldName)		{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedUnknown(this, pv, uiSizeof, szFieldName); };
 void CBaseObject::UnmanagedPointer(void** pv, const char* szFieldName)					{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedPointer(this, pv, szFieldName); };
 

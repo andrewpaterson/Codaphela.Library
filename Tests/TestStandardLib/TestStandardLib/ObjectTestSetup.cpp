@@ -53,7 +53,7 @@ void CPlayerVehicle::Init(void)
 void CPlayerVehicle::Class(void)
 {
 	U_Data(CGraphicPicture, mcPicture);
-	U_Data(SPhysicsPoint, mpsPoint);
+	U_Pointer(mpsPoint);
 	U_Pointer(mpsBeforeDeath);
 	U_Pointer(mpsAfterDeath);
 }
@@ -298,7 +298,7 @@ void CRedJet::Class(void)
 {
 	U_Data(CGraphicPicture, mcPicture);
 	M_Pointer(mpWorld);
-	U_Data(SPhysicsPoint, mpsPoint);
+	U_Pointer(mpsPoint);
 	U_Pointer(mpsBeforeDeath);
 	U_Pointer(mpsAfterDeath);
 }

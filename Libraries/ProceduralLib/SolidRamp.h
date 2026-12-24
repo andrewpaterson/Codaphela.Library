@@ -32,6 +32,9 @@ struct SSolidRampKey
 };
 
 
+DATA_OF_FIXED_WIDTH(SSolidRampKey, 36);  //Its array is written as it is in memory (CSolidRamp::Save).
+
+
 typedef CArrayTemplate<SSolidRampKey>	CArraySolidRampKey;
 
 

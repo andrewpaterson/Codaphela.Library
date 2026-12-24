@@ -23,6 +23,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __SOLID_TEXTURE_H__
 #define __SOLID_TEXTURE_H__
+#include "BaseLib/DataOnDisk.h"
 #include "BaseLib/GeometricTypes.h"
 #include "StandardLib/Object.h"
 #include "ColourARGB32.h"
@@ -56,6 +57,9 @@ struct SSolidSample
 	float32*	Channels(void);  //Its SOLID_SAMPLE_CHANNELS numbers.
 	void		Blend(SSolidSample* psOther, float32 fAmount);  //Towards psOther: none of it at 0, all of it at 1.
 };
+
+
+DATA_OF_FIXED_WIDTH(SSolidSample, 32);
 
 
 //How far on a texture is to be the same again, along each axis of a space: 0 along an axis it needn't be.

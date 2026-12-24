@@ -65,7 +65,7 @@ public:
 		Primitive(&mInt, "mInt");
 		Embedded(&mTiny, "mTiny");
 		Primitive(&mDouble, "mDouble");
-		UnmanagedData(mauiData, 12, "mauiData");
+		UnmanagedData(mauiData, 12, 12, 0, "mauiData");
 	}
 
 	void Free(void)

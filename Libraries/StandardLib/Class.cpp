@@ -508,8 +508,8 @@ void CClass::UnmanagedFloat(CBaseObject* pcThis, float32* pf, const char* szFiel
 void CClass::UnmanagedFloat(CBaseObject* pcThis, float32* paf, size uiLength, const char* szFieldName)	{ Unmanaged(pcThis, PT_float32, paf, uiLength, szFieldName); }
 void CClass::UnmanagedFloat(CBaseObject* pcThis, float64* pf, const char* szFieldName)					{ Unmanaged(pcThis, PT_float64, pf, szFieldName); }
 void CClass::UnmanagedFloat(CBaseObject* pcThis, float64* paf, size uiLength, const char* szFieldName)	{ Unmanaged(pcThis, PT_float64, paf, uiLength, szFieldName); }
-void CClass::UnmanagedFloat(CBaseObject* pcThis, float128* pf, const char* szFieldName)					{ Unmanaged(pcThis, PT_float96, pf, szFieldName); }
-void CClass::UnmanagedFloat(CBaseObject* pcThis, float128* paf, size uiLength, const char* szFieldName)	{ Unmanaged(pcThis, PT_float96, paf, uiLength, szFieldName); }
+void CClass::UnmanagedFloat(CBaseObject* pcThis, float128* pf, const char* szFieldName)					{ Unmanaged(pcThis, PT_float96, UD_Unchecked, pf, sizeof(float128), sizeof(float128), 1, szFieldName); }
+void CClass::UnmanagedFloat(CBaseObject* pcThis, float128* paf, size uiLength, const char* szFieldName)	{ Unmanaged(pcThis, PT_float96, UD_Unchecked, paf, sizeof(float128), sizeof(float128), uiLength, szFieldName); }
 void CClass::UnmanagedChar(CBaseObject* pcThis, char8* pc, const char* szFieldName)						{ Unmanaged(pcThis, PT_char8, pc, szFieldName); }
 void CClass::UnmanagedChar(CBaseObject* pcThis, char8* pac, size uiLength, const char* szFieldName)		{ Unmanaged(pcThis, PT_char8, pac, uiLength, szFieldName); }
 void CClass::UnmanagedChar(CBaseObject* pcThis, char16* pc, const char* szFieldName)						{ Unmanaged(pcThis, PT_char16, pc, szFieldName); }
@@ -592,19 +592,26 @@ void CClass::UnmanagedEnumSize(CBaseObject* pcThis, size* pe, const char* szFiel
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A struct, with what SDataOnDisk says of its type: the bytes of one in a
+// file and how many sizes it is made of, or 0 bytes if nothing says it is
+// the same on every build.  That is no fault in a class that isn't saved.
 //
 //////////////////////////////////////////////////////////////////////////
-void CClass::UnmanagedData(CBaseObject* pcThis, void* pv, size uiSizeof, const char* szFieldName)
+void CClass::UnmanagedData(CBaseObject* pcThis, void* pv, size uiSizeof, size uiFileSize, size uiNumSizes, const char* szFieldName)
 {
-	CUnmanagedField*	pcUnmanagedField;
-	ptrdiff_t			iOffset;
+	EUnmanagedDisk	eDisk;
 
-	if (!FieldOffset(pcThis, pv, szFieldName, &iOffset))
+	eDisk = UD_AsMemory;
+	if (uiFileSize == 0)
 	{
-		return;
+		eDisk = UD_Unchecked;
+		uiFileSize = uiSizeof;
 	}
-	pcUnmanagedField = AddUnmanaged(szFieldName);
-	pcUnmanagedField->Init(PT_Data, iOffset, this, uiSizeof, 1, szFieldName);
+	else if (uiNumSizes != 0)
+	{
+		eDisk = UD_Sizes;
+	}
+	Unmanaged(pcThis, PT_Data, eDisk, pv, uiSizeof, uiFileSize, 1, szFieldName);
 }
 
 

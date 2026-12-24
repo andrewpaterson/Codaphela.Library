@@ -510,6 +510,9 @@
     <ClInclude Include="DataTypes.h">
       <Filter>Source\Data\Primitive</Filter>
     </ClInclude>
+    <ClInclude Include="DataOnDisk.h">
+      <Filter>Source\Data\Primitive</Filter>
+    </ClInclude>
     <ClInclude Include="PrimitiveTypes.h">
       <Filter>Source\Data\Primitive</Filter>
     </ClInclude>
@@ -4138,6 +4141,9 @@
     </None>
     <None Include="SharedMutex.md">
       <Filter>Source\Thread\Synchronisation</Filter>
+    </None>
+    <None Include="DataOnDisk.md">
+      <Filter>Source\Data\Primitive</Filter>
     </None>
     <None Include="SizeVec2.md">
       <Filter>Source\Data\Geometric\Vector2</Filter>
