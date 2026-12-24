@@ -30,10 +30,10 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 void CIndexedDataDescriptor::Init(lsize uiDataSize, CFilePosIndex* pcFilePosIndex)
 {
-	//The descriptor is written to the index file whole: its padding must be zero.
+	//The descriptor tree copies descriptors as blocks of bytes: their padding must not differ.
 	memset(this, 0, sizeof(CIndexedDataDescriptor));
-	msFileDescriptor.muiDataSize = (uint32)uiDataSize;
-	msFileDescriptor.mcFileIndex.Init(pcFilePosIndex->muiFile, pcFilePosIndex->mulliFilePos);
+	muiFileDataSize = (uint32)uiDataSize;
+	mcFileIndex.Init(pcFilePosIndex->muiFile, pcFilePosIndex->mulliFilePos);
 
 	mpvCache = NULL;
 	muiCacheDataSize = 0;
@@ -47,8 +47,8 @@ void CIndexedDataDescriptor::Init(lsize uiDataSize, CFilePosIndex* pcFilePosInde
 void CIndexedDataDescriptor::Init(lsize uiDataSize, void* pvCache)
 {
 	memset(this, 0, sizeof(CIndexedDataDescriptor));
-	msFileDescriptor.muiDataSize = 0;
-	msFileDescriptor.mcFileIndex.Init();
+	muiFileDataSize = 0;
+	mcFileIndex.Init();
 
 	mpvCache = pvCache;
 	muiCacheDataSize = uiDataSize;
@@ -64,13 +64,13 @@ void CIndexedDataDescriptor::Init(lsize uiFileDataSize, CFilePosIndex* pcFilePos
 	memset(this, 0, sizeof(CIndexedDataDescriptor));
 	if (pcFilePosIndex->HasFile())
 	{
-		msFileDescriptor.muiDataSize = (uint32)uiFileDataSize;
+		muiFileDataSize = (uint32)uiFileDataSize;
 	}
 	else
 	{
-		msFileDescriptor.muiDataSize = 0;
+		muiFileDataSize = 0;
 	}
-	msFileDescriptor.mcFileIndex.Init(pcFilePosIndex->muiFile, pcFilePosIndex->mulliFilePos);
+	mcFileIndex.Init(pcFilePosIndex->muiFile, pcFilePosIndex->mulliFilePos);
 
 	if (pvCache != NULL)
 	{
@@ -88,9 +88,38 @@ void CIndexedDataDescriptor::Init(lsize uiFileDataSize, CFilePosIndex* pcFilePos
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CIndexedDataDescriptor::Init(const SIndexedFileDataDescriptor* psFileDescriptor)
+{
+	memset(this, 0, sizeof(CIndexedDataDescriptor));
+	muiFileDataSize = psFileDescriptor->uiDataSize;
+	mcFileIndex.Init(psFileDescriptor->uiFile, psFileDescriptor->ulliFilePos);
+
+	mpvCache = NULL;
+	muiCacheDataSize = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexedDataDescriptor::GetFileDescriptor(SIndexedFileDataDescriptor* psFileDescriptor) const
+{
+	psFileDescriptor->uiDataSize = muiFileDataSize;
+	psFileDescriptor->uiPadding1 = 0;
+	psFileDescriptor->ulliFilePos = mcFileIndex.mulliFilePos;
+	psFileDescriptor->uiFile = mcFileIndex.muiFile;
+	psFileDescriptor->uiPadding2 = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 lsize CIndexedDataDescriptor::GetFileDataSize(void) const
 {
-	return msFileDescriptor.muiDataSize;
+	return muiFileDataSize;
 }
 
 
@@ -116,7 +145,7 @@ lsize CIndexedDataDescriptor::GetDataSize(void) const
 	}
 	else if (HasFile())
 	{
-		return msFileDescriptor.muiDataSize;
+		return muiFileDataSize;
 	}
 	else
 	{
@@ -153,7 +182,7 @@ void CIndexedDataDescriptor::ClearCache(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedDataDescriptor::HasFile(void) const
 {
-	return msFileDescriptor.mcFileIndex.HasFile();
+	return mcFileIndex.HasFile();
 }
 
 
@@ -186,19 +215,19 @@ bool CIndexedDataDescriptor::Update(CIndexedDataDescriptor* pcNew)
 	bool	bUpdated;
 
 	bUpdated = false;
-	if (pcNew->msFileDescriptor.mcFileIndex.muiFile != msFileDescriptor.mcFileIndex.muiFile)
+	if (pcNew->mcFileIndex.muiFile != mcFileIndex.muiFile)
 	{
-		msFileDescriptor.mcFileIndex.muiFile = pcNew->msFileDescriptor.mcFileIndex.muiFile;
+		mcFileIndex.muiFile = pcNew->mcFileIndex.muiFile;
 		bUpdated = true;
 	}
-	if (pcNew->msFileDescriptor.mcFileIndex.mulliFilePos != msFileDescriptor.mcFileIndex.mulliFilePos)
+	if (pcNew->mcFileIndex.mulliFilePos != mcFileIndex.mulliFilePos)
 	{
-		msFileDescriptor.mcFileIndex.mulliFilePos = pcNew->msFileDescriptor.mcFileIndex.mulliFilePos;
+		mcFileIndex.mulliFilePos = pcNew->mcFileIndex.mulliFilePos;
 		bUpdated = true;
 	}
-	if (pcNew->msFileDescriptor.muiDataSize != msFileDescriptor.muiDataSize)
+	if (pcNew->muiFileDataSize != muiFileDataSize)
 	{
-		msFileDescriptor.muiDataSize = pcNew->msFileDescriptor.muiDataSize;
+		muiFileDataSize = pcNew->muiFileDataSize;
 		bUpdated = true;
 	}
 
@@ -216,7 +245,7 @@ CFileDataIndex CIndexedDataDescriptor::GetFileDataIndex(void)
 {
 	CFileDataIndex	cDataIndex;
 
-	cDataIndex = msFileDescriptor.mcFileIndex.ToFileDataIndex(msFileDescriptor.muiDataSize);
+	cDataIndex = mcFileIndex.ToFileDataIndex(muiFileDataSize);
 	return cDataIndex;
 }
 
@@ -225,6 +254,6 @@ CFileDataIndex CIndexedDataDescriptor::GetFileDataIndex(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int CIndexedDataDescriptor::GetFileIndex(void) const { return msFileDescriptor.mcFileIndex.muiFile; }
-const CFilePosIndex* CIndexedDataDescriptor::GetFilePosIndex(void) const { return &msFileDescriptor.mcFileIndex; }
+int CIndexedDataDescriptor::GetFileIndex(void) const { return mcFileIndex.muiFile; }
+const CFilePosIndex* CIndexedDataDescriptor::GetFilePosIndex(void) const { return &mcFileIndex; }
 

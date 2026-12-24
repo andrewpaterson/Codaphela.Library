@@ -233,15 +233,19 @@ Recovers the files and loads the store.  With the store mutex held, it recovers 
 ([`CDurableFileController::Recover`]), begins a bracket, initialises the store in it, ends that bracket and begins
 the one that stays open until the first commit.
 
-- Returns: false, logged, if the Codabase is already started, the controller couldn't be initialised or the recovery
-  failed; false if a bracket couldn't be begun or ended.
+If the store's files can't be read, it aborts the bracket, so they are left as they were, and kills what it made of the
+store.  The configs go with it, so a Codabase that failed so can only be killed.
+
+- Returns: false, logged, if the Codabase is already started or failed to start before, the controller couldn't be
+  initialised, the recovery failed or the store's files make no sense ([`CIndexedFiles::ReadIndexedFileDescriptors`]);
+  false if a bracket couldn't be begun or ended.
 
 ### [`CCodabase::Kill`]
 
 Throws away what wasn't committed and frees everything.  It kills an open session, which aborts it, and ends the
 transactions still alive (DetachTransactions).  If the Codabase was started it aborts the open bracket
 ([`CDurableFileController::Abort`]), so nothing uncommitted reaches the disk, and kills the store; if not, it frees
-the two configs Start never handed over.  Then it kills the controller, the versions, the locks and the rest.
+the two configs, unless a Start that failed has.  Then it kills the controller, the versions, the locks and the rest.
 
 ### [`CCodabase::Open`]
 

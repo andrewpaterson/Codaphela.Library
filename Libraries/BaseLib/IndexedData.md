@@ -49,8 +49,9 @@ ValidateConfig functions look at it.
 
 Initialises the store from cConfig: takes charge of the config, keeps the controller, the write-through mode and the
 user's data eviction callback, initialises the descriptor tree, and initialises the data files (`DAT`, `Files.IDX`,
-`_Files.IDX`) and reads their list.  The controller's bracket must be open: the data files' list isn't read
-otherwise, and the failure isn't reported.
+`_Files.IDX`) and reads their list.  The controller's bracket must be open.
+
+- Returns: false, logged, if the tree or the list couldn't be read.  Both are initialised all the same, so Kill it.
 
 ### [`CIndexedData::Kill`]
 

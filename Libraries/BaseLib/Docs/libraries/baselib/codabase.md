@@ -103,6 +103,23 @@ their own.  Each eviction keeps the other right:
   the descriptor in memory says where in the cache the record is.
 - A record that leaves the cache is written if it had changed, and its descriptor is told it is no longer there.
 
+**Every build writes the same files**: the 32 and 64 bit PC's and the W65C816's.  So a store one of them wrote opens
+on the others, the HCP65 included.  What the files hold is of fixed width, in little-endian order:
+
+- An entry of a list file is 24 bytes ([`CIndexedFiles`]), and so is a record's descriptor in the index
+  ([`SIndexedFileDataDescriptor`]).  Both are laid out as a 64 bit build lays out the struct, its padding written as
+  zeros, and not looked at when read.
+- A node of the index keeps its data's size in memory as well as in the file.  A descriptor's differs from build to
+  build, so 40 is written, a 64 bit build's, and each build takes its own when it reads
+  ([`CIndexTreeFileDataCallback::IndexTreeSourceSizeFromFile`]).
+- What a record's own bytes mean is its writer's business.  StandardLib's objects aren't the same in every build: see
+  Not done.
+
+**A list that makes no sense is refused.**  Each entry must be in its place, its record size must be one a record can
+have, and its number must follow from the entries before it.  If one isn't so, [`CCodabase::Start`] fails with an error
+and leaves the files as they were.  The stores that 32 bit builds and the HCP65 wrote before the format was one are
+refused this way, as their lists' entries were 12 bytes; nothing converts them.
+
 ### What a store is made with
 
 Each layer is made with a config, an object that answers what the layer asks: [`CIndexedDataConfig`] for the
@@ -158,9 +175,9 @@ SafeKill(pcSequence);
 ```
 
 [`CCodabase::Init`] does no disk work.  [`CCodabase::Start`] recovers a commit a crash interrupted and then loads the
-store; [`CCodabaseFactory::Create`] calls both and returns NULL if Start fails.  Before Start there is no store: a
-read fails, with an error, and the counts are 0.  [`CSequence::Init`] recovers too, so an interrupted sequence write
-never hands out an index twice.
+store, and fails if its files make no sense; [`CCodabaseFactory::Create`] calls both and returns NULL if Start fails.
+Before Start there is no store: a read fails, with an error, and the counts are 0.  [`CSequence::Init`] recovers too,
+so an interrupted sequence write never hands out an index twice.
 
 A durable bracket is always open while a Codabase is started, because even reading the store needs one: Start begins
 it, and every commit is flush, End, Begin.  [`CCodabase::Kill`] aborts the open bracket
@@ -564,9 +581,11 @@ Faults.  Each is read from the code and was seen in a test program unless it say
 - One thread's older write transaction that waits, through another thread's, for its own younger one waits for ever:
   [`CLockManager::Lock`] has no time-out, [`CCodabase::WouldWaitForThisThread`] looks one step only, and only direct
   calls are refused for a longer circle.
-- The two list files are written as the structs are in memory, with a size as wide as the build's [`lsize`], so a
-  store written by a 64 bit build isn't read by a 32 bit one, which crashes, nor the other way about: a 64 bit build
-  opens a 32 bit one's store as if it were empty.
+- A store of StandardLib's objects opens only in a build with the same sizes as the one that wrote it, though the
+  Codabase under it opens in any.  Its schema holds the sizes of an int, a [`size`] and a pointer, and
+  [`CObjects::CheckSchemaAgainstProgram`] refuses others.  The check can't just be dropped: an object's int and size
+  fields, and its plain data ([`U_Data`]), are saved as the bytes they are in memory
+  ([`CBaseObject::SaveUnmanagedField`]), whose width and padding are the build's.
 
 Not built:
 

@@ -498,7 +498,7 @@ size CIndexTreeNodeFile::WriteToBuffer(void* pvBuffer, size uiBufferSize, CIndex
 	//The sizes are four bytes so the file is the same in 32 and 64 bit builds.
 	*((uint32*)&pucMemory[uiPos]) = (uint32)uiFileSize;  uiPos += sizeof(uint32);
 	*((uint32*)&pucMemory[uiPos]) = (uint32)uiFileDataSize;  uiPos += sizeof(uint32);
-	*((int16*)&pucMemory[uiPos]) = (uint16)uiDataSize;  uiPos += sizeof(uint16);
+	*((uint16*)&pucMemory[uiPos]) = (uint16)pcCallback->IndexTreeSourceSizeToFile(uiDataSize);  uiPos += sizeof(uint16);
 
 	pucMemory[uiPos] = muiFirstIndex;  uiPos += sizeof(uint8);
 	pucMemory[uiPos] = muiLastIndex;  uiPos += sizeof(uint8);
@@ -573,12 +573,12 @@ size CIndexTreeNodeFile::InitFromBuffer(void* pvBuffer, size uiMaxBufferSize, CI
 	}
 
 	iFileDataSize = *((uint32*)&pucMemory[uiPos]);  uiPos += sizeof(uint32);
-	uiDataSize = *((uint16*)&pucMemory[uiPos]);  uiPos += sizeof(uint16);
+	uiDataSize = pcCallback->IndexTreeSourceSizeFromFile(*((uint16*)&pucMemory[uiPos]));  uiPos += sizeof(uint16);
 
 	uiFirstIndex = pucMemory[uiPos];  uiPos++;
 	uiLastIndex = pucMemory[uiPos];  uiPos++;
 	uiIndexInParent = pucMemory[uiPos];  uiPos++;
-	muiFlags = pucMemory[uiPos];  uiPos++;
+	muiFlags = pucMemory[uiPos] & INDEX_TREE_NODE_TRANSIENT_FLAGS_MASK;  uiPos++;
 
 	if ((uiFirstIndex != muiFirstIndex) || (uiLastIndex != muiLastIndex) || (muiIndexInParent != uiIndexInParent))
 	{
@@ -589,7 +589,11 @@ size CIndexTreeNodeFile::InitFromBuffer(void* pvBuffer, size uiMaxBufferSize, CI
 	pvDest = GetDataPtr();
 	if (pvDest != NULL)
 	{
-		pcCallback->IndexTreeReadData(pvDest, &pucMemory[uiPos], uiDataSize, iFileDataSize);
+		if (!pcCallback->IndexTreeReadData(pvDest, &pucMemory[uiPos], uiDataSize, iFileDataSize))
+		{
+			gcLogger.Error2(__METHOD__, " Could not read node data of size [", SizeToString(iFileDataSize), "].", NULL);
+			return 0;
+		}
 		uiPos += iFileDataSize;
 	}
 

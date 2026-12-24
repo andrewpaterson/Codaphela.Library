@@ -27,11 +27,11 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CNamedIndexes::Init(CDurableFileController* pcController, CLifeInit<CNamedIndexesConfig> cConfig)
+bool CNamedIndexes::Init(CDurableFileController* pcController, CLifeInit<CNamedIndexesConfig> cConfig)
 {
 	mpcConfig = NULL;
 	cConfig.ConfigureLife(&mcConfig, &mpcConfig);
-	mcIndexTree.Init(pcController, mpcConfig->GetSubDirectory(), mpcConfig->GetIndexCacheSize(), mpcConfig->GetIndexTreeEvictionCallback(), mpcConfig->GetEvictionStrategy(), this, mpcConfig->GetWriteThrough(), IKR_No, mpcConfig->GetIndexTreeDataOrderer());
+	return mcIndexTree.Init(pcController, mpcConfig->GetSubDirectory(), mpcConfig->GetIndexCacheSize(), mpcConfig->GetIndexTreeEvictionCallback(), mpcConfig->GetEvictionStrategy(), this, mpcConfig->GetWriteThrough(), IKR_No, mpcConfig->GetIndexTreeDataOrderer());
 }
 
 

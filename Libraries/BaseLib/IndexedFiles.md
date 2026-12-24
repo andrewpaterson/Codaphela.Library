@@ -13,9 +13,18 @@ Two classes keep one, each with its own names:
 | [`CIndexTreeFile`] (an index tree's nodes) | `<size>_<number>.IDAT` | `Index.IDX` |
 
 All of them are in the owner's subdirectory of the durable file controller's directories, and each has a backup copy
-under the same name with a `_` in front.  The list file holds, for each data file in list order, its place in the
-list, its record size and its number.  It is written as the raw structs, so the record size's width and the struct's
-padding follow the build: a list written by a 64-bit build doesn't read in a 32-bit one.
+under the same name with a `_` in front.
+
+The list file has an entry of 24 bytes for each data file, in list order.  Every build writes the same bytes, in the
+byte order of the machine, so a list written by one build reads in any other:
+
+| Bytes | Holds |
+|---|---|
+| 4 | The file's place in the list, from 0 |
+| 4 | Padding, written as 0 and not looked at when read |
+| 8 | The size of its records, less than 2 to the power 32 |
+| 4 | Its number: how many files of the same record size are before it in the list |
+| 4 | Padding, as before |
 
 Everything that touches a file needs the controller's bracket open ([`CDurableFileController::Begin`]), and
 ReadIndexedFileDescriptors says so; Kill needs it closed.  A record is never moved into a slot another record left:
@@ -62,13 +71,25 @@ Reads the list file and initialises a [`CIndexedFile`] for each data file it nam
 created, and there are no data files.  The owner calls it once, after Init: [`CIndexedFilesEvicting::Init`] and
 [`CIndexTreeFile`]'s Init.
 
-- Returns: false if the bracket isn't open, files are already listed, the list file's size isn't a whole number of
-  entries or it can't be read, or a data file's name is too long.  It doesn't check whether each data file's own
-  Init succeeded.
+It checks the whole list first (ValidateIndexedFileDescriptors), and initialises no file from one that makes no sense.
+A 32 bit build and the HCP65 once wrote entries of 12 bytes.  A list of those is refused: read as entries of 24, either
+its size is wrong or its first entry's record size is.
+
+- Returns: false, logging an error, if the bracket isn't open, the list file's size isn't a whole number of entries,
+  it can't be read or its entries are wrong, a data file's name is too long, or a data file isn't a whole number of
+  its records long.  False, logging nothing, if files are already listed.
+
+### [`CIndexedFiles::ValidateIndexedFileDescriptors`]
+
+Checks that the entries read from the list file are as WriteIndexedFileDescriptors writes them: each entry's place is
+where it is, its record size isn't 0 and fits in 32 bits, and its number is how many files of its record size are
+before it.  It doesn't look at the padding.
+
+- Returns: false, logging the first entry that is wrong and why.
 
 ### [`CIndexedFiles::WriteIndexedFileDescriptors`]
 
-Writes the list of data files over the list file, from its start, the structs' padding zeroed so that the same files
+Writes the list of data files over the list file, from its start, the entries' padding zeroed so that the same files
 always give the same bytes.  GetOrCreateFile calls it when it adds a file.
 
 - Returns: false if the write fails.
@@ -85,8 +106,9 @@ Writes the path of the data file for records of uiDataSize bytes numbered uiFile
 Returns the first file for records of uiDataSize bytes that isn't full ([`CIndexedFile::IsFull`]).  If there is none,
 it adds one, numbered by how many full files of that size there are, initialises it and writes the list file.
 
-- Returns: NULL if the durable file controller isn't begun, when nothing could be written to the file, or if the new
-  file couldn't be added, initialised or listed.  A file whose Init failed is left in the list all the same.
+- Returns: NULL, logging an error, if the durable file controller isn't begun, when nothing could be written to the
+  file, or if uiDataSize doesn't fit in 32 bits, which a record's descriptor couldn't hold.  NULL if the new file
+  couldn't be added, initialised or listed.  A file whose Init failed is left in the list all the same.
 
 ### [`CIndexedFiles::GetFile`]
 

@@ -7,7 +7,9 @@ as many as its cache size allows are in memory; it evicts the others as its evic
 
 Only part of a descriptor reaches the disk: the record's size and its slot in a data file.  Where the record is in
 the data cache is kept in the descriptor in memory alone (IndexTreeDataSize, IndexTreeWriteData and
-IndexTreeReadData, which the tree calls, see to that).  So when the tree evicts a descriptor, the record must leave
+IndexTreeReadData, which the tree calls, see to that).  Every build writes the same nodes: the part written is a
+[`SIndexedFileDataDescriptor`], and the descriptor's size in memory, which depends on the build, is written as 40, the
+64 bit PC's.  So when the tree evicts a descriptor, the record must leave
 the data cache with it, or nothing would know where it is cached: IndexTreeNodeEvicted calls
 [`CIndexedData::EvictData`], which writes it to its file if it is dirty and gives its block back.
 
@@ -35,12 +37,11 @@ callback.
 Initialises the tree in szSubDirectory of the durable file controller's directories, with uiIndexCacheSize bytes of
 memory, the eviction strategy and write-through mode given, keys walked from their last byte, and pcIndexedData as
 the owner told of evictions.  The longer overload also takes the user's eviction callback (put in front of this
-object's through the wrapper) and the tree's data orderer; [`CIndexedData::Init`] calls it with its config's.
-
-The shorter overload passes the field mpcIndexedData, not pcIndexedData, so the owner it sets is whatever the field
-held before.  Nothing calls it.
+object's through the wrapper) and the tree's data orderer; [`CIndexedData::Init`] calls it with its config's.  Nothing
+calls the shorter one.
 
 - `pcEvictionCallback`: the user's callback, or NULL for none.
+- Returns: false, logged, if the tree couldn't be read ([`CIndexTreeFile::Init`]).  Kill it all the same.
 
 ### [`CIndexedDescriptorsFile::Kill`]
 
@@ -138,7 +139,8 @@ when there is no descriptor (uiSourceSize 0).
 
 ### [`CIndexedDescriptorsFile::IndexTreeWriteData`]
 
-Copies the first iFileDataSize bytes of the descriptor pvSource, its size and slot, into the tree's buffer for disk.
+Copies the file half of the descriptor pvSource, its size and slot, into the tree's buffer for disk
+([`CIndexedDataDescriptor::GetFileDescriptor`]).
 
 - Returns: true.
 
@@ -147,7 +149,17 @@ Copies the first iFileDataSize bytes of the descriptor pvSource, its size and sl
 Fills the descriptor pvDest from the bytes the tree read from disk, zeroing the rest, so a descriptor read from disk
 says its record isn't cached.
 
-- Returns: true.
+- Returns: false, logging an error and leaving pvDest as it was, if what was read isn't the size of a
+  [`SIndexedFileDataDescriptor`].
+
+### [`CIndexedDescriptorsFile::IndexTreeSourceSizeToFile`]
+
+Returns the size in memory that every build writes for a descriptor, 40: sizeof([`CIndexedDataDescriptor`]) on the 64
+bit PC.  0 when there is no descriptor (uiSourceSize 0).
+
+### [`CIndexedDescriptorsFile::IndexTreeSourceSizeFromFile`]
+
+Returns sizeof([`CIndexedDataDescriptor`]) on this build, whatever the size written is, or 0 if that is 0.
 
 ### [`CIndexedDescriptorsFile::GetIfInMemory`]
 

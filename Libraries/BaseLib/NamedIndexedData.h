@@ -36,7 +36,7 @@ protected:
 	CNamedIndexes	mcNames;
 
 public:
-	void			Init(CDurableFileController* pcController, CLifeInit<CIndexedDataConfig> cIndexConfig, CLifeInit<CNamedIndexesConfig> cNamedConfig);
+	bool			Init(CDurableFileController* pcController, CLifeInit<CIndexedDataConfig> cIndexConfig, CLifeInit<CNamedIndexesConfig> cNamedConfig);
 	void			Kill(void);
 
 	bool			Add(OIndex oi, void* pvData, lsize uiDataSize);

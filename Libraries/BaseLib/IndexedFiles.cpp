@@ -29,12 +29,22 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "IndexedFiles.h"
 
 
+//The largest record: its descriptor keeps its size in 32 bits (SIndexedFileDataDescriptor::uiDataSize).
+#define MAX_INDEXED_FILE_DATA_SIZE	MAX_UINT32
+
+
+//A data file's entry in the list file.  Every build writes the same bytes, so the fields are of fixed width and what a
+//64 bit build pads them with is named.
 struct SIndexedFileDescriptor
 {
 	uint32	uiFileIndex;
-	lsize	uiDataSize;
-	uint32	iFileNum;
+	uint32	uiPadding1;		//Written as 0 and not looked at when read, as uiPadding2 is.
+	uint64	uiDataSize;
+	uint32	uiFileNum;
+	uint32	uiPadding2;
 };
+
+static_assert(sizeof(SIndexedFileDescriptor) == 24, "SIndexedFileDescriptor is written to the list files: every build's must be the same.");
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -105,6 +115,7 @@ bool CIndexedFiles::ReadIndexedFileDescriptors(void)
 	size						uiRemainder;
 	lsize						uiFileSize;
 	size						uiNumFiles;
+	lsize						uiDataSize;
 
 	if (!mpcDurableFileControl->IsBegun())
 	{
@@ -129,40 +140,102 @@ bool CIndexedFiles::ReadIndexedFileDescriptors(void)
 	uiRemainder = iFileSize % (sizeof(SIndexedFileDescriptor));
 	if (uiRemainder != 0)
 	{
-		return false;
+		return gcLogger.Error2(__METHOD__, " List file [", mcFileDescriptors.GetFilename(), "] size [", LongToString(iFileSize), "] is not a whole number of entries of [", SizeToString(sizeof(SIndexedFileDescriptor)), "] bytes.", NULL);
 	}
 
 #ifndef BUILD_64
 	if ((iFileSize > MAX_LSIZE) || (iNumFiles > MAX_SIZE))
 	{
-		return false;
+		return gcLogger.Error2(__METHOD__, " List file [", mcFileDescriptors.GetFilename(), "] size [", LongToString(iFileSize), "] is too big.", NULL);
 	}
 #endif // BUILD_64
 	uiFileSize = (lsize)iFileSize;
 	uiNumFiles = (size)iNumFiles;
 
 	pasFileDescriptors = (SIndexedFileDescriptor*)malloc(uiFileSize);
+	if (pasFileDescriptors == NULL)
+	{
+		return gcLogger.Error2(__METHOD__, " Could not allocate [", LongToString(iFileSize), "] bytes for list file [", mcFileDescriptors.GetFilename(), "].", NULL);
+	}
 
 	iRead = mcFileDescriptors.Read(pasFileDescriptors, sizeof(SIndexedFileDescriptor), uiNumFiles);
 
 	if (iRead != uiNumFiles)
 	{
 		SafeFree(pasFileDescriptors);
+		return gcLogger.Error2(__METHOD__, " Could not read list file [", mcFileDescriptors.GetFilename(), "].", NULL);
+	}
+
+	if (!ValidateIndexedFileDescriptors(pasFileDescriptors, uiNumFiles))
+	{
+		SafeFree(pasFileDescriptors);
 		return false;
 	}
 
 	bResult = true;
-	for (i = 0; i < uiNumFiles; i++)
+	for (i = 0; bResult && (i < uiNumFiles); i++)
 	{
-		bResult &= DataFilename(szDataFilename, szDataRewriteName, pasFileDescriptors[i].uiDataSize, pasFileDescriptors[i].iFileNum);
-		if (bResult)
+		uiDataSize = (lsize)pasFileDescriptors[i].uiDataSize;
+		bResult = DataFilename(szDataFilename, szDataRewriteName, uiDataSize, pasFileDescriptors[i].uiFileNum);
+		if (!bResult)
+		{
+			gcLogger.Error2(__METHOD__, " Data file [", SizeToString(i), "]'s name is too long.", NULL);
+		}
+		else
 		{
 			pcIndexedFile = mcFiles.Add();
-			pcIndexedFile->Init(mpcDurableFileControl, pasFileDescriptors[i].uiFileIndex, szDataFilename, szDataRewriteName, pasFileDescriptors[i].uiDataSize, pasFileDescriptors[i].iFileNum);
+			bResult = pcIndexedFile->Init(mpcDurableFileControl, i, szDataFilename, szDataRewriteName, uiDataSize, pasFileDescriptors[i].uiFileNum);
+			if (!bResult)
+			{
+				gcLogger.Error2(__METHOD__, " Data file [", szDataFilename, "] is not a whole number of records of [", LongToString((uint64)uiDataSize), "] bytes.", NULL);
+			}
 		}
 	}
 	SafeFree(pasFileDescriptors);
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the entries read from the list file are what
+// WriteIndexedFileDescriptors writes: each in its place, of a size a
+// record can have, and numbered by the files of its size before it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexedFiles::ValidateIndexedFileDescriptors(const SIndexedFileDescriptor* pasFileDescriptors, size uiNumFiles)
+{
+	size							i;
+	size							j;
+	const SIndexedFileDescriptor*	psFileDescriptor;
+	uint32							uiFileNum;
+
+	for (i = 0; i < uiNumFiles; i++)
+	{
+		psFileDescriptor = &pasFileDescriptors[i];
+		if (psFileDescriptor->uiFileIndex != i)
+		{
+			return gcLogger.Error2(__METHOD__, " List file [", mcFileDescriptors.GetFilename(), "] entry [", SizeToString(i), "] has index [", IntToString(psFileDescriptor->uiFileIndex), "].", NULL);
+		}
+		if ((psFileDescriptor->uiDataSize == 0) || (psFileDescriptor->uiDataSize > MAX_INDEXED_FILE_DATA_SIZE))
+		{
+			return gcLogger.Error2(__METHOD__, " List file [", mcFileDescriptors.GetFilename(), "] entry [", SizeToString(i), "] has data size [", LongToString(psFileDescriptor->uiDataSize), "].", NULL);
+		}
+
+		uiFileNum = 0;
+		for (j = 0; j < i; j++)
+		{
+			if (pasFileDescriptors[j].uiDataSize == psFileDescriptor->uiDataSize)
+			{
+				uiFileNum++;
+			}
+		}
+		if (psFileDescriptor->uiFileNum != uiFileNum)
+		{
+			return gcLogger.Error2(__METHOD__, " List file [", mcFileDescriptors.GetFilename(), "] entry [", SizeToString(i), "] has file number [", IntToString(psFileDescriptor->uiFileNum), "] which should be [", IntToString(uiFileNum), "].", NULL);
+		}
+	}
+	return true;
 }
 
 
@@ -180,7 +253,7 @@ bool CIndexedFiles::WriteIndexedFileDescriptors(void)
 	size						iResult;
 	size						uiNumElements;
 
-	//Zeroed: the descriptors' padding is written to the file too, and the same files must give the same bytes.
+	//Zeroed: the entries' padding is written to the file too.
 	pvFileDescriptors = malloc((lsize)mcFiles.NumElements() * sizeof(SIndexedFileDescriptor));
 	memset(pvFileDescriptors, 0, (lsize)mcFiles.NumElements() * sizeof(SIndexedFileDescriptor));
 
@@ -192,7 +265,7 @@ bool CIndexedFiles::WriteIndexedFileDescriptors(void)
 		psFileDescriptor = (SIndexedFileDescriptor*)RemapSinglePointer(pvFileDescriptors, (lsize)sizeof(SIndexedFileDescriptor) * i);
 		psFileDescriptor->uiDataSize = pcIndexedFile->GetDataSize();
 		psFileDescriptor->uiFileIndex = (uint32)pcIndexedFile->GetFileIndex();
-		psFileDescriptor->iFileNum = pcIndexedFile->GetFileNumber();
+		psFileDescriptor->uiFileNum = pcIndexedFile->GetFileNumber();
 	}
 	iResult = mcFileDescriptors.Write(0, pvFileDescriptors, sizeof(SIndexedFileDescriptor), mcFiles.NumElements());
 	bResult &= (iResult != 0);
@@ -270,6 +343,14 @@ CIndexedFile* CIndexedFiles::GetOrCreateFile(lsize uiDataSize)
 		gcLogger.Error2(__METHOD__, " Cannot get a file to write to if the Durable Controller is not begun.", NULL);
 		return NULL;
 	}
+#ifdef BUILD_64
+	if (uiDataSize > MAX_INDEXED_FILE_DATA_SIZE)
+	{
+		//A descriptor keeps the size in 32 bits, and a list with a larger one isn't read again.
+		gcLogger.Error2(__METHOD__, " Cannot make a file for records of [", LongToString((uint64)uiDataSize), "] bytes.", NULL);
+		return NULL;
+	}
+#endif // BUILD_64
 
 	iNumFilesWithSize = 0;
 	uiNumFiles = mcFiles.NumElements();

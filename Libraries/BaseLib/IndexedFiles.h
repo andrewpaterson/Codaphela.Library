@@ -28,6 +28,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "IndexedDataDescriptor.h"
 
 
+struct SIndexedFileDescriptor;
+
+
 //The files of fixed-size slots that a store's records or tree nodes are kept in.
 class CIndexedFiles
 {
@@ -69,6 +72,9 @@ public:
 	bool			IsDurable(void) const;
 
 	void			Dump(void);
+
+protected:
+	bool			ValidateIndexedFileDescriptors(const SIndexedFileDescriptor* pasFileDescriptors, size uiNumFiles);
 };
 
 

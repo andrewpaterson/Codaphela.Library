@@ -26,28 +26,35 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileIndex.h"
 
 
-//The part of a record's descriptor kept on disk: its size and where it is.
+//The part of a record's descriptor kept on disk: its size and where it is.  Every build writes the same bytes, so the
+//fields are of fixed width and what a 64 bit build pads them with is named.
 struct SIndexedFileDataDescriptor
 {
-public:
-	uint32			muiDataSize;
-	CFilePosIndex	mcFileIndex;
+	uint32	uiDataSize;
+	uint32	uiPadding1;		//Written as 0 and not looked at when read, as uiPadding2 is.
+	filePos	ulliFilePos;
+	uint32	uiFile;
+	uint32	uiPadding2;
 };
+
+static_assert(sizeof(SIndexedFileDataDescriptor) == 24, "SIndexedFileDataDescriptor is written to the index files: every build's must be the same.");
 
 
 //A record's size, its slot in a data file and where it is in the data cache.
 class CIndexedDataDescriptor
 {
 private:
-	SIndexedFileDataDescriptor	msFileDescriptor;
+	uint32			muiFileDataSize;
+	CFilePosIndex	mcFileIndex;
 
-	void*						mpvCache;  //NULL if object is not cached.
-	lsize						muiCacheDataSize;
+	void*			mpvCache;  //NULL if object is not cached.
+	lsize			muiCacheDataSize;
 
 public:
 	void					Init(lsize uiDataSize, CFilePosIndex* pcFilePosIndex);
 	void					Init(lsize uiDataSize, void* pvCache);
 	void					Init(lsize uiFileDataSize, CFilePosIndex* pcFilePosIndex, lsize uiCacheDataSize, void* pvCache);
+	void					Init(const SIndexedFileDataDescriptor* psFileDescriptor);
 
 	lsize					GetFileDataSize(void) const;
 	lsize					GetCacheDataSize(void) const;
@@ -61,6 +68,7 @@ public:
 
 	CFileDataIndex			GetFileDataIndex(void);
 	const CFilePosIndex*	GetFilePosIndex(void) const;
+	void					GetFileDescriptor(SIndexedFileDataDescriptor* psFileDescriptor) const;
 	bool					Update(CIndexedDataDescriptor* pcNew);
 };
 

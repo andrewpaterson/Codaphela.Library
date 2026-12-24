@@ -30,7 +30,7 @@ protected:
 	CIndexedFilesEvictionCallback*	mpcEvictionCallback;
 
 public:
-	void			Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, EIndexWriteThrough eWriteThrough, CIndexedFilesEvictionCallback* pcEvictionCallback);
+	bool			Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, EIndexWriteThrough eWriteThrough, CIndexedFilesEvictionCallback* pcEvictionCallback);
 	void			Kill(void);
 
 	bool			GetData(OIndex oi, CIndexedDataDescriptor* pcDescriptor, void* pvData, lsize uiMaxDataSize);

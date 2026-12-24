@@ -250,6 +250,8 @@
     <ClCompile Include="NamedIndexedDataObject.cpp" />
     <ClCompile Include="TestCalculator.cpp" />
     <ClCompile Include="TestCodabase.cpp" />
+    <ClCompile Include="CodabaseFormat.cpp" />
+    <ClCompile Include="TestCodabaseFormat.cpp" />
     <ClCompile Include="TestLayeredConnection.cpp" />
     <ClCompile Include="TestWriteTransaction.cpp" />
     <ClCompile Include="TestReadTransaction.cpp" />
@@ -308,6 +310,7 @@
     <ClInclude Include="ConstructorCallTestClasses.h" />
     <ClInclude Include="ConstructorsTestClasses.h" />
     <ClInclude Include="TestTransactionHelper.h" />
+    <ClInclude Include="CodabaseFormat.h" />
     <ClInclude Include="FileIOTestObjects.h" />
     <ClInclude Include="ParserCustomIdentifier.h" />
     <ClInclude Include="SortedTestObject.h" />

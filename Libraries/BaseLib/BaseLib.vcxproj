@@ -941,6 +941,7 @@
     <ClCompile Include="IndexTreeFileDebug.cpp" />
     <ClCompile Include="IndexTreeEvicting.cpp" />
     <ClCompile Include="IndexTreeEvictingAccess.cpp" />
+    <ClCompile Include="IndexTreeFileDataCallback.cpp" />
     <ClCompile Include="IndexTreeFileDefaultDataCallback.cpp" />
     <ClCompile Include="IndexTreeFileIterator.cpp" />
     <ClCompile Include="IndexTreeFileDiagnosticCallback.cpp" />

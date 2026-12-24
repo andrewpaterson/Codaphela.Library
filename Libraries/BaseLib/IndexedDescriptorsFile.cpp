@@ -3,13 +3,18 @@
 #include "IndexedDescriptorsFile.h"
 
 
+//What each node with a record's descriptor says its data's size in memory is, on every build: what it is on the 64 bit
+//one, sizeof(CIndexedDataDescriptor) being smaller on the others.
+#define INDEXED_DESCRIPTOR_WRITTEN_SIZE		40
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexedDescriptorsFile::Init(CIndexedDataCommon* pcIndexedData, CDurableFileController* pcDurableFileController, const char* szSubDirectory, lsize uiIndexCacheSize, EIndexWriteThrough eWriteThrough, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy)
+bool CIndexedDescriptorsFile::Init(CIndexedDataCommon* pcIndexedData, CDurableFileController* pcDurableFileController, const char* szSubDirectory, lsize uiIndexCacheSize, EIndexWriteThrough eWriteThrough, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy)
 {
-	Init(mpcIndexedData, pcDurableFileController, szSubDirectory, uiIndexCacheSize, eWriteThrough, cEvictionStrategy, NULL, LifeNull<CIndexTreeDataOrderer>());
+	return Init(pcIndexedData, pcDurableFileController, szSubDirectory, uiIndexCacheSize, eWriteThrough, cEvictionStrategy, NULL, LifeNull<CIndexTreeDataOrderer>());
 }
 
 
@@ -17,7 +22,7 @@ void CIndexedDescriptorsFile::Init(CIndexedDataCommon* pcIndexedData, CDurableFi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexedDescriptorsFile::Init(CIndexedDataCommon* pcIndexedData, CDurableFileController* pcDurableFileController, const char* szSubDirectory, lsize uiIndexCacheSize, EIndexWriteThrough eWriteThrough, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy, CIndexTreeEvictionCallback* pcEvictionCallback, CLifeInit<CIndexTreeDataOrderer> cDataOrderer)
+bool CIndexedDescriptorsFile::Init(CIndexedDataCommon* pcIndexedData, CDurableFileController* pcDurableFileController, const char* szSubDirectory, lsize uiIndexCacheSize, EIndexWriteThrough eWriteThrough, CLifeInit<CIndexTreeEvictionStrategy> cEvictionStrategy, CIndexTreeEvictionCallback* pcEvictionCallback, CLifeInit<CIndexTreeDataOrderer> cDataOrderer)
 {
 	CIndexTreeEvictionCallback*	pcCallback;
 
@@ -32,7 +37,7 @@ void CIndexedDescriptorsFile::Init(CIndexedDataCommon* pcIndexedData, CDurableFi
 		mcEvictionCallbackWrapper.Init(NULL, NULL);
 		pcCallback = this;
 	}
-	mcIndexTree.Init(pcDurableFileController, szSubDirectory, uiIndexCacheSize, pcCallback, cEvictionStrategy, this, eWriteThrough, IKR_Yes, cDataOrderer);
+	return mcIndexTree.Init(pcDurableFileController, szSubDirectory, uiIndexCacheSize, pcCallback, cEvictionStrategy, this, eWriteThrough, IKR_Yes, cDataOrderer);
 }
 
 
@@ -331,7 +336,11 @@ size CIndexedDescriptorsFile::IndexTreeDataSize(size uiSourceSize)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedDescriptorsFile::IndexTreeWriteData(void* pvDataBuffer, void* pvSource, size iFileDataSize, size uiSourceDataSize)
 {
-	memcpy(pvDataBuffer, pvSource, iFileDataSize);
+	SIndexedFileDataDescriptor	sFileDescriptor;
+
+	//The buffer may not be aligned for the descriptor.
+	((CIndexedDataDescriptor*)pvSource)->GetFileDescriptor(&sFileDescriptor);
+	memcpy(pvDataBuffer, &sFileDescriptor, sizeof(SIndexedFileDataDescriptor));
 	return true;
 }
 
@@ -342,9 +351,37 @@ bool CIndexedDescriptorsFile::IndexTreeWriteData(void* pvDataBuffer, void* pvSou
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedDescriptorsFile::IndexTreeReadData(void* pvDest, void* pvDataBuffer, size uiDestDataSize, size iFileDataSize)
 {
-	memset(pvDest, 0, uiDestDataSize);
-	memcpy(pvDest, pvDataBuffer, iFileDataSize);
+	SIndexedFileDataDescriptor	sFileDescriptor;
+
+	if ((uiDestDataSize != sizeof(CIndexedDataDescriptor)) || (iFileDataSize != sizeof(SIndexedFileDataDescriptor)))
+	{
+		return gcLogger.Error2(__METHOD__, " Descriptor size [", SizeToString(iFileDataSize), "] in the file should be [", SizeToString(sizeof(SIndexedFileDataDescriptor)), "].", NULL);
+	}
+
+	memcpy(&sFileDescriptor, pvDataBuffer, sizeof(SIndexedFileDataDescriptor));
+	((CIndexedDataDescriptor*)pvDest)->Init(&sFileDescriptor);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CIndexedDescriptorsFile::IndexTreeSourceSizeToFile(size uiSourceSize)
+{
+	return (uiSourceSize != 0) ? INDEXED_DESCRIPTOR_WRITTEN_SIZE : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// This build's size, whichever build wrote the node.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIndexedDescriptorsFile::IndexTreeSourceSizeFromFile(size uiWrittenSize)
+{
+	return (uiWrittenSize != 0) ? sizeof(CIndexedDataDescriptor) : 0;
 }
 
 

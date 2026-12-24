@@ -828,6 +828,12 @@
     <ClCompile Include="TestCodabase.cpp">
       <Filter>Source\Database\Codabase</Filter>
     </ClCompile>
+    <ClCompile Include="CodabaseFormat.cpp">
+      <Filter>Source\Database\Codabase</Filter>
+    </ClCompile>
+    <ClCompile Include="TestCodabaseFormat.cpp">
+      <Filter>Source\Database\Codabase</Filter>
+    </ClCompile>
     <ClCompile Include="TestLayeredConnection.cpp">
       <Filter>Source\Database\Codabase</Filter>
     </ClCompile>
@@ -1044,6 +1050,9 @@
       <Filter>Source\Constructor</Filter>
     </ClInclude>
     <ClInclude Include="TestTransactionHelper.h">
+      <Filter>Source\Database\Codabase</Filter>
+    </ClInclude>
+    <ClInclude Include="CodabaseFormat.h">
       <Filter>Source\Database\Codabase</Filter>
     </ClInclude>
     <ClInclude Include="ConstructorCallTestClasses.h">

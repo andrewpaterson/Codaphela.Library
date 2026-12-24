@@ -1,5 +1,5 @@
 Status: in progress 2026-12-24 — stages 1 to 8 finished; I27, I28 and I35 keep parts that wait on the user; I36 is new
-Next: the parts of I28 decided and not built; the user's answers to I27, I35 and I36's "To ask"
+Next: the part of I28 decided and not built (a second process on a directory in use is refused); the user's answers to I27, I35 and I36's "To ask"
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -482,14 +482,16 @@ which are 64 bit.
   it begins or as it waits; the Codabase's page says how (Direct session).  Test:
   TestTransactionConcurrencyDirectCallCircle, DirectCallCircleLater, DirectCallOwnCircle, DirectCallNoCircle and
   DirectCallMix, and TestLockManagerWaitedFor.  Decided 2026-12-24, not built: a second process is refused a directory
-  that is in use for now, and later both are to work.  Decided 2026-12-24, not built: a store has one format, the 64
-  bit build's, on every build, and a list that makes no sense fails Start with a logged error.  Now a 32 bit build
-  crashes on a 64 bit one's store and a 64 bit build opens a 32 bit one's as empty [test].  The list files' entries
-  (SIndexedFileDescriptor) are 24 bytes on a 64 bit build and 12 on the others.  For the HCP65 to read a store, the
-  record's descriptor in the index (SIndexedFileDataDescriptor) needs its padding written out too: it is 24 bytes on a
-  PC and 16 on the W65C816 [test].  An index node also keeps the size of CIndexedDataDescriptor in memory, 40, 32 or
-  24 bytes: every build is to write 40, and to take its own size when it reads.  Stores written by 32 bit builds and
-  the HCP65 needn't be kept.
+  that is in use for now, and later both are to work.  Done 2026-12-24: a store has one format, the 64 bit build's as
+  it was, on every build, the W65C816's too, and a list that makes no sense fails Start with a logged error and leaves
+  the files as they were.  A 32 bit build crashed on a 64 bit one's store and a 64 bit build opened a 32 bit one's as
+  empty [test].  The entries of the list files (SIndexedFileDescriptor) and the record's descriptor in the index
+  (SIndexedFileDataDescriptor) are 24 bytes with their padding named, and an index node says 40 for the size of
+  CIndexedDataDescriptor in memory, whatever this build's is.  Stores written by 32 bit builds and the HCP65 before
+  this are refused.  Test: TestCodabaseFormat, TestObjects's flush, and HCP65's TestHCP65KernalCodabase, where the
+  HCP65 changes a PC's store and the PC reads it back.  Not done: CIndexedMap, which only a test uses, writes whole
+  CIndexedDataDescriptors, so its file still differs from build to build; and a store of StandardLib's objects is
+  refused by a build of other sizes, as its schema holds them (the Codabase's page, Not done).
 - I29 Done 2026-12-24.  CIndexTreeFile::ValidateKey compared two strings that are always empty, and validating parents
   took twice as long for every byte of a key [test].  ValidateKey checks that each node of the key's path is on disk
   as it is in memory.  Test: TestIndexTreeFileValidateKey.

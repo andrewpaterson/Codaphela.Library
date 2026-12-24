@@ -39,7 +39,7 @@ protected:
 	CNamedIndexesConfig*		mpcConfig;
 
 public:
-	void	Init(CDurableFileController* pcController, CLifeInit<CNamedIndexesConfig> cConfig);
+	bool	Init(CDurableFileController* pcController, CLifeInit<CNamedIndexesConfig> cConfig);
 	void	Kill(void);
 
 	bool	Add(const char* szName, OIndex oi);

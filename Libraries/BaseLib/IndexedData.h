@@ -52,7 +52,7 @@ protected:
 	CIndexedDataConfig*			mpcConfig;
 
 public:
-	void			Init(CDurableFileController* pcController, CLifeInit<CIndexedDataConfig> cConfig);
+	bool			Init(CDurableFileController* pcController, CLifeInit<CIndexedDataConfig> cConfig);
 	void			Kill(void) override;
 
 	bool			CanKill(void);

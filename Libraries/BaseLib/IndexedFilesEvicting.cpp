@@ -12,13 +12,15 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexedFilesEvicting::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, EIndexWriteThrough eWriteThrough, CIndexedFilesEvictionCallback* pcEvictionCallback)
+bool CIndexedFilesEvicting::Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, EIndexWriteThrough eWriteThrough, CIndexedFilesEvictionCallback* pcEvictionCallback)
 {
+	bool	bResult;
+
 	meWriteThrough = eWriteThrough;
 	mpcEvictionCallback = pcEvictionCallback;
 
 	mcDataFiles.Init(pcDurableFileControl, szSubDirectory, szDataExtension, szDescriptorName, szDescriptorRewrite);
-	mcDataFiles.ReadIndexedFileDescriptors();
+	bResult = mcDataFiles.ReadIndexedFileDescriptors();
 
 	if (iCacheSize != 0)
 	{
@@ -30,6 +32,7 @@ void CIndexedFilesEvicting::Init(CDurableFileController* pcDurableFileControl, c
 		mcDataCache.Zero();
 		mbCaching = false;
 	}
+	return bResult;
 }
 
 

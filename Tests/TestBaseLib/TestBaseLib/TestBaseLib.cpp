@@ -209,6 +209,7 @@ void TestNamedIndexes(void);
 void TestNamedIndexedData(void);
 void TestIndexTreeFileKeyDiagnosticCallback(void);
 void TestCodabase(void);
+void TestCodabaseFormat(void);
 void TestLayeredConnection(void);
 void TestWriteTransaction(void);
 void TestReadTransaction(void);
@@ -460,6 +461,7 @@ int __cdecl main(void)
 	TestIndexTreeAccess();
 	TestCodabase();
 #endif
+	TestCodabaseFormat();
 	TestLayeredConnection();
 	TestErrorTypes();
 	TestLifeCycle();

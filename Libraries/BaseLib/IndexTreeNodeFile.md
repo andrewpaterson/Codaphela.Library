@@ -25,7 +25,7 @@ record.  The tree keeps an index file for each record size, so a node whose size
 |---|---|
 | 4 | The record's size: CalculateFileSize |
 | 4 | The data's size in the record: CalculateDataBufferSize |
-| 2 | The data's size in memory |
+| 2 | The data's size in memory, as [`CIndexTreeFileDataCallback::IndexTreeSourceSizeToFile`] writes it |
 | 1 | The first index |
 | 1 | The last index |
 | 1 | The index in the parent: the byte of the key that leads to this node |
@@ -33,8 +33,10 @@ record.  The tree keeps an index file for each record size, so a node whose size
 | As the second field says | The data, as the tree's [`CIndexTreeFileDataCallback`] writes it |
 | 8 a slot | Each slot's child: its file number, then its record index; 0xFFFFFFFF for an empty slot |
 
-The sizes are four bytes so that a 32 bit and a 64 bit build write the same file; the fields are written in the
-byte order of the machine.  A slot whose child is in memory is written as that child's own place on disk, so a child
+Every build writes the same record, in the byte order of the machine.  The first two sizes are four bytes for that,
+and the data callback sees to the data and to its size in memory, where that depends on the build: a record's
+descriptor ([`CIndexedDescriptorsFile`]) is written as 40 bytes in memory on every build.  A node read back is given
+the reading build's size, not the number in the record.  A slot whose child is in memory is written as that child's own place on disk, so a child
 must be written before its parent, as the tree's flushes do (the children of a node, then the node).  A child
 written to a new place marks its parent dirty, to be written again.
 
@@ -69,15 +71,16 @@ no range.
 ### [`CIndexTreeNodeFile::InitFromBuffer`]
 
 Reads the node's flags, data and slots from its record.  [`CIndexTreeFile::AllocateNodeFromBuffer`] calls it on a
-node it has just sized and initialised from the same record, and [`CIndexTreeFile::InitRoot`] on the root, which it
-doesn't check the result of.  The data is copied in through the data callback.  Every slot becomes empty or
-a place on disk: none of its children are in memory.
+node it has just sized and initialised from the same record, and [`CIndexTreeFile::InitRoot`] on the root.  The data
+is copied in through the data callback, which is told the size the data has in this build's memory
+([`CIndexTreeFileDataCallback::IndexTreeSourceSizeFromFile`]).  Of the flags it takes those that are kept on disk.
+Every slot becomes empty or a place on disk: none of its children are in memory.
 
 - `pvBuffer`: the record, as WriteToBuffer wrote it.
 - `iMaxBufferSize`: the most bytes the record may take.
 - `pcCallback`: the tree's data callback.
-- Returns: how many bytes it read, or 0, logging an error, if the record says it is longer than iMaxBufferSize or its
-  first index, last index or index in the parent differ from the node's.
+- Returns: how many bytes it read, or 0, logging an error, if the record says it is longer than iMaxBufferSize, its
+  first index, last index or index in the parent differ from the node's, or the data callback couldn't read the data.
 
 ### [`CIndexTreeNodeFile::SetFileIndex`]
 

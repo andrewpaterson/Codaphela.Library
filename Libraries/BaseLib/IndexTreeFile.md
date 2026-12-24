@@ -475,8 +475,9 @@ Gets the root.  If `Root.IDX` gives the root's place, it allocates the root, che
 of the slots of the file it is in, and reads it.  Otherwise the tree is new: it allocates an empty root, writes it and
 writes its place to `Root.IDX`.
 
-- Returns: false, logging an error, if the record file the root's place names isn't there, the sizes differ or the
-  read fails; false if the new root can't be written.
+- Returns: false, logging an error, if the record file the root's place names isn't there, the sizes differ, the read
+  fails, or there are record files but no root, which a new root would make look empty; false if the new root can't be
+  written.
 
 ### [`CIndexTreeFile::PrivateKill`]
 
@@ -501,9 +502,10 @@ bReadNode false is ReadMemoryNode.
 
 Reads a child that is on disk into memory: it reads the record, allocates the node from it
 (AllocateNodeFromBuffer), gives it its place on disk, points the parent's slot at it, and tells the data orderer of
-a new entry if it has data.  It doesn't check that the slot's file number names a file.
+a new entry if it has data.
 
-- Returns: false, logging an error, if the record can't be read or isn't a node.
+- Returns: false, logging an error, if the slot's file number names no file, or the record can't be read or isn't a
+  node.
 
 ### [`CIndexTreeFile::ReadMemoryNode`]
 
@@ -549,9 +551,10 @@ Allocates a node under pcParent with empty slots from uiFirstIndex to uiLastInde
 ### [`CIndexTreeFile::AllocateNodeFromBuffer`]
 
 Allocates a node from its record: it reads the data size and the slots' range from the record's start, allocates a
-block for them and fills it ([`CIndexTreeNodeFile::InitFromBuffer`]).
+block for them and fills it ([`CIndexTreeNodeFile::InitFromBuffer`]).  The block has room for the data's size in this
+build ([`CIndexTreeFileDataCallback::IndexTreeSourceSizeFromFile`]), which needn't be the number in the record.
 
-- Returns: the node; NULL if the record couldn't be read, in which case the block isn't freed.
+- Returns: the node; NULL if the record couldn't be read.
 
 ### [`CIndexTreeFile::ReallocateNodeForContainIndex`]
 

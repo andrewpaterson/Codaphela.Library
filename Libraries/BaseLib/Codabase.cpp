@@ -63,6 +63,10 @@ bool CCodabase::Start(void)
 	{
 		return gcLogger.Error2(__METHOD__, " Codabase file controller could not be initialised.", NULL);
 	}
+	if (mcIndexConfig.GetLife() == NULL)
+	{
+		return gcLogger.Error2(__METHOD__, " Codabase could not be started before.  Kill it and make another.", NULL);
+	}
 
 	mcMutex.Lock();
 	bResult = mcFileController.Recover();
@@ -76,7 +80,18 @@ bool CCodabase::Start(void)
 	bResult = mcFileController.Begin();
 	if (bResult)
 	{
-		mcNamedIndexedData.Init(&mcFileController, mcIndexConfig, mcNamedConfig);
+		//Its configs are mcNamedIndexedData's to release from here on, whatever its Init returns.
+		bResult = mcNamedIndexedData.Init(&mcFileController, mcIndexConfig, mcNamedConfig);
+		mcIndexConfig.Null();
+		mcNamedConfig.Null();
+		if (!bResult)
+		{
+			//Nothing has been written: what Init made is thrown away with the bracket.
+			mcFileController.Abort();
+			mcNamedIndexedData.Kill();
+			mcMutex.Unlock();
+			return gcLogger.Error2(__METHOD__, " Codabase [", mcFileController.GetDirectory(), "] could not be read.  Its files are left as they were.", NULL);
+		}
 		mbStarted = true;
 		bResult = mcFileController.End();
 		bResult = bResult && mcFileController.Begin();

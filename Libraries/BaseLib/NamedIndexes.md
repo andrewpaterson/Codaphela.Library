@@ -37,11 +37,11 @@ The config Init was given, kept until Kill.
 ### [`CNamedIndexes::Init`]
 
 Takes the config and initialises the tree from it: its subdirectory, cache size, eviction callback, strategy,
-write-through and data orderer, with this as the tree's data callback and keys not reversed.  It doesn't check
-whether the tree's files could be opened.
+write-through and data orderer, with this as the tree's data callback and keys not reversed.
 
 - `pcController`: the durable file controller whose directories hold the files.
 - `cConfig`: the config, and whether Kill is to kill and free it.
+- Returns: false, logged, if the tree couldn't be read ([`CIndexTreeFile::Init`]).  Kill it all the same.
 
 ### [`CNamedIndexes::Kill`]
 

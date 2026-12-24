@@ -40,11 +40,11 @@ The names, each with its record's index.
 ### [`CNamedIndexedData::Init`]
 
 Initialises the records and then the names over pcController, whose bracket must be open: both read their files.
-It returns nothing, so a store whose files can't be read isn't told from one that can.
 
 - `pcController`: the durable files' controller; it is kept, not owned.
 - `cIndexConfig`: the records' config: subdirectory, cache sizes, write-through, eviction.
 - `cNamedConfig`: the names' config.
+- Returns: false, logged, if the files of either couldn't be read.  Both are initialised all the same, so Kill it.
 
 ### [`CNamedIndexedData::Kill`]
 

@@ -30,10 +30,15 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CNamedIndexedData::Init(CDurableFileController* pcController, CLifeInit<CIndexedDataConfig> cIndexConfig, CLifeInit<CNamedIndexesConfig> cNamedConfig)
+bool CNamedIndexedData::Init(CDurableFileController* pcController, CLifeInit<CIndexedDataConfig> cIndexConfig, CLifeInit<CNamedIndexesConfig> cNamedConfig)
 {
-	mcData.Init(pcController, cIndexConfig);
-	mcNames.Init(pcController, cNamedConfig);
+	bool	bData;
+	bool	bNames;
+
+	//Both, whatever the first returns, so Kill has both to kill.
+	bData = mcData.Init(pcController, cIndexConfig);
+	bNames = mcNames.Init(pcController, cNamedConfig);
+	return bData && bNames;
 }
 
 

@@ -49,8 +49,11 @@ The owner, told of every change to where a record is.  Init sets it.
 ### [`CIndexedFilesEvicting::Init`]
 
 Initialises the record files in szSubDirectory under the names given and reads their list (needing the controller's
-bracket open; a failure isn't reported), then makes a cache of iCacheSize bytes, or none if it is 0.
-[`CIndexedData::Init`] gives the names `DAT`, `Files.IDX` and `_Files.IDX`.
+bracket open), then makes a cache of iCacheSize bytes, or none if it is 0.  [`CIndexedData::Init`] gives the names
+`DAT`, `Files.IDX` and `_Files.IDX`.
+
+- Returns: false, logged, if the list couldn't be read ([`CIndexedFiles::ReadIndexedFileDescriptors`]).  Kill it all
+  the same.
 
 ### [`CIndexedFilesEvicting::Kill`]
 

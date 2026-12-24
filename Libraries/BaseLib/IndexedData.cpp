@@ -29,8 +29,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexedData::Init(CDurableFileController* pcController, CLifeInit<CIndexedDataConfig> cConfig)
+bool CIndexedData::Init(CDurableFileController* pcController, CLifeInit<CIndexedDataConfig> cConfig)
 {
+	bool	bIndices;
+	bool	bData;
+
 	mpcConfig = NULL;
 	cConfig.ConfigureLife(&mcConfig, &mpcConfig);
 	CIndexedDataCommon::Init(mpcConfig->GetIndexedDataEvictionUserCallback());
@@ -38,8 +41,10 @@ void CIndexedData::Init(CDurableFileController* pcController, CLifeInit<CIndexed
 	meWriteThrough = mpcConfig->GetWriteThrough();
 	mpcDurableFileControl = pcController;
 
-	mcIndices.Init(this, mpcDurableFileControl, mpcConfig->GetSubdirectory(), mpcConfig->GetIndexCacheSize(), meWriteThrough, mpcConfig->GetEvictionStrategy(), mpcConfig->GetIndexTreeEvictionUserCallback(), mpcConfig->GetIndexTreeDataOrderer());
-	mcData.Init(mpcDurableFileControl, mpcConfig->GetSubdirectory(), "DAT", "Files.IDX", "_Files.IDX", mpcConfig->GetDataCacheSize(), meWriteThrough, this);
+	//Both, whatever the first returns, so Kill has both to kill.
+	bIndices = mcIndices.Init(this, mpcDurableFileControl, mpcConfig->GetSubdirectory(), mpcConfig->GetIndexCacheSize(), meWriteThrough, mpcConfig->GetEvictionStrategy(), mpcConfig->GetIndexTreeEvictionUserCallback(), mpcConfig->GetIndexTreeDataOrderer());
+	bData = mcData.Init(mpcDurableFileControl, mpcConfig->GetSubdirectory(), "DAT", "Files.IDX", "_Files.IDX", mpcConfig->GetDataCacheSize(), meWriteThrough, this);
+	return bIndices && bData;
 }
 
 

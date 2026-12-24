@@ -25,7 +25,8 @@ deletes.  The other fields, but for the record's place and size, are then 0.
 
 ### [`SIndexTreeDebugNode::uiDataSize`]
 
-The size of the node's data in memory, from the record.
+The size of the node's data in memory, as the record keeps it: for a record's descriptor 40, whatever this build's
+size is ([`CIndexedDescriptorsFile::IndexTreeSourceSizeToFile`]).
 
 ### [`SIndexTreeDebugNode::iFileNodeSize`]
 
@@ -59,9 +60,8 @@ record starts with isn't iBufferSize, it logs an error and reads nothing more.
 - `pvBuffer`: the record as read from the index file.
 - `uiFileIndex`: which index file it was read from.
 - `uiIndexInFile`: where in that file.
-- Returns: -1 for an empty record or one whose size is wrong; otherwise the header's size plus the data's size in
-  memory, which isn't where the children's places start when the tree's data callback writes a different size.  No
-  caller reads it.
+- Returns: -1 for an empty record or one whose size is wrong; otherwise where the children's places start, past the
+  header and the data.  [`CIndexTreeFile::PrintNodeFileIndexes`] reads them from there.
 
 ### [`SIndexTreeDebugNode::InitBroken`]
 

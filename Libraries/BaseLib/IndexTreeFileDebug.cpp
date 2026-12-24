@@ -13,6 +13,7 @@ int SIndexTreeDebugNode::InitFromBuffer(void* pvBuffer, size uiBufferSize, uint3
 	uint8*	pucMemory;
 	int		iPos;
 	uint32	uiFileSize;
+	uint32	uiFileDataSize;
 	size	iNumCleared;
 	size	i;
 
@@ -46,14 +47,14 @@ int SIndexTreeDebugNode::InitFromBuffer(void* pvBuffer, size uiBufferSize, uint3
 		return -1;
 	}
 
-	iPos += sizeof(uint32);
+	uiFileDataSize = *((uint32*)&pucMemory[iPos]);  iPos += sizeof(uint32);
 	uiDataSize = *((uint16*)&pucMemory[iPos]);  iPos += sizeof(uint16);
 
 	uiFirstIndex = pucMemory[iPos];  iPos++;
 	uiLastIndex = pucMemory[iPos];  iPos++;
 	uiIndexInParent = pucMemory[iPos];  iPos++;
 	sFlags = pucMemory[iPos];  iPos++;
-	iPos += uiDataSize;
+	iPos += uiFileDataSize;
 	return iPos;
 }
 

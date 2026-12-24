@@ -242,6 +242,7 @@ bool CIndexTreeFile::InitRoot(void)
 	size				iFileSize;
 	void*				pvBuffer;
 	bool				bResult;
+	size				iBufferRead;
 
 	cRootDataIndex = ReadRootFileIndex();
 
@@ -271,13 +272,23 @@ bool CIndexTreeFile::InitRoot(void)
 			return gcLogger.Error2(__METHOD__, " Could not read root node indexed file.", NULL);
 		}
 
-		mpcRoot->InitFromBuffer(pvBuffer, iFileSize, mpcDataCallback);
+		iBufferRead = mpcRoot->InitFromBuffer(pvBuffer, iFileSize, mpcDataCallback);
 		cTemp.Kill();
+		if (iBufferRead == 0)
+		{
+			return gcLogger.Error2(__METHOD__, " Could not initialise root node from indexed file.", NULL);
+		}
 
 		return true;
 	}
 	else
 	{
+		if (mcIndexFiles.NumFiles() != 0)
+		{
+			//A new root would make an index that has nodes look empty.
+			return gcLogger.Error2(__METHOD__, " There are [", SizeToString(mcIndexFiles.NumFiles()), "] index files but no root node.", NULL);
+		}
+
 		mpcRoot = AllocateRoot();
 		bResult = Write(mpcRoot);
 		if (!bResult)
@@ -407,7 +418,7 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateNodeFromBuffer(CIndexTreeNodeFile* p
 	uint8*					pucMemory;
 	int						iPos;
 	int						iNumNodes;
-	uint16					uiDataSize;
+	size					uiDataSize;
 	uint8					uiFirstIndex;
 	uint8					uiLastIndex;
 	CIndexTreeNodeFile*		pcNode;
@@ -418,7 +429,7 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateNodeFromBuffer(CIndexTreeNodeFile* p
 	iPos = 0;
 	iPos += sizeof(uint32);
 	iPos += sizeof(uint32);
-	uiDataSize = *((uint16*)&pucMemory[iPos]);  iPos += sizeof(uint16);
+	uiDataSize = mpcDataCallback->IndexTreeSourceSizeFromFile(*((uint16*)&pucMemory[iPos]));  iPos += sizeof(uint16);
 
 	uiFirstIndex = pucMemory[iPos];  iPos++;
 	uiLastIndex = pucMemory[iPos];  iPos++;
@@ -443,6 +454,7 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateNodeFromBuffer(CIndexTreeNodeFile* p
 	}
 	else
 	{
+		FreeNode(pcNode);
 		return NULL;
 	}
 }
@@ -3544,6 +3556,10 @@ bool CIndexTreeFile::Read(CIndexTreeChildNode* pcChildNode, CIndexTreeNodeFile* 
 	uiIndex = pcChildNode->u.mcFile.muiIndex;
 
 	pcFile = mcIndexFiles.GetFile(iFile);
+	if (pcFile == NULL)
+	{
+		return gcLogger.Error2(__METHOD__, " Could not get tree node file number [", IntToString(iFile), "].", NULL);
+	}
 	iMaxBufferSize = (int)pcFile->GetDataSize();
 
 	pvBuffer = cTemp.Init(iMaxBufferSize);
