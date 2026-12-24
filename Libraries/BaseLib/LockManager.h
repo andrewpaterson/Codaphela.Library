@@ -32,6 +32,15 @@ struct SLockRequest
 	ELockMode			eMode;
 	CConditionVariable*	pcWake;			//A waiting request's own condition, woken when its entry changes.  NULL for holders.
 	bool				bRefused;		//A waiting request that Lock is to take out of the queue and return LR_Refused for.
+	int					iThread;		//The thread that a waiting request holds up.  0 for holders.
+};
+
+
+//A transaction and the thread that began it, which is the one that can end it.
+struct SLockOwner
+{
+	int64	iTransaction;
+	int		iThread;
 };
 
 
@@ -40,6 +49,7 @@ typedef void (*LockWaitFunction)(void* pvContext);
 
 
 typedef CArrayTemplate<SLockRequest>	CArrayLockRequest;
+typedef CArrayTemplate<SLockOwner>		CArrayLockOwner;
 
 
 //The transactions that hold one record's lock and those waiting for it.
@@ -78,8 +88,9 @@ public:
 	size			NumLocked(void);
 
 	void			WaitedFor(int64 iTransaction, CArrayInt64* paiWaitedFor);
-	bool			WaitsForAny(int64 iTransaction, CArrayInt64* paiTransactions);
-	bool			RefuseIfWaitsForAny(int64 iTransaction, CArrayInt64* paiTransactions);
+	bool			WaitsForThread(int64 iTransaction, int iThread, CArrayLockOwner* pasOwners);
+	bool			RefuseIfWaitsForThread(int64 iTransaction, int iThread, CArrayLockOwner* pasOwners);
+	size			RefuseOwnCircles(CArrayLockOwner* pasOwners);
 
 	static bool		IsCompatible(ELockMode eHeld, ELockMode eRequested);
 
@@ -89,8 +100,10 @@ protected:
 	size			FindRequest(CArrayLockRequest* pasRequests, int64 iTransaction);
 	bool			FindConflicts(CLockEntry* pcEntry, int64 iTransaction, ELockMode eMode, size iWaitPosition, bool* pbOlderThanAll, CArrayInt64* paiConflicts);
 	SLockRequest*	FindWaitingRequest(int64 iTransaction, CLockEntry** ppcEntry, size* piWaitPosition);
-	void			WaitedForLocked(int64 iTransaction, CArrayInt64* paiWaitedFor);
-	bool			WaitsForAnyLocked(int64 iTransaction, CArrayInt64* paiTransactions);
+	bool			FollowWait(int64 iTransaction, int iThread, CArrayInt64* paiWaitedFor);
+	void			WaitedForLocked(int64 iTransaction, CArrayLockOwner* pasOwners, CArrayInt64* paiWaitedFor);
+	bool			WaitsForThreadLocked(int64 iTransaction, int iThread, CArrayLockOwner* pasOwners);
+	bool			RefuseIfWaitsForThreadLocked(int64 iTransaction, int iThread, CArrayLockOwner* pasOwners);
 	void			Grant(CLockEntry* pcEntry, int64 iTransaction, ELockMode eMode);
 	void			WakeWaiters(CLockEntry* pcEntry);
 	void			ReleaseFromEntry(OIndex oi, CLockEntry* pcEntry, int64 iTransaction);

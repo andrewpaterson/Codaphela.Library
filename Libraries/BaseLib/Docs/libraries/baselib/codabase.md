@@ -419,16 +419,22 @@ cases:
   C's transaction, and C's waits for B's.  The session's request for the lock is refused ([`LR_Refused`]), and the
   session stays as it was.
 
-In both, "waits for" is followed through any number of transactions ([`CLockManager::WaitedFor`]), and the call is
-refused whether the circle is there when it begins or closes while it waits.  A circle closes only when a lock request
-that has to wait joins a record's queue, so the lock manager tells the Codabase each time one does
-([`CCodabase::LockWaiting`]), having let go of its own mutex first, and the Codabase looks at both cases again and
-wakes the waiting calls to look.  The mutexes are taken in one order: the session mutex, the store mutex, the lock
-manager's.
+A thread with two write transactions can do the same without a direct call: its older one waits for another thread's
+transaction, and that one for the thread's younger one.  The older one's call is refused then, with an error, and
+returns false.  Its transaction stays open with its changes and locks, unlike one that dies.
 
-A direct call is always what is refused, never a write transaction's call: the thread that uses both is the one told,
-and it can call again once its transaction has committed or aborted.  A direct call that closes no circle only
-waits.  What this doesn't do:
+In all three, "waits for" is followed through any number of transactions, and through threads
+([`CLockManager::WaitsForThread`]).  A thread that waits holds up its other transactions too, so with 1 and 4 of
+thread B's and 2 and 3 of thread C's, 1 waiting for 2 and 3 for 4 is a circle, though no transaction waits for
+itself.  A call is refused whether the circle is there when it begins or closes while it waits.  A circle closes only
+when a lock request that has to wait joins a record's queue, so the lock manager tells the Codabase each time one
+does ([`CCodabase::LockWaiting`]), having let go of its own mutex first, and the Codabase looks at all three cases
+again and wakes the waiting calls to look.  The mutexes are taken in one order: the session mutex, the store mutex,
+the lock manager's.
+
+Where a circle goes through a direct call, that is what is refused, not a write transaction's call.  The thread told
+is always the one that has both ends of the circle, and it can call again once its other transaction has committed or
+aborted.  A call that closes no circle only waits.  What this doesn't do:
 
 - A refused read can't be told from a record that isn't there, except in the log.
 - A transaction counts as the thread's that began it.  If another thread uses it, a wait through it that would never
@@ -498,11 +504,11 @@ already queued count as conflicts, so a waiting exclusive lock isn't overtaken f
 upgrade goes to the front.  Each waiter waits on a condition variable of its own, woken only when its entry changes.
 Locks belong to transactions, not threads, so a thread pool could serve one client's requests on any thread.
 
-Wait-die keeps transactions from waiting for each other in a ring, but not a ring that goes through something the lock
-manager doesn't know of, as a direct call that waits for another does (Direct session).  For those the lock manager
-keeps the record each waiting transaction waits for, lists who a transaction waits for through any number of steps
-([`CLockManager::WaitedFor`]), calls a function of its owner's each time a request that has to wait joins a queue, and
-can refuse a waiting request ([`CLockManager::RefuseIfWaitsForAny`]): its Lock returns [`LR_Refused`] and the
+Wait-die keeps transactions from waiting for each other in a ring, but not a ring that goes through a thread that has
+two transactions, or through a direct call that waits for another (Direct session).  For those the lock manager keeps
+the record each waiting transaction waits for, follows who a transaction waits for through any number of steps
+([`CLockManager::WaitsForThread`]), calls a function of its owner's each time a request that has to wait joins a
+queue, and can refuse a waiting request ([`CLockManager::RefuseOwnCircles`]): its Lock returns [`LR_Refused`] and the
 transaction lives on without the lock.
 
 ### Old versions
@@ -548,7 +554,7 @@ The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it 
 |---|---|
 | [`TestDurableFileController.cpp`], [`TestDurableSet.cpp`] | The bracket, recovery, crashes at every step of End |
 | [`TestCodabase.cpp`], [`TestSequence.cpp`] | The store and sequences |
-| [`TestWriteTransaction.cpp`], [`TestReadTransaction.cpp`], [`TestTransactionConcurrency.cpp`] | Transactions, snapshots, locks, wait-die, names, a bank transfer stress test; the direct calls that are refused and those that only wait, who waits for whom, a stress test of direct calls with write transactions |
+| [`TestWriteTransaction.cpp`], [`TestReadTransaction.cpp`], [`TestTransactionConcurrency.cpp`] | Transactions, snapshots, locks, wait-die, names, a bank transfer stress test; the calls that are refused and those that only wait, who waits for whom, a stress test of direct calls with write transactions |
 | [`TestLayeredConnection.cpp`], [`TestLayeredObjects.cpp`] | Layers, tombstones, sequences; objects over layers, Destroy through them |
 | [`TestStoredObjects.cpp`] | The stored flag: flushing and freeing without a path to the root, eviction, Kill's checks, Kill leaving a hollow, Destroy |
 
@@ -583,9 +589,6 @@ Open questions:
 
 Faults.  Each is read from the code and was seen in a test program unless it says otherwise:
 
-- One thread's older write transaction that waits, through another thread's, for its own younger one waits for ever:
-  [`CLockManager::Lock`] has no time-out, [`CCodabase::WouldWaitForThisThread`] looks one step only, and only direct
-  calls are refused for a longer circle.
 - A store of StandardLib's objects opens only in a build with the same sizes as the one that wrote it, though the
   Codabase under it opens in any.  Its schema holds the sizes of an int, a [`size`] and a pointer, and
   [`CObjects::CheckSchemaAgainstProgram`] refuses others.  The check can't just be dropped: an object's int and size

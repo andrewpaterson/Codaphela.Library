@@ -451,29 +451,30 @@ CLockManager* CCodabase::GetLockManager(void)
 //////////////////////////////////////////////////////////////////////////
 bool CCodabase::BeginDirectCall(void)
 {
-	int			iThread;
-	CArrayInt64	aiOwn;
-	bool		bListed;
-	bool		bRefused;
+	int				iThread;
+	CArrayLockOwner	asOwners;
+	bool			bHasWriter;
+	bool			bRefused;
 
 	iThread = CurrentThreadId();
-	bListed = false;
 	bRefused = false;
 	mcSessionMutex.Lock();
+
+	//Only a thread with a write transaction can be what the call under way waits for.
+	bHasWriter = mbDirectCall && HasWriterOnThisThread();
 	while (mbDirectCall)
 	{
-		//Only a thread with a write transaction can be what the call under way waits for.  This thread begins no
-		//other while it waits here, so they are listed once.
-		if (!bListed)
+		if (bHasWriter)
 		{
-			aiOwn.Init();
-			WritersOfThread(iThread, &aiOwn);
-			bListed = true;
-		}
-		if ((aiOwn.NumElements() > 0) && mcLocks.WaitsForAny(0, &aiOwn))
-		{
-			bRefused = true;
-			break;
+			//Others' transactions come and go while this thread waits, so they are listed for each look.
+			asOwners.Init();
+			LockOwners(&asOwners);
+			bRefused = mcLocks.WaitsForThread(0, iThread, &asOwners);
+			asOwners.Kill();
+			if (bRefused)
+			{
+				break;
+			}
 		}
 
 		//LockWaiting wakes this wait when who waits for whom has gained something, to look again.
@@ -487,11 +488,6 @@ bool CCodabase::BeginDirectCall(void)
 		miDirectCallThread = iThread;
 	}
 	mcSessionMutex.Unlock();
-
-	if (bListed)
-	{
-		aiOwn.Kill();
-	}
 	return !bRefused;
 }
 
@@ -533,25 +529,25 @@ bool CCodabase::RefusedDirectCall(const char* szMethod)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The start numbers of the write transactions that thread iThread began.
+// The write transactions and the threads that began them.
 //
 //////////////////////////////////////////////////////////////////////////
-//noinspection NearDuplicate: a walk of mapcWriters under the store mutex, as RemoveWriter's is; this lists a thread's transactions and that takes one out.
-void CCodabase::WritersOfThread(int iThread, CArrayInt64* paiTransactions)
+//noinspection NearDuplicate: a walk of mapcWriters under the store mutex, as RemoveWriter's is; this lists the transactions and that takes one out.
+void CCodabase::LockOwners(CArrayLockOwner* pasOwners)
 {
 	size				i;
 	size				uiNumElements;
 	CWriteTransaction*	pcWriter;
+	SLockOwner			sOwner;
 
 	mcMutex.Lock();
 	uiNumElements = mapcWriters.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcWriter = *mapcWriters.Get(i);
-		if (pcWriter->GetThread() == iThread)
-		{
-			paiTransactions->Add(pcWriter->GetStartNumber());
-		}
+		sOwner.iTransaction = pcWriter->GetStartNumber();
+		sOwner.iThread = pcWriter->GetThread();
+		pasOwners->Add(&sOwner);
 	}
 	mcMutex.Unlock();
 }
@@ -561,7 +557,7 @@ void CCodabase::WritersOfThread(int iThread, CArrayInt64* paiTransactions)
 //
 // What mcLocks calls, with its mutex let go of, when a request that has
 // to wait has joined a queue: who waits for whom has gained something,
-// and a circle through a direct call may have closed.
+// and a circle through a thread may have closed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCodabase::LockWaiting(void* pvCodabase)
@@ -576,22 +572,18 @@ void CCodabase::LockWaiting(void* pvCodabase)
 //////////////////////////////////////////////////////////////////////////
 void CCodabase::LockWaiting(void)
 {
-	CArrayInt64	aiOwn;
+	CArrayLockOwner	asOwners;
 
 	//The session mutex is always taken, so that this can't fall between a waiting call's look and its wait.
 	mcSessionMutex.Lock();
+	asOwners.Init();
+	LockOwners(&asOwners);
 	if (mbDirectCall)
 	{
 		//The call under way: if the session now waits, through any number of transactions, for a write transaction of
 		//the thread that makes the call, only that thread could end the wait and it is the one waiting.  The session's
 		//request is refused, which may be the request that has just joined its queue.
-		aiOwn.Init();
-		WritersOfThread(miDirectCallThread, &aiOwn);
-		if (aiOwn.NumElements() > 0)
-		{
-			mcLocks.RefuseIfWaitsForAny(0, &aiOwn);
-		}
-		aiOwn.Kill();
+		mcLocks.RefuseIfWaitsForThread(0, miDirectCallThread, &asOwners);
 
 		//The calls that wait for it look again.
 		if (miDirectCallsWaiting > 0)
@@ -599,6 +591,10 @@ void CCodabase::LockWaiting(void)
 			mcDirectCallEnded.WakeAll();
 		}
 	}
+
+	//The same without a direct call: a write transaction's request that waits for another transaction of its own thread.
+	mcLocks.RefuseOwnCircles(&asOwners);
+	asOwners.Kill();
 	mcSessionMutex.Unlock();
 }
 

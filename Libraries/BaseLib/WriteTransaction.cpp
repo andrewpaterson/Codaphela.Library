@@ -949,7 +949,7 @@ bool CWriteTransaction::LockOrDie(OIndex oi, ELockMode eMode)
 	}
 	if (eResult == LR_Refused)
 	{
-		//Only the session's request is refused.  It lives on, with what it has written and locked.
+		//The transaction, or the session, lives on, with what it has written and locked.
 		return gcLogger.Error2(__METHOD__, " Cannot lock Index [", IndexToString(oi), "].  It waits, through other transactions, for a write transaction of the thread that asks for it, and waiting for it would never end.", NULL);
 	}
 

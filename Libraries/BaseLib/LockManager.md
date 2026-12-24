@@ -19,8 +19,25 @@ For a waiting request, the condition variable its thread waits on, which is a lo
 
 ### [`SLockRequest::bRefused`]
 
-For a waiting request, whether [`CLockManager::RefuseIfWaitsForAny`] has refused it: its [`CLockManager::Lock`] call,
-woken, takes it out of the queue and returns LR_Refused.
+For a waiting request, whether the lock manager has refused it (RefuseIfWaitsForThreadLocked): its
+[`CLockManager::Lock`] call, woken, takes it out of the queue and returns LR_Refused.
+
+### [`SLockRequest::iThread`]
+
+For a waiting request, the thread that made it, which it holds up.  It is 0 for a request that holds the lock.
+
+## [`SLockOwner`]
+
+A transaction and the thread that began it.  A lock manager knows transactions only by their numbers, so its owner
+lists these for it ([`CCodabase::LockOwners`]) when a wait is to be followed through threads.
+
+### [`SLockOwner::iTransaction`]
+
+The transaction's start number.
+
+### [`SLockOwner::iThread`]
+
+The thread that began it, which is taken to be the one that will end it.
 
 ## [`CLockEntry`]
 
@@ -83,17 +100,21 @@ that restarts with its start number gets older against the others and is granted
 Each waiting request waits on a condition variable of its own and is woken only when its record's entry
 changes.  There is no time limit: a request waits for as long as the holders keep the lock.
 
-Wait-die keeps transactions from waiting for each other in a ring, but a thread can wait for something the lock
-manager doesn't know of, such as another thread's direct call on the [`CCodabase`], and a ring through that never
-ends.  So the lock manager says who waits for whom, and can end one wait:
+Wait-die keeps transactions from waiting for each other in a ring, but not threads.  A thread that waits for one
+transaction's lock can't end its others, and it can wait for something the lock manager doesn't know of, such as
+another thread's direct call on the [`CCodabase`].  A ring through either never ends.  So the lock manager says who
+waits for whom, and can end a wait:
 
 - It keeps the record each waiting transaction waits for (mcWaiting).  WaitedFor lists every transaction that a given
-  one waits for, through any number of steps, and WaitsForAny says whether one of a list is among them.
+  one waits for, through any number of steps.  WaitsForThread says whether one of a given thread's is among them.
+  Given who began the transactions, it follows threads too: a transaction that waits for nothing itself can't end
+  while its thread is held up by another's request, so what that request waits for is waited for as well.
 - A lock manager initialised with a function calls it each time a request that has to wait has joined a queue, which
   is the only time that who waits for whom gains something.  It calls it with the mutex let go of, as the function may
   take mutexes that come before this one.
-- RefuseIfWaitsForAny refuses a waiting request: its Lock returns LR_Refused, and the transaction is left as it was,
-  without the lock.
+- RefuseIfWaitsForThread refuses a waiting request that waits for a transaction of the thread given, and
+  RefuseOwnCircles refuses each that waits for another of its own thread's.  A refused request's Lock returns
+  LR_Refused, and the transaction is left as it was, without the lock.
 
 One mutex guards everything, and a waiting request gives it up while it waits.  The entries are allocated one by one
 and are in memory only.
@@ -142,7 +163,7 @@ If the transaction already holds the lock at least that strongly, it returns at 
 the entry's waiters, at the front if the transaction holds the lock in a weaker mode and at the end if not, and then,
 each time it is woken:
 
-- With its request marked refused (RefuseIfWaitsForAny), it takes the request out and returns LR_Refused.
+- With its request marked refused (bRefused), it takes the request out and returns LR_Refused.
 - With no conflict (FindConflicts), it takes the request out of the waiters and grants it (Grant).
 - With a conflict and a transaction younger than any it conflicts with, it takes the request out and returns
   LR_Died.  A weaker lock the transaction held stays held until it is released.
@@ -187,18 +208,31 @@ Adds to paiWaitedFor every transaction that transaction iTransaction waits for, 
 waiting request conflicts with, those that each of them waits for, and so on (WaitedForLocked).  It adds none if the
 transaction isn't waiting.
 
-### [`CLockManager::WaitsForAny`]
+### [`CLockManager::WaitsForThread`]
 
-Whether transaction iTransaction waits, through any number of steps, for one of the transactions in paiTransactions.
+Whether transaction iTransaction waits, through any number of steps, for a transaction that thread iThread began.  A
+step goes from a transaction to those its waiting request conflicts with, and from one that isn't waiting to what
+holds up the thread that is to end it.
 
-### [`CLockManager::RefuseIfWaitsForAny`]
+- `pasOwners`: the transactions there are and the threads that began them.  One that isn't in it is followed only
+  through its own request.
 
-Refuses transaction iTransaction's waiting request if the transaction waits, through any number of steps, for one of
-the transactions in paiTransactions.  It marks the request (bRefused) and signals its condition variable, and the
-thread waiting in Lock takes the request out and returns LR_Refused.  The look and the mark are under one hold of the
-mutex, so the request refused is the one that was seen to wait.
+### [`CLockManager::RefuseIfWaitsForThread`]
+
+Refuses transaction iTransaction's waiting request if the transaction waits for one that thread iThread began, as
+WaitsForThread says.  It marks the request (bRefused) and signals its condition variable, and the thread waiting in
+Lock takes the request out and returns LR_Refused.  The look and the mark are under one hold of the mutex, so the
+request refused is the one that was seen to wait.
 
 - Returns: whether it refused the request.
+
+### [`CLockManager::RefuseOwnCircles`]
+
+Refuses each waiting request of pasOwners' transactions that waits, as WaitsForThread says, for another transaction of
+the thread that made it: that thread is the one that would have to end what it waits for.  It takes them in the order
+of the list, and a request already refused counts as gone, so of two that are in one ring only the first is refused.
+
+- Returns: how many it refused.
 
 ### [`CLockManager::IsCompatible`]
 
@@ -226,7 +260,8 @@ Looks in pasRequests for transaction iTransaction's request.
 
 Works out whether a request by transaction iTransaction for mode eMode conflicts with pcEntry as it stands.  A
 conflict is another transaction's holding request that isn't compatible with eMode, or another transaction's waiting
-request before iWaitPosition that isn't compatible with it one way or the other.
+request before iWaitPosition that isn't compatible with it one way or the other.  A waiting request that has been
+refused isn't one: it is about to leave the queue.
 
 - `iWaitPosition`: the request's own place among the waiters; only the waiters before it count.
 - `pbOlderThanAll`: set to false if any transaction it conflicts with has a lower start number, and to true if not.
@@ -240,18 +275,34 @@ entry's waiters.  The mutex must be locked.
 
 - Returns: the request, or NULL if the transaction isn't waiting.
 
+### [`CLockManager::FollowWait`]
+
+Takes one step of who waits for whom: adds to paiWaitedFor each transaction that iTransaction's waiting request
+conflicts with (FindConflicts).  The mutex must be locked.
+
+- `iThread`: 0, or the only thread whose request is wanted.
+- Returns: false, with nothing added, if the transaction isn't waiting, its request has been refused, or it was made
+  on another thread.
+
 ### [`CLockManager::WaitedForLocked`]
 
-Does WaitedFor's work; the mutex must be locked.  The list is also its own queue of what is still to be followed: it
-adds what iTransaction's waiting request conflicts with (FindConflicts), then takes each transaction in the list in
-turn and adds what that one's waiting request conflicts with.  A transaction already in the list isn't added again, so
-a ring of waits ends, and iTransaction itself is taken out at the end.  It is a loop, not a function that calls
-itself, as a thread's stack may be small.
+Does WaitedFor's and WaitsForThread's work; the mutex must be locked.  The list is also its own queue of what is still
+to be followed: it adds what iTransaction's request waits for, then takes each transaction in the list in turn and
+adds what that one waits for (FollowWait).  A transaction already in the list isn't added again, so a ring of waits
+ends, and iTransaction itself is taken out at the end.  It is a loop, not a function that calls itself, as a thread's
+stack may be small.
 
-### [`CLockManager::WaitsForAnyLocked`]
+With pasOwners, a transaction that isn't waiting is followed through the thread that began it: what that thread's
+waiting request, another transaction's, waits for is added.  With NULL only the records are followed.
 
-Does WaitsForAny's work; the mutex must be locked.  For a transaction that isn't in mcWaiting, the usual case, it
-answers false without listing anything.
+### [`CLockManager::WaitsForThreadLocked`]
+
+Does WaitsForThread's work; the mutex must be locked.  It answers false without listing anything if the transaction
+isn't waiting or the thread began no other, which are the usual cases.
+
+### [`CLockManager::RefuseIfWaitsForThreadLocked`]
+
+Does RefuseIfWaitsForThread's work; the mutex must be locked.
 
 ### [`CLockManager::Grant`]
 

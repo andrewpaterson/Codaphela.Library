@@ -49,20 +49,25 @@ no mutex while the session waits for a record's lock.
 A thread that has a write transaction and also calls the Codabase directly can make a wait that would never end.  The
 direct call that would is refused: it logs an error and returns what it returns when it fails (false,
 [`INVALID_O_INDEX`], or 0 for a count).  There are two cases, and in both "waits for" is followed through any number
-of transactions ([`CLockManager::WaitedFor`]):
+of transactions and of the threads that they hold up ([`CLockManager::WaitsForThread`]):
 
 - The call waits for another thread's direct call, and that call waits for a record's lock that a write transaction of
   the calling thread has.  BeginDirectCall refuses it.
 - The call itself, through the session, waits for a record's lock that a write transaction of its own thread has,
   perhaps through another thread's transaction.  The lock manager refuses the session's request
-  ([`CLockManager::RefuseIfWaitsForAny`], LR_Refused), which leaves the session as it was, with what it has written
+  ([`CLockManager::RefuseIfWaitsForThread`], LR_Refused), which leaves the session as it was, with what it has written
   and locked.
 
+A thread that has two write transactions or more can make such a wait without a direct call: its older one asks for a
+record that another thread's transaction has, which waits, through any number of others, for the thread's younger one.
+The older one's call is refused in the same way ([`CLockManager::RefuseOwnCircles`]): it logs an error and returns
+false, and its transaction stays active with its changes and locks.
+
 A circle can also close after a call has begun to wait, when some transaction comes to wait for another.  So the lock
-manager calls LockWaiting each time a request that has to wait joins a queue, and LockWaiting looks at both cases
-again.  A direct call is always what is refused, never a write transaction's call: the thread that uses both is the
-one told, and it can make the call again once its transaction has committed or aborted.  A direct call that closes no
-circle only waits.
+manager calls LockWaiting each time a request that has to wait joins a queue, and LockWaiting looks at all of these
+again.  Where a circle goes through a direct call, that is what is refused, not a write transaction's call.  In each
+case the thread that uses both is the one told, and it can make the call again once its other transaction has
+committed or aborted.  A call that closes no circle only waits.
 
 If a commit fails part way (a full disk, a failed write) the Codabase is marked failed.  It then refuses Open, new
 write transactions and commits until it is killed and started again, when Start recovers the files.  Reads go on
@@ -81,8 +86,6 @@ Traps:
   never end isn't seen, and a call can be refused though the other thread would have ended the transaction.
 - Only a wait of one step is sure never to end.  Through a transaction in between, that one may yet die, so a longer
   circle is refused though something else could still have ended it.
-- Only direct calls are refused.  One thread's older write transaction that waits, through another thread's, for its
-  own younger one waits for ever: WouldWaitForThisThread looks one step only.
 - The commit number starts at 0 each time the Codabase is initialised; it isn't kept on disk.
 - Iterating directly without a session locks each call, not the whole iteration, so it can miss or see what other
   threads commit between its calls.
@@ -570,7 +573,7 @@ Locks the record of index oi for transaction iTransaction in mode eMode ([`CLock
 doesn't take the store mutex.
 
 - Returns: LR_Granted; LR_Died if the transaction must abort; LR_Refused if the request was refused as it waited,
-  which LockWaiting has done to the session's only.
+  which LockWaiting does.
 
 ### [`CCodabase::ReleaseLocks`]
 
@@ -635,11 +638,12 @@ Begins a direct call.  Every direct call and Close call it first and EndDirectCa
 thread's direct call is under way, then sets mbDirectCall and notes the calling thread, so the calls that look for the
 session and go through it run one at a time.  The session mutex is held to look and to wait, not through the call.
 
-Before each wait it looks whether the wait could ever end.  It lists the write transactions that the calling thread
-began (WritersOfThread) and, if there are any, asks the lock manager whether the session waits for one of them,
-through any number of transactions ([`CLockManager::WaitsForAny`]).  If it does, the call under way can't end before
-this thread ends its transaction, so the call is refused.  A thread with no write transaction is never refused, and
-LockWaiting wakes the wait to look again when who waits for whom has gained something.
+Before each wait, if the calling thread began a write transaction (HasWriterOnThisThread), it looks whether the wait
+could ever end.  It lists the write transactions (LockOwners) and asks the lock manager whether the session waits for
+one of this thread's, through any number of transactions ([`CLockManager::WaitsForThread`]).  If it does, the call
+under way can't end before this thread ends its transaction, so the call is refused.  A thread with no write
+transaction is never refused, and LockWaiting wakes the wait to look again when who waits for whom has gained
+something.
 
 - Returns: false if the call is refused, when no call is begun and EndDirectCall isn't to be called.  It logs nothing:
   its caller does, with RefusedDirectCall.
@@ -657,25 +661,27 @@ szMethod.  The function's name is made only for the error, by the caller.
 
 - Returns: false always.
 
-### [`CCodabase::WritersOfThread`]
+### [`CCodabase::LockOwners`]
 
-Adds to paiTransactions the start number of each write transaction in mapcWriters that thread iThread began
-([`CWriteTransaction::GetThread`]), under the store mutex.
+Adds to pasOwners each write transaction in mapcWriters and the thread that began it
+([`CWriteTransaction::GetThread`]), under the store mutex.  The session isn't in the list.
 
 ### [`CCodabase::LockWaiting`]
 
 What mcLocks calls when a request that has to wait has joined a queue ([`CLockManager::Lock`]), on the thread that
 made the request and with the lock manager's mutex let go of.  Who waits for whom has gained that request, which can
-have closed a circle through a direct call.  The static form is the function that Init gives the lock manager; it
+have closed a circle through a thread.  The static form is the function that Init gives the lock manager; it
 calls the other on pvCodabase.
 
-With the session mutex held, and only if a direct call is under way, it does two things:
+With the session mutex held, it lists the write transactions (LockOwners) and then:
 
-- It lists the write transactions that the thread making the call began (WritersOfThread).  If there are any, it has
-  the lock manager refuse the session's waiting request if the session waits for one of them, through any number of
-  transactions ([`CLockManager::RefuseIfWaitsForAny`]).  The request that joined may be the session's own, so this is
-  also where a direct call is refused as it asks for a lock.
-- It wakes the threads waiting in BeginDirectCall, which look again.
+- If a direct call is under way, it has the lock manager refuse the session's waiting request if the session waits for
+  a write transaction that the thread making the call began, through any number of transactions
+  ([`CLockManager::RefuseIfWaitsForThread`]).  The request that joined may be the session's own, so this is also where
+  a direct call is refused as it asks for a lock.  It also wakes the threads waiting in BeginDirectCall, which look
+  again.
+- It has the lock manager refuse each write transaction's request that waits, in the same way, for another transaction
+  of the thread that made it ([`CLockManager::RefuseOwnCircles`]).
 
 It takes the session mutex whether or not a thread waits, so that it can't run between a waiting call's look and its
 wait.
@@ -706,7 +712,7 @@ for a write transaction that the same thread began.  That one could never let go
 one waiting.  It looks for a younger transaction of the thread in mapcWriters whose lock on the record
 ([`CLockManager::GetMode`]) isn't compatible with eMode.  A conflict with an older one isn't a wait: the transaction
 dies.  It looks at who holds the record only, not at what that holder waits for, so a wait through another thread's
-transaction isn't seen here.  LockWaiting sees it for the session's request.
+transaction isn't seen here.  LockWaiting sees that.
 
 ### [`CCodabase::RemoveOldVersions`]
 

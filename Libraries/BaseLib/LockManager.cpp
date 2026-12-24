@@ -1,4 +1,5 @@
 #include "ConstructorCall.h"
+#include "NativeThread.h"
 #include "LockManager.h"
 
 
@@ -122,6 +123,7 @@ ELockResult CLockManager::Lock(int64 iTransaction, OIndex oi, ELockMode eMode)
 	sRequest.eMode = eMode;
 	sRequest.pcWake = &cWake;
 	sRequest.bRefused = false;
+	sRequest.iThread = CurrentThreadId();
 	if (iHeld != ARRAY_ELEMENT_NOT_FOUND)
 	{
 		pcEntry->masWaiters.InsertAt(&sRequest, 0);
@@ -137,7 +139,7 @@ ELockResult CLockManager::Lock(int64 iTransaction, OIndex oi, ELockMode eMode)
 		iWaiting = FindRequest(&pcEntry->masWaiters, iTransaction);
 		if (pcEntry->masWaiters.Get(iWaiting)->bRefused)
 		{
-			//RefuseIfWaitsForAny found that what this request waits for can never let go.
+			//RefuseIfWaitsForThread found that what this request waits for can never let go.
 			pcEntry->masWaiters.RemoveAt(iWaiting);
 			eResult = LR_Refused;
 			break;
@@ -283,23 +285,25 @@ ELockMode CLockManager::GetMode(int64 iTransaction, OIndex oi)
 void CLockManager::WaitedFor(int64 iTransaction, CArrayInt64* paiWaitedFor)
 {
 	mcMutex.Lock();
-	WaitedForLocked(iTransaction, paiWaitedFor);
+	WaitedForLocked(iTransaction, NULL, paiWaitedFor);
 	mcMutex.Unlock();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether iTransaction waits, through any number of steps, for one of
-// paiTransactions.
+// Whether iTransaction waits, through any number of steps, for a
+// transaction that thread iThread began.  pasOwners has the transactions
+// and who began them, so that a step can also go from a transaction to
+// the thread that is to end it and on to what holds that thread up.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLockManager::WaitsForAny(int64 iTransaction, CArrayInt64* paiTransactions)
+bool CLockManager::WaitsForThread(int64 iTransaction, int iThread, CArrayLockOwner* pasOwners)
 {
 	bool	bWaits;
 
 	mcMutex.Lock();
-	bWaits = WaitsForAnyLocked(iTransaction, paiTransactions);
+	bWaits = WaitsForThreadLocked(iTransaction, iThread, pasOwners);
 	mcMutex.Unlock();
 	return bWaits;
 }
@@ -307,30 +311,54 @@ bool CLockManager::WaitsForAny(int64 iTransaction, CArrayInt64* paiTransactions)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// If iTransaction waits, through any number of steps, for one of
-// paiTransactions, its waiting request is marked refused and woken: its
-// Lock takes it out of the queue and returns LR_Refused.  The look and
-// the mark are under one hold of the mutex, so the request refused is the
-// one that was seen to wait.
+// If iTransaction waits as WaitsForThread says, its waiting request is
+// marked refused and woken: its Lock takes it out of the queue and
+// returns LR_Refused.  The look and the mark are under one hold of the
+// mutex, so the request refused is the one that was seen to wait.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLockManager::RefuseIfWaitsForAny(int64 iTransaction, CArrayInt64* paiTransactions)
+bool CLockManager::RefuseIfWaitsForThread(int64 iTransaction, int iThread, CArrayLockOwner* pasOwners)
 {
-	bool			bWaits;
+	bool	bRefused;
+
+	mcMutex.Lock();
+	bRefused = RefuseIfWaitsForThreadLocked(iTransaction, iThread, pasOwners);
+	mcMutex.Unlock();
+	return bRefused;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Refuses each of pasOwners' waiting requests that holds up the thread
+// that would have to end what it waits for.  One request is enough to
+// open a circle, and those after it are looked at without it.
+//
+//////////////////////////////////////////////////////////////////////////
+size CLockManager::RefuseOwnCircles(CArrayLockOwner* pasOwners)
+{
+	size			i;
+	size			uiNumElements;
+	size			uiNumRefused;
 	SLockRequest*	psRequest;
 	CLockEntry*		pcEntry;
 	size			iWaitPosition;
+	int64			iTransaction;
 
+	uiNumRefused = 0;
 	mcMutex.Lock();
-	bWaits = WaitsForAnyLocked(iTransaction, paiTransactions);
-	if (bWaits)
+	uiNumElements = pasOwners->NumElements();
+	for (i = 0; i < uiNumElements; i++)
 	{
+		iTransaction = pasOwners->Get(i)->iTransaction;
 		psRequest = FindWaitingRequest(iTransaction, &pcEntry, &iWaitPosition);
-		psRequest->bRefused = true;
-		psRequest->pcWake->WakeOne();
+		if ((psRequest != NULL) && RefuseIfWaitsForThreadLocked(iTransaction, psRequest->iThread, pasOwners))
+		{
+			uiNumRefused++;
+		}
 	}
 	mcMutex.Unlock();
-	return bWaits;
+	return uiNumRefused;
 }
 
 
@@ -441,7 +469,8 @@ bool CLockManager::FindConflicts(CLockEntry* pcEntry, int64 iTransaction, ELockM
 	bool			bConflict;
 	size			uiNumHolders;
 
-	//The conflicts are the other holders and the waiters ahead of this request that cannot share with it.
+	//The conflicts are the other holders and the waiters ahead of this request that cannot share with it.  A waiter that
+	//has been refused is about to leave the queue.
 	bConflict = false;
 	*pbOlderThanAll = true;
 	uiNumHolders = pcEntry->masHolders.NumElements();
@@ -464,7 +493,7 @@ bool CLockManager::FindConflicts(CLockEntry* pcEntry, int64 iTransaction, ELockM
 	for (i = 0; i < iWaitPosition; i++)
 	{
 		psRequest = pcEntry->masWaiters.Get(i);
-		if ((psRequest->iTransaction != iTransaction) && (!IsCompatible(psRequest->eMode, eMode) || !IsCompatible(eMode, psRequest->eMode)))
+		if (!psRequest->bRefused && (psRequest->iTransaction != iTransaction) && (!IsCompatible(psRequest->eMode, eMode) || !IsCompatible(eMode, psRequest->eMode)))
 		{
 			bConflict = true;
 			if (iTransaction > psRequest->iTransaction)
@@ -516,38 +545,73 @@ SLockRequest* CLockManager::FindWaitingRequest(int64 iTransaction, CLockEntry** 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Adds what iTransaction's waiting request conflicts with to
+// paiWaitedFor.  False if it isn't waiting, or not on thread iThread
+// (0 for any).  mcMutex must be locked.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLockManager::FollowWait(int64 iTransaction, int iThread, CArrayInt64* paiWaitedFor)
+{
+	SLockRequest*	psRequest;
+	CLockEntry*		pcEntry;
+	size			iWaitPosition;
+	bool			bOlderThanAll;
+
+	//One that has been refused is about to stop waiting.
+	psRequest = FindWaitingRequest(iTransaction, &pcEntry, &iWaitPosition);
+	if ((psRequest == NULL) || psRequest->bRefused || ((iThread != 0) && (psRequest->iThread != iThread)))
+	{
+		return false;
+	}
+	FindConflicts(pcEntry, iTransaction, psRequest->eMode, iWaitPosition, &bOlderThanAll, paiWaitedFor);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // mcMutex must be locked.  The list is its own queue of what is still to
 // be followed: each transaction in it is asked in turn what it waits
 // for, and one that is in the list already isn't added again, so a
 // circle ends.  A loop, not a function that calls itself: a thread's
 // stack may be small.
 //
+// A transaction that waits for nothing itself can't end either while the
+// thread that began it is held up by another's request.  With pasOwners
+// that request is followed too.
+//
 //////////////////////////////////////////////////////////////////////////
-void CLockManager::WaitedForLocked(int64 iTransaction, CArrayInt64* paiWaitedFor)
+void CLockManager::WaitedForLocked(int64 iTransaction, CArrayLockOwner* pasOwners, CArrayInt64* paiWaitedFor)
 {
-	size			iNext;
-	int64			iWaiter;
-	SLockRequest*	psRequest;
-	CLockEntry*		pcEntry;
-	size			iWaitPosition;
-	bool			bOlderThanAll;
-	size			iItself;
+	size		iNext;
+	size		i;
+	size		uiNumOwners;
+	int64		iWaiter;
+	int			iThread;
+	size		iItself;
 
-	iWaiter = iTransaction;
-	iNext = 0;
-	for (;;)
+	uiNumOwners = (pasOwners != NULL) ? pasOwners->NumElements() : 0;
+	FollowWait(iTransaction, 0, paiWaitedFor);
+	for (iNext = 0; iNext < paiWaitedFor->NumElements(); iNext++)
 	{
-		psRequest = FindWaitingRequest(iWaiter, &pcEntry, &iWaitPosition);
-		if (psRequest != NULL)
-		{
-			FindConflicts(pcEntry, iWaiter, psRequest->eMode, iWaitPosition, &bOlderThanAll, paiWaitedFor);
-		}
-		if (iNext >= paiWaitedFor->NumElements())
-		{
-			break;
-		}
 		iWaiter = paiWaitedFor->GetValue(iNext);
-		iNext++;
+		if (FollowWait(iWaiter, 0, paiWaitedFor))
+		{
+			continue;
+		}
+
+		iThread = 0;
+		for (i = 0; (i < uiNumOwners) && (iThread == 0); i++)
+		{
+			if (pasOwners->Get(i)->iTransaction == iWaiter)
+			{
+				iThread = pasOwners->Get(i)->iThread;
+			}
+		}
+		for (i = 0; (i < uiNumOwners) && (iThread != 0); i++)
+		{
+			FollowWait(pasOwners->Get(i)->iTransaction, iThread, paiWaitedFor);
+		}
 	}
 
 	//A circle that comes back to iTransaction itself isn't a wait for another.
@@ -564,29 +628,60 @@ void CLockManager::WaitedForLocked(int64 iTransaction, CArrayInt64* paiWaitedFor
 // mcMutex must be locked.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLockManager::WaitsForAnyLocked(int64 iTransaction, CArrayInt64* paiTransactions)
+bool CLockManager::WaitsForThreadLocked(int64 iTransaction, int iThread, CArrayLockOwner* pasOwners)
 {
 	CArrayInt64	aiWaitedFor;
 	size		i;
-	size		uiNumElements;
+	size		uiNumOwners;
+	SLockOwner*	psOwner;
+	bool		bOwnsOther;
 	bool		bWaits;
 
-	//Nothing is listed for a transaction that doesn't wait, which is the usual case.
-	if (mcWaiting.Get(iTransaction) == NULL)
+	//Nothing is listed for a transaction that doesn't wait, or a thread that has no other: the usual cases.
+	bOwnsOther = false;
+	uiNumOwners = pasOwners->NumElements();
+	for (i = 0; (i < uiNumOwners) && !bOwnsOther; i++)
+	{
+		psOwner = pasOwners->Get(i);
+		bOwnsOther = (psOwner->iThread == iThread) && (psOwner->iTransaction != iTransaction);
+	}
+	if (!bOwnsOther || (mcWaiting.Get(iTransaction) == NULL))
 	{
 		return false;
 	}
 
 	aiWaitedFor.Init();
-	WaitedForLocked(iTransaction, &aiWaitedFor);
+	WaitedForLocked(iTransaction, pasOwners, &aiWaitedFor);
 	bWaits = false;
-	uiNumElements = paiTransactions->NumElements();
-	for (i = 0; (i < uiNumElements) && !bWaits; i++)
+	for (i = 0; (i < uiNumOwners) && !bWaits; i++)
 	{
-		bWaits = aiWaitedFor.Find(paiTransactions->GetValue(i)) != ARRAY_ELEMENT_NOT_FOUND;
+		psOwner = pasOwners->Get(i);
+		bWaits = (psOwner->iThread == iThread) && (aiWaitedFor.Find(psOwner->iTransaction) != ARRAY_ELEMENT_NOT_FOUND);
 	}
 	aiWaitedFor.Kill();
 	return bWaits;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// mcMutex must be locked.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLockManager::RefuseIfWaitsForThreadLocked(int64 iTransaction, int iThread, CArrayLockOwner* pasOwners)
+{
+	SLockRequest*	psRequest;
+	CLockEntry*		pcEntry;
+	size			iWaitPosition;
+
+	if (!WaitsForThreadLocked(iTransaction, iThread, pasOwners))
+	{
+		return false;
+	}
+	psRequest = FindWaitingRequest(iTransaction, &pcEntry, &iWaitPosition);
+	psRequest->bRefused = true;
+	psRequest->pcWake->WakeOne();
+	return true;
 }
 
 
@@ -650,6 +745,7 @@ void CLockManager::Grant(CLockEntry* pcEntry, int64 iTransaction, ELockMode eMod
 		sRequest.eMode = eMode;
 		sRequest.pcWake = NULL;
 		sRequest.bRefused = false;
+		sRequest.iThread = 0;
 		pcEntry->masHolders.Add(&sRequest);
 	}
 }

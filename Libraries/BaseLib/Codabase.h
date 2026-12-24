@@ -167,7 +167,7 @@ protected:
 	bool		BeginDirectCall(void);
 	void		EndDirectCall(void);
 	bool		RefusedDirectCall(const char* szMethod);
-	void		WritersOfThread(int iThread, CArrayInt64* paiTransactions);
+	void		LockOwners(CArrayLockOwner* pasOwners);
 	void		LockWaiting(void);
 	static void	LockWaiting(void* pvCodabase);
 	bool		NeedsSession(const char* szMethod);

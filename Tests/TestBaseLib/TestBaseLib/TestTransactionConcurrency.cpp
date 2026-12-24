@@ -843,6 +843,23 @@ void CountLockWait(void* pvContext)
 }
 
 
+#define LOCK_OWNER_THREAD	(-2)	//No thread's number.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void AddLockOwner(CArrayLockOwner* pasOwners, int64 iTransaction, int iThread)
+{
+	SLockOwner	sOwner;
+
+	sOwner.iTransaction = iTransaction;
+	sOwner.iThread = iThread;
+	pasOwners->Add(&sOwner);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Who waits for whom, as the lock manager lists it by itself, and a
@@ -856,7 +873,7 @@ void TestLockManagerWaitedFor(void)
 	static SLockRequester	sSecond;
 	static SLockRequester	sThird;
 	static CTestStage		cCalls;
-	CArrayInt64				aiTransactions;
+	CArrayLockOwner			asOwners;
 
 	//It is told of each request that has to wait, and of no other.
 	cCalls.Init();
@@ -887,27 +904,29 @@ void TestLockManagerWaitedFor(void)
 	AssertWaitedFor(&cLocks, 0, "1 3 5");
 	AssertInt(3, cCalls.Get());
 
-	aiTransactions.Init();
-	aiTransactions.Add(9);
-	AssertFalse(cLocks.WaitsForAny(0, &aiTransactions));
-	AssertFalse(cLocks.WaitsForAny(5, &aiTransactions));
-	AssertFalse(cLocks.RefuseIfWaitsForAny(0, &aiTransactions));
-	aiTransactions.Add(5);
-	AssertTrue(cLocks.WaitsForAny(0, &aiTransactions));
-	AssertTrue(cLocks.WaitsForAny(3, &aiTransactions));
-	AssertFalse(cLocks.WaitsForAny(5, &aiTransactions));
-	AssertFalse(cLocks.WaitsForAny(7, &aiTransactions));
+	//The threads that began them are made up: no request is made on one.
+	asOwners.Init();
+	AddLockOwner(&asOwners, 9, LOCK_OWNER_THREAD);
+	AssertFalse(cLocks.WaitsForThread(0, LOCK_OWNER_THREAD, &asOwners));
+	AssertFalse(cLocks.WaitsForThread(5, LOCK_OWNER_THREAD, &asOwners));
+	AssertFalse(cLocks.RefuseIfWaitsForThread(0, LOCK_OWNER_THREAD, &asOwners));
+	AddLockOwner(&asOwners, 5, LOCK_OWNER_THREAD);
+	AssertTrue(cLocks.WaitsForThread(0, LOCK_OWNER_THREAD, &asOwners));
+	AssertTrue(cLocks.WaitsForThread(3, LOCK_OWNER_THREAD, &asOwners));
+	AssertFalse(cLocks.WaitsForThread(0, LOCK_OWNER_THREAD - 1, &asOwners));
+	AssertFalse(cLocks.WaitsForThread(5, LOCK_OWNER_THREAD, &asOwners));
+	AssertFalse(cLocks.WaitsForThread(7, LOCK_OWNER_THREAD, &asOwners));
 	AssertInt(0, sThird.cStage.Get());
 
 	//A waiting request refused: its Lock returns, and it waits for nothing.  The others wait on.
-	AssertTrue(cLocks.RefuseIfWaitsForAny(1, &aiTransactions));
+	AssertTrue(cLocks.RefuseIfWaitsForThread(1, LOCK_OWNER_THREAD, &asOwners));
 	LockRequesterEnd(&sSecond, LR_Refused);
 	AssertWaitedFor(&cLocks, 1, "");
 	AssertInt(LM_None, cLocks.GetMode(1, 200LL));
 	AssertWaitedFor(&cLocks, 0, "3 5");
 	AssertInt(0, sThird.cStage.Get());
 	AssertInt(0, sFirst.cStage.Get());
-	aiTransactions.Kill();
+	asOwners.Kill();
 
 	cLocks.ReleaseAll(5);
 	LockRequesterEnd(&sFirst, LR_Granted);
@@ -925,10 +944,10 @@ void TestLockManagerWaitedFor(void)
 	LockRequesterStart(&sSecond, &cLocks, 2, 300LL, LM_Shared);
 	AssertWaitedFor(&cLocks, 4, "6");
 	AssertWaitedFor(&cLocks, 2, "4 6");
-	aiTransactions.Init();
-	aiTransactions.Add(6);
-	AssertTrue(cLocks.RefuseIfWaitsForAny(4, &aiTransactions));
-	aiTransactions.Kill();
+	asOwners.Init();
+	AddLockOwner(&asOwners, 6, LOCK_OWNER_THREAD);
+	AssertTrue(cLocks.RefuseIfWaitsForThread(4, LOCK_OWNER_THREAD, &asOwners));
+	asOwners.Kill();
 	LockRequesterEnd(&sFirst, LR_Refused);
 	LockRequesterEnd(&sSecond, LR_Granted);
 	AssertInt(LM_Shared, cLocks.GetMode(2, 300LL));
@@ -937,10 +956,10 @@ void TestLockManagerWaitedFor(void)
 	//A request to make a lock stronger that is refused leaves the lock as it was held.
 	LockRequesterStart(&sFirst, &cLocks, 2, 300LL, LM_Exclusive);
 	AssertWaitedFor(&cLocks, 2, "6");
-	aiTransactions.Init();
-	aiTransactions.Add(6);
-	AssertTrue(cLocks.RefuseIfWaitsForAny(2, &aiTransactions));
-	aiTransactions.Kill();
+	asOwners.Init();
+	AddLockOwner(&asOwners, 6, LOCK_OWNER_THREAD);
+	AssertTrue(cLocks.RefuseIfWaitsForThread(2, LOCK_OWNER_THREAD, &asOwners));
+	asOwners.Kill();
 	LockRequesterEnd(&sFirst, LR_Refused);
 	AssertInt(LM_Shared, cLocks.GetMode(2, 300LL));
 	cLocks.ReleaseAll(2);
@@ -966,6 +985,9 @@ enum EActorStep
 	AS_Get,				//Gets a record in its transaction.
 	AS_Lock,			//Locks a record in its transaction.
 	AS_Commit,
+	AS_SetAnother,		//The same in its second one.
+	AS_GetAnother,
+	AS_CommitAnother,
 	AS_DirectGet,		//Gets a record from the Codabase directly.
 	AS_DirectSet		//Sets a record to the actor's name directly.
 };
@@ -979,7 +1001,7 @@ struct SActorStep
 };
 
 
-#define ACTOR_STEPS		6
+#define ACTOR_STEPS		8
 #define ACTOR_VALUE		16
 
 
@@ -1003,16 +1025,30 @@ struct SActor
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool ActorWaitsForLock(SActor* psActor)
+bool ActorWaitsForLock(SActor* psActor, CWriteTransaction* pcTransaction)
 {
 	CArrayInt64	aiWaitedFor;
 	bool		bWaits;
 
 	aiWaitedFor.Init();
-	psActor->pcDatabase->GetLockManager()->WaitedFor(psActor->pcTransaction->GetStartNumber(), &aiWaitedFor);
+	psActor->pcDatabase->GetLockManager()->WaitedFor(pcTransaction->GetStartNumber(), &aiWaitedFor);
 	bWaits = aiWaitedFor.NumElements() > 0;
 	aiWaitedFor.Kill();
 	return bWaits;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One whose own call waits for a lock is left: its thread is using it.
+//
+//////////////////////////////////////////////////////////////////////////
+void ActorAbort(SActor* psActor, CWriteTransaction* pcTransaction)
+{
+	if ((pcTransaction != NULL) && pcTransaction->IsActive() && !ActorWaitsForLock(psActor, pcTransaction))
+	{
+		pcTransaction->Abort();
+	}
 }
 
 
@@ -1058,6 +1094,15 @@ void ActorThread(void* pvData)
 			break;
 		case AS_Commit:
 			bResult = psActor->pcTransaction->Commit();
+			break;
+		case AS_SetAnother:
+			bResult = psActor->pcAnother->Set(psStep->oi, psActor->szName, ACTOR_VALUE);
+			break;
+		case AS_GetAnother:
+			bResult = psActor->pcAnother->Get(psStep->oi, psActor->szRead);
+			break;
+		case AS_CommitAnother:
+			bResult = psActor->pcAnother->Commit();
 			break;
 		case AS_DirectGet:
 			bResult = psActor->pcDatabase->Get(psStep->oi, psActor->szRead);
@@ -1161,14 +1206,11 @@ bool ActorsEnd(SActor* pasActors, int iNumActors)
 		AssertTrue(bAllEnded);
 		if (!bAllEnded)
 		{
-			//A transaction whose own call waits for a lock is left: its thread is using it.
 			for (i = 0; i < iNumActors; i++)
 			{
 				psActor = &pasActors[i];
-				if ((psActor->pcTransaction != NULL) && psActor->pcTransaction->IsActive() && !ActorWaitsForLock(psActor))
-				{
-					psActor->pcTransaction->Abort();
-				}
+				ActorAbort(psActor, psActor->pcTransaction);
+				ActorAbort(psActor, psActor->pcAnother);
 			}
 		}
 	}
@@ -1507,6 +1549,229 @@ void TestTransactionConcurrencyDirectCallNoCircle(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// No direct call at all.  B's older transaction asks for a record that
+// C's has, and C's waits for one that B's younger transaction has: only
+// B could end that, and B is what waits.  B's call is refused, and its
+// transaction goes on.
+//
+// bCallFirst: B's call asks first and waits, and is refused as it waits,
+// when C's transaction comes to wait for B's younger one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransactionConcurrencyOwnCircle(bool bCallFirst)
+{
+	CCodabase*	pcDatabase;
+	SActor*		pasActors;
+	SActor*		psB;
+	SActor*		psC;
+	SActorStep	asB[] = { {AS_Begin, 0LL, LM_None}, {AS_Set, 3LL, LM_None}, {AS_BeginAnother, 0LL, LM_None}, {AS_SetAnother, 2LL, LM_None}, {AS_Get, 1LL, LM_None}, {AS_CommitAnother, 0LL, LM_None}, {AS_Get, 1LL, LM_None}, {AS_Commit, 0LL, LM_None}, {AS_End, 0LL, LM_None} };
+	SActorStep	asC[] = { {AS_Begin, 0LL, LM_None}, {AS_Set, 1LL, LM_None}, {AS_Get, 2LL, LM_None}, {AS_Commit, 0LL, LM_None}, {AS_End, 0LL, LM_None} };
+	SActor*		psFirst;
+	SActor*		psSecond;
+	SLogConfig	sLogConfig;
+	bool		bEnded;
+	char		szThree[] = "Three";
+
+	pcDatabase = CreateTransactionTestCodabase(CONCURRENCY_DIR, DS_No);
+	AssertTrue(pcDatabase->Open());
+	AssertTrue(pcDatabase->Add(3LL, szThree, strlen(szThree) + 1));
+	AssertTrue(pcDatabase->Close());
+	pasActors = ActorsAllocate(2);
+	psB = &pasActors[0];
+	psC = &pasActors[1];
+	ActorStart(psB, pcDatabase, "B", asB);
+	ActorStart(psC, pcDatabase, "C", asC);
+
+	//C's transaction is younger than B's first and older than B's second.
+	AssertTrue(ActorDo(psB, 1));
+	AssertTrue(ActorDo(psB, 2));
+	AssertTrue(ActorDo(psC, 1));
+	AssertTrue(ActorDo(psC, 2));
+	AssertTrue(ActorDo(psB, 3));
+	AssertTrue(ActorDo(psB, 4));
+	AssertTrue(psB->abResults[3]);
+
+	//B's fifth step and C's third, in either order.
+	psFirst = bCallFirst ? psB : psC;
+	psSecond = bCallFirst ? psC : psB;
+	sLogConfig = gcLogger.SetSilent();
+	psFirst->cAllowed.Set(bCallFirst ? 5 : 3);
+	bEnded = WaitForLockWaiter(pcDatabase->GetLockManager(), psFirst->pcTransaction->GetStartNumber());
+	psSecond->cAllowed.Set(bCallFirst ? 3 : 5);
+	psB->cReached.WaitFor(5);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(bEnded);
+	bEnded = psB->cReached.Get() >= 5;
+	AssertTrue(bEnded);
+	if (bEnded)
+	{
+		AssertFalse(psB->abResults[4]);
+		AssertFalse(psB->pcTransaction->HasDied());
+		AssertTrue(psB->pcTransaction->IsActive());
+		AssertInt(LM_Exclusive, pcDatabase->GetLockManager()->GetMode(psB->pcTransaction->GetStartNumber(), 3LL));
+		AssertInt(2, psC->cReached.Get());
+
+		//Once B's younger one has committed, C's goes on, and B's call, made again, reads what C wrote.
+		AssertTrue(ActorDo(psB, 6));
+		AssertTrue(psB->abResults[5]);
+		AssertTrue(ActorDo(psC, 3));
+		AssertTrue(psC->abResults[2]);
+		AssertString("B", psC->szRead);
+		AssertTrue(ActorDo(psC, 4));
+		AssertTrue(psC->abResults[3]);
+		AssertTrue(ActorDo(psB, 7));
+		AssertTrue(psB->abResults[6]);
+		AssertString("C", psB->szRead);
+		AssertTrue(ActorDo(psB, 8));
+		AssertTrue(psB->abResults[7]);
+	}
+
+	if (ActorsEnd(pasActors, 2))
+	{
+		AssertStoredString(pcDatabase, 1LL, "C");
+		AssertStoredString(pcDatabase, 2LL, "B");
+		AssertStoredString(pcDatabase, 3LL, "B");
+		KillConcurrencyCodabase(pcDatabase);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two threads with two transactions each, 1 and 4 of B's, and 2 and 3 of
+// C's.  1 waits for 2, and 3 for 4.  No transaction waits for one of its
+// own thread's from record to record, but each holds up the thread that
+// has to end the other: B's call is refused, and C's goes on once B's 4
+// commits.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransactionConcurrencyTwoThreadsCircle(void)
+{
+	CCodabase*	pcDatabase;
+	SActor*		pasActors;
+	SActor*		psB;
+	SActor*		psC;
+	SActorStep	asB[] = { {AS_Begin, 0LL, LM_None}, {AS_BeginAnother, 0LL, LM_None}, {AS_SetAnother, 2LL, LM_None}, {AS_Get, 1LL, LM_None}, {AS_CommitAnother, 0LL, LM_None}, {AS_Get, 1LL, LM_None}, {AS_Commit, 0LL, LM_None}, {AS_End, 0LL, LM_None} };
+	SActorStep	asC[] = { {AS_Begin, 0LL, LM_None}, {AS_Set, 1LL, LM_None}, {AS_BeginAnother, 0LL, LM_None}, {AS_GetAnother, 2LL, LM_None}, {AS_Commit, 0LL, LM_None}, {AS_CommitAnother, 0LL, LM_None}, {AS_End, 0LL, LM_None} };
+	SLogConfig	sLogConfig;
+	bool		bEnded;
+
+	pcDatabase = CreateTransactionTestCodabase(CONCURRENCY_DIR, DS_No);
+	pasActors = ActorsAllocate(2);
+	psB = &pasActors[0];
+	psC = &pasActors[1];
+	ActorStart(psB, pcDatabase, "B", asB);
+	ActorStart(psC, pcDatabase, "C", asC);
+
+	AssertTrue(ActorDo(psB, 1));
+	AssertTrue(ActorDo(psC, 1));
+	AssertTrue(ActorDo(psC, 2));
+	AssertTrue(ActorDo(psC, 3));
+	AssertTrue(ActorDo(psB, 2));
+	AssertTrue(ActorDo(psB, 3));
+	AssertTrue(psB->abResults[2]);
+
+	//C's 3 waits for B's 4, which is no circle yet.
+	psC->cAllowed.Set(4);
+	AssertTrue(WaitForLockWaiter(pcDatabase->GetLockManager(), psC->pcAnother->GetStartNumber()));
+	ThreadSleep(50);
+	AssertInt(3, psC->cReached.Get());
+
+	sLogConfig = gcLogger.SetSilent();
+	bEnded = ActorDo(psB, 4);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(bEnded);
+	if (bEnded)
+	{
+		AssertFalse(psB->abResults[3]);
+		AssertTrue(psB->pcTransaction->IsActive());
+		AssertInt(3, psC->cReached.Get());
+
+		AssertTrue(ActorDo(psB, 5));
+		AssertTrue(psB->abResults[4]);
+		AssertTrue(ActorDo(psC, 4));
+		AssertTrue(psC->abResults[3]);
+		AssertString("B", psC->szRead);
+		AssertTrue(ActorDo(psC, 5));
+		AssertTrue(psC->abResults[4]);
+		AssertTrue(ActorDo(psB, 6));
+		AssertTrue(psB->abResults[5]);
+		AssertString("C", psB->szRead);
+		AssertTrue(ActorDo(psC, 6));
+		AssertTrue(psC->abResults[5]);
+		AssertTrue(ActorDo(psB, 7));
+		AssertTrue(psB->abResults[6]);
+	}
+
+	if (ActorsEnd(pasActors, 2))
+	{
+		KillConcurrencyCodabase(pcDatabase);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same with a direct call: B's waits for C's transaction, whose
+// thread is held up by its other one, which waits for B's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTransactionConcurrencyDirectCallTwoThreadsCircle(void)
+{
+	CCodabase*	pcDatabase;
+	SActor*		pasActors;
+	SActor*		psB;
+	SActor*		psC;
+	SActorStep	asB[] = { {AS_Begin, 0LL, LM_None}, {AS_Set, 2LL, LM_None}, {AS_DirectGet, 1LL, LM_None}, {AS_Commit, 0LL, LM_None}, {AS_DirectGet, 1LL, LM_None}, {AS_End, 0LL, LM_None} };
+	SActorStep	asC[] = { {AS_Begin, 0LL, LM_None}, {AS_Set, 1LL, LM_None}, {AS_BeginAnother, 0LL, LM_None}, {AS_GetAnother, 2LL, LM_None}, {AS_Commit, 0LL, LM_None}, {AS_CommitAnother, 0LL, LM_None}, {AS_End, 0LL, LM_None} };
+	SLogConfig	sLogConfig;
+	bool		bEnded;
+
+	pcDatabase = CreateTransactionTestCodabase(CONCURRENCY_DIR, DS_No);
+	AssertTrue(pcDatabase->Open());
+	pasActors = ActorsAllocate(2);
+	psB = &pasActors[0];
+	psC = &pasActors[1];
+	ActorStart(psB, pcDatabase, "B", asB);
+	ActorStart(psC, pcDatabase, "C", asC);
+
+	AssertTrue(ActorDo(psC, 1));
+	AssertTrue(ActorDo(psC, 2));
+	AssertTrue(ActorDo(psC, 3));
+	AssertTrue(ActorDo(psB, 1));
+	AssertTrue(ActorDo(psB, 2));
+	psC->cAllowed.Set(4);
+	AssertTrue(WaitForLockWaiter(pcDatabase->GetLockManager(), psC->pcAnother->GetStartNumber()));
+
+	sLogConfig = gcLogger.SetSilent();
+	bEnded = ActorDo(psB, 3);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(bEnded);
+	if (bEnded)
+	{
+		AssertFalse(psB->abResults[2]);
+		AssertInt(3, psC->cReached.Get());
+		AssertTrue(ActorDo(psB, 4));
+		AssertTrue(psB->abResults[3]);
+		AssertTrue(ActorDo(psC, 4));
+		AssertTrue(psC->abResults[3]);
+		AssertTrue(ActorDo(psC, 5));
+		AssertTrue(psC->abResults[4]);
+		AssertTrue(ActorDo(psB, 5));
+		AssertTrue(psB->abResults[4]);
+		AssertString("C", psB->szRead);
+	}
+
+	if (ActorsEnd(pasActors, 2))
+	{
+		AssertTrue(pcDatabase->Close());
+		KillConcurrencyCodabase(pcDatabase);
+	}
+}
+
+
 #define MIX_ACCOUNTS	6
 #define MIX_START		1000
 #define MIX_TELLERS		4
@@ -1835,6 +2100,10 @@ void TestTransactionConcurrency(void)
 	TestTransactionConcurrencyDirectCallOwnCircle(false);
 	TestTransactionConcurrencyDirectCallOwnCircle(true);
 	TestTransactionConcurrencyDirectCallNoCircle();
+	TestTransactionConcurrencyOwnCircle(false);
+	TestTransactionConcurrencyOwnCircle(true);
+	TestTransactionConcurrencyTwoThreadsCircle();
+	TestTransactionConcurrencyDirectCallTwoThreadsCircle();
 	TestTransactionConcurrencyDirectCallMix();
 
 	TestStatistics();
