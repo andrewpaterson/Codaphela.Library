@@ -1,6 +1,6 @@
 Status: in progress 2026-12-24 — step 1 measured; step 2a's first tests show that D1, D3 and E1 are real faults; nothing of the checkpoints built
 Next: the questions (Questions for the user, below), then step 2 and step 2a's fixes
-Waiting on the user: the questions, the next of which is E1's fix; whether steps 4, 5 and 6 are worth building
+Waiting on the user: the questions, the next of which is 5, the store's garbage and its files' growth; whether steps 4, 5 and 6 are worth building
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -25,6 +25,7 @@ Decided by the user, 2026-12-24
 - A pointer to an object that is no longer in the store loads as NULL (D1, step 2a).
 - Only a whole world is committed: a session with saves or removals since the last complete flush is refused and
   dropped (D3, step 2a).
+- Saving an object saves the new objects it points at too, and those they point at (E1, step 2a).
 
 Why write-through doesn't do it (read from the code, not tested)
 ----------------------------------------------------------------
@@ -141,6 +142,9 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
         points at has none either and isn't saved.  Run 2026-12-24: the new object is lost when a stack pointer keeps
         it alive as its holder is freed, and by an ordinary flush with its holder still on the stack.  In that case
         ObjectsFlush returns false too, so the world would never be whole (D3).
+        The fix: as an object is written, each object it points at that is persistent and was never stored is written
+        in the same way, whatever wrote the first: a flush, a free, a Kill or an Evict.  They wait in a list and aren't
+        written by recursion, as a chain of them can be long.  A pointer to a transient object is NULL as now.
     E2. A pointer to a transient object is saved as NULL, so evicting and loading again loses it.  State it, test it.
     E3. The hollow left behind: its distance to the root, its holders, and a holder that changes its pointer while the
         object is out (D1 again).
@@ -148,9 +152,8 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
     E5. Weak references and Free() on an evicted object, and what Load must build again.
     E6. Evicting an object that holds others: those only it holds go with it, the rest stay.
     E7. The saved bytes are in the write set until the commit, so Evict frees no memory before a checkpoint.  State it.
-  - Order: the tests for D1, D3 and E1 first, and which faults are real reported to the user.  Then the fixes, put to
-    the user one question at a time (D1's and D3's are settled).  Whether Kill and a free get E1's fix is one of
-    the questions.  Then Destroy fixed and Evict built, with the other checks as tests, and the pages corrected.
+  - Order: the tests for D1, D3 and E1 first (done), then their fixes, which are settled.  Then Destroy fixed and Evict
+    built, with the other checks as tests, and the pages corrected.
   - Not in it: eviction by a memory limit, the store's garbage collection, and the reuse of emptied file slots.
 
 Step 3, CObjects::Checkpoint, on the calling thread.  The time and size limits, and the bytes a write set holds, which
@@ -236,9 +239,7 @@ One at a time, in this order.  Each has what is recommended first.
 1. Answered 2026-12-24: tombstones are honoured in every layer (step 2).
 2. Answered 2026-12-24: a pointer to a removed record loads as NULL (D1).
 3. Answered 2026-12-24: only a whole world is committed (D3).
-4. E1: does saving a stored object, at a flush or as it is freed, also save the new objects it points at?  Yes: a store
-   whose records point only at records.  The others: only those freed with it, or none, or the object isn't freed until
-   the next flush.
+4. Answered 2026-12-24: saving an object saves the new objects it points at (E1).
 5. Records that nothing reaches, and files that never use a slot again: is a store made smaller by copying what can be
    reached, and is a saved game that copy, or the writable layer itself?
 6. A big collection is written whole at each checkpoint that changes it: accept that, or split its record?
