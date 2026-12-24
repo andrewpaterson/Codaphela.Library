@@ -69,13 +69,13 @@ Initialises the logger.
 
 - Init() is Init("Log.txt"): the log file is `Log.txt` in the current folder.
 - Init(szName) deletes any file of that name, makes a [`CDiskFile`] for it and calls Init(pcFile, szName); with a
-  NULL szName it calls Init(NULL, NULL), so there is no log file.  Then it sets the breaks: off, on for errors if
-  the build defines `BREAK_ON_ERROR`, on for both if it defines `BREAK_ON_WARNING`, and last as `BASELIB_BREAK`
-  says (ApplyBreakSwitch).
+  NULL szName it calls Init(NULL, NULL), so there is no log file.
 - Init(pcFile, szName) initialises the lock and the outputs, adds pcFile if it isn't NULL, makes the console's file
   and adds it, and enables logging.  If szName isn't NULL it writes a heading of three lines with the name in it.
   The heading is made in a buffer of 512 bytes, 136 of them the heading's own, and is cut at the buffer's end if the
-  name is longer than the rest.  It doesn't touch the breaks.
+  name is longer than the rest.  Then it sets the breaks: off, on for errors if the build defines
+  `BREAK_ON_ERROR`, on for both if it defines `BREAK_ON_WARNING`, and last as `BASELIB_BREAK` says
+  (ApplyBreakSwitch).
 
 The log file isn't opened here: each message opens it.
 
@@ -126,8 +126,8 @@ Writes the line `WARNING: ` and szText, then stops in the debugger if the logger
 
 ### [`CLogger::Warning2`]
 
-Joins its arguments, C strings ended by a [`NULL`], into one text and calls Warning with it.  Unlike Error2 it
-doesn't check the pointers: an argument that isn't a string is read as one.
+Joins its arguments, C strings ended by a [`NULL`], into one text and calls Warning with it.  It checks them as Error2
+does.
 
 - Returns: false, always.
 
@@ -137,8 +137,8 @@ Writes the line `INFO: ` and szText.
 
 ### [`CLogger::Info2`]
 
-Joins its arguments, C strings ended by a [`NULL`], into one text and calls Info with it.  It doesn't check the
-pointers.
+Joins its arguments, C strings ended by a [`NULL`], into one text and calls Info with it.  It checks them as Error2
+does.
 
 ### [`CLogger::Debug`]
 
@@ -146,8 +146,8 @@ Writes the line `DEBUG: ` and szText.  It is written in every build: the level i
 
 ### [`CLogger::Debug2`]
 
-Joins its arguments, C strings ended by a [`NULL`], into one text and calls Debug with it.  It doesn't check the
-pointers.
+Joins its arguments, C strings ended by a [`NULL`], into one text and calls Debug with it.  It checks them as Error2
+does.
 
 ### [`CLogger::Disable`]
 

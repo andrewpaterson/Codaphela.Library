@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdarg.h>
 #include "Chars.h"
 #include "StackMemory.h"
 #include "DebugOutput.h"
@@ -9,235 +10,40 @@ PrintFunction	gPrintFunction = NULL;
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// printf to the print function, or to the debug output if there is none.
+// Returns how many characters were printed, negative if the format can't be.
+//
 //////////////////////////////////////////////////////////////////////////
-bool IsPrintFSpecifier(const char c)
-{
-	if (c == 'd' ||
-		c == 'i' ||
-		c == 'u' ||
-		c == 'o' ||
-		c == 'x' ||
-		c == 'X' ||
-		c == 'f' ||
-		c == 'F' ||
-		c == 'e' ||
-		c == 'E' ||
-		c == 'g' ||
-		c == 'G' ||
-		c == 'a' ||
-		c == 'A' ||
-		c == 'c' ||
-		c == 's' ||
-		c == 'p' ||
-		c == 'n' ||
-		c == '%')
-	{
-		return true;
-	}
-	else
-	{
-		return false;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-size FindPrintFParameters(const char* szUnformatted, char** paszParameters)
-{
-	size	i;
-	char	c;
-	size	iFormattedCount;
-	size	iUnformattedCount;
-	bool	bInSpecifier;
-	int		iParameterLength;
-	char*	aszParameters;
-	bool	bInUnformatted;
-	size	iLength;
-	bool	bAppendTerminator;
-
-	bInUnformatted = false;
-	bInSpecifier = false;
-	iParameterLength = 0;
-	iFormattedCount = 0;
-	iUnformattedCount = 0;
-	iLength = 0;
-
-	for (i = 0;; i++)
-	{
-		c = szUnformatted[i];
-		if (c == '\0')
-		{
-			if (bInSpecifier || bInUnformatted)
-			{
-				iParameterLength++;
-			}
-			break;
-		}
-		else if (c == '%')
-		{
-			iFormattedCount++;
-			iParameterLength++;  //Leading 0x7C indicating a formatted parameter.
-			bInSpecifier = true;
-
-			if (bInUnformatted)
-			{
-				bInUnformatted = false;
-				iParameterLength++;  //Trailing '\0'.
-			}
-		}
-		else if (bInSpecifier)
-		{
-			if (IsPrintFSpecifier(c))
-			{
-				iParameterLength++;  //Trailing '\0'.
-				bInSpecifier = false;
-			}
-		}
-		else if (!bInUnformatted && !bInSpecifier)
-		{
-			iUnformattedCount++;
-			iParameterLength++;  //Leading 0x7D indicating an unformatted parameter.
-			bInUnformatted = true;
-		}
-		iParameterLength++;
-		iLength++;
-	}
-
-	aszParameters = (char*)malloc(iParameterLength + 1);
-	iParameterLength = 0;
-	bInUnformatted = false;
-	bInSpecifier = false;
-	bAppendTerminator = false;
-
-	for (i = 0; i < iLength; i++)
-	{
-		c = szUnformatted[i];
-		if (c == '%')
-		{
-			if (bInUnformatted)
-			{
-				bInUnformatted = false;
-				aszParameters[iParameterLength] = '\0';
-				iParameterLength++;
-			}
-
-			aszParameters[iParameterLength] = 0x7c;
-			iParameterLength++;
-			bInSpecifier = true;
-
-		}
-		else if (bInSpecifier)
-		{
-			if (IsPrintFSpecifier(c))
-			{
-				bAppendTerminator = true;
-				bInSpecifier = false;
-			}
-		}
-		else if (!bInUnformatted && !bInSpecifier)
-		{
-			aszParameters[iParameterLength] = 0x7d;
-			iParameterLength++;
-			bInUnformatted = true;
-		}
-		aszParameters[iParameterLength] = c;
-		iParameterLength++;
-
-		if (bAppendTerminator)
-		{
-			aszParameters[iParameterLength] = '\0';
-			iParameterLength++;
-			bAppendTerminator = false;
-		}
-	}
-
-	if (bInSpecifier || bInUnformatted)
-	{
-		aszParameters[iParameterLength] = '\0';
-		iParameterLength++;
-	}
-
-	*paszParameters = aszParameters;
-	return iFormattedCount + iUnformattedCount;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-int eprintf(const char* szUnformatted, ...)
+int eprintf(const char* szFormat, ...)
 {
 	va_list				vaMarker;
-	const char*			szValue;
-	CChars				sz;
-	size				iParameterCount;
-	size				i;
 	int					iLength;
-	char*				aszParameters;
-	char*				szParameter;
-	int					iFormattedeLength;
 	CStackMemory<1 KB>	cStack;
-	char*				szFormattedParameter;
+	char*				sz;
 
-	aszParameters = NULL;
-	iParameterCount = FindPrintFParameters(szUnformatted, &aszParameters);
-
-	if (iParameterCount == 0)
+	va_start(vaMarker, szFormat);
+	iLength = vsnprintf(NULL, 0, szFormat, vaMarker);
+	va_end(vaMarker);
+	if (iLength <= 0)
 	{
-		SafeFree(aszParameters);
-		return 0;
+		return iLength;
 	}
 
-	sz.Init();
-	szParameter = aszParameters;
-	va_start(vaMarker, szUnformatted);
-	for (i = 0; i < iParameterCount; i++)
-	{
-		if (*szParameter == 0x7d)
-		{
-			szParameter++;
-			sz.Append(szParameter);
-		}
-		else if (*szParameter == 0x7c)
-		{
-			szParameter++;
-			szValue = (const char*)va_arg(vaMarker, const char*);
-			iFormattedeLength = snprintf(NULL, 0, szParameter, szValue);
-			if (iFormattedeLength >= 0)
-			{
-				szFormattedParameter = (char*)cStack.Init((size)iFormattedeLength + 1);
-				snprintf(szFormattedParameter, (size)iFormattedeLength + 1, szParameter, szValue);
-				sz.Append(szFormattedParameter);
-				cStack.Kill();
-			}
-		}
-
-
-		iLength = (int)strlen(szParameter);
-		szParameter = szParameter + iLength + 1;
-	}
+	sz = (char*)cStack.Init((size)iLength + 1);
+	va_start(vaMarker, szFormat);
+	vsnprintf(sz, (size)iLength + 1, szFormat, vaMarker);
 	va_end(vaMarker);
 
 	if (gPrintFunction == NULL)
 	{
-		EngineOutput(sz.Text());
+		EngineOutput(sz);
 	}
 	else
 	{
-		gPrintFunction(sz.Text());
+		gPrintFunction(sz);
 	}
-
-	iLength = (int)sz.Length();
-	sz.Kill();
-
-	SafeFree(aszParameters);
-
+	cStack.Kill();
 	return iLength;
 }
 

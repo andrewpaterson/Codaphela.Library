@@ -162,15 +162,9 @@ others.  The logger's breaks and `BASELIB_BREAK` are used by every test run, and
 ## Not done
 
 - The levels aren't filtered: a program can't ask for errors only.  A message has no time and no thread on it.
-- [`CLogger::Init(CAbstractFile*, const char*)`], which takes the log's file from the caller, doesn't set the breaks
-  from the build or from `BASELIB_BREAK`.  Only the Init that takes a name does.
 - A string from [`LogString.h`] is written over after 32 more calls on its thread (8 on a W65C816 program's
   threads).  Nothing says so when it happens: a message built from more values than that shows the wrong ones.
-- [`eprintf`] takes every argument as a string, whatever the format asks for, so only `%s` is right.  This is read
-  from the code.
 - [`CLogger::Kill`] kills and frees every output whose file is marked to be freed, and a file made by [`DiskFile`],
   [`MemoryFile`] or [`StdErrFile`] is marked so.  So a file of those given to [`CLogger::AddOutput`] is the logger's
   to free, and a caller that keeps it takes it back with [`CLogger::RemoveOutput`] before the kill.
-- [`CLogger::Error2`] looks at each argument for a pointer too low to be text before it uses it.
-  [`CLogger::Warning2`], [`CLogger::Info2`] and [`CLogger::Debug2`] don't.  This is read from the code.
 - An error has no number and no type: it is a line of text, and a caller learns only that the call failed.

@@ -61,11 +61,11 @@ before each message.
 
 ### [`CDebugOutputFile::Write`]
 
-Passes pvBuffer to EngineOutput as text ending with a zero, and adds iSize times iCount to the bytes written.  It
-doesn't use iSize and iCount to say how much is written: the text ends at its zero.
+Passes the iSize times iCount characters at pvBuffer to EngineOutput and adds their number to the bytes written.
+EngineOutput takes a text that ends with a zero, so they are copied to one 255 at a time.  A zero among them ends its
+piece early.
 
-- Returns: iSize times iCount, the bytes it was asked to write, not the elements as other files return; the same
-  when iSize is 1.  The logger ignores it.
+- Returns: iCount.
 
 ### [`CDebugOutputFile::Tell`]
 

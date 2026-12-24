@@ -8,7 +8,7 @@ typedef void (*PrintFunction)(const char* szString);
 extern PrintFunction	gPrintFunction;
 
 
-int eprintf(const char* szUnformatted, ...);
+int eprintf(const char* szFormat, ...);
 
 
 void SetPrintFunction(PrintFunction pPrintFunction);

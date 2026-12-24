@@ -34,6 +34,27 @@ void TestRedirectPrintfLongParameter(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each argument is read as its format says.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRedirectPrintfTypes(void)
+{
+	gszTestPrintFunction.Init();
+	SetPrintFunction(TestPrintFunction);
+	AssertInt(21, eprintf("%d %s %c %x %5.2f%%\n", -7, "seven", 'c', 255, 1.5));
+	AssertString("-7 seven c ff  1.50%\n", gszTestPrintFunction.Text());
+	gszTestPrintFunction.Kill();
+
+	gszTestPrintFunction.Init();
+	AssertInt(5, eprintf("plain"));
+	AssertString("plain", gszTestPrintFunction.Text());
+	AssertInt(0, eprintf("%s", ""));
+	gszTestPrintFunction.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRedirectPrintf(void)
@@ -47,6 +68,7 @@ void TestRedirectPrintf(void)
 	gszTestPrintFunction.Kill();
 
 	TestRedirectPrintfLongParameter();
+	TestRedirectPrintfTypes();
 
 	TestStatistics();
 }

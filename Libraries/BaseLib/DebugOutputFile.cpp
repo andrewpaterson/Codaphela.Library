@@ -79,11 +79,26 @@ bool CDebugOutputFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 //////////////////////////////////////////////////////////////////////////
 lsize CDebugOutputFile::Write(const void* pvBuffer, lsize iSize, lsize iCount)
 {
-	//Fix this up to ensure that the zero-terminated buffer is the same as size * count.
-	EngineOutput((char*)pvBuffer);
+	char			sz[256];
+	const char*		szBuffer;
+	lsize			uiRemaining;
+	lsize			uiLength;
+
+	//The debug output takes text that ends with a zero, which the buffer needn't.
+	szBuffer = (const char*)pvBuffer;
+	uiRemaining = iSize * iCount;
+	while (uiRemaining > 0)
+	{
+		uiLength = (uiRemaining < sizeof(sz)) ? uiRemaining : sizeof(sz) - 1;
+		memcpy(sz, szBuffer, uiLength);
+		sz[uiLength] = '\0';
+		EngineOutput(sz);
+		szBuffer += uiLength;
+		uiRemaining -= uiLength;
+	}
 
 	miPos += iSize * iCount;
-	return iSize * iCount;
+	return iCount;
 }
 
 

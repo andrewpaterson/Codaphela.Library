@@ -65,20 +65,6 @@ void CLogger::Init(const char* szName)
 		Init(NULL, NULL);
 	}
 
-
-	msConfig.bBreakOnWarning = false;
-	msConfig.bBreakOnError = false;
-
-#ifdef BREAK_ON_ERROR
-	msConfig.bBreakOnError = true;
-#endif
-
-#ifdef BREAK_ON_WARNING
-	msConfig.bBreakOnError = true;
-	msConfig.bBreakOnWarning = true;
-#endif
-
-	ApplyBreakSwitch(GetBreakSwitch());
 }
 
 
@@ -127,6 +113,19 @@ void CLogger::Init(CAbstractFile* pcFile, const char* szName)
 
 	msConfig.bEnabled = true;
 	msConfig.bDebugOutput = true;
+	msConfig.bBreakOnWarning = false;
+	msConfig.bBreakOnError = false;
+
+#ifdef BREAK_ON_ERROR
+	msConfig.bBreakOnError = true;
+#endif
+
+#ifdef BREAK_ON_WARNING
+	msConfig.bBreakOnError = true;
+	msConfig.bBreakOnWarning = true;
+#endif
+
+	ApplyBreakSwitch(GetBreakSwitch());
 
 	if (szName)
 	{
@@ -252,32 +251,43 @@ void CLogger::Break(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The texts after a message's first, up to the NULL that ends them.  One
+// too low to be a text stops it: the caller left out the NULL, or gave a
+// number.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AppendArguments(CChars* pszDest, va_list vaMarker)
+{
+	char*	sz;
+
+	sz = va_arg(vaMarker, char*);
+	while (sz != NULL)
+	{
+		if (sz <= CORRUPT_MEMORY)
+		{
+			pszDest->Append(":Error args corrupt!");
+			return;
+		}
+		pszDest->Append(sz);
+		sz = va_arg(vaMarker, char*);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLogger::Error2(const char* szText, ...)
 {
 	va_list		vaMarker;
-	char*		sz;
 	CChars		szError;
 
 	if (szText)
 	{
 		szError.Init(szText);
 		va_start(vaMarker, szText);
-		sz = va_arg(vaMarker, char*);
-		while (sz != NULL)
-		{
-			if (sz > CORRUPT_MEMORY)
-			{
-				szError.Append(sz);
-			}
-			else
-			{
-				szError.Append(":Error args corrupt!");
-				break;
-			}
-			sz = va_arg(vaMarker, char*);
-		}
+		AppendArguments(&szError, vaMarker);
 		va_end(vaMarker);
 
 		Error(szError.Text());
@@ -316,19 +326,13 @@ bool CLogger::Warning(const char* szText)
 bool CLogger::Warning2(const char* szText, ...)
 {
 	va_list		vaMarker;
-	char*		sz;
 	CChars		szError;
 
 	if (szText)
 	{
 		szError.Init(szText);
 		va_start(vaMarker, szText);
-		sz = va_arg(vaMarker, char*);
-		while (sz != NULL)
-		{
-			szError.Append(sz);
-			sz = va_arg(vaMarker, char*);
-		}
+		AppendArguments(&szError, vaMarker);
 		va_end(vaMarker);
 
 		Warning(szError.Text());
@@ -350,19 +354,13 @@ bool CLogger::Warning2(const char* szText, ...)
 void CLogger::Info2(const char* szText, ...)
 {
 	va_list		vaMarker;
-	char*		sz;
 	CChars		szInfo;
 
 	if (szText)
 	{
 		szInfo.Init(szText);
 		va_start(vaMarker, szText);
-		sz = va_arg(vaMarker, char*);
-		while (sz != NULL)
-		{
-			szInfo.Append(sz);
-			sz = va_arg(vaMarker, char*);
-		}
+		AppendArguments(&szInfo, vaMarker);
 		va_end(vaMarker);
 
 		Info(szInfo.Text());
@@ -392,19 +390,13 @@ void CLogger::Info(const char* szText)
 void CLogger::Debug2(const char* szText, ...)
 {
 	va_list		vaMarker;
-	char*		sz;
 	CChars		szInfo;
 
 	if (szText)
 	{
 		szInfo.Init(szText);
 		va_start(vaMarker, szText);
-		sz = va_arg(vaMarker, char*);
-		while (sz != NULL)
-		{
-			szInfo.Append(sz);
-			sz = va_arg(vaMarker, char*);
-		}
+		AppendArguments(&szInfo, vaMarker);
 		va_end(vaMarker);
 
 		Debug(szInfo.Text());

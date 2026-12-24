@@ -2,7 +2,14 @@
 #include "BaseLib/Logger.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/FileBasic.h"
+#include "BaseLib/DebugOutputFile.h"
 #include "TestLib/Assert.h"
+
+#ifdef LINUX_GNU
+#include <fcntl.h>
+#include <unistd.h>
+#endif // LINUX_GNU
+
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -128,6 +135,118 @@ void TestLoggerOutputs(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An argument that can't be a text ends the message, at every level.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLoggerArguments(void)
+{
+	CMemoryFile		cMemory;
+	CFileBasic		cBasicMemory;
+	SLogConfig		sSaved;
+	char			sz[1024];
+
+	gcLogger.GetConfig(&sSaved);
+	gcLogger.SetBreakOnError(false);
+	gcLogger.SetBreakOnWarning(false);
+	cMemory.Init();
+	gcLogger.AddOutput(&cMemory);
+	gcLogger.Error2("a", (char*)1, "b", NULL);
+	gcLogger.Warning2("a", (char*)1, "b", NULL);
+	gcLogger.Info2("a", (char*)1, "b", NULL);
+	gcLogger.Debug2("a", (char*)1, "b", NULL);
+	gcLogger.Info2("a", "b", "c", NULL);
+	gcLogger.RemoveOutput(&cMemory);
+	gcLogger.SetConfig(&sSaved);
+
+	cMemory.Open(EFM_Read);
+	cBasicMemory.Init(&cMemory);
+	memset(sz, 0, 1024);
+	cBasicMemory.ReadStringChars(sz, (int)cBasicMemory.Size());
+	cMemory.Close();
+	cMemory.Kill();
+	AssertString("ERROR: a:Error args corrupt!\n"
+				 "WARNING: a:Error args corrupt!\n"
+				 "INFO: a:Error args corrupt!\n"
+				 "DEBUG: a:Error args corrupt!\n"
+				 "INFO: abc\n", sz);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Both Inits set the breaks alike.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLoggerInitBreaks(void)
+{
+	CLogger			cNamed;
+	CLogger			cGiven;
+	SLogConfig		sNamed;
+	SLogConfig		sGiven;
+	CFileUtil		cFileUtil;
+
+	memset((void*)&cNamed, 0xff, sizeof(CLogger));
+	memset((void*)&cGiven, 0xff, sizeof(CLogger));
+	cFileUtil.MakeDir("Output");
+	cNamed.Init("Output" _FS_ "Breaks.txt");
+	cGiven.Init(MemoryFile(), "Given");
+	cNamed.GetConfig(&sNamed);
+	cGiven.GetConfig(&sGiven);
+	AssertBool(sNamed.bBreakOnError, sGiven.bBreakOnError);
+	AssertBool(sNamed.bBreakOnWarning, sGiven.bBreakOnWarning);
+	AssertBool(GetBreakSwitch() == BSW_On, sGiven.bBreakOnWarning);
+	cNamed.Kill();
+	cGiven.Kill();
+	cFileUtil.Delete("Output" _FS_ "Breaks.txt");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The debug output is given only the bytes written, though no zero ends them, and more than it copies at a time.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDebugOutputFileUnterminated(void)
+{
+#ifdef LINUX_GNU
+	CDebugOutputFile	cFile;
+	CFileUtil			cFileUtil;
+	char				szText[600];
+	char				szRead[700];
+	int					iOldOut;
+	int					iFile;
+	ssize_t				iRead;
+
+	memset(szText, 'a', 600);
+	memcpy(szText, "Hello, World", 12);
+	cFileUtil.TouchDir("Output" _FS_ "Logger");
+	cFile.Init();
+	AssertTrue(cFile.Open(EFM_Write_Create));
+
+	iFile = open("Output" _FS_ "Logger" _FS_ "DebugOutput.txt", O_RDWR | O_CREAT | O_TRUNC, 0600);
+	fflush(stdout);
+	iOldOut = dup(STDOUT_FILENO);
+	dup2(iFile, STDOUT_FILENO);
+	AssertSize(5, cFile.Write(szText, 1, 5));
+	AssertSize(299, cFile.Write(&szText[1], 2, 299));
+	fflush(stdout);
+	dup2(iOldOut, STDOUT_FILENO);
+	close(iOldOut);
+
+	iRead = pread(iFile, szRead, 700, 0);
+	close(iFile);
+	AssertSize(603, iRead);
+	AssertInt(0, memcmp(szRead, szText, 5));
+	AssertInt(0, memcmp(&szRead[5], &szText[1], 598));
+	AssertSize(603, cFile.Tell());
+	cFile.Close();
+	cFile.Kill();
+#endif // LINUX_GNU
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLogger(void)
@@ -137,6 +256,9 @@ void TestLogger(void)
 	TestLoggerMemoryOutput();
 	TestLoggerBreakSwitch();
 	TestLoggerOutputs();
+	TestLoggerArguments();
+	TestLoggerInitBreaks();
+	TestDebugOutputFileUnterminated();
 
 	TestStatistics();
 }
