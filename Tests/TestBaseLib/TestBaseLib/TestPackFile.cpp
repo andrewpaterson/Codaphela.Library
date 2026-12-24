@@ -628,6 +628,56 @@ void TestPackFileReadAgain(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pack made by someone else can hold a path that leaves the folder it is
+// unpacked to.  Such a file isn't written, and the others are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileUnpackOutside(void)
+{
+	CMemoryFile*	pcMemoryFile;
+	CPackFiles		cPackFiles;
+	CPackFile*		pcPackFile;
+	CFileUtil		cFileUtil;
+	const char*		aszNames[5] = { "../Escaped.txt", "Sub/../../Escaped.txt", "..\\Escaped.txt", "Good.txt", "Sub/..Good.txt" };
+	SLogConfig		sLogConfig;
+	size			i;
+
+	cFileUtil.RemoveDir("Output" _FS_ "PackOutside");
+	AssertTrue(cFileUtil.TouchDir("Output" _FS_ "PackOutside" _FS_ "In", false));
+
+	pcMemoryFile = MemoryFile();
+	pcMemoryFile->mbBasicFileMustFree = false;
+	AssertTrue(cPackFiles.Init(pcMemoryFile, PFM_Write));
+	for (i = 0; i < 5; i++)
+	{
+		pcPackFile = cPackFiles.WriteOpen(aszNames[i]);
+		AssertNotNull(pcPackFile);
+		AssertLSize(3, pcPackFile->Write("abc", 1, 3));
+		AssertTrue(pcPackFile->Close());
+		pcPackFile->Kill();
+		free(pcPackFile);
+	}
+	cPackFiles.Kill();
+
+	AssertTrue(cPackFiles.Init(pcMemoryFile, PFM_Read));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cPackFiles.Unpack("Output" _FS_ "PackOutside" _FS_ "In"));
+	gcLogger.SetConfig(&sLogConfig);
+	cPackFiles.Kill();
+
+	AssertFalse(cFileUtil.Exists("Output" _FS_ "PackOutside" _FS_ "Escaped.txt"));
+	AssertFalse(cFileUtil.Exists("Output" _FS_ "PackOutside" _FS_ "In" _FS_ "Escaped.txt"));
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "PackOutside" _FS_ "In" _FS_ "Good.txt"));
+	AssertTrue(cFileUtil.Exists("Output" _FS_ "PackOutside" _FS_ "In" _FS_ "Sub" _FS_ "..Good.txt"));
+
+	pcMemoryFile->Kill();
+	free(pcMemoryFile);
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "PackOutside"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPackFile(void)
@@ -645,6 +695,7 @@ void TestPackFile(void)
 	TestPackFileClose();
 	TestPackFileAddToExisting();
 	TestPackFileReadAgain();
+	TestPackFileUnpackOutside();
 
 	MemoryKill();
 	TestStatistics();

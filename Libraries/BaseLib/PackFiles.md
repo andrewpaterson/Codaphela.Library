@@ -210,7 +210,8 @@ Finds the node szFullName names in the name tree, comparing names exactly, case 
 
 Writes every file in the pack under szDirectory as a file on disk, at its path in the pack with the system's
 separators, making the directories it needs.  It fixes the tree's parents first (FixParents), since the paths follow
-them, then unpacks the tree (RecurseUnpack).  Files already on disk are replaced.
+them, then unpacks the tree (RecurseUnpack).  Files already on disk are replaced.  A file whose path would go outside
+szDirectory isn't written.
 
 - Returns: false if any file can't be unpacked; it goes on with the rest.  A pack open for writing can't be read, so
   unpacking one fails.
@@ -398,4 +399,7 @@ Writes each file at or under pcNode to szDestination, at its path in the pack: i
 copies the file's bytes there with [`CFileCopier::Copy`], replacing a file already there.  A directory goes on to its
 other children when one fails.
 
-- Returns: false if any file failed, or pcNode is neither a file nor a directory.
+The path comes from the pack, which may be someone else's, so one that would leave szDestination (`../a`) is refused
+with a logged error ([`CFileUtil::IsPathBelow`]).
+
+- Returns: false if any file failed or was refused, or pcNode is neither a file nor a directory.

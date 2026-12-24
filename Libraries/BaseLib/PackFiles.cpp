@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileHeader.h"
 #include "ArrayChars.h"
 #include "DiskFile.h"
+#include "Logger.h"
 #include "FileCopier.h"
 #include "PackFile.h"
 #include "PackFiles.h"
@@ -990,6 +991,17 @@ bool CPackFiles::RecurseUnpack(CFileNodePackFileNode* pcNode, const char* szDest
 	}
 	else if (pcNode->IsFile())
 	{
+		//The path came from the pack: one that goes up (..) would write any file at all.
+		szFilename.Init();
+		pcNode->GetFullName(&szFilename);
+		if (!cFileUtil.IsPathBelow(szFilename.Text()))
+		{
+			gcLogger.Error2(__METHOD__, " File [", szFilename.Text(), "] is outside the folder unpacked to.", NULL);
+			szFilename.Kill();
+			return false;
+		}
+		szFilename.Kill();
+
 		szFilename.Init(szDestination);
 		szFilename.Append('/');
 		pcNode->GetFullName(&szFilename);
