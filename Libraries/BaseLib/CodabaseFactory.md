@@ -30,7 +30,7 @@ and loads the store.  The form without cache sizes uses the usual ones; the othe
 
 ### [`CCodabaseFactory::CreateSmall`]
 
-Makes a Codabase as Create does, with the small caches.  It is for a store that holds little, such as the one a
-[`CLayeredConnection`] keeps its removals in, so that several Codabases fit in a small machine's memory.
+Makes a Codabase as Create does, with the small caches.  It is for a store that holds little, or for several
+Codabases open at once, such as the layers of a [`CLayeredConnection`], in a small machine's memory.
 
 - Returns: the Codabase, or NULL if it couldn't be started.

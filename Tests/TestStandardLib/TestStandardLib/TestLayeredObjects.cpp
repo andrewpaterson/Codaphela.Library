@@ -19,7 +19,6 @@
 #define LAYERED_LEVEL				LAYERED_OBJECTS_DIRECTORY _FS_ "Level"
 #define LAYERED_LEVEL_SEQUENCE		LAYERED_OBJECTS_DIRECTORY _FS_ "LevelSequence"
 #define LAYERED_WRITABLE			LAYERED_OBJECTS_DIRECTORY _FS_ "Writable"
-#define LAYERED_REMOVED				LAYERED_OBJECTS_DIRECTORY _FS_ "Removed"
 #define LAYERED_GAME_SEQUENCE		LAYERED_OBJECTS_DIRECTORY _FS_ "GameSequence"
 #define LAYERED_ASSETS				LAYERED_OBJECTS_DIRECTORY _FS_ "Assets"
 #define LAYERED_ASSETS_SEQUENCE		LAYERED_OBJECTS_DIRECTORY _FS_ "AssetsSequence"
@@ -62,8 +61,8 @@ void TestLayeredObjectsWriteLevel(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The game over the level: its writable and Removed Codabases and its
-// sequence, opened and wound into CObjects.
+// The game over the level: its writable Codabase and its sequence, opened
+// and wound into CObjects.
 //
 //////////////////////////////////////////////////////////////////////////
 struct STestLayeredGame
@@ -71,7 +70,6 @@ struct STestLayeredGame
 	CCodabase*			pcLevel;
 	CSequence*			pcLevelSequence;
 	CCodabase*			pcWritable;
-	CCodabase*			pcRemoved;
 	CSequence*			pcGameSequence;
 	CLayeredConnection	cLayered;
 
@@ -80,11 +78,9 @@ struct STestLayeredGame
 		pcLevelSequence = CSequenceFactory::Create(LAYERED_LEVEL_SEQUENCE, DS_No);
 		pcLevel = CCodabaseFactory::CreateSmall(LAYERED_LEVEL, IWT_No, DS_No);
 		pcWritable = CCodabaseFactory::CreateSmall(LAYERED_WRITABLE, IWT_No, DS_No);
-		pcRemoved = CCodabaseFactory::CreateSmall(LAYERED_REMOVED, IWT_No, DS_No);
 		pcGameSequence = CSequenceFactory::Create(LAYERED_GAME_SEQUENCE, DS_No);
 		AssertTrue(pcWritable->Open());
-		AssertTrue(pcRemoved->Open());
-		cLayered.Init(pcWritable, pcRemoved, pcGameSequence);
+		cLayered.Init(pcWritable, pcGameSequence);
 		AssertTrue(cLayered.AddReadOnly(pcLevel, pcLevelSequence));
 		ObjectsInit(&cLayered, cLayered.GetSequence());
 	}
@@ -95,9 +91,18 @@ struct STestLayeredGame
 		ObjectsKill(false);
 		cLayered.Kill();
 		AssertTrue(pcWritable->Close());
-		AssertTrue(pcRemoved->Close());
 		SafeKill(pcWritable);
-		SafeKill(pcRemoved);
+		SafeKill(pcGameSequence);
+		SafeKill(pcLevel);
+		SafeKill(pcLevelSequence);
+	}
+
+	//The process dying: nothing more is flushed or committed.
+	void Crash(void)
+	{
+		ObjectsKill(false);
+		cLayered.Kill();
+		SafeKill(pcWritable);
 		SafeKill(pcGameSequence);
 		SafeKill(pcLevel);
 		SafeKill(pcLevelSequence);
@@ -253,7 +258,7 @@ void TestLayeredObjectsWriteDestroyLevel(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Destroying a level object through the layered connection leaves a
-// tombstone in the Removed Codabase; the level is unchanged.  Its holders
+// tombstone in the writable layer; the level is unchanged.  Its holders
 // are copied up without it, so they load with a NULL pointer afterwards.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -284,7 +289,7 @@ void TestLayeredObjectsDestroy(void)
 	pDoor = NULL;
 
 	//The tombstone: the layers no longer have Door; the level, read-only, still does.
-	AssertTrue(sGame.pcRemoved->Contains(oiDoor));
+	AssertTrue(sGame.pcWritable->Contains(TOMBSTONE_O_INDEX(oiDoor)));
 	AssertFalse(sGame.cLayered.Contains(oiDoor));
 	AssertFalse(sGame.cLayered.Contains("Door"));
 	AssertTrue(sGame.pcLevel->Contains(oiDoor));
@@ -322,7 +327,7 @@ void TestLayeredObjectsDestroy(void)
 	AssertTrue(pWindow->Destroy());
 	pWindow = NULL;
 	AssertTrue(pWindowHolder->mszString.IsNull());
-	AssertTrue(sGame.pcRemoved->Contains(oiWindow));
+	AssertTrue(sGame.pcWritable->Contains(TOMBSTONE_O_INDEX(oiWindow)));
 	AssertTrue(sGame.pcLevel->Contains(oiWindow));
 	AssertLong(2, pRoot->NumObjects());
 	pHolder = NULL;
@@ -341,6 +346,63 @@ void TestLayeredObjectsDestroy(void)
 	pRoot = NULL;
 	sGame.Kill();
 
+	cFileUtil.RemoveDir(LAYERED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Door destroyed and saved, and the commit stopped after each of its
+// steps: started again, the game has Door with its holder pointing at it,
+// or neither.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLayeredObjectsDestroyCrash(void)
+{
+	CFileUtil				cFileUtil;
+	STestLayeredGame		sGame;
+	Ptr<CString>			pDoor;
+	Ptr<CTestNamedString>	pHolder;
+	SLogConfig				sLogConfig;
+	size					uiSteps;
+	size					uiKept;
+	bool					bCommitted;
+
+	uiKept = 0;
+	bCommitted = false;
+	for (uiSteps = 0; !bCommitted; uiSteps++)
+	{
+		cFileUtil.RemoveDir(LAYERED_OBJECTS_DIRECTORY);
+		TestLayeredObjectsWriteDestroyLevel();
+		sGame.Init();
+		gcObjects.AddConstructor<CTestNamedString>();
+		pDoor = gcObjects.Get<CString>("Door");
+		AssertTrue(pDoor->Destroy());
+		pDoor = NULL;
+		AssertTrue(ObjectsFlush());
+		sLogConfig = gcLogger.SetSilent();
+		sGame.pcWritable->StopCommitAfter(uiSteps);
+		bCommitted = gcObjects.CommitSoFar();
+		sGame.Crash();
+
+		sGame.Init();
+		gcLogger.SetConfig(&sLogConfig);
+		gcObjects.AddConstructor<CTestNamedString>();
+		pDoor = gcObjects.Get<CString>("Door");
+		pHolder = gcObjects.Get<CTestNamedString>("Holder");
+		AssertTrue(pHolder.IsNotNull());
+		AssertBool(pDoor.IsNull(), pHolder->mszString.IsNull());
+		if (pDoor.IsNotNull())
+		{
+			AssertFalse(bCommitted);
+			AssertLong(pDoor->GetIndex(), pHolder->mszString->GetIndex());
+			uiKept++;
+		}
+		pDoor = NULL;
+		pHolder = NULL;
+		sGame.Kill();
+	}
+	AssertSize((uiSteps - 1) / 2, uiKept);
 	cFileUtil.RemoveDir(LAYERED_OBJECTS_DIRECTORY);
 }
 
@@ -428,11 +490,9 @@ void TestLayeredObjectsNumberedApart(void)
 		sGame.pcLevelSequence = CSequenceFactory::Create(LAYERED_LEVEL_SEQUENCE, DS_No);
 		sGame.pcLevel = CCodabaseFactory::CreateSmall(LAYERED_LEVEL, IWT_No, DS_No);
 		sGame.pcWritable = CCodabaseFactory::CreateSmall(LAYERED_WRITABLE, IWT_No, DS_No);
-		sGame.pcRemoved = CCodabaseFactory::CreateSmall(LAYERED_REMOVED, IWT_No, DS_No);
 		sGame.pcGameSequence = CSequenceFactory::Create(LAYERED_GAME_SEQUENCE, DS_No);
 		AssertTrue(sGame.pcWritable->Open());
-		AssertTrue(sGame.pcRemoved->Open());
-		sGame.cLayered.Init(sGame.pcWritable, sGame.pcRemoved, sGame.pcGameSequence);
+		sGame.cLayered.Init(sGame.pcWritable, sGame.pcGameSequence);
 		AssertTrue(sGame.cLayered.AddReadOnly(sGame.pcLevel, sGame.pcLevelSequence));
 		AssertTrue(sGame.cLayered.AddReadOnly(pcAssets, pcAssetsSequence));
 		ObjectsInit(&sGame.cLayered, sGame.cLayered.GetSequence());
@@ -514,6 +574,7 @@ void TestLayeredObjects(void)
 
 	TestLayeredObjectsGame();
 	TestLayeredObjectsDestroy();
+	TestLayeredObjectsDestroyCrash();
 	TestLayeredObjectsNumberedApart();
 
 	DataIOKill();

@@ -313,6 +313,14 @@ Returns the lock manager.  The tests ask it how many records are locked.
 
 Whether a commit failed part way, so that the Codabase refuses writes until it is started again.
 
+### [`CCodabase::StopCommitAfter`]
+
+Makes the next commit stop part way, as a crash there would leave it ([`CDurableSet::StopEndAfter`]).  The commit
+returns false and the Codabase refuses writes (IsFailed).  A test then kills it and starts another on the directory,
+which recovers.
+
+- `uiSteps`: how many of the commit's steps are done first.  With as many as it has, or more, it isn't stopped.
+
 ### [`CCodabase::NumVersions`]
 
 Returns how many old versions are kept for read transactions ([`CCodabaseVersions::NumVersions`]).  The tests check

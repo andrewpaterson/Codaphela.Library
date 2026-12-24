@@ -72,8 +72,8 @@ the classes a row names are kept for the run.
 Between, what the run has changed is committed in batches, by the bytes of records written
 ([`CEvolver::SetBatchSize`], 16 MB unless set).  A batch flushes the objects and then commits what the store has been
 given ([`CObjects::CommitSoFar`], [`CDataConnection::CommitSoFar`]).  A Codabase commits its direct session durably
-and goes on with it ([Codabase](../baselib/codabase.md#direct-session)); a stack commits its writable layer and
-then its tombstones.  So the first batch, holding the mark, is on the disk before any record is rewritten, and a crash
+and goes on with it ([Codabase](../baselib/codabase.md#direct-session)); a stack commits its writable layer, which
+holds its tombstones too.  So the first batch, holding the mark, is on the disk before any record is rewritten, and a crash
 at any point after it leaves the store marked.
 
 A run that stops, or a crash, leaves the store marked, which every program and evolver refuses: the store is restored

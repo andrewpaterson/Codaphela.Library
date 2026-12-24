@@ -47,6 +47,15 @@ durable file asks it through its controller ([`CDurableFile::IsBegun`]).
 Whether Mark, Unmark and CopyRecoveredFile write through to the disk.  Init sets it and SetSync changes it.  The
 files' own commits ask their controller instead ([`CDurableFile::IsSync`]).
 
+### [`CDurableSet::mbStopping`]
+
+Whether End is to stop part way.  StopEndAfter sets it; End, when it succeeds, and Abort clear it.
+
+### [`CDurableSet::muiStepsLeft`]
+
+How many more steps End takes before it stops.  StopEndAfter sets it and Step counts it down.  It is used only while
+mbStopping is true.
+
 ### [`CDurableSet::Init`]
 
 Initialises the set empty and closed, with syncing on, keeping the two marks' paths.
@@ -92,6 +101,21 @@ Each file is committed, or recommitted, even if one before it failed; then End s
 
 Throws away every file's changes ([`CDurableFile::Abort`]), empties the set and closes the bracket.  Nothing was
 written, so the files are as they were at Begin.  The marks aren't touched.
+
+### [`CDurableSet::StopEndAfter`]
+
+Makes the next End return false after uiSteps of its steps, leaving on the disk what a crash there would.  Only tests
+of a crash use it: they abort the set and recover from the disk.
+
+The steps are the start mark, each file's Commit, the rewrite mark, each file's Recommit, and the deletion of each of
+the two marks.  With as many steps as End has, or more, End isn't stopped.  Abort, or an End that succeeds, cancels
+it.
+
+### [`CDurableSet::Step`]
+
+Counts one of End's steps.  End and MarkFinish call it before each.
+
+- Returns: false if End is to stop here (StopEndAfter); always true otherwise.
 
 ### [`CDurableSet::Check`]
 

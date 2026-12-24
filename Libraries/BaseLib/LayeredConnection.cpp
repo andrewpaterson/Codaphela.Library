@@ -5,17 +5,17 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcWritable is the top layer.  pcRemoved holds the tombstones.
-// pcSequence hands out the OIndexes of objects added through this
-// connection.
+// pcWritable is the top layer, which must be open: it is asked whether it
+// has tombstones.  pcSequence hands out the OIndexes of objects added
+// through this connection.
 //
 //////////////////////////////////////////////////////////////////////////
-void CLayeredConnection::Init(CDataConnection* pcWritable, CDataConnection* pcRemoved, CSequence* pcSequence)
+void CLayeredConnection::Init(CDataConnection* pcWritable, CSequence* pcSequence)
 {
 	mapcLayers.Init();
-	mapcLayers.Add(pcWritable);
+	mabTombstones.Init();
+	AddLayer(pcWritable);
 	mpcWritable = pcWritable;
-	mpcRemoved = pcRemoved;
 	mpcSequence = pcSequence;
 	miIndexLayer = 0;
 	miNameLayer = 0;
@@ -37,7 +37,7 @@ bool CLayeredConnection::AddReadOnly(CDataReader* pcLayer, CSequenceConnection* 
 		return gcLogger.Error2(__METHOD__, " A read-only layer needs a Codabase and its sequence.", NULL);
 	}
 
-	mapcLayers.Add(pcLayer);
+	AddLayer(pcLayer);
 	return mpcSequence->AdvanceTo(pcLayerSequence->PeekNext());
 }
 
@@ -50,8 +50,8 @@ bool CLayeredConnection::AddReadOnly(CDataReader* pcLayer, CSequenceConnection* 
 void CLayeredConnection::Kill(void)
 {
 	mapcLayers.Kill();
+	mabTombstones.Kill();
 	mpcWritable = NULL;
-	mpcRemoved = NULL;
 	mpcSequence = NULL;
 }
 
@@ -106,29 +106,42 @@ size CLayeredConnection::LayerOf(OIndex oi)
 //////////////////////////////////////////////////////////////////////////
 //
 // The highest layer holding oi, or ARRAY_ELEMENT_NOT_FOUND if none does
-// or it was removed.  The writable layer never holds a removed OIndex.
+// or it was removed.
 //
 //////////////////////////////////////////////////////////////////////////
 size CLayeredConnection::FindLayer(OIndex oi)
 {
+	return FindLayerFrom(oi, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The highest layer from uiFirst down that holds oi.  A layer that holds
+// its tombstone ends the search: what is below was removed.  An index
+// below 0 is a tombstone's own, which no layer holds as a record.
+//
+//////////////////////////////////////////////////////////////////////////
+size CLayeredConnection::FindLayerFrom(OIndex oi, size uiFirst)
+{
 	size	i;
 	size	uiLayers;
 
-	if (mpcWritable->Contains(oi))
-	{
-		return 0;
-	}
-	if (IsRemoved(oi))
+	if (oi < 0)
 	{
 		return ARRAY_ELEMENT_NOT_FOUND;
 	}
 
 	uiLayers = mapcLayers.NumElements();
-	for (i = 1; i < uiLayers; i++)
+	for (i = uiFirst; i < uiLayers; i++)
 	{
 		if (mapcLayers.GetPtr(i)->Contains(oi))
 		{
 			return i;
+		}
+		if (HasTombstone(i, oi))
+		{
+			return ARRAY_ELEMENT_NOT_FOUND;
 		}
 	}
 	return ARRAY_ELEMENT_NOT_FOUND;
@@ -137,11 +150,49 @@ size CLayeredConnection::FindLayer(OIndex oi)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The marker is asked for once, here: a read-only layer never gets one
+// later, and PutTombstone sets the writable layer's.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::IsRemoved(OIndex oi)
+void CLayeredConnection::AddLayer(CDataReader* pcLayer)
 {
-	return mpcRemoved->Contains(oi);
+	mapcLayers.Add(pcLayer);
+	mabTombstones.Add(pcLayer->Contains(TOMBSTONES_MARKER_O_INDEX));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLayeredConnection::HasTombstone(size uiLayer, OIndex oi)
+{
+	return mabTombstones.GetValue(uiLayer) && mapcLayers.GetPtr(uiLayer)->Contains(TOMBSTONE_O_INDEX(oi));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Records in the writable layer that oi was removed.  The marker is looked
+// for each time rather than trusted to mabTombstones: a session that was
+// dropped took a marker it had written with it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLayeredConnection::PutTombstone(OIndex oi)
+{
+	uint8	uiRemoved;
+
+	uiRemoved = 1;
+	if (!mpcWritable->Contains(TOMBSTONES_MARKER_O_INDEX))
+	{
+		if (!mpcWritable->Put(TOMBSTONES_MARKER_O_INDEX, &uiRemoved, sizeof(uint8)))
+		{
+			return false;
+		}
+	}
+	mabTombstones.SetValue(0, true);
+	return mpcWritable->Put(TOMBSTONE_O_INDEX(oi), &uiRemoved, sizeof(uint8));
 }
 
 
@@ -150,11 +201,11 @@ bool CLayeredConnection::IsRemoved(OIndex oi)
 // An object written to the writable layer is no longer removed.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::ClearRemoved(OIndex oi)
+bool CLayeredConnection::ClearTombstone(OIndex oi)
 {
-	if (IsRemoved(oi))
+	if (HasTombstone(0, oi))
 	{
-		return mpcRemoved->Remove(oi);
+		return mpcWritable->Remove(TOMBSTONE_O_INDEX(oi));
 	}
 	return true;
 }
@@ -162,23 +213,16 @@ bool CLayeredConnection::ClearRemoved(OIndex oi)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a read-only layer holds oi, removed or not.
+// Whether oi can be a record's.  Below 0 it would be a tombstone's.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::HeldBelowWritable(OIndex oi)
+bool CLayeredConnection::CheckIndex(OIndex oi)
 {
-	size	i;
-	size	uiLayers;
-
-	uiLayers = mapcLayers.NumElements();
-	for (i = 1; i < uiLayers; i++)
+	if (oi < 0)
 	{
-		if (mapcLayers.GetPtr(i)->Contains(oi))
-		{
-			return true;
-		}
+		return gcLogger.Error2(__METHOD__, " Index [", IndexToString(oi), "] is below 0, which a record's can't be.", NULL);
 	}
-	return false;
+	return true;
 }
 
 
@@ -194,10 +238,15 @@ bool CLayeredConnection::PutCopyingUp(OIndex oi, void* pvData, lsize uiDataSize)
 	CChars	szName;
 	bool	bResult;
 
+	if (!CheckIndex(oi))
+	{
+		return false;
+	}
+
 	uiLayer = FindLayer(oi);
 	if ((uiLayer == 0) || (uiLayer == ARRAY_ELEMENT_NOT_FOUND))
 	{
-		return ClearRemoved(oi) && mpcWritable->Put(oi, pvData, uiDataSize);
+		return ClearTombstone(oi) && mpcWritable->Put(oi, pvData, uiDataSize);
 	}
 
 	szName.Init();
@@ -220,11 +269,15 @@ bool CLayeredConnection::PutCopyingUp(OIndex oi, void* pvData, lsize uiDataSize)
 //////////////////////////////////////////////////////////////////////////
 bool CLayeredConnection::Add(OIndex oi, void* pvData, lsize uiDataSize)
 {
+	if (!CheckIndex(oi))
+	{
+		return false;
+	}
 	if (Contains(oi))
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot add Index [", IndexToString(oi), "], a layer already holds it.", NULL);
 	}
-	return ClearRemoved(oi) && mpcWritable->Add(oi, pvData, uiDataSize);
+	return ClearTombstone(oi) && mpcWritable->Add(oi, pvData, uiDataSize);
 }
 
 
@@ -238,6 +291,10 @@ bool CLayeredConnection::Add(OIndex oi, const char* szName, void* pvData, lsize 
 	{
 		return Add(oi, pvData, uiDataSize);
 	}
+	if (!CheckIndex(oi))
+	{
+		return false;
+	}
 	if (Contains(oi))
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot add Index [", IndexToString(oi), "], a layer already holds it.", NULL);
@@ -246,7 +303,7 @@ bool CLayeredConnection::Add(OIndex oi, const char* szName, void* pvData, lsize 
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot add Name [", szName, "], a layer already holds it.", NULL);
 	}
-	return ClearRemoved(oi) && mpcWritable->Add(oi, szName, pvData, uiDataSize);
+	return ClearTombstone(oi) && mpcWritable->Add(oi, szName, pvData, uiDataSize);
 }
 
 
@@ -380,6 +437,10 @@ bool CLayeredConnection::Put(OIndex oi, const char* szName, void* pvData, lsize 
 	{
 		return Put(oi, pvData, uiDataSize);
 	}
+	if (!CheckIndex(oi))
+	{
+		return false;
+	}
 
 	//The same rules as CNamedIndexedData::Put, over all the layers: an object keeps the name it has.
 	oiExisting = GetIndex(szName);
@@ -390,7 +451,7 @@ bool CLayeredConnection::Put(OIndex oi, const char* szName, void* pvData, lsize 
 	}
 	else if (!bExists && (oiExisting == INVALID_O_INDEX))
 	{
-		return ClearRemoved(oi) && mpcWritable->Put(oi, szName, pvData, uiDataSize);
+		return ClearTombstone(oi) && mpcWritable->Put(oi, szName, pvData, uiDataSize);
 	}
 	else if (oiExisting != INVALID_O_INDEX)
 	{
@@ -608,14 +669,13 @@ bool CLayeredConnection::Contains(CChars* pszName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Removes oi from the writable layer, and records it as removed if a
-// read-only layer holds it.
+// Removes oi from the writable layer, and puts a tombstone there if it
+// would otherwise be read from a layer below.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLayeredConnection::Remove(OIndex oi)
 {
 	bool	bResult;
-	uint8	uiRemoved;
 
 	if (!Contains(oi))
 	{
@@ -627,10 +687,9 @@ bool CLayeredConnection::Remove(OIndex oi)
 	{
 		bResult = mpcWritable->Remove(oi);
 	}
-	if (bResult && HeldBelowWritable(oi))
+	if (bResult && (FindLayerFrom(oi, 1) != ARRAY_ELEMENT_NOT_FOUND))
 	{
-		uiRemoved = 1;
-		bResult = mpcRemoved->Put(oi, &uiRemoved, sizeof(uint8));
+		bResult = PutTombstone(oi);
 	}
 	return bResult;
 }
@@ -669,11 +728,7 @@ bool CLayeredConnection::Remove(CChars* pszName)
 //////////////////////////////////////////////////////////////////////////
 bool CLayeredConnection::Flush(void)
 {
-	bool	bResult;
-
-	bResult = mpcWritable->Flush();
-	bResult &= mpcRemoved->Flush();
-	return bResult;
+	return mpcWritable->Flush();
 }
 
 
@@ -683,27 +738,19 @@ bool CLayeredConnection::Flush(void)
 //////////////////////////////////////////////////////////////////////////
 bool CLayeredConnection::Flush(bool bClearCache)
 {
-	bool	bResult;
-
-	bResult = mpcWritable->Flush(bClearCache);
-	bResult &= mpcRemoved->Flush(bClearCache);
-	return bResult;
+	return mpcWritable->Flush(bClearCache);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The writable layer's commit, then the tombstones': two commits, so a
-// crash between them can leave the writes without their removals.
+// The writable layer's commit.  The tombstones are its records, so the
+// writes and the removals are on the disk together or not at all.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CLayeredConnection::CommitSoFar(void)
 {
-	bool	bResult;
-
-	bResult = mpcWritable->CommitSoFar();
-	bResult &= mpcRemoved->CommitSoFar();
-	return bResult;
+	return mpcWritable->CommitSoFar();
 }
 
 
@@ -720,7 +767,7 @@ bool CLayeredConnection::IsWriteThrough(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Every OIndex the connection holds, once: each layer's in turn, skipping
-// those a higher layer holds or that were removed.
+// those a higher layer holds or that were removed, and the tombstones.
 //
 //////////////////////////////////////////////////////////////////////////
 OIndex CLayeredConnection::StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize)

@@ -940,28 +940,20 @@ struct STestEvolverStack
 	CCodabase*			pcLevel;
 	CSequence*			pcLevelSequence;
 	CCodabase*			pcWritable;
-	CCodabase*			pcRemoved;
 	CSequence*			pcGameSequence;
 	CLayeredConnection	cLayered;
 
 	void Init(const char* szLevel, const char* szGame, uint32 uiMajor, int iVersion)
 	{
-		CChars	sz;
-
 		MemoryInit();
 		TypesInit();
 		DataIOInit();
 		pcLevelSequence = CSequenceFactory::Create(szLevel, DS_No);
 		pcLevel = CCodabaseFactory::Create(szLevel, IWT_No, DS_No);
 		pcWritable = CCodabaseFactory::Create(szGame, IWT_No, DS_No);
-		sz.Init(szGame);
-		sz.Append(_FS_ "Removed");
-		pcRemoved = CCodabaseFactory::CreateSmall(sz.Text(), IWT_No, DS_No);
-		sz.Kill();
 		pcGameSequence = CSequenceFactory::Create(szGame, DS_No);
 		AssertTrue(pcWritable->Open());
-		AssertTrue(pcRemoved->Open());
-		cLayered.Init(pcWritable, pcRemoved, pcGameSequence);
+		cLayered.Init(pcWritable, pcGameSequence);
 		AssertTrue(cLayered.AddReadOnly(pcLevel, pcLevelSequence));
 		ObjectsInit(&cLayered, cLayered.GetSequence());
 		gcObjects.SetSchemaIdentity(TEST_EVOLVER_SCHEMA, uiMajor, 0);
@@ -973,9 +965,7 @@ struct STestEvolverStack
 		ObjectsKill(false);
 		cLayered.Kill();
 		AssertTrue(pcWritable->Close());
-		AssertTrue(pcRemoved->Close());
 		SafeKill(pcWritable);
-		SafeKill(pcRemoved);
 		SafeKill(pcGameSequence);
 		SafeKill(pcLevel);
 		SafeKill(pcLevelSequence);

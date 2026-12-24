@@ -50,8 +50,8 @@ A Codabase directory holds `Primary` and `Backup`, each with `Index` (the record
 | Index | 8 MB | 1 MB | 256 KB |
 | Names | 1 MB | 256 KB | 64 KB |
 
-The small one is for a Codabase that holds little, such as a layered connection's tombstones: the 65C64's test heap
-didn't fit two full-sized ones.
+The small one is for a Codabase that holds little, or one of several open at once: the 65C64's test heap didn't fit
+two full-sized ones.
 
 ### An index
 
@@ -329,13 +329,18 @@ The layering is one connection rather than a list of connections in [`CObjects`]
 nothing is written to them.
 
 - An object is read from the highest layer holding it; the same [`OIndex`] in two layers means the top one.
-- Writes, including saving before a free, go to the writable layer.  [`CLayeredConnection::CommitSoFar`] commits the
-  writable layer and then the tombstones: two commits, so a crash between them can leave the writes without their
-  removals.  A changed lower-layer object is copied up with
+- Writes, including saving before a free, go to the writable layer.  A changed lower-layer object is copied up with
   its name and keeps its [`OIndex`], since references to it in a read-only layer can't be changed.
-- Removing an object a lower layer holds puts a tombstone in a second, small "Removed" Codabase (a byte per object),
-  so it doesn't reappear.  Names need no tombstones: a name found in a lower layer counts only if no higher layer
-  holds (or has removed) its [`OIndex`].
+- Removing an object a lower layer holds puts a tombstone in the writable layer, so it doesn't reappear.  It is a
+  record of one byte at `#!text ~oi` ([`TOMBSTONE_O_INDEX`]), an index below 0, which no object has.  The writes and
+  the removals of a commit are in one Codabase, so after a crash the store has both or neither.
+- Every layer's tombstones count: a world once written over a level, and now read under another, still hides what was
+  removed from the level.  A search goes down and stops at the first layer that holds the object or its tombstone.
+- A layer with no tombstones isn't searched for them.  A layer that has any also holds a marker
+  ([`TOMBSTONES_MARKER_O_INDEX`]), put in with its first, and the connection asks for it once, as the layer is added.
+- The tombstones aren't seen through the connection: no iteration gives one, and it refuses an index below 0.
+- Names need no tombstones: a name found in a lower layer counts only if no higher layer holds (or has removed) its
+  [`OIndex`].
 - The layered connection uses the writable sequence and its caller owns it, as it owns the layers.
   [`CLayeredConnection::AddReadOnly`] moves it above each
   read-only layer's own sequence ([`CSequence::AdvanceTo`] the layer's [`CSequence::PeekNext`]), so a new object never
@@ -539,7 +544,8 @@ backup name of every file in the commit, ending `#End`, and is fsynced before an
 those files primary to backup or backup to primary, so it needs no other file list.  A start mark without `#End` was
 cut short before any primary file was written.  The files, the marks and their directories are fsynced and every
 result is checked.  The crash tests in [`TestDurableFileController.cpp`] stop End at every step and check Recover
-gives either the old files or the new ones.
+gives either the old files or the new ones.  [`CCodabase::StopCommitAfter`] makes a Codabase's next commit stop after
+any one of End's steps, for a test of what a crash there leaves in a store.
 
 ### Threads and processes
 
@@ -561,7 +567,7 @@ The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it 
 | [`TestDurableFileController.cpp`], [`TestDurableSet.cpp`] | The bracket, recovery, crashes at every step of End |
 | [`TestCodabase.cpp`], [`TestSequence.cpp`] | The store and sequences |
 | [`TestWriteTransaction.cpp`], [`TestReadTransaction.cpp`], [`TestTransactionConcurrency.cpp`] | Transactions, snapshots, locks, wait-die, names, a bank transfer stress test; the calls that are refused and those that only wait, who waits for whom, a stress test of direct calls with write transactions |
-| [`TestLayeredConnection.cpp`], [`TestLayeredObjects.cpp`] | Layers, tombstones, sequences; objects over layers, Destroy through them |
+| [`TestLayeredConnection.cpp`], [`TestLayeredObjects.cpp`] | Layers, tombstones, sequences; a stack of three; a commit with removals stopped at every step; objects over layers, Destroy through them |
 | [`TestStoredObjects.cpp`] | The stored flag: flushing and freeing without a path to the root, eviction, Kill's checks, Kill leaving a hollow, Destroy |
 
 ## Not done

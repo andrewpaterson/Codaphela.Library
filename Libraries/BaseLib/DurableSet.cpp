@@ -46,6 +46,8 @@ void CDurableSet::Init(const char* szMarkStartFile, const char* szMarkRewriteFil
 	mszMarkRewrite.Init(szMarkRewriteFile);
 	mbBegun = false;
 	mbSync = true;
+	mbStopping = false;
+	muiStepsLeft = 0;
 }
 
 
@@ -146,7 +148,7 @@ bool CDurableSet::End(void)
 		return gcLogger.Error2(__METHOD__, " Cannot end.  Not begun.", NULL);
 	}
 
-	if (!MarkStart())
+	if (!Step() || !MarkStart())
 	{
 		return false;
 	}
@@ -155,12 +157,13 @@ bool CDurableSet::End(void)
 	uiNumElements = mapcFiles.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
+		ReturnOnFalse(Step());
 		pcDurable = *mapcFiles.Get(i);
 		bResult &= pcDurable->Commit();
 	}
 	ReturnOnFalse(bResult);
 
-	if (!MarkRewrite())
+	if (!Step() || !MarkRewrite())
 	{
 		return false;
 	}
@@ -169,6 +172,7 @@ bool CDurableSet::End(void)
 	uiNumElements = mapcFiles.NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
+		ReturnOnFalse(Step());
 		pcDurable = *mapcFiles.Get(i);
 		bResult &= pcDurable->Recommit();
 	}
@@ -179,8 +183,42 @@ bool CDurableSet::End(void)
 		return false;
 	}
 	mbBegun = false;
+	mbStopping = false;
 
 	mapcFiles.ReInit();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Makes the next End stop after uiSteps of its steps, as a crash there
+// would, and return false.  A test starts again on what is on the disk.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDurableSet::StopEndAfter(size uiSteps)
+{
+	mbStopping = true;
+	muiStepsLeft = uiSteps;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether End may take its next step.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableSet::Step(void)
+{
+	if (!mbStopping)
+	{
+		return true;
+	}
+	if (muiStepsLeft == 0)
+	{
+		return false;
+	}
+	muiStepsLeft--;
 	return true;
 }
 
@@ -204,6 +242,7 @@ void CDurableSet::Abort(void)
 	}
 	mapcFiles.ReInit();
 	mbBegun = false;
+	mbStopping = false;
 }
 
 
@@ -391,11 +430,11 @@ bool CDurableSet::MarkFinish(void)
 {
 	//The rewrite mark must go first.  A crash between the two deletes then leaves only the start mark, which recovers by copying the (already rewritten) backup over the primary.
 	//Deleting the start mark first would leave only the rewrite mark, which recovery rejects.
-	if (!Unmark(mszMarkRewrite.Text()))
+	if (!Step() || !Unmark(mszMarkRewrite.Text()))
 	{
 		return false;
 	}
-	return Unmark(mszMarkStart.Text());
+	return Step() && Unmark(mszMarkStart.Text());
 }
 
 

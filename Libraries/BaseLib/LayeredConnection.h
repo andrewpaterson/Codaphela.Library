@@ -1,6 +1,7 @@
 #ifndef __LAYERED_CONNECTION_H__
 #define __LAYERED_CONNECTION_H__
 #include "ArrayTemplatePtr.h"
+#include "ArrayTemplatePrimitive.h"
 #include "MapHelper.h"
 #include "DataConnection.h"
 #include "Sequence.h"
@@ -11,15 +12,15 @@ class CLayeredConnection : public CDataConnection
 {
 protected:
 	CArrayTemplatePtr<CDataReader>	mapcLayers;		//Top first.  Layer 0 is mpcWritable.
+	CArrayTemplatePrimitive<bool>	mabTombstones;	//Whether each layer has tombstones.  One without isn't searched for them.
 	CDataConnection*				mpcWritable;
-	CDataConnection*				mpcRemoved;		//Tombstones: the OIndexes removed from the layers below the writable one.
 	CSequence*						mpcSequence;
 	size							miIndexLayer;	//The layer the index iteration is in.
 	size							miNameLayer;	//The layer the name iteration is in.
 	char							mszIterateName[MAX_KEY_SIZE + 1];
 
 public:
-	void			Init(CDataConnection* pcWritable, CDataConnection* pcRemoved, CSequence* pcSequence);
+	void			Init(CDataConnection* pcWritable, CSequence* pcSequence);
 	bool			AddReadOnly(CDataReader* pcLayer, CSequenceConnection* pcLayerSequence);
 	void			Kill(void) override;
 
@@ -75,9 +76,12 @@ public:
 
 protected:
 	size	FindLayer(OIndex oi);
-	bool	IsRemoved(OIndex oi);
-	bool	ClearRemoved(OIndex oi);
-	bool	HeldBelowWritable(OIndex oi);
+	size	FindLayerFrom(OIndex oi, size uiFirst);
+	void	AddLayer(CDataReader* pcLayer);
+	bool	HasTombstone(size uiLayer, OIndex oi);
+	bool	PutTombstone(OIndex oi);
+	bool	ClearTombstone(OIndex oi);
+	bool	CheckIndex(OIndex oi);
 	bool	PutCopyingUp(OIndex oi, void* pvData, lsize uiDataSize);
 	OIndex	NextIndex(SIndexTreeFileIterator* psIterator, OIndex oi, void* pvData, lsize* piDataSize, lsize iMaxDataSize);
 	bool	NextName(SIndexTreeFileIterator* psIterator, bool bExists, OIndex oi, char* szKey, OIndex* poi);

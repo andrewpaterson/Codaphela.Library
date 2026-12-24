@@ -40,6 +40,8 @@ private:
 	CChars					mszMarkRewrite;
 	bool					mbBegun;
 	bool					mbSync;
+	bool					mbStopping;		//End stops part way, as a crash would (StopEndAfter).
+	size					muiStepsLeft;
 
 public:
 	void			Init(const char* szMarkStartFile, const char* szMarkRewriteFile);
@@ -52,6 +54,7 @@ public:
 	bool			Begin(void);
 	bool			End(void);
 	void			Abort(void);
+	void			StopEndAfter(size uiSteps);
 	bool			Check(bool bThorough, bool bLogError);
 
 	bool			Add(CDurableFile* pcFile);
@@ -63,6 +66,7 @@ public:
 	bool			MarkFinish(void);
 
 private:
+	bool			Step(void);
 	bool			Mark(const char* szMarkFile, CChars* pszContents);
 	bool			ReadMarkedFiles(CArrayChars* paszFiles, bool* pbComplete);
 	bool			CopyRecoveryFiles(bool bBackupToPrimary);

@@ -98,6 +98,11 @@ mark, the same changes to each backup, then deletes the marks, closes the bracke
 Throws away the changes of every file in the set, empties the set and closes the bracket ([`CDurableSet::Abort`]).
 [`CCodabase::Kill`] calls it, so what wasn't committed is lost as it would be in a crash.
 
+### [`CDurableFileController::StopEndAfter`]
+
+Makes the next End stop after uiSteps of its steps ([`CDurableSet::StopEndAfter`]).
+[`CCodabase::StopCommitAfter`] calls it, for the tests of a crash.
+
 ### [`CDurableFileController::Recover`]
 
 Finishes or undoes an End that a crash interrupted ([`CDurableSet::Recover`]).  With only the start mark on disk it

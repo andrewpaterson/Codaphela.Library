@@ -15,7 +15,8 @@
 #define LEVEL_DIRECTORY		LAYERED_DIRECTORY _FS_ "Level"
 #define LEVEL_SEQUENCE		LAYERED_DIRECTORY _FS_ "LevelSequence"
 #define WRITABLE_DIRECTORY	LAYERED_DIRECTORY _FS_ "Writable"
-#define REMOVED_DIRECTORY	LAYERED_DIRECTORY _FS_ "Removed"
+#define SECOND_DIRECTORY	LAYERED_DIRECTORY _FS_ "Second"
+#define THIRD_DIRECTORY		LAYERED_DIRECTORY _FS_ "Third"
 #define GAME_SEQUENCE		LAYERED_DIRECTORY _FS_ "GameSequence"
 
 
@@ -140,7 +141,6 @@ void TestLayeredConnectionReadsAndWrites(void)
 	CCodabase*			pcLevel;
 	CSequence*			pcLevelSequence;
 	CCodabase*			pcWritable;
-	CCodabase*			pcRemoved;
 	CSequence*			pcGameSequence;
 	CLayeredConnection	cLayered;
 	SLogConfig			sLogConfig;
@@ -153,15 +153,16 @@ void TestLayeredConnectionReadsAndWrites(void)
 	pcLevelSequence = CSequenceFactory::Create(LEVEL_SEQUENCE, DS_No);
 	pcLevel = CCodabaseFactory::Create(LEVEL_DIRECTORY, IWT_No, DS_No);
 	pcWritable = CCodabaseFactory::Create(WRITABLE_DIRECTORY, IWT_No, DS_No);
-	pcRemoved = CCodabaseFactory::CreateSmall(REMOVED_DIRECTORY, IWT_No, DS_No);
 	pcGameSequence = CSequenceFactory::Create(GAME_SEQUENCE, DS_No);
 	AssertTrue(pcWritable->Open());
-	AssertTrue(pcRemoved->Open());
 
-	cLayered.Init(pcWritable, pcRemoved, pcGameSequence);
+	cLayered.Init(pcWritable, pcGameSequence);
 	AssertTrue(cLayered.AddReadOnly(pcLevel, pcLevelSequence));
 	AssertSize(2, cLayered.NumLayers());
 	AssertLong(4LL, pcGameSequence->PeekNext());
+
+	//A world nothing was removed from has no marker, so it isn't searched for tombstones.
+	AssertFalse(pcWritable->Contains(TOMBSTONES_MARKER_O_INDEX));
 
 	//Reads fall through to the level.
 	AssertLayeredString("closed", &cLayered, 1);
@@ -202,7 +203,7 @@ void TestLayeredConnectionReadsAndWrites(void)
 	AssertTrue(cLayered.Remove(2));
 	AssertFalse(cLayered.Contains(2));
 	AssertFalse(cLayered.Get(2, NULL, NULL, 0));
-	AssertTrue(pcRemoved->Contains(2));
+	AssertTrue(pcWritable->Contains(TOMBSTONE_O_INDEX(2)));
 	AssertTrue(pcLevel->Contains(2));
 	AssertFalse(cLayered.Remove(2));
 
@@ -216,7 +217,7 @@ void TestLayeredConnectionReadsAndWrites(void)
 	//Removing an object only the writable layer holds leaves no tombstone.
 	AssertTrue(cLayered.Remove(oiRabbit));
 	AssertFalse(cLayered.Contains(oiRabbit));
-	AssertFalse(pcRemoved->Contains(oiRabbit));
+	AssertFalse(pcWritable->Contains(TOMBSTONE_O_INDEX(oiRabbit)));
 
 	//An object keeps its name: Put with another name is refused, as it is by a Codabase.
 	sLogConfig = gcLogger.SetSilent();
@@ -230,7 +231,7 @@ void TestLayeredConnectionReadsAndWrites(void)
 	//Writing a removed object brings it back.
 	AssertTrue(cLayered.Put(2, (void*)"boulder", 8));
 	AssertTrue(cLayered.Contains(2));
-	AssertFalse(pcRemoved->Contains(2));
+	AssertFalse(pcWritable->Contains(TOMBSTONE_O_INDEX(2)));
 	AssertLayeredString("boulder", &cLayered, 2);
 
 	//Written back without its name, the level's name for it no longer finds it.
@@ -245,18 +246,14 @@ void TestLayeredConnectionReadsAndWrites(void)
 	AssertTrue(cLayered.Remove(2));
 	cLayered.Kill();
 	AssertTrue(pcWritable->Close());
-	AssertTrue(pcRemoved->Close());
 	SafeKill(pcWritable);
-	SafeKill(pcRemoved);
 	SafeKill(pcGameSequence);
 
 	//The layers are as they were left when they are opened again.
 	pcWritable = CCodabaseFactory::Create(WRITABLE_DIRECTORY, IWT_No, DS_No);
-	pcRemoved = CCodabaseFactory::CreateSmall(REMOVED_DIRECTORY, IWT_No, DS_No);
 	pcGameSequence = CSequenceFactory::Create(GAME_SEQUENCE, DS_No);
 	AssertTrue(pcWritable->Open());
-	AssertTrue(pcRemoved->Open());
-	cLayered.Init(pcWritable, pcRemoved, pcGameSequence);
+	cLayered.Init(pcWritable, pcGameSequence);
 	AssertTrue(cLayered.AddReadOnly(pcLevel, pcLevelSequence));
 	AssertLong(6LL, pcGameSequence->PeekNext());
 	AssertFalse(cLayered.Contains(1));
@@ -269,13 +266,264 @@ void TestLayeredConnectionReadsAndWrites(void)
 
 	cLayered.Kill();
 	AssertTrue(pcWritable->Close());
-	AssertTrue(pcRemoved->Close());
 	SafeKill(pcWritable);
-	SafeKill(pcRemoved);
 	SafeKill(pcGameSequence);
 	SafeKill(pcLevel);
 	SafeKill(pcLevelSequence);
 
+	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A Codabase with its sequence in the same directory.
+//
+//////////////////////////////////////////////////////////////////////////
+struct STestLayer
+{
+	CCodabase*	pcCodabase;
+	CSequence*	pcSequence;
+
+	void Init(const char* szDirectory, bool bOpen)
+	{
+		CChars	szSequence;
+
+		szSequence.Init(szDirectory);
+		szSequence.Append("Sequence");
+		pcSequence = CSequenceFactory::Create(szSequence.Text(), DS_No);
+		szSequence.Kill();
+		pcCodabase = CCodabaseFactory::CreateSmall(szDirectory, IWT_No, DS_No);
+		if (bOpen)
+		{
+			AssertTrue(pcCodabase->Open());
+		}
+	}
+
+	void Kill(bool bClose)
+	{
+		if (bClose)
+		{
+			AssertTrue(pcCodabase->Close());
+		}
+		SafeKill(pcCodabase);
+		SafeKill(pcSequence);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of the store's own records are below 0: its tombstones, and
+// the marker if it has any.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 TestLayeredConnectionNumBelowZero(CDataReader* pcReader)
+{
+	SIndexTreeFileIterator	sIter;
+	OIndex					oi;
+	int64					iCount;
+
+	iCount = 0;
+	oi = pcReader->StartIndexIteration(&sIter, NULL, NULL, 0);
+	while (oi != INVALID_O_INDEX)
+	{
+		iCount += (oi < 0) ? 1 : 0;
+		oi = pcReader->IndexIterate(&sIter, NULL, NULL, 0);
+	}
+	return iCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A world with removals read under a second, and both under a third.
+// Every layer's removals count, an object added again above one is found,
+// and no tombstone is ever given out.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLayeredConnectionThreeDeep(void)
+{
+	CFileUtil			cFileUtil;
+	STestLayer			sLevel;
+	STestLayer			sFirst;
+	STestLayer			sSecond;
+	STestLayer			sThird;
+	CLayeredConnection	cLayered;
+	SLogConfig			sLogConfig;
+	uint8				uiByte;
+
+	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
+	TestLayeredConnectionWriteLevel();
+
+	//The level has records at the two highest indices, as a store's schema and merges are.
+	sLevel.Init(LEVEL_DIRECTORY, true);
+	AssertTrue(sLevel.pcCodabase->Add(MAX_O_INDEX, "@Schema", (void*)"schema", 7));
+	AssertTrue(sLevel.pcCodabase->Add(MAX_O_INDEX - 1, "@Merges", (void*)"merges", 7));
+	sLevel.Kill(true);
+
+	//The first world has removals only.  Nothing of the level's but what was removed is hidden.
+	sLevel.Init(LEVEL_DIRECTORY, false);
+	sFirst.Init(WRITABLE_DIRECTORY, true);
+	cLayered.Init(sFirst.pcCodabase, sFirst.pcSequence);
+	AssertTrue(cLayered.AddReadOnly(sLevel.pcCodabase, sLevel.pcSequence));
+	AssertLong(5, TestLayeredConnectionNumIndices(&cLayered));
+	AssertTrue(cLayered.Remove("Door"));
+	AssertTrue(cLayered.Remove(2));
+	AssertTrue(sFirst.pcCodabase->Contains(TOMBSTONES_MARKER_O_INDEX));
+	AssertLong(3, TestLayeredConnectionNumBelowZero(sFirst.pcCodabase));
+	AssertLong(3, TestLayeredConnectionNumIndices(&cLayered));
+	AssertSize(1, cLayered.LayerOf(MAX_O_INDEX));
+	AssertSize(1, cLayered.LayerOf(MAX_O_INDEX - 1));
+	AssertLayeredNames("@Merges,@Schema,Tree", &cLayered);
+	AssertTrue(cLayered.CommitSoFar());
+	cLayered.Kill();
+	sFirst.Kill(true);
+
+	//The second world, over it.
+	sFirst.Init(WRITABLE_DIRECTORY, false);
+	sSecond.Init(SECOND_DIRECTORY, true);
+	cLayered.Init(sSecond.pcCodabase, sSecond.pcSequence);
+	AssertTrue(cLayered.AddReadOnly(sFirst.pcCodabase, sFirst.pcSequence));
+	AssertTrue(cLayered.AddReadOnly(sLevel.pcCodabase, sLevel.pcSequence));
+	AssertFalse(cLayered.Contains(1));
+	AssertFalse(cLayered.Contains(2));
+	AssertLong(INVALID_O_INDEX, cLayered.GetIndex("Door"));
+	AssertLong(3, TestLayeredConnectionNumIndices(&cLayered));
+	AssertLayeredNames("@Merges,@Schema,Tree", &cLayered);
+
+	//What was removed below isn't there to remove again.  Added again and removed, it needs no tombstone of this world's.
+	AssertFalse(cLayered.Remove(1));
+	AssertTrue(cLayered.Add(2, "Pebble", (void*)"pebble", 7));
+	AssertSize(0, cLayered.LayerOf(2));
+	AssertTrue(cLayered.Remove(2));
+	AssertFalse(cLayered.Contains(2));
+	AssertLong(0, TestLayeredConnectionNumBelowZero(sSecond.pcCodabase));
+
+	AssertTrue(cLayered.Add(2, "Boulder", (void*)"boulder", 8));
+	AssertTrue(cLayered.Put(1, "Door", (void*)"new door", 9));
+	AssertTrue(cLayered.Remove("Tree"));
+	AssertLong(2, TestLayeredConnectionNumBelowZero(sSecond.pcCodabase));
+	AssertLong(4, TestLayeredConnectionNumIndices(&cLayered));
+	AssertLayeredNames("@Merges,@Schema,Boulder,Door", &cLayered);
+	cLayered.Kill();
+	sSecond.Kill(true);
+
+	//The third, over both.
+	sSecond.Init(SECOND_DIRECTORY, false);
+	sThird.Init(THIRD_DIRECTORY, true);
+	cLayered.Init(sThird.pcCodabase, sThird.pcSequence);
+	AssertTrue(cLayered.AddReadOnly(sSecond.pcCodabase, sSecond.pcSequence));
+	AssertTrue(cLayered.AddReadOnly(sFirst.pcCodabase, sFirst.pcSequence));
+	AssertTrue(cLayered.AddReadOnly(sLevel.pcCodabase, sLevel.pcSequence));
+	AssertSize(4, cLayered.NumLayers());
+	AssertLayeredString("new door", &cLayered, 1);
+	AssertLayeredString("boulder", &cLayered, 2);
+	AssertFalse(cLayered.Contains(3));
+	AssertSize(3, cLayered.LayerOf(MAX_O_INDEX));
+	AssertLong(4, TestLayeredConnectionNumIndices(&cLayered));
+	AssertLayeredNames("@Merges,@Schema,Boulder,Door", &cLayered);
+
+	//Removed again here, with a tombstone now, and written back.
+	AssertTrue(cLayered.Remove("Boulder"));
+	AssertFalse(cLayered.Contains(2));
+	AssertLong(2, TestLayeredConnectionNumBelowZero(sThird.pcCodabase));
+	AssertLong(3, TestLayeredConnectionNumIndices(&cLayered));
+	AssertTrue(cLayered.Put(2, (void*)"gravel", 7));
+	AssertLayeredString("gravel", &cLayered, 2);
+	AssertLong(1, TestLayeredConnectionNumBelowZero(sThird.pcCodabase));
+
+	//A tombstone can't be reached through the stack, nor one made.
+	uiByte = 1;
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cLayered.Contains(TOMBSTONE_O_INDEX(3)));
+	AssertFalse(cLayered.Get(TOMBSTONE_O_INDEX(3), &uiByte));
+	AssertFalse(cLayered.Remove(TOMBSTONE_O_INDEX(3)));
+	AssertFalse(cLayered.Set(TOMBSTONE_O_INDEX(3), &uiByte, 1));
+	AssertFalse(cLayered.Put(TOMBSTONE_O_INDEX(1), &uiByte, 1));
+	AssertFalse(cLayered.Put(TOMBSTONE_O_INDEX(1), "One", &uiByte, 1));
+	AssertFalse(cLayered.Add(TOMBSTONE_O_INDEX(1), &uiByte, 1));
+	AssertFalse(cLayered.Add(TOMBSTONE_O_INDEX(1), "One", &uiByte, 1));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(cLayered.Contains(1));
+
+	cLayered.Kill();
+	sThird.Kill(true);
+	sSecond.Kill(false);
+	sFirst.Kill(false);
+	sLevel.Kill(false);
+	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A commit with a write and two removals, stopped after each of its
+// steps: started again, the stack has all of them or none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLayeredConnectionCrash(void)
+{
+	CFileUtil			cFileUtil;
+	STestLayer			sLevel;
+	STestLayer			sGame;
+	CLayeredConnection	cLayered;
+	SLogConfig			sLogConfig;
+	size				uiSteps;
+	size				uiBefore;
+	bool				bCommitted;
+
+	uiBefore = 0;
+	bCommitted = false;
+	for (uiSteps = 0; !bCommitted; uiSteps++)
+	{
+		cFileUtil.RemoveDir(LAYERED_DIRECTORY);
+		TestLayeredConnectionWriteLevel();
+		sLevel.Init(LEVEL_DIRECTORY, false);
+		sGame.Init(WRITABLE_DIRECTORY, true);
+		cLayered.Init(sGame.pcCodabase, sGame.pcSequence);
+		AssertTrue(cLayered.AddReadOnly(sLevel.pcCodabase, sLevel.pcSequence));
+		AssertTrue(cLayered.Put(1, (void*)"opened", 7));
+		AssertTrue(cLayered.CommitSoFar());
+
+		AssertTrue(cLayered.Put(3, (void*)"felled", 7));
+		AssertTrue(cLayered.Remove(1));
+		AssertTrue(cLayered.Remove(2));
+		sLogConfig = gcLogger.SetSilent();
+		sGame.pcCodabase->StopCommitAfter(uiSteps);
+		bCommitted = cLayered.CommitSoFar();
+		AssertBool(!bCommitted, sGame.pcCodabase->IsFailed());
+		cLayered.Kill();
+		sGame.Kill(false);
+
+		sGame.Init(WRITABLE_DIRECTORY, true);
+		gcLogger.SetConfig(&sLogConfig);
+		cLayered.Init(sGame.pcCodabase, sGame.pcSequence);
+		AssertTrue(cLayered.AddReadOnly(sLevel.pcCodabase, sLevel.pcSequence));
+		if (cLayered.Contains(1))
+		{
+			//None of them.  Once a stop leaves the commit made, every later one does.
+			AssertSize(uiSteps, uiBefore);
+			uiBefore++;
+			AssertLayeredString("opened", &cLayered, 1);
+			AssertLayeredString("rock", &cLayered, 2);
+			AssertLayeredString("oak", &cLayered, 3);
+			AssertLong(0, TestLayeredConnectionNumBelowZero(sGame.pcCodabase));
+		}
+		else
+		{
+			AssertFalse(cLayered.Contains(2));
+			AssertLayeredString("felled", &cLayered, 3);
+			AssertLong(1, TestLayeredConnectionNumIndices(&cLayered));
+		}
+		cLayered.Kill();
+		sGame.Kill(true);
+		sLevel.Kill(false);
+	}
+
+	//The start mark, the files, the rewrite mark, the files again and the two marks removed: half of it is before.
+	AssertTrue(uiBefore > 2);
+	AssertSize((uiSteps - 1) / 2, uiBefore);
 	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
 }
 
@@ -292,6 +540,8 @@ void TestLayeredConnection(void)
 	BeginTests();
 
 	TestLayeredConnectionReadsAndWrites();
+	TestLayeredConnectionThreeDeep();
+	TestLayeredConnectionCrash();
 
 	TestStatistics();
 	DataMemoryKill();

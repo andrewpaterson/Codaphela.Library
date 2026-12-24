@@ -40,10 +40,10 @@ class CBaseObject;
 
 //The merges of the store's last evolution (CEvolver::Merged), kept for the run of each layer made over it: its own
 //record, below the schema's, which only an evolver reads.  From FIRST_RESERVED_O_INDEX on, a record is the store's own
-//and not an object.
+//and not an object; the first of them is never used, as a layer's tombstones marker is made from it.
 #define MERGES_O_INDEX			(MAX_O_INDEX - 1)
 #define MERGES_OBJECT_NAME		"@Merges"
-#define FIRST_RESERVED_O_INDEX	MERGES_O_INDEX
+#define FIRST_RESERVED_O_INDEX	TOMBSTONES_RESERVED_O_INDEX
 
 //What the schema object's own data starts with, and the version of its layout, which is frozen: a later layout is a
 //new number, and the old ones are still read.

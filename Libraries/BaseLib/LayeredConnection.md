@@ -7,9 +7,9 @@ changes go in the writable one.
 
 How it is set up:
 
-1. The caller makes the Codabases and sequences, and opens the writable Codabase and the one for removals, since
-   writes need their sessions.  The read-only Codabases are started and never opened.
-2. Init is given the writable connection, the connection for removals and the writable sequence.
+1. The caller makes the Codabases and sequences, and opens the writable Codabase, since writes need its session.  The
+   read-only Codabases are started and never opened.
+2. Init is given the writable connection and the writable sequence.
 3. AddReadOnly adds each read-only layer, the highest first, with that layer's own sequence.
 4. [`ObjectsInit(CDataConnection*, CSequenceConnection*)`] is given the connection and GetSequence.
 
@@ -21,18 +21,26 @@ The rules:
 - Writes go to the writable layer.  A record only a lower layer holds is copied up when it is changed: it is
   written to the writable layer whole, with the name it has below, and keeps its index, since records in read-only
   layers that refer to it can't be changed.
-- Removing a record that a read-only layer holds puts a tombstone, a record of one byte with the same index, in the
-  removals connection, so the record doesn't come back from below.  Writing the index again takes the tombstone out.
+- Removing a record that would otherwise be read from a layer below puts a tombstone in the writable layer, so the
+  record doesn't come back.  Writing the index again takes the tombstone out.
+- Every layer's tombstones count, not only the writable one's.  A search for a record goes down from the top and stops
+  at the first layer that holds the record or its tombstone.
 - Names need no tombstones.  A record carries its name, so a name found in a layer counts only if that layer is the
   highest holding the name's index; a name of a record that was removed, or copied up, doesn't count where it was.
 - New indices come from the writable sequence, which AddReadOnly moves above each read-only layer's own, so a new
   record never hides one below.
 
-The removals connection holds a byte for each removed record, so a small Codabase does
-([`CCodabaseFactory::CreateSmall`]).
+A tombstone for index oi is a record of one byte with the index [`TOMBSTONE_O_INDEX`] gives, which is below -1.  A
+record's index is never below 0, so the two can't be confused.  A tombstone is seen only in the layer's own store:
+through this connection Contains, Get, Set and Remove find nothing at an index below 0, Add and Put refuse one, and no
+iteration gives one.
 
-A commit is two commits, the writable layer's and then the removals', so a crash between them can leave the writes
-without their removals.
+A layer that has tombstones holds a marker too ([`TOMBSTONES_MARKER_O_INDEX`]), written with the first.  Each layer is
+asked for it once, as it is added, and a layer without it is never searched for tombstones.  So a stack of layers that
+removed nothing costs no more to search than the layers' own records do.
+
+The tombstones are records of the writable layer, so its commit has the writes and the removals together: a crash
+leaves both or neither.
 
 It has one index iteration and one name iteration at a time: each keeps which layer it is in here.  Nothing in it is
 locked, and the forms that take a [`CChars`] name use it without checking for NULL.
@@ -41,14 +49,15 @@ locked, and the forms that take a [`CChars`] name use it without checking for NU
 
 The layers, top first.  Layer 0 is the writable connection; AddReadOnly adds each read-only layer after the last.
 
+### [`CLayeredConnection::mabTombstones`]
+
+Whether each layer has tombstones, in the order of mapcLayers.  AddLayer asks the layer for its marker.  PutTombstone
+sets the writable layer's; nothing sets it back, so it may stay true for a layer whose tombstones have gone, which
+costs a search and changes no answer.
+
 ### [`CLayeredConnection::mpcWritable`]
 
 The writable connection, which is also layer 0.  Every write goes to it.
-
-### [`CLayeredConnection::mpcRemoved`]
-
-The removals connection: it holds a one byte record, a tombstone, at the index of each record that was removed
-while a read-only layer held it.
 
 ### [`CLayeredConnection::mpcSequence`]
 
@@ -70,10 +79,10 @@ it out.
 
 ### [`CLayeredConnection::Init`]
 
-Initialises the connection with pcWritable as its only layer, and both iterations at layer 0.
+Initialises the connection with pcWritable as its only layer, and both iterations at layer 0.  It asks pcWritable
+whether it has tombstones (AddLayer), so pcWritable must be open.
 
-- `pcWritable`: the top layer, which takes the writes.
-- `pcRemoved`: the connection the tombstones are kept in.
+- `pcWritable`: the top layer, which takes the writes and the tombstones.
 - `pcSequence`: the sequence that hands out the indices of records added through this connection.
 
 ### [`CLayeredConnection::AddReadOnly`]
@@ -88,7 +97,7 @@ already uses.
 
 ### [`CLayeredConnection::Kill`]
 
-Frees the list of layers and forgets the connections and the sequence.  They belong to the caller: none is closed
+Frees the lists of layers and of which have tombstones, and forgets the connections and the sequence.  They belong to the caller: none is closed
 or killed here.
 
 ### [`CLayeredConnection::GetSequence`]
@@ -117,8 +126,8 @@ Returns the layer the record of index oi is read from (FindLayer).
 Adds a new record to the writable layer, taking out a tombstone for its index first.  A NULL or empty name adds it
 without one.
 
-- Returns: false, logged, if any layer already holds the index or the name; otherwise what the writable layer
-  returns.
+- Returns: false, logged, if the index is below 0 or the stack already holds the index or the name; otherwise what the
+  writable layer returns.
 
 ### [`CLayeredConnection::Set`]
 
@@ -142,7 +151,7 @@ The form without a name copies the record up with the name it has below, or adds
 
 A NULL or empty name is the form without a name.
 
-- Returns: false, logged, on those errors; otherwise what the writable layer returns.
+- Returns: false, logged, on those errors and for an index below 0; otherwise what the writable layer returns.
 
 ### [`CLayeredConnection::Get`]
 
@@ -173,15 +182,14 @@ Whether the stack holds a record of index oi that hasn't been removed, or a name
 ### [`CLayeredConnection::Remove`]
 
 Removes a record the stack holds, found by its index or its name.  It removes it from the writable layer if that
-holds it, and if any read-only layer holds the index it puts a tombstone in the removals connection.
+holds it.  If a search from the layer below would then find the record, it puts a tombstone in the writable layer
+(PutTombstone); a record that a lower layer has removed already needs none.
 
 - Returns: false if the stack doesn't hold the record, or a write failed.
 
 ### [`CLayeredConnection::Flush`]
 
-Flushes the writable connection and then the removals connection.
-
-- Returns: false if either failed.
+Flushes the writable connection, and returns what it returns.
 
 ### [`CLayeredConnection::IsWriteThrough`]
 
@@ -189,10 +197,10 @@ Whether the writable layer's store writes each change at once.
 
 ### [`CLayeredConnection::CommitSoFar`]
 
-Commits the writable connection and then the removals connection: two commits, so a crash between them can leave
-writes on the disk without their removals.  The second is tried even if the first fails.
+Commits the writable connection, which has the tombstones too, so the writes and the removals reach the disk in one
+commit.
 
-- Returns: false if either failed.
+- Returns: what the writable connection returns.
 
 ### [`CLayeredConnection::StartIndexIteration`]
 
@@ -226,26 +234,46 @@ below in turn (NextName).
 
 ### [`CLayeredConnection::FindLayer`]
 
-Returns the highest layer that holds the record of index oi.  It asks the writable layer first, which never holds a
-removed index; then, unless the index has a tombstone, each read-only layer from the top.
+Returns the highest layer that holds the record of index oi (FindLayerFrom the writable layer).
 
 - Returns: the layer, or [`ARRAY_ELEMENT_NOT_FOUND`] if none holds it or it was removed.
 
-### [`CLayeredConnection::IsRemoved`]
+### [`CLayeredConnection::FindLayerFrom`]
 
-Whether the removals connection holds a tombstone for index oi.
+Goes down the layers from uiFirst until one holds the record of index oi or a tombstone for it.  It asks a layer for
+the tombstone only when the layer doesn't hold the record.
 
-### [`CLayeredConnection::ClearRemoved`]
+- Returns: the layer that holds the record; [`ARRAY_ELEMENT_NOT_FOUND`] if a tombstone was found first, if no layer
+  has either, or if oi is below 0.
 
-Takes the tombstone for index oi out of the removals connection, if there is one.  It is called before a record is
-written to the writable layer at an index that was removed.
+### [`CLayeredConnection::AddLayer`]
+
+Adds pcLayer after the last layer, and asks it whether it holds the marker of a layer with tombstones
+(mabTombstones).
+
+### [`CLayeredConnection::HasTombstone`]
+
+Whether layer uiLayer has a tombstone for index oi.  A layer known to have none isn't asked.
+
+### [`CLayeredConnection::PutTombstone`]
+
+Puts a tombstone for index oi in the writable layer, and the marker first if the layer hasn't got it.  It asks the
+layer itself for the marker, not mabTombstones: a session that was dropped takes the marker it wrote with it.
+
+- Returns: false if a write failed.
+
+### [`CLayeredConnection::ClearTombstone`]
+
+Takes the tombstone for index oi out of the writable layer, if there is one.  It is called before a record is written
+there at an index that was removed.  The marker stays.
 
 - Returns: false if the tombstone couldn't be removed.
 
-### [`CLayeredConnection::HeldBelowWritable`]
+### [`CLayeredConnection::CheckIndex`]
 
-Whether any read-only layer holds a record of index oi, removed or not.  Remove asks it to know whether a tombstone
-is needed.
+Checks that oi can be a record's index.  Add and Put call it before they write.
+
+- Returns: false, logged, if oi is below 0.
 
 ### [`CLayeredConnection::PutCopyingUp`]
 
@@ -253,12 +281,12 @@ Writes the record of index oi to the writable layer.  If the writable layer hold
 any tombstone and puts the bytes without a name.  If only a lower layer holds it, it reads the record's name from
 that layer and puts the bytes under that name, so the copy in the writable layer carries the record's name.
 
-- Returns: what the writable layer's Put returns.
+- Returns: false, logged, if oi is below 0; otherwise what the writable layer's Put returns.
 
 ### [`CLayeredConnection::NextIndex`]
 
 Finishes a step of the index iteration.  Starting from oi, the result of the present layer's iteration, it passes
-over each index that a higher layer holds or that was removed, and when the layer is done it starts the next layer's
+over each index that a higher layer holds or that was removed, and each below 0, and when the layer is done it starts the next layer's
 iteration, until it has an index whose highest layer is the one it came from.  The record's bytes and length are
 whatever the layer's iteration put in pvData and piDataSize.
 

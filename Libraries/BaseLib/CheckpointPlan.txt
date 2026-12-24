@@ -1,6 +1,6 @@
-Status: in progress 2026-12-24 — step 1 measured; step 2a's first tests show that D1, D3 and E1 are real faults; nothing of the checkpoints built
-Next: the questions (Questions for the user, below), then step 2 and step 2a's fixes
-Waiting on the user: the last question, 9, whether steps 4, 5 and 6 are worth building; then the go to build
+Status: in progress 2026-12-24 — steps 1 and 2 done: a layered world is saved in one commit; step 2a being built
+Next: step 2a (Destroy and Evict), then steps 3 and 3a
+Waiting on the user: question 9, whether steps 4, 5 and 6 are worth building
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -67,9 +67,10 @@ Step 1, measure.  In TestObjectsSpeed, a world of 100,000 objects with 1% change
   They decide whether steps 4, 5 and 6 are worth building: show the user before going on to those.
   Done 2026-12-24: TestObjectsSpeedCheckpoint, and Step 1's numbers, below.
 
-Step 2, one commit for a layered world.  CLayeredConnection keeps the objects removed from a read-only layer in a
-  second Codabase, and CommitSoFar commits the two one after the other, so a crash in between can bring a destroyed
-  object back.  Keep the tombstones in the writable Codabase instead and drop the second one from Init.
+Step 2, one commit for a layered world.  CLayeredConnection kept the objects removed from a read-only layer in a
+  second Codabase, and CommitSoFar committed the two one after the other, so a crash in between could bring a destroyed
+  object back.  The tombstones are in the writable Codabase instead, and the second one is gone from Init.
+  Done 2026-12-24.  The tests stop a commit at each of its steps with CCodabase::StopCommitAfter.
   - A tombstone for oi is a record of one byte with the index ~oi.  An object's index is FIRST_O_INDEX (1) or more, so
     ~oi is -2 or less: never INVALID_O_INDEX (-1), NULL_O_INDEX (0) or an object's.  The store's format is unchanged.
   - An empty record under oi itself can't be used: Add and Put refuse empty data, and Set with a size of 0 keeps the
@@ -297,12 +298,12 @@ open: none is decided.
   CEvolverFile overrides IsWriteThrough.  Taking the parameter from the factory reaches about 130 files, HCP65's kernal
   Codabase tests among them.
 - The crash tests: TestDurableFileController does the steps of CDurableSet::End by hand on a controller of its own.  A
-  Codabase's is protected and End is called whole, so stopping a commit needs a stop point in CDurableSet, set by a
-  call.
+  Codabase's is protected and End is called whole, so stopping a commit needed a stop point in CDurableSet, set by a
+  call: CDurableSet::StopEndAfter, built in step 2.
 
 Confirmed as written: write-through's saves stay in the session's write set; Add and Put refuse empty data and Set
-with a size of 0 keeps the size; ~oi is taken as an index; 18 test files use IWT_Yes; the layered connection's
-CommitSoFar is two commits.
+with a size with a size of 0 keeps the size; ~oi is taken as an index; 18 test files use IWT_Yes; the layered connection's
+CommitSoFar was two commits (step 2 made it one).
 
 Checks, for each step
 ---------------------

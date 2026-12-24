@@ -70,6 +70,7 @@ public:
 	CReadTransaction*	BeginReadTransaction(void);
 	CLockManager*		GetLockManager(void);
 	bool				IsFailed(void);
+	void				StopCommitAfter(size uiSteps);
 	lsize				NumVersions(void);
 
 	bool	ValidateConfigInitialised(void);

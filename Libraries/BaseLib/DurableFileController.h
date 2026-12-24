@@ -48,6 +48,7 @@ public:
 	bool			Begin(CDurableFile* pcFirst, ...);
 	bool			End(void);
 	void			Abort(void);
+	void			StopEndAfter(size uiSteps);
 	bool			Recover(void);
 	bool			Recover(CDurableFile* pcFirst, ...);
 	bool			Check(bool bThorough, bool bLogError);
