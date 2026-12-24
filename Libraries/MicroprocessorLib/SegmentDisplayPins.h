@@ -50,7 +50,6 @@ public:
 	static	const char*	GetSegmentName(size uiSegments, size uiSegment);
 
 protected:
-			CPort*		AddPin(size uiDigit, size uiDigits, const char* szName);
 };
 
 #endif // __SEGMENT_DISPLAY_PINS_H__

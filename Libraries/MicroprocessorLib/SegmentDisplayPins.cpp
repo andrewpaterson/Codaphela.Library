@@ -46,30 +46,12 @@ void CSegmentDisplayPins::Init(size uiDigits, size uiSegments)
 	{
 		for (j = 0; j < uiSegments; j++)
 		{
-			mapcSegments.Add(AddPin(i, uiDigits, GetSegmentName(uiSegments, j)));
+			mapcSegments.Add(AddGroupPort(i, uiDigits, GetSegmentName(uiSegments, j), PT_Input));
 		}
-		mapcCommons.Add(AddPin(i, uiDigits, SEGMENT_DISPLAY_PIN_COMMON));
+		mapcCommons.Add(AddGroupPort(i, uiDigits, SEGMENT_DISPLAY_PIN_COMMON, PT_Input));
 	}
 
 	PostInit();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CPort* CSegmentDisplayPins::AddPin(size uiDigit, size uiDigits, const char* szName)
-{
-	CPort*	pcPort;
-	CChars	szPin;
-
-	szPin.Init();
-	CalculateGroupPortName(&szPin, uiDigit, uiDigits, szName, 0, 1);
-	pcPort = NewMalloc<CPort>();
-	pcPort->Init(PT_Input, szPin.Text(), this);
-	szPin.Kill();
-	return pcPort;
 }
 
 

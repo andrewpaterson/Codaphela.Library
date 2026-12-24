@@ -20,7 +20,6 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "Trace.h"
-#include "Voltage.h"
 #include "SegmentDisplay.h"
 
 
@@ -109,6 +108,5 @@ uint64 CSegmentDisplay::GetLit(int64 iTime)
 //////////////////////////////////////////////////////////////////////////
 bool CSegmentDisplay::NeedsPower(void) const { return false; }
 const char* CSegmentDisplay::GetType(void) { return SEGMENT_DISPLAY_TYPE; }
-bool CSegmentDisplay::IsCommonAnode(void) const { return mbCommonAnode; }
 CSegmentDisplayPins* CSegmentDisplay::GetSegmentDisplayPins(void) { return (CSegmentDisplayPins*)&mpPins; }
 

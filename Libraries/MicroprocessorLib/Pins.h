@@ -57,6 +57,7 @@ public:
 			CPowerInPort*		GetVoltageGround(void) const;
 			CPowerInPort*		AddSecondVcc(void);
 			CPowerInPort*		GetSecondVoltageCommon(void) const;
+			CPort*				AddGroupPort(size uiGroup, size uiGroupCount, const char* szName, EPortType eType);
 
 			void				InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort);
 	virtual void				TraceConnected(CTimeline* pcTimeline, CPort* pcPort);

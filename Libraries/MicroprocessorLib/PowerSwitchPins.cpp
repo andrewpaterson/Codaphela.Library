@@ -44,6 +44,7 @@ void CPowerSwitchPins::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedExpression: a Class function declares its own class's fields, of whatever types they are.
 void CPowerSwitchPins::Class(void)
 {
 	CPins::Class();

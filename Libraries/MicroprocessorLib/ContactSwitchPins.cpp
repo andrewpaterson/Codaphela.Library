@@ -46,18 +46,11 @@ void CContactSwitchPins::Init(size uiContacts)
 //////////////////////////////////////////////////////////////////////////
 void CContactSwitchPins::AddPins(CArrayPortPtr* papcPorts, size uiContacts, const char* szSide)
 {
-	CPort*	pcPort;
-	CChars	szName;
 	size	i;
 
 	for (i = 0; i < uiContacts; i++)
 	{
-		szName.Init();
-		CalculateGroupPortName(&szName, i, uiContacts, szSide, 0, 1);
-		pcPort = NewMalloc<CPort>();
-		pcPort->Init(PT_Bidirectional, szName.Text(), this);
-		szName.Kill();
-		papcPorts->Add(pcPort);
+		papcPorts->Add(AddGroupPort(i, uiContacts, szSide, PT_Bidirectional));
 	}
 }
 

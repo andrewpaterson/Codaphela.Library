@@ -49,7 +49,6 @@ public:
 	virtual const char*				GetType(void);
 
 			uint64					GetLit(int64 iTime);
-			bool					IsCommonAnode(void) const;
 			CSegmentDisplayPins*	GetSegmentDisplayPins(void);
 };
 

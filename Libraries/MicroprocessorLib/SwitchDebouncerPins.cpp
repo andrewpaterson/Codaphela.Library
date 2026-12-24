@@ -26,6 +26,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: the ports are of this chip's own kinds and names, as an RC element's are of its.
 void CSwitchDebouncerPins::Init(CVoltageConfigurationSource* pcVoltageConfiguration)
 {
 	PreInit();
@@ -43,6 +44,7 @@ void CSwitchDebouncerPins::Init(CVoltageConfigurationSource* pcVoltageConfigurat
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a Class function declares its own class's fields, of whatever types they are.
 void CSwitchDebouncerPins::Class(void)
 {
 	CPins::Class();

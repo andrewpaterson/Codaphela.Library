@@ -195,6 +195,25 @@ void CPins::CalculateGroupPortName(CChars* psz, size uiGroup, size uiGroupCount,
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A port with no logic levels, one of a group's, named as those are.
+//
+//////////////////////////////////////////////////////////////////////////
+CPort* CPins::AddGroupPort(size uiGroup, size uiGroupCount, const char* szName, EPortType eType)
+{
+	CPort*	pcPort;
+	CChars	szPin;
+
+	szPin.Init();
+	CalculateGroupPortName(&szPin, uiGroup, uiGroupCount, szName, 0, 1);
+	pcPort = NewMalloc<CPort>();
+	pcPort->Init(eType, szPin.Text(), this);
+	szPin.Kill();
+	return pcPort;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CPins::SetIntegratedCircuit(CIntegratedCircuit* pcIntegratedCircuit) { mpcIntegratedCircuit = pcIntegratedCircuit; }
