@@ -251,6 +251,12 @@ Whether the file is marked busy, as it is inside a call.  Nothing calls it.
 
 Returns the volume Init was given.  HCP65's kernal asks each open file for it when a volume is unmounted.
 
+### [`CFatFile::GetDirectoryEntry`]
+
+Returns the file's directory entry, as it was when the file was opened with what the writes have changed since.
+HCP65's kernal compares its place on the volume, uiSectorAddress and uiSectorOffset, with another entry's to tell
+whether the two are the same file.
+
 ### [`CFatFile::GetAccessFlags`]
 
 Returns the access flags the file was opened with and those Open added.  HCP65's kernal checks

@@ -46,6 +46,7 @@ public:
 	uint32		Size(void) noexcept;
 	bool		IsBusy(void) const noexcept;
 	CFatVolume*	GetVolume(void) const { return mpcVolume; }
+	const SFatDirectoryEntry*	GetDirectoryEntry(void) const { return &msFile.sDirectoryEntry; }
 	uint8		GetAccessFlags(void) const noexcept;
 
 	EFatCode	AllocateClusters(uint32 bytes) noexcept;
