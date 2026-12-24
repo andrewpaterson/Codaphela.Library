@@ -981,13 +981,16 @@ bool CNamedIndexedData::ValidateOidToNameToOid(void)
 	CNamedIndexedHeader*	pcHeader;
 	char*					szName;
 	OIndex					oiFromData;
+	int64					iNumWalked;
 
 	pvData = cStackMemory.Init();
 	uiMaxDataSize = cStackMemory.GetStackSize();
+	iNumWalked = 0;
 
 	oi = StartIndexIteration(&sIter, NULL, NULL, 0);
 	while (oi != INVALID_O_INDEX)
 	{
+		iNumWalked++;
 		bResult = mcData.Get(oi, &uiDataSize, pvData, uiMaxDataSize);
 		if (!bResult)
 		{
@@ -1026,6 +1029,12 @@ bool CNamedIndexedData::ValidateOidToNameToOid(void)
 		oi = IndexIterate(&sIter, NULL, NULL, 0);
 	}
 	cStackMemory.Kill();
+
+	//A record that can't be read ends the walk early.
+	if (iNumWalked != NumIndices())
+	{
+		return gcLogger.Error2(__METHOD__, " NamedIndexedData corrupt.  Only [", LongToString(iNumWalked), "] of its [", LongToString(NumIndices()), "] records could be read in order.", NULL);
+	}
 	return true;
 }
 

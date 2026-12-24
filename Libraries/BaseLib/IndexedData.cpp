@@ -355,6 +355,7 @@ OIndex CIndexedData::StartIteration(SIndexTreeFileIterator* psIterator, void* pv
 		bResult = GetData(oi, &cDescriptor, piDataSize, pvData, iMaxDataSize);
 		if (!bResult)
 		{
+			gcLogger.Error2(__METHOD__, " Could not read the record with index [", IndexToString(oi), "]: the walk ends at it.", NULL);
 			oi = INVALID_O_INDEX;
 		}
 	}
@@ -379,6 +380,7 @@ OIndex CIndexedData::Iterate(SIndexTreeFileIterator* psIterator, void* pvData, l
 		bResult = GetData(oi, &cDescriptor, piDataSize, pvData, iMaxDataSize);
 		if (!bResult)
 		{
+			gcLogger.Error2(__METHOD__, " Could not read the record with index [", IndexToString(oi), "]: the walk ends at it.", NULL);
 			oi = INVALID_O_INDEX;
 		}
 	}

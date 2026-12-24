@@ -1687,6 +1687,66 @@ void TestNamedIndexedDataLongNames(EIndexWriteThrough eWriteThrough)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A record whose bytes are gone from its file ends a walk early, and the check of
+// the names says so.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNamedIndexedDataUnreadable(void)
+{
+	CNamedIndexedData					cDatabase;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CLifeInit<CNamedIndexesConfig>		cNamedConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cIndexEvictionStrategy;
+	CIndexTreeEvictionStrategyRandom	cNamedEvictionStrategy;
+	CFileUtil							cFileUtil;
+	SLogConfig							sLogConfig;
+	char								acData[100];
+	char								szDataFile[] = "Output" _FS_ "DatabaseUnreadable" _FS_ "R" _FS_ "IndexData" _FS_ "104_0.DAT";	//4 bytes of header and 100 of data.
+
+	cFileUtil.RemoveDir("Output" _FS_ "DatabaseUnreadable");
+	cController.Init("Output" _FS_ "DatabaseUnreadable" _FS_ "R", "Output" _FS_ "DatabaseUnreadable" _FS_ "W");
+	cController.SetSync(DS_No);
+	cIndexEvictionStrategy.Init(32);
+	cNamedEvictionStrategy.Init(32);
+
+	memset(acData, 'x', 100);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), IWT_No);
+	AssertTrue(cController.Begin());
+	AssertTrue(cDatabase.Init(&cController, cIndexConfig, cNamedConfig));
+	AssertTrue(cDatabase.Add(1, "One", acData, 10));
+	AssertTrue(cDatabase.Add(2, acData, 100));
+	AssertTrue(cDatabase.Add(3, "Three", acData, 10));
+	AssertTrue(cDatabase.Flush());
+	AssertTrue(cDatabase.ValidateIdentifiers());
+	AssertTrue(cController.End());
+	cDatabase.Kill();
+
+	AssertTrue(cFileUtil.Exists(szDataFile));
+	AssertTrue(cFileUtil.Delete(szDataFile));
+	AssertTrue(cFileUtil.Touch(szDataFile));
+
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), IWT_No);
+	AssertTrue(cController.Begin());
+	AssertTrue(cDatabase.Init(&cController, cIndexConfig, cNamedConfig));
+	AssertLong(3, cDatabase.NumIndices());
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cDatabase.ValidateIdentifiers());
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(cController.End());
+
+	cDatabase.Kill();
+	cController.Kill();
+	cNamedEvictionStrategy.Kill();
+	cIndexEvictionStrategy.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "DatabaseUnreadable");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A flush writes what a write-through store could not write when it was set.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1790,6 +1850,7 @@ void TestNamedIndexedData(void)
 	TestNamedIndexedDataValidateIdentifiers(IWT_No);
 	TestNamedIndexedDataLongNames(IWT_Yes);
 	TestNamedIndexedDataLongNames(IWT_No);
+	TestNamedIndexedDataUnreadable();
 	TestNamedIndexedDataWriteFails();
 
 	TestStatistics();

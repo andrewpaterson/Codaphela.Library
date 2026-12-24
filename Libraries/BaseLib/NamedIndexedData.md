@@ -240,9 +240,10 @@ Walks the names and checks that each one's index holds a record whose own name i
 
 ### [`CNamedIndexedData::ValidateOidToNameToOid`]
 
-Walks the records and checks that each named one's name gives its index back.
+Walks the records and checks that each named one's name gives its index back, and that the walk reached every record:
+one that can't be read ends it early.
 
-- Returns: false, logging "NamedIndexedData corrupt", at the first that doesn't.
+- Returns: false, logging "NamedIndexedData corrupt", at the first whose name doesn't, or if records were missed.
 
 ### [`CNamedIndexedData::ValidateConfigInitialised`]
 

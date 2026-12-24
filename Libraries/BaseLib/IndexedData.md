@@ -166,14 +166,14 @@ sets piDataSize to its record's size and copies the record into pvData unless it
 
 - `iMaxDataSize`: the most bytes copied, 0 for all; as [`CIndexedDataCommon::Get`], a record that can't be cached is
   copied whole.
-- Returns: the OIndex, or [`INVALID_O_INDEX`] if there are no records or the record couldn't be read, so a failed read
-  looks like the end.
+- Returns: the OIndex, or [`INVALID_O_INDEX`] if there are no records or, logged, if the record couldn't be read.  Only
+  the log tells the two apart.
 
 ### [`CIndexedData::Iterate`]
 
 Returns the next record in the walk psIterator holds, as StartIteration does.
 
-- Returns: the OIndex, or [`INVALID_O_INDEX`] past the last record or if the record couldn't be read.
+- Returns: the OIndex, or [`INVALID_O_INDEX`] past the last record or, logged, if the record couldn't be read.
 
 ### [`CIndexedData::GetDescriptor`]
 
