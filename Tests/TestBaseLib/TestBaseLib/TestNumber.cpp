@@ -1236,12 +1236,13 @@ void TestLogarithmBases(void)
 void TestZeroHasNoSign(void)
 {
 	CNumber		cNumber;
+	CNumber		cOther;
 	CNumber		cZero;
 
 	cZero.Init(0);
-	AssertTrue(cNumber.Init(-1)->Add(cZero.Init(1))->Equals(cZero.Init(0)));
+	AssertTrue(cNumber.Init(-1)->Add(cOther.Init(1))->Equals(&cZero));
 	AssertFalse(cNumber.IsNegative());
-	AssertTrue(cNumber.Init(-1)->Subtract(cZero.Init(-1))->Equals(cZero.Init(0)));
+	AssertTrue(cNumber.Init(-1)->Subtract(cOther.Init(-1))->Equals(&cZero));
 	AssertTrue(cNumber.Init(0)->Negate()->Equals(&cZero));
 	AssertNumber("0", &cNumber);
 	AssertTrue(cNumber.Init(-0.0f)->Equals(&cZero));

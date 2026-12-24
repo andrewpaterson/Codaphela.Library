@@ -49,7 +49,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 #define MAX_INT64	0x7fffffffffffffffLL
 #define MIN_INT64	0x8000000000000000LL
-#define MAX_UINT64	0xffffffffffffffffLL
+#define MAX_UINT64	0xffffffffffffffffULL	//ULL: MSVC reads it with LL as the signed -1.
 #define MIN_UINT64	0x0000000000000000LL
 
 

@@ -631,6 +631,42 @@ void TestTypeConverterScaleTruncateToBits(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A 64 bit integer is scaled by all of 64 bits, as an unsigned number: the
+// constant read as a signed -1 (MSVC's 0xffffffffffffffffLL) gave negative
+// numbers, too big by 2^64.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTypeConverterScaleTruncate64(void)
+{
+	int64	iInt;
+	uint64	uiInt;
+	float32	fFloat;
+	float64	dDouble;
+
+	iInt = 0x7000000000000000LL;	gcTypeConverter.Do(PT_float64, &dDouble, PT_int64, &iInt);
+	AssertTrue(dDouble == 0.4375);
+	iInt = -0x7000000000000000LL;	gcTypeConverter.Do(PT_float64, &dDouble, PT_int64, &iInt);
+	AssertTrue(dDouble == -0.4375);
+	uiInt = 0x8000000000000000ULL;	gcTypeConverter.Do(PT_float64, &dDouble, PT_uint64, &uiInt);
+	AssertTrue(dDouble == 0.5);
+	iInt = 0x7000000000000000LL;	gcTypeConverter.Do(PT_float32, &fFloat, PT_int64, &iInt);
+	AssertTrue(fFloat == 0.4375f);
+	uiInt = 0x8000000000000000ULL;	gcTypeConverter.Do(PT_float32, &fFloat, PT_uint64, &uiInt);
+	AssertTrue(fFloat == 0.5f);
+
+	dDouble = 0.25;		gcTypeConverter.Do(PT_int64, &iInt, PT_float64, &dDouble);
+	AssertTrue(iInt == 0x4000000000000000LL);
+	dDouble = 0.5;		gcTypeConverter.Do(PT_uint64, &uiInt, PT_float64, &dDouble);
+	AssertTrue(uiInt == 0x8000000000000000ULL);
+	fFloat = 0.25f;		gcTypeConverter.Do(PT_int64, &iInt, PT_float32, &fFloat);
+	AssertTrue(iInt == 0x4000000000000000LL);
+	fFloat = 0.5f;		gcTypeConverter.Do(PT_uint64, &uiInt, PT_float32, &fFloat);
+	AssertTrue(uiInt == 0x8000000000000000ULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTypeConverter(void)
@@ -655,6 +691,7 @@ void TestTypeConverter(void)
 	TestTypeConverterFloat64ScaleTruncateToInt8();
 
 	TestTypeConverterScaleTruncateToBits();
+	TestTypeConverterScaleTruncate64();
 
 	TypeConverterKill();
 	TestStatistics();

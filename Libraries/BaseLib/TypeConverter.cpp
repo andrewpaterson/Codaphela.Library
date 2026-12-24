@@ -158,8 +158,8 @@ void ConvertScaleTruncate_uint8_To_uint32	(uint32* puiDest,	uint8* pi)		{ *puiDe
 //////////////////////////////////////////////////////////////////////////
 //
 // To 'long' Conversions.
-void ConvertScaleTruncate_float64_To_int64	(int64* piDest,  	float64* pf) 	{ *piDest = (int64)((float64)0xffffffffffffffffLL * *pf); }
-void ConvertScaleTruncate_float32_To_int64	(int64* piDest,  	float32* pf) 	{ *piDest = (int64)((float32)0xffffffffffffffffLL * *pf); }
+void ConvertScaleTruncate_float64_To_int64	(int64* piDest,  	float64* pf) 	{ *piDest = (int64)((float64)0xffffffffffffffffULL * *pf); }
+void ConvertScaleTruncate_float32_To_int64	(int64* piDest,  	float32* pf) 	{ *piDest = (int64)((float32)0xffffffffffffffffULL * *pf); }
 void ConvertScaleTruncate_int64_To_int64	(int64* piDest,  	int64* pi)		{ *piDest = *pi; }
 void ConvertScaleTruncate_int32_To_int64	(int64* piDest,  	int32* pi)		{ *piDest = ((int64)*pi << 32) | *pi; }
 void ConvertScaleTruncate_int16_To_int64	(int64* piDest,  	int16* pi) 		{ *piDest = ((int64)*pi << 48) | ((int64)*pi << 32) | ((int64)*pi << 16) | *pi; }
@@ -168,8 +168,8 @@ void ConvertScaleTruncate_uint64_To_int64	(int64* piDest,  	uint64* pi)		{ *piDe
 void ConvertScaleTruncate_uint32_To_int64	(int64* piDest,  	uint32* pi)		{ *piDest = ((int64)*pi << 32) | *pi; }
 void ConvertScaleTruncate_uint16_To_int64	(int64* piDest,  	uint16* pi) 	{ *piDest = ((int64)*pi << 48) | ((int64)*pi << 32) | ((int64)*pi << 16) | *pi; }
 void ConvertScaleTruncate_uint8_To_int64	(int64* piDest,  	uint8* pi)		{ *piDest = ((int64)*pi << 56) | ((int64)*pi << 48) | ((int64)*pi << 40) | ((int64)*pi << 32) | ((int64)*pi << 24) | ((int64)*pi << 16) | ((int64)*pi << 8) | *pi; }
-void ConvertScaleTruncate_float64_To_uint64	(uint64* puiDest,	float64* pf) 	{ *puiDest = (uint64)((float64)0xffffffffffffffffLL * *pf); }
-void ConvertScaleTruncate_float32_To_uint64	(uint64* puiDest,	float32* pf) 	{ *puiDest = (uint64)((float32)0xffffffffffffffffLL * *pf); }
+void ConvertScaleTruncate_float64_To_uint64	(uint64* puiDest,	float64* pf) 	{ *puiDest = (uint64)((float64)0xffffffffffffffffULL * *pf); }
+void ConvertScaleTruncate_float32_To_uint64	(uint64* puiDest,	float32* pf) 	{ *puiDest = (uint64)((float32)0xffffffffffffffffULL * *pf); }
 void ConvertScaleTruncate_int64_To_uint64	(uint64* puiDest,	int64* pi)		{ *puiDest = *pi; }
 void ConvertScaleTruncate_int32_To_uint64	(uint64* puiDest,	int32* pi)		{ *puiDest = ((uint64)*pi << 32) | *pi; }
 void ConvertScaleTruncate_int16_To_uint64	(uint64* puiDest,	int16* pi) 		{ *puiDest = ((uint64)*pi << 48) | ((uint64)*pi << 32) | ((uint64)*pi << 16) | *pi; }
@@ -188,21 +188,21 @@ void ConvertScaleTruncate_uint8_To_uint64	(uint64* puiDest,	uint8* pi)		{ *puiDe
 // To 'float32' Conversions.
 void ConvertScaleTruncate_float64_To_float32(float32* pfDest,	float64* pf) 	{ *pfDest = (float32)*pf; }
 void ConvertScaleTruncate_float32_To_float32(float32* pfDest,	float32* pf) 	{ *pfDest = *pf; }
-void ConvertScaleTruncate_int64_To_float32	(float32* pfDest,	int64* pi)		{ *pfDest = (float32)*pi / 0xffffffffffffffffLL; }
+void ConvertScaleTruncate_int64_To_float32	(float32* pfDest,	int64* pi)		{ *pfDest = (float32)*pi / 0xffffffffffffffffULL; }
 void ConvertScaleTruncate_int32_To_float32	(float32* pfDest,	int32* pi)		{ *pfDest = (float32)*pi / 0xffffffff; }
 void ConvertScaleTruncate_int16_To_float32	(float32* pfDest,	int16* pi) 		{ *pfDest = (float32)*pi / 0xffff; }
 void ConvertScaleTruncate_int8_To_float32	(float32* pfDest,	int8* pi)		{ *pfDest = (float32)*pi / 0xff; }
-void ConvertScaleTruncate_uint64_To_float32	(float32* pfDest,	uint64* pi)		{ *pfDest = (float32)*pi / 0xffffffffffffffffLL; }
+void ConvertScaleTruncate_uint64_To_float32	(float32* pfDest,	uint64* pi)		{ *pfDest = (float32)*pi / 0xffffffffffffffffULL; }
 void ConvertScaleTruncate_uint32_To_float32	(float32* pfDest,	uint32* pi)		{ *pfDest = (float32)*pi / 0xffffffff; }
 void ConvertScaleTruncate_uint16_To_float32	(float32* pfDest,	uint16* pi) 	{ *pfDest = (float32)*pi / 0xffff; }
 void ConvertScaleTruncate_uint8_To_float32	(float32* pfDest,	uint8* pi)		{ *pfDest = (float32)*pi / 0xff; }
 void ConvertScaleTruncate_float64_To_float64(float64* pfDest,	float64* pf) 	{ *pfDest = *pf; }
 void ConvertScaleTruncate_float32_To_float64(float64* pfDest,	float32* pf) 	{ *pfDest = *pf; }
-void ConvertScaleTruncate_int64_To_float64	(float64* pfDest,	int64* pi)		{ *pfDest = (float64)*pi / 0xffffffffffffffffLL; }
+void ConvertScaleTruncate_int64_To_float64	(float64* pfDest,	int64* pi)		{ *pfDest = (float64)*pi / 0xffffffffffffffffULL; }
 void ConvertScaleTruncate_int32_To_float64	(float64* pfDest,	int32* pi)		{ *pfDest = (float64)*pi / 0xffffffff; }
 void ConvertScaleTruncate_int16_To_float64	(float64* pfDest,	int16* pi) 		{ *pfDest = (float64)*pi / 0xffff; }
 void ConvertScaleTruncate_int8_To_float64	(float64* pfDest,	int8* pi)		{ *pfDest = (float64)*pi / 0xff; }
-void ConvertScaleTruncate_uint64_To_float64	(float64* pfDest,	uint64* pi)		{ *pfDest = (float64)*pi / 0xffffffffffffffffLL; }
+void ConvertScaleTruncate_uint64_To_float64	(float64* pfDest,	uint64* pi)		{ *pfDest = (float64)*pi / 0xffffffffffffffffULL; }
 void ConvertScaleTruncate_uint32_To_float64	(float64* pfDest,	uint32* pi)		{ *pfDest = (float64)*pi / 0xffffffff; }
 void ConvertScaleTruncate_uint16_To_float64	(float64* pfDest,	uint16* pi)		{ *pfDest = (float64)*pi / 0xffff; }
 void ConvertScaleTruncate_uint8_To_float64	(float64* pfDest,	uint8* pi)		{ *pfDest = (float64)*pi / 0xff; }

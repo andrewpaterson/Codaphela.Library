@@ -449,7 +449,7 @@ float64 TruncateFloat(float64 fInput, int64 iBinaryExponent)
 		if (iMaskedBits > 0)
 		{
 			//Create a mask for the bits of float64 that are not truncated.
-			uiFractionMask = 0xffffffffffffffffLL;
+			uiFractionMask = 0xffffffffffffffffULL;
 			uiFractionMask >>= iMaskedBits;
 			uiFractionMask <<= iMaskedBits;
 
@@ -619,7 +619,7 @@ float32 Float32NotANumber(void)
 //////////////////////////////////////////////////////////////////////////
 float64 Float64NotANumber(void)
 {
-	uint64	i = 0xffffffffffffffffLL;
+	uint64	i = 0xffffffffffffffffULL;
 	float64	f = *((float64*)((void*)&i));
 	return f;
 }
