@@ -457,6 +457,7 @@ bool CCodabase::RefusedDirectCall(const char* szMethod)
 // The start numbers of the write transactions that thread iThread began.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: a walk of mapcWriters under the store mutex, as RemoveWriter's is; this lists a thread's transactions and that takes one out.
 void CCodabase::WritersOfThread(int iThread, CArrayInt64* paiTransactions)
 {
 	size				i;
