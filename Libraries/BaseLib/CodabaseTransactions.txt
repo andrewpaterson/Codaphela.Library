@@ -211,7 +211,7 @@ CNativeThread and CConditionVariable were moved from ThreadLib into BaseLib (as 
 
 IPC sessions: every transaction is tied to the session that started it.  Closing or losing the session aborts its transactions, so a client that dies cannot hold locks or name reservations forever.  Remote lock requests should have a wait timeout.
 
-Only one process may open a Codabase directory.  It is worth enforcing this with an exclusive lock on the directory at Init (see the flock code in NamedSharedObject_Linux); it is not known whether anything prevents it today.
+Only one process may open a Codabase directory.  Start enforces it with an exclusive lock on a file in the directory (CDiskFile::Lock).
 
 
 Durability

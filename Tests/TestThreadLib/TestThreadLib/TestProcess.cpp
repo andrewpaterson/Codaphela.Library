@@ -14,6 +14,8 @@
 #include "BaseLib/Timer.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/CodabaseFactory.h"
+#include "BaseLib/Codabase.h"
 #include "ThreadLib/ProcessFork.h"
 #include "ThreadLib/Process.h"
 #include "TestLib/Assert.h"
@@ -133,7 +135,8 @@ static int TestProcessGroupMain(int argc, char* argv[])
 // writes bytes a line splitter would change: a '\0', a carriage return
 // and line feed, and a line feed, and an error.  With "environment" and
 // names it writes each variable's value, or that it isn't set, a line,
-// then whether it has a terminal.  Otherwise it writes
+// then whether it has a terminal.  With "codabase" and a directory it
+// starts the Codabase there and "wait"s.  Otherwise it writes
 // a line to its output, one to its errors, its working directory and its
 // arguments one a line, then "three" with no line end, and exits with
 // its first argument.
@@ -145,7 +148,11 @@ int TestProcessOutputMain(int argc, char* argv[])
 	CChars		szDirectory;
 	int			i;
 
-	if ((argc >= 1) && (strcmp(argv[0], "wait") == 0))
+	if ((argc >= 2) && (strcmp(argv[0], "codabase") == 0) && (CCodabaseFactory::Create(argv[1], IWT_No, DS_No) == NULL))
+	{
+		return 6;
+	}
+	if ((argc >= 1) && ((strcmp(argv[0], "wait") == 0) || (strcmp(argv[0], "codabase") == 0)))
 	{
 		printf("waiting\n");
 		fflush(stdout);
@@ -321,6 +328,71 @@ void TestProcessTerminate(void)
 	aszLines.Kill();
 	aszArguments.Kill();
 	szExecutable.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A Codabase's directory is refused while another program has it, and not
+// once that program is stopped, which doesn't kill its Codabase.  Nor does
+// a program started by the one that has it keep it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProcessCodabaseInUse(void)
+{
+	CProcess		cProcess;
+	CArrayChars		aszArguments;
+	CArrayChars		aszLines;
+	CChars			szExecutable;
+	CFileUtil		cFileUtil;
+	CCodabase*		pcCodabase;
+	SLogConfig		sLogConfig;
+	int				i;
+	bool			bRunning;
+
+	cFileUtil.RemoveDir("Output" _FS_ "ProcessCodabase");
+	szExecutable.Init();
+	AssertTrue(GetThisExecutable(&szExecutable));
+	aszArguments.Init();
+	aszArguments.Add("--test-process-output");
+	aszArguments.Add("codabase");
+	aszArguments.Add("Output" _FS_ "ProcessCodabase");
+	aszLines.Init();
+	cProcess.Init();
+	AssertTrue(cProcess.Start(szExecutable.Text(), &aszArguments));
+	bRunning = true;
+	for (i = 0; (i < 1000) && (aszLines.NumElements() == 0) && bRunning; i++)
+	{
+		bRunning = cProcess.Poll(&aszLines);
+		ThreadSleep(10);
+	}
+	AssertTrue(bRunning);
+
+	sLogConfig = gcLogger.SetSilent();
+	pcCodabase = CCodabaseFactory::Create("Output" _FS_ "ProcessCodabase", IWT_No, DS_No);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertNull(pcCodabase);
+
+	cProcess.Terminate();
+	cProcess.Wait(&aszLines);
+	pcCodabase = CCodabaseFactory::Create("Output" _FS_ "ProcessCodabase", IWT_No, DS_No);
+	AssertNotNull(pcCodabase);
+
+	//Started while this program has the Codabase, "wait" outlives its hold on it.
+	aszArguments.ReInit();
+	aszArguments.Add("--test-process-output");
+	aszArguments.Add("wait");
+	AssertTrue(cProcess.Start(szExecutable.Text(), &aszArguments));
+	SafeKill(pcCodabase);
+	pcCodabase = CCodabaseFactory::Create("Output" _FS_ "ProcessCodabase", IWT_No, DS_No);
+	AssertNotNull(pcCodabase);
+	SafeKill(pcCodabase);
+	cProcess.Kill();
+
+	aszLines.Kill();
+	aszArguments.Kill();
+	szExecutable.Kill();
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "ProcessCodabase"));
 }
 
 
@@ -727,6 +799,7 @@ void TestProcess(void)
 
 	TestProcessOutput();
 	TestProcessTerminate();
+	TestProcessCodabaseInUse();
 	TestProcessCapture();
 	TestProcessMissing();
 	TestProcessEnvironment();

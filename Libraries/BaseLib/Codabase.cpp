@@ -14,8 +14,14 @@
 void CCodabase::Init(const char* szDirectory, EDurableSync eSync, CLifeInit<CIndexedDataConfig> cIndexConfig, CLifeInit<CNamedIndexesConfig> cNamedConfig)
 {
 	CIndexTreeHelper	cHelper;
+	CFileUtil			cFileUtil;
+	CChars				szLock;
 
 	cHelper.Init(szDirectory, "Primary", "Backup", false);
+	szLock.Init(szDirectory);
+	cFileUtil.AppendToPath(&szLock, CODABASE_LOCK_FILE);
+	mcLockFile.Init(szLock);
+	szLock.Kill();
 
 	//A previous session that crashed during a commit is recovered by Start.
 	mbControllerInitialised = mcFileController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
@@ -68,6 +74,11 @@ bool CCodabase::Start(void)
 		return gcLogger.Error2(__METHOD__, " Codabase could not be started before.  Kill it and make another.", NULL);
 	}
 
+	if (!LockDirectory())
+	{
+		return gcLogger.Error2(__METHOD__, " Codabase could not be started: [", mcLockFile.GetFilename(), "] could not be locked.  Another program, or another Codabase in this one, has the directory, or it can't be written to.", NULL);
+	}
+
 	mcMutex.Lock();
 	bResult = mcFileController.Recover();
 	if (!bResult)
@@ -103,6 +114,49 @@ bool CCodabase::Start(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The lock file is never deleted: another program may have opened it and
+// be about to lock it, and a third would then make and lock a new one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodabase::LockDirectory(void)
+{
+	CFileUtil	cFileUtil;
+
+	cFileUtil.TouchDir(mcLockFile.GetFilename(), true);
+	if (!mcLockFile.Open(EFM_ReadWrite_Create))
+	{
+		return false;
+	}
+	if (!mcLockFile.Lock())
+	{
+		mcLockFile.Close();
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ends what a config holds for an index tree that was never made.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::KillTreeObjects(CLifeInit<CIndexTreeDataOrderer> cOrderer, CLifeInit<CIndexTreeEvictionStrategy> cStrategy)
+{
+	CLife<CIndexTreeDataOrderer>		cOrdererLife;
+	CLife<CIndexTreeEvictionStrategy>	cStrategyLife;
+	CIndexTreeDataOrderer*				pcOrderer;
+	CIndexTreeEvictionStrategy*			pcStrategy;
+
+	cOrderer.ConfigureLife(&cOrdererLife, &pcOrderer);
+	cOrdererLife.Kill();
+	cStrategy.ConfigureLife(&cStrategyLife, &pcStrategy);
+	cStrategyLife.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCodabase::Kill(void)
@@ -127,13 +181,23 @@ void CCodabase::Kill(void)
 	}
 	else
 	{
-		//The configs were never handed to mcNamedIndexedData so they must be released here.
+		//The configs were never handed to mcNamedIndexedData so they must be released here, with what the index trees
+		//would have taken from them.
 		mcIndexConfig.ConfigureLife(&cIndexLife, &pcIndexConfig);
+		if (pcIndexConfig != NULL)
+		{
+			KillTreeObjects(pcIndexConfig->GetIndexTreeDataOrderer(), pcIndexConfig->GetEvictionStrategy());
+		}
 		cIndexLife.Kill();
 		mcNamedConfig.ConfigureLife(&cNamedLife, &pcNamedConfig);
+		if (pcNamedConfig != NULL)
+		{
+			KillTreeObjects(pcNamedConfig->GetIndexTreeDataOrderer(), pcNamedConfig->GetEvictionStrategy());
+		}
 		cNamedLife.Kill();
 	}
 	mcFileController.Kill();
+	mcLockFile.Kill();
 	mcVersions.Kill();
 	maiSnapshots.Kill();
 	mcLocks.Kill();

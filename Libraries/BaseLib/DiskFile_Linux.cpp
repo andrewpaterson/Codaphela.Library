@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include <string.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/file.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include "FileUtil.h"
@@ -110,6 +111,27 @@ void CDiskFile::Kill(void)
 	}
 	mszFilename.Kill();
 	SetDescriptor(this, INVALID_FILE_DESCRIPTOR);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// flock's lock is the open file's: another open of it in this process is
+// refused too.  A program this one starts would share it, and keep it when
+// this one ends, so the descriptor is closed in one.  It shares it for an
+// instant all the same, as it starts, so Close lets go of the lock itself.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDiskFile::Lock(void)
+{
+	int		iFile;
+
+	if (!IsOpen())
+	{
+		return false;
+	}
+	iFile = GetDescriptor(this);
+	return (fcntl(iFile, F_SETFD, FD_CLOEXEC) == 0) && (flock(iFile, LOCK_EX | LOCK_NB) == 0);
 }
 
 
@@ -208,6 +230,7 @@ bool CDiskFile::Open(EFileMode eMode)
 //////////////////////////////////////////////////////////////////////////
 bool CDiskFile::Close(void)
 {
+	int		iFile;
 	int		iResult;
 
 	if (IsDescriptor(this, INVALID_FILE_DESCRIPTOR))
@@ -215,7 +238,9 @@ bool CDiskFile::Close(void)
 		return false;
 	}
 
-	iResult = close(GetDescriptor(this));
+	iFile = GetDescriptor(this);
+	flock(iFile, LOCK_UN);
+	iResult = close(iFile);
 	if (iResult == 0)
 	{
 		SetDescriptor(this, INVALID_FILE_DESCRIPTOR);

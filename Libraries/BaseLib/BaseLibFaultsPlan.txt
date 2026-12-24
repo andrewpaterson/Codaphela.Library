@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — stages 1 to 8 finished; I28 and I35 keep parts decided and not built, and so is I36
-Next: what is decided and not built: I28 (a second process on a directory in use is refused), I35 (the calculator's 64 bits) and I36 (a write transaction's call that would never end is refused)
+Status: in progress 2026-12-24 — stages 1 to 8 finished; I35 keeps a part decided and not built, I36 is decided and not built, and I28 leaves two processes at once for later
+Next: what is decided and not built: I35 (the calculator's 64 bits) and I36 (a write transaction's call that would never end is refused)
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -475,26 +475,30 @@ which are 64 bit.
   TestFatBug64KClusters, TestFatBugFatInUse, TestFatBugLatin1Names, TestFatImageFileUnicodeNames.  Decided 2026-12-24:
   CFatVolume's Delete and Rename go on not knowing which files are open, which the pages say; a caller that needs to
   know checks itself, as the kernal does.
-- I28 Open in part.  Codabase.  Done 2026-12-24: a logged write of no bytes failed the bracket's end, and removing the
-  key an iteration is at ended it early, in the trees in memory too [test].  A data cache of no bytes no longer
+- I28 Open in part.  Codabase.  Done 2026-12-24: a logged write of no bytes failed the bracket's end, and removing
+  the key an iteration is at ended it early, in the trees in memory too [test].  A data cache of no bytes no longer
   crashed GetDataSystemMemorySize, but ValidateCache called it broken [test].  Test: TestDurableFileWriteNothing,
   TestIndexTreeFileIterateRemoving, TestIndexTreeMemoryIterateRemoving, TestIndexedDataNoDataCache.  Done 2026-12-24:
   two threads' direct calls waited for each other for ever, and so did a thread's direct call that waited through
   another thread's write transaction for its own [test].  Only the direct call that would never end is refused, when
   it begins or as it waits; the Codabase's page says how (Direct session).  Test:
   TestTransactionConcurrencyDirectCallCircle, DirectCallCircleLater, DirectCallOwnCircle, DirectCallNoCircle and
-  DirectCallMix, and TestLockManagerWaitedFor.  Decided 2026-12-24, not built: a second process is refused a directory
-  that is in use for now, and later both are to work.  Done 2026-12-24: a store has one format, the 64 bit build's as
-  it was, on every build, the W65C816's too, and a list that makes no sense fails Start with a logged error and leaves
-  the files as they were.  A 32 bit build crashed on a 64 bit one's store and a 64 bit build opened a 32 bit one's as
-  empty [test].  The entries of the list files (SIndexedFileDescriptor) and the record's descriptor in the index
-  (SIndexedFileDataDescriptor) are 24 bytes with their padding named, and an index node says 40 for the size of
-  CIndexedDataDescriptor in memory, whatever this build's is.  Stores written by 32 bit builds and the HCP65 before
-  this are refused.  Test: TestCodabaseFormat, TestObjects's flush, and HCP65's TestHCP65KernalCodabase, where the
-  HCP65 changes a PC's store and the PC reads it back.  Done 2026-12-24: CIndexedMap, which only a test uses, wrote
-  whole CIndexedDataDescriptors, lost a bracket's second Flush and took a file it couldn't read for an empty one [test].
-  Its file is the same on every build too.  Test: TestIndexedMapFormat, TestIndexedMapUnreadable.  Not done: a store of
-  StandardLib's objects is refused by a build of other sizes, as its schema holds them (the Codabase's page, Not done).
+  DirectCallMix, and TestLockManagerWaitedFor.  Done 2026-12-24: two processes could use one directory at once and
+  write over each other, and so could two Codabases in one process [test].  Start locks the file Codabase.lock in the
+  directory (CDiskFile::Lock), and is refused if something else has it, for now: later both processes are to work.  A
+  Codabase killed without having started lost its eviction strategies' memory [test], which it now ends.  Test:
+  TestCodabaseInUse, TestThreadLib's TestProcessCodabaseInUse, and TestHCP65KernalCodabase.  Done 2026-12-24: a store
+  has one format, the 64 bit build's as it was, on every build, the W65C816's too, and a list that makes no sense
+  fails Start with a logged error and leaves the files as they were.  A 32 bit build crashed on a 64 bit one's store
+  and a 64 bit build opened a 32 bit one's as empty [test].  The entries of the list files (SIndexedFileDescriptor)
+  and the record's descriptor in the index (SIndexedFileDataDescriptor) are 24 bytes with their padding named, and an
+  index node says 40 for the size of CIndexedDataDescriptor in memory, whatever this build's is.  Stores written by
+  32 bit builds and the HCP65 before this are refused.  Test: TestCodabaseFormat, TestObjects's flush, and HCP65's
+  TestHCP65KernalCodabase, where the HCP65 changes a PC's store and the PC reads it back.  Done 2026-12-24:
+  CIndexedMap, which only a test uses, wrote whole CIndexedDataDescriptors, lost a bracket's second Flush and took a
+  file it couldn't read for an empty one [test].  Its file is the same on every build too.  Test:
+  TestIndexedMapFormat, TestIndexedMapUnreadable.  Not done: a store of StandardLib's objects is refused by a build
+  of other sizes, as its schema holds them (the Codabase's page, Not done).
 - I29 Done 2026-12-24.  CIndexTreeFile::ValidateKey compared two strings that are always empty, and validating parents
   took twice as long for every byte of a key [test].  ValidateKey checks that each node of the key's path is on disk
   as it is in memory.  Test: TestIndexTreeFileValidateKey.

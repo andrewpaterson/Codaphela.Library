@@ -137,6 +137,20 @@ Deletes the named file from the disk ([`CFileUtil::Delete`]).  The file must be 
 
 Returns the name Init was given, or NULL if it was empty.
 
+### [`CDiskFile::Lock`]
+
+Locks the open file until it is closed or the program ends, however it ends.  It keeps out only others that call Lock:
+another program, or another CDiskFile of the same file in this one.  It never waits, and nothing is written.
+
+- [`DiskFile_Linux.cpp`] uses `#!text flock`.  It also has the descriptor closed in any program this one starts
+  (`#!text FD_CLOEXEC`), which would otherwise keep the lock after this one ended.  Such a program has the lock too
+  for an instant as it starts, so Close lets go of it (`#!text LOCK_UN`) and not only of the descriptor.
+- [`DiskFile_Windows.cpp`] locks the file's first byte (`#!text LockFile`), so another program can't read that byte.
+- [`DiskFile_65C64.cpp`] does nothing: the HCP65's kernal lets nothing else open a file that is open for writing, so
+  there the second Open fails.  In the simulator nothing does.
+
+- Returns: false if the file isn't open or something else has it locked.
+
 ### [`CDiskFile::SetFile`]
 
 Copies uiSize bytes at pvFile into mauiFile: the platform's source gives it its handle this way.  It does nothing if

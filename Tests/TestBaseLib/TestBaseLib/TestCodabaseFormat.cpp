@@ -30,16 +30,26 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The files under szDirectory, sorted.
+// The files under szDirectory, sorted, but its lock file, which holds
+// nothing and is there once a Codabase has started on it.
 //
 //////////////////////////////////////////////////////////////////////////
 static void FindFormatFiles(const char* szDirectory, CArrayChars* paszFiles)
 {
 	CFileUtil	cFileUtil;
+	size		i;
 
 	paszFiles->Init();
 	cFileUtil.FindAllFiles(szDirectory, paszFiles, true);
 	paszFiles->BubbleSort();
+	for (i = 0; i < paszFiles->NumElements(); i++)
+	{
+		if (paszFiles->Get(i)->EndsWith(CODABASE_LOCK_FILE))
+		{
+			paszFiles->Remove(i);
+			break;
+		}
+	}
 }
 
 

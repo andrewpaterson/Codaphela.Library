@@ -40,7 +40,8 @@ From the disk up:
 | Connections | [`CDataReader`], [`CDataConnection`] | What callers see: Get, Contains, GetName, GetIndex and iteration; [`CDataConnection`] adds Add, Set, Put, Remove and Flush.  [`CCodabase`], [`CWriteTransaction`] and [`CLayeredConnection`] are connections; [`CReadTransaction`] is a reader. |
 | Sequences | [`CSequence`], [`CSequenceConnection`] | Hand out new [`OIndex`]es.  Kept apart from the Codabase: [`CObjects`] takes a sequence and a data connection. |
 
-A Codabase directory holds `Primary` and `Backup`, each with `Index` (the records and the index tree) and `Names`.
+A Codabase directory holds `Primary` and `Backup`, each with `Index` (the records and the index tree) and `Names`, and
+`Codabase.lock`, an empty file (Threads and processes).
 [`CCodabaseFactory::Create`] makes one with caches by access order ([`ITESST_Access`]):
 
 | Cache | Host | W65C816 | [`CCodabaseFactory::CreateSmall`] |
@@ -116,9 +117,9 @@ on the others, the HCP65 included.  What the files hold is of fixed width, in li
   Not done.
 
 **A list that makes no sense is refused.**  Each entry must be in its place, its record size must be one a record can
-have, and its number must follow from the entries before it.  If one isn't so, [`CCodabase::Start`] fails with an error
-and leaves the files as they were.  The stores that 32 bit builds and the HCP65 wrote before the format was one are
-refused this way, as their lists' entries were 12 bytes; nothing converts them.
+have, and its number must follow from the entries before it.  If one isn't so, [`CCodabase::Start`] fails with an
+error and leaves the files as they were.  The stores that 32 bit builds and the HCP65 wrote before the format was one
+are refused this way, as their lists' entries were 12 bytes; nothing converts them.
 
 ### What a store is made with
 
@@ -532,7 +533,11 @@ gives either the old files or the new ones.
 
 [`CCodabase`] holds one store mutex for each call; nothing below it is thread safe, and even Get changes the caches.
 One process owns a Codabase; others are meant to reach it by IPC into that process, so the lock and name tables live
-in ordinary memory.  [`CNativeThread`] and [`CConditionVariable`] moved from ThreadLib into BaseLib for this.
+in ordinary memory.  A second is refused: [`CCodabase::Start`] locks the file `Codabase.lock` in the directory
+([`CDiskFile::Lock`]) until [`CCodabase::Kill`], and fails with an error if something else has it, a second Codabase
+in the same process too.  A process that only wants to read is refused as well, as it couldn't see what the other
+changes.  The operating system holds the lock, so a program that crashes leaves none behind; the empty file stays,
+and means nothing by itself.  [`CNativeThread`] and [`CConditionVariable`] moved from ThreadLib into BaseLib for this.
 
 The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it is built; it is kept because
 [`CodabaseLayers.txt`], [`StandardLib/ThreadSafetyPlan.txt`] and TestBaseLib's [`TestFileUtil.cpp`] cite it.
@@ -599,7 +604,7 @@ Not built:
 - Stored from lists miss holders that weren't loaded when an object was saved, so Destroy can miss a holder, which
   then fails to load the destroyed object later.  Not tested.
 - Two processes using one Codabase directory at the same time.  Each has caches and locks of its own and doesn't see
-  the other's, so for now the second is to be refused, which isn't built: nothing stops it.  Later both are to work.
+  the other's, so for now the second is refused (Threads and processes).  Later both are to work.
 - IPC: no front end; when there is one, each transaction belongs to its client's session, closing or losing the
   session aborts them, and remote lock requests should time out.
 - [`CFileUtil::SyncDirectory`] flushes a directory on Windows with `FlushFileBuffers` on the directory itself, which

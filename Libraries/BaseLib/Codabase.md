@@ -83,12 +83,13 @@ Traps:
   circle is refused though something else could still have ended it.
 - Only direct calls are refused.  One thread's older write transaction that waits, through another thread's, for its
   own younger one waits for ever: WouldWaitForThisThread looks one step only.
-- Start doesn't learn whether the store loaded, since [`CNamedIndexedData::Init`] returns nothing.
 - The commit number starts at 0 each time the Codabase is initialised; it isn't kept on disk.
 - Iterating directly without a session locks each call, not the whole iteration, so it can miss or see what other
   threads commit between its calls.
 
-One process owns a Codabase's directory, and nothing stops a second from opening it.
+One Codabase at a time has a directory.  Start locks a file in it, `Codabase.lock` ([`CODABASE_LOCK_FILE`]), and fails
+if another program, or another Codabase in this one, has it: each has caches and locks of its own, so two would write
+over each other.
 
 ### [`CCodabase::mcNamedIndexedData`]
 
@@ -109,6 +110,12 @@ Codabase is killed without being started, Kill frees it.
 ### [`CCodabase::mcNamedConfig`]
 
 The config for the store's names, kept and freed as mcIndexConfig is.
+
+### [`CCodabase::mcLockFile`]
+
+The file `Codabase.lock` in the Codabase's directory, open and locked from Start to Kill ([`CDiskFile::Lock`]), which
+is what refuses the directory to anything else.  The operating system lets go of it when the program ends, however it
+ends.  It is empty, and stays when the Codabase is killed.
 
 ### [`CCodabase::mbStarted`]
 
@@ -229,23 +236,39 @@ crash interrupted is recovered by Start.
 
 ### [`CCodabase::Start`]
 
-Recovers the files and loads the store.  With the store mutex held, it recovers a commit that was interrupted
-([`CDurableFileController::Recover`]), begins a bracket, initialises the store in it, ends that bracket and begins
-the one that stays open until the first commit.
+Locks the directory (LockDirectory), recovers the files and loads the store.  If something else has the directory it
+does nothing, and can be called again once that has let go.  With the store mutex held, it recovers a commit that was
+interrupted ([`CDurableFileController::Recover`]), begins a bracket, initialises the store in it, ends that bracket
+and begins the one that stays open until the first commit.
 
-If the store's files can't be read, it aborts the bracket, so they are left as they were, and kills what it made of the
-store.  The configs go with it, so a Codabase that failed so can only be killed.
+If the store's files can't be read, it aborts the bracket, so they are left as they were, and kills what it made of
+the store.  The configs go with it, so a Codabase that failed so can only be killed.
 
 - Returns: false, logged, if the Codabase is already started or failed to start before, the controller couldn't be
-  initialised, the recovery failed or the store's files make no sense ([`CIndexedFiles::ReadIndexedFileDescriptors`]);
-  false if a bracket couldn't be begun or ended.
+  initialised, the directory couldn't be locked, the recovery failed or the store's files make no sense
+  ([`CIndexedFiles::ReadIndexedFileDescriptors`]); false if a bracket couldn't be begun or ended.
+
+### [`CCodabase::LockDirectory`]
+
+Makes the directory if it isn't there, opens `Codabase.lock` in it, making that too, and locks it.  The file is never
+deleted: another program may have opened it and be about to lock it, and a third would then make and lock a new one,
+so both would have the directory.
+
+- Returns: false if it couldn't be opened, as in a directory that can't be written to, or something else has it
+  locked.
+
+### [`CCodabase::KillTreeObjects`]
+
+Ends a data orderer and an eviction strategy that a config holds, as each was given to it ([`CLife::Kill`]).  An index
+tree does it with those it was given, so this is only for a Codabase that is killed without having started.
 
 ### [`CCodabase::Kill`]
 
 Throws away what wasn't committed and frees everything.  It kills an open session, which aborts it, and ends the
 transactions still alive (DetachTransactions).  If the Codabase was started it aborts the open bracket
 ([`CDurableFileController::Abort`]), so nothing uncommitted reaches the disk, and kills the store; if not, it frees
-the two configs, unless a Start that failed has.  Then it kills the controller, the versions, the locks and the rest.
+the two configs with the eviction strategies they hold (KillTreeObjects), unless a Start that failed has.  Then it
+kills the controller, lets go of the directory (mcLockFile), and kills the versions, the locks and the rest.
 
 ### [`CCodabase::Open`]
 

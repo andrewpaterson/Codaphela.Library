@@ -51,6 +51,8 @@ public:
 	bool		Delete(void) override;
 	const char*	GetFilename(void) const override;
 
+	bool		Lock(void);
+
 	void		SetFile(void* pvFile, size uiSize);
 	bool		IsFile(void* pvFile, size uiSize);
 	void*		GetFile(void);

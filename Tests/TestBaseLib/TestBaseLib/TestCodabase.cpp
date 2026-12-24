@@ -495,6 +495,67 @@ void TestCodabaseCrashRecovery(bool bRewriteMark)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A directory one Codabase has is refused to another until it is killed,
+// and refusing it changes nothing.  One that was refused can be started
+// again.  The W65C816 is left out: only the HCP65's kernal refuses it
+// there (HCP65's CodabaseTest), not the simulator's file device.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCodabaseInUse(void)
+{
+#ifndef __W65C816__
+	CCodabase*								pcFirst;
+	CCodabase*								pcSecond;
+	CCodabase								cWaiting;
+	CLifeInit<CIndexedDataConfig>			cIndexConfig;
+	CLifeInit<CNamedIndexesConfig>			cNamedConfig;
+	CLifeInit<CIndexTreeEvictionStrategy>	cIndexStrategy;
+	CLifeInit<CIndexTreeEvictionStrategy>	cNamedStrategy;
+	CFileUtil								cFileUtil;
+	SLogConfig								sLogConfig;
+	char									szResult[16];
+
+	cFileUtil.RemoveDir("Output" _FS_ "CodabaseInUse");
+	pcFirst = CCodabaseFactory::Create("Output" _FS_ "CodabaseInUse", IWT_No, DS_No);
+	AssertNotNull(pcFirst);
+	AssertTrue(pcFirst->Open());
+	AssertTrue(pcFirst->Add(1LL, "Alpha", (void*)"One", 4));
+
+	cIndexStrategy = CIndexTreeEvictionStrategyFactory::Create(ITESST_Access);
+	cIndexConfig = CValueIndexedDataConfig::Create("Index", 64 KB, 64 KB, IWT_No, cIndexStrategy, NULL, NULL);
+	cNamedStrategy = CIndexTreeEvictionStrategyFactory::Create(ITESST_Access);
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 64 KB, cNamedStrategy, IWT_No, NULL);
+	cWaiting.Init("Output" _FS_ "CodabaseInUse", DS_No, cIndexConfig, cNamedConfig);
+
+	sLogConfig = gcLogger.SetSilent();
+	pcSecond = CCodabaseFactory::Create("Output" _FS_ "CodabaseInUse", IWT_No, DS_No);
+	AssertNull(pcSecond);
+	AssertFalse(cWaiting.Start());
+	gcLogger.SetConfig(&sLogConfig);
+
+	AssertTrue(pcFirst->Close());
+	AssertTrue(pcFirst->Open());
+	AssertTrue(pcFirst->Add(2LL, "Beta", (void*)"Two", 4));
+	AssertTrue(pcFirst->Close());
+	SafeKill(pcFirst);
+
+	AssertTrue(cWaiting.Start());
+	AssertLong(2, cWaiting.NumIndices());
+	memset(szResult, 0, sizeof(szResult));
+	AssertTrue(cWaiting.Get("Beta", szResult));
+	AssertString("Two", szResult);
+	cWaiting.Kill();
+
+	pcFirst = CCodabaseFactory::Create("Output" _FS_ "CodabaseInUse", IWT_No, DS_No);
+	AssertNotNull(pcFirst);
+	SafeKill(pcFirst);
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "CodabaseInUse"));
+#endif // __W65C816__
+}
+
+
 #define CODABASE_THREADS		4
 #define CODABASE_THREAD_ITEMS	200
 
@@ -683,6 +744,7 @@ void TestCodabase(void)
 	TestCodabaseIterate(IWT_Yes);
 	TestCodabaseCrashRecovery(false);
 	TestCodabaseCrashRecovery(true);
+	TestCodabaseInUse();
 	TestCodabaseThreads();
 
 	TestStatistics();

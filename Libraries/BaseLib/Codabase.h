@@ -2,6 +2,7 @@
 #define __CODABASE_H__
 #include "Killable.h"
 #include "NamedIndexedData.h"
+#include "DiskFile.h"
 #include "DataConnection.h"
 #include "Mutex.h"
 #include "ConditionVariable.h"
@@ -10,6 +11,9 @@
 #include "MapStringTemplate.h"
 #include "ArrayInt64.h"
 #include "ArrayTemplatePtr.h"
+
+
+#define CODABASE_LOCK_FILE	"Codabase.lock"		//In the Codabase's directory, beside Primary and Backup.
 
 
 class CWriteTransaction;
@@ -31,6 +35,7 @@ protected:
 	CDurableFileController			mcFileController;
 	CLifeInit<CIndexedDataConfig>	mcIndexConfig;
 	CLifeInit<CNamedIndexesConfig>	mcNamedConfig;
+	CDiskFile						mcLockFile;			//Locked from Start to Kill, so nothing else starts on the directory.
 	bool							mbStarted;
 	bool							mbControllerInitialised;
 	CMutex							mcMutex;			//Held for each operation.  Even reads change the caches.
@@ -129,6 +134,9 @@ public:
 	bool	NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
 
 protected:
+	bool		LockDirectory(void);
+	void		KillTreeObjects(CLifeInit<CIndexTreeDataOrderer> cOrderer, CLifeInit<CIndexTreeEvictionStrategy> cStrategy);
+
 	//Used by the transactions.  Each takes the locks it needs.
 	bool		StoredGet(OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize);
 	bool		StoredGet(OIndex oi, void* pvData);
