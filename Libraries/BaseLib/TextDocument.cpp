@@ -135,7 +135,7 @@ void CTextDocument::Insert(size uiPosition, const char* szText)
 	size				i;
 
 	uiLength = StrLen(szText);
-	if (uiLength == 0)
+	if ((uiLength == 0) || (uiPosition > mszText.Length()))
 	{
 		return;
 	}
@@ -179,6 +179,10 @@ void CTextDocument::Remove(size uiStart, size uiEnd)
 	size				uiLength;
 	size				i;
 
+	if (uiEnd > mszText.Length())
+	{
+		uiEnd = mszText.Length();
+	}
 	if (uiEnd <= uiStart)
 	{
 		return;

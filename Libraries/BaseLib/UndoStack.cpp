@@ -75,6 +75,15 @@ void CUndoStack::Clear(void)
 void CUndoStack::Push(const char* szData, bool bSelectionOnly, size* pauiMarks)
 {
 	SUndoSnapshot*	psSnapshot;
+	CChars			szCopy;
+
+	//Data from Get is in one of the stack's own strings, which are written below.
+	szCopy.Init();
+	if ((szData == mszGot.Text()) || (szData == mszNewest.Text()))
+	{
+		szCopy.Set(szData);
+		szData = szCopy.Text();
+	}
 
 	if (masSnapshots.NumElements() > 0)
 	{
@@ -97,6 +106,7 @@ void CUndoStack::Push(const char* szData, bool bSelectionOnly, size* pauiMarks)
 		RemoveFirst();
 	}
 	muiCurrent = masSnapshots.NumElements() - 1;
+	szCopy.Kill();
 }
 
 
@@ -113,11 +123,19 @@ void CUndoStack::ReplaceCurrent(char* szData, size* pauiMarks)
 {
 	SUndoSnapshot*	psSnapshot;
 	CChars			szBefore;
+	CChars			szCopy;
 
 	if (masSnapshots.NumElements() == 0)
 	{
 		Push(szData, false, pauiMarks);
 		return;
+	}
+	//As in Push.
+	szCopy.Init();
+	if ((szData == mszGot.Text()) || (szData == mszNewest.Text()))
+	{
+		szCopy.Set(szData);
+		szData = szCopy.Text();
 	}
 	MakeCurrentNewest();
 
@@ -136,6 +154,7 @@ void CUndoStack::ReplaceCurrent(char* szData, size* pauiMarks)
 		SetMarks(psSnapshot, pauiMarks);
 	}
 	mszNewest.Set(szData);
+	szCopy.Kill();
 }
 
 

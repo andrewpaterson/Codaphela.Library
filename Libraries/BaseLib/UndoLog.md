@@ -96,9 +96,8 @@ A step is found by its index, which changes whenever a step is dropped, so a use
 the log starts its walk again.
 
 Undone and Redone look for one step whose two ids are the ones given.  An undo that takes a document back over
-several edits at once ([`CTextEditing::UndoTo`] can) matches no step, so nothing is marked and they return
-[`MAX_SIZE`].  Seen in a test.  The IDE doesn't meet this: its own undo goes a step at a time and it doesn't listen
-while it undoes a group.
+several edits at once ([`CTextEditing::UndoTo`] can) has no such step, and each step from the one state to the other
+is marked (MarkSteps).
 
 ### [`CUndoLog::masSteps`]
 
@@ -194,14 +193,16 @@ undo, so they are the other way round from the step's.
 
 - `uiIdBefore`: the id of the document's state before the undo.
 - `uiIdAfter`: the id of its state after the undo.
-- Returns: the step's group, for the rest of the group to be undone too, or [`MAX_SIZE`] if no such step is logged.
+- Returns: the step's group, for the rest of the group to be undone too, the oldest step's if there were several, or
+  [`MAX_SIZE`] if no steps lead there.
 
 ### [`CUndoLog::Redone`]
 
 Marks the step that a document's own redo has just made again.  It looks for the newest undone step of szDocument
 that went from uiIdBefore to uiIdAfter and marks it as MarkRedone does.
 
-- Returns: the step's group, for the rest of the group to be redone too, or [`MAX_SIZE`] if no such step is logged.
+- Returns: the step's group, for the rest of the group to be redone too, the newest step's if there were several, or
+  [`MAX_SIZE`] if no steps lead there.
 
 ### [`CUndoLog::RemoveDocument`]
 
@@ -284,3 +285,11 @@ it and then set what makes them what they are.
 
 Removes every undone step whose document is szDocument, and every undone rename to that name.  Kept, Renamed and
 Created call it first: a new step of a document means its undone steps can't be redone.
+
+### [`CUndoLog::MarkSteps`]
+
+Marks every step of szDocument that leads from state uiIdFrom to state uiIdTo as undone, or as done again if bRedo.
+It follows the steps' ids from one to the next, from the newest back for an undo and from the oldest on for a redo.
+If they don't come to uiIdTo it marks none.  Undone and Redone call it when no one step has both ids.
+
+- Returns: the group of the last step marked, or [`MAX_SIZE`] if none was.

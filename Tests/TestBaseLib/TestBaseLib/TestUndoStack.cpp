@@ -506,6 +506,72 @@ void TestUndoMaximumOfNone(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A string from Get can be pushed, whichever state is the current one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUndoStackPushItsOwn(void)
+{
+	CUndoStack	cStack;
+
+	cStack.Init();
+	cStack.Push("one", false);
+	cStack.Push("two", false);
+	cStack.Push("three", false);
+	cStack.MoveTo(1);
+	cStack.Push(cStack.Get(0), false);
+	AssertSize(3, cStack.NumSnapshots());
+	AssertString("one", cStack.Get(2));
+	AssertString("two", cStack.Get(1));
+	AssertString("one", cStack.Get(0));
+	cStack.Push(cStack.Get(2), false);
+	AssertString("one", cStack.Get(3));
+
+	cStack.MoveTo(1);
+	AssertString("two", cStack.Get(1));
+	cStack.ReplaceCurrent(cStack.Get(0));
+	AssertSize(2, cStack.NumSnapshots());
+	AssertString("one", cStack.Get(1));
+	AssertString("one", cStack.Get(0));
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An undo or a redo over several states marks each step of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUndoLogSeveralStates(void)
+{
+	CUndoLog	cLog;
+
+	cLog.Init();
+	cLog.Kept("a", 1, 2);
+	cLog.Kept("b", 7, 8);
+	cLog.Kept("a", 2, 3);
+	cLog.Kept("a", 3, 4);
+
+	//One that doesn't lead there marks nothing.
+	AssertSize(MAX_SIZE, cLog.Undone("a", 4, 9));
+	AssertFalse(cLog.IsUndone(3));
+
+	AssertSize(cLog.Get(0)->uiGroup, cLog.Undone("a", 4, 1));
+	AssertTrue(cLog.IsUndone(0));
+	AssertFalse(cLog.IsUndone(1));
+	AssertTrue(cLog.IsUndone(2));
+	AssertTrue(cLog.IsUndone(3));
+	AssertSize(cLog.Get(0)->uiGroup, cLog.FindRedoGroup());
+
+	AssertSize(cLog.Get(2)->uiGroup, cLog.Redone("a", 1, 3));
+	AssertFalse(cLog.IsUndone(0));
+	AssertFalse(cLog.IsUndone(2));
+	AssertTrue(cLog.IsUndone(3));
+	cLog.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUndoStack(void)
@@ -521,6 +587,8 @@ void TestUndoStack(void)
 	TestUndoLogCreated();
 	TestUndoLogMaximum();
 	TestUndoMaximumOfNone();
+	TestUndoStackPushItsOwn();
+	TestUndoLogSeveralStates();
 
 	TestStatistics();
 }

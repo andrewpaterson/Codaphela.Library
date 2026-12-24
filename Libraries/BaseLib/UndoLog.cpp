@@ -21,6 +21,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "ArrayElementNotFound.h"
+#include "ArraySize.h"
 #include "StringHelper.h"
 #include "UndoLog.h"
 
@@ -274,7 +275,7 @@ size CUndoLog::Undone(const char* szDocument, size uiIdBefore, size uiIdAfter)
 	uiIndex = FindStep(szDocument, uiIdAfter, uiIdBefore, false);
 	if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		return MAX_SIZE;
+		return MarkSteps(szDocument, uiIdBefore, uiIdAfter, false);
 	}
 	MarkUndone(uiIndex);
 	return masSteps.Get(uiIndex)->uiGroup;
@@ -295,10 +296,60 @@ size CUndoLog::Redone(const char* szDocument, size uiIdBefore, size uiIdAfter)
 	uiIndex = FindStep(szDocument, uiIdBefore, uiIdAfter, true);
 	if (uiIndex == ARRAY_ELEMENT_NOT_FOUND)
 	{
-		return MAX_SIZE;
+		return MarkSteps(szDocument, uiIdBefore, uiIdAfter, true);
 	}
 	MarkRedone(uiIndex);
 	return masSteps.Get(uiIndex)->uiGroup;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szDocument went from state uiIdFrom to uiIdTo over several edits at
+// once: each is marked undone, or done again if bRedo.  They are followed
+// from one state to the next; if that doesn't come to uiIdTo none is
+// marked.  Returns the last one's group, MAX_SIZE for none.
+//
+//////////////////////////////////////////////////////////////////////////
+size CUndoLog::MarkSteps(const char* szDocument, size uiIdFrom, size uiIdTo, bool bRedo)
+{
+	CArraySize		auiSteps;
+	SUndoLogStep*	psStep;
+	size			uiGroup;
+	size			uiId;
+	size			i;
+
+	auiSteps.Init();
+	uiId = uiIdFrom;
+	for (i = 0; (i < masSteps.NumElements()) && (uiId != uiIdTo); i++)
+	{
+		//Undone from the newest back, done again from the oldest on.
+		psStep = masSteps.Get(bRedo ? i : (masSteps.NumElements() - 1 - i));
+		if (!psStep->bRename && !psStep->bCreated && !psStep->bDeleted && ((psStep->uiUndone != 0) == bRedo) && ((bRedo ? psStep->uiIdBefore : psStep->uiIdAfter) == uiId) && (StringCompare(psStep->szDocument.Text(), szDocument) == 0))
+		{
+			uiId = bRedo ? psStep->uiIdAfter : psStep->uiIdBefore;
+			auiSteps.Add(bRedo ? i : (masSteps.NumElements() - 1 - i));
+		}
+	}
+
+	uiGroup = MAX_SIZE;
+	if (uiId == uiIdTo)
+	{
+		for (i = 0; i < auiSteps.NumElements(); i++)
+		{
+			if (bRedo)
+			{
+				MarkRedone(auiSteps.GetValue(i));
+			}
+			else
+			{
+				MarkUndone(auiSteps.GetValue(i));
+			}
+			uiGroup = masSteps.Get(auiSteps.GetValue(i))->uiGroup;
+		}
+	}
+	auiSteps.Kill();
+	return uiGroup;
 }
 
 

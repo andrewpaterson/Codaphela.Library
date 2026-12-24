@@ -500,6 +500,31 @@ void TestTextDocumentNotUndoable(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nothing goes in past the end of the text, and only what is there is taken out.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextDocumentPastTheEnd(void)
+{
+	CTextDocument	cDocument;
+
+	cDocument.Init("ab\ncd");
+	cDocument.Insert(100, "x\ny");
+	AssertString("ab\ncd", cDocument.Text());
+	AssertSize(2, cDocument.NumLines());
+	cDocument.Remove(4, 100);
+	AssertString("ab\nc", cDocument.Text());
+	cDocument.Remove(100, 200);
+	AssertString("ab\nc", cDocument.Text());
+	AssertSize(2, cDocument.NumLines());
+	cDocument.Insert(4, "\nz");
+	AssertString("ab\nc\nz", cDocument.Text());
+	AssertSize(5, cDocument.GetLineStart(2));
+	cDocument.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextDocument(void)
@@ -514,6 +539,7 @@ void TestTextDocument(void)
 	TestTextDocumentUndoPlaces();
 	TestTextDocumentUndoPlacesMixed();
 	TestTextDocumentNotUndoable();
+	TestTextDocumentPastTheEnd();
 
 	TestStatistics();
 }

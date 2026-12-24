@@ -125,8 +125,7 @@ current one are dropped first (MakeCurrentNewest), then the snapshot that was ne
 szData, and szData is copied as the newest state.  If there are then more snapshots than the maximum the oldest are
 dropped.
 
-szData mustn't be a string Get returned unless the current snapshot is the newest.  Dropping the later snapshots
-calls Get, which writes over that string, and the state pushed is then the current one's over again.  Seen in a test.
+szData may be a string Get returned: it is copied first, as dropping the later snapshots writes over it.
 
 - `szData`: the state, copied.
 - `bSelectionOnly`: true if the change that made it only changed the selection.

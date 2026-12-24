@@ -584,12 +584,6 @@ against a real clock, and an edit of a text with characters of several bytes thr
 - A row of a box selection counts as reaching the box only if a gap between two of its characters is at exactly
   the box's left x.  With characters of different widths a row long enough can have none there, and a Backspace
   or Delete in a box of no width then passes that row by.  Seen in a test.
-- [`CUndoLog::Undone`] and [`CUndoLog::Redone`] find a step by both its ids, so an undo over several states at
-  once ([`CTextEditing::UndoTo`]) marks no step.  The IDE undoes a state at a time and doesn't meet it.  Seen in a
-  test.
-- A string that [`CUndoStack::Get`] returned, given to [`CUndoStack::Push`] while the current state isn't the
-  newest, pushes the current state again: Push makes the current state first, into the same string.  Seen in a
-  test.
 - An undo to a state whose text is the same as the text now, as a replace of `a` with `a` leaves, tells the view
   [`TUC_Undone`] and doesn't count a change or say the text was edited.  Seen in a test.
 - An unpaired quote earlier on a line ends [`CTextNavigation::FindQuotesAround`]'s search: nothing after the
@@ -603,6 +597,4 @@ against a real clock, and an edit of a text with characters of several bytes thr
   at the same count of characters, which isn't the same place on the screen.  This is read from the code.
 - The history's limit is 100 states whatever their size, and each edit kept reads and copies the whole text.
   Nothing bounds the memory of a history of big changes.
-- [`CTextDocument::Insert`] and [`CTextDocument::Remove`] don't check their positions.  A position past the end
-  leaves the line starts wrong.  This is read from the code.
 - A state is a string that ends at its first zero byte, so a stack can't keep data with zeros in it.

@@ -169,13 +169,13 @@ Puts szText into the text at uiPosition.  The starts of the lines after the posi
 length, a start is added for each line feed in it, and then every listener is told with a [`TDC_Inserted`] change.  An
 empty string changes nothing and tells no one.
 
-- `uiPosition`: where the text goes; it isn't checked, and one past the end of the text leaves the line starts wrong.
+- `uiPosition`: where the text goes; one past the end of the text changes nothing and tells no one.
 
 ### [`CTextDocument::Remove`]
 
 Takes out the bytes from uiStart up to, but not including, uiEnd.  The starts of the lines that began in the range
 are removed, those after it move back by its length, and then every listener is told with a [`TDC_Removed`] change.
-A range whose end isn't after its start changes nothing and tells no one.  The positions aren't otherwise checked.
+A range whose end isn't after its start changes nothing and tells no one.  An end past the text's is the text's.
 
 ### [`CTextDocument::Text`]
 
