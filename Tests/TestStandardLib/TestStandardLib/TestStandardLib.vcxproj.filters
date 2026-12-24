@@ -402,6 +402,9 @@
     <ClCompile Include="TestTextDiff.cpp">
       <Filter>Source\Diff</Filter>
     </ClCompile>
+    <ClCompile Include="TestTextMerge.cpp">
+      <Filter>Source\Diff</Filter>
+    </ClCompile>
     <ClCompile Include="TestOrderer.cpp">
       <Filter>Source\Dependency</Filter>
     </ClCompile>

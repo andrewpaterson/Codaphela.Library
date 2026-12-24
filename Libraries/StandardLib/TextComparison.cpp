@@ -181,6 +181,43 @@ void CTextComparison::CompareLines(CTextContent* pcContent1, CTextContent* pcCon
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Appends the changed blocks of rows between two texts of rows.  Rows are
+// compared byte for byte whatever the whitespace policy, a carriage
+// return being part of its row.  A text's last row, which no line feed
+// follows, matches only another's last row: a row that lost or gained its
+// line feed is then a changed row, as it is to git, and the empty row
+// after a last line feed is never taken for a blank line.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextComparison::CompareRows(CTextRows* pcRows1, CTextRows* pcRows2, CArrayDiffRange* pacBlocks)
+{
+	macTokens1.ReInit();
+	macTokens2.ReInit();
+	AddRowTokens(pcRows1, &macTokens1);
+	AddRowTokens(pcRows2, &macTokens2);
+
+	Intern();
+	mcMyers.Diff(mauiIds1.GetData(), mauiIds1.NumElements(), mauiIds2.GetData(), mauiIds2.NumElements(), pacBlocks);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextComparison::AddRowTokens(CTextRows* pcRows, CArrayTextToken* pacTokens)
+{
+	lsize	uiRow;
+
+	for (uiRow = 0; uiRow < pcRows->NumRows(); uiRow++)
+	{
+		pacTokens->Add()->Init(pcRows->GetRow(uiRow), pcRows->GetRowLength(uiRow), pcRows->GetRowStart(uiRow), pcRows->GetRowEnd(uiRow), false, uiRow + 1 == pcRows->NumRows());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Appends the fragments of a block, as text offsets, to pacFragments.
 // Returns false if the block is too big to refine.
 //

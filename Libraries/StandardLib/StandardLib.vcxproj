@@ -109,6 +109,9 @@
     <ClInclude Include="TextContent.h" />
     <ClInclude Include="TextDiffPolicies.h" />
     <ClInclude Include="TextDiffProducer.h" />
+    <ClInclude Include="TextMerge.h" />
+    <ClInclude Include="TextMergeProducer.h" />
+    <ClInclude Include="TextRows.h" />
     <ClInclude Include="TextDiffLineMapper.h" />
     <ClInclude Include="OrdererHolder.h" />
     <ClInclude Include="MapEntry.h" />
@@ -252,6 +255,9 @@
     <ClCompile Include="TextComparison.cpp" />
     <ClCompile Include="TextContent.cpp" />
     <ClCompile Include="TextDiffProducer.cpp" />
+    <ClCompile Include="TextMerge.cpp" />
+    <ClCompile Include="TextMergeProducer.cpp" />
+    <ClCompile Include="TextRows.cpp" />
     <ClCompile Include="TextDiffLineMapper.cpp" />
     <ClCompile Include="OrdererHolder.cpp" />
     <ClCompile Include="MapEntry.cpp" />

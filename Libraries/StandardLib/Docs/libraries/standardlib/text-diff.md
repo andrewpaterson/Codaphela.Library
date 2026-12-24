@@ -15,6 +15,9 @@ shows what it produces side by side; the IDE's gutter change bars ([`CGitLineCha
 | [`CTextComparison`] | Tokenises, interns and compares lines, then a block's words or characters (ComparisonManager). |
 | [`CMyersDiff`] | Myers' difference algorithm over sequences of ids. |
 | [`CTextDiffLineMapper`] | Maps a line of one side to the other, for a view's scrolling (on the view's page). |
+| [`CTextRows`] | A text as the rows a text area has, for a merge. |
+| [`CTextMerge`] | A merge of three texts: the changes between them and what has been done with each. |
+| [`CTextMergeProducer`] | Makes a [`CTextMerge`] from its three texts. |
 
 They are plain Init/Kill classes, not objects.  A view only reads a [`CSimpleTextDiff`]: its mutators are protected,
 and [`CTextDiffProducer`] is its friend.  [`CTextDiffProducer::Produce`] recomputes a diff whose contents are already
@@ -95,6 +98,69 @@ reading and for the tests, not a patch:
 ~[a b]>[c d]
 ```
 
+## Merging three texts
+
+[`CTextMerge`] is a merge with no window: a left and a right text that each changed a base, and the changes between
+them.  It is what a three-pane merge view shows, the result in the middle, and it is tested whole without one.
+
+### Rows
+
+A merge's texts are [`CTextRows`], not [`CTextContent`]: a text split at each line feed, as a text area splits it.  A
+carriage return is part of its row, a text that ends with a line feed has an empty last row, and an empty text has one
+empty row.  The rows joined with line feeds are the text again, byte for byte, so a result made of rows is exactly the
+bytes to write.
+
+[`CTextComparison::CompareRows`] compares two texts' rows byte for byte.  A text's last row, which no line feed
+follows, matches only another text's last row.  A row that lost or gained its line feed is then a changed row, as it is
+to git, and the empty row after a last line feed is never taken for a blank line.
+
+### Changes
+
+[`CTextMergeProducer::Produce`] compares the base with the left and with the right, and joins the two lists of blocks
+in the base's order:
+
+- A block that only puts rows in, or only takes them out, is first slid as far down as rows alike allow
+  ([`CTextMergeProducer::Slide`]).  The same row put in by both sides among rows like it is then found at the same
+  place in both lists.
+- Blocks of the two sides that overlap or touch in the base are one change ([`CTextMergeProducer::Join`]), as they are
+  to `git merge-file`.
+- A joined change whose left rows and right rows are the same is one both sides made
+  ([`STextMergeChange::bSame`]).
+- One the sides changed differently is a conflict ([`STextMergeChange::bConflict`]).  It is narrowed by the rows its
+  two sides begin with alike and end with alike, which are changes both made
+  ([`CTextMergeProducer::AddConflict`]).
+
+A [`STextMergeChange`] has its rows on the left, in the base and on the right, and its rows in the result.  For each
+side it has what the side did to the base's rows ([`ETextMergeKind`]) and what has been done with it
+([`ETextMergeState`]): waiting, taken or ignored.  A change is resolved when neither side is waiting.
+
+A missing text is given as the empty text.  A file both sides added has no base, so its one empty row is what both
+changed; a file one side deleted has that side empty.
+
+### The result
+
+The result is the base to begin with.  The merge doesn't hold its text: it knows each change's rows in it, and what is
+done to a change gives the one edit to make ([`CTextMergeEdit`]), which whatever holds the text makes.  A view makes
+it in its text area, so it is an undo step like any other; a test makes it in a [`CTextRows`]
+([`CTextMergeEdit::Apply`]).
+
+| Function | What it does |
+|---|---|
+| [`CTextMerge::Take`] | The change's rows in the result become the side's rows, whatever is there.  In a conflict whose other side was taken already, the side's rows go in after the change's rows, so both are kept. |
+| [`CTextMerge::Ignore`] | Nothing in the result changes.  It resolves a change that isn't a conflict, and only its own side of one that is. |
+| [`CTextMerge::ResolveUsing`] | Takes the side and ignores the other. |
+| [`CTextMerge::FindNonConflicting`] | Finds the next change that isn't a conflict with a side waiting, to take every such change from the left, the right or both. |
+
+A change both sides made is taken, or ignored, once for both.  Only a waiting side can be taken or ignored.  The
+result always has a row: when every row is replaced by none, one empty row is left.
+
+### Against git
+
+For texts `git merge-file` merges with no conflict, every change taken gives git's output.  Both use Myers' algorithm,
+but where rows alike let a change be found in more than one place they can choose differently, and one then finds a
+conflict the other doesn't.  Over generated texts of very few kinds of row, they disagreed less than one time in a
+hundred.
+
 ## Tests
 
 [`TestStandardLib/TestTextDiff.cpp`]: lines, separators, a missing final newline, each whitespace policy, words, gaps,
@@ -103,6 +169,12 @@ tested on its edges, reused, and on random sequences checked to be a minimal edi
 programming table).  Gap refinement, squash and unterminated lines were checked by mutation when written
 (2026-11-05).  The line mapper's tests are there too.
 
+[`TestStandardLib/TestTextMerge.cpp`]: rows; a change on one side, the same on both, a conflict, blocks that touch, no
+base and an empty side; lost line feeds and changed line endings; rows put in among rows alike; a narrowed conflict;
+taking, ignoring and resolving, with the result's text after each.  Random texts check that every change resolved
+using one side gives that side's text.  Sixty texts merged by `git merge-file` (2.43) with no conflict give its
+output.
+
 ## Not done
 
 - A git revision as a source inside [`CTextDiffProducer`]: the IDE reads revisions itself
@@ -110,3 +182,6 @@ programming table).  Gap refinement, squash and unterminated lines were checked 
   would need it.
 - The line pass has no size limit: two large, wholly different texts cost Myers' O(ND) in full.
 - Blocks over the refine limit show lines only, with no hint in the result that fragments were skipped.
+- A merge compares every row alike.  IntelliJ compares the rows that matter first (not blank ones or a lone brace),
+  which keeps such rows from lining a change up in the wrong place.
+- A merge has no whitespace policy: rows are compared byte for byte.

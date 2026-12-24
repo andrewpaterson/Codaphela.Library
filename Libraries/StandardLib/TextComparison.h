@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __TEXT_COMPARISON_H__
 #include "MyersDiff.h"
 #include "TextContent.h"
+#include "TextRows.h"
 #include "TextDiffPolicies.h"
 
 
@@ -75,10 +76,12 @@ public:
 	void	Kill(void);
 
 	void	CompareLines(CTextContent* pcContent1, CTextContent* pcContent2, CArrayDiffRange* pacBlocks);
+	void	CompareRows(CTextRows* pcRows1, CTextRows* pcRows2, CArrayDiffRange* pacBlocks);
 	bool	CompareFragments(CTextContent* pcContent1, CTextContent* pcContent2, SDiffRange* psBlock, CArrayDiffRange* pacFragments);
 
 protected:
 	void		AddLineTokens(CTextContent* pcContent, CArrayTextToken* pacTokens);
+	void		AddRowTokens(CTextRows* pcRows, CArrayTextToken* pacTokens);
 	void		AddBlockTokens(CTextContent* pcContent, lsize uiStartLine, lsize uiEndLine, CArrayTextToken* pacTokens);
 	void		AddWordTokens(const char* szText, lsize uiStart, lsize uiEnd, CArrayTextToken* pacTokens);
 	void		AddCharTokens(const char* szText, lsize uiStart, lsize uiEnd, CArrayTextToken* pacTokens);

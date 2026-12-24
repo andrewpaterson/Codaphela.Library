@@ -561,6 +561,15 @@
     <ClInclude Include="TextDiffProducer.h">
       <Filter>Source\Diff</Filter>
     </ClInclude>
+    <ClInclude Include="TextMerge.h">
+      <Filter>Source\Diff</Filter>
+    </ClInclude>
+    <ClInclude Include="TextMergeProducer.h">
+      <Filter>Source\Diff</Filter>
+    </ClInclude>
+    <ClInclude Include="TextRows.h">
+      <Filter>Source\Diff</Filter>
+    </ClInclude>
     <ClInclude Include="TextDiffLineMapper.h">
       <Filter>Source\Diff</Filter>
     </ClInclude>
@@ -978,6 +987,15 @@
       <Filter>Source\Diff</Filter>
     </ClCompile>
     <ClCompile Include="TextDiffProducer.cpp">
+      <Filter>Source\Diff</Filter>
+    </ClCompile>
+    <ClCompile Include="TextMerge.cpp">
+      <Filter>Source\Diff</Filter>
+    </ClCompile>
+    <ClCompile Include="TextMergeProducer.cpp">
+      <Filter>Source\Diff</Filter>
+    </ClCompile>
+    <ClCompile Include="TextRows.cpp">
       <Filter>Source\Diff</Filter>
     </ClCompile>
     <ClCompile Include="TextDiffLineMapper.cpp">

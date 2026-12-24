@@ -81,6 +81,7 @@ void TestObjectFreeOrdering(void);
 void TestFreeObjects(void);
 void TestOrderer(void);
 void TestTextDiff(void);
+void TestTextMerge(void);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -171,6 +172,7 @@ void TestStandardLibCalls(void)
 #endif
 	TEST_PART(TestOrderer());
 	TEST_PART(TestTextDiff());
+	TEST_PART(TestTextMerge());
 	TEST_PART(TestExternalChannels());
 	TEST_PART(TestExternalChannelPadder());
 	TEST_PART(TestChannels());
