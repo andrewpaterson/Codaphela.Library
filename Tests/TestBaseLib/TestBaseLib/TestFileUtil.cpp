@@ -1185,6 +1185,13 @@ void TestFileUtilRename(void)
 	AssertFalse(cFileUtil.Rename(FILE_UTIL_TEST_DIR _FS_ "Missing.txt", FILE_UTIL_TEST_DIR _FS_ "Longer.txt"));
 	AssertLong(3, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Longer.txt"));
 
+	//To its own name, and to another case of it, which are the same file on some systems.
+	AssertTrue(cFileUtil.Rename(FILE_UTIL_TEST_DIR _FS_ "Longer.txt", FILE_UTIL_TEST_DIR _FS_ "Longer.txt"));
+	AssertLong(3, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "Longer.txt"));
+	AssertTrue(cFileUtil.Rename(FILE_UTIL_TEST_DIR _FS_ "Longer.txt", FILE_UTIL_TEST_DIR _FS_ "LONGER.txt"));
+	AssertLong(3, cFileUtil.Size(FILE_UTIL_TEST_DIR _FS_ "LONGER.txt"));
+	AssertFalse(cFileUtil.Exists(FILE_UTIL_TEST_DIR _FS_ "LONGER.txt.ren"));
+
 	AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR));
 }
 

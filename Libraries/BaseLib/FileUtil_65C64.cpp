@@ -249,15 +249,37 @@ bool CFileUtil::Delete(const char* szFilename)
 // The file szOld given the name szNew, a file of that name replaced.  A
 // host whose rename won't replace a file has it deleted first, so that
 // isn't one step: a failure between leaves szOld, under its own name.
+// When szNew is szOld's own file, under the same name or another case of
+// it, that would delete it: it goes through a third name.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFileUtil::Rename(const char* szOld, const char* szNew)
 {
+	CChars	szBetween;
+	bool	bResult;
+
 	if (HostRename(szOld, szNew) != 0)
 	{
 		return true;
 	}
-	if ((HostExists(szOld) == 0) || (HostExists(szNew) == 0) || (HostDelete(szNew) == 0))
+	if ((HostExists(szOld) == 0) || (HostExists(szNew) == 0))
+	{
+		return false;
+	}
+	if (IsSameFile(szOld, szNew))
+	{
+		szBetween.Init(szNew);
+		szBetween.Append(".ren");
+		bResult = (HostRename(szOld, szBetween.Text()) != 0);
+		if (bResult && (HostRename(szBetween.Text(), szNew) == 0))
+		{
+			HostRename(szBetween.Text(), szOld);
+			bResult = false;
+		}
+		szBetween.Kill();
+		return bResult;
+	}
+	if (HostDelete(szNew) == 0)
 	{
 		return false;
 	}

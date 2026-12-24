@@ -95,8 +95,9 @@ Deletes the file szFilename.
 ### [`CFileUtil::Rename`]
 
 Gives the file szOld the name szNew, replacing a file that has that name, in one step: if it fails, both are as
-they were.  Under Libc65 a host whose rename won't replace has the other file deleted first, so it is two steps
-there.
+they were.  Under Libc65 a host whose rename won't replace, as the HCP65's kernal's won't, has the other file deleted
+first, so it is two steps there.  When the two names are one file there (they differ only in the case of their
+letters, or not at all), nothing is deleted: the file goes through a third name, szNew with `.ren` after it.
 
 - Returns: false if it couldn't be renamed.
 
