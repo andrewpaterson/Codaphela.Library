@@ -287,6 +287,45 @@ void TestPullRelease(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An output with a resistor in series: a chip on its trace sees it go low,
+// and then high, before the curve of the last change is over.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPullSeriesOutput(void)
+{
+	CTestBoard		cBoard;
+	CConstant*		pcDriver;
+	CLogicPort*		pcOut;
+	CTrace*			pcTrace;
+	CTrace*			pcNot;
+	size			i;
+	bool			bHigh;
+
+	cBoard.Init();
+	pcDriver = cBoard.Input("A", 0, 1, &pcTrace);
+	pcOut = pcDriver->GetConstantPins()->GetOutput(0);
+	pcOut->SetSeriesResistance(1000.0f);
+	pcTrace->SetCapacitance(10e-12f);
+	pcNot = cBoard.Not(pcTrace);
+	cBoard.Start();
+	cBoard.Run();
+	AssertInt(TV_High, cBoard.Value(pcNot));
+
+	for (i = 0; i < 4; i++)
+	{
+		bHigh = (i % 2) == 0;
+		cBoard.Write(pcDriver, bHigh);
+		cBoard.mpcTimeline->RunToTime(NanosecondsToTime((int64)30));
+		AssertTrue(pcTrace->GetVoltage(cBoard.mpcTimeline->GetTime()) != (bHigh ? 3.1f : 0.2f));
+		AssertInt(bHigh ? TV_Low : TV_High, cBoard.Value(pcNot));
+	}
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPull(void)
@@ -298,6 +337,7 @@ void TestPull(void)
 	TestPullOpenDrain();
 	TestPullRamp();
 	TestPullRelease();
+	TestPullSeriesOutput();
 
 	TestStatistics();
 }
