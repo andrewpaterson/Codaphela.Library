@@ -20,6 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __EVOLVER_H__
 #define __EVOLVER_H__
+#include "BaseLib/DataOnDisk.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "BaseLib/Chars.h"
@@ -119,6 +120,8 @@ struct SEvolverMerge
 	OIndex	oiMerged;
 	OIndex	oiInto;
 };
+
+DATA_OF_FIXED_WIDTH(SEvolverMerge, 16);  //The record is an array of them as they are in memory.
 
 
 #define NO_EVOLVER_ROW	((size)-1)

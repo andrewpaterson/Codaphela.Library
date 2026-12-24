@@ -509,30 +509,77 @@ CPointer CEvolverFields::GetPointer(const char* szName, const char* szDeclaringC
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The bytes of the old field szName, a primitive or an unmanaged field
-// written as its bytes, into pvData, which takes uiSize: all of them.
-// False (logged) if there is no such field left or it isn't uiSize
-// bytes.
+// The old field szName, a primitive or an unmanaged field written as its
+// bytes, if it is uiSize bytes on disk.  NULL (logged) if there is no
+// such field left or it is another size.
+//
+//////////////////////////////////////////////////////////////////////////
+SEvolverField* CEvolverFields::FindData(const char* szName, size uiSize, const char* szDeclaringClass)
+{
+	SEvolverField*	psField;
+	size			uiFieldSize;
+
+	psField = Find(szName, szDeclaringClass, false);
+	if ((psField == NULL) || (psField->eKind == EFK_Embedded) || (psField->eKind == EFK_Pointer))
+	{
+		FailNoField(szName);
+		return NULL;
+	}
+	uiFieldSize = (size)(psField->iEnd - psField->iStart);
+	if (uiFieldSize != uiSize)
+	{
+		gcLogger.Error2(__METHOD__, " The old field [", szName, "] of class [", GetClassName(), "] is [", SizeToString(uiFieldSize), "] bytes, not [", SizeToString(uiSize), "].", NULL);
+		return NULL;
+	}
+	return psField;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bytes of the old field szName as they are on disk, the same on
+// every build: 4 for an int or a plain enum, 8 for a size.  All uiSize of
+// them go into pvData.  False (logged) if there is no such field left or
+// it isn't uiSize bytes.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CEvolverFields::GetData(const char* szName, void* pvData, size uiSize, const char* szDeclaringClass)
 {
 	SEvolverField*	psField;
-	size			uiFieldSize;
 	char*			pcRecord;
 
-	psField = Find(szName, szDeclaringClass, false);
-	if ((psField == NULL) || (psField->eKind == EFK_Embedded) || (psField->eKind == EFK_Pointer))
+	psField = FindData(szName, uiSize, szDeclaringClass);
+	if (psField == NULL)
 	{
-		return FailNoField(szName);
-	}
-	uiFieldSize = (size)(psField->iEnd - psField->iStart);
-	if (uiFieldSize != uiSize)
-	{
-		return gcLogger.Error2(__METHOD__, " The old field [", szName, "] of class [", GetClassName(), "] is [", SizeToString(uiFieldSize), "] bytes, not [", SizeToString(uiSize), "].", NULL);
+		return false;
 	}
 	pcRecord = (char*)mpcOutermost->mcFile.GetBufferPointer();
 	memcpy(pvData, &pcRecord[psField->iStart], uiSize);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The number the old field szName holds in uiDiskSize bytes, as the
+// uiSize bytes this build has it in.  False (logged) if there is no such
+// field left, or its value is too big for this build.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEvolverFields::GetNumber(const char* szName, void* pvData, size uiSize, size uiDiskSize, EUnmanagedDisk eDisk, const char* szDeclaringClass)
+{
+	SEvolverField*	psField;
+	bool			bTooBig;
+
+	psField = FindData(szName, uiDiskSize, szDeclaringClass);
+	if (psField == NULL)
+	{
+		return false;
+	}
+	if (!ReadUnmanagedElements(SeekTo(psField->iStart), pvData, uiSize, uiDiskSize, eDisk, 1, &bTooBig))
+	{
+		return gcLogger.Error2(__METHOD__, " The old field [", szName, "] of class [", GetClassName(), bTooBig ? "] holds a value too big for this build." : "] doesn't read.", NULL);
+	}
 	return true;
 }
 
@@ -544,6 +591,28 @@ bool CEvolverFields::GetData(const char* szName, void* pvData, size uiSize, cons
 bool CEvolverFields::GetInt32(const char* szName, int32* pi, const char* szDeclaringClass)
 {
 	return GetData(szName, pi, sizeof(int32), szDeclaringClass);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An old int, or a plain enum, which is 4 bytes on disk.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEvolverFields::GetSInt(const char* szName, int* pi, const char* szDeclaringClass)
+{
+	return GetNumber(szName, pi, sizeof(int), sizeof(int32), UD_Signed, szDeclaringClass);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An old size, which is 8 bytes on disk, where MAX_SIZE is all ones.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CEvolverFields::GetSize(const char* szName, size* pui, const char* szDeclaringClass)
+{
+	return GetNumber(szName, pui, sizeof(size), sizeof(uint64), UD_Size, szDeclaringClass);
 }
 
 

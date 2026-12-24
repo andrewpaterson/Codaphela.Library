@@ -163,6 +163,8 @@ static void TestEvolverWriteOne(const char* szDirectory, int iGroups)
 	{
 		pNode1 = OPNMalloc<CEvolveNodeOne>("Node1");
 		pNode1->miValue = 1;
+		pNode1->miCountOld = -32767;
+		pNode1->muiLengthOld = 65534;
 		pNode1->mszLabel.Set("one");
 		pNode2 = OPNMalloc<CEvolveNodeOne>("Node2");
 		pNode2->miValue = 2;
@@ -250,9 +252,15 @@ static bool TestEvolverNode(CEvolverFields* pcOld, CBaseObject* pcObject, CEvolv
 {
 	CEvolveNodeTwo*	pcNode;
 	int32			iValue;
+	uint64			uiOnDisk;
 
 	pcNode = (CEvolveNodeTwo*)pcObject;
 	ReturnOnFalse(pcOld->GetInt32("miValue", &iValue));
+	ReturnOnFalse(pcOld->GetSInt("miCountOld", &pcNode->miCountNew));
+	ReturnOnFalse(pcOld->GetSize("muiLengthOld", &pcNode->muiLengthNew));
+	ReturnOnFalse(pcOld->GetSize("muiNoneOld", &pcNode->muiNoneNew));
+	ReturnOnFalse(pcOld->GetData("muiLengthOld", &uiOnDisk, sizeof(uiOnDisk)));
+	AssertTrue(uiOnDisk == (uint64)pcNode->muiLengthNew);
 	pcNode->mlValue = (int64)iValue * 1000;
 	pcNode->miGained = 7;
 	return true;
@@ -467,6 +475,11 @@ void TestEvolverEvolve(void)
 	AssertLong(1000, pNode1->mlValue);
 	AssertInt(7, pNode1->miGained);
 	AssertString("one", pNode1->mszLabel.Text());
+	AssertInt(-1234, pNode1->miCount);
+	AssertInt(-32767, pNode1->miCountNew);
+	AssertSize(MAX_SIZE, pNode1->muiLength);
+	AssertSize(65534, pNode1->muiLengthNew);
+	AssertSize(MAX_SIZE, pNode1->muiNoneNew);
 	AssertLong(2000, pNode1->mpNext->mlValue);
 	AssertString("two", pNode1->mpNext->mszLabel.Text());
 
@@ -512,7 +525,7 @@ void TestEvolverEvolve(void)
 	AssertTrue(pcSchema->GetClass("CEvolveNewName") != NULL);
 	AssertTrue(pcSchema->GetClass("CEvolveMergeB") == NULL);
 	AssertTrue(pcSchema->GetClass("CEvolveCache") == NULL);
-	AssertTrue(pcSchema->GetClass("CEvolveNode")->macUnmanaged.NumElements() == 3);
+	AssertTrue(pcSchema->GetClass("CEvolveNode")->macUnmanaged.NumElements() == 8);
 
 	pNode1 = NULL;
 	pHolder = NULL;

@@ -435,6 +435,7 @@ static void TestPortableStoreIsRefused(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection TestWithoutAssert: TestPortableStoreIsRefused, a template, asserts for each class.
 void TestPortableStoreUnchecked(void)
 {
 	TestPortableStoreIsRefused<CPortableUnchecked>();

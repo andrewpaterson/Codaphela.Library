@@ -19,6 +19,11 @@ public:
 	Ptr<CEvolveNodeOne>	mpNext;
 	int32	miValue;
 	CChars	mszLabel;
+	int		miCount;
+	int		miCountOld;
+	size	muiLength;
+	size	muiLengthOld;
+	size	muiNoneOld;  //MAX_SIZE.
 
 	void	Init(void);
 	void	Class(void) override;
@@ -26,7 +31,7 @@ public:
 };
 
 
-//and as version 2: its value wider, under another name, and a field gained.
+//and as version 2: its value wider, under another name, a field gained, and an int and sizes copied across or renamed.
 class CEvolveNodeTwo : public CObject
 {
 DESCRIBED_TEST_CLASS(CEvolveNodeTwo, "CEvolveNode")
@@ -36,6 +41,11 @@ public:
 	int64	mlValue;
 	CChars	mszLabel;
 	int32	miGained;
+	int		miCount;
+	int		miCountNew;
+	size	muiLength;
+	size	muiLengthNew;
+	size	muiNoneNew;
 
 	void	Init(void);
 	void	Class(void) override;

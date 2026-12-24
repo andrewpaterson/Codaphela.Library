@@ -26,6 +26,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ObjectHeader.h"
 #include "ObjectReader.h"
 #include "PointerObject.h"
+#include "UnmanagedField.h"
 
 
 class CEvolver;
@@ -110,8 +111,12 @@ public:
 	//noinspection UnusedLibraryFunction: library API: a FieldChange rule calls it; TestStandardLib and the schemas' evolver programs aren't in the analysed solutions.
 	CEvolverFields*				GetEmbedded(const char* szName, const char* szDeclaringClass = NULL);
 	CPointer					GetPointer(const char* szName, const char* szDeclaringClass = NULL);
-	bool						GetData(const char* szName, void* pvData, size uiSize, const char* szDeclaringClass = NULL);
+	bool						GetData(const char* szName, void* pvData, size uiSize, const char* szDeclaringClass = NULL);  //As it is on disk.
 	bool						GetInt32(const char* szName, int32* pi, const char* szDeclaringClass = NULL);
+	//noinspection UnusedLibraryFunction: library API: a FieldChange rule calls it; TestStandardLib and the schemas' evolver programs aren't in the analysed solutions.
+	bool						GetSInt(const char* szName, int* pi, const char* szDeclaringClass = NULL);
+	//noinspection UnusedLibraryFunction: library API: a FieldChange rule calls it; TestStandardLib and the schemas' evolver programs aren't in the analysed solutions.
+	bool						GetSize(const char* szName, size* pui, const char* szDeclaringClass = NULL);
 	bool						GetString(const char* szName, CChars* psz, const char* szDeclaringClass = NULL);
 
 	size						BlockSize(void);
@@ -128,6 +133,8 @@ public:
 
 protected:
 	void						InitEmbedded(CEvolver* pcEvolver, CEvolverFields* pcOutermost, CObjectClassDescription* pcDescription);
+	SEvolverField*				FindData(const char* szName, size uiSize, const char* szDeclaringClass);
+	bool						GetNumber(const char* szName, void* pvData, size uiSize, size uiDiskSize, EUnmanagedDisk eDisk, const char* szDeclaringClass);
 	bool						Parse(CObjectSchema* pcSchema);
 	bool						ParseFields(CObjectSchema* pcSchema, CArrayObjectFieldDescription* pasFields, EEvolverFieldKind eKind);
 	bool						ParseHolders(CObjectSchema* pcSchema, CObjectClassDescription* pcDescription, size* puiPosition);

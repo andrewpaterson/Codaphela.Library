@@ -90,6 +90,11 @@ is alive: a pointer is the identifier the record holds, made into a pointer only
   taken out of the map.  A field rename gives a field its old name.
 - The row's rule fills the rest from the map ([`CEvolverFields::GetInt32`], [`CEvolverFields::GetString`],
   [`CEvolverFields::GetData`], [`CEvolverFields::GetEmbedded`]).
+- A field in a record is the same size whichever build wrote it
+  ([Objects](objects.md#every-build-writes-the-same)), so a rule reads an old `int` or plain enum with
+  [`CEvolverFields::GetSInt`] and an old [`size`] with [`CEvolverFields::GetSize`].  They give it as the build running
+  the evolver has it, and a value too big for that build is a logged error that fails the rule.
+  [`CEvolverFields::GetData`] gives the bytes as they are on disk, 4 for an `int` and 8 for a size.
 - The object is written as the record, its holders those in memory and those the old record listed.
 - Each object the rule made or changed that the object points to, at any depth, is written with it
   ([`CObjects::ForceSave`]), since they leave memory with it.  A split makes one.  An object a rule makes isn't

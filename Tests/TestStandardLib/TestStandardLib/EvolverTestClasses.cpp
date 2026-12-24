@@ -13,6 +13,11 @@ void CEvolveNodeOne::Init(void)
 	PreInit();
 	miValue = 0;
 	mszLabel.Init();
+	miCount = -1234;
+	miCountOld = 0;
+	muiLength = MAX_SIZE;
+	muiLengthOld = 0;
+	muiNoneOld = MAX_SIZE;
 	PostInit();
 }
 
@@ -26,6 +31,11 @@ void CEvolveNodeOne::Class(void)
 	M_Pointer(mpNext);
 	U_Int32(miValue);
 	U_String(mszLabel);
+	U_SInt(miCount);
+	U_SInt(miCountOld);
+	U_Size(muiLength);
+	U_Size(muiLengthOld);
+	U_Size(muiNoneOld);
 }
 
 
@@ -49,6 +59,11 @@ void CEvolveNodeTwo::Init(void)
 	mlValue = 0;
 	mszLabel.Init();
 	miGained = 0;
+	miCount = 0;
+	miCountNew = 0;
+	muiLength = 0;
+	muiLengthNew = 0;
+	muiNoneNew = 0;
 	PostInit();
 }
 
@@ -63,6 +78,11 @@ void CEvolveNodeTwo::Class(void)
 	U_Int64(mlValue);
 	U_String(mszLabel);
 	U_Int32(miGained);
+	U_SInt(miCount);
+	U_SInt(miCountNew);
+	U_Size(muiLength);
+	U_Size(muiLengthNew);
+	U_Size(muiNoneNew);
 }
 
 

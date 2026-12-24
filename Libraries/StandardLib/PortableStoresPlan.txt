@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); steps 1 to 5 built
-Next: step 7, the evolver, then 6, which is last (see it)
+Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); steps 1 to 5 and 7 built
+Next: step 6, the check at open, which is last (see it)
 Waiting on the user: nothing that stops the work; question 1 is built as (b), which writes the same bytes as (a)
 
 Object stores that open on every build
@@ -100,6 +100,13 @@ corrected in the same commit as the code.  Nothing is pushed.
    This step is built last, after 4, 5 and 7: the refusal is what keeps a build from reading, in its own layout, a
    collection or a struct another build wrote whole, so it goes only when nothing saved is written that way.
 7. The evolver.  It reads and writes fields at their size on disk, so a PC can evolve a store meant for the HCP65.
+   [built 2026-12-24: a field copied across already went through CBaseObject::LoadUnmanagedField, and the old record is
+   walked by its schema's sizes, which are the disk's, so both were right since step 3.  What a rule reads itself is
+   new: CEvolverFields::GetSInt and GetSize convert, a value too big being a logged error.  GetData still gives the
+   bytes on disk and refuses another size: from the size of a buffer alone it can't tell a signed number from an
+   unsigned one, or a size's "none".  The merges a run keeps in the store are pairs of 64 bit indices, which is
+   checked when it compiles.  A store carried to another build and evolved there is tested with step 6, which lets it
+   open.]
 
 Known before the start (the user, from the code)
 ------------------------------------------------
