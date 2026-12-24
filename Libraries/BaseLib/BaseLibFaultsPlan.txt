@@ -166,9 +166,9 @@ B. Parsers
 - B14 Done 2026-12-24.  Found with B9.  CTextParser::GetStringLiteral wrote a string of one-byte characters to the
   caller's memory without looking at its size: a Java file with a string over 4 KB overran the tokeniser's stack
   [test].  A string that doesn't fit with its zero is an error.  Test: TestTextParserStringLiteralTooLong.
-- B15 CTextParser::GetCharacterLiteral: `\x` and `\u` take every hexadecimal digit after them, so the Java string
-  "\u0042c" is an error [test].  Fix: read exactly four for `\u`, and as many as C++ or Java does for `\x`, as the
-  caller asks.  Goes with stage 7.
+- B15 Done 2026-12-24.  CTextParser::GetCharacterLiteral: `\u` took every hexadecimal digit after it, so the Java
+  string "\u0042c" was an error, and an octal escape every octal digit [test].  `\u` takes four and an octal escape
+  three at most; `\x` takes them all, as in C++ (Java has no `\x`).  Test: TestTextParserCharacterDigits.
 
 C. Freed memory, crashes and hangs
 ----------------------------------

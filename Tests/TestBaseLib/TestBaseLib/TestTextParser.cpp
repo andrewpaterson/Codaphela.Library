@@ -915,6 +915,61 @@ void TestTextParserStringLiteralTooLong(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many digits an escape takes: four after a u, three at most after a
+// backslash alone, and all of them after an x.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserCharacterDigits(void)
+{
+	CTextParser		cTextParser;
+	char			sz[32];
+	size			uiLength;
+	uint16			uiWidth;
+	uint16			c;
+
+	cTextParser.Init("\"\\u0042c\"");
+	AssertTritrue(cTextParser.GetStringLiteral(sz, 32, true, &uiLength, &uiWidth, false));
+	AssertSize(2, uiLength);
+	AssertInt(2, uiWidth);
+	AssertInt('B', ((uint16*)sz)[0]);
+	AssertInt('c', ((uint16*)sz)[1]);
+	AssertInt(0, ((uint16*)sz)[2]);
+	cTextParser.Kill();
+
+	cTextParser.Init("\"\\u12\"");
+	AssertTrierror(cTextParser.GetStringLiteral(sz, 32, true, &uiLength, &uiWidth, false));
+	cTextParser.Kill();
+	cTextParser.Init("'\\u12fF'");
+	AssertTritrue(cTextParser.GetCharacterLiteral(&c, true, &uiWidth, false));
+	AssertInt(0x12ff, c);
+	cTextParser.Kill();
+	cTextParser.Init("\"\\u004");
+	AssertTrierror(cTextParser.GetStringLiteral(sz, 32, true, &uiLength, &uiWidth, false));
+	cTextParser.Kill();
+
+	cTextParser.Init("\"\\1018\\0123\\7\"");
+	AssertTritrue(cTextParser.GetStringLiteral(sz, 32, true, &uiLength, &uiWidth, false));
+	AssertSize(5, uiLength);
+	AssertInt(1, uiWidth);
+	AssertString("A8\n3\a", sz);
+	cTextParser.Kill();
+	cTextParser.Init("'\\400'");
+	AssertTrierror(cTextParser.GetCharacterLiteral(&c, true, &uiWidth, false));
+	cTextParser.Kill();
+
+	cTextParser.Init("'\\x00041'");
+	AssertTritrue(cTextParser.GetCharacterLiteral(&c, true, &uiWidth, false));
+	AssertInt('A', c);
+	AssertInt(1, uiWidth);
+	cTextParser.Kill();
+	cTextParser.Init("'\\x10000'");
+	AssertTrierror(cTextParser.GetCharacterLiteral(&c, true, &uiWidth, false));
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -938,6 +993,7 @@ void TestTextParser(void)
 	TestTextParserEnumeratedCharacter();
 	TestTextParserColumns();
 	TestTextParserStringLiteralTooLong();
+	TestTextParserCharacterDigits();
 
 	TestStatistics();
 }

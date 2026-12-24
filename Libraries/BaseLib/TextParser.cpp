@@ -3174,6 +3174,31 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Reads digits in uiBase up to uiMaxDigits of them, leaving any after that
+// for whatever is read next.  Their number must fit 16 bits.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CTextParser::GetDigitsUpTo(uint16* pui, uint16* puiNumDigits, uint16 uiMaxDigits, uint16 uiBase)
+{
+	uint16		uiDigit;
+	uint16		uiNumDigits;
+
+	*pui = 0;
+	for (uiNumDigits = 0; (uiNumDigits < uiMaxDigits) && !mbOutsideText; uiNumDigits++)
+	{
+		if (GetDigit(&uiDigit, uiBase) != TRITRUE)
+		{
+			break;
+		}
+		*pui = *pui * uiBase + uiDigit;
+	}
+	*puiNumDigits = uiNumDigits;
+	return (uiNumDigits > 0) ? TRITRUE : TRIFALSE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* puiCharacterWidth)
@@ -3203,12 +3228,11 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 				else if (IsDigit(c, 8))
 				{
 					StepLeft();
-					tResult = GetDigits(&ulli, NULL, &iNumDigits, false, false, 8, NUMBER_SEPARATOR_NONE);
+					tResult = GetDigitsUpTo(&ui, &iNumDigits, 3, 8);
 					if (tResult == TRITRUE)
 					{
-						if (ulli < 0x100)
+						if (ui < 0x100)
 						{
-							ui = (uint16)ulli;
 							iWidth = 1;
 						}
 						else
@@ -3226,21 +3250,14 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 					tResult = GetDigits(&ulli, NULL, &iNumDigits, false, false, 16, NUMBER_SEPARATOR_NONE);
 					if (tResult == TRITRUE)
 					{
-						if (iNumDigits >= 1 && iNumDigits <= 4)
+						ui = (uint16)ulli;
+						if (ulli < 0x100)
 						{
-							ui = (uint16)ulli;
-							if (ulli < 0x100)
-							{
-								iWidth = 1;
-							}
-							else if (ulli < 0x10000)
-							{
-								iWidth = 2;
-							}
-							else
-							{
-								return TRIERROR;
-							}
+							iWidth = 1;
+						}
+						else if (ulli < 0x10000)
+						{
+							iWidth = 2;
 						}
 						else
 						{
@@ -3258,10 +3275,9 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 				}
 				else if (c == 'u')
 				{
-					tResult = GetDigits(&ulli, NULL, &iNumDigits, false, false, 16, NUMBER_SEPARATOR_NONE);
+					tResult = GetDigitsUpTo(&ui, &iNumDigits, 4, 16);
 					if (tResult == TRITRUE)
 					{
-						ui = (uint16)ulli;
 						if (iNumDigits == 4)
 						{
 							iWidth = 2;

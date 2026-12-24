@@ -41,7 +41,6 @@ it can't read.
 What isn't done, and the faults found (each is in its member's section):
 
 - GetFloatLiteral needs a decimal point.
-- A `\u` or `\x` escape in a string takes every hexadecimal digit after it (GetCharacterLiteral).
 - mbCaseSensitive and mbAnnotated are set and nothing reads them.
 
 ### [`CTextParser::mszStartOfText`]
@@ -503,6 +502,18 @@ language allows, and says which base and suffix it found.  The Java tokeniser re
 - `puiNumDigits`: is set to how many digits were read, without the prefix.  May be NULL.
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if no digit is next; [`TRIERROR`] if the text has ended.
 
+### [`CTextParser::GetDigitsUpTo`]
+
+Reads digits as an unsigned number, at most uiMaxDigits of them.  It stops there and leaves a digit that follows for
+whatever is read next, as an escape of a fixed length needs.  GetCharacterLiteral reads a `\u` escape and an octal one
+with it.
+
+- `pui`: is set to the number, 0 if there is no digit.  The caller sees that the most it can be fits 16 bits.
+- `puiNumDigits`: is set to how many digits were read.
+- `uiMaxDigits`: the most digits to read.
+- `uiBase`: 2 to 36.
+- Returns: [`TRITRUE`]; [`TRIFALSE`] if no digit is next or the text has ended.
+
 ### [`CTextParser::GetCharacterLiteral`]
 
 Two functions.  The public one reads a character in single quotes, `'a'` or `'\n'`, and gives its value and how many
@@ -512,14 +523,13 @@ each character of a string.
 A character is itself, or a backslash and:
 
 - one of the letters of [`GetEscapeCode`]'s table;
-- octal digits, any number of them, whose value must be under 256;
-- `x` and one to four hexadecimal digits, one byte wide if the value is under 256 and two if not;
-- `u` and exactly four hexadecimal digits, two bytes wide.
+- one to three octal digits, whose value must be under 256: a fourth digit is the next character;
+- `x` and every hexadecimal digit that follows, as in C++, whose value must be under 65,536: one byte wide if the
+  value is under 256 and two if not;
+- `u` and exactly four hexadecimal digits, two bytes wide: a fifth is the next character, so `\u0042c` is `Bc`.
 
 Faults, tested:
 
-- `\x` and `\u` take every hexadecimal digit that follows, and fail if there are too many.  So `\u0042c` in a string
-  is an error, because the `c` is read as a fifth digit.
 - bAllowUTF16 isn't read: a `\u` character is two bytes wide whether the caller allows it or not.
 - `''` returns [`TRIERROR`]: the second quote is read as the character.
 

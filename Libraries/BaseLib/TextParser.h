@@ -175,6 +175,7 @@ protected:
 	bool		IsDigit(char cCurrent, uint16 uiBase);
 	ETristate	GetIntegerSuffix(uint16* puiSuffix, uint16 uiAllowedSuffix);
 	ETristate	GetIntegerSeparator(uint16 uiAllowedSeparator);
+	ETristate	GetDigitsUpTo(uint16* pui, uint16* puiNumDigits, uint16 uiMaxDigits, uint16 uiBase);
 	ETristate	GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16* puiCharacterWidth);
 	uint16		ChangeWidth(uint16 uiWidth, uint16 uiOldWidth, void* pvDest, size uiDestByteLength, size iLength);
 	ETristate	GetFloatSuffix(uint16* puiSuffix, uint16 uiAllowedSuffix);
