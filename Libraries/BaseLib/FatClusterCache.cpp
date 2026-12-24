@@ -111,7 +111,7 @@ bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiCl
 	uiLength = *puiLength;
 	if (uiLength > (uint32)(uiMaximumOffset - uiOffset))
 	{
-		uiLength = uiMaximumOffset - uiOffset;
+		uiLength = (uint32)(uiMaximumOffset - uiOffset);
 	}
 
 	uiFirstSectorIndex = (uint16)(uiOffset >> muiSectorSizeShift);
@@ -205,7 +205,7 @@ bool CFatClusterCache::Write(uint8* puiSource, uint32 uiCluster, uint32 uiCluste
 	uiLength = *puiLength;
 	if (uiLength > (uint32)(muiClusterSize - uiOffset))
 	{
-		uiLength = muiClusterSize - uiOffset;
+		uiLength = (uint32)(muiClusterSize - uiOffset);
 	}
 	if (uiLength == 0)
 	{
