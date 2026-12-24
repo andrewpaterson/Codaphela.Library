@@ -20,6 +20,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/TextNavigation.h"
 #include "JedecFile.h"
 
 
@@ -125,7 +126,7 @@ bool CJedecFile::ReadField(const char* szField, size uiLength, bool* pbDefault, 
 	uint32	uiValue;
 	size	i;
 
-	while ((uiLength > 0) && ((*szField == ' ') || (*szField == '\t') || (*szField == '\r') || (*szField == '\n')))
+	while ((uiLength > 0) && CTextNavigation::IsWhitespace(*szField))
 	{
 		szField++;
 		uiLength--;

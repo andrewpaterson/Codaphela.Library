@@ -185,7 +185,7 @@ protected:
 
 			void			ClockChanged(CTimeline* pcTimeline, bool bHigh);
 			bool			IsBaudOutHigh(void);
-			void			SendTick(CTimeline* pcTimeline);
+			void			SendTick(void);
 			void			StartSending(void);
 			bool			IsLineOutHigh(void) const;
 			void			ReceiveTick(CTimeline* pcTimeline);

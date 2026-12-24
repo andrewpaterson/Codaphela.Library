@@ -779,7 +779,7 @@ void CTL16C550Chip::ClockChanged(CTimeline* pcTimeline, bool bHigh)
 		if (msState.uiBaudCount >= ((msState.uiDivisor == 0) ? 0x10000u : msState.uiDivisor))
 		{
 			msState.uiBaudCount = 0;
-			SendTick(pcTimeline);
+			SendTick();
 			DriveOutputs(pcTimeline);
 		}
 	}
@@ -792,7 +792,7 @@ void CTL16C550Chip::ClockChanged(CTimeline* pcTimeline, bool bHigh)
 // The next character starts as the last ends, unless CTS is holding it off.
 //
 //////////////////////////////////////////////////////////////////////////
-void CTL16C550Chip::SendTick(CTimeline* pcTimeline)
+void CTL16C550Chip::SendTick(void)
 {
 	bool	bHeld;
 

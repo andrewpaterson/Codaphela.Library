@@ -19,7 +19,6 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
-#include "LongTime.h"
 #include "Timeline.h"
 #include "StateXMLFields.h"
 #include "ChipInputs.h"
