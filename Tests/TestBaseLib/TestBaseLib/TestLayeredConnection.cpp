@@ -658,8 +658,8 @@ void TestLayeredConnectionIterationRefused(void)
 	SafeKill(pcHolder);
 
 	//The older transaction, begun again so that it has no locks, would wait for one of its own thread.
-	pcTransaction->Abort();
 	cLayered.Kill();
+	pcTransaction->Abort();
 	SafeKill(pcTransaction);
 	pcTransaction = sWorld.pcCodabase->BeginWriteTransaction();
 	pcHolder = sWorld.pcCodabase->BeginWriteTransaction();
@@ -675,8 +675,8 @@ void TestLayeredConnectionIterationRefused(void)
 	AssertLong(4, TestLayeredConnectionNumIndices(&cLayered));
 	AssertFalse(cLayered.HasIterationFailed());
 
-	pcTransaction->Abort();
 	cLayered.Kill();
+	pcTransaction->Abort();
 	SafeKill(pcTransaction);
 	sWorld.Kill(false);
 	sLevel.Kill(false);

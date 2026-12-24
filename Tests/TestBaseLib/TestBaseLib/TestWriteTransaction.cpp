@@ -493,9 +493,8 @@ void TestWriteTransactionPutBadIndex(void)
 	AssertTrue(pcTransaction->Put(9LL, szData, 5));
 	AssertTrue(pcTransaction->Commit());
 	SafeKill(pcTransaction);
-	//noinspection DuplicatedCode: a test's steps read as the case they check.
-	AssertFalse(pcDatabase->IsFailed());
 	AssertStoredString(pcDatabase, 9LL, szData);
+	AssertFalse(pcDatabase->IsFailed());
 	SafeKill(pcDatabase);
 	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
 }
@@ -576,10 +575,10 @@ void TestWriteTransactionIterationRefused(void)
 	AssertLong(2LL, pcTransaction->StartIndexIteration(&sIter, NULL, NULL, 0));
 	AssertLong(INVALID_O_INDEX, pcTransaction->IndexIterate(&sIter, NULL, NULL, 0));
 	AssertFalse(pcTransaction->HasIterationFailed());
-	sIter.Kill();
 
 	pcTransaction->Abort();
 	SafeKill(pcTransaction);
+	sIter.Kill();
 	SafeKill(pcDatabase);
 	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
 }
