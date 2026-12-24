@@ -26,7 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileIndex.h"
 
 
-//The part of a record's descriptor kept on disk: its size and where it is, the same bytes on every build.
+//The part of a record's descriptor kept on disk: its size and where it is.
 struct SIndexedFileDataDescriptor
 {
 	uint32	uiDataSize;
