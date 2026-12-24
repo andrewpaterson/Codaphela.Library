@@ -65,6 +65,7 @@ protected:
 	static Ptr<CImage>			DrawSmallStrip(ARGB32 sBorder, ARGB32 sFace, CColourFormatHelper* pcFormat);
 	static Ptr<CImage>			DrawFlatStrip(bool bFilled, ARGB32 sFill, CColourFormatHelper* pcFormat);
 	static Ptr<CImageCel>		DrawCheckBox(bool bTicked, bool bFocusRing, bool bMouseOver, CColourFormatHelper* pcFormat);
+	static Ptr<CImageCel>		DrawPartlyTickedBox(CColourFormatHelper* pcFormat);
 	static void					AddArc(CVectorPath* pcPath, float64 fCentreX, float64 fCentreY, float64 fRadiusX, float64 fRadiusY, float64 fFrom, float64 fTo);
 	static Ptr<CImageCel>		DrawPath(CVectorPath* pcPath, ARGB32 sColour, CColourFormatHelper* pcFormat);
 	static Ptr<CImageCel>		DrawOutline(SFloat64Vec2* asPoints, size uiNumPoints, SFloat64Vec2* asExtra, size uiNumExtra, ARGB32 sColour, CColourFormatHelper* pcFormat);

@@ -1284,6 +1284,107 @@ static Ptr<CTreeContainer> TestTreeOfSeveral(Ptr<CWindow> pWindow, Ptr<CWindowTh
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Nested check boxes: a node stands for the boxes under it, given one
+// when they have been made, ticked while they all are and partly while
+// some are, however deep.  Ticking it ticks them all, a partly ticked one
+// too, and clearing it clears them; the listeners are told once.  A node
+// under it without a box is left out of it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeNestedChecks(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CTreeContainer>		pTree;
+		Ptr<CTickTestRefWindow>	pTick;
+		SDataTestRefWindow		cData;
+		CTestTreeListener		cListener;
+		CPointer				pNull;
+		CChars					szLog;
+		Ptr<CWindowTheme>		pTheme;
+		CColourFormatHelper		cFormat;
+		int32					iRoot;
+		int32					iFolder;
+		int32					iFirst;
+		int32					iSecond;
+		int32					iThird;
+		int32					iPlain;
+
+		szLog.Init();
+		cListener.Init(&szLog);
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Nested Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTheme = CreateTestTheme(ReadLabelFont());
+		CJewelTheme::SetImages(pTheme, pTestWindow);
+		pTestWindow->GetColourFormat(&cFormat);
+		pTheme->SetCheckBoxImages(CJewelImageGenerator::CreateCheckBoxImages(&cFormat));
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree->SetChecksNested(true);
+		pTree->GetCheckedEvent()->Add(&cListener, &CTestTreeListener::NodeChecked);
+		pTestWindow->SetContainer(pTree);
+
+		iRoot = pTree->AddNode(TREE_NO_NODE, "Changes");
+		iFolder = pTree->AddNode(iRoot, "Folder");
+		iFirst = pTree->AddNode(iFolder, "A.cpp");
+		iSecond = pTree->AddNode(iFolder, "B.cpp");
+		iThird = pTree->AddNode(iRoot, "C.cpp");
+		iPlain = pTree->AddNode(iRoot, "3 more");
+		pTree->SetNodeChecked(iFirst, true);
+		pTree->SetNodeChecked(iSecond, false);
+		pTree->SetNodeChecked(iThird, true);
+		AssertFalse(pTree->IsNodeCheckable(iRoot));
+		pTree->UpdateNestedChecks();
+		pTree->ExpandAll();
+		pTestWindow->Layout();
+		AssertTrue(pTree->IsNodeCheckable(iRoot));
+		AssertFalse(pTree->IsNodeChecked(iFolder));
+		AssertTrue(pTree->IsNodePartlyChecked(iFolder));
+		AssertTrue(pTree->IsNodePartlyChecked(iRoot));
+		AssertFalse(pTree->IsNodeCheckable(iPlain));
+		AssertTrue(pTree->GetRowComponent(0)->HasCheck());
+
+		//The last one under it ticked: all of it is.
+		AssertTrue(pTree->ToggleNodeChecked(iSecond));
+		AssertTrue(pTree->IsNodeChecked(iFolder));
+		AssertFalse(pTree->IsNodePartlyChecked(iFolder));
+		AssertTrue(pTree->IsNodeChecked(iRoot));
+		AssertString("Checked 3;", szLog.Text());
+
+		//Cleared from the top, then a partly ticked node ticks what is left.
+		szLog.Clear();
+		AssertTrue(pTree->ToggleNodeChecked(iRoot));
+		AssertFalse(pTree->IsNodeChecked(iFirst));
+		AssertFalse(pTree->IsNodeChecked(iThird));
+		AssertFalse(pTree->IsNodeChecked(iRoot));
+		AssertFalse(pTree->IsNodePartlyChecked(iRoot));
+		AssertString("Checked 0;", szLog.Text());
+		AssertTrue(pTree->ToggleNodeChecked(iFirst));
+		AssertTrue(pTree->IsNodePartlyChecked(iRoot));
+		AssertTrue(pTree->ToggleNodeChecked(iFolder));
+		AssertTrue(pTree->IsNodeChecked(iSecond));
+		AssertFalse(pTree->IsNodeChecked(iThird));
+		AssertTrue(pTree->IsNodeChecked(iFolder));
+		AssertTrue(pTree->IsNodePartlyChecked(iRoot));
+		AssertFalse(pTree->IsNodePartlyChecked(-1));
+
+		pTree->GetCheckedEvent()->Remove(&cListener);
+		szLog.Kill();
+		pTheme = NULL;
+		pTree = NULL;
+		pTick = NULL;
+		pTestWindow = NULL;
+	}
+
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The pointer at x across the tree and the middle of iRow, or under the
 // last row for one past it.
 //
@@ -1697,6 +1798,7 @@ void TestTree(void)
 	TestTreeExpandLevel();
 	TestTreeShowingEvent();
 	TestTreeCheckBoxes();
+	TestTreeNestedChecks();
 	TestTreeCellCheckBoxes();
 	TestTreeSelectedNodes();
 	TestTreeDraggedRows();

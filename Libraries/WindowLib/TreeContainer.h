@@ -48,7 +48,8 @@ struct STreeNode
 	bool	bExpanded;
 	bool	bStruck;		//Its name is struck through (SetNodeStruck).
 	bool	bCheckable;		//It has a check box (SetNodeChecked),
-	bool	bChecked;		//ticked or not.
+	bool	bChecked;		//ticked or not,
+	bool	bPartlyChecked;	//or neither, some of what is under it being ticked (SetChecksNested).
 	bool	bSelected;		//Selected while it has no row, in a node that is closed (SetMultiSelect).
 	bool	bShown;			//Its row has been made at least once (the showing event was called).
 };
@@ -110,7 +111,9 @@ typedef CArrayTemplate<STreeNodeRange>	CArrayTreeNodeRange;
 //
 //A node can have a check box, between its chevron and its icon (SetNodeChecked), as Visual Studio's Breakpoints window
 //has for each breakpoint.  A press on the box, or space on the selected node, ticks it or clears it and tells the
-//listeners to the checked event; setting it from code doesn't.  A cell can be a check box too (SetCellChecked), as 3ds
+//listeners to the checked event; setting it from code doesn't.  In a tree of nested checks (SetChecksNested), as a
+//Commit window's folders of files, a node with boxes under it is ticked while they all are and partly ticked while
+//some are: ticking it ticks them all, and clears them when they all were.  A cell can be a check box too (SetCellChecked), as 3ds
 //Max's Scene Explorer has for what is hidden and frozen: a press on it ticks it or clears it, selecting nothing, and tells the
 //listeners to the cell checked event, GetCheckedColumn being its column.
 //
@@ -165,6 +168,7 @@ protected:
 	bool				mbKeptPress;	//It was one of several selected, which it is alone if it is let go without a drag.
 	bool				mbDraggingRows;
 	bool				mbRowsDraggable;
+	bool				mbChecksNested;
 	bool				mbActivationToggles;	//A double click or enter on a node with children opens or closes it.
 
 public:
@@ -191,6 +195,9 @@ public:
 	void			RemoveNodeCheck(int32 iNode);
 	bool			IsNodeCheckable(int32 iNode);
 	bool			IsNodeChecked(int32 iNode);
+	bool			IsNodePartlyChecked(int32 iNode);
+	void			SetChecksNested(bool bNested);
+	void			UpdateNestedChecks(void);
 	bool			ToggleNodeChecked(int32 iNode);
 	CTreeNodeEvent*	GetCheckedEvent(void);
 	int32			GetNodeParent(int32 iNode);
@@ -282,6 +289,7 @@ protected:
 	void			LayoutRows(SInt32Vec2 sOrigin, SInt32Vec2 sArea);
 	void			BindRow(Ptr<CTreeRow> pRow, int32 iNode);
 	void			CellChanged(int32 iNode);
+	void			SetCheckedUnder(int32 iNode, bool bChecked);
 	void			NodeLookChanged(int32 iNode, bool bWidth);
 };
 

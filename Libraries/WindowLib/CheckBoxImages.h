@@ -38,13 +38,14 @@ enum ECheckBoxState
 
 
 //The box of a check box, ticked and not, in each of its states.  Check boxes can share them.  Every cel is the same
-//size.
+//size.  There is one more, partly ticked, for a tree's node with some of what is under it ticked.
 class CCheckBoxImages : public CObject
 {
 CONSTRUCTABLE(CCheckBoxImages);
 DESTRUCTABLE(CCheckBoxImages);
 protected:
 	CArray<CImageCel>	maCels;  //NUM_CHECK_BOX_STATES unticked then NUM_CHECK_BOX_STATES ticked.
+	Ptr<CImageCel>		mpPartlyTicked;
 
 public:
 	void			Init(void);
@@ -53,6 +54,8 @@ public:
 
 	void			SetCel(bool bTicked, ECheckBoxState eState, Ptr<CImageCel> pCel);
 	Ptr<CImageCel>	GetCel(bool bTicked, ECheckBoxState eState);
+	void			SetPartlyTickedCel(Ptr<CImageCel> pCel);
+	Ptr<CImageCel>	GetPartlyTickedCel(void);
 };
 
 

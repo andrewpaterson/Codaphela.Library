@@ -83,6 +83,7 @@ void CTreeContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mbKeptPress = false;
 	mbDraggingRows = false;
 	mbRowsDraggable = false;
+	mbChecksNested = false;
 	mbActivationToggles = true;
 	SetDoubleClickActivates(true);
 	AddInputAction(CIC_Left, this, &CTreeContainer::Left);
@@ -139,6 +140,7 @@ void CTreeContainer::Class(void)
 	U_Bool(mbKeptPress);
 	U_Bool(mbDraggingRows);
 	U_Bool(mbRowsDraggable);
+	U_Bool(mbChecksNested);
 	U_Bool(mbActivationToggles);
 }
 
@@ -202,6 +204,7 @@ int32 CTreeContainer::AddNode(int32 iParent, const char* szText, Ptr<CImageCel> 
 	psNode->bStruck = false;
 	psNode->bCheckable = false;
 	psNode->bChecked = false;
+	psNode->bPartlyChecked = false;
 	psNode->bSelected = false;
 	psNode->bShown = false;
 	mszTexts.Append(szText);
@@ -1051,6 +1054,7 @@ void CTreeContainer::BindRow(Ptr<CTreeRow> pRow, int32 iNode)
 	STreeNode*		psNode;
 	STreeNodePiece	sPiece;
 	Ptr<CImageCel>	pChevron;
+	Ptr<CImageCel>	pCheck;
 	CChars			szPiece;
 	size			uiNumLabels;
 	size			uiColumn;
@@ -1070,7 +1074,11 @@ void CTreeContainer::BindRow(Ptr<CTreeRow> pRow, int32 iNode)
 		pChevron = mpTheme->GetImage(psNode->bExpanded ? TI_DownChevron : TI_Chevron);
 	}
 	pRow->SetChevron(pChevron);
-	pRow->SetCheck((psNode->bCheckable && mpTheme->GetCheckBoxImages().IsNotNull()) ? mpTheme->GetCheckBoxImages()->GetCel(psNode->bChecked, CBS_Normal) : Ptr<CImageCel>());
+	if (psNode->bCheckable && mpTheme->GetCheckBoxImages().IsNotNull())
+	{
+		pCheck = psNode->bPartlyChecked ? mpTheme->GetCheckBoxImages()->GetPartlyTickedCel() : mpTheme->GetCheckBoxImages()->GetCel(psNode->bChecked, CBS_Normal);
+	}
+	pRow->SetCheck(pCheck);
 	pRow->SetIcon(maIcons.Get(iNode));
 
 	uiNumLabels = 0;
@@ -1439,7 +1447,7 @@ void CTreeContainer::SetNodeChecked(int32 iNode, bool bChecked)
 		return;
 	}
 	psNode = masNodes.Get(iNode);
-	if (psNode->bCheckable && (psNode->bChecked == bChecked))
+	if (psNode->bCheckable && (psNode->bChecked == bChecked) && !psNode->bPartlyChecked)
 	{
 		return;
 	}
@@ -1450,6 +1458,7 @@ void CTreeContainer::SetNodeChecked(int32 iNode, bool bChecked)
 		psNode->iWidth = -1;
 	}
 	psNode->bChecked = bChecked;
+	psNode->bPartlyChecked = false;
 	NodeLookChanged(iNode, bWidth);
 }
 
@@ -1472,6 +1481,7 @@ void CTreeContainer::RemoveNodeCheck(int32 iNode)
 	{
 		psNode->bCheckable = false;
 		psNode->bChecked = false;
+		psNode->bPartlyChecked = false;
 		psNode->iWidth = -1;
 		NodeLookChanged(iNode, true);
 	}
@@ -1504,10 +1514,100 @@ bool CTreeContainer::IsNodeChecked(int32 iNode)
 }
 
 
+bool CTreeContainer::IsNodePartlyChecked(int32 iNode)
+{
+	if ((iNode < 0) || (iNode >= NumNodes()))
+	{
+		return false;
+	}
+	return masNodes.Get(iNode)->bPartlyChecked;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a node's check box stands for those under it.  Whoever ticks
+// nodes from code calls UpdateNestedChecks once it has.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::SetChecksNested(bool bNested)
+{
+	mbChecksNested = bNested;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every node with check boxes under it is given one, ticked if they all
+// are, partly if some are.  A node's children are after it, so from the
+// last node back each is worked out before the one it is under.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::UpdateNestedChecks(void)
+{
+	STreeNode*	psNode;
+	STreeNode*	psChild;
+	int32		iNode;
+	int32		iChild;
+	bool		bAny;
+	bool		bAll;
+	bool		bBoxes;
+
+	for (iNode = NumNodes() - 1; iNode >= 0; iNode--)
+	{
+		bAny = false;
+		bAll = true;
+		bBoxes = false;
+		for (iChild = masNodes.Get(iNode)->iFirstChild; iChild != TREE_NO_NODE; iChild = psChild->iNextSibling)
+		{
+			psChild = masNodes.Get(iChild);
+			if (psChild->bCheckable)
+			{
+				bBoxes = true;
+				bAny |= psChild->bChecked || psChild->bPartlyChecked;
+				bAll &= psChild->bChecked;
+			}
+		}
+		if (bBoxes)
+		{
+			SetNodeChecked(iNode, bAll);
+			psNode = masNodes.Get(iNode);
+			if (bAny && !bAll)
+			{
+				psNode->bPartlyChecked = true;
+				NodeLookChanged(iNode, false);
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The check boxes of the nodes under iNode, and its own, ticked or
+// cleared.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::SetCheckedUnder(int32 iNode, bool bChecked)
+{
+	int32	iChild;
+
+	if (IsNodeCheckable(iNode))
+	{
+		SetNodeChecked(iNode, bChecked);
+	}
+	for (iChild = masNodes.Get(iNode)->iFirstChild; iChild != TREE_NO_NODE; iChild = masNodes.Get(iChild)->iNextSibling)
+	{
+		SetCheckedUnder(iChild, bChecked);
+	}
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Ticks the node's check box, or clears it, as a press on it does, and
-// tells the listeners to the checked event.  False if it has none.
+// tells the listeners to the checked event.  False if it has none.  With
+// nested checks those under it are too: a partly ticked one is ticked.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CTreeContainer::ToggleNodeChecked(int32 iNode)
@@ -1516,7 +1616,15 @@ bool CTreeContainer::ToggleNodeChecked(int32 iNode)
 	{
 		return false;
 	}
-	SetNodeChecked(iNode, !IsNodeChecked(iNode));
+	if (mbChecksNested)
+	{
+		SetCheckedUnder(iNode, !IsNodeChecked(iNode));
+		UpdateNestedChecks();
+	}
+	else
+	{
+		SetNodeChecked(iNode, !IsNodeChecked(iNode));
+	}
 	mcChecked.Call(this, iNode);
 	return true;
 }

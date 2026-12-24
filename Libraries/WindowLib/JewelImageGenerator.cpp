@@ -926,7 +926,29 @@ Ptr<CImageCel> CJewelImageGenerator::DrawCheckBox(bool bTicked, bool bFocusRing,
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A box for each ECheckBoxState, ticked and not.
+// A ticked box with a white dash in place of its tick, as Jewel's
+// indeterminate one: some of what it stands for is ticked.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CJewelImageGenerator::DrawPartlyTickedBox(CColourFormatHelper* pcFormat)
+{
+	Ptr<CImage>	pImage;
+	CImageDraw	cDraw;
+
+	pImage = CreateClearImage(20, 20);
+	cDraw.Init(&pImage);
+	cDraw.SetColour(JEWEL_BLUE);
+	cDraw.DrawRoundedRectangle(2, 2, 18, 18, 3);
+	cDraw.SetColour(JEWEL_WHITE);
+	cDraw.DrawRoundedRectangle(6, 9, 14, 11, 1);
+	cDraw.Kill();
+	return FinishCel(pImage, pcFormat);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A box for each ECheckBoxState, ticked and not, and one partly ticked.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CCheckBoxImages> CJewelImageGenerator::CreateCheckBoxImages(CColourFormatHelper* pcFormat)
@@ -944,6 +966,7 @@ Ptr<CCheckBoxImages> CJewelImageGenerator::CreateCheckBoxImages(CColourFormatHel
 		pImages->SetCel(bTicked, CBS_Focussed, DrawCheckBox(bTicked, true, false, pcFormat));
 		pImages->SetCel(bTicked, CBS_FocussedMouseOver, DrawCheckBox(bTicked, true, true, pcFormat));
 	}
+	pImages->SetPartlyTickedCel(DrawPartlyTickedBox(pcFormat));
 	return pImages;
 }
 

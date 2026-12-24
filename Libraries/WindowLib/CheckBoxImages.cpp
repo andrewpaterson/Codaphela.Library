@@ -47,6 +47,7 @@ void CCheckBoxImages::Class(void)
 {
 	Transient();  //The UI is built by code: never saved.
 	M_Embedded(maCels);
+	M_Pointer(mpPartlyTicked);
 }
 
 
@@ -77,4 +78,8 @@ Ptr<CImageCel> CCheckBoxImages::GetCel(bool bTicked, ECheckBoxState eState)
 {
 	return maCels.Get((bTicked ? NUM_CHECK_BOX_STATES : 0) + eState);
 }
+
+
+void CCheckBoxImages::SetPartlyTickedCel(Ptr<CImageCel> pCel) { mpPartlyTicked = pCel; }
+Ptr<CImageCel> CCheckBoxImages::GetPartlyTickedCel(void) { return mpPartlyTicked; }
 
