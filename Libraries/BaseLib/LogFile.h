@@ -64,6 +64,7 @@ protected:
 	bool					ExtendLastWrite(CArrayIntAndPointer* papvOverlapping, const void* pvSource, filePos iPosition, lsize iLength);
 	bool					FindHoles(CArrayIntAndPointer* papvOverlapping, filePos iPosition, lsize iLength);
 	void					UpdateLength(void);
+	lsize					NumBackingFileBytes(lsize iByteSize) const;
 	lsize					ReadFromBackingFile(void* pvDest, lsize iSize, lsize iCount);
 	lsize					ReadWithNoTouchingWrites(void* pvDest, lsize iSize, lsize iCount);
 	lsize					ReadFirstTouchingWrites(size iWriteIndex, void* pvDest, lsize iSize, lsize iCount);

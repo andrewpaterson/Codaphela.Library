@@ -1157,6 +1157,80 @@ void TestLogFilePrint(void)
 }
 
 
+//A file in memory whose reads can be told to fail.
+class CTestLogFileMemory : public CMemoryFile
+{
+public:
+	bool	mbFailReads;
+
+	void Init(void* pvInitialMem, lsize iInitialLength)
+	{
+		CMemoryFile::Init(pvInitialMem, iInitialLength);
+		mbBasicFileMustFree = false;
+		mbFailReads = false;
+	}
+
+	lsize Read(void* pvBuffer, lsize iSize, lsize iCount) override
+	{
+		if (mbFailReads)
+		{
+			return 0;
+		}
+		return CMemoryFile::Read(pvBuffer, iSize, iCount);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A read of bytes the backing file has and can't give reads nothing, with writes
+// logged or without.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogFileReadFails(void)
+{
+	char				ac[10];
+	char				sz[16];
+	CTestLogFileMemory	cMemory;
+	CLogFile			cLogFile;
+
+	memcpy(ac, "0123456789", 10);
+	cMemory.Init(ac, 10);
+	cLogFile.Init(&cMemory);
+	AssertTrue(cLogFile.Begin());
+	AssertTrue(cLogFile.Open(EFM_ReadWrite));
+
+	cMemory.mbFailReads = true;
+	AssertLSize(0, cLogFile.Read(sz, 1, 10));
+	AssertTrue(cLogFile.Seek(2, EFSO_SET));
+	AssertLSize(2, cLogFile.Write("AB", 1, 2));
+	AssertTrue(cLogFile.Seek(12, EFSO_SET));
+	AssertLSize(2, cLogFile.Write("CD", 1, 2));
+
+	AssertTrue(cLogFile.Seek(0, EFSO_SET));
+	AssertLSize(0, cLogFile.Read(sz, 1, 10));	//Under a write.
+	AssertLSize(0, cLogFile.Read(sz, 1, 2));	//Away from them.
+	AssertLong(0, cLogFile.Tell());
+
+	//These don't need the backing file.
+	AssertTrue(cLogFile.Seek(2, EFSO_SET));
+	AssertLSize(2, cLogFile.Read(sz, 1, 2));
+	AssertTrue(memcmp(sz, "AB", 2) == 0);
+	AssertTrue(cLogFile.Seek(10, EFSO_SET));
+	AssertLSize(4, cLogFile.Read(sz, 1, 4));
+	AssertTrue(memcmp(sz, "\0\0CD", 4) == 0);
+
+	cMemory.mbFailReads = false;
+	AssertTrue(cLogFile.Seek(0, EFSO_SET));
+	AssertLSize(14, cLogFile.Read(sz, 1, 16));
+	AssertTrue(memcmp(sz, "01AB456789\0\0CD", 14) == 0);
+
+	cLogFile.Abort();
+	cLogFile.Kill();
+	cMemory.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1183,6 +1257,7 @@ void TestLogFile(void)
 	TestLogFileTruncateDisk();
 	TestLogFileReplace();
 	TestLogFilePrint();
+	TestLogFileReadFails();
 
 	TestStatistics();
 	DataMemoryKill();

@@ -838,8 +838,10 @@ lsize CLogFile::ReadFirstTouchingWrites(size uiWriteIndex, void* pvDest, lsize i
 	bool			bAny;
 	bool			bHoles;
 	lsize			iByteSize;
+	lsize			iBackingBytes;
 
 	iByteSize = iSize * iCount;
+	iBackingBytes = NumBackingFileBytes(iByteSize);
 	bAny = FindTouchingWriteCommands(uiWriteIndex, &apvOverlapping, miPosition, iByteSize, true);
 	if (bAny)
 	{
@@ -848,7 +850,11 @@ lsize CLogFile::ReadFirstTouchingWrites(size uiWriteIndex, void* pvDest, lsize i
 		{
 			//Holes past the end of the backing file read as zeros, as they do in a disk file.
 			memset(pvDest, 0, iByteSize);
-			ReadFromBackingFile(pvDest, iSize, iCount);
+			if (ReadFromBackingFile(pvDest, iSize, iCount) != iBackingBytes)
+			{
+				apvOverlapping.Kill();
+				return 0;
+			}
 		}
 
 		CopyWritesToRead(&apvOverlapping, iByteSize, pvDest);
@@ -859,9 +865,9 @@ lsize CLogFile::ReadFirstTouchingWrites(size uiWriteIndex, void* pvDest, lsize i
 	{
 		//Writes or a truncation elsewhere can make the file longer than the backing file.  The rest reads as zeros and Read limits it to the file length.
 		memset(pvDest, 0, iByteSize);
-		if (miBackingFileLength != 0)
+		if (ReadWithNoTouchingWrites(pvDest, iSize, iCount) != iBackingBytes)
 		{
-			ReadWithNoTouchingWrites(pvDest, iSize, iCount);
+			return 0;
 		}
 		return iCount;
 	}
@@ -987,22 +993,36 @@ size CLogFile::FindNextWriteCommand(size iIndex)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+lsize CLogFile::NumBackingFileBytes(lsize iByteSize) const
+{
+	filePos		iRemaining;
+
+	iRemaining = miBackingFileLength - miPosition;
+	if (iRemaining <= 0)
+	{
+		return 0;
+	}
+	if ((filePos)iByteSize > iRemaining)
+	{
+		return (lsize)iRemaining;
+	}
+	return iByteSize;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 lsize CLogFile::ReadFromBackingFile(void* pvDest, lsize iSize, lsize iCount)
 {
 	lsize		iByteSize;
 	lsize		iRead;
-	filePos		iLongByteSize;
 
-	iLongByteSize = miBackingFileLength - miPosition;
-	if (iLongByteSize <= 0)
+	iByteSize = NumBackingFileBytes(iSize * iCount);
+	if (iByteSize == 0)
 	{
 		return 0;
-	}
-
-	iByteSize = iSize * iCount;
-	if (iByteSize > (lsize)iLongByteSize)
-	{
-		iByteSize = (lsize)iLongByteSize;
 	}
 
 	mpcBackingFile->Seek(miPosition, EFSO_SET);

@@ -193,8 +193,8 @@ pvDest with zeros and reads what the backing file has under them, then copies th
 it has filled all of pvDest.  It looks for writes again from each one after the first (ReadNextTouchingWrites),
 copying again writes that ReadFirstTouchingWrites has already copied; the bytes come out the same.
 
-- Returns: how many items were read; 0 if the file isn't open for reading, the position is at or past the end, or
-  (with no writes logged) the backing file doesn't hold every byte asked for.
+- Returns: how many items were read; 0 if the file isn't open for reading, the position is at or past the end, the
+  backing file can't be read, or (with no writes logged) the backing file doesn't hold every byte asked for.
 
 ### [`CLogFile::Tell`]
 
@@ -333,6 +333,11 @@ looks for a gap before, between or after them.
 
 Grows the length to the position if the position is past it.  Write calls it.
 
+### [`CLogFile::NumBackingFileBytes`]
+
+Returns how many of the iByteSize bytes at the position come before miBackingFileLength: the ones a read takes from
+the backing file.
+
 ### [`CLogFile::ReadFromBackingFile`]
 
 Reads iSize times iCount bytes at the position from the backing file into pvDest, stopping at miBackingFileLength.
@@ -353,7 +358,8 @@ file.  If writes overlap the read and leave gaps, it fills pvDest with zeros and
 then it copies the writes over it.  If none overlaps, it fills pvDest with zeros and reads what the backing file has.
 So bytes past the backing file's end and not written read as zeros, as in a disk file.
 
-- Returns: iCount always; Read limits the count to the file's length.
+- Returns: iCount, which Read limits to the file's length; 0 if the backing file has bytes under the read and they
+  can't be read.
 
 ### [`CLogFile::ReadNextTouchingWrites`]
 
