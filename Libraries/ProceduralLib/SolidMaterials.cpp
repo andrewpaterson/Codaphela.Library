@@ -23,6 +23,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SolidBricks.h"
 #include "SolidCavity.h"
 #include "SolidCells.h"
+#include "SolidFlat.h"
 #include "SolidGradient.h"
 #include "SolidMask.h"
 #include "SolidMerge.h"
@@ -31,6 +32,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SolidSlope.h"
 #include "SolidWarp.h"
 #include "SolidMaterials.h"
+#include "TreeSpecies.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -281,6 +283,85 @@ Ptr<CSolidTexture> MakeSolidTiles(ELifetime eLifetime, uint32 uiSeed)
 
 	return SolidMaterialBlocks(eLifetime, pTiles, pGrout, OLMalloc<CSolidBricks>(eLifetime, SB_Inside, &sSize, 0.012f, 0.0f, uiSeed), 0.004f, uiSeed + 2);
 }
+
+
+static uint8 SolidMaterialShaded(uint8 uiChannel, float32 fShade) { return (uint8)((uiChannel * fShade > 255.0f) ? 255.0f : uiChannel * fShade); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A key of a colour from a table, lighter or darker by fShade.
+//
+//////////////////////////////////////////////////////////////////////////
+static void SolidMaterialShade(Ptr<CSolidRamp> pRamp, float32 fValue, const SSolidShade* psShade, float32 fShade, float32 fHeight, float32 fShine, float32 fGloss)
+{
+	SolidMaterialKey(pRamp, fValue, SolidMaterialShaded(psShade->uiRed, fShade), SolidMaterialShaded(psShade->uiGreen, fShade), SolidMaterialShaded(psShade->uiBlue, fShade), fHeight, fShine, fGloss);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Bricks for plates, as nothing else is longer one way than another: tall
+// ones are an oak's ridges and flat ones a birch's marks.  All of it is
+// bent by a noise, so no edge is straight.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSolidTexture> MakeSolidBark(ELifetime eLifetime, const SSolidBark* psBark, uint32 uiSeed)
+{
+	Ptr<CSolidRamp>		pPlates;
+	Ptr<CSolidRamp>		pFurrow;
+	Ptr<CSolidTexture>	pBark;
+	SFloat32Vec3		sSize;
+	float32				fPlain;
+
+	sSize.Init(psBark->afSize[0], psBark->afSize[1], psBark->afSize[2]);
+	pPlates = OLMalloc<CSolidRamp>(eLifetime, OLMalloc<CSolidBricks>(eLifetime, SB_Brick, &sSize, psBark->fFurrow, 0.5f, uiSeed));
+	fPlain = 1.0f - psBark->fMarks;
+	SolidMaterialShade(pPlates, 0.0f, &psBark->sPlate, 0.85f, psBark->fDepth, 0.05f, 0.1f);
+	SolidMaterialShade(pPlates, fPlain, &psBark->sPlate, 1.1f, psBark->fDepth, 0.05f, 0.1f);
+	if (psBark->fMarks > 0.0f)
+	{
+		SolidMaterialShade(pPlates, fPlain, &psBark->sFurrow, 1.0f, 0.0f, 0.0f, 0.0f);
+		SolidMaterialShade(pPlates, 1.0f, &psBark->sFurrow, 1.0f, 0.0f, 0.0f, 0.0f);
+	}
+
+	pFurrow = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 3, uiSeed + 1, 0.03f));
+	SolidMaterialShade(pFurrow, 0.3f, &psBark->sFurrow, 0.8f, 0.0f, 0.0f, 0.0f);
+	SolidMaterialShade(pFurrow, 0.7f, &psBark->sFurrow, 1.2f, 0.0f, 0.0f, 0.0f);
+
+	pBark = SolidMaterialBlocks(eLifetime, pPlates, pFurrow, OLMalloc<CSolidBricks>(eLifetime, SB_Inside, &sSize, psBark->fFurrow, 0.5f, uiSeed), psBark->afSize[0] * 0.25f, uiSeed + 2);
+	return OLMalloc<CSolidWarp>(eLifetime, pBark, SolidMaterialNoise(eLifetime, FN_Sum, 3, uiSeed + 3, psBark->afSize[0] * 3.0f), psBark->fWander);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its colour lighter and darker in patches, and its vein's in a line down
+// its middle, where a wave along x is least.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSolidTexture> MakeSolidLeaf(ELifetime eLifetime, const SSolidLeaf* psLeaf, uint32 uiSeed)
+{
+	Ptr<CSolidGradient>	pAcross;
+	Ptr<CSolidRamp>		pBlade;
+	SSolidSample		sVein;
+
+	pBlade = OLMalloc<CSolidRamp>(eLifetime, SolidMaterialNoise(eLifetime, FN_Sum, 4, uiSeed, 0.3f));
+	SolidMaterialShade(pBlade, 0.3f, &psLeaf->sBlade, 0.8f, 0.0f, psLeaf->fShine, 0.3f);
+	SolidMaterialShade(pBlade, 0.7f, &psLeaf->sBlade, 1.2f, 0.0f, psLeaf->fShine, 0.3f);
+
+	sVein.Init(Set32BitColour(psLeaf->sVein.uiRed, psLeaf->sVein.uiGreen, psLeaf->sVein.uiBlue));
+	sVein.fHeight = 0.004f;
+	sVein.fShine = psLeaf->fShine;
+	sVein.fGloss = 0.3f;
+	pAcross = OLMalloc<CSolidGradient>(eLifetime, SG_Plane, SR_Wave);
+	pAcross->mfScale = 2.0f;
+	return OLMalloc<CSolidMask>(eLifetime, OLMalloc<CSolidFlat>(eLifetime, &sVein), pBlade, SolidMaterialWhere(eLifetime, pAcross, 0.008f, 0.03f));
+}
+
+
+Ptr<CSolidTexture> MakeSolidBark(ELifetime eLifetime, uint32 uiSeed) { return MakeSolidBark(eLifetime, &GetTreeSpecies(0)->sBark, uiSeed); }
+Ptr<CSolidTexture> MakeSolidLeaf(ELifetime eLifetime, uint32 uiSeed) { return MakeSolidLeaf(eLifetime, &GetTreeSpecies(0)->sLeaf, uiSeed); }
 
 
 //////////////////////////////////////////////////////////////////////////

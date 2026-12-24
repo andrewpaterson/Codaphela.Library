@@ -73,6 +73,7 @@ void CSurrounding::Init(CMesh* pcMesh, SFloat4x4* psPlace)
 }
 
 
+//noinspection RepeatedExpression: the fields described, as each class describes its own.
 void CSurrounding::Class(void)
 {
 	Transient();  //Made for one growth: never saved.
@@ -101,6 +102,7 @@ void CSurroundings::Init(void)
 }
 
 
+//noinspection RepeatedExpression: the fields described, as each class describes its own.
 void CSurroundings::Class(void)
 {
 	Transient();  //Made for one growth: never saved.

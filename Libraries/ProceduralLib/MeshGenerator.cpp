@@ -72,6 +72,12 @@ int32 CMeshGenerator::NumSheets(void) { return 0; }
 int32 CMeshGenerator::GetSheetSlot(int32 iSheet) { return 0; }
 Ptr<CMeshSheet> CMeshGenerator::MakeSheet(ELifetime eLifetime, int32 iSheet) { return NULL; }
 Ptr<CSolidTexture> CMeshGenerator::PlaceTexture(ELifetime eLifetime, int32 iSlot, Ptr<CSolidTexture> pTexture) { return pTexture; }
+const char* CMeshGenerator::GetPresetsName(void) { return NULL; }
+int32 CMeshGenerator::NumPresets(void) { return 0; }
+const char* CMeshGenerator::GetPresetName(int32 iPreset) { return NULL; }
+Ptr<CSolidTexture> CMeshGenerator::MakePresetMaterial(ELifetime eLifetime, int32 iPreset, int32 iSlot) { return NULL; }
+bool CMeshGenerator::KeepsSetting(int32 iSetting) { return GetParameter(iSetting)->eUnits == MMPU_Seed; }
+void CMeshGenerator::GivePreset(int32 iPreset) {}
 bool CMeshGenerator::UsesSurroundings(void) { return false; }
 void CMeshGenerator::SetSurroundings(Ptr<CSurroundings> pSurroundings) { mpSurroundings = pSurroundings; }
 void CMeshGenerator::SetCoarse(bool bCoarse) { mbCoarse = bCoarse; }
@@ -180,5 +186,41 @@ float32 GeneratorRandom(uint32 uiSeed, int32 iFor, int32 iWhich, int32 iPart) { 
 float32 GeneratorRandomBetween(float32 fFrom, float32 fTo, uint32 uiSeed, int32 iFor, int32 iWhich, int32 iPart)
 {
 	return fFrom + (fTo - fFrom) * GeneratorRandom(uiSeed, iFor, iWhich, iPart);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every setting that isn't one it keeps is the preset's, or its default
+// if the preset doesn't say.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshGenerator::UsePreset(int32 iPreset)
+{
+	int32	i;
+
+	if ((iPreset < 0) || (iPreset >= NumPresets()))
+	{
+		return;
+	}
+	for (i = 0; i < NumParameters(); i++)
+	{
+		if (!KeepsSetting(i))
+		{
+			SetParameterValue(i, GetParameter(i)->fDefault);
+		}
+	}
+	GivePreset(iPreset);
+}
+
+
+void CMeshGenerator::GiveValues(const SGeneratorValue* pasValues, int32 iNumValues)
+{
+	int32	i;
+
+	for (i = 0; i < iNumValues; i++)
+	{
+		SetParameterValue(pasValues[i].iSetting, pasValues[i].fValue);
+	}
 }
 

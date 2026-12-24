@@ -31,6 +31,14 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_GENERATOR_LAST_SEED	999999.0	//A seed is a whole number from 0 to this.
 
 
+//A value for one of a generator's settings.
+struct SGeneratorValue
+{
+	int32	iSetting;
+	float64	fValue;
+};
+
+
 //Something made from a table of settings and a seed: a rock, a tree.  A source modifier, so a mesh editor's stack makes it and a
 //panel shows its settings as it does any modifier's (SMeshModifierParameter).  A generator gives its table (GetParameters), and what it
 //makes of them: Generate adds the mesh, and MakeShape is the solid it's a mesh of, NULL for a mesh that is no one solid's.
@@ -54,6 +62,10 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //One that grows may be given the meshes about it, in its own space (SetSurroundings), if it has a use for them (UsesSurroundings).  They
 //aren't settings either: the same ones in the same places make the same thing.
+//
+//It may have presets, a list to start from: a tree's species.  UsePreset gives it one's settings and keeps no note of which, so they can be
+//changed as any others.  Those that say which one of its kind this is, and where it stands, aren't a preset's (KeepsSetting): its seed, a tree's
+//age.  A preset has a material for each slot too, for a holder to use or not (MakePresetMaterial).
 //
 //PlaceTexture is what a slot's texture is read through on the mesh, for grain that follows it.  A sheet's is read as it is.
 //Design page: Docs/libraries/procedurallib/generators.md
@@ -83,6 +95,12 @@ public:
 
 	Ptr<CMesh>			Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 
+	virtual const char*	GetPresetsName(void);  //What they are ("Species"), NULL for none.
+	virtual int32		NumPresets(void);
+	virtual const char*	GetPresetName(int32 iPreset);
+	virtual Ptr<CSolidTexture>	MakePresetMaterial(ELifetime eLifetime, int32 iPreset, int32 iSlot);
+	void				UsePreset(int32 iPreset);
+
 	virtual bool		UsesSurroundings(void);
 	void				SetSurroundings(Ptr<CSurroundings> pSurroundings);  //Before it makes anything.
 
@@ -94,6 +112,9 @@ public:
 	static void			GiveSlot(CMeshEditor* pcMeshEditor, int iFirstFace, int32 iSlot);
 
 protected:
+	virtual bool		KeepsSetting(int32 iSetting);
+	virtual void		GivePreset(int32 iPreset);  //The rest are at their defaults.
+	void				GiveValues(const SGeneratorValue* pasValues, int32 iNumValues);
 	float64				ReadParameter(int32 iIndex) override;
 	void				WriteParameter(int32 iIndex, float64 fValue) override;
 	float32				Setting(int32 iSetting) const;

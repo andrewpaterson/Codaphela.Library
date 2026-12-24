@@ -87,6 +87,7 @@
     <ClCompile Include="TestShapeStems.cpp" />
     <ClCompile Include="TestMeshTree.cpp" />
     <ClCompile Include="TestSurroundings.cpp" />
+    <ClCompile Include="TestTreeSpecies.cpp" />
     <ClCompile Include="TestMeshLeaves.cpp" />
     <ClCompile Include="TestShapeScene.cpp" />
     <ClCompile Include="TestMeshShapeNormals.cpp" />

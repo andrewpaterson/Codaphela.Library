@@ -99,6 +99,9 @@
     <ClCompile Include="Surroundings.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="TreeSpecies.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="MeshRock.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
@@ -225,6 +228,9 @@
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="Surroundings.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="TreeSpecies.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="MeshRock.h">

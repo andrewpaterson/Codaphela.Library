@@ -19,7 +19,7 @@ out, the inside stays open, and one beside a wall grows away from it.
 5. A bud with growth for at least one length of stem grows a shoot of so many lengths. One with less waits, and dies
    when it's `iBudYears` old.
 6. Each length of a shoot turns from the one before: towards the light (`fLight`), up or down (`fRise`) and a little at
-   random (`fWander`).
+   random (`fWander`). One that would go under the ground, the height of the lowest plant's foot, ends there.
 
 All the buds of a year see the light there was at its start. So none has more for being looked at first.
 

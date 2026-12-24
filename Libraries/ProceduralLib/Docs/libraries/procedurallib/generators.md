@@ -21,6 +21,21 @@ it's set, so what's made can't be more work than the range allows.
 A holder keeps them as numbers too. A setting added at the table's end is its default for one kept before it was there,
 so a new setting's default has to make what was made without it.
 
+A setting few will want to change says it's advanced (`bAdvanced`), and a panel shows it apart from the others.
+
+### Presets
+
+A generator can have a list to start from, as the [tree's species](wood.md#species). It says what the list is
+([`CMeshGenerator::GetPresetsName`]) and each one's name. [`CMeshGenerator::UsePreset`] gives the generator that one's
+settings, and any it doesn't say are their defaults. No note is kept of which it was, so the settings can be changed as
+any others.
+
+Some settings say which one of its kind this is and where it stands: the seed, a tree's age, the sun. A preset leaves
+those alone ([`CMeshGenerator::KeepsSetting`]).
+
+A preset has a material for each slot as well ([`CMeshGenerator::MakePresetMaterial`]). The generator doesn't use them.
+They're for the holder to put in the slots, or not.
+
 ### The seed
 
 The settings and the seed say everything about what's made. It's the same bytes each time, on any thread.

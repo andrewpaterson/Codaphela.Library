@@ -107,14 +107,14 @@ curve varies a little across each face, which shows only when the raw value is b
 
 ## Materials
 
-A material is a function that builds a graph and returns its top texture, not a class
-([`SolidMaterials.h`]): MakeSolidMarble, MakeSolidWood, MakeSolidStone, MakeSolidRust, MakeSolidBricks,
-MakeSolidTiles, and MakeSolidWeathered(lifetime, material, shape, seed), which pales the material along the shape's
+A material is a function that builds a graph and returns its top texture, not a class ([`SolidMaterials.h`]):
+MakeSolidMarble, MakeSolidWood, MakeSolidStone, MakeSolidRust, MakeSolidBricks, MakeSolidTiles, MakeSolidBark,
+MakeSolidLeaf, and MakeSolidWeathered(lifetime, material, shape, seed), which pales the material along the shape's
 edges, puts earth in its hollows and moss in patches on what faces up. Its shape may be NULL, for a material several
 things share: what bakes one of them gives a copy of the material that one's shape ([`CSolidCavity`]), as HCP65-Sculpt
-does, and until then it's as on something flat. Each takes first the lifetime of the textures it
-makes ([`LT_Persistent`] for a material kept, [`LT_Transient`] for one only shown). Each is sized for things a unit or
-so across and differs by its seed. Up is y, as in scenes, games and HCP65-Sculpt: wood's rings are round the y axis
+does, and until then it's as on something flat. Each takes first the lifetime of the textures it makes
+([`LT_Persistent`] for a material kept, [`LT_Transient`] for one only shown). Each is sized for things a unit or so
+across and differs by its seed. Up is y, as in scenes, games and HCP65-Sculpt: wood's rings are round the y axis
 ([`SG_Axis`]), a brick's height is along y ([`CSolidBricks`]) and a slope starts facing y ([`CSolidSlope::Init`]); the
 front is +z. Their numbers are first guesses, to be tuned in HCP65-Sculpt.
 

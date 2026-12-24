@@ -84,6 +84,7 @@ void CGrowth::Init(SGrowth* psGrowth)
 	mcShade.Init(msGrowth.fLength, msGrowth.fShade);
 	miYear = 0;
 	miNumbers = 0;
+	mfGround = 0.0f;
 	mpcSurroundings = NULL;
 }
 
@@ -126,6 +127,7 @@ void CGrowth::Plant(SFloat32Vec3* psPosition)
 	SGrowthPoint*	psPoint;
 	float32			fSide;
 
+	mfGround = ((masPoints.NumElements() == 0) || (psPosition->y < mfGround)) ? psPosition->y : mfGround;
 	psPoint = masPoints.Add();
 	fSide = GeneratorRandom(msGrowth.uiSeed, GRN_Side, miNumbers) * 2.0f * N_PI;
 	psPoint->sPosition = *psPosition;
@@ -401,7 +403,7 @@ void CGrowth::CountCarried(int32 iFirstNew)
 // lengths as it has growth for, each longer by what's over.  With less
 // than one it waits.  Each length turns to the light where it starts, up
 // or down, and a little at random.  One that could only go into something
-// about it ends the shoot, and its stem.
+// about it, or under the ground, ends the shoot and its stem.
 //
 //////////////////////////////////////////////////////////////////////////
 void CGrowth::GrowShoot(int32 iFrom, int32 iBud, float32 fShare)
@@ -415,6 +417,7 @@ void CGrowth::GrowShoot(int32 iFrom, int32 iBud, float32 fShare)
 	int32			iOrder;
 	int32			iPoint;
 	int32			i;
+	float32			fLength;
 
 	iLengths = (int32)fShare;
 	if ((iLengths == 0) || (masPoints.NumElements() >= GROWTH_MOST_POINTS))
@@ -438,6 +441,7 @@ void CGrowth::GrowShoot(int32 iFrom, int32 iBud, float32 fShare)
 		iOrder++;
 	}
 
+	fLength = msGrowth.fLength * fShare / iLengths;
 	fRise = (iOrder == 0) ? GROWTH_TRUNK_RISE : msGrowth.fRise;
 	iPoint = iFrom;
 	for (i = 0; i < iLengths; i++)
@@ -452,11 +456,15 @@ void CGrowth::GrowShoot(int32 iFrom, int32 iBud, float32 fShare)
 			sDirection += masPoints.Get(iPoint)->sLight.sPull * msGrowth.fLight;
 		}
 		sDirection.Normalize();
-		if ((mpcSurroundings != NULL) && !TurnAside(&sDirection, iPoint, msGrowth.fLength * fShare / iLengths))
+		if ((mpcSurroundings != NULL) && !TurnAside(&sDirection, iPoint, fLength))
 		{
 			return;
 		}
-		iPoint = AddPoint(iPoint, iOrder, &sDirection, msGrowth.fLength * fShare / iLengths);
+		if (masPoints.Get(iPoint)->sPosition.y + sDirection.y * fLength < mfGround)
+		{
+			return;
+		}
+		iPoint = AddPoint(iPoint, iOrder, &sDirection, fLength);
 		if ((i > 0) || (iBud == -1))
 		{
 			masPoints.Get(masPoints.Get(iPoint)->iParent)->iNext = iPoint;

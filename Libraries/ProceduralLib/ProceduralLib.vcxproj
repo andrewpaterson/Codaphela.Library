@@ -39,6 +39,7 @@
     <ClCompile Include="SolidStems.cpp" />
     <ClCompile Include="Stems.cpp" />
     <ClCompile Include="Surroundings.cpp" />
+    <ClCompile Include="TreeSpecies.cpp" />
     <ClCompile Include="MeshRock.cpp" />
     <ClCompile Include="MeshWood.cpp" />
     <ClCompile Include="MeshTree.cpp" />
@@ -83,6 +84,7 @@
     <ClInclude Include="SolidStems.h" />
     <ClInclude Include="Stems.h" />
     <ClInclude Include="Surroundings.h" />
+    <ClInclude Include="TreeSpecies.h" />
     <ClInclude Include="MeshRock.h" />
     <ClInclude Include="MeshWood.h" />
     <ClInclude Include="MeshTree.h" />

@@ -123,6 +123,10 @@ public:
 	bool				UsesSurroundings(void) override;
 	int32				NumSlots(void) override;
 	const char*			GetSlotName(int32 iSlot) override;
+	const char*			GetPresetsName(void) override;
+	int32				NumPresets(void) override;
+	const char*			GetPresetName(int32 iPreset) override;
+	Ptr<CSolidTexture>	MakePresetMaterial(ELifetime eLifetime, int32 iPreset, int32 iSlot) override;
 	int32				NumSheets(void) override;
 	int32				GetSheetSlot(int32 iSheet) override;
 	Ptr<CMeshSheet>		MakeSheet(ELifetime eLifetime, int32 iSheet) override;
@@ -133,6 +137,8 @@ public:
 	CStems*				GetStems(void);
 
 protected:
+	bool				KeepsSetting(int32 iSetting) override;
+	void				GivePreset(int32 iPreset) override;
 	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
 	void				GetGrowthSettings(SGrowth* psGrowth);
 	void				PlantAll(void);

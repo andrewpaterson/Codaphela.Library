@@ -107,6 +107,8 @@ typedef CArrayLargeTemplate<SGrowthFlow>	CArrayGrowthFlow;
 //So what shape it has comes of where there was light, and one beside another plant grows away from it.  Meshes about it (SetSurroundings) shade
 //it too, and a shoot that would go into one turns along it, or stops.
 //
+//A shoot that would go under the ground, the lowest place planted, stops there.
+//
 //What comes out is points with a position, a direction, a thickness, a parent and the year each grew in: where the wood goes and where the leaves do.
 //
 //The same settings and seed make the same points, and one grown for more years passes through what one grown for fewer is.
@@ -120,6 +122,7 @@ protected:
 	CGrowthShade		mcShade;
 	int32				miYear;
 	int32				miNumbers;  //Given so far.
+	float32				mfGround;  //The height of the lowest planted: nothing grows under it.
 	CSurroundings*		mpcSurroundings;  //NULL for none.
 
 public:

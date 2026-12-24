@@ -30,12 +30,47 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //unit or so across (Place its top to change that) and differs with its seed.
 
 
+//A colour, for a table.
+struct SSolidShade
+{
+	uint8	uiRed;
+	uint8	uiGreen;
+	uint8	uiBlue;
+};
+
+
+//A bark: plates with furrows between, or with none, some of them dark marks, as a birch's.
+struct SSolidBark
+{
+	SSolidShade	sPlate;
+	SSolidShade	sFurrow;
+	float32		afSize[3];  //A plate's: across, up the stem and into it.
+	float32		fFurrow;  //How wide the furrows are,
+	float32		fDepth;  //and how deep.
+	float32		fWander;  //How far the plates' edges are bent.
+	float32		fMarks;  //The share of the plates that are of the furrows' colour.
+};
+
+
+//A leaf as CLeaf's sheet has it, 1 long up y with its middle at x 0.
+struct SSolidLeaf
+{
+	SSolidShade	sBlade;
+	SSolidShade	sVein;  //Down its middle.
+	float32		fShine;
+};
+
+
 Ptr<CSolidTexture>	MakeSolidMarble(ELifetime eLifetime, uint32 uiSeed);  //Pale polished stone, bands along x bent into veins.
 Ptr<CSolidTexture>	MakeSolidWood(ELifetime eLifetime, uint32 uiSeed);  //Rings round the y axis, wobbled: the grain runs up, along y.
 Ptr<CSolidTexture>	MakeSolidStone(ELifetime eLifetime, uint32 uiSeed);  //Rough mottled rock in patches, cracked.
 Ptr<CSolidTexture>	MakeSolidRust(ELifetime eLifetime, uint32 uiSeed);  //Bright steel with dull, raised rust spreading over it.
 Ptr<CSolidTexture>	MakeSolidBricks(ELifetime eLifetime, uint32 uiSeed);  //A wall's bricks, 0.3 long (x), 0.1 high (y) and 0.15 deep (z), each its own red, proud of pale mortar.
 Ptr<CSolidTexture>	MakeSolidTiles(ELifetime eLifetime, uint32 uiSeed);  //Glazed tiles a quarter of a unit square, cream and terracotta, in a grid with dark grout.
+Ptr<CSolidTexture>	MakeSolidBark(ELifetime eLifetime, uint32 uiSeed);  //An oak's: brown plates standing up y, with dark furrows.
+Ptr<CSolidTexture>	MakeSolidLeaf(ELifetime eLifetime, uint32 uiSeed);  //An oak's: green, with a paler vein where x is 0.
+Ptr<CSolidTexture>	MakeSolidBark(ELifetime eLifetime, const SSolidBark* psBark, uint32 uiSeed);
+Ptr<CSolidTexture>	MakeSolidLeaf(ELifetime eLifetime, const SSolidLeaf* psLeaf, uint32 uiSeed);
 
 //pMaterial as a thing of pShape's shape would be after years outside: dirt gathered in the shape's hollows, the material worn
 //pale along its edges, and moss in patches on what faces up (y).  pShape is in the space the result is placed in.

@@ -362,6 +362,8 @@ void TestSolidMaterials(void)
 	TestSolidMaterial("Wood", MakeSolidWood);
 	TestSolidMaterial("Stone", MakeSolidStone);
 	TestSolidMaterial("Rust", MakeSolidRust);
+	TestSolidMaterial("Bark", MakeSolidBark);
+	TestSolidMaterial("Leaf", MakeSolidLeaf);
 	ObjectsDiscard();
 	ObjectsKill(false);
 	DataIOKill();

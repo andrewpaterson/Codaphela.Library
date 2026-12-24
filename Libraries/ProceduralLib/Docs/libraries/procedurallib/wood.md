@@ -94,6 +94,28 @@ What's grown is kept until a setting of the wood's changes. So placing a texture
 of leaf, doesn't grow it again. Coarse, it's grown the same and is tubes all through, with half as many sides and a
 quarter as many leaves.
 
+### Species
+
+[`CMeshTree`]'s presets are five species: oak, birch, fir, willow and bush ([`TreeSpecies.h`]). Each is an
+[`STreeSpecies`]:
+
+- the settings of its shape that aren't the tree's defaults;
+- its needs ([`STreeNeeds`]), kept apart from its shape: so far how little light a branch lives with, which becomes the
+  tree's Shedding;
+- its bark and its leaf ([`SSolidBark`], [`SSolidLeaf`]), as numbers that [`MakeSolidBark`] and [`MakeSolidLeaf`] make
+  the materials from.
+
+Choosing one leaves the tree's age, its seed, how many trees there are, the sun and the leaves' limit as they were.
+The numbers were set by looking at the trees they make, not from measured ones. At 12 and 18 years, with seed 1:
+
+| Species | Height | Spread | Branches |
+|---|---|---|---|
+| Oak | 4.2, 6.4 | 2.9, 4.3 | 591, 1,759 |
+| Birch | 5.0, 8.7 | 1.8, 3.2 | 268, 1,343 |
+| Fir | 7.6, 16.6 | 3.3, 6.6 | 1,476, 10,506 |
+| Willow | 3.5, 5.1 | 3.0, 4.4 | 761, 2,153 |
+| Bush | 1.0, 1.4 | 0.7, 1.0 | 1,347, 2,906 |
+
 ### What it measured
 
 Release x64, the default tree without its leaves (2026-12-24). Its leaves take 0.1 to 0.2 s more, 0.4 s at 30 years:
@@ -117,5 +139,8 @@ sized by its thinnest stem. Thinner stems in the solid cost much more. With thos
 - A tube passes into what it grows from with no blend, which shows on one just too thin for the solid.
 - Two stems that grow through each other are blended if both are thick, as if one grew from the other.
 
-Its tests are `TestProceduralLib/TestShapeStems.cpp` and `TestProceduralLib/TestMeshTree.cpp`; the times are printed
+- A bush has one short stem from the ground, and not several.
+
+Its tests are `TestProceduralLib/TestShapeStems.cpp`, `TestProceduralLib/TestMeshTree.cpp` and
+`TestProceduralLib/TestTreeSpecies.cpp`; the times are printed
 when `TREE_REPORT` is set, and `TREE_FILE` names a file the trees' triangles are written to.

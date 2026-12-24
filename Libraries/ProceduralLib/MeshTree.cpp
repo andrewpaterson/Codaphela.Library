@@ -25,6 +25,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "SupportLib/MeshEditor.h"
 #include "SolidStems.h"
+#include "TreeSpecies.h"
 #include "MeshTree.h"
 
 
@@ -51,46 +52,46 @@ static const SMeshModifierParameter gasMeshTreeParameters[MTS_NumSettings] =
 	{ "Growth",			MMPK_Float,	MMPU_None,		0.5,	4.0,						2.0,	NULL,	0 },
 	{ "Trunk",			MMPK_Float,	MMPU_None,		0.3,	0.7,						0.52,	NULL,	0 },
 	{ "Branch angle",	MMPK_Float,	MMPU_Degrees,	10.0,	100.0,						46.0,	NULL,	0 },
-	{ "Light pull",		MMPK_Float,	MMPU_None,		0.0,	1.0,						0.3,	NULL,	0 },
+	{ "Light pull",		MMPK_Float,	MMPU_None,		0.0,	1.0,						0.3,	NULL,	0,	true },
 	{ "Rise",			MMPK_Float,	MMPU_None,		-0.5,	0.5,						0.05,	NULL,	0 },
-	{ "Shedding",		MMPK_Float,	MMPU_None,		0.0,	1.0,						0.2,	NULL,	0 },
+	{ "Shedding",		MMPK_Float,	MMPU_None,		0.0,	1.0,						0.2,	NULL,	0,	true },
 	{ "Crooked",		MMPK_Float,	MMPU_None,		0.0,	1.0,						0.05,	NULL,	0 },
 	{ "Thickness",		MMPK_Float,	MMPU_None,		0.2,	4.0,						1.0,	NULL,	0 },
 	{ "Seed",			MMPK_Whole,	MMPU_Seed,		0.0,	MESH_GENERATOR_LAST_SEED,	1.0,	NULL,	0 },
 
 	{ "Joint length",	MMPK_Float,	MMPU_Length,	MESH_SHAPE_SMALLEST_LENGTH,	MESH_SHAPE_LARGEST_LENGTH,	0.15,	NULL,	0 },
-	{ "Buds",			MMPK_Whole,	MMPU_None,		1.0,	GROWTH_MOST_BUDS,			1.0,	NULL,	0 },
-	{ "Bud turn",		MMPK_Float,	MMPU_Degrees,	0.0,	180.0,						137.5,	NULL,	0 },
-	{ "Wander",			MMPK_Float,	MMPU_None,		0.0,	0.5,						0.08,	NULL,	0 },
-	{ "Shade",			MMPK_Float,	MMPU_None,		0.05,	1.0,						0.2,	NULL,	0 },
-	{ "Bud years",		MMPK_Whole,	MMPU_None,		1.0,	10.0,						3.0,	NULL,	0 },
-	{ "Thickening",		MMPK_Float,	MMPU_None,		1.8,	3.5,						2.4,	NULL,	0 },
-	{ "Roots",			MMPK_Whole,	MMPU_None,		0.0,	10.0,						5.0,	NULL,	0 },
-	{ "Flare",			MMPK_Float,	MMPU_None,		0.0,	2.0,						0.5,	NULL,	0 },
-	{ "Solid",			MMPK_Float,	MMPU_None,		0.0,	0.6,						0.25,	NULL,	0 },
-	{ "Sides",			MMPK_Whole,	MMPU_None,		3.0,	16.0,						6.0,	NULL,	0 },
+	{ "Buds",			MMPK_Whole,	MMPU_None,		1.0,	GROWTH_MOST_BUDS,			1.0,	NULL,	0,	true },
+	{ "Bud turn",		MMPK_Float,	MMPU_Degrees,	0.0,	180.0,						137.5,	NULL,	0,	true },
+	{ "Wander",			MMPK_Float,	MMPU_None,		0.0,	0.5,						0.08,	NULL,	0,	true },
+	{ "Shade",			MMPK_Float,	MMPU_None,		0.05,	1.0,						0.2,	NULL,	0,	true },
+	{ "Bud years",		MMPK_Whole,	MMPU_None,		1.0,	10.0,						3.0,	NULL,	0,	true },
+	{ "Thickening",		MMPK_Float,	MMPU_None,		1.8,	3.5,						2.4,	NULL,	0,	true },
+	{ "Roots",			MMPK_Whole,	MMPU_None,		0.0,	10.0,						5.0,	NULL,	0,	true },
+	{ "Flare",			MMPK_Float,	MMPU_None,		0.0,	2.0,						0.5,	NULL,	0,	true },
+	{ "Solid",			MMPK_Float,	MMPU_None,		0.0,	0.6,						0.25,	NULL,	0,	true },
+	{ "Sides",			MMPK_Whole,	MMPU_None,		3.0,	16.0,						6.0,	NULL,	0,	true },
 
 	{ "Trees",			MMPK_Whole,	MMPU_None,		1.0,	20.0,						1.0,	NULL,	0 },
-	{ "Spread",			MMPK_Float,	MMPU_None,		1.0,	200.0,						20.0,	NULL,	0 },
-	{ "Sun",			MMPK_Float,	MMPU_None,		0.0,	1.0,						0.4,	NULL,	0 },
-	{ "Sun around",		MMPK_Float,	MMPU_Degrees,	0.0,	360.0,						135.0,	NULL,	0 },
-	{ "Sun height",		MMPK_Float,	MMPU_Degrees,	0.0,	90.0,						50.0,	NULL,	0 },
+	{ "Spread",			MMPK_Float,	MMPU_None,		1.0,	200.0,						20.0,	NULL,	0,	true },
+	{ "Sun",			MMPK_Float,	MMPU_None,		0.0,	1.0,						0.4,	NULL,	0,	true },
+	{ "Sun around",		MMPK_Float,	MMPU_Degrees,	0.0,	360.0,						135.0,	NULL,	0,	true },
+	{ "Sun height",		MMPK_Float,	MMPU_Degrees,	0.0,	90.0,						50.0,	NULL,	0,	true },
 
 	{ "Leaves",			MMPK_Whole,	MMPU_None,		0.0,	8.0,						3.0,	NULL,	0 },
-	{ "Leaf years",		MMPK_Whole,	MMPU_None,		1.0,	8.0,						2.0,	NULL,	0 },
+	{ "Leaf years",		MMPK_Whole,	MMPU_None,		1.0,	8.0,						2.0,	NULL,	0,	true },
 	{ "Leaf size",		MMPK_Float,	MMPU_None,		0.1,	10.0,						1.2,	NULL,	0 },
-	{ "Leaf angle",		MMPK_Float,	MMPU_Degrees,	0.0,	120.0,						55.0,	NULL,	0 },
-	{ "Leaf droop",		MMPK_Float,	MMPU_None,		0.0,	3.0,						0.3,	NULL,	0 },
-	{ "Leaf width",		MMPK_Float,	MMPU_None,		0.02,	2.0,						0.55,	NULL,	0 },
-	{ "Widest at",		MMPK_Float,	MMPU_None,		0.1,	0.9,						0.45,	NULL,	0 },
-	{ "Pointed",		MMPK_Float,	MMPU_None,		0.3,	4.0,						1.0,	NULL,	0 },
-	{ "Lobes",			MMPK_Whole,	MMPU_None,		0.0,	12.0,						0.0,	NULL,	0 },
-	{ "Lobe depth",		MMPK_Float,	MMPU_None,		0.0,	0.9,						0.4,	NULL,	0 },
-	{ "Leaflets",		MMPK_Whole,	MMPU_None,		0.0,	24.0,						0.0,	NULL,	0 },
-	{ "Fold",			MMPK_Float,	MMPU_Degrees,	0.0,	80.0,						20.0,	NULL,	0 },
-	{ "Curl",			MMPK_Float,	MMPU_Degrees,	-180.0,	180.0,						35.0,	NULL,	0 },
-	{ "Leaf rows",		MMPK_Whole,	MMPU_None,		2.0,	16.0,						3.0,	NULL,	0 },
-	{ "Leaf faces",		MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					100000.0,	NULL,	0 },
+	{ "Leaf angle",		MMPK_Float,	MMPU_Degrees,	0.0,	120.0,						55.0,	NULL,	0,	true },
+	{ "Leaf droop",		MMPK_Float,	MMPU_None,		0.0,	3.0,						0.3,	NULL,	0,	true },
+	{ "Leaf width",		MMPK_Float,	MMPU_None,		0.02,	2.0,						0.55,	NULL,	0,	true },
+	{ "Widest at",		MMPK_Float,	MMPU_None,		0.1,	0.9,						0.45,	NULL,	0,	true },
+	{ "Pointed",		MMPK_Float,	MMPU_None,		0.3,	4.0,						1.0,	NULL,	0,	true },
+	{ "Lobes",			MMPK_Whole,	MMPU_None,		0.0,	12.0,						0.0,	NULL,	0,	true },
+	{ "Lobe depth",		MMPK_Float,	MMPU_None,		0.0,	0.9,						0.4,	NULL,	0,	true },
+	{ "Leaflets",		MMPK_Whole,	MMPU_None,		0.0,	24.0,						0.0,	NULL,	0,	true },
+	{ "Fold",			MMPK_Float,	MMPU_Degrees,	0.0,	80.0,						20.0,	NULL,	0,	true },
+	{ "Curl",			MMPK_Float,	MMPU_Degrees,	-180.0,	180.0,						35.0,	NULL,	0,	true },
+	{ "Leaf rows",		MMPK_Whole,	MMPU_None,		2.0,	16.0,						3.0,	NULL,	0,	true },
+	{ "Leaf faces",		MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					100000.0,	NULL,	0,	true },
 };
 
 
@@ -143,6 +144,57 @@ const SMeshModifierParameter* CMeshTree::GetParameters(int32* piNumParameters)
 bool CMeshTree::UsesSurroundings(void) { return true; }
 int32 CMeshTree::NumSlots(void) { return MTL_NumSlots; }
 const char* CMeshTree::GetSlotName(int32 iSlot) { return (iSlot == MTL_Leaf) ? "Leaf" : "Bark"; }
+const char* CMeshTree::GetPresetsName(void) { return "Species"; }
+int32 CMeshTree::NumPresets(void) { return NumTreeSpecies(); }
+const char* CMeshTree::GetPresetName(int32 iPreset) { return GetTreeSpecies(iPreset)->szName; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSolidTexture> CMeshTree::MakePresetMaterial(ELifetime eLifetime, int32 iPreset, int32 iSlot)
+{
+	const STreeSpecies*	psSpecies;
+
+	psSpecies = GetTreeSpecies(iPreset);
+	return (iSlot == MTL_Leaf) ? MakeSolidLeaf(eLifetime, &psSpecies->sLeaf, iPreset) : MakeSolidBark(eLifetime, &psSpecies->sBark, iPreset);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How old it is, how many there are, where the sun is and how much work
+// its leaves may be aren't a species's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshTree::KeepsSetting(int32 iSetting)
+{
+	switch (iSetting)
+	{
+	case MTS_Age:
+	case MTS_Seed:
+	case MTS_Trees:
+	case MTS_Spread:
+	case MTS_Sun:
+	case MTS_SunAround:
+	case MTS_SunHeight:
+	case MTS_LeafFaces:
+		return true;
+	default:
+		return false;
+	}
+}
+
+
+void CMeshTree::GivePreset(int32 iPreset)
+{
+	const STreeSpecies*	psSpecies;
+
+	psSpecies = GetTreeSpecies(iPreset);
+	GiveValues(psSpecies->pasShape, psSpecies->iNumShape);
+	SetParameterValue(MTS_Shed, psSpecies->sNeeds.fLight);
+}
 int32 CMeshTree::NumSheets(void) { return MTH_NumSheets; }
 int32 CMeshTree::GetSheetSlot(int32 iSheet) { return (iSheet == MTH_Leaves) ? MTL_Leaf : MTL_Bark; }
 CGrowth* CMeshTree::GetGrowth(void) { return &mcGrowth; }
