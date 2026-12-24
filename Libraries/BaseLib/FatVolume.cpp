@@ -1252,7 +1252,8 @@ EFatCode CFatVolume::WriteFat32Entry(uint32 uiOffsetInSector, uint32 uiLastEntry
 	READ_SECTOR(sBuffer, uiSector);
 	puiBuffer = sBuffer.Get();
 
-	*((uint32*)&puiBuffer[uiOffsetInSector]) = FAT32_EOC;
+	//The top four bits aren't the cluster's: FAT32 has them kept.
+	*((uint32*)&puiBuffer[uiOffsetInSector]) = (*((uint32*)&puiBuffer[uiOffsetInSector]) & (~FAT32_CLUSTER_MASK)) | FAT32_EOC;
 	DirtySector(sBuffer);
 
 	// if this is not the 1st cluster allocated update the last one to link to this one
@@ -1488,7 +1489,7 @@ EFatCode CFatVolume::SetFat32ClusterEntry(fatEntry uiClusterInVolume, uint32 uiF
 	READ_SECTOR(sBuffer, uiFirstClusterSector);
 	puiBuffer = sBuffer.Get();
 
-	*((uint32*)&puiBuffer[uiOffsetInSector]) = uiClusterInVolume & FAT32_CLUSTER_MASK;
+	*((uint32*)&puiBuffer[uiOffsetInSector]) = (*((uint32*)&puiBuffer[uiOffsetInSector]) & (~FAT32_CLUSTER_MASK)) | (uiClusterInVolume & FAT32_CLUSTER_MASK);
 	DirtySector(sBuffer);
 
 	return FAT_SUCCESS;

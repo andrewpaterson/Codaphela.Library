@@ -2507,6 +2507,42 @@ void TestFatBugFreePastLastCluster(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The top four bits of a FAT32 entry, which aren't the cluster's, were cleared
+// when the cluster was taken and when its entry was set.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugFat32TopBits(void)
+{
+	CFatTestDrive	cDrive;
+	CFatVolume		cVolume;
+	SFatCache		sBuffer;
+	uint32			uiCluster;
+	uint32			uiNew;
+
+	FatBugVolume(&cDrive, &cVolume, 1);
+	uiCluster = cVolume.GetNextFreeCluster();
+	AssertTrue((uiCluster > 2) && (uiCluster < 120));
+	sBuffer = cVolume.ReadSector(cVolume.GetNoOfReservedSectors());
+	((uint32*)sBuffer.Get())[uiCluster] = 0xA0000000;
+	cVolume.DirtySector(sBuffer);
+
+	AssertInt(FAT_SUCCESS, cVolume.AllocateClusters(1, 0, &uiNew, cVolume.GetEndOfClusterMarker()));
+	AssertInt(uiCluster, uiNew);
+	sBuffer = cVolume.ReadSector(cVolume.GetNoOfReservedSectors());
+	AssertIntHex(0xAFFFFFFF, ((uint32*)sBuffer.Get())[uiCluster]);
+	AssertInt(FAT_SUCCESS, cVolume.SetClusterEntry(uiCluster, 0x50001234));
+	sBuffer = cVolume.ReadSector(cVolume.GetNoOfReservedSectors());
+	AssertIntHex(0xA0001234, ((uint32*)sBuffer.Get())[uiCluster]);
+	AssertInt(FAT_SUCCESS, cVolume.SetClusterEntry(uiCluster, cVolume.GetEndOfClusterMarker()));
+	AssertInt(FAT_SUCCESS, cVolume.FreeChain(uiCluster));
+	sBuffer = cVolume.ReadSector(cVolume.GetNoOfReservedSectors());
+	AssertIntHex(0xA0000000, ((uint32*)sBuffer.Get())[uiCluster]);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2537,6 +2573,7 @@ void TestFatFaults(void)
 	TestFatBugEraseLeavesBytes();
 	TestFatBugUnmountAfterFailedMount();
 	TestFatBugFreePastLastCluster();
+	TestFatBugFat32TopBits();
 
 	TestStatistics();
 }

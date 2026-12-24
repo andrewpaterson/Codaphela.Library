@@ -788,7 +788,8 @@ in the sector cache, and marks the sector changed.
 ### [`CFatVolume::SetFat32ClusterEntry`]
 
 Writes the low 28 bits of uiClusterInVolume as the 32-bit FAT entry at uiOffsetInSector of sector
-uiFirstClusterSector, in the sector cache, and marks the sector changed.  The entry's top four bits become 0.
+uiFirstClusterSector, in the sector cache, and marks the sector changed.  The entry's top four bits, which aren't
+the cluster's, stay as they are.
 
 - Returns: [`FAT_SUCCESS`], or [`FAT_CANNOT_READ_MEDIA`].
 
@@ -839,8 +840,8 @@ which is the entry of the cluster before.
 
 ### [`CFatVolume::WriteFat32Entry`]
 
-Marks a cluster taken on FAT32 and links it into its chain, as WriteFat16Entry does on FAT16.  The entry of the
-cluster before keeps its top four bits.
+Marks a cluster taken on FAT32 and links it into its chain, as WriteFat16Entry does on FAT16.  Both entries keep
+their top four bits, which aren't the cluster's.
 
 - `uiClusterIndexInTable`: the cluster being taken.
 - `uiPreviousFatEntry`: the cluster before, or the end of chain mark if there is none; nothing is linked then.
