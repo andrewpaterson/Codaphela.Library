@@ -18,7 +18,6 @@ class CPusher
 {
 private:
 	int					mix;
-	int					miThreadId;
 	CSafeArrayBlock*	mpcArray;
 	CAtomicInt			miRunning;
 	CAtomicInt*			mpiHalfway;		//The pushers that have pushed half, shared by all of them...
@@ -30,16 +29,10 @@ public:
 	{
 		mix = x;
 		mpcArray = pcArray;
-		miThreadId = -1;
 		miRunning.Set(1);
 		mpiHalfway = piHalfway;
 		miPushers = iPushers;
 		mbTimedOut = false;
-	}
-
-	void Start(int iThreadId)
-	{
-		miThreadId = iThreadId;
 	}
 
 	void Run(void)
@@ -89,7 +82,6 @@ void RunPusher(int iThreadId, void* pvPusher)
 	CPusher*	pcPusher;
 
 	pcPusher = (CPusher*)pvPusher;
-	pcPusher->Start(iThreadId);
 	pcPusher->Run();
 }
 

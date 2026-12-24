@@ -17,9 +17,7 @@ class CThread : public CConstructable, public CKillable
 friend class CStandAloneThreadStarter;
 private:
 	CAtomicInt											miState;		//An EThreadState, changed by the thread and by TryStop from others.
-	int													miThreadId;
 	CNativeThread										mcNativeThread;
-	bool												mbDelete;
 	CThreadStarter*										mpcStarter;
 	CArrayTemplateEmbeddedPtr<CThreadStateNotifer, 2>	mapcNotifiers;
 
@@ -38,7 +36,7 @@ public:
 			bool	IsRunning(void) const;
 			void	AddNotifier(CThreadStateNotifer* pcNotify);
 
-			void	Start(int iThreadId, bool bDelete);
+			void	Execute(void);	//What the thread itself calls once it has begun: Run, between its states.
 protected:
 	virtual void	Run(void) =0;
 			void	ChangeState(EThreadState eState);

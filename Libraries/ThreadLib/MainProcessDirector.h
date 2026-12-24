@@ -10,7 +10,6 @@ class CMainProcessDirector
 {
 private:
 	CMapStringBlock	mmszRedirects;
-	bool			mbRanRedirect;
 	int				miRedirectResult;
 
 public:

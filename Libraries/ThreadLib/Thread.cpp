@@ -11,9 +11,7 @@ CThread::CThread()
 	mapcNotifiers.Init();
 	mpcStarter = &gcStandAloneThreadStarter;
 	miState.Set(TS_Waiting);
-	miThreadId = 0;
 	mcNativeThread.Init();
-	mbDelete = false;
 }
 
 
@@ -27,9 +25,7 @@ CThread::CThread(CThreadStarter* pcStarter, CThreadStateNotifer* pcNotify)
 	mapcNotifiers.AddPtr(pcNotify);
 	mpcStarter = pcStarter;
 	miState.Set(TS_Waiting);
-	miThreadId = 0;
 	mcNativeThread.Init();
-	mbDelete = false;
 }
 
 
@@ -52,7 +48,6 @@ void CThread::Kill(void)
 	miState.Set(TS_Killed);
 	mcNativeThread.Join();
 	mcNativeThread.Kill();
-	miThreadId = 0;
 	mapcNotifiers.Kill();
 }
 
@@ -71,11 +66,8 @@ void CThread::Start(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CThread::Start(int iThreadId, bool bDelete)
+void CThread::Execute(void)
 {
-	miThreadId = iThreadId;
-	mbDelete = bDelete;
-
 	//A TryStop before the thread began left it TS_Stopping: it runs once (seeing it is to stop) rather than running on.
 	if (miState.CompareExchange(TS_Waiting, TS_Running))
 	{
@@ -118,7 +110,7 @@ void CThread::AddNotifier(CThreadStateNotifer* pcNotify)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Asks a waiting or running thread to stop.  One that hasn't begun yet stops too: Start(int, bool) keeps the
+// Asks a waiting or running thread to stop.  One that hasn't begun yet stops too: Execute keeps the
 // TS_Stopping instead of making it TS_Running, so the request isn't lost however late the thread is scheduled.
 //
 //////////////////////////////////////////////////////////////////////////

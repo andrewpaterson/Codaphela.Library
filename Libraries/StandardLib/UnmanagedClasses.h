@@ -28,7 +28,6 @@ class CUnmanagedClasses
 {
 private:
 	CClasses*	mpcClasses;
-	size		muiNumUnmanagedClasses;
 
 protected:
 	CClass*	mpcUndefined;

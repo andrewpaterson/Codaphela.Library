@@ -9,7 +9,6 @@
 void CMainProcessDirector::Init(void)
 {
 	mmszRedirects.Init(false, true);
-	mbRanRedirect = false;
 	miRedirectResult = 0;
 }
 
@@ -60,7 +59,6 @@ bool CMainProcessDirector::Run(int argc, char* argv[])
 		sz.Kill();
 		if (pfMain)
 		{
-			mbRanRedirect = true;
 			miRedirectResult = (*pfMain)(argc - 2, &argv[2]);
 			return true;
 		}

@@ -29,7 +29,7 @@ void CThreadPool::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void RunThread(int iThreadId, void* pvThread)
 {
-	((CThread*)pvThread)->Start(iThreadId, false);
+	((CThread*)pvThread)->Execute();
 }
 
 

@@ -35,8 +35,6 @@ bool CSharedMemoryQueue::InitMaster(char* szName, size uiByteSize)
 	CChars				szMemoryName;
 	CChars				szMutexName;
 
-	mbMaster = true;
-
 	InterProcessName(&szMutexName, INTER_PROCESS_MUTEX_PREFIX, szName);
 	mcMutex.Init(szMutexName.Text());
 	szMutexName.Kill();
@@ -109,8 +107,6 @@ bool CSharedMemoryQueue::InitClient(char* szName)
 	SSharedMemoryMap	sMap;
 	CChars				szMemoryName;
 	CChars				szMutexName;
-
-	mbMaster = false;
 
 	InterProcessName(&szMutexName, INTER_PROCESS_MUTEX_PREFIX, szName);
 	mcMutex.Init(szMutexName.Text());

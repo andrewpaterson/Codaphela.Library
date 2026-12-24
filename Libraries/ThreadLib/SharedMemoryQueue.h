@@ -11,7 +11,6 @@ private:
 	CResizableSharedMemory	mcSharedMemory;
 	CMemoryQueue			mcQueue;
 	CInterProcessMutex		mcMutex;
-	bool					mbMaster;
 
 public:
 	bool	Init(char* szName, size uiByteSize);

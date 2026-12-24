@@ -38,7 +38,6 @@ bool CDurableFile::Init(CDurableFileController* pcController, const char* szFile
 	CChars		szPath;
 	CFileUtil	cFileUtil;
 
-	mbAddedToController = false;
 	mpcController = pcController;
 	InitBasic();
 
@@ -156,7 +155,6 @@ bool CDurableFile::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CDurableFile::AddFile(void)
 {
-	mbAddedToController = true;
 	if (mpcController)
 	{
 		mpcController->AddFile(this);

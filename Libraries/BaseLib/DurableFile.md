@@ -76,10 +76,6 @@ Whether the log has been begun ([`CLogFile::Begin`]) in this bracket.  OpenPrima
 it, and InitBasic clears it; Size reads it, and TestGetOpenedSinceBegin returns it.  OpenPrimaryForWrite sets it again
 to whether the primary opened, whatever Begin did.
 
-### [`CDurableFile::mbAddedToController`]
-
-Set by AddFile and cleared by Init; nothing reads it.
-
 ### [`CDurableFile::Init`]
 
 Initialises the file: the primary's path in the controller's directory, the log over it and, if the controller is

@@ -31,7 +31,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 void CUnmanagedClasses::Init(CClasses* pcClasses)
 {
 	mpcClasses = pcClasses;
-	muiNumUnmanagedClasses = 0;
 
 	mpcUndefined = AddClassByPrettyName(PT_Undefined);
 
@@ -85,7 +84,6 @@ void CUnmanagedClasses::Init(CClasses* pcClasses)
 void CUnmanagedClasses::Kill(void)
 {
 	mpcClasses = NULL;
-	muiNumUnmanagedClasses = 0;
 
 	memset(this, 0, sizeof(CUnmanagedClasses));
 }
@@ -137,8 +135,6 @@ CClass* CUnmanagedClasses::AddClass(EPrimitiveType eType, const char* szName, si
 	pcClass->System();
 	pcClass->Unmanaged();
 	pcClass->Complete();
-
-	muiNumUnmanagedClasses++;
 
 	return pcClass;
 }

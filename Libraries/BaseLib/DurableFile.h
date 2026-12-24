@@ -60,7 +60,6 @@ private:
 	CLogFile					mcLogFile;
 	EFileMode					meOpenMode;
 	bool						mbLogFileBegun;
-	bool						mbAddedToController;
 
 public:
 	bool		Init(CDurableFileController* pcController, const char* szFilename, const char* szRewriteName);

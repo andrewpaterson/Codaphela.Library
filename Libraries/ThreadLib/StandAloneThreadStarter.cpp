@@ -12,7 +12,7 @@ CStandAloneThreadStarter gcStandAloneThreadStarter;
 //////////////////////////////////////////////////////////////////////////
 void RunThread(void* pvThread)
 {
-	((CThread*)pvThread)->Start(CurrentThreadId(), true);
+	((CThread*)pvThread)->Execute();
 }
 
 
