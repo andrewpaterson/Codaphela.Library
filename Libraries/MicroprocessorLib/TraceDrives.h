@@ -35,15 +35,18 @@ typedef CArrayTemplate<STraceDrive>	CArrayTraceDrive;
 
 
 //The drives on a trace at a time, added up as each is added: strong ones (no resistance) average; weak ones share by
-//conductance, as a divider does, and count only when there are no strong ones (CTrace::GetVoltage).  A drive that only
-//raises the trace, one beyond a switch, is added after the rest, the strong ones first.
+//conductance, as a divider does, and count only when there are no strong ones (CTrace::GetVoltage).  A supply holds the
+//trace whatever else drives it: the others only widen its range.  A drive that only raises the trace, one beyond a
+//switch, is added after the rest, the strong ones first.
 //Every read of a trace adds its drives up, so what each port's needs is inline.
 class CTraceDrives
 {
 protected:
 	size		muiStrong;
 	size		muiWeak;
+	size		muiSupplies;  //Strong ones too.
 	float32		mfStrongSum;
+	float32		mfSupplySum;
 	float32		mfWeakCurrent;
 	float32		mfWeakConductance;
 	float32		mfMinimum;  //Of the strong drives while there are any.
@@ -52,6 +55,7 @@ protected:
 public:
 	void		Init(void);
 	void		Add(float32 fVoltage, float32 fResistance);
+	void		AddSupply(float32 fVoltage);
 	void		Raise(STraceDrive* psDrive, bool bStrong);
 
 	bool		HasStrong(void) const;
@@ -73,7 +77,9 @@ inline void CTraceDrives::Init(void)
 {
 	muiStrong = 0;
 	muiWeak = 0;
+	muiSupplies = 0;
 	mfStrongSum = 0.0f;
+	mfSupplySum = 0.0f;
 	mfWeakCurrent = 0.0f;
 	mfWeakConductance = 0.0f;
 	mfMinimum = 0.0f;
@@ -121,6 +127,18 @@ inline void CTraceDrives::Add(float32 fVoltage, float32 fResistance)
 		mfWeakConductance += 1.0f / fResistance;
 		muiWeak++;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+inline void CTraceDrives::AddSupply(float32 fVoltage)
+{
+	Add(fVoltage, 0.0f);
+	mfSupplySum += fVoltage;
+	muiSupplies++;
 }
 
 

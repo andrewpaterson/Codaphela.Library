@@ -29,6 +29,10 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //A trace's capacitance unless whoever builds the circuit knows better: a few centimetres of track and its pads.
 #define TRACE_CAPACITANCE	3e-12f
 
+//How long what a trace was at when it was let go is still there to be read (GetHeldVoltage), in nanoseconds.  Its
+//capacitance holds it for far longer; this is a few gates' delay.
+#define TRACE_HELD_TIME		10
+
 //More than any voltage: nothing between two traces limits what passes.
 #define TRACE_PASS_ALL		1e30f
 
@@ -54,7 +58,8 @@ class CTraceDrives;
 //Logicim's Trace: an analog wire.  Its voltage is the average of what the ports connected to it drive it with, NaN
 //when nothing drives it.  Only strong drives count while there are any; with none its weak drives (pulls, see
 //CPort::GetDrive) set it, sharing by conductance as a divider does.  When it stops being driven its ports are told,
-//see NotifyUndriven.  It doesn't own its ports.  Every trace gets the next id unless it is given one.
+//see NotifyUndriven, and it is NaN from then, though GetHeldVoltage has what it was at for a few nanoseconds more.
+//It doesn't own its ports.  Every trace gets the next id unless it is given one.
 //
 //Let go by its last strong driver, or its pulls' level moving, a weakly held trace doesn't jump: it curves from where
 //it was to its pulls' level, an RC curve of the pulls' resistance in parallel and its capacitance (SetCapacitance), and
@@ -74,6 +79,8 @@ protected:
 	int64			miID;
 	float32			mfCapacitance;  //Farads.
 	CPortOutput		mcWeakCurve;  //None while there is no curve.
+	float32			mfHeldVoltage;  //When it last stopped being driven.
+	int64			miLetGoTime;
 	size			muiJoins;  //Of its ports, those joined to another by a switch.
 	size			muiSupplies;  //And its power out ports.
 	bool			mbReaching;  //While what drives the traces joined to it is being worked out.
@@ -84,6 +91,7 @@ public:
 	void			Kill(void);
 
 	float32			GetVoltage(int64 iTime);
+	float32			GetHeldVoltage(int64 iTime);
 	float32			GetShortVoltage(int64 iTime);
 	float32			GetMinimumVoltage(int64 iTime);
 	float32			GetMaximumVoltage(int64 iTime);
@@ -98,7 +106,7 @@ public:
 	void			AppendVoltage(CChars* psz, int64 iTime);
 
 	void			Connect(CPort* pcPort);
-	void			NotifyUndriven(CTimeline* pcTimeline, CPort* pcExcept);
+	void			NotifyUndriven(CTimeline* pcTimeline, float32 fOldVoltage, CPort* pcExcept);
 	void			NotifyVoltageChanged(CTimeline* pcTimeline, float32 fOldVoltage, CPort* pcExcept);
 	void			NotifySupplyChanged(CTimeline* pcTimeline, float32 fOldVoltage, CPort* pcExcept);
 	void			NotifyConnected(CTimeline* pcTimeline, CPort* pcExcept);

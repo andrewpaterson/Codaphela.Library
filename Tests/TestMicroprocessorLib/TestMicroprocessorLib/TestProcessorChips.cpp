@@ -474,6 +474,7 @@ void TestProcessorChipsW65C816(void)
 struct SProcessorTimesTest
 {
 	CTestBoard			cBoard;
+	CW65C816Chip*		pcChip;
 	CW65C816ChipPins*	pcPins;
 	CConstant*			pcClock;
 	CConstant*			pcEnable;
@@ -489,7 +490,6 @@ struct SProcessorTimesTest
 		CPowerSource*	pcSupply;
 		CConstant*		pcReset;
 		CTrace*			pcTrace;
-		CW65C816Chip*	pcChip;
 		size			i;
 
 		cBoard.Init();
@@ -674,6 +674,48 @@ void TestProcessorChipsW65C816Times(void)
 
 	sTest.Init(3.3f);
 	AssertDouble(40.0, sTest.TimeAfterClock(sTest.pcAddress, false), 1);
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Data let go by the PHI2 edge it's read on is still read, as the trace
+// holds it; data let go well before isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProcessorChipsW65C816HeldData(void)
+{
+	SProcessorTimesTest	sTest;
+	CLogicPort*			pcMemory;
+	CConstant*			pcConstant;
+	CTrace*				pcUnused;
+	size				i;
+
+	sTest.Init(5.0f);
+	pcConstant = sTest.cBoard.Input("Memory", 1, 1, &pcUnused);
+	pcMemory = pcConstant->GetConstantPins()->GetOutput(0);
+	pcMemory->Disconnect(sTest.cBoard.mpcTimeline);
+	pcMemory->WriteImpedance(sTest.cBoard.mpcTimeline);
+	sTest.Run(100);
+	pcMemory->Connect(sTest.pcData);
+	for (i = 0; i < 2; i++)
+	{
+		sTest.Clock(true);
+		sTest.Run(50);
+		AssertTrue(sTest.Voltage(sTest.pcRWB) > sTest.fHalf);
+		pcMemory->WriteBool(sTest.cBoard.mpcTimeline, true);
+		sTest.Run(50);
+		pcMemory->WriteImpedance(sTest.cBoard.mpcTimeline);
+		if (i == 1)
+		{
+			sTest.Run(50);
+		}
+		sTest.Clock(false);
+		AssertFalse(sTest.IsDriven(sTest.pcData));
+		AssertInt((i == 0) ? 0x10 : 0, sTest.pcChip->GetMPU()->GetIOData());
+		sTest.Run(100);
+	}
 	sTest.Kill();
 }
 
@@ -1252,6 +1294,7 @@ void TestProcessorChips(void)
 
 	TestProcessorChipsW65C816();
 	TestProcessorChipsW65C816Times();
+	TestProcessorChipsW65C816HeldData();
 	TestProcessorChipsW65C816BusEnable();
 	TestProcessorChips65C64();
 	TestProcessorChipsOscilloscope();

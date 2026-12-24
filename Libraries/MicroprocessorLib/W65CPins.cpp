@@ -164,11 +164,13 @@ void CW65CPins::ReleaseBuses(CTimeline* pcTimeline)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Read as PHI2 falls, when what drove it may have just let go: the same
+// edge turns it off.
 //
 //////////////////////////////////////////////////////////////////////////
 uint8 CW65CPins::ReadData(CTimeline* pcTimeline)
 {
-	return (uint8)mpcData->Read(pcTimeline);
+	return (uint8)mpcData->ReadHeld(pcTimeline);
 }
 
 

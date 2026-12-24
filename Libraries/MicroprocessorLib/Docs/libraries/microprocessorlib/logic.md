@@ -58,6 +58,8 @@ A [`CTrace`] is an analog wire.  Its voltage is the average of what the ports on
 does.  A port drives weakly through a resistance ([`CPort::GetDrive`]): a pull ([`CPull`], its [`CPullPort`]) or an
 open drain output's pull-up ([`CLogicPort::SetPullUp`]).  Weak drives count only while nothing drives the trace
 strongly, and then share by conductance, as a divider does.
+A supply holds its trace whatever else drives it.  An output wired to one moves nothing: the inputs on the trace aren't
+told of its slews, and it only widens the trace's short voltage ([`CTrace::GetShortVoltage`]).
 A [`CPort`] joins a [`CPortHolder`] (a chip's pins or a passive) to a trace:
 
 | Port | Is |
@@ -311,6 +313,9 @@ LVC output's slew.
 | Read data's setup, before PHI2 falls | none, measured | none |
 | Read data's hold, after PHI2 falls | about 1ns, measured, not checked | not checked |
 
+Data that is let go as PHI2 falls, by the edge itself, is still read: a trace's capacitance holds what it was at, for
+10ns here ([`CTrace::GetHeldVoltage`], [`CLogicPortBus::ReadHeld`]), where every other input reads undriven at once.
+
 The 5V times are used from 4.5V up.  The 3.3V ones are the datasheet's greatest, not measured.  BE's time is hard to
 measure: a fairly strong pull resistor moves the voltage as soon as the processor lets go.
 
@@ -370,10 +375,10 @@ That is the glitch filtering of the boards' RC filters.
 | [`TestMicroprocessorLib/TestMemoryChip.cpp`] | a flash's contents and ignored writes, each access and disable time measured from its pin, an SRAM's writes, its power-up states, its saved state |
 | [`TestMicroprocessorLib/TestLTC6903.cpp`] | its register shifted in, its frequencies against its datasheet's formula, its outputs' choices and enable, its saved state |
 | [`TestMicroprocessorLib/TestPartDatasheets.cpp`] | parts found by their numbers, and not by the start of a longer one; every pinout has as many pins as a package has; levels that are a fraction of the supply |
-| [`TestMicroprocessorLib/TestPower.cpp`] | supplies switching and ramping, regulators, chips starting and stopping with their power, the power-up states, the DS1813 |
+| [`TestMicroprocessorLib/TestPower.cpp`] | supplies switching and ramping, regulators, chips starting and stopping with their power, the power-up states, the DS1813, a supply's trace that outputs fight |
 | [`TestMicroprocessorLib/TestPull.cpp`] | pulls holding, dividing and losing to a strong driver, an open drain's pull-up, a pull on a ramping rail, a released line's curve crossing VIH at the time worked out by hand |
 | [`TestMicroprocessorLib/TestRCFilter.cpp`] | RC curves crossing thresholds at times worked out by hand, a short pulse filtered out, the diode's fast direction, holding, the comparator against a fixed voltage, a Schmitt part's thresholds |
-| [`TestMicroprocessorLib/TestProcessorChips.cpp`] | the same program on a meta processor and on a chip with a test RAM: registers and memory must match (the W65C816S's fails without releasing the data bus); the W65C816S's times at 5V and 3.3V, and BE |
+| [`TestMicroprocessorLib/TestProcessorChips.cpp`] | the same program on a meta processor and on a chip with a test RAM: registers and memory must match (the W65C816S's fails without releasing the data bus); the W65C816S's times at 5V and 3.3V, BE, and data let go as it's read |
 
 The test circuits are built on a board in [`TestMicroprocessorLib/TestCircuitBoard.h`].
 

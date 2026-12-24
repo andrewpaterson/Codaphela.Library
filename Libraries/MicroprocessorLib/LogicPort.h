@@ -100,6 +100,7 @@ public:
 	virtual void							ReadTraceLevel(CTimeline* pcTimeline);
 			STraceValue						ReadValue(int64 iTime);
 	virtual STraceValue						Read(CTimeline* pcTimeline);
+			STraceValue						ReadHeld(CTimeline* pcTimeline);
 
 	virtual void							Disconnect(CTimeline* pcTimeline);
 			void							RemoveEvents(CTimeline* pcTimeline);
@@ -135,6 +136,7 @@ public:
 protected:
 			void							WriteVoltage(CTimeline* pcTimeline, float32 fOutVoltage);
 			int64							GetHalfSlewTime(float32 fVcc);
+			STraceValue						GetValue(float32 fVoltage, int64 iTime);
 			bool							CreateTransitionEventFromVoltage(CTimeline* pcTimeline, float32 fVoltage);
 			void							NotifyTraceChange(CTimeline* pcTimeline, float32 fVoltageBefore);
 			bool							TraceSlewsOn(CTimeline* pcTimeline, CTrace* pcTrace, float32 fPass);

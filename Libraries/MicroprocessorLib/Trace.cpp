@@ -51,6 +51,8 @@ void CTrace::Init(int64 iID)
 	miID = iID;
 	mfCapacitance = TRACE_CAPACITANCE;
 	mcWeakCurve.Init();
+	mfHeldVoltage = NoVoltage();
+	miLetGoTime = 0;
 	muiJoins = 0;
 	muiSupplies = 0;
 	mbReaching = false;
@@ -81,9 +83,9 @@ void CTrace::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The average of the strong drives, or with none the weak drives' voltages
-// weighted by their conductance, or where the curve to that has got to;
-// NaN when nothing drives the trace.
+// Its supply's, or with none the average of the strong drives, or with none
+// the weak drives' voltages weighted by their conductance, or where the
+// curve to that has got to; NaN when nothing drives the trace.
 //
 //////////////////////////////////////////////////////////////////////////
 float32 CTrace::GetVoltage(int64 iTime)
@@ -96,6 +98,25 @@ float32 CTrace::GetVoltage(int64 iTime)
 		return mcWeakCurve.GetVoltage(iTime);
 	}
 	return cDrives.GetVoltage();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its voltage, or if nothing drives it what it was at when it was let go,
+// for TRACE_HELD_TIME after; NaN after that.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CTrace::GetHeldVoltage(int64 iTime)
+{
+	float32	fVoltage;
+
+	fVoltage = GetVoltage(iTime);
+	if (!IsVoltage(fVoltage) && (iTime - miLetGoTime <= NanosecondsToTime((int64)TRACE_HELD_TIME)))
+	{
+		return mfHeldVoltage;
+	}
+	return fVoltage;
 }
 
 
@@ -123,7 +144,15 @@ void CTrace::GetDrives(int64 iTime, CTraceDrives* pcDrives)
 			continue;
 		}
 		fVoltage = pcPort->GetDrive(iTime, &fResistance);
-		if (IsVoltage(fVoltage))
+		if (!IsVoltage(fVoltage))
+		{
+			continue;
+		}
+		if (pcPort->GetPortType() == PT_PowerOut)
+		{
+			pcDrives->AddSupply(fVoltage);
+		}
+		else
 		{
 			pcDrives->Add(fVoltage, fResistance);
 		}
@@ -142,7 +171,8 @@ void CTrace::GetDrives(int64 iTime, CTraceDrives* pcDrives)
 // The drives of the traces joined to this one, no higher than the switches
 // between pass.  Those that only raise (see CPort::IsHolding) are added
 // last, and only if they are above where the others have the trace: strong
-// ones first, as they win over pulls.
+// ones first, as they win over pulls.  Of a trace with a supply only the
+// supply counts.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTrace::AddReachedDrives(int64 iTime, CTraceDrives* pcDrives)
@@ -165,6 +195,10 @@ void CTrace::AddReachedDrives(int64 iTime, CTraceDrives* pcDrives)
 		for (j = 0; j < psReach->pcTrace->NumConnectedPorts(); j++)
 		{
 			pcPort = psReach->pcTrace->GetConnectedPort(j);
+			if (psReach->pcTrace->HasSupply() && (pcPort->GetPortType() != PT_PowerOut))
+			{
+				continue;
+			}
 			sDrive.fVoltage = pcPort->GetDrive(iTime, &sDrive.fResistance);
 			if (!IsVoltage(sDrive.fVoltage))
 			{
@@ -232,7 +266,7 @@ bool CTrace::HasStrongDriver(int64 iTime)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether a chip's output drives the trace, or one joined to it, rather
-// than only supplies and pulls.
+// than only supplies and pulls.  None does a trace a supply holds.
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection NearDuplicate: goes over the joined traces, all it shares with the others that do.
@@ -267,6 +301,10 @@ bool CTrace::HasOwnLogicDriver(int64 iTime)
 	size	i;
 	CPort*	pcPort;
 
+	if (HasSupply())
+	{
+		return false;
+	}
 	for (i = 0; i < mapcConnectedPorts.NumElements(); i++)
 	{
 		pcPort = mapcConnectedPorts.GetPtr(i);
@@ -379,16 +417,18 @@ void CTrace::Connect(CPort* pcPort)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Tells the ports, except pcExcept, that the trace has stopped being
-// driven, see CPort::TraceUndriven.  Logicim doesn't; its ports never
-// learn their trace went undriven.
+// Tells the ports, except pcExcept, that the trace, at fOldVoltage, has
+// stopped being driven, see CPort::TraceUndriven.  Logicim doesn't; its
+// ports never learn their trace went undriven.
 //
 //////////////////////////////////////////////////////////////////////////
-void CTrace::NotifyUndriven(CTimeline* pcTimeline, CPort* pcExcept)
+void CTrace::NotifyUndriven(CTimeline* pcTimeline, float32 fOldVoltage, CPort* pcExcept)
 {
 	size	i;
 	CPort*	pcPort;
 
+	mfHeldVoltage = fOldVoltage;
+	miLetGoTime = pcTimeline->GetTime();
 	for (i = 0; i < mapcConnectedPorts.NumElements(); i++)
 	{
 		pcPort = mapcConnectedPorts.GetPtr(i);
@@ -518,7 +558,8 @@ void CTrace::NotifyConnected(CTimeline* pcTimeline, CPort* pcExcept)
 //////////////////////////////////////////////////////////////////////////
 //
 // A port of the trace, pcExcept, or of one joined to it that passes no more
-// than fPass, is about to slew: the trace's other logic ports are told.
+// than fPass, is about to slew: the trace's other logic ports are told,
+// unless a supply holds it.
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection NearDuplicate: goes over the ports, all it shares with the others that do.
@@ -527,6 +568,10 @@ void CTrace::NotifySlew(CTimeline* pcTimeline, CPortOutput* pcSlew, bool bWasUnd
 	size	i;
 	CPort*	pcPort;
 
+	if (HasSupply())
+	{
+		return;
+	}
 	for (i = 0; i < mapcConnectedPorts.NumElements(); i++)
 	{
 		pcPort = mapcConnectedPorts.GetPtr(i);

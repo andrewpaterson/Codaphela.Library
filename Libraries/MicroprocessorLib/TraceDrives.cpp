@@ -46,14 +46,18 @@ void CTraceDrives::Raise(STraceDrive* psDrive, bool bStrong)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The average of the strong drives, or with none the weak drives' voltage;
-// NaN with no drives.
+// The supplies', or with none the average of the strong drives, or with
+// none the weak drives' voltage; NaN with no drives.
 //
 //////////////////////////////////////////////////////////////////////////
 float32 CTraceDrives::GetVoltage(void) const
 {
 	float32	fResistance;
 
+	if (muiSupplies > 0)
+	{
+		return mfSupplySum / muiSupplies;
+	}
 	if (muiStrong == 1)
 	{
 		return mfStrongSum;

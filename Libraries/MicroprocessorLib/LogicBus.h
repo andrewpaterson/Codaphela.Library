@@ -24,6 +24,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 
 
 //A bus a chip's pins drive and read as a whole, see CLogicSignal.  The value is truncated to the bus's width.
+//ReadHeld is Read, but where a bit has only just been let go what it was at (CTrace::GetHeldVoltage).
 //CMetaBus8, CMetaBus16 and CMetaBus32 are ideal buses; CLogicPortBus is a CLogicPort per bit.
 class CTimeline;
 class CLogicBus
@@ -32,6 +33,7 @@ public:
 	virtual void			Write(CTimeline* pcTimeline, uint32 uiValue) =0;
 	virtual void			WriteImpedance(CTimeline* pcTimeline) =0;
 	virtual uint32			Read(CTimeline* pcTimeline) =0;
+	virtual uint32			ReadHeld(CTimeline* pcTimeline) { return Read(pcTimeline); }
 	virtual size			GetWidth(void) const =0;
 };
 

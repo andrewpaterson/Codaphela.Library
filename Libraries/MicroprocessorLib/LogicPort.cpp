@@ -236,19 +236,39 @@ void CLogicPort::WriteImpedance(CTimeline* pcTimeline)
 //////////////////////////////////////////////////////////////////////////
 STraceValue CLogicPort::ReadValue(int64 iTime)
 {
-	float32		fVoltage;
+	return GetValue((mpcTrace != NULL) ? mpcTrace->GetVoltage(iTime) : NoVoltage(), iTime);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Read, but of a trace only just let go what it was at, which its
+// capacitance still holds.
+//
+//////////////////////////////////////////////////////////////////////////
+STraceValue CLogicPort::ReadHeld(CTimeline* pcTimeline)
+{
+	return GetValue((mpcTrace != NULL) ? mpcTrace->GetHeldVoltage(pcTimeline->GetTime()) : NoVoltage(), pcTimeline->GetTime());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How the port reads fVoltage.
+//
+//////////////////////////////////////////////////////////////////////////
+STraceValue CLogicPort::GetValue(float32 fVoltage, int64 iTime)
+{
 	STraceValue	sValue;
 
-	if ((mpcTrace != NULL) && (mpcVoltageConfigurationSource != NULL))
+	if (IsVoltage(fVoltage) && (mpcVoltageConfigurationSource != NULL))
 	{
-		fVoltage = mpcTrace->GetVoltage(iTime);
-		if (IsVoltage(fVoltage))
-		{
-			sValue.Init(mpcVoltageConfigurationSource->GetValue(fVoltage, GetVCC(iTime)));
-			return sValue;
-		}
+		sValue.Init(mpcVoltageConfigurationSource->GetValue(fVoltage, GetVCC(iTime)));
 	}
-	sValue.Init(TV_Undriven);
+	else
+	{
+		sValue.Init(TV_Undriven);
+	}
 	return sValue;
 }
 
@@ -342,7 +362,7 @@ void CLogicPort::NotifyTraceChange(CTimeline* pcTimeline, float32 fVoltageBefore
 		fVoltage = mpcTrace->GetVoltage(iTime);
 		if (!IsVoltage(fVoltage))
 		{
-			mpcTrace->NotifyUndriven(pcTimeline, this);
+			mpcTrace->NotifyUndriven(pcTimeline, fVoltageBefore, this);
 		}
 		else if (fVoltage != fVoltageBefore)
 		{
@@ -370,7 +390,8 @@ void CLogicPort::TraceUndriven(CTimeline* pcTimeline)
 //////////////////////////////////////////////////////////////////////////
 //
 // Works out the slew, which is executing, tells the other logic ports on
-// the trace, and on those joined to it, about it and then drives it.
+// the trace, and on those joined to it, about it and then drives it.  A
+// supply's trace doesn't move, so no port is told.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::SlewEvent(CTimeline* pcTimeline, CSlewEvent* pcSlewEvent)
@@ -386,7 +407,7 @@ void CLogicPort::SlewEvent(CTimeline* pcTimeline, CSlewEvent* pcSlewEvent)
 	pcSlewEvent->CopyOutput(&cSlew);
 
 	cJoined.Init(pcTimeline->GetTime());
-	if (mpcTrace != NULL)
+	if ((mpcTrace != NULL) && !mpcTrace->HasSupply())
 	{
 		mpcTrace->NotifySlew(pcTimeline, &cSlew, bTraceWasUndriven, this);
 		cJoined.AddJoined(mpcTrace);
@@ -558,6 +579,10 @@ bool CLogicPort::TraceSlewsOn(CTimeline* pcTimeline, CTrace* pcTrace, float32 fP
 	bool			bSlewInProgress;
 
 	bSlewInProgress = false;
+	if (pcTrace->HasSupply())
+	{
+		return false;
+	}
 	for (i = 0; i < pcTrace->NumConnectedPorts(); i++)
 	{
 		pcConnectedPort = pcTrace->GetConnectedPort(i);

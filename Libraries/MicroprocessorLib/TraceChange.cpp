@@ -168,7 +168,7 @@ void CTraceChange::NotifyTrace(CTimeline* pcTimeline, STraceReach* psReach, bool
 	}
 	else if (!IsVoltage(fVoltage))
 	{
-		pcTrace->NotifyUndriven(pcTimeline, NULL);
+		pcTrace->NotifyUndriven(pcTimeline, psReach->fVoltage, NULL);
 	}
 	else if ((fVoltage != psReach->fVoltage) && (!bSlewTold || !pcTrace->HasStrongDriver(miTime)))
 	{

@@ -116,6 +116,27 @@ uint32 CLogicPortBus::Read(CTimeline* pcTimeline)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+uint32 CLogicPortBus::ReadHeld(CTimeline* pcTimeline)
+{
+	size	i;
+	uint32	uiValue;
+
+	uiValue = 0;
+	for (i = 0; i < muiWidth; i++)
+	{
+		if (mapcPorts[i]->ReadHeld(pcTimeline).IsHigh())
+		{
+			uiValue |= (uint32)1 << i;
+		}
+	}
+	return uiValue;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CLogicPortBus::SetOutputDelay(int64 iDelay)
 {
 	size	i;

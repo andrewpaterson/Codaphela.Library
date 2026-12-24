@@ -188,7 +188,7 @@ void CPort::Disconnect(CTimeline* pcTimeline)
 	{
 		if (!IsVoltage(pcTrace->GetVoltage(iTime)))
 		{
-			pcTrace->NotifyUndriven(pcTimeline, NULL);
+			pcTrace->NotifyUndriven(pcTimeline, fVoltageBefore, NULL);
 		}
 		TraceUndriven(pcTimeline);
 	}

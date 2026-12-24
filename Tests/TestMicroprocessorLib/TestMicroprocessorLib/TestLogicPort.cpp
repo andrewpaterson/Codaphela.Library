@@ -840,8 +840,12 @@ void TestLogicPortPins(void)
 	AssertInt(TV_Undriven, cPins.ReadRES(cTest.mpcTimeline).eValue);
 	AssertInt(TV_Undriven, cPins.ReadSOB(cTest.mpcTimeline).eValue);  //Not connected.
 
+	//Let go, the traces hold it for a little longer, which only the processor's data reads.
 	cData.WriteImpedance(cTest.mpcTimeline);
 	cTest.mpcTimeline->Run();
+	AssertInt(0, cData.Read(cTest.mpcTimeline));
+	AssertInt(0xA5, cPins.ReadData(cTest.mpcTimeline));
+	cTest.mpcTimeline->RunToTime(NanosecondsToTime((int64)TRACE_HELD_TIME) + 1);
 	AssertInt(0, cPins.ReadData(cTest.mpcTimeline));
 	AssertInt(TV_Undriven, apcBits[0]->GetBufferPins()->mpcOut->Read(cTest.mpcTimeline).eValue);
 

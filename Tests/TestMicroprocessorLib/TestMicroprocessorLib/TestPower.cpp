@@ -496,6 +496,61 @@ void TestPowerUpState(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A supply holds its trace: outputs on GND and VCC that fight it are shorts,
+// but move neither, so the chips on them keep their power.  Nor does an
+// output that switches there clock a register whose clock is tied to VCC.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPowerHoldsTrace(void)
+{
+	CTestBoard		cBoard;
+	CRegister*		pcRegister;
+	CConstant*		pcData;
+	CConstant*		pcClock;
+	CConstant*		pcFighting;
+	CTrace*			apcQ[8];
+	CTrace*			apcFighting[2];
+	CTrace*			pcOut;
+	int64			iTime;
+	size			i;
+
+	cBoard.Init();
+	pcRegister = TestPowerRegister(&cBoard, &pcData, &pcClock, apcQ);
+	pcFighting = cBoard.Input("Fighting", 1, 2, apcFighting);
+	pcFighting->GetConstantPins()->GetOutput(0)->Disconnect(cBoard.mpcTimeline);
+	pcFighting->GetConstantPins()->GetOutput(0)->Connect(cBoard.mpcGND);
+	pcFighting->GetConstantPins()->GetOutput(1)->Disconnect(cBoard.mpcTimeline);
+	pcFighting->GetConstantPins()->GetOutput(1)->Connect(cBoard.mpcVCC);
+	pcRegister->GetGroupPins()->GetPin(RR_Clock, 0)->Disconnect(cBoard.mpcTimeline);
+	pcRegister->GetGroupPins()->GetPin(RR_Clock, 0)->Connect(cBoard.mpcVCC);
+	pcOut = cBoard.Not(cBoard.mpcGND);
+	cBoard.Start();
+	cBoard.Run();
+	iTime = cBoard.mpcTimeline->GetTime();
+	AssertFloat(0.0f, TestPowerVoltage(&cBoard, cBoard.mpcGND), 3);
+	AssertFloat(3.3f, TestPowerVoltage(&cBoard, cBoard.mpcVCC), 3);
+	AssertFloat(3.1f, cBoard.mpcGND->GetShortVoltage(iTime), 3);
+	AssertFloat(3.1f, cBoard.mpcVCC->GetShortVoltage(iTime), 3);
+	AssertFalse(cBoard.mpcGND->HasLogicDriver(iTime));
+	AssertTrue(pcRegister->IsPowered(iTime));
+	AssertInt(TV_High, cBoard.Value(pcOut));
+
+	pcRegister->SetValue(0, 0);
+	for (i = 0; i < 4; i++)
+	{
+		pcFighting->GetConstantPins()->GetOutput(0)->Write(cBoard.mpcTimeline, (i & 1) != 0);
+		pcFighting->GetConstantPins()->GetOutput(1)->Write(cBoard.mpcTimeline, (i & 1) == 0);
+		cBoard.Run();
+		AssertInt(0, pcRegister->GetValue(0));
+		AssertInt(TV_High, cBoard.Value(pcOut));
+	}
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A DS1813 on a 5V rail rising 0.1V every 100ns, its reset time 1us:
 // reset low from when it has power, while VCC is under 4.35V, and for
 // the reset time after; then high through its pull-up.  A reset button
@@ -597,6 +652,7 @@ void TestPower(void)
 	TestPowerRegulator();
 	TestPowerRegulatorGround();
 	TestPowerUpState();
+	TestPowerHoldsTrace();
 	TestPowerSupervisor();
 
 	TestStatistics();
