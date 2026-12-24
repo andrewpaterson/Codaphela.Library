@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define __COUNTER_H__
 #include "IntegratedCircuit.h"
 #include "CounterPins.h"
+#include "ClockEdge.h"
 
 
 #define COUNTER_TYPE	"Counter"
@@ -42,13 +43,14 @@ class CCounter : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CCounter);
 protected:
-	size	muiBitWidth;
-	uint32	muiTerminalValue;
-	uint32	muiCount;
-	bool	mbTerminal;
-	bool	mbUnset;  //Not known since power up.
-	bool	mbSynchronousLoad;
-	bool	mbSynchronousReset;
+	size		muiBitWidth;
+	uint32		muiTerminalValue;
+	uint32		muiCount;
+	bool		mbTerminal;
+	bool		mbUnset;  //Not known since power up.
+	bool		mbSynchronousLoad;
+	bool		mbSynchronousReset;
+	CClockEdge	mcClock;
 
 public:
 			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CCounterPins> pPins, size uiBitWidth, uint32 uiTerminalValue, bool bSynchronousLoad = false, bool bSynchronousReset = false);

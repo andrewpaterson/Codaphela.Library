@@ -78,6 +78,8 @@ struct SLTC6903Test
 	{
 		Drive(LTCR_SerialData, bHigh);
 		Drive(LTCR_SerialClock, true);
+		//Told again of a clock that is still high, as a rise in two steps tells it, it shifts nothing more.
+		pcOscillator->InputTransition(cBoard.mpcTimeline, pcOscillator->GetGroupPins()->GetPin(LTCR_SerialClock, 0));
 		Drive(LTCR_SerialClock, false);
 	}
 

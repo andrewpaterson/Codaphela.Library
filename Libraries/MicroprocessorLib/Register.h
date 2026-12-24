@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define __REGISTER_H__
 #include "IntegratedCircuit.h"
 #include "GroupPins.h"
+#include "ClockEdge.h"
 
 
 #define REGISTER_TYPE			"Register"
@@ -53,10 +54,11 @@ class CRegister : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CRegister);
 protected:
-	bool	mbTransparent;
-	bool	mbMasterReset;
-	uint32	mauiValues[REGISTER_MAX_GROUPS];
-	bool	mabUnset[REGISTER_MAX_GROUPS];  //Not known since power up.
+	bool		mbTransparent;
+	bool		mbMasterReset;
+	uint32		mauiValues[REGISTER_MAX_GROUPS];
+	bool		mabUnset[REGISTER_MAX_GROUPS];  //Not known since power up.
+	CClockEdge	macClocks[REGISTER_MAX_GROUPS];  //Not a transparent one's.
 
 public:
 			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins, bool bTransparent, bool bMasterReset = false);

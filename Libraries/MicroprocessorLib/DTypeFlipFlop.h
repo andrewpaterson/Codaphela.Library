@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define __D_TYPE_FLIP_FLOP_H__
 #include "IntegratedCircuit.h"
 #include "DTypeFlipFlopPins.h"
+#include "ClockEdge.h"
 
 
 #define D_TYPE_FLIP_FLOP_TYPE	"D-type flip flop"
@@ -37,8 +38,9 @@ class CDTypeFlipFlop : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CDTypeFlipFlop);
 protected:
-	bool	mbState;
-	bool	mbUnset;  //Not known since power up; Q and QB at VCC/2.
+	bool		mbState;
+	bool		mbUnset;  //Not known since power up; Q and QB at VCC/2.
+	CClockEdge	mcClock;
 
 public:
 			void					Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CDTypeFlipFlopPins> pPins);

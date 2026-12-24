@@ -134,9 +134,11 @@ void TestGroupRegister(void)
 	AssertLong(0x5A, sQ.Read(&cBoard));
 	AssertLong(0, sLatchQ.Read(&cBoard));
 
-	//The register holds while the clock stays high; the open latch follows.
+	//The register holds while the clock stays high, told of again or not; the open latch follows.
 	sLatchEnable.Write(&cBoard, 1);
 	sData.Write(&cBoard, 0x81);
+	SettleGroupTest(&cBoard);
+	pcRegister->InputTransition(cBoard.mpcTimeline, pcRegister->GetGroupPins()->GetPin(RR_Clock, 0));
 	SettleGroupTest(&cBoard);
 	AssertLong(0x5A, sQ.Read(&cBoard));
 	AssertLong(0x81, sLatchQ.Read(&cBoard));
@@ -639,6 +641,15 @@ void TestGroupFlipFlopArray(void)
 	AssertLong(1, sQ1.Read(&cBoard));
 	AssertLong(0, sQ2.Read(&cBoard));
 
+	//Told again of a clock that is still high, it holds.
+	sData.Write(&cBoard, 0x2);
+	SettleGroupTest(&cBoard);
+	pcFlipFlops->InputTransition(cBoard.mpcTimeline, pcPins->GetPin(FFAR_Clock, 0));
+	SettleGroupTest(&cBoard);
+	AssertLong(1, sQ1.Read(&cBoard));
+	sData.Write(&cBoard, 0x3);
+	SettleGroupTest(&cBoard);
+
 	//Set 1 low sets the first and resets the second.
 	sSet.Write(&cBoard, 0x2);
 	SettleGroupTest(&cBoard);
@@ -699,10 +710,12 @@ void TestGroupSynchronousCounter(bool bSynchronousReset)
 	SettleGroupTest(&cBoard);
 	AssertLong(0xB, cBoard.Read(pcProbe));
 
-	//Then it counts.
+	//Then it counts, once for a clock written high again as it rises, as a gate does whose inputs fall one after the other.
 	sControls.Write(&cBoard, 0x7);
 	sClock.Write(&cBoard, 0);
 	SettleGroupTest(&cBoard);
+	sClock.Write(&cBoard, 1);
+	cBoard.mpcTimeline->RunToTime(NanosecondsToTime(0.3));
 	sClock.Write(&cBoard, 1);
 	SettleGroupTest(&cBoard);
 	AssertLong(0xC, cBoard.Read(pcProbe));

@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define __FLIP_FLOP_ARRAY_H__
 #include "IntegratedCircuit.h"
 #include "GroupPins.h"
+#include "ClockEdge.h"
 
 
 #define FLIP_FLOP_ARRAY_TYPE		"D-type flip flop array"
@@ -49,8 +50,9 @@ class CFlipFlopArray : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CFlipFlopArray);
 protected:
-	bool	mabStates[FLIP_FLOP_ARRAY_MAX];
-	bool	mabUnset[FLIP_FLOP_ARRAY_MAX];  //Not known since power up.
+	bool		mabStates[FLIP_FLOP_ARRAY_MAX];
+	bool		mabUnset[FLIP_FLOP_ARRAY_MAX];  //Not known since power up.
+	CClockEdge	macClocks[FLIP_FLOP_ARRAY_MAX];
 
 public:
 			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins);

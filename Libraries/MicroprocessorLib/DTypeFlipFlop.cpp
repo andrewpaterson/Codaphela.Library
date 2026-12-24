@@ -55,6 +55,7 @@ void CDTypeFlipFlop::Class(void)
 
 	U_Bool(mbState);
 	U_Bool(mbUnset);
+	U_Unknown(CClockEdge, mcClock);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -66,6 +67,7 @@ void CDTypeFlipFlop::ResetState(void)
 {
 	mbState = PowerUpBit();
 	mbUnset = IsPowerUpUnknown();
+	mcClock.InitLow();
 }
 
 
@@ -155,10 +157,12 @@ void CDTypeFlipFlop::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	bool					bStateChanged;
 	bool					bSetLow;
 	bool					bResetLow;
+	bool					bClockRises;
 	STraceValue				sDataValue;
 
 	pcPins = GetDTypeFlipFlopPins();
 	bStateChanged = false;
+	bClockRises = pcPins->IsClock(pcPort) && mcClock.Rises(pcPort->Read(pcTimeline));
 	bSetLow = pcPins->GetSet()->Read(pcTimeline).IsLow();
 	bResetLow = pcPins->GetReset()->Read(pcTimeline).IsLow();
 	if (bSetLow && bResetLow)
@@ -168,19 +172,16 @@ void CDTypeFlipFlop::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	}
 	else if (!bSetLow && !bResetLow)
 	{
-		if (pcPins->IsClock(pcPort))
+		if (bClockRises)
 		{
-			if (pcPort->Read(pcTimeline).IsHigh())
+			sDataValue = pcPins->GetData()->ReadHeld(pcTimeline);
+			if (sDataValue.IsHigh())
 			{
-				sDataValue = pcPins->GetData()->ReadHeld(pcTimeline);
-				if (sDataValue.IsHigh())
-				{
-					bStateChanged = ChangeState(true);
-				}
-				else if (sDataValue.IsLow())
-				{
-					bStateChanged = ChangeState(false);
-				}
+				bStateChanged = ChangeState(true);
+			}
+			else if (sDataValue.IsLow())
+			{
+				bStateChanged = ChangeState(false);
 			}
 		}
 	}
@@ -242,6 +243,7 @@ const char* CDTypeFlipFlop::GetStateXMLName(void) const { return "DTypeFlipFlopS
 void CDTypeFlipFlop::SaveXML(CXMLWriter* pcWriter)
 {
 	pcWriter->Attribute("state", GetState());
+	mcClock.SaveXML(pcWriter, "clock");
 	if (mbUnset)
 	{
 		pcWriter->Attribute("unset", true);
@@ -266,6 +268,6 @@ bool CDTypeFlipFlop::LoadXML(CMarkupTag* pcTag)
 	{
 		mbUnset = false;
 	}
-	return true;
+	return mcClock.LoadSavedXML(pcTag, "clock");
 }
 

@@ -990,8 +990,11 @@ void TestStandardDFlipFlop(void)
 	AssertInt(TV_High, cBoard.Value(pcQ));
 	AssertInt(TV_Low, cBoard.Value(pcQB));
 
-	//D changing while the clock is high, or the clock falling, does nothing.
+	//D changing while the clock is high, told of again or not, or the clock falling, does nothing.
 	cBoard.Write(pcData, false);
+	cBoard.Run();
+	AssertInt(TV_High, cBoard.Value(pcQ));
+	pcFlipFlop->InputTransition(cBoard.mpcTimeline, pcPins->GetClock());
 	cBoard.Run();
 	AssertInt(TV_High, cBoard.Value(pcQ));
 	cBoard.Write(pcClock, false);

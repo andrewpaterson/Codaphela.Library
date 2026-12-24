@@ -27,6 +27,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //
 //////////////////////////////////////////////////////////////////////////
 void CClockEdge::Init(void) { meLevel = CLV_None; }
+void CClockEdge::InitLow(void) { meLevel = CLV_Low; }
 bool CClockEdge::Rises(STraceValue sValue) { return Changes(sValue) && (meLevel == CLV_High); }
 bool CClockEdge::Falls(STraceValue sValue) { return Changes(sValue) && (meLevel == CLV_Low); }
 
@@ -82,5 +83,20 @@ bool CClockEdge::LoadXML(CMarkupTag* pcTag, const char* szName)
 	}
 	meLevel = (EClockLevel)iLevel;
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CClockEdge::LoadSavedXML(CMarkupTag* pcTag, const char* szName)
+{
+	if (!pcTag->GetAttribute(szName, NULL))
+	{
+		InitLow();
+		return true;
+	}
+	return LoadXML(pcTag, szName);
 }
 

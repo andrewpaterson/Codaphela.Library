@@ -293,6 +293,10 @@ known.  What isn't known is driven at VCC/2.  Counting an unknown count leaves i
 that.  A clock's first level is no edge ([`CClockEdge`]), so a counter whose clocks idle high doesn't count as it gets
 power.
 
+A clock can be told of twice in one rise, as when the inputs of the gate that drives it change one just after the other.
+A chip that takes something in on a clock's edge asks a [`CClockEdge`], which gives the rise once, and never whether the
+clock is high.
+
 A [`CUpDownCounter`] is a 74HCT193, with a clock for each direction.  Each counts only while the other is high.  Its
 carry and borrow are low for the low half of the last clock, so they clock the next counter.
 

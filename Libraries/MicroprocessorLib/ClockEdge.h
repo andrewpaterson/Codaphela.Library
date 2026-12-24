@@ -35,8 +35,9 @@ enum EClockLevel
 
 
 //A clock input's edges: it rises going high from low, whatever it was between them, and not when the first level it's ever
-//driven to is high, as a clock that idles high is as its driver gets power.  Each reading is given to Rises, Falls or
-//Changes, once.
+//driven to is high, as a clock that idles high is as its driver gets power, unless it's InitLow.  A clock that rises in two
+//steps, as one a gate drives whose inputs change one after the other, is told of twice and rises once.  Each reading is given
+//to Rises, Falls or Changes, once.
 class CClockEdge
 {
 protected:
@@ -44,6 +45,7 @@ protected:
 
 public:
 	void	Init(void);
+	void	InitLow(void);
 	bool	Rises(STraceValue sValue);
 	bool	Falls(STraceValue sValue);
 	bool	Changes(STraceValue sValue);
@@ -51,6 +53,7 @@ public:
 
 	void	SaveXML(CXMLWriter* pcWriter, const char* szName);
 	bool	LoadXML(CMarkupTag* pcTag, const char* szName);
+	bool	LoadSavedXML(CMarkupTag* pcTag, const char* szName);  //Low if a state from before it was saved doesn't have it.
 };
 
 

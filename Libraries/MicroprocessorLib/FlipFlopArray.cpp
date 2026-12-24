@@ -55,6 +55,7 @@ void CFlipFlopArray::Class(void)
 
 	U_Data(bool[FLIP_FLOP_ARRAY_MAX], mabStates);
 	U_Data(bool[FLIP_FLOP_ARRAY_MAX], mabUnset);
+	U_Unknown(CClockEdge[FLIP_FLOP_ARRAY_MAX], macClocks);
 }
 
 
@@ -92,6 +93,7 @@ void CFlipFlopArray::ResetState(void)
 	{
 		mabStates[i] = false;
 		mabUnset[i] = false;
+		macClocks[i].InitLow();
 	}
 	for (i = 0; i < GetGroupPins()->GetGroupCount(); i++)
 	{
@@ -247,6 +249,7 @@ void CFlipFlopArray::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	bool			bResetLow;
 	bool			bState;
 	bool			bAssigned;
+	bool			bClockRises;
 	STraceValue		sData;
 
 	pcPins = GetGroupPins();
@@ -257,6 +260,7 @@ void CFlipFlopArray::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 
 	bState = mabStates[uiFlipFlop];
 	bAssigned = true;
+	bClockRises = (uiRole == FFAR_Clock) && macClocks[uiFlipFlop].Rises(pcPort->Read(pcTimeline));
 	bSetLow = IsPinLow(pcTimeline, FFAR_Set, uiFlipFlop);
 	bResetLow = IsPinLow(pcTimeline, FFAR_Reset, uiFlipFlop);
 	if (bSetLow)
@@ -267,7 +271,7 @@ void CFlipFlopArray::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	{
 		bState = false;
 	}
-	else if ((uiRole == FFAR_Clock) && pcPort->Read(pcTimeline).IsHigh())
+	else if (bClockRises)
 	{
 		sData = pcPins->GetPin(FFAR_Data, uiFlipFlop)->ReadHeld(pcTimeline);
 		if (sData.IsHigh())
@@ -331,6 +335,10 @@ void CFlipFlopArray::SaveXML(CXMLWriter* pcWriter)
 			pcWriter->Attribute(szName.Text(), true);
 			szName.Kill();
 		}
+		szName.Init("clock");
+		szName.Append((int32)(i + 1));
+		macClocks[i].SaveXML(pcWriter, szName.Text());
+		szName.Kill();
 	}
 }
 
@@ -362,6 +370,14 @@ bool CFlipFlopArray::LoadXML(CMarkupTag* pcTag)
 			mabUnset[i] = false;
 		}
 		szName.Kill();
+		szName.Init("clock");
+		szName.Append((int32)(i + 1));
+		bLoaded = macClocks[i].LoadSavedXML(pcTag, szName.Text());
+		szName.Kill();
+		if (!bLoaded)
+		{
+			return false;
+		}
 	}
 	return true;
 }

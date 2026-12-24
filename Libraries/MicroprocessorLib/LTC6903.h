@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define __LTC6903_H__
 #include "IntegratedCircuit.h"
 #include "GroupPins.h"
+#include "ClockEdge.h"
 
 
 #define LTC6903_TYPE	"LTC6903"
@@ -56,10 +57,11 @@ class CLTC6903 : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CLTC6903);
 protected:
-	uint32	muiRegister;
-	uint32	muiShift;
-	uint32	muiShifted;  //Bits since SEN went low.
-	bool	mbHigh;
+	uint32		muiRegister;
+	uint32		muiShift;
+	uint32		muiShifted;  //Bits since SEN went low.
+	bool		mbHigh;
+	CClockEdge	mcSerialClock;
 
 public:
 			void			Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, const char* szName, Ptr<CGroupPins> pPins);

@@ -59,6 +59,7 @@ void CRegister::Class(void)
 	U_Bool(mbMasterReset);
 	U_Data(uint32[REGISTER_MAX_GROUPS], mauiValues);
 	U_Data(bool[REGISTER_MAX_GROUPS], mabUnset);
+	U_Unknown(CClockEdge[REGISTER_MAX_GROUPS], macClocks);
 }
 
 
@@ -90,6 +91,7 @@ void CRegister::ResetState(void)
 	{
 		mauiValues[i] = 0;
 		mabUnset[i] = false;
+		macClocks[i].InitLow();
 	}
 	for (i = 0; i < GetGroupPins()->GetGroupCount(); i++)
 	{
@@ -218,6 +220,7 @@ void CRegister::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	size			uiRole;
 	size			uiGroup;
 	size			uiBit;
+	STraceValue		sClock;
 
 	pcPins = GetGroupPins();
 	if (!pcPins->FindPin(pcPort, &uiRole, &uiGroup, &uiBit))
@@ -227,7 +230,8 @@ void CRegister::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 
 	if (uiRole == RR_Clock)
 	{
-		if (pcPort->Read(pcTimeline).IsHigh())
+		sClock = pcPort->Read(pcTimeline);
+		if (mbTransparent ? sClock.IsHigh() : macClocks[uiGroup].Rises(sClock))
 		{
 			TakeData(pcTimeline, uiGroup);
 		}
@@ -332,6 +336,10 @@ void CRegister::SaveXML(CXMLWriter* pcWriter)
 			pcWriter->Attribute(szName.Text(), true);
 			szName.Kill();
 		}
+		szName.Init("clock");
+		szName.Append((int32)(i + 1));
+		macClocks[i].SaveXML(pcWriter, szName.Text());
+		szName.Kill();
 	}
 }
 
@@ -365,6 +373,14 @@ bool CRegister::LoadXML(CMarkupTag* pcTag)
 			mabUnset[i] = false;
 		}
 		szName.Kill();
+		szName.Init("clock");
+		szName.Append((int32)(i + 1));
+		bLoaded = macClocks[i].LoadSavedXML(pcTag, szName.Text());
+		szName.Kill();
+		if (!bLoaded)
+		{
+			return false;
+		}
 	}
 	return true;
 }

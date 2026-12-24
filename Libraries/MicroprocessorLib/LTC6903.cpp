@@ -76,6 +76,7 @@ void CLTC6903::Class(void)
 	U_UInt32(muiShift);
 	U_UInt32(muiShifted);
 	U_Bool(mbHigh);
+	U_Unknown(CClockEdge, mcSerialClock);
 }
 
 
@@ -107,6 +108,7 @@ void CLTC6903::ResetState(void)
 	muiShift = 0;
 	muiShifted = 0;
 	mbHigh = false;
+	mcSerialClock.InitLow();
 }
 
 
@@ -186,7 +188,7 @@ void CLTC6903::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	}
 	else if (pcPort == pcPins->GetPin(LTCR_SerialClock, 0))
 	{
-		if (pcPort->Read(pcTimeline).IsHigh() && pcPins->IsLow(pcTimeline, LTCR_SerialEnable, 0))
+		if (mcSerialClock.Rises(pcPort->Read(pcTimeline)) && pcPins->IsLow(pcTimeline, LTCR_SerialEnable, 0))
 		{
 			ShiftIn(pcTimeline);
 		}
@@ -291,6 +293,7 @@ void CLTC6903::SaveXML(CXMLWriter* pcWriter)
 	pcWriter->Attribute("shift", (int64)muiShift);
 	pcWriter->Attribute("shifted", (int64)muiShifted);
 	pcWriter->Attribute("high", mbHigh);
+	mcSerialClock.SaveXML(pcWriter, "clock");
 }
 
 
@@ -305,7 +308,8 @@ bool CLTC6903::LoadXML(CMarkupTag* pcTag)
 	int64	iShifted;
 
 	if (!LoadStateInt64(pcTag, "register", 0, LTC6903_MAX_REGISTER, &iRegister) || !LoadStateInt64(pcTag, "shift", 0, 0xff, &iShift) ||
-		!LoadStateInt64(pcTag, "shifted", 0, LTC6903_REGISTER_BITS, &iShifted) || !LoadStateBool(pcTag, "high", &mbHigh))
+		!LoadStateInt64(pcTag, "shifted", 0, LTC6903_REGISTER_BITS, &iShifted) || !LoadStateBool(pcTag, "high", &mbHigh) ||
+		!mcSerialClock.LoadSavedXML(pcTag, "clock"))
 	{
 		return false;
 	}

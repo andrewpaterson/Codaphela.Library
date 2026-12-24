@@ -61,6 +61,7 @@ void CCounter::Class(void)
 	U_Bool(mbUnset);
 	U_Bool(mbSynchronousLoad);
 	U_Bool(mbSynchronousReset);
+	U_Unknown(CClockEdge, mcClock);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -73,6 +74,7 @@ void CCounter::ResetState(void)
 	muiCount = PowerUpBits(muiBitWidth);
 	mbTerminal = false;
 	mbUnset = IsPowerUpUnknown();
+	mcClock.InitLow();
 }
 
 
@@ -203,7 +205,7 @@ void CCounter::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	bLoadLow = pcPins->GetLoad()->Read(pcTimeline).IsLow();
 	bCountEnable = pcPins->GetCountEnable()->Read(pcTimeline).IsHigh();
 	bCountEnableTerminal = pcPins->GetCountEnableTerminal()->Read(pcTimeline).IsHigh();
-	bClockRising = pcPins->IsClock(pcPort) && pcPort->Read(pcTimeline).IsHigh();
+	bClockRising = pcPins->IsClock(pcPort) && mcClock.Rises(pcPort->Read(pcTimeline));
 	uiOldState = muiCount;
 	bAssigned = true;
 	if (bResetLow && (!mbSynchronousReset || bClockRising))
@@ -294,6 +296,7 @@ void CCounter::SaveXML(CXMLWriter* pcWriter)
 {
 	pcWriter->Attribute("count", (int64)GetCount());
 	pcWriter->Attribute("terminal", IsTerminal());
+	mcClock.SaveXML(pcWriter, "clock");
 	if (mbUnset)
 	{
 		pcWriter->Attribute("unset", true);
@@ -320,6 +323,6 @@ bool CCounter::LoadXML(CMarkupTag* pcTag)
 	{
 		mbUnset = false;
 	}
-	return true;
+	return mcClock.LoadSavedXML(pcTag, "clock");
 }
 
