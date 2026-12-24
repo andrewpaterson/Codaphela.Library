@@ -1380,6 +1380,7 @@ static bool RenderScene(SRenderOptions* psOptions)
 		cMesh.Kill();
 	}
 	cScene.Kill();
+	//noinspection KillPaths: a target whose Init fails holds nothing.
 	return bResult && bBuilt;
 }
 

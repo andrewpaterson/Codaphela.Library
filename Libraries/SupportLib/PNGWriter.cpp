@@ -554,5 +554,6 @@ bool SavePNG(Ptr<CImage> pImage, char* szPathName)
 	{
 		gcLogger.Error2(__METHOD__, " Could not write [", szPathName, "].", NULL);
 	}
+	//noinspection KillPaths: a deflater whose Init fails has Killed itself.
 	return bResult;
 }
