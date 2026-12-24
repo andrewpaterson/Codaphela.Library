@@ -45,6 +45,8 @@ static SKeymapTestCommand	gasKeymapTestCommands[] =
 	{ CIC_ClearSelection, "Escape" }, { CIC_NextDifference, "NextDifference" }, { CIC_CloseDocument, "CloseDocument" }, { CIC_JumpToSource, "JumpToSource" },
 	{ CIC_ContextMenu, "ContextMenu" },
 	{ CIC_Include, "Include" },
+	{ CIC_AcceptLeftChange, "AcceptLeftChange" }, { CIC_AcceptRightChange, "AcceptRightChange" },
+	{ CIC_IgnoreLeftChange, "IgnoreLeftChange" }, { CIC_IgnoreRightChange, "IgnoreRightChange" },
 };
 
 
@@ -154,6 +156,7 @@ public:
 		mpcKeyboard->AddSource("C");
 		mpcKeyboard->AddSource("D");
 		mpcKeyboard->AddSource("Q");
+		mpcKeyboard->AddSource("R");
 		mpcKeyboard->AddSource("W");
 		mpcKeyboard->AddSource("X");
 		mpcKeyboard->AddSource("Z");
@@ -1402,6 +1405,24 @@ void TestKeymapEditCommands(void)
 	AssertFalse(cTest.cInput.IsInsert());
 	cTest.cDevices.Tap("Insert");
 	AssertLog("Include;");
+
+	//The keys that take and ignore a merge's change at the caret are the window's, and give their standard commands.
+	AssertTrue(pCommands->Find("Window.AcceptLeftChange")->IsGivingStandard());
+	AssertInt(CIC_AcceptLeftChange, pCommands->Find("Window.AcceptLeftChange")->GetStandardCommand());
+	AssertString(COMPONENT_INPUT_GLOBAL_CONTEXT, pCommands->Find("Window.IgnoreRightChange")->GetFirstContext());
+	AssertTrue(cTest.cInput.IsBound("Control+Alt+R"));
+	AssertTrue(cTest.cInput.IsBound("Control+Alt+Shift+A"));
+	cTest.cDevices.Press("Left Control");
+	cTest.cDevices.Press("Left Alt");
+	cTest.cDevices.Tap("R");
+	cTest.cDevices.Tap("A");
+	cTest.cDevices.Press("Left Shift");
+	cTest.cDevices.Tap("R");
+	cTest.cDevices.Tap("A");
+	cTest.cDevices.Release("Left Shift");
+	cTest.cDevices.Release("Left Alt");
+	cTest.cDevices.Release("Left Control");
+	AssertLog("AcceptLeftChange;AcceptRightChange;IgnoreLeftChange;IgnoreRightChange;");
 
 	//Copy moves in the editor and nowhere else; a menu shows the new keys.
 	pCopy->ClearKeys();
