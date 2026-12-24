@@ -460,7 +460,7 @@ void PrintBiosParameterBlock(CChars* psz, CFatVolume* pcVolume)
 	PrintBiosParameter(psz, "Sectors per cluster:  ", pcVolume->NumSectorsPerCluster());
 	PrintBiosParameter(psz, "Sectors:              ", pcVolume->GetNoOfSectors());
 	PrintBiosParameter(psz, "Clusters:             ", pcVolume->GetNumClusters());
-	PrintBiosParameter(psz, "First FAT's sector:   ", pcVolume->GetNoOfReservedSectors());
+	PrintBiosParameter(psz, "FAT's sector:         ", pcVolume->GetNoOfReservedSectors());
 	PrintBiosParameter(psz, "FATs:                 ", pcVolume->GetNoOfFatTables());
 	PrintBiosParameter(psz, "Sectors per FAT:      ", pcVolume->GetFatSize());
 	PrintBiosParameter(psz, "First data sector:    ", pcVolume->GetFirstDataSector());

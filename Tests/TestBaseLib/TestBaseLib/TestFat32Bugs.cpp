@@ -1865,6 +1865,60 @@ void TestFatBugNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A volume with clusters of 64KB mounted, and nothing could be read from its files or written to them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBug64KClusters(void)
+{
+#ifndef SIZE_16
+	CFatTestDrive	cDrive;
+	CFatVolume		cVolume;
+	CFatFile		cFile;
+	uint8*			puiData;
+	uint8*			puiRead;
+	lsize			uiBytesRead;
+	uint32			uiSize;
+
+	uiSize = 3 * 0x10000 + 1234;
+	puiData = (uint8*)malloc(uiSize);
+	puiRead = (uint8*)malloc(uiSize + 1);
+	FatBugFill(puiData, uiSize, 5);
+	FatBugVolume(&cDrive, &cVolume, 128);
+	AssertInt(0x10000, cVolume.GetClusterSize());
+
+	//In one piece, over a cluster's end, and at a cluster's last byte.
+	FatBugCreate(&cVolume, "\\Big.bin", puiData, uiSize);
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Big.bin", FAT_FILE_ACCESS_READ | FAT_FILE_ACCESS_WRITE));
+	AssertInt(FAT_SUCCESS, cFile.Read(puiRead, uiSize + 1, &uiBytesRead));
+	AssertLSize(uiSize, uiBytesRead);
+	AssertInt(0, memcmp(puiData, puiRead, uiSize));
+
+	puiData[0xFFFF] ^= 0xFF;
+	AssertInt(FAT_SUCCESS, cFile.Seek(0xFFFF, FAT_SEEK_START));
+	AssertInt(FAT_SUCCESS, cFile.Write(&puiData[0xFFFF], 1));
+	memset(&puiData[0x1FF00], 0xAA, 0x300);
+	AssertInt(FAT_SUCCESS, cFile.Seek(0x1FF00, FAT_SEEK_START));
+	AssertInt(FAT_SUCCESS, cFile.Write(&puiData[0x1FF00], 0x300));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Big.bin", FAT_FILE_ACCESS_READ));
+	AssertInt(FAT_SUCCESS, cFile.Read(puiRead, uiSize, &uiBytesRead));
+	AssertLSize(uiSize, uiBytesRead);
+	AssertInt(0, memcmp(puiData, puiRead, uiSize));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	FatBugKill(&cDrive, &cVolume);
+	free(puiRead);
+	free(puiData);
+#endif // SIZE_16
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFat32Bugs(void)
@@ -1895,9 +1949,67 @@ void TestFat32Bugs(void)
 	TestFatPathLengths();
 	TestFatPathWithoutBackslash();
 	TestFatLongestNameKept();
+	TestFatBug64KClusters();
 
 	TestStatistics();
 	TypeConverterKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A FAT32 volume that says its FATs aren't kept the same says which one is.  The first was taken to be it, so files
+// were read through a FAT that was out of date.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugFatInUse(void)
+{
+	CFatTestDrive			cDrive;
+	CFatVolume				cVolume;
+	uint8					auiData[3000];
+	uint8					auiSector[512];
+	uint32					uiFat;
+	uint32					uiFatSize;
+	uint32					uiSector;
+
+	FatBugFill(auiData, 3000, 21);
+	FatBugVolume(&cDrive, &cVolume, 1);
+	FatBugCreate(&cVolume, "\\First.bin", auiData, 3000);
+	uiFat = cVolume.GetNoOfReservedSectors();
+	uiFatSize = cVolume.GetFatSize();
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+
+	//The first FAT is spoilt, all but the entries the volume is known by, and the second named.
+	memset(auiSector, 0, 512);
+	for (uiSector = 1; uiSector < 4; uiSector++)
+	{
+		AssertTrue(cDrive.Write(uiFat + uiSector, auiSector));
+	}
+	AssertTrue(cDrive.Read(uiFat, auiSector));
+	memset(&auiSector[16], 0, 512 - 16);
+	AssertTrue(cDrive.Write(uiFat, auiSector));
+	AssertTrue(cDrive.Read(0, auiSector));
+	((SFatBIOSParameterBlock*)auiSector)->uFatEx.sFat32.uiExtendedFlags = FAT32_ONE_FAT_WRITTEN | 1;
+	AssertTrue(cDrive.Write(0, auiSector));
+
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertInt(uiFat + uiFatSize, cVolume.GetNoOfReservedSectors());
+	FatBugCheckFile(&cVolume, "\\First.bin", auiData, 3000);
+	FatBugCreate(&cVolume, "\\Second.bin", auiData, 3000);
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertTrue(cDrive.Read(uiFat, auiSector));
+	AssertInt(0, auiSector[16]);
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	FatBugCheckFile(&cVolume, "\\Second.bin", auiData, 3000);
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+
+	//One it doesn't have is taken as the first.
+	AssertTrue(cDrive.Read(0, auiSector));
+	((SFatBIOSParameterBlock*)auiSector)->uFatEx.sFat32.uiExtendedFlags = FAT32_ONE_FAT_WRITTEN | 2;
+	AssertTrue(cDrive.Write(0, auiSector));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertInt(uiFat, cVolume.GetNoOfReservedSectors());
+	FatBugKill(&cDrive, &cVolume);
 }
 
 
@@ -1923,6 +2035,7 @@ void TestFatFaults(void)
 	TestFatBugReadTheRest();
 	TestFatBugFullRoot();
 	TestFatBugNames();
+	TestFatBugFatInUse();
 
 	TestStatistics();
 }

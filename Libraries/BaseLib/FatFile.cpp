@@ -92,7 +92,7 @@ EFatCode CFatFile::Open(const char* szFilename, uint8 uiAccessFlags) noexcept
 	EFatCode			eResult;
 
 	memset(mszName, 0, sizeof(mszName));
-	mcCache.Init(mpcVolume->GetFileDrive(), mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache);
+	mcCache.Init(mpcVolume->GetFileDrive(), (size)mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache);
 
 	if (szFilename == 0 || strlen(szFilename) > FAT_MAX_PATH)
 	{
@@ -160,7 +160,7 @@ EFatCode CFatFile::Open(const char* szFilename, uint8 uiAccessFlags) noexcept
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatFile::Open(SFatDirectoryEntry* psEntry, uint8 uiAccessFlags) noexcept
 {
-	mcCache.Init(mpcVolume->GetFileDrive(), mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache);
+	mcCache.Init(mpcVolume->GetFileDrive(), (size)mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache);
 
 	return OpenFileByEntry(psEntry, uiAccessFlags);
 }
@@ -549,8 +549,8 @@ EFatCode CFatFile::WriteIntoExistingClusters(uint32 uiBytesRemaining, uint8* pui
 	uint32		uiFirstSectorOfCluster;
 	uint32		uiClustersInFile;
 	uint32		uiWriteClusterIndex;
-	uint16		uiWriteOffsetInCluster;
-	uint16		uiPreviousMaximumOffset;
+	size		uiWriteOffsetInCluster;
+	size		uiPreviousMaximumOffset;
 	uint32		uiBytesWritten;
 
 	msFile.bBusy = true;
@@ -560,14 +560,14 @@ EFatCode CFatFile::WriteIntoExistingClusters(uint32 uiBytesRemaining, uint8* pui
 		uiFirstSectorOfCluster = mpcVolume->CalculateFirstSectorOfCluster(msFile.uiFilePositionCluster);
 		uiClustersInFile = mpcVolume->BytesToClusters(msFile.uiFileSize);
 		uiWriteClusterIndex = mpcVolume->BytesToClusters(msFile.uiFilePosition);
-		uiWriteOffsetInCluster = mpcVolume->OffsetInCluster(msFile.uiFilePosition);
+		uiWriteOffsetInCluster = (size)mpcVolume->OffsetInCluster(msFile.uiFilePosition);
 		if (uiWriteClusterIndex < uiClustersInFile)
 		{
-			uiPreviousMaximumOffset = mpcVolume->GetClusterSize();
+			uiPreviousMaximumOffset = (size)mpcVolume->GetClusterSize();
 		}
 		else
 		{
-			uiPreviousMaximumOffset = mpcVolume->OffsetInCluster(msFile.uiFileSize);
+			uiPreviousMaximumOffset = (size)mpcVolume->OffsetInCluster(msFile.uiFileSize);
 		}
 
 		uiBytesWritten = uiBytesRemaining;
@@ -656,8 +656,8 @@ EFatCode CFatFile::ReadFromClusters(uint32 uiBytesRemaining, lsize* puiBytesRead
 	uint32		uiFirstSector;
 	uint32		uiClustersInFile;
 	uint32		uiReadClusterIndex;
-	uint16		uiReadOffsetInCluster;
-	uint16		uiPreviousMaximumOffset;
+	size		uiReadOffsetInCluster;
+	size		uiPreviousMaximumOffset;
 	uint32		uiBytesRead;
 	lsize		uiTotalBytesRead;
 
@@ -674,14 +674,14 @@ EFatCode CFatFile::ReadFromClusters(uint32 uiBytesRemaining, lsize* puiBytesRead
 		uiFirstSector = mpcVolume->CalculateFirstSectorOfCluster(msFile.uiFilePositionCluster);
 		uiClustersInFile = mpcVolume->BytesToClusters(msFile.uiFileSize);
 		uiReadClusterIndex = mpcVolume->BytesToClusters(msFile.uiFilePosition);
-		uiReadOffsetInCluster = mpcVolume->OffsetInCluster(msFile.uiFilePosition);
+		uiReadOffsetInCluster = (size)mpcVolume->OffsetInCluster(msFile.uiFilePosition);
 		if (uiReadClusterIndex < uiClustersInFile)
 		{
-			uiPreviousMaximumOffset = mpcVolume->GetClusterSize();
+			uiPreviousMaximumOffset = (size)mpcVolume->GetClusterSize();
 		}
 		else
 		{
-			uiPreviousMaximumOffset = mpcVolume->OffsetInCluster(msFile.uiFileSize);
+			uiPreviousMaximumOffset = (size)mpcVolume->OffsetInCluster(msFile.uiFileSize);
 		}
 
 		uiBytesRead = uiBytesRemaining;

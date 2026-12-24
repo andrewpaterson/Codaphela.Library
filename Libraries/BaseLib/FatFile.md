@@ -71,8 +71,8 @@ Limits:
 
 - A file is at most 4 GB: the size and position are 32 bits.  Write doesn't check that the position and the length
   together stay under that.
-- On a volume with clusters of 64 KB, which mounts, every read returns no bytes and every write fails: the file
-  and its cluster cache keep offsets in a cluster in 16 bits.
+- On the W65C816, where a [`size`] is 16 bits, a volume with clusters of 64 KB mounts, and every read of a file on it
+  returns no bytes and every write fails.
 - The volume doesn't know which files are open.  Two files opened on the same entry each keep their own size and
   cache, and [`CFatVolume::Delete`] and [`CFatVolume::Rename`] change an open file's entry under it.
 - Nothing here locks: one thread at a time uses a volume and its files.

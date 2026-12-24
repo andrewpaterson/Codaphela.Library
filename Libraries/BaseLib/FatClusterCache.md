@@ -56,10 +56,10 @@ Only the sectors needed are read.  A Read brings in the sectors it covers that t
 them in one drive read.  A Write copies into the buffer and reads a sector first only if it covers part of it and
 the sector is within the file's old contents.  Flush writes the changed sectors, a run of them in one drive write.
 
-Offsets and lengths are bytes, and offsets are from the cluster's start.  A sector index is the sector's place in
-the cluster, from 0.  The sizes are 16 bits: a cluster of 64 KB, which [`CFatVolume::Mount`] accepts (128 sectors
-of 512 bytes), arrives at Init as 0, and every Read and Write then returns false.  [`FatFormat`] makes clusters of
-32 KB at most.
+Offsets and lengths are bytes, and offsets are from the cluster's start.  A sector index is the sector's place in the
+cluster, from 0.  The offsets and the cluster's size are a [`size`], so that a cluster can be 64 KB (128 sectors of
+512 bytes).  Where a size is 16 bits, as on the W65C816, such a cluster's size arrives at Init as 0, and every Read
+and Write then returns false.
 
 Init doesn't check its allocations.
 

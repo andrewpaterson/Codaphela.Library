@@ -288,6 +288,7 @@ EFatCode CFatVolume::Mount(CFileDrive* pcDevice) noexcept
 	SFatCache	sMBRSector;
 	EFatCode	eResult;
 	uint8		uiFatCopies;
+	uint8		uiFatInUse;
 
 	mcSectorCache.Init(pcDevice, 3);
 	mszLabel.Init();
@@ -306,11 +307,16 @@ EFatCode CFatVolume::Mount(CFileDrive* pcDevice) noexcept
 		return eResult;
 	}
 
-	//Every copy of the FAT is written, unless a FAT32 volume says only one of them is.
+	//Every copy of the FAT is written, unless a FAT32 volume says only one of them is, and which: that one is read too.
 	uiFatCopies = muiNoOfFatTables;
 	if ((meFileSystem == FAT_FS_TYPE_FAT32) && (msBPB.uFatEx.sFat32.uiExtendedFlags & FAT32_ONE_FAT_WRITTEN))
 	{
 		uiFatCopies = 1;
+		uiFatInUse = (uint8)(msBPB.uFatEx.sFat32.uiExtendedFlags & FAT32_FAT_IN_USE);
+		if (uiFatInUse < muiNoOfFatTables)
+		{
+			muiNoOfReservedSectors += uiFatInUse * muiFatSize;
+		}
 	}
 	mcSectorCache.SetFats(muiNoOfReservedSectors, muiFatSize, uiFatCopies);
 

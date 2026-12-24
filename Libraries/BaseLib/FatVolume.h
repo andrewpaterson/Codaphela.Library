@@ -20,7 +20,7 @@ protected:
 	uint32					muiNoOfSectors;
 	uint32					muiNoOfDataSectors;
 	uint32					muiNoOfClusters;
-	uint32					muiNoOfReservedSectors;
+	uint32					muiNoOfReservedSectors;		//The first sector of the FAT in use.
 	uint32					muiNextFreeCluster;
 	uint32					muiTotalFreeClusters;
 	uint32					muiFileSystemInfoSector;

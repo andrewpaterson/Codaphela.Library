@@ -210,6 +210,7 @@ const char*	FatAttributeToString(uint8 uiAttribute);
 											FAT_ATTR_VOLUME_ID)
 #define FAT_ATTR_ANY_FILE				(FAT_ATTR_HIDDEN | FAT_ATTR_SYSTEM)		//A query for every file and directory.
 #define FAT32_ONE_FAT_WRITTEN			0x80		//In uiExtendedFlags: the FATs aren't kept the same.
+#define FAT32_FAT_IN_USE				0xF			//In uiExtendedFlags: which FAT is kept then, from 0.
 
 // file access flags
 #define FAT_FILE_ACCESS_READ					0x1

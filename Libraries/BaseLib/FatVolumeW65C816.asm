@@ -2183,7 +2183,7 @@ MountMounted:
 
 
 ; mcSectorCache.SetFats(muiNoOfReservedSectors, muiFatSize, muiNoOfFatTables): every copy of the FAT is written, unless
-; a FAT32 volume says only one of them is.
+; a FAT32 volume says only one of them is, and which: muiNoOfReservedSectors is moved to it, so it is the one read.
 SetFatCopies:
 		.width (A, X), 16
 		ldy CFatVolume_muiNoOfFatTables
@@ -2196,6 +2196,28 @@ SetFatCopies:
 		jsr BPBWord
 		and FAT32_ONE_FAT_WRITTEN
 		beq SetFatCopiesAll
+		ldy BPB32_uiExtendedFlags
+		jsr BPBWord
+		and FAT32_FAT_IN_USE
+		cmp [D + F_WORK]
+		bcs SetFatCopiesOne
+		sta [D + F_COUNT]
+SetFatCopiesInUse:
+		dec [D + F_COUNT]
+		bmi SetFatCopiesOne
+		ldy CFatVolume_muiFatSize
+		jsr LoadMember32
+		ldy CFatVolume_muiNoOfReservedSectors
+		clc
+		adc [[D + F_THIS]:24 + Y]
+		sta [[D + F_THIS]:24 + Y]
+		iny
+		iny
+		txa
+		adc [[D + F_THIS]:24 + Y]
+		sta [[D + F_THIS]:24 + Y]
+		bra SetFatCopiesInUse
+SetFatCopiesOne:
 		lda 1
 		sta [D + F_WORK]
 SetFatCopiesAll:

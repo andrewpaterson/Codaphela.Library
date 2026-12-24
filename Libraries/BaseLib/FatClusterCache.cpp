@@ -14,11 +14,11 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFatClusterCache::Init(CFileDrive* pcDrive, uint16 uiClusterSize, uint16 uiSectorSize, uint8* puiCache) noexcept
+void CFatClusterCache::Init(CFileDrive* pcDrive, size uiClusterSize, uint16 uiSectorSize, uint8* puiCache) noexcept
 {
 	muiClusterSize = uiClusterSize;
 	muiSectorSize = uiSectorSize;
-	muiSectorsPerCluster = muiClusterSize / muiSectorSize;
+	muiSectorsPerCluster = (uint16)(muiClusterSize / muiSectorSize);
 
 	//Sector sizes are powers of two (the volume checks): offsets are shifted and masked, not divided.
 	muiSectorSizeShift = 0;
@@ -63,7 +63,7 @@ void CFatClusterCache::Kill(void) noexcept
 // The sector of the byte before uiEnd (0 when uiEnd is 0).
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 CFatClusterCache::LastSectorBefore(uint16 uiEnd) noexcept
+uint16 CFatClusterCache::LastSectorBefore(size uiEnd) noexcept
 {
 	return (uiEnd == 0) ? 0 : (uint16)((uiEnd - 1) >> muiSectorSizeShift);
 }
@@ -73,7 +73,7 @@ uint16 CFatClusterCache::LastSectorBefore(uint16 uiEnd) noexcept
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiMaximumOffset) noexcept
+bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiClusterFirstSector, size uiOffset, uint32* puiLength, size uiMaximumOffset) noexcept
 {
 	bool	bResult;
 	uint32	uiLength;
@@ -114,7 +114,7 @@ bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiCl
 		uiLength = uiMaximumOffset - uiOffset;
 	}
 
-	uiFirstSectorIndex = uiOffset >> muiSectorSizeShift;
+	uiFirstSectorIndex = (uint16)(uiOffset >> muiSectorSizeShift);
 	uiMaximumSector = LastSectorBefore(uiMaximumOffset);
 
 	if (uiFirstSectorIndex > uiMaximumSector)
@@ -167,7 +167,7 @@ bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiCl
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFatClusterCache::Write(uint8* puiSource, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiPreviousMaximumOffset) noexcept
+bool CFatClusterCache::Write(uint8* puiSource, uint32 uiCluster, uint32 uiClusterFirstSector, size uiOffset, uint32* puiLength, size uiPreviousMaximumOffset) noexcept
 {
 	bool	bResult;
 	uint32	uiLength;
@@ -176,7 +176,7 @@ bool CFatClusterCache::Write(uint8* puiSource, uint32 uiCluster, uint32 uiCluste
 	uint16	i;
 	uint16	uiPreviousMaximumSector;
 	uint16	uiSectorLength;
-	uint16	uiIndex;
+	size	uiIndex;
 
 	if (uiOffset >= muiClusterSize)
 	{
@@ -213,7 +213,7 @@ bool CFatClusterCache::Write(uint8* puiSource, uint32 uiCluster, uint32 uiCluste
 	}
 	*puiLength -= uiLength;
 
-	uiFirstSectorIndex = uiOffset >> muiSectorSizeShift;
+	uiFirstSectorIndex = (uint16)(uiOffset >> muiSectorSizeShift);
 	uiLastSectorIndexInclusive = (uint16)((uiOffset + uiLength - 1) >> muiSectorSizeShift);
 
 	uiPreviousMaximumSector = LastSectorBefore(uiPreviousMaximumOffset);

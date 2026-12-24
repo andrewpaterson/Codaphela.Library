@@ -121,8 +121,9 @@ How many clusters the volume has.  They are numbered from 2, so the last is this
 
 ### [`CFatVolume::muiNoOfReservedSectors`]
 
-The drive's sector the first FAT starts at: the boot sector's count of reserved sectors with the hidden sectors
-added.  It is not a count, whatever its name says.
+The drive's sector that the FAT in use starts at: the boot sector's count of reserved sectors with the hidden sectors
+added, which is the first FAT.  Mount moves it on to the FAT a FAT32 volume names, if that says only one is kept.  It
+is not a count, whatever its name says.
 
 ### [`CFatVolume::muiNextFreeCluster`]
 
@@ -210,10 +211,12 @@ Mounts the volume that is on pcDevice.  It initialises the sector cache and the 
 and finds the volume's boot sector from it (FindBiosParameterBlock), which sets the layout fields.  If there is none
 it sets the file system back to unspecified, as what was refused may have set it.
 
-It tells the sector cache where the copies of the FAT are ([`CFatInfoSectorCache::SetFats`]): all of them, or only the
-first if a FAT32 volume's extended flags have [`FAT32_ONE_FAT_WRITTEN`].  Then it reads the label from the root
-directory (InitialiseVolumeLabel) and sets what it knows of the free clusters: no cluster to start from and all but
-one free, or on a FAT32 volume what its information sector says (InitialiseFat32FileSystemInfo).
+It tells the sector cache where the copies of the FAT are ([`CFatInfoSectorCache::SetFats`]): all of them, or only one
+if a FAT32 volume's extended flags have [`FAT32_ONE_FAT_WRITTEN`].  The flags' [`FAT32_FAT_IN_USE`] say which it is,
+from 0, and it is then the one read as well.  One the volume doesn't have is taken as the first.  Then it reads the
+label from the root directory (InitialiseVolumeLabel) and sets what it knows of the free clusters: no cluster to
+start from and all but one free, or on a FAT32 volume what its information sector says
+(InitialiseFat32FileSystemInfo).
 
 It doesn't check whether the volume is mounted already: mounting twice without an Unmount loses the first sector
 cache.  Unmount after a Mount that failed too.
@@ -561,7 +564,7 @@ Returns how many clusters the volume has.  The last cluster's number is one more
 
 ### [`CFatVolume::GetNoOfReservedSectors`]
 
-Returns the drive's sector the first FAT starts at (muiNoOfReservedSectors), which isn't a count.
+Returns the drive's sector that the FAT in use starts at (muiNoOfReservedSectors), which isn't a count.
 
 ### [`CFatVolume::GetNextFreeCluster`]
 

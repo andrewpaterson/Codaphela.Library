@@ -139,7 +139,8 @@ directory's cluster gets its two own entries, `.` and `..`, and its other sector
 
 **Copies of the FAT.**  A volume usually has two FATs.  The first is the one read, and a sector changed in it is
 written to the same place in each of the others when the sector cache writes it.  A FAT32 volume can say in its boot
-sector that its FATs aren't kept the same ([`FAT32_ONE_FAT_WRITTEN`]), and then only the first is written.
+sector that its FATs aren't kept the same ([`FAT32_ONE_FAT_WRITTEN`]), and which of them is kept
+([`FAT32_FAT_IN_USE`]).  That one is then the only one read and written.
 
 **Giving clusters back** ([`CFatVolume::FreeChain`]).  Each entry of the chain is set to zero, and the free count
 goes up by one for each.
@@ -378,16 +379,15 @@ HCP65's TestBaseLib65 runs them compiled for the W65C816, the assembly and the c
 
 These are faults:
 
-- A volume with 64 KB clusters mounts, and writes to it fail: an offset in a cluster is kept as 16 bits.
 - A name with a byte of 0x80 or more is refused where `char` is signed.
-- A FAT32 volume that says only one of its FATs is written can say which, and it is taken to be the first whichever it
-  is.  This was read from the code, not tested.
 - [`CFatVolume::Delete`] and [`CFatVolume::Rename`] don't know which files are open, so nothing stops a file being
   deleted while it is open.  This was read from the code, not tested.
 
 And what isn't there:
 
 - FAT12, exFAT, and sectors bigger than 512 bytes.
+- Clusters of 64 KB on the W65C816, where a size is 16 bits: such a volume mounts, and its files can't be read or
+  written.
 - Unicode in names.
 - The FAT's clean shutdown and hard error marks ([`FAT32_CLEAN_SHUTDOWN`], [`FAT32_HARD_ERROR`], and FAT16's
   [`FAT16_CLEAN_SHUTDOWN`] and [`FAT16_HARD_ERROR`]) are defined and

@@ -25,7 +25,7 @@ class CFatClusterCache
 protected:
 	SClusterCache	msCluster;
 
-	uint16			muiClusterSize;
+	size			muiClusterSize;
 	uint16			muiSectorSize;
 	uint16			muiSectorsPerCluster;
 	uint16			muiBytesForBits;
@@ -36,12 +36,13 @@ protected:
 
 public:
 	//puiCache is the cluster's buffer (uiClusterSize bytes the caller keeps until Kill), or NULL to malloc it: the
-	//HCP65 kernal gives its open files buffers in main memory.
-	void	Init(CFileDrive* pcDrive, uint16 uiClusterSize, uint16 uiSectorSize, uint8* puiCache = NULL) noexcept;
+	//HCP65 kernal gives its open files buffers in main memory.  Offsets are a size: a cluster can be 64KB, though not
+	//where a size is 16 bits.
+	void	Init(CFileDrive* pcDrive, size uiClusterSize, uint16 uiSectorSize, uint8* puiCache = NULL) noexcept;
 	void	Kill(void) noexcept;
 
-	bool	Read(uint8* puiDestination, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiMaximumOffset) noexcept;
-	bool	Write(uint8* puiSource, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiPreviousMaximumOffset) noexcept;
+	bool	Read(uint8* puiDestination, uint32 uiCluster, uint32 uiClusterFirstSector, size uiOffset, uint32* puiLength, size uiMaximumOffset) noexcept;
+	bool	Write(uint8* puiSource, uint32 uiCluster, uint32 uiClusterFirstSector, size uiOffset, uint32* puiLength, size uiPreviousMaximumOffset) noexcept;
 	bool	Flush(void) noexcept;
 
 	void	Clear(void) noexcept;
@@ -57,7 +58,7 @@ protected:
 	bool	Flush(SClusterCache* psCluster) noexcept;
 	bool	FlushAndInvalidate(SClusterCache* psCluster) noexcept;
 	bool	IsCached(uint32 uiSectorIndex) noexcept;
-	uint16	LastSectorBefore(uint16 uiEnd) noexcept;
+	uint16	LastSectorBefore(size uiEnd) noexcept;
 	bool	CacheSector(SClusterCache* psCluster, uint32 uiSectorIndex) noexcept;
 
 	bool	SetCachedSector(size uiSectorIndex, bool bCached) noexcept;
