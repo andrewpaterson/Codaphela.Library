@@ -350,7 +350,7 @@ int16 CMapAccess::GetLongShort(int64 lliKey, int16 iNullValue)
 {
 	int16*	pi;
 
-	pi = (int16*)Get(&lliKey, sizeof(int64), NULL);
+	pi = (int16*)GetLongData(lliKey, NULL);
 	if (pi)
 	{
 		return *pi;
@@ -370,7 +370,7 @@ int32 CMapAccess::GetLongInt(int64 lliKey, int32 iNullValue)
 {
 	int32*	pi;
 
-	pi = (int32*)Get(&lliKey, sizeof(int64), NULL);
+	pi = (int32*)GetLongData(lliKey, NULL);
 	if (pi)
 	{
 		return *pi;
@@ -390,7 +390,7 @@ int64 CMapAccess::GetLongLong(int64 lliKey, int64 lliNullValue)
 {
 	int64* plli;
 
-	plli = (int64*)Get(&lliKey, sizeof(int64), NULL);
+	plli = (int64*)GetLongData(lliKey, NULL);
 	if (plli)
 	{
 		return *plli;
@@ -410,7 +410,7 @@ char CMapAccess::GetLongChar(int64 lliKey, char cNullValue)
 {
 	char* pc;
 
-	pc = (char*)Get(&lliKey, sizeof(int64), NULL);
+	pc = (char*)GetLongData(lliKey, NULL);
 	if (pc)
 	{
 		return *pc;
@@ -440,7 +440,7 @@ void* CMapAccess::GetLongPtr(int64 lliKey)
 {
 	void*	pv;
 
-	pv = Get(&lliKey, sizeof(int64), NULL);
+	pv = GetLongData(lliKey, NULL);
 	if (pv)
 	{
 		return pv;
@@ -470,7 +470,7 @@ int32 CMapAccess::GetIntInt(int32 iKey, int32 iNullValue)
 {
 	int32* pi;
 
-	pi = (int32*)Get(&iKey, sizeof(int32), NULL);
+	pi = (int32*)GetIntData(iKey, NULL);
 	if (pi)
 	{
 		return *pi;
@@ -490,7 +490,7 @@ int16 CMapAccess::GetIntShort(int32 iKey, int16 iNullValue)
 {
 	int16* pi;
 
-	pi = (int16*)Get(&iKey, sizeof(int32), NULL);
+	pi = (int16*)GetIntData(iKey, NULL);
 	if (pi)
 	{
 		return *pi;
@@ -510,7 +510,7 @@ int64 CMapAccess::GetIntLong(int32 iKey, int64 lliNullValue)
 {
 	int64* plli;
 
-	plli = (int64*)Get(&iKey, sizeof(int32), NULL);
+	plli = (int64*)GetIntData(iKey, NULL);
 	if (plli)
 	{
 		return *plli;
@@ -530,7 +530,7 @@ char CMapAccess::GetIntChar(int32 iKey, char cNullValue)
 {
 	char* pc;
 
-	pc = (char*)Get(&iKey, sizeof(int32), NULL);
+	pc = (char*)GetIntData(iKey, NULL);
 	if (pc)
 	{
 		return *pc;
@@ -560,7 +560,7 @@ void* CMapAccess::GetIntPtr(int32 iKey)
 {
 	void* pv;
 
-	pv = Get(&iKey, sizeof(int32), NULL);
+	pv = GetIntData(iKey, NULL);
 	if (pv)
 	{
 		return pv;
@@ -590,7 +590,7 @@ int32 CMapAccess::GetShortInt(int16 iKey, int32 iNullValue)
 {
 	int32* pi;
 
-	pi = (int32*)Get(&iKey, sizeof(int16), NULL);
+	pi = (int32*)GetShortData(iKey, NULL);
 	if (pi)
 	{
 		return *pi;
@@ -610,7 +610,7 @@ int16 CMapAccess::GetShortShort(int16 iKey, int16 iNullValue)
 {
 	int16* pi;
 
-	pi = (int16*)Get(&iKey, sizeof(int16), NULL);
+	pi = (int16*)GetShortData(iKey, NULL);
 	if (pi)
 	{
 		return *pi;
@@ -630,7 +630,7 @@ int64 CMapAccess::GetShortLong(int16 iKey, int64 lliNullValue)
 {
 	int64* plli;
 
-	plli = (int64*)Get(&iKey, sizeof(int16), NULL);
+	plli = (int64*)GetShortData(iKey, NULL);
 	if (plli)
 	{
 		return *plli;
@@ -650,7 +650,7 @@ char CMapAccess::GetShortChar(int16 iKey, char cNullValue)
 {
 	char* pc;
 
-	pc = (char*)Get(&iKey, sizeof(int16), NULL);
+	pc = (char*)GetShortData(iKey, NULL);
 	if (pc)
 	{
 		return *pc;
@@ -680,7 +680,7 @@ void* CMapAccess::GetShortPtr(int16 iKey)
 {
 	void* pv;
 
-	pv = Get(&iKey, sizeof(int16), NULL);
+	pv = GetShortData(iKey, NULL);
 	if (pv)
 	{
 		return pv;
