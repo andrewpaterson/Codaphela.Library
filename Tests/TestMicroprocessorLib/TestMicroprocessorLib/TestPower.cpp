@@ -605,6 +605,7 @@ void TestPowerSupervisor(void)
 	AssertInt(TV_Low, cBoard.Value(pcReset));
 	cBoard.mpcTimeline->RunToTime(iResetTime - NanosecondsToTime((int64)60));
 	AssertInt(TV_Low, cBoard.Value(pcReset));
+	AssertTrue(cBoard.mpSimulation->IsPoweringUp());
 	cBoard.mpcTimeline->RunToTime(NanosecondsToTime((int64)20));
 	AssertFalse(pcSupervisor->IsAsserting());
 	AssertTrue(pcReset->GetVoltage(cBoard.mpcTimeline->GetTime()) < 5.0f);

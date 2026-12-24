@@ -38,6 +38,7 @@ void CCircuit::Init(Ptr<CCircuitSimulation> pSimulation)
 	maIntegratedCircuits.Init();
 	maPassives.Init();
 	mapcTraces.Init();
+	muiPoweringUp = 0;
 
 	PostInit();
 }
@@ -54,6 +55,7 @@ void CCircuit::Class(void)
 	M_Embedded(maPassives);
 	U_Unknown(CArrayTracePtr, mapcTraces);
 	Nes(M_Pointer(mpSimulation));
+	U_Size(muiPoweringUp);
 }
 
 
@@ -262,24 +264,27 @@ void CCircuit::SimulationStarted(CTimeline* pcTimeline)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether any component is still coming up from power on, see
-// CCircuitComponent::IsPoweringUp.
+// CCircuitComponent::IsPoweringUp.  The one found last is looked at first, so it
+// can be asked after every event.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCircuit::IsPoweringUp(void)
 {
-	size	i;
+	size				uiPassives;
+	size				uiComponents;
+	size				uiIndex;
+	size				i;
+	CCircuitComponent*	pcComponent;
 
-	for (i = 0; i < maPassives.NumElements(); i++)
+	uiPassives = maPassives.NumElements();
+	uiComponents = uiPassives + maIntegratedCircuits.NumElements();
+	for (i = 0; i < uiComponents; i++)
 	{
-		if (GetPassive(i)->IsPoweringUp())
+		uiIndex = (muiPoweringUp + i) % uiComponents;
+		pcComponent = (uiIndex < uiPassives) ? (CCircuitComponent*)GetPassive(uiIndex) : (CCircuitComponent*)GetIntegratedCircuit(uiIndex - uiPassives);
+		if (pcComponent->IsPoweringUp())
 		{
-			return true;
-		}
-	}
-	for (i = 0; i < maIntegratedCircuits.NumElements(); i++)
-	{
-		if (GetIntegratedCircuit(i)->IsPoweringUp())
-		{
+			muiPoweringUp = uiIndex;
 			return true;
 		}
 	}

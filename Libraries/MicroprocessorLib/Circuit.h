@@ -26,6 +26,7 @@ protected:
 	CArray<CPassive>			maPassives;
 	CArrayTracePtr				mapcTraces;
 	Ptr<CCircuitSimulation>		mpSimulation;
+	size						muiPoweringUp;  //Which component IsPoweringUp last found so, the passives first.
 
 public:
 	void				Init(Ptr<CCircuitSimulation> pSimulation);
