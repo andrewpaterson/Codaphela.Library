@@ -150,30 +150,43 @@ struct SRasterBump
 	SRasterVertex*			psVertices;
 	SRasterTangent*			psTangents;
 	bool					bBack;
+
+	void	Init(CRasterTexture* pcTheBump, SRasterInstanceLight* psTheLight, SRasterScreenVertex* psTheScreen);
 };
 
 
-//Some of an instance's triangles to find the drawables in.  They are the order a band draws in.
-struct SRasterListJob
+//Some of an instance's triangles that are drawn alike: all with one texture, or by the virtual one, or with none.
+struct SRasterDrawRun
 {
-	CRasteriser*			pcRasteriser;
-	CRasterTarget*			pcTarget;
 	SRasterTriangle*		psTriangles;
 	size					uiNumTriangles;
 	SRasterScreenVertex*	psScreen;  //The instance's first vertex.
 	size					uiBacks;  //How far after a vertex its back is, for two sided triangles, and 0 for others.
 	CRasterTexture*			pcTexture;  //What all its triangles are textured by, NULL for none.
 	SInt32Vec2*				psUVs;  //The mesh's first vertex's.
-	SRasterDrawable*		psDrawables;  //Room for all its triangles.
-	size					uiNumDrawables;
-	int32					iTop;  //Of all its drawables.
-	int32					iBottom;
+	int32					iSecond;  //Which of a triangle's corners is drawn second, and which third: swapped if it's mirrored.
+	int32					iThird;
 	ERasterBlend			eBlend;
-	bool					bMirrored;
-	bool					bBump;
 	bool					bVirtual;
+	bool					bBump;
 	SRasterBump				sBump;
 	SRasterBump				sBackBump;  //As sBump for their backs, if they're two sided.
+
+	SRasterBump*	Bump(bool bBack);
+	bool			IsTextured(void) const;
+};
+
+
+//Some of an instance's triangles to find the drawables in.  They are the order a band draws in.
+struct SRasterListJob
+{
+	CRasteriser*		pcRasteriser;
+	CRasterTarget*		pcTarget;
+	SRasterDrawRun		sRun;
+	SRasterDrawable*	psDrawables;  //Room for all its triangles.
+	size				uiNumDrawables;
+	int32				iTop;  //Of all its drawables.
+	int32				iBottom;
 };
 
 
@@ -272,8 +285,10 @@ protected:
 	void	PrepareInstanceLight(SRasterInstance* psInstance, size uiInstance, size uiScreenStart);
 	SRasterInstanceLight*	InstanceLight(size uiInstance);
 	void	DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera, CRasterTarget* pcTarget);
+	size	NumDrawRuns(CRasterMesh* pcMesh, ERasterBlend eBlend);
+	void	InitDrawRun(SRasterDrawRun* psDest, CRasterMesh* pcMesh, size uiRun, SRasterScreenVertex* psScreen, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight);
 	void	AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight, SRasterDrawable** ppsDrawables);
-	void	AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump, bool bVirtual, size uiBacks, SRasterDrawable** ppsDrawables);
+	void	AddListJobs(SRasterDrawRun* psRun, CRasterTarget* pcTarget, SRasterDrawable** ppsDrawables);
 	void	DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, ERasterBlend eBlend, int32 iTop, int32 iBottom);
 	template<int CHANNELS>
 	void	FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, ERasterBlend eBlend, int32 iTop, int32 iBottom);
@@ -282,11 +297,11 @@ protected:
 	bool	ReachesNear(SRasterInstance* psInstance, SInt32Vec3* psMin, SInt32Vec3* psMax, CRasterCamera* pcCamera);
 	void	ViewInstance(SRasterInstance* psInstance, CRasterCamera* pcCamera, SRasterViewVertex* psView);
 	bool	ClipNear(SRasterClipped* psDest, SRasterScreenVertex* psScreen, SRasterViewVertex* psView, int32* aiIndex);
-	bool	ClipFace(SRasterClipped* psDest, SRasterScreenVertex* psScreen, size uiBacks, int32* aiIndex, bool* pbBack);
-	bool	ClippedRows(CRasterTarget* pcTarget, SRasterScreenVertex* psScreen, size uiBacks, SRasterTriangle* psTriangle, int32 iSecond, int32 iThird, int32* piTop, int32* piBottom);
-	void	DrawClipped(CRasterTarget* pcTarget, SRasterScreenVertex* psScreen, size uiBacks, SRasterTriangle* psTriangle, int32 iSecond, int32 iThird, CRasterTexture* pcTexture, SInt32Vec2* psUVs, bool bVirtual, ERasterBlend eBlend, SRasterBump* psBump, SRasterBump* psBackBump, uint32* puiWanted, int32 iTop, int32 iBottom);
+	bool	ClipFace(SRasterClipped* psDest, SRasterDrawRun* psRun, SRasterTriangle* psTriangle, int32* aiIndex, bool* pbBack);
+	bool	ClippedRows(CRasterTarget* pcTarget, SRasterDrawRun* psRun, SRasterTriangle* psTriangle, int32* piTop, int32* piBottom);
+	void	DrawClipped(CRasterTarget* pcTarget, SRasterDrawRun* psRun, SRasterTriangle* psTriangle, uint32* puiWanted, int32 iTop, int32 iBottom);
 	void	DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight);
-	void	DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump, bool bVirtual, size uiBacks);
+	void	DrawTriangles(SRasterDrawRun* psRun, CRasterTarget* pcTarget);
 
 	static void	ProjectJob(void* pvJob);
 	static void	ListJob(void* pvJob);

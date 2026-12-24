@@ -816,55 +816,77 @@ static CRasterTexture* RasterRunTexture(CRasterMesh* pcMesh, SRasterTextureRun* 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A textured run's bump, filled into *psBump, or NULL if it has none or
-// its instance isn't lit per pixel.  One in tangent space is drawn only if
-// the mesh has its tangent spaces.
+// The fronts of triangles whose normals are in the mesh's space.
 //
 //////////////////////////////////////////////////////////////////////////
-static SRasterBump* RasterRunBump(CRasterMesh* pcMesh, SRasterTextureRun* psRun, CRasterTexture* pcTexture, SRasterInstanceLight* psLight, SRasterScreenVertex* psScreen, SRasterBump* psBump)
+void SRasterBump::Init(CRasterTexture* pcTheBump, SRasterInstanceLight* psTheLight, SRasterScreenVertex* psTheScreen)
 {
-	if ((pcTexture == NULL) || (psLight == NULL) || (psRun->iBump == RASTER_NO_TEXTURE))
-	{
-		return NULL;
-	}
-	psBump->pcBump = pcMesh->GetTexture(psRun->iBump);
-	if (psBump->pcBump == NULL)
-	{
-		return NULL;
-	}
-	psBump->psLight = psLight;
-	psBump->psScreen = psScreen;
-	psBump->psVertices = NULL;
-	psBump->psTangents = NULL;
-	psBump->bBack = false;
-	if (psRun->iBumpSpace == RASTER_BUMP_TANGENT)
-	{
-		if (pcMesh->masTangents.NumElements() != pcMesh->masVertices.NumElements())
-		{
-			return NULL;
-		}
-		psBump->psVertices = pcMesh->masVertices.GetData();
-		psBump->psTangents = pcMesh->masTangents.GetData();
-	}
-	return psBump;
+	pcBump = pcTheBump;
+	psLight = psTheLight;
+	psScreen = psTheScreen;
+	psVertices = NULL;
+	psTangents = NULL;
+	bBack = false;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// psBump for the backs, which are uiBacks after the fronts on the screen.
+// A textured run's bump, filled into *psBump, or false if it has none or
+// its instance isn't lit per pixel.  One in tangent space is drawn only if
+// the mesh has its tangent spaces.
 //
 //////////////////////////////////////////////////////////////////////////
-static SRasterBump* RasterBackBump(SRasterBump* psBump, size uiBacks, SRasterBump* psBackBump)
+static bool RasterRunBump(SRasterBump* psBump, CRasterMesh* pcMesh, SRasterTextureRun* psRun, SRasterInstanceLight* psLight, SRasterScreenVertex* psScreen)
 {
-	if ((psBump == NULL) || (uiBacks == 0))
+	CRasterTexture*	pcBump;
+
+	if ((psLight == NULL) || (psRun->iBump == RASTER_NO_TEXTURE))
+	{
+		return false;
+	}
+	pcBump = pcMesh->GetTexture(psRun->iBump);
+	if (pcBump == NULL)
+	{
+		return false;
+	}
+	psBump->Init(pcBump, psLight, psScreen);
+	if (psRun->iBumpSpace == RASTER_BUMP_TANGENT)
+	{
+		if (pcMesh->masTangents.NumElements() != pcMesh->masVertices.NumElements())
+		{
+			return false;
+		}
+		psBump->psVertices = pcMesh->masVertices.GetData();
+		psBump->psTangents = pcMesh->masTangents.GetData();
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What lights its fronts per pixel, or its backs, which only a two sided
+// run has.  NULL if nothing does.
+//
+//////////////////////////////////////////////////////////////////////////
+FORCE_INLINE SRasterBump* SRasterDrawRun::Bump(bool bBack)
+{
+	if (!bBump)
 	{
 		return NULL;
 	}
-	*psBackBump = *psBump;
-	psBackBump->psScreen = psBump->psScreen + uiBacks;
-	psBackBump->bBack = true;
-	return psBackBump;
+	return bBack ? &sBackBump : &sBump;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+FORCE_INLINE bool SRasterDrawRun::IsTextured(void) const
+{
+	return (pcTexture != NULL) || bVirtual;
 }
 
 
@@ -1044,90 +1066,115 @@ void CRasteriser::DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many runs there are for InitDrawRun: one at least.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight, SRasterDrawable** ppsDrawables)
+size CRasteriser::NumDrawRuns(CRasterMesh* pcMesh, ERasterBlend eBlend)
+{
+	size	uiNumRuns;
+
+	uiNumRuns = RasterBlendRuns(pcMesh, eBlend)->NumElements();
+	return (uiNumRuns != 0) ? uiNumRuns : 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of the runs an instance's triangles of a blend are drawn in, a
+// texture's each.  A mesh with none has all its triangles in one, with no
+// texture.  With the virtual texture every triangle is textured by it, and
+// bumped by its normals.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasteriser::InitDrawRun(SRasterDrawRun* psDest, CRasterMesh* pcMesh, size uiRun, SRasterScreenVertex* psScreen, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight)
 {
 	CArrayRasterTriangle*	pasTriangles;
 	CArrayRasterTextureRun*	pasRuns;
 	SRasterTextureRun*		psRun;
-	SInt32Vec2*				psUVs;
-	SRasterBump				sBump;
-	CRasterTexture*			pcTexture;
-	size					uiBacks;
-	size					i;
-	bool					bVirtual;
 
 	pasTriangles = RasterBlendTriangles(pcMesh, eBlend);
 	pasRuns = RasterBlendRuns(pcMesh, eBlend);
-	psUVs = RasterMeshUVs(pcMesh);
-
-	//Every triangle textured by the virtual texture, and bumped by its normals.
-	bVirtual = pcMesh->mbVirtual && (mpcVirtual != NULL) && (psUVs != NULL);
-	if (bVirtual)
+	psDest->psTriangles = pasTriangles->GetData();
+	psDest->uiNumTriangles = pasTriangles->NumElements();
+	psDest->psScreen = psScreen;
+	psDest->uiBacks = 0;
+	psDest->pcTexture = NULL;
+	psDest->psUVs = RasterMeshUVs(pcMesh);
+	psDest->iSecond = bMirrored ? 2 : 1;
+	psDest->iThird = bMirrored ? 1 : 2;
+	psDest->eBlend = eBlend;
+	psDest->bVirtual = pcMesh->mbVirtual && (mpcVirtual != NULL) && (psDest->psUVs != NULL);
+	psDest->bBump = psDest->bVirtual && (psLight != NULL);
+	if (psDest->bBump)
 	{
-		sBump.pcBump = NULL;
-		sBump.psLight = psLight;
-		sBump.psScreen = psScreen;
-		sBump.psVertices = NULL;
-		sBump.psTangents = NULL;
-		sBump.bBack = false;
+		psDest->sBump.Init(NULL, psLight, psScreen);
 	}
 	if (pasRuns->NumElements() == 0)
 	{
-		AddListJobs(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, bVirtual ? psUVs : NULL, psScreen, pcTarget, eBlend, bMirrored, (bVirtual && (psLight != NULL)) ? &sBump : NULL, bVirtual, 0, ppsDrawables);
 		return;
 	}
-	for (i = 0; i < pasRuns->NumElements(); i++)
+
+	psRun = pasRuns->Get(uiRun);
+	psDest->psTriangles += psRun->uiFirst;
+	psDest->uiNumTriangles = psRun->uiNumTriangles;
+	psDest->uiBacks = (psRun->iTwoSided != 0) ? pcMesh->masVertices.NumElements() : 0;
+	if (!psDest->bVirtual)
 	{
-		psRun = pasRuns->Get(i);
-		uiBacks = (psRun->iTwoSided != 0) ? pcMesh->masVertices.NumElements() : 0;
-		if (bVirtual)
-		{
-			AddListJobs(pasTriangles->GetData() + psRun->uiFirst, psRun->uiNumTriangles, NULL, psUVs, psScreen, pcTarget, eBlend, bMirrored, (psLight != NULL) ? &sBump : NULL, true, uiBacks, ppsDrawables);
-			continue;
-		}
-		pcTexture = RasterRunTexture(pcMesh, psRun, psUVs);
-		AddListJobs(pasTriangles->GetData() + psRun->uiFirst, psRun->uiNumTriangles, pcTexture, psUVs, psScreen, pcTarget, eBlend, bMirrored, RasterRunBump(pcMesh, psRun, pcTexture, psLight, psScreen, &sBump), false, uiBacks, ppsDrawables);
+		psDest->pcTexture = RasterRunTexture(pcMesh, psRun, psDest->psUVs);
+		psDest->bBump = (psDest->pcTexture != NULL) && RasterRunBump(&psDest->sBump, pcMesh, psRun, psLight, psScreen);
+	}
+	if (psDest->bBump)
+	{
+		//The backs are uiBacks after the fronts on the screen.
+		psDest->sBackBump = psDest->sBump;
+		psDest->sBackBump.psScreen += psDest->uiBacks;
+		psDest->sBackBump.bBack = true;
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Triangles that are all textured by pcTexture, or by none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump, bool bVirtual, size uiBacks, SRasterDrawable** ppsDrawables)
+void CRasteriser::AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight, SRasterDrawable** ppsDrawables)
+{
+	SRasterDrawRun	sRun;
+	size			i;
+
+	for (i = 0; i < NumDrawRuns(pcMesh, eBlend); i++)
+	{
+		InitDrawRun(&sRun, pcMesh, i, psScreen, eBlend, bMirrored, psLight);
+		AddListJobs(&sRun, pcTarget, ppsDrawables);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A run's triangles, so many a job.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasteriser::AddListJobs(SRasterDrawRun* psRun, CRasterTarget* pcTarget, SRasterDrawable** ppsDrawables)
 {
 	SRasterListJob*	psJob;
 	size			uiFirst;
+	size			uiLeft;
 
-	for (uiFirst = 0; uiFirst < uiNumTriangles; uiFirst += RASTER_JOB_TRIANGLES)
+	for (uiFirst = 0; uiFirst < psRun->uiNumTriangles; uiFirst += RASTER_JOB_TRIANGLES)
 	{
+		uiLeft = psRun->uiNumTriangles - uiFirst;
 		psJob = masListJobs.Add();
 		psJob->pcRasteriser = this;
 		psJob->pcTarget = pcTarget;
-		psJob->psTriangles = psTriangles + uiFirst;
-		psJob->uiNumTriangles = ((uiNumTriangles - uiFirst) < RASTER_JOB_TRIANGLES) ? (uiNumTriangles - uiFirst) : RASTER_JOB_TRIANGLES;
-		psJob->pcTexture = pcTexture;
-		psJob->psUVs = psUVs;
-		psJob->psScreen = psScreen;
-		psJob->uiBacks = uiBacks;
+		psJob->sRun = *psRun;
+		psJob->sRun.psTriangles = psRun->psTriangles + uiFirst;
+		psJob->sRun.uiNumTriangles = (uiLeft < RASTER_JOB_TRIANGLES) ? uiLeft : RASTER_JOB_TRIANGLES;
 		psJob->psDrawables = *ppsDrawables;
 		psJob->uiNumDrawables = 0;
 		psJob->iTop = 0x7FFFFFFF;
 		psJob->iBottom = -0x7FFFFFFF;
-		psJob->eBlend = eBlend;
-		psJob->bMirrored = bMirrored;
-		psJob->bBump = psBump != NULL;
-		psJob->bVirtual = bVirtual;
-		if (psBump)
-		{
-			psJob->sBump = *psBump;
-			RasterBackBump(psBump, uiBacks, &psJob->sBackBump);
-		}
-		*ppsDrawables += psJob->uiNumTriangles;
+		*ppsDrawables += psJob->sRun.uiNumTriangles;
 	}
 }
 
@@ -1376,40 +1423,6 @@ static FORCE_INLINE bool RasterFacesAway(SRasterScreenVertex* psA, SRasterScreen
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A triangle's corners in the order it's drawn, and which vertices of the
-// screen they're of: its instance's, or with uiBacks, for a two sided one
-// seen from behind, their backs, that far after, the other way round.  One
-// with a corner behind the near plane is its front, and ClipFace turns it.
-//
-//////////////////////////////////////////////////////////////////////////
-static FORCE_INLINE SRasterScreenVertex* RasterFace(SRasterTriangle* psTriangle, SRasterScreenVertex* psScreen, size uiBacks, int32 iSecond, int32 iThird, int32* aiIndex)
-{
-	SRasterScreenVertex*	psA;
-	SRasterScreenVertex*	psB;
-	SRasterScreenVertex*	psC;
-
-	aiIndex[0] = psTriangle->aiVertex[0];
-	aiIndex[1] = psTriangle->aiVertex[iSecond];
-	aiIndex[2] = psTriangle->aiVertex[iThird];
-	if (uiBacks == 0)
-	{
-		return psScreen;
-	}
-	psA = &psScreen[aiIndex[0]];
-	psB = &psScreen[aiIndex[1]];
-	psC = &psScreen[aiIndex[2]];
-	if ((psA->iDepth == 0) || (psB->iDepth == 0) || (psC->iDepth == 0) || !RasterFacesAway(psA, psB, psC))
-	{
-		return psScreen;
-	}
-	aiIndex[1] = psTriangle->aiVertex[iThird];
-	aiIndex[2] = psTriangle->aiVertex[iSecond];
-	return psScreen + uiBacks;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether a triangle has a corner behind the near plane, and so is drawn
 // cut, if any of it is in front.
 //
@@ -1417,6 +1430,65 @@ static FORCE_INLINE SRasterScreenVertex* RasterFace(SRasterTriangle* psTriangle,
 static FORCE_INLINE bool RasterCrossesNear(SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC)
 {
 	return (psA->iDepth == 0) || (psB->iDepth == 0) || (psC->iDepth == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A triangle's corners in the order it's drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE void RasterCorners(SRasterDrawRun* psRun, SRasterTriangle* psTriangle, int32* aiIndex)
+{
+	aiIndex[0] = psTriangle->aiVertex[0];
+	aiIndex[1] = psTriangle->aiVertex[psRun->iSecond];
+	aiIndex[2] = psTriangle->aiVertex[psRun->iThird];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The corners the other way round, as a back's are.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE void RasterTurnCorners(int32* aiIndex)
+{
+	int32	iSwap;
+
+	iSwap = aiIndex[1];
+	aiIndex[1] = aiIndex[2];
+	aiIndex[2] = iSwap;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A triangle's corners in the order it's drawn, and which vertices of the
+// screen they're of: its run's, or for a two sided one seen from behind
+// their backs, the other way round.  One with a corner behind the near
+// plane is its front, and ClipFace turns it.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE SRasterScreenVertex* RasterFace(SRasterDrawRun* psRun, SRasterTriangle* psTriangle, int32* aiIndex)
+{
+	SRasterScreenVertex*	psA;
+	SRasterScreenVertex*	psB;
+	SRasterScreenVertex*	psC;
+
+	RasterCorners(psRun, psTriangle, aiIndex);
+	if (psRun->uiBacks == 0)
+	{
+		return psRun->psScreen;
+	}
+	psA = &psRun->psScreen[aiIndex[0]];
+	psB = &psRun->psScreen[aiIndex[1]];
+	psC = &psRun->psScreen[aiIndex[2]];
+	if (RasterCrossesNear(psA, psB, psC) || !RasterFacesAway(psA, psB, psC))
+	{
+		return psRun->psScreen;
+	}
+	RasterTurnCorners(aiIndex);
+	return psRun->psScreen + psRun->uiBacks;
 }
 
 
@@ -1578,33 +1650,31 @@ bool CRasteriser::ClipNear(SRasterClipped* psDest, SRasterScreenVertex* psScreen
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A triangle crossing the near plane, cut (ClipNear).  With uiBacks it's
-// two sided: if it's seen from behind, which only what it's cut into can
-// say, *pbBack is true and it's its back, that far after its front on the
-// screen, the other way round.  False if none of it is in front.
+// A triangle crossing the near plane, cut (ClipNear), and its corners.  If
+// it's two sided and seen from behind, which only what it's cut into can
+// say, *pbBack is true and it's its back, the other way round.  False if
+// none of it is in front.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRasteriser::ClipFace(SRasterClipped* psDest, SRasterScreenVertex* psScreen, size uiBacks, int32* aiIndex, bool* pbBack)
+bool CRasteriser::ClipFace(SRasterClipped* psDest, SRasterDrawRun* psRun, SRasterTriangle* psTriangle, int32* aiIndex, bool* pbBack)
 {
 	SRasterViewVertex*	psView;
-	int32				iSwap;
 	int32				i;
 
+	RasterCorners(psRun, psTriangle, aiIndex);
 	*pbBack = false;
-	psView = masView.GetData() + (psScreen - masScreen.GetData());
-	if (!mbPerspective || !ClipNear(psDest, psScreen, psView, aiIndex))
+	psView = masView.GetData() + (psRun->psScreen - masScreen.GetData());
+	if (!mbPerspective || !ClipNear(psDest, psRun->psScreen, psView, aiIndex))
 	{
 		return false;
 	}
-	for (i = 1; (uiBacks != 0) && (i + 1 < psDest->iNumVertices); i++)
+	for (i = 1; (psRun->uiBacks != 0) && (i + 1 < psDest->iNumVertices); i++)
 	{
 		if (RasterFacesAway(&psDest->asVertices[0].sScreen, &psDest->asVertices[i].sScreen, &psDest->asVertices[i + 1].sScreen))
 		{
-			iSwap = aiIndex[1];
-			aiIndex[1] = aiIndex[2];
-			aiIndex[2] = iSwap;
+			RasterTurnCorners(aiIndex);
 			*pbBack = true;
-			return ClipNear(psDest, psScreen + uiBacks, psView, aiIndex);
+			return ClipNear(psDest, psRun->psScreen + psRun->uiBacks, psView, aiIndex);
 		}
 	}
 	return true;
@@ -1617,7 +1687,7 @@ bool CRasteriser::ClipFace(SRasterClipped* psDest, SRasterScreenVertex* psScreen
 // the triangles it's cut into.  False if none may draw.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRasteriser::ClippedRows(CRasterTarget* pcTarget, SRasterScreenVertex* psScreen, size uiBacks, SRasterTriangle* psTriangle, int32 iSecond, int32 iThird, int32* piTop, int32* piBottom)
+bool CRasteriser::ClippedRows(CRasterTarget* pcTarget, SRasterDrawRun* psRun, SRasterTriangle* psTriangle, int32* piTop, int32* piBottom)
 {
 	SRasterClipped	sClipped;
 	int32			aiIndex[3];
@@ -1627,10 +1697,7 @@ bool CRasteriser::ClippedRows(CRasterTarget* pcTarget, SRasterScreenVertex* psSc
 	bool			bAny;
 	bool			bBack;
 
-	aiIndex[0] = psTriangle->aiVertex[0];
-	aiIndex[1] = psTriangle->aiVertex[iSecond];
-	aiIndex[2] = psTriangle->aiVertex[iThird];
-	if (!ClipFace(&sClipped, psScreen, uiBacks, aiIndex, &bBack))
+	if (!ClipFace(&sClipped, psRun, psTriangle, aiIndex, &bBack))
 	{
 		return false;
 	}
@@ -1668,11 +1735,10 @@ static void RasterClipUnitVec3(SRasterUnitVec3* psOut, SRasterUnitVec3* ps0, SRa
 // triangles it's cut into, between rows iTop and iBottom.  What the
 // corners it's cut at have (UVs, and a bump's point shades, places,
 // rotations and tangent spaces) is its corners' by their weights, kept
-// here for the pieces.  psBackBump is for a two sided triangle seen from
-// behind (see ClipFace).
+// here for the pieces.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::DrawClipped(CRasterTarget* pcTarget, SRasterScreenVertex* psScreen, size uiBacks, SRasterTriangle* psTriangle, int32 iSecond, int32 iThird, CRasterTexture* pcTexture, SInt32Vec2* psUVs, bool bVirtual, ERasterBlend eBlend, SRasterBump* psBump, SRasterBump* psBackBump, uint32* puiWanted, int32 iTop, int32 iBottom)
+void CRasteriser::DrawClipped(CRasterTarget* pcTarget, SRasterDrawRun* psRun, SRasterTriangle* psTriangle, uint32* puiWanted, int32 iTop, int32 iBottom)
 {
 	SRasterClipped			sClipped;
 	SRasterScreenVertex		asScreen[4];
@@ -1684,6 +1750,7 @@ void CRasteriser::DrawClipped(CRasterTarget* pcTarget, SRasterScreenVertex* psSc
 	SRasterTangent			asTangents[4];
 	SRasterInstanceLight	sLight;
 	SRasterBump				sBump;
+	SRasterBump*			psBump;
 	SRasterInstanceLight*	psLight;
 	SRasterClipVertex*		psClip;
 	SRasterShade*			psPointShades;
@@ -1695,18 +1762,12 @@ void CRasteriser::DrawClipped(CRasterTarget* pcTarget, SRasterScreenVertex* psSc
 	bool					bTextured;
 	bool					bBack;
 
-	aiIndex[0] = psTriangle->aiVertex[0];
-	aiIndex[1] = psTriangle->aiVertex[iSecond];
-	aiIndex[2] = psTriangle->aiVertex[iThird];
-	if (!ClipFace(&sClipped, psScreen, uiBacks, aiIndex, &bBack))
+	if (!ClipFace(&sClipped, psRun, psTriangle, aiIndex, &bBack))
 	{
 		return;
 	}
-	if (bBack)
-	{
-		psBump = psBackBump;
-	}
-	bTextured = (pcTexture != NULL) || bVirtual;
+	psBump = psRun->Bump(bBack);
+	bTextured = psRun->IsTextured();
 	psLight = (psBump != NULL) ? psBump->psLight : NULL;
 	psPointShades = NULL;
 	if (psLight)
@@ -1735,8 +1796,8 @@ void CRasteriser::DrawClipped(CRasterTarget* pcTarget, SRasterScreenVertex* psSc
 			aiSum[1] = 0;
 			for (k = 0; k < 3; k++)
 			{
-				aiSum[0] += (int64)psUVs[aiIndex[k]].x * psClip->aiWeight[k];
-				aiSum[1] += (int64)psUVs[aiIndex[k]].y * psClip->aiWeight[k];
+				aiSum[0] += (int64)psRun->psUVs[aiIndex[k]].x * psClip->aiWeight[k];
+				aiSum[1] += (int64)psRun->psUVs[aiIndex[k]].y * psClip->aiWeight[k];
 			}
 			asUVs[i].Init((int32)(aiSum[0] / RASTER_CLIP_ONE), (int32)(aiSum[1] / RASTER_CLIP_ONE));
 		}
@@ -1799,11 +1860,11 @@ void CRasteriser::DrawClipped(CRasterTarget* pcTarget, SRasterScreenVertex* psSc
 	{
 		if (bTextured)
 		{
-			DrawTexturedTriangleRows(pcTarget, &asScreen[0], &asScreen[i], &asScreen[i + 1], &asUVs[0], &asUVs[i], &asUVs[i + 1], psTriangle->uiColour, pcTexture, eBlend, psLight ? &sBump : NULL, puiWanted, iTop, iBottom);
+			DrawTexturedTriangleRows(pcTarget, &asScreen[0], &asScreen[i], &asScreen[i + 1], &asUVs[0], &asUVs[i], &asUVs[i + 1], psTriangle->uiColour, psRun->pcTexture, psRun->eBlend, psLight ? &sBump : NULL, puiWanted, iTop, iBottom);
 		}
 		else
 		{
-			DrawTriangleRows(pcTarget, &asScreen[0], &asScreen[i], &asScreen[i + 1], psTriangle->uiColour, eBlend, iTop, iBottom);
+			DrawTriangleRows(pcTarget, &asScreen[0], &asScreen[i], &asScreen[i + 1], psTriangle->uiColour, psRun->eBlend, iTop, iBottom);
 		}
 	}
 }
@@ -2239,98 +2300,56 @@ static FORCE_INLINE uint32 RasterModulate(uint32 uiColour, uint32 uiTexel)
 //////////////////////////////////////////////////////////////////////////
 void CRasteriser::DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight)
 {
-	CArrayRasterTriangle*	pasTriangles;
-	CArrayRasterTextureRun*	pasRuns;
-	SRasterTextureRun*		psRun;
-	SInt32Vec2*				psUVs;
-	SRasterBump				sBump;
-	CRasterTexture*			pcTexture;
-	size					uiBacks;
-	size					i;
-	bool					bVirtual;
+	SRasterDrawRun	sRun;
+	size			i;
 
-	pasTriangles = RasterBlendTriangles(pcMesh, eBlend);
-	pasRuns = RasterBlendRuns(pcMesh, eBlend);
-	psUVs = RasterMeshUVs(pcMesh);
-
-	//Every triangle textured by the virtual texture, and bumped by its normals.
-	bVirtual = pcMesh->mbVirtual && (mpcVirtual != NULL) && (psUVs != NULL);
-	if (bVirtual)
+	for (i = 0; i < NumDrawRuns(pcMesh, eBlend); i++)
 	{
-		sBump.pcBump = NULL;
-		sBump.psLight = psLight;
-		sBump.psScreen = psScreen;
-		sBump.psVertices = NULL;
-		sBump.psTangents = NULL;
-		sBump.bBack = false;
-	}
-	if (pasRuns->NumElements() == 0)
-	{
-		DrawTriangles(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, bVirtual ? psUVs : NULL, psScreen, pcTarget, eBlend, bMirrored, (bVirtual && (psLight != NULL)) ? &sBump : NULL, bVirtual, 0);
-		return;
-	}
-	for (i = 0; i < pasRuns->NumElements(); i++)
-	{
-		psRun = pasRuns->Get(i);
-		uiBacks = (psRun->iTwoSided != 0) ? pcMesh->masVertices.NumElements() : 0;
-		if (bVirtual)
-		{
-			DrawTriangles(pasTriangles->GetData() + psRun->uiFirst, psRun->uiNumTriangles, NULL, psUVs, psScreen, pcTarget, eBlend, bMirrored, (psLight != NULL) ? &sBump : NULL, true, uiBacks);
-			continue;
-		}
-		pcTexture = RasterRunTexture(pcMesh, psRun, psUVs);
-		DrawTriangles(pasTriangles->GetData() + psRun->uiFirst, psRun->uiNumTriangles, pcTexture, psUVs, psScreen, pcTarget, eBlend, bMirrored, RasterRunBump(pcMesh, psRun, pcTexture, psLight, psScreen, &sBump), false, uiBacks);
+		InitDrawRun(&sRun, pcMesh, i, psScreen, eBlend, bMirrored, psLight);
+		DrawTriangles(&sRun, pcTarget);
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Triangles that are all textured by pcTexture, or by none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump, bool bVirtual, size uiBacks)
+void CRasteriser::DrawTriangles(SRasterDrawRun* psRun, CRasterTarget* pcTarget)
 {
-	SRasterBump				sBackBump;
-	SRasterBump*			psBackBump;
-	SRasterBump*			psFaceBump;
 	SRasterScreenVertex*	psFace;
 	SRasterScreenVertex*	psA;
 	SRasterScreenVertex*	psB;
 	SRasterScreenVertex*	psC;
-	size				i;
-	SRasterTriangle*	psTriangle;
-	int32				aiIndex[3];
-	int32				iTop;
-	int32				iBottom;
-	int32				iSecond;
-	int32				iThird;
+	SRasterTriangle*		psTriangle;
+	uint32*					puiWanted;
+	size					i;
+	int32					aiIndex[3];
+	int32					iTop;
+	int32					iBottom;
 
-	iSecond = bMirrored ? 2 : 1;
-	iThird = bMirrored ? 1 : 2;
-	psTriangle = psTriangles;
-	psBackBump = RasterBackBump(psBump, uiBacks, &sBackBump);
-	for (i = 0; i < uiNumTriangles; i++)
+	puiWanted = psRun->bVirtual ? WantedLane(0) : NULL;
+	for (i = 0; i < psRun->uiNumTriangles; i++)
 	{
-		psFace = RasterFace(&psTriangle[i], psScreen, uiBacks, iSecond, iThird, aiIndex);
+		psTriangle = &psRun->psTriangles[i];
+		psFace = RasterFace(psRun, psTriangle, aiIndex);
 		psA = &psFace[aiIndex[0]];
 		psB = &psFace[aiIndex[1]];
 		psC = &psFace[aiIndex[2]];
 		if (RasterMayDraw(pcTarget, psA, psB, psC, mbCullBackFaces, &iTop, &iBottom))
 		{
-			if ((pcTexture == NULL) && !bVirtual)
+			if (!psRun->IsTextured())
 			{
-				DrawTriangleRows(pcTarget, psA, psB, psC, psTriangle[i].uiColour, eBlend, 0, pcTarget->miHeight - 1);
+				DrawTriangleRows(pcTarget, psA, psB, psC, psTriangle->uiColour, psRun->eBlend, 0, pcTarget->miHeight - 1);
 			}
 			else
 			{
-				psFaceBump = (psFace == psScreen) ? psBump : psBackBump;
-				DrawTexturedTriangleRows(pcTarget, psA, psB, psC, &psUVs[aiIndex[0]], &psUVs[aiIndex[1]], &psUVs[aiIndex[2]], psTriangle[i].uiColour, pcTexture, eBlend, psFaceBump, bVirtual ? WantedLane(0) : NULL, 0, pcTarget->miHeight - 1);
+				DrawTexturedTriangleRows(pcTarget, psA, psB, psC, &psRun->psUVs[aiIndex[0]], &psRun->psUVs[aiIndex[1]], &psRun->psUVs[aiIndex[2]], psTriangle->uiColour, psRun->pcTexture, psRun->eBlend, psRun->Bump(psFace != psRun->psScreen), puiWanted, 0, pcTarget->miHeight - 1);
 			}
 		}
 		else if (RasterCrossesNear(psA, psB, psC))
 		{
-			DrawClipped(pcTarget, psScreen, uiBacks, &psTriangle[i], iSecond, iThird, pcTexture, psUVs, bVirtual, eBlend, psBump, psBackBump, bVirtual ? WantedLane(0) : NULL, 0, pcTarget->miHeight - 1);
+			DrawClipped(pcTarget, psRun, psTriangle, puiWanted, 0, pcTarget->miHeight - 1);
 		}
 	}
 }
@@ -2358,29 +2377,23 @@ void CRasteriser::ListJob(void* pvJob)
 {
 	SRasterListJob*			psJob;
 	SRasterTriangle*		psTriangle;
-	SRasterScreenVertex*	psScreen;
 	SRasterScreenVertex*	psFace;
 	SRasterDrawable*		psDrawable;
 	size					i;
 	int32					aiIndex[3];
 	int32					iTop;
 	int32					iBottom;
-	int32					iSecond;
-	int32					iThird;
 	bool					bCullBackFaces;
 
 	psJob = (SRasterListJob*)pvJob;
-	psScreen = psJob->psScreen;
 	bCullBackFaces = psJob->pcRasteriser->mbCullBackFaces;
-	iSecond = psJob->bMirrored ? 2 : 1;
-	iThird = psJob->bMirrored ? 1 : 2;
-	for (i = 0; i < psJob->uiNumTriangles; i++)
+	for (i = 0; i < psJob->sRun.uiNumTriangles; i++)
 	{
-		psTriangle = &psJob->psTriangles[i];
-		psFace = RasterFace(psTriangle, psScreen, psJob->uiBacks, iSecond, iThird, aiIndex);
+		psTriangle = &psJob->sRun.psTriangles[i];
+		psFace = RasterFace(&psJob->sRun, psTriangle, aiIndex);
 		if (RasterMayDraw(psJob->pcTarget, &psFace[aiIndex[0]], &psFace[aiIndex[1]], &psFace[aiIndex[2]], bCullBackFaces, &iTop, &iBottom) ||
 			(RasterCrossesNear(&psFace[aiIndex[0]], &psFace[aiIndex[1]], &psFace[aiIndex[2]]) &&
-			 psJob->pcRasteriser->ClippedRows(psJob->pcTarget, psScreen, psJob->uiBacks, psTriangle, iSecond, iThird, &iTop, &iBottom)))
+			 psJob->pcRasteriser->ClippedRows(psJob->pcTarget, &psJob->sRun, psTriangle, &iTop, &iBottom)))
 		{
 			psDrawable = &psJob->psDrawables[psJob->uiNumDrawables];
 			psJob->uiNumDrawables++;
@@ -2404,18 +2417,15 @@ void CRasteriser::BandJob(void* pvJob)
 	SRasterBandJob*			psJob;
 	CRasteriser*			pcRasteriser;
 	SRasterListJob*			psList;
+	SRasterDrawRun*			psRun;
 	SRasterDrawable*		psDrawable;
 	SRasterTriangle*		psTriangle;
-	SRasterScreenVertex*	psScreen;
 	SRasterScreenVertex*	psFace;
-	SRasterBump*			psBump;
-	SRasterBump*			psBackBump;
+	uint32*					puiWanted;
 	size					uiNumLists;
 	size					uiList;
 	size					i;
 	int32					aiIndex[3];
-	int32					iSecond;
-	int32					iThird;
 
 	psJob = (SRasterBandJob*)pvJob;
 	pcRasteriser = psJob->pcRasteriser;
@@ -2425,29 +2435,26 @@ void CRasteriser::BandJob(void* pvJob)
 		psList = pcRasteriser->masListJobs.Get(uiList);
 		if ((psList->iBottom >= psJob->iTop) && (psList->iTop <= psJob->iBottom))
 		{
-			psScreen = psList->psScreen;
-			iSecond = psList->bMirrored ? 2 : 1;
-			iThird = psList->bMirrored ? 1 : 2;
-			psBump = psList->bBump ? &psList->sBump : NULL;
-			psBackBump = (psList->bBump && (psList->uiBacks != 0)) ? &psList->sBackBump : NULL;
+			psRun = &psList->sRun;
+			puiWanted = psRun->bVirtual ? psJob->puiWanted : NULL;
 			for (i = 0; i < psList->uiNumDrawables; i++)
 			{
 				psDrawable = &psList->psDrawables[i];
 				if ((psDrawable->iBottom >= psJob->iTop) && (psDrawable->iTop <= psJob->iBottom))
 				{
 					psTriangle = psDrawable->psTriangle;
-					psFace = RasterFace(psTriangle, psScreen, psList->uiBacks, iSecond, iThird, aiIndex);
+					psFace = RasterFace(psRun, psTriangle, aiIndex);
 					if (RasterCrossesNear(&psFace[aiIndex[0]], &psFace[aiIndex[1]], &psFace[aiIndex[2]]))
 					{
-						pcRasteriser->DrawClipped(psJob->pcTarget, psScreen, psList->uiBacks, psTriangle, iSecond, iThird, psList->pcTexture, psList->psUVs, psList->bVirtual, psList->eBlend, psBump, psBackBump, psList->bVirtual ? psJob->puiWanted : NULL, psJob->iTop, psJob->iBottom);
+						pcRasteriser->DrawClipped(psJob->pcTarget, psRun, psTriangle, puiWanted, psJob->iTop, psJob->iBottom);
 					}
-					else if ((psList->pcTexture == NULL) && !psList->bVirtual)
+					else if (!psRun->IsTextured())
 					{
-						pcRasteriser->DrawTriangleRows(psJob->pcTarget, &psFace[aiIndex[0]], &psFace[aiIndex[1]], &psFace[aiIndex[2]], psTriangle->uiColour, psList->eBlend, psJob->iTop, psJob->iBottom);
+						pcRasteriser->DrawTriangleRows(psJob->pcTarget, &psFace[aiIndex[0]], &psFace[aiIndex[1]], &psFace[aiIndex[2]], psTriangle->uiColour, psRun->eBlend, psJob->iTop, psJob->iBottom);
 					}
 					else
 					{
-						pcRasteriser->DrawTexturedTriangleRows(psJob->pcTarget, &psFace[aiIndex[0]], &psFace[aiIndex[1]], &psFace[aiIndex[2]], &psList->psUVs[aiIndex[0]], &psList->psUVs[aiIndex[1]], &psList->psUVs[aiIndex[2]], psTriangle->uiColour, psList->pcTexture, psList->eBlend, (psFace == psScreen) ? psBump : psBackBump, psList->bVirtual ? psJob->puiWanted : NULL, psJob->iTop, psJob->iBottom);
+						pcRasteriser->DrawTexturedTriangleRows(psJob->pcTarget, &psFace[aiIndex[0]], &psFace[aiIndex[1]], &psFace[aiIndex[2]], &psRun->psUVs[aiIndex[0]], &psRun->psUVs[aiIndex[1]], &psRun->psUVs[aiIndex[2]], psTriangle->uiColour, psRun->pcTexture, psRun->eBlend, psRun->Bump(psFace != psRun->psScreen), puiWanted, psJob->iTop, psJob->iBottom);
 					}
 				}
 			}
