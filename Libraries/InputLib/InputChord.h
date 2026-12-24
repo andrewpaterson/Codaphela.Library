@@ -62,7 +62,6 @@ public:
 	void							Calculate(void);
 	bool							MatchesSameAs(CInputChord* pcOther);
 	bool							IsStart(SInputDeviceValue* psValue);
-	void							Copy(CInputChord* pcSource, CInputDeviceCopyContext* pcContext, CInputChords* pcInputChords);
 
 	CActiveInputChordCriteria*		AsActive(CInputSourceEvaluator* pcAction);
 	CInactiveInputChordCriteria*	AsInactive(CInputSourceEvaluator* pcAction);

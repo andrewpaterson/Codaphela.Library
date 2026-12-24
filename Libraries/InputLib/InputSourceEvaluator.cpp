@@ -58,34 +58,6 @@ void CInputSourceEvaluator::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CInputSourceEvaluator::Copy(CInputSourceEvaluator* pcSource, CInputDevice* pcDevice)
-{
-	Init();
-
-	mfStateDeadzone = pcSource->mfStateDeadzone;
-	mfDeltaSensitivity = pcSource->mfDeltaSensitivity;
-	meEvaluatorType = pcSource->meEvaluatorType;
-	meChordType = pcSource->meChordType;
-
-	if (meEvaluatorType == IET_SpecificSource)
-	{
-		muConfig.sDeviceSource.pcDevice = pcDevice;
-		muConfig.sDeviceSource.pcSource = pcSource->muConfig.sDeviceSource.pcSource;
-	}
-	else if (meEvaluatorType == IET_GenericSource)
-	{
-		muConfig.sDeviceGeneric.pcGeneric = pcSource->muConfig.sDeviceGeneric.pcGeneric;
-	}
-	else if (meEvaluatorType == IET_AnyToggleSource)
-	{
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CInputSourceEvaluator::SetSpecificSource(CInputDevice* pcDevice, CInputSourceDesc* pcSource, EInputChordType eType)
 {
 	meEvaluatorType = IET_SpecificSource;

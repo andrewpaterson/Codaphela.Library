@@ -7,7 +7,7 @@ is copied into a node of the map's own; what they point to isn't the map's, and 
 Its main user is StandardLib's [`CMapUnknownUnknown`], the map under the object maps ([`CMapObject`]): it Inits one
 with its own compare ([`CEmbeddedObject::CompareIndex`] for CMapObject, by the objects' indexes) and sets itself as
 the map's data free and data IO callbacks, and [`CMapObject::Load`] fills one through
-[`CMapTemplateTemplate::PutInSorted`].  [`CInputDeviceCopyContext`] maps each input description to its copy in five
+[`CMapTemplateTemplate::PutInSorted`].  [`CInputDeviceCopyContext`] maps each input description to its copy in four
 of them, and [`SaveSFTContainer`] uses one.
 
 Get, StartIteration and Iterate read the key and value as relaxed atomic loads ([`AtomicLoadPointer`]).  When

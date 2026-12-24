@@ -141,9 +141,6 @@
     <ClCompile Include="InputVirtualDeviceDesc.cpp">
       <Filter>Source\VirtualDevice</Filter>
     </ClCompile>
-    <ClCompile Include="InputVirtualDeviceReader.cpp">
-      <Filter>Source\VirtualDevice</Filter>
-    </ClCompile>
     <ClCompile Include="InputVirtualDeviceSource.cpp">
       <Filter>Source\VirtualDevice</Filter>
     </ClCompile>
@@ -288,9 +285,6 @@
       <Filter>Source\VirtualDevice</Filter>
     </ClInclude>
     <ClInclude Include="InputVirtualDeviceDesc.h">
-      <Filter>Source\VirtualDevice</Filter>
-    </ClInclude>
-    <ClInclude Include="InputVirtualDeviceReader.h">
       <Filter>Source\VirtualDevice</Filter>
     </ClInclude>
     <ClInclude Include="InputVirtualDeviceSource.h">

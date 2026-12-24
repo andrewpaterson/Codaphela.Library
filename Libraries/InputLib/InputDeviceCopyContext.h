@@ -36,7 +36,6 @@ public:
 	CMapPtrPtr		mmppChords; // CInputChordDesc* -> CInputChordDesc*
 	CMapPtrPtr		mmppValues; // CInputDeviceVariableValue* -> CInputDeviceVariableValue*
 	CMapPtrPtr		mmppVariables; // CInputDeviceVariableDesc* -> CInputDeviceVariableDesc*
-	CMapPtrPtr		mmppEvaluators; // CInputSourceEvaluator* -> CInputSourceEvaluator*
 
 	void	Init(CInputDeviceDesc* pcSourceDeviceDesc, CInputDeviceDesc* pcDestDeviceDesc);
 	void	Kill(void);

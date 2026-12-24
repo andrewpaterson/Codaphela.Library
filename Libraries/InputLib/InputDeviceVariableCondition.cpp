@@ -51,35 +51,6 @@ void CInputDeviceVariableCondition::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CInputDeviceVariableCondition::Copy(CInputDeviceVariableCondition* pcSource, CInputDeviceCopyContext* pcContext)
-{
-	size						i;
-	CInputDeviceVariableValue*	pcSourceValue;
-	CInputDeviceVariableValue*	pcDestValue;
-	size						uiNumElements;
-
-	uiNumElements = pcSource->mapConditions.NumElements();
-	for (i = 0; i < uiNumElements; i++)
-	{
-		pcSourceValue = *pcSource->mapConditions.Get(i);
-		pcDestValue = (CInputDeviceVariableValue*)pcContext->mmppVariables.Get(pcSourceValue);
-		mapConditions.Add(pcDestValue);
-	}
-	if (pcSource->mpcChord != NULL)
-	{
-		mpcChord = (CInputChord*)pcContext->mmppChords.Get(pcSource->mpcChord);
-	}
-	else
-	{
-		mpcChord = NULL;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CInputDeviceVariableCondition::AddValueCondition(CInputDeviceVariableValue* pcValue)
 {
 	mapConditions.Add(pcValue);

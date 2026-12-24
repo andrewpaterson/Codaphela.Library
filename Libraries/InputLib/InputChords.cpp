@@ -66,46 +66,6 @@ void CInputChords::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CInputChords::Copy(CInputChords* pcSource, CInputDeviceCopyContext* pcContext)
-{
-	//This assumes Init has already been called.
-
-	SSetIterator			sActionIter;
-	CInputChord*			pcSourceInputChord;
-	CInputChord*			pcDestInputChord;
-	SSetIterator			sEvaluatorIter;
-	CInputSourceEvaluator*	pcSourceInputSourceEvaluator;
-	CInputSourceEvaluator*	pcDestInputSourceEvaluator;
-	bool					bExists;
-
-	muiEvictionAge = pcSource->muiEvictionAge;
-	muiPartialEvictionAge = muiEvictionAge;
-	masChordSources.ReInit();
-
-	bExists = pcSource->mscEvaluators.StartIteration(&sEvaluatorIter, &pcSourceInputSourceEvaluator);
-	while (bExists)
-	{
-		pcDestInputSourceEvaluator = mscEvaluators.Add();
-		pcDestInputSourceEvaluator->Copy(pcSourceInputSourceEvaluator, NULL);  //NULL used to be pcOverwriteDevice
-		pcContext->mmppEvaluators.Put(pcSourceInputSourceEvaluator, pcDestInputSourceEvaluator);
-		bExists = pcSource->mscEvaluators.Iterate(&sEvaluatorIter, &pcSourceInputSourceEvaluator);
-	}
-
-	bExists = pcSource->mlcChords.StartIteration(&sActionIter, &pcSourceInputChord);
-	while (bExists)
-	{
-		pcDestInputChord = mlcChords.Add();
-		pcContext->mmppChords.Put(pcSourceInputChord, pcDestInputChord);
-		pcDestInputChord->Copy(pcSourceInputChord, pcContext, this);
-		bExists = pcSource->mlcChords.Iterate(&sActionIter, &pcSourceInputChord);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CInputChords::InputEvent(CInputDeviceValue* psEvent)
 {
 	SInputDeviceTimeValue*	psHistory;

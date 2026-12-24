@@ -87,7 +87,6 @@ protected:
 public:
 	void								Init(void);
 	void								Kill(void);
-	void								Copy(CInputSourceEvaluator* pcSource, CInputDevice* pcDevice);
 	void								ToString(CChars* psz);
 
 	void								SetSpecificSource(CInputVirtualDeviceSource* pcSource, EInputChordType eType);

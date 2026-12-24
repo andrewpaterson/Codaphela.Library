@@ -197,7 +197,7 @@ bool CInputDevices::AddActiveOrInactiveCriteria(CInputChordActiveDesc* pcChordCr
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CInputDevices::AddGroupCriteria(CInputChordCollectiveDesc* pcChordCriteriaDesc, CGroupInputChordCriteria* pcGroupCriteria, CInputChords* pcChords, CInputDevice* pcDevice)
+bool CInputDevices::AddCollectiveCriteria(CInputChordCollectiveDesc* pcChordCriteriaDesc, CArrayBlock* pausCriteria, CInputChords* pcChords, CInputDevice* pcDevice)
 {
 	size						i;
 	UInputChordCriteria*		puChordCriteria;
@@ -209,34 +209,7 @@ bool CInputDevices::AddGroupCriteria(CInputChordCollectiveDesc* pcChordCriteriaD
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcCurrentChordDesc = (CInputChordCriteriaDesc*)pcChordCriteriaDesc->macCriteria.Get(i);
-		puChordCriteria = (UInputChordCriteria*)pcGroupCriteria->mausBasicActionCriteria.Add();
-		bResult = RecurseAddCriteria(pcCurrentChordDesc, puChordCriteria, pcChords, pcDevice);
-		if (!bResult)
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CInputDevices::AddOrderedCriteria(CInputChordCollectiveDesc* pcChordCriteriaDesc, COrderedInputChordCriteria* pcGroupCriteria, CInputChords* pcChords, CInputDevice* pcDevice)
-{
-	size						i;
-	UInputChordCriteria*		puChordCriteria;
-	CInputChordCriteriaDesc*	pcCurrentChordDesc;
-	bool						bResult;
-	size						uiNumElements;
-
-	uiNumElements = pcChordCriteriaDesc->macCriteria.NumElements();
-	for (i = 0; i < uiNumElements; i++)
-	{
-		pcCurrentChordDesc = (CInputChordCriteriaDesc*)pcChordCriteriaDesc->macCriteria.Get(i);
-		puChordCriteria = (UInputChordCriteria*)pcGroupCriteria->mausBasicActionCriteria.Add();
+		puChordCriteria = (UInputChordCriteria*)pausCriteria->Add();
 		bResult = RecurseAddCriteria(pcCurrentChordDesc, puChordCriteria, pcChords, pcDevice);
 		if (!bResult)
 		{
@@ -267,10 +240,10 @@ bool CInputDevices::RecurseAddCriteria(CInputChordCriteriaDesc* pcChordCriteriaD
 		return AddActiveOrInactiveCriteria((CInputChordActiveDesc*)pcChordCriteriaDesc, puChordCriteria, pcEvaluator, pcDevice);
 	case ICCDT_Group:
 		puChordCriteria->cGroup.Init();
-		return AddGroupCriteria((CInputChordCollectiveDesc*)pcChordCriteriaDesc, (CGroupInputChordCriteria*)&puChordCriteria->cGroup, pcChords, pcDevice);
+		return AddCollectiveCriteria((CInputChordCollectiveDesc*)pcChordCriteriaDesc, &puChordCriteria->cGroup.mausBasicActionCriteria, pcChords, pcDevice);
 	case ICCDT_Ordered:
 		puChordCriteria->cOrdered.Init();
-		return AddOrderedCriteria((CInputChordCollectiveDesc*)pcChordCriteriaDesc, (COrderedInputChordCriteria*)&puChordCriteria->cOrdered, pcChords, pcDevice);
+		return AddCollectiveCriteria((CInputChordCollectiveDesc*)pcChordCriteriaDesc, &puChordCriteria->cOrdered.mausBasicActionCriteria, pcChords, pcDevice);
 	}
 	return false;
 }

@@ -38,7 +38,6 @@ public:
 
 	void	Init(void);
 	void	Kill(void);
-	void	Copy(CInputDeviceVariableCondition* pcSource, CInputDeviceCopyContext* pcContext);
 	void	AddValueCondition(CInputDeviceVariableValue* pcValue);
 	void	SetChordCondition(CInputChord* pcChord);
 	void	ToString(CChars* psz);

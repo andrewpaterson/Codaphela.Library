@@ -105,7 +105,6 @@ public:
 
 	void					Init(void);
 	void					Kill(void);
-	void					Copy(CInputChords* pcSource, CInputDeviceCopyContext* pcContext);
 	void					ToString(CChars* psz);
 	void					DumpHistory(void);
 

@@ -103,7 +103,6 @@
     <ClCompile Include="InputVirtualDevice.cpp" />
     <ClCompile Include="InputVirtualDeviceCommonality.cpp" />
     <ClCompile Include="InputVirtualDeviceDesc.cpp" />
-    <ClCompile Include="InputVirtualDeviceReader.cpp" />
     <ClCompile Include="InputVirtualDeviceSource.cpp" />
     <ClCompile Include="InputVirtualDeviceSwitch.cpp" />
     <ClCompile Include="InputVirtualSourceDesc.cpp" />
@@ -154,7 +153,6 @@
     <ClInclude Include="InputVirtualDevice.h" />
     <ClInclude Include="InputVirtualDeviceCommonality.h" />
     <ClInclude Include="InputVirtualDeviceDesc.h" />
-    <ClInclude Include="InputVirtualDeviceReader.h" />
     <ClInclude Include="InputVirtualDeviceSource.h" />
     <ClInclude Include="InputVirtualDeviceSwitch.h" />
     <ClInclude Include="InputVirtualSourceDesc.h" />

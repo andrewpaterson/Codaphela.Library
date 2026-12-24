@@ -36,7 +36,6 @@ void CInputDeviceCopyContext::Init(CInputDeviceDesc* pcSourceDeviceDesc, CInputD
 	mmppChords.Init();
 	mmppValues.Init();
 	mmppVariables.Init();
-	mmppEvaluators.Init();
 }
 
 
@@ -46,7 +45,6 @@ void CInputDeviceCopyContext::Init(CInputDeviceDesc* pcSourceDeviceDesc, CInputD
 //////////////////////////////////////////////////////////////////////////
 void CInputDeviceCopyContext::Kill(void)
 {
-	mmppEvaluators.Kill();
 	mmppVariables.Kill();
 	mmppValues.Kill();
 	mmppChords.Kill();
