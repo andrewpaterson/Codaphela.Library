@@ -1,0 +1,109 @@
+Status: not started 2026-12-24 — planned with the user, who approved it; no step built
+Next: step 1, the measurements
+
+Checkpoints: a world that saves itself, in place of write-through
+=================================================================
+
+What it is for: a world that streams in and out of memory and changes all the time, kept on disk without the game
+ever mentioning a transaction.  Write-through (IWT_Yes) was meant for that and doesn't do it.
+
+Decided by the user, 2026-12-24
+-------------------------------
+
+- Checkpoints are built, and write-through goes.
+- A crash may take the world back a few seconds, to the last finished checkpoint.  It must never be half changed.
+
+Why write-through doesn't do it (read from the code, not tested)
+----------------------------------------------------------------
+
+- With IWT_Yes CObjects::LogicalDirty saves an object as soon as a pointer or a collection in it changes.  A Codabase
+  keeps that save in the direct session's write set, in memory, until Close or CommitSoFar, so a crash loses as much
+  as without it.  SetDirty alone saves nothing.
+- Saving each object as it changes would leave the world half changed after a crash: something moved from one object
+  to another is in both, or in neither.
+- An object that changes on every tick would be written on every tick, and only the last write matters.
+
+What the game sees
+------------------
+
+- It calls CObjects::Checkpoint between two ticks.  The call returns at once unless a checkpoint is due: a set time
+  has passed since the last (5 seconds unless told otherwise), or the changes not yet committed reach a set size
+  (32 MB unless told otherwise).  Then everything changed is saved in one durable commit.
+- CObjects::CommitSoFar stays: save now and wait, for a change that must not be lost.
+- The limits are set by a call.  No environment variable and no program option.
+
+The steps
+---------
+
+Each is a commit or more of its own, with its tests and descriptions.
+
+Step 1, measure.  In TestObjectsSpeed, a world of 100,000 objects with 1% changed, in Release x64: the time of
+  CObjects::CommitSoFar, split into finding the changed objects (GatherDirty walks every object in memory), copying
+  them into the session, applying them to the store, and the fsyncs (DS_Yes and DS_No).  Write the numbers here.
+  They decide whether steps 4, 5 and 6 are worth building: show the user before going on to those.
+
+Step 2, one commit for a layered world.  CLayeredConnection keeps the objects removed from a read-only layer in a
+  second Codabase, and CommitSoFar commits the two one after the other, so a crash in between can bring a destroyed
+  object back.  Keep the tombstones in the writable Codabase instead and drop the second one from Init.
+  - A tombstone for oi is a record of one byte with the index ~oi.  An object's index is FIRST_O_INDEX (1) or more, so
+    ~oi is -2 or less: never INVALID_O_INDEX (-1), NULL_O_INDEX (0) or an object's.  The store's format is unchanged.
+  - An empty record under oi itself can't be used: Add and Put refuse empty data, and Set with a size of 0 keeps the
+    size a record has.
+  - NextIndex must skip the indices below 0 in the writable layer, or an iteration returns the tombstones.  Contains,
+    Get, Set, Put and Remove through the layered connection refuse an index below 0.
+  - Test: TestLayeredConnection and TestLayeredObjects; and a crash at each step of the commit (as
+    TestDurableFileController does it) leaves the writes and the removals of one checkpoint together, or neither.
+
+Step 3, CObjects::Checkpoint, on the calling thread.  The time and size limits, and the bytes a write set holds, which
+  CDataConnection has to be able to say.
+  - CObjects::Flush returns false if a changed object can't find the root and was never stored, and CommitSoFar then
+    commits nothing.  A game has such objects at any tick, so Checkpoint leaves them out without failing.
+  - No other thread may be halfway through a change when it is called: the caller sees to that, and the description
+    says so.  OBJECTS_WRITE covers one call, not a tick.
+  - Test: move an object from one collection to another, crash at every step, reopen: it is in exactly one.  The time
+    limit, the size limit, a call that isn't due, an object that can't find the root, a failed commit.
+
+Step 4, commit on a second thread.  At a checkpoint the direct session's write set is sealed and the session goes on
+  with an empty one.  A thread commits the sealed set through CCodabase::CommitWriteSet.
+  - Reads look in the session's set, then the sealed one, then the store.  A removal in either hides what is below.
+    Names, and the counts (NumIndices and the rest), look in all three too.
+  - The locks and name reservations of the sealed set are kept until its commit is durable.  Then only those that the
+    session has not taken again since are given up.  WriteTransaction's ReleaseResources gives up all of them now.
+  - The commit thread's work isn't a direct call: BeginDirectCall lets one run at a time, and the game's calls would
+    wait for it.
+  - CObjects::FlushDataConnection takes the store mutex, so Checkpoint must not call it while a commit is under way.
+  - If a checkpoint is due while one is being written, its changes wait for the next.  If the new set has reached the
+    size limit too, the call waits, or memory would have no bound.  CommitSoFar and Close wait for the sealed set
+    first.
+  - A failed commit leaves the Codabase read only, as now.  The next Checkpoint returns false.
+  - A build for the HCP65 commits on the calling thread.
+  - The thread is marked for the analysis (ThreadRole.h).
+  - Test: the crash test of step 3 again; reads, changes and removals of the same objects while a set is sealed; the
+    same with write and read transactions beside it, under AddressSanitizer, many times.
+
+Step 5, reads while a commit is written.  The store mutex is held through the fsyncs, so a load from the writable
+  layer waits for them, and so does saving an object as it is evicted, which asks the store whether it exists.  Loads
+  from a read-only layer don't: it is another Codabase with a mutex of its own.  Let reads through while the files are
+  written and synced.  This is the riskiest step: CDurableFile::Commit closes the primary file and empties its log as
+  it goes, and a read must find the bytes in one or the other.  Build it only if step 1 shows a pause that matters.
+
+Step 6, a list of the changed objects, in place of GatherDirty's walk.  Only if step 1 shows that the walk matters.
+
+Step 7, write-through goes: IWT_Yes, and with it EIndexWriteThrough, from the index trees, the indexed data and files,
+  the Codabase and its factory, and CObjects::LogicalDirty and IsWriteThrough if nothing else needs them.  No
+  application uses it.  CIndexTreeWriter and the short Inits of CIndexTreeFile and CIndexTreeEvicting do, and must
+  flush.  18 test files of TestBaseLib and TestStandardLib do too: they flush instead, and none of what they check
+  is dropped.  The stored format doesn't change.  It doesn't depend on steps 4 to 6.
+
+Checks, for each step
+---------------------
+
+- TestBaseLib, TestThreadLib and TestStandardLib in Release x64, 32 bit and with AddressSanitizer; the MSVC build; the
+  kernal's Codabase group and the W65C816 suites the change reaches.
+- The Codabase page (Docs/libraries/baselib/codabase.md) and each class's description corrected in the same commit.
+
+Not in it
+---------
+
+- A field changed without SetDirty isn't saved.  Finding such changes is a question of its own (the Codabase page).
+- Saved games as a copy of the writable layer, and two processes in one directory.

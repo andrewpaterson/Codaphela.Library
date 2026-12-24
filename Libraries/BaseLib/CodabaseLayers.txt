@@ -1,6 +1,6 @@
 Status: in progress 2026-11-06 — stored objects, Kill/Destroy and the layered connection built; read-only mode, virtual memory layer, save games, GC not built
-Next: the read-only database mode, once what a refused write does is decided
-Waiting on the user: the open questions (a read-only database's refused writes, new objects in a read-only session, write-through as autocommit); garbage collection; dirty detection by hashing (proposed, not decided).  Transient pointer fields were decided 2026-12-20 in StandardLib/TransientObjectsPlan.txt
+Next: the read-only database mode, whose rules were decided 2026-12-24 (Open questions)
+Waiting on the user: garbage collection; dirty detection by hashing (proposed, not decided).  Transient pointer fields were decided 2026-12-20 in StandardLib/TransientObjectsPlan.txt
 
 Codabase Layers
 ===============
