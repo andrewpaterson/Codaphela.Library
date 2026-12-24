@@ -1,6 +1,6 @@
 Status: in progress 2026-12-24 — step 1 measured; step 2a's first tests show that D1, D3 and E1 are real faults; nothing of the checkpoints built
 Next: the questions (Questions for the user, below), then step 2 and step 2a's fixes
-Waiting on the user: the questions, the next of which is 5, the store's garbage and its files' growth; whether steps 4, 5 and 6 are worth building
+Waiting on the user: the questions, the next of which is 5a, saved games beside a world that saves itself; whether steps 4, 5 and 6 are worth building
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -26,6 +26,7 @@ Decided by the user, 2026-12-24
 - Only a whole world is committed: a session with saves or removals since the last complete flush is refused and
   dropped (D3, step 2a).
 - Saving an object saves the new objects it points at too, and those they point at (E1, step 2a).
+- The store uses emptied slots again and removes a file with nothing live in it (step 3a).
 
 Why write-through doesn't do it (read from the code, not tested)
 ----------------------------------------------------------------
@@ -165,6 +166,21 @@ Step 3, CObjects::Checkpoint, on the calling thread.  The time and size limits, 
   - Test: move an object from one collection to another, crash at every step, reopen: it is in exactly one.  The time
     limit, the size limit, a call that isn't due, an object that can't find the root, a failed commit.
 
+Step 3a, the files stop growing.  A record that changes size goes to a new slot in the file of its new size, and
+  nothing uses the old one again (step 1's numbers).  A world left running isn't to rely on checkpoints until this is
+  built.
+  - A write takes an empty slot of its file before it adds one at the end.
+  - A file with no live slot is removed, or cut to nothing.  Slots used again aren't enough: a growing array has a new
+    size each time, so its old files are never written to again.
+  - To settle as it is planned: how a store knows its empty slots.  A list saved with the store changes what is on
+    disk and must be right after a crash.  One made as the store opens costs a walk of every descriptor, and can't be
+    made from the slots, as a record may itself be all 0x55.  The index trees' node files grow too: whether they do
+    under checkpoints is to be measured.
+  - A slot emptied in a commit isn't used again until that commit is durable, or a crash could leave the old record
+    overwritten.  Check it against how CDurableFile writes its two copies.
+  - Test: a world whose records change size over many checkpoints levels off; a crash at each step of a commit that
+    uses slots again; a store written before this opens.
+
 Step 4, commit on a second thread.  At a checkpoint the direct session's write set is sealed and the session goes on
   with an empty one.  A thread commits the sealed set through CCodabase::CommitWriteSet.
   - Reads look in the session's set, then the sealed one, then the store.  A removal in either hides what is below.
@@ -240,8 +256,9 @@ One at a time, in this order.  Each has what is recommended first.
 2. Answered 2026-12-24: a pointer to a removed record loads as NULL (D1).
 3. Answered 2026-12-24: only a whole world is committed (D3).
 4. Answered 2026-12-24: saving an object saves the new objects it points at (E1).
-5. Records that nothing reaches, and files that never use a slot again: is a store made smaller by copying what can be
-   reached, and is a saved game that copy, or the writable layer itself?
+5. Answered 2026-12-24: emptied slots are used again and dead files removed (step 3a).  Records that nothing reaches
+   are left to the store's garbage collection, as designed on the Codabase page.
+5a. Is the writable layer kept, as the world that saves itself, with a saved game still a copy of what can be reached?
 6. A big collection is written whole at each checkpoint that changes it: accept that, or split its record?
 7. The sequence's durable commit every 256 indices, 5 to 9 ms on the game's thread: a bigger block?
 8. CObjects::CommitSoFar commits nothing while a never stored object can't find the root: does it leave such objects
@@ -256,8 +273,6 @@ open: none is decided.
 
 - An object the game lets go of without destroying it is freed from memory and its record stays for ever.  The store
   can't tell an unloaded object from garbage, as stored holder lists miss holders, and nothing collects it.
-- The files never use an emptied slot again (CIndexedFile::Delete blanks it, and a write appends).  A world saved every
-  5 seconds grows without limit, even with no garbage, if its records change size: step 1's numbers say how much.
 - Step 3 leaves out an object that was never stored and can't find the root.  A stored object with no path to the
   root (one loaded by name) is saved all the same and may point at one: the commit then breaks step 2a's rule.
 - Step 4: CWriteTransaction::RemoveLocked drops the write record when the store doesn't hold the object.  If only the
