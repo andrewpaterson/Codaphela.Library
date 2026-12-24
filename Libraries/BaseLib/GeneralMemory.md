@@ -2,8 +2,8 @@
 
 A memory of slabbed free lists by size and alignment; not a malloc replacement.  It is designed to sit behind
 several collections whose allocations are alike: many small blocks, of a few sizes, made and freed often.  It isn't a
-replacement for `#!text malloc` and `#!text free`: it has no lock, it doesn't check for running out of memory, and
-it gives nothing back to the system until Compact or Kill.
+replacement for `#!text malloc` and `#!text free`: it has no lock, and it gives nothing back to the system until
+Compact or Kill.
 
 Who drives it:
 
@@ -29,11 +29,10 @@ How it works:
 - A free list with no elements left is kept, so that allocating and freeing one block over and over doesn't make and
   destroy a list each time.  Compact frees the empty ones.
 
-The alignment asked for is the header's, not the block's.  The free list aligns its elements, and the large list
-its allocations, and each starts with the header; the bytes handed out come 24 bytes later in a 64 bit build and 16
-in a 32 bit one.  So an alignment of 8 holds for the bytes too, and one of 16 doesn't in a 64 bit build: a block
-asked for at 16 comes 8 past a multiple of 16.  The offset is passed on only to the large list.  A free list is
-always made with an offset of 0, though blocks asked for with different offsets get free lists of their own.
+The alignment and the offset asked for are the block's, not its header's.  Each element of a free list and each
+large allocation starts with the header, and the bytes handed out come after it, 24 bytes later in a 64 bit build and
+16 in a 32 bit one.  So the list is given the offset that puts the bytes after the header where they were asked for
+(HeaderOffset).
 
 For finding leaks, every Add is numbered (muiAllocCount), each block's header keeps its number, and BreakOnAdd
 breaks into the debugger on a chosen one.  A debug build fills a block freed into a free list with 0xef
@@ -105,9 +104,10 @@ are whatever was there.  If BreakOnAdd named this call's number, it first prints
 debugger.  Every call adds one to muiAllocCount, but for one whose alignment or offset is refused.
 
 - `iSize`: the block's size in bytes.
-- `uiAlignment`: the alignment of the block's header; see the class's section for what that gives the block.
-- `iOffset`: how far past a multiple of the alignment the header starts, for a large block only.
-- Returns: the block; NULL for a size of 0, or an alignment or offset blocks can't be given (CanAlign).
+- `uiAlignment`: the block's alignment.
+- `iOffset`: how far past a multiple of the alignment the block starts.
+- Returns: the block; NULL for a size of 0, an alignment or offset blocks can't be given (CanAlign), or if there is no
+  memory.
 
 ### [`CGeneralMemory::Remove`]
 
@@ -153,7 +153,8 @@ Changes the block at pvInitial to iSize bytes, smaller or larger, keeping its co
   again with Add at the old block's alignment, copied, and the old one freed.  It gets a new number.
 - A large block that stays large is grown by [`CLinkedListBlockAligned::Grow`], in place if it fits its allocation.
 
-- Returns: the block, which may have moved; NULL if iSize is 0, when the block has been freed.
+- Returns: the block, which may have moved; NULL if iSize is 0, when the block has been freed, or if there is no
+  memory, when the block is as it was.
 
 ### [`CGeneralMemory::SetDebugName`]
 
@@ -239,7 +240,17 @@ largest of them with its header.
 ### [`CGeneralMemory::AllocateInFreeList`]
 
 Takes an element from pcFreeList, writes the header at its start (the size, the present allocation count and a
-label of four -1s) and returns the bytes after the header.
+label of four -1s) and returns the bytes after the header, or NULL if the list could give no element.
+
+### [`CGeneralMemory::HeaderOffset`]
+
+Returns the offset a header is given at uiAlignment for the block after it to be iOffset past a multiple of that
+alignment: iOffset less the header's size, brought into the range 0 to the alignment less one.
+
+### [`CGeneralMemory::BlockOffset`]
+
+The other way about: returns how far past a multiple of uiAlignment a block is whose header is iHeaderOffset past one.
+Grow asks for a block's new place with it.
 
 ### [`CGeneralMemory::DeallocateInFreeList`]
 

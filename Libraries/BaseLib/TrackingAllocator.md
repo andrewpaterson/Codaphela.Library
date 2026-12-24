@@ -37,19 +37,17 @@ How many pointers are in the array: the allocations made through this allocator 
 
 ### [`CTrackingAllocator::Malloc`]
 
-Allocates uiSize bytes from the tracked mallocator and adds the pointer to the array.  It adds the pointer
-whatever it is: a Malloc that failed puts NULL in the array, which then counts as one allocation.
+Allocates uiSize bytes from the tracked mallocator and adds the pointer to the array, unless it is NULL.
 
 - Returns: what the tracked mallocator returned.
 
 ### [`CTrackingAllocator::Realloc`]
 
 Changes pv's allocation to uiSize bytes through the tracked mallocator's Realloc.  If the pointer it gets back
-differs from pv it takes pv out of the array, and it adds the new pointer either way; one that didn't move is
-there already and isn't added twice.
+differs from pv it takes pv out of the array and puts the new pointer in.
 
-When the tracked mallocator returns NULL, pv is taken out and NULL put in, though a mallocator that leaves a
-failed allocation in place still holds pv.
+When the tracked mallocator returns NULL for a size that isn't 0, the allocation couldn't be grown and pv stays in the
+array.  For a size of 0 it was freed, and pv is taken out.
 
 - Returns: what the tracked mallocator returned.
 
@@ -70,8 +68,14 @@ Returns the tracked mallocator's class size, not this class's.
 
 ### [`CTrackingAllocator::IsLocal`]
 
-Returns whether the tracked mallocator is local.  This is a trap: a tracking allocator isn't a
-[`CLocalMallocator`], and [`CMallocators::Write`] casts a mallocator that says it is local to one.
+Returns whether the tracked mallocator is local.  A tracking allocator isn't a [`CLocalMallocator`] itself, so one
+that says it is local mustn't be cast to one.
+
+### [`CTrackingAllocator::Write`]
+
+Has the tracked mallocator write its settings.
+
+- Returns: what the tracked mallocator returned.
 
 ### [`CTrackingAllocator::SizeOffset`]
 

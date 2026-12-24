@@ -346,6 +346,10 @@ void* CDataMemory::Grow(void* pvInitial, lsize uiSize)
 		{
 			pcList = psAlloc->psFreeListNode->pcList;
 			pvNew = Add(uiSize);
+			if ((pvNew == NULL) && (uiSize != 0))
+			{
+				return NULL;
+			}
 			CopyAllocation(pvNew, pvInitial, uiSize, psAlloc->uiSize);
 			DeallocateInFreeList(pcList, psAlloc);
 			return pvNew;
@@ -356,6 +360,10 @@ void* CDataMemory::Grow(void* pvInitial, lsize uiSize)
 		if (uiSize <= mpcFreeListParams->GetMaxFreeListElementSize())
 		{
 			pvNew = Add(uiSize);
+			if ((pvNew == NULL) && (uiSize != 0))
+			{
+				return NULL;
+			}
 			CopyAllocation(pvNew, pvInitial, uiSize, psAlloc->uiSize);
 			DeallocateInLargeList(psAlloc);
 			return pvNew;
@@ -363,6 +371,10 @@ void* CDataMemory::Grow(void* pvInitial, lsize uiSize)
 		else
 		{
 			psAlloc = (SDataMemoryAllocation*)mcLargeList.Grow(psAlloc, uiSize + sizeof(SDataMemoryAllocation));
+			if (psAlloc == NULL)
+			{
+				return NULL;
+			}
 			psAlloc->uiSize = uiSize;
 			psAlloc->psFreeListNode = NULL;
 			pvNew = RemapSinglePointer(psAlloc, sizeof(SDataMemoryAllocation));
@@ -395,6 +407,10 @@ void* CDataMemory::AllocateInFreeList(CFreeList* pcFreeList, size uiElementSize)
 	SFNode*					psNode;
 
 	psMemoryAllocation = (SDataMemoryAllocation*)pcFreeList->Add(&psNode);
+	if (psMemoryAllocation == NULL)
+	{
+		return NULL;
+	}
 	psMemoryAllocation->uiSize = uiElementSize;
 	psMemoryAllocation->psFreeListNode = psNode;
 	return RemapSinglePointer(psMemoryAllocation, sizeof(SDataMemoryAllocation));

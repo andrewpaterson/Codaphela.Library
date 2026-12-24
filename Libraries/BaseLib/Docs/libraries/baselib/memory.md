@@ -207,18 +207,8 @@ bit scans and [`memcpy`].
 
 ## Not done
 
-- [`CMallocators::Write`] casts any mallocator that says it is local to a [`CLocalMallocator`].  The counting,
-  tracking and reuse allocators can say they are local and aren't one.  This is read from the code.
-- A block freed twice through [`CThreadMallocator`] isn't noticed, and is handed out twice.  This is read from the
-  code.
-- [`CDataMemoryAllocator::Read`] reads its size classes into the ones every data memory shares
-  ([`gcDataMemoryFreeListParams`]), replacing them under the others.  This is read from the code.
-- [`CGeneralMemory::Add`] with an alignment ignores the offset asked for, and aligns the header where it should
-  align the block: 8 bytes aligned to 16 came back 8 past a multiple of 16 in a 64 bit build.
-- [`CCircularMemoryList::Remap(void*, lsize)`] takes the whole block's size as the elements', so the list thinks it
-  has more bytes than the block holds.  Only tests call it.  This is read from the code.
-- [`CScratchPad::Add`] writes its header without checking that it got memory.  This is read from the code.
-- A [`CTrackingAllocator`] keeps the [`NULL`] of a failed allocation as a pointer it tracks.
+- A block freed twice through [`CThreadMallocator`] isn't noticed when it was handed out again between the two.
+- A collection that uses a [`CReuseAllocator`] can't be written to a file.
 - No [`CMallocator`] over [`CTrueMallocator`]; one could be added.
 - StandardLib's CIterableList::Remove is a linear scan (128 microseconds a Kill at 200,000 objects), but only test
   classes are iterable; whether to change it is open.

@@ -148,6 +148,25 @@ void TestScratchPadRecycle(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestScratchPadNoRoom(void)
+{
+#ifdef BUILD_64
+	CScratchPad		cPad;
+
+	cPad.Init(64);
+	AssertNotNull(cPad.Add(10));
+	AssertNull(cPad.Add((lsize)1 << 62));
+	AssertNotNull(cPad.Add(10));
+	AssertSize(2 * (10 + sizeof(SSPNode)), cPad.GetUsedSize());
+	cPad.Kill();
+#endif // BUILD_64
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestScratchPad(void)
 {
 	BeginTests();
@@ -155,6 +174,7 @@ void TestScratchPad(void)
 	TestScratchPadAdd();
 	TestScratchPadRollback();
 	TestScratchPadRecycle();
+	TestScratchPadNoRoom();
 
 	TestStatistics();
 }

@@ -11,7 +11,8 @@ class CDataMemoryAllocator : public CLocalMallocator
 {
 CONSTRUCTABLE(CDataMemoryAllocator)
 protected:
-	CDataMemory		mcMemory;
+	CDataMemory				mcMemory;
+	CMemoryFreeListParams	mcReadParams;	//The size classes Read read, which mcMemory then uses.
 
 public:
 	void			Init(void);

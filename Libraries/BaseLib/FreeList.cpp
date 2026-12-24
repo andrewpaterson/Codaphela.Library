@@ -131,8 +131,9 @@ uint8 CFreeList::CalculateOffset(SFNode* psNode)
 	}
 	else
 	{
+		//Within one alignment, whatever the two come to: a node's offset has no room for more.
 		iOffset = (muiAlignment - iByteDiff);
-		return muiOffset + iOffset;
+		return (uint8)((muiOffset + iOffset) % muiAlignment);
 	}
 }
 
@@ -206,6 +207,10 @@ void* CFreeList::Add(SFNode** ppsNode)
 	if (psNode == NULL)
 	{
 		psNode = AllocateNew();
+		if (psNode == NULL)
+		{
+			return NULL;
+		}
 	}
 
 	iPosition = FindFirstFreePosition(psNode);
@@ -226,7 +231,10 @@ void* CFreeList::Add(void* pvData)
 	void*	pvTemp;
 
 	pvTemp = Add();
-	memcpy(pvTemp, pvData, muiElementSize);
+	if (pvTemp != NULL)
+	{
+		memcpy(pvTemp, pvData, muiElementSize);
+	}
 	return pvTemp;
 }
 
@@ -389,6 +397,10 @@ SFNode* CFreeList::AllocateNew(void)
 		}
 
 		psNew = (SFNode*)mcList.InsertAfterTail(CalculateNodeSize(iChunkSize));
+		if (psNew == NULL)
+		{
+			return NULL;
+		}
 	}
 
 	iBitArraySize = CalculateBitArraySize((size)iChunkSize);

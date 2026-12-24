@@ -61,7 +61,7 @@ Frees every chunk and every spare chunk.
 Returns a piece of uiSize bytes: it takes uiSize and a header's bytes from the stack
 ([`CMemoryStackExtended::Add`]), writes the header with the size and marked used, and returns the bytes after it.
 A piece larger than a chunk gets a block of its own.  It doesn't check that it got memory: if the block couldn't
-be allocated it writes the header through NULL.
+be allocated it returns NULL.
 
 ### [`CScratchPad::Reset`]
 

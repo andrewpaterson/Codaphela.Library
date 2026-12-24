@@ -229,6 +229,18 @@ bGiveBackChunk it unmaps the kept chunk too, if it is empty.  What is still allo
 
 - `bGiveBackChunk`: true for [`TME_GiveBack`], false for [`TME_KeepChunk`].
 
+### [`CThreadMallocatorArena::MallocFromChunks`]
+
+Allocates uiBytes from the arena's own free blocks ([`CTrueMallocator::Malloc`]) and clears the block's second word,
+where the mark of a freed block may be left.
+
+- Returns: the memory; NULL if no free block is big enough.
+
+### [`CThreadMallocatorArena::FreedTwice`]
+
+Logs an error that the block at pv is free already ([`CLogger::Error2`]).  The block is left as it is: putting it on
+a list a second time would hand it out twice.
+
 ### [`CThreadMallocatorArena::IsValid`]
 
 Whether the arena is consistent: the block allocator is valid ([`CTrueMallocator::IsValid`]), every block on a
@@ -349,7 +361,9 @@ to FreeBlockOfItsOwn, and another thread's is pushed onto that arena's remote li
 A chunk without [`THREAD_MALLOCATOR_MAGIC`] isn't this allocator's: the pointer is logged and left alone
 (NotAllocatedHere).
 
-It doesn't check for a pointer that is freed twice.
+A block freed twice is logged and left alone ([`CThreadMallocatorArena::FreedTwice`]).  A free block has a mark in its
+second word until it is handed out again ([`ThreadMallocatorFreedMark`]).  One that was handed out again between the
+two is a block in use, so the second Free frees it under whoever has it now.
 
 ### [`CThreadMallocator::Size`]
 

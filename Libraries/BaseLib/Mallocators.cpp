@@ -153,8 +153,6 @@ CMallocator* CMallocators::Read(CFileReader* pcFileReader)
 //////////////////////////////////////////////////////////////////////////
 bool CMallocators::Write(CFileWriter* pcFileWriter, CMallocator* pcMalloc)
 {
-	CLocalMallocator*	pcLocal;
-
 	if (!IsInitialised())
 	{
 		return false;
@@ -172,15 +170,12 @@ bool CMallocators::Write(CFileWriter* pcFileWriter, CMallocator* pcMalloc)
 		return false;
 	}
 
-	if (pcMalloc->IsLocal())
+	if (!pcMalloc->Write(pcFileWriter))
 	{
-		pcLocal = (CLocalMallocator*)pcMalloc;
-		return pcLocal->Write(pcFileWriter);
+		gcLogger.Error2(__METHOD__, " Could not write mallocator [", pcMalloc->ClassName(), "].", NULL);
+		return false;
 	}
-	else
-	{
-		return true;
-	}
+	return true;
 }
 
 

@@ -138,8 +138,7 @@ How it works:
   takes its nodes from [`gcSystemAllocator`] and makes them bigger as the list grows.
 
 An element's size is kept in 16 bits and the alignment in 8.  Elements aren't cleared, when they are added or
-when they are freed.  Nothing checks for running out of memory: an Add that needs a node and can't have one
-writes through NULL.  The list has no lock.
+when they are freed.  An Add that needs a node and can't have one returns NULL.  The list has no lock.
 
 ### [`CFreeList::mcList`]
 
@@ -434,7 +433,7 @@ CalculateOffset(iOffset) returns the offset given to Init brought into the range
 ([`CalculateOffset`]).
 
 CalculateOffset(psNode) returns how many bytes to leave between psNode's bits and its first element, for where
-the node is in memory: the padding up to the alignment, and muiOffset.
+the node is in memory: the fewest that put the element muiOffset past a multiple of the alignment.
 
 ### [`CFreeList::CalculateBitArraySize`]
 

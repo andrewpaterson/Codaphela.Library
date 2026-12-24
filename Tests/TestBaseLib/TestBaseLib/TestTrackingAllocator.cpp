@@ -48,6 +48,34 @@ void TestTrackingAllocatorCount(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// No memory isn't tracked, and what a Realloc leaves where it is is tracked once.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTrackingAllocatorNothing(void)
+{
+	CTrackingAllocator	cTracking;
+	CMemoryAllocator	cMemory;
+	void*				pv;
+
+	cMemory.Init();
+	cTracking.Init(&cMemory);
+
+	AssertNull(cTracking.Malloc(0));
+	AssertInt(0, cTracking.AllocatedCount());
+
+	pv = cTracking.Malloc(50);
+	AssertPointer(pv, cTracking.Realloc(pv, 51));
+	AssertInt(1, cTracking.AllocatedCount());
+	cTracking.Free(pv);
+	AssertInt(0, cTracking.AllocatedCount());
+
+	cTracking.Kill();
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTrackingAllocator(void)
@@ -55,6 +83,7 @@ void TestTrackingAllocator(void)
 	BeginTests();
 
 	TestTrackingAllocatorCount();
+	TestTrackingAllocatorNothing();
 
 	TestStatistics();
 }

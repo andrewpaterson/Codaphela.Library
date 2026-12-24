@@ -5,14 +5,18 @@ for: Malloc, Realloc and Free are the memory's Add, Grow and Remove.  [`CMarkup`
 tags, text and attributes are allocated and with which they are all freed.
 
 It is a [`CLocalMallocator`], but writing and reading it isn't finished.  [`LocalMallocatorsInit`] doesn't register
-the class, so a file that names it can't be read unless the program registers it.  And Read and Write go through to
-the program's shared size classes, not to anything of the allocator's own: see Read.
+the class, so a file that names it can't be read unless the program registers it.
 
 It has no lock, as the memory has none.  Malloc of 0 returns NULL.
 
 ### [`CDataMemoryAllocator::mcMemory`]
 
 The memory every allocation comes from.
+
+### [`CDataMemoryAllocator::mcReadParams`]
+
+The size classes Read read from a file, which the memory then uses.  They are this allocator's own, so that reading
+one doesn't change the classes other memories share.  Init leaves them empty, and Kill frees them.
 
 ### [`CDataMemoryAllocator::Init`]
 
@@ -59,17 +63,15 @@ Returns "CDataMemoryAllocator".  It overrides nothing and nothing calls it.
 
 ### [`CDataMemoryAllocator::Read`]
 
-Initialises the memory with the program's size classes and then reads size classes from the file into them
-([`CMemoryFreeListParams::Read`]).  This is a bug: the classes it reads into are
-[`gcDataMemoryFreeListParams`], which every other data memory in the program shares.  Reading replaces them, and so
-gives every memory the file's classes, though their blocks were allocated by the old ones.
+Reads size classes from the file into mcReadParams ([`CMemoryFreeListParams::Read`]) and initialises the memory with
+them.
 
-- Returns: false if a read failed or the classes were refused, and then the shared classes are as they were.
+- Returns: false if a read failed or the classes were refused.
 
 ### [`CDataMemoryAllocator::Write`]
 
 Writes the size classes the memory uses ([`CMemoryFreeListParams::Write`]), which are the program's shared ones
-unless Init was given others.  No block is written.
+unless Init was given others or Read read some.  No block is written.
 
 - Returns: false if a write failed.
 

@@ -66,6 +66,10 @@ void* CScratchPad::Add(lsize uiSize)
 	void*		pvData;
 
 	psNode = (SSPNode*)mcScratchPad.Add(uiSize + sizeof(SSPNode));
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 	psNode->iSize = uiSize;
 	psNode->bUsed = true;
 	pvData = HeaderGetData<SSPNode, void>(psNode);

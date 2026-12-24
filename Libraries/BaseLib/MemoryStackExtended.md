@@ -128,4 +128,11 @@ How many empty chunks Recycle has kept.
 Adds a chunk of muiChunkSize to the chunks in use: the last spare if there is one, and otherwise a new one, whose
 block is allocated when the first piece is added to it.
 
-- Returns: the chunk.
+- Returns: the chunk; NULL if the list couldn't grow.
+
+### [`CMemoryStackExtended::AddToNew`]
+
+Adds a piece of uiSize bytes to pcStack, a chunk just put on the list, and counts it.  If the chunk's block can't be
+allocated the chunk is taken off again, so a failed Add leaves the stack as it was.
+
+- Returns: the piece; NULL if there is no memory.

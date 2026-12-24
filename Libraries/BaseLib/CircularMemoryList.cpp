@@ -84,7 +84,7 @@ void CCircularMemoryList::Remap(void* pvNewCache, lsize uiByteSize)
 {
 	if (pvNewCache != mpsDetail)
 	{
-		RemapDifferentMemory(RemapSinglePointer(pvNewCache, sizeof(SCircularMemoryList)), uiByteSize);
+		RemapDifferentMemory(RemapSinglePointer(pvNewCache, sizeof(SCircularMemoryList)), uiByteSize - sizeof(SCircularMemoryList));
 	}
 	else
 	{

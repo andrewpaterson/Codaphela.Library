@@ -703,6 +703,69 @@ void TestGeneralMemoryAlignments(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The block itself is on the alignment, or the offset past it, small and large and after it has grown.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGeneralMemoryAlignedBlock(void)
+{
+	CGeneralMemory	cMemory;
+	uint16			uiAlignment;
+	int16			iOffset;
+	size			i;
+	lsize			uiSize;
+	void*			pv;
+	size			iWrong;
+
+	cMemory.Init();
+	iWrong = 0;
+	for (uiAlignment = 1; uiAlignment <= 128; uiAlignment *= 2)
+	{
+		for (iOffset = -8; iOffset <= 12; iOffset += 4)
+		{
+			for (i = 0; i < 4; i++)
+			{
+				uiSize = (i < 2) ? 10 : 3000;
+				pv = cMemory.Add(uiSize, uiAlignment, iOffset);
+				iWrong += (((ptr)pv - iOffset) & (uiAlignment - 1)) != 0;
+				memset(pv, 7, uiSize);
+				pv = cMemory.Grow(pv, (i & 1) ? 200 : 6000);
+				iWrong += (((ptr)pv - iOffset) & (uiAlignment - 1)) != 0;
+				iWrong += ((uint8*)pv)[9] != 7;
+			}
+		}
+	}
+	AssertSize(0, iWrong);
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// More than there is: NULL, and what there was is still there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGeneralMemoryNoRoom(void)
+{
+#ifdef BUILD_64
+	CGeneralMemory	cMemory;
+	char*			sz;
+
+	cMemory.Init();
+	AssertNull(cMemory.Add((lsize)1 << 62));
+	sz = (char*)cMemory.Add(6);
+	strcpy(sz, "Hello");
+	AssertNull(cMemory.Grow(sz, (lsize)1 << 62));
+	AssertString("Hello", sz);
+	sz = (char*)cMemory.Grow(sz, 5000);
+	AssertNull(cMemory.Grow(sz, (lsize)1 << 62));
+	AssertString("Hello", sz);
+	cMemory.Kill();
+#endif // BUILD_64
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGeneralMemory(void)
@@ -720,6 +783,8 @@ void TestGeneralMemory(void)
 	TestGeneralMemoryIteration();
 	TestGeneralMemoryFreeListSizeIndices();
 	TestGeneralMemoryAlignments();
+	TestGeneralMemoryAlignedBlock();
+	TestGeneralMemoryNoRoom();
 
 	TestStatistics();
 }

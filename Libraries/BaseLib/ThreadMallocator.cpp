@@ -106,7 +106,7 @@ void* CThreadMallocatorArena::Malloc(lsize uiBytes, int iList)
 		}
 	}
 
-	pv = CTrueMallocator::Malloc(uiBytes);
+	pv = MallocFromChunks(uiBytes);
 	if (pv)
 	{
 		return pv;
@@ -116,7 +116,7 @@ void* CThreadMallocatorArena::Malloc(lsize uiBytes, int iList)
 	if (muiFrontBytes > 0)
 	{
 		FlushFront(0);
-		pv = CTrueMallocator::Malloc(uiBytes);
+		pv = MallocFromChunks(uiBytes);
 		if (pv)
 		{
 			return pv;
@@ -127,7 +127,25 @@ void* CThreadMallocatorArena::Malloc(lsize uiBytes, int iList)
 	{
 		return NULL;
 	}
-	return CTrueMallocator::Malloc(uiBytes);
+	return MallocFromChunks(uiBytes);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// uiBytes from the arena's own blocks, or NULL.  What was there before may have been marked as freed.
+//
+//////////////////////////////////////////////////////////////////////////
+void* CThreadMallocatorArena::MallocFromChunks(lsize uiBytes)
+{
+	void*	pv;
+
+	pv = CTrueMallocator::Malloc(uiBytes);
+	if (pv)
+	{
+		((lsize*)pv)[1] = 0;
+	}
+	return pv;
 }
 
 
@@ -150,10 +168,23 @@ bool CThreadMallocatorArena::TakeRemote(void)
 	while (pv)
 	{
 		pvNext = *(void**)pv;
+		((lsize*)pv)[1] = 0;
 		Free(pv);
 		pv = pvNext;
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pv was given to Free and is free already.  It is left as it is: on its list twice it would be handed out twice.
+// It is seen while the block hasn't been given out again; after that it is a block like any other.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadMallocatorArena::FreedTwice(void* pv)
+{
+	gcLogger.Error2(__METHOD__, " Memory [", PointerToString(pv), "] was freed twice.", NULL);
 }
 
 
@@ -635,6 +666,12 @@ void CThreadMallocator::FreeBlockOfItsOwn(SThreadMallocatorChunk* psChunk)
 		if (!mapsKept[i])
 		{
 			uiSlot = i;
+		}
+		else if (mapsKept[i] == psChunk)
+		{
+			mcKeptLock.Unlock();
+			gcLogger.Error2(__METHOD__, " Memory [", PointerToString(psChunk + 1), "] was freed twice.", NULL);
+			return;
 		}
 	}
 	while ((uiSlot == THREAD_MALLOCATOR_KEPT_BLOCKS) || (muiKeptBytes + psChunk->uiBytes > THREAD_MALLOCATOR_KEPT_BYTES))

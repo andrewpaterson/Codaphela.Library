@@ -36,8 +36,8 @@ mallocator's [`CMallocator::SizeOffset`]:
 everything a collection allocated was freed.
 
 It names itself as the mallocator it counts: ClassName, ClassSize, IsLocal and ShortName all answer for that one.
-The header's comments say this looks wrong and that the class should use [`CONSTRUCTABLE`]; what it breaks is
-writing a collection that uses one ([`CMallocators::Write`]).
+So a collection that uses one is written with the counted mallocator, and read back with that and no counting.  The
+header's comments say this looks wrong and that the class should use [`CONSTRUCTABLE`].
 
 The totals are plain fields with no lock: one counting allocator isn't safe to use from two threads.
 
@@ -108,8 +108,14 @@ Returns the counted mallocator's class size, not this class's.
 
 ### [`CCountingAllocator::IsLocal`]
 
-Returns whether the counted mallocator is local.  This is a trap: a counting allocator isn't a
-[`CLocalMallocator`], and [`CMallocators::Write`] casts a mallocator that says it is local to one.
+Returns whether the counted mallocator is local.  A counting allocator isn't a [`CLocalMallocator`] itself, so one
+that says it is local mustn't be cast to one.
+
+### [`CCountingAllocator::Write`]
+
+Has the counted mallocator write its settings.
+
+- Returns: what the counted mallocator returned.
 
 ### [`CCountingAllocator::SizeOffset`]
 

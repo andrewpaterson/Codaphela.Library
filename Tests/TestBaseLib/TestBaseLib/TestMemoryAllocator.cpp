@@ -8,6 +8,11 @@
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/CountingAllocator.h"
+#include "BaseLib/TrackingAllocator.h"
+#include "BaseLib/ReuseAllocator.h"
+#include "BaseLib/Mallocators.h"
+#include "BaseLib/LocalMallocatorConstructors.h"
 #include "TestLib/Assert.h"
 #include "ConstructorsTestClasses.h"
 
@@ -251,6 +256,102 @@ void TestMallocatorsNull(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The size classes read are the allocator's own: those every other data memory has stay as they were.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryAllocatorDataReadWrite(void)
+{
+	CDataMemoryAllocator	cAlloc;
+	CDataMemoryAllocator	cAllocIn;
+	CMemoryFreeListParams	cParams;
+	CFileBasic				cFile;
+	size					uiNumParams;
+
+	MemoryInit();
+	DataMemoryInit();
+	uiNumParams = gcDataMemoryFreeListParams.NumParams();
+
+	cParams.Init(sizeof(SDataMemoryAllocation), false);
+	cParams.AddParamBlock(24, 16, 32);
+	cParams.AddParamBlock(40, 24, 32);
+	cAlloc.Init(&cParams);
+
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_ReadWrite_Create);
+	AssertTrue(cAlloc.Write(&cFile));
+	cFile.Seek(0);
+	AssertTrue(cAllocIn.Read(&cFile));
+	cFile.Close();
+	cFile.Kill();
+
+	AssertSize(2, cAllocIn.GetMemory()->GetFreeListParams()->NumParams());
+	AssertSize(uiNumParams, gcDataMemoryFreeListParams.NumParams());
+	AssertNotNull(cAllocIn.Malloc(30));
+	AssertNotNull(cAllocIn.Malloc(300));
+
+	cAllocIn.Kill();
+	cAlloc.Kill();
+	cParams.Kill();
+	DataMemoryKill();
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A counting or tracking allocator is written as the one it is over.  A reuse allocator can't be read back.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryAllocatorWriteWrapped(void)
+{
+	CMemoryAllocator	cAlloc;
+	CCountingAllocator	cCounting;
+	CTrackingAllocator	cTracking;
+	CReuseAllocator		cReuse;
+	CMallocator*		pcRead;
+	CFileBasic			cFile;
+	SLogConfig			sLogConfig;
+
+	MemoryInit();
+	LocalMallocatorsInit(&gcConstructors, &gcMallocators);
+	cAlloc.Init(16);
+	cCounting.Init(&cAlloc);
+	cTracking.Init(&cAlloc);
+	cReuse.Init(100);
+
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_ReadWrite_Create);
+	AssertTrue(gcMallocators.Write(&cFile, &cCounting));
+	AssertTrue(gcMallocators.Write(&cFile, &cTracking));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(gcMallocators.Write(&cFile, &cReuse));
+	gcLogger.SetConfig(&sLogConfig);
+
+	cFile.Seek(0);
+	pcRead = gcMallocators.Read(&cFile);
+	AssertNotNull(pcRead);
+	AssertString("CMemoryAllocator", pcRead->ClassName());
+	AssertSize(16, ((CMemoryAllocator*)pcRead)->GetMemory()->GetDefaultAlignment());
+	pcRead->Kill();
+	free(pcRead);
+	pcRead = gcMallocators.Read(&cFile);
+	AssertNotNull(pcRead);
+	AssertString("CMemoryAllocator", pcRead->ClassName());
+	pcRead->Kill();
+	free(pcRead);
+	cFile.Close();
+	cFile.Kill();
+
+	cReuse.Kill();
+	cTracking.Kill();
+	cCounting.Kill();
+	cAlloc.Kill();
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryAllocator(void)
@@ -261,6 +362,8 @@ void TestMemoryAllocator(void)
 	TestMemoryAllocatorReadWrite();
 	TestMallocatorsReadBadName();
 	TestMallocatorsNull();
+	TestMemoryAllocatorDataReadWrite();
+	TestMemoryAllocatorWriteWrapped();
 
 	TestStatistics();
 }

@@ -1757,11 +1757,6 @@ size CalculateStride(size iElementSize, uint16 uiAlignment)
 //////////////////////////////////////////////////////////////////////////
 uint8 CalculateOffset(int16 iOffset, uint16 uiAlignment)
 {
-	if ((iOffset == -8) && ((uiAlignment == 4) || (uiAlignment == 8)))
-	{
-		return 0;
-	}
-
 	//Signed (where an int is 16 bits a uint16 would make the remainder unsigned).
 	if (iOffset < 0)
 	{

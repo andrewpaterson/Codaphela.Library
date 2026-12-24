@@ -183,8 +183,7 @@ void* CMemoryStackExtended::Add(lsize uiSize)
 	{
 		pcStack = mcStacks.Add();
 		pcStack->Init(uiSize);
-		muiElements++;
-		return pcStack->Add(uiSize);
+		return AddToNew(pcStack, uiSize);
 	}
 
 	i = mcStacks.NumElements();
@@ -204,9 +203,30 @@ void* CMemoryStackExtended::Add(lsize uiSize)
 		while (i != 0);
 	}
 
-	pcStack = AddChunk();
+	return AddToNew(AddChunk(), uiSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first uiSize bytes of pcStack, the last stack, which has just been
+// added.  It is where the stack's memory is asked for: with none it is
+// taken away again, and NULL returned.
+//
+//////////////////////////////////////////////////////////////////////////
+void* CMemoryStackExtended::AddToNew(CMemoryStack* pcStack, lsize uiSize)
+{
+	void*	pv;
+
+	pv = pcStack->Add(uiSize);
+	if (pv == NULL)
+	{
+		pcStack->Kill();
+		mcStacks.RemoveTail();
+		return NULL;
+	}
 	muiElements++;
-	return pcStack->Add(uiSize);
+	return pv;
 }
 
 

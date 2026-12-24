@@ -90,6 +90,7 @@ struct SThreadMallocatorChunk
 
 
 #define THREAD_MALLOCATOR_MAGIC			((lsize)0x7EADC0DA)
+#define THREAD_MALLOCATOR_FREED			((lsize)0x5EF2EEDB)							//See ThreadMallocatorFreedMark.
 
 
 //Never a thread's arena, so a block of its own is never taken for one of the freeing thread's.
@@ -136,7 +137,9 @@ protected:
 
 	void	PushFront(void* pv, lsize uiBlock, int iList);
 	void*	PopFront(int iList);
+	void*	MallocFromChunks(lsize uiBytes);
 	void	FreeRemote(void* pv);
+	void	FreedTwice(void* pv);
 	bool	TakeRemote(void);
 	void	FlushFront(lsize uiBytesLeft);
 	bool	AddChunk(void);
@@ -218,6 +221,19 @@ inline lsize ThreadMallocatorBlock(void* pv)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the second word of a freed block's data is until the block is given out again, so that freeing it twice is seen.
+// It is made from the block's address, so data that is copied never has it.  A flag beside the size would do, but
+// changing that in every Malloc and Free has each wait for the last.
+//
+//////////////////////////////////////////////////////////////////////////
+inline lsize ThreadMallocatorFreedMark(void* pv)
+{
+	return (lsize)pv ^ THREAD_MALLOCATOR_FREED;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The highest set bit of ui, which isn't 0.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -290,6 +306,7 @@ inline void* CThreadMallocatorArena::PopFront(int iList)
 	{
 		mapvFrontLists[iList] = *(void**)pv;
 		muiFrontBytes -= ThreadMallocatorBlock(pv);
+		((lsize*)pv)[1] = 0;
 	}
 	return pv;
 }
@@ -388,6 +405,13 @@ inline void CThreadMallocatorArena::Free(void* pv)
 {
 	lsize	uiBlock;
 
+	if ((((lsize*)pv)[1] == ThreadMallocatorFreedMark(pv)) || (((STrueMallocatorBlock*)((uint8*)pv - TRUE_MALLOCATOR_HEADER))->uiSize & TRUE_MALLOCATOR_FREE))
+	{
+		FreedTwice(pv);
+		return;
+	}
+
+	((lsize*)pv)[1] = ThreadMallocatorFreedMark(pv);
 	uiBlock = ThreadMallocatorBlock(pv);
 	if (uiBlock <= THREAD_MALLOCATOR_FRONT_BLOCK)
 	{
@@ -412,6 +436,14 @@ inline void CThreadMallocatorArena::Free(void* pv)
 inline void CThreadMallocatorArena::FreeRemote(void* pv)
 {
 	void*	pvHead;
+
+	//Writing the link again would cut the list it is on.
+	if ((((lsize*)pv)[1] == ThreadMallocatorFreedMark(pv)) || (AtomicLoadSize(&((STrueMallocatorBlock*)((uint8*)pv - TRUE_MALLOCATOR_HEADER))->uiSize) & TRUE_MALLOCATOR_FREE))
+	{
+		FreedTwice(pv);
+		return;
+	}
+	((lsize*)pv)[1] = ThreadMallocatorFreedMark(pv);
 
 	pvHead = AtomicLoadPointer(&mpvRemote);
 	do

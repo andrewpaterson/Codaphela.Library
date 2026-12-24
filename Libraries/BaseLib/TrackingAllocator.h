@@ -26,6 +26,7 @@ public:
 	size			ClassSize(void) override;
 
 	bool			IsLocal(void) const override;
+	bool			Write(CFileWriter* pcFileWriter) override;
 	size			SizeOffset(void) override;
 
 	//This looks very wrong.

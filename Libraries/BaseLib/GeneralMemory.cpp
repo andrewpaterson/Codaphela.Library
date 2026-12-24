@@ -399,7 +399,11 @@ void* CGeneralMemory::Grow(void* pvInitial, lsize uiSize)
 		else
 		{
 			pcList = CFreeList::GetSlabNode(psAlloc)->pcList;
-			pvNew = Add(uiSize, pcList->GetAlignment(), pcList->GetOffset());
+			pvNew = Add(uiSize, pcList->GetAlignment(), BlockOffset(pcList->GetAlignment(), pcList->GetOffset()));
+			if ((pvNew == NULL) && (uiSize != 0))
+			{
+				return NULL;
+			}
 			CopyAllocation(pvNew, pvInitial, uiSize, psAlloc->uiSize);
 			DeallocateInFreeList(pcList, psAlloc);
 			return pvNew;
@@ -410,7 +414,11 @@ void* CGeneralMemory::Grow(void* pvInitial, lsize uiSize)
 		psNode = (SLLAlignedNode*)RemapSinglePointer(psAlloc, -(ptrdiff_t)sizeof(SLLAlignedNode));
 		if (uiSize <= mcFreeListParams.GetMaxFreeListElementSize())
 		{
-			pvNew = Add(uiSize, psNode->sAligned.iAlignment, psNode->sAligned.iOffset);
+			pvNew = Add(uiSize, psNode->sAligned.iAlignment, BlockOffset(psNode->sAligned.iAlignment, psNode->sAligned.iOffset));
+			if ((pvNew == NULL) && (uiSize != 0))
+			{
+				return NULL;
+			}
 			CopyAllocation(pvNew, pvInitial, uiSize, psAlloc->uiSize);
 			DeallocateInLargeList(psAlloc);
 			return pvNew;
@@ -418,6 +426,10 @@ void* CGeneralMemory::Grow(void* pvInitial, lsize uiSize)
 		else
 		{
 			psAlloc = (SGeneralMemoryAllocation*)mcLargeList.Grow(psAlloc, uiSize + sizeof(SGeneralMemoryAllocation));
+			if (psAlloc == NULL)
+			{
+				return NULL;
+			}
 			psAlloc->uiSize = uiSize;
 			pvNew = RemapSinglePointer(psAlloc, sizeof(SGeneralMemoryAllocation));
 			return pvNew;
@@ -448,6 +460,10 @@ void* CGeneralMemory::AllocateInFreeList(CFreeList* pcFreeList, size uiElementSi
 	SGeneralMemoryAllocation*	psMemoryAllocation;
 
 	psMemoryAllocation = (SGeneralMemoryAllocation*)pcFreeList->Add();
+	if (psMemoryAllocation == NULL)
+	{
+		return NULL;
+	}
 	psMemoryAllocation->uiSize = uiElementSize;
 	psMemoryAllocation->uiAllocCount = muiAllocCount;
 	psMemoryAllocation->szDebug[0] = psMemoryAllocation->szDebug[1] = psMemoryAllocation->szDebug[2] = psMemoryAllocation->szDebug[3] = -1;
@@ -527,7 +543,11 @@ void* CGeneralMemory::AllocateInLargeList(lsize uiSize, uint16 uiAlignment, int1
 {
 	SGeneralMemoryAllocation*	psMemoryAllocation;
 
-	psMemoryAllocation = (SGeneralMemoryAllocation*)mcLargeList.InsertAfterTail(uiSize + sizeof(SGeneralMemoryAllocation), uiAlignment, iOffset);
+	psMemoryAllocation = (SGeneralMemoryAllocation*)mcLargeList.InsertAfterTail(uiSize + sizeof(SGeneralMemoryAllocation), uiAlignment, HeaderOffset(uiAlignment, iOffset));
+	if (psMemoryAllocation == NULL)
+	{
+		return NULL;
+	}
 	psMemoryAllocation->uiSize = uiSize;
 	psMemoryAllocation->uiAllocCount = muiAllocCount;
 	psMemoryAllocation->szDebug[0] = psMemoryAllocation->szDebug[1] = psMemoryAllocation->szDebug[2] = psMemoryAllocation->szDebug[3] = -1;
@@ -602,6 +622,30 @@ bool CGeneralMemory::CanAlign(uint16 uiAlignment, int16 iOffset)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where an allocation's header goes for the block after it to be iOffset
+// past a multiple of uiAlignment, as an offset of 0 to uiAlignment - 1.
+//
+//////////////////////////////////////////////////////////////////////////
+int16 CGeneralMemory::HeaderOffset(uint16 uiAlignment, int16 iOffset)
+{
+	return CalculateOffset((int16)(iOffset - (int16)sizeof(SGeneralMemoryAllocation)), uiAlignment);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The offset of the block whose header is at iHeaderOffset: HeaderOffset
+// the other way.
+//
+//////////////////////////////////////////////////////////////////////////
+int16 CGeneralMemory::BlockOffset(uint16 uiAlignment, int16 iHeaderOffset)
+{
+	return CalculateOffset((int16)(iHeaderOffset + (int16)sizeof(SGeneralMemoryAllocation)), uiAlignment);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether there is a free list for elements of iListSize, header and all.
 // psDesc is filled in to search for it with, and piIndex is its place in
 // mcOrder, or where it goes.  Classes share a list only if their elements
@@ -656,7 +700,7 @@ CFreeList* CGeneralMemory::GetOrAddFreeList(size iElementSize, uint16 uiAlignmen
 	else
 	{
 		pcList = mcFreeLists.InsertAfterTail();
-		pcList->Init(psParams->iMaxListSize, (uint8)uiAlignment, 0, true);
+		pcList->Init(psParams->iMaxListSize, (uint8)uiAlignment, HeaderOffset(uiAlignment, iOffset), true);
 		sDesc.pcFreeList = pcList;
 		mcOrder.InsertAt(&sDesc, iIndex);
 	}

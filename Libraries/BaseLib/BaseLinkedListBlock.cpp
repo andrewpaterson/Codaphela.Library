@@ -123,6 +123,10 @@ void* CBaseLinkedListBlock::Get(size iNum)
 //////////////////////////////////////////////////////////////////////////
 void* CBaseLinkedListBlock::InsertDetachedAfterTail(SLLNode* psNode)
 {
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 	mcList.InsertAfterTail(psNode);
 	return NodeGetData(psNode);
 }
@@ -134,6 +138,10 @@ void* CBaseLinkedListBlock::InsertDetachedAfterTail(SLLNode* psNode)
 //////////////////////////////////////////////////////////////////////////
 void* CBaseLinkedListBlock::InsertDetachedBeforeHead(SLLNode* psNode)
 {
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 	mcList.InsertBeforeHead(psNode);
 	return NodeGetData(psNode);
 }
@@ -145,6 +153,10 @@ void* CBaseLinkedListBlock::InsertDetachedBeforeHead(SLLNode* psNode)
 //////////////////////////////////////////////////////////////////////////
 void* CBaseLinkedListBlock::InsertDetachedBeforeNode(SLLNode* psDataNode, SLLNode* psDataPos)
 {
+	if (psDataNode == NULL)
+	{
+		return NULL;
+	}
 	mcList.InsertAfterNode(psDataPos, psDataNode);
 	return NodeGetData(psDataNode);
 }
@@ -156,6 +168,10 @@ void* CBaseLinkedListBlock::InsertDetachedBeforeNode(SLLNode* psDataNode, SLLNod
 //////////////////////////////////////////////////////////////////////////
 void* CBaseLinkedListBlock::InsertDetachedAfterNode(SLLNode* psDataNode, SLLNode* psData)
 {
+	if (psDataNode == NULL)
+	{
+		return NULL;
+	}
 	mcList.InsertAfterNode(psData, psDataNode);
 	return NodeGetData(psDataNode);
 }

@@ -80,12 +80,11 @@ has no ending 0.
 ### [`CMallocators::Write`]
 
 Writes pcMalloc's short name to pcFileWriter and, if pcMalloc says it is local, its settings
-([`CLocalMallocator::Write`]).  It doesn't check that pcMalloc is registered, so it can write a name that Read
+([`CMallocator::Write`]).  It doesn't check that pcMalloc is registered, so it can write a name that Read
 won't find.
 
-It casts a mallocator whose [`CMallocator::IsLocal`] is true to a [`CLocalMallocator`].  A
-[`CReuseAllocator`] says true, and so does a [`CCountingAllocator`] or [`CTrackingAllocator`] over a local
-mallocator, and none of them is one: writing a collection that uses one of these calls through the wrong class.
+The settings are written by [`CMallocator::Write`].  A [`CCountingAllocator`] or [`CTrackingAllocator`] has the one it
+wraps write its own.  A [`CReuseAllocator`] can't be written, which is logged as an error.
 
 - Returns: false if the registry isn't initialised, pcMalloc is NULL, or the name or the settings can't be
   written.

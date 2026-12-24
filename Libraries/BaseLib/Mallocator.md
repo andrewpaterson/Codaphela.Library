@@ -68,9 +68,17 @@ objects at once.
 
 ### [`CMallocator::IsLocal`]
 
-Whether this is a local mallocator.  [`CMallocators::Write`] casts a mallocator that says so to a
-[`CLocalMallocator`] and writes its settings, and [`CMallocators::Read`] makes a new one of its class and reads
-them, so only a [`CLocalMallocator`] may return true.
+Whether this is a local mallocator: one a file has the settings of, from which [`CMallocators::Read`] makes a new one.
+A mallocator that wraps another answers for the one it wraps.
+
+### [`CMallocator::Write`]
+
+Writes the mallocator's settings to pcFileWriter, for [`CMallocators::Write`].  This one is for a mallocator with none
+to write: it writes nothing.  [`CLocalMallocator::Write`] writes a local one's, and [`CCountingAllocator`] and
+[`CTrackingAllocator`] have the mallocator they wrap write its own.
+
+- Returns: true; false for a mallocator that says it is local and doesn't write its settings, as a
+  [`CReuseAllocator`] does.
 
 ### [`CMallocator::SizeOffset`]
 

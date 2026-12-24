@@ -62,6 +62,7 @@ public:
 
 protected:
 	CMemoryStack*	AddChunk(void);
+	void*			AddToNew(CMemoryStack* pcStack, lsize uiSize);
 
 };
 

@@ -902,6 +902,110 @@ void TestThreadMallocatorNotItsOwn(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A block freed again while it is free is left on the one list it is on, and is handed out once: by this thread, a
+// block of its own, and blocks another thread allocated.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestThreadMallocatorFreedTwice(void)
+{
+	void*			pv;
+	void*			pvOther;
+	void*			pvAgain;
+	SLogConfig		sLogConfig;
+
+	sLogConfig = gcLogger.SetSilent();
+
+	pv = gcThreadMallocator.Malloc(40);
+	pvOther = gcThreadMallocator.Malloc(40);
+	gcThreadMallocator.Free(pv);
+	gcThreadMallocator.Free(pvOther);
+	gcThreadMallocator.Free(pv);
+	pvAgain = gcThreadMallocator.Malloc(40);
+	AssertPointer(pvOther, pvAgain);
+	AssertPointer(pv, gcThreadMallocator.Malloc(40));
+	pvOther = gcThreadMallocator.Malloc(40);
+	AssertTrue((pvOther != pv) && (pvOther != pvAgain));
+	gcThreadMallocator.Free(pv);
+	gcThreadMallocator.Free(pvOther);
+	gcThreadMallocator.Free(pvAgain);
+
+	//Too big for a front list: it is joined to the free memory round it.
+	pv = gcThreadMallocator.Malloc(THREAD_MALLOCATOR_FRONT_BLOCK * 2);
+	pvOther = gcThreadMallocator.Malloc(THREAD_MALLOCATOR_FRONT_BLOCK * 2);
+	gcThreadMallocator.Free(pv);
+	gcThreadMallocator.Free(pv);
+	AssertTrue(gcThreadMallocator.IsThreadArenaValid());
+	gcThreadMallocator.Free(pvOther);
+	gcThreadMallocator.Free(pvOther);
+	AssertTrue(gcThreadMallocator.IsThreadArenaValid());
+
+	//A block of its own.
+	pv = gcThreadMallocator.Malloc(THREAD_MALLOCATOR_ARENA_BYTES * 2);
+	gcThreadMallocator.Free(pv);
+	gcThreadMallocator.Free(pv);
+	pvAgain = gcThreadMallocator.Malloc(THREAD_MALLOCATOR_ARENA_BYTES * 2);
+	pvOther = gcThreadMallocator.Malloc(THREAD_MALLOCATOR_ARENA_BYTES * 2);
+	AssertTrue(pvAgain != pvOther);
+	gcThreadMallocator.Free(pvAgain);
+	gcThreadMallocator.Free(pvOther);
+
+	gcLogger.SetConfig(&sLogConfig);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestThreadMallocatorFreeTwice(void* pv)
+{
+	gcThreadMallocator.Free(pv);
+	gcThreadMallocator.Free(pv);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// This thread's block, freed twice by another before this one takes it back, and once more after.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestThreadMallocatorFreedTwiceByAnother(void)
+{
+	CNativeThread	cThread;
+	void*			pv;
+	void*			pvAgain;
+	void*			pvOther;
+	SLogConfig		sLogConfig;
+
+	sLogConfig = gcLogger.SetSilent();
+	pv = gcThreadMallocator.Malloc(48);
+
+	cThread.Init();
+	AssertTrue(cThread.Start(TestThreadMallocatorFreeTwice, pv));
+	cThread.Join();
+	cThread.Kill();
+	gcThreadMallocator.Flush();
+	AssertTrue(gcThreadMallocator.IsThreadArenaValid());
+
+	pv = gcThreadMallocator.Malloc(48);
+	gcThreadMallocator.Free(pv);
+	cThread.Init();
+	AssertTrue(cThread.Start(TestThreadMallocatorFreeTwice, pv));
+	cThread.Join();
+	cThread.Kill();
+	AssertTrue(gcThreadMallocator.IsThreadArenaValid());
+	pvAgain = gcThreadMallocator.Malloc(48);
+	pvOther = gcThreadMallocator.Malloc(48);
+	AssertTrue(pvAgain != pvOther);
+	gcThreadMallocator.Free(pvAgain);
+	gcThreadMallocator.Free(pvOther);
+
+	gcLogger.SetConfig(&sLogConfig);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestThreadMallocator(void)
@@ -918,6 +1022,8 @@ void TestThreadMallocator(void)
 	TestThreadMallocatorThreadEnded();
 	TestThreadMallocatorEndedIdleArenas();
 	TestThreadMallocatorNotItsOwn();
+	TestThreadMallocatorFreedTwice();
+	TestThreadMallocatorFreedTwiceByAnother();
 
 	TestStatistics();
 }

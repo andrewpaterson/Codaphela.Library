@@ -43,7 +43,10 @@ void* CTrackingAllocator::Malloc(lsize uiSize)
 	void*	pv;
 
 	pv = mpcAlloc->Malloc(uiSize);
-	mapv.Add(&pv);
+	if (pv != NULL)
+	{
+		mapv.Add(&pv);
+	}
 
 	return pv;
 }
@@ -58,12 +61,20 @@ void* CTrackingAllocator::Realloc(void* pv, lsize uiSize)
 	void*	pvNew;
 
 	pvNew = mpcAlloc->Realloc(pv, uiSize);
-	if (pvNew != pv)
+	if ((pvNew == pv) || ((pvNew == NULL) && (uiSize != 0)))
+	{
+		//Where it was, or no room: pv is still allocated.
+		return pvNew;
+	}
+
+	if (pv != NULL)
 	{
 		mapv.Remove(&pv);
 	}
-	mapv.Add(&pvNew);
-
+	if (pvNew != NULL)
+	{
+		mapv.Add(&pvNew);
+	}
 	return pvNew;
 }
 
@@ -112,6 +123,18 @@ size CTrackingAllocator::ClassSize(void)
 bool CTrackingAllocator::IsLocal(void) const
 {
 	return mpcAlloc->IsLocal();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Written as the allocator it is over, whose name it has: that one is read
+// back, without this one round it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTrackingAllocator::Write(CFileWriter* pcFileWriter)
+{
+	return mpcAlloc->Write(pcFileWriter);
 }
 
 

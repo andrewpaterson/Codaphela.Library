@@ -29,7 +29,14 @@ void CDataMemoryAllocator::Init(CMemoryFreeListParams* pcFreeListParams)
 //////////////////////////////////////////////////////////////////////////
 void CDataMemoryAllocator::Kill(void)
 {
+	bool	bRead;
+
+	bRead = mcMemory.GetFreeListParams() == &mcReadParams;
 	mcMemory.Kill();
+	if (bRead)
+	{
+		mcReadParams.Kill();
+	}
 }
 
 
@@ -129,12 +136,15 @@ const char* CDataMemoryAllocator::GetName(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CDataMemoryAllocator::Read(CFileReader* pcFileReader)
 {
-	CMemoryFreeListParams* pcParams;
+	mcReadParams.Init(sizeof(SDataMemoryAllocation), false);
+	if (!mcReadParams.Read(pcFileReader))
+	{
+		mcReadParams.Kill();
+		return false;
+	}
 
-	mcMemory.Init();
-	pcParams = mcMemory.GetFreeListParams();
-
-	return pcParams->Read(pcFileReader);
+	mcMemory.Init(&mcReadParams);
+	return true;
 }
 
 

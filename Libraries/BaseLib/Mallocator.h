@@ -26,6 +26,7 @@ public:
 	virtual size		FreeMultiple(CArrayVoidPtr* pav);
 
 	virtual bool		IsLocal(void) const =0;
+	virtual bool		Write(CFileWriter* pcFileWriter);
 
 	virtual size		SizeOffset(void) =0;
 

@@ -88,6 +88,10 @@ void* CLinkedListBlockAligned::InsertAfterTail(lsize uiSize, uint16 uiAlignment,
 	SLLAlignedNode*	psNode;
 
 	psNode = AllocateDetached(uiSize, uiAlignment, iOffset);
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 	return CBaseLinkedListBlock::InsertDetachedAfterTail(&psNode->sNode);
 }
 
@@ -101,6 +105,10 @@ void* CLinkedListBlockAligned::InsertBeforeHead(lsize uiSize, uint16 uiAlignment
 	SLLAlignedNode* psNode;
 
 	psNode = AllocateDetached(uiSize, uiAlignment, iOffset);
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 	return CBaseLinkedListBlock::InsertDetachedBeforeHead(&psNode->sNode);
 }
 
@@ -115,6 +123,10 @@ void* CLinkedListBlockAligned::InsertBeforeNode(void* pvPos, lsize uiSize, uint1
 	SLLAlignedNode*	psNodePos;
 
 	psNode = AllocateDetached(uiSize, uiAlignment, iOffset);
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 	psNodePos = DataGetHeader<SLLAlignedNode, void>(pvPos);
 	return CBaseLinkedListBlock::InsertDetachedBeforeNode(&psNode->sNode, &psNodePos->sNode);
 }
@@ -130,6 +142,10 @@ void* CLinkedListBlockAligned::InsertAfterNode(void* pvPos, lsize uiSize, uint16
 	SLLAlignedNode*	psNodePos;
 
 	psNode = AllocateDetached(uiSize, uiAlignment, iOffset);
+	if (psNode == NULL)
+	{
+		return NULL;
+	}
 	psNodePos = DataGetHeader<SLLAlignedNode, void>(pvPos);
 	return CBaseLinkedListBlock::InsertDetachedAfterNode(&psNode->sNode, &psNodePos->sNode);
 }
@@ -338,6 +354,10 @@ void* CLinkedListBlockAligned::Grow(void* pvData, lsize uiNewSize)
 	else
 	{
 		pvNew = InsertAfterNode(pvData, uiNewSize, psNodeHeader->sAligned.iAlignment, psNodeHeader->sAligned.iOffset);
+		if (pvNew == NULL)
+		{
+			return NULL;
+		}
 		uiSize = (uiNewSize < psNodeHeader->sAligned.uiSize) ? uiNewSize : psNodeHeader->sAligned.uiSize;
 		memcpy(pvNew, pvData, uiSize);
 		Remove(pvData);

@@ -104,10 +104,7 @@ has, calls RemapSameMemory for the new size.  NULL sets both pointers to NULL.
 
 Remap(void*, uiByteSize) is for memory that may be another block altogether.  If pvNewCache isn't the present block
 it calls RemapDifferentMemory, which copies the elements into it; the old block is left for the caller to free.
-If it is the present block it calls RemapSameMemory.  Only tests call this overload.  This is a bug: it passes
-uiByteSize whole to RemapDifferentMemory, which takes it as the elements' size, so the list then believes it has an
-[`SCircularMemoryList`]'s size more than the block holds, and elements added later can be written that far past the
-block's end.
+If it is the present block it calls RemapSameMemory.  Only tests call this overload.
 
 - `uiByteSize`: the whole block's size, header included.
 
