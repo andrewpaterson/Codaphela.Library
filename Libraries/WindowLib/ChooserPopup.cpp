@@ -27,6 +27,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define CHOOSER_POPUP_ROWS		300		//The most rows listed: more than can be looked through without filtering.
+#define CHOOSER_POPUP_CHEVRON	3		//A row's column after a name row's icon, name and place.
 #define CHOOSER_POPUP_INSET		6		//Between the popup's edge and what it holds.
 
 
@@ -48,6 +49,8 @@ void CChooserPopup::Init(Ptr<CWindow> pWindow, SDialogLook* psLook, Ptr<CFont> p
 	mszTitle.Init();
 	mcItems.Init();
 	maiMatched.Init();
+	maiItemMenus.Init();
+	maMenus.Init();
 	maiRows.Init();
 	mcMatcher.Init("");
 	mbSortMatches = false;
@@ -94,6 +97,8 @@ void CChooserPopup::Class(void)
 	U_String(mszTitle);
 	U_Unknown(CGoToItems, mcItems);
 	U_Unknown(CArrayInt, maiMatched);
+	U_Unknown(CArrayInt, maiItemMenus);
+	M_Embedded(maMenus);
 	U_Unknown(CArrayInt, maiRows);
 	U_Unknown(CNameMatcher, mcMatcher);
 	U_Bool(mbSortMatches);
@@ -119,6 +124,12 @@ void CChooserPopup::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CChooserPopup::Free(void)
 {
+	size	i;
+
+	for (i = 0; i < maMenus.NumElements(); i++)
+	{
+		maMenus.Get(i)->GetItemClickEvent()->Remove(this);
+	}
 	if (mpPopup.IsNotNull())
 	{
 		mpPopup->GetClosedEvent()->Remove(this);
@@ -146,6 +157,7 @@ void CChooserPopup::Free(void)
 	mcChosen.Kill();
 	mcMatcher.Kill();
 	maiRows.Kill();
+	maiItemMenus.Kill();
 	maiMatched.Kill();
 	mcItems.Kill();
 	mszNote.Kill();
@@ -351,6 +363,7 @@ int32 CChooserPopup::AddIcon(Ptr<CImageCel> pIcon)
 SGoToItem* CChooserPopup::AddItem(const char* szName, const char* szLocation, int32 iIcon, size uiData, size uiMatched)
 {
 	maiMatched.Add((int)uiMatched);
+	maiItemMenus.Add(-1);
 	return mcItems.Add(szName, szLocation, iIcon, uiData, NULL);
 }
 
@@ -364,7 +377,37 @@ SGoToItem* CChooserPopup::AddItem(const char* szName, const char* szLocation, in
 SGoToItem* CChooserPopup::AddHeading(const char* szName)
 {
 	maiMatched.Add(0);
+	maiItemMenus.Add(-1);
 	return mcItems.Add(szName, NULL, -1, CHOOSER_HEADING, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A menu items can have, its index returned.  Its items are run as any
+// menu's are, by its commands or its click event.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CChooserPopup::AddMenu(Ptr<CMenuContainer> pMenu)
+{
+	pMenu->GetItemClickEvent()->Add(this, &CChooserPopup::MenuItemClicked);
+	maMenus.Add(pMenu);
+	return (int32)maMenus.NumElements() - 1;
+}
+
+
+void CChooserPopup::SetItemMenu(size uiItem, int32 iMenu)
+{
+	maiItemMenus.SetValue(uiItem, iMenu);
+}
+
+
+Ptr<CMenuContainer> CChooserPopup::GetItemMenu(size uiItem)
+{
+	int32	iMenu;
+
+	iMenu = maiItemMenus.GetValue(uiItem);
+	return (iMenu >= 0) ? maMenus.Get((size)iMenu) : Ptr<CMenuContainer>();
 }
 
 
@@ -376,6 +419,7 @@ void CChooserPopup::RemoveAllItems(void)
 {
 	mcItems.Clear();
 	maiMatched.ReInit();
+	maiItemMenus.ReInit();
 	maiRows.ReInit();
 	miChosen = -1;
 }
@@ -752,9 +796,11 @@ void CChooserPopup::Filter(void)
 //////////////////////////////////////////////////////////////////////////
 void CChooserPopup::FillList(void)
 {
-	Ptr<CImageCel>	pCel;
-	SGoToItem*		psItem;
-	size			i;
+	Ptr<CImageCel>		pCel;
+	Ptr<CIconComponent>	pChevron;
+	SGoToItem*			psItem;
+	size				i;
+	int32				iRow;
 
 	mpList->GetSelectionEvent()->Remove(this);
 	mpList->RemoveAllComponents();
@@ -766,7 +812,13 @@ void CChooserPopup::FillList(void)
 		{
 			pCel = maIcons.Get((size)psItem->iIcon);
 		}
-		AddNameRow(mpList, mpWindow, mpsLook, mpMatchFont, pCel, psItem, psItem->uiData != CHOOSER_HEADING);
+		iRow = AddNameRow(mpList, mpWindow, mpsLook, mpMatchFont, pCel, psItem, psItem->uiData != CHOOSER_HEADING);
+		if (maiItemMenus.GetValue((size)maiRows.GetValue(i)) >= 0)
+		{
+			pChevron = OTMalloc<CIconComponent>(mpWindow, mpsLook->pcTheme->GetMenuStyle()->GetChevron(), mpsLook->pcTheme->GetMenuStyle()->GetChevronWidth(), -1);
+			pChevron->SetAlignment(CSH_Right, CSV_Center);
+			mpList->AddToRow(iRow, pChevron, CHOOSER_POPUP_CHEVRON);
+		}
 	}
 	mpList->Select(FindFirstRow());
 	mpScrollPane->SetScrollPosition(0, 0);
@@ -911,8 +963,9 @@ SGoToItem* CChooserPopup::GetChosen(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Enter, or a click on a row: the selected item is chosen, the chooser
-// closed and the chosen event called.  False, and it stays open, if no
-// row that can be chosen is selected.
+// closed and the chosen event called; or its menu is opened, if it has
+// one.  False, and it stays open, if no row that can be chosen is
+// selected.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CChooserPopup::ChooseSelected(void)
@@ -927,9 +980,73 @@ bool CChooserPopup::ChooseSelected(void)
 		return false;
 	}
 	miChosen = maiRows.GetValue((size)iRow);
+	if (maiItemMenus.GetValue((size)miChosen) >= 0)
+	{
+		OpenItemMenu(iRow);
+		return true;
+	}
 	Close();
 	mcChosen.Call(this);
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The row's item's menu, with its first item beside the row and the keys
+// in it.  The chooser's popup is under it, so stays open while it does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CChooserPopup::OpenItemMenu(int32 iRow)
+{
+	Ptr<CMenuContainer>	pMenu;
+	SInt32Vec2			sPosition;
+	int32				iTop;
+	int32				iHeight;
+
+	mpWindow->Layout();
+	if (!mpList->GetTrackBounds(false, (size)iRow, &iTop, &iHeight))
+	{
+		return;
+	}
+	pMenu = GetItemMenu((size)maiRows.GetValue((size)iRow));
+	sPosition.x = mpPopup->GetPosition().x + mpPopup->GetActualSize().x;
+	sPosition.y = iTop - mpsLook->pcTheme->GetMenuStyle()->GetMenuInsets()->aiWidths[BEI_Top];
+	pMenu->Open(sPosition, mpList, true);
+	pMenu->Home();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The item's menu, if it is open, goes and the keys come back.
+//
+//////////////////////////////////////////////////////////////////////////
+void CChooserPopup::CloseMenus(void)
+{
+	Ptr<CMenuContainer>	pMenu;
+	Ptr<CComponent>		pFocussed;
+	size				i;
+
+	for (i = 0; i < maMenus.NumElements(); i++)
+	{
+		pMenu = maMenus.Get(i);
+		if (pMenu->IsOpen())
+		{
+			pFocussed = mpWindow->GetFocus()->GetFocussedComponent();
+			if (pFocussed.IsNotNull() && pFocussed->IsWithin(pMenu))
+			{
+				mpWindow->GetFocus()->SetFocus(mpField.IsNotNull() ? Ptr<CComponent>(mpField) : Ptr<CComponent>(mpList));
+			}
+			pMenu->Close();
+		}
+	}
+}
+
+
+void CChooserPopup::MenuItemClicked(CMenuItem*)
+{
+	Close();
 }
 
 
@@ -939,6 +1056,7 @@ bool CChooserPopup::ChooseSelected(void)
 //////////////////////////////////////////////////////////////////////////
 void CChooserPopup::RowSelected(void)
 {
+	CloseMenus();
 	mcSelected.Call(this);
 }
 

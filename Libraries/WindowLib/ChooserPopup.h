@@ -28,6 +28,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TextField.h"
 #include "Button.h"
 #include "CodePreview.h"
+#include "MenuContainer.h"
 #include "Popup.h"
 
 
@@ -57,6 +58,11 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //open (AddItem, then ItemsChanged): the selected item stays selected and it grows to its rows.  A note (SetNote) is a
 //dim line under its rows, as "Working..." while more are found.
 //
+//An item can have a menu (AddMenu, SetItemMenu), as a branch has of what can be done with it: choosing it opens the menu
+//beside its row instead, with the keys, its row showing a menu's chevron.  An item clicked in the menu is run, or told
+//of, with the chooser's still open, whose GetChosen is the item the menu is of; then the chooser closes.  It isn't told
+//of as chosen.  Several items can share a menu.
+//
 //Its events: chosen (GetChosen is the item, the popup is closed already), selected (the selected item changed: fill
 //the preview from GetSelectedItem), the button's click (the popup is closed already) and closed, however it went.
 //
@@ -83,6 +89,8 @@ protected:
 	CChars					mszTitle;
 	CGoToItems				mcItems;  //Every item, in the order added.
 	CArrayInt				maiMatched;  //How much of each item's name the filter matches against, from its start; 0 for all of it.
+	CArrayInt				maiItemMenus;  //Each item's menu's index in maMenus, -1 for none.
+	CArray<CMenuContainer>	maMenus;
 	CArrayInt				maiRows;  //The item each row shows.
 	CNameMatcher			mcMatcher;
 	bool					mbSortMatches;
@@ -119,6 +127,9 @@ public:
 	int32			AddIcon(Ptr<CImageCel> pIcon);
 	SGoToItem*		AddItem(const char* szName, const char* szLocation, int32 iIcon, size uiData, size uiMatched = 0);
 	SGoToItem*		AddHeading(const char* szName);
+	int32			AddMenu(Ptr<CMenuContainer> pMenu);
+	void			SetItemMenu(size uiItem, int32 iMenu);
+	Ptr<CMenuContainer>	GetItemMenu(size uiItem);
 	void			RemoveAllItems(void);
 	void			ItemsChanged(void);
 	size			NumItems(void) const;
@@ -163,6 +174,9 @@ protected:
 	int32			FindFirstRow(void);
 	void			RowSelected(void);
 	void			RowActivated(void);
+	void			OpenItemMenu(int32 iRow);
+	void			CloseMenus(void);
+	void			MenuItemClicked(CMenuItem* pcItem);
 	void			ButtonClicked(void);
 	void			PopupClosed(void);
 	void			Enter(void);

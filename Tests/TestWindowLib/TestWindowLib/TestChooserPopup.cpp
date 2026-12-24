@@ -970,6 +970,125 @@ void TestChooserPopupDriven(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Items with a menu: chosen from the field it opens beside the item's
+// row with the keys, the chooser staying open.  An item of it clicked
+// closes both, and moving to another row closes it alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestChooserPopupMenus(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>				pTestWindow;
+		Ptr<CTickTestRefWindow>		pTick;
+		SDataTestRefWindow			cData;
+		SDialogLook					sLook;
+		Ptr<CWindowTheme>			pTheme;
+		Ptr<CFillContainer>			pFill;
+		Ptr<CTextField>				pOwner;
+		Ptr<CMenuContainer>			pMenu;
+		Ptr<CChooserPopup>			pChooser;
+		CTestChooserListener		cListener;
+		SInt32Vec2					sPosition;
+		int32						iMenu;
+
+		cListener.Init();
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 600, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Menus Owner", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
+		sLook.Init(&pTheme, &pTheme->GetFont());
+		pFill = OTMalloc<CFillContainer>(pTestWindow);
+		pTestWindow->SetContainer(pFill);
+		pOwner = OTMalloc<CTextField>(pTestWindow, pTheme, "owner");
+		pFill->AddComponent(pOwner);
+		pTestWindow->Layout();
+		pTestWindow->GetFocus()->SetFocus(pOwner);
+
+		pChooser = OTMallocHeldByRoot<CChooserPopup>(pTestWindow, &sLook, pTheme->GetFont());
+		pChooser->GetChosenEvent()->Add(&cListener, &CTestChooserListener::Chosen);
+		pChooser->GetClosedEvent()->Add(&cListener, &CTestChooserListener::Closed);
+		pChooser->AddFilter();
+		pMenu = OTMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pMenu->AddItem("Checkout");
+		pMenu->AddItem("Delete");
+		iMenu = pChooser->AddMenu(pMenu);
+		AssertInt(0, iMenu);
+		pChooser->AddItem("New Branch...", NULL, -1, 10);
+		pChooser->AddHeading("Local");
+		pChooser->AddItem("main", NULL, -1, 11);
+		pChooser->AddItem("other", NULL, -1, 12);
+		pChooser->SetItemMenu(2, iMenu);
+		pChooser->SetItemMenu(3, iMenu);
+		AssertTrue(pChooser->GetItemMenu(0).IsNull());
+		AssertTrue(pChooser->GetItemMenu(3) == pMenu);
+
+		//Enter on one with a menu: it is open beside its row, with the keys, and nothing is chosen.
+		sPosition.Init(20, 30);
+		pChooser->Open(sPosition, pOwner);
+		pChooser->SetFilterText("oth");
+		pTestWindow->InputCommand(CIC_Enter, true);
+		pTestWindow->Layout();
+		AssertTrue(pChooser->IsOpen());
+		AssertTrue(pMenu->IsOpen());
+		AssertTrue(pTestWindow->GetFocus()->GetFocussedComponent() == pMenu);
+		AssertInt(0, pMenu->GetSelected());
+		AssertInt(0, cListener.miChosen);
+		AssertSize(12, pChooser->GetChosen()->uiData);
+		AssertTrue(pTestWindow->GetPopup(pMenu)->GetPosition().x >= pChooser->GetPopup()->GetPosition().x + pChooser->GetPopup()->GetActualSize().x);
+
+		//Its item clicked with the keys: both have gone, the item it was of is known, and the keys are the owner's.
+		pTestWindow->InputCommand(CIC_Down, true);
+		pTestWindow->InputCommand(CIC_Enter, true);
+		AssertFalse(pMenu->IsOpen());
+		AssertFalse(pChooser->IsOpen());
+		AssertInt(0, cListener.miChosen);
+		AssertInt(1, cListener.miClosed);
+		AssertSize(12, pChooser->GetChosen()->uiData);
+		AssertTrue(pTestWindow->GetFocus()->GetFocussedComponent() == pOwner);
+
+		//Another row selected closes the menu alone, and the field has the keys again.
+		pChooser->Open(sPosition, pOwner);
+		AssertTrue(pChooser->SelectRow(2));
+		AssertTrue(pChooser->ChooseSelected());
+		AssertTrue(pMenu->IsOpen());
+		AssertTrue(pChooser->SelectRow(3));
+		AssertFalse(pMenu->IsOpen());
+		AssertTrue(pChooser->IsOpen());
+		AssertTrue(pTestWindow->GetFocus()->GetFocussedComponent() == pChooser->GetField());
+
+		//One without a menu is chosen as ever.
+		AssertTrue(pChooser->SelectRow(0));
+		AssertTrue(pChooser->ChooseSelected());
+		AssertFalse(pChooser->IsOpen());
+		AssertInt(1, cListener.miChosen);
+
+		//Closed with its menu open, both go.
+		pChooser->Open(sPosition, pOwner, 2);
+		AssertTrue(pChooser->ChooseSelected());
+		pChooser->Close();
+		AssertFalse(pMenu->IsOpen());
+		AssertInt(3, cListener.miClosed);
+
+		pChooser->GetChosenEvent()->Remove(&cListener);
+		pChooser->GetClosedEvent()->Remove(&cListener);
+		pMenu = NULL;
+		pChooser = NULL;
+		pOwner = NULL;
+		pFill = NULL;
+		pTheme = NULL;
+		pTick = NULL;
+		pTestWindow = NULL;
+	}
+
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChooserPopup(void)
@@ -980,6 +1099,7 @@ void TestChooserPopup(void)
 	TestChooserPopupFilter();
 	TestChooserPopupHeadings();
 	TestChooserPopupDriven();
+	TestChooserPopupMenus();
 
 	ObjectsFlush();
 	ObjectsKill();
