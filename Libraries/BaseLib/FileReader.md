@@ -21,9 +21,8 @@ A value whose width differs between targets is read at one width, so a file writ
   32 bits into it.
 - ReadSInt and ReadBool read the target's own `int` and `bool`, so what they read is not the same on every target.
 
-A read of no bytes (ReadData or ReadBits with a length of 0, ReadIntArray with no elements) asks Read for one
-element of 0 bytes.  What that returns is the file's own: a [`CMemoryFile`] returns 1, so the read succeeds, and a
-[`CDiskFile`] returns 0, so it fails.
+A read of no bytes (ReadData or ReadBits with a length of 0, ReadIntArray with no elements) succeeds and doesn't ask
+the file for any.
 
 ### [`CFileReader::ReadData`]
 

@@ -15,7 +15,7 @@ void ErrorNames(const char* szName1, const char* szName2, CChars* psz1, CChars* 
 	}
 	else if (psz2->Length() > psz1->Length())
 	{
-		psz2->Append(' ', psz2->Length() - psz1->Length());
+		psz1->Append(' ', psz2->Length() - psz1->Length());
 	}
 }
 

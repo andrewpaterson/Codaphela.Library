@@ -152,6 +152,11 @@ lsize CMemoryFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 
 	if (miFlags & MEMORY_FILE_READ_FLAG)
 	{
+		if (miPos > mcArray.NumElements())
+		{
+			//The buffer was made smaller (SetBufferSize).
+			miPos = mcArray.NumElements();
+		}
 		iOldPos = miPos;
 		iAmountToRead = iSize * iCount;
 		uiAmountToCopy = (mcArray.NumElements() - miPos);
@@ -274,20 +279,18 @@ lsize CMemoryFile::Write(const void* pvBuffer, lsize iSize, lsize iCount)
 	{
 		uiAmountToCopy = iSize * iCount;
 		uiNumElements = mcArray.NumElements();
-		if (miPos <= uiNumElements)
+		if (miPos > uiNumElements)
 		{
-			uiEndRemaining = uiNumElements - miPos;
+			//The buffer was made smaller (SetBufferSize).
+			miPos = uiNumElements;
 		}
-		else
-		{
-			uiEndRemaining = 0;
-		}
+		uiEndRemaining = uiNumElements - miPos;
 
 		if (uiAmountToCopy > uiEndRemaining)
 		{
 			uiAmountToAdd = uiAmountToCopy - uiEndRemaining;
 			mcArray.AddNum(uiAmountToAdd);
-			if (mcArray.IsEmpty())
+			if (mcArray.NumElements() != uiNumElements + uiAmountToAdd)
 			{
 				return 0;
 			}
@@ -346,7 +349,28 @@ filePos CMemoryFile::Size(void)
 //////////////////////////////////////////////////////////////////////////
 bool CMemoryFile::Truncate(filePos iSize)
 {
-	return mcArray.SetUsedElements((lsize)iSize);
+	lsize	uiOldSize;
+
+	if (iSize < 0)
+	{
+		return false;
+	}
+
+	uiOldSize = mcArray.NumElements();
+	mcArray.Resize((lsize)iSize);
+	if (mcArray.NumElements() != (lsize)iSize)
+	{
+		return false;
+	}
+	if ((lsize)iSize > uiOldSize)
+	{
+		memset(mcArray.Get(uiOldSize), 0, (lsize)iSize - uiOldSize);
+	}
+
+	//At the new end, as a disk file's.
+	miPos = (lsize)iSize;
+	miFlags |= MEMORY_FILE_EOF_FLAG;
+	return true;
 }
 
 

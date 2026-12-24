@@ -31,7 +31,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 bool CFileReader::ReadData(void* pvData, lsize iDataSize)
 {
-	CheckRead(pvData, iDataSize);
+	//No bytes is nothing to read, whatever the file makes of being asked to.
+	if (iDataSize != 0)
+	{
+		CheckRead(pvData, iDataSize);
+	}
 	return true;
 }
 

@@ -68,11 +68,11 @@ Reads up to iCount elements of iSize bytes into pvBuffer through [`CPackFiles::R
 ### [`CPackFile::Seek`]
 
 Moves where the next read starts, through [`CPackFiles::Seek`]: iOffset bytes from the file's start (EFSO_SET), from
-where it is (EFSO_CURRENT), or back from its end (EFSO_END, which counts back for a positive iOffset, the opposite of
-C's fseek).  A position before the file's start becomes its start.
+where it is (EFSO_CURRENT), or from its end (EFSO_END, where a negative iOffset counts back, as C's fseek does).  A
+position before the file's start becomes its start.
 
 - Returns: false if the file isn't open, if the pack is being written (seeking works only while reading), or if the
-  position is at or past the file's end.
+  position is past the file's end.
 
 ### [`CPackFile::Write`]
 

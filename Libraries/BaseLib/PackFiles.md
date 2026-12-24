@@ -43,19 +43,9 @@ Init reads the header and the names into a tree of paths ([`CFilenames`], mcName
 Several files can be open at once, but the file underneath has one position.  The pack keeps which file it belongs
 to (mpsLastAccessed) and keeps the other files' positions in a [`CPackFileReadArray`] (maReads).  When a read or seek
 is for another file, ChangeReadFiles saves the position, seeks to the other file's, and makes it the file the
-position belongs to.  Three faults in this:
-
-- A file that ReadOpen opened can't be opened again with ReadOpen until the pack is killed: its position stays in
-  maReads after it is closed, and ReadOpen refuses a file that has one.
-- Closing any file forgets which file the position belongs to (Close), without saving it.  So closing one file while
-  another was read last loses where that other one had got to: its next read goes back to its position when it was
-  last switched away from (or its first byte).  TestPackFileReadWriteMultipleFiles closes the file read last, which
-  works.
-- A file that wasn't opened with ReadOpen has no saved position (one from [`CFiles::GetPackFile`] or from Unpack).
-  ChangeReadFiles sets the pack's position to 0 for it rather than to the file's start, though it seeks the file
-  underneath to the right byte.  Reads then start in the right place, but Read's stop at the file's end is too far by
-  the file's start, Tell is wrong, and a seek from EFSO_CURRENT goes to the wrong place.  [`CFileCopier`], which
-  Unpack uses, reads exactly the file's size, so unpacking works.
+position belongs to.  Closing a file takes its position out, so it can be opened again, and leaves the others' as they
+were.  A file that wasn't opened with ReadOpen has no saved position (one from [`CFiles::GetPackFile`] or from
+Unpack), and is read from its start.
 
 ### [`CPackFiles::mcFile`]
 
@@ -157,8 +147,8 @@ Returns a new [`CPackFile`] for szFilename, open for reading at its first byte. 
 maReads, and if another file's position is current it switches the underlying file to this one (ChangeReadFiles).
 The CPackFile is freed as WriteOpen's is.
 
-- Returns: NULL if the pack isn't open for reading, the path isn't a file in it, or the file was opened with ReadOpen
-  before, even if it has been closed since (unless it has no bytes).
+- Returns: NULL if the pack isn't open for reading, the path isn't a file in it, or the file is open to read
+  already (unless it has no bytes).
 
 ### [`CPackFiles::AddFile`]
 
@@ -325,19 +315,16 @@ by the bytes asked for, not by those the underlying read returned.
 
 ### [`CPackFiles::PrivateSeek`]
 
-Seeks the underlying file to iOffset bytes from psPackFile's start (EFSO_SET), from miPosition (EFSO_CURRENT), or back
-from psPackFile's end (EFSO_END: a positive iOffset counts back, the opposite of C's fseek).  A position before the
-file's start becomes its start.
+Seeks the underlying file to iOffset bytes from psPackFile's start (EFSO_SET), from miPosition (EFSO_CURRENT), or from
+psPackFile's end (EFSO_END: a negative iOffset counts back from it, as C's fseek does).  A position before the file's
+start becomes its start.
 
-- Returns: false for another origin, or a position at or past the file's end (so seeking to the end itself fails).
+- Returns: false for another origin, or a position past the file's end.
 
 ### [`CPackFiles::ChangeReadFiles`]
 
 Makes psPackFile the file the underlying file's position belongs to.  It saves the last file's position in maReads,
 looks up psPackFile's, and seeks the underlying file there, or to psPackFile's start if maReads has none for it.
-
-If maReads has none, it sets miPosition to 0 rather than to the file's start: the fault for a file not opened with
-ReadOpen that the class's description gives.
 
 - Returns: true.
 

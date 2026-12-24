@@ -410,25 +410,48 @@ The faults the pages' "Not done" sections still list, each looked for again in t
 already and only their pages are wrong: a not-a-number appended to a string (G10), and CDiskFile's offsets on Windows,
 which are 64 bit.
 
-- I1 Open.  CScratchPad::Add and a large CGeneralMemory::Add write through NULL when there is no memory [test].
-- I2 Open.  CGeneralMemory::Add aligns its header, not the block it returns, and ignores the offset [test].
-- I3 Open.  A block freed twice through CThreadMallocator is handed out twice [test].
-- I4 Open.  CMallocators::Write crashes on a counting, tracking or reuse allocator that is local [test].
-- I5 Open.  CDataMemoryAllocator::Read replaces the size classes every data memory shares [test].
-- I6 Open.  CTrackingAllocator tracks the NULL of a failed allocation [test].
-- I7 Open.  CCircularMemoryList::Remap counts its own header as room for elements [test].
-- I8 Open.  A short CCharsImmutable made with InitLength can't be read back after WriteString [test].
-- I9 Open.  A copy of a string that borrows part of a text has no zero at its end [test].
-- I10 Open.  CChars::Insert of a character a number of times does nothing to an empty string [test].
-- I11 Open.  A C string too long for a CChars empties the string it is appended to, in a 16 bit build.
-- I12 Open.  CMemoryFile::Truncate leaves the position past the end, where CDiskFile moves it to the end [test].
-- I13 Open.  MemCompare pads the longer of the two names, not the shorter [test].
+- I1 Done 2026-12-24.  CScratchPad::Add and a large CGeneralMemory::Add wrote through NULL when there was no memory
+  [test].  So did the free list, the linked list's blocks and CDataMemory.  They return NULL, and a Grow that fails
+  keeps the block.  Test: TestScratchPadNoRoom, TestGeneralMemoryNoRoom.
+- I2 Done 2026-12-24.  CGeneralMemory::Add aligned its header, not the block it returned, and ignored the offset
+  [test].  A free list's own offset could also overflow, and write before its node.  Test:
+  TestGeneralMemoryAlignedBlock.
+- I3 Done 2026-12-24.  A block freed twice through CThreadMallocator was handed out twice [test].  A free block is
+  marked in its second word, and the second free is logged and left alone.  It costs 0.1 to 0.75 ns of the 5.5 ns a
+  Malloc and Free take.  Test: TestThreadMallocatorFreedTwice, TestThreadMallocatorFreedTwiceByAnother.
+- I4 Done 2026-12-24.  CMallocators::Write crashed on a counting, tracking or reuse allocator that is local [test].
+  CMallocator::Write is virtual: the first two write the one they wrap, and a reuse allocator is an error.  Test:
+  TestMemoryAllocatorWriteWrapped.
+- I5 Done 2026-12-24.  CDataMemoryAllocator::Read replaced the size classes every data memory shares [test].  It has
+  classes of its own.  Test: TestMemoryAllocatorDataReadWrite.
+- I6 Done 2026-12-24.  CTrackingAllocator tracked the NULL of a failed allocation [test].  Test:
+  TestTrackingAllocatorNothing.
+- I7 Done 2026-12-24.  CCircularMemoryList::Remap counted its own header as room for elements [test].  Test:
+  TestCircularMemoryListRemapSize.
+- I8 Done 2026-12-24.  A short CCharsImmutable made with InitLength couldn't be read back after WriteString [test].
+  Test: TestCharsImmutableInitLengthReadWrite.
+- I9 Done 2026-12-24.  A copy of a string that borrows part of a text had no zero at its end [test].  Test:
+  TestCharsCopyFakePart.
+- I10 Done 2026-12-24.  CChars::Insert of a character a number of times did nothing to an empty string [test], and
+  didn't check its position.  Test: TestCharsInsertCount.
+- I11 Done 2026-12-24.  A C string too long for a CChars emptied the string it was appended to, in a 16 bit build.  It
+  adds nothing.  Test: TestCharsAppendTooLong, in the W65C816's tests.
+- I12 Done 2026-12-24.  CMemoryFile::Truncate left the position past the end [test], where the next read or write went
+  outside the array.  It moves it to the new end, as CDiskFile does, sets what it adds to zeros and says whether it
+  worked.  Test: TestMemoryFileTruncate.
+- I13 Done 2026-12-24.  MemCompare padded the longer of the two names, not the shorter [test].  Test:
+  TestMemoryFileCompareNames.
 - I14 Open.  CDebugOutputFile::Write takes its buffer to end with a zero, whatever its size [read].
-- I15 Open.  Reads and writes of no bytes fail in some file classes and succeed in others.
-- I16 Open.  CChunkFile: SeekStart leaves the stack one deeper, and a ReadOpen or a WriteClose that fails leaves the
-  file open [test].
-- I17 Open.  A file in a pack can be opened for reading only once [test].
-- I18 Open.  CChunkFileFileSystem ignores the case of containers' names when it writes and not when it reads.
+- I15 Done 2026-12-24.  Reads and writes of no bytes failed on a disk file and succeeded on a memory file.  ReadData
+  and WriteData of none succeed.  Test: TestMemoryFileNoBytes.
+- I16 Done 2026-12-24.  CChunkFile::SeekStart left the stack one deeper, and a ReadOpen that failed left the file open
+  [test].  A WriteClose with a chunk still open does close the file: it logs an error and returns false, and stays
+  so.  Test: TestChunkFileSeekStart, TestChunkFileReadOpenFails.
+- I17 Done 2026-12-24.  A file in a pack could be opened for reading only once, and closing one file lost another's
+  place [test].  A file not opened with ReadOpen could be read past its end, and a seek from the end counted back.
+  Test: TestPackFileReadAgain.
+- I18 Done 2026-12-24.  CChunkFileFileSystem ignored the case of containers' names when it wrote and not when it read
+  [test].  Test: TestChunkFileFileSystemContainersCase.
 - I19 Open.  CNumber: IntValue wraps, DoubleValue is wrong above 1.8e19, compares ignore errors, and Equals depends on
   the side asked [test].
 - I20 Open.  Deg2Rad doesn't bracket its argument [test].

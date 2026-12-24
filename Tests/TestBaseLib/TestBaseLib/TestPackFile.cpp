@@ -550,6 +550,84 @@ void TestPackFileAddToExisting(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file closed can be read again, and one still open keeps its place when another closes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileReadAgain(void)
+{
+	CMemoryFile*	pcMemoryFile;
+	CPackFiles		cPackFiles;
+	CPackFile*		pcFirst;
+	CPackFile*		pcSecond;
+	char			sz[10];
+	int				i;
+
+	pcMemoryFile = MemoryFile();
+	pcMemoryFile->mbBasicFileMustFree = false;
+	AssertTrue(cPackFiles.Init(pcMemoryFile, PFM_Write));
+	pcFirst = cPackFiles.WriteOpen("First.txt");
+	AssertLSize(6, pcFirst->Write("abcdef", 1, 6));
+	AssertTrue(pcFirst->Close());
+	pcFirst->Kill();
+	free(pcFirst);
+	pcSecond = cPackFiles.WriteOpen("Second.txt");
+	AssertLSize(6, pcSecond->Write("uvwxyz", 1, 6));
+	AssertTrue(pcSecond->Close());
+	pcSecond->Kill();
+	free(pcSecond);
+	cPackFiles.Kill();
+
+	AssertTrue(cPackFiles.Init(pcMemoryFile, PFM_Read));
+	for (i = 0; i < 2; i++)
+	{
+		pcFirst = cPackFiles.ReadOpen("First.txt");
+		AssertNotNull(pcFirst);
+		AssertNull(cPackFiles.ReadOpen("First.txt"));
+		AssertLSize(2, pcFirst->Read(sz, 1, 2));
+		AssertMemory("ab", sz, 2);
+
+		pcSecond = cPackFiles.ReadOpen("Second.txt");
+		AssertLSize(3, pcSecond->Read(sz, 1, 3));
+		AssertMemory("uvw", sz, 3);
+		AssertLSize(2, pcFirst->Read(sz, 1, 2));
+		AssertMemory("cd", sz, 2);
+
+		AssertTrue(pcSecond->Close());
+		pcSecond->Kill();
+		free(pcSecond);
+		AssertLSize(2, pcFirst->Read(sz, 1, 2));
+		AssertMemory("ef", sz, 2);
+
+		//Its end is a place in it, as a disk file's is.
+		AssertTrue(pcFirst->Seek(-2, EFSO_END));
+		AssertLSize(1, pcFirst->Read(sz, 1, 1));
+		AssertChar('e', sz[0]);
+		AssertTrue(pcFirst->Seek(0, EFSO_END));
+		AssertLong(6, pcFirst->Tell());
+		AssertLSize(0, pcFirst->Read(sz, 1, 1));
+		AssertTrue(pcFirst->Close());
+		pcFirst->Kill();
+		free(pcFirst);
+	}
+
+	//One that isn't opened through the pack is read from its start to its end, and no further.
+	pcSecond = PackFile(&cPackFiles, cPackFiles.GetNode("First.txt")->File());
+	AssertTrue(pcSecond->Open(EFM_Read));
+	AssertLSize(6, pcSecond->Read(sz, 1, 10));
+	AssertMemory("abcdef", sz, 6);
+	AssertLong(6, pcSecond->Tell());
+	AssertTrue(pcSecond->Close());
+	pcSecond->Kill();
+	free(pcSecond);
+	cPackFiles.Kill();
+
+	pcMemoryFile->Kill();
+	free(pcMemoryFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPackFile(void)
@@ -566,6 +644,7 @@ void TestPackFile(void)
 	TestPackFileInitFails();
 	TestPackFileClose();
 	TestPackFileAddToExisting();
+	TestPackFileReadAgain();
 
 	MemoryKill();
 	TestStatistics();

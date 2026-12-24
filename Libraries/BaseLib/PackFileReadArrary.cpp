@@ -108,3 +108,23 @@ void CPackFileReadArray::BeginReadPos(CPackFileNode* psPackFile)
 	psPtr->iLastReadPos = psPackFile->FilePos();
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file isn't being read any more.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPackFileReadArray::EndReadPos(CPackFileNode* psPackFile)
+{
+	size	i;
+
+	for (i = 0; i < maPtrs.NumElements(); i++)
+	{
+		if (maPtrs.Get(i)->psPackFile == psPackFile)
+		{
+			maPtrs.RemoveAt(i);
+			return;
+		}
+	}
+}
+

@@ -81,7 +81,7 @@ size CChunkFileFileSystem::FindChunkNamesMatching(CArrayChars* paszOpenChunkName
 	{
 		pszNewName = paszChunkNames->Get(i);
 		pszOpenName = paszOpenChunkNames->Get(i);
-		if (!pszNewName->EqualsIgnoreCase(pszOpenName->Text()))
+		if (!pszNewName->Equals(pszOpenName->Text()))
 		{
 			break;
 		}

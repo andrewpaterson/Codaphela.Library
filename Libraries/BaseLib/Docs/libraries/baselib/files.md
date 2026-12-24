@@ -306,17 +306,10 @@ neighbours.
 ## Not done
 
 - No CSV file is written, and quoted cells aren't read.
-- When the first name [`MemCompare`] is given is shorter than the second, it pads the second, the longer one,
-  instead of the first, so the two strings don't line up.  This is a bug.
-- [`CDebugOutputFile::Write`] passes its buffer on as a zero terminated string whatever size it was given.
 - The directory watcher isn't built for the HCP65: [`DirectoryWatcher.cpp`] compiles to nothing there.  Its
   header says its Init returns false on the HCP65, but no such Init exists.
-- [`CMemoryFile::Truncate`] returns the count the array had, as a bool, and doesn't move the position, so the next
-  read or write can be past the end.
-- A read or write of no bytes fails on a [`CDiskFile`] and succeeds on a [`CMemoryFile`].  [`CNaiveFile::Write`],
-  [`CTextFile::Write`] and [`CPropertiesFile::Write`] given nothing to write return false, having made the file.
-- On Windows a [`CDiskFile`] seeks, tells, truncates and sizes with 32 bit offsets, so a file past 4 GB goes wrong.
-  This is read from the code, and wasn't run.
+- [`CAbstractFile::Read`] and [`CAbstractFile::Write`] of an element of no bytes return 0 on a [`CDiskFile`] and 1 on
+  a [`CMemoryFile`].
 - If the directory watcher's wait on the operating system fails, its thread ends.
   [`CDirectoryWatcher::IsRunning`] still says true and what is asked of it afterwards is never done.  On Linux a
   watched folder that is itself deleted isn't told.  Both are read from the code.

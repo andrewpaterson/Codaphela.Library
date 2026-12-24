@@ -84,6 +84,7 @@ public:
 
 protected:
 	lsize		FindFirstChunkWithID(chunkName iName);
+	bool		ReadStart(void);
 	bool		ReadChunkNames(void);
 	bool		WriteChunkNames(void);
 	bool		WriteChunkEnd(chunkName iChunkName);

@@ -71,8 +71,7 @@ C++ skips it, comments with it; between the `=` and the value only spaces and ta
 Writes the properties to the file, replacing it ([`CTextFile::Write`]): a line each, in the map's order, which is
 sorted by name, as `name = value`, or the name alone if the value is empty.
 
-With no properties there is no text to write, and writing none to a disk file fails: it makes an empty file and
-returns false.
+With no properties it makes an empty file.
 
 - Returns: false if the file couldn't be written.
 

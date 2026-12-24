@@ -23,19 +23,11 @@ How it differs from a file on disk:
 - A seek past either end stops at that end.
 - The bytes stay after Close, and so does the mode: Read and Write go on working on a closed file, because they
   test the mode Open left and not whether the file is open.  Size, Tell, Seek and Truncate work closed too.
-- Reading or writing an element of 0 bytes succeeds, where a [`CDiskFile`] fails.
+- Reading or writing an element of 0 bytes returns 1, where a [`CDiskFile`] returns 0.
 
-Its bugs:
-
-- Truncate returns whether the file had any bytes before the call, not whether it worked: truncating an empty file
-  to 0 or to 10 bytes returns false, though the second makes it 10 bytes long.
-- Truncate doesn't move the position.  With the position past the new end, the next Read copies from past the end
-  of the array, and the next Write grows the array by the bytes written but copies them to the old position, past
-  the array's end.  Seek first: it brings the position back inside the file.
-- A file over a block that was opened to read can't then be opened to write.  The array still points at the block
-  and can't grow, so the copy fails silently: writes go into the caller's block, and one that reaches past the
-  block's end is copied past it though Size stays the same.  If the file was deleted in between (Delete), it stays
-  empty and every Write returns 0.
+A fault: a file over a block that was opened to read can't then be opened to write.  The array still points at the
+block and can't grow, so the copy fails silently: writes go into the caller's block, and one that reaches past the
+block's end returns 0.  If the file was deleted in between (Delete), it stays empty and every Write returns 0.
 
 ### [`CMemoryFile::miFlags`]
 
@@ -135,8 +127,7 @@ where it is.
 Copies iCount elements of iSize bytes from pvBuffer to the position, over the bytes that are there and growing the
 array for those that reach past the end, and moves the position past them.
 
-- Returns: iCount; 0 if the file was never opened with a mode that writes, or the array is still empty after
-  growing (no memory).
+- Returns: iCount; 0 if the file was never opened with a mode that writes, or the array couldn't grow.
 
 ### [`CMemoryFile::Tell`]
 
@@ -152,11 +143,10 @@ Returns the file's length in bytes: the array's count.  A file made over a block
 
 ### [`CMemoryFile::Truncate`]
 
-Sets the file's length to iSize bytes, shorter or longer; what the bytes added to a longer file hold isn't set here.
-It doesn't move the position, where a [`CDiskFile`] leaves it at the new end.
+Sets the file's length to iSize bytes, shorter or longer; the bytes added to a longer file are zeros.  It leaves the
+position at the new end, as a [`CDiskFile`] does.
 
-- Returns: whether the file had any bytes before the call.  This is a bug: it returns the array's old length as a
-  bool, so it says nothing about whether the length was set.
+- Returns: false if iSize is negative or the array couldn't grow.
 
 ### [`CMemoryFile::Flush`]
 

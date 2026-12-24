@@ -7,6 +7,7 @@
 #include "BaseLib/ChunkFileFile.h"
 #include "BaseLib/ArrayChar.h"
 #include "BaseLib/PointerFunctions.h"
+#include "BaseLib/TextFile.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertStatistics.h"
 
@@ -643,6 +644,63 @@ void TestChunkFileReadChunkEnd(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestChunkFileSeekStart(void)
+{
+	CChunkFile	cChunkFile;
+	int32		i;
+	size		uiDepth;
+
+	cChunkFile.Init(MemoryFile());
+	AssertTrue(cChunkFile.WriteOpen());
+	AssertTrue(cChunkFile.WriteChunkBegin());
+	AssertTrue(cChunkFile.WriteInt32((int32)11));
+	AssertTrue(cChunkFile.WriteChunkEnd("Plain"));
+	AssertTrue(cChunkFile.WriteClose());
+
+	AssertTrue(cChunkFile.ReadOpen());
+	uiDepth = cChunkFile.StackDepth();
+	AssertTrue(cChunkFile.ReadChunkBegin("Plain"));
+	AssertTrue(cChunkFile.SeekStart());
+	AssertSize(uiDepth, cChunkFile.StackDepth());
+	AssertTrue(cChunkFile.SeekStart());
+	AssertSize(uiDepth, cChunkFile.StackDepth());
+	AssertTrue(cChunkFile.ReadChunkBegin("Plain"));
+	AssertTrue(cChunkFile.ReadInt32(&i));
+	AssertInt(11, i);
+	AssertTrue(cChunkFile.ReadClose());
+	cChunkFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file that isn't a chunk file is left closed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestChunkFileReadOpenFails(void)
+{
+	CChunkFile	cChunkFile;
+	CFileUtil	cFileUtil;
+	CTextFile	cTextFile;
+
+	cFileUtil.MakeDir("Output");
+	cTextFile.Init("This is long enough to be the header of a chunk file, and isn't one.");
+	AssertTrue(cTextFile.Write("Output" _FS_ "NotAChunkFile.bin"));
+	cTextFile.Kill();
+
+	cChunkFile.Init(DiskFile("Output" _FS_ "NotAChunkFile.bin"));
+	AssertFalse(cChunkFile.ReadOpen());
+	AssertFalse(cChunkFile.IsOpen());
+	AssertFalse(cChunkFile.ReadClose());
+	cChunkFile.Kill();
+	cFileUtil.Delete("Output" _FS_ "NotAChunkFile.bin");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestChunkFile(void)
 {
 	BeginTests();
@@ -659,6 +717,8 @@ void TestChunkFile(void)
 	TestChunkFileManyChunks();
 	TestChunkFileCloseFailures();
 	TestChunkFileReadChunkEnd();
+	TestChunkFileSeekStart();
+	TestChunkFileReadOpenFails();
 
 	MemoryKill();
 	TestStatistics();

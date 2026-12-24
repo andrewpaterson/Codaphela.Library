@@ -35,7 +35,7 @@ Reading, in order:
 2. ReadChunkBegin begins a chunk inside the open one, by its name or by its place in the index (from 0, in the order
    the chunks were written); the typed reads then read its bytes, or chunks inside it are begun.  ReadChunkEnd ends
    it.  FindFirstChunkWithName and FindNextChunkWithName give the place of each chunk with a name.
-3. ReadClose, also after a ReadOpen that failed, then Kill.
+3. ReadClose, then Kill.
 
 The chunks begun and not ended are a stack ([`CChunkStack`] of [`CChunkStackElement`]), the file's own chunk at the
 bottom.  The top of the stack is the open chunk, and each one keeps its header and its index.
@@ -50,9 +50,6 @@ Its bugs and traps:
 
 - A ReadChunkBegin that fails because the chunk's header can't be read, or has the wrong magic number, leaves that
   chunk on the stack as the open chunk.  Searches then look in its empty index.
-- A ReadOpen that fails after it opened the file leaves the file open, and what it allocated allocated: ReadClose
-  frees both.
-- SeekStart begins the file's own chunk again on top of whatever chunks are open.
 - WriteOpen and ReadOpen initialise the stack and the names, and WriteClose and ReadClose free them.  Kill frees
   neither, so a file that is killed while it is open, or opened again without a close, loses their memory.
 - GetNumChunks returns 0 both for a chunk with no chunks and when no chunk is open.
@@ -135,10 +132,16 @@ Opens the file for reading and begins the file's own chunk.  It initialises the 
 reads the header and checks its magic number, reads the names from where the header says they are, then seeks back
 to just after the header and begins the chunk there.
 
-When it fails it stops where it is: the file may be open and the names read.  Call ReadClose all the same.
+When it fails it closes the file and frees what it read.  A ReadClose after it does nothing and returns false.
 
 - Returns: false if the file couldn't be opened, isn't a chunk file, was never closed by WriteClose (its header has
   no names position, so the names don't read), or its own chunk couldn't be begun.
+
+### [`CChunkFile::ReadStart`]
+
+Reads the header and the names of the file ReadOpen has opened, and begins the file's own chunk.  ReadOpen calls it.
+
+- Returns: false if it isn't a chunk file, the names couldn't be read or the chunk couldn't be begun.
 
 ### [`CChunkFile::ReadClose`]
 
@@ -272,8 +275,8 @@ entry's number ([`CMapStringPrimitive::GetWithValue`]), which takes as long as t
 
 ### [`CChunkFile::SeekStart`]
 
-Seeks to just after the file's header and begins the file's own chunk again, for reading.  It doesn't end the chunks
-that are open first: the stack gets one deeper.  [`CChunkFileFileSystem::StopIteration`] calls it.
+Ends every chunk that is open, seeks to just after the file's header and begins the file's own chunk again, for
+reading.  [`CChunkFileFileSystem::StopIteration`] calls it.
 
 - Returns: false if the chunk couldn't be begun.
 

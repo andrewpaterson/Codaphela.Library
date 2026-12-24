@@ -54,10 +54,8 @@ path, ends the others, and searches below them, trying every chunk with each nam
 chunk isn't there it searches the whole file.  [`CChunkFileFileSystem::ReadChunkEnd`] ends only the chunk, so reading
 many chunks of one container reads its index once.
 
-Names are compared differently writing and reading.  WriteChunkBegin matches the open containers case ignored, and the
-container is named, when it is ended, with the spelling of the last path that kept it open.  Reading compares with
-case, as the chunk file's names do.  So after writing "a/X" and then "A/Y", the container is named "A" and "a/X" can't
-be read.
+Names are compared with case, writing and reading, as the chunk file's names are: "a/X" and "A/Y" are in two
+containers.
 
 [`CChunkFileObjectWriter`] writes a chunked object file with one, [`CChunkFileObjectReader`] reads objects from one by
 name, and [`CObjectSourceChunked`] lists the names.
@@ -188,8 +186,8 @@ begun.
 
 ### [`CChunkFileFileSystem::FindChunkNamesMatching`]
 
-How many of the first names in paszChunkNames are the names in paszOpenChunkNames, in order and case ignored, up to
-the first that differs.  WriteChunkBegin calls it with the open containers and the new path's containers.
+How many of the first names in paszChunkNames are the names in paszOpenChunkNames, in order and compared with case,
+up to the first that differs.  WriteChunkBegin calls it with the open containers and the new path's containers.
 
 ### [`CChunkFileFileSystem::WriteUnmatchedChunkEnds`]
 

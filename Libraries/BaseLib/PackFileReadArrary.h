@@ -50,6 +50,7 @@ public:
 	filePos		GetReadPos(CPackFileNode* psPackFile);
 	void		SetReadPos(CPackFileNode* psPackFile, filePos iLastReadPos);
 	void		BeginReadPos(CPackFileNode* psPackFile);
+	void		EndReadPos(CPackFileNode* psPackFile);
 };
 
 

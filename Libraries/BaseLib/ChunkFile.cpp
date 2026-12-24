@@ -190,7 +190,6 @@ bool CChunkFile::WriteClose(void)
 //////////////////////////////////////////////////////////////////////////
 bool CChunkFile::ReadOpen(void)
 {
-
 	mcChunkStack.Init();
 	mmsziNames.Init();
 	msHeader.miChunkNamesPos = -1;
@@ -198,6 +197,21 @@ bool CChunkFile::ReadOpen(void)
 	muiIndicesRead = 0;
 
 	ReturnOnFalse(CFileBasic::Open(EFM_Read));
+	if (!ReadStart())
+	{
+		ReadClose();
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+bool CChunkFile::ReadStart(void)
+{
 	ReturnOnFalse(CFileBasic::Read(&msHeader, sizeof(SChunkFileHeader), 1));
 	if (msHeader.muiMagic != CHUNK_HEADER_MAGIC)
 	{
@@ -406,6 +420,9 @@ bool CChunkFile::WriteChunkNames(void)
 //////////////////////////////////////////////////////////////////////////
 bool CChunkFile::SeekStart(void)
 {
+	while (ReadChunkEnd())
+	{
+	}
 	CFileBasic::Seek(sizeof(SChunkFileHeader));
 	return __PrivateReadChunkBegin();
 }

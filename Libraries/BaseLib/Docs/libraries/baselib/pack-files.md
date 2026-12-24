@@ -190,17 +190,10 @@ neighbours.
 
 ## Not done
 
-- A file of a pack can be opened to read only once in the life of its [`CPackFiles`]: a second
-  [`CPackFiles::ReadOpen`] of the same path returns [`NULL`], even after the first was closed.  Where reading got to
-  is never forgotten.
 - No file is taken out of a pack file, and nothing in one is compressed.
-- [`CChunkFileFileSystem`] compares the names of containers without regard to case when it writes and exactly when
-  it reads.
 - A [`CChunkFileFile`] seeks only when it is reading, and only from the chunk's start.
 - No hash is checked on reading.
-- [`CChunkFile::SeekStart`] opens the file's own chunk again without closing the one open, so each call leaves the
-  stack of open chunks one deeper.
-- [`CChunkFile::WriteClose`] with a chunk still open closes the file without its names, and the file can't be read
-  back.  [`CChunkFile::ReadOpen`] that fails leaves the file open: [`CChunkFile::ReadClose`] is still needed.
+- [`CChunkFile::WriteClose`] with a chunk still open closes the file without its names, logs an error and returns
+  false, and the file can't be read back.
 - A [`CFileSystem`] doesn't see files made or deleted after it was initialised.
 - Nothing uses a [`CFiles`] but its tests.  StandardLib's [`CObjectsSource`] has one as a member and never calls it.

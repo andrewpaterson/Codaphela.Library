@@ -2,6 +2,7 @@
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/ChunkFileFileSystem.h"
+#include "BaseLib/MemoryFile.h"
 #include "TestLib/Assert.h"
 
 
@@ -589,6 +590,32 @@ void TestChunkFileFileSystemReadingKeepsContainersOpen(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Containers whose names differ in case are two, written and read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestChunkFileFileSystemContainersCase(void)
+{
+	CChunkFile				cChunkFile;
+	CChunkFileFileSystem	cFileSystem;
+
+	cChunkFile.Init(MemoryFile());
+	cFileSystem.Init(&cChunkFile);
+	AssertTrue(cFileSystem.WriteOpen());
+	TestChunkFileFileSystemWriteText(&cFileSystem, "Box/One", "1");
+	TestChunkFileFileSystemWriteText(&cFileSystem, "box/Two", "2");
+	AssertTrue(cFileSystem.WriteClose());
+
+	AssertTrue(cFileSystem.ReadOpen());
+	TestChunkFileFileSystemAssertText(&cFileSystem, "Box/One", "1");
+	TestChunkFileFileSystemAssertText(&cFileSystem, "box/Two", "2");
+	AssertTrue(cFileSystem.ReadClose());
+	cFileSystem.Kill();
+	cChunkFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChunkFileFileSystem(void)
@@ -600,6 +627,7 @@ void TestChunkFileFileSystem(void)
 	TestChunkFileFileSystemReading();
 	TestChunkFileFileSystemNameIteration();
 	TestChunkFileFileSystemReadingKeepsContainersOpen();
+	TestChunkFileFileSystemContainersCase();
 
 	MemoryKill();
 	TestStatistics();

@@ -23,9 +23,8 @@ another:
 - WriteInt, WriteSInt and WriteBool write the target's own `int` and `bool`: a file with an `int` written so is two
   bytes shorter on the W65C816 than on a host.
 
-A write of no bytes (WriteData or WriteBits with a length of 0, WriteIntArray with no elements) asks Write for one
-element of 0 bytes.  What that returns is the file's own: a [`CMemoryFile`] returns 1, so the write succeeds, and a
-[`CDiskFile`] returns 0, so it fails.
+A write of no bytes (WriteData or WriteBits with a length of 0, WriteIntArray with no elements) succeeds and doesn't
+ask the file to write any.
 
 ### [`CFileWriter::WriteData`]
 

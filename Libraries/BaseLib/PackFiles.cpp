@@ -163,14 +163,12 @@ bool CPackFiles::ChangeReadFiles(CPackFileNode* psPackFile)
 		maReads.SetReadPos(mpsLastAccessed, miPosition);
 	}
 	iReadPos = maReads.GetReadPos(psPackFile);
-	if (iReadPos != 0)
+	if (iReadPos == 0)
 	{
-		mcFile.Seek(iReadPos, EFSO_SET);
+		//Not opened with ReadOpen: it is read from its start.
+		iReadPos = psPackFile->FilePos();
 	}
-	else
-	{
-		mcFile.Seek(psPackFile->FilePos(), EFSO_SET);
-	}
+	mcFile.Seek(iReadPos, EFSO_SET);
 
 	mpsLastAccessed = psPackFile;
 	miPosition = iReadPos;
@@ -256,13 +254,13 @@ bool CPackFiles::PrivateSeek(CPackFileNode* psPackFile, filePos iOffset, EFileSe
 	{
 		iAbsoluteOffset = psPackFile->FilePos() + iOffset;
 	}
-	else if (eSeekOrigin == SEEK_CUR)
+	else if (eSeekOrigin == EFSO_CURRENT)
 	{
 		iAbsoluteOffset = miPosition + iOffset;
 	}
-	else if (eSeekOrigin == SEEK_END)
+	else if (eSeekOrigin == EFSO_END)
 	{
-		iAbsoluteOffset = psPackFile->FilePos() + psPackFile->Size() - iOffset;
+		iAbsoluteOffset = psPackFile->FilePos() + psPackFile->Size() + iOffset;
 	}
 	else
 	{
@@ -273,7 +271,7 @@ bool CPackFiles::PrivateSeek(CPackFileNode* psPackFile, filePos iOffset, EFileSe
 	{
 		iAbsoluteOffset = psPackFile->FilePos();
 	}
-	else if (iAbsoluteOffset >= psPackFile->FilePos() + psPackFile->Size())
+	else if (iAbsoluteOffset > psPackFile->FilePos() + psPackFile->Size())
 	{
 		return false;
 	}
@@ -489,8 +487,16 @@ bool CPackFiles::Close(CPackFile* pcPackFile)
 	if (meMode == PFM_Write)
 	{
 		mcFile.Flush();
+		mpsLastAccessed = NULL;
+		return true;
 	}
-	mpsLastAccessed = NULL;
+
+	//Another file being read keeps its place, and this one can be opened again.
+	maReads.EndReadPos(pcPackFile->mpsPackFileNode);
+	if (mpsLastAccessed == pcPackFile->mpsPackFileNode)
+	{
+		mpsLastAccessed = NULL;
+	}
 	return true;
 }
 

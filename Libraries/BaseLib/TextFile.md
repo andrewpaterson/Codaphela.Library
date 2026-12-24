@@ -70,7 +70,7 @@ so it can be read again.  [`CObjectConverterText::Convert`] reads its source's f
 Writes the text to the disk file szFilename, replacing it, and remembers the name.  It writes the text's characters
 without the terminating zero, with one [`CFileWriter::WriteData`].
 
-That write fails for no bytes: an empty text makes an empty file and returns false.
+An empty text makes an empty file.
 
 - Returns: false if szFilename is NULL, or the file couldn't be opened, written or closed.
 

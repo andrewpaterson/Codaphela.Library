@@ -1,4 +1,10 @@
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/DiskFile.h"
+#include "BaseLib/TextFile.h"
+#include "BaseLib/NaiveFile.h"
+#include "BaseLib/MemCompare.h"
 #include "TestLib/Assert.h"
 
 
@@ -197,6 +203,126 @@ void TestMemoryFileReplace(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The position is at the new end, so what is written next follows it and there is nothing to read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryFileTruncate(void)
+{
+	CMemoryFile		cFile;
+	char			sz[20];
+
+	cFile.Init();
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertLSize(8, cFile.Write("abcdefgh", 1, 8));
+	AssertTrue(cFile.Truncate(4));
+	AssertLong(4, cFile.Tell());
+	AssertLong(4, cFile.Size());
+	AssertLSize(0, cFile.Read(sz, 1, 8));
+	AssertLSize(2, cFile.Write("XY", 1, 2));
+	AssertLong(6, cFile.Size());
+	cFile.Seek(0, EFSO_SET);
+	AssertLSize(6, cFile.Read(sz, 1, 6));
+	AssertMemory("abcdXY", sz, 6);
+
+	AssertTrue(cFile.Truncate(0));
+	AssertLong(0, cFile.Tell());
+	AssertTrue(cFile.Truncate(3));
+	AssertLong(3, cFile.Size());
+	cFile.Seek(0, EFSO_SET);
+	AssertLSize(3, cFile.Read(sz, 1, 3));
+	AssertMemory("\0\0\0", sz, 3);
+
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+
+	//Smaller with the position left past the end.
+	memcpy(sz, "abcdefgh", 8);
+	cFile.Init(sz, 8);
+	AssertTrue(cFile.Open(EFM_Read));
+	cFile.Seek(8, EFSO_SET);
+	cFile.SetBufferSize(2);
+	AssertLSize(0, cFile.Read(&sz[10], 1, 3));
+	AssertLong(2, cFile.Tell());
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// No bytes are written and read by either kind of file, and by a text file with nothing in it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryFileNoBytes(void)
+{
+	CFileBasic		cFile;
+	CTextFile		cTextFile;
+	CNaiveFile		cNaiveFile;
+	CFileUtil		cFileUtil;
+	char			c;
+	int				i;
+
+	cFileUtil.MakeDir("Output");
+	for (i = 0; i < 2; i++)
+	{
+		if (i == 0)
+		{
+			cFile.Init(MemoryFile());
+		}
+		else
+		{
+			cFile.Init(DiskFile("Output" _FS_ "NoBytes.bin"));
+		}
+		AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+		AssertTrue(cFile.WriteData(NULL, 0));
+		AssertTrue(cFile.ReadData(&c, 0));
+		AssertTrue(cFile.Close());
+		cFile.Kill();
+	}
+
+	cTextFile.Init();
+	AssertTrue(cTextFile.Write("Output" _FS_ "NoBytes.txt"));
+	cTextFile.Kill();
+	cNaiveFile.Init();
+	AssertTrue(cNaiveFile.Write("Output" _FS_ "NoBytes.txt"));
+	cNaiveFile.Kill();
+	cFileUtil.Delete("Output" _FS_ "NoBytes.txt");
+	cFileUtil.Delete("Output" _FS_ "NoBytes.bin");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The shorter name is made as long as the other, so what follows them lines up.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryFileCompareNames(void)
+{
+	CChars	sz1;
+	CChars	sz2;
+	char	szFirst[] = "abc";
+	char	szSecond[] = "abd";
+
+	sz1.Init();
+	sz2.Init();
+	AssertFalse(MemCompare("Short", "MuchLonger", &sz1, &sz2, szFirst, szSecond, 3, 3));
+	AssertTrue(sz1.StartsWith("Short      0x"));
+	AssertTrue(sz2.StartsWith("MuchLonger 0x"));
+	sz1.Kill();
+	sz2.Kill();
+
+	sz1.Init();
+	sz2.Init();
+	AssertFalse(MemCompare("MuchLonger", "Short", &sz1, &sz2, szFirst, szSecond, 3, 3));
+	AssertTrue(sz1.StartsWith("MuchLonger 0x"));
+	AssertTrue(sz2.StartsWith("Short      0x"));
+	sz1.Kill();
+	sz2.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryFile(void)
@@ -206,6 +332,9 @@ void TestMemoryFile(void)
 	TestMemoryFileSimple();
 	TestMemoryFileWriteSeekRewrite();
 	TestMemoryFileReplace();
+	TestMemoryFileTruncate();
+	TestMemoryFileNoBytes();
+	TestMemoryFileCompareNames();
 
 	TestStatistics();
 }

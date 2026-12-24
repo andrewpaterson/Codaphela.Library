@@ -20,9 +20,8 @@ the others' positions wait here.  When a read or seek moves to another file, [`C
 the last file's position here (SetReadPos), looks up the new file's (GetReadPos), and seeks there.
 
 A file gets its entry when [`CPackFiles::ReadOpen`] opens it (BeginReadPos), at the file's first byte, or when
-ChangeReadFiles first saves its position.  Entries are never taken out, not even when the file is closed, so
-ReadOpen refuses to open the same file again until the pack is killed.  Entries are found by searching the array
-from the start.
+ChangeReadFiles first saves its position, and loses it when it is closed ([`CPackFiles::Close`]).  ReadOpen refuses a
+file that has one, as it is open.  Entries are found by searching the array from the start.
 
 A position of 0 means "no entry": GetReadPos returns it for a file it doesn't have.  That can't be confused with a
 real position, which is always past the pack's header, except for a file with no bytes, whose start is 0.
@@ -54,3 +53,7 @@ Sets where the next read of psPackFile starts, adding an entry for it if there i
 
 Adds an entry for psPackFile at its first byte ([`CPackFileNode::FilePos`]).  It doesn't look for an entry the file
 already has; [`CPackFiles::ReadOpen`] checks there is none first.
+
+### [`CPackFileReadArray::EndReadPos`]
+
+Takes psPackFile's entry out, or does nothing if it has none.

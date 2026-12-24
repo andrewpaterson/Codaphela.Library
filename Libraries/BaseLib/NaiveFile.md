@@ -69,8 +69,7 @@ text tells of.  A file of no bytes is read as no block: Get then returns NULL an
 
 Writes the bytes to the disk file szFilename, replacing it, and remembers the name.
 
-It writes with one [`CFileWriter::WriteData`], which fails on a disk file for no bytes: an object that holds none
-makes an empty file and returns false.
+An object that holds no bytes makes an empty file.
 
 - Returns: false if szFilename is NULL, or the file couldn't be opened, written or closed.
 

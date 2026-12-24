@@ -32,7 +32,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 bool CFileWriter::WriteData(const void* pvData, lsize iDataSize)
 {
-	CheckWrite(pvData, iDataSize);
+	//No bytes is nothing to write, whatever the file makes of being asked to.
+	if (iDataSize != 0)
+	{
+		CheckWrite(pvData, iDataSize);
+	}
 	return true;
 }
 
