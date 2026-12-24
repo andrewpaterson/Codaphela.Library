@@ -33,7 +33,8 @@ static void TestPartDatasheetsFind(void)
 	AssertDatasheetOf("74LVC1G157", "74LVC1G157GV,125");
 	AssertDatasheetOf("SST39VF010-70-4I-NH", "SST39VF010-70-4I-NHE");
 	AssertDatasheetOf("SST39VF010-70-4I-WH", "SST39VF010-70-4I-WHE");
-	AssertDatasheetOf("", "74LVC1G11GW-Q100H");
+	AssertDatasheetOf("74LVC1G11", "74LVC1G11GW-Q100H");
+	AssertDatasheetOf("", "74LVC1G386GW");
 	AssertDatasheetOf("", "");
 }
 
@@ -102,7 +103,7 @@ static void TestPartDatasheetsVoltages(void)
 //////////////////////////////////////////////////////////////////////////
 static void TestPartDatasheetsCounts(void)
 {
-	static const size	auiPackages[] = { 3, 4, 5, 6, 8, 9, 14, 16, 20, 24, 28, 32, 44, 48, 54 };
+	static const size	auiPackages[] = { 3, 4, 5, 6, 8, 9, 14, 15, 16, 20, 24, 28, 32, 44, 48, 54 };
 	size				uiPins;
 	size				i;
 	size				j;

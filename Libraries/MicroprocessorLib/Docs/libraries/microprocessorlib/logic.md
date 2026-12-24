@@ -349,8 +349,8 @@ supply.  An input that nothing drives is low, as the part has a pull-down.
 
 A [`CClockOscillator`] may have an enable, high to run, which reads as high when nothing drives it, as an oscillator's
 own pull-up makes it.  Disabled, its outputs are high impedance and it ticks on, so it is in step when it's enabled again.
-The high impedance is an assumption: the XLH's datasheet says only that the output is disabled, and there is no
-datasheet here for the LFSPXO020733.
+An LFSPXO020733's datasheet says it is high impedance.  For the XLH it is an assumption, as its datasheet says only that
+the output is disabled.
 
 An [`CLTC6903`] is an LTC6903: sixteen bits shifted in while SEN is low set its frequency, 1kHz to 68MHz, and which of
 CLK and its opposite run.  It powers up at 1.039kHz with both running.  A new frequency starts at once, where a real
@@ -450,7 +450,8 @@ high ([`CW65CCore::MultiplexData`]).
 
 [`FindPartDatasheet`] gives what a part's datasheet says of it, by the start of its part number: its pins by number, and
 the voltages it works at ([`SPartVoltages`]).  The table is for checking schematics, so each row was read from the
-datasheet in `HCP65/Datasheets` and none from a symbol.  A part whose datasheet isn't there has no row.
+datasheet in `HCP65/Datasheets` and none from a symbol.  A part whose datasheet isn't there has no row.  A pin that the
+datasheet only numbers has its number for a name.
 
 The simulation's chips don't use it.  Their pins have roles, not numbers, and their levels are their family's
 ([Voltages and logic families](#voltages-and-logic-families)), as are those of a 74 series part here.
