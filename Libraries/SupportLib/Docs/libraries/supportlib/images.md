@@ -288,7 +288,8 @@ saved with the maps ([Not done](#not-done)); the test takes it away before savin
 A [`CGeometryMap`] is a list of plain commands ([`SGeometryCommand`]), each with its bounds in map pixels (right
 and bottom exclusive) and a colour:
 
-- rectangles ([`CGeometryMap::AddRectangle`]), filled without anti-aliasing;
+- rectangles ([`CGeometryMap::AddRectangle`]), filled without anti-aliasing, and rows of dots
+  ([`CGeometryMap::AddDots`]): a rectangle filled as dots and gaps across it, which is a dotted line in one command;
 - lines with square, round or butt caps ([`EGeometryLineCap`]), circles, filled circles, polygons (non-zero) and
   polylines (mitred joins, square capped when open), anti-aliased through [`CVectorRasteriser`]; lines and
   polylines are [`AddVectorPolylineStroke`]'s.  Lines meeting end to end are one polyline, so a corner is blended

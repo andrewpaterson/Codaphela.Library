@@ -65,6 +65,13 @@ Takes out every shape and point, and lets go of the cels.  The viewport is kept.
 Adds a rectangle filled with sColour, its top left pixel at iLeft, iTop.  It isn't anti-aliased: its edges lie
 on pixel edges.  Nothing is added if iWidth or iHeight isn't more than nought.
 
+### [`CGeometryMap::AddDots`]
+
+Adds a rectangle filled as a row of dots, which is how a dotted line is drawn: from its left edge iDot pixels are
+filled with sColour, the next iGap pixels are left, and so on across iWidth, the last dot cut off at the right edge.
+It isn't anti-aliased.  Nothing is added if iWidth, iHeight or iDot isn't more than nought, or iGap is less than
+nought.
+
 ### [`CGeometryMap::AddLine`]
 
 Adds a line from fX0, fY0 to fX1, fY1, fThickness wide, centred on the line, its ends capped as eCap says (square by
@@ -181,6 +188,13 @@ Blends sColour over each pixel from iLeft, iTop to iRight, iBottom, viewport pix
 exclusive.  An opaque colour on byte channels is written straight over, its opacity 255, which is what the blend would
 give.
 
+### [`CGeometryMap::FillDots`]
+
+Fills the dots of a row of dots that reach into pcPart, a rectangle of map pixels (right and bottom exclusive) that
+BlitClipped has clipped to the row's bounds and the viewport; sViewport is the map pixel at the viewport's top left.
+Each dot's part in there is filled with FillRectangle.  The dots are counted from the row's left edge, so a row drawn
+in parts has its dots where the whole row would have them.
+
 ### [`CGeometryMap::FillShape`]
 
 Rasterises the command's path, with pixel centres on whole numbers, over the part of pcBounds (viewport pixels) the
@@ -192,7 +206,8 @@ path reaches.  Then it blends the colour over each pixel it covers, by the colou
 
 Adds the outline of a line, circle, polygon or polyline command to pcPath, in map pixels with y down.  A circle's
 outline is a ring between the radius plus and less half the thickness; a polyline and a line are stroked with mitred
-joins, the line capped as its eCap says and an open polyline square.  A rectangle, sprite or tile adds nothing.
+joins, the line capped as its eCap says and an open polyline square.  A rectangle, row of dots, sprite or tile adds
+nothing.
 
 ### [`CGeometryMap::AddPointsShape`]
 
@@ -246,6 +261,8 @@ Lines and circles are anti-aliased and placed by points where a whole number is 
 capped line from (1, 2) to (5, 2) one pixel thick covers pixels 1 to 5 of row 2 exactly, a butt capped one covers
 half of pixels 1 and 5.
 
+A row of dots is a rectangle filled as dots and gaps across it, counted from its left, without anti-aliasing.
+
 A sprite is a cel of premultiplied colours and opacity (an atlas holds many), blitted over what is there.  Its image
 rectangle is drawn at the bounds, which are the position it was added at moved by the cel's top left offset.  The map
 holds it.  A tile is a cel that covers what is under it: its pixels are
@@ -266,7 +283,8 @@ The shape's colour, its alpha how much of it covers what is under it.  A sprite 
 
 ### [`SGeometryCommand::sStart`]
 
-A line's start or a circle's centre.
+A line's start or a circle's centre.  For a row of dots, x is how many pixels wide a dot is and y how many the gap
+after it.
 
 ### [`SGeometryCommand::sEnd`]
 

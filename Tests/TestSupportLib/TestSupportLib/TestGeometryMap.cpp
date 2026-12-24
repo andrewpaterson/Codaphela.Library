@@ -108,6 +108,88 @@ void TestGeometryMapRectangles(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A row of dots fills two pixels and leaves one, from its left, the last
+// dot cut off at its right.  Drawn through a viewport that starts part of
+// the way along it, and clipped to part of that, its dots are where the
+// whole row has them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGeometryMapDots(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CImage>			pImage;
+		Ptr<CGeometryMap>	pMap;
+		CInt32Rect			cViewport;
+		CInt32Rect			cClip;
+		int32				x;
+
+		pImage = OPMalloc<CImage>(12, 4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage->Black();
+		pMap = OPMalloc<CGeometryMap>();
+		pMap->SetViewport(pImage);
+
+		pMap->AddDots(1, 1, 10, 2, 2, 1, Set32BitColour((uint8)255, (uint8)0, (uint8)0));
+		pMap->AddDots(1, 1, 0, 2, 2, 1, Set32BitColour((uint8)255, (uint8)0, (uint8)0));
+		pMap->AddDots(1, 1, 10, 0, 2, 1, Set32BitColour((uint8)255, (uint8)0, (uint8)0));
+		pMap->AddDots(1, 1, 10, 2, 0, 1, Set32BitColour((uint8)255, (uint8)0, (uint8)0));
+		pMap->AddDots(1, 1, 10, 2, 2, -1, Set32BitColour((uint8)255, (uint8)0, (uint8)0));
+		AssertSize(1, pMap->NumCommands());
+		AssertInt((int32)GC_Dots, (int32)pMap->GetCommand(0)->eType);
+		AssertInt((int32)1, pMap->GetCommand(0)->cBounds.msTopLeft.x);
+		AssertInt((int32)11, pMap->GetCommand(0)->cBounds.msBottomRight.x);
+		AssertInt((int32)3, pMap->GetCommand(0)->cBounds.msBottomRight.y);
+
+		//Dots at 1-2, 4-5, 7-8, and 10 (cut off at 11).
+		cViewport.Init(0, 0, 12, 4);
+		AssertTrue(pMap->Blit(&cViewport, false));
+		for (x = 0; x < 12; x++)
+		{
+			if ((x == 1) || (x == 2) || (x == 4) || (x == 5) || (x == 7) || (x == 8) || (x == 10))
+			{
+				AssertGeometryPixel(255, 0, 0, 255, pImage, x, 1);
+				AssertGeometryPixel(255, 0, 0, 255, pImage, x, 2);
+			}
+			else
+			{
+				AssertGeometryPixel(0, 0, 0, 255, pImage, x, 1);
+				AssertGeometryPixel(0, 0, 0, 255, pImage, x, 2);
+			}
+			AssertGeometryPixel(0, 0, 0, 255, pImage, x, 0);
+			AssertGeometryPixel(0, 0, 0, 255, pImage, x, 3);
+		}
+
+		//The viewport's left is map pixel 5, in the middle of a dot, and only map pixels 5 to 8 are drawn.
+		pImage->Black();
+		cViewport.Init(5, 0, 17, 4);
+		cClip.Init(5, 0, 8, 4);
+		AssertTrue(pMap->BlitClipped(&cViewport, &cClip, false));
+		AssertGeometryPixel(255, 0, 0, 255, pImage, 0, 1);
+		AssertGeometryPixel(0, 0, 0, 255, pImage, 1, 1);
+		AssertGeometryPixel(255, 0, 0, 255, pImage, 2, 1);
+		AssertGeometryPixel(0, 0, 0, 255, pImage, 3, 1);
+		AssertGeometryPixel(0, 0, 0, 255, pImage, 5, 1);
+
+		//A translucent row is blended.
+		pMap->Clear();
+		pImage->Black();
+		pMap->AddDots(0, 0, 4, 1, 1, 1, Set32BitColour((uint8)0, (uint8)255, (uint8)0, (uint8)128));
+		cViewport.Init(0, 0, 12, 4);
+		AssertTrue(pMap->Blit(&cViewport, false));
+		AssertGeometryPixel(0, 128, 0, 255, pImage, 0, 0);
+		AssertGeometryPixel(0, 0, 0, 255, pImage, 1, 0);
+		AssertGeometryPixel(0, 128, 0, 255, pImage, 2, 0);
+		AssertGeometryPixel(0, 0, 0, 255, pImage, 4, 0);
+
+		pMap = NULL;
+		pImage = NULL;
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // On an image with opacity cleared to nothing a translucent colour leaves
 // premultiplied pixels, as a translucent cel does.
 //
@@ -1148,6 +1230,7 @@ void TestGeometryMap(void)
 	DataIOInit();
 
 	TestGeometryMapRectangles();
+	TestGeometryMapDots();
 	TestGeometryMapOpacity();
 	TestGeometryMapViewport();
 	TestGeometryMapColourOrder();

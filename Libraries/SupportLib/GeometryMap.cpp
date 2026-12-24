@@ -231,6 +231,28 @@ void CGeometryMap::AddRectangle(int32 iLeft, int32 iTop, int32 iWidth, int32 iHe
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A rectangle in map pixels filled as a row of dots, which is a dotted
+// line: from its left, iDot pixels are filled, the next iGap aren't, and
+// so on across it, the last dot cut off at its right.  One with no size, or
+// a dot with no width, isn't kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGeometryMap::AddDots(int32 iLeft, int32 iTop, int32 iWidth, int32 iHeight, int32 iDot, int32 iGap, ARGB32 sColour)
+{
+	SGeometryCommand*	psCommand;
+
+	if ((iWidth <= 0) || (iHeight <= 0) || (iDot <= 0) || (iGap < 0))
+	{
+		return;
+	}
+	psCommand = AddShape(GC_Dots, 0, 0, 0, 0, sColour);
+	psCommand->cBounds.Init(iLeft, iTop, iLeft + iWidth, iTop + iHeight);
+	psCommand->sStart.Init(iDot, iGap);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A line fThickness pixels thick centred on the points from fX0, fY0 to
 // fX1, fY1.  A line with no thickness isn't kept, nor is a butt capped line
 // with no length.  A square or round capped line with no length is a dot.
@@ -642,6 +664,7 @@ bool CGeometryMap::BlitClipped(CInt32Rect* pcViewportRect, CInt32Rect* pcClip, b
 	int32					iBottom;
 	CInt32Rect				cDraw;
 	CInt32Rect				cBounds;
+	CInt32Rect				cPart;
 	size					uiNumElements;
 
 	if (mpViewport.IsNull() || (masCommands.NumElements() == 0))
@@ -690,6 +713,11 @@ bool CGeometryMap::BlitClipped(CInt32Rect* pcViewportRect, CInt32Rect* pcClip, b
 							  iLeft - pcViewportRect->msTopLeft.x, iTop - pcViewportRect->msTopLeft.y,
 							  iRight - pcViewportRect->msTopLeft.x, iBottom - pcViewportRect->msTopLeft.y,
 							  psCommand->sColour);
+			}
+			else if (psCommand->eType == GC_Dots)
+			{
+				cPart.Init(iLeft, iTop, iRight, iBottom);
+				FillDots(&sPixels, psCommand, &cPart, pcViewportRect->msTopLeft);
 			}
 			else
 			{
@@ -951,6 +979,43 @@ void CGeometryMap::FillRectangle(SGeometryPixels* psPixels, int32 iLeft, int32 i
 			puiPixel += psPixels->uiPixelStride;
 		}
 		puiRow += psPixels->uiRowStride;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The part of a row of dots that is in pcPart, map pixels inside the row
+// and the viewport, whose top left is map pixel sViewport: each of the
+// row's dots that reaches in there is a rectangle filled (FillRectangle).
+// The dots are counted from the row's left, so they are where they would
+// be with the whole row drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGeometryMap::FillDots(SGeometryPixels* psPixels, SGeometryCommand* psCommand, CInt32Rect* pcPart, SInt32Vec2 sViewport)
+{
+	int32	iDot;
+	int32	iPeriod;
+	int32	iLeft;
+	int32	iRight;
+	int32	iStart;
+	int32	iEnd;
+
+	iDot = (int32)psCommand->sStart.x;
+	iPeriod = iDot + (int32)psCommand->sStart.y;
+	iLeft = pcPart->msTopLeft.x;
+	iRight = pcPart->msBottomRight.x;
+	iStart = psCommand->cBounds.msTopLeft.x + ((iLeft - psCommand->cBounds.msTopLeft.x) / iPeriod) * iPeriod;
+	for (; iStart < iRight; iStart += iPeriod)
+	{
+		iEnd = (iStart + iDot < iRight) ? iStart + iDot : iRight;
+		if (iEnd > iLeft)
+		{
+			FillRectangle(psPixels,
+						  ((iStart > iLeft) ? iStart : iLeft) - sViewport.x, pcPart->msTopLeft.y - sViewport.y,
+						  iEnd - sViewport.x, pcPart->msBottomRight.y - sViewport.y,
+						  psCommand->sColour);
+		}
 	}
 }
 

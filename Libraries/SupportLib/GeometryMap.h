@@ -40,6 +40,7 @@ enum EGeometryCommand
 	GC_Polyline,
 	GC_Sprite,
 	GC_Tile,
+	GC_Dots,  //A rectangle filled as a row of dots: a dotted line.
 };
 
 
@@ -59,7 +60,7 @@ struct SGeometryCommand
 	EGeometryCommand	eType;
 	CInt32Rect			cBounds;
 	ARGB32				sColour;
-	SFloat64Vec2		sStart;			//Line start or circle centre.
+	SFloat64Vec2		sStart;			//Line start or circle centre.  A row of dots: x how wide a dot is and y how wide the gap after it.
 	SFloat64Vec2		sEnd;			//Line end.
 	float64				fRadius;		//Circle.
 	float64				fThickness;		//Line or circle outline, centred on the line or the radius.
@@ -113,6 +114,7 @@ public:
 
 	void				Clear(void);
 	void				AddRectangle(int32 iLeft, int32 iTop, int32 iWidth, int32 iHeight, ARGB32 sColour);
+	void				AddDots(int32 iLeft, int32 iTop, int32 iWidth, int32 iHeight, int32 iDot, int32 iGap, ARGB32 sColour);
 	void				AddLine(float64 fX0, float64 fY0, float64 fX1, float64 fY1, float64 fThickness, ARGB32 sColour, EGeometryLineCap eCap = GLC_Square);
 	void				AddCircle(float64 x, float64 y, float64 fRadius, float64 fThickness, ARGB32 sColour);
 	void				AddFilledCircle(float64 x, float64 y, float64 fRadius, ARGB32 sColour);
@@ -138,6 +140,7 @@ protected:
 	void				InitPixels(SGeometryPixels* psPixels);
 	void				KillPixels(SGeometryPixels* psPixels);
 	void				FillRectangle(SGeometryPixels* psPixels, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom, ARGB32 sColour);
+	void				FillDots(SGeometryPixels* psPixels, SGeometryCommand* psCommand, CInt32Rect* pcPart, SInt32Vec2 sViewport);
 	bool				FillShape(SGeometryPixels* psPixels, CVectorRasteriser* pcRasteriser, SGeometryCommand* psCommand, CInt32Rect* pcViewportRect, CInt32Rect* pcBounds);
 	void				AddShapePath(CVectorPath* pcPath, SGeometryCommand* psCommand);
 	SGeometryCommand*	AddPointsShape(EGeometryCommand eType, SFloat64Vec2* asPoints, size uiNumPoints, ARGB32 sColour);
