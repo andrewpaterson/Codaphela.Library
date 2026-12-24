@@ -123,11 +123,11 @@ Returns the layer the record of index oi is read from (FindLayer).
 
 ### [`CLayeredConnection::Add`]
 
-Adds a new record to the writable layer, taking out a tombstone for its index first.  A NULL or empty name adds it
-without one.
+Adds a new record to the writable layer, and then takes out any tombstone for its index, so a record that was removed
+stays removed if the write fails.  A NULL or empty name adds it without one.
 
-- Returns: false, logged, if the index is below 0 or the stack already holds the index or the name; otherwise what the
-  writable layer returns.
+- Returns: false, logged, if the index is below 0 or the stack already holds the index or the name; false if the
+  writable layer's Add fails or the tombstone can't be removed.
 
 ### [`CLayeredConnection::Set`]
 
@@ -145,8 +145,8 @@ The form without a name copies the record up with the name it has below, or adds
 (PutCopyingUp).  The forms with a name follow [`CNamedIndexedData::Put`]'s rules over all the layers:
 
 - The stack holds the index under that name: its bytes are changed, copying it up if need be.
-- The stack holds neither: the record is added to the writable layer under the name, and a tombstone for its index
-  taken out.
+- The stack holds neither: the record is added to the writable layer under the name, and then any tombstone for its
+  index is taken out.
 - The name is another record's, or the index exists under another name or none: an error.
 
 A NULL or empty name is the form without a name.
@@ -185,9 +185,11 @@ As Contains with an index, but the writable layer's session takes no lock (FindL
 
 ### [`CLayeredConnection::Remove`]
 
-Removes a record the stack holds, found by its index or its name.  It removes it from the writable layer if that
-holds it.  If a search from the layer below would then find the record, it puts a tombstone in the writable layer
-(PutTombstone); a record that a lower layer has removed already needs none.
+Removes a record the stack holds, found by its index or its name.  If a search from the layer below the writable one
+would find the record, it first puts a tombstone in the writable layer (PutTombstone); a record that a lower layer has
+removed already needs none.  Then it removes the record from the writable layer if that holds it.  In that order a
+write that fails leaves the writable layer's record read as before: a layer is asked for a tombstone only when it
+doesn't hold the record.
 
 - Returns: false if the stack doesn't hold the record, or a write failed.
 
@@ -279,8 +281,8 @@ layer itself for the marker, not mabTombstones: a session that was dropped takes
 
 ### [`CLayeredConnection::ClearTombstone`]
 
-Takes the tombstone for index oi out of the writable layer, if there is one.  It is called before a record is written
-there at an index that was removed.  The marker stays.
+Takes the tombstone for index oi out of the writable layer, if there is one.  It is called once a record has been
+written there at an index that was removed.  The marker stays.
 
 - Returns: false if the tombstone couldn't be removed.
 
@@ -292,11 +294,11 @@ Checks that oi can be a record's index.  Add and Put call it before they write.
 
 ### [`CLayeredConnection::PutCopyingUp`]
 
-Writes the record of index oi to the writable layer.  If the writable layer holds it, or no layer does, it takes out
-any tombstone and puts the bytes without a name.  If only a lower layer holds it, it reads the record's name from
+Writes the record of index oi to the writable layer.  If the writable layer holds it, or no layer does, it puts the
+bytes without a name and then takes out any tombstone.  If only a lower layer holds it, it reads the record's name from
 that layer and puts the bytes under that name, so the copy in the writable layer carries the record's name.
 
-- Returns: false, logged, if oi is below 0; otherwise what the writable layer's Put returns.
+- Returns: false, logged, if oi is below 0; false if the writable layer's Put fails or the tombstone can't be removed.
 
 ### [`CLayeredConnection::NextIndex`]
 

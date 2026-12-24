@@ -583,6 +583,50 @@ void TestLayeredConnectionDropped(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A record that was removed stays so when writing it again fails.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLayeredConnectionWriteFails(void)
+{
+	CFileUtil			cFileUtil;
+	STestLayer			sLevel;
+	STestLayer			sWorld;
+	CLayeredConnection	cLayered;
+	SLogConfig			sLogConfig;
+
+	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
+	TestLayeredConnectionWriteLevel();
+
+	sLevel.Init(LEVEL_DIRECTORY, false);
+	sWorld.Init(WRITABLE_DIRECTORY, true);
+	cLayered.Init(sWorld.pcCodabase, sWorld.pcSequence);
+	AssertTrue(cLayered.AddReadOnly(sLevel.pcCodabase, sLevel.pcSequence));
+	AssertTrue(cLayered.Remove(3));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cLayered.Add(3, NULL, 0));
+	AssertFalse(cLayered.Add(3, "Tree", NULL, 0));
+	AssertFalse(cLayered.Put(3, (void*)NULL, 0));
+	AssertFalse(cLayered.Put(3, "Tree", (void*)NULL, 0));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertFalse(cLayered.Contains(3));
+	AssertFalse(cLayered.Contains("Tree"));
+
+	AssertTrue(cLayered.Add(3, "Tree", (void*)"elm", 4));
+	AssertLayeredString("elm", &cLayered, 3);
+	AssertFalse(sWorld.pcCodabase->Contains(TOMBSTONE_O_INDEX(3)));
+	AssertTrue(cLayered.Remove(3));
+	AssertFalse(cLayered.Contains(3));
+	AssertTrue(cLayered.CommitSoFar());
+	cLayered.Kill();
+	sWorld.Kill(true);
+	sLevel.Kill(false);
+
+	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLayeredConnection(void)
@@ -595,6 +639,7 @@ void TestLayeredConnection(void)
 	TestLayeredConnectionReadsAndWrites();
 	TestLayeredConnectionThreeDeep();
 	TestLayeredConnectionDropped();
+	TestLayeredConnectionWriteFails();
 	TestLayeredConnectionCrash();
 
 	TestStatistics();
