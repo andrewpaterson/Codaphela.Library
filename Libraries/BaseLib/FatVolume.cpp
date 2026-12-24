@@ -3374,6 +3374,18 @@ EFatCode CFatVolume::SetDotDotCluster(uint32 uiDirectoryCluster, uint32 uiParent
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether psEntry is a directory's "." or ".." entry, which a path ending in a
+// backslash finds: no other's short name starts with a dot.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsDotEntry(SFatDirectoryEntry* psEntry) noexcept
+{
+	return psEntry->sRaw.uEntry.sFatRawCommon.szShortName[0] == '.';
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatVolume::Rename(const char* szOriginalFilename, const char* szNewFilename) noexcept
@@ -3410,6 +3422,12 @@ EFatCode CFatVolume::Rename(const char* szOriginalFilename, const char* szNewFil
 	if (sOriginalEntry.szName[0] != '\0')
 	{
 		SFatDirectoryEntry parent;
+
+		//The root has no entry (the one made up for it is at the drive's sector 0), and "." and ".." aren't the directory's own.
+		if ((sOriginalEntry.uiSectorAddress == 0) || IsDotEntry(&sOriginalEntry))
+		{
+			return FAT_INVALID_PATH;
+		}
 
 		uiChecksum = FatLongEntryChecksum((char*)sOriginalEntry.sRaw.uEntry.sFatRawCommon.szShortName);
 
@@ -3527,6 +3545,10 @@ EFatCode CFatVolume::RemoveDirectory(const char* szDirectory) noexcept
 	if (!(sEntry.uiAttributes & FAT_ATTR_DIRECTORY) || (sEntry.uiSectorAddress == 0))
 	{
 		return FAT_NOT_A_DIRECTORY;
+	}
+	if (IsDotEntry(&sEntry))
+	{
+		return FAT_INVALID_PATH;
 	}
 
 	sQuery.Init();

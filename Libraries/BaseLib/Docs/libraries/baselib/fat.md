@@ -191,6 +191,9 @@ Two things about its answer need care:
 - A name that isn't there is not an error.  It returns [`FAT_SUCCESS`] with an entry whose name is empty.
 - An empty path, or a backslash alone, is the root directory, and gets an entry made up for it.
 
+Backslashes together count as one.  A path that ends in one, `\GAMES\`, finds the directory's own `.` entry, so it can
+be listed.  Removing and renaming refuse it, as the entry they change is the one in the directory's parent.
+
 **Listing a directory.**  [`CFatVolume::FindFirstFATEntry`] and [`CFatVolume::FindNextFATEntry`] walk a directory
 through an [`SFatFileSystemQuery`], giving each entry with its long name.  The last one has an empty name.  The query
 is killed afterwards, which unlocks its sectors.
@@ -227,9 +230,9 @@ bytes an entry holds, padded with spaces and with no full stop: `SONG    MOD`.
 | [`CopyLongFilenameIntoString`] | Narrows a long name back into a `char` buffer, a character that isn't in Latin-1 to `_`.  It copies nothing if the buffer holds an empty text already. |
 | [`ConvertFATShortInternalNameInto8Dot3Format`] | Writes a raw short name as text: `SONG.MOD`. |
 | [`ConstructFatLongFileNameFromShortName`] | The same in 16 bit characters, with the name, the extension or both in lower case if asked. |
-| [`CompareFatShortName`], [`CompareFatLongName`] | Say whether two raw short names are the same bytes, and whether two long names are the same whatever the case.  Both are true for a match, and neither gives an order. |
-| [`MatchesFatFileName`] | Compares one part of a path with an entry's long and short names. |
-| [`StepPathOverSlash`] | Steps past a backslash if there is one. |
+| [`CompareFatShortName`], [`CompareFatLongName`] | Say whether two raw short names are the same bytes, and whether two long names are the same whatever the case (two empty ones aren't).  Both are true for a match, and neither gives an order. |
+| [`MatchesFatFileName`] | Compares one part of a path with an entry's long and short names.  An empty part is the `.` entry's. |
+| [`StepPathOverSlash`] | Steps past the backslashes a path starts with. |
 | [`ParsePathAndFilename`] | Splits a path at its last backslash: `\dir\f.txt` into `\dir` and `f.txt`.  A path with no backslash is all file name. |
 
 ## Files

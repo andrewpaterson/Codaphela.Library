@@ -2169,6 +2169,94 @@ void TestFatBugWideNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Renaming the root wrote over the drive's sector 0.  A path that ends in a
+// backslash names the "." entry of the directory: removing or renaming by it
+// changed that entry, and freed the directory's clusters with it still there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugRenameRoot(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	uint8					auiBefore[512];
+	uint8					auiAfter[512];
+	uint8					auiData[20];
+
+	FatBugFill(auiData, 20, 31);
+	FatBugSmallVolume(&cDrive, &cVolume);
+	AssertTrue(cDrive.Read(0, auiBefore));
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\A"));
+	AssertInt(FAT_INVALID_PATH, cVolume.Rename("\\", "A\\B"));
+	AssertInt(FAT_INVALID_PATH, cVolume.Rename("\\", "\\A\\B"));
+	AssertInt(FAT_INVALID_PATH, cVolume.Rename("\\\\", "A\\B"));
+
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\A\\Sub"));
+	AssertInt(FAT_INVALID_PATH, cVolume.Rename("\\A\\Sub\\", "\\Other"));
+	AssertInt(FAT_INVALID_PATH, cVolume.RemoveDirectory("\\A\\Sub\\"));
+	AssertInt(FAT_NOT_A_FILE, cVolume.Delete("\\A\\Sub\\"));
+	FatBugCreate(&cVolume, "\\A\\Sub\\File.bin", auiData, 20);
+	AssertInt(FAT_SUCCESS, cVolume.Flush());
+	AssertTrue(cDrive.Read(0, auiAfter));
+	AssertMemory(auiBefore, auiAfter, 512);
+
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	FatBugCheckFile(&cVolume, "\\A\\Sub\\File.bin", auiData, 20);
+	AssertInt(FAT_SUCCESS, cVolume.Delete("\\A\\Sub\\File.bin"));
+	AssertInt(FAT_SUCCESS, cVolume.RemoveDirectory("\\A\\Sub"));
+	AssertInt(FAT_SUCCESS, cVolume.RemoveDirectory("\\A"));
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A part of a path with nothing in it was the first entry with no long name:
+// deleting two backslashes deleted the root's first file.  Backslashes together
+// are one, and a path that ends in one is the directory.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugEmptyPathParts(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	CFatFile				cFile;
+	SFatDirectoryEntry		sEntry;
+	uint8					auiData[20];
+	uint32					uiSize;
+	uint32					uiCount;
+
+	FatBugFill(auiData, 20, 32);
+	FatBugSmallVolume(&cDrive, &cVolume);
+	FatBugCreate(&cVolume, "\\BOOT.EXE", auiData, 20);
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\GAMES"));
+	FatBugCreate(&cVolume, "\\GAMES\\MOD.BIN", auiData, 19);
+
+	AssertInt(FAT_NOT_A_FILE, cVolume.Delete("\\\\"));
+	AssertInt(FAT_NOT_A_DIRECTORY, cVolume.RemoveDirectory("\\\\"));
+	cFile.Init(&cVolume);
+	AssertInt(FAT_NOT_A_FILE, cFile.Open("\\\\", FAT_FILE_ACCESS_OVERWRITE));
+	cFile.Close();
+	FatBugCheckFile(&cVolume, "\\\\BOOT.EXE", auiData, 20);
+	FatBugCheckFile(&cVolume, "\\\\GAMES\\\\\\MOD.BIN", auiData, 19);
+
+	//Found, so not made again beside the one there.
+	FatBugCreate(&cVolume, "\\\\BOOT.EXE", auiData, 20);
+	AssertTrue(FatBugListed(&cVolume, "\\", "BOOT.EXE", &uiSize, &uiCount));
+	AssertInt((uint32)2, uiCount);
+	AssertTrue(FatBugListed(&cVolume, "\\GAMES\\", "MOD.BIN", &uiSize, &uiCount));
+	AssertInt((uint32)1, uiCount);
+	AssertInt((uint32)19, uiSize);
+
+	AssertInt(FAT_NOT_A_DIRECTORY, cVolume.GetFileEntry("\\BOOT.EXE\\", &sEntry));
+	AssertInt(FAT_NOT_A_DIRECTORY, cVolume.Delete("\\BOOT.EXE\\"));
+	FatBugCheckFile(&cVolume, "\\BOOT.EXE", auiData, 20);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2192,6 +2280,8 @@ void TestFatFaults(void)
 	TestFatBugFatInUse();
 	TestFatBugLatin1Names();
 	TestFatBugWideNames();
+	TestFatBugRenameRoot();
+	TestFatBugEmptyPathParts();
 
 	TestStatistics();
 }

@@ -283,11 +283,12 @@ itself or a directory below it (CheckPathAvoids).
 It doesn't know which files are open: an open file keeps writing its size and dates into the original entry's place.
 
 - `szOriginalFilename`: the path of the file or directory as it is.
-- `szNewFilename`: the path it is to have.  In both, the first backslash can be left out.
+- `szNewFilename`: the path it is to have.  In both, the first backslash can be left out.  The original's can't end in
+  a backslash: that names the directory's own `.` entry, not the one it is known by.
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] if either path is empty or longer than [`FAT_MAX_PATH`];
-  [`FAT_FILENAME_ALREADY_EXISTS`] if something has the new path;
-  [`FAT_FILE_NOT_FOUND`] if nothing has the original; [`FAT_DIRECTORY_DOES_NOT_EXIST`] if the directory to move it to
-  isn't there, and [`FAT_NOT_A_DIRECTORY`] if that is a file; [`FAT_INVALID_PATH`] for a directory moved into itself;
+  [`FAT_FILENAME_ALREADY_EXISTS`] if something has the new path; [`FAT_FILE_NOT_FOUND`] if nothing has the original;
+  [`FAT_DIRECTORY_DOES_NOT_EXIST`] if the directory to move it to isn't there, and [`FAT_NOT_A_DIRECTORY`] if that is a
+  file; [`FAT_INVALID_PATH`] for a directory moved into itself, and if the original is the root or a `.` or `..` entry;
   otherwise what looking the paths up or writing the entries returned.
 
 ### [`CFatVolume::Delete`]
@@ -312,6 +313,7 @@ read-only directory can be removed.
 
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] for a path that is empty or longer than [`FAT_MAX_PATH`];
   [`FAT_DIRECTORY_DOES_NOT_EXIST`]; [`FAT_NOT_A_DIRECTORY`] for a file and for the root;
+  [`FAT_INVALID_PATH`] for a `.` or `..` entry, which a path ending in a backslash names;
   [`FAT_DIRECTORY_NOT_EMPTY`]; otherwise what the listing or Delete returned.
 
 ### [`CFatVolume::AllocateClusters`]
@@ -376,6 +378,9 @@ Works out where cluster uiClusterIndex's entry is in the first FAT.
 Finds the directory entry szPath names and fills psEntry in with it: the short name as `NAME.EXT`, the
 attributes, the size, the entry's sector and offset, and its raw bytes.  An empty path or a lone backslash gets
 the entry made up for the root directory (CreateFakeRootEntry).
+
+Backslashes together count as one.  A path that ends in a backslash after a directory's name finds that directory's own
+`.` entry, which has its cluster but isn't the entry it has in its parent.
 
 It takes the path a part at a time (the text between backslashes), walks the directory found so far
 (QueryFirstEntry, QueryNextEntry) and compares the part with each entry's long name, whatever the case, and its

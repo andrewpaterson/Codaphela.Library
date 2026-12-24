@@ -274,7 +274,7 @@ CompareLongChar:
 		cmp [D + F_C]
 		bne CompareLongDifferent
 		cmp 0
-		beq CompareLongSame
+		beq CompareLongEnd
 		iny
 		iny
 		cpy (FAT_MAX_FILENAME + 1) * 2
@@ -282,6 +282,10 @@ CompareLongChar:
 CompareLongSame:
 		lda 1
 		jmp Leave
+CompareLongEnd:
+		; Two empty names aren't the same.
+		cpy 0
+		bne CompareLongSame
 CompareLongDifferent:
 		lda 0
 		jmp Leave
@@ -377,6 +381,22 @@ MatchesClear:
 		dey
 		bpl MatchesClear
 MatchesLong:
+		; The nothing after a path's last backslash is the directory itself, its "." entry.
+		lda [[D + MF_PATH]:24]
+		and 0xFF
+		bne MatchesCompare
+		lda 0x2020
+		ldy 9
+MatchesDot:
+		sta [[D + MF_SHORT]:24 + Y]
+		dey
+		dey
+		bpl MatchesDot
+		sep m
+		lda '.'
+		sta [[D + MF_SHORT]:24]
+		rep m
+MatchesCompare:
 		; CompareFatLongName(puiTargetFileLongName, auiLongFilename) || CompareFatShortName(...)
 		pei [D + MF_LONG + 2]
 		pei [D + MF_LONG]
@@ -806,17 +826,18 @@ _StepPathOverSlash__FPKc:
 		sta [D + F_WORK]
 		ora [D + F_ARGUMENT + 2]
 		beq StepOverReturn
+StepOverNext:
 		lda [[D + F_ARGUMENT]:24]
 		and 0xFF
 		cmp BACKSLASH
-		bne StepOverKept
-		lda [D + F_WORK]
-		inc A
-		bne StepOverReturn
-		inx
-		bra StepOverReturn
-StepOverKept:
-		lda [D + F_WORK]
+		bne StepOverPast
+		inc [D + F_ARGUMENT]
+		bne StepOverNext
+		inc [D + F_ARGUMENT + 2]
+		bra StepOverNext
+StepOverPast:
+		lda [D + F_ARGUMENT]
+		ldx [D + F_ARGUMENT + 2]
 StepOverReturn:
 		jmp Leave
 

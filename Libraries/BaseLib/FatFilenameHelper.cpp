@@ -107,7 +107,7 @@ int CompareFatLongName(uint16* puiName1, uint16* puiName2) noexcept
 
 		if (c1 == '\0')
 		{
-			return 1;
+			return i != 0;
 		}
 	}
 	return 1;
@@ -148,6 +148,11 @@ EFatCode MatchesFatFileName(bool* pbMatch, bool* pbUsingLFN, char* szConstructed
 		{
 			memset(szConstructedShortFileName, 0, 11);
 		}
+	}
+	if (szCurrentLevelPath[0] == '\0')
+	{
+		//The nothing after a path's last backslash is the directory itself, its "." entry.
+		memcpy(szConstructedShortFileName, ".          ", 11);
 	}
 	bMatch = CompareFatLongName(puiTargetFileLongName, auiLongFilename) || CompareFatShortName(szConstructedShortFileName, (char*)auiShortName);
 
@@ -487,13 +492,15 @@ void ConstructFatLongFileNameFromShortName(uint16* auiLongFilename, char* szShor
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Past the backslash szPathName starts with, or past them all if it has more
+// than one.
 //
 //////////////////////////////////////////////////////////////////////////
 const char* StepPathOverSlash(const char* szPathName) noexcept
 {
 	if (szPathName)
 	{
-		if (szPathName[0] == '\\')
+		while (szPathName[0] == '\\')
 		{
 			szPathName++;
 		}
