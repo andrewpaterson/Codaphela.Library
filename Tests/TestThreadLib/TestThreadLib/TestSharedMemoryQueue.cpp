@@ -287,6 +287,7 @@ void TestSharedMemoryQueueOne(void)
 		acQueueConsumer[i].Kill();
 	}
 	cQueueProducer.Kill();
+	cRandom.Kill();
 }
 
 

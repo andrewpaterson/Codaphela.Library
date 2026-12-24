@@ -555,6 +555,7 @@ void TestNamedIndexesMoreCacheEviction(void)
 	cEvictionStrategy.Kill();
 	cController.Kill();
 
+	cRandom.Kill();
 	aszWords.Kill();
 	aszNames.Kill();
 }

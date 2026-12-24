@@ -790,6 +790,7 @@ void TestMapBlockIterate(void)
 	bExists = cMapIn.Iterate(&sIter, (void**)&pvKey, &iKeySize, (void**)&pvData, &iDataSize);
 	AssertFalse(bExists);
 
+	cAccess.Kill();
 	cMapIn.Kill();
 	cFile.Close();
 	cFile.Kill();

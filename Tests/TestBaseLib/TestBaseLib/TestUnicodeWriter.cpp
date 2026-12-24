@@ -62,6 +62,7 @@ void TestUnicodeWriterUTF16LEToUTF8(void)
 	AssertTrue(iResult == -1);
 	AssertSize(20, uiCount);
 
+	cWriter.Kill();
 	cUTF16.Kill();
 
 	cDataFile.Init(auiUTF8Dest.GetData(), auiUTF8Dest.ByteSize());
@@ -128,6 +129,7 @@ void TestUnicodeWriterUTF8ToUTF16(void)
 	AssertTrue(iResult == -1);
 	AssertSize(13, uiCount);
 
+	cWriter.Kill();
 	cUTF8.Kill();
 
 	cDataFile.Init(auiUTF16Dest.GetData(), auiUTF16Dest.ByteSize());

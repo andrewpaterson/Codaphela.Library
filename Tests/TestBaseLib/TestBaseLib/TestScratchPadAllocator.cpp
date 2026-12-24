@@ -90,7 +90,7 @@ void TestScratchPadAllocatorReadWrite(void)
 	AssertInt((int32)(32 KB), sParams.iChunkSize);
 	cFile.Close();
 	cFile.Kill();
-	cAlloc.Kill();
+	cAllocIn.Kill();
 
 	MemoryKill();
 }

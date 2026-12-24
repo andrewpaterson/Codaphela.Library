@@ -579,6 +579,7 @@ void TestFontMapFontViewportLayout(void)
 			AssertTrue(bResult);
 			cTimer.Update();
 			iMilliseconds = cTimer.GetTotalTimeInMillieconds();
+			cTimer.Kill();
 			if ((iFastest < 0) || (iMilliseconds < iFastest))
 			{
 				iFastest = iMilliseconds;

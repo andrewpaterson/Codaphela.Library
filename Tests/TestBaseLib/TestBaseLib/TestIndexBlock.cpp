@@ -336,6 +336,7 @@ void TestIndexBlockReadWrite(void)
 	AssertString("Evolved", cAccess.GetStringString("Retro"));
 	AssertString("Canada", cAccess.GetStringString("Blame"));
 
+	cAccess.Kill();
 	cIndexIn.Kill();
 	cFile.Close();
 	cFile.Kill();
@@ -436,6 +437,7 @@ void TestIndexBlockIterate(void)
 	bExists = cIndexIn.Iterate(&sIter, (void**)&pvData, &uiDataSize, szKey, &uiKeySize, MAX_KEY_SIZE);
 	AssertFalse(bExists);
 
+	cAccess.Kill();
 	cIndexIn.Kill();
 	cFile.Close();
 	cFile.Kill();

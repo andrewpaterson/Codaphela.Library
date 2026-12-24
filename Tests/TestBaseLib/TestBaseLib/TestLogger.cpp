@@ -39,6 +39,7 @@ void TestLoggerMemoryOutput(void)
 	memset(sz, 0, 1024);
 	cBasicMemory.ReadStringChars(sz, (int)cBasicMemory.Size());
 	cMemory.Close();
+	cBasicMemory.Kill();
 	cMemory.Kill();
 	gcLogger.Kill();
 

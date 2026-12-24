@@ -50,6 +50,7 @@ void TestChunkFileFileRead(void)
 	AssertLong(1, cChunkFileFile.Tell());
 
 	AssertTrue(cChunkFileFile.Close());
+	cChunkFileFile.Kill();
 
 	AssertTrue(cChunkFile.ReadChunkEnd());
 	AssertTrue(cChunkFile.ReadClose());

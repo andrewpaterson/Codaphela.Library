@@ -251,6 +251,7 @@ void TestArrayBlockReadCutShort(void)
 	AssertFalse(cRead.Read(&cCut));
 	AssertNull(cRead.GetData());
 	AssertTrue(cRead.NumElements() == 0);
+	cRead.Kill();
 	cCut.Close();
 	cCut.Kill();
 

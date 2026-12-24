@@ -376,6 +376,7 @@ void TestSharedMemoryResizeOneProcessFill(void)
 
 	cSharedOwner.Close();
 	cSharedOwner.Kill();
+	cRandom.Kill();
 }
 
 

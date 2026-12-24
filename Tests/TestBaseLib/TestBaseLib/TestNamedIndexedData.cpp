@@ -1268,6 +1268,7 @@ void TestNamedIndexedDataIterateDuringTreeChange(EIndexWriteThrough eWriteThroug
 
 	cFileUtil.RemoveDir("Output" _FS_ "Database8");
 
+	cRandom.Kill();
 	aszWords.Kill();
 	aszNames.Kill();
 }

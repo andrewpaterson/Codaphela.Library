@@ -149,6 +149,8 @@ void TestArrayTemplateEmbeddedRemoveAt(void)
 	AssertInt(4, *cArray.Get(2));
 	AssertInt(20, *cArray.Get(3));
 	AssertInt(8, *cArray.Get(4));
+
+	cArray.Kill();
 }
 
 
@@ -203,6 +205,8 @@ void TestArrayTemplateEmbeddedRemove(void)
 	iIndex = cArray.Find(&pi1);
 	AssertSize(ARRAY_ELEMENT_NOT_FOUND, iIndex);
 	AssertPointer(pi2, *cArray.Get(0));
+
+	cArray.Kill();
 }
 
 

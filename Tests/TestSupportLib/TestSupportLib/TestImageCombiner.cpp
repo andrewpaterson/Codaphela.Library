@@ -165,6 +165,7 @@ void TestImageCombinerStarControl(void)
 	gcObjects.EnableValidation();
 	gcObjects.ValidateObjectsConsistency();
 	pacLoadedCels = NULL;
+	cSingle.Kill();
 
 	InitAllocatorDebug(uiMaxDebugAllocatorSize);
 }

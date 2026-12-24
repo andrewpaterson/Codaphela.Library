@@ -110,16 +110,18 @@ static int TestProcessGroupMain(int argc, char* argv[])
 	szExecutable.Kill();
 	if (!bStarted)
 	{
+		cLate.Kill();
 		return 5;
 	}
 	printf("started\n");
 	fflush(stdout);
 	if ((argc >= 4) && (strcmp(argv[3], "exit") == 0))
 	{
-		//Left running: the process isn't killed, which would stop it.
+		//noinspection KillPaths: left running, as Killing the process would stop it.
 		return 0;
 	}
 	ThreadSleep(30000);
+	//noinspection KillPaths: this process is stopped as it sleeps, and is not to stop the other itself.
 	return 0;
 }
 

@@ -26,7 +26,6 @@ void TestImageGreyToRGB1(void)
 	WriteImage(pcImage, "Output/GreyToRGB.raw");
 	AssertFileMemory("Input/GreyToRGB.raw", pcImage->GetData(), pcImage->GetByteSize());
 
-	cGreyToRGB.Kill();
 	pcImage->Kill();
 }
 

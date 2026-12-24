@@ -48,6 +48,7 @@ void TestFreeListAllocatorReadWrite(void)
 	AssertSize(0, cAllocIn.GetFreeList()->ByteSize());
 	cAllocIn.GetFreeList()->GetParams(&sParams);
 	AssertInt(4, sParams.iOffset);
+	cAllocIn.Kill();
 
 	cFile.Close();
 	cFile.Kill();

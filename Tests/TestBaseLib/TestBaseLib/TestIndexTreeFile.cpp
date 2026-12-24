@@ -2732,6 +2732,7 @@ void TestIndexTreeFileEvictComplexEvictCloseGet(void)
 	Pass();
 
 	cController.End();
+	cAccess.Kill();
 	cIndexTree.Kill();
 
 	cController.Kill();

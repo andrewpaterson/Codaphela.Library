@@ -458,6 +458,7 @@ void TestTimelineEventID(void)
 	cEvent.PrintShort(&sz);
 	AssertString("TestLog: Time [4096]", sz.Text());
 	sz.Kill();
+	cEvent.Kill();
 	szLog.Kill();
 }
 

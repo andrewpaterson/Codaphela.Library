@@ -1188,9 +1188,11 @@ void TestIndexTreeMemoryIterateLongKeys(void)
 	AssertTrue(sIter.IsLive());
 	sIter.Kill();
 	AssertFalse(sIter.IsLive());
+	//noinspection KillPaths: Killed twice to see that it may be.
 	sIter.Kill();
 	AssertFalse(cIndex.Iterate(&sIter, NULL, NULL, 0, &iData, &uiDataSize, sizeof(int32)));
 
+	cAccess.Kill();
 	cIndex.Kill();
 }
 

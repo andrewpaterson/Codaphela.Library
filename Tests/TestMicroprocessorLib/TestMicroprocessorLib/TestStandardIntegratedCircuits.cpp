@@ -1293,6 +1293,7 @@ void TestStandardSimulationFreedInObjectsKill(void)
 	AssertSize(0, CountStandardObjects("CCircuitSimulation"));
 	AssertSize(0, CountStandardObjects("CCircuit"));
 	cBoard.mcStore.Kill();
+	//noinspection KillPaths: ObjectsKill has freed the board's objects: only its store is left to Kill.
 }
 
 

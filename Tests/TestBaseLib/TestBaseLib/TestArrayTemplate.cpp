@@ -921,7 +921,6 @@ void TestArrayTemplateShuffle(void)
 	AssertInt((int32)6, cArray.Get(8)->i1);
 	AssertInt((int32)1, cArray.Get(9)->i1);
 
-	cRandom.Kill();
 	cArray.Kill();
 }
 

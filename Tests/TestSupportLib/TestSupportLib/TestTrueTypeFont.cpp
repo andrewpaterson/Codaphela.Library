@@ -1921,6 +1921,7 @@ void TestTrueTypeVariationsDrawWeights(void)
 			AssertTrue(cRasteriser.DrawText(pcImage, 6.0f, fY, "Display 650", &cColour));
 			fY += cRasteriser.GetDescent();
 			cRasteriser.Kill();
+			cColour.Kill();
 			cFont.Kill();
 		}
 

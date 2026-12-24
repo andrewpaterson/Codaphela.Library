@@ -63,6 +63,7 @@ public:
 				break;
 			}
 		}
+		cTimer.Kill();
 
 		for (; i < TEST_THREAD_INTEGER_COUNT; i++)
 		{

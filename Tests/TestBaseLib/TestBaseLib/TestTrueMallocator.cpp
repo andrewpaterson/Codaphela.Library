@@ -35,6 +35,7 @@ void TestTrueMallocatorInit(void)
 	cMallocator.Kill();
 
 	AssertFalse(cMallocator.Init(gauiTestTrueMallocatorMemory, 8));
+	cMallocator.Kill();
 }
 
 

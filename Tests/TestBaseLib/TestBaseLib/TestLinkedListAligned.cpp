@@ -82,6 +82,8 @@ void TestLinkedListBlockAlignedRemove(void)
 
 	pv = cList.GetHead();
 	AssertNull(pv);
+
+	cList.Kill();
 }
 
 

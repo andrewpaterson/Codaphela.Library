@@ -58,6 +58,7 @@ bool DeflateMemory(const uint8* puiData, lsize uiDataSize, bool bZLib, CMemoryFi
 	}
 	cFile.Close();
 	cFile.Kill();
+	//noinspection KillPaths: a deflater whose Init fails has Killed itself.
 	return bResult;
 }
 

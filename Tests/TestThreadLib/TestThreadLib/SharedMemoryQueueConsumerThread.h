@@ -67,6 +67,7 @@ public:
 		bResult = cQueue.Init(mszName.Text());
 		if (!bResult)
 		{
+			//noinspection KillPaths: a queue whose Init fails holds nothing and isn't Killed.
 			return;
 		}
 

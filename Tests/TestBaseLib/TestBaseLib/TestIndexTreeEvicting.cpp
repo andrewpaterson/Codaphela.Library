@@ -406,6 +406,7 @@ void TestIndexTreeEvictingEvictWithChildren(void)
 #endif // BUILD_64
 
 	cController.End();
+	cAccess.Kill();
 	cIndexTree.Kill();
 	AssertLong(0, pcMemory->GetTotalAllocatedMemory());
 	cHelper.Kill(true);

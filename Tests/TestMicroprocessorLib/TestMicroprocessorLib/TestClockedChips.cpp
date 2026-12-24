@@ -848,7 +848,7 @@ void TestFifoCascade(void)
 		sTest.Run(50);
 	}
 	AssertSize(0, apcFifos[0]->NumWords() + apcFifos[1]->NumWords());
-	sTest.cBoard.Kill();
+	sTest.Kill();
 }
 
 

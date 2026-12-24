@@ -132,6 +132,7 @@ void TestFat16Volume(void)
 	AssertTrue(bDrive);		//The drive's memory: a machine without it fails here instead of formatting nothing.
 	if (!bDrive)
 	{
+		cDrive.Kill();
 		return;
 	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
@@ -258,6 +259,7 @@ void TestFat16NoFat12(void)
 	AssertTrue(bDrive);
 	if (!bDrive)
 	{
+		cDrive.Kill();
 		return;
 	}
 	AssertInt(FAT_INVALID_VOLUME_LABEL, FatFormat(FAT_FS_TYPE_FAT16, "TWELVE CHARS", 1, &cDrive));
@@ -300,6 +302,7 @@ void TestFat16GivenCacheAndRemoveDirectory(void)
 	AssertTrue(bDrive);
 	if (!bDrive)
 	{
+		cDrive.Kill();
 		return;
 	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
@@ -386,6 +389,7 @@ void TestFat16DotNames(void)
 	AssertTrue(bDrive);
 	if (!bDrive)
 	{
+		cDrive.Kill();
 		return;
 	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
@@ -457,6 +461,7 @@ void TestFat16FindNotADirectory(void)
 	AssertTrue(bDrive);
 	if (!bDrive)
 	{
+		cDrive.Kill();
 		return;
 	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
@@ -520,6 +525,7 @@ void TestFat16RootDirectoryEnd(void)
 	AssertTrue(bDrive);
 	if (!bDrive)
 	{
+		cDrive.Kill();
 		return;
 	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
@@ -590,6 +596,7 @@ void TestFat16GetFileEntryUnlocks(void)
 	AssertTrue(bDrive);
 	if (!bDrive)
 	{
+		cDrive.Kill();
 		return;
 	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
@@ -680,6 +687,7 @@ void TestFat16PrintClusters(void)
 	AssertTrue(bDrive);
 	if (!bDrive)
 	{
+		cDrive.Kill();
 		return;
 	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
@@ -737,6 +745,7 @@ void TestFat16FailedWrites(void)
 	AssertTrue(bDrive);
 	if (!bDrive)
 	{
+		cDrive.Kill();
 		return;
 	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));

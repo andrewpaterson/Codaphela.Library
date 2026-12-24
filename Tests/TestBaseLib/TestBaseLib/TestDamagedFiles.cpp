@@ -970,6 +970,7 @@ void TestDamagedTreeDepth(void)
 	AssertFalse(cTreeIn.ReadTreeTemplate(&cFile));
 	cFile.Close();
 	cFile.Kill();
+	//noinspection KillPaths: a tree that can't be read has Killed itself.
 }
 
 

@@ -139,10 +139,15 @@ void TestVoltageConfigurationInvalid(void)
 
 	sLogConfig = gcLogger.SetSilent();
 	AssertFalse(cConfiguration.Init(3.3f, 0.8f, 2.0f, 3.1f, 3.1f, 1000, 1000));
+	cConfiguration.Kill();
 	AssertFalse(cConfiguration.Init(3.3f, 2.0f, 0.8f, 0.2f, 3.1f, 1000, 1000));
+	cConfiguration.Kill();
 	AssertFalse(cConfiguration.Init(3.3f, 0.8f, 2.0f, 0.2f, 3.1f, 0, 1000));
+	cConfiguration.Kill();
 	AssertFalse(cConfiguration.Init(3.3f, 0.8f, 2.0f, 0.2f, 3.1f, 1000, 1000, 1000, 0));
+	cConfiguration.Kill();
 	AssertFalse(cConfiguration.Init(3.3f, 0.8f, 2.0f, 0.2f, 3.1f, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0));
+	cConfiguration.Kill();
 	gcLogger.SetConfig(&sLogConfig);
 }
 

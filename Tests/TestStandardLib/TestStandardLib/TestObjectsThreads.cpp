@@ -1301,6 +1301,7 @@ static void TestObjectsThreadsEveryPointerWayIn(void)
 
 	//A pointer whose object is killed through it, and a pointer's objects swapped for another's.
 	pHeld = OPMalloc<CTestThreadNode>();
+	//noinspection KillPaths: another object is made for each Kill.
 	AssertWayIn(pHeld.Kill());
 	pHeld = OPMalloc<CTestThreadNode>();
 	pNode->mpOther = pHeld;
