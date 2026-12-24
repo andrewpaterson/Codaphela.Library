@@ -28,7 +28,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //its leaves copies of a few.  A twig of its own in an unwrap would have a texel or two.
 //
 //The mesh is where the texture is read, its UV layer 0 laid out over the whole image, and the generator gives its own faces UVs in
-//the same image.
+//the same image.  It may be kept in a file, with a mesh that was a generator's.
 //Design page: Docs/libraries/procedurallib/generators.md
 class CMeshSheet : public CObject
 {
@@ -39,10 +39,14 @@ public:
 	float32		mfWidth;  //What the image is across and down, in the mesh's units.
 	float32		mfHeight;
 	float32		mfFiner;  //How many times as many texels to a unit it's worth, as what's seen of it is small and it's seen so often.
+	int32		miSlot;  //Which slot's material it's of.  For who keeps one: a generator says it (GetSheetSlot) without making the sheet.
 
+	void	Init(void);
 	void	Init(float32 fWidth, float32 fHeight, float32 fFiner);  //An empty mesh, with corner normals and a UV layer in use.
 	void	Class(void) override;
 	void	Free(void) override;
+
+	Ptr<CMeshSheet>	Copy(ELifetime eLifetime);
 
 	void	GetImageSize(int32* piWidth, int32* piHeight, float32 fTexelsPerUnit, int32 iLargest);  //iLargest texels a side at most, 0 for any.
 };

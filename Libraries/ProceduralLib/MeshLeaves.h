@@ -80,7 +80,7 @@ public:
 	void					Kill(void);
 
 	void					AddLeaf(SMeshLeaf* psPlace);
-	int32					AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32* piStop);  //How many.
+	void					AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32* piStop);
 	int32					NumLeafFaces(void);  //What one adds, of both its sides.
 
 	static Ptr<CMeshSheet>	MakeSheet(ELifetime eLifetime, SLeaf* psLeaf, uint32 uiSeed);

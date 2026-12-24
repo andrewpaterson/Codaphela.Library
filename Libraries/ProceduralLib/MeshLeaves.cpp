@@ -185,7 +185,7 @@ void CMeshLeaves::PlaceLeaf(SMeshLeaf* psDest, SGrowthPoint* psPoint, SMeshFolia
 // with fewer allowed the ones there are were among those with more.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CMeshLeaves::AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32* piStop)
+void CMeshLeaves::AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32* piStop)
 {
 	SMeshFoliage	sFoliage;
 	SMeshLeaf		sLeaf;
@@ -195,7 +195,6 @@ int32 CMeshLeaves::AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32*
 	int32			iFrom;
 	int32			iLeaves;
 	int32			iLeaf;
-	int32			iNum;
 	lsize			u;
 
 	iFrom = pcGrowth->GetYear() - psFoliage->iYears;
@@ -208,13 +207,12 @@ int32 CMeshLeaves::AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32*
 	}
 	if ((iAll == 0) || (psFoliage->iPerJoint == 0) || (psFoliage->iMostFaces <= 0))
 	{
-		return 0;
+		return;
 	}
 	sFoliage = *psFoliage;
 	fKept = minf((float32)psFoliage->iMostFaces / ((float32)iAll * NumLeafFaces()), 1.0f);
 	sFoliage.fSize *= minf(sqrtf(1.0f / fKept), MESH_LEAVES_LARGER);
 
-	iNum = 0;
 	for (u = 0; u < pcGrowth->NumPoints(); u++)
 	{
 		psPoint = pcGrowth->GetPoint(u);
@@ -233,11 +231,9 @@ int32 CMeshLeaves::AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32*
 			{
 				PlaceLeaf(&sLeaf, psPoint, &sFoliage, iLeaf);
 				AddLeaf(&sLeaf);
-				iNum++;
 			}
 		}
 	}
-	return iNum;
 }
 
 

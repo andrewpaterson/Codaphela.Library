@@ -84,8 +84,8 @@ The strips are baked from upright tubes of those thicknesses.
 | Leaf width to Leaf rows | a [leaf's outline](leaves.md#a-leafs-outline) and how it's bent |
 | Leaf faces | how many triangles all the leaves have at most |
 
-It has two slots, the bark and the leaf, and two sheets, the twigs' of the bark's material and the leaves' of the leaf's.
-No face is of the leaf slot itself.
+It has two slots, the bark and the leaf, and two sheets, the twigs' of the bark's material and the leaves' of the
+leaf's. No face is of the leaf slot itself.
 
 What's grown is kept until a setting of the wood's changes. So placing a texture on the tree, or giving it another kind
 of leaf, doesn't grow it again. Coarse, it's grown the same and is tubes all through, with half as many sides and a
@@ -114,5 +114,5 @@ sized by its thinnest stem. Thinner stems in the solid cost much more. With thos
 - A tube passes into what it grows from with no blend, which shows on one just too thin for the solid.
 - Two stems that grow through each other are blended if both are thick, as if one grew from the other.
 
-Its tests are `TestProceduralLib/TestShapeStems.cpp` and `TestProceduralLib/TestMeshTree.cpp`; the times are printed when
-`TREE_REPORT` is set, and `TREE_FILE` names a file the trees' triangles are written to.
+Its tests are `TestProceduralLib/TestShapeStems.cpp` and `TestProceduralLib/TestMeshTree.cpp`; the times are printed
+when `TREE_REPORT` is set, and `TREE_FILE` names a file the trees' triangles are written to.

@@ -31,6 +31,12 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CMeshSheet::Init(void)
+{
+	Init(1.0f, 1.0f, 1.0f);
+}
+
+
 void CMeshSheet::Init(float32 fWidth, float32 fHeight, float32 fFiner)
 {
 	PreInit();
@@ -41,6 +47,7 @@ void CMeshSheet::Init(float32 fWidth, float32 fHeight, float32 fFiner)
 	mfWidth = fWidth;
 	mfHeight = fHeight;
 	mfFiner = fFiner;
+	miSlot = 0;
 	PostInit();
 }
 
@@ -51,10 +58,28 @@ void CMeshSheet::Class(void)
 	U_Float32(mfWidth);
 	U_Float32(mfHeight);
 	U_Float32(mfFiner);
+	U_Int32(miSlot);
 }
 
 
 void CMeshSheet::Free(void) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of its own mesh, for a bake that lays its image's size on it.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMeshSheet> CMeshSheet::Copy(ELifetime eLifetime)
+{
+	Ptr<CMeshSheet>	pCopy;
+
+	pCopy = OLMalloc<CMeshSheet>(eLifetime, mfWidth, mfHeight, mfFiner);
+	pCopy->mpMesh = OLMalloc<CMesh>(eLifetime);
+	pCopy->mpMesh->CopyFrom(&mpMesh);
+	pCopy->miSlot = miSlot;
+	return pCopy;
+}
 
 
 static int32 MeshSheetSide(float32 fTexels)
