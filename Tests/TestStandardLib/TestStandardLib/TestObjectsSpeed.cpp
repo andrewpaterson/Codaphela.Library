@@ -46,8 +46,9 @@
 //size of set, so to count one size OBJECTS_SPEED_SET_MEMBERS says which (the only size the sets are then made at).
 //Two runs at once mustn't share a directory: the tree is saved in Output.
 //
-//A checkpoint (BaseLib's CheckpointPlan.txt step 1) is measured over a world of 1,000 objects times OBJECTS_SPEED,
-//one in a hundred of them changed: at 100, the plan's 100,000.  Its fsyncs are measured only with OBJECTS_SPEED set.
+//A checkpoint, everything changed flushed and committed as a game that saves itself every few seconds would, is
+//measured over a world of 1,000 objects times OBJECTS_SPEED, one in a hundred of them changed.  Its fsyncs are
+//measured only with OBJECTS_SPEED set.
 //
 //With threads: OBJECTS_SPEED_THREADS set to a number (with OBJECTS_SPEED) switches the object system's locking on
 //and registers that many other threads while the operations are timed.  They do nothing but be registered, unless
@@ -1208,6 +1209,7 @@ void TestObjectsSpeedCheckpoint(EDurableSync eSync)
 	apcNodes.Init();
 	apcStrings.Init();
 
+	//noinspection DuplicatedCode: a test sets its own store up and takes it down, so it reads whole.
 	pArray = OPMalloc<CArrayObject>();
 	ORoot()->Add(pArray);
 	for (i = 0; i < uiObjects; i++)
@@ -1310,6 +1312,7 @@ void TestObjectsSpeedCheckpoint(EDurableSync eSync)
 	pArray = NULL;
 	ObjectsFlush();
 	pcDatabase->Close();
+	//noinspection DuplicatedCode: a test sets its own store up and takes it down, so it reads whole.
 	SafeKill(pcDatabase);
 	SafeKill(pcSequence);
 	ObjectsKill(false);
