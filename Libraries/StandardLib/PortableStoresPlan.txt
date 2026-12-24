@@ -1,0 +1,147 @@
+Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); no step built
+Next: step 1, the list of what is really saved, in every repository
+Waiting on the user: the review's questions (Questions, below); steps 3 to 5 wait on question 1
+
+Object stores that open on every build
+======================================
+
+A store or a file of StandardLib's objects written by any build (64 bit, 32 bit, the W65C816) opens on every other.
+The Codabase underneath already does.  Only what the objects write differs between builds, and today
+CObjects::CheckSchemaAgainstProgram refuses a store from a build with other int, size or pointer sizes.
+
+Where it stands
+---------------
+
+- On 2026-12-21 the user chose to have a store refused by builds of other sizes (SchemaPlan.txt's answers R15 and
+  R31; the plan is deleted, read it with git show 33310cf00~1:Libraries/StandardLib/SchemaPlan.txt).  Portable stores
+  were left to a plan of their own.  This is that plan, and it replaces those two answers.
+
+The rule
+--------
+
+- Every build writes what the 64 bit PC writes today.  A 64 bit build's files stay the same byte for byte, so the
+  Sculpt pages and material files that exist stay readable.
+- On disk an int and a plain enum are 4 bytes, and a declared size field (and an lsize field) is 8.  An enum with a
+  stated width keeps it.  All builds are little-endian already.
+- A value too big for the build that reads it (a count over 65,534 on the HCP65, say) is a logged error and the
+  object isn't loaded.  It is never cut short.
+- MAX_SIZE means "none" in many fields.  It is all ones on disk and reads back as the build's own MAX_SIZE, never
+  refused as too big.  CFileWriter::WriteSize already does this, in 4 bytes.
+- Stores and files already written by a 32 bit or HCP65 build are still refused.
+
+Steps
+-----
+
+Each step is its own local commit, with objects.md, evolver.md and codabase.md (its fault entry about sizes)
+corrected in the same commit as the code.  Nothing is pushed.
+
+1. List what is really saved.  For each class that can be saved: its U_Data fields (about 80 struct types in the
+   libraries, over half of them in window and graphics classes that probably never are), the Save functions (about
+   58), and fields that only some builds have.  The list goes in this plan, and the user sees it if it is much
+   bigger than expected.
+2. Tests first.  A store and a file written by a 64 bit build, kept as test data, which the 32 bit build and the
+   W65C816 can't open until step 6.
+3. Plain fields.  int, enum and size fields are converted in CBaseObject::SaveUnmanagedField and LoadUnmanagedField.
+   A class's description gives each field's size on disk.  A field that isn't saved (a pointer) is described with
+   the 64 bit PC's size on every build, and its size isn't compared.
+4. What a class saves itself.  CFileWriter::WriteInt and WriteSInt, and their reads, use 4 bytes on every build.  The
+   BaseLib collections that write their memory as it is (CArrayBlock, CMapBlock) are checked for their headers and
+   elements.
+5. Structs.  A saved U_Data struct has members of fixed width, named padding and its size checked when it compiles.
+   One holding a size (SSizeVec2) is saved member by member.  Saving a struct that hasn't been checked is a logged
+   error.
+6. The check at open.  The schema always records the 64 bit PC's sizes, so the check stays and passes on every
+   build.  The class by class check is unchanged.
+7. The evolver.  It reads and writes fields at their size on disk, so a PC can evolve a store meant for the HCP65.
+
+Known before the start (the user, from the code)
+------------------------------------------------
+
+- A field's type doesn't say it was an int or a size.  CClass::UnmanagedSInt and UnmanagedSize use IntPrimitive()
+  and SizePrimitive() (BaseLib/DataTypes.cpp), which give PT_int32 or PT_int16, and PT_uint64, PT_uint32 or
+  PT_uint16, by build.  So a size looks like a real uint32 on 32 bit.  The field must also keep its type on disk.
+- U_LSize is declared as a UInt32 where size is 16 bits (ClassDefines.h), so there it can't be told from U_UInt32.
+- SObjectFieldDescription::Equals compares the type and the element size, so both must be the 64 bit PC's.  A
+  pointer's size must not change what a 64 bit build writes or stop it reading its old files: compare without it.
+- CEvolverFields::GetData refuses a buffer of another size than the field's, so a rule reading an int or a size on
+  the W65C816 needs the conversion too.
+- U_Float96 is a long double, whose size differs by compiler.  If step 1 finds no class using it, saving one
+  becomes a logged error.
+
+How it is proved
+----------------
+
+- A store goes from the 64 bit PC to the 32 bit build and the emulated HCP65.  Each reads every object, changes some
+  and adds one, and the PC reads the result back.
+- A 64 bit build's files are compared byte for byte with ones written before the work.  They are kept before step 3.
+- Values at the limits and one past them, and MAX_SIZE, for each kind of field.
+- TestBaseLib, TestStandardLib, TestSupportLib, TestProceduralLib and Sculpt's tests at 64 bit, 32 bit and with
+  AddressSanitizer, the MSVC build, and the W65C816 suites (TestHCP65Lib's StandardLib parts).
+- Time to save and load 100,000 objects at 64 bit, before and after: it should not change, as nothing is converted
+  there.
+
+Limits
+------
+
+- The HCP65 still needs every class the store holds, and room in memory for its objects.
+- float96 fields can't be saved portably, as their size differs.
+
+Found in the review (2026-12-24, read from the code, nothing built)
+-------------------------------------------------------------------
+
+V1. What a class saves itself is mostly whole collections, not WriteInt.  The Save functions (63 with Sculpt's and
+    ProceduralLib's) call WriteInt nowhere and WriteSInt five times (MeshUVCoords.cpp, MaterialProperties.cpp).
+    About 30 of their writes are of a whole collection, its memory as it is: CArrayInt and CArrayLargeInt
+    (maiPlaces, maiEnabled, maiChartRects, maiFacesToPolygons, mcFaces), arrays of structs (CMeshFace, seven ints;
+    the corners, keys and channel offsets).  The header is three WriteSize (4 bytes each), the same on every build,
+    but it holds the element's size and the elements are raw: an int element is 2 bytes on the W65C816.  This is the
+    largest part of steps 4 and 5, and how it is done is question 1.
+V2. An enum's size isn't enough.  U_Enum passes sizeof alone.  On the W65C816 a plain enum is an int (2 bytes), an
+    unsigned int (2, one with 0xFFFF) or a long (4), by its values (CppCompilerLib's compiler/reference/data.md), so
+    making it 4 bytes needs its sign.  A stated width of 16 bits couldn't be told from a plain enum there.  The only
+    stated width in use is uint8 (7 enums).  So: U_Enum passes the sign too; a 1 byte enum keeps its byte, any other
+    is 4 on disk; and an enum of 2 bytes on a PC build is a logged error, which keeps a 16 bit stated width out.
+V3. MAX_SIZE moves the limit by one.  All ones being "none", the largest size a build loads is its MAX_SIZE - 1: a
+    PC's 65,535 is refused on the HCP65, and the HCP65's own 65,535 is "none" on the PC.  The limit tests use that.
+    A U_LSize field has the same with MAX_LSIZE.
+V4. The plan's text against its rule, each settled by "every build writes what the 64 bit PC writes":
+    - "a size is 8 on disk" is so for a declared field.  CFileWriter::WriteSize writes 4 bytes, and a 64 bit build
+      fails to write a size past 2 GB that isn't MAX_SIZE.
+    - Step 3 as approved left a pointer's size out of the description, which would change a 64 bit build's schema.
+      It is written as 8 on every build and not compared (corrected above).
+    - Step 2's tests would fail for four commits, and steps 3 to 5 can't be proved through an open before step 6.
+      So step 2's tests expect the refusal, by its message, until step 6 turns them over; and steps 3 to 5 compare
+      the bytes each build writes for an object with the kept 64 bit bytes, which needs no open.
+    - Step 7 mostly follows from step 3: the evolver passes over a field by its description's size
+      (CEvolverFields::Parse) and copies one across with LoadUnmanagedField.  What is left is GetData, a rule's
+      reads of an int and a size, and evolver.md's "built for the machine its stores are written on".
+V5. What the plan leaves out.
+    - U_Data isn't only structs: U_Data(size, ...), size[N], arrays of an enum, of bool and of int64 are declared
+      with it (WindowLib, HCP65-IDE, LogiCim).  Step 5 covers them: fixed width types pass, a size or an enum is
+      declared as what it is.
+    - LogiCim and HCP65-IDE declare U_Data, U_Size and U_LSize fields.  An unchecked struct being a logged error
+      would break their saves, so step 1's list covers every repository, and the proof adds their tests.
+    - The 65C64.  Its int is 4 bytes and its layout MSVC's 32 bit one, so it is the 32 bit case; TestStandardLib65
+      runs on it, so it is in the proof.
+    - The BASELIB_SIZE16 host build (int 4, size 2) is a fourth combination, quick to run on the PC: in the proof,
+      with TestWindowLib (CLAUDE.md: after a StandardLib change).
+V6. The round trip had no mechanism: the builds are separate programs.  Each build makes the same changes to the
+    kept store and file, and its result must be the same as one kept file byte for byte (a store: record for
+    record).  The PC reading the result back follows from that.
+V7. Smaller.
+    - "The object isn't loaded": for a file of objects the whole file's read is expected to fail; what a failed
+      load leaves in a store is read from the code in step 3.
+    - U_Float96, U_Number, U_Date, U_Char16 and U_SUInt have no user in any repository.  CNumber and CDate are
+      written as their bytes.  Step 1 confirms, then saving any of the first three is a logged error.
+    - Already so, and left: a 32 bit build writes a size between 2 GB and 4 GB with WriteSize, which a 64 bit build
+      reads sign extended.
+
+Questions
+---------
+
+1. (V1) An int in a collection or a struct that is written whole.  (a) The type becomes int32 in memory on every
+   build: CMeshFace's members, and the arrays of int that are saved become arrays of int32.  The bytes are then the
+   same with no conversion, and the code is one path; it costs the W65C816 4 byte indices, in memory and in speed,
+   in the mesh classes.  (b) They stay int and each such Save converts its elements as it writes and reads them:
+   nothing changes in memory, and each of about 30 writes gets a conversion of its own, structs member by member.
+   Recommended: (a) for structs, as step 5 already says of U_Data structs, and (b) only for the plain arrays of int.
