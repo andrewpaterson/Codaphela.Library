@@ -8,6 +8,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: its subclasses' Inits make the data, and say whether it is written through.
 void CIndexedDataCommon::Init(CIndexedDataEvictionCallback* pcIndexedDataEvictionCallback)
 {
 	mpcIndexedDataEvictionCallback = pcIndexedDataEvictionCallback;

@@ -291,6 +291,7 @@ void CMeshGeosphereEditor::Generate(CMeshEditor* pcMeshEditor)
 	iStartPosition = pcMeshEditor->NumCorners();
 	//noinspection AllocationSizeArithmetic: the segments are at most MESH_SHAPE_MOST_SEGMENTS.
 	asDirections = (SFloat32Vec3*)malloc(sizeof(SFloat32Vec3) * ExpectedCornerChunkSize());
+	//noinspection AllocationSizeArithmetic: the same.
 	paiTriangle = (int*)malloc(sizeof(int) * (n + 1) * (n + 1));
 
 	IcosahedronCorners(asIcosahedron);

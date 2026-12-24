@@ -126,6 +126,7 @@ bool CMarkupSubstitute::IsDoc(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: CMarkup::AllocateSubText sets the markup, before this.
 void CMarkupSubText::Init(const char* szName, const char* szText)
 {
 	CMarkupSubstitute::Init(szName, MST_Text);
@@ -148,6 +149,7 @@ void CMarkupSubText::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: CMarkup::AllocateSubDoc sets the markup, before this.
 void CMarkupSubDoc::Init(const char* szName, CMarkupDoc* pcDoc)
 {
 	CMarkupSubstitute::Init(szName, MST_Doc);
