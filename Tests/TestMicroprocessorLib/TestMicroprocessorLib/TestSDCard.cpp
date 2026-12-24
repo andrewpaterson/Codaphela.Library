@@ -1,5 +1,4 @@
 #include "BaseLib/Logger.h"
-#include "MicroprocessorLib/LongTime.h"
 #include "MicroprocessorLib/SDCard.h"
 #include "MicroprocessorLib/SignalWatch.h"
 #include "TestGroupChip.h"
