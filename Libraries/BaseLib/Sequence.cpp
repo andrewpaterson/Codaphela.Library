@@ -16,7 +16,8 @@ bool CSequence::Init(CLifeInit<CSequenceConfig> cConfig)
 	cConfig.ConfigureLife(&mcConfig, &mpcConfig);
 
 	cHelper.Init(mpcConfig->Getdirectory(), "Primary", "Backup", false);
-	bResult = mcFileController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	//Marks of its own: a Codabase in the same directory has a controller too.
+	bResult = mcFileController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory(), "Sequence_Mark1.Write", "Sequence_Mark2.Rewrite");
 	mcFileController.SetSync(mpcConfig->GetSync());
 	cHelper.Kill(false);
 

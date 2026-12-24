@@ -10,7 +10,9 @@ including, its end index ([`CSequenceConfig::GetEndIndex`]).  The usual config s
 end ([`MAX_O_INDEX`]).
 
 Its file is `Sequence.DAT` in the directory's `Primary` folder, with a backup `_Sequence.DAT` in `Backup`, written
-through a [`CDurableFileController`] of the sequence's own.  It holds one 64 bit number: the first index the sequence
+through a [`CDurableFileController`] of the sequence's own.  The controller's marks have names of their own,
+`Sequence_Mark1.Write` and `Sequence_Mark2.Rewrite`, so a Codabase in the same directory can commit on one thread
+while the sequence writes on another.  The file holds one 64 bit number: the first index the sequence
 hasn't promised.  The file isn't written for every index.  GetNext promises a block of them at a time (the config's
 block size, [`SEQUENCE_BLOCK_SIZE`] unless told otherwise) and hands those out from memory.  So:
 

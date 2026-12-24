@@ -90,11 +90,11 @@ void TestSequenceCrashRecovery(bool bRewriteMark)
 	cMark.mcText.AppendNewLine();
 	cMark.mcText.Append("#End");
 	cMark.mcText.AppendNewLine();
-	AssertTrue(cMark.Write("Output" _FS_ "SequenceCrash" _FS_ "Primary" _FS_ "Mark1.Write"));
+	AssertTrue(cMark.Write("Output" _FS_ "SequenceCrash" _FS_ "Primary" _FS_ "Sequence_Mark1.Write"));
 	cMark.Kill();
 	if (bRewriteMark)
 	{
-		AssertTrue(cFileUtil.Touch("Output" _FS_ "SequenceCrash" _FS_ "Backup" _FS_ "Mark2.Rewrite"));
+		AssertTrue(cFileUtil.Touch("Output" _FS_ "SequenceCrash" _FS_ "Backup" _FS_ "Sequence_Mark2.Rewrite"));
 	}
 
 	//The sequence continues from the recovered value.  It must never start again from the first index.
@@ -111,8 +111,8 @@ void TestSequenceCrashRecovery(bool bRewriteMark)
 		AssertLong(4LL, cSequence.GetNext());
 	}
 	cSequence.Kill();
-	AssertFalse(cFileUtil.Exists("Output" _FS_ "SequenceCrash" _FS_ "Primary" _FS_ "Mark1.Write"));
-	AssertFalse(cFileUtil.Exists("Output" _FS_ "SequenceCrash" _FS_ "Backup" _FS_ "Mark2.Rewrite"));
+	AssertFalse(cFileUtil.Exists("Output" _FS_ "SequenceCrash" _FS_ "Primary" _FS_ "Sequence_Mark1.Write"));
+	AssertFalse(cFileUtil.Exists("Output" _FS_ "SequenceCrash" _FS_ "Backup" _FS_ "Sequence_Mark2.Rewrite"));
 
 	cFileUtil.RemoveDir(szDirectory);
 }
@@ -400,7 +400,7 @@ void TestSequenceUnsaved(void)
 	CSequence					cSequence;
 	CLifeInit<CSequenceConfig>	cConfig;
 	char						szDirectory[] = "Output" _FS_ "SequenceUnsaved";
-	char						szMark[] = "Output" _FS_ "SequenceUnsaved" _FS_ "Primary" _FS_ "Mark1.Write";
+	char						szMark[] = "Output" _FS_ "SequenceUnsaved" _FS_ "Primary" _FS_ "Sequence_Mark1.Write";
 	CFileUtil					cFileUtil;
 	SLogConfig					sLogConfig;
 
@@ -430,6 +430,38 @@ void TestSequenceUnsaved(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Another controller's marks in the sequence's directory, such as a Codabase's as it
+// commits on another thread, are left alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSequenceOtherMarks(void)
+{
+	CSequence					cSequence;
+	CLifeInit<CSequenceConfig>	cConfig;
+	char						szDirectory[] = "Output" _FS_ "SequenceOther";
+	char						szMark[] = "Output" _FS_ "SequenceOther" _FS_ "Primary" _FS_ "Mark1.Write";
+	CFileUtil					cFileUtil;
+
+	cFileUtil.RemoveDir(szDirectory);
+	cConfig = CValueSequenceConfig::Create(szDirectory, DS_No, 1);
+	AssertTrue(cSequence.Init(cConfig));
+	AssertTrue(cFileUtil.Touch(szMark));
+	AssertLong(1LL, cSequence.GetNext());
+	AssertLong(2LL, cSequence.GetNext());
+	cSequence.Kill();
+	AssertTrue(cFileUtil.Exists(szMark));
+
+	cConfig = CValueSequenceConfig::Create(szDirectory, DS_No, 1);
+	AssertTrue(cSequence.Init(cConfig));
+	AssertLong(3LL, cSequence.GetNext());
+	cSequence.Kill();
+	AssertTrue(cFileUtil.Exists(szMark));
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSequence(void)
@@ -448,6 +480,7 @@ void TestSequence(void)
 	TestSequenceAdvanceTo();
 	TestSequenceLevelAndGame();
 	TestSequenceUnsaved();
+	TestSequenceOtherMarks();
 
 	TestStatistics();
 	DataMemoryKill();
