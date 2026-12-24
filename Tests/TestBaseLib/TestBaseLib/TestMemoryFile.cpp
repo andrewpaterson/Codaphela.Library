@@ -323,6 +323,47 @@ void TestMemoryFileCompareNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file opened to read the caller's block and then to write writes in memory of
+// its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryFileReadThenWrite(void)
+{
+	char		ac[8];
+	char		sz[8];
+	CMemoryFile	cFile;
+
+	memcpy(ac, "ABCDEFGH", 8);
+	cFile.Init(ac, 8);
+	AssertTrue(cFile.Open(EFM_Read));
+	AssertLSize(2, cFile.Read(sz, 1, 2));
+	AssertTrue(cFile.Close());
+
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertLong(8, cFile.Size());
+	AssertLSize(3, cFile.Write("xyz", 1, 3));
+	AssertTrue(cFile.Seek(0, EFSO_END));
+	AssertLSize(3, cFile.Write("IJK", 1, 3));
+	AssertTrue(cFile.Close());
+	AssertTrue(memcmp(ac, "ABCDEFGH", 8) == 0);
+	AssertLSize(11, cFile.GetBufferSize());
+	AssertTrue(memcmp(cFile.GetBufferPointer(), "xyzDEFGHIJK", 11) == 0);
+	cFile.Kill();
+
+	cFile.Init(ac, 8);
+	AssertTrue(cFile.Open(EFM_Read));
+	AssertTrue(cFile.Close());
+	AssertTrue(cFile.Open(EFM_Write_Replace));
+	AssertLong(0, cFile.Size());
+	AssertLSize(3, cFile.Write("xyz", 1, 3));
+	AssertTrue(cFile.Close());
+	AssertTrue(memcmp(ac, "ABCDEFGH", 8) == 0);
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryFile(void)
@@ -332,6 +373,7 @@ void TestMemoryFile(void)
 	TestMemoryFileSimple();
 	TestMemoryFileWriteSeekRewrite();
 	TestMemoryFileReplace();
+	TestMemoryFileReadThenWrite();
 	TestMemoryFileTruncate();
 	TestMemoryFileNoBytes();
 	TestMemoryFileCompareNames();

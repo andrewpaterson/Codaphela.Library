@@ -81,7 +81,12 @@ bool CMemoryFile::Open(EFileMode eFileMode)
 {
 	if (IsFileModeWritable(eFileMode))
 	{
-		mbFakeArray = false;
+		if (mbFakeArray)
+		{
+			//An Open to read pointed the array at the caller's block, which isn't the file's to write in.
+			mcArray.Init();
+			mbFakeArray = false;
+		}
 		miFlags = MEMORY_FILE_READ_FLAG | MEMORY_FILE_WRITE_FLAG;
 		if (IsFileModeReplace(eFileMode))
 		{

@@ -96,7 +96,8 @@ length, after which it can no longer grow and Kill no longer frees that memory. 
 
 Opens the file at position 0.  A mode that writes makes it readable and writable: [`EFM_Write_Replace`] empties the
 array and drops the block Init was given, and the other modes copy that block to the front of the array, once.  A
-mode that only reads makes it readable and, if Init was given a block, points the array at the block.
+mode that only reads makes it readable and, if Init was given a block, points the array at the block; a mode that
+writes, later, gives the array memory of its own again first, so the caller's block is never written in.
 
 - Returns: false only for a mode that is none of the six ([`EFM_Unknown`]).
 
