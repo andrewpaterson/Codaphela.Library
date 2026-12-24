@@ -82,22 +82,12 @@ call, to commit before they grow past its limit.
 
 ### [`CDataConnection::SetWorldState`]
 
-Tells the connection whether what it has been given since its last commit is a whole world ([`EWorldState`]).
+Tells the connection what it has been given since its last commit ([`EWorldState`]):
+
+- [`WS_Whole`]: every change made so far.  It may be committed.  A connection whose user never says is taken to have
+  this.
+- [`WS_Partial`]: some of the changes.  Objects were saved as they were freed, or were destroyed, and the changes that
+  belong with theirs are still in memory.
+- [`WS_Discarded`]: some of the changes, and the rest were thrown away ([`ObjectsDiscard`]).
+
 [`CObjects`] calls it, because only it knows which changes are still in memory.  This one does nothing.
-
-## [`EWorldState`]
-
-What a connection has been given since its last commit.
-
-### [`WS_Whole`]
-
-Every change made so far, or the connection's user hasn't said.  It may be committed.
-
-### [`WS_Partial`]
-
-Some of the changes.  Objects were saved as they were freed, or were destroyed, and the changes that belong with
-theirs are still in memory.
-
-### [`WS_Discarded`]
-
-Some of the changes, and the rest were thrown away ([`ObjectsDiscard`]).
