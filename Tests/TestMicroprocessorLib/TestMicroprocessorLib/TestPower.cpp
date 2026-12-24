@@ -465,6 +465,11 @@ void TestPowerUpState(void)
 	cBoard.Start();
 	cBoard.Run();
 	AssertLong(iFirst, TestPowerRead(&cBoard, apcQ));
+	cBoard.mpSimulation->SetPowerUpState(PUS_RandomInverted);
+	cBoard.Start();
+	cBoard.Run();
+	AssertLong(iFirst ^ 0xFF, TestPowerRead(&cBoard, apcQ));
+	cBoard.mpSimulation->SetPowerUpState(PUS_Random);
 	cBoard.mpSimulation->SetPowerUpSeed(8);
 	AssertInt(8, cBoard.mpSimulation->GetPowerUpSeed());
 	cBoard.Start();

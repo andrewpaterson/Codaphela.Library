@@ -202,6 +202,7 @@ void CFlipFlopArray::GetChipInputs(CChipInputs* pcInputs)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: each chip's own pins, in the words CChipInputs has for them.
 void CFlipFlopArray::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
 {
 	CGroupPins*		pcPins;
@@ -217,12 +218,10 @@ void CFlipFlopArray::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTim
 	for (i = 0; i < pcPins->GetGroupCount(); i++)
 	{
 		sTake.Init(pcPins->GetPin(FFAR_Clock, i), true);
-		pcInputs->AddPulse(sTake.pcClock, true, psTimes->fClockHigh);
-		pcInputs->AddPulse(sTake.pcClock, false, psTimes->fClockLow);
+		pcInputs->AddClock(sTake.pcClock, psTimes->fClockHigh, psTimes->fClockLow);
 		for (uiRole = FFAR_Set; (uiRole <= FFAR_Reset) && (uiRole < pcPins->GetRoleCount()); uiRole++)
 		{
-			pcInputs->AddPulse(pcPins->GetPin(uiRole, i), false, psTimes->fResetPulse);
-			pcInputs->AddTime(pcPins->GetPin(uiRole, i), TV_High, &sTake, psTimes->fRecovery, PART_NO_TIME);
+			pcInputs->AddReset(pcPins->GetPin(uiRole, i), false, &sTake, psTimes->fResetPulse, psTimes->fRecovery);
 		}
 		for (uiRole = FFAR_Set; (uiRole <= FFAR_Reset) && (uiRole < pcPins->GetRoleCount()); uiRole++)
 		{

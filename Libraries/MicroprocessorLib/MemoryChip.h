@@ -72,7 +72,7 @@ struct SMemoryWriteTimes
 	float32		fEnabledPulse;  //While OE is low too.
 
 	void	Init(void);
-	void	Init(float32 fAddressSetup, float32 fAddressHold, float32 fDataSetup, float32 fPulse, float32 fEnabledPulse);
+	void	Init(float32 fTheAddressSetup, float32 fTheAddressHold, float32 fTheDataSetup, float32 fThePulse, float32 fTheEnabledPulse);
 };
 
 

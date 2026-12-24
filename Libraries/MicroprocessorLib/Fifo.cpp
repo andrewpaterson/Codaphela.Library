@@ -156,6 +156,7 @@ void CFifo::GetChipInputs(CChipInputs* pcInputs)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: each chip's own pins, in the words CChipInputs has for them.
 void CFifo::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
 {
 	CGroupPins*		pcPins;
@@ -169,12 +170,10 @@ void CFifo::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
 	pcPins = GetGroupPins();
 	for (uiRole = FFR_ShiftIn; uiRole <= FFR_ShiftOut; uiRole++)
 	{
-		pcInputs->AddPulse(pcPins->GetPin(uiRole, 0), true, psTimes->fClockHigh);
-		pcInputs->AddPulse(pcPins->GetPin(uiRole, 0), false, psTimes->fClockLow);
+		pcInputs->AddClock(pcPins->GetPin(uiRole, 0), psTimes->fClockHigh, psTimes->fClockLow);
 	}
-	pcInputs->AddPulse(pcPins->GetPin(FFR_Reset, 0), true, psTimes->fResetPulse);
 	sTake.Init(pcPins->GetPin(FFR_ShiftIn, 0), true);
-	pcInputs->AddTime(pcPins->GetPin(FFR_Reset, 0), TV_Low, &sTake, psTimes->fRecovery, PART_NO_TIME);
+	pcInputs->AddReset(pcPins->GetPin(FFR_Reset, 0), true, &sTake, psTimes->fResetPulse, psTimes->fRecovery);
 	sTake.OnlyWhile(pcPins->GetPin(FFR_Reset, 0), false);
 	pcInputs->AddTimes(pcPins, FFR_Data, 0, &sTake, psTimes->fSetup, psTimes->fHold);
 }

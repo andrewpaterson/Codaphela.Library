@@ -60,6 +60,7 @@ const SPartTimes* FindPartTimes(const char* szPart, float32 fSupply)
 	for (i = 0; i < sizeof(gasPartTimes) / sizeof(gasPartTimes[0]); i++)
 	{
 		psTimes = &gasPartTimes[i];
+		//noinspection HelperBypassed: names of parts, where IsSamePath is of files.
 		if ((StringCompare(psTimes->szPart, szPart) == 0) && (fSupply >= psTimes->fSupplyLeast) && (fSupply <= psTimes->fSupplyMost))
 		{
 			return psTimes;

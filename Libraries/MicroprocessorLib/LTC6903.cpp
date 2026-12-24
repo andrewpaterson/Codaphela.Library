@@ -164,10 +164,8 @@ void CLTC6903::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
 
 	pcPins = GetGroupPins();
 	sTake.Init(pcPins->GetPin(LTCR_SerialClock, 0), true);
-	pcInputs->AddPulse(sTake.pcClock, true, LTC6903_CLOCK_PULSE);
-	pcInputs->AddPulse(sTake.pcClock, false, LTC6903_CLOCK_PULSE);
-	pcInputs->AddPulse(pcPins->GetPin(LTCR_SerialEnable, 0), true, LTC6903_LATCH_PULSE);
-	pcInputs->AddTime(pcPins->GetPin(LTCR_SerialEnable, 0), TV_Low, &sTake, LTC6903_FIRST_CLOCK, PART_NO_TIME);
+	pcInputs->AddClock(sTake.pcClock, LTC6903_CLOCK_PULSE, LTC6903_CLOCK_PULSE);
+	pcInputs->AddReset(pcPins->GetPin(LTCR_SerialEnable, 0), true, &sTake, LTC6903_LATCH_PULSE, LTC6903_FIRST_CLOCK);
 	sTake.OnlyWhile(pcPins->GetPin(LTCR_SerialEnable, 0), false);
 	pcInputs->AddTimes(pcPins, LTCR_SerialData, 0, &sTake, LTC6903_DATA_TIME, LTC6903_DATA_TIME);
 }

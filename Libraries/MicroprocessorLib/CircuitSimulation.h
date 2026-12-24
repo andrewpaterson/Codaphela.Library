@@ -31,11 +31,12 @@ enum EPowerUpState
 {
 	PUS_Zero,  //Every bit low, as Logicim's.
 	PUS_Random,  //Each bit high or low from the simulation's seed, as a real part comes up.
+	PUS_RandomInverted,  //Random's bits, each the other way round: between the two every bit has come up both ways.
 	PUS_HalfSupply,  //Not known: the chip's outputs at VCC/2 until it is reset or clocked.
 };
 
 
-#define POWER_UP_STATES		3
+#define POWER_UP_STATES		4
 
 
 //The power-up states' names, by EPowerUpState, as files name them.

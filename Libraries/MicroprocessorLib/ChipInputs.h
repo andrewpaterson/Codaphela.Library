@@ -112,6 +112,8 @@ public:
 	void				AddTimes(CGroupPins* pcPins, size uiRole, size uiGroup, SChipInputTake* psTake, float64 fSetup, float64 fHold);
 	void				AddSteady(CGroupPins* pcPins, size uiRole, size uiGroup, SChipInputTake* psTake, float64 fSetup, float64 fHold);
 	void				AddPulse(CLogicPort* pcPort, bool bHigh, float64 fLeast);
+	void				AddClock(CLogicPort* pcPort, float64 fHigh, float64 fLow);
+	void				AddReset(CLogicPort* pcPort, bool bActive, SChipInputTake* psTake, float64 fPulse, float64 fRecovery);
 	void				AddPulse(SChipInputTake* psEnd, float64 fLeast, CLogicPort* pcWhileLow = NULL);
 
 	size				NumControls(void) const;

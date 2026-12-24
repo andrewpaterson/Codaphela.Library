@@ -27,7 +27,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "CircuitSimulation.h"
 
 
-const char*	gaszPowerUpStateNames[POWER_UP_STATES] = { "Zero", "Random", "HalfSupply" };
+const char*	gaszPowerUpStateNames[POWER_UP_STATES] = { "Zero", "Random", "RandomInverted", "HalfSupply" };
 
 
 //The id the next circuit simulation is given.
@@ -165,9 +165,9 @@ void CCircuitSimulation::SimulationStarted(void)
 //////////////////////////////////////////////////////////////////////////
 bool CCircuitSimulation::NextPowerUpBit(void)
 {
-	if (mePowerUpState == PUS_Random)
+	if ((mePowerUpState == PUS_Random) || (mePowerUpState == PUS_RandomInverted))
 	{
-		return mcPowerUpRandom.Next(0, 1) == 1;
+		return (mcPowerUpRandom.Next(0, 1) == 1) == (mePowerUpState == PUS_Random);
 	}
 	return false;
 }

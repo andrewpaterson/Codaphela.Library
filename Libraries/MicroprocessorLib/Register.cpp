@@ -182,6 +182,7 @@ void CRegister::GetChipInputs(CChipInputs* pcInputs)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: each chip's own pins, in the words CChipInputs has for them.
 void CRegister::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
 {
 	CGroupPins*		pcPins;
@@ -196,12 +197,10 @@ void CRegister::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
 	for (i = 0; i < pcPins->GetGroupCount(); i++)
 	{
 		sTake.Init(pcPins->GetPin(RR_Clock, i), !mbTransparent);
-		pcInputs->AddPulse(sTake.pcClock, true, psTimes->fClockHigh);
-		pcInputs->AddPulse(sTake.pcClock, false, psTimes->fClockLow);
+		pcInputs->AddClock(sTake.pcClock, psTimes->fClockHigh, psTimes->fClockLow);
 		if (mbMasterReset)
 		{
-			pcInputs->AddPulse(pcPins->GetPin(RR_MasterReset, i), false, psTimes->fResetPulse);
-			pcInputs->AddTime(pcPins->GetPin(RR_MasterReset, i), TV_High, &sTake, psTimes->fRecovery, PART_NO_TIME);
+			pcInputs->AddReset(pcPins->GetPin(RR_MasterReset, i), false, &sTake, psTimes->fResetPulse, psTimes->fRecovery);
 			sTake.OnlyWhile(pcPins->GetPin(RR_MasterReset, i), true);
 		}
 		pcInputs->AddTimes(pcPins, RR_Data, i, &sTake, psTimes->fSetup, psTimes->fHold);

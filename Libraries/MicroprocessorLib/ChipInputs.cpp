@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "GroupPins.h"
 #include "LogicPortBus.h"
 #include "LongTime.h"
+#include "PartTimes.h"
 #include "ChipInputs.h"
 
 
@@ -289,6 +290,31 @@ void CChipInputs::AddPulse(CLogicPort* pcPort, bool bHigh, float64 fLeast)
 
 	sEnd.Init(pcPort, !bHigh);
 	AddPulse(&sEnd, fLeast);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The least times a clock is high and low.
+//
+//////////////////////////////////////////////////////////////////////////
+void CChipInputs::AddClock(CLogicPort* pcPort, float64 fHigh, float64 fLow)
+{
+	AddPulse(pcPort, true, fHigh);
+	AddPulse(pcPort, false, fLow);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A reset or set, high or low by bActive: the least time it lasts, and how long
+// before the take it must have ended.
+//
+//////////////////////////////////////////////////////////////////////////
+void CChipInputs::AddReset(CLogicPort* pcPort, bool bActive, SChipInputTake* psTake, float64 fPulse, float64 fRecovery)
+{
+	AddPulse(pcPort, bActive, fPulse);
+	AddTime(pcPort, bActive ? TV_Low : TV_High, psTake, fRecovery, PART_NO_TIME);
 }
 
 

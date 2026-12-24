@@ -147,10 +147,8 @@ void CRippleCounter::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTim
 	}
 	pcPins = GetGroupPins();
 	sTake.Init(pcPins->GetPin(RCR_Clock, 0), false);
-	pcInputs->AddPulse(sTake.pcClock, true, psTimes->fClockHigh);
-	pcInputs->AddPulse(sTake.pcClock, false, psTimes->fClockLow);
-	pcInputs->AddPulse(pcPins->GetPin(RCR_Reset, 0), true, psTimes->fResetPulse);
-	pcInputs->AddTime(pcPins->GetPin(RCR_Reset, 0), TV_Low, &sTake, psTimes->fRecovery, PART_NO_TIME);
+	pcInputs->AddClock(sTake.pcClock, psTimes->fClockHigh, psTimes->fClockLow);
+	pcInputs->AddReset(pcPins->GetPin(RCR_Reset, 0), true, &sTake, psTimes->fResetPulse, psTimes->fRecovery);
 }
 
 

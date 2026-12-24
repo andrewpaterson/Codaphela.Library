@@ -136,12 +136,9 @@ void CDTypeFlipFlop::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTim
 	}
 	pcPins = GetDTypeFlipFlopPins();
 	sTake.Init(pcPins->GetClock(), true);
-	pcInputs->AddPulse(pcPins->GetClock(), true, psTimes->fClockHigh);
-	pcInputs->AddPulse(pcPins->GetClock(), false, psTimes->fClockLow);
-	pcInputs->AddPulse(pcPins->GetSet(), false, psTimes->fResetPulse);
-	pcInputs->AddPulse(pcPins->GetReset(), false, psTimes->fResetPulse);
-	pcInputs->AddTime(pcPins->GetSet(), TV_High, &sTake, psTimes->fRecovery, PART_NO_TIME);
-	pcInputs->AddTime(pcPins->GetReset(), TV_High, &sTake, psTimes->fRecovery, PART_NO_TIME);
+	pcInputs->AddClock(pcPins->GetClock(), psTimes->fClockHigh, psTimes->fClockLow);
+	pcInputs->AddReset(pcPins->GetSet(), false, &sTake, psTimes->fResetPulse, psTimes->fRecovery);
+	pcInputs->AddReset(pcPins->GetReset(), false, &sTake, psTimes->fResetPulse, psTimes->fRecovery);
 	sTake.OnlyWhile(pcPins->GetSet(), true);
 	sTake.OnlyWhile(pcPins->GetReset(), true);
 	pcInputs->AddTime(pcPins->GetData(), TV_Undriven, &sTake, psTimes->fSetup, psTimes->fHold);

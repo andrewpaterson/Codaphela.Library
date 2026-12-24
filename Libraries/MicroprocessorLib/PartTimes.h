@@ -20,7 +20,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #ifndef __PART_TIMES_H__
 #define __PART_TIMES_H__
-#include "BaseLib/Define.h"
+#include "BaseLib/PrimitiveTypes.h"
 
 
 #define PART_NO_TIME	-1.0f

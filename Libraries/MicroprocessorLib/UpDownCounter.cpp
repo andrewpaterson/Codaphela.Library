@@ -148,8 +148,7 @@ void CUpDownCounter::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTim
 	for (uiRole = UDR_UpClock; uiRole <= UDR_DownClock; uiRole++)
 	{
 		sTake.Init(pcPins->GetPin(uiRole, 0), true);
-		pcInputs->AddPulse(sTake.pcClock, true, psTimes->fClockHigh);
-		pcInputs->AddPulse(sTake.pcClock, false, psTimes->fClockLow);
+		pcInputs->AddClock(sTake.pcClock, psTimes->fClockHigh, psTimes->fClockLow);
 		pcInputs->AddTime(pcPins->GetPin(UDR_Reset, 0), TV_Low, &sTake, psTimes->fRecovery, PART_NO_TIME);
 		pcInputs->AddTime(pcPins->GetPin(UDR_Load, 0), TV_High, &sTake, psTimes->fRecovery, PART_NO_TIME);
 	}

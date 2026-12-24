@@ -254,7 +254,8 @@ told it came or went: only its clock looked.
 What a chip remembers as its power comes (a flip-flop's bit, a counter's count, a register, an SRAM) is the simulation's
 power-up state ([`EPowerUpState`], [`CCircuitSimulation::SetPowerUpState`]): Zero, every bit low, as Logicim's (the
 default); Random, each bit from the simulation's seed ([`CCircuitSimulation::SetPowerUpSeed`]), drawn again from it
-each time the simulation starts so a run repeats; or HalfSupply, not known, the chip's outputs at VCC/2
+each time the simulation starts so a run repeats; RandomInverted, each of those the other way round, so that between
+the two every bit has come up both ways; or HalfSupply, not known, the chip's outputs at VCC/2
 ([`CLogicPort::WriteHalf`]), which reads as neither high nor low, until it is set, reset, loaded or clocked.  An input
 reads VCC/2 as unsettled, so a flip-flop fed back to itself never starts with HalfSupply.  A chip that remembers
 something saves it as XML with a saved simulation ([`CIntegratedCircuit::SaveXML`]).

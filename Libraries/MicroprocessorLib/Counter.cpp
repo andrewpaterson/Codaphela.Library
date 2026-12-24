@@ -159,8 +159,7 @@ void CCounter::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
 	}
 	pcPins = GetCounterPins();
 	sTake.Init(pcPins->GetClock(), true);
-	pcInputs->AddPulse(pcPins->GetClock(), true, psTimes->fClockHigh);
-	pcInputs->AddPulse(pcPins->GetClock(), false, psTimes->fClockLow);
+	pcInputs->AddClock(pcPins->GetClock(), psTimes->fClockHigh, psTimes->fClockLow);
 	pcInputs->AddPulse(pcPins->GetReset(), false, psTimes->fResetPulse);
 	if (mbSynchronousReset)
 	{
