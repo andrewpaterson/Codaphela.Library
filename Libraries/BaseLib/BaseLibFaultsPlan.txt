@@ -384,8 +384,12 @@ H. The rest, lowest first need
 - H5 Done 2026-12-24.  CLife::IsKilled stayed false after a Kill of an object that wasn't to be killed [test].  Kill
   freeing with free is left: an object to be freed comes from LifeAlloc, which makes it with malloc, and CLife's
   description says so.  Test: TestLifeCycle.
-- H6 CArrayTemplateEmbedded::Resize returns 255, and its primitive RemoveRemap fails for small unsigned types [test].
-- H7 The sparse array's depths are wrong, so it doesn't stay shallow [test].
+- H6 Done 2026-12-24.  CArrayTemplateEmbedded::Resize returned 255, and its primitive RemoveRemap failed for small
+  unsigned types [test].  Found with it: ByteSize didn't compile, and SafeSet wrote through NULL past the end of an
+  array of fewer than 255 [test].  Test: TestArrayTemplateEmbeddedResize,
+  TestArrayTemplateEmbeddedRemoveRemapUnsigned.
+- H7 Done 2026-12-24.  The sparse array's depths were wrong, so it didn't stay shallow [test].  It is an AVL tree now.
+  Test: TestArraySparseTemplateBalance.
 - H8 Geometry's edge cases, listed on geometry.md under Not done.
 
 Left out

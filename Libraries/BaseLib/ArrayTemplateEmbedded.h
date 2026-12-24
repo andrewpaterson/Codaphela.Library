@@ -304,14 +304,7 @@ void CArrayTemplateEmbedded<M, I>::AddPtr(void* pv)
 template<class M, int8 I>
 size CArrayTemplateEmbedded<M, I>::ByteSize(void) const
 {
-	if (IsEmbedded())
-	{
-		(size)muiUsedElements * sizeof(M);
-	}
-	else
-	{
-		return mcArray.ByteSize();
-	}
+	return NumElements() * sizeof(M);
 }
 
 
@@ -387,7 +380,7 @@ void CArrayTemplateEmbedded<M, I>::Set(size iIndex, M* pvData)
 template<class M, int8 I>
 void CArrayTemplateEmbedded<M, I>::SafeSet(size iIndex, M* pvData)
 {
-	if (iIndex < muiUsedElements)
+	if (iIndex < NumElements())
 	{
 		Set(iIndex, pvData);
 	}
@@ -494,7 +487,7 @@ size CArrayTemplateEmbedded<M, I>::Resize(size iNumElements)
 {
 	size	iOldUsedElements;
 
-	iOldUsedElements = muiUsedElements;
+	iOldUsedElements = NumElements();
 	if (IsEmbedded())
 	{
 		if (iNumElements > I)
@@ -517,7 +510,8 @@ size CArrayTemplateEmbedded<M, I>::Resize(size iNumElements)
 		}
 		else
 		{
-			return mcArray.Resize(iNumElements);
+			mcArray.Resize(iNumElements);
+			return iOldUsedElements;
 		}
 	}
 }

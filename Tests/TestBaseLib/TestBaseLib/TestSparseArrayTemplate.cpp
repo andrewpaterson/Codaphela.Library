@@ -68,7 +68,7 @@ void TestArraySparseTemplateInsertion(void)
 	psItem->i1 = 90;
 
 	AssertSize(3, cArray.TestGetRoot()->iLeafDepth);
-	AssertSize(2, cArray.TestGetRoot()->psLeft->iLeafDepth);
+	AssertSize(1, cArray.TestGetRoot()->psLeft->iLeafDepth);
 	AssertSize(2, cArray.TestGetRoot()->psRight->iLeafDepth);
 
 	psItem = cArray.Get(13);
@@ -139,6 +139,77 @@ void TestArraySparseTemplateSetData(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A node's depth is one more than its deeper child's, 0 with none, and its
+// children differ by one at most.  Returns the depth, -1 for no node.
+//
+//////////////////////////////////////////////////////////////////////////
+static int AssertSparseBalanced(SSparseNode* psNode, SSparseNode* psParent, bool* pbBalanced)
+{
+	int		iLeft;
+	int		iRight;
+	int		iDepth;
+
+	if (psNode == NULL)
+	{
+		return -1;
+	}
+	iLeft = AssertSparseBalanced(psNode->psLeft, psNode, pbBalanced);
+	iRight = AssertSparseBalanced(psNode->psRight, psNode, pbBalanced);
+	iDepth = ((iLeft > iRight) ? iLeft : iRight) + 1;
+	if ((psNode->psParent != psParent) || ((int)psNode->iLeafDepth != iDepth) || (iLeft - iRight > 1) || (iRight - iLeft > 1))
+	{
+		*pbBalanced = false;
+	}
+	return iDepth;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// However the indexes come, the tree stays balanced after each one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArraySparseTemplateBalance(void)
+{
+	CTestSparseArray	cArray;
+	size				uiIndex;
+	size				uiOrder;
+	size				i;
+	bool				bBalanced;
+	int					iDepth;
+
+	//Up, down, in from both ends, out from the middle, and scattered.
+	for (uiOrder = 0; uiOrder < 5; uiOrder++)
+	{
+		cArray.Init();
+		bBalanced = true;
+		for (i = 0; i < 200; i++)
+		{
+			switch (uiOrder)
+			{
+			case 0: uiIndex = i; break;
+			case 1: uiIndex = 199 - i; break;
+			case 2: uiIndex = (i & 1) ? 199 - i / 2 : i / 2; break;
+			case 3: uiIndex = (i & 1) ? 99 - i / 2 : 100 + i / 2; break;
+			default: uiIndex = (i * 73) % 200; break;
+			}
+			cArray.Set(uiIndex)->i1 = (int)uiIndex * 3;
+			iDepth = AssertSparseBalanced(cArray.TestGetRoot(), NULL, &bBalanced);
+		}
+		AssertTrue(bBalanced);
+		AssertTrue(iDepth <= 9);
+		for (i = 0; i < 200; i++)
+		{
+			AssertInt((int)i * 3, cArray.Get(i)->i1);
+		}
+		AssertNull(cArray.Get(200));
+		cArray.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArraySparseTemplate(void)
@@ -147,6 +218,7 @@ void TestArraySparseTemplate(void)
 
 	TestArraySparseTemplateInsertion();
 	TestArraySparseTemplateSetData();
+	TestArraySparseTemplateBalance();
 
 	TestStatistics();
 }

@@ -33,8 +33,6 @@ What isn't done, or is wrong:
 - Write and Read are empty and return false.
 - The copy constructor and assignment copy the object's bytes.  A copy of one that has become an array shares the
   array's memory with the original, and killing both frees it twice.  The move constructor does nothing at all.
-- ByteSize doesn't compile, SafeSet is wrong once the elements are in the array, and Resize returns the wrong count
-  when it moves the elements back.  Each is said under the member.
 - Get returns NULL for an index that is out of range, and Set and Swap write through what Get returns without checking
   it.
 
@@ -121,9 +119,7 @@ bytes into the element whatever M is.  Nothing in BaseLib or its tests calls it.
 
 ### [`CArrayTemplateEmbedded::ByteSize`]
 
-Meant to return how many bytes the elements take.  This is a bug: it doesn't compile.  For embedded elements it works
-the size out and doesn't return it, and for an array it calls [`CArrayBlockBase::ByteSize`], which isn't const, from a
-const function.  A template's function is only compiled where it is called and nothing calls this one.
+Returns how many bytes the elements take: how many there are times the size of M.
 
 ### [`CArrayTemplateEmbedded::EmbeddedSize`]
 
@@ -169,11 +165,8 @@ and the copy writes there.
 
 ### [`CArrayTemplateEmbedded::SafeSet`]
 
-Copies pvData's bytes over the element at iIndex if there is one, and is meant to do nothing otherwise.  This is a
-bug: it checks iIndex against muiUsedElements, which is 255 while the elements are in the array.  So in an array it
-ignores every index from 255 up, though the element exists, and for an index below 255 that is past the end it calls
-Set, which writes through NULL.  While the elements are embedded it is right.  Nothing in BaseLib or its tests calls
-it.
+Copies pvData's bytes over the element at iIndex if there is one, and does nothing otherwise.  Nothing in BaseLib
+calls it.
 
 ### [`CArrayTemplateEmbedded::AddNum`]
 
@@ -198,8 +191,7 @@ Sets the count to iNumElements, adding elements at the end or cutting them off i
 when the new count is more than I and back into the object when it is I or fewer.  Added elements aren't constructed
 or cleared.
 
-- Returns: the count before.  This is a bug: when it moves the elements from the array back into the object it returns
-  255, muiUsedElements as it was while they were in the array.
+- Returns: the count before.
 
 ### [`CArrayTemplateEmbedded::IsEmpty`]
 

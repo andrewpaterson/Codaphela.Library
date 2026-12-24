@@ -588,7 +588,7 @@ void CArrayTemplateEmbeddedPrimitive<M, I>::RemoveRemap(size iElementPos)
 	if (iElementPos < this->NumElements())
 	{
 		pi = CArrayTemplateEmbedded<M, I>::Get(iElementPos);
-		(*pi) = -1;
+		(*pi) = (M)-1;
 	}
 
 	iCutDown = this->NumElements();
@@ -599,7 +599,7 @@ void CArrayTemplateEmbeddedPrimitive<M, I>::RemoveRemap(size iElementPos)
 		{
 			iIndex--;
 			pi = CArrayTemplateEmbedded<M, I>::Get(iIndex);
-			if (*pi == -1)
+			if (*pi == (M)-1)
 			{
 				iCutDown = iIndex;
 			}

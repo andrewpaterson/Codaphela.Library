@@ -22,8 +22,9 @@ base's Get returns.
 
 The class names the base's muiUsedElements with a `using` declaration, and then never uses it.
 
-AddRemap and RemoveRemap treat the array as a table from a position to a number in which -1 means no number.  Nothing
-in BaseLib or its tests calls them, AddList, SetArrayValues, SafeGetValue, AddIfUnique, Swap, Pop or Push.
+AddRemap and RemoveRemap treat the array as a table from a position to a number in which -1 means no number: -1 as an
+M, which is the largest value of an unsigned one.  Only a test calls the two, and nothing calls AddList,
+SetArrayValues, SafeGetValue, AddIfUnique, Swap, Pop or Push.
 
 ### [`CArrayTemplateEmbeddedPrimitive::GetValue`]
 
@@ -140,10 +141,6 @@ and then adds iRemapNum.
 ### [`CArrayTemplateEmbeddedPrimitive::RemoveRemap`]
 
 Sets position iElementPos to -1, if the array is that long, and then cuts every -1 off the end of the array.
-
-This is a bug for an M that is unsigned and narrower than an int (uint8, uint16): the -1 it stores becomes 255 or
-65535, which never compares equal to -1, so nothing is ever cut off.  With a signed M, or an unsigned one as wide as
-an int or wider, it works.
 
 ### [`CArrayTemplateEmbeddedPrimitive::AddList`]
 

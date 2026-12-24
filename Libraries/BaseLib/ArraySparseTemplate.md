@@ -11,11 +11,9 @@ The element's position in the sparse array, which is the key the tree is ordered
 
 ### [`SSparseNode::iLeafDepth`]
 
-Meant to be how many steps there are from this node down to the furthest leaf under it: 0 for a node with no children.
-[`__CArraySparseTemplate::RecurseRebalance`] compares two children's to decide whether to rotate.
-[`__CArraySparseTemplate::RecurseIncreaseDepths`] raises it when a node is added below, and
-[`__CArraySparseTemplate::RecurseUpdateDepth`] works it out again after a rotation, wrongly in two ways said there, so
-the value kept is often not the tree's.
+How many steps there are from this node down to the furthest leaf under it: 0 for a node with no children.
+[`__CArraySparseTemplate::Rebalance`] compares two children's to decide whether to rotate, and
+[`__CArraySparseTemplate::UpdateDepth`] works it out from the children's.
 
 ### [`SSparseNode::psParent`]
 
@@ -51,16 +49,9 @@ node for each byte.
 Not done: an element can't be removed, and there is no count of the elements and no way to walk them.  A new element's
 bytes are whatever was there.  Nothing checks that a node could be allocated.
 
-Set balances the tree after it adds a node (RecurseRebalance), by rotations chosen from the depth each node keeps.  It
-looks like an AVL tree and isn't one:
-
-- A node is only ever rotated once, left or right.  The case that needs two rotations stays as it is: setting 10, 30
-  and 20 leaves a chain of three.
-- The depths kept go wrong after a rotation (RecurseUpdateDepth), so later choices are made from wrong depths.
-
-The tree is always a correct search tree whatever its shape, so Set and Get find the right element; only its depth
-suffers.  Measured with a test program: 100,000 indexes set in ascending order made a tree 21 levels deep and 95,193
-random ones 24, where 17 would do; the depths kept were already wrong after seven ascending indexes.
+Set balances the tree after it adds a node (Rebalance).  It is an AVL tree: the depths of a node's two sides never
+differ by more than one, so a search takes a few steps however the indexes came.  100,000 indexes set in ascending
+order make a tree 16 steps deep, the least there can be, and 100,000 random ones 19.
 
 Search, Dump and RecurseDump are public though only the class and debugging want them.
 
@@ -92,8 +83,8 @@ again before it is used.
 
 Set(iElementPos) returns the element at that index, making it if the index was never set.  For an empty array the new
 node is the root.  Otherwise Search finds the node with the index, which is returned as it is, or the node the index
-belongs under; a new node is hung on that node's left or right, RecurseIncreaseDepths raises the depths above it and
-RecurseRebalance rotates where they call for it.  A new element's bytes aren't cleared.
+belongs under; a new node is hung on that node's left or right, and Rebalance puts the depths above it right and
+rotates where they call for it.  A new element's bytes aren't cleared.
 
 Set(iElementPos, pvData) does the same and then copies an element's worth of bytes from pvData into the element, over
 what an element already there held.
@@ -136,8 +127,8 @@ make the parent point to it; Set does.
 ### [`__CArraySparseTemplate::RotateLeft`]
 
 Puts psNode's right child where psNode is and makes psNode that child's left child; what was that child's left becomes
-psNode's right.  It sets the parent pointers, replaces mpsRoot if psNode was the root, and then calls
-RecurseUpdateDepth for psNode.  The indexes stay in order.
+psNode's right.  It sets the parent pointers, replaces mpsRoot if psNode was the root, and then works out the depth of
+psNode and of the node above it (UpdateDepth).  The indexes stay in order.
 
 - Returns: the node now where psNode was; NULL, having changed nothing, if psNode has no right child.
 
@@ -148,32 +139,21 @@ that child's right becomes psNode's left.
 
 - Returns: the node now where psNode was; NULL, having changed nothing, if psNode has no left child.
 
-### [`__CArraySparseTemplate::RecurseRebalance`]
+### [`__CArraySparseTemplate::Rebalance`]
 
-Walks from psNode up to the root, rotating each node whose children's kept depths differ by two or more: RotateRight
-when the left is the deeper, RotateLeft when the right is.  A missing child counts as -1.  After a rotation it goes on
-from the parent of the node that took the rotated one's place.  It makes one rotation at a node and doesn't look at
-that node again, so the shape that needs a second rotation the other way is left unbalanced.
+Puts the tree right after a node was added under psNode.  From psNode up to the root it works out each node's depth
+from its children's (UpdateDepth) and rotates a node whose two sides differ by two: right when the left is the deeper,
+left when the right is.  When the deeper child is itself deeper on its inner side, that child is rotated outward
+first, as one rotation would only move the depth across.
 
-### [`__CArraySparseTemplate::RecurseIncreaseDepths`]
+### [`__CArraySparseTemplate::GetDepth`]
 
-Raises psNode's kept depth to iLeafDepth if it is less, then its parent's to one more, and so on up, stopping at the
-first node that is already deep enough.  Set calls it with the node it has hung a new node on and a depth of 1.
+Returns psNode's depth ([`SSparseNode::iLeafDepth`]), or -1 for NULL, so that a missing child is one less than a leaf.
 
-### [`__CArraySparseTemplate::RecurseUpdateDepth`]
+### [`__CArraySparseTemplate::UpdateDepth`]
 
-Works out psNode's depth again from its children's, one more than the deeper child's, and if that changes the value
-kept, does the same for its parent.  RotateLeft and RotateRight call it for the node they moved down.  A NULL psNode
-does nothing.
-
-This is a bug, twice over:
-
-- The depths are a [`size`], which is unsigned, and a missing child is given -1, which there is the largest value.  A
-  node with one child and one missing comes out as 0, not as one more than its child's depth.  Only a node with two
-  children or none comes out right.  RecurseRebalance does the same sum in an int and gets it right.
-- It stops at the first node whose depth comes out as it was.  After a rotation that is often the node that moved up:
-  it is now one level higher with the depth it had, so the nodes above it, whose depths were worked out from the node
-  it replaced, are left one too deep.
+Sets psNode's depth to one more than its deeper child's, which makes it 0 for a leaf.  The children's depths must be
+right already.
 
 ## [`CArraySparseTemplate`]
 

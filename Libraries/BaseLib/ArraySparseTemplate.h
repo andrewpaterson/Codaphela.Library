@@ -68,9 +68,9 @@ private:
 	SSparseNode*	AllocateNode(size iElementPos, SSparseNode* psParent);
 	SSparseNode*	RotateLeft(SSparseNode* psNode);
 	SSparseNode*	RotateRight(SSparseNode* psNode);
-	void			RecurseRebalance(SSparseNode* psNode);
-	void			RecurseIncreaseDepths(SSparseNode* psNode, size iLeafDepth);
-	void			RecurseUpdateDepth(SSparseNode* psNode);
+	void			Rebalance(SSparseNode* psNode);
+	int				GetDepth(SSparseNode* psNode);
+	void			UpdateDepth(SSparseNode* psNode);
 };
 
 
@@ -164,59 +164,34 @@ SSparseNode* __CArraySparseTemplate<M>::AllocateNode(size iElementPos, SSparseNo
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// How many nodes are below psNode on its longest way down: 0 for a leaf,
+// -1 for no node.
+//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void __CArraySparseTemplate<M>::RecurseIncreaseDepths(SSparseNode* psNode, size iLeafDepth)
+int __CArraySparseTemplate<M>::GetDepth(SSparseNode* psNode)
 {
-	if (psNode->iLeafDepth < iLeafDepth)
-	{
-		psNode->iLeafDepth = iLeafDepth;
-		if (psNode->psParent)
-		{
-			RecurseIncreaseDepths(psNode->psParent, iLeafDepth + 1);
-		}
-	}
+	return (psNode != NULL) ? (int)psNode->iLeafDepth : -1;
 }
 
 
-
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// psNode's depth from its children's, which must be right.
+//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void __CArraySparseTemplate<M>::RecurseUpdateDepth(SSparseNode* psNode)
+void __CArraySparseTemplate<M>::UpdateDepth(SSparseNode* psNode)
 {
-	size	iLeftDepth;
-	size	iRightDepth;
-	size	iNewDepth;
+	int		iLeftDepth;
+	int		iRightDepth;
 
-	if (psNode)
-	{
-		if (psNode->psLeft)
-			iLeftDepth = psNode->psLeft->iLeafDepth;
-		else
-			iLeftDepth = -1;
+	iLeftDepth = GetDepth(psNode->psLeft);
+	iRightDepth = GetDepth(psNode->psRight);
+	psNode->iLeafDepth = (size)(((iLeftDepth > iRightDepth) ? iLeftDepth : iRightDepth) + 1);
+}
 
-		if (psNode->psRight)
-			iRightDepth = psNode->psRight->iLeafDepth;
-		else
-			iRightDepth = -1;
-
-		if (iLeftDepth >= iRightDepth)
-			iNewDepth = iLeftDepth + 1;
-		else
-			iNewDepth = iRightDepth + 1;
-
-		if (iNewDepth != psNode->iLeafDepth)
-		{
-			psNode->iLeafDepth = iNewDepth;
-			RecurseUpdateDepth(psNode->psParent);
-		}
-	}
-};
 
 //////////////////////////////////////////////////////////////////////////
 //																		//
@@ -291,8 +266,7 @@ M* __CArraySparseTemplate<M>::Set(size iElementPos)
 		{
 			return HeaderGetData<SSparseNode, M>(psNode);
 		}
-		RecurseIncreaseDepths(psNode, 1);
-		RecurseRebalance(psNode);  //Not psNewNode?
+		Rebalance(psNode);
 		return HeaderGetData<SSparseNode, M>(psNewNode);
 	}
 	else
@@ -357,7 +331,8 @@ SSparseNode* __CArraySparseTemplate<M>::RotateLeft(SSparseNode* psNode)
 			psRightsLeft->psParent = psNode;
 		}
 
-		RecurseUpdateDepth(psNode);
+		UpdateDepth(psNode);
+		UpdateDepth(psRight);
 		return psRight;
 	}
 	return NULL;
@@ -400,7 +375,8 @@ SSparseNode* __CArraySparseTemplate<M>::RotateRight(SSparseNode* psNode)
 			psLeftsRight->psParent = psNode;
 		}
 
-		RecurseUpdateDepth(psNode);
+		UpdateDepth(psNode);
+		UpdateDepth(psLeft);
 		return psLeft;
 	}
 	return NULL;
@@ -408,57 +384,41 @@ SSparseNode* __CArraySparseTemplate<M>::RotateRight(SSparseNode* psNode)
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// A node has been added below psNode.  From psNode up, the depths are put
+// right and a node whose children's differ by two is turned, so that they
+// differ by one at most.  The deeper child is turned first if it is deeper
+// on its inner side, or the turn would only move the depth across.
+//
 //////////////////////////////////////////////////////////////////////////
 template<class M>
-void __CArraySparseTemplate<M>::RecurseRebalance(SSparseNode* psNode)
+void __CArraySparseTemplate<M>::Rebalance(SSparseNode* psNode)
 {
-	int		iLeftDepth;  //-1 when there is no child.
-	int		iRightDepth;
-	int		iDiff;
+	int		iDifference;
 
-	if (!psNode)
+	while (psNode != NULL)
 	{
-		return;
-	}
-
-	if (psNode->psLeft)
-	{
-		iLeftDepth = (int)psNode->psLeft->iLeafDepth;
-	}
-	else
-	{
-		iLeftDepth = -1;
-	}
-
-	if (psNode->psRight)
-	{
-		iRightDepth = (int)psNode->psRight->iLeafDepth;
-	}
-	else
-	{
-		iRightDepth = -1;
-	}
-
-	iDiff = iLeftDepth - iRightDepth;
-	if ((iDiff >= -1) && (iDiff <= 1))
-	{
-		return RecurseRebalance(psNode->psParent);
-	}
-
-	if (iDiff >= 2)
-	{
-		psNode = RotateRight(psNode);
-		return RecurseRebalance(psNode->psParent);
-	}
-	else if (iDiff <= -2)
-	{
-		psNode = RotateLeft(psNode);
-		return RecurseRebalance(psNode->psParent);
+		UpdateDepth(psNode);
+		iDifference = GetDepth(psNode->psLeft) - GetDepth(psNode->psRight);
+		if (iDifference >= 2)
+		{
+			if (GetDepth(psNode->psLeft->psLeft) < GetDepth(psNode->psLeft->psRight))
+			{
+				RotateLeft(psNode->psLeft);
+			}
+			psNode = RotateRight(psNode);
+		}
+		else if (iDifference <= -2)
+		{
+			if (GetDepth(psNode->psRight->psRight) < GetDepth(psNode->psRight->psLeft))
+			{
+				RotateRight(psNode->psRight);
+			}
+			psNode = RotateLeft(psNode);
+		}
+		psNode = psNode->psParent;
 	}
 }
-
 
 
 //////////////////////////////////////////////////////////////////////////

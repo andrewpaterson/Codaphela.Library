@@ -155,8 +155,9 @@ is its own piece of a [`CFreeList`] and stays at its address.  A binary tree of 
 its leaves, each node counting the elements on its left, so a position is found by walking down from the root.  Only
 its test uses it, and its removal is wrong (see Not done).
 
-Both trees rebalance by rotations after an insert, and neither stays as shallow as a balanced tree would: the
-classes' own descriptions have the measurements.
+Both trees rebalance by rotations after an insert.  The sparse array's stays balanced: a node's two sides never differ
+in depth by more than one.  The dense array's doesn't stay as shallow as that: its class's description has the
+measurements.
 
 ### Arrays of records
 
@@ -742,8 +743,6 @@ What isn't finished:
 - [`CIndexTemplateTemplate`] is a start only.
 - [`CMapIndexAccess::CreateIterator`] returns NULL: there is no iterator over a map through that class.
 - [`CArrayTemplateEmbedded`]'s Write and Read are empty and return false.
-- The sparse array's rebalancing goes by depths that are wrong for a node with one child, so it doesn't stay
-  shallow.
 
 And what was looked at and left:
 

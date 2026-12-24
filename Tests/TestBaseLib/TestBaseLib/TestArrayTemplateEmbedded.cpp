@@ -501,6 +501,81 @@ void TestArrayTemplateEmbeddedPushAndTail(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Resize returns how many elements there were, and ByteSize and SafeSet
+// work whether the elements are inside the object or in an array.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayTemplateEmbeddedResize(void)
+{
+	CArrayTemplateEmbedded<int, 4>	cArray;
+	int								i;
+
+	cArray.Init();
+	AssertSize(0, cArray.ByteSize());
+	AssertSize(0, cArray.Resize(3));
+	AssertSize(3, cArray.NumElements());
+	AssertSize(3 * sizeof(int), cArray.ByteSize());
+	for (i = 0; i < 3; i++)
+	{
+		cArray.SafeSet((size)i, &i);
+	}
+	AssertSize(3, cArray.Resize(6));
+	AssertTrue(cArray.IsArray());
+	AssertSize(6, cArray.NumElements());
+	AssertSize(6 * sizeof(int), cArray.ByteSize());
+	AssertInt(2, *cArray.Get(2));
+
+	i = 55;
+	cArray.SafeSet(5, &i);
+	AssertInt(55, *cArray.Get(5));
+	cArray.SafeSet(6, &i);
+	AssertSize(6, cArray.NumElements());
+
+	AssertSize(6, cArray.Resize(300));
+	i = 299;
+	cArray.SafeSet(299, &i);
+	AssertInt(299, *cArray.Get(299));
+	AssertSize(300, cArray.Resize(2));
+	AssertTrue(cArray.IsEmbedded());
+	AssertSize(2, cArray.NumElements());
+	AssertInt(1, *cArray.Get(1));
+	cArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A remap of a type smaller than an int is cut down when its last elements
+// are removed, as an int's is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayTemplateEmbeddedRemoveRemapUnsigned(void)
+{
+	CArrayTemplateEmbeddedPrimitive<uint8, 4>	cBytes;
+	CArrayTemplateEmbeddedPrimitive<uint16, 2>	cShorts;
+
+	cBytes.Init();
+	cBytes.AddRemap(0, 7);
+	cBytes.AddRemap(2, 9);
+	AssertSize(3, cBytes.NumElements());
+	cBytes.RemoveRemap(2);
+	AssertSize(1, cBytes.NumElements());
+	AssertInt(7, cBytes.GetValue(0));
+	cBytes.RemoveRemap(0);
+	AssertSize(0, cBytes.NumElements());
+	cBytes.Kill();
+
+	cShorts.Init();
+	cShorts.AddRemap(4, 9);
+	AssertSize(5, cShorts.NumElements());
+	cShorts.RemoveRemap(4);
+	AssertSize(0, cShorts.NumElements());
+	cShorts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayTemplateEmbedded(void)
@@ -515,6 +590,8 @@ void TestArrayTemplateEmbedded(void)
 	TestArrayTemplateEmbeddedChangeChunkSize();
 	TestArrayTemplateEmbeddedPrimitiveSorted();
 	TestArrayTemplateEmbeddedPushAndTail();
+	TestArrayTemplateEmbeddedResize();
+	TestArrayTemplateEmbeddedRemoveRemapUnsigned();
 
 	TestStatistics();
 }
