@@ -213,6 +213,7 @@ void TestSharedMemoryTwoProcesses(void)
 
 	ForkProcess("--test-shared-memory", szSharedMemoryName, "256", false);
 
+	bAllMatch = false;
 	for (j = 0; j < 50; j++)
 	{
 		bAllMatch = true;

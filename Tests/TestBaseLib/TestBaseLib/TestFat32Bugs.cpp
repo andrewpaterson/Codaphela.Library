@@ -684,6 +684,7 @@ void TestFatBugLongNamesInClustersOfSectors(void)
 	int				i;
 	int				j;
 
+	uiCount = 0;
 	FatBugVolume(&cDrive, &cVolume, 2);
 	FatBugFill(auiData, 100, 7);
 	for (i = 0; i < 12; i++)

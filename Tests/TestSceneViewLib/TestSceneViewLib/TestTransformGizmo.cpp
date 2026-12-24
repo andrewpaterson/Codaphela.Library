@@ -87,6 +87,7 @@ void TestTransformGizmoHandles(void)
 		bool				bYellow;
 
 		sCentre.Init(0.0f, 0.0f, 0.0f);
+		fArm = 0.0f;
 		for (iKind = TG_Move; iKind <= TG_Scale; iKind++)
 		{
 			sGizmo.Init((ETransformGizmo)iKind, &sCentre);

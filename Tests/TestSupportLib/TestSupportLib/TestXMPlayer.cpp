@@ -532,6 +532,7 @@ void TestXMPlayerInstruments(void)
 
 	//Rows 0 and 1: C-3 plays the 8 bit square.  The volume envelope rises to 64 by tick 4 then falls; the pan envelope
 	//swings right, to 256 at its tick 10.
+	psChannel = NULL;
 	for (uiTick = 0; uiTick < 6; uiTick++)
 	{
 		psChannel = PlayXMTick(&cPlayer, 0, 0, uiTick, 882);

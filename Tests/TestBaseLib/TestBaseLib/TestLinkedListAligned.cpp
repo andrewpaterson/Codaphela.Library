@@ -188,6 +188,7 @@ void TestLinkedListBlockAlignedExhaustive(void)
 	AssertSize(8192, cList.NumElements());
 
 	uiDataSize = 1;
+	psNode = NULL;
 
 	pvData = cList.GetHead();
 	for (i = 0; i < 8192; i++)

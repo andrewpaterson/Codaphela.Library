@@ -454,6 +454,7 @@ void TestRasterFrameGoober(void)
 	pFrame = OTMalloc<CRasterFrame>(OTMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), Ptr<CCamera>());
 
 	fWorst = 0.0;
+	psInstance = NULL;
 	for (iTime = 0; iTime < 8; iTime++)
 	{
 		pPlayer->SetTime((float32)(fDuration * iTime / 8.0));
