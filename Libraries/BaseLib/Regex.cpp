@@ -785,6 +785,10 @@ bool CRegex::ParseGroup(CTextParser* pcParser, bool* pbNullable)
 		}
 	}
 
+	if (muiDepth >= REGEX_MAX_DEPTH)
+	{
+		return Error(pcParser, "The groups are nested too deep.");
+	}
 	muiDepth++;
 	if (!ParseAlternation(pcParser, pbNullable))
 	{

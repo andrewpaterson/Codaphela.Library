@@ -359,6 +359,28 @@ void TestRegexCase(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// iDepth groups, one inside another, round an a.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestRegexNested(CChars* psz, int iDepth)
+{
+	int	i;
+
+	psz->Clear();
+	for (i = 0; i < iDepth; i++)
+	{
+		psz->Append("(?:");
+	}
+	psz->Append('a');
+	for (i = 0; i < iDepth; i++)
+	{
+		psz->Append(')');
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRegexErrors(void)
@@ -392,6 +414,13 @@ void TestRegexErrors(void)
 	AssertInt(5, RegexErrorAt("[a-\\d]"));
 	AssertInt(3, RegexErrorAt("\\x4"));
 	AssertInt(2, RegexErrorAt("\\xg1"));
+
+	//Groups nested as deep as they may be, and one deeper.
+	TestRegexNested(&sz, REGEX_MAX_DEPTH);
+	AssertInt(-1, RegexErrorAt(sz.Text()));
+	TestRegexNested(&sz, REGEX_MAX_DEPTH + 1);
+	AssertInt((REGEX_MAX_DEPTH + 1) * 3, RegexErrorAt(sz.Text()));
+	sz.Clear();
 	AssertInt(2, RegexErrorAt("a\rb") + 1);
 	AssertTrue(RegexErrorAt("a{1001}") >= 0);
 	AssertTrue(RegexErrorAt("(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)") >= 0);

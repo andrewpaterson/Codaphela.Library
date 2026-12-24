@@ -33,6 +33,7 @@ class CTextParser;
 #define REGEX_MAX_PROGRAM	16000		//The most instructions a pattern compiles to, and
 #define REGEX_MAX_STACK	1000000		//the most ways not yet tried a match keeps: fewer of each where a size is 16 bits.
 #define REGEX_MAX_REPEAT	1000		//The most a {n,m} counts to.
+#define REGEX_MAX_DEPTH		32			//The most groups inside one another: the compiler calls itself for each.
 #define REGEX_UNBOUNDED		MAX_UINT16	//A {n,}'s, a *'s and a +'s most.
 #define REGEX_NO_POSITION	MAX_SIZE	//Where a group that took no part in a match starts and ends.
 

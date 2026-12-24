@@ -459,6 +459,9 @@ A counted repeat is copied out.  `x{3,5}` is x three times and then two more tha
 the program grow with the counts multiplied together: `a{1000}` is 1,001 instructions and `(a{100}){100}` is
 10,201.  A program can have 16,000 ([`REGEX_MAX_PROGRAM`]), and `(a{200}){100}` is refused as too big.
 
+The compiler calls itself for a group inside a group, so a pattern may nest them only 32 deep
+([`REGEX_MAX_DEPTH`]).
+
 ### How matching works
 
 The matcher backtracks.  It steps through the program from one place in the text.  Where the program can go on two

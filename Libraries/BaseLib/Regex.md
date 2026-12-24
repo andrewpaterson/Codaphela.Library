@@ -203,7 +203,7 @@ next index.
 ### [`CRegex::muiDepth`]
 
 How many groups the parser is inside, while compiling.  ParseSequence uses it to tell a `)` that ends a group from
-one with no `(` before it.
+one with no `(` before it, and ParseGroup to refuse a pattern nested deeper than [`REGEX_MAX_DEPTH`].
 
 ### [`CRegex::mbCaseSensitive`]
 
@@ -357,7 +357,8 @@ is the pattern's end.
 Compiles a group, the `(` already read, up to its `)`.  A group that starts `(?:` isn't remembered; any other that
 starts `(?` is an error.  A remembered group gets the next number, and its contents (ParseAlternation) go between
 two [`RO_Save`] instructions, for where it starts and where it ends.  A tenth remembered group is an error, and so
-is a group with no `)`.
+is a group with no `)`, or one inside [`REGEX_MAX_DEPTH`] others: the parser calls itself for each, and a pattern
+nested without limit would run it out of stack.
 
 - `pbNullable`: gets whether the group's contents can match nothing.
 - Returns: false if the pattern is wrong or too big.
