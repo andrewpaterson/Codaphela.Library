@@ -93,10 +93,9 @@ header into it, checks the magic number, and, if the header gives an index, read
 seeks back to the start of the chunk's data.  ReadOpen, SeekStart and both ReadChunkBegin call it, having sought to
 the header.
 
-It doesn't pop the element when it fails, and if the header couldn't be read the element's index isn't initialised.
-It doesn't check that the stack could grow, as WriteChunkBegin does.
+It doesn't pop the element when it fails, but the element's index is always initialised, so ReadClose can free it.
 
-- Returns: false if the header or the index couldn't be read, or the magic number is wrong.
+- Returns: false if the stack couldn't grow, the header or the index couldn't be read, or the magic number is wrong.
 
 ### [`CChunkFile::__PrivateReadChunkIndex`]
 

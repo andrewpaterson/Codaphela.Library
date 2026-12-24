@@ -438,10 +438,18 @@ bool CChunkFile::__PrivateReadChunkBegin(void)
 	bool					bResult;
 
 	psElement = mcChunkStack.Push();
+	if (psElement == NULL)
+	{
+		return gcLogger.Error2(__METHOD__, " Could not read chunk file [", GetFilename(), "] chunk: its stack could not grow.", NULL);
+	}
+
+	//Before anything can fail: the element stays on the stack, and KillChunkStack kills its index.
+	psElement->cChunkIndex.ReadInit();
+	psElement->bContainsChunks = false;
 	psElement->iChunkHeaderPos = CFileBasic::GetFilePos();
+	psElement->iChunkEndPos = psElement->iChunkHeaderPos;
 	ReturnOnFalse(CFileBasic::Read(&psElement->sHeader, sizeof(CChunkHeader), 1));
 
-	psElement->cChunkIndex.ReadInit();
 	psElement->iChunkEndPos = psElement->iChunkHeaderPos + sizeof(CChunkHeader) + psElement->sHeader.miChunkSize;
 
 	if (psElement->sHeader.muiMagic != CHUNK_HEADER_MAGIC)

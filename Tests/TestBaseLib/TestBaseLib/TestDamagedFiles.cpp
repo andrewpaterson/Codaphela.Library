@@ -4,6 +4,7 @@
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/CharsImmutable.h"
+#include "BaseLib/ChunkFile.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/FreeListAllocator.h"
 #include "BaseLib/GlobalMemory.h"
@@ -1292,6 +1293,57 @@ void TestDamagedMallocators(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chunk file read down to a chunk inside another, and closed whether or
+// not it could be, which frees whatever had been begun.
+//
+//////////////////////////////////////////////////////////////////////////
+bool DamagedReadChunkFile(CFileReader* pcFile)
+{
+	CChunkFile	cChunkFile;
+	CFileBasic*	pcBasic;
+	uint8*		puiFile;
+	size		uiSize;
+	int32		i;
+	bool		bResult;
+
+	pcBasic = (CFileBasic*)pcFile;
+	uiSize = (size)pcBasic->Size();
+	puiFile = (uint8*)malloc(uiSize + 1);
+	bResult = (uiSize == 0) || pcFile->ReadData(puiFile, uiSize);
+	AssertTrue(bResult);
+
+	cChunkFile.Init(MemoryFile(puiFile, uiSize));
+	bResult = cChunkFile.ReadOpen();
+	bResult = bResult && cChunkFile.ReadChunkBegin("Outer") && cChunkFile.ReadChunkBegin("Inner") && cChunkFile.ReadInt32(&i);
+	cChunkFile.ReadClose();
+	cChunkFile.Kill();
+	free(puiFile);
+	return bResult;
+}
+
+
+void TestDamagedChunkFile(void)
+{
+	CChunkFile		cChunkFile;
+	CMemoryFile*	pcMemory;
+
+	pcMemory = MemoryFile();
+	cChunkFile.Init(pcMemory);
+	AssertTrue(cChunkFile.WriteOpen());
+	AssertTrue(cChunkFile.WriteChunkBegin());
+	AssertTrue(cChunkFile.WriteChunkBegin());
+	AssertTrue(cChunkFile.WriteInt32((int32)7));
+	AssertTrue(cChunkFile.WriteChunkEnd("Inner"));
+	AssertTrue(cChunkFile.WriteChunkEnd("Outer"));
+	AssertTrue(cChunkFile.WriteClose());
+
+	DamageFile(&DamagedReadChunkFile, pcMemory);
+	cChunkFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A damaged count can ask for gigabytes, which a map's or a set's reader clears before it finds the file too short.
 // The memory the program may take is limited to DAMAGED_MEMORY more than it has: past that malloc gives NULL.
 //
@@ -1362,6 +1414,7 @@ void TestDamagedFiles(void)
 	TestDamagedTreeDepth();
 	TestDamagedStrings();
 	TestDamagedMallocators();
+	TestDamagedChunkFile();
 
 #ifdef DAMAGED_MEMORY
 	setrlimit(RLIMIT_AS, &sOldLimit);
