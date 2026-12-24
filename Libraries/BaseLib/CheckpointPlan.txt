@@ -1,6 +1,6 @@
 Status: in progress 2026-12-24 — step 1 measured; step 2a's first tests show that D1, D3 and E1 are real faults; nothing of the checkpoints built
 Next: the questions (Questions for the user, below), then step 2 and step 2a's fixes
-Waiting on the user: the questions, the next of which is D3's (ObjectsDiscard); whether steps 4, 5 and 6 are worth building
+Waiting on the user: the questions, the next of which is E1's fix; whether steps 4, 5 and 6 are worth building
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -23,6 +23,8 @@ Decided by the user, 2026-12-24
 - A tombstone is honoured in every layer of a stack, not in the writable one only.  Most are in the first layer looked
   in, so the layers that can't hold one aren't searched for one (step 2).
 - A pointer to an object that is no longer in the store loads as NULL (D1, step 2a).
+- Only a whole world is committed: a session with saves or removals since the last complete flush is refused and
+  dropped (D3, step 2a).
 
 Why write-through doesn't do it (read from the code, not tested)
 ----------------------------------------------------------------
@@ -108,6 +110,15 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
         flush, neither of them held Door.  Killing the Codabase without closing it went back to the last commit, for
         the move and for a Destroy.  A count over TestStandardLib found 9 commits of a session that wasn't whole, in
         6 of its files.
+        The fix: CObjects tells its data connection when it saves or removes outside a flush, and when a flush has
+        completed.  CommitSoFar and Close of a connection that isn't whole commit nothing and drop what is waiting:
+        quietly after ObjectsDiscard, and otherwise with a logged error and false returned.
+        - Everything read before the Close still sees the session, so memory and the store agree until then.
+        - A Codabase used without CObjects is never told, so it commits as now.
+        - CLayeredConnection passes it on to its writable layer.
+        - The 9 commits of TestStandardLib flush first, or expect the refusal.  Count the other suites' as well.
+        - Going back to the last commit with the world loaded again, for a game that goes on, isn't built.  It can be
+          added on top.
     D4. What only the destroyed object held is freed and its records stay.  Confirm, and say so on the page.
     D5. A holder that won't load: nothing has changed when Destroy returns false.
     D6. Stack pointers to the destroyed object, and another thread holding it.
@@ -134,8 +145,8 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
     E6. Evicting an object that holds others: those only it holds go with it, the rest stay.
     E7. The saved bytes are in the write set until the commit, so Evict frees no memory before a checkpoint.  State it.
   - Order: the tests for D1, D3 and E1 first, and which faults are real reported to the user.  Then the fixes, put to
-    the user one question at a time (D1's is settled).  Whether Kill and a free get E1's fix is one of the questions.
-    Then Destroy fixed and Evict built, with the other checks as tests, and the pages corrected.
+    the user one question at a time (D1's and D3's are settled).  Whether Kill and a free get E1's fix is one of
+    the questions.  Then Destroy fixed and Evict built, with the other checks as tests, and the pages corrected.
   - Not in it: eviction by a memory limit, the store's garbage collection, and the reuse of emptied file slots.
 
 Step 3, CObjects::Checkpoint, on the calling thread.  The time and size limits, and the bytes a write set holds, which
@@ -220,9 +231,7 @@ One at a time, in this order.  Each has what is recommended first.
 
 1. Answered 2026-12-24: tombstones are honoured in every layer (step 2).
 2. Answered 2026-12-24: a pointer to a removed record loads as NULL (D1).
-3. D3: a session that isn't whole (saves since the last complete flush) must not be committed.  Is a commit or a Close
-   of one refused and dropped, or does ObjectsDiscard itself go back to the last commit, with or without loading the
-   world again?
+3. Answered 2026-12-24: only a whole world is committed (D3).
 4. E1: does a Kill and a plain free save the new objects that only the freed one holds, as Evict must?
 5. Records that nothing reaches, and files that never use a slot again: is a store made smaller by copying what can be
    reached, and is a saved game that copy, or the writable layer itself?
