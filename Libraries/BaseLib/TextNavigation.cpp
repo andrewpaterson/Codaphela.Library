@@ -20,6 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "CharHelper.h"
 #include "UTF8.h"
 #include "TextNavigation.h"
 
@@ -920,7 +921,7 @@ bool CTextNavigation::IsClosingBracket(char c) { return (c == ')') || (c == ']')
 //////////////////////////////////////////////////////////////////////////
 bool CTextNavigation::IsWhitespace(char c)
 {
-	return (c == ' ') || (c == '\t') || (c == '\n') || (c == '\r');
+	return ::IsWhitespace(c);
 }
 
 

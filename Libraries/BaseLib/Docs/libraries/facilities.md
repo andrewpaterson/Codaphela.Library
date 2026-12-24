@@ -52,7 +52,8 @@ out again more often than anything else (an empty test, a quoted append, a text 
 | An array's texts joined with a separator, or written "a, b and c"; a list's items made as they are appended, with what goes before each | [`CArrayChars::Join`] (`#!cpp Join(&sz, ", ", " and ")`); [`GetListSeparator`], not `(i + 1 == n) ? " and " : ", "` | BaseLib |
 | Find as an editor does: case, whole words, a regular expression, a replacement | [`CTextSearch`], [`CRegex`] | BaseLib |
 | Names matched against what is typed (camel humps, paths) | [`CNameMatcher`] | BaseLib |
-| Whether a character is a space or tab, white space, part of a word, a bracket | [`CTextNavigation::IsSpaceOrTab`], [`CTextNavigation::IsWhitespace`], [`CTextNavigation::IsWordChar`], [`CTextNavigation::IsOpeningBracket`], [`CTextNavigation::IsClosingBracket`] | BaseLib |
+| Whether a character is white space, or white space that doesn't end a line (space, tab, `\r`) | [`IsWhitespace`], [`IsLineWhitespace`] ([`CharHelper.h`]), not the tests written out | BaseLib |
+| Whether a character is a space or tab, part of a word, a bracket | [`CTextNavigation::IsSpaceOrTab`], [`CTextNavigation::IsWordChar`], [`CTextNavigation::IsOpeningBracket`], [`CTextNavigation::IsClosingBracket`] | BaseLib |
 | Whether a character is a letter or `_`, or a letter, a digit or `_` (ASCII only) | [`IsAsciiNameStart`], [`IsAsciiNameCharacter`] ([`StringHelper.h`]) | BaseLib |
 | Whether a character is white space as `#!text isspace` and `\s` have it (`\f` and `\v` too) | [`IsAsciiSpace`], not the six tests written out | BaseLib |
 | Whether a text has a word as a whole word, or starts with one (`const`, `override`) | [`ContainsWholeWord`], [`StartsWithWholeWord`], not strstr or strncmp, which find `const` in `constant` | BaseLib |

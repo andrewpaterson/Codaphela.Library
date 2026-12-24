@@ -3,6 +3,7 @@
 
 
 bool IsWhitespace(char	c, bool bIncludeNewLines = true);
+bool IsLineWhitespace(char c);
 bool IsWhitespaceOrFeed(char c);
 
 

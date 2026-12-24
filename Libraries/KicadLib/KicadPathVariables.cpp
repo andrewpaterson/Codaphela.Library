@@ -272,7 +272,7 @@ bool CKicadPathVariables::LoadKicadCommon(const char* szFileName)
 //////////////////////////////////////////////////////////////////////////
 static const char* SkipKicadJSONSpace(const char* sz)
 {
-	while ((*sz == ' ') || (*sz == '\t') || (*sz == '\r') || (*sz == '\n'))
+	while (IsWhitespace(*sz))
 	{
 		sz++;
 	}

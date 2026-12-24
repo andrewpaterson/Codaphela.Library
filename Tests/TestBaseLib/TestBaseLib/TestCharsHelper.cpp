@@ -1,4 +1,5 @@
 #include "TestLib/Assert.h"
+#include "BaseLib/CharHelper.h"
 #include "BaseLib/CharsHelper.h"
 
 
@@ -44,6 +45,29 @@ void TestCharsHelperIntersect(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each byte is white space to one of the character tests, or none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharHelperWhitespace(void)
+{
+    int     i;
+    char    c;
+    bool    bSpaceOrTab;
+
+    for (i = 0; i < 256; i++)
+    {
+        c = (char)i;
+        bSpaceOrTab = (i == 32) || (i == 9);
+        AssertBool(bSpaceOrTab || (i == 10) || (i == 13), IsWhitespace(c));
+        AssertBool(bSpaceOrTab, IsWhitespace(c, false));
+        AssertBool(bSpaceOrTab || (i == 13), IsLineWhitespace(c));
+        AssertBool(bSpaceOrTab || ((i >= 10) && (i <= 13)), IsWhitespaceOrFeed(c));
+    }
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCharsHelper(void)
@@ -51,6 +75,7 @@ void TestCharsHelper(void)
     BeginTests();
 
     TestCharsHelperIntersect();
+    TestCharHelperWhitespace();
 
     TestStatistics();
 }

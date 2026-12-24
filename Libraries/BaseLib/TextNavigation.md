@@ -276,7 +276,7 @@ Whether c is `)`, `]` or `}`.
 
 ### [`CTextNavigation::IsWhitespace`]
 
-Whether c is a space, a tab, a line feed or a carriage return.  [`IsAsciiSpace`] takes a form feed and a vertical tab
+Whether c is a space, a tab, a line feed or a carriage return, as [`IsWhitespace`] says.  [`IsAsciiSpace`] takes a form feed and a vertical tab
 too.
 
 ### [`CTextNavigation::IsWordChar`]

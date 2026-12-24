@@ -1524,7 +1524,7 @@ void CCPPPreprocessor::EmitPragmaPack(CPreprocessedTokenCursor* pcCursor)
 	bSpace = false;
 	for (i = 0; sz[i];)
 	{
-		if ((sz[i] == ' ') || (sz[i] == '\t') || (sz[i] == '\n') || (sz[i] == '\r'))
+		if (IsWhitespace(sz[i]))
 		{
 			bSpace = true;
 			i++;

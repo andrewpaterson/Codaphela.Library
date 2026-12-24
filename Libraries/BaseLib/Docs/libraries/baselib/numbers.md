@@ -17,7 +17,7 @@ The number types themselves ([`int32`], [`float64`], [`size`]) are on [Types and
 | [`FloatHelper.h`] | Comparing floats with a tolerance, rounding to a binary place, a not-a-number value, small formulas. |
 | [`FloatPrinter.h`] | A `float` or a `double` as text. |
 | [`FixedPoint.h`] | Division of integers with a stated rounding, and [`SFixed`], a fixed point number. |
-| [`CharHelper.h`] | [`IsWhitespace`]. |
+| [`CharHelper.h`] | [`IsWhitespace`], [`IsLineWhitespace`]. |
 | [`MersenneTwister.h`], [`StdRandom.h`] | The random number generator. |
 | [`Noise.h`] | Hash, gradient, fractal and cellular noise at a point in space. |
 | [`Float64SparseMatrix.h`], [`Float64SkylineMatrix.h`] | Sparse matrices of doubles and the solvers for them. |
@@ -350,7 +350,8 @@ number.  [`GetPowerOf2SizeUp`] and [`GetBestHighBit`] of a number above 2,147,48
 doesn't fit.  All of these were seen in a test program.
 
 [`IsWhitespace`] in [`CharHelper.h`] is true for a space and a tab, and for a newline and a carriage return unless the
-caller says not.  It is false for a form feed and a vertical tab.
+caller says not.  It is false for a form feed and a vertical tab.  [`IsLineWhitespace`] is true for a space, a tab and a
+carriage return, so what trims a line leaves its line feed.
 
 ## Float helpers
 
@@ -756,6 +757,7 @@ TestBaseLib has a file for each part.
 | TestFloatHelper, TestNumbers | Truncating and rounding floats and doubles, and the compares with a tolerance. |
 | TestFixedPoint | The three divisions, the conversions, rounding, the integer square root and [`SFixed`]. |
 | TestNoise | The hash, the filter, gradient noise's values and slope, fractal noise with and without a width, cellular noise and its cell edges, and a noise that repeats. |
+| TestCharsHelper | [`IsWhitespace`] and [`IsLineWhitespace`] of every byte. |
 | TestFloat64SparseMatrix | Multiplying, both conjugate gradient solvers, the skyline factor, the ordering and the direct solve. |
 
 HCP65's TestBaseLib65 runs TestBaseLib's tests compiled for the 65C64 and the W65C816.
@@ -764,7 +766,6 @@ What has no test:
 
 - [`CMersenneTwister`] and [`CRandom`] in TestBaseLib.  The sequence and the range are checked only by the compiler's
   tests, which compile the generator for the W65C816 and compare it with the host.
-- [`IsWhitespace`].
 - The calculator's power, two signs in a row, and a name defined twice.
 
 ## Not done

@@ -501,7 +501,7 @@ void CPasteHistoryDialog::AppendRowText(CChars* pszDest, const char* szText)
 	for (i = 0; szText[i] != '\0'; i++)
 	{
 		c = szText[i];
-		if ((c == ' ') || (c == '\t') || (c == '\n') || (c == '\r'))
+		if (IsWhitespace(c))
 		{
 			bSpace = pszDest->Length() > uiStart;
 			continue;
