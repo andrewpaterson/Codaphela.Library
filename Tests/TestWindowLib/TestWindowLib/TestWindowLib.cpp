@@ -236,7 +236,9 @@ int __cdecl main(void)
 		TestCodeEditor();
 		TestDiffView();
 		TestDiffPanes();
+#ifndef NO_816	//Over a 65 suite's 6G instructions on the W65C816: 42.6G cycles there (8.4G on the 65C64); passes given longer.
 		TestMergeView();
+#endif
 		TestRichView();
 		TestLineZones();
 		TestScrollPane();
