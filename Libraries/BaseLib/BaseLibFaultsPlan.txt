@@ -1,5 +1,5 @@
 Status: in progress 2026-12-24 — stages 1 to 8 finished; I27, I28 and I35 keep parts that wait on the user; I36 is new
-Next: the user's answers to I27, I28, I35 and I36's "To ask"
+Next: the parts of I28 decided and not built; the user's answers to I27, I35 and I36's "To ask"
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -479,9 +479,13 @@ which are 64 bit.
   TestIndexTreeFileIterateRemoving, TestIndexTreeMemoryIterateRemoving, TestIndexedDataNoDataCache.  Planned in
   CodabaseDeadlockPlan.txt: two threads' direct calls can wait for each other for ever [test], and only a call that
   would is to be refused.  Decided 2026-12-24, not built: a second process is refused a directory that is in use for
-  now, and later both are to work.  To ask: whether the two list files, whose sizes are as wide as the build's, so
-  that a 32 bit build crashes on a 64 bit one's store and a 64 bit build opens a 32 bit one's as empty [test], are to
-  have 64 bit sizes in every build.
+  now, and later both are to work.  Decided 2026-12-24, not built: a store has one format, the 64 bit build's, on
+  every build, and a list that makes no sense fails Start with a logged error.  Now a 32 bit build crashes on a 64 bit
+  one's store and a 64 bit build opens a 32 bit one's as empty [test].  The list files' entries
+  (SIndexedFileDescriptor) are 24 bytes on a 64 bit build and 12 on the others.  For the HCP65 to read a store, the
+  record's descriptor in the index (SIndexedFileDataDescriptor) needs its padding written out too: it is 24 bytes on a
+  PC and 16 on the W65C816 [test].  An index node also keeps the size of CIndexedDataDescriptor in memory, 40, 32 or
+  24 bytes, which is to be the reading build's own.  Stores written by 32 bit builds and the HCP65 needn't be kept.
 - I29 Done 2026-12-24.  CIndexTreeFile::ValidateKey compared two strings that are always empty, and validating parents
   took twice as long for every byte of a key [test].  ValidateKey checks that each node of the key's path is on disk
   as it is in memory.  Test: TestIndexTreeFileValidateKey.
