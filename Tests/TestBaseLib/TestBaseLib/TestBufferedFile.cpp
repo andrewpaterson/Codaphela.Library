@@ -419,8 +419,7 @@ void TestBufferedFileWriteFails(void)
 	AssertLSize(6, cFile.Write("fghijk", 1, 6));
 	AssertTrue(cFile.Flush());
 	AssertLSize(11, cMemory.GetBufferSize());
-	//noinspection HelperBypassed: a file's bytes, not a short name.
-	AssertTrue(memcmp(cMemory.GetBufferPointer(), "abcdefghijk", 11) == 0);
+	AssertMemory("abcdefghijk", cMemory.GetBufferPointer(), 11);
 
 	AssertLSize(1, cFile.Write("l", 1, 1));
 	cMemory.mbFailWrites = true;

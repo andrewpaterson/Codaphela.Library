@@ -347,8 +347,7 @@ void TestMemoryFileReadThenWrite(void)
 	AssertTrue(cFile.Close());
 	AssertTrue(memcmp(ac, "ABCDEFGH", 8) == 0);
 	AssertLSize(11, cFile.GetBufferSize());
-	//noinspection HelperBypassed: a file's bytes, not a short name.
-	AssertTrue(memcmp(cFile.GetBufferPointer(), "xyzDEFGHIJK", 11) == 0);
+	AssertMemory("xyzDEFGHIJK", cFile.GetBufferPointer(), 11);
 	cFile.Kill();
 
 	cFile.Init(ac, 8);
