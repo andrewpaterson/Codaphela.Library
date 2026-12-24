@@ -30,6 +30,7 @@ void AddTestDiffShape(CArrayDiffDividerShape* pasShapes, float64 fLeftTop, float
 	SDiffDividerShape*	psShape;
 
 	psShape = pasShapes->Add();
+	memset(psShape, 0, sizeof(SDiffDividerShape));
 	psShape->fLeftTop = fLeftTop;
 	psShape->fLeftBottom = fLeftBottom;
 	psShape->fRightTop = fRightTop;

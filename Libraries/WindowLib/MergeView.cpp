@@ -242,10 +242,10 @@ void CMergeView::ShowPane(ETextMergePane ePane, const char* szTitle, CTextRows* 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Shows the changes as the merge has them now: every band and shade is
-// taken off the result, and off the sides too if bSides (typing in the
-// result changes nothing of them), and put on again for each change that
-// isn't resolved.  The dividers follow when the view is laid out.
+// Shows the changes as the merge has them now: every band, outline and
+// shade is taken off the result, and off the sides too if bSides (typing
+// in the result changes nothing of them), and put on again for each
+// change.  The dividers follow when the view is laid out.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMergeView::ShowChanges(bool bSides)
@@ -262,15 +262,12 @@ void CMergeView::ShowChanges(bool bSides)
 	for (uiChange = 0; uiChange < mcMerge.NumChanges(); uiChange++)
 	{
 		psChange = mcMerge.GetChange(uiChange);
-		if (!psChange->IsResolved())
+		if (bSides)
 		{
-			if (bSides)
-			{
-				ShowSide(psChange, TMS_Left);
-				ShowSide(psChange, TMS_Right);
-			}
-			ShowResult(psChange);
+			ShowSide(psChange, TMS_Left);
+			ShowSide(psChange, TMS_Right);
 		}
+		ShowResult(psChange);
 	}
 	UpdateToolbar();
 	LayoutChanged();
@@ -279,8 +276,11 @@ void CMergeView::ShowChanges(bool bSides)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A band behind a change's rows in the pane of a side that changed it,
-// with the words the side changed shaded if it modified the rows.
+// A change's rows in the pane of a side that changed it.  While the
+// side is waiting they have a band behind them, with the words the side
+// changed shaded if it modified the rows.  Once it has been taken or
+// ignored they have only a dotted line above and below, as IntelliJ
+// IDEA's merge tool draws a side that is resolved.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMergeView::ShowSide(STextMergeChange* psChange, ETextMergeSide eSide)
@@ -292,6 +292,11 @@ void CMergeView::ShowSide(STextMergeChange* psChange, ETextMergeSide eSide)
 		return;
 	}
 	eText = GetTextMergeText(eSide);
+	if (!psChange->IsWaiting(eSide))
+	{
+		mpPanes->AddOutline(GetTextMergeSidePane(eSide), psChange->auiStart[eText], psChange->auiEnd[eText], msColours.GetOutline(psChange->aeKind[eSide], psChange->bConflict));
+		return;
+	}
 	mpPanes->AddBand(GetTextMergeSidePane(eSide), psChange->auiStart[eText], psChange->auiEnd[eText], msColours.GetLines(psChange->aeKind[eSide], psChange->bConflict), msColours.GetChanges(psChange->aeKind[eSide], psChange->bConflict));
 	if (psChange->aeKind[eSide] == TMK_Modified)
 	{
@@ -351,7 +356,8 @@ void CMergeView::ShadeWords(STextMergeChange* psChange, ETextMergeSide eSide, AR
 //
 // A band behind a change's rows in the result, or a thin line where it
 // is a point: a conflict's colour, or that of what the side that changed
-// it did.
+// it did.  A change that is resolved has a dotted line above its rows and
+// one below them instead.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMergeView::ShowResult(STextMergeChange* psChange)
@@ -359,6 +365,11 @@ void CMergeView::ShowResult(STextMergeChange* psChange)
 	ETextMergeKind	eKind;
 
 	eKind = (psChange->aeState[TMS_Left] != TMA_Nothing) ? psChange->aeKind[TMS_Left] : psChange->aeKind[TMS_Right];
+	if (psChange->IsResolved())
+	{
+		mpPanes->AddOutline(TMP_Result, psChange->uiResultStart, psChange->uiResultEnd, msColours.GetOutline(eKind, psChange->bConflict));
+		return;
+	}
 	mpPanes->AddBand(TMP_Result, psChange->uiResultStart, psChange->uiResultEnd, msColours.GetLines(eKind, psChange->bConflict), msColours.GetChanges(eKind, psChange->bConflict));
 }
 
@@ -383,11 +394,12 @@ void CMergeView::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The divider between a side and the result.  Each change that isn't
-// resolved and that the side changed is a shape joining its rows in the
-// side to its rows in the result.  While the side is waiting it has two
-// marks level with its first row there: a chevron, at the result's edge
-// and pointing at it, and a cross at the side's edge.
+// The divider between a side and the result.  Each change the side
+// changed is a shape joining its rows in the side to its rows in the
+// result: filled while the side is waiting, a dotted outline once it has
+// been taken or ignored.  While the side is waiting it has two marks level
+// with its first row there: a chevron, at the result's edge and pointing
+// at it, and a cross at the side's edge.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMergeView::UpdateDivider(ETextMergeSide eSide)
@@ -413,7 +425,7 @@ void CMergeView::UpdateDivider(ETextMergeSide eSide)
 	for (uiChange = 0; uiChange < mcMerge.NumChanges(); uiChange++)
 	{
 		psChange = mcMerge.GetChange(uiChange);
-		if (psChange->IsResolved() || (psChange->aeState[eSide] == TMA_Nothing))
+		if (psChange->aeState[eSide] == TMA_Nothing)
 		{
 			continue;
 		}
@@ -422,11 +434,11 @@ void CMergeView::UpdateDivider(ETextMergeSide eSide)
 		sOutline = msColours.GetOutline(psChange->aeKind[eSide], psChange->bConflict);
 		if (eSide == TMS_Left)
 		{
-			asRows.Add()->Init(psChange->auiStart[eText], psChange->auiEnd[eText], psChange->uiResultStart, psChange->uiResultEnd, sFill, sOutline);
+			asRows.Add()->Init(psChange->auiStart[eText], psChange->auiEnd[eText], psChange->uiResultStart, psChange->uiResultEnd, sFill, sOutline, !psChange->IsWaiting(eSide));
 		}
 		else
 		{
-			asRows.Add()->Init(psChange->uiResultStart, psChange->uiResultEnd, psChange->auiStart[eText], psChange->auiEnd[eText], sFill, sOutline);
+			asRows.Add()->Init(psChange->uiResultStart, psChange->uiResultEnd, psChange->auiStart[eText], psChange->auiEnd[eText], sFill, sOutline, !psChange->IsWaiting(eSide));
 		}
 
 		if (psChange->IsWaiting(eSide))

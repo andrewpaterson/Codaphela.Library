@@ -30,7 +30,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SDiffDividerRows::Init(lsize uiLeftStart, lsize uiLeftEnd, lsize uiRightStart, lsize uiRightEnd, ARGB32 sFill, ARGB32 sOutline)
+void SDiffDividerRows::Init(lsize uiLeftStart, lsize uiLeftEnd, lsize uiRightStart, lsize uiRightEnd, ARGB32 sFill, ARGB32 sOutline, bool bDotted)
 {
 	this->uiLeftStart = uiLeftStart;
 	this->uiLeftEnd = uiLeftEnd;
@@ -38,6 +38,7 @@ void SDiffDividerRows::Init(lsize uiLeftStart, lsize uiLeftEnd, lsize uiRightSta
 	this->uiRightEnd = uiRightEnd;
 	this->sFill = sFill;
 	this->sOutline = sOutline;
+	this->bDotted = bDotted;
 }
 
 
@@ -197,6 +198,27 @@ void CDiffPanes::AddBand(size uiPane, lsize uiStartRow, lsize uiEndRow, ARGB32 s
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A dotted line in sColour above the pane's rows from uiStartRow up to
+// uiEndRow and one below them, across the text and their numbers, with no
+// band between: one line where the rows would be for a run of none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDiffPanes::AddOutline(size uiPane, lsize uiStartRow, lsize uiEndRow, ARGB32 sColour)
+{
+	Ptr<CCodeEditor>	pEditor;
+
+	pEditor = maEditors.Get(uiPane);
+	pEditor->GetTextArea()->AddLineBoundary((size)uiStartRow, DIFF_PANES_BOUNDARY, sColour, true);
+	if (uiEndRow > uiStartRow)
+	{
+		pEditor->GetTextArea()->AddLineBoundary((size)uiEndRow, DIFF_PANES_BOUNDARY, sColour, true);
+	}
+	pEditor->AddChangeOutline((size)uiStartRow, (size)uiEndRow, sColour);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The pane's bands go, and every other background of its text (the
 // stronger shades put over what changed inside a band).
 //
@@ -246,13 +268,16 @@ bool CDiffPanes::SetDividerRows(size uiDivider, CArrayDiffDividerRows* pasRows)
 			continue;
 		}
 
+		//The bytes between the fields are zeroed, so two shapes alike compare equal (CDiffDividerDraw::SetShapes).
 		psShape = asShapes.Add();
+		memset(psShape, 0, sizeof(SDiffDividerShape));
 		psShape->fLeftTop = fLeftTop;
 		psShape->fLeftBottom = fLeftBottom;
 		psShape->fRightTop = fRightTop;
 		psShape->fRightBottom = fRightBottom;
 		psShape->sFill = psRows->sFill;
 		psShape->sOutline = psRows->sOutline;
+		psShape->bDotted = psRows->bDotted;
 	}
 	bChanged = maDividerDraws.Get(uiDivider)->SetShapes(&asShapes);
 	if (bChanged)

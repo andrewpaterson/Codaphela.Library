@@ -29,7 +29,7 @@ enum ETextAreaBackground
 {
 	TAB_Range,  //Bytes [uiStart, uiEnd) of the UTF8 text, on each row as the selection is.
 	TAB_Lines,  //Lines [uiStart, uiEnd), across the text area's whole width.
-	TAB_Boundary  //A line iThickness high across the whole width, centred on the top of line uiStart (or the bottom of the last line, for NumLines), kept inside the text.
+	TAB_Boundary  //A line iThickness high across the whole width, centred on the top of line uiStart (or the bottom of the last line, for NumLines), kept inside the text.  Dotted if bDotted.
 };
 
 
@@ -47,6 +47,9 @@ enum ETextAreaShape
 };
 
 
+#define TEXT_AREA_BOUNDARY_DOT	2	//Pixels of each dot of a dotted boundary, and of the gap after it.
+
+
 //A colour drawn under the text (see AddBackground, AddLineBackground and AddLineBoundary).
 struct STextAreaBackground
 {
@@ -57,6 +60,7 @@ struct STextAreaBackground
 	ARGB32				sColour;
 	ETextAreaShape		eShape;  //A range's.
 	size				uiCel;  //A cel's (TAS_Cel) index in its text area's cels.
+	bool				bDotted;  //A boundary's: dots and gaps (TEXT_AREA_BOUNDARY_DOT) rather than a line.
 };
 
 

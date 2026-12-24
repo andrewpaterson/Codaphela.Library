@@ -127,6 +127,17 @@ void CDiffDividerDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
 
 		pcDraw->SetColour(psShape->sOutline);
 		cPath.Init();
+		if (psShape->bDotted)
+		{
+			AddDottedEdge(&cPath, psShape->fLeftTop, psShape->fRightTop, sSize.x);
+			if ((psShape->fLeftBottom != psShape->fLeftTop) || (psShape->fRightBottom != psShape->fRightTop))
+			{
+				AddDottedEdge(&cPath, psShape->fLeftBottom, psShape->fRightBottom, sSize.x);
+			}
+			pcDraw->DrawPath(&cPath);
+			cPath.Kill();
+			continue;
+		}
 		MakeShapePath(&cPath, psShape, sSize.x, DIFF_DIVIDER_OUTLINE);
 		pcDraw->DrawPath(&cPath);
 		cPath.Kill();
@@ -270,6 +281,62 @@ void CDiffDividerDraw::MakeShapePath(CVectorPath* pcPath, SDiffDividerShape* psS
 	sPoint.Init(0, fLeftBottom);
 	VectorLevelCubic(&sStart, &sPoint, -fWidth / 2, &sControl1, &sControl2);
 	pcPath->CubicTo(&sControl1, &sControl2, &sPoint);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A dotted edge of a shape: the curve a filled shape's edge is, from
+// fLeftY at the divider's left to fRightY at its right, as dashes each
+// DIFF_DIVIDER_DASH long with as long a gap after it, two pixels thick.
+// The curve is walked in straight pieces and the dashes measured along
+// them, so they are as long on a steep edge as on a flat one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDiffDividerDraw::AddDottedEdge(CVectorPath* pcPath, float64 fLeftY, float64 fRightY, float64 fWidth)
+{
+	SFloat64Vec2	sStart;
+	SFloat64Vec2	sEnd;
+	SFloat64Vec2	sControl1;
+	SFloat64Vec2	sControl2;
+	SFloat64Vec2	sFrom;
+	SFloat64Vec2	sTo;
+	SFloat64Vec2	asDash[2];
+	float64			fAlong;
+	float64			fLength;
+	float64			fDone;
+	float64			fPhase;
+	float64			fStep;
+	size			i;
+
+	sStart.Init(0, fLeftY);
+	sEnd.Init(fWidth, fRightY);
+	VectorLevelCubic(&sStart, &sEnd, fWidth / 2, &sControl1, &sControl2);
+	fAlong = 0;
+	sFrom = sStart;
+	for (i = 1; i <= DIFF_DIVIDER_DASH_STEPS; i++)
+	{
+		VectorCubicPoint(&sTo, &sStart, &sControl1, &sControl2, &sEnd, (float64)i / DIFF_DIVIDER_DASH_STEPS);
+		fLength = sqrt((sTo.x - sFrom.x) * (sTo.x - sFrom.x) + (sTo.y - sFrom.y) * (sTo.y - sFrom.y));
+		fDone = 0;
+		while (fDone < fLength)
+		{
+			//What is left of the dash or the gap the walk is in, or of this piece if that is less.
+			fPhase = fmod(fAlong, 2 * DIFF_DIVIDER_DASH);
+			fStep = ((fPhase < DIFF_DIVIDER_DASH) ? DIFF_DIVIDER_DASH : 2 * DIFF_DIVIDER_DASH) - fPhase;
+			fStep = (fStep > 0.001) ? fStep : 0.001;
+			fStep = (fStep < fLength - fDone) ? fStep : fLength - fDone;
+			if (fPhase < DIFF_DIVIDER_DASH)
+			{
+				asDash[0].Init(sFrom.x + (sTo.x - sFrom.x) * fDone / fLength, sFrom.y + (sTo.y - sFrom.y) * fDone / fLength);
+				asDash[1].Init(sFrom.x + (sTo.x - sFrom.x) * (fDone + fStep) / fLength, sFrom.y + (sTo.y - sFrom.y) * (fDone + fStep) / fLength);
+				AddVectorPolylineStroke(pcPath, asDash, 2, false, DIFF_DIVIDER_OUTLINE, VC_Butt, VJ_Mitre);
+			}
+			fDone += fStep;
+			fAlong += fStep;
+		}
+		sFrom = sTo;
+	}
 }
 
 

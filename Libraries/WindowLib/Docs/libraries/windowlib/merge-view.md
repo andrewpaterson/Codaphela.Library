@@ -42,17 +42,30 @@ text area's row n is the merge's row n ([`CTextRows`]), so a merge's rows are a 
 them.  The result is given the base, which starts its undo history, and the merge keeps its changes for that first
 state ([`CTextMerge::KeepFirstState`]).
 
-Every change that isn't resolved is shown ([`CMergeView::ShowChanges`]):
+Every change is shown ([`CMergeView::ShowChanges`]).  While a side of it is waiting:
 
-- In the pane of a side that changed it, a band behind its rows there, or a thin line where the side has none
+- In the side's pane, a band behind its rows there, or a thin line where the side has none
   ([`CDiffPanes::AddBand`]).  The words the side changed in rows it modified are a stronger shade
   ([`CMergeView::ShadeWords`], from [`CTextComparison::CompareWords`]).
 - In the result, a band behind its rows there, or a thin line if it is a point.
 - On the side's divider, a shape joining its rows in the side to its rows in the result ([`CMergeView::UpdateDivider`]).
 
-A resolved change shows nothing: no band, shape or marks.  Everything is taken off and put on again from the merge
-after each thing done, each edit of the result, and each undo and redo, as a text area's backgrounds don't follow
-every edit.  Typing in the result changes nothing of the sides, so only the result's bands are made again for it.
+What has been dealt with is outlined instead, as IntelliJ's merge tool draws it (its `DiffDrawUtil` paints a resolved
+change with no background and a dotted border):
+
+- A side that has been taken or ignored has a dotted line above its rows in its pane and one below them, across the
+  text and the line numbers, in place of the band ([`CDiffPanes::AddOutline`]): one line where it has no rows.  Its
+  words aren't shaded.
+- Its shape on the divider isn't filled, and its two edges are dotted ([`SDiffDividerRows::bDotted`]).
+- The result has its band until the change is resolved, which is when neither side is waiting; then it is outlined
+  too.
+
+So a conflict with its left taken and its right waiting is outlined on the left and still red in the result and on
+the right.  The dotted lines are in the colour of the shape's outline ([`SMergeViewColours::GetOutline`]).
+
+Everything is taken off and put on again from the merge after each thing done, each edit of the result, and each undo
+and redo, as a text area's backgrounds don't follow every edit.  Typing in the result changes nothing of the sides, so
+only the result's bands and outlines are made again for it.
 
 ## Colours
 
@@ -166,6 +179,8 @@ its public functions ([`CIDEMergeTool::ScriptStep`]).  The IDE's
 
 - a merge drawn, against an input image: a row put in, a row changed, a row both changed, a conflict and a row taken
   out, with each pane's bands and each divider's shapes and marks checked;
+- the same merge with a change taken, the conflict resolved and a change ignored, against an input image: the dotted
+  lines in each pane and the dotted shapes, with the two changes still waiting as they were;
 - the pointer on a chevron and on a cross, Control with a press on a conflict's chevron, a press away from the
   marks, and a conflict's menu;
 - the changes that aren't conflicts applied from each side and from both, each undone in one step, and through the
@@ -179,7 +194,6 @@ its public functions ([`CIDEMergeTool::ScriptStep`]).  The IDE's
 
 ## Not done
 
-- How IntelliJ draws a resolved change wasn't found: here it shows nothing.
 - The result's bands are a text area's backgrounds, and all of them are taken off before the bands are put on again:
   another background put on the result (a search's matches) doesn't stay.
 - The dividers' marks have no tool tips, and don't change under the pointer.

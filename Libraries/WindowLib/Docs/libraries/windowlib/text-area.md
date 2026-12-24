@@ -236,7 +236,7 @@ The maps are drawn in this order, each over the one before:
 
 | Map | Holds |
 |---|---|
-| Backgrounds | The caret's line ([`CTextArea::SetCaretLine`]), then [`CTextArea::AddBackground`] ranges, [`CTextArea::AddBackgroundShape`] circles, diamonds and arrows in a range's first row, [`CTextArea::AddBackgroundCel`] images centred there at their own size, their colours premultiplied by their opacity as a map's sprites are (the text area holds them until the backgrounds are cleared), [`CTextArea::AddLineBackground`] bands across the whole width and [`CTextArea::AddLineBoundary`] thin lines between lines, in the order added.  Line backgrounds don't cover gaps. |
+| Backgrounds | The caret's line ([`CTextArea::SetCaretLine`]), then [`CTextArea::AddBackground`] ranges, [`CTextArea::AddBackgroundShape`] circles, diamonds and arrows in a range's first row, [`CTextArea::AddBackgroundCel`] images centred there at their own size, their colours premultiplied by their opacity as a map's sprites are (the text area holds them until the backgrounds are cleared), [`CTextArea::AddLineBackground`] bands across the whole width and [`CTextArea::AddLineBoundary`] thin lines between lines, solid or dotted (a row of dots, [`CGeometryMap::AddDots`]), in the order added.  Line backgrounds don't cover gaps. |
 | Selection | Highlight layers, found occurrences, then the selection or box; ranges given by [`CTextArea::SetOccurrenceRanges`] while nothing is selected. |
 | Sprites | The glyphs, when not tiled. |
 | Tiles | The glyphs, when tiled. |
@@ -289,7 +289,8 @@ The gutter's row for each line is made of columns, left to right:
 
 Marks, glyphs, icons, annotations, notes and change bars are by line number: they don't move as the code is edited.
 [`CCodeEditor::AddChangeBand`] colours the gutter's whole rows instead, with brighter numbers
-([`CCodeEditor::SetBandNumberColour`]); the diff view uses bands.  A press on a column calls its event (glyph, icon,
+([`CCodeEditor::SetBandNumberColour`]); the diff view uses bands.  [`CCodeEditor::AddChangeOutline`] is a band with
+no colour, a dotted line above its rows and one below them, as the merge view outlines a change that is resolved.  A press on a column calls its event (glyph, icon,
 annotation, mark, change bar); a press on a number selects its line, and dragging on selects whole lines, in the
 gutter or into the code.
 

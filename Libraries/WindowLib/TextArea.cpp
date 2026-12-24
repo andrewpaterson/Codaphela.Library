@@ -517,10 +517,12 @@ void CTextArea::RemoveDocumentListener(CTextDocumentListener* pcListener) { mcDo
 // A line iThickness pixels high across the text area's whole width,
 // centred on the top of line uiLine, or on the bottom of the last line
 // (below its gap) if uiLine is NumLines.  It stays above its line as the
-// text is edited.
+// text is edited.  With bDotted it is dots and gaps, each
+// TEXT_AREA_BOUNDARY_DOT wide, as IntelliJ IDEA outlines a change of a
+// merge that has been resolved.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CTextArea::AddLineBoundary(size uiLine, int32 iThickness, ARGB32 sColour)
+bool CTextArea::AddLineBoundary(size uiLine, int32 iThickness, ARGB32 sColour, bool bDotted)
 {
 	if ((uiLine > NumLines()) || (iThickness <= 0))
 	{
@@ -528,6 +530,7 @@ bool CTextArea::AddLineBoundary(size uiLine, int32 iThickness, ARGB32 sColour)
 	}
 
 	mcBackgrounds.Add(TAB_Boundary, uiLine, uiLine, iThickness, sColour);
+	mcBackgrounds.Get(mcBackgrounds.NumBackgrounds() - 1)->bDotted = bDotted;
 	BackgroundsChanged();
 	return true;
 }

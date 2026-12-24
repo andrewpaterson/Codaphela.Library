@@ -47,10 +47,12 @@ typedef CComponentEvent<CMergeView>	CMergeViewChangeEvent;
 //ordinary editable code editor.
 //
 //The view owns its merge (GetMerge, a CTextMerge).  ShowTexts makes it and shows it: each pane holds its text's bytes
-//as they are.  Every change that isn't resolved is shown: a band behind its rows in the result and in each side that
-//changed it (a thin line where a pane has no rows of it), in the diff view's colours by what the side did and in red
-//for a conflict, the words a side changed in a stronger shade; and on each divider a shape joining the side's rows to
-//the result's.  A resolved change shows nothing.
+//as they are.  Every change is shown.  One that is waiting has a band behind its rows in the result and in each side
+//that changed it (a thin line where a pane has no rows of it), in the diff view's colours by what the side did and in
+//red for a conflict, the words a side changed in a stronger shade; and on each divider a shape joining the side's rows
+//to the result's.  What has been dealt with is outlined instead, as IntelliJ's is: a side that has been taken or
+//ignored has a dotted line above its rows and one below them in place of its band, its shape on the divider a dotted
+//outline, and so has the result once the change is resolved.
 //
 //Beside each side of a change that is still waiting the divider has a chevron, which takes the side (TakeChange), and
 //a cross, which ignores it (IgnoreChange).  Control with a press on a conflict's chevron resolves the conflict using

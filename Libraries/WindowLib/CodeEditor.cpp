@@ -645,7 +645,15 @@ void CCodeEditor::DrawChangeBars(size uiDigits)
 	for (i = 0; i < masChangeBars.NumElements(); i++)
 	{
 		psBar = masChangeBars.Get(i);
-		if (psBar->uiStartLine == psBar->uiEndLine)
+		if (psBar->bOutline)
+		{
+			mpGutter->AddLineBoundary((psBar->uiStartLine < uiLines) ? psBar->uiStartLine : uiLines, CODE_EDITOR_REMOVED_THICKNESS, psBar->sColour, true);
+			if (psBar->uiEndLine > psBar->uiStartLine)
+			{
+				mpGutter->AddLineBoundary((psBar->uiEndLine < uiLines) ? psBar->uiEndLine : uiLines, CODE_EDITOR_REMOVED_THICKNESS, psBar->sColour, true);
+			}
+		}
+		else if (psBar->uiStartLine == psBar->uiEndLine)
 		{
 			mpGutter->AddLineBoundary((psBar->uiStartLine < uiLines) ? psBar->uiStartLine : uiLines, CODE_EDITOR_REMOVED_THICKNESS, psBar->sColour);
 		}
@@ -1392,7 +1400,7 @@ size CCodeEditor::FindIconColumn(size uiCharacter)
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::AddChangeBar(size uiStartLine, size uiEndLine, ARGB32 sColour)
 {
-	AddChangeBar(uiStartLine, uiEndLine, sColour, false);
+	AddChangeBar(uiStartLine, uiEndLine, sColour, false, false);
 }
 
 
@@ -1403,7 +1411,20 @@ void CCodeEditor::AddChangeBar(size uiStartLine, size uiEndLine, ARGB32 sColour)
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::AddChangeBand(size uiStartLine, size uiEndLine, ARGB32 sColour)
 {
-	AddChangeBar(uiStartLine, uiEndLine, sColour, true);
+	AddChangeBar(uiStartLine, uiEndLine, sColour, true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As AddChangeBand, but the rows aren't coloured: a dotted line is drawn
+// across the gutter above the first and below the last, or one where the
+// lines would be if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::AddChangeOutline(size uiStartLine, size uiEndLine, ARGB32 sColour)
+{
+	AddChangeBar(uiStartLine, uiEndLine, sColour, true, true);
 }
 
 
@@ -1411,7 +1432,7 @@ void CCodeEditor::AddChangeBand(size uiStartLine, size uiEndLine, ARGB32 sColour
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodeEditor::AddChangeBar(size uiStartLine, size uiEndLine, ARGB32 sColour, bool bBand)
+void CCodeEditor::AddChangeBar(size uiStartLine, size uiEndLine, ARGB32 sColour, bool bBand, bool bOutline)
 {
 	SCodeEditorChangeBar*	psBar;
 
@@ -1424,6 +1445,7 @@ void CCodeEditor::AddChangeBar(size uiStartLine, size uiEndLine, ARGB32 sColour,
 	psBar->uiEndLine = uiEndLine;
 	psBar->sColour = sColour;
 	psBar->bBand = bBand;
+	psBar->bOutline = bOutline;
 	ChangeBarsChanged();
 }
 

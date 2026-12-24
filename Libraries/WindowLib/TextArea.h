@@ -205,7 +205,7 @@ public:
 	bool					AddLineBackground(size uiStartLine, size uiEndLine, ARGB32 sColour);
 	void					AddDocumentListener(CTextDocumentListener* pcListener);
 	void					RemoveDocumentListener(CTextDocumentListener* pcListener);
-	bool					AddLineBoundary(size uiLine, int32 iThickness, ARGB32 sColour);
+	bool					AddLineBoundary(size uiLine, int32 iThickness, ARGB32 sColour, bool bDotted = false);
 	void					ClearBackgrounds(void);
 	size					NumBackgrounds(void) const;
 	STextAreaBackground*	GetBackground(size uiIndex);

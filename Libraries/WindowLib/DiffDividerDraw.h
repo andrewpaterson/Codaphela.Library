@@ -36,6 +36,7 @@ struct SDiffDividerShape
 	float64	fRightBottom;
 	ARGB32	sFill;
 	ARGB32	sOutline;
+	bool	bDotted;  //Not filled: its top and bottom edges are dotted lines in sOutline.
 };
 
 
@@ -43,6 +44,8 @@ typedef CArrayTemplate<SDiffDividerShape>	CArrayDiffDividerShape;
 
 
 #define DIFF_DIVIDER_OUTLINE	1.0		//Pixels of outline above and below a shape.
+#define DIFF_DIVIDER_DASH		2.0		//Pixels along a dotted edge of each dash, and of the gap after it.
+#define DIFF_DIVIDER_DASH_STEPS	32		//Straight pieces a dotted edge's curve is walked in.
 
 
 //What a mark on the divider is drawn as.
@@ -77,7 +80,8 @@ typedef CArrayTemplate<SDiffDividerMark>	CArrayDiffDividerMark;
 
 //Draws the strip between a diff view's two sides, as IntelliJ IDEA does: on its background each changed block is a
 //shape from its lines on the left to its lines on the right, the top and bottom edges curves (cubic Beziers flat at
-//both ends), filled and outlined above and below.  A side with no lines pinches the shape to a point there.  Shapes are
+//both ends), filled and outlined above and below, or (bDotted) not filled and the two edges dotted, as its merge tool
+//draws a change that has been resolved.  A side with no lines pinches the shape to a point there.  Shapes are
 //set whenever the sides scroll or are laid out (SetShapes); they are painted into a cel the size of the canvas
 //(CCelCanvasDraw), again only when the shapes or the size change.
 //
@@ -110,6 +114,7 @@ public:
 protected:
 	void				Paint(CImageDraw* pcDraw, SInt32Vec2 sSize) override;
 	void				MakeShapePath(CVectorPath* pcPath, SDiffDividerShape* psShape, float64 fWidth, float64 fGrow);
+	void				AddDottedEdge(CVectorPath* pcPath, float64 fLeftY, float64 fRightY, float64 fWidth);
 	void				AddMarkStrokes(CVectorPath* pcPath, SDiffDividerMark* psMark);
 };
 

@@ -46,6 +46,7 @@ struct SCodeEditorChangeBar
 	size	uiEndLine;
 	ARGB32	sColour;
 	bool	bBand;
+	bool	bOutline;  //A band that is only a dotted line above its rows and one below them.
 };
 
 
@@ -109,7 +110,8 @@ typedef CComponentValueEvent<CCodeEditor, SInt32Vec2>	CGutterIconClickEvent;
 //number, so they don't move with the lines as the code is edited.  Change bars (AddChangeBar) colour the gutter's last
 //column beside lines that changed, or draw a line between rows where lines were removed; they are by line number too.
 //Change bands (AddChangeBand) colour the gutter's whole rows instead, with their numbers brighter so they can be read
-//(SetBandNumberColour).
+//(SetBandNumberColour).  A change outline (AddChangeOutline) is a band with no colour: a dotted line above its rows
+//and one below them, as a merge view outlines a change that has been resolved.
 //Clicking a change bar (in the gutter's last column, on a changed line or either side of removed ones) calls the change
 //bar click event with its line, as IntelliJ IDEA shows a change's old lines.  Clicking the mark column calls the gutter
 //click event with the line it was next to.  Pressing a line's number selects the line with its line feed and dragging
@@ -226,6 +228,7 @@ public:
 	bool					GetToolTip(CChars* pszDest) override;
 	void					AddChangeBar(size uiStartLine, size uiEndLine, ARGB32 sColour);
 	void					AddChangeBand(size uiStartLine, size uiEndLine, ARGB32 sColour);
+	void					AddChangeOutline(size uiStartLine, size uiEndLine, ARGB32 sColour);
 	void					ClearChangeBars(void);
 	void					SetBandNumberColour(ARGB32 sColour);
 	size					NumChangeBars(void) const;
@@ -285,7 +288,7 @@ protected:
 	bool				IsChangeBarAt(size uiLine);
 	ECodeEditorGutterColumn	FindGutterColumn(int32 x, int32 y, size* puiLine);
 	void				StartLineDrag(SComponentInputEvent* psEvent, bool bExtend);
-	void				AddChangeBar(size uiStartLine, size uiEndLine, ARGB32 sColour, bool bBand);
+	void				AddChangeBar(size uiStartLine, size uiEndLine, ARGB32 sColour, bool bBand, bool bOutline);
 	size				CountDigits(size uiNumber);
 	size				GetNoteWidth(void);
 	void				DrawNotes(size uiDigits);

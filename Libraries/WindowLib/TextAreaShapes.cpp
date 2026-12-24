@@ -148,7 +148,7 @@ void CTextAreaShapes::AddLines(Ptr<CGeometryMap> pMap, STextAreaBackground* psBa
 //
 // Centred on the line's top, but kept inside the text, so boundaries
 // above the first line and below the last are whole.  A boundary with no
-// line laid out is at the top.
+// line laid out is at the top.  A dotted one is a row of dots.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTextAreaShapes::AddBoundary(Ptr<CGeometryMap> pMap, STextAreaBackground* psBackground, int32 iWidth)
@@ -184,7 +184,14 @@ void CTextAreaShapes::AddBoundary(Ptr<CGeometryMap> pMap, STextAreaBackground* p
 	{
 		y = 0;
 	}
-	pMap->AddRectangle(0, y, iWidth, psBackground->iThickness, psBackground->sColour);
+	if (psBackground->bDotted)
+	{
+		pMap->AddDots(0, y, iWidth, psBackground->iThickness, TEXT_AREA_BOUNDARY_DOT, TEXT_AREA_BOUNDARY_DOT, psBackground->sColour);
+	}
+	else
+	{
+		pMap->AddRectangle(0, y, iWidth, psBackground->iThickness, psBackground->sColour);
+	}
 }
 
 

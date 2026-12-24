@@ -48,9 +48,16 @@ owns it gives each pane its text and says which rows to mark and to join.
 - **A band** marks a run of a pane's rows ([`CDiffPanes::AddBand`]): a colour behind the rows and their numbers, or,
   for a run of no rows, a thin line where they would be.  [`CDiffPanes::ClearBands`] takes a pane's bands off, with
   every other background its text has.
+- **An outline** marks a run without colouring it ([`CDiffPanes::AddOutline`]): a dotted line above its rows and one
+  below them, across the text ([`CTextArea::AddLineBoundary`], dotted) and the numbers
+  ([`CCodeEditor::AddChangeOutline`]), or one line for a run of no rows.  A
+  [merge view](merge-view.md#showing-a-merge) outlines what has been dealt with; the diff view has none.
 - **A divider's shapes** come from the runs of rows it joins in the panes either side of it
   ([`CDiffPanes::SetDividerRows`], an [`SDiffDividerRows`] each): the panes work out where those rows are as they are
-  scrolled now, and leave out a shape neither of whose runs can be seen.
+  scrolled now, and leave out a shape neither of whose runs can be seen.  A shape is filled and outlined, or, for a
+  run that says so ([`SDiffDividerRows::bDotted`]), not filled and its two edges dotted
+  ([`CDiffDividerDraw::AddDottedEdge`]: dashes two pixels long measured along the curve, so they are as long on a
+  steep edge as on a flat one).
 - **A divider's marks** are chevrons and crosses at places on it ([`CDiffPanes::SetDividerMarks`], an
   [`SDiffDividerMark`] each), which a [merge view](merge-view.md#taking-and-ignoring) has beside each change to take
   it or leave it.  [`CDiffPanes::GetDividerRowTop`] says how far down a divider a pane's row is, and

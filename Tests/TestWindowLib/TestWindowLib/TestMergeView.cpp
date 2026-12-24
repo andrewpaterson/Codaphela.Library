@@ -395,7 +395,7 @@ void TestMergeViewPresses(void)
 	AssertSize(1, sTest.cWatcher.muiCalls);
 
 	//The chevron of the row the left changed (the left divider's fourth mark): the result has the left's row, and the
-	//change, resolved, has no band, shape or marks.
+	//change, resolved, has no marks: its band in each pane is two dotted lines and its shape a dotted outline.
 	AssertLSize(1, sTest.GetMark(TMS_Left, 3)->uiData);
 	sTest.PressMark(TMS_Left, 3);
 	AssertString("int a;\nint b;\nlong c;\nint d;\nint e;\nint f;\nint g;\nint h;\nint i;\nint j;", sTest.Result());
@@ -404,10 +404,21 @@ void TestMergeViewPresses(void)
 	AssertString("3 changes, 1 conflict", pView->GetCountLabel()->GetText());
 	AssertSize(2, sTest.cWatcher.muiCalls);
 	AssertTrue(pView->IsTouched());
-	AssertSize(3, pPanes->GetDividerDraw(TMS_Left)->NumShapes());
+	AssertSize(4, pPanes->GetDividerDraw(TMS_Left)->NumShapes());
+	AssertTrue(pPanes->GetDividerDraw(TMS_Left)->GetShape(1)->bDotted);
+	AssertFalse(pPanes->GetDividerDraw(TMS_Left)->GetShape(0)->bDotted);
+	AssertFalse(pPanes->GetDividerDraw(TMS_Left)->GetShape(2)->bDotted);
 	AssertSize(6, pPanes->GetDividerDraw(TMS_Left)->NumMarks());
-	AssertSize(4, pView->GetResultArea()->NumBackgrounds());
-	AssertSize(5, pView->GetEditor(TMP_Left)->GetTextArea()->NumBackgrounds());
+	AssertSize(6, pView->GetResultArea()->NumBackgrounds());
+	AssertTextAreaBackground(TAB_Boundary, 2, 2, pView->GetResultArea()->GetBackground(1));
+	AssertTrue(pView->GetResultArea()->GetBackground(1)->bDotted);
+	AssertTextAreaBackground(TAB_Boundary, 3, 3, pView->GetResultArea()->GetBackground(2));
+	AssertTrue(pView->GetResultArea()->GetBackground(2)->bDotted);
+	AssertSize(7, pView->GetEditor(TMP_Left)->GetTextArea()->NumBackgrounds());
+	AssertTextAreaBackground(TAB_Boundary, 3, 3, pView->GetEditor(TMP_Left)->GetTextArea()->GetBackground(1));
+	AssertTextAreaBackground(TAB_Boundary, 4, 4, pView->GetEditor(TMP_Left)->GetTextArea()->GetBackground(2));
+	AssertTrue(pView->GetEditor(TMP_Left)->GetChangeBar(1)->bOutline);
+	AssertFalse(pView->GetEditor(TMP_Left)->GetChangeBar(0)->bOutline);
 
 	//The cross of the row the left put in (the first mark): nothing is put in, and the change is resolved.
 	AssertTrue(DDM_Cross == sTest.GetMark(TMS_Left, 0)->eMark);
@@ -551,18 +562,25 @@ void TestMergeViewApplyNonConflicting(void)
 	AssertString(TEST_MERGE_BASE, sTest.Result());
 	AssertFalse(pView->GetResultArea()->Undo());
 
-	//The conflict resolved, nothing is left.
+	//The conflict resolved, nothing is left to do: every change is outlined, the row the right took out by one line
+	//in the result where it was.
 	AssertTrue(pView->ResolveChangeUsing(3, TMS_Left));
 	AssertLSize(4, pView->ApplyNonConflicting(true, true));
 	AssertString("No changes left", pView->GetCountLabel()->GetText());
 	AssertLSize(0, pView->NumUnresolved());
 	AssertFalse(pView->GetNextButton()->IsEnabled());
 	sTest.pTestWindow->Layout();
-	AssertSize(0, sTest.pPanes->GetDividerDraw(TMS_Left)->NumShapes());
-	AssertSize(0, sTest.pPanes->GetDividerDraw(TMS_Right)->NumShapes());
-	AssertSize(0, pView->GetResultArea()->NumBackgrounds());
-	AssertSize(0, pView->GetEditor(TMP_Left)->GetTextArea()->NumBackgrounds());
-	AssertSize(0, pView->GetEditor(TMP_Right)->NumChangeBars());
+	AssertSize(4, sTest.pPanes->GetDividerDraw(TMS_Left)->NumShapes());
+	AssertSize(3, sTest.pPanes->GetDividerDraw(TMS_Right)->NumShapes());
+	AssertTrue(sTest.pPanes->GetDividerDraw(TMS_Left)->GetShape(3)->bDotted);
+	AssertTrue(sTest.pPanes->GetDividerDraw(TMS_Right)->GetShape(0)->bDotted);
+	AssertSize(0, sTest.pPanes->GetDividerDraw(TMS_Left)->NumMarks());
+	AssertSize(0, sTest.pPanes->GetDividerDraw(TMS_Right)->NumMarks());
+	AssertSize(9, pView->GetResultArea()->NumBackgrounds());
+	AssertTrue(pView->GetResultArea()->GetBackground(8)->bDotted);
+	AssertSize(8, pView->GetEditor(TMP_Left)->GetTextArea()->NumBackgrounds());
+	AssertSize(3, pView->GetEditor(TMP_Right)->NumChangeBars());
+	AssertTrue(pView->GetEditor(TMP_Right)->GetChangeBar(2)->bOutline);
 
 	pView = NULL;
 	sTest.Kill();
@@ -675,9 +693,11 @@ void TestMergeViewUndo(void)
 	AssertTrue(pView->TakeChange(0, TMS_Left));
 	sTest.pTestWindow->Layout();
 	AssertString("int a;\nint mine;\nint b;\nint c;\nint d;\nint e;\nint f;\nint g;\nint h;\nint i;\nint j;", sTest.Result());
-	AssertSize(4, pText->NumBackgrounds());
-	AssertTextAreaBackground(TAB_Lines, 3, 4, pText->GetBackground(0));
-	AssertSize(3, pPanes->GetDividerDraw(TMS_Left)->NumShapes());
+	AssertSize(6, pText->NumBackgrounds());
+	AssertTextAreaBackground(TAB_Boundary, 1, 1, pText->GetBackground(0));
+	AssertTextAreaBackground(TAB_Boundary, 2, 2, pText->GetBackground(1));
+	AssertTextAreaBackground(TAB_Lines, 3, 4, pText->GetBackground(2));
+	AssertSize(4, pPanes->GetDividerDraw(TMS_Left)->NumShapes());
 
 	//A row typed at the top: they are another row down, and the sides' bands are as they were.
 	sRange.uiStart = 0;
@@ -685,11 +705,12 @@ void TestMergeViewUndo(void)
 	AssertTrue(pText->GetEditing()->ReplaceRanges(&sRange, 1, "new\n"));
 	sTest.pTestWindow->Layout();
 	AssertString("new\nint a;\nint mine;\nint b;\nint c;\nint d;\nint e;\nint f;\nint g;\nint h;\nint i;\nint j;", sTest.Result());
-	AssertTextAreaBackground(TAB_Lines, 4, 5, pText->GetBackground(0));
-	AssertTextAreaBackground(TAB_Lines, 10, 11, pText->GetBackground(3));
+	AssertTextAreaBackground(TAB_Boundary, 2, 2, pText->GetBackground(0));
+	AssertTextAreaBackground(TAB_Lines, 4, 5, pText->GetBackground(2));
+	AssertTextAreaBackground(TAB_Lines, 10, 11, pText->GetBackground(5));
 	AssertLSize(4, pView->GetMerge()->GetChange(1)->uiResultStart);
-	AssertSize(6, pView->GetEditor(TMP_Left)->GetTextArea()->NumBackgrounds());
-	AssertDouble(pPanes->GetDividerRowTop(TMS_Left, TMP_Result, 4), pPanes->GetDividerDraw(TMS_Left)->GetShape(0)->fRightTop, 6);
+	AssertSize(8, pView->GetEditor(TMP_Left)->GetTextArea()->NumBackgrounds());
+	AssertDouble(pPanes->GetDividerRowTop(TMS_Left, TMP_Result, 4), pPanes->GetDividerDraw(TMS_Left)->GetShape(1)->fRightTop, 6);
 
 	//Typed into the row the left changed: the change isn't resolved by it.
 	pText->GetEditing()->SetCaretPosition(pText->GetLineStart(4));
@@ -703,7 +724,7 @@ void TestMergeViewUndo(void)
 	AssertTrue(pText->Undo());
 	sTest.pTestWindow->Layout();
 	AssertString("int a;\nint mine;\nint b;\nint c;\nint d;\nint e;\nint f;\nint g;\nint h;\nint i;\nint j;", sTest.Result());
-	AssertTextAreaBackground(TAB_Lines, 3, 4, pText->GetBackground(0));
+	AssertTextAreaBackground(TAB_Lines, 3, 4, pText->GetBackground(2));
 	AssertTrue(pText->Undo());
 	sTest.pTestWindow->Layout();
 	AssertString(TEST_MERGE_BASE, sTest.Result());
@@ -717,7 +738,7 @@ void TestMergeViewUndo(void)
 	AssertTrue(pText->Redo());
 	sTest.pTestWindow->Layout();
 	AssertTrue(TMA_Taken == pView->GetMerge()->GetChange(0)->aeState[TMS_Left]);
-	AssertSize(4, pText->NumBackgrounds());
+	AssertSize(6, pText->NumBackgrounds());
 	AssertSize(6, pPanes->GetDividerDraw(TMS_Left)->NumMarks());
 
 	//A side whose rows end with carriage returns: each pane has its text's bytes, and taken, so has the result.
@@ -914,6 +935,100 @@ void TestMergeViewScrolling(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What has been dealt with drawn, as IntelliJ IDEA's merge tool outlines
+// it: the row the left changed taken, the conflict resolved using the
+// right and the row the right took out ignored.  Each has a dotted line
+// above and below its rows in the result and in its side, one line where
+// it has no rows, and a dotted shape on the divider; the conflict's left,
+// which was ignored, is outlined too.  The two changes still waiting are
+// as they were.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMergeViewResolved(void)
+{
+	CFileUtil	cFileUtil;
+	char*		szDirectory;
+
+	szDirectory = (char*)"Output" _FS_ "MergeViewResolved";
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.MakeDir(szDirectory);
+	{
+		STestMergeView		sTest;
+		Ptr<CMergeView>		pView;
+		Ptr<CDiffPanes>		pPanes;
+		Ptr<CTextArea>		pText;
+
+		sTest.Init(900, 280, szDirectory);
+		pView = sTest.pView;
+		pPanes = sTest.pPanes;
+		sTest.Show(TEST_MERGE_LEFT, TEST_MERGE_BASE, TEST_MERGE_RIGHT);
+		AssertTrue(pView->TakeChange(1, TMS_Left));
+		AssertTrue(pView->ResolveChangeUsing(3, TMS_Right));
+		AssertTrue(pView->IgnoreChange(4, TMS_Right));
+		sTest.pTestWindow->Layout();
+		AssertString("int a;\nint b;\nlong c;\nint d;\nint e;\nint f;\nint gr;\nint h;\nint i;\nint j;", sTest.Result());
+		AssertString("2 changes", pView->GetCountLabel()->GetText());
+
+		//The result: the row to put in and the row both changed are waiting; the three dealt with have two dotted lines
+		//each, in the colour of their shapes' outlines.
+		pText = pView->GetResultArea();
+		AssertSize(8, pText->NumBackgrounds());
+		AssertTextAreaBackground(TAB_Boundary, 1, 1, pText->GetBackground(0));
+		AssertFalse(pText->GetBackground(0)->bDotted);
+		AssertTextAreaBackground(TAB_Boundary, 2, 2, pText->GetBackground(1));
+		AssertTextAreaBackground(TAB_Boundary, 3, 3, pText->GetBackground(2));
+		AssertTrue(pText->GetBackground(1)->bDotted);
+		AssertTrue(sTest.sColours.GetOutline(TMK_Modified, false) == pText->GetBackground(1)->sColour);
+		AssertTextAreaBackground(TAB_Lines, 4, 5, pText->GetBackground(3));
+		AssertTextAreaBackground(TAB_Boundary, 6, 6, pText->GetBackground(4));
+		AssertTextAreaBackground(TAB_Boundary, 7, 7, pText->GetBackground(5));
+		AssertTrue(sTest.sColours.sConflictOutline == pText->GetBackground(4)->sColour);
+		AssertTextAreaBackground(TAB_Boundary, 8, 8, pText->GetBackground(6));
+		AssertTextAreaBackground(TAB_Boundary, 9, 9, pText->GetBackground(7));
+		AssertTrue(sTest.sColours.GetOutline(TMK_Deleted, false) == pText->GetBackground(6)->sColour);
+
+		//The right, which has no row of what it took out: one dotted line where the row was.
+		pText = pView->GetEditor(TMP_Right)->GetTextArea();
+		AssertSize(5, pText->NumBackgrounds());
+		AssertTextAreaBackground(TAB_Lines, 4, 5, pText->GetBackground(0));
+		AssertTextAreaBackground(TAB_Boundary, 6, 6, pText->GetBackground(2));
+		AssertTextAreaBackground(TAB_Boundary, 7, 7, pText->GetBackground(3));
+		AssertTextAreaBackground(TAB_Boundary, 8, 8, pText->GetBackground(4));
+		AssertTrue(pText->GetBackground(4)->bDotted);
+		AssertSize(3, pView->GetEditor(TMP_Right)->NumChangeBars());
+		AssertFalse(pView->GetEditor(TMP_Right)->GetChangeBar(0)->bOutline);
+		AssertTrue(pView->GetEditor(TMP_Right)->GetChangeBar(1)->bOutline);
+		AssertTrue(pView->GetEditor(TMP_Right)->GetChangeBar(2)->bOutline);
+
+		//The dividers: a shape for every change the side made, dotted for a side dealt with; marks only for those waiting.
+		AssertSize(4, pPanes->GetDividerDraw(TMS_Left)->NumShapes());
+		AssertFalse(pPanes->GetDividerDraw(TMS_Left)->GetShape(0)->bDotted);
+		AssertTrue(pPanes->GetDividerDraw(TMS_Left)->GetShape(1)->bDotted);
+		AssertFalse(pPanes->GetDividerDraw(TMS_Left)->GetShape(2)->bDotted);
+		AssertTrue(pPanes->GetDividerDraw(TMS_Left)->GetShape(3)->bDotted);
+		AssertSize(4, pPanes->GetDividerDraw(TMS_Left)->NumMarks());
+		AssertSize(3, pPanes->GetDividerDraw(TMS_Right)->NumShapes());
+		AssertFalse(pPanes->GetDividerDraw(TMS_Right)->GetShape(0)->bDotted);
+		AssertTrue(pPanes->GetDividerDraw(TMS_Right)->GetShape(1)->bDotted);
+		AssertTrue(pPanes->GetDividerDraw(TMS_Right)->GetShape(2)->bDotted);
+		AssertSize(2, pPanes->GetDividerDraw(TMS_Right)->NumMarks());
+
+		sTest.pTestWindow->Show();
+
+		pText = NULL;
+		pPanes = NULL;
+		pView = NULL;
+		sTest.Kill();
+	}
+
+	AssertDirectory("Input" _FS_ "MergeViewResolved", szDirectory);
+	AssertLabelObjectsRemoved();
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMergeView(void)
@@ -922,6 +1037,7 @@ void TestMergeView(void)
 	ObjectsInit();
 
 	TestMergeViewShown();
+	TestMergeViewResolved();
 	TestMergeViewPresses();
 	TestMergeViewApplyNonConflicting();
 	TestMergeViewSimpleConflicts();
