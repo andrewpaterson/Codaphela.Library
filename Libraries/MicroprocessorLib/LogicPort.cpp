@@ -998,6 +998,7 @@ bool CLogicPort::IsLetGoAssumed(void) const { return mbLetGoAssumed; }
 CVoltageConfigurationSource* CLogicPort::GetVoltageConfigurationSource(void) const { return mpcVoltageConfigurationSource; }
 CPortOutput* CLogicPort::GetOutput(void) { return &mcOutput; }
 EPortWritten CLogicPort::GetWritten(void) const { return meWritten; }
+bool CLogicPort::IsDriving(void) const { return (meWritten != PW_None) && (meWritten != PW_Impedance); }
 void CLogicPort::SetPullUp(float32 fResistance) { mfPullUpResistance = fResistance; }
 float32 CLogicPort::GetPullUp(void) const { return mfPullUpResistance; }
 

@@ -129,7 +129,8 @@ int64 CSignalWatch::GetBegan(SChipInputTake* psTake)
 //////////////////////////////////////////////////////////////////////////
 //
 // The clock has gone this way: whether the inputs it takes in were there for long
-// enough.  One that changes with it changed after it, as WasAt has it.
+// enough.  One that changes with it changed after it, as WasAt has it.  One the
+// chip itself drives, as an SD card does its data while it's read, isn't taken in.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSignalWatch::CheckTimes(SSignalWatched* psClock, bool bRising)
@@ -142,7 +143,7 @@ void CSignalWatch::CheckTimes(SSignalWatched* psClock, bool bRising)
 	for (i = 0; i < psClock->aiClocked.NumElements(); i++)
 	{
 		psTimed = masTimed.Get(psClock->aiClocked.GetValue(i));
-		if (!IsTaken(&psTimed->sTime.sTake, bRising))
+		if (!IsTaken(&psTimed->sTime.sTake, bRising) || psTimed->sTime.pcPort->IsDriving())
 		{
 			continue;
 		}

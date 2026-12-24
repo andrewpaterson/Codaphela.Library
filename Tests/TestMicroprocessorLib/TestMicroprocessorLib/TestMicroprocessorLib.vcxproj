@@ -114,6 +114,7 @@
     <ClCompile Include="TestW65C22Chip.cpp" />
     <ClCompile Include="TestTL16C550Chip.cpp" />
     <ClCompile Include="TestSynchronousDRAM.cpp" />
+    <ClCompile Include="TestSDCard.cpp" />
     <ClCompile Include="TestPartDatasheets.cpp" />
     <ClCompile Include="TestBusSwitch.cpp" />
     <ClCompile Include="TestContactSwitch.cpp" />

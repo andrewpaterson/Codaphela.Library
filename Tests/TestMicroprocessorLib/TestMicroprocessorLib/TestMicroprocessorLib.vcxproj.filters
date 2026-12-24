@@ -206,6 +206,9 @@
     <ClCompile Include="TestSynchronousDRAM.cpp">
       <Filter>Source\Port\Logic</Filter>
     </ClCompile>
+    <ClCompile Include="TestSDCard.cpp">
+      <Filter>Source\Port\Logic</Filter>
+    </ClCompile>
     <ClCompile Include="TestPartDatasheets.cpp">
       <Filter>Source\Port\Logic</Filter>
     </ClCompile>

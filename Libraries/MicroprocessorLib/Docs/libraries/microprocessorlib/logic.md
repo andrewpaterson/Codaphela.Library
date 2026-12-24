@@ -281,6 +281,7 @@ undriven inputs and keeps the output.  There is no per-family rule that a floati
 | [`CMemoryChip`] | an SRAM or a flash of bytes, any size up to 24 address bits, with its datasheet's access and disable times ([Memories](#memories)) |
 | [`CLTC6903`] | an oscillator whose frequency is set over its serial pins ([Oscillators](#oscillators)) |
 | [`CSynchronousDRAM`] | an AS4C32M8SA, a synchronous DRAM of four banks ([Memories](#memories)) |
+| [`CSDCard`] | an SD card on its SD bus, or its empty socket ([Memories](#memories)) |
 | [`CProgrammableLogic`] | an ATF16V8, a GAL programmed from its JEDEC file ([Programmable logic](#programmable-logic)) |
 | [`CW65C22Chip`], [`CTL16C550Chip`], [`CRealTimeClock`], [`CLineTransceiver`] | a W65C22S, a TL16C550D, a BQ4802LY and a MAX232E ([Peripherals](#peripherals)) |
 | [`CResetSupervisor`] | a power-on reset supervisor, a DS1813: reset low while VCC is under its trip voltage and for its reset time after, or after a button pulls it low; its open drain reset has its own levels and pull-up ([`CResetSupervisorPins`]) |
@@ -382,6 +383,12 @@ It enforces what a controller must do: its mode set before anything is read or w
 open in a bank, and the least times between commands.  A command that breaks one of these does nothing and is counted
 ([`CSynchronousDRAM::GetIgnoredCommands`]), where a real one may do anything.  Only rows that have been written take
 memory; the rest are worked out from one power-up draw.  Its rows never fade, so refreshing them changes nothing.
+
+A [`CSDCard`] is a socket, empty until it's given a card's bytes ([`CSDCard::SetContents`]).  It answers what a host
+needs to find a high capacity card, choose it, and read and write its sectors on one data line or four, with the CRCs
+each needs.  Its SPI bus and high speed aren't modelled.  How many clocks it takes to answer or to find a sector is only the model's,
+where a real card's differ.  Its command and data pins go both ways, so the
+[signal watch](#setup-hold-and-pulse-widths) checks an input's times only while its chip isn't driving it.
 
 ### Programmable logic
 

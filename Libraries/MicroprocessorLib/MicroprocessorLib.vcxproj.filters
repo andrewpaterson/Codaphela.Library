@@ -651,6 +651,9 @@
     <ClCompile Include="SynchronousDRAM.cpp">
       <Filter>Source\Components\Generic\SynchronousDRAM</Filter>
     </ClCompile>
+    <ClCompile Include="SDCard.cpp">
+      <Filter>Source\Components\Generic\SDCard</Filter>
+    </ClCompile>
     <ClCompile Include="PartDatasheets.cpp">
       <Filter>Source\Components\Generic\PartDatasheets</Filter>
     </ClCompile>
@@ -1478,6 +1481,9 @@
     <ClInclude Include="SynchronousDRAM.h">
       <Filter>Source\Components\Generic\SynchronousDRAM</Filter>
     </ClInclude>
+    <ClInclude Include="SDCard.h">
+      <Filter>Source\Components\Generic\SDCard</Filter>
+    </ClInclude>
     <ClInclude Include="PartDatasheets.h">
       <Filter>Source\Components\Generic\PartDatasheets</Filter>
     </ClInclude>
@@ -1772,6 +1778,9 @@
     </Filter>
     <Filter Include="Source\Components\Generic\SynchronousDRAM">
       <UniqueIdentifier>{2471ea02-02e5-4599-a9ea-8b78d5c76bfc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\SDCard">
+      <UniqueIdentifier>{73845478-1e16-41e7-bf90-a73b565e9670}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Components\Generic\FlipFlopArray">
       <UniqueIdentifier>{363f0e98-1a66-4644-b2d6-eb8f13d1ba9f}</UniqueIdentifier>

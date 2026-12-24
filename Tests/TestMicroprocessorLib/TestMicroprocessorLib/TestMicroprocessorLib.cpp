@@ -59,6 +59,7 @@ void TestRealTimeClock(void);
 void TestW65C22Chip(void);
 void TestTL16C550Chip(void);
 void TestSynchronousDRAM(void);
+void TestSDCard(void);
 void TestPartDatasheets(void);
 void TestProcessorChips(void);
 void TestTransientTools(void);
@@ -127,6 +128,7 @@ int __cdecl main(void)
 	TestW65C22Chip();
 	TestTL16C550Chip();
 	TestSynchronousDRAM();
+	TestSDCard();
 	TestPartDatasheets();
 	TestProcessorChips();
 	TestTransientTools();

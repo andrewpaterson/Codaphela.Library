@@ -104,6 +104,7 @@ public:
 			void							WriteCurve(CTimeline* pcTimeline, float32 fVoltage, int64 iTimeConstant, int64 iDelay);
 			bool							IsHalf(void) const;
 			EPortWritten					GetWritten(void) const;
+			bool							IsDriving(void) const;  //As it last was told to, to whatever level.
 			void							VccChanged(CTimeline* pcTimeline, float32 fOldVcc);
 	virtual void							ReadTraceLevel(CTimeline* pcTimeline);
 			STraceValue						ReadValue(int64 iTime);

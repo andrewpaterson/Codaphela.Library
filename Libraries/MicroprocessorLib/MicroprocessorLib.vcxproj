@@ -227,6 +227,7 @@
     <ClCompile Include="W65C22Chip.cpp" />
     <ClCompile Include="TL16C550Chip.cpp" />
     <ClCompile Include="SynchronousDRAM.cpp" />
+    <ClCompile Include="SDCard.cpp" />
     <ClCompile Include="PartDatasheets.cpp" />
     <ClCompile Include="PartTimes.cpp" />
     <ClCompile Include="MemoryChip.cpp" />
@@ -503,6 +504,7 @@
     <ClInclude Include="W65C22Chip.h" />
     <ClInclude Include="TL16C550Chip.h" />
     <ClInclude Include="SynchronousDRAM.h" />
+    <ClInclude Include="SDCard.h" />
     <ClInclude Include="PartDatasheets.h" />
     <ClInclude Include="PartTimes.h" />
     <ClInclude Include="MemoryChip.h" />
