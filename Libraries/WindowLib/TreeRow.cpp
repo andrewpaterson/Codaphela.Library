@@ -54,6 +54,7 @@ void CTreeRow::Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iCheckWidth
 	miChevronWidth = iChevronWidth;
 	miCheckWidth = iCheckWidth;
 	miIconWidth = iIconWidth;
+	miDrawingWidth = 0;
 	miRowHeight = iRowHeight;
 	mbChevron = false;
 	mbCheck = false;
@@ -84,6 +85,8 @@ void CTreeRow::Class(void)
 	M_Pointer(mpChevron);
 	M_Pointer(mpCheck);
 	M_Pointer(mpIcon);
+	M_Pointer(mpDrawing);
+	M_Pointer(mpDrawingDraw);
 	M_Embedded(maLabels);
 	U_Size(muiNumLabels);
 	M_Embedded(maStrikes);
@@ -98,6 +101,7 @@ void CTreeRow::Class(void)
 	U_Int32(miChevronWidth);
 	U_Int32(miCheckWidth);
 	U_Int32(miIconWidth);
+	U_Int32(miDrawingWidth);
 	U_Int32(miRowHeight);
 	U_Bool(mbChevron);
 	U_Bool(mbCheck);
@@ -176,6 +180,34 @@ void CTreeRow::SetIcon(Ptr<CImageCel> pCel)
 		mpIcon->SetCel(pCel);
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What pRowDraw draws for the row's node, iWidth across; none if that is
+// 0.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeRow::SetDrawing(Ptr<CTreeRowDraw> pRowDraw, int32 iWidth)
+{
+	miDrawingWidth = iWidth;
+	if (iWidth == 0)
+	{
+		return;
+	}
+	if (mpDrawing.IsNull())
+	{
+		OTMallocHeld<CTreeRowCanvasDraw>(mpDrawingDraw);
+		OTMallocHeld<CCanvas>(mpDrawing, mpWindow, mpDrawingDraw);
+		mpDrawing->SetTransparent(true);
+		CContainer::AddComponent(mpDrawing);
+	}
+	mpDrawingDraw->SetNode(pRowDraw, miNode);
+	mpDrawing->Invalidate();
+}
+
+
+Ptr<CCanvas> CTreeRow::GetDrawing(void) const { return mpDrawing; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -369,7 +401,7 @@ void CTreeRow::SetRequiredSize(void)
 {
 	size	i;
 
-	msRequiredSize.Init(miIndent + miChevronWidth + (mbCheck ? miCheckWidth : 0) + (mbIcon ? miIconWidth : 0), miRowHeight);
+	msRequiredSize.Init(miIndent + miChevronWidth + (mbCheck ? miCheckWidth : 0) + miDrawingWidth + (mbIcon ? miIconWidth : 0), miRowHeight);
 	for (i = 0; i < muiNumLabels; i++)
 	{
 		msRequiredSize.x += maLabels.Get(i)->GetDesiredSize().x;
@@ -413,6 +445,17 @@ void CTreeRow::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	if (mbCheck)
 	{
 		sCellPosition.x += miCheckWidth;
+	}
+
+	if (mpDrawing.IsNotNull())
+	{
+		sCellSize.x = miDrawingWidth;
+		if ((miNameWidth > 0) && (sCellPosition.x + sCellSize.x > sOrigin.x + miNameWidth))
+		{
+			sCellSize.x = (sOrigin.x + miNameWidth > sCellPosition.x) ? sOrigin.x + miNameWidth - sCellPosition.x : 0;
+		}
+		LayoutComponentInArea(mpDrawing, sCellPosition, sCellSize);
+		sCellPosition.x += miDrawingWidth;
 	}
 
 	sCellSize.x = miIconWidth;
@@ -541,6 +584,10 @@ bool CTreeRow::IsChildDrawn(CComponent* pcChild)
 	if (pcChild == &mpIcon)
 	{
 		return mbIcon;
+	}
+	if (pcChild == &mpDrawing)
+	{
+		return miDrawingWidth > 0;
 	}
 	for (i = 0; i < muiNumLabels; i++)
 	{

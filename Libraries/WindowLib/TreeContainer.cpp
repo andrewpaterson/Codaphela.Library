@@ -104,6 +104,7 @@ void CTreeContainer::Class(void)
 {
 	CListContainer::Class();
 	M_Pointer(mpTheme);
+	M_Pointer(mpRowDraw);
 	U_Unknown(CArrayTreeNode, masNodes);
 	U_String(mszTexts);
 	M_Embedded(maIcons);
@@ -878,6 +879,28 @@ Ptr<CFont> CTreeContainer::GetPieceFont(int32 iNode, STreeNodePiece* psPiece)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The rows have what pRowDraw draws for their nodes before their icons
+// and names.  It says when what it has drawn has changed
+// (RowDrawChanged).
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::SetRowDraw(Ptr<CTreeRowDraw> pRowDraw)
+{
+	mpRowDraw = pRowDraw;
+	RowDrawChanged();
+}
+
+
+void CTreeContainer::RowDrawChanged(void)
+{
+	mbRowsDirty = true;
+	mbRowsBound = false;
+	LayoutChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where the node's name starts across its row: after its indent, its
 // chevron, its check box and its icon (CTreeRow::Layout).
 //
@@ -890,6 +913,10 @@ int32 CTreeContainer::GetNameLeft(int32 iNode)
 	if (masNodes.Get(iNode)->bCheckable)
 	{
 		iLeft += miCheckWidth;
+	}
+	if (mpRowDraw.IsNotNull())
+	{
+		iLeft += mpRowDraw->GetRowDrawWidth(iNode);
 	}
 	if (maIcons.Get(iNode).IsNotNull())
 	{
@@ -1079,6 +1106,7 @@ void CTreeContainer::BindRow(Ptr<CTreeRow> pRow, int32 iNode)
 		pCheck = psNode->bPartlyChecked ? mpTheme->GetCheckBoxImages()->GetPartlyTickedCel() : mpTheme->GetCheckBoxImages()->GetCel(psNode->bChecked, CBS_Normal);
 	}
 	pRow->SetCheck(pCheck);
+	pRow->SetDrawing(mpRowDraw, mpRowDraw.IsNotNull() ? mpRowDraw->GetRowDrawWidth(iNode) : 0);
 	pRow->SetIcon(maIcons.Get(iNode));
 
 	uiNumLabels = 0;

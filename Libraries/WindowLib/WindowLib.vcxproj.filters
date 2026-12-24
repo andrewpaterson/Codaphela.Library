@@ -315,6 +315,9 @@
     <ClInclude Include="TreeRow.h">
       <Filter>Source\Component\Container</Filter>
     </ClInclude>
+    <ClInclude Include="TreeRowDraw.h">
+      <Filter>Source\Component\Container</Filter>
+    </ClInclude>
     <ClInclude Include="Popup.h">
       <Filter>Source\Component\Widgets\Popup</Filter>
     </ClInclude>
@@ -780,6 +783,9 @@
       <Filter>Source\Component\Widgets\Table</Filter>
     </ClCompile>
     <ClCompile Include="TreeRow.cpp">
+      <Filter>Source\Component\Container</Filter>
+    </ClCompile>
+    <ClCompile Include="TreeRowDraw.cpp">
       <Filter>Source\Component\Container</Filter>
     </ClCompile>
     <ClCompile Include="Popup.cpp">

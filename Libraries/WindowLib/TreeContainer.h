@@ -147,6 +147,7 @@ protected:
 	CArrayInt			maiColumnLefts;	//Each column's left and width, from a row's left.
 	CArrayInt			maiColumnWidths;
 	int32				miNameWidth;	//Where the name is cut off, 0 when it isn't (there are no columns).
+	Ptr<CTreeRowDraw>	mpRowDraw;		//What its owner draws before the nodes' names, NULL for nothing.
 	CArray<CTreeRow>	maRows;			//The rows in view's components: row i's is the one at i modulo how many there are.
 	SInt32Vec2			msRowsOrigin;	//Where the first row was laid out, in window client space.
 	int32				miRowsWidth;	//What the widest row needs across.
@@ -189,6 +190,8 @@ public:
 	size			NumNodeRanges(int32 iNode);
 	bool			GetNodeRange(int32 iNode, size uiIndex, size* puiStart, size* puiLength);
 	Ptr<CFont>		GetNodeRangeFont(int32 iNode, size uiIndex);
+	void			SetRowDraw(Ptr<CTreeRowDraw> pRowDraw);
+	void			RowDrawChanged(void);
 	void			SetNodeStruck(int32 iNode, bool bStruck);
 	bool			IsNodeStruck(int32 iNode);
 	void			SetNodeChecked(int32 iNode, bool bChecked);

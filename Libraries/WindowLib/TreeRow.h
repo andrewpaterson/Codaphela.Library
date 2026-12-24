@@ -28,13 +28,14 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "IconComponent.h"
 #include "Label.h"
 #include "Canvas.h"
+#include "TreeRowDraw.h"
 
 
 #define TREE_NO_NODE	-1
 
 
 //What shows one row of a tree: the chevron (a gap for a node without children), the check box if the node has one
-//(CTreeContainer::SetNodeChecked), the icon if the node has one, and
+//(CTreeContainer::SetNodeChecked), what the tree's owner draws (CTreeRowDraw), the icon if the node has one, and
 //the name in a label, or with parts in fonts of their own a label for each part.  They are laid out from the left,
 //the chevron as far in as the node is deep, each across the row's middle.
 //
@@ -57,6 +58,8 @@ protected:
 	Ptr<CIconComponent>	mpChevron;
 	Ptr<CIconComponent>	mpCheck;
 	Ptr<CIconComponent>	mpIcon;
+	Ptr<CCanvas>		mpDrawing;		//What the tree's owner draws, made the first time a node has some.
+	Ptr<CTreeRowCanvasDraw>	mpDrawingDraw;
 	CArray<CLabel>		maLabels;		//As many as any node shown has needed: the first muiNumLabels are the node's.
 	size				muiNumLabels;
 	CArray<CCanvas>		maStrikes;		//The line through each label, as many as a struck node shown has needed.
@@ -71,6 +74,7 @@ protected:
 	int32				miChevronWidth;
 	int32				miCheckWidth;
 	int32				miIconWidth;
+	int32				miDrawingWidth;	//0 for no drawing.
 	int32				miRowHeight;
 	bool				mbChevron;		//The node has children.
 	bool				mbCheck;
@@ -87,6 +91,8 @@ public:
 	void			SetChevron(Ptr<CImageCel> pCel);
 	void			SetCheck(Ptr<CImageCel> pCel);
 	void			SetIcon(Ptr<CImageCel> pCel);
+	void			SetDrawing(Ptr<CTreeRowDraw> pRowDraw, int32 iWidth);
+	Ptr<CCanvas>	GetDrawing(void) const;
 	void			SetLabel(size uiIndex, Ptr<CFont> pFont, const char* szText);
 	void			SetNumLabels(size uiNumLabels);
 	void			SetStruck(bool bStruck);

@@ -693,6 +693,106 @@ void TestTreeStruckNodes(void)
 }
 
 
+//Draws a block of its own colour the size of the space, 24 wide for the first node, none for the second and 40 for the
+//others, and a stroke past the edges.
+class CTestTreeRowDraw : public CTreeRowDraw
+{
+CONSTRUCTABLE(CTestTreeRowDraw);
+DESTRUCTABLE(CTestTreeRowDraw);
+public:
+	ARGB32	msColour;
+
+	void	Init(ARGB32 sColour) { PreInit(); CTreeRowDraw::Init(); msColour = sColour; PostInit(); }
+	void	Class(void) override { CTreeRowDraw::Class(); U_UInt32(msColour); }
+
+	int32	GetRowDrawWidth(int32 iNode) override { return (iNode == 0) ? 24 : ((iNode == 1) ? 0 : 40); }
+
+	void	DrawRow(int32 iNode, CImageDraw* pcDraw, SInt32Vec2 sOrigin, int32 iHeight) override
+	{
+		pcDraw->SetColour(msColour);
+		pcDraw->DrawRectangle(sOrigin.x, sOrigin.y, sOrigin.x + GetRowDrawWidth(iNode), sOrigin.y + iHeight);
+		pcDraw->DrawStroke(sOrigin.x + 5, sOrigin.y - 50, sOrigin.x + 100, sOrigin.y + 100, 2);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The owner's drawing before the names: each node's as wide as it says,
+// its name moved along by it, and nothing drawn past the space.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeRowDraw(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CTreeContainer>		pTree;
+		Ptr<CTreeRow>			pRow;
+		Ptr<CTickTestRefWindow>	pTick;
+		SDataTestRefWindow		cData;
+		Ptr<CWindowTheme>		pTheme;
+		ARGB32					sRed;
+		CInt32Rect				cSpace;
+		int32					iLeft;
+		int32					i;
+
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
+		pTick = OTMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OTMallocHeldByRoot<CWindow>("Tree Draw Window", &pNativeFactory, pTick, OTMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, (uint8)0x2D, (uint8)0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTheme = CreateTestTheme(ReadLabelFont());
+		CJewelTheme::SetImages(pTheme, pTestWindow);
+		pTree = OTMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTestWindow->SetContainer(pTree);
+		pTree->AddNode(TREE_NO_NODE, "First");
+		pTree->AddNode(TREE_NO_NODE, "Second");
+		pTree->AddNode(TREE_NO_NODE, "Third");
+		pTestWindow->Layout();
+		iLeft = pTree->GetNameLeft(0);
+		AssertTrue(pTree->GetRowComponent(0)->GetDrawing().IsNull());
+
+		sRed = Set32BitColour((uint8)255, (uint8)0, (uint8)0, (uint8)255);
+		pTree->SetRowDraw(OTMalloc<CTestTreeRowDraw>(sRed));
+		pTestWindow->Layout();
+		pTestWindow->Paint();
+		AssertInt(iLeft + 24, pTree->GetNameLeft(0));
+		AssertInt(iLeft, pTree->GetNameLeft(1));
+		AssertInt(iLeft + 40, pTree->GetNameLeft(2));
+		AssertTrue(pTree->GetRowComponent(1)->GetDrawing().IsNull());
+		for (i = 0; i < 3; i += 2)
+		{
+			pRow = pTree->GetRowComponent(i);
+			AssertInt(pRow->GetPosition().x + iLeft + ((i == 0) ? 24 : 40), pRow->GetLabel(0)->GetPosition().x);
+			pRow->GetDrawing()->GetActualBounds(&cSpace);
+			AssertInt((i == 0) ? 24 : 40, cSpace.GetWidth());
+			AssertInt(pRow->GetActualSize().y, cSpace.GetHeight());
+			AssertInt(0, CountPixelsNot(pTestWindow, &cSpace, sRed));
+
+			//Past it, the row's own: nothing red.
+			cSpace.Init(cSpace.GetLeft() - 3, cSpace.GetTop(), cSpace.GetLeft(), cSpace.GetBottom());
+			AssertInt(cSpace.GetWidth() * cSpace.GetHeight(), CountPixelsNot(pTestWindow, &cSpace, sRed));
+		}
+
+		//Another in its place.
+		pTree->SetRowDraw(OTMalloc<CTestTreeRowDraw>(Set32BitColour((uint8)0, (uint8)255, (uint8)0, (uint8)255)));
+		pTestWindow->Layout();
+		pTestWindow->Paint();
+		pTree->GetRowComponent(2)->GetDrawing()->GetActualBounds(&cSpace);
+		AssertInt(0, CountPixelsNot(pTestWindow, &cSpace, Set32BitColour((uint8)0, (uint8)255, (uint8)0, (uint8)255)));
+
+		//None again.
+		pTree->SetRowDraw(NULL);
+		pTestWindow->Layout();
+		AssertInt(iLeft, pTree->GetNameLeft(0));
+		AssertFalse(pTree->GetRowComponent(0)->IsChildDrawn(&pTree->GetRowComponent(0)->GetDrawing()));
+
+		pTestWindow->Kill();
+	}
+	pNativeFactory = NULL;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A hundred thousand nodes, all open, in a scroll pane: the tree is as
@@ -1790,6 +1890,7 @@ void TestTree(void)
 	TestTreeNodes();
 	TestTreeRowComponents();
 	TestTreeStruckNodes();
+	TestTreeRowDraw();
 #ifndef NO_816	//Its 100000 rows are more than a size counts on the W65C816.
 	TestTreeManyRows();
 #endif
