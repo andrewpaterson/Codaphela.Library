@@ -1,5 +1,6 @@
-Status: not started 2026-12-24 — planned with the user, who approved it; no step built
-Next: step 1, the measurements
+Status: not started 2026-12-24 — planned with the user, who approved it, then reviewed against the code before building: Destroy and Evict added as step 2a; no step built
+Next: step 2a's first tests (D1, D3 and E1), which show whether its suspected faults are real; then step 1, the measurements
+Waiting on the user: the go to start; the review's open items (Found in the review, below)
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -12,6 +13,13 @@ Decided by the user, 2026-12-24
 
 - Checkpoints are built, and write-through goes.
 - A crash may take the world back a few seconds, to the last finished checkpoint.  It must never be half changed.
+- Kill stays as it was decided on 2026-11-06 (CodabaseLayers.txt, Kill and Destroy): it frees an object's memory and
+  never touches the store.  A stored object lives on: what holds it points at a hollow that loads it again.
+- Destroy deletes the object from the store and kills it.
+- Evict is the name for "save it, free its memory, it lives".  It isn't built: CEmbeddedObject::Evict is declared and
+  not implemented.
+- A game deletes with Destroy.  Once a checkpoint has stored an object, a Kill of it is an unload.
+- Destroy and Evict are planned and checked for correctness before Checkpoint is built on them (step 2a).
 
 Why write-through doesn't do it (read from the code, not tested)
 ----------------------------------------------------------------
@@ -54,6 +62,46 @@ Step 2, one commit for a layered world.  CLayeredConnection keeps the objects re
   - Test: TestLayeredConnection and TestLayeredObjects; and a crash at each step of the commit (as
     TestDurableFileController does it) leaves the writes and the removals of one checkpoint together, or neither.
 
+Step 2a, Destroy and Evict.  Read from the code and not run: each suspected fault gets a test that shows it before
+  anything is fixed.
+  - The one rule: no record in a commit points at an index that has no record.  Destroy, Evict, a free and a
+    checkpoint must each keep it, and none is proved to.
+  - Destroy, the checks:
+    D1. A holder that pointed at the object while it was a hollow.  The object loaded later is clean, so its record's
+        holder list seems to miss that holder, and Destroy wouldn't clear its pointer.
+    D2. A holder in memory that was never stored, and a transient holder.
+    D3. Destroy removes the record at once and leaves the holders dirty.  A commit with no flush between
+        (CCodabase::CommitSoFar, Close) would store holders that point at nothing.
+    D4. What only the destroyed object held is freed and its records stay.  Confirm, and say so on the page.
+    D5. A holder that won't load: nothing has changed when Destroy returns false.
+    D6. Stack pointers to the destroyed object, and another thread holding it.
+    D7. In a layered world a holder in a read-only layer is copied up, and the tombstone is in the same commit (step 2).
+    D8. The cost: it loads every holder and everything the object points at.  Measure a destroy of an object a hub
+        holds.
+    D9. The Codabase page says the holders are saved.  The code leaves them dirty for the next flush: correct the page.
+  - Evict, what exists: Kill on a stored object that is held puts a hollow in its place (CObjects::ReplaceWithHollow),
+    and CObjects::UnloadAll saves what needs saving and frees everything.  Nothing evicts one object that was never
+    stored: Kill frees it and clears the pointers to it.
+  - Evict, the design: CBaseObject::Evict saves the object, and everything that will be freed with it that needs
+    saving, then puts a hollow in its place.  It refuses the root, a transient object, an embedded object and an object
+    another thread holds.  An object that isn't stored and can't find the root has nowhere to live, and is refused.
+  - Evict, the checks:
+    E1. Kill on a changed stored object that points at a never stored one.  The record is saved with the pointer and
+        the new object is freed unsaved (CObjects::SaveStoredDirty saves stored objects only).  A free has the same
+        path.  Evict must not.
+    E2. A pointer to a transient object is saved as NULL, so evicting and loading again loses it.  State it, test it.
+    E3. The hollow left behind: its distance to the root, its holders, and a holder that changes its pointer while the
+        object is out (D1 again).
+    E4. Evict then Destroy, and Destroy then the use of a stack pointer.
+    E5. Weak references and Free() on an evicted object, and what Load must build again.
+    E6. Evicting an object that holds others: those only it holds go with it, the rest stay.
+    E7. The saved bytes are in the write set until the commit, so Evict frees no memory before a checkpoint.  State it.
+  - Order: the tests for D1, D3 and E1 first, and which faults are real reported to the user.  Then the fixes, put to
+    the user one question at a time: D1 has two candidates, exact holder lists, or a pointer to a removed record loads
+    as NULL.  Whether Kill and a free get E1's fix is one of the questions.  Then Destroy fixed and Evict built, with
+    the other checks as tests, and the pages corrected.
+  - Not in it: eviction by a memory limit, the store's garbage collection, and the reuse of emptied file slots.
+
 Step 3, CObjects::Checkpoint, on the calling thread.  The time and size limits, and the bytes a write set holds, which
   CDataConnection has to be able to say.
   - CObjects::Flush returns false if a changed object can't find the root and was never stored, and CommitSoFar then
@@ -94,6 +142,41 @@ Step 7, write-through goes: IWT_Yes, and with it EIndexWriteThrough, from the in
   application uses it.  CIndexTreeWriter and the short Inits of CIndexTreeFile and CIndexTreeEvicting do, and must
   flush.  18 test files of TestBaseLib and TestStandardLib do too: they flush instead, and none of what they check
   is dropped.  The stored format doesn't change.  It doesn't depend on steps 4 to 6.
+
+Found in the review, 2026-12-24
+-------------------------------
+
+The plan was checked against the code before building, by reading: nothing was run.  These are open: none is decided.
+
+- An object the game lets go of without destroying it is freed from memory and its record stays for ever.  The store
+  can't tell an unloaded object from garbage, as stored holder lists miss holders, and nothing collects it.
+- The files never use an emptied slot again (CIndexedFile::Delete blanks it, and a write appends).  A world saved every
+  5 seconds grows without limit, even with no garbage.  Step 1 should measure how much the files grow in a checkpoint.
+- Step 3 leaves out an object that was never stored and can't find the root.  A stored object with no path to the
+  root (one loaded by name) is saved all the same and may point at one: the commit then breaks step 2a's rule.
+- Step 4: CWriteTransaction::RemoveLocked drops the write record when the store doesn't hold the object.  If only the
+  sealed set holds it, that set's commit adds it back.  RemoveLocked and AddLocked must count the sealed set as stored.
+- Step 2 honours tombstones in the writable layer only.  A layer that was writable and is later stacked read-only
+  carries its tombstones: its removed objects would come back, and its indices below 0 would be iterated as objects.
+- CodabaseLayers.txt and the Codabase page have the game's writable layer not durable and discarded at shutdown, and a
+  saved game a serialisation of what can be reached, so that garbage never reaches it.  This plan keeps the writable
+  layer, and a copy of it has the garbage.  One of the two has to change.
+- CObjects::CommitSoFar commits nothing while a never stored object can't find the root, which a game has at any tick:
+  it can't be the "save now and wait" of What the game sees as it is.
+- The size limit: a write set holds only what was saved as it was freed, killed or destroyed.  The changed objects in
+  memory aren't in it until the flush, so its bytes aren't "the changes not yet committed".
+- CSequence::Reserve is a durable commit of its own for every 256 new indices, on the game's thread, between
+  checkpoints.  Step 1 should measure it.
+- Step 7: ObjectsLocking takes the threads' read level from CObjects::IsWriteThrough (ObjectsLock.cpp), and
+  CEvolverFile overrides IsWriteThrough.  Taking the parameter from the factory reaches about 130 files, HCP65's kernal
+  Codabase tests among them.
+- The crash tests: TestDurableFileController does the steps of CDurableSet::End by hand on a controller of its own.  A
+  Codabase's is protected and End is called whole, so stopping a commit needs a stop point in CDurableSet, set by a
+  call.
+
+Confirmed as written: write-through's saves stay in the session's write set; Add and Put refuse empty data and Set
+with a size of 0 keeps the size; ~oi is taken as an index; 18 test files use IWT_Yes; the layered connection's
+CommitSoFar is two commits.
 
 Checks, for each step
 ---------------------
