@@ -45,6 +45,8 @@ public:
 	static Ptr<CImageCel>		CreateArrow(ARGB32 sColour, bool bUp, CColourFormatHelper* pcFormat);  //An up or down arrow, 16 x 16.
 	static Ptr<CImageCel>		CreateBackArrow(ARGB32 sColour, CColourFormatHelper* pcFormat);  //An arrow to the left, 16 x 16.
 	static Ptr<CImageCel>		CreateDoubleChevron(ARGB32 sColour, bool bDown, CColourFormatHelper* pcFormat);  //Two chevrons pointing right or down, 16 x 16.
+	static Ptr<CImageCel>		CreateMergeChevrons(ARGB32 sColour, bool bFromLeft, bool bFromRight, CColourFormatHelper* pcFormat);  //Chevrons pointing inwards from the left, the right or both, 16 x 16.
+	static Ptr<CImageCel>		CreateWand(ARGB32 sColour, CColourFormatHelper* pcFormat);  //A wand with sparks at its tip, 16 x 16.
 	static Ptr<CImageCel>		CreateTick(ARGB32 sColour, CColourFormatHelper* pcFormat);  //The check box's tick, 16 x 16.
 	static Ptr<CImageCel>		CreateKeyboard(ARGB32 sColour, CColourFormatHelper* pcFormat);  //An outlined keyboard, 16 x 16.
 	static Ptr<CImageCel>		CreateFolder(ARGB32 sColour, CColourFormatHelper* pcFormat);  //An outlined folder, 16 x 16.
@@ -61,6 +63,7 @@ public:
 protected:
 	static Ptr<CImage>			CreateClearImage(int32 iWidth, int32 iHeight);
 	static Ptr<CImageCel>		FinishCel(Ptr<CImage> pImage, CColourFormatHelper* pcFormat);
+	static void					AddChevron(CVectorPath* pcPath, float64 fAlong, float64 fPoint, bool bDown);
 	static Ptr<CImage>			DrawStrip(bool bFocusRing, ARGB32 sFocusRing, ARGB32 sBorder, ARGB32 sFace, CColourFormatHelper* pcFormat);
 	static Ptr<CImage>			DrawSmallStrip(ARGB32 sBorder, ARGB32 sFace, CColourFormatHelper* pcFormat);
 	static Ptr<CImage>			DrawFlatStrip(bool bFilled, ARGB32 sFill, CColourFormatHelper* pcFormat);

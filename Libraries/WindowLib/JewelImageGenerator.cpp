@@ -28,6 +28,17 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //The push pin's strokes, upright (x0, y0, x1, y1) on 16x16.
+#define NUM_WAND_STROKES	4
+//The wand, then the three sparks about its tip (CreateWand): each a stroke from x, y to x, y in a 16 x 16 cel.
+static float64 gaafWandStrokes[NUM_WAND_STROKES][4] =
+{
+	{ 3.0, 13.0, 9.5, 6.5 },
+	{ 11.5, 2.0, 11.5, 4.0 },
+	{ 12.5, 7.5, 14.0, 9.0 },
+	{ 13.5, 4.5, 14.5, 3.5 },
+};
+
+
 #define NUM_PIN_STROKES	5
 static float64 gaafPinStrokes[NUM_PIN_STROKES][4] =
 {
@@ -364,6 +375,96 @@ Ptr<CImageCel> CJewelImageGenerator::CreateDownChevron(ARGB32 sColour, CColourFo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chevron's two strokes added to a path, for a 16 x 16 cel: its ends
+// fAlong across the cel (or down it, bDown) and its point fPoint further
+// on, which is back if it is negative.
+//
+//////////////////////////////////////////////////////////////////////////
+void CJewelImageGenerator::AddChevron(CVectorPath* pcPath, float64 fAlong, float64 fPoint, bool bDown)
+{
+	SFloat64Vec2	asChevron[3];
+
+	if (bDown)
+	{
+		asChevron[0].Init(4.0, fAlong);
+		asChevron[1].Init(8.0, fAlong + fPoint);
+		asChevron[2].Init(12.0, fAlong);
+	}
+	else
+	{
+		asChevron[0].Init(fAlong, 4.0);
+		asChevron[1].Init(fAlong + fPoint, 8.0);
+		asChevron[2].Init(fAlong, 12.0);
+	}
+	AddVectorPolylineStroke(pcPath, asChevron, 3, false, 1.25 / 2, VC_Round, VJ_Round);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A merge view's buttons that take every change from a side, as
+// IntelliJ IDEA's merge tool's: two chevrons pointing right for those from
+// the left, two pointing left for those from the right, and one of each,
+// pointing at each other, for those from both.  16 x 16, anti-aliased
+// strokes.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CJewelImageGenerator::CreateMergeChevrons(ARGB32 sColour, bool bFromLeft, bool bFromRight, CColourFormatHelper* pcFormat)
+{
+	Ptr<CImageCel>	pCel;
+	CVectorPath		cPath;
+
+	cPath.Init();
+	if (bFromLeft && bFromRight)
+	{
+		AddChevron(&cPath, 3.0, 3.5, false);
+		AddChevron(&cPath, 13.0, -3.5, false);
+	}
+	else if (bFromLeft)
+	{
+		AddChevron(&cPath, 4.0, 3.5, false);
+		AddChevron(&cPath, 8.5, 3.5, false);
+	}
+	else
+	{
+		AddChevron(&cPath, 7.5, -3.5, false);
+		AddChevron(&cPath, 12.0, -3.5, false);
+	}
+	pCel = DrawPath(&cPath, sColour, pcFormat);
+	cPath.Kill();
+	return pCel;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A merge view's Resolve Simple Conflicts, IntelliJ IDEA's magic wand: a
+// wand from the bottom left with three sparks about its tip.  16 x 16,
+// anti-aliased strokes.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CJewelImageGenerator::CreateWand(ARGB32 sColour, CColourFormatHelper* pcFormat)
+{
+	Ptr<CImageCel>	pCel;
+	CVectorPath		cPath;
+	SFloat64Vec2	asStroke[2];
+	int				i;
+
+	cPath.Init();
+	for (i = 0; i < NUM_WAND_STROKES; i++)
+	{
+		asStroke[0].Init(gaafWandStrokes[i][0], gaafWandStrokes[i][1]);
+		asStroke[1].Init(gaafWandStrokes[i][2], gaafWandStrokes[i][3]);
+		AddVectorPolylineStroke(&cPath, asStroke, 2, false, (i == 0) ? 1.5 / 2 : 1.25 / 2, VC_Round, VJ_Round);
+	}
+	pCel = DrawPath(&cPath, sColour, pcFormat);
+	cPath.Kill();
+	return pCel;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // IntelliJ IDEA's more button, on a toolbar whose commands don't all fit:
 // two chevrons side by side pointing right (or down, bDown, on a vertical
 // toolbar) in a 16 x 16 cel, anti-aliased strokes.
@@ -371,40 +472,15 @@ Ptr<CImageCel> CJewelImageGenerator::CreateDownChevron(ARGB32 sColour, CColourFo
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CJewelImageGenerator::CreateDoubleChevron(ARGB32 sColour, bool bDown, CColourFormatHelper* pcFormat)
 {
-	Ptr<CImage>			pImage;
-	CImageDraw			cDraw;
-	CVectorPath			cPath;
-	SFloat64Vec2		asChevron[3];
-	float64				afAlong[2] = { 4.0, 8.5 };
-	int					i;
+	Ptr<CImageCel>	pCel;
+	CVectorPath		cPath;
 
-	pImage = CreateClearImage(16, 16);
-
-	//Both chevrons one path, so each is blended once where its strokes meet.
 	cPath.Init();
-	for (i = 0; i < 2; i++)
-	{
-		if (bDown)
-		{
-			asChevron[0].Init(4.0, afAlong[i]);
-			asChevron[1].Init(8.0, afAlong[i] + 3.5);
-			asChevron[2].Init(12.0, afAlong[i]);
-		}
-		else
-		{
-			asChevron[0].Init(afAlong[i], 4.0);
-			asChevron[1].Init(afAlong[i] + 3.5, 8.0);
-			asChevron[2].Init(afAlong[i], 12.0);
-		}
-		AddVectorPolylineStroke(&cPath, asChevron, 3, false, 1.25 / 2, VC_Round, VJ_Round);
-	}
-	cDraw.Init(&pImage);
-	cDraw.SetColour(sColour);
-	cDraw.DrawPath(&cPath);
-	cDraw.Kill();
+	AddChevron(&cPath, 4.0, 3.5, bDown);
+	AddChevron(&cPath, 8.5, 3.5, bDown);
+	pCel = DrawPath(&cPath, sColour, pcFormat);
 	cPath.Kill();
-
-	return FinishCel(pImage, pcFormat);
+	return pCel;
 }
 
 
