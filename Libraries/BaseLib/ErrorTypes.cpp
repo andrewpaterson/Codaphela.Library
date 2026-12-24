@@ -23,10 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ErrorTypes.h"
 
 
-//Stupid preprocessor.
-ETristate	gTriState;
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //

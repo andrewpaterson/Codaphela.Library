@@ -639,6 +639,12 @@
     <ClCompile Include="TestLogger.cpp">
       <Filter>Source\Error</Filter>
     </ClCompile>
+    <ClCompile Include="TestErrorTypes.cpp">
+      <Filter>Source\Error</Filter>
+    </ClCompile>
+    <ClCompile Include="TestLifeCycle.cpp">
+      <Filter>Source\Error</Filter>
+    </ClCompile>
     <ClCompile Include="TestPrimitiveTypes.cpp">
       <Filter>Source\Data\Primitive</Filter>
     </ClCompile>

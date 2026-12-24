@@ -39,30 +39,26 @@ enum ETristate
 };
 
 
-//Bad global right here.  Dunno how to get rid of it though.
-extern ETristate	gTriState;
-#define TTV(line) gTriState
-
-
+//A macro that tests its answer more than once keeps it in a variable of its own block, so it is asked for once.
 #define InvertTrueAndFalse(p)			if (p == TRITRUE) { p = TRIFALSE; } else if (p == TRIFALSE) { p = TRITRUE; } 
-#define ReturnOnErrorBreakOnFalse(p)	TTV(__LINE__) = p;  if (TTV(__LINE__) == TRIERROR) { return TRIERROR; } else if (TTV(__LINE__) == TRIFALSE) { break; }
-#define ReturnOnErrorBreakOnTrue(p)		TTV(__LINE__) = p;  if (TTV(__LINE__) == TRIERROR) { return TRIERROR; } else if (TTV(__LINE__) == TRITRUE) { break; }
-#define ReturnOnErrorAndFalse(p)		TTV(__LINE__) = p;  if ((TTV(__LINE__) == TRIERROR) || (TTV(__LINE__) == TRIFALSE)) { return TTV(__LINE__); }
-#define ReturnOnErrorAndTrue(p)			TTV(__LINE__) = p;  if ((TTV(__LINE__) == TRIERROR) || (TTV(__LINE__) == TRITRUE)) { return TTV(__LINE__); }
+#define ReturnOnErrorBreakOnFalse(p)	{ ETristate eMacroAnswer = p; if (eMacroAnswer == TRIERROR) { return TRIERROR; } else if (eMacroAnswer == TRIFALSE) { break; } }
+#define ReturnOnErrorBreakOnTrue(p)		{ ETristate eMacroAnswer = p; if (eMacroAnswer == TRIERROR) { return TRIERROR; } else if (eMacroAnswer == TRITRUE) { break; } }
+#define ReturnOnErrorAndFalse(p)		{ ETristate eMacroAnswer = p; if ((eMacroAnswer == TRIERROR) || (eMacroAnswer == TRIFALSE)) { return eMacroAnswer; } }
+#define ReturnOnErrorAndTrue(p)			{ ETristate eMacroAnswer = p; if ((eMacroAnswer == TRIERROR) || (eMacroAnswer == TRITRUE)) { return eMacroAnswer; } }
 #define ReturnOnError(p)				if (p == TRIERROR) { return TRIERROR; }
 #define ReturnOnFalse(p)				if (p == TRIFALSE) { return TRIFALSE; }
 #define ReturnOnTrue(p)					if (p == TRITRUE)  { return TRITRUE; }
 #define ReturnErrorOnFalse(p)			if (p == TRIFALSE) { return TRIERROR; }
 #define ReturnNullOnFalse(p)			if (p == TRIFALSE) { return NULL; }
 #define ReturnFalseOnError(p)			if (p == TRIERROR) { return TRIFALSE; }
-#define ReturnFalseOnErrorAndFalse(p)	TTV(__LINE__) = p;  if ((TTV(__LINE__) == TRIERROR) || (TTV(__LINE__) == TRIFALSE)) { return TRIFALSE; }
-#define ReturnErrorOnErrorAndFalse(p)	TTV(__LINE__) = p;  if ((TTV(__LINE__) == TRIERROR) || (TTV(__LINE__) == TRIFALSE)) { return TRIERROR; }
+#define ReturnFalseOnErrorAndFalse(p)	{ ETristate eMacroAnswer = p; if ((eMacroAnswer == TRIERROR) || (eMacroAnswer == TRIFALSE)) { return TRIFALSE; } }
+#define ReturnErrorOnErrorAndFalse(p)	{ ETristate eMacroAnswer = p; if ((eMacroAnswer == TRIERROR) || (eMacroAnswer == TRIFALSE)) { return TRIERROR; } }
 #define BreakOnErrorAndFalse(p)			if (p != TRITRUE) { break; }
 #define BreakOnError(p)					if (p == TRIERROR) { break; }
 #define BreakOnFalse(p)					if (p == TRIFALSE) { break; }
 #define BreakOnTrue(p)					if (p == TRITRUE) { break; }
 #define ContinueOnTrue(p)				if (p == TRITRUE) { continue; }
-#define ContinueOnTrueReturnOnError(p)	TTV(__LINE__) = p; if ((TTV(__LINE__) == TRITRUE)) { continue; } else if ((TTV(__LINE__) == TRIERROR)) { return TRIERROR; }
+#define ContinueOnTrueReturnOnError(p)	{ ETristate eMacroAnswer = p; if ((eMacroAnswer == TRITRUE)) { continue; } else if ((eMacroAnswer == TRIERROR)) { return TRIERROR; } }
 ETristate Negate(ETristate tristate);
 ETristate Fix(ETristate tristate);
 bool NotTrue(ETristate tristate);

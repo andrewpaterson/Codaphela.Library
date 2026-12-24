@@ -87,6 +87,47 @@ void TestLoggerBreakSwitch(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An output added twice is written to once, and freed once with a logger
+// that frees it.  Removing one that was never added does nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLoggerOutputs(void)
+{
+	CLogger			cLogger;
+	CMemoryFile		cMemory;
+	CMemoryFile		cOther;
+	CMemoryFile*	pcFreed;
+	CChars			sz;
+
+	cMemory.Init();
+	cOther.Init();
+	pcFreed = NewMalloc<CMemoryFile>();
+	pcFreed->Init();
+	pcFreed->mbBasicFileMustFree = true;
+
+	cLogger.Init();
+	cLogger.AddOutput(&cMemory);
+	cLogger.AddOutput(&cMemory);
+	cLogger.RemoveOutput(&cOther);
+	cLogger.Add("once");
+	sz.Init();
+	sz.Append((char*)cMemory.GetBufferPointer(), (size)cMemory.GetBufferSize());
+	AssertString("once", sz.Text());
+	sz.Kill();
+	cLogger.RemoveOutput(&cMemory);
+	cLogger.Add("twice");
+	AssertInt(4, (int)cMemory.GetBufferSize());
+
+	cLogger.AddOutput(pcFreed);
+	cLogger.AddOutput(pcFreed);
+	cLogger.Kill();
+	cMemory.Kill();
+	cOther.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLogger(void)
@@ -95,6 +136,7 @@ void TestLogger(void)
 
 	TestLoggerMemoryOutput();
 	TestLoggerBreakSwitch();
+	TestLoggerOutputs();
 
 	TestStatistics();
 }

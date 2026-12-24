@@ -222,7 +222,6 @@ void CLife<M>::Kill(void)
 			if (MustKill())
 			{
 				pcKillable->Kill();
-				muiFlags = (muiFlags & LIFE_CYCLE_FLAG_MASK) | LIFE_CYCLE_KILLED;
 			}
 			if (MustFree())
 			{
@@ -231,6 +230,7 @@ void CLife<M>::Kill(void)
 			*mppcLifeCycleObject = NULL;
 		}
 		mppcLifeCycleObject = NULL;
+		muiFlags = (muiFlags & LIFE_CYCLE_FLAG_MASK) | LIFE_CYCLE_KILLED;
 	}
 }
 

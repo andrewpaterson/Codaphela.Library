@@ -191,9 +191,9 @@ Copies the four settings into psConfig.
 
 ### [`CLogger::AddOutput`]
 
-Adds pcFile to the outputs: every message is written to it from now on.  The file must not be open, as each
-message opens and closes it.  Take it out with RemoveOutput before it is killed; one still there at Kill is killed
-and freed by the logger if it says it must be freed.
+Adds pcFile to the outputs: every message is written to it from now on.  A file that is an output already isn't added
+again.  The file must not be open, as each message opens and closes it.  Take it out with RemoveOutput before it is
+killed; one still there at Kill is killed and freed by the logger if it says it must be freed.
 
 ### [`CLogger::RemoveOutput`]
 

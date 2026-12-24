@@ -594,7 +594,10 @@ void CLogger::GetConfig(SLogConfig* psConfig)
 void CLogger::AddOutput(CAbstractFile* pcFile)
 {
 	Lock();
-	mapcFiles.Add(pcFile);
+	if (mapcFiles.FindWithKey(&pcFile, 0, sizeof(CAbstractFile*)) == ARRAY_ELEMENT_NOT_FOUND)
+	{
+		mapcFiles.Add(pcFile);
+	}
 	Unlock();
 }
 

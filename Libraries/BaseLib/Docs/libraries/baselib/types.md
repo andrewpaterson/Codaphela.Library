@@ -272,8 +272,8 @@ names input devices with them.
 
 TestBaseLib's TestPrimitiveTypes checks every type's size and alignment on the target, and TestTypeConverter every
 pair of the converter.  TestConstructorCall, TestConstructors, TestDataTypesIO, TestGlobalDataTypesIO,
-TestFunctionCaller and TestDate check what their names say.  [`CLife`] is tested through the index trees that use
-it.  TestTypeParser writes a GUID and reads it back.
+TestFunctionCaller and TestDate check what their names say.  TestLifeCycle checks [`CLife`], and the index trees that
+use it do.  TestTypeParser writes a GUID and reads it back.
 
 ## Not done
 
@@ -285,9 +285,6 @@ it.  TestTypeParser writes a GUID and reads it back.
   have bodies.  The others its header declares (adding days, the years and months between two dates, comparing,
   printing) have none, and a call of one doesn't link.  Nothing reads a [`CDateTime`]'s time back as hours, minutes
   and seconds.
-- [`CLife::IsKilled`] is true only after a kill of an object that was to be killed.  For an object handed over as
-  not to be killed, [`CLife::Kill`] sets no mark and IsKilled stays false.  The Codabase's layers ask it when
-  they check they were killed.  This is read from the code.
 - [`CLife::Kill`] frees with `#!text free`, so an object to be freed must have come from `#!text malloc`, and one
   life given to two receivers as to be killed and freed is ended twice.  This is read from the code.
 - The form of [`CPostMalloc::PostMalloc`] that takes a subclass and a count tests the base class where the form

@@ -118,9 +118,6 @@ Three functions work on an answer.  [`Negate(ETristate)`] turns yes to no and no
 [`Fix(ETristate)`] makes anything that is neither yes nor no an error.  [`NotTrue`] is true for all but a yes.  The
 macro [`InvertTrueAndFalse`] does Negate's work on a variable in place.
 
-Several of the macros keep the answer in one global, [`gTriState`], between testing it and returning it.  It isn't one
-a thread: see Not done.
-
 ## Stopping on an error
 
 Two things stop a program where something went wrong, each with a breakpoint (`int3`: in a debugger it stops on the
@@ -159,8 +156,8 @@ the text to, and with none it goes to [`EngineOutput`].  Only its test uses it.
 ## Tests
 
 TestBaseLib's TestLogger checks the levels' lines, the outputs and the configuration.  TestLogString checks each
-value's string, and TestReditectPrintf checks [`eprintf`].  The logger's breaks and `BASELIB_BREAK` are used by every
-test run, and have no test of their own.
+value's string, TestReditectPrintf checks [`eprintf`], and TestErrorTypes the macros, on two threads at once among
+others.  The logger's breaks and `BASELIB_BREAK` are used by every test run, and have no test of their own.
 
 ## Not done
 
@@ -169,13 +166,11 @@ test run, and have no test of their own.
   from the build or from `BASELIB_BREAK`.  Only the Init that takes a name does.
 - A string from [`LogString.h`] is written over after 32 more calls on its thread (8 on a W65C816 program's
   threads).  Nothing says so when it happens: a message built from more values than that shows the wrong ones.
-- [`gTriState`] is one global for every thread, and the macros that use it write it and read it back.  Two threads
-  parsing at once can each read the other's answer.  This is read from the code, not seen in a test.
 - [`eprintf`] takes every argument as a string, whatever the format asks for, so only `%s` is right.  This is read
   from the code.
-- [`CLogger::Kill`] kills and frees every output whose file is marked to be freed, and a file made by
-  [`DiskFile`], [`MemoryFile`] or [`StdErrFile`] is marked so.  One of those given to [`CLogger::AddOutput`] and
-  still there at the kill is freed under its owner.  This is read from the code.
+- [`CLogger::Kill`] kills and frees every output whose file is marked to be freed, and a file made by [`DiskFile`],
+  [`MemoryFile`] or [`StdErrFile`] is marked so.  So a file of those given to [`CLogger::AddOutput`] is the logger's
+  to free, and a caller that keeps it takes it back with [`CLogger::RemoveOutput`] before the kill.
 - [`CLogger::Error2`] looks at each argument for a pointer too low to be text before it uses it.
   [`CLogger::Warning2`], [`CLogger::Info2`] and [`CLogger::Debug2`] don't.  This is read from the code.
 - An error has no number and no type: it is a line of text, and a caller learns only that the call failed.

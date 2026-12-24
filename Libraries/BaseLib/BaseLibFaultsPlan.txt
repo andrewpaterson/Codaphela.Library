@@ -377,8 +377,13 @@ H. The rest, lowest first need
   can't make a socket for [test, once, with a socket function that refuses IPv6; no suite has it].  Found with it:
   CDirectoryWatcher started a thread it hadn't initialised [test].  Test: TestNativeThreadStartedAgain,
   TestConnectSocketAgain, TestDirectoryWatcherInit.
-- H4 Errors: gTriState is shared by every thread, and CLogger::Kill frees outputs their owner still holds [read].
-- H5 CLife::Kill frees with free whatever the mallocator, and IsKilled can stay false [read].
+- H4 Done 2026-12-24.  Errors: gTriState was shared by every thread, so two parsing at once read each other's answers
+  [test].  It is gone.  Found with it: an output added to the logger twice was written twice and freed twice [test].
+  CLogger::Kill freeing the files marked to be freed is what the mark is for, as with every other user of a
+  CAbstractFile, so it is left.  Test: TestErrorTypes, TestLoggerOutputs.
+- H5 Done 2026-12-24.  CLife::IsKilled stayed false after a Kill of an object that wasn't to be killed [test].  Kill
+  freeing with free is left: an object to be freed comes from LifeAlloc, which makes it with malloc, and CLife's
+  description says so.  Test: TestLifeCycle.
 - H6 CArrayTemplateEmbedded::Resize returns 255, and its primitive RemoveRemap fails for small unsigned types [test].
 - H7 The sparse array's depths are wrong, so it doesn't stay shallow [test].
 - H8 Geometry's edge cases, listed on geometry.md under Not done.

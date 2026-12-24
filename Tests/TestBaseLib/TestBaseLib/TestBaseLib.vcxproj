@@ -161,6 +161,8 @@
     <ClCompile Include="TestListTemplate.cpp" />
     <ClCompile Include="TestListVariable.cpp" />
     <ClCompile Include="TestLogger.cpp" />
+    <ClCompile Include="TestErrorTypes.cpp" />
+    <ClCompile Include="TestLifeCycle.cpp" />
     <ClCompile Include="TestLogString.cpp" />
     <ClCompile Include="TestMap.cpp" />
     <ClCompile Include="TestHashMap.cpp" />

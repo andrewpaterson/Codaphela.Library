@@ -11,8 +11,8 @@ through, and an object that is to be freed must have come from `#!text malloc` (
 frees it with `#!text free`, not with a mallocator.
 
 muiFlags also marks what has happened to the life, in its upper 24 bits: [`LIFE_CYCLE_INITIALISED`] after Init and
-[`LIFE_CYCLE_KILLED`] after a Kill that killed the object.  [`CIndexedData`] and [`CNamedIndexes`] check their
-config's life with them.
+[`LIFE_CYCLE_KILLED`] after Kill, whether or not the object was the receiver's to kill.  [`CIndexedData`] and
+[`CNamedIndexes`] check their config's life with them.
 
 ### [`CLife::mppcLifeCycleObject`]
 
@@ -21,7 +21,7 @@ The address of the receiver's pointer to the object.  Init sets it; Kill and _In
 ### [`CLife::muiFlags`]
 
 The two flags in the low byte, [`LIFE_CYCLE_FLAG_KILL`] and [`LIFE_CYCLE_FLAG_FREE`], and the life's state in the
-rest: 0 after _Init, [`LIFE_CYCLE_INITIALISED`] after Init, [`LIFE_CYCLE_KILLED`] once Kill has killed the object.
+rest: 0 after _Init, [`LIFE_CYCLE_INITIALISED`] after Init, [`LIFE_CYCLE_KILLED`] after Kill.
 
 ### [`CLife::_Init`]
 
@@ -40,11 +40,11 @@ Keeps the address of the receiver's pointer and the two flags, and marks the lif
 ### [`CLife::Kill`]
 
 Ends the object as the flags say.  If the receiver's pointer isn't NULL it kills the object when it must be killed
-([`CKillable::Kill`]) and marks the life killed, frees it with `#!text free` when it must be freed, and sets the
-receiver's pointer to NULL.  Then it forgets the pointer's address, so a second Kill does nothing.
+([`CKillable::Kill`]), frees it with `#!text free` when it must be freed, and sets the receiver's pointer to NULL.
+Then it forgets the pointer's address, so a second Kill does nothing, and marks the life killed.
 
-An object that isn't to be killed leaves the life marked initialised, not killed: IsKilled stays false for an
-object given with [`LifeLocal`], and for none ([`LifeNull`]).
+The life is marked killed for an object that wasn't to be killed too ([`LifeLocal`]), and for none ([`LifeNull`]): it
+is the life that has ended.
 
 ### [`CLife::MustKill`]
 
@@ -57,7 +57,7 @@ Whether Kill frees the object.
 
 ### [`CLife::IsInitialised`]
 
-Whether Init has been called and Kill hasn't since killed the object: the state is [`LIFE_CYCLE_INITIALISED`].
+Whether Init has been called and Kill hasn't since: the state is [`LIFE_CYCLE_INITIALISED`].
 
 ### [`CLife::HasLifeCycleObject`]
 
@@ -65,8 +65,8 @@ Whether the life has the address of the receiver's pointer and that pointer isn'
 
 ### [`CLife::IsKilled`]
 
-Whether Kill has killed the object: the state is [`LIFE_CYCLE_KILLED`].  It is false after a Kill of an object that
-wasn't to be killed.
+Whether Kill has been called since Init: the state is [`LIFE_CYCLE_KILLED`].  It says that the life has ended, not
+that the object was killed: an object that wasn't to be killed still lives.
 
 ## [`CLifeInit`]
 
