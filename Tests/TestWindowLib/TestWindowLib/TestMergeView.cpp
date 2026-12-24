@@ -6,6 +6,7 @@
 #include "WindowLib/FillContainer.h"
 #include "WindowLib/MergeView.h"
 #include "WindowLib/JewelTheme.h"
+#include "WindowLib/ToolTips.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/AssertFile.h"
 #include "TestLib/AssertGeometric.h"
@@ -1141,6 +1142,87 @@ void TestMergeViewCaretKeys(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The pointer resting on a divider's mark says what a press there does:
+// a cross ignores, a chevron accepts, and a conflict's chevron says what
+// Control with the press does.  Off the marks there is no tip.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMergeViewToolTips(void)
+{
+	STestMergeView		sTest;
+	Ptr<CMergeView>		pView;
+	Ptr<CDiffPanes>		pPanes;
+	Ptr<CToolTips>		pToolTips;
+	SDiffDividerMark*	psMark;
+	SInt32Vec2			sPosition;
+	CChars				szTip;
+	int64				iNow;
+
+	sTest.Init(900, 280, NULL);
+	pView = sTest.pView;
+	pPanes = sTest.pPanes;
+	pToolTips = OTMalloc<CToolTips>(sTest.pTestWindow, CJewelTheme::CreateDarkTheme(sTest.pTestWindow, ReadLabelFont()));
+	sTest.pTestWindow->SetToolTips(pToolTips);
+	sTest.Show(TEST_MERGE_LEFT, TEST_MERGE_BASE, TEST_MERGE_RIGHT);
+
+	//The cross of the row the left put in, shown by the window's tool tips once the pointer has rested there.
+	sPosition = pPanes->GetDivider(TMS_Left)->GetPosition();
+	psMark = sTest.GetMark(TMS_Left, 0);
+	MoveTo(sTest.pTestWindow, SInt32Vec2(sPosition.x + (int32)psMark->fX, sPosition.y + (int32)psMark->fY));
+	iNow = 1000;
+	pToolTips->PointerMoved(sTest.pTestWindow->GetFocus()->GetMouseOverComponent(), iNow);
+	AssertTrue(pToolTips->GetTipped() == pView);
+	AssertTrue(pToolTips->ShowIfDue(iNow + pToolTips->GetDelay()));
+	AssertString("Ignore", pToolTips->GetText());
+
+	//Its chevron is another tip of the same view, so the wait starts again.
+	psMark = sTest.GetMark(TMS_Left, 1);
+	MoveTo(sTest.pTestWindow, SInt32Vec2(sPosition.x + (int32)psMark->fX, sPosition.y + (int32)psMark->fY));
+	iNow = 5000;
+	pToolTips->PointerMoved(sTest.pTestWindow->GetFocus()->GetMouseOverComponent(), iNow);
+	AssertFalse(pToolTips->IsShown());
+	AssertTrue(pToolTips->ShowIfDue(iNow + pToolTips->GetDelay()));
+	AssertString("Accept", pToolTips->GetText());
+
+	//The conflict's chevrons.
+	szTip.Init();
+	psMark = sTest.GetMark(TMS_Left, 7);
+	MoveTo(sTest.pTestWindow, SInt32Vec2(sPosition.x + (int32)psMark->fX, sPosition.y + (int32)psMark->fY));
+	AssertTrue(pView->GetToolTip(&szTip));
+	AssertString("Accept (Control+Click: Resolve Using Left)", szTip.Text());
+	szTip.Clear();
+	sPosition = pPanes->GetDivider(TMS_Right)->GetPosition();
+	psMark = sTest.GetMark(TMS_Right, 3);
+	MoveTo(sTest.pTestWindow, SInt32Vec2(sPosition.x + (int32)psMark->fX, sPosition.y + (int32)psMark->fY));
+	AssertTrue(pView->GetToolTip(&szTip));
+	AssertString("Accept (Control+Click: Resolve Using Right)", szTip.Text());
+	szTip.Clear();
+	psMark = sTest.GetMark(TMS_Right, 2);
+	MoveTo(sTest.pTestWindow, SInt32Vec2(sPosition.x + (int32)psMark->fX, sPosition.y + (int32)psMark->fY));
+	AssertTrue(pView->GetToolTip(&szTip));
+	AssertString("Ignore", szTip.Text());
+	szTip.Clear();
+
+	//On a divider away from its marks, and on the result, there is none.
+	MoveTo(sTest.pTestWindow, SInt32Vec2(sPosition.x + DIFF_PANES_DIVIDER_WIDTH / 2, sPosition.y + 2));
+	AssertFalse(pView->GetToolTip(&szTip));
+	sPosition = pView->GetResultArea()->GetPosition();
+	MoveTo(sTest.pTestWindow, SInt32Vec2(sPosition.x + 20, sPosition.y + 20));
+	AssertFalse(pView->GetToolTip(&szTip));
+	AssertString("", szTip.Text());
+	szTip.Kill();
+
+	sTest.pTestWindow->SetToolTips(NULL);
+	pToolTips = NULL;
+	pPanes = NULL;
+	pView = NULL;
+	sTest.Kill();
+	AssertLabelObjectsRemoved();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMergeView(void)
@@ -1152,6 +1234,7 @@ void TestMergeView(void)
 	TestMergeViewResolved();
 	TestMergeViewPresses();
 	TestMergeViewCaretKeys();
+	TestMergeViewToolTips();
 	TestMergeViewApplyNonConflicting();
 	TestMergeViewSimpleConflicts();
 	TestMergeViewUndo();

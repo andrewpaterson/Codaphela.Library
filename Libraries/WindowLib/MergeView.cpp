@@ -914,6 +914,59 @@ lsize CMergeView::FindConflictAt(ETextMergeSide eSide, int32 y)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the mark under the window's pointer does, if the pointer is on a
+// divider's chevron or cross: "Accept" or "Ignore", a conflict's chevron
+// saying too what Control with a press does.  Else the view's own tip.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMergeView::GetToolTip(CChars* pszDest)
+{
+	SDiffDividerMark*	psMark;
+	Ptr<CCanvas>		pDivider;
+	SInt32Vec2			sPointer;
+	size				uiSide;
+
+	if (CGridContainer::GetToolTip(pszDest))
+	{
+		return true;
+	}
+	if (mpPanes.IsNull() || mpWindow.IsNull() || mpWindow->GetFocus().IsNull())
+	{
+		return false;
+	}
+	for (uiSide = 0; uiSide < TEXT_MERGE_SIDES; uiSide++)
+	{
+		pDivider = mpPanes->GetDivider(uiSide);
+		if (!mpWindow->GetFocus()->IsMouseOver(&pDivider))
+		{
+			continue;
+		}
+		sPointer = mpWindow->GetFocus()->GetPointer();
+		psMark = mpPanes->GetDividerDraw(uiSide)->FindMarkAt(sPointer.x - pDivider->GetPosition().x, sPointer.y - pDivider->GetPosition().y);
+		if (psMark == NULL)
+		{
+			return false;
+		}
+		if (psMark->eMark == DDM_Cross)
+		{
+			pszDest->Append("Ignore");
+		}
+		else if ((psMark->uiData < mcMerge.NumChanges()) && mcMerge.GetChange(psMark->uiData)->bConflict)
+		{
+			pszDest->Append((uiSide == TMS_Left) ? "Accept (Control+Click: Resolve Using Left)" : "Accept (Control+Click: Resolve Using Right)");
+		}
+		else
+		{
+			pszDest->Append("Accept");
+		}
+		return true;
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The pane whose text has the focus, the result if none has: its caret
 // says which change a key is for.
 //

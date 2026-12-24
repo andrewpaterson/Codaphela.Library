@@ -98,6 +98,12 @@ takes the presses on the divider's canvas ([`CMergeView::DividerPressed`]).
 | Control with a press on a conflict's chevron | Resolves the conflict using that side: takes it and ignores the other ([`CMergeView::ResolveChangeUsing`]). |
 | The right button beside a conflict | Opens a menu with Resolve Using Left and Resolve Using Right ([`CMergeView::GetConflictMenu`]). |
 
+The pointer resting on a mark says what a press there does ([`CMergeView::GetToolTip`]): "Ignore" on a cross,
+"Accept" on a chevron, and on a conflict's chevron "Accept (Control+Click: Resolve Using Left)", or Right.  The tip
+is the view's own, as a divider is a plain canvas: the window's tool tips ask the view, the nearest parent of the
+divider with one, and it answers by the mark under the pointer ([`CDiffDividerDraw::FindMarkAt`]).  Another mark is
+another tip, so the wait starts again as the pointer moves from one to the next.
+
 What each does to the change and to the result is the merge's ([`CTextMerge::Take`], [`CTextMerge::Ignore`],
 [`CTextMerge::ResolveUsing`]).  A conflict's sides taken one after the other are both kept, the second after the
 first.
@@ -216,6 +222,8 @@ its public functions ([`CIDEMergeTool::ScriptStep`]).  The IDE's
 - simple conflicts resolved in one step, and one typed into left alone;
 - a side ignored and that undone; a change taken, the result typed into, undone and redone, with the bands and the
   marks following; a side with carriage returns taken; a state the text area is asked to keep;
+- the tool tips of a cross, a chevron and a conflict's chevrons, shown by the window's tool tips, and none away from
+  the marks;
 - three panes scrolled together, and next and previous difference.
 
 [`TestStandardLib/TestTextMerge.cpp`] covers the merge itself, and [`TestWindowLib/TestDiffPanes.cpp`] the panes.
@@ -224,7 +232,7 @@ its public functions ([`CIDEMergeTool::ScriptStep`]).  The IDE's
 
 - The result's bands are a text area's backgrounds, and all of them are taken off before the bands are put on again:
   another background put on the result (a search's matches) doesn't stay.
-- The dividers' marks have no tool tips, and don't change under the pointer.
+- The dividers' marks don't change under the pointer.
 - The keys are for the caret's row only: a selection over several changes doesn't take them all, as IntelliJ's
   does.
 - IntelliJ's other toolbar items: how whitespace is compared, how changes are highlighted, Collapse Unchanged

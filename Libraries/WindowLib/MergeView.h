@@ -55,11 +55,11 @@ typedef CComponentEvent<CMergeView>	CMergeViewChangeEvent;
 //outline, and so has the result once the change is resolved.
 //
 //Beside each side of a change that is still waiting the divider has a chevron, which takes the side (TakeChange), and
-//a cross, which ignores it (IgnoreChange).  Control with a press on a conflict's chevron resolves the conflict using
-//that side (ResolveChangeUsing), as the items of a conflict's menu do (the right button on a divider beside it).
-//Four keys do a chevron's or a cross's work for the change the caret is in (FindChangeAtCaret), from wherever the
-//focus is in the view: Control+Alt+R and Control+Alt+A take the left and the right side, as IntelliJ's, and with
-//Shift they ignore it.
+//a cross, which ignores it (IgnoreChange); the pointer resting on either says what it does (GetToolTip).  Control with
+//a press on a conflict's chevron resolves the conflict using that side (ResolveChangeUsing), as the items of a
+//conflict's menu do (the right button on a divider beside it).  Four keys do a chevron's or a cross's work for the
+//change the caret is in (FindChangeAtCaret), from wherever the focus is in the view: Control+Alt+R and Control+Alt+A
+//take the left and the right side, as IntelliJ's, and with Shift they ignore it.
 //The toolbar, as IntelliJ's: previous and next difference (also Shift+F7 and F7), over the changes not yet resolved;
 //the changes that aren't conflicts taken from the left, from both sides or from the right (ApplyNonConflicting);
 //every simple conflict resolved (ResolveSimpleConflicts); and how many changes and conflicts are left.
@@ -146,6 +146,7 @@ public:
 	Ptr<CMenuContainer>		GetConflictMenu(ETextMergeSide eSide) const;
 
 	void					Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
+	bool					GetToolTip(CChars* pszDest) override;
 	void					DocumentChanged(STextDocumentChange* psChange) override;
 	void					ResultUndoChanged(CTextArea* pcArea, STextUndoChange* psChange);
 	void					PaneScrolled(CDiffPanes* pcPanes, size uiPane);
