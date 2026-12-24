@@ -210,6 +210,21 @@ void TestTreeTableColumns(void)
 		pTestWindow->Layout();
 		AssertInt(TREE_TABLE_LEAST_WIDTH, pTable->GetColumnWidth(0));
 
+		//The names' column takes what is left instead: the last is as wide as it was made, and the sash left of it
+		//dragged to the left makes it wider.
+		pTable->SetNamesStretch(true);
+		pTestWindow->Layout();
+		AssertInt(150, pTable->GetColumnWidth(1));
+		AssertInt(380 - 150 - pTable->GetColumnWidth(2), pTable->GetColumnWidth(0));
+		sSash = ComponentCentre(pTable->GetSash(0));
+		MoveTo(pTestWindow, sSash);
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		MoveTo(pTestWindow, SInt32Vec2(sSash.x - 20, sSash.y));
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		pTestWindow->Layout();
+		AssertInt(170, pTable->GetColumnWidth(1));
+		AssertInt(380 - 170 - pTable->GetColumnWidth(2), pTable->GetColumnWidth(0));
+
 		pTestWindow->Kill();
 		szLog.Kill();
 	}

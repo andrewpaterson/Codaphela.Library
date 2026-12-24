@@ -37,7 +37,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //A tree whose rows have columns, as Visual Studio's Locals and Watch windows are (Name | Value | Type): a
 //CTreeContainer's nodes and rows (only the rows in view have components) under captions, the first column the nodes'
 //names, each other a cell of each node's.  The sash between two captions is dragged to make the column left of it wider
-//or narrower; the last column takes what is left of the table's width.
+//or narrower; the last column takes what is left of the table's width.  Or the names do (SetNamesStretch), as a log's
+//subjects between its edge and its dates: a sash then makes the column right of it wider or narrower.
 //
 //A column can be editable, the names' too (a Watch window's expressions).  Enter or a double click on a node edits the
 //editable cell under the pointer, or its first editable cell, in a field over it (the chevron and left and right open
@@ -60,6 +61,7 @@ protected:
 	Ptr<CCellField>				mpField;
 	CArrayInt					maiWidths;		//Each column's, as dragged; the last takes what is left.
 	CArrayBit					mabEditable;
+	bool						mbNamesStretch;	//The first column takes what is left, not the last.
 	CArrayInt					maiLefts;		//As last laid out, from the table's left.
 	CArrayInt					maiLaidWidths;
 	CComponentEvent<CTreeTable>	mcEdited;
@@ -77,6 +79,7 @@ public:
 	void							Free(void) override;
 
 	int32							AddColumn(const char* szCaption, int32 iWidth, bool bEditable = false);
+	void							SetNamesStretch(bool bStretch);
 	int32							NumColumns(void) const;
 	int32							GetColumnWidth(int32 iColumn);
 	Ptr<CTreeContainer>				GetTree(void) const;

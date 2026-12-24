@@ -45,6 +45,7 @@ void CTreeTable::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	maSashes.Init();
 	maiWidths.Init();
 	mabEditable.Init();
+	mbNamesStretch = false;
 	maiLefts.Init();
 	maiLaidWidths.Init();
 	mcEdited.Init();
@@ -101,6 +102,7 @@ void CTreeTable::Class(void)
 	M_Pointer(mpField);
 	U_Unknown(CArrayInt, maiWidths);
 	U_Unknown(CArrayBit, mabEditable);
+	U_Bool(mbNamesStretch);
 	U_Unknown(CArrayInt, maiLefts);
 	U_Unknown(CArrayInt, maiLaidWidths);
 	U_Unknown(CComponentEvent<CTreeTable>, mcEdited);
@@ -151,6 +153,19 @@ void CTreeTable::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the names' column has what the others leave of the table's
+// width, rather than the last.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeTable::SetNamesStretch(bool bStretch)
+{
+	mbNamesStretch = bStretch;
+	LayoutChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A column iWidth wide, after those there are (the first is the nodes'
 // names); its number.  Columns are added before nodes.
 //
@@ -183,7 +198,7 @@ int32 CTreeTable::AddColumn(const char* szCaption, int32 iWidth, bool bEditable)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// As dragged (the last's as laid out, what was left for it).
+// As dragged; that of the column that takes what is left, as laid out.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CTreeTable::GetColumnWidth(int32 iColumn)
@@ -192,7 +207,7 @@ int32 CTreeTable::GetColumnWidth(int32 iColumn)
 	{
 		return 0;
 	}
-	if ((iColumn == NumColumns() - 1) && ((size)iColumn < maiLaidWidths.NumElements()))
+	if ((iColumn == (mbNamesStretch ? 0 : NumColumns() - 1)) && ((size)iColumn < maiLaidWidths.NumElements()))
 	{
 		return maiLaidWidths.GetValue(iColumn);
 	}
@@ -375,7 +390,9 @@ void CTreeTable::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	int32		iWidth;
 	int32		iSash;
 	int32		iPadding;
+	int32		iRest;
 	size		i;
+	size		uiRest;
 
 	sOrigin = sPosition;
 	sArea = sAreaSize;
@@ -386,13 +403,19 @@ void CTreeTable::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	iSash = mpTheme->GetMetric(TM_SplitSashSize);
 	iPadding = mpTheme->GetMetric(TM_FieldPaddingX);
 
-	//Each column as dragged; the last to the right edge.
+	//Each column as dragged; one has what the others leave.
+	uiRest = mbNamesStretch ? 0 : maiWidths.NumElements() - 1;
+	iRest = sArea.x;
+	for (i = 0; i < maiWidths.NumElements(); i++)
+	{
+		iRest -= (i != uiRest) ? maiWidths.GetValue(i) : 0;
+	}
 	maiLefts.ReInit();
 	maiLaidWidths.ReInit();
 	iLeft = 0;
 	for (i = 0; i < maiWidths.NumElements(); i++)
 	{
-		iWidth = (i + 1 < maiWidths.NumElements()) ? maiWidths.GetValue(i) : sArea.x - iLeft;
+		iWidth = (i != uiRest) ? maiWidths.GetValue(i) : iRest;
 		iWidth = (iWidth < TREE_TABLE_LEAST_WIDTH) ? TREE_TABLE_LEAST_WIDTH : iWidth;
 		maiLefts.Add(iLeft);
 		maiLaidWidths.Add(iWidth);
@@ -450,14 +473,16 @@ bool CTreeTable::IsChildDrawn(CComponent* pcChild)
 void CTreeTable::SashMoved(CSash* pcSash, int32 iDelta)
 {
 	size	i;
+	size	uiColumn;
 	int32	iWidth;
 
 	for (i = 0; i < maSashes.NumElements(); i++)
 	{
 		if (&maSashes.Get(i) == pcSash)
 		{
-			iWidth = maiWidths.GetValue(i) + iDelta;
-			maiWidths.SetValue(i, (iWidth < TREE_TABLE_LEAST_WIDTH) ? TREE_TABLE_LEAST_WIDTH : iWidth);
+			uiColumn = mbNamesStretch ? i + 1 : i;
+			iWidth = maiWidths.GetValue(uiColumn) + (mbNamesStretch ? -iDelta : iDelta);
+			maiWidths.SetValue(uiColumn, (iWidth < TREE_TABLE_LEAST_WIDTH) ? TREE_TABLE_LEAST_WIDTH : iWidth);
 			LayoutChanged();
 			return;
 		}
