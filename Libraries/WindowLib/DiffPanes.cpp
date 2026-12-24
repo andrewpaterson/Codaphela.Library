@@ -266,6 +266,50 @@ bool CDiffPanes::SetDividerRows(size uiDivider, CArrayDiffDividerRows* pasRows)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The divider's marks: those of pasMarks that can be seen on it, at
+// their places in pixels from its top left.  If they changed the divider
+// is painted again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDiffPanes::SetDividerMarks(size uiDivider, CArrayDiffDividerMark* pasMarks)
+{
+	CArrayDiffDividerMark	asSeen;
+	SDiffDividerMark*		psMark;
+	float64					fHeight;
+	size					i;
+
+	fHeight = maDividers.Get(uiDivider)->GetActualSize().y;
+	asSeen.Init();
+	for (i = 0; i < pasMarks->NumElements(); i++)
+	{
+		psMark = pasMarks->Get(i);
+		if ((psMark->fY + DIFF_DIVIDER_MARK_SIZE >= 0) && (psMark->fY - DIFF_DIVIDER_MARK_SIZE <= fHeight))
+		{
+			*asSeen.Add() = *psMark;
+		}
+	}
+	if (maDividerDraws.Get(uiDivider)->SetMarks(&asSeen))
+	{
+		maDividers.Get(uiDivider)->Invalidate();
+	}
+	asSeen.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How far down the divider the top of a pane's row is, as the pane is
+// scrolled now: where a mark for that row goes.
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CDiffPanes::GetDividerRowTop(size uiDivider, size uiPane, lsize uiRow)
+{
+	return GetRowTop(uiPane, uiRow) - maDividers.Get(uiDivider)->GetPosition().y;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The pane is scrolled (as far as it can be), and its scroll is known to
 // be the panes' own.
 //

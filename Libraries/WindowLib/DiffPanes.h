@@ -80,7 +80,10 @@ typedef CComponentValueEvent<CDiffPanes, size>	CDiffPanesScrollEvent;
 //  none (AddBand); ClearBands takes them all off a pane, with any other background its text has;
 //- a divider is given the runs of rows it joins in the panes either side of it (SetDividerRows), and draws a shape for
 //  each that can be seen, as the panes are scrolled now.  That is done again after every layout by what owns the
-//  panes, as only it knows the runs.
+//  panes, as only it knows the runs;
+//- a divider can be given marks too (SetDividerMarks), chevrons and crosses at places on it, GetDividerRowTop saying
+//  how far down it a pane's row is.  What owns the panes takes the presses on the divider's canvas (GetDivider) and
+//  asks its draw which mark one is on.
 //
 //Scrolling: ScrollTo, ScrollToRow and ScrollToMiddle scroll a pane and remember where to, so the pane's own scroll
 //event, when it reports that position, is known to be the panes' doing.  Any other scroll of a pane is the user's, and
@@ -118,6 +121,8 @@ public:
 	void					AddBand(size uiPane, lsize uiStartRow, lsize uiEndRow, ARGB32 sLines, ARGB32 sBoundary);
 	void					ClearBands(size uiPane);
 	bool					SetDividerRows(size uiDivider, CArrayDiffDividerRows* pasRows);
+	void					SetDividerMarks(size uiDivider, CArrayDiffDividerMark* pasMarks);
+	float64					GetDividerRowTop(size uiDivider, size uiPane, lsize uiRow);
 
 	void					ScrollTo(size uiPane, int32 x, int32 y);
 	void					ScrollToRow(size uiPane, int32 x, lsize uiRow);

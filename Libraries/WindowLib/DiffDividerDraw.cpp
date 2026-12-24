@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include <string.h>
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
@@ -25,6 +26,23 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/VectorShapes.h"
 #include "Canvas.h"
 #include "DiffDividerDraw.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bytes between the fields are zeroed, so two marks alike compare
+// equal (SetMarks).
+//
+//////////////////////////////////////////////////////////////////////////
+void SDiffDividerMark::Init(float64 fX, float64 fY, EDiffDividerMark eMark, lsize uiData, ARGB32 sColour)
+{
+	memset(this, 0, sizeof(SDiffDividerMark));
+	this->fX = fX;
+	this->fY = fY;
+	this->eMark = eMark;
+	this->uiData = uiData;
+	this->sColour = sColour;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -38,6 +56,7 @@ void CDiffDividerDraw::Init(ARGB32 sBackground)
 	CCelCanvasDraw::Init();
 	msBackground = sBackground;
 	masShapes.Init();
+	masMarks.Init();
 
 	PostInit();
 }
@@ -52,6 +71,7 @@ void CDiffDividerDraw::Class(void)
 	CCelCanvasDraw::Class();
 	U_UInt32(msBackground);
 	U_Unknown(CArrayDiffDividerShape, masShapes);
+	U_Unknown(CArrayDiffDividerMark, masMarks);
 }
 
 
@@ -61,6 +81,7 @@ void CDiffDividerDraw::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CDiffDividerDraw::Free(void)
 {
+	masMarks.Kill();
 	masShapes.Kill();
 	CCelCanvasDraw::Free();
 }
@@ -116,6 +137,102 @@ void CDiffDividerDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
 		pcDraw->DrawPath(&cPath);
 		cPath.Kill();
 	}
+
+	for (i = 0; i < masMarks.NumElements(); i++)
+	{
+		pcDraw->SetColour(masMarks.Get(i)->sColour);
+		cPath.Init();
+		AddMarkStrokes(&cPath, masMarks.Get(i));
+		pcDraw->DrawPath(&cPath);
+		cPath.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Replaces the marks.  True if they changed (the canvas should be drawn
+// again); the same marks again change nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDiffDividerDraw::SetMarks(CArrayDiffDividerMark* pasMarks)
+{
+	if ((pasMarks->NumElements() == masMarks.NumElements()) && ((masMarks.NumElements() == 0) || (memcmp(pasMarks->GetData(), masMarks.GetData(), masMarks.NumElements() * sizeof(SDiffDividerMark)) == 0)))
+	{
+		return false;
+	}
+	masMarks.ReInit();
+	masMarks.Copy(pasMarks);
+	Repaint();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The mark a point of the divider is on, the nearest of those it is in
+// reach of, or NULL if it is on none.
+//
+//////////////////////////////////////////////////////////////////////////
+SDiffDividerMark* CDiffDividerDraw::FindMarkAt(int32 x, int32 y)
+{
+	SDiffDividerMark*	psMark;
+	SDiffDividerMark*	psNearest;
+	float64				fDistance;
+	float64				fNearest;
+	size				i;
+
+	psNearest = NULL;
+	fNearest = 0;
+	for (i = 0; i < masMarks.NumElements(); i++)
+	{
+		psMark = masMarks.Get(i);
+		if ((fabs(x - psMark->fX) <= DIFF_DIVIDER_MARK_REACH) && (fabs(y - psMark->fY) <= DIFF_DIVIDER_MARK_REACH))
+		{
+			fDistance = fabs(x - psMark->fX) + fabs(y - psMark->fY);
+			if ((psNearest == NULL) || (fDistance < fNearest))
+			{
+				psNearest = psMark;
+				fNearest = fDistance;
+			}
+		}
+	}
+	return psNearest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A mark's strokes about its centre: a chevron's two, meeting at its
+// point, or a cross's two.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDiffDividerDraw::AddMarkStrokes(CVectorPath* pcPath, SDiffDividerMark* psMark)
+{
+	SFloat64Vec2	asPoints[3];
+	float64			fSize;
+	float64			fPoint;
+
+	fSize = DIFF_DIVIDER_MARK_SIZE;
+	if (psMark->eMark == DDM_Cross)
+	{
+		asPoints[0].Init(psMark->fX - fSize, psMark->fY - fSize);
+		asPoints[1].Init(psMark->fX + fSize, psMark->fY + fSize);
+		AddVectorPolylineStroke(pcPath, asPoints, 2, false, DIFF_DIVIDER_MARK_STROKE, VC_Round, VJ_Round);
+		asPoints[0].Init(psMark->fX - fSize, psMark->fY + fSize);
+		asPoints[1].Init(psMark->fX + fSize, psMark->fY - fSize);
+		AddVectorPolylineStroke(pcPath, asPoints, 2, false, DIFF_DIVIDER_MARK_STROKE, VC_Round, VJ_Round);
+	}
+	else
+	{
+		//The point is half as far across as the ends are apart.
+		fPoint = (psMark->eMark == DDM_ChevronRight) ? fSize / 2 : -fSize / 2;
+		asPoints[0].Init(psMark->fX - fPoint, psMark->fY - fSize);
+		asPoints[1].Init(psMark->fX + fPoint, psMark->fY);
+		asPoints[2].Init(psMark->fX - fPoint, psMark->fY + fSize);
+		AddVectorPolylineStroke(pcPath, asPoints, 3, false, DIFF_DIVIDER_MARK_STROKE, VC_Round, VJ_Round);
+	}
+
 }
 
 
@@ -158,4 +275,6 @@ void CDiffDividerDraw::MakeShapePath(CVectorPath* pcPath, SDiffDividerShape* psS
 
 size CDiffDividerDraw::NumShapes(void) const { return masShapes.NumElements(); }
 SDiffDividerShape* CDiffDividerDraw::GetShape(size uiIndex) { return masShapes.SafeGet(uiIndex); }
+size CDiffDividerDraw::NumMarks(void) const { return masMarks.NumElements(); }
+SDiffDividerMark* CDiffDividerDraw::GetMark(size uiIndex) { return masMarks.SafeGet(uiIndex); }
 

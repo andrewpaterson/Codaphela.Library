@@ -51,6 +51,10 @@ owns it gives each pane its text and says which rows to mark and to join.
 - **A divider's shapes** come from the runs of rows it joins in the panes either side of it
   ([`CDiffPanes::SetDividerRows`], an [`SDiffDividerRows`] each): the panes work out where those rows are as they are
   scrolled now, and leave out a shape neither of whose runs can be seen.
+- **A divider's marks** are chevrons and crosses at places on it ([`CDiffPanes::SetDividerMarks`], an
+  [`SDiffDividerMark`] each), which a [merge view](merge-view.md#taking-and-ignoring) has beside each change to take
+  it or leave it.  [`CDiffPanes::GetDividerRowTop`] says how far down a divider a pane's row is, and
+  [`CDiffDividerDraw::FindMarkAt`] which mark a point is on; the diff view has none.
 - **Scrolls** the panes make themselves ([`CDiffPanes::ScrollTo`], [`CDiffPanes::ScrollToRow`],
   [`CDiffPanes::ScrollToMiddle`]) are told apart from the user's (below), and only the user's reach
   [`CDiffPanes::GetScrollEvent`], with the index of the pane scrolled.
