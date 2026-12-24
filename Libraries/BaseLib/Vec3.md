@@ -8,8 +8,10 @@ numbers.
 Each vector of three is a struct derived from it for one number type: [`SFloat32Vec3`], [`SFloat64Vec3`],
 [`SInt16Vec3`], [`SInt32Vec3`], [`SInt64Vec3`] and [`SIntVec3`].  The struct takes the template's constructors and its
 assignment with `using` and adds printing.  The functions that take two vectors and write a third (a sum, a dot
-product, the smaller of each element) are beside each struct and aren't members.  RasterLib also makes two straight
-from the template, of number types of its own, with typedefs ([`SRasterAxisVec3`], [`SRasterUnitVec3`]).
+product, the smaller of each element) are beside each struct and aren't members.  What they work out is the same for
+every type and is written once, in templates beside this one ([`Vec3Add`], [`Vec3Lerp`]), which each calls,
+but the whole number vectors' Lerp ([`LerpInteger`]).  RasterLib also makes two straight from the template, of number types of its own, with typedefs ([`SRasterAxisVec3`],
+[`SRasterUnitVec3`]).
 
 The operators have no sections of their own, so they are described here:
 

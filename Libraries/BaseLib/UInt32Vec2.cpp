@@ -94,8 +94,7 @@ uint64 UInt32Vec2LengthSq(const SUInt32Vec2 *psV)
 //////////////////////////////////////////////////////////////////////////
 SUInt32Vec2* UInt32Vec2Add(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const SUInt32Vec2* psV2)
 {
-	psOut->x = psV1->x + psV2->x;
-	psOut->y = psV1->y + psV2->y;
+	Vec2Add(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -106,8 +105,7 @@ SUInt32Vec2* UInt32Vec2Add(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const SU
 //////////////////////////////////////////////////////////////////////////
 SUInt32Vec2* UInt32Vec2Subtract(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const SUInt32Vec2* psV2)
 {
-	psOut->x = psV1->x - psV2->x;
-	psOut->y = psV1->y - psV2->y;
+	Vec2Subtract(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -118,8 +116,7 @@ SUInt32Vec2* UInt32Vec2Subtract(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, con
 //////////////////////////////////////////////////////////////////////////
 SUInt32Vec2* UInt32Vec2Minimize(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const SUInt32Vec2* psV2)
 {
-	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	Vec2Minimize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -130,8 +127,7 @@ SUInt32Vec2* UInt32Vec2Minimize(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, con
 //////////////////////////////////////////////////////////////////////////
 SUInt32Vec2* UInt32Vec2Maximize(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const SUInt32Vec2* psV2)
 {
-	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	Vec2Maximize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -142,8 +138,7 @@ SUInt32Vec2* UInt32Vec2Maximize(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, con
 //////////////////////////////////////////////////////////////////////////
 SUInt32Vec2* UInt32Vec2Scale(SUInt32Vec2 *psOut, const SUInt32Vec2 *psV, float32 s)
 {
-	psOut->x = (uint32)(psV->x * s);
-	psOut->y = (uint32)(psV->y * s);
+	Vec2Scale(psOut, psV, s);
 	return psOut;
 }
 

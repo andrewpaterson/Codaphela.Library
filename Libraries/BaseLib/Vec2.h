@@ -472,5 +472,135 @@ bool SVec2<M, N>::Contains(M x, M y)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// What the vectors of each type (SFloat32Vec2, SInt32Vec2...) have in common.
+// psOut may be psV1 or psV2.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+void Vec2Add(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>* psV2)
+{
+	psOut->x = psV1->x + psV2->x;
+	psOut->y = psV1->y + psV2->y;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+void Vec2Subtract(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>* psV2)
+{
+	psOut->x = psV1->x - psV2->x;
+	psOut->y = psV1->y - psV2->y;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+void Vec2Minimize(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>* psV2)
+{
+	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+void Vec2Maximize(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>* psV2)
+{
+	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N, class S>
+void Vec2Scale(SVec2<M, N>* psOut, const SVec2<M, N>* psV, S s)
+{
+	psOut->x = (M)(psV->x * s);
+	psOut->y = (M)(psV->y * s);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N, class S>
+void Vec2Lerp(SVec2<M, N>* psOut, const SVec2<M, N>* psV1, const SVec2<M, N>* psV2, S s)
+{
+	psOut->x = (M)(psV1->x + s * (psV2->x - psV1->x));
+	psOut->y = (M)(psV1->y + s * (psV2->y - psV1->y));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+bool Vec2CloselyEqual(const SVec2<M, N>* psV1, const SVec2<M, N>* psV2)
+{
+	return FloatEqual(psV1->x, psV2->x) && FloatEqual(psV1->y, psV2->y);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N, class S>
+bool Vec2CloselyEqual(const SVec2<M, N>* psV1, const SVec2<M, N>* psV2, S fTolerance)
+{
+	return FloatEqual(psV1->x, psV2->x, fTolerance) && FloatEqual(psV1->y, psV2->y, fTolerance);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The digits before the point of the number with the most, for floats.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+int Vec2WholeNumbers(const SVec2<M, N>* psV)
+{
+	int32	i[2];
+
+	i[0] = (int32)FloatWholeNumbers(psV->x);
+	i[1] = (int32)FloatWholeNumbers(psV->y);
+
+	return LargestInt(i, 2);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The digits of the number with the most, for integers.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+int Vec2CountDigits(const SVec2<M, N>* psV)
+{
+	int32	i[2];
+
+	i[0] = (int32)CountDigits(psV->x);
+	i[1] = (int32)CountDigits(psV->y);
+
+	return LargestInt(i, 2);
+}
+
+
 #endif // __VEC2_H__
 

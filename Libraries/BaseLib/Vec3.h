@@ -459,5 +459,143 @@ bool SVec3<M, N>::Load(CFileReader* pcFileReader)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// What the vectors of each type (SFloat32Vec3, SInt32Vec3...) have in common.
+// psOut may be psV1 or psV2.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+void Vec3Add(SVec3<M, N>* psOut, const SVec3<M, N>* psV1, const SVec3<M, N>* psV2)
+{
+	psOut->x = psV1->x + psV2->x;
+	psOut->y = psV1->y + psV2->y;
+	psOut->z = psV1->z + psV2->z;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+void Vec3Subtract(SVec3<M, N>* psOut, const SVec3<M, N>* psV1, const SVec3<M, N>* psV2)
+{
+	psOut->x = psV1->x - psV2->x;
+	psOut->y = psV1->y - psV2->y;
+	psOut->z = psV1->z - psV2->z;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+void Vec3Minimize(SVec3<M, N>* psOut, const SVec3<M, N>* psV1, const SVec3<M, N>* psV2)
+{
+	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z < psV2->z ? psV1->z : psV2->z;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+void Vec3Maximize(SVec3<M, N>* psOut, const SVec3<M, N>* psV1, const SVec3<M, N>* psV2)
+{
+	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z > psV2->z ? psV1->z : psV2->z;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N, class S>
+void Vec3Scale(SVec3<M, N>* psOut, const SVec3<M, N>* psV, S s)
+{
+	psOut->x = (M)(psV->x * s);
+	psOut->y = (M)(psV->y * s);
+	psOut->z = (M)(psV->z * s);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N, class S>
+void Vec3Lerp(SVec3<M, N>* psOut, const SVec3<M, N>* psV1, const SVec3<M, N>* psV2, S s)
+{
+	psOut->x = (M)(psV1->x + s * (psV2->x - psV1->x));
+	psOut->y = (M)(psV1->y + s * (psV2->y - psV1->y));
+	psOut->z = (M)(psV1->z + s * (psV2->z - psV1->z));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+bool Vec3CloselyEqual(const SVec3<M, N>* psV1, const SVec3<M, N>* psV2)
+{
+	return FloatEqual(psV1->x, psV2->x) && FloatEqual(psV1->y, psV2->y) && FloatEqual(psV1->z, psV2->z);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N, class S>
+bool Vec3CloselyEqual(const SVec3<M, N>* psV1, const SVec3<M, N>* psV2, S fTolerance)
+{
+	return FloatEqual(psV1->x, psV2->x, fTolerance) && FloatEqual(psV1->y, psV2->y, fTolerance) && FloatEqual(psV1->z, psV2->z, fTolerance);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The digits before the point of the number with the most, for floats.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+int Vec3WholeNumbers(const SVec3<M, N>* psV)
+{
+	int32	i[3];
+
+	i[0] = (int32)FloatWholeNumbers(psV->x);
+	i[1] = (int32)FloatWholeNumbers(psV->y);
+	i[2] = (int32)FloatWholeNumbers(psV->z);
+
+	return LargestInt(i, 3);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The digits of the number with the most, for integers.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+int Vec3CountDigits(const SVec3<M, N>* psV)
+{
+	int32	i[3];
+
+	i[0] = (int32)CountDigits(psV->x);
+	i[1] = (int32)CountDigits(psV->y);
+	i[2] = (int32)CountDigits(psV->z);
+
+	return LargestInt(i, 3);
+}
+
+
 #endif // __VEC3_H__
 

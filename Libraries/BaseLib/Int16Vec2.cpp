@@ -68,12 +68,7 @@ void SInt16Vec2::Print(CChars* psx, int iWholeNumbers)
 //////////////////////////////////////////////////////////////////////////
 int SInt16Vec2::WholeNumbers(void)
 {
-	int32 i[2];
-
-	i[0] = (int)CountDigits(x);
-	i[1] = (int)CountDigits(y);
-
-	return LargestInt(i, 2);
+	return Vec2CountDigits(this);
 }
 
 
@@ -114,8 +109,7 @@ int32 Int16Vec2Cross(const SInt16Vec2* psV1, const SInt16Vec2* psV2)
 //////////////////////////////////////////////////////////////////////////
 SInt16Vec2* Int16Vec2Add(SInt16Vec2 *psOut, const SInt16Vec2* psV1, const SInt16Vec2* psV2)
 {
-	psOut->x = psV1->x + psV2->x;
-	psOut->y = psV1->y + psV2->y;
+	Vec2Add(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -126,8 +120,7 @@ SInt16Vec2* Int16Vec2Add(SInt16Vec2 *psOut, const SInt16Vec2* psV1, const SInt16
 //////////////////////////////////////////////////////////////////////////
 SInt16Vec2* Int16Vec2Subtract(SInt16Vec2 *psOut, const SInt16Vec2* psV1, const SInt16Vec2* psV2)
 {
-	psOut->x = psV1->x - psV2->x;
-	psOut->y = psV1->y - psV2->y;
+	Vec2Subtract(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -138,8 +131,7 @@ SInt16Vec2* Int16Vec2Subtract(SInt16Vec2 *psOut, const SInt16Vec2* psV1, const S
 //////////////////////////////////////////////////////////////////////////
 SInt16Vec2* Int16Vec2Minimize(SInt16Vec2 *psOut, const SInt16Vec2* psV1, const SInt16Vec2* psV2)
 {
-	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	Vec2Minimize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -150,8 +142,7 @@ SInt16Vec2* Int16Vec2Minimize(SInt16Vec2 *psOut, const SInt16Vec2* psV1, const S
 //////////////////////////////////////////////////////////////////////////
 SInt16Vec2* Int16Vec2Maximize(SInt16Vec2 *psOut, const SInt16Vec2* psV1, const SInt16Vec2* psV2)
 {
-	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	Vec2Maximize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -162,8 +153,7 @@ SInt16Vec2* Int16Vec2Maximize(SInt16Vec2 *psOut, const SInt16Vec2* psV1, const S
 //////////////////////////////////////////////////////////////////////////
 SInt16Vec2* Int16Vec2Scale(SInt16Vec2 *psOut, const SInt16Vec2 *psV, float32 s)
 {
-	psOut->x = (int16)(psV->x * s);
-	psOut->y = (int16)(psV->y * s);
+	Vec2Scale(psOut, psV, s);
 	return psOut;
 }
 

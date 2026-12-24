@@ -68,13 +68,7 @@ void SFloat32Vec3::Normalize(void)
 //////////////////////////////////////////////////////////////////////////
 bool SFloat32Vec3::CloselyEqual(SFloat32Vec3* ps)
 {
-	if ((FloatEqual(x, ps->x)) &&
-		(FloatEqual(y, ps->y)) &&
-		(FloatEqual(z, ps->z)))
-	{
-		return true;
-	}
-	return false;
+	return Vec3CloselyEqual(this, ps);
 }
 
 
@@ -84,13 +78,7 @@ bool SFloat32Vec3::CloselyEqual(SFloat32Vec3* ps)
 //////////////////////////////////////////////////////////////////////////
 bool SFloat32Vec3::CloselyEqual(SFloat32Vec3* ps, float32 fTolerance)
 {
-	if ((FloatEqual(x, ps->x, fTolerance)) &&
-		(FloatEqual(y, ps->y, fTolerance)) &&
-		(FloatEqual(z, ps->z, fTolerance)))
-	{
-		return true;
-	}
-	return false;
+	return Vec3CloselyEqual(this, ps, fTolerance);
 }
 
 
@@ -148,13 +136,7 @@ void SFloat32Vec3::Fix(void)
 //////////////////////////////////////////////////////////////////////////
 int SFloat32Vec3::WholeNumbers(void)
 {
-	int32 i[3];
-
-	i[0] = (int)FloatWholeNumbers(x);
-	i[1] = (int)FloatWholeNumbers(y);
-	i[2] = (int)FloatWholeNumbers(z);
-
-	return LargestInt(i, 3);
+	return Vec3WholeNumbers(this);
 }
 
 
@@ -234,9 +216,7 @@ SFloat32Vec3* Float32Vec3Cross(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, co
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec3* Float32Vec3Add(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2)
 {
-	psOut->x = psV1->x + psV2->x;
-	psOut->y = psV1->y + psV2->y;
-	psOut->z = psV1->z + psV2->z;
+	Vec3Add(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -247,9 +227,7 @@ SFloat32Vec3* Float32Vec3Add(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, cons
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec3* Float32Vec3Subtract(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2)
 {
-	psOut->x = psV1->x - psV2->x;
-	psOut->y = psV1->y - psV2->y;
-	psOut->z = psV1->z - psV2->z;
+	Vec3Subtract(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -260,9 +238,7 @@ SFloat32Vec3* Float32Vec3Subtract(SFloat32Vec3* psOut, const SFloat32Vec3* psV1,
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec3* Float32Vec3Minimize(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2)
 {
-	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
-	psOut->z = psV1->z < psV2->z ? psV1->z : psV2->z;
+	Vec3Minimize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -273,9 +249,7 @@ SFloat32Vec3* Float32Vec3Minimize(SFloat32Vec3* psOut, const SFloat32Vec3* psV1,
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec3* Float32Vec3Maximize(SFloat32Vec3* psOut, const SFloat32Vec3* psV1, const SFloat32Vec3* psV2)
 {
-	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
-	psOut->z = psV1->z > psV2->z ? psV1->z : psV2->z;
+	Vec3Maximize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -286,9 +260,7 @@ SFloat32Vec3* Float32Vec3Maximize(SFloat32Vec3* psOut, const SFloat32Vec3* psV1,
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec3* Float32Vec3Scale(SFloat32Vec3 *psOut, const SFloat32Vec3 *psV, float32 s)
 {
-	psOut->x = psV->x * s;
-	psOut->y = psV->y * s;
-	psOut->z = psV->z * s;
+	Vec3Scale(psOut, psV, s);
 	return psOut;
 }
 
@@ -299,9 +271,7 @@ SFloat32Vec3* Float32Vec3Scale(SFloat32Vec3 *psOut, const SFloat32Vec3 *psV, flo
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec3* Float32Vec3Lerp(SFloat32Vec3 *psOut, const SFloat32Vec3 *psV1, const SFloat32Vec3 *psV2, float32 s)
 {
-	psOut->x = psV1->x + s * (psV2->x - psV1->x);
-	psOut->y = psV1->y + s * (psV2->y - psV1->y);
-	psOut->z = psV1->z + s * (psV2->z - psV1->z);
+	Vec3Lerp(psOut, psV1, psV2, s);
 	return psOut;
 }
 

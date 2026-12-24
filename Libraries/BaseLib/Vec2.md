@@ -5,11 +5,12 @@ element, and N, a wider type that SquareMagnitude adds the squares in.  It holds
 no virtual function, so a vector is its two numbers in memory, x first, and an array of vectors is an array of
 numbers.
 
-Each vector of two is a struct derived from it for one number type: [`SFloat32Vec2`], [`SFloat64Vec2`],
-[`SInt16Vec2`], [`SInt32Vec2`], [`SInt64Vec2`], [`SIntVec2`], [`SSizeVec2`] and [`SUInt32Vec2`].  The struct takes the
-template's constructors and its assignment with `using` and adds printing.  The functions that take two vectors and
-write a third (a sum, a dot product, the smaller of each element) are beside each struct and aren't members.
-RasterLib also makes one straight from the template, of a number type of its own, with a typedef
+Each vector of two is a struct derived from it for one number type: [`SFloat32Vec2`], [`SFloat64Vec2`], [`SInt16Vec2`],
+[`SInt32Vec2`], [`SInt64Vec2`], [`SIntVec2`], [`SSizeVec2`] and [`SUInt32Vec2`].  The struct takes the template's
+constructors and its assignment with `using` and adds printing.  The functions that take two vectors and write a third
+(a sum, a dot product, the smaller of each element) are beside each struct and aren't members.  What they work out is
+the same for every type and is written once, in templates beside this one ([`Vec2Add`], [`Vec2Lerp`]), which each
+calls, but the whole number vectors' Lerp ([`LerpInteger`]).  RasterLib also makes one straight from the template, of a number type of its own, with a typedef
 ([`SRasterSubpixelVec2`]).
 
 The operators have no sections of their own, so they are described here:

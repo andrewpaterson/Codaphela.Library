@@ -52,13 +52,7 @@ void SIntVec3::Print(CChars* psx, int iWholeNumbers)
 //////////////////////////////////////////////////////////////////////////
 int SIntVec3::WholeNumbers(void)
 {
-	int32 i[3];
-
-	i[0] = (int)CountDigits(x);
-	i[1] = (int)CountDigits(y);
-	i[2] = (int)CountDigits(z);
-
-	return LargestInt(i, 3);
+	return Vec3CountDigits(this);
 }
 
 
@@ -96,9 +90,7 @@ SIntVec3* Int32Vec3Cross(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* 
 //////////////////////////////////////////////////////////////////////////
 SIntVec3* Int32Vec3Add(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
-	psOut->x = psV1->x + psV2->x;
-	psOut->y = psV1->y + psV2->y;
-	psOut->z = psV1->z + psV2->z;
+	Vec3Add(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -109,9 +101,7 @@ SIntVec3* Int32Vec3Add(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* ps
 //////////////////////////////////////////////////////////////////////////
 SIntVec3* Int32Vec3Subtract(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
-	psOut->x = psV1->x - psV2->x;
-	psOut->y = psV1->y - psV2->y;
-	psOut->z = psV1->z - psV2->z;
+	Vec3Subtract(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -122,9 +112,7 @@ SIntVec3* Int32Vec3Subtract(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec
 //////////////////////////////////////////////////////////////////////////
 SIntVec3* Int32Vec3Minimize(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
-	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
-	psOut->z = psV1->z < psV2->z ? psV1->z : psV2->z;
+	Vec3Minimize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -135,9 +123,7 @@ SIntVec3* Int32Vec3Minimize(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec
 //////////////////////////////////////////////////////////////////////////
 SIntVec3* Int32Vec3Maximize(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
-	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
-	psOut->z = psV1->z > psV2->z ? psV1->z : psV2->z;
+	Vec3Maximize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -148,9 +134,7 @@ SIntVec3* Int32Vec3Maximize(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec
 //////////////////////////////////////////////////////////////////////////
 SIntVec3* Int32Vec3Scale(SIntVec3 *psOut, const SIntVec3 *psV, float32 s)
 {
-	psOut->x = (int)(psV->x * s);
-	psOut->y = (int)(psV->y * s);
-	psOut->z = (int)(psV->z * s);
+	Vec3Scale(psOut, psV, s);
 	return psOut;
 }
 

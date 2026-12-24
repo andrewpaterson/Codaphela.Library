@@ -70,14 +70,7 @@ void SFloat32Vec4::Normalize(void)
 //////////////////////////////////////////////////////////////////////////
 bool SFloat32Vec4::CloselyEqual(SFloat32Vec4* ps)
 {
-	if ((FloatEqual(x, ps->x)) &&
-		(FloatEqual(y, ps->y)) &&
-		(FloatEqual(z, ps->z)) &&
-		(FloatEqual(w, ps->w)))
-	{
-		return true;
-	}
-	return false;
+	return Vec4CloselyEqual(this, ps);
 }
 
 
@@ -87,14 +80,7 @@ bool SFloat32Vec4::CloselyEqual(SFloat32Vec4* ps)
 //////////////////////////////////////////////////////////////////////////
 bool SFloat32Vec4::CloselyEqual(SFloat32Vec4* ps, float32 fTolerance)
 {
-	if ((FloatEqual(x, ps->x, fTolerance)) &&
-		(FloatEqual(y, ps->y, fTolerance)) &&
-		(FloatEqual(z, ps->z, fTolerance)) &&
-		(FloatEqual(w, ps->w, fTolerance)))
-	{
-		return true;
-	}
-	return false;
+	return Vec4CloselyEqual(this, ps, fTolerance);
 }
 
 
@@ -156,14 +142,7 @@ void SFloat32Vec4::Fix(void)
 //////////////////////////////////////////////////////////////////////////
 int SFloat32Vec4::WholeNumbers(void)
 {
-	int32 i[4];
-
-	i[0] = (int)FloatWholeNumbers(x);
-	i[1] = (int)FloatWholeNumbers(y);
-	i[2] = (int)FloatWholeNumbers(z);
-	i[3] = (int)FloatWholeNumbers(w);
-
-	return LargestInt(i, 4);
+	return Vec4WholeNumbers(this);
 }
 
 
@@ -229,10 +208,7 @@ float32 Float32Vec4Dot(const SFloat32Vec4 *psV1, const SFloat32Vec4 *psV2)
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec4* Float32Vec4Add(SFloat32Vec4 *psOut, const SFloat32Vec4 *psV1, const SFloat32Vec4 *psV2)
 {
-	psOut->x = psV1->x + psV2->x;
-	psOut->y = psV1->y + psV2->y;
-	psOut->z = psV1->z + psV2->z;
-	psOut->w = psV1->w + psV2->w;
+	Vec4Add(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -243,10 +219,7 @@ SFloat32Vec4* Float32Vec4Add(SFloat32Vec4 *psOut, const SFloat32Vec4 *psV1, cons
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec4* Float32Vec4Subtract(SFloat32Vec4 *psOut, const SFloat32Vec4 *psV1, const SFloat32Vec4 *psV2)
 {
-	psOut->x = psV1->x - psV2->x;
-	psOut->y = psV1->y - psV2->y;
-	psOut->z = psV1->z - psV2->z;
-	psOut->w = psV1->w - psV2->w;
+	Vec4Subtract(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -257,10 +230,7 @@ SFloat32Vec4* Float32Vec4Subtract(SFloat32Vec4 *psOut, const SFloat32Vec4 *psV1,
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec4* Float32Vec4Minimize(SFloat32Vec4 *psOut, const SFloat32Vec4 *psV1, const SFloat32Vec4 *psV2)
 {
-	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
-	psOut->z = psV1->z < psV2->z ? psV1->z : psV2->z;
-	psOut->w = psV1->w < psV2->w ? psV1->w : psV2->w;
+	Vec4Minimize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -271,10 +241,7 @@ SFloat32Vec4* Float32Vec4Minimize(SFloat32Vec4 *psOut, const SFloat32Vec4 *psV1,
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec4* Float32Vec4Maximize(SFloat32Vec4 *psOut, const SFloat32Vec4 *psV1, const SFloat32Vec4 *psV2)
 {
-	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
-	psOut->z = psV1->z > psV2->z ? psV1->z : psV2->z;
-	psOut->w = psV1->w > psV2->w ? psV1->w : psV2->w;
+	Vec4Maximize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -284,10 +251,7 @@ SFloat32Vec4* Float32Vec4Maximize(SFloat32Vec4 *psOut, const SFloat32Vec4 *psV1,
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec4* Float32Vec4Scale(SFloat32Vec4 *psOut, const SFloat32Vec4 *psV, float32 s)
 {
-	psOut->x = psV->x * s;
-	psOut->y = psV->y * s;
-	psOut->z = psV->z * s;
-	psOut->w = psV->w * s;
+	Vec4Scale(psOut, psV, s);
 	return psOut;
 }
 
@@ -298,10 +262,7 @@ SFloat32Vec4* Float32Vec4Scale(SFloat32Vec4 *psOut, const SFloat32Vec4 *psV, flo
 //////////////////////////////////////////////////////////////////////////
 SFloat32Vec4* Float32Vec4Lerp(SFloat32Vec4 *psOut, const SFloat32Vec4 *psV1, const SFloat32Vec4 *psV2, float32 s)
 {
-	psOut->x = psV1->x + s * (psV2->x - psV1->x);
-	psOut->y = psV1->y + s * (psV2->y - psV1->y);
-	psOut->z = psV1->z + s * (psV2->z - psV1->z);
-	psOut->w = psV1->w + s * (psV2->w - psV1->w);
+	Vec4Lerp(psOut, psV1, psV2, s);
 	return psOut;
 }
 

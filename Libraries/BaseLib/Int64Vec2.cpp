@@ -68,12 +68,7 @@ void SInt64Vec2::Print(CChars* psx, int iWholeNumbers)
 //////////////////////////////////////////////////////////////////////////
 int SInt64Vec2::WholeNumbers(void)
 {
-	int32 i[2];
-
-	i[0] = (int)CountDigits(x);
-	i[1] = (int)CountDigits(y);
-
-	return LargestInt(i, 2);
+	return Vec2CountDigits(this);
 }
 
 
@@ -113,8 +108,7 @@ int64 Int64Vec2Cross(const SInt64Vec2* psV1, const SInt64Vec2* psV2)
 //////////////////////////////////////////////////////////////////////////
 SInt64Vec2* Int64Vec2Add(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2)
 {
-	psOut->x = psV1->x + psV2->x;
-	psOut->y = psV1->y + psV2->y;
+	Vec2Add(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -125,8 +119,7 @@ SInt64Vec2* Int64Vec2Add(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt64
 //////////////////////////////////////////////////////////////////////////
 SInt64Vec2* Int64Vec2Subtract(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2)
 {
-	psOut->x = psV1->x - psV2->x;
-	psOut->y = psV1->y - psV2->y;
+	Vec2Subtract(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -137,8 +130,7 @@ SInt64Vec2* Int64Vec2Subtract(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const S
 //////////////////////////////////////////////////////////////////////////
 SInt64Vec2* Int64Vec2Minimize(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2)
 {
-	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	Vec2Minimize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -149,8 +141,7 @@ SInt64Vec2* Int64Vec2Minimize(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const S
 //////////////////////////////////////////////////////////////////////////
 SInt64Vec2* Int64Vec2Maximize(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2)
 {
-	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	Vec2Maximize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -161,8 +152,7 @@ SInt64Vec2* Int64Vec2Maximize(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const S
 //////////////////////////////////////////////////////////////////////////
 SInt64Vec2* Int64Vec2Scale(SInt64Vec2 *psOut, const SInt64Vec2 *psV, float32 s)
 {
-	psOut->x = (int64)(psV->x * s);
-	psOut->y = (int64)(psV->y * s);
+	Vec2Scale(psOut, psV, s);
 	return psOut;
 }
 

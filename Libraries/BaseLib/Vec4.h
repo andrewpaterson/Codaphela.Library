@@ -497,5 +497,151 @@ N SVec4<M, N>::SquareMagnitude(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// What the vectors of each type (SFloat32Vec4, SInt32Vec4...) have in common.
+// psOut may be psV1 or psV2.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+void Vec4Add(SVec4<M, N>* psOut, const SVec4<M, N>* psV1, const SVec4<M, N>* psV2)
+{
+	psOut->x = psV1->x + psV2->x;
+	psOut->y = psV1->y + psV2->y;
+	psOut->z = psV1->z + psV2->z;
+	psOut->w = psV1->w + psV2->w;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+void Vec4Subtract(SVec4<M, N>* psOut, const SVec4<M, N>* psV1, const SVec4<M, N>* psV2)
+{
+	psOut->x = psV1->x - psV2->x;
+	psOut->y = psV1->y - psV2->y;
+	psOut->z = psV1->z - psV2->z;
+	psOut->w = psV1->w - psV2->w;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+void Vec4Minimize(SVec4<M, N>* psOut, const SVec4<M, N>* psV1, const SVec4<M, N>* psV2)
+{
+	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z < psV2->z ? psV1->z : psV2->z;
+	psOut->w = psV1->w < psV2->w ? psV1->w : psV2->w;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+void Vec4Maximize(SVec4<M, N>* psOut, const SVec4<M, N>* psV1, const SVec4<M, N>* psV2)
+{
+	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
+	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
+	psOut->z = psV1->z > psV2->z ? psV1->z : psV2->z;
+	psOut->w = psV1->w > psV2->w ? psV1->w : psV2->w;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N, class S>
+void Vec4Scale(SVec4<M, N>* psOut, const SVec4<M, N>* psV, S s)
+{
+	psOut->x = (M)(psV->x * s);
+	psOut->y = (M)(psV->y * s);
+	psOut->z = (M)(psV->z * s);
+	psOut->w = (M)(psV->w * s);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N, class S>
+void Vec4Lerp(SVec4<M, N>* psOut, const SVec4<M, N>* psV1, const SVec4<M, N>* psV2, S s)
+{
+	psOut->x = (M)(psV1->x + s * (psV2->x - psV1->x));
+	psOut->y = (M)(psV1->y + s * (psV2->y - psV1->y));
+	psOut->z = (M)(psV1->z + s * (psV2->z - psV1->z));
+	psOut->w = (M)(psV1->w + s * (psV2->w - psV1->w));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+bool Vec4CloselyEqual(const SVec4<M, N>* psV1, const SVec4<M, N>* psV2)
+{
+	return FloatEqual(psV1->x, psV2->x) && FloatEqual(psV1->y, psV2->y) && FloatEqual(psV1->z, psV2->z) && FloatEqual(psV1->w, psV2->w);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N, class S>
+bool Vec4CloselyEqual(const SVec4<M, N>* psV1, const SVec4<M, N>* psV2, S fTolerance)
+{
+	return FloatEqual(psV1->x, psV2->x, fTolerance) && FloatEqual(psV1->y, psV2->y, fTolerance) && FloatEqual(psV1->z, psV2->z, fTolerance) && FloatEqual(psV1->w, psV2->w, fTolerance);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The digits before the point of the number with the most, for floats.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+int Vec4WholeNumbers(const SVec4<M, N>* psV)
+{
+	int32	i[4];
+
+	i[0] = (int32)FloatWholeNumbers(psV->x);
+	i[1] = (int32)FloatWholeNumbers(psV->y);
+	i[2] = (int32)FloatWholeNumbers(psV->z);
+	i[3] = (int32)FloatWholeNumbers(psV->w);
+
+	return LargestInt(i, 4);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The digits of the number with the most, for integers.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class N>
+int Vec4CountDigits(const SVec4<M, N>* psV)
+{
+	int32	i[4];
+
+	i[0] = (int32)CountDigits(psV->x);
+	i[1] = (int32)CountDigits(psV->y);
+	i[2] = (int32)CountDigits(psV->z);
+	i[3] = (int32)CountDigits(psV->w);
+
+	return LargestInt(i, 4);
+}
+
+
 #endif // __VEC4_H__
 

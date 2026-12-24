@@ -71,14 +71,7 @@ void SIntVec4::Print(CChars* psx, int iWholeNumbers)
 //////////////////////////////////////////////////////////////////////////
 int SIntVec4::WholeNumbers(void)
 {
-	int32 i[4];
-
-	i[0] = (int)CountDigits(x);
-	i[1] = (int)CountDigits(y);
-	i[2] = (int)CountDigits(z);
-	i[3] = (int)CountDigits(w);
-
-	return LargestInt(i, 4);
+	return Vec4CountDigits(this);
 }
 
 
@@ -98,10 +91,7 @@ longint IntVec4Dot(const SIntVec4* psV1, const SIntVec4* psV2)
 //////////////////////////////////////////////////////////////////////////
 SIntVec4* IntVec4Add(SIntVec4* psOut, const SIntVec4* psV1, const SIntVec4* psV2)
 {
-	psOut->x = psV1->x + psV2->x;
-	psOut->y = psV1->y + psV2->y;
-	psOut->z = psV1->z + psV2->z;
-	psOut->w = psV1->w + psV2->w;
+	Vec4Add(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -112,10 +102,7 @@ SIntVec4* IntVec4Add(SIntVec4* psOut, const SIntVec4* psV1, const SIntVec4* psV2
 //////////////////////////////////////////////////////////////////////////
 SIntVec4* IntVec4Subtract(SIntVec4* psOut, const SIntVec4* psV1, const SIntVec4* psV2)
 {
-	psOut->x = psV1->x - psV2->x;
-	psOut->y = psV1->y - psV2->y;
-	psOut->z = psV1->z - psV2->z;
-	psOut->w = psV1->w - psV2->w;
+	Vec4Subtract(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -126,10 +113,7 @@ SIntVec4* IntVec4Subtract(SIntVec4* psOut, const SIntVec4* psV1, const SIntVec4*
 //////////////////////////////////////////////////////////////////////////
 SIntVec4* IntVec4Minimize(SIntVec4* psOut, const SIntVec4* psV1, const SIntVec4* psV2)
 {
-	psOut->x = psV1->x < psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y < psV2->y ? psV1->y : psV2->y;
-	psOut->z = psV1->z < psV2->z ? psV1->z : psV2->z;
-	psOut->w = psV1->w < psV2->w ? psV1->w : psV2->w;
+	Vec4Minimize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -140,10 +124,7 @@ SIntVec4* IntVec4Minimize(SIntVec4* psOut, const SIntVec4* psV1, const SIntVec4*
 //////////////////////////////////////////////////////////////////////////
 SIntVec4* IntVec4Maximize(SIntVec4* psOut, const SIntVec4* psV1, const SIntVec4* psV2)
 {
-	psOut->x = psV1->x > psV2->x ? psV1->x : psV2->x;
-	psOut->y = psV1->y > psV2->y ? psV1->y : psV2->y;
-	psOut->z = psV1->z > psV2->z ? psV1->z : psV2->z;
-	psOut->w = psV1->w > psV2->w ? psV1->w : psV2->w;
+	Vec4Maximize(psOut, psV1, psV2);
 	return psOut;
 }
 
@@ -154,10 +135,7 @@ SIntVec4* IntVec4Maximize(SIntVec4* psOut, const SIntVec4* psV1, const SIntVec4*
 //////////////////////////////////////////////////////////////////////////
 SIntVec4* IntVec4Scale(SIntVec4 *psOut, const SIntVec4 *psV, float32 s)
 {
-	psOut->x = (int)(psV->x * s);
-	psOut->y = (int)(psV->y * s);
-	psOut->z = (int)(psV->z * s);
-	psOut->w = (int)(psV->w * s);
+	Vec4Scale(psOut, psV, s);
 	return psOut;
 }
 

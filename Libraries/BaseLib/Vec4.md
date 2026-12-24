@@ -8,7 +8,9 @@ numbers.
 Each vector of four is a struct derived from it for one number type: [`SFloat32Vec4`], [`SFloat64Vec4`],
 [`SInt16Vec4`], [`SInt32Vec4`], [`SInt64Vec4`] and [`SIntVec4`].  The struct takes the template's constructors and its
 assignment with `using` and adds printing.  The functions that take two vectors and write a third (a sum, a dot
-product, the smaller of each element) are beside each struct and aren't members.
+product, the smaller of each element) are beside each struct and aren't members.  What they work out is the same for
+every type and is written once, in templates beside this one ([`Vec4Add`], [`Vec4Lerp`]), which each calls,
+but the whole number vectors' Lerp ([`LerpInteger`]).
 
 The operators have no sections of their own, so they are described here:
 
