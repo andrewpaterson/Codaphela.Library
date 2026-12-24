@@ -38,42 +38,6 @@ void CRay::Init(SFloat32Vec3* psStart, SFloat32Vec3* psDirection)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRay::SetFromPositions(SFloat32Vec3* s, SFloat32Vec3* e)
-{
-	msStart = (*s);
-	Float32Vec3Subtract((SFloat32Vec3*)&msDirection, (SFloat32Vec3*)e, (SFloat32Vec3*)s);
-	Float32Vec3Normalise((SFloat32Vec3*)&msDirection, (SFloat32Vec3*)&msDirection);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CRay::SetFromDirection(SFloat32Vec3* psStartOfRay, SFloat32Vec3* psDirection)
-{
-	msStart = (*psStartOfRay);
-	msDirection = (*psDirection);
-	Float32Vec3Normalise((SFloat32Vec3*)&msDirection, (SFloat32Vec3*)&msDirection);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CRay::SetFromDirection(float32 xs, float32 ys, float32 zs, float32 xd, float32 yd, float32 zd)
-{
-	msStart.Init(xs, ys, zs);
-	msDirection.Init(xd, yd, zd);
-	Float32Vec3Normalise(&msDirection, &msDirection);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CRay::Copy(CRay* pcSource)
 {
 	msStart.Copy(&pcSource->msStart);
