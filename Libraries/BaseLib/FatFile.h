@@ -46,6 +46,7 @@ public:
 	uint32		Size(void) noexcept;
 	bool		IsBusy(void) const noexcept;
 	CFatVolume*	GetVolume(void) const { return mpcVolume; }
+	//noinspection UnusedLibraryFunction: HCP65's kernal calls it (KernalFileInUse).
 	const SFatDirectoryEntry*	GetDirectoryEntry(void) const { return &msFile.sDirectoryEntry; }
 	uint8		GetAccessFlags(void) const noexcept;
 
