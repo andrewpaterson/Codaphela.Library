@@ -110,8 +110,10 @@ void TestDateSaveFails(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A reset clears both totals, and updates can come closer together than a millisecond.
+// Not on a 65: the simulator has no clock, so waiting for one never ends, and the kernal's ticks are 4 milliseconds.
 //
 //////////////////////////////////////////////////////////////////////////
+#ifndef __LIBC65__
 void TestTimer(void)
 {
 	CTimer	cTimer;
@@ -139,13 +141,10 @@ void TestTimer(void)
 		}
 		fMost = (cTimer.mfUpdatesPerSecond > fMost) ? cTimer.mfUpdatesPerSecond : fMost;
 	}
-#ifdef __W65C816__
-	AssertTrue(fMost > 0.0f);  //An update takes the W65C816 more than a millisecond.
-#else
 	AssertTrue(fMost > 1000.0f);
-#endif // __W65C816__
 	cTimer.Kill();
 }
+#endif // !__LIBC65__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -159,7 +158,9 @@ void TestDate(void)
 	TestDateTimeInitTime();
 	TestDateTimeInitNow();
 	TestDateSaveFails();
+#ifndef __LIBC65__
 	TestTimer();
+#endif // !__LIBC65__
 
 	TestStatistics();
 }

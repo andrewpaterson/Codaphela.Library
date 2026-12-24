@@ -8,7 +8,7 @@ same moment however long after it they are asked.
 The clock is [`GetDebugTickCount`], milliseconds from a clock that only goes forward (`#!text CLOCK_MONOTONIC` on
 Linux, the performance counter on Windows, the kernal's ticks of 3.90625 ms on the HCP65).  A 65C64 program, and
 one run with no kernal, has no clock: no time passes.  [`GetDebugMicroseconds`] is the same clock in microseconds,
-for timing what takes less than a millisecond; the timer doesn't use it.
+for timing what takes less than a millisecond, as the time between two updates can.
 
 How it is driven:
 
