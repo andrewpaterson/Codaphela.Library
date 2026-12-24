@@ -515,16 +515,7 @@ bool CNamedIndexedData::GetWithName(OIndex oi, CChars* pszName, lsize* puiDataSi
 //////////////////////////////////////////////////////////////////////////
 bool CNamedIndexedData::Get(const char* szName, void* pvData)
 {
-	OIndex	oi;
-	bool	bResult;
-
-	oi = mcNames.Get(szName);
-	if (oi != INVALID_O_INDEX)
-	{
-		bResult = Get(oi, NULL, pvData, 0);
-		return bResult;
-	}
-	return false;
+	return Get(szName, NULL, pvData, 0);
 }
 
 
@@ -553,16 +544,7 @@ bool CNamedIndexedData::Get(const char* szName, lsize* puiDataSize, void* pvData
 //////////////////////////////////////////////////////////////////////////
 bool CNamedIndexedData::Get(CChars* pszName, void* pvData)
 {
-	OIndex	oi;
-	bool	bResult;
-
-	oi = mcNames.Get(pszName);
-	if (oi != INVALID_O_INDEX)
-	{
-		bResult = Get(oi, NULL, pvData, 0);
-		return bResult;
-	}
-	return false;
+	return Get(pszName, NULL, pvData, 0);
 }
 
 
@@ -1121,7 +1103,7 @@ bool CNamedIndexedData::ValidateConfigInitialised(void)
 	bool	bResult;
 
 	bResult = mcData.ValidateConfigInitialised();
-	bResult |= mcNames.ValidateConfigInitialised();
+	bResult &= mcNames.ValidateConfigInitialised();
 
 	return bResult;
 }
@@ -1136,7 +1118,7 @@ bool CNamedIndexedData::ValidateConfigKilled(void)
 	bool	bResult;
 
 	bResult = mcData.ValidateConfigKilled();
-	bResult |= mcNames.ValidateConfigKilled();
+	bResult &= mcNames.ValidateConfigKilled();
 
 	return bResult;
 }

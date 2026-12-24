@@ -245,12 +245,11 @@ Walks the records and checks that each named one's name gives its index back.
 
 ### [`CNamedIndexedData::ValidateConfigInitialised`]
 
-Whether the records' and the names' configs are initialised.  This is a bug: the two answers are joined with or,
-so it is true when either is.
+Whether the records' and the names' configs are both initialised.
 
 ### [`CNamedIndexedData::ValidateConfigKilled`]
 
-Whether the two configs have been killed.  It has the same bug: true when either has.
+Whether both configs have been killed.
 
 ### [`CNamedIndexedData::ValidateCache`]
 

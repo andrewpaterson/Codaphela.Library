@@ -311,8 +311,8 @@ has no value; a value that isn't text is returned all the same.
 
 ### [`CMapAccess::GetIntShort`]
 
-Meant to return the int16 kept for the key iKey (its 4 bytes), or iNullValue if it has none.  It looks the key up by 2
-bytes, not 4, so it finds the key of iKey's first 2 bytes, as GetShortShort would, and never a key PutIntShort put.
+Returns the int16 kept for the key iKey (its 4 bytes), read from the value's first 2 bytes, or iNullValue if the key
+has no value.
 
 ### [`CMapAccess::GetIntInt`]
 

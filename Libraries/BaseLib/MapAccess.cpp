@@ -490,7 +490,7 @@ int16 CMapAccess::GetIntShort(int32 iKey, int16 iNullValue)
 {
 	int16* pi;
 
-	pi = (int16*)Get(&iKey, sizeof(int16), NULL);
+	pi = (int16*)Get(&iKey, sizeof(int32), NULL);
 	if (pi)
 	{
 		return *pi;

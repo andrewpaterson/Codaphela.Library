@@ -307,6 +307,30 @@ void TestMapAccessIndexBlock(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An int32 key is found by all of it, not by its first two bytes, which an int16 key may have too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapAccessIntShort(void)
+{
+	CMapBlock		cMap;
+	CMapMapAccess	cAccess;
+
+	cMap.Init();
+	cAccess.Init(&cMap);
+
+	AssertNotNull(cAccess.PutIntShort(0x00020001, 33));
+	AssertNotNull(cAccess.PutShortShort(1, 44));
+	AssertInt(33, cAccess.GetIntShort(0x00020001));
+	AssertInt(44, cAccess.GetShortShort(1));
+	AssertInt(-5, cAccess.GetIntShort(1, -5));
+
+	cAccess.Kill();
+	cMap.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapAccess(void)
@@ -315,6 +339,7 @@ void TestMapAccess(void)
 
 	TestMapAccessMapBlock();
 	TestMapAccessIndexBlock();
+	TestMapAccessIntShort();
 
 	TestStatistics();
 }
