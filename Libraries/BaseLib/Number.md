@@ -481,6 +481,10 @@ out.
 - `pauiPlaced`: working room as long as this number's digits, where the moved words are put together.
 - Returns: false if a digit lands above the most whole numbers or a carry goes past it.
 
+### [`CNumber::PrivateGetSign`]
+
+Returns -1 if the number is below zero, 0 if it is zero, whatever its sign flag, and 1 if it is above.
+
 ### [`CNumber::PrivateGreaterThan`]
 
 Whether this number's digits are greater than pcNumber's, taking no notice of either sign.  Zero is tested for

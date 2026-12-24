@@ -1713,70 +1713,46 @@ bool CNumber::Equals(CNumber* pcNumber)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// -1 for a number below zero, 0 for zero and 1 for a number above it.
+//
+//////////////////////////////////////////////////////////////////////////
+int CNumber::PrivateGetSign(void)
+{
+	if (IsZero())
+	{
+		return 0;
+	}
+	return IsNegative() ? -1 : 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::GreaterThan(CNumber* pcNumber)
 {
-	bool	bThisNegative;
-	bool	bOtherNegative;
-	bool	bThisZero;
-	bool	bOtherZero;
+	int	iThisSign;
+	int	iOtherSign;
 
 	if (IsError() || pcNumber->IsError())
 	{
 		return false;
 	}
 
-	bThisNegative = IsNegative();
-	bOtherNegative = pcNumber->IsNegative();
-	bThisZero = IsZero();
-	bOtherZero = pcNumber->IsZero();
+	iThisSign = PrivateGetSign();
+	iOtherSign = pcNumber->PrivateGetSign();
+	if (iThisSign != iOtherSign)
+	{
+		return iThisSign > iOtherSign;
+	}
+	if (iThisSign == 0)
+	{
+		return false;
+	}
 
-	if (bThisZero)
-	{
-		if (bOtherZero)
-		{
-			return false;
-		}
-		else if (bOtherNegative)
-		{
-			return true;
-		}
-		else
-		{
-			return false;
-		}
-	}
-	else if (bThisNegative)
-	{
-		if (bOtherZero)
-		{
-			return false;
-		}
-		else if (bOtherNegative)
-		{
-			return !PrivateGreaterThanOrEquals(pcNumber);
-		}
-		else
-		{
-			return false;
-		}
-	}
-	else
-	{
-		if (bOtherZero)
-		{
-			return true;
-		}
-		else if (bOtherNegative)
-		{
-			return true;
-		}
-		else
-		{
-			return PrivateGreaterThan(pcNumber);
-		}
-	}
+	//Two negative numbers are in the other order than their digits.
+	return (iThisSign < 0) ? !PrivateGreaterThanOrEquals(pcNumber) : PrivateGreaterThan(pcNumber);
 }
 
 
@@ -1786,66 +1762,27 @@ bool CNumber::GreaterThan(CNumber* pcNumber)
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::GreaterThanOrEquals(CNumber* pcNumber)
 {
-	bool	bThisNegative;
-	bool	bOtherNegative;
-	bool	bThisZero;
-	bool	bOtherZero;
+	int	iThisSign;
+	int	iOtherSign;
 
 	if (IsError() || pcNumber->IsError())
 	{
 		return false;
 	}
 
-	bThisNegative = IsNegative();
-	bOtherNegative = pcNumber->IsNegative();
-	bThisZero = IsZero();
-	bOtherZero = pcNumber->IsZero();
+	iThisSign = PrivateGetSign();
+	iOtherSign = pcNumber->PrivateGetSign();
+	if (iThisSign != iOtherSign)
+	{
+		return iThisSign > iOtherSign;
+	}
+	if (iThisSign == 0)
+	{
+		return true;
+	}
 
-	if (bThisZero)
-	{
-		if (bOtherZero)
-		{
-			return true;
-		}
-		else if (bOtherNegative)
-		{
-			return true;
-		}
-		else
-		{
-			return false;
-		}
-	}
-	else if (bThisNegative)
-	{
-		if (bOtherZero)
-		{
-			return false;
-		}
-		else if (bOtherNegative)
-		{
-			return !PrivateGreaterThan(pcNumber);
-		}
-		else
-		{
-			return false;
-		}
-	}
-	else
-	{
-		if (bOtherZero)
-		{
-			return true;
-		}
-		else if (bOtherNegative)
-		{
-			return true;
-		}
-		else
-		{
-			return PrivateGreaterThanOrEquals(pcNumber);
-		}
-	}
+	//Two negative numbers are in the other order than their digits.
+	return (iThisSign < 0) ? !PrivateGreaterThan(pcNumber) : PrivateGreaterThanOrEquals(pcNumber);
 }
 
 

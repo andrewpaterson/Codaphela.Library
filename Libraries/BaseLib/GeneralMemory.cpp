@@ -453,6 +453,25 @@ void CGeneralMemory::CopyAllocation(void* pvDest, void* pvSource, lsize uiDestSi
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Fills in a new allocation's header.  Returns the caller's memory after it,
+// or NULL if there was no memory for the allocation.
+//
+//////////////////////////////////////////////////////////////////////////
+static void* InitAllocation(SGeneralMemoryAllocation* psMemoryAllocation, lsize uiSize, size uiAllocCount)
+{
+	if (psMemoryAllocation == NULL)
+	{
+		return NULL;
+	}
+	psMemoryAllocation->uiSize = uiSize;
+	psMemoryAllocation->uiAllocCount = uiAllocCount;
+	psMemoryAllocation->szDebug[0] = psMemoryAllocation->szDebug[1] = psMemoryAllocation->szDebug[2] = psMemoryAllocation->szDebug[3] = -1;
+	return RemapSinglePointer(psMemoryAllocation, sizeof(SGeneralMemoryAllocation));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void* CGeneralMemory::AllocateInFreeList(CFreeList* pcFreeList, size uiElementSize)
@@ -460,14 +479,7 @@ void* CGeneralMemory::AllocateInFreeList(CFreeList* pcFreeList, size uiElementSi
 	SGeneralMemoryAllocation*	psMemoryAllocation;
 
 	psMemoryAllocation = (SGeneralMemoryAllocation*)pcFreeList->Add();
-	if (psMemoryAllocation == NULL)
-	{
-		return NULL;
-	}
-	psMemoryAllocation->uiSize = uiElementSize;
-	psMemoryAllocation->uiAllocCount = muiAllocCount;
-	psMemoryAllocation->szDebug[0] = psMemoryAllocation->szDebug[1] = psMemoryAllocation->szDebug[2] = psMemoryAllocation->szDebug[3] = -1;
-	return RemapSinglePointer(psMemoryAllocation, sizeof(SGeneralMemoryAllocation));
+	return InitAllocation(psMemoryAllocation, uiElementSize, muiAllocCount);
 }
 
 
@@ -544,14 +556,7 @@ void* CGeneralMemory::AllocateInLargeList(lsize uiSize, uint16 uiAlignment, int1
 	SGeneralMemoryAllocation*	psMemoryAllocation;
 
 	psMemoryAllocation = (SGeneralMemoryAllocation*)mcLargeList.InsertAfterTail(uiSize + sizeof(SGeneralMemoryAllocation), uiAlignment, HeaderOffset(uiAlignment, iOffset));
-	if (psMemoryAllocation == NULL)
-	{
-		return NULL;
-	}
-	psMemoryAllocation->uiSize = uiSize;
-	psMemoryAllocation->uiAllocCount = muiAllocCount;
-	psMemoryAllocation->szDebug[0] = psMemoryAllocation->szDebug[1] = psMemoryAllocation->szDebug[2] = psMemoryAllocation->szDebug[3] = -1;
-	return RemapSinglePointer(psMemoryAllocation, sizeof(SGeneralMemoryAllocation));
+	return InitAllocation(psMemoryAllocation, uiSize, muiAllocCount);
 }
 
 

@@ -195,6 +195,7 @@ public:
 	void		PrivateFindEnds(void);
 	void		PrivateNoDigits(void);
 	bool		PrivateAddPlaced(uint16* pauiSource, int16 iSourceWords, int16 iShift, uint16* pauiPlaced);
+	int			PrivateGetSign(void);
 	bool		PrivateGreaterThan(CNumber* pcNumber);
 	bool		PrivateGreaterThanOrEquals(CNumber* pcNumber);
 	char		PrivateDivide(CNumber* pcDivisor, bool* pbExact);

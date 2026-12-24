@@ -1198,9 +1198,9 @@ void TestCharsInsertCount(void)
 // A text with more characters than the string can count leaves it as it was.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection TestWithoutAssert: only the W65C816's size is small enough for a text to pass.
 void TestCharsAppendTooLong(void)
 {
-#ifndef BUILD_64
 #ifdef __W65C816__
 	CChars	sz;
 	char*	szLong;
@@ -1216,7 +1216,6 @@ void TestCharsAppendTooLong(void)
 	sz.Kill();
 	free(szLong);
 #endif // __W65C816__
-#endif // !BUILD_64
 }
 
 

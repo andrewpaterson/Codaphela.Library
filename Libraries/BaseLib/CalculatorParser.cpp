@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #include "PointerFunctions.h"
 #include "StackMemory.h"
+#include "StringHelper.h"
 #include "CalculatorParser.h"
 #include "CalculatorOperator.h"
 #include "CalculatorSymbols.h"
@@ -430,10 +431,7 @@ CCalcConstExpression* CCalculatorParser::Value(void)
 //////////////////////////////////////////////////////////////////////////
 bool CCalculatorParser::IsNameNotOperator(CCalculatorOperator* pcDefinition)
 {
-	char	c;
-
-	c = pcDefinition->GetSymbol()[0];
-	if (!(((c >= 'a') && (c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || (c == '_')))
+	if (!IsAsciiNameStart(pcDefinition->GetSymbol()[0]))
 	{
 		return false;
 	}

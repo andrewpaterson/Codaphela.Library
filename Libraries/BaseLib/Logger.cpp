@@ -251,15 +251,22 @@ void CLogger::Break(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The texts after a message's first, up to the NULL that ends them.  One
-// too low to be a text stops it: the caller left out the NULL, or gave a
-// number.
+// Makes a message of its first text (nothing if that is NULL) and the texts
+// after it, up to the NULL that ends them.  One too low to be a text stops
+// it: the caller left out the NULL, or gave a number.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AppendArguments(CChars* pszDest, va_list vaMarker)
+static void InitFromArguments(CChars* pszDest, const char* szText, va_list vaMarker)
 {
 	char*	sz;
 
+	if (szText == NULL)
+	{
+		pszDest->Init();
+		return;
+	}
+
+	pszDest->Init(szText);
 	sz = va_arg(vaMarker, char*);
 	while (sz != NULL)
 	{
@@ -283,20 +290,12 @@ bool CLogger::Error2(const char* szText, ...)
 	va_list		vaMarker;
 	CChars		szError;
 
-	if (szText)
-	{
-		szError.Init(szText);
-		va_start(vaMarker, szText);
-		AppendArguments(&szError, vaMarker);
-		va_end(vaMarker);
+	va_start(vaMarker, szText);
+	InitFromArguments(&szError, szText, vaMarker);
+	va_end(vaMarker);
 
-		Error(szError.Text());
-		szError.Kill();
-	}
-	else
-	{
-		Error("");
-	}
+	Error(szError.Text());
+	szError.Kill();
 
 	return false;
 }
@@ -328,20 +327,12 @@ bool CLogger::Warning2(const char* szText, ...)
 	va_list		vaMarker;
 	CChars		szError;
 
-	if (szText)
-	{
-		szError.Init(szText);
-		va_start(vaMarker, szText);
-		AppendArguments(&szError, vaMarker);
-		va_end(vaMarker);
+	va_start(vaMarker, szText);
+	InitFromArguments(&szError, szText, vaMarker);
+	va_end(vaMarker);
 
-		Warning(szError.Text());
-		szError.Kill();
-	}
-	else
-	{
-		Warning("");
-	}
+	Warning(szError.Text());
+	szError.Kill();
 
 	return false;
 }
@@ -356,20 +347,12 @@ void CLogger::Info2(const char* szText, ...)
 	va_list		vaMarker;
 	CChars		szInfo;
 
-	if (szText)
-	{
-		szInfo.Init(szText);
-		va_start(vaMarker, szText);
-		AppendArguments(&szInfo, vaMarker);
-		va_end(vaMarker);
+	va_start(vaMarker, szText);
+	InitFromArguments(&szInfo, szText, vaMarker);
+	va_end(vaMarker);
 
-		Info(szInfo.Text());
-		szInfo.Kill();
-	}
-	else
-	{
-		Info("");
-	}
+	Info(szInfo.Text());
+	szInfo.Kill();
 }
 
 
@@ -392,20 +375,12 @@ void CLogger::Debug2(const char* szText, ...)
 	va_list		vaMarker;
 	CChars		szInfo;
 
-	if (szText)
-	{
-		szInfo.Init(szText);
-		va_start(vaMarker, szText);
-		AppendArguments(&szInfo, vaMarker);
-		va_end(vaMarker);
+	va_start(vaMarker, szText);
+	InitFromArguments(&szInfo, szText, vaMarker);
+	va_end(vaMarker);
 
-		Debug(szInfo.Text());
-		szInfo.Kill();
-	}
-	else
-	{
-		Debug("");
-	}
+	Debug(szInfo.Text());
+	szInfo.Kill();
 }
 
 
