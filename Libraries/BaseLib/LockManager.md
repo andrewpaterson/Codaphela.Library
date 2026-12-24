@@ -28,8 +28,9 @@ For a waiting request, the thread that made it, which it holds up.  It is 0 for 
 
 ## [`SLockOwner`]
 
-A transaction and the thread that began it.  A lock manager knows transactions only by their numbers, so its owner
-lists these for it ([`CCodabase::LockOwners`]) when a wait is to be followed through threads.
+A transaction and the thread that began it, which is the one that can end it.  A lock manager knows transactions only
+by their numbers, so its owner lists these for it ([`CCodabase::LockOwners`]) when a wait is to be followed through
+threads.
 
 ### [`SLockOwner::iTransaction`]
 
