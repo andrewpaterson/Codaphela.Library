@@ -211,6 +211,7 @@ void CMeshDisplace::Init(Ptr<CSolidTexture> pTexture, float32 fAmount)
 	PreInit();
 
 	mpTexture = pTexture;
+	mapSlotTextures.Init();
 	mfAmount = fAmount;
 
 	PostInit();
@@ -225,6 +226,7 @@ void CMeshDisplace::Class(void)
 {
 	CMeshModifier::Class();
 	M_Pointer(mpTexture);
+	M_Embedded(mapSlotTextures);
 	U_Float32(mfAmount);
 }
 
@@ -239,6 +241,42 @@ void CMeshDisplace::SetTexture(Ptr<CSolidTexture> pTexture)
 }
 
 
+void CMeshDisplace::AddSlotTexture(Ptr<CSolidTexture> pTexture) { mapSlotTextures.Add(pTexture); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lowest slot of each corner's faces, a face with none being of the
+// first; -1 for a corner of no face.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshDisplace::CornerSlots(CArrayLargeInt* paiSlots, CMesh* pcMesh)
+{
+	int*	piCorners;
+	int*	piSlot;
+	int		iSlot;
+	int		iFace;
+	int		i;
+
+	paiSlots->Resize((lsize)pcMesh->NumCorners());
+	paiSlots->SetArrayValues(-1);
+	for (iFace = 0; iFace < pcMesh->NumFaces(); iFace++)
+	{
+		iSlot = pcMesh->mcMaterials.InUse() ? pcMesh->mcMaterials.mcFaces.GetValue(iFace) : 0;
+		iSlot = (iSlot < 0) ? 0 : iSlot;
+		piCorners = pcMesh->GetFaceCorners(iFace);
+		for (i = 0; i < NUM_FACE_CORNERS; i++)
+		{
+			piSlot = paiSlots->Get(piCorners[i]);
+			if ((*piSlot == -1) || (iSlot < *piSlot))
+			{
+				*piSlot = iSlot;
+			}
+		}
+	}
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -248,17 +286,27 @@ Ptr<CMesh> CMeshDisplace::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 	Ptr<CMesh>					pOutput;
 	CArrayMeshDisplaceCorner	asCorners;
 	CArrayLargeFloat32Vec3		asPositions;
+	CArrayLargeInt				aiSlots;
 	SMeshDisplaceCorner*		psCorner;
+	CSolidTexture*				pcTexture;
 	SSolidSample				sSample;
 	SFloat32Vec3				sPosition;
 	int							i;
 	int							iNumCorners;
+	int							iSlot;
+	bool						bSlots;
 
-	if (mpTexture.IsNull() || (mfAmount == 0.0f) || (pMesh->NumFaces() == 0))
+	bSlots = (mapSlotTextures.NumElements() > 0);
+	if ((mpTexture.IsNull() && !bSlots) || (mfAmount == 0.0f) || (pMesh->NumFaces() == 0))
 	{
 		return pMesh;
 	}
 
+	aiSlots.Init();
+	if (bSlots)
+	{
+		CornerSlots(&aiSlots, &pMesh);
+	}
 	asCorners.Init();
 	MeshDisplaceMeasure(&asCorners, &pMesh);
 
@@ -270,10 +318,20 @@ Ptr<CMesh> CMeshDisplace::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 		psCorner = asCorners.Get(i);
 		sPosition = *pMesh->GetPosition(i);
 		sSample.Init();
-		mpTexture->Sample(&sPosition, &psCorner->sNormal, psCorner->fShortest, &sSample);
+		pcTexture = &mpTexture;
+		if (bSlots)
+		{
+			iSlot = aiSlots.GetValue(i);
+			pcTexture = ((iSlot >= 0) && ((size)iSlot < mapSlotTextures.NumElements())) ? mapSlotTextures.GetPlain((size)iSlot) : NULL;
+		}
+		if (pcTexture != NULL)
+		{
+			pcTexture->Sample(&sPosition, &psCorner->sNormal, psCorner->fShortest, &sSample);
+		}
 		*asPositions.Get(i) = sPosition + psCorner->sNormal * (sSample.fHeight * mfAmount);
 	}
 	asCorners.Kill();
+	aiSlots.Kill();
 
 	pOutput = OLMalloc<CMesh>(eLifetime);
 	pOutput->CopyFrom(&pMesh);

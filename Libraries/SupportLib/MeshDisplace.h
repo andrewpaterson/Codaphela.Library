@@ -41,24 +41,31 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //
 //Its parameter is mfAmount alone.  The texture is given by whoever holds the modifier (HCP65-Sculpt gives an object's own
 //material's), and isn't to change while the mesh is made.
+//
+//A mesh of several materials may have a texture for each of its slots (AddSlotTexture, CMeshMaterials' mcFaces), used in place of
+//the one texture: a corner is moved by that of the lowest slot of its faces, so where two slots meet they stay joined.  A slot
+//with none isn't moved.
 //Design page: Docs/libraries/supportlib/scenes.md
 class CMeshDisplace : public CMeshModifier
 {
 CONSTRUCTABLE(CMeshDisplace);
 DESTRUCTABLE(CMeshDisplace);
 protected:
-	Ptr<CSolidTexture>	mpTexture;
-	float32				mfAmount;
+	Ptr<CSolidTexture>		mpTexture;
+	CArray<CSolidTexture>	mapSlotTextures;  //One for each slot, NULL for one with none; empty for mpTexture on every face.
+	float32					mfAmount;
 
 public:
 	void		Init(Ptr<CSolidTexture> pTexture, float32 fAmount);
 	void		Class(void) override;
 
 	void		SetTexture(Ptr<CSolidTexture> pTexture);
+	void		AddSlotTexture(Ptr<CSolidTexture> pTexture);  //The next slot's, from 0.
 
 	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
 
 protected:
+	void							CornerSlots(CArrayLargeInt* paiSlots, CMesh* pcMesh);
 	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
 	float64							ReadParameter(int32 iIndex) override;
 	void							WriteParameter(int32 iIndex, float64 fValue) override;

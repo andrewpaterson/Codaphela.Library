@@ -328,6 +328,48 @@ void TestMeshDisplaceLeavesMesh(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each slot's faces are moved by its own texture, one with none not at
+// all, and corners two slots share by the lower's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshDisplaceSlots(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CMesh>			pSource;
+	Ptr<CMesh>			pOutput;
+	Ptr<CMeshDisplace>	pDisplace;
+	float32				fExpected;
+	int					i;
+
+	pSource = TestMeshDisplaceMakePlane(4);
+	pSource->mcMaterials.mbInUse = true;
+	while ((int)pSource->mcMaterials.mcFaces.NumElements() < pSource->NumFaces())
+	{
+		pSource->mcMaterials.AddFace();
+	}
+	for (i = 8; i < pSource->NumFaces(); i++)
+	{
+		pSource->mcMaterials.mcFaces.SetValue(i, (i < 16) ? 1 : 2);  //The first row's have none, so they're the first slot's.
+	}
+	cStack.Init(pSource);
+	pDisplace = cStack.AddModifier<CMeshDisplace>(Ptr<CSolidTexture>(NULL), 2.0f);
+	pDisplace->AddSlotTexture(OPMalloc<CTestDisplaceHeight>(1.0f, 0.0f, 0.0f, 0.0f));
+	pDisplace->AddSlotTexture(OPMalloc<CTestDisplaceHeight>(-0.5f, 0.0f, 0.0f, 0.0f));
+	pOutput = cStack.GetOutput();
+	AssertInt(25, pOutput->NumCorners());
+	for (i = 0; i < 25; i++)
+	{
+		fExpected = (i < 10) ? 2.0f : ((i < 15) ? -1.0f : 0.0f);  //Rows of five: two of the first slot's, one of the second's alone.
+		AssertFloat(fExpected, pOutput->GetPosition(i)->y, 6);
+	}
+	AssertInt(1, pOutput->mcMaterials.mcFaces.GetValue(8));
+	pDisplace = NULL;
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshDisplace(void)
@@ -342,6 +384,7 @@ void TestMeshDisplace(void)
 	TestMeshDisplaceSharpEdges();
 	TestMeshDisplaceWidth();
 	TestMeshDisplaceLeavesMesh();
+	TestMeshDisplaceSlots();
 
 	ObjectsKill(false);
 	DataIOKill();

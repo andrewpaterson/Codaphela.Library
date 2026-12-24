@@ -146,7 +146,8 @@ corners to move.  It keeps every detail but polygons, and a middle is half way b
 Displace ([`CMeshDisplace`]) moves each corner along its normal by a texture's height there, times its amount.  It moves
 the surface, never the object.
 
-- The height is a [`CSolidTexture`]'s, given by the program that holds the modifier ([`CMeshDisplace::SetTexture`]).
+- The height is a [`CSolidTexture`]'s, given by the program that holds the modifier ([`CMeshDisplace::SetTexture`]), or
+  one for each of the mesh's material slots ([`CMeshDisplace::AddSlotTexture`]).
   HCP65-Sculpt gives an object's own material's.
 - It adds no corners.  A mesh coarser than the texture's detail is divided first.
 - The texture is sampled over the shortest edge at the corner, so what's finer than the mesh is averaged away.
