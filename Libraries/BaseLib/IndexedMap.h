@@ -18,8 +18,8 @@ protected:
 	CDurableFile								mcDescriptorsFile;
 
 public:
-	void	Init(CDurableFileController* pcDurableFileControl, char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, EIndexWriteThrough eWriteThrough);
-	void	Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, EIndexWriteThrough eWriteThrough, CIndexedDataEvictionCallback* pcEvictionUserCallback);
+	bool	Init(CDurableFileController* pcDurableFileControl, char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, EIndexWriteThrough eWriteThrough);
+	bool	Init(CDurableFileController* pcDurableFileControl, const char* szSubDirectory, const char* szDataExtension, const char* szDescriptorName, const char* szDescriptorRewrite, lsize iCacheSize, EIndexWriteThrough eWriteThrough, CIndexedDataEvictionCallback* pcEvictionUserCallback);
 	void	Kill(void) override;
 
 	bool	CanKill(void);
@@ -35,8 +35,9 @@ public:
 	bool	TestGetDescriptor(OIndex oi, CIndexedDataDescriptor* pcDescriptor);
 
 protected:
-	void	InitIndices(CDurableFileController* pcDurableFileControl, bool bDirtyTesting);
-	void	NullCachedDescriptors(void);
+	bool	InitIndices(CDurableFileController* pcDurableFileControl);
+	bool	ReadDescriptors(void);
+	bool	WriteDescriptors(void);
 
 	bool	GetDescriptor(OIndex oi, CIndexedDataDescriptor* pcDescriptor, bool bNoEviction = false) override;
 	bool	SetDescriptor(OIndex oi, CIndexedDataDescriptor* pcDescriptor, bool bNoEviction = false) override;

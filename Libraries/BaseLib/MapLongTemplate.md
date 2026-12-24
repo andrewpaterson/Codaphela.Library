@@ -26,8 +26,7 @@ itself, so the map mustn't have been Init'd.  It doesn't set whether Put overwri
 leaves it as it was), so it isn't clear what a Put of a key already there does in a map read into an object never
 Init'd.
 
-[`CIndexedMap::InitIndices`] reads its descriptors this way when their file exists, and Inits the map when it
-doesn't.
+[`CIndexedMap::ReadDescriptors`] reads its descriptors' file this way.
 
 - Returns: false if the file couldn't be read, or a key or a value in it isn't its type's size
   ([`CMapTemplateTemplate::Read`]).

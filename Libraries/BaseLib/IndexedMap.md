@@ -10,11 +10,11 @@ Its files:
 
 - The data files go in the subdirectory Init is given, under the names it is given.
 - The descriptors go in `Descriptors.IDX` (and `_Descriptors.IDX` in the backup directory) in the controller's
-  directory itself, whatever the subdirectory, so two maps on one controller would share it.  The descriptors are
-  written as their raw bytes, cache pointers included; Init clears those when it reads them back.
+  directory itself, whatever the subdirectory, so two maps on one controller would share it.  The file is a map of
+  each index to its [`SIndexedFileDataDescriptor`], the record's size and slot, and has the same bytes on every build.
 
 Init begins and ends the controller's bracket itself, so it must be called with none open: inside one, its Begin fails
-and its End ends the caller's bracket.  Flush needs a bracket open, as every read and write of a record does.  Kill
+and its End ends the caller's bracket.  Files it can't read make it fail, and it leaves them as they were.  Flush needs a bracket open, as every read and write of a record does.  Kill
 writes nothing: Flush first.  Nothing ever evicts a descriptor, so EvictData does nothing.
 
 ### [`CIndexedMap::mcDescriptors`]
@@ -26,12 +26,12 @@ UpdateDescriptorCache and RemoveDescriptor read and change it, and Flush writes 
 
 Whether the descriptors file holds what the map holds.  InitIndices sets it true; SetDescriptor sets it false when it
 adds a descriptor or changes a size or slot, and RemoveDescriptor whenever it is called; Flush writes the map when it
-is false and sets it true.  CanKill reads it.
+is false and sets it true if that succeeds.  CanKill reads it.
 
 ### [`CIndexedMap::mcDescriptorsFile`]
 
-The durable file the descriptors are written to, `Descriptors.IDX`.  InitIndices names it and reads it; Flush writes
-it.
+The durable file the descriptors are written to, `Descriptors.IDX`.  InitIndices names it, ReadDescriptors reads it
+and WriteDescriptors writes it.
 
 ### [`CIndexedMap::Init`]
 
@@ -41,6 +41,8 @@ bytes.  The data files are named `DAT`, `Files.IDX` and `_Files.IDX`: szDataExte
 szDescriptorRewrite are ignored.  The shorter overload gives no callback, and takes its subdirectory as a `char*`.
 
 - `pcEvictionUserCallback`: told when a record leaves the data cache, or NULL.
+- Returns: false if the descriptors or the data files' list couldn't be read, or the bracket didn't end.  The bracket
+  is then aborted, and the map can only be killed.
 
 ### [`CIndexedMap::Kill`]
 
@@ -60,7 +62,8 @@ doesn't change the descriptor: [`CIndexedFilesEvicting`] has already cleared its
 ### [`CIndexedMap::Flush`]
 
 Writes every dirty record to its file ([`CIndexedFilesEvicting::Flush`]), then writes the whole map to the
-descriptors file if it has changed.  It marks the map written even if that write failed.
+descriptors file if it has changed (WriteDescriptors).  If that write fails the map stays marked as unwritten, for the
+next Flush.
 
 - `bClearCache`: true also to take every record out of the data cache.
 - Returns: false if a write failed.
@@ -90,14 +93,26 @@ Copies oi's descriptor into pcDescriptor.  The tests use it.
 
 ### [`CIndexedMap::InitIndices`]
 
-Names the descriptors file and reads the map from it if it exists, clearing the cache pointers it read
-(NullCachedDescriptors); otherwise starts the map empty.  It marks the map written.  It doesn't check the read.
+Starts the map empty and marked written, names the descriptors file and, if it exists, reads the map from it
+(ReadDescriptors).
 
-- `bDirtyTesting`: unused.
+- Returns: false if the file exists and couldn't be read.
 
-### [`CIndexedMap::NullCachedDescriptors`]
+### [`CIndexedMap::ReadDescriptors`]
 
-Clears every descriptor's cache part: the pointers read from the file point into a cache that no longer exists.
+Reads the descriptors file into a map of [`SIndexedFileDataDescriptor`]s and puts a descriptor made from each into
+mcDescriptors, none of them in the cache.
+
+- Returns: false, logging an error and adding nothing, if the file couldn't be read: it is cut short, or its
+  descriptors aren't of [`SIndexedFileDataDescriptor`]'s size.
+
+### [`CIndexedMap::WriteDescriptors`]
+
+Writes the descriptors file from its start: a map of what each descriptor keeps on disk
+([`CIndexedDataDescriptor::GetFileDescriptor`]), made in memory first.  A file that was longer keeps its old end, which
+ReadDescriptors doesn't reach.
+
+- Returns: false if it couldn't be written.
 
 ### [`CIndexedMap::GetDescriptor`]
 

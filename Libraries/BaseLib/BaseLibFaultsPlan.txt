@@ -491,9 +491,10 @@ which are 64 bit.
   (SIndexedFileDataDescriptor) are 24 bytes with their padding named, and an index node says 40 for the size of
   CIndexedDataDescriptor in memory, whatever this build's is.  Stores written by 32 bit builds and the HCP65 before
   this are refused.  Test: TestCodabaseFormat, TestObjects's flush, and HCP65's TestHCP65KernalCodabase, where the
-  HCP65 changes a PC's store and the PC reads it back.  Not done: CIndexedMap, which only a test uses, writes whole
-  CIndexedDataDescriptors, so its file still differs from build to build; and a store of StandardLib's objects is
-  refused by a build of other sizes, as its schema holds them (the Codabase's page, Not done).
+  HCP65 changes a PC's store and the PC reads it back.  Done 2026-12-24: CIndexedMap, which only a test uses, wrote
+  whole CIndexedDataDescriptors, lost a bracket's second Flush and took a file it couldn't read for an empty one [test].
+  Its file is the same on every build too.  Test: TestIndexedMapFormat, TestIndexedMapUnreadable.  Not done: a store of
+  StandardLib's objects is refused by a build of other sizes, as its schema holds them (the Codabase's page, Not done).
 - I29 Done 2026-12-24.  CIndexTreeFile::ValidateKey compared two strings that are always empty, and validating parents
   took twice as long for every byte of a key [test].  ValidateKey checks that each node of the key's path is on disk
   as it is in memory.  Test: TestIndexTreeFileValidateKey.

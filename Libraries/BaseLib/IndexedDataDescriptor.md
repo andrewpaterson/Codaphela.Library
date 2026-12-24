@@ -54,7 +54,7 @@ Every Init zero-fills the whole descriptor first, because the tree copies descri
 padding must not differ.  It has no Kill: it owns nothing.
 
 Its own size depends on the build, as it holds a pointer: 40 bytes on a 64 bit PC, 32 on a 32 bit one and 24 on the
-W65C816.  Only [`CIndexedMap`] writes it to a file as it is.
+W65C816.  So no file has it as it is: what is kept on disk is a [`SIndexedFileDataDescriptor`] (GetFileDescriptor).
 
 ### [`CIndexedDataDescriptor::muiFileDataSize`]
 

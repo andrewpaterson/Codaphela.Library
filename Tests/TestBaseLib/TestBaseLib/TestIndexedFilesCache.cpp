@@ -1,11 +1,14 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/DiskFile.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/IndexTreeHelper.h"
 #include "BaseLib/IndexedMap.h"
 #include "BaseLib/IndexedDataEvictedList.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertFile.h"
 #include "TestLib/AssertStatistics.h"
 
 
@@ -1066,6 +1069,110 @@ void TestIndexedFilesEvictionFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The descriptors' file has the same bytes on every build, Input's, which a
+// 64 bit build wrote, and holds what the last of a bracket's Flushes wrote.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedMapFormat(void)
+{
+	CDurableFileController	cController;
+	CIndexTreeHelper		cHelper;
+	CIndexedMap				cMap;
+	char					szFirst[] = "The first record";
+	char					szSecond[] = "A second one, longer";
+	char					szThird[] = "The third";
+	char					sz[200];
+	CChars					szFile;
+	lsize					uiSize;
+
+	cHelper.Init("Output" _FS_ "IndexedMapFormat", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cMap.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, IWT_No);
+	AssertTrue(cController.Begin());
+	AssertTrue(cMap.Add(45, szFirst, sizeof(szFirst)));
+	AssertTrue(cMap.Add(0x4902385234347LL, szSecond, sizeof(szSecond)));
+	AssertTrue(cMap.Flush(false));
+	AssertTrue(cMap.Add(46, szThird, sizeof(szThird)));
+	AssertTrue(cMap.Flush(false));
+	AssertTrue(cController.End());
+	AssertTrue(cMap.CanKill());
+	cMap.Kill();
+
+	szFile.Init(cHelper.GetPrimaryDirectory());
+	szFile.Append(_FS_ "Descriptors.IDX");
+	AssertFile("Input" _FS_ "IndexedMap" _FS_ "Descriptors.IDX", szFile.Text());
+	szFile.Kill();
+
+	cMap.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, IWT_No);
+	AssertInt(3, (int)cMap.NumIndices());
+	AssertTrue(cController.Begin());
+	AssertTrue(cMap.Get(45, &uiSize, sz, 200));
+	AssertString(szFirst, sz);
+	AssertTrue(cMap.Get(46, &uiSize, sz, 200));
+	AssertString(szThird, sz);
+	AssertTrue(cMap.Get(0x4902385234347LL, &uiSize, sz, 200));
+	AssertString(szSecond, sz);
+	AssertTrue(cController.End());
+	cMap.Kill();
+	cController.Kill();
+	cHelper.RemoveWorkingDirectory();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A descriptors' file that is cut short fails Init, which is logged as an
+// error, and is left as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedMapUnreadable(void)
+{
+	CDurableFileController	cController;
+	CIndexTreeHelper		cHelper;
+	CIndexedMap				cMap;
+	CFileUtil				cFileUtil;
+	CFileBasic				cFile;
+	CChars					szFile;
+	SLogConfig				sLogConfig;
+	char					acData[100];
+
+	cHelper.Init("Output" _FS_ "IndexedMapUnreadable", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	AssertTrue(cFileUtil.TouchDir(cHelper.GetPrimaryDirectory()));
+	szFile.Init(cHelper.GetPrimaryDirectory());
+	szFile.Append(_FS_ "Descriptors.IDX");
+
+	cFile.Init(DiskFile("Input" _FS_ "IndexedMap" _FS_ "Descriptors.IDX"));
+	AssertTrue(cFile.Open(EFM_Read));
+	AssertTrue(cFile.ReadData(acData, 100));
+	cFile.Close();
+	cFile.Kill();
+	cFile.Init(DiskFile(szFile.Text()));
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertTrue(cFile.WriteData(acData, 100));
+	cFile.Close();
+	cFile.Kill();
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cMap.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX", 1024, IWT_No));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertInt(0, (int)cMap.NumIndices());
+	AssertTrue(cMap.CanKill());
+	cMap.Kill();
+	cController.Kill();
+
+	AssertFileMemory(szFile.Text(), acData, 100);
+	szFile.Kill();
+	cHelper.RemoveWorkingDirectory();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexedFilesEvicting(void)
@@ -1091,6 +1198,8 @@ void TestIndexedFilesEvicting(void)
 	TestIndexedFilesEvictingEviction(IWT_No);
 	TestIndexedFilesEvictingEviction(IWT_Yes);
 	TestIndexedFilesEvictionFails();
+	TestIndexedMapFormat();
+	TestIndexedMapUnreadable();
 
 	TestStatistics();
 	DataMemoryKill();
