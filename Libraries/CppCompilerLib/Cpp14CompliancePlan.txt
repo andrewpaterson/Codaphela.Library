@@ -1,5 +1,5 @@
-Status: in progress 2026-12-23 — A (clauses 2-16 swept and fixed), B2-B117, C1-C3, D1 (freestanding headers) and E done; B118 and B119 planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B118 and B119, when I say so
+Status: in progress 2026-12-24 — A (clauses 2-16 swept and fixed), B2-B117, B119, C1-C3, D1 (freestanding headers) and E done; B118 planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B119's last two checks (its item says which), then B118, when I say so
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2241,13 +2241,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            a friend of it.
         b. As B66's c, and the case is taken off the not passing lists.
         c. CXMLFile::SReading (BaseLib) is private again: it is public only for this.
-  119. Planned (added 2026-12-24, the user's standing rule; found by the analysis of BaseLib's fault H8): the index's
-      reading of the host's code, not the compiler's of a 65's.  g++ defines __INT_MAX__ and the index doesn't, so
-      <limits.h>'s INT_MAX is 0 in an #if, and BaseLib's PrimitiveTypes.h declares no longint or ulongint.  A cast to
-      one, (longint)psV->x, is then an error: IntVec2.cpp, IntVec3.cpp, IntVec4.cpp and SizeVec2.cpp aren't analysed.
+  119. Built 2026-12-24 (added 2026-12-24, the user's standing rule; found by the analysis of BaseLib's fault H8): the index's
+      reading of the host's code, not the compiler's of a 65's.  g++ defines __INT_MAX__ and the index didn't, so
+      <limits.h>'s INT_MAX was 0 in an #if, and BaseLib's PrimitiveTypes.h declared no longint or ulongint.  A cast to
+      one, (longint)psV->x, was then an error: IntVec2.cpp, IntVec3.cpp, IntVec4.cpp and SizeVec2.cpp weren't analysed.
         a. A unit read with g++'s headers has g++'s own limit macros: __INT_MAX__, and those like it that <limits.h>
            and <stdint.h> use.
-        b. The four files parse.  Tried 2026-12-24 with __INT_MAX__ defined in a copy of PrimitiveTypes.h: they do.
+        b. The four files parse.
+      Built: IndexLib's gaszGCCDefines (HCP65-IDE), the six macros GCC's <limits.h> takes its values from; <stdint.h>'s
+      values are its own.  TestWorkspaceIndexTarget failed first, TestIndexLib passes, and TestBaseLib.sln has no unit
+      that doesn't parse.  Owed: the index of HCP65IDE.sln and LogiCim.sln compared with the one before it, and the
+      whole of the IDE's checks, both stopped part way when the work was paused.
   My rulings of 2026-12-23 on what stays as it is, documented and not planned: a global nothing refers to is left out,
   though its constructor does something; noexcept of a call that is a constant expression is false, as in g++; and
   operator new returns null in a program built without exceptions.  The IDE's checker over the solutions, which the
