@@ -39,6 +39,9 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //A window's default button is also clicked by enter when the focussed component doesn't want it.  It is drawn with
 //its default images, if it has them, while it is the default.
+//
+//A button that can't be used (SetEnabled) has a dim caption, isn't clicked by anything and can't have focus, as
+//IntelliJ's Commit is until there is something to commit.
 class CButton : public CImageBorderContainer
 {
 CONSTRUCTABLE(CButton);
@@ -57,6 +60,9 @@ protected:
 	bool						mbDefault;
 	bool						mbShowsPushed;  //False keeps the mouse over look while pressed.
 	bool						mbHighlighted;  //Has the mouse over look wherever the pointer is.
+	bool						mbEnabled;
+	Ptr<CFont>					mpFont;  //The caption's.
+	Ptr<CFont>					mpDimFont;  //The caption's while it can't be used: the theme's menus', NULL for the same.
 
 public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szCaption);
@@ -86,6 +92,8 @@ public:
 	void				SetShowsPushed(bool bShowsPushed);
 	void				SetHighlighted(bool bHighlighted);
 	bool				IsHighlighted(void) const;
+	void				SetEnabled(bool bEnabled);
+	bool				IsEnabled(void) const;
 
 	bool				WantsEnter(void) override;
 

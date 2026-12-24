@@ -37,6 +37,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //It doesn't want enter, so enter still clicks the window's default button.
 //
 //The box keeps its focus ring while the pointer is over it, see ECheckBoxState.
+//
+//One that can't be used (SetEnabled) has a dim caption, isn't toggled by anything and can't have focus.
 class CCheckBox : public CGridContainer
 {
 CONSTRUCTABLE(CCheckBox);
@@ -50,6 +52,9 @@ protected:
 	int32						miGap;
 	bool						mbTicked;
 	bool						mbPressed;
+	bool						mbEnabled;
+	Ptr<CFont>					mpFont;  //The caption's.
+	Ptr<CFont>					mpDimFont;  //The caption's while it can't be used: the theme's menus', NULL for the same.
 
 public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* szCaption, bool bTicked = false);
@@ -62,6 +67,8 @@ public:
 	void				SetCaption(const char* szCaption);
 	const char*			GetCaption(void);
 	void				SetGap(int32 iGap);
+	void				SetEnabled(bool bEnabled);
+	bool				IsEnabled(void) const;
 	ECheckBoxState		GetState(void) const;
 	Ptr<CIconComponent>	GetBoxComponent(void) const;
 	Ptr<CLabel>			GetCaptionLabel(void) const;

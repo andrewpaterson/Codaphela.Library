@@ -158,6 +158,9 @@ toggles it and calls its change event.  Its box keeps its focus ring while the p
 button's, focus and the pointer show together: [`ECheckBoxState`] has [`CBS_Normal`], [`CBS_MouseOver`],
 [`CBS_Focussed`] and [`CBS_FocussedMouseOver`], and [`CCheckBoxImages`] a cel for each, ticked and not.
 
+A check box or a button can be made one that can't be used ([`CCheckBox::SetEnabled`], [`CButton::SetEnabled`]): its
+caption takes the font of a menu's disabled items, nothing toggles or clicks it, and it can't have focus.
+
 ### Combo box
 
 A [`CComboBox`] shows the chosen item and a chevron, and opens its list below itself.  The list is a

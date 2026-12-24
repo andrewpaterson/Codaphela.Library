@@ -159,6 +159,20 @@ void TestCheckBoxClicks(void)
 		AssertTrue(sBoxes.pPower->IsTicked());
 		AssertLog("");
 
+		//One that can't be used isn't ticked by a click or space, nor has focus.
+		sBoxes.pPower->SetEnabled(false);
+		AssertFalse(sBoxes.pPower->IsEnabled());
+		Click(pTestWindow);
+		sBoxes.pPower->Toggle();
+		AssertTrue(sBoxes.pPower->IsTicked());
+		AssertFalse(sBoxes.pPower->CanGetFocus());
+		AssertInt(CBS_Normal, sBoxes.pPower->GetState());
+		AssertLog("");
+		sBoxes.pPower->SetEnabled(true);
+		sBoxes.pPower->Toggle();
+		AssertFalse(sBoxes.pPower->IsTicked());
+		AssertLog("Unticked:Explicit Power Ports;");
+
 		ValidateLabelObjects();
 
 		AssertTrue(sBoxes.pInverse->GetChangeEvent()->Remove(&cListener));

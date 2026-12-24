@@ -42,6 +42,12 @@ void CCheckBox::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char*
 	miGap = pTheme->GetMetric(TM_CheckBoxGap);
 	mbTicked = bTicked;
 	mbPressed = false;
+	mbEnabled = true;
+	mpFont = pTheme->GetFont();
+	if (pTheme->GetMenuStyle().IsNotNull())
+	{
+		mpDimFont = pTheme->GetMenuStyle()->GetDimFont();
+	}
 	SetCanGetFocus(true);
 
 	//The gap is part of the box's width with the box drawn at its left.
@@ -77,6 +83,9 @@ void CCheckBox::Class(void)
 	U_Int32(miGap);
 	U_Bool(mbTicked);
 	U_Bool(mbPressed);
+	U_Bool(mbEnabled);
+	M_Pointer(mpFont);
+	M_Pointer(mpDimFont);
 }
 
 
@@ -140,6 +149,10 @@ void CCheckBox::SetTicked(bool bTicked)
 //////////////////////////////////////////////////////////////////////////
 void CCheckBox::Toggle(void)
 {
+	if (!mbEnabled)
+	{
+		return;
+	}
 	mbTicked = !mbTicked;
 	UpdateLook();
 	mcChanged.Call(this);
@@ -156,6 +169,28 @@ void CCheckBox::SetCaption(const char* szCaption)
 
 	//What it is laid out from has changed.
 	LayoutChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the check box can be used now (the class's comment).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCheckBox::SetEnabled(bool bEnabled)
+{
+	if (mbEnabled == bEnabled)
+	{
+		return;
+	}
+	mbEnabled = bEnabled;
+	mbPressed = false;
+	SetCanGetFocus(bEnabled);
+	if (mpDimFont.IsNotNull())
+	{
+		mpCaption->SetFont(bEnabled ? mpFont : mpDimFont);
+	}
+	UpdateState();
 }
 
 
@@ -226,7 +261,11 @@ void CCheckBox::UpdateState(void)
 {
 	ECheckBoxState	eState;
 
-	if (HasFocus())
+	if (!mbEnabled)
+	{
+		eState = CBS_Normal;
+	}
+	else if (HasFocus())
 	{
 		eState = IsMouseOver() ? CBS_FocussedMouseOver : CBS_Focussed;
 	}
@@ -258,6 +297,7 @@ void CCheckBox::UpdateLook(void)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCheckBox::IsTicked(void) const { return mbTicked; }
+bool CCheckBox::IsEnabled(void) const { return mbEnabled; }
 const char* CCheckBox::GetCaption(void) { return mpCaption->GetText(); }
 ECheckBoxState CCheckBox::GetState(void) const { return meState; }
 Ptr<CIconComponent> CCheckBox::GetBoxComponent(void) const { return mpBox; }

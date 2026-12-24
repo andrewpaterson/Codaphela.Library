@@ -58,6 +58,10 @@ void CButton::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, EButtonLook e
 	Init(pWindow, pTheme->GetButtonImages(eLook), pTheme->GetDefaultButtonImages(eLook), pIcon, pTheme->GetFont(), szCaption);
 	SetPadding(pTheme->GetMetric(TM_ButtonPaddingX), pTheme->GetMetric(TM_ButtonPaddingY));
 	SetIconGap(pTheme->GetMetric(TM_ButtonIconGap));
+	if (pTheme->GetMenuStyle().IsNotNull())
+	{
+		mpDimFont = pTheme->GetMenuStyle()->GetDimFont();
+	}
 }
 
 
@@ -83,6 +87,8 @@ void CButton::Init(Ptr<CWindow> pWindow, Ptr<CButtonImages> pImages, Ptr<CButton
 	mbDefault = false;
 	mbShowsPushed = true;
 	mbHighlighted = false;
+	mbEnabled = true;
+	mpFont = pFont;
 	SetCanGetFocus(true);
 
 	OTMallocHeld<CGridContainer>(mpContent, pWindow);
@@ -121,6 +127,9 @@ void CButton::Class(void)
 	U_Bool(mbDefault);
 	U_Bool(mbShowsPushed);
 	U_Bool(mbHighlighted);
+	U_Bool(mbEnabled);
+	M_Pointer(mpFont);
+	M_Pointer(mpDimFont);
 }
 
 
@@ -267,6 +276,10 @@ CComponentEvent<CButton>* CButton::GetClickEvent(void)
 //////////////////////////////////////////////////////////////////////////
 void CButton::Click(void)
 {
+	if (!mbEnabled)
+	{
+		return;
+	}
 	if (mpCommand.IsNotNull())
 	{
 		mpCommand->Run();
@@ -374,7 +387,7 @@ void CButton::FocusOrMouseOverChanged(void)
 //////////////////////////////////////////////////////////////////////////
 void CButton::ActivateComponent(int x, int y)
 {
-	mbPressed = true;
+	mbPressed = mbEnabled;
 	UpdateState();
 }
 
@@ -413,6 +426,28 @@ void CButton::KeyClick(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the button can be used now (the class's comment).
+//
+//////////////////////////////////////////////////////////////////////////
+void CButton::SetEnabled(bool bEnabled)
+{
+	if (mbEnabled == bEnabled)
+	{
+		return;
+	}
+	mbEnabled = bEnabled;
+	mbPressed = false;
+	SetCanGetFocus(bEnabled);
+	if (mpDimFont.IsNotNull())
+	{
+		mpCaption->SetFont(bEnabled ? mpFont : mpDimFont);
+	}
+	UpdateState();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Pushed while pressed with the pointer over it, if it shows being pushed,
 // then mouse over, or highlighted, then selected while it has focus.
 //
@@ -421,7 +456,11 @@ void CButton::UpdateState(void)
 {
 	EButtonState	eState;
 
-	if (mbPressed && IsMouseOver() && mbShowsPushed)
+	if (!mbEnabled)
+	{
+		eState = BS_Normal;
+	}
+	else if (mbPressed && IsMouseOver() && mbShowsPushed)
 	{
 		eState = BS_Pushed;
 	}
@@ -469,6 +508,7 @@ void CButton::UpdateLook(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+bool CButton::IsEnabled(void) const { return mbEnabled; }
 const char* CButton::GetCaption(void) { return mpCaption->GetText(); }
 Ptr<CImageCel> CButton::GetIcon(void) { return mpIcon->GetCel(); }
 Ptr<CIconComponent> CButton::GetIconComponent(void) const { return mpIcon; }

@@ -436,6 +436,27 @@ void TestButtonDefault(void)
 		AssertFalse(pCancel->IsDefault());
 		AssertTrue(pTestWindow->GetDefaultButton().IsNull());
 
+		//One that can't be used isn't clicked by a press or, as the default, by enter, nor has focus; its caption is
+		//in the menus' dim font until it can be again.
+		pTestWindow->SetDefaultButton(pOK);
+		pCancel->SetEnabled(false);
+		AssertFalse(pCancel->IsEnabled());
+		AssertFalse(pCancel->CanGetFocus());
+		pTestWindow->PointerMoved(pCancel->GetPosition().x + pCancel->GetActualSize().x / 2, y);
+		AssertInt(BS_Normal, pCancel->GetState());
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertFalse(pCancel->IsFocussed());
+		pOK->SetEnabled(false);
+		pTestWindow->InputCommand(CIC_Enter, true);
+		pOK->Click();
+		AssertLog("");
+		pOK->SetEnabled(true);
+		pOK->Click();
+		AssertLog("OK:Clicked;");
+		AssertTrue(pOK->CanGetFocus());
+		pTestWindow->SetDefaultButton(pNull);
+
 		ValidateLabelObjects();
 
 		pOK = NULL;
