@@ -47,6 +47,10 @@ private:
 
 	lsize			muiDataSize;
 	filePos			miNumDatas;
+	filePos			miNumEmpties;  //Of miNumDatas, those a Delete emptied and no write has used again.
+	uint32			muiFirstEmpty;  //The first of the emptied datas that can be used again, each of which has the next's index
+									//in its first bytes (INDEXED_FILE_NOT_FOUND after the last).
+	bool			mbEmptiesChanged;  //Since they were last given to SetEmpties or taken by TakeEmptiesChanged.
 	uint32			muiFileNumber;  //There may be more than one file of the same size.
 
 public:
@@ -54,6 +58,9 @@ public:
 	void			Kill(void);
 	filePos			CalculateNumDatas(void);
 	bool			IsFull(void) const;
+	bool			SetEmpties(uint32 uiFirstEmpty, uint32 uiNumEmpties);
+	bool			TakeEmptiesChanged(void);
+	bool			CanBeReplaced(void);
 
 	filePos			Write(const void* pvData);
 	bool			Write(filePos iIndex, const void* pvData);
@@ -75,6 +82,8 @@ public:
 	const char*		GetRewriteName(void) const;
 	lsize			GetDataSize(void) const;
 	filePos			NumDatas(void) const;
+	filePos			NumEmpties(void) const;
+	uint32			GetFirstEmpty(void) const;
 	filePos			GetUsedDataIndices(CArrayBit* pab);
 
 	filePos			GetFileSize(void);
@@ -82,6 +91,13 @@ public:
 
 protected:
 	filePos			Write(const void* pvData, lsize iCount);
+	bool			KeepsEmpties(void) const;
+	uint32			TakeEmpty(void);
+	bool			ReadFirstEmpty(uint32* puiNext);
+	void			ForgetEmpties(void);
+	bool			ClearEmpties(CArrayBit* pab);
+	bool			AreAllEmpties(void);
+	bool			DeleteFile(void);
 };
 
 

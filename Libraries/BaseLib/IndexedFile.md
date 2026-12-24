@@ -10,10 +10,19 @@ controller's bracket open ([`CDurableFileController::Begin`]): outside it, the f
 fail.  Its name, given by [`CIndexedFiles::DataFilename`], is the record size and the file's number, as
 `24_0.DAT`, and its rewrite name, the copy in the backup directory, the same with a `_` in front.
 
-The file only grows.  Delete fills slots with [`INDEX_FILE_EMPTY_CHAR`] (0x55) bytes rather than removing them, and
-nothing reuses a slot it emptied: [`CIndexedFiles::WriteNew`] always writes a new one at the end.  So the count of
-slots, NumDatas, counts emptied slots too.  GetUsedDataIndices tells the emptied ones by their bytes, so a record
-whose bytes are all 0x55 counts as empty there.
+Delete empties slots, and the next write uses the last one emptied before it adds a slot at the end.  An emptied slot
+holds the number of the one emptied before it in its first 4 bytes, and [`INDEX_FILE_EMPTY_CHAR`] (0x55) in the rest,
+so the file itself has the list.  The list's start and length are kept here, and [`CIndexedFiles`] saves them in its
+list file.  The count of slots, NumDatas, counts emptied slots too.
+
+- **A file with only emptied slots is deleted** when the bracket ends, and has no slots from then on.
+- **A slot is looked at before it is used again.**  One that doesn't look emptied means the list is damaged and could
+  name a slot in use.  Then the list is dropped, with an error: the emptied slots stay empty and the file grows.
+- **Records of less than 4 bytes** have no room for a slot's number.  Their slots are filled with 0x55 and never used
+  again.  A Codabase has none that small.
+
+Using a slot again in the bracket that emptied it is safe.  Nothing is written to the disk until the bracket ends, and
+a crash then leaves the files as they were before it or as they are after it ([`CDurableSet`]).
 
 A file holds at most 16,777,215 slots (IsFull); [`CIndexedFiles::GetOrCreateFile`] then starts another file of the
 same size with the next number.
@@ -33,8 +42,21 @@ The size of each slot in bytes.  Init sets it; every position is a slot times it
 
 ### [`CIndexedFile::miNumDatas`]
 
-How many slots the file holds, emptied ones included.  Init measures it from the file's size; the writes raise it
-and Kill sets it to 0.  Read refuses a slot at or past it.
+How many slots the file holds, emptied ones included.  Init measures it from the file's size; the writes raise it,
+and Kill and DeleteFile set it to 0.  Read refuses a slot at or past it.
+
+### [`CIndexedFile::miNumEmpties`]
+
+How many of the slots are emptied and in the list to be used again.  Delete raises it, TakeEmpty lowers it, SetEmpties
+sets it and ForgetEmpties sets it to 0.
+
+### [`CIndexedFile::muiFirstEmpty`]
+
+The slot emptied last, which the next write uses, or [`INDEXED_FILE_NOT_FOUND`] if there is none.
+
+### [`CIndexedFile::mbEmptiesChanged`]
+
+Whether miNumEmpties or muiFirstEmpty has changed since they were last saved.  TakeEmptiesChanged reads and clears it.
 
 ### [`CIndexedFile::muiFileNumber`]
 
@@ -59,14 +81,70 @@ Returns how many slots the file's size holds, read from the file, not from the c
 
 ### [`CIndexedFile::IsFull`]
 
-Whether the file holds 16,777,215 slots or more, so [`CIndexedFiles::GetOrCreateFile`] starts another.  Nothing
-stops a write past it.
+Whether the file holds 16,777,215 slots or more, none of them emptied, so [`CIndexedFiles::GetOrCreateFile`] starts
+another.  Nothing stops a write past it.
+
+### [`CIndexedFile::SetEmpties`]
+
+Sets the list of emptied slots from what the list file says.  It reads the first of them to see that it is one.  A
+store from before slots were used again may have anything there.
+
+- `uiFirstEmpty`: the first emptied slot, or [`INDEXED_FILE_NOT_FOUND`] if there is none.
+- Returns: false, with no slot to be used again, if the file can't have such a list.
+
+### [`CIndexedFile::TakeEmptiesChanged`]
+
+Whether the list of emptied slots has changed since the last call.  [`CIndexedFiles::WriteEmpties`] saves it if so.
+
+### [`CIndexedFile::CanBeReplaced`]
+
+Whether the file has no slots and wasn't used in this bracket, so that [`CIndexedFiles::ReplaceEmptyFile`] can give its
+place in the list to another.  A file emptied in this bracket has its deletion in its log still.
+
+### [`CIndexedFile::KeepsEmpties`]
+
+Whether a slot has room for another's number: 4 bytes or more.
+
+### [`CIndexedFile::TakeEmpty`]
+
+Takes the first emptied slot out of the list and returns it, for a write to use.  If it doesn't look emptied
+(ReadFirstEmpty) it logs an error and drops the list.
+
+- Returns: [`INDEXED_FILE_NOT_FOUND`] if there is none.
+
+### [`CIndexedFile::ReadFirstEmpty`]
+
+Reads the number of the slot after the first emptied one into puiNext.  It checks that the first slot's next 60 bytes,
+or as many as it has, are [`INDEX_FILE_EMPTY_CHAR`], and that the number agrees with how many there are.
+
+- Returns: false if either is wrong or the slot can't be read.
+
+### [`CIndexedFile::ForgetEmpties`]
+
+Drops the list: the emptied slots are left as they are and never used again.
+
+### [`CIndexedFile::ClearEmpties`]
+
+Goes through the list and clears each emptied slot's bit in pab.
+
+- Returns: false if a bit is clear already, which means that the slot is in the list twice, or a slot can't be read.
+
+### [`CIndexedFile::AreAllEmpties`]
+
+Whether every slot is in the list of emptied ones, found by going through it.  The count alone would be wrong if one
+was deleted twice.
+
+### [`CIndexedFile::DeleteFile`]
+
+Has the file deleted when the bracket ends ([`CDurableFile::DeleteAtCommit`]) and sets the counts to 0.  A write
+before then, or later, makes it again.
 
 ### [`CIndexedFile::Write`]
 
 Writes records into slots.  The overloads differ in where:
 
-- `Write(pvData)` adds one record in a new slot at the end and returns that slot, or [`INDEXED_FILE_WRITE_ERROR`] if
+- `Write(pvData)` writes one record in the slot emptied last (TakeEmpty), or in a new one at the end if there is none,
+  and returns that slot, or [`INDEXED_FILE_WRITE_ERROR`] if
   the file's size isn't a whole number of slots, the write fails, or the slot would be past what a uint32 holds (the
   record is then written all the same).
 - `Write(iIndex, pvData)` and `Write(iIndex, pvData, iCount)` write one record, or iCount records from pvData, over
@@ -90,10 +168,15 @@ at least the slot's size.  [`CIndexedFiles::ReadPart`] calls it, for a caller wi
 
 ### [`CIndexedFile::Delete`]
 
-Empties the slot iIndex, or iCount slots from it: fills them with [`INDEX_FILE_EMPTY_CHAR`] bytes, 2 KB at a time.
-It doesn't shorten the file or change the count of slots.  Slots past the end are left alone.
+Empties the slot iIndex, or iCount slots from it, and puts them in the list to be used again.  It fills them with
+[`INDEX_FILE_EMPTY_CHAR`] bytes, 2 KB at a time, each with the number of the slot emptied before it at its start.
+Slots past the end are left alone.  If every slot is then an emptied one, the file is deleted (DeleteFile).
 
-- Returns: true if the slots are emptied or all past the end; false if iCount is 0 or a write fails.
+A slot mustn't be deleted twice.  That is found only when the count says that every slot is empty, or when the slot is
+used a second time; the list is then dropped, and no slot in use is written over.
+
+- Returns: true if the slots are emptied or all past the end; false if iCount is 0, a write fails, or, logged, a slot
+  is found to have been deleted twice.
 
 ### [`CIndexedFile::GetFileIndex`]
 
@@ -129,12 +212,20 @@ Returns the size of each slot in bytes.
 
 How many slots the file holds, emptied ones included: the count kept, not measured.
 
+### [`CIndexedFile::NumEmpties`]
+
+Returns how many slots are emptied and in the list to be used again.
+
+### [`CIndexedFile::GetFirstEmpty`]
+
+Returns the slot the next write uses, or [`INDEXED_FILE_NOT_FOUND`].
+
 ### [`CIndexedFile::GetUsedDataIndices`]
 
-Adds a bit to pab for each slot, in order: set if it holds a record, clear if it is filled with
-[`INDEX_FILE_EMPTY_CHAR`] bytes.  A record whose bytes are all 0x55 reads as empty.  The tests use it.
+Adds a bit to pab for each slot, in order: set if it holds a record, clear if it is in the list of emptied ones or is
+filled with [`INDEX_FILE_EMPTY_CHAR`] bytes.  A record whose bytes are all 0x55 reads as empty.  The tests use it.
 
-- Returns: how many slots hold a record, or -1 if a slot can't be read.
+- Returns: how many slots hold a record, or -1 if a slot can't be read or is in the list twice.
 
 ### [`CIndexedFile::GetFileSize`]
 
@@ -143,5 +234,5 @@ Returns the file's size in bytes, read from the durable file, or -1 outside the 
 ### [`CIndexedFile::Dump`]
 
 Prints the file's place, names and durability, three counts of slots (the count kept, the durable file's size and the
-primary disk file's size, each in slots), and the first 80 bytes of each slot on the primary disk file; then dumps
-the durable file.
+primary disk file's size, each in slots), how many are emptied, and the first 80 bytes of each slot on the primary disk
+file; then dumps the durable file.

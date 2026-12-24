@@ -74,6 +74,9 @@ public:
 	void			Dump(void);
 
 protected:
+	CIndexedFile*	ReplaceEmptyFile(lsize uiDataSize);
+	bool			WriteEmpties(CIndexedFile* pcIndexedFile);
+	void			FillDescriptor(SIndexedFileDescriptor* psFileDescriptor, CIndexedFile* pcIndexedFile);
 	bool			ValidateIndexedFileDescriptors(const SIndexedFileDescriptor* pasFileDescriptors, size uiNumFiles);
 };
 

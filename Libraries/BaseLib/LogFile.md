@@ -37,7 +37,6 @@ Some of its behaviour differs from a disk file's, and some is a trap:
 - Seek takes any position, even a negative one, and Truncate doesn't move the position back inside the file.
 - Begin opens the backing file for reading if it wasn't open, and only Commit with no file and Abort close it again;
   End and Kill don't.  A Begin after such an End finds it open and keeps the old mbBackingFileExists.
-- Delete doesn't clear mbBackingFileExists, so an Open for reading after a Delete is logged, and fails at Commit.
 
 ### [`CLogFile::macCommands`]
 
@@ -94,7 +93,8 @@ fail without it, and IsBegun returns it; the other Add...Command methods don't c
 ### [`CLogFile::mbBackingFileExists`]
 
 Whether the file exists as the log has it.  Begin sets it to whether the backing file could be opened for reading, but
-only when the backing file wasn't open already.  Open sets it when it opens the file in a mode that makes it.  Open
+only when the backing file wasn't open already.  Open sets it when it opens the file in a mode that makes it, and
+Delete clears it.  Open
 fails in a mode that doesn't make the file while it is false.
 
 ### [`CLogFile::mbSync`]
@@ -233,8 +233,8 @@ Flushes the backing file.  It doesn't write anything logged: only Commit does.
 ### [`CLogFile::Delete`]
 
 Logs a delete of the file: empties the log first, as nothing before a delete matters, sets the lengths to 0 and logs
-a Delete command.  It refuses while the file is open.  It doesn't change mbBackingFileExists, so the log still takes
-the file to exist.
+a Delete command.  It refuses while the file is open.  The log then takes the file not to exist (mbBackingFileExists),
+so it opens again only in a mode that makes it.
 
 - Returns: true; false if the file is open or the command couldn't be added.
 

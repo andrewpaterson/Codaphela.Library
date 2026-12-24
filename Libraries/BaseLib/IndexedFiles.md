@@ -21,15 +21,20 @@ byte order of the machine, so a list written by one build reads in any other:
 | Bytes | Holds |
 |---|---|
 | 4 | The file's place in the list, from 0 |
-| 4 | Padding, written as 0 and not looked at when read |
+| 4 | The slot emptied last, and 1 more: 0 if there is none to use again |
 | 8 | The size of its records, less than 2 to the power 32 |
 | 4 | Its number: how many files of the same record size are before it in the list |
-| 4 | Padding, as before |
+| 4 | How many slots are emptied and to be used again |
 
 Everything that touches a file needs the controller's bracket open ([`CDurableFileController::Begin`]), and
-ReadIndexedFileDescriptors says so; Kill needs it closed.  A record is never moved into a slot another record left:
-WriteNew always adds a slot at the end of its file, and Delete only fills a slot with
-[`INDEX_FILE_EMPTY_CHAR`] bytes.  So the files only grow, and nothing compacts them.
+ReadIndexedFileDescriptors says so; Kill needs it closed.
+
+Emptied slots are used again ([`CIndexedFile`] has the list of them), and a file with nothing in it is deleted.  Its
+place in the list then goes to the next record size that has no file, from the next bracket on.  So files whose
+records keep changing size level off.  Nothing compacts a file: one with a single record left keeps its length.
+
+The two fields for emptied slots were padding, written as 0, before slots were used again.  A list from then has
+nothing to use again, and an older build reads a newer list and leaves the emptied slots alone.
 
 ### [`CIndexedFiles::mpcDurableFileControl`]
 
@@ -75,6 +80,9 @@ It checks the whole list first (ValidateIndexedFileDescriptors), and initialises
 A 32 bit build and the HCP65 once wrote entries of 12 bytes.  A list of those is refused: read as entries of 24, either
 its size is wrong or its first entry's record size is.
 
+A file whose entry has emptied slots that it can't have ([`CIndexedFile::SetEmpties`]) is logged and only grows from
+then on.  Its records are read as before.
+
 - Returns: false, logging an error, if the bracket isn't open, the list file's size isn't a whole number of entries,
   it can't be read or its entries are wrong, a data file's name is too long, or a data file isn't a whole number of
   its records long.  False, logging nothing, if files are already listed.
@@ -83,16 +91,26 @@ its size is wrong or its first entry's record size is.
 
 Checks that the entries read from the list file are as WriteIndexedFileDescriptors writes them: each entry's place is
 where it is, its record size isn't 0 and fits in 32 bits, and its number is how many files of its record size are
-before it.  It doesn't look at the padding.
+before it.  It doesn't look at the emptied slots, which each file checks.
 
 - Returns: false, logging the first entry that is wrong and why.
 
 ### [`CIndexedFiles::WriteIndexedFileDescriptors`]
 
-Writes the list of data files over the list file, from its start, the entries' padding zeroed so that the same files
-always give the same bytes.  GetOrCreateFile calls it when it adds a file.
+Writes the list of data files over the list file, from its start.  GetOrCreateFile calls it when it adds a file, and
+ReplaceEmptyFile when it replaces one.
 
 - Returns: false if the write fails.
+
+### [`CIndexedFiles::WriteEmpties`]
+
+Writes one file's entry in the list file if its emptied slots have changed.  WriteNew and Delete call it.
+
+- Returns: false if the write fails.
+
+### [`CIndexedFiles::FillDescriptor`]
+
+Sets every field of a list file entry from a data file.
 
 ### [`CIndexedFiles::DataFilename`]
 
@@ -103,12 +121,22 @@ Writes the path of the data file for records of uiDataSize bytes numbered uiFile
 
 ### [`CIndexedFiles::GetOrCreateFile`]
 
-Returns the first file for records of uiDataSize bytes that isn't full ([`CIndexedFile::IsFull`]).  If there is none,
-it adds one, numbered by how many full files of that size there are, initialises it and writes the list file.
+Returns the first file for records of uiDataSize bytes that isn't full ([`CIndexedFile::IsFull`]).  If there is no file
+of that size, it gives the size the place of a file with nothing in it (ReplaceEmptyFile).  If there is no such place,
+or the size's files are all full, it adds a file, numbered by how many full files of that size there are, initialises
+it and writes the list file.
 
 - Returns: NULL, logging an error, if the durable file controller isn't begun, when nothing could be written to the
   file, or if uiDataSize doesn't fit in 32 bits, which a record's descriptor couldn't hold.  NULL if the new file
   couldn't be added, initialised or listed.  A file whose Init failed is left in the list all the same.
+
+### [`CIndexedFiles::ReplaceEmptyFile`]
+
+Initialises the first file that has nothing in it ([`CIndexedFile::CanBeReplaced`]) as the file for records of
+uiDataSize bytes, at the same place in the list, and writes the list file.  A size that has more than one file keeps
+them all, as their numbers must go by their order.
+
+- Returns: NULL if there is no such file, or the new one couldn't be initialised or listed.
 
 ### [`CIndexedFiles::GetFile`]
 
@@ -150,14 +178,15 @@ when the caller has room for less than the whole record.
 
 ### [`CIndexedFiles::Delete`]
 
-Empties the slot pcDataIndex names ([`CIndexedFile::Delete`]).
+Empties the slot pcDataIndex names ([`CIndexedFile::Delete`]), for another record to use, and saves that in the list
+file (WriteEmpties).
 
 - Returns: false if there is no such file or the slot can't be written.
 
 ### [`CIndexedFiles::WriteNew`]
 
-Writes a record of uiDataSize bytes into a new slot at the end of a file for its size, making the file if there is
-none (GetOrCreateFile).
+Writes a record of uiDataSize bytes into an emptied slot of a file for its size, or a new one at its end if there is
+none, making the file if there is none (GetOrCreateFile).
 
 - Returns: where it was written, or a [`CFileDataIndex`] with no file if uiDataSize is 0 or the write failed.
 

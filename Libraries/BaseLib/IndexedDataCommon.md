@@ -16,8 +16,8 @@ Put write through it ([`CIndexedFilesEvicting::SetData`] says when the bytes rea
 error and fails for them.
 
 A record of one size can be Set to another: it moves to a slot in the file for its new size.  Two counts differ: the
-number of records (NumElements, NumIndices) and the number of slots in the data files (NumDatas), which counts every
-slot ever written, emptied ones included.
+number of records (NumElements, NumIndices) and the number of slots in the data files (NumDatas), which counts the
+emptied ones that wait to be used again.
 
 ### [`CIndexedDataCommon::mcData`]
 
@@ -123,9 +123,8 @@ How many data files there are.
 
 ### [`CIndexedDataCommon::Remove`]
 
-Removes the record at oi: takes away its descriptor (RemoveDescriptor).  If the record is cached, it also drops it
-from the cache and empties its slot ([`CIndexedFilesEvicting::InvalidateData`]); a record that isn't cached keeps its
-bytes in its slot.  The slot is never used again either way.
+Removes the record at oi: drops it from the cache if it is cached, empties its slot for another record to use
+([`CIndexedFilesEvicting::InvalidateData`]), and takes away its descriptor (RemoveDescriptor).
 
 - Returns: false if oi isn't valid (logging an error) or holds no record.  It doesn't check RemoveDescriptor.
 

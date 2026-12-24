@@ -10,7 +10,7 @@
 
 
 //A small Codabase that every build writes, reads and changes, to check that they agree on its files: Input/Codabase64
-//was written by a 64 bit build before they did.  TestBaseLib uses it on the PC and the W65C816's simulator, and
+//was written by a 64 bit build, and Input/Codabase64Old by one before emptied records were used again.  TestBaseLib uses it on the PC and the W65C816's simulator, and
 //HCP65's TestHCP65Lib in a program on the HCP65 and on the PC around it.
 //
 //The int ones return 0, or the line of the check that failed.

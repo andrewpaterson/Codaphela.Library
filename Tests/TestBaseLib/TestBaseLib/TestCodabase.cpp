@@ -819,6 +819,246 @@ void TestCodabaseMixedSizes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A store whose records change size from one commit to the next.  uiRound says
+// what each holds: its size, or 0 if it isn't there.  The first is longer
+// every time, and so never the size of a file there was.
+//
+//////////////////////////////////////////////////////////////////////////
+#define CODABASE_RESIZED_DIRECTORY	"Output" _FS_ "CodabaseResized"
+#define CODABASE_RESIZED_RECORDS	24
+#define CODABASE_RESIZED_LARGEST	512
+
+
+size TestCodabaseResizedSize(size uiRecord, size uiRound)
+{
+	size	uiMixed;
+
+	if (uiRecord == 0)
+	{
+		return 100 + uiRound;
+	}
+	uiMixed = (uiRecord * 7 + (uiRound / (1 + uiRecord % 3)) * 13) % 41;
+	return (uiMixed < 5) ? 0 : uiMixed * 2;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Changes the store from what it holds in the round before to uiRound.
+//
+//////////////////////////////////////////////////////////////////////////
+bool TestCodabaseResizedCommit(CCodabase* pcDatabase, size uiRound)
+{
+	uint8	auiData[CODABASE_RESIZED_LARGEST];
+	size	uiBefore;
+	size	uiSize;
+	size	i;
+
+	for (i = 0; i < CODABASE_RESIZED_RECORDS; i++)
+	{
+		uiBefore = (uiRound == 0) ? 0 : TestCodabaseResizedSize(i, uiRound - 1);
+		uiSize = TestCodabaseResizedSize(i, uiRound);
+		if (uiSize == 0)
+		{
+			if (uiBefore != 0)
+			{
+				AssertTrue(pcDatabase->Remove(FIRST_O_INDEX + i));
+			}
+		}
+		else if (uiSize != uiBefore)
+		{
+			memset(auiData, (int)(uiSize + i), uiSize);
+			AssertTrue(pcDatabase->Put(FIRST_O_INDEX + i, auiData, uiSize));
+		}
+	}
+	return pcDatabase->CommitSoFar();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the store holds what it does in uiRound, and no more.
+//
+//////////////////////////////////////////////////////////////////////////
+bool TestCodabaseResizedIs(CCodabase* pcDatabase, size uiRound)
+{
+	uint8	auiData[CODABASE_RESIZED_LARGEST];
+	lsize	uiDataSize;
+	size	uiSize;
+	size	i;
+	size	j;
+
+	for (i = 0; i < CODABASE_RESIZED_RECORDS; i++)
+	{
+		uiSize = TestCodabaseResizedSize(i, uiRound);
+		if (pcDatabase->Contains(FIRST_O_INDEX + i) != (uiSize != 0))
+		{
+			return false;
+		}
+		if (uiSize == 0)
+		{
+			continue;
+		}
+		if (!pcDatabase->Get(FIRST_O_INDEX + i, &uiDataSize, auiData, CODABASE_RESIZED_LARGEST) || (uiDataSize != uiSize))
+		{
+			return false;
+		}
+		for (j = 0; j < uiSize; j++)
+		{
+			if (auiData[j] != (uint8)(uiSize + i))
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The store's files and their bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCodabaseResizedFiles(size* puiFiles, filePos* piBytes)
+{
+	CFileUtil	cFileUtil;
+	CArrayChars	aszFiles;
+	size		i;
+
+	aszFiles.Init();
+	cFileUtil.FindAllFiles(CODABASE_RESIZED_DIRECTORY, &aszFiles, true);
+	*puiFiles = aszFiles.NumElements();
+	*piBytes = 0;
+	for (i = 0; i < *puiFiles; i++)
+	{
+		*piBytes += cFileUtil.Size(aszFiles.GetText(i));
+	}
+	aszFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The files level off, however many commits there are: emptied records are
+// used again, and files with nothing in them deleted.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCodabaseLevelsOff(EIndexWriteThrough eWriteThrough)
+{
+	CCodabase*	pcDatabase;
+	CFileUtil	cFileUtil;
+	size		uiRound;
+	size		uiFiles;
+	size		uiMostFiles;
+	size		uiMostFilesBefore;
+	filePos		iBytes;
+	filePos		iMostBytes;
+	filePos		iMostBytesBefore;
+
+	cFileUtil.RemoveDir(CODABASE_RESIZED_DIRECTORY);
+	pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, eWriteThrough, DS_No);
+	AssertTrue(pcDatabase->Open());
+	uiMostFiles = 0;
+	uiMostFilesBefore = 0;
+	iMostBytes = 0;
+	iMostBytesBefore = 0;
+	for (uiRound = 0; uiRound < 300; uiRound++)
+	{
+		AssertTrue(TestCodabaseResizedCommit(pcDatabase, uiRound));
+		if (uiRound == 100)
+		{
+			AssertTrue(TestCodabaseResizedIs(pcDatabase, uiRound));
+			AssertTrue(pcDatabase->Close());
+			SafeKill(pcDatabase);
+			uiMostFilesBefore = uiMostFiles;
+			iMostBytesBefore = iMostBytes;
+			pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, eWriteThrough, DS_No);
+			AssertTrue(pcDatabase->Open());
+		}
+		TestCodabaseResizedFiles(&uiFiles, &iBytes);
+		uiMostFiles = (uiFiles > uiMostFiles) ? uiFiles : uiMostFiles;
+		iMostBytes = (iBytes > iMostBytes) ? iBytes : iMostBytes;
+	}
+	AssertTrue(TestCodabaseResizedIs(pcDatabase, 299));
+	AssertTrue(pcDatabase->Close());
+	SafeKill(pcDatabase);
+	AssertTrue(uiMostFiles <= uiMostFilesBefore + 4);
+	AssertTrue(iMostBytes <= iMostBytesBefore + iMostBytesBefore / 4);
+
+	pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, eWriteThrough, DS_No);
+	AssertTrue(TestCodabaseResizedIs(pcDatabase, 299));
+	SafeKill(pcDatabase);
+	AssertTrue(cFileUtil.RemoveDir(CODABASE_RESIZED_DIRECTORY));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A commit that uses emptied records again and deletes files, stopped at every
+// step: the store holds one round or the other, whole, and goes on from it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCodabaseResizedCrash(void)
+{
+	CCodabase*	pcDatabase;
+	CFileUtil	cFileUtil;
+	SLogConfig	sLogConfig;
+	size		uiSteps;
+	size		uiRound;
+	size		uiHeld;
+	size		uiBefore;
+	size		uiAfter;
+	bool		bCommitted;
+
+	uiBefore = 0;
+	uiAfter = 0;
+	bCommitted = false;
+	for (uiSteps = 0; !bCommitted; uiSteps++)
+	{
+		cFileUtil.RemoveDir(CODABASE_RESIZED_DIRECTORY);
+		pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, IWT_No, DS_No);
+		AssertTrue(pcDatabase->Open());
+		for (uiRound = 0; uiRound < 6; uiRound++)
+		{
+			AssertTrue(TestCodabaseResizedCommit(pcDatabase, uiRound));
+		}
+		sLogConfig = gcLogger.SetSilent();
+		pcDatabase->StopCommitAfter(uiSteps);
+		bCommitted = TestCodabaseResizedCommit(pcDatabase, 6);
+		SafeKill(pcDatabase);
+
+		pcDatabase = CCodabaseFactory::CreateSmall(CODABASE_RESIZED_DIRECTORY, IWT_No, DS_No);
+		gcLogger.SetConfig(&sLogConfig);
+		AssertNotNull(pcDatabase);
+		uiHeld = TestCodabaseResizedIs(pcDatabase, 6) ? 6 : 5;
+		AssertTrue(TestCodabaseResizedIs(pcDatabase, uiHeld));
+		if (uiHeld == 6)
+		{
+			uiAfter++;
+		}
+		else
+		{
+			AssertFalse(bCommitted);
+			uiBefore++;
+		}
+		AssertTrue(pcDatabase->Open());
+		for (uiRound = uiHeld + 1; uiRound < 10; uiRound++)
+		{
+			AssertTrue(TestCodabaseResizedCommit(pcDatabase, uiRound));
+			AssertTrue(TestCodabaseResizedIs(pcDatabase, uiRound));
+		}
+		AssertTrue(pcDatabase->Close());
+		SafeKill(pcDatabase);
+	}
+	AssertTrue(uiBefore > 1);
+	AssertTrue(uiAfter > 1);
+	AssertTrue(cFileUtil.RemoveDir(CODABASE_RESIZED_DIRECTORY));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCodabase(void)
@@ -840,6 +1080,9 @@ void TestCodabase(void)
 	TestCodabaseCrashRecovery(true);
 #ifndef __LIBC65__
 	TestCodabaseMixedSizes();
+	TestCodabaseLevelsOff(IWT_No);
+	TestCodabaseLevelsOff(IWT_Yes);
+	TestCodabaseResizedCrash();
 #endif // __LIBC65__
 	TestCodabaseInUse();
 	TestCodabaseThreads();

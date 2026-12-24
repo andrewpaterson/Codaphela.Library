@@ -38,20 +38,11 @@ char* GetString(CIndexTreeFileAccess* pcAccess, const char* szKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void AssertIndexFileEmpty(const char* szFileName)
+void AssertIndexFileDeleted(const char* szFileName)
 {
-	CNaiveFile	cNaiveFile;
-	size		i;
-	char*		pcFileMem;
+	CFileUtil	cFileUtil;
 
-	cNaiveFile.Init();
-	AssertTrue(cNaiveFile.Read(szFileName));
-	pcFileMem = (char*)cNaiveFile.Get();
-	for (i = 0; (filePos)i < cNaiveFile.Size(); i++)
-	{
-		AssertChar(INDEX_FILE_EMPTY_CHAR, pcFileMem[i]);
-	}
-	cNaiveFile.Kill();
+	AssertFalse(cFileUtil.Exists(szFileName));
 }
 
 
@@ -886,14 +877,14 @@ void TestIndexTreeFileRemove(EIndexWriteThrough eWriteThrough)
 	AssertLSize(26, pcFile->GetDataSize());
 	ab.Init();
 	AssertLong(0, pcFile->GetUsedDataIndices(&ab));
-	AssertLSize(1, ab.NumElements());
+	AssertLSize(0, ab.NumElements());
 	ab.Kill();
 
 	pcFile = *apc.Get(2);
 	AssertLSize(22, pcFile->GetDataSize());
 	ab.Init();
 	AssertLong(0, pcFile->GetUsedDataIndices(&ab));
-	AssertLSize(3, ab.NumElements());
+	AssertLSize(0, ab.NumElements());
 	ab.Kill();
 	apc.Kill();
 
@@ -1105,14 +1096,14 @@ void TestIndexTreeFileRemoveAndEvict(void)
 	AssertLSize(27, pcFile->GetDataSize());
 	ab.Init();
 	AssertLong(0, pcFile->GetUsedDataIndices(&ab));
-	AssertLSize(1, ab.NumElements());
+	AssertLSize(0, ab.NumElements());
 	ab.Kill();
 
 	pcFile = *apc.Get(2);
 	AssertLSize(22, pcFile->GetDataSize());
 	ab.Init();
 	AssertLong(0, pcFile->GetUsedDataIndices(&ab));
-	AssertLSize(3, ab.NumElements());
+	AssertLSize(0, ab.NumElements());
 	ab.Kill();
 	apc.Kill();
 
@@ -1856,7 +1847,7 @@ void TestIndexTreeFileRemoveBeforeFlush(void)
 	
 	acFiles.Init();
 	cFileUtil.FindFilesWithExtension(szDirectory, "IDAT", &acFiles);
-	AssertContainsFiles(&acFiles, "2062", "23", NULL);
+	AssertContainsFiles(&acFiles, "2062", NULL);
 	acFiles.Kill();
 
 
@@ -1888,7 +1879,7 @@ void TestIndexTreeFileRemoveBeforeFlush(void)
 
 	acFiles.Init();
 	cFileUtil.FindFilesWithExtension(szDirectory, "IDAT", &acFiles);
-	AssertContainsFiles(&acFiles, "2062", "23", NULL);
+	AssertContainsFiles(&acFiles, "2062", NULL);
 	acFiles.Kill();
 
 
@@ -1903,7 +1894,7 @@ void TestIndexTreeFileRemoveBeforeFlush(void)
 
 	acFiles.Init();
 	cFileUtil.FindFilesWithExtension(szDirectory, "IDAT", &acFiles);
-	AssertContainsFiles(&acFiles, "2062", "23", "21", NULL);
+	AssertContainsFiles(&acFiles, "2062", "21", NULL);
 	acFiles.Kill();
 
 	cController.Begin();
@@ -1930,15 +1921,15 @@ void TestIndexTreeFileRemoveBeforeFlush(void)
 
 	acFiles.Init();
 	cFileUtil.FindFilesWithExtension(szDirectory, "IDAT", &acFiles);
-	AssertContainsFiles(&acFiles, "2062", "23", "21", "25", NULL);
+	AssertContainsFiles(&acFiles, "2062", "25", NULL);
 	acFiles.Kill();
 
 	cIndexTree.Kill();
 	cController.Kill();
 	cAccess.Kill();
 
-	AssertIndexFileEmpty("Output/IndexTree9b/primary/23_0.IDAT");
-	AssertIndexFileEmpty("Output/IndexTree9b/primary/21_0.IDAT");
+	AssertIndexFileDeleted("Output/IndexTree9b/primary/23_0.IDAT");
+	AssertIndexFileDeleted("Output/IndexTree9b/primary/21_0.IDAT");
 
 	cHelper.Kill(true);
 }
@@ -2095,8 +2086,8 @@ void TestIndexTreeFileDeleteOnDisk(void)
 	cController.End();
 	cIndexTree.Kill();
 
-	AssertIndexFileEmpty("Output/IndexTreeB/primary/20_0.IDAT");
-	AssertIndexFileEmpty("Output/IndexTreeB/primary/22_0.IDAT");
+	AssertIndexFileDeleted("Output/IndexTreeB/primary/20_0.IDAT");
+	AssertIndexFileDeleted("Output/IndexTreeB/primary/22_0.IDAT");
 
 	cAccess.Kill();
 	cController.Kill();
@@ -3275,8 +3266,8 @@ void TestIndexTreeFilePutBelowUnreadable(void)
 	sLogConfig = gcLogger.SetSilent();
 	AssertFalse(cAccess.PutStringString("Held", "Up"));
 	AssertFalse(cAccess.PutStringString("Hello", "There"));
-	gcLogger.SetConfig(&sLogConfig);
 	AssertTrue(cAccess.PutStringString("Other", "Way"));
+	gcLogger.SetConfig(&sLogConfig);
 	AssertString("Way", GetString(&cAccess, "Other"));
 	cController.End();
 

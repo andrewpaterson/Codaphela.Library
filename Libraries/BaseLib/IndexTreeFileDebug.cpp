@@ -25,8 +25,9 @@ int SIndexTreeDebugNode::InitFromBuffer(void* pvBuffer, size uiBufferSize, uint3
 	pucMemory = (uint8*)pvBuffer;
 	iPos = 0;
 
-	iNumCleared = 0;
-	for (i = 0; i < uiBufferSize; i++)
+	//An emptied record's first bytes are the place of the one emptied before it.
+	iNumCleared = sizeof(uint32);
+	for (i = sizeof(uint32); i < uiBufferSize; i++)
 	{
 		if (((char*)pvBuffer)[i] == INDEX_FILE_EMPTY_CHAR)
 		{

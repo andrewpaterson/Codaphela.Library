@@ -3190,10 +3190,10 @@ bool CIndexTreeFile::Write(CIndexTreeNodeFile* pcNode)
 	CStackMemory<2 KB>		cTemp;
 	void*					pvBuffer;
 	size					iFileSize;
-	CIndexedFile*			pcNewIndexFile;
 	CIndexedFile*			pcOldIndexFile;
-	filePos					uiDataIndex;
+	CFileDataIndex			cNewIndex;
 	CFileDataIndex*			pcIndex;
+	bool					bResult;
 
 	iFileSize = pcNode->CalculateFileSize(mpcDataCallback);
 
@@ -3221,33 +3221,26 @@ bool CIndexTreeFile::Write(CIndexTreeNodeFile* pcNode)
 		pcOldIndexFile = NULL;
 	}
 
-	pcNewIndexFile = mcIndexFiles.GetOrCreateFile(iFileSize);
-	if (!pcNewIndexFile)
+	bResult = true;
+	if ((pcOldIndexFile != NULL) && (pcOldIndexFile->GetDataSize() == iFileSize))
 	{
-		cTemp.Kill();
-		return false;
-	}
-
-	if (pcNewIndexFile != pcOldIndexFile)
-	{
-		uiDataIndex = pcNewIndexFile->Write(pvBuffer);
-		if (uiDataIndex == INDEXED_FILE_WRITE_ERROR)
-		{
-			cTemp.Kill();
-			return false;
-		}
-		if (pcOldIndexFile != NULL)
-		{
-			mcIndexFiles.Delete(pcNode->GetFileIndex());
-		}
-		pcNode->SetFileIndex((uint32)pcNewIndexFile->GetFileIndex(), (uint32)uiDataIndex);
+		bResult = mcIndexFiles.WriteExisting(pcIndex, pvBuffer, iFileSize);
 	}
 	else
 	{
-		uiDataIndex = pcNewIndexFile->Write(pcNode->GetFileIndex()->muiIndex, pvBuffer);
+		cNewIndex = mcIndexFiles.WriteNew(pvBuffer, iFileSize);
+		bResult = cNewIndex.HasFile();
+		if (bResult && (pcOldIndexFile != NULL))
+		{
+			bResult = mcIndexFiles.Delete(pcIndex);
+		}
+		if (bResult)
+		{
+			pcNode->SetFileIndex(cNewIndex.muiFile, cNewIndex.muiIndex);
+		}
 	}
 	cTemp.Kill();
-	return true;
+	return bResult;
 }
 
 

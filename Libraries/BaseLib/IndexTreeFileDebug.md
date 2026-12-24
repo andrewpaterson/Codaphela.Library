@@ -20,8 +20,8 @@ Which of the tree's index files the record is in.  MAX_UINT32 for a broken node.
 
 ### [`SIndexTreeDebugNode::bEmpty`]
 
-Whether every byte of the record is [`INDEX_FILE_EMPTY_CHAR`], as [`CIndexedFile::Delete`] leaves a record it
-deletes.  The other fields, but for the record's place and size, are then 0.
+Whether every byte of the record past the first 4 is [`INDEX_FILE_EMPTY_CHAR`], as [`CIndexedFile::Delete`] leaves a
+record it deletes.  The other fields, but for the record's place and size, are then 0.
 
 ### [`SIndexTreeDebugNode::uiDataSize`]
 
@@ -54,7 +54,7 @@ kept only in memory are never written.
 ### [`SIndexTreeDebugNode::InitFromBuffer`]
 
 Zeroes the struct, keeps where the record came from and its size, then reads the node's header out of the record.  If
-every byte of the record is [`INDEX_FILE_EMPTY_CHAR`] it marks the node empty and reads nothing.  If the size the
+every byte of the record past the first 4 is [`INDEX_FILE_EMPTY_CHAR`] it marks the node empty and reads nothing.  If the size the
 record starts with isn't iBufferSize, it logs an error and reads nothing more.
 
 - `pvBuffer`: the record as read from the index file.

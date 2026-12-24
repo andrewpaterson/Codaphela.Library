@@ -102,10 +102,10 @@ Initialises the names empty and the files over disk files with no name.  Init ca
 
 ### [`CDurableFile::Commit`]
 
-Writes the bracket's changes to the primary.  It closes the primary through the log, which adds a close command, and
-has the log replay its commands on the disk file ([`CLogFile::Commit`]).  When the controller syncs, the log flushes
-the file, and syncs its directory if the file was created or deleted.  The commands are kept for Recommit.  A file
-with no commands is only marked as unused.  [`CDurableSet::End`] calls it for each file after the start mark.
+Writes the bracket's changes to the primary.  It closes the primary through the log if it is open, which adds a close
+command, and has the log replay its commands on the disk file ([`CLogFile::Commit`]).  When the controller syncs, the
+log flushes the file, and syncs its directory if the file was created or deleted.  The commands are kept for Recommit.
+A file with no commands is only marked as unused.  [`CDurableSet::End`] calls it for each file after the start mark.
 
 - Returns: false outside a bracket, or, logged, if the log couldn't be written.
 
@@ -219,6 +219,14 @@ Deletes the primary and, if the file is durable, the backup, from the disk at on
 calls it.
 
 - Returns: false inside a bracket, or if a deletion failed.
+
+### [`CDurableFile::DeleteAtCommit`]
+
+Has the primary and the backup deleted when the bracket ends: it closes the primary through the log and logs a delete
+([`CLogFile::Delete`]).  Until then the file reads as one that isn't there.  A write makes it again, empty.
+[`CIndexedFile::DeleteFile`] calls it.
+
+- Returns: false, logging an error, outside a bracket.
 
 ### [`CDurableFile::TestGetOpenedSinceBegin`]
 

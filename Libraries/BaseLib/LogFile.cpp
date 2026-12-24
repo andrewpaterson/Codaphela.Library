@@ -1405,6 +1405,7 @@ bool CLogFile::Delete(void)
 	}
 
 	macCommands.ReInit();
+	mbBackingFileExists = false;
 	miBackingFileLength = 0;
 	miLength = 0;
 	return AddDeleteCommand() != NULL;

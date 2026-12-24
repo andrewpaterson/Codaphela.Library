@@ -38,10 +38,10 @@ Microsoft Windows is Copyright Microsoft Corporation
 struct SIndexedFileDescriptor
 {
 	uint32	uiFileIndex;
-	uint32	uiPadding1;		//Written as 0 and not looked at when read, as uiPadding2 is.
+	uint32	uiFirstEmpty;	//The index of the first emptied data that can be used again, and 1 more; 0 if there is none.
 	uint64	uiDataSize;
 	uint32	uiFileNum;
-	uint32	uiPadding2;
+	uint32	uiNumEmpties;	//How many datas are emptied.  A store from before they were used again has 0 for both.
 };
 
 static_assert(sizeof(SIndexedFileDescriptor) == 24, "SIndexedFileDescriptor is written to the list files: every build's must be the same.");
@@ -189,6 +189,11 @@ bool CIndexedFiles::ReadIndexedFileDescriptors(void)
 			{
 				gcLogger.Error2(__METHOD__, " Data file [", szDataFilename, "] is not a whole number of records of [", LongToString((uint64)uiDataSize), "] bytes.", NULL);
 			}
+			else if (!pcIndexedFile->SetEmpties(pasFileDescriptors[i].uiFirstEmpty - 1, pasFileDescriptors[i].uiNumEmpties))
+			{
+				//Its records are where they were: it only grows from now on.
+				gcLogger.Error2(__METHOD__, " Data file [", szDataFilename, "] can't have the emptied records that its list entry says.  They won't be used again.", NULL);
+			}
 		}
 	}
 	SafeFree(pasFileDescriptors);
@@ -253,9 +258,7 @@ bool CIndexedFiles::WriteIndexedFileDescriptors(void)
 	size						iResult;
 	size						uiNumElements;
 
-	//Zeroed: the entries' padding is written to the file too.
 	pvFileDescriptors = malloc((lsize)mcFiles.NumElements() * sizeof(SIndexedFileDescriptor));
-	memset(pvFileDescriptors, 0, (lsize)mcFiles.NumElements() * sizeof(SIndexedFileDescriptor));
 
 	bResult = true;
 	uiNumElements = mcFiles.NumElements();
@@ -263,15 +266,45 @@ bool CIndexedFiles::WriteIndexedFileDescriptors(void)
 	{
 		pcIndexedFile = mcFiles.Get(i);
 		psFileDescriptor = (SIndexedFileDescriptor*)RemapSinglePointer(pvFileDescriptors, (lsize)sizeof(SIndexedFileDescriptor) * i);
-		psFileDescriptor->uiDataSize = pcIndexedFile->GetDataSize();
-		psFileDescriptor->uiFileIndex = (uint32)pcIndexedFile->GetFileIndex();
-		psFileDescriptor->uiFileNum = pcIndexedFile->GetFileNumber();
+		FillDescriptor(psFileDescriptor, pcIndexedFile);
 	}
 	iResult = mcFileDescriptors.Write(0, pvFileDescriptors, sizeof(SIndexedFileDescriptor), mcFiles.NumElements());
 	bResult &= (iResult != 0);
 
 	SafeFree(pvFileDescriptors);
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexedFiles::FillDescriptor(SIndexedFileDescriptor* psFileDescriptor, CIndexedFile* pcIndexedFile)
+{
+	psFileDescriptor->uiFileIndex = (uint32)pcIndexedFile->GetFileIndex();
+	psFileDescriptor->uiFirstEmpty = pcIndexedFile->GetFirstEmpty() + 1;
+	psFileDescriptor->uiDataSize = pcIndexedFile->GetDataSize();
+	psFileDescriptor->uiFileNum = pcIndexedFile->GetFileNumber();
+	psFileDescriptor->uiNumEmpties = (uint32)pcIndexedFile->NumEmpties();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes the file's entry in the list file, if its emptied datas have changed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexedFiles::WriteEmpties(CIndexedFile* pcIndexedFile)
+{
+	SIndexedFileDescriptor	sFileDescriptor;
+
+	if (!pcIndexedFile->TakeEmptiesChanged())
+	{
+		return true;
+	}
+	FillDescriptor(&sFileDescriptor, pcIndexedFile);
+	return mcFileDescriptors.Write((filePos)sizeof(SIndexedFileDescriptor) * pcIndexedFile->GetFileIndex(), &sFileDescriptor, sizeof(SIndexedFileDescriptor), 1) == 1;
 }
 
 
@@ -370,6 +403,15 @@ CIndexedFile* CIndexedFiles::GetOrCreateFile(lsize uiDataSize)
 		}
 	}
 
+	if (iNumFilesWithSize == 0)
+	{
+		pcIndexedFile = ReplaceEmptyFile(uiDataSize);
+		if (pcIndexedFile)
+		{
+			return pcIndexedFile;
+		}
+	}
+
 	pcIndexedFile = mcFiles.Add();
 
 	if (!pcIndexedFile)
@@ -391,6 +433,44 @@ CIndexedFile* CIndexedFiles::GetOrCreateFile(lsize uiDataSize)
 	}
 
 	return pcIndexedFile;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Gives the place of a file with nothing in it to a new file for records of
+// uiDataSize bytes, of which there is none: NULL if there is no such place.
+// A size with several files keeps them all, as their numbers go by the order
+// they are in.
+//
+//////////////////////////////////////////////////////////////////////////
+CIndexedFile* CIndexedFiles::ReplaceEmptyFile(lsize uiDataSize)
+{
+	size			i;
+	size			uiNumFiles;
+	CIndexedFile*	pcIndexedFile;
+	char			szFilename[MAX_DIRECTORY_LENGTH];
+	char			szRewriteName[MAX_DIRECTORY_LENGTH];
+
+	uiNumFiles = mcFiles.NumElements();
+	for (i = 0; i < uiNumFiles; i++)
+	{
+		pcIndexedFile = mcFiles.Get(i);
+		if (pcIndexedFile->CanBeReplaced() && (NumFiles(pcIndexedFile->GetDataSize()) == 1))
+		{
+			if (!DataFilename(szFilename, szRewriteName, uiDataSize, 0))
+			{
+				return NULL;
+			}
+			pcIndexedFile->Kill();
+			if (!pcIndexedFile->Init(mpcDurableFileControl, i, szFilename, szRewriteName, uiDataSize, 0) || !WriteIndexedFileDescriptors())
+			{
+				return NULL;
+			}
+			return pcIndexedFile;
+		}
+	}
+	return NULL;
 }
 
 
@@ -586,7 +666,7 @@ CFileDataIndex CIndexedFiles::WriteNew(const void* pvData, lsize uiDataSize)
 		}
 
 		iDataIndex = pcIndexedFile->Write(pvData);
-		if ((iDataIndex == INDEXED_FILE_WRITE_ERROR) || (iDataIndex > MAX_UINT32))
+		if ((iDataIndex == INDEXED_FILE_WRITE_ERROR) || (iDataIndex > MAX_UINT32) || !WriteEmpties(pcIndexedFile))
 		{
 			cDataIndex.Init();
 			return cDataIndex;
@@ -681,6 +761,7 @@ bool CIndexedFiles::Delete(CFileDataIndex* pcDataIndex)
 	}
 
 	bResult = pcIndexedFile->Delete(pcDataIndex->muiIndex);
+	bResult &= WriteEmpties(pcIndexedFile);
 	return bResult;
 }
 

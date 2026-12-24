@@ -181,7 +181,10 @@ bool CDurableFile::Commit(void)
 		return true;
 	}
 
-	mcPrimaryFile.Close();
+	if (mcPrimaryFile.IsOpen())
+	{
+		mcPrimaryFile.Close();
+	}
 
 	mcLogFile.SetSync(IsSync());
 	bResult = mcLogFile.Commit();
@@ -765,6 +768,33 @@ bool CDurableFile::Delete(void)
 	{
 		return cFileUtil.Delete(mszFilename.Text());
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The file is empty from now on, and both its copies are deleted when the
+// bracket ends.  A write after this makes it again.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDurableFile::DeleteAtCommit(void)
+{
+	if (!IsBegun())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot delete CDurableFile [", mszFilename.Text(), "] that is not Begun.", NULL);
+	}
+
+	AddFile();
+	if (!mbLogFileBegun)
+	{
+		mbLogFileBegun = mcLogFile.Begin();
+	}
+	if (mcPrimaryFile.IsOpen())
+	{
+		mcPrimaryFile.Close();
+	}
+	meOpenMode = EFM_Unknown;
+	return mcPrimaryFile.Delete();
 }
 
 

@@ -14,8 +14,8 @@ How a write goes depends on the cache and the write-through mode:
   none).  They reach the file when the cache evicts them, when the descriptor tree evicts their descriptor
   ([`CIndexedData::EvictData`] calls Evict), or at Flush.
 
-A record of a new size gets a new slot at the end of the file for that size, and its old slot is emptied
-([`CIndexedFiles`] says why the files only grow).  Everything that touches a file needs the durable file controller's
+A record of a new size gets another slot, in the file for that size, and its old slot is emptied for another record to
+use ([`CIndexedFiles`]).  Everything that touches a file needs the durable file controller's
 bracket open.
 
 A record that can't be written keeps its old slot and bytes, and SetData, Flush or Evict returns false.  The new bytes
@@ -135,9 +135,9 @@ only thing that knows where the record is cached.
 
 ### [`CIndexedFilesEvicting::InvalidateData`]
 
-Drops the record pcDescriptor describes: gives its cache block back and empties its slot in the file
-([`CIndexedFiles::Delete`]).  With a cache but the mode [`IWT_Unknown`] it logs an error and does neither.
-[`CIndexedDataCommon::Remove`] calls it, but only for a record that is cached.
+Drops the record pcDescriptor describes: gives its cache block back, if it is cached, and empties its slot in the file,
+if it has one ([`CIndexedFiles::Delete`]).  With a cache but the mode [`IWT_Unknown`] it logs an error and does neither.
+[`CIndexedDataCommon::Remove`] calls it.
 
 ### [`CIndexedFilesEvicting::GetSystemMemorySize`]
 
@@ -172,8 +172,8 @@ evict other records, calling CacheDataEvicted for each.
 
 ### [`CIndexedFilesEvicting::WriteThroughData`]
 
-Writes the record's bytes to a slot: a new slot at the end of a file if pcDescriptor has none, its slot if the size is
-unchanged, or a new slot (the old one emptied) if the size changed.
+Writes the record's bytes to a slot: another slot ([`CIndexedFiles::WriteNew`]) if pcDescriptor has none, its slot if
+the size is unchanged, or another (the old one emptied) if the size changed.
 
 - `pcPosIndex`: set to where the record's bytes are, as a place in bytes ([`CFilePosIndex`]): the slot written or, if
   the write failed, the slot it had, which is one with no file for a record that had none.

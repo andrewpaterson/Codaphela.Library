@@ -92,10 +92,20 @@ the same files but the `.DAT` ones and their list.
   first on these machines and a walk goes up in number.  A name is taken as it is written, so names that start alike
   share nodes.
 
-**The files only grow.**  A record that changes size goes in a new slot of another file, and its old slot is filled
-with `0x55` ([`INDEX_FILE_EMPTY_CHAR`]).  A removed record's slot is filled the same.  Nothing uses an emptied slot
-again and nothing compacts a file: `24_0.DAT` was still 7,200 bytes after one of its records was made longer and
-another removed.
+**Emptied slots are used again.**  A record that changes size goes in a slot of another file, and its old slot is
+emptied, as a removed record's is.  The next record written to that file takes the slot emptied last
+([`CIndexedFile`]).
+
+- **The list of emptied slots is in the files**: each has the number of the one emptied before it in its first 4 bytes,
+  and `0x55` ([`INDEX_FILE_EMPTY_CHAR`]) in the rest.  `Files.IDX` and `Index.IDX` have the first one's number and how
+  many there are.  So opening a store walks nothing.
+- **A file with nothing in it is deleted**, and its place in the list goes to the next size that needs a file.  An
+  array that grows by an element a commit has a record of a new size each time, and leaves no file behind.
+- **Nothing compacts a file.**  `24_0.DAT` was still 7,200 bytes after one of its records was made longer and another
+  removed, with two slots for the next records of 24 bytes.
+- **It is safe in the same commit that emptied the slot.**  Nothing is written to the files before the commit, and a
+  crash leaves one whole copy of them, before it or after it (Durability).
+- **A store from before this** opens and changes as it did.  The slots it had emptied by then stay unused.
 
 **In memory** there are two caches, one of records ([`CIndexedCache`]) and one of tree nodes, and they evict on
 their own.  Each eviction keeps the other right:
@@ -395,7 +405,7 @@ holds stays.
 - It refuses the root, a transient object, an embedded one, one another thread holds on its stack, and one that was
   never stored and has nowhere in the database to live.  It logs why, returns false and changes nothing.
 - A field that isn't saved is lost, as over any save and load: a weak pointer, a pointer to a transient object
-  (`M_TransientPointer`), and whatever the class makes in memory for itself.  Its `Free` is called.
+  ([`M_TransientPointer`]), and whatever the class makes in memory for itself.  Its `Free` is called.
 - Weak pointers to it follow it to the hollow.
 - A holder may let go of the hollow while the object is out.  The hollow is freed and the record stays.
 - The bytes saved wait in the session until the next commit, so evicting frees no memory that the object's record
@@ -530,7 +540,8 @@ Where a circle goes through a direct call, that is what is refused, not a write 
 is always the one that has both ends of the circle, and it can call again once its other transaction has committed or
 aborted.  A call that closes no circle only waits.  What this doesn't do:
 
-- A refused read can't be told from a record that isn't there, except in the log.
+- A refused read can't be told from a record that isn't there, except in the log.  Only the index iteration says
+  ([`CDataReader::HasIterationFailed`]).
 - A transaction counts as the thread's that began it.  If another thread uses it, a wait through it that would never
   end isn't seen, and a call can be refused though the other thread would have ended the transaction.
 - Only a wait of one step is sure never to end.  Through a transaction in between, that one may yet die (an older
@@ -648,7 +659,8 @@ The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it 
 | Suite | Covers |
 |---|---|
 | [`TestDurableFileController.cpp`], [`TestDurableSet.cpp`] | The bracket, recovery, crashes at every step of End |
-| [`TestCodabase.cpp`], [`TestSequence.cpp`] | The store and sequences |
+| [`TestIndexedFiles.cpp`] | Emptied slots used again, files deleted and replaced, a damaged list of emptied slots, a bracket that does all of it stopped at every step |
+| [`TestCodabase.cpp`], [`TestSequence.cpp`] | The store and sequences; records that change size over 300 commits, whose files level off; such a commit stopped at every step |
 | [`TestWriteTransaction.cpp`], [`TestReadTransaction.cpp`], [`TestTransactionConcurrency.cpp`] | Transactions, snapshots, locks, wait-die, names, a bank transfer stress test; the calls that are refused and those that only wait, who waits for whom, a stress test of direct calls with write transactions |
 | [`TestLayeredConnection.cpp`], [`TestLayeredObjects.cpp`] | Layers, tombstones, sequences; a stack of three; a commit with removals stopped at every step; objects over layers, Destroy through them |
 | [`TestStoredObjects.cpp`] | The stored flag: flushing and freeing without a path to the root, unloading everything, Kill's checks, Kill leaving a hollow, Destroy, Evict; members missing from the database; new objects a record points at; sessions that aren't whole; a commit of a destroy and new objects stopped at every step |

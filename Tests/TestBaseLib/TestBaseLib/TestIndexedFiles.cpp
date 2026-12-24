@@ -3,6 +3,7 @@
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/NaiveFile.h"
+#include "BaseLib/ArrayBit.h"
 #include "BaseLib/IndexedFiles.h"
 #include "TestLib/Assert.h"
 
@@ -284,6 +285,395 @@ void TestIndexedFilesWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Files over a store in a directory, as an owner opens and commits them.
+//
+//////////////////////////////////////////////////////////////////////////
+struct STestIndexedFiles
+{
+	CDurableFileController	cController;
+	CIndexedFiles			cFiles;
+
+	void Open(void)
+	{
+		cController.Init("Output" _FS_ "FilesEmptied", "Output" _FS_ "_FilesEmptied");
+		cController.SetSync(DS_No);
+		cFiles.Init(&cController, NULL, "DAT", "Files.IDX", "_Files.IDX");
+		AssertTrue(cController.Recover());
+		AssertTrue(cController.Begin());
+		AssertTrue(cFiles.ReadIndexedFileDescriptors());
+	}
+
+	void Commit(void)
+	{
+		AssertTrue(cController.End());
+		AssertTrue(cController.Begin());
+	}
+
+	void Close(void)
+	{
+		AssertTrue(cController.End());
+		Kill();
+	}
+
+	void Kill(void)
+	{
+		AssertTrue(cFiles.Kill());
+		cController.Kill();
+	}
+
+	void Remove(void)
+	{
+		CFileUtil	cFileUtil;
+
+		cFileUtil.RemoveDirs("Output" _FS_ "FilesEmptied", "Output" _FS_ "_FilesEmptied", NULL);
+	}
+
+	CFileDataIndex Write(char c, lsize uiSize)
+	{
+		char			sz[256];
+		CFileDataIndex	cIndex;
+
+		memset(sz, c, (size)uiSize);
+		cIndex = cFiles.WriteNew(sz, uiSize);
+		AssertTrue(cIndex.HasFile());
+		return cIndex;
+	}
+
+	void AssertData(char c, lsize uiSize, CFileDataIndex cIndex)
+	{
+		char	szExpected[256];
+		char	szActual[256];
+
+		memset(szExpected, c, (size)uiSize);
+		memset(szActual, 0, 256);
+		AssertLSize(uiSize, cFiles.GetFileDataSize(cIndex.muiFile));
+		AssertTrue(cFiles.Read(&cIndex, szActual));
+		AssertMemory(szExpected, szActual, (size)uiSize);
+	}
+
+	void AssertExists(bool bExpected, const char* szName)
+	{
+		CFileUtil	cFileUtil;
+		CChars		sz;
+
+		sz.Init("Output" _FS_ "FilesEmptied" _FS_);
+		sz.Append(szName);
+		AssertBool(bExpected, cFileUtil.Exists(sz.Text()));
+		sz.Kill();
+		sz.Init("Output" _FS_ "_FilesEmptied" _FS_ "_");
+		sz.Append(szName);
+		AssertBool(bExpected, cFileUtil.Exists(sz.Text()));
+		sz.Kill();
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Emptied datas are used again, the last emptied first, in the bracket that
+// emptied them and when the files are opened again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedFilesUsedAgain(void)
+{
+	STestIndexedFiles	sFiles;
+	CFileDataIndex		acIndex[5];
+	CFileDataIndex		cIndex;
+	CIndexedFile*		pcFile;
+	CArrayBit			ab;
+	int					i;
+
+	sFiles.Remove();
+	sFiles.Open();
+	for (i = 0; i < 5; i++)
+	{
+		acIndex[i] = sFiles.Write((char)('A' + i), 100);
+		AssertInt(i, (int)acIndex[i].muiIndex);
+	}
+	sFiles.Commit();
+
+	AssertTrue(sFiles.cFiles.Delete(&acIndex[1]));
+	AssertTrue(sFiles.cFiles.Delete(&acIndex[3]));
+	AssertTrue(sFiles.cFiles.Delete(&acIndex[2]));
+	AssertLong(5, sFiles.cFiles.NumDatas());
+	pcFile = sFiles.cFiles.GetFile(100, 0);
+	AssertLong(3, pcFile->NumEmpties());
+	ab.Init();
+	AssertLong(2, pcFile->GetUsedDataIndices(&ab));
+	AssertTrue(ab.Get(0));
+	AssertFalse(ab.Get(1));
+	AssertFalse(ab.Get(2));
+	AssertFalse(ab.Get(3));
+	AssertTrue(ab.Get(4));
+	ab.Kill();
+
+	cIndex = sFiles.Write('x', 100);
+	AssertInt(2, (int)cIndex.muiIndex);
+	sFiles.AssertData('x', 100, cIndex);
+	sFiles.Close();
+
+	sFiles.Open();
+	sFiles.AssertData('A', 100, acIndex[0]);
+	sFiles.AssertData('x', 100, cIndex);
+	sFiles.AssertData('E', 100, acIndex[4]);
+	cIndex = sFiles.Write('y', 100);
+	AssertInt(3, (int)cIndex.muiIndex);
+	sFiles.Close();
+
+	sFiles.Open();
+	cIndex = sFiles.Write('z', 100);
+	AssertInt(1, (int)cIndex.muiIndex);
+	cIndex = sFiles.Write('w', 100);
+	AssertInt(5, (int)cIndex.muiIndex);
+	AssertLong(6, sFiles.cFiles.NumDatas());
+	sFiles.AssertData('A', 100, acIndex[0]);
+	sFiles.AssertData('z', 100, acIndex[1]);
+	sFiles.AssertData('x', 100, acIndex[2]);
+	sFiles.AssertData('y', 100, acIndex[3]);
+	sFiles.AssertData('E', 100, acIndex[4]);
+	sFiles.Close();
+	sFiles.Remove();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file with nothing in it is deleted, and its place in the list goes to the
+// next size that has no file, though not in the bracket that emptied it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedFilesDeleted(void)
+{
+	STestIndexedFiles	sFiles;
+	CFileDataIndex		cOne;
+	CFileDataIndex		cTwo;
+	CFileDataIndex		cOther;
+
+	sFiles.Remove();
+	sFiles.Open();
+	cOne = sFiles.Write('1', 50);
+	cTwo = sFiles.Write('2', 50);
+	cOther = sFiles.Write('o', 60);
+	sFiles.Commit();
+	sFiles.AssertExists(true, "50_0.DAT");
+
+	AssertTrue(sFiles.cFiles.Delete(&cOne));
+	AssertTrue(sFiles.cFiles.Delete(&cTwo));
+	AssertLong(0, sFiles.cFiles.NumDatas(50));
+	AssertFalse(sFiles.cFiles.Read(&cOne, NULL));
+	sFiles.AssertExists(true, "50_0.DAT");
+	cOne = sFiles.Write('3', 70);
+	AssertInt(2, (int)cOne.muiFile);
+	sFiles.Commit();
+	sFiles.AssertExists(false, "50_0.DAT");
+	sFiles.AssertExists(true, "70_0.DAT");
+	AssertSize(3, sFiles.cFiles.NumFiles());
+
+	cTwo = sFiles.Write('4', 80);
+	AssertInt(0, (int)cTwo.muiFile);
+	AssertInt(0, (int)cTwo.muiIndex);
+	AssertSize(3, sFiles.cFiles.NumFiles());
+	AssertSize(0, sFiles.cFiles.NumFiles(50));
+	sFiles.Close();
+
+	sFiles.Open();
+	AssertSize(3, sFiles.cFiles.NumFiles());
+	sFiles.AssertData('4', 80, cTwo);
+	sFiles.AssertData('o', 60, cOther);
+	sFiles.AssertData('3', 70, cOne);
+
+	//Emptied and written to again in one bracket, and made and emptied in one.
+	AssertTrue(sFiles.cFiles.Delete(&cTwo));
+	cTwo = sFiles.Write('5', 80);
+	AssertInt(0, (int)cTwo.muiFile);
+	cOne = sFiles.Write('6', 90);
+	AssertTrue(sFiles.cFiles.Delete(&cOne));
+	sFiles.Commit();
+	sFiles.AssertData('5', 80, cTwo);
+	sFiles.AssertExists(false, "90_0.DAT");
+	sFiles.Close();
+
+	sFiles.Open();
+	sFiles.AssertData('5', 80, cTwo);
+	sFiles.AssertData('o', 60, cOther);
+	sFiles.Close();
+	sFiles.Remove();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Records too small to have the next emptied one's index in them are left
+// where they are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedFilesTooSmall(void)
+{
+	STestIndexedFiles	sFiles;
+	CFileDataIndex		cIndex;
+	CFileDataIndex		cNext;
+
+	sFiles.Remove();
+	sFiles.Open();
+	cIndex = sFiles.Write('a', 3);
+	AssertTrue(sFiles.cFiles.Delete(&cIndex));
+	cNext = sFiles.Write('b', 3);
+	AssertInt(1, (int)cNext.muiIndex);
+
+	cIndex = sFiles.Write('c', 4);
+	cNext = sFiles.Write('d', 4);
+	AssertTrue(sFiles.cFiles.Delete(&cIndex));
+	cIndex = sFiles.Write('e', 4);
+	AssertInt(0, (int)cIndex.muiIndex);
+	sFiles.AssertData('d', 4, cNext);
+	sFiles.Close();
+	sFiles.Remove();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A list of emptied datas that is wrong never has a data in use written over
+// or its file deleted.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedFilesDamagedEmpties(void)
+{
+	STestIndexedFiles	sFiles;
+	CFileDataIndex		cOne;
+	CFileDataIndex		cTwo;
+	CFileDataIndex		cNew;
+	SLogConfig			sLogConfig;
+	char				szUsed[100];
+
+	//Deleted twice: with the count alone, the file would have nothing in it.
+	sFiles.Remove();
+	sFiles.Open();
+	cOne = sFiles.Write('1', 100);
+	cTwo = sFiles.Write('2', 100);
+	AssertTrue(sFiles.cFiles.Delete(&cOne));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(sFiles.cFiles.Delete(&cOne));
+	gcLogger.SetConfig(&sLogConfig);
+	sFiles.AssertData('2', 100, cTwo);
+	cNew = sFiles.Write('3', 100);
+	AssertInt(2, (int)cNew.muiIndex);
+	sFiles.Commit();
+
+	//Deleted twice, and used again once.
+	cOne = sFiles.Write('4', 100);
+	AssertTrue(sFiles.cFiles.Delete(&cNew));
+	AssertTrue(sFiles.cFiles.Delete(&cNew));
+	cNew = sFiles.Write('5', 100);
+	sLogConfig = gcLogger.SetSilent();
+	cTwo = sFiles.Write('6', 100);
+	gcLogger.SetConfig(&sLogConfig);
+	sFiles.AssertData('5', 100, cNew);
+	sFiles.AssertData('6', 100, cTwo);
+	sFiles.AssertData('4', 100, cOne);
+	sFiles.Commit();
+
+	//The first of them written to behind the list's back.
+	AssertTrue(sFiles.cFiles.Delete(&cOne));
+	memset(szUsed, 'u', 100);
+	AssertTrue(sFiles.cFiles.WriteExisting(&cOne, szUsed, 100));
+	sFiles.Close();
+	sLogConfig = gcLogger.SetSilent();
+	sFiles.Open();
+	gcLogger.SetConfig(&sLogConfig);
+	cNew = sFiles.Write('7', 100);
+	sFiles.AssertData('u', 100, cOne);
+	sFiles.AssertData('7', 100, cNew);
+	sFiles.Close();
+	sFiles.Remove();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bracket that empties datas, uses them again and deletes a file, stopped
+// at every step: the files are all as they were before it or all as they are
+// after, and what is written next harms neither.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedFilesUsedAgainCrash(void)
+{
+	STestIndexedFiles	sFiles;
+	CFileDataIndex		cA;
+	CFileDataIndex		cB;
+	CFileDataIndex		cC;
+	CFileDataIndex		cNewA;
+	CFileDataIndex		cNewC;
+	CFileDataIndex		cNext;
+	SLogConfig			sLogConfig;
+	char				sz[256];
+	size				uiSteps;
+	size				uiBefore;
+	size				uiAfter;
+	bool				bEnded;
+	bool				bAfter;
+
+	uiBefore = 0;
+	uiAfter = 0;
+	bEnded = false;
+	for (uiSteps = 0; !bEnded; uiSteps++)
+	{
+		sFiles.Remove();
+		sFiles.Open();
+		cA = sFiles.Write('a', 40);
+		cB = sFiles.Write('b', 40);
+		cC = sFiles.Write('c', 41);
+		sFiles.Commit();
+
+		AssertTrue(sFiles.cFiles.Delete(&cA));
+		cNewC = sFiles.Write('C', 40);
+		AssertInt((int)cA.muiIndex, (int)cNewC.muiIndex);
+		AssertTrue(sFiles.cFiles.Delete(&cC));
+		cNewA = sFiles.Write('A', 42);
+		sFiles.cController.StopEndAfter(uiSteps);
+		bEnded = sFiles.cController.End();
+		if (!bEnded)
+		{
+			sFiles.cController.Abort();
+		}
+		sFiles.Kill();
+
+		sLogConfig = gcLogger.SetSilent();
+		sFiles.Open();
+		gcLogger.SetConfig(&sLogConfig);
+		memset(sz, 0, 256);
+		AssertTrue(sFiles.cFiles.Read(&cA, sz));
+		bAfter = sz[0] == 'C';
+		sFiles.AssertData('b', 40, cB);
+		if (bAfter)
+		{
+			uiAfter++;
+			sFiles.AssertData('C', 40, cNewC);
+			sFiles.AssertData('A', 42, cNewA);
+			sFiles.AssertExists(false, "41_0.DAT");
+			sFiles.AssertExists(true, "42_0.DAT");
+		}
+		else
+		{
+			AssertFalse(bEnded);
+			uiBefore++;
+			sFiles.AssertData('a', 40, cA);
+			sFiles.AssertData('c', 41, cC);
+			sFiles.AssertExists(true, "41_0.DAT");
+			sFiles.AssertExists(false, "42_0.DAT");
+		}
+		cNext = sFiles.Write('n', 40);
+		AssertInt(2, (int)cNext.muiIndex);
+		sFiles.Close();
+	}
+	AssertTrue(uiBefore > 1);
+	AssertTrue(uiAfter > 1);
+	sFiles.Remove();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexedFiles(void)
@@ -295,6 +685,11 @@ void TestIndexedFiles(void)
 	TestIndexedFilesInitAndKillWihtoutOpen();
 	TestIndexedFilesWorkingDirectory();
 	TestIndexedFilesWrite();
+	TestIndexedFilesUsedAgain();
+	TestIndexedFilesDeleted();
+	TestIndexedFilesTooSmall();
+	TestIndexedFilesDamagedEmpties();
+	TestIndexedFilesUsedAgainCrash();
 
 	TestStatistics();
 	DataMemoryKill();

@@ -402,7 +402,7 @@ Copies a node's data to pvDestData, at most iDestDataSize bytes (0 for all).
 
 ### [`CIndexTreeFile::GetNodesKeys`]
 
-Returns the keys of the nodes in apvNodes as a list in one block from #!text malloc, which the caller frees.
+Returns the keys of the nodes in apvNodes as a list in one block from `#!text malloc`, which the caller frees.
 FlushDeleted uses it to keep the keys of the nodes it is about to free.
 
 ### [`CIndexTreeFile::GetNodesStringKeys`]
@@ -519,14 +519,12 @@ Whether pcNode has a child in memory.
 
 ### [`CIndexTreeFile::Write`]
 
-Writes a node's record.  It asks the node how big its record is, builds it ([`CIndexTreeNodeFile::WriteToBuffer`])
-and finds the file for records of that size.  If that is the file the node is in already, the record is written
-over the old one.  Otherwise it is added to the new file, the old record is deleted, and the node is given its new
+Writes a node's record.  It asks the node how big its record is and builds it
+([`CIndexTreeNodeFile::WriteToBuffer`]).  If the node has a record of that size, it is written over.  Otherwise the
+record goes to a file for its size ([`CIndexedFiles::WriteNew`]), the old one is deleted, and the node is given its new
 place: the caller must then write the parent, whose record names the place.
 
-It doesn't check the write over the old record: that case returns true whatever happened.
-
-- Returns: false if the record couldn't be built, the file couldn't be made or the record couldn't be added.
+- Returns: false if the record couldn't be built or written, or the old one couldn't be deleted.
 
 ### [`CIndexTreeFile::Delete`]
 

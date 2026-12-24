@@ -23,8 +23,15 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "DataTypes.h"
 #include "StackMemory.h"
 #include "MapHelper.h"
+#include "Logger.h"
+#include "LogString.h"
+#include "PointerRemapper.h"
 #include "IndexedFile.h"
 #include "ArrayBit.h"
+
+
+//How much of an emptied data ReadFirstEmpty looks at.
+#define INDEXED_FILE_EMPTY_CHECK_SIZE	64
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -36,6 +43,9 @@ bool CIndexedFile::Init(CDurableFileController* pcDurableFileControl, size uiFil
 	muiFileIndex = uiFileIndex;
 	muiDataSize = uiDataSize;
 	muiFileNumber = uiFileNum;
+	miNumEmpties = 0;
+	muiFirstEmpty = INDEXED_FILE_NOT_FOUND;
+	mbEmptiesChanged = false;
 
 	mcFile.Init(pcDurableFileControl, szFilename, szRewriteName);
 	miNumDatas = CalculateNumDatas();
@@ -51,6 +61,8 @@ void CIndexedFile::Kill(void)
 {
 	mcFile.Kill();
 	miNumDatas = 0;
+	miNumEmpties = 0;
+	muiFirstEmpty = INDEXED_FILE_NOT_FOUND;
 }
 
 
@@ -84,11 +96,220 @@ filePos CIndexedFile::CalculateNumDatas(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedFile::IsFull(void) const
 {
-	if (miNumDatas >= 0xffffff)  //16 million.
+	if (muiFirstEmpty != INDEXED_FILE_NOT_FOUND)
+	{
+		return false;
+	}
+	return miNumDatas >= 0xffffff;  //16 million.
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The emptied datas as the list file has them.  False, and none is used again,
+// if the file can't have them, or the first of them isn't one: a store from
+// before they were used again may have anything there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexedFile::SetEmpties(uint32 uiFirstEmpty, uint32 uiNumEmpties)
+{
+	uint32	uiNext;
+
+	muiFirstEmpty = uiFirstEmpty;
+	miNumEmpties = uiNumEmpties;
+	mbEmptiesChanged = false;
+	if ((uiFirstEmpty == INDEXED_FILE_NOT_FOUND) && (uiNumEmpties == 0))
 	{
 		return true;
 	}
+	if ((miNumEmpties < miNumDatas) && ReadFirstEmpty(&uiNext))
+	{
+		return true;
+	}
+	ForgetEmpties();
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexedFile::TakeEmptiesChanged(void)
+{
+	bool	bChanged;
+
+	bChanged = mbEmptiesChanged;
+	mbEmptiesChanged = false;
+	return bChanged;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the file has nothing in it and nothing waiting to be written, so
+// that its place in the list can be given to a file of another size.  One
+// emptied in this bracket waits for the next: its deletion is in its log.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexedFile::CanBeReplaced(void)
+{
+	return (miNumDatas == 0) && !mcFile.TestGetOpenedSinceBegin();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the datas have room for the index of the next emptied one.  Those of
+// a file without are left empty when they are deleted, and never used again.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexedFile::KeepsEmpties(void) const
+{
+	return muiDataSize >= sizeof(uint32);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The emptied datas are left empty and never used again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexedFile::ForgetEmpties(void)
+{
+	muiFirstEmpty = INDEXED_FILE_NOT_FOUND;
+	miNumEmpties = 0;
+	mbEmptiesChanged = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Takes the first emptied data, for a write to use: INDEXED_FILE_NOT_FOUND if
+// there is none.  One that doesn't look emptied means that the list is damaged,
+// and could name a data in use.  Then the list is dropped and the file grows.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CIndexedFile::TakeEmpty(void)
+{
+	uint32	uiEmpty;
+	uint32	uiNext;
+
+	uiEmpty = muiFirstEmpty;
+	if (uiEmpty == INDEXED_FILE_NOT_FOUND)
+	{
+		return INDEXED_FILE_NOT_FOUND;
+	}
+	if (!ReadFirstEmpty(&uiNext))
+	{
+		gcLogger.Error2(__METHOD__, " Data [", SizeToString((size)uiEmpty), "] of file [", GetFilename(), "] should be empty and isn't.  The file's emptied datas won't be used again.", NULL);
+		ForgetEmpties();
+		return INDEXED_FILE_NOT_FOUND;
+	}
+
+	muiFirstEmpty = uiNext;
+	miNumEmpties--;
+	mbEmptiesChanged = true;
+	return uiEmpty;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Reads which data is the next emptied one after the first.  False if the
+// first doesn't look like an emptied data, or doesn't agree with their count.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexedFile::ReadFirstEmpty(uint32* puiNext)
+{
+	uint8	auiData[INDEXED_FILE_EMPTY_CHECK_SIZE];
+	size	uiSize;
+	size	i;
+
+	uiSize = (size)MinDataSize(muiDataSize, INDEXED_FILE_EMPTY_CHECK_SIZE);
+	if (!KeepsEmpties() || !ReadPart(muiFirstEmpty, auiData, uiSize))
+	{
+		return false;
+	}
+	for (i = sizeof(uint32); i < uiSize; i++)
+	{
+		if (auiData[i] != INDEX_FILE_EMPTY_CHAR)
+		{
+			return false;
+		}
+	}
+
+	memcpy(puiNext, auiData, sizeof(uint32));
+	if (*puiNext == INDEXED_FILE_NOT_FOUND)
+	{
+		return miNumEmpties == 1;
+	}
+	return (miNumEmpties > 1) && (*puiNext < miNumDatas);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Clears the bit of each emptied data that can be used again.  False if one's
+// is clear already, as one deleted twice is in the list twice.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexedFile::ClearEmpties(CArrayBit* pab)
+{
+	uint32	uiEmpty;
+	filePos	i;
+
+	uiEmpty = muiFirstEmpty;
+	for (i = 0; i < miNumEmpties; i++)
+	{
+		if ((uiEmpty >= miNumDatas) || !pab->Get(uiEmpty))
+		{
+			return false;
+		}
+		pab->Set(uiEmpty, false);
+		if (!ReadPart(uiEmpty, &uiEmpty, sizeof(uint32)))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether every data is an emptied one, by going through them: their count
+// alone would be wrong if one was deleted twice.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexedFile::AreAllEmpties(void)
+{
+	CArrayBit	ab;
+	filePos		i;
+	bool		bAll;
+
+	ab.Init();
+	for (i = 0; i < miNumDatas; i++)
+	{
+		ab.Add(true);
+	}
+	bAll = ClearEmpties(&ab) && (ab.CountSet() == 0);
+	ab.Kill();
+	return bAll;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nothing in it is in use: the file is deleted when the bracket ends, unless
+// something is written to it first.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexedFile::DeleteFile(void)
+{
+	ForgetEmpties();
+	miNumDatas = 0;
+	return mcFile.DeleteAtCommit();
 }
 
 
@@ -98,7 +319,18 @@ bool CIndexedFile::IsFull(void) const
 //////////////////////////////////////////////////////////////////////////
 filePos CIndexedFile::Write(const void* pvData)
 {
-	return Write(pvData, 1);
+	uint32	uiEmpty;
+
+	uiEmpty = TakeEmpty();
+	if (uiEmpty == INDEXED_FILE_NOT_FOUND)
+	{
+		return Write(pvData, 1);
+	}
+	if (!Write(uiEmpty, pvData, 1))
+	{
+		return INDEXED_FILE_WRITE_ERROR;
+	}
+	return uiEmpty;
 }
 
 
@@ -264,6 +496,7 @@ bool CIndexedFile::Delete(filePos iIndex, lsize uiCount)
 	CStackMemory<2 KB>	cTemp;
 	lsize				uiChunkCount;
 	lsize				uiChunk;
+	lsize				i;
 
 	if (uiCount == 0)
 	{
@@ -296,17 +529,39 @@ bool CIndexedFile::Delete(filePos iIndex, lsize uiCount)
 	while (uiCount > 0)
 	{
 		uiChunk = (uiCount < uiChunkCount) ? uiCount : uiChunkCount;
+		if (KeepsEmpties())
+		{
+			for (i = 0; i < uiChunk; i++)
+			{
+				memcpy(RemapSinglePointer(pvData, (ptrdiff)(i * muiDataSize)), &muiFirstEmpty, sizeof(uint32));
+				muiFirstEmpty = (uint32)(iIndex + i);
+			}
+			miNumEmpties += uiChunk;
+			mbEmptiesChanged = true;
+		}
 		uiWritten = mcFile.Write(EFSO_SET, iPosition, pvData, muiDataSize, uiChunk);
 		if (uiWritten != uiChunk)
 		{
+			ForgetEmpties();
 			cTemp.Kill();
 			return false;
 		}
+		iIndex += uiChunk;
 		iPosition += (filePos)uiChunk * muiDataSize;
 		uiCount -= uiChunk;
 	}
 	cTemp.Kill();
-	return true;
+
+	if (miNumEmpties < miNumDatas)
+	{
+		return true;
+	}
+	if (AreAllEmpties())
+	{
+		return DeleteFile();
+	}
+	ForgetEmpties();
+	return gcLogger.Error2(__METHOD__, " A data of file [", GetFilename(), "] was deleted twice.  The file's emptied datas won't be used again.", NULL);
 }
 
 
@@ -358,6 +613,8 @@ void CIndexedFile::Dump(void)
 	sz.Append(mcFile.Size() / muiDataSize);
 	sz.Append(", F:");
 	sz.Append(iNumDatas);
+	sz.Append(", E:");
+	sz.Append(miNumEmpties);
 	sz.Append(")\n\n");
 	sz.Append("Data on Disk\n------------\n");
 
@@ -424,7 +681,12 @@ filePos CIndexedFile::GetUsedDataIndices(CArrayBit* pab)
 	cData.Kill();
 	cCompare.Kill();
 
-	return iUsed;
+	//Those that can be used again have an index in them.
+	if (!ClearEmpties(pab))
+	{
+		return -1;
+	}
+	return iUsed - miNumEmpties;
 }
 
 
@@ -439,5 +701,7 @@ const char* CIndexedFile::GetFilename(void) const { return mcFile.GetFilename();
 const char* CIndexedFile::GetRewriteName(void) const { return mcFile.GetRewriteName(); }
 lsize CIndexedFile::GetDataSize(void) const { return muiDataSize; }
 filePos	CIndexedFile::NumDatas(void) const { return miNumDatas; }
+filePos	CIndexedFile::NumEmpties(void) const { return miNumEmpties; }
+uint32 CIndexedFile::GetFirstEmpty(void) const { return muiFirstEmpty; }
 filePos	CIndexedFile::GetFileSize(void) { return mcFile.Size(); };
 

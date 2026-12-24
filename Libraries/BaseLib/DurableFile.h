@@ -96,6 +96,7 @@ public:
 
 	bool		CheckIdentical(bool bThorough, bool bLogError);
 	bool		Delete(void);
+	bool		DeleteAtCommit(void);
 
 	bool		TestGetOpenedSinceBegin(void);
 	bool		IsOpen(void);

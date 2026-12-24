@@ -1532,7 +1532,7 @@ void TestIndexedDataIndexedAdd(void)
 	AssertString(szFish, szIn);
 
 	AssertTrue(cIndexedData.Flush(true));
-	AssertInt(1, (int)cIndexedData.NumDatas(4));
+	AssertInt(0, (int)cIndexedData.NumDatas(4));  //Its only record went to another file.
 	AssertInt(1, (int)cIndexedData.NumDatas(5));
 	cIndexedData.Get(oIndex1, szIn);
 	AssertString(szFish, szIn);
@@ -1542,7 +1542,8 @@ void TestIndexedDataIndexedAdd(void)
 	AssertLong(1, cIndexedData.NumIndicesCached());
 	AssertTrue(bResult);
 	AssertTrue(cIndexedData.Flush(true));
-	AssertInt(2, (int)cIndexedData.NumDatas(4));  //One is ignored but they are both still in the file.
+	AssertInt(1, (int)cIndexedData.NumDatas(4));
+	AssertInt(0, (int)cIndexedData.NumDatas(5));
 	AssertInt(1, (int)cIndexedData.NumElements());
 	AssertInt(1, (int)cIndexedData.NumIndicesCached());
 
@@ -1560,8 +1561,8 @@ void TestIndexedDataIndexedAdd(void)
 	AssertInt(1, (int)cIndexedData.NumDataCached());
 	AssertInt(2, (int)cIndexedData.NumIndicesCached());
 	AssertTrue(cIndexedData.Flush(true));
-	AssertInt(3, (int)cIndexedData.NumDatas(4));
-	AssertInt(1, (int)cIndexedData.NumDatas(5));
+	AssertInt(2, (int)cIndexedData.NumDatas(4));
+	AssertInt(0, (int)cIndexedData.NumDatas(5));
 	AssertInt(2, (int)cIndexedData.NumElements());
 	cController.End();
 

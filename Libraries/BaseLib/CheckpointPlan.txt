@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — steps 1, 2, 2a and 3 done: a world saves itself with CObjects::Checkpoint
-Next: step 3a (the files stop growing)
+Status: in progress 2026-12-24 — steps 1, 2, 2a, 3 and 3a done: a world saves itself with CObjects::Checkpoint, and the files it is in level off
+Next: step 7 (write-through goes) or step 4 (commit on a second thread), as questions 9 and 12 are answered
 Waiting on the user: questions 9 to 12, below; none stops the steps being built
 
 Checkpoints: a world that saves itself, in place of write-through
@@ -215,14 +215,26 @@ Step 3a, the files stop growing.  A record that changes size goes to a new slot 
   - A write takes an empty slot of its file before it adds one at the end.
   - A file with no live slot is removed, or cut to nothing.  Slots used again aren't enough: a growing array has a new
     size each time, so its old files are never written to again.
-  - To settle as it is planned: how a store knows its empty slots.  A list saved with the store changes what is on
-    disk and must be right after a crash.  One made as the store opens costs a walk of every descriptor, and can't be
-    made from the slots, as a record may itself be all 0x55.  The index trees' node files grow too: whether they do
-    under checkpoints is to be measured.
-  - A slot emptied in a commit isn't used again until that commit is durable, or a crash could leave the old record
-    overwritten.  Check it against how CDurableFile writes its two copies.
+  - How a store knows its empty slots: each has the number of the one emptied before it in its first 4 bytes, and two
+    fields of the list files that were padding have the first one's number and how many there are.  So a store opens
+    without a walk, its format's sizes don't change, and older and newer builds open each other's stores.
+  - A slot can be used again in the commit that emptied it.  This plan said it couldn't, or a crash could leave the old
+    record overwritten.  CLogFile keeps every write in memory until the commit, and CDurableSet puts one whole copy back
+    after a crash, so the old record is never half gone.
   - Test: a world whose records change size over many checkpoints levels off; a crash at each step of a commit that
     uses slots again; a store written before this opens.
+  Done 2026-12-24.  The Codabase page says how it works (Files on disk).  The tests are in TestIndexedFiles,
+  TestCodabase and TestCodabaseFormat.
+  - Step 1's world of 100,000 objects takes 30 MB where it took 135.  One object added to its array adds 280 bytes a
+    checkpoint where it added 3.2 MB, and 1,000 longer records 11 KB where they added 187.
+  - 20,000 strings in 200 arrays, with 100 destroyed, 100 made and 200 of another length at each of 400 checkpoints: the
+    records' files go from 2.0 MB to 5.5 and stay there from about the 200th.  They were at 91 MB and rising.  The index
+    trees' files go from 0.94 MB to 1.5, where they went to 4.6.  They still rise by about 1.3 KB a checkpoint.  Most
+    of what they hold is nodes in use, 1.24 MB at the end.
+  - It costs 6 percent more instructions for such a checkpoint, 41.3 million where it was 38.8 (Release x64, callgrind).
+  - A removed record that wasn't in the cache kept its bytes in the store's files, for anyone to read.  Now its slot is
+    emptied (CIndexedDataCommon::Remove).  CIndexTreeFile::Write returned true for a failed write over a node.  It
+    returns false.
 
 Step 4, commit on a second thread.  At a checkpoint the direct session's write set is sealed and the session goes on
   with an empty one.  A thread commits the sealed set through CCodabase::CommitWriteSet.

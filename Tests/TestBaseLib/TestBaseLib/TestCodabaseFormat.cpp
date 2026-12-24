@@ -14,17 +14,18 @@
 //The stores the tests read: what WriteCodabaseFormat wrote in a 64 bit build and in a 32 bit one, before every build
 //wrote the same files.
 #define CODABASE_FORMAT_INPUT_64	"Input" _FS_ "Codabase64"
+#define CODABASE_FORMAT_INPUT_OLD	"Input" _FS_ "Codabase64Old"
 #define CODABASE_FORMAT_INPUT_32	"Input" _FS_ "Codabase32"
 #define CODABASE_FORMAT_OUTPUT		"Output" _FS_ "CodabaseFormat"
 
 //An entry of a list file, and where its fields are in it.
 #define FORMAT_ENTRY_SIZE			24
 #define FORMAT_ENTRY_INDEX			0
-#define FORMAT_ENTRY_PADDING_1		4
+#define FORMAT_ENTRY_FIRST_EMPTY	4
 #define FORMAT_ENTRY_DATA_SIZE		8
 #define FORMAT_ENTRY_DATA_SIZE_HIGH	12
 #define FORMAT_ENTRY_NUMBER			16
-#define FORMAT_ENTRY_PADDING_2		20
+#define FORMAT_ENTRY_NUM_EMPTIES	20
 #define FORMAT_MAX_LIST				(16 * FORMAT_ENTRY_SIZE)
 
 
@@ -117,16 +118,17 @@ void TestCodabaseFormatWritten(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every build reads them, and reading leaves them as they were.
+// Every build reads them, and reading leaves them as they were.  It does
+// those of a store from before emptied records were used again.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestCodabaseFormatRead(void)
+void TestCodabaseFormatRead(const char* szInput)
 {
 	CFileUtil	cFileUtil;
 	CCodabase*	pcCodabase;
 	char		szDirectory[] = CODABASE_FORMAT_OUTPUT _FS_ "Read";
 
-	CopyFormatStore(CODABASE_FORMAT_INPUT_64, szDirectory);
+	CopyFormatStore(szInput, szDirectory);
 	pcCodabase = OpenCodabaseFormat(szDirectory, false, IWT_No);
 	AssertNotNull(pcCodabase);
 	if (pcCodabase != NULL)
@@ -134,24 +136,24 @@ void TestCodabaseFormatRead(void)
 		AssertInt(0, CheckCodabaseFormat(pcCodabase));
 		SafeKill(pcCodabase);
 	}
-	AssertFormatStoresSame(CODABASE_FORMAT_INPUT_64, szDirectory);
+	AssertFormatStoresSame(szInput, szDirectory);
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The 64 bit build's store takes changes, and holds them when it is
-// opened again.
+// A 64 bit build's store takes changes, and holds them when it is opened
+// again.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestCodabaseFormatChanged(bool bSmallCaches, EIndexWriteThrough eWriteThrough)
+void TestCodabaseFormatChanged(const char* szInput, bool bSmallCaches, EIndexWriteThrough eWriteThrough)
 {
 	CFileUtil	cFileUtil;
 	CCodabase*	pcCodabase;
 	char		szDirectory[] = CODABASE_FORMAT_OUTPUT _FS_ "Changed";
 
-	CopyFormatStore(CODABASE_FORMAT_INPUT_64, szDirectory);
+	CopyFormatStore(szInput, szDirectory);
 	AssertInt(0, ChangeCodabaseFormat(szDirectory, bSmallCaches, eWriteThrough));
 	pcCodabase = OpenCodabaseFormat(szDirectory, bSmallCaches, eWriteThrough);
 	AssertNotNull(pcCodabase);
@@ -364,35 +366,48 @@ void TestCodabaseFormatListRefused(const char* szList)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Padding that isn't zero says nothing about a list: the store opens.
+// Emptied records that can't be right, as an old store's list may have where
+// they are now, are left alone: the store opens and takes changes.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestCodabaseFormatPadding(void)
+void TestCodabaseFormatEmpties(uint32 uiFirstEmpty, uint32 uiNumEmpties)
 {
 	CFileUtil	cFileUtil;
 	CCodabase*	pcCodabase;
+	SLogConfig	sLogConfig;
 	uint8		auiList[FORMAT_MAX_LIST];
 	size		uiSize;
 	size		i;
-	char		szDirectory[] = CODABASE_FORMAT_OUTPUT _FS_ "Padding";
-	char		szPrimary[] = CODABASE_FORMAT_OUTPUT _FS_ "Padding" _FS_ "Primary" _FS_ "Index" _FS_ "Files.IDX";
-	char		szBackup[] = CODABASE_FORMAT_OUTPUT _FS_ "Padding" _FS_ "Backup" _FS_ "Index" _FS_ "_Files.IDX";
+	char		szDirectory[] = CODABASE_FORMAT_OUTPUT _FS_ "Empties";
+	char		szPrimary[] = CODABASE_FORMAT_OUTPUT _FS_ "Empties" _FS_ "Primary" _FS_ "Index" _FS_ "Files.IDX";
+	char		szBackup[] = CODABASE_FORMAT_OUTPUT _FS_ "Empties" _FS_ "Backup" _FS_ "Index" _FS_ "_Files.IDX";
 
-	CopyFormatStore(CODABASE_FORMAT_INPUT_64, szDirectory);
+	CopyFormatStore(CODABASE_FORMAT_INPUT_OLD, szDirectory);
 	uiSize = ReadFormatList(szPrimary, auiList);
 	for (i = 0; i < uiSize / FORMAT_ENTRY_SIZE; i++)
 	{
-		SetFormatField(auiList, i, FORMAT_ENTRY_PADDING_1, 0xBAADF00D);
-		SetFormatField(auiList, i, FORMAT_ENTRY_PADDING_2, 0xDEADBEEF);
+		SetFormatField(auiList, i, FORMAT_ENTRY_FIRST_EMPTY, uiFirstEmpty);
+		SetFormatField(auiList, i, FORMAT_ENTRY_NUM_EMPTIES, uiNumEmpties);
 	}
 	WriteFormatList(szPrimary, auiList, uiSize);
 	WriteFormatList(szBackup, auiList, uiSize);
 
+	sLogConfig = gcLogger.SetSilent();
 	pcCodabase = OpenCodabaseFormat(szDirectory, false, IWT_No);
 	AssertNotNull(pcCodabase);
 	if (pcCodabase != NULL)
 	{
 		AssertInt(0, CheckCodabaseFormat(pcCodabase));
+		SafeKill(pcCodabase);
+	}
+	AssertInt(0, ChangeCodabaseFormat(szDirectory, false, IWT_No));
+	gcLogger.SetConfig(&sLogConfig);
+
+	pcCodabase = OpenCodabaseFormat(szDirectory, false, IWT_No);
+	AssertNotNull(pcCodabase);
+	if (pcCodabase != NULL)
+	{
+		AssertInt(0, CheckCodabaseFormatChanged(pcCodabase));
 		SafeKill(pcCodabase);
 	}
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
@@ -410,15 +425,21 @@ void TestCodabaseFormat(void)
 	BeginTests();
 
 	TestCodabaseFormatWritten();
-	TestCodabaseFormatRead();
-	TestCodabaseFormatChanged(false, IWT_No);
-	TestCodabaseFormatChanged(true, IWT_No);
-	TestCodabaseFormatChanged(true, IWT_Yes);
+	TestCodabaseFormatRead(CODABASE_FORMAT_INPUT_64);
+	TestCodabaseFormatRead(CODABASE_FORMAT_INPUT_OLD);
+	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_64, false, IWT_No);
+	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_64, true, IWT_No);
+	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_64, true, IWT_Yes);
+	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_OLD, false, IWT_No);
+	TestCodabaseFormatChanged(CODABASE_FORMAT_INPUT_OLD, true, IWT_No);
 	TestCodabaseFormatOld32();
 	TestCodabaseFormatListRefused("Index" _FS_ "Files.IDX");
 	TestCodabaseFormatListRefused("Index" _FS_ "Index.IDX");
 	TestCodabaseFormatListRefused("Names" _FS_ "Index.IDX");
-	TestCodabaseFormatPadding();
+	TestCodabaseFormatEmpties(0xBAADF00D, 0xDEADBEEF);
+	TestCodabaseFormatEmpties(1, 1);
+	TestCodabaseFormatEmpties(0, 1);
+	TestCodabaseFormatEmpties(1, 0);
 
 	TestStatistics();
 	DataMemoryKill();
