@@ -76,27 +76,11 @@ static int32 GetMeshWoodStrip(float32 fRadius, float32 fTwig)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CMeshWood::Init(CMeshEditor* pcMeshEditor, SMeshWood* psWood)
+void CMeshWood::Init(CMeshPart* pcPart, SMeshWood* psWood)
 {
-	CMesh*	pcMesh;
-
+	mpcPart = pcPart;
 	msWood = *psWood;
-	mpcMeshEditor = pcMeshEditor;
-	masNormals.Init();
-	pcMesh = &pcMeshEditor->mpMesh;
-	pcMesh->mcUVs.mbInUse = true;
-	pcMesh->mcUVs.EnsureLayerExists(0, pcMesh->GetConnectivity());
-	pcMesh->mcNormals.mbInUse = pcMesh->mcNormals.InUse() || (pcMesh->NumFaces() == 0);
-	miFirstCorner = pcMesh->NumCorners();
-	miFirstFace = pcMesh->NumFaces();
 }
-
-
-void CMeshWood::Kill(void) { masNormals.Kill(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -106,23 +90,14 @@ void CMeshWood::Kill(void) { masNormals.Kill(); }
 void CMeshWood::AddSolid(CShapeStems* pcShape, float32 fSmallest, int32* piStop)
 {
 	Ptr<CMeshShapeEditor>	pMesher;
-	CMesh*					pcMesh;
-	SFloat32Vec3			sNormal;
 	int						iFace;
-	int						i;
 
-	pcMesh = &mpcMeshEditor->mpMesh;
-	iFace = pcMesh->NumFaces();
+	iFace = mpcPart->GetMesh()->NumFaces();
 	pMesher = OTMalloc<CMeshShapeEditor>(Ptr<CShape>(pcShape), fSmallest, fSmallest * MESH_WOOD_LARGEST);
 	pMesher->SetStop(piStop);
-	pMesher->Generate(mpcMeshEditor);
-	CMeshGenerator::GiveSlot(mpcMeshEditor, iFace, msWood.iSolidSlot);
-	for (i = miFirstCorner + (int)masNormals.NumElements(); i < pcMesh->NumCorners(); i++)
-	{
-		pcShape->Gradient(&sNormal, pcMesh->GetPosition(i));
-		sNormal.Normalize();
-		masNormals.Add(&sNormal);
-	}
+	pMesher->Generate(mpcPart->GetEditor());
+	CMeshGenerator::GiveSlot(mpcPart->GetEditor(), iFace, msWood.iSolidSlot);
+	mpcPart->AddNormals(pcShape);
 }
 
 
@@ -132,13 +107,13 @@ void CMeshWood::AddTubes(CStems* pcStems, float32 fLeast)
 	int		iFace;
 	lsize	u;
 
-	iFace = mpcMeshEditor->mpMesh->NumFaces();
+	iFace = mpcPart->GetMesh()->NumFaces();
 	for (u = 0; u < pcStems->NumStems(); u++)
 	{
 		iSolid = (fLeast > 0.0f) ? pcStems->NumThicker(pcStems->GetStem(u), fLeast) : 0;
 		AddTube(pcStems, pcStems->GetStem(u), (iSolid < 2) ? 0 : iSolid - 1);
 	}
-	CMeshGenerator::GiveSlot(mpcMeshEditor, iFace, msWood.iTubeSlot);
+	CMeshGenerator::GiveSlot(mpcPart->GetEditor(), iFace, msWood.iTubeSlot);
 }
 
 
@@ -154,23 +129,8 @@ void CMeshWood::AddRing(SFloat32Vec3* psCentre, SFloat32Vec3* psAcross, SFloat32
 		fAngle = i * 2.0f * N_PI / iSides;
 		sOut = *psAcross * cosf(fAngle) + *psOther * sinf(fAngle);
 		sPosition = *psCentre + sOut * fRadius;
-		mpcMeshEditor->AddCorner(&sPosition);
-		masNormals.Add(&sOut);
+		mpcPart->AddCorner(&sPosition, &sOut);
 	}
-}
-
-
-void CMeshWood::AddTubeFace(int32 iCorner1, int32 iCorner2, int32 iCorner3, int32 iUV1, int32 iUV2, int32 iUV3)
-{
-	CMeshUVLayer*	pcLayer;
-	SMeshUVFace*	psFace;
-
-	mpcMeshEditor->AddFace(iCorner1, iCorner2, iCorner3);
-	pcLayer = mpcMeshEditor->mpMesh->mcUVs.mcLayers.Get(0);
-	psFace = pcLayer->mcFaces.Get(mpcMeshEditor->mpMesh->NumFaces() - 1);
-	psFace->aiUVs[0] = iUV1;
-	psFace->aiUVs[1] = iUV2;
-	psFace->aiUVs[2] = iUV3;
 }
 
 
@@ -181,7 +141,7 @@ void CMeshWood::AddFoot(int32 iRing, int32 iUV, int32 iSides)
 
 	for (i = 1; i < iSides - 1; i++)
 	{
-		AddTubeFace(iRing, iRing + i + 1, iRing + i, iUV, iUV + i + 1, iUV + i);
+		mpcPart->AddFace(iRing, iRing + i + 1, iRing + i, iUV, iUV + i + 1, iUV + i);
 	}
 }
 
@@ -203,8 +163,8 @@ void CMeshWood::AddSleeve(int32 iRing, int32 iUV, int32 iSides)
 	for (i = 0; i < iSides; i++)
 	{
 		iOther = (i + 1) % iSides;
-		AddTubeFace(iRing + i, iRing + iOther, iNextRing + iOther, iUV + i, iUV + i + 1, iNextUV + i + 1);
-		AddTubeFace(iRing + i, iNextRing + iOther, iNextRing + i, iUV + i, iNextUV + i + 1, iNextUV + i);
+		mpcPart->AddFace(iRing + i, iRing + iOther, iNextRing + iOther, iUV + i, iUV + i + 1, iNextUV + i + 1);
+		mpcPart->AddFace(iRing + i, iNextRing + iOther, iNextRing + i, iUV + i, iNextUV + i + 1, iNextUV + i);
 	}
 }
 
@@ -246,7 +206,7 @@ void CMeshWood::AddTube(CStems* pcStems, SStem* psStem, int32 iFrom)
 		return;
 	}
 	GetMeshWoodStrips(&sStrips, msWood.fTwig);
-	pcMesh = &mpcMeshEditor->mpMesh;
+	pcMesh = mpcPart->GetMesh();
 	psJoint = pcStems->GetJoint(psStem->iFirst + iFrom);
 	fRadius = psJoint->fRadius;
 	iStrip = GetMeshWoodStrip(fRadius, msWood.fTwig);
@@ -255,11 +215,12 @@ void CMeshWood::AddTube(CStems* pcStems, SStem* psStem, int32 iFrom)
 
 	fUp = GeneratorRandom(0, 0, psStem->iNumber) * sStrips.fHeight;
 	fTurn = 1.0f;
+	fLength = 0.0f;
 	sBefore = psJoint[1].sPosition - psJoint[0].sPosition;
 	sBefore.Normalize();
 	sAcross.Init((fabsf(sBefore.x) < 0.7f) ? 1.0f : 0.0f, 0.0f, (fabsf(sBefore.x) < 0.7f) ? 0.0f : 1.0f);
 	iRing = pcMesh->NumCorners();
-	iUV = (int32)pcMesh->mcUVs.mcLayers.Get(0)->mcUVs.NumElements();
+	iUV = mpcPart->NumUVs();
 	for (i = 0; i < iJoints; i++)
 	{
 		sWay = sBefore;
@@ -304,52 +265,11 @@ void CMeshWood::AddTube(CStems* pcStems, SStem* psStem, int32 iFrom)
 	}
 
 	sTip = psJoint[iJoints - 1].sPosition + sBefore * fLength;
-	mpcMeshEditor->AddCorner(&sTip);
-	masNormals.Add(&sBefore);
+	mpcPart->AddCorner(&sTip, &sBefore);
 	pcMesh->AddUV((sStrips.afFrom[iStrip] + sStrips.afWidths[iStrip] * 0.5f) / sStrips.fWidth, fUp / sStrips.fHeight);
 	for (i = 0; i < iSides; i++)
 	{
-		AddTubeFace(iRing + i, iRing + (i + 1) % iSides, iRing + iSides, iUV + i, iUV + i + 1, iUV + iSides + 1);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A corner's normal is its number after the faces' own, which come first.
-// A mesh with faces already and no normals is left with none.
-//
-//////////////////////////////////////////////////////////////////////////
-void CMeshWood::Finish(void)
-{
-	CMesh*				pcMesh;
-	SMeshNormalFace*	psFace;
-	SFloat32Vec3*		psNormal;
-	int*				piCorners;
-	int					iFirst;
-	int					iFace;
-	size				uiNormal;
-	int					i;
-
-	pcMesh = &mpcMeshEditor->mpMesh;
-	if (!pcMesh->mcNormals.InUse())
-	{
-		return;
-	}
-	iFirst = (int)pcMesh->mcNormals.mcNormals.NumElements();
-	for (uiNormal = 0; uiNormal < masNormals.NumElements(); uiNormal++)
-	{
-		psNormal = masNormals.Get(uiNormal);
-		pcMesh->AddNormal(psNormal->x, psNormal->y, psNormal->z);
-	}
-	for (iFace = miFirstFace; iFace < pcMesh->NumFaces(); iFace++)
-	{
-		psFace = pcMesh->mcNormals.mcFaces.Get(iFace);
-		piCorners = pcMesh->GetFaceCorners(iFace);
-		for (i = 0; i < NUM_FACE_CORNERS; i++)
-		{
-			psFace->aiCornerNormals[i] = piCorners[i] - miFirstCorner + iFirst;
-		}
+		mpcPart->AddFace(iRing + i, iRing + (i + 1) % iSides, iRing + iSides, iUV + i, iUV + i + 1, iUV + iSides + 1);
 	}
 }
 

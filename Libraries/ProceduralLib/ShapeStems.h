@@ -59,7 +59,6 @@ struct SShapeStemPlace
 {
 	int32			iStem;
 	float32			fAlong;  //From the stem's foot.
-	float32			fRadius;  //The stem's there.
 	SFloat32Vec3	sWay;  //The way it goes there, a unit.
 	SFloat32Vec3	sCentre;  //On its axis.
 	float32			fShare;  //How much of it there is over the places before it: the first has all.

@@ -46,17 +46,17 @@ static void TestShapeStemsLevel(CStems* pcStems)
 	int32			i;
 
 	pcStems->Init();
-	psStem = pcStems->AddStem(-1, 0, 0);
+	psStem = pcStems->AddStem(-1, 0);
 	for (i = 0; i <= 4; i++)
 	{
 		sPosition.Init(0.0f, i * 0.5f, 0.0f);
-		pcStems->AddJoint(psStem, &sPosition, 0.2f, -1);
+		pcStems->AddJoint(psStem, &sPosition, 0.2f);
 	}
-	psStem = pcStems->AddStem(0, 1, 1);
+	psStem = pcStems->AddStem(0, 1);
 	for (i = 0; i <= 4; i++)
 	{
 		sPosition.Init(i * 0.5f, 1.0f, 0.0f);
-		pcStems->AddJoint(psStem, &sPosition, 0.1f, -1);
+		pcStems->AddJoint(psStem, &sPosition, 0.1f);
 	}
 }
 

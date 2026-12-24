@@ -81,6 +81,9 @@
     <ClCompile Include="TestMeshTree.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="TestMeshLeaves.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="TestShapeScene.cpp">
       <Filter>Source\Shape</Filter>
     </ClCompile>

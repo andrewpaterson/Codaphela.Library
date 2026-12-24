@@ -56,7 +56,6 @@ void CStems::Kill(void)
 
 lsize CStems::NumStems(void) const { return masStems.NumElements(); }
 SStem* CStems::GetStem(lsize uiStem) { return masStems.Get(uiStem); }
-lsize CStems::NumJoints(void) const { return masJoints.NumElements(); }
 SStemJoint* CStems::GetJoint(lsize uiJoint) { return masJoints.Get(uiJoint); }
 
 
@@ -75,7 +74,7 @@ int32 CStems::NumThicker(SStem* psStem, float32 fRadius)
 }
 
 
-SStem* CStems::AddStem(int32 iParent, int32 iOrder, int32 iNumber)
+SStem* CStems::AddStem(int32 iParent, int32 iNumber)
 {
 	SStem*	psStem;
 
@@ -83,13 +82,12 @@ SStem* CStems::AddStem(int32 iParent, int32 iOrder, int32 iNumber)
 	psStem->iFirst = (int32)masJoints.NumElements();
 	psStem->iNum = 0;
 	psStem->iParent = iParent;
-	psStem->iOrder = iOrder;
 	psStem->iNumber = iNumber;
 	return psStem;
 }
 
 
-void CStems::AddJoint(SStem* psStem, SFloat32Vec3* psPosition, float32 fRadius, int32 iPoint)
+void CStems::AddJoint(SStem* psStem, SFloat32Vec3* psPosition, float32 fRadius)
 {
 	SStemJoint*		psJoint;
 	SStemJoint*		psLast;
@@ -99,7 +97,6 @@ void CStems::AddJoint(SStem* psStem, SFloat32Vec3* psPosition, float32 fRadius, 
 	psJoint->sPosition = *psPosition;
 	psJoint->fRadius = fRadius;
 	psJoint->fAlong = 0.0f;
-	psJoint->iPoint = iPoint;
 	if (psStem->iNum > 0)
 	{
 		psLast = masJoints.Get(masJoints.NumElements() - 2);
@@ -141,14 +138,14 @@ void CStems::Make(CGrowth* pcGrowth, SStemRoots* psRoots)
 			continue;
 		}
 		iStem = (int32)masStems.NumElements();
-		psStem = AddStem((psParent == NULL) ? -1 : *aiStems.Get(psPoint->iParent), psPoint->iOrder, psPoint->iNumber);
+		psStem = AddStem((psParent == NULL) ? -1 : *aiStems.Get(psPoint->iParent), psPoint->iNumber);
 		if (psParent != NULL)
 		{
-			AddJoint(psStem, &psParent->sPosition, psPoint->fRadius, psPoint->iParent);
+			AddJoint(psStem, &psParent->sPosition, psPoint->fRadius);
 		}
 		for (iPoint = i; iPoint != -1; iPoint = pcGrowth->GetPoint(iPoint)->iNext)
 		{
-			AddJoint(psStem, &pcGrowth->GetPoint(iPoint)->sPosition, pcGrowth->GetPoint(iPoint)->fRadius, iPoint);
+			AddJoint(psStem, &pcGrowth->GetPoint(iPoint)->sPosition, pcGrowth->GetPoint(iPoint)->fRadius);
 			*aiStems.Get(iPoint) = iStem;
 		}
 		if (psParent == NULL)
@@ -209,13 +206,13 @@ void CStems::AddRoots(int32 iTrunk, SStemRoots* psRoots)
 		fAround = (i + GeneratorRandomBetween(-0.3f, 0.3f, psRoots->uiSeed, SRN_RootAround, iNumber)) * 2.0f * N_PI / psRoots->iRoots;
 		fReach = psRoots->fReach * fRadius * GeneratorRandomBetween(0.7f, 1.3f, psRoots->uiSeed, SRN_RootReach, iNumber);
 		fBend = GeneratorRandomBetween(-0.5f, 0.5f, psRoots->uiSeed, SRN_RootBend, iNumber);
-		psStem = AddStem(iTrunk, 1, iNumber);
+		psStem = AddStem(iTrunk, iNumber);
 		for (j = 0; j < STEMS_ROOT_JOINTS; j++)
 		{
 			fShare = (float32)j / (STEMS_ROOT_JOINTS - 1);
 			sPosition.Init(cosf(fAround + fBend * fShare) * fReach * fShare, fRadius * (STEMS_ROOT_FROM * (1.0f - fShare) * (1.0f - fShare) - 0.8f * fShare), sinf(fAround + fBend * fShare) * fReach * fShare);
 			sPosition += sFoot;
-			AddJoint(psStem, &sPosition, fRadius * STEMS_ROOT_THICK * (1.0f - 0.7f * fShare), -1);
+			AddJoint(psStem, &sPosition, fRadius * STEMS_ROOT_THICK * (1.0f - 0.7f * fShare));
 		}
 	}
 }

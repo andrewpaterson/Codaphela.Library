@@ -66,6 +66,15 @@
     <ClCompile Include="MeshGenerator.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="MeshPart.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshLeaves.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="Leaf.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="MeshSheet.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
@@ -182,6 +191,15 @@
     <ClInclude Include="MeshGenerator.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
+    <ClInclude Include="MeshPart.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshLeaves.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="Leaf.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
     <ClInclude Include="MeshSheet.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
@@ -284,6 +302,9 @@
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\wood.md">
+      <Filter>Docs\libraries\procedurallib</Filter>
+    </None>
+    <None Include="Docs\libraries\procedurallib\leaves.md">
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\textures.md">

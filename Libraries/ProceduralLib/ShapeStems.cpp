@@ -517,7 +517,6 @@ int32 CShapeStems::FindPlaces(SFloat32Vec3* psPosition, SShapeStemPlace* asPlace
 		psPlace = &asPlaces[iPlaces];
 		psPlace->iStem = psLength->iStem;
 		psPlace->fAlong = psLength->fAlong + fAlong;
-		psPlace->fRadius = psLength->fFrom - fAlong * psLength->fSlope;
 		Float32Vec3InterpolateNormal(&psPlace->sWay, &psLength->sFromWay, &psLength->sToWay, fAlong / psLength->fLength);
 		psPlace->sCentre = psLength->sFrom + psLength->sAxis * fAlong;
 		psPlace->fShare = fShare;

@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __MESH_TREE_H__
 #include "Growth.h"
 #include "MeshGenerator.h"
+#include "MeshLeaves.h"
 #include "MeshWood.h"
 #include "ShapeStems.h"
 
@@ -52,6 +53,22 @@ enum EMeshTreeSetting
 	MTS_Solid,
 	MTS_Sides,
 
+	MTS_Leaves,
+	MTS_LeafYears,
+	MTS_LeafSize,
+	MTS_LeafAngle,
+	MTS_LeafDroop,
+	MTS_LeafWidth,
+	MTS_LeafWidest,
+	MTS_LeafPoint,
+	MTS_LeafLobes,
+	MTS_LeafLobeDepth,
+	MTS_Leaflets,
+	MTS_LeafFold,
+	MTS_LeafCurl,
+	MTS_LeafRows,
+	MTS_LeafFaces,
+
 	MTS_NumSettings,
 };
 
@@ -59,6 +76,7 @@ enum EMeshTreeSetting
 enum EMeshTreeSlot
 {
 	MTL_Bark,
+	MTL_Leaf,
 
 	MTL_NumSlots,
 };
@@ -67,15 +85,16 @@ enum EMeshTreeSlot
 enum EMeshTreeSheet
 {
 	MTH_Twigs,
+	MTH_Leaves,
 
 	MTH_NumSheets,
 };
 
 
-//A tree, grown from its settings and a seed (CGrowth) and made into wood (CMeshWood).
+//A tree, grown from its settings and a seed (CGrowth) and made into wood (CMeshWood) with leaves on it (CMeshLeaves).
 //
-//Growing it is most of its settings', and what's grown is kept until one of those changes, so its texture's place, and a second look, don't
-//grow it again.  Coarse, it's grown the same and is tubes all through, with fewer sides.
+//What's grown is kept until a setting it's of changes, so its texture's place, and another kind of leaf, don't grow it again.  Coarse, it's grown
+//the same and is tubes all through, with fewer sides, and has fewer leaves.
 //Design page: Docs/libraries/procedurallib/wood.md
 class CMeshTree : public CMeshGenerator
 {
@@ -86,7 +105,7 @@ protected:
 	CStems				mcStems;
 	Ptr<CShapeStems>	mpSolid;  //NULL for nothing thick enough, or not grown.
 	bool				mbGrown;  //For mafGrown.  Neither is saved, nor what's grown.
-	float64				mafGrown[MESH_GENERATOR_SETTINGS];
+	float64				mafGrown[MTS_Leaves];  //The settings before the leaves'.
 
 public:
 	void				Init(void);
@@ -108,6 +127,8 @@ public:
 protected:
 	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
 	void				GetGrowthSettings(SGrowth* psGrowth);
+	void				GetLeafSettings(SLeaf* psLeaf);
+	void				AddLeaves(CMeshPart* pcPart);
 	float32				LeastSolid(void);  //How thick a stem of the solid is at least.
 };
 

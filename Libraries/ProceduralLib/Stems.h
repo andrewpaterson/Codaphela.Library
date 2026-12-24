@@ -29,7 +29,6 @@ struct SStemJoint
 	SFloat32Vec3	sPosition;
 	float32			fRadius;
 	float32			fAlong;  //How far it is from its stem's foot, along it.
-	int32			iPoint;  //The growth's, -1 for a root's.
 };
 
 
@@ -39,7 +38,6 @@ struct SStem
 	int32	iFirst;  //Of the joints.
 	int32	iNum;
 	int32	iParent;  //The stem it's from, always before it; -1 for a trunk.
-	int32	iOrder;  //0 for a trunk, 1 for a branch of it or a root.
 	int32	iNumber;  //What's random about it is by this.
 };
 
@@ -72,12 +70,11 @@ public:
 	void		Kill(void);
 
 	void		Make(CGrowth* pcGrowth, SStemRoots* psRoots);
-	SStem*		AddStem(int32 iParent, int32 iOrder, int32 iNumber);  //Its joints are added before another stem is.
-	void		AddJoint(SStem* psStem, SFloat32Vec3* psPosition, float32 fRadius, int32 iPoint);
+	SStem*		AddStem(int32 iParent, int32 iNumber);  //Its joints are added before another stem is.
+	void		AddJoint(SStem* psStem, SFloat32Vec3* psPosition, float32 fRadius);
 
 	lsize		NumStems(void) const;
 	SStem*		GetStem(lsize uiStem);
-	lsize		NumJoints(void) const;
 	SStemJoint*	GetJoint(lsize uiJoint);
 	int32		NumThicker(SStem* psStem, float32 fRadius);  //How many of its joints, from its foot, are at least so thick.
 

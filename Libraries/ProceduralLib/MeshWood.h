@@ -20,7 +20,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __MESH_WOOD_H__
 #define __MESH_WOOD_H__
-#include "SupportLib/MeshEditor.h"
+#include "MeshPart.h"
 #include "MeshSheet.h"
 #include "ShapeStems.h"
 
@@ -54,19 +54,14 @@ struct SMeshWood
 class CMeshWood
 {
 protected:
-	SMeshWood			msWood;
-	CMeshEditor*		mpcMeshEditor;
-	CArrayFloat32Vec3	masNormals;  //Of the corners it adds, in their order.
-	int					miFirstCorner;
-	int					miFirstFace;
+	SMeshWood	msWood;
+	CMeshPart*	mpcPart;
 
 public:
-	void	Init(CMeshEditor* pcMeshEditor, SMeshWood* psWood);
-	void	Kill(void);
+	void	Init(CMeshPart* pcPart, SMeshWood* psWood);
 
 	void	AddSolid(CShapeStems* pcShape, float32 fSmallest, int32* piStop);
 	void	AddTubes(CStems* pcStems, float32 fLeast);  //Of all that the solid of those at least fLeast thick leaves; everything, for 0.
-	void	Finish(void);  //Gives the faces it added their corners' normals.
 
 	static Ptr<CMeshSheet>	MakeSheet(ELifetime eLifetime, float32 fTwig);
 
@@ -75,7 +70,6 @@ protected:
 	void	AddRing(SFloat32Vec3* psCentre, SFloat32Vec3* psAcross, SFloat32Vec3* psOther, float32 fRadius, int32 iSides);
 	void	AddFoot(int32 iRing, int32 iUV, int32 iSides);  //Of the ring whose first corner is iRing, and first UV iUV.
 	void	AddSleeve(int32 iRing, int32 iUV, int32 iSides);
-	void	AddTubeFace(int32 iCorner1, int32 iCorner2, int32 iCorner3, int32 iUV1, int32 iUV2, int32 iUV3);
 };
 
 

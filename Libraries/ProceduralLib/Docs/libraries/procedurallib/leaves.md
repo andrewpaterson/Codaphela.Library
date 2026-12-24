@@ -1,0 +1,85 @@
+# Leaves
+
+A leaf is a real shape, a few triangles, and not a picture of one on a rectangle. Neither renderer here can cut a shape
+out of a picture.
+
+- [`CLeaf`] is one leaf: an outline from a few settings, folded and bent.
+- [`CMeshLeaves`] puts copies of a few leaves on a mesh, and makes the image they share.
+- [`CMeshPart`] is what both leaves and [wood](wood.md) are added to a mesh through.
+
+## A leaf's outline
+
+A leaf is 1 long, from its foot along y, and faces z. [`SLeaf`] is its settings.
+
+A blade's edge is so far from the middle at each place along it ([`CLeaf::Edge`]): a hump, 1 at its widest place and
+nothing at its ends. One setting says where it's widest and another how pointed its ends are. As the edge is one
+distance for each place, it never crosses itself, whatever the settings.
+
+Lobes take a share off that distance between them. A few deep ones are an oak's and many shallow ones are teeth. The
+rows of faces then fall at the lobes' ends and between them, so a leaf with lobes has two rows for each at least.
+
+With leaflets it's a stalk with pairs of narrow blades along it, as a rowan's leaf, a fern's, or a sprig of a fir's
+needles. Each pair reaches where a blade's edge would be there. They all lean the same way and each fills most of its
+room on the stalk, so none lies over the next.
+
+Then it's bent. Each half is turned up about the middle by the fold, and the whole is bent back along an arc by the
+curl. Neither changes a length along the leaf.
+
+There are [`LEAF_VARIANTS`] of a kind, four, a little unlike in width, lobes, fold and curl.
+
+## Leaves on a mesh
+
+Each leaf added is a copy of one variant, with its own foot, way, face and size ([`SMeshLeaf`]).
+
+It has its faces twice, once for each side, because the renderers here pass over the backs of faces. The back's corners
+are its own, as its normals are the opposite ones.
+
+The other way would be a material drawn from both sides. A trial of it on the same leaves, in Release x64, took these
+milliseconds a frame (2026-12-24, one run of each):
+
+| Triangles seen from one side | Rasteriser, twice | Rasteriser, both sides | Vulkan, twice | Vulkan, both sides |
+|---|---|---|---|---|
+| 100,000 | 29 | 50 | 21 | 19 |
+| 300,000 | 59 | 97 | 36 | 28 |
+
+So the rasteriser is faster with the faces twice, and Vulkan a little slower. A material also needs nothing new for it.
+
+### One image
+
+All of them share one image, a sheet ([Generators](generators.md#sheets)), with each variant in it once, pressed flat.
+So the image is as large for fifty thousand leaves as for one.
+
+The sheet's mesh is where the leaf's material is read. Each variant is there 1 long, with its foot at the origin, along
+y, and its middle at x 0. So a material says what a leaf is like and not how large it is, and can tell where the leaf's
+middle and edges are. The variants are [`MESH_LEAVES_APART`] apart in z, so no two are of the same part of a texture.
+
+### On a growth's stems
+
+[`CMeshLeaves::AddFoliage`] puts leaves on a [growth](growth.md)'s stems, on those that grew in the last so many years:
+
+- So many are evenly round each joint, and an end has one more that goes on from it.
+- Each leans out from its stem by an angle and is turned down by a droop.
+- It faces between up and the way its stem goes.
+
+A limit says how many faces all of them have at most. If there'd be more, each leaf is kept or not by a number of its
+own, and those kept are larger to cover as much, up to [`MESH_LEAVES_LARGER`] times. So a tree allowed fewer leaves has
+some of those it had, and not others.
+
+A [tree](wood.md#the-tree) has 100,000 as its limit to start with, and a quarter of its limit when it's made coarsely.
+
+## Adding to a mesh
+
+What makes wood and leaves knows each corner's normal. [`CMeshPart`] takes corners with their normals and faces with
+their UVs, and gives the faces the normals once everything is added ([`CMeshPart::Finish`]).
+
+It waits until then because a mesh keeps its corners' normals after its faces' own, so each face added after them would
+move them all.
+
+## Not done
+
+- A leaf has no thickness and isn't seen through: light from behind doesn't show in it.
+- There's no less detail with distance. Leaves far away cost as much as near ones.
+- Leaves aren't kept apart: two may pass through each other or through a twig.
+- A leaf has no stalk of its own, unless it has leaflets.
+
+Its tests are `TestProceduralLib/TestMeshLeaves.cpp`.

@@ -7,7 +7,7 @@ along every branch.
 - [`CShapeStems`] is the thick stems as one solid, each branch blended into the one it grows from.
 - [`CMeshWood`] makes the mesh: that solid as an isosurface, and a tube round every thinner stem.
 - [`CSolidStems`] reads a texture along the stems, so its grain follows them.
-- [`CMeshTree`] is the [generator](generators.md) that puts them together.
+- [`CMeshTree`] is the [generator](generators.md) that puts them together, and [leaves](leaves.md) on them.
 
 ## Stems
 
@@ -78,13 +78,22 @@ The strips are baked from upright tubes of those thicknesses.
 | Flare | how much wider a trunk is at its foot: 1 is twice as wide |
 | Solid | how thick a stem of the solid is at least, a share of the trunk's thickness; 0 for tubes all through |
 | Sides | how many sides the thickest tubes have |
+| Leaves, Leaf years | how many are round each joint, and how many years' stems have them |
+| Leaf size | in joints' lengths, so a larger tree has larger leaves |
+| Leaf angle, Leaf droop | how they lie |
+| Leaf width to Leaf rows | a [leaf's outline](leaves.md#a-leafs-outline) and how it's bent |
+| Leaf faces | how many triangles all the leaves have at most |
 
-What's grown is kept until a setting changes, so placing a texture on the tree doesn't grow it again. Coarse, it's grown
-the same and is tubes all through, with half as many sides.
+It has two slots, the bark and the leaf, and two sheets, the twigs' of the bark's material and the leaves' of the leaf's.
+No face is of the leaf slot itself.
+
+What's grown is kept until a setting of the wood's changes. So placing a texture on the tree, or giving it another kind
+of leaf, doesn't grow it again. Coarse, it's grown the same and is tubes all through, with half as many sides and a
+quarter as many leaves.
 
 ### What it measured
 
-Release x64, the default tree (2026-12-24):
+Release x64, the default tree without its leaves (2026-12-24). Its leaves take 0.1 to 0.2 s more, 0.4 s at 30 years:
 
 | Age | Points | Faces | Seconds | Coarse faces | Coarse seconds |
 |---|---|---|---|---|---|

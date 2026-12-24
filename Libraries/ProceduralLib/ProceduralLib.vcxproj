@@ -28,6 +28,9 @@
     <ClCompile Include="MeshShapeNormals.cpp" />
     <ClCompile Include="ShapeDisplaced.cpp" />
     <ClCompile Include="MeshGenerator.cpp" />
+    <ClCompile Include="MeshPart.cpp" />
+    <ClCompile Include="MeshLeaves.cpp" />
+    <ClCompile Include="Leaf.cpp" />
     <ClCompile Include="MeshSheet.cpp" />
     <ClCompile Include="ShapeRock.cpp" />
     <ClCompile Include="Growth.cpp" />
@@ -68,6 +71,9 @@
     <ClInclude Include="MeshShapeNormals.h" />
     <ClInclude Include="ShapeDisplaced.h" />
     <ClInclude Include="MeshGenerator.h" />
+    <ClInclude Include="MeshPart.h" />
+    <ClInclude Include="MeshLeaves.h" />
+    <ClInclude Include="Leaf.h" />
     <ClInclude Include="MeshSheet.h" />
     <ClInclude Include="ShapeRock.h" />
     <ClInclude Include="Growth.h" />
@@ -153,6 +159,7 @@
     <None Include="Docs\libraries\procedurallib\generators.md" />
     <None Include="Docs\libraries\procedurallib\growth.md" />
     <None Include="Docs\libraries\procedurallib\wood.md" />
+    <None Include="Docs\libraries\procedurallib\leaves.md" />
     <None Include="Docs\libraries\procedurallib\textures.md" />
   </ItemGroup>
   <ItemGroup>

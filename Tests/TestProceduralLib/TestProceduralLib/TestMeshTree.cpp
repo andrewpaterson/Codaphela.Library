@@ -12,6 +12,20 @@
 #include "MeshMeasures.h"
 
 
+//One with no leaves: its wood alone, unless TREE_LEAVES is set for a report's.
+static Ptr<CMeshTree> TestMeshTreeBare(void)
+{
+	Ptr<CMeshTree>	pTree;
+
+	pTree = OPMalloc<CMeshTree>();
+	if (getenv("TREE_LEAVES") == NULL)
+	{
+		pTree->SetParameterValue(MTS_Leaves, 0);
+	}
+	return pTree;
+}
+
+
 static Ptr<CMeshEditor> TestMeshTreeEditor(Ptr<CMeshTree> pTree)
 {
 	Ptr<CMeshEditor>	pEditor;
@@ -64,9 +78,9 @@ void TestMeshTreeWhole(void)
 	int					i;
 	lsize				u;
 
-	pTree = OPMalloc<CMeshTree>();
-	AssertInt(1, pTree->NumSlots());
-	AssertInt(1, pTree->NumSheets());
+	pTree = TestMeshTreeBare();
+	AssertInt(2, pTree->NumSlots());
+	AssertInt(2, pTree->NumSheets());
 	AssertInt(MTL_Bark, pTree->GetSheetSlot(MTH_Twigs));
 	pMesh = TestMeshTreeMake(pTree);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
@@ -162,10 +176,10 @@ void TestMeshTreeSame(void)
 	int				i;
 	bool			bSame;
 
-	pTree = OPMalloc<CMeshTree>();
+	pTree = TestMeshTreeBare();
 	pTree->SetParameterValue(MTS_Age, 12);
 	pFirst = TestMeshTreeMake(pTree);
-	pTree = OPMalloc<CMeshTree>();
+	pTree = TestMeshTreeBare();
 	pTree->SetParameterValue(MTS_Age, 12);
 	pSecond = TestMeshTreeMake(pTree);
 	AssertInt(pFirst->NumFaces(), pSecond->NumFaces());
@@ -205,7 +219,7 @@ void TestMeshTreeCoarse(void)
 	int					iFaces;
 	int					iFace;
 
-	pTree = OPMalloc<CMeshTree>();
+	pTree = TestMeshTreeBare();
 	pTree->SetParameterValue(MTS_Age, 12);
 	pEditor = TestMeshTreeEditor(pTree);
 	iFaces = pEditor->GetOutput()->NumFaces();
@@ -257,7 +271,7 @@ void TestMeshTreeSheet(void)
 	int32			iWrong;
 	int				iFace;
 
-	pTree = OPMalloc<CMeshTree>();
+	pTree = TestMeshTreeBare();
 	pSheet = pTree->MakeSheet(LT_Transient, MTH_Twigs);
 	AssertTrue(pSheet->mpMesh->NumFaces() > 0);
 	pcLayer = pSheet->mpMesh->mcUVs.mcLayers.Get(0);
@@ -311,7 +325,7 @@ void TestMeshTreeReport(void)
 	{
 		for (iCoarse = 1; iCoarse >= 0; iCoarse--)
 		{
-			pTree = OPMalloc<CMeshTree>();
+			pTree = TestMeshTreeBare();
 			pTree->SetParameterValue(MTS_Age, iAge);
 			pTree->SetCoarse(iCoarse == 1);
 			cTimer.Update();

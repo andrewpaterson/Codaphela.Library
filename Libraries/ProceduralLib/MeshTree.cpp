@@ -30,7 +30,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_TREE_BLEND			1.0f	//How far a branch blends into what it's from, in its own radius.
 #define MESH_TREE_CELL			1.4f	//The solid's smallest cell, in the radius of its thinnest stem.
 #define MESH_TREE_ROOT_REACH	4.0f	//How far roots go out, in the trunk's radii.
-#define MESH_TREE_COARSE		0.5f	//A coarse one's share of the sides.
+#define MESH_TREE_COARSE		0.5f	//A coarse one's share of the sides,
+#define MESH_TREE_COARSE_LEAVES	0.25f	//and of the leaves' faces.
 #define MESH_TREE_DEGREES		(N_PI / 180.0f)
 
 
@@ -58,6 +59,22 @@ static const SMeshModifierParameter gasMeshTreeParameters[MTS_NumSettings] =
 	{ "Flare",			MMPK_Float,	MMPU_None,		0.0,	2.0,						0.5,	NULL,	0 },
 	{ "Solid",			MMPK_Float,	MMPU_None,		0.0,	0.6,						0.25,	NULL,	0 },
 	{ "Sides",			MMPK_Whole,	MMPU_None,		3.0,	16.0,						6.0,	NULL,	0 },
+
+	{ "Leaves",			MMPK_Whole,	MMPU_None,		0.0,	8.0,						3.0,	NULL,	0 },
+	{ "Leaf years",		MMPK_Whole,	MMPU_None,		1.0,	8.0,						2.0,	NULL,	0 },
+	{ "Leaf size",		MMPK_Float,	MMPU_None,		0.1,	10.0,						1.2,	NULL,	0 },
+	{ "Leaf angle",		MMPK_Float,	MMPU_Degrees,	0.0,	120.0,						55.0,	NULL,	0 },
+	{ "Leaf droop",		MMPK_Float,	MMPU_None,		0.0,	3.0,						0.3,	NULL,	0 },
+	{ "Leaf width",		MMPK_Float,	MMPU_None,		0.02,	2.0,						0.55,	NULL,	0 },
+	{ "Widest at",		MMPK_Float,	MMPU_None,		0.1,	0.9,						0.45,	NULL,	0 },
+	{ "Pointed",		MMPK_Float,	MMPU_None,		0.3,	4.0,						1.0,	NULL,	0 },
+	{ "Lobes",			MMPK_Whole,	MMPU_None,		0.0,	12.0,						0.0,	NULL,	0 },
+	{ "Lobe depth",		MMPK_Float,	MMPU_None,		0.0,	0.9,						0.4,	NULL,	0 },
+	{ "Leaflets",		MMPK_Whole,	MMPU_None,		0.0,	24.0,						0.0,	NULL,	0 },
+	{ "Fold",			MMPK_Float,	MMPU_Degrees,	0.0,	80.0,						20.0,	NULL,	0 },
+	{ "Curl",			MMPK_Float,	MMPU_Degrees,	-180.0,	180.0,						35.0,	NULL,	0 },
+	{ "Leaf rows",		MMPK_Whole,	MMPU_None,		2.0,	16.0,						3.0,	NULL,	0 },
+	{ "Leaf faces",		MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					100000.0,	NULL,	0 },
 };
 
 
@@ -88,7 +105,7 @@ void CMeshTree::Class(void)
 	U_Unknown(CStems, mcStems);
 	M_Pointer(mpSolid);
 	U_Bool(mbGrown);
-	U_Unknown(float64[MESH_GENERATOR_SETTINGS], mafGrown);
+	U_Unknown(float64[MTS_Leaves], mafGrown);
 }
 
 
@@ -108,9 +125,9 @@ const SMeshModifierParameter* CMeshTree::GetParameters(int32* piNumParameters)
 
 
 int32 CMeshTree::NumSlots(void) { return MTL_NumSlots; }
-const char* CMeshTree::GetSlotName(int32 iSlot) { return "Bark"; }
+const char* CMeshTree::GetSlotName(int32 iSlot) { return (iSlot == MTL_Leaf) ? "Leaf" : "Bark"; }
 int32 CMeshTree::NumSheets(void) { return MTH_NumSheets; }
-int32 CMeshTree::GetSheetSlot(int32 iSheet) { return MTL_Bark; }
+int32 CMeshTree::GetSheetSlot(int32 iSheet) { return (iSheet == MTH_Leaves) ? MTL_Leaf : MTL_Bark; }
 CGrowth* CMeshTree::GetGrowth(void) { return &mcGrowth; }
 CStems* CMeshTree::GetStems(void) { return &mcStems; }
 
@@ -192,6 +209,7 @@ bool CMeshTree::Grow(void)
 //////////////////////////////////////////////////////////////////////////
 void CMeshTree::Generate(CMeshEditor* pcMeshEditor)
 {
+	CMeshPart	cPart;
 	CMeshWood	cWood;
 	SMeshWood	sWood;
 	bool		bSolid;
@@ -205,14 +223,59 @@ void CMeshTree::Generate(CMeshEditor* pcMeshEditor)
 	sWood.iSides = (int32)(WholeSetting(MTS_Sides) * (IsCoarse() ? MESH_TREE_COARSE : 1.0f));
 	sWood.iSolidSlot = MTL_Bark;
 	sWood.iTubeSlot = MTL_NumSlots + MTH_Twigs;
-	cWood.Init(pcMeshEditor, &sWood);
+	cPart.Init(pcMeshEditor);
+	cWood.Init(&cPart, &sWood);
 	if (bSolid)
 	{
 		cWood.AddSolid(&mpSolid, LeastSolid() * MESH_TREE_CELL, mpiStop);
 	}
 	cWood.AddTubes(&mcStems, bSolid ? LeastSolid() : 0.0f);
-	cWood.Finish();
-	cWood.Kill();
+	AddLeaves(&cPart);
+	cPart.Finish();
+	cPart.Kill();
+}
+
+
+void CMeshTree::GetLeafSettings(SLeaf* psLeaf)
+{
+	psLeaf->fWidth = Setting(MTS_LeafWidth);
+	psLeaf->fWidest = Setting(MTS_LeafWidest);
+	psLeaf->fPoint = Setting(MTS_LeafPoint);
+	psLeaf->iLobes = WholeSetting(MTS_LeafLobes);
+	psLeaf->fLobeDepth = Setting(MTS_LeafLobeDepth);
+	psLeaf->iLeaflets = WholeSetting(MTS_Leaflets);
+	psLeaf->fFold = Setting(MTS_LeafFold) * MESH_TREE_DEGREES;
+	psLeaf->fCurl = Setting(MTS_LeafCurl) * MESH_TREE_DEGREES;
+	psLeaf->iRows = WholeSetting(MTS_LeafRows);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A leaf's size is in joints, so a tree with longer joints has larger
+// leaves and is the same shape.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshTree::AddLeaves(CMeshPart* pcPart)
+{
+	CMeshLeaves		cLeaves;
+	SMeshFoliage	sFoliage;
+	SLeaf			sLeaf;
+	int				iFace;
+
+	GetLeafSettings(&sLeaf);
+	sFoliage.iPerJoint = WholeSetting(MTS_Leaves);
+	sFoliage.iYears = WholeSetting(MTS_LeafYears);
+	sFoliage.fSize = Setting(MTS_LeafSize) * Setting(MTS_Joint);
+	sFoliage.fAngle = Setting(MTS_LeafAngle) * MESH_TREE_DEGREES;
+	sFoliage.fDroop = Setting(MTS_LeafDroop);
+	sFoliage.iMostFaces = (int32)(WholeSetting(MTS_LeafFaces) * (IsCoarse() ? MESH_TREE_COARSE_LEAVES : 1.0f));
+	sFoliage.uiSeed = (uint32)WholeSetting(MTS_Seed);
+	iFace = pcPart->GetMesh()->NumFaces();
+	cLeaves.Init(pcPart, &sLeaf, sFoliage.uiSeed);
+	cLeaves.AddFoliage(&mcGrowth, &sFoliage, mpiStop);
+	cLeaves.Kill();
+	GiveSlot(pcPart->GetEditor(), iFace, MTL_NumSlots + MTH_Leaves);
 }
 
 
@@ -220,7 +283,13 @@ void CMeshTree::Generate(CMeshEditor* pcMeshEditor)
 Ptr<CMeshSheet> CMeshTree::MakeSheet(ELifetime eLifetime, int32 iSheet)
 {
 	SGrowth	sGrowth;
+	SLeaf	sLeaf;
 
+	if (iSheet == MTH_Leaves)
+	{
+		GetLeafSettings(&sLeaf);
+		return CMeshLeaves::MakeSheet(eLifetime, &sLeaf, (uint32)WholeSetting(MTS_Seed));
+	}
 	GetGrowthSettings(&sGrowth);
 	return CMeshWood::MakeSheet(eLifetime, sGrowth.fTwig);
 }
@@ -228,7 +297,7 @@ Ptr<CMeshSheet> CMeshTree::MakeSheet(ELifetime eLifetime, int32 iSheet)
 
 Ptr<CSolidTexture> CMeshTree::PlaceTexture(ELifetime eLifetime, int32 iSlot, Ptr<CSolidTexture> pTexture)
 {
-	if (pTexture.IsNull() || !Grow() || mpSolid.IsNull())
+	if ((iSlot != MTL_Bark) || pTexture.IsNull() || !Grow() || mpSolid.IsNull())
 	{
 		return pTexture;
 	}
