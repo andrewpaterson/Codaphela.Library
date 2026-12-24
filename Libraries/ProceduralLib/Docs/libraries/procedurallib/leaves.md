@@ -49,6 +49,9 @@ So the rasteriser is faster with the faces twice, and Vulkan a little slower. A 
 All of them share one image, a sheet ([Generators](generators.md#sheets)), with each variant in it once, pressed flat.
 So the image is as large for fifty thousand leaves as for one.
 
+A leaf narrower than [`MESH_LEAVES_NARROWEST`], a blade of grass, has as much of the image across as one that wide. With
+its own width it would be a texel across or less, and none of them would be its own.
+
 The sheet's mesh is where the leaf's material is read. Each variant is there 1 long, with its foot at the origin, along
 y, and its middle at x 0. So a material says what a leaf is like and not how large it is, and can tell where the leaf's
 middle and edges are. The variants are [`MESH_LEAVES_APART`] apart in z, so no two are of the same part of a texture.

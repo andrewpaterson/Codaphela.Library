@@ -276,6 +276,45 @@ void TestMeshLeavesPlaced(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A leaf as narrow as they may be has several texels across at its widest,
+// at a few texels to a unit, in an image that's still small.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestMeshLeavesNarrow(void)
+{
+	static const float32	gafWidths[] = { 0.02f, 0.03f, 0.1f, 0.5f };
+	Ptr<CMeshSheet>			pSheet;
+	SLeaf					sLeaf;
+	SFloat32Vec2*			psUV;
+	float32					fLeft;
+	float32					fRight;
+	int32					iWidth;
+	int32					iHeight;
+	int						iWide;
+	int						i;
+
+	for (iWide = 0; iWide < 4; iWide++)
+	{
+		sLeaf.Init();
+		sLeaf.fWidth = gafWidths[iWide];
+		pSheet = CMeshLeaves::MakeSheet(LT_Transient, &sLeaf, 3);
+		pSheet->GetImageSize(&iWidth, &iHeight, 16.0f, 0);
+		AssertTrue(iWidth <= 160);
+		fLeft = 1.0f;
+		fRight = 0.0f;
+		for (i = 0; i < pSheet->mpMesh->NumCorners() / LEAF_VARIANTS; i++)
+		{
+			psUV = pSheet->mpMesh->mcUVs.mcLayers.Get(0)->mcUVs.Get(i);
+			fLeft = (psUV->x < fLeft) ? psUV->x : fLeft;
+			fRight = (psUV->x > fRight) ? psUV->x : fRight;
+		}
+		AssertTrue((fRight - fLeft) * iWidth > 3.0f);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The sheet has the variants once each however many leaves there are, all
 // its UVs in the image, and as much of the image to a unit across as up.
 //
@@ -431,6 +470,7 @@ void TestMeshLeaves(void)
 	TestMeshLeavesStalk();
 	TestMeshLeavesPlaced();
 	TestMeshLeavesSheet();
+	TestMeshLeavesNarrow();
 	ObjectsFlush();
 	TestMeshLeavesTree();
 	ObjectsKill();

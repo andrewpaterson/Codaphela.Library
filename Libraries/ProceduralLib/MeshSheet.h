@@ -36,7 +36,7 @@ CONSTRUCTABLE(CMeshSheet);
 DESTRUCTABLE(CMeshSheet);
 public:
 	Ptr<CMesh>	mpMesh;
-	float32		mfWidth;  //What the image is across and down, in the mesh's units.
+	float32		mfWidth;  //What the image is across and down, in the mesh's units.  One is more than that if its texels are finer that way.
 	float32		mfHeight;
 	float32		mfFiner;  //How many times as many texels to a unit it's worth, as what's seen of it is small and it's seen so often.
 	int32		miSlot;  //Which slot's material it's of.  For who keeps one: a generator says it (GetSheetSlot) without making the sheet.

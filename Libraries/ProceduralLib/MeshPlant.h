@@ -52,6 +52,7 @@ enum EMeshPlantSetting
 	MPS_LeafWidth,  //The first of MESH_LEAF_PARAMETERS.
 	MPS_LeafWidest,
 	MPS_LeafPoint,
+	//noinspection UnusedEnumerator: read by their places after MPS_LeafWidth (GetMeshLeafSettings).
 	MPS_LeafLobes,
 	MPS_LeafLobeDepth,
 	MPS_Leaflets,

@@ -30,6 +30,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_LEAVES_GAP		0.06f	//Round each variant in the sheet, in its length.
 #define MESH_LEAVES_APART	3.0f	//How far apart variants are where their texture's read.
 #define MESH_LEAVES_FINER	2.0f
+#define MESH_LEAVES_NARROWEST	0.15f	//One narrower has as much of the sheet's image across as one this wide, or it would be between its texels.
 #define MESH_LEAVES_ALONG	0.001f	//A face and a way less across each other than this are the same way.
 #define MESH_LEAVES_LARGER	2.5f	//The most a leaf's size is multiplied by when there are fewer.
 #define MESH_LEAVES_DEGREES	(N_PI / 180.0f)
@@ -74,6 +75,7 @@ void CMeshLeaves::MakeLeaves(CLeaf* pacLeaves, SLeaf* psLeaf, uint32 uiSeed, SMe
 	psCell->fWidth = 2.0f * (fWidest + MESH_LEAVES_GAP);
 	psCell->fHeight = fHighest - fLowest + 2.0f * MESH_LEAVES_GAP;
 	psCell->fFoot = MESH_LEAVES_GAP - fLowest;
+	psCell->fFiner = maxf(1.0f, MESH_LEAVES_NARROWEST / (2.0f * fWidest));
 }
 
 
@@ -333,7 +335,7 @@ Ptr<CMeshSheet> CMeshLeaves::MakeSheet(ELifetime eLifetime, SLeaf* psLeaf, uint3
 	int					j;
 
 	MakeLeaves(acLeaves, psLeaf, uiSeed, &sCell);
-	pSheet = OLMalloc<CMeshSheet>(eLifetime, sCell.fWidth * LEAF_VARIANTS, sCell.fHeight, MESH_LEAVES_FINER);
+	pSheet = OLMalloc<CMeshSheet>(eLifetime, sCell.fWidth * sCell.fFiner * LEAF_VARIANTS, sCell.fHeight, MESH_LEAVES_FINER);
 	pcMesh = &pSheet->mpMesh;
 	for (iVariant = 0; iVariant < LEAF_VARIANTS; iVariant++)
 	{

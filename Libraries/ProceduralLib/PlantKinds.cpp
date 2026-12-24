@@ -22,7 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "PlantKinds.h"
 
 
-//Many blades from the ground, the outer ones leaning furthest: a stem of no height for each.
+//Many blades from the ground, so narrow they're all vein, the outer ones leaning furthest: a stem of no height for each.
 static const SGeneratorValue gasGrassShape[] =
 {
 	{ MPS_Size,				0.35 },
@@ -129,12 +129,12 @@ static const SPlantSpecies gasPlantKinds[] =
 	{
 		"Grass", GENERATOR_VALUES(gasGrassShape), { 0.5f },
 		{ { 104, 134, 58 }, { 88, 116, 50 }, { 0.02f, 0.3f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 92, 132, 48 }, { 138, 164, 86 }, 0.3f },
+		{ { 92, 132, 48 }, { 106, 146, 58 }, 0.3f },
 	},
 	{
 		"Reeds", GENERATOR_VALUES(gasReedsShape), { 0.6f },
 		{ { 142, 146, 82 }, { 116, 116, 66 }, { 0.02f, 0.25f, 0.02f }, 0.0f, 0.0f, 0.02f, 0.0f },
-		{ { 118, 136, 66 }, { 162, 166, 106 }, 0.25f },
+		{ { 118, 136, 66 }, { 130, 148, 78 }, 0.25f },
 	},
 	{
 		"Fern", GENERATOR_VALUES(gasFernShape), { 0.08f },

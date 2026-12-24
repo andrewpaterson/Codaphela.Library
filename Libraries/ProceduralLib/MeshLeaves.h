@@ -73,6 +73,7 @@ struct SMeshLeafCell
 	float32	fWidth;
 	float32	fHeight;
 	float32	fFoot;  //How far up the cell a leaf's foot is.
+	float32	fFiner;  //How many times as many texels to a unit it has across as up: more than 1 for narrow leaves.
 };
 
 
