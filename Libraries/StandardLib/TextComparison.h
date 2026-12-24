@@ -77,6 +77,7 @@ public:
 
 	void	CompareLines(CTextContent* pcContent1, CTextContent* pcContent2, CArrayDiffRange* pacBlocks);
 	void	CompareRows(CTextRows* pcRows1, CTextRows* pcRows2, CArrayDiffRange* pacBlocks);
+	void	CompareWords(const char* szText1, lsize uiLength1, const char* szText2, lsize uiLength2, CArrayDiffRange* pacChanges);
 	bool	CompareFragments(CTextContent* pcContent1, CTextContent* pcContent2, SDiffRange* psBlock, CArrayDiffRange* pacFragments);
 
 protected:

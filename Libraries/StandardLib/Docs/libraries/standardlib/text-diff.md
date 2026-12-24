@@ -154,6 +154,23 @@ it in its text area, so it is an undo step like any other; a test makes it in a 
 A change both sides made is taken, or ignored, once for both.  Only a waiting side can be taken or ignored.  The
 result always has a row: when every row is replaced by none, one empty row is left.
 
+### Simple conflicts
+
+A simple conflict is one whose two sides changed different words of its rows: the start of a row by one and its end
+by the other, say.  [`CTextMerge::ResolveSimple`] resolves it with no choice made, as IntelliJ's Resolve Simple
+Conflicts does: the base's rows with both sides' words become its rows in the result, and both sides are taken.
+
+The base's rows are compared with each side's by words ([`CTextComparison::CompareWords`]): a word, a run of
+whitespace, or any other character, a line feed among them, each compared whole.  The conflict is simple if no word of
+the base is changed by both sides and no change of one side touches a change of the other
+([`CTextMerge::MergeWords`]).  So a row added by one side beside a row the other changed is simple, unless the word
+changed is at that end of its row.
+
+Only a conflict nothing has been done with is resolved so ([`CTextMerge::CanBeSimple`]): both sides waiting, and its
+rows in the result not edited by hand.  One with a side that has no rows isn't simple, nor one whose rows are longer
+than a block the diff compares by word ([`TEXT_DIFF_MAX_REFINE_LENGTH`]).  [`CTextMerge::FindSimple`] finds the next
+one, to resolve them all.
+
 ### Editing the result by hand
 
 The result is typed into as well.  The merge is told each edit as a text document's listeners are
@@ -217,6 +234,10 @@ The result edited by hand is tested by rows (put in and taken out above, inside,
 point), and with a text document edited as a text area edits it ([`CTextEditing`]): a change taken, typing, a
 selection replaced, undo and redo, the states kept, renumbered, dropped by an edit after an undo and limited to the
 history's.  The row mapper's tests are there too.
+
+Simple conflicts: the two ends of a row changed; the same word changed by both; changes that touch; a row added
+beside a row changed; two rows, one changed by each side; a conflict typed into, or with a side taken or ignored; and
+every simple conflict of a text resolved in turn.
 
 ## Not done
 

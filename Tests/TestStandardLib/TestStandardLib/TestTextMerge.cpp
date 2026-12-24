@@ -21,6 +21,7 @@ struct SMergeTest
 	void	Kill(void);
 	bool	Take(lsize uiChange, ETextMergeSide eSide);
 	bool	ResolveUsing(lsize uiChange, ETextMergeSide eSide);
+	bool	ResolveSimple(lsize uiChange);
 	void	TakeNonConflicting(bool bLeft, bool bRight);
 	void	AssertChanges(const char* szExpected, size iLine);
 	void	AssertResult(const char* szExpected, size iLine);
@@ -94,6 +95,21 @@ bool SMergeTest::Take(lsize uiChange, ETextMergeSide eSide)
 bool SMergeTest::ResolveUsing(lsize uiChange, ETextMergeSide eSide)
 {
 	if (!cMerge.ResolveUsing(uiChange, eSide, &cEdit))
+	{
+		return false;
+	}
+	cEdit.Apply(&cResult);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool SMergeTest::ResolveSimple(lsize uiChange)
+{
+	if (!cMerge.ResolveSimple(uiChange, &cEdit))
 	{
 		return false;
 	}
@@ -845,6 +861,133 @@ void TestTextMergeRowsEdited(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextMergeSimple(void)
+{
+	SMergeTest	cTest;
+	lsize		uiChange;
+	CChars		szLong;
+	CChars		szLeft;
+	CChars		szRight;
+
+	//The two ends of one row changed: both sides' words are put in, and the conflict is resolved.
+	cTest.Init("x\nlong a = 1; // x\ny", "x\nint a = 1; // x\ny", "x\nint a = 1; // y\ny");
+	AssertMergeChanges("conflict base 1-2; left 1-2 modified waiting; right 1-2 modified waiting; result 1-2\n", cTest);
+	AssertTrue(cTest.cMerge.IsSimple(0));
+	AssertTrue(cTest.cMerge.FindSimple(0, &uiChange));
+	AssertLSize(0, uiChange);
+	AssertTrue(cTest.ResolveSimple(0));
+	AssertMergeResult("x\nlong a = 1; // y\ny", cTest);
+	AssertMergeChanges("conflict base 1-2; left 1-2 modified taken; right 1-2 modified taken; result 1-2\n", cTest);
+	AssertLSize(0, cTest.cMerge.NumUnresolved());
+	AssertFalse(cTest.cMerge.IsSimple(0));
+	AssertFalse(cTest.ResolveSimple(0));
+	AssertFalse(cTest.cMerge.FindSimple(0, &uiChange));
+	cTest.Kill();
+
+	//The same word changed by both isn't simple, even alike with another word changed besides.
+	cTest.Init("int a = 2;", "int a = 1;", "int a = 3;");
+	AssertFalse(cTest.cMerge.IsSimple(0));
+	AssertFalse(cTest.ResolveSimple(0));
+	AssertMergeResult("int a = 1;", cTest);
+	AssertMergeChanges("conflict base 0-1; left 0-1 modified waiting; right 0-1 modified waiting; result 0-1\n", cTest);
+	cTest.Kill();
+	cTest.Init("int a = 2; // l", "int a = 1; // x", "int a = 2; // r");
+	AssertFalse(cTest.cMerge.IsSimple(0));
+	cTest.Kill();
+
+	//Two changes that touch aren't simple: a word, and the character after it.
+	cTest.Init("A.b", "a.b", "a,b");
+	AssertFalse(cTest.cMerge.IsSimple(0));
+	cTest.Kill();
+	cTest.Init("A.b", "a.b", "a.B");
+	AssertTrue(cTest.ResolveSimple(0));
+	AssertMergeResult("A.B", cTest);
+	cTest.Kill();
+
+	//Words put in at the same place by both aren't simple.
+	cTest.Init("a L b", "a b", "a R b");
+	AssertFalse(cTest.cMerge.IsSimple(0));
+	cTest.Kill();
+
+	//A row added by one side beside a row changed by the other: the row is changed and the other added, and the
+	//changes after it move.
+	cTest.Init("int a = 2;\nz\ny", "int a = 1;\nz\ny", "int a = 1;\nint b;\nz\nY");
+	AssertMergeChanges("conflict base 0-1; left 0-1 modified waiting; right 0-2 modified waiting; result 0-1\n"
+		"change base 2-3; left 2-3 unchanged; right 3-4 modified waiting; result 2-3\n", cTest);
+	AssertTrue(cTest.ResolveSimple(0));
+	AssertMergeResult("int a = 2;\nint b;\nz\ny", cTest);
+	AssertMergeChanges("conflict base 0-1; left 0-1 modified taken; right 0-2 modified taken; result 0-2\n"
+		"change base 2-3; left 2-3 unchanged; right 3-4 modified waiting; result 3-4\n", cTest);
+	cTest.Kill();
+
+	//Two rows, one changed by each side: the rows touch, so it is a conflict, but the words don't.
+	cTest.Init("A b\nc d", "a b\nc d", "a b\nc D");
+	AssertMergeChanges("conflict base 0-2; left 0-2 modified waiting; right 0-2 modified waiting; result 0-2\n", cTest);
+	AssertTrue(cTest.ResolveSimple(0));
+	AssertMergeResult("A b\nc D", cTest);
+	cTest.Kill();
+
+	//A row taken out by one side and changed by the other isn't simple: a side with no rows changed no words.
+	cTest.Init("a\nc", "a\nb x\nc", "a\nB x\nc");
+	AssertMergeChanges("conflict base 1-2; left 1-1 deleted waiting; right 1-2 modified waiting; result 1-2\n", cTest);
+	AssertFalse(cTest.cMerge.IsSimple(0));
+	cTest.Kill();
+
+	//A conflict typed into is left alone, and so is one with a side taken or ignored.
+	cTest.Init("x\nlong a = 1; // x\ny", "x\nint a = 1; // x\ny", "x\nint a = 1; // y\ny");
+	cTest.cMerge.RowEdited(1);
+	AssertFalse(cTest.cMerge.IsSimple(0));
+	AssertFalse(cTest.cMerge.FindSimple(0, &uiChange));
+	AssertFalse(cTest.ResolveSimple(0));
+	AssertMergeResult("x\nint a = 1; // x\ny", cTest);
+	cTest.Kill();
+	cTest.Init("x\nlong a = 1; // x\ny", "x\nint a = 1; // x\ny", "x\nint a = 1; // y\ny");
+	AssertTrue(cTest.cMerge.Ignore(0, TMS_Right));
+	AssertFalse(cTest.cMerge.IsSimple(0));
+	cTest.Kill();
+	cTest.Init("x\nlong a = 1; // x\ny", "x\nint a = 1; // x\ny", "x\nint a = 1; // y\ny");
+	AssertTrue(cTest.Take(0, TMS_Left));
+	AssertFalse(cTest.cMerge.IsSimple(0));
+	cTest.Kill();
+
+	//Every simple conflict found in turn: the first and the third are, the second isn't, and a change that isn't a
+	//conflict is passed by.
+	cTest.Init("A 1\nq\nL\nq\nE 5\nq\nG", "a 1\nq\nc\nq\ne 5\nq\ng", "a 2\nq\nR\nq\ne 6\nq\ng");
+	AssertLSize(4, cTest.cMerge.NumChanges());
+	uiChange = 0;
+	while (cTest.cMerge.FindSimple(uiChange, &uiChange))
+	{
+		AssertTrue(cTest.ResolveSimple(uiChange));
+	}
+	AssertMergeResult("A 2\nq\nc\nq\nE 6\nq\ng", cTest);
+	AssertLSize(2, cTest.cMerge.NumUnresolved());
+	AssertLSize(1, cTest.cMerge.NumUnresolvedConflicts());
+	cTest.Kill();
+
+	//Rows longer than the diff compares by word aren't compared.
+	szLong.Init('w', TEXT_DIFF_MAX_REFINE_LENGTH);
+	szLeft.Init("A ");
+	szLeft.Append(szLong.Text());
+	szLeft.Append(" b");
+	szRight.Init("a ");
+	szRight.Append(szLong.Text());
+	szRight.Append(" B");
+	szLong.Insert(0, "a ");
+	szLong.Append(" b");
+	cTest.Init(szLeft.Text(), szLong.Text(), szRight.Text());
+	AssertLSize(1, cTest.cMerge.NumConflicts());
+	AssertFalse(cTest.cMerge.IsSimple(0));
+	cTest.Kill();
+	szRight.Kill();
+	szLeft.Kill();
+	szLong.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A merge whose result is a text document edited as a text area edits
 // it, with its undo history: the document's edits are told to the merge
 // unless the merge gave them, and the history's changes as a view is told
@@ -1274,6 +1417,7 @@ void TestTextMerge(void)
 	TestTextMergeSame();
 	TestTextMergeTake();
 	TestTextMergeNonConflicting();
+	TestTextMergeSimple();
 	TestTextMergeRowsEdited();
 	TestTextMergeEditing();
 	TestTextMergeEditingSelection();

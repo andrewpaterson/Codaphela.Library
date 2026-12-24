@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __TEXT_MERGE_H__
 #include "BaseLib/TextEditing.h"
 #include "BaseLib/UndoStack.h"
+#include "TextComparison.h"
 #include "TextRows.h"
 
 
@@ -138,6 +139,7 @@ public:
 	void	Init(void);
 	void	Kill(void);
 	void	Set(lsize uiStart, lsize uiEnd, CTextRows* pcRows, lsize uiFromRow, lsize uiToRow);
+	void	SetText(lsize uiStart, lsize uiEnd, const char* szText, lsize uiLength);
 	bool	IsNothing(void) const;
 	void	Apply(CTextRows* pcResult);
 	bool	GetReplacement(CTextDocument* pcDocument, STextRange* psRange, CChars* pszText);
@@ -166,6 +168,10 @@ ETextMergeSide	GetOtherTextMergeSide(ETextMergeSide eSide);
 //what was kept for the state it lands on, so a change taken and undone is waiting again.
 //
 //TransferRow maps a row of one pane of a view to the row it lines up with in another.
+//
+//A simple conflict is one whose two sides changed different words of its rows.  ResolveSimple puts both sides' words
+//in and resolves it with no choice made, if its rows in the result are still the base's and neither side has been
+//taken or ignored.
 //Design page: Docs/libraries/standardlib/text-diff.md
 class CTextMerge
 {
@@ -176,6 +182,9 @@ protected:
 	lsize						muiResultRows;
 	CArrayTextMergeKeptState	masKeptStates;	//In the history's order, the oldest first.
 	CArrayTextMergeChangeState	masKeptChanges;	//Every change for each of masKeptStates, in its order.
+	CTextComparison				mcWords;		//Compares a conflict's words.
+	CArrayDiffRange				macLeftWords;	//The words the left changed in a conflict's rows of the base, as text offsets.
+	CArrayDiffRange				macRightWords;
 
 public:
 	void				Init(void);
@@ -193,6 +202,10 @@ public:
 	bool				Ignore(lsize uiChange, ETextMergeSide eSide);
 	bool				ResolveUsing(lsize uiChange, ETextMergeSide eSide, CTextMergeEdit* pcEdit);
 	bool				FindNonConflicting(lsize uiFrom, bool bLeft, bool bRight, lsize* puiChange, ETextMergeSide* peSide);
+
+	bool				IsSimple(lsize uiChange);
+	bool				FindSimple(lsize uiFrom, lsize* puiChange);
+	bool				ResolveSimple(lsize uiChange, CTextMergeEdit* pcEdit);
 
 	void				Edited(STextDocumentChange* psChange);
 	void				RowEdited(lsize uiRow);
@@ -223,6 +236,8 @@ protected:
 	void				PutBackState(size uiId);
 	float64				TransferBetween(ETextMergePane eFrom, ETextMergePane eTo, float64 fRow);
 	lsize				FindChangeEndingAfter(ETextMergePane ePane, float64 fRow);
+	bool				CanBeSimple(STextMergeChange* psChange);
+	bool				MergeWords(STextMergeChange* psChange, CLargeChars* pszMerged);
 };
 
 

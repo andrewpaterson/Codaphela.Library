@@ -28,6 +28,20 @@ static const char*	gaszTextMergeStates[] = { "", " waiting", " taken", " ignored
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Bytes of a text, which may be none.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AppendTextMergeBytes(CLargeChars* pszDest, const char* szBytes, lsize uiLength)
+{
+	if (uiLength > 0)
+	{
+		pszDest->Append(szBytes, uiLength);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool STextMergeChange::IsResolved(void) const
@@ -128,6 +142,31 @@ void CTextMergeEdit::Set(lsize uiStart, lsize uiEnd, CTextRows* pcRows, lsize ui
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The result's rows [uiStart, uiEnd) become the rows szText is: one
+// more than it has line feeds.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextMergeEdit::SetText(lsize uiStart, lsize uiEnd, const char* szText, lsize uiLength)
+{
+	lsize	ui;
+
+	uiStartRow = uiStart;
+	uiEndRow = uiEnd;
+	uiNumRows = 1;
+	for (ui = 0; ui < uiLength; ui++)
+	{
+		if (szText[ui] == '\n')
+		{
+			uiNumRows++;
+		}
+	}
+	szRows.ReInit();
+	AppendTextMergeBytes(&szRows, szText, uiLength);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CTextMergeEdit::IsNothing(void) const
@@ -223,6 +262,9 @@ void CTextMerge::Init(void)
 	muiResultRows = 1;
 	masKeptStates.Init();
 	masKeptChanges.Init();
+	mcWords.Init(TDW_Default, TDH_Words);
+	macLeftWords.Init();
+	macRightWords.Init();
 }
 
 
@@ -234,6 +276,9 @@ void CTextMerge::Kill(void)
 {
 	lsize	ui;
 
+	macRightWords.Kill();
+	macLeftWords.Kill();
+	mcWords.Kill();
 	masKeptChanges.Kill();
 	masKeptStates.Kill();
 	masChanges.Kill();
@@ -538,6 +583,181 @@ void CTextMerge::ResultRowsChanged(lsize uiChange, lsize uiNumBefore, lsize uiNu
 	{
 		muiResultRows = 1;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a change is a conflict ResolveSimple would resolve.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextMerge::IsSimple(lsize uiChange)
+{
+	CLargeChars	szMerged;
+	bool		bSimple;
+
+	szMerged.Init();
+	bSimple = MergeWords(masChanges.Get(uiChange), &szMerged);
+	szMerged.Kill();
+	return bSimple;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first change at or after uiFrom that ResolveSimple would resolve.
+// False if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextMerge::FindSimple(lsize uiFrom, lsize* puiChange)
+{
+	lsize	uiChange;
+
+	for (uiChange = uiFrom; uiChange < masChanges.NumElements(); uiChange++)
+	{
+		if (IsSimple(uiChange))
+		{
+			*puiChange = uiChange;
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Resolves a simple conflict with no choice made: its rows in the result
+// become the base's rows with the words each side changed, and both sides
+// are taken.  pcEdit is the edit to make in the result.  False, with
+// nothing done, if the change isn't a conflict that can be resolved so.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextMerge::ResolveSimple(lsize uiChange, CTextMergeEdit* pcEdit)
+{
+	STextMergeChange*	psChange;
+	CLargeChars			szMerged;
+	bool				bSimple;
+
+	psChange = masChanges.Get(uiChange);
+	szMerged.Init();
+	bSimple = MergeWords(psChange, &szMerged);
+	if (bSimple)
+	{
+		pcEdit->SetText(psChange->uiResultStart, psChange->uiResultEnd, szMerged.Text(), szMerged.Length());
+		ResultRowsChanged(uiChange, psChange->NumResultRows(), pcEdit->uiNumRows);
+		psChange->aeState[TMS_Left] = TMA_Taken;
+		psChange->aeState[TMS_Right] = TMA_Taken;
+	}
+	szMerged.Kill();
+	return bSimple;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a change could be resolved as a simple conflict: a conflict
+// with both sides waiting, whose rows in the result are still the base's,
+// and with rows in all three texts (a side that took every row out, or put
+// rows in where there were none, changed no words).  Its rows are no
+// longer than a block the diff compares by word.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextMerge::CanBeSimple(STextMergeChange* psChange)
+{
+	lsize	uiText;
+	lsize	uiLength;
+
+	if (!psChange->bConflict || !psChange->IsWaiting(TMS_Left) || !psChange->IsWaiting(TMS_Right) || psChange->bEdited)
+	{
+		return false;
+	}
+	if (psChange->NumResultRows() != psChange->NumRows(TMT_Base))
+	{
+		return false;
+	}
+	for (uiText = 0; uiText < TEXT_MERGE_TEXTS; uiText++)
+	{
+		if (psChange->auiEnd[uiText] == psChange->auiStart[uiText])
+		{
+			return false;
+		}
+		uiLength = macTexts[uiText].GetRowEnd(psChange->auiEnd[uiText] - 1) - macTexts[uiText].GetRowStart(psChange->auiStart[uiText]);
+		if (uiLength > TEXT_DIFF_MAX_REFINE_LENGTH)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Appends to pszMerged a conflict's rows of the base with the words each
+// side changed, if it is a simple conflict: the base's rows are compared
+// with each side's by words, and no word of the base is changed by both
+// sides, nor do a change of one side and a change of the other touch.
+// False if it isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextMerge::MergeWords(STextMergeChange* psChange, CLargeChars* pszMerged)
+{
+	char*		aszTexts[TEXT_MERGE_TEXTS];
+	lsize		auiLengths[TEXT_MERGE_TEXTS];
+	lsize		uiText;
+	lsize		uiLeft;
+	lsize		uiRight;
+	lsize		uiDone;
+	SDiffRange*	psWords;
+	SDiffRange*	psOther;
+	bool		bLeft;
+
+	if (!CanBeSimple(psChange))
+	{
+		return false;
+	}
+
+	for (uiText = 0; uiText < TEXT_MERGE_TEXTS; uiText++)
+	{
+		aszTexts[uiText] = macTexts[uiText].GetRow(psChange->auiStart[uiText]);
+		auiLengths[uiText] = macTexts[uiText].GetRowEnd(psChange->auiEnd[uiText] - 1) - macTexts[uiText].GetRowStart(psChange->auiStart[uiText]);
+	}
+	macLeftWords.ReInit();
+	macRightWords.ReInit();
+	mcWords.CompareWords(aszTexts[TMT_Base], auiLengths[TMT_Base], aszTexts[TMT_Left], auiLengths[TMT_Left], &macLeftWords);
+	mcWords.CompareWords(aszTexts[TMT_Base], auiLengths[TMT_Base], aszTexts[TMT_Right], auiLengths[TMT_Right], &macRightWords);
+
+	uiLeft = 0;
+	uiRight = 0;
+	uiDone = 0;
+	while ((uiLeft < macLeftWords.NumElements()) || (uiRight < macRightWords.NumElements()))
+	{
+		//The next change in the base, and the other side's next, which it mustn't reach.
+		bLeft = (uiRight == macRightWords.NumElements()) || ((uiLeft < macLeftWords.NumElements()) && (macLeftWords.Get(uiLeft)->uiStart1 <= macRightWords.Get(uiRight)->uiStart1));
+		if (bLeft)
+		{
+			psWords = macLeftWords.Get(uiLeft);
+			psOther = (uiRight < macRightWords.NumElements()) ? macRightWords.Get(uiRight) : NULL;
+			uiLeft++;
+		}
+		else
+		{
+			psWords = macRightWords.Get(uiRight);
+			psOther = (uiLeft < macLeftWords.NumElements()) ? macLeftWords.Get(uiLeft) : NULL;
+			uiRight++;
+		}
+		if (psOther && (psWords->uiEnd1 >= psOther->uiStart1))
+		{
+			return false;
+		}
+
+		AppendTextMergeBytes(pszMerged, &aszTexts[TMT_Base][uiDone], psWords->uiStart1 - uiDone);
+		AppendTextMergeBytes(pszMerged, &aszTexts[bLeft ? TMT_Left : TMT_Right][psWords->uiStart2], psWords->uiEnd2 - psWords->uiStart2);
+		uiDone = psWords->uiEnd1;
+	}
+	AppendTextMergeBytes(pszMerged, &aszTexts[TMT_Base][uiDone], auiLengths[TMT_Base] - uiDone);
+	return true;
 }
 
 

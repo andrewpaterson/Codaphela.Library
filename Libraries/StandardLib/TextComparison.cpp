@@ -203,6 +203,26 @@ void CTextComparison::CompareRows(CTextRows* pcRows1, CTextRows* pcRows2, CArray
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Appends the words that changed between two texts, each change as text
+// offsets: [uiStart1, uiEnd1) of the first became [uiStart2, uiEnd2) of
+// the second.  The tokens are those a block's fragments are found from (a
+// word, a run of whitespace, any other character, a line feed among them)
+// and are compared whole: nothing is compared again by character or
+// squashed together, as fragments made for showing are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextComparison::CompareWords(const char* szText1, lsize uiLength1, const char* szText2, lsize uiLength2, CArrayDiffRange* pacChanges)
+{
+	macTokens1.ReInit();
+	macTokens2.ReInit();
+	AddWordTokens(szText1, 0, uiLength1, &macTokens1);
+	AddWordTokens(szText2, 0, uiLength2, &macTokens2);
+	DiffTokens(0, 0, pacChanges);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CTextComparison::AddRowTokens(CTextRows* pcRows, CArrayTextToken* pacTokens)
