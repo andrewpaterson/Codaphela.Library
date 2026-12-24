@@ -53,6 +53,12 @@ enum EMeshTreeSetting
 	MTS_Solid,
 	MTS_Sides,
 
+	MTS_Trees,
+	MTS_Spread,
+	MTS_Sun,
+	MTS_SunAround,
+	MTS_SunHeight,
+
 	MTS_Leaves,
 	MTS_LeafYears,
 	MTS_LeafSize,
@@ -91,7 +97,8 @@ enum EMeshTreeSheet
 };
 
 
-//A tree, grown from its settings and a seed (CGrowth) and made into wood (CMeshWood) with leaves on it (CMeshLeaves).
+//A tree, grown from its settings and a seed (CGrowth) and made into wood (CMeshWood) with leaves on it (CMeshLeaves).  Or a stand of
+//several, grown together, so each has what light the others leave.
 //
 //What's grown is kept until a setting it's of changes, so its texture's place, and another kind of leaf, don't grow it again.  Coarse, it's grown
 //the same and is tubes all through, with fewer sides, and has fewer leaves.
@@ -113,6 +120,7 @@ public:
 	void				Free(void) override;
 
 	void				Generate(CMeshEditor* pcMeshEditor) override;
+	bool				UsesSurroundings(void) override;
 	int32				NumSlots(void) override;
 	const char*			GetSlotName(int32 iSlot) override;
 	int32				NumSheets(void) override;
@@ -127,6 +135,9 @@ public:
 protected:
 	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
 	void				GetGrowthSettings(SGrowth* psGrowth);
+	void				PlantAll(void);
+	bool				CanPlant(SFloat32Vec3* psPosition);
+	bool				FindPlace(int32 iTree, SFloat32Vec3* psPosition);
 	void				GetLeafSettings(SLeaf* psLeaf);
 	void				AddLeaves(CMeshPart* pcPart);
 	float32				LeastSolid(void);  //How thick a stem of the solid is at least.

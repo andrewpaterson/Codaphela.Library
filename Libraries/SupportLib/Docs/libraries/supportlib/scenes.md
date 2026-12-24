@@ -836,6 +836,10 @@ A ray meets a triangle by the watertight test of Woop, Benthin and Wald (2013), 
 ray down an edge two faces share meets one of them, never neither ([`SFloat32Ray`], [Value
 geometry](shapes.md#value-geometry)).
 
+The same tree finds the place on a mesh's surface nearest to a point ([`CMeshFaceTree::Nearest`]). It looks at the
+nearer child first and passes over a box further away than the best place so far. On the mesh of slivers it looks at
+about 9 of 1,320 faces a point. ProceduralLib's plants use it to keep off what's about them.
+
 The face tree is SupportLib's, so it's tested on the 65C64 and the W65C816, though the HCP65's DRGView doesn't pick.
 Picking was built from MeshPickingPlan.txt, which ended with the commit that deleted it.
 

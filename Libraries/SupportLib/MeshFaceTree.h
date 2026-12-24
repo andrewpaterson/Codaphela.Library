@@ -60,6 +60,15 @@ struct SMeshFaceTreeHit
 };
 
 
+//The place on a mesh's surface nearest to a point, and the face it's on.
+struct SMeshFaceTreeNearest
+{
+	SFloat32Vec3	sPoint;
+	float32			fDistance;
+	int				iFace;
+};
+
+
 //How much a pick looked at, to measure the tree by.
 struct SMeshFaceTreeCounts
 {
@@ -87,6 +96,8 @@ typedef CArrayLargeTemplate<SMeshFaceTreeNode>	CArrayMeshFaceTreeNode;
 //
 //Pick finds the face a query's ray meets first.  It visits the nearer child first and skips a node further than the best face
 //so far.  psCounts, when given, adds up the nodes and faces it looked at.
+//
+//Nearest finds the place on the surface nearest to a point, if it's no further than fWithin.  Either side of a face will do.
 //Design page: Docs/libraries/supportlib/scenes.md
 class CMeshFaceTree
 {
@@ -103,6 +114,7 @@ public:
 	float32	Refit(CMesh* pcMesh, SFloat32Vec3* pasPositions);
 	bool	RefitOrRebuild(CMesh* pcMesh, SFloat32Vec3* pasPositions);
 	bool	Pick(SMeshFaceTreeQuery* psQuery, CMesh* pcMesh, SFloat32Vec3* pasPositions, SMeshFaceTreeHit* psHit, SMeshFaceTreeCounts* psCounts);
+	bool	Nearest(SFloat32Vec3* psPoint, float32 fWithin, CMesh* pcMesh, SFloat32Vec3* pasPositions, SMeshFaceTreeNearest* psNearest, SMeshFaceTreeCounts* psCounts);
 
 	bool	IsEmpty(void);
 	size	NumNodes(void);

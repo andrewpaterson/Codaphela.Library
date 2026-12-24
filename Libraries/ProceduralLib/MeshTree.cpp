@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include <string.h>
 #include "BaseLib/Numbers.h"
 #include "StandardLib/ClassDefines.h"
@@ -33,6 +34,15 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_TREE_COARSE		0.5f	//A coarse one's share of the sides,
 #define MESH_TREE_COARSE_LEAVES	0.25f	//and of the leaves' faces.
 #define MESH_TREE_DEGREES		(N_PI / 180.0f)
+#define MESH_TREE_PLACES		12		//How many places are tried for each tree of a stand.
+
+
+//What a random number is for (GeneratorRandom).
+enum EMeshTreeRandom
+{
+	MTR_PlaceAround = 1200,
+	MTR_PlaceOut,
+};
 
 
 static const SMeshModifierParameter gasMeshTreeParameters[MTS_NumSettings] =
@@ -59,6 +69,12 @@ static const SMeshModifierParameter gasMeshTreeParameters[MTS_NumSettings] =
 	{ "Flare",			MMPK_Float,	MMPU_None,		0.0,	2.0,						0.5,	NULL,	0 },
 	{ "Solid",			MMPK_Float,	MMPU_None,		0.0,	0.6,						0.25,	NULL,	0 },
 	{ "Sides",			MMPK_Whole,	MMPU_None,		3.0,	16.0,						6.0,	NULL,	0 },
+
+	{ "Trees",			MMPK_Whole,	MMPU_None,		1.0,	20.0,						1.0,	NULL,	0 },
+	{ "Spread",			MMPK_Float,	MMPU_None,		1.0,	200.0,						20.0,	NULL,	0 },
+	{ "Sun",			MMPK_Float,	MMPU_None,		0.0,	1.0,						0.4,	NULL,	0 },
+	{ "Sun around",		MMPK_Float,	MMPU_Degrees,	0.0,	360.0,						135.0,	NULL,	0 },
+	{ "Sun height",		MMPK_Float,	MMPU_Degrees,	0.0,	90.0,						50.0,	NULL,	0 },
 
 	{ "Leaves",			MMPK_Whole,	MMPU_None,		0.0,	8.0,						3.0,	NULL,	0 },
 	{ "Leaf years",		MMPK_Whole,	MMPU_None,		1.0,	8.0,						2.0,	NULL,	0 },
@@ -124,6 +140,7 @@ const SMeshModifierParameter* CMeshTree::GetParameters(int32* piNumParameters)
 }
 
 
+bool CMeshTree::UsesSurroundings(void) { return true; }
 int32 CMeshTree::NumSlots(void) { return MTL_NumSlots; }
 const char* CMeshTree::GetSlotName(int32 iSlot) { return (iSlot == MTL_Leaf) ? "Leaf" : "Bark"; }
 int32 CMeshTree::NumSheets(void) { return MTH_NumSheets; }
@@ -140,6 +157,9 @@ CStems* CMeshTree::GetStems(void) { return &mcStems; }
 //////////////////////////////////////////////////////////////////////////
 void CMeshTree::GetGrowthSettings(SGrowth* psGrowth)
 {
+	float32	fHeight;
+	float32	fAround;
+
 	psGrowth->Init();
 	psGrowth->uiSeed = (uint32)WholeSetting(MTS_Seed);
 	psGrowth->fTwig *= Setting(MTS_Thickness) * Setting(MTS_Joint) / psGrowth->fLength;
@@ -157,10 +177,112 @@ void CMeshTree::GetGrowthSettings(SGrowth* psGrowth)
 	psGrowth->fShade = Setting(MTS_Shade);
 	psGrowth->fShed = Setting(MTS_Shed);
 	psGrowth->iBudYears = WholeSetting(MTS_BudYears);
+	fHeight = Setting(MTS_SunHeight) * MESH_TREE_DEGREES;
+	fAround = Setting(MTS_SunAround) * MESH_TREE_DEGREES;
+	psGrowth->sSun.sTowards.Init(cosf(fHeight) * cosf(fAround), sinf(fHeight), cosf(fHeight) * sinf(fAround));
+	psGrowth->sSun.fShare = Setting(MTS_Sun);
 }
 
 
-float32 CMeshTree::LeastSolid(void) { return Setting(MTS_Solid) * mcGrowth.GetPoint(0)->fRadius; }
+//////////////////////////////////////////////////////////////////////////
+//
+// By the thickest trunk: those planted are the first points.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CMeshTree::LeastSolid(void)
+{
+	float32	fThickest;
+	lsize	u;
+
+	fThickest = 0.0f;
+	for (u = 0; (u < mcGrowth.NumPoints()) && (mcGrowth.GetPoint(u)->iParent == -1); u++)
+	{
+		fThickest = (mcGrowth.GetPoint(u)->fRadius > fThickest) ? mcGrowth.GetPoint(u)->fRadius : fThickest;
+	}
+	return Setting(MTS_Solid) * fThickest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first tree is where the object is.  Each after it has, of a few
+// places chosen at random in the stand's circle, the one furthest from the
+// trees there are, so they're apart without being in rows.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshTree::PlantAll(void)
+{
+	SFloat32Vec3	sPosition;
+	int32			i;
+
+	sPosition.Zero();
+	mcGrowth.Plant(&sPosition);
+	for (i = 1; i < WholeSetting(MTS_Trees); i++)
+	{
+		if (FindPlace(i, &sPosition))
+		{
+			mcGrowth.Plant(&sPosition);
+		}
+	}
+}
+
+
+//Not up against what's about it, nor inside it, where there's no light.
+bool CMeshTree::CanPlant(SFloat32Vec3* psPosition)
+{
+	SSurroundingsLight	sLight;
+	SFloat32Vec3		sAbove;
+	SFloat32Vec3		sOn;
+
+	if (mpSurroundings.IsNull())
+	{
+		return true;
+	}
+	sAbove = *psPosition;
+	sAbove.y += Setting(MTS_Joint);
+	mpSurroundings->GetLight(&sAbove, 0.0f, &mcGrowth.GetGrowth()->sSun, &sLight);
+	return (sLight.fOpen > 0.0f) && !mpSurroundings->Nearest(&sAbove, Setting(MTS_Joint) * 0.5f, &sOn);
+}
+
+
+//False if there's no place for it.
+bool CMeshTree::FindPlace(int32 iTree, SFloat32Vec3* psPosition)
+{
+	SFloat32Vec3	sTry;
+	SFloat32Vec3	sOffset;
+	uint32			uiSeed;
+	float32			fOut;
+	float32			fAround;
+	float32			fNearest;
+	float32			fBest;
+	lsize			u;
+	int32			i;
+
+	uiSeed = (uint32)WholeSetting(MTS_Seed);
+	fBest = -1.0f;
+	for (i = 0; i < MESH_TREE_PLACES; i++)
+	{
+		fOut = Setting(MTS_Spread) * Setting(MTS_Joint) * sqrtf(GeneratorRandom(uiSeed, MTR_PlaceOut, iTree, i));
+		fAround = 2.0f * N_PI * GeneratorRandom(uiSeed, MTR_PlaceAround, iTree, i);
+		sTry.Init(fOut * cosf(fAround), 0.0f, fOut * sinf(fAround));
+		if (!CanPlant(&sTry))
+		{
+			continue;
+		}
+		fNearest = FLOAT32_BOUNDS_LARGEST;
+		for (u = 0; u < mcGrowth.NumPoints(); u++)
+		{
+			sOffset = mcGrowth.GetPoint(u)->sPosition - sTry;
+			fNearest = ((float32)sOffset.SquareMagnitude() < fNearest) ? (float32)sOffset.SquareMagnitude() : fNearest;
+		}
+		if (fNearest > fBest)
+		{
+			fBest = fNearest;
+			*psPosition = sTry;
+		}
+	}
+	return fBest >= 0.0f;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -169,9 +291,8 @@ float32 CMeshTree::LeastSolid(void) { return Setting(MTS_Solid) * mcGrowth.GetPo
 //////////////////////////////////////////////////////////////////////////
 bool CMeshTree::Grow(void)
 {
-	SGrowth			sGrowth;
-	SStemRoots		sRoots;
-	SFloat32Vec3	sPosition;
+	SGrowth		sGrowth;
+	SStemRoots	sRoots;
 
 	if (mbGrown && (memcmp(mafGrown, mafSettings, sizeof(mafGrown)) == 0))
 	{
@@ -182,8 +303,8 @@ bool CMeshTree::Grow(void)
 	GetGrowthSettings(&sGrowth);
 	mcGrowth.Kill();
 	mcGrowth.Init(&sGrowth);
-	sPosition.Zero();
-	mcGrowth.Plant(&sPosition);
+	mcGrowth.SetSurroundings(mpSurroundings.IsNull() ? NULL : &mpSurroundings);
+	PlantAll();
 	if (!mcGrowth.Grow(WholeSetting(MTS_Age), mpiStop))
 	{
 		return false;

@@ -21,6 +21,7 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/Float32Triangle.h"
 #include "MeshFaceTree.h"
 
 
@@ -33,7 +34,8 @@ struct SMeshFaceTreeWork
 };
 
 
-//A node still to be looked at as a ray is picked, and how far along the ray it starts.
+//A node still to be looked at as a ray is picked, and how far along the ray it starts; or as the nearest place is found, and how far its
+//box is.
 struct SMeshFaceTreeVisit
 {
 	int		iNode;
@@ -597,6 +599,86 @@ bool CMeshFaceTree::Pick(SMeshFaceTreeQuery* psQuery, CMesh* pcMesh, SFloat32Vec
 			{
 				asVisits.Add(&sFurther);
 			}
+		}
+	}
+	asVisits.Kill();
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A node further from the point than the best place so far is passed over,
+// and the nearer child is looked at first, as a pick does.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshFaceTree::Nearest(SFloat32Vec3* psPoint, float32 fWithin, CMesh* pcMesh, SFloat32Vec3* pasPositions, SMeshFaceTreeNearest* psNearest, SMeshFaceTreeCounts* psCounts)
+{
+	CArrayMeshFaceTreeVisit	asVisits;
+	SMeshFaceTreeVisit		sVisit;
+	SMeshFaceTreeVisit		sOther;
+	SMeshFaceTreeNode*		psNode;
+	SFloat32Triangle		sTriangle;
+	SFloat32Vec3			sOn;
+	SFloat32Vec3			sOffset;
+	SFloat32Vec3*			pasCorners;
+	int*					piCorners;
+	float32					fDistance;
+	int						i;
+	bool					bFound;
+
+	if (IsEmpty())
+	{
+		return false;
+	}
+	pasCorners = MeshFaceTreePositions(pcMesh, pasPositions);
+	psNearest->fDistance = fWithin;
+	bFound = false;
+
+	asVisits.Init();
+	sVisit.iNode = 0;
+	sVisit.fNear = masNodes.Get(0)->sBounds.Distance(psPoint);
+	asVisits.Add(&sVisit);
+	while (asVisits.NumElements() > 0)
+	{
+		asVisits.Pop(&sVisit);
+		if (sVisit.fNear > psNearest->fDistance)
+		{
+			continue;
+		}
+		if (psCounts)
+		{
+			psCounts->uiNodes++;
+		}
+
+		psNode = masNodes.Get(sVisit.iNode);
+		for (i = psNode->iFirst; i < psNode->iFirst + psNode->iCount; i++)
+		{
+			piCorners = pcMesh->GetFaceCorners(maiFaces.GetValue(i));
+			if (psCounts)
+			{
+				psCounts->uiFaces++;
+			}
+			sTriangle.Init(&pasCorners[piCorners[0]], &pasCorners[piCorners[1]], &pasCorners[piCorners[2]]);
+			sTriangle.ClosestPoint(&sOn, psPoint);
+			Float32Vec3Subtract(&sOffset, psPoint, &sOn);
+			fDistance = (float32)sOffset.Magnitude();
+			if ((fDistance < psNearest->fDistance) || (!bFound && (fDistance == psNearest->fDistance)))
+			{
+				psNearest->sPoint = sOn;
+				psNearest->fDistance = fDistance;
+				psNearest->iFace = maiFaces.GetValue(i);
+				bFound = true;
+			}
+		}
+		if (psNode->iCount == 0)
+		{
+			sVisit.iNode = psNode->iFirst;
+			sVisit.fNear = masNodes.Get(sVisit.iNode)->sBounds.Distance(psPoint);
+			sOther.iNode = psNode->iFirst + 1;
+			sOther.fNear = masNodes.Get(sOther.iNode)->sBounds.Distance(psPoint);
+			asVisits.Add((sOther.fNear < sVisit.fNear) ? &sVisit : &sOther);
+			asVisits.Add((sOther.fNear < sVisit.fNear) ? &sOther : &sVisit);
 		}
 	}
 	asVisits.Kill();

@@ -24,6 +24,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Shape.h"
 #include "SupportLib/SolidTexture.h"
 #include "MeshSheet.h"
+#include "Surroundings.h"
 
 
 #define MESH_GENERATOR_SETTINGS		64			//The most settings a generator may have.
@@ -51,6 +52,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //GetSheetSlot says which slot's material the sheet is of.  The generator has given them UVs in the sheet's image, in layer 0.  A slot's
 //other faces are for the holder to unwrap.
 //
+//One that grows may be given the meshes about it, in its own space (SetSurroundings), if it has a use for them (UsesSurroundings).  They
+//aren't settings either: the same ones in the same places make the same thing.
+//
 //PlaceTexture is what a slot's texture is read through on the mesh, for grain that follows it.  A sheet's is read as it is.
 //Design page: Docs/libraries/procedurallib/generators.md
 class CMeshGenerator : public CMeshSourceModifier
@@ -60,6 +64,7 @@ protected:
 	float64				mafSettings[MESH_GENERATOR_SETTINGS];  //In the table's order, 0 past the last.
 	bool				mbCoarse;
 	int32*				mpiStop;  //Not zero to stop early; NULL for never.  Not saved.
+	Ptr<CSurroundings>	mpSurroundings;  //NULL for none.  Not saved.
 
 public:
 	void				Init(void);
@@ -77,6 +82,9 @@ public:
 	virtual Ptr<CSolidTexture>	PlaceTexture(ELifetime eLifetime, int32 iSlot, Ptr<CSolidTexture> pTexture);
 
 	Ptr<CMesh>			Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
+
+	virtual bool		UsesSurroundings(void);
+	void				SetSurroundings(Ptr<CSurroundings> pSurroundings);  //Before it makes anything.
 
 	void				SetCoarse(bool bCoarse);
 	bool				IsCoarse(void) const;

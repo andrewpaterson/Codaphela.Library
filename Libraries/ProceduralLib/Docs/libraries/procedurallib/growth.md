@@ -47,6 +47,37 @@ cell and in a pyramid of cells under it, each layer wider by a cell each way and
 
 [`CGrowth::AddShade`] has something else shade the plant.
 
+## Surroundings
+
+[`CSurroundings`] holds meshes about the plant, placed in its space. A plant given them ([`CGrowth::SetSurroundings`])
+has less light where they shade it, and grows round them and not through them.
+
+### Light
+
+Each joint's light is found once, when it's grown ([`CSurroundings::GetLight`]), as neither it nor what's about it
+moves. Rays go from it to the sky and the sun, and what meets a face is lost.
+
+- 24 rays go to the sky, in three rings. The sky is taken as overcast, brighter overhead, and the rays are spread so
+  that each is of as much light as any other.
+- One goes to the sun ([`SSurroundingsSun`]), whose share of the light is a setting. The sun matters only through what's
+  in its way: a plant in the open doesn't lean to it.
+- A joint's light is multiplied by what's left. So the buds beside a wall grow less, and branches there are shed.
+- A shoot leans away from what hides the sky on one side, by how much of it is hidden. The lean is level: a roof dims
+  what's under it and pushes nothing down.
+
+A ray starts half a length of stem out, so what stands on the ground, or a little under it, isn't shaded by it.
+
+### What's in the way
+
+Before a length is grown, [`CGrowth`] looks for a face between its ends ([`CSurroundings::Meets`]) and for a surface
+nearer than half a length to where it would end ([`CSurroundings::Nearest`]). Either turns it to go along the surface
+and a little off it. After four turns with nowhere to go the shoot ends there, and so does its stem: the buds behind it
+take over.
+
+The first length of a plant may come out through a face's back, so it can be planted a little under the ground.
+
+It's about the lines the stems follow. A limb that thickens later may press into a wall it grew along.
+
 ## The skeleton
 
 An [`SGrowthPoint`] is a joint and the length of stem that ends there.
@@ -80,12 +111,22 @@ Release x64, on a machine busy with other builds (2026-12-24), the settings [`SG
 | 0.58 | 20 | 19,599 | 22.8 | 0.23 |
 | 0.58 | 30 | 148,375 | 40.4 | 3.4 |
 
+Among surroundings, on the same day, with [`CMeshTree`]'s settings:
+
+| Beside | Years | Points | Seconds | To place the mesh |
+|---|---|---|---|---|
+| nothing | 20 | 4,559 | 0.03 | |
+| a wall of 12 faces | 20 | 1,526 | 0.04 | 0.00 |
+| another tree, 137,800 faces | 20 | 1,256 | 0.12 | 0.18 |
+| another tree, 137,800 faces | 30 | 6,804 | 0.29 | 0.16 |
+
 Shade was most of the time at first. Adding it by rows of cells and not cell by cell made it about eight times faster.
 
 ## Not done
 
 - It stops growing at [`GROWTH_MOST_POINTS`], wherever it is then, so a plant that reaches it may be fuller on one side.
-- Nothing is in its way: it grows through whatever shades it.
+- It grows through itself, and through what [`CGrowth::AddShade`] shades it with, which is only shade.
 
-Its tests are `TestProceduralLib/TestGrowth.cpp`. The times are printed when `GROWTH_REPORT` is set, and `GROWTH_FILE`
-names a file the skeletons are written to as text.
+Its tests are `TestProceduralLib/TestGrowth.cpp` and `TestProceduralLib/TestSurroundings.cpp`. The times are printed
+when `GROWTH_REPORT` and `SURROUNDINGS_REPORT` are set, and `GROWTH_FILE` names a file the skeletons are written to as
+text.

@@ -1,4 +1,5 @@
 #include <math.h>
+#include "BaseLib/Float32Triangle.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/Mallocator.h"
 #include "BaseLib/StdRandom.h"
@@ -377,6 +378,73 @@ void TestMeshFaceTreeSliverMesh(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The nearest place to points in and about the slivers' box is as near as
+// testing every face finds, but for rounding, and on the face it says.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshFaceTreeNearest(void)
+{
+	Ptr<CMesh>				pMesh;
+	CMeshFaceTree			cTree;
+	CRandom					cRandom;
+	SFloat32Bounds			sBounds;
+	SFloat32Vec3			sCentre;
+	SFloat32Vec3			sSize;
+	SFloat32Vec3			sPoint;
+	SFloat32Vec3			sOn;
+	SFloat32Triangle		sTriangle;
+	SMeshFaceTreeNearest	sNearest;
+	SMeshFaceTreeCounts		sCounts;
+	int*					piCorners;
+	float32					fBest;
+	int						iWrong;
+	int						iPoints;
+	int						iFace;
+	int						i;
+
+	pMesh = TestMeshFaceTreeSlivers();
+	cTree.Init();
+	AssertFalse(cTree.Nearest(&sPoint, 100.0f, &pMesh, NULL, &sNearest, NULL));
+	cTree.Build(&pMesh, NULL);
+	cTree.GetBounds(&sBounds);
+	sBounds.GetCenter(&sCentre);
+	sBounds.GetSize(&sSize);
+	cRandom.Init(41);
+	iPoints = 1000 / TEST_MESH_FACE_TREE_SHARE;
+	iWrong = 0;
+	sCounts.uiNodes = 0;
+	sCounts.uiFaces = 0;
+	for (i = 0; i < iPoints; i++)
+	{
+		sPoint.Init(TestMeshFaceTreeNumber(&cRandom, -0.7f, 0.7f) * sSize.x, TestMeshFaceTreeNumber(&cRandom, -0.7f, 0.7f) * sSize.y, TestMeshFaceTreeNumber(&cRandom, -0.3f, 0.3f) * sSize.x);  //The disc is flat.
+		sPoint += sCentre;
+		if (!cTree.Nearest(&sPoint, 1e10f, &pMesh, NULL, &sNearest, &sCounts))
+		{
+			iWrong++;
+			continue;
+		}
+		fBest = 1e10f;
+		for (iFace = 0; iFace < pMesh->NumFaces(); iFace++)
+		{
+			piCorners = pMesh->GetFaceCorners(iFace);
+			sTriangle.Init(pMesh->GetPosition(piCorners[0]), pMesh->GetPosition(piCorners[1]), pMesh->GetPosition(piCorners[2]));
+			fBest = (sTriangle.Distance(&sPoint) < fBest) ? sTriangle.Distance(&sPoint) : fBest;
+		}
+		piCorners = pMesh->GetFaceCorners(sNearest.iFace);
+		sTriangle.Init(pMesh->GetPosition(piCorners[0]), pMesh->GetPosition(piCorners[1]), pMesh->GetPosition(piCorners[2]));
+		sTriangle.ClosestPoint(&sOn, &sPoint);
+		iWrong += ((fabsf(sNearest.fDistance - fBest) <= fBest * 1e-5f) && (sOn.x == sNearest.sPoint.x) && (sOn.y == sNearest.sPoint.y) && (sOn.z == sNearest.sPoint.z)) ? 0 : 1;
+		iWrong += cTree.Nearest(&sPoint, fBest * 0.99f, &pMesh, NULL, &sNearest, NULL) ? 1 : 0;
+	}
+	AssertInt(0, iWrong);
+	AssertTrue(sCounts.uiFaces < (size)iPoints * 20);  //9.4 faces a point, 21 nodes.
+	cRandom.Kill();
+	cTree.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // No faces, one face, and many faces in one place (their centres the
 // same, so no split along any axis parts them).
 //
@@ -452,6 +520,7 @@ void TestMeshFaceTree(void)
 
 	TestMeshFaceTreeSmall();
 	TestMeshFaceTreeSliverMesh();
+	TestMeshFaceTreeNearest();
 #ifndef NO_65X	//Over the 4G instructions a 65 suite gives it, even at a fiftieth of the rays: Goober's trees are built and his faces tested one by one in simulated floats.
 	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
 	InitAllocatorDebug(32 MB);  //Goober's images are bigger than the debug allocator's limit.

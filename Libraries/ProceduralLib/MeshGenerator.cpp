@@ -59,6 +59,7 @@ void CMeshGenerator::Class(void)
 	U_Float64Array(mafSettings, MESH_GENERATOR_SETTINGS);
 	U_Bool(mbCoarse);
 	U_Pointer(mpiStop);
+	M_Pointer(mpSurroundings);
 }
 
 
@@ -71,6 +72,8 @@ int32 CMeshGenerator::NumSheets(void) { return 0; }
 int32 CMeshGenerator::GetSheetSlot(int32 iSheet) { return 0; }
 Ptr<CMeshSheet> CMeshGenerator::MakeSheet(ELifetime eLifetime, int32 iSheet) { return NULL; }
 Ptr<CSolidTexture> CMeshGenerator::PlaceTexture(ELifetime eLifetime, int32 iSlot, Ptr<CSolidTexture> pTexture) { return pTexture; }
+bool CMeshGenerator::UsesSurroundings(void) { return false; }
+void CMeshGenerator::SetSurroundings(Ptr<CSurroundings> pSurroundings) { mpSurroundings = pSurroundings; }
 void CMeshGenerator::SetCoarse(bool bCoarse) { mbCoarse = bCoarse; }
 bool CMeshGenerator::IsCoarse(void) const { return mbCoarse; }
 void CMeshGenerator::SetStop(int32* piStop) { mpiStop = piStop; }

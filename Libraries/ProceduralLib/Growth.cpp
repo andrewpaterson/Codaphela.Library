@@ -27,6 +27,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define GROWTH_LONGEST_SHOOT	12		//The most lengths a bud grows in a year.
 #define GROWTH_TRUNK_RISE		0.15f	//How strongly a trunk goes up, whatever its branches do.
+#define GROWTH_CLEAR			0.5f	//How near a surface a joint may be, in lengths of stem.
+#define GROWTH_TURNS			4		//How many times a length is turned from what's in its way before it stops.
+#define GROWTH_TURN_AWAY		0.3f	//How far off the surface each turns it, a share of the length.
 
 
 //What a random number is for (GeneratorRandom).
@@ -64,6 +67,8 @@ void SGrowth::Init(void)
 	fShade = 0.2f;
 	fShed = 0.2f;
 	iBudYears = 3;
+	sSun.sTowards.Init(0.0f, 1.0f, 0.0f);
+	sSun.fShare = 0.4f;
 }
 
 
@@ -79,6 +84,7 @@ void CGrowth::Init(SGrowth* psGrowth)
 	mcShade.Init(msGrowth.fLength, msGrowth.fShade);
 	miYear = 0;
 	miNumbers = 0;
+	mpcSurroundings = NULL;
 }
 
 
@@ -95,6 +101,18 @@ lsize CGrowth::NumPoints(void) const { return masPoints.NumElements(); }
 SGrowthPoint* CGrowth::GetPoint(lsize uiPoint) { return masPoints.Get(uiPoint); }
 int32 CGrowth::GetYear(void) const { return miYear; }
 SGrowth* CGrowth::GetGrowth(void) { return &msGrowth; }
+void CGrowth::SetSurroundings(CSurroundings* pcSurroundings) { mpcSurroundings = pcSurroundings; }
+
+
+void CGrowth::FindLight(SGrowthPoint* psPoint)
+{
+	psPoint->sLight.fOpen = 1.0f;
+	psPoint->sLight.sPull.Zero();
+	if (mpcSurroundings != NULL)
+	{
+		mpcSurroundings->GetLight(&psPoint->sPosition, msGrowth.fLength * GROWTH_CLEAR, &msGrowth.sSun, &psPoint->sLight);
+	}
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -122,6 +140,7 @@ void CGrowth::Plant(SFloat32Vec3* psPosition)
 	psPoint->iCarried = 1;
 	psPoint->uiBuds = 0;
 	psPoint->bEnd = true;
+	FindLight(psPoint);
 	miNumbers++;
 	mcShade.Add(psPosition, 1);
 }
@@ -186,7 +205,7 @@ void CGrowth::GatherLight(void)
 		psPoint = masPoints.Get(i);
 		psFlow = masFlows.Get(i);
 		fLit = 1.0f + msGrowth.fShade - mcShade.Get(&psPoint->sPosition);  //It doesn't shade itself.
-		psFlow->fLit = (fLit > 0.0f) ? fLit : 0.0f;
+		psFlow->fLit = (fLit > 0.0f) ? fLit * psPoint->sLight.fOpen : 0.0f;
 		iBuds = psPoint->bEnd ? 1 : 0;
 		fKept = msGrowth.fTrunk;
 		psFlow->fWeights += psPoint->bEnd ? psFlow->fLit * fKept : 0.0f;
@@ -381,7 +400,8 @@ void CGrowth::CountCarried(int32 iFirstNew)
 // The bud at iFrom, or its stem's end for -1, grows a shoot of as many
 // lengths as it has growth for, each longer by what's over.  With less
 // than one it waits.  Each length turns to the light where it starts, up
-// or down, and a little at random.
+// or down, and a little at random.  One that could only go into something
+// about it ends the shoot, and its stem.
 //
 //////////////////////////////////////////////////////////////////////////
 void CGrowth::GrowShoot(int32 iFrom, int32 iBud, float32 fShare)
@@ -427,7 +447,15 @@ void CGrowth::GrowShoot(int32 iFrom, int32 iBud, float32 fShare)
 			GeneratorRandomBetween(-1.0f, 1.0f, msGrowth.uiSeed, GRN_WanderZ, miNumbers));
 		sDirection += sLighter * msGrowth.fLight + sWander * msGrowth.fWander;
 		sDirection.y += fRise;
+		if (mpcSurroundings != NULL)
+		{
+			sDirection += masPoints.Get(iPoint)->sLight.sPull * msGrowth.fLight;
+		}
 		sDirection.Normalize();
+		if ((mpcSurroundings != NULL) && !TurnAside(&sDirection, iPoint, msGrowth.fLength * fShare / iLengths))
+		{
+			return;
+		}
 		iPoint = AddPoint(iPoint, iOrder, &sDirection, msGrowth.fLength * fShare / iLengths);
 		if ((i > 0) || (iBud == -1))
 		{
@@ -436,6 +464,52 @@ void CGrowth::GrowShoot(int32 iFrom, int32 iBud, float32 fShare)
 	}
 	psPoint = masPoints.Get(iPoint);
 	psPoint->bEnd = (GeneratorRandom(msGrowth.uiSeed, GRN_Fork, psPoint->iNumber) >= msGrowth.fForks);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A length on from iFrom that would cross a surface, or end nearer to one
+// than a stem has room for, is turned to go along it.  One that starts too
+// near may go if it's on its way out.  What's planted may stand a little
+// under the ground, so it can come out of it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGrowth::TurnAside(SFloat32Vec3* psDirection, int32 iFrom, float32 fLength)
+{
+	SGrowthPoint*	psFrom;
+	SFloat32Vec3	sTo;
+	SFloat32Vec3	sOn;
+	SFloat32Vec3	sOff;
+	SFloat32Vec3	sFromOff;
+	int32			i;
+
+	psFrom = masPoints.Get(iFrom);
+	for (i = 0; i < GROWTH_TURNS; i++)
+	{
+		sTo = psFrom->sPosition + *psDirection * fLength;
+		if (!mpcSurroundings->Meets(&psFrom->sPosition, &sTo, psFrom->iParent != -1, &sOff))
+		{
+			if (!mpcSurroundings->Nearest(&sTo, msGrowth.fLength * GROWTH_CLEAR, &sOn))
+			{
+				return true;
+			}
+			sOff = sTo - sOn;
+			sFromOff = psFrom->sPosition - sOn;
+			if (sFromOff.SquareMagnitude() < sOff.SquareMagnitude())
+			{
+				return true;
+			}
+			sOff.Normalize();
+		}
+		*psDirection += sOff * (GROWTH_TURN_AWAY - Float32Vec3Dot(psDirection, &sOff));
+		if (psDirection->SquareMagnitude() < 1e-4f)
+		{
+			return false;
+		}
+		psDirection->Normalize();
+	}
+	return false;
 }
 
 
@@ -474,6 +548,7 @@ int32 CGrowth::AddPoint(int32 iFrom, int32 iOrder, SFloat32Vec3* psDirection, fl
 	psPoint->iCarried = 0;  //Counted, with those it's carried by, once the shoot is there.
 	psPoint->uiBuds = (1u << msGrowth.iBuds) - 1;
 	psPoint->bEnd = false;
+	FindLight(psPoint);
 	miNumbers++;
 	return (int32)masPoints.NumElements() - 1;
 }

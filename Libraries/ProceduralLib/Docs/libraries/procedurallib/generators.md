@@ -40,6 +40,13 @@ it, which takes the next.
 works ([`CMeshGenerator::IsStopped`]) and gives up once it's set. What it has made by then is none or part, and
 whoever stopped it throws it away.
 
+### What's about it
+
+A generator that grows by what's about it says so ([`CMeshGenerator::UsesSurroundings`]) and is given the meshes there
+([`CMeshGenerator::SetSurroundings`], [`CSurroundings`]). The tree is the only one so far
+([surroundings](growth.md#surroundings)). They aren't kept with its settings, so whoever has it make its mesh gives them
+each time.
+
 ### Several materials
 
 A mesh keeps a material slot for each of its faces ([`CMeshMaterials`]). A generator says how many slots it has and

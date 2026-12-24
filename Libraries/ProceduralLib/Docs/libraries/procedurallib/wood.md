@@ -78,6 +78,9 @@ The strips are baked from upright tubes of those thicknesses.
 | Flare | how much wider a trunk is at its foot: 1 is twice as wide |
 | Solid | how thick a stem of the solid is at least, a share of the trunk's thickness; 0 for tubes all through |
 | Sides | how many sides the thickest tubes have |
+| Trees | how many are planted, grown together so that each has what light the others leave |
+| Spread | how far from the first the others may stand, in lengths of stem |
+| Sun, Sun around, Sun height | the sun's share of the light and where it is ([growth](growth.md#light)) |
 | Leaves, Leaf years | how many are round each joint, and how many years' stems have them |
 | Leaf size | in joints' lengths, so a larger tree has larger leaves |
 | Leaf angle, Leaf droop | how they lie |

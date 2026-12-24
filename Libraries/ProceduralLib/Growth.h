@@ -23,6 +23,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Float32Vec3.h"
 #include "GrowthShade.h"
+#include "Surroundings.h"
 
 
 #define GROWTH_MOST_BUDS	8		//The most buds a joint may have.
@@ -49,6 +50,8 @@ struct SGrowth
 	float32	fShed;  //A branch with less light than this for each of its lengths is shed.
 	int32	iBudYears;  //How many years a bud waits to grow before it dies.
 
+	SSurroundingsSun	sSun;  //Which matters only through what's in its way.
+
 	void	Init(void);  //A broad tree of the temperate kind.
 };
 
@@ -69,6 +72,8 @@ struct SGrowthPoint
 	int32			iCarried;  //Lengths of stem there have been above it, and itself: its thickness.  Those shed still count.
 	uint32			uiBuds;  //The buds at it still waiting, a bit each.
 	bool			bEnd;  //Its stem may go on from it.
+
+	SSurroundingsLight	sLight;  //What the surroundings leave of it.
 };
 
 
@@ -99,8 +104,10 @@ typedef CArrayLargeTemplate<SGrowthFlow>	CArrayGrowthFlow;
 //- a bud that has enough grows a shoot of so many lengths, which bends to the light and up or down;
 //- a branch that has too little light for its size is shed.
 //
-//So what shape it has comes of where there was light, and one beside a wall or another plant grows away from it.  What comes out is points
-//with a position, a direction, a thickness, a parent and the year each grew in: where the wood goes and where the leaves do.
+//So what shape it has comes of where there was light, and one beside another plant grows away from it.  Meshes about it (SetSurroundings) shade
+//it too, and a shoot that would go into one turns along it, or stops.
+//
+//What comes out is points with a position, a direction, a thickness, a parent and the year each grew in: where the wood goes and where the leaves do.
 //
 //The same settings and seed make the same points, and one grown for more years passes through what one grown for fewer is.
 //Design page: Docs/libraries/procedurallib/growth.md
@@ -113,11 +120,13 @@ protected:
 	CGrowthShade		mcShade;
 	int32				miYear;
 	int32				miNumbers;  //Given so far.
+	CSurroundings*		mpcSurroundings;  //NULL for none.
 
 public:
 	void			Init(SGrowth* psGrowth);
 	void			Kill(void);
 
+	void			SetSurroundings(CSurroundings* pcSurroundings);  //Before anything's planted.  It outlives the growing.
 	void			Plant(SFloat32Vec3* psPosition);
 	void			AddShade(SFloat32Vec3* psPosition, int32 iTimes);  //Something else there takes as much of the light as so many lengths of stem.
 	bool			Grow(int32 iYears, int32* piStop = NULL);  //That many more.  False if piStop, which another thread may set, stopped it.
@@ -136,6 +145,8 @@ protected:
 	void			GrowShoots(void);
 	void			GrowShoot(int32 iFrom, int32 iBud, float32 fShare);
 	void			CountCarried(int32 iFirstNew);
+	bool			TurnAside(SFloat32Vec3* psDirection, int32 iFrom, float32 fLength);  //False if there's nowhere for it to go.
+	void			FindLight(SGrowthPoint* psPoint);
 	int32			AddPoint(int32 iFrom, int32 iOrder, SFloat32Vec3* psDirection, float32 fLength);
 	void			SetRadii(void);
 };
