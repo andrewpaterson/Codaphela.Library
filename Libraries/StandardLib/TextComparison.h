@@ -47,6 +47,9 @@ struct STextToken
 typedef CArrayLargeTemplate<STextToken>	CArrayTextToken;
 
 
+#define TEXT_COMPARISON_UNIMPORTANT_CHARS	3	//A row with no more bytes than this that aren't whitespace isn't important (IntelliJ's unimportant line).
+
+
 //Compares two text contents (IntelliJ's ComparisonManager).  Lines are interned to ids under the whitespace policy and
 //compared with Myers to find the changed blocks.  A modified block is then compared again as words or characters to
 //find the fragments inside it.
@@ -54,6 +57,11 @@ typedef CArrayLargeTemplate<STextToken>	CArrayTextToken;
 //Under TDW_Default the line separators inside a block are tokens, so text moved across a line break shows, and a
 //missing separator at the end of the text is a difference.  Separators compare equal whatever their kind.  Under
 //TDW_Trim and TDW_Ignore separators are whitespace and ignored.
+//
+//Rows (CompareRows, a merge's) are compared byte for byte and in two steps, as IntelliJ compares lines: the important
+//rows first, those with more than a few bytes that aren't whitespace, then the rows between each two of those that
+//were matched.  A blank row or a lone brace then never decides where a change is.  Lines (CompareLines) are compared
+//all at once.
 //
 //Words are compared whole, as IntelliJ does.  A word fragment made only of whitespace and punctuation is compared
 //again by character, and word fragments on a line separated only by whitespace are squashed into one.
@@ -83,6 +91,9 @@ public:
 protected:
 	void		AddLineTokens(CTextContent* pcContent, CArrayTextToken* pacTokens);
 	void		AddRowTokens(CTextRows* pcRows, CArrayTextToken* pacTokens);
+	bool		IsImportantRow(STextToken* psRow);
+	void		AddImportantRows(CArrayTextToken* pacRows, CArrayLargeTemplate<lsize>* pauiIds, CArrayLargeTemplate<lsize>* pauiRows, CArrayLargeTemplate<lsize>* pauiImportantIds);
+	void		CompareGap(lsize uiStart1, lsize uiEnd1, lsize uiStart2, lsize uiEnd2, CArrayDiffRange* pacBlocks);
 	void		AddBlockTokens(CTextContent* pcContent, lsize uiStartLine, lsize uiEndLine, CArrayTextToken* pacTokens);
 	void		AddWordTokens(const char* szText, lsize uiStart, lsize uiEnd, CArrayTextToken* pacTokens);
 	void		AddCharTokens(const char* szText, lsize uiStart, lsize uiEnd, CArrayTextToken* pacTokens);
@@ -103,6 +114,7 @@ protected:
 
 
 bool	IsTextDiffWhitespace(char c);
+bool	IsImportantTextRow(const char* szRow, lsize uiLength, lsize uiMoreThan);
 bool	IsTextDiffWordChar(char c);
 
 

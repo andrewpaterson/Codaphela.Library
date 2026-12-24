@@ -36,6 +36,21 @@ void SDiffRange::Init(lsize uiStart1, lsize uiEnd1, lsize uiStart2, lsize uiEnd2
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Moves the range's elements of the first sequence by iBy1 and of the
+// second by iBy2, up or down.
+//
+//////////////////////////////////////////////////////////////////////////
+void SDiffRange::Move(int64 iBy1, int64 iBy2)
+{
+	uiStart1 = (lsize)((int64)uiStart1 + iBy1);
+	uiEnd1 = (lsize)((int64)uiEnd1 + iBy1);
+	uiStart2 = (lsize)((int64)uiStart2 + iBy2);
+	uiEnd2 = (lsize)((int64)uiEnd2 + iBy2);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 lsize SDiffRange::Length1(void)

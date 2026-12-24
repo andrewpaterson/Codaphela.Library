@@ -106,16 +106,25 @@ void CTextMergeProducer::Produce(CTextMerge* pcMerge, const char* szLeft, lsize 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each block that only puts rows in or only takes rows out is moved down
-// while the row it would leave behind equals the row it would take in, and
-// a row is left between it and the next block.  Rows put in among rows
-// like them are then the same block whichever side put them in.
+// A block that only puts rows in or only takes rows out, among rows like
+// its own, could be found at any of several places.  Each is put at one
+// that depends only on the rows around it, so that rows put in among rows
+// like them are the same block whichever side put them in.
+//
+// The block is first moved down while the row it would leave behind
+// equals the row it would take in, a row being left between it and the
+// next block.  It is then moved back up to the nearest place where a
+// blank row bounds it (FindBounded), if it can reach one: a function put
+// in before another like it is then the function, and not the end of one
+// with the start of the next.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTextMergeProducer::Slide(CArrayDiffRange* pacBlocks, CTextRows* pcBase, CTextRows* pcSide)
 {
 	lsize		uiBlock;
 	lsize		uiLimit;
+	lsize		uiUp;
+	lsize		uiBack;
 	SDiffRange*	psBlock;
 
 	for (uiBlock = 0; uiBlock < pacBlocks->NumElements(); uiBlock++)
@@ -129,12 +138,104 @@ void CTextMergeProducer::Slide(CArrayDiffRange* pacBlocks, CTextRows* pcBase, CT
 		uiLimit = (uiBlock + 1 < pacBlocks->NumElements()) ? pacBlocks->Get(uiBlock + 1)->uiStart1 - 1 : pcBase->NumRows();
 		while ((psBlock->uiEnd1 < uiLimit) && (psBlock->uiEnd2 < pcSide->NumRows()) && IsSameRow(pcBase, psBlock->uiStart1, pcSide, psBlock->uiStart2))
 		{
-			psBlock->uiStart1++;
-			psBlock->uiEnd1++;
-			psBlock->uiStart2++;
-			psBlock->uiEnd2++;
+			psBlock->Move(1, 1);
+		}
+
+		uiLimit = (uiBlock > 0) ? pacBlocks->Get(uiBlock - 1)->uiEnd1 + 1 : 0;
+		uiUp = CountRowsUp(psBlock, uiLimit, pcBase, pcSide);
+		if (psBlock->Length1() == 0)
+		{
+			uiBack = FindBounded(pcSide, psBlock->uiStart2, psBlock->uiEnd2, uiUp);
+		}
+		else
+		{
+			uiBack = FindBounded(pcBase, psBlock->uiStart1, psBlock->uiEnd1, uiUp);
+		}
+		psBlock->Move(-(int64)uiBack, -(int64)uiBack);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many rows up a block that only puts rows in or only takes rows out
+// could be moved: while the row it would leave behind equals the row it
+// would take in, and its first row in the base is after uiLimit.
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CTextMergeProducer::CountRowsUp(SDiffRange* psBlock, lsize uiLimit, CTextRows* pcBase, CTextRows* pcSide)
+{
+	lsize	uiUp;
+
+	uiUp = 0;
+	while ((psBlock->uiStart1 - uiUp > uiLimit) && (psBlock->uiStart2 - uiUp > 0) && IsSameRow(pcBase, psBlock->uiEnd1 - uiUp - 1, pcSide, psBlock->uiEnd2 - uiUp - 1))
+	{
+		uiUp++;
+	}
+	return uiUp;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Rows [uiStart, uiEnd) of pcText are a block that could be up to uiUp
+// rows further up.  How many rows up the best place for it is, as
+// IntelliJ chooses one (its LineChunkOptimizer): the nearest place where
+// the row after the block or the row before it is blank; or, if there is
+// none, the nearest where the block's own first or last row is; or the
+// same two with a row that isn't important (IsImportantTextRow) for the
+// blank one.  None if no place has any of them.
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CTextMergeProducer::FindBounded(CTextRows* pcText, lsize uiStart, lsize uiEnd, lsize uiUp)
+{
+	lsize	uiRule;
+	lsize	uiBack;
+	lsize	uiMoreThan;
+
+	if (uiUp == 0)
+	{
+		return 0;
+	}
+	for (uiRule = 0; uiRule < 4; uiRule++)
+	{
+		uiMoreThan = (uiRule < 2) ? 0 : TEXT_COMPARISON_UNIMPORTANT_CHARS;
+		for (uiBack = 0; uiBack <= uiUp; uiBack++)
+		{
+			if (IsBounded(pcText, uiStart - uiBack, uiEnd - uiBack, (uiRule & 1) != 0, uiMoreThan))
+			{
+				return uiBack;
+			}
 		}
 	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a row that has no more than uiMoreThan bytes that aren't
+// whitespace bounds rows [uiStart, uiEnd) of pcText: the row after them or
+// the row before them, or with bInside their own first or last row.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextMergeProducer::IsBounded(CTextRows* pcText, lsize uiStart, lsize uiEnd, bool bInside, lsize uiMoreThan)
+{
+	if (bInside)
+	{
+		return !IsImportantRow(pcText, uiStart, uiMoreThan) || !IsImportantRow(pcText, uiEnd - 1, uiMoreThan);
+	}
+	return ((uiEnd < pcText->NumRows()) && !IsImportantRow(pcText, uiEnd, uiMoreThan)) || ((uiStart > 0) && !IsImportantRow(pcText, uiStart - 1, uiMoreThan));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextMergeProducer::IsImportantRow(CTextRows* pcText, lsize uiRow, lsize uiMoreThan)
+{
+	return IsImportantTextRow(pcText->GetRow(uiRow), pcText->GetRowLength(uiRow), uiMoreThan);
 }
 
 

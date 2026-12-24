@@ -36,8 +36,9 @@ struct STextMergeRows
 
 
 //Makes a merge from its three texts.  The base's rows are compared with the left's and with the right's, byte for
-//byte (CTextComparison::CompareRows).  Each list of blocks is slid as far down as equal rows allow, so that one
-//insertion among rows alike is found at the same place in both.  The two lists are then joined into the merge's
+//byte and the important rows first (CTextComparison::CompareRows).  A block of either list that could be at several
+//places among rows alike is put at one the rows around it decide, beside a blank row where it can be (Slide), so that
+//one insertion among rows alike is found at the same place in both.  The two lists are then joined into the merge's
 //changes, in the base's order: blocks of the two sides that overlap or touch in the base are one change.
 //
 //A joined change whose left rows and right rows are the same is one both sides made.  One both changed differently is
@@ -61,6 +62,10 @@ public:
 
 protected:
 	void	Slide(CArrayDiffRange* pacBlocks, CTextRows* pcBase, CTextRows* pcSide);
+	lsize	CountRowsUp(SDiffRange* psBlock, lsize uiLimit, CTextRows* pcBase, CTextRows* pcSide);
+	lsize	FindBounded(CTextRows* pcText, lsize uiStart, lsize uiEnd, lsize uiUp);
+	bool	IsBounded(CTextRows* pcText, lsize uiStart, lsize uiEnd, bool bInside, lsize uiMoreThan);
+	bool	IsImportantRow(CTextRows* pcText, lsize uiRow, lsize uiMoreThan);
 	bool	IsSameRow(CTextRows* pcBase, lsize uiBaseRow, CTextRows* pcSide, lsize uiSideRow);
 	void	Join(CTextMerge* pcMerge);
 	void	AddJoined(CTextMerge* pcMerge, STextMergeRows* psRows, bool bLeft, bool bRight);

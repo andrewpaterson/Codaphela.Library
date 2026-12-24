@@ -33,6 +33,7 @@ struct SDiffRange
 	lsize	uiEnd2;
 
 	void	Init(lsize uiStart1, lsize uiEnd1, lsize uiStart2, lsize uiEnd2);
+	void	Move(int64 iBy1, int64 iBy2);
 	lsize	Length1(void);
 	lsize	Length2(void);
 };

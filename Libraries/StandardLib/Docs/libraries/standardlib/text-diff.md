@@ -114,14 +114,36 @@ bytes to write.
 follows, matches only another text's last row.  A row that lost or gained its line feed is then a changed row, as it is
 to git, and the empty row after a last line feed is never taken for a blank line.
 
+### Important rows first
+
+Compared all at once, rows are matched so that as many as can be are, whatever they are.  A blank row or a lone brace
+is then as good a match as a statement, and a function that was rewritten or put in is matched with the braces and
+blank rows of the functions around it.  Its change comes out as many small ones spread over them, which touch what
+the other side changed there.
+
+So [`CTextComparison::CompareRows`] compares in two steps, as IntelliJ compares lines (its `ByLineRt.compareSmart`):
+
+- A row is important if it has more than [`TEXT_COMPARISON_UNIMPORTANT_CHARS`] bytes that aren't whitespace
+  ([`IsImportantTextRow`]; a carriage return is whitespace there, so a row is as important whatever its line
+  ending).  A blank row, a brace and `};` aren't.
+- The important rows of the two texts are compared alone, with Myers.  Each two that are matched are a matched pair
+  of rows, whatever is around them.
+- The rows between one matched pair and the next, before the first and after the last, are then compared with each
+  other ([`CTextComparison::CompareGap`]): the rows that aren't important, and the important ones no match was found
+  for.  A blank row or a brace is matched only with one between the same important rows.
+
+Rows are still compared byte for byte in both steps.  IntelliJ's first step ignores whitespace and a later one
+corrects it; a merge has no whitespace policy, so there is nothing to correct.  Texts with no important rows are
+compared all at once, as before.
+
 ### Changes
 
 [`CTextMergeProducer::Produce`] compares the base with the left and with the right, and joins the two lists of blocks
 in the base's order:
 
-- A block that only puts rows in, or only takes them out, is first slid as far down as rows alike allow
-  ([`CTextMergeProducer::Slide`]).  The same row put in by both sides among rows like it is then found at the same
-  place in both lists.
+- A block that only puts rows in, or only takes them out, among rows like its own could be at any of several places.
+  It is first put at one that only the rows around it decide ([`CTextMergeProducer::Slide`], below), so the same row
+  put in by both sides among rows like it is found at the same place in both lists.
 - Blocks of the two sides that overlap or touch in the base are one change ([`CTextMergeProducer::Join`]), as they are
   to `git merge-file`.
 - A joined change whose left rows and right rows are the same is one both sides made
@@ -129,6 +151,23 @@ in the base's order:
 - One the sides changed differently is a conflict ([`STextMergeChange::bConflict`]).  It is narrowed by the rows its
   two sides begin with alike and end with alike, which are changes both made
   ([`CTextMergeProducer::AddConflict`]).
+
+### Where a block is put
+
+A function put in before one that starts as it does can be found as the function, or as the end of one function and
+the start of the next: the rows are the same either way.  The second splits the function below it, and a change the
+other side made in that function then touches the block.
+
+[`CTextMergeProducer::Slide`] moves each such block down as far as rows alike allow, a row being left between it and
+the next block, and counts how far up it could go from there ([`CTextMergeProducer::CountRowsUp`]), a row being left
+after the block before it.  Of those places it takes the first that has one of these, looking from the lowest up
+([`CTextMergeProducer::FindBounded`]), as IntelliJ's `LineChunkOptimizer` prefers them:
+
+1. the row after the block, or the row before it, is blank;
+2. the block's own first or last row is blank;
+3. and 4. the same two, with a row that isn't important for the blank one.
+
+With none of them anywhere the block stays as far down as it went.
 
 A [`STextMergeChange`] has its rows on the left, in the base and on the right, and its rows in the result.  For each
 side it has what the side did to the base's rows ([`ETextMergeKind`]) and what has been done with it
@@ -211,10 +250,23 @@ through the result, so the three panes agree.
 
 ### Against git
 
-For texts `git merge-file` merges with no conflict, every change taken gives git's output.  Both use Myers' algorithm,
-but where rows alike let a change be found in more than one place they can choose differently, and one then finds a
-conflict the other doesn't.  Over generated texts of very few kinds of row, they disagreed less than one time in a
-hundred.
+For the texts of the tests that `git merge-file` merges with no conflict, every change taken gives git's output.  Both
+compare with Myers' algorithm, but git compares every row at once and chooses a block's place its own way, so where
+rows alike let a change be found in more than one place the two can choose differently.  One then finds a conflict
+the other doesn't.
+
+Measured over generated C functions (2026-12-24, git 2.43), 4,000 texts at each of three sizes of vocabulary, from
+6 kinds of statement to 20:
+
+- Where each side changed, put in or took out functions of its own, never ones that touch, the merge that was meant
+  is known.  Git found a conflict in 66, 52 and 40 of the 4,000; this merge in 41, 22 and 6.  Comparing every row
+  at once and putting blocks as far down as they go, as it did before, it found 73, 58 and 40.
+- Each gave a merge that wasn't the one meant, with no conflict, in at most 5 of the 4,000 (this merge in 2, 3 and
+  none).  Those were functions beside their own copies, or with the statements of another, where the rows don't say
+  which of the two the other side's change belongs to.
+- Where rows were put in, taken out and changed at random, with no thought for functions, no merge is the one
+  meant.  The two disagreed about whether there was a conflict in 75 of 3,000 texts: only this merge found one in
+  42, only git in 33.  Comparing every row at once, it had disagreed in 40.
 
 ## Tests
 
@@ -226,9 +278,16 @@ programming table).  Gap refinement, squash and unterminated lines were checked 
 
 [`TestStandardLib/TestTextMerge.cpp`]: rows; a change on one side, the same on both, a conflict, blocks that touch, no
 base and an empty side; lost line feeds and changed line endings; rows put in among rows alike; a narrowed conflict;
-taking, ignoring and resolving, with the result's text after each.  Random texts check that every change resolved
-using one side gives that side's text.  Sixty texts merged by `git merge-file` (2.43) with no conflict give its
-output.
+taking, ignoring and resolving, with the result's text after each.  Random texts, some of their rows important,
+check that every change resolved using one side gives that side's text.  Seventy-two texts merged by
+`git merge-file` (2.43) with no conflict give its output, twelve of them functions.
+
+The two steps of the comparison are tested on rows alone: an important row matched where more braces could have
+been, no important rows and nothing else, the rows before the first matched pair and after the last, important rows
+with no match, the last row, and blocks added to a list.  Two merges that comparing every row at once got wrong, and
+that `git merge-file` finds a conflict in, give the merge that was meant: one needs the important rows first, the
+other the block put beside a blank row.  Where a block is put is tested by each of its rules, with nothing to choose
+by, and against the block before it.  Each part was checked by mutation when written (2026-12-24).
 
 The result edited by hand is tested by rows (put in and taken out above, inside, below and across changes, and at a
 point), and with a text document edited as a text area edits it ([`CTextEditing`]): a change taken, typing, a
@@ -246,6 +305,7 @@ every simple conflict of a text resolved in turn.
   would need it.
 - The line pass has no size limit: two large, wholly different texts cost Myers' O(ND) in full.
 - Blocks over the refine limit show lines only, with no hint in the result that fragments were skipped.
-- A merge compares every row alike.  IntelliJ compares the rows that matter first (not blank ones or a lone brace),
-  which keeps such rows from lining a change up in the wrong place.
+- The diff's lines ([`CTextComparison::CompareLines`]) are compared all at once, not the important ones first as a
+  merge's rows are: a diff view can show a rewritten function as several small changes around braces it kept.
+- IntelliJ's `LineChunkOptimizer` also joins two changes that rows alike let be one; a merge's blocks aren't joined.
 - A merge has no whitespace policy: rows are compared byte for byte.

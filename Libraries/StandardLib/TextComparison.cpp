@@ -40,6 +40,34 @@ bool IsTextDiffWhitespace(char c)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a row has more than uiMoreThan bytes that aren't whitespace.  A
+// carriage return is whitespace here, so a row is as important whatever
+// its line ending; with uiMoreThan 0 the row isn't blank.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsImportantTextRow(const char* szRow, lsize uiLength, lsize uiMoreThan)
+{
+	lsize	ui;
+	lsize	uiCount;
+
+	uiCount = 0;
+	for (ui = 0; ui < uiLength; ui++)
+	{
+		if (!IsTextDiffWhitespace(szRow[ui]) && (szRow[ui] != '\r'))
+		{
+			uiCount++;
+			if (uiCount > uiMoreThan)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Letters, digits, underscores and the bytes of UTF-8 sequences.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -188,16 +216,135 @@ void CTextComparison::CompareLines(CTextContent* pcContent1, CTextContent* pcCon
 // line feed is then a changed row, as it is to git, and the empty row
 // after a last line feed is never taken for a blank line.
 //
+// The rows are compared in two steps, as IntelliJ compares lines.  The
+// important rows (IsImportantRow) are compared alone first.  Each two that
+// are matched are a matched pair of rows whatever is around them, and the
+// rows between one pair and the next, the important ones no match was
+// found for among them, are then compared with each other (CompareGap).  So
+// a blank row or a lone brace is matched only with one between the same
+// important rows, and can't line a change up with the wrong function.
+//
 //////////////////////////////////////////////////////////////////////////
 void CTextComparison::CompareRows(CTextRows* pcRows1, CTextRows* pcRows2, CArrayDiffRange* pacBlocks)
 {
+	CArrayLargeTemplate<lsize>	auiRows1;	//The important rows.
+	CArrayLargeTemplate<lsize>	auiRows2;
+	CArrayLargeTemplate<lsize>	auiIds1;	//Their ids.
+	CArrayLargeTemplate<lsize>	auiIds2;
+	lsize						uiChange;
+	SDiffRange*					psChange;
+	lsize						uiImportant1;
+	lsize						uiImportant2;
+	lsize						uiMatchedEnd;
+	lsize						uiRow1;
+	lsize						uiRow2;
+	lsize						uiAfter1;
+	lsize						uiAfter2;
+
 	macTokens1.ReInit();
 	macTokens2.ReInit();
 	AddRowTokens(pcRows1, &macTokens1);
 	AddRowTokens(pcRows2, &macTokens2);
-
 	Intern();
-	mcMyers.Diff(mauiIds1.GetData(), mauiIds1.NumElements(), mauiIds2.GetData(), mauiIds2.NumElements(), pacBlocks);
+
+	auiRows1.Init();
+	auiRows2.Init();
+	auiIds1.Init();
+	auiIds2.Init();
+	AddImportantRows(&macTokens1, &mauiIds1, &auiRows1, &auiIds1);
+	AddImportantRows(&macTokens2, &mauiIds2, &auiRows2, &auiIds2);
+	macChanges.ReInit();
+	mcMyers.Diff(auiIds1.GetData(), auiIds1.NumElements(), auiIds2.GetData(), auiIds2.NumElements(), &macChanges);
+
+	//The important rows before each change of them, and after the last, are matched in pairs.
+	uiImportant1 = 0;
+	uiImportant2 = 0;
+	uiAfter1 = 0;
+	uiAfter2 = 0;
+	for (uiChange = 0; uiChange <= macChanges.NumElements(); uiChange++)
+	{
+		psChange = (uiChange < macChanges.NumElements()) ? macChanges.Get(uiChange) : NULL;
+		uiMatchedEnd = (psChange != NULL) ? psChange->uiStart1 : auiRows1.NumElements();
+		while (uiImportant1 < uiMatchedEnd)
+		{
+			uiRow1 = *auiRows1.Get(uiImportant1);
+			uiRow2 = *auiRows2.Get(uiImportant2);
+			CompareGap(uiAfter1, uiRow1, uiAfter2, uiRow2, pacBlocks);
+			uiAfter1 = uiRow1 + 1;
+			uiAfter2 = uiRow2 + 1;
+			uiImportant1++;
+			uiImportant2++;
+		}
+		if (psChange != NULL)
+		{
+			uiImportant1 = psChange->uiEnd1;
+			uiImportant2 = psChange->uiEnd2;
+		}
+	}
+	CompareGap(uiAfter1, macTokens1.NumElements(), uiAfter2, macTokens2.NumElements(), pacBlocks);
+
+	auiIds2.Kill();
+	auiIds1.Kill();
+	auiRows2.Kill();
+	auiRows1.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A blank row, a lone brace and "};" aren't important.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextComparison::IsImportantRow(STextToken* psRow)
+{
+	return IsImportantTextRow(psRow->sz, psRow->uiLength, TEXT_COMPARISON_UNIMPORTANT_CHARS);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Appends each important row of pacRows, its index to pauiRows and its
+// id to pauiImportantIds.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextComparison::AddImportantRows(CArrayTextToken* pacRows, CArrayLargeTemplate<lsize>* pauiIds, CArrayLargeTemplate<lsize>* pauiRows, CArrayLargeTemplate<lsize>* pauiImportantIds)
+{
+	lsize	uiRow;
+
+	for (uiRow = 0; uiRow < pacRows->NumElements(); uiRow++)
+	{
+		if (IsImportantRow(pacRows->Get(uiRow)))
+		{
+			pauiRows->Add(&uiRow);
+			pauiImportantIds->Add(pauiIds->Get(uiRow));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Appends the changed blocks between rows [uiStart1, uiEnd1) of the
+// first text and rows [uiStart2, uiEnd2) of the second, which lie between
+// the same matched rows.  Myers matches the rows they begin and end with
+// alike before it looks for anything else.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextComparison::CompareGap(lsize uiStart1, lsize uiEnd1, lsize uiStart2, lsize uiEnd2, CArrayDiffRange* pacBlocks)
+{
+	lsize	uiBlock;
+
+	if ((uiStart1 == uiEnd1) && (uiStart2 == uiEnd2))
+	{
+		return;
+	}
+
+	uiBlock = pacBlocks->NumElements();
+	mcMyers.Diff(mauiIds1.GetData() + uiStart1, uiEnd1 - uiStart1, mauiIds2.GetData() + uiStart2, uiEnd2 - uiStart2, pacBlocks);
+	for (; uiBlock < pacBlocks->NumElements(); uiBlock++)
+	{
+		pacBlocks->Get(uiBlock)->Move((int64)uiStart1, (int64)uiStart2);
+	}
 }
 
 

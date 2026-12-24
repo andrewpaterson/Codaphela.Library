@@ -48,6 +48,47 @@ static void AssertMergePrint(CTextMerge* pcMerge, const char* szExpected, size i
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The changed blocks between two texts' rows, each as its rows of the
+// first text and its rows of the second.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertRowBlocksAt(const char* szExpected, const char* szText1, const char* szText2, size iLine)
+{
+	CTextComparison	cComparison;
+	CTextRows		cRows1;
+	CTextRows		cRows2;
+	CArrayDiffRange	acBlocks;
+	SDiffRange*		psBlock;
+	CChars			sz;
+	lsize			uiBlock;
+
+	cComparison.Init(TDW_Default, TDH_Words);
+	cRows1.Init(szText1);
+	cRows2.Init(szText2);
+	acBlocks.Init();
+	cComparison.CompareRows(&cRows1, &cRows2, &acBlocks);
+
+	sz.Init();
+	for (uiBlock = 0; uiBlock < acBlocks.NumElements(); uiBlock++)
+	{
+		psBlock = acBlocks.Get(uiBlock);
+		sz.Append((uint64)psBlock->uiStart1)->Append('-')->Append((uint64)psBlock->uiEnd1)->Append(' ');
+		sz.Append((uint64)psBlock->uiStart2)->Append('-')->Append((uint64)psBlock->uiEnd2)->Append("; ");
+	}
+	Validate(PrivateAssertString(szExpected, sz.Text(), true, NULL, iLine, __FILE__));
+	sz.Kill();
+
+	acBlocks.Kill();
+	cRows2.Kill();
+	cRows1.Kill();
+	cComparison.Kill();
+}
+
+#define AssertRowBlocks(e, t1, t2)	AssertRowBlocksAt(e, t1, t2, (size)__LINE__)
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void SMergeTest::Init(const char* szLeft, const char* szBase, const char* szRight)
@@ -549,12 +590,301 @@ void TestTextMergeNonConflicting(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Random texts of a few kinds of row: every change resolved using one
-// side gives that side's text, and the changes are in order, apart, and
-// with the same rows between them in all three texts.
+// Rows compared in two steps: the important rows, then the rows between
+// each two of those that were matched.
 //
 //////////////////////////////////////////////////////////////////////////
-static const char*	gaszMergeTestRows[] = { "a", "b", "c", "", "x\r", "{", "}" };
+void TestTextCompareRows(void)
+{
+	CTextComparison	cComparison;
+	CTextRows		cRows1;
+	CTextRows		cRows2;
+	CArrayDiffRange	acBlocks;
+
+	//A row is important with more than three bytes that aren't whitespace, a carriage return being whitespace.
+	AssertFalse(IsImportantTextRow("", 0, TEXT_COMPARISON_UNIMPORTANT_CHARS));
+	AssertFalse(IsImportantTextRow("\t}", 2, TEXT_COMPARISON_UNIMPORTANT_CHARS));
+	AssertFalse(IsImportantTextRow("};\r", 3, TEXT_COMPARISON_UNIMPORTANT_CHARS));
+	AssertFalse(IsImportantTextRow(" a b c ", 7, TEXT_COMPARISON_UNIMPORTANT_CHARS));
+	AssertTrue(IsImportantTextRow("abcd", 4, TEXT_COMPARISON_UNIMPORTANT_CHARS));
+	AssertTrue(IsImportantTextRow(" a b c d\r", 9, TEXT_COMPARISON_UNIMPORTANT_CHARS));
+	AssertFalse(IsImportantTextRow("abcd", 3, TEXT_COMPARISON_UNIMPORTANT_CHARS));
+	AssertFalse(IsImportantTextRow(" \t\r", 3, 0));
+	AssertTrue(IsImportantTextRow(" } ", 3, 0));
+
+	//The same texts are no block, with important rows or with none.
+	AssertRowBlocks("", "value = 1;\n}\n", "value = 1;\n}\n");
+	AssertRowBlocks("", "a\n\nb", "a\n\nb");
+	AssertRowBlocks("", "", "");
+
+	//The one important row is matched, though matching the three braces would match more rows: the braces before it
+	//were taken out and those after it put in.
+	AssertRowBlocks("0-3 0-0; 4-4 1-4; ", "}\n}\n}\nvalue = 1;\n", "value = 1;\n}\n}\n}\n");
+
+	//With no important row every row is compared at once, and the braces are matched.
+	AssertRowBlocks("0-0 0-1; 3-4 4-4; ", "}\n}\n}\nv=1\n", "v=1\n}\n}\n}\n");
+
+	//Blank rows and braces are matched only between the same important rows: the second function's aren't matched
+	//with the first's, which is gone.
+	AssertRowBlocks("0-5 0-0; ", "void First(void)\n{\n\tone();\n}\n\nvoid Second(void)\n{\n}\n", "void Second(void)\n{\n}\n");
+	AssertRowBlocks("0-0 0-5; ", "void Second(void)\n{\n}\n", "void First(void)\n{\n\tone();\n}\n\nvoid Second(void)\n{\n}\n");
+
+	//The rows before the first important row matched, and after the last.
+	AssertRowBlocks("0-2 0-1; ", "{\n\nfirst();\nsecond();\n", "}\nfirst();\nsecond();\n");
+	AssertRowBlocks("1-1 1-2; ", "first();\n}\n", "first();\n{\n}\n");
+	AssertRowBlocks("0-1 0-0; 2-2 1-2; ", "\nfirst();\n", "first();\n\n");
+
+	//Every row important.
+	AssertRowBlocks("1-2 1-1; ", "alpha();\nbeta();\ngamma();", "alpha();\ngamma();");
+	AssertRowBlocks("0-0 0-1; 1-2 2-3; ", "alpha();\nbeta();\ngamma();", "first();\nalpha();\ndelta();\ngamma();");
+
+	//Important rows no match was found for are compared with the rows between the matched ones around them, and the
+	//rows that aren't important among them are matched.
+	AssertRowBlocks("1-2 1-2; ", "start();\nbefore();\n{\n}\nend();\n", "start();\nafter();\n{\n}\nend();\n");
+	AssertRowBlocks("1-2 1-3; 3-4 4-4; ", "start();\nbefore();\n{\n}\nend();\n", "start();\nafter();\nmore();\n{\nend();\n");
+
+	//An important row that is its text's last matches only another's last row.
+	AssertRowBlocks("0-1 0-2; ", "value = 1;", "value = 1;\n");
+	AssertRowBlocks("0-2 0-2; ", "tail();\nvalue = 1;", "value = 1;\ntail();");
+	AssertRowBlocks("0-1 0-0; ", "tail();\nvalue = 1;", "value = 1;");
+
+	//Important rows alike: as many are matched as there are in both.
+	AssertRowBlocks("2-3 2-2; ", "count++;\ncount++;\ncount++;\n", "count++;\ncount++;\n");
+
+	//A carriage return is part of its row.
+	AssertRowBlocks("0-1 0-1; ", "value = 1;\r\n}\n", "value = 1;\n}\n");
+
+	//Blocks are added after those already in the list.
+	cComparison.Init(TDW_Default, TDH_Words);
+	cRows1.Init("first();\n}\n");
+	cRows2.Init("first();\n{\n}\n");
+	acBlocks.Init();
+	cComparison.CompareRows(&cRows1, &cRows2, &acBlocks);
+	cComparison.CompareRows(&cRows2, &cRows1, &acBlocks);
+	AssertLSize(2, acBlocks.NumElements());
+	AssertLSize(1, acBlocks.Get(0)->uiStart1);
+	AssertLSize(1, acBlocks.Get(0)->uiEnd1);
+	AssertLSize(2, acBlocks.Get(0)->uiEnd2);
+	AssertLSize(1, acBlocks.Get(1)->uiStart1);
+	AssertLSize(2, acBlocks.Get(1)->uiEnd1);
+	AssertLSize(1, acBlocks.Get(1)->uiEnd2);
+	acBlocks.Kill();
+	cRows2.Kill();
+	cRows1.Kill();
+	cComparison.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Merges that every row compared at once got wrong.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextMergeImportantRows(void)
+{
+	SMergeTest	cTest;
+
+	//The left put a function in before Close and took Beta out, and the right put a blank row in Close.  Compared all
+	//at once, the left's new function is matched with Close's and Beta's braces and blank rows, so its changes are
+	//everywhere and one touches the right's (git merge-file finds a conflict too).  With the important rows first they
+	//are the two changes the left made, and the right's is apart from both.
+	cTest.Init(
+		"void Save(void)\n"
+		"{\n"
+		"\tLog(\"done\");\n"
+		"}\n"
+		"\n"
+		"void Delta(void)\n"
+		"{\n"
+		"\ty--;\n"
+		"\tx = 0;\n"
+		"\tif (p)\n"
+		"\t{\n"
+		"\t\tClose(file);\n"
+		"\t\tp = Alloc(8);\n"
+		"\t\tsize = Length(sz);\n"
+		"\t}\n"
+		"\telse\n"
+		"\t{\n"
+		"\t\tFree(p);\n"
+		"\t}\n"
+		"\ty = x + 2;\n"
+		"}\n"
+		"\n"
+		"void Close(void)\n"
+		"{\n"
+		"\tAdd(index, size);\n"
+		"\tmask |= bit;\n"
+		"\n"
+		"}\n"
+		"\n",
+		"void Save(void)\n"
+		"{\n"
+		"\tLog(\"done\");\n"
+		"}\n"
+		"\n"
+		"void Close(void)\n"
+		"{\n"
+		"\tAdd(index, size);\n"
+		"\tmask |= bit;\n"
+		"\n"
+		"}\n"
+		"\n"
+		"void Beta(void)\n"
+		"{\n"
+		"\tx = 1;\n"
+		"\tx = 1;\n"
+		"\tp = Alloc(8);\n"
+		"\tAdd(index, size);\n"
+		"}\n"
+		"\n"
+		"\n",
+		"void Save(void)\n"
+		"{\n"
+		"\tLog(\"done\");\n"
+		"}\n"
+		"\n"
+		"void Close(void)\n"
+		"{\n"
+		"\n"
+		"\tAdd(index, size);\n"
+		"\tmask |= bit;\n"
+		"\n"
+		"}\n"
+		"\n"
+		"void Beta(void)\n"
+		"{\n"
+		"\tx = 1;\n"
+		"\tx = 1;\n"
+		"\tp = Alloc(8);\n"
+		"\tAdd(index, size);\n"
+		"}\n"
+		"\n"
+		"\n");
+	AssertMergeChanges("change base 5-5; left 5-22 inserted waiting; right 5-5 unchanged; result 5-5\n"
+		"change base 7-7; left 24-24 unchanged; right 7-8 inserted waiting; result 7-7\n"
+		"change base 12-21; left 29-29 deleted waiting; right 13-22 unchanged; result 12-21\n", cTest);
+	cTest.TakeNonConflicting(true, true);
+	AssertMergeResult(
+		"void Save(void)\n"
+		"{\n"
+		"\tLog(\"done\");\n"
+		"}\n"
+		"\n"
+		"void Delta(void)\n"
+		"{\n"
+		"\ty--;\n"
+		"\tx = 0;\n"
+		"\tif (p)\n"
+		"\t{\n"
+		"\t\tClose(file);\n"
+		"\t\tp = Alloc(8);\n"
+		"\t\tsize = Length(sz);\n"
+		"\t}\n"
+		"\telse\n"
+		"\t{\n"
+		"\t\tFree(p);\n"
+		"\t}\n"
+		"\ty = x + 2;\n"
+		"}\n"
+		"\n"
+		"void Close(void)\n"
+		"{\n"
+		"\n"
+		"\tAdd(index, size);\n"
+		"\tmask |= bit;\n"
+		"\n"
+		"}\n"
+		"\n", cTest);
+	cTest.Kill();
+
+	//Each side changed a statement of its own function: the braces and the blank row between the two are no change.
+	cTest.Init("void One(void)\n{\n\tleft();\n}\n\nvoid Two(void)\n{\n\ttwo();\n}\n",
+		"void One(void)\n{\n\tone();\n}\n\nvoid Two(void)\n{\n\ttwo();\n}\n",
+		"void One(void)\n{\n\tone();\n}\n\nvoid Two(void)\n{\n\tright();\n}\n");
+	AssertMergeChanges("change base 2-3; left 2-3 modified waiting; right 2-3 unchanged; result 2-3\n"
+		"change base 7-8; left 7-8 unchanged; right 7-8 modified waiting; result 7-8\n", cTest);
+	cTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A block that could be at several places is put beside a blank row.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextMergeBounded(void)
+{
+	SMergeTest	cTest;
+
+	//The right put a function in before one that starts as it does, and the left took a statement out of that one.
+	//As far down as it could go, the right's block would be the end of its function and the start of the next, with
+	//the left's change beside it: a conflict (as git merge-file finds).  It is the function, with the blank row after
+	//it, and the left's change is apart.
+	cTest.Init("void Save(void)\n{\n\tp = Alloc(8);\n}\n\nvoid Load(void)\n{\n\tcount++;\n}\n",
+		"void Save(void)\n{\n\tCall(x);\n\tp = Alloc(8);\n}\n\nvoid Load(void)\n{\n\tcount++;\n}\n",
+		"void Save(void)\n{\n\tx = 1;\n\ttotal += y;\n}\n\nvoid Save(void)\n{\n\tCall(x);\n\tp = Alloc(8);\n}\n\nvoid Load(void)\n{\n\tcount++;\n}\n");
+	AssertMergeChanges("change base 0-0; left 0-0 unchanged; right 0-6 inserted waiting; result 0-0\n"
+		"change base 2-3; left 2-2 deleted waiting; right 8-9 unchanged; result 2-3\n", cTest);
+	cTest.TakeNonConflicting(true, true);
+	AssertMergeResult("void Save(void)\n{\n\tx = 1;\n\ttotal += y;\n}\n\nvoid Save(void)\n{\n\tp = Alloc(8);\n}\n\nvoid Load(void)\n{\n\tcount++;\n}\n", cTest);
+	cTest.Kill();
+
+	//A function taken out before one like it: the function and the blank row after it.
+	cTest.Init("void Save(void)\n{\n\tCall(x);\n}\n",
+		"void Save(void)\n{\n\tx = 1;\n}\n\nvoid Save(void)\n{\n\tCall(x);\n}\n",
+		"void Save(void)\n{\n\tx = 1;\n}\n\nvoid Save(void)\n{\n\tCall(x);\n}\n");
+	AssertMergeChanges("change base 0-5; left 0-0 deleted waiting; right 0-5 unchanged; result 0-5\n", cTest);
+	cTest.Kill();
+
+	//Both put the same function in there: one change, both made.
+	cTest.Init("void Save(void)\n{\n\tx = 1;\n}\n\nvoid Save(void)\n{\n\tCall(x);\n}\n",
+		"void Save(void)\n{\n\tCall(x);\n}\n",
+		"void Save(void)\n{\n\tx = 1;\n}\n\nvoid Save(void)\n{\n\tCall(x);\n}\n");
+	AssertMergeChanges("same base 0-0; left 0-5 inserted waiting; right 0-5 inserted waiting; result 0-0\n", cTest);
+	cTest.Kill();
+
+	//With no blank row a block could reach, one beside a row that isn't important: the closing brace ends the block.
+	cTest.Init("if (first)\n{\n\tcall();\n}\nif (second)\n{\n\tcall();\n}\nend();\n",
+		"if (first)\n{\n\tcall();\n}\nend();\n",
+		"if (first)\n{\n\tcall();\n}\nend();\n");
+	AssertMergeChanges("change base 4-4; left 4-8 inserted waiting; right 4-4 unchanged; result 4-4\n", cTest);
+	cTest.Kill();
+
+	//A blank row in the block itself, when none is beside any place it could be.
+	cTest.Init("first();\nsame();\n\nsecond();\nsame();\nthird();\n",
+		"first();\nsame();\nthird();\n",
+		"first();\nsame();\nthird();\n");
+	AssertMergeChanges("change base 2-2; left 2-5 inserted waiting; right 2-2 unchanged; result 2-2\n", cTest);
+	cTest.Kill();
+
+	//Rows alike with nothing to choose a place by: as far down as the block can go.
+	cTest.Init("same();\nsame();\nsame();\nend();\n", "same();\nsame();\nend();\n", "same();\nsame();\nend();\n");
+	AssertMergeChanges("change base 2-2; left 2-3 inserted waiting; right 2-2 unchanged; result 2-2\n", cTest);
+	cTest.Kill();
+
+	//A block isn't moved up to touch the one before it, though the brace is there: a row is left between them.
+	cTest.Init("same();\nother();\n", "}\nsame();\nsame();\nother();\n", "}\nsame();\nsame();\nother();\n");
+	AssertMergeChanges("change base 0-1; left 0-0 deleted waiting; right 0-1 unchanged; result 0-1\n"
+		"change base 2-3; left 1-1 deleted waiting; right 2-3 unchanged; result 2-3\n", cTest);
+	cTest.Kill();
+
+	//With no block before it, it goes up to be after the brace.
+	cTest.Init("}\nsame();\nother();\n", "}\nsame();\nsame();\nother();\n", "}\nsame();\nsame();\nother();\n");
+	AssertMergeChanges("change base 1-2; left 1-1 deleted waiting; right 1-2 unchanged; result 1-2\n", cTest);
+	cTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Random texts of a few kinds of row, two of them important: every
+// change resolved using one side gives that side's text, and the changes
+// are in order, apart, and with the same rows between them in all three
+// texts.
+//
+//////////////////////////////////////////////////////////////////////////
+static const char*	gaszMergeTestRows[] = { "a", "b", "c", "", "x\r", "{", "}", "value = 1;", "\tcall(a, b);\r" };
 
 
 static void AppendRandomRows(CRandom* pcRandom, CChars* pszText, const char* szFrom)
@@ -572,7 +902,7 @@ static void AppendRandomRows(CRandom* pcRandom, CChars* pszText, const char* szF
 		iWhat = pcRandom->Next(0, 12);
 		while (iWhat < 2)
 		{
-			pszText->Append(bFirst ? "" : "\n")->Append(gaszMergeTestRows[pcRandom->Next(0, 6)]);
+			pszText->Append(bFirst ? "" : "\n")->Append(gaszMergeTestRows[pcRandom->Next(0, 8)]);
 			bFirst = false;
 			iWhat = pcRandom->Next(0, 12);
 		}
@@ -582,7 +912,7 @@ static void AppendRandomRows(CRandom* pcRandom, CChars* pszText, const char* szF
 			bFirst = false;
 			if (iWhat == 3)
 			{
-				pszText->Append(gaszMergeTestRows[pcRandom->Next(0, 6)]);
+				pszText->Append(gaszMergeTestRows[pcRandom->Next(0, 8)]);
 			}
 			else
 			{
@@ -670,8 +1000,9 @@ void TestTextMergeRandom(void)
 // is no conflict here either, and every change taken gives its output,
 // byte for byte.  Where rows alike let a change be found in more than one
 // place, git and this merge can choose differently, and one then finds a
-// conflict the other doesn't (fewer than one text in a hundred of rows as
-// alike as these); such texts aren't among them.
+// conflict the other doesn't; such texts aren't among them (those this
+// merge is meant to do better with are TestTextMergeImportantRows' and
+// TestTextMergeBounded's).
 //
 //////////////////////////////////////////////////////////////////////////
 struct SMergeCase
@@ -744,6 +1075,55 @@ static SMergeCase	gasMergeCases[] =
 	{ "{\n{\nx\nx\ne\nc\n\nd\n\n\na\n}\na\n\n", "{\n{\nx\nc\ne\nc\n\nd\n\n\na\n\n", "{\n{\nx\nc\ne\nc\n\nd\n\na\n\n", "{\n{\nx\nx\ne\nc\n\nd\n\na\n}\na\n\n" },
 	{ "a\ne\nx\n}\nb\nc\n}\n{\n", "a\ne\nx\n}\nb\n}\n{", "a\ne\nR\n}\nb\n}\n{\n", "a\ne\nR\n}\nb\nc\n}\n{\n" },
 	{ "e\na\nd\nb\ne\nc\ne\nx\ne\nb\n", "e\na\nd\nb\ne\nc\ne\nx\ne\nb", "e\nS\nd\nb\ne\nc\ne\nx\ne\nb", "e\nS\nd\nb\ne\nc\ne\nx\ne\nb\n" },
+	//Functions, with rows that are important: each side changed, put in or took out functions of its own.
+	{ "void Open(void)\n{\n\tcount++;\n}\n\nvoid Draw(void)\n{\n\tif (x)\n\t{\n\t\tcount++;\n\t}\n}\n\n",
+		"void Open(void)\n{\n\tcount++;\n}\n\nvoid Delta(void)\n{\n\tLog(\"done\");\n\tif (x)\n\t{\n\t\tSort(list);\n\t}\n\treturn x;\n\n}\n\nvoid Draw(void)\n{\n\tif (x)\n\t{\n\t\tcount++;\n\t}\n}\n\n",
+		"void Open(void)\n{\n\tp = Alloc(8);\n}\n\nvoid Delta(void)\n{\n\tLog(\"done\");\n\tif (x)\n\t{\n\t\tSort(list);\n\t}\n\treturn x;\n\n}\n\nvoid Draw(void)\n{\n\tif (x)\n\t{\n\t\tcount++;\n\t}\n}\n\n",
+		"void Open(void)\n{\n\tp = Alloc(8);\n}\n\nvoid Draw(void)\n{\n\tif (x)\n\t{\n\t\tcount++;\n\t}\n}\n\n" },
+	{ "void Update(void)\n{\n\tx = 0;\n\n\tx = 1;\n}\n\n\nvoid Alpha(void)\n{\n\tFree(p);\n}\n\nvoid Gamma(void)\n{\n\tAdd(index, size);\n\tFree(p);\n\tClose(file);\n}\n\nvoid Kill(void)\n{\n\tLog(\"done\");\n}\n\n",
+		"void Alpha(void)\n{\n\tFree(p);\n}\n\nvoid Gamma(void)\n{\n\tAdd(index, size);\n\tFree(p);\n\tClose(file);\n}\n\nvoid Kill(void)\n{\n\tLog(\"done\");\n}\n\n",
+		"void Alpha(void)\n{\n\tFree(p);\n}\n\nvoid Gamma(void)\n{\n\tcount++;\n\tAdd(index, size);\n\tFree(p);\n\tClose(file);\n}\n\nvoid Kill(void)\n{\n\tLog(\"done\");\n}\n\n",
+		"void Update(void)\n{\n\tx = 0;\n\n\tx = 1;\n}\n\n\nvoid Alpha(void)\n{\n\tFree(p);\n}\n\nvoid Gamma(void)\n{\n\tcount++;\n\tAdd(index, size);\n\tFree(p);\n\tClose(file);\n}\n\nvoid Kill(void)\n{\n\tLog(\"done\");\n}\n\n" },
+	{ "void Alpha(void)\n{\n\tLog(\"done\");\n\tLog(\"done\");\n\treturn x;\n\tif (flag)\n\t{\n\t\tCheck(total);\n\t}\n\n\tx = 1;\n\tCheck(total);\n}\n\nvoid Load(void)\n{\n\tmask |= bit;\n\n}\n\n\nvoid Beta(void)\n{\n\tx = 1;\n\n}\n\n",
+		"void Alpha(void)\n{\n\tLog(\"done\");\n\tLog(\"done\");\n\treturn x;\n\tCheck(total);\n\n\tx = 1;\n\tCheck(total);\n}\n\nvoid Load(void)\n{\n\tmask |= bit;\n\n}\n\n\nvoid Beta(void)\n{\n\tx = 1;\n\n}\n\n",
+		"void Alpha(void)\n{\n\tLog(\"done\");\n\tLog(\"done\");\n\treturn x;\n\tCheck(total);\n\n\tx = 1;\n\tCheck(total);\n}\n\n",
+		"void Alpha(void)\n{\n\tLog(\"done\");\n\tLog(\"done\");\n\treturn x;\n\tif (flag)\n\t{\n\t\tCheck(total);\n\t}\n\n\tx = 1;\n\tCheck(total);\n}\n\n" },
+	{ "void Kill(void)\n{\n\tCheck(total);\n}\n\n\nvoid Close(void)\n{\n\tClose(file);\n}\n\n\nvoid Open(void)\n{\n\tFree(p);\n}\n\nvoid Open(void)\n{\n\tsize = Length(sz);\n\tp = Alloc(8);\n}\n\n",
+		"void Kill(void)\n{\n\tCheck(total);\n\tp = Alloc(8);\n}\n\n\nvoid Close(void)\n{\n\tClose(file);\n}\n\n\nvoid Open(void)\n{\n\tFree(p);\n}\n\nvoid Open(void)\n{\n\tsize = Length(sz);\n\tp = Alloc(8);\n}\n\n",
+		"void Kill(void)\n{\n\tCheck(total);\n\tp = Alloc(8);\n}\n\n\nvoid Close(void)\n{\n\tClose(file);\n\tif (!p) return;\n}\n\n\nvoid Open(void)\n{\n\tFree(p);\n}\n\n",
+		"void Kill(void)\n{\n\tCheck(total);\n}\n\n\nvoid Close(void)\n{\n\tClose(file);\n\tif (!p) return;\n}\n\n\nvoid Open(void)\n{\n\tFree(p);\n}\n\n" },
+	{ "void Kill(void)\n{\n\tsize = Length(sz);\n\n\ttotal += y;\n\tindex = Find(key);\n}\n\n\nvoid Alpha(void)\n{\n\ty = x + 2;\n\n}\n\n",
+		"void Kill(void)\n{\n\tsize = Length(sz);\n\n\ttotal += y;\n\tAdd(index, size);\n}\n\n\nvoid Alpha(void)\n{\n\ty = x + 2;\n\n}\n\nvoid Save(void)\n{\n\tsize = Length(sz);\n\tif (y > 1)\n\t{\n\t\tFlush();\n\t}\n}\n\n",
+		"void Kill(void)\n{\n\tsize = Length(sz);\n\n\ttotal += y;\n\tAdd(index, size);\n}\n\n\nvoid Alpha(void)\n{\n\tsize = Length(sz);\n\n}\n\nvoid Save(void)\n{\n\tsize = Length(sz);\n\tif (y > 1)\n\t{\n\t\tFlush();\n\t}\n}\n\n",
+		"void Kill(void)\n{\n\tsize = Length(sz);\n\n\ttotal += y;\n\tindex = Find(key);\n}\n\n\nvoid Alpha(void)\n{\n\tsize = Length(sz);\n\n}\n\n" },
+	{ "void Gamma(void)\n{\n\tFree(p);\n\n}\n\nvoid Draw(void)\n{\n\tCheck(total);\n}\n\nvoid Close(void)\n{\n\tif (x)\n\t{\n\t\tsize = Length(sz);\n\t}\n\n}\n\n\nvoid Load(void)\n{\n\ty = x + 2;\n}\n\n\n",
+		"void Draw(void)\n{\n\tCheck(total);\n}\n\nvoid Close(void)\n{\n\tif (x)\n\t{\n\t\tsize = Length(sz);\n\t}\n\n}\n\n\nvoid Load(void)\n{\n\tif (!p) return;\n\ty = x + 2;\n}\n\n\n",
+		"void Draw(void)\n{\n\tCheck(total);\n}\n\nvoid Close(void)\n{\n\tif (x)\n\t{\n\t\tClose(file);\n\t}\n\n}\n\n\nvoid Load(void)\n{\n\tif (!p) return;\n\ty = x + 2;\n}\n\n\nvoid Save(void)\n{\n\tmask |= bit;\n\tLog(\"done\");\n\tFlush();\n}\n\n",
+		"void Gamma(void)\n{\n\tFree(p);\n\n}\n\nvoid Draw(void)\n{\n\tCheck(total);\n}\n\nvoid Close(void)\n{\n\tif (x)\n\t{\n\t\tClose(file);\n\t}\n\n}\n\n\nvoid Load(void)\n{\n\ty = x + 2;\n}\n\n\nvoid Save(void)\n{\n\tmask |= bit;\n\tLog(\"done\");\n\tFlush();\n}\n\n" },
+	{ "void Update(void)\n{\n\tFree(p);\n\tp = Alloc(8);\n}\n\nvoid Load(void)\n{\n\tx = 0;\n}\n\n\nvoid Load(void)\n{\n\tif (flag)\n\t{\n\t\tAdd(index, size);\n\t}\n\n\tif (x)\n\t{\n\t\tcount++;\n\t}\n\ty--;\n\n}\n\nvoid Update(void)\n{\n\tsize = Length(sz);\n\ttotal += y;\n\tmask |= bit;\n}\n\n",
+		"void Update(void)\n{\n\tFree(p);\n\tp = Alloc(8);\n}\n\nvoid Load(void)\n{\n\tx = 0;\n}\n\n\nvoid Load(void)\n{\n\tAdd(index, size);\n\n\tif (x)\n\t{\n\t\tcount++;\n\t}\n\tSort(list);\n\n}\n\n",
+		"void Load(void)\n{\n\tx = 0;\n}\n\n\nvoid Load(void)\n{\n\tAdd(index, size);\n\n\tif (x)\n\t{\n\t\tcount++;\n\t}\n\tSort(list);\n\n}\n\n",
+		"void Load(void)\n{\n\tx = 0;\n}\n\n\nvoid Load(void)\n{\n\tif (flag)\n\t{\n\t\tAdd(index, size);\n\t}\n\n\tif (x)\n\t{\n\t\tcount++;\n\t}\n\ty--;\n\n}\n\nvoid Update(void)\n{\n\tsize = Length(sz);\n\ttotal += y;\n\tmask |= bit;\n}\n\n" },
+	{ "void Close(void)\n{\n\tif (p)\n\t{\n\t\tcount++;\n\tsize = Length(sz);\n\t}\n\tif (y > 1)\n\t{\n\t\tSort(list);\n\t}\n\tx = 1;\n\tif (flag)\n\t{\n\t\tmask |= bit;\n\t}\n}\n\n\nvoid Beta(void)\n{\n\tCheck(total);\n}\n\n",
+		"void Close(void)\n{\n\tif (p)\n\t{\n\t\tcount++;\n\t}\n\tif (y > 1)\n\t{\n\t\tSort(list);\n\t}\n\tx = 1;\n\tmask |= bit;\n}\n\n\nvoid Gamma(void)\n{\n\tFree(p);\n}\n\nvoid Beta(void)\n{\n\tCheck(total);\n}\n\n",
+		"void Close(void)\n{\n\tif (p)\n\t{\n\t\tcount++;\n\t}\n\tif (y > 1)\n\t{\n\t\tSort(list);\n\t}\n\tx = 1;\n\tmask |= bit;\n}\n\n\nvoid Gamma(void)\n{\n\tFree(p);\n}\n\nvoid Beta(void)\n{\n\ty--;\n\ty = x + 2;\n}\n\n",
+		"void Close(void)\n{\n\tif (p)\n\t{\n\t\tcount++;\n\tsize = Length(sz);\n\t}\n\tif (y > 1)\n\t{\n\t\tSort(list);\n\t}\n\tx = 1;\n\tif (flag)\n\t{\n\t\tmask |= bit;\n\t}\n}\n\n\nvoid Beta(void)\n{\n\ty--;\n\ty = x + 2;\n}\n\n" },
+	{ "void Init(void)\n{\n\tindex = Find(key);\n\tSort(list);\n\treturn x;\n}\n\n\nvoid Save(void)\n{\n\tx = 1;\n}\n\n\n",
+		"void Init(void)\n{\n\tFlush();\n\treturn x;\n}\n\n\nvoid Save(void)\n{\n\tFlush();\n}\n\n\nvoid Open(void)\n{\n\ty--;\n\tp = Alloc(8);\n\tx = 1;\n\treturn x;\n\tif (p)\n\t{\n\t\tFlush();\n\t\tAdd(index, size);\n\t\tx = 1;\n\t}\n}\n\n",
+		"void Init(void)\n{\n\tFlush();\n\treturn x;\n}\n\n\nvoid Alpha(void)\n{\n\tif (x)\n\t{\n\t\tcount++;\n\t}\n}\n\nvoid Save(void)\n{\n\tFlush();\n}\n\n\nvoid Open(void)\n{\n\ty--;\n\tp = Alloc(8);\n\tx = 1;\n\treturn x;\n\tif (p)\n\t{\n\t\tFlush();\n\t\tAdd(index, size);\n\t\tx = 1;\n\t}\n}\n\n",
+		"void Init(void)\n{\n\tindex = Find(key);\n\tSort(list);\n\treturn x;\n}\n\n\nvoid Alpha(void)\n{\n\tif (x)\n\t{\n\t\tcount++;\n\t}\n}\n\nvoid Save(void)\n{\n\tx = 1;\n}\n\n\n" },
+	{ "void Init(void)\n{\n\tcount++;\n\n}\n\n\nvoid Beta(void)\n{\n\tCall(x);\n\ty = x + 2;\n\tif (flag)\n\t{\n\t\tCall(x);\n\t}\n\tif (y > 1)\n\t{\n\t\tCall(x);\n\t}\n\tLog(\"done\");\n\ty--;\n\n\tCheck(total);\n}\n\n\n",
+		"void Kill(void)\n{\n\tFree(p);\n}\n\n\nvoid Init(void)\n{\n\tcount++;\n\n}\n\n\nvoid Beta(void)\n{\n\tCall(x);\n\tCall(x);\n\tif (y > 1)\n\t{\n\t\tCall(x);\n\t}\n\tLog(\"done\");\n\ty--;\n\n\tCheck(total);\n}\n\n\n",
+		"void Kill(void)\n{\n\tFree(p);\n}\n\n\nvoid Init(void)\n{\n\tcount++;\n\tif (!p) return;\n\n}\n\n\nvoid Beta(void)\n{\n\tCall(x);\n\tCall(x);\n\tif (y > 1)\n\t{\n\t\tCall(x);\n\t}\n\tLog(\"done\");\n\ty--;\n\n\tCheck(total);\n}\n\n\n",
+		"void Init(void)\n{\n\tcount++;\n\tif (!p) return;\n\n}\n\n\nvoid Beta(void)\n{\n\tCall(x);\n\ty = x + 2;\n\tif (flag)\n\t{\n\t\tCall(x);\n\t}\n\tif (y > 1)\n\t{\n\t\tCall(x);\n\t}\n\tLog(\"done\");\n\ty--;\n\n\tCheck(total);\n}\n\n\n" },
+	{ "void Gamma(void)\n{\n\tmask |= bit;\n\tFlush();\n\tClose(file);\n\treturn x;\n}\n\n\nvoid Gamma(void)\n{\n\ty = x + 2;\n\ttotal += y;\n\tindex = Find(key);\n\tSort(list);\n}\n\nvoid Gamma(void)\n{\n\tLog(\"done\");\n\ty--;\n\n}\n\n",
+		"void Gamma(void)\n{\n\tmask |= bit;\n\tFlush();\n\tClose(file);\n\treturn x;\n}\n\n\nvoid Gamma(void)\n{\n\ty = x + 2;\n\ttotal += y;\n\tindex = Find(key);\n\tSort(list);\n}\n\nvoid Gamma(void)\n{\n\ty--;\n\n}\n\n",
+		"void Gamma(void)\n{\n\ty = x + 2;\n\ttotal += y;\n\tindex = Find(key);\n\tif (!p) return;\n\ty = x + 2;\n}\n\nvoid Draw(void)\n{\n\tcount++;\n}\n\nvoid Gamma(void)\n{\n\ty--;\n\n}\n\n",
+		"void Gamma(void)\n{\n\ty = x + 2;\n\ttotal += y;\n\tindex = Find(key);\n\tif (!p) return;\n\ty = x + 2;\n}\n\nvoid Draw(void)\n{\n\tcount++;\n}\n\nvoid Gamma(void)\n{\n\tLog(\"done\");\n\ty--;\n\n}\n\n" },
+	{ "void Update(void)\n{\n\tif (x)\n\t{\n\t\tCheck(total);\n\t}\n\tp = Alloc(8);\n\tmask |= bit;\n}\n\n\nvoid Alpha(void)\n{\n\tif (flag)\n\t{\n\t\tcount++;\n\t}\n}\n\nvoid Update(void)\n{\n\tSort(list);\n}\n\n\n",
+		"void Update(void)\n{\n\tif (x)\n\t{\n\t\tCheck(total);\n\t}\n\tp = Alloc(8);\n\tmask |= bit;\n}\n\n\nvoid Alpha(void)\n{\n\tif (!p) return;\n}\n\nvoid Update(void)\n{\n\tSort(list);\n}\n\n\n",
+		"void Update(void)\n{\n\tif (x)\n\t{\n\t\tCheck(total);\n\t}\n\tp = Alloc(8);\n\tmask |= bit;\n}\n\n\nvoid Alpha(void)\n{\n\tif (!p) return;\n}\n\nvoid Update(void)\n{\n\tSort(list);\n}\n\n\nvoid Delta(void)\n{\n\tx = 0;\n\tClose(file);\n}\n\n\n",
+		"void Update(void)\n{\n\tif (x)\n\t{\n\t\tCheck(total);\n\t}\n\tp = Alloc(8);\n\tmask |= bit;\n}\n\n\nvoid Alpha(void)\n{\n\tif (flag)\n\t{\n\t\tcount++;\n\t}\n}\n\nvoid Update(void)\n{\n\tSort(list);\n}\n\n\nvoid Delta(void)\n{\n\tx = 0;\n\tClose(file);\n}\n\n\n" },
 };
 
 
@@ -1412,11 +1792,14 @@ void TestTextMerge(void)
 	MemoryInit();
 
 	TestTextRows();
+	TestTextCompareRows();
 	TestTextMergeChanges();
 	TestTextMergeRowEnds();
 	TestTextMergeSame();
 	TestTextMergeTake();
 	TestTextMergeNonConflicting();
+	TestTextMergeImportantRows();
+	TestTextMergeBounded();
 	TestTextMergeSimple();
 	TestTextMergeRowsEdited();
 	TestTextMergeEditing();
