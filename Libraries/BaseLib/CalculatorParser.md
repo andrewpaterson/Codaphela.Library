@@ -34,7 +34,8 @@ parentheses.".
 
 What to watch for:
 
-- A hexadecimal number keeps only its low 32 bits, as a signed number: "0xFFFFFFFF" is -1 and "0x100000001" is 1.
+- A hexadecimal number is 64 bits and signed: "0xFFFFFFFFFFFFFFFF" is -1.  One of more than 16 digits keeps its low 64
+  bits and says nothing.
 - With white space not skipped, an expression ends at the first space: "1 + 2" parses as "1".
 
 ### [`CCalculatorParser::mpcCalculator`]
@@ -141,8 +142,7 @@ Reads a number and returns it in a new [`CCalcConstExpression`].  It tries a hex
 ([`CTextParser::GetHexadecimal`]), then a decimal one ([`CTextParser::GetNumber`]), then one that ends in its point
 (NumberEndingInPoint), after which it reads past an "L" or "l" if one comes straight after the digits.
 
-The hexadecimal value is cast to a signed 32 bit integer on its way into the number, so its higher bits are lost; a
-comment in the code says it should take 64.
+The hexadecimal value goes into the number as a signed 64 bit integer.
 
 - Returns: the number's expression, or NULL if no number is next.
 

@@ -115,9 +115,10 @@ underflow, and 123456 became an overflow.
 
 ### Making a number
 
-[`CNumber::Init`] takes nothing (the number is then 0), an [`int32`], a [`float32`], text, or another number, each
-with and without the two counts.  [`CNumber::Zero`], [`CNumber::One`], [`CNumber::Pi`] and [`CNumber::E`] make those
-values, and [`CNumber::NotANumber`], [`CNumber::Overflow`] and [`CNumber::DivisionByZero`] make the errors.
+[`CNumber::Init`] takes nothing (the number is then 0), an [`int32`], an [`int64`], a [`float32`], text, or another
+number, each with and without the two counts.  [`CNumber::Zero`], [`CNumber::One`], [`CNumber::Pi`] and
+[`CNumber::E`] make those values, and [`CNumber::NotANumber`], [`CNumber::Overflow`] and [`CNumber::DivisionByZero`]
+make the errors.
 
 **From text**, the rules are few, and nothing is refused that has a digit in it.
 
@@ -288,8 +289,9 @@ A whole number is written out if its last digit that isn't 0 is its units, or if
 three zeros at its end.  A fraction is written out if it starts in its first four decimals.  The rest get an exponent.
 The function returns false for an error.
 
-[`CNumber::IntValue`] gives an [`int32`] and drops the fraction.  [`CNumber::FloatValue`] and [`CNumber::DoubleValue`]
-give floats.  Both kinds are right only for values that fit: see [Not done](#not-done).
+[`CNumber::IntValue`] gives an [`int32`] and [`CNumber::LongValue`] an [`int64`]; both drop the fraction.
+[`CNumber::FloatValue`] and [`CNumber::DoubleValue`] give floats.  Both kinds are right only for values that fit: see
+[Not done](#not-done).
 
 ### Who uses it
 
@@ -530,10 +532,10 @@ own seed and is moved off the whole points, so the octaves' zeros don't line up.
 **Cellular noise** puts one point in each unit cube, placed by the cube's hash.  It searches the 27 cubes around the
 point asked for, and further only when the nearest point found could still be beaten.
 
-**Repeating.**  GradientNoise, FractalNoise and CellularNoise take a period last: how many whole units the noise repeats
-after along each axis, 0 for an axis it never repeats along.  It's for an image that is to be laid side by side with no
-seam.  The lattice's points are wrapped before they are hashed, so a noise with a period has the look and the averages
-of one without, and is a different noise.
+**Repeating.**  GradientNoise, FractalNoise and CellularNoise take a period last: how many whole units the noise
+repeats after along each axis, 0 for an axis it never repeats along.  It's for an image that is to be laid side by
+side with no seam.  The lattice's points are wrapped before they are hashed, so a noise with a period has the look
+and the averages of one without, and is a different noise.
 
 **Filtering.**  Noise finer than a pixel flickers when the view moves.  FractalNoise and CellularNoise take a width,
 the size of the area the value stands for, in the noise's own units.  [`NoiseKept`] says how much of a pattern of that
@@ -657,8 +659,9 @@ reads one expression and returns it, and the caller gives it to [`CCalculator::A
 An operator's text is tried in the order of [`ECalcOperator`], which has the two-character operators first.  So `--2`
 is "one less than 2" and is 1, and `3--2` is an error.  A space parts them: `2 - -3` is 5.
 
-**Numbers.**  A number is hexadecimal with `0x` in front, or a decimal read by [`CTextParser::GetNumber`], with an `L`
-allowed after it.  There are no exponents, no octal and no binary: `1e5` and `0b101` are errors, and `077` is 77.
+**Numbers.**  A number is hexadecimal with `0x` in front, 64 bits and signed, or a decimal read by
+[`CTextParser::GetNumber`], with an `L` allowed after it.  There are no exponents, no octal and no binary: `1e5` and
+`0b101` are errors, and `077` is 77.
 
 **How long an expression can be.**  It can have 1,024 operators and pairs of brackets together, or 64 on the W65C816
 ([`CALCULATOR_MAX_OPERATORS`]).  Each can make the tree a level deeper, and the tree is worked out by functions that
@@ -692,7 +695,7 @@ at 16 decimals: `1 / 3 * 3` is 0.9999999999999999.
 | `+` `-` `*` `/` `%` | [`CNumber`] arithmetic. |
 | Compares | 1 or 0. |
 | `&&` `||` `!` | Anything but 0 is true.  Both sides are always worked out. |
-| `&` `|` `^` `~` `<<` `>>` | On the values as [`int32`]s, with the fraction dropped. |
+| `&` `|` `^` `~` `<<` `>>` | On the values as [`int64`]s, with the fraction dropped.  A shift by less than 0 goes the other way, and one by 64 or more moves every bit out: 0, or -1 for a number less than 0 shifted right. |
 | `++` `--` | The value plus or minus 1.  Nothing is stored: there is nothing to store to. |
 
 A division by zero and an overflow are not calculator errors.  The answer is a number with that flag set, and the
@@ -746,8 +749,8 @@ TestBaseLib has a file for each part.
 
 | Test | What it checks |
 |---|---|
-| TestNumber | Add, subtract, multiply and divide; making numbers from text and the constants; the errors; whole number powers, powers, roots and logarithms, with the ones that have no answer; the modulus, the floor and the ceiling; numbers from floats across their range; the sines, the arc functions and the hyperbolic ones against known digits; copying between sizes; underflow; IntValue and DoubleValue; the packed layout. |
-| TestCalculator | Each kind of operator, signs, names, definitions and their evaluation, a parser of the caller's, a table of the caller's, precedence, brackets and shifts; names that are defined by themselves, start a compare or end the text; and expressions that are too long. |
+| TestNumber | Add, subtract, multiply and divide; making numbers from text and the constants; the errors; whole number powers, powers, roots and logarithms, with the ones that have no answer; the modulus, the floor and the ceiling; numbers from floats across their range; the sines, the arc functions and the hyperbolic ones against known digits; copying between sizes; underflow; IntValue, LongValue and DoubleValue; the packed layout. |
+| TestCalculator | Each kind of operator, signs, names, definitions and their evaluation, a parser of the caller's, a table of the caller's, precedence, brackets and shifts; hexadecimal, bit operators and shifts at 64 bits; names that are defined by themselves, start a compare or end the text; and expressions that are too long. |
 | TestFloatPrinter | Floats across their whole range at nine digits and doubles at sixteen, rounding to decimals of positive and negative values, the smallest floats and doubles, a not-a-number, and that the scratch memory is given back. |
 | TestIntegerHelper | Finding bits, each finder against [`GetBit`] bit by bit, the Large forms, counting and setting bits, byte order, BCD adds and subtracts. |
 | TestFloatHelper, TestNumbers | Truncating and rounding floats and doubles, and the compares with a tolerance. |
@@ -794,9 +797,9 @@ Each fault below was seen in a test program written for this page, unless it say
 - **A name can't be given a new value.**  The second definition is refused and logged, and the calculator's own error
   isn't set.
 - **Power isn't written.**  `^^` is in the table and `2 ^^ 3` is an error.
-- **Hexadecimal is 32 bits and signed.**  `0xFFFFFFFF` is -1 and `0x100000000` is 0.
-- **Bit operators and shifts work on 32 bits.**  `1.9 << 1` is 2.  A shift of 32 or more is whatever the processor
-  does: `1 << 32` was 1 and `1 << 40` was 256 on the hosts.  The code doesn't settle it.
+- **Hexadecimal and the bit operators are 64 bits and signed.**  `0xFFFFFFFFFFFFFFFF` is -1, and a decimal number that
+  64 bits don't hold is the nearest that they do: `99999999999999999999 | 0` is 9223372036854775807.  A hexadecimal
+  number of more than 16 digits keeps the last 16.
 - With skipping of spaces turned off, `1 + 2` is 1: the parse stops at the space and says nothing.
 - An operator that nothing can evaluate sets [`gcUserError`] directly, whatever the calculator was told about passing
   errors on.  This is read from the code.

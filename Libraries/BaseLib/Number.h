@@ -83,6 +83,7 @@ public:
 	//Initialisation
 	CNumber*	Init(void);
 	CNumber*	Init(int32 iNumber);
+	CNumber*	Init(int64 iNumber);
 	CNumber*	Init(float32 ff);
 	CNumber*	Init(const char* szNumber, size iLen = 0);
 	CNumber*	Init(CNumber* pcNumber);
@@ -103,6 +104,7 @@ public:
 	//Initialisation(iMaxWholeNumbers, iMaxDecimals)
 	CNumber*	Init(int16 iMaxWholeNumbers, int16 iMaxDecimals);
 	CNumber*	Init(int32 iNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals);
+	CNumber*	Init(int64 iNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals);
 #ifdef __W65C816__
 	//An int is 16 bits on the W65C816: ints match these exactly (the 32 bit ones would all need a conversion, so none
 	//would be chosen).
@@ -222,6 +224,7 @@ public:
 	int16		PrivateCompareToOne(void);
 	void		PrivateInit(void);
 	void		PrivateInit(size uiWholeNumbers, size uiMaxDecimals);
+	CNumber*	PrivateWholeDigits(uint32 uiNumber, int16 iCount);
 	void		PrivateCopy(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals);
 	bool		PrivateEquals(CNumber* pcNumber, int16 iDecimals);
 	float128	PrivateFloatValue(void);
@@ -278,6 +281,7 @@ public:
 
 	//Conversion
 	int32		IntValue(void);
+	int64		LongValue(void);
 	float32		FloatValue(void);
 	float64		DoubleValue(void);
 	uint64		ULongValue(void);

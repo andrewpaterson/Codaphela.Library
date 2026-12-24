@@ -49,9 +49,11 @@ Works out a binary operator's result into pcAnswer:
   [`CNumber`]'s function of that name on it with the right number.  Dividing by zero gives an answer flagged
   division by zero; it sets no error in the calculator.
 - Modulus does the same with [`CNumber::Modulus`], so the answer has the left number's sign: "-7 % 3" is -1.
-- The shifts and the bitwise and, or and exclusive or turn both numbers into 32 bit integers
-  ([`CNumber::IntValue`], which drops the fraction), apply C++'s operator, and make the answer from the result:
-  "6.5 >> 2" is 1 and "7.9 & 3.9" is 3.  A shift by 32 or more is whatever the processor does: "1 << 40" was 256.
+- The bitwise and, or and exclusive or turn both numbers into signed 64 bit integers ([`CNumber::LongValue`], which
+  drops the fraction and stops at the largest and the smallest), apply C++'s operator, and make the answer from the
+  result: "7.9 & 3.9" is 3.
+- The shifts do the same with ShiftLeft, a right shift as a left one of less than 0: "6.5 >> 2" is 1 and "1 << 40" is
+  1099511627776.
 
 Any other operator is an error given to [`gcUserError`], not to the calculator ("Unknown binary operator"), and
 pcAnswer is left as it was, which in [`CCalcBinaryExpression::Evaluate`] is a number never initialised.
@@ -66,8 +68,8 @@ parser's trees don't reach this.
 
 Works out a unary operator's result into pcAnswer.  It copies the number into the answer first.  Increment and
 decrement then add or take one, the logical not calls [`CNumber::LogicalNot`], the unary minus negates, and the unary
-plus does nothing more.  The bitwise not makes the answer from the complement of the number's 32 bit integer
-([`CNumber::IntValue`], which drops the fraction).
+plus does nothing more.  The bitwise not makes the answer from the complement of the number's signed 64 bit
+integer ([`CNumber::LongValue`], which drops the fraction).
 
 Increment and decrement change only the answer: nothing is assigned to a variable, so "++x" is one more than x each
 time it is evaluated.
@@ -77,6 +79,13 @@ answer is the copy of the number.
 
 - `pcAnswer`: the result; it needn't be initialised.
 - `pcNumber`: the operand's value.
+
+### [`CCalcOperator::ShiftLeft`]
+
+Returns iNumber moved iBits bits to the left, or to the right if iBits is less than 0, for every iBits: C++ leaves a
+shift of 64 or more, or of less than 0, to the processor.  The bits that go past the top are lost, so "1 << 63" is the
+smallest number.  A right shift copies the sign in, which rounds down: "-5 >> 1" is -3.  64 bits or more move every
+bit out: 0, or -1 for a number less than 0 moved right.
 
 ### [`CCalcOperator::IsExpression`]
 

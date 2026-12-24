@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — stages 1 to 8 finished; I35 keeps a part decided and not built, and I28 leaves two processes at once for later
-Next: what is decided and not built: I35 (the calculator's 64 bits)
+Status: in progress 2026-12-24 — stages 1 to 8 finished; I28 leaves two processes at once in one directory for later
+Next: nothing decided is left to build but two processes at once in one directory (I28), which is for later
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -513,11 +513,12 @@ which are 64 bit.
   a count tested the wrong class [test].  Test: TestDateSaveFails, TestConstructorPostMallocSubclasses.
 - I34 Done 2026-12-24.  CSocket::Receive and Send failed when a signal interrupted them [test].  Test:
   TestSocketInterrupted, in TestThreadLib.
-- I35 Open in part.  The calculator.  Done 2026-12-24: an error left the answer 0, and a symbol that is a letter was
-  taken out of the names beside it [test].  Test: TestCalculatorLetterOperator and TestCalculator's.  Decided
-  2026-12-24, not built: hexadecimal, the bit operators and shifts, 32 bits now, are to be 64 bits and signed, and a
-  shift by less than 0 or by 64 or more gets a defined answer.  GerberLib's macros use the calculator: check first
-  that none needs the 32 bits.
+- I35 Done 2026-12-24.  The calculator.  An error left the answer 0, and a symbol that is a letter was taken out of the
+  names beside it [test].  Test: TestCalculatorLetterOperator and TestCalculator's.  Hexadecimal, the bit operators
+  and the shifts kept 32 bits, and what a shift outside them gave was the processor's to say [test].  They are 64 bits
+  and signed: a shift by less than 0 goes the other way, and one by 64 or more moves every bit out.  None of
+  GerberLib's macros can use them: its calculator has only + - x and /.  Test: TestCalculator64Bits,
+  TestNumberValuesPastTheirType.
 - I36 Done 2026-12-24.  Codabase.  One thread's older write transaction waited for ever, through another thread's, for
   its own younger one [test].  Its call is refused with an error, when it begins or as it waits, and the transaction
   stays open with its locks and changes.  So is a circle that goes through what a thread's other transactions wait

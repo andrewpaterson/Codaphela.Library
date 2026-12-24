@@ -83,6 +83,7 @@ public:
 	void			Set(ECalcOperator eOp, CCalculatorSymbols* pcSymbols);
 	void			Evaluate(CNumber* pcAnswer, CNumber* pcNumberLeft, CNumber* pcNumberRight);
 	void			Evaluate(CNumber* pcAnswer, CNumber* pcNumber);
+	static int64	ShiftLeft(int64 iNumber, int64 iBits);
 
 	bool			IsExpression(void) const override;
 	bool			IsOperator(void) const override;

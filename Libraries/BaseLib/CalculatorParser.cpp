@@ -394,7 +394,7 @@ CCalcConstExpression* CCalculatorParser::Value(void)
 	{
 		pcConst = NewMalloc<CCalcConstExpression>();
 		pcConst->Init(mpcCalculator->GetErrors());
-		pcConst->SetValue(cNumber.Init((int32)ulli));  //This needs to properly take an int64.
+		pcConst->SetValue(cNumber.Init((int64)ulli));
 		return pcConst;
 	}
 

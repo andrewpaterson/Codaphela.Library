@@ -1374,6 +1374,23 @@ void TestNumberValuesPastTheirType(void)
 	AssertInt(-1000000000, cNumber.Init("-1000000000.9")->IntValue());
 	AssertInt(0, cNumber.Init("0.9")->IntValue());
 
+	AssertLong(9223372036854775807LL, cNumber.Init("9223372036854775807")->LongValue());
+	AssertLong(9223372036854775807LL, cNumber.Init("9223372036854775808")->LongValue());
+	AssertLong(9223372036854775807LL, cNumber.Init("99999999999999999999999999")->LongValue());
+	AssertLong(-9223372036854775807LL - 1, cNumber.Init("-9223372036854775808")->LongValue());
+	AssertLong(-9223372036854775807LL - 1, cNumber.Init("-9999999999999999999")->LongValue());
+	AssertLong(-1000000000000000000LL, cNumber.Init("-1000000000000000000.9")->LongValue());
+	AssertLong(0LL, cNumber.Init("0.9")->LongValue());
+	AssertLong(0LL, cNumber.Init()->NotANumber()->LongValue());
+
+	AssertNumber("9223372036854775807", cNumber.Init((int64)9223372036854775807LL));
+	AssertNumber("-9223372036854775808", cNumber.Init((int64)(-9223372036854775807LL - 1)));
+	AssertNumber("-4294967296", cNumber.Init((int64)-4294967296LL));
+	AssertNumber("4294967295", cNumber.Init((int64)4294967295LL));
+	AssertNumber("0", cNumber.Init((int64)0));
+	AssertTrue(cNumber.Init((int64)12345678901LL, 10, 1)->IsOverflow());
+	AssertTrue(cNumber.Init((int64)123456789012345LL, 4, 1)->IsOverflow());
+
 	AssertDouble(1.0, cNumber.Init("100000000000000000000")->DoubleValue() / 1e20, 12);
 	AssertDouble(-1.2345678901234567, cNumber.Init("-12345678901234567890123.5")->DoubleValue() / 1e22, 12);
 	AssertDouble(3.14159265358979, cNumber.Init("3.1415926535897932384626433", 4, 25)->DoubleValue(), 12);

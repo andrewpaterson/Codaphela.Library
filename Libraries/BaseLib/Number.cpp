@@ -137,7 +137,6 @@ CNumber* CNumber::Init(void)
 CNumber* CNumber::Init(int32 iNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
 	uint32		uiNumber;
-	int16		iCount;
 
 	PrivateInit(iMaxWholeNumbers, iMaxDecimals);
 	SetLastNonZeroDigit(1);
@@ -151,8 +150,56 @@ CNumber* CNumber::Init(int32 iNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals
 	{
 		SetSign(1);
 	}
+	return PrivateWholeDigits(uiNumber, 0);
+}
 
-	iCount = 0;
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CNumber* CNumber::Init(int64 iNumber)
+{
+	return Init(iNumber, DEFAULT_WHOLE_NUMBERS, DEFAULT_DECIMALS);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CNumber* CNumber::Init(int64 iNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals)
+{
+	uint64	uiNumber;
+	int16	iCount;
+
+	PrivateInit(iMaxWholeNumbers, iMaxDecimals);
+	SetLastNonZeroDigit(1);
+	uiNumber = (iNumber < 0) ? (uint64)0 - (uint64)iNumber : (uint64)iNumber;
+	SetSign((int16)((iNumber < 0) ? -1 : 1));
+
+	//The lowest digits, until what is left fits in 32 bits.
+	for (iCount = 0; uiNumber > 0xffffffff; iCount++)
+	{
+		if (iCount >= miMaxWholeNumbers)
+		{
+			return Overflow(GetSign());
+		}
+		SetDigitUnsafe(iCount + 1, (char)(uiNumber % 10));
+		uiNumber = uiNumber / 10;
+	}
+	return PrivateWholeDigits((uint32)uiNumber, iCount);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Puts uiNumber's digits above the iCount whole digits already set, and
+// finishes a number whose sign and last digit are set.
+//
+//////////////////////////////////////////////////////////////////////////
+CNumber* CNumber::PrivateWholeDigits(uint32 uiNumber, int16 iCount)
+{
 	for (;;)
 	{
 		if (iCount >= miMaxWholeNumbers)
@@ -4395,6 +4442,40 @@ int32 CNumber::IntValue(void)
 		uiResult = uiResult * 10 + uiDigit;
 	}
 	return (int32)(IsNegative() ? (uint32)0 - uiResult : uiResult);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The whole part, or the nearest that an int64 holds.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CNumber::LongValue(void)
+{
+	int16	i;
+	int16	iFirst;
+	uint64	uiLimit;
+	uint64	uiResult;
+
+	if (IsError())
+	{
+		return 0;
+	}
+
+	//Any number of 19 digits fits in a uint64.
+	uiLimit = (uint64)INT64_MAX + (IsNegative() ? 1 : 0);
+	uiResult = uiLimit;
+	iFirst = GetFirstNonZeroDigit();
+	if (iFirst <= NUMBER_UINT64_DIGITS)
+	{
+		uiResult = 0;
+		for (i = iFirst; i >= 1; i--)
+		{
+			uiResult = uiResult * 10 + (uint64)GetDigitUnsafe(i);
+		}
+		uiResult = (uiResult > uiLimit) ? uiLimit : uiResult;
+	}
+	return (int64)(IsNegative() ? (uint64)0 - uiResult : uiResult);
 }
 
 

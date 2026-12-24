@@ -66,8 +66,8 @@ void CCalcOperator::Set(ECalcOperator eOp, CCalculatorSymbols* pcSymbols)
 //////////////////////////////////////////////////////////////////////////
 void CCalcOperator::Evaluate(CNumber* pcAnswer, CNumber* pcNumberLeft, CNumber* pcNumberRight)
 {
-	int32	iLeft;
-	int32	iRight;
+	int64	iLeft;
+	int64	iRight;
 
 	switch (meOp)
 	{
@@ -136,28 +136,24 @@ void CCalcOperator::Evaluate(CNumber* pcAnswer, CNumber* pcNumberLeft, CNumber* 
 			pcAnswer->Zero();
 		break;
 	case CO_LeftShift:
-		iLeft = pcNumberLeft->IntValue();
-		iRight = pcNumberRight->IntValue();
-		pcAnswer->Init(iLeft << iRight);
+		pcAnswer->Init(ShiftLeft(pcNumberLeft->LongValue(), pcNumberRight->IntValue()));
 		break;
 	case CO_RightShift:
-		iLeft = pcNumberLeft->IntValue();
-		iRight = pcNumberRight->IntValue();
-		pcAnswer->Init(iLeft >> iRight);
+		pcAnswer->Init(ShiftLeft(pcNumberLeft->LongValue(), -(int64)pcNumberRight->IntValue()));
 		break;
 	case CO_BitwiseAnd:
-		iLeft = pcNumberLeft->IntValue();
-		iRight = pcNumberRight->IntValue();
+		iLeft = pcNumberLeft->LongValue();
+		iRight = pcNumberRight->LongValue();
 		pcAnswer->Init(iLeft & iRight);
 		break;
 	case CO_BitwiseOr:
-		iLeft = pcNumberLeft->IntValue();
-		iRight = pcNumberRight->IntValue();
+		iLeft = pcNumberLeft->LongValue();
+		iRight = pcNumberRight->LongValue();
 		pcAnswer->Init(iLeft | iRight);
 		break;
 	case CO_BitwiseXor:
-		iLeft = pcNumberLeft->IntValue();
-		iRight = pcNumberRight->IntValue();
+		iLeft = pcNumberLeft->LongValue();
+		iRight = pcNumberRight->LongValue();
 		pcAnswer->Init(iLeft ^ iRight);
 		break;
 	default:
@@ -172,8 +168,6 @@ void CCalcOperator::Evaluate(CNumber* pcAnswer, CNumber* pcNumberLeft, CNumber* 
 //////////////////////////////////////////////////////////////////////////
 void CCalcOperator::Evaluate(CNumber* pcAnswer, CNumber* pcNumber)
 {
-	int32	i;
-
 	pcAnswer->Init(pcNumber);
 	switch (meOp)
 	{
@@ -187,9 +181,7 @@ void CCalcOperator::Evaluate(CNumber* pcAnswer, CNumber* pcNumber)
 		pcAnswer->LogicalNot();
 		break;
 	case CO_BitwiseNot:
-		i = pcNumber->IntValue();
-		i = ~i;
-		pcAnswer->Init(i);
+		pcAnswer->Init(~pcNumber->LongValue());
 		break;
 	case CO_UnaryAdd:
 		break;
@@ -199,6 +191,30 @@ void CCalcOperator::Evaluate(CNumber* pcAnswer, CNumber* pcNumber)
 	default:
 		gcUserError.Set("Unknown unary operator in CCalcOperator::Evaluate");
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A shift of 64 bits or more moves every bit out, which C++ leaves to the
+// processor.  One of less than 0 goes the other way.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CCalcOperator::ShiftLeft(int64 iNumber, int64 iBits)
+{
+	if (iBits >= 64)
+	{
+		return 0;
+	}
+	if (iBits <= -64)
+	{
+		return (iNumber < 0) ? -1 : 0;
+	}
+	if (iBits < 0)
+	{
+		return iNumber >> (int)-iBits;
+	}
+	return (int64)((uint64)iNumber << (int)iBits);
 }
 
 

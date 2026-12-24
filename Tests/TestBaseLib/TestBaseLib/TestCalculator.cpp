@@ -1143,6 +1143,67 @@ void TestCalculatorLetterOperator(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Hexadecimal, the bit operators and the shifts are 64 bits, signed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculator64Bits(void)
+{
+	const char*			aaszExpressions[][2] = {
+		{"0xFFFFFFFF", "4294967295"},
+		{"0x100000001", "4294967297"},
+		{"0x7FFFFFFFFFFFFFFF", "9223372036854775807"},
+		{"0x8000000000000000", "-9223372036854775808"},
+		{"0xFFFFFFFFFFFFFFFF", "-1"},
+		{"4294967296 | 1", "4294967297"},
+		{"0xF0F0F0F0F0 & 0xFFFF000000", "1034818682880"},
+		{"0xF0F0F0F0F0 ^ 0xFFFFFFFFFF", "64677154575"},
+		{"~0", "-1"},
+		{"~0xFFFFFFFF", "-4294967296"},
+		{"~4294967295.9", "-4294967296"},
+		{"-1 & 0xFFFFFFFFFF", "1099511627775"},
+		{"99999999999999999999 | 0", "9223372036854775807"},
+		{"-99999999999999999999 | 0", "-9223372036854775808"},
+		{"1 << 32", "4294967296"},
+		{"1 << 62", "4611686018427387904"},
+		{"1 << 63", "-9223372036854775808"},
+		{"1 << 64", "0"},
+		{"1 << 9999999999", "0"},
+		{"0x100000000 >> 32", "1"},
+		{"-5 >> 1", "-3"},
+		{"-5 << 1", "-10"},
+		{"5 >> 64", "0"},
+		{"(-5) >> 64", "-1"},
+		{"(-5) >> 9999999999", "-1"},
+		{"8 << (-1)", "4"},
+		{"8 >> (-1)", "16"},
+		{"1 >> (-64)", "0"},
+		{"(-1) << (-64)", "-1"} };
+	CCalculatorSymbols	cSymbols;
+	CCalculator			cCalculator;
+	CCalculatorParser	cParser;
+	CNumber				cResult;
+	CCalcExpression*	pcExpression;
+	size				i;
+
+	cSymbols.Init(false);
+	for (i = 0; i < sizeof(aaszExpressions) / sizeof(aaszExpressions[0]); i++)
+	{
+		cCalculator.Init(&cSymbols);
+		cParser.Init(&cCalculator);
+		pcExpression = (CCalcExpression*)cParser.Parse(aaszExpressions[i][0]);
+		cParser.Kill();
+		AssertFalse(cCalculator.HasError());
+		cResult = cCalculator.Eval(pcExpression);
+		AssertNumber(aaszExpressions[i][1], &cResult);
+		SafeKill(pcExpression);
+		cCalculator.Kill();
+	}
+	cSymbols.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCalculator(void)
@@ -1178,6 +1239,7 @@ void TestCalculator(void)
 	TestCalculatorSetOperatorAfterParse();
 	TestCalculatorErrorWhileEvaluating();
 	TestCalculatorLetterOperator();
+	TestCalculator64Bits();
 
 	TestStatistics();
 	NumberKill();

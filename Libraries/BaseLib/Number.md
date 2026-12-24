@@ -72,7 +72,7 @@ numbers.
 
 What to watch for, each said again at its function:
 
-- IntValue, ULongValue, FloatValue and DoubleValue are right only for values that fit what they go through.
+- IntValue, LongValue, ULongValue, FloatValue and DoubleValue are right only for values that fit what they go through.
 - The compares don't look for an error, and Init from text steps over any character it doesn't know.
 
 ### [`CNumber::mauiDigits`]
@@ -89,7 +89,8 @@ Initialises the number: at the default precision, or at iMaxWholeNumbers and iMa
 them.
 
 - With nothing more, the number is 0.
-- From an [`int32`], it is that whole number.  One with more digits than iMaxWholeNumbers is an overflow.
+- From an [`int32`] or an [`int64`], it is that whole number.  One with more digits than iMaxWholeNumbers is an
+  overflow.
 - From a [`float32`], it takes the float's bits apart and works its value out exactly in a working number: the
   mantissa, a whole number of 24 bits, times a power of two.  It rounds that to 8 significant digits and then to
   iMaxDecimals: 0.1f is 0.1 and 4294967296.0f is 4,294,967,300.  An infinity or a float too large for the number is an
@@ -657,6 +658,14 @@ Compares the number, without its sign, to 1.
 Zeroes the whole number, header and digits, for a precision, and sets the two counts: the default's, or the ones
 given.  The first and last digits are left 0, for the caller to set.  Every Init starts with it.
 
+### [`CNumber::PrivateWholeDigits`]
+
+Puts uiNumber's decimal digits above the iCount whole digits already set, then finishes the number: its first digit,
+and what CleanRight does.  Init from a whole number ends with it, having set the sign and, for an [`int64`], as many
+of the lowest digits as leave the rest in 32 bits.
+
+- Returns: this number, which is an overflow if there are more digits than it holds.
+
 ### [`CNumber::PrivateCopy`]
 
 Makes this number a copy of pcNumber at another precision: it sets the counts, zeroes the digits and copies
@@ -955,6 +964,11 @@ error is left as it is.  Only the tests call it.
 
 Returns the whole part as an [`int32`], with its sign; the decimals are dropped.  A value that doesn't fit gives the
 nearest that does, 2,147,483,647 or -2,147,483,648.  An error gives 0.
+
+### [`CNumber::LongValue`]
+
+Returns the whole part as an [`int64`], in the same way: the decimals are dropped, a value that doesn't fit gives the
+nearest that does, and an error gives 0.
 
 ### [`CNumber::FloatValue`]
 
