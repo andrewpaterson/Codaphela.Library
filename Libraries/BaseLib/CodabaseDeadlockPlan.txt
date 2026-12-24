@@ -1,0 +1,121 @@
+Status: not started 2026-12-24 — planned, and the way chosen by the user: refuse only a direct call that would hang
+Next: step 1, one way in and out of a direct call
+
+Codabase: refuse a direct call that would never end
+===================================================
+
+The first of the open parts of I28 in BaseLibFaultsPlan.txt.  The line numbers are commit 55b296319's.
+
+The fault
+---------
+
+A direct call (CCodabase::Get, Set, Contains and the rest, between Open and Close) holds mcSessionMutex from its start
+to its end, also while the session's write transaction waits for a record's lock.  The lock manager doesn't know of
+that mutex, so its wait-die rule doesn't cover it.  Seen in a test program:
+
+1. Thread B begins a write transaction and sets record 5: it holds record 5's lock.
+2. Thread A opens the Codabase and gets record 5 directly.  The session is transaction 0, the oldest, so it waits for
+   B's lock and never dies.  It holds mcSessionMutex.
+3. Thread B gets record 6 directly.  It waits for mcSessionMutex.  Neither ever ends.
+
+CCodabase::WouldWaitForThisThread already refuses the case where one thread is both.
+
+The rule
+--------
+
+- A direct call waits while another thread's direct call is under way.  It is refused only if that wait could never
+  end: the call under way waits for a record's lock, and following who waits for whom leads back to a write
+  transaction that the caller's own thread began.
+- The direct call that waits for the other is always the one refused.  The session's call goes on when the
+  transaction commits or aborts.
+- A refused call logs an error and returns what the call returns when it fails (false, INVALID_O_INDEX or 0).
+- A direct call that doesn't close a circle works as now, after a wait if need be.
+
+Step 1.  One way in and out
+---------------------------
+
+43 functions of Codabase.cpp lock mcSessionMutex: Open, Close, BeginWriteTransaction and 40 direct calls, CommitSoFar
+one of them.  Give the direct calls and Close one pair, BeginDirectCall and EndDirectCall, which lock and unlock the
+mutex.  Nothing changes in what they do.  Its own commit.
+
+Step 2.  A flag in place of the held mutex
+------------------------------------------
+
+- A flag says that a direct call is under way, and a CConditionVariable is what the others wait on.  mcSessionMutex is
+  held only to look at the flag and change it, and never while a record's lock is waited for.
+- BeginDirectCall waits while the flag is set, then sets it.  EndDirectCall clears it and wakes a waiter.
+- Open waits on mcSessionFinished as now, and must not take the session while a call is under way.  Close and Kill are
+  to be checked for what the held mutex gave them.
+- A direct call must not make another direct call inside itself.  It couldn't before, as CMutex isn't recursive.
+
+Step 3.  Who waits for whom
+---------------------------
+
+- CLockManager keeps, for each transaction that waits, the record it waits for.  A transaction waits for one at a time.
+- A new function lists every transaction that a given one waits for, through any number of steps.  A waiter waits for
+  the holders it conflicts with and the waiters ahead of it that it conflicts with, as FindConflicts has it.  It must
+  end if a transaction is reached twice.
+- BeginDirectCall, before each wait, gets that list for the session's transaction (0).  If one of them was begun on the
+  calling thread (mapcWriters, CWriteTransaction::GetThread) it refuses the call.
+- The mutexes are taken in this order only: mcSessionMutex, mcMutex, the lock manager's.
+
+Step 4.  A circle that closes later
+-----------------------------------
+
+The circle can close after the direct call has begun to wait: the session waits for transaction 1 on thread C, thread B
+(transaction 2) waits for the session, then transaction 1 asks for a record that transaction 2 holds.  So the waiting
+direct calls look again whenever who waits for whom can have gained something:
+
+- a request that has to wait has been added to the queue;
+- a lock already held was made stronger at once, which a waiter can now conflict with.
+
+CLockManager::Lock then has the Codabase wake them.  It must have let go of its own mutex first, or it takes the two in
+the wrong order.  So: add the request, unlock, wake them, lock, and look again whether the lock can be had before
+waiting.  The waker takes mcSessionMutex, so a wake can't fall between a call's look and its wait.  When no direct call
+waits this should cost no more than a look at a count.
+
+Steps 2 to 4 are one commit with their tests, as step 2 alone changes nothing that can be seen.
+
+Tests
+-----
+
+In TestTransactionConcurrency.cpp, with its CTestStage and CNativeThread:
+
+- The fault above: B is refused, commits, and A then gets B's value.  The old library hangs in it, so run it there under
+  a time limit to see it fail first.
+- Step 4's circle through three threads, closed after the direct call waits.
+- A lock made stronger while a direct call waits.
+- No circle: a thread with a write transaction makes a direct call that has to wait, and it succeeds.
+- Several threads mixing direct calls and write transactions, many times over: all of them end, and the totals are
+  right.
+- CLockManager's list by itself: none, one step, several steps.
+
+A test that waits must not be able to hang the suite when it fails.  The HCP65's thread stacks are small
+(CONCURRENCY_STACK).
+
+Checks
+------
+
+- TestBaseLib in Release 64 and 32 bit, with AddressSanitizer, and in Debug; TestStandardLib and TestSupportLib, whose
+  objects use the Codabase; TestTransactionConcurrency, TestCodabase and TestWriteTransaction on the W65C816 if they are
+  in TestBaseLib65's list.
+- The time and the instruction count of a million direct gets before and after, in Release: every direct call goes
+  through the new code.
+- The analysis hook's findings on the commits.
+
+Descriptions to correct
+-----------------------
+
+- Codabase.md: the two mutexes, the first trap, and the new members.  LockManager.md: the new members and Lock.
+- Docs/libraries/baselib/codabase.md: Direct session, Locks, and the first of its faults.
+- BaseLibFaultsPlan.txt: I28's first "To ask" is done.
+- When it is built this plan's text goes into those pages, and the plan is deleted (CLAUDE.md).
+
+What it won't do
+----------------
+
+- A refused read can't be told from a record that isn't there, except in the log.
+- A transaction counts as the thread's that began it.  If another thread uses it, a hang through that thread isn't seen.
+- The refusal depends on timing, so a program can pass its tests and still meet it later.  Refusing every direct call of
+  a thread with a write transaction would be simpler and always the same, but refuses safe ones too; the user chose
+  against it.
