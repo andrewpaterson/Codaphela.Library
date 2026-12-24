@@ -270,7 +270,6 @@ Ptr<CMeshSheet> CMeshFlowers::MakeCentreSheet(ELifetime eLifetime)
 	SFloat32Vec3	sPosition;
 	int32			aiCorners[NUM_FACE_CORNERS];
 	int32			i;
-	int				j;
 
 	pSheet = OLMalloc<CMeshSheet>(eLifetime, 1.0f / MESH_FLOWERS_DISC, 1.0f / MESH_FLOWERS_DISC, MESH_FLOWERS_FINER);
 	pcMesh = &pSheet->mpMesh;
@@ -284,11 +283,7 @@ Ptr<CMeshSheet> CMeshFlowers::MakeCentreSheet(ELifetime eLifetime)
 	for (i = 0; i < MESH_FLOWERS_SIDES * 3; i++)
 	{
 		GetCentreFace(aiCorners, i);
-		pcMesh->AddFace(aiCorners[0], aiCorners[1], aiCorners[2]);
-		for (j = 0; j < NUM_FACE_CORNERS; j++)
-		{
-			pcMesh->mcUVs.mcLayers.Get(0)->mcFaces.Get(i)->aiUVs[j] = aiCorners[j];
-		}
+		pSheet->AddFace(aiCorners[0], aiCorners[1], aiCorners[2]);
 	}
 	return pSheet;
 }

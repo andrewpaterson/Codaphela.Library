@@ -4,7 +4,6 @@
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/Numbers.h"
 #include "StandardLib/Objects.h"
-#include "SupportLib/MeshEditor.h"
 #include "ProceduralLib/MeshPlant.h"
 #include "ProceduralLib/PlantKinds.h"
 #include "TestLib/Assert.h"
@@ -13,16 +12,6 @@
 
 #define TEST_MESH_PLANT_KINDS	8
 #define TEST_MESH_PLANT_NEAR	0.15f	//How far from what they were, as a share, a kind's measures may be.
-
-
-static Ptr<CMesh> TestMeshPlantMake(Ptr<CMeshPlant> pPlant)
-{
-	Ptr<CMeshEditor>	pEditor;
-
-	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
-	pEditor->mcModifiers.InsertModifier(0, pPlant);
-	return pEditor->GetOutput();
-}
 
 
 static Ptr<CMeshPlant> TestMeshPlantKind(int32 iKind)
@@ -56,7 +45,7 @@ static STestMeshPlant TestMeshPlantMeasure(Ptr<CMeshPlant> pPlant)
 	int32			iSheet;
 	int				i;
 
-	pMesh = TestMeshPlantMake(pPlant);
+	pMesh = MakeGeneratedMesh(pPlant);
 	sMeasure.fHeight = 0.0f;
 	sMeasure.fSpread = 0.0f;
 	sMeasure.iStems = 0;
@@ -235,12 +224,12 @@ void TestMeshPlantSettings(void)
 	pPlant->SetCoarse(false);
 
 	pPlant->SetParameterValue(MPS_LeafFaces, 0);
-	pMesh = TestMeshPlantMake(pPlant);
+	pMesh = MakeGeneratedMesh(pPlant);
 	AssertInt(sMeasure.iStems, pMesh->NumFaces());
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
 	pPlant->SetParameterValue(MPS_Height, 0.0);
 	pPlant->SetParameterValue(MPS_Leaves, 0.0);
-	AssertInt(0, TestMeshPlantMake(pPlant)->NumFaces());
+	AssertInt(0, MakeGeneratedMesh(pPlant)->NumFaces());
 }
 
 
@@ -267,9 +256,9 @@ void TestMeshPlantTogether(void)
 	pPlant->SetParameterValue(MPS_Leaves, 12);
 	pPlant->SetParameterValue(MPS_Together, 4);
 	pPlant->SetParameterValue(MPS_LeafFaces, 1);
-	iLeafCorners = TestMeshPlantMake(pPlant)->NumCorners();
+	iLeafCorners = MakeGeneratedMesh(pPlant)->NumCorners();
 	pPlant->SetParameterValue(MPS_LeafFaces, 100000);
-	pMesh = TestMeshPlantMake(pPlant);
+	pMesh = MakeGeneratedMesh(pPlant);
 	AssertInt(0, (pMesh->NumCorners() - iLeafCorners) % 24);
 	iLeafCorners = (pMesh->NumCorners() - iLeafCorners) / 24;  //One side of a leaf's.
 

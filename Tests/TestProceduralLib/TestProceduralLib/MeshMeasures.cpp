@@ -1,6 +1,9 @@
 #include <math.h>
 #include "BaseLib/Float32Vec3.h"
 #include "BaseLib/ArrayInt.h"
+#include "StandardLib/Objects.h"
+#include "SupportLib/MeshBoxEditor.h"
+#include "SupportLib/MeshEditor.h"
 #include "MeshMeasures.h"
 
 
@@ -400,5 +403,59 @@ void MeshFaceNormal(CMesh* pcMesh, int iFace, SFloat32Vec3* psNormal, SFloat32Ve
 	*psMiddle = *pcMesh->GetPosition(piCorners[0]) + *pcMesh->GetPosition(piCorners[1]);
 	psMiddle->Add(pcMesh->GetPosition(piCorners[2]));
 	*psMiddle /= 3.0f;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CountMeshSlotFaces(CMesh* pcMesh, int32 iSlot)
+{
+	int32	iFaces;
+	int		i;
+
+	iFaces = 0;
+	for (i = 0; i < pcMesh->NumFaces(); i++)
+	{
+		iFaces += (pcMesh->mcMaterials.mcFaces.GetValue(i) == iSlot) ? 1 : 0;
+	}
+	return iFaces;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMesh> MakeGeneratedMesh(Ptr<CMeshGenerator> pGenerator)
+{
+	Ptr<CMeshEditor>	pEditor;
+
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	pEditor->mcModifiers.InsertModifier(0, pGenerator);
+	return pEditor->GetOutput();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMesh> MakeBoxMesh(float32 x1, float32 y1, float32 z1, float32 x2, float32 y2, float32 z2)
+{
+	Ptr<CMeshEditor>	pEditor;
+	SFloat32Vec3		sStart;
+	SFloat32Vec3		sX;
+	SFloat32Vec3		sY;
+	SFloat32Vec3		sZ;
+
+	sStart.Init(x1, y1, z1);
+	sX.Init(x2 - x1, 0.0f, 0.0f);
+	sY.Init(0.0f, y2 - y1, 0.0f);
+	sZ.Init(0.0f, 0.0f, z2 - z1);
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	pEditor->mcModifiers.InsertModifier(0, OPMalloc<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 1, 1, 1));
+	return pEditor->GetOutput();
 }
 

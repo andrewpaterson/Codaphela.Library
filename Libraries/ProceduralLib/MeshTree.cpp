@@ -19,11 +19,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
-#include <string.h>
 #include "BaseLib/Numbers.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "SupportLib/MeshEditor.h"
 #include "SolidStems.h"
 #include "TreeSpecies.h"
 #include "MeshTree.h"
@@ -32,10 +30,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_TREE_BLEND			1.0f	//How far a branch blends into what it's from, in its own radius.
 #define MESH_TREE_CELL			1.4f	//The solid's smallest cell, in the radius of its thinnest stem.
 #define MESH_TREE_ROOT_REACH	4.0f	//How far roots go out, in the trunk's radii.
-#define MESH_TREE_COARSE		0.5f	//A coarse one's share of the sides,
-#define MESH_TREE_COARSE_LEAVES	0.25f	//and of the leaves' faces.
-#define MESH_TREE_BLOSSOM_ANGLE	50.0f
-#define MESH_TREE_BLOSSOM_SEED	7919	//Its random numbers aren't the leaves'.
 #define MESH_TREE_DEGREES		(N_PI / 180.0f)
 #define MESH_TREE_PLACES		12		//How many places are tried for each tree of a stand.
 
@@ -48,8 +42,8 @@ enum EMeshTreeRandom
 };
 
 
-static const char* gaszMeshTreeSlots[MTL_NumSlots] = { "Bark", "Leaf", "Petal", "Centre" };
-static const int32 gaiMeshTreeSheetSlots[MTH_NumSheets] = { MTL_Bark, MTL_Leaf, MTL_Petal, MTL_Centre };
+static const char* gaszMeshTreeSlots[PSL_NumSlots] = { "Bark", "Leaf", "Petal", "Centre" };
+static const SMeshGrown gsMeshTreeGrown = { MTS_Age, MTS_Seed, MTS_Joint, MTS_Sides, MTS_Leaves };
 
 
 static const SMeshModifierParameter gasMeshTreeParameters[MTS_NumSettings] =
@@ -102,36 +96,17 @@ static const SMeshModifierParameter gasMeshTreeParameters[MTS_NumSettings] =
 //////////////////////////////////////////////////////////////////////////
 void CMeshTree::Init(void)
 {
-	SGrowth	sGrowth;
-
 	PreInit();
-	CMeshGenerator::Init();
-	sGrowth.Init();
-	mcGrowth.Init(&sGrowth);
-	mcStems.Init();
-	mbGrown = false;
-	memset(mafGrown, 0, sizeof(mafGrown));
+	CMeshGrown::Init();
 	PostInit();
 }
 
 
 void CMeshTree::Class(void)
 {
-	CMeshGenerator::Class();
+	CMeshGrown::Class();
 	M_Class();
-	U_Unknown(CGrowth, mcGrowth);
-	U_Unknown(CStems, mcStems);
 	M_Pointer(mpSolid);
-	U_Bool(mbGrown);
-	U_Unknown(float64[MTS_Leaves], mafGrown);
-}
-
-
-void CMeshTree::Free(void)
-{
-	mcStems.Kill();
-	mcGrowth.Kill();
-	CMeshGenerator::Free();
 }
 
 
@@ -142,8 +117,7 @@ const SMeshModifierParameter* CMeshTree::GetParameters(int32* piNumParameters)
 }
 
 
-bool CMeshTree::UsesSurroundings(void) { return true; }
-int32 CMeshTree::NumSlots(void) { return MTL_NumSlots; }
+const SMeshGrown* CMeshTree::GetGrown(void) { return &gsMeshTreeGrown; }
 const char* CMeshTree::GetSlotName(int32 iSlot) { return gaszMeshTreeSlots[iSlot]; }
 const char* CMeshTree::GetPresetsName(void) { return "Species"; }
 int32 CMeshTree::NumPresets(void) { return NumTreeSpecies(); }
@@ -189,10 +163,6 @@ void CMeshTree::GivePreset(int32 iPreset)
 }
 
 
-int32 CMeshTree::NumSheets(void) { return MTH_NumSheets; }
-int32 CMeshTree::GetSheetSlot(int32 iSheet) { return gaiMeshTreeSheetSlots[iSheet]; }
-CGrowth* CMeshTree::GetGrowth(void) { return &mcGrowth; }
-CStems* CMeshTree::GetStems(void) { return &mcStems; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -203,9 +173,6 @@ CStems* CMeshTree::GetStems(void) { return &mcStems; }
 //////////////////////////////////////////////////////////////////////////
 void CMeshTree::GetGrowthSettings(SGrowth* psGrowth)
 {
-	float32	fHeight;
-	float32	fAround;
-
 	psGrowth->Init();
 	psGrowth->uiSeed = (uint32)WholeSetting(MTS_Seed);
 	psGrowth->fTwig *= Setting(MTS_Thickness) * Setting(MTS_Joint) / psGrowth->fLength;
@@ -223,10 +190,7 @@ void CMeshTree::GetGrowthSettings(SGrowth* psGrowth)
 	psGrowth->fShade = Setting(MTS_Shade);
 	psGrowth->fShed = Setting(MTS_Shed);
 	psGrowth->iBudYears = WholeSetting(MTS_BudYears);
-	fHeight = Setting(MTS_SunHeight) * MESH_TREE_DEGREES;
-	fAround = Setting(MTS_SunAround) * MESH_TREE_DEGREES;
-	psGrowth->sSun.sTowards.Init(cosf(fHeight) * cosf(fAround), sinf(fHeight), cosf(fHeight) * sinf(fAround));
-	psGrowth->sSun.fShare = Setting(MTS_Sun);
+	psGrowth->sSun.Point(Setting(MTS_SunAround) * MESH_TREE_DEGREES, Setting(MTS_SunHeight) * MESH_TREE_DEGREES, Setting(MTS_Sun));
 }
 
 
@@ -333,162 +297,42 @@ bool CMeshTree::FindPlace(int32 iTree, SFloat32Vec3* psPosition)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// With roots, and a solid for the stems that are thick enough for one.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMeshTree::Grow(void)
+void CMeshTree::MakeStems(void)
 {
-	SGrowth		sGrowth;
 	SStemRoots	sRoots;
 
-	if (mbGrown && (memcmp(mafGrown, mafSettings, sizeof(mafGrown)) == 0))
-	{
-		return true;
-	}
-	mbGrown = false;
 	mpSolid = NULL;
-	GetGrowthSettings(&sGrowth);
-	mcGrowth.Kill();
-	mcGrowth.Init(&sGrowth);
-	mcGrowth.SetSurroundings(mpSurroundings.IsNull() ? NULL : &mpSurroundings);
-	PlantAll();
-	if (!mcGrowth.Grow(WholeSetting(MTS_Age), mpiStop))
-	{
-		return false;
-	}
 	sRoots.iRoots = WholeSetting(MTS_Roots);
 	sRoots.fFlare = Setting(MTS_Flare);
 	sRoots.fReach = MESH_TREE_ROOT_REACH;
-	sRoots.uiSeed = sGrowth.uiSeed;
+	sRoots.uiSeed = (uint32)WholeSetting(MTS_Seed);
 	mcStems.Make(&mcGrowth, &sRoots);
 	if (Setting(MTS_Solid) > 0.0f)
 	{
 		mpSolid = OLMalloc<CShapeStems>(LT_Transient, &mcStems, LeastSolid(), MESH_TREE_BLEND);
 	}
-	memcpy(mafGrown, mafSettings, sizeof(mafGrown));
-	mbGrown = true;
-	return true;
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CMeshTree::Generate(CMeshEditor* pcMeshEditor)
+void CMeshTree::AddWood(CMeshWood* pcWood)
 {
-	CMeshPart	cPart;
-	CMeshWood	cWood;
-	SMeshWood	sWood;
-	bool		bSolid;
+	bool	bSolid;
 
-	if (!Grow())
-	{
-		return;
-	}
 	bSolid = mpSolid.IsNotNull() && (mpSolid->NumLengths() > 0) && !IsCoarse();
-	sWood.fTwig = mcGrowth.GetGrowth()->fTwig;
-	sWood.iSides = (int32)(WholeSetting(MTS_Sides) * (IsCoarse() ? MESH_TREE_COARSE : 1.0f));
-	sWood.iSolidSlot = MTL_Bark;
-	sWood.iTubeSlot = MTL_NumSlots + MTH_Twigs;
-	cPart.Init(pcMeshEditor);
-	cWood.Init(&cPart, &sWood);
 	if (bSolid)
 	{
-		cWood.AddSolid(&mpSolid, LeastSolid() * MESH_TREE_CELL, mpiStop);
+		pcWood->AddSolid(&mpSolid, LeastSolid() * MESH_TREE_CELL, mpiStop);
 	}
-	cWood.AddTubes(&mcStems, bSolid ? LeastSolid() : 0.0f);
-	AddLeaves(&cPart);
-	AddFlowers(&cPart);
-	cPart.Finish();
-	cPart.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A leaf's size is in joints, so a tree with longer joints has larger
-// leaves and is the same shape.
-//
-//////////////////////////////////////////////////////////////////////////
-void CMeshTree::AddLeaves(CMeshPart* pcPart)
-{
-	CMeshLeaves		cLeaves;
-	SMeshFoliage	sFoliage;
-	SLeaf			sLeaf;
-	int				iFace;
-
-	GetMeshLeafSettings(&sLeaf, this, MTS_LeafWidth);
-	sFoliage.iPerJoint = WholeSetting(MTS_Leaves);
-	sFoliage.iYears = WholeSetting(MTS_LeafYears);
-	sFoliage.fSize = Setting(MTS_LeafSize) * Setting(MTS_Joint);
-	sFoliage.fAngle = Setting(MTS_LeafAngle) * MESH_TREE_DEGREES;
-	sFoliage.fDroop = Setting(MTS_LeafDroop);
-	sFoliage.iMostFaces = (int32)(WholeSetting(MTS_LeafFaces) * (IsCoarse() ? MESH_TREE_COARSE_LEAVES : 1.0f));
-	sFoliage.uiSeed = (uint32)WholeSetting(MTS_Seed);
-	iFace = pcPart->GetMesh()->NumFaces();
-	cLeaves.Init(pcPart, &sLeaf, sFoliage.uiSeed);
-	cLeaves.AddFoliage(&mcGrowth, &sFoliage, mpiStop);
-	cLeaves.Kill();
-	GiveSlot(pcPart->GetEditor(), iFace, MTL_NumSlots + MTH_Leaves);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Blossom is where leaves are, on stems as young.
-//
-//////////////////////////////////////////////////////////////////////////
-void CMeshTree::AddFlowers(CMeshPart* pcPart)
-{
-	CMeshFlowers	cFlowers;
-	SMeshFoliage	sFoliage;
-	SFlower			sFlower;
-
-	if (WholeSetting(MTS_Flowers) == 0)
-	{
-		return;
-	}
-	GetMeshFlowerSettings(&sFlower, this, MTS_FlowerSize);
-	sFoliage.iPerJoint = WholeSetting(MTS_Flowers);
-	sFoliage.iYears = WholeSetting(MTS_LeafYears);
-	sFoliage.fSize = Setting(MTS_FlowerSize) * Setting(MTS_Joint);
-	sFoliage.fAngle = MESH_TREE_BLOSSOM_ANGLE * MESH_TREE_DEGREES;
-	sFoliage.fDroop = 0.0f;
-	sFoliage.iMostFaces = (int32)(WholeSetting(MTS_FlowerFaces) * (IsCoarse() ? MESH_TREE_COARSE_LEAVES : 1.0f));
-	sFoliage.uiSeed = (uint32)WholeSetting(MTS_Seed) + MESH_TREE_BLOSSOM_SEED;
-	cFlowers.Init(pcPart, &sFlower, sFoliage.uiSeed, MTL_NumSlots + MTH_Petals, MTL_NumSlots + MTH_Centres);
-	cFlowers.AddFoliage(&mcGrowth, &sFoliage, mpiStop);
-	cFlowers.Kill();
-}
-
-
-//The strips' thinnest is the wood's own.
-Ptr<CMeshSheet> CMeshTree::MakeSheet(ELifetime eLifetime, int32 iSheet)
-{
-	SGrowth	sGrowth;
-	SLeaf	sLeaf;
-	SFlower	sFlower;
-
-	switch (iSheet)
-	{
-	case MTH_Leaves:
-		GetMeshLeafSettings(&sLeaf, this, MTS_LeafWidth);
-		return CMeshLeaves::MakeSheet(eLifetime, &sLeaf, (uint32)WholeSetting(MTS_Seed));
-	case MTH_Petals:
-		GetMeshFlowerSettings(&sFlower, this, MTS_FlowerSize);
-		return CMeshLeaves::MakeSheet(eLifetime, &sFlower.sPetal, (uint32)WholeSetting(MTS_Seed) + MESH_TREE_BLOSSOM_SEED);
-	case MTH_Centres:
-		return CMeshFlowers::MakeCentreSheet(eLifetime);
-	default:
-		GetGrowthSettings(&sGrowth);
-		return CMeshWood::MakeSheet(eLifetime, sGrowth.fTwig);
-	}
+	pcWood->AddTubes(&mcStems, bSolid ? LeastSolid() : 0.0f);
 }
 
 
 Ptr<CSolidTexture> CMeshTree::PlaceTexture(ELifetime eLifetime, int32 iSlot, Ptr<CSolidTexture> pTexture)
 {
-	if ((iSlot != MTL_Bark) || pTexture.IsNull() || !Grow() || mpSolid.IsNull())
+	if ((iSlot != PSL_Stem) || pTexture.IsNull() || !Grow() || mpSolid.IsNull())
 	{
 		return pTexture;
 	}

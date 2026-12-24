@@ -28,6 +28,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define MESH_FOLIAGE_LARGER	2.5f	//The most a leaf's size is multiplied by when there are fewer.
+#define MESH_FOLIAGE_OFF		0.4f	//How far one of a stem that holds something stands off it.
 
 
 //What a leaf's random numbers are for.
@@ -68,13 +69,15 @@ float32 CMeshFoliage::ShareKept(int64 iAll, int32 iMostFaces, float32* pfLarger)
 //////////////////////////////////////////////////////////////////////////
 //
 // The last leaf, after those round the joint, is an end's.  A leaf faces
-// between up and the way its stem goes, as they do.
+// between up and the way its stem goes, as they do.  One of a stem that
+// holds something is on the side away from that, and faces away from it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshFoliage::PlaceLeaf(SMeshLeaf* psDest, SGrowthPoint* psPoint, SMeshFoliage* psFoliage, int32 iLeaf)
 {
 	SFloat32Vec3	sSide;
 	float32			fAngle;
+	float32			fIn;
 
 	psDest->iVariant = (int32)(GeneratorRandom(psFoliage->uiSeed, ERN_Variant, psPoint->iNumber, iLeaf) * LEAF_VARIANTS);
 	psDest->fSize = psFoliage->fSize * GeneratorRandomBetween(0.7f, 1.1f, psFoliage->uiSeed, ERN_Size, psPoint->iNumber, iLeaf);
@@ -84,13 +87,19 @@ void CMeshFoliage::PlaceLeaf(SMeshLeaf* psDest, SGrowthPoint* psPoint, SMeshFoli
 	{
 		fAngle = (iLeaf + GeneratorRandomBetween(-0.15f, 0.15f, psFoliage->uiSeed, ERN_Turn, psPoint->iNumber, iLeaf)) * 2.0f * N_PI / psFoliage->iPerJoint;
 		Float32Vec3RotateAboutNormalisedAxis(&sSide, psPoint->sSide, fAngle, psPoint->sDirection);
+		fIn = Float32Vec3Dot(&sSide, &psPoint->sOff);
+		if (fIn < 0.0f)
+		{
+			sSide -= psPoint->sOff * (2.0f * fIn);
+		}
 		psDest->sFoot += sSide * psPoint->fRadius;
 		fAngle = psFoliage->fAngle * GeneratorRandomBetween(0.8f, 1.2f, psFoliage->uiSeed, ERN_Angle, psPoint->iNumber, iLeaf);
 		psDest->sAlong = psPoint->sDirection * cosf(fAngle) + sSide * sinf(fAngle);
 	}
 	psDest->sAlong.y -= psFoliage->fDroop * GeneratorRandomBetween(0.5f, 1.5f, psFoliage->uiSeed, ERN_Droop, psPoint->iNumber, iLeaf);
+	psDest->sAlong += psPoint->sOff * MESH_FOLIAGE_OFF;
 	psDest->sAlong.Normalize();
-	psDest->sFace = psPoint->sDirection;
+	psDest->sFace = (psPoint->sOff.SquareMagnitude() > 0.0f) ? psPoint->sOff * 2.0f : psPoint->sDirection;
 	psDest->sFace.x += GeneratorRandomBetween(-0.4f, 0.4f, psFoliage->uiSeed, ERN_FaceX, psPoint->iNumber, iLeaf);
 	psDest->sFace.y += 1.0f;
 	psDest->sFace.z += GeneratorRandomBetween(-0.4f, 0.4f, psFoliage->uiSeed, ERN_FaceZ, psPoint->iNumber, iLeaf);

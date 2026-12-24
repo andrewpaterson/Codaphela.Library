@@ -31,6 +31,17 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define GROWTH_TURNS			4		//How many times a length is turned from what's in its way before it stops.
 #define GROWTH_TURN_AWAY		0.3f	//How far off the surface each turns it, a share of the length.
 
+//A climber's.
+#define GROWTH_CREEPS			0.65f	//How much a stem on the ground grows by its light,
+#define GROWTH_ON_GROUND		0.35f	//and how much that counts against those that climb, when there's something to.
+#define GROWTH_TURN_TO			1.0f	//How strongly a shoot turns to what it can hold.
+#define GROWTH_LET_GO			0.6f	//How strongly one that lets go turns off what its stem holds.
+#define GROWTH_LOOKS			8		//The ways it looks along the ground for something to hold.
+#define GROWTH_LEVEL			0.7f	//A surface that faces up more than this is ground.
+#define GROWTH_HOLD				1.5f	//How near a length has to end to what it holds, in its own length.
+#define GROWTH_LEAST_ALONG		0.3f	//With less of its direction left along a surface than this, it has come over an edge.
+#define GROWTH_LEAST_STEP		0.2f	//The shortest a length may be, in lengths of stem.
+
 
 //What a random number is for (GeneratorRandom).
 enum EGrowthRandom
@@ -42,6 +53,7 @@ enum EGrowthRandom
 	GRN_WanderY,
 	GRN_WanderZ,
 	GRN_Fork,
+	GRN_Cling,
 };
 
 
@@ -69,6 +81,11 @@ void SGrowth::Init(void)
 	iBudYears = 3;
 	sSun.sTowards.Init(0.0f, 1.0f, 0.0f);
 	sSun.fShare = 0.4f;
+	sClimb.bClimbs = false;
+	sClimb.fCling = 0.9f;
+	sClimb.fRise = 0.3f;
+	sClimb.fHang = 0.3f;
+	sClimb.fReach = 8.0f;
 }
 
 
@@ -105,13 +122,17 @@ SGrowth* CGrowth::GetGrowth(void) { return &msGrowth; }
 void CGrowth::SetSurroundings(CSurroundings* pcSurroundings) { mpcSurroundings = pcSurroundings; }
 
 
+//What a climber holds is nearer than what a tree goes round, and is in its light all the same.
 void CGrowth::FindLight(SGrowthPoint* psPoint)
 {
+	float32	fFrom;
+
+	fFrom = msGrowth.sClimb.bClimbs ? msGrowth.fTwig * GROWTH_CLEAR : msGrowth.fLength * GROWTH_CLEAR;
 	psPoint->sLight.fOpen = 1.0f;
 	psPoint->sLight.sPull.Zero();
 	if (mpcSurroundings != NULL)
 	{
-		mpcSurroundings->GetLight(&psPoint->sPosition, msGrowth.fLength * GROWTH_CLEAR, &msGrowth.sSun, &psPoint->sLight);
+		mpcSurroundings->GetLight(&psPoint->sPosition, fFrom, &msGrowth.sSun, &psPoint->sLight);
 	}
 }
 
@@ -119,7 +140,7 @@ void CGrowth::FindLight(SGrowthPoint* psPoint)
 //////////////////////////////////////////////////////////////////////////
 //
 // Another plant, with nothing but an end pointing up.  Those planted
-// shade each other.
+// shade each other, but a climber's stems, which start in one place.
 //
 //////////////////////////////////////////////////////////////////////////
 void CGrowth::Plant(SFloat32Vec3* psPosition)
@@ -142,9 +163,51 @@ void CGrowth::Plant(SFloat32Vec3* psPosition)
 	psPoint->iCarried = 1;
 	psPoint->uiBuds = 0;
 	psPoint->bEnd = true;
+	psPoint->sOff.Zero();
+	if (msGrowth.sClimb.bClimbs)
+	{
+		StandOn(psPoint);
+	}
 	FindLight(psPoint);
 	miNumbers++;
-	mcShade.Add(psPosition, 1);
+	if (!msGrowth.sClimb.bClimbs)
+	{
+		mcShade.Add(&psPoint->sPosition, 1);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A climber's foot holds what it's on: what there is just over it or just
+// under, or else the ground.  On something, its ground is the lowest of
+// what's about it, so it can go down from there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGrowth::StandOn(SGrowthPoint* psPlanted)
+{
+	SFloat32Vec3	sAbove;
+	SFloat32Vec3	sBelow;
+	SFloat32Vec3	sNormal;
+	float32			fDistance;
+	float32			fLowest;
+
+	sAbove = psPlanted->sPosition;
+	sBelow = psPlanted->sPosition;
+	sAbove.y += msGrowth.fLength;
+	sBelow.y -= msGrowth.fLength;
+	if ((mpcSurroundings != NULL) && mpcSurroundings->Meets(&sAbove, &sBelow, false, &sNormal, &fDistance) && (sNormal.y > GROWTH_LEVEL))
+	{
+		fLowest = mpcSurroundings->GetLowest();
+		mfGround = (fLowest < mfGround) ? fLowest : mfGround;
+		psPlanted->sPosition.y = sAbove.y - fDistance;
+		psPlanted->sOff = sNormal;
+	}
+	else
+	{
+		psPlanted->sOff.Init(0.0f, 1.0f, 0.0f);
+	}
+	psPlanted->sPosition += psPlanted->sOff * msGrowth.fTwig;
 }
 
 
@@ -186,7 +249,9 @@ void CGrowth::GrowYear(void)
 //
 // Each point has the light of its buds and its end, and all that's from
 // it on.  Its parent is always before it, so going back from the last
-// each is whole when it's added to its parent's.
+// each is whole when it's added to its parent's.  A climber does well in
+// half the light, which is all there is on a wall.  Its light on the ground
+// is worth less to it, so more of its growth goes to those climbing.
 //
 //////////////////////////////////////////////////////////////////////////
 void CGrowth::GatherLight(void)
@@ -195,6 +260,8 @@ void CGrowth::GatherLight(void)
 	SGrowthFlow*	psFlow;
 	SGrowthFlow*	psParent;
 	float32			fLit;
+	float32			fOpen;
+	float32			fAll;
 	float32			fKept;
 	int32			iBuds;
 	int32			i;
@@ -207,7 +274,17 @@ void CGrowth::GatherLight(void)
 		psPoint = masPoints.Get(i);
 		psFlow = masFlows.Get(i);
 		fLit = 1.0f + msGrowth.fShade - mcShade.Get(&psPoint->sPosition);  //It doesn't shade itself.
-		psFlow->fLit = (fLit > 0.0f) ? fLit * psPoint->sLight.fOpen : 0.0f;
+		fOpen = msGrowth.sClimb.bClimbs ? sqrtf(psPoint->sLight.fOpen) : psPoint->sLight.fOpen;
+		psFlow->fLit = (fLit > 0.0f) ? fLit * fOpen : 0.0f;
+		if ((psPoint->sOff.y > GROWTH_LEVEL) && (psPoint->iParent != -1))
+		{
+			psFlow->fLit *= GROWTH_CREEPS;
+		}
+		fAll = psFlow->fLit;
+		if ((psPoint->sOff.y > GROWTH_LEVEL) && (mpcSurroundings != NULL))
+		{
+			psFlow->fLit *= GROWTH_ON_GROUND;
+		}
 		iBuds = psPoint->bEnd ? 1 : 0;
 		fKept = msGrowth.fTrunk;
 		psFlow->fWeights += psPoint->bEnd ? psFlow->fLit * fKept : 0.0f;
@@ -220,11 +297,13 @@ void CGrowth::GatherLight(void)
 			}
 		}
 		psFlow->fLight += psFlow->fLit * iBuds;
+		psFlow->fAll += fAll * iBuds;
 		psFlow->iLengths++;
 		if (psPoint->iParent != -1)
 		{
 			psParent = masFlows.Get(psPoint->iParent);
 			psParent->fLight += psFlow->fLight;
+			psParent->fAll += psFlow->fAll;
 			psParent->iLengths += psFlow->iLengths;
 			psParent->fWeights += psFlow->fLight * ((masPoints.Get(psPoint->iParent)->iNext == i) ? fKept : (1.0f - fKept));
 		}
@@ -261,7 +340,7 @@ bool CGrowth::Shed(void)
 		{
 			psParent = masPoints.Get(psPoint->iParent);
 			psFlow->bShed = masFlows.Get(psPoint->iParent)->bShed ||
-							((psParent->iNext != i) && (psPoint->iYear < miYear - 1) && (psFlow->fLight < msGrowth.fShed * psFlow->iLengths));
+							((psParent->iNext != i) && (psPoint->iYear < miYear - 1) && (psFlow->fAll < msGrowth.fShed * psFlow->iLengths));
 		}
 		*aiMoved.Get(i) = psFlow->bShed ? -1 : iKept;
 		iKept += psFlow->bShed ? 0 : 1;
@@ -308,7 +387,7 @@ void CGrowth::ShareGrowth(void)
 		psFlow = masFlows.Get(i);
 		if (psPoint->iParent == -1)
 		{
-			psFlow->fShare = msGrowth.fVigour * psFlow->fLight;
+			psFlow->fShare = msGrowth.fVigour * psFlow->fAll;
 			continue;
 		}
 		psParent = masFlows.Get(psPoint->iParent);
@@ -403,7 +482,8 @@ void CGrowth::CountCarried(int32 iFirstNew)
 // lengths as it has growth for, each longer by what's over.  With less
 // than one it waits.  Each length turns to the light where it starts, up
 // or down, and a little at random.  One that could only go into something
-// about it, or under the ground, ends the shoot and its stem.
+// about it, or under the ground, ends the shoot and its stem.  A climber's
+// shoot holds on all along, or not at all.
 //
 //////////////////////////////////////////////////////////////////////////
 void CGrowth::GrowShoot(int32 iFrom, int32 iBud, float32 fShare)
@@ -411,8 +491,13 @@ void CGrowth::GrowShoot(int32 iFrom, int32 iBud, float32 fShare)
 	SFloat32Vec3	sDirection;
 	SFloat32Vec3	sLighter;
 	SFloat32Vec3	sWander;
+	SFloat32Vec3	sTo;
+	SFloat32Vec3	sOff;
 	SGrowthPoint*	psPoint;
 	float32			fRise;
+	bool			bClimbs;
+	bool			bHolds;
+	bool			bGoes;
 	int32			iLengths;
 	int32			iOrder;
 	int32			iPoint;
@@ -442,7 +527,10 @@ void CGrowth::GrowShoot(int32 iFrom, int32 iBud, float32 fShare)
 	}
 
 	fLength = msGrowth.fLength * fShare / iLengths;
+	bClimbs = msGrowth.sClimb.bClimbs;
+	bHolds = bClimbs && (GeneratorRandom(msGrowth.uiSeed, GRN_Cling, masPoints.Get(iFrom)->iNumber, iBud + 1) < msGrowth.sClimb.fCling);
 	fRise = (iOrder == 0) ? GROWTH_TRUNK_RISE : msGrowth.fRise;
+	fRise = bHolds ? msGrowth.sClimb.fRise : (bClimbs ? 0.0f : fRise);
 	iPoint = iFrom;
 	for (i = 0; i < iLengths; i++)
 	{
@@ -455,16 +543,24 @@ void CGrowth::GrowShoot(int32 iFrom, int32 iBud, float32 fShare)
 		{
 			sDirection += masPoints.Get(iPoint)->sLight.sPull * msGrowth.fLight;
 		}
-		sDirection.Normalize();
-		if ((mpcSurroundings != NULL) && !TurnAside(&sDirection, iPoint, fLength))
+		sOff.Zero();
+		if (bHolds)
+		{
+			bGoes = StepHeld(&sDirection, iPoint, fLength, &sTo, &sOff);
+		}
+		else
+		{
+			if (bClimbs)
+			{
+				LetGo(&sDirection, masPoints.Get(iPoint));
+			}
+			bGoes = StepClear(&sDirection, iPoint, fLength, &sTo);
+		}
+		if (!bGoes)
 		{
 			return;
 		}
-		if (masPoints.Get(iPoint)->sPosition.y + sDirection.y * fLength < mfGround)
-		{
-			return;
-		}
-		iPoint = AddPoint(iPoint, iOrder, &sDirection, fLength);
+		iPoint = AddPoint(iPoint, iOrder, &sDirection, &sTo, &sOff);
 		if ((i > 0) || (iBud == -1))
 		{
 			masPoints.Get(masPoints.Get(iPoint)->iParent)->iNext = iPoint;
@@ -472,6 +568,216 @@ void CGrowth::GrowShoot(int32 iFrom, int32 iBud, float32 fShare)
 	}
 	psPoint = masPoints.Get(iPoint);
 	psPoint->bEnd = (GeneratorRandom(msGrowth.uiSeed, GRN_Fork, psPoint->iNumber) >= msGrowth.fForks);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A length on through the air: round what's in the way, and not under the
+// ground.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGrowth::StepClear(SFloat32Vec3* psDirection, int32 iFrom, float32 fLength, SFloat32Vec3* psTo)
+{
+	psDirection->Normalize();
+	if ((mpcSurroundings != NULL) && !TurnAside(psDirection, iFrom, fLength))
+	{
+		return false;
+	}
+	*psTo = masPoints.Get(iFrom)->sPosition + *psDirection * fLength;
+	return psTo->y >= mfGround;
+}
+
+
+//A climber's shoot that holds nothing goes away from what its stem holds, and bends down.  The light doesn't hold it up.
+void CGrowth::LetGo(SFloat32Vec3* psDirection, SGrowthPoint* psFrom)
+{
+	*psDirection += psFrom->sOff * GROWTH_LET_GO;
+	psDirection->y -= msGrowth.sClimb.fHang + msGrowth.fLight;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A climber's shoot turns to what there is to hold within its reach.  One
+// on level ground, or on top of something, looks round it for what stands
+// there.  One in the air turns to whatever is nearest.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGrowth::TurnToHold(SFloat32Vec3* psDirection, SGrowthPoint* psFrom)
+{
+	SFloat32Vec3	sFrom;
+	SFloat32Vec3	sTo;
+	SFloat32Vec3	sNormal;
+	SFloat32Vec3	sTowards;
+	float32			fDistance;
+	float32			fReach;
+	int32			i;
+
+	fReach = msGrowth.sClimb.fReach * msGrowth.fLength;
+	sTowards.Zero();
+	if (psFrom->sOff.SquareMagnitude() == 0.0f)
+	{
+		if (NearestToHold(&psFrom->sPosition, fReach, &sTo, &sNormal))
+		{
+			sTowards = sNormal * -1.0f;
+		}
+		else
+		{
+			psDirection->y -= msGrowth.sClimb.fHang;
+		}
+	}
+	else if ((psFrom->sOff.y > GROWTH_LEVEL) && (mpcSurroundings != NULL))
+	{
+		sFrom = psFrom->sPosition;
+		sFrom.y += msGrowth.fLength * GROWTH_CLEAR;
+		for (i = 0; i < GROWTH_LOOKS; i++)
+		{
+			sNormal.Init(cosf(i * 2.0f * N_PI / GROWTH_LOOKS), 0.0f, sinf(i * 2.0f * N_PI / GROWTH_LOOKS));
+			sTo = sFrom + sNormal * fReach;
+			if (mpcSurroundings->Meets(&sFrom, &sTo, true, &sNormal, &fDistance) && (sNormal.y < GROWTH_LEVEL))
+			{
+				fReach = fDistance;
+				sTowards = sTo - sFrom;
+				sTowards.Normalize();
+			}
+		}
+	}
+	*psDirection += sTowards * GROWTH_TURN_TO;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What's left of a direction along a surface.  A stem that comes over an
+// edge goes on the way it faced, which is into what it held before.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGrowth::TurnAlong(SFloat32Vec3* psDirection, SFloat32Vec3* psOff, int32 iFrom)
+{
+	SGrowthPoint*	psFrom;
+	SFloat32Vec3	sOver;
+
+	*psDirection -= *psOff * Float32Vec3Dot(psDirection, psOff);
+	if (psDirection->SquareMagnitude() < GROWTH_LEAST_ALONG * GROWTH_LEAST_ALONG)
+	{
+		psFrom = masPoints.Get(iFrom);
+		sOver = (psFrom->iParent == -1) ? psFrom->sSide : masPoints.Get(psFrom->iParent)->sOff * -1.0f;
+		sOver -= *psOff * Float32Vec3Dot(&sOver, psOff);
+		*psDirection += (sOver.SquareMagnitude() < 0.01f) ? psFrom->sSide : sOver;
+		*psDirection -= *psOff * Float32Vec3Dot(psDirection, psOff);
+	}
+	psDirection->Normalize();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The nearest place to hold: the surroundings', or the ground's.  psOff is
+// a unit, away from it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGrowth::NearestToHold(SFloat32Vec3* psPosition, float32 fWithin, SFloat32Vec3* psOn, SFloat32Vec3* psOff)
+{
+	float32	fHeight;
+	bool	bFound;
+
+	fHeight = psPosition->y - mfGround;
+	bFound = fHeight <= fWithin;
+	if (bFound)
+	{
+		psOn->Init(psPosition->x, mfGround, psPosition->z);
+		psOff->Init(0.0f, 1.0f, 0.0f);
+		fWithin = (fHeight > 0.0f) ? fHeight : 0.0f;
+	}
+	if ((mpcSurroundings != NULL) && mpcSurroundings->Nearest(psPosition, fWithin, psOn))
+	{
+		*psOff = *psPosition - *psOn;
+		bFound = psOff->SquareMagnitude() > 0.0f;
+		psOff->Normalize();
+	}
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Put on the nearest surface, a thin stem's thickness off it.  In a corner
+// that may be too near another, which it's put off in turn.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGrowth::RestOn(SFloat32Vec3* psPosition, float32 fWithin, SFloat32Vec3* psOff)
+{
+	SFloat32Vec3	sOn;
+	SFloat32Vec3	sOff;
+	bool			bRests;
+	int32			i;
+
+	bRests = false;
+	for (i = 0; i < GROWTH_TURNS; i++)
+	{
+		if (!NearestToHold(psPosition, bRests ? msGrowth.fTwig * 0.99f : fWithin, &sOn, &sOff))
+		{
+			break;
+		}
+		*psPosition = sOn + sOff * msGrowth.fTwig;
+		*psOff = sOff;
+		bRests = true;
+	}
+	return bRests;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A length on that holds what's nearest where it ends.  It goes along what
+// it holds now.  One that would go into something turns along that, and up
+// it.  One that would cut a corner is shorter.  One that hardly gets
+// anywhere, as at an edge it can't go over, ends the shoot.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGrowth::StepHeld(SFloat32Vec3* psDirection, int32 iFrom, float32 fLength, SFloat32Vec3* psTo, SFloat32Vec3* psOff)
+{
+	SGrowthPoint*	psFrom;
+	SFloat32Vec3	sNormal;
+	bool			bHeld;
+	int32			i;
+
+	psFrom = masPoints.Get(iFrom);
+	bHeld = psFrom->sOff.SquareMagnitude() > 0.0f;
+	TurnToHold(psDirection, psFrom);
+	if (bHeld)
+	{
+		TurnAlong(psDirection, &psFrom->sOff, iFrom);
+	}
+	psDirection->Normalize();
+	for (i = 0; i < GROWTH_TURNS; i++)
+	{
+		*psTo = psFrom->sPosition + *psDirection * fLength;
+		psOff->Zero();
+		if ((mpcSurroundings != NULL) && mpcSurroundings->Meets(&psFrom->sPosition, psTo, true, &sNormal))
+		{
+			psDirection->y += msGrowth.sClimb.fRise;
+			TurnAlong(psDirection, &sNormal, iFrom);
+			continue;
+		}
+		if (!RestOn(psTo, fLength * GROWTH_HOLD, psOff))
+		{
+			break;
+		}
+		if ((mpcSurroundings == NULL) || !mpcSurroundings->Meets(&psFrom->sPosition, psTo, true, &sNormal))
+		{
+			break;
+		}
+		fLength *= 0.5f;
+	}
+	*psDirection = *psTo - psFrom->sPosition;
+	if ((i == GROWTH_TURNS) || (psDirection->SquareMagnitude() < msGrowth.fLength * msGrowth.fLength * GROWTH_LEAST_STEP * GROWTH_LEAST_STEP))
+	{
+		return false;
+	}
+	psDirection->Normalize();
+	return true;
 }
 
 
@@ -523,11 +829,12 @@ bool CGrowth::TurnAside(SFloat32Vec3* psDirection, int32 iFrom, float32 fLength)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A length of stem on from iFrom, with a bud waiting at each of its
-// places.  They're turned from those of the length before.
+// A length of stem on from iFrom to psPosition, with a bud waiting at each
+// of its places.  They're turned from those of the length before.  Those of
+// a stem that holds something are to its left and its right by turns.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CGrowth::AddPoint(int32 iFrom, int32 iOrder, SFloat32Vec3* psDirection, float32 fLength)
+int32 CGrowth::AddPoint(int32 iFrom, int32 iOrder, SFloat32Vec3* psDirection, SFloat32Vec3* psPosition, SFloat32Vec3* psOff)
 {
 	SGrowthPoint*	psPoint;
 	SGrowthPoint	sFrom;
@@ -536,7 +843,8 @@ int32 CGrowth::AddPoint(int32 iFrom, int32 iOrder, SFloat32Vec3* psDirection, fl
 
 	sFrom = *masPoints.Get(iFrom);
 	psPoint = masPoints.Add();
-	psPoint->sPosition = sFrom.sPosition + *psDirection * fLength;
+	psPoint->sPosition = *psPosition;
+	psPoint->sOff = *psOff;
 	psPoint->sDirection = *psDirection;
 	Float32Vec3Cross(&sOther, psDirection, &sFrom.sSide);
 	if (sOther.SquareMagnitude() < 1e-4f)  //It goes off along the side.
@@ -547,6 +855,12 @@ int32 CGrowth::AddPoint(int32 iFrom, int32 iOrder, SFloat32Vec3* psDirection, fl
 	Float32Vec3Cross(&sSide, &sOther, psDirection);
 	Float32Vec3RotateAboutNormalisedAxis(&psPoint->sSide, sSide, msGrowth.fTurn + GeneratorRandomBetween(-0.2f, 0.2f, msGrowth.uiSeed, GRN_Turn, miNumbers), *psDirection);
 	psPoint->sSide.Normalize();
+	Float32Vec3Cross(&sOther, psOff, psDirection);
+	if (sOther.SquareMagnitude() > 1e-4f)
+	{
+		sOther.Normalize();
+		psPoint->sSide = (Float32Vec3Dot(&sOther, &sFrom.sSide) > 0.0f) ? sOther * -1.0f : sOther;
+	}
 	psPoint->fRadius = msGrowth.fTwig;
 	psPoint->iParent = iFrom;
 	psPoint->iNext = -1;

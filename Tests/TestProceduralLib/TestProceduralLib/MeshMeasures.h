@@ -2,6 +2,7 @@
 #define __MESH_MEASURES_H__
 #include "SupportLib/Mesh.h"
 #include "SupportLib/Shape.h"
+#include "ProceduralLib/MeshGenerator.h"
 
 
 //What the isosurface tests check a mesh by, as counts and distances for the tests to assert on.  TestSupportLib's own checks are
@@ -22,6 +23,9 @@ int		CountMeshFacesWithNoArea(CMesh* pcMesh);
 
 //Corners where two sheets of the surface meet: the faces around one make more than one fan, joined across edges through it.
 int		CountMeshPinchedCorners(CMesh* pcMesh);
+
+//The faces of a slot, or of a generator's sheet.
+int32	CountMeshSlotFaces(CMesh* pcMesh, int32 iSlot);
 
 //The furthest any corner is from pcShape's surface.
 float32	FurthestMeshCornerFromSurface(CMesh* pcMesh, CShape* pcShape);
@@ -44,6 +48,12 @@ void	GrownShapeBounds(SFloat32Bounds* psDest, CShape* pcShape, float32 fMargin);
 //A face's normal, as CMeshNormals makes it (anticlockwise seen from outside), its length twice the face's area, and the middle
 //of its corners.
 void	MeshFaceNormal(CMesh* pcMesh, int iFace, SFloat32Vec3* psNormal, SFloat32Vec3* psMiddle);
+
+//The mesh a generator makes.
+Ptr<CMesh>	MakeGeneratedMesh(Ptr<CMeshGenerator> pGenerator);
+
+//A box between two corners.
+Ptr<CMesh>	MakeBoxMesh(float32 x1, float32 y1, float32 z1, float32 x2, float32 y2, float32 z2);
 
 
 #endif // __MESH_MEASURES_H__

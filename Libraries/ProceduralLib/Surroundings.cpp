@@ -90,6 +90,13 @@ void CSurrounding::Free(void)
 }
 
 
+void SSurroundingsSun::Point(float32 fAround, float32 fHeight, float32 fItsShare)
+{
+	sTowards.Init(cosf(fHeight) * cosf(fAround), sinf(fHeight), cosf(fHeight) * sinf(fAround));
+	fShare = fItsShare;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -207,7 +214,7 @@ void CSurroundings::GetLight(SFloat32Vec3* psPosition, float32 fFrom, SSurroundi
 // it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSurroundings::Meets(SFloat32Vec3* psFrom, SFloat32Vec3* psTo, bool bBackFaces, SFloat32Vec3* psNormal)
+bool CSurroundings::Meets(SFloat32Vec3* psFrom, SFloat32Vec3* psTo, bool bBackFaces, SFloat32Vec3* psNormal, float32* pfDistance)
 {
 	SFloat32Ray			sRay;
 	SMeshFaceTreeQuery	sQuery;
@@ -252,7 +259,34 @@ bool CSurroundings::Meets(SFloat32Vec3* psFrom, SFloat32Vec3* psTo, bool bBackFa
 			*psNormal = *psNormal * -1.0f;
 		}
 	}
+	if (bMet && (pfDistance != NULL))
+	{
+		*pfDistance = sQuery.fFar;
+	}
 	return bMet;
+}
+
+
+float32 CSurroundings::GetLowest(void)
+{
+	CSurrounding*	pcMesh;
+	float32			fLowest;
+	bool			bAny;
+	size			i;
+	lsize			u;
+
+	fLowest = 0.0f;
+	bAny = false;
+	for (i = 0; i < mapMeshes.NumElements(); i++)
+	{
+		pcMesh = &mapMeshes.Get(i);
+		for (u = 0; u < pcMesh->masPositions.NumElements(); u++)
+		{
+			fLowest = (!bAny || (pcMesh->masPositions.Get(u)->y < fLowest)) ? pcMesh->masPositions.Get(u)->y : fLowest;
+			bAny = true;
+		}
+	}
+	return fLowest;
 }
 
 

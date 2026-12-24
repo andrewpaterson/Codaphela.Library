@@ -7,7 +7,9 @@ along every branch.
 - [`CShapeStems`] is the thick stems as one solid, each branch blended into the one it grows from.
 - [`CMeshWood`] makes the mesh: that solid as an isosurface, and a tube round every thinner stem.
 - [`CSolidStems`] reads a texture along the stems, so its grain follows them.
-- [`CMeshTree`] is the [generator](generators.md) that puts them together, and [leaves](leaves.md) on them.
+- [`CMeshGrown`] is a [generator](generators.md) that puts them together, and [leaves](leaves.md) on them. It's what a
+  tree and a [climber](climbers.md) share.
+- [`CMeshTree`] is the tree.
 
 ## Stems
 

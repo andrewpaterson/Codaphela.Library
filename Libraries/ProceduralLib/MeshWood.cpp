@@ -317,18 +317,14 @@ Ptr<CMeshSheet> CMeshWood::MakeSheet(ELifetime eLifetime, float32 fTwig)
 	SMeshWoodStrips		sStrips;
 	Ptr<CMeshSheet>		pSheet;
 	CMesh*				pcMesh;
-	CMeshUVLayer*		pcLayer;
-	SMeshUVFace*		psUVs;
 	SFloat32Vec3		sOut;
 	SFloat32Vec3		sPosition;
 	float32				fRadius;
 	float32				fAngle;
-	int					aiCorners[NUM_FACE_CORNERS];
 	int					iFirst;
 	int					iStrip;
 	int					i;
 	int					j;
-	int					k;
 
 	GetMeshWoodStrips(&sStrips, fTwig);
 	pSheet = OLMalloc<CMeshSheet>(eLifetime, sStrips.fWidth, sStrips.fHeight, MESH_WOOD_FINER);
@@ -348,7 +344,6 @@ Ptr<CMeshSheet> CMeshWood::MakeSheet(ELifetime eLifetime, float32 fTwig)
 			}
 		}
 	}
-	pcLayer = pcMesh->mcUVs.mcLayers.Get(0);
 	for (iStrip = 0; iStrip < MESH_WOOD_STRIPS; iStrip++)
 	{
 		for (i = 0; i < MESH_WOOD_STRIP_SIDES; i++)
@@ -356,15 +351,7 @@ Ptr<CMeshSheet> CMeshWood::MakeSheet(ELifetime eLifetime, float32 fTwig)
 			iFirst = (iStrip * (MESH_WOOD_STRIP_SIDES + 1) + i) * 2;
 			for (j = 0; j < 2; j++)
 			{
-				aiCorners[0] = iFirst;
-				aiCorners[1] = (j == 0) ? iFirst + 2 : iFirst + 3;
-				aiCorners[2] = (j == 0) ? iFirst + 3 : iFirst + 1;
-				pcMesh->AddFace(aiCorners[0], aiCorners[1], aiCorners[2]);
-				psUVs = pcLayer->mcFaces.Get(pcMesh->NumFaces() - 1);
-				for (k = 0; k < NUM_FACE_CORNERS; k++)
-				{
-					psUVs->aiUVs[k] = aiCorners[k];
-				}
+				pSheet->AddFace(iFirst, (j == 0) ? iFirst + 2 : iFirst + 3, (j == 0) ? iFirst + 3 : iFirst + 1);
 			}
 		}
 	}

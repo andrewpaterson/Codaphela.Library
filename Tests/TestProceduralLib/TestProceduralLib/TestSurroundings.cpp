@@ -5,36 +5,16 @@
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/Objects.h"
-#include "SupportLib/MeshBoxEditor.h"
-#include "SupportLib/MeshEditor.h"
 #include "ProceduralLib/MeshTree.h"
 #include "ProceduralLib/Surroundings.h"
 #include "TestLib/Assert.h"
+#include "MeshMeasures.h"
 
 
 #define TEST_SURROUNDINGS_WALL	0.6f	//How far from the trunk the wall's near side is.
 
 
-//A box between two corners.
-static Ptr<CMesh> TestSurroundingsBox(float32 x1, float32 y1, float32 z1, float32 x2, float32 y2, float32 z2)
-{
-	Ptr<CMeshEditor>	pEditor;
-	SFloat32Vec3		sStart;
-	SFloat32Vec3		sX;
-	SFloat32Vec3		sY;
-	SFloat32Vec3		sZ;
-
-	sStart.Init(x1, y1, z1);
-	sX.Init(x2 - x1, 0.0f, 0.0f);
-	sY.Init(0.0f, y2 - y1, 0.0f);
-	sZ.Init(0.0f, 0.0f, z2 - z1);
-	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
-	pEditor->mcModifiers.InsertModifier(0, OPMalloc<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 1, 1, 1));
-	return pEditor->GetOutput();
-}
-
-
-static Ptr<CMesh> TestSurroundingsWall(void) { return TestSurroundingsBox(TEST_SURROUNDINGS_WALL, -1.0f, -8.0f, TEST_SURROUNDINGS_WALL + 0.4f, 12.0f, 8.0f); }
+static Ptr<CMesh> TestSurroundingsWall(void) { return MakeBoxMesh(TEST_SURROUNDINGS_WALL, -1.0f, -8.0f, TEST_SURROUNDINGS_WALL + 0.4f, 12.0f, 8.0f); }
 
 
 //pMesh as it is, moved.  It's kept until the tests end, as the surroundings only point at it.
@@ -114,6 +94,7 @@ void TestSurroundingsLight(void)
 	SFloat32Vec3		sPosition;
 	SFloat32Vec3		sTo;
 	SFloat32Vec3		sNormal;
+	float32				fDistance;
 	float32				fOpen;
 
 	sSun.sTowards.Init(1.0f, 1.0f, 0.0f);
@@ -124,22 +105,27 @@ void TestSurroundingsLight(void)
 	pSurroundings = OTMalloc<CSurroundings>();
 	TestSurroundingsAdd(pSurroundings, OPMalloc<CMesh>());
 	AssertSize(0, pSurroundings->NumMeshes());
+	AssertFloat(0.0f, pSurroundings->GetLowest(), 5);
 	pSurroundings->GetLight(&sPosition, 0.1f, &sSun, &sLight);
 	AssertFloat(1.0f, sLight.fOpen, 5);
 
-	TestSurroundingsAdd(pSurroundings, TestSurroundingsBox(-1000.0f, 3.0f, -1000.0f, 1000.0f, 3.1f, 1000.0f));
+	TestSurroundingsAdd(pSurroundings, MakeBoxMesh(-1000.0f, 3.0f, -1000.0f, 1000.0f, 3.1f, 1000.0f));
 	AssertSize(1, pSurroundings->NumMeshes());
 	pSurroundings->GetLight(&sPosition, 0.1f, &sSun, &sLight);
 	AssertFloat(0.0f, sLight.fOpen, 5);
 	AssertFloat(0.0f, sLight.sPull.x, 3);
 	AssertFloat(0.0f, sLight.sPull.y, 3);
+	sTo.Init(0.0f, 5.0f, 0.0f);
+	AssertTrue(pSurroundings->Meets(&sPosition, &sTo, true, &sNormal, &fDistance));
+	AssertFloat(2.0f, fDistance, 4);
+	AssertFloat(3.0f, pSurroundings->GetLowest(), 4);
 	sPosition.y = 5.0f;
 	pSurroundings->GetLight(&sPosition, 0.1f, &sSun, &sLight);
 	AssertFloat(1.0f, sLight.fOpen, 5);
 
 	//Beside an endless wall half the sky is gone, and the sun with it if it's behind.
 	pSurroundings = OTMalloc<CSurroundings>();
-	TestSurroundingsAdd(pSurroundings, TestSurroundingsBox(0.5f, -1000.0f, -1000.0f, 0.6f, 1000.0f, 1000.0f));
+	TestSurroundingsAdd(pSurroundings, MakeBoxMesh(0.5f, -1000.0f, -1000.0f, 0.6f, 1000.0f, 1000.0f));
 	sPosition.Init(0.0f, 1.0f, 0.0f);
 	pSurroundings->GetLight(&sPosition, 0.1f, &sSun, &sLight);
 	AssertTrue((sLight.fOpen > 0.2f) && (sLight.fOpen < 0.4f));
@@ -246,7 +232,7 @@ void TestSurroundingsGround(void)
 	for (i = 0; i < 2; i++)
 	{
 		pSurroundings = OTMalloc<CSurroundings>();
-		TestSurroundingsAdd(pSurroundings, TestSurroundingsBox(-20.0f, -1.0f, -20.0f, 20.0f, 0.0f, 20.0f), 0.0f, i * 0.05f);
+		TestSurroundingsAdd(pSurroundings, MakeBoxMesh(-20.0f, -1.0f, -20.0f, 20.0f, 0.0f, 20.0f), 0.0f, i * 0.05f);
 		TestSurroundingsGrow(&cGrowth, &sGrowth, &pSurroundings, 16);
 		AssertInt(0, TestSurroundingsThrough(&cGrowth, &pSurroundings));
 		AssertTrue(cGrowth.NumPoints() * 2 > iOpen);
@@ -260,7 +246,7 @@ void TestSurroundingsGround(void)
 	}
 
 	pSurroundings = OTMalloc<CSurroundings>();
-	TestSurroundingsAdd(pSurroundings, TestSurroundingsBox(-1.5f, 1.5f, -1.5f, 1.5f, 1.6f, 1.5f));
+	TestSurroundingsAdd(pSurroundings, MakeBoxMesh(-1.5f, 1.5f, -1.5f, 1.5f, 1.6f, 1.5f));
 	sGrowth.Init();
 	TestSurroundingsGrow(&cGrowth, &sGrowth, &pSurroundings, 16);
 	AssertInt(0, TestSurroundingsThrough(&cGrowth, &pSurroundings));
@@ -368,7 +354,6 @@ void TestSurroundingsTree(void)
 void TestSurroundingsReport(void)
 {
 	Ptr<CMeshTree>		pTree;
-	Ptr<CMeshEditor>	pEditor;
 	Ptr<CSurroundings>	pSurroundings;
 	Ptr<CMesh>			pOther;
 	CTimer				cTimer;
@@ -376,9 +361,7 @@ void TestSurroundingsReport(void)
 	int32				iAge;
 	int32				i;
 
-	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
-	pEditor->mcModifiers.InsertModifier(0, OPMalloc<CMeshTree>());
-	pOther = pEditor->GetOutput();
+	pOther = MakeGeneratedMesh(OPMalloc<CMeshTree>());
 	printf("\n  Age  Beside    Faces    Points       Add      Grow\n");
 	cTimer.Init();
 	for (iAge = 10; iAge <= 30; iAge += 10)

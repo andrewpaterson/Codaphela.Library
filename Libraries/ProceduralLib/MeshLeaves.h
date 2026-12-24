@@ -42,6 +42,9 @@ class CMeshGenerator;
 	{ "Leaf rows",		MMPK_Whole,	MMPU_None,		2.0,	16.0,						3.0,	NULL,	0,	true },
 
 
+#define MLS_NumSettings	9  //How many MESH_LEAF_PARAMETERS has.
+
+
 //Where each variant is in the sheet, in its length.
 struct SMeshLeafCell
 {

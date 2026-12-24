@@ -78,6 +78,12 @@
     <ClCompile Include="MeshFoliage.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="MeshClimber.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshGrown.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="Leaf.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
@@ -112,6 +118,9 @@
       <Filter>Source\Generator</Filter>
     </ClCompile>
     <ClCompile Include="PlantKinds.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="ClimberKinds.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
     <ClCompile Include="MeshRock.cpp">
@@ -224,6 +233,12 @@
     <ClInclude Include="MeshFoliage.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
+    <ClInclude Include="MeshClimber.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshGrown.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
     <ClInclude Include="Leaf.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
@@ -255,6 +270,9 @@
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="PlantKinds.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="ClimberKinds.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="PlantSpecies.h">
@@ -350,6 +368,9 @@
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\plants.md">
+      <Filter>Docs\libraries\procedurallib</Filter>
+    </None>
+    <None Include="Docs\libraries\procedurallib\climbers.md">
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\textures.md">

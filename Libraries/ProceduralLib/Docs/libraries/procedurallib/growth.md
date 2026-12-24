@@ -78,6 +78,8 @@ The first length of a plant may come out through a face's back, so it can be pla
 
 It's about the lines the stems follow. A limb that thickens later may press into a wall it grew along.
 
+A climber ([`SGrowthClimb`]) holds on to its surroundings instead ([Climbers](climbers.md)).
+
 ## The skeleton
 
 An [`SGrowthPoint`] is a joint and the length of stem that ends there.

@@ -30,6 +30,7 @@ void TestTreeSpecies(void);
 void TestMeshLeaves(void);
 void TestMeshPlant(void);
 void TestMeshFlowers(void);
+void TestMeshClimber(void);
 void TestSolidGenerators(void);
 void TestSolidOperators(void);
 void TestSolidMaterials(void);
@@ -68,6 +69,7 @@ int __cdecl main(void)
 	TestMeshLeaves();
 	TestMeshPlant();
 	TestMeshFlowers();
+	TestMeshClimber();
 	TestSolidGenerators();
 	TestSolidOperators();
 	TestSolidMaterials();

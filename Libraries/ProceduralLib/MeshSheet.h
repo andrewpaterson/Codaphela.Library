@@ -48,6 +48,7 @@ public:
 
 	Ptr<CMeshSheet>	Copy(ELifetime eLifetime);
 
+	void	AddFace(int32 iCorner1, int32 iCorner2, int32 iCorner3);  //Of its mesh, whose corners each have the UV of their number.
 	void	GetImageSize(int32* piWidth, int32* piHeight, float32 fTexelsPerUnit, int32 iLargest);  //iLargest texels a side at most, 0 for any.
 };
 

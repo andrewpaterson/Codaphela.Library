@@ -235,7 +235,7 @@ void TestTreeSpeciesMaterials(void)
 	sNormal.Init(0.0f, 0.0f, 1.0f);
 	for (iSpecies = 0; iSpecies < pTree->NumPresets(); iSpecies++)
 	{
-		for (iSlot = 0; iSlot <= MTL_Leaf; iSlot++)
+		for (iSlot = 0; iSlot <= PSL_Leaf; iSlot++)
 		{
 			pMaterial = pTree->MakePresetMaterial(LT_Persistent, iSpecies, iSlot);
 			AssertTrue(pMaterial.IsNotNull());
@@ -248,11 +248,11 @@ void TestTreeSpeciesMaterials(void)
 			}
 			aafGreen[iSlot][iSpecies] = fSum;
 		}
-		AssertTrue(aafGreen[MTL_Leaf][iSpecies] > aafGreen[MTL_Bark][iSpecies]);
+		AssertTrue(aafGreen[PSL_Leaf][iSpecies] > aafGreen[PSL_Stem][iSpecies]);
 		for (i = 0; i < iSpecies; i++)
 		{
-			AssertFalse(aafGreen[MTL_Leaf][iSpecies] == aafGreen[MTL_Leaf][i]);
-			AssertFalse(aafGreen[MTL_Bark][iSpecies] == aafGreen[MTL_Bark][i]);
+			AssertFalse(aafGreen[PSL_Leaf][iSpecies] == aafGreen[PSL_Leaf][i]);
+			AssertFalse(aafGreen[PSL_Stem][iSpecies] == aafGreen[PSL_Stem][i]);
 		}
 	}
 	pMaterial = NULL;

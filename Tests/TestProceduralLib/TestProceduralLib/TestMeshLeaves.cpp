@@ -389,7 +389,7 @@ static int32 TestMeshLeavesCount(Ptr<CMeshTree> pTree, float32* pfArea, SFloat32
 	*pfArea = 0.0f;
 	for (i = 0; i < pMesh->NumFaces(); i++)
 	{
-		if (pMesh->mcMaterials.mcFaces.GetValue(i) == MTL_NumSlots + MTH_Leaves)
+		if (pMesh->mcMaterials.mcFaces.GetValue(i) == PSL_NumSlots + MGH_Leaves)
 		{
 			if (iLeaves == 0)
 			{
@@ -422,9 +422,9 @@ void TestMeshLeavesTree(void)
 	int32			iFewer;
 
 	pTree = OTMalloc<CMeshTree>();
-	AssertInt(MTL_NumSlots, pTree->NumSlots());
-	AssertString("Leaf", pTree->GetSlotName(MTL_Leaf));
-	AssertInt(MTL_Leaf, pTree->GetSheetSlot(MTH_Leaves));
+	AssertInt(PSL_NumSlots, pTree->NumSlots());
+	AssertString("Leaf", pTree->GetSlotName(PSL_Leaf));
+	AssertInt(PSL_Leaf, pTree->GetSheetSlot(MGH_Leaves));
 	pTree->SetParameterValue(MTS_Age, 12);
 	pTree->SetParameterValue(MTS_LeafFaces, 1000000);
 	iLeaves = TestMeshLeavesCount(pTree, &fArea, &sFirst);

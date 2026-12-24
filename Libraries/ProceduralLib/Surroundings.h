@@ -49,6 +49,8 @@ struct SSurroundingsSun
 {
 	SFloat32Vec3	sTowards;  //A unit.
 	float32			fShare;
+
+	void	Point(float32 fAround, float32 fHeight, float32 fItsShare);  //Angles in radians, fHeight up from level.
 };
 
 
@@ -83,8 +85,9 @@ public:
 	void	Add(CMesh* pcMesh, SFloat4x4* psPlace);
 	size	NumMeshes(void);
 	void	GetLight(SFloat32Vec3* psPosition, float32 fFrom, SSurroundingsSun* psSun, SSurroundingsLight* psLight);  //What's nearer than fFrom isn't in the way.
-	bool	Meets(SFloat32Vec3* psFrom, SFloat32Vec3* psTo, bool bBackFaces, SFloat32Vec3* psNormal);  //psNormal is on psFrom's side of the first face between them.
+	bool	Meets(SFloat32Vec3* psFrom, SFloat32Vec3* psTo, bool bBackFaces, SFloat32Vec3* psNormal, float32* pfDistance = NULL);  //psNormal is on psFrom's side of the first face between them.
 	bool	Nearest(SFloat32Vec3* psPosition, float32 fWithin, SFloat32Vec3* psOn);
+	float32	GetLowest(void);  //The height of the lowest corner there is, 0 for none.
 
 protected:
 	bool	IsBlocked(SFloat32Vec3* psPosition, float32 fFrom, SFloat32Vec3* psDirection);

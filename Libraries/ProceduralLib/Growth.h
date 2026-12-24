@@ -30,6 +30,17 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define GROWTH_MOST_POINTS	200000	//It grows no more once it has as many.
 
 
+//How a climber holds on.  What it holds is its surroundings, and the ground.
+struct SGrowthClimb
+{
+	bool	bClimbs;  //False for a plant that stands by itself, which has no use for the rest.
+	float32	fCling;  //0 to 1: how many of its shoots hold on.  The others go off into the air.
+	float32	fRise;  //How strongly those that hold go up what they hold, or down if it's below 0.
+	float32	fHang;  //How strongly a shoot in the air bends down.
+	float32	fReach;  //How far off a shoot turns to something to hold, in lengths of stem.
+};
+
+
 //How a plant grows.  Angles are in radians.
 struct SGrowth
 {
@@ -51,6 +62,7 @@ struct SGrowth
 	int32	iBudYears;  //How many years a bud waits to grow before it dies.
 
 	SSurroundingsSun	sSun;  //Which matters only through what's in its way.
+	SGrowthClimb		sClimb;
 
 	void	Init(void);  //A broad tree of the temperate kind.
 };
@@ -74,6 +86,7 @@ struct SGrowthPoint
 	bool			bEnd;  //Its stem may go on from it.
 
 	SSurroundingsLight	sLight;  //What the surroundings leave of it.
+	SFloat32Vec3		sOff;  //A climber's that holds something: a unit, away from what it holds.  None for any other.
 };
 
 
@@ -84,8 +97,9 @@ typedef CArrayLargeTemplate<SGrowthPoint>	CArrayGrowthPoint;
 struct SGrowthFlow
 {
 	float32	fLit;  //The light at it: 1 for full.
-	float32	fLight;  //All the light the buds from it on have,
-	float32	fShare;  //and the growth that comes to it.
+	float32	fLight;  //All the light the buds from it on have, by what it's worth to them,
+	float32	fAll;  //and as it is.
+	float32	fShare;  //The growth that comes to it.
 	int32	iLengths;  //In it and all above.
 	float32	fWeights;  //What fShare is shared by: its stem's, its branches' and its buds'.
 	bool	bShed;
@@ -108,6 +122,10 @@ typedef CArrayLargeTemplate<SGrowthFlow>	CArrayGrowthFlow;
 //it too, and a shoot that would go into one turns along it, or stops.
 //
 //A shoot that would go under the ground, the lowest place planted, stops there.
+//
+//A climber (SGrowthClimb) holds on to what's about it.  A shoot of its that holds goes along the surface, as far off it as its thinnest stem is
+//thick, over edges and round corners.  One that doesn't goes off it and hangs.  One planted on top of something has its ground at the lowest of
+//what's about it.
 //
 //What comes out is points with a position, a direction, a thickness, a parent and the year each grew in: where the wood goes and where the leaves do.
 //
@@ -147,10 +165,18 @@ protected:
 	void			ShareGrowth(void);
 	void			GrowShoots(void);
 	void			GrowShoot(int32 iFrom, int32 iBud, float32 fShare);
+	bool			StepClear(SFloat32Vec3* psDirection, int32 iFrom, float32 fLength, SFloat32Vec3* psTo);  //False if there's nowhere for it to go.
+	bool			StepHeld(SFloat32Vec3* psDirection, int32 iFrom, float32 fLength, SFloat32Vec3* psTo, SFloat32Vec3* psOff);
+	void			LetGo(SFloat32Vec3* psDirection, SGrowthPoint* psFrom);
+	void			TurnToHold(SFloat32Vec3* psDirection, SGrowthPoint* psFrom);
+	void			TurnAlong(SFloat32Vec3* psDirection, SFloat32Vec3* psOff, int32 iFrom);
+	bool			RestOn(SFloat32Vec3* psPosition, float32 fWithin, SFloat32Vec3* psOff);  //False if there's nothing so near.
+	bool			NearestToHold(SFloat32Vec3* psPosition, float32 fWithin, SFloat32Vec3* psOn, SFloat32Vec3* psOff);
+	void			StandOn(SGrowthPoint* psPlanted);
 	void			CountCarried(int32 iFirstNew);
 	bool			TurnAside(SFloat32Vec3* psDirection, int32 iFrom, float32 fLength);  //False if there's nowhere for it to go.
 	void			FindLight(SGrowthPoint* psPoint);
-	int32			AddPoint(int32 iFrom, int32 iOrder, SFloat32Vec3* psDirection, float32 fLength);
+	int32			AddPoint(int32 iFrom, int32 iOrder, SFloat32Vec3* psDirection, SFloat32Vec3* psPosition, SFloat32Vec3* psOff);
 	void			SetRadii(void);
 };
 

@@ -20,11 +20,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __MESH_TREE_H__
 #define __MESH_TREE_H__
-#include "Growth.h"
-#include "MeshGenerator.h"
-#include "MeshFlowers.h"
-#include "MeshLeaves.h"
-#include "MeshWood.h"
+#include "MeshGrown.h"
 #include "ShapeStems.h"
 
 
@@ -96,77 +92,40 @@ enum EMeshTreeSetting
 };
 
 
-enum EMeshTreeSlot
-{
-	MTL_Bark,
-	MTL_Leaf,
-	MTL_Petal,
-	MTL_Centre,
-
-	MTL_NumSlots,
-};
-
-
-enum EMeshTreeSheet
-{
-	MTH_Twigs,
-	MTH_Leaves,
-	MTH_Petals,
-	MTH_Centres,
-
-	MTH_NumSheets,
-};
-
-
 //A tree, grown from its settings and a seed (CGrowth) and made into wood (CMeshWood) with leaves on it (CMeshLeaves), and blossom (CMeshFlowers).  Or a stand of
 //several, grown together, so each has what light the others leave.
 //
-//What's grown is kept until a setting it's of changes, so its texture's place, and another kind of leaf, don't grow it again.  Coarse, it's grown
-//the same and is tubes all through, with fewer sides, and has fewer leaves.
+//Coarse, it's grown the same and is tubes all through.
 //Design page: Docs/libraries/procedurallib/wood.md
-class CMeshTree : public CMeshGenerator
+class CMeshTree : public CMeshGrown
 {
 CONSTRUCTABLE(CMeshTree);
 DESTRUCTABLE(CMeshTree);
 protected:
-	CGrowth				mcGrowth;
-	CStems				mcStems;
 	Ptr<CShapeStems>	mpSolid;  //NULL for nothing thick enough, or not grown.
-	bool				mbGrown;  //For mafGrown.  Neither is saved, nor what's grown.
-	float64				mafGrown[MTS_Leaves];  //The settings before the leaves'.
 
 public:
 	void				Init(void);
 	void				Class(void) override;
-	void				Free(void) override;
 
-	void				Generate(CMeshEditor* pcMeshEditor) override;
-	bool				UsesSurroundings(void) override;
-	int32				NumSlots(void) override;
 	const char*			GetSlotName(int32 iSlot) override;
 	const char*			GetPresetsName(void) override;
 	int32				NumPresets(void) override;
 	const char*			GetPresetName(int32 iPreset) override;
 	Ptr<CSolidTexture>	MakePresetMaterial(ELifetime eLifetime, int32 iPreset, int32 iSlot) override;
-	int32				NumSheets(void) override;
-	int32				GetSheetSlot(int32 iSheet) override;
-	Ptr<CMeshSheet>		MakeSheet(ELifetime eLifetime, int32 iSheet) override;
 	Ptr<CSolidTexture>	PlaceTexture(ELifetime eLifetime, int32 iSlot, Ptr<CSolidTexture> pTexture) override;
-
-	bool				Grow(void);  //If it isn't.  False if it was stopped.
-	CGrowth*			GetGrowth(void);
-	CStems*				GetStems(void);
 
 protected:
 	bool				KeepsSetting(int32 iSetting) override;
 	void				GivePreset(int32 iPreset) override;
 	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override;
-	void				GetGrowthSettings(SGrowth* psGrowth);
-	void				PlantAll(void);
+	const SMeshGrown*	GetGrown(void) override;
+	void				GetGrowthSettings(SGrowth* psGrowth) override;
+	void				PlantAll(void) override;
+	void				MakeStems(void) override;
+	void				AddWood(CMeshWood* pcWood) override;
 	bool				CanPlant(SFloat32Vec3* psPosition);
 	bool				FindPlace(int32 iTree, SFloat32Vec3* psPosition);
-	void				AddLeaves(CMeshPart* pcPart);
-	void				AddFlowers(CMeshPart* pcPart);
 	float32				LeastSolid(void);  //How thick a stem of the solid is at least.
 };
 

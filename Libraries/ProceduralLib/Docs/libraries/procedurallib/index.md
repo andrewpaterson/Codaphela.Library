@@ -20,6 +20,7 @@ and Size16.
 | [Wood](wood.md) | a skeleton's stems as a mesh: the thick ones one smooth solid, the rest tubes; bark that runs along them; the tree generator |
 | [Leaves](leaves.md) | a leaf's outline from settings, as triangles; thousands of copies of a few sharing one image; leaves on a growth's stems; flowers, whose petals are leaves |
 | [Plants](plants.md) | a plant that isn't a tree, of a few curved stems with leaves and flowers on them: grass, reeds, ferns, palms, daisies |
+| [Climbers](climbers.md) | a plant that holds on to what's about it, along the ground, up walls and over edges: ivy, a climbing rose |
 | [Texture Generators](textures.md) | noise; the solid texture generators and operators; the graph and materials built from them; materials as files; filtering; and the bake |
 
 ## Its parts
@@ -30,7 +31,7 @@ and Size16.
 | Surface extraction | [`MarchingCubes.h`], [`IsosurfaceFit.h`], [`DualContouring.h`], [`IsosurfaceOctree.h`] | marching cubes, the vertex fit, dual contouring on a grid and on an octree |
 | Mesh modifiers | [`MeshShapeEditor.h`], [`MeshShapeNormals.h`] | a shape as a mesh editor's source, and its normals from the shape |
 | Displacement | [`ShapeDisplaced.h`] | a shape moved out along its normal by a texture's height |
-| Things from a seed | [`MeshGenerator.h`], [`MeshSheet.h`], [`MeshRock.h`], [`ShapeRock.h`], [`MeshTree.h`], [`TreeSpecies.h`], [`MeshPlant.h`], [`PlantKinds.h`] | what every generator is, a rock, a tree and its species, and a plant and its kinds |
+| Things from a seed | [`MeshGenerator.h`], [`MeshSheet.h`], [`MeshRock.h`], [`ShapeRock.h`], [`MeshGrown.h`], [`MeshTree.h`], [`TreeSpecies.h`], [`MeshClimber.h`], [`ClimberKinds.h`], [`MeshPlant.h`], [`PlantKinds.h`] | what every generator is, a rock, what's grown (a tree and its species, a climber and its kinds), and a plant and its kinds |
 | Growth | [`Growth.h`], [`GrowthShade.h`] | a plant's skeleton, grown, and how shaded each place about it is |
 | Wood | [`Stems.h`], [`ShapeStems.h`], [`MeshWood.h`], [`SolidStems.h`] | a skeleton's stems made into a mesh, and textures along them |
 | Leaves | [`Leaf.h`], [`MeshFoliage.h`], [`MeshLeaves.h`], [`MeshFlowers.h`], [`MeshPart.h`] | a leaf, leaves and flowers on a mesh, and what they and wood are added to a mesh through |

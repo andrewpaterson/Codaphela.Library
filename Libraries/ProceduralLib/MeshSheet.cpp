@@ -65,6 +65,18 @@ void CMeshSheet::Class(void)
 void CMeshSheet::Free(void) {}
 
 
+void CMeshSheet::AddFace(int32 iCorner1, int32 iCorner2, int32 iCorner3)
+{
+	SMeshUVFace*	psUVs;
+
+	mpMesh->AddFace(iCorner1, iCorner2, iCorner3);
+	psUVs = mpMesh->mcUVs.mcLayers.Get(0)->mcFaces.Get(mpMesh->NumFaces() - 1);
+	psUVs->aiUVs[0] = iCorner1;
+	psUVs->aiUVs[1] = iCorner2;
+	psUVs->aiUVs[2] = iCorner3;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // One of its own mesh, for a bake that lays its image's size on it.

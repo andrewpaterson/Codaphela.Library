@@ -90,6 +90,7 @@
     <ClCompile Include="TestTreeSpecies.cpp" />
     <ClCompile Include="TestMeshPlant.cpp" />
     <ClCompile Include="TestMeshFlowers.cpp" />
+    <ClCompile Include="TestMeshClimber.cpp" />
     <ClCompile Include="TestMeshLeaves.cpp" />
     <ClCompile Include="TestShapeScene.cpp" />
     <ClCompile Include="TestMeshShapeNormals.cpp" />

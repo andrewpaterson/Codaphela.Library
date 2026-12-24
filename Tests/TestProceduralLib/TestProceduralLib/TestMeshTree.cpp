@@ -36,12 +36,6 @@ static Ptr<CMeshEditor> TestMeshTreeEditor(Ptr<CMeshTree> pTree)
 }
 
 
-static Ptr<CMesh> TestMeshTreeMake(Ptr<CMeshTree> pTree)
-{
-	return TestMeshTreeEditor(pTree)->GetOutput();
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The mesh is closed, faces out, of the two kinds of wood, and each tube
@@ -79,10 +73,10 @@ void TestMeshTreeWhole(void)
 	lsize				u;
 
 	pTree = TestMeshTreeBare();
-	AssertInt(MTL_NumSlots, pTree->NumSlots());
-	AssertInt(MTH_NumSheets, pTree->NumSheets());
-	AssertInt(MTL_Bark, pTree->GetSheetSlot(MTH_Twigs));
-	pMesh = TestMeshTreeMake(pTree);
+	AssertInt(PSL_NumSlots, pTree->NumSlots());
+	AssertInt(MGH_NumSheets, pTree->NumSheets());
+	AssertInt(PSL_Stem, pTree->GetSheetSlot(MGH_Twigs));
+	pMesh = MakeGeneratedMesh(pTree);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));
 
 	iSolid = 0;
@@ -95,7 +89,7 @@ void TestMeshTreeWhole(void)
 		psNormals = pMesh->mcNormals.mcFaces.Get(iFace);
 		psUVs = pMesh->mcUVs.mcLayers.Get(0)->mcFaces.Get(iFace);
 		MeshFaceNormal(&pMesh, iFace, &sNormal, &sMiddle);
-		if (pMesh->mcMaterials.mcFaces.GetValue(iFace) == MTL_Bark)
+		if (pMesh->mcMaterials.mcFaces.GetValue(iFace) == PSL_Stem)
 		{
 			iSolid++;
 			iWrong += (psUVs->aiUVs[0] == -1) ? 0 : 1;
@@ -103,7 +97,7 @@ void TestMeshTreeWhole(void)
 		else
 		{
 			iTubes++;
-			iWrong += (pMesh->mcMaterials.mcFaces.GetValue(iFace) == MTL_NumSlots + MTH_Twigs) ? 0 : 1;
+			iWrong += (pMesh->mcMaterials.mcFaces.GetValue(iFace) == PSL_NumSlots + MGH_Twigs) ? 0 : 1;
 			for (i = 0; i < NUM_FACE_CORNERS; i++)
 			{
 				psUV = pMesh->mcUVs.mcLayers.Get(0)->mcUVs.Get(psUVs->aiUVs[i]);
@@ -178,10 +172,10 @@ void TestMeshTreeSame(void)
 
 	pTree = TestMeshTreeBare();
 	pTree->SetParameterValue(MTS_Age, 12);
-	pFirst = TestMeshTreeMake(pTree);
+	pFirst = MakeGeneratedMesh(pTree);
 	pTree = TestMeshTreeBare();
 	pTree->SetParameterValue(MTS_Age, 12);
-	pSecond = TestMeshTreeMake(pTree);
+	pSecond = MakeGeneratedMesh(pTree);
 	AssertInt(pFirst->NumFaces(), pSecond->NumFaces());
 	AssertInt(pFirst->NumCorners(), pSecond->NumCorners());
 	bSame = true;
@@ -231,7 +225,7 @@ void TestMeshTreeCoarse(void)
 	iSolid = 0;
 	for (iFace = 0; iFace < pMesh->NumFaces(); iFace++)
 	{
-		iSolid += (pMesh->mcMaterials.mcFaces.GetValue(iFace) == MTL_Bark) ? 1 : 0;
+		iSolid += (pMesh->mcMaterials.mcFaces.GetValue(iFace) == PSL_Stem) ? 1 : 0;
 	}
 	AssertInt(0, iSolid);
 	pTree->SetCoarse(false);
@@ -272,7 +266,7 @@ void TestMeshTreeSheet(void)
 	int				iFace;
 
 	pTree = TestMeshTreeBare();
-	pSheet = pTree->MakeSheet(LT_Transient, MTH_Twigs);
+	pSheet = pTree->MakeSheet(LT_Transient, MGH_Twigs);
 	AssertTrue(pSheet->mpMesh->NumFaces() > 0);
 	pcLayer = pSheet->mpMesh->mcUVs.mcLayers.Get(0);
 	iWrong = 0;
@@ -332,7 +326,7 @@ void TestMeshTreeReport(void)
 			pTree->Grow();
 			cTimer.Update();
 			fGrow = (float32)cTimer.GetUpdateTimeInSeconds();
-			pMesh = TestMeshTreeMake(pTree);
+			pMesh = MakeGeneratedMesh(pTree);
 			cTimer.Update();
 			printf("%5d %7d %8d %9d %9.3f %9.3f\n", iAge, iCoarse, (int)pTree->GetGrowth()->NumPoints(), pMesh->NumFaces(), fGrow, fGrow + cTimer.GetUpdateTimeInSeconds());
 			if ((pvFile != NULL) && (iCoarse == 0))

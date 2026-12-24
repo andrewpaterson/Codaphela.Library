@@ -203,8 +203,6 @@ Ptr<CMeshSheet> CMeshLeaves::MakeSheet(ELifetime eLifetime, SLeaf* psLeaf, uint3
 	int					iFirst;
 	int32				iVariant;
 	size				i;
-	int					iFace;
-	int					j;
 
 	MakeLeaves(acLeaves, psLeaf, uiSeed, &sCell);
 	pSheet = OLMalloc<CMeshSheet>(eLifetime, sCell.fWidth * sCell.fFiner * LEAF_VARIANTS, sCell.fHeight, MESH_LEAVES_FINER);
@@ -222,12 +220,7 @@ Ptr<CMeshSheet> CMeshLeaves::MakeSheet(ELifetime eLifetime, SLeaf* psLeaf, uint3
 		for (i = 0; i < acLeaves[iVariant].NumFaces(); i++)
 		{
 			piFace = acLeaves[iVariant].GetFace(i);
-			pcMesh->AddFace(iFirst + piFace[0], iFirst + piFace[1], iFirst + piFace[2]);
-			iFace = pcMesh->NumFaces() - 1;
-			for (j = 0; j < NUM_FACE_CORNERS; j++)
-			{
-				pcMesh->mcUVs.mcLayers.Get(0)->mcFaces.Get(iFace)->aiUVs[j] = iFirst + piFace[j];
-			}
+			pSheet->AddFace(iFirst + piFace[0], iFirst + piFace[1], iFirst + piFace[2]);
 		}
 		acLeaves[iVariant].Kill();
 	}
