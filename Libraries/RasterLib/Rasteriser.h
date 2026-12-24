@@ -172,8 +172,10 @@ struct SRasterDrawRun
 	SRasterBump				sBump;
 	SRasterBump				sBackBump;  //As sBump for their backs, if they're two sided.
 
-	SRasterBump*	Bump(bool bBack);
-	bool			IsTextured(void) const;
+	SRasterBump*			Bump(bool bBack);
+	bool					IsTextured(void) const;
+	void					Corners(SRasterTriangle* psTriangle, int32* aiIndex) const;
+	SRasterScreenVertex*	Face(SRasterTriangle* psTriangle, int32* aiIndex) const;
 };
 
 
@@ -287,7 +289,7 @@ protected:
 	void	DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera, CRasterTarget* pcTarget);
 	size	NumDrawRuns(CRasterMesh* pcMesh, ERasterBlend eBlend);
 	void	InitDrawRun(SRasterDrawRun* psDest, CRasterMesh* pcMesh, size uiRun, SRasterScreenVertex* psScreen, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight);
-	void	AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight, SRasterDrawable** ppsDrawables);
+	void	DrawMesh(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight, SRasterDrawable** ppsDrawables);
 	void	AddListJobs(SRasterDrawRun* psRun, CRasterTarget* pcTarget, SRasterDrawable** ppsDrawables);
 	void	DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, ERasterBlend eBlend, int32 iTop, int32 iBottom);
 	template<int CHANNELS>
@@ -300,7 +302,6 @@ protected:
 	bool	ClipFace(SRasterClipped* psDest, SRasterDrawRun* psRun, SRasterTriangle* psTriangle, int32* aiIndex, bool* pbBack);
 	bool	ClippedRows(CRasterTarget* pcTarget, SRasterDrawRun* psRun, SRasterTriangle* psTriangle, int32* piTop, int32* piBottom);
 	void	DrawClipped(CRasterTarget* pcTarget, SRasterDrawRun* psRun, SRasterTriangle* psTriangle, uint32* puiWanted, int32 iTop, int32 iBottom);
-	void	DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight);
 	void	DrawTriangles(SRasterDrawRun* psRun, CRasterTarget* pcTarget);
 
 	static void	ProjectJob(void* pvJob);

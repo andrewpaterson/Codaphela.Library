@@ -645,9 +645,9 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 		}
 	}
 
-	DrawTriangles(pcMesh, psScreen, pcTarget, RB_Opaque, false, psLight);
-	DrawTriangles(pcMesh, psScreen, pcTarget, RB_Alpha, false, psLight);
-	DrawTriangles(pcMesh, psScreen, pcTarget, RB_Additive, false, psLight);
+	DrawMesh(pcMesh, psScreen, pcTarget, RB_Opaque, false, psLight, NULL);
+	DrawMesh(pcMesh, psScreen, pcTarget, RB_Alpha, false, psLight, NULL);
+	DrawMesh(pcMesh, psScreen, pcTarget, RB_Additive, false, psLight, NULL);
 	mbGreyLights = false;
 }
 
@@ -703,7 +703,7 @@ void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRaste
 		{
 			ViewInstance(&asInstances[i], pcCamera, masView.GetData() + (psScreen - masScreen.GetData()));
 		}
-		DrawTriangles(asInstances[i].pcMesh, psScreen, pcTarget, RB_Opaque, asInstances[i].bMirrored, InstanceLight(i));
+		DrawMesh(asInstances[i].pcMesh, psScreen, pcTarget, RB_Opaque, asInstances[i].bMirrored, InstanceLight(i), NULL);
 		psScreen += asInstances[i].pcMesh->NumScreenVertices();
 	}
 
@@ -712,12 +712,12 @@ void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRaste
 	for (i = 0; i < uiNumInstances; i++)
 	{
 		iInstance = maiFarFirst.GetValue(i);
-		DrawTriangles(asInstances[iInstance].pcMesh, &masScreen.GetData()[maiScreenStart.GetValue(iInstance)], pcTarget, RB_Alpha, asInstances[iInstance].bMirrored, InstanceLight(iInstance));
+		DrawMesh(asInstances[iInstance].pcMesh, &masScreen.GetData()[maiScreenStart.GetValue(iInstance)], pcTarget, RB_Alpha, asInstances[iInstance].bMirrored, InstanceLight(iInstance), NULL);
 	}
 	psScreen = masScreen.GetData();
 	for (i = 0; i < uiNumInstances; i++)
 	{
-		DrawTriangles(asInstances[i].pcMesh, psScreen, pcTarget, RB_Additive, asInstances[i].bMirrored, InstanceLight(i));
+		DrawMesh(asInstances[i].pcMesh, psScreen, pcTarget, RB_Additive, asInstances[i].bMirrored, InstanceLight(i), NULL);
 		psScreen += asInstances[i].pcMesh->NumScreenVertices();
 	}
 	mbGreyLights = false;
@@ -1025,19 +1025,19 @@ void CRasteriser::DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances
 	psScreen = masScreen.GetData();
 	for (i = 0; i < uiNumInstances; i++)
 	{
-		AddListJobs(asInstances[i].pcMesh, psScreen, pcTarget, RB_Opaque, asInstances[i].bMirrored, InstanceLight(i), &psDrawables);
+		DrawMesh(asInstances[i].pcMesh, psScreen, pcTarget, RB_Opaque, asInstances[i].bMirrored, InstanceLight(i), &psDrawables);
 		psScreen += asInstances[i].pcMesh->NumScreenVertices();
 	}
 	SortFarFirst(asInstances, uiNumInstances, pcCamera);
 	for (i = 0; i < uiNumInstances; i++)
 	{
 		iInstance = maiFarFirst.GetValue(i);
-		AddListJobs(asInstances[iInstance].pcMesh, &masScreen.GetData()[maiScreenStart.GetValue(iInstance)], pcTarget, RB_Alpha, asInstances[iInstance].bMirrored, InstanceLight(iInstance), &psDrawables);
+		DrawMesh(asInstances[iInstance].pcMesh, &masScreen.GetData()[maiScreenStart.GetValue(iInstance)], pcTarget, RB_Alpha, asInstances[iInstance].bMirrored, InstanceLight(iInstance), &psDrawables);
 	}
 	psScreen = masScreen.GetData();
 	for (i = 0; i < uiNumInstances; i++)
 	{
-		AddListJobs(asInstances[i].pcMesh, psScreen, pcTarget, RB_Additive, asInstances[i].bMirrored, InstanceLight(i), &psDrawables);
+		DrawMesh(asInstances[i].pcMesh, psScreen, pcTarget, RB_Additive, asInstances[i].bMirrored, InstanceLight(i), &psDrawables);
 		psScreen += asInstances[i].pcMesh->NumScreenVertices();
 	}
 	for (i = 0; i < masListJobs.NumElements(); i++)
@@ -1135,9 +1135,11 @@ void CRasteriser::InitDrawRun(SRasterDrawRun* psDest, CRasterMesh* pcMesh, size 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A mesh's triangles of a blend, a run at a time: drawn, or given room for
+// their drawables, added to the list jobs.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight, SRasterDrawable** ppsDrawables)
+void CRasteriser::DrawMesh(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight, SRasterDrawable** ppsDrawables)
 {
 	SRasterDrawRun	sRun;
 	size			i;
@@ -1145,7 +1147,14 @@ void CRasteriser::AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen
 	for (i = 0; i < NumDrawRuns(pcMesh, eBlend); i++)
 	{
 		InitDrawRun(&sRun, pcMesh, i, psScreen, eBlend, bMirrored, psLight);
-		AddListJobs(&sRun, pcTarget, ppsDrawables);
+		if (ppsDrawables != NULL)
+		{
+			AddListJobs(&sRun, pcTarget, ppsDrawables);
+		}
+		else
+		{
+			DrawTriangles(&sRun, pcTarget);
+		}
 	}
 }
 
@@ -1438,11 +1447,11 @@ static FORCE_INLINE bool RasterCrossesNear(SRasterScreenVertex* psA, SRasterScre
 // A triangle's corners in the order it's drawn.
 //
 //////////////////////////////////////////////////////////////////////////
-static FORCE_INLINE void RasterCorners(SRasterDrawRun* psRun, SRasterTriangle* psTriangle, int32* aiIndex)
+FORCE_INLINE void SRasterDrawRun::Corners(SRasterTriangle* psTriangle, int32* aiIndex) const
 {
 	aiIndex[0] = psTriangle->aiVertex[0];
-	aiIndex[1] = psTriangle->aiVertex[psRun->iSecond];
-	aiIndex[2] = psTriangle->aiVertex[psRun->iThird];
+	aiIndex[1] = psTriangle->aiVertex[iSecond];
+	aiIndex[2] = psTriangle->aiVertex[iThird];
 }
 
 
@@ -1469,26 +1478,26 @@ static FORCE_INLINE void RasterTurnCorners(int32* aiIndex)
 // plane is its front, and ClipFace turns it.
 //
 //////////////////////////////////////////////////////////////////////////
-static FORCE_INLINE SRasterScreenVertex* RasterFace(SRasterDrawRun* psRun, SRasterTriangle* psTriangle, int32* aiIndex)
+FORCE_INLINE SRasterScreenVertex* SRasterDrawRun::Face(SRasterTriangle* psTriangle, int32* aiIndex) const
 {
 	SRasterScreenVertex*	psA;
 	SRasterScreenVertex*	psB;
 	SRasterScreenVertex*	psC;
 
-	RasterCorners(psRun, psTriangle, aiIndex);
-	if (psRun->uiBacks == 0)
+	Corners(psTriangle, aiIndex);
+	if (uiBacks == 0)
 	{
-		return psRun->psScreen;
+		return psScreen;
 	}
-	psA = &psRun->psScreen[aiIndex[0]];
-	psB = &psRun->psScreen[aiIndex[1]];
-	psC = &psRun->psScreen[aiIndex[2]];
+	psA = &psScreen[aiIndex[0]];
+	psB = &psScreen[aiIndex[1]];
+	psC = &psScreen[aiIndex[2]];
 	if (RasterCrossesNear(psA, psB, psC) || !RasterFacesAway(psA, psB, psC))
 	{
-		return psRun->psScreen;
+		return psScreen;
 	}
 	RasterTurnCorners(aiIndex);
-	return psRun->psScreen + psRun->uiBacks;
+	return psScreen + uiBacks;
 }
 
 
@@ -1661,7 +1670,7 @@ bool CRasteriser::ClipFace(SRasterClipped* psDest, SRasterDrawRun* psRun, SRaste
 	SRasterViewVertex*	psView;
 	int32				i;
 
-	RasterCorners(psRun, psTriangle, aiIndex);
+	psRun->Corners(psTriangle, aiIndex);
 	*pbBack = false;
 	psView = masView.GetData() + (psRun->psScreen - masScreen.GetData());
 	if (!mbPerspective || !ClipNear(psDest, psRun->psScreen, psView, aiIndex))
@@ -2295,24 +2304,6 @@ static FORCE_INLINE uint32 RasterModulate(uint32 uiColour, uint32 uiTexel)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A mesh's opaque or transparent triangles, a texture's run at a time.
-//
-//////////////////////////////////////////////////////////////////////////
-void CRasteriser::DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight)
-{
-	SRasterDrawRun	sRun;
-	size			i;
-
-	for (i = 0; i < NumDrawRuns(pcMesh, eBlend); i++)
-	{
-		InitDrawRun(&sRun, pcMesh, i, psScreen, eBlend, bMirrored, psLight);
-		DrawTriangles(&sRun, pcTarget);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 void CRasteriser::DrawTriangles(SRasterDrawRun* psRun, CRasterTarget* pcTarget)
@@ -2332,7 +2323,7 @@ void CRasteriser::DrawTriangles(SRasterDrawRun* psRun, CRasterTarget* pcTarget)
 	for (i = 0; i < psRun->uiNumTriangles; i++)
 	{
 		psTriangle = &psRun->psTriangles[i];
-		psFace = RasterFace(psRun, psTriangle, aiIndex);
+		psFace = psRun->Face(psTriangle, aiIndex);
 		psA = &psFace[aiIndex[0]];
 		psB = &psFace[aiIndex[1]];
 		psC = &psFace[aiIndex[2]];
@@ -2390,7 +2381,7 @@ void CRasteriser::ListJob(void* pvJob)
 	for (i = 0; i < psJob->sRun.uiNumTriangles; i++)
 	{
 		psTriangle = &psJob->sRun.psTriangles[i];
-		psFace = RasterFace(&psJob->sRun, psTriangle, aiIndex);
+		psFace = psJob->sRun.Face(psTriangle, aiIndex);
 		if (RasterMayDraw(psJob->pcTarget, &psFace[aiIndex[0]], &psFace[aiIndex[1]], &psFace[aiIndex[2]], bCullBackFaces, &iTop, &iBottom) ||
 			(RasterCrossesNear(&psFace[aiIndex[0]], &psFace[aiIndex[1]], &psFace[aiIndex[2]]) &&
 			 psJob->pcRasteriser->ClippedRows(psJob->pcTarget, &psJob->sRun, psTriangle, &iTop, &iBottom)))
@@ -2443,7 +2434,7 @@ void CRasteriser::BandJob(void* pvJob)
 				if ((psDrawable->iBottom >= psJob->iTop) && (psDrawable->iTop <= psJob->iBottom))
 				{
 					psTriangle = psDrawable->psTriangle;
-					psFace = RasterFace(psRun, psTriangle, aiIndex);
+					psFace = psRun->Face(psTriangle, aiIndex);
 					if (RasterCrossesNear(&psFace[aiIndex[0]], &psFace[aiIndex[1]], &psFace[aiIndex[2]]))
 					{
 						pcRasteriser->DrawClipped(psJob->pcTarget, psRun, psTriangle, puiWanted, psJob->iTop, psJob->iBottom);
