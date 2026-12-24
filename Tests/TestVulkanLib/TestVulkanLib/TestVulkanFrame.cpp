@@ -139,6 +139,49 @@ static void AddTestVulkanInstance(Ptr<CScene> pScene, Ptr<CMeshEditor> pEditor, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A white light.  Any but an ambient one has a connection, at the origin,
+// for whoever asks to put where it is.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CLight> AddTestVulkanLight(Ptr<CScene> pScene, ELightType eType, float32 fIntensity)
+{
+	Ptr<CLight>	pLight;
+
+	pLight = OPMalloc<CLight>();
+	pLight->meType = eType;
+	pLight->mfIntensity = fIntensity;
+	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	if (eType != LT_Ambient)
+	{
+		pLight->mpConnection = OPMalloc<CConnection>();
+	}
+	pScene->mapLights.Add(pLight);
+	return pLight;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A camera looking down -z, which sees as far to each side as it's away.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CCamera> AddTestVulkanCamera(Ptr<CScene> pScene, float32 fX, float32 fY, float32 fZ)
+{
+	Ptr<CCamera>	pCamera;
+
+	pCamera = OPMalloc<CCamera>();
+	pCamera->mfFOV = 3.14159265f / 2.0f;
+	pCamera->mfNear = 0.1f;
+	pCamera->mfFar = 10.0f;
+	pCamera->mpConnection = OPMalloc<CConnection>();
+	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, fX, fY, fZ);
+	pScene->mapCameras.Add(pCamera);
+	return pCamera;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A red box turned about y, a green one turned about x and y, a half
 // transparent blue one in front, and a camera a little above them looking
 // along -z, the scene's first.
@@ -232,11 +275,7 @@ static void AddTestVulkanSpot(Ptr<CScene> pScene)
 	Ptr<CLight>	pLight;
 	SFloat4x4*	psWorld;
 
-	pLight = OPMalloc<CLight>();
-	pLight->meType = LT_Ambient;
-	pLight->mfIntensity = 0.1f;
-	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pScene->mapLights.Add(pLight);
+	AddTestVulkanLight(pScene, LT_Ambient, 0.1f);
 
 	pLight = OPMalloc<CLight>();
 	pLight->meType = LT_Spot;
@@ -1094,7 +1133,6 @@ void TestVulkanFrameTexture(CVulkanRenderFactory* pcFactory)
 {
 	Ptr<CScene>			pScene;
 	Ptr<CCamera>		pCamera;
-	Ptr<CLight>			pLight;
 	Ptr<CVulkanFrame>	pFrame;
 	SFloat4x4			sWorld;
 	uint32				auiPixels[68 * 68];
@@ -1103,19 +1141,9 @@ void TestVulkanFrameTexture(CVulkanRenderFactory* pcFactory)
 	sWorld.Identity();
 	AddTestVulkanInstance(pScene, TestVulkanTexturedSquare(), &sWorld);
 
-	pLight = OPMalloc<CLight>();
-	pLight->meType = LT_Ambient;
-	pLight->mfIntensity = 1.0f;
-	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pScene->mapLights.Add(pLight);
+	AddTestVulkanLight(pScene, LT_Ambient, 1.0f);
 
-	pCamera = OPMalloc<CCamera>();
-	pCamera->mfFOV = 3.14159265f / 2.0f;
-	pCamera->mfNear = 0.1f;
-	pCamera->mfFar = 10.0f;
-	pCamera->mpConnection = OPMalloc<CConnection>();
-	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
-	pScene->mapCameras.Add(pCamera);
+	pCamera = AddTestVulkanCamera(pScene, 0.0f, 0.0f, 2.0f);
 
 	pFrame = OTMalloc<CVulkanFrame>(OTMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), pCamera);
 	AssertTrue(pFrame->Draw(auiPixels, 68, 68, TEST_VULKAN_BACKGROUND));
@@ -1213,28 +1241,13 @@ static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, b
 	}
 	AddTestVulkanInstance(pScene, pEditor, &sWorld);
 
-	pLight = OPMalloc<CLight>();
-	pLight->meType = LT_Ambient;
-	pLight->mfIntensity = 0.2f;
-	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pScene->mapLights.Add(pLight);
+	AddTestVulkanLight(pScene, LT_Ambient, 0.2f);
 
 	//A directional light shines down its -z, so its z is towards it.
-	pLight = OPMalloc<CLight>();
-	pLight->meType = LT_Directional;
-	pLight->mfIntensity = 0.8f;
-	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pLight->mpConnection = OPMalloc<CConnection>();
+	pLight = AddTestVulkanLight(pScene, LT_Directional, 0.8f);
 	Float4x4RotationY(&pLight->mpConnection->msWorldMatrix, (fX > 0.0f) ? 0.78539816f : -0.78539816f);
-	pScene->mapLights.Add(pLight);
 
-	pCamera = OPMalloc<CCamera>();
-	pCamera->mfFOV = 3.14159265f / 2.0f;
-	pCamera->mfNear = 0.1f;
-	pCamera->mfFar = 10.0f;
-	pCamera->mpConnection = OPMalloc<CConnection>();
-	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
-	pScene->mapCameras.Add(pCamera);
+	pCamera = AddTestVulkanCamera(pScene, 0.0f, 0.0f, 2.0f);
 
 	TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, 68, 68, auiRaster, auiVulkan);
 	apuiPixels[0] = auiRaster;
@@ -1333,26 +1346,11 @@ static void AssertTestVulkanBumpGreen(CVulkanRenderFactory* pcFactory, EBumpSpac
 	pEditor->mpMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Bump)->mpImage = pBump;
 	AddTestVulkanInstance(pScene, pEditor, &sWorld);
 
-	pLight = OPMalloc<CLight>();
-	pLight->meType = LT_Ambient;
-	pLight->mfIntensity = 0.2f;
-	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pScene->mapLights.Add(pLight);
-	pLight = OPMalloc<CLight>();
-	pLight->meType = LT_Directional;
-	pLight->mfIntensity = 0.8f;
-	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pLight->mpConnection = OPMalloc<CConnection>();
+	AddTestVulkanLight(pScene, LT_Ambient, 0.2f);
+	pLight = AddTestVulkanLight(pScene, LT_Directional, 0.8f);
 	Float4x4RotationX(&pLight->mpConnection->msWorldMatrix, fAngle);
-	pScene->mapLights.Add(pLight);
 
-	pCamera = OPMalloc<CCamera>();
-	pCamera->mfFOV = 3.14159265f / 2.0f;
-	pCamera->mfNear = 0.1f;
-	pCamera->mfFar = 10.0f;
-	pCamera->mpConnection = OPMalloc<CConnection>();
-	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
-	pScene->mapCameras.Add(pCamera);
+	pCamera = AddTestVulkanCamera(pScene, 0.0f, 0.0f, 2.0f);
 
 	//The light's z is towards it.
 	bBright = (pLight->mpConnection->msWorldMatrix.z.y < 0.0f) == (eSpace == BS_Tangent);
@@ -1427,32 +1425,17 @@ static void AssertTestVulkanBumpNear(CVulkanRenderFactory* pcFactory, float32 fS
 		fUp = (sWorld.z.y > 0.0f) ? 1.0f : -1.0f;
 		AddTestVulkanInstance(pScene, TestVulkanBumpedSquare(aeSpaces[j]), &sWorld);
 
-		pLight = OPMalloc<CLight>();
-		pLight->meType = LT_Ambient;
-		pLight->mfIntensity = 0.2f;
-		pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-		pScene->mapLights.Add(pLight);
+		AddTestVulkanLight(pScene, LT_Ambient, 0.2f);
 
 		//A directional light shines down its -z, so its z is towards it: half way between the square's normal and x.
-		pLight = OPMalloc<CLight>();
-		pLight->meType = LT_Directional;
-		pLight->mfIntensity = 0.8f;
-		pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-		pLight->mpConnection = OPMalloc<CConnection>();
+		pLight = AddTestVulkanLight(pScene, LT_Directional, 0.8f);
 		psLight = &pLight->mpConnection->msWorldMatrix;
 		psLight->Identity();
 		psLight->z.Init(fSide * 0.70710678f, fUp * 0.70710678f, 0.0f, 0.0f);
 		psLight->x.Init(0.0f, 0.0f, 1.0f, 0.0f);
 		psLight->y.Init(fUp * 0.70710678f, -fSide * 0.70710678f, 0.0f, 0.0f);
-		pScene->mapLights.Add(pLight);
 
-		pCamera = OPMalloc<CCamera>();
-		pCamera->mfFOV = 3.14159265f / 2.0f;
-		pCamera->mfNear = 0.1f;
-		pCamera->mfFar = 10.0f;
-		pCamera->mpConnection = OPMalloc<CConnection>();
-		Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.5f * fUp, 2.0f);
-		pScene->mapCameras.Add(pCamera);
+		pCamera = AddTestVulkanCamera(pScene, 0.0f, 0.5f * fUp, 2.0f);
 
 		//(x 0.5, z 0.5) is 0.5 across, 0.5 down and 1.5 in front: a third of the half frame across and down.
 		iRow = (fUp > 0.0f) ? 45 : 22;
@@ -1502,27 +1485,12 @@ static void TestVulkanDrawDim(CVulkanRenderFactory* pcFactory, Ptr<CScene> pScen
 	Ptr<CCamera>	pCamera;
 	Ptr<CLight>		pLight;
 
-	pLight = OPMalloc<CLight>();
-	pLight->meType = LT_Ambient;
-	pLight->mfIntensity = 0.1f;
-	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pScene->mapLights.Add(pLight);
+	AddTestVulkanLight(pScene, LT_Ambient, 0.1f);
 
-	pLight = OPMalloc<CLight>();
-	pLight->meType = LT_Directional;
-	pLight->mfIntensity = 0.3f;
-	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pLight->mpConnection = OPMalloc<CConnection>();
+	pLight = AddTestVulkanLight(pScene, LT_Directional, 0.3f);
 	pLight->mpConnection->msWorldMatrix.Identity();
-	pScene->mapLights.Add(pLight);
 
-	pCamera = OPMalloc<CCamera>();
-	pCamera->mfFOV = 3.14159265f / 2.0f;
-	pCamera->mfNear = 0.1f;
-	pCamera->mfFar = 10.0f;
-	pCamera->mpConnection = OPMalloc<CConnection>();
-	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
-	pScene->mapCameras.Add(pCamera);
+	pCamera = AddTestVulkanCamera(pScene, 0.0f, 0.0f, 2.0f);
 
 	TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, 68, 68, puiRaster, puiVulkan, eBumps);
 	pScene->mapLights.RemoveAll();
@@ -1652,18 +1620,10 @@ static void AssertTestVulkanTwoSided(CVulkanRenderFactory* pcFactory, EBumpSpace
 		}
 		AddTestVulkanInstance(pScene, pEditor, &sWorld);
 
-		pLight = OPMalloc<CLight>();
-		pLight->meType = LT_Ambient;
-		pLight->mfIntensity = 0.2f;
-		pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-		pScene->mapLights.Add(pLight);
+		AddTestVulkanLight(pScene, LT_Ambient, 0.2f);
 
 		//On the camera's side of it and to its right: a directional light's z is towards it.
-		pLight = OPMalloc<CLight>();
-		pLight->meType = bPoint ? LT_Omni : LT_Directional;
-		pLight->mfIntensity = 0.7f;
-		pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-		pLight->mpConnection = OPMalloc<CConnection>();
+		pLight = AddTestVulkanLight(pScene, bPoint ? LT_Omni : LT_Directional, 0.7f);
 		psLight = &pLight->mpConnection->msWorldMatrix;
 		if (bPoint)
 		{
@@ -1682,15 +1642,8 @@ static void AssertTestVulkanTwoSided(CVulkanRenderFactory* pcFactory, EBumpSpace
 		{
 			Float4x4RotationY(psLight, 0.78539816f);
 		}
-		pScene->mapLights.Add(pLight);
 
-		pCamera = OPMalloc<CCamera>();
-		pCamera->mfFOV = 3.14159265f / 2.0f;
-		pCamera->mfNear = 0.1f;
-		pCamera->mfFar = 10.0f;
-		pCamera->mpConnection = OPMalloc<CConnection>();
-		Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.5f * fUp, 2.0f);
-		pScene->mapCameras.Add(pCamera);
+		pCamera = AddTestVulkanCamera(pScene, 0.0f, 0.5f * fUp, 2.0f);
 		TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, 68, 68, aauiRaster[i], aauiVulkan[i], eBumps);
 	}
 
@@ -1834,15 +1787,10 @@ void TestVulkanFrameUnlit(CVulkanRenderFactory* pcFactory)
 static void TestVulkanBumpPixels(CVulkanRenderFactory* pcFactory, Ptr<CScene> pScene, ERenderBumps eBumps, int* aiLeft, int* aiRight, uint32* puiRaster = NULL)
 {
 	Ptr<CCamera>	pCamera;
-	Ptr<CLight>		pLight;
 	uint32			auiRaster[68 * 68];
 	uint32			auiVulkan[68 * 68];
 
-	pLight = OPMalloc<CLight>();
-	pLight->meType = LT_Ambient;
-	pLight->mfIntensity = 0.1f;
-	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
-	pScene->mapLights.Add(pLight);
+	AddTestVulkanLight(pScene, LT_Ambient, 0.1f);
 
 	pCamera = OPMalloc<CCamera>();
 	pCamera->mfFOV = 3.14159265f / 2.0f;
