@@ -1321,6 +1321,7 @@ CJavaModifiers CJavaSyntaxParser::ParseModifiers(uint8 uiAllowedModifiers)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DeadStore, UnusedLocal: unfinished, and will read bPublic.
 CJavaSyntaxEnum* CJavaSyntaxParser::ParseEnum(CJavaSyntax* pcParent)
 {
 	CJavaSyntaxEnum*	pcEnum;
@@ -1328,7 +1329,6 @@ CJavaSyntaxEnum* CJavaSyntaxParser::ParseEnum(CJavaSyntax* pcParent)
 
 	PushPosition();
 
-	//noinspection DeadStore: ParseEnum is unfinished, and will read it.
 	bPublic = GetKeyword(JK_public);
 	if (!GetKeyword(JK_import))
 	{

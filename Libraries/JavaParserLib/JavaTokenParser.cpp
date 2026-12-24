@@ -87,8 +87,6 @@ ETristate CJavaTokenParser::Parse(void)
 {
 	CJavaToken*			pcCurrent;
 	CJavaToken*			pcPrevious;
-	CJavaTokenNull		pcNull;
-	CJavaTokenBoolean	pcBoolean;
 
 	pcCurrent = NULL;
 	pcPrevious = NULL;
@@ -604,13 +602,11 @@ CJavaToken* CJavaTokenParser::GetLineEndToken(CJavaToken* pcStartToken)
 	bool					bLineEnder;
 	CJavaToken*				pcPrevious;
 	int						iRoundDepth;
-	bool					bCloseCurly;
 
 	pcToken = pcStartToken;
 	bInFor = false;
 	bLineEnder = false;
 	iRoundDepth = 0;
-	bCloseCurly = false;
 	pcPrevious = NULL;
 
 	while (pcToken != NULL)
@@ -652,7 +648,6 @@ CJavaToken* CJavaTokenParser::GetLineEndToken(CJavaToken* pcStartToken)
 			}
 			else if (pcSeparator->Is(JS_CurlyBracketRight))
 			{
-				bCloseCurly = true;
 				bLineEnder = true;
 			}
 			else if (bInFor && pcSeparator->Is(JS_RoundBracketLeft))
