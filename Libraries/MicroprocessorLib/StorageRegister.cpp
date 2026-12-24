@@ -24,6 +24,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "StateXMLFields.h"
 #include "Timeline.h"
 #include "ChipInputs.h"
+#include "PartTimes.h"
 #include "StorageRegister.h"
 
 //////////////////////////////////////////////////////////////////////////
@@ -151,6 +152,36 @@ void CStorageRegister::GetChipInputs(CChipInputs* pcInputs)
 		sTake.OnlyWhile(pcPins->GetPin(SGR_Reset, 0), true);
 		pcInputs->AddTaken(pcPins, SGR_Input, 0, &sTake);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CStorageRegister::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+	size			uiRole;
+
+	if (psTimes == NULL)
+	{
+		return;
+	}
+	pcPins = GetGroupPins();
+	for (uiRole = SGR_InputClock; uiRole <= SGR_StorageClock; uiRole += SGR_StorageClock - SGR_InputClock)
+	{
+		pcInputs->AddPulse(pcPins->GetPin(uiRole, 0), true, psTimes->fClockHigh);
+		pcInputs->AddPulse(pcPins->GetPin(uiRole, 0), false, psTimes->fClockLow);
+	}
+	pcInputs->AddPulse(pcPins->GetPin(SGR_Reset, 0), false, psTimes->fResetPulse);
+	sTake.Init(pcPins->GetPin(SGR_StorageClock, 0), true);
+	pcInputs->AddTime(pcPins->GetPin(SGR_InputClock, 0), TV_High, &sTake, psTimes->fStoreSetup, PART_NO_TIME);
+	sTake.Init(pcPins->GetPin(SGR_InputClock, 0), true);
+	pcInputs->AddTime(pcPins->GetPin(SGR_Reset, 0), TV_High, &sTake, psTimes->fRecovery, PART_NO_TIME);
+	sTake.OnlyWhile(pcPins->GetPin(SGR_Reset, 0), true);
+	pcInputs->AddTime(pcPins->GetPin(SGR_Input, 0), TV_Undriven, &sTake, mbShift ? psTimes->fSetup : psTimes->fEnableSetup, psTimes->fHold);
 }
 
 

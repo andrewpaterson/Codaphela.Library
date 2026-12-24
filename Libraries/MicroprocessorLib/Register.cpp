@@ -21,6 +21,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "BaseLib/ConstructorCall.h"
 #include "StateXMLFields.h"
 #include "ChipInputs.h"
+#include "PartTimes.h"
 #include "Register.h"
 
 
@@ -173,6 +174,37 @@ void CRegister::GetChipInputs(CChipInputs* pcInputs)
 			sTake.OnlyWhile(pcPins->GetPin(RR_MasterReset, i), true);
 		}
 		pcInputs->AddTaken(pcPins, RR_Data, i, &sTake);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CRegister::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+	size			i;
+
+	if (psTimes == NULL)
+	{
+		return;
+	}
+	pcPins = GetGroupPins();
+	for (i = 0; i < pcPins->GetGroupCount(); i++)
+	{
+		sTake.Init(pcPins->GetPin(RR_Clock, i), !mbTransparent);
+		pcInputs->AddPulse(sTake.pcClock, true, psTimes->fClockHigh);
+		pcInputs->AddPulse(sTake.pcClock, false, psTimes->fClockLow);
+		if (mbMasterReset)
+		{
+			pcInputs->AddPulse(pcPins->GetPin(RR_MasterReset, i), false, psTimes->fResetPulse);
+			pcInputs->AddTime(pcPins->GetPin(RR_MasterReset, i), TV_High, &sTake, psTimes->fRecovery, PART_NO_TIME);
+			sTake.OnlyWhile(pcPins->GetPin(RR_MasterReset, i), true);
+		}
+		pcInputs->AddTimes(pcPins, RR_Data, i, &sTake, psTimes->fSetup, psTimes->fHold);
 	}
 }
 

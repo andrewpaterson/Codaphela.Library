@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define __SIGNAL_WATCH_H__
 #include "BaseLib/HashMapTemplate.h"
 #include "TraceValue.h"
+#include "IntegratedCircuit.h"
 #include "ChipInputs.h"
 
 
@@ -34,7 +35,6 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 
 
 class CCircuit;
-class CIntegratedCircuit;
 class CTrace;
 
 
@@ -67,16 +67,54 @@ struct SSignalFloat
 };
 
 
-//A pin whose level the watch follows: a control, a clock, or what an input is only taken in while.
+//How a chip's inputs can come too close together.
+enum ESignalTiming
+{
+	STG_Setup,  //One changes too soon before its clock,
+	STG_Hold,  //or after it.
+	STG_Steady,  //One changes while its clock and the conditions have it stay as it is.
+	STG_Pulse,  //One is high or low for too short a time.
+};
+
+
+//Two inputs of a chip, or a pulse on one, closer together than the chip needs, at their closest.
+struct SSignalTiming
+{
+	ESignalTiming	eTiming;
+	CLogicPort*		pcPort;
+	CLogicPort*		pcClock;  //NULL for a pulse.
+	bool			bRising;  //The way the clock went, or a pulse ended.
+	int64			iNeeded;  //For one that should be steady, how long that was,
+	int64			iHad;  //and for how much of it, to its end, it was.
+	int64			iAt;  //When the second came.
+	bool			bSkewed;  //They only came together as several of the circuit's inputs were driven at once (CSignalWatch::Driven).
+};
+
+
+//What an input needs of its clock, and when that last took it in.
+struct SSignalTimed
+{
+	SChipInputTime	sTime;
+	int64			iTaken;  //-1 until it has.
+};
+
+
+//A pin whose level the watch follows: a control, a clock, what an input is only taken in while, or an input that must be
+//there for a time.
 struct SSignalWatched
 {
 	CLogicPort*		pcPort;
 	bool			bControl;
 	ETraceValue		eLevel;  //The last high or low.
 	ETraceValue		eBefore;  //And the one before,
-	int64			iChanged;  //which it was until then.
+	int64			iChanged;  //which it was until then,
+	int64			iBefore;  //and from then.
+	int64			iLetGo;  //Since when it has been neither, -1 while it's one of them.
 	int64			iFloating;  //Since when nothing has driven it, -1 while something does.
 	CArrayInt		aiTaken;  //Of the inputs, those it's the clock of.
+	CArrayInt		aiClocked;  //Of the times, those it's the clock of,
+	CArrayInt		aiTimed;  //and the input of.
+	CArrayInt		aiPulses;  //Those it ends.
 };
 
 
@@ -92,6 +130,11 @@ struct SSignalWatched
 //it may drive.  An input that no output is wired to never does anything else, so isn't told of either, nor is one whose
 //output drives but to what isn't known (PW_Unknown).
 //
+//Inputs that change too close to their clock, and pulses too short, are measured at the chips' pins, against what each chip
+//says it needs (CIntegratedCircuit::GetChipTimes).  A trace let go keeps its level as long as its capacitance does.  What
+//the circuit had settled to has been so for as long as anything needs.  How far apart the circuit's own inputs come isn't
+//known when several are driven at once (Driven), so what only that brings together is kept apart (bSkewed).
+//
 //The circuit mustn't be changed while it's watched.  What it found is there after Stop, while the circuit is.
 class CSignalWatch
 {
@@ -104,6 +147,13 @@ protected:
 	CArrayChipInput							masTaken;
 	CArrayTemplate<SSignalFight>			masFights;
 	CArrayTemplate<SSignalFloat>			masFloats;
+	CArrayTemplate<SSignalTimed>			masTimed;
+	CArrayChipPulse							masPulses;
+	CArrayTemplate<SSignalTiming>			masTimings;
+	CArrayIntegratedCircuitPtr				mapcUntimed;  //Those that take inputs in, whose times aren't known.
+	int64									miSettled;  //What changed no later is taken to have long ago.
+	int64									miDriven;
+	bool									mbTogether;  //Several inputs were driven then.
 
 public:
 	void			Init(void);
@@ -112,6 +162,7 @@ public:
 	void			LeaveOut(CIntegratedCircuit* pcDriver);
 	void			LeaveOut(CTrace* pcTrace);
 	void			Start(CCircuit* pcCircuit, CTimeline* pcTimeline);
+	void			Driven(bool bTogether);
 	void			Settled(void);
 	void			Stop(void);
 
@@ -123,6 +174,10 @@ public:
 	SSignalFight*	GetFight(size uiIndex);
 	size			NumFloats(void) const;
 	SSignalFloat*	GetFloat(size uiIndex);
+	size			NumTimings(void) const;
+	SSignalTiming*	GetTiming(size uiIndex);
+	size			NumUntimed(void) const;
+	CIntegratedCircuit*	GetUntimed(size uiIndex);
 
 protected:
 	void			AddInputs(CIntegratedCircuit* pcChip);
@@ -142,6 +197,17 @@ protected:
 	void			AddFloat(CLogicPort* pcPort, CLogicPort* pcClock, int64 iLongest, int64 iAt);
 	bool			WasAt(CLogicPort* pcPort, bool bHigh);
 	void			CheckTaken(SSignalWatched* psClock, bool bRising);
+	bool			IsTaken(SChipInputTake* psTake, bool bRising);
+
+	void			AddTimes(CIntegratedCircuit* pcChip, CChipInputs* pcInputs);
+	void			WatchTake(SChipInputTake* psTake);
+	int64			GetChangedBefore(CLogicPort* pcPort);
+	int64			GetBegan(SChipInputTake* psTake);
+	void			CheckTimes(SSignalWatched* psClock, bool bRising);
+	void			CheckSetup(SSignalTimed* psTimed);
+	void			CheckHolds(SSignalWatched* psInput);
+	void			CheckPulses(SSignalWatched* psClock, bool bRising);
+	void			AddTiming(ESignalTiming eTiming, CLogicPort* pcPort, SChipInputTake* psTake, int64 iNeeded, int64 iHad, int64 iFirst);
 };
 
 

@@ -29,6 +29,9 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define W65C816_CHIP_TYPE	"W65C816 Microprocessor"
 
 
+struct SChipInputTake;
+
+
 //Logicim's W65C816: the W65C816S as a chip on analog traces.  It owns the processor, a CW65C816, and the
 //CW65C816Pins it drives, which are wired to the chip's CLogicPorts.  Every input transition is passed to the
 //processor, which acts on PHI2's edges as it does under CW65C816Meta.  The processor holds its own state; Logicim's
@@ -39,7 +42,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //pins 12ns after.  Write data, and letting go of the bank, are taken to be 12ns after PHI2 rises.  BE turns the address,
 //data and RWB pins on and off in about 1ns, which is hard to measure as a strong pull resistor moves the voltage too.
 //Below 4.5V they are the datasheet's greatest at 3.3V, not measured.  It takes read data as PHI2 falls, with no setup
-//time, as measured; the hold it needs, about 1ns, isn't checked.
+//time, and needs it held for about 1ns, both as measured (GetChipTimes).
 class CW65C816Chip : public CIntegratedCircuit
 {
 CONSTRUCTABLE(CW65C816Chip);
@@ -56,6 +59,7 @@ public:
 	virtual void				SimulationStarted(CTimeline* pcTimeline);
 	virtual void				InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort);
 	virtual void				GetChipInputs(CChipInputs* pcInputs);
+	virtual void				GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes) override;
 	virtual const char*			GetType(void);
 	virtual const char*			GetStateXMLName(void) const;
 	virtual void				SaveXML(CXMLWriter* pcWriter);
@@ -66,6 +70,7 @@ public:
 
 protected:
 			void				SetOutputDelays(CTimeline* pcTimeline, bool bBusEnable);
+			void				GetReadTake(SChipInputTake* psTake, CLogicPort* pcValid);
 };
 
 

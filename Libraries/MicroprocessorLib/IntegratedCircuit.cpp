@@ -49,6 +49,7 @@ void CIntegratedCircuit::Init(CSubcircuitSimulation* pcContainingSubcircuitSimul
 	mpPins = pPins;
 	mpPins->SetIntegratedCircuit(this);
 	mapcEvents.Init();
+	mszPartNumber.Init();
 	mbPowered = false;
 	mfPoweredVcc = NoVoltage();
 	mfPoweredSecondVcc = NoVoltage();
@@ -68,6 +69,7 @@ void CIntegratedCircuit::Class(void)
 
 	M_Pointer(mpPins);
 	U_Unknown(CArrayEventPtr, mapcEvents);
+	U_String(mszPartNumber);
 	U_Bool(mbPowered);
 	U_Float32(mfPoweredVcc);
 	U_Float32(mfPoweredSecondVcc);
@@ -85,6 +87,7 @@ void CIntegratedCircuit::Class(void)
 void CIntegratedCircuit::Free(void)
 {
 	Disconnect(GetTimeline());
+	mszPartNumber.Kill();
 	mapcEvents.Kill();
 
 	CCircuitComponent::Free();
@@ -590,6 +593,23 @@ bool CIntegratedCircuit::NeedsPower(void) const
 //
 //////////////////////////////////////////////////////////////////////////
 void CIntegratedCircuit::GetChipInputs(CChipInputs* pcInputs) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How long its inputs must be there for, from its part's times, NULL if there are
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIntegratedCircuit::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes) {}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIntegratedCircuit::SetPartNumber(const char* szPartNumber) { mszPartNumber.Set(szPartNumber); }
+const char* CIntegratedCircuit::GetPartNumber(void) { return mszPartNumber.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

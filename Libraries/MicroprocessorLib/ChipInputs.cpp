@@ -20,6 +20,8 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
 #include "GroupPins.h"
+#include "LogicPortBus.h"
+#include "LongTime.h"
 #include "ChipInputs.h"
 
 
@@ -61,6 +63,8 @@ void CChipInputs::Init(void)
 {
 	mapcControls.Init();
 	masTaken.Init();
+	masTimes.Init();
+	masPulses.Init();
 }
 
 
@@ -70,6 +74,8 @@ void CChipInputs::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CChipInputs::Kill(void)
 {
+	masPulses.Kill();
+	masTimes.Kill();
 	masTaken.Kill();
 	mapcControls.Kill();
 }
@@ -144,6 +150,21 @@ void CChipInputs::AddTaken(CArrayLogicPortPtr* papcPorts, SChipInputTake* psTake
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CChipInputs::AddTaken(CLogicPortBus* pcBus, SChipInputTake* psTake)
+{
+	size	i;
+
+	for (i = 0; i < pcBus->GetWidth(); i++)
+	{
+		AddTaken(pcBus->GetPort(i), psTake);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The group's bits of the role.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -160,10 +181,146 @@ void CChipInputs::AddTaken(CGroupPins* pcPins, size uiRole, size uiGroup, SChipI
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A time in nanoseconds, -1 for one that isn't known.
+//
+//////////////////////////////////////////////////////////////////////////
+static int64 GetChipTime(float64 fNanoseconds) { return (fNanoseconds < 0) ? -1 : NanosecondsToTime(fNanoseconds); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL if neither time is known.
+//
+//////////////////////////////////////////////////////////////////////////
+SChipInputTime* CChipInputs::AddTime(CLogicPort* pcPort, ETraceValue eTo, SChipInputTake* psTake, float64 fSetup, float64 fHold)
+{
+	SChipInputTime*	psTime;
+
+	if ((fSetup < 0) && (fHold < 0))
+	{
+		return NULL;
+	}
+	psTime = masTimes.Add();
+	psTime->pcPort = pcPort;
+	psTime->eTo = eTo;
+	psTime->sTake = *psTake;
+	psTime->iSetup = GetChipTime(fSetup);
+	psTime->iHold = GetChipTime(fHold);
+	psTime->bSteady = false;
+	return psTime;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CChipInputs::AddTimes(CArrayLogicPortPtr* papcPorts, SChipInputTake* psTake, float64 fSetup, float64 fHold)
+{
+	size	i;
+
+	for (i = 0; i < papcPorts->NumElements(); i++)
+	{
+		AddTime(papcPorts->GetPtr(i), TV_Undriven, psTake, fSetup, fHold);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CChipInputs::AddTimes(CLogicPortBus* pcBus, SChipInputTake* psTake, float64 fSetup, float64 fHold)
+{
+	size	i;
+
+	for (i = 0; i < pcBus->GetWidth(); i++)
+	{
+		AddTime(pcBus->GetPort(i), TV_Undriven, psTake, fSetup, fHold);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The group's bits of the role.
+//
+//////////////////////////////////////////////////////////////////////////
+void CChipInputs::AddTimes(CGroupPins* pcPins, size uiRole, size uiGroup, SChipInputTake* psTake, float64 fSetup, float64 fHold)
+{
+	size	i;
+
+	for (i = 0; i < pcPins->GetBitCount(uiRole); i++)
+	{
+		AddTime(pcPins->GetPin(uiRole, uiGroup, i), TV_Undriven, psTake, fSetup, fHold);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The group's bits of the role, which mayn't change at all until the clock.
+//
+//////////////////////////////////////////////////////////////////////////
+void CChipInputs::AddSteady(CGroupPins* pcPins, size uiRole, size uiGroup, SChipInputTake* psTake, float64 fSetup, float64 fHold)
+{
+	SChipInputTime*	psTime;
+	size			i;
+
+	for (i = 0; i < pcPins->GetBitCount(uiRole); i++)
+	{
+		psTime = AddTime(pcPins->GetPin(uiRole, uiGroup, i), TV_Undriven, psTake, fSetup, fHold);
+		if (psTime != NULL)
+		{
+			psTime->bSteady = true;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The port staying high, or low.
+//
+//////////////////////////////////////////////////////////////////////////
+void CChipInputs::AddPulse(CLogicPort* pcPort, bool bHigh, float64 fLeast)
+{
+	SChipInputTake	sEnd;
+
+	sEnd.Init(pcPort, !bHigh);
+	AddPulse(&sEnd, fLeast);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CChipInputs::AddPulse(SChipInputTake* psEnd, float64 fLeast, CLogicPort* pcWhileLow)
+{
+	SChipPulse*	psPulse;
+
+	if (fLeast < 0)
+	{
+		return;
+	}
+	psPulse = masPulses.Add();
+	psPulse->sEnd = *psEnd;
+	psPulse->pcWhileLow = pcWhileLow;
+	psPulse->iLeast = GetChipTime(fLeast);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 size CChipInputs::NumControls(void) const { return mapcControls.NumElements(); }
 CLogicPort* CChipInputs::GetControl(size uiIndex) { return mapcControls.GetPtr(uiIndex); }
 size CChipInputs::NumTaken(void) const { return masTaken.NumElements(); }
 SChipInput* CChipInputs::GetTaken(size uiIndex) { return masTaken.Get(uiIndex); }
+size CChipInputs::NumTimes(void) const { return masTimes.NumElements(); }
+SChipInputTime* CChipInputs::GetTime(size uiIndex) { return masTimes.Get(uiIndex); }
+size CChipInputs::NumPulses(void) const { return masPulses.NumElements(); }
+SChipPulse* CChipInputs::GetPulse(size uiIndex) { return masPulses.Get(uiIndex); }
 

@@ -27,6 +27,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 
 
 class CGroupPins;
+class CLogicPortBus;
 
 
 //When a chip takes an input in: as its clock goes one way, and only while other pins are at a level, as a counter takes its
@@ -52,16 +53,46 @@ struct SChipInput
 };
 
 
-typedef CArrayTemplate<SChipInput>	CArrayChipInput;
+//How close to its clock an input may change: no less than iSetup before it's taken in, nor than iHold after.  A steady one
+//mayn't change for as long as the clock has been at its other level with the conditions met either, as an SRAM's address
+//while it's written.
+struct SChipInputTime
+{
+	CLogicPort*		pcPort;
+	ETraceValue		eTo;  //The level it changes to, TV_Undriven for either.
+	SChipInputTake	sTake;
+	int64			iSetup;  //-1 if it isn't known,
+	int64			iHold;  //and so is this.
+	bool			bSteady;
+};
 
 
-//How a chip uses its inputs (see CIntegratedCircuit::GetInputs): its controls, whose level always matters to it (a clock,
+//The least time a chip needs a pulse to last.  It ends as the clock goes sEnd's way, and began once the clock was at its other
+//level with the conditions met.
+struct SChipPulse
+{
+	SChipInputTake	sEnd;
+	CLogicPort*		pcWhileLow;  //It needs that only while this is low as well, NULL for always.
+	int64			iLeast;
+};
+
+
+typedef CArrayTemplate<SChipInput>		CArrayChipInput;
+typedef CArrayTemplate<SChipInputTime>	CArrayChipInputTime;
+typedef CArrayTemplate<SChipPulse>		CArrayChipPulse;
+
+
+//How a chip uses its inputs (see CIntegratedCircuit::GetChipInputs): its controls, whose level always matters to it (a clock,
 //an enable, a reset), and the inputs it takes in.  An input that is neither only goes through to the outputs, as a gate's.
+//How long they must be there for is told of apart (see CIntegratedCircuit::GetChipTimes), in nanoseconds, below zero for a
+//time that isn't known.
 class CChipInputs
 {
 protected:
 	CArrayLogicPortPtr	mapcControls;
 	CArrayChipInput		masTaken;
+	CArrayChipInputTime	masTimes;
+	CArrayChipPulse		masPulses;
 
 public:
 	void				Init(void);
@@ -71,12 +102,26 @@ public:
 	void				AddControls(CGroupPins* pcPins, size uiFirstRole, size uiLastRole);
 	void				AddTaken(CLogicPort* pcPort, SChipInputTake* psTake);
 	void				AddTaken(CArrayLogicPortPtr* papcPorts, SChipInputTake* psTake);
+	void				AddTaken(CLogicPortBus* pcBus, SChipInputTake* psTake);
+	//noinspection DataClump: how every CGroupPins' pins are named, by GetPin too.
 	void				AddTaken(CGroupPins* pcPins, size uiRole, size uiGroup, SChipInputTake* psTake);
+
+	SChipInputTime*		AddTime(CLogicPort* pcPort, ETraceValue eTo, SChipInputTake* psTake, float64 fSetup, float64 fHold);
+	void				AddTimes(CArrayLogicPortPtr* papcPorts, SChipInputTake* psTake, float64 fSetup, float64 fHold);
+	void				AddTimes(CLogicPortBus* pcBus, SChipInputTake* psTake, float64 fSetup, float64 fHold);
+	void				AddTimes(CGroupPins* pcPins, size uiRole, size uiGroup, SChipInputTake* psTake, float64 fSetup, float64 fHold);
+	void				AddSteady(CGroupPins* pcPins, size uiRole, size uiGroup, SChipInputTake* psTake, float64 fSetup, float64 fHold);
+	void				AddPulse(CLogicPort* pcPort, bool bHigh, float64 fLeast);
+	void				AddPulse(SChipInputTake* psEnd, float64 fLeast, CLogicPort* pcWhileLow = NULL);
 
 	size				NumControls(void) const;
 	CLogicPort*			GetControl(size uiIndex);
 	size				NumTaken(void) const;
 	SChipInput*			GetTaken(size uiIndex);
+	size				NumTimes(void) const;
+	SChipInputTime*		GetTime(size uiIndex);
+	size				NumPulses(void) const;
+	SChipPulse*			GetPulse(size uiIndex);
 };
 
 

@@ -197,6 +197,9 @@
     <ClCompile Include="TestSignalWatch.cpp">
       <Filter>Source\Components\Generic</Filter>
     </ClCompile>
+    <ClCompile Include="TestSignalTiming.cpp">
+      <Filter>Source\Components\Generic</Filter>
+    </ClCompile>
     <ClCompile Include="TestClockedChips.cpp">
       <Filter>Source\Components\Generic</Filter>
     </ClCompile>
@@ -239,6 +242,9 @@
       <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="TestGroupBus.h">
+      <Filter>Source\Circuit</Filter>
+    </ClInclude>
+    <ClInclude Include="TestWatchBoard.h">
       <Filter>Source\Circuit</Filter>
     </ClInclude>
   </ItemGroup>

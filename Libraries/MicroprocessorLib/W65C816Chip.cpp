@@ -24,6 +24,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "LongTime.h"
 #include "StateXMLFields.h"
 #include "ChipInputs.h"
+#include "PartTimes.h"
 #include "W65C816Chip.h"
 
 
@@ -32,6 +33,7 @@ class CSubcircuitSimulation;
 
 
 #define W65C816_MEASURED_MIN_VCC	4.5f
+#define W65C816_MEASURED_READ_HOLD	1.0  //Nanoseconds from PHI2 falling.
 
 
 //Its times in nanoseconds: from PHI2 to its address and control outputs and to its data pins, and from BE.
@@ -113,6 +115,20 @@ void CW65C816Chip::SimulationStarted(CTimeline* pcTimeline)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// PHI2 falling as it reads, by an address that pcValid, VPA or VDA, says is one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CW65C816Chip::GetReadTake(SChipInputTake* psTake, CLogicPort* pcValid)
+{
+	psTake->Init(GetChipPins()->GetPHI2(), false);
+	psTake->OnlyWhile(GetChipPins()->GetRWB(), true);
+	psTake->OnlyWhile(GetChipPins()->GetRDY(), true);
+	psTake->OnlyWhile(pcValid, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // It reads its data as PHI2 falls, unless RDY makes it wait or the cycle has
 // neither a program nor a data address.
 //
@@ -122,7 +138,6 @@ void CW65C816Chip::GetChipInputs(CChipInputs* pcInputs)
 	CW65C816ChipPins*	pcPins;
 	SChipInputTake		sTake;
 	size				i;
-	size				j;
 
 	pcPins = GetChipPins();
 	pcInputs->AddControl(pcPins->GetPHI2());
@@ -134,14 +149,32 @@ void CW65C816Chip::GetChipInputs(CChipInputs* pcInputs)
 	pcInputs->AddControl(pcPins->GetNMIB());
 	for (i = 0; i < 2; i++)
 	{
-		sTake.Init(pcPins->GetPHI2(), false);
-		sTake.OnlyWhile(pcPins->GetRWB(), true);
-		sTake.OnlyWhile(pcPins->GetRDY(), true);
-		sTake.OnlyWhile((i == 0) ? pcPins->GetVPA() : pcPins->GetVDA(), true);
-		for (j = 0; j < pcPins->GetData()->GetWidth(); j++)
-		{
-			pcInputs->AddTaken(pcPins->GetData()->GetPort(j), &sTake);
-		}
+		GetReadTake(&sTake, (i == 0) ? pcPins->GetVPA() : pcPins->GetVDA());
+		pcInputs->AddTaken(pcPins->GetData(), &sTake);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Only what was measured: its datasheet's times are far too long.
+//
+//////////////////////////////////////////////////////////////////////////
+void CW65C816Chip::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
+{
+	CW65C816ChipPins*	pcPins;
+	SChipInputTake		sTake;
+	size				i;
+
+	if (GetVCC(GetTimeline()->GetTime()) < W65C816_MEASURED_MIN_VCC)
+	{
+		return;
+	}
+	pcPins = GetChipPins();
+	for (i = 0; i < 2; i++)
+	{
+		GetReadTake(&sTake, (i == 0) ? pcPins->GetVPA() : pcPins->GetVDA());
+		pcInputs->AddTimes(pcPins->GetData(), &sTake, PART_NO_TIME, W65C816_MEASURED_READ_HOLD);
 	}
 }
 

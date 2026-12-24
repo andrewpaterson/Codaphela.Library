@@ -30,6 +30,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "Timeline.h"
 #include "VoltageConfigurationSource.h"
 #include "ChipInputs.h"
+#include "PartTimes.h"
 #include "MemoryChip.h"
 
 
@@ -62,6 +63,27 @@ void SMemoryChipTimes::Init(float64 fAddressAccess, float64 fChipEnableAccess, f
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void SMemoryWriteTimes::Init(void) { Init(PART_NO_TIME, PART_NO_TIME, PART_NO_TIME, PART_NO_TIME, PART_NO_TIME); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SMemoryWriteTimes::Init(float32 fTheAddressSetup, float32 fTheAddressHold, float32 fTheDataSetup, float32 fThePulse, float32 fTheEnabledPulse)
+{
+	fAddressSetup = fTheAddressSetup;
+	fAddressHold = fTheAddressHold;
+	fDataSetup = fTheDataSetup;
+	fPulse = fThePulse;
+	fEnabledPulse = fTheEnabledPulse;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Keeps pPins.  As big as its pins' address reaches.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -74,6 +96,7 @@ void CMemoryChip::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation, 
 	CIntegratedCircuit::Init(pcContainingSubcircuitSimulation, szName, pPins);
 	mbFlash = bFlash;
 	msTimes = *psTimes;
+	msWriteTimes.Init();
 	muiPowerUpSeed = 0;
 	mbUnknown = false;
 	mbDriving = false;
@@ -104,6 +127,7 @@ void CMemoryChip::Class(void)
 
 	U_Bool(mbFlash);
 	U_Unknown(SMemoryChipTimes, msTimes);
+	U_Unknown(SMemoryWriteTimes, msWriteTimes);
 	U_Unknown(CArrayUint8, mauiContents);
 	U_Unknown(CArrayUint8, mauiBytes);
 	U_Unknown(CArrayBit, mabWritten);
@@ -284,6 +308,48 @@ void CMemoryChip::GetChipInputs(CChipInputs* pcInputs)
 		pcInputs->AddTaken(pcPins, MCR_Data, 0, &sTake);
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A write begins as the later of the chip and write enables goes low, and ends as
+// either goes high.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMemoryChip::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sEnd;
+	SChipInputTake	sBegin;
+	size			i;
+
+	pcPins = GetGroupPins();
+	for (i = 0; i < 2; i++)
+	{
+		sEnd.Init(pcPins->GetPin((i == 0) ? MCR_WriteEnable : MCR_ChipEnable, 0), true);
+		sEnd.OnlyWhile(pcPins->GetPin((i == 0) ? MCR_ChipEnable : MCR_WriteEnable, 0), false);
+		pcInputs->AddTimes(pcPins, MCR_Data, 0, &sEnd, msWriteTimes.fDataSetup, PART_NO_TIME);
+		pcInputs->AddPulse(&sEnd, msWriteTimes.fPulse);
+		pcInputs->AddPulse(&sEnd, msWriteTimes.fEnabledPulse, pcPins->GetPin(MCR_OutputEnable, 0));
+		if (mbFlash)
+		{
+			sBegin = sEnd;
+			sBegin.bRising = false;
+			pcInputs->AddTimes(pcPins, MCR_Address, 0, &sBegin, msWriteTimes.fAddressSetup, msWriteTimes.fAddressHold);
+		}
+		else
+		{
+			pcInputs->AddSteady(pcPins, MCR_Address, 0, &sEnd, msWriteTimes.fAddressSetup, PART_NO_TIME);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMemoryChip::SetWriteTimes(const SMemoryWriteTimes* psTimes) { msWriteTimes = *psTimes; }
 
 
 //////////////////////////////////////////////////////////////////////////

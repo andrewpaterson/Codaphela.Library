@@ -27,6 +27,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "StateXMLFields.h"
 #include "Timeline.h"
 #include "ChipInputs.h"
+#include "PartTimes.h"
 #include "Fifo.h"
 
 //////////////////////////////////////////////////////////////////////////
@@ -137,6 +138,7 @@ void CFifo::WriteOutputs(CTimeline* pcTimeline)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedPattern: each chip's own pins, in the words CChipInputs has for them.
 void CFifo::GetChipInputs(CChipInputs* pcInputs)
 {
 	CGroupPins*		pcPins;
@@ -147,6 +149,34 @@ void CFifo::GetChipInputs(CChipInputs* pcInputs)
 	sTake.Init(pcPins->GetPin(FFR_ShiftIn, 0), true);
 	sTake.OnlyWhile(pcPins->GetPin(FFR_Reset, 0), false);
 	pcInputs->AddTaken(pcPins, FFR_Data, 0, &sTake);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CFifo::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+	size			uiRole;
+
+	if (psTimes == NULL)
+	{
+		return;
+	}
+	pcPins = GetGroupPins();
+	for (uiRole = FFR_ShiftIn; uiRole <= FFR_ShiftOut; uiRole++)
+	{
+		pcInputs->AddPulse(pcPins->GetPin(uiRole, 0), true, psTimes->fClockHigh);
+		pcInputs->AddPulse(pcPins->GetPin(uiRole, 0), false, psTimes->fClockLow);
+	}
+	pcInputs->AddPulse(pcPins->GetPin(FFR_Reset, 0), true, psTimes->fResetPulse);
+	sTake.Init(pcPins->GetPin(FFR_ShiftIn, 0), true);
+	pcInputs->AddTime(pcPins->GetPin(FFR_Reset, 0), TV_Low, &sTake, psTimes->fRecovery, PART_NO_TIME);
+	sTake.OnlyWhile(pcPins->GetPin(FFR_Reset, 0), false);
+	pcInputs->AddTimes(pcPins, FFR_Data, 0, &sTake, psTimes->fSetup, psTimes->fHold);
 }
 
 

@@ -636,6 +636,9 @@
     <ClCompile Include="PartDatasheets.cpp">
       <Filter>Source\Components\Generic\PartDatasheets</Filter>
     </ClCompile>
+    <ClCompile Include="PartTimes.cpp">
+      <Filter>Source\Components\Generic\PartDatasheets</Filter>
+    </ClCompile>
     <ClCompile Include="MemoryChip.cpp">
       <Filter>Source\Components\Generic\MemoryChip</Filter>
     </ClCompile>
@@ -790,6 +793,9 @@
       <Filter>Source\Wire</Filter>
     </ClCompile>
     <ClCompile Include="SignalWatch.cpp">
+      <Filter>Source\Wire</Filter>
+    </ClCompile>
+    <ClCompile Include="SignalWatchTiming.cpp">
       <Filter>Source\Wire</Filter>
     </ClCompile>
     <ClCompile Include="TraceDrives.cpp">
@@ -1413,6 +1419,9 @@
       <Filter>Source\Components\Generic\LTC6903</Filter>
     </ClInclude>
     <ClInclude Include="PartDatasheets.h">
+      <Filter>Source\Components\Generic\PartDatasheets</Filter>
+    </ClInclude>
+    <ClInclude Include="PartTimes.h">
       <Filter>Source\Components\Generic\PartDatasheets</Filter>
     </ClInclude>
     <ClInclude Include="MemoryChip.h">

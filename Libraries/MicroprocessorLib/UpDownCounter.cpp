@@ -23,6 +23,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "BaseLib/XMLWriter.h"
 #include "Timeline.h"
 #include "ChipInputs.h"
+#include "PartTimes.h"
 #include "UpDownCounter.h"
 
 //////////////////////////////////////////////////////////////////////////
@@ -126,6 +127,37 @@ void CUpDownCounter::GetChipInputs(CChipInputs* pcInputs)
 	sTake.Init(pcPins->GetPin(UDR_Load, 0), true);
 	sTake.OnlyWhile(pcPins->GetPin(UDR_Reset, 0), false);
 	pcInputs->AddTaken(pcPins, UDR_Data, 0, &sTake);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CUpDownCounter::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+	size			uiRole;
+
+	if (psTimes == NULL)
+	{
+		return;
+	}
+	pcPins = GetGroupPins();
+	for (uiRole = UDR_UpClock; uiRole <= UDR_DownClock; uiRole++)
+	{
+		sTake.Init(pcPins->GetPin(uiRole, 0), true);
+		pcInputs->AddPulse(sTake.pcClock, true, psTimes->fClockHigh);
+		pcInputs->AddPulse(sTake.pcClock, false, psTimes->fClockLow);
+		pcInputs->AddTime(pcPins->GetPin(UDR_Reset, 0), TV_Low, &sTake, psTimes->fRecovery, PART_NO_TIME);
+		pcInputs->AddTime(pcPins->GetPin(UDR_Load, 0), TV_High, &sTake, psTimes->fRecovery, PART_NO_TIME);
+	}
+	pcInputs->AddPulse(pcPins->GetPin(UDR_Reset, 0), true, psTimes->fResetPulse);
+	pcInputs->AddPulse(pcPins->GetPin(UDR_Load, 0), false, psTimes->fLoadPulse);
+	sTake.Init(pcPins->GetPin(UDR_Load, 0), true);
+	sTake.OnlyWhile(pcPins->GetPin(UDR_Reset, 0), false);
+	pcInputs->AddTimes(pcPins, UDR_Data, 0, &sTake, psTimes->fSetup, psTimes->fHold);
 }
 
 

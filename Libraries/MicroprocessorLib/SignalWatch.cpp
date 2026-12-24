@@ -82,6 +82,13 @@ void CSignalWatch::Init(void)
 	masTaken.Init();
 	masFights.Init();
 	masFloats.Init();
+	masTimed.Init();
+	masPulses.Init();
+	masTimings.Init();
+	mapcUntimed.Init();
+	miSettled = -1;
+	miDriven = -1;
+	mbTogether = false;
 }
 
 
@@ -95,6 +102,10 @@ void CSignalWatch::Kill(void)
 	size			i;
 
 	Stop();
+	mapcUntimed.Kill();
+	masTimings.Kill();
+	masPulses.Kill();
+	masTimed.Kill();
 	masFloats.Kill();
 	masFights.Kill();
 	masTaken.Kill();
@@ -102,6 +113,9 @@ void CSignalWatch::Kill(void)
 	for (i = 0; i < mapsWatched.NumElements(); i++)
 	{
 		psWatched = mapsWatched.GetPtr(i);
+		psWatched->aiPulses.Kill();
+		psWatched->aiTimed.Kill();
+		psWatched->aiClocked.Kill();
 		psWatched->aiTaken.Kill();
 		SafeFree(psWatched);
 	}
@@ -137,6 +151,7 @@ void CSignalWatch::Start(CCircuit* pcCircuit, CTimeline* pcTimeline)
 	size	i;
 
 	mpcTimeline = pcTimeline;
+	miSettled = pcTimeline->GetTime();
 	for (i = 0; i < pcCircuit->NumIntegratedCircuits(); i++)
 	{
 		AddInputs(pcCircuit->GetIntegratedCircuit(i));
@@ -150,6 +165,19 @@ void CSignalWatch::Start(CCircuit* pcCircuit, CTimeline* pcTimeline)
 		TraceJoined(pcCircuit->GetTrace(i));
 	}
 	pcTimeline->SetSignalWatch(this);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The circuit's inputs are about to be driven from outside it, several of them
+// at once or not.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSignalWatch::Driven(bool bTogether)
+{
+	miDriven = (mpcTimeline != NULL) ? mpcTimeline->GetTime() : miDriven;
+	mbTogether = bTogether;
 }
 
 
@@ -186,6 +214,7 @@ void CSignalWatch::Settled(void)
 			AddFloat(psWatched->pcPort, NULL, SIGNAL_LASTING, psWatched->iFloating);
 		}
 	}
+	miSettled = mpcTimeline->GetTime();
 }
 
 
@@ -238,7 +267,6 @@ void CSignalWatch::AddInputs(CIntegratedCircuit* pcChip)
 	SChipInput*		psInput;
 	int				iTaken;
 	size			i;
-	size			j;
 
 	if (mapcOutside.Find(pcChip->GetPins()) != ARRAY_ELEMENT_NOT_FOUND)
 	{
@@ -262,12 +290,10 @@ void CSignalWatch::AddInputs(CIntegratedCircuit* pcChip)
 		}
 		iTaken = (int)masTaken.NumElements();
 		masTaken.Add(psInput);
-		Watch(psInput->sTake.pcClock)->aiTaken.Add(iTaken);
-		for (j = 0; j < psInput->sTake.uiConditions; j++)
-		{
-			Watch(psInput->sTake.apcConditions[j]);
-		}
+		WatchTake(&psInput->sTake);
+		GetWatched(psInput->sTake.pcClock)->aiTaken.Add(iTaken);
 	}
+	AddTimes(pcChip, &cInputs);
 	cInputs.Kill();
 }
 
@@ -291,8 +317,13 @@ SSignalWatched* CSignalWatch::Watch(CLogicPort* pcPort)
 		psWatched->eLevel = TV_Undriven;
 		psWatched->eBefore = TV_Undriven;
 		psWatched->iChanged = -1;
+		psWatched->iBefore = -1;
+		psWatched->iLetGo = -1;
 		psWatched->iFloating = -1;
 		psWatched->aiTaken.Init();
+		psWatched->aiClocked.Init();
+		psWatched->aiTimed.Init();
+		psWatched->aiPulses.Init();
 		uiIndex = mapsWatched.NumElements();
 		mapsWatched.Add(psWatched);
 		mcWatched.Put(&pcPort, &uiIndex);
@@ -319,6 +350,7 @@ SSignalWatched* CSignalWatch::GetWatched(CLogicPort* pcPort)
 // Whether the trace, or one joined to it, goes out of the circuit.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: goes over the traces joined to one, all it shares with the others that do.
 bool CSignalWatch::IsOutside(CTrace* pcTrace)
 {
 	CArrayTraceReach	asReached;
@@ -375,6 +407,7 @@ bool CSignalWatch::GetOutput(CPort* pcPort, float32 fPass, float32* pfVoltage)
 // The most that gets from one trace to the other, 0 if they aren't joined.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: goes over the traces joined to one, all it shares with the others that do.
 float32 CSignalWatch::GetPass(CTrace* pcFrom, CTrace* pcTo)
 {
 	CArrayTraceReach	asReached;
@@ -550,6 +583,8 @@ void CSignalWatch::InputChanged(CLogicPort* pcPort)
 	SSignalWatched*	psWatched;
 	STraceValue		sValue;
 	ETraceValue		eLevel;
+	int64			iTime;
+	bool			bLost;  //It was let go for longer than its trace held it.
 
 	psWatched = GetWatched(pcPort);
 	if (psWatched == NULL)
@@ -557,21 +592,30 @@ void CSignalWatch::InputChanged(CLogicPort* pcPort)
 		return;
 	}
 	FollowFloating(psWatched);
-	sValue = pcPort->ReadValue(mpcTimeline->GetTime());
+	iTime = mpcTimeline->GetTime();
+	sValue = pcPort->ReadValue(iTime);
 	if (!sValue.IsHigh() && !sValue.IsLow())
 	{
+		psWatched->iLetGo = ((sValue.eValue == TV_Undriven) && (psWatched->iLetGo < 0)) ? iTime : psWatched->iLetGo;
 		return;
 	}
 	eLevel = sValue.IsHigh() ? TV_High : TV_Low;
-	if (eLevel != psWatched->eLevel)
+	bLost = (psWatched->iLetGo >= 0) && (iTime - psWatched->iLetGo > NanosecondsToTime((int64)TRACE_HELD_TIME));
+	psWatched->iLetGo = -1;
+	if ((eLevel == psWatched->eLevel) && !bLost)
 	{
-		psWatched->eBefore = psWatched->eLevel;
-		psWatched->eLevel = eLevel;
-		psWatched->iChanged = mpcTimeline->GetTime();
-		if (psWatched->eBefore != TV_Undriven)
-		{
-			CheckTaken(psWatched, eLevel == TV_High);
-		}
+		return;
+	}
+	psWatched->eBefore = psWatched->eLevel;
+	psWatched->eLevel = eLevel;
+	psWatched->iBefore = (psWatched->iChanged == iTime) ? psWatched->iBefore : psWatched->iChanged;
+	psWatched->iChanged = iTime;
+	CheckHolds(psWatched);
+	if ((psWatched->eBefore != TV_Undriven) && (psWatched->eBefore != eLevel))
+	{
+		CheckTaken(psWatched, eLevel == TV_High);
+		CheckTimes(psWatched, eLevel == TV_High);
+		CheckPulses(psWatched, eLevel == TV_High);
 	}
 }
 
@@ -584,6 +628,7 @@ void CSignalWatch::InputChanged(CLogicPort* pcPort)
 // inputs undriven.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: goes over the traces joined to one, all it shares with the others that do.
 bool CSignalWatch::IsLetGo(CLogicPort* pcPort)
 {
 	CArrayTraceReach	asReached;
@@ -751,6 +796,25 @@ bool CSignalWatch::WasAt(CLogicPort* pcPort, bool bHigh)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the clock going this way takes anything in: the conditions are met.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSignalWatch::IsTaken(SChipInputTake* psTake, bool bRising)
+{
+	size	i;
+	bool	bTaken;
+
+	bTaken = psTake->bRising == bRising;
+	for (i = 0; (i < psTake->uiConditions) && bTaken; i++)
+	{
+		bTaken = WasAt(psTake->apcConditions[i], psTake->abHigh[i]);
+	}
+	return bTaken;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The inputs the clock takes in, going this way, are floating if they have
 // been for longer than their traces hold what they were at.
 //
@@ -758,19 +822,12 @@ bool CSignalWatch::WasAt(CLogicPort* pcPort, bool bHigh)
 void CSignalWatch::CheckTaken(SSignalWatched* psClock, bool bRising)
 {
 	SChipInput*		psInput;
-	bool			bTaken;
 	size			i;
-	size			j;
 
 	for (i = 0; i < psClock->aiTaken.NumElements(); i++)
 	{
 		psInput = masTaken.Get(psClock->aiTaken.GetValue(i));
-		bTaken = psInput->sTake.bRising == bRising;
-		for (j = 0; (j < psInput->sTake.uiConditions) && bTaken; j++)
-		{
-			bTaken = WasAt(psInput->sTake.apcConditions[j], psInput->sTake.abHigh[j]);
-		}
-		if (bTaken && !IsVoltage(psInput->pcPort->GetTrace()->GetHeldVoltage(mpcTimeline->GetTime())) && !IsOutside(psInput->pcPort->GetTrace()) && IsLetGo(psInput->pcPort))
+		if (IsTaken(&psInput->sTake, bRising) && !IsVoltage(psInput->pcPort->GetTrace()->GetHeldVoltage(mpcTimeline->GetTime())) && !IsOutside(psInput->pcPort->GetTrace()) && IsLetGo(psInput->pcPort))
 		{
 			AddFloat(psInput->pcPort, psInput->sTake.pcClock, 0, mpcTimeline->GetTime());
 		}
@@ -786,4 +843,8 @@ size CSignalWatch::NumFights(void) const { return masFights.NumElements(); }
 SSignalFight* CSignalWatch::GetFight(size uiIndex) { return masFights.Get(uiIndex); }
 size CSignalWatch::NumFloats(void) const { return masFloats.NumElements(); }
 SSignalFloat* CSignalWatch::GetFloat(size uiIndex) { return masFloats.Get(uiIndex); }
+size CSignalWatch::NumTimings(void) const { return masTimings.NumElements(); }
+SSignalTiming* CSignalWatch::GetTiming(size uiIndex) { return masTimings.Get(uiIndex); }
+size CSignalWatch::NumUntimed(void) const { return mapcUntimed.NumElements(); }
+CIntegratedCircuit* CSignalWatch::GetUntimed(size uiIndex) { return mapcUntimed.GetPtr(uiIndex); }
 

@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "BaseLib/Logger.h"
 #include "StateXMLFields.h"
 #include "ChipInputs.h"
+#include "PartTimes.h"
 #include "Counter.h"
 
 
@@ -139,6 +140,44 @@ void CCounter::GetChipInputs(CChipInputs* pcInputs)
 	}
 	sTake.OnlyWhile(pcPins->GetReset(), true);
 	pcInputs->AddTaken(pcPins->GetData(), &sTake);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCounter::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
+{
+	CCounterPins*	pcPins;
+	SChipInputTake	sTake;
+	SChipInputTake	sLoad;
+
+	if (psTimes == NULL)
+	{
+		return;
+	}
+	pcPins = GetCounterPins();
+	sTake.Init(pcPins->GetClock(), true);
+	pcInputs->AddPulse(pcPins->GetClock(), true, psTimes->fClockHigh);
+	pcInputs->AddPulse(pcPins->GetClock(), false, psTimes->fClockLow);
+	pcInputs->AddPulse(pcPins->GetReset(), false, psTimes->fResetPulse);
+	if (mbSynchronousReset)
+	{
+		pcInputs->AddTime(pcPins->GetReset(), TV_Undriven, &sTake, psTimes->fLoadSetup, psTimes->fHold);
+	}
+	else
+	{
+		pcInputs->AddTime(pcPins->GetReset(), TV_High, &sTake, psTimes->fRecovery, PART_NO_TIME);
+	}
+	sTake.OnlyWhile(pcPins->GetReset(), true);
+	pcInputs->AddTime(pcPins->GetLoad(), TV_Undriven, &sTake, psTimes->fLoadSetup, psTimes->fHold);
+	sLoad = sTake;
+	sLoad.OnlyWhile(pcPins->GetLoad(), false);
+	pcInputs->AddTimes(pcPins->GetData(), &sLoad, psTimes->fSetup, psTimes->fHold);
+	sTake.OnlyWhile(pcPins->GetLoad(), true);
+	pcInputs->AddTime(pcPins->GetCountEnable(), TV_Undriven, &sTake, psTimes->fEnableSetup, psTimes->fHold);
+	pcInputs->AddTime(pcPins->GetCountEnableTerminal(), TV_Undriven, &sTake, psTimes->fEnableSetup, psTimes->fHold);
 }
 
 

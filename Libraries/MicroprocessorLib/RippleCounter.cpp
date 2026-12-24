@@ -26,6 +26,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "StateXMLFields.h"
 #include "Timeline.h"
 #include "ChipInputs.h"
+#include "PartTimes.h"
 #include "RippleCounter.h"
 
 //////////////////////////////////////////////////////////////////////////
@@ -128,6 +129,28 @@ void CRippleCounter::WriteOutputs(CTimeline* pcTimeline)
 void CRippleCounter::GetChipInputs(CChipInputs* pcInputs)
 {
 	pcInputs->AddControls(GetGroupPins(), RCR_Clock, RCR_Reset);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CRippleCounter::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+
+	if (psTimes == NULL)
+	{
+		return;
+	}
+	pcPins = GetGroupPins();
+	sTake.Init(pcPins->GetPin(RCR_Clock, 0), false);
+	pcInputs->AddPulse(sTake.pcClock, true, psTimes->fClockHigh);
+	pcInputs->AddPulse(sTake.pcClock, false, psTimes->fClockLow);
+	pcInputs->AddPulse(pcPins->GetPin(RCR_Reset, 0), true, psTimes->fResetPulse);
+	pcInputs->AddTime(pcPins->GetPin(RCR_Reset, 0), TV_Low, &sTake, psTimes->fRecovery, PART_NO_TIME);
 }
 
 

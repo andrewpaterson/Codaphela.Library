@@ -25,6 +25,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "TickEvent.h"
 #include "StateXMLFields.h"
 #include "ChipInputs.h"
+#include "PartTimes.h"
 #include "LTC6903.h"
 
 
@@ -32,6 +33,12 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define LTC6903_DAC_STEPS			1024
 #define LTC6903_REGISTER_BITS		16
 #define LTC6903_MAX_REGISTER		0xffff
+
+//The least its serial pins need, in nanoseconds.
+#define LTC6903_CLOCK_PULSE			25.0
+#define LTC6903_LATCH_PULSE			400.0
+#define LTC6903_FIRST_CLOCK			20.0
+#define LTC6903_DATA_TIME			10.0
 
 
 //The register's CNF bits.
@@ -143,6 +150,26 @@ void CLTC6903::GetChipInputs(CChipInputs* pcInputs)
 	sTake.Init(pcPins->GetPin(LTCR_SerialClock, 0), true);
 	sTake.OnlyWhile(pcPins->GetPin(LTCR_SerialEnable, 0), false);
 	pcInputs->AddTaken(pcPins, LTCR_SerialData, 0, &sTake);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLTC6903::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+
+	pcPins = GetGroupPins();
+	sTake.Init(pcPins->GetPin(LTCR_SerialClock, 0), true);
+	pcInputs->AddPulse(sTake.pcClock, true, LTC6903_CLOCK_PULSE);
+	pcInputs->AddPulse(sTake.pcClock, false, LTC6903_CLOCK_PULSE);
+	pcInputs->AddPulse(pcPins->GetPin(LTCR_SerialEnable, 0), true, LTC6903_LATCH_PULSE);
+	pcInputs->AddTime(pcPins->GetPin(LTCR_SerialEnable, 0), TV_Low, &sTake, LTC6903_FIRST_CLOCK, PART_NO_TIME);
+	sTake.OnlyWhile(pcPins->GetPin(LTCR_SerialEnable, 0), false);
+	pcInputs->AddTimes(pcPins, LTCR_SerialData, 0, &sTake, LTC6903_DATA_TIME, LTC6903_DATA_TIME);
 }
 
 

@@ -60,6 +60,22 @@ struct SMemoryChipTimes
 };
 
 
+//The least a write needs, in nanoseconds, PART_NO_TIME for what isn't known.  A write is while CE and WE are both low.  Its
+//data and an SRAM's address needn't be held after it, and an SRAM's address mayn't change during it; a flash takes the
+//address as it begins.
+struct SMemoryWriteTimes
+{
+	float32		fAddressSetup;  //Before it ends, or for a flash before it begins.
+	float32		fAddressHold;  //After it begins, a flash's.
+	float32		fDataSetup;
+	float32		fPulse;
+	float32		fEnabledPulse;  //While OE is low too.
+
+	void	Init(void);
+	void	Init(float32 fAddressSetup, float32 fAddressHold, float32 fDataSetup, float32 fPulse, float32 fEnabledPulse);
+};
+
+
 //A memory of bytes, an SRAM or a flash, with the pins they all have: "A0" up, active low "CE", "OE" and "WE", and "D0"
 //to "D7" both ways.  It drives the byte at its address while CE and OE are low and WE isn't, the datasheet's times after
 //what changed last; until then it drives what it did.  An address that isn't all high or low, or a byte that isn't known,
@@ -78,6 +94,7 @@ CONSTRUCTABLE(CMemoryChip);
 protected:
 	bool				mbFlash;
 	SMemoryChipTimes	msTimes;
+	SMemoryWriteTimes	msWriteTimes;
 	CArrayUint8			mauiContents;  //What it was given, from address zero.
 	CArrayUint8			mauiBytes;
 	CArrayBit			mabWritten;    //An SRAM's bytes written since its power came.
@@ -93,12 +110,14 @@ public:
 			void			Class(void) override;
 			void			Free(void) override;
 			void			SetContents(uint8* puiContents, size uiSize);
+			void			SetWriteTimes(const SMemoryWriteTimes* psTimes);
 
 	virtual void			ExecuteTick(CTimeline* pcTimeline);
 	virtual void			SimulationStarted(CTimeline* pcTimeline);
 	virtual void			WriteOutputs(CTimeline* pcTimeline);
 	virtual void			InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort);
 	virtual void			GetChipInputs(CChipInputs* pcInputs);
+	virtual void			GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes) override;
 	virtual const char*		GetType(void);
 	virtual const char*		GetStateXMLName(void) const;
 	virtual void			SaveXML(CXMLWriter* pcWriter);

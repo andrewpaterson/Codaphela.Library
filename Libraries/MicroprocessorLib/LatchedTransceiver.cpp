@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "StateXMLFields.h"
 #include "Timeline.h"
 #include "ChipInputs.h"
+#include "PartTimes.h"
 #include "LatchedTransceiver.h"
 
 
@@ -205,6 +206,35 @@ void CLatchedTransceiver::GetChipInputs(CChipInputs* pcInputs)
 	{
 		sTake.Init(pcPins->GetPin(LTR_LatchEnable + i, 0), true);
 		pcInputs->AddTaken(pcPins, LTR_A + i, 0, &sTake);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLatchedTransceiver::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+	size			i;
+	size			j;
+
+	if (psTimes == NULL)
+	{
+		return;
+	}
+	pcPins = GetGroupPins();
+	for (i = 0; i < LTW_NumWays; i++)
+	{
+		for (j = 0; j < 2; j++)
+		{
+			sTake.Init(pcPins->GetPin(((j == 0) ? LTR_LatchEnable : LTR_ChipEnable) + i, 0), true);
+			sTake.OnlyWhile(pcPins->GetPin(((j == 0) ? LTR_ChipEnable : LTR_LatchEnable) + i, 0), false);
+			pcInputs->AddTimes(pcPins, LTR_A + i, 0, &sTake, psTimes->fSetup, psTimes->fHold);
+			pcInputs->AddPulse(&sTake, psTimes->fClockLow);
+		}
 	}
 }
 

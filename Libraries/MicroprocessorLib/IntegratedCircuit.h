@@ -53,6 +53,9 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //
 //Logicim's IntegratedCircuit is generic over its pins and state; here a subclass casts GetPins.
 //
+//A chip that takes inputs in on a clock says which (GetChipInputs), and how long they must be there for (GetChipTimes), from
+//the least times of its part (FindPartTimes, by SetPartNumber's).  Neither changes what it does: CSignalWatch checks them.
+//
 //A chip that remembers anything saves it with a saved simulation: GetStateXMLName names the element it's saved in
 //(NULL, the default, for a chip that remembers nothing), SaveXML writes the element's attributes and child elements
 //and LoadXML sets what the chip remembers from them.
@@ -62,12 +65,14 @@ class CXMLWriter;
 class CMarkupTag;
 class CVoltageConfigurationSource;
 class CChipInputs;
+struct SPartTimes;
 class CIntegratedCircuit : public CCircuitComponent
 {
 CONSTRUCTABLE(CIntegratedCircuit);
 protected:
 	Ptr<CPins>		mpPins;
 	CArrayEventPtr	mapcEvents;
+	CChars			mszPartNumber;  //The part it is, as "74LVC574", empty if that isn't known.
 	bool			mbPowered;
 	float32			mfPoweredVcc;  //The VCC when the chip last saw its power change.
 	float32			mfPoweredSecondVcc;  //And its second VCC, no voltage without one.
@@ -92,6 +97,7 @@ public:
 
 	virtual bool							NeedsPower(void) const;
 	virtual void							GetChipInputs(CChipInputs* pcInputs);
+	virtual void							GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes);
 	virtual bool							IsSwitch(void) const;
 	virtual const char*						GetStateXMLName(void) const;
 	virtual void							SaveXML(CXMLWriter* pcWriter);
@@ -102,6 +108,8 @@ public:
 	virtual CPort*							GetPort(const char* szName);
 
 			CPins*							GetPins(void);
+			void							SetPartNumber(const char* szPartNumber);
+			const char*						GetPartNumber(void);
 
 			float32							GetVCC(int64 iTime);
 			float32							GetSecondVCC(int64 iTime);

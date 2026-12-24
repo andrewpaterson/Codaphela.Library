@@ -21,6 +21,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "BaseLib/Logger.h"
 #include "StateXMLFields.h"
 #include "ChipInputs.h"
+#include "PartTimes.h"
 #include "DTypeFlipFlop.h"
 
 
@@ -117,6 +118,33 @@ void CDTypeFlipFlop::GetChipInputs(CChipInputs* pcInputs)
 	sTake.OnlyWhile(pcPins->GetSet(), true);
 	sTake.OnlyWhile(pcPins->GetReset(), true);
 	pcInputs->AddTaken(pcPins->GetData(), &sTake);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDTypeFlipFlop::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
+{
+	CDTypeFlipFlopPins*	pcPins;
+	SChipInputTake		sTake;
+
+	if (psTimes == NULL)
+	{
+		return;
+	}
+	pcPins = GetDTypeFlipFlopPins();
+	sTake.Init(pcPins->GetClock(), true);
+	pcInputs->AddPulse(pcPins->GetClock(), true, psTimes->fClockHigh);
+	pcInputs->AddPulse(pcPins->GetClock(), false, psTimes->fClockLow);
+	pcInputs->AddPulse(pcPins->GetSet(), false, psTimes->fResetPulse);
+	pcInputs->AddPulse(pcPins->GetReset(), false, psTimes->fResetPulse);
+	pcInputs->AddTime(pcPins->GetSet(), TV_High, &sTake, psTimes->fRecovery, PART_NO_TIME);
+	pcInputs->AddTime(pcPins->GetReset(), TV_High, &sTake, psTimes->fRecovery, PART_NO_TIME);
+	sTake.OnlyWhile(pcPins->GetSet(), true);
+	sTake.OnlyWhile(pcPins->GetReset(), true);
+	pcInputs->AddTime(pcPins->GetData(), TV_Undriven, &sTake, psTimes->fSetup, psTimes->fHold);
 }
 
 

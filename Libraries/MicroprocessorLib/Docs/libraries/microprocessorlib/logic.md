@@ -144,6 +144,35 @@ shows in the wiring.
 Once a circuit has settled nothing more happens however long it is left, so what is still so then lasts
 ([`CSignalWatch::Settled`]).  What drives the circuit from outside is left out ([`CSignalWatch::LeaveOut`]).
 
+### Setup, hold and pulse widths
+
+The watch also tells of a chip's inputs that come too close together ([`SSignalTiming`]).  The simulation takes them in
+all the same, where a real chip might not.
+
+| Timing | Is |
+|---|---|
+| Setup | an input that changed too soon before its clock took it in, or a reset that ended too soon before a clock |
+| Hold | an input that changes too soon after its clock took it in |
+| Steady | an SRAM's address that changes during a write |
+| Pulse | a clock, latch enable, reset or write that lasts for too short a time |
+
+A chip says what it needs ([`CIntegratedCircuit::GetChipTimes`]), from the least times in its part's datasheet
+([`FindPartTimes`]).  They are those from -40 to 85 degrees at the supply it has.  The view that makes a chip gives it
+its part number ([`CIntegratedCircuit::SetPartNumber`]).  A memory has its own ([`SMemoryWriteTimes`]), as an LTC6903
+does.  A time that was measured comes before a datasheet's, and only the W65C816S has any.  A chip whose part has no
+times is listed ([`CSignalWatch::GetUntimed`]), not guessed at.
+
+Changes are measured at the chip's pins, as it sees them.  Every delay on the way is the one the simulation has, a typical
+one, where a real board's vary: a circuit that only just passes here may fail there.  An input that changes with its clock
+is taken as changing after it.  One let go of keeps its level for the 10ns its trace holds it, and is there again once
+something drives it.
+
+What a circuit had settled to has been so for long enough for anything.  When a test drives several of the circuit's
+inputs at once ([`CSignalWatch::Driven`]) how far apart they really come isn't known, so what is only too close then
+is kept apart.
+
+A 74HCT193's clocks must also be 20ns apart, which isn't checked.
+
 ## Supplies
 
 A supply ([`CPowerSource`], its [`CPowerOutPort`]) is switched on and off ([`CPowerSource::Switch`]).  Switched on, it
@@ -272,7 +301,8 @@ the other's shift pins.
 
 A real chip has a delay for each path, and here it has one ([Voltages and logic
 families](#voltages-and-logic-families)): from the clock to the outputs, except the FIFO's, which is to its ready pins.
-The 74HCT40105's outputs, 35ns after SO falls, are at 18ns.  Setup and hold times and pulse widths aren't checked.
+The 74HCT40105's outputs, 35ns after SO falls, are at 18ns.  How close its inputs come changes
+nothing: the [signal watch](#setup-hold-and-pulse-widths) checks that.
 
 ### Bus switches
 
@@ -311,7 +341,8 @@ An SRAM takes the data on its bus for as long as the chip and write enables are 
 middle of a write is written at each address on the way.  It powers up as the simulation says ([Chips](#chips));
 random bytes all come from one 32 bit draw, so a saved simulation needs only that seed and the bytes written since.  A
 flash keeps its contents, `#!text $FF` where it was given none.  Programming and erasing aren't simulated: a write to a
-flash changes nothing and is counted ([`CMemoryChip::GetIgnoredWrites`]).  Setup, hold and pulse widths aren't checked.
+flash changes nothing and is counted ([`CMemoryChip::GetIgnoredWrites`]).  What a write needs
+([`SMemoryWriteTimes`]) changes nothing either; the [signal watch](#setup-hold-and-pulse-widths) checks it.
 
 ### Processors as chips
 
@@ -335,7 +366,7 @@ LVC output's slew.
 | The bank let go in a read, from PHI2 rising | 12ns, taken as the bank's | 40ns, taken as the bank's |
 | Address, data and RWB on or off, from BE | about 1ns, measured | 30ns |
 | Read data's setup, before PHI2 falls | none, measured | none |
-| Read data's hold, after PHI2 falls | about 1ns, measured, not checked | not checked |
+| Read data's hold, after PHI2 falls | about 1ns, measured, checked by the signal watch | not known |
 
 Data that is let go as PHI2 falls, by the edge itself, is still read: a trace's capacitance holds what it was at, for
 10ns here ([`CTrace::GetHeldVoltage`], [`CLogicPortBus::ReadHeld`]), where every other input reads undriven at once.

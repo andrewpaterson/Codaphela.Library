@@ -21,6 +21,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "BaseLib/ConstructorCall.h"
 #include "StateXMLFields.h"
 #include "ChipInputs.h"
+#include "PartTimes.h"
 #include "FlipFlopArray.h"
 
 
@@ -193,6 +194,41 @@ void CFlipFlopArray::GetChipInputs(CChipInputs* pcInputs)
 			sTake.OnlyWhile(pcPins->GetPin(FFAR_Reset, i), true);
 		}
 		pcInputs->AddTaken(pcPins, FFAR_Data, i, &sTake);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CFlipFlopArray::GetChipTimes(CChipInputs* pcInputs, const SPartTimes* psTimes)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+	size			uiRole;
+	size			i;
+
+	if (psTimes == NULL)
+	{
+		return;
+	}
+	pcPins = GetGroupPins();
+	for (i = 0; i < pcPins->GetGroupCount(); i++)
+	{
+		sTake.Init(pcPins->GetPin(FFAR_Clock, i), true);
+		pcInputs->AddPulse(sTake.pcClock, true, psTimes->fClockHigh);
+		pcInputs->AddPulse(sTake.pcClock, false, psTimes->fClockLow);
+		for (uiRole = FFAR_Set; (uiRole <= FFAR_Reset) && (uiRole < pcPins->GetRoleCount()); uiRole++)
+		{
+			pcInputs->AddPulse(pcPins->GetPin(uiRole, i), false, psTimes->fResetPulse);
+			pcInputs->AddTime(pcPins->GetPin(uiRole, i), TV_High, &sTake, psTimes->fRecovery, PART_NO_TIME);
+		}
+		for (uiRole = FFAR_Set; (uiRole <= FFAR_Reset) && (uiRole < pcPins->GetRoleCount()); uiRole++)
+		{
+			sTake.OnlyWhile(pcPins->GetPin(uiRole, i), true);
+		}
+		pcInputs->AddTimes(pcPins, FFAR_Data, i, &sTake, psTimes->fSetup, psTimes->fHold);
 	}
 }
 

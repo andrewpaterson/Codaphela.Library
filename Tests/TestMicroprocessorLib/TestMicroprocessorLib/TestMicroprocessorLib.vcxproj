@@ -111,6 +111,7 @@
     <ClCompile Include="TestPartDatasheets.cpp" />
     <ClCompile Include="TestBusSwitch.cpp" />
     <ClCompile Include="TestSignalWatch.cpp" />
+    <ClCompile Include="TestSignalTiming.cpp" />
     <ClCompile Include="TestClockedChips.cpp" />
     <ClCompile Include="TestMemoryChip.cpp" />
     <ClCompile Include="TestPassive.cpp" />
@@ -146,6 +147,7 @@
     <ClInclude Include="Test65C64Context.h" />
     <ClInclude Include="TestCircuitBoard.h" />
     <ClInclude Include="TestGroupBus.h" />
+    <ClInclude Include="TestWatchBoard.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

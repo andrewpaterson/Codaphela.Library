@@ -626,6 +626,20 @@ struct SProcessorTimesTest
 	{
 		cBoard.Kill();
 	}
+
+	//An output on the data trace, that has let go of it.
+	CLogicPort* Memory(void)
+	{
+		CLogicPort*	pcMemory;
+		CTrace*		pcUnused;
+
+		pcMemory = cBoard.Input("Memory", 1, 1, &pcUnused)->GetConstantPins()->GetOutput(0);
+		pcMemory->Disconnect(cBoard.mpcTimeline);
+		pcMemory->WriteImpedance(cBoard.mpcTimeline);
+		Run(100);
+		pcMemory->Connect(pcData);
+		return pcMemory;
+	}
 };
 
 
@@ -689,17 +703,10 @@ void TestProcessorChipsW65C816HeldData(void)
 {
 	SProcessorTimesTest	sTest;
 	CLogicPort*			pcMemory;
-	CConstant*			pcConstant;
-	CTrace*				pcUnused;
 	size				i;
 
 	sTest.Init(5.0f);
-	pcConstant = sTest.cBoard.Input("Memory", 1, 1, &pcUnused);
-	pcMemory = pcConstant->GetConstantPins()->GetOutput(0);
-	pcMemory->Disconnect(sTest.cBoard.mpcTimeline);
-	pcMemory->WriteImpedance(sTest.cBoard.mpcTimeline);
-	sTest.Run(100);
-	pcMemory->Connect(sTest.pcData);
+	pcMemory = sTest.Memory();
 	for (i = 0; i < 2; i++)
 	{
 		sTest.Clock(true);
@@ -732,16 +739,9 @@ void TestProcessorChipsW65C816BankFight(void)
 	SProcessorTimesTest	sTest;
 	CSignalWatch		cWatch;
 	CLogicPort*			pcMemory;
-	CConstant*			pcConstant;
-	CTrace*				pcUnused;
 
 	sTest.Init(5.0f);
-	pcConstant = sTest.cBoard.Input("Memory", 1, 1, &pcUnused);
-	pcMemory = pcConstant->GetConstantPins()->GetOutput(0);
-	pcMemory->Disconnect(sTest.cBoard.mpcTimeline);
-	pcMemory->WriteImpedance(sTest.cBoard.mpcTimeline);
-	sTest.Run(100);
-	pcMemory->Connect(sTest.pcData);
+	pcMemory = sTest.Memory();
 	cWatch.Init();
 	cWatch.Start(sTest.cBoard.mpSimulation->GetCircuit(), sTest.cBoard.mpcTimeline);
 	sTest.Clock(true);
