@@ -316,8 +316,8 @@ c))*), a shift by at least the operand's width ([`CCPPWarnings::ShiftCount`]), a
 type's largest or smallest value ([`CCPPWarnings::ComparisonAtLimit`]), and arithmetic widened after it may have
 wrapped, looking through `+`, `-`, `|`, `^` and `&` ([`CCPPWarnings::NarrowMultiply`]).  Fixing what they found
 reached BaseLib's and StandardLib's tests and libraries too (FAT sector counts as [`uint64`], the memory queue,
-Codabase, a 32 bit LCG in TestTransactionConcurrency).  None of them sees a wrap within one width (`uiRow *
-uiRowFrames` both [`size`]): the last TestModPlayer bug was one.
+Codabase, a 32 bit LCG in TestTransactionConcurrency).  None of them sees a wrap within one width
+(`uiRow * uiRowFrames` both [`size`]): the last TestModPlayer bug was one.
 
 Profiling the ported suite on the W65C816 (2026-10-30) put the [`CChannels`] accessors under 0.5% of its cycles and
 C++ soft float at about 90%, most of it 64 bit shifts by a variable count.  So a choice inside [`CImage`] between

@@ -168,8 +168,9 @@ A function a class defines has no body until the class's closing brace ([class.m
 it in the class's own `static_assert` `#!case ConstantMemberFunctionStaticAssertRefused`, a static
 member's initialiser `#!case ConstantMemberFunctionStaticMemberRefused`, an array member's bound
 `#!case ConstantMemberFunctionBoundRefused` or a nested class's enumerator
-`#!case ConstantMemberFunctionNestedRefused` is no constant: `It calls a member function of a class
-before the end of the class's definition` ([`CCPPClasses::IsBeforeBodies`]).  A nested class's
+`#!case ConstantMemberFunctionNestedRefused` is no constant:
+`It calls a member function of a class before the end of the class's definition`
+([`CCPPClasses::IsBeforeBodies`]).  A nested class's
 functions wait for the outer class's brace too, its constructors among them
 `#!case ConstantMemberFunctionNestedConstructorRefused`.  Its functions' bodies and what comes after
 the class may call it `#!case ConstantMemberFunctionBodies`, `#!case ConstantMemberFunctionLater`,
