@@ -299,6 +299,7 @@ bool CDurableFile::OpenPrimaryForWrite(void)
 {
 	bool		bResult;
 	bool		bFileExists;
+	filePos		iPosition;
 
 	if (!mbLogFileBegun)
 	{
@@ -314,7 +315,7 @@ bool CDurableFile::OpenPrimaryForWrite(void)
 		if (!bResult)
 		{
 			meOpenMode = EFM_Unknown;
-			return true;
+			return gcLogger.Error2(__METHOD__, " Could not open durable file [", mszFilename.Text(), "] to write.", NULL);
 		}
 		else
 		{
@@ -324,8 +325,10 @@ bool CDurableFile::OpenPrimaryForWrite(void)
 	}
 	else if (meOpenMode == EFM_Read)
 	{
+		iPosition = 0;
 		if (mcPrimaryFile.IsOpen())
 		{
+			iPosition = mcPrimaryFile.GetFilePos();
 			mcPrimaryFile.Close();
 		}
 
@@ -333,12 +336,13 @@ bool CDurableFile::OpenPrimaryForWrite(void)
 		if (!bResult)
 		{
 			meOpenMode = EFM_Unknown;
-			return true;
+			return gcLogger.Error2(__METHOD__, " Could not open durable file [", mszFilename.Text(), "] to write.", NULL);
 		}
 		else
 		{
+			//Opening it moved it to the start.
 			meOpenMode = EFM_ReadWrite;
-			return true;
+			return mcPrimaryFile.Seek(iPosition, EFSO_SET);
 		}
 	}
 	else if (meOpenMode == EFM_ReadWrite)

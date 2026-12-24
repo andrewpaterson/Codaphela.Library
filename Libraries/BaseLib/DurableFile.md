@@ -158,7 +158,7 @@ adding the file to the controller.
 Opens the primary for writing through the log, adding the file to the controller, so the file is created at End if
 it isn't there.  It doesn't check for a bracket.  [`CIndexedFiles`] calls it for an empty descriptors file.
 
-- Returns: true even if the file couldn't be opened (OpenPrimaryForWrite).
+- Returns: false, logged, if the file can't be opened (OpenPrimaryForWrite).
 
 ### [`CDurableFile::Exists`]
 
@@ -263,11 +263,11 @@ log.
 ### [`CDurableFile::OpenPrimaryForWrite`]
 
 Begins the log if it isn't begun in this bracket, then opens the primary through the log for reading and writing:
-creating it if it wasn't open, or closing and opening it again if it was open for reading.
+creating it if it wasn't open, or closing and opening it again if it was open for reading, which leaves its position
+where it was.
 
-- Returns: true even when the open fails: the open mode is then left unknown, and the write that follows writes
-  nothing.
-  False only if the open mode is none of the three.
+- Returns: false, logged, if it can't be opened, and the open mode is then left unknown; false, not logged, if the
+  open mode is none of the three.
 
 ### [`CDurableFile::OpenPrimaryFile`]
 

@@ -572,6 +572,46 @@ void TestDurableFileWriteNothing(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The first write in a bracket after a read goes where the read ended.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDurableFileReadThenWrite(void)
+{
+	CDurableFile			cDurableFile;
+	CDurableFileController	cController;
+	CFileUtil				cFileUtil;
+	char					szDirectory[] = "Output" _FS_ "Durable9";
+	char					szRewrite[] = "Output" _FS_ "_Durable9";
+	char					szDest[8];
+
+	cFileUtil.MakeDirs(true, szDirectory, szRewrite, NULL);
+	cController.Init(szDirectory, szRewrite);
+	cController.SetSync(DS_No);
+	cDurableFile.Init(&cController, "File.txt", "_File.txt");
+	AssertTrue(cController.Begin());
+	AssertLSize(10, cDurableFile.Write("0123456789", 1, 10));
+	AssertTrue(cController.End());
+
+	AssertTrue(cController.Begin());
+	AssertLSize(4, cDurableFile.Read(szDest, 1, 4));
+	AssertLSize(2, cDurableFile.Write("XX", 1, 2));
+	AssertLong(6, cDurableFile.Tell());
+	AssertTrue(cController.End());
+
+	AssertTrue(cController.Begin());
+	AssertLSize(2, cDurableFile.Read(szDest, 1, 2));
+	AssertLSize(1, cDurableFile.Write(EFSO_CURRENT, 5, "Y", 1, 1));
+	AssertTrue(cController.End());
+
+	cDurableFile.Kill();
+	cController.Kill();
+	AssertFileString("Output" _FS_ "Durable9" _FS_ "File.txt", "0123XX6Y89");
+	cFileUtil.RemoveDirs(szDirectory, szRewrite, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDurableFile(void)
@@ -596,6 +636,7 @@ void TestDurableFile(void)
 	TestDurableFileReadNonExistant(false);
 	TestDurableFileNoController();
 	TestDurableFileWriteNothing();
+	TestDurableFileReadThenWrite();
 
 	TestStatistics();
 	DataMemoryKill();
