@@ -199,6 +199,8 @@ void TestBitmapPackerFind(void)
 	cRandom.Init(86);
 	cPacker.Init(90);
 	iFound = 0;
+	x = 0;
+	y = 0;
 	for (i = 0; i < 300; i++)
 	{
 		iWidth = ((i % 3) == 0) ? cRandom.Next(1, 40) : cRandom.Next(1, 8);
