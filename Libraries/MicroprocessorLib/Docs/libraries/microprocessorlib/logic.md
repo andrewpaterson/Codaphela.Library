@@ -280,6 +280,9 @@ undriven inputs and keeps the output.  There is no per-family rule that a floati
 | [`CPowerSwitch`], [`CSegmentDisplay`] | a BV1LB150FJ low side switch, and digits of seven or fourteen segments ([Displays](#displays)) |
 | [`CMemoryChip`] | an SRAM or a flash of bytes, any size up to 24 address bits, with its datasheet's access and disable times ([Memories](#memories)) |
 | [`CLTC6903`] | an oscillator whose frequency is set over its serial pins ([Oscillators](#oscillators)) |
+| [`CSynchronousDRAM`] | an AS4C32M8SA, a synchronous DRAM of four banks ([Memories](#memories)) |
+| [`CProgrammableLogic`] | an ATF16V8, a GAL programmed from its JEDEC file ([Programmable logic](#programmable-logic)) |
+| [`CW65C22Chip`], [`CTL16C550Chip`], [`CRealTimeClock`], [`CLineTransceiver`] | a W65C22S, a TL16C550D, a BQ4802LY and a MAX232E ([Peripherals](#peripherals)) |
 | [`CResetSupervisor`] | a power-on reset supervisor, a DS1813: reset low while VCC is under its trip voltage and for its reset time after, or after a button pulls it low; its open drain reset has its own levels and pull-up ([`CResetSupervisorPins`]) |
 | [`CW65C816Chip`], [`C65C64Chip`] | the processors |
 
@@ -369,6 +372,38 @@ random bytes all come from one 32 bit draw, so a saved simulation needs only tha
 flash keeps its contents, `#!text $FF` where it was given none.  Programming and erasing aren't simulated: a write to a
 flash changes nothing and is counted ([`CMemoryChip::GetIgnoredWrites`]).  What a write needs
 ([`SMemoryWriteTimes`]) changes nothing either; the [signal watch](#setup-hold-and-pulse-widths) checks it.
+
+A [`CSynchronousDRAM`] takes a command at each rise of its clock, and gives what it reads its CAS latency's clocks later.
+It enforces what a controller must do: its mode set before anything is read or written, a row activated first, one row
+open in a bank, and the least times between commands.  A command that breaks one of these does nothing and is counted
+([`CSynchronousDRAM::GetIgnoredCommands`]), where a real one may do anything.  Only rows that have been written take
+memory; the rest are worked out from one power-up draw.  Its rows never fade, so refreshing them changes nothing.
+
+### Programmable logic
+
+A [`CProgrammableLogic`] is a 16V8: eight cells, each the or of up to eight products.  Its program is a JEDEC file
+([`CJedecFile`]), whose fuse count and checksum are checked, and whose last fuses choose what its cells are: outputs
+that always drive, outputs with an enable product each, or registers.  Its CUPL source isn't needed.  Without a program it
+drives nothing.  The ATF16V8BQL-15's times come from its datasheet, but for its outputs' time to let go, taken as the time
+they take to drive.
+
+### Peripherals
+
+These have their datasheets' times at the outputs, not their family's ([`CGroupPins::SetOutputDelay`]).
+
+| Chip | Has | Hasn't |
+|---|---|---|
+| [`CW65C22Chip`] | both ports with their latches and handshakes, both timers, the shift register's seven modes, an IRQ that always drives | |
+| [`CTL16C550Chip`] | both FIFOs, each bit sent and received on its pins, parity, framing, break and overrun errors, the time out, automatic flow control, loop back, both ready pins | the crystal oscillator; XIN needs a clock |
+| [`CRealTimeClock`] | the registers, the time with its alarm and periodic interrupts, the write protection after power up | the watchdog, daylight saving, the power fail interrupt, the battery |
+| [`CLineTransceiver`] | lines of +7V and -7V that slew as slowly as a loaded one, receivers with their own thresholds and a 5k resistor to ground | the charge pump and its capacitors |
+
+A W65C22S's pins have bus holders, not pull-ups: a pin that nothing drives reads as it last was.  A timer's flag shows as
+PHI2 rises, 1.5 cycles after the count that a write starts.
+
+A BQ4802LY ignores writes for 330ms after its supply is good, its datasheet's typical time.  A simulation of a board can
+give it a shorter one ([`CRealTimeClock::SetProtectTime`]).  Its crystal is taken as running, with no part for it.  It
+starts at midnight on Saturday 1 January 2000, and counts a tick each second.
 
 ### Processors as chips
 
@@ -462,6 +497,12 @@ That is the glitch filtering of the boards' RC filters.
 | [`TestMicroprocessorLib/TestClockedChips.cpp`] | the 74HCT193's datasheet's sequence, the 74HCT4040's counts on its way from 7 to 8, storing with clocks apart and tied, bits not known, a FIFO filled, emptied, reset and two in a row, saved states, the parts' delays |
 | [`TestMicroprocessorLib/TestMemoryChip.cpp`] | a flash's contents and ignored writes, each access and disable time measured from its pin, an SRAM's writes, its power-up states, its saved state |
 | [`TestMicroprocessorLib/TestLTC6903.cpp`] | its register shifted in, its frequencies against its datasheet's formula, its outputs' choices and enable, its saved state |
+| [`TestMicroprocessorLib/TestProgrammableLogic.cpp`] | JEDEC files read and refused, the LED displays' own program over its sixteen digits, enable products, registers that count |
+| [`TestMicroprocessorLib/TestLineTransceiver.cpp`] | the lines' voltages, a receiver with nothing on it, two joined line to line |
+| [`TestMicroprocessorLib/TestRealTimeClock.cpp`] | the write protection, access times, a century's end in 12 and 24 hours, leap years, both interrupts, its saved state |
+| [`TestMicroprocessorLib/TestW65C22Chip.cpp`] | its ports held and driven, its times, both timers to the cycle, both handshakes, bytes shifted out and in, its saved state |
+| [`TestMicroprocessorLib/TestTL16C550Chip.cpp`] | its registers after reset, its baud rate, a frame bit by bit, sixteen characters sent to itself, each error, flow control, loop back, its saved state |
+| [`TestMicroprocessorLib/TestSynchronousDRAM.cpp`] | bursts at both latencies, masks, a stopped clock, each command it isn't ready for, its saved state |
 | [`TestMicroprocessorLib/TestPartDatasheets.cpp`] | parts found by their numbers, and not by the start of a longer one; every pinout has as many pins as a package has; levels that are a fraction of the supply |
 | [`TestMicroprocessorLib/TestPower.cpp`] | supplies switching and ramping, regulators, chips starting and stopping with their power, the power-up states, the DS1813, a supply's trace that outputs fight |
 | [`TestMicroprocessorLib/TestPull.cpp`] | pulls holding, dividing and losing to a strong driver, an open drain's pull-up, a pull on a ramping rail, a released line's curve crossing VIH at the time worked out by hand |
