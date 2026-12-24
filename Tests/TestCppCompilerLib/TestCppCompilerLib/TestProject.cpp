@@ -3,6 +3,8 @@
 #include "BaseLib/TextFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
+#include "CppCompilerLib/HeaderFileMap.h"
+#include "CppCompilerLib/HeaderFiles.h"
 #include "CppCompilerLib/Project.h"
 #include "CppCompilerLib/VisualStudioProject.h"
 #include "TestLib/Assert.h"
@@ -471,6 +473,42 @@ void TestIncludeDirectorySubDirectory(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file found by its full path is one file whichever separators the
+// path has: spelt with both ("C:\Base/File.cpp") it isn't a second.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIncludeOutsideSeparators(void)
+{
+	CHeaderFileMap	cFiles;
+	CHeaderFiles	cDirectory;
+	CFileUtil		cFileUtil;
+	CChars			szBase;
+	CChars			szSlash;
+	CHeaderFile*	pcListed;
+
+	szBase.Init();
+	cFileUtil.CurrentDirectory(&szBase);
+	cFileUtil.AppendToPath(&szBase, "Input");
+	cFiles.Init();
+	AssertTrue(cDirectory.Init(szBase.Text(), &cFiles, false, false));
+	pcListed = cDirectory.GetFile((char*)"Header.h");
+	AssertNotNull(pcListed);
+
+	szSlash.Init(szBase);
+	szSlash.Append("/Header.h");
+	AssertPointer(pcListed, cDirectory.FindOutside(szSlash.Text()));
+	szSlash.Replace('\\', '/');
+	AssertPointer(pcListed, cDirectory.FindOutside(szSlash.Text()));
+	szSlash.Kill();
+
+	cDirectory.Kill();
+	cFiles.Kill();
+	szBase.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestProject(void)
@@ -486,6 +524,7 @@ void TestProject(void)
 	TestVisualStudioProjectCase();
 	TestVisualStudioProjectPlatform();
 	TestIncludeDirectorySubDirectory();
+	TestIncludeOutsideSeparators();
 
 	TestStatistics();
 }

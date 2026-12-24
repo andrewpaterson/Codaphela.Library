@@ -273,21 +273,26 @@ CHeaderFile* CHeaderFiles::FindNonHeader(char* szRelativeFileName)
 // out of every include directory, found as MSVC finds it from the
 // including file's directory): the file map's header for it, the same as
 // a directory's if one has it, added if the file is there.  NULL if it
-// isn't.
+// isn't.  It is kept under the name the disk gives it, as AddFile's are:
+// one spelt with both separators would be a second file.
 //
 //////////////////////////////////////////////////////////////////////////
 CHeaderFile* CHeaderFiles::FindOutside(char* szAbsoluteFileName)
 {
 	CHeaderFile*	pcHeaderFile;
 	CFileUtil		cFileUtil;
+	CChars			szFullName;
 
 	if (!cFileUtil.Exists(szAbsoluteFileName) || cFileUtil.IsDirectory(szAbsoluteFileName))
 	{
 		return NULL;
 	}
+	szFullName.Init(szAbsoluteFileName);
+	szFullName.Replace('/', FILE_SEPARATOR[0]);
 	mpcFileMap->Lock();
-	pcHeaderFile = mpcFileMap->AddFile(szAbsoluteFileName, mbSystem);
+	pcHeaderFile = mpcFileMap->AddFile(szFullName.Text(), mbSystem);
 	mpcFileMap->Unlock();
+	szFullName.Kill();
 	return pcHeaderFile;
 }
 
