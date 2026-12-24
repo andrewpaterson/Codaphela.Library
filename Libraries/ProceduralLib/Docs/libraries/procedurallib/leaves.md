@@ -36,15 +36,19 @@ Each leaf added is a copy of one variant, with its own foot, way, face and size 
 It has its faces twice, once for each side, because the renderers here pass over the backs of faces. The back's corners
 are its own, as its normals are the opposite ones.
 
-The other way would be a material drawn from both sides. A trial of it on the same leaves, in Release x64, took these
-milliseconds a frame (2026-12-24, one run of each):
+The other way would be a material drawn from both sides. A trial of it on the same leaves, in Release x64 on a quiet
+machine, took these milliseconds a frame (2026-12-24, the second of two runs):
 
 | Triangles seen from one side | Rasteriser, twice | Rasteriser, both sides | Vulkan, twice | Vulkan, both sides |
 |---|---|---|---|---|
-| 100,000 | 29 | 50 | 21 | 19 |
-| 300,000 | 59 | 97 | 36 | 28 |
+| 100,000 | 24 | 20 | 14 | 13 |
+| 300,000 | 54 | 39 | 23 | 18 |
+| 1,000,000 | 153 | 106 | 51 | 33 |
+| 3,000,000 | 446 | 298 | 130 | 70 |
 
-So the rasteriser is faster with the faces twice, and Vulkan a little slower. A material also needs nothing new for it.
+So with many leaves a material drawn from both sides would be faster in both renderers, by a fifth to nearly a half, and
+the mesh would have half the leaves' faces. It isn't built: no material says it, and neither renderer turns a normal
+round for a back. The trial lit the backs by the fronts' normals.
 
 ### One image
 
