@@ -127,8 +127,8 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
     E6. Evicting an object that holds others: those only it holds go with it, the rest stay.
     E7. The saved bytes are in the write set until the commit, so Evict frees no memory before a checkpoint.  State it.
   - Order: the tests for D1, D3 and E1 first, and which faults are real reported to the user.  Then the fixes, put to
-    the user one question at a time (D1's is settled).  Whether Kill and a free get E1's fix is one of the questions.  Then Destroy fixed and Evict built, with
-    the other checks as tests, and the pages corrected.
+    the user one question at a time (D1's is settled).  Whether Kill and a free get E1's fix is one of the questions.
+    Then Destroy fixed and Evict built, with the other checks as tests, and the pages corrected.
   - Not in it: eviction by a memory limit, the store's garbage collection, and the reuse of emptied file slots.
 
 Step 3, CObjects::Checkpoint, on the calling thread.  The time and size limits, and the bytes a write set holds, which
