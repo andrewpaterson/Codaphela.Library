@@ -140,6 +140,8 @@
     <ClCompile Include="TestInt64Vec2.cpp" />
     <ClCompile Include="TestInt64Vec3.cpp" />
     <ClCompile Include="TestInt64Vec4.cpp" />
+    <ClCompile Include="TestDouble4x4.cpp" />
+    <ClCompile Include="TestVecFunctions.cpp" />
     <ClCompile Include="TestIntVec2.cpp" />
     <ClCompile Include="TestIntVec3.cpp" />
     <ClCompile Include="TestIntVec4.cpp" />

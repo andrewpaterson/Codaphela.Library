@@ -86,6 +86,8 @@ void TestFloat32Triangle(void);
 void TestFloat32Ray(void);
 void TestFloat64Vec3(void);
 void TestIntVec4(void);
+void TestVecFunctions(void);
+void TestDouble4x4(void);
 void TestInt16Vec4(void);
 void TestInt32Vec4(void);
 void TestInt64Vec4(void);
@@ -286,6 +288,8 @@ void TestBaseLibCalls(void)
 	TEST_PART(TestFloat32Triangle());
 	TEST_PART(TestFloat32Ray());
 	TEST_PART(TestIntVec4());
+	TEST_PART(TestVecFunctions());
+	TEST_PART(TestDouble4x4());
 	TEST_PART(TestInt16Vec4());
 	TEST_PART(TestInt32Vec4());
 	TEST_PART(TestInt64Vec4());
