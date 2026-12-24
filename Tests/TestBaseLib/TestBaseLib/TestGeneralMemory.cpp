@@ -703,7 +703,10 @@ void TestGeneralMemoryAlignments(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The block itself is on the alignment, or the offset past it, small and large and after it has grown.
+// The block itself is on the alignment, or the offset past it, small and large and after it has grown.  Each
+// alignment and offset has a memory of its own, killed before the next: a free list's first slab is never given back
+// until then, and on the 65s a slab takes 128KB (SlabAllocator_65C64.cpp), so one memory's 96 free lists are more
+// than the 3MB the HCP65 has beside the whole of TestBaseLib.  A block that couldn't be had counts as wrong.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGeneralMemoryAlignedBlock(void)
@@ -716,26 +719,37 @@ void TestGeneralMemoryAlignedBlock(void)
 	void*			pv;
 	size			iWrong;
 
-	cMemory.Init();
 	iWrong = 0;
 	for (uiAlignment = 1; uiAlignment <= 128; uiAlignment *= 2)
 	{
 		for (iOffset = -8; iOffset <= 12; iOffset += 4)
 		{
+			cMemory.Init();
 			for (i = 0; i < 4; i++)
 			{
 				uiSize = (i < 2) ? 10 : 3000;
 				pv = cMemory.Add(uiSize, uiAlignment, iOffset);
-				iWrong += (((ptr)pv - iOffset) & (uiAlignment - 1)) != 0;
-				memset(pv, 7, uiSize);
-				pv = cMemory.Grow(pv, (i & 1) ? 200 : 6000);
-				iWrong += (((ptr)pv - iOffset) & (uiAlignment - 1)) != 0;
-				iWrong += ((uint8*)pv)[9] != 7;
+				if (pv)
+				{
+					iWrong += (((ptr)pv - iOffset) & (uiAlignment - 1)) != 0;
+					memset(pv, 7, uiSize);
+					pv = cMemory.Grow(pv, (i & 1) ? 200 : 6000);
+				}
+				if (pv)
+				{
+					iWrong += (((ptr)pv - iOffset) & (uiAlignment - 1)) != 0;
+					iWrong += ((uint8*)pv)[9] != 7;
+				}
+				else
+				{
+					iWrong++;
+				}
 			}
+			iWrong += cMemory.NumElements() != 4;
+			cMemory.Kill();
 		}
 	}
 	AssertSize(0, iWrong);
-	cMemory.Kill();
 }
 
 
