@@ -172,6 +172,8 @@ What a circuit had settled to has been so for long enough for anything.  When a 
 inputs at once ([`CSignalWatch::Driven`]) how far apart they really come isn't known, so what is only too close then
 is kept apart.
 
+A chip none of whose outputs changed ([`CSignalWatch::HasSwitched`]) wasn't checked for much.
+
 A 74HCT193's clocks must also be 20ns apart, which isn't checked.
 
 ## Supplies

@@ -86,6 +86,7 @@ void CSignalWatch::Init(void)
 	masPulses.Init();
 	masTimings.Init();
 	mapcUntimed.Init();
+	mcSwitched.Init();
 	miSettled = -1;
 	miDriven = -1;
 	mbTogether = false;
@@ -102,6 +103,7 @@ void CSignalWatch::Kill(void)
 	size			i;
 
 	Stop();
+	mcSwitched.Kill();
 	mapcUntimed.Kill();
 	masTimings.Kill();
 	masPulses.Kill();
@@ -548,6 +550,10 @@ void CSignalWatch::AddFights(CLogicPort* pcPort)
 //////////////////////////////////////////////////////////////////////////
 void CSignalWatch::OutputChanged(CLogicPort* pcPort)
 {
+	CPins*	pcPins;
+
+	pcPins = pcPort->GetPins();
+	mcSwitched.Add(&pcPins);
 	CheckFights();
 	AddFights(pcPort);
 }
@@ -847,4 +853,19 @@ size CSignalWatch::NumTimings(void) const { return masTimings.NumElements(); }
 SSignalTiming* CSignalWatch::GetTiming(size uiIndex) { return masTimings.Get(uiIndex); }
 size CSignalWatch::NumUntimed(void) const { return mapcUntimed.NumElements(); }
 CIntegratedCircuit* CSignalWatch::GetUntimed(size uiIndex) { return mapcUntimed.GetPtr(uiIndex); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether any output of the chip has changed since the watch began, to be let
+// go of too.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSignalWatch::HasSwitched(CIntegratedCircuit* pcChip)
+{
+	CPins*	pcPins;
+
+	pcPins = pcChip->GetPins();
+	return mcSwitched.HasKey(&pcPins);
+}
 

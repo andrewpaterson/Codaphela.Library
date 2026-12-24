@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #define __SIGNAL_WATCH_H__
 #include "BaseLib/HashMapTemplate.h"
 #include "TraceValue.h"
+#include "BaseLib/HashSetTemplate.h"
 #include "IntegratedCircuit.h"
 #include "ChipInputs.h"
 
@@ -135,6 +136,8 @@ struct SSignalWatched
 //the circuit had settled to has been so for as long as anything needs.  How far apart the circuit's own inputs come isn't
 //known when several are driven at once (Driven), so what only that brings together is kept apart (bSkewed).
 //
+//It only sees what the circuit does: a chip none of whose outputs changed (HasSwitched) wasn't checked for much.
+//
 //The circuit mustn't be changed while it's watched.  What it found is there after Stop, while the circuit is.
 class CSignalWatch
 {
@@ -151,6 +154,7 @@ protected:
 	CArrayChipPulse							masPulses;
 	CArrayTemplate<SSignalTiming>			masTimings;
 	CArrayIntegratedCircuitPtr				mapcUntimed;  //Those that take inputs in, whose times aren't known.
+	CHashSetTemplate<CPins*>				mcSwitched;  //Of the chips that have.
 	int64									miSettled;  //What changed no later is taken to have long ago.
 	int64									miDriven;
 	bool									mbTogether;  //Several inputs were driven then.
@@ -178,6 +182,7 @@ public:
 	SSignalTiming*	GetTiming(size uiIndex);
 	size			NumUntimed(void) const;
 	CIntegratedCircuit*	GetUntimed(size uiIndex);
+	bool			HasSwitched(CIntegratedCircuit* pcChip);
 
 protected:
 	void			AddInputs(CIntegratedCircuit* pcChip);

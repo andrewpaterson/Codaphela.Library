@@ -456,6 +456,35 @@ void TestSignalWatchProcessor(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chip has switched once an output of its has changed since the watch began,
+// to be let go of too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSignalWatchSwitched(void)
+{
+	SWatchTest		sTest;
+	CLogicPort*		apcOutputs[3];
+	size			i;
+
+	sTest.Init();
+	for (i = 0; i < 3; i++)
+	{
+		apcOutputs[i] = sTest.Output(sTest.cBoard.NewTrace(), true);
+	}
+	sTest.Start();
+	sTest.Write(apcOutputs[0], false);
+	sTest.LetGo(apcOutputs[1]);
+	sTest.Run(60);
+	sTest.cWatch.Stop();
+	AssertTrue(sTest.cWatch.HasSwitched((CIntegratedCircuit*)apcOutputs[0]->GetPins()->GetComponent()));
+	AssertTrue(sTest.cWatch.HasSwitched((CIntegratedCircuit*)apcOutputs[1]->GetPins()->GetComponent()));
+	AssertFalse(sTest.cWatch.HasSwitched((CIntegratedCircuit*)apcOutputs[2]->GetPins()->GetComponent()));
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSignalWatch(void)
@@ -471,6 +500,7 @@ void TestSignalWatch(void)
 	TestSignalWatchUnknown();
 	TestSignalWatchSeriesResistor();
 	TestSignalWatchProcessor();
+	TestSignalWatchSwitched();
 
 	TestStatistics();
 }
