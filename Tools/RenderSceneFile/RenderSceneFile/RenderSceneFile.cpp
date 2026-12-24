@@ -142,6 +142,26 @@ typedef CArrayTemplate<CRenderImage>	CArrayRenderImage;
 typedef CArrayTemplate<SRenderTriangle>	CArrayRenderTriangle;
 
 
+//A mesh as AddMesh reads it, posed, and what it works out from it.
+struct SRenderedMesh
+{
+	CArrayRenderFloats				afPositions;
+	CArrayRenderFloats				afUVs;
+	CArrayRenderInts				aiCorners;
+	CArrayRenderInts				aiCornerUVs;
+	CArrayRenderInts				aiSizes;
+	CArrayRenderInts				aiMaterialSlots;
+	CArrayRenderInts				aiPolygonSlots;
+	CArrayRenderUints				auiGroups;
+	CArrayRenderInts				aiFaceHeads;	//The first corner at each position; which faces touch it are a list through aiFaceNexts.
+	CArrayRenderInts				aiFaceNexts;	//One for each corner.
+	CArrayTemplate<SFloat32Vec3>	asFaceNormals;
+
+	void	Init(void);
+	void	Kill(void);
+};
+
+
 //A scene file's triangles where they are in the world, and what's needed to colour them.
 class CRenderedFile
 {
@@ -169,6 +189,10 @@ protected:
 	bool	LoadMaterials(void);
 	bool	AddInstance(size uiInstance);
 	bool	AddMesh(int32 iMesh, CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots);
+	bool	ReadMesh(int32 iMesh, CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots, SRenderedMesh* psMesh);
+	void	MakeFaceNormals(SRenderedMesh* psMesh);
+	void	AddTriangles(SRenderedMesh* psMesh);
+	void	SumNormals(SRenderedMesh* psMesh, int32 iPosition, uint32 uiGroup, SFloat32Vec3* psNormal);
 	bool	PosePositions(CArrayRenderFloats* pafPositions, CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots);
 	bool	GetSkinSlots(CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots);
 	void	SetBoneLocals(int32 iSkeleton, int32 iBone, float32* pafKey, CArrayRenderFloats* pafLocals);
@@ -700,166 +724,232 @@ static void RenderNormalise(SFloat32Vec3* psVec)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Adds the triangles of a mesh, posed.  Normals come from its smoothing
-// groups: a corner's is the sum of the faces around its position that share
-// a group with its face.  A face in no group is flat.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderedFile::AddMesh(int32 iMesh, CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots)
+void SRenderedMesh::Init(void)
 {
-	CArrayRenderFloats				afPositions;
-	CArrayRenderFloats				afUVs;
-	CArrayRenderInts				aiCorners;
-	CArrayRenderInts				aiCornerUVs;
-	CArrayRenderInts				aiSizes;
-	CArrayRenderInts				aiMaterialSlots;
-	CArrayRenderInts				aiPolygonSlots;
-	CArrayRenderUints				auiGroups;
-	CArrayRenderInts				aiFaceHeads;
-	CArrayRenderInts				aiFaceNexts;
-	CArrayTemplate<SFloat32Vec3>	asFaceNormals;
-	SFloat32Vec3					sA;
-	SFloat32Vec3					sB;
-	SFloat32Vec3*					psFaceNormal;
-	SFloat32Vec3*					psCornerPosition[3];
-	SRenderTriangle*				psTriangle;
-	SRenderCorner*					psCorner;
-	size							uiNumFaces;
-	size							uiNumPositions;
-	size							i;
-	int32							j;
-	int32							iFace;
-	int32							iPosition;
-	int32							iUV;
-	int32							iSlot;
-	uint32							uiGroup;
-	bool							bHasUVs;
-
-	ReturnOnFalse(mcReader.BeginMesh((size)iMesh));
-
 	afPositions.Init();
-	afPositions.Resize(mcReader.NumPositions() * 3);
-	ReturnOnFalse(mcReader.ReadPositions(afPositions.GetData()));
-	ReturnOnFalse(PosePositions(&afPositions, paiConnections, paiSlots));
-	uiNumPositions = afPositions.NumElements() / 3;
-
-	uiNumFaces = mcReader.NumPolygons();
-	aiSizes.Init();
-	aiCorners.Init();
-	aiCornerUVs.Init();
 	afUVs.Init();
+	aiCornerUVs.Init();
+	aiCorners.Init();
+	aiSizes.Init();
 	aiMaterialSlots.Init();
 	aiPolygonSlots.Init();
 	auiGroups.Init();
-	aiSizes.Resize(uiNumFaces);
-	aiCorners.Resize(mcReader.NumCorners());
-	ReturnOnFalse(mcReader.ReadPolygonSizes(aiSizes.GetData()));
-	ReturnOnFalse(mcReader.ReadCornerPositions(aiCorners.GetData()));
-	for (i = 0; i < uiNumFaces; i++)
-	{
-		if (aiSizes.GetValue(i) != 3)
-		{
-			printf("Only triangles are drawn here.\n");
-			return false;
-		}
-	}
-
-	bHasUVs = mcReader.NumUVLayers() > 0;
-	if (bHasUVs)
-	{
-		ReturnOnFalse(mcReader.BeginUVLayer(0));
-		afUVs.Resize(mcReader.NumUVs() * 2);
-		aiCornerUVs.Resize(mcReader.NumCornerUVs());
-		ReturnOnFalse(mcReader.ReadUVs(afUVs.GetData()));
-		ReturnOnFalse(mcReader.ReadCornerUVs(aiCornerUVs.GetData()));
-		ReturnOnFalse(mcReader.End());
-	}
-	if (mcReader.NumPolygonSlots() > 0)
-	{
-		aiMaterialSlots.Resize(mcReader.NumMaterialSlots());
-		aiPolygonSlots.Resize(mcReader.NumPolygonSlots());
-		ReturnOnFalse(mcReader.ReadMaterialSlots(aiMaterialSlots.GetData()));
-		ReturnOnFalse(mcReader.ReadPolygonSlots(aiPolygonSlots.GetData()));
-	}
-	if (mcReader.NumSmoothGroups() > 0)
-	{
-		auiGroups.Resize(mcReader.NumSmoothGroups());
-		ReturnOnFalse(mcReader.ReadSmoothGroups(auiGroups.GetData()));
-	}
-	ReturnOnFalse(mcReader.End());
-
-	//Which faces touch each position, as lists through aiFaceNexts, one entry for each corner.
 	aiFaceHeads.Init();
 	aiFaceNexts.Init();
 	asFaceNormals.Init();
-	aiFaceHeads.Resize(uiNumPositions);
-	aiFaceNexts.Resize(uiNumFaces * 3);
-	for (i = 0; i < uiNumPositions; i++)
-	{
-		aiFaceHeads.SetValue(i, -1);
-	}
-	for (i = 0; i < uiNumFaces; i++)
-	{
-		for (j = 0; j < 3; j++)
-		{
-			iPosition = aiCorners.GetValue(i * 3 + (size)j);
-			psCornerPosition[j] = (SFloat32Vec3*)(afPositions.GetData() + (size)iPosition * 3);
-			aiFaceNexts.SetValue(i * 3 + (size)j, aiFaceHeads.GetValue((size)iPosition));
-			aiFaceHeads.SetValue((size)iPosition, (int32)(i * 3 + (size)j));
-		}
-		sA.Init(psCornerPosition[1]->x - psCornerPosition[0]->x, psCornerPosition[1]->y - psCornerPosition[0]->y, psCornerPosition[1]->z - psCornerPosition[0]->z);
-		sB.Init(psCornerPosition[2]->x - psCornerPosition[0]->x, psCornerPosition[2]->y - psCornerPosition[0]->y, psCornerPosition[2]->z - psCornerPosition[0]->z);
-		Float32Vec3Cross(asFaceNormals.Add(), &sA, &sB);
-	}
+}
 
-	for (i = 0; i < uiNumFaces; i++)
-	{
-		psTriangle = masTriangles.Add();
-		iSlot = (aiPolygonSlots.NumElements() > 0) ? aiPolygonSlots.GetValue(i) : SCENE_FILE_NONE;
-		psTriangle->iMaterial = (iSlot != SCENE_FILE_NONE) ? aiMaterialSlots.GetValue((size)iSlot) : SCENE_FILE_NONE;
-		uiGroup = (auiGroups.NumElements() > 0) ? auiGroups.GetValue(i) : 0;
-		for (j = 0; j < 3; j++)
-		{
-			psCorner = &psTriangle->asCorners[j];
-			iPosition = aiCorners.GetValue(i * 3 + (size)j);
-			memcpy(&psCorner->sPosition, afPositions.GetData() + (size)iPosition * 3, sizeof(float32) * 3);
-			Bound(&psCorner->sPosition);
 
-			iUV = bHasUVs ? aiCornerUVs.GetValue(i * 3 + (size)j) : SCENE_FILE_NONE;
-			psCorner->u = (iUV != SCENE_FILE_NONE) ? afUVs.GetValue((size)iUV * 2) : 0.0f;
-			psCorner->v = (iUV != SCENE_FILE_NONE) ? afUVs.GetValue((size)iUV * 2 + 1) : 0.0f;
-
-			psCorner->sNormal = *asFaceNormals.Get(i);
-			if (uiGroup != 0)
-			{
-				psCorner->sNormal.Init(0.0f, 0.0f, 0.0f);
-				for (iFace = aiFaceHeads.GetValue((size)iPosition); iFace != -1; iFace = aiFaceNexts.GetValue((size)iFace))
-				{
-					if ((auiGroups.GetValue((size)iFace / 3) & uiGroup) != 0)
-					{
-						psFaceNormal = asFaceNormals.Get((size)iFace / 3);
-						psCorner->sNormal.x += psFaceNormal->x;
-						psCorner->sNormal.y += psFaceNormal->y;
-						psCorner->sNormal.z += psFaceNormal->z;
-					}
-				}
-			}
-			RenderNormalise(&psCorner->sNormal);
-		}
-	}
-
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SRenderedMesh::Kill(void)
+{
 	asFaceNormals.Kill();
 	aiFaceNexts.Kill();
 	aiFaceHeads.Kill();
 	auiGroups.Kill();
 	aiPolygonSlots.Kill();
 	aiMaterialSlots.Kill();
-	afUVs.Kill();
-	aiCornerUVs.Kill();
-	aiCorners.Kill();
 	aiSizes.Kill();
+	aiCorners.Kill();
+	aiCornerUVs.Kill();
+	afUVs.Kill();
 	afPositions.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the triangles of a mesh, posed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRenderedFile::AddMesh(int32 iMesh, CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots)
+{
+	SRenderedMesh	sMesh;
+	bool			bResult;
+
+	sMesh.Init();
+	bResult = ReadMesh(iMesh, paiConnections, paiSlots, &sMesh);
+	if (bResult)
+	{
+		MakeFaceNormals(&sMesh);
+		AddTriangles(&sMesh);
+	}
+	sMesh.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRenderedFile::ReadMesh(int32 iMesh, CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots, SRenderedMesh* psMesh)
+{
+	size	uiNumFaces;
+	size	i;
+
+	ReturnOnFalse(mcReader.BeginMesh((size)iMesh));
+
+	psMesh->afPositions.Resize(mcReader.NumPositions() * 3);
+	ReturnOnFalse(mcReader.ReadPositions(psMesh->afPositions.GetData()));
+	ReturnOnFalse(PosePositions(&psMesh->afPositions, paiConnections, paiSlots));
+
+	uiNumFaces = mcReader.NumPolygons();
+	psMesh->aiSizes.Resize(uiNumFaces);
+	psMesh->aiCorners.Resize(mcReader.NumCorners());
+	ReturnOnFalse(mcReader.ReadPolygonSizes(psMesh->aiSizes.GetData()));
+	ReturnOnFalse(mcReader.ReadCornerPositions(psMesh->aiCorners.GetData()));
+	for (i = 0; i < uiNumFaces; i++)
+	{
+		if (psMesh->aiSizes.GetValue(i) != 3)
+		{
+			printf("Only triangles are drawn here.\n");
+			return false;
+		}
+	}
+
+	if (mcReader.NumUVLayers() > 0)
+	{
+		ReturnOnFalse(mcReader.BeginUVLayer(0));
+		psMesh->afUVs.Resize(mcReader.NumUVs() * 2);
+		psMesh->aiCornerUVs.Resize(mcReader.NumCornerUVs());
+		ReturnOnFalse(mcReader.ReadUVs(psMesh->afUVs.GetData()));
+		ReturnOnFalse(mcReader.ReadCornerUVs(psMesh->aiCornerUVs.GetData()));
+		ReturnOnFalse(mcReader.End());
+	}
+	if (mcReader.NumPolygonSlots() > 0)
+	{
+		psMesh->aiMaterialSlots.Resize(mcReader.NumMaterialSlots());
+		psMesh->aiPolygonSlots.Resize(mcReader.NumPolygonSlots());
+		ReturnOnFalse(mcReader.ReadMaterialSlots(psMesh->aiMaterialSlots.GetData()));
+		ReturnOnFalse(mcReader.ReadPolygonSlots(psMesh->aiPolygonSlots.GetData()));
+	}
+	if (mcReader.NumSmoothGroups() > 0)
+	{
+		psMesh->auiGroups.Resize(mcReader.NumSmoothGroups());
+		ReturnOnFalse(mcReader.ReadSmoothGroups(psMesh->auiGroups.GetData()));
+	}
+	ReturnOnFalse(mcReader.End());
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The faces at each position, and each face's normal, as long as twice
+// its area.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRenderedFile::MakeFaceNormals(SRenderedMesh* psMesh)
+{
+	SFloat32Vec3	sA;
+	SFloat32Vec3	sB;
+	SFloat32Vec3*	psCornerPosition[3];
+	size			uiNumFaces;
+	size			uiNumPositions;
+	size			i;
+	int32			j;
+	int32			iPosition;
+
+	uiNumFaces = psMesh->aiSizes.NumElements();
+	uiNumPositions = psMesh->afPositions.NumElements() / 3;
+	psMesh->aiFaceHeads.Resize(uiNumPositions);
+	psMesh->aiFaceNexts.Resize(uiNumFaces * 3);
+	for (i = 0; i < uiNumPositions; i++)
+	{
+		psMesh->aiFaceHeads.SetValue(i, -1);
+	}
+	for (i = 0; i < uiNumFaces; i++)
+	{
+		for (j = 0; j < 3; j++)
+		{
+			iPosition = psMesh->aiCorners.GetValue(i * 3 + (size)j);
+			psCornerPosition[j] = (SFloat32Vec3*)(psMesh->afPositions.GetData() + (size)iPosition * 3);
+			psMesh->aiFaceNexts.SetValue(i * 3 + (size)j, psMesh->aiFaceHeads.GetValue((size)iPosition));
+			psMesh->aiFaceHeads.SetValue((size)iPosition, (int32)(i * 3 + (size)j));
+		}
+		sA.Init(psCornerPosition[1]->x - psCornerPosition[0]->x, psCornerPosition[1]->y - psCornerPosition[0]->y, psCornerPosition[1]->z - psCornerPosition[0]->z);
+		sB.Init(psCornerPosition[2]->x - psCornerPosition[0]->x, psCornerPosition[2]->y - psCornerPosition[0]->y, psCornerPosition[2]->z - psCornerPosition[0]->z);
+		Float32Vec3Cross(psMesh->asFaceNormals.Add(), &sA, &sB);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Normals come from the mesh's smoothing groups: a corner's is the sum of
+// the faces around its position that share a group with its face.  A face
+// in no group is flat.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRenderedFile::AddTriangles(SRenderedMesh* psMesh)
+{
+	SRenderTriangle*	psTriangle;
+	SRenderCorner*		psCorner;
+	size				uiNumFaces;
+	size				i;
+	int32				j;
+	int32				iPosition;
+	int32				iUV;
+	int32				iSlot;
+	uint32				uiGroup;
+	bool				bHasUVs;
+
+	uiNumFaces = psMesh->aiSizes.NumElements();
+	bHasUVs = psMesh->aiCornerUVs.NumElements() > 0;
+	for (i = 0; i < uiNumFaces; i++)
+	{
+		psTriangle = masTriangles.Add();
+		iSlot = (psMesh->aiPolygonSlots.NumElements() > 0) ? psMesh->aiPolygonSlots.GetValue(i) : SCENE_FILE_NONE;
+		psTriangle->iMaterial = (iSlot != SCENE_FILE_NONE) ? psMesh->aiMaterialSlots.GetValue((size)iSlot) : SCENE_FILE_NONE;
+		uiGroup = (psMesh->auiGroups.NumElements() > 0) ? psMesh->auiGroups.GetValue(i) : 0;
+		for (j = 0; j < 3; j++)
+		{
+			psCorner = &psTriangle->asCorners[j];
+			iPosition = psMesh->aiCorners.GetValue(i * 3 + (size)j);
+			memcpy(&psCorner->sPosition, psMesh->afPositions.GetData() + (size)iPosition * 3, sizeof(float32) * 3);
+			Bound(&psCorner->sPosition);
+
+			iUV = bHasUVs ? psMesh->aiCornerUVs.GetValue(i * 3 + (size)j) : SCENE_FILE_NONE;
+			psCorner->u = (iUV != SCENE_FILE_NONE) ? psMesh->afUVs.GetValue((size)iUV * 2) : 0.0f;
+			psCorner->v = (iUV != SCENE_FILE_NONE) ? psMesh->afUVs.GetValue((size)iUV * 2 + 1) : 0.0f;
+
+			psCorner->sNormal = *psMesh->asFaceNormals.Get(i);
+			if (uiGroup != 0)
+			{
+				SumNormals(psMesh, iPosition, uiGroup, &psCorner->sNormal);
+			}
+			RenderNormalise(&psCorner->sNormal);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CRenderedFile::SumNormals(SRenderedMesh* psMesh, int32 iPosition, uint32 uiGroup, SFloat32Vec3* psNormal)
+{
+	SFloat32Vec3*	psFaceNormal;
+	int32			iFace;
+
+	psNormal->Init(0.0f, 0.0f, 0.0f);
+	for (iFace = psMesh->aiFaceHeads.GetValue((size)iPosition); iFace != -1; iFace = psMesh->aiFaceNexts.GetValue((size)iFace))
+	{
+		if ((psMesh->auiGroups.GetValue((size)iFace / 3) & uiGroup) != 0)
+		{
+			psFaceNormal = psMesh->asFaceNormals.Get((size)iFace / 3);
+			psNormal->x += psFaceNormal->x;
+			psNormal->y += psFaceNormal->y;
+			psNormal->z += psFaceNormal->z;
+		}
+	}
 }
 
 
