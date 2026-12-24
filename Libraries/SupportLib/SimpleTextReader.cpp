@@ -155,8 +155,9 @@ Ptr<CText> CSimpleTextReader::Read(ELifetime eLifetime, CUnicodeReader* pcUnicod
 	Ptr<CText>			pText;
 	uint32				cCodePoint32;
 	size				uiUTFLength;
-	uint8				auiBuffer[0x13];
-	size				uiCodePointsLength;
+	CArrayUint32		auiCodePoints;
+	uint8*				puiEnd;
+	size				uiJoinedLength;
 	size				uiNumWritten;
 	CTextBuilder		cTextBuilder;
 	bool				bResult;
@@ -223,13 +224,21 @@ Ptr<CText> CSimpleTextReader::Read(ELifetime eLifetime, CUnicodeReader* pcUnicod
 		}
 		else
 		{
-			uiCodePointsLength = pcUnicodeReader->GetCodePointMulti(auiBuffer, 0x13);
-			if (pcUnicodeReader->IsError((uint32)uiCodePointsLength))
+			puiEnd = (uint8*)pcUnicodeReader->GetCurrentData() + uiUTFLength;
+			auiCodePoints.Init();
+			uiJoinedLength = 0;
+			while ((uint8*)pcUnicodeReader->GetCurrentData() < puiEnd)
 			{
-				cTextBuilder.Kill();
-				return NULL;
+				cCodePoint32 = pcUnicodeReader->GetCodePointUint32();
+				if (pcUnicodeReader->IsError(cCodePoint32))
+				{
+					break;
+				}
+				auiCodePoints.Add(cCodePoint32);
+				uiJoinedLength += (cCodePoint32 == UNICODE_ZWJ) ? 1 : pcUnicodeReader->GetUnicodeCodePointLength(cCodePoint32);
 			}
-			bResult = cTextBuilder.Push(auiBuffer, uiCodePointsLength);
+			bResult = !pcUnicodeReader->IsError(cCodePoint32) && (uiJoinedLength <= SIMPLE_TEXT_READER_MAX_JOINED) && cTextBuilder.Push(auiCodePoints.GetData(), auiCodePoints.NumElements());
+			auiCodePoints.Kill();
 			if (!bResult)
 			{
 				cTextBuilder.Kill();

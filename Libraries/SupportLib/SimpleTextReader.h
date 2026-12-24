@@ -47,6 +47,10 @@ struct STextFontChange
 typedef CArrayTemplate<STextFontChange>	CArrayTextFontChange;
 
 
+//The most bytes a joined character may take as CUnicodeReader::GetCodePointMulti gives it: CTextLayout's buffer holds no more.
+#define SIMPLE_TEXT_READER_MAX_JOINED	0x13
+
+
 class CSimpleTextReader
 {
 protected:

@@ -1,6 +1,7 @@
 #include <string.h>
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/UTF8.h"
+#include "BaseLib/UTF16.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/Timer.h"
 #include "BaseLib/MemoryAllocator.h"
@@ -14,6 +15,7 @@
 #include "SupportLib/SimpleTextReader.h"
 #include "SupportLib/TextUTF16Short.h"
 #include "SupportLib/TextUTF16Long.h"
+#include "SupportLib/TextUTF16Multi.h"
 #include "SupportLib/TextLayout.h"
 #include "SupportLib/GlyphListFontDraw.h"
 #include "SupportLib/MapFontDraw.h"
@@ -1157,6 +1159,61 @@ void TestFontReadKeyBadText(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A joined character is kept in a text as the text had it, though its code
+// points' bytes have zeros among them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFontJoinedCharacterText(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CText>			pText;
+		CSimpleTextReader	cReader;
+		CUTF16				cUTF16;
+		CUTF8				cUTF8;
+		CTextRun*			pcRun;
+		CTextUTF16Multi*	pcMulti;
+		uint16				auiJoined[] = { 0x2600, 0x200D, 0xD83D, 0xDE00, 0x200D, 0x0100 };
+
+		cReader.Init(NULL);
+		cUTF8.Init((uint8*)"\xE2\x98\x80\xE2\x80\x8D\xF0\x9F\x98\x80\xE2\x80\x8D\xC4\x80", 15);
+		pText = cReader.Read(LT_Transient, &cUTF8, true);
+		AssertNotNull(&pText);
+		AssertSize(1, pText->NumRuns());
+		pcRun = pText->GetRun(0);
+		AssertSize(1, pcRun->NumElements());
+		AssertTrue(pcRun->GetElement(0)->IsUTF16Multi());
+		pcMulti = (CTextUTF16Multi*)pcRun->GetElement(0);
+		AssertSize(sizeof(auiJoined), pcMulti->CharByteLength());
+		AssertMemory(auiJoined, pcMulti->GetChar(), sizeof(auiJoined));
+		cUTF8.Kill();
+
+		cUTF16.Init(auiJoined, 6);
+		pText = cReader.Read(LT_Transient, &cUTF16, true);
+		AssertNotNull(&pText);
+		pcMulti = (CTextUTF16Multi*)pText->GetRun(0)->GetElement(0);
+		AssertSize(sizeof(auiJoined), pcMulti->CharByteLength());
+		AssertMemory(auiJoined, pcMulti->GetChar(), sizeof(auiJoined));
+		cUTF16.Kill();
+
+		//One that isn't joined, of two uint16s.
+		cUTF8.Init((uint8*)"\xF0\x9F\x98\x80", 4);
+		pText = cReader.Read(LT_Transient, &cUTF8, true);
+		AssertNotNull(&pText);
+		if (pText.IsNotNull())
+		{
+			AssertTrue(pText->GetRun(0)->GetElement(0)->IsUTF16Long());
+		}
+		cUTF8.Kill();
+		cReader.Kill();
+		pText = NULL;
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFont(void)
@@ -1177,6 +1234,7 @@ void TestFont(void)
 	TestFontTrueTypeWriteText();
 	TestFontTrueTypeWriteAndRead();
 	TestFontOpacityImageWriteAndRead();
+	TestFontJoinedCharacterText();
 
 	DataIOKill();
 

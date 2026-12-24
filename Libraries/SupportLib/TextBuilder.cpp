@@ -46,7 +46,7 @@ bool CTextBuilder::Push(uint32 uiCodePoint32)
 	bool	bResult;
 
 	uiUTF16Char = mpcUTF->GetUTF16ElementUint32(uiCodePoint32);
-	uiUTF16Length = mpcUTF->GetUTF16Length(uiUTF16Char);
+	uiUTF16Length = mpcUTF->GetUTF16Length(uiCodePoint32);
 
 	if (mpcUTF->IsError((uint32)uiUTF16Length))
 	{
@@ -141,19 +141,19 @@ bool CTextBuilder::PushCurrent(void)
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
+//
+// Pushes a character joined from uiNumCodePoints code points, its zero width
+// joiners among them.
+//
 //////////////////////////////////////////////////////////////////////////
-bool CTextBuilder::Push(uint8* puiCodePoint, size uiCodePointsLength)
+bool CTextBuilder::Push(uint32* puiCodePoints, size uiNumCodePoints)
 {
-	uint32				cCodePoint32;
-	size				uiCodePointLength;
-	uint32				cUTF16Element32;
+	uint32				uiUTF16Element32;
 	size				uiUTF16Length;
-	size				uiNumWritten;
 	CArrayUint16		auiUTF16;
 	bool				bResult;
 	CTextUTF16Multi*	pcUTFMulti;
+	size				i;
 
 	if (mpcCommon)
 	{
@@ -165,48 +165,17 @@ bool CTextBuilder::Push(uint8* puiCodePoint, size uiCodePointsLength)
 	}
 
 	auiUTF16.Init();
-	uiNumWritten = 0;
-	for (;;)
+	for (i = 0; i < uiNumCodePoints; i++)
 	{
-		uiCodePointLength = StrLen((char*)puiCodePoint);
-		cCodePoint32 = mpcUTF->MakeCodePointUint32FromBuffer(puiCodePoint, uiCodePointLength);
-		uiUTF16Length = mpcUTF->GetUTF16Length(cCodePoint32);
-		if (mpcUTF->IsError((uint32)uiUTF16Length))
+		uiUTF16Element32 = mpcUTF->GetUTF16ElementUint32(puiCodePoints[i]);
+		uiUTF16Length = mpcUTF->GetUTF16Length(puiCodePoints[i]);
+		if (mpcUTF->IsError(uiUTF16Element32) || mpcUTF->IsError((uint32)uiUTF16Length))
 		{
 			auiUTF16.Kill();
 			return false;
 		}
-
-		cUTF16Element32 = mpcUTF->GetUTF16ElementUint32(cCodePoint32);
-		if (mpcUTF->IsError(cUTF16Element32))
-		{
-			auiUTF16.Kill();
-			return false;
-		}
-
-		if (uiUTF16Length == 1)
-		{
-			uiNumWritten++;
-			auiUTF16.Push((uint16)cUTF16Element32);
-		}
-		else
-		{
-			uiNumWritten += uiUTF16Length;
-			auiUTF16.InsertBlockAfterEnd((uint16*)&cUTF16Element32, uiUTF16Length);
-		}
-
-		puiCodePoint = (uint8*)NextString((char*)puiCodePoint);
-
-		if (uiCodePointLength + 1 >= uiCodePointsLength)
-		{
-			break;
-		}
-		uiUTF16Length = mpcUTF->GetZWJLength(UE_UTF16LE) / sizeof(uint16);
-		uiNumWritten += uiUTF16Length;
-		auiUTF16.InsertBlockAfterEnd((uint16*)mpcUTF->GetZWJBytes(UE_UTF16LE), uiUTF16Length);
-		uiCodePointsLength -= (uiCodePointLength + 1);
+		auiUTF16.InsertBlockAfterEnd((uint16*)&uiUTF16Element32, uiUTF16Length);
 	}
-
 
 	pcUTFMulti = mpcText->AllocateUTF16Multi(auiUTF16.ByteSize(), auiUTF16.GetData());
 	auiUTF16.Kill();

@@ -50,7 +50,7 @@ public:
 	void		Kill(void);
 
 	bool		Push(uint32 uiCodePoint32);
-	bool		Push(uint8* puiCodePoint, size uiCodePointsLength);
+	bool		Push(uint32* puiCodePoints, size uiNumCodePoints);
 	bool		PushNewLine(void);
 	bool		SetFont(CFont* pcFont, int16 iBaselineShift = 0, uint8 uiDecorations = 0, ARGB32 sDecorationColour = 0);
 

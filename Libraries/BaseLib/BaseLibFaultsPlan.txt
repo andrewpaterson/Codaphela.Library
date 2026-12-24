@@ -289,9 +289,9 @@ E. Text
 - E14 Done 2026-12-24.  Found with E3 (SupportLib).  Text that isn't valid hung the TrueType rasteriser for ever and
   read past the simple text reader's buffer [test].  Each stops at the error.  Test: TestFontInvalidText,
   TestTrueTypeRasteriseText.
-- E15 CTextBuilder::Push (SupportLib) splits a joined character at its zero bytes, so one with a code point such as
-  U+2600 in it is split wrongly [read].  Fix: give it the code points, not GetCodePointMulti's bytes.  Goes with stage
-  7.
+- E15 Done 2026-12-24.  CTextBuilder::Push (SupportLib) split a joined character at its zero bytes, so one with a code
+  point such as U+2600 in it was split wrongly [test].  It is given the code points.  Found with it: one emoji by
+  itself, outside the first 65,536 code points, made the whole text NULL [test].  Test: TestFontJoinedCharacterText.
 
 F. Wrong answers
 ----------------
