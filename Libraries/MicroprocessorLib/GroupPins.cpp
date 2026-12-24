@@ -20,6 +20,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/StringHelper.h"
+#include "LongTime.h"
 #include "GroupPins.h"
 
 
@@ -131,6 +132,27 @@ void CGroupPins::UseSecondVcc(size uiRole)
 		for (j = 0; j < GetBitCount(uiRole); j++)
 		{
 			GetPin(uiRole, i, j)->SetSupply(pcSupply);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How long each of the role's pins takes to change from now on (see
+// CLogicPort::SetOutputDelay).
+//
+//////////////////////////////////////////////////////////////////////////
+void CGroupPins::SetOutputDelay(size uiRole, float64 fNanoseconds)
+{
+	size	i;
+	size	j;
+
+	for (i = 0; i < muiGroups; i++)
+	{
+		for (j = 0; j < GetBitCount(uiRole); j++)
+		{
+			GetPin(uiRole, i, j)->SetOutputDelay(NanosecondsToTime(fNanoseconds));
 		}
 	}
 }

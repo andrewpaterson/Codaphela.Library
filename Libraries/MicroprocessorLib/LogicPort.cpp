@@ -46,6 +46,7 @@ void CLogicPort::Init(EPortType eType, CPins* pcPins, const char* szName, CVolta
 	mcOutput.Init();
 	meWritten = PW_None;
 	mfPullUpResistance = 0.0f;
+	mbPullDown = false;
 	mfSeriesResistance = 0.0f;
 	mpcSupply = NULL;
 	miOutputDelay = 0;
@@ -903,7 +904,8 @@ float32 CLogicPort::GetVoltageOut(int64 iTime)
 //////////////////////////////////////////////////////////////////////////
 //
 // What the port drives, strongly or through its series resistor; with a
-// pull-up and nothing driven, its chip's VCC through the pull-up.
+// pull-up and nothing driven, its chip's VCC through the pull-up, or ground
+// through a pull-down.
 //
 //////////////////////////////////////////////////////////////////////////
 float32 CLogicPort::GetDrive(int64 iTime, float32* pfResistance)
@@ -914,7 +916,7 @@ float32 CLogicPort::GetDrive(int64 iTime, float32* pfResistance)
 	if (!IsVoltage(fVoltage) && (mfPullUpResistance > 0.0f))
 	{
 		*pfResistance = mfPullUpResistance;
-		return GetVCC(iTime);
+		return mbPullDown ? GetGND(iTime) : GetVCC(iTime);
 	}
 	*pfResistance = mfSeriesResistance;
 	return fVoltage;
@@ -998,6 +1000,25 @@ CPortOutput* CLogicPort::GetOutput(void) { return &mcOutput; }
 EPortWritten CLogicPort::GetWritten(void) const { return meWritten; }
 void CLogicPort::SetPullUp(float32 fResistance) { mfPullUpResistance = fResistance; }
 float32 CLogicPort::GetPullUp(void) const { return mfPullUpResistance; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicPort::SetPullDown(float32 fResistance)
+{
+	mfPullUpResistance = fResistance;
+	mbPullDown = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The levels it works at, for a port whose levels aren't its chip's others'.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicPort::SetVoltageConfigurationSource(CVoltageConfigurationSource* pcSource) { mpcVoltageConfigurationSource = pcSource; }
 void CLogicPort::SetSeriesResistance(float32 fResistance) { mfSeriesResistance = fResistance; }
 float32 CLogicPort::GetSeriesResistance(void) const { return mfSeriesResistance; }
 void CLogicPort::SetSupply(CPowerInPort* pcSupply) { mpcSupply = pcSupply; }

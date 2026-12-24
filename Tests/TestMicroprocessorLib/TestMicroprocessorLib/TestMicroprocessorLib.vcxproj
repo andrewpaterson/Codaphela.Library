@@ -108,6 +108,12 @@
     <ClCompile Include="TestVoltageConfiguration.cpp" />
     <ClCompile Include="TestLogicPort.cpp" />
     <ClCompile Include="TestLTC6903.cpp" />
+    <ClCompile Include="TestProgrammableLogic.cpp" />
+    <ClCompile Include="TestLineTransceiver.cpp" />
+    <ClCompile Include="TestRealTimeClock.cpp" />
+    <ClCompile Include="TestW65C22Chip.cpp" />
+    <ClCompile Include="TestTL16C550Chip.cpp" />
+    <ClCompile Include="TestSynchronousDRAM.cpp" />
     <ClCompile Include="TestPartDatasheets.cpp" />
     <ClCompile Include="TestBusSwitch.cpp" />
     <ClCompile Include="TestContactSwitch.cpp" />
@@ -148,6 +154,7 @@
     <ClInclude Include="Test65C64Context.h" />
     <ClInclude Include="TestCircuitBoard.h" />
     <ClInclude Include="TestGroupBus.h" />
+    <ClInclude Include="TestGroupChip.h" />
     <ClInclude Include="TestWatchBoard.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

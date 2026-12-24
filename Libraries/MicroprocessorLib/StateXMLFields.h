@@ -27,10 +27,14 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 
 
 //Reads one attribute of a chip's saved state.  Each logs an error naming the tag and attribute and returns false (or
-//-1) if the attribute is missing or out of range.
+//-1) if the attribute is missing or out of range.  Bytes are two hexadecimal digits each, and as many as are asked for.
 bool	LoadStateBool(CMarkupTag* pcTag, const char* szName, bool* pbValue);
 bool	LoadStateInt64(CMarkupTag* pcTag, const char* szName, int64 iMinimum, int64 iMaximum, int64* piValue);
+bool	LoadStateBytes(CMarkupTag* pcTag, const char* szName, uint8* puiBytes, size uiCount);
 int		LoadStateName(CMarkupTag* pcTag, const char* szName, const char** aszNames, int iNumNames);
+
+
+void	SaveStateBytes(CXMLWriter* pcWriter, const char* szName, const uint8* puiBytes, size uiCount);
 
 
 enum EStateXMLFieldType
@@ -38,6 +42,7 @@ enum EStateXMLFieldType
 	SXFT_Bool,
 	SXFT_Unsigned,
 	SXFT_Signed,
+	SXFT_Bytes,  //An array of uint8, saved as its hexadecimal digits.
 };
 
 

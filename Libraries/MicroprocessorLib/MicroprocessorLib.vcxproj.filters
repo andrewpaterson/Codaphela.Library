@@ -633,6 +633,27 @@
     <ClCompile Include="LTC6903.cpp">
       <Filter>Source\Components\Generic\LTC6903</Filter>
     </ClCompile>
+    <ClCompile Include="JedecFile.cpp">
+      <Filter>Source\Components\Generic\ProgrammableLogic</Filter>
+    </ClCompile>
+    <ClCompile Include="ProgrammableLogic.cpp">
+      <Filter>Source\Components\Generic\ProgrammableLogic</Filter>
+    </ClCompile>
+    <ClCompile Include="LineTransceiver.cpp">
+      <Filter>Source\Components\Generic\LineTransceiver</Filter>
+    </ClCompile>
+    <ClCompile Include="RealTimeClock.cpp">
+      <Filter>Source\Components\Generic\RealTimeClock</Filter>
+    </ClCompile>
+    <ClCompile Include="W65C22Chip.cpp">
+      <Filter>Source\Components\Generic\W65C22Chip</Filter>
+    </ClCompile>
+    <ClCompile Include="TL16C550Chip.cpp">
+      <Filter>Source\Components\Generic\TL16C550Chip</Filter>
+    </ClCompile>
+    <ClCompile Include="SynchronousDRAM.cpp">
+      <Filter>Source\Components\Generic\SynchronousDRAM</Filter>
+    </ClCompile>
     <ClCompile Include="PartDatasheets.cpp">
       <Filter>Source\Components\Generic\PartDatasheets</Filter>
     </ClCompile>
@@ -1442,6 +1463,27 @@
     <ClInclude Include="LTC6903.h">
       <Filter>Source\Components\Generic\LTC6903</Filter>
     </ClInclude>
+    <ClInclude Include="JedecFile.h">
+      <Filter>Source\Components\Generic\ProgrammableLogic</Filter>
+    </ClInclude>
+    <ClInclude Include="ProgrammableLogic.h">
+      <Filter>Source\Components\Generic\ProgrammableLogic</Filter>
+    </ClInclude>
+    <ClInclude Include="LineTransceiver.h">
+      <Filter>Source\Components\Generic\LineTransceiver</Filter>
+    </ClInclude>
+    <ClInclude Include="RealTimeClock.h">
+      <Filter>Source\Components\Generic\RealTimeClock</Filter>
+    </ClInclude>
+    <ClInclude Include="W65C22Chip.h">
+      <Filter>Source\Components\Generic\W65C22Chip</Filter>
+    </ClInclude>
+    <ClInclude Include="TL16C550Chip.h">
+      <Filter>Source\Components\Generic\TL16C550Chip</Filter>
+    </ClInclude>
+    <ClInclude Include="SynchronousDRAM.h">
+      <Filter>Source\Components\Generic\SynchronousDRAM</Filter>
+    </ClInclude>
     <ClInclude Include="PartDatasheets.h">
       <Filter>Source\Components\Generic\PartDatasheets</Filter>
     </ClInclude>
@@ -1718,6 +1760,24 @@
     </Filter>
     <Filter Include="Source\Components\Generic\LTC6903">
       <UniqueIdentifier>{291251b3-0869-4d55-a359-e79d1a953e0c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\ProgrammableLogic">
+      <UniqueIdentifier>{9c3a44b1-45af-4389-95c7-d2697df4bb17}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\LineTransceiver">
+      <UniqueIdentifier>{20d610da-cd4f-4d84-b5b8-6322bf6ba0ac}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\RealTimeClock">
+      <UniqueIdentifier>{71922349-6dc6-4d0a-b499-17c5fb6c30c2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\W65C22Chip">
+      <UniqueIdentifier>{d1bcc1f5-7805-4450-b6cd-771e421275f9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\TL16C550Chip">
+      <UniqueIdentifier>{cc464a64-1a71-4954-9d9b-79eeca614a05}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Components\Generic\SynchronousDRAM">
+      <UniqueIdentifier>{2471ea02-02e5-4599-a9ea-8b78d5c76bfc}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source\Components\Generic\FlipFlopArray">
       <UniqueIdentifier>{363f0e98-1a66-4644-b2d6-eb8f13d1ba9f}</UniqueIdentifier>

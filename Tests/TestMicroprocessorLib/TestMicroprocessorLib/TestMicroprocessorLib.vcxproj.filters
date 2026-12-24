@@ -188,6 +188,24 @@
     <ClCompile Include="TestLTC6903.cpp">
       <Filter>Source\Port\Logic</Filter>
     </ClCompile>
+    <ClCompile Include="TestProgrammableLogic.cpp">
+      <Filter>Source\Port\Logic</Filter>
+    </ClCompile>
+    <ClCompile Include="TestLineTransceiver.cpp">
+      <Filter>Source\Port\Logic</Filter>
+    </ClCompile>
+    <ClCompile Include="TestRealTimeClock.cpp">
+      <Filter>Source\Port\Logic</Filter>
+    </ClCompile>
+    <ClCompile Include="TestW65C22Chip.cpp">
+      <Filter>Source\Port\Logic</Filter>
+    </ClCompile>
+    <ClCompile Include="TestTL16C550Chip.cpp">
+      <Filter>Source\Port\Logic</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSynchronousDRAM.cpp">
+      <Filter>Source\Port\Logic</Filter>
+    </ClCompile>
     <ClCompile Include="TestPartDatasheets.cpp">
       <Filter>Source\Port\Logic</Filter>
     </ClCompile>
@@ -245,6 +263,9 @@
       <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="TestGroupBus.h">
+      <Filter>Source\Circuit</Filter>
+    </ClInclude>
+    <ClInclude Include="TestGroupChip.h">
       <Filter>Source\Circuit</Filter>
     </ClInclude>
     <ClInclude Include="TestWatchBoard.h">

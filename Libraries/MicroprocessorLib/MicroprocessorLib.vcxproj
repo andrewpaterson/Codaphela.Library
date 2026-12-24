@@ -221,6 +221,13 @@
     <ClCompile Include="Adder.cpp" />
     <ClCompile Include="Decoder.cpp" />
     <ClCompile Include="LTC6903.cpp" />
+    <ClCompile Include="JedecFile.cpp" />
+    <ClCompile Include="ProgrammableLogic.cpp" />
+    <ClCompile Include="LineTransceiver.cpp" />
+    <ClCompile Include="RealTimeClock.cpp" />
+    <ClCompile Include="W65C22Chip.cpp" />
+    <ClCompile Include="TL16C550Chip.cpp" />
+    <ClCompile Include="SynchronousDRAM.cpp" />
     <ClCompile Include="PartDatasheets.cpp" />
     <ClCompile Include="PartTimes.cpp" />
     <ClCompile Include="MemoryChip.cpp" />
@@ -491,6 +498,13 @@
     <ClInclude Include="Adder.h" />
     <ClInclude Include="Decoder.h" />
     <ClInclude Include="LTC6903.h" />
+    <ClInclude Include="JedecFile.h" />
+    <ClInclude Include="ProgrammableLogic.h" />
+    <ClInclude Include="LineTransceiver.h" />
+    <ClInclude Include="RealTimeClock.h" />
+    <ClInclude Include="W65C22Chip.h" />
+    <ClInclude Include="TL16C550Chip.h" />
+    <ClInclude Include="SynchronousDRAM.h" />
     <ClInclude Include="PartDatasheets.h" />
     <ClInclude Include="PartTimes.h" />
     <ClInclude Include="MemoryChip.h" />

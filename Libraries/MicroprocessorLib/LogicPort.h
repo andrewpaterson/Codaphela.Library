@@ -42,7 +42,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //with is a CPortOutput copied from its last executed output event, as the timeline frees the event.
 //
 //An open drain output with an internal pull-up (SetPullUp), as a DS1813's reset, drives low strongly and, when it
-//isn't driving, pulls its trace weakly to its chip's VCC.
+//isn't driving, pulls its trace weakly to its chip's VCC.  An RS-232 receiver's input pulls it to ground (SetPullDown).
 //
 //An output with a resistor in series (SetSeriesResistance), that is on its trace as one, drives it as weakly as a pull:
 //what drives it strongly wins, and with nothing else on it the trace follows as the resistor charges it.
@@ -81,6 +81,7 @@ protected:
 	CPortOutput						mcOutput;
 	EPortWritten					meWritten;
 	float32							mfPullUpResistance;  //0 for none.
+	bool							mbPullDown;  //It's to ground.
 	float32							mfSeriesResistance;  //Between its output and its trace, 0 for none.
 	CPowerInPort*					mpcSupply;  //The VCC it's powered from, NULL for its chip's first.
 	int64							miOutputDelay;  //Its chip's own time for its output, 0 for its family's.
@@ -120,6 +121,7 @@ public:
 	virtual float32							GetDrive(int64 iTime, float32* pfResistance);
 	virtual bool							IsHolding(int64 iTime, float32 fVoltage, float32 fHoldVoltage);
 			void							SetPullUp(float32 fResistance);
+			void							SetPullDown(float32 fResistance);
 			float32							GetPullUp(void) const;
 			void							SetSeriesResistance(float32 fResistance);
 			float32							GetSeriesResistance(void) const;
@@ -137,6 +139,7 @@ public:
 			void							GetFutureDriveEvents(int64 iTime, CArrayEventPtr* papcDriveEvents);
 			void							GetOutputEventsAfter(int64 iTime, CArrayEventPtr* papcOutputEvents);
 
+			void							SetVoltageConfigurationSource(CVoltageConfigurationSource* pcSource);
 			CVoltageConfigurationSource*	GetVoltageConfigurationSource(void) const;
 			CPortOutput*					GetOutput(void);
 			float32							GetVCC(int64 iTime);

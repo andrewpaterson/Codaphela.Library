@@ -56,6 +56,55 @@ bool LoadStateInt64(CMarkupTag* pcTag, const char* szName, int64 iMinimum, int64
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void SaveStateBytes(CXMLWriter* pcWriter, const char* szName, const uint8* puiBytes, size uiCount)
+{
+	CChars	szBytes;
+	size	i;
+
+	szBytes.Init();
+	for (i = 0; i < uiCount; i++)
+	{
+		szBytes.AppendHex(puiBytes[i], 2);
+	}
+	pcWriter->Attribute(szName, szBytes.Text());
+	szBytes.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool LoadStateBytes(CMarkupTag* pcTag, const char* szName, uint8* puiBytes, size uiCount)
+{
+	const char*	szBytes;
+	size		uiHigh;
+	size		uiLow;
+	size		i;
+
+	szBytes = pcTag->GetStringAttribute(szName);
+	if (StrEmpty(szBytes) || (StrLen(szBytes) != uiCount * 2))
+	{
+		return gcLogger.Error2(__METHOD__, " [", pcTag->GetName(), "] ", szName, " hasn't the right number of hexadecimal digits.", NULL);
+	}
+	for (i = 0; i < uiCount; i++)
+	{
+		uiHigh = GetCharHex(szBytes[i * 2]);
+		uiLow = GetCharHex(szBytes[i * 2 + 1]);
+		if ((uiHigh == MAX_SIZE) || (uiLow == MAX_SIZE))
+		{
+			return gcLogger.Error2(__METHOD__, " [", pcTag->GetName(), "] ", szName, " isn't all hexadecimal digits.", NULL);
+		}
+		puiBytes[i] = (uint8)((uiHigh << 4) | uiLow);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The index of szValue in aszNames, or -1 (and an error logged).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -114,6 +163,10 @@ void SaveStateXMLFields(CXMLWriter* pcWriter, const SStateXMLField* asFields, si
 		{
 			pcWriter->Attribute(asFields[i].szName, *((bool*)((uint8*)pvState + asFields[i].uiOffset)));
 		}
+		else if (asFields[i].eType == SXFT_Bytes)
+		{
+			SaveStateBytes(pcWriter, asFields[i].szName, (uint8*)pvState + asFields[i].uiOffset, asFields[i].uiBytes);
+		}
 		else
 		{
 			pcWriter->Attribute(asFields[i].szName, GetStateXMLField(&asFields[i], pvState));
@@ -145,6 +198,11 @@ bool LoadStateXMLFields(CMarkupTag* pcTag, const SStateXMLField* asFields, size 
 		if (psField->eType == SXFT_Bool)
 		{
 			bResult &= LoadStateBool(pcTag, psField->szName, (bool*)((uint8*)pvState + psField->uiOffset));
+			continue;
+		}
+		if (psField->eType == SXFT_Bytes)
+		{
+			bResult &= LoadStateBytes(pcTag, psField->szName, (uint8*)pvState + psField->uiOffset, psField->uiBytes);
 			continue;
 		}
 

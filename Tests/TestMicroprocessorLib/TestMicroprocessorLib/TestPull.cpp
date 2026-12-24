@@ -171,6 +171,38 @@ void TestPullOpenDrain(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A port with a pull-down holds a trace nothing drives low, and loses to
+// what drives it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPullDown(void)
+{
+	CTestBoard		cBoard;
+	CTrace*			pcLine;
+	CConstant*		pcDriver;
+	CLogicPort*		pcOutput;
+	float32			fResistance;
+
+	cBoard.Init();
+	pcDriver = cBoard.Input("RIN", 1, 1, &pcLine);
+	pcOutput = pcDriver->GetConstantPins()->GetOutput(0);
+	pcOutput->SetPullDown(5000.0f);
+	cBoard.Start();
+	cBoard.Run();
+	AssertInt(TV_High, cBoard.Value(pcLine));
+
+	pcOutput->WriteImpedance(cBoard.mpcTimeline);
+	cBoard.Run();
+	TestPullRunFor(&cBoard, 100);
+	AssertFloat(0.0f, pcOutput->GetDrive(cBoard.mpcTimeline->GetTime(), &fResistance), 3);
+	AssertFloat(5000.0f, fResistance, 1);
+	AssertFloat(0.0f, TestPullVoltage(&cBoard, pcLine), 3);
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A line pulled up to a rail that ramps 0.1V every 100ns: the line
 // follows each step along a 30ns curve (10k into 3pF), so it only reaches
 // 2.0V, its reader's VIH, as it curves to the next step, 2.1V, a few ns
@@ -335,6 +367,7 @@ void TestPull(void)
 	TestPullHolds();
 	TestPullStrongWins();
 	TestPullOpenDrain();
+	TestPullDown();
 	TestPullRamp();
 	TestPullRelease();
 	TestPullSeriesOutput();
