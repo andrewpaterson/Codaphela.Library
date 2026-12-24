@@ -1,3 +1,4 @@
+#include "BaseLib/DataOrderers.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/GlobalDataTypesIO.h"
@@ -19,6 +20,7 @@
 #include "TestLib/Assert.h"
 #include "ChunkFileObjectWriterTestClasses.h"
 #include "TestObjectFreeOrdering.h"
+#include "TestObjectStore.h"
 
 
 #define STORED_OBJECTS_DIRECTORY	"Output" _FS_ "StoredObjects"
@@ -28,39 +30,11 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-struct STestStoredObjects
+struct STestStoredObjects : public STestObjectStore
 {
-	CCodabase*	pcDatabase;
-	CSequence*	pcSequence;
-
 	void Init(void)
 	{
-		pcSequence = CSequenceFactory::Create(STORED_OBJECTS_DIRECTORY, DS_No);
-		pcDatabase = CCodabaseFactory::Create(STORED_OBJECTS_DIRECTORY, IWT_No, DS_No);
-		AssertTrue(pcDatabase->Open());
-		ObjectsInit(pcDatabase, pcSequence);
-	}
-
-	void Kill(void)
-	{
-		Close(true);
-	}
-
-	//bCommitted: whether Close is to say that all is well.  What it logs when it doesn't is asked for by the caller.
-	void Close(bool bCommitted)
-	{
-		ObjectsKill(false);
-		AssertBool(bCommitted, pcDatabase->Close());
-		SafeKill(pcDatabase);
-		SafeKill(pcSequence);
-	}
-
-	//The process dying: nothing more is flushed or committed.
-	void Crash(void)
-	{
-		ObjectsKill(false);
-		SafeKill(pcDatabase);
-		SafeKill(pcSequence);
+		STestObjectStore::Init(STORED_OBJECTS_DIRECTORY);
 	}
 };
 
@@ -690,6 +664,7 @@ size NumStoredPointersToMissing(void)
 	ObjectsKill(false);
 	cConnection.Kill();
 	AssertTrue(pcDatabase->Close());
+	//noinspection DuplicatedCode: a test sets its own store up and takes it down, so it reads whole.
 	SafeKill(pcDatabase);
 	SafeKill(pcSequence);
 	return cConnection.muiMissing;
@@ -839,6 +814,7 @@ void TestStoredObjectsMissingMembers(void)
 	pRoot->Add(pSet);
 	pRoot->Add(pMap);
 	pRoot->Add(pIndex);
+	//noinspection DuplicatedCode: a test sets its own store up and takes it down, so it reads whole.
 	pArray = NULL;
 	pSet = NULL;
 	pMap = NULL;
@@ -1648,6 +1624,7 @@ void TestStoredObjects(void)
 	MemoryInit();
 	TypesInit();
 	DataIOInit();
+	DataOrderersInit();
 
 	TestStoredObjectsWithoutPathToRoot();
 	TestStoredObjectsEvict();
@@ -1676,6 +1653,7 @@ void TestStoredObjects(void)
 	TestStoredObjectsEvictOne();
 	TestStoredObjectsEvictRefused();
 
+	DataOrderersKill();
 	DataIOKill();
 	TypesKill();
 	MemoryKill();

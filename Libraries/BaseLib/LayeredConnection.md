@@ -206,6 +206,10 @@ commit.
 
 - Returns: what the writable connection returns.
 
+### [`CLayeredConnection::UncommittedBytes`]
+
+Returns what the writable connection returns: nothing waits for the layers below it.
+
 ### [`CLayeredConnection::SetWorldState`]
 
 Passes eWorldState to the writable connection, where every change is.

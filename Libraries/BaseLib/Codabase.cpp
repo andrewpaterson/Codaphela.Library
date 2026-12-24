@@ -2033,6 +2033,7 @@ bool CCodabase::HasRecord(OIndex oi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: every direct call begins, asks the session or else the store, and ends.
 bool CCodabase::ContainsInside(OIndex oi, bool bLock)
 {
 	bool	bResult;
@@ -2264,6 +2265,27 @@ bool CCodabase::CommitSoFar(void)
 	}
 	EndDirectCall();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CCodabase::UncommittedBytes(void)
+{
+	lsize	uiBytes;
+
+	uiBytes = 0;
+	if (BeginDirectCall())
+	{
+		if (mpcSession != NULL)
+		{
+			uiBytes = mpcSession->UncommittedBytes();
+		}
+		EndDirectCall();
+	}
+	return uiBytes;
 }
 
 

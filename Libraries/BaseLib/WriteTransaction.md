@@ -33,6 +33,11 @@ The record's bytes, a block the transaction allocated, or NULL when uiDataSize i
 
 Returns the record's name: the chars straight after the CWriteRecord in the map's value, zero terminated.
 
+### [`CWriteRecord::NumBytes`]
+
+Returns the bytes of the change: an index, the name's chars and the record's bytes.  A removal's are the index alone,
+so they are never 0.
+
 ### [`CWriteRecord::GetData`]
 
 Returns mpvData, the record's bytes.
@@ -157,6 +162,11 @@ Whether the transaction can still be used: true from Init or Restart until it co
 
 Whether the transaction died of a lock conflict and hasn't been restarted.
 
+### [`CWriteTransaction::muiRecordBytes`]
+
+The bytes of the changes in mcRecords, each as [`CWriteRecord::NumBytes`] has it.  PutRecord adds a change's,
+RemoveRecord takes them off, and ClearRecords sets it to 0, so asking for the total looks at no change.
+
 ### [`CWriteTransaction::meWorldState`]
 
 Whether the changes are a whole world ([`EWorldState`]).  CommitRecords commits only a whole one.  It starts whole,
@@ -200,6 +210,10 @@ empty with the same start number: what it does from here is the next commit's.  
 on the direct session.
 
 - Returns: false if the commit failed, when the transaction is finished and not emptied.
+
+### [`CWriteTransaction::UncommittedBytes`]
+
+Returns the bytes of the changes not committed yet (muiRecordBytes), or 0 for a transaction that isn't active.
 
 ### [`CWriteTransaction::SetWorldState`]
 
@@ -412,7 +426,8 @@ marks it dead and not active.
 ### [`CWriteTransaction::CommitRecords`]
 
 Hands the changes to [`CCodabase::CommitWriteSet`], which applies and commits them under the store mutex, then
-releases the transaction's reserved names and locks, which is only once the commit is durable.
+releases the transaction's reserved names and locks, which is only once the commit is durable.  With no changes it
+hands nothing on and writes nothing, and succeeds unless an earlier commit failed ([`CCodabase::IsFailed`]).
 
 Changes that aren't a whole world (meWorldState) aren't handed on.  With bGoOn they are kept, for the flush that
 completes them.  Without it they are dropped and the transaction is finished.

@@ -641,6 +641,59 @@ void TestWriteTransactionHasRecord(void)
 	AssertTrue(pcTransaction->HasRecord(30LL));
 	AssertFalse(pcTransaction->HasRecord(1LL));
 	AssertSize(0, pcDatabase->GetLockManager()->NumLocked());
+	//noinspection DuplicatedCode: a test sets its own store up and takes it down, so it reads whole.
+	SafeKill(pcTransaction);
+
+	SafeKill(pcDatabase);
+	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bytes that wait for a commit: each change's index, name and data.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWriteTransactionUncommittedBytes(void)
+{
+	CCodabase*			pcDatabase;
+	CWriteTransaction*	pcTransaction;
+	CFileUtil			cFileUtil;
+	lsize				uiIndex;
+	char				szTen[] = "0123456789";
+
+	uiIndex = sizeof(OIndex);
+	//noinspection DuplicatedCode: a test sets its own store up and takes it down, so it reads whole.
+	cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR);
+	pcDatabase = CreateTransactionTestCodabase(WRITE_TRANSACTION_DIR, DS_No);
+	AssertTrue(pcDatabase->UncommittedBytes() == 0);
+
+	AssertTrue(pcDatabase->Open());
+	AssertTrue(pcDatabase->UncommittedBytes() == 0);
+	AssertTrue(pcDatabase->Add(40LL, szTen, 10));
+	AssertTrue(pcDatabase->UncommittedBytes() == uiIndex + 10);
+	AssertTrue(pcDatabase->Add(41LL, "Four", szTen, 10));
+	AssertTrue(pcDatabase->UncommittedBytes() == uiIndex * 2 + 24);
+
+	//Written again, a record counts once.  One that was never stored is forgotten when it is removed.
+	AssertTrue(pcDatabase->Set(40LL, szTen, 3));
+	AssertTrue(pcDatabase->UncommittedBytes() == uiIndex * 2 + 17);
+	AssertTrue(pcDatabase->Remove(40LL));
+	AssertTrue(pcDatabase->UncommittedBytes() == uiIndex + 14);
+	AssertTrue(pcDatabase->Remove(1LL));
+	AssertTrue(pcDatabase->UncommittedBytes() == uiIndex * 2 + 14);
+	AssertTrue(pcDatabase->CommitSoFar());
+	AssertTrue(pcDatabase->UncommittedBytes() == 0);
+
+	AssertTrue(pcDatabase->Close());
+
+	//Another transaction's aren't the session's.
+	pcTransaction = pcDatabase->BeginWriteTransaction();
+	AssertTrue(pcTransaction->Set(41LL, szTen, 10));
+	AssertTrue(pcTransaction->UncommittedBytes() == uiIndex + 14);
+	AssertTrue(pcDatabase->UncommittedBytes() == 0);
+	pcTransaction->Abort();
+	AssertTrue(pcTransaction->UncommittedBytes() == 0);
 	SafeKill(pcTransaction);
 
 	SafeKill(pcDatabase);
@@ -667,6 +720,7 @@ void TestWriteTransaction(void)
 	TestWriteTransactionCommitSoFar();
 	TestWriteTransactionWorldState();
 	TestWriteTransactionHasRecord();
+	TestWriteTransactionUncommittedBytes();
 	TestWriteTransactionCommitFails();
 	TestWriteTransactionPutEmpty();
 	TestWriteTransactionCodabaseKilled();

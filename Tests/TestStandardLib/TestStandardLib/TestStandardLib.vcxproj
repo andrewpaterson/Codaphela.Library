@@ -138,6 +138,7 @@
     <ClCompile Include="TestObjectsSimple.cpp" />
     <ClCompile Include="TestLayeredObjects.cpp" />
     <ClCompile Include="TestStoredObjects.cpp" />
+    <ClCompile Include="TestCheckpoint.cpp" />
     <ClCompile Include="TestTransientObjects.cpp" />
     <ClCompile Include="TestObjectStack.cpp" />
     <ClCompile Include="TestObjectStackPointers.cpp" />
@@ -191,6 +192,7 @@
     <ClInclude Include="TestIndexObject.h" />
     <ClInclude Include="TestMapObject.h" />
     <ClInclude Include="TestObjectFreeOrdering.h" />
+    <ClInclude Include="TestObjectStore.h" />
     <ClInclude Include="TestSetObject.h" />
     <ClInclude Include="UnknownObjectHolderTestClasses.h" />
     <ClInclude Include="UnknownKillList.h" />

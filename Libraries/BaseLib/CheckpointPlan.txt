@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — steps 1, 2 and 2a done: a layered world is saved in one commit, only whole worlds are, and Evict is built
-Next: step 3 (CObjects::Checkpoint), then step 3a
+Status: in progress 2026-12-24 — steps 1, 2, 2a and 3 done: a world saves itself with CObjects::Checkpoint
+Next: step 3a (the files stop growing)
 Waiting on the user: questions 9 to 12, below; none stops the steps being built
 
 Checkpoints: a world that saves itself, in place of write-through
@@ -193,6 +193,9 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
 
 Step 3, CObjects::Checkpoint, on the calling thread.  The time and size limits, and the bytes a write set holds, which
   CDataConnection has to be able to say.
+  Done 2026-12-24.  The Codabase page says how it works (Checkpoints).  The tests are in TestCheckpoint and
+  TestWriteTransaction.  The limits are 5 s and 32 MB until SetCheckpointLimits changes them, and the time is counted
+  from the end of the last commit.  A commit with no changes writes nothing: it wrote both its marks before.
   - CObjects::Flush returns false if a changed object can't find the root and was never stored, and CommitSoFar then
     commits nothing.  A game has such objects at any tick, so Flush, CommitSoFar and Checkpoint leave them out and
     succeed, and the world is whole without them (D3).  Those a stored object points at are saved (E1).  Flush still

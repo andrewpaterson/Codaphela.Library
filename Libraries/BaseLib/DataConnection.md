@@ -75,6 +75,11 @@ in batches.
 
 - Returns: false if the commit failed.
 
+### [`CDataConnection::UncommittedBytes`]
+
+Returns how many bytes of changes wait in memory for a commit, 0 if none do.  [`CObjects::Checkpoint`] asks on every
+call, to commit before they grow past its limit.
+
 ### [`CDataConnection::SetWorldState`]
 
 Tells the connection whether what it has been given since its last commit is a whole world ([`EWorldState`]).

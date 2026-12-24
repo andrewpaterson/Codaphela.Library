@@ -346,6 +346,28 @@ is then discarded, the flushed changes are dropped with them, and Close logs it 
 
 A Codabase used without [`CObjects`] is never told anything, so it commits whatever it was given.
 
+### Checkpoints
+
+A world saves itself as it runs through [`CObjects::Checkpoint`], called between two ticks.  It flushes and commits
+the whole world if a checkpoint is due, and otherwise returns true having done nothing.  A crash takes the world back
+to the last checkpoint, never to half a change.
+
+One is due when either is so:
+
+- It is 5 seconds since the last commit ended, whoever asked for that commit ([`CHECKPOINT_MILLISECONDS`]).
+- 32 MB wait in the session to be committed ([`CHECKPOINT_BYTES`], [`CDataConnection::UncommittedBytes`]).
+
+[`CObjects::SetCheckpointLimits`] changes both.  The bytes are those of objects saved as they were freed, evicted or
+destroyed; an object changed and still in memory isn't counted.  A session keeps the total as it goes, so a call that
+isn't due costs a read of the clock and of that total.
+
+- **It runs on the calling thread**, which waits for the commit, and its fsyncs with [`DS_Yes`].
+- **No other thread may be part way through a change** when it is called.  The object system's lock covers one call,
+  not a tick, so the caller sees to that.
+- **New objects that nothing in the world holds are left out**, and the checkpoint succeeds.
+- **A failed commit returns false** and leaves the Codabase read only.  Each checkpoint after it returns false too.
+- **With no changes nothing is written**: [`CWriteTransaction::CommitSoFar`] has nothing to hand on.
+
 ### Kill, Evict and Destroy
 
 | | Kill ([`CBaseObject::Kill`]) | Evict ([`CBaseObject::Evict`]) | Destroy ([`CBaseObject::Destroy`], [`CObjects::Destroy(CArrayOIndex*)`]) |
@@ -630,6 +652,7 @@ The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it 
 | [`TestWriteTransaction.cpp`], [`TestReadTransaction.cpp`], [`TestTransactionConcurrency.cpp`] | Transactions, snapshots, locks, wait-die, names, a bank transfer stress test; the calls that are refused and those that only wait, who waits for whom, a stress test of direct calls with write transactions |
 | [`TestLayeredConnection.cpp`], [`TestLayeredObjects.cpp`] | Layers, tombstones, sequences; a stack of three; a commit with removals stopped at every step; objects over layers, Destroy through them |
 | [`TestStoredObjects.cpp`] | The stored flag: flushing and freeing without a path to the root, unloading everything, Kill's checks, Kill leaving a hollow, Destroy, Evict; members missing from the database; new objects a record points at; sessions that aren't whole; a commit of a destroy and new objects stopped at every step |
+| [`TestCheckpoint.cpp`] | When a checkpoint is due, by time and by bytes; what it leaves out; one that fails; an object moved between two collections, with the commit stopped at every step |
 
 ## Not done
 
@@ -657,8 +680,8 @@ Not built:
 - A read-only mode.  When it is built, changing a stored object fails as the object is marked dirty, which points at
   the code making the change: with layering nothing writes to a read-only layer, so a refused write is a bug.  A new
   object is allowed, and it is an error only when it would have to be written.
-- Checkpoints, in place of the write-through modes, which go: everything changed saved in one durable commit every few
-  seconds, so a crash takes a world back a little but never leaves it half changed ([`CheckpointPlan.txt`]).
+- Checkpoints that commit on a thread of their own, and the end of the write-through modes, which they replace
+  ([`CheckpointPlan.txt`]).
 - No application stores objects in a Codabase, and [`CObjects`] doesn't use transactions.
 - A write set doesn't spill: a session keeps everything [`CObjects`] saves in memory until Close, so flushing before a
   free doesn't yet free memory for the virtual memory use.  A writable layer with no durability (no brackets, no

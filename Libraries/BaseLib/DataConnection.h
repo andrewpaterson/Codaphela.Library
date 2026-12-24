@@ -42,6 +42,9 @@ public:
 	//Commits what has been written so far, as far as the connection commits, and goes on taking writes.
 	virtual bool	CommitSoFar(void) =0;
 
+	//The bytes of what waits in memory to be committed.
+	virtual lsize	UncommittedBytes(void) =0;
+
 	virtual void	SetWorldState(EWorldState) {}
 };
 

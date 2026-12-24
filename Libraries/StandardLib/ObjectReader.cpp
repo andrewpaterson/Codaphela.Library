@@ -511,6 +511,7 @@ bool CObjectReader::ReadPointer(CPointer* ppObject)
 // it isn't for one that was saved NULL.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: one reads a pointer and the other a holder, which can't be missing.
 bool CObjectReader::ReadDependent(CEmbeddedObject** ppcObjectPtr, CBaseObject* pcContaining, bool* pbMissing)
 {
 	CPointerHeader	cHeader;

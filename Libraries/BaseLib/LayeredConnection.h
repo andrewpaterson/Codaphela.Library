@@ -69,6 +69,7 @@ public:
 	bool	Flush(bool bClearCache) override;
 	bool	IsWriteThrough(void) override;
 	bool	CommitSoFar(void) override;
+	lsize	UncommittedBytes(void) override;
 	void	SetWorldState(EWorldState eWorldState) override;
 
 	OIndex	StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;

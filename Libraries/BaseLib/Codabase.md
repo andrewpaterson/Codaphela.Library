@@ -431,6 +431,11 @@ Close then Open would, but with no other thread's session between.
   closed.  It is also false, logged, if what the session holds isn't a whole world (SetWorldState), when it goes on
   with it uncommitted, or if the call is refused (BeginDirectCall).
 
+### [`CCodabase::UncommittedBytes`]
+
+Returns the bytes of the session's changes ([`CWriteTransaction::UncommittedBytes`]).  With no session open, or if the
+call is refused (BeginDirectCall), it returns 0.  Other write transactions' changes aren't counted.
+
 ### [`CCodabase::SetWorldState`]
 
 Passes eWorldState to the session ([`CWriteTransaction::SetWorldState`]).  With no session open it does nothing, as

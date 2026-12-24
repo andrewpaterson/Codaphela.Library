@@ -21,6 +21,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/StackMemory.h"
 #include "BaseLib/DataConnection.h"
+#include "BaseLib/Timer.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/TransientSequence.h"
 #include "BaseObject.h"
@@ -200,6 +201,8 @@ void CObjects::Init(CUnknowns* pcUnknownsAllocatingFrom, CStackPointers* pcStack
 	mcWeakFroms.Init();
 	mapcWaitingToBeFreed.Init();
 	maoiHeldByRecord.Init();
+	SetCheckpointLimits(CHECKPOINT_MILLISECONDS, CHECKPOINT_BYTES);
+	miLastCommit = GetDebugTickCount();
 	masForwarders.Init();
 	muiForwardersMarked = 0;
 	mbWorker = false;
@@ -1101,6 +1104,68 @@ bool CObjects::CommitSoFar(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Saves the whole world in one commit if it is time to, and returns at once
+// if it isn't: a set time after the last commit, or once a set number of
+// bytes wait in the data connection (SetCheckpointLimits).  A crash takes the
+// world back to the last checkpoint, never to part of a change.
+//
+// Called between two ticks, when every change that belongs with another has
+// been made: no other thread may be part way through one.  The caller sees
+// to that, as the object system's lock covers one call only.
+//
+// False if the world couldn't be saved; the next is due as long after it as
+// after one that could.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::Checkpoint(void)
+{
+	if (!IsCheckpointDue())
+	{
+		return true;
+	}
+	return CommitSoFar();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// iMilliseconds after a commit the next is due, or once uiBytes of saved
+// objects wait for one: those saved as they were freed, killed, evicted or
+// destroyed.  Changed objects still in memory aren't counted.  0 for either
+// makes every checkpoint due.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::SetCheckpointLimits(int64 iMilliseconds, lsize uiBytes)
+{
+	OBJECTS_WRITE();
+
+	miCheckpointMilliseconds = iMilliseconds;
+	muiCheckpointBytes = uiBytes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::IsCheckpointDue(void)
+{
+	OBJECTS_WRITE();
+
+	if (mpcDataConnection == NULL)
+	{
+		return false;
+	}
+	if ((GetDebugTickCount() - miLastCommit) >= miCheckpointMilliseconds)
+	{
+		return true;
+	}
+	return mpcDataConnection->UncommittedBytes() >= muiCheckpointBytes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The dirty objects in memory that need saving, for Flush.  One with
 // nowhere to be saved (not stored, not pointed at by a record and not
 // reachable from the root) is left as it is, neither held nor saved, so
@@ -1221,7 +1286,12 @@ bool CObjects::CommitDataConnection(void)
 {
 	OBJECTS_WRITE();
 
-	return mpcDataConnection->CommitSoFar();
+	bool	bResult;
+
+	//The time to the next checkpoint starts once this is done, so a slow disk leaves the program its time between them.
+	bResult = mpcDataConnection->CommitSoFar();
+	miLastCommit = GetDebugTickCount();
+	return bResult;
 }
 
 
@@ -1282,6 +1352,7 @@ public:
 	CArrayOIndex*		mpaoiHolders;
 	CDataConnection*	mpcDataConnection;
 
+	//noinspection DataClump: a pointer as its record has it, which is taken apart as soon as it is read.
 	bool AddDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex, bool* pbMissing) override
 	{
 		return true;

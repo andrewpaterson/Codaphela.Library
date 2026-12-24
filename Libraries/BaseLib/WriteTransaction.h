@@ -24,6 +24,7 @@ public:
 
 	char*	GetName(void) const;
 	void*	GetData(void) const;
+	lsize	NumBytes(void) const;
 	void	FreeData(void);
 };
 
@@ -52,6 +53,7 @@ protected:
 	CMapLongTemplate<ELockMode>	mcLocked;		//The objects this transaction has locked, and how strongly.
 	bool						mbActive;
 	bool						mbDied;
+	lsize						muiRecordBytes;	//Of the changes in mcRecords (CWriteRecord::NumBytes).
 	EWorldState					meWorldState;	//Only a whole world is committed.
 	bool						mbWholeWaiting;	//What isn't whole was written over a whole world that was never committed.
 	CTransactionIteration		mcIteration;
@@ -63,6 +65,7 @@ public:
 
 	bool	Commit(void);
 	bool	CommitSoFar(void) override;
+	lsize	UncommittedBytes(void) override;
 	void	SetWorldState(EWorldState eWorldState) override;
 	void	Abort(void);
 	bool	IsActive(void) const;

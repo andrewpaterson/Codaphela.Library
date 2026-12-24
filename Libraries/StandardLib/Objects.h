@@ -120,6 +120,11 @@ enum ESchemaCheck
 };
 
 
+//When CObjects::Checkpoint saves the world unless told otherwise (SetCheckpointLimits).
+#define CHECKPOINT_MILLISECONDS	5000
+#define CHECKPOINT_BYTES		(32 MB)
+
+
 class CEvolver;
 class CObjects
 {
@@ -169,6 +174,10 @@ protected:
 	size					muiUnrootedRemovals;
 	size					muiUnrootedWalked;  //The objects those removals' walks touched.
 	CMapStringInt			mcUnrootedClasses;  //The removals by the class of the object that lost the pointer, while counting.
+	int64					miCheckpointMilliseconds;  //A checkpoint is due so long after the last commit (SetCheckpointLimits),
+	lsize					muiCheckpointBytes;  //or once this many bytes wait in the data connection to be committed.
+	int64					miLastCommit;  //When CommitDataConnection last ran, or this was initialised (GetDebugTickCount).
+	//noinspection LockConsistency: written under the lock too, which the save that calls HeldByRecord holds.
 	CArrayOIndex			maoiHeldByRecord;  //The objects marked held by a record since the last flush began (HeldByRecord).
 	CDistCalculators		mcDistCalculators;  //One for each calculation under way (FromRemoved and KillInternal nest).
 
@@ -183,6 +192,8 @@ public:
 
 						bool					Flush(void);
 						bool					CommitSoFar(void);
+						bool					Checkpoint(void);
+						void					SetCheckpointLimits(int64 iMilliseconds, lsize uiBytes);
 						void					Discard(void);
 						bool					Destroy(CBaseObject* pcObject);
 						bool					Destroy(CArrayOIndex* paoiDestroyed);
@@ -322,6 +333,7 @@ protected:
 						CPointer				GetDirtyFromMemory(OIndex oi);
 						bool					FlushDataConnection(bool bWhole);
 						bool					CommitDataConnection(void);
+						bool					IsCheckpointDue(void);
 						CBaseObject*			GetFromDatabase(OIndex oi);
 						CBaseObject*			GetFromDatabase(const char* szObjectName);
 						CBaseObject*			GetFromSources(const char* szObjectName);

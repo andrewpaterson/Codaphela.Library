@@ -255,6 +255,9 @@
     <ClCompile Include="TestStoredObjects.cpp">
       <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
+    <ClCompile Include="TestCheckpoint.cpp">
+      <Filter>Source\Object\Object\IO</Filter>
+    </ClCompile>
     <ClCompile Include="TestTransientObjects.cpp">
       <Filter>Source\Object\Object</Filter>
     </ClCompile>
@@ -427,6 +430,9 @@
     </ClInclude>
     <ClInclude Include="TestObjectFreeOrdering.h">
       <Filter>Source\Object\Object\Free</Filter>
+    </ClInclude>
+    <ClInclude Include="TestObjectStore.h">
+      <Filter>Source\Object\Object\IO</Filter>
     </ClInclude>
     <ClInclude Include="ObjectTestClasses.h">
       <Filter>Source\Object\Object\TestClasses</Filter>

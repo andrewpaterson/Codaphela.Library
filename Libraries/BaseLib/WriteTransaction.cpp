@@ -30,6 +30,18 @@ void* CWriteRecord::GetData(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the change says: its index, its name and its data.  A removal has the
+// index only, so no change is 0 bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CWriteRecord::NumBytes(void) const
+{
+	return (lsize)sizeof(OIndex) + iNameLength + uiDataSize;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CWriteRecord::FreeData(void)
@@ -53,6 +65,7 @@ void CWriteTransaction::Init(CCodabase* pcCodabase, int64 iStartNumber)
 	mcLocked.Init(true);
 	mbActive = true;
 	mbDied = false;
+	muiRecordBytes = 0;
 	meWorldState = WS_Whole;
 	mbWholeWaiting = false;
 	mcIteration.Init();
@@ -116,6 +129,16 @@ bool CWriteTransaction::Commit(void)
 bool CWriteTransaction::CommitSoFar(void)
 {
 	return CommitRecords(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CWriteTransaction::UncommittedBytes(void)
+{
+	return mbActive ? muiRecordBytes : 0;
 }
 
 
@@ -192,7 +215,8 @@ bool CWriteTransaction::CommitRecords(bool bGoOn)
 		return bResult;
 	}
 
-	bResult = mpcCodabase->CommitWriteSet(&mcRecords);
+	//With no changes the store is what it was: there is nothing to write to the disk.
+	bResult = ((mcRecords.NumElements() == 0) && !mpcCodabase->IsFailed()) || mpcCodabase->CommitWriteSet(&mcRecords);
 	ReleaseResources();
 	if (bGoOn && bResult)
 	{
@@ -1087,6 +1111,7 @@ void CWriteTransaction::ClearRecords(void)
 	FreeRecords();
 	mcRecords.Kill();
 	mcRecords.Init(true);
+	muiRecordBytes = 0;
 	mcNames.Kill();
 	mcNames.Init(true, true);
 }
@@ -1173,6 +1198,7 @@ bool CWriteTransaction::RemoveRecord(OIndex oi)
 	pcRecord = GetRecord(oi);
 	if (pcRecord)
 	{
+		muiRecordBytes -= pcRecord->NumBytes();
 		pcRecord->FreeData();
 	}
 	return mcRecords.Remove(&oi, sizeof(OIndex));
@@ -1239,6 +1265,7 @@ bool CWriteTransaction::PutRecord(OIndex oi, bool bRemoved, bool bReplacesStored
 	pcRecord->uiDataSize = uiDataSize;
 	pcRecord->mpvData = pvCopy;
 	memcpy(pcRecord->GetName(), szName ? szName : "", iNameLength + 1);
+	muiRecordBytes += pcRecord->NumBytes();
 	return true;
 }
 
