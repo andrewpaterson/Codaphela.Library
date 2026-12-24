@@ -470,9 +470,10 @@ which are 64 bit.
 - I26 Done 2026-12-24.  CUndoStack::Push and ReplaceCurrent of a string from Get kept the wrong state, and an undo
   over several states marked no step in CUndoLog [test].  Test: TestUndoStackPushItsOwn, TestUndoLogSeveralStates.
 - I27 Open in part.  FAT.  Done 2026-12-24: files on a volume with 64 KB clusters couldn't be read or written, but on
-  the W65C816, where a size is 16 bits, they still can't; and the FAT in use wasn't the one the volume names [test].
-  Test: TestFatBug64KClusters, TestFatBugFatInUse.  To ask: what a name's bytes of 0x80 or more mean, which are
-  refused, and whether a file that is open can be deleted or renamed.
+  the W65C816, where a size is 16 bits, they still can't; the FAT in use wasn't the one the volume names; and a name
+  with a byte of 0x80 or more was refused: names are Latin-1 now, and CFatImage takes them in UTF-8 [test].  Test:
+  TestFatBug64KClusters, TestFatBugFatInUse, TestFatBugLatin1Names, TestFatImageFileUnicodeNames.  To ask: whether a
+  file that is open can be deleted or renamed.
 - I28 Open in part.  Codabase.  Done 2026-12-24: a logged write of no bytes failed the bracket's end, and removing the
   key an iteration is at ended it early, in the trees in memory too [test].  A data cache of no bytes no longer
   crashed GetDataSystemMemorySize, but ValidateCache called it broken [test].  Test: TestDurableFileWriteNothing,

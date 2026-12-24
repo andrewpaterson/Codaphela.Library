@@ -404,6 +404,56 @@ void TestUnicodeWriterAnyCodePoint(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// UTF8ToLatin1 and Latin1ToUTF8: every character there and back, and text
+// that isn't UTF-8 or has a character Latin-1 hasn't refused whole.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLatin1ToAndFromUTF8(void)
+{
+	CChars	szLatin1;
+	CChars	szUTF8;
+	CChars	szBack;
+	int		i;
+
+	szLatin1.Init();
+	for (i = 1; i < 256; i++)
+	{
+		szLatin1.Append((char)i);
+	}
+	szUTF8.Init();
+	Latin1ToUTF8(szLatin1.Text(), &szUTF8);
+	AssertSize(127 + 128 * 2, szUTF8.Length());
+	szBack.Init();
+	AssertTrue(UTF8ToLatin1(szUTF8.Text(), &szBack));
+	AssertString(szLatin1.Text(), szBack.Text());
+	szBack.Kill();
+	szUTF8.Kill();
+	szLatin1.Kill();
+
+	//Both append.
+	szUTF8.Init("a");
+	Latin1ToUTF8("\xE9", &szUTF8);
+	AssertString("a\xC3\xA9", szUTF8.Text());
+	szUTF8.Kill();
+	szLatin1.Init("a");
+	AssertTrue(UTF8ToLatin1("b\xC3\xA9", &szLatin1));
+	AssertString("ab\xE9", szLatin1.Text());
+	AssertTrue(UTF8ToLatin1("", &szLatin1));
+
+	//The euro sign, U+0100, an accent by itself, a Latin-1 letter, a character cut short, and one written too long.
+	AssertFalse(UTF8ToLatin1("c\xE2\x82\xAC", &szLatin1));
+	AssertFalse(UTF8ToLatin1("c\xC4\x80", &szLatin1));
+	AssertFalse(UTF8ToLatin1("ce\xCC\x81", &szLatin1));
+	AssertFalse(UTF8ToLatin1("c\xE9t", &szLatin1));
+	AssertFalse(UTF8ToLatin1("c\xC3", &szLatin1));
+	AssertFalse(UTF8ToLatin1("c\xC1\xA1", &szLatin1));
+	AssertString("ab\xE9", szLatin1.Text());
+	szLatin1.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnicodeWriter(void)
@@ -417,6 +467,7 @@ void TestUnicodeWriter(void)
 	TestUnicodeWriterLatin1ToUTF();
 	TestUnicodeWriterUTFToLatin1();
 	TestUnicodeWriterAnyCodePoint();
+	TestLatin1ToAndFromUTF8();
 
 	TestStatistics();
 }

@@ -2454,7 +2454,7 @@ uint16 CFatVolume::LongNameCharToWideChar(uint16 uiLFNIndex, uint16 uiNameLength
 	}
 	else
 	{
-		return (uint16)szName[uiLFNIndex + uiNameIndex];
+		return (uint8)szName[uiLFNIndex + uiNameIndex];
 	}
 }
 

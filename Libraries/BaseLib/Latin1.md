@@ -62,3 +62,14 @@ Returns how many bytes the next character takes in the text: 1, or 0 at the end 
 ### [`CLatin1::GetPosition`]
 
 Returns the position, in bytes from the text's start.
+
+## [`UTF8ToLatin1`]
+
+Appends the UTF-8 text szUTF8 to pszLatin1 as Latin-1, a byte for each code point.
+
+- Returns: false, with nothing appended, if the text isn't valid UTF-8 or has a code point past 0xFF.  An accent
+  written as a character of its own after its letter is such a one.
+
+## [`Latin1ToUTF8`]
+
+Appends the Latin-1 text szLatin1 to pszUTF8 as UTF-8.  Every byte is a character, so it can't fail.

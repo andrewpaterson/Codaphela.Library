@@ -49,5 +49,12 @@ public:
 };
 
 
+//Appends the UTF-8 text szUTF8 as Latin-1.  False, nothing appended, if it isn't valid or has a character Latin-1 hasn't.
+bool UTF8ToLatin1(const char* szUTF8, CChars* pszLatin1);
+
+//Appends the Latin-1 text szLatin1 as UTF-8.
+void Latin1ToUTF8(const char* szLatin1, CChars* pszUTF8);
+
+
 #endif // __LATIN_1_H__
 

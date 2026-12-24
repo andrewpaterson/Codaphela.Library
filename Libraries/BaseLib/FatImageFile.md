@@ -18,7 +18,8 @@ The image is never held whole.  Its sectors are read from the file as the volume
 sectors written are kept in memory, until Save ([`CImageFileDrive`]).
 
 A name on the volume is a FAT path: its parts separated by backslashes, starting with one, as in
-`\Games\modplay.exe`.  The folders a file is in are made if they aren't there.  A forward slash doesn't work as a
+`\Games\modplay.exe`.  It is given in UTF-8 and is Latin-1 on the volume ([`UTF8ToLatin1`]), and one with a character
+Latin-1 hasn't is refused.  The folders a file is in are made if they aren't there.  A forward slash doesn't work as a
 separator (MakeFolders).
 
 The header's functions do one thing to an image file each and need no object:
@@ -94,7 +95,8 @@ szName.  It makes szName (MakeFolder), puts each of szFolder's files in it with 
 each of szFolder's folders.
 
 The files go on in the order this computer lists them, which is by name ([`CFileUtil::FindAllFiles`]), so the
-volume's directory lists them in that order too.  Files already on the volume with the same names are replaced,
+volume's directory lists them in that order too.  This computer's names are taken as UTF-8 on Linux and as Latin-1
+elsewhere.  Files already on the volume with the same names are replaced,
 and others are left.
 
 - `szName`: the folder's path on the volume.
@@ -133,7 +135,7 @@ drive only kept them in memory.
 
 Makes each folder that szName is in, the outermost first: for `\Games\Mod\song.mod`, `\Games` then `\Games\Mod`.
 It calls [`CFatVolume::CreateDirectory`] for the path up to each separator after the first character, and takes
-both made and already there as done.  It doesn't make szName itself.
+both made and already there as done.  It doesn't make szName itself.  szName is in Latin-1 here, already converted.
 
 It has two traps:
 

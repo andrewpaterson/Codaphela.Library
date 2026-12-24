@@ -157,8 +157,8 @@ static uint8 FatCalculateClusterSize(uint8 ui_type, uint32 uiTotalSectors, char 
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether szVolumeLabel can be a volume's label: eleven characters at
-// most, none a control character or one a short name can't have (nor a
-// full stop: a label has no extension).
+// most, all ASCII, none a control character or one a short name can't have
+// (nor a full stop: a label has no extension).
 //
 //////////////////////////////////////////////////////////////////////////
 static bool IsValidFatVolumeLabel(const char* szVolumeLabel)
@@ -167,7 +167,7 @@ static bool IsValidFatVolumeLabel(const char* szVolumeLabel)
 
 	for (i = 0; szVolumeLabel[i] != '\0'; i++)
 	{
-		if ((i == 11) || (szVolumeLabel[i] == '.') || IsIllegalFilenameCharacter(szVolumeLabel[i]))
+		if ((i == 11) || (szVolumeLabel[i] == '.') || ((uint8)szVolumeLabel[i] >= 0x80) || IsIllegalFilenameCharacter(szVolumeLabel[i]))
 		{
 			return false;
 		}

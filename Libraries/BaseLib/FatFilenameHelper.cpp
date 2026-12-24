@@ -9,6 +9,38 @@
 #ifndef __W65C816_ASSEMBLY__
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A character in upper case: a name's characters are Latin-1, so its accented
+// letters too.  Two have no upper case in Latin-1, 0xDF and 0xFF.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint8 FatUpperCharacter(char c) noexcept
+{
+	uint8	uc;
+
+	uc = (uint8)c;
+	if (((uc >= 'a') && (uc <= 'z')) || ((uc >= 0xE0) && (uc <= 0xFE) && (uc != 0xF7)))
+	{
+		return (uint8)(uc - 0x20);
+	}
+	return uc;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A character as a short name made here has it: in upper case, and '_' for
+// one past ASCII.  A short name's are in the code page of the computer that
+// reads it, which isn't known, and 0xE5 first marks a deleted entry.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint8 FatShortCharacter(char c) noexcept
+{
+	return ((uint8)c >= 0x80) ? (uint8)'_' : FatUpperCharacter(c);
+}
+
+
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -22,7 +54,7 @@ EFatCode GetFatLongNameForEntry(uint16* puiDest, char* szSource) noexcept
 	uiLength = StrLen(szSource);
 	for (i = 0; i < uiLength; i++)
 	{
-		puiDest[i] = (uint16)szSource[i];
+		puiDest[i] = (uint8)szSource[i];
 	}
 	puiDest[i] = 0x0;
 
@@ -47,13 +79,13 @@ bool CompareFatShortName(char* szName1, char* szName2) noexcept
 int CompareFatLongName(uint16* puiName1, uint16* puiName2) noexcept
 {
 	size	i;
-	char	c1;
-	char	c2;;
+	uint8	c1;
+	uint8	c2;
 
 	for (i = 0; i <= FAT_MAX_FILENAME; i++)
 	{
-		c1 = toupper((char)puiName1[i]);
-		c2 = toupper((char)puiName2[i]);
+		c1 = FatUpperCharacter((char)puiName1[i]);
+		c2 = FatUpperCharacter((char)puiName2[i]);
 		if (c1 != c2)
 		{
 			return 0;
@@ -95,7 +127,7 @@ EFatCode MatchesFatFileName(bool* pbMatch, bool* pbUsingLFN, char* szConstructed
 		//first character ends the directory).
 		for (i = 0; (i < 12) && (szCurrentLevelPath[i] != '\0'); i++)
 		{
-			szUpper[i] = (char)toupper(szCurrentLevelPath[i]);
+			szUpper[i] = (char)FatUpperCharacter(szCurrentLevelPath[i]);
 		}
 		szUpper[i] = '\0';
 		if ((szCurrentLevelPath[i] != '\0') || (GetFatShortNameForEntry(szConstructedShortFileName, szUpper, 1) != FAT_SUCCESS))
@@ -161,7 +193,7 @@ EFatCode GetFatShortNameForEntry(char* szDest, const char* szSource, bool bLFNDi
 		{
 			for (i = 0; i < uiLength; i++)
 			{
-				if (szSource[i] == ' ' || szSource[i] != toupper(szSource[i]))
+				if (szSource[i] == ' ' || (uint8)szSource[i] != FatShortCharacter(szSource[i]))
 				{
 					bLFN = true;
 					break;
@@ -196,7 +228,7 @@ EFatCode GetFatShortNameForEntry(char* szDest, const char* szSource, bool bLFNDi
 				}
 				if (c < uiDotIndex)
 				{
-					szName[i] = toupper(szSource[c++]);
+					szName[i] = (char)FatShortCharacter(szSource[c++]);
 				}
 				else
 				{
@@ -220,7 +252,7 @@ EFatCode GetFatShortNameForEntry(char* szDest, const char* szSource, bool bLFNDi
 				}
 				if (c < uiLength)
 				{
-					szName[i] = toupper(szSource[c++]);
+					szName[i] = (char)FatShortCharacter(szSource[c++]);
 				}
 				else
 				{
@@ -264,12 +296,12 @@ EFatCode GetFatShortNameForEntry(char* szDest, const char* szSource, bool bLFNDi
 	{
 		if (i < uiLength && i < uiDotIndex)
 		{
-			if (bLFNDisabled && (szName[i] != toupper(szName[i])))
+			if (bLFNDisabled && ((uint8)szName[i] != FatShortCharacter(szName[i])))
 			{
 				bUppercase = true;
 			}
 
-			*szDest++ = toupper(szName[i]);
+			*szDest++ = (char)FatShortCharacter(szName[i]);
 		}
 		else
 		{
@@ -281,12 +313,12 @@ EFatCode GetFatShortNameForEntry(char* szDest, const char* szSource, bool bLFNDi
 	{
 		if (uiDotIndex != ARRAY_ELEMENT_NOT_FOUND && uiDotIndex + 1 + i < uiLength)
 		{
-			if (bLFNDisabled && (szName[uiDotIndex + 1 + i] != toupper(szName[uiDotIndex + 1 + i])))
+			if (bLFNDisabled && ((uint8)szName[uiDotIndex + 1 + i] != FatShortCharacter(szName[uiDotIndex + 1 + i])))
 			{
 				bUppercase = true;
 			}
 
-			*szDest++ = toupper(szName[uiDotIndex + 1 + i]);
+			*szDest++ = (char)FatShortCharacter(szName[uiDotIndex + 1 + i]);
 		}
 		else
 		{
@@ -404,11 +436,11 @@ void ConstructFatLongFileNameFromShortName(uint16* auiLongFilename, char* szShor
 		{
 			if (bLowercaseBase)
 			{
-				auiLongFilename[i] = tolower(szShortName[uiResult]);
+				auiLongFilename[i] = (uint16)tolower((uint8)szShortName[uiResult]);
 			}
 			else
 			{
-				auiLongFilename[i] = szShortName[uiResult];
+				auiLongFilename[i] = (uint8)szShortName[uiResult];
 			}
 			i++;
 		}
@@ -424,11 +456,11 @@ void ConstructFatLongFileNameFromShortName(uint16* auiLongFilename, char* szShor
 			{
 				if (bLowercaseExtension)
 				{
-					auiLongFilename[i] = tolower(szShortName[uiResult]);
+					auiLongFilename[i] = (uint16)tolower((uint8)szShortName[uiResult]);
 				}
 				else
 				{
-					auiLongFilename[i] = szShortName[uiResult];
+					auiLongFilename[i] = (uint8)szShortName[uiResult];
 				}
 				i++;
 			}
@@ -490,7 +522,8 @@ bool IsIllegalFilenameCharacter(char c) noexcept
 {
 	size	uiIndex;
 
-	if (c <= 0x1F)
+	//Latin-1 has control characters from 0x80 to 0x9F too.
+	if (((uint8)c <= 0x1F) || (((uint8)c >= 0x80) && ((uint8)c <= 0x9F)))
 	{
 		return true;
 	}

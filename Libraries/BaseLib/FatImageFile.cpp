@@ -5,6 +5,7 @@
 #include "FatVolume.h"
 #include "FatFile.h"
 #include "ArrayChars.h"
+#include "Latin1.h"
 #include "FatImageFile.h"
 
 
@@ -61,9 +62,25 @@ bool CFatImage::Open(const char* szImage)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A name this computer's file system gave, appended as UTF-8: Linux's are
+// UTF-8 already, and the others' are taken as Latin-1.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AppendDiskName(const char* szDiskName, CChars* pszUTF8)
+{
+#ifdef LINUX_GNU
+	pszUTF8->Append(szDiskName);
+#else
+	Latin1ToUTF8(szDiskName, pszUTF8);
+#endif // LINUX_GNU
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each folder szName (\Games\Mod\song.mod) is in is made if it isn't
 // there: \Games, then \Games\Mod.  False if one can't be (a file has
-// its name).
+// its name).  szName is as the volume has it, in Latin-1.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFatImage::MakeFolders(const char* szName)
@@ -103,14 +120,23 @@ bool CFatImage::MakeFolders(const char* szName)
 //////////////////////////////////////////////////////////////////////////
 bool CFatImage::MakeFolder(const char* szName)
 {
+	CChars		szFatName;
 	EFatCode	eResult;
+	bool		bResult;
 
-	if (!mbOpen || !MakeFolders(szName))
+	if (!mbOpen)
 	{
 		return false;
 	}
-	eResult = mcVolume.CreateDirectory((char*)szName);
-	return (eResult == FAT_SUCCESS) || (eResult == FAT_FILENAME_ALREADY_EXISTS);
+	szFatName.Init();
+	bResult = UTF8ToLatin1(szName, &szFatName) && MakeFolders(szFatName.Text());
+	if (bResult)
+	{
+		eResult = mcVolume.CreateDirectory(szFatName.Text());
+		bResult = (eResult == FAT_SUCCESS) || (eResult == FAT_FILENAME_ALREADY_EXISTS);
+	}
+	szFatName.Kill();
+	return bResult;
 }
 
 
@@ -124,17 +150,25 @@ bool CFatImage::MakeFolder(const char* szName)
 bool CFatImage::PutFile(const char* szName, void* pvData, size uiSize)
 {
 	CFatFile	cFile;
+	CChars		szFatName;
 	bool		bResult;
 
 	if (!mbOpen)
 	{
 		return false;
 	}
+	szFatName.Init();
+	if (!UTF8ToLatin1(szName, &szFatName))
+	{
+		szFatName.Kill();
+		return false;
+	}
 	cFile.Init(&mcVolume);
-	bResult = MakeFolders(szName);
-	bResult = bResult && cFile.Open(szName, FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_OVERWRITE | FAT_FILE_ACCESS_WRITE) == FAT_SUCCESS;
+	bResult = MakeFolders(szFatName.Text());
+	bResult = bResult && cFile.Open(szFatName.Text(), FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_OVERWRITE | FAT_FILE_ACCESS_WRITE) == FAT_SUCCESS;
 	bResult = bResult && (cFile.Write((uint8*)pvData, uiSize) == FAT_SUCCESS);
 	bResult &= cFile.Close() == FAT_SUCCESS;
+	szFatName.Kill();
 	return bResult;
 }
 
@@ -196,7 +230,8 @@ bool CFatImage::PutDiskFolder(const char* szName, const char* szFolder)
 		szEntry.Clear();
 		szDirectory.Clear();
 		cFileUtil.SplitPath(aszFiles.GetText(i), &szEntry, &szDirectory);  //It appends.
-		szPath.Init(szName)->Append('\\')->Append(szEntry);
+		szPath.Init(szName)->Append('\\');
+		AppendDiskName(szEntry.Text(), &szPath);
 		bResult = PutDiskFile(szPath.Text(), aszFiles.GetText(i));
 		szPath.Kill();
 	}
@@ -205,7 +240,8 @@ bool CFatImage::PutDiskFolder(const char* szName, const char* szFolder)
 		szEntry.Clear();
 		szDirectory.Clear();
 		cFileUtil.SplitPath(aszFolders.GetText(i), &szEntry, &szDirectory);  //It appends.
-		szPath.Init(szName)->Append('\\')->Append(szEntry);
+		szPath.Init(szName)->Append('\\');
+		AppendDiskName(szEntry.Text(), &szPath);
 		bResult = PutDiskFolder(szPath.Text(), aszFolders.GetText(i));
 		szPath.Kill();
 	}
@@ -347,16 +383,18 @@ bool FatGetFileFromImage(const char* szImage, const char* szName, void** ppvData
 	CFatFile		cFile;
 	lsize			uiRead;
 	uint8*			puiData;
+	CChars			szFatName;
 	bool			bResult;
 
 	*ppvData = NULL;
 	*puiSize = 0;
 	puiData = NULL;
-	bResult = cImage.Init(szImage);
+	szFatName.Init();
+	bResult = cImage.Init(szImage) && UTF8ToLatin1(szName, &szFatName);
 	if (bResult)
 	{
 		cFile.Init(&cImage.mcVolume);
-		bResult = cFile.Open(szName, FAT_FILE_ACCESS_READ) == FAT_SUCCESS;
+		bResult = cFile.Open(szFatName.Text(), FAT_FILE_ACCESS_READ) == FAT_SUCCESS;
 		if (bResult)
 		{
 			*puiSize = cFile.Size();
@@ -370,6 +408,7 @@ bool FatGetFileFromImage(const char* szImage, const char* szName, void** ppvData
 		cFile.Close();
 	}
 	cImage.Kill();
+	szFatName.Kill();
 	if (!bResult)
 	{
 		free(puiData);
@@ -388,10 +427,14 @@ bool FatGetFileFromImage(const char* szImage, const char* szName, void** ppvData
 bool FatGetEntryFromImage(const char* szImage, const char* szName, SFatDirectoryEntry* psEntry)
 {
 	CFatImageVolume	cImage;
+	CChars			szFatName;
 	bool			bResult;
 
 	memset(psEntry, 0, sizeof(SFatDirectoryEntry));
-	bResult = cImage.Init(szImage) && (cImage.mcVolume.GetFileEntry(szName, psEntry) == FAT_SUCCESS) && (psEntry->szName[0] != '\0');
+	szFatName.Init();
+	bResult = cImage.Init(szImage) && UTF8ToLatin1(szName, &szFatName);
+	bResult = bResult && (cImage.mcVolume.GetFileEntry(szFatName.Text(), psEntry) == FAT_SUCCESS) && (psEntry->szName[0] != '\0');
+	szFatName.Kill();
 	cImage.Kill();
 	return bResult;
 }

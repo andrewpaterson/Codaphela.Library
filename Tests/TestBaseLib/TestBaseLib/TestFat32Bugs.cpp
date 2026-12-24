@@ -2015,6 +2015,93 @@ void TestFatBugFatInUse(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A name with an accented letter was refused.  Its characters are Latin-1: a letter's case makes no difference, the
+// long name on the volume is Unicode, and the short name made for it has '_' for each.  What Latin-1 has as control
+// characters, 0x80 to 0x9F, is refused still, and so is any of them in a volume's label.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugLatin1Names(void)
+{
+	CFatTestDrive		cDrive;
+	CFatVolume			cVolume;
+	CFatFile			cFile;
+	SFatDirectoryEntry	sEntry;
+	uint8				auiData[20];
+	uint8				auiSector[512];
+	uint32				uiSize;
+	uint32				uiCount;
+
+	cDrive.Init((uint64)4300);
+	AssertInt(FAT_INVALID_VOLUME_LABEL, FatFormat(FAT_FS_TYPE_FAT16, "CAF\xC9", 1, &cDrive));
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Names", 1, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	FatBugFill(auiData, 20, 3);
+
+	//Found and listed as it was made, and by the other case.
+	FatBugCreate(&cVolume, "\\Caf\xE9.txt", auiData, 11);
+	FatBugCheckFile(&cVolume, "\\Caf\xE9.txt", auiData, 11);
+	FatBugCheckFile(&cVolume, "\\CAF\xC9.TXT", auiData, 11);
+	AssertTrue(FatBugListed(&cVolume, "\\", "Caf\xE9.txt", &uiSize, &uiCount));
+	AssertInt((uint32)11, uiSize);
+
+	//Its short name, and the Unicode of its long name in the entry before that one.
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Caf\xE9.txt", &sEntry));
+	AssertMemory("CAF_~0  TXT", sEntry.sRaw.uEntry.sFatRawCommon.szShortName, 11);
+	AssertInt(FAT_SUCCESS, cVolume.Flush());
+	AssertTrue(cDrive.Read(cVolume.GetRootSector(), auiSector));
+	AssertMemory("C\0a\0f\0\xE9\0.\0", ((SFatRawDirectoryEntry*)auiSector)[1].uEntry.sFatRawLongFileName.auiChars1, 10);
+
+	//The short name made for it isn't a name it is found by, nor is it another file's.
+	FatBugCreate(&cVolume, "\\CAF_.TXT", auiData, 12);
+	FatBugCheckFile(&cVolume, "\\CAF_.TXT", auiData, 12);
+	FatBugCheckFile(&cVolume, "\\Caf\xE9.txt", auiData, 11);
+	FatBugCreate(&cVolume, "\\\xC9T\xC9", auiData, 13);
+	FatBugCheckFile(&cVolume, "\\\xE9t\xE9", auiData, 13);
+
+	//0xE5 first in a short name marks a deleted entry.
+	FatBugCreate(&cVolume, "\\\xE5ngstr\xF6m", auiData, 14);
+	FatBugCheckFile(&cVolume, "\\\xC5NGSTR\xD6M", auiData, 14);
+
+	//Neither 0xD7 and 0xF7, times and divided by, nor 0xDF and 0xFF are the two cases of a letter.
+	FatBugCreate(&cVolume, "\\\xD7", auiData, 15);
+	FatBugCreate(&cVolume, "\\\xF7", auiData, 16);
+	FatBugCreate(&cVolume, "\\\xDF", auiData, 17);
+	FatBugCreate(&cVolume, "\\\xFF", auiData, 18);
+	FatBugCheckFile(&cVolume, "\\\xD7", auiData, 15);
+	FatBugCheckFile(&cVolume, "\\\xF7", auiData, 16);
+	FatBugCheckFile(&cVolume, "\\\xDF", auiData, 17);
+	FatBugCheckFile(&cVolume, "\\\xFF", auiData, 18);
+
+	//A folder, a rename and a delete.  A long name with letters in each of its entries.
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\\xC0 faire"));
+	AssertInt(FAT_FILENAME_ALREADY_EXISTS, cVolume.CreateDirectory("\\\xE0 FAIRE"));
+	FatBugCreate(&cVolume, "\\\xE0 Faire\\R\xE9sum\xE9 of the na\xEFve \xFC" "ber-gar\xE7on.document", auiData, 19);
+	FatBugCheckFile(&cVolume, "\\\xC0 faire\\R\xC9SUM\xC9 of the na\xEFve \xFC" "ber-gar\xE7on.document", auiData, 19);
+	AssertInt(FAT_SUCCESS, cVolume.Rename("\\\xC9t\xE9", "\\No\xEBl.txt"));
+	FatBugCheckFile(&cVolume, "\\NO\xCBL.TXT", auiData, 13);
+	AssertFalse(FatBugListed(&cVolume, "\\", "\xC9T\xC9", &uiSize, &uiCount));
+	AssertInt(FAT_SUCCESS, cVolume.Delete("\\No\xCBl.txt"));
+	AssertFalse(FatBugListed(&cVolume, "\\", "No\xEBl.txt", &uiSize, &uiCount));
+
+	cFile.Init(&cVolume);
+	AssertInt(FAT_INVALID_FILENAME, cFile.Open("\\a\x80.txt", FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_WRITE));
+	cFile.Close();
+	cFile.Init(&cVolume);
+	AssertInt(FAT_INVALID_FILENAME, cFile.Open("\\a\x9F.txt", FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_WRITE));
+	cFile.Close();
+	FatBugCreate(&cVolume, "\\a\xA0.txt", auiData, 10);
+
+	//Read from the drive again, not from the cache.
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	FatBugCheckFile(&cVolume, "\\CAF\xC9.TXT", auiData, 11);
+	FatBugCheckFile(&cVolume, "\\a\xA0.txt", auiData, 10);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2036,6 +2123,7 @@ void TestFatFaults(void)
 	TestFatBugFullRoot();
 	TestFatBugNames();
 	TestFatBugFatInUse();
+	TestFatBugLatin1Names();
 
 	TestStatistics();
 }

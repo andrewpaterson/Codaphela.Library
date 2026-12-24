@@ -161,20 +161,30 @@ them.  Each carries a checksum of the short name it belongs to.
 
 - The name is refused if it is longer than 255 characters ([`FAT_MAX_FILENAME`]), ends in a full stop, or has a
   control character or one of `" * + , / : ; < = > ? [ \ ] |` ([`ILLEGAL_CHARS`]).  It may start with a full stop.
+  Latin-1's control characters are those below a space and 0x80 to 0x9F.
 - A name in capitals that fits eight and three is written as its short name's entry only.
-- Any other name gets a short name made from it with `~` and a number that no entry of the directory has
-  ([`CFatVolume::GenerateUniqueShortNameWithSuffix`]), and its long name entries.  The numbers tried are 0, 2, 4
-  and on.
+- Any other name gets a short name made from it, in capitals and with `_` for each character past ASCII, with `~` and
+  a number that no entry of the directory has ([`CFatVolume::GenerateUniqueShortNameWithSuffix`]), and its long name
+  entries.  The numbers tried are 0, 2, 4 and on.
 - The entries go in the first run of free entries long enough.  A directory with no such run gets another cluster.
   A full FAT16 root directory returns [`FAT_ROOT_DIRECTORY_LIMIT_EXCEEDED`], and a directory can't have more than
   65,535 entries.
 
-A long name's characters are the name's bytes, each widened to 16 bits.  Nothing converts to or from Unicode.
+**Names are Latin-1**, a byte a character, as the HCP65's fonts are.  A long name on the volume is UTF-16, and a
+Latin-1 byte widened to 16 bits is the character's UTF-16, so other computers read the same name.  Two things follow:
+
+- A short name's bytes are in the code page of the computer that reads it, which isn't known, so none past ASCII is
+  put in one: `Café.txt` gets `CAF_~0.TXT`.  0xE5 there would also mark the entry deleted.
+- A name another computer wrote with a character that isn't in Latin-1, as the euro sign, is listed and found with
+  that character's low byte in its place.
+
+[`CFatImage`] and its functions, which put this computer's files on an image, take names in UTF-8 and convert them
+([`UTF8ToLatin1`]).  They refuse one with any other character.
 
 **Finding a name** ([`CFatVolume::GetFileEntry`]).  A path's parts are separated by backslashes, and it is looked up
 a part at a time from the root.  Each part is compared with every entry's long name and short name, whatever the
-case: `SONG.MOD` finds the entry whose long name is `Song.mod`.  The answer is an [`SFatDirectoryEntry`]: the raw
-entry, and the sector and offset it is at.
+case, an accented letter's too: `SONG.MOD` finds the entry whose long name is `Song.mod`.  The answer is an
+[`SFatDirectoryEntry`]: the raw entry, and the sector and offset it is at.
 
 Two things about its answer need care:
 
@@ -286,8 +296,8 @@ one partition, of type `0x0C` (FAT32) or `0x0E` (FAT16), and makes the volume in
 - **What is written.**  The boot sector; on FAT32 its copy in sector 6 and the file system information sector in
   sector 1; two FATs; an empty root directory with the volume's label as its first entry.  The zeros are written
   eight sectors at a time, which an SD card takes faster, or one at a time if there is no memory for eight.
-- **The label** is at most eleven characters, with no full stop and none a short name can't have, and is written in
-  capitals.  Any other returns [`FAT_INVALID_VOLUME_LABEL`].
+- **The label** is at most eleven characters, all of them ASCII, with no full stop and none a short name can't have,
+  and is written in capitals.  Any other returns [`FAT_INVALID_VOLUME_LABEL`].
 - **A partitioned volume's clusters** start on a multiple of 64 KB on a drive under 2 GB and of 4 MB on a bigger one,
   so a cluster isn't split between two of an SD card's erase blocks.  What is left before them goes to FAT32's
   reserved sectors, or before a FAT16 volume.
@@ -379,7 +389,6 @@ HCP65's TestBaseLib65 runs them compiled for the W65C816, the assembly and the c
 
 These are faults:
 
-- A name with a byte of 0x80 or more is refused where `char` is signed.
 - [`CFatVolume::Delete`] and [`CFatVolume::Rename`] don't know which files are open, so nothing stops a file being
   deleted while it is open.  This was read from the code, not tested.
 
@@ -388,7 +397,7 @@ And what isn't there:
 - FAT12, exFAT, and sectors bigger than 512 bytes.
 - Clusters of 64 KB on the W65C816, where a size is 16 bits: such a volume mounts, and its files can't be read or
   written.
-- Unicode in names.
+- Characters in names that aren't in Latin-1.
 - The FAT's clean shutdown and hard error marks ([`FAT32_CLEAN_SHUTDOWN`], [`FAT32_HARD_ERROR`], and FAT16's
   [`FAT16_CLEAN_SHUTDOWN`] and [`FAT16_HARD_ERROR`]) are defined and
   not used, and nothing marks or avoids a bad cluster.

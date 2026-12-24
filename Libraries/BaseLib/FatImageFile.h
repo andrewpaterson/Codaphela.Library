@@ -31,6 +31,9 @@ protected:
 };
 
 
+//A name on the volume (szName, here and in CFatImage) is UTF-8.  FAT's are Latin-1 (FatFilenameHelper.h): one with any
+//other character can't be put, and isn't found.
+
 //Writes uiSize bytes as szName (a FAT path, \boot.exe or \Games\modplay.exe) on the FAT volume in the disk image file
 //szImage (an SD card's, as an emulator uses it), replacing the file if it is there; the folders it is in are made if
 //they aren't.  Only the sectors it changes are written back.

@@ -96,19 +96,32 @@ FindDotNone:
 		rts
 
 
-; toupper: A (a character, 16 bit) upper case.
-Upper:
+; FatShortCharacter: A (a character, 16 bit) as a short name has it, '_' if it is past ASCII, else upper case.
+ShortCharacter:
 		.width (A, X), 16
+		cmp 0x80
+		bcc Upper
+		lda '_'
+		rts
+; FatUpperCharacter: A (a Latin-1 character, 16 bit) upper case.
+Upper:
 		cmp 'a'
 		bcc UpperReturn
 		cmp 'z' + 1
+		bcc UpperLetter
+		cmp 0xE0
+		bcc UpperReturn
+		cmp 0xF7
+		beq UpperReturn
+		cmp 0xFF
 		bcs UpperReturn
+UpperLetter:
 		and 0xFFDF
 UpperReturn:
 		rts
 
 
-; tolower if F_FLAG: A (a character, 16 bit) lower case, then widened as a char.
+; tolower if F_FLAG: A (a character, 16 bit) lower case.
 Lower:
 		.width (A, X), 16
 		pha
@@ -117,19 +130,14 @@ Lower:
 		beq LowerKept
 		pla
 		cmp 'A'
-		bcc Widen
+		bcc LowerReturn
 		cmp 'Z' + 1
-		bcs Widen
+		bcs LowerReturn
 		ora 0x20
+LowerReturn:
 		rts
 LowerKept:
 		pla
-; A (a char, 16 bit) widened: 0xFFxx if its top bit is set.
-Widen:
-		cmp 0x80
-		bcc WidenReturn
-		ora 0xFF00
-WidenReturn:
 		rts
 
 
@@ -200,7 +208,6 @@ LongName:
 LongNameChar:
 		lda [[D + F_STRING]:24 + Y]
 		and 0xFF
-		jsr Widen
 		tax
 		jsr PutWord
 		cpx 0
@@ -408,7 +415,7 @@ _GetFatShortNameForEntry__FPcPKcb:
 		jmp ShortStrip
 ShortCheckLong:
 		; A long name if: no dot and longer than 8, the dot first, after 8 or more than 3 after it, two dots, a
-		; space or a lower case character.
+		; space, a lower case character or one past ASCII.
 		lda SN_SOURCE
 		ldx F_STRING
 		jsr Copy32
@@ -449,6 +456,8 @@ ShortCaseNext:
 		and 0xFF
 		cmp ' '
 		beq ShortGenerate
+		cmp 0x80
+		bcs ShortGenerate
 		cmp 'a'
 		bcc ShortCaseUpper
 		cmp 'z' + 1
@@ -489,7 +498,7 @@ ShortBaseNext:
 		jsr ShortNextC
 		bra ShortBaseSkip
 ShortBaseCharacter:
-		jsr Upper
+		jsr ShortCharacter
 		sta [D + F_NAME + X]
 		jsr ShortNextC
 		bra ShortBaseStored
@@ -520,7 +529,7 @@ ShortExtensionNext:
 		jsr ShortNextC
 		bra ShortExtensionSkip
 ShortExtensionCharacter:
-		jsr Upper
+		jsr ShortCharacter
 		sta [D + F_NAME + X]
 		jsr ShortNextC
 		bra ShortExtensionStored
@@ -654,22 +663,21 @@ ShortNextC:
 		rts
 
 
-; *szDest++ = toupper(A's low byte); a lower case character when bLFNDisabled sets F_UPPER.
+; *szDest++ = ShortCharacter(A's low byte); a character that changes when bLFNDisabled sets F_UPPER.
 ShortPut:
 		.width (A, X), 16
 		and 0xFF
-		cmp 'a'
-		bcc ShortPutByte
-		cmp 'z' + 1
-		bcs ShortPutByte
+		sta [D + F_WORK]
+		jsr ShortCharacter
+		cmp [D + F_WORK]
+		beq ShortPutByte
 		pha
 		lda [D + SN_DISABLED]
 		and 0xFF
-		beq ShortPutUpper
+		beq ShortPutChanged
 		sta [D + F_UPPER]
-ShortPutUpper:
+ShortPutChanged:
 		pla
-		and 0xFFDF
 ShortPutByte:
 		sep m
 		jsr PutByte
@@ -848,15 +856,18 @@ _IsIllegalFilenameCharacter__Fc:
 		jmp Leave
 
 
-; Carry set if A's low byte (a char) is illegal in a file name: a control character (or one with its top bit set:
-; a negative char) or one of ILLEGAL_CHARS but '.'.
+; Carry set if A's low byte (a char) is illegal in a file name: a control character (Latin-1 has them from 0x80 to
+; 0x9F too) or one of ILLEGAL_CHARS but '.'.
 IllegalCharacter:
 		.width (A, X), 16
 		sep m
 		cmp 0x20
 		bcc IllegalCharacterYes
 		cmp 0x80
-		bcs IllegalCharacterYes
+		bcc IllegalCharacterVisible
+		cmp 0xA0
+		bcc IllegalCharacterYes
+IllegalCharacterVisible:
 		cmp '.'
 		beq IllegalCharacterNo
 		ldx IllegalCharactersEnd - IllegalCharacters - 1

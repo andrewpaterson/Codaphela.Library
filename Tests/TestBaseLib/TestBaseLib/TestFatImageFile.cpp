@@ -10,6 +10,18 @@
 
 
 #define TEST_FAT_IMAGE_FILE		"Output" _FS_ "FatImage.img"
+//Cafe with an acute accent as this computer's file names have it, UTF-8 on Linux, and as the volume has it.  Without
+//the accent on the W65C816: its simulator's files are the PC's, which may take no name that isn't UTF-8.
+#ifdef LINUX_GNU
+#define TEST_FAT_IMAGE_CAFE		"caf\xC3\xA9"
+#define TEST_FAT_IMAGE_CAFE_FAT	"caf\xE9"
+#elif defined(__W65C816__)
+#define TEST_FAT_IMAGE_CAFE		"cafe"
+#define TEST_FAT_IMAGE_CAFE_FAT	"cafe"
+#else
+#define TEST_FAT_IMAGE_CAFE		"caf\xE9"
+#define TEST_FAT_IMAGE_CAFE_FAT	"caf\xE9"
+#endif // LINUX_GNU
 #define TEST_FAT_IMAGE_SECTORS	10240		//5MB, FAT16 with 1KB clusters: a drive in the W65C816's 14MB heap, whatever is in its middle.
 
 
@@ -405,6 +417,58 @@ void TestFatImageFileFolder(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Names are given in UTF-8 and are Latin-1 on the volume, a folder's from
+// this computer too.  One with a character Latin-1 hasn't is refused, and
+// nothing is made for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatImageFileUnicodeNames(void)
+{
+	CFileUtil			cFileUtil;
+	CFatImage			cImage;
+	CChars				szList;
+	SFatDirectoryEntry	sEntry;
+	void*				pvRead;
+	size				uiRead;
+
+	cFileUtil.RemoveDir("Output" _FS_ "ImageNames");
+	AssertTrue(cFileUtil.MakeDirs(true, "Output" _FS_ "ImageNames" _FS_ TEST_FAT_IMAGE_CAFE, NULL));
+	AssertTrue(cFileUtil.Touch("Output" _FS_ "ImageNames" _FS_ TEST_FAT_IMAGE_CAFE ".txt"));
+	AssertTrue(cFileUtil.Touch("Output" _FS_ "ImageNames" _FS_ TEST_FAT_IMAGE_CAFE _FS_ "in " TEST_FAT_IMAGE_CAFE ".txt"));
+
+	cImage.Init();
+	AssertTrue(cImage.Open(TEST_FAT_IMAGE_FILE));
+	AssertTrue(cImage.PutFile("\\\xC3\x89t\xC3\xA9\\No\xC3\xABl.txt", (void*)"Summer", 6));
+	AssertTrue(cImage.PutDiskFolder("\\\xC3\xA9T\xC3\xA9\\Names", "Output" _FS_ "ImageNames"));
+	AssertFalse(cImage.PutFile("\\Euro\\\xE2\x82\xAC.txt", (void*)"Euro", 4));
+	AssertFalse(cImage.MakeFolder("\\Euro\\\xE2\x82\xAC"));
+	AssertFalse(cImage.PutFile("\\Euro\\No\xEBl.txt", (void*)"Latin", 5));
+	AssertTrue(cImage.Save("Output" _FS_ "FatImageNames.img"));
+	cImage.Kill();
+
+	szList.Init();
+	TestFatImageFileList("Output" _FS_ "FatImageNames.img", "\\\xC9t\xE9", &szList);
+	AssertString("No\xEBl.txt Names\\", szList.Text());
+	TestFatImageFileList("Output" _FS_ "FatImageNames.img", "\\\xC9t\xE9\\Names", &szList);
+	AssertString(TEST_FAT_IMAGE_CAFE_FAT ".txt " TEST_FAT_IMAGE_CAFE_FAT "\\", szList.Text());
+	TestFatImageFileList("Output" _FS_ "FatImageNames.img", "\\\xC9t\xE9\\Names\\" TEST_FAT_IMAGE_CAFE_FAT, &szList);
+	AssertString("in " TEST_FAT_IMAGE_CAFE_FAT ".txt", szList.Text());
+	szList.Kill();
+
+	AssertTrue(FatGetFileFromImage("Output" _FS_ "FatImageNames.img", "\\\xC3\x89T\xC3\x89\\NO\xC3\x8BL.TXT", &pvRead, &uiRead));
+	AssertSize(6, uiRead);
+	AssertMemory("Summer", pvRead, 6);
+	free(pvRead);
+	AssertTrue(FatGetEntryFromImage("Output" _FS_ "FatImageNames.img", "\\\xC3\x89t\xC3\xA9\\Names", &sEntry));
+	AssertFalse(FatGetEntryFromImage("Output" _FS_ "FatImageNames.img", "\\\xC9t\xE9\\Names", &sEntry));
+	AssertFalse(FatGetFileFromImage("Output" _FS_ "FatImageNames.img", "\\\xE2\x82\xAC.txt", &pvRead, &uiRead));
+	AssertTrue(pvRead == NULL);
+	AssertFalse(FatGetEntryFromImage("Output" _FS_ "FatImageNames.img", "\\Euro", &sEntry));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFatImageFile(void)
@@ -415,6 +479,7 @@ void TestFatImageFile(void)
 	TestFatImageFileAbstractReplace();
 	TestFatImageFilePut();
 	TestFatImageFileFolder();
+	TestFatImageFileUnicodeNames();
 
 	TestStatistics();
 }

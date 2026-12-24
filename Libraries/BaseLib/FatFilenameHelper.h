@@ -4,7 +4,7 @@
 #include "FatCommon.h"
 
 
-// performs an ASCII stuff on UTF16 strings
+//A file's name is Latin-1 text, a byte a character.  Its long name on the volume is UTF-16, each byte widened.
 EFatCode GetFatLongNameForEntry(uint16* puiDest, char* szSource) noexcept;
 bool CompareFatShortName(char* szName1, char* szName2) noexcept;
 int CompareFatLongName(uint16* puiName1, uint16* puiName2) noexcept;

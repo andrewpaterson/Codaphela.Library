@@ -20,6 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "UTF8.h"
 #include "Latin1.h"
 
 
@@ -161,4 +162,61 @@ size CLatin1::PeekUTFBytes(void)
 //
 //////////////////////////////////////////////////////////////////////////
 size CLatin1::GetPosition(void) const { return muiPos; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Checked whole before any of it is appended.
+//
+//////////////////////////////////////////////////////////////////////////
+bool UTF8ToLatin1(const char* szUTF8, CChars* pszLatin1)
+{
+	CUTF8	cUTF8;
+	CChars	sz;
+	uint32	uiCodePoint;
+
+	sz.Init();
+	cUTF8.Init(szUTF8);
+	do
+	{
+		uiCodePoint = cUTF8.GetCodePointUint32();		//An error is past 0xFF too.
+		if ((uiCodePoint != 0) && (uiCodePoint <= 0xFF))
+		{
+			sz.Append((char)uiCodePoint);
+		}
+	}
+	while ((uiCodePoint != 0) && (uiCodePoint <= 0xFF));
+	cUTF8.Kill();
+
+	if (uiCodePoint == 0)
+	{
+		pszLatin1->Append(sz);
+	}
+	sz.Kill();
+	return uiCodePoint == 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void Latin1ToUTF8(const char* szLatin1, CChars* pszUTF8)
+{
+	uint8	c;
+
+	for (; *szLatin1 != '\0'; szLatin1++)
+	{
+		c = (uint8)*szLatin1;
+		if (c < 0x80)
+		{
+			pszUTF8->Append((char)c);
+		}
+		else
+		{
+			pszUTF8->Append((char)(0xC0 | (c >> 6)));
+			pszUTF8->Append((char)(0x80 | (c & 0x3F)));
+		}
+	}
+}
 

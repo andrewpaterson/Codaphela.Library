@@ -391,6 +391,10 @@ nothing.
 
 Written as Latin-1, a character Latin-1 doesn't have is a question mark, and so is a joined character.
 
+[`UTF8ToLatin1`] and [`Latin1ToUTF8`] convert a string.  [`UTF8ToLatin1`] refuses the whole text when it isn't valid or
+has a character Latin-1 hasn't, where the writer writes a question mark: it is for names, which must come out as they
+were or not at all.
+
 ## Regular expressions
 
 A [`CRegex`] is a regular expression in the syntax an editor's Find takes (Java's, which for what is here is

@@ -39,7 +39,9 @@ long name entries as well, 13 characters each, and gets a short name made up for
 
 A path's parts are separated by backslashes, and the path starts with one.  Names are found whatever their case, by
 their long name or their short one.  A name is at most [`FAT_MAX_FILENAME`] characters and a path [`FAT_MAX_PATH`].
-Characters are bytes: a long name's 16-bit characters are a byte widened, not Unicode.
+Names are Latin-1, a byte a character, accented letters and their case too.  On the volume a long name is UTF-16, each
+byte widened, so another computer reads the same name.  A name another computer wrote with a character that isn't in
+Latin-1 is found and listed with that character's low byte in its place.
 
 Everything the volume reads or changes of the FAT and the directories goes through its sector cache
 ([`CFatInfoSectorCache`]), which holds three sectors and more while sectors are locked.  A changed sector reaches
@@ -61,8 +63,7 @@ CountFreeClusters counts the FAT and makes the count right.
 What isn't done, and the faults:
 
 - The volume doesn't know which files are open: Delete and Rename change an open file's entry under it.
-- Where `#!text char` is signed, a name with a byte of 0x80 or more is refused (CheckEntryName).
-- Not there at all: FAT12, exFAT, sectors of more than 512 bytes, Unicode names, the FAT's marks for a clean
+- Not there at all: FAT12, exFAT, sectors of more than 512 bytes, names past Latin-1, the FAT's marks for a clean
   shutdown and a hard error ([`FAT32_CLEAN_SHUTDOWN`] and [`FAT32_HARD_ERROR`] are defined and unused), marking
   bad clusters, and any locking between threads.
 
@@ -1080,8 +1081,8 @@ query at it.  The directory's real last entry, in the sector cache, is left alon
 ### [`CFatVolume::LongNameCharToWideChar`]
 
 Returns the character of szName at uiLFNIndex and uiNameIndex together, as a long name entry holds it: the byte
-widened to 16 bits, the name's ending 0 as 0, and [`FAT_LONG_NAME_END_WCHAR`] for a place past that.  Where
-`#!text char` is signed a byte of 0x80 or more is widened with its sign.
+widened to 16 bits, the name's ending 0 as 0, and [`FAT_LONG_NAME_END_WCHAR`] for a place past that.  A Latin-1
+byte widened, and not with its sign, is the character's UTF-16.
 
 ### [`CFatVolume::GenerateDirectoryEntryNameParts`]
 
@@ -1170,10 +1171,8 @@ last sector the entry is the query's own and the number means nothing.
 ### [`CFatVolume::CheckEntryName`]
 
 Checks that szName can be an entry's name ([`IsIllegalFilename`]).  A name can't end in a full stop or have a
-character below a space or one of `" * + , / : ; < = > ? [ \ ] |`.
-
-Where `#!text char` is signed, a byte of 0x80 or more counts as below a space, so a name with an accented letter
-is refused.
+control character (below a space, or 0x80 to 0x9F, which are Latin-1's others) or one of
+`" * + , / : ; < = > ? [ \ ] |`.  Accented letters, 0xC0 and up, are taken.
 
 - Returns: [`FAT_SUCCESS`]; [`FAT_FILENAME_TOO_LONG`] for more than [`FAT_MAX_FILENAME`] characters;
   [`FAT_INVALID_FILENAME`].
