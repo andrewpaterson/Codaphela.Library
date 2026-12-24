@@ -58,6 +58,9 @@ function and a pointer each.
 test uses to take threads out of a question.  ThreadLib's [`CWorkerThreadJobs`] runs them on a pool.  Code written
 to a [`CJobs`] is the same on both.
 
+[`CJobs::Wait`] waits for every job given, whoever gave it.  Threads that share one pool have a [`CJobsGroup`] each, a
+[`CJobs`] over the pool's that waits for its own.
+
 ## Locks
 
 | Lock | For | Notes |

@@ -813,6 +813,9 @@
     <ClInclude Include="Jobs.h">
       <Filter>Source\Thread</Filter>
     </ClInclude>
+    <ClInclude Include="JobsGroup.h">
+      <Filter>Source\Thread</Filter>
+    </ClInclude>
     <ClInclude Include="SafeArrayBlock.h">
       <Filter>Source\Data\Array\Basic</Filter>
     </ClInclude>
@@ -2205,6 +2208,9 @@
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="Jobs.cpp">
+      <Filter>Source\Thread</Filter>
+    </ClCompile>
+    <ClCompile Include="JobsGroup.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="NativeThread_Windows.cpp">
@@ -3870,6 +3876,9 @@
       <Filter>Source\Data\Geometric\Vector4</Filter>
     </None>
     <None Include="Jobs.md">
+      <Filter>Source\Thread</Filter>
+    </None>
+    <None Include="JobsGroup.md">
       <Filter>Source\Thread</Filter>
     </None>
     <None Include="JSONParser.md">

@@ -31,7 +31,7 @@ struct SWorkerThreadJob
 {
 	JobFunction			fJob;
 	void*				pvData;
-	CWorkerThreadJobs*	pcJobs;
+	CJobsUnfinished*	pcUnfinished;
 };
 
 
@@ -43,13 +43,13 @@ struct SWorkerThreadJob
 static void RunWorkerThreadJob(int iThreadId, void* pvData)
 {
 	SWorkerThreadJob*	psJob;
-	CWorkerThreadJobs*	pcJobs;
+	CJobsUnfinished*	pcUnfinished;
 
 	psJob = (SWorkerThreadJob*)pvData;
 	psJob->fJob(psJob->pvData);
-	pcJobs = psJob->pcJobs;
+	pcUnfinished = psJob->pcUnfinished;
 	free(psJob);
-	pcJobs->Finished();
+	pcUnfinished->Finished();
 }
 
 
@@ -82,9 +82,7 @@ void CWorkerThreadJobs::Init(int iNumThreads)
 //////////////////////////////////////////////////////////////////////////
 void CWorkerThreadJobs::Init(int iNumThreads, WorkerThreadFunction fThreadStarted, WorkerThreadFunction fThreadEnding)
 {
-	mcMutex.Init();
-	mcFinished.Init();
-	muiUnfinished = 0;
+	mcUnfinished.Init();
 	mcPool.Init(iNumThreads, fThreadStarted, fThreadEnding);
 }
 
@@ -98,8 +96,7 @@ void CWorkerThreadJobs::Kill(void)
 {
 	Wait();
 	mcPool.Kill();
-	mcFinished.Kill();
-	mcMutex.Kill();
+	mcUnfinished.Kill();
 }
 
 
@@ -115,11 +112,8 @@ void CWorkerThreadJobs::Run(JobFunction fJob, void* pvData)
 	psJob = NewMalloc<SWorkerThreadJob>();
 	psJob->fJob = fJob;
 	psJob->pvData = pvData;
-	psJob->pcJobs = this;
-
-	mcMutex.Lock();
-	muiUnfinished++;
-	mcMutex.Unlock();
+	psJob->pcUnfinished = &mcUnfinished;
+	mcUnfinished.Given();
 	if (!mcPool.Push(RunWorkerThreadJob, psJob))
 	{
 		RunWorkerThreadJob(-1, psJob);
@@ -133,12 +127,7 @@ void CWorkerThreadJobs::Run(JobFunction fJob, void* pvData)
 //////////////////////////////////////////////////////////////////////////
 void CWorkerThreadJobs::Wait(void)
 {
-	mcMutex.Lock();
-	while (muiUnfinished > 0)
-	{
-		mcFinished.Wait(&mcMutex);
-	}
-	mcMutex.Unlock();
+	mcUnfinished.Wait();
 }
 
 
@@ -151,19 +140,3 @@ int CWorkerThreadJobs::NumThreads(void)
 	return mcPool.Size();
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A job has finished (RunWorkerThreadJob).
-//
-//////////////////////////////////////////////////////////////////////////
-void CWorkerThreadJobs::Finished(void)
-{
-	mcMutex.Lock();
-	muiUnfinished--;
-	if (muiUnfinished == 0)
-	{
-		mcFinished.WakeAll();
-	}
-	mcMutex.Unlock();
-}

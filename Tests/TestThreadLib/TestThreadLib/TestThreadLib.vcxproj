@@ -109,6 +109,7 @@
     <ClCompile Include="TestThreadLib.cpp" />
     <ClCompile Include="TestWorkerThreadPool.cpp" />
     <ClCompile Include="TestWorkerThreadJobs.cpp" />
+    <ClCompile Include="TestJobsGroup.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\Libraries\BaseLib\BaseLib.vcxproj">

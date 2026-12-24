@@ -86,6 +86,7 @@ out again more often than anything else (an empty test, a quoted append, a text 
 | Need | Use | Library |
 |---|---|---|
 | Work split into jobs that may run at once | [`CJobs`]: [`CWorkerThreadJobs`] on a pool of threads, [`CSerialJobs`] where there is one thread | BaseLib, ThreadLib |
+| Several threads sharing one pool, each waiting for its own jobs | a [`CJobsGroup`] each; how many jobs are unfinished, [`CJobsUnfinished`] | BaseLib |
 | A lock | [`CMutex`]; [`CSpinLock`] for a few instructions; [`CSharedMutex`] for many readers; [`CRecursiveLock`] | BaseLib |
 | Waiting for something another thread does | [`CConditionVariable`] | BaseLib |
 | A thread of its own | [`CNativeThread`]; how many to start, [`NumHardwareThreads`] | BaseLib |

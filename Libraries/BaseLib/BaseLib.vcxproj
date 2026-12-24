@@ -257,6 +257,7 @@
     <ClInclude Include="ThreadRole.h" />
     <ClInclude Include="DirectoryWatcher.h" />
     <ClInclude Include="Jobs.h" />
+    <ClInclude Include="JobsGroup.h" />
     <ClInclude Include="SafeArrayBlock.h" />
     <ClInclude Include="SafeLinkedListBlock.h" />
     <ClInclude Include="LinkedListTemplate.h" />
@@ -712,6 +713,7 @@
     <ClCompile Include="SharedLibrary_65C64.cpp" />
     <ClCompile Include="NativeThread.cpp" />
     <ClCompile Include="Jobs.cpp" />
+    <ClCompile Include="JobsGroup.cpp" />
     <ClCompile Include="NativeThread_Windows.cpp" />
     <ClCompile Include="NativeThread_Linux.cpp" />
     <ClCompile Include="NativeThread_65C64.cpp" />
@@ -1261,6 +1263,7 @@
     <None Include="IntVec3.md" />
     <None Include="IntVec4.md" />
     <None Include="Jobs.md" />
+    <None Include="JobsGroup.md" />
     <None Include="JSONParser.md" />
     <None Include="Killable.md" />
     <None Include="Latin1.md" />

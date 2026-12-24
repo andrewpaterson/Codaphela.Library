@@ -21,6 +21,7 @@ void TestMutex(void);
 void TestSafeLinkedListBlock(void);
 void TestWorkerThreadPool(void);
 void TestWorkerThreadJobs(void);
+void TestJobsGroup(void);
 void TestThread(void);
 void TestThreadPool(void);
 void TestProcessFork(void);
@@ -41,6 +42,7 @@ int TestThreadLib(int argc, char* argv[])
 	TestThread();
 	TestWorkerThreadPool();
 	TestWorkerThreadJobs();
+	TestJobsGroup();
 	TestMutex();
 	TestSafeArrayBlock();
 	TestSafeLinkedListBlock();

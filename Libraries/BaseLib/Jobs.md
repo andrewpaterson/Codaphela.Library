@@ -17,7 +17,8 @@ Two classes are one: [`CSerialJobs`] runs each job at once on the caller's threa
 rasteriser, the mesh baker, the compiler's builder and Logicim's circuits take one.
 
 A job has no result and no way to fail: what it has to say goes through its pointer.  There is no way to take a
-job back once given, and none to wait for one job alone.
+job back once given, and none to wait for one job alone, though a
+[`CJobsGroup`] waits for some.
 
 ### [`CJobs::Run`]
 

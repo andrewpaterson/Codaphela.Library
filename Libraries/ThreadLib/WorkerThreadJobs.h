@@ -22,9 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __WORKER_THREAD_JOBS_H__
 #define __WORKER_THREAD_JOBS_H__
-#include "BaseLib/Jobs.h"
-#include "BaseLib/Mutex.h"
-#include "BaseLib/ConditionVariable.h"
+#include "BaseLib/JobsGroup.h"
 #include "WorkerThreadPool.h"
 
 
@@ -34,9 +32,7 @@ class CWorkerThreadJobs : public CJobs
 {
 protected:
 	CWorkerThreadPool	mcPool;
-	CMutex				mcMutex;
-	CConditionVariable	mcFinished;
-	size				muiUnfinished;
+	CJobsUnfinished		mcUnfinished;
 
 public:
 	void	Init(void);
@@ -47,8 +43,6 @@ public:
 	void	Run(JobFunction fJob, void* pvData) override;
 	void	Wait(void) override;
 	int		NumThreads(void) override;
-
-	void	Finished(void);
 };
 
 
