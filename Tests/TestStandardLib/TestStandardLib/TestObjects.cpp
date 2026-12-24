@@ -120,7 +120,6 @@ void TestObjectsObjectSave(void)
 {
 	Ptr<CTestDoubleNamedString>			pDouble;
 	CFileUtil							cFileUtil;
-	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
 	char								szDirectory[] = "Output" _FS_ "ObjectSave";
 	CCodabase*							pcDatabase;
 	lsize								iSerialisedSize;
@@ -243,7 +242,6 @@ void TestObjectsFlushDurable(void)
 {
 	bool								bResult;
 	CFileUtil							cFileUtil;
-	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
 	char								szDirectory[] = "Output" _FS_ "Flush2";
 	CCodabase*							pcDatabase;
 	CSequence*							pcSequence;

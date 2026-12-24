@@ -142,7 +142,6 @@ void TestIndexTreeEvictingEvictRandom(EIndexWriteThrough eWriteThrough, EIndexKe
 	CIndexTreeHelper					cHelper;
 	CDurableFileController				cController;
 	CIndexTreeEvictingAccess			cAccess;
-	CMemoryAllocator					cAllocator;
 	CIndexTreeEvictionStrategyRandom	cStrategy;
 	CIndexTreeEvictedList				cIndexTreeEvictedList;   // CIndexTreeEvictionCallback
 	lsize								sSize;

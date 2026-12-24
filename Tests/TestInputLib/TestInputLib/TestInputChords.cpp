@@ -28,7 +28,6 @@ void AssertEvents(CInput* pcInput, CProgramDeviceDetail* pcDetail, CPlayer* pcPl
 {
 	va_list						vaMarker;
 	char*						pc;
-	size						iCount;
 	CArrayTestEventValue		cArray;
 	size						iLen;
 	float						fValue;
@@ -38,7 +37,6 @@ void AssertEvents(CInput* pcInput, CProgramDeviceDetail* pcDetail, CPlayer* pcPl
 	cArray.Init();
 	pcPlayer->GetEvents()->ReInit();
 
-	iCount = 0;
 	pc = szFirstEvent;
 	va_start(vaMarker, szFirstEvent);
 	while (pc != NULL)
@@ -50,7 +48,6 @@ void AssertEvents(CInput* pcInput, CProgramDeviceDetail* pcDetail, CPlayer* pcPl
 		fValue = (float)atof(&pc[iLen+1]);
 		pcEvent->fValue = fValue;
 
-		iCount++;
 		pc = va_arg(vaMarker, char*);
 	}
 

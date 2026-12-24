@@ -276,8 +276,6 @@ void TestClassSerialisation(void)
 		CExternalObjectSerialiser		cSerialiser;
 		CChunkFileObjectWriter			cWriter;
 		char							szData[] = "0123456789A";
-		CExternalObjectDeserialiser		cGraphDeserialiser;
-		CChunkFileSystemObjectReader 	cReader;
 
 		TestClassAddConstructors();
 
@@ -306,7 +304,6 @@ void TestClassSerialisation(void)
 
 	{
 		Ptr<CTestClass>					pTestClass;
-		CChunkFileObjectWriter			cWriter;
 		char							szData[] = "0123456789A";
 		CExternalObjectDeserialiser		cGraphDeserialiser;
 		CChunkFileSystemObjectReader 	cReader;

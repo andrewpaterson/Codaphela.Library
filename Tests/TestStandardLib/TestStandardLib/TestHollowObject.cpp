@@ -115,7 +115,6 @@ void TestHollowObjectMemoryIteration(void)
 	STestObjectFreedNotifier	sFreeNotifider1;
 	STestObjectFreedNotifier	sFreeNotifider2;
 	STestObjectFreedNotifier	sFreeNotifider3;
-	CArrayBaseObjectPtrE32		apcFroms;
 	SIndexesIterator			sIter;
 	OIndex						oi;
 	CPointer					p;

@@ -10,11 +10,9 @@ void AssertIteration(CFreeList* pcFreeList, void* pvFirst, ...)
 {
 	va_list				vaMarker;
 	void*				pv;
-	size				iCount;
 	SFreeListIterator	sIter;
 	void*				pvTest;
 
-	iCount = 0;
 	pv = pvFirst;
 
 	pvTest = pcFreeList->StartIteration(&sIter);
@@ -29,7 +27,6 @@ void AssertIteration(CFreeList* pcFreeList, void* pvFirst, ...)
 		}
 
 		pvTest = pcFreeList->Iterate(&sIter);
-		iCount++;
 		pv = va_arg(vaMarker, void*);
 	}
 	va_end(vaMarker);

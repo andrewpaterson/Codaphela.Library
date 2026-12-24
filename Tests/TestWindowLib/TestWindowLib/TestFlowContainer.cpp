@@ -279,7 +279,6 @@ void TestFlowContainerRightCenteredContinue(void)
 		CTickTestRefWindow						cTick;
 		SDataTestRefWindow						cData;
 		Ptr<CFlowContainer>						pFlow;
-		CInt32Rect								cBounds;
 		ARGB32									sColour;
 		CRandom									cRandom;
 		CPointer								pNull;
@@ -433,7 +432,6 @@ void TestFlowContainerRightTopContinue(void)
 		CTickTestRefWindow		cTick;
 		SDataTestRefWindow		cData;
 		Ptr<CFlowContainer>		pFlow;
-		CInt32Rect				cBounds;
 		ARGB32					sColour;
 		CRandom					cRandom;
 		CPointer				pNull;
@@ -525,7 +523,6 @@ void TestFlowContainerRightBottomContinue(void)
 		CTickTestRefWindow		cTick;
 		SDataTestRefWindow		cData;
 		Ptr<CFlowContainer>		pFlow;
-		CInt32Rect				cBounds;
 		ARGB32					sColour;
 		CRandom					cRandom;
 		CPointer				pNull;
@@ -617,7 +614,6 @@ void TestFlowContainerRightTopWrap(void)
 		CTickTestRefWindow		cTick;
 		SDataTestRefWindow		cData;
 		Ptr<CFlowContainer>		pFlow;
-		CInt32Rect				cBounds;
 		ARGB32					sColour;
 		CRandom					cRandom;
 		CPointer				pNull;
@@ -708,7 +704,6 @@ void TestFlowContainer(char* szDirectory, int32 iWidth, int32 iHeight, uint32 iR
 		Ptr<CTickTestRefWindow>		pTick;
 		SDataTestRefWindow		cData;
 		Ptr<CFlowContainer>		pFlow;
-		CInt32Rect				cBounds;
 		ARGB32					sColour;
 		CRandom					cRandom;
 		CPointer				pNull;

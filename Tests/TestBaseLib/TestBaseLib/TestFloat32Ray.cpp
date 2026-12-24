@@ -208,7 +208,6 @@ void TestFloat32RayTriangleWatertight(void)
 	int				k;
 	int				iHits;
 	int				iMissed;
-	int				iTwice;
 
 	//A square split along its diagonal, slightly tipped so nothing is on a grid.
 	asSquare[0].Init(0.1f, 0.2f, 0.3f);
@@ -218,7 +217,6 @@ void TestFloat32RayTriangleWatertight(void)
 
 	cRandom.Init(77);
 	iMissed = 0;
-	iTwice = 0;
 	for (i = 0; i < 10000; i++)
 	{
 		fAlong = TestFloat32RayNumber(&cRandom, 0.01f, 0.99f);
@@ -238,10 +236,6 @@ void TestFloat32RayTriangleWatertight(void)
 		if (iHits == 0)
 		{
 			iMissed++;
-		}
-		else if (iHits == 2)
-		{
-			iTwice++;
 		}
 	}
 	AssertInt(0, iMissed);

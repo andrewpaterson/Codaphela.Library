@@ -988,7 +988,6 @@ void TestIndexTreeMemoryRemoveResize(void)
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeMemoryIterate(void)
 {
-	CFileBasic						cFile;
 	CTestIndexTreeMemory			cIndex;
 	CIndexTreeMemoryAccess			cAccess;
 	SIndexTreeMemoryUnsafeIterator	sIter;

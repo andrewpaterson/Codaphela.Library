@@ -186,7 +186,6 @@ void TestTileMapGeneratorAddPatterns(Ptr<CTileMapGenerator> pTileMapGenerator, P
 void TestTileMapGenerator3x3ImageGenerate(void)
 {
 	char				szDirectory[] = "Output" _FS_ "TileMapGenerator3x3Generate";
-	CIndexTreeMemory	cMemory;
 	CFileUtil			cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
@@ -290,7 +289,6 @@ void TestTileMapGenerator3x3ImageGenerate(void)
 void TestTileMapGenerator40x40ImageGenerate(void)
 {
 	char				szDirectory[] = "Output" _FS_ "TileMapGenerator40x40Generate";
-	CIndexTreeMemory	cMemory;
 	CFileUtil			cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
@@ -402,7 +400,6 @@ void TestTileMapGenerator40x40ImageGenerate(void)
 void TestTileMapGenerator7x5StringGenerate(void)
 {
 	char				szDirectory[] = "Output" _FS_ "TileMapGenerator7x5StringGenerate";
-	CIndexTreeMemory	cMemory;
 	CFileUtil			cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
@@ -542,7 +539,6 @@ void DoorCallback(Ptr<CTileCelBrush> pBrush, size xPosition, size yPosition, voi
 void TestTileMapGenerator11x11StringGenerate(void)
 {
 	char				szDirectory[] = "Output" _FS_ "TileMapGenerator11x11StringGenerate";
-	CIndexTreeMemory	cMemory;
 	CFileUtil			cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));

@@ -191,7 +191,6 @@ void TestCalculatorIdentifiers(void)
 {
 	CCalculator			cCalculator;
 	CCalculatorParser	cParser;
-	CNumber				cResult;
 	CCalcExpression*	pcExpression;
 	CChars				sz;
 	CCalculatorSymbols	cSymbols;
@@ -208,7 +207,7 @@ void TestCalculatorIdentifiers(void)
 	sz.Kill();
 
 	AssertFalse(cCalculator.HasError());
-	cResult = cCalculator.Eval(pcExpression);
+	cCalculator.Eval(pcExpression);
 	AssertTrue(cCalculator.HasError());
 	AssertString("Variable [x] is not assigned.", cCalculator.GetError());
 	SafeKill(pcExpression);

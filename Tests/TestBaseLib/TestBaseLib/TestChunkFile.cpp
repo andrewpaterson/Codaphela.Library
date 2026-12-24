@@ -193,7 +193,6 @@ void TestChunkFileFileBasic(void)
 {
 	CChunkFile		cChunkFile;
 	CChunkFileFile	cChunkFileFile1;
-	CChunkFileFile	cChunkFileFile2;
 	CFileBasic		cFileBasic1;
 	CFileBasic		cFileBasic2;
 	int32			iResult;

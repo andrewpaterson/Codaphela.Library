@@ -68,13 +68,7 @@ struct SGlobalFuncParams : SParams
 //////////////////////////////////////////////////////////////////////////
 void TestGlobalFunc(SGlobalFuncParams* arg)
 {
-	float	fTotal;
 	CChars	argz2;
-
-	fTotal = 0.0f;
-	fTotal += arg->x;
-	fTotal += arg->y;
-	fTotal += arg->z;
 
 	argz2.Init(arg->argz);
 	argz2.Kill();

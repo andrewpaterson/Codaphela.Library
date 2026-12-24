@@ -87,7 +87,6 @@ void FatCacheFillTestDrive(char* pcMemory, lsize iDataLength)
 void TestFatCacheWrite(void)
 {
 	CMemoryDrive		cMemoryDrive;
-	CDiskFile			cFile;
 	CFatClusterCache	cCache;
 	char*				pvData;
 	lsize				iDataLength;
@@ -171,7 +170,6 @@ void TestFatCacheWrite(void)
 void TestFatCacheDirty(void)
 {
 	CMemoryDrive		cMemoryDrive;
-	CDiskFile			cFile;
 	CFatClusterCache	cCache;
 	char*				pvData;
 	lsize				iDataLength;
@@ -235,7 +233,6 @@ void TestFatCacheDirty(void)
 void TestFatCacheDiscontiguousWrites(void)
 {
 	CMemoryDrive		cMemoryDrive;
-	CDiskFile			cFile;
 	CFatClusterCache	cCache;
 	char*				pvData;
 	lsize				iDataLength;
@@ -354,7 +351,6 @@ void TestFatCacheDiscontiguousWrites(void)
 void TestFatCacheRead(void)
 {
 	CMemoryDrive		cMemoryDrive;
-	CDiskFile			cFile;
 	CFatClusterCache	cCache;
 	char*				pvData;
 	lsize				iDataLength;
@@ -450,7 +446,6 @@ void TestFatCacheRead(void)
 void TestFatCacheWriteLimits(void)
 {
 	CMemoryDrive		cMemoryDrive;
-	CDiskFile			cFile;
 	CFatClusterCache	cCache;
 	char*				pvData;
 	lsize				iDataLength;
@@ -532,7 +527,6 @@ void TestFatCacheWriteLimits(void)
 void TestFatCacheReadLimits(void)
 {
 	CMemoryDrive		cMemoryDrive;
-	CDiskFile			cFile;
 	CFatClusterCache	cCache;
 	uint32				uiLength;
 	bool				bResult;
@@ -608,7 +602,6 @@ void TestFatCacheReadLimits(void)
 void TestFatCacheComplex(void)
 {
 	CMemoryDrive		cMemoryDrive;
-	CDiskFile			cFile;
 	CFatClusterCache	cCache;
 	char*				acData;
 	lsize				iDataLength;

@@ -51,7 +51,6 @@ Ptr<CArrayImageCel> TestMapsReadSpaceCrusadeCels(char* szFilename, int iColumnCo
 void TestMapsTinySpriteMap(void)
 {
 	char				szDirectory[] = "Output" _FS_ "MapsSpriteMap";
-	CIndexTreeMemory	cMemory;
 	CFileUtil			cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
@@ -235,7 +234,6 @@ void TestMapsSpriteMapSharedCels(void)
 void TestMapsTileMap(void)
 {
 	char				szDirectory[] = "Output" _FS_ "MapsGenerate";
-	CIndexTreeMemory	cMemory;
 	CFileUtil			cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));
@@ -327,7 +325,6 @@ void TestMapsTileMap(void)
 void TestMapsSpriteMap(void)
 {
 	char				szDirectory[] = "Output" _FS_ "MapsSpriteMap";
-	CIndexTreeMemory	cMemory;
 	CFileUtil			cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));

@@ -657,7 +657,6 @@ void TestImageCopierIntoItself(void)
 void TestImageCopierRealPNG(void)
 {
 	char				szDirectory[] = "Output" _FS_ "CopierRealPNG";
-	CIndexTreeMemory	cMemory;
 	CFileUtil			cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));

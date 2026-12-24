@@ -731,7 +731,6 @@ void TestListTypeToFind(void)
 		CTestListListener		cListener;
 		CPointer				pNull;
 		CInt32Rect				cNote;
-		CInt32Rect				cRow;
 		CChars					szLog;
 		CChars					sz;
 		size					i;

@@ -199,7 +199,6 @@ void TestObjectFreeStackWithCyclicHeapPointer(void)
 	{
 		Ptr<CTestObject>			pObject1;
 		Ptr<CTestObject>			pObject2;
-		CArrayStackPointerE32			apcStackFroms;
 		CChars						sz;
 
 		AssertSize(0, gcObjects.NumMemoryIndexes());
@@ -269,7 +268,6 @@ void TestObjectFreeStackWithCyclicHeapPointerHeapFrom(void)
 		Ptr<CTestObject>			pObject1;
 		Ptr<CTestObject>			pObject2;
 		Ptr<CTestObject>			pObjectBase;
-		CArrayStackPointerE32			apcStackFroms;
 		CChars						sz;
 
 		AssertSize(0, gcObjects.NumMemoryIndexes());
@@ -326,7 +324,6 @@ void TestObjectFreeStackWithCyclicHeapPointerRootFrom(void)
 		Ptr<CTestObject>			pObject1;
 		Ptr<CTestObject>			pObject2;
 		Ptr<CRoot>					pRoot;
-		CArrayStackPointerE32			apcStackFroms;
 		CChars						sz;
 
 		AssertSize(0, gcObjects.NumMemoryIndexes());

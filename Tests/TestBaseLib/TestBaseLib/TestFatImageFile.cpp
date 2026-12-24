@@ -312,7 +312,6 @@ void TestFatImageFileAbstractReplace(void)
 //////////////////////////////////////////////////////////////////////////
 static void TestFatImageFileList(const char* szImage, const char* szFolder, CChars* pszDest)
 {
-	CFatImage				cImage;
 	CMemoryDrive			cDrive;
 	CFatVolume				cVolume;
 	CDiskFile				cFile;

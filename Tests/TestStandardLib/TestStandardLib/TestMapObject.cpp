@@ -906,8 +906,6 @@ void TestMapObjectExternalSerialisation()
 		Ptr<CMapObject>					pMapObject;
 		CExternalObjectSerialiser		cSerialiser;
 		CChunkFileObjectWriter			cWriter;
-		CExternalObjectDeserialiser		cDeserialiser;
-		CChunkFileSystemObjectReader 	cReader;
 
 		pObject = OPMalloc<CTestObject>();
 		pContainer2 = OPMalloc<CPointerContainer>(pObject);
@@ -939,7 +937,6 @@ void TestMapObjectExternalSerialisation()
 		Ptr<CPointerContainer>			pValue2;
 		Ptr<CPointerContainer>			pValue3;
 		Ptr<CMapObject>					pMapObject;
-		CChunkFileObjectWriter			cWriter;
 		CExternalObjectDeserialiser		cDeserialiser;
 		CChunkFileSystemObjectReader 	cReader;
 		SMapIterator					sIter;

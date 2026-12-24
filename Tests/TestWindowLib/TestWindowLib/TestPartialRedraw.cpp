@@ -225,7 +225,6 @@ void TestPartialRedrawDamage(void)
 		CInt32Rect			cFixed;
 		CInt32Rect			cScrolled;
 		CInt32Rect			cArea;
-		CInt32Rect			cBounds;
 		Ptr<CCanvas>		pPopupContent;
 		CPointer			pNull;
 		SWindowInputEvent	sMovement;

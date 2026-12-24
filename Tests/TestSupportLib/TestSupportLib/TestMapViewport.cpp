@@ -21,7 +21,6 @@
 void TestMapViewportBlit(void)
 {
 	char				szDirectory[] = "Output" _FS_ "MapsViewport";
-	CIndexTreeMemory	cMemory;
 	CFileUtil			cFileUtil;
 
 	AssertTrue(cFileUtil.RemoveDir(szDirectory));

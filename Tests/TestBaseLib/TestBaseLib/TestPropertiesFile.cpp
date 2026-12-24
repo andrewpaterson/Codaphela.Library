@@ -14,7 +14,6 @@ void TestPropertiesFileWrite(void)
 	CPropertiesFile		cFile;
 	CFileUtil			cFileUtil;
 	CTextFile			cText;
-	CFileBasic			cBasic;
 	char*				szText;
 
 	cFileUtil.MakeDir("Output");
@@ -57,7 +56,6 @@ void TestPropertiesFileRead(void)
 	CPropertiesFile		cFile;
 	CFileUtil			cFileUtil;
 	CTextFile			cText;
-	CFileBasic			cBasic;
 
 	cFileUtil.MakeDir("Output");
 	cFileUtil.Delete("Output/Properties.txt");

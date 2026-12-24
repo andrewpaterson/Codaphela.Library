@@ -1049,7 +1049,6 @@ void TestFat32MultipleSmallReads(void)
 	uint32					uiFileSize;
 	uint32					uiBytesToRead;
 	uint8*					puiFileData;
-	int						i;
 
 	AssertTrue(cMemoryDrive.InitImage("Input" _FS_ "Fat32" _FS_ "ComplexDisk.img"));
 
@@ -1066,7 +1065,7 @@ void TestFat32MultipleSmallReads(void)
 	uiBytesToRead = 1;
 	puiFileData = (uint8*)auiFileData;
 	uiFileSize = cFatFile.Size();
-	for (i = 0;; i++)
+	for (;;)
 	{
 		eResult = cFatFile.Read(puiFileData, uiBytesToRead, &uiBytesRead);
 		AssertInt(FAT_SUCCESS, eResult);

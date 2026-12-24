@@ -387,7 +387,6 @@ void TestDehollowficationFromDatabaseOfTwoPointers(void)
 	CFileUtil							cFileUtil;
 	CCodabase*							pcDatabase;
 	CSequence*							pcSequence;
-	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
 	char								szDirectory[] = "Output" _FS_ "Dehollowfication" _FS_ "Database2";
 
 	cFileUtil.RemoveDir(szDirectory);
@@ -617,7 +616,6 @@ void TestDehollowficationEmbeddedFromDatabase(void)
 		Ptr<CString>							pString1;
 		Ptr<CString>							pString2;
 		Ptr<CString>							pString3;
-		CArrayBaseObjectPtrE32		apcFromArray;
 		Ptr<CSetObject>							pRootSet2;
 
 		pPtr1 = gcObjects.Get("1");

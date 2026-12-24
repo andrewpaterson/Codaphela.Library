@@ -867,8 +867,6 @@ void TestIndexObjectSerialisation()
 		Ptr<CIndexObject>				pIndexObject;
 		CExternalObjectSerialiser		cSerialiser;
 		CChunkFileObjectWriter			cWriter;
-		CExternalObjectDeserialiser		cDeserialiser;
-		CChunkFileSystemObjectReader 	cReader;
 
 		pObject = OPMalloc<CTestObject>();
 		pContainer2 = OPMalloc<CPointerContainer>(pObject);
@@ -895,7 +893,6 @@ void TestIndexObjectSerialisation()
 		CPointer						pPointer2;
 		CPointer						pPointer3;
 		Ptr<CIndexObject>				pIndexObject;
-		CChunkFileObjectWriter			cWriter;
 		CExternalObjectDeserialiser		cDeserialiser;
 		CChunkFileSystemObjectReader 	cReader;
 

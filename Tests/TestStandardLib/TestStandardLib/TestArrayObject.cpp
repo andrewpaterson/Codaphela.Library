@@ -705,8 +705,6 @@ void TestArrayObjectExternalSerialisation(void)
 		Ptr<CArrayObject>				pArray;
 		CExternalObjectSerialiser		cSerialiser;
 		CChunkFileObjectWriter			cWriter;
-		CExternalObjectDeserialiser		cDeserialiser;
-		CChunkFileSystemObjectReader 	cReader;
 
 		pObject = OPMalloc<CTestObject>();
 		pContainer2 = OPMalloc<CPointerContainer>(pObject);
@@ -734,7 +732,6 @@ void TestArrayObjectExternalSerialisation(void)
 		CPointer						pPointer3;
 		CPointer						pPointer4;
 		Ptr<CArrayObject>				pArray;
-		CChunkFileObjectWriter			cWriter;
 		CExternalObjectDeserialiser		cDeserialiser;
 		CChunkFileSystemObjectReader 	cReader;
 

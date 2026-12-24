@@ -760,7 +760,6 @@ void TestArrayBlockReadWrite(void)
 void TestArrayBlockSortedAddDuplicate(void)
 {
 	CArrayBlockSorted	avBlock;
-	CFileBasic			cFile;
 	CSortedTestObject	cObject;
 	CSortedTestObject*	pcObject;
 	int					i;

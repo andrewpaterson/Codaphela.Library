@@ -477,7 +477,6 @@ void TestChannelsLoad(void)
 		int							iCount;
 		int							x;
 		int							y;
-		CMultiFileObjectWriter		cWriter;
 		CChannel*					pcChannel;
 
 		gcObjects.AddConstructor<CChannels>();
