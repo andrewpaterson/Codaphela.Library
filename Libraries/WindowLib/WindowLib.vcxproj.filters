@@ -339,6 +339,9 @@
     <ClInclude Include="DiffDividerDraw.h">
       <Filter>Source\Component\Widgets\Diff</Filter>
     </ClInclude>
+    <ClInclude Include="DiffPanes.h">
+      <Filter>Source\Component\Widgets\Diff</Filter>
+    </ClInclude>
     <ClInclude Include="DiffViewColours.h">
       <Filter>Source\Component\Widgets\Diff</Filter>
     </ClInclude>
@@ -807,6 +810,9 @@
       <Filter>Source\Component\Drawing</Filter>
     </ClCompile>
     <ClCompile Include="DiffDividerDraw.cpp">
+      <Filter>Source\Component\Widgets\Diff</Filter>
+    </ClCompile>
+    <ClCompile Include="DiffPanes.cpp">
       <Filter>Source\Component\Widgets\Diff</Filter>
     </ClCompile>
     <ClCompile Include="DiffViewColours.cpp">

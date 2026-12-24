@@ -100,6 +100,7 @@
     <ClInclude Include="RoundedCornerCanvasDraw.h" />
     <ClInclude Include="RoundedCorners.h" />
     <ClInclude Include="DiffDividerDraw.h" />
+    <ClInclude Include="DiffPanes.h" />
     <ClInclude Include="DiffViewColours.h" />
     <ClInclude Include="DiffView.h" />
     <ClInclude Include="MenuStyle.h" />
@@ -327,6 +328,7 @@
     <ClCompile Include="RoundedCornerCanvasDraw.cpp" />
     <ClCompile Include="RoundedCorners.cpp" />
     <ClCompile Include="DiffDividerDraw.cpp" />
+    <ClCompile Include="DiffPanes.cpp" />
     <ClCompile Include="DiffViewColours.cpp" />
     <ClCompile Include="DiffView.cpp" />
     <ClCompile Include="MenuStyle.cpp" />

@@ -29,34 +29,19 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Button.h"
 #include "ComboBox.h"
 #include "FillContainer.h"
-#include "Canvas.h"
-#include "ScrollPane.h"
-#include "CodeEditor.h"
 #include "WindowTheme.h"
-#include "DiffDividerDraw.h"
+#include "DiffPanes.h"
 #include "DiffViewColours.h"
 
 
-#define DIFF_VIEW_DIVIDER_WIDTH		40	//Pixels between the two sides.
-#define DIFF_VIEW_BOUNDARY			2	//Pixels of the line where an empty side's lines would be.
 #define DIFF_VIEW_TOOLBAR_HEIGHT	32	//A grid in a grid has no height of its own.
 #define DIFF_VIEW_NO_BLOCK			((lsize)-1)
 
 
-//Where the view scrolled each side to (by ETextDiffSide), so that side's scroll there isn't taken for the user's.
-struct SDiffViewScrolls
-{
-	SInt32Vec2	asExpected[2];
-	bool		abExpecting[2];
-	bool		bToBlock;		//Scroll to uiBlock when next laid out.
-	lsize		uiBlock;
-};
-
-
 //Two texts side by side with their differences shown, as IntelliJ IDEA's diff viewer shows them (its default,
 //unaligned): the old text on the left and the new on the right, each in a code editor (line numbers in its gutter) in
-//its own scroll pane under its title, with a divider between them, under a toolbar.  It is read only; the texts can be
-//selected and copied.
+//its own scroll pane under its title, with a divider between them (a CDiffPanes of two panes), under a toolbar.  It
+//is read only; the texts can be selected and copied.
 //
 //The toolbar, as IntelliJ's: previous and next difference (also Shift+F7 and F7), how whitespace is compared and how
 //changes are highlighted, and how many differences there are.
@@ -78,26 +63,20 @@ struct SDiffViewScrolls
 //
 //Scrolling either side scrolls the other: the line at the middle of the scrolled side is mapped across the blocks
 //(CTextDiffLineMapper) and the other side is scrolled to put that line at its middle; sideways the other side is
-//scrolled the same.  A side scrolled by the view doesn't scroll the first back.
+//scrolled the same.  A side scrolled by the view doesn't scroll the first back (the panes know their own scrolls).
 //Design page: Docs/libraries/windowlib/diff-view.md
 class CDiffView : public CGridContainer
 {
 CONSTRUCTABLE(CDiffView);
 DESTRUCTABLE(CDiffView);
 protected:
-	Ptr<CLabel>				mpLeftTitle;
-	Ptr<CLabel>				mpRightTitle;
-	Ptr<CCodeEditor>		mpLeftEditor;
-	Ptr<CCodeEditor>		mpRightEditor;
-	Ptr<CScrollPane>		mpLeftPane;
-	Ptr<CScrollPane>		mpRightPane;
-	Ptr<CCanvas>			mpDivider;
-	Ptr<CDiffDividerDraw>	mpDividerDraw;
+	Ptr<CDiffPanes>			mpPanes;			//The two sides, by ETextDiffSide, and the divider between them.
 	SDiffViewColours		msColours;
 	CSimpleTextDiff			mcDiff;
 	CTextDiffProducer		mcProducer;
 	CTextDiffLineMapper		mcMapper;
-	SDiffViewScrolls		msScrolls;
+	bool					mbScrollToBlock;	//Scroll to muiScrollBlock when next laid out.
+	lsize					muiScrollBlock;
 	lsize					muiCurrentBlock;	//The block scrolled to last, DIFF_VIEW_NO_BLOCK once scrolled away.
 	Ptr<CGridContainer>		mpToolbar;
 	Ptr<CButton>			mpPreviousButton;
@@ -128,7 +107,8 @@ public:
 	Ptr<CCodeEditor>			GetEditor(ETextDiffSide eSide);
 	Ptr<CScrollPane>			GetPane(ETextDiffSide eSide);
 	Ptr<CLabel>					GetTitle(ETextDiffSide eSide);
-	Ptr<CDiffDividerDraw>		GetDividerDraw(void) const;
+	Ptr<CDiffDividerDraw>		GetDividerDraw(void);
+	Ptr<CDiffPanes>				GetPanes(void) const;
 	float64						GetMiddleLine(ETextDiffSide eSide);
 	Ptr<CButton>				GetPreviousButton(void) const;
 	Ptr<CButton>				GetNextButton(void) const;
@@ -137,7 +117,7 @@ public:
 	Ptr<CLabel>					GetCountLabel(void) const;
 
 	void				Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
-	void				Scrolled(CScrollPane* pcPane);
+	void				PaneScrolled(CDiffPanes* pcPanes, size uiPane);
 	void				DifferenceAction(SComponentInputEvent* psEvent);
 	void				PreviousClicked(void);
 	void				NextClicked(void);
@@ -147,18 +127,13 @@ public:
 protected:
 	void				ShowSide(ETextDiffSide eSide);
 	void				ShowBlock(STextDiffBlock* psBlock);
-	void				ShowBlockSide(ETextDiffSide eSide, lsize uiStartLine, lsize uiEndLine, ETextDiffBlockType eType);
 	CTextContent*		GetContent(ETextDiffSide eSide);
 	size				MapOffset(ETextDiffSide eSide, lsize uiOffset);
-	int32				GetRowHeight(ETextDiffSide eSide);
-	float64				GetLineTop(ETextDiffSide eSide, lsize uiLine);
 	void				ScrollToMatch(ETextDiffSide eFrom);
-	void				ScrollSide(ETextDiffSide eSide, int32 x, int32 y);
 	void				ScrollToBlockNow(void);
 	void				UpdateDivider(void);
 	void				UpdateToolbar(void);
 	Ptr<CGridContainer>	CreateToolbar(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
-	float64				GetFocusLine(void);
 };
 
 

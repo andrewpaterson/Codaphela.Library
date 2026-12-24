@@ -13,7 +13,8 @@ The plan the view was built from, `DiffView.txt`, was last changed in CommonLibr
 
 ## Layout
 
-[`CDiffView`] is a [`CGridContainer`]:
+[`CDiffView`] is a [`CGridContainer`] of two rows: its toolbar, and a [`CDiffPanes`] of two panes
+([`CDiffView::GetPanes`]), which is a grid of its own:
 
 ```text
 [ toolbar: previous, next | whitespace | highlight |            n differences ]
@@ -27,12 +28,35 @@ The plan the view was built from, `DiffView.txt`, was last changed in CommonLibr
   to them as general features (below).
 - The titles are the contents' titles ([`CTextContent::GetTitle`]): a file name, or as the IDE makes them, a file
   name and revision.
-- The divider is a [`CCanvas`] 40 pixels wide drawn by a [`CDiffDividerDraw`], which the view gives the shapes.
+- The divider is a [`CCanvas`] 40 pixels wide ([`DIFF_PANES_DIVIDER_WIDTH`]) drawn by a [`CDiffDividerDraw`], which
+  the panes give the shapes.
 - The toolbar has previous and next difference (also Shift+F7 and F7, [`CIC_PreviousDifference`] and
   [`CIC_NextDifference`], from anywhere in the view); the whitespace policy ([`TDW_Default`], [`TDW_Trim`],
   [`TDW_Ignore`]); the highlight policy ([`TDH_Lines`], [`TDH_Words`], [`TDH_Chars`]); and the number of
   differences.  In a narrow view the space before the count and then the count give way before the buttons and
   combo boxes are squeezed.
+
+## The panes
+
+[`CDiffPanes`] is what a view of texts side by side is made of, for any number of panes, so that a view of three (a
+merge, with its result in the middle) is built from the same parts as the diff view.  It knows nothing of diffs: what
+owns it gives each pane its text and says which rows to mark and to join.
+
+- **A pane** is a title, a scroll pane and a code editor ([`CDiffPanes::GetTitle`], [`CDiffPanes::GetPane`],
+  [`CDiffPanes::GetEditor`]), read only unless [`CDiffPanes::SetEditable`] says otherwise.  Pane n is in the grid's
+  column 2n, with a divider ([`CDiffPanes::GetDivider`], [`CDiffPanes::GetDividerDraw`]) in each column between two.
+- **A band** marks a run of a pane's rows ([`CDiffPanes::AddBand`]): a colour behind the rows and their numbers, or,
+  for a run of no rows, a thin line where they would be.  [`CDiffPanes::ClearBands`] takes a pane's bands off, with
+  every other background its text has.
+- **A divider's shapes** come from the runs of rows it joins in the panes either side of it
+  ([`CDiffPanes::SetDividerRows`], an [`SDiffDividerRows`] each): the panes work out where those rows are as they are
+  scrolled now, and leave out a shape neither of whose runs can be seen.
+- **Scrolls** the panes make themselves ([`CDiffPanes::ScrollTo`], [`CDiffPanes::ScrollToRow`],
+  [`CDiffPanes::ScrollToMiddle`]) are told apart from the user's (below), and only the user's reach
+  [`CDiffPanes::GetScrollEvent`], with the index of the pane scrolled.
+
+The diff view keeps what is a diff's: the texts and their blocks, the colours by a block's kind, which block is
+scrolled to, and the mapping of a row on one side to the other.
 
 ## Showing a diff
 
@@ -78,25 +102,27 @@ are drawn again on it.
 blocks so far added or removed; inside a block a line maps proportionally across it; a block with no lines on the
 side mapped from is a point there, and its lines on the other side are skipped.
 
-Each pane's scroll event ([`CScrollPane::GetScrollEvent`]) calls [`CDiffView::Scrolled`], which
-([`CDiffView::ScrollToMatch`]):
+Each pane's scroll event ([`CScrollPane::GetScrollEvent`]) calls [`CDiffPanes::PaneScrolled`], which passes the
+user's scrolls on to [`CDiffView::PaneScrolled`].  That ([`CDiffView::ScrollToMatch`]):
 
-1. takes the fractional line at the vertical middle of the scrolled side's view ([`CDiffView::GetMiddleLine`]): the
+1. takes the fractional line at the vertical middle of the scrolled side's view ([`CDiffPanes::GetMiddleRow`]): the
    scroll position plus half the view's height, over the row height;
 2. maps it to the other side;
-3. scrolls the other side to put that line at its middle (as far as it can), and sideways to the same x.
+3. scrolls the other side to put that line at its middle (as far as it can), and sideways to the same x
+   ([`CDiffPanes::ScrollToMiddle`]).
 
 Rows are all the font's line height, as the code isn't wrapped and spans don't change the font's size, so a line's y
 is its number times the row height.
 
 A side the view scrolled must not scroll the first back.  A flag set while syncing can't work, because the scroll
-event comes later, while the window is laid out; so the view remembers the position it scrolled each side to
-([`SDiffViewScrolls`]) and ignores that side's next event if it reports exactly that position.  Anything else is the
-user scrolling.
+event comes later, while the window is laid out; so the panes remember the position they scrolled each pane to
+([`SDiffPaneScroll`]) and ignore that pane's next event if it reports exactly that position.  Anything else is the
+user scrolling.  [`CDiffPanes::ForgetScrolls`] drops what is remembered when new texts are shown.
 
-The divider is given new shapes after every layout ([`CDiffView::Layout`]), and so after any scroll.  For each block
-whose lines can be seen on either side, the shape's four corners are the y of the block's first row and of the row
-after its last, on the left and on the right, as scrolled now.  [`CDiffDividerDraw`] makes each shape's top and
+The divider is given its blocks' rows after every layout ([`CDiffView::Layout`], [`CDiffPanes::SetDividerRows`]), and
+so after any scroll.  For each block whose lines can be seen on either side, the shape's four corners are the y of the
+block's first row and of the row after its last ([`CDiffPanes::GetRowTop`]), on the left and on the right, as scrolled
+now.  [`CDiffDividerDraw`] makes each shape's top and
 bottom edges cubic Beziers flat at both ends ([`CVectorPath::CubicTo`], flattened into lines for SupportLib's
 [`CVectorRasteriser`]); a side with no lines has top equal to bottom, so the shape pinches to a point there.  The
 shapes are painted into a cel the size of the canvas ([`CCelCanvasDraw`]), again only when the shapes or the size
@@ -105,10 +131,11 @@ change, and the divider is invalidated only then.
 ## Going to differences
 
 Showing texts scrolls to the first difference, with its first lines a quarter of the way down each side, as IntelliJ
-does.  [`CDiffView::ScrollToBlock`] goes to any block; it waits for the next layout, when the sides' heights are
-known, and scrolls each side itself, as a block with no lines on one side would otherwise put that side after the
-block.  [`CDiffView::NextDifference`] and [`CDiffView::PreviousDifference`] go on from the block scrolled to last,
-or, once the user has scrolled, from the line a quarter of the way down the left side.
+does.  [`CDiffView::ScrollToBlock`] goes to any block; it waits for the next layout, when the sides' heights are known
+([`CDiffPanes::IsLaidOut`]), and scrolls each side itself ([`CDiffPanes::ScrollToRow`]), as a block with no lines on
+one side would otherwise put that side after the block.  [`CDiffView::NextDifference`] and
+[`CDiffView::PreviousDifference`] go on from the block scrolled to last, or, once the user has scrolled, from the line
+a quarter of the way down the left side.
 
 ## In the IDE
 
@@ -134,10 +161,13 @@ These were written for the diff view but are general, and other code uses them:
 ## Tests
 
 [`TestWindowLib/TestDiffView.cpp`] checks the divider's shapes for given scroll positions, a small diff drawn (both
-against input images), and scrolling kept in step, with next and previous
-difference.  [`TestStandardLib/TestTextDiff.cpp`] covers the diff, the line mapper and [`CTextContent::FindLine`];
-[`TestSupportLib/TestVectorPath.cpp`] the curves; [`TestWindowLib/TestTextAreaBackgrounds.cpp`] and
-[`TestWindowLib/TestScrollPane.cpp`] the backgrounds and the scroll event.
+against input images), and scrolling kept in step, with next and previous difference.
+[`TestWindowLib/TestDiffPanes.cpp`] checks three panes by themselves: bands in each and a shape on each divider
+(against an input image), the scrolls the panes make kept from the scroll event while the user's reach it with their
+pane, and a divider's shapes left out for rows out of sight.  [`TestStandardLib/TestTextDiff.cpp`] covers the diff,
+the line mapper and [`CTextContent::FindLine`]; [`TestSupportLib/TestVectorPath.cpp`] the curves;
+[`TestWindowLib/TestTextAreaBackgrounds.cpp`] and [`TestWindowLib/TestScrollPane.cpp`] the backgrounds and the scroll
+event.
 
 ## Not done
 

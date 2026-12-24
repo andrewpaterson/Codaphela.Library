@@ -642,7 +642,7 @@ Ptr<CScrollBar> CScrollPane::GetScrollBar(EScrollBarOrientation eOrientation)
 //////////////////////////////////////////////////////////////////////////
 //
 // Add a function to scroll something with the scroll pane, as
-// pPane->GetScrollEvent()->Add(this, &CDiffView::Scrolled).
+// pPane->GetScrollEvent()->Add(this, &CDiffPanes::PaneScrolled).
 //
 //////////////////////////////////////////////////////////////////////////
 CScrollEvent* CScrollPane::GetScrollEvent(void)

@@ -18,7 +18,6 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include <math.h>
 #include <string.h>
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
@@ -50,42 +49,18 @@ void CDiffView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont> 
 	mcDiff.Init("");
 	mcProducer.Init();
 	mcMapper.Init(&mcDiff);
-	memset(&msScrolls, 0, sizeof(SDiffViewScrolls));
+	mbScrollToBlock = false;
+	muiScrollBlock = 0;
 	muiCurrentBlock = DIFF_VIEW_NO_BLOCK;
 
-	OTMallocHeld<CLabel>(mpLeftTitle, pWindow, pTitleFont, "");
-	mpLeftTitle->SetAlignment(CSH_Left, CSV_Center);
-	OTMallocHeld<CLabel>(mpRightTitle, pWindow, pTitleFont, "");
-	mpRightTitle->SetAlignment(CSH_Left, CSV_Center);
-
-	OTMallocHeld<CCodeEditor>(mpLeftEditor, pWindow, pTheme, pFamily, "");
-	mpLeftEditor->SetAlignment(CSH_Left, CSV_Top);
-	mpLeftEditor->GetTextArea()->SetEditable(false);
-	OTMallocHeld<CCodeEditor>(mpRightEditor, pWindow, pTheme, pFamily, "");
-	mpRightEditor->SetAlignment(CSH_Left, CSV_Top);
-	mpRightEditor->GetTextArea()->SetEditable(false);
-
-	OTMallocHeld<CScrollPane>(mpLeftPane, pWindow, pTheme);
-	mpLeftPane->SetContent(mpLeftEditor);
-	mpLeftPane->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpLeftPane->GetScrollEvent()->Add(this, &CDiffView::Scrolled);
-	OTMallocHeld<CScrollPane>(mpRightPane, pWindow, pTheme);
-	mpRightPane->SetContent(mpRightEditor);
-	mpRightPane->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpRightPane->GetScrollEvent()->Add(this, &CDiffView::Scrolled);
-
-	OTMallocHeld<CDiffDividerDraw>(mpDividerDraw, msColours.sDivider);
-	OTMallocHeld<CCanvas>(mpDivider, pWindow, mpDividerDraw);
-	mpDivider->SetDesiredSize(DIFF_VIEW_DIVIDER_WIDTH, 1);
-	mpDivider->SetAlignment(CSH_Stretch, CSV_Stretch);
+	OTMallocHeld<CDiffPanes>(mpPanes, pWindow, pTheme, pTitleFont, pFamily, 2, msColours.sDivider);
+	mpPanes->SetAlignment(CSH_Stretch, CSV_Stretch);
+	mpPanes->GetScrollEvent()->Add(this, &CDiffView::PaneScrolled);
 
 	mpToolbar = CreateToolbar(pWindow, pTheme);
-	AddComponent(mpToolbar, 0, 0, 3, 1, 1, 0);
-	AddComponent(mpLeftTitle, 0, 1, 1, 1, 1, 0);
-	AddComponent(mpRightTitle, 2, 1, 1, 1, 1, 0);
-	AddComponent(mpLeftPane, 0, 2, 1, 1, 1, 1);
-	AddComponent(mpDivider, 1, 2, 1, 1, 0, 1);
-	AddComponent(mpRightPane, 2, 2, 1, 1, 1, 1);
+	AddComponent(mpToolbar, 0, 0, 1, 1, 1, 0);
+	AddComponent(mpPanes, 0, 1, 1, 1, 1, 1);
+
 	AddInputAction(CIC_NextDifference, this, &CDiffView::DifferenceAction);
 	AddInputAction(CIC_PreviousDifference, this, &CDiffView::DifferenceAction);
 
@@ -101,19 +76,13 @@ void CDiffView::Class(void)
 {
 	CGridContainer::Class();
 
-	M_Pointer(mpLeftTitle);
-	M_Pointer(mpRightTitle);
-	M_Pointer(mpLeftEditor);
-	M_Pointer(mpRightEditor);
-	M_Pointer(mpLeftPane);
-	M_Pointer(mpRightPane);
-	M_Pointer(mpDivider);
-	M_Pointer(mpDividerDraw);
+	M_Pointer(mpPanes);
 	U_Data(SDiffViewColours, msColours);
 	U_Unknown(CSimpleTextDiff, mcDiff);
 	U_Unknown(CTextDiffProducer, mcProducer);
 	U_Unknown(CTextDiffLineMapper, mcMapper);
-	U_Data(SDiffViewScrolls, msScrolls);
+	U_Bool(mbScrollToBlock);
+	U_LSize(muiScrollBlock);
 	U_LSize(muiCurrentBlock);
 	M_Pointer(mpToolbar);
 	M_Pointer(mpPreviousButton);
@@ -127,19 +96,15 @@ void CDiffView::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The panes' scroll events don't hold the view, so it takes its function
-// off them.
+// The panes' scroll event and the toolbar's events don't hold the view,
+// so it takes its functions off them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDiffView::Free(void)
 {
-	if (mpLeftPane.IsNotNull())
+	if (mpPanes.IsNotNull())
 	{
-		mpLeftPane->GetScrollEvent()->Remove(this);
-	}
-	if (mpRightPane.IsNotNull())
-	{
-		mpRightPane->GetScrollEvent()->Remove(this);
+		mpPanes->GetScrollEvent()->Remove(this);
 	}
 	if (mpPreviousButton.IsNotNull())
 	{
@@ -234,7 +199,8 @@ void CDiffView::Update(void)
 	{
 		ShowBlock(mcDiff.GetBlock(uiBlock));
 	}
-	memset(&msScrolls, 0, sizeof(SDiffViewScrolls));
+	mpPanes->ForgetScrolls();
+	mbScrollToBlock = false;
 	muiCurrentBlock = DIFF_VIEW_NO_BLOCK;
 	UpdateToolbar();
 	LayoutChanged();
@@ -267,15 +233,11 @@ void CDiffView::ShowSide(ETextDiffSide eSide)
 		szText.Append(pcContent->GetLineText(uiLine), (size)pcContent->GetLineLength(uiLine));
 	}
 	pTextArea = GetEditor(eSide)->GetTextArea();
-	if (szText.Equals(pTextArea->GetText()))
-	{
-		pTextArea->ClearBackgrounds();
-	}
-	else
+	if (!szText.Equals(pTextArea->GetText()))
 	{
 		pTextArea->SetText(szText.Text());
 	}
-	GetEditor(eSide)->ClearChangeBars();
+	mpPanes->ClearBands(eSide);
 	GetTitle(eSide)->SetText(pcContent->GetTitle());
 	szText.Kill();
 }
@@ -283,7 +245,8 @@ void CDiffView::ShowSide(ETextDiffSide eSide)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The block's lines on each side, and the characters that changed in it.
+// The block's lines on each side (a band, or a thin line where they would
+// be on a side that has none), and the characters that changed in it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDiffView::ShowBlock(STextDiffBlock* psBlock)
@@ -294,45 +257,21 @@ void CDiffView::ShowBlock(STextDiffBlock* psBlock)
 	ARGB32				sChanges;
 
 	eType = psBlock->GetType();
-	ShowBlockSide(TDS_Left, psBlock->uiStartLine1, psBlock->uiEndLine1, eType);
-	ShowBlockSide(TDS_Right, psBlock->uiStartLine2, psBlock->uiEndLine2, eType);
-
 	sChanges = msColours.GetChanges(eType);
+	mpPanes->AddBand(TDS_Left, psBlock->uiStartLine1, psBlock->uiEndLine1, msColours.GetLines(eType), sChanges);
+	mpPanes->AddBand(TDS_Right, psBlock->uiStartLine2, psBlock->uiEndLine2, msColours.GetLines(eType), sChanges);
+
 	for (uiFragment = 0; uiFragment < psBlock->uiNumFragments; uiFragment++)
 	{
 		psFragment = mcDiff.GetFragment(psBlock, uiFragment);
 		if (psFragment->uiEnd1 > psFragment->uiStart1)
 		{
-			mpLeftEditor->GetTextArea()->AddBackground(MapOffset(TDS_Left, psFragment->uiStart1), MapOffset(TDS_Left, psFragment->uiEnd1), sChanges);
+			GetEditor(TDS_Left)->GetTextArea()->AddBackground(MapOffset(TDS_Left, psFragment->uiStart1), MapOffset(TDS_Left, psFragment->uiEnd1), sChanges);
 		}
 		if (psFragment->uiEnd2 > psFragment->uiStart2)
 		{
-			mpRightEditor->GetTextArea()->AddBackground(MapOffset(TDS_Right, psFragment->uiStart2), MapOffset(TDS_Right, psFragment->uiEnd2), sChanges);
+			GetEditor(TDS_Right)->GetTextArea()->AddBackground(MapOffset(TDS_Right, psFragment->uiStart2), MapOffset(TDS_Right, psFragment->uiEnd2), sChanges);
 		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A band behind the block's lines on one side and their numbers, or a
-// thin line where they would be if the side has none.
-//
-//////////////////////////////////////////////////////////////////////////
-void CDiffView::ShowBlockSide(ETextDiffSide eSide, lsize uiStartLine, lsize uiEndLine, ETextDiffBlockType eType)
-{
-	Ptr<CCodeEditor>	pEditor;
-
-	pEditor = GetEditor(eSide);
-	if (uiEndLine > uiStartLine)
-	{
-		pEditor->GetTextArea()->AddLineBackground((size)uiStartLine, (size)uiEndLine, msColours.GetLines(eType));
-		pEditor->AddChangeBand((size)uiStartLine, (size)uiEndLine, msColours.GetLines(eType));
-	}
-	else
-	{
-		pEditor->GetTextArea()->AddLineBoundary((size)uiStartLine, DIFF_VIEW_BOUNDARY, msColours.GetChanges(eType));
-		pEditor->AddChangeBand((size)uiStartLine, (size)uiStartLine, msColours.GetChanges(eType));
 	}
 }
 
@@ -380,7 +319,7 @@ size CDiffView::MapOffset(ETextDiffSide eSide, lsize uiOffset)
 void CDiffView::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 {
 	CGridContainer::Layout(sPosition, sAreaSize);
-	if (msScrolls.bToBlock && (mpLeftPane->GetActualSize().y > 0))
+	if (mbScrollToBlock && mpPanes->IsLaidOut())
 	{
 		ScrollToBlockNow();
 	}
@@ -401,8 +340,8 @@ bool CDiffView::ScrollToBlock(lsize uiBlock)
 	{
 		return false;
 	}
-	msScrolls.bToBlock = true;
-	msScrolls.uiBlock = uiBlock;
+	mbScrollToBlock = true;
+	muiScrollBlock = uiBlock;
 	muiCurrentBlock = uiBlock;
 	LayoutChanged();
 	return true;
@@ -422,67 +361,29 @@ void CDiffView::ScrollToBlockNow(void)
 	int32			x;
 
 	//The diff may have been made again since it was asked for.
-	msScrolls.bToBlock = false;
-	if (msScrolls.uiBlock >= mcDiff.NumBlocks())
+	mbScrollToBlock = false;
+	if (muiScrollBlock >= mcDiff.NumBlocks())
 	{
 		return;
 	}
-	psBlock = mcDiff.GetBlock(msScrolls.uiBlock);
-	x = mpLeftPane->GetScrollPosition().x;
-	ScrollSide(TDS_Left, x, (int32)psBlock->uiStartLine1 * GetRowHeight(TDS_Left) - mpLeftPane->GetActualSize().y / 4);
-	ScrollSide(TDS_Right, x, (int32)psBlock->uiStartLine2 * GetRowHeight(TDS_Right) - mpRightPane->GetActualSize().y / 4);
+	psBlock = mcDiff.GetBlock(muiScrollBlock);
+	x = GetPane(TDS_Left)->GetScrollPosition().x;
+	mpPanes->ScrollToRow(TDS_Left, x, psBlock->uiStartLine1);
+	mpPanes->ScrollToRow(TDS_Right, x, psBlock->uiStartLine2);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The side is scrolled (as far as it can be), and its scroll is known to
-// be the view's.
+// A side scrolled by the user (the panes leave out the scrolls the view
+// gave them): the other side is scrolled to match.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDiffView::ScrollSide(ETextDiffSide eSide, int32 x, int32 y)
+void CDiffView::PaneScrolled(CDiffPanes*, size uiPane)
 {
-	Ptr<CScrollPane>	pPane;
-	SInt32Vec2			sBefore;
-	SInt32Vec2			sAfter;
-
-	pPane = GetPane(eSide);
-	sBefore = pPane->GetScrollPosition();
-	pPane->SetScrollPosition(x, y);
-	sAfter = pPane->GetScrollPosition();
-	if ((sAfter.x != sBefore.x) || (sAfter.y != sBefore.y))
-	{
-		msScrolls.abExpecting[eSide] = true;
-		msScrolls.asExpected[eSide] = sAfter;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A side's scroll event.  The other side is scrolled to match unless this
-// is the scroll the view gave it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CDiffView::Scrolled(CScrollPane* pcPane)
-{
-	ETextDiffSide	eSide;
-	SInt32Vec2		sPosition;
-
-	eSide = (pcPane == &mpLeftPane) ? TDS_Left : TDS_Right;
-	if (msScrolls.abExpecting[eSide])
-	{
-		msScrolls.abExpecting[eSide] = false;
-		sPosition = pcPane->GetScrollPosition();
-		if ((sPosition.x == msScrolls.asExpected[eSide].x) && (sPosition.y == msScrolls.asExpected[eSide].y))
-		{
-			return;
-		}
-	}
-
-	//The user scrolled: the next difference is found from where the sides are now.
+	//The next difference is found from where the sides are now.
 	muiCurrentBlock = DIFF_VIEW_NO_BLOCK;
-	ScrollToMatch(eSide);
+	ScrollToMatch((ETextDiffSide)uiPane);
 }
 
 
@@ -494,18 +395,10 @@ void CDiffView::Scrolled(CScrollPane* pcPane)
 //////////////////////////////////////////////////////////////////////////
 void CDiffView::ScrollToMatch(ETextDiffSide eFrom)
 {
-	ETextDiffSide		eTo;
-	Ptr<CScrollPane>	pTo;
-	float64				fLine;
-	int32				x;
-	int32				y;
+	ETextDiffSide	eTo;
 
 	eTo = (eFrom == TDS_Left) ? TDS_Right : TDS_Left;
-	pTo = GetPane(eTo);
-	fLine = mcMapper.TransferLine(eFrom, GetMiddleLine(eFrom));
-	x = GetPane(eFrom)->GetScrollPosition().x;
-	y = (int32)floor(fLine * GetRowHeight(eTo) - pTo->GetActualSize().y / 2.0 + 0.5);
-	ScrollSide(eTo, x, y);
+	mpPanes->ScrollToMiddle(eTo, GetPane(eFrom)->GetScrollPosition().x, mcMapper.TransferLine(eFrom, GetMiddleLine(eFrom)));
 }
 
 
@@ -517,85 +410,33 @@ void CDiffView::ScrollToMatch(ETextDiffSide eFrom)
 //////////////////////////////////////////////////////////////////////////
 float64 CDiffView::GetMiddleLine(ETextDiffSide eSide)
 {
-	Ptr<CScrollPane>	pPane;
-
-	pPane = GetPane(eSide);
-	return (pPane->GetScrollPosition().y + pPane->GetActualSize().y / 2.0) / GetRowHeight(eSide);
+	return mpPanes->GetMiddleRow(eSide);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each block whose lines can be seen on either side is a shape joining
-// its rows on the left to its rows on the right, as the sides are
-// scrolled now.
+// Each block is a shape joining its rows on the left to its rows on the
+// right; the panes draw those that can be seen, as the sides are scrolled
+// now.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDiffView::UpdateDivider(void)
 {
-	CArrayDiffDividerShape	asShapes;
-	SDiffDividerShape*		psShape;
+	CArrayDiffDividerRows	asRows;
 	STextDiffBlock*			psBlock;
 	ETextDiffBlockType		eType;
 	lsize					uiBlock;
-	float64					fTop;
-	float64					fHeight;
-	float64					fLeftTop;
-	float64					fLeftBottom;
-	float64					fRightTop;
-	float64					fRightBottom;
 
-	fTop = mpDivider->GetPosition().y;
-	fHeight = mpDivider->GetActualSize().y;
-	asShapes.Init();
+	asRows.Init();
 	for (uiBlock = 0; uiBlock < mcDiff.NumBlocks(); uiBlock++)
 	{
 		psBlock = mcDiff.GetBlock(uiBlock);
-		fLeftTop = GetLineTop(TDS_Left, psBlock->uiStartLine1) - fTop;
-		fLeftBottom = GetLineTop(TDS_Left, psBlock->uiEndLine1) - fTop;
-		fRightTop = GetLineTop(TDS_Right, psBlock->uiStartLine2) - fTop;
-		fRightBottom = GetLineTop(TDS_Right, psBlock->uiEndLine2) - fTop;
-		if (((fLeftBottom < -DIFF_DIVIDER_OUTLINE) && (fRightBottom < -DIFF_DIVIDER_OUTLINE)) || ((fLeftTop > fHeight + DIFF_DIVIDER_OUTLINE) && (fRightTop > fHeight + DIFF_DIVIDER_OUTLINE)))
-		{
-			continue;
-		}
-
 		eType = psBlock->GetType();
-		psShape = asShapes.Add();
-		psShape->fLeftTop = fLeftTop;
-		psShape->fLeftBottom = fLeftBottom;
-		psShape->fRightTop = fRightTop;
-		psShape->fRightBottom = fRightBottom;
-		psShape->sFill = msColours.GetShape(eType);
-		psShape->sOutline = msColours.GetOutline(eType);
+		asRows.Add()->Init(psBlock->uiStartLine1, psBlock->uiEndLine1, psBlock->uiStartLine2, psBlock->uiEndLine2, msColours.GetShape(eType), msColours.GetOutline(eType));
 	}
-	if (mpDividerDraw->SetShapes(&asShapes))
-	{
-		mpDivider->Invalidate();
-	}
-	asShapes.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The window's y of the top of the side's line uiLine (or the bottom of
-// the last line for the number of lines), as it is scrolled now.
-//
-//////////////////////////////////////////////////////////////////////////
-float64 CDiffView::GetLineTop(ETextDiffSide eSide, lsize uiLine)
-{
-	return GetEditor(eSide)->GetTextArea()->GetPosition().y + (float64)uiLine * GetRowHeight(eSide);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-int32 CDiffView::GetRowHeight(ETextDiffSide eSide)
-{
-	return GetEditor(eSide)->GetTextArea()->GetFont()->GetLineHeight();
+	mpPanes->SetDividerRows(0, &asRows);
+	asRows.Kill();
 }
 
 
@@ -636,7 +477,7 @@ bool CDiffView::NextDifference(void)
 		return ScrollToBlock(muiCurrentBlock + 1);
 	}
 
-	fFocus = GetFocusLine();
+	fFocus = mpPanes->GetFocusRow(TDS_Left);
 	for (uiBlock = 0; uiBlock < mcDiff.NumBlocks(); uiBlock++)
 	{
 		if ((float64)mcDiff.GetBlock(uiBlock)->uiStartLine1 > fFocus)
@@ -667,7 +508,7 @@ bool CDiffView::PreviousDifference(void)
 		return ScrollToBlock(muiCurrentBlock - 1);
 	}
 
-	fFocus = GetFocusLine();
+	fFocus = mpPanes->GetFocusRow(TDS_Left);
 	for (uiBlock = mcDiff.NumBlocks(); uiBlock > 0; uiBlock--)
 	{
 		if ((float64)mcDiff.GetBlock(uiBlock - 1)->uiStartLine1 < fFocus)
@@ -676,18 +517,6 @@ bool CDiffView::PreviousDifference(void)
 		}
 	}
 	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The fractional line a quarter of the way down the left side, where a
-// difference scrolled to is put.
-//
-//////////////////////////////////////////////////////////////////////////
-float64 CDiffView::GetFocusLine(void)
-{
-	return (mpLeftPane->GetScrollPosition().y + mpLeftPane->GetActualSize().y / 4) / (float64)GetRowHeight(TDS_Left);
 }
 
 
@@ -848,8 +677,9 @@ Ptr<CLabel> CDiffView::GetCountLabel(void) const { return mpCountLabel; }
 CSimpleTextDiff* CDiffView::GetDiff(void) { return &mcDiff; }
 const CTextDiffProducer* CDiffView::GetProducer(void) const { return &mcProducer; }
 CTextContent* CDiffView::GetContent(ETextDiffSide eSide) { return (eSide == TDS_Left) ? mcDiff.GetContent1() : mcDiff.GetContent2(); }
-Ptr<CCodeEditor> CDiffView::GetEditor(ETextDiffSide eSide) { return (eSide == TDS_Left) ? mpLeftEditor : mpRightEditor; }
-Ptr<CScrollPane> CDiffView::GetPane(ETextDiffSide eSide) { return (eSide == TDS_Left) ? mpLeftPane : mpRightPane; }
-Ptr<CLabel> CDiffView::GetTitle(ETextDiffSide eSide) { return (eSide == TDS_Left) ? mpLeftTitle : mpRightTitle; }
-Ptr<CDiffDividerDraw> CDiffView::GetDividerDraw(void) const { return mpDividerDraw; }
+Ptr<CCodeEditor> CDiffView::GetEditor(ETextDiffSide eSide) { return mpPanes->GetEditor(eSide); }
+Ptr<CScrollPane> CDiffView::GetPane(ETextDiffSide eSide) { return mpPanes->GetPane(eSide); }
+Ptr<CLabel> CDiffView::GetTitle(ETextDiffSide eSide) { return mpPanes->GetTitle(eSide); }
+Ptr<CDiffDividerDraw> CDiffView::GetDividerDraw(void) { return mpPanes->GetDividerDraw(0); }
+Ptr<CDiffPanes> CDiffView::GetPanes(void) const { return mpPanes; }
 
