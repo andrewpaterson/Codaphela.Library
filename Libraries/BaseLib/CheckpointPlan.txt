@@ -1,6 +1,6 @@
 Status: in progress 2026-12-24 — step 1 measured; step 2a's first tests show that D1, D3 and E1 are real faults; nothing of the checkpoints built
 Next: the questions (Questions for the user, below), then step 2 and step 2a's fixes
-Waiting on the user: the questions, the next of which is 8, CommitSoFar and the size limit; whether steps 4, 5 and 6 are worth building
+Waiting on the user: the questions, the next of which is 8a, what the size limit measures; whether steps 4, 5 and 6 are worth building
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -29,6 +29,8 @@ Decided by the user, 2026-12-24
 - The writable layer is the world: it is saved in checkpoints, kept at shutdown and carried on from next time.  A saved
   game is still a copy of its own, of what can be reached, made when it is asked for (CodabaseLayers.txt, Save games).
 - A collection stays one record, written whole when its members change.  A big world is divided into smaller ones.
+- An object never stored, with no path to the root and that no stored object points at, doesn't stop a save.
+  ObjectsFlush, CommitSoFar and Checkpoint leave it out and succeed: false means that something went wrong (step 3).
 - A game gives its sequence a bigger block when it makes it, such as 65,536 (CSequenceFactory::Create's uiBlockSize; the
   most is 65,535 where a size is 16 bits).  Nothing is built for it.
 - The store uses emptied slots again and removes a file with nothing live in it (step 3a).
@@ -169,7 +171,10 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
 Step 3, CObjects::Checkpoint, on the calling thread.  The time and size limits, and the bytes a write set holds, which
   CDataConnection has to be able to say.
   - CObjects::Flush returns false if a changed object can't find the root and was never stored, and CommitSoFar then
-    commits nothing.  A game has such objects at any tick, so Checkpoint leaves them out without failing.
+    commits nothing.  A game has such objects at any tick, so Flush, CommitSoFar and Checkpoint leave them out and
+    succeed, and the world is whole without them (D3).  Those a stored object points at are saved (E1).  Flush still
+    returns false for a failed write, and for the logged errors, such as an object that only transient ones hold.
+    TestExternalObjectDeserialiser expects false for one that is only left out, and changes.
   - No other thread may be halfway through a change when it is called: the caller sees to that, and the description
     says so.  OBJECTS_WRITE covers one call, not a tick.
   - Test: move an object from one collection to another, crash at every step, reopen: it is in exactly one.  The time
@@ -270,8 +275,8 @@ One at a time, in this order.  Each has what is recommended first.
 5a. Answered 2026-12-24: the writable layer is kept, and a saved game is a copy made when it is asked for.
 6. Answered 2026-12-24: a collection stays one record.  The Codabase page says so.
 7. Answered 2026-12-24: a game gives its sequence a bigger block.  The Codabase page says so.
-8. CObjects::CommitSoFar commits nothing while a never stored object can't find the root: does it leave such objects
-   out, as Checkpoint does?  And what does the size limit measure?
+8. Answered 2026-12-24: an unattached new object is left out of a save, which succeeds (step 3).
+8a. Does the size limit measure the bytes waiting in the session, or the changed objects in memory as well?
 9. Are steps 4, 5 and 6 worth building?  Step 4 yes, 5 after it if loads are seen to wait, 6 no.
 
 Found in the review, 2026-12-24
@@ -282,12 +287,8 @@ open: none is decided.
 
 - An object the game lets go of without destroying it is freed from memory and its record stays for ever.  The store
   can't tell an unloaded object from garbage, as stored holder lists miss holders, and nothing collects it.
-- Step 3 leaves out an object that was never stored and can't find the root.  A stored object with no path to the
-  root (one loaded by name) is saved all the same and may point at one: the commit then breaks step 2a's rule.
 - Step 4: CWriteTransaction::RemoveLocked drops the write record when the store doesn't hold the object.  If only the
   sealed set holds it, that set's commit adds it back.  RemoveLocked and AddLocked must count the sealed set as stored.
-- CObjects::CommitSoFar commits nothing while a never stored object can't find the root, which a game has at any tick:
-  it can't be the "save now and wait" of What the game sees as it is.
 - The size limit: a write set holds only what was saved as it was freed, killed or destroyed.  The changed objects in
   memory aren't in it until the flush, so its bytes aren't "the changes not yet committed".
 - Step 7: ObjectsLocking takes the threads' read level from CObjects::IsWriteThrough (ObjectsLock.cpp), and
