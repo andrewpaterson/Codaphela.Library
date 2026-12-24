@@ -177,10 +177,10 @@ bool CCodabase::Close(void)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession == NULL)
 	{
-		mcSessionMutex.Unlock();
+		EndDirectCall();
 		return gcLogger.Error2(__METHOD__, " Cannot close a Codabase that is not open.", NULL);
 	}
 
@@ -188,7 +188,7 @@ bool CCodabase::Close(void)
 	SafeKill(mpcSession);
 	miSessionThread = 0;
 	mcSessionFinished.WakeAll();
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -337,6 +337,28 @@ CLockManager* CCodabase::GetLockManager(void)
 	return &mcLocks;
 }
 
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every direct call, and Close, begins with it: the calls through the session run
+// one at a time.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::BeginDirectCall(void)
+{
+	mcSessionMutex.Lock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::EndDirectCall(void)
+{
+	mcSessionMutex.Unlock();
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1118,7 +1140,7 @@ bool CCodabase::Add(OIndex oi, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Add(oi, pvData, uiDataSize);
@@ -1127,7 +1149,7 @@ bool CCodabase::Add(OIndex oi, void* pvData, lsize uiDataSize)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1140,7 +1162,7 @@ bool CCodabase::Add(OIndex oi, const char* szName, void* pvData, lsize uiDataSiz
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Add(oi, szName, pvData, uiDataSize);
@@ -1149,7 +1171,7 @@ bool CCodabase::Add(OIndex oi, const char* szName, void* pvData, lsize uiDataSiz
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1162,7 +1184,7 @@ bool CCodabase::Add(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Add(oi, pszName, pvData, uiDataSize);
@@ -1171,7 +1193,7 @@ bool CCodabase::Add(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1184,7 +1206,7 @@ bool CCodabase::Set(OIndex oi, void* pvData)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Set(oi, pvData);
@@ -1193,7 +1215,7 @@ bool CCodabase::Set(OIndex oi, void* pvData)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1206,7 +1228,7 @@ bool CCodabase::Set(OIndex oi, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Set(oi, pvData, uiDataSize);
@@ -1215,7 +1237,7 @@ bool CCodabase::Set(OIndex oi, void* pvData, lsize uiDataSize)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1228,7 +1250,7 @@ bool CCodabase::Set(const char* szName, void* pvData)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Set(szName, pvData);
@@ -1237,7 +1259,7 @@ bool CCodabase::Set(const char* szName, void* pvData)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1250,7 +1272,7 @@ bool CCodabase::Set(const char* szName, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Set(szName, pvData, uiDataSize);
@@ -1259,7 +1281,7 @@ bool CCodabase::Set(const char* szName, void* pvData, lsize uiDataSize)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1272,7 +1294,7 @@ bool CCodabase::Set(CChars* pszName, void* pvData)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Set(pszName, pvData);
@@ -1281,7 +1303,7 @@ bool CCodabase::Set(CChars* pszName, void* pvData)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1294,7 +1316,7 @@ bool CCodabase::Set(CChars* pszName, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Set(pszName, pvData, uiDataSize);
@@ -1303,7 +1325,7 @@ bool CCodabase::Set(CChars* pszName, void* pvData, lsize uiDataSize)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1316,7 +1338,7 @@ bool CCodabase::Put(OIndex oi, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Put(oi, pvData, uiDataSize);
@@ -1325,7 +1347,7 @@ bool CCodabase::Put(OIndex oi, void* pvData, lsize uiDataSize)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1338,7 +1360,7 @@ bool CCodabase::Put(OIndex oi, const char* szName, void* pvData, lsize uiDataSiz
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Put(oi, szName, pvData, uiDataSize);
@@ -1347,7 +1369,7 @@ bool CCodabase::Put(OIndex oi, const char* szName, void* pvData, lsize uiDataSiz
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1360,7 +1382,7 @@ bool CCodabase::Put(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Put(oi, pszName, pvData, uiDataSize);
@@ -1369,7 +1391,7 @@ bool CCodabase::Put(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1383,7 +1405,7 @@ bool CCodabase::Get(OIndex oi, void* pvData)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Get(oi, pvData);
@@ -1398,7 +1420,7 @@ bool CCodabase::Get(OIndex oi, void* pvData)
 		bResult = mcNamedIndexedData.Get(oi, pvData);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1412,7 +1434,7 @@ bool CCodabase::Get(OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxData
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Get(oi, puiDataSize, pvData, uiMaxDataSize);
@@ -1427,7 +1449,7 @@ bool CCodabase::Get(OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxData
 		bResult = mcNamedIndexedData.Get(oi, puiDataSize, pvData, uiMaxDataSize);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1441,7 +1463,7 @@ bool CCodabase::Get(const char* szName, void* pvData)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Get(szName, pvData);
@@ -1456,7 +1478,7 @@ bool CCodabase::Get(const char* szName, void* pvData)
 		bResult = mcNamedIndexedData.Get(szName, pvData);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1470,7 +1492,7 @@ bool CCodabase::Get(const char* szName, lsize* puiDataSize, void* pvData, lsize 
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Get(szName, puiDataSize, pvData, uiMaxDataSize);
@@ -1485,7 +1507,7 @@ bool CCodabase::Get(const char* szName, lsize* puiDataSize, void* pvData, lsize 
 		bResult = mcNamedIndexedData.Get(szName, puiDataSize, pvData, uiMaxDataSize);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1499,7 +1521,7 @@ bool CCodabase::Get(CChars* pszName, void* pvData)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Get(pszName, pvData);
@@ -1514,7 +1536,7 @@ bool CCodabase::Get(CChars* pszName, void* pvData)
 		bResult = mcNamedIndexedData.Get(pszName, pvData);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1528,7 +1550,7 @@ bool CCodabase::Get(CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiM
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Get(pszName, puiDataSize, pvData, uiMaxDataSize);
@@ -1543,7 +1565,7 @@ bool CCodabase::Get(CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiM
 		bResult = mcNamedIndexedData.Get(pszName, puiDataSize, pvData, uiMaxDataSize);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1557,7 +1579,7 @@ bool CCodabase::GetName(OIndex oi, CChars* pszName)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->GetName(oi, pszName);
@@ -1572,7 +1594,7 @@ bool CCodabase::GetName(OIndex oi, CChars* pszName)
 		bResult = mcNamedIndexedData.GetName(oi, pszName);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1586,7 +1608,7 @@ bool CCodabase::GetName(OIndex oi, char* szName, size* puiNameLength, size uiMax
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->GetName(oi, szName, puiNameLength, uiMaxNameLength);
@@ -1601,7 +1623,7 @@ bool CCodabase::GetName(OIndex oi, char* szName, size* puiNameLength, size uiMax
 		bResult = mcNamedIndexedData.GetName(oi, szName, puiNameLength, uiMaxNameLength);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1615,7 +1637,7 @@ OIndex CCodabase::GetIndex(const char* szName)
 	OIndex	oiResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		oiResult = mpcSession->GetIndex(szName);
@@ -1630,7 +1652,7 @@ OIndex CCodabase::GetIndex(const char* szName)
 		oiResult = mcNamedIndexedData.GetIndex(szName);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return oiResult;
 }
 
@@ -1644,7 +1666,7 @@ OIndex CCodabase::GetIndex(CChars* pszName)
 	OIndex	oiResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		oiResult = mpcSession->GetIndex(pszName);
@@ -1659,7 +1681,7 @@ OIndex CCodabase::GetIndex(CChars* pszName)
 		oiResult = mcNamedIndexedData.GetIndex(pszName);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return oiResult;
 }
 
@@ -1673,7 +1695,7 @@ bool CCodabase::Contains(OIndex oi)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Contains(oi);
@@ -1688,7 +1710,7 @@ bool CCodabase::Contains(OIndex oi)
 		bResult = mcNamedIndexedData.Contains(oi);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1702,7 +1724,7 @@ bool CCodabase::Contains(const char* szName)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Contains(szName);
@@ -1717,7 +1739,7 @@ bool CCodabase::Contains(const char* szName)
 		bResult = mcNamedIndexedData.Contains(szName);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1731,7 +1753,7 @@ bool CCodabase::Contains(CChars* pszName)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Contains(pszName);
@@ -1746,7 +1768,7 @@ bool CCodabase::Contains(CChars* pszName)
 		bResult = mcNamedIndexedData.Contains(pszName);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1759,7 +1781,7 @@ bool CCodabase::Remove(OIndex oi)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Remove(oi);
@@ -1768,7 +1790,7 @@ bool CCodabase::Remove(OIndex oi)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1781,7 +1803,7 @@ bool CCodabase::Remove(const char* szName)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Remove(szName);
@@ -1790,7 +1812,7 @@ bool CCodabase::Remove(const char* szName)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1803,7 +1825,7 @@ bool CCodabase::Remove(CChars* pszName)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Remove(pszName);
@@ -1812,7 +1834,7 @@ bool CCodabase::Remove(CChars* pszName)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1867,7 +1889,7 @@ bool CCodabase::CommitSoFar(void)
 {
 	bool	bResult;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->CommitSoFar();
@@ -1876,7 +1898,7 @@ bool CCodabase::CommitSoFar(void)
 	{
 		bResult = NeedsSession(__METHOD__);
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -1905,7 +1927,7 @@ int64 CCodabase::NumIndices(void)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndices() : 0;
 	mcMutex.Unlock();
@@ -1916,7 +1938,7 @@ int64 CCodabase::NumIndices(void)
 		mpcSession->CountChanges(&sCounts, 0);
 		iResult += sCounts.iIndices;
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return iResult;
 }
 
@@ -1930,7 +1952,7 @@ int64 CCodabase::NumIndicesCached(void)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndicesCached() : 0;
 	mcMutex.Unlock();
@@ -1941,7 +1963,7 @@ int64 CCodabase::NumIndicesCached(void)
 		mpcSession->CountChanges(&sCounts, 0);
 		iResult += sCounts.iNewIndices;
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return iResult;
 }
 
@@ -1955,7 +1977,7 @@ int64 CCodabase::NumIndicesCached(size iSize)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndicesCached(iSize) : 0;
 	mcMutex.Unlock();
@@ -1966,7 +1988,7 @@ int64 CCodabase::NumIndicesCached(size iSize)
 		mpcSession->CountChanges(&sCounts, iSize);
 		iResult += sCounts.iNewIndicesOfSize;
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return iResult;
 }
 
@@ -1980,7 +2002,7 @@ int64 CCodabase::NumDataCached(void)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumDataCached() : 0;
 	mcMutex.Unlock();
@@ -1991,7 +2013,7 @@ int64 CCodabase::NumDataCached(void)
 		mpcSession->CountChanges(&sCounts, 0);
 		iResult += sCounts.iNewIndices;
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return iResult;
 }
 
@@ -2005,7 +2027,7 @@ int64 CCodabase::NumDataCached(lsize iSize)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumDataCached(iSize) : 0;
 	mcMutex.Unlock();
@@ -2016,7 +2038,7 @@ int64 CCodabase::NumDataCached(lsize iSize)
 		mpcSession->CountChanges(&sCounts, iSize);
 		iResult += sCounts.iNewIndicesOfSize;
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return iResult;
 }
 
@@ -2030,7 +2052,7 @@ int64 CCodabase::NumNames(void)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumNames() : 0;
 	mcMutex.Unlock();
@@ -2041,7 +2063,7 @@ int64 CCodabase::NumNames(void)
 		mpcSession->CountChanges(&sCounts, 0);
 		iResult += sCounts.iNames;
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return iResult;
 }
 
@@ -2055,7 +2077,7 @@ int64 CCodabase::NumNamesCached(void)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumNamesCached() : 0;
 	mcMutex.Unlock();
@@ -2066,7 +2088,7 @@ int64 CCodabase::NumNamesCached(void)
 		mpcSession->CountChanges(&sCounts, 0);
 		iResult += sCounts.iNewNames;
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return iResult;
 }
 
@@ -2095,7 +2117,7 @@ OIndex CCodabase::StartIndexIteration(SIndexTreeFileIterator* psIterator, void* 
 	OIndex	oiResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		oiResult = mpcSession->StartIndexIteration(psIterator, pvData, piDataSize, iMaxDataSize);
@@ -2110,7 +2132,7 @@ OIndex CCodabase::StartIndexIteration(SIndexTreeFileIterator* psIterator, void* 
 		oiResult = mcNamedIndexedData.StartIndexIteration(psIterator, pvData, piDataSize, iMaxDataSize);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return oiResult;
 }
 
@@ -2124,7 +2146,7 @@ OIndex CCodabase::IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData,
 	OIndex	oiResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		oiResult = mpcSession->IndexIterate(psIterator, pvData, piDataSize, iMaxDataSize);
@@ -2139,7 +2161,7 @@ OIndex CCodabase::IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData,
 		oiResult = mcNamedIndexedData.IndexIterate(psIterator, pvData, piDataSize, iMaxDataSize);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return oiResult;
 }
 
@@ -2153,7 +2175,7 @@ bool CCodabase::StartNameIteration(SIndexTreeFileIterator* psIterator, char* szK
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->StartNameIteration(psIterator, szKey, poi);
@@ -2168,7 +2190,7 @@ bool CCodabase::StartNameIteration(SIndexTreeFileIterator* psIterator, char* szK
 		bResult = mcNamedIndexedData.StartNameIteration(psIterator, szKey, poi);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 
@@ -2182,7 +2204,7 @@ bool CCodabase::NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIn
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	mcSessionMutex.Lock();
+	BeginDirectCall();
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->NameIterate(psIterator, szKey, poi);
@@ -2197,7 +2219,7 @@ bool CCodabase::NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIn
 		bResult = mcNamedIndexedData.NameIterate(psIterator, szKey, poi);
 		mcMutex.Unlock();
 	}
-	mcSessionMutex.Unlock();
+	EndDirectCall();
 	return bResult;
 }
 

@@ -529,6 +529,15 @@ If any read transaction is open, it first keeps each record it is about to chang
 
 - Returns: false, logged, at the first change the store refuses; the changes before it stay applied.
 
+### [`CCodabase::BeginDirectCall`]
+
+Locks the session mutex.  Every direct call and Close call it first, so the calls that look for the session and go
+through it run one at a time.
+
+### [`CCodabase::EndDirectCall`]
+
+Unlocks the session mutex, which BeginDirectCall locked.
+
 ### [`CCodabase::NeedsSession`]
 
 Logs that writing directly needs Open first, as an error of the function named szMethod.

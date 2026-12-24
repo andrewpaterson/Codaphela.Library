@@ -151,6 +151,8 @@ protected:
 
 	bool		CommitLocked(void);
 	bool		ApplyLocked(CMapBlock* pcRecords, bool bRemovals);
+	void		BeginDirectCall(void);
+	void		EndDirectCall(void);
 	bool		NeedsSession(const char* szMethod);
 	bool		IsStarted(const char* szMethod);
 	bool		HasWriterOnThisThread(void);

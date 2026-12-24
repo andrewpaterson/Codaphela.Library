@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — checked against the code and corrected (a second case of the rule, and the faults listed at its end); nothing built yet
-Next: step 1, one way in and out of a direct call
+Status: in progress 2026-12-24 — step 1 built; steps 2 to 4 are being built
+Next: steps 2 to 4, one commit with their tests
 
 Codabase: refuse a direct call that would never end
 ===================================================
