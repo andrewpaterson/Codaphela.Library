@@ -154,6 +154,44 @@ it in its text area, so it is an undo step like any other; a test makes it in a 
 A change both sides made is taken, or ignored, once for both.  Only a waiting side can be taken or ignored.  The
 result always has a row: when every row is replaced by none, one empty row is left.
 
+### Editing the result by hand
+
+The result is typed into as well.  The merge is told each edit as a text document's listeners are
+([`CTextMerge::Edited`], given a [`STextDocumentChange`]), and moves its changes' rows in the result:
+
+- Rows put in or taken out above a change move it.
+- Rows put in inside a change grow it, and its rows taken out shrink it.  Typing in a change doesn't resolve it; it
+  marks it as edited ([`STextMergeChange::bEdited`]).
+- A change whose rows are all taken out is a point.  Rows put in at a point, or at a change's first row, go above it.
+  A point taken gets the side's rows where it is.
+
+An edit the merge gave ([`CTextMergeEdit`]) isn't told to it as typing: the merge moved its changes when it gave the
+edit.  [`CTextMergeEdit::GetReplacement`] says what to replace in a text document to make one.
+
+### Undo
+
+Undo and redo are the text's own.  For each state of its history the merge keeps what has been done with each change,
+its rows in the result and whether it was edited ([`STextMergeChangeState`]).  [`CTextMerge::KeepFirstState`] keeps the
+changes for the history's first state, and [`CTextMerge::UndoChanged`] is told what a text's view is told of its
+history ([`STextUndoChange`]):
+
+| The history | The merge |
+|---|---|
+| An edit was kept | Forgets the states after the one before it, which the history has dropped, and keeps the changes for the new state. |
+| An edit was merged into the one before (typing) | Gives that state its new number and keeps the changes for it again. |
+| An undo or a redo | Puts back what was kept for the state it lands on. |
+
+An undo's own edits go through [`CTextMerge::Edited`] first and move the changes; what was kept is put back over
+that.  So a change taken and then undone is waiting again, where it was.  No more states are kept than a history keeps
+([`TEXT_MERGE_KEPT_STATES`]): the oldest goes first, as the history's does.
+
+### Rows between the panes
+
+[`CTextMerge::TransferRow`] maps a row of one pane of a view (the left, the result or the right,
+[`ETextMergePane`]) to the row it lines up with in another, as [`CTextDiffLineMapper`] does for two sides.  Between the
+changes rows map one to one; inside a change a row maps across it in proportion.  A side maps to the other side
+through the result, so the three panes agree.
+
 ### Against git
 
 For texts `git merge-file` merges with no conflict, every change taken gives git's output.  Both use Myers' algorithm,
@@ -174,6 +212,11 @@ base and an empty side; lost line feeds and changed line endings; rows put in am
 taking, ignoring and resolving, with the result's text after each.  Random texts check that every change resolved
 using one side gives that side's text.  Sixty texts merged by `git merge-file` (2.43) with no conflict give its
 output.
+
+The result edited by hand is tested by rows (put in and taken out above, inside, below and across changes, and at a
+point), and with a text document edited as a text area edits it ([`CTextEditing`]): a change taken, typing, a
+selection replaced, undo and redo, the states kept, renumbered, dropped by an edit after an undo and limited to the
+history's.  The row mapper's tests are there too.
 
 ## Not done
 

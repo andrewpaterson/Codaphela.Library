@@ -21,6 +21,11 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TextMerge.h"
 
 
+//By ETextMergeKind and ETextMergeState, as CTextMerge::Print writes them.
+static const char*	gaszTextMergeKinds[] = { "unchanged", "inserted", "deleted", "modified" };
+static const char*	gaszTextMergeStates[] = { "", " waiting", " taken", " ignored" };
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -143,6 +148,66 @@ void CTextMergeEdit::Apply(CTextRows* pcResult)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What to replace in a text document to make the edit there, as
+// CTextRows::ReplaceRows makes it: the bytes psRange is become pszText,
+// which is appended to.  Rows put in between rows take a line feed with
+// them, and rows taken out take one out.  False if there is nothing to
+// do.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextMergeEdit::GetReplacement(CTextDocument* pcDocument, STextRange* psRange, CChars* pszText)
+{
+	size	uiNumOld;
+	size	uiStart;
+	size	uiEnd;
+
+	if (IsNothing())
+	{
+		return false;
+	}
+
+	uiNumOld = pcDocument->NumLines();
+	uiStart = (size)uiStartRow;
+	uiEnd = (size)uiEndRow;
+	if (uiEnd > uiStart)
+	{
+		if (uiNumRows > 0)
+		{
+			psRange->uiStart = pcDocument->GetLineStart(uiStart);
+			psRange->uiEnd = pcDocument->GetLineEnd(uiEnd - 1);
+		}
+		else if (uiEnd < uiNumOld)
+		{
+			psRange->uiStart = pcDocument->GetLineStart(uiStart);
+			psRange->uiEnd = pcDocument->GetLineStart(uiEnd);
+		}
+		else
+		{
+			psRange->uiStart = (uiStart > 0) ? pcDocument->GetLineEnd(uiStart - 1) : 0;
+			psRange->uiEnd = pcDocument->Length();
+		}
+		pszText->Append(szRows.Text(), (size)szRows.Length());
+	}
+	else if (uiStart < uiNumOld)
+	{
+		psRange->uiStart = pcDocument->GetLineStart(uiStart);
+		psRange->uiEnd = psRange->uiStart;
+		pszText->Append(szRows.Text(), (size)szRows.Length());
+		pszText->Append('\n');
+	}
+	else
+	{
+		psRange->uiStart = pcDocument->Length();
+		psRange->uiEnd = psRange->uiStart;
+		pszText->Append('\n');
+		pszText->Append(szRows.Text(), (size)szRows.Length());
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Three empty texts, with no changes between them.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -156,6 +221,8 @@ void CTextMerge::Init(void)
 	}
 	masChanges.Init();
 	muiResultRows = 1;
+	masKeptStates.Init();
+	masKeptChanges.Init();
 }
 
 
@@ -167,6 +234,8 @@ void CTextMerge::Kill(void)
 {
 	lsize	ui;
 
+	masKeptChanges.Kill();
+	masKeptStates.Kill();
 	masChanges.Kill();
 	for (ui = 0; ui < TEXT_MERGE_TEXTS; ui++)
 	{
@@ -187,6 +256,8 @@ void CTextMerge::SetTexts(const char* szLeft, lsize uiLeftLength, const char* sz
 	macTexts[TMT_Right].Set(szRight, uiRightLength);
 	masChanges.ReInit();
 	muiResultRows = macTexts[TMT_Base].NumRows();
+	masKeptStates.ReInit();
+	masKeptChanges.ReInit();
 }
 
 
@@ -215,6 +286,7 @@ STextMergeChange* CTextMerge::AddChange(lsize uiBaseStart, lsize uiBaseEnd, lsiz
 	psChange->aeState[TMS_Right] = TMA_Nothing;
 	psChange->bConflict = false;
 	psChange->bSame = false;
+	psChange->bEdited = false;
 	return psChange;
 }
 
@@ -471,9 +543,420 @@ void CTextMerge::ResultRowsChanged(lsize uiChange, lsize uiNumBefore, lsize uiNu
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An edit of the result made by hand, as a text document's listeners are
+// told it.  Text put in or taken out with no line feed in it edits a row;
+// with line feeds it puts rows in or takes them out.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextMerge::Edited(STextDocumentChange* psChange)
+{
+	if (psChange->uiLines == 0)
+	{
+		RowEdited(psChange->uiLine);
+	}
+	else if (psChange->eChange == TDC_Inserted)
+	{
+		RowsInserted(psChange->uiLine, psChange->uiLines, psChange->bLineStart);
+	}
+	else
+	{
+		RowsRemoved(psChange->uiLine, psChange->uiLines, psChange->bLineStart);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A row of the result was typed in: a change it is a row of has been
+// edited.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextMerge::RowEdited(lsize uiRow)
+{
+	lsize				uiChange;
+	STextMergeChange*	psChange;
+
+	for (uiChange = 0; uiChange < masChanges.NumElements(); uiChange++)
+	{
+		psChange = masChanges.Get(uiChange);
+		if ((psChange->uiResultStart <= uiRow) && (uiRow < psChange->uiResultEnd))
+		{
+			psChange->bEdited = true;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Rows were put in the result by hand: uiNumRows of them, before row
+// uiRow if bRowStart (text put in at its start) and after it if not (the
+// row was split).  A change below them moves down, and one they are inside
+// grows.  Rows put in at a change's first row, or at a point, go above it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextMerge::RowsInserted(lsize uiRow, lsize uiNumRows, bool bRowStart)
+{
+	lsize				uiChange;
+	STextMergeChange*	psChange;
+	bool				bAbove;
+
+	for (uiChange = 0; uiChange < masChanges.NumElements(); uiChange++)
+	{
+		psChange = masChanges.Get(uiChange);
+		bAbove = bRowStart ? (uiRow <= psChange->uiResultStart) : (uiRow < psChange->uiResultStart);
+		if (bAbove)
+		{
+			psChange->uiResultStart += uiNumRows;
+			psChange->uiResultEnd += uiNumRows;
+		}
+		else if (uiRow < psChange->uiResultEnd)
+		{
+			psChange->uiResultEnd += uiNumRows;
+			psChange->bEdited = true;
+		}
+	}
+	muiResultRows += uiNumRows;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Rows were taken out of the result by hand: the uiNumRows rows from
+// uiRow if bWholeRows, and those after uiRow if not (they were joined to
+// it).  A change below them moves up, and one loses its rows among them:
+// with none left it is a point.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextMerge::RowsRemoved(lsize uiRow, lsize uiNumRows, bool bWholeRows)
+{
+	lsize				uiChange;
+	STextMergeChange*	psChange;
+	lsize				uiFirst;
+	lsize				uiBeforeStart;
+	lsize				uiBeforeEnd;
+
+	uiFirst = bWholeRows ? uiRow : uiRow + 1;
+	for (uiChange = 0; uiChange < masChanges.NumElements(); uiChange++)
+	{
+		psChange = masChanges.Get(uiChange);
+		uiBeforeStart = CountRemovedBefore(uiFirst, uiNumRows, psChange->uiResultStart);
+		uiBeforeEnd = CountRemovedBefore(uiFirst, uiNumRows, psChange->uiResultEnd);
+		if ((uiBeforeEnd > uiBeforeStart) || (!bWholeRows && (psChange->uiResultStart <= uiRow) && (uiRow < psChange->uiResultEnd)))
+		{
+			psChange->bEdited = true;
+		}
+		psChange->uiResultStart -= uiBeforeStart;
+		psChange->uiResultEnd -= uiBeforeEnd;
+	}
+	muiResultRows = (muiResultRows > uiNumRows) ? muiResultRows - uiNumRows : 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many of the uiNumRows rows from uiFirst are before row uiRow.
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CTextMerge::CountRemovedBefore(lsize uiFirst, lsize uiNumRows, lsize uiRow)
+{
+	if (uiRow <= uiFirst)
+	{
+		return 0;
+	}
+	return (uiRow - uiFirst < uiNumRows) ? uiRow - uiFirst : uiNumRows;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The result's history starts: every state kept is forgotten, and the
+// changes are kept, as they are, for the history's first state.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextMerge::KeepFirstState(size uiId)
+{
+	ForgetStatesFrom(0);
+	KeepStateAt(0, uiId);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What happened to the result's undo history, as its view is told it,
+// after the edits it made in the text were told to Edited.
+//
+// An edit kept is a new state after the one before it: the states that
+// were after that one (undone, and now gone from the history) are
+// forgotten, and the changes are kept as they are for the new one.  An
+// edit merged into the one before gives that state its new number, and
+// the changes are kept again for it.  An undo or a redo puts back what was
+// kept for the state it lands on, over whatever its own edits moved.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextMerge::UndoChanged(STextUndoChange* psChange)
+{
+	size	uiIndex;
+
+	if (psChange->eChange == TUC_Kept)
+	{
+		uiIndex = FindKeptState(psChange->uiIdBefore);
+		uiIndex = (uiIndex == masKeptStates.NumElements()) ? uiIndex : uiIndex + 1;
+		ForgetStatesFrom(uiIndex);
+		if (uiIndex == TEXT_MERGE_KEPT_STATES)
+		{
+			//The oldest goes, as the history's does.
+			masKeptStates.RemoveAt(0, true);
+			masKeptChanges.RemoveRange(0, masChanges.NumElements(), true);
+			uiIndex--;
+		}
+		KeepStateAt(uiIndex, psChange->uiIdAfter);
+	}
+	else if (psChange->eChange == TUC_Merged)
+	{
+		uiIndex = FindKeptState(psChange->uiIdBefore);
+		ForgetStatesFrom((uiIndex == masKeptStates.NumElements()) ? uiIndex : uiIndex + 1);
+		KeepStateAt(uiIndex, psChange->uiIdAfter);
+	}
+	else
+	{
+		PutBackState(psChange->uiIdAfter);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index of the state kept for uiId, or how many are kept if none
+// is.
+//
+//////////////////////////////////////////////////////////////////////////
+size CTextMerge::FindKeptState(size uiId)
+{
+	size	uiIndex;
+
+	for (uiIndex = 0; uiIndex < masKeptStates.NumElements(); uiIndex++)
+	{
+		if (masKeptStates.Get(uiIndex)->uiId == uiId)
+		{
+			return uiIndex;
+		}
+	}
+	return masKeptStates.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The changes are kept as they are as the state at uiIndex, which is one
+// there is or the one after the last.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextMerge::KeepStateAt(size uiIndex, size uiId)
+{
+	STextMergeKeptState*	psState;
+	lsize					uiChange;
+
+	if (uiIndex == masKeptStates.NumElements())
+	{
+		masKeptStates.Add();
+		masKeptChanges.Resize(masKeptChanges.NumElements() + masChanges.NumElements());
+	}
+	psState = masKeptStates.Get(uiIndex);
+	psState->uiId = uiId;
+	psState->uiResultRows = muiResultRows;
+	for (uiChange = 0; uiChange < masChanges.NumElements(); uiChange++)
+	{
+		*masKeptChanges.Get((lsize)uiIndex * masChanges.NumElements() + uiChange) = *(STextMergeChangeState*)masChanges.Get(uiChange);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextMerge::ForgetStatesFrom(size uiIndex)
+{
+	if (uiIndex < masKeptStates.NumElements())
+	{
+		masKeptStates.Resize(uiIndex);
+		masKeptChanges.Resize((lsize)uiIndex * masChanges.NumElements());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The changes are as they were kept for the state uiId.  Nothing is done
+// if none is kept for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextMerge::PutBackState(size uiId)
+{
+	size	uiIndex;
+	lsize	uiChange;
+
+	uiIndex = FindKeptState(uiId);
+	if (uiIndex < masKeptStates.NumElements())
+	{
+		muiResultRows = masKeptStates.Get(uiIndex)->uiResultRows;
+		for (uiChange = 0; uiChange < masChanges.NumElements(); uiChange++)
+		{
+			*(STextMergeChangeState*)masChanges.Get(uiChange) = *masKeptChanges.Get((lsize)uiIndex * masChanges.NumElements() + uiChange);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CTextMerge::NumKeptStates(void)
+{
+	return masKeptStates.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextMerge::IsStateKept(size uiId)
+{
+	return FindKeptState(uiId) != masKeptStates.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A change's rows in a pane of a view: on a side, or in the result.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextMerge::GetPaneRows(STextMergeChange* psChange, ETextMergePane ePane, lsize* puiStart, lsize* puiEnd)
+{
+	if (ePane == TMP_Result)
+	{
+		*puiStart = psChange->uiResultStart;
+		*puiEnd = psChange->uiResultEnd;
+	}
+	else
+	{
+		*puiStart = psChange->auiStart[(ePane == TMP_Left) ? TMT_Left : TMT_Right];
+		*puiEnd = psChange->auiEnd[(ePane == TMP_Left) ? TMT_Left : TMT_Right];
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The row of pane eTo that the row fRow of pane eFrom lines up with, to
+// scroll one with another.  Rows are fractional.  Between the changes rows
+// map one to one; inside a change a row maps across it in proportion, and
+// a change with no rows in eFrom is a point whose rows in eTo are passed
+// over.  A side maps to the other side through the result, so the three
+// panes agree.
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CTextMerge::TransferRow(ETextMergePane eFrom, ETextMergePane eTo, float64 fRow)
+{
+	if (eFrom == eTo)
+	{
+		return fRow;
+	}
+	if ((eFrom != TMP_Result) && (eTo != TMP_Result))
+	{
+		return TransferBetween(TMP_Result, eTo, TransferBetween(eFrom, TMP_Result, fRow));
+	}
+	return TransferBetween(eFrom, eTo, fRow);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float64 CTextMerge::TransferBetween(ETextMergePane eFrom, ETextMergePane eTo, float64 fRow)
+{
+	STextMergeChange*	psChange;
+	lsize				uiChange;
+	lsize				uiFromStart;
+	lsize				uiFromEnd;
+	lsize				uiToStart;
+	lsize				uiToEnd;
+	bool				bAfter;
+
+	if (masChanges.NumElements() == 0)
+	{
+		return fRow;
+	}
+
+	//The change fRow is before or in, or the last one, which it is after.
+	uiChange = FindChangeEndingAfter(eFrom, fRow);
+	bAfter = (uiChange == masChanges.NumElements());
+	psChange = masChanges.Get(bAfter ? uiChange - 1 : uiChange);
+	GetPaneRows(psChange, eFrom, &uiFromStart, &uiFromEnd);
+	GetPaneRows(psChange, eTo, &uiToStart, &uiToEnd);
+	if (bAfter)
+	{
+		return fRow + ((float64)uiToEnd - (float64)uiFromEnd);
+	}
+	if (fRow < (float64)uiFromStart)
+	{
+		//In the rows before the change, which are the same in both.
+		return fRow + ((float64)uiToStart - (float64)uiFromStart);
+	}
+	return (float64)uiToStart + (fRow - (float64)uiFromStart) * (float64)(uiToEnd - uiToStart) / (float64)(uiFromEnd - uiFromStart);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first change that ends, in pane ePane, after fRow: fRow is before
+// it or in it.  NumChanges if none does.  The changes are in order in
+// every pane, so it is a binary search.
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CTextMerge::FindChangeEndingAfter(ETextMergePane ePane, float64 fRow)
+{
+	lsize	uiRow;
+	lsize	uiLow;
+	lsize	uiHigh;
+	lsize	uiMiddle;
+	lsize	uiStart;
+	lsize	uiEnd;
+
+	if (fRow < 0)
+	{
+		return 0;
+	}
+	uiRow = (lsize)fRow;
+	uiLow = 0;
+	uiHigh = masChanges.NumElements();
+	while (uiLow < uiHigh)
+	{
+		uiMiddle = uiLow + (uiHigh - uiLow) / 2;
+		GetPaneRows(masChanges.Get(uiMiddle), ePane, &uiStart, &uiEnd);
+		if (uiEnd > uiRow)
+		{
+			uiHigh = uiMiddle;
+		}
+		else
+		{
+			uiLow = uiMiddle + 1;
+		}
+	}
+	return uiLow;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A line a change: what it is, then its rows in the base, on each side
 // with what the side did and what has been done with it, and in the
-// result.  Rows are counted from zero, the last not included.
+// result, "edited" if those were edited by hand.  Rows are counted from
+// zero, the last not included.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTextMerge::Print(CChars* psz)
@@ -489,6 +972,10 @@ void CTextMerge::Print(CChars* psz)
 		PrintSide(psz, "left", psChange, TMS_Left);
 		PrintSide(psz, "right", psChange, TMS_Right);
 		psz->Append("; result ")->Append((uint64)psChange->uiResultStart)->Append('-')->Append((uint64)psChange->uiResultEnd);
+		if (psChange->bEdited)
+		{
+			psz->Append(" edited");
+		}
 		psz->Append('\n');
 	}
 }
@@ -500,13 +987,11 @@ void CTextMerge::Print(CChars* psz)
 //////////////////////////////////////////////////////////////////////////
 void CTextMerge::PrintSide(CChars* psz, const char* szName, STextMergeChange* psChange, ETextMergeSide eSide)
 {
-	static const char*	aszKinds[] = { "unchanged", "inserted", "deleted", "modified" };
-	static const char*	aszStates[] = { "", " waiting", " taken", " ignored" };
-	ETextMergeText		eText;
+	ETextMergeText	eText;
 
 	eText = GetTextMergeText(eSide);
 	psz->Append("; ")->Append(szName)->Append(' ')->Append((uint64)psChange->auiStart[eText])->Append('-')->Append((uint64)psChange->auiEnd[eText]);
-	psz->Append(' ')->Append(aszKinds[psChange->aeKind[eSide]])->Append(aszStates[psChange->aeState[eSide]]);
+	psz->Append(' ')->Append(gaszTextMergeKinds[psChange->aeKind[eSide]])->Append(gaszTextMergeStates[psChange->aeState[eSide]]);
 }
 
 

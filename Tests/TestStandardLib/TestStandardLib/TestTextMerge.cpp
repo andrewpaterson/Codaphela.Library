@@ -3,6 +3,10 @@
 #include "BaseLib/StdRandom.h"
 #include "StandardLib/TextMergeProducer.h"
 #include "TestLib/Assert.h"
+#include "TestLib/TextEditingTest.h"
+
+
+#define TEST_TEXT_MERGE_NO_PAUSE	0x7FFFFFFF	//Typing never pauses long enough to start a new edit.
 
 
 //A merge, and a text of rows the edits it gives are made in, as a view's text area would make them.
@@ -25,6 +29,21 @@ struct SMergeTest
 #define AssertMergeChanges(e, t)	(t).AssertChanges(e, (size)__LINE__)
 #define AssertMergeResult(e, t)		(t).AssertResult(e, (size)__LINE__)
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The merge's changes as it prints them.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertMergePrint(CTextMerge* pcMerge, const char* szExpected, size iLine)
+{
+	CChars	sz;
+
+	sz.Init();
+	pcMerge->Print(&sz);
+	Validate(PrivateAssertString(szExpected, sz.Text(), true, NULL, iLine, __FILE__));
+	sz.Kill();
+}
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -106,12 +125,7 @@ void SMergeTest::TakeNonConflicting(bool bLeft, bool bRight)
 //////////////////////////////////////////////////////////////////////////
 void SMergeTest::AssertChanges(const char* szExpected, size iLine)
 {
-	CChars	sz;
-
-	sz.Init();
-	cMerge.Print(&sz);
-	Validate(PrivateAssertString(szExpected, sz.Text(), true, NULL, iLine, __FILE__));
-	sz.Kill();
+	AssertMergePrint(&cMerge, szExpected, iLine);
 }
 
 
@@ -524,9 +538,11 @@ void TestTextMergeNonConflicting(void)
 // with the same rows between them in all three texts.
 //
 //////////////////////////////////////////////////////////////////////////
+static const char*	gaszMergeTestRows[] = { "a", "b", "c", "", "x\r", "{", "}" };
+
+
 static void AppendRandomRows(CRandom* pcRandom, CChars* pszText, const char* szFrom)
 {
-	static const char*	aszRows[] = { "a", "b", "c", "", "x\r", "{", "}" };
 	CTextRows			cFrom;
 	lsize				uiRow;
 	bool				bFirst;
@@ -540,7 +556,7 @@ static void AppendRandomRows(CRandom* pcRandom, CChars* pszText, const char* szF
 		iWhat = pcRandom->Next(0, 12);
 		while (iWhat < 2)
 		{
-			pszText->Append(bFirst ? "" : "\n")->Append(aszRows[pcRandom->Next(0, 6)]);
+			pszText->Append(bFirst ? "" : "\n")->Append(gaszMergeTestRows[pcRandom->Next(0, 6)]);
 			bFirst = false;
 			iWhat = pcRandom->Next(0, 12);
 		}
@@ -550,7 +566,7 @@ static void AppendRandomRows(CRandom* pcRandom, CChars* pszText, const char* szF
 			bFirst = false;
 			if (iWhat == 3)
 			{
-				pszText->Append(aszRows[pcRandom->Next(0, 6)]);
+				pszText->Append(gaszMergeTestRows[pcRandom->Next(0, 6)]);
 			}
 			else
 			{
@@ -736,6 +752,517 @@ void TestTextMergeAsGit(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestTextMergeRowsEdited(void)
+{
+	SMergeTest	cTest;
+
+	//Left changed rows 2 and 3, right row 5.
+	cTest.Init("a\nb\nC\nD\ne\nf", "a\nb\nc\nd\ne\nf", "a\nb\nc\nd\ne\nF");
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 2-4\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 5-6\n", cTest);
+
+	//Rows put in above a change move it; put in at its first row they are above it too.
+	cTest.cMerge.RowsInserted(0, 1, true);
+	cTest.cMerge.RowsInserted(3, 1, true);
+	cTest.cMerge.RowsInserted(3, 1, false);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 5-7\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 8-9\n", cTest);
+	AssertLSize(9, cTest.cMerge.NumResultRows());
+
+	//A row of it split, and rows put in before its second row, grow it; typing in it doesn't resolve it.
+	cTest.cMerge.RowsInserted(5, 1, false);
+	cTest.cMerge.RowsInserted(6, 2, true);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 5-10 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 11-12\n", cTest);
+
+	//Its last row split grows it; rows put in at the start of the row after it don't.
+	cTest.cMerge.RowsInserted(9, 1, false);
+	cTest.cMerge.RowsInserted(11, 1, true);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 5-11 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 13-14\n", cTest);
+
+	//Below every change, nothing moves.
+	cTest.cMerge.RowsInserted(14, 3, true);
+	cTest.cMerge.RowEdited(12);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 5-11 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 13-14\n", cTest);
+	AssertLSize(17, cTest.cMerge.NumResultRows());
+	cTest.cMerge.RowEdited(13);
+	AssertTrue(cTest.cMerge.GetChange(1)->bEdited);
+	AssertLSize(2, cTest.cMerge.NumUnresolved());
+	cTest.Kill();
+
+	//Rows taken out above a change move it; one of its rows joined to the row above is one row fewer.
+	cTest.Init("a\nb\nC\nD\ne\nf", "a\nb\nc\nd\ne\nf", "a\nb\nc\nd\ne\nF");
+	cTest.cMerge.RowsRemoved(0, 1, true);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 1-3\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 4-5\n", cTest);
+	cTest.cMerge.RowsRemoved(0, 1, false);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 1-2 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 3-4\n", cTest);
+	AssertLSize(4, cTest.cMerge.NumResultRows());
+
+	//Its last row taken out, it is a point; rows put in at a point go above it, and it stays a point.
+	cTest.cMerge.RowsRemoved(1, 1, true);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 1-1 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 2-3\n", cTest);
+	cTest.cMerge.RowsInserted(1, 2, true);
+	cTest.cMerge.RowsInserted(2, 1, false);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 4-4 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 5-6\n", cTest);
+
+	//A point taken gets the side's rows.
+	AssertTrue(cTest.cMerge.Take(0, TMS_Left, &cTest.cEdit));
+	AssertLSize(4, cTest.cEdit.uiStartRow);
+	AssertLSize(4, cTest.cEdit.uiEndRow);
+	AssertLSize(2, cTest.cEdit.uiNumRows);
+	AssertMergeChanges("change base 2-4; left 2-4 modified taken; right 2-4 unchanged; result 4-6 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 7-8\n", cTest);
+	cTest.Kill();
+
+	//Rows taken out across changes: from the middle of the first one's last row to the end of the second one.
+	cTest.Init("a\nb\nC\nD\ne\nf", "a\nb\nc\nd\ne\nf", "a\nb\nc\nd\ne\nF");
+	cTest.cMerge.RowsRemoved(3, 2, false);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 2-4 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 4-4 edited\n", cTest);
+	AssertLSize(4, cTest.cMerge.NumResultRows());
+	cTest.Kill();
+
+	//Whole rows from above the first to inside it.
+	cTest.Init("a\nb\nC\nD\ne\nf", "a\nb\nc\nd\ne\nf", "a\nb\nc\nd\ne\nF");
+	cTest.cMerge.RowsRemoved(1, 2, true);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 1-2 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 3-4\n", cTest);
+
+	//Every row taken out leaves the result its one row.
+	cTest.cMerge.RowsRemoved(0, 3, false);
+	AssertLSize(1, cTest.cMerge.NumResultRows());
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 1-1 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 1-1 edited\n", cTest);
+	cTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A merge whose result is a text document edited as a text area edits
+// it, with its undo history: the document's edits are told to the merge
+// unless the merge gave them, and the history's changes as a view is told
+// them.
+//
+//////////////////////////////////////////////////////////////////////////
+class CMergeTestView : public CTestTextEditingView, public CTextDocumentListener
+{
+public:
+	CTextMerge*	mpcMerge;
+	bool		mbMergesEdit;
+
+	void	UndoChanged(STextUndoChange* psChange) override
+	{
+		CTestTextEditingView::UndoChanged(psChange);
+		mpcMerge->UndoChanged(psChange);
+	}
+
+	void	DocumentChanged(STextDocumentChange* psChange) override
+	{
+		if (!mbMergesEdit)
+		{
+			mpcMerge->Edited(psChange);
+		}
+	}
+};
+
+
+struct SMergeEditTest
+{
+	CTextMergeProducer	cProducer;
+	CTextMerge			cMerge;
+	CTextMergeEdit		cEdit;
+	CTextDocument		cDocument;
+	CMergeTestView		cView;
+	CTextEditing		cEditing;
+
+	void	Init(const char* szLeft, const char* szBase, const char* szRight);
+	void	Kill(void);
+	bool	Take(lsize uiChange, ETextMergeSide eSide);
+	void	MakeEdit(void);
+	void	Replace(size uiStart, size uiEnd, const char* szText);
+	void	Type(size uiPosition, const char* szText);
+	void	AssertChanges(const char* szExpected, size iLine);
+	void	AssertResult(const char* szExpected, size iLine);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SMergeEditTest::Init(const char* szLeft, const char* szBase, const char* szRight)
+{
+	cProducer.Init();
+	cMerge.Init();
+	cProducer.Produce(&cMerge, szLeft, szBase, szRight);
+	cEdit.Init();
+
+	cDocument.Init(szBase);
+	cDocument.GetUndo()->SetTypingPause(TEST_TEXT_MERGE_NO_PAUSE);
+	cView.Init(&cDocument);
+	cView.mpcMerge = &cMerge;
+	cView.mbMergesEdit = false;
+	cEditing.Init(&cDocument, &cView);
+	cEditing.ClearUndo();
+	cDocument.AddListener(&cView);
+	cMerge.KeepFirstState(cDocument.GetUndo()->GetCurrentId());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SMergeEditTest::Kill(void)
+{
+	cDocument.RemoveListener(&cView);
+	cEditing.Kill();
+	cView.Kill();
+	cDocument.Kill();
+	cEdit.Kill();
+	cMerge.Kill();
+	cProducer.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool SMergeEditTest::Take(lsize uiChange, ETextMergeSide eSide)
+{
+	if (!cMerge.Take(uiChange, eSide, &cEdit))
+	{
+		return false;
+	}
+	MakeEdit();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The merge's edit made in the document, as one edit of its history
+// that the merge isn't told of as typing.
+//
+//////////////////////////////////////////////////////////////////////////
+void SMergeEditTest::MakeEdit(void)
+{
+	STextRange	sRange;
+	CChars		szText;
+
+	szText.Init();
+	if (cEdit.GetReplacement(&cDocument, &sRange, &szText))
+	{
+		cView.mbMergesEdit = true;
+		cEditing.ReplaceRanges(&sRange, 1, szText.Text());
+		cView.mbMergesEdit = false;
+	}
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An edit by hand: the bytes uiStart to uiEnd become szText.
+//
+//////////////////////////////////////////////////////////////////////////
+void SMergeEditTest::Replace(size uiStart, size uiEnd, const char* szText)
+{
+	STextRange	sRange;
+
+	sRange.uiStart = uiStart;
+	sRange.uiEnd = uiEnd;
+	cEditing.ReplaceRanges(&sRange, 1, szText);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Characters typed one after another, which the history keeps as one edit.
+//
+//////////////////////////////////////////////////////////////////////////
+void SMergeEditTest::Type(size uiPosition, const char* szText)
+{
+	size	ui;
+
+	cEditing.SetCaretPosition(uiPosition);
+	for (ui = 0; szText[ui] != '\0'; ui++)
+	{
+		cEditing.Printable(szText[ui], true);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SMergeEditTest::AssertChanges(const char* szExpected, size iLine)
+{
+	AssertMergePrint(&cMerge, szExpected, iLine);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The document's text, and that the merge has as many rows for it as it has lines.
+//
+//////////////////////////////////////////////////////////////////////////
+void SMergeEditTest::AssertResult(const char* szExpected, size iLine)
+{
+	Validate(PrivateAssertString(szExpected, cDocument.Text(), true, NULL, iLine, __FILE__));
+	Validate(PrivateAssertLSize(cDocument.NumLines(), cMerge.NumResultRows(), NULL, iLine, __FILE__));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextMergeEditing(void)
+{
+	SMergeEditTest	cTest;
+
+	//Left changed rows 2 and 3, right row 5.  A row typed above the first change moves both.
+	cTest.Init("a\nb\nC\nD\ne\nf", "a\nb\nc\nd\ne\nf", "a\nb\nc\nd\ne\nF");
+	cTest.Replace(0, 0, "new\n");
+	AssertMergeResult("new\na\nb\nc\nd\ne\nf", cTest);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 3-5\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 6-7\n", cTest);
+
+	//A change taken is the side's rows in the document, and its rows there after an edit above it.
+	AssertTrue(cTest.Take(0, TMS_Left));
+	AssertMergeResult("new\na\nb\nC\nD\ne\nf", cTest);
+	AssertTrue(cTest.Take(1, TMS_Right));
+	AssertMergeResult("new\na\nb\nC\nD\ne\nF", cTest);
+	AssertLSize(0, cTest.cMerge.NumUnresolved());
+
+	//Undone, each is waiting again, and redone, taken.
+	AssertTrue(cTest.cEditing.Undo());
+	AssertMergeResult("new\na\nb\nC\nD\ne\nf", cTest);
+	AssertMergeChanges("change base 2-4; left 2-4 modified taken; right 2-4 unchanged; result 3-5\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 6-7\n", cTest);
+	AssertTrue(cTest.cEditing.Undo());
+	AssertMergeResult("new\na\nb\nc\nd\ne\nf", cTest);
+	AssertLSize(2, cTest.cMerge.NumUnresolved());
+	AssertTrue(cTest.cEditing.Redo());
+	AssertMergeChanges("change base 2-4; left 2-4 modified taken; right 2-4 unchanged; result 3-5\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 6-7\n", cTest);
+
+	//The first edit undone too, the changes are where they began.
+	AssertTrue(cTest.cEditing.Undo());
+	AssertTrue(cTest.cEditing.Undo());
+	AssertMergeResult("a\nb\nc\nd\ne\nf", cTest);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 2-4\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 5-6\n", cTest);
+	AssertFalse(cTest.cEditing.Undo());
+	AssertSize(4, cTest.cMerge.NumKeptStates());
+
+	//An edit after an undo drops the states that were undone.
+	cTest.Replace(4, 5, "X");
+	AssertMergeResult("a\nb\nX\nd\ne\nf", cTest);
+	AssertSize(2, cTest.cMerge.NumKeptStates());
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 2-4 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 5-6\n", cTest);
+	AssertFalse(cTest.cEditing.Redo());
+	cTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextMergeEditingSelection(void)
+{
+	SMergeEditTest	cTest;
+
+	//A selection replaced, from the end of the row above the first change to the start of its second row: the rows
+	//after the first are joined to it, so the change has none left, and the rows typed are above it.
+	cTest.Init("a\nb\nC\nD\ne\nf", "a\nb\nc\nd\ne\nf", "a\nb\nc\nd\ne\nF");
+	cTest.Replace(3, 6, "1\n2\n3");
+	AssertMergeResult("a\nb1\n2\n3d\ne\nf", cTest);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 4-4 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 5-6\n", cTest);
+	AssertSize(2, cTest.cMerge.NumKeptStates());
+
+	//One undo puts the selection and the change back.
+	AssertTrue(cTest.cEditing.Undo());
+	AssertMergeResult("a\nb\nc\nd\ne\nf", cTest);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 2-4\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 5-6\n", cTest);
+	cTest.Kill();
+
+	//A change whose rows were all taken out by hand, then taken: the side's rows go in where it was.
+	cTest.Init("a\nb\nC\nD\ne\nf", "a\nb\nc\nd\ne\nf", "a\nb\nc\nd\ne\nF");
+	cTest.Replace(4, 8, "");
+	AssertMergeResult("a\nb\ne\nf", cTest);
+	AssertTrue(cTest.Take(0, TMS_Left));
+	AssertMergeResult("a\nb\nC\nD\ne\nf", cTest);
+	AssertTrue(cTest.cEditing.Undo());
+	AssertMergeResult("a\nb\ne\nf", cTest);
+	AssertMergeChanges("change base 2-4; left 2-4 modified waiting; right 2-4 unchanged; result 2-2 edited\n"
+		"change base 5-6; left 5-6 unchanged; right 5-6 modified waiting; result 3-4\n", cTest);
+	cTest.Kill();
+
+	//The last rows taken, and a side with a carriage return in its rows: the document has the side's bytes.
+	cTest.Init("a\r\nB\r\n", "a\nb", "a\nb");
+	AssertTrue(cTest.Take(0, TMS_Left));
+	AssertMergeResult("a\r\nB\r\n", cTest);
+	AssertTrue(cTest.cEditing.Undo());
+	AssertMergeResult("a\nb", cTest);
+	cTest.Kill();
+
+	//The rows at the end taken out by a side, and put back by an undo.
+	cTest.Init("a", "a\nb\nc", "a\nb\nc");
+	AssertTrue(cTest.Take(0, TMS_Left));
+	AssertMergeResult("a", cTest);
+	AssertTrue(cTest.cEditing.Undo());
+	AssertMergeResult("a\nb\nc", cTest);
+	cTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextMergeKeptStates(void)
+{
+	SMergeEditTest	cTest;
+	STextUndoChange	sChange;
+	size			uiFirst;
+	size			ui;
+
+	//Characters typed one after another are one state of the history, which is given a new number for each: the
+	//changes are kept under the number it has last.
+	cTest.Init("a\nB\nc", "a\nb\nc", "a\nb\nc");
+	uiFirst = cTest.cDocument.GetUndo()->GetCurrentId();
+	AssertSize(1, cTest.cMerge.NumKeptStates());
+	AssertTrue(cTest.cMerge.IsStateKept(uiFirst));
+	cTest.Type(3, "xy");
+	AssertMergeResult("a\nbxy\nc", cTest);
+	AssertInt(TUC_Kept, cTest.cView.maiUndoChanges.GetValue(0));
+	AssertInt(TUC_Merged, cTest.cView.maiUndoChanges.GetValue(1));
+	AssertSize(2, cTest.cMerge.NumKeptStates());
+	AssertTrue(cTest.cMerge.IsStateKept(cTest.cDocument.GetUndo()->GetCurrentId()));
+	AssertTrue(cTest.cMerge.GetChange(0)->bEdited);
+
+	//One undo takes both out, and the change is as it was before them.
+	AssertTrue(cTest.cEditing.Undo());
+	AssertMergeResult("a\nb\nc", cTest);
+	AssertFalse(cTest.cMerge.GetChange(0)->bEdited);
+	AssertTrue(cTest.cEditing.Redo());
+	AssertTrue(cTest.cMerge.GetChange(0)->bEdited);
+	cTest.Kill();
+
+	//A side ignored changes no text; told of a state for it all the same, an undo to the state before puts the side
+	//back as waiting.
+	cTest.Init("a\nL\nc", "a\nb\nc", "a\nR\nc");
+	uiFirst = cTest.cDocument.GetUndo()->GetCurrentId();
+	AssertTrue(cTest.cMerge.Ignore(0, TMS_Left));
+	sChange.eChange = TUC_Kept;
+	sChange.uiIdBefore = uiFirst;
+	sChange.uiIdAfter = uiFirst + 1000;
+	cTest.cMerge.UndoChanged(&sChange);
+	AssertSize(2, cTest.cMerge.NumKeptStates());
+	sChange.eChange = TUC_Undone;
+	sChange.uiIdBefore = uiFirst + 1000;
+	sChange.uiIdAfter = uiFirst;
+	cTest.cMerge.UndoChanged(&sChange);
+	AssertMergeChanges("conflict base 1-2; left 1-2 modified waiting; right 1-2 modified waiting; result 1-2\n", cTest);
+	sChange.eChange = TUC_Redone;
+	sChange.uiIdBefore = uiFirst;
+	sChange.uiIdAfter = uiFirst + 1000;
+	cTest.cMerge.UndoChanged(&sChange);
+	AssertMergeChanges("conflict base 1-2; left 1-2 modified ignored; right 1-2 modified waiting; result 1-2\n", cTest);
+
+	//A state that isn't kept puts nothing back.
+	sChange.eChange = TUC_Undone;
+	sChange.uiIdAfter = uiFirst + 2000;
+	cTest.cMerge.UndoChanged(&sChange);
+	AssertMergeChanges("conflict base 1-2; left 1-2 modified ignored; right 1-2 modified waiting; result 1-2\n", cTest);
+	cTest.Kill();
+
+	//No more states are kept than the history keeps: the oldest goes, and the newest can still be undone.
+	cTest.Init("a\nB\nc", "a\nb\nc", "a\nb\nc");
+	uiFirst = cTest.cDocument.GetUndo()->GetCurrentId();
+	for (ui = 0; ui < TEXT_MERGE_KEPT_STATES + 5; ui++)
+	{
+		cTest.Replace(0, 0, "n\n");
+	}
+	AssertSize(TEXT_MERGE_KEPT_STATES, cTest.cMerge.NumKeptStates());
+	AssertFalse(cTest.cMerge.IsStateKept(uiFirst));
+	AssertLSize(TEXT_MERGE_KEPT_STATES + 6, cTest.cMerge.GetChange(0)->uiResultStart);
+	AssertTrue(cTest.cEditing.Undo());
+	AssertLSize(TEXT_MERGE_KEPT_STATES + 5, cTest.cMerge.GetChange(0)->uiResultStart);
+	AssertLSize(cTest.cDocument.NumLines(), cTest.cMerge.NumResultRows());
+	cTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextMergeTransferRow(void)
+{
+	SMergeTest	cTest;
+
+	//No changes: every row is itself.
+	cTest.Init("a\nb", "a\nb", "a\nb");
+	AssertDouble(1.5, cTest.cMerge.TransferRow(TMP_Left, TMP_Right, 1.5), 6);
+	cTest.Kill();
+
+	//Left put two rows in at row 1, and right changed row 3 into three rows.
+	cTest.Init("a\nN\nM\nb\nc\nd\ne", "a\nb\nc\nd\ne", "a\nb\nc\nX\nY\nZ\ne");
+	AssertMergeChanges("change base 1-1; left 1-3 inserted waiting; right 1-1 unchanged; result 1-1\n"
+		"change base 3-4; left 5-6 unchanged; right 3-6 modified waiting; result 3-4\n", cTest);
+
+	//Before the changes rows are the same, between them they are moved by the changes before, and after them by all.
+	AssertDouble(0.5, cTest.cMerge.TransferRow(TMP_Left, TMP_Result, 0.5), 6);
+	AssertDouble(1.5, cTest.cMerge.TransferRow(TMP_Left, TMP_Result, 3.5), 6);
+	AssertDouble(3.5, cTest.cMerge.TransferRow(TMP_Result, TMP_Left, 1.5), 6);
+	AssertDouble(4.25, cTest.cMerge.TransferRow(TMP_Left, TMP_Result, 6.25), 6);
+	AssertDouble(6.25, cTest.cMerge.TransferRow(TMP_Result, TMP_Right, 4.25), 6);
+	AssertDouble(-2.0, cTest.cMerge.TransferRow(TMP_Left, TMP_Result, -2.0), 6);
+
+	//Rows a pane has that the other hasn't are all the point they were put in at; from there the first of them.
+	AssertDouble(1.0, cTest.cMerge.TransferRow(TMP_Left, TMP_Result, 1.0), 6);
+	AssertDouble(1.0, cTest.cMerge.TransferRow(TMP_Left, TMP_Result, 2.5), 6);
+	AssertDouble(3.0, cTest.cMerge.TransferRow(TMP_Result, TMP_Left, 1.0), 6);
+
+	//Inside a change a row maps across it in proportion.
+	AssertDouble(4.5, cTest.cMerge.TransferRow(TMP_Result, TMP_Right, 3.5), 6);
+	AssertDouble(3.5, cTest.cMerge.TransferRow(TMP_Right, TMP_Result, 4.5), 6);
+
+	//A side to the other side goes through the result.
+	AssertDouble(4.5, cTest.cMerge.TransferRow(TMP_Left, TMP_Right, 5.5), 6);
+	AssertDouble(5.5, cTest.cMerge.TransferRow(TMP_Right, TMP_Left, 4.5), 6);
+	AssertDouble(1.0, cTest.cMerge.TransferRow(TMP_Left, TMP_Right, 2.0), 6);
+
+	//Once a change is taken the result has its rows, and they map one to one to the side's.
+	AssertTrue(cTest.Take(0, TMS_Left));
+	AssertDouble(2.5, cTest.cMerge.TransferRow(TMP_Left, TMP_Result, 2.5), 6);
+	AssertDouble(1.0, cTest.cMerge.TransferRow(TMP_Result, TMP_Right, 2.5), 6);
+	AssertDouble(6.0, cTest.cMerge.TransferRow(TMP_Result, TMP_Right, 6.0), 6);
+	AssertDouble(6.0, cTest.cMerge.TransferRow(TMP_Left, TMP_Right, 6.0), 6);
+	cTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestTextMerge(void)
 {
 	BeginTests();
@@ -747,6 +1274,11 @@ void TestTextMerge(void)
 	TestTextMergeSame();
 	TestTextMergeTake();
 	TestTextMergeNonConflicting();
+	TestTextMergeRowsEdited();
+	TestTextMergeEditing();
+	TestTextMergeEditingSelection();
+	TestTextMergeKeptStates();
+	TestTextMergeTransferRow();
 	TestTextMergeRandom();
 	TestTextMergeAsGit();
 

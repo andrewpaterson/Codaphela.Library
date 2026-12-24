@@ -20,6 +20,8 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __TEXT_MERGE_H__
 #define __TEXT_MERGE_H__
+#include "BaseLib/TextEditing.h"
+#include "BaseLib/UndoStack.h"
 #include "TextRows.h"
 
 
@@ -54,6 +56,15 @@ enum ETextMergeKind : uint8
 };
 
 
+//A pane of a merge's view: the result is between the two sides.
+enum ETextMergePane : uint8
+{
+	TMP_Left,
+	TMP_Result,
+	TMP_Right
+};
+
+
 //What has been done with a side of a change.  A side that left the base's rows alone has nothing to be done.
 enum ETextMergeState : uint8
 {
@@ -64,20 +75,31 @@ enum ETextMergeState : uint8
 };
 
 
+//What of a change isn't fixed when its merge is made: its rows in the result, what has been done with each side, and
+//whether its rows in the result have been edited by hand (they may not be the base's any more).  It is what is kept of
+//a change for each state of the result's undo history.
+struct STextMergeChangeState
+{
+	lsize			uiResultStart;
+	lsize			uiResultEnd;
+	ETextMergeState	aeState[TEXT_MERGE_SIDES];
+	bool			bEdited;
+};
+
+typedef CArrayLargeTemplate<STextMergeChangeState>	CArrayTextMergeChangeState;
+
+
 //One change of a merge: rows of the base that a side changed, or both did.  Its rows on the left, in the base and on
 //the right are [auiStart, auiEnd) by ETextMergeText, and its rows in the result [uiResultStart, uiResultEnd); any of
 //them can be no rows (a point).  Each side has what it did to the base's rows and what has been done with it.
 //
 //It is a conflict if the two sides changed the rows differently, and bSame if they changed them alike; otherwise one
 //side changed them.  It is resolved when no side is waiting.
-struct STextMergeChange
+struct STextMergeChange : public STextMergeChangeState
 {
 	lsize			auiStart[TEXT_MERGE_TEXTS];
 	lsize			auiEnd[TEXT_MERGE_TEXTS];
-	lsize			uiResultStart;
-	lsize			uiResultEnd;
 	ETextMergeKind	aeKind[TEXT_MERGE_SIDES];
-	ETextMergeState	aeState[TEXT_MERGE_SIDES];
 	bool			bConflict;
 	bool			bSame;
 
@@ -90,8 +112,21 @@ struct STextMergeChange
 typedef CArrayLargeTemplate<STextMergeChange>	CArrayTextMergeChange;
 
 
+//A state of the result's undo history that the merge's changes are kept for.
+struct STextMergeKeptState
+{
+	size	uiId;
+	lsize	uiResultRows;
+};
+
+typedef CArrayTemplate<STextMergeKeptState>	CArrayTextMergeKeptState;
+
+#define TEXT_MERGE_KEPT_STATES	UNDO_STACK_MAXIMUM	//No more are kept than a text's history keeps.
+
+
 //An edit of a merge's result: its rows [uiStartRow, uiEndRow) become the uiNumRows rows szRows is, joined with line
-//feeds.  No rows for no rows is nothing to do (IsNothing).  Apply makes the edit in a text of rows.
+//feeds.  No rows for no rows is nothing to do (IsNothing).  Apply makes the edit in a text of rows; GetReplacement
+//says what to replace in a text document, a text area's, to make it there.
 class CTextMergeEdit
 {
 public:
@@ -105,6 +140,7 @@ public:
 	void	Set(lsize uiStart, lsize uiEnd, CTextRows* pcRows, lsize uiFromRow, lsize uiToRow);
 	bool	IsNothing(void) const;
 	void	Apply(CTextRows* pcResult);
+	bool	GetReplacement(CTextDocument* pcDocument, STextRange* psRange, CChars* pszText);
 };
 
 
@@ -120,14 +156,26 @@ ETextMergeSide	GetOtherTextMergeSide(ETextMergeSide eSide);
 //to make in the result, which whatever holds the text makes: a text area, so that it is one undo step like any other,
 //or a CTextRows (CTextMergeEdit::Apply).  The result always has a row: when every row is replaced by none, one empty
 //row is left, after the changes.
+//
+//The result is edited by hand too.  The merge is told each edit as a text document's listeners are (Edited) and moves
+//its changes' rows in the result: an edit above a change moves it, one inside it grows or shrinks it, and a change
+//whose rows are all taken out is a point, which rows put in at it go above.  An edit the merge gave isn't told to it.
+//
+//For each state of the result's undo history the merge keeps what has been done with each change and its rows in the
+//result (KeepFirstState, then UndoChanged as the text's view is told of its history).  An undo or a redo puts back
+//what was kept for the state it lands on, so a change taken and undone is waiting again.
+//
+//TransferRow maps a row of one pane of a view to the row it lines up with in another.
 //Design page: Docs/libraries/standardlib/text-diff.md
 class CTextMerge
 {
 friend class CTextMergeProducer;
 protected:
 	CTextRows				macTexts[TEXT_MERGE_TEXTS];
-	CArrayTextMergeChange	masChanges;
-	lsize					muiResultRows;
+	CArrayTextMergeChange		masChanges;
+	lsize						muiResultRows;
+	CArrayTextMergeKeptState	masKeptStates;	//In the history's order, the oldest first.
+	CArrayTextMergeChangeState	masKeptChanges;	//Every change for each of masKeptStates, in its order.
 
 public:
 	void				Init(void);
@@ -146,6 +194,19 @@ public:
 	bool				ResolveUsing(lsize uiChange, ETextMergeSide eSide, CTextMergeEdit* pcEdit);
 	bool				FindNonConflicting(lsize uiFrom, bool bLeft, bool bRight, lsize* puiChange, ETextMergeSide* peSide);
 
+	void				Edited(STextDocumentChange* psChange);
+	void				RowEdited(lsize uiRow);
+	void				RowsInserted(lsize uiRow, lsize uiNumRows, bool bRowStart);
+	void				RowsRemoved(lsize uiRow, lsize uiNumRows, bool bWholeRows);
+
+	void				KeepFirstState(size uiId);
+	void				UndoChanged(STextUndoChange* psChange);
+	size				NumKeptStates(void);
+	bool				IsStateKept(size uiId);
+
+	float64				TransferRow(ETextMergePane eFrom, ETextMergePane eTo, float64 fRow);
+	void				GetPaneRows(STextMergeChange* psChange, ETextMergePane ePane, lsize* puiStart, lsize* puiEnd);
+
 	void				Print(CChars* psz);
 	void				Dump(void);
 
@@ -154,7 +215,14 @@ protected:
 	STextMergeChange*	AddChange(lsize uiBaseStart, lsize uiBaseEnd, lsize uiLeftStart, lsize uiLeftEnd, lsize uiRightStart, lsize uiRightEnd);
 	lsize				CountChanges(bool bConflicts, bool bUnresolved);
 	void				ResultRowsChanged(lsize uiChange, lsize uiNumBefore, lsize uiNumAfter);
+	lsize				CountRemovedBefore(lsize uiFirst, lsize uiNumRows, lsize uiRow);
 	void				PrintSide(CChars* psz, const char* szName, STextMergeChange* psChange, ETextMergeSide eSide);
+	size				FindKeptState(size uiId);
+	void				KeepStateAt(size uiIndex, size uiId);
+	void				ForgetStatesFrom(size uiIndex);
+	void				PutBackState(size uiId);
+	float64				TransferBetween(ETextMergePane eFrom, ETextMergePane eTo, float64 fRow);
+	lsize				FindChangeEndingAfter(ETextMergePane ePane, float64 fRow);
 };
 
 
