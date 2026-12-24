@@ -1,3 +1,4 @@
+#include "BaseLib/StdRandom.h"
 #include "SupportLib/BitmapPacker.h"
 #include "TestLib/Assert.h"
 
@@ -31,6 +32,10 @@ void TestBitmapPackerBitRows(void)
 	AssertInt((uint32)0x0F, cBits.GetWord(1, 32));
 	AssertInt((uint32)0, cBits.GetWord(0, 28));
 	AssertInt(6, cBits.Count());
+	AssertInt(6, cBits.LongestRun(1, true));
+	AssertInt(30, cBits.LongestRun(1, false));
+	AssertInt(0, cBits.LongestRun(0, true));
+	AssertInt(cBits.miWidth, cBits.LongestRun(0, false));
 	cBits.Kill();
 
 	cBits.Init(3, 3);
@@ -136,6 +141,113 @@ void TestBitmapPackerPack(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a shape first fits by asking at every place there is, for Find to
+// be held to.  -1 for nowhere.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestBitmapPackerFirst(CBitmapPacker* pcPacker, CBitRows* pcShape, int iMostY, int iStep, int iWithin, int* px, int* py)
+{
+	int		x;
+	int		y;
+	bool	bWithin;
+
+	*px = -1;
+	*py = -1;
+	iMostY = ((iMostY < 0) || (iMostY > pcPacker->GetHeight())) ? pcPacker->GetHeight() : iMostY;
+	for (y = 0; y <= iMostY; y += iStep)
+	{
+		for (x = 0; x + pcShape->miWidth <= pcPacker->mcSpace.miWidth; x += iStep)
+		{
+			bWithin = (iWithin == 0) || (((x % iWithin) + pcShape->miWidth <= iWithin) && ((y % iWithin) + pcShape->miHeight <= iWithin));
+			if (bWithin && pcPacker->Fits(pcShape, x, y))
+			{
+				*px = x;
+				*py = y;
+				return;
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Three hundred random shapes, ragged, thin and with holes, into a space
+// three words wide: each is put where it first fits, whatever of the
+// space Find doesn't look at.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBitmapPackerFind(void)
+{
+	CBitmapPacker	cPacker;
+	CBitRows		cShape;
+	CRandom			cRandom;
+	int				iMostY;
+	int				iWithin;
+	int				iStep;
+	int				iFound;
+	int				iWidth;
+	int				iHeight;
+	int				x;
+	int				y;
+	int				iFirstX;
+	int				iFirstY;
+	int				i;
+	int				j;
+	int				k;
+
+	cRandom.Init(86);
+	cPacker.Init(90);
+	iFound = 0;
+	for (i = 0; i < 300; i++)
+	{
+		iWidth = ((i % 3) == 0) ? cRandom.Next(1, 40) : cRandom.Next(1, 8);
+		iHeight = ((i % 3) == 1) ? cRandom.Next(1, 30) : cRandom.Next(1, 6);
+		cShape.Init(iWidth, iHeight);
+		for (j = 0; j < iHeight; j++)
+		{
+			for (k = 0; k < iWidth; k++)
+			{
+				if (cRandom.Next(0, 9) < 8)
+				{
+					cShape.Set(k, j);
+				}
+			}
+		}
+
+		//Within blocks of eight; at multiples of four; no higher than half way; and last, as it's then added, anywhere.
+		for (j = 3; j >= 0; j--)
+		{
+			iWithin = (j == 3) ? 8 : 0;
+			iStep = (j == 2) ? 4 : 1;
+			iMostY = (j == 1) ? (cPacker.GetHeight() / 2) : -1;
+			TestBitmapPackerFirst(&cPacker, &cShape, iMostY, iStep, iWithin, &iFirstX, &iFirstY);
+			AssertBool(iFirstX >= 0, cPacker.Find(&cShape, &x, &y, iMostY, iStep, iWithin));
+			if (iFirstX >= 0)
+			{
+				AssertInt(iFirstX, x);
+				AssertInt(iFirstY, y);
+				iFound += (j > 0) ? 1 : 0;
+			}
+		}
+		cPacker.Add(&cShape, x, y);
+		cShape.Kill();
+	}
+	AssertTrue(iFound > 300);
+
+	//What's kept of the rows is what's so of them.
+	for (j = 0; j < cPacker.GetHeight(); j++)
+	{
+		AssertInt(90 - cPacker.mcSpace.CountRow(j), cPacker.maiClear.GetValue((lsize)j));
+		AssertInt(cPacker.mcSpace.LongestRun(j, false), cPacker.maiClearRun.GetValue((lsize)j));
+	}
+	cPacker.Kill();
+	cRandom.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBitmapPacker(void)
@@ -144,6 +256,7 @@ void TestBitmapPacker(void)
 
 	TestBitmapPackerBitRows();
 	TestBitmapPackerPack();
+	TestBitmapPackerFind();
 
 	TestStatistics();
 }

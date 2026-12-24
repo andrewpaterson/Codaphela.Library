@@ -106,6 +106,11 @@ of their cells' area, and the layout's sides are rounded up to whole pages.  Cha
 which bounding rectangles can't: packed as rectangles along a skyline, charts filled 0.31 to 0.53 of their layouts;
 packed as cells, 0.44 to 0.63 (2026-11-15).
 
+Nearly all of the time is [`CBitmapPacker::Find`] looking along rows.  A height is passed over if one of the shape's rows
+has more bits set than the space's row has clear, or more of them side by side than the space has.  The second leaves
+about a third of the rows: the bark of a birch, 2,663 charts, was packed in 4.1 s without it (Release x64, 2026-12-24),
+and the whole tree is made in 2.9 s where it took 4.7.  Where a shape goes is the same.
+
 With mbOnPages a chart no bigger than a page is placed within one page, and a bigger one from a page's corner, if that
 takes the layout no more than a quarter of a page higher than the best place would ([`CBitmapPacker::Find`]'s step and
 within).  A chart on one page is baked again with that page alone, where across a corner it would take four.  A box, a

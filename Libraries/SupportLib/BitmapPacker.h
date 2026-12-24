@@ -46,6 +46,7 @@ public:
 	uint32	GetWord(int y, int iBit);  //The 32 bits from x = iBit, 0 past the edges.
 	int		Count(void);
 	int		CountRow(int y);
+	int		LongestRun(int y, bool bSet);  //The most bits side by side in a row that are set, or clear.
 
 	void	Grow(CBitRows* pcDest);  //Every bit set and those beside it (across and diagonally), a bit wider all round.
 	void	Turn(CBitRows* pcDest);  //A quarter turn anticlockwise: (x, y) to (height - 1 - y, x).
@@ -54,12 +55,14 @@ public:
 
 //Shapes packed into a space of a fixed width, each where it first fits, lowest and then leftmost, without touching those
 //there (a raster packer, as xatlas's).  The space grows taller as it needs to.  How many bits each of its rows has clear is
-//kept, so a place where a shape's rows have more bits set than the space's rows have clear isn't looked at.
+//kept, and the most of them side by side, so a height where one of a shape's rows has more bits set, or more side by side,
+//than the space's row there has room for isn't looked along.
 class CBitmapPacker
 {
 public:
 	CBitRows		mcSpace;
 	CArrayLargeInt	maiClear;
+	CArrayLargeInt	maiClearRun;  //Each row's longest run of clear bits.
 
 	void	Init(int iWidth);
 	void	Kill(void);

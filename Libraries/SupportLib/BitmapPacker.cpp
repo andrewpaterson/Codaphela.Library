@@ -169,6 +169,27 @@ int CBitRows::CountRow(int y)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+int CBitRows::LongestRun(int y, bool bSet)
+{
+	int		x;
+	int		iRun;
+	int		iLongest;
+
+	iRun = 0;
+	iLongest = 0;
+	for (x = 0; x < miWidth; x++)
+	{
+		iRun = (Get(x, y) == bSet) ? (iRun + 1) : 0;
+		iLongest = (iRun > iLongest) ? iRun : iLongest;
+	}
+	return iLongest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // pcDest is two bits wider and taller, so bit (x, y) is its (x + 1,
 // y + 1).
 //
@@ -234,6 +255,7 @@ void CBitmapPacker::Init(int iWidth)
 {
 	mcSpace.Init(iWidth, 0);
 	maiClear.Init();
+	maiClearRun.Init();
 }
 
 
@@ -243,6 +265,7 @@ void CBitmapPacker::Init(int iWidth)
 //////////////////////////////////////////////////////////////////////////
 void CBitmapPacker::Kill(void)
 {
+	maiClearRun.Kill();
 	maiClear.Kill();
 	mcSpace.Kill();
 }
@@ -288,6 +311,7 @@ bool CBitmapPacker::Fits(CBitRows* pcShape, int x, int y)
 bool CBitmapPacker::Find(CBitRows* pcShape, int* px, int* py, int iMostY, int iStep, int iWithin)
 {
 	CArrayLargeInt	aiSet;
+	CArrayLargeInt	aiSetRun;
 	int				x;
 	int				y;
 	int				iRow;
@@ -298,9 +322,11 @@ bool CBitmapPacker::Find(CBitRows* pcShape, int* px, int* py, int iMostY, int iS
 		return false;
 	}
 	aiSet.Init();
+	aiSetRun.Init();
 	for (iRow = 0; iRow < pcShape->miHeight; iRow++)
 	{
 		aiSet.Add(pcShape->CountRow(iRow));
+		aiSetRun.Add(pcShape->LongestRun(iRow, true));
 	}
 	if ((iMostY < 0) || (iMostY > mcSpace.miHeight))
 	{
@@ -315,7 +341,7 @@ bool CBitmapPacker::Find(CBitRows* pcShape, int* px, int* py, int iMostY, int iS
 		bRoom = (iWithin <= 0) || ((y % iWithin) + pcShape->miHeight <= iWithin);
 		for (iRow = 0; (iRow < pcShape->miHeight) && (y + iRow < mcSpace.miHeight) && bRoom; iRow++)
 		{
-			bRoom = (aiSet.GetValue((lsize)iRow) <= maiClear.GetValue((lsize)(y + iRow)));
+			bRoom = (aiSet.GetValue((lsize)iRow) <= maiClear.GetValue((lsize)(y + iRow))) && (aiSetRun.GetValue((lsize)iRow) <= maiClearRun.GetValue((lsize)(y + iRow)));
 		}
 		for (x = 0; bRoom && (x + pcShape->miWidth <= mcSpace.miWidth); x += iStep)
 		{
@@ -323,11 +349,13 @@ bool CBitmapPacker::Find(CBitRows* pcShape, int* px, int* py, int iMostY, int iS
 			{
 				*px = x;
 				*py = y;
+				aiSetRun.Kill();
 				aiSet.Kill();
 				return true;
 			}
 		}
 	}
+	aiSetRun.Kill();
 	aiSet.Kill();
 	return false;
 }
@@ -346,6 +374,7 @@ void CBitmapPacker::Add(CBitRows* pcShape, int x, int y)
 	{
 		mcSpace.SetHeight(mcSpace.miHeight + 1);
 		maiClear.Add(mcSpace.miWidth);
+		maiClearRun.Add(mcSpace.miWidth);
 	}
 	for (j = 0; j < pcShape->miHeight; j++)
 	{
@@ -357,6 +386,7 @@ void CBitmapPacker::Add(CBitRows* pcShape, int x, int y)
 			}
 		}
 		maiClear.SetValue((lsize)(y + j), maiClear.GetValue((lsize)(y + j)) - pcShape->CountRow(j));
+		maiClearRun.SetValue((lsize)(y + j), mcSpace.LongestRun(y + j, false));
 	}
 }
 
