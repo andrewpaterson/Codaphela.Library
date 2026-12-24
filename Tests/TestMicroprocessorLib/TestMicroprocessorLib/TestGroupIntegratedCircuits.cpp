@@ -165,6 +165,52 @@ void TestGroupRegister(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Data let go of before the clock's edge: the register takes it while the
+// bus still holds it, as a write that ends just after its data, and keeps
+// what it had once the bus doesn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGroupRegisterDataLetGo(int64 iNanoseconds, uint32 uiExpected)
+{
+	CTestBoard			cBoard;
+	SGroupPinRole		asRoles[8];
+	size				uiRoles;
+	CRegister*			pcRegister;
+	SGroupTestBus		sData;
+	SGroupTestBus		sClock;
+	SGroupTestBus		sEnable;
+	size				i;
+
+	cBoard.Init();
+	uiRoles = CRegister::GetRoles(asRoles, 8, false);
+	pcRegister = &OTMalloc<CRegister>(cBoard.mpcTop, "U1", OTMalloc<CGroupPins>(1, asRoles, uiRoles, cBoard.mpcFamily), false);
+	cBoard.Power(pcRegister);
+	sData.Init(&cBoard, "D", 0x5A, 8);
+	sClock.Init(&cBoard, "CP", 0, 1);
+	sEnable.Init(&cBoard, "OE", 0, 1);
+	sData.Connect(pcRegister->GetGroupPins(), RR_Data, 0);
+	sClock.Connect(pcRegister->GetGroupPins(), RR_Clock, 0);
+	sEnable.Connect(pcRegister->GetGroupPins(), RR_OutputEnable, 0);
+	cBoard.Start();
+	SettleGroupTest(&cBoard);
+	AssertInt(0, pcRegister->GetValue(0));
+
+	for (i = 0; i < 8; i++)
+	{
+		sData.apcBits[i]->GetConstantPins()->GetOutput(0)->WriteImpedance(cBoard.mpcTimeline);
+	}
+	cBoard.mpcTimeline->RunToTime(NanosecondsToTime(iNanoseconds));
+	AssertInt(TV_Undriven, cBoard.Value(sData.apcTraces[1]));
+	sClock.Write(&cBoard, 1);
+	SettleGroupTest(&cBoard);
+	AssertInt(uiExpected, pcRegister->GetValue(0));
+
+	cBoard.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A 74LVC273: the data is taken on a rising clock, and while master reset
 // is low what's held is cleared and the clock ignored.  Its outputs always
 // drive.  Not known at power up, the reset makes it known.
@@ -956,6 +1002,8 @@ void TestGroupIntegratedCircuits(void)
 
 	TestGroupGateArray();
 	TestGroupRegister();
+	TestGroupRegisterDataLetGo(4, 0x5A);
+	TestGroupRegisterDataLetGo(40, 0);
 	TestGroupRegisterMasterReset();
 	TestGroupBusBuffer();
 	TestGroupBusTransceiver();

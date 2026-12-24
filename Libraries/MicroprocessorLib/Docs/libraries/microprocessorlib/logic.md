@@ -103,7 +103,8 @@ Driving and undriving are changes the ports must see:
 - A chip whose input isn't known writes an output it can't work out with [`CLogicPort::WriteUnknown`].  The trace is as if
   undriven, but the port hasn't let go of it, which matters to a signal watch ([Signal watch](#signal-watch)).
 - An output can have a resistor in series ([`CLogicPort::SetSeriesResistance`]), and then drives its trace weakly through
-  it.  It loses to an output on the trace itself, and drives the trace along an RC curve once that lets go.
+  it.  It loses to an output on the trace itself, and drives the trace along an RC curve once that lets go.  Changed
+  while the trace is still on a curve, it takes the trace back from where that has got to.
 - A chip with no power slews forever (its slew time is the largest [`int64`]); such a slew drives nothing and its
   transition isn't worked out, where Logicim would never finish working it out.
 
@@ -370,7 +371,9 @@ LVC output's slew.
 | Read data's hold, after PHI2 falls | about 1ns, measured, checked by the signal watch | not known |
 
 Data that is let go as PHI2 falls, by the edge itself, is still read: a trace's capacitance holds what it was at, for
-10ns here ([`CTrace::GetHeldVoltage`], [`CLogicPortBus::ReadHeld`]), where every other input reads undriven at once.
+10ns here ([`CTrace::GetHeldVoltage`], [`CLogicPortBus::ReadHeld`]).  What a register, counter, flip-flop, latch or
+memory takes at its clock or at the end of a write is read the same way ([`CGroupPins::ReadHeldBits`],
+[`CGroupPins::ReadKnownBits`]).  Every other input, clocks and enables among them, reads undriven at once.
 
 The 5V times are used from 4.5V up.  The 3.3V ones are the datasheet's greatest, not measured.  BE's time is hard to
 measure: a fairly strong pull resistor moves the voltage as soon as the processor lets go.

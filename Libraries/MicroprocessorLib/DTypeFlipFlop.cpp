@@ -172,7 +172,7 @@ void CDTypeFlipFlop::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 		{
 			if (pcPort->Read(pcTimeline).IsHigh())
 			{
-				sDataValue = pcPins->GetData()->Read(pcTimeline);
+				sDataValue = pcPins->GetData()->ReadHeld(pcTimeline);
 				if (sDataValue.IsHigh())
 				{
 					bStateChanged = ChangeState(true);

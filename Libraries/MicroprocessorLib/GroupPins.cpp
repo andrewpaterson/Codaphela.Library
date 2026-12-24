@@ -229,7 +229,8 @@ uint32 CGroupPins::ReadBits(CTimeline* pcTimeline, size uiRole, size uiGroup, bo
 //////////////////////////////////////////////////////////////////////////
 //
 // The group's bits of the role, as something that holds uiHeld takes them: a
-// bit that's neither high nor low stays as it was.
+// bit only just let go is what it was at (CLogicPort::ReadHeld), and one
+// that's neither high nor low stays as it is in uiHeld.
 //
 //////////////////////////////////////////////////////////////////////////
 uint32 CGroupPins::ReadHeldBits(CTimeline* pcTimeline, size uiRole, size uiGroup, uint32 uiHeld)
@@ -239,7 +240,7 @@ uint32 CGroupPins::ReadHeldBits(CTimeline* pcTimeline, size uiRole, size uiGroup
 
 	for (i = 0; i < GetBitCount(uiRole); i++)
 	{
-		sValue = GetPin(uiRole, uiGroup, i)->Read(pcTimeline);
+		sValue = GetPin(uiRole, uiGroup, i)->ReadHeld(pcTimeline);
 		if (sValue.IsHigh())
 		{
 			uiHeld |= 1 << i;
@@ -255,7 +256,8 @@ uint32 CGroupPins::ReadHeldBits(CTimeline* pcTimeline, size uiRole, size uiGroup
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Into psHeld each bit that's high or low, known; the others stay as held.
+// Into psHeld each bit that's high or low, or was when only just let go,
+// known; the others stay as held.
 //
 //////////////////////////////////////////////////////////////////////////
 void CGroupPins::ReadKnownBits(CTimeline* pcTimeline, size uiRole, size uiGroup, SKnownBits* psHeld)
@@ -265,7 +267,7 @@ void CGroupPins::ReadKnownBits(CTimeline* pcTimeline, size uiRole, size uiGroup,
 
 	for (i = 0; i < GetBitCount(uiRole); i++)
 	{
-		sValue = GetPin(uiRole, uiGroup, i)->Read(pcTimeline);
+		sValue = GetPin(uiRole, uiGroup, i)->ReadHeld(pcTimeline);
 		if (sValue.IsHigh() || sValue.IsLow())
 		{
 			psHeld->uiUnknown &= ~(1 << i);

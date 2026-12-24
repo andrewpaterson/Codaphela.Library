@@ -269,7 +269,7 @@ void CFlipFlopArray::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	}
 	else if ((uiRole == FFAR_Clock) && pcPort->Read(pcTimeline).IsHigh())
 	{
-		sData = pcPins->GetPin(FFAR_Data, uiFlipFlop)->Read(pcTimeline);
+		sData = pcPins->GetPin(FFAR_Data, uiFlipFlop)->ReadHeld(pcTimeline);
 		if (sData.IsHigh())
 		{
 			bState = true;
