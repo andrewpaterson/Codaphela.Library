@@ -360,7 +360,7 @@ The design and what is still open are in [`CodabaseLayers.txt`].
 
 The transactions are built in BaseLib (2026-10-17 to 2026-10-19).  [`CObjects`] doesn't use them: it writes through
 the direct session, which is an implicit write transaction.  They leave the write-through modes as they are:
-[`IWT_Yes`] also drives [`CObjects::LogicalDirty`], and whether the modes are still worth having is open.
+[`IWT_Yes`] also drives [`CObjects::LogicalDirty`], and they are to go (Not done).
 
 They are fully ACID, with one store of old versions and a private write set per transaction.  CoreLib's old
 transactions (Transaction, SubTransaction, TransactionController: a database per transaction holding copies of what
@@ -562,14 +562,6 @@ The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it 
 
 Open questions:
 
-- **What a read-only database does with a refused write.**  The options: fail when the object is marked dirty
-  (earliest, pointing at the code making the change); fail at flush or free and discard the change; keep the dirty
-  object in memory (it can't be freed); allow changes in memory only, a freed dirty object losing its change.  With
-  layering the game never writes to the level, so a refused write should only happen on a bug.  No read-only mode
-  exists yet.
-- **Whether new objects in a read-only session are an error**, or allowed until one has to be written.
-- **Whether the write-through modes go**, or [`IWT_Yes`] becomes "autocommit per change" ([`CodabaseTransactions.txt`]
-  and [`CodabaseLayers.txt`] both ask).
 - **How a read-only transaction gets an object view in [`CObjects`]**: the snapshot gives the right bytes, but they
   must be read into a read-only view of the transaction's own, not the shared object graph (wanted for threads with a
   view of their own: level 3 of [`StandardLib/ThreadSafetyPlan.txt`]).
@@ -597,6 +589,11 @@ Faults.  Each is read from the code and was seen in a test program unless it say
 
 Not built:
 
+- A read-only mode.  When it is built, changing a stored object fails as the object is marked dirty, which points at
+  the code making the change: with layering nothing writes to a read-only layer, so a refused write is a bug.  A new
+  object is allowed, and it is an error only when it would have to be written.
+- Checkpoints, in place of the write-through modes, which go: everything changed saved in one durable commit every few
+  seconds, so a crash takes a world back a little but never leaves it half changed ([`CheckpointPlan.txt`]).
 - No application stores objects in a Codabase, and [`CObjects`] doesn't use transactions.
 - A write set doesn't spill: a session keeps everything [`CObjects`] saves in memory until Close, so flushing before a
   free doesn't yet free memory for the virtual memory use.  A writable layer with no durability (no brackets, no

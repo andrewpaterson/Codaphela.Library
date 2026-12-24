@@ -117,9 +117,10 @@ Managed fields (M_*) and Ptr assignments mark objects dirty themselves.  Unmanag
 Open questions
 --------------
 
-  - What a read-only database does with a refused write (options above).
-  - Whether new objects in a read-only session are an error, or allowed until one has to be written.
-  - Whether write-through (IWT_Yes) becomes "autocommit per change".
+None.  All three were decided by the user, 2026-12-24:
+  - What a read-only database does with a refused write: it fails when the object is marked dirty (option 1 above).
+  - New objects in a read-only session are allowed, and it is an error when one would have to be written.
+  - Write-through (IWT_Yes) goes, with checkpoints in its place: CheckpointPlan.txt.
 
 
 Status from Claude's notes (2026-11-26)
