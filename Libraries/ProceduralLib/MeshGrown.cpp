@@ -55,6 +55,7 @@ void CMeshGrown::Init(void)
 }
 
 
+//noinspection RepeatedPattern: the fields described, as each class describes its own.
 void CMeshGrown::Class(void)
 {
 	CMeshGenerator::Class();

@@ -126,6 +126,9 @@
     <ClCompile Include="MeshRock.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="MeshScatter.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="MeshWood.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
@@ -281,6 +284,9 @@
     <ClInclude Include="MeshRock.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
+    <ClInclude Include="MeshScatter.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
     <ClInclude Include="MeshWood.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
@@ -371,6 +377,9 @@
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\climbers.md">
+      <Filter>Docs\libraries\procedurallib</Filter>
+    </None>
+    <None Include="Docs\libraries\procedurallib\scatter.md">
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\textures.md">

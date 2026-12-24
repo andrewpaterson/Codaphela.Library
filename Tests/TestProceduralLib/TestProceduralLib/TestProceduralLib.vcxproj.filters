@@ -72,6 +72,9 @@
     <ClCompile Include="TestMeshRock.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="TestMeshScatter.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="TestGrowth.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>

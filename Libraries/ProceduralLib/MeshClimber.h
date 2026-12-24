@@ -26,6 +26,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 //A climber's settings, in its table's order.  A holder keeps them by number: a new one goes at the end.
 enum EMeshClimberSetting
 {
+	//noinspection UnusedEnumerator: those after MCS_Leaves are read by their places after it (CMeshGrown).
 	MCS_Age,
 	MCS_Growth,
 	MCS_Cling,
