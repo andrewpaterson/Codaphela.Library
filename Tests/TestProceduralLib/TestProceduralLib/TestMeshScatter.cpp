@@ -127,7 +127,8 @@ static float32 TestMeshScatterUneven(CArrayScatterPlaces* pasPlaces)
 //////////////////////////////////////////////////////////////////////////
 //
 // As many as are asked for, on the ground and spread over all of it, and
-// none on the box's sides or under it.
+// none on the box's sides or under it.  Of four things copied there would
+// be about as many of each.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshScatterSpread(void)
@@ -138,6 +139,7 @@ void TestMeshScatterSpread(void)
 	float32				fX;
 	float32				fZ;
 	int32				iAstray;
+	int32				aiWhich[4];
 	int					i;
 
 	asPlaces.Init();
@@ -148,12 +150,19 @@ void TestMeshScatterSpread(void)
 	iAstray = 0;
 	fX = 0.0f;
 	fZ = 0.0f;
+	memset(aiWhich, 0, sizeof(aiWhich));
 	for (i = 0; i < asPlaces.NumElements(); i++)
 	{
 		psPlace = &asPlaces.Get(i)->sPlace;
 		iAstray += ((psPlace->pos.y != 0.0f) || (fabsf(psPlace->pos.x) > TEST_SCATTER_FIELD) || (fabsf(psPlace->pos.z) > TEST_SCATTER_FIELD)) ? 1 : 0;
 		fX += psPlace->pos.x / 1000.0f;
 		fZ += psPlace->pos.z / 1000.0f;
+		aiWhich[(int)(asPlaces.Get(i)->fWhich * 4.0f) & 3]++;
+		iAstray += ((asPlaces.Get(i)->fWhich < 0.0f) || (asPlaces.Get(i)->fWhich >= 1.0f)) ? 1 : 0;
+	}
+	for (i = 0; i < 4; i++)
+	{
+		AssertTrue((aiWhich[i] > 200) && (aiWhich[i] < 300));
 	}
 	AssertInt(0, iAstray);
 	AssertTrue((fabsf(fX) < 0.6f) && (fabsf(fZ) < 0.6f));
@@ -496,6 +505,7 @@ void TestMeshScatterReport(void)
 			cTimer.Init();
 			TestMeshScatterMake(pScatter, pMesh, NULL, &asPlaces);
 			cTimer.Update();
+			AssertTrue(asPlaces.NumElements() > 0);
 			printf("%6d faces  %6d asked for  %d apart  %6d found  %.4f s\n", pMesh->NumFaces(), iNumber, iApart, (int)asPlaces.NumElements(), cTimer.GetUpdateTimeInSeconds());
 			cTimer.Kill();
 		}
