@@ -310,6 +310,9 @@ void CModifierStackPanel::SetCountsShown(bool bShown)
 }
 
 
+void CModifierStackPanel::SetAddable(bool bAddable) { mpAdd->SetEnabled(bAddable); }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The size a distance is a share of, for a scene whose size changes: the
@@ -599,7 +602,8 @@ Ptr<CMenuContainer> CModifierStackPanel::CreateListMenu(void) { return mpList->C
 // The modifier listed at iListed (MeshModifierList.h), made with its
 // defaults and put above the selected one in every editor's stack (above
 // the fixed ones at the bottom, below those at the top), then selected.
-// False if there's no such modifier or no editor.
+// False if there's no such modifier or no editor, or none can be added
+// (SetAddable).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CModifierStackPanel::AddModifier(int32 iListed)
@@ -611,7 +615,7 @@ bool CModifierStackPanel::AddModifier(int32 iListed)
 	int							iIndex;
 	bool						bOnTop;
 
-	if (mapEditors.NumElements() == 0)
+	if ((mapEditors.NumElements() == 0) || !mpAdd->IsEnabled())
 	{
 		return false;
 	}

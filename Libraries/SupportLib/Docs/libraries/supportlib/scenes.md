@@ -771,10 +771,12 @@ HCP65-Sculpt's stacks, for example, mesh a shape at the bottom, and unwrap and b
 - The ones at the top aren't listed, and the panel makes them always shown.  So "Show end result" off still unwraps
   and bakes what it shows.
 
-Three more calls are for programs such as Sculpt:
+Four more calls are for programs such as Sculpt:
 
 - [`CModifierStackPanel::SetSize`] changes the size that distances are shares of, for a scene that grows and shrinks
   (Sculpt's shapes).
+- A program that shows something modifiers do nothing to turns the Modifier list off
+  ([`CModifierStackPanel::SetAddable`]).
 - A program whose meshes another thread makes turns the counts off ([`CModifierStackPanel::SetCountsShown`]).  The
   counts ask the stacks for their outputs, which would make each again on the window's thread.
 - A program that changes the stacks itself says so ([`CModifierStackPanel::StacksChanged`]), as Sculpt's undo does

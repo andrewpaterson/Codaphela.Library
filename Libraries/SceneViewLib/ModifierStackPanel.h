@@ -71,7 +71,8 @@ typedef CArray<CMeshModifier>	CArrayMeshModifier;
 //program gives one (SetBaseNote).  If the editors' aren't of the same classes it has no parameters.  The ones at the top aren't shown at all, and are always shown in the stacks
 //(CMeshModifierStack::SetAlwaysShown): "Show end result" off passes over the modifiers above the selected one and still runs
 //those.  A program whose outputs are made elsewhere, whose stacks the counts would make them again, turns the counts off
-//(SetCountsShown).  The rows of the rollout are CModifierParameterRows'.  After each change the stacks are touched and the
+//(SetCountsShown).  One that shows something modifiers do nothing to turns the "Modifier list" off (SetAddable) and its settings are
+//still there.  The rows of the rollout are CModifierParameterRows'.  After each change the stacks are touched and the
 //changed event is called, for whoever draws them; the counts are made after the event that changed them, posted to the
 //window, so changes that come together (a number field dragged) make the outputs once.  A page that picks a mesh gives it
 //the one editor picked (CSceneCanvasDraw::PickAt). Design page: Docs/libraries/supportlib/scenes.md
@@ -116,6 +117,7 @@ public:
 	void									SetBaseNote(const char* szNote);
 	void									SetInstanced(bool bInstanced);
 	void									SetCountsShown(bool bShown);
+	void									SetAddable(bool bAddable);
 	void									SetSize(float64 fSize);
 	const char*								GetBaseName(void);
 	const char*								GetBaseNote(void);

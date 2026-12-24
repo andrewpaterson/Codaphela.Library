@@ -206,6 +206,9 @@ void TestModifierStackPanelAddRemoveMove(void)
 
 		AssertFalse(cWindow.pPanel->AddModifier(-1));
 		AssertFalse(cWindow.pPanel->AddModifier(NumListedMeshModifiers()));
+		cWindow.pPanel->SetAddable(false);
+		AssertFalse(cWindow.pPanel->AddModifier(TestModifierStackPanelListed("Quantise")));
+		cWindow.pPanel->SetAddable(true);
 		AssertInt(3, cWindow.pPanel->NumModifiers());
 
 		//Moved up the list, later in the stacks; not past either end.
