@@ -117,6 +117,7 @@ copied and the position moves past them.
 ### [`CBufferedFile::Seek`]
 
 Writes what is in the buffer, seeks the wrapped file, takes the position from it, and empties the buffer.
+[`EFSO_CURRENT`] is from the position the caller sees, which bytes read ahead don't move.
 
 - Returns: false if the buffer couldn't be written, and nothing has moved, or the wrapped file's seek failed.
 

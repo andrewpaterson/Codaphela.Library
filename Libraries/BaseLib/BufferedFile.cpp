@@ -301,6 +301,13 @@ bool CBufferedFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 	{
 		return false;
 	}
+
+	if (eSeekOrigin == EFSO_CURRENT)
+	{
+		//From where the caller is: the wrapped file is further on, after a read ahead.
+		iOffset += mulliCurrentPos;
+		eSeekOrigin = EFSO_SET;
+	}
 	bResult = mpcFile->Seek(iOffset, eSeekOrigin);
 	meLastOp = BLO_Seek;
 	mulliCurrentPos = mpcFile->Tell();

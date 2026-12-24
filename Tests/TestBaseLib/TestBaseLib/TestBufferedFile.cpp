@@ -314,6 +314,48 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A seek from the current position is from where the caller is, not from the
+// end of what was read ahead.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBufferedFileSeekFromCurrent(void)
+{
+	char			ac[100];
+	int				i;
+	CMemoryFile		cMemory;
+	CBufferedFile	cFile;
+	char			c;
+
+	for (i = 0; i < 100; i++)
+	{
+		ac[i] = (char)i;
+	}
+	cMemory.Init(ac, 100);
+	cMemory.mbBasicFileMustFree = false;
+	cFile.Init(&cMemory, 32);
+	AssertTrue(cFile.Open(EFM_Read));
+
+	AssertLSize(1, cFile.Read(&c, 1, 1));
+	AssertTrue(cFile.Seek(5, EFSO_CURRENT));
+	AssertLong(6, cFile.Tell());
+	AssertLSize(1, cFile.Read(&c, 1, 1));
+	AssertInt(6, c);
+	AssertTrue(cFile.Seek(-3, EFSO_CURRENT));
+	AssertLong(4, cFile.Tell());
+	AssertLSize(1, cFile.Read(&c, 1, 1));
+	AssertInt(4, c);
+	AssertTrue(cFile.Seek(-1, EFSO_END));
+	AssertLSize(1, cFile.Read(&c, 1, 1));
+	AssertInt(99, c);
+
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Bytes that cannot be written stay in the buffer until they can, and each
 // call that tries to write them says so.
 //
@@ -368,6 +410,7 @@ void TestBufferedFile(void)
 	TestBufferedFileReadWrite();
 	TestBufferedFileSize();
 	TestBufferedFilePosition();
+	TestBufferedFileSeekFromCurrent();
 	TestBufferedFileWriteFails();
 
 	TestStatistics();
