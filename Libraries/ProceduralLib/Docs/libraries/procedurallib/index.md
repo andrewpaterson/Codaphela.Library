@@ -15,6 +15,7 @@ and Size16.
 | Page | Covers |
 |---|---|
 | [Isosurfaces](isosurface.md) | any [`CShape`] to a mesh: dual contouring on a balanced octree, the plane fit, manifold cells, marching cubes as the baseline, [`CMeshShapeEditor`] and [`CMeshShapeNormals`]; a shape displaced by a texture |
+| [Generators](generators.md) | something made from settings and a seed: what a generator is, how it's stopped and made coarsely, its slots for several materials; rocks |
 | [Texture Generators](textures.md) | noise; the solid texture generators and operators; the graph and materials built from them; materials as files; filtering; and the bake |
 
 ## Its parts
@@ -25,6 +26,7 @@ and Size16.
 | Surface extraction | [`MarchingCubes.h`], [`IsosurfaceFit.h`], [`DualContouring.h`], [`IsosurfaceOctree.h`] | marching cubes, the vertex fit, dual contouring on a grid and on an octree |
 | Mesh modifiers | [`MeshShapeEditor.h`], [`MeshShapeNormals.h`] | a shape as a mesh editor's source, and its normals from the shape |
 | Displacement | [`ShapeDisplaced.h`] | a shape moved out along its normal by a texture's height |
+| Things from a seed | [`MeshGenerator.h`], [`MeshRock.h`], [`ShapeRock.h`] | what every generator is, and a rock |
 | Generators | [`SolidFlat.h`], [`SolidValue.h`], [`SolidColour.h`], [`SolidGradient.h`], [`SolidNoise.h`], [`SolidCells.h`], [`SolidBricks.h`] | solid textures from nothing but a point |
 | Surface | [`SolidSlope.h`], [`SolidCavity.h`] | solid textures from the surface: which way the normal faces, and the shape's hollows and edges |
 | Operators | [`SolidOperator.h`] and the Solid* headers beside it | solid textures that read others: ramp, adjust, merge, mask, warp, channel, combine |

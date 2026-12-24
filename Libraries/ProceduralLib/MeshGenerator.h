@@ -1,0 +1,92 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela ProceduralLib
+
+Codaphela ProceduralLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela ProceduralLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __MESH_GENERATOR_H__
+#define __MESH_GENERATOR_H__
+#include "SupportLib/MeshSourceModifier.h"
+#include "SupportLib/Shape.h"
+
+
+#define MESH_GENERATOR_SETTINGS		64			//The most settings a generator may have.
+#define MESH_GENERATOR_LAST_SEED	999999.0	//A seed is a whole number from 0 to this.
+
+
+//Something made from a table of settings and a seed: a rock, a tree.  A source modifier, so a mesh editor's stack makes it and a
+//panel shows its settings as it does any modifier's (SMeshModifierParameter).  A generator gives its table (GetParameters), and what it
+//makes of them: Generate adds the mesh, and MakeShape is the solid it's a mesh of, NULL for a mesh that is no one solid's.
+//
+//The settings are numbers in the table's order, starting at its defaults, each kept to its range, so what's made is never more
+//work than the range allows.  A holder keeps them as numbers too: a setting added at the table's end is its default for one kept
+//before, which has to make what was made then.  The settings and the seed say everything there is about what's made: the
+//same bytes each time, on any thread.  What's random is had from the seed and what it's for (GeneratorRandom), not from a
+//sequence, so making one more of something leaves the rest as they were.
+//
+//Coarse (SetCoarse) it makes a rougher thing in less time, for while a setting is dragged.  SetStop gives it what stops it early:
+//another thread sets it (AtomicStore), and a generator looks at it as it works and gives up once it isn't zero.  What's made
+//then is none, or partial, and is thrown away by whoever stopped it.  Neither is a setting.
+//
+//A mesh may be of several materials.  The generator says how many slots it has, and their names, and gives each face its slot
+//(GiveSlot); what material is in a slot is the holder's to say.
+//Design page: Docs/libraries/procedurallib/generators.md
+class CMeshGenerator : public CMeshSourceModifier
+{
+CONSTRUCTABLE(CMeshGenerator);
+protected:
+	float64				mafSettings[MESH_GENERATOR_SETTINGS];  //In the table's order, 0 past the last.
+	bool				mbCoarse;
+	int32*				mpiStop;  //Not zero to stop early; NULL for never.  Not saved.
+
+public:
+	void				Init(void);
+	void				Class(void) override;
+
+	int					ExpectedFaceChunkSize(void) override;
+	int					ExpectedCornerChunkSize(void) override;
+
+	virtual Ptr<CShape>	MakeShape(ELifetime eLifetime);
+	virtual int32		NumSlots(void);
+	virtual const char*	GetSlotName(int32 iSlot);
+
+	Ptr<CMesh>			Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override;
+
+	void				SetCoarse(bool bCoarse);
+	bool				IsCoarse(void) const;
+	void				SetStop(int32* piStop);
+	bool				IsStopped(void) const;
+
+protected:
+	float64				ReadParameter(int32 iIndex) override;
+	void				WriteParameter(int32 iIndex, float64 fValue) override;
+	float32				Setting(int32 iSetting) const;
+	int32				WholeSetting(int32 iSetting) const;
+	void				GenerateShape(CMeshEditor* pcMeshEditor, Ptr<CShape> pShape, float32 fSmallest, float32 fLargest);
+	static void			GiveSlot(CMeshEditor* pcMeshEditor, int iFirstFace, int32 iSlot);
+};
+
+
+//A number from 0 up to, but never, 1, always the same for a seed, what it's for, which of them it is and which part of that.
+float32	GeneratorRandom(uint32 uiSeed, int32 iFor, int32 iWhich = 0, int32 iPart = 0);
+
+//One evenly spread from fFrom to fTo.
+float32	GeneratorRandomBetween(float32 fFrom, float32 fTo, uint32 uiSeed, int32 iFor, int32 iWhich = 0, int32 iPart = 0);
+
+
+#endif // __MESH_GENERATOR_H__
+

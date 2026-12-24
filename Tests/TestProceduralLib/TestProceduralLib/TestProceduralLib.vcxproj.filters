@@ -13,6 +13,9 @@
     <Filter Include="Source\Shape">
       <UniqueIdentifier>{656DB469-8D68-4751-8C38-D94DCD2A43C4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Generator">
+      <UniqueIdentifier>{1ada3d74-27c1-40b1-9d95-4000c967e5d5}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source\Solid">
       <UniqueIdentifier>{3D08EE8D-B6C4-4745-94AF-380A82C37FA5}</UniqueIdentifier>
     </Filter>
@@ -62,6 +65,12 @@
     </ClCompile>
     <ClCompile Include="TestShapeDisplaced.cpp">
       <Filter>Source\Shape</Filter>
+    </ClCompile>
+    <ClCompile Include="TestMeshGenerator.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="TestMeshRock.cpp">
+      <Filter>Source\Generator</Filter>
     </ClCompile>
     <ClCompile Include="TestShapeScene.cpp">
       <Filter>Source\Shape</Filter>

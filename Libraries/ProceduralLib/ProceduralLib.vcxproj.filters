@@ -22,6 +22,9 @@
     <Filter Include="Source\Shape">
       <UniqueIdentifier>{a3d68ace-4def-4417-b9f3-2763d266ee84}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Generator">
+      <UniqueIdentifier>{162b0b89-9439-40c2-a897-eb534f88b98f}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source\Solid">
       <UniqueIdentifier>{8c549b70-c212-425c-87b8-c0857521b6a8}</UniqueIdentifier>
     </Filter>
@@ -59,6 +62,15 @@
     </ClCompile>
     <ClCompile Include="ShapeDisplaced.cpp">
       <Filter>Source\Shape</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshGenerator.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="ShapeRock.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshRock.cpp">
+      <Filter>Source\Generator</Filter>
     </ClCompile>
     <ClCompile Include="SolidColour.cpp">
       <Filter>Source\Solid\Generators</Filter>
@@ -143,6 +155,15 @@
     <ClInclude Include="ShapeDisplaced.h">
       <Filter>Source\Shape</Filter>
     </ClInclude>
+    <ClInclude Include="MeshGenerator.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="ShapeRock.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshRock.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
     <ClInclude Include="SolidColour.h">
       <Filter>Source\Solid\Generators</Filter>
     </ClInclude>
@@ -206,6 +227,9 @@
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\isosurface.md">
+      <Filter>Docs\libraries\procedurallib</Filter>
+    </None>
+    <None Include="Docs\libraries\procedurallib\generators.md">
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\textures.md">

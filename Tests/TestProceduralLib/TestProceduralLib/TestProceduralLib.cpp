@@ -20,6 +20,8 @@ void TestMeshShapeEditor(void);
 void TestMeshShapeNormals(void);
 void TestShapeDisplaced(void);
 void TestShapeScene(void);
+void TestMeshGenerator(void);
+void TestMeshRock(void);
 void TestSolidGenerators(void);
 void TestSolidOperators(void);
 void TestSolidMaterials(void);
@@ -48,6 +50,8 @@ int __cdecl main(void)
 	TestMeshShapeNormals();
 	TestShapeDisplaced();
 	TestShapeScene();
+	TestMeshGenerator();
+	TestMeshRock();
 	TestSolidGenerators();
 	TestSolidOperators();
 	TestSolidMaterials();
