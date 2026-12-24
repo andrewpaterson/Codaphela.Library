@@ -527,7 +527,8 @@ Not built:
   [`CCollection::IsSubRoot`] yet.
 - Stored from lists miss holders that weren't loaded when an object was saved, so Destroy can miss a holder, which
   then fails to load the destroyed object later.  Not tested.
-- Nothing stops a second process opening the same Codabase directory; an exclusive lock at Init would.
+- Two processes using one Codabase directory at the same time.  A second one isn't to be refused, but nothing yet makes
+  it safe: each has caches and locks of its own and doesn't see the other's.
 - IPC: no front end; when there is one, each transaction belongs to its client's session, closing or losing the
   session aborts them, and remote lock requests should time out.
 - [`CFileUtil::SyncDirectory`] flushes a directory on Windows with `FlushFileBuffers` on the directory itself, which

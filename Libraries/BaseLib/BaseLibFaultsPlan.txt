@@ -478,9 +478,9 @@ which are 64 bit.
   crashed GetDataSystemMemorySize, but ValidateCache called it broken [test].  Test: TestDurableFileWriteNothing,
   TestIndexTreeFileIterateRemoving, TestIndexTreeMemoryIterateRemoving, TestIndexedDataNoDataCache.  Planned in
   CodabaseDeadlockPlan.txt: two threads' direct calls can wait for each other for ever [test], and only a call that
-  would is to be refused.  To ask: whether a second process is refused a directory that is in use, and whether the two
-  list files, whose sizes are as wide as the build's, so that a 32 bit build can't read a 64 bit one's store [read],
-  are to have 64 bit sizes in every build.
+  would is to be refused.  Decided 2026-12-24: a second process isn't to be refused a directory that is in use; what
+  makes that safe isn't built yet.  To ask: whether the two list files, whose sizes are as wide as the build's, so
+  that a 32 bit build can't read a 64 bit one's store [read], are to have 64 bit sizes in every build.
 - I29 Done 2026-12-24.  CIndexTreeFile::ValidateKey compared two strings that are always empty, and validating parents
   took twice as long for every byte of a key [test].  ValidateKey checks that each node of the key's path is on disk
   as it is in memory.  Test: TestIndexTreeFileValidateKey.
