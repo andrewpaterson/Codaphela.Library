@@ -109,16 +109,21 @@ enumeration's, [`ENUM_BYTE_SIZE`], is room for two values: the enumerator and wh
 a value is a share of its type's range, so it scales and doesn't cast:
 
 - An integer made wider keeps its share of the range: a [`uint8`] of `0xff` becomes a [`uint16`] of `0xffff`, and
-  `0x80` becomes `0x8080`.  Made narrower it keeps its top bits: `0x8000` becomes `0x80`.
+  `0x80` becomes `0x8080`.  A negative one is scaled the same way: an [`int8`] of -128 becomes an [`int16`] of -32768.
+  Made narrower it keeps its top bits: `0x8000` becomes `0x80`.
 - A float of 0 to 1 is the whole range of an unsigned integer, and -1 to 1 of a signed one.  A float outside that
-  is clamped: 0.5 becomes a [`uint8`] of 127 and 2.0 becomes 255.  A [`uint8`] of 255 becomes a float of 1.
+  is clamped: 0.5 becomes a [`uint8`] of 127 and 2.0 becomes 255.  An integer made a float is the reverse: a
+  [`uint8`] of 255 becomes 1, and an [`int16`] of -32768 becomes -1.
 - An unsigned integer made signed is halved, so that its whole range is the positive half: a [`uint8`] of 200
-  becomes an [`int8`] of 100.
-- A value made into one of the types smaller than a byte keeps its top bits.
+  becomes an [`int8`] of 100.  A signed one made unsigned is doubled, and a negative one becomes 0.
+- An integer made into one of the types smaller than a byte is divided so that its highest values become the type's
+  highest: a [`uint8`] of `0xff` is a bit of 1 and one of `0xfe` is 0.  One of those types made into a smaller one keeps
+  its top bits.
 
 The converter is a table of functions, one for each pair of the integer types, the two floats, [`char8`] and the six
-types smaller than a byte (288 pairs, [`TypeConverter_Mapping.inl`]).  Any other pair sets the user's error ([Errors
-and Logging](errors.md#users-error)).  SupportLib's image accessors and StandardLib's channel accessors are what
+types smaller than a byte ([`TypeConverter_Mapping.inl`]).  About a third of those pairs have no conversion, most of
+them from a type smaller than a byte; they and any other pair set the user's error ([Errors and
+Logging](errors.md#users-error)).  SupportLib's image accessors and StandardLib's channel accessors are what
 call it.  [`TypeConverterInit`] fills the table at the start of a program and [`TypeConverterKill`] empties it.
 
 ## Saving a value by its type
@@ -267,10 +272,13 @@ names input devices with them.
 
 ## Tests
 
-TestBaseLib's TestPrimitiveTypes checks every type's size and alignment on the target, and TestTypeConverter every
-pair of the converter.  TestConstructorCall, TestConstructors, TestDataTypesIO, TestGlobalDataTypesIO,
-TestFunctionCaller and TestDate check what their names say.  TestLifeCycle checks [`CLife`], and the index trees that
-use it do.  TestTypeParser writes a GUID and reads it back.
+TestBaseLib's TestPrimitiveTypes checks the sizes and alignment of the types that differ by target.  TestTypeConverter
+checks the ends of the range for every pair of integers and every integer made from a float, and values between for
+some; most pairs with a type smaller than a byte have no test.
+
+TestConstructorCall, TestConstructors, TestDataTypesIO, TestGlobalDataTypesIO, TestFunctionCaller and TestDate check
+what their names say.  TestLifeCycle checks [`CLife`], and the index trees that use it do.  TestTypeParser writes a
+GUID and reads it back.
 
 ## Not done
 
