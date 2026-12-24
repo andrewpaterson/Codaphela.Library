@@ -50,3 +50,6 @@ void CSolidOperator::Input(Ptr<CSolidTexture>& pInput, SFloat32Vec3* psPosition,
 	}
 }
 
+
+ESolidRepeats CSolidOperator::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps) { return SRS_AsItIs; }
+

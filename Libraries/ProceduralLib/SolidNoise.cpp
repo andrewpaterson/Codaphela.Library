@@ -54,11 +54,23 @@ void CSolidNoise::Class(void)
 // A sum is -1 to 1 about 0; the others are 0 to 1 already.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSolidNoise::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample)
+void CSolidNoise::TextureSampleWrapped(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, const int32* paiWraps, SSolidSample* psSample)
 {
 	float32	fNoise;
 
-	fNoise = FractalNoise(meKind, psPosition, muiSeed, muiOctaves, fWidth);
+	fNoise = FractalNoise(meKind, psPosition, muiSeed, muiOctaves, fWidth, NULL, paiWraps);
 	psSample->InitValue((meKind == FN_Sum) ? (0.5f + (0.5f * fNoise)) : fNoise);
+}
+
+
+void CSolidNoise::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample)
+{
+	TextureSampleWrapped(psPosition, psNormal, fWidth, NULL, psSample);
+}
+
+
+ESolidRepeats CSolidNoise::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps)
+{
+	return (!psPeriod->bTurned && IsWhole(psPeriod->afLengths[0], &paiWraps[0]) && IsWhole(psPeriod->afLengths[1], &paiWraps[1]) && IsWhole(psPeriod->afLengths[2], &paiWraps[2])) ? SRS_Wrapped : SRS_Never;
 }
 

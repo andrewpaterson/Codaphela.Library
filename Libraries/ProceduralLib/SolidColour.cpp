@@ -57,3 +57,7 @@ void CSolidColour::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNorma
 	psSample->sColour.y = msColour.y;
 	psSample->sColour.z = msColour.z;
 }
+
+
+ESolidRepeats CSolidColour::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps) { return SRS_AsItIs; }
+

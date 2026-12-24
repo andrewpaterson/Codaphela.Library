@@ -21,7 +21,12 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include "SolidTexture.h"
+
+
+#define SOLID_WHOLE_WITHIN	(1e-3f)		//A length this near a whole number is one: what's left over is less than an 8 bit colour shows.
+#define SOLID_ALONG_AXIS	(0.99999f)	//An axis whose part along another is this is along it.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -135,6 +140,19 @@ static uint8 SolidSampleChannel(float32 fValue)
 ARGB32 SSolidSample::Colour(void)
 {
 	return Set32BitColour(SolidSampleChannel(sColour.x), SolidSampleChannel(sColour.y), SolidSampleChannel(sColour.z), SolidSampleChannel(sColour.w));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SSolidPeriod::Init(float32 fX, float32 fY, float32 fZ)
+{
+	afLengths[0] = fX;
+	afLengths[1] = fY;
+	afLengths[2] = fZ;
+	bTurned = false;
 }
 
 
@@ -265,5 +283,84 @@ ARGB32 CSolidTexture::Colour(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, f
 
 	Sample(psPosition, psNormal, fWidth, &sSample);
 	return sSample.Colour();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The sample of a texture that repeats, its lattice's points wrapped.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSolidTexture::SampleWrapped(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, const int32* paiWraps, SSolidSample* psSample)
+{
+	SFloat32Vec3	sPosition;
+	SFloat32Vec3	sNormal;
+
+	ToOwn(&sPosition, &sNormal, psPosition, psNormal);
+	psSample->Init();
+	TextureSampleWrapped(&sPosition, &sNormal, fWidth / mfScale, paiWraps, psSample);
+	psSample->fHeight *= mfScale;
+}
+
+
+void CSolidTexture::TextureSampleWrapped(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, const int32* paiWraps, SSolidSample* psSample)
+{
+	TextureSample(psPosition, psNormal, fWidth, psSample);
+}
+
+
+ESolidRepeats CSolidTexture::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps) { return SRS_Never; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each of its axes that's along one of the outer space's, either way, has
+// that one's length in its own units.  If one isn't, the texture is
+// turned.
+//
+//////////////////////////////////////////////////////////////////////////
+ESolidRepeats CSolidTexture::Repeats(SSolidPeriod* psPeriod, SSolidPeriod* psOwn, int32* paiWraps)
+{
+	SFloat32Vec3*	psAxis;
+	int32			iAxis;
+
+	psOwn->bTurned = psPeriod->bTurned;
+	for (iAxis = 0; iAxis < 3; iAxis++)
+	{
+		paiWraps[iAxis] = 0;
+		psAxis = &masAxes[iAxis];
+		if (fabsf(psAxis->x) > SOLID_ALONG_AXIS)
+		{
+			psOwn->afLengths[iAxis] = psPeriod->afLengths[0] / mfScale;
+		}
+		else if (fabsf(psAxis->y) > SOLID_ALONG_AXIS)
+		{
+			psOwn->afLengths[iAxis] = psPeriod->afLengths[1] / mfScale;
+		}
+		else if (fabsf(psAxis->z) > SOLID_ALONG_AXIS)
+		{
+			psOwn->afLengths[iAxis] = psPeriod->afLengths[2] / mfScale;
+		}
+		else
+		{
+			psOwn->afLengths[iAxis] = 0.0f;
+			psOwn->bTurned = true;
+		}
+	}
+	return TextureRepeats(psOwn, paiWraps);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSolidTexture::IsWhole(float32 fLength, int32* piWhole)
+{
+	float32	fWhole;
+
+	fWhole = floorf(fLength + 0.5f);
+	*piWhole = (int32)fWhole;
+	return ((fWhole != 0.0f) || (fLength == 0.0f)) && (fabsf(fLength - fWhole) <= SOLID_WHOLE_WITHIN);
 }
 

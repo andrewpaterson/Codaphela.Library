@@ -141,3 +141,29 @@ void CSolidGradient::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNor
 	psSample->InitValue(Value(psPosition, fWidth));
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Along its own axis, or across a plane, it's the same everywhere.  Bands
+// repeat after a whole number of them, and rings and shells never do.
+//
+//////////////////////////////////////////////////////////////////////////
+ESolidRepeats CSolidGradient::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps)
+{
+	int32	iBands;
+
+	if (psPeriod->bTurned || (meFrom == SG_Point))
+	{
+		return SRS_Never;
+	}
+	if (meFrom == SG_Axis)
+	{
+		return ((psPeriod->afLengths[0] == 0.0f) && (psPeriod->afLengths[2] == 0.0f)) ? SRS_AsItIs : SRS_Never;
+	}
+	if (psPeriod->afLengths[0] == 0.0f)
+	{
+		return SRS_AsItIs;
+	}
+	return ((meRepeat != SR_Once) && IsWhole(psPeriod->afLengths[0], &iBands)) ? SRS_AsItIs : SRS_Never;
+}
+

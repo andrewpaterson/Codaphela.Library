@@ -79,3 +79,6 @@ void CSolidCavity::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNorma
 	psSample->InitValue(0.5f + (0.5f * (fEdged - fHollowed)));
 }
 
+
+ESolidRepeats CSolidCavity::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps) { return mpShape.IsNull() ? SRS_AsItIs : SRS_Never; }
+

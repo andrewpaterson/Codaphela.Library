@@ -54,3 +54,7 @@ void CSolidValue::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal
 {
 	psSample->InitValue(mfValue);
 }
+
+
+ESolidRepeats CSolidValue::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps) { return SRS_AsItIs; }
+

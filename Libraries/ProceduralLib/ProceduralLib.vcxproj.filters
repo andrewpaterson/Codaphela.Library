@@ -105,6 +105,12 @@
     <ClCompile Include="SolidStems.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="SolidRepeated.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="SolidTile.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="Stems.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
@@ -127,6 +133,9 @@
       <Filter>Source\Generator</Filter>
     </ClCompile>
     <ClCompile Include="MeshScatter.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshTile.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
     <ClCompile Include="MeshWood.cpp">
@@ -263,6 +272,12 @@
     <ClInclude Include="SolidStems.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
+    <ClInclude Include="SolidRepeated.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="SolidTile.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
     <ClInclude Include="Stems.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
@@ -285,6 +300,9 @@
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="MeshScatter.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshTile.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="MeshWood.h">
@@ -380,6 +398,9 @@
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\scatter.md">
+      <Filter>Docs\libraries\procedurallib</Filter>
+    </None>
+    <None Include="Docs\libraries\procedurallib\tiles.md">
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\textures.md">

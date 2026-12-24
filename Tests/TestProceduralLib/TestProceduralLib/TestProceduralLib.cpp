@@ -23,6 +23,7 @@ void TestShapeScene(void);
 void TestMeshGenerator(void);
 void TestMeshRock(void);
 void TestMeshScatter(void);
+void TestMeshTile(void);
 void TestGrowth(void);
 void TestShapeStems(void);
 void TestMeshTree(void);
@@ -63,6 +64,7 @@ int __cdecl main(void)
 	TestMeshGenerator();
 	TestMeshRock();
 	TestMeshScatter();
+	TestMeshTile();
 	TestGrowth();
 	TestShapeStems();
 	TestMeshTree();

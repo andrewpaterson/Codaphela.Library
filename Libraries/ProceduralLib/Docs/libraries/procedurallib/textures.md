@@ -9,7 +9,7 @@ material's graph as a Blender-style node editor over a 3D view of the bake, and 
 
 The idea is .kkrieger's (Farbrausch's .werkkzeug 3): a texture stored as how it was made; a few generators; many
 filters; colour beside height; floats between operators so a long chain doesn't band; and a colour ramp and a mask as
-the operators used most. Not taken: 2D images and tiling.
+the operators used most. Not taken: 2D images. A square to lay side by side is cut from a solid ([Tiles](tiles.md)).
 
 ## Where it lives
 
@@ -46,6 +46,9 @@ the way out, so a texture placed half the size is raised half as far and slopes 
 inputs at its own point, so an input's placement is inside its operator's: a graph is placed in the world once, at its
 top, and each texture in it can still be moved against the rest. [`CSolidTexture::Changed`] remakes what Init and
 Place derive when an editor sets fields from outside.
+
+Whether a texture is the same again a distance on is [`CSolidTexture::Repeats`]' to say, for an image that is to be laid
+side by side: [Tiles](tiles.md) says which do.
 
 ## Noise
 

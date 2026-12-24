@@ -58,6 +58,27 @@ void CSolidBricks::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// *pfRow is the row, or the layer, it is in the first iRows of them, if
+// that isn't 0.  Going back that many moves the bricks along by what each
+// was moved, a whole number of them: the brick there is given for fAlong.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CSolidBricks::WrapBrick(float32* pfRow, int32 iRows, float32 fAlong)
+{
+	float32	fPeriods;
+
+	if (iRows == 0)
+	{
+		return fAlong;
+	}
+	fPeriods = floorf(*pfRow / (float32)iRows);
+	*pfRow -= fPeriods * (float32)iRows;
+	return fAlong + (fPeriods * floorf((mfOffset * (float32)iRows) + 0.5f));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The point in bricks: which row (y) and layer (z) it's in, then along x
 // from where that row and layer start.  Its whole part is the brick, and
 // its part, times the brick's size, how far the point is from the brick's
@@ -65,7 +86,7 @@ void CSolidBricks::Class(void)
 // mortar, the least is how far inside it is.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSolidBricks::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample)
+void CSolidBricks::TextureSampleWrapped(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, const int32* paiWraps, SSolidSample* psSample)
 {
 	SFloat32Vec3	sBricks;
 	SFloat32Vec3	sBrick;
@@ -81,6 +102,12 @@ void CSolidBricks::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNorma
 
 	if (meKind == SB_Brick)
 	{
+		if (paiWraps != NULL)
+		{
+			sBrick.x = WrapBrick(&sBrick.y, paiWraps[1], sBrick.x);
+			sBrick.x = WrapBrick(&sBrick.z, paiWraps[2], sBrick.x);
+			WrapBrick(&sBrick.x, paiWraps[0], 0.0f);
+		}
 		psSample->InitValue(NoiseHashUnit(NoiseHash((int32)sBrick.x, (int32)sBrick.y, (int32)sBrick.z, muiSeed)));
 		return;
 	}
@@ -88,5 +115,29 @@ void CSolidBricks::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNorma
 	sPart = sBricks - sBrick;
 	fInside = minf(minf(sPart.x, 1.0f - sPart.x) * msSize.x, minf(minf(sPart.y, 1.0f - sPart.y) * msSize.y, minf(sPart.z, 1.0f - sPart.z) * msSize.z)) - (mfMortar * 0.5f);
 	psSample->InitValue(maxf(fInside, 0.0f));
+}
+
+
+void CSolidBricks::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample)
+{
+	TextureSampleWrapped(psPosition, psNormal, fWidth, NULL, psSample);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// After a whole number of bricks each way, if as many rows, and layers, have
+// moved along by a whole number too: an even one, for a wall's.
+//
+//////////////////////////////////////////////////////////////////////////
+ESolidRepeats CSolidBricks::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps)
+{
+	int32	iMoved;
+
+	if (psPeriod->bTurned || !IsWhole(psPeriod->afLengths[0] / msSize.x, &paiWraps[0]) || !IsWhole(psPeriod->afLengths[1] / msSize.y, &paiWraps[1]) || !IsWhole(psPeriod->afLengths[2] / msSize.z, &paiWraps[2]))
+	{
+		return SRS_Never;
+	}
+	return (IsWhole(mfOffset * (float32)paiWraps[1], &iMoved) && IsWhole(mfOffset * (float32)paiWraps[2], &iMoved)) ? SRS_Wrapped : SRS_Never;
 }
 

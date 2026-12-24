@@ -58,6 +58,25 @@ struct SSolidSample
 };
 
 
+//How far on a texture is to be the same again, along each axis of a space: 0 along an axis it needn't be.
+struct SSolidPeriod
+{
+	float32	afLengths[3];
+	bool	bTurned;  //The space is turned against the one it's to repeat in, so its axes don't say.  Only what's the same everywhere repeats.
+
+	void	Init(float32 fX, float32 fY, float32 fZ);
+};
+
+
+//How a texture can be the same again a period on.
+enum ESolidRepeats
+{
+	SRS_Never,
+	SRS_AsItIs,		//It is already.
+	SRS_Wrapped,	//If it's sampled by SampleWrapped: it reads a lattice, whose points are wrapped.
+};
+
+
 //A sample at every point in space (a solid texture, Peachey and Perlin 1985), which a bake reads at a surface's points.  Its
 //scale is in world units, so how a surface looks doesn't depend on how it's unwrapped or how many texels it has.  fWidth is
 //how wide, in world units, the texel being baked is: a texture whose detail is finer than that gives its average over it
@@ -68,6 +87,9 @@ struct SSolidSample
 //axis (ToOwn), its normal turned the same way and the width divided by the scale; the sample's height, which the texture gives
 //in its own units, is multiplied by the scale, so a texture placed half the size is raised half as far and slopes as it did.
 //It starts at the world's origin, along the world's axes, at scale 1.
+//
+//Repeats says whether it's the same again a period on, which an image to be laid side by side with no seam needs of all it's made of.  A
+//texture speaks for itself alone: what it's made from is asked in turn, with the period in its space.
 //Design page: Libraries/ProceduralLib/Docs/libraries/procedurallib/textures.md
 class CSolidTexture : public CObject
 {
@@ -88,9 +110,15 @@ public:
 	void			FromOwn(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, SFloat32Vec3* psOwnPosition, SFloat32Vec3* psOwnNormal);  //And back.
 	void			Sample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample);  //At a point in the world.
 	ARGB32			Colour(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth);  //Its sample's colour there.
+	ESolidRepeats	Repeats(SSolidPeriod* psPeriod, SSolidPeriod* psOwn, int32* paiWraps);  //psOwn is the period in its own space, and paiWraps SampleWrapped's.
+	void			SampleWrapped(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, const int32* paiWraps, SSolidSample* psSample);  //As one that's SRS_Wrapped.
+
+	static bool		IsWhole(float32 fLength, int32* piWhole);  //0 is, but nothing that only rounds to it.
 
 protected:
 	virtual void	TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample) = 0;  //At a point in its own space; psSample is Init'd, so it sets only what it has.
+	virtual void	TextureSampleWrapped(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, const int32* paiWraps, SSolidSample* psSample);  //One that's ever SRS_Wrapped has its own.
+	virtual ESolidRepeats	TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps);  //Of a period in its own space.  SRS_Never, for one that doesn't say.
 };
 
 

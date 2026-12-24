@@ -52,11 +52,11 @@ void CSolidCells::Class(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSolidCells::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample)
+void CSolidCells::TextureSampleWrapped(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, const int32* paiWraps, SSolidSample* psSample)
 {
 	SCellularNoise	sNoise;
 
-	CellularNoise(&sNoise, psPosition, muiSeed, fWidth);
+	CellularNoise(&sNoise, psPosition, muiSeed, fWidth, paiWraps);
 	if (meKind == SC_Nearest)
 	{
 		psSample->InitValue(sNoise.fNearest);
@@ -69,5 +69,17 @@ void CSolidCells::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal
 	{
 		psSample->InitValue(sNoise.fCell);
 	}
+}
+
+
+void CSolidCells::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample)
+{
+	TextureSampleWrapped(psPosition, psNormal, fWidth, NULL, psSample);
+}
+
+
+ESolidRepeats CSolidCells::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps)
+{
+	return (!psPeriod->bTurned && IsWhole(psPeriod->afLengths[0], &paiWraps[0]) && IsWhole(psPeriod->afLengths[1], &paiWraps[1]) && IsWhole(psPeriod->afLengths[2], &paiWraps[2])) ? SRS_Wrapped : SRS_Never;
 }
 

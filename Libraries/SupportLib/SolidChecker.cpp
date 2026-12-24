@@ -112,3 +112,24 @@ void CSolidChecker::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNorm
 	psSample->Blend(&sSecond, Mix(psPosition, fWidth));
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every other cube is the same.
+//
+//////////////////////////////////////////////////////////////////////////
+ESolidRepeats CSolidChecker::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps)
+{
+	int32	iPairs;
+	int32	i;
+
+	for (i = 0; i < 3; i++)
+	{
+		if (!IsWhole(psPeriod->afLengths[i] / (mfSize * 2.0f), &iPairs))
+		{
+			return SRS_Never;
+		}
+	}
+	return psPeriod->bTurned ? SRS_Never : SRS_AsItIs;
+}
+

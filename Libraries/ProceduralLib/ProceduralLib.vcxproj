@@ -41,6 +41,8 @@
     <ClCompile Include="GrowthShade.cpp" />
     <ClCompile Include="ShapeStems.cpp" />
     <ClCompile Include="SolidStems.cpp" />
+    <ClCompile Include="SolidRepeated.cpp" />
+    <ClCompile Include="SolidTile.cpp" />
     <ClCompile Include="Stems.cpp" />
     <ClCompile Include="Surroundings.cpp" />
     <ClCompile Include="TreeSpecies.cpp" />
@@ -49,6 +51,7 @@
     <ClCompile Include="ClimberKinds.cpp" />
     <ClCompile Include="MeshRock.cpp" />
     <ClCompile Include="MeshScatter.cpp" />
+    <ClCompile Include="MeshTile.cpp" />
     <ClCompile Include="MeshWood.cpp" />
     <ClCompile Include="MeshTree.cpp" />
     <ClCompile Include="MeshPlant.cpp" />
@@ -95,6 +98,8 @@
     <ClInclude Include="GrowthShade.h" />
     <ClInclude Include="ShapeStems.h" />
     <ClInclude Include="SolidStems.h" />
+    <ClInclude Include="SolidRepeated.h" />
+    <ClInclude Include="SolidTile.h" />
     <ClInclude Include="Stems.h" />
     <ClInclude Include="Surroundings.h" />
     <ClInclude Include="TreeSpecies.h" />
@@ -103,6 +108,7 @@
     <ClInclude Include="PlantSpecies.h" />
     <ClInclude Include="MeshRock.h" />
     <ClInclude Include="MeshScatter.h" />
+    <ClInclude Include="MeshTile.h" />
     <ClInclude Include="MeshWood.h" />
     <ClInclude Include="MeshTree.h" />
     <ClInclude Include="MeshPlant.h" />
@@ -185,6 +191,7 @@
     <None Include="Docs\libraries\procedurallib\plants.md" />
     <None Include="Docs\libraries\procedurallib\climbers.md" />
     <None Include="Docs\libraries\procedurallib\scatter.md" />
+    <None Include="Docs\libraries\procedurallib\tiles.md" />
     <None Include="Docs\libraries\procedurallib\textures.md" />
   </ItemGroup>
   <ItemGroup>

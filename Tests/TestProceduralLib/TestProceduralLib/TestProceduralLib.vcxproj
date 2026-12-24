@@ -84,6 +84,7 @@
     <ClCompile Include="TestMeshGenerator.cpp" />
     <ClCompile Include="TestMeshRock.cpp" />
     <ClCompile Include="TestMeshScatter.cpp" />
+    <ClCompile Include="TestMeshTile.cpp" />
     <ClCompile Include="TestGrowth.cpp" />
     <ClCompile Include="TestShapeStems.cpp" />
     <ClCompile Include="TestMeshTree.cpp" />

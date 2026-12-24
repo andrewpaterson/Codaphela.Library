@@ -53,7 +53,10 @@ public:
 	void	Class(void) override;
 
 protected:
+	float32	WrapBrick(float32* pfRow, int32 iRows, float32 fAlong);
 	void	TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample) override;
+	void	TextureSampleWrapped(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, const int32* paiWraps, SSolidSample* psSample) override;
+	ESolidRepeats	TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps) override;
 };
 
 

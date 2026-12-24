@@ -80,3 +80,7 @@ void CSolidSlope::TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal
 	psSample->InitValue(0.5f + (0.5f * Float32Vec3Dot(psNormal, &msDirection)));
 }
 
+
+//The same at every point of one face: only the normal matters.
+ESolidRepeats CSolidSlope::TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps) { return SRS_AsItIs; }
+

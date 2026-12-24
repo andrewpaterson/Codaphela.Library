@@ -38,6 +38,7 @@ public:
 
 protected:
 	void	Input(Ptr<CSolidTexture>& pInput, SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample);  //Opaque black from an input that isn't there.
+	ESolidRepeats	TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps) override;  //If its inputs do.
 };
 
 

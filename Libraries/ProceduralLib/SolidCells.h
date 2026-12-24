@@ -47,6 +47,8 @@ public:
 
 protected:
 	void	TextureSample(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, SSolidSample* psSample) override;
+	void	TextureSampleWrapped(SFloat32Vec3* psPosition, SFloat32Vec3* psNormal, float32 fWidth, const int32* paiWraps, SSolidSample* psSample) override;
+	ESolidRepeats	TextureRepeats(SSolidPeriod* psPeriod, int32* paiWraps) override;
 };
 
 
