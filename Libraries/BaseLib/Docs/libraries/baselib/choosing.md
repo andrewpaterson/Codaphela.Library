@@ -99,8 +99,10 @@ row, and its place above, when it is written.
 | Class | | |
 |---|---|---|
 | [`CArrayBit`] | Use | bits, with scans for the next set or clear one |
+| [`CArrayBlock`] | Part | the untyped array under [`CArrayTemplate`], counted in [`size`] |
 | [`CArrayBlockBase`] | Part | the untyped array under [`CArrayTemplate`] |
 | [`CArrayBlockSorted`] | Part | the sorted array inside [`CMapBlock`] and [`CSetBlock`]; a sorted array of your own is a [`CArrayTemplate`] with [`CArrayBlockBase::InsertIntoSorted`] |
+| [`CArrayChar`] | Part | the characters of a [`CChars`]; a byte buffer of your own is a [`CArrayUint8`] |
 | [`CArrayCharBase`] | Part | the characters of a [`CChars`] |
 | [`CArrayChars`] | Use | a list of strings; not as a set (see above) |
 | [`CArrayDenseTemplate`] | Unused | only its test uses it |
@@ -112,21 +114,31 @@ row, and its place above, when it is written.
 | [`CArrayInt32`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CArrayInt64`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CArrayIntAndPointer`] | Use | pairs of an int and a pointer |
+| [`CArrayLargeBlock`] | Part | the untyped array under [`CArrayLargeTemplate`] |
+| [`CArrayLargeChar`] | Use | characters or bytes that may pass 64KB on the W65C816; a [`CMemoryFile`] keeps its bytes in one |
+| [`CArrayLargeTemplate`] | Use | [`CArrayTemplate`] for elements that may pass 64KB on the W65C816 |
+| [`CArrayLargeTemplatePrimitive`] | Use | [`CArrayTemplatePrimitive`] for numbers that may pass 64KB on the W65C816 |
 | [`CArrayNameIntAndPointer`] | Unused | nothing outside BaseLib declares one |
 | [`CArraySize`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CArraySparseTemplate`] | Unused | only its tests use it; a sparse integer key is a [`CHashMapIntTemplate`] |
+| [`CArrayTemplate`] | Use | an array of M: the one to start from |
 | [`CArrayTemplateBase`] | Part | the template [`CArrayTemplate`] and [`CArrayLargeTemplate`] name |
 | [`CArrayTemplateEmbedded`] | Use | a few elements held inside the object, an array past that |
 | [`CArrayTemplateEmbeddedPrimitive`] | Use | [`CArrayTemplateEmbedded`] for values compared with == |
 | [`CArrayTemplateEmbeddedPtr`] | Use | [`CArrayTemplateEmbedded`] of pointers |
+| [`CArrayTemplatePrimitive`] | Use | [`CArrayTemplate`] for numbers, passed and returned by value; the arrays named for a type are ones |
 | [`CArrayTemplatePrimitiveBase`] | Part | the template [`CArrayTemplatePrimitive`] names |
 | [`CArrayTemplatePtr`] | Use | an array of pointers |
 | [`CArrayUint`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CArrayUint16`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CArrayUint32`] | Use | a [`CArrayTemplatePrimitive`] of its type |
 | [`CArrayUint8`] | Use | a [`CArrayTemplatePrimitive`] of its type |
+| [`CHashBlock`] | Unused | nothing names it: the hash maps and sets hold [`CHashBlockBase`] itself |
 | [`CHashBlockBase`] | Part | the untyped table under the hash maps and sets |
 | [`CHashFile`] | Part | not a collection: a file in a chain that hashes what passes through it |
+| [`CHashLargeBlock`] | Unused | nothing names it: the hash maps and sets hold [`CHashBlockBase`] itself |
+| [`CHashMapIntTemplate`] | Use | a key that is an int32 |
+| [`CHashMapLongTemplate`] | Use | a key that is an int64, or two numbers packed into one |
 | [`CHashMapPrimitiveTemplate`] | Use | a key that is an integer, an enum or a pointer |
 | [`CHashMapString`] | Use | a key that is text |
 | [`CHashMapTemplate`] | Use | a key that is a struct, or text kept elsewhere ([`SHashText`]) |
