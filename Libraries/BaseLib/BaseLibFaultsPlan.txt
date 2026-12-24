@@ -488,7 +488,8 @@ which are 64 bit.
   (SIndexedFileDescriptor) are 24 bytes on a 64 bit build and 12 on the others.  For the HCP65 to read a store, the
   record's descriptor in the index (SIndexedFileDataDescriptor) needs its padding written out too: it is 24 bytes on a
   PC and 16 on the W65C816 [test].  An index node also keeps the size of CIndexedDataDescriptor in memory, 40, 32 or
-  24 bytes, which is to be the reading build's own.  Stores written by 32 bit builds and the HCP65 needn't be kept.
+  24 bytes: every build is to write 40, and to take its own size when it reads.  Stores written by 32 bit builds and
+  the HCP65 needn't be kept.
 - I29 Done 2026-12-24.  CIndexTreeFile::ValidateKey compared two strings that are always empty, and validating parents
   took twice as long for every byte of a key [test].  ValidateKey checks that each node of the key's path is on disk
   as it is in memory.  Test: TestIndexTreeFileValidateKey.
