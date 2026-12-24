@@ -1029,6 +1029,118 @@ void TestMergeViewResolved(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The keys that take and ignore a side of the change the caret is in,
+// from wherever the focus is in the view.  Showing the texts and going to
+// a difference put each pane's caret on the change gone to, so the keys
+// are for it; with the caret moved by hand they are for the change its row
+// is in, in the pane with the focus.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMergeViewCaretKeys(void)
+{
+	STestMergeView		sTest;
+	Ptr<CMergeView>		pView;
+	Ptr<CTextArea>		pResult;
+	Ptr<CTextArea>		pLeft;
+	Ptr<CTextArea>		pRight;
+
+	sTest.Init(900, 280, NULL);
+	pView = sTest.pView;
+	pResult = pView->GetResultArea();
+	pLeft = pView->GetEditor(TMP_Left)->GetTextArea();
+	pRight = pView->GetEditor(TMP_Right)->GetTextArea();
+	sTest.Show(TEST_MERGE_LEFT, TEST_MERGE_BASE, TEST_MERGE_RIGHT);
+
+	//Shown, the carets are on the first change: the row the left put in, above the result's second row.
+	AssertSize(pLeft->GetLineStart(1), pLeft->GetCaretPosition());
+	AssertSize(pResult->GetLineStart(1), pResult->GetCaretPosition());
+	AssertSize(pRight->GetLineStart(1), pRight->GetCaretPosition());
+	AssertLSize(0, pView->FindChangeAtCaret(TMS_Left));
+	AssertLSize(MERGE_VIEW_NO_CHANGE, pView->FindChangeAtCaret(TMS_Right));
+
+	//The right didn't change it, so its keys do nothing.
+	sTest.pTestWindow->GetFocus()->SetFocus(pResult);
+	sTest.pTestWindow->InputCommand(CIC_AcceptRightChange, true);
+	sTest.pTestWindow->InputCommand(CIC_IgnoreRightChange, true);
+	AssertFalse(pView->TakeChangeAtCaret(TMS_Right));
+	AssertString(TEST_MERGE_BASE, sTest.Result());
+	AssertSize(1, sTest.cWatcher.muiCalls);
+	AssertFalse(pView->IsTouched());
+
+	//Control+Alt+R takes the left's row.
+	sTest.pTestWindow->InputCommand(CIC_AcceptLeftChange, true);
+	sTest.pTestWindow->Layout();
+	AssertString("int a;\nint mine;\nint b;\nint c;\nint d;\nint e;\nint f;\nint g;\nint h;\nint i;\nint j;", sTest.Result());
+	AssertTrue(TMA_Taken == pView->GetMerge()->GetChange(0)->aeState[TMS_Left]);
+	AssertSize(2, sTest.cWatcher.muiCalls);
+	AssertLSize(MERGE_VIEW_NO_CHANGE, pView->FindChangeAtCaret(TMS_Left));
+
+	//F7 goes to the row the left changed, and the carets with it; Control+Alt+Shift+R ignores it.
+	sTest.pTestWindow->InputCommand(CIC_NextDifference, true);
+	sTest.pTestWindow->Layout();
+	AssertLSize(1, pView->GetCurrentChange());
+	AssertSize(pLeft->GetLineStart(3), pLeft->GetCaretPosition());
+	AssertSize(pResult->GetLineStart(3), pResult->GetCaretPosition());
+	AssertSize(pRight->GetLineStart(2), pRight->GetCaretPosition());
+	AssertLSize(1, pView->FindChangeAtCaret(TMS_Left));
+	sTest.pTestWindow->InputCommand(CIC_IgnoreLeftChange, true);
+	sTest.pTestWindow->Layout();
+	AssertTrue(TMA_Ignored == pView->GetMerge()->GetChange(1)->aeState[TMS_Left]);
+	AssertString("int a;\nint mine;\nint b;\nint c;\nint d;\nint e;\nint f;\nint g;\nint h;\nint i;\nint j;", sTest.Result());
+	AssertSize(3, sTest.cWatcher.muiCalls);
+
+	//The caret put in the middle of the conflict's row on the right, with the focus there: the keys are for the conflict,
+	//either side of it.  Its left ignored and its right taken, it is resolved.
+	sTest.pTestWindow->GetFocus()->SetFocus(pRight);
+	pRight->SetCaretPosition(pRight->GetLineStart(6) + 4);
+	AssertLSize(3, pView->FindChangeAtCaret(TMS_Left));
+	AssertLSize(3, pView->FindChangeAtCaret(TMS_Right));
+	sTest.pTestWindow->InputCommand(CIC_IgnoreLeftChange, true);
+	AssertTrue(TMA_Ignored == pView->GetMerge()->GetChange(3)->aeState[TMS_Left]);
+	AssertLSize(MERGE_VIEW_NO_CHANGE, pView->FindChangeAtCaret(TMS_Left));
+	sTest.pTestWindow->InputCommand(CIC_AcceptRightChange, true);
+	sTest.pTestWindow->Layout();
+	AssertTrue(pView->GetMerge()->GetChange(3)->IsResolved());
+	AssertString("int a;\nint mine;\nint b;\nint c;\nint d;\nint e;\nint f;\nint gr;\nint h;\nint i;\nint j;", sTest.Result());
+	AssertSize(5, sTest.cWatcher.muiCalls);
+
+	//The caret on a row of no change: nothing is done.
+	pRight->SetCaretPosition(0);
+	AssertLSize(MERGE_VIEW_NO_CHANGE, pView->FindChangeAtCaret(TMS_Right));
+	sTest.pTestWindow->InputCommand(CIC_AcceptRightChange, true);
+	AssertFalse(pView->IgnoreChangeAtCaret(TMS_Right));
+	AssertSize(5, sTest.cWatcher.muiCalls);
+
+	//The row the right took out has no row on the right: the caret on the row it was above is in it there, and in the
+	//result on the row itself.
+	pRight->SetCaretPosition(pRight->GetLineStart(8));
+	AssertLSize(4, pView->FindChangeAtCaret(TMS_Right));
+	sTest.pTestWindow->GetFocus()->SetFocus(pResult);
+	pResult->SetCaretPosition(pResult->GetLineStart(9) + 2);
+	AssertLSize(4, pView->FindChangeAtCaret(TMS_Right));
+	AssertTrue(pView->TakeChangeAtCaret(TMS_Right));
+	AssertString("int a;\nint mine;\nint b;\nint c;\nint d;\nint e;\nint f;\nint gr;\nint h;\nint j;", sTest.Result());
+
+	//Each key was one step of the result's history.
+	AssertTrue(pResult->Undo());
+	AssertTrue(pResult->Undo());
+	AssertTrue(pResult->Undo());
+	AssertTrue(pResult->Undo());
+	AssertTrue(pResult->Undo());
+	AssertFalse(pView->IsTouched());
+	AssertString(TEST_MERGE_BASE, sTest.Result());
+
+	pRight = NULL;
+	pLeft = NULL;
+	pResult = NULL;
+	pView = NULL;
+	sTest.Kill();
+	AssertLabelObjectsRemoved();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMergeView(void)
@@ -1039,6 +1151,7 @@ void TestMergeView(void)
 	TestMergeViewShown();
 	TestMergeViewResolved();
 	TestMergeViewPresses();
+	TestMergeViewCaretKeys();
 	TestMergeViewApplyNonConflicting();
 	TestMergeViewSimpleConflicts();
 	TestMergeViewUndo();

@@ -169,6 +169,20 @@ void TestComponentInputKeyboard(void)
 		cDevices.Release("Left Alt");
 		AssertLog("B:NextDifference;B:PreviousDifference;B:Command(Alt+F7);");
 
+		//Control+Alt+R and Control+Alt+A accept a merge's change at the caret from the left and from the right, as
+		//IntelliJ's; with shift they ignore it.
+		cDevices.Press("Left Control");
+		cDevices.Press("Left Alt");
+		cDevices.Tap("R");
+		cDevices.Tap("A");
+		cDevices.Press("Left Shift");
+		cDevices.Tap("R");
+		cDevices.Tap("A");
+		cDevices.Release("Left Shift");
+		cDevices.Release("Left Alt");
+		cDevices.Release("Left Control");
+		AssertLog("B:AcceptLeftChange;B:AcceptRightChange;B:IgnoreLeftChange;B:IgnoreRightChange;");
+
 		//Control+N, with shift and with alt and shift.  The modifiers can be pressed in any order, and either alt.
 		cDevices.Press("Left Control");
 		cDevices.Tap("N");

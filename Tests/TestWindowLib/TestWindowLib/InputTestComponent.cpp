@@ -9,6 +9,7 @@ static EComponentInputCommand	gaeInputTestCommands[] =
 {
 	CIC_Up, CIC_Left, CIC_WordLeft, CIC_End, CIC_LineUp, CIC_LineDown, CIC_SelectUp, CIC_SelectAll,
 	CIC_Space, CIC_Tab, CIC_BackTab, CIC_Enter, CIC_EndEnter, CIC_Copy, CIC_Paste, CIC_Command, CIC_NextDifference, CIC_PreviousDifference,
+	CIC_AcceptLeftChange, CIC_AcceptRightChange, CIC_IgnoreLeftChange, CIC_IgnoreRightChange,
 	CIC_ActivateComponent, CIC_ExecuteComponent, CIC_ContextMenu,
 	CIC_StartDragScroll, CIC_ContDragScroll, CIC_StopDragScroll, CIC_StartDragSelect, CIC_ContDragSelect, CIC_StopDragSelect,
 	CIC_Hover,
@@ -139,6 +140,10 @@ void CInputTestComponent::CommandAction(SComponentInputEvent* psEvent)
 	case CIC_Command:			LogCommand(psEvent->szName);			break;
 	case CIC_NextDifference:	Log("NextDifference");				break;
 	case CIC_PreviousDifference:	Log("PreviousDifference");		break;
+	case CIC_AcceptLeftChange:	Log("AcceptLeftChange");			break;
+	case CIC_AcceptRightChange:	Log("AcceptRightChange");			break;
+	case CIC_IgnoreLeftChange:	Log("IgnoreLeftChange");			break;
+	case CIC_IgnoreRightChange:	Log("IgnoreRightChange");			break;
 	case CIC_ActivateComponent:	Log("Activate", x, y);					break;
 	case CIC_ExecuteComponent:	Log("Execute", x, y);					break;
 	case CIC_ContextMenu:		Log("ContextMenu", x, y);				break;

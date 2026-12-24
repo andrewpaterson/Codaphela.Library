@@ -57,6 +57,9 @@ typedef CComponentEvent<CMergeView>	CMergeViewChangeEvent;
 //Beside each side of a change that is still waiting the divider has a chevron, which takes the side (TakeChange), and
 //a cross, which ignores it (IgnoreChange).  Control with a press on a conflict's chevron resolves the conflict using
 //that side (ResolveChangeUsing), as the items of a conflict's menu do (the right button on a divider beside it).
+//Four keys do a chevron's or a cross's work for the change the caret is in (FindChangeAtCaret), from wherever the
+//focus is in the view: Control+Alt+R and Control+Alt+A take the left and the right side, as IntelliJ's, and with
+//Shift they ignore it.
 //The toolbar, as IntelliJ's: previous and next difference (also Shift+F7 and F7), over the changes not yet resolved;
 //the changes that aren't conflicts taken from the left, from both sides or from the right (ApplyNonConflicting);
 //every simple conflict resolved (ResolveSimpleConflicts); and how many changes and conflicts are left.
@@ -68,7 +71,8 @@ typedef CComponentEvent<CMergeView>	CMergeViewChangeEvent;
 //or of what has been done with a change.
 //
 //Scrolling any pane scrolls the other two: the row at its middle is mapped to the others (CTextMerge::TransferRow).
-//Showing texts scrolls to the first change, a quarter of the way down each pane.
+//Showing texts scrolls to the first change, a quarter of the way down each pane.  Scrolling to a change puts each
+//pane's caret on its first row there, so the keys act on the change gone to.
 //Design page: Docs/libraries/windowlib/merge-view.md
 class CMergeView : public CGridContainer, public CTextDocumentListener
 {
@@ -112,6 +116,9 @@ public:
 	bool					TakeChange(lsize uiChange, ETextMergeSide eSide);
 	bool					IgnoreChange(lsize uiChange, ETextMergeSide eSide);
 	bool					ResolveChangeUsing(lsize uiChange, ETextMergeSide eSide);
+	lsize					FindChangeAtCaret(ETextMergeSide eSide);
+	bool					TakeChangeAtCaret(ETextMergeSide eSide);
+	bool					IgnoreChangeAtCaret(ETextMergeSide eSide);
 	lsize					ApplyNonConflicting(bool bLeft, bool bRight);
 	lsize					ResolveSimpleConflicts(void);
 	bool					CanApplyNonConflicting(bool bLeft, bool bRight);
@@ -143,6 +150,7 @@ public:
 	void					ResultUndoChanged(CTextArea* pcArea, STextUndoChange* psChange);
 	void					PaneScrolled(CDiffPanes* pcPanes, size uiPane);
 	void					DifferenceAction(SComponentInputEvent* psEvent);
+	void					ChangeAction(SComponentInputEvent* psEvent);
 	void					LeftDividerPressed(SComponentInputEvent* psEvent);
 	void					RightDividerPressed(SComponentInputEvent* psEvent);
 	void					LeftDividerMenuPressed(SComponentInputEvent* psEvent);
@@ -174,6 +182,8 @@ protected:
 	void					DividerMenuPressed(ETextMergeSide eSide, SComponentInputEvent* psEvent);
 	lsize					FindConflictAt(ETextMergeSide eSide, int32 y);
 	void					ScrollToChangeNow(void);
+	void					PutCaretsOnChange(lsize uiChange);
+	ETextMergePane			GetCaretPane(void);
 	lsize					FindUnresolved(lsize uiFrom, bool bForwards);
 	Ptr<CGridContainer>		CreateToolbar(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
 	Ptr<CButton>			CreateToolButton(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CImageCel> pIcon, const char* szToolTip);

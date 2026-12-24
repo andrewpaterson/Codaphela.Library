@@ -117,6 +117,10 @@ static SEditKeymapRow gasEditKeymapRows[] =
 
 	{ "Window.NextDifference",			"Next Difference",			CIC_NextDifference,				EDIT_WINDOW, 	"F7",						NULL },
 	{ "Window.PreviousDifference",		"Previous Difference",		CIC_PreviousDifference,			EDIT_WINDOW, 	"Shift+F7",					NULL },
+	{ "Window.AcceptLeftChange",		"Accept Left Change",		CIC_AcceptLeftChange,			EDIT_WINDOW, 	"Control+Alt+R",			NULL },
+	{ "Window.AcceptRightChange",		"Accept Right Change",		CIC_AcceptRightChange,			EDIT_WINDOW, 	"Control+Alt+A",			NULL },
+	{ "Window.IgnoreLeftChange",		"Ignore Left Change",		CIC_IgnoreLeftChange,			EDIT_WINDOW, 	"Control+Alt+Shift+R",		NULL },
+	{ "Window.IgnoreRightChange",		"Ignore Right Change",		CIC_IgnoreRightChange,			EDIT_WINDOW, 	"Control+Alt+Shift+A",		NULL },
 	{ "Window.ContextMenu",				"Show Context Menu",		CIC_ContextMenuKey,				EDIT_WINDOW, 	"Menu",						"Shift+F10" },
 	{ "Window.CloseDocument",			"Close Document",			CIC_CloseDocument,				EDIT_WINDOW, 	"Control+F4",				NULL },
 	{ "Window.HideToolWindow",			"Hide Tool Window",			CIC_HideToolWindow,				EDIT_WINDOW, 	"Shift+Escape",				NULL },

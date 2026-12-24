@@ -43,6 +43,7 @@ public:
 		mpcKeyboard->AddSource("Left Alt");
 		mpcKeyboard->AddSource("Right Alt");
 		mpcKeyboard->AddSource("N");
+		mpcKeyboard->AddSource("R");
 		mpcKeyboard->AddSource("B");
 		mpcKeyboard->AddSource("O");
 		mpcKeyboard->AddSource("Caps Lock");

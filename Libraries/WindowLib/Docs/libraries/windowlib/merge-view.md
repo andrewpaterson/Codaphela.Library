@@ -105,6 +105,32 @@ first.
 A divider can have the focus, as a press only reaches a component that can; a press on a mark gives the focus back to
 the result.  The menu opens anywhere on a divider; away from a conflict its items can't be used.
 
+### The change at the caret
+
+Four keys do a chevron's or a cross's work without the pointer, from wherever the focus is in the view
+([`CMergeView::ChangeAction`]):
+
+| Key | Command | What it does |
+|---|---|---|
+| Control+Alt+R | [`CIC_AcceptLeftChange`] | Takes the left side ([`CMergeView::TakeChangeAtCaret`]). |
+| Control+Alt+A | [`CIC_AcceptRightChange`] | Takes the right side. |
+| Control+Alt+Shift+R | [`CIC_IgnoreLeftChange`] | Ignores the left side ([`CMergeView::IgnoreChangeAtCaret`]). |
+| Control+Alt+Shift+A | [`CIC_IgnoreRightChange`] | Ignores the right side. |
+
+The first two are IntelliJ's keys for Accept Left Side and Accept Right Side; it has none for ignoring, so the same
+keys with Shift do that here.  They are standard commands, so an application whose keys can be changed lists them
+with the window's others ([`CEditCommands::AddKeymapCommands`]: Window.AcceptLeftChange and so on).
+
+The change is the first one with that side waiting that the caret is in ([`CMergeView::FindChangeAtCaret`]): its rows
+in the pane with the focus hold the caret's row, or, where it has no rows in that pane, the caret is on the row they
+would be above.  The pane is the one whose text has the focus, the result if none has.  With the caret in no such
+change the key does nothing.
+
+Going to a change puts each pane's caret at the start of the change's first row there
+([`CMergeView::PutCaretsOnChange`]), so next difference and then a key deal with the changes one after another.  A
+pane showing its caret scrolls itself; the view leaves that scroll out while it is about to scroll to the change
+([`CMergeView::PaneScrolled`]).
+
 The toolbar's buttons do the same to many changes at once:
 
 | Button | What it does |
@@ -157,8 +183,8 @@ scrolled to put that row at its middle, and sideways as far.  The panes tell the
 ([Diff View](diff-view.md#scrolling-together)).
 
 Showing texts scrolls to the first change, a quarter of the way down each pane.  [`CMergeView::ScrollToChange`] goes to
-any change: it waits for the next layout and scrolls each pane to its own rows of the change, as a change with no
-rows in a pane would otherwise put that pane after it.  [`CMergeView::NextDifference`] and
+any change: it puts the panes' carets on it, waits for the next layout and scrolls each pane to its own rows of the
+change, as a change with no rows in a pane would otherwise put that pane after it.  [`CMergeView::NextDifference`] and
 [`CMergeView::PreviousDifference`] go over the changes that aren't resolved, from the one scrolled to last or, once the
 user has scrolled, from the row a quarter of the way down the result.
 
@@ -183,6 +209,8 @@ its public functions ([`CIDEMergeTool::ScriptStep`]).  The IDE's
   lines in each pane and the dotted shapes, with the two changes still waiting as they were;
 - the pointer on a chevron and on a cross, Control with a press on a conflict's chevron, a press away from the
   marks, and a conflict's menu;
+- the four keys: on the change shown first, on the change next difference went to, with the caret moved by hand in a
+  side's pane and in the result, on a change with no rows in the pane, and with the caret in no change;
 - the changes that aren't conflicts applied from each side and from both, each undone in one step, and through the
   toolbar's button;
 - simple conflicts resolved in one step, and one typed into left alone;
@@ -197,7 +225,8 @@ its public functions ([`CIDEMergeTool::ScriptStep`]).  The IDE's
 - The result's bands are a text area's backgrounds, and all of them are taken off before the bands are put on again:
   another background put on the result (a search's matches) doesn't stay.
 - The dividers' marks have no tool tips, and don't change under the pointer.
-- No key takes or ignores the change the caret is in.
+- The keys are for the caret's row only: a selection over several changes doesn't take them all, as IntelliJ's
+  does.
 - IntelliJ's other toolbar items: how whitespace is compared, how changes are highlighted, Collapse Unchanged
   Fragments and switching scrolling together off.
 - The conflict's colours and the toolbar's icons are for the dark theme only.

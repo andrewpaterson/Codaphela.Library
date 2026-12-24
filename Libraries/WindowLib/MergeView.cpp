@@ -90,6 +90,10 @@ void CMergeView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont>
 
 	AddInputAction(CIC_NextDifference, this, &CMergeView::DifferenceAction);
 	AddInputAction(CIC_PreviousDifference, this, &CMergeView::DifferenceAction);
+	AddInputAction(CIC_AcceptLeftChange, this, &CMergeView::ChangeAction);
+	AddInputAction(CIC_AcceptRightChange, this, &CMergeView::ChangeAction);
+	AddInputAction(CIC_IgnoreLeftChange, this, &CMergeView::ChangeAction);
+	AddInputAction(CIC_IgnoreRightChange, this, &CMergeView::ChangeAction);
 	UpdateToolbar();
 
 	PostInit();
@@ -910,6 +914,126 @@ lsize CMergeView::FindConflictAt(ETextMergeSide eSide, int32 y)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The pane whose text has the focus, the result if none has: its caret
+// says which change a key is for.
+//
+//////////////////////////////////////////////////////////////////////////
+ETextMergePane CMergeView::GetCaretPane(void)
+{
+	size	uiPane;
+
+	for (uiPane = 0; uiPane < mpPanes->NumPanes(); uiPane++)
+	{
+		if (mpPanes->GetEditor(uiPane)->GetTextArea()->IsFocussed())
+		{
+			return (ETextMergePane)uiPane;
+		}
+	}
+	return TMP_Result;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first change with eSide waiting that the caret is in: its rows in
+// the pane with the focus (GetCaretPane) hold the caret's row, or, if it
+// has no rows there, the caret is on the row they would be above (the
+// pane's last row for a change at its end).  MERGE_VIEW_NO_CHANGE if there
+// is none.
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CMergeView::FindChangeAtCaret(ETextMergeSide eSide)
+{
+	STextMergeChange*	psChange;
+	Ptr<CTextArea>		pText;
+	ETextMergePane		ePane;
+	lsize				uiChange;
+	lsize				uiRow;
+	lsize				uiLastRow;
+	lsize				uiStart;
+	lsize				uiEnd;
+
+	ePane = GetCaretPane();
+	pText = mpPanes->GetEditor(ePane)->GetTextArea();
+	uiRow = pText->FindLine(pText->GetCaretPosition());
+	uiLastRow = pText->NumLines() - 1;
+	for (uiChange = 0; uiChange < mcMerge.NumChanges(); uiChange++)
+	{
+		psChange = mcMerge.GetChange(uiChange);
+		if (!psChange->IsWaiting(eSide))
+		{
+			continue;
+		}
+		mcMerge.GetPaneRows(psChange, ePane, &uiStart, &uiEnd);
+		if (uiEnd > uiStart)
+		{
+			if ((uiRow >= uiStart) && (uiRow < uiEnd))
+			{
+				return uiChange;
+			}
+		}
+		else if (uiRow == ((uiStart < uiLastRow) ? uiStart : uiLastRow))
+		{
+			return uiChange;
+		}
+	}
+	return MERGE_VIEW_NO_CHANGE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Takes eSide of the change the caret is in (FindChangeAtCaret), as
+// Control+Alt+R does for the left and Control+Alt+A for the right.  False
+// if the caret is in no change with that side waiting.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMergeView::TakeChangeAtCaret(ETextMergeSide eSide)
+{
+	return TakeChange(FindChangeAtCaret(eSide), eSide);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ignores eSide of the change the caret is in, as Control+Alt+Shift+R
+// does for the left and Control+Alt+Shift+A for the right.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMergeView::IgnoreChangeAtCaret(ETextMergeSide eSide)
+{
+	return IgnoreChange(FindChangeAtCaret(eSide), eSide);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each pane's caret goes to the start of the change's first row in it
+// (the pane's last row for a change at its end), with nothing selected,
+// so the keys that take and ignore are for this change.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMergeView::PutCaretsOnChange(lsize uiChange)
+{
+	STextMergeChange*	psChange;
+	Ptr<CTextArea>		pText;
+	size				uiPane;
+	lsize				uiStart;
+	lsize				uiEnd;
+
+	psChange = mcMerge.GetChange(uiChange);
+	for (uiPane = 0; uiPane < mpPanes->NumPanes(); uiPane++)
+	{
+		pText = mpPanes->GetEditor(uiPane)->GetTextArea();
+		mcMerge.GetPaneRows(psChange, (ETextMergePane)uiPane, &uiStart, &uiEnd);
+		uiStart = (uiStart < pText->NumLines()) ? uiStart : pText->NumLines() - 1;
+		pText->SetCaretPosition(pText->GetLineStart((size)uiStart));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A pane scrolled by the user (the panes leave out the scrolls the view
 // gave them): the other two are scrolled to put the row its middle row
 // maps to at their middles, and sideways as far as it is.
@@ -920,6 +1044,12 @@ void CMergeView::PaneScrolled(CDiffPanes*, size uiPane)
 	size	uiOther;
 	float64	fRow;
 	int32	x;
+
+	//A pane showing its caret, which was put on the change about to be scrolled to.
+	if (mbScrollToChange)
+	{
+		return;
+	}
 
 	//The next difference is found from where the panes are now.
 	muiCurrentChange = MERGE_VIEW_NO_CHANGE;
@@ -939,7 +1069,8 @@ void CMergeView::PaneScrolled(CDiffPanes*, size uiPane)
 //
 // Scrolls the panes to the change uiChange when the view is next laid out
 // (when the panes' heights are known): its first row in each a quarter of
-// the way down it.  False if there is no such change.
+// the way down it, with the pane's caret on that row.  False if there is no
+// such change.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMergeView::ScrollToChange(lsize uiChange)
@@ -951,6 +1082,7 @@ bool CMergeView::ScrollToChange(lsize uiChange)
 	mbScrollToChange = true;
 	muiScrollChange = uiChange;
 	muiCurrentChange = uiChange;
+	PutCaretsOnChange(uiChange);
 	LayoutChanged();
 	return true;
 }
@@ -1232,6 +1364,29 @@ void CMergeView::DifferenceAction(SComponentInputEvent* psEvent)
 	else
 	{
 		PreviousDifference();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Control+Alt+R and Control+Alt+A, and those with Shift, from wherever
+// the focus is in the view: a side of the change at the caret is taken or
+// ignored.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMergeView::ChangeAction(SComponentInputEvent* psEvent)
+{
+	ETextMergeSide	eSide;
+
+	eSide = ((psEvent->eCommand == CIC_AcceptLeftChange) || (psEvent->eCommand == CIC_IgnoreLeftChange)) ? TMS_Left : TMS_Right;
+	if ((psEvent->eCommand == CIC_AcceptLeftChange) || (psEvent->eCommand == CIC_AcceptRightChange))
+	{
+		TakeChangeAtCaret(eSide);
+	}
+	else
+	{
+		IgnoreChangeAtCaret(eSide);
 	}
 }
 

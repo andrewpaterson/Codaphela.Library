@@ -105,6 +105,10 @@ enum EComponentInputCommand
 	//Differences
 	CIC_NextDifference,  //F7.
 	CIC_PreviousDifference,  //Shift+F7.
+	CIC_AcceptLeftChange,  //A merge's change at the caret, its left side taken: Control+Alt+R, as IntelliJ's.
+	CIC_AcceptRightChange,  //Its right side taken: Control+Alt+A, as IntelliJ's.
+	CIC_IgnoreLeftChange,  //Its left side left out: Control+Alt+Shift+R.
+	CIC_IgnoreRightChange,  //Its right side left out: Control+Alt+Shift+A.
 
 	//Components
 	CIC_Command,  //Keys bound to an application's command (CCommand); the event's szName is the keys.
