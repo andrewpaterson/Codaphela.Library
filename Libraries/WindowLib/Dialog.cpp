@@ -388,6 +388,18 @@ void CDialog::AddExtraButton(const char* szCaption)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A button that can't be used as the dialog is now is disabled: enter
+// doesn't click OK while it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDialog::SetOKEnabled(bool bEnabled) { mpOK->SetEnabled(bEnabled); }
+void CDialog::SetExtraEnabled(bool bEnabled) { mpExtra->SetEnabled(bEnabled); }
+bool CDialog::IsOKEnabled(void) { return mpOK->IsEnabled(); }
+bool CDialog::IsExtraEnabled(void) { return mpExtra.IsNotNull() && mpExtra->IsEnabled(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The body fills the dialog above the buttons, in place of the rows.  The
 // first editor has focus when the dialog opens.
 //

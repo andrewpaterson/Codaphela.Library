@@ -659,6 +659,24 @@ void TestDialogButtons(void)
 		AssertString("Don't", pDialog->GetClicked());
 
 		pDialog->SetCancelCaption("Stop");
+		pDialog->GetCancel()->Click();
+		pDialog->SetExtraEnabled(false);
+		pDialog->GetExtra()->Click();
+		pDialog->SetOKEnabled(false);
+		AssertFalse(pDialog->IsExtraEnabled());
+		AssertFalse(pDialog->IsOKEnabled());
+		pDialog->GetOK()->Click();
+		pDialog->GetWindow()->InputCommand(CIC_Enter, true);
+		AssertString("Stop", pDialog->GetClicked());
+		pDialog->SetExtraEnabled(true);
+		pDialog->GetExtra()->Click();
+		AssertString("Don't", pDialog->GetClicked());
+		pDialog->SetOKEnabled(true);
+		AssertTrue(pDialog->IsOKEnabled());
+		pDialog->GetOK()->Click();
+		AssertString("OK", pDialog->GetClicked());
+
+		pDialog->SetCancelCaption("Stop");
 		AssertString("Stop", pDialog->GetCancel()->GetCaption());
 		pDialog->GetCancel()->Click();
 		AssertString("Stop", pDialog->GetClicked());

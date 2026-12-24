@@ -109,6 +109,10 @@ public:
 	void				AddEditor(const char* szLabel, Ptr<CComponent> pEditor);
 	void				AddDivider(const char* szTitle);
 	void				AddExtraButton(const char* szCaption);
+	void				SetOKEnabled(bool bEnabled);
+	void				SetExtraEnabled(bool bEnabled);
+	bool				IsOKEnabled(void);
+	bool				IsExtraEnabled(void);
 	void				SetBody(Ptr<CComponent> pBody, Ptr<CComponent> pFirstEditor);
 	void				SetFirstEditor(Ptr<CComponent> pFirstEditor);
 	void				SetOKCaption(const char* szCaption);

@@ -334,7 +334,8 @@ dialog has are made for it too.  [`CDialog::CreateButtonRow`] is a row of two to
 OK is the default button, Cancel the cancel button.  [`CDialog::SetOKCaption`] renames OK (Open, Refactor), which still
 closes the dialog as OK; with NULL there is no OK and no default button, so only what the dialog waits for closes it
 ([`CDialog::Close`]).  [`CDialog::SetCancelCaption`] renames Cancel, and with NULL there is no Cancel and escape clicks
-OK, as in a dialog that only tells something.  [`CDialog::AddExtraButton`] puts a button before OK (Don't Save).  The
+OK, as in a dialog that only tells something.  [`CDialog::AddExtraButton`] puts a button before OK (Don't Save).
+[`CDialog::SetOKEnabled`] and [`CDialog::SetExtraEnabled`] disable a button that can't be used as things are.  The
 buttons are at least [`TM_DialogButtonWidth`] wide, wider if a caption needs it.  An approver
 ([`CDialog::SetApprover`]) can keep OK from closing the dialog, as the file chooser opens a folder typed into it
 instead.  [`CDialog::GetClicked`] says which button closed it ("OK" whatever OK's caption).
