@@ -43,10 +43,15 @@ protected:
 	int64							miLastStartNumber;  //Write transactions are numbered from 1.  The session is 0, the oldest.
 	CArrayWriteTransaction			mapcWriters;	//Every write transaction that has not been killed.
 	CArrayReadTransaction			mapcReaders;	//And every read transaction.
-	CMutex							mcSessionMutex;		//Held for each direct call while a session is open.
-	CConditionVariable				mcSessionFinished;
+	CMutex							mcSessionMutex;		//Guards the session's and the direct calls' fields.  Never held through a call.
+	CConditionVariable				mcSessionFinished;	//What an Open waits on.
+	CConditionVariable				mcDirectCallEnded;	//What a direct call waits on while another is under way.
 	CWriteTransaction*				mpcSession;
 	int								miSessionThread;
+	bool							mbDirectCall;		//A direct call is under way.  They run one at a time.
+	int								miDirectCallThread;	//The thread that makes it.
+	int								miDirectCallsWaiting;
+	int								miOpensWaiting;
 
 public:
 	void	Init(const char* szDirectory, EDurableSync eSync, CLifeInit<CIndexedDataConfig> cIndexConfig, CLifeInit<CNamedIndexesConfig> cNamedConfig);
@@ -151,8 +156,12 @@ protected:
 
 	bool		CommitLocked(void);
 	bool		ApplyLocked(CMapBlock* pcRecords, bool bRemovals);
-	void		BeginDirectCall(void);
+	bool		BeginDirectCall(void);
 	void		EndDirectCall(void);
+	bool		RefusedDirectCall(const char* szMethod);
+	void		WritersOfThread(int iThread, CArrayInt64* paiTransactions);
+	void		LockWaiting(void);
+	static void	LockWaiting(void* pvCodabase);
 	bool		NeedsSession(const char* szMethod);
 	bool		IsStarted(const char* szMethod);
 	bool		HasWriterOnThisThread(void);

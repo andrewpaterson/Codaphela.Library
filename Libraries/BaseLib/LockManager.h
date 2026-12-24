@@ -4,6 +4,7 @@
 #include "ConditionVariable.h"
 #include "ArrayTemplate.h"
 #include "MapLongTemplate.h"
+#include "ArrayInt64.h"
 #include "IndexedGeneral.h"
 
 
@@ -19,7 +20,8 @@ enum ELockMode
 enum ELockResult
 {
 	LR_Granted,
-	LR_Died		//The requester is younger than a transaction it conflicts with, so it must abort (wait-die).
+	LR_Died,	//The requester is younger than a transaction it conflicts with, so it must abort (wait-die).
+	LR_Refused	//The request was taken out of the queue as it waited: what it waited for could never let go.
 };
 
 
@@ -29,7 +31,12 @@ struct SLockRequest
 	int64				iTransaction;	//The transaction's start number.  Lower is older.
 	ELockMode			eMode;
 	CConditionVariable*	pcWake;			//A waiting request's own condition, woken when its entry changes.  NULL for holders.
+	bool				bRefused;		//A waiting request that Lock is to take out of the queue and return LR_Refused for.
 };
+
+
+//What a lock manager calls, with none of its mutexes held, when a request that has to wait has joined a queue.
+typedef void (*LockWaitFunction)(void* pvContext);
 
 
 typedef CArrayTemplate<SLockRequest>	CArrayLockRequest;
@@ -54,9 +61,13 @@ class CLockManager
 protected:
 	CMutex							mcMutex;
 	CMapLongTemplate<CLockEntry*>	mcEntries;
+	CMapLongTemplate<OIndex>		mcWaiting;			//The record each transaction that waits is waiting for.
+	LockWaitFunction				mfWaiting;			//Told of each request that has to wait, or NULL.
+	void*							mpvWaitingContext;
 
 public:
 	void			Init(void);
+	void			Init(LockWaitFunction fWaiting, void* pvContext);
 	void			Kill(void);
 
 	ELockResult		Lock(int64 iTransaction, OIndex oi, ELockMode eMode);
@@ -66,13 +77,20 @@ public:
 	ELockMode		GetMode(int64 iTransaction, OIndex oi);
 	size			NumLocked(void);
 
+	void			WaitedFor(int64 iTransaction, CArrayInt64* paiWaitedFor);
+	bool			WaitsForAny(int64 iTransaction, CArrayInt64* paiTransactions);
+	bool			RefuseIfWaitsForAny(int64 iTransaction, CArrayInt64* paiTransactions);
+
 	static bool		IsCompatible(ELockMode eHeld, ELockMode eRequested);
 
 protected:
 	CLockEntry*		GetEntry(OIndex oi, bool bCreate);
 	void			RemoveEntryIfUnused(OIndex oi, CLockEntry* pcEntry);
 	size			FindRequest(CArrayLockRequest* pasRequests, int64 iTransaction);
-	bool			FindConflicts(CLockEntry* pcEntry, int64 iTransaction, ELockMode eMode, size iWaitPosition, bool* pbOlderThanAll);
+	bool			FindConflicts(CLockEntry* pcEntry, int64 iTransaction, ELockMode eMode, size iWaitPosition, bool* pbOlderThanAll, CArrayInt64* paiConflicts);
+	SLockRequest*	FindWaitingRequest(int64 iTransaction, CLockEntry** ppcEntry, size* piWaitPosition);
+	void			WaitedForLocked(int64 iTransaction, CArrayInt64* paiWaitedFor);
+	bool			WaitsForAnyLocked(int64 iTransaction, CArrayInt64* paiTransactions);
 	void			Grant(CLockEntry* pcEntry, int64 iTransaction, ELockMode eMode);
 	void			WakeWaiters(CLockEntry* pcEntry);
 	void			ReleaseFromEntry(OIndex oi, CLockEntry* pcEntry, int64 iTransaction);

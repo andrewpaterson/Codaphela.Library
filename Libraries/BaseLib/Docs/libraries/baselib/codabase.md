@@ -379,10 +379,51 @@ its original start number, so it gets older and eventually succeeds.
 
 [`CCodabase::Open`] starts an implicit write transaction with start number 0, so it is always the oldest: it waits but
 never dies.  Only one session is open at a time; a second Open waits.  Direct calls between Open and Close go through
-the session from any thread (a session mutex serialises them), and Close commits it.  NumIndices, NumNames and the
-cache counts include what the session has added.  A thread with a session can't begin a write transaction, and a
-thread with a write transaction can't Open: one would wait for the other for ever.  A call that would wait for a lock
-its own thread has is refused, with an error.
+the session from any thread, and Close commits it.  NumIndices, NumNames and the cache counts include what the session
+has added.  A thread with a session can't begin a write transaction, and a thread with a write transaction can't Open:
+one would wait for the other for ever.  A call that would wait for a lock its own thread has is refused, with an
+error.
+
+The direct calls run one at a time.  A mark that a call is under way does it ([`CCodabase::BeginDirectCall`],
+[`CCodabase::EndDirectCall`]), not a mutex held through the call: a call that waits for a record's lock holds no
+mutex, so what goes on meanwhile can be looked at.  A thread that calls while another thread's call is under way waits
+for that call to end.
+
+A thread that has a write transaction and also calls the Codabase directly can make a wait that would never end, and
+the direct call that would is refused: it logs an error and returns what it returns when it fails.  There are two
+cases:
+
+- Thread A's direct call waits for a record's lock that thread B's write transaction has.  B then makes a direct call,
+  which would wait for A's call, and A's call waits for B's transaction, which B can't end while it waits.  B's call
+  is refused.
+- Thread B's own direct call would wait for a lock that B's write transaction has, not at once
+  ([`CCodabase::WouldWaitForThisThread`] refuses that) but through another thread's transaction: the session waits for
+  C's transaction, and C's waits for B's.  The session's request for the lock is refused ([`LR_Refused`]), and the
+  session stays as it was.
+
+In both, "waits for" is followed through any number of transactions ([`CLockManager::WaitedFor`]), and the call is
+refused whether the circle is there when it begins or closes while it waits.  A circle closes only when a lock request
+that has to wait joins a record's queue, so the lock manager tells the Codabase each time one does
+([`CCodabase::LockWaiting`]), having let go of its own mutex first, and the Codabase looks at both cases again and
+wakes the waiting calls to look.  The mutexes are taken in one order: the session mutex, the store mutex, the lock
+manager's.
+
+A direct call is always what is refused, never a write transaction's call: the thread that uses both is the one told,
+and it can call again once its transaction has committed or aborted.  A direct call that closes no circle only
+waits.  What this doesn't do:
+
+- A refused read can't be told from a record that isn't there, except in the log.
+- A transaction counts as the thread's that began it.  If another thread uses it, a wait through it that would never
+  end isn't seen, and a call can be refused though the other thread would have ended the transaction.
+- Only a wait of one step is sure never to end.  Through a transaction in between, that one may yet die (an older
+  transaction's upgrade put ahead of it), so a longer circle is refused though something else could still have ended
+  it.
+- The refusal depends on timing, so a program can pass its tests and still meet it later.  Refusing every direct call
+  of a thread with a write transaction would be simpler and always the same, but would refuse safe ones too.
+
+Marking a call costs it one more lock and unlock of the session mutex.  A million direct Gets in a Release x64 build
+took 3,310 million instructions with no session open, against 3,199 million when the mutex was held through the call,
+and 2,116 million against 2,003 million with one open; by the clock 175 ms against 168 ms, and 111 ms either way.
 
 ### Commit
 
@@ -436,6 +477,13 @@ already queued count as conflicts, so a waiting exclusive lock isn't overtaken f
 upgrade goes to the front.  Each waiter waits on a condition variable of its own, woken only when its entry changes.
 Locks belong to transactions, not threads, so a thread pool could serve one client's requests on any thread.
 
+Wait-die keeps transactions from waiting for each other in a ring, but not a ring that goes through something the lock
+manager doesn't know of, as a direct call that waits for another does (Direct session).  For those the lock manager
+keeps the record each waiting transaction waits for, lists who a transaction waits for through any number of steps
+([`CLockManager::WaitedFor`]), calls a function of its owner's each time a request that has to wait joins a queue, and
+can refuse a waiting request ([`CLockManager::RefuseIfWaitsForAny`]): its Lock returns [`LR_Refused`] and the
+transaction lives on without the lock.
+
 ### Old versions
 
 [`CCodabaseVersions`] keeps old versions in two maps in memory beside the store, [`OIndex`] to a chain of [`CVersion`]
@@ -475,7 +523,7 @@ The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it 
 |---|---|
 | [`TestDurableFileController.cpp`], [`TestDurableSet.cpp`] | The bracket, recovery, crashes at every step of End |
 | [`TestCodabase.cpp`], [`TestSequence.cpp`] | The store and sequences |
-| [`TestWriteTransaction.cpp`], [`TestReadTransaction.cpp`], [`TestTransactionConcurrency.cpp`] | Transactions, snapshots, locks, wait-die, names, a bank transfer stress test |
+| [`TestWriteTransaction.cpp`], [`TestReadTransaction.cpp`], [`TestTransactionConcurrency.cpp`] | Transactions, snapshots, locks, wait-die, names, a bank transfer stress test; the direct calls that are refused and those that only wait, who waits for whom, a stress test of direct calls with write transactions |
 | [`TestLayeredConnection.cpp`], [`TestLayeredObjects.cpp`] | Layers, tombstones, sequences; objects over layers, Destroy through them |
 | [`TestStoredObjects.cpp`] | The stored flag: flushing and freeing without a path to the root, eviction, Kill's checks, Kill leaving a hollow, Destroy |
 
@@ -510,9 +558,9 @@ Open questions:
 
 Faults.  Each is read from the code and was seen in a test program unless it says otherwise:
 
-- A direct call that waits for a record's lock holds the session's mutex.  If the thread whose write transaction has
-  that lock then makes a direct call too, both wait for ever: [`CLockManager::Lock`] has no time-out.  A thread that
-  would wait for a lock of its own is refused it ([`CCodabase::WouldWaitForThisThread`]).
+- One thread's older write transaction that waits, through another thread's, for its own younger one waits for ever:
+  [`CLockManager::Lock`] has no time-out, [`CCodabase::WouldWaitForThisThread`] looks one step only, and only direct
+  calls are refused for a longer circle.
 - The two list files are written as the structs are in memory, with a size as wide as the build's [`lsize`], so a
   store written by a 64 bit build isn't read by a 32 bit one, which crashes, nor the other way about: a 64 bit build
   opens a 32 bit one's store as if it were empty.

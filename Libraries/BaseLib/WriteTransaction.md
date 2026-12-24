@@ -367,6 +367,10 @@ the mode in mcLocked.  If the lock manager says the transaction must die, it die
 Two write transactions of one thread can't wait for each other.  If the older asks for a record the younger holds, it
 is refused the lock, logged, and stays active ([`CCodabase::WouldWaitForThisThread`]).
 
+The direct session's request can also be refused as it waits (LR_Refused), when the session has come to wait, through
+other transactions, for a write transaction of the thread that makes the direct call ([`CCodabase::LockWaiting`]).  It
+is logged, and the session stays active with what it has written and locked.
+
 - Returns: false if the transaction died or was refused the lock.
 
 ### [`CWriteTransaction::FindAndLock`]

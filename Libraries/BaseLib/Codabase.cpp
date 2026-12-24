@@ -28,15 +28,20 @@ void CCodabase::Init(const char* szDirectory, EDurableSync eSync, CLifeInit<CInd
 	mcVersions.Init();
 	miCommitNumber = 0;
 	maiSnapshots.Init();
-	mcLocks.Init();
+	mcLocks.Init(LockWaiting, this);
 	mcReservedNames.Init(true, true);
 	miLastStartNumber = 0;
 	mapcWriters.Init();
 	mapcReaders.Init();
 	mcSessionMutex.Init();
 	mcSessionFinished.Init();
+	mcDirectCallEnded.Init();
 	mpcSession = NULL;
 	miSessionThread = 0;
+	mbDirectCall = false;
+	miDirectCallThread = 0;
+	miDirectCallsWaiting = 0;
+	miOpensWaiting = 0;
 
 	cHelper.Kill(false);
 }
@@ -120,6 +125,7 @@ void CCodabase::Kill(void)
 	mcReservedNames.Kill();
 	mapcWriters.Kill();
 	mapcReaders.Kill();
+	mcDirectCallEnded.Kill();
 	mcSessionFinished.Kill();
 	mcSessionMutex.Kill();
 	mcMutex.Kill();
@@ -143,16 +149,19 @@ bool CCodabase::Open(void)
 		return gcLogger.Error2(__METHOD__, " This thread already has a write transaction.  The session could wait for it for ever.", NULL);
 	}
 
-	//Only one session at a time.  It is an implicit write transaction with start number 0, the oldest.
+	//Only one session at a time.  It is an implicit write transaction with start number 0, the oldest.  A direct call
+	//under way has looked for the session and found none, so the session isn't made under it.
 	mcSessionMutex.Lock();
 	if ((mpcSession != NULL) && (miSessionThread == CurrentThreadId()))
 	{
 		mcSessionMutex.Unlock();
 		return gcLogger.Error2(__METHOD__, " This thread already has the Codabase open.  Waiting for itself would never end.", NULL);
 	}
-	while (mpcSession != NULL)
+	while ((mpcSession != NULL) || mbDirectCall)
 	{
+		miOpensWaiting++;
 		mcSessionFinished.Wait(&mcSessionMutex);
+		miOpensWaiting--;
 	}
 	if (IsFailed())
 	{
@@ -175,19 +184,28 @@ bool CCodabase::Open(void)
 //////////////////////////////////////////////////////////////////////////
 bool CCodabase::Close(void)
 {
-	bool	bResult;
+	bool				bResult;
+	CWriteTransaction*	pcSession;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession == NULL)
 	{
 		EndDirectCall();
 		return gcLogger.Error2(__METHOD__, " Cannot close a Codabase that is not open.", NULL);
 	}
 
+	//The commit is a direct call as any other.  Open and BeginWriteTransaction read the session's fields under the
+	//mutex, so they change under it; the Opens that wait are woken as the call ends.
 	bResult = mpcSession->Commit();
-	SafeKill(mpcSession);
+	mcSessionMutex.Lock();
+	pcSession = mpcSession;
+	mpcSession = NULL;
 	miSessionThread = 0;
-	mcSessionFinished.WakeAll();
+	mcSessionMutex.Unlock();
+	SafeKill(pcSession);
 	EndDirectCall();
 	return bResult;
 }
@@ -341,13 +359,61 @@ CLockManager* CCodabase::GetLockManager(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every direct call, and Close, begins with it: the calls through the session run
-// one at a time.
+// Every direct call, and Close, begins with it and ends with EndDirectCall:
+// the calls that look for the session and go through it run one at a
+// time.  It waits while another thread's call is under way.  False, and no
+// call begun, if that wait could never end: the call under way waits for
+// a record's lock, through any number of transactions, of a write
+// transaction that this thread began.
+//
+// The session mutex is held only to look at mbDirectCall and to change
+// it, never through the call, which may wait for a record's lock.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodabase::BeginDirectCall(void)
+bool CCodabase::BeginDirectCall(void)
 {
+	int			iThread;
+	CArrayInt64	aiOwn;
+	bool		bListed;
+	bool		bRefused;
+
+	iThread = CurrentThreadId();
+	bListed = false;
+	bRefused = false;
 	mcSessionMutex.Lock();
+	while (mbDirectCall)
+	{
+		//Only a thread with a write transaction can be what the call under way waits for.  This thread begins no
+		//other while it waits here, so they are listed once.
+		if (!bListed)
+		{
+			aiOwn.Init();
+			WritersOfThread(iThread, &aiOwn);
+			bListed = true;
+		}
+		if ((aiOwn.NumElements() > 0) && mcLocks.WaitsForAny(0, &aiOwn))
+		{
+			bRefused = true;
+			break;
+		}
+
+		//LockWaiting wakes this wait when who waits for whom has gained something, to look again.
+		miDirectCallsWaiting++;
+		mcDirectCallEnded.Wait(&mcSessionMutex);
+		miDirectCallsWaiting--;
+	}
+	if (!bRefused)
+	{
+		mbDirectCall = true;
+		miDirectCallThread = iThread;
+	}
+	mcSessionMutex.Unlock();
+
+	if (bListed)
+	{
+		aiOwn.Kill();
+	}
+	return !bRefused;
 }
 
 
@@ -357,6 +423,102 @@ void CCodabase::BeginDirectCall(void)
 //////////////////////////////////////////////////////////////////////////
 void CCodabase::EndDirectCall(void)
 {
+	mcSessionMutex.Lock();
+	mbDirectCall = false;
+	miDirectCallThread = 0;
+	if (miDirectCallsWaiting > 0)
+	{
+		mcDirectCallEnded.WakeOne();
+	}
+	if (miOpensWaiting > 0)
+	{
+		//An Open waits for the call as well as for the session, and Close woke it while its own call was under way.
+		mcSessionFinished.WakeAll();
+	}
+	mcSessionMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Logs why BeginDirectCall refused the call, as an error of szMethod.
+// __METHOD__ is built in a buffer that is not thread safe, so it is only
+// made for the error.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodabase::RefusedDirectCall(const char* szMethod)
+{
+	return gcLogger.Error2(szMethod, " Another thread's direct call waits for a write transaction of this thread.  Waiting for that call would never end.", NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The start numbers of the write transactions that thread iThread began.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::WritersOfThread(int iThread, CArrayInt64* paiTransactions)
+{
+	size				i;
+	size				uiNumElements;
+	CWriteTransaction*	pcWriter;
+
+	mcMutex.Lock();
+	uiNumElements = mapcWriters.NumElements();
+	for (i = 0; i < uiNumElements; i++)
+	{
+		pcWriter = *mapcWriters.Get(i);
+		if (pcWriter->GetThread() == iThread)
+		{
+			paiTransactions->Add(pcWriter->GetStartNumber());
+		}
+	}
+	mcMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What mcLocks calls, with its mutex let go of, when a request that has
+// to wait has joined a queue: who waits for whom has gained something,
+// and a circle through a direct call may have closed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::LockWaiting(void* pvCodabase)
+{
+	((CCodabase*)pvCodabase)->LockWaiting();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::LockWaiting(void)
+{
+	CArrayInt64	aiOwn;
+
+	//The session mutex is always taken, so that this can't fall between a waiting call's look and its wait.
+	mcSessionMutex.Lock();
+	if (mbDirectCall)
+	{
+		//The call under way: if the session now waits, through any number of transactions, for a write transaction of
+		//the thread that makes the call, only that thread could end the wait and it is the one waiting.  The session's
+		//request is refused, which may be the request that has just joined its queue.
+		aiOwn.Init();
+		WritersOfThread(miDirectCallThread, &aiOwn);
+		if (aiOwn.NumElements() > 0)
+		{
+			mcLocks.RefuseIfWaitsForAny(0, &aiOwn);
+		}
+		aiOwn.Kill();
+
+		//The calls that wait for it look again.
+		if (miDirectCallsWaiting > 0)
+		{
+			mcDirectCallEnded.WakeAll();
+		}
+	}
 	mcSessionMutex.Unlock();
 }
 
@@ -1140,7 +1302,10 @@ bool CCodabase::Add(OIndex oi, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Add(oi, pvData, uiDataSize);
@@ -1162,7 +1327,10 @@ bool CCodabase::Add(OIndex oi, const char* szName, void* pvData, lsize uiDataSiz
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Add(oi, szName, pvData, uiDataSize);
@@ -1184,7 +1352,10 @@ bool CCodabase::Add(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Add(oi, pszName, pvData, uiDataSize);
@@ -1206,7 +1377,10 @@ bool CCodabase::Set(OIndex oi, void* pvData)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Set(oi, pvData);
@@ -1228,7 +1402,10 @@ bool CCodabase::Set(OIndex oi, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Set(oi, pvData, uiDataSize);
@@ -1250,7 +1427,10 @@ bool CCodabase::Set(const char* szName, void* pvData)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Set(szName, pvData);
@@ -1272,7 +1452,10 @@ bool CCodabase::Set(const char* szName, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Set(szName, pvData, uiDataSize);
@@ -1294,7 +1477,10 @@ bool CCodabase::Set(CChars* pszName, void* pvData)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Set(pszName, pvData);
@@ -1316,7 +1502,10 @@ bool CCodabase::Set(CChars* pszName, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Set(pszName, pvData, uiDataSize);
@@ -1338,7 +1527,10 @@ bool CCodabase::Put(OIndex oi, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Put(oi, pvData, uiDataSize);
@@ -1360,7 +1552,10 @@ bool CCodabase::Put(OIndex oi, const char* szName, void* pvData, lsize uiDataSiz
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Put(oi, szName, pvData, uiDataSize);
@@ -1382,7 +1577,10 @@ bool CCodabase::Put(OIndex oi, CChars* pszName, void* pvData, lsize uiDataSize)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Put(oi, pszName, pvData, uiDataSize);
@@ -1405,7 +1603,10 @@ bool CCodabase::Get(OIndex oi, void* pvData)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Get(oi, pvData);
@@ -1434,7 +1635,10 @@ bool CCodabase::Get(OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxData
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Get(oi, puiDataSize, pvData, uiMaxDataSize);
@@ -1463,7 +1667,10 @@ bool CCodabase::Get(const char* szName, void* pvData)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Get(szName, pvData);
@@ -1492,7 +1699,10 @@ bool CCodabase::Get(const char* szName, lsize* puiDataSize, void* pvData, lsize 
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Get(szName, puiDataSize, pvData, uiMaxDataSize);
@@ -1521,7 +1731,10 @@ bool CCodabase::Get(CChars* pszName, void* pvData)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Get(pszName, pvData);
@@ -1550,7 +1763,10 @@ bool CCodabase::Get(CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiM
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Get(pszName, puiDataSize, pvData, uiMaxDataSize);
@@ -1579,7 +1795,10 @@ bool CCodabase::GetName(OIndex oi, CChars* pszName)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->GetName(oi, pszName);
@@ -1608,7 +1827,10 @@ bool CCodabase::GetName(OIndex oi, char* szName, size* puiNameLength, size uiMax
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->GetName(oi, szName, puiNameLength, uiMaxNameLength);
@@ -1637,7 +1859,11 @@ OIndex CCodabase::GetIndex(const char* szName)
 	OIndex	oiResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		RefusedDirectCall(__METHOD__);
+		return INVALID_O_INDEX;
+	}
 	if (mpcSession != NULL)
 	{
 		oiResult = mpcSession->GetIndex(szName);
@@ -1666,7 +1892,11 @@ OIndex CCodabase::GetIndex(CChars* pszName)
 	OIndex	oiResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		RefusedDirectCall(__METHOD__);
+		return INVALID_O_INDEX;
+	}
 	if (mpcSession != NULL)
 	{
 		oiResult = mpcSession->GetIndex(pszName);
@@ -1695,7 +1925,10 @@ bool CCodabase::Contains(OIndex oi)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Contains(oi);
@@ -1724,7 +1957,10 @@ bool CCodabase::Contains(const char* szName)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Contains(szName);
@@ -1753,7 +1989,10 @@ bool CCodabase::Contains(CChars* pszName)
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Contains(pszName);
@@ -1781,7 +2020,10 @@ bool CCodabase::Remove(OIndex oi)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Remove(oi);
@@ -1803,7 +2045,10 @@ bool CCodabase::Remove(const char* szName)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Remove(szName);
@@ -1825,7 +2070,10 @@ bool CCodabase::Remove(CChars* pszName)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->Remove(pszName);
@@ -1889,7 +2137,10 @@ bool CCodabase::CommitSoFar(void)
 {
 	bool	bResult;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->CommitSoFar();
@@ -1927,7 +2178,11 @@ int64 CCodabase::NumIndices(void)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		RefusedDirectCall(__METHOD__);
+		return 0;
+	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndices() : 0;
 	mcMutex.Unlock();
@@ -1952,7 +2207,11 @@ int64 CCodabase::NumIndicesCached(void)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		RefusedDirectCall(__METHOD__);
+		return 0;
+	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndicesCached() : 0;
 	mcMutex.Unlock();
@@ -1977,7 +2236,11 @@ int64 CCodabase::NumIndicesCached(size iSize)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		RefusedDirectCall(__METHOD__);
+		return 0;
+	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndicesCached(iSize) : 0;
 	mcMutex.Unlock();
@@ -2002,7 +2265,11 @@ int64 CCodabase::NumDataCached(void)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		RefusedDirectCall(__METHOD__);
+		return 0;
+	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumDataCached() : 0;
 	mcMutex.Unlock();
@@ -2027,7 +2294,11 @@ int64 CCodabase::NumDataCached(lsize iSize)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		RefusedDirectCall(__METHOD__);
+		return 0;
+	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumDataCached(iSize) : 0;
 	mcMutex.Unlock();
@@ -2052,7 +2323,11 @@ int64 CCodabase::NumNames(void)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		RefusedDirectCall(__METHOD__);
+		return 0;
+	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumNames() : 0;
 	mcMutex.Unlock();
@@ -2077,7 +2352,11 @@ int64 CCodabase::NumNamesCached(void)
 	int64			iResult;
 	SWriteCounts	sCounts;
 
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		RefusedDirectCall(__METHOD__);
+		return 0;
+	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumNamesCached() : 0;
 	mcMutex.Unlock();
@@ -2117,7 +2396,11 @@ OIndex CCodabase::StartIndexIteration(SIndexTreeFileIterator* psIterator, void* 
 	OIndex	oiResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		RefusedDirectCall(__METHOD__);
+		return INVALID_O_INDEX;
+	}
 	if (mpcSession != NULL)
 	{
 		oiResult = mpcSession->StartIndexIteration(psIterator, pvData, piDataSize, iMaxDataSize);
@@ -2146,7 +2429,11 @@ OIndex CCodabase::IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData,
 	OIndex	oiResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		RefusedDirectCall(__METHOD__);
+		return INVALID_O_INDEX;
+	}
 	if (mpcSession != NULL)
 	{
 		oiResult = mpcSession->IndexIterate(psIterator, pvData, piDataSize, iMaxDataSize);
@@ -2175,7 +2462,10 @@ bool CCodabase::StartNameIteration(SIndexTreeFileIterator* psIterator, char* szK
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->StartNameIteration(psIterator, szKey, poi);
@@ -2204,7 +2494,10 @@ bool CCodabase::NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIn
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
-	BeginDirectCall();
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
 	if (mpcSession != NULL)
 	{
 		bResult = mpcSession->NameIterate(psIterator, szKey, poi);

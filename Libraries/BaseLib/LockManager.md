@@ -17,6 +17,11 @@ How strongly the lock is held or wanted: LM_Shared, LM_Update or LM_Exclusive.
 For a waiting request, the condition variable its thread waits on, which is a local of that thread's
 [`CLockManager::Lock`] call.  It is NULL for a request that holds the lock.
 
+### [`SLockRequest::bRefused`]
+
+For a waiting request, whether [`CLockManager::RefuseIfWaitsForAny`] has refused it: its [`CLockManager::Lock`] call,
+woken, takes it out of the queue and returns LR_Refused.
+
 ## [`CLockEntry`]
 
 The transactions that hold one record's lock and those waiting for it.  [`CLockManager::GetEntry`] allocates one the
@@ -75,48 +80,85 @@ transaction it conflicts with; otherwise Lock returns LR_Died ([`ELockResult`]) 
 younger transaction so never waits for an older one, and no ring of waiting transactions can form.  A transaction
 that restarts with its start number gets older against the others and is granted in the end.
 
-Each waiting request waits on a condition variable of its own and is woken only when its record's entry changes.
-There is no time limit: a request waits for as long as the holders keep the lock.
+Each waiting request waits on a condition variable of its own and is woken only when its record's entry
+changes.  There is no time limit: a request waits for as long as the holders keep the lock.
+
+Wait-die keeps transactions from waiting for each other in a ring, but a thread can wait for something the lock
+manager doesn't know of, such as another thread's direct call on the [`CCodabase`], and a ring through that never
+ends.  So the lock manager says who waits for whom, and can end one wait:
+
+- It keeps the record each waiting transaction waits for (mcWaiting).  WaitedFor lists every transaction that a given
+  one waits for, through any number of steps, and WaitsForAny says whether one of a list is among them.
+- A lock manager initialised with a function calls it each time a request that has to wait has joined a queue, which
+  is the only time that who waits for whom gains something.  It calls it with the mutex let go of, as the function may
+  take mutexes that come before this one.
+- RefuseIfWaitsForAny refuses a waiting request: its Lock returns LR_Refused, and the transaction is left as it was,
+  without the lock.
 
 One mutex guards everything, and a waiting request gives it up while it waits.  The entries are allocated one by one
 and are in memory only.
 
 ### [`CLockManager::mcMutex`]
 
-The mutex that guards the entries.  Every public function locks it for its whole call; Lock gives it up while it
-waits.
+The mutex that guards the entries and mcWaiting.  Every public function locks it for its whole call; Lock gives it up
+while it waits, and while it calls mfWaiting.
 
 ### [`CLockManager::mcEntries`]
 
 The entries: each index that is locked or waited for, to its [`CLockEntry`].
 
+### [`CLockManager::mcWaiting`]
+
+The record that each waiting transaction waits for, by the transaction's start number.  Lock puts a transaction in
+when its request first has to wait and takes it out as it returns.  A transaction waits for one record at a time, as
+its thread is in Lock.
+
+### [`CLockManager::mfWaiting`]
+
+The function Lock calls when a request that has to wait has joined a queue, or NULL.  [`CCodabase`] gives its
+[`CCodabase::LockWaiting`].
+
+### [`CLockManager::mpvWaitingContext`]
+
+What mfWaiting is called with: the Codabase, for the Codabase's.
+
 ### [`CLockManager::Init`]
 
-Initialises the mutex and the map of entries, empty.
+Initialises the mutex and the maps of entries and of waiting transactions, empty, and keeps fWaiting and
+pvContext.  The form without them keeps NULL: nothing is called.
+
+- `fWaiting`: called by Lock, with pvContext, when a request that has to wait has joined a queue.
 
 ### [`CLockManager::Kill`]
 
-Frees every entry and kills the map and the mutex.  It doesn't wake waiting requests: none may be waiting when it is
-called.
+Frees every entry and kills the two maps and the mutex.  It doesn't wake waiting requests: none may be waiting when it
+is called.
 
 ### [`CLockManager::Lock`]
 
 Locks the record of index oi for transaction iTransaction in mode eMode, waiting if it must and may.
 
-If the transaction already holds the lock at least that strongly, it returns at once.  Otherwise it adds a request
-to the entry's waiters, at the front if the transaction holds the lock in a weaker mode and at the end if not, and
-then, each time it is woken:
+If the transaction already holds the lock at least that strongly, it returns at once.  Otherwise it adds a request to
+the entry's waiters, at the front if the transaction holds the lock in a weaker mode and at the end if not, and then,
+each time it is woken:
 
+- With its request marked refused (RefuseIfWaitsForAny), it takes the request out and returns LR_Refused.
 - With no conflict (FindConflicts), it takes the request out of the waiters and grants it (Grant).
 - With a conflict and a transaction younger than any it conflicts with, it takes the request out and returns
   LR_Died.  A weaker lock the transaction held stays held until it is released.
 - Otherwise it waits on the request's condition variable, which gives up the mutex until WakeWaiters signals it.
 
-On the way out it wakes the entry's other waiters, since the queue has changed, and frees the entry if nothing is
-left in it.
+The first time the request has to wait, it puts the transaction in mcWaiting and, if there is a function to tell
+(mfWaiting), unlocks the mutex, calls it, locks the mutex and looks at all of the above again before it waits: the
+lock may have been released meanwhile, or the request refused.  The entry can't have been freed, as the request is in
+it.
+
+On the way out it takes the transaction out of mcWaiting, wakes the entry's other waiters, since the queue has
+changed, and frees the entry if nothing is left in it.
 
 - `iTransaction`: the transaction's start number; lower is older.
-- Returns: LR_Granted, or LR_Died if the transaction must abort.
+- Returns: LR_Granted; LR_Died if the transaction must abort; LR_Refused if the request was refused as it waited, when
+  the transaction holds what it held before.
 
 ### [`CLockManager::Release`]
 
@@ -138,6 +180,25 @@ Returns the mode in which transaction iTransaction holds the record of index oi.
 ### [`CLockManager::NumLocked`]
 
 Returns how many records have an entry: those some transaction holds or waits for.
+
+### [`CLockManager::WaitedFor`]
+
+Adds to paiWaitedFor every transaction that transaction iTransaction waits for, through any number of steps: those its
+waiting request conflicts with, those that each of them waits for, and so on (WaitedForLocked).  It adds none if the
+transaction isn't waiting.
+
+### [`CLockManager::WaitsForAny`]
+
+Whether transaction iTransaction waits, through any number of steps, for one of the transactions in paiTransactions.
+
+### [`CLockManager::RefuseIfWaitsForAny`]
+
+Refuses transaction iTransaction's waiting request if the transaction waits, through any number of steps, for one of
+the transactions in paiTransactions.  It marks the request (bRefused) and signals its condition variable, and the
+thread waiting in Lock takes the request out and returns LR_Refused.  The look and the mark are under one hold of the
+mutex, so the request refused is the one that was seen to wait.
+
+- Returns: whether it refused the request.
 
 ### [`CLockManager::IsCompatible`]
 
@@ -169,7 +230,28 @@ request before iWaitPosition that isn't compatible with it one way or the other.
 
 - `iWaitPosition`: the request's own place among the waiters; only the waiters before it count.
 - `pbOlderThanAll`: set to false if any transaction it conflicts with has a lower start number, and to true if not.
+- `paiConflicts`: if not NULL, the start number of each transaction it conflicts with is added to it, once.
 - Returns: true if anything conflicts.
+
+### [`CLockManager::FindWaitingRequest`]
+
+Finds transaction iTransaction's waiting request, through mcWaiting, and gives its entry and its place among the
+entry's waiters.  The mutex must be locked.
+
+- Returns: the request, or NULL if the transaction isn't waiting.
+
+### [`CLockManager::WaitedForLocked`]
+
+Does WaitedFor's work; the mutex must be locked.  The list is also its own queue of what is still to be followed: it
+adds what iTransaction's waiting request conflicts with (FindConflicts), then takes each transaction in the list in
+turn and adds what that one's waiting request conflicts with.  A transaction already in the list isn't added again, so
+a ring of waits ends, and iTransaction itself is taken out at the end.  It is a loop, not a function that calls
+itself, as a thread's stack may be small.
+
+### [`CLockManager::WaitsForAnyLocked`]
+
+Does WaitsForAny's work; the mutex must be locked.  For a transaction that isn't in mcWaiting, the usual case, it
+answers false without listing anything.
 
 ### [`CLockManager::Grant`]
 

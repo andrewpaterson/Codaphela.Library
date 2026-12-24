@@ -37,10 +37,32 @@ Write transactions run at the same time as each other and as the session.  They 
 A read transaction ([`CReadTransaction`]) takes no locks: it reads the store as it was at the last commit when it
 began, from mcVersions where a later commit has changed a record.
 
-Two mutexes serialise it.  mcMutex, the store mutex, is held for each read of the store and for a whole commit,
-fsyncs included: nothing below this class is thread safe, and even a read changes the caches.  mcSessionMutex is
-held for each direct call while it looks for the session and goes through it.  A call that takes both takes the
-session mutex first.
+Two mutexes serialise it.  mcMutex, the store mutex, is held for each read of the store and for a whole commit, fsyncs
+included: nothing below this class is thread safe, and even a read changes the caches.  mcSessionMutex, the session
+mutex, guards the session's fields and the mark that a direct call is under way; it is held only to read and change
+them, never through a call.  They are taken in one order: the session mutex, the store mutex, then the lock manager's.
+
+The direct calls, Close among them, run one at a time.  Each begins with BeginDirectCall, which waits while another
+thread's call is under way and then marks its own (mbDirectCall), and ends with EndDirectCall.  A call under way holds
+no mutex while the session waits for a record's lock.
+
+A thread that has a write transaction and also calls the Codabase directly can make a wait that would never end.  The
+direct call that would is refused: it logs an error and returns what it returns when it fails (false,
+[`INVALID_O_INDEX`], or 0 for a count).  There are two cases, and in both "waits for" is followed through any number
+of transactions ([`CLockManager::WaitedFor`]):
+
+- The call waits for another thread's direct call, and that call waits for a record's lock that a write transaction of
+  the calling thread has.  BeginDirectCall refuses it.
+- The call itself, through the session, waits for a record's lock that a write transaction of its own thread has,
+  perhaps through another thread's transaction.  The lock manager refuses the session's request
+  ([`CLockManager::RefuseIfWaitsForAny`], LR_Refused), which leaves the session as it was, with what it has written
+  and locked.
+
+A circle can also close after a call has begun to wait, when some transaction comes to wait for another.  So the lock
+manager calls LockWaiting each time a request that has to wait joins a queue, and LockWaiting looks at both cases
+again.  A direct call is always what is refused, never a write transaction's call: the thread that uses both is the
+one told, and it can make the call again once its transaction has committed or aborted.  A direct call that closes no
+circle only waits.
 
 If a commit fails part way (a full disk, a failed write) the Codabase is marked failed.  It then refuses Open, new
 write transactions and commits until it is killed and started again, when Start recovers the files.  Reads go on
@@ -52,9 +74,15 @@ IsWriteThrough answer false.
 
 Traps:
 
-- A direct call holds the session mutex while the session waits for a record's lock.  Every other thread's direct call
-  waits behind it, reads too.  If the thread whose write transaction holds that lock then makes a direct call, the two
-  wait for each other for ever.  A thread with a write transaction should use the transaction, not the Codabase.
+- A refused direct read can't be told from a record that isn't there, except in the log.  Whether a call is refused
+  depends on timing, so a program can pass its tests and meet a refusal later.  A thread with a write transaction
+  should use the transaction, not the Codabase.
+- A write transaction counts as the thread's that began it.  If another thread uses it, a wait through it that would
+  never end isn't seen, and a call can be refused though the other thread would have ended the transaction.
+- Only a wait of one step is sure never to end.  Through a transaction in between, that one may yet die, so a longer
+  circle is refused though something else could still have ended it.
+- Only direct calls are refused.  One thread's older write transaction that waits, through another thread's, for its
+  own younger one waits for ever: WouldWaitForThisThread looks one step only.
 - Start doesn't learn whether the store loaded, since [`CNamedIndexedData::Init`] returns nothing.
 - The commit number starts at 0 each time the Codabase is initialised; it isn't kept on disk.
 - Iterating directly without a session locks each call, not the whole iteration, so it can miss or see what other
@@ -145,21 +173,48 @@ DetachTransactions ends those left.
 
 ### [`CCodabase::mcSessionMutex`]
 
-The session mutex, which guards mpcSession and miSessionThread.  Every direct call holds it for the whole call, so
-calls through the session run one at a time.
+The session mutex, which guards mpcSession, miSessionThread, mbDirectCall, miDirectCallThread and the two counts of
+waiting threads.  It is held while they are read or changed, and through BeginDirectCall's and LockWaiting's look at
+who waits for whom, but never through a direct call.
 
 ### [`CCodabase::mcSessionFinished`]
 
-The condition variable an Open waits on while another session is open.  Close wakes every waiter.
+The condition variable an Open waits on while a session is open or a direct call is under way.  EndDirectCall wakes
+every waiter, so Close's own call wakes them as it ends.
+
+### [`CCodabase::mcDirectCallEnded`]
+
+The condition variable a direct call waits on, in BeginDirectCall, while another thread's is under way.  EndDirectCall
+wakes one waiter, and LockWaiting wakes them all, to look again at whether their wait can end.
 
 ### [`CCodabase::mpcSession`]
 
-The direct session, or NULL when none is open.  Open allocates it, and Close and Kill kill and free it.
+The direct session, or NULL when none is open.  Open allocates it, and Close and Kill kill and free it.  Open and
+Close change it with the session mutex held and no other direct call under way, so a direct call reads it without the
+mutex.
 
 ### [`CCodabase::miSessionThread`]
 
 The thread that opened the session, or 0.  Open and BeginWriteTransaction read it to refuse a thread that would wait
 for itself.
+
+### [`CCodabase::mbDirectCall`]
+
+Whether a direct call is under way.  BeginDirectCall sets it and EndDirectCall clears it, and by it the direct calls
+run one at a time.
+
+### [`CCodabase::miDirectCallThread`]
+
+The thread that makes the direct call under way, or 0.  LockWaiting reads it to see whether the session has come to
+wait for a write transaction of that thread.
+
+### [`CCodabase::miDirectCallsWaiting`]
+
+How many threads wait in BeginDirectCall.  EndDirectCall and LockWaiting wake nobody when it is 0.
+
+### [`CCodabase::miOpensWaiting`]
+
+How many threads wait in Open.  EndDirectCall wakes nobody on mcSessionFinished when it is 0.
 
 ### [`CCodabase::Init`]
 
@@ -190,18 +245,20 @@ the two configs Start never handed over.  Then it kills the controller, the vers
 
 ### [`CCodabase::Open`]
 
-Starts the direct session.  It waits while another thread's session is open, then allocates a write transaction
-with start number 0 and makes it the session, noting the calling thread.
+Starts the direct session.  It waits while another thread's session is open or a direct call is under way, then
+allocates a write transaction with start number 0 and makes it the session, noting the calling thread.
 
 - Returns: false, logged, if the Codabase isn't started, the calling thread has a write transaction (the session
   could wait for it for ever), the calling thread already has the session open, or a commit has failed.
 
 ### [`CCodabase::Close`]
 
-Commits the session ([`CWriteTransaction::Commit`]), kills and frees it, and wakes the threads waiting in Open.  The
-session is closed whether or not the commit succeeds.
+Commits the session ([`CWriteTransaction::Commit`]), then takes it out, kills and frees it.  It is a direct call as
+the others are (BeginDirectCall), and the end of its call wakes the threads waiting in Open.  Once the commit has been
+tried the session is closed, whether or not it succeeded.
 
-- Returns: false, logged, if no session is open; false if the commit failed, when the session's writes are lost.
+- Returns: false, logged, if no session is open, or if the call is refused (BeginDirectCall), when the session stays
+  open; false if the commit failed, when the session's writes are lost.
 
 ### [`CCodabase::BeginWriteTransaction`]
 
@@ -251,19 +308,22 @@ record that has that name, and every named record's name leads back to it.  Befo
 Adds a record through the session ([`CWriteTransaction::Add`]).  Nothing reaches the store until the session
 commits.
 
-- Returns: false, logged, if no session is open; otherwise what the session returns.
+- Returns: false, logged, if no session is open; otherwise what the session returns.  It is also false, logged, if the
+  call is refused (BeginDirectCall).
 
 ### [`CCodabase::Set`]
 
 Changes a record's bytes through the session ([`CWriteTransaction::Set`]).
 
-- Returns: false, logged, if no session is open; otherwise what the session returns.
+- Returns: false, logged, if no session is open; otherwise what the session returns.  It is also false, logged, if the
+  call is refused (BeginDirectCall).
 
 ### [`CCodabase::Put`]
 
 Adds a record or changes its bytes through the session ([`CWriteTransaction::Put`]).
 
-- Returns: false, logged, if no session is open; otherwise what the session returns.
+- Returns: false, logged, if no session is open; otherwise what the session returns.  It is also false, logged, if the
+  call is refused (BeginDirectCall).
 
 ### [`CCodabase::Get`]
 
@@ -271,31 +331,36 @@ Copies a record's bytes into pvData.  With a session open it reads through the s
 ([`CWriteTransaction::Get`]), which sees the session's own writes and locks the record, so it can wait for a write
 transaction.  Without one it reads the committed store under the store mutex.
 
-- Returns: false if there is no such record, or, with an error logged, before Start.
+- Returns: false if there is no such record, or, with an error logged, before Start.  It is also false, logged, if the
+  call is refused (BeginDirectCall).
 
 ### [`CCodabase::GetName`]
 
 Gives the name of the record of index oi, through the session if one is open and from the committed store if not.
 
-- Returns: false if there is no such record, or, with an error logged, before Start.
+- Returns: false if there is no such record, or, with an error logged, before Start.  It is also false, logged, if the
+  call is refused (BeginDirectCall).
 
 ### [`CCodabase::GetIndex`]
 
 Returns the index of the record with the name, through the session if one is open and from the committed store if
 not.
 
-- Returns: [`INVALID_O_INDEX`] if no record has the name, or, with an error logged, before Start.
+- Returns: [`INVALID_O_INDEX`] if no record has the name, or, with an error logged, before Start.  It is also
+  [`INVALID_O_INDEX`], logged, if the call is refused (BeginDirectCall).
 
 ### [`CCodabase::Contains`]
 
 Whether there is a record of index oi, or one with the name, through the session if one is open and in the committed
-store if not.  Before Start it logs an error and returns false.
+store if not.  Before Start it logs an error and returns false.  It also returns false, logged, if the call is refused
+(BeginDirectCall).
 
 ### [`CCodabase::Remove`]
 
 Removes a record through the session ([`CWriteTransaction::Remove`]).
 
-- Returns: false, logged, if no session is open; otherwise what the session returns.
+- Returns: false, logged, if no session is open; otherwise what the session returns.  It is also false, logged, if the
+  call is refused (BeginDirectCall).
 
 ### [`CCodabase::Flush`]
 
@@ -315,19 +380,21 @@ false.
 Commits what the session has written so far and goes on with the session ([`CWriteTransaction::CommitSoFar`]): as
 Close then Open would, but with no other thread's session between.
 
-- Returns: false, logged, if no session is open; false if the commit failed, when the session is finished and must
-  be closed.
+- Returns: false, logged, if no session is open; false if the commit failed, when the session is finished and must be
+  closed.  It is also false, logged, if the call is refused (BeginDirectCall).
 
 ### [`CCodabase::NumIndices`]
 
-Returns how many records there are: the store's count, plus the change an open session would make (the records it
-adds less the ones it removes).  Before Start it is 0, as every count here is.
+Returns how many records there are: the store's count, plus the change an open session would make (the records it adds
+less the ones it removes).  Before Start it is 0, as every count here is.  It returns 0, logged, if the call is
+refused (BeginDirectCall).
 
 ### [`CCodabase::NumIndicesCached`]
 
 Returns how many records the store counts as having their index entry in memory
 ([`CNamedIndexedData::NumIndicesCached`]), plus the records an open session adds, which are counted as cached though
-they are in the session.  Records the session only changed aren't added.
+they are in the session.  Records the session only changed aren't added.  It returns 0, logged, if the call is refused
+(BeginDirectCall).
 
 - `iSize`: count only the records whose stored size, header and name included, is this many bytes.
 
@@ -335,18 +402,19 @@ they are in the session.  Records the session only changed aren't added.
 
 Returns how many records the store counts as having their bytes in its data cache
 ([`CNamedIndexedData::NumDataCached`]), plus the records an open session adds, counted as NumIndicesCached counts
-them.  Nothing calls it.
+them.  Nothing calls it.  It returns 0, logged, if the call is refused (BeginDirectCall).
 
 - `iSize`: count only the records whose stored size is this many bytes.
 
 ### [`CCodabase::NumNames`]
 
-Returns how many names there are: the store's count, plus the change an open session would make.
+Returns how many names there are: the store's count, plus the change an open session would make.  It returns 0,
+logged, if the call is refused (BeginDirectCall).
 
 ### [`CCodabase::NumNamesCached`]
 
-Returns how many names the store counts as in memory ([`CNamedIndexedData::NumNamesCached`]), plus the names an
-open session adds.
+Returns how many names the store counts as in memory ([`CNamedIndexedData::NumNamesCached`]), plus the names an open
+session adds.  It returns 0, logged, if the call is refused (BeginDirectCall).
 
 ### [`CCodabase::Dump`]
 
@@ -359,7 +427,8 @@ Starts going over every record and gives the first.  With a session open it is t
 ([`CWriteTransaction::StartIndexIteration`]), which doesn't use psIterator; without one it is the committed store's,
 which walks its tree with psIterator.
 
-- Returns: the first index, or [`INVALID_O_INDEX`] if there are no records or, with an error logged, before Start.
+- Returns: the first index, or [`INVALID_O_INDEX`] if there are no records or, with an error logged, before Start.  It
+  is also [`INVALID_O_INDEX`], logged, if the call is refused (BeginDirectCall).
 
 ### [`CCodabase::IndexIterate`]
 
@@ -367,21 +436,24 @@ Gives the next record of the iteration, from the session if one is open and from
 call is locked on its own.  An iteration must be finished in the state it was started in: the session's and the
 store's iterations keep their place differently.
 
-- Returns: the next index, or [`INVALID_O_INDEX`] when there are no more or, with an error logged, before Start.
+- Returns: the next index, or [`INVALID_O_INDEX`] when there are no more or, with an error logged, before Start.  It
+  is also [`INVALID_O_INDEX`], logged, if the call is refused (BeginDirectCall).
 
 ### [`CCodabase::StartNameIteration`]
 
 Starts going over every name and gives the first with its index, from the session if one is open and from the
 committed store if not.
 
-- Returns: false if there are no names or, with an error logged, before Start.
+- Returns: false if there are no names or, with an error logged, before Start.  It is also false, logged, if the call
+  is refused (BeginDirectCall).
 
 ### [`CCodabase::NameIterate`]
 
 Gives the next name of the iteration with its index, from the session if one is open and from the committed store
 if not.
 
-- Returns: false when there are no more or, with an error logged, before Start.
+- Returns: false when there are no more or, with an error logged, before Start.  It is also false, logged, if the call
+  is refused (BeginDirectCall).
 
 ### [`CCodabase::StoredGet`]
 
@@ -470,7 +542,8 @@ while the locks and names they hold are still there to be let go of.
 Locks the record of index oi for transaction iTransaction in mode eMode ([`CLockManager::Lock`]).  It can wait.  It
 doesn't take the store mutex.
 
-- Returns: LR_Granted, or LR_Died if the transaction must abort.
+- Returns: LR_Granted; LR_Died if the transaction must abort; LR_Refused if the request was refused as it waited,
+  which LockWaiting has done to the session's only.
 
 ### [`CCodabase::ReleaseLocks`]
 
@@ -531,12 +604,54 @@ If any read transaction is open, it first keeps each record it is about to chang
 
 ### [`CCodabase::BeginDirectCall`]
 
-Locks the session mutex.  Every direct call and Close call it first, so the calls that look for the session and go
-through it run one at a time.
+Begins a direct call.  Every direct call and Close call it first and EndDirectCall last.  It waits while another
+thread's direct call is under way, then sets mbDirectCall and notes the calling thread, so the calls that look for the
+session and go through it run one at a time.  The session mutex is held to look and to wait, not through the call.
+
+Before each wait it looks whether the wait could ever end.  It lists the write transactions that the calling thread
+began (WritersOfThread) and, if there are any, asks the lock manager whether the session waits for one of them,
+through any number of transactions ([`CLockManager::WaitsForAny`]).  If it does, the call under way can't end before
+this thread ends its transaction, so the call is refused.  A thread with no write transaction is never refused, and
+LockWaiting wakes the wait to look again when who waits for whom has gained something.
+
+- Returns: false if the call is refused, when no call is begun and EndDirectCall isn't to be called.  It logs nothing:
+  its caller does, with RefusedDirectCall.
 
 ### [`CCodabase::EndDirectCall`]
 
-Unlocks the session mutex, which BeginDirectCall locked.
+Ends the direct call that BeginDirectCall began.  With the session mutex held it clears mbDirectCall and
+miDirectCallThread, wakes one thread waiting in BeginDirectCall, if any is, and wakes the threads waiting in Open, if
+any are.
+
+### [`CCodabase::RefusedDirectCall`]
+
+Logs that another thread's direct call waits for a write transaction of this thread, as an error of the function named
+szMethod.  The function's name is made only for the error, by the caller.
+
+- Returns: false always.
+
+### [`CCodabase::WritersOfThread`]
+
+Adds to paiTransactions the start number of each write transaction in mapcWriters that thread iThread began
+([`CWriteTransaction::GetThread`]), under the store mutex.
+
+### [`CCodabase::LockWaiting`]
+
+What mcLocks calls when a request that has to wait has joined a queue ([`CLockManager::Lock`]), on the thread that
+made the request and with the lock manager's mutex let go of.  Who waits for whom has gained that request, which can
+have closed a circle through a direct call.  The static form is the function that Init gives the lock manager; it
+calls the other on pvCodabase.
+
+With the session mutex held, and only if a direct call is under way, it does two things:
+
+- It lists the write transactions that the thread making the call began (WritersOfThread).  If there are any, it has
+  the lock manager refuse the session's waiting request if the session waits for one of them, through any number of
+  transactions ([`CLockManager::RefuseIfWaitsForAny`]).  The request that joined may be the session's own, so this is
+  also where a direct call is refused as it asks for a lock.
+- It wakes the threads waiting in BeginDirectCall, which look again.
+
+It takes the session mutex whether or not a thread waits, so that it can't run between a waiting call's look and its
+wait.
 
 ### [`CCodabase::NeedsSession`]
 
@@ -563,7 +678,8 @@ Whether transaction iTransaction, asking for the record of index oi in mode eMod
 for a write transaction that the same thread began.  That one could never let go of its lock, since the thread is the
 one waiting.  It looks for a younger transaction of the thread in mapcWriters whose lock on the record
 ([`CLockManager::GetMode`]) isn't compatible with eMode.  A conflict with an older one isn't a wait: the transaction
-dies.
+dies.  It looks at who holds the record only, not at what that holder waits for, so a wait through another thread's
+transaction isn't seen here.  LockWaiting sees it for the session's request.
 
 ### [`CCodabase::RemoveOldVersions`]
 

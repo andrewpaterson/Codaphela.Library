@@ -928,6 +928,7 @@ bool CWriteTransaction::CheckActive(void)
 bool CWriteTransaction::LockOrDie(OIndex oi, ELockMode eMode)
 {
 	ELockMode*	peHeld;
+	ELockResult	eResult;
 
 	//A lock already held strongly enough needs nothing from the lock manager.
 	peHeld = mcLocked.Get(oi);
@@ -940,10 +941,16 @@ bool CWriteTransaction::LockOrDie(OIndex oi, ELockMode eMode)
 	{
 		return gcLogger.Error2(__METHOD__, " Cannot lock Index [", IndexToString(oi), "].  A write transaction of this thread has it locked, and waiting for it would never end.", NULL);
 	}
-	if (mpcCodabase->LockObject(miStartNumber, oi, eMode) == LR_Died)
+	eResult = mpcCodabase->LockObject(miStartNumber, oi, eMode);
+	if (eResult == LR_Died)
 	{
 		Die();
 		return false;
+	}
+	if (eResult == LR_Refused)
+	{
+		//Only the session's request is refused.  It lives on, with what it has written and locked.
+		return gcLogger.Error2(__METHOD__, " Cannot lock Index [", IndexToString(oi), "].  It waits, through other transactions, for a write transaction of the thread that asks for it, and waiting for it would never end.", NULL);
 	}
 
 	if (peHeld != NULL)

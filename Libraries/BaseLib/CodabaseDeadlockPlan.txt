@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — step 1 built; steps 2 to 4 are being built
-Next: steps 2 to 4, one commit with their tests
+Status: in progress 2026-12-24 — steps 1 to 4 built, with their tests and descriptions
+Next: delete this plan, its text being in the pages
 
 Codabase: refuse a direct call that would never end
 ===================================================
