@@ -139,6 +139,44 @@ static HANDLE PutInJob(HANDLE hProcess, bool bStopOnClose)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The environment CreateProcess is given, each variable ended by a '\0'
+// and the last by another: this process's but what is given another
+// value, then what is given.  Nothing if nothing is given (the program
+// then has this process's).
+//
+//////////////////////////////////////////////////////////////////////////
+void CProcess::AppendEnvironment(CChars* pszDest)
+{
+	char*	szVariables;
+	char*	szVariable;
+	size	i;
+
+	if (maszEnvironment.NumElements() == 0)
+	{
+		return;
+	}
+	szVariables = GetEnvironmentStringsA();
+	for (szVariable = szVariables; szVariable && (*szVariable != '\0'); szVariable += strlen(szVariable) + 1)
+	{
+		if (!IsEnvironmentReplaced(szVariable))
+		{
+			pszDest->Append(szVariable, strlen(szVariable) + 1);
+		}
+	}
+	if (szVariables)
+	{
+		FreeEnvironmentStringsA(szVariables);
+	}
+	for (i = 0; i < maszEnvironment.NumElements(); i++)
+	{
+		pszDest->Append(maszEnvironment.GetText(i), strlen(maszEnvironment.GetText(i)) + 1);
+	}
+	pszDest->Append("\0", 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The program writes its output and errors into one pipe this process
 // reads, or into a pipe each if they are captured, and reads its input
 // from nothing (NUL).  It has no console window: a console of its own
@@ -157,6 +195,7 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	STARTUPINFO				sStartUpInfo;
 	PROCESS_INFORMATION		sProcessInformation;
 	CChars					szCommandLine;
+	CChars					szEnvironment;
 	size					i;
 	bool					bResult;
 	bool					bCommandInterpreter;
@@ -215,11 +254,14 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	{
 		SetConsoleCtrlHandler(NULL, FALSE);
 	}
-	bResult = CreateProcess(NULL, szCommandLine.Text(), NULL, NULL, TRUE, CREATE_NO_WINDOW | ((mbOwnGroup || mbEndsWithThis) ? CREATE_SUSPENDED : 0), NULL, szWorkingDirectory, &sStartUpInfo, &sProcessInformation) != 0;
+	szEnvironment.Init();
+	AppendEnvironment(&szEnvironment);
+	bResult = CreateProcess(NULL, szCommandLine.Text(), NULL, NULL, TRUE, CREATE_NO_WINDOW | ((mbOwnGroup || mbEndsWithThis) ? CREATE_SUSPENDED : 0), szEnvironment.Empty() ? NULL : szEnvironment.Text(), szWorkingDirectory, &sStartUpInfo, &sProcessInformation) != 0;
 	if (!bResult)
 	{
 		gcLogger.Error2(__METHOD__, "CreateProcess failed [", WindowsErrorCodeToString(GetLastError()), "] for [", szCommandLine.Text(), "].", NULL);
 	}
+	szEnvironment.Kill();
 	szCommandLine.Kill();
 
 	//The program has its own copies; when it (and what it starts) closes them, the pipe ends.

@@ -42,6 +42,10 @@ along with Codaphela ThreadLib.  If not, see <http://www.gnu.org/licenses/>.
 //crash or being killed too, with what it started on Windows: an emulator a debugger started, which would otherwise
 //run on with nothing attached.  A job object that stops what it holds when closed on Windows; on Linux the program
 //is sent SIGKILL when the thread that started it ends (PR_SET_PDEATHSIG), so start it from the main thread.
+//
+//The program has this process's environment, with the variables added to it (SetEnvironment).  Given a session of its
+//own (SetOwnSession) it has no terminal on Linux, so nothing it runs can ask a question on the one this process was
+//started from, which nobody may be looking at; on Windows it never has (its console has no window).
 class CProcess
 {
 protected:
@@ -53,6 +57,8 @@ protected:
 	bool	mbRunning;
 	bool	mbOwnGroup;		//The next program started is given a group of its own (SetOwnGroup).
 	bool	mbEndsWithThis;	//The next program started is stopped when this process ends (SetEndsWithThis).
+	bool	mbOwnSession;	//The next program started is given a session of its own (SetOwnSession).
+	CArrayChars	maszEnvironment;  //What the programs started have added to this process's environment, "NAME=value".
 	void*	mpvGroup;		//The running program's job object (Windows), NULL if it has no group of its own.
 	void*	mpvLifetime;	//The job object that stops the running program when this process ends (Windows), NULL if
 						//it hasn't one or its group's job does (SetEndsWithThis with SetOwnGroup).
@@ -74,6 +80,8 @@ public:
 
 	void	SetOwnGroup(bool bOwnGroup);
 	void	SetEndsWithThis(bool bEndsWithThis);
+	void	SetOwnSession(bool bOwnSession);
+	void	SetEnvironment(const char* szName, const char* szValue);
 	void	SetStopGrace(int32 iMilliseconds);
 	void	Terminate(void);
 
@@ -89,6 +97,7 @@ protected:
 	void	ReadAll(void* pvPipe, CChars* pszDest);
 	void	AppendOutput(const char* szOutput, size uiLength, CArrayChars* paszLines);
 	void	EndOutput(CArrayChars* paszLines);
+	bool	IsEnvironmentReplaced(const char* szVariable);
 
 	//By platform.
 	bool	StartProcess(const char* szExecutable, CArrayChars* paszArguments, const char* szWorkingDirectory, bool bCapture);
@@ -100,6 +109,9 @@ protected:
 	void	StopGroup(void);
 	void	CloseProcess(void);
 	void	Pause(void);
+#ifdef _WIN32
+	void	AppendEnvironment(CChars* pszDest);
+#endif // _WIN32
 };
 
 

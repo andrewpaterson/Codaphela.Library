@@ -32,13 +32,18 @@ along with Codaphela ThreadLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Process.h"
 
 
+extern char** environ;
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The program writes its output and errors into one pipe this process
 // reads, or into a pipe each if they are captured, and reads its input
 // from /dev/null.  A program that can't be run exits with 127, as a
 // shell's does.  Given a group of its own it leads a process group of
-// its own, set in both processes so neither waits for the other.
+// its own, set in both processes so neither waits for the other.  A
+// session of its own is made in the program only, and makes it such a
+// leader too (made one before by this process, it couldn't).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments, const char* szWorkingDirectory, bool bCapture)
@@ -49,9 +54,13 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	pid_t			iProcess;
 	char**			aszArguments;
 	CStackMemory<>	cArguments;
+	char**			aszEnvironment;
+	CStackMemory<>	cEnvironment;
 	size			uiNumArguments;
+	size			uiNumVariables;
 	size			i;
 	bool			bOwnGroup;
+	bool			bOwnSession;
 	bool			bEndsWithThis;
 	pid_t			iThis;
 
@@ -80,14 +89,42 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	}
 	aszArguments[uiNumArguments + 1] = NULL;
 
+	//This process's environment but what is given another value, then what is given.
+	uiNumVariables = 0;
+	while (environ[uiNumVariables] != NULL)
+	{
+		uiNumVariables++;
+	}
+	aszEnvironment = (char**)cEnvironment.Init((uiNumVariables + maszEnvironment.NumElements() + 1) * sizeof(char*));
+	uiNumVariables = 0;
+	for (i = 0; environ[i] != NULL; i++)
+	{
+		if (!IsEnvironmentReplaced(environ[i]))
+		{
+			aszEnvironment[uiNumVariables] = environ[i];
+			uiNumVariables++;
+		}
+	}
+	for (i = 0; i < maszEnvironment.NumElements(); i++)
+	{
+		aszEnvironment[uiNumVariables] = maszEnvironment.GetText(i);
+		uiNumVariables++;
+	}
+	aszEnvironment[uiNumVariables] = NULL;
+
 	bOwnGroup = mbOwnGroup;
+	bOwnSession = mbOwnSession;
 	bEndsWithThis = mbEndsWithThis;
 	iThis = getpid();
 	iProcess = fork();
 	if (iProcess == 0)
 	{
 		//The program: only what async signal safe calls can do until exec.
-		if (bOwnGroup)
+		if (bOwnSession)
+		{
+			setsid();
+		}
+		else if (bOwnGroup)
 		{
 			setpgid(0, 0);
 		}
@@ -119,9 +156,11 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 		{
 			_exit(127);
 		}
+		environ = aszEnvironment;
 		execvp(szExecutable, aszArguments);
 		_exit(127);
 	}
+	cEnvironment.Kill();
 	cArguments.Kill();
 	close(aiPipe[1]);
 	if (bCapture)
@@ -143,7 +182,10 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	mpvGroup = NULL;
 	if (bOwnGroup)
 	{
-		setpgid(iProcess, iProcess);
+		if (!bOwnSession)
+		{
+			setpgid(iProcess, iProcess);
+		}
 		mpvGroup = (void*)(size_t)iProcess;
 	}
 	fcntl(aiPipe[0], F_SETFL, fcntl(aiPipe[0], F_GETFL) | O_NONBLOCK);
@@ -238,8 +280,9 @@ void CProcess::TerminateProcess(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // SIGTERM to the group: make deletes the target it was making, the gcc
-// driver its output.  False once the program has been reaped (its
-// group's id could be another's).
+// driver its output.  A program that hasn't made its session yet has
+// started nothing, and is asked by itself.  False once the program has
+// been reaped (its group's id could be another's).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CProcess::AskGroupToStop(void)
@@ -248,20 +291,24 @@ bool CProcess::AskGroupToStop(void)
 	{
 		return false;
 	}
-	return kill(-(pid_t)(size_t)mpvGroup, SIGTERM) == 0;
+	return (kill(-(pid_t)(size_t)mpvGroup, SIGTERM) == 0) || (kill((pid_t)(size_t)mpvProcess, SIGTERM) == 0);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// SIGKILL to the group, while the program isn't reaped.
+// SIGKILL to the group, while the program isn't reaped, or to the program
+// alone if it hasn't made its session yet.
 //
 //////////////////////////////////////////////////////////////////////////
 void CProcess::StopGroup(void)
 {
 	if (mpvProcess && mpvGroup)
 	{
-		kill(-(pid_t)(size_t)mpvGroup, SIGKILL);
+		if (kill(-(pid_t)(size_t)mpvGroup, SIGKILL) != 0)
+		{
+			kill((pid_t)(size_t)mpvProcess, SIGKILL);
+		}
 	}
 }
 

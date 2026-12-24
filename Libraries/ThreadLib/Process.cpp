@@ -18,6 +18,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela ThreadLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Timer.h"
 #include "Process.h"
 
@@ -36,6 +38,8 @@ void CProcess::Init(void)
 	mbRunning = false;
 	mbOwnGroup = false;
 	mbEndsWithThis = false;
+	mbOwnSession = false;
+	maszEnvironment.Init();
 	mpvGroup = NULL;
 	mpvLifetime = NULL;
 	mbStopping = false;
@@ -64,6 +68,7 @@ void CProcess::Kill(void)
 		}
 	}
 	CloseProcess();
+	maszEnvironment.Kill();
 	mszPartial.Kill();
 }
 
@@ -226,6 +231,80 @@ void CProcess::SetOwnGroup(bool bOwnGroup)
 void CProcess::SetEndsWithThis(bool bEndsWithThis)
 {
 	mbEndsWithThis = bEndsWithThis;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the programs started from now on have a session of their own,
+// without the terminal this process was started from (the class's
+// comment): git's, whose ssh would ask for a passphrase there.
+//
+//////////////////////////////////////////////////////////////////////////
+void CProcess::SetOwnSession(bool bOwnSession)
+{
+	mbOwnSession = bOwnSession;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The programs started from now on have the environment variable szName
+// as szValue, in place of this process's if it has one.  This process's
+// own environment isn't changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CProcess::SetEnvironment(const char* szName, const char* szValue)
+{
+	CChars	szVariable;
+	size	i;
+
+	szVariable.Init(szName);
+	szVariable.Append('=');
+	for (i = 0; i < maszEnvironment.NumElements(); i++)
+	{
+		if (StringStartsWith(maszEnvironment.GetText(i), szVariable.Text()))
+		{
+			maszEnvironment.Remove(i);
+			break;
+		}
+	}
+	szVariable.Append(szValue);
+	maszEnvironment.Add(szVariable.Text());
+	szVariable.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szVariable ("NAME=value", of this process's environment) is one
+// SetEnvironment gave the programs started another value of.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CProcess::IsEnvironmentReplaced(const char* szVariable)
+{
+	const char*	szEquals;
+	size		uiLength;
+	size		i;
+
+	szEquals = strchr(szVariable, '=');
+	if (szEquals == NULL)
+	{
+		return false;
+	}
+	uiLength = (size)(szEquals - szVariable) + 1;
+	for (i = 0; i < maszEnvironment.NumElements(); i++)
+	{
+#ifdef _WIN32
+		if (_strnicmp(szVariable, maszEnvironment.GetText(i), uiLength) == 0)
+#else
+		if (strncmp(szVariable, maszEnvironment.GetText(i), uiLength) == 0)
+#endif // _WIN32
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 

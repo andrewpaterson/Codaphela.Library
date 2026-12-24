@@ -6,6 +6,7 @@
 #include <io.h>
 #include "BaseLib/WindowsHeaders.h"
 #else
+#include <fcntl.h>
 #include <signal.h>
 #include <unistd.h>
 #endif
@@ -128,7 +129,9 @@ static int TestProcessGroupMain(int argc, char* argv[])
 // The program TestProcess runs (this one, --test-process-output).  With
 // "wait" it says so and sleeps until it is stopped.  With "bytes" it
 // writes bytes a line splitter would change: a '\0', a carriage return
-// and line feed, and a line feed, and an error.  Otherwise it writes
+// and line feed, and a line feed, and an error.  With "environment" and
+// names it writes each variable's value, or that it isn't set, a line,
+// then whether it has a terminal.  Otherwise it writes
 // a line to its output, one to its errors, its working directory and its
 // arguments one a line, then "three" with no line end, and exits with
 // its first argument.
@@ -161,6 +164,21 @@ int TestProcessOutputMain(int argc, char* argv[])
 		fprintf(stderr, "bad");
 		fflush(stderr);
 		return 1;
+	}
+
+	if ((argc >= 1) && (strcmp(argv[0], "environment") == 0))
+	{
+		for (i = 1; i < argc; i++)
+		{
+			printf("%s=%s\n", argv[i], getenv(argv[i]) ? getenv(argv[i]) : "(not set)");
+		}
+#ifdef _WIN32
+		printf("no terminal\n");
+#else
+		i = open("/dev/tty", O_RDWR);
+		printf("%s, %s\n", (i >= 0) ? "a terminal" : "no terminal", (getsid(0) == getpid()) ? "its own session" : "its parent's session");
+#endif // _WIN32
+		return 0;
 	}
 
 	printf("one\n");
@@ -401,6 +419,83 @@ void TestProcessMissing(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A program has this process's environment with the variables added to it,
+// one given twice as it was given last, one of this process's with
+// another value; this process's own isn't changed.  With a session of its
+// own it has no terminal, and with a group too is stopped with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProcessEnvironment(void)
+{
+	CProcess		cProcess;
+	CArrayChars		aszArguments;
+	CArrayChars		aszLines;
+	CChars			szExecutable;
+
+#ifdef _WIN32
+	_putenv("TEST_PROCESS_KEPT=kept");
+	_putenv("TEST_PROCESS_REPLACED=before");
+#else
+	setenv("TEST_PROCESS_KEPT", "kept", 1);
+	setenv("TEST_PROCESS_REPLACED", "before", 1);
+#endif // _WIN32
+	szExecutable.Init();
+	AssertTrue(GetThisExecutable(&szExecutable));
+	aszArguments.Init();
+	aszArguments.Add("--test-process-output");
+	aszArguments.Add("environment");
+	aszArguments.Add("TEST_PROCESS_KEPT");
+	aszArguments.Add("TEST_PROCESS_REPLACED");
+	aszArguments.Add("TEST_PROCESS_NEW");
+	aszLines.Init();
+	cProcess.Init();
+	AssertTrue(cProcess.Start(szExecutable.Text(), &aszArguments));
+	cProcess.Wait(&aszLines);
+	AssertSize(4, aszLines.NumElements());
+	AssertString("TEST_PROCESS_KEPT=kept", aszLines.GetText(0));
+	AssertString("TEST_PROCESS_REPLACED=before", aszLines.GetText(1));
+	AssertString("TEST_PROCESS_NEW=(not set)", aszLines.GetText(2));
+
+	aszLines.ReInit();
+	cProcess.SetEnvironment("TEST_PROCESS_REPLACED", "after");
+	cProcess.SetEnvironment("TEST_PROCESS_NEW", "first");
+	cProcess.SetEnvironment("TEST_PROCESS_NEW", "a = b");
+	cProcess.SetOwnSession(true);
+	AssertTrue(cProcess.Start(szExecutable.Text(), &aszArguments));
+	cProcess.Wait(&aszLines);
+	AssertInt(0, cProcess.GetExitCode());
+	AssertSize(4, aszLines.NumElements());
+	AssertString("TEST_PROCESS_KEPT=kept", aszLines.GetText(0));
+	AssertString("TEST_PROCESS_REPLACED=after", aszLines.GetText(1));
+	AssertString("TEST_PROCESS_NEW=a = b", aszLines.GetText(2));
+#ifdef _WIN32
+	AssertString("no terminal", aszLines.GetText(3));
+#else
+	AssertString("no terminal, its own session", aszLines.GetText(3));
+#endif // _WIN32
+	AssertString("before", getenv("TEST_PROCESS_REPLACED"));
+	AssertNull(getenv("TEST_PROCESS_NEW"));
+
+	//Stopped with its group, asked as soon as it is started, before it may have made its session.
+	aszLines.ReInit();
+	aszArguments.ReInit();
+	aszArguments.Add("--test-process-output");
+	aszArguments.Add("wait");
+	cProcess.SetOwnGroup(true);
+	AssertTrue(cProcess.Start(szExecutable.Text(), &aszArguments));
+	cProcess.Terminate();
+	cProcess.Wait(&aszLines);
+	AssertTrue(cProcess.GetExitCode() != 0);
+	cProcess.Kill();
+
+	aszLines.Kill();
+	aszArguments.Kill();
+	szExecutable.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // On Windows cmd.exe is given what follows /c as it is written, its quotes
 // its own (a Makefile project's build command): escaped as a C program's
 // they were printed as \"a b\", and an if exist "..." found nothing.
@@ -632,6 +727,7 @@ void TestProcess(void)
 	TestProcessTerminate();
 	TestProcessCapture();
 	TestProcessMissing();
+	TestProcessEnvironment();
 	TestProcessCommandInterpreter();
 	TestProcessGroup();
 
