@@ -232,8 +232,6 @@ Refuses each waiting request of pasOwners' transactions that waits, as WaitsForT
 the thread that made it: that thread is the one that would have to end what it waits for.  It takes them in the order
 of the list, and a request already refused counts as gone, so of two that are in one ring only the first is refused.
 
-- Returns: how many it refused.
-
 ### [`CLockManager::IsCompatible`]
 
 Whether a lock held in mode eHeld lets another transaction hold it in mode eRequested: shared with shared, shared

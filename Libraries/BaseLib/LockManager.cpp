@@ -335,30 +335,27 @@ bool CLockManager::RefuseIfWaitsForThread(int64 iTransaction, int iThread, CArra
 // open a circle, and those after it are looked at without it.
 //
 //////////////////////////////////////////////////////////////////////////
-size CLockManager::RefuseOwnCircles(CArrayLockOwner* pasOwners)
+void CLockManager::RefuseOwnCircles(CArrayLockOwner* pasOwners)
 {
 	size			i;
 	size			uiNumElements;
-	size			uiNumRefused;
 	SLockRequest*	psRequest;
 	CLockEntry*		pcEntry;
 	size			iWaitPosition;
 	int64			iTransaction;
 
-	uiNumRefused = 0;
 	mcMutex.Lock();
 	uiNumElements = pasOwners->NumElements();
 	for (i = 0; i < uiNumElements; i++)
 	{
 		iTransaction = pasOwners->Get(i)->iTransaction;
 		psRequest = FindWaitingRequest(iTransaction, &pcEntry, &iWaitPosition);
-		if ((psRequest != NULL) && RefuseIfWaitsForThreadLocked(iTransaction, psRequest->iThread, pasOwners))
+		if (psRequest != NULL)
 		{
-			uiNumRefused++;
+			RefuseIfWaitsForThreadLocked(iTransaction, psRequest->iThread, pasOwners);
 		}
 	}
 	mcMutex.Unlock();
-	return uiNumRefused;
 }
 
 

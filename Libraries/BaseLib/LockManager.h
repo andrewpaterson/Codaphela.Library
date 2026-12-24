@@ -39,7 +39,9 @@ struct SLockRequest
 //A transaction and the thread that began it, which is the one that can end it.
 struct SLockOwner
 {
+	//noinspection LockConsistency: each list of these is one call's own, on its stack, and no other thread sees it.
 	int64	iTransaction;
+	//noinspection LockConsistency: as iTransaction.
 	int		iThread;
 };
 
@@ -88,9 +90,10 @@ public:
 	size			NumLocked(void);
 
 	void			WaitedFor(int64 iTransaction, CArrayInt64* paiWaitedFor);
+	//noinspection DataClump: a question about one transaction and one thread, among those listed; nothing keeps the three together.
 	bool			WaitsForThread(int64 iTransaction, int iThread, CArrayLockOwner* pasOwners);
 	bool			RefuseIfWaitsForThread(int64 iTransaction, int iThread, CArrayLockOwner* pasOwners);
-	size			RefuseOwnCircles(CArrayLockOwner* pasOwners);
+	void			RefuseOwnCircles(CArrayLockOwner* pasOwners);
 
 	static bool		IsCompatible(ELockMode eHeld, ELockMode eRequested);
 
