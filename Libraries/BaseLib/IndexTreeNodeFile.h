@@ -6,6 +6,9 @@
 #include "IndexTreeChildNode.h"
 
 
+#define INDEX_TREE_NODE_RECORD_HEADER	14	//The bytes of a node's record before its data: sizes, indexes and flags.
+
+
 //A node of the index tree on disk, as held in memory: its children and its data.
 class CIndexTreeNodeFile : public CIndexTreeNode
 {

@@ -554,7 +554,8 @@ Allocates a node from its record: it reads the data size and the slots' range fr
 block for them and fills it ([`CIndexTreeNodeFile::InitFromBuffer`]).  The block has room for the data's size in this
 build ([`CIndexTreeFileDataCallback::IndexTreeSourceSizeFromFile`]), which needn't be the number in the record.
 
-- Returns: the node; NULL if the record couldn't be read.
+- Returns: the node; NULL, logging an error, if the record is too short to be one, its last index is before its
+  first, the block couldn't be allocated, or InitFromBuffer refused the record.
 
 ### [`CIndexTreeFile::ReallocateNodeForContainIndex`]
 

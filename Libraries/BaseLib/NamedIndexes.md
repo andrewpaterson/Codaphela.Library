@@ -137,7 +137,7 @@ Copies the [`OIndex`] from the tree's node into the buffer written to its file.
 
 Copies the [`OIndex`] read from the tree's file into the node, zeroing the rest of the node's data first.
 
-- Returns: true.
+- Returns: false, logging an error, if the file has more bytes of data than the node has room for.
 
 ### [`CNamedIndexes::GetSystemMemorySize`]
 

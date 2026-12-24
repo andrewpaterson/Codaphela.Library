@@ -102,6 +102,26 @@ public:
 		CIndexTree::GetNodeKey(pcNode, pacKey);
 	}
 
+	CIndexTreeNodeFile* GetMemoryNode(uint8* puiKey, size iKeySize)
+	{
+		return CIndexTreeFile::GetMemoryNode(puiKey, iKeySize);
+	}
+
+	size WriteNodeToBuffer(CIndexTreeNodeFile* pcNode, void* pvBuffer, size uiBufferSize)
+	{
+		return pcNode->WriteToBuffer(pvBuffer, uiBufferSize, mpcDataCallback);
+	}
+
+	CIndexTreeNodeFile* AllocateNodeFromBuffer(CIndexTreeNodeFile* pcParent, size uiIndexInParent, void* pvBuffer, int iMaxBufferSize)
+	{
+		return CIndexTreeFile::AllocateNodeFromBuffer(pcParent, uiIndexInParent, pvBuffer, iMaxBufferSize);
+	}
+
+	void FreeNode(CIndexTreeNodeFile* pcNode)
+	{
+		CIndexTreeFile::FreeNode(pcNode);
+	}
+
 	bool FlushDeleted(void)
 	{
 		return CIndexTreeFile::FlushDeleted();

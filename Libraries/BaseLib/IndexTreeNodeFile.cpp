@@ -550,41 +550,62 @@ size CIndexTreeNodeFile::InitFromBuffer(void* pvBuffer, size uiMaxBufferSize, CI
 	size					uiPos;
 	size					iNumNodes;
 	CIndexTreeChildNode*	pcChild;
-	size					uiFileSize;
+	uint32					uiFileSize;
 	uint32					iFile;
 	uint32					ulliFilePos;
 	uint8					uiFirstIndex;
 	uint8					uiLastIndex;
 	uint8					uiIndexInParent;
+	uint8					uiFlags;
 	void*					pvDest;
 	size					iFileDataSize;
 	size					uiDataSize;
+	uint32					uiRecordDataSize;
+	lsize					uiRecordSize;
 	CIndexTreeChildNode*	apcChildren;
 	size					i;
 
 	pucMemory = (uint8*)pvBuffer;
 	uiPos = 0;
 
-	uiFileSize = *((uint32*)&pucMemory[uiPos]);  uiPos += sizeof(uint32);
-	if (uiMaxBufferSize < uiFileSize)
+	uiFileSize = 0;
+	if (uiMaxBufferSize >= INDEX_TREE_NODE_RECORD_HEADER)
 	{
-		gcLogger.Error2(__METHOD__, " Node buffer size [", SizeToString(uiMaxBufferSize), "] did not match node size in file [", SizeToString(uiFileSize), "].", NULL);
+		uiFileSize = *((uint32*)&pucMemory[uiPos]);  uiPos += sizeof(uint32);
+	}
+	if ((uiFileSize < INDEX_TREE_NODE_RECORD_HEADER) || (uiMaxBufferSize < uiFileSize))
+	{
+		gcLogger.Error2(__METHOD__, " Node buffer size [", SizeToString(uiMaxBufferSize), "] did not match node size in file [", IntToString(uiFileSize), "].", NULL);
 		return 0;
 	}
 
-	iFileDataSize = *((uint32*)&pucMemory[uiPos]);  uiPos += sizeof(uint32);
+	uiRecordDataSize = *((uint32*)&pucMemory[uiPos]);  uiPos += sizeof(uint32);
+	iFileDataSize = (size)uiRecordDataSize;
 	uiDataSize = pcCallback->IndexTreeSourceSizeFromFile(*((uint16*)&pucMemory[uiPos]));  uiPos += sizeof(uint16);
 
 	uiFirstIndex = pucMemory[uiPos];  uiPos++;
 	uiLastIndex = pucMemory[uiPos];  uiPos++;
 	uiIndexInParent = pucMemory[uiPos];  uiPos++;
-	muiFlags = pucMemory[uiPos] & INDEX_TREE_NODE_TRANSIENT_FLAGS_MASK;  uiPos++;
+	uiFlags = pucMemory[uiPos] & INDEX_TREE_NODE_TRANSIENT_FLAGS_MASK;  uiPos++;
 
 	if ((uiFirstIndex != muiFirstIndex) || (uiLastIndex != muiLastIndex) || (muiIndexInParent != uiIndexInParent))
 	{
 		gcLogger.Error2(__METHOD__, " Node fields for children  [", ByteToString(muiFirstIndex), ", ", ByteToString(muiLastIndex), ", ", ByteToString(muiIndexInParent),  "] do not match node fields read [", ByteToString(uiFirstIndex), ", ", ByteToString(uiLastIndex), ", ", ByteToString(uiIndexInParent), "].", NULL);
 		return 0;
 	}
+
+	//A damaged record's sizes and flags can ask for more than the record holds, or than this node has room for.
+	uiRecordSize = INDEX_TREE_NODE_RECORD_HEADER + (lsize)uiRecordDataSize;
+	if (!(uiFlags & INDEX_TREE_NODE_FLAG_NODES_EMPTY))
+	{
+		uiRecordSize += (lsize)NumIndexes(uiFirstIndex, uiLastIndex) * (sizeof(uint32) * 2);
+	}
+	if ((uiRecordDataSize > uiFileSize) || (uiRecordSize != uiFileSize) || (uiDataSize != GetDataSize()) || (FixBool(uiFlags & INDEX_TREE_NODE_FLAG_DATA) != (uiDataSize != 0)))
+	{
+		gcLogger.Error2(__METHOD__, " Node size in file [", IntToString(uiFileSize), "] did not match its data's size [", IntToString(uiRecordDataSize), "], indexes and flags.", NULL);
+		return 0;
+	}
+	muiFlags = uiFlags;
 
 	pvDest = GetDataPtr();
 	if (pvDest != NULL)

@@ -79,8 +79,10 @@ Every slot becomes empty or a place on disk: none of its children are in memory.
 - `pvBuffer`: the record, as WriteToBuffer wrote it.
 - `iMaxBufferSize`: the most bytes the record may take.
 - `pcCallback`: the tree's data callback.
-- Returns: how many bytes it read, or 0, logging an error, if the record says it is longer than iMaxBufferSize, its
-  first index, last index or index in the parent differ from the node's, or the data callback couldn't read the data.
+- Returns: how many bytes it read, or 0, logging an error, if the record can't be this node's.  That is when it says
+  it is longer than iMaxBufferSize; its first index, last index, index in the parent or data size differ from the
+  node's; its size isn't what its header, data and slots add up to; its flags say it has data and its sizes that it
+  hasn't; or the data callback couldn't read the data.
 
 ### [`CIndexTreeNodeFile::SetFileIndex`]
 

@@ -409,6 +409,11 @@ bool CNamedIndexes::IndexTreeWriteData(void* pvDataBuffer, void* pvSource, size 
 //////////////////////////////////////////////////////////////////////////
 bool CNamedIndexes::IndexTreeReadData(void* pvDest, void* pvDataBuffer, size uiDestDataSize, size iFileDataSize)
 {
+	if (iFileDataSize > uiDestDataSize)
+	{
+		return gcLogger.Error2(__METHOD__, " Data size [", SizeToString(iFileDataSize), "] in the file is more than [", SizeToString(uiDestDataSize), "].", NULL);
+	}
+
 	memset(pvDest, 0, uiDestDataSize);
 	memcpy(pvDest, pvDataBuffer, iFileDataSize);
 	return true;

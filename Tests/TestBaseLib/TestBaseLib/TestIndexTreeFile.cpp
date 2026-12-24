@@ -3289,6 +3289,87 @@ void TestIndexTreeFilePutBelowUnreadable(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A node's record with any of its header's bytes changed is refused, but for
+// those that change nothing read, and never reads past the record (AddressSanitizer
+// says if one does).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileDamagedRecord(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	CIndexTreeNodeFile*		pcNode;
+	CIndexTreeNodeFile*		pcRead;
+	uint8					auiRecord[64];
+	uint8*					puiDamaged;
+	size					uiSize;
+	size					i;
+	int						iValue;
+	SLogConfig				sLogConfig;
+
+	cHelper.Init("Output" _FS_"IndexTreeDamagedRecord", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexTree.Init(&cController, NULL, IWT_Yes, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringString("A", "One"));
+	AssertTrue(cAccess.PutStringString("AB", "Two"));
+	AssertTrue(cAccess.PutStringString("AD", "Four"));
+
+	//A node with data and three slots: its record is the header, 4 bytes of data and 24 of slots.
+	pcNode = cIndexTree.GetMemoryNode((uint8*)"A", 1);
+	AssertNotNull(pcNode);
+	uiSize = cIndexTree.WriteNodeToBuffer(pcNode, auiRecord, sizeof(auiRecord));
+	AssertSize(INDEX_TREE_NODE_RECORD_HEADER + 4 + 24, uiSize);
+
+	//In a block of the record's own size, so that a read past it is seen.
+	puiDamaged = (uint8*)malloc(uiSize);
+	memcpy(puiDamaged, auiRecord, uiSize);
+	pcRead = cIndexTree.AllocateNodeFromBuffer((CIndexTreeNodeFile*)pcNode->GetParent(), 'A', puiDamaged, (int)uiSize);
+	AssertNotNull(pcRead);
+	if (pcRead)
+	{
+		cIndexTree.FreeNode(pcRead);
+	}
+
+	sLogConfig = gcLogger.SetSilent();
+	for (i = 0; i < INDEX_TREE_NODE_RECORD_HEADER; i++)
+	{
+		for (iValue = 0; iValue < 256; iValue++)
+		{
+			memcpy(puiDamaged, auiRecord, uiSize);
+			puiDamaged[i] = (uint8)iValue;
+			pcRead = cIndexTree.AllocateNodeFromBuffer((CIndexTreeNodeFile*)pcNode->GetParent(), 'A', puiDamaged, (int)uiSize);
+			if (pcRead)
+			{
+				//Unchanged, or a flag that isn't kept.
+				AssertTrue((iValue == auiRecord[i]) || (i == INDEX_TREE_NODE_RECORD_HEADER - 1));
+				cIndexTree.FreeNode(pcRead);
+			}
+		}
+	}
+
+	//Cut short.
+	for (i = 0; i < uiSize; i++)
+	{
+		AssertNull(cIndexTree.AllocateNodeFromBuffer((CIndexTreeNodeFile*)pcNode->GetParent(), 'A', auiRecord, (int)i));
+	}
+	gcLogger.SetConfig(&sLogConfig);
+	free(puiDamaged);
+
+	AssertTrue(cController.End());
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A key or data of no bytes is refused, and the tree on disk still has the rest.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -3563,6 +3644,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileRemoveComplex(IWT_No, IKR_No);
 	TestIndexTreeFileRemoveComplex(IWT_Yes, IKR_No);
 	TestIndexTreeFilePutBelowUnreadable();
+	TestIndexTreeFileDamagedRecord();
 	TestIndexTreeFilePutEmpty();
 	TestIndexTreeFileValidateKey();
 	TestIndexTreeFileIterateRemoving(IWT_Yes);

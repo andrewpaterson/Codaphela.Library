@@ -417,13 +417,19 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateNodeFromBuffer(CIndexTreeNodeFile* p
 {
 	uint8*					pucMemory;
 	int						iPos;
-	int						iNumNodes;
+	size					uiNumNodes;
 	size					uiDataSize;
 	uint8					uiFirstIndex;
 	uint8					uiLastIndex;
 	CIndexTreeNodeFile*		pcNode;
 	size					uiSize;
 	size					iBufferRead;
+
+	if (iMaxBufferSize < INDEX_TREE_NODE_RECORD_HEADER)
+	{
+		gcLogger.Error2(__METHOD__, " Node record size [", IntToString(iMaxBufferSize), "] is too small.", NULL);
+		return NULL;
+	}
 
 	pucMemory = (uint8*)pvBuffer;
 	iPos = 0;
@@ -433,11 +439,26 @@ CIndexTreeNodeFile* CIndexTreeFile::AllocateNodeFromBuffer(CIndexTreeNodeFile* p
 
 	uiFirstIndex = pucMemory[iPos];  iPos++;
 	uiLastIndex = pucMemory[iPos];  iPos++;
-	iNumNodes = (uiLastIndex - uiFirstIndex) + 1;
+	if (uiLastIndex < uiFirstIndex)
+	{
+		gcLogger.Error2(__METHOD__, " Node's last index [", ByteToString(uiLastIndex), "] is before its first [", ByteToString(uiFirstIndex), "].", NULL);
+		return NULL;
+	}
+	uiNumNodes = CIndexTreeNode::NumIndexes(uiFirstIndex, uiLastIndex);
 
-	uiSize = CalculateNodeSize(iNumNodes, uiDataSize);
+	//A damaged data size may not fit in a size with the node.
+	uiSize = CalculateNodeSize(uiNumNodes, uiDataSize);
+	pcNode = NULL;
+	if (uiSize > uiDataSize)
+	{
+		pcNode = (CIndexTreeNodeFile*)Malloc(uiSize);
+	}
+	if (!pcNode)
+	{
+		gcLogger.Error2(__METHOD__, " Could not allocate a node with data size [", SizeToString(uiDataSize), "].", NULL);
+		return NULL;
+	}
 
-	pcNode = (CIndexTreeNodeFile*)Malloc(uiSize);
 	if (uiDataSize == 0)
 	{
 		pcNode->Init(this, pcParent, uiFirstIndex, uiLastIndex, uiIndexInParent);
