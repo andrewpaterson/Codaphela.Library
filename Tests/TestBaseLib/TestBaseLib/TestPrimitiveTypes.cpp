@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 
-struct TestPrimitiveLongStruct
+struct STestPrimitiveLongStruct
 {
 public:
 	int64 lli1;
@@ -13,10 +13,10 @@ public:
 };
 
 
-struct TestPrimitivePointerArrayStruct
+struct STestPrimitivePointerArrayStruct
 {
 public:
-	TestPrimitiveLongStruct*	aps[256];
+	STestPrimitiveLongStruct*	aps[256];
 };
 
 
@@ -26,17 +26,17 @@ public:
 //////////////////////////////////////////////////////////////////////////
 void TestPrimitiveTypesPointerArray(void)
 {
-	AssertSize(16, sizeof(TestPrimitiveLongStruct));
-	AssertSize(sizeof(void*), sizeof(TestPrimitiveLongStruct*));
-	AssertSize(256 * sizeof(TestPrimitiveLongStruct*), sizeof(TestPrimitivePointerArrayStruct));
+	AssertSize(16, sizeof(STestPrimitiveLongStruct));
+	AssertSize(sizeof(void*), sizeof(STestPrimitiveLongStruct*));
+	AssertSize(256 * sizeof(STestPrimitiveLongStruct*), sizeof(STestPrimitivePointerArrayStruct));
 
-	TestPrimitiveLongStruct*			p1;
-	TestPrimitiveLongStruct*			p2;
-	TestPrimitivePointerArrayStruct		sPointers;
-	TestPrimitiveLongStruct				sLongs1;
-	TestPrimitiveLongStruct				sLongs2;
+	STestPrimitiveLongStruct*			p1;
+	STestPrimitiveLongStruct*			p2;
+	STestPrimitivePointerArrayStruct		sPointers;
+	STestPrimitiveLongStruct				sLongs1;
+	STestPrimitiveLongStruct				sLongs2;
 
-	memset(&sPointers, 0, sizeof(TestPrimitivePointerArrayStruct));
+	memset(&sPointers, 0, sizeof(STestPrimitivePointerArrayStruct));
 	p1 = sPointers.aps[0];
 	p2 = sPointers.aps[1];
 
