@@ -2113,6 +2113,42 @@ void TestFatBugLatin1Names(void)
 }
 
 
+//A test drive for a volume that isn't at the drive's start and for sectors that can't be read: muiOffset is added to
+//every sector's number, muiBadSector can't be read, and erasing leaves the sectors as they are, as an SD card's may.
+class CFatBugOffsetDrive : public CFatTestDrive
+{
+public:
+	uint64	muiOffset;
+	uint64	muiBadSector;
+
+	bool	Read(uint64 uiSector, void* pvData) override
+	{
+		return Read(uiSector, 1, pvData);
+	}
+
+	bool	Read(uint64 uiSector, uint32 uiNumSectors, void* pvData) override
+	{
+		uiSector += muiOffset;
+		return !((muiBadSector >= uiSector) && (muiBadSector < uiSector + uiNumSectors)) && CFatTestDrive::Read(uiSector, uiNumSectors, pvData);
+	}
+
+	bool	Write(uint64 uiSector, void* pvData) override
+	{
+		return Write(uiSector, 1, pvData);
+	}
+
+	bool	Write(uint64 uiSector, uint32 uiNumSectors, void* pvData) override
+	{
+		return CFatTestDrive::Write(uiSector + muiOffset, uiNumSectors, pvData);
+	}
+
+	bool	Erase(uint64 uiStartSector, uint64 uiStopSectorInclusive) override
+	{
+		return true;
+	}
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // RemoveDirectory took a name whose first character has a low byte of 0 as
@@ -2329,6 +2365,57 @@ void TestFatBugRefusedCluster(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A directory's new sectors were erased and taken to be zeros, but an SD card's
+// erase needn't leave zeros: what was there before was listed as entries.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugEraseLeavesBytes(void)
+{
+	CFatBugOffsetDrive		cDrive;
+	CFatVolume				cVolume;
+	SFatDirectoryEntry		sEntry;
+	char					szPath[20];
+	uint8					auiOld[512];
+	uint32					uiSize;
+	uint32					uiCount;
+	uint32					i;
+
+	cDrive.muiOffset = 0;
+	cDrive.muiBadSector = 0xFFFFFFFF;
+	cDrive.Init((uint64)4300 * 2);
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Old", 2, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	memset(auiOld, 'A', 512);
+	for (i = 0; i < 128; i++)
+	{
+		AssertTrue(cDrive.Write(cVolume.GetFirstDataSector() + i, auiOld));
+	}
+
+	//A cluster has 32 entries, a sector 16: the directory's first cluster, then one added to it.
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\DIR"));
+	AssertFalse(FatBugListed(&cVolume, "\\DIR", "x", &uiSize, &uiCount));
+	AssertInt((uint32)0, uiCount);
+	strcpy(szPath, "\\DIR\\FILE00");
+	for (i = 0; i < 40; i++)
+	{
+		szPath[9] = (char)('0' + i / 10);
+		szPath[10] = (char)('0' + i % 10);
+		FatBugCreate(&cVolume, szPath, auiOld, 0);
+		AssertFalse(FatBugListed(&cVolume, "\\DIR", "x", &uiSize, &uiCount));
+		AssertInt(i + 1, uiCount);
+	}
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\DIR\\AAAAAAAA.AAA", &sEntry));
+	AssertString("", (char*)sEntry.szName);
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertTrue(FatBugListed(&cVolume, "\\DIR", "FILE39", &uiSize, &uiCount));
+	AssertInt((uint32)40, uiCount);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2356,6 +2443,7 @@ void TestFatFaults(void)
 	TestFatBugEmptyPathParts();
 	TestFatBugAppendAfterAnotherFile();
 	TestFatBugRefusedCluster();
+	TestFatBugEraseLeavesBytes();
 
 	TestStatistics();
 }

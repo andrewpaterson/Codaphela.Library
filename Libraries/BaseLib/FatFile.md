@@ -266,7 +266,7 @@ Returns the access flags the file was opened with and those Open added.  HCP65's
 
 Lengthens the file's chain of clusters so that it has room for bytes bytes, without changing the file's size.  It
 counts the clusters the file has (CounterClustersInFile), and if more are needed has the volume add them after the
-last one ([`CFatVolume::AllocateClusters`], which also erases them) and, for a file that had none, write the first
+last one ([`CFatVolume::AllocateClusters`]) and, for a file that had none, write the first
 into the directory entry ([`CFatVolume::UpdateDirectoryEntry`]).  Write calls it; a caller can too, to take a
 file's room before writing it.
 

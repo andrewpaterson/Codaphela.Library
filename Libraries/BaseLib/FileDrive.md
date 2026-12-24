@@ -49,9 +49,10 @@ uiNumSectors from uiSector on.
 
 ### [`CFileDrive::Erase`]
 
-Erases the sectors from uiStartSector to uiStopSectorInclusive, both included.  [`CFatVolume::EraseClusterContents`]
-and [`CFatVolume::InitializeDirectoryCluster`] erase a cluster's sectors this way.  [`CMemoryDrive`] and
-[`CImageFileDrive`] fill an erased sector with zeros; what a real card's erase leaves is the card's.
+Erases the sectors from uiStartSector to uiStopSectorInclusive, both included.  [`CMemoryDrive`] and
+[`CImageFileDrive`] fill an erased sector with zeros; what a real card's erase leaves is the card's, and the HCP65's
+SD card driver does nothing.  So a volume doesn't use it: it writes the zeros it needs
+([`CFatVolume::ZeroSectors`]).
 
 - Returns: false if the range is past the drive's end, backwards, or can't be erased.
 

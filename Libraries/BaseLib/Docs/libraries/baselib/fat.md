@@ -134,8 +134,12 @@ from cluster 2 if it has none, and goes up the FAT.  Each free entry found is li
 the FAT it goes round to cluster 2 once.  With clusters still wanted after that the volume is full: the call gives
 back those it took and returns [`FAT_INSUFFICIENT_DISK_SPACE`].
 
-**What a new cluster holds.**  The clusters taken for a file are erased on the drive, so they read as zeros.  A new
-directory's cluster gets its two own entries, `.` and `..`, and its other sectors are erased.
+**What a new cluster holds.**  A cluster taken for a file still has on the drive what was in it before.  The file never
+shows it, as nothing past the file's size can be read, but what reads the drive's sectors can.
+
+A new directory's cluster gets its two own entries, `.` and `..`, and its other sectors are filled with zeros; so is a
+cluster added to a full directory.  The zeros are written ([`CFatVolume::ZeroSectors`]), as an SD card's erase needn't
+leave any, and a directory ends at the first entry that starts with a 0.
 
 **Copies of the FAT.**  A volume usually has two FATs.  The first is the one read, and a sector changed in it is
 written to the same place in each of the others when the sector cache writes it.  A FAT32 volume can say in its boot

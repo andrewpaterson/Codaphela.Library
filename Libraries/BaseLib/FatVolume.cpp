@@ -453,16 +453,6 @@ EFatCode CFatVolume::Flush(void) noexcept
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFatVolume::Erase(uint32 uiStartSector, uint32 uiStopSectorInclusive) noexcept
-{
-	return mpcDevice->Erase(uiStartSector, uiStopSectorInclusive);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 EFatCode CFatVolume::QueryFirstEntry(SFatRawDirectoryEntry* psDirectoryEntry, uint8 attributes, SFatQueryState* psQuery, bool bBufferLocked) noexcept
 {
 	uint32		uiFirstSector;
@@ -827,35 +817,6 @@ EFatCode CFatVolume::GetNextClusterEntry(uint32 uiCurrentCluster, fatEntry* puiN
 //
 //
 //////////////////////////////////////////////////////////////////////////
-EFatCode CFatVolume::EraseClusterChainContents(fatEntry uiCluster) noexcept
-{
-	uint32		uiStartSector;
-	uint32		uiEndSector;
-	EFatCode	eResult;
-	bool		bSuccess;
-
-	while (!FatIsEOFEntry(uiCluster))
-	{
-		uiStartSector = CalculateFirstSectorOfCluster(uiCluster);
-		uiEndSector = uiStartSector + NumSectorsPerCluster();
-
-		bSuccess = Erase(uiStartSector, uiEndSector - 1);
-		if (!bSuccess)
-		{
-			return FAT_CANNOT_WRITE_MEDIA;
-		}
-
-		eResult = GetNextClusterEntry(uiCluster, &uiCluster);
-		RETURN_ON_FAT_FAILURE(eResult);
-	}
-	return FAT_SUCCESS;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 EFatCode CFatVolume::AllocateClusters(uint32 uiClustersNeeded, uint32 uiCluster, uint32* puiNewClusterInVolume, uint32 uiPreviousCluster) noexcept
 {
 	uint32		uiPageSize;
@@ -892,12 +853,7 @@ EFatCode CFatVolume::AllocateClusters(uint32 uiClustersNeeded, uint32 uiCluster,
 		}
 	}
 
-	eResult = EraseClusterChainContents(*puiNewClusterInVolume);
-	if (eResult != FAT_SUCCESS)
-	{
-		AbandonClusters(*puiNewClusterInVolume, uiPreviousCluster);
-	}
-	return eResult;
+	return FAT_SUCCESS;
 }
 
 
@@ -1078,22 +1034,29 @@ uint16 CFatVolume::CalculateClusterStepSize(uint32 uiPageSize) noexcept
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatVolume::EraseClusterContents(uint32 uiCluster) noexcept
 {
-	bool	bSuccess;
-	uint16	uiSectorsPerCluster;
-	uint32	uiCurrentSector;
+	return ZeroSectors(CalculateFirstSectorOfCluster(uiCluster), NumSectorsPerCluster());
+}
 
-	uiCurrentSector = CalculateFirstSectorOfCluster(uiCluster);
-	uiSectorsPerCluster = NumSectorsPerCluster();
 
-	bSuccess = mpcDevice->Erase(uiCurrentSector, uiCurrentSector + uiSectorsPerCluster - 1);
-	if (bSuccess)
+//////////////////////////////////////////////////////////////////////////
+//
+// Zeros for a directory's sectors, written through the sector cache: a drive's
+// erase needn't leave zeros (an SD card's doesn't), and the cache may hold what
+// one of them had before.
+//
+//////////////////////////////////////////////////////////////////////////
+EFatCode CFatVolume::ZeroSectors(uint32 uiFirstSector, uint32 uiNumSectors) noexcept
+{
+	SFatCache	sBuffer;
+	uint32		i;
+
+	for (i = 0; i < uiNumSectors; i++)
 	{
-		return FAT_SUCCESS;
+		READ_SECTOR(sBuffer, uiFirstSector + i);
+		memset(sBuffer.Get(), 0, GetSectorSize());
+		DirtySector(sBuffer);
 	}
-	else
-	{
-		return FAT_CANNOT_WRITE_MEDIA;
-	}
+	return FAT_SUCCESS;
 }
 
 
@@ -1148,11 +1111,8 @@ uint32 CFatVolume::GetDotDotCluster(SFatRawDirectoryEntry* psParent) noexcept
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatVolume::InitializeDirectoryCluster(SFatRawDirectoryEntry* psDirectoryParent, uint32 uiCluster) noexcept
 {
-	uint32					uiFirstClusterSector;
 	SFatRawDirectoryEntry*	psEntries;
 	SFatCache				sBuffer;
-	bool					bSuccess;
-	uint32					uiLastClusterSector;
 	uint32					uiSector;
 
 	uiSector = CalculateFirstSectorOfCluster(uiCluster);
@@ -1170,17 +1130,7 @@ EFatCode CFatVolume::InitializeDirectoryCluster(SFatRawDirectoryEntry* psDirecto
 	InitialiseDottyDirectoryEntry(psEntries, "..", GetDotDotCluster(psDirectoryParent));
 	DirtySector(sBuffer);
 
-	uiFirstClusterSector = CalculateFirstSectorOfCluster(uiCluster) + 1;
-	uiLastClusterSector = uiFirstClusterSector + NumSectorsPerCluster() - 2;
-	if (uiLastClusterSector >= uiFirstClusterSector)
-	{
-		bSuccess = mpcDevice->Erase(uiFirstClusterSector, uiLastClusterSector);
-		if (!bSuccess)
-		{
-			return FAT_CANNOT_WRITE_MEDIA;
-		}
-	}
-	return FAT_SUCCESS;
+	return ZeroSectors(uiSector + 1, NumSectorsPerCluster() - 1);
 }
 
 

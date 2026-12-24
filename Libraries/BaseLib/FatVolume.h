@@ -44,7 +44,6 @@ public:
 	EFatCode				Mount(CFileDrive* pcDevice) noexcept;
 	EFatCode				Unmount(void) noexcept;
 	EFatCode				Flush(void) noexcept;
-	bool					Erase(uint32 uiStartSector, uint32 uiStopSectorInclusive) noexcept;
 	EFatCode				CreateDirectory(const char* szDirectory) noexcept;
 	EFatCode				Rename(const char* szOriginalFilename, const char* szNewFilename) noexcept;
 	EFatCode				Delete(const char* szFilename) noexcept;
@@ -148,6 +147,7 @@ protected:
 	void					AbandonClusters(uint32 uiFirstCluster, uint32 uiPreviousCluster) noexcept;
 	EFatCode				InitialiseAllocatedFatCluster(SFatRawDirectoryEntry* psParentDirectory, uint32 uiCluster, bool bZero) noexcept;
 	EFatCode				EraseClusterContents(uint32 uiCluster) noexcept;
+	EFatCode				ZeroSectors(uint32 uiFirstSector, uint32 uiNumSectors) noexcept;
 	uint32					GetDotDotCluster(SFatRawDirectoryEntry* psParent) noexcept;
 	EFatCode				InitializeDirectoryCluster(SFatRawDirectoryEntry* psDirectoryParent, uint32 uiCluster) noexcept;
 	void					InitialiseDottyDirectoryEntry(SFatRawDirectoryEntry* psEntries, const char* sz, uint32 uiCluster) noexcept;
@@ -182,7 +182,6 @@ protected:
 	void					ProcessQueryLongFileNameEntry(SFatQueryState* psQuery) noexcept;
 	void					ConstructQueryLongFileNameFromShortName(SFatQueryState* psQuery) noexcept;
 
-	EFatCode				EraseClusterChainContents(fatEntry uiCluster) noexcept;
 	uint32					GetRootDirectorySector(void) const noexcept;
 	bool					HasNoMoreEntries(SFatFileSystemQuery* psQuery) noexcept;
 	EFatCode				TerminalQueryEntry(SFatFileSystemQuery* psQuery) noexcept;

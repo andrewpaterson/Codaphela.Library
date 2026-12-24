@@ -52,8 +52,8 @@ The cache hands out a sector as an [`SFatCache`], which is good only until its s
 The volume's code checks one it has kept across another read with ValidateFatCache, and a directory walk locks the
 sector it is in.
 
-A cluster's contents don't go through this cache: a file's go through the file's own cluster cache, and the volume
-erases new clusters on the drive itself.
+A directory's sectors go through this cache, and so do the zeros a new cluster of one is filled with.  A file's contents
+don't: they go through the file's own cluster cache.
 
 The volume keeps a count of its free clusters and the cluster to start looking for a free one from.  Neither is
 exact.  Mounting a FAT32 volume takes them from its information sector, if that is right, and otherwise takes
@@ -248,13 +248,6 @@ open files: each file's own changed sectors and its directory entry need [`CFatF
 
 - Returns: [`FAT_SUCCESS`], or [`FAT_CANNOT_WRITE_MEDIA`] if a sector couldn't be written.
 
-### [`CFatVolume::Erase`]
-
-Erases the drive's sectors from uiStartSector to uiStopSectorInclusive, both included ([`CFileDrive::Erase`]).
-It goes straight to the drive, not through the sector cache.  Only EraseClusterChainContents calls it.
-
-- Returns: what the drive returned.
-
 ### [`CFatVolume::CreateDirectory`]
 
 Makes the directory szDirectory.  Its parent must be there: only the last part of the path is made.
@@ -320,16 +313,16 @@ read-only directory can be removed.
 
 Takes free clusters from the FAT and links them into a chain.
 
-The overload with four arguments is the one a file grows by ([`CFatFile::AllocateClusters`]).  It takes
-uiClustersNeeded clusters, the first linked after uiPreviousCluster, then erases every new cluster's sectors on the
-drive (EraseClusterChainContents).  On a drive whose page is more sectors than a cluster it rounds the count up to
-whole pages first; BaseLib's drives all have a page of one sector.  It doesn't use uiCursorClusterInVolume.
+The overload with four arguments is the one a file grows by ([`CFatFile::AllocateClusters`]).  It takes uiClustersNeeded
+clusters, the first linked after uiPreviousCluster, and leaves on the drive what was in them.  On a drive whose page is
+more sectors than a cluster it rounds the count up to whole pages first; BaseLib's drives all have a page of one
+sector.  It doesn't use uiCursorClusterInVolume.
 
 The overload with six arguments does the search, and the other Allocate functions call it.  It starts at the next
 free cluster if one is known and at cluster 2 otherwise, and reads the FAT an entry at a time.  Each free entry it
 finds it marks the end of a chain, linking the cluster taken before to it (WriteAllocatedFatEntry), until it has
 uiClusterCount of them.  It then initialises the last cluster taken, and only that one: as a directory's first
-cluster if psParentDirectory is given (InitializeDirectoryCluster), or by erasing it if bEraseCluster is set.  Past
+cluster if psParentDirectory is given (InitializeDirectoryCluster), or with zeros if bEraseCluster is set.  Past
 the volume's last cluster it goes round to cluster 2, once (WrapAllocate).
 
 If the volume runs out, or a sector can't be read or written, the clusters it took are freed again and
@@ -341,7 +334,7 @@ end again, not only back to where it started.
 - `puiNewClusterInVolume`: set to the first cluster taken.
 - `uiPreviousCluster`: the cluster to link the first one after, a file's last, or the end of chain mark to start a
   new chain.
-- Returns: [`FAT_SUCCESS`], or one of the codes above, or what reading the FAT or erasing returned.  The
+- Returns: [`FAT_SUCCESS`], or one of the codes above, or what reading the FAT or writing the zeros returned.  The
   six-argument overload returns the first cluster taken, 0 if it failed, and puts the code in *peResult.
 
 ### [`CFatVolume::FreeDirectoryEntry`]
@@ -725,7 +718,7 @@ is the short name's.  An entry with no long name but with a lower case bit gets 
 ### [`CFatVolume::AllocateDirectoryCluster`]
 
 Takes one free cluster as a new directory's first: a chain of its own, its first sector holding the `.` and `..`
-entries and the rest erased (the six-argument AllocateClusters).  With a NULL parent the cluster is only erased,
+entries and the rest zeros (the six-argument AllocateClusters).  With a NULL parent the cluster is all zeros,
 and gets no entries.
 
 - `parent`: the raw entry of the directory the new one is in, which `..` names.
@@ -737,7 +730,7 @@ and gets no entries.
 Takes uiClusterCount free clusters as data clusters, linked after uiPreviousCluster (the six-argument
 AllocateClusters, with a page of one sector).
 
-- `bEraseCluster`: whether to erase the last cluster taken.  The others aren't erased here.
+- `bEraseCluster`: whether to fill the last cluster taken with zeros.  The others are left as they are.
 - `peResult`: set to the result.
 - Returns: the first cluster taken, or 0 if it failed.
 
@@ -905,24 +898,33 @@ uiFirstCluster 0, as when none was taken, it does nothing.
 ### [`CFatVolume::InitialiseAllocatedFatCluster`]
 
 Makes a cluster just taken ready: as a directory's first cluster if psParentDirectory is given
-(InitializeDirectoryCluster), and otherwise erased if bZero is set (EraseClusterContents), or left as it is.
+(InitializeDirectoryCluster), and otherwise filled with zeros if bZero is set (EraseClusterContents), or left as it is.
 
-- Returns: [`FAT_SUCCESS`], or what the directory's sector or the erasing returned.
+- Returns: [`FAT_SUCCESS`], or what reading its sectors returned.
 
 ### [`CFatVolume::EraseClusterContents`]
 
-Erases the sectors of cluster uiCluster on the drive itself ([`CFileDrive::Erase`]), not through a cache.
+Fills cluster uiCluster with zeros, for a directory that has been given another cluster (ZeroSectors).
 
-- Returns: [`FAT_SUCCESS`], or [`FAT_CANNOT_WRITE_MEDIA`].
+- Returns: what ZeroSectors returned.
+
+### [`CFatVolume::ZeroSectors`]
+
+Fills uiNumSectors sectors from uiFirstSector on with zeros in the sector cache and marks them changed, so they are
+written with the rest of the volume's changes.  It doesn't have the drive erase them: an SD card's erase needn't leave
+zeros, and a directory is read up to its first entry that starts with a 0.
+
+- Returns: [`FAT_SUCCESS`], or [`FAT_CANNOT_READ_MEDIA`] if the cache couldn't take a sector: the drive couldn't read
+  it, or couldn't write the changed one it was to replace.
 
 ### [`CFatVolume::InitializeDirectoryCluster`]
 
 Makes cluster uiCluster a new directory's first.  It sets the cluster's first sector to zeros in the sector cache
-and writes two entries there: `.` with the cluster itself, and `..` with the parent's (GetDotDotCluster).  It erases
-the cluster's other sectors on the drive.
+and writes two entries there: `.` with the cluster itself, and `..` with the parent's (GetDotDotCluster).  It fills
+the cluster's other sectors with zeros (ZeroSectors).
 
 - `psDirectoryParent`: the raw entry of the directory the new one is in.
-- Returns: [`FAT_SUCCESS`], [`FAT_CANNOT_READ_MEDIA`] or [`FAT_CANNOT_WRITE_MEDIA`].
+- Returns: [`FAT_SUCCESS`] or [`FAT_CANNOT_READ_MEDIA`].
 
 ### [`CFatVolume::InitialiseDottyDirectoryEntry`]
 
@@ -972,7 +974,7 @@ Returns the drive's sector the root directory starts at if psParentDirectory is 
 Finds room in the directory psParentDirectory for iLFNEntriesNeeded entries in a row.  It reads the directory a
 sector at a time through the sector cache and counts the free entries it passes in a row, deleted ones and ones
 never used.  It stops when the run is long enough, or at the first entry never used: everything after that is
-free.  Where the directory's chain ends first, it takes a new, erased cluster and links it on.
+free.  Where the directory's chain ends first, it takes a new cluster, of zeros, and links it on.
 
 What it sets is the place of the last entry it counted, not the run's first; RewindFoundEntries steps back.
 
@@ -1142,13 +1144,6 @@ Makes the query's long name from the short name of the entry the walk is at, wit
 its three, or both in lower case as the entry's lower case bits say
 ([`ConstructFatLongFileNameFromShortName`]).
 
-### [`CFatVolume::EraseClusterChainContents`]
-
-Erases the sectors of every cluster of the chain from uiCluster to its end, on the drive itself (Erase).  The
-four-argument AllocateClusters erases a file's new clusters with it.
-
-- Returns: [`FAT_SUCCESS`]; [`FAT_CANNOT_WRITE_MEDIA`]; or what reading the FAT returned.
-
 ### [`CFatVolume::GetRootDirectorySector`]
 
 Returns the drive's sector after the last FAT, which is where a FAT16 volume's root directory starts.
@@ -1210,7 +1205,7 @@ Adds one to *puiSector, to move on a sector inside a directory's cluster or a FA
 
 ### [`CFatVolume::IncrementOrAllocateDirectoryCluster`]
 
-Moves on to a directory's next cluster.  Where the chain ends it takes a new, erased cluster, linked after
+Moves on to a directory's next cluster.  Where the chain ends it takes a new cluster, of zeros, linked after
 uiLastDirectoryCluster (AllocateDataCluster, then SetClusterEntry again).
 
 - `puiSector`: set to the first sector of the cluster moved to.
