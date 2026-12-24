@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — all seven stages finished: 1 (security), 2 (crashes and hangs), 3 (FAT), 4 (the Codabase and files), 5 (wrong answers), 6 (numbers) and 7 (the rest)
-Next: the website is built once with everything in it, when the user says
+Status: in progress 2026-12-24 — stages 1 to 7 finished; stage 8 (I, what the design pages still list) being fixed
+Next: stage 8, then the website is built once with everything in it
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -23,6 +23,7 @@ assumed there.
 - Stage 5, wrong answers.  B6 to B10, E, and the rest of F.
 - Stage 6, numbers.  G, on its own, as G7 to G9 change results that other tests may hold.
 - Stage 7, the rest.  H.
+- Stage 8, what the design pages still list (taken 2026-12-24).  I.
 
 How each fault is fixed
 -----------------------
@@ -401,6 +402,59 @@ H. The rest, lowest first need
   TestFloat32Vec3NumberTimes,
   TestFloat32Vec3NoLength, TestDouble4x4FromVectors, TestDouble4x4Print, TestLineTouchesSlanted,
   TestLinePositionCacheOverlap, and in the ray's, the box's, the plane's and the symmetric matrix's tests.
+
+I. Still listed by the design pages (stage 8, 2026-12-24)
+---------------------------------------------------------
+
+The faults the pages' "Not done" sections still list, each looked for again in the code of 2026-12-24.  Two were fixed
+already and only their pages are wrong: a not-a-number appended to a string (G10), and CDiskFile's offsets on Windows,
+which are 64 bit.
+
+- I1 Open.  CScratchPad::Add and a large CGeneralMemory::Add write through NULL when there is no memory [test].
+- I2 Open.  CGeneralMemory::Add aligns its header, not the block it returns, and ignores the offset [test].
+- I3 Open.  A block freed twice through CThreadMallocator is handed out twice [test].
+- I4 Open.  CMallocators::Write crashes on a counting, tracking or reuse allocator that is local [test].
+- I5 Open.  CDataMemoryAllocator::Read replaces the size classes every data memory shares [test].
+- I6 Open.  CTrackingAllocator tracks the NULL of a failed allocation [test].
+- I7 Open.  CCircularMemoryList::Remap counts its own header as room for elements [test].
+- I8 Open.  A short CCharsImmutable made with InitLength can't be read back after WriteString [test].
+- I9 Open.  A copy of a string that borrows part of a text has no zero at its end [test].
+- I10 Open.  CChars::Insert of a character a number of times does nothing to an empty string [test].
+- I11 Open.  A C string too long for a CChars empties the string it is appended to, in a 16 bit build.
+- I12 Open.  CMemoryFile::Truncate leaves the position past the end, where CDiskFile moves it to the end [test].
+- I13 Open.  MemCompare pads the longer of the two names, not the shorter [test].
+- I14 Open.  CDebugOutputFile::Write takes its buffer to end with a zero, whatever its size [read].
+- I15 Open.  Reads and writes of no bytes fail in some file classes and succeed in others.
+- I16 Open.  CChunkFile: SeekStart leaves the stack one deeper, and a ReadOpen or a WriteClose that fails leaves the
+  file open [test].
+- I17 Open.  A file in a pack can be opened for reading only once [test].
+- I18 Open.  CChunkFileFileSystem ignores the case of containers' names when it writes and not when it reads.
+- I19 Open.  CNumber: IntValue wraps, DoubleValue is wrong above 1.8e19, compares ignore errors, and Equals depends on
+  the side asked [test].
+- I20 Open.  Deg2Rad doesn't bracket its argument [test].
+- I21 Open.  The float printer writes 1.0f to two decimals as `1.f`, and LogString.h's pads to nine decimals [test].
+- I22 Open.  SFloat4x4::Inverse refuses a sound matrix with a small determinant [test].
+- I23 Open.  CTypeNames::GetTypeFromCPPName doesn't find the matrices [test].
+- I24 Open.  CTimer::Reset leaves the total in seconds as it was [test]; more than 1,000 updates a second read as 0.
+- I25 Open.  CTextDocument::Insert past the end of the text leaves a line that starts past the end [test].
+- I26 Open.  CUndoStack::Push of a string from Get pushes the wrong state, and an undo over several states marks no
+  step in CUndoLog [test].
+- I27 Open.  FAT: 64 KB clusters can't be written, names with bytes of 0x80 or more are refused, the FAT in use isn't
+  the one the volume names, and an open file can be deleted or renamed.
+- I28 Open.  Codabase: two threads' direct calls can wait for each other for ever [read]; a logged write of no bytes
+  fails the bracket's end; removing the key an iteration is at ends it early; a data cache of no bytes crashes
+  GetDataSystemMemorySize; two processes can open one directory.
+- I29 Open.  CIndexTreeFile::ValidateKey compares two strings that are always empty, and validating parents takes
+  twice as long for every byte of a key [read].
+- I30 Open.  CXMLFile drops a reference inside an entity's file.
+- I31 Open.  CDirectoryWatcher::IsRunning says true after its thread has ended on a failed wait [read].
+- I32 Open.  CLogger::Init with a file sets no breaks, Warning2, Info2 and Debug2 don't check their arguments as Error2
+  does, and eprintf takes every argument to be a string [read].
+- I33 Open.  CDate::Save and Load go on after a failure, and CPostMalloc::PostMalloc with a subclass and a count tests
+  the wrong class [read].
+- I34 Open.  CSocket::Receive and Send fail when a signal interrupts them [read].
+- I35 Open.  The calculator: an error leaves the answer 0, hexadecimal and shifts are 32 bit, and a symbol that is a
+  letter is taken out of the names beside it.
 
 Left out
 --------
