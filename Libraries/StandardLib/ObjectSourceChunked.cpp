@@ -59,8 +59,8 @@ void CObjectSourceChunked::Kill(void)
 		mcChunkFile.ReadClose();
 		mbOpened = false;
 	}
-	mcChunkFile.Kill();
 	mcChunkFileFileSystem.Kill();
+	mcChunkFile.Kill();
 
 	mcNames.Kill();
 

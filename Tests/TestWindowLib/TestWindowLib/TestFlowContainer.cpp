@@ -370,6 +370,8 @@ void TestFlowContainerRightCenteredContinue(void)
 		apcStackFroms.Kill();
 		pFlow = NULL;
 
+		cRandom.Kill();
+
 		pTestWindow->Show();
 		AssertSize(uiStartObjects + 35, NumFlowContainerObjects());  //+1 for the window's clipboard.  The native canvases' images are held by their canvases.
 
@@ -473,6 +475,8 @@ void TestFlowContainerRightTopContinue(void)
 			AssertSize(1, pTestWindow.NumStackFroms());
 		}
 
+		cRandom.Kill();
+
 		pTestWindow->Show();
 
 
@@ -562,6 +566,8 @@ void TestFlowContainerRightBottomContinue(void)
 			AssertSize(7 + i, pTestWindow.NumHeapFroms());
 			AssertSize(1, pTestWindow.NumStackFroms());
 		}
+
+		cRandom.Kill();
 
 		pTestWindow->Show();
 
@@ -653,6 +659,8 @@ void TestFlowContainerRightTopWrap(void)
 			AssertSize(1, pTestWindow.NumStackFroms());
 		}
 
+		cRandom.Kill();
+
 		pTestWindow->Show();
 
 
@@ -741,6 +749,8 @@ void TestFlowContainer(char* szDirectory, int32 iWidth, int32 iHeight, uint32 iR
 			pCanvas = NULL;
 			pDraw = NULL;
 		}
+
+		cRandom.Kill();
 
 		pTestWindow->Show();
 

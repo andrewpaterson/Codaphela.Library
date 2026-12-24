@@ -527,8 +527,8 @@ bool SavePNG(Ptr<CImage> pImage, char* szPathName)
 
 	cCompressedMemory.Init();
 	cCompressed.Init(&cCompressedMemory);
-	bResult = cCompressed.Open(EFM_Write_Create) && cDeflater.Init(&cCompressed, true);
-	if (bResult)
+	bResult = false;
+	if (cCompressed.Open(EFM_Write_Create) && cDeflater.Init(&cCompressed, true))
 	{
 		bResult = cDeflater.Deflate(pvFiltered, (uiRowBytes + 1) * iHeight);
 		cDeflater.Kill();

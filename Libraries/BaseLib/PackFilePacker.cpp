@@ -27,8 +27,8 @@ bool CPackFilePacker::Pack(const char* szDestPakFile, const char* szSourceDirect
 
 	szPackFilename.Kill();
 
-	bResult = cPackFiles.Init(pcDiskFile, PFM_Write);
-	if (bResult)
+	bResult = false;
+	if (cPackFiles.Init(pcDiskFile, PFM_Write))
 	{
 		bResult = cPackFiles.AddDirectory(szSourceDirectory, szPackDirectory);
 		bResult &= cPackFiles.Close();
@@ -66,8 +66,8 @@ bool CPackFilePacker::Unpack(const char* szSourcePakFile, const char* szDestDire
 
 	if (bExists)
 	{
-		bResult = cPackFiles.Init(pcDiskFile, PFM_Read);
-		if (bResult)
+		bResult = false;
+		if (cPackFiles.Init(pcDiskFile, PFM_Read))
 		{
 			if (bRemoveDestDir)
 			{

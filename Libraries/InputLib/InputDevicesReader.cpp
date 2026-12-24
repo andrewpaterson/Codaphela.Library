@@ -81,7 +81,7 @@ bool CInputDevicesReader::ReadInputDevicesXML(void)
 
 	if (pcMarkup->GetRootTag() == NULL)
 	{
-		pcMarkup->Kill();
+		cXMLFile.Kill();
 		gcLogger.Error("XML root tag not found");
 		return false;
 	}
@@ -89,7 +89,7 @@ bool CInputDevicesReader::ReadInputDevicesXML(void)
 	pcTag = pcMarkup->GetRootTag()->GetTag("Categories");
 	if (!pcTag)
 	{
-		pcMarkup->Kill();
+		cXMLFile.Kill();
 		gcLogger.Error("'Categories' tag not found");
 		return false;
 	}
@@ -97,14 +97,14 @@ bool CInputDevicesReader::ReadInputDevicesXML(void)
 	bResult = ReadCategories(pcTag);
 	if (!bResult)
 	{
-		pcMarkup->Kill();
+		cXMLFile.Kill();
 		return false;
 	}
 
 	pcFormatsTag = pcMarkup->GetRootTag()->GetTag("Formats", &sIter);
 	if (!pcFormatsTag)
 	{
-		pcMarkup->Kill();
+		cXMLFile.Kill();
 		gcLogger.Error("'Formats' tag not found");
 		return false;
 	}
@@ -115,7 +115,7 @@ bool CInputDevicesReader::ReadInputDevicesXML(void)
 		bResult = ReadDataFormats(pcFormatsTag, &cTypeNames);
 		if (!bResult)
 		{
-			pcMarkup->Kill();
+			cXMLFile.Kill();
 			cTypeNames.Kill();
 			return false;
 		}
@@ -125,12 +125,11 @@ bool CInputDevicesReader::ReadInputDevicesXML(void)
 	bResult = ReadDevices(pcMarkup->GetRootTag(), &cTypeNames);
 	if (!bResult)
 	{
-		pcMarkup->Kill();
+		cXMLFile.Kill();
 		cTypeNames.Kill();
 		return false;
 	}
 
-	//pcMarkup->Kill();
 	cXMLFile.Kill();
 	cTypeNames.Kill();
 	return true;

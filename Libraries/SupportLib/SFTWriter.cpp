@@ -582,8 +582,9 @@ bool SaveSFTContainer(Ptr<CArrayImageCel> pImageCels, CFileBasic* pcDiskBasic)
 			pConverted = cRGBTo8bit.Modify(LT_Transient, &pImage);
 			if (pConverted.IsNull())
 			{
+				cRGBTo8bit.Kill();
 				cMap.Kill();
-				//You should kill the converted images to.  Or use a map that will do that for you.
+				aConveted.Kill();
 				return false;
 			}
 			aConveted.Add(pConverted);

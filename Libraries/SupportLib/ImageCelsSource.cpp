@@ -358,6 +358,7 @@ Ptr<CImage> CImageCelsSource::Combine(ELifetime eLifetime, size iFirstCelIndex)
 	}
 	else
 	{
+		cImageCombiner.Kill();
 		return NULL;
 	}
 }

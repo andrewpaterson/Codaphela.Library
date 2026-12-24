@@ -434,6 +434,7 @@ void CCPPUnit::Kill(void)
 	mcBinder.Kill();
 	mcDebugWriter.Kill();
 	mcData.Kill();
+	mcDiagnostics.Kill();
 	mcContext.Kill();
 	mcFunctionsOfNames.Kill();
 	mapcFunctions.Kill();
@@ -456,7 +457,6 @@ void CCPPUnit::Kill(void)
 	FreeVariables(&mapcGlobals);
 	mapcGlobals.Kill();
 
-	mcDiagnostics.Kill();
 	mcOwnStatistics.Kill();
 	maszRuntime.Kill();
 	mcClassData.Kill();

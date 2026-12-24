@@ -3158,6 +3158,7 @@ bool CIndexTreeFile::Write(CIndexTreeNodeFile* pcNode)
 	iWrittenPos = pcNode->WriteToBuffer(pvBuffer, iFileSize, mpcDataCallback);
 	if (iWrittenPos <= 0)
 	{
+		cTemp.Kill();
 		return false;
 	}
 
@@ -3663,6 +3664,8 @@ bool CIndexTreeFile::ValidateKey(uint8* puiKey, size iKeySize)
 		szKey.AppendData((char*)puiKey, iKeySize, 80);
 		gcLogger.Error2(__METHOD__, " Key [", szKey.Text(), "] memory indexes do not match file indexes at depth [root]:\n", szMemory.Text(), "\n", szFile.Text(), NULL);
 		szKey.Kill();
+		szMemory.Kill();
+		szFile.Kill();
 		return false;
 	}
 	szMemory.Kill();
@@ -3682,6 +3685,8 @@ bool CIndexTreeFile::ValidateKey(uint8* puiKey, size iKeySize)
 				szKey.AppendData((char*)puiKey, iKeySize, 80);
 				gcLogger.Error2(__METHOD__, " Key [", szKey.Text(), "] memory indexes do not match file indexes at depth [", SizeToString(i + 1) , "]:\n", szMemory.Text(), "\n", szFile.Text(), NULL);
 				szKey.Kill();
+				szMemory.Kill();
+				szFile.Kill();
 				return false;
 			}
 			szMemory.Kill();
