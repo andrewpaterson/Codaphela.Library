@@ -476,12 +476,15 @@ which are 64 bit.
 - I28 Open in part.  Codabase.  Done 2026-12-24: a logged write of no bytes failed the bracket's end, and removing the
   key an iteration is at ended it early, in the trees in memory too [test].  A data cache of no bytes no longer
   crashed GetDataSystemMemorySize, but ValidateCache called it broken [test].  Test: TestDurableFileWriteNothing,
-  TestIndexTreeFileIterateRemoving, TestIndexTreeMemoryIterateRemoving, TestIndexedDataNoDataCache.  Planned in
-  CodabaseDeadlockPlan.txt: two threads' direct calls can wait for each other for ever [test], and only a call that
-  would is to be refused.  Decided 2026-12-24, not built: a second process is refused a directory that is in use for
-  now, and later both are to work.  Decided 2026-12-24, not built: a store has one format, the 64 bit build's, on
-  every build, and a list that makes no sense fails Start with a logged error.  Now a 32 bit build crashes on a 64 bit
-  one's store and a 64 bit build opens a 32 bit one's as empty [test].  The list files' entries
+  TestIndexTreeFileIterateRemoving, TestIndexTreeMemoryIterateRemoving, TestIndexedDataNoDataCache.  Done 2026-12-24:
+  two threads' direct calls waited for each other for ever, and so did a thread's direct call that waited through
+  another thread's write transaction for its own [test].  Only the direct call that would never end is refused, when
+  it begins or as it waits; the Codabase's page says how (Direct session).  Test:
+  TestTransactionConcurrencyDirectCallCircle, DirectCallCircleLater, DirectCallOwnCircle, DirectCallNoCircle and
+  DirectCallMix, and TestLockManagerWaitedFor.  Decided 2026-12-24, not built: a second process is refused a directory
+  that is in use for now, and later both are to work.  Decided 2026-12-24, not built: a store has one format, the 64
+  bit build's, on every build, and a list that makes no sense fails Start with a logged error.  Now a 32 bit build
+  crashes on a 64 bit one's store and a 64 bit build opens a 32 bit one's as empty [test].  The list files' entries
   (SIndexedFileDescriptor) are 24 bytes on a 64 bit build and 12 on the others.  For the HCP65 to read a store, the
   record's descriptor in the index (SIndexedFileDataDescriptor) needs its padding written out too: it is 24 bytes on a
   PC and 16 on the W65C816 [test].  An index node also keeps the size of CIndexedDataDescriptor in memory, 40, 32 or
@@ -506,9 +509,9 @@ which are 64 bit.
 - I36 Open.  Codabase.  One thread's older write transaction waits for ever, through another thread's, for its own
   younger one [test]: thread B's transaction 1 asks for a record that thread C's transaction 2 has, which waits for a
   record that thread B's transaction 3 has.  CCodabase::WouldWaitForThisThread looks only at who holds the record, not
-  at what that holder waits for.  Found 2026-12-24 as CodabaseDeadlockPlan.txt was checked, which refuses a direct call
-  so caught but leaves a write transaction's.  To ask: whether the call that would wait is refused, by the list of who
-  waits for whom that plan gives CLockManager, also when the circle closes as it waits.
+  at what that holder waits for.  Found 2026-12-24 with I28's direct calls: a direct call so caught is refused, a
+  write transaction's isn't.  To ask: whether the call that would wait is refused, by CLockManager's list of who waits
+  for whom (WaitedFor), also when the circle closes as it waits.
 
 Left out
 --------

@@ -425,6 +425,9 @@ Marking a call costs it one more lock and unlock of the session mutex.  A millio
 took 3,310 million instructions with no session open, against 3,199 million when the mutex was held through the call,
 and 2,116 million against 2,003 million with one open; by the clock 175 ms against 168 ms, and 111 ms either way.
 
+This was built from CodabaseDeadlockPlan.txt, finished and deleted 2026-12-24; afbdcf01a is the last commit that has
+it.
+
 ### Commit
 
 [`CWriteTransaction::Commit`] hands its write set to [`CCodabase::CommitWriteSet`], which holds the store mutex for
