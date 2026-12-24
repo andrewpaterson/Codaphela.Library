@@ -22,6 +22,7 @@ along with Codaphela RenderSceneFile.  If not, see <http://www.gnu.org/licenses/
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayTemplatePrimitive.h"
 #include "BaseLib/Float32Vec3.h"
 #include "BaseLib/Float4x4.h"
@@ -142,7 +143,7 @@ typedef CArrayTemplate<SRenderTriangle>	CArrayRenderTriangle;
 
 
 //A scene file's triangles where they are in the world, and what's needed to colour them.
-class CRenderScene
+class CRenderedFile
 {
 public:
 	CSceneFileReader		mcReader;
@@ -233,7 +234,7 @@ uint32 CRenderImage::Sample(float32 u, float32 v)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderScene::Init(const char* szFilename)
+bool CRenderedFile::Init(const char* szFilename)
 {
 	mafWorlds.Init();
 	maiSkeletons.Init();
@@ -252,7 +253,7 @@ bool CRenderScene::Init(const char* szFilename)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRenderScene::Kill(void)
+void CRenderedFile::Kill(void)
 {
 	size	i;
 
@@ -274,7 +275,7 @@ void CRenderScene::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderScene::Load(SRenderOptions* psOptions)
+bool CRenderedFile::Load(SRenderOptions* psOptions)
 {
 	size	i;
 
@@ -333,7 +334,7 @@ static void MakeRenderWorld(size uiConnection, CArrayRenderFloats* pafLocals, CA
 // keys holds its last.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderScene::LoadWorlds(int32 iKey)
+bool CRenderedFile::LoadWorlds(int32 iKey)
 {
 	CArrayRenderFloats	afKeys;
 	CArrayRenderFloats	afLocals;
@@ -408,7 +409,7 @@ bool CRenderScene::LoadWorlds(int32 iKey)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderScene::LoadImages(void)
+bool CRenderedFile::LoadImages(void)
 {
 	CRenderImage*	pcImage;
 	CChars			szChannels;
@@ -436,7 +437,7 @@ bool CRenderScene::LoadImages(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderScene::LoadMaterials(void)
+bool CRenderedFile::LoadMaterials(void)
 {
 	SRenderMaterial*	psMaterial;
 	size				i;
@@ -457,7 +458,7 @@ bool CRenderScene::LoadMaterials(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderScene::AddInstance(size uiInstance)
+bool CRenderedFile::AddInstance(size uiInstance)
 {
 	CArrayRenderInts	aiConnections;
 	CArrayRenderInts	aiSlots;
@@ -498,7 +499,7 @@ bool CRenderScene::AddInstance(size uiInstance)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRenderScene::GetWorld(SFloat4x4* psDest, int32 iConnection)
+void CRenderedFile::GetWorld(SFloat4x4* psDest, int32 iConnection)
 {
 	memcpy(psDest, mafWorlds.GetData() + (size)iConnection * RENDER_FLOATS_IN_MATRIX, sizeof(SFloat4x4));
 }
@@ -512,7 +513,7 @@ void CRenderScene::GetWorld(SFloat4x4* psDest, int32 iConnection)
 // A rigid one is at its first connection.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderScene::PosePositions(CArrayRenderFloats* pafPositions, CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots)
+bool CRenderedFile::PosePositions(CArrayRenderFloats* pafPositions, CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots)
 {
 	CArrayRenderInts	aiCounts;
 	CArrayRenderInts	aiMatrices;
@@ -610,7 +611,7 @@ bool CRenderScene::PosePositions(CArrayRenderFloats* pafPositions, CArrayRenderI
 // connections of the one playing its bone.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderScene::GetSkinSlots(CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots)
+bool CRenderedFile::GetSkinSlots(CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots)
 {
 	CArrayRenderInts	aiBones;
 	size				i;
@@ -650,7 +651,7 @@ bool CRenderScene::GetSkinSlots(CArrayRenderInts* paiConnections, CArrayRenderIn
 // A skeleton's animation poses every connection playing the bone.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRenderScene::SetBoneLocals(int32 iSkeleton, int32 iBone, float32* pafKey, CArrayRenderFloats* pafLocals)
+void CRenderedFile::SetBoneLocals(int32 iSkeleton, int32 iBone, float32* pafKey, CArrayRenderFloats* pafLocals)
 {
 	size	i;
 
@@ -668,7 +669,7 @@ void CRenderScene::SetBoneLocals(int32 iSkeleton, int32 iBone, float32* pafKey, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRenderScene::Bound(SFloat32Vec3* psPosition)
+void CRenderedFile::Bound(SFloat32Vec3* psPosition)
 {
 	msMin.x = (psPosition->x < msMin.x) ? psPosition->x : msMin.x;
 	msMin.y = (psPosition->y < msMin.y) ? psPosition->y : msMin.y;
@@ -704,7 +705,7 @@ static void RenderNormalise(SFloat32Vec3* psVec)
 // a group with its face.  A face in no group is flat.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderScene::AddMesh(int32 iMesh, CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots)
+bool CRenderedFile::AddMesh(int32 iMesh, CArrayRenderInts* paiConnections, CArrayRenderInts* paiSlots)
 {
 	CArrayRenderFloats				afPositions;
 	CArrayRenderFloats				afUVs;
@@ -868,7 +869,7 @@ bool CRenderScene::AddMesh(int32 iMesh, CArrayRenderInts* paiConnections, CArray
 // there.  A view has x right, y up and z towards the eye.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderScene::GetView(SRenderOptions* psOptions, SRenderView* psView)
+bool CRenderedFile::GetView(SRenderOptions* psOptions, SRenderView* psView)
 {
 	SFloat4x4	sWorld;
 	SFloat4x4	sYaw;
@@ -943,7 +944,7 @@ bool CRenderScene::GetView(SRenderOptions* psOptions, SRenderView* psView)
 // that far.  fFieldOfView is horizontal.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRenderScene::SetLookThrough(SRenderOptions* psOptions, SRenderView* psView, float32 fRadius, float32 fFieldOfView)
+void CRenderedFile::SetLookThrough(SRenderOptions* psOptions, SRenderView* psView, float32 fRadius, float32 fFieldOfView)
 {
 	psView->fScale = (float32)RENDER_CAMERA_UNITS / (4.0f * fRadius);
 	psView->iEyeDistance = RENDER_CAMERA_UNITS;
@@ -957,7 +958,7 @@ void CRenderScene::SetLookThrough(SRenderOptions* psOptions, SRenderView* psView
 // 0xAARRGGBB.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CRenderScene::GetColour(int32 iMaterial, float32 u, float32 v)
+uint32 CRenderedFile::GetColour(int32 iMaterial, float32 u, float32 v)
 {
 	SRenderMaterial*	psMaterial;
 	uint32				uiTexture;
@@ -987,7 +988,7 @@ uint32 CRenderScene::GetColour(int32 iMaterial, float32 u, float32 v)
 // texture beneath them.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CRenderScene::GetCuts(SRenderTriangle* psTriangle)
+int32 CRenderedFile::GetCuts(SRenderTriangle* psTriangle)
 {
 	CRenderImage*	pcImage;
 	float32			fLongest;
@@ -1086,7 +1087,7 @@ static void RenderAddPiece(CRasterMesh* pcMesh, int32 iA, int32 iB, int32 iC, ui
 // A triangle cut into iCuts * iCuts pieces, each a colour of its own.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRenderScene::AddBuiltTriangle(SRenderTriangle* psTriangle, SRenderView* psView, CRasterMesh* pcMesh)
+void CRenderedFile::AddBuiltTriangle(SRenderTriangle* psTriangle, SRenderView* psView, CRasterMesh* pcMesh)
 {
 	SRenderCorner	sCorner;
 	CArrayRenderInts	aiVertices;
@@ -1143,7 +1144,7 @@ void CRenderScene::AddBuiltTriangle(SRenderTriangle* psTriangle, SRenderView* ps
 // is white, RENDER_PARTICLE_RADIUS and one, as RenderLib draws it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderScene::AddParticles(SRenderView* psView, CRasterMesh* pcMesh, float32 fScale)
+bool CRenderedFile::AddParticles(SRenderView* psView, CRasterMesh* pcMesh, float32 fScale)
 {
 	CArrayRenderFloats	afPositions;
 	CArrayRenderFloats	afColours;
@@ -1230,7 +1231,7 @@ bool CRenderScene::AddParticles(SRenderView* psView, CRasterMesh* pcMesh, float3
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRenderScene::Build(SRenderOptions* psOptions, SRenderView* psView, CRasterMesh* pcMesh)
+bool CRenderedFile::Build(SRenderOptions* psOptions, SRenderView* psView, CRasterMesh* pcMesh)
 {
 	size	i;
 
@@ -1248,7 +1249,7 @@ bool CRenderScene::Build(SRenderOptions* psOptions, SRenderView* psView, CRaster
 //////////////////////////////////////////////////////////////////////////
 static bool RenderScene(SRenderOptions* psOptions)
 {
-	CRenderScene	cScene;
+	CRenderedFile	cScene;
 	SRenderView		sView;
 	CRasterMesh		cMesh;
 	CRasterCamera	cCamera;
@@ -1321,35 +1322,35 @@ int __cdecl main(int argc, char* argv[])
 	sOptions.bEye = false;
 	for (i = 3; i + 1 < argc; i += 2)
 	{
-		if (strcmp(argv[i], "--key") == 0)
+		if (StringCompare(argv[i], "--key") == 0)
 		{
 			sOptions.iKey = atoi(argv[i + 1]);
 		}
-		else if (strcmp(argv[i], "--yaw") == 0)
+		else if (StringCompare(argv[i], "--yaw") == 0)
 		{
 			sOptions.fYaw = (float32)atof(argv[i + 1]);
 		}
-		else if (strcmp(argv[i], "--pitch") == 0)
+		else if (StringCompare(argv[i], "--pitch") == 0)
 		{
 			sOptions.fPitch = (float32)atof(argv[i + 1]);
 		}
-		else if (strcmp(argv[i], "--camera") == 0)
+		else if (StringCompare(argv[i], "--camera") == 0)
 		{
 			sOptions.iCamera = atoi(argv[i + 1]);
 		}
-		else if (strcmp(argv[i], "--instance") == 0)
+		else if (StringCompare(argv[i], "--instance") == 0)
 		{
 			sOptions.iInstance = atoi(argv[i + 1]);
 		}
-		else if (strcmp(argv[i], "--eye") == 0)
+		else if (StringCompare(argv[i], "--eye") == 0)
 		{
 			sOptions.bEye = sscanf(argv[i + 1], "%f,%f,%f", &sOptions.afEye[0], &sOptions.afEye[1], &sOptions.afEye[2]) == 3;
 		}
-		else if (strcmp(argv[i], "--particle-scale") == 0)
+		else if (StringCompare(argv[i], "--particle-scale") == 0)
 		{
 			sOptions.fParticleScale = (float32)atof(argv[i + 1]);
 		}
-		else if (strcmp(argv[i], "--size") == 0)
+		else if (StringCompare(argv[i], "--size") == 0)
 		{
 			sOptions.iSize = atoi(argv[i + 1]);
 			if ((sOptions.iSize < 1) || (sOptions.iSize > RENDER_LARGEST_SIZE))

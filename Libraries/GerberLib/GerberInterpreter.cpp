@@ -1,3 +1,4 @@
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Logger.h"
 #include "GerberMacroVariables.h"
 #include "GerberInterpreter.h"
@@ -75,7 +76,7 @@ CGerberCommandApertureMacro* CGerberInterpreter::GetMacro(char* szName)
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcMacro = *mapcMacros.Get(i);
-		if (strcmp(pcMacro->NameText(), szName) == 0)
+		if (StringCompare(pcMacro->NameText(), szName) == 0)
 		{
 			return pcMacro;
 		}
@@ -281,19 +282,19 @@ bool CGerberInterpreter::InterpretApertureDefine(CGerberCommandApertureDefine* p
 
 	szTemplate = pcDefine->TemplateText();
 	pcMacro = NULL;
-	if (strcmp(szTemplate, "C") == 0)
+	if (StringCompare(szTemplate, "C") == 0)
 	{
 		eType = GAT_Circle;
 	}
-	else if (strcmp(szTemplate, "R") == 0)
+	else if (StringCompare(szTemplate, "R") == 0)
 	{
 		eType = GAT_Rectangle;
 	}
-	else if (strcmp(szTemplate, "O") == 0)
+	else if (StringCompare(szTemplate, "O") == 0)
 	{
 		eType = GAT_Obround;
 	}
-	else if (strcmp(szTemplate, "P") == 0)
+	else if (StringCompare(szTemplate, "P") == 0)
 	{
 		eType = GAT_Polygon;
 	}

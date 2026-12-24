@@ -62,6 +62,11 @@ void CGerberLayerMerger::Reset(void)
 	muiYWholes = 0;
 	muiYDecimals = 0;
 	mpcPlacement = NULL;
+	mcOffsetX.Zero();
+	mcOffsetY.Zero();
+	mbPoint = false;
+	mcPointX.Zero();
+	mcPointY.Zero();
 }
 
 

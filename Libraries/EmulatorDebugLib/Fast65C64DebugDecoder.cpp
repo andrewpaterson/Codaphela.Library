@@ -20,6 +20,7 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "MicroprocessorLib/Fast65C64.h"
 #include "Fast65C64DebugDecoder.h"
 
@@ -59,8 +60,8 @@ size CFast65C64DebugDecoder::Decode(CDebugTarget* pcTarget, uint32 uiAddress, si
 		strcpy(psInstruction->szText, ".word ");
 		for (j = 0; (j + 1 < psInstruction->uiLength) && (strlen(psInstruction->szText) + 8 < DEBUG_INSTRUCTION_TEXT); j += 2)
 		{
-			sprintf(szWord, "%s$%02X%02X", (j == 0) ? "" : ", ", psInstruction->auiBytes[j + 1], psInstruction->auiBytes[j]);
-			strcat(psInstruction->szText, szWord);
+			snprintf(szWord, sizeof(szWord), "%s$%02X%02X", (j == 0) ? "" : ", ", psInstruction->auiBytes[j + 1], psInstruction->auiBytes[j]);
+			StrCatSafe(psInstruction->szText, szWord, DEBUG_INSTRUCTION_TEXT);
 		}
 		uiAddress += (uint32)uiLength;
 	}

@@ -781,7 +781,7 @@ void CDebugClient::Program(void* pvData, size uiSize)
 		return;
 	}
 	psProgram->szName[DEBUG_MODULE_NAME_SIZE - 1] = '\0';
-	strcpy(maszPrograms[psProgram->uiProcessor], psProgram->szName);
+	StrCpySafe(maszPrograms[psProgram->uiProcessor], psProgram->szName, DEBUG_MODULE_NAME_SIZE);
 	muiProgramChanges++;
 	mauiProcessorProgramChanges[psProgram->uiProcessor]++;
 }

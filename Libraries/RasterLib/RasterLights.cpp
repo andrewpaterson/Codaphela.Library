@@ -248,6 +248,7 @@ bool CRasterLights::AddPoint(SInt32Vec3* psPosition, SRasterShade* psAmount, ERa
 	{
 		return false;
 	}
+	//noinspection UnguardedParameter: the test's 0 is the amount of the overload that takes a number.
 	iAmount = psAmount->Largest();
 	psLight = masPoint.Add();
 	psLight->sPosition = *psPosition;

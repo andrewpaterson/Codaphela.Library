@@ -38,6 +38,7 @@ bool CRasterTarget::Init(uint32* puiPixels, int32 iWidth, int32 iHeight, int32 i
 	{
 		return false;
 	}
+	//noinspection AllocationSizeArithmetic: the product is tested just above, against RASTER_TARGET_MOST_PIXELS.
 	mpiDepths = (int32*)malloc((lsize)iWidth * (lsize)iHeight * sizeof(int32));
 	return mpiDepths != NULL;
 }

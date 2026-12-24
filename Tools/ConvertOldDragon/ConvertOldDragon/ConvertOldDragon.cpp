@@ -20,6 +20,7 @@ along with Codaphela ConvertOldDragon.  If not, see <http://www.gnu.org/licenses
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/LeakDetector.h"
 #include "BaseLib/Logger.h"
@@ -84,11 +85,11 @@ int __cdecl main(int argc, char* argv[])
 	szParticles = NULL;
 	for (i = 3; i + 1 < argc; i += 2)
 	{
-		if (strcmp(argv[i], "--max") == 0)
+		if (StringCompare(argv[i], "--max") == 0)
 		{
 			szMax = argv[i + 1];
 		}
-		else if (strcmp(argv[i], "--particles") == 0)
+		else if (StringCompare(argv[i], "--particles") == 0)
 		{
 			szParticles = argv[i + 1];
 		}

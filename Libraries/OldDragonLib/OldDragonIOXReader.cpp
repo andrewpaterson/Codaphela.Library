@@ -19,6 +19,7 @@ along with Codaphela OldDragonLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Float4x4.h"
 #include "BaseLib/Logger.h"
 #include "OldDragonCursor.h"
@@ -385,7 +386,7 @@ static bool ReadIOXLinks(COldDragonFile* pcFile, SOldDragonChunk* psChunk, COldD
 	cCursor.ReadName(szName, sizeof(szName), IOX_MAX_NAME);
 
 	pcInstance = pcScene->AddInstance();
-	strcpy(pcInstance->mszName, szName);
+	StrCpySafe(pcInstance->mszName, szName, sizeof(pcInstance->mszName));
 	pcInstance->miID = cCursor.ReadInt32();
 	cCursor.ReadInt32();	//Data.
 
@@ -415,7 +416,7 @@ static bool ReadIOXLinks(COldDragonFile* pcFile, SOldDragonChunk* psChunk, COldD
 
 		iConnection = (int32)pcScene->macConnections.NumElements();
 		psConnection = pcScene->AddConnection();
-		strcpy(psConnection->szName, szName);
+		StrCpySafe(psConnection->szName, szName, sizeof(psConnection->szName));
 		for (iRow = 0; iRow < 4; iRow++)
 		{
 			for (j = 0; j < 3; j++)

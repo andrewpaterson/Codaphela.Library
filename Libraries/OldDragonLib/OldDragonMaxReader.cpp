@@ -19,6 +19,7 @@ along with Codaphela OldDragonLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Logger.h"
 #include "OldDragonCursor.h"
 #include "OldDragonImageReader.h"
@@ -384,35 +385,35 @@ static bool ReadMaxChunk(COldDragonFile* pcFile, SOldDragonChunk* psChunk, COldD
 		return false;
 	}
 
-	if (strcmp(szName, "CConnection") == 0)
+	if (StringCompare(szName, "CConnection") == 0)
 	{
 		return ReadMaxConnection(&cCursor, pcScene);
 	}
-	if (strcmp(szName, "CSequence") == 0)
+	if (StringCompare(szName, "CSequence") == 0)
 	{
 		return ReadMaxSequence(&cCursor, pcScene);
 	}
-	if (strcmp(szName, "CMaterial") == 0)
+	if (StringCompare(szName, "CMaterial") == 0)
 	{
 		return ReadMaxMaterial(&cCursor, pcScene);
 	}
-	if (strcmp(szName, "CImage") == 0)
+	if (StringCompare(szName, "CImage") == 0)
 	{
 		return ReadMaxImage(&cCursor, pcScene);
 	}
-	if (strcmp(szName, "CMesh") == 0)
+	if (StringCompare(szName, "CMesh") == 0)
 	{
 		return ReadMaxMesh(&cCursor, pcScene, false);
 	}
-	if (strcmp(szName, "CLight") == 0)
+	if (StringCompare(szName, "CLight") == 0)
 	{
 		return ReadMaxLight(&cCursor, pcScene);
 	}
-	if (strcmp(szName, "CCamera") == 0)
+	if (StringCompare(szName, "CCamera") == 0)
 	{
 		return ReadMaxCamera(&cCursor, pcScene);
 	}
-	if (strcmp(szName, "CInstance") == 0)
+	if (StringCompare(szName, "CInstance") == 0)
 	{
 		return ReadMaxInstance(&cCursor, pcScene);
 	}

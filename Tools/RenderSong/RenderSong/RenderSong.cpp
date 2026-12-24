@@ -123,19 +123,19 @@ int __cdecl main(int argc, char* argv[])
 	eInterpolation = MI_Linear;
 	for (i = 1; i < argc - 2; i++)
 	{
-		if ((strcmp(argv[i], "--rate") == 0) && (i + 1 < argc - 2))
+		if ((StringCompare(argv[i], "--rate") == 0) && (i + 1 < argc - 2))
 		{
 			iRate = atoi(argv[++i]);
 		}
-		else if ((strcmp(argv[i], "--gain") == 0) && (i + 1 < argc - 2))
+		else if ((StringCompare(argv[i], "--gain") == 0) && (i + 1 < argc - 2))
 		{
 			fGain = atof(argv[++i]);
 		}
-		else if (strcmp(argv[i], "--nearest") == 0)
+		else if (StringCompare(argv[i], "--nearest") == 0)
 		{
 			eInterpolation = MI_Nearest;
 		}
-		else if (strcmp(argv[i], "--no-ramp") == 0)
+		else if (StringCompare(argv[i], "--no-ramp") == 0)
 		{
 			bRamp = false;
 		}

@@ -20,6 +20,7 @@ along with Codaphela RasterRenderLib.  If not, see <http://www.gnu.org/licenses/
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include <stdlib.h>
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/Logger.h"
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/Instance.h"
@@ -279,7 +280,7 @@ SRasterFramePosed* CRasterFrame::GetPosed(OIndex oiInstanceMesh)
 	}
 	psPosed = masPosed.Add();
 	psPosed->oiInstanceMesh = oiInstanceMesh;
-	psPosed->pcPosed = (CRasterPosed*)malloc(sizeof(CRasterPosed));
+	psPosed->pcPosed = NewMalloc<CRasterPosed>();
 	psPosed->pcPosed->Init();
 	psPosed->bMirrorReported = false;
 	psPosed->bUsed = true;

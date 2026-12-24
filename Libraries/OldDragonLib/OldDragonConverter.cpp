@@ -20,6 +20,7 @@ along with Codaphela OldDragonLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplatePrimitive.h"
 #include "BaseLib/Float4x4.h"
@@ -294,7 +295,7 @@ static int32 FindConnectionNamed(COldDragonScene* pcScene, const char* szName)
 	iFound = SCENE_FILE_NONE;
 	for (i = 0; i < pcScene->macConnections.NumElements(); i++)
 	{
-		if (strcmp(pcScene->macConnections.Get(i)->szName, szName) == 0)
+		if (StringCompare(pcScene->macConnections.Get(i)->szName, szName) == 0)
 		{
 			if (iFound != SCENE_FILE_NONE)
 			{

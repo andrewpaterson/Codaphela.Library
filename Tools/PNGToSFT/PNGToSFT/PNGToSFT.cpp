@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/TypeConverter.h"
@@ -91,11 +92,11 @@ int __cdecl main(int argc, char* argv[])
 	iMerge = 0;
 	for (i = 1; i < argc - 1; i += 2)
 	{
-		if (strcmp(argv[i], "--colours") == 0)
+		if (StringCompare(argv[i], "--colours") == 0)
 		{
 			iColours = atoi(argv[i + 1]);
 		}
-		else if (strcmp(argv[i], "--merge") == 0)
+		else if (StringCompare(argv[i], "--merge") == 0)
 		{
 			iMerge = atoi(argv[i + 1]);
 		}

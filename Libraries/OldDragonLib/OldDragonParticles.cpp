@@ -20,6 +20,7 @@ along with Codaphela OldDragonLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/TextFile.h"
 #include "OldDragonReader.h"
@@ -92,35 +93,35 @@ static const char* NextParticleField(const char* szLine, const char* szEnd, char
 //////////////////////////////////////////////////////////////////////////
 static EOldDragonParticleColumn ParticleColumn(const char* szHeading)
 {
-	if (strcmp(szHeading, "X") == 0)
+	if (StringCompare(szHeading, "X") == 0)
 	{
 		return OPC_X;
 	}
-	if (strcmp(szHeading, "Y") == 0)
+	if (StringCompare(szHeading, "Y") == 0)
 	{
 		return OPC_Y;
 	}
-	if (strcmp(szHeading, "Z") == 0)
+	if (StringCompare(szHeading, "Z") == 0)
 	{
 		return OPC_Z;
 	}
-	if (strcmp(szHeading, "R") == 0)
+	if (StringCompare(szHeading, "R") == 0)
 	{
 		return OPC_Red;
 	}
-	if (strcmp(szHeading, "G") == 0)
+	if (StringCompare(szHeading, "G") == 0)
 	{
 		return OPC_Green;
 	}
-	if (strcmp(szHeading, "B") == 0)
+	if (StringCompare(szHeading, "B") == 0)
 	{
 		return OPC_Blue;
 	}
-	if (strcmp(szHeading, "Radius") == 0)
+	if (StringCompare(szHeading, "Radius") == 0)
 	{
 		return OPC_Radius;
 	}
-	if (strcmp(szHeading, "Intensity") == 0)
+	if (StringCompare(szHeading, "Intensity") == 0)
 	{
 		return OPC_Intensity;
 	}

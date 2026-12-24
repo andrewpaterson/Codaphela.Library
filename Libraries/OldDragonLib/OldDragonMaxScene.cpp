@@ -21,6 +21,7 @@ along with Codaphela OldDragonLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/ErrorTypes.h"
@@ -1148,7 +1149,7 @@ static int32 FindOldDragonMaterial(COldDragonScene* pcScene, SOldDragonMaterial*
 	for (i = 0; i < pcScene->macMaterials.NumElements(); i++)
 	{
 		psMaterial = pcScene->macMaterials.Get(i);
-		if (strcmp(psMaterial->szName, psSource->szName) == 0)
+		if (StringCompare(psMaterial->szName, psSource->szName) == 0)
 		{
 			if (SameOldDragonColour(&psMaterial->sDiffuse, &psSource->sDiffuse))
 			{
@@ -1188,7 +1189,7 @@ static void CopyMaxFaces(COldDragonMesh* pcSource, COldDragonScene* pcSourceScen
 	}
 	if (pcDest->mszName[0] == 0)
 	{
-		strcpy(pcDest->mszName, pcSource->mszName);
+		StrCpySafe(pcDest->mszName, pcSource->mszName, sizeof(pcDest->mszName));
 	}
 }
 
