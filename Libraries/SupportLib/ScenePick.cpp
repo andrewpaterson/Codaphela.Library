@@ -235,6 +235,37 @@ static bool ScenePickToMesh(SFloat32Ray* psDest, SFloat32Ray* psRay, SFloat4x4* 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Which of pcMesh's materials are two sided, those pcInstanceMesh has of its
+// own in their places.  NULL, and paiTwoSided left empty, if none are.
+//
+//////////////////////////////////////////////////////////////////////////
+static CArrayInt* ScenePickTwoSided(CInstanceMesh* pcInstanceMesh, CMesh* pcMesh, CArrayInt* paiTwoSided)
+{
+	Ptr<CMaterial>	pMaterial;
+	size			i;
+
+	for (i = 0; pcMesh->mcMaterials.InUse() && (i < pcMesh->mcMaterials.mapMaterials.NumElements()); i++)
+	{
+		pMaterial = (i < pcInstanceMesh->mapMaterials.NumElements()) ? pcInstanceMesh->mapMaterials.Get(i) : Ptr<CMaterial>();
+		if (pMaterial.IsNull())
+		{
+			pMaterial = pcMesh->mcMaterials.mapMaterials.Get(i);
+		}
+		if (pMaterial.IsNotNull() && pMaterial->msProperties.mbTwoSided)
+		{
+			while (paiTwoSided->NumElements() < i)
+			{
+				paiTwoSided->Add(0);
+			}
+			paiTwoSided->Add(1);
+		}
+	}
+	return (paiTwoSided->NumElements() > 0) ? paiTwoSided : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // pcMesh, whose tree is pcTree, where pcInstanceMesh places it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -244,6 +275,8 @@ static bool ScenePickRigid(CInstanceMesh* pcInstanceMesh, CMeshFaceTree* pcTree,
 	Ptr<CConnection>	pConnection;
 	SFloat32Ray			sMeshRay;
 	SMeshFaceTreeQuery	sQuery;
+	CArrayInt			aiTwoSided;
+	bool				bHit;
 
 	pConnection = pcInstanceMesh->mapConnections.Get(0);
 	if (pConnection.IsNull() || !ScenePickToMesh(&sMeshRay, psRay, &pConnection->msWorldMatrix))
@@ -253,7 +286,11 @@ static bool ScenePickRigid(CInstanceMesh* pcInstanceMesh, CMeshFaceTree* pcTree,
 	sQuery.psRay = &sMeshRay;
 	sQuery.fFar = fFar;
 	sQuery.bBackFaces = false;
-	return pcTree->Pick(&sQuery, pcMesh, NULL, psHit, NULL);
+	aiTwoSided.Init();
+	sQuery.paiTwoSided = ScenePickTwoSided(pcInstanceMesh, pcMesh, &aiTwoSided);
+	bHit = pcTree->Pick(&sQuery, pcMesh, NULL, psHit, NULL);
+	aiTwoSided.Kill();
+	return bHit;
 }
 
 
@@ -266,8 +303,10 @@ bool CScenePickMesh::PickSkinned(CMesh* pcOutput, SFloat32Ray* psRay, float32 fF
 {
 	SFloat32Bounds		sWorld;
 	SMeshFaceTreeQuery	sQuery;
+	CArrayInt			aiTwoSided;
 	float32				fNear;
 	size				i;
+	bool				bHit;
 
 	if (!mpInstanceMesh->GetPalette(&masPalette) || (masPalette.NumElements() < masBoneBounds.NumElements()))
 	{
@@ -291,7 +330,11 @@ bool CScenePickMesh::PickSkinned(CMesh* pcOutput, SFloat32Ray* psRay, float32 fF
 	sQuery.psRay = psRay;
 	sQuery.fFar = fFar;
 	sQuery.bBackFaces = false;
-	return mcTree.Pick(&sQuery, pcOutput, masPosed.GetData(), psHit, NULL);
+	aiTwoSided.Init();
+	sQuery.paiTwoSided = ScenePickTwoSided(&mpInstanceMesh, pcOutput, &aiTwoSided);
+	bHit = mcTree.Pick(&sQuery, pcOutput, masPosed.GetData(), psHit, NULL);
+	aiTwoSided.Kill();
+	return bHit;
 }
 
 

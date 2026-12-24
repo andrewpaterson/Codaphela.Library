@@ -97,6 +97,61 @@ static Ptr<CMeshEditor> TestScenePickRaised(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The back of a face is picked if its material is two sided: the mesh's own,
+// or one its instance has in that one's place, and a face of another
+// material isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestScenePickTwoSided(void)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CMeshEditor>	pSquare;
+	Ptr<CInstance>		pInstance;
+	Ptr<CMaterial>		pOneSided;
+	Ptr<CMaterial>		pTwoSided;
+	Ptr<CScenePick>		pPick;
+	CMeshMaterials*		pcMaterials;
+	SFloat4x4			sMatrix;
+	SScenePickHit		sHit;
+
+	pScene = OPMalloc<CScene>();
+	pSquare = TestScenePickSquare();
+	pOneSided = OPMalloc<CMaterial>();
+	pTwoSided = OPMalloc<CMaterial>();
+	pTwoSided->msProperties.mbTwoSided = true;
+	pcMaterials = &pSquare->mpMesh->mcMaterials;
+	pcMaterials->mbInUse = true;
+	pcMaterials->mapMaterials.Add(pOneSided);
+	pcMaterials->mapMaterials.Add(pTwoSided);
+	pcMaterials->mcFaces.Resize(2);
+	pcMaterials->mcFaces.SetValue(0, 0);  //The half under y = x.
+	pcMaterials->mcFaces.SetValue(1, 1);
+	sMatrix.Identity();
+	pInstance = TestScenePickPlace(pScene, pSquare, &sMatrix);
+	pScene->UpdateConnections();
+	pPick = OTMalloc<CScenePick>(pScene);
+
+	//The ray is at (0.2, 0.3), in the second face.
+	AssertTrue(TestScenePickRay(pPick, 5, -1, 100, &sHit));
+	AssertInt(1, sHit.iFace);
+	AssertTrue(TestScenePickRay(pPick, -5, 1, 100, &sHit));
+	AssertInt(1, sHit.iFace);
+	AssertFloat(5.0f, sHit.sHit.fDistance, 4);
+	pcMaterials->mcFaces.SetValue(1, 0);
+	AssertFalse(TestScenePickRay(pPick, -5, 1, 100, &sHit));
+
+	pInstance->mapMeshes.Get(0)->mapMaterials.Add(pTwoSided);
+	AssertTrue(TestScenePickRay(pPick, -5, 1, 100, &sHit));
+	pcMaterials->mcFaces.SetValue(1, 1);
+	pInstance->mapMeshes.Get(0)->mapMaterials.RemoveAll();
+	pInstance->mapMeshes.Get(0)->mapMaterials.Add(Ptr<CMaterial>());
+	pInstance->mapMeshes.Get(0)->mapMaterials.Add(pOneSided);
+	AssertFalse(TestScenePickRay(pPick, -5, 1, 100, &sHit));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Squares placed down z: the nearest shown one is picked, from its front
 // only; a mirrored one's front is still up z, as the renderers turn its
 // faces; one scaled to a hundredth is still picked; and none past the far
@@ -495,6 +550,7 @@ void TestScenePick(void)
 	ObjectsInit();
 
 	TestScenePickRigid();
+	TestScenePickTwoSided();
 	TestScenePickSetMade();
 	TestScenePickSetMadeShared();
 #ifndef NO_65X	//Over the 4G instructions a 65 suite gives it, even at a fiftieth of the rays: Goober is posed and his faces tested one by one in simulated floats.

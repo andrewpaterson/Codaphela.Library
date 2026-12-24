@@ -43,12 +43,14 @@ struct SMeshFaceTreeNode
 };
 
 
-//What a pick asks: the face psRay meets first, nearer than fFar; front faces only unless bBackFaces.
+//What a pick asks: the face psRay meets first, nearer than fFar; front faces only unless bBackFaces.  paiTwoSided says which of the
+//mesh's materials' faces are met from behind all the same, 1 for each that is, as they're drawn; NULL for none.
 struct SMeshFaceTreeQuery
 {
 	SFloat32Ray*	psRay;
 	float32			fFar;
 	bool			bBackFaces;
+	CArrayInt*		paiTwoSided;
 };
 
 

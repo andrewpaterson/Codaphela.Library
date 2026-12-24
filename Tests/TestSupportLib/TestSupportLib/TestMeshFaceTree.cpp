@@ -48,6 +48,7 @@ static SMeshFaceTreeQuery* TestMeshFaceTreeQuery(SMeshFaceTreeQuery* psQuery, SF
 	psQuery->psRay = psRay;
 	psQuery->fFar = fFar;
 	psQuery->bBackFaces = bBackFaces;
+	psQuery->paiTwoSided = NULL;
 	return psQuery;
 }
 

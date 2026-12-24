@@ -504,6 +504,19 @@ bool CMeshFaceTree::RefitOrRebuild(CMesh* pcMesh, SFloat32Vec3* pasPositions)
 }
 
 
+static bool MeshFaceTreeTwoSided(SMeshFaceTreeQuery* psQuery, CMesh* pcMesh, int iFace)
+{
+	int		iMaterial;
+
+	if ((psQuery->paiTwoSided == NULL) || !pcMesh->mcMaterials.InUse())
+	{
+		return false;
+	}
+	iMaterial = pcMesh->mcMaterials.mcFaces.GetValue(iFace);
+	return (iMaterial >= 0) && ((size)iMaterial < psQuery->paiTwoSided->NumElements()) && (psQuery->paiTwoSided->GetValue(iMaterial) != 0);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -565,7 +578,7 @@ bool CMeshFaceTree::Pick(SMeshFaceTreeQuery* psQuery, CMesh* pcMesh, SFloat32Vec
 				{
 					psCounts->uiFaces++;
 				}
-				if (psRay->MeetTriangle(&pasCorners[piCorners[0]], &pasCorners[piCorners[1]], &pasCorners[piCorners[2]], fBest, psQuery->bBackFaces, &sHit) && (!bFound || (sHit.fDistance < fBest)))
+				if (psRay->MeetTriangle(&pasCorners[piCorners[0]], &pasCorners[piCorners[1]], &pasCorners[piCorners[2]], fBest, psQuery->bBackFaces || MeshFaceTreeTwoSided(psQuery, pcMesh, iFace), &sHit) && (!bFound || (sHit.fDistance < fBest)))
 				{
 					fBest = sHit.fDistance;
 					psHit->sHit = sHit;

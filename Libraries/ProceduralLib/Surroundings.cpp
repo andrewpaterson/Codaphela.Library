@@ -148,6 +148,7 @@ bool CSurroundings::IsBlocked(SFloat32Vec3* psPosition, float32 fFrom, SFloat32V
 	sQuery.psRay = &sRay;
 	sQuery.fFar = SURROUNDINGS_FAR;
 	sQuery.bBackFaces = true;
+	sQuery.paiTwoSided = NULL;
 	for (i = 0; i < mapMeshes.NumElements(); i++)
 	{
 		pcMesh = &mapMeshes.Get(i);
@@ -237,6 +238,7 @@ bool CSurroundings::Meets(SFloat32Vec3* psFrom, SFloat32Vec3* psTo, bool bBackFa
 	sRay.Init(psFrom, &sAlong);
 	sQuery.psRay = &sRay;
 	sQuery.bBackFaces = bBackFaces;
+	sQuery.paiTwoSided = NULL;
 	bMet = false;
 	for (i = 0; i < mapMeshes.NumElements(); i++)
 	{

@@ -816,8 +816,9 @@ through the pixel ([`STurntable::ScreenRay`]) to a [`CScenePick`] made for the s
 its editor in the status.  On WindowInputTester's scene page the modifier stack panel then acts on that editor alone,
 and on every mesh of the scene again after a click on nothing.
 
-What's picked is shown by the panel as well, and isn't highlighted in the renderers.  Only front faces are picked, as
-only they're drawn.  A [`CScenePick`] is a transient tool, made for the scene it looks in.
+What's picked is shown by the panel as well, and isn't highlighted in the renderers.  Only front faces are picked, and
+the backs of a two sided material's ([`SMeshFaceTreeQuery`]'s paiTwoSided), as only they're drawn.  A [`CScenePick`] is
+a transient tool, made for the scene it looks in.
 
 The pick is two levels, on the CPU: a ray, not an ID buffer the renderers draw, so its tree also serves collision and
 closest faces.  Each shown instance mesh has a box in the world; only one the ray reaches has its faces looked at,
