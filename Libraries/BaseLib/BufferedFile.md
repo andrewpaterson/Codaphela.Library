@@ -112,7 +112,7 @@ to the caller's position if the last call on it was a write.  Then:
 At the end of the file it reads what there is.  A last element only partly there isn't counted, but its bytes are
 copied and the position moves past them.
 
-- Returns: how many whole elements it read.
+- Returns: how many whole elements it read; 0 if what was in the buffer couldn't be written.
 
 ### [`CBufferedFile::Seek`]
 

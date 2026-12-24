@@ -123,7 +123,7 @@ lsize CBufferedFile::Read(void* pvDest, lsize iSize, lsize iCount)
 	lsize		iByteSize;
 	lsize		iBytesRemaining;
 	lsize		iBytesCopied;
-	lsize		iResult;
+	lsize		iBytesRead;
 
 	if (!WriteUnwritten())
 	{
@@ -141,12 +141,12 @@ lsize CBufferedFile::Read(void* pvDest, lsize iSize, lsize iCount)
 	if (iByteSize > miAllocatedSize)
 	{
 		MatchFilePosToCurrentPos();
-		iResult = mpcFile->Read(pvDest, iSize, iCount);
+		iBytesRead = mpcFile->Read(pvDest, 1, iByteSize);
 		meLastOp = BLO_Read;
-		mulliFilePos += iResult * iSize;
+		mulliFilePos += iBytesRead;
 		mulliCurrentPos = mulliFilePos;
 		meType = BT_Empty;
-		return iResult;
+		return iBytesRead / iSize;
 	}
 	else
 	{

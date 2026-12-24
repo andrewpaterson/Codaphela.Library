@@ -356,6 +356,39 @@ void TestBufferedFileSeekFromCurrent(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A read larger than the buffer that ends part of the way through an element
+// leaves the position after the bytes it read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBufferedFilePartOfAnElement(void)
+{
+	CFileUtil	cFileUtil;
+	CFileBasic	cFile;
+	char		szName[] = "Output" _FS_ "PartOfAnElement.bin";
+	char		sz[20];
+
+	cFileUtil.TouchDir("Output");
+	cFileUtil.Delete(szName);
+	cFile.Init(BufferedFile(DiskFile(szName), 4));
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertLSize(1, cFile.Write("0123456789", 10, 1));
+
+	AssertTrue(cFile.Seek(0));
+	AssertLSize(1, cFile.Read(sz, 8, 2));
+	AssertTrue(memcmp(sz, "0123456789", 10) == 0);
+	AssertLong(10, cFile.GetFilePos());
+	AssertTrue(cFile.Seek(8));
+	AssertLSize(2, cFile.Read(sz, 1, 2));
+	AssertTrue(memcmp(sz, "89", 2) == 0);
+
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	cFileUtil.Delete(szName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Bytes that cannot be written stay in the buffer until they can, and each
 // call that tries to write them says so.
 //
@@ -411,6 +444,7 @@ void TestBufferedFile(void)
 	TestBufferedFileSize();
 	TestBufferedFilePosition();
 	TestBufferedFileSeekFromCurrent();
+	TestBufferedFilePartOfAnElement();
 	TestBufferedFileWriteFails();
 
 	TestStatistics();
