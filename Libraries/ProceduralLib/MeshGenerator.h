@@ -68,7 +68,8 @@ struct SGeneratorValue
 //
 //It may have presets, a list to start from: a tree's species.  UsePreset gives it one's settings and keeps no note of which, so they can be
 //changed as any others.  Those that say which one of its kind this is, and where it stands, aren't a preset's (KeepsSetting): its seed, a tree's
-//age.  A preset has a material for each slot too, for a holder to use or not (MakePresetMaterial).
+//age.  A preset has a material for each slot it uses too, for a holder to use or not (MakePresetMaterial): NULL for the petals
+//of a tree with no blossom.
 //
 //PlaceTexture is what a slot's texture is read through on the mesh, for grain that follows it.  A sheet's is read as it is.
 //Design page: Docs/libraries/procedurallib/generators.md

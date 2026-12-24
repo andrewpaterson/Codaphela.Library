@@ -5,6 +5,8 @@ out of a picture.
 
 - [`CLeaf`] is one leaf: an outline from a few settings, folded and bent.
 - [`CMeshLeaves`] puts copies of a few leaves on a mesh, and makes the image they share.
+- [`CMeshFlowers`] puts flowers on a mesh, whose petals are leaves.
+- [`CMeshFoliage`] is what the two share: where they go on a growth's stems, and how many are kept.
 - [`CMeshPart`] is what both leaves and [wood](wood.md) are added to a mesh through.
 
 ## A leaf's outline
@@ -58,17 +60,35 @@ middle and edges are. The variants are [`MESH_LEAVES_APART`] apart in z, so no t
 
 ### On a growth's stems
 
-[`CMeshLeaves::AddFoliage`] puts leaves on a [growth](growth.md)'s stems, on those that grew in the last so many years:
+[`CMeshFoliage::AddFoliage`] puts leaves on a [growth](growth.md)'s stems, on those that grew in the last so many years:
 
 - So many are evenly round each joint, and an end has one more that goes on from it.
 - Each leans out from its stem by an angle and is turned down by a droop.
 - It faces between up and the way its stem goes.
 
 A limit says how many faces all of them have at most. If there'd be more, each leaf is kept or not by a number of its
-own, and those kept are larger to cover as much, up to [`MESH_LEAVES_LARGER`] times. So a tree allowed fewer leaves has
+own, and those kept are larger to cover as much, up to [`MESH_FOLIAGE_LARGER`] times. So a tree allowed fewer leaves has
 some of those it had, and not others.
 
 A [tree](wood.md#the-tree) has 100,000 as its limit to start with, and a quarter of its limit when it's made coarsely.
+
+## Flowers
+
+A flower ([`SFlower`]) is rings of petals round a centre. A petal is a leaf of another shape, added as any leaf is, so
+it has its faces twice and a sheet with [`LEAF_VARIANTS`] kinds.
+
+- A ring's petals are evenly round the flower, their feet on the centre's edge. Each ring is turned half a petal from
+  the one outside it.
+- From the outer ring to the inner one, how far the petals lean out goes from one angle to another, and so does their
+  size. A daisy is one ring that lies nearly flat. A rose is five, the inner ones closed.
+- Petals aren't kept apart. In a flower with many they pass through each other.
+- The centre is a low dome of 32 triangles, closed underneath. A flower may have none.
+
+A flower's length is an outer petal's. It's placed as a leaf is, and faces the way a leaf there would go. So blossom is
+put on a tree's young stems by the same code its leaves are, with a limit of faces in the same way.
+
+The petals and the centre each have a slot, and so a material and a sheet, of their own. The centre's sheet
+([`CMeshFlowers::MakeCentreSheet`]) is a disc of radius 1 about the origin, facing z, where its material is read.
 
 ## Adding to a mesh
 

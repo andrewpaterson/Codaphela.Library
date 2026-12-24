@@ -11,7 +11,7 @@
 #include "MeshMeasures.h"
 
 
-#define TEST_MESH_PLANT_KINDS	5
+#define TEST_MESH_PLANT_KINDS	8
 #define TEST_MESH_PLANT_NEAR	0.15f	//How far from what they were, as a share, a kind's measures may be.
 
 
@@ -41,7 +41,8 @@ struct STestMeshPlant
 	float32	fHeight;
 	float32	fSpread;  //The furthest from its foot, along the ground.
 	int32	iStems;  //Faces of its stems,
-	int32	iLeaves;  //and of its leaves.
+	int32	iLeaves;  //its leaves,
+	int32	iFlowers;  //and its flowers.
 	float64	fSum;  //Of every corner, which two that differ don't have the same.
 };
 
@@ -52,6 +53,7 @@ static STestMeshPlant TestMeshPlantMeasure(Ptr<CMeshPlant> pPlant)
 	Ptr<CMesh>		pMesh;
 	SFloat32Vec3*	psCorner;
 	float32			fOut;
+	int32			iSheet;
 	int				i;
 
 	pMesh = TestMeshPlantMake(pPlant);
@@ -59,6 +61,7 @@ static STestMeshPlant TestMeshPlantMeasure(Ptr<CMeshPlant> pPlant)
 	sMeasure.fSpread = 0.0f;
 	sMeasure.iStems = 0;
 	sMeasure.iLeaves = 0;
+	sMeasure.iFlowers = 0;
 	sMeasure.fSum = 0.0;
 	for (i = 0; i < pMesh->NumCorners(); i++)
 	{
@@ -70,15 +73,11 @@ static STestMeshPlant TestMeshPlantMeasure(Ptr<CMeshPlant> pPlant)
 	}
 	for (i = 0; i < pMesh->NumFaces(); i++)
 	{
-		if (pMesh->mcMaterials.mcFaces.GetValue(i) == MPL_NumSlots + MPH_Stems)
-		{
-			sMeasure.iStems++;
-		}
-		else
-		{
-			AssertInt(MPL_NumSlots + MPH_Leaves, pMesh->mcMaterials.mcFaces.GetValue(i));
-			sMeasure.iLeaves++;
-		}
+		iSheet = pMesh->mcMaterials.mcFaces.GetValue(i) - MPL_NumSlots;
+		AssertTrue((iSheet >= 0) && (iSheet < MPH_NumSheets));
+		sMeasure.iStems += (iSheet == MPH_Stems) ? 1 : 0;
+		sMeasure.iLeaves += (iSheet == MPH_Leaves) ? 1 : 0;
+		sMeasure.iFlowers += (iSheet >= MPH_Petals) ? 1 : 0;
 	}
 	return sMeasure;
 }
@@ -95,11 +94,14 @@ void TestMeshPlantKinds(void)
 {
 	static const STestMeshPlant	gasAbout[TEST_MESH_PLANT_KINDS] =
 	{
-		{ 0.23f, 0.45f, 0, 2240, 0.0 },  //Grass.
-		{ 1.99f, 0.95f, 1632, 2880, 0.0 },  //Reeds.
-		{ 0.35f, 0.70f, 0, 2212, 0.0 },  //Fern.
-		{ 0.46f, 0.33f, 204, 648, 0.0 },  //Leafy.
-		{ 4.84f, 2.65f, 262, 4980, 0.0 },  //Palm.
+		{ 0.23f, 0.45f, 0, 2240, 0, 0.0 },  //Grass.
+		{ 1.99f, 0.95f, 1632, 2880, 0, 0.0 },  //Reeds.
+		{ 0.35f, 0.70f, 0, 2212, 0, 0.0 },  //Fern.
+		{ 0.46f, 0.33f, 204, 648, 0, 0.0 },  //Leafy.
+		{ 4.84f, 2.65f, 262, 4980, 0, 0.0 },  //Palm.
+		{ 0.35f, 0.20f, 810, 720, 2880, 0.0 },  //Daisy.
+		{ 1.17f, 0.46f, 1280, 384, 5824, 0.0 },  //Foxglove.
+		{ 0.60f, 0.39f, 450, 1340, 2560, 0.0 },  //Rose.
 	};
 	Ptr<CMeshPlant>	pPlant;
 	STestMeshPlant	sMeasure;
@@ -118,12 +120,13 @@ void TestMeshPlantKinds(void)
 		sMeasure = TestMeshPlantMeasure(pPlant);
 		if (getenv("PLANT_REPORT") != NULL)
 		{
-			printf("%-8s height %5.2f  spread %5.2f  stems %5d  leaves %5d\n", GetPlantKind(i)->szName, sMeasure.fHeight, sMeasure.fSpread, sMeasure.iStems, sMeasure.iLeaves);
+			printf("%-8s height %5.2f  spread %5.2f  stems %5d  leaves %5d  flowers %5d\n", GetPlantKind(i)->szName, sMeasure.fHeight, sMeasure.fSpread, sMeasure.iStems, sMeasure.iLeaves, sMeasure.iFlowers);
 		}
 		AssertTrue(fabsf(sMeasure.fHeight - gasAbout[i].fHeight) < gasAbout[i].fHeight * TEST_MESH_PLANT_NEAR);
 		AssertTrue(fabsf(sMeasure.fSpread - gasAbout[i].fSpread) < gasAbout[i].fSpread * TEST_MESH_PLANT_NEAR);
 		AssertInt(gasAbout[i].iStems, sMeasure.iStems);
 		AssertInt(gasAbout[i].iLeaves, sMeasure.iLeaves);
+		AssertInt(gasAbout[i].iFlowers, sMeasure.iFlowers);
 
 		sSame = TestMeshPlantMeasure(TestMeshPlantKind(i));
 		AssertTrue(sSame.fSum == sMeasure.fSum);

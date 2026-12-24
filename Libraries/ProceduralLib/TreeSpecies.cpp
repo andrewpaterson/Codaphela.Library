@@ -118,6 +118,31 @@ static const SGeneratorValue gasBushShape[] =
 	{ MTS_LeafWidth,		0.65 },
 };
 
+//Small and round, in blossom, with its first few leaves.
+static const SGeneratorValue gasCherryShape[] =
+{
+	{ MTS_Growth,			1.9 },
+	{ MTS_Trunk,			0.46 },
+	{ MTS_Angle,			52.0 },
+	{ MTS_Rise,				0.05 },
+	{ MTS_Forks,			0.12 },
+	{ MTS_Wander,			0.1 },
+	{ MTS_Roots,			3.0 },
+	{ MTS_Leaves,			1.0 },
+	{ MTS_LeafSize,			0.6 },
+	{ MTS_LeafWidth,		0.5 },
+	{ MTS_LeafYears,		4.0 },
+	{ MTS_Flowers,			5.0 },
+	{ MTS_FlowerSize,		0.4 },
+	{ MTS_Centre,			0.0 },
+	{ MTS_PetalWidth,		0.85 },
+	{ MTS_PetalWidest,		0.65 },
+	{ MTS_PetalRows,		2.0 },
+};
+
+
+static const SPlantFlower gsCherryFlower = { { { 242, 200, 212 }, { 226, 150, 176 }, 0.2f }, { { 214, 170, 90 }, { 150, 70, 80 }, { 0.2f, 0.2f, 0.2f }, 0.04f, 0.0f, 0.03f, 0.0f } };
+
 
 static const SPlantSpecies gasTreeSpecies[] =
 {
@@ -145,6 +170,11 @@ static const SPlantSpecies gasTreeSpecies[] =
 		"Bush", GENERATOR_VALUES(gasBushShape), { 0.02f },
 		{ { 110, 92, 72 }, { 72, 58, 46 }, { 0.04f, 0.1f, 0.04f }, 0.004f, 0.004f, 0.04f, 0.0f },
 		{ { 58, 104, 44 }, { 120, 152, 84 }, 0.45f },
+	},
+	{
+		"Cherry", GENERATOR_VALUES(gasCherryShape), { 0.25f },
+		{ { 108, 72, 62 }, { 66, 44, 40 }, { 0.14f, 0.03f, 0.14f }, 0.003f, 0.004f, 0.03f, 0.1f },
+		{ { 104, 126, 62 }, { 150, 150, 96 }, 0.4f }, &gsCherryFlower,
 	},
 };
 

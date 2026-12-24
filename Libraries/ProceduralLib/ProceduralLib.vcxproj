@@ -30,6 +30,8 @@
     <ClCompile Include="MeshGenerator.cpp" />
     <ClCompile Include="MeshPart.cpp" />
     <ClCompile Include="MeshLeaves.cpp" />
+    <ClCompile Include="MeshFlowers.cpp" />
+    <ClCompile Include="MeshFoliage.cpp" />
     <ClCompile Include="Leaf.cpp" />
     <ClCompile Include="MeshSheet.cpp" />
     <ClCompile Include="ShapeRock.cpp" />
@@ -40,6 +42,7 @@
     <ClCompile Include="Stems.cpp" />
     <ClCompile Include="Surroundings.cpp" />
     <ClCompile Include="TreeSpecies.cpp" />
+    <ClCompile Include="PlantSpecies.cpp" />
     <ClCompile Include="PlantKinds.cpp" />
     <ClCompile Include="MeshRock.cpp" />
     <ClCompile Include="MeshWood.cpp" />
@@ -77,6 +80,8 @@
     <ClInclude Include="MeshGenerator.h" />
     <ClInclude Include="MeshPart.h" />
     <ClInclude Include="MeshLeaves.h" />
+    <ClInclude Include="MeshFlowers.h" />
+    <ClInclude Include="MeshFoliage.h" />
     <ClInclude Include="Leaf.h" />
     <ClInclude Include="MeshSheet.h" />
     <ClInclude Include="ShapeRock.h" />

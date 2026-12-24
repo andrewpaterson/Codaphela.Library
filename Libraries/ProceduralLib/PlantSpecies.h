@@ -31,8 +31,28 @@ struct SPlantNeeds
 };
 
 
+//What a flower's petals and centre are.  A petal's image is a leaf's.  A centre is of small plates, as a bark is.
+struct SPlantFlower
+{
+	SSolidLeaf	sPetal;
+	SSolidBark	sCentre;
+};
+
+
+//The order a plant's generators have their slots in.
+enum EPlantSlot
+{
+	PSL_Stem,
+	PSL_Leaf,
+	PSL_Petal,
+	PSL_Centre,
+
+	PSL_NumSlots,
+};
+
+
 //A kind of plant to start one from, a preset of its generator (CMeshGenerator::UsePreset): the settings of its shape that aren't the
-//generator's defaults, its needs, and its stem's and leaf's materials.
+//generator's defaults, its needs, and its slots' materials.
 //Design page: Docs/libraries/procedurallib/plants.md
 struct SPlantSpecies
 {
@@ -42,7 +62,11 @@ struct SPlantSpecies
 	SPlantNeeds				sNeeds;
 	SSolidBark				sStem;
 	SSolidLeaf				sLeaf;
+	const SPlantFlower*		psFlower;  //NULL for one without.
 };
+
+
+Ptr<CSolidTexture>	MakePlantMaterial(ELifetime eLifetime, const SPlantSpecies* psSpecies, int32 iSlot, uint32 uiSeed);  //NULL for a flower's when it has none.
 
 
 #endif // __PLANT_SPECIES_H__

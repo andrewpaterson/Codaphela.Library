@@ -72,6 +72,12 @@
     <ClCompile Include="MeshLeaves.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="MeshFlowers.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="MeshFoliage.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="Leaf.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
@@ -100,6 +106,9 @@
       <Filter>Source\Generator</Filter>
     </ClCompile>
     <ClCompile Include="TreeSpecies.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="PlantSpecies.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
     <ClCompile Include="PlantKinds.cpp">
@@ -207,6 +216,12 @@
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="MeshLeaves.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshFlowers.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshFoliage.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
     <ClInclude Include="Leaf.h">

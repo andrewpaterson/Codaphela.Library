@@ -90,6 +90,9 @@
     <ClCompile Include="TestMeshPlant.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="TestMeshFlowers.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="TestMeshLeaves.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>

@@ -422,7 +422,7 @@ void TestMeshLeavesTree(void)
 	int32			iFewer;
 
 	pTree = OTMalloc<CMeshTree>();
-	AssertInt(2, pTree->NumSlots());
+	AssertInt(MTL_NumSlots, pTree->NumSlots());
 	AssertString("Leaf", pTree->GetSlotName(MTL_Leaf));
 	AssertInt(MTL_Leaf, pTree->GetSheetSlot(MTH_Leaves));
 	pTree->SetParameterValue(MTS_Age, 12);

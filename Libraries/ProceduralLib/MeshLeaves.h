@@ -20,9 +20,8 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __MESH_LEAVES_H__
 #define __MESH_LEAVES_H__
-#include "Growth.h"
 #include "Leaf.h"
-#include "MeshPart.h"
+#include "MeshFoliage.h"
 #include "MeshSheet.h"
 
 
@@ -41,30 +40,6 @@ class CMeshGenerator;
 	{ "Fold",			MMPK_Float,	MMPU_Degrees,	0.0,	80.0,						20.0,	NULL,	0,	true }, \
 	{ "Curl",			MMPK_Float,	MMPU_Degrees,	-180.0,	180.0,						35.0,	NULL,	0,	true }, \
 	{ "Leaf rows",		MMPK_Whole,	MMPU_None,		2.0,	16.0,						3.0,	NULL,	0,	true },
-
-
-//Where a leaf is and which way it lies.
-struct SMeshLeaf
-{
-	SFloat32Vec3	sFoot;
-	SFloat32Vec3	sAlong;  //A unit, from its foot.
-	SFloat32Vec3	sFace;  //Roughly the way its face is, not along it.
-	float32			fSize;  //Its length.
-	int32			iVariant;  //0 to LEAF_VARIANTS - 1.
-};
-
-
-//How leaves are put on a growth's stems.  Angles are in radians.
-struct SMeshFoliage
-{
-	int32	iPerJoint;  //Evenly round each joint of the stems that have leaves.  An end has one more, going on from it.
-	int32	iYears;  //The stems that have them are those of so many last years.
-	float32	fSize;  //A leaf's length, about.
-	float32	fAngle;  //From its stem.
-	float32	fDroop;  //How far it's turned down: 1 is as much down as along.
-	int32	iMostFaces;  //About how many faces all of them have at most.  With more there are fewer leaves, and larger.
-	uint32	uiSeed;
-};
 
 
 //Where each variant is in the sheet, in its length.
@@ -86,10 +61,9 @@ struct SMeshLeafCell
 //there each leaf is 1 long, its foot at the origin, along y with its middle at x 0, and the variants 3 apart in z.  So a texture
 //says what a leaf is like and not how large it is, and may be told where its middle is.
 //Design page: Docs/libraries/procedurallib/leaves.md
-class CMeshLeaves
+class CMeshLeaves : public CMeshFoliage
 {
 protected:
-	CMeshPart*	mpcPart;
 	CLeaf		macLeaves[LEAF_VARIANTS];
 	int32		maiUVs[LEAF_VARIANTS];  //Where each variant's corners' UVs start.
 
@@ -97,17 +71,14 @@ public:
 	void					Init(CMeshPart* pcPart, SLeaf* psLeaf, uint32 uiSeed);
 	void					Kill(void);
 
-	void					AddLeaf(SMeshLeaf* psPlace);
-	void					AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32* piStop);
-	float32					ShareKept(int64 iAll, int32 iMostFaces, float32* pfLarger);
-	int32					NumLeafFaces(void);  //What one adds, of both its sides.
+	void					AddLeaf(SMeshLeaf* psPlace) override;
+	int32					NumLeafFaces(void) override;  //Of both its sides.
 
 	static Ptr<CMeshSheet>	MakeSheet(ELifetime eLifetime, SLeaf* psLeaf, uint32 uiSeed);
 
 protected:
 	static void				MakeLeaves(CLeaf* pacLeaves, SLeaf* psLeaf, uint32 uiSeed, SMeshLeafCell* psCell);
 	static void				AddUVs(CMesh* pcMesh, CLeaf* pcLeaf, int32 iVariant, SMeshLeafCell* psCell);
-	void					PlaceLeaf(SMeshLeaf* psDest, SGrowthPoint* psPoint, SMeshFoliage* psFoliage, int32 iLeaf);
 	void					AddSide(CLeaf* pcLeaf, SMeshLeaf* psPlace, SFloat32Vec3* psAcross, SFloat32Vec3* psOut, bool bBack);
 };
 

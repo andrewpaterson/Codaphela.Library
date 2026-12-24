@@ -18,8 +18,8 @@ and Size16.
 | [Generators](generators.md) | something made from settings and a seed: what a generator is, how it's stopped and made coarsely, its slots for several materials and sheets; rocks |
 | [Growth](growth.md) | a plant's stems grown a year at a time by the light they get, as a skeleton for wood and leaves to be made of |
 | [Wood](wood.md) | a skeleton's stems as a mesh: the thick ones one smooth solid, the rest tubes; bark that runs along them; the tree generator |
-| [Leaves](leaves.md) | a leaf's outline from settings, as triangles; thousands of copies of a few sharing one image; leaves on a growth's stems |
-| [Plants](plants.md) | a plant that isn't a tree, of a few curved stems with leaves on them: grass, reeds, ferns, palms |
+| [Leaves](leaves.md) | a leaf's outline from settings, as triangles; thousands of copies of a few sharing one image; leaves on a growth's stems; flowers, whose petals are leaves |
+| [Plants](plants.md) | a plant that isn't a tree, of a few curved stems with leaves and flowers on them: grass, reeds, ferns, palms, daisies |
 | [Texture Generators](textures.md) | noise; the solid texture generators and operators; the graph and materials built from them; materials as files; filtering; and the bake |
 
 ## Its parts
@@ -33,7 +33,7 @@ and Size16.
 | Things from a seed | [`MeshGenerator.h`], [`MeshSheet.h`], [`MeshRock.h`], [`ShapeRock.h`], [`MeshTree.h`], [`TreeSpecies.h`], [`MeshPlant.h`], [`PlantKinds.h`] | what every generator is, a rock, a tree and its species, and a plant and its kinds |
 | Growth | [`Growth.h`], [`GrowthShade.h`] | a plant's skeleton, grown, and how shaded each place about it is |
 | Wood | [`Stems.h`], [`ShapeStems.h`], [`MeshWood.h`], [`SolidStems.h`] | a skeleton's stems made into a mesh, and textures along them |
-| Leaves | [`Leaf.h`], [`MeshLeaves.h`], [`MeshPart.h`] | a leaf, leaves on a mesh, and what they and wood are added to a mesh through |
+| Leaves | [`Leaf.h`], [`MeshFoliage.h`], [`MeshLeaves.h`], [`MeshFlowers.h`], [`MeshPart.h`] | a leaf, leaves and flowers on a mesh, and what they and wood are added to a mesh through |
 | Generators | [`SolidFlat.h`], [`SolidValue.h`], [`SolidColour.h`], [`SolidGradient.h`], [`SolidNoise.h`], [`SolidCells.h`], [`SolidBricks.h`] | solid textures from nothing but a point |
 | Surface | [`SolidSlope.h`], [`SolidCavity.h`] | solid textures from the surface: which way the normal faces, and the shape's hollows and edges |
 | Operators | [`SolidOperator.h`] and the Solid* headers beside it | solid textures that read others: ramp, adjust, merge, mask, warp, channel, combine |

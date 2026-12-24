@@ -9,7 +9,7 @@
 #include "TestLib/Assert.h"
 
 
-#define TEST_TREE_SPECIES			5
+#define TEST_TREE_SPECIES			6
 #define TEST_TREE_SPECIES_AGES		3
 #define TEST_TREE_SPECIES_NEAR		0.25f	//How far from what they were, as a share, heights and spreads may be,
 #define TEST_TREE_SPECIES_BRANCHES	0.4f	//and numbers of branches.
@@ -46,6 +46,7 @@ static const STestTreeSpecies gaasTestTreeSpecies[TEST_TREE_SPECIES][TEST_TREE_S
 	{ { 2.34f, 1.12f, 114 }, { 7.59f, 3.34f, 1476 }, { 16.62f, 6.62f, 10506 } },  //Fir.
 	{ { 1.87f, 1.49f, 116 }, { 3.49f, 3.00f, 761 }, { 5.06f, 4.35f, 2153 } },  //Willow.
 	{ { 0.48f, 0.36f, 311 }, { 0.96f, 0.66f, 1347 }, { 1.40f, 0.97f, 2906 } },  //Bush.
+	{ { 1.52f, 0.89f, 38 }, { 3.36f, 2.34f, 517 }, { 5.12f, 3.47f, 1392 } },  //Cherry.
 };
 
 
@@ -94,10 +95,11 @@ void TestTreeSpeciesPreset(void)
 	ObjectsInit();
 	pTree = OPMalloc<CMeshTree>();
 	AssertString("Species", pTree->GetPresetsName());
-	AssertInt(5, pTree->NumPresets());
+	AssertInt(6, pTree->NumPresets());
 	AssertString("Oak", pTree->GetPresetName(0));
 	AssertString("Bush", pTree->GetPresetName(4));
-	AssertNull((void*)GetTreeSpecies(5));
+	AssertString("Cherry", pTree->GetPresetName(5));
+	AssertNull((void*)GetTreeSpecies(6));
 	AssertNull((void*)GetTreeSpecies(-1));
 
 	pTree->SetParameterValue(MTS_Age, 9);
@@ -125,7 +127,7 @@ void TestTreeSpeciesPreset(void)
 	{
 		AssertDouble(pOther->GetParameterValue(i), pTree->GetParameterValue(i), 9);
 	}
-	pTree->UsePreset(5);
+	pTree->UsePreset(6);
 	pTree->UsePreset(-1);
 	AssertDouble(pOther->GetParameterValue(MTS_Angle), pTree->GetParameterValue(MTS_Angle), 9);
 
@@ -211,7 +213,8 @@ void TestTreeSpeciesGround(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every species has a bark and a leaf of its own.
+// Every species has a bark and a leaf of its own.  Its blossom is
+// TestMeshFlowers'.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTreeSpeciesMaterials(void)
@@ -221,7 +224,7 @@ void TestTreeSpeciesMaterials(void)
 	SSolidSample		sSample;
 	SFloat32Vec3		sAt;
 	SFloat32Vec3		sNormal;
-	float32				aafGreen[2][5];
+	float32				aafGreen[2][TEST_TREE_SPECIES];
 	float32				fSum;
 	int32				iSpecies;
 	int32				iSlot;
@@ -232,7 +235,7 @@ void TestTreeSpeciesMaterials(void)
 	sNormal.Init(0.0f, 0.0f, 1.0f);
 	for (iSpecies = 0; iSpecies < pTree->NumPresets(); iSpecies++)
 	{
-		for (iSlot = 0; iSlot < pTree->NumSlots(); iSlot++)
+		for (iSlot = 0; iSlot <= MTL_Leaf; iSlot++)
 		{
 			pMaterial = pTree->MakePresetMaterial(LT_Persistent, iSpecies, iSlot);
 			AssertTrue(pMaterial.IsNotNull());

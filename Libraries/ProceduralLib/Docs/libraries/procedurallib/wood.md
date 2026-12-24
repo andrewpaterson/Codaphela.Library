@@ -96,16 +96,17 @@ quarter as many leaves.
 
 ### Species
 
-[`CMeshTree`]'s presets are five species: oak, birch, fir, willow and bush ([`TreeSpecies.h`]). Each is an
+[`CMeshTree`]'s presets are six species: oak, birch, fir, willow, bush and cherry ([`TreeSpecies.h`]). Each is an
 [`SPlantSpecies`]:
 
 - the settings of its shape that aren't the tree's defaults;
 - its needs ([`SPlantNeeds`]), kept apart from its shape: so far how little light a branch lives with, which becomes the
   tree's Shedding;
 - its bark and its leaf ([`SSolidBark`], [`SSolidLeaf`]), as numbers that [`MakeSolidBark`] and [`MakeSolidLeaf`] make
-  the materials from.
+  the materials from, and for one in blossom its petals' and centres' ([`SPlantFlower`]).
 
-Choosing one leaves the tree's age, its seed, how many trees there are, the sun and the leaves' limit as they were.
+Choosing one leaves the tree's age, its seed, how many trees there are, the sun and the leaves' and blossom's limits as
+they were.
 The numbers were set by looking at the trees they make, not from measured ones. At 12 and 18 years, with seed 1:
 
 | Species | Height | Spread | Branches |
@@ -115,6 +116,9 @@ The numbers were set by looking at the trees they make, not from measured ones. 
 | Fir | 7.6, 16.6 | 3.3, 6.6 | 1,476, 10,506 |
 | Willow | 3.5, 5.1 | 3.0, 4.4 | 761, 2,153 |
 | Bush | 1.0, 1.4 | 0.7, 1.0 | 1,347, 2,906 |
+| Cherry | 3.4, 5.1 | 2.3, 3.5 | 517, 1,392 |
+
+The cherry is in blossom, [flowers](leaves.md#flowers) round the joints that have leaves. Any tree may be.
 
 ### What it measured
 

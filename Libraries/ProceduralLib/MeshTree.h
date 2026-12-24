@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __MESH_TREE_H__
 #include "Growth.h"
 #include "MeshGenerator.h"
+#include "MeshFlowers.h"
 #include "MeshLeaves.h"
 #include "MeshWood.h"
 #include "ShapeStems.h"
@@ -75,6 +76,22 @@ enum EMeshTreeSetting
 	MTS_LeafRows,
 	MTS_LeafFaces,
 
+	MTS_Flowers,
+	MTS_FlowerSize,  //The first of MESH_FLOWER_PARAMETERS.
+	MTS_Petals,
+	MTS_PetalRings,
+	MTS_PetalsOpen,
+	MTS_InnerOpen,
+	MTS_InnerSize,
+	MTS_Centre,
+	MTS_PetalWidth,
+	MTS_PetalWidest,
+	MTS_PetalPoint,
+	MTS_PetalFold,
+	MTS_PetalCurl,
+	MTS_PetalRows,
+	MTS_FlowerFaces,
+
 	MTS_NumSettings,
 };
 
@@ -83,6 +100,8 @@ enum EMeshTreeSlot
 {
 	MTL_Bark,
 	MTL_Leaf,
+	MTL_Petal,
+	MTL_Centre,
 
 	MTL_NumSlots,
 };
@@ -92,12 +111,14 @@ enum EMeshTreeSheet
 {
 	MTH_Twigs,
 	MTH_Leaves,
+	MTH_Petals,
+	MTH_Centres,
 
 	MTH_NumSheets,
 };
 
 
-//A tree, grown from its settings and a seed (CGrowth) and made into wood (CMeshWood) with leaves on it (CMeshLeaves).  Or a stand of
+//A tree, grown from its settings and a seed (CGrowth) and made into wood (CMeshWood) with leaves on it (CMeshLeaves), and blossom (CMeshFlowers).  Or a stand of
 //several, grown together, so each has what light the others leave.
 //
 //What's grown is kept until a setting it's of changes, so its texture's place, and another kind of leaf, don't grow it again.  Coarse, it's grown
@@ -145,6 +166,7 @@ protected:
 	bool				CanPlant(SFloat32Vec3* psPosition);
 	bool				FindPlace(int32 iTree, SFloat32Vec3* psPosition);
 	void				AddLeaves(CMeshPart* pcPart);
+	void				AddFlowers(CMeshPart* pcPart);
 	float32				LeastSolid(void);  //How thick a stem of the solid is at least.
 };
 

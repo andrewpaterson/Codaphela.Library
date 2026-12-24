@@ -79,8 +79,8 @@ void TestMeshTreeWhole(void)
 	lsize				u;
 
 	pTree = TestMeshTreeBare();
-	AssertInt(2, pTree->NumSlots());
-	AssertInt(2, pTree->NumSheets());
+	AssertInt(MTL_NumSlots, pTree->NumSlots());
+	AssertInt(MTH_NumSheets, pTree->NumSheets());
 	AssertInt(MTL_Bark, pTree->GetSheetSlot(MTH_Twigs));
 	pMesh = TestMeshTreeMake(pTree);
 	AssertInt(0, CountMeshOpenEdges(&pMesh));

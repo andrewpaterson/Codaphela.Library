@@ -19,7 +19,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
-#include "BaseLib/Atomic.h"
 #include "BaseLib/FloatHelper.h"
 #include "BaseLib/Numbers.h"
 #include "StandardLib/Objects.h"
@@ -32,22 +31,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_LEAVES_FINER	2.0f
 #define MESH_LEAVES_NARROWEST	0.15f	//One narrower has as much of the sheet's image across as one this wide, or it would be between its texels.
 #define MESH_LEAVES_ALONG	0.001f	//A face and a way less across each other than this are the same way.
-#define MESH_LEAVES_LARGER	2.5f	//The most a leaf's size is multiplied by when there are fewer.
 #define MESH_LEAVES_DEGREES	(N_PI / 180.0f)
-
-
-//What a leaf's random numbers are for.
-enum EMeshLeavesRandom
-{
-	ERN_Kept = 2000,
-	ERN_Variant,
-	ERN_Size,
-	ERN_Angle,
-	ERN_Turn,
-	ERN_Droop,
-	ERN_FaceX,
-	ERN_FaceZ,
-};
 
 
 //The variants, and how large a cell all of them fit.
@@ -128,27 +112,6 @@ int32 CMeshLeaves::NumLeafFaces(void) { return (int32)macLeaves[0].NumFaces() * 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The share of iAll leaves to add so they have about iMostFaces faces, and
-// how many times larger each is, so as much of the plant is covered.
-//
-//////////////////////////////////////////////////////////////////////////
-float32 CMeshLeaves::ShareKept(int64 iAll, int32 iMostFaces, float32* pfLarger)
-{
-	float32	fKept;
-
-	*pfLarger = 1.0f;
-	if ((iAll <= 0) || (iMostFaces <= 0))
-	{
-		return 0.0f;
-	}
-	fKept = minf((float32)iMostFaces / ((float32)iAll * NumLeafFaces()), 1.0f);
-	*pfLarger = minf(sqrtf(1.0f / fKept), MESH_LEAVES_LARGER);
-	return fKept;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 void GetMeshLeafSettings(SLeaf* psLeaf, CMeshGenerator* pcGenerator, int32 iFirst)
@@ -186,97 +149,6 @@ void CMeshLeaves::AddLeaf(SMeshLeaf* psPlace)
 	Float32Vec3Cross(&sOut, &sAcross, &psPlace->sAlong);
 	AddSide(&macLeaves[psPlace->iVariant], psPlace, &sAcross, &sOut, false);
 	AddSide(&macLeaves[psPlace->iVariant], psPlace, &sAcross, &sOut, true);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The last leaf, after those round the joint, is an end's.  A leaf faces
-// between up and the way its stem goes, as they do.
-//
-//////////////////////////////////////////////////////////////////////////
-void CMeshLeaves::PlaceLeaf(SMeshLeaf* psDest, SGrowthPoint* psPoint, SMeshFoliage* psFoliage, int32 iLeaf)
-{
-	SFloat32Vec3	sSide;
-	float32			fAngle;
-
-	psDest->iVariant = (int32)(GeneratorRandom(psFoliage->uiSeed, ERN_Variant, psPoint->iNumber, iLeaf) * LEAF_VARIANTS);
-	psDest->fSize = psFoliage->fSize * GeneratorRandomBetween(0.7f, 1.1f, psFoliage->uiSeed, ERN_Size, psPoint->iNumber, iLeaf);
-	psDest->sFoot = psPoint->sPosition;
-	psDest->sAlong = psPoint->sDirection;
-	if (iLeaf < psFoliage->iPerJoint)
-	{
-		fAngle = (iLeaf + GeneratorRandomBetween(-0.15f, 0.15f, psFoliage->uiSeed, ERN_Turn, psPoint->iNumber, iLeaf)) * 2.0f * N_PI / psFoliage->iPerJoint;
-		Float32Vec3RotateAboutNormalisedAxis(&sSide, psPoint->sSide, fAngle, psPoint->sDirection);
-		psDest->sFoot += sSide * psPoint->fRadius;
-		fAngle = psFoliage->fAngle * GeneratorRandomBetween(0.8f, 1.2f, psFoliage->uiSeed, ERN_Angle, psPoint->iNumber, iLeaf);
-		psDest->sAlong = psPoint->sDirection * cosf(fAngle) + sSide * sinf(fAngle);
-	}
-	psDest->sAlong.y -= psFoliage->fDroop * GeneratorRandomBetween(0.5f, 1.5f, psFoliage->uiSeed, ERN_Droop, psPoint->iNumber, iLeaf);
-	psDest->sAlong.Normalize();
-	psDest->sFace = psPoint->sDirection;
-	psDest->sFace.x += GeneratorRandomBetween(-0.4f, 0.4f, psFoliage->uiSeed, ERN_FaceX, psPoint->iNumber, iLeaf);
-	psDest->sFace.y += 1.0f;
-	psDest->sFace.z += GeneratorRandomBetween(-0.4f, 0.4f, psFoliage->uiSeed, ERN_FaceZ, psPoint->iNumber, iLeaf);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether one is kept where there are too many is by its own number, so
-// with fewer allowed the ones there are were among those with more.
-//
-//////////////////////////////////////////////////////////////////////////
-void CMeshLeaves::AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32* piStop)
-{
-	SMeshFoliage	sFoliage;
-	SMeshLeaf		sLeaf;
-	SGrowthPoint*	psPoint;
-	float32			fKept;
-	float32			fLarger;
-	int64			iAll;
-	int32			iFrom;
-	int32			iLeaves;
-	int32			iLeaf;
-	lsize			u;
-
-	iFrom = pcGrowth->GetYear() - psFoliage->iYears;
-	iFrom = (iFrom < 0) ? 0 : iFrom;
-	iAll = 0;
-	for (u = 0; u < pcGrowth->NumPoints(); u++)
-	{
-		psPoint = pcGrowth->GetPoint(u);
-		iAll += (psPoint->iYear > iFrom) ? psFoliage->iPerJoint + ((psPoint->iNext == -1) ? 1 : 0) : 0;
-	}
-	fKept = (psFoliage->iPerJoint == 0) ? 0.0f : ShareKept(iAll, psFoliage->iMostFaces, &fLarger);
-	if (fKept == 0.0f)
-	{
-		return;
-	}
-	sFoliage = *psFoliage;
-	sFoliage.fSize *= fLarger;
-
-	for (u = 0; u < pcGrowth->NumPoints(); u++)
-	{
-		psPoint = pcGrowth->GetPoint(u);
-		if (psPoint->iYear <= iFrom)
-		{
-			continue;
-		}
-		if ((piStop != NULL) && (AtomicLoad(piStop) != 0))
-		{
-			break;
-		}
-		iLeaves = sFoliage.iPerJoint + ((psPoint->iNext == -1) ? 1 : 0);
-		for (iLeaf = 0; iLeaf < iLeaves; iLeaf++)
-		{
-			if (GeneratorRandom(sFoliage.uiSeed, ERN_Kept, psPoint->iNumber, iLeaf) < fKept)
-			{
-				PlaceLeaf(&sLeaf, psPoint, &sFoliage, iLeaf);
-				AddLeaf(&sLeaf);
-			}
-		}
-	}
 }
 
 
