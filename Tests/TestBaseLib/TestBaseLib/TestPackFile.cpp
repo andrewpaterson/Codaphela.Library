@@ -316,6 +316,7 @@ class CTestPackFileMemory : public CMemoryFile
 {
 public:
 	bool	mbFailWrites;
+	bool	mbFailFlushes;
 	bool	mbOpenAtKill;
 	int		miWritesLeft;	//How many more writes work; -1 for all of them.
 
@@ -335,6 +336,7 @@ public:
 	{
 		mbBasicFileMustFree = false;
 		mbFailWrites = false;
+		mbFailFlushes = false;
 		mbOpenAtKill = false;
 		miWritesLeft = -1;
 	}
@@ -356,6 +358,11 @@ public:
 			miWritesLeft--;
 		}
 		return CMemoryFile::Write(pvBuffer, iSize, iCount);
+	}
+
+	bool Flush(void) override
+	{
+		return !mbFailFlushes;
 	}
 };
 
@@ -770,6 +777,34 @@ void TestPackFileAddingStops(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A flush that fails as a pack is written is reported.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileFlushFails(void)
+{
+	CTestPackFileMemory	cMemory;
+	CPackFiles			cPack;
+	CPackFile*			pcPackFile;
+	CFileBasic			cBasic;
+
+	cMemory.Init();
+	AssertTrue(cPack.Init(&cMemory, PFM_Write));
+	pcPackFile = cPack.WriteOpen("One.txt");
+	AssertNotNull(pcPackFile);
+	cBasic.Init(pcPackFile);
+	AssertTrue(cBasic.WriteString("The first of them"));
+	cMemory.mbFailFlushes = true;
+	AssertFalse(cBasic.Flush());
+	AssertFalse(cBasic.Close());
+	cBasic.Kill();
+	AssertFalse(cPack.Close());
+	cPack.Kill();
+	cMemory.CMemoryFile::Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPackFile(void)
@@ -788,6 +823,7 @@ void TestPackFile(void)
 	TestPackFileAddToExisting();
 	TestPackFileAddToEmpty();
 	TestPackFileAddingStops();
+	TestPackFileFlushFails();
 	TestPackFileReadAgain();
 	TestPackFileUnpackOutside();
 

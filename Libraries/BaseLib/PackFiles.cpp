@@ -379,8 +379,7 @@ bool CPackFiles::Flush(void)
 {
 	if (meMode == PFM_Write)
 	{
-		mcFile.Flush();
-		return true;
+		return mcFile.Flush();
 	}
 	else
 	{
@@ -487,9 +486,8 @@ bool CPackFiles::Close(CPackFile* pcPackFile)
 {
 	if (meMode == PFM_Write)
 	{
-		mcFile.Flush();
 		mpsLastAccessed = NULL;
-		return true;
+		return mcFile.Flush();
 	}
 
 	//Another file being read keeps its place, and this one can be opened again.

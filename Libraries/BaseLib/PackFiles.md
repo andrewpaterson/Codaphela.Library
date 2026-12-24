@@ -266,7 +266,7 @@ Flushes the file underneath if the pack is being written, and forgets which file
 (mpsLastAccessed), so another file can be opened for writing.  It doesn't look at pcPackFile: closing any file
 forgets the last one, whichever it was.  [`CPackFile::Close`] calls it.
 
-- Returns: true.
+- Returns: false if the flush failed.
 
 ### [`CPackFiles::Read`]
 
@@ -304,7 +304,7 @@ opened with ReadOpen (the class's description says why).  Its second check of mp
 
 Flushes the file underneath.
 
-- Returns: false if the pack isn't open for writing.
+- Returns: false if the pack isn't open for writing, or the flush failed.
 
 ### [`CPackFiles::PrivateRead`]
 
