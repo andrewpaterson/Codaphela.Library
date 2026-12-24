@@ -23,6 +23,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayInt.h"
 #include "StandardLib/Array.h"
 #include "SupportLib/MeshModifier.h"
+#include "WindowLib/Button.h"
 #include "WindowLib/CheckBox.h"
 #include "WindowLib/ComboBox.h"
 #include "WindowLib/ComponentEvent.h"
@@ -33,6 +34,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //The rows of a form that show modifiers' parameters (CMeshModifier::GetParameter) and set them: a number field for a float or a
 //whole number, its name saying its units, a check box for a bool and a combo box for a choice.  A distance is shown as a
 //percentage of the size it's given (SetSize), a length as it is, with no greatest value to drag to, and an angle in degrees.
+//A seed has a New button beside its number, which takes the next.
 //
 //Add gives the form a row for each parameter of a modifier, and AddParameter a row for one of them.  A field changed sets its
 //parameter and calls the change event, for its holder to touch the stack the modifier is in (GetChanged is the modifier).
@@ -49,6 +51,8 @@ protected:
 	CArray<CComponent>							mapFields;
 	CArray<CMeshModifier>						mapModifiers;  //The modifier each field is of,
 	CArrayInt									maiParameters;  //and which of its parameters.
+	CArray<CButton>								mapSeedButtons;  //The New button of each seed,
+	CArrayInt									maiSeedFields;  //and which field is its number's.
 	Ptr<CMeshModifier>							mpChanged;  //The modifier last changed,
 	int32										miChanged;  //and which of its parameters.
 	float64										mfSize;  //What a distance is a share of.
@@ -68,6 +72,7 @@ public:
 	size										NumFields(void);
 	bool										HasDistances(void);  //Some field shows a share of the size.
 	Ptr<CComponent>								GetField(int32 iField);  //NULL past the last.
+	Ptr<CButton>								GetSeedButton(int32 iField);  //NULL for a field that isn't a seed's.
 	Ptr<CMeshModifier>							GetChanged(void) const;
 	int32										GetChangedParameter(void) const;
 	CComponentEvent<CModifierParameterRows>*	GetChangeEvent(void);
@@ -75,9 +80,11 @@ public:
 	void										NumberChanged(CNumberField* pcField);
 	void										BoxChanged(CCheckBox* pcBox);
 	void										ChoiceChanged(CComboBox* pcChoice);
+	void										NewSeedClicked(CButton* pcButton);
 
 protected:
 	Ptr<CComponent>								AddField(const SMeshModifierParameter* psParameter);
+	void										AddSeedRow(Ptr<CNumberField> pNumber);
 	void										ShowValue(size uiField);
 	void										Set(CComponent* pcField, float64 fValue);
 	int32										Find(CComponent* pcField);

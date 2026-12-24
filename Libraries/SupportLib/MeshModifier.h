@@ -71,6 +71,7 @@ enum EMeshModifierParameterUnits
 	MMPU_Length,			//In the mesh's own units, as are its range and default: a primitive's dimension.
 	MMPU_Degrees,
 	MMPU_TexelsPerUnit,		//Texels to a unit of the mesh.
+	MMPU_Seed,				//Nothing: what's random is had from it, and any other is as good, so whoever shows it has a button that takes the next.
 };
 
 

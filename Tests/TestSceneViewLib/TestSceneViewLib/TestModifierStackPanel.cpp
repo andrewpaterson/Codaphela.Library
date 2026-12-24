@@ -722,11 +722,52 @@ void TestModifierStackPanelStacksChanged(void)
 }
 
 
+static const SMeshModifierParameter gasTestSeededParameters[] =
+{
+	{ "Amount",	MMPK_Float,	MMPU_None,	0.0,	1.0,	0.5,	NULL,	0 },
+	{ "Seed",	MMPK_Whole,	MMPU_Seed,	2.0,	7.0,	5.0,	NULL,	0 },
+};
+
+
+//A modifier with a seed, which does nothing.
+class CTestSeededModifier : public CMeshModifier
+{
+CONSTRUCTABLE(CTestSeededModifier);
+DESTRUCTABLE(CTestSeededModifier);
+public:
+	float64	mafValues[2];
+
+	void		Init(void)
+	{
+		PreInit();
+		CMeshModifier::Init();
+		SetParameterDefaults(1.0);
+		PostInit();
+	}
+	void		Class(void) override
+	{
+		CMeshModifier::Class();
+		U_Float64Array(mafValues, 2);
+	}
+	Ptr<CMesh>	Modify(ELifetime eLifetime, Ptr<CMesh> pMesh) override { return pMesh; }
+
+protected:
+	const SMeshModifierParameter*	GetParameters(int32* piNumParameters) override
+	{
+		*piNumParameters = 2;
+		return gasTestSeededParameters;
+	}
+	float64		ReadParameter(int32 iIndex) override { return mafValues[iIndex]; }
+	void		WriteParameter(int32 iIndex, float64 fValue) override { mafValues[iIndex] = fValue; }
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A base that is a primitive: its lengths are shown as they are, whatever
 // the size, and dragged with no greatest value.  The rows in a form of
-// their own, with no stack, show what's set elsewhere.
+// their own, with no stack, show what's set elsewhere, and a seed's
+// button takes another.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestModifierStackPanelLengths(void)
@@ -740,6 +781,7 @@ void TestModifierStackPanelLengths(void)
 		Ptr<CMeshModifier>				pBox;
 		Ptr<CForm>						pForm;
 		Ptr<CModifierParameterRows>		pRows;
+		Ptr<CTestSeededModifier>		pSeeded;
 		SFloat32Vec3					sX;
 		SFloat32Vec3					sY;
 		SFloat32Vec3					sZ;
@@ -800,6 +842,28 @@ void TestModifierStackPanelLengths(void)
 		pField->StopDragSelect(10, 5);
 		AssertDouble(110, pBox->GetParameterValue(2), 6);
 		AssertDouble(55, pBox->GetParameterValue(1), 6);
+		AssertTrue(pRows->GetSeedButton(0).IsNull());
+
+		//A seed's button takes the next, and its least after its greatest.
+		pForm->RemoveAllRows();
+		pRows->Forget();
+		pSeeded = OPMalloc<CTestSeededModifier>();
+		pRows->Add(pSeeded);
+		AssertSize(2, pRows->NumFields());
+		AssertTrue(pRows->GetSeedButton(0).IsNull());
+		pField = pRows->GetField(1);
+		AssertDouble(5, pField->GetValue(), 6);
+		pRows->GetSeedButton(1)->Click();
+		AssertDouble(6, pField->GetValue(), 6);
+		AssertDouble(6, pSeeded->GetParameterValue(1), 6);
+		AssertPointer(&pSeeded, &pRows->GetChanged());
+		AssertInt(1, pRows->GetChangedParameter());
+		pSeeded->SetParameterValue(1, 7);
+		pRows->ShowValues();
+		pRows->GetSeedButton(1)->Click();
+		AssertDouble(2, pField->GetValue(), 6);
+		AssertDouble(2, pSeeded->GetParameterValue(1), 6);
+		pSeeded = NULL;
 
 		pField = NULL;
 		ORoot()->Remove(pRows);

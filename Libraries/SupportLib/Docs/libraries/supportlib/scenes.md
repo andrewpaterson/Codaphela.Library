@@ -225,7 +225,8 @@ measures (a distance, an angle, texels per unit) and the range it is shown over,
 [`CMeshModifier::GetParameterValue`] and [`CMeshModifier::SetParameterValue`] read and write one as a number, an angle in
 degrees whatever the modifier keeps.  A distance's range and default are shares of a size, as a distance that suits one
 mesh is far too small for another: [`CMeshModifier::SetParameterDefaults`] is given the size (a scene's radius).  A
-primitive's dimension is a length instead ([`MMPU_Length`]), in the mesh's own units.  Edge collapse, corner merge,
+primitive's dimension is a length instead ([`MMPU_Length`]), in the mesh's own units.  A seed ([`MMPU_Seed`]) measures
+nothing: any number is as good, so a panel shows a button beside it that takes the next.  Edge collapse, corner merge,
 displace, merge normals, quantise, smooth groups, tessellate and unwrap describe theirs.  So do the source modifiers,
 by 3ds Max's names for them: the box, sphere, geosphere, cylinder, cone, tube, torus, capsule ([`CMeshCapsuleEditor`]), plane, disc and
 ring.  [`MeshModifierList.h`] lists the modifiers a panel can add, by name: those that change the mesh they're

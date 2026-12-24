@@ -35,6 +35,8 @@ void CModifierParameterRows::Init(Ptr<CForm> pForm, CWindowTheme* pcTheme)
 	mapFields.Init();
 	mapModifiers.Init();
 	maiParameters.Init();
+	mapSeedButtons.Init();
+	maiSeedFields.Init();
 	mpChanged = NULL;
 	miChanged = -1;
 	mfSize = 1;
@@ -56,6 +58,8 @@ void CModifierParameterRows::Class(void)
 	M_Embedded(mapFields);
 	M_Embedded(mapModifiers);
 	U_Unknown(CArrayInt, maiParameters);
+	M_Embedded(mapSeedButtons);
+	U_Unknown(CArrayInt, maiSeedFields);
 	M_Pointer(mpChanged);
 	U_Int32(miChanged);
 	U_Float64(mfSize);
@@ -66,6 +70,7 @@ void CModifierParameterRows::Class(void)
 void CModifierParameterRows::Free(void)
 {
 	mcChanged.Kill();
+	maiSeedFields.Kill();
 	maiParameters.Kill();
 }
 
@@ -147,6 +152,8 @@ void CModifierParameterRows::Forget(void)
 	mapFields.RemoveAll();
 	mapModifiers.RemoveAll();
 	maiParameters.RemoveAll();
+	mapSeedButtons.RemoveAll();
+	maiSeedFields.RemoveAll();
 	mpChanged = NULL;
 }
 
@@ -226,8 +233,78 @@ Ptr<CComponent> CModifierParameterRows::AddField(const SMeshModifierParameter* p
 	}
 	pNumber->SetAlignment(CSH_Stretch, CSV_Center);
 	pNumber->GetChangeEvent()->Add(this, &CModifierParameterRows::NumberChanged);
-	mpForm->AddRow(NULL, pNumber);
+	if (psParameter->eUnits == MMPU_Seed)
+	{
+		AddSeedRow(pNumber);
+	}
+	else
+	{
+		mpForm->AddRow(NULL, pNumber);
+	}
 	return pNumber;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The number about to be the next field, and a button beside it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierParameterRows::AddSeedRow(Ptr<CNumberField> pNumber)
+{
+	Ptr<CGridContainer>	pRow;
+	Ptr<CButton>		pButton;
+
+	pButton = OLMalloc<CButton>(Lifetime(), mpForm->GetWindow(), mpcTheme, "New");
+	pButton->GetClickEvent()->Add(this, &CModifierParameterRows::NewSeedClicked);
+	pRow = OLMalloc<CGridContainer>(Lifetime(), mpForm->GetWindow());
+	pRow->SetAlignment(CSH_Stretch, CSV_Center);
+	pRow->AddComponent(pNumber, 0, 0, 1, 1, 1, 0);
+	pRow->AddGap(1, 0, mpcTheme->GetMetric(TM_DialogRowGap), 1);
+	pRow->AddComponent(pButton, 2, 0);
+	mpForm->AddRow(NULL, pRow);
+	mapSeedButtons.Add(pButton);
+	maiSeedFields.Add((int)mapFields.NumElements());
+}
+
+
+Ptr<CButton> CModifierParameterRows::GetSeedButton(int32 iField)
+{
+	size	i;
+
+	i = maiSeedFields.Find(iField);
+	return (i == ARRAY_ELEMENT_NOT_FOUND) ? Ptr<CButton>() : mapSeedButtons.Get(i);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The number after this seed, or its least after its greatest: what a
+// seed makes is nothing like what the one before it does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierParameterRows::NewSeedClicked(CButton* pcButton)
+{
+	const SMeshModifierParameter*	psParameter;
+	CComponent*						pcField;
+	float64							fSeed;
+	int32							iField;
+	size							i;
+
+	for (i = 0; i < mapSeedButtons.NumElements(); i++)
+	{
+		if (&mapSeedButtons.Get(i) == pcButton)
+		{
+			iField = maiSeedFields.GetValue(i);
+			pcField = &mapFields.Get(iField);
+			psParameter = mapModifiers.Get(iField)->GetParameter(maiParameters.GetValue(iField));
+			fSeed = mapModifiers.Get(iField)->GetParameterValue(maiParameters.GetValue(iField)) + 1;
+			fSeed = (fSeed > psParameter->fMaximum) ? psParameter->fMinimum : fSeed;
+			static_cast<CNumberField*>(pcField)->SetValue(fSeed);
+			Set(pcField, fSeed);
+			return;
+		}
+	}
 }
 
 
