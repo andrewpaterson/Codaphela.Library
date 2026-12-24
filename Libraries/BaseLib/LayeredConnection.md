@@ -228,7 +228,12 @@ iteration and goes on as NextIndex does.
 Gives the next record of the iteration: the next of the layer the iteration is in, then of each layer below in turn
 (NextIndex).
 
-- Returns: the next index, or [`INVALID_O_INDEX`] when every layer is done.
+- Returns: the next index, or [`INVALID_O_INDEX`] when every layer is done or a layer's iteration failed
+  (HasIterationFailed).
+
+### [`CLayeredConnection::HasIterationFailed`]
+
+Whether the index iteration ended because the iteration of the layer it was in failed: it asks that layer.
 
 ### [`CLayeredConnection::StartNameIteration`]
 
@@ -303,12 +308,14 @@ that layer and puts the bytes under that name, so the copy in the writable layer
 ### [`CLayeredConnection::NextIndex`]
 
 Finishes a step of the index iteration.  Starting from oi, the result of the present layer's iteration, it passes
-over each index that a higher layer holds or that was removed, and each below 0, and when the layer is done it starts the next layer's
-iteration, until it has an index whose highest layer is the one it came from.  The record's bytes and length are
-whatever the layer's iteration put in pvData and piDataSize.
+over each index that a higher layer holds or that was removed, and each below 0.  When the layer is done it starts
+the next layer's iteration, until it has an index whose highest layer is the one it came from.  A layer whose
+iteration failed (HasIterationFailed) ends the whole iteration there: the layers below could give its records as they
+were before it changed them.  The record's bytes and length are whatever the layer's iteration put in pvData and
+piDataSize.
 
 - `oi`: the index the present layer's iteration just gave, or [`INVALID_O_INDEX`] if that layer is done.
-- Returns: the index, or [`INVALID_O_INDEX`] when every layer is done.
+- Returns: the index, or [`INVALID_O_INDEX`] when every layer is done or one's iteration failed.
 
 ### [`CLayeredConnection::NextName`]
 

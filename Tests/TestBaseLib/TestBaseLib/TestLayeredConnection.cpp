@@ -8,6 +8,7 @@
 #include "BaseLib/Codabase.h"
 #include "BaseLib/SequenceFactory.h"
 #include "BaseLib/LayeredConnection.h"
+#include "BaseLib/WriteTransaction.h"
 #include "TestLib/Assert.h"
 
 
@@ -627,6 +628,65 @@ void TestLayeredConnectionWriteFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An iteration that comes to a record of the writable layer it isn't given
+// the lock of ends there, and doesn't go on to the layers below.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLayeredConnectionIterationRefused(void)
+{
+	CFileUtil				cFileUtil;
+	STestLayer				sLevel;
+	STestLayer				sWorld;
+	CLayeredConnection		cLayered;
+	CWriteTransaction*		pcTransaction;
+	CWriteTransaction*		pcHolder;
+	SLogConfig				sLogConfig;
+
+	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
+	TestLayeredConnectionWriteLevel();
+
+	sLevel.Init(LEVEL_DIRECTORY, false);
+	sWorld.Init(WRITABLE_DIRECTORY, false);
+	pcTransaction = sWorld.pcCodabase->BeginWriteTransaction();
+	pcHolder = sWorld.pcCodabase->BeginWriteTransaction();
+	cLayered.Init(pcTransaction, sWorld.pcSequence);
+	AssertTrue(cLayered.AddReadOnly(sLevel.pcCodabase, sLevel.pcSequence));
+	AssertTrue(pcHolder->Add(10, (void*)"sword", 6));
+	AssertTrue(pcHolder->Commit());
+	AssertLong(4, TestLayeredConnectionNumIndices(&cLayered));
+	AssertFalse(cLayered.HasIterationFailed());
+	SafeKill(pcHolder);
+
+	//The older transaction, begun again so that it has no locks, would wait for one of its own thread.
+	pcTransaction->Abort();
+	cLayered.Kill();
+	SafeKill(pcTransaction);
+	pcTransaction = sWorld.pcCodabase->BeginWriteTransaction();
+	pcHolder = sWorld.pcCodabase->BeginWriteTransaction();
+	AssertTrue(pcHolder->Lock(10, LM_Exclusive));
+	cLayered.Init(pcTransaction, sWorld.pcSequence);
+	AssertTrue(cLayered.AddReadOnly(sLevel.pcCodabase, sLevel.pcSequence));
+	sLogConfig = gcLogger.SetSilent();
+	AssertLong(0, TestLayeredConnectionNumIndices(&cLayered));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(cLayered.HasIterationFailed());
+	pcHolder->Abort();
+	SafeKill(pcHolder);
+	AssertLong(4, TestLayeredConnectionNumIndices(&cLayered));
+	AssertFalse(cLayered.HasIterationFailed());
+
+	pcTransaction->Abort();
+	cLayered.Kill();
+	SafeKill(pcTransaction);
+	sWorld.Kill(false);
+	sLevel.Kill(false);
+
+	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLayeredConnection(void)
@@ -640,6 +700,7 @@ void TestLayeredConnection(void)
 	TestLayeredConnectionThreeDeep();
 	TestLayeredConnectionDropped();
 	TestLayeredConnectionWriteFails();
+	TestLayeredConnectionIterationRefused();
 	TestLayeredConnectionCrash();
 
 	TestStatistics();

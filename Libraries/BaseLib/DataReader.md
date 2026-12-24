@@ -99,7 +99,14 @@ gives them.
 
 Gives the next record of the iteration StartIndexIteration began, as that gave the first.
 
-- Returns: the next index, or [`INVALID_O_INDEX`] when there are no more.
+- Returns: the next index, or [`INVALID_O_INDEX`] when there are no more, or when a record can't be read
+  (HasIterationFailed).
+
+### [`CDataReader::HasIterationFailed`]
+
+Whether the index iteration ended at a record it couldn't lock or read, and not after the last.  Code that must have
+every record asks it once the iteration returns [`INVALID_O_INDEX`].  This one returns false, for a reader that
+doesn't tell; [`CWriteTransaction`], [`CCodabase`] and [`CLayeredConnection`] have their own.
 
 ### [`CDataReader::StartNameIteration`]
 

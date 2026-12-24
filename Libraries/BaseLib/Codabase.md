@@ -79,9 +79,9 @@ IsWriteThrough answer false.
 
 Traps:
 
-- A refused direct read can't be told from a record that isn't there, except in the log.  Whether a call is refused
-  depends on timing, so a program can pass its tests and meet a refusal later.  A thread with a write transaction
-  should use the transaction, not the Codabase.
+- A refused direct read can't be told from a record that isn't there, except in the log; only the index iteration
+  tells (HasIterationFailed).  Whether a call is refused depends on timing, so a program can pass its tests and meet a
+  refusal later.  A thread with a write transaction should use the transaction, not the Codabase.
 - A write transaction counts as the thread's that began it.  If another thread uses it, a wait through it that would
   never end isn't seen, and a call can be refused though the other thread would have ended the transaction.
 - Only a wait of one step is sure never to end.  Through a transaction in between, that one may yet die, so a longer
@@ -212,6 +212,11 @@ for itself.
 
 Whether a direct call is under way.  BeginDirectCall sets it and EndDirectCall clears it, and by it the direct calls
 run one at a time.
+
+### [`CCodabase::mbIterationRefused`]
+
+Whether the index iteration ended because one of its direct calls was refused (BeginDirectCall).  StartIndexIteration
+and IndexIterate set it through SetIterationRefused, and HasIterationFailed returns it.
 
 ### [`CCodabase::miDirectCallThread`]
 
@@ -497,6 +502,12 @@ store's iterations keep their place differently.
 - Returns: the next index, or [`INVALID_O_INDEX`] when there are no more or, with an error logged, before Start.  It
   is also [`INVALID_O_INDEX`], logged, if the call is refused (BeginDirectCall).
 
+### [`CCodabase::HasIterationFailed`]
+
+Whether the index iteration ended because a call of it was refused (BeginDirectCall), or because the session's
+iteration failed ([`CWriteTransaction::HasIterationFailed`]).  Without a session it doesn't tell of a record the
+committed store couldn't read.
+
 ### [`CCodabase::StartNameIteration`]
 
 Starts going over every name and gives the first with its index, from the session if one is open and from the
@@ -688,6 +699,10 @@ Logs that another thread's direct call waits for a write transaction of this thr
 szMethod.  The function's name is made only for the error, by the caller.
 
 - Returns: false always.
+
+### [`CCodabase::SetIterationRefused`]
+
+Sets mbIterationRefused to bRefused, holding mcSessionMutex.
 
 ### [`CCodabase::LockOwners`]
 

@@ -116,8 +116,8 @@ Traps:
 
 - Set without a size reads as many bytes from the caller as the record already has.
 - The index iteration takes a shared lock on every record it passes, so going over the whole store locks all of it
-  until the commit.  If the transaction dies part way, the iteration returns [`INVALID_O_INDEX`] as it does at the
-  end: ask HasDied.
+  until the commit.  If the transaction dies part way, or isn't given a record's lock, the iteration returns
+  [`INVALID_O_INDEX`] as it does at the end: ask HasIterationFailed.
 - Kill calls its Codabase, so a transaction is killed before the Codabase is.
 
 ### [`CWriteTransaction::mpcCodabase`]
@@ -180,6 +180,11 @@ then dropped, a flush that succeeded is lost with them, and CommitRecords says s
 ### [`CWriteTransaction::mcIteration`]
 
 The lists of indices and names its iterations step through ([`CTransactionIteration`]).
+
+### [`CWriteTransaction::mbIterationFailed`]
+
+Whether the index iteration ended at a record it couldn't lock or read.  IndexIterate sets it, and gives no more
+records while it is set; StartIndexIteration clears it.
 
 ### [`CWriteTransaction::Init`]
 
@@ -359,10 +364,17 @@ the indices of its own changes, sorts it, and returns what IndexIterate returns.
 
 Gives the next record of the list that the transaction still sees: its index, its length in piDataSize, and at most
 iMaxDataSize of its bytes in pvData.  Each index it tries is read with the sized Get, which locks it shared; one the
-transaction removed, or another has removed since, is passed over.  It stops if the transaction dies.
+transaction removed, or another has removed since, is passed over.  One it can't lock or read ends the iteration,
+because going on would leave a record out and say nothing.  It stops if the transaction dies.
 
 - `psIterator`: not used.
-- Returns: the next index, or [`INVALID_O_INDEX`] when the list is used up or the transaction is no longer active.
+- Returns: the next index, or [`INVALID_O_INDEX`] when the list is used up, a record couldn't be locked or read
+  (HasIterationFailed), or the transaction is no longer active.
+
+### [`CWriteTransaction::HasIterationFailed`]
+
+Whether the index iteration ended at a record it couldn't lock or read, or the transaction died.  An iteration that
+returned [`INVALID_O_INDEX`] with this false has given every record.
 
 ### [`CWriteTransaction::StartNameIteration`]
 

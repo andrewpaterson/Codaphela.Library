@@ -45,6 +45,7 @@ void CCodabase::Init(const char* szDirectory, EDurableSync eSync, CLifeInit<CInd
 	mpcSession = NULL;
 	miSessionThread = 0;
 	mbDirectCall = false;
+	mbIterationRefused = false;
 	miDirectCallThread = 0;
 	miDirectCallsWaiting = 0;
 	miOpensWaiting = 0;
@@ -2551,9 +2552,11 @@ OIndex CCodabase::StartIndexIteration(SIndexTreeFileIterator* psIterator, void* 
 	//A session sees its own changes.  Without one the committed store is read.
 	if (!BeginDirectCall())
 	{
+		SetIterationRefused(true);
 		RefusedDirectCall(__METHOD__);
 		return INVALID_O_INDEX;
 	}
+	SetIterationRefused(false);
 	if (mpcSession != NULL)
 	{
 		oiResult = mpcSession->StartIndexIteration(psIterator, pvData, piDataSize, iMaxDataSize);
@@ -2584,6 +2587,7 @@ OIndex CCodabase::IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData,
 	//A session sees its own changes.  Without one the committed store is read.
 	if (!BeginDirectCall())
 	{
+		SetIterationRefused(true);
 		RefusedDirectCall(__METHOD__);
 		return INVALID_O_INDEX;
 	}
@@ -2603,6 +2607,35 @@ OIndex CCodabase::IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData,
 	}
 	EndDirectCall();
 	return oiResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A walk of the committed store that ends at a record it can't read isn't
+// told of here.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodabase::HasIterationFailed(void)
+{
+	bool	bResult;
+
+	mcSessionMutex.Lock();
+	bResult = mbIterationRefused || ((mpcSession != NULL) && mpcSession->HasIterationFailed());
+	mcSessionMutex.Unlock();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::SetIterationRefused(bool bRefused)
+{
+	mcSessionMutex.Lock();
+	mbIterationRefused = bRefused;
+	mcSessionMutex.Unlock();
 }
 
 

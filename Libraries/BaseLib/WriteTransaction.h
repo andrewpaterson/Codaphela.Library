@@ -57,6 +57,7 @@ protected:
 	EWorldState					meWorldState;	//Only a whole world is committed.
 	bool						mbWholeWaiting;	//What isn't whole was written over a whole world that was never committed.
 	CTransactionIteration		mcIteration;
+	bool						mbIterationFailed;	//The index iteration ended at a record it couldn't lock or read.
 
 public:
 	void	Init(CCodabase* pcCodabase, int64 iStartNumber);
@@ -118,6 +119,7 @@ public:
 
 	OIndex	StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;
 	OIndex	IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;
+	bool	HasIterationFailed(void) override;
 	bool	StartNameIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
 	bool	NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
 

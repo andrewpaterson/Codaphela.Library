@@ -54,6 +54,7 @@ protected:
 	CWriteTransaction*				mpcSession;
 	int								miSessionThread;
 	bool							mbDirectCall;		//A direct call is under way.  They run one at a time.
+	bool							mbIterationRefused;	//A direct call of the index iteration was refused, which ended it.
 	int								miDirectCallThread;	//The thread that makes it.
 	int								miDirectCallsWaiting;
 	int								miOpensWaiting;
@@ -134,6 +135,7 @@ public:
 	//Each iteration call is locked, but an iteration may miss or see changes other threads make between its calls.
 	OIndex	StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;
 	OIndex	IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;
+	bool	HasIterationFailed(void) override;
 	bool	StartNameIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
 	bool	NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
 
@@ -172,6 +174,7 @@ protected:
 	bool		BeginDirectCall(void);
 	void		EndDirectCall(void);
 	bool		RefusedDirectCall(const char* szMethod);
+	void		SetIterationRefused(bool bRefused);
 	void		LockOwners(CArrayLockOwner* pasOwners);
 	void		LockWaiting(void);
 	static void	LockWaiting(void* pvCodabase);

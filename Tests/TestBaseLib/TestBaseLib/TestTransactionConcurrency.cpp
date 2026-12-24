@@ -635,16 +635,17 @@ void OpenSessionThread(void* pvData)
 //////////////////////////////////////////////////////////////////////////
 void TestTransactionConcurrencyOneThread(void)
 {
-	CCodabase*			pcDatabase;
-	CWriteTransaction*	pcOlder;
-	CWriteTransaction*	pcYounger;
-	CNativeThread		cThread;
-	SConcurrencyThread	sData;
-	char				szOlder[] = "Older";
-	char				szYounger[] = "Younger";
-	char				szDirect[] = "Direct";
-	char				szResult[256];
-	SLogConfig			sLogConfig;
+	CCodabase*				pcDatabase;
+	CWriteTransaction*		pcOlder;
+	CWriteTransaction*		pcYounger;
+	CNativeThread			cThread;
+	SConcurrencyThread		sData;
+	char					szOlder[] = "Older";
+	char					szYounger[] = "Younger";
+	char					szDirect[] = "Direct";
+	char					szResult[256];
+	SLogConfig				sLogConfig;
+	SIndexTreeFileIterator	sIter;
 
 	pcDatabase = CreateTransactionTestCodabase(CONCURRENCY_DIR, DS_No);
 
@@ -677,9 +678,13 @@ void TestTransactionConcurrencyOneThread(void)
 	AssertTrue(pcYounger->Set(1LL, szYounger, strlen(szYounger) + 1));
 	sLogConfig = gcLogger.SetSilent();
 	AssertFalse(pcDatabase->Set(1LL, szDirect, strlen(szDirect) + 1));
+	AssertLong(INVALID_O_INDEX, pcDatabase->StartIndexIteration(&sIter, NULL, NULL, 0));
 	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(pcDatabase->HasIterationFailed());
 	AssertTrue(pcYounger->Commit());
 	SafeKill(pcYounger);
+	AssertLong(1LL, pcDatabase->StartIndexIteration(&sIter, NULL, NULL, 0));
+	AssertFalse(pcDatabase->HasIterationFailed());
 	AssertTrue(pcDatabase->Set(1LL, szDirect, strlen(szDirect) + 1));
 	sData.cStage.Set(2);
 	cThread.Join();

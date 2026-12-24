@@ -998,6 +998,11 @@ bool CEvolver::ListInstances(CChars* pszFailures)
 		}
 		oi = pcConnection->IndexIterate(&sIter, NULL, NULL, 0);
 	}
+	if (pcConnection->HasIterationFailed())
+	{
+		AppendFailure(pszFailures, "the store's records can't all be listed");
+		return false;
+	}
 	return true;
 }
 
@@ -2185,6 +2190,10 @@ bool CEvolver::RepointToRemoved(void)
 	}
 
 	bResult = true;
+	if (pcConnection->HasIterationFailed())
+	{
+		bResult = Stop("the store's records can't all be listed to repoint their pointers to deleted objects");
+	}
 	for (i = 0; bResult && (i < aoiRecords.NumElements()); i++)
 	{
 		pObject = mpcObjects->Get(aoiRecords.GetValue(i));

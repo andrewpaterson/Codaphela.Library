@@ -256,7 +256,7 @@ void CObjects::ReadSchema(void)
 	}
 	else
 	{
-		mbSchemaMissing = (mpcDataConnection->StartIndexIteration(&sIter, NULL, NULL, 0) != INVALID_O_INDEX);
+		mbSchemaMissing = (mpcDataConnection->StartIndexIteration(&sIter, NULL, NULL, 0) != INVALID_O_INDEX) || mpcDataConnection->HasIterationFailed();
 	}
 
 	uiLayers = mpcDataConnection->NumLayers();

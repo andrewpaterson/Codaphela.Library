@@ -543,6 +543,50 @@ void TestWriteTransactionLongName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An iteration that comes to a record it isn't given the lock of ends there,
+// and says so.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWriteTransactionIterationRefused(void)
+{
+	CCodabase*				pcDatabase;
+	CWriteTransaction*		pcTransaction;
+	CWriteTransaction*		pcHolder;
+	SIndexTreeFileIterator	sIter;
+	SLogConfig				sLogConfig;
+	CFileUtil				cFileUtil;
+
+	pcDatabase = CreateTransactionTestCodabase(WRITE_TRANSACTION_DIR, DS_No);
+	pcTransaction = pcDatabase->BeginWriteTransaction();
+	pcHolder = pcDatabase->BeginWriteTransaction();
+	AssertTrue(pcHolder->Lock(1LL, LM_Exclusive));
+
+	//The older transaction would wait for one of its own thread.
+	sLogConfig = gcLogger.SetSilent();
+	AssertLong(INVALID_O_INDEX, pcTransaction->StartIndexIteration(&sIter, NULL, NULL, 0));
+	AssertTrue(pcTransaction->HasIterationFailed());
+	AssertFalse(pcTransaction->HasDied());
+	AssertLong(INVALID_O_INDEX, pcTransaction->IndexIterate(&sIter, NULL, NULL, 0));
+	gcLogger.SetConfig(&sLogConfig);
+	pcHolder->Abort();
+	SafeKill(pcHolder);
+
+	//A record that was removed is passed over, and the iteration reaches the end.
+	AssertTrue(pcTransaction->Remove(1LL));
+	AssertLong(2LL, pcTransaction->StartIndexIteration(&sIter, NULL, NULL, 0));
+	AssertLong(INVALID_O_INDEX, pcTransaction->IndexIterate(&sIter, NULL, NULL, 0));
+	AssertFalse(pcTransaction->HasIterationFailed());
+	sIter.Kill();
+
+	pcTransaction->Abort();
+	SafeKill(pcTransaction);
+	SafeKill(pcDatabase);
+	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Transactions still alive when their Codabase is killed end with it.  They do
 // nothing more, and can still be killed.
 //
@@ -798,6 +842,7 @@ void TestWriteTransaction(void)
 	TestWriteTransactionPutEmpty();
 	TestWriteTransactionPutBadIndex();
 	TestWriteTransactionLongName();
+	TestWriteTransactionIterationRefused();
 	TestWriteTransactionCodabaseKilled();
 
 	TestStatistics();

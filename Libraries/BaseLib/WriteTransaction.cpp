@@ -69,6 +69,7 @@ void CWriteTransaction::Init(CCodabase* pcCodabase, int64 iStartNumber)
 	meWorldState = WS_Whole;
 	mbWholeWaiting = false;
 	mcIteration.Init();
+	mbIterationFailed = false;
 }
 
 
@@ -843,6 +844,7 @@ OIndex CWriteTransaction::StartIndexIteration(SIndexTreeFileIterator* psIterator
 
 	//The transaction iterates its own records; the iterator is only made safe to Kill.
 	psIterator->Init();
+	mbIterationFailed = false;
 	//The stored indices and the ones this transaction changed.  Removed ones are skipped when iterating.
 	paoi = mcIteration.StartIndices();
 	mpcCodabase->StoredIndices(paoi);
@@ -859,6 +861,8 @@ OIndex CWriteTransaction::StartIndexIteration(SIndexTreeFileIterator* psIterator
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A record is passed over only if it isn't there any more.  One that can't
+// be locked or read ends the iteration (HasIterationFailed).
 //
 //////////////////////////////////////////////////////////////////////////
 OIndex CWriteTransaction::IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize)
@@ -866,15 +870,26 @@ OIndex CWriteTransaction::IndexIterate(SIndexTreeFileIterator* psIterator, void*
 	OIndex	oi;
 	lsize	uiDataSize;
 
-	while (mbActive && mcIteration.NextIndex(&oi))
+	while (mbActive && !mbIterationFailed && mcIteration.NextIndex(&oi))
 	{
 		if (Get(oi, &uiDataSize, pvData, iMaxDataSize))
 		{
 			SafeAssign(piDataSize, uiDataSize);
 			return oi;
 		}
+		mbIterationFailed = (mcLocked.Get(oi) == NULL) || Exists(oi);
 	}
 	return INVALID_O_INDEX;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWriteTransaction::HasIterationFailed(void)
+{
+	return mbIterationFailed || mbDied;
 }
 
 

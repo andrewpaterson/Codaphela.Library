@@ -836,6 +836,7 @@ OIndex CLayeredConnection::IndexIterate(SIndexTreeFileIterator* psIterator, void
 //
 // oi is the current layer's iteration result.  Moves on to the next layer
 // at the end of each, until an OIndex this layer is the highest to hold.
+// A layer whose iteration failed ends it there (HasIterationFailed).
 //
 //////////////////////////////////////////////////////////////////////////
 OIndex CLayeredConnection::NextIndex(SIndexTreeFileIterator* psIterator, OIndex oi, void* pvData, lsize* piDataSize, lsize iMaxDataSize)
@@ -853,6 +854,10 @@ OIndex CLayeredConnection::NextIndex(SIndexTreeFileIterator* psIterator, OIndex 
 			}
 			oi = pcLayer->IndexIterate(psIterator, pvData, piDataSize, iMaxDataSize);
 		}
+		if (pcLayer->HasIterationFailed())
+		{
+			return INVALID_O_INDEX;
+		}
 
 		miIndexLayer++;
 		if (miIndexLayer >= mapcLayers.NumElements())
@@ -861,6 +866,16 @@ OIndex CLayeredConnection::NextIndex(SIndexTreeFileIterator* psIterator, OIndex 
 		}
 		oi = mapcLayers.GetPtr(miIndexLayer)->StartIndexIteration(psIterator, pvData, piDataSize, iMaxDataSize);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLayeredConnection::HasIterationFailed(void)
+{
+	return (miIndexLayer < mapcLayers.NumElements()) && mapcLayers.GetPtr(miIndexLayer)->HasIterationFailed();
 }
 
 

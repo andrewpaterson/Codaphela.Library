@@ -34,6 +34,7 @@ public:
 
 	virtual OIndex	StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) =0;
 	virtual OIndex	IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) =0;
+	virtual bool	HasIterationFailed(void);
 	virtual bool	StartNameIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) =0;
 	virtual bool	NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) =0;
 };
@@ -81,6 +82,18 @@ inline size CDataReader::LayerOf(OIndex oi)
 inline bool CDataReader::HasRecord(OIndex oi)
 {
 	return Contains(oi);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the index iteration ended at a record it couldn't lock or read,
+// and not after the last.
+//
+//////////////////////////////////////////////////////////////////////////
+inline bool CDataReader::HasIterationFailed(void)
+{
+	return false;
 }
 
 
