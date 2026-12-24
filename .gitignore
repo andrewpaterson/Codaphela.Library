@@ -18,6 +18,8 @@ us.stackdump
 # its own input)
 /Tests/*/*/Output/
 /Tests/*/*/Post/
+# TestBaseLib's pack file tests make this folder and take it away again
+/Tests/TestBaseLib/TestBaseLib/PackFile/
 # The sweep's results and logs (Tests/Sweep.py), and Python's caches of the scripts it imports
 /Tests/Output/
 __pycache__/
