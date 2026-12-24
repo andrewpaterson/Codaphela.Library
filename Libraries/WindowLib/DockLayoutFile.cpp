@@ -223,6 +223,7 @@ void ReadDockRestore(CMarkupTag* pcTag, SDockRestore* psRestore)
 	pcTag->GetInt32Attribute("RestoreGroup", &psRestore->iGroup);
 	pcTag->GetInt32Attribute("RestoreIndex", &psRestore->iIndex);
 	pcTag->GetInt32Attribute("RestoreSize", &psRestore->iSize);
+	//noinspection IgnoredResult: written only when it is set; without it Init's false is right.
 	pcTag->GetBoolAttribute("RestoreInWell", &psRestore->bInWell);
 	psRestore->SetNeighbour(pcTag->GetStringAttribute("RestoreNeighbour"));
 	psRestore->eSide = StringToDockSide(pcTag->GetStringAttribute("RestoreSide"));
@@ -1081,6 +1082,7 @@ void CDockLayoutReader::ReadRestore(CMarkupTag* pcTag, Ptr<CDockPane> pPane)
 	pcTag->GetInt32Attribute("AutoHideSize", &iSize);
 	pPane->SetAutoHide(eSide, iSize);
 	bLocked = false;
+	//noinspection IgnoredResult: written only when it is set; without it the false above is right.
 	pcTag->GetBoolAttribute("Locked", &bLocked);
 	pPane->SetLocked(bLocked);
 }

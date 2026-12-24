@@ -304,6 +304,7 @@ int32 CIndexAccess::GetLongInt(int64 lliKey, int32 iNullValue)
 	int32	i;
 	size	uiDataSize;
 
+	//noinspection CloneInconsistency: the key is an int64 and the value an int32.
 	iKeySize = sizeof(int64);
 	uiDataSize = DataSize((uint8*)&lliKey, iKeySize);
 	if (uiDataSize != sizeof(int32))
@@ -491,6 +492,7 @@ int64 CIndexAccess::GetIntLong(int32 iKey, int64 lliNullValue)
 	int64	lli;
 	size	uiDataSize;
 
+	//noinspection CloneInconsistency: the key is an int32 and the value an int64.
 	iKeySize = sizeof(int32);
 	uiDataSize = DataSize((uint8*)&iKey, iKeySize);
 	if (uiDataSize != sizeof(int64))

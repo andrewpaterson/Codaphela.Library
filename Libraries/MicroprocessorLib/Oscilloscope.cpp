@@ -50,7 +50,9 @@ void COscilloscope::Init(CSubcircuitSimulation* pcContainingSubcircuitSimulation
 
 	muiInputCount = pPins->GetInputs()->NumElements();
 	muiSampleCount = uiNumberOfDivsWide * uiSamplesPerDiv;
+	//noinspection AllocationSizeArithmetic: a scope's pins by the samples it shows, both small.
 	mafMinVoltage = (float32*)malloc(muiInputCount * muiSampleCount * sizeof(float32));
+	//noinspection AllocationSizeArithmetic: as the line above.
 	mafMaxVoltage = (float32*)malloc(muiInputCount * muiSampleCount * sizeof(float32));
 	ResetState();
 

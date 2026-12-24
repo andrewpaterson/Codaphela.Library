@@ -411,6 +411,7 @@ bool BMPDecodeRLEPixels(CFileBasic* pcFile, SBMPInfo* psInfo, uint8* puiRGBA)
 	CRLEBitmapDecoder	cDecoder;
 	bool				bResult;
 
+	//noinspection AllocationSizeArithmetic: BMPReadInfo refuses more than BMP_MAX_PIXELS.
 	puiIndices = (uint8*)malloc((lsize)psInfo->iWidth * psInfo->iHeight);
 	if (puiIndices == NULL)
 	{
@@ -511,6 +512,7 @@ Ptr<CImage> LoadBMP(ELifetime eLifetime, const char* szFilename, bool bAddDebug,
 		bValid = BMPReadInfo(&cFile, uiFileSize, &sInfo);
 		if (bValid)
 		{
+			//noinspection AllocationSizeArithmetic: BMPReadInfo refuses more than BMP_MAX_PIXELS.
 			puiRGBA = (uint8*)malloc((lsize)sInfo.iWidth * sInfo.iHeight * 4);
 			bDecoded = (puiRGBA != NULL) && BMPDecodePixels(&cFile, uiFileSize, &sInfo, puiRGBA);
 		}

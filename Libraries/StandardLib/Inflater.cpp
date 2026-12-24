@@ -31,6 +31,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 // corrupt or malicious stream can't claim a huge amount of memory.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Inflate starts them for each stream.
 void CInflater::Init(CFileReader* pcInput, bool bZLib, lsize uiMaxOutput)
 {
 	mpcInput = pcInput;
@@ -50,6 +51,7 @@ void CInflater::Init(CFileReader* pcInput, bool bZLib, lsize uiMaxOutput)
 // just after the stream as any other is.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Inflate starts them for each stream.
 void CInflater::Init(CFileBasic* pcInput, bool bZLib, lsize uiMaxOutput)
 {
 	Init((CFileReader*)pcInput, bZLib, uiMaxOutput);

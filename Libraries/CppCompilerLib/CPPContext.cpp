@@ -538,6 +538,7 @@ void CCPPContext::LeaveWorking(void)
 {
 	SCPPContextEntry	sEntry;
 
+	//noinspection IgnoredResult: Leave marks the context broken when it fails, which is all there is to do.
 	Leave(CPPCE_Working, &sEntry);
 }
 

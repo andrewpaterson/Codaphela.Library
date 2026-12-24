@@ -12,6 +12,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Open makes them and sets mbOpen, which whatever uses them asks for first.
 void CFatImage::Init(void)
 {
 	mbOpen = false;

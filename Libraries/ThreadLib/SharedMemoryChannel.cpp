@@ -54,6 +54,7 @@ static void SpinPause(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Create and Connect make them and set mbOpen, which whatever uses them asks for first.
 void CSharedMemoryChannel::Init(void)
 {
 	mpsState = NULL;
@@ -346,6 +347,7 @@ EChannelResult CSharedMemoryChannel::Receive(uint32* puiType, void* pvData, size
 
 		if (iTimeoutMilliseconds == 0)
 		{
+			//noinspection KillPaths: the timer is started below, for a wait, which this isn't.
 			return CR_Timeout;
 		}
 

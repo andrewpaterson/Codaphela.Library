@@ -181,6 +181,7 @@ class CPPHeaderCache
 {
 protected:
 	CHashMapTemplate<SPPHeaderCacheKey, SPPCachedHeader*>	mcHeaders;	//The newest kept with a key; the rest follow psNext.
+	//noinspection LockConsistency: only NumHeaders reads it without the lock, which is asked once the threads are done.
 	CArrayTemplatePtr<SPPCachedHeader>	mapsHeaders;
 	CMutex								mcMutex;
 	size								muiHits;

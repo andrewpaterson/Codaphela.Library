@@ -141,6 +141,7 @@ struct SMemberCall
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M, class O>
+//noinspection MemberNotInitialised: the Init it calls, with the thunk, sets them.
 void SMemberCall::Init(O* pcObject, void(M::*fFunction)(void))
 {
 	Init<M>(pcObject, fFunction, &MemberCallPlain<M>);
@@ -152,6 +153,7 @@ void SMemberCall::Init(O* pcObject, void(M::*fFunction)(void))
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M, class O>
+//noinspection MemberNotInitialised: the Init it calls, with the thunk, sets them.
 void SMemberCall::Init(O* pcObject, bool(M::*fFunction)(void))
 {
 	Init<M>(pcObject, fFunction, &MemberCallAsk<M>);
@@ -163,6 +165,7 @@ void SMemberCall::Init(O* pcObject, bool(M::*fFunction)(void))
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M, class A, class O>
+//noinspection MemberNotInitialised: the Init it calls, with the thunk, sets them.
 void SMemberCall::Init(O* pcObject, void(M::*fFunction)(A*))
 {
 	Init<M>(pcObject, fFunction, &MemberCallWith<M, A>);
@@ -174,6 +177,7 @@ void SMemberCall::Init(O* pcObject, void(M::*fFunction)(A*))
 //
 //////////////////////////////////////////////////////////////////////////
 template<class M, class A, class V, class O>
+//noinspection MemberNotInitialised: the Init it calls, with the thunk, sets them.
 void SMemberCall::Init(O* pcObject, void(M::*fFunction)(A*, V))
 {
 	Init<M>(pcObject, fFunction, &MemberCallWithValue<M, A, V>);

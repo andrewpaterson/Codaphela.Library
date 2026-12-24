@@ -576,6 +576,7 @@ Ptr<CImage> PNGCreatePaletteImage(ELifetime eLifetime, SPNGInfo* psInfo, uint8* 
 		}
 	}
 
+	//noinspection AllocationSizeArithmetic: the header's reader refuses more than PNG_MAX_PIXELS.
 	puiRGBA = (uint8*)malloc((lsize)psInfo->iWidth * psInfo->iHeight * 4);
 	if (puiRGBA == NULL)
 	{
@@ -785,6 +786,7 @@ Ptr<CImage> LoadPNG(ELifetime eLifetime, const char* szFilename, bool bAddDebug,
 		return NULL;
 	}
 
+	//noinspection AllocationSizeArithmetic: the header's reader refuses more than PNG_MAX_PIXELS.
 	puiPixels = (uint8*)malloc(sInfo.uiRowBytes * sInfo.iHeight);
 	bDecoded = (puiPixels != NULL) && PNGDecodeImage(&acCompressed, &sInfo, puiPixels);
 	acCompressed.Kill();

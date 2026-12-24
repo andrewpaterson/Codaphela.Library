@@ -198,6 +198,7 @@ bool MODReadSamples(ELifetime eLifetime, CFileBasic* pcFile, lsize uiFileSize, P
 	for (i = 0; i < pSong->NumSamples(); i++)
 	{
 		psHeader = &pasHeaders[i];
+		//noinspection UnboundedIndex: a module's samples count from 1.
 		psSample = pSong->GetSample(i + 1);
 		StrCpySafe(psSample->szName, psHeader->szName, sizeof(psSample->szName));
 		psSample->iFineTune = (int8)((psHeader->uiFineTune & 0x08) ? (int)psHeader->uiFineTune - 16 : (int)psHeader->uiFineTune);

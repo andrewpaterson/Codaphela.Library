@@ -29,6 +29,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Open makes mcFile and sets mbOpen, which whatever writes to it asks for first.
 void CSceneFileWriter::Init(const char* szFilename)
 {
 	mszFilename.Init(szFilename);

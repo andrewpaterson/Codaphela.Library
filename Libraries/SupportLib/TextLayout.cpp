@@ -11,6 +11,7 @@
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Layout sets them, the first thing it does.
 void CTextLayout::Init(void)
 {
 	Init(-1);
@@ -20,6 +21,7 @@ void CTextLayout::Init(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Layout sets them, the first thing it does.
 void CTextLayout::Init(int32 iWidth)
 {
 	PreInit();

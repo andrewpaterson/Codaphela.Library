@@ -79,6 +79,7 @@ protected:
 	size				muiMaxInstructions;
 	CMutex				mcMutex;
 	CConditionVariable	mcTurnChanged;
+	//noinspection LockConsistency: Missed reads it in its own unit's turn, when no other thread moves it on.
 	size				muiTurn;		//The unit whose turn it is.
 	CSharedMutex		mcModuleLock;	//Held shared by units finding functions before their turn, exclusive to export.
 	size				muiMissed;		//Turns a unit missed a function exported after it looked (Missed).

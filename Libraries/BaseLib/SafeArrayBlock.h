@@ -11,6 +11,7 @@ class CSafeArrayBlock
 {
 private:
 	CMutex		m;
+	//noinspection LockConsistency: only the counts are read without it, and a count can be old as soon as it is returned either way.
 	CArrayBlock	c;
 
 public:

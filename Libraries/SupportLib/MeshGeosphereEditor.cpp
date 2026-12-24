@@ -289,6 +289,7 @@ void CMeshGeosphereEditor::Generate(CMeshEditor* pcMeshEditor)
 
 	n = miSegments;
 	iStartPosition = pcMeshEditor->NumCorners();
+	//noinspection AllocationSizeArithmetic: the segments are at most MESH_SHAPE_MOST_SEGMENTS.
 	asDirections = (SFloat32Vec3*)malloc(sizeof(SFloat32Vec3) * ExpectedCornerChunkSize());
 	paiTriangle = (int*)malloc(sizeof(int) * (n + 1) * (n + 1));
 

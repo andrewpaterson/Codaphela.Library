@@ -33,6 +33,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 // its sub-classes' Inits.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: PreInit sets them, by PreFields.
 void CCollection::Init(void)
 {
 	PreInit();

@@ -41,6 +41,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: they are its base CTextParser's, whose own Init is given the text.
 void CPreprocessorLexer::Init(char* szFileName)
 {
 	mszFileName = szFileName;

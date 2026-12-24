@@ -140,6 +140,7 @@ int DeflateMatchLength(const uint8* puiCandidate, const uint8* puiCurrent, int i
 // Returns false if the match finding tables can't be allocated.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Deflate starts them for each stream.
 bool CDeflater::Init(CFileWriter* pcOutput, bool bZLib)
 {
 	mpcOutput = pcOutput;

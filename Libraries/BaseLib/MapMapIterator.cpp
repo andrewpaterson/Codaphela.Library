@@ -7,6 +7,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: mbStarted says whether msIter has been started.
 void CMapMapIterator::Init(CMapBlock* pcMapBlock)
 {
 	mpcMap = pcMapBlock;

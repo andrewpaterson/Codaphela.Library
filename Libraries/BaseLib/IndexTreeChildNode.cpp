@@ -6,6 +6,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: the two share a union, and iType says which it holds.
 void CIndexTreeChildNode::Init(CFileDataIndex cFile)
 {
 	u.mcFile.Init(cFile.muiFile, cFile.muiIndex);
@@ -17,6 +18,7 @@ void CIndexTreeChildNode::Init(CFileDataIndex cFile)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: the two share a union, and iType says which it holds.
 void CIndexTreeChildNode::Init(CFileDataIndex* pcFile)
 {
 	u.mcFile.Init(pcFile->muiFile, pcFile->muiIndex);
@@ -28,6 +30,7 @@ void CIndexTreeChildNode::Init(CFileDataIndex* pcFile)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: the two share a union, and iType says which it holds.
 void CIndexTreeChildNode::Init(uint32 uiFile, uint32 uiIndex)
 {
 	u.mcFile.Init(uiFile, uiIndex);
@@ -39,6 +42,7 @@ void CIndexTreeChildNode::Init(uint32 uiFile, uint32 uiIndex)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: the two share a union, and iType says which it holds.
 void CIndexTreeChildNode::Init(CIndexTreeNodeFile* pcMemory)
 {
 	u.mpcMemory = pcMemory;

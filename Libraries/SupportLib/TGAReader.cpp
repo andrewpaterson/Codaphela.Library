@@ -441,6 +441,7 @@ Ptr<CImage> LoadTGA(ELifetime eLifetime, const char* szFilename, bool bAddDebug,
 		bValid = TGAReadInfo(&cFile, uiFileSize, &sInfo);
 		if (bValid)
 		{
+			//noinspection AllocationSizeArithmetic: TGAReadInfo refuses more than TGA_MAX_PIXELS.
 			puiRGBA = (uint8*)malloc((lsize)sInfo.iWidth * sInfo.iHeight * 4);
 			bDecoded = (puiRGBA != NULL) && TGADecodePixels(&cFile, &sInfo, puiRGBA);
 		}

@@ -68,6 +68,7 @@ CCPPCompileOptions* GetDefaultCPPCompileOptions(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: all of them are copied from the defaults.
 void CCPPCompileOptions::Init(void)
 {
 	*this = gcCPPDefaultCompileOptions;

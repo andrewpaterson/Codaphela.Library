@@ -235,6 +235,7 @@ static void* ensureCapacity(struct STimSort* ts, lsize uiCapacity,
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection UnusedStaticFunction: TimSort.inl, included at the end, calls it.
 static int timsort_init(struct STimSort* ts, void* a, lsize len,
 	CMPPARAMS(c, carg),
 	lsize width)

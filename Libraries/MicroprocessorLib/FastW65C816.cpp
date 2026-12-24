@@ -57,6 +57,7 @@ enum EFastW65C816Modify
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: SetBanks sets it, by SetProgramBank.
 void CFastW65C816::Init(CFastW65C816ReadByte fReadByte, CFastW65C816WriteByte fWriteByte, void* pvContext, uint8* puiMemory, uint32 uiMemorySize)
 {
 	muiC = 0;

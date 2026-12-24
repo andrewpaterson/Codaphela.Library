@@ -27,11 +27,13 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: CClass::NewField sets mszDeclaringClass as it makes the field, before this.
 void CField::Init(CClass* pcFieldClass, size uiOffset, CClass* pcContainingClass, const char* szName)
 {
 	mpcFieldClass = pcFieldClass;
 	muiOffset = uiOffset;
 	mpcContainingClass = pcContainingClass;
+	//noinspection UnboundedFormat: CClass::AddField, which makes the field, allocates its name's length after it.
 	strcpy(GetName(), szName);
 }
 

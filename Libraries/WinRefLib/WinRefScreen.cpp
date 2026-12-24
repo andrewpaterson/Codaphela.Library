@@ -30,6 +30,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 // Not watching: windows present nothing to it until it checks or hashes.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: mbHash says whether mcHashFile is open.
 void CWinRefScreen::Init(void)
 {
 	mcArea.Init(0, 0, 0, 0);

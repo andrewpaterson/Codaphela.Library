@@ -33,6 +33,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 // their counts and times to pcStatistics.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: SetSpillDirectory makes it and points mpcSpillStore at it, which whatever uses it asks for first.
 void CCPPUnitSchedule::Init(CCPPBuild* pcBuild, CCPPProgramLinker* pcProgram, CProject* pcProject, CChars* pszErrors, CChars* pszWarnings, CCPPCompileStatistics* pcStatistics)
 {
 	mpcBuild = pcBuild;

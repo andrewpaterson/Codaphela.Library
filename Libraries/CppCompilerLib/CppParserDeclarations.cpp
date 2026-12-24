@@ -876,6 +876,7 @@ bool CCPPParser::SkipMemberInitializer(void)
 bool CCPPParser::SkipFunctionBody(void)
 {
 	//Moves past [: mem-initializers] { body } or try ... catch handlers.
+	//noinspection IgnoredResult: a body needn't be a function try block.
 	Accept(CT_try);
 	if (Accept(CT_Colon))
 	{

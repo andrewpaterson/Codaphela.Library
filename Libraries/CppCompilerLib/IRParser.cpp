@@ -128,6 +128,7 @@ static ETristate IRParseExactIdentifier(CTextParser* pcParser, const char* szIde
 // szFile is only used in error messages and may be NULL.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Parse gives mcParser its text, the first thing it does.
 void CIRParser::Init(CIRModule* pcModule, CCPPErrors* pcErrors, const char* szFile)
 {
 	mpcModule = pcModule;

@@ -6,6 +6,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: mbStarted says whether msIter has been started.
 void CIndexMapIterator::Init(CIndexBlock* pcIndex)
 {
 	mpcIndex = pcIndex;

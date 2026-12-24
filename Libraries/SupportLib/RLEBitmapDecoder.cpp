@@ -151,6 +151,7 @@ bool CRLEBitmapDecoder::Decode(CFileReader* pcFile, uint8* puiIndices)
 			{
 				if (!pcFile->ReadInt8(&uiByte))
 				{
+					//noinspection SwallowedError: only the padding after the last run is missing: every pixel was read.
 					return true;
 				}
 			}

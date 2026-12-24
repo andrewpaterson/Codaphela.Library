@@ -5,6 +5,7 @@
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: mpcCommon points at the one in use, NULL until it is made.
 void CTextBuilder::Init(CUnicodeReader* pcUTF, CText* pcText, CFont* pcFont)
 {
 	mpcUTF = pcUTF;

@@ -1053,6 +1053,7 @@ void CTreeTemplate<M>::InsertDetachedOnAcross(M* psPosData, M* psNewData)
 
 	psPos->psAcross = psNew;
 	psNew->psDown = psPos->psDown;
+	//noinspection CloneInconsistency: a node put across from another has its parent and no children of its own.
 	psNew->psUp = NULL;
 	psNew->psAcross = psOld;
 	miNumElements++;
