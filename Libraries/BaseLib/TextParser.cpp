@@ -1497,6 +1497,8 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 					}
 
 					iExponent = FLOAT_EXPONENT_DEFAULT;
+					lliExponentNumber = 0;
+					iNumExponentDigits = 0;
 					if (uiBase == 10)
 					{
 						cCurrent = mszParserPos[0];
@@ -1521,11 +1523,6 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 								PassPosition();
 								return TRIERROR;
 							}
-						}
-						else
-						{
-							lliExponentNumber = 0;
-							iNumExponentDigits = 0;
 						}
 					}
 					else if (uiBase == 16)
@@ -1554,8 +1551,6 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 						}
 						else
 						{
-							lliExponentNumber = 0;
-							iNumExponentDigits = 0;
 							PassPosition();
 							return TRIERROR;
 						}

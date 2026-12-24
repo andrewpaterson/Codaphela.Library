@@ -543,6 +543,10 @@ static void MeshUnwrapOrient(SMeshUnwrapUVs* psUVs, int iNumCharts)
 			continue;
 		}
 		MeshUnwrapHull(&asHull, psUVs->masUVs.Get((lsize)iFirst), iLast - iFirst);
+		fMinU = 0.0f;
+		fMinV = 0.0f;
+		fMaxU = 0.0f;
+		fMaxV = 0.0f;
 
 		//sBest is the unit along the chosen side: a UV's turned u is along it, its v across it.
 		sBest.Init(1.0f, 0.0f);
@@ -661,6 +665,10 @@ static void MeshUnwrapCoverCells(CBitRows* pcCells, SFloat32Vec2* pasCorners, in
 	int				e;
 	bool			bAny;
 
+	fMinV = 0.0f;
+	fMaxV = 0.0f;
+	fMinU = 0.0f;
+	fMaxU = 0.0f;
 	bAny = false;
 	for (k = 0; k < NUM_FACE_CORNERS; k++)
 	{

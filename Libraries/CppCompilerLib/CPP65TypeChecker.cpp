@@ -54,6 +54,7 @@ void CCPP65TypeChecker::Init(CCPPUnit* pcUnit)
 	mpcDeclarators = pcUnit->GetDeclarators();
 	mpcDesugarings = pcUnit->GetDesugarings();
 	mpcTypeInfo = NULL;
+	mpsResult = NULL;
 	mapcNone.Init();
 	mcFacts.Init();
 	mcFactsMemory.Init(16384);

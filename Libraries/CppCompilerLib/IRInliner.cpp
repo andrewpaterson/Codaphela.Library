@@ -32,6 +32,8 @@ void CIRInliner::Init(CIRModule* pcModule, size uiMaxInstructions, size uiMaxLoo
 {
 	mpcModule = pcModule;
 	mpcCaller = NULL;
+	mpcCallee = NULL;
+	mpcRest = NULL;
 	muiMaxInstructions = uiMaxInstructions;
 	muiMaxLoopInstructions = uiMaxLoopInstructions;
 	muiMaxInlines = uiMaxInlines;

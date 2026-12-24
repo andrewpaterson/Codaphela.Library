@@ -42,6 +42,7 @@ void CTextMarkupParser::Init(void)
 	mpszText = NULL;
 	mpasRuns = NULL;
 	masGroups.Init();
+	msNone.Init();
 	muiRunStart = 0;
 }
 
@@ -171,7 +172,6 @@ STextStyleOverride* CTextMarkupParser::GetOverride(size uiNumGroups)
 {
 	if (uiNumGroups == 0)
 	{
-		msNone.Init();
 		return &msNone;
 	}
 	return &masGroups.Get(uiNumGroups - 1)->sOverride;

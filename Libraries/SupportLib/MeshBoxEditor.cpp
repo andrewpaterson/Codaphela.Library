@@ -258,6 +258,8 @@ void CMeshBoxEditor::Generate(CMeshEditor* pcMeshEditor)
 	iFirstRight = 0;
 	iFirstFront = 0;
 	iFirstBack = 0;
+	iIndex7 = 0;
+	iIndex10 = 0;
 
 	//Top
 	iFirstTop = pcMeshEditor->NumCorners();

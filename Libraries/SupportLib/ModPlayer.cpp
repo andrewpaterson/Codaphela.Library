@@ -1398,6 +1398,8 @@ void CModPlayer::MixNearest8(SModChannel* psChannel, SModMix* psMix, uint16 uiFi
 	bLeft = (psChannel->iLeft != 0) || !bRight;
 
 	bPlaying = true;
+	uiPosition = psChannel->uiPosition;
+	uiFraction = psChannel->uiFraction;
 	if (bLeft)
 	{
 		if (psChannel->iTableLeft != psChannel->iLeft)
@@ -1405,8 +1407,6 @@ void CModPlayer::MixNearest8(SModChannel* psChannel, SModMix* psMix, uint16 uiFi
 			ModBuildGainTable(psLeft, psChannel->iLeft);
 			psChannel->iTableLeft = psChannel->iLeft;
 		}
-		uiPosition = psChannel->uiPosition;
-		uiFraction = psChannel->uiFraction;
 		MixNearest8Side(psChannel, &psMix->sLeft, psLeft, uiFirstFrame, uiNumFrames, &uiPosition, &uiFraction, &bPlaying);
 	}
 	if (bRight)

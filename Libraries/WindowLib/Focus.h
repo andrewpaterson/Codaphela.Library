@@ -45,11 +45,13 @@ class CComponent;
 //The components Tab can move between around the focussed one, in the order of the window's tree (CFocus::MoveFocus).
 struct SFocusTabStops
 {
-	Ptr<CComponent>		pFirst;
-	Ptr<CComponent>		pLast;
-	Ptr<CComponent>		pBefore;  //The last before the focussed component.
-	Ptr<CComponent>		pAfter;  //The first after it.
+	CComponent*			pcFirst;
+	CComponent*			pcLast;
+	CComponent*			pcBefore;  //The last before the focussed component.
+	CComponent*			pcAfter;  //The first after it.
 	bool				bPassed;  //The focussed component has been passed.
+
+	void	Init(void);
 };
 
 

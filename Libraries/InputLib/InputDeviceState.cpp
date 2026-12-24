@@ -33,6 +33,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 void CInputDeviceState::Init(void)
 {
+	mpcDevice = NULL;
 	macSourceStates.Init();
 }
 

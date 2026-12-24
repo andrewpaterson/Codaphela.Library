@@ -39,6 +39,8 @@ void CImageFiller::Init(void* pvBorderColour, CImageAccessor* pcSource, CImage* 
 	mpvBorderColour = pvBorderColour;
 	mpcDestImage = pcDestImage;
 	mpcSourceAccessor = pcSource;
+	mpcDestSubImage = NULL;
+	muiMask = 0;
 
 	mpcDestImage->ReInit(	mpcSourceAccessor->GetWidth(),
 							mpcSourceAccessor->GetImage()->GetHeight(),

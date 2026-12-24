@@ -310,6 +310,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		szOptions = bShared ? ", comdat" : (mpcUnit->GetAttributes()->HasUsedAttribute(pcInit->mpcDeclarator) ? ", keep" : NULL);
 		mbShared = bShared;
 		szBound.Init();
+		iBound = 0;
 		if (bThread && psType->IsReference() && TemporaryType(psType, pcInitialiser))
 		{
 			//Not technically complete (C++ allows it, [class.temporary] p6): each thread's copy starts as zeros, so the

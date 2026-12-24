@@ -633,6 +633,20 @@ bool CFocus::DispatchUnhandledCommand(SComponentInputEvent* psEvent)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void SFocusTabStops::Init(void)
+{
+	pcFirst = NULL;
+	pcLast = NULL;
+	pcBefore = NULL;
+	pcAfter = NULL;
+	bPassed = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Tab, in a dialog, with nothing focussed wanting it: the focus goes to
 // the next or previous component that can be tabbed to, round from the
 // last to the first.  False if there's nowhere for it to go.
@@ -642,28 +656,28 @@ bool CFocus::MoveFocus(bool bForward)
 {
 	SFocusTabStops	sStops;
 	Ptr<CComponent>	pContent;
-	Ptr<CComponent>	pTarget;
+	CComponent*		pcTarget;
 
 	pContent = mpWindow->GetContainer();
 	if (pContent.IsNull())
 	{
 		return false;
 	}
-	sStops.bPassed = false;
+	sStops.Init();
 	FindTabStops(pContent, &sStops);
 	if (bForward)
 	{
-		pTarget = sStops.pAfter.IsNotNull() ? sStops.pAfter : sStops.pFirst;
+		pcTarget = sStops.pcAfter ? sStops.pcAfter : sStops.pcFirst;
 	}
 	else
 	{
-		pTarget = (sStops.bPassed && sStops.pBefore.IsNotNull()) ? sStops.pBefore : sStops.pLast;
+		pcTarget = (sStops.bPassed && sStops.pcBefore) ? sStops.pcBefore : sStops.pcLast;
 	}
-	if (pTarget.IsNull())
+	if (pcTarget == NULL)
 	{
 		return false;
 	}
-	SetFocus(pTarget);
+	SetFocus(pcTarget);
 	return true;
 }
 
@@ -683,20 +697,20 @@ void CFocus::FindTabStops(Ptr<CComponent> pComponent, SFocusTabStops* psStops)
 	}
 	if (pComponent->IsTabStop())
 	{
-		if (psStops->pFirst.IsNull())
+		if (psStops->pcFirst == NULL)
 		{
-			psStops->pFirst = pComponent;
+			psStops->pcFirst = &pComponent;
 		}
-		if (psStops->bPassed && psStops->pAfter.IsNull())
+		if (psStops->bPassed && (psStops->pcAfter == NULL))
 		{
-			psStops->pAfter = pComponent;
+			psStops->pcAfter = &pComponent;
 		}
 		if (pComponent == mpFocussedComponent)
 		{
 			psStops->bPassed = true;
-			psStops->pBefore = psStops->pLast;
+			psStops->pcBefore = psStops->pcLast;
 		}
-		psStops->pLast = pComponent;
+		psStops->pcLast = &pComponent;
 	}
 	for (i = 0; i < pComponent->NumComponents(); i++)
 	{

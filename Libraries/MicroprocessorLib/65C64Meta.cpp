@@ -53,6 +53,7 @@ void C65C64Meta::Init(C65C64MetaTick fTickHigh, C65C64MetaTick fTickLow, void* p
 	mcPins.SetInterruptTraces(&macEIRQB[0], &macEIRQB[1], &macEIRQB[2], &macEIRQB[3], &mcLIRQB);
 
 	mcMPU.Init(&mcPins);
+	mcTimeline.Init();
 
 	mfTickHigh = fTickHigh;
 	mfTickLow = fTickLow;
@@ -68,6 +69,7 @@ void C65C64Meta::Kill(void)
 {
 	size	i;
 
+	mcTimeline.Kill();
 	mcMPU.Kill();
 	mcPins.Kill();
 
