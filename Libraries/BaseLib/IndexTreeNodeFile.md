@@ -203,8 +203,8 @@ leads to another change.
 ### [`CIndexTreeNodeFile::ConvertToFileNode`]
 
 Turns this node's slot for pcNode, a child in memory, into a slot holding the child's place on disk, so that the
-child can be freed.  [`CIndexTreeFile::EvictNode`] calls it, then frees the child whatever it returns.  It first
-checks pcNode against its parent (ValidateParent), and changes nothing if they disagree.
+child can be freed.  [`CIndexTreeFile::EvictNode`] calls it, and frees the child if it returns true.  It first checks
+pcNode against its parent (ValidateParent), and changes nothing if they disagree.
 
 - Returns: true if the slot now holds the child's place.  False, logging an error, if the slot doesn't point to the
   child, or if the child has never been written, is dirty or is deleted.

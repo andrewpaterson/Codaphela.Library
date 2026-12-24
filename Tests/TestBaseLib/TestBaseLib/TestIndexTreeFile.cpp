@@ -3448,6 +3448,57 @@ void TestIndexTreeFileIterateRemoving(EIndexWriteThrough eWriteThrough)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Writing a removal leaves the node above it changed and with no data.
+// Evicting the last key below that node writes it too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileEvictBelowChanged(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+
+	cHelper.Init("Output" _FS_ "IndexTreeEvictBelow", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringInt("AB1", 1));
+	AssertTrue(cAccess.PutStringInt("AB2", 2));
+	AssertTrue(cAccess.PutStringInt("Z", 3));
+	AssertTrue(cIndexTree.Flush());
+
+	AssertTrue(cAccess.DeleteString("AB1"));
+	AssertTrue(cIndexTree.FlushDeleted());
+	AssertTrue(cAccess.EvictString("AB2"));
+	AssertLSize(2, cIndexTree.NumMemoryNodes());
+	AssertTrue(cIndexTree.Flush());
+	AssertTrue(cIndexTree.IsFlushed());
+	AssertTrue(cIndexTree.ValidateIndexTree());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+
+	cController.Begin();
+	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cAccess.Init(&cIndexTree);
+	AssertFalse(cIndexTree.HasKey((uint8*)"AB1", 3));
+	AssertInt(2, cAccess.GetStringInt("AB2"));
+	AssertInt(3, cAccess.GetStringInt("Z"));
+	AssertSize(2, (size)cIndexTree.NumElements());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.RemoveWorkingDirectory();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -3482,6 +3533,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileRemove(IWT_No);
 	TestIndexTreeFileFlushDirtyAndDeleted();
 	TestIndexTreeFileRemoveAndEvict();
+	TestIndexTreeFileEvictBelowChanged();
 	TestIndexTreeFileRemoveNearestFirstFlushed();
 	TestIndexTreeFileRemoveNearestFirst(IWT_Yes);
 	TestIndexTreeFileRemoveNearestFirst(IWT_No);

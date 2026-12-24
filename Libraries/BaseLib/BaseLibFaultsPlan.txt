@@ -520,6 +520,11 @@ which are 64 bit.
   write transaction's isn't.  Decided 2026-12-24, not built: the call that would wait is refused as a direct call is,
   by CLockManager's list of who waits for whom (WaitedFor), also when the circle closes as it waits.  It logs an error
   and returns false, and its transaction stays open with its locks and changes.
+- I37 Done 2026-12-24.  Codabase.  In a write-back index tree, evicting the last key below a node that a written
+  removal had changed freed that node though its parent still pointed to it, and never wrote it: a loop for ever, a
+  crash or a lost removal [test].  A cache smaller than the root's node met it at once, but any size could.
+  CIndexTreeFile::EvictNode writes such a node first, and keeps one it can't let go.  Test:
+  TestIndexTreeFileEvictBelowChanged, TestIndexTreeEvictingSmallCache.
 
 Left out
 --------

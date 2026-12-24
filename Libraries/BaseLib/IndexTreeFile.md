@@ -633,10 +633,13 @@ Marks a node's key removed, for a tree that isn't write-through (RemoveSetPaths)
 
 Frees a node from memory and then each ancestor that has no data and no other child in memory, stopping at the root.
 Each freed node's slot in its parent is turned back into its place on disk
-([`CIndexTreeNodeFile::ConvertToFileNode`]), and a node with data is taken off the data orderer's list first.  The
-node must already be written.
+([`CIndexTreeNodeFile::ConvertToFileNode`]), and a node with data is taken off the data orderer's list.
 
-- Returns: false if a slot couldn't be turned back; the node has been freed all the same.
+In a tree that isn't write-through, a node with changes is written before it is freed (WriteBackPathCaching).  Evict has
+written the first one, but an ancestor can have changes of its own: FlushDeleted leaves the node above a removed key so.
+
+- Returns: false if a node couldn't be written or its slot couldn't be turned back.  That node stays in memory, as its
+  parent still points to it.
 
 ### [`CIndexTreeFile::CanEvict`]
 

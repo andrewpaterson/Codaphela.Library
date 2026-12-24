@@ -4,6 +4,7 @@
 #include "BaseLib/MemoryAllocator.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/StdRandom.h"
 #include "BaseLib/AccessDataOrderer.h"
 #include "BaseLib/IndexTreeEvicting.h"
 #include "BaseLib/IndexTreeEvictedList.h"
@@ -12,10 +13,15 @@
 #include "BaseLib/IndexTreeEvictingAccess.h"
 #include "BaseLib/IndexTreeEvictionStrategyRandom.h"
 #include "BaseLib/IndexTreeEvictionStrategyDataOrderer.h"
+#include "BaseLib/IndexTreeEvictionStrategyFactory.h"
 #include "BaseLib/IndexTreeFileDefaultDataCallback.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertStatistics.h"
 #include "TestIndexTreeEvicting.h"
+
+
+#define SMALL_CACHE_KEYS	60
+#define SMALL_CACHE_STEPS	150
 
 
 void AssertTree(const char* szExpected, CIndexTreeEvicting* pcTree);
@@ -1089,6 +1095,136 @@ void TestIndexTreeEvictingEvictRemoved(EIndexWriteThrough eWriteThrough)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The key of a number: one to three letters, so that some keys start as
+// others do.
+//
+//////////////////////////////////////////////////////////////////////////
+static size SmallCacheKey(size uiKey, char* szKey)
+{
+	size	uiLength;
+
+	uiLength = 0;
+	do
+	{
+		szKey[uiLength] = (char)('a' + (uiKey % 4));
+		uiLength++;
+		uiKey /= 4;
+	}
+	while (uiKey != 0);
+	szKey[uiLength] = 0;
+	return uiLength;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Keys are put, got and removed at random in a tree whose cache holds uiRoom
+// bytes more than the root's children take, which are always in memory, and
+// some fewer.  The tree has what was put, however much it evicts.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeEvictingSmallCache(EIndexWriteThrough eWriteThrough, EIndexTreeEvctionStrategySystemType eStrategy, int iRoom)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeEvicting	cIndexTree;
+	CRandom					cRandom;
+	SLogConfig				sLogConfig;
+	int32					aiValues[SMALL_CACHE_KEYS];
+	char					szKey[8];
+	size					uiKeySize;
+	size					uiKey;
+	int						i;
+	int						iPass;
+	int						iWrong;
+	int32					iValue;
+	int64					iNumElements;
+	lsize					uiCutoff;
+
+	memset(aiValues, 0, sizeof(aiValues));
+	uiCutoff = (lsize)((int32)256 * (int32)sizeof(CIndexTreeChildNode) + iRoom);
+	cHelper.Init("Output" _FS_ "IndexTreeEvictingSmall", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cRandom.Init(1709);
+
+	//A cache too small for the root logs an error at every key.
+	sLogConfig = gcLogger.SetSilent();
+	iWrong = 0;
+	for (iPass = 0; iPass < 3; iPass++)
+	{
+		cController.Begin();
+		AssertTrue(cIndexTree.Init(&cController, "Small", uiCutoff, NULL, CIndexTreeEvictionStrategyFactory::Create(eStrategy), NULL, eWriteThrough, IKR_No));
+		for (i = 0; i < SMALL_CACHE_STEPS; i++)
+		{
+			uiKey = (size)cRandom.Next(0, SMALL_CACHE_KEYS - 1);
+			uiKeySize = SmallCacheKey(uiKey, szKey);
+			switch (cRandom.Next(0, 3))
+			{
+				case 0:
+				case 1:
+					iValue = (int32)iPass * SMALL_CACHE_STEPS + i + 1;
+					iWrong += !cIndexTree.Put((uint8*)szKey, uiKeySize, &iValue, sizeof(int32));
+					aiValues[uiKey] = iValue;
+					break;
+
+				case 2:
+					iWrong += (cIndexTree.Remove((uint8*)szKey, uiKeySize) != (aiValues[uiKey] != 0));
+					aiValues[uiKey] = 0;
+					break;
+
+				default:
+					iValue = 0;
+					iWrong += (cIndexTree.Get((uint8*)szKey, uiKeySize, &iValue, NULL, sizeof(int32)) != (aiValues[uiKey] != 0));
+					iWrong += (iValue != aiValues[uiKey]);
+					break;
+			}
+		}
+
+		iNumElements = 0;
+		for (uiKey = 0; uiKey < SMALL_CACHE_KEYS; uiKey++)
+		{
+			iNumElements += (aiValues[uiKey] != 0);
+		}
+		AssertLong(iNumElements, cIndexTree.NumElements());
+		if (eWriteThrough == IWT_No)
+		{
+			AssertTrue(cIndexTree.Flush());
+		}
+		AssertTrue(cIndexTree.IsFlushed());
+		AssertTrue(cIndexTree.ValidateIndexTree());
+		AssertTrue(cController.End());
+		cIndexTree.Kill();
+	}
+	AssertInt(0, iWrong);
+	gcLogger.SetConfig(&sLogConfig);
+
+	cRandom.Kill();
+	cController.Kill();
+	cHelper.RemoveWorkingDirectory();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeEvictingSmallCaches(void)
+{
+	TestIndexTreeEvictingSmallCache(IWT_No, ITESST_Access, -100);
+	TestIndexTreeEvictingSmallCache(IWT_No, ITESST_Access, 600);
+	TestIndexTreeEvictingSmallCache(IWT_Yes, ITESST_Access, -100);
+	TestIndexTreeEvictingSmallCache(IWT_No, ITESST_Random, -100);
+	TestIndexTreeEvictingSmallCache(IWT_No, ITESST_Random, 600);
+	TestIndexTreeEvictingSmallCache(IWT_Yes, ITESST_Random, -100);
+	TestIndexTreeEvictingSmallCache(IWT_No, ITESST_Modification, 600);
+	TestIndexTreeEvictingSmallCache(IWT_No, ITESST_Creation, 600);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeEvicting(void)
@@ -1115,6 +1251,7 @@ void TestIndexTreeEvicting(void)
 	TestIndexTreeEvictingEvictLastAccessed();
 	TestIndexTreeEvictingEvictRemoved(IWT_No);
 	TestIndexTreeEvictingEvictRemoved(IWT_Yes);
+	TestIndexTreeEvictingSmallCaches();
 	
 	TestStatistics();
 	DataMemoryKill();

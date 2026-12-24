@@ -1428,18 +1428,27 @@ bool CIndexTreeFile::EvictNode(CIndexTreeNodeFile* pcCurrent)
 			return true;
 		}
 
-		if (HasData(pcNode))
+		if ((meWriteThrough == IWT_No) && pcNode->IsDirty())
 		{
-			RemoveReorderData(pcNode);
+			//Writing the removals leaves a node above them changed, which nothing else has written.
+			if (!WriteBackPathCaching(pcNode))
+			{
+				return false;
+			}
 		}
 
+		//A node that can't be its parent's file node stays in memory: the parent still points to it.
 		bResult = pcParent->ConvertToFileNode(pcNode);
-		Free(pcNode);
-
 		if (!bResult)
 		{
 			return false;
 		}
+
+		if (HasData(pcNode))
+		{
+			RemoveReorderData(pcNode);
+		}
+		Free(pcNode);
 
 		pcNode = pcParent;
 

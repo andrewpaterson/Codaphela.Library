@@ -96,7 +96,8 @@ bool CIndexTreeEvictionStrategyRandom::EvictRandomNode(CIndexTreeNodeFile* pcDon
 		}
 		else
 		{
-			if (pcNode != pcDontEvict)
+			//The root is always in memory.
+			if ((pcNode != pcDontEvict) && (pcNode != GetRootNode()))
 			{
 				return EvictNode(pcNode);
 			}

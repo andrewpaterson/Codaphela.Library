@@ -11,7 +11,9 @@ tree, then call PotentiallyEvict with the key they touched.  While the tree's me
 ([`CIndexTreeFile::GetSystemMemorySize`]: what its nodes take, its allocator's headers included) is over the cutoff,
 it asks the eviction strategy to evict one node other than the touched key's.  It stops when the memory is at or
 under the cutoff, when an eviction didn't make it smaller, or when the strategy finds nothing to evict.  So the
-cutoff is a target, not a limit: the memory can stay over it, and the touched key's node is never chosen.
+cutoff is a target, not a limit: the memory can stay over it, and the touched key's node is never chosen.  The root is
+always in memory, so a cutoff smaller than it is never met: the tree works, but keeps little more than the last key and
+logs an error at every touch.
 
 **Evicting a node** ([`CIndexTreeEvicting::EvictNode`]) first tells the eviction callback of its key and data, if it
 has data and the tree has a callback; the callback can refuse.  Then [`CIndexTreeFile::Evict`] writes the node if

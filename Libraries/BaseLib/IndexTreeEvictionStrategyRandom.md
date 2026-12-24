@@ -10,9 +10,7 @@ still in use as readily as what isn't.  The random numbers come from a seeded [`
 nodes each time.  Most of the tests use it (TestNamedIndexes, TestIndexTreeEvicting, TestIndexedData, and
 TestStandardLib's objects tests).  [`CIndexTreeEvictionStrategyFactory`] makes one for [`ITESST_Random`].
 
-When only the root is in memory the walk ends on the root.  Evicting it frees nothing and still succeeds
-([`CIndexTreeFile::EvictNode`] stops at the root), so Run returns true; [`CIndexTreeEvicting::PotentiallyEvict`]
-stops because the memory used didn't go down.
+When only the root is in memory the walk ends on the root, which always stays there, so the attempt fails.
 
 ### [`CIndexTreeEvictionStrategyRandom::mcRandom`]
 
@@ -48,5 +46,5 @@ evictions come from one seeded sequence.
 Walks from the root to a node with no children in memory, choosing among each node's children in memory at random,
 and evicts it with EvictNode.  It keeps a count of the walk's depth that nothing reads.
 
-- Returns: false if the walk ended on pcDontEvict, or if the eviction failed (the tree's callback refused, or the
+- Returns: false if the walk ended on pcDontEvict or on the root, or if the eviction failed (the tree's callback refused, or the
   node couldn't be written).

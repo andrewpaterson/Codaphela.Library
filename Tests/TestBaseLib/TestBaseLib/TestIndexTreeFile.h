@@ -102,6 +102,11 @@ public:
 		CIndexTree::GetNodeKey(pcNode, pacKey);
 	}
 
+	bool FlushDeleted(void)
+	{
+		return CIndexTreeFile::FlushDeleted();
+	}
+
 	CListCharsMinimal* GetNodesStringKeys(CArrayVoidPtr* apvNodes)
 	{
 		return CIndexTreeFile::GetNodesStringKeys(apvNodes);
