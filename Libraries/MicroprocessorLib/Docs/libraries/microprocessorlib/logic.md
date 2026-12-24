@@ -383,6 +383,10 @@ has on them by then ([`CW65CCore::BusEnableChanged`]).  The other outputs always
 the address is out when it would have been without BE, and nothing is driven before it, where a real one drives the last
 address.  A BE that nothing drives changes nothing.  The 65C64 has its family's times.
 
+Stopped by STP, a W65C816S keeps its last cycle on the bus with the data pins let go, as its datasheet says, until it's
+reset.  Waiting in WAI it goes on putting the bank on the data pins while PHI2 is low, and lets go of them while it's
+high ([`CW65CCore::MultiplexData`]).
+
 ## Datasheets
 
 [`FindPartDatasheet`] gives what a part's datasheet says of it, by the start of its part number: its pins by number, and

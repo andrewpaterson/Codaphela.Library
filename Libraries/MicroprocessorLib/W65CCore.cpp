@@ -899,6 +899,10 @@ void CW65CCore::BusEnableChanged(CTimeline* pcTimeline)
 	GetBusCycle()->GetAddress(&cAddress, this);
 	pcPins->WriteRWB(pcTimeline, bRead);
 	pcPins->WriteAddress(pcTimeline, cAddress.GetOffset());
+	if (IsStopped())
+	{
+		return;
+	}
 	if (msState.bPreviousClockLow)
 	{
 		pcPins->WriteData(pcTimeline, cAddress.GetBank());
@@ -907,6 +911,30 @@ void CW65CCore::BusEnableChanged(CTimeline* pcTimeline)
 	{
 		pcPins->WriteData(pcTimeline, GetIOData());
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a processor that waits does as PHI2 changes: the fetch it waits in
+// stays on the bus, its bank on the data pins only while PHI2 is low.
+//
+//////////////////////////////////////////////////////////////////////////
+void CW65CCore::MultiplexData(CTimeline* pcTimeline)
+{
+	CW65Address	cAddress;
+
+	if (!IsBusEnable() || (GetDataOperation() == NULL))
+	{
+		return;
+	}
+	if (msState.bPreviousClockHigh)
+	{
+		GetPins()->ReleaseData(pcTimeline);
+		return;
+	}
+	GetBusCycle()->GetAddress(&cAddress, this);
+	GetPins()->WriteData(pcTimeline, cAddress.GetBank());
 }
 
 
@@ -987,6 +1015,10 @@ void CW65CCore::InputTransition(CTimeline* pcTimeline)
 				ExecutPhi2Rising(pcTimeline);
 			}
 		}
+		else if (msState.bWaiting && (fallingEdge || risingEdge))
+		{
+			MultiplexData(pcTimeline);
+		}
 	}
 
 	msState.bIrq = bIrq;
@@ -1029,6 +1061,11 @@ void CW65CCore::ExecutPhi2Falling(CTimeline* pcTimeline)
 	}
 
 	Cycle(this);
+	if (IsStopped())
+	{
+		//PHI2 is held high in it: STP's last cycle stays on the bus, and the bank isn't on the data pins again.
+		return;
+	}
 
 	pcDataOperation = GetDataOperation();
 	if (pcDataOperation)

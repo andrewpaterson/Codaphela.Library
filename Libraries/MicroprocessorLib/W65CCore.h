@@ -226,6 +226,7 @@ public:
 			void				ToInstructionDescription(CChars* psz);
 
 			void				BusEnableChanged(CTimeline* pcTimeline);
+			void				MultiplexData(CTimeline* pcTimeline);
 			void				ExecutPhi2Falling(CTimeline* pcTimeline);
 			void				ExecutPhi2Rising(CTimeline* pcTimeline);
 			CW65Address*		GetAddress(void);

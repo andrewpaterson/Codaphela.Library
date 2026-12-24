@@ -761,6 +761,104 @@ void TestProcessorChipsW65C816BankFight(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Runs the processor from memory that has uiOpcode everywhere, its vectors
+// too, until well after it has executed it.
+//
+//////////////////////////////////////////////////////////////////////////
+void RunOneOpcode(SProcessorTimesTest* psTest, uint8 uiOpcode)
+{
+	CTrace*		apcUnused[8];
+	CConstant*	pcMemory;
+	CTrace*		pcTrace;
+	CLogicPort*	pcOutput;
+	size		i;
+	size		j;
+
+	pcMemory = psTest->cBoard.Input("Memory", 0, 8, apcUnused);
+	for (j = 0; j < 8; j++)
+	{
+		pcTrace = (j == 4) ? psTest->pcData : psTest->cBoard.NewTrace();
+		if (j != 4)
+		{
+			psTest->pcPins->GetData()->GetPort(j)->Connect(pcTrace);
+		}
+		pcOutput = pcMemory->GetConstantPins()->GetOutput(j);
+		pcOutput->Disconnect(psTest->cBoard.mpcTimeline);
+		pcOutput->WriteImpedance(psTest->cBoard.mpcTimeline);
+		pcOutput->Connect(pcTrace);
+	}
+	psTest->Run(100);
+	for (i = 0; i < 20; i++)
+	{
+		psTest->Clock(true);
+		psTest->Run(50);
+		for (j = 0; (j < 8) && (psTest->Voltage(psTest->pcRWB) > psTest->fHalf); j++)
+		{
+			pcMemory->GetConstantPins()->GetOutput(j)->WriteBool(psTest->cBoard.mpcTimeline, ((uiOpcode >> j) & 1) != 0);
+		}
+		psTest->Run(50);
+		for (j = 0; j < 8; j++)
+		{
+			pcMemory->GetConstantPins()->GetOutput(j)->WriteImpedance(psTest->cBoard.mpcTimeline);
+		}
+		psTest->Clock(false);
+		psTest->Run(100);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Stopped, its last cycle stays on the bus and it has let go of the data
+// whatever PHI2 and BE do.  Waiting, the bank is on the data pins only while
+// PHI2 is low.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProcessorChipsW65C816Halted(void)
+{
+	SProcessorTimesTest	sTest;
+	size				i;
+
+	sTest.Init(5.0f);
+	RunOneOpcode(&sTest, 0xDB);
+	AssertTrue(sTest.pcChip->GetMPU()->IsStopped());
+	for (i = 0; i < 2; i++)
+	{
+		AssertFalse(sTest.IsDriven(sTest.pcData));
+		AssertTrue(sTest.IsDriven(sTest.pcAddress));
+		AssertTrue(sTest.Voltage(sTest.pcVPA) < sTest.fHalf);
+		sTest.Clock(true);
+		sTest.Run(100);
+		AssertFalse(sTest.IsDriven(sTest.pcData));
+		sTest.Clock(false);
+		sTest.Run(100);
+		sTest.Enable(false);
+		sTest.Run(20);
+		AssertFalse(sTest.IsDriven(sTest.pcAddress));
+		sTest.Enable(true);
+		sTest.Run(20);
+	}
+	sTest.Kill();
+
+	sTest.Init(5.0f);
+	RunOneOpcode(&sTest, 0xCB);
+	AssertTrue(sTest.pcChip->GetMPU()->IsWaiting());
+	for (i = 0; i < 2; i++)
+	{
+		AssertTrue(sTest.IsDriven(sTest.pcData));
+		sTest.Clock(true);
+		sTest.Run(100);
+		AssertFalse(sTest.IsDriven(sTest.pcData));
+		AssertTrue(sTest.IsDriven(sTest.pcAddress));
+		sTest.Clock(false);
+		sTest.Run(100);
+	}
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // BE low lets go of the address, data and RWB pins, and of nothing else,
 // whatever the clock does; high, what the cycle has by then is on them.
 //
@@ -1336,6 +1434,7 @@ void TestProcessorChips(void)
 	TestProcessorChipsW65C816HeldData();
 	TestProcessorChipsW65C816BankFight();
 	TestProcessorChipsW65C816BusEnable();
+	TestProcessorChipsW65C816Halted();
 	TestProcessorChips65C64();
 	TestProcessorChipsOscilloscope();
 	TestProcessorChipsRemoveEvent();
