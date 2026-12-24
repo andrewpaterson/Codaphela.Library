@@ -25,7 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "PrimitiveTypes.h"
 
 
-//How a struct of plain data is written in a file that every build reads.
+//Says how a struct of plain data, T, is written in a file that every build reads.
 template<class T>
 struct SDataOnDisk
 {
