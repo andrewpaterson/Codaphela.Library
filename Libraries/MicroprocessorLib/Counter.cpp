@@ -61,6 +61,7 @@ void CCounter::Class(void)
 	U_Bool(mbUnset);
 	U_Bool(mbSynchronousLoad);
 	U_Bool(mbSynchronousReset);
+	//noinspection RepeatedExpression: each class lists its own fields.
 	U_Unknown(CClockEdge, mcClock);
 }
 

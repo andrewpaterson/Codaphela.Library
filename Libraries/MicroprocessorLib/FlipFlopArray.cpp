@@ -335,10 +335,7 @@ void CFlipFlopArray::SaveXML(CXMLWriter* pcWriter)
 			pcWriter->Attribute(szName.Text(), true);
 			szName.Kill();
 		}
-		szName.Init("clock");
-		szName.Append((int32)(i + 1));
-		macClocks[i].SaveXML(pcWriter, szName.Text());
-		szName.Kill();
+		macClocks[i].SaveNumberedXML(pcWriter, "clock", i + 1);
 	}
 }
 
@@ -370,11 +367,7 @@ bool CFlipFlopArray::LoadXML(CMarkupTag* pcTag)
 			mabUnset[i] = false;
 		}
 		szName.Kill();
-		szName.Init("clock");
-		szName.Append((int32)(i + 1));
-		bLoaded = macClocks[i].LoadSavedXML(pcTag, szName.Text());
-		szName.Kill();
-		if (!bLoaded)
+		if (!macClocks[i].LoadSavedNumberedXML(pcTag, "clock", i + 1))
 		{
 			return false;
 		}

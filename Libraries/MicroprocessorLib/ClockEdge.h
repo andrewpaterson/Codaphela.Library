@@ -54,6 +54,8 @@ public:
 	void	SaveXML(CXMLWriter* pcWriter, const char* szName);
 	bool	LoadXML(CMarkupTag* pcTag, const char* szName);
 	bool	LoadSavedXML(CMarkupTag* pcTag, const char* szName);  //Low if a state from before it was saved doesn't have it.
+	void	SaveNumberedXML(CXMLWriter* pcWriter, const char* szName, size uiNumber);  //As clock1.
+	bool	LoadSavedNumberedXML(CMarkupTag* pcTag, const char* szName, size uiNumber);
 };
 
 

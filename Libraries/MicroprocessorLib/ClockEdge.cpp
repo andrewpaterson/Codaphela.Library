@@ -100,3 +100,35 @@ bool CClockEdge::LoadSavedXML(CMarkupTag* pcTag, const char* szName)
 	return LoadXML(pcTag, szName);
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CClockEdge::SaveNumberedXML(CXMLWriter* pcWriter, const char* szName, size uiNumber)
+{
+	CChars	szNumbered;
+
+	szNumbered.Init(szName);
+	szNumbered.Append((int32)uiNumber);
+	SaveXML(pcWriter, szNumbered.Text());
+	szNumbered.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CClockEdge::LoadSavedNumberedXML(CMarkupTag* pcTag, const char* szName, size uiNumber)
+{
+	CChars	szNumbered;
+	bool	bLoaded;
+
+	szNumbered.Init(szName);
+	szNumbered.Append((int32)uiNumber);
+	bLoaded = LoadSavedXML(pcTag, szNumbered.Text());
+	szNumbered.Kill();
+	return bLoaded;
+}
+
