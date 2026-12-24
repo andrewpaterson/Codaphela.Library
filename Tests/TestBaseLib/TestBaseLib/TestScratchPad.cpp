@@ -152,6 +152,11 @@ void TestScratchPadNoRoom(void)
 {
 #ifdef BUILD_64
 	CScratchPad		cPad;
+	lsize			uiMaxDebugAllocatorSize;
+
+	//A debug build breaks on an allocation as big as these.
+	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
+	InitAllocatorDebug(MAX_LSIZE);
 
 	cPad.Init(64);
 	AssertNotNull(cPad.Add(10));
@@ -159,6 +164,8 @@ void TestScratchPadNoRoom(void)
 	AssertNotNull(cPad.Add(10));
 	AssertSize(2 * (10 + sizeof(SSPNode)), cPad.GetUsedSize());
 	cPad.Kill();
+
+	InitAllocatorDebug(uiMaxDebugAllocatorSize);
 #endif // BUILD_64
 }
 

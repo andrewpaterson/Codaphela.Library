@@ -749,6 +749,11 @@ void TestGeneralMemoryNoRoom(void)
 #ifdef BUILD_64
 	CGeneralMemory	cMemory;
 	char*			sz;
+	lsize			uiMaxDebugAllocatorSize;
+
+	//A debug build breaks on an allocation as big as these.
+	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
+	InitAllocatorDebug(MAX_LSIZE);
 
 	cMemory.Init();
 	AssertNull(cMemory.Add((lsize)1 << 62));
@@ -760,6 +765,8 @@ void TestGeneralMemoryNoRoom(void)
 	AssertNull(cMemory.Grow(sz, (lsize)1 << 62));
 	AssertString("Hello", sz);
 	cMemory.Kill();
+
+	InitAllocatorDebug(uiMaxDebugAllocatorSize);
 #endif // BUILD_64
 }
 
