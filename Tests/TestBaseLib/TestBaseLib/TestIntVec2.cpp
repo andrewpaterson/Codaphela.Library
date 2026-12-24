@@ -1,4 +1,12 @@
 #include "BaseLib/IntVec2.h"
+#include "BaseLib/Int64Vec3.h"
+#include "BaseLib/Int32Vec4.h"
+#include "BaseLib/Int32Vec3.h"
+#include "BaseLib/Int32Vec2.h"
+#include "BaseLib/Int16Vec4.h"
+#include "BaseLib/Int16Vec3.h"
+#include "BaseLib/IntVec4.h"
+#include "BaseLib/IntVec3.h"
 #include "BaseLib/Int16Vec2.h"
 #include "BaseLib/UInt32Vec2.h"
 #include "BaseLib/SizeVec2.h"
@@ -50,7 +58,7 @@ void TestIntVec2Magnitude(void)
 	SIntVec2	si;
 
 	si.Init(12000, 16000);
-	AssertInt(20000, si.Magnitude());
+	AssertFloat(20000.0f, si.Magnitude(), 1);
 }
 
 
@@ -104,6 +112,123 @@ void TestUnsignedVec2LerpDown(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A length is a float32, which holds one the elements' type can't, and an
+// unsigned vector has one too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWholeNumberVecLengths(void)
+{
+	SInt16Vec2		sInt16Vec2(30000, 30000);
+	SInt16Vec4		sInt16Vec4(-32768, -32768, -32768, -32768);
+	SInt32Vec3		sInt32Vec3(2000000000, -2000000000, 2000000000);
+	SUInt32Vec2		sUInt32Vec2(4000000000U, 3000000000U);
+	SSizeVec2		sSizeVec2(3000, 4000);
+
+	AssertFloat(42426.4069f, sInt16Vec2.Magnitude(), 1);
+	AssertFloat(65536.0f, sInt16Vec4.Magnitude(), 1);
+	AssertFloat(3464101615.0f, sInt32Vec3.Magnitude(), 0);
+	AssertFloat(5000000000.0f, sUInt32Vec2.Magnitude(), 0);
+	AssertFloat(5000.0f, sSizeVec2.Magnitude(), 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A dot product is wider than the elements.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWholeNumberVecDots(void)
+{
+	SInt16Vec2		sInt16Vec2(300, 300);
+	SInt16Vec3		sInt16Vec3(300, -300, 20000);
+	SInt16Vec4		sInt16Vec4(20000, 20000, 20000, 20000);
+	SInt32Vec2		sInt32Vec2(2000000000, 1);
+	SInt32Vec3		sInt32Vec3(100000, 100000, 100000);
+	SInt32Vec4		sInt32Vec4(100000, 100000, 100000, -100000);
+	SIntVec2		sIntVec2(30000, 1000);
+	SIntVec3		sIntVec3(1000, 1000, 1000);
+	SIntVec4		sIntVec4(1000, 1000, 1000, 1000);
+
+	AssertInt(180000L, Int16Vec2Dot(&sInt16Vec2, &sInt16Vec2));
+	AssertInt(400180000L, Int16Vec3Dot(&sInt16Vec3, &sInt16Vec3));
+	AssertInt(1600000000L, Int16Vec4Dot(&sInt16Vec4, &sInt16Vec4));
+	AssertLong(4000000000000000001LL, Int32Vec2Dot(&sInt32Vec2, &sInt32Vec2));
+	AssertLong(30000000000LL, Int32Vec3Dot(&sInt32Vec3, &sInt32Vec3));
+	AssertLong(40000000000LL, Int32Vec4Dot(&sInt32Vec4, &sInt32Vec4));
+	AssertLong(901000000LL, IntVec2Dot(&sIntVec2, &sIntVec2));
+	AssertLong(3000000LL, Int32Vec3Dot(&sIntVec3, &sIntVec3));
+	AssertLong(4000000LL, IntVec4Dot(&sIntVec4, &sIntVec4));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Part of the way is measured from the start, so the start and the end are
+// exact however big they are, and part way from a point to itself is there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWholeNumberVecLerps(void)
+{
+	SInt32Vec2	sInt32Vec2;
+	SInt32Vec3	sInt32Vec3;
+	SInt32Vec4	sInt32Vec4;
+	SInt64Vec3	sInt64Vec3;
+	SInt16Vec2	sInt16Vec2;
+	SIntVec3	sIntVec3;
+	SUInt32Vec2	sUInt32Vec2;
+
+	SInt32Vec3	sBig(16777217, -16777217, 2000000000);
+	SInt32Vec3	sFar(16777217, 16777217, -2000000000);
+	Int32Vec3Lerp(&sInt32Vec3, &sBig, &sFar, 0.0f);
+	AssertTrue(sInt32Vec3 == sBig);
+	Int32Vec3Lerp(&sInt32Vec3, &sBig, &sFar, 1.0f);
+	AssertTrue(sInt32Vec3 == sFar);
+	Int32Vec3Lerp(&sInt32Vec3, &sBig, &sFar, 0.5f);
+	AssertTrue(sInt32Vec3 == SInt32Vec3(16777217, 0, 0));
+
+	SInt32Vec4	sFour(16777217, 3, -3, 0);
+	Int32Vec4Lerp(&sInt32Vec4, &sFour, &sFour, 0.5f);
+	AssertTrue(sInt32Vec4 == sFour);
+	Int32Vec4InterpolatePosition(&sInt32Vec4, &sFour, &sFour, 0.5f);
+	AssertTrue(sInt32Vec4 == sFour);
+
+	SInt32Vec2	sTwo(3, -3);
+	SInt32Vec2	sTwoFar(16777220, 7);
+	Int32Vec2InterpolatePosition(&sInt32Vec2, &sTwo, &sTwo, 0.5f);
+	AssertTrue(sInt32Vec2 == sTwo);
+	Int32Vec2Lerp(&sInt32Vec2, &sTwo, &sTwoFar, 1.0f);
+	AssertTrue(sInt32Vec2 == sTwoFar);
+	Int32Vec2Lerp(&sInt32Vec2, &sTwo, &sTwoFar, 0.7f);
+	AssertInt(4L, sInt32Vec2.y);
+
+	SInt64Vec3	sHuge(1152921504606846977LL, 5, -7);
+	Int64Vec3Lerp(&sInt64Vec3, &sHuge, &sHuge, 0.25f);
+	AssertTrue(sInt64Vec3 == sHuge);
+	Int64Vec3InterpolatePosition(&sInt64Vec3, &sHuge, &sHuge, 0.25f);
+	AssertTrue(sInt64Vec3 == sHuge);
+
+	SInt16Vec2	sLow(-30000, 3);
+	SInt16Vec2	sHigh(30000, 3);
+	Int16Vec2Lerp(&sInt16Vec2, &sLow, &sHigh, 1.0f);
+	AssertTrue(sInt16Vec2 == sHigh);
+	Int16Vec2InterpolatePosition(&sInt16Vec2, &sLow, &sHigh, 0.5f);
+	AssertTrue(sInt16Vec2 == SInt16Vec2(0, 3));
+
+	SIntVec3	sInts(3, -3, 101);
+	Int32Vec3InterpolatePosition(&sIntVec3, &sInts, &sInts, 0.3f);
+	AssertTrue(sIntVec3 == sInts);
+
+	SUInt32Vec2	sUnsigned(0, 4000000001U);
+	SUInt32Vec2	sUnsignedFar(16777217, 1);
+	UInt32Vec2Lerp(&sUInt32Vec2, &sUnsigned, &sUnsignedFar, 1.0f);
+	AssertTrue(sUInt32Vec2 == sUnsignedFar);
+	UInt32Vec2InterpolatePosition(&sUInt32Vec2, &sUnsigned, &sUnsigned, 0.5f);
+	AssertTrue(sUInt32Vec2 == sUnsigned);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIntVec2(void)
@@ -118,6 +243,9 @@ void TestIntVec2(void)
 	TestUnsignedVec2LerpDown();
 
 	NumberKill();
+	TestWholeNumberVecLengths();
+	TestWholeNumberVecDots();
+	TestWholeNumberVecLerps();
 	TestStatistics();
 }
 

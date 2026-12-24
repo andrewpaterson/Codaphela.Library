@@ -157,6 +157,34 @@ void TestMatricesSavedWhole(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The box of an empty bounds, or of no points, is a point: it holds nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloat32BoxOfNothing(void)
+{
+	SFloat32Box		sBox;
+	SFloat32Bounds	sBounds;
+	SFloat32Vec3	sPoint(0.0f, 0.0f, 0.0f);
+	int				i;
+
+	sBounds.Init();
+	sBox.Init(&sBounds);
+	for (i = 0; i < 3; i++)
+	{
+		AssertFloat(0.0f, sBox.afHalfLengths[i], 5);
+	}
+	AssertTrue(sBox.sCenter == sPoint);
+	AssertFloat(0.0f, sBox.Volume(), 5);
+	AssertFalse(sBox.Contains(&sPoint));
+
+	sBox.Init(&sPoint, sizeof(SFloat32Vec3), 0);
+	AssertFloat(0.0f, sBox.afHalfLengths[0], 5);
+	AssertFloat(0.0f, sBox.Volume(), 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloat32Box(void)
@@ -166,6 +194,7 @@ void TestFloat32Box(void)
 	TestFloat32BoxFromPoints();
 	TestFloat32BoxTurned();
 	TestMatricesSavedWhole();
+	TestFloat32BoxOfNothing();
 
 	TestStatistics();
 }

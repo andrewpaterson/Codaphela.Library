@@ -131,7 +131,11 @@ void SFloat4x4::Print(CChars* psz, bool bOneLine, int iWholeNumbers, int iDecima
 {
 	int32	i[4];
 
-	if (bOneLine)
+	if (iWholeNumbers != -1)
+	{
+		//As the caller asked.
+	}
+	else if (bOneLine)
 	{
 		iWholeNumbers = 0;
 	}

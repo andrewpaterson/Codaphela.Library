@@ -1,5 +1,9 @@
 #include "BaseLib/Float64Vec4.h"
 #include "BaseLib/Double4x4.h"
+#include "BaseLib/Float64Vec3.h"
+#include "BaseLib/Numbers.h"
+#include "BaseLib/Chars.h"
+#include "BaseLib/Float4x4.h"
 #include "TestLib/Assert.h"
 
 
@@ -86,6 +90,58 @@ void TestFloat64Vec4TransformInPlace(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A matrix of three axes and a position is a transform's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDouble4x4FromVectors(void)
+{
+	SDouble4x4		sMatrix;
+	SFloat64Vec3	sX(1.0, 2.0, 3.0);
+	SFloat64Vec3	sY(4.0, 5.0, 6.0);
+	SFloat64Vec3	sZ(7.0, 8.0, 9.0);
+	SFloat64Vec3	sP(10.0, 11.0, 12.0);
+
+	sMatrix.Init(&sX, &sY, &sZ, &sP);
+	AssertTrue(sMatrix.x == SFloat64Vec4(1.0, 2.0, 3.0, 0.0));
+	AssertTrue(sMatrix.y == SFloat64Vec4(4.0, 5.0, 6.0, 0.0));
+	AssertTrue(sMatrix.z == SFloat64Vec4(7.0, 8.0, 9.0, 0.0));
+	AssertTrue(sMatrix.pos == SFloat64Vec4(10.0, 11.0, 12.0, 1.0));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A matrix is printed to the count of whole numbers asked for, and with
+// none to the most any element has.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDouble4x4Print(void)
+{
+	SDouble4x4	sMatrix;
+	SFloat4x4	sFloats;
+	CChars		sz;
+
+	NumberInit();
+	sMatrix.Init();
+	sFloats.Init();
+	sz.Init();
+	sMatrix.Print(&sz, false, 4, 1);
+	AssertString("[   1.0,   0.0,   0.0,   0.0]\n[   0.0,   1.0,   0.0,   0.0]\n[   0.0,   0.0,   1.0,   0.0]\n[   0.0,   0.0,   0.0,   1.0]\n", sz.Text());
+	sz.Kill();
+	sz.Init();
+	sFloats.Print(&sz, false, 4, 1);
+	AssertString("[   1.0,   0.0,   0.0,   0.0]\n[   0.0,   1.0,   0.0,   0.0]\n[   0.0,   0.0,   1.0,   0.0]\n[   0.0,   0.0,   0.0,   1.0]\n", sz.Text());
+	sz.Kill();
+	sz.Init();
+	sFloats.Print(&sz, true, -1, 1);
+	AssertString("[1.0,0.0,0.0,0.0][0.0,1.0,0.0,0.0][0.0,0.0,1.0,0.0][0.0,0.0,0.0,1.0]", sz.Text());
+	sz.Kill();
+	NumberKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloat64Vec4(void)
@@ -99,6 +155,8 @@ void TestFloat64Vec4(void)
 	TestFloat64Vec4TransformInPlace();
 
 	NumberKill();
+	TestDouble4x4FromVectors();
+	TestDouble4x4Print();
 	TestStatistics();
 }
 

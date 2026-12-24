@@ -3,7 +3,7 @@
 The lines of a [`CLinePositionCache`] on one x, or on one y.  The cache keeps two arrays of them ([`CArrayLineRow`]):
 a row for each y that has a horizontal line, and one for each x that has a vertical line.  A row is its coordinate and
 an array of copies of the lines, in the order the cache added them.  The cache makes a row the first time a line with
-its coordinate is added and never removes it, so a row can be empty after a split.
+its coordinate is added and never removes it.
 
 ### [`CLineRow::miKey`]
 
@@ -12,8 +12,8 @@ it.  Nothing reads it but GetKey, which nothing calls: the cache finds a row thr
 
 ### [`CLineRow::macLines`]
 
-The row's lines.  [`CLinePositionCache::AddLine`] adds to it, and [`CLinePositionCache::RemoveLine`] removes from it,
-through GetLines.  Kill frees it.
+The row's lines.  [`CLinePositionCache::AddLine`] adds to it, and [`CLinePositionCache::SplitRow`] puts two halves in
+a line's place, through GetLines.  Kill frees it.
 
 ### [`CLineRow::Init`]
 
@@ -52,10 +52,9 @@ Its user is [`LineSplitter.h`]:
    a junction of each point where both answer and at least one of the two lines carries on through.
 3. SplitLines calls Split at each junction, then GetLines for the pieces.
 
-Split and the two Get functions look only at the first line of the row that the point is on.  So the cache is for
-lines that have been merged ([`MinimiseLines`]), where no two lines of a row share a point but at their ends.  With
-two lines of a row lying over each other, a split at a point that is the end of the first and the middle of the second
-cuts neither.
+The two Get functions look only at the first line of the row that the point is on, so CalculateLineJunctions finds the
+junctions of lines that have been merged ([`MinimiseLines`]), where no two lines of a row share a point but at their
+ends.  Split cuts every line the point is inside of, whether they lie over each other or not.
 
 ### [`CLinePositionCache::macVerticalRows`]
 
@@ -86,13 +85,13 @@ Kills every row of both arrays (KillRows) and the two maps.
 
 ### [`CLinePositionCache::Split`]
 
-Cuts the vertical line and the horizontal line through a point in two at that point.  Split(ps) takes the point and
+Cuts the vertical lines and the horizontal lines through a point in two at that point.  Split(ps) takes the point and
 Split(x, y) its coordinates.
 
-For each of the two it takes the first line of the point's row that the point is on.  If the point is strictly between
-the line's ends, it removes the line and adds two in its place, one from the line's lowest end to the point and one
-from the point to its highest end.  So both halves run north, or west, whichever way the line ran, and they go after
-the other lines of their row.  A point that is a line's end, or on no line, changes nothing.
+Of the row for x and the column for y it takes every line that the point is on and isn't an end of, removes it and
+adds two in its place, one from the line's lowest end to the point and one from the point to its highest end
+(SplitRow).  So both halves run north, or west, whichever way the line ran, and they go after the other lines of their
+row.  A point that is a line's end, or on no line, changes nothing.
 
 Pointers the cache returned earlier are stale after a split that cut a line.
 
@@ -134,17 +133,15 @@ pacRows and its index into the map.
 - `iKey`: the coordinate the line is filed under.
 - `pcLine`: the line to copy.
 
-### [`CLinePositionCache::RemoveLine`]
+### [`CLinePositionCache::SplitRow`]
 
-Removes a line from the row for iKey, the lines after it moving down.  pcLine must point at a line in that row, as
-GetLine returns: its index is worked out from its address ([`CArrayTemplate::GetIndex`]) and passed on without
-checking that one was found.  The row stays, and keeps its place, when its last line goes.  It does nothing if there
+Cuts in two each line of the row for iKey that the point (x, y) is on and isn't an end of.  Each is removed, the lines
+after it moving down, and its halves are added at the row's end.  The row keeps its place.  It does nothing if there
 is no row for iKey.
 
 - `pacRows`: the array of rows, vertical or horizontal.
 - `pcIndices`: that array's map from a coordinate to a row's index.
-- `iKey`: the coordinate of the line's row.
-- `pcLine`: the line in the row to remove.
+- `iKey`: the coordinate of the row.
 
 ### [`CLinePositionCache::GetLine`]
 

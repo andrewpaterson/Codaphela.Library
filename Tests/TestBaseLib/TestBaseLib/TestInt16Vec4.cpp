@@ -49,7 +49,7 @@ void TestInt16Vec4Magnitude(void)
 	SInt16Vec4	si;
 
 	si.Init(20123, 13459, 478, -3423);
-	AssertShort(24454, si.Magnitude());
+	AssertFloat(24454.5542f, si.Magnitude(), 1);
 }
 
 

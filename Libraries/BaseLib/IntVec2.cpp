@@ -81,9 +81,9 @@ int SIntVec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int IntVec2LengthSq(const SIntVec2 *psV)
+longint IntVec2LengthSq(const SIntVec2 *psV)
 {
-	return psV->x * psV->x + psV->y * psV->y;
+	return (longint)psV->x * psV->x + (longint)psV->y * psV->y;
 }
 
 
@@ -91,9 +91,9 @@ int IntVec2LengthSq(const SIntVec2 *psV)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int IntVec2Dot(const SIntVec2* psV1, const SIntVec2* psV2)
+longint IntVec2Dot(const SIntVec2* psV1, const SIntVec2* psV2)
 {
-	return psV1->x * psV2->x + psV1->y * psV2->y;
+	return (longint)psV1->x * psV2->x + (longint)psV1->y * psV2->y;
 }
 
 
@@ -173,8 +173,8 @@ SIntVec2* IntVec2Scale(SIntVec2 *psOut, const SIntVec2 *psV, float32 s)
 //////////////////////////////////////////////////////////////////////////
 SIntVec2* IntVec2Lerp(SIntVec2 *psOut, const SIntVec2* psV1, const SIntVec2* psV2, float32 s)
 {
-	psOut->x = psV1->x + (int)(s * (psV2->x - psV1->x));
-	psOut->y = psV1->y + (int)(s * (psV2->y - psV1->y));
+	psOut->x = (int)LerpInteger(psV1->x, psV2->x, s);
+	psOut->y = (int)LerpInteger(psV1->y, psV2->y, s);
 	return psOut;
 }
 
@@ -240,11 +240,6 @@ void IntVec2MinMax(SIntVec2* psMin, SIntVec2* psMax, SIntVec2* asIn, int iInStri
 //////////////////////////////////////////////////////////////////////////
 void IntVec2InterpolatePosition(SIntVec2* psVecDest, const SIntVec2* psVec1, const SIntVec2* psVec2, float32 fWeight)
 {
-	SIntVec2		sVec1;
-	SIntVec2		sVec2;
-
-	IntVec2Scale(&sVec1, psVec1, 1.0f - fWeight);
-	IntVec2Scale(&sVec2, psVec2, fWeight);
-	IntVec2Add(psVecDest, &sVec1, &sVec2);
+	IntVec2Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

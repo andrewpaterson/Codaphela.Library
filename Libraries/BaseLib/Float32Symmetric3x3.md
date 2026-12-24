@@ -72,12 +72,13 @@ axes as its vectors.
 
 Sets psDest to the pseudo inverse of the matrix times psVector: the solution of matrix times psDest equals psVector,
 as far as the matrix decides one.  It calls Eigen, and for each eigenvector adds the vector times (its dot with
-psVector, divided by its eigenvalue).  An eigenvector whose value's size is under fCutOff times the largest value's
-size is left out, so nothing is added along a direction the matrix says nothing about.  A matrix of all zeros gives a
-psDest of zero.
+psVector, divided by its eigenvalue).  An eigenvector whose value is 0, or whose value's size is under fCutOff times
+the largest value's size, is left out, so nothing is added along a direction the matrix says nothing about.  A matrix
+of all zeros gives a psDest of zero.
 
-A cut-off of 0 leaves nothing out, and then an eigenvalue of exactly 0 is divided by: a matrix with one gave
-not-a-numbers and an infinity in a test.  [`SIsosurfaceFit::Solve`] passes [`ISOSURFACE_FIT_CUT_OFF`].
+A cut-off of 0 leaves out only an eigenvalue of exactly 0.  One that should be 0 may come out of Eigen as a very small
+number instead, so a caller whose matrix may have one passes a cut-off: [`SIsosurfaceFit::Solve`] passes
+[`ISOSURFACE_FIT_CUT_OFF`].
 
 - `psDest`: where the answer goes.  It is zeroed before psVector is read, so it must not be psVector.
-- `fCutOff`: the share of the largest eigenvalue's size below which an eigenvalue counts as zero; more than 0.
+- `fCutOff`: the share of the largest eigenvalue's size below which an eigenvalue counts as zero.

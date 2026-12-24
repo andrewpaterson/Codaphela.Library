@@ -72,6 +72,25 @@ float64		det3x3(float64 fA1, float64 fA2, float64 fA3, float64 fB1, float64 fB2,
 float32		SquareRoot(float32 f);
 float64		SquareRoot(float64 f);
 float128	SquareRoot(float128 f);
+
+
+//A vector's length for elements of type M: Length is its type, and Sum the type its squares are added up in.  A whole
+//number's length is a float32, which holds one that is more than M does.
+template<class M>
+struct SVecLength
+{
+	typedef float32		Length;
+	typedef float64		Sum;
+};
+
+
+template<>
+struct SVecLength<float64>
+{
+	typedef float64		Length;
+	typedef float128	Sum;
+};
+
 float32		Square(float32 f);
 float64		Square(float64 f);
 float128	Square(float128 f);

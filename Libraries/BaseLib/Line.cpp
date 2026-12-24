@@ -342,6 +342,11 @@ ELineOverlap CLine::Touches(CLine* pcOther)
 		return eOverlap;
 	}
 
+	if (!((IsEastWest() && pcOther->IsNorthSouth()) || (IsNorthSouth() && pcOther->IsEastWest())))
+	{
+		return LO_None;
+	}
+
 	eOverlap = TouchesOrthogonal(pcOther);
 	if (eOverlap != LO_None)
 	{

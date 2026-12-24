@@ -47,7 +47,7 @@ void TestInt64Vec2Magnitude(void)
 	SInt64Vec2	si;
 
 	si.Init(345, 432);
-	AssertLong(552, si.Magnitude());
+	AssertFloat(552.855316f, si.Magnitude(), 1);
 }
 
 

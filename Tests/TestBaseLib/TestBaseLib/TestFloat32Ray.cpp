@@ -342,6 +342,29 @@ void TestFloat32RayBounds(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A ray of no length meets nothing, not even a bounds it is in.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloat32RayNoLength(void)
+{
+	SFloat32Ray		sRay;
+	SFloat32Vec3	sOrigin(0.5f, 0.5f, 0.5f);
+	SFloat32Vec3	sDirection(0.0f, 0.0f, 0.0f);
+	SFloat32Vec3	sMinimum(0.0f, 0.0f, 0.0f);
+	SFloat32Vec3	sMaximum(1.0f, 1.0f, 1.0f);
+	SFloat32Bounds	sBounds;
+	float32			fNear;
+
+	sBounds.Init(&sMinimum, &sMaximum);
+	AssertFalse(sRay.Init(&sOrigin, &sDirection));
+	fNear = 7.0f;
+	AssertFalse(sRay.MeetBounds(&sBounds, 100, &fNear));
+	AssertFloat(7.0f, fNear, 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloat32Ray(void)
@@ -352,6 +375,7 @@ void TestFloat32Ray(void)
 	TestFloat32RayTriangleRandom();
 	TestFloat32RayTriangleWatertight();
 	TestFloat32RayBounds();
+	TestFloat32RayNoLength();
 
 	TestStatistics();
 }

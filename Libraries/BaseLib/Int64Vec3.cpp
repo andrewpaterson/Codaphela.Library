@@ -1,4 +1,5 @@
 #include "Numbers.h"
+#include "IntegerHelper.h"
 #include "Int64Vec3.h"
 
 
@@ -160,9 +161,9 @@ SInt64Vec3* Int64Vec3Scale(SInt64Vec3 *psOut, const SInt64Vec3 *psV, float32 s)
 //////////////////////////////////////////////////////////////////////////
 SInt64Vec3* Int64Vec3Lerp(SInt64Vec3 *psOut, const SInt64Vec3 *psV1, const SInt64Vec3 *psV2, float32 s)
 {
-	psOut->x = (int64)(psV1->x + s * (psV2->x - psV1->x));
-	psOut->y = (int64)(psV1->y + s * (psV2->y - psV1->y));
-	psOut->z = (int64)(psV1->z + s * (psV2->z - psV1->z));
+	psOut->x = (int64)LerpInteger(psV1->x, psV2->x, s);
+	psOut->y = (int64)LerpInteger(psV1->y, psV2->y, s);
+	psOut->z = (int64)LerpInteger(psV1->z, psV2->z, s);
 	return psOut;
 }
 
@@ -236,11 +237,6 @@ void Int64Vec3MinMax(SInt64Vec3* psMin, SInt64Vec3* psMax, SInt64Vec3* asIn, int
 //////////////////////////////////////////////////////////////////////////
 void Int64Vec3InterpolatePosition(SInt64Vec3* psVecDest, const SInt64Vec3* psVec1, const SInt64Vec3* psVec2, float32 fWeight)
 {
-	SInt64Vec3	sVec1;
-	SInt64Vec3	sVec2;
-
-	Int64Vec3Scale(&sVec1, psVec1, 1.0f - fWeight);
-	Int64Vec3Scale(&sVec2, psVec2, fWeight);
-	Int64Vec3Add(psVecDest, &sVec1, &sVec2);
+	Int64Vec3Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

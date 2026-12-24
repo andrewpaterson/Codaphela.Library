@@ -140,12 +140,10 @@ CalculateOverlap then compares their extents along the shared axis:
 
 Returns how the two lines meet, lines at right angles included.  It tries three things in order and returns the first
 that isn't [`LO_None`]: GetOverlap with ends counting; whether an end of pcOther is on this line; whether an end of
-this line is on pcOther.  The last two answer [`LO_Orthogonal`], which is a T or a corner.  Two lines that cross
-through each other's middles don't touch.
+this line is on pcOther.  The last two answer [`LO_Orthogonal`], which is a T or a corner, and are tried only for a
+horizontal line and a vertical one.  Two lines that cross through each other's middles don't touch.
 
-The end tests don't ask what kind of line the end belongs to.  A slanted line, or one whose ends are one point,
-answers [`LO_Orthogonal`] with a horizontal or vertical line that one of its ends is on, though the two aren't at
-right angles.  Two slanted lines never touch, as no point is on either.
+So a slanted line, or one whose ends are one point, touches nothing.
 
 ### [`CLine::Extend`]
 

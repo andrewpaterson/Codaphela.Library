@@ -70,10 +70,10 @@ void SDouble4x4::Identity(void)
 void SDouble4x4::Init(SFloat64Vec3* psX, SFloat64Vec3* psY, SFloat64Vec3* psZ, SFloat64Vec3* psP)
 {
 	//Optimise me later!
-	x =		SFloat64Vec4(psX->x, psX->y, psX->y, 0.0f);
-	y =		SFloat64Vec4(psY->x, psY->y, psY->y, 0.0f);
-	z =		SFloat64Vec4(psZ->x, psZ->y, psZ->y, 0.0f);
-	pos =	SFloat64Vec4(psP->x, psP->y, psP->y, 0.0f);
+	x =		SFloat64Vec4(psX->x, psX->y, psX->z, 0.0);
+	y =		SFloat64Vec4(psY->x, psY->y, psY->z, 0.0);
+	z =		SFloat64Vec4(psZ->x, psZ->y, psZ->z, 0.0);
+	pos =	SFloat64Vec4(psP->x, psP->y, psP->z, 1.0);
 }
 
 
@@ -130,7 +130,11 @@ void SDouble4x4::Print(CChars* psz, bool bOneLine, int iWholeNumbers, int iDecim
 {
 	int32	i[4];
 
-	if (bOneLine)
+	if (iWholeNumbers != -1)
+	{
+		//As the caller asked.
+	}
+	else if (bOneLine)
 	{
 		iWholeNumbers = 0;
 	}

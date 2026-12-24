@@ -1,4 +1,5 @@
 #include "Numbers.h"
+#include "IntegerHelper.h"
 #include "IntVec4.h"
 
 
@@ -85,9 +86,9 @@ int SIntVec4::WholeNumbers(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int IntVec4Dot(const SIntVec4* psV1, const SIntVec4* psV2)
+longint IntVec4Dot(const SIntVec4* psV1, const SIntVec4* psV2)
 {
-	return psV1->x * psV2->x + psV1->y * psV2->y + psV1->z * psV2->z + psV1->w * psV2->w;
+	return (longint)psV1->x * psV2->x + (longint)psV1->y * psV2->y + (longint)psV1->z * psV2->z + (longint)psV1->w * psV2->w;
 }
 
 
@@ -167,10 +168,10 @@ SIntVec4* IntVec4Scale(SIntVec4 *psOut, const SIntVec4 *psV, float32 s)
 //////////////////////////////////////////////////////////////////////////
 SIntVec4* IntVec4Lerp(SIntVec4 *psOut, const SIntVec4 *psV1, const SIntVec4 *psV2, float32 s)
 {
-	psOut->x = (int)(psV1->x + s * (psV2->x - psV1->x));
-	psOut->y = (int)(psV1->y + s * (psV2->y - psV1->y));
-	psOut->z = (int)(psV1->z + s * (psV2->z - psV1->z));
-	psOut->w = (int)(psV1->w + s * (psV2->w - psV1->w));
+	psOut->x = (int)LerpInteger(psV1->x, psV2->x, s);
+	psOut->y = (int)LerpInteger(psV1->y, psV2->y, s);
+	psOut->z = (int)LerpInteger(psV1->z, psV2->z, s);
+	psOut->w = (int)LerpInteger(psV1->w, psV2->w, s);
 	return psOut;
 }
 
@@ -252,11 +253,6 @@ void IntVec4MinMax(SIntVec4* psMin, SIntVec4* psMax, SIntVec4* asIn, int iInStri
 //////////////////////////////////////////////////////////////////////////
 void IntVec4InterpolatePosition(SIntVec4* psVecDest, const SIntVec4* psVec1, const SIntVec4* psVec2, float32 fWeight)
 {
-	SIntVec4	sVec1;
-	SIntVec4	sVec2;
-
-	IntVec4Scale(&sVec1, psVec1, 1.0f - fWeight);
-	IntVec4Scale(&sVec2, psVec2, fWeight);
-	IntVec4Add(psVecDest, &sVec1, &sVec2);
+	IntVec4Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

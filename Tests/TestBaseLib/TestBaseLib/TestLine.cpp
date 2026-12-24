@@ -509,6 +509,56 @@ void TestLineOverlapLength(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Only lines at right angles touch at right angles: not a slanted one, nor
+// one of no length.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLineTouchesSlanted(void)
+{
+	CLine	cLine;
+	CLine	cOther;
+
+	cLine.Init(0, 0, 10, 0);
+	cOther.Init(5, 0, 9, 4);
+	AssertInt(LO_None, cLine.Touches(&cOther));
+	AssertInt(LO_None, cOther.Touches(&cLine));
+	cOther.Init(5, 0, 5, 0);
+	AssertInt(LO_None, cLine.Touches(&cOther));
+	AssertInt(LO_None, cOther.Touches(&cLine));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every line of the row through the point is split, not the first alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLinePositionCacheOverlap(void)
+{
+	CArrayLine			acLines;
+	CArrayLine			acOutput;
+	CLinePositionCache	cCache;
+
+	acLines.Init();
+	acLines.Add()->Init(0, 0, 5, 0);
+	acLines.Add()->Init(2, 0, 9, 0);
+	acLines.Add()->Init(1, 0, 8, 0);
+	acLines.Add()->Init(5, 0, 5, 6);
+	acLines.Add()->Init(5, -3, 5, 4);
+	cCache.Init(&acLines);
+	acLines.Kill();
+
+	cCache.Split(5, 0);
+	acOutput.Init();
+	cCache.GetLines(&acOutput);
+	AssertLines("(0, 0) -> (5, 0) (2, 0) -> (5, 0) (5, 0) -> (9, 0) (1, 0) -> (5, 0) (5, 0) -> (8, 0) (5, 0) -> (5, 6) (5, -3) -> (5, 0) (5, 0) -> (5, 4)", &acOutput);
+	acOutput.Kill();
+	cCache.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLine(void)
@@ -525,6 +575,8 @@ void TestLine(void)
 	TestLinePositionCache();
 	TestLineSplitter();
 	TestLineOverlapLength();
+	TestLineTouchesSlanted();
+	TestLinePositionCacheOverlap();
 
 	TestStatistics();
 }

@@ -47,7 +47,7 @@ void TestInt32Vec2Magnitude(void)
 	SInt32Vec2	si;
 
 	si.Init(20123405, 13459784);
-	AssertInt(24209857, si.Magnitude());
+	AssertFloat(24209857.7f, si.Magnitude(), 1);
 }
 
 

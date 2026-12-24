@@ -83,6 +83,24 @@ void TestFloat32PlaneNormalAndPoint(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A normal of no length gives the plane that three points on a line do.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloat32PlaneNoNormal(void)
+{
+	SFloat32Plane	sPlane;
+	SFloat32Vec3	sNormal(0.0f, 0.0f, 0.0f);
+	SFloat32Vec3	sPoint(1.0f, 2.0f, 3.0f);
+
+	sPlane.Init(&sNormal, &sPoint);
+	AssertTrue(sPlane.sNormal == sNormal);
+	AssertFloat(0.0f, sPlane.fDistance, 5);
+	AssertFloat(0.0f, sPlane.Distance(&sPoint), 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloat32Plane(void)
@@ -91,6 +109,7 @@ void TestFloat32Plane(void)
 
 	TestFloat32PlaneThroughPoints();
 	TestFloat32PlaneNormalAndPoint();
+	TestFloat32PlaneNoNormal();
 
 	TestStatistics();
 }

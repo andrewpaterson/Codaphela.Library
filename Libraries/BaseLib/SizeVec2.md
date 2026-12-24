@@ -12,8 +12,8 @@ it StaticClassName and ClassName, which return "SSizeVec2", and ClassSize, which
 sections.
 
 What to know of the template's members for this type: `/` and `/=` divide each element, the fraction cut off towards
-zero; [`SVec2::Magnitude`] doesn't compile for it; on a 64 bit build [`SVec2::SquareMagnitude`] adds the squares in a
-type no wider than the elements; unary `-` wraps round; [`SVec2::Contains`]'s test against 0 is always true.
+zero; on a 64 bit build [`SVec2::SquareMagnitude`] adds the squares in a type no wider than the elements; unary `-`
+wraps round; [`SVec2::Contains`]'s test against 0 is always true.
 
 The functions beside the struct have no sections, so what matters about each is here.  Each takes where to put its
 answer first and returns that, unless its line says otherwise:
@@ -26,15 +26,14 @@ answer first and returns that, unless its line says otherwise:
   is made as a float32, which holds 24 bits, so an element past 16,777,216 loses its low bits even when scaled by 1.
   A negative number gives a product that doesn't fit an unsigned type, which C++ leaves undefined.
 - [`SizeVec2Lerp`] writes the point s of the way from psV1 to psV2: psV1 plus s times the difference, the step's
-  fraction cut off towards zero.  The difference is worked out as an [`int64`], so an element may go down as well as
-  up.
-- [`SizeVec2InterpolatePosition`] is another way to that point: the first vector scaled by 1 less fWeight plus the
-  second scaled by fWeight, through [`SizeVec2Scale`].  It returns nothing.  Each part's fraction is cut off before
-  they are added, so the answer can be one short: half way between 3 and 3 is 2.
+  fraction cut off towards zero ([`LerpInteger`]).  The difference is worked out as an [`int64`], so an element may go
+  down as well as up.  At an s of 0 the answer is psV1 exactly, whatever its size.
+- [`SizeVec2InterpolatePosition`] is [`SizeVec2Lerp`] with the answer first, the two vectors and fWeight for s.  It
+  returns nothing.
 - [`SizeVec2MinMax`] sets psMin and psMax to the smallest and the largest of each element over iNumPoints vectors,
   each iInStride bytes after the one before (a plain array's stride is the vector's size).  With no points it leaves
   both as they were.  [`SizeVec2Swap`] exchanges two vectors.  Neither returns anything.
-- SizeVec2.cpp also defines SizeVec2LengthSq, which returns x times x plus y times y as a [`size`].  The header
+- SizeVec2.cpp also defines SizeVec2LengthSq, which returns x times x plus y times y as a ulongint.  The header
   doesn't declare it, and nothing calls it.
 - [`CArraySizeVec2`] is an array of them ([`CArrayTemplate`]).
 

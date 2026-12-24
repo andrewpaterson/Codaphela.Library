@@ -131,13 +131,12 @@ array as well ([`CArrayLargeFloat32Vec3`]), as a mesh's positions pass 64KB on t
 | `Add`, `Subtract`, `Scale`, `Swap` | As named. |
 | `Minimize`, `Maximize` | The smaller, or the larger, of each element. |
 | `MinMax` | The smallest and largest of each element over an array.  No points leaves both as they were. |
-| `Lerp`, `InterpolatePosition` | A point between two: at 0 the first, at 1 the second. |
+| `Lerp`, `InterpolatePosition` | A point between two: at 0 the first, at 1 the second.  Whole numbers add the part of the way, rounded towards zero, to the first ([`LerpInteger`]). |
 
 The float vectors have more:
 
-- [`SFloat32Vec3::Normalize`] makes the vector one unit long.  A vector of no length stays all zeros.
-  [`Float32Vec3Normalise`] does the same into another vector but divides by the length without looking, so a vector
-  of no length comes out as not-a-numbers.  [`Float32Vec3InterpolateNormal`] ends with it.
+- [`SFloat32Vec3::Normalize`] makes the vector one unit long, and [`Float32Vec3Normalise`] does the same into another
+  vector.  A vector of no length comes out as all zeros.  [`Float32Vec3InterpolateNormal`] ends with it.
 - [`Float32Vec3TransformCoord`] moves a point by a matrix: the point times the three axis rows, plus the position
   row.  [`Float32Vec3TransformNormal`] leaves the position row out, for a direction.  Neither divides by `w`, so a
   point put through a projection goes as an [`SFloat32Vec4`] ([`Float32Vec4TransformCoord`]) and the caller
@@ -163,15 +162,19 @@ another.  Functions that take many points take a stride for this: the number of 
 
 ### Whole number vectors
 
-The integer vectors do their arithmetic in their own type, with what that brings:
+The integer vectors do their arithmetic in their own type, but what easily passes it comes out in a wider one:
 
-- [`SVec2::Magnitude`] is rounded down: (1, 1) is 1 long and (2, 2) is 2.
-- [`Int32Vec2Dot`] and the other `Dot`s return the element's type and wrap.  Only
-  [`SVec2::SquareMagnitude`] uses the wider type, and for [`int64`] there is none: two elements of 3,037,000,500
-  overflow it.
-- `Scale`, `Lerp` and `InterpolatePosition` take a [`float32`] and round towards zero.  The product is made in
-  [`float32`], which holds 24 bits, so an [`int64`] of 16,777,217 scaled by 1 comes back as 16,777,216.
-- Dividing doesn't work: see Not done.
+- [`SVec2::Magnitude`] is a [`float32`], so (1, 1) is 1.414 long, and an [`SInt16Vec2`] of (30,000, 30,000) is
+  42,426.4.
+- [`Int32Vec2Dot`] and the other `Dot`s return the type [`SVec2::SquareMagnitude`] adds up in: an [`int32`] for
+  [`int16`]s, an [`int64`] for [`int32`]s and for [`int64`]s.  For [`int64`] there is none wider: two elements of
+  3,037,000,500 squared and added overflow it.  So do three or four products of nearly the largest [`int16`] or
+  [`int32`].
+- A `Cross` returns the element's type and wraps: (300, 0) crossed with (0, 300), as [`int16`]s, is 24,464 and not
+  90,000.
+- `Scale` takes a [`float32`] and rounds towards zero.  The product is made in [`float32`], which holds 24 bits, so an
+  [`int64`] of 16,777,217 scaled by 1 comes back as 16,777,216.
+- Dividing cuts each element's fraction off, towards zero.
 
 ### Saving and type names
 
@@ -452,15 +455,15 @@ rows: the east and west lines by their y, the north and south lines by their x. 
 
 - [`CLinePositionCache::GetHorizontalLine`] and [`CLinePositionCache::GetVerticalLine`] return the first line of
   the point's row that the point is on, ends counting, or [`NULL`].
-- [`CLinePositionCache::Split(int32, int32)`] cuts the line through a point in two there, the row's line and the
-  column's, unless the point is the line's end.  Each half runs from its lower end to its higher, and the two go
-  after the other lines of their row.
+- [`CLinePositionCache::Split(int32, int32)`] cuts the lines through a point in two there, the row's and the column's,
+  but not one that the point is an end of.  Each half runs from its lower end to its higher, and the two go after the
+  other lines of their row.
 - [`CLinePositionCache::GetLines`] adds every line to an array: the rows in the order their y's were first met,
   then the columns.
 
-A pointer the cache returns is good until the cache is next changed.  A split cuts only the first line it finds
-through the point, so the cache is for lines that have been merged, where no two on a row share a point but at
-their ends.
+A pointer the cache returns is good until the cache is next changed.  A split cuts every line the point is inside of.
+The two Get functions find only the first line through a point, so [`CalculateLineJunctions`] is for lines that have
+been merged, where no two on a row share a point but at their ends.
 
 Both find a column or a row through a [`CHashMapIntTemplate`] from the coordinate to an index into an array, so
 the order things were added in is kept.
@@ -515,21 +518,22 @@ All of these are TestBaseLib's, and HCP65's TestBaseLib65 runs TestBaseLib's tes
 
 | Test | Checks |
 |---|---|
-| TestFloat32Vec2 to TestIntVec4, one for each of 18 vectors | `+=`, [`SFloat32Vec3::Print`] and [`SVec2::Magnitude`].  TestFloat32Vec4 also makes one from a vector of three. |
+| TestFloat32Vec2 to TestIntVec4, one for each of 18 vectors | `+=`, [`SFloat32Vec3::Print`] and [`SVec2::Magnitude`].  TestFloat32Vec4 also makes one from a vector of three.  TestFloat32Vec3 normalises vectors of no length, for all six float vectors.  TestIntVec2 checks the whole number vectors' lengths, `Dot`s, `Lerp`s and `InterpolatePosition`s, some of each size, and TestFloat64Vec4 [`SDouble4x4`]'s Init and the matrices' Print. |
 | TestQuaternion | The quaternion's matrix against [`Float4x4RotationX`], Y and Z, and back; [`QuaternionSlerp`]; [`Float4x4Decompose`] and [`Float4x4Compose`], with a mirror. |
 | TestFloat32Symmetric3x3 | Eigenvalues of a diagonal and of a full matrix; the pseudo inverse. |
 | TestFloat32Bounds, TestFloat32Box, TestFloat32Plane, TestFloat32Sphere, TestFloat32Triangle | Making each, its distance, and what the table above lists for it. |
 | TestFloat32Ray | A triangle's front and back; random triangles and rays; rays down edges and through a corner that triangles share; a bounds. |
-| TestLine | Directions, points on a line, overlaps, touching, extending, merging, positions, the cache and splitting. |
+| TestLine | Directions, points on a line, overlaps, touching, extending, merging, positions, the cache and splitting, with lines that lie over each other. |
 
 What has no test in TestBaseLib:
 
-- The vectors' other operators and every function beside them: `Dot`, `Cross`, `Lerp`, `MinMax`, the transforms,
+- The vectors' other operators; the float vectors' `Dot` and `Lerp`; every `Cross`, `MinMax` and transform;
   [`SFloat32Vec3::CloselyEqual`], [`SFloat32Vec3::Fix`], saving and loading.
-- [`SSizeVec2`] and [`SUInt32Vec2`], which have no test file.
+- [`SSizeVec2`] and [`SUInt32Vec2`], which have no test file, but for a length of each and [`SUInt32Vec2`]'s `Lerp`.
 - [`Float4x4Multiply`], [`Float4x4Translation`], [`SFloat4x4::Inverse`] and [`SFloat4x4::Determinant`].  The other
   libraries' tests use them all the time, which isn't the same as checking them.
-- [`Float4x4LookAtRH`], [`Float4x4PerspectiveFovRH`], [`Float4x4RotationVector`] and all of [`SDouble4x4`].
+- [`Float4x4LookAtRH`], [`Float4x4PerspectiveFovRH`], [`Float4x4RotationVector`] and [`SDouble4x4`] but its Init and
+  Print.
 - [`SFloat64Vec2::Transform`] and [`Float64Vec2ArcSweep`], which no test calls by name.
 - A shear put through [`Float4x4Decompose`].
 
@@ -537,39 +541,14 @@ The directions, orders and limits this page gives for those were found by runnin
 
 ## Not done
 
-Bugs.  Each was seen in a test program unless it says it was read.
+Traps and limits.  Each was seen in a test program unless it says it was read.
 
-- [`SFloat4x4::Init(SFloat32Vec3*, SFloat32Vec3*, SFloat32Vec3*, SFloat32Vec3*)`] copies each vector's y into its
-  z as well, and sets the position row's `w` to 0 where a transform's is 1.  [`SDouble4x4`]'s does the same (read).
-  No caller was found.
-- A number times a vector, `2.0f * sVector`, compiles for vectors of two and not for three or four with g++.
-  The vector times the number compiles for all.
-- [`SVec2::Magnitude`] of an [`SSizeVec2`] or an [`SUInt32Vec2`] doesn't compile: there is no square root for an
-  unsigned type.
-- [`Float32Vec3Normalise`], and [`SFloat32Plane::Init(SFloat32Vec3*, SFloat32Vec3*)`] which calls it, give
-  not-a-numbers for a vector of no length.
-- A slanted line, or one of no length, touches a line its end is on: [`CLine::Touches`] answers
-  [`LO_Orthogonal`].
-- [`SVec2::Magnitude`], and those of three and four, cast the root back to the element's type, which wraps for a
-  whole number vector whose length doesn't fit: an [`SInt16Vec2`] of (30,000, 30,000) gave -23,110.
-  [`Int16Vec2Dot`] returns an [`int16`], so (300, 300) with itself gave -16,608.
-- The whole number vectors' Lerps of three and four make the whole sum as a [`float32`], so 16,777,217 at the
-  start came back as 16,777,216.  Every InterpolatePosition of a whole number vector can come out one short: half
-  way between (3, -3) and itself gave (2, -2).
-- A float vector's Print, and a matrix's, come out as spaces before [`NumberInit`] is called, and nothing fails
-  ([Numbers and Maths](numbers.md#printing-a-float)).  [`SFloat4x4::Print`]'s count of whole numbers is written
-  over before it is used, so the argument does nothing.
-- [`SFloat32Symmetric3x3::PseudoInverseMultiply`] with a cut-off of 0 and an eigenvalue of 0 divides by zero.
-- [`SFloat32Ray::MeetBounds`] after an Init that returned false still returns true for a bounds holding the
-  ray's origin.
-- [`SFloat32Box::Init`] from an empty bounds, or from no points, gives half lengths of minus infinity.
-- [`CLinePositionCache::Split`] cuts only the first line of the row through the point.  With two lines that
-  overlap, a point that is the first's end and the second's middle cuts neither.
-- [`CLine::Extend`] sets the line again from its lowest end to its highest, so a line that ran south or east
-  turns round even when its ends don't change.
-
-Traps and limits.
-
+- The `Cross` of two whole number vectors of two is one number of the element's type, and wraps ([Whole number
+  vectors](#whole-number-vectors)).  This is read from the code.
+- [`CLine::Extend`] sets the line again from its lowest end to its highest, so a line that ran south or east turns
+  round even when its ends don't change.  [`MinimiseLines`] takes a line that merged with nothing as it was.
+- A float vector's Print, and a matrix's, come out as spaces before [`NumberInit`] is called, with an error logged
+  ([Numbers and Maths](numbers.md#printing-a-float)).
 - [`SFloat4x4::Inverse`] refuses a sound matrix whose determinant is small (see [Matrices](#matrices)), and leaves
   its output unwritten.  A caller that doesn't look at what it returns goes on with a matrix of whatever was there.
 - An [`SSizeVec2`] and the `#!text int` vectors save their elements at the target's width: 8 bytes a [`size`] on a
@@ -588,8 +567,8 @@ Gaps.
   box.
 - No product of quaternions, and no quaternion made straight from an axis and an angle.
 - No matrix smaller than 4x4 but the symmetric one, no scale maker and no transpose.
-- [`SDouble4x4`] is used by nothing, tests included.  It is a type [`gcDataTypesIO`] knows and what
-  [`SFloat64Vec4`]'s transforms take, and no more.
+- [`SDouble4x4`] is used by nothing but its tests.  It is a type [`gcDataTypesIO`] knows and what [`SFloat64Vec4`]'s
+  transforms take, and no more.
 - The shapes, the ray and the symmetric matrix can't be saved and have no class name.
 - Vectors of [`int16`], [`int64`], `#!text int` and the unsigned types have no type number.  An object that holds
   one declares it as plain bytes, as SupportLib's image does its size.

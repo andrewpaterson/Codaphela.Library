@@ -16,9 +16,7 @@ The operators have no sections of their own, so they are described here:
 - `+=` and `-=` add another vector's elements to this one's, or take them away, and return this vector.  `+` and `-`
   between two vectors return the sum or the difference as a new vector.
 - `*=` multiplies all four elements by a number, and `*` returns that as a new vector.  A function beside the template
-  takes the number first, for `2.0f * sVector`.  This is a bug: it names SVec4 without its template arguments, so with
-  g++ a call of it doesn't compile (the arguments can't be worked out), though [`SVec2`]'s does.  The vector times the
-  number works.
+  takes the number first, so `2.0f * sVector` works as well.
 - `/=` divides all four elements by a number, and `/` returns that as a new vector.  A whole number vector's elements
   are each divided, the fraction cut off towards zero, and a divisor of 0 is a division by zero.  For a float vector
   they work out 1.0f over the number once and multiply the elements by it, so an answer can be a bit off a division's:
@@ -106,7 +104,8 @@ fit the [`int32`] they are added in.
 
 ### [`SVec4::Magnitude`]
 
-Returns the vector's length: the square root of SquareMagnitude, taken in N ([`SquareRoot`]) and converted to M.  For
-a whole number vector the root is rounded down, so (1, 1) is 1 long and (2, 2) is 2, and a SquareMagnitude that
-overflowed to a negative number gives -1.  The length can be longer than M holds, and then wraps: an [`int16`] vector
-whose elements are all 30,000 is longer than 32,767.
+Returns the vector's length: the square root of its elements' squares added up ([`SquareRoot`]).  The type of the
+answer isn't M but [`SVecLength`]'s for M: a [`float64`] for a [`float64`] vector and a [`float32`] for every other,
+whole number vectors among them, so (1, 1) is 1.414 long and an [`SInt16Vec4`]'s length always fits.  The squares are
+added up in a type of its own as well, a [`float64`], or a [`float128`] for a [`float64`] vector, so they don't
+overflow where SquareMagnitude's would.

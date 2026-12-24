@@ -8,24 +8,24 @@ It is 6 bytes and has no type number, so [`gcDataTypesIO`] doesn't know it.  [`N
 and ClassName, which return "SInt16Vec3", and ClassSize, which returns its size; those three have no sections.
 
 What to know of the template's members for this type: `/` and `/=` divide each element, the fraction cut off towards
-zero; [`SVec3::Magnitude`] wraps when the length passes 32,767.
+zero.
 
 The functions beside the struct have no sections, so what matters about each is here.  Each takes where to put its
 answer first and returns that, unless its line says otherwise:
 
 - [`Int16Vec3Dot`] returns the dot product of two vectors, and [`Int16Vec3Cross`] writes their cross product, worked
-  out in a vector of its own first, so the answer may go where one of the two is.  Both are worked out as `#!text
-  int`s and cut to an [`int16`] and wrap; only [`SVec3::SquareMagnitude`] uses the wider type.
+  out in a vector of its own first, so the answer may go where one of the two is.  The dot product is worked out and
+  returned in [`int32`], as [`SVec3::SquareMagnitude`] is, so three products of nearly the largest [`int16`] can still
+  pass it.  The cross product is a vector of the same type, so an element of it that doesn't fit [`int16`] wraps.
 - [`Int16Vec3Add`], [`Int16Vec3Subtract`], [`Int16Vec3Minimize`] and [`Int16Vec3Maximize`] write the sum, the
   difference, the smaller of each element and the larger of each element of two vectors.  The answer may go where one
   of the two is.
 - [`Int16Vec3Scale`] writes a vector times a [`float32`], each product's fraction cut off, towards zero.
-- [`Int16Vec3Lerp`] writes the point s of the way from psV1 to psV2.  The whole sum, psV1 plus s times the difference,
-  is made as a [`float32`] and its fraction cut off towards zero, where the vectors of two cut the step off and add it
-  to psV1.  So half way from -3 to 0 is -1 here and -2 in [`Int32Vec2Lerp`].
-- [`Int16Vec3InterpolatePosition`] is another way to that point: the first vector scaled by 1 less fWeight plus the
-  second scaled by fWeight, through [`Int16Vec3Scale`].  It returns nothing.  Each part's fraction is cut off before
-  they are added, so the answer can be one short: half way between 3 and 3 is 2.
+- [`Int16Vec3Lerp`] writes the point s of the way from psV1 to psV2: psV1 plus s times the difference, the step's
+  fraction cut off towards zero ([`LerpInteger`]).  Half way from (-3, 3, 0) to (0, 0, 0) is (-2, 2, 0).  At an s of 0
+  the answer is psV1 exactly, whatever its size.
+- [`Int16Vec3InterpolatePosition`] is [`Int16Vec3Lerp`] with the answer first, the two vectors and fWeight for s.  It
+  returns nothing.
 - [`Int16Vec3MinMax`] sets psMin and psMax to the smallest and the largest of each element over iNumPoints vectors,
   each iInStride bytes after the one before (a plain array's stride is the vector's size).  With no points it leaves
   both as they were.  [`Int16Vec3Swap`] exchanges two vectors.  Neither returns anything.

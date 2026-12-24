@@ -15,7 +15,7 @@ second; psOut may be either), [`Double4x4Inverse`], [`Double4x4LookAtRH`], [`Dou
 [`Double4x4Equals`] (the two matrices' bytes).  It has no quaternion functions and can't be taken apart into a scale,
 a rotation and a position.
 
-Nothing uses it, tests included.  It is what [`SFloat64Vec4`]'s transforms take ([`Float64Vec4TransformCoord`]); the
+Nothing but its tests uses it.  It is what [`SFloat64Vec4`]'s transforms take ([`Float64Vec4TransformCoord`]); the
 transforms of the [`float64`] vectors of two and three take an [`SFloat4x4`].  It is also a primitive type,
 [`PT_M4x4float64`], named "Double4x4": [`DataIOInit`] adds its Save and Load to [`gcDataTypesIO`] under that name.
 
@@ -42,10 +42,8 @@ The fourth row: where the origin goes, which is the translation, and a fourth nu
 
 Sets the matrix.  Init() sets the identity: 1 down the diagonal and 0 elsewhere.
 
-Init(psX, psY, psZ, psPos) is meant to set the four rows from three axes and a position, and doesn't.  This is a bug,
-the same as [`SFloat4x4::Init`]'s: each row's third number is set from the vector's y, not its z, so an x axis of (1,
-2, 3) is stored as (1, 2, 2), and the position row's fourth number is set to 0 where a transform's is 1.  Nothing
-calls it.
+Init(psX, psY, psZ, psPos) sets the four rows from three axes and a position, the fourth number of each row 0 for the
+axes and 1 for the position.  Nothing but its test calls it.
 
 ### [`SDouble4x4::Zero`]
 
@@ -119,8 +117,8 @@ bOneLine the rows follow each other with nothing between and the numbers aren't 
 new line and every number is right aligned in a column wide enough for the longest whole part in the matrix.
 
 - `bOneLine`: one line with no padding, or four aligned lines.
-- `iWholeNumbers`: not used.  It is overwritten before it is read, with 0 for one line and the widest whole part
-  otherwise.
+- `iWholeNumbers`: how many digits to leave room for before the decimal point.  The default, -1, leaves none for one
+  line, and room for the widest whole part otherwise.
 - `iDecimals`: how many digits follow the decimal point, 2 if it isn't given.
 
 ### [`SDouble4x4::Dump`]

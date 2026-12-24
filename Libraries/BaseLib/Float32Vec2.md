@@ -24,10 +24,10 @@ line says otherwise:
 - [`Float32Vec2Lerp`] writes the point s of the way from psV1 to psV2, psV1 plus s times the difference: psV1 at 0,
   psV2 at 1 and past them outside that.  [`Float32Vec2InterpolatePosition`] writes the same point, as psVec1 times 1
   less fWeight plus psVec2 times fWeight, and returns nothing.
-- [`Float32Vec2Normalise`] writes psV made one long to psOut and returns nothing.  Unlike Normalize it divides by the
-  length without looking at it, so a vector of no length comes out as not-a-numbers.  [`Float32Vec2InterpolateNormal`]
-  is [`Float32Vec2InterpolatePosition`] followed by it, for a direction between two directions; two opposite
-  directions at a half come out as not-a-numbers (its comment says it should possibly check).
+- [`Float32Vec2Normalise`] writes psV made one long to psOut and returns nothing.  A vector of no length comes out as
+  all zeros, as Normalize leaves one.  [`Float32Vec2InterpolateNormal`] is [`Float32Vec2InterpolatePosition`] followed
+  by it, for a direction between two directions; two opposite directions at a half have none between them and come out
+  as all zeros.
 - [`Float32Vec2TransformCoord`] moves a point by an [`SFloat4x4`]: x times the matrix's x row plus y times its y row
   plus its pos row, of which the x and the y are kept.  The matrix's z row isn't used.  [`Float32Vec2TransformNormal`]
   leaves the pos row out, for a direction.  The answer may go where the point is.
@@ -73,7 +73,7 @@ it nothing fails, and every number comes out as spaces.
 ### [`SFloat32Vec2::Normalize`]
 
 Makes the vector one long: multiplies each element by 1 over [`SVec2::Magnitude`].  A vector of no length is set to
-all zeros and not divided.  The function beside the struct, [`Float32Vec2Normalise`], doesn't make that check.
+all zeros and not divided.  The function beside the struct, [`Float32Vec2Normalise`], does the same.
 
 ### [`SFloat32Vec2::CloselyEqual`]
 

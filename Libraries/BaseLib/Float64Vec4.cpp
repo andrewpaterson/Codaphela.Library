@@ -456,9 +456,11 @@ void Float64Vec4MinMax(SFloat64Vec4* psMin, SFloat64Vec4* psMax, SFloat64Vec4* a
 //////////////////////////////////////////////////////////////////////////
 void Float64Vec4Normalise(SFloat64Vec4 *psOut, SFloat64Vec4 *psV)
 {
-	float64 fInvLen;
+	float64	fLength;
+	float64	fInvLen;
 
-	fInvLen = 1.0f / psV->Magnitude();
+	fLength = psV->Magnitude();
+	fInvLen = (fLength != 0.0) ? (1.0 / fLength) : 0.0;
 	psOut->x = psV->x * fInvLen;
 	psOut->y = psV->y * fInvLen;
 	psOut->z = psV->z * fInvLen;

@@ -35,10 +35,11 @@ and their half lengths as given.  The caller gives unit axes at right angles; th
 
 Init(psBounds) makes the box of a bounds: its centre, the x, y and z axes, and half its size along each.  It then
 sorts the three by half length, the longest first, an axis's length moving with it.  Axes of the same length keep the
-order x, y, z.  It doesn't ask whether the bounds is empty: an empty one gives half lengths of minus infinity.
+order x, y, z.  An empty bounds ([`SFloat32Bounds::IsEmpty`]) has no size and no place, and gives a box that is a
+point at the origin.
 
 Init(psPoints, uiStride, uiNumPoints) makes the bounds of the points ([`SFloat32Bounds::Init`]) and then the box of
-that bounds.  So it is along the world's axes however the points lie, and no points gives the empty bounds' box.
+that bounds.  So it is along the world's axes however the points lie, and no points gives a point at the origin.
 
 - `psPoints`: the first point of an array.
 - `uiStride`: how many bytes from one point to the next.

@@ -156,25 +156,6 @@ void CLinePositionCache::AddLine(CArrayLineRow* pacRows, CHashMapIntTemplate<siz
 
 //////////////////////////////////////////////////////////////////////////
 //
-// pcLine must be in the row; the row keeps its place if it empties.
-//
-//////////////////////////////////////////////////////////////////////////
-void CLinePositionCache::RemoveLine(CArrayLineRow* pacRows, CHashMapIntTemplate<size>* pcIndices, int32 iKey, CLine* pcLine)
-{
-	size*		puiIndex;
-	CArrayLine*	pacLines;
-
-	puiIndex = pcIndices->Get(iKey);
-	if (puiIndex != NULL)
-	{
-		pacLines = pacRows->Get(*puiIndex)->GetLines();
-		pacLines->RemoveAt(pacLines->GetIndex(pcLine));
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The first line in the row through x, y.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -242,39 +223,48 @@ void CLinePositionCache::Split(SInt32Vec2* ps)
 //////////////////////////////////////////////////////////////////////////
 void CLinePositionCache::Split(int32 x, int32 y)
 {
-	CLine*	pcLine;
-	int32	iMinimum;
-	int32	iMaximum;
-	CLine	cLine1;
-	CLine	cLine2;
+	SplitRow(&macVerticalRows, &mcVerticalIndices, x, x, y);
+	SplitRow(&macHorizontalRows, &mcHorizontalIndices, y, x, y);
+}
 
-	pcLine = GetVerticalLine(x, y);
-	if (pcLine != NULL)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Splits every line of the row iKey that the point is on and not at an end
+// of.  The halves go after the row's other lines.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLinePositionCache::SplitRow(CArrayLineRow* pacRows, CHashMapIntTemplate<size>* pcIndices, int32 iKey, int32 x, int32 y)
+{
+	size*		puiIndex;
+	CArrayLine*	pacLines;
+	CLine		cLine;
+	SInt32Vec2	sPosition(x, y);
+	size		i;
+	size		uiNumElements;
+
+	puiIndex = pcIndices->Get(iKey);
+	if (puiIndex == NULL)
 	{
-		iMinimum = pcLine->GetMinimumY();
-		iMaximum = pcLine->GetMaximumY();
-		if ((y > iMinimum) && (y < iMaximum))
-		{
-			RemoveLine(&macVerticalRows, &mcVerticalIndices, x, pcLine);
-			cLine1.Init(x, iMinimum, x, y);
-			cLine2.Init(x, y, x, iMaximum);
-			AddVerticalLine(&cLine1);
-			AddVerticalLine(&cLine2);
-		}
+		return;
 	}
 
-	pcLine = GetHorizontalLine(x, y);
-	if (pcLine != NULL)
+	pacLines = pacRows->Get(*puiIndex)->GetLines();
+	uiNumElements = pacLines->NumElements();
+	i = 0;
+	while (i < uiNumElements)
 	{
-		iMinimum = pcLine->GetMinimumX();
-		iMaximum = pcLine->GetMaximumX();
-		if ((x > iMinimum) && (x < iMaximum))
+		cLine = *pacLines->Get(i);
+		if (cLine.IsPositionOn(x, y) && (*cLine.GetStart() != sPosition) && (*cLine.GetEnd() != sPosition))
 		{
-			RemoveLine(&macHorizontalRows, &mcHorizontalIndices, y, pcLine);
-			cLine1.Init(iMinimum, y, x, y);
-			cLine2.Init(x, y, iMaximum, y);
-			AddHorizontalLine(&cLine1);
-			AddHorizontalLine(&cLine2);
+			pacLines->RemoveAt(i);
+			uiNumElements--;
+			pacLines->Add()->Init(cLine.GetMinimumX(), cLine.GetMinimumY(), x, y);
+			pacLines->Add()->Init(x, y, cLine.GetMaximumX(), cLine.GetMaximumY());
+		}
+		else
+		{
+			i++;
 		}
 	}
 }

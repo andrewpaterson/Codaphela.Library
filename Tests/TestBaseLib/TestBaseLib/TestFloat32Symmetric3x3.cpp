@@ -161,6 +161,25 @@ void TestFloat32Symmetric3x3PseudoInverse(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An eigenvalue of 0 is left out even with a cut-off of 0.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloat32Symmetric3x3NoCutOff(void)
+{
+	SFloat32Symmetric3x3	sMatrix;
+	SFloat32Vec3			sVector(4.0f, 6.0f, 5.0f);
+	SFloat32Vec3			sOut;
+
+	sMatrix.Init(2, 0, 0, 3, 0, 0);
+	sMatrix.PseudoInverseMultiply(&sOut, &sVector, 0.0f);
+	AssertFloat(2.0f, sOut.x, 5);
+	AssertFloat(2.0f, sOut.y, 5);
+	AssertFloat(0.0f, sOut.z, 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloat32Symmetric3x3(void)
@@ -170,6 +189,7 @@ void TestFloat32Symmetric3x3(void)
 	TestFloat32Symmetric3x3Diagonal();
 	TestFloat32Symmetric3x3Full();
 	TestFloat32Symmetric3x3PseudoInverse();
+	TestFloat32Symmetric3x3NoCutOff();
 
 	TestStatistics();
 }

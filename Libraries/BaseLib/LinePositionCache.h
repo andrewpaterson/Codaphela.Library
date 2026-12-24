@@ -71,7 +71,7 @@ protected:
 	void		AddVerticalLine(CLine* pcLine);
 	void		AddHorizontalLine(CLine* pcLine);
 	void		AddLine(CArrayLineRow* pacRows, CHashMapIntTemplate<size>* pcIndices, int32 iKey, CLine* pcLine);
-	void		RemoveLine(CArrayLineRow* pacRows, CHashMapIntTemplate<size>* pcIndices, int32 iKey, CLine* pcLine);
+	void		SplitRow(CArrayLineRow* pacRows, CHashMapIntTemplate<size>* pcIndices, int32 iKey, int32 x, int32 y);
 	CLine*		GetLine(CArrayLineRow* pacRows, CHashMapIntTemplate<size>* pcIndices, int32 iKey, int32 x, int32 y);
 	void		KillRows(CArrayLineRow* pacRows);
 };

@@ -48,8 +48,7 @@ doesn't move along is a case of its own, in or out for the whole ray, and isn't 
 of the shared part is pushed out by [`FLOAT32_RAY_ROUNDING`], 1.0000004, three [`float32`] roundings either way (Ize
 2013), so that rounding never rejects a box whose triangle the ray meets.
 
-After an Init that returned false, MeetTriangle returns false, but MeetBounds still answers: it is true for a bounds
-that holds the origin.
+After an Init that returned false both tests return false.
 
 ### [`SFloat32Ray::sOrigin`]
 

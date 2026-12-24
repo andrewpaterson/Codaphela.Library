@@ -250,7 +250,7 @@ void SFloat32Symmetric3x3::PseudoInverseMultiply(SFloat32Vec3* psDest, SFloat32V
 
 	for (i = 0; i < 3; i++)
 	{
-		if (fabsf(afValues[i]) >= (fLargest * fCutOff))
+		if ((afValues[i] != 0.0f) && (fabsf(afValues[i]) >= (fLargest * fCutOff)))
 		{
 			fAlong = Float32Vec3Dot(&asVectors[i], psVector) / afValues[i];
 			psDest->x += asVectors[i].x * fAlong;

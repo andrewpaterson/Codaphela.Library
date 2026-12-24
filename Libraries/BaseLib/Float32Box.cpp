@@ -52,6 +52,12 @@ void SFloat32Box::Init(SFloat32Bounds* psBounds)
 
 	psBounds->GetCenter(&sCenter);
 	psBounds->GetSize(&sSize);
+	if (psBounds->IsEmpty())
+	{
+		//Its sides are the wrong way round, as far apart as can be.
+		sCenter.Zero();
+		sSize.Zero();
+	}
 	asAxes[0].Init(1, 0, 0);
 	asAxes[1].Init(0, 1, 0);
 	asAxes[2].Init(0, 0, 1);

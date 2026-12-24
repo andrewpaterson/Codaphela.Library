@@ -32,7 +32,7 @@ Init(psUnitNormal, fDistance) copies the two as given.  The caller gives a unit 
 
 Init(psNormal, psPoint) makes the plane through a point facing along psNormal, which needn't be a unit: it is
 normalised ([`Float32Vec3Normalise`]), and the distance is the unit normal's dot with the point.  A psNormal of no
-length isn't checked for: the normal and the distance come out as not-a-numbers.
+length makes no plane: the normal and the distance come out as zero.
 
 Init(ps1, ps2, ps3) makes the plane through three points.  Its normal is the cross product of ps2 less ps1 and ps3
 less ps1, so it faces the side the three points go anticlockwise seen from.  For three points in a line, or fewer than

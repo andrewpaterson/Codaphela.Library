@@ -16,18 +16,18 @@ answer first and returns that, unless its line says otherwise:
 
 - [`Int64Vec2Dot`] returns the dot product of two vectors, and [`Int64Vec2Cross`] the one number that is the z of
   their cross product, x1 times y2 less y1 times x2: positive when the second vector is anticlockwise of the first
-  with y up.  Both are worked out in [`int64`] and wrap; only [`SVec2::SquareMagnitude`] uses the wider type.
+  with y up.  The dot product is worked out and returned in [`int64`], the widest there is, and wraps past it.  The
+  cross product is returned as an [`int64`] and wraps.
 - [`Int64Vec2Add`], [`Int64Vec2Subtract`], [`Int64Vec2Minimize`] and [`Int64Vec2Maximize`] write the sum, the
   difference, the smaller of each element and the larger of each element of two vectors.  The answer may go where one
   of the two is.
 - [`Int64Vec2Scale`] writes a vector times a [`float32`], each product's fraction cut off, towards zero.  The product
   is made as a float32, which holds 24 bits, so an element past 16,777,216 loses its low bits even when scaled by 1.
 - [`Int64Vec2Lerp`] writes the point s of the way from psV1 to psV2: psV1 plus s times the difference, the step's
-  fraction cut off towards zero.  Half way from (-3, 3) to (0, 0) is (-2, 2).  At an s of 0 the answer is psV1
-  exactly, whatever its size.
-- [`Int64Vec2InterpolatePosition`] is another way to that point: the first vector scaled by 1 less fWeight plus the
-  second scaled by fWeight, through [`Int64Vec2Scale`].  It returns nothing.  Each part's fraction is cut off before
-  they are added, so the answer can be one short: half way between 3 and 3 is 2.
+  fraction cut off towards zero ([`LerpInteger`]).  Half way from (-3, 3) to (0, 0) is (-2, 2).  At an s of 0 the
+  answer is psV1 exactly, whatever its size.
+- [`Int64Vec2InterpolatePosition`] is [`Int64Vec2Lerp`] with the answer first, the two vectors and fWeight for s.  It
+  returns nothing.
 - [`Int64Vec2MinMax`] sets psMin and psMax to the smallest and the largest of each element over iNumPoints vectors,
   each iInStride bytes after the one before (a plain array's stride is the vector's size).  With no points it leaves
   both as they were.  [`Int64Vec2Swap`] exchanges two vectors.  Neither returns anything.

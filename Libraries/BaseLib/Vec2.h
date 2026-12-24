@@ -76,7 +76,7 @@ public:
 			void			Subtract(const SVec2<M, N>& v);
 			void			Subtract(SVec2<M, N>* pv);
 			N				SquareMagnitude(void);
-			M				Magnitude(void);
+	typename SVecLength<M>::Length	Magnitude(void);
 			void			Maximise(const SVec2<M, N>& v);
 			void			Maximise(SVec2<M, N>* pv);
 			void			Maximise(M x, M y);
@@ -409,9 +409,11 @@ N SVec2<M, N>::SquareMagnitude(void)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M, class N>
-M SVec2<M, N>::Magnitude(void)
+typename SVecLength<M>::Length SVec2<M, N>::Magnitude(void)
 {
-	return (M)SquareRoot((N)SquareMagnitude());
+	typedef typename SVecLength<M>::Sum		Sum;
+
+	return (typename SVecLength<M>::Length)SquareRoot((Sum)x * (Sum)x + (Sum)y * (Sum)y);
 }
 
 

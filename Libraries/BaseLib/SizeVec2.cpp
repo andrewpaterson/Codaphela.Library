@@ -81,9 +81,9 @@ size SSizeVec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-size SizeVec2LengthSq(const SSizeVec2 *psV)
+ulongint SizeVec2LengthSq(const SSizeVec2 *psV)
 {
-	return psV->x * psV->x + psV->y * psV->y;
+	return (ulongint)psV->x * psV->x + (ulongint)psV->y * psV->y;
 }
 
 
@@ -153,8 +153,8 @@ SSizeVec2* SizeVec2Scale(SSizeVec2 *psOut, const SSizeVec2 *psV, float32 s)
 //////////////////////////////////////////////////////////////////////////
 SSizeVec2* SizeVec2Lerp(SSizeVec2 *psOut, const SSizeVec2* psV1, const SSizeVec2* psV2, float32 s)
 {
-	psOut->x = psV1->x + (size)(int64)(s * ((int64)psV2->x - (int64)psV1->x));
-	psOut->y = psV1->y + (size)(int64)(s * ((int64)psV2->y - (int64)psV1->y));
+	psOut->x = (size)LerpInteger(psV1->x, psV2->x, s);
+	psOut->y = (size)LerpInteger(psV1->y, psV2->y, s);
 	return psOut;
 }
 
@@ -220,11 +220,6 @@ void SizeVec2MinMax(SSizeVec2* psMin, SSizeVec2* psMax, SSizeVec2* asIn, size iI
 //////////////////////////////////////////////////////////////////////////
 void SizeVec2InterpolatePosition(SSizeVec2* psVecDest, const SSizeVec2* psVec1, const SSizeVec2* psVec2, float32 fWeight)
 {
-	SSizeVec2		sVec1;
-	SSizeVec2		sVec2;
-
-	SizeVec2Scale(&sVec1, psVec1, 1.0f - fWeight);
-	SizeVec2Scale(&sVec2, psVec2, fWeight);
-	SizeVec2Add(psVecDest, &sVec1, &sVec2);
+	SizeVec2Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

@@ -48,7 +48,7 @@ void TestIntVec3Magnitude(void)
 	SIntVec3	si;
 
 	si.Init(12000, 16000, 478);
-	AssertInt(20005, si.Magnitude());
+	AssertFloat(20005.7117f, si.Magnitude(), 1);
 }
 
 

@@ -23,10 +23,10 @@ returns that, unless its line says otherwise:
 - [`Float32Vec3Lerp`] writes the point s of the way from psV1 to psV2, psV1 plus s times the difference: psV1 at 0,
   psV2 at 1 and past them outside that.  [`Float32Vec3InterpolatePosition`] writes the same point, as psVec1 times 1
   less fWeight plus psVec2 times fWeight, and returns nothing.
-- [`Float32Vec3Normalise`] writes psV made one long to psOut and returns nothing.  Unlike Normalize it divides by the
-  length without looking at it, so a vector of no length comes out as not-a-numbers.  [`Float32Vec3InterpolateNormal`]
-  is [`Float32Vec3InterpolatePosition`] followed by it, for a direction between two directions; two opposite
-  directions at a half come out as not-a-numbers (its comment says it should possibly check).
+- [`Float32Vec3Normalise`] writes psV made one long to psOut and returns nothing.  A vector of no length comes out as
+  all zeros, as Normalize leaves one.  [`Float32Vec3InterpolateNormal`] is [`Float32Vec3InterpolatePosition`] followed
+  by it, for a direction between two directions; two opposite directions at a half have none between them and come out
+  as all zeros.
 - [`Float32Vec3TransformCoord`] moves a point by an [`SFloat4x4`]: x times the matrix's x row plus y times its y row
   plus z times its z row plus its pos row, of which the x, y and z are kept.  It doesn't divide by w, so a point put
   through a projection goes as a vector of four.  [`Float32Vec3TransformNormal`] leaves the pos row out, for a
@@ -89,7 +89,7 @@ three it copies it; from a vector of two it takes x and y and sets z to 0.
 ### [`SFloat32Vec3::Normalize`]
 
 Makes the vector one long: multiplies each element by 1 over [`SVec3::Magnitude`].  A vector of no length is set to
-all zeros and not divided.  The function beside the struct, [`Float32Vec3Normalise`], doesn't make that check.
+all zeros and not divided.  The function beside the struct, [`Float32Vec3Normalise`], does the same.
 
 ### [`SFloat32Vec3::CloselyEqual`]
 

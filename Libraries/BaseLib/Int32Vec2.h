@@ -43,7 +43,7 @@ public:
 typedef CArrayTemplate<SInt32Vec2>		CArrayInt32Vec2;
 
 
-int32 			Int32Vec2Dot(const SInt32Vec2* psV1, const SInt32Vec2* psV2);
+int64 			Int32Vec2Dot(const SInt32Vec2* psV1, const SInt32Vec2* psV2);
 int32			Int32Vec2Cross(const SInt32Vec2* psV1, const SInt32Vec2* psV2);
 SInt32Vec2* 	Int32Vec2Add(SInt32Vec2* psOut, const SInt32Vec2* psV1, const SInt32Vec2* psV2);
 SInt32Vec2* 	Int32Vec2Subtract(SInt32Vec2* psOut, const SInt32Vec2* psV1, const SInt32Vec2* psV2);

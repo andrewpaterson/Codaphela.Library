@@ -79,7 +79,7 @@ public:
 			void			Subtract(const SVec4<M, N>& v);
 			void			Subtract(SVec4<M, N>* pv);
 			N				SquareMagnitude(void);
-			M				Magnitude(void);
+	typename SVecLength<M>::Length	Magnitude(void);
 };
 
 
@@ -301,7 +301,7 @@ SVec4<M, N> SVec4<M, N>::operator / (M f) const
 template<class M, class N>
 SVec4<M, N> operator * (M f, const SVec4<M, N>& v)
 {
-	return SVec4(f * v.x, f * v.y, f * v.z, f * v.w);
+	return SVec4<M, N>(f * v.x, f * v.y, f * v.z, f * v.w);
 }
 
 
@@ -478,9 +478,11 @@ void SVec4<M, N>::Subtract(SVec4<M, N>* pv)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class M, class N>
-M SVec4<M, N>::Magnitude(void)
+typename SVecLength<M>::Length SVec4<M, N>::Magnitude(void)
 {
-	return (M)SquareRoot((N)SquareMagnitude());
+	typedef typename SVecLength<M>::Sum		Sum;
+
+	return (typename SVecLength<M>::Length)SquareRoot((Sum)x * (Sum)x + (Sum)y * (Sum)y + (Sum)z * (Sum)z + (Sum)w * (Sum)w);
 }
 
 

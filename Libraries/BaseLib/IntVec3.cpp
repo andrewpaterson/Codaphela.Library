@@ -67,9 +67,9 @@ int SIntVec3::WholeNumbers(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int Int32Vec3Dot(const SIntVec3* psV1, const SIntVec3* psV2)
+longint Int32Vec3Dot(const SIntVec3* psV1, const SIntVec3* psV2)
 {
-	return psV1->x * psV2->x + psV1->y * psV2->y + psV1->z * psV2->z;
+	return (longint)psV1->x * psV2->x + (longint)psV1->y * psV2->y + (longint)psV1->z * psV2->z;
 }
 
 
@@ -161,9 +161,9 @@ SIntVec3* Int32Vec3Scale(SIntVec3 *psOut, const SIntVec3 *psV, float32 s)
 //////////////////////////////////////////////////////////////////////////
 SIntVec3* Int32Vec3Lerp(SIntVec3 *psOut, const SIntVec3 *psV1, const SIntVec3 *psV2, float32 s)
 {
-	psOut->x = (int)(psV1->x + s * (psV2->x - psV1->x));
-	psOut->y = (int)(psV1->y + s * (psV2->y - psV1->y));
-	psOut->z = (int)(psV1->z + s * (psV2->z - psV1->z));
+	psOut->x = (int)LerpInteger(psV1->x, psV2->x, s);
+	psOut->y = (int)LerpInteger(psV1->y, psV2->y, s);
+	psOut->z = (int)LerpInteger(psV1->z, psV2->z, s);
 	return psOut;
 }
 
@@ -237,11 +237,6 @@ void Int32Vec3MinMax(SIntVec3* psMin, SIntVec3* psMax, SIntVec3* asIn, int iInSt
 //////////////////////////////////////////////////////////////////////////
 void Int32Vec3InterpolatePosition(SIntVec3* psVecDest, const SIntVec3* psVec1, const SIntVec3* psVec2, float32 fWeight)
 {
-	SIntVec3	sVec1;
-	SIntVec3	sVec2;
-
-	Int32Vec3Scale(&sVec1, psVec1, 1.0f - fWeight);
-	Int32Vec3Scale(&sVec2, psVec2, fWeight);
-	Int32Vec3Add(psVecDest, &sVec1, &sVec2);
+	Int32Vec3Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

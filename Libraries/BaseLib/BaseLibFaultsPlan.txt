@@ -390,7 +390,15 @@ H. The rest, lowest first need
   TestArrayTemplateEmbeddedRemoveRemapUnsigned.
 - H7 Done 2026-12-24.  The sparse array's depths were wrong, so it didn't stay shallow [test].  It is an AVL tree now.
   Test: TestArraySparseTemplateBalance.
-- H8 Geometry's edge cases, listed on geometry.md under Not done.
+- H8 Done 2026-12-24.  Geometry's edge cases, as geometry.md listed them under Not done [test]: a matrix from four
+  vectors, a number times a vector of three or four, lengths and dot products that wrapped, a vector of no length made
+  one long, Lerps that lost a start past 16,777,216 or came out one short, a matrix's Print, a cut-off of 0, a ray
+  that failed its Init, the box of an empty bounds, a slanted line touching, and a split of lines that overlap.  Three
+  are left as they are, among the page's traps: CLine::Extend turning a line round, which a test holds to; a Print
+  before NumberInit, which logs an error; and the Cross of two whole number vectors of two, which still wraps.  Test:
+  TestWholeNumberVecLengths, TestWholeNumberVecDots, TestWholeNumberVecLerps, TestFloat32Vec3NumberTimes,
+  TestFloat32Vec3NoLength, TestDouble4x4FromVectors, TestDouble4x4Print, TestLineTouchesSlanted,
+  TestLinePositionCacheOverlap, and in the ray's, the box's, the plane's and the symmetric matrix's tests.
 
 Left out
 --------

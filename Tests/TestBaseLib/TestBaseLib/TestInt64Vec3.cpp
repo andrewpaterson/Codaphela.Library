@@ -48,7 +48,7 @@ void TestInt64Vec3Magnitude(void)
 	SInt64Vec3	si;
 
 	si.Init(20123405, 13459784, 478);
-	AssertLong(24209857, si.Magnitude());
+	AssertFloat(24209857.7f, si.Magnitude(), 1);
 }
 
 

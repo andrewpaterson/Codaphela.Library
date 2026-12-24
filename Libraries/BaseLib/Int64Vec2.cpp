@@ -173,8 +173,8 @@ SInt64Vec2* Int64Vec2Scale(SInt64Vec2 *psOut, const SInt64Vec2 *psV, float32 s)
 //////////////////////////////////////////////////////////////////////////
 SInt64Vec2* Int64Vec2Lerp(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt64Vec2* psV2, float32 s)
 {
-	psOut->x = psV1->x + (int64)(s * (psV2->x - psV1->x));
-	psOut->y = psV1->y + (int64)(s * (psV2->y - psV1->y));
+	psOut->x = (int64)LerpInteger(psV1->x, psV2->x, s);
+	psOut->y = (int64)LerpInteger(psV1->y, psV2->y, s);
 	return psOut;
 }
 
@@ -240,11 +240,6 @@ void Int64Vec2MinMax(SInt64Vec2* psMin, SInt64Vec2* psMax, SInt64Vec2* asIn, int
 //////////////////////////////////////////////////////////////////////////
 void Int64Vec2InterpolatePosition(SInt64Vec2* psVecDest, const SInt64Vec2* psVec1, const SInt64Vec2* psVec2, float32 fWeight)
 {
-	SInt64Vec2		sVec1;
-	SInt64Vec2		sVec2;
-
-	Int64Vec2Scale(&sVec1, psVec1, 1.0f - fWeight);
-	Int64Vec2Scale(&sVec2, psVec2, fWeight);
-	Int64Vec2Add(psVecDest, &sVec1, &sVec2);
+	Int64Vec2Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

@@ -120,6 +120,7 @@ int64	Absolute(int64 i);
 int16	SquareRoot(int16 i);
 int32	SquareRoot(int32 i);
 int64	SquareRoot(int64 i);
+int64	LerpInteger(int64 iStart, int64 iEnd, float32 s);
 
 
 //Packed BCD words: four decimal digits a word, the least significant in the low nibble.  BCDAdd adds uiWords words

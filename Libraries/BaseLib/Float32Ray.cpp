@@ -215,7 +215,7 @@ bool SFloat32Ray::MeetBounds(SFloat32Bounds* psBounds, float32 fFar, float32* pf
 	float32	fNear;
 	float32	fOut;
 
-	if (psBounds->IsEmpty())
+	if ((fShearZ == 0.0f) || psBounds->IsEmpty())
 	{
 		return false;
 	}

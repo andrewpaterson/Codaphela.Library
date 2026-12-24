@@ -15,20 +15,19 @@ zero.
 The functions beside the struct have no sections, so what matters about each is here.  Each takes where to put its
 answer first and returns that, unless its line says otherwise:
 
-- [`Int32Vec4Dot`] returns the dot product of two vectors, all four elements, worked out in [`int32`]: it wraps, and
-  only [`SVec4::SquareMagnitude`] uses the wider type.  There is no cross product.
+- [`Int32Vec4Dot`] returns the dot product of two vectors, all four elements.  The dot product is worked out and
+  returned in [`int64`], as [`SVec4::SquareMagnitude`] is, so four products of nearly the largest [`int32`] can still
+  pass it.  There is no cross product.
 - [`Int32Vec4Add`], [`Int32Vec4Subtract`], [`Int32Vec4Minimize`] and [`Int32Vec4Maximize`] write the sum, the
   difference, the smaller of each element and the larger of each element of two vectors.  The answer may go where one
   of the two is.
 - [`Int32Vec4Scale`] writes a vector times a [`float32`], each product's fraction cut off, towards zero.  The product
   is made as a float32, which holds 24 bits, so an element past 16,777,216 loses its low bits even when scaled by 1.
-- [`Int32Vec4Lerp`] writes the point s of the way from psV1 to psV2.  The whole sum, psV1 plus s times the difference,
-  is made as a [`float32`] and its fraction cut off towards zero, where the vectors of two cut the step off and add it
-  to psV1.  So half way from -3 to 0 is -1 here and -2 in [`Int32Vec2Lerp`], and an element past 16,777,216 loses its
-  low bits even at an s of 0.
-- [`Int32Vec4InterpolatePosition`] is another way to that point: the first vector scaled by 1 less fWeight plus the
-  second scaled by fWeight, through [`Int32Vec4Scale`].  It returns nothing.  Each part's fraction is cut off before
-  they are added, so the answer can be one short: half way between 3 and 3 is 2.
+- [`Int32Vec4Lerp`] writes the point s of the way from psV1 to psV2: psV1 plus s times the difference, the step's
+  fraction cut off towards zero ([`LerpInteger`]).  Half way from (-3, 3, 0, 0) to (0, 0, 0, 0) is (-2, 2, 0, 0).  At
+  an s of 0 the answer is psV1 exactly, whatever its size.
+- [`Int32Vec4InterpolatePosition`] is [`Int32Vec4Lerp`] with the answer first, the two vectors and fWeight for s.  It
+  returns nothing.
 - [`Int32Vec4MinMax`] sets psMin and psMax to the smallest and the largest of each element over iNumPoints vectors,
   each iInStride bytes after the one before (a plain array's stride is the vector's size).  With no points it leaves
   both as they were.  [`Int32Vec4Swap`] exchanges two vectors.  Neither returns anything.

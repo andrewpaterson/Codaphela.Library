@@ -9,8 +9,7 @@ It is 8 bytes and has no type number, so [`gcDataTypesIO`] doesn't know it.  [`N
 and ClassName, which return "SUInt32Vec2", and ClassSize, which returns its size; those three have no sections.
 
 What to know of the template's members for this type: `/` and `/=` divide each element, the fraction cut off towards
-zero; [`SVec2::Magnitude`] doesn't compile for it; unary `-` wraps round; [`SVec2::Contains`]'s test against 0 is
-always true.
+zero; unary `-` wraps round; [`SVec2::Contains`]'s test against 0 is always true.
 
 The functions beside the struct have no sections, so what matters about each is here.  Each takes where to put its
 answer first and returns that, unless its line says otherwise:
@@ -23,15 +22,14 @@ answer first and returns that, unless its line says otherwise:
   is made as a float32, which holds 24 bits, so an element past 16,777,216 loses its low bits even when scaled by 1.
   A negative number gives a product that doesn't fit an unsigned type, which C++ leaves undefined.
 - [`UInt32Vec2Lerp`] writes the point s of the way from psV1 to psV2: psV1 plus s times the difference, the step's
-  fraction cut off towards zero.  The difference is worked out as an [`int64`], so an element may go down as well as
-  up.
-- [`UInt32Vec2InterpolatePosition`] is another way to that point: the first vector scaled by 1 less fWeight plus the
-  second scaled by fWeight, through [`UInt32Vec2Scale`].  It returns nothing.  Each part's fraction is cut off before
-  they are added, so the answer can be one short: half way between 3 and 3 is 2.
+  fraction cut off towards zero ([`LerpInteger`]).  The difference is worked out as an [`int64`], so an element may go
+  down as well as up.  At an s of 0 the answer is psV1 exactly, whatever its size.
+- [`UInt32Vec2InterpolatePosition`] is [`UInt32Vec2Lerp`] with the answer first, the two vectors and fWeight for s.
+  It returns nothing.
 - [`UInt32Vec2MinMax`] sets psMin and psMax to the smallest and the largest of each element over uiNumPoints vectors,
   each uiInStride bytes after the one before (a plain array's stride is the vector's size).  With no points it leaves
   both as they were.  [`UInt32Vec2Swap`] exchanges two vectors.  Neither returns anything.
-- UInt32Vec2.cpp also defines UInt32Vec2LengthSq, which returns x times x plus y times y as a [`uint32`].  The header
+- UInt32Vec2.cpp also defines UInt32Vec2LengthSq, which returns x times x plus y times y as a [`uint64`].  The header
   doesn't declare it, and nothing calls it.
 - [`CArrayUInt32Vec2`] is an array of them ([`CArrayTemplate`]).
 

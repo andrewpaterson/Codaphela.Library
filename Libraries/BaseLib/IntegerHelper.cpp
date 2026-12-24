@@ -2082,6 +2082,26 @@ int64 SquareRoot(int64 i)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// s of the way from iStart to iEnd: the part of the way is cut to a whole
+// number, then added to iStart.  A float32 holds every whole number up to
+// 16,777,216, so a longer way is measured in float64.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 LerpInteger(int64 iStart, int64 iEnd, float32 s)
+{
+	int64	iWay;
+
+	iWay = iEnd - iStart;
+	if ((iWay >= -16777216) && (iWay <= 16777216))
+	{
+		return iStart + (int64)(s * (float32)iWay);
+	}
+	return iStart + (int64)((float64)s * (float64)iWay);
+}
+
+
 #ifndef __W65C816__
 //////////////////////////////////////////////////////////////////////////
 //

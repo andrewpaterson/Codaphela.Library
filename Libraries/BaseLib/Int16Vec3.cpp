@@ -1,4 +1,5 @@
 #include "Numbers.h"
+#include "IntegerHelper.h"
 #include "Int16Vec3.h"
 
 
@@ -66,9 +67,9 @@ int SInt16Vec3::WholeNumbers(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int16 Int16Vec3Dot(const SInt16Vec3* psV1, const SInt16Vec3* psV2)
+int32 Int16Vec3Dot(const SInt16Vec3* psV1, const SInt16Vec3* psV2)
 {
-	return psV1->x * psV2->x + psV1->y * psV2->y + psV1->z * psV2->z;
+	return (int32)psV1->x * psV2->x + (int32)psV1->y * psV2->y + (int32)psV1->z * psV2->z;
 }
 
 
@@ -160,9 +161,9 @@ SInt16Vec3* Int16Vec3Scale(SInt16Vec3 *psOut, const SInt16Vec3 *psV, float32 s)
 //////////////////////////////////////////////////////////////////////////
 SInt16Vec3* Int16Vec3Lerp(SInt16Vec3 *psOut, const SInt16Vec3 *psV1, const SInt16Vec3 *psV2, float32 s)
 {
-	psOut->x = (int16)(psV1->x + s * (psV2->x - psV1->x));
-	psOut->y = (int16)(psV1->y + s * (psV2->y - psV1->y));
-	psOut->z = (int16)(psV1->z + s * (psV2->z - psV1->z));
+	psOut->x = (int16)LerpInteger(psV1->x, psV2->x, s);
+	psOut->y = (int16)LerpInteger(psV1->y, psV2->y, s);
+	psOut->z = (int16)LerpInteger(psV1->z, psV2->z, s);
 	return psOut;
 }
 
@@ -236,11 +237,6 @@ void Int16Vec3MinMax(SInt16Vec3* psMin, SInt16Vec3* psMax, SInt16Vec3* asIn, int
 //////////////////////////////////////////////////////////////////////////
 void Int16Vec3InterpolatePosition(SInt16Vec3* psVecDest, const SInt16Vec3* psVec1, const SInt16Vec3* psVec2, float32 fWeight)
 {
-	SInt16Vec3	sVec1;
-	SInt16Vec3	sVec2;
-
-	Int16Vec3Scale(&sVec1, psVec1, 1.0f - fWeight);
-	Int16Vec3Scale(&sVec2, psVec2, fWeight);
-	Int16Vec3Add(psVecDest, &sVec1, &sVec2);
+	Int16Vec3Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

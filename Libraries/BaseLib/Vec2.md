@@ -97,12 +97,11 @@ N.  For an [`SInt64Vec2`] N is [`int64`] itself, and two elements of 3,037,000,5
 
 ### [`SVec2::Magnitude`]
 
-Returns the vector's length: the square root of SquareMagnitude, taken in N ([`SquareRoot`]) and converted to M.  For
-a whole number vector the root is rounded down, so (1, 1) is 1 long and (2, 2) is 2, and a SquareMagnitude that
-overflowed to a negative number gives -1.  The length can be longer than M holds, and then wraps: an [`SInt16Vec2`] of
-(30000, 30000) is 42,426 long and came back as -23,110.  This is a bug for the unsigned vectors, [`SSizeVec2`] and
-[`SUInt32Vec2`]: a call of Magnitude on one doesn't compile, as there is no SquareRoot of an unsigned number and the
-call is ambiguous.
+Returns the vector's length: the square root of its elements' squares added up ([`SquareRoot`]).  The type of the
+answer isn't M but [`SVecLength`]'s for M: a [`float64`] for a [`float64`] vector and a [`float32`] for every other,
+whole number vectors among them, so (1, 1) is 1.414 long and an [`SInt16Vec2`]'s length always fits.  The squares are
+added up in a type of its own as well, a [`float64`], or a [`float128`] for a [`float64`] vector, so they don't
+overflow where SquareMagnitude's would.
 
 ### [`SVec2::Maximise`]
 
