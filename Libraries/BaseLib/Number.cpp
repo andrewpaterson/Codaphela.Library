@@ -3578,7 +3578,6 @@ void CNumber::PrivateLogarithm(CNumber* pcBase)
 	CNumber*	pcPartial;
 	CNumber*	pcPointFive;
 	CNumber*	pcResult;
-	int32		i;
 	int32		iSign;
 	int32		iDecimals;
 
@@ -3630,7 +3629,7 @@ void CNumber::PrivateLogarithm(CNumber* pcBase)
 	pcDecimal->Zero(miMaxWholeNumbers, iDecimals);
 	pcResult->Squared();
 
-	for (i = 0;; i++)
+	for (;;)
 	{
 		if (pcResult->GreaterThanOrEquals(pcBase))
 		{

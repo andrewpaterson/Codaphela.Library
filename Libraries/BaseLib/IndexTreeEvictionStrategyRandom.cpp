@@ -73,10 +73,8 @@ bool CIndexTreeEvictionStrategyRandom::EvictRandomNode(CIndexTreeNodeFile* pcDon
 	CIndexTreeNodeFile*		pcNode;
 	int						iNumIndexes;
 	int						iIndex;
-	int						iKeyDepth;
 
 	pcNode = GetRootNode();
-	iKeyDepth = 0;
 	for (;;)
 	{
 		if (pcNode == NULL)
@@ -107,7 +105,6 @@ bool CIndexTreeEvictionStrategyRandom::EvictRandomNode(CIndexTreeNodeFile* pcDon
 				return false;
 			}
 		}
-		iKeyDepth++;
 	}
 }
 

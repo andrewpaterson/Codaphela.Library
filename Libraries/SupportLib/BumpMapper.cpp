@@ -190,7 +190,6 @@ Ptr<CImage> ConvertHeightMapTo(ELifetime eLifetime, bool bNormalMap, bool bUVMap
 {
 	int				iNumNormals;
 	SFloat32Vec3*	pasNormals;
-	SFloat32Vec3	sNormal;
 	Ptr<CImage>		pImageDest;
 
 	//noinspection RepeatedExpression: an image made and given its size, two calls each place reads plainly as they are.

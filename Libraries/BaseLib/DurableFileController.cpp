@@ -132,16 +132,13 @@ bool CDurableFileController::Begin(CDurableFile* pcFirst, ...)
 {
 	va_list			vaMarker;
 	CDurableFile*	pc;
-	size			iCount;
 
-	iCount = 0;
 	pc = pcFirst;
 
 	va_start(vaMarker, pcFirst);
 	while (pc != NULL)
 	{
 		pc->AddFile();
-		iCount++;
 		pc = va_arg(vaMarker, CDurableFile*);
 	}
 	va_end(vaMarker);
@@ -189,16 +186,13 @@ bool CDurableFileController::Recover(CDurableFile* pcFirst, ...)
 {
 	va_list			vaMarker;
 	CDurableFile*	pc;
-	size			iCount;
 
-	iCount = 0;
 	pc = pcFirst;
 
 	va_start(vaMarker, pcFirst);
 	while (pc != NULL)
 	{
 		pc->AddFile();
-		iCount++;
 		pc = va_arg(vaMarker, CDurableFile*);
 	}
 	va_end(vaMarker);

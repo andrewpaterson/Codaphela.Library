@@ -230,12 +230,10 @@ bool CCSVFileImmutable::ReadLine(filePos iFileOffset, SCSVRowImmutable** ppsCSVR
 void CCSVFileImmutable::ReadAllLines(void)
 {
 	bool	bResult;
-	size	iRow = 0;
 
 	do
 	{
 		bResult = ReadLine();
-		iRow++;
 	}
 	while (bResult);
 }

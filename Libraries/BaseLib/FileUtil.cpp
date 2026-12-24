@@ -43,9 +43,7 @@ bool CFileUtil::MakeDirs(bool bRemoveFirst, const char* szPathName, ...)
 {
 	va_list		vaMarker;
 	char*		pc;
-	size		iCount;
 
-	iCount = 0;
 	pc = (char*)szPathName;
 
 	va_start(vaMarker, szPathName);
@@ -61,7 +59,6 @@ bool CFileUtil::MakeDirs(bool bRemoveFirst, const char* szPathName, ...)
 			return false;
 		}
 
-		iCount++;
 		pc = va_arg(vaMarker, char*);
 	}
 	va_end(vaMarker);
@@ -77,10 +74,8 @@ bool CFileUtil::RemoveDirs(const char* szPathName, ...)
 {
 	va_list		vaMarker;
 	char*		pc;
-	size		iCount;
 	bool		bResult;
 
-	iCount = 0;
 	pc = (char*)szPathName;
 
 	bResult = true;
@@ -89,7 +84,6 @@ bool CFileUtil::RemoveDirs(const char* szPathName, ...)
 	{
 		bResult &= RemoveDir(pc);
 
-		iCount++;
 		pc = va_arg(vaMarker, char*);
 	}
 	va_end(vaMarker);

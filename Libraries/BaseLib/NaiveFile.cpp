@@ -90,7 +90,6 @@ void CNaiveFile::KillExceptBuffer(void)
 //////////////////////////////////////////////////////////////////////////
 bool CNaiveFile::Read(const char* szFilename)
 {
-	CFileBasic	cFile;
 	CDiskFile*	pcDiskFile;
 
 	if (szFilename)

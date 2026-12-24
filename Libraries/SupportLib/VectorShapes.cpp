@@ -400,7 +400,6 @@ void AddVectorArcStroke(CVectorPath* pcPath, SFloat64Vec2* psStart, SFloat64Vec2
 void AddVectorObround(CVectorPath* pcPath, float64 fWidth, float64 fHeight)
 {
 	SFloat64Vec2	sCenter;
-	SFloat64Vec2	sPoint;
 	SFloat64Vec2	sStart;
 	SFloat64Vec2	sEnd;
 	float64			fRadius;

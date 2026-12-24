@@ -118,9 +118,6 @@ bool CMeshNormals::Save(CObjectWriter* pcFile)
 void CMeshNormals::GenerateFlatFaceNormals(CMeshPositions* pcPositions, CMeshConnectivity* pcConn)
 {
 	lsize						iFaceNum;
-	SFloat32Vec3				sVec1;
-	SFloat32Vec3				sVec2;
-	SFloat32Vec3				sNormal;
 	lsize						iNumFaces;
 
 	if (mbInUse)

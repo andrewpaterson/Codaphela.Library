@@ -104,11 +104,9 @@ bool CInputVirtualDeviceDesc::AddSources(CInputDevice* pcDevice, const char* szF
 {
 	va_list				vaMarker;
 	const char*			pc;
-	int					iCount;
 	bool				bResult;
 	CInputDeviceDesc*	pcDeviceDesc;
 
-	iCount = 0;
 	pcDeviceDesc = pcDevice->GetDesc();
 
 	pc = szFriendlyName;
@@ -122,7 +120,6 @@ bool CInputVirtualDeviceDesc::AddSources(CInputDevice* pcDevice, const char* szF
 			return false;
 		}
 
-		iCount++;
 		pc = va_arg(vaMarker, const char*);
 	}
 	va_end(vaMarker);
@@ -216,7 +213,6 @@ bool CInputVirtualDeviceDesc::AddOrderedAction(const char* szActionName, int iDe
 {
 	va_list						vaMarker;
 	const char*					pc;
-	int							iCount;
 	CInputChordDesc*			pcChord;
 	CInputVirtualSourceDesc*	pcSource;
 	CInputChordCollectiveDesc*	pcOrdered;
@@ -224,7 +220,6 @@ bool CInputVirtualDeviceDesc::AddOrderedAction(const char* szActionName, int iDe
 	pcChord = mcChordDescs.AddChordDesc(szActionName);
 	pcOrdered = pcChord->AsOrdered();
 
-	iCount = 0;
 	pc = szFriendlyName;
 	va_start(vaMarker, szFriendlyName);
 	while (pc != NULL)
@@ -238,7 +233,6 @@ bool CInputVirtualDeviceDesc::AddOrderedAction(const char* szActionName, int iDe
 		pcOrdered->AddActive(pcSource->GetSourceDesc(), pcSource->GetDescriptionID());
 		pcOrdered->AddInactive(pcSource->GetSourceDesc(), pcSource->GetDescriptionID());
 
-		iCount++;
 		pc = va_arg(vaMarker, const char*);
 	}
 

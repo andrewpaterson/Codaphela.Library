@@ -1402,12 +1402,10 @@ bool CIndexTreeFile::EvictNode(CIndexTreeNodeFile* pcCurrent)
 	CIndexTreeNodeFile*		pcParent;
 	CIndexTreeNodeFile*		pcNode;
 	bool					bOnlyFileNodes;
-	int						iCount;
 	bool					bResult;
 
 	pcNode = pcCurrent;
 
-	iCount = 0;
 	while (pcNode != mpcRoot)
 	{
 		pcParent = (CIndexTreeNodeFile*)pcNode->GetParent();
@@ -1417,8 +1415,6 @@ bool CIndexTreeFile::EvictNode(CIndexTreeNodeFile* pcCurrent)
 		{
 			return true;
 		}
-
-		iCount++;
 
 		if (HasData(pcNode))
 		{
@@ -2278,11 +2274,9 @@ CIndexTreeNodeFile* CIndexTreeFile::StepNext(SIndexTreeFileIterator* psIterator)
 {
 	CIndexTreeNodeFile*		pcChildNode;
 	CIndexTreeNodeFile*		pcParent;
-	size					iCount;
 	CIndexTreeNodeFile*		pcNode;
 	size					iIndex;
 
-	iCount = 0;
 	iIndex = psIterator->iIndex;
 	pcNode = GetNode(psIterator->acKey.GetData(), psIterator->iKeyLength);
 
@@ -2303,7 +2297,6 @@ CIndexTreeNodeFile* CIndexTreeFile::StepNext(SIndexTreeFileIterator* psIterator)
 					psIterator->iIndex = iIndex;
 					return pcChildNode;
 				}
-				iCount++;
 			}
 			else
 			{
@@ -2340,9 +2333,7 @@ bool CIndexTreeFile::StepNext(SIndexTreeFileUnsafeIterator* psIterator)
 {
 	CIndexTreeNodeFile*	pcChildNode;
 	CIndexTreeNodeFile*	pcParent;
-	size				iCount;
 
-	iCount = 0;
 	for (;;)
 	{
 		pcChildNode = ReadNode(psIterator->pcNode, psIterator->iIndex);
@@ -2356,7 +2347,6 @@ bool CIndexTreeFile::StepNext(SIndexTreeFileUnsafeIterator* psIterator)
 			{
 				return true;
 			}
-			iCount++;
 		}
 		else
 		{
@@ -2464,7 +2454,6 @@ bool CIndexTreeFile::RecurseValidateKeys(CIndexTreeRecursor* pcCursor, bool bRea
 				gcLogger.Error2(__METHOD__, " Don't know how to order key bytes for direction [IKR_Unknown].", NULL);
 				return false;
 			}
-
 
 			bResult = Get(pcKey, iKeySize, NULL, NULL, 0);
 			cStack.Kill();

@@ -52,7 +52,6 @@ bool CFileUtil::RemoveDir(const char* szPathName)
 	CChars				szTemp;
 	HANDLE				hFindHandle;
 	bool				bContinue;
-	bool				bValid;
 	CChars				szDirectory;
 	bool				bDeleted;
 
@@ -72,7 +71,6 @@ bool CFileUtil::RemoveDir(const char* szPathName)
 	bDeleted = true;
 	while (bContinue)
 	{
-		bValid = true;
 		if (sFindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
 		{
 			if (!((StringCompare(sFindData.cFileName, ".") == 0) || (StringCompare(sFindData.cFileName, "..") == 0)))

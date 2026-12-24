@@ -300,7 +300,6 @@ void CGerberSvgWriter::WriteObject(CGerberVectorObject* pcObject)
 {
 	size					i;
 	size					uiNumSegments;
-	size					uiNumParts;
 	SFloat64Vec2			sMinimum;
 	SFloat64Vec2			sMaximum;
 	SVectorSegment*			psSegment;
@@ -327,7 +326,6 @@ void CGerberSvgWriter::WriteObject(CGerberVectorObject* pcObject)
 	}
 
 	//Parts with exposure off erase the parts before them, inside the object only.
-	uiNumParts = 0;
 	iNumOffRuns = 0;
 	bPreviousOn = true;
 	for (i = 0; i < uiNumSegments; i++)
@@ -340,7 +338,6 @@ void CGerberSvgWriter::WriteObject(CGerberVectorObject* pcObject)
 				iNumOffRuns++;
 			}
 			bPreviousOn = psSegment->bExposure;
-			uiNumParts++;
 		}
 	}
 

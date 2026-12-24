@@ -90,7 +90,6 @@ Ptr<CMesh> CMeshFlatFaces::Modify(ELifetime eLifetime, Ptr<CMesh> pMesh)
 void CMeshFlatFaces::GenerateNormals(CMesh* pcMesh)
 {
 	size				i;
-	SFloat32Vec3		cNormal;
 	size				iNumFaces;
 	SMeshNormalFace*	psFaceNormal;
 	CMeshNormals*		pcNormals;

@@ -158,7 +158,6 @@ Ptr<CText> CSimpleTextReader::Read(ELifetime eLifetime, CUnicodeReader* pcUnicod
 	CArrayUint32		auiCodePoints;
 	uint8*				puiEnd;
 	size				uiJoinedLength;
-	size				uiNumWritten;
 	CTextBuilder		cTextBuilder;
 	bool				bResult;
 	size				uiChange;
@@ -170,7 +169,6 @@ Ptr<CText> CSimpleTextReader::Read(ELifetime eLifetime, CUnicodeReader* pcUnicod
 
 	uiChange = 0;
 	uiNumChanges = pasChanges ? pasChanges->NumElements() : 0;
-	uiNumWritten = 0;
 	uiUTFLength = pcUnicodeReader->PeekUTFBytes();
 	while (uiUTFLength != 0)
 	{
@@ -247,7 +245,6 @@ Ptr<CText> CSimpleTextReader::Read(ELifetime eLifetime, CUnicodeReader* pcUnicod
 			}
 		}
 		uiUTFLength = pcUnicodeReader->PeekUTFBytes();
-		uiNumWritten++;
 	}
 
 	bResult = cTextBuilder.Done();

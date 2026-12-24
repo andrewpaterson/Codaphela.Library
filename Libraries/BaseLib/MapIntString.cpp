@@ -115,9 +115,7 @@ void CMapIntString::Dump(void)
 	size			iValueSize;
 	bool			bHasNext;
 	CChars			sz;
-	size			uiCount;
 
-	uiCount = 0;
 	sz.Init();
 	bHasNext = StartIteration(&sIter, (void**)&piKey, &iKeySize, (void**)&szValue, &iValueSize);
 	while (bHasNext)
@@ -129,7 +127,6 @@ void CMapIntString::Dump(void)
 		sz.Append("]");
 		sz.AppendNewLine();
 		bHasNext = Iterate(&sIter, (void**)&piKey, &iKeySize, (void**)&szValue, &iValueSize);
-		uiCount++;
 	}
 
 	sz.DumpKill();

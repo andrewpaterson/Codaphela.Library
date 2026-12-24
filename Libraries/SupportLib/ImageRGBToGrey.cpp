@@ -84,7 +84,7 @@ Ptr<CImage> CImageRGBToGrey::Modify(ELifetime eLifetime, Ptr<CImage> pImage)
 			bSuccess &= pImage->RemoveChannel(IMAGE_DIFFUSE_BLUE);
 			bSuccess &= pImage->EndChange();
 			bSuccess &= pImage->RenameChannel(IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREY);
-			return pImage;
+			return bSuccess ? pImage : Ptr<CImage>();
 		}
 
 		if (eStyle == RGBTGS_UseAll)

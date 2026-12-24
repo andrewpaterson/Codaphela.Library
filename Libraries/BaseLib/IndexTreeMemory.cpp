@@ -1468,10 +1468,8 @@ bool CIndexTreeMemory::StepNext(SIndexTreeMemoryUnsafeIterator* psIterator)
 	CIndexTreeNodeMemory*	pcChild;
 	void*					pvData;
 	CIndexTreeNodeMemory*	pcParent;
-	size					iChildCount;
-	size					iDownParentCount;
 
-	for (iChildCount = 0;; iChildCount++)
+	for (;;)
 	{
 		pcChild = psIterator->pcNode->Get(psIterator->iIndex);
 
@@ -1488,7 +1486,7 @@ bool CIndexTreeMemory::StepNext(SIndexTreeMemoryUnsafeIterator* psIterator)
 		}
 		else
 		{
-			for (iDownParentCount = 0;; iDownParentCount++)
+			for (;;)
 			{
 				psIterator->iIndex++;
 				if (psIterator->iIndex > psIterator->pcNode->GetLastIndex())

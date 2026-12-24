@@ -856,7 +856,6 @@ bool CTileMapGenerator::GenerateCels(char* szConstantSouceName, size x, size y)
 	size					i;
 	bool					bMatches;
 	bool					bResult;
-	SSizeVec2				sSize;
 
 	//Every generator for this source that matches a cel writes a tile to its own layer.
 	iNumGenerators = maTileCelGenerators.NumElements();

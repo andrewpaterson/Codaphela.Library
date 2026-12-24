@@ -184,7 +184,6 @@ bool SkipCStyleComment(CTextParser* pcTextParser, const char** pszBegin, const c
 bool SkipCPPStyleComment(CTextParser* pcTextParser, const char** pszBegin, const char** pszEnd)
 {
 	char	cCurrent;
-	size	iCount;
 
 	if (pcTextParser->IsOutside())
 	{
@@ -207,7 +206,7 @@ bool SkipCPPStyleComment(CTextParser* pcTextParser, const char** pszBegin, const
 			{
 				SafeAssign(pszBegin, pcTextParser->Position(1));
 
-				for (iCount = 0;; iCount++)
+				for (;;)
 				{
 					pcTextParser->StepRight();
 					if (!pcTextParser->IsOutside())
