@@ -63,6 +63,8 @@ Decided (2026-12-23, and 2026-12-24 where it says so)
   still be renamed, and a read-only folder removed (2026-12-24).
 - G8: the modulus of a negative number has the first number's sign, as C's `%` does: -7 % 3 is -1 (2026-12-24).
 - G13: one calculator expression has at most 1,024 operators and pairs of brackets, 64 on the W65C816 (2026-12-24).
+- H8: a whole number vector's dot product and length are returned in a wider type, so they don't wrap: an int32 for
+  Int16Vec2Dot and a float32 for the lengths.  What calls them is checked first (2026-12-24).
 - Code that nothing calls: its faults are fixed, with tests.  None of it is deleted.
 
 Already fixed by another session
