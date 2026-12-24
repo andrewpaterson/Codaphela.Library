@@ -1,6 +1,6 @@
-Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); every step built; the whole proof (How it is proved) is being run
-Next: the proof's remaining runs, then this becomes the record
-Waiting on the user: nothing that stops the work; question 1 is built as (b), which writes the same bytes as (a)
+Status: in progress 2026-12-25 — every step built and proved (What was run, below); questions 1 to 3 are the user's
+Next: with the answers, this is deleted; objects.md is its design page and names its last commit
+Waiting on the user: questions 1 to 3 (Questions, at the end); nothing built depends on them
 
 Object stores that open on every build
 ======================================
@@ -143,6 +143,35 @@ How it is proved
   AddressSanitizer, the MSVC build, and the W65C816 suites (TestHCP65Lib's StandardLib parts).
 - Time to save and load 100,000 objects at 64 bit, before and after: it should not change, as nothing is converted
   there.
+
+What was run (2026-12-24 and 25, every step in, from a snapshot of the commits; Release unless it says otherwise):
+
+- The kept store and file, changed by each build: 64 bit, 32 bit, the W65C816 and the 65C64 leave the same bytes in
+  every file.  An evolver's kept version 1 store evolves on each too.
+- The files TestSupportLib, TestProceduralLib and TestSculptLib write at 64 bit are the ones written before step 3, but
+  for those that differ between two runs of the old code (logs, the order of names in a journal, dates), the new test's
+  own, and TestMeshEditor's, whose images' change stamps are 5 higher because the new test runs before it.
+- TestBaseLib, TestStandardLib, TestSupportLib and TestProceduralLib: 0 failed at 64 and 32 bit, Debug and Release, and
+  at 64 bit with AddressSanitizer.  TestWindowLib at 64 and 32 bit and TestSculptLib at 64 and 32 bit: 0 failed.
+- TestSculptLib with AddressSanitizer: no memory error, with its waits for a bake made 20 times longer (their ten
+  seconds weren't enough on a busy machine).  1 check fails, in every run: CRoot::Add makes the transient set without
+  the object system's lock (TestSculptGenerator.cpp line 213).  Only a Debug build checks it, and no step here changes
+  that code.
+- MSVC, under Wine: TestBaseLib, TestStandardLib and TestSupportLib build at x64 and x86 with no warning, and
+  TestStandardLib and TestSupportLib pass at x64.  Not run on Windows itself.
+- The 65 suites on the W65C816 and the 65C64: TestStandardLib65 and TestBaseLib65 0 failed.  TestSupportLib65's
+  TestMeshUnwrap and TestMeshSourceModifier don't finish in their 6,000 million instructions, on either; nor do they
+  with the code from before step 3.
+- TestStandardLib on the HCP65's kernal, on the emulated machine (TestHCP65Lib's StandardLib0 to 2): 0 failed but for
+  TestObjectsThreadsLoadStoredTree, in which one thread of the four sometimes doesn't reach every node of the tree
+  (TestObjectsThreads.cpp line 2364).  The code from before step 3 fails there too, both within 40 runs of the test;
+  on the PC neither failed in 24,000.  The cause isn't known.
+- BASELIB_SIZE16: TestStandardLib 0 failed.  TestSupportLib's 2 failures (TestImageResampler) and TestBaseLib's 8
+  (TestMemoryCache, TestFileUtil, TestDamagedFiles) are the old code's too.
+- The IDE, LogiCim, Sculpt and the HCP65's emulator build.
+- 100,000 objects of 9 fields and a pointer, 64 bit, in instructions (callgrind): saved in 45.25 G before and 45.26 G
+  after, loaded in 43.02 G and 43.03 G.  By the clock, on a busy machine, 0.53 to 0.65 s and 1.0 to 1.5 s, with no
+  difference clear of the noise.  The two stores are the same byte for byte.
 
 Limits
 ------
