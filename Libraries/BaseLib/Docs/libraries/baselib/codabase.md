@@ -514,7 +514,8 @@ Faults.  Each is read from the code and was seen in a test program unless it say
   that lock then makes a direct call too, both wait for ever: [`CLockManager::Lock`] has no time-out.  A thread that
   would wait for a lock of its own is refused it ([`CCodabase::WouldWaitForThisThread`]).
 - The two list files are written as the structs are in memory, with a size as wide as the build's [`lsize`], so a
-  store written by a 64 bit build isn't read by a 32 bit one.  This is read from the code.
+  store written by a 64 bit build isn't read by a 32 bit one, which crashes, nor the other way about: a 64 bit build
+  opens a 32 bit one's store as if it were empty.
 
 Not built:
 
@@ -527,8 +528,8 @@ Not built:
   [`CCollection::IsSubRoot`] yet.
 - Stored from lists miss holders that weren't loaded when an object was saved, so Destroy can miss a holder, which
   then fails to load the destroyed object later.  Not tested.
-- Two processes using one Codabase directory at the same time.  A second one isn't to be refused, but nothing yet makes
-  it safe: each has caches and locks of its own and doesn't see the other's.
+- Two processes using one Codabase directory at the same time.  Each has caches and locks of its own and doesn't see
+  the other's, so for now the second is to be refused, which isn't built: nothing stops it.  Later both are to work.
 - IPC: no front end; when there is one, each transaction belongs to its client's session, closing or losing the
   session aborts them, and remote lock requests should time out.
 - [`CFileUtil::SyncDirectory`] flushes a directory on Windows with `FlushFileBuffers` on the directory itself, which
