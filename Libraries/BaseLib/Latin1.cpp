@@ -203,20 +203,15 @@ bool UTF8ToLatin1(const char* szUTF8, CChars* pszLatin1)
 //////////////////////////////////////////////////////////////////////////
 void Latin1ToUTF8(const char* szLatin1, CChars* pszUTF8)
 {
-	uint8	c;
+	CUTF8	cUTF8;
+	uint16	uiElement;
 
+	cUTF8.Init("");
 	for (; *szLatin1 != '\0'; szLatin1++)
 	{
-		c = (uint8)*szLatin1;
-		if (c < 0x80)
-		{
-			pszUTF8->Append((char)c);
-		}
-		else
-		{
-			pszUTF8->Append((char)(0xC0 | (c >> 6)));
-			pszUTF8->Append((char)(0x80 | (c & 0x3F)));
-		}
+		uiElement = cUTF8.GetUTF8ElementUint16((uint8)*szLatin1);		//Its first byte is the lower.
+		pszUTF8->Append((char*)&uiElement, cUTF8.GetUTF8Length((uint8)*szLatin1));
 	}
+	cUTF8.Kill();
 }
 
