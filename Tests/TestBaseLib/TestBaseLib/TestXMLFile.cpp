@@ -292,6 +292,69 @@ void TestXMLFileIncludes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A reference inside an included file is joined, to its own file's entity or another's, whichever is killed first.  One
+// that leads back to the file it is in is refused.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLFileReferencesInIncluded(void)
+{
+	CXMLFile		cXMLFile;
+	CFileUtil		cFileUtil;
+	CTextFile		cText;
+	CMarkupTag*		pcTag;
+	CChars			sz;
+	SLogConfig		sLogConfig;
+
+	cFileUtil.RemoveDir("Output/XMLIncluded");
+	AssertTrue(cFileUtil.TouchDir("Output/XMLIncluded"));
+	cText.Init("<!DOCTYPE A [\n<!ENTITY who \"World\">\n<!ENTITY inner SYSTEM \"Inner.xml\">\n<!ENTITY outer SYSTEM \"Outer.xml\">\n]>\n<A>&outer;&inner;</A>\n");
+	AssertTrue(cText.Write("Output/XMLIncluded/Main.xml"));
+	cText.Kill();
+	cText.Init("<!DOCTYPE Outer [\n<!ENTITY own \"Own\">\n]>\n<Outer><Name>&own;</Name><Hello>&who;</Hello>&inner;</Outer>\n");
+	AssertTrue(cText.Write("Output/XMLIncluded/Outer.xml"));
+	cText.Kill();
+	cText.Init("<Inner><Name>&who;</Name></Inner>\n");
+	AssertTrue(cText.Write("Output/XMLIncluded/Inner.xml"));
+	cText.Kill();
+
+	cXMLFile.Init();
+	AssertTrue(cXMLFile.Read("Main.xml", "Output/XMLIncluded"));
+	pcTag = cXMLFile.mcMarkup.GetRootTag()->GetTag("Outer");
+	AssertNotNull(pcTag);
+	sz.Init();
+	pcTag->GetTag("Name")->GetText(&sz);
+	AssertString("Own", sz.Text());
+	sz.Kill();
+	sz.Init();
+	pcTag->GetTag("Hello")->GetText(&sz);
+	AssertString("World", sz.Text());
+	sz.Kill();
+	sz.Init();
+	pcTag->GetTag("Inner")->GetTag("Name")->GetText(&sz);
+	AssertString("World", sz.Text());
+	sz.Kill();
+	cXMLFile.Kill();
+
+	cText.Init("<Inner>&outer;</Inner>\n");
+	AssertTrue(cText.Write("Output/XMLIncluded/Inner.xml"));
+	cText.Kill();
+	sLogConfig = gcLogger.SetSilent();
+	cXMLFile.Init();
+	AssertFalse(cXMLFile.Read("Main.xml", "Output/XMLIncluded"));
+	cXMLFile.Kill();
+	cText.Init("<Inner>&nobody;</Inner>\n");
+	AssertTrue(cText.Write("Output/XMLIncluded/Inner.xml"));
+	cText.Kill();
+	cXMLFile.Init();
+	AssertFalse(cXMLFile.Read("Main.xml", "Output/XMLIncluded"));
+	cXMLFile.Kill();
+	gcLogger.SetConfig(&sLogConfig);
+	cFileUtil.RemoveDir("Output/XMLIncluded");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLFile(void)
@@ -305,6 +368,8 @@ void TestXMLFile(void)
 	TestXMLFileIncludes();
 
 	DataMemoryKill();
+	TestXMLFileReferencesInIncluded();
+
 	TestStatistics();
 }
 

@@ -172,7 +172,6 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
 
 ## Not done
 
-- [`CXMLFile`] joins the references of the main document only.  One inside an entity's file reads as nothing.
 - The XML prolog's encoding is read and kept, and nothing reads it back: [`CXMLProlog`] has no function that
   returns it, and the document's bytes are parsed as they are whichever of the four it names.
 - No JSON or YAML writer.

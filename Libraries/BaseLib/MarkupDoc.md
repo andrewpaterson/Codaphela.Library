@@ -29,12 +29,17 @@ adds each), that haven't been joined.  FixReferences walks it and takes out thos
 ### [`CMarkupDoc::macSubstitutes`]
 
 The substitutes this document's DOCTYPE declared, each holding one count of its substitute
-([`CMarkupSubstitute::AddRef`]).  Kill kills them.  Finding a substitute by name doesn't use this list: the markup's
-lists are searched ([`CMarkup::GetSubstitute`]), so a name declared in any file of the tree serves every file.
+([`CMarkupSubstitute::AddRef`]).  Kill lets go of them.  Finding a substitute by name doesn't use this list: the
+markup's lists are searched ([`CMarkup::GetSubstitute`]), so a name declared in any file of the tree serves every
+file.
 
 ### [`CMarkupDoc::mpcMarkup`]
 
 The markup the document belongs to, which it allocates from.  Kill sets it to NULL.
+
+### [`CMarkupDoc::mbFixing`]
+
+Whether FixReferences is at this document, by which it knows a document that refers back to one it came from.
 
 ### [`CMarkupDoc::maszComments`]
 
@@ -47,11 +52,12 @@ Initialises an empty document of pcMarkup: no root tag, no references, substitut
 
 ### [`CMarkupDoc::Kill`]
 
-Kills the root tag, which kills the tree under it, then kills each substitute the document declared, and frees the
-comments and the lists.  It frees no node's memory: that is the markup's, freed when the markup is killed.
+Kills the root tag, which kills the tree under it, then lets go of each substitute the document declared, and frees
+the comments and the lists.  It frees no node's memory: that is the markup's, freed when the markup is killed.
 
-A substitute is killed here whatever its count.  The references of this document that held it have let go by then,
-since the root tag is killed first.
+A substitute is killed when the last to hold it lets go ([`CMarkupSubstitute::RemoveAndKill`]).  This document's own
+references have by then, since the root tag is killed first.  The document of another entity may still refer to it,
+and kills it when it is killed itself.
 
 ### [`CMarkupDoc::GetRootTag`]
 
@@ -93,14 +99,15 @@ substitute, swaps it into the reference's place among its parent's children, the
 its memory.  After it [`CMarkupTag::GetText`] and [`CMarkupTag::GetTag`] read through the references as if the
 entity's text or root tag were there.
 
-[`CXMLFile::Read`] calls it once, on the main document, after every entity's file has been read.  It isn't called for
-the documents of the entities' files, so a reference inside an included file stays a named reference and reads as
-nothing (tested).
+A document that is referred to has its own references joined first, so one call on the main document joins those of
+every file it includes.  [`CXMLFile::Read`] makes it after every entity's file has been read.  A document that refers
+back to one whose references are being joined is refused with an error, since its tree would never end.
 
 The references joined are taken out of macRefs, so a second call joins only what is left: those met since, or those an
 earlier call couldn't join because their names weren't declared yet.
 
-- Returns: true; false at the first name with no substitute, with the references before it joined and the rest left.
+- Returns: true; false at the first name with no substitute or that refers back, with the references before it joined
+  and the rest left.
 
 ### [`CMarkupDoc::AddSubstitute`]
 

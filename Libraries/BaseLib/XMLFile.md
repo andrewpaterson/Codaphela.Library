@@ -22,8 +22,6 @@ One object reads one file: a second Read would add to a tree that has a root alr
 
 Not done, or wrong:
 
-- References inside an included file aren't joined: only the main document's are.  An `&name;` written in an external
-  entity's file stays a named reference and reads as nothing (tested).
 - The parse's errors mostly have no message ([`CXMLParser`]), so a false from Read for a file that exists says only
   that it isn't XML this parser reads.
 - Write isn't written.  [`CXMLWriter`] writes XML.

@@ -45,6 +45,7 @@ public:
 	CArrayMarkupReference	macRefs;
 	CArrayMarkupSubstitute	macSubstitutes;
 	CMarkup*				mpcMarkup;
+	bool					mbFixing;  //FixReferences is joining this document's references.
 	CArrayChars				maszComments;  //Before the root element, without their <!-- and -->, so that a file written again can keep them.
 
 	void			Init(CMarkup* pcMarkup);

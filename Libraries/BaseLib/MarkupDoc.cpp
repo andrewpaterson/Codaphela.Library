@@ -20,6 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "Logger.h"
 #include "MarkupDoc.h"
 #include "Markup.h"
 
@@ -34,6 +35,7 @@ void CMarkupDoc::Init(CMarkup* pcMarkup)
 	macRefs.Init();
 	macSubstitutes.Init();
 	mpcMarkup = pcMarkup;
+	mbFixing = false;
 	maszComments.Init();
 }
 
@@ -50,13 +52,14 @@ void CMarkupDoc::Kill(void)
 	if (mpcRootTag)
 	{
 		mpcRootTag->Kill();
+		mpcRootTag = NULL;
 	}
 
+	//One that a document still to be killed refers to is killed with it.
 	for (i = 0; i < macSubstitutes.NumElements(); i++)
 	{
 		pcSubstitute = *macSubstitutes.Get(i);
-		pcSubstitute->RemoveRef();
-		pcSubstitute->Kill();
+		pcSubstitute->RemoveAndKill();
 	}
 
 	maszComments.Kill();
@@ -173,7 +176,9 @@ void CMarkupDoc::AddSubstitute(CMarkupSubstitute* pcSubstitute)
 
 
 //////////////////////////////////////////////////////////////////////////
-//
+// Those of the documents it refers to are joined too, each before it is
+// referred to: one that refers back to a document being joined is refused, as
+// the tree would never end.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMarkupDoc::FixReferences(void)
@@ -185,7 +190,9 @@ bool CMarkupDoc::FixReferences(void)
 	CMarkupRefDoc*		pcMarkupRefDoc;
 	CMarkupRefText*		pcMarkupRefText;
 	CMarkupReference*	pcReference;
+	CMarkupDoc*			pcDoc;
 
+	mbFixing = true;
 	for (i = 0; i < macRefs.NumElements(); i++)
 	{
 		pcRef = (*(macRefs.Get(i)));
@@ -196,7 +203,22 @@ bool CMarkupDoc::FixReferences(void)
 			if (!pcSubstitute)
 			{
 				macRefs.RemoveRange(0, i);
+				mbFixing = false;
 				return false;
+			}
+			if (pcSubstitute->IsDoc())
+			{
+				pcDoc = ((CMarkupSubDoc*)pcSubstitute)->mpcDoc;
+				if (pcDoc->mbFixing)
+				{
+					gcLogger.Error2(__METHOD__, " Entity [", pcNamedRef->mszName.Text(), "] refers to itself.", NULL);
+				}
+				if (pcDoc->mbFixing || !pcDoc->FixReferences())
+				{
+					macRefs.RemoveRange(0, i);
+					mbFixing = false;
+					return false;
+				}
 			}
 
 			pcReference = NULL;
@@ -224,6 +246,7 @@ bool CMarkupDoc::FixReferences(void)
 
 	//All of them are joined, and freed.
 	macRefs.ReInit();
+	mbFixing = false;
 	return true;
 }
 
