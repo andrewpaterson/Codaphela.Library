@@ -22,8 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __DATA_MEMORY_H__
 #define __DATA_MEMORY_H__
-#include "MemoryFreeListParams.h"
-#include "MemoryHeader.h"
 #include "BaseMemory.h"
 
 
@@ -37,8 +35,6 @@ extern CMemoryFreeListParams gcDataMemoryFreeListParams;
 class CDataMemory : public CBaseMemory
 {
 private:
-	CLinkListFreeList			mcFreeLists;
-	CLinkedListBlockAligned		mcLargeList;
 	CArrayFreeListDesc			mcOrder;
 
 	CMemoryFreeListParams*		mpcFreeListParams;
@@ -59,19 +55,12 @@ public:
 	lsize					GetSize(void* pv);
 	CFreeList*				GetFreeList(size iElementSize);
 	void*					Grow(void* pvInitial, lsize iSize);
-	size					NumElements(void);
-	lsize					ByteSize(void);
 	CMemoryFreeListParams*	GetFreeListParams(void) const;
 
 	SMemory					StartIteration(SMemoryIterator* psIterator);
 	SMemory					Iterate(SMemoryIterator* psIterator);
 
 	uint64					GetTotalAllocatedMemory(void);
-	uint64					GetTotalAllocations(void);
-
-	CFreeList*				TestGetFreeListsHead(void);
-	void*					TestGetLargeListsHead(void);
-	size					NumFreeLists(void);
 
 protected:
 	size					RemoveNode(CArrayVoidPtr* pav, size i, SDataMemoryAllocation* psAlloc, SFNode* psNode, CFreeList* pcList);

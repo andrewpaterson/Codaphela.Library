@@ -22,8 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __GENERAL_MEMORY_H__
 #define __GENERAL_MEMORY_H__
-#include "MemoryFreeListParams.h"
-#include "MemoryHeader.h"
 #include "BaseMemory.h"
 
 
@@ -32,8 +30,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 class CGeneralMemory : public CBaseMemory
 {
 private:
-	CLinkListFreeList			mcFreeLists;
-	CLinkedListBlockAligned		mcLargeList;
 	CArrayFreeListAlignedDesc	mcOrder;
 
 	CMemoryFreeListParams		mcFreeListParams;
@@ -63,8 +59,6 @@ public:
 	void*					Grow(void* pvInitial, lsize iSize);
 	void					SetDebugName(void* pv, char (*pszDebug)[4]);
 	void					BreakOnAdd(size uiAllocCount);
-	size					NumElements(void);
-	lsize					ByteSize(void);
 	CMemoryFreeListParams*	GetFreeListParams(void);
 	size					GetDefaultAlignment(void) const;
 
@@ -72,11 +66,6 @@ public:
 	SMemory					Iterate(SMemoryIterator* psIterator);
 
 	uint64					GetTotalAllocatedMemory(void);
-	uint64					GetTotalAllocations(void);
-
-	CFreeList*				TestGetFreeListsHead(void);
-	void*					TestGetLargeListsHead(void);
-	size					NumFreeLists(void);
 
 protected:
 	size					RemoveNode(CArrayVoidPtr* pav, size i, SGeneralMemoryAllocation* psAlloc, SFNode* psNode, CFreeList* pcList);

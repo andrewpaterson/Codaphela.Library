@@ -47,14 +47,6 @@ Traps:
 - Grow of a large block inherits the fault in [`CLinkedListBlockAligned::Grow`], which can leave a block in place
   past the end of its allocation.
 
-### [`CGeneralMemory::mcFreeLists`]
-
-The free lists, in the order they were made.  A walk over the memory goes through them in this order.
-
-### [`CGeneralMemory::mcLargeList`]
-
-The blocks too large for a free list, each an allocation of its own from the system allocator.
-
 ### [`CGeneralMemory::mcOrder`]
 
 The free lists sorted by stride, alignment and offset ([`SAlignedFreeListDesc`]), searched to find the list for a
@@ -173,15 +165,6 @@ through the address [`CMemoryAllocator::Malloc`] gives it.
 Makes the Add whose number is uiAllocCount print a line and break into the debugger ([`BREAK`]).  The first Add
 after Init is number 0.  It is for a second run, once a first has named a leaked block by its number.
 
-### [`CGeneralMemory::NumElements`]
-
-How many blocks are allocated: the free lists' counts and the large list's.
-
-### [`CGeneralMemory::ByteSize`]
-
-Returns how many bytes the memory holds from the system: each free list's nodes ([`CFreeList::ByteSize`]) and its
-own object, and the large list's allocations and its object.  A free list's slabs count whole, used or not.
-
 ### [`CGeneralMemory::GetFreeListParams`]
 
 Returns the size classes, to read or, before the first Add, to change.
@@ -209,22 +192,6 @@ to the large blocks, as each runs out.
 
 Returns the bytes asked for by all the blocks allocated, without their headers, added up by walking them.  The
 index tree tests check it for leaks.
-
-### [`CGeneralMemory::GetTotalAllocations`]
-
-Returns how many blocks are allocated, counted by walking them: what NumElements returns without the walk.
-
-### [`CGeneralMemory::TestGetFreeListsHead`]
-
-Returns the first free list made, or NULL, for tests.
-
-### [`CGeneralMemory::TestGetLargeListsHead`]
-
-Returns the first large block's header, or NULL, for tests.
-
-### [`CGeneralMemory::NumFreeLists`]
-
-How many free lists there are, empty ones included.  Nothing calls it.
 
 ### [`CGeneralMemory::RemoveNode`]
 

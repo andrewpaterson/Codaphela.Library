@@ -34,14 +34,6 @@ Traps:
 - Grow of a large block inherits the fault in [`CLinkedListBlockAligned::Grow`], which can leave a block in place
   past the end of its allocation.
 
-### [`CDataMemory::mcFreeLists`]
-
-The free lists, in the order they were made.  A walk over the memory goes through them in this order.
-
-### [`CDataMemory::mcLargeList`]
-
-The blocks too large for a free list, each an allocation of its own from the system allocator.
-
 ### [`CDataMemory::mcOrder`]
 
 The free lists sorted by stride ([`SFreeListDesc`]), searched when a size class has no list in
@@ -127,15 +119,6 @@ Changes the block at pvInitial to iSize bytes, smaller or larger, keeping its co
 
 - Returns: the block, which may have moved.
 
-### [`CDataMemory::NumElements`]
-
-How many blocks are allocated: the free lists' counts and the large list's.
-
-### [`CDataMemory::ByteSize`]
-
-Returns how many bytes the memory holds from the system: each free list's nodes ([`CFreeList::ByteSize`]) and its
-own object, and the large list's allocations and its object.
-
 ### [`CDataMemory::GetFreeListParams`]
 
 Returns the size classes the memory uses, which other memories may share.
@@ -159,22 +142,6 @@ to the large blocks, as each runs out.
 
 Returns the bytes asked for by all the blocks allocated, without their headers, added up by walking them.  Nothing
 calls it.
-
-### [`CDataMemory::GetTotalAllocations`]
-
-Returns how many blocks are allocated, counted by walking them.  Nothing calls it.
-
-### [`CDataMemory::TestGetFreeListsHead`]
-
-Returns the first free list made, or NULL.  Nothing calls it.
-
-### [`CDataMemory::TestGetLargeListsHead`]
-
-Returns the first large block's header, or NULL.  Nothing calls it.
-
-### [`CDataMemory::NumFreeLists`]
-
-How many free lists there are, empty ones included.  Tests check it across Compact.
 
 ### [`CDataMemory::RemoveNode`]
 

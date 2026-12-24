@@ -2435,6 +2435,9 @@
     <ClCompile Include="DataMemory.cpp">
       <Filter>Source\Memory\Manager</Filter>
     </ClCompile>
+    <ClCompile Include="BaseMemory.cpp">
+      <Filter>Source\Memory\Manager</Filter>
+    </ClCompile>
     <ClCompile Include="GeneralMemory.cpp">
       <Filter>Source\Memory\Manager</Filter>
     </ClCompile>

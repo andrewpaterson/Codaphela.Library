@@ -697,96 +697,21 @@ void CGeneralMemory::BreakOnAdd(size uiAllocCount)
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-size CGeneralMemory::NumElements(void)
-{
-	CFreeList*		pcBlock;
-	size			iCount;
-
-	iCount = 0;
-	pcBlock = mcFreeLists.GetHead();
-	while (pcBlock)
-	{
-		iCount += pcBlock->NumElements();
-		pcBlock = mcFreeLists.GetNext(pcBlock);
-	}
-
-	iCount += mcLargeList.NumElements();
-	return iCount;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-lsize CGeneralMemory::ByteSize(void)
-{
-	lsize			iSize;
-	CFreeList*		pcFreeList;
-
-	iSize = 0;
-	pcFreeList = mcFreeLists.GetHead();
-	while (pcFreeList)
-	{
-		iSize += pcFreeList->ByteSize();
-		iSize += sizeof(CFreeList);
-		pcFreeList = mcFreeLists.GetNext(pcFreeList);
-	}
-
-	iSize += mcLargeList.ByteSize();
-	iSize += sizeof(CLinkedListBlockAligned);
-
-	return iSize;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
 SMemory CGeneralMemory::StartIteration(SMemoryIterator* psIterator)
 {
-	void*		pv;
+	void*		pvAllocation;
 	SMemory		sResult;
-	void*		pvLargeHead;
 
 	sResult.Init();
-
-	psIterator->pcFreeList = mcFreeLists.GetHead();
-	pvLargeHead = mcLargeList.GetHead();
-
-	if (psIterator->pcFreeList != NULL)
+	pvAllocation = StartAllocations(psIterator);
+	if (pvAllocation != NULL)
 	{
-		psIterator->bInFreeLists = true;
-		psIterator->pvLarge = NULL;
-
-		pv = psIterator->pcFreeList->StartIteration(&psIterator->sFreeListIterator);
-		if (pv == NULL)
-		{
-			return Iterate(psIterator);
-		}
-		else
-		{
-			sResult.Set((SGeneralMemoryAllocation*)pv);
-			return sResult;
-		}
+		sResult.Set((SGeneralMemoryAllocation*)pvAllocation);
 	}
-	else if (pvLargeHead != NULL)
-	{
-		psIterator->bInFreeLists = false;
-		psIterator->pcFreeList = NULL;
-
-		psIterator->pvLarge = pvLargeHead;
-		sResult.Set((SGeneralMemoryAllocation*)pvLargeHead);
-		return sResult;
-	}
-	else
-	{
-		return sResult;
-	}
+	return sResult;
 }
 
 
@@ -796,68 +721,16 @@ SMemory CGeneralMemory::StartIteration(SMemoryIterator* psIterator)
 //////////////////////////////////////////////////////////////////////////
 SMemory CGeneralMemory::Iterate(SMemoryIterator* psIterator)
 {
-	void*		pv;
+	void*		pvAllocation;
 	SMemory		sResult;
 
 	sResult.Init();
-	if (psIterator->bInFreeLists)
+	pvAllocation = IterateAllocations(psIterator);
+	if (pvAllocation != NULL)
 	{
-		pv = psIterator->pcFreeList->Iterate(&psIterator->sFreeListIterator);
-		if (pv == NULL)
-		{
-			psIterator->pcFreeList = mcFreeLists.GetNext(psIterator->pcFreeList);
-			if (psIterator->pcFreeList == NULL)
-			{
-				pv = mcLargeList.GetHead();
-				if (pv != NULL)
-				{
-					psIterator->bInFreeLists = false;
-					psIterator->pcFreeList = NULL;
-
-					psIterator->pvLarge = pv;
-					sResult.Set((SGeneralMemoryAllocation*)pv);
-					return sResult;
-				}
-				else
-				{
-					return sResult;
-				}
-			}
-			else
-			{
-				pv = psIterator->pcFreeList->StartIteration(&psIterator->sFreeListIterator);
-
-				if (pv == NULL)
-				{
-					return Iterate(psIterator);
-				}
-				else
-				{
-					sResult.Set((SGeneralMemoryAllocation*)pv);
-					return sResult;
-				}
-			}
-		}
-		else
-		{
-			sResult.Set((SGeneralMemoryAllocation*)pv);
-			return sResult;
-		}
+		sResult.Set((SGeneralMemoryAllocation*)pvAllocation);
 	}
-	else
-	{
-		pv = mcLargeList.GetNext(psIterator->pvLarge);
-		if (pv)
-		{
-			psIterator->pvLarge = pv;
-			sResult.Set((SGeneralMemoryAllocation*)pv);
-			return sResult;
-		}
-		else
-		{
-			return sResult;
-		}
-	}
+	return sResult;
 }
 
 
@@ -887,31 +760,6 @@ uint64 CGeneralMemory::GetTotalAllocatedMemory(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint64 CGeneralMemory::GetTotalAllocations(void)
-{
-	SMemoryIterator		sIter;
-	SMemory				sMem;
-	uint64				ulliTotal;
-
-	ulliTotal = 0;
-	sMem = StartIteration(&sIter);
-	while (sMem.bValid)
-	{
-		ulliTotal ++;
-		sMem = Iterate(&sIter);
-	}
-
-	return ulliTotal;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CFreeList* CGeneralMemory::TestGetFreeListsHead(void) { return mcFreeLists.GetHead(); }
-void* CGeneralMemory::TestGetLargeListsHead(void) { return mcLargeList.GetHead(); }
 CMemoryFreeListParams* CGeneralMemory::GetFreeListParams(void) { return &mcFreeListParams; }
 size CGeneralMemory::GetDefaultAlignment(void) const { return muiDefaultAlignment; }
-size CGeneralMemory::NumFreeLists(void) { return mcFreeLists.NumElements(); }
 
