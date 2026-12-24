@@ -178,7 +178,9 @@ event.
 - An editable right side: the code editor's change event ([`CCodeEditor::GetChangeEvent`]) setting the content
   ([`CTextContent::Set`]), then [`CTextDiffProducer::Produce`] and [`CDiffView::Update`], delayed as the IDE's
   recolouring is.
-- Apply and revert arrows on the divider's shapes, once the right side can be edited.
+- Apply and revert arrows on the divider's shapes, once the right side can be edited.  The marks a merge view's
+  dividers have ([`CDiffPanes::SetDividerMarks`], [`CDiffDividerDraw::FindMarkAt`]) are what they would be drawn and
+  pressed with.
 - IntelliJ's "Align changes" mode: blank spacers under the shorter side (code editor line gaps, plus a gap above line
   0), straight divider bands and identical scroll positions.
 - A git revision source in [`CTextDiffProducer`] itself: the IDE reads revisions and passes text, so only another

@@ -152,6 +152,14 @@ user has scrolled, from the row a quarter of the way down the result.
 The dividers' shapes and marks are made again after every layout ([`CMergeView::Layout`]), and so after any scroll:
 only those that can be seen are drawn.
 
+## In the IDE
+
+The HCP65 IDE shows a file in conflict in a merge view, in a window over the IDE that its Conflicts dialog opens
+([`CIDEMergeTool`]).  It reads the file's three versions from git ([`CGitConflictFile`]), colours the panes as its
+editors are, and writes the result when the window is closed with Apply Changes.  Its checks drive the view through
+its public functions ([`CIDEMergeTool::ScriptStep`]).  The IDE's
+[git design page](../../ide/design/git.md#the-merge-tool) has the rest.
+
 ## Tests
 
 [`TestWindowLib/TestMergeView.cpp`]:
