@@ -34,6 +34,7 @@ void TestCheckpointWriteWorld(void)
 
 	cFileUtil.RemoveDir(CHECKPOINT_DIRECTORY);
 	sStore.Init(CHECKPOINT_DIRECTORY);
+	//noinspection DuplicatedCode: another small world; only letting go of its pointers and saving it are the same.
 	pRoot = ORoot();
 	pHere = OPNMalloc<CArrayObject>("Here");
 	pThere = OPNMalloc<CArrayObject>("There");

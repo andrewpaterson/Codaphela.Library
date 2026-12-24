@@ -4,8 +4,6 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/Codabase.h"
-#include "BaseLib/CodabaseFactory.h"
-#include "BaseLib/SequenceFactory.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/String.h"
 #include "StandardLib/Root.h"
@@ -17,6 +15,7 @@
 #include "StandardLib/ObjectWriter.h"
 #include "TestLib/Assert.h"
 #include "TestObjectFreeOrdering.h"
+#include "TestObjectStore.h"
 
 
 #define TRANSIENT_OBJECTS_DIRECTORY	"Output" _FS_ "TransientObjects"
@@ -414,28 +413,14 @@ bool CTestTransientManaged::CallLoad(CBaseObject* pcObject, CObjectReader* pcRea
 //
 //
 //////////////////////////////////////////////////////////////////////////
-struct STestTransientObjects
+struct STestTransientObjects : public STestObjectStore
 {
-	CCodabase*	pcDatabase;
-	CSequence*	pcSequence;
-
 	void Init(EIndexWriteThrough eWriteThrough = IWT_No)
 	{
-		pcSequence = CSequenceFactory::Create(TRANSIENT_OBJECTS_DIRECTORY, DS_No);
-		pcDatabase = CCodabaseFactory::Create(TRANSIENT_OBJECTS_DIRECTORY, eWriteThrough, DS_No);
-		AssertTrue(pcDatabase->Open());
-		ObjectsInit(pcDatabase, pcSequence);
+		STestObjectStore::Init(TRANSIENT_OBJECTS_DIRECTORY, eWriteThrough);
 		gcObjects.AddConstructor<CTestTransientHolder>();
 		gcObjects.AddConstructor<CTestTransientCache>();
 		gcObjects.AddConstructor<CTestTransientUndeclared>();
-	}
-
-	void Kill(void)
-	{
-		ObjectsKill(false);
-		AssertTrue(pcDatabase->Close());
-		SafeKill(pcDatabase);
-		SafeKill(pcSequence);
 	}
 };
 
