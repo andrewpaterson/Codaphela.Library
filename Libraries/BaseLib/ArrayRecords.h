@@ -29,10 +29,10 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //An array of records (structs kept by value), each with its own Kill, and Write and Read to a file: emptied, killed,
-//written and read with them.  ReadRecords reads into an array initialised and empty; what it read of a record that failed is in
-//the array, to be killed with it.
-template<class M>
-void ClearRecords(CArrayTemplate<M>* pasRecords)
+//written and read with them.  ClearRecords empties a CQueueTemplate of them too.  ReadRecords reads into an array
+//initialised and empty; what it read of a record that failed is in the array, to be killed with it.
+template<class ARRAY>
+void ClearRecords(ARRAY* pasRecords)
 {
 	size	i;
 
