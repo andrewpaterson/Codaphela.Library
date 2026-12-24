@@ -2115,6 +2115,60 @@ void TestFatBugLatin1Names(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// RemoveDirectory took a name whose first character has a low byte of 0 as
+// the end of the directory: a folder with files in it was removed.  A name
+// cut short by such a character was taken for the part before it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugWideNames(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	SFatDirectoryEntry		sEntry;
+	SFatCache				sBuffer;
+	SFatRawDirectoryEntry*	psEntries;
+	uint8					auiData[20];
+	uint32					uiSize;
+	uint32					uiCount;
+
+	FatBugFill(auiData, 20, 30);
+	FatBugSmallVolume(&cDrive, &cVolume);
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Dir"));
+	FatBugCreate(&cVolume, "\\Dir\\Long.name", auiData, 20);
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Dir", &sEntry));
+
+	//The long name's entry is the third, after "." and "..".
+	sBuffer = cVolume.ReadSector(cVolume.CalculateFirstSectorOfCluster(cVolume.GetEntryCluster(&sEntry.sRaw)));
+	AssertTrue(sBuffer.IsValid());
+	psEntries = (SFatRawDirectoryEntry*)sBuffer.Get();
+	psEntries[2].uEntry.sFatRawLongFileName.auiChars1[0] = 0x00;
+	psEntries[2].uEntry.sFatRawLongFileName.auiChars1[1] = 0x4E;
+	cVolume.DirtySector(sBuffer);
+
+	AssertTrue(FatBugListed(&cVolume, "\\Dir", "_ong.name", &uiSize, &uiCount));
+	AssertInt((uint32)1, uiCount);
+	FatBugCheckFile(&cVolume, "\\Dir\\_ong.name", auiData, 20);
+	AssertInt(FAT_DIRECTORY_NOT_EMPTY, cVolume.RemoveDirectory("\\Dir"));
+
+	sBuffer = cVolume.ReadSector(cVolume.CalculateFirstSectorOfCluster(cVolume.GetEntryCluster(&sEntry.sRaw)));
+	AssertTrue(sBuffer.IsValid());
+	psEntries = (SFatRawDirectoryEntry*)sBuffer.Get();
+	psEntries[2].uEntry.sFatRawLongFileName.auiChars1[0] = 'L';
+	psEntries[2].uEntry.sFatRawLongFileName.auiChars1[1] = 0;
+	psEntries[2].uEntry.sFatRawLongFileName.auiChars1[2] = 0;
+	psEntries[2].uEntry.sFatRawLongFileName.auiChars1[3] = 1;
+	cVolume.DirtySector(sBuffer);
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Dir\\L", &sEntry));
+	AssertString("", (char*)sEntry.szName);
+	FatBugCheckFile(&cVolume, "\\Dir\\L_ng.name", auiData, 20);
+	AssertInt(FAT_SUCCESS, cVolume.Delete("\\Dir\\l_NG.name"));
+	AssertInt(FAT_SUCCESS, cVolume.RemoveDirectory("\\Dir"));
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2137,6 +2191,7 @@ void TestFatFaults(void)
 	TestFatBugNames();
 	TestFatBugFatInUse();
 	TestFatBugLatin1Names();
+	TestFatBugWideNames();
 
 	TestStatistics();
 }

@@ -176,7 +176,7 @@ Latin-1 byte widened to 16 bits is the character's UTF-16, so other computers re
 - A short name's bytes are in the code page of the computer that reads it, which isn't known, so none past ASCII is
   put in one: `Café.txt` gets `CAF_~0.TXT`.  0xE5 there would also mark the entry deleted.
 - A name another computer wrote with a character that isn't in Latin-1, as the euro sign, is listed and found with
-  that character's low byte in its place.
+  `_` in that character's place.
 
 [`CFatImage`] and its functions, which put this computer's files on an image, take names in UTF-8 and convert them
 ([`UTF8ToLatin1`]).  They refuse one with any other character.
@@ -224,7 +224,7 @@ bytes an entry holds, padded with spaces and with no full stop: `SONG    MOD`.
 | [`GetFatShortNameForEntry`] | Makes a raw short name from a name.  A name that needs long name entries gets its first characters without spaces and full stops, and [`FAT_LFN_GENERATED`] is returned.  Told that long names are off, it returns [`FAT_INVALID_FILENAME`] for such a name. |
 | [`GenerateShortNameWithSuffix`] | Writes `~` and a number over the end of a raw short name's first eight characters: 12 makes `LONGNAMETXT` into `LONGN~12TXT`. |
 | [`GetFatLongNameForEntry`] | Widens a name's bytes to 16 bits. |
-| [`CopyLongFilenameIntoString`] | Narrows a long name back into a `char` buffer.  It copies nothing if the buffer holds an empty text already. |
+| [`CopyLongFilenameIntoString`] | Narrows a long name back into a `char` buffer, a character that isn't in Latin-1 to `_`.  It copies nothing if the buffer holds an empty text already. |
 | [`ConvertFATShortInternalNameInto8Dot3Format`] | Writes a raw short name as text: `SONG.MOD`. |
 | [`ConstructFatLongFileNameFromShortName`] | The same in 16 bit characters, with the name, the extension or both in lower case if asked. |
 | [`CompareFatShortName`], [`CompareFatLongName`] | Say whether two raw short names are the same bytes, and whether two long names are the same whatever the case.  Both are true for a match, and neither gives an order. |

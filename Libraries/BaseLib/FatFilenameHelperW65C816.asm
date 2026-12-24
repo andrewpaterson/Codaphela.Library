@@ -121,6 +121,16 @@ UpperReturn:
 		rts
 
 
+; FatNarrowCharacter: A (a long name's character) as Latin-1, '_' if it isn't in it.
+Narrow:
+		.width (A, X), 16
+		cmp 0x100
+		bcc NarrowReturn
+		lda '_'
+NarrowReturn:
+		rts
+
+
 ; tolower if F_FLAG: A (a character, 16 bit) lower case.
 Lower:
 		.width (A, X), 16
@@ -255,11 +265,11 @@ _CompareFatLongName__FPjPj:
 		ldy 0
 CompareLongChar:
 		lda [[D + CL_NAME1]:24 + Y]
-		and 0xFF
+		jsr Narrow
 		jsr Upper
 		sta [D + F_C]
 		lda [[D + CL_NAME2]:24 + Y]
-		and 0xFF
+		jsr Narrow
 		jsr Upper
 		cmp [D + F_C]
 		bne CompareLongDifferent
@@ -811,8 +821,8 @@ StepOverReturn:
 		jmp Leave
 
 
-; void CopyLongFilenameIntoString(char* szDestination, uint16* auiSource): each character's low byte, if neither is
-; empty.
+; void CopyLongFilenameIntoString(char* szDestination, uint16* auiSource): each character narrowed to
+; Latin-1, if neither is empty.
 CO_DEST			= F_ARGUMENT
 CO_SOURCE		= F_ARGUMENT + 4
 		.global _CopyLongFilenameIntoString__FPcPj
@@ -830,6 +840,7 @@ _CopyLongFilenameIntoString__FPcPj:
 		ldy 0
 CopyLongCharacter:
 		lda [[D + CO_SOURCE]:24 + Y]
+		jsr Narrow
 		tax
 		sep m
 		jsr PutByte

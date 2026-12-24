@@ -41,7 +41,7 @@ A path's parts are separated by backslashes, and the path starts with one.  Name
 their long name or their short one.  A name is at most [`FAT_MAX_FILENAME`] characters and a path [`FAT_MAX_PATH`].
 Names are Latin-1, a byte a character, accented letters and their case too.  On the volume a long name is UTF-16, each
 byte widened, so another computer reads the same name.  A name another computer wrote with a character that isn't in
-Latin-1 is found and listed with that character's low byte in its place.
+Latin-1 is found and listed with `_` in that character's place.
 
 Everything the volume reads or changes of the FAT and the directories goes through its sector cache
 ([`CFatInfoSectorCache`]), which holds three sectors and more while sectors are locked.  A changed sector reaches

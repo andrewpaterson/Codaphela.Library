@@ -74,6 +74,20 @@ bool CompareFatShortName(char* szName1, char* szName2) noexcept
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A long name's character as Latin-1, '_' for one that isn't in it.  Never 0,
+// which ends a name, for one that isn't 0.
+//
+//////////////////////////////////////////////////////////////////////////
+static char FatNarrowCharacter(uint16 uiCharacter) noexcept
+{
+	return (uiCharacter > 0xFF) ? '_' : (char)uiCharacter;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two long names are the same but for case.  Two empty ones aren't: a
+// part of a path with nothing in it is no entry that has no long name.
 //
 //////////////////////////////////////////////////////////////////////////
 int CompareFatLongName(uint16* puiName1, uint16* puiName2) noexcept
@@ -84,8 +98,8 @@ int CompareFatLongName(uint16* puiName1, uint16* puiName2) noexcept
 
 	for (i = 0; i <= FAT_MAX_FILENAME; i++)
 	{
-		c1 = FatUpperCharacter((char)puiName1[i]);
-		c2 = FatUpperCharacter((char)puiName2[i]);
+		c1 = FatUpperCharacter(FatNarrowCharacter(puiName1[i]));
+		c2 = FatUpperCharacter(FatNarrowCharacter(puiName2[i]));
 		if (c1 != c2)
 		{
 			return 0;
@@ -502,7 +516,7 @@ void CopyLongFilenameIntoString(char* szDestination, uint16* auiSource) noexcept
 		{
 			for (uiIndex = 0; uiIndex < 256; uiIndex++)
 			{
-				szDestination[uiIndex] = (char)auiSource[uiIndex];
+				szDestination[uiIndex] = FatNarrowCharacter(auiSource[uiIndex]);
 				if (auiSource[uiIndex] == 0)
 				{
 					break;
