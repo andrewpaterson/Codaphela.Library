@@ -1,12 +1,14 @@
+#include "BaseLib/Atomic.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/NativeThread.h"
 #include "TestLib/Assert.h"
 
 
+//Both are read by one thread and written by the other: AtomicLoad and AtomicStore.
 struct STestNativeThread
 {
-	volatile bool	bGo;
-	volatile bool	bDone;
+	int32	iGo;
+	int32	iDone;
 };
 
 
@@ -19,11 +21,11 @@ static void TestNativeThreadWaits(void* pvData)
 	STestNativeThread*	psThread;
 
 	psThread = (STestNativeThread*)pvData;
-	while (!psThread->bGo)
+	while (AtomicLoad(&psThread->iGo) == 0)
 	{
 		ThreadSleep(1);
 	}
-	psThread->bDone = true;
+	AtomicStore(&psThread->iDone, 1);
 }
 
 
@@ -41,10 +43,10 @@ void TestNativeThreadStartedAgain(void)
 	SLogConfig			sLogConfig;
 	bool				bStarted;
 
-	sFirst.bGo = false;
-	sFirst.bDone = false;
-	sSecond.bGo = true;
-	sSecond.bDone = false;
+	sFirst.iGo = 0;
+	sFirst.iDone = 0;
+	sSecond.iGo = 1;
+	sSecond.iDone = 0;
 
 	cThread.Init();
 	AssertFalse(cThread.IsStarted());
@@ -55,15 +57,15 @@ void TestNativeThreadStartedAgain(void)
 	AssertFalse(bStarted);
 	AssertTrue(cThread.IsStarted());
 
-	sFirst.bGo = true;
+	AtomicStore(&sFirst.iGo, 1);
 	cThread.Join();
-	AssertTrue(sFirst.bDone);
-	AssertFalse(sSecond.bDone);
+	AssertInt(1, AtomicLoad(&sFirst.iDone));
+	AssertInt(0, AtomicLoad(&sSecond.iDone));
 	AssertFalse(cThread.IsStarted());
 
 	AssertTrue(cThread.Start(TestNativeThreadWaits, &sSecond));
 	cThread.Join();
-	AssertTrue(sSecond.bDone);
+	AssertInt(1, AtomicLoad(&sSecond.iDone));
 	cThread.Kill();
 }
 
