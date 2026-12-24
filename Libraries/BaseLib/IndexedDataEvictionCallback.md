@@ -7,19 +7,14 @@ Told of each record's data as an indexed data's cache drops it from memory.  A [
 - when the cache needs room for another record ([`CIndexedFilesEvicting::CacheDataEvicted`]);
 - when the record's descriptor is evicted from the index tree, which takes its data with it
   ([`CIndexedFilesEvicting::Evict`]);
-- for every record cached when the cache is flushed ([`CIndexedFilesEvicting::Flush`]), even by a flush that keeps
-  the data cached.
-
-[`CIndexedData::DescriptorEvicted`] first forgets the cached copy in the record's descriptor, but only when it has a
-callback: without one the descriptor keeps pointing at it.  So giving a callback changes what a flush that keeps the
-cache leaves behind (unsettled whether that is meant).
+- for every record cached when a flush empties the cache ([`CIndexedFilesEvicting::Flush`]).
 
 The Codabase gives its indexed data no callback ([`CCodabaseFactory::Create`]); only tests do, with
 [`CIndexedDataEvictedList`] or [`CIndexedDataEvictionCounter`].
 
 ### [`CIndexedDataEvictionCallback::IndexEvicted`]
 
-Handles a record's data leaving the cache, or being flushed: an implementation is given its index and the data.
+Handles a record's data leaving the cache: an implementation is given its index and the data.
 
 - `oi`: the record's index.
 - `pvData`: the data as it was cached; the cache can reuse or free it after the call.

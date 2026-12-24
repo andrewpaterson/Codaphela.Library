@@ -15,7 +15,7 @@ but DescriptorEvicted.
 Tells the owner that the record at oi has been written out of the cache, its bytes, pvCache, still readable for the
 call.  [`CIndexedFilesEvicting::Evict`] and [`CIndexedFilesEvicting::CacheDataEvicted`] call it after the record is
 written and its descriptor no longer points at the cache.  [`CIndexedFilesEvicting::Flush`] calls it for every record
-it holds, evicted or not.  [`CIndexedData::DescriptorEvicted`] and [`CIndexedMap::DescriptorEvicted`] pass it on to
+as it empties the cache.  [`CIndexedData::DescriptorEvicted`] and [`CIndexedMap::DescriptorEvicted`] pass it on to
 the user's [`CIndexedDataEvictionCallback`].
 
 - Returns: false if the owner failed.

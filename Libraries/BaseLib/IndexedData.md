@@ -203,12 +203,8 @@ Removes oi's descriptor from the tree.
 
 ### [`CIndexedData::DescriptorEvicted`]
 
-Passes on news that a record left the data cache: if the user gave a data eviction callback, it clears the
-descriptor's cache part (already cleared by the caller) and calls the callback's IndexEvicted; with none it does
-nothing.  [`CIndexedFilesEvicting`] calls it.
+Passes on news that a record left the data cache: if the user gave a data eviction callback, it calls the callback's
+IndexEvicted; with none it does nothing.  [`CIndexedFilesEvicting`] calls it, once the record's descriptor has stopped
+pointing at the cache.  The Codabase gives no callback; only tests do.
 
-[`CIndexedFilesEvicting::Flush`] calls it for every cached record, even when it leaves them in the cache.  So with a
-user callback, `Flush(false)` clears every cached record's descriptor though the record stays cached, and tells the
-callback each was evicted.  The Codabase gives no callback; only tests do.
-
-- Returns: false if clearing the descriptor or the callback failed.
+- Returns: false if the callback failed.

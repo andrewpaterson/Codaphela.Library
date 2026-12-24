@@ -223,13 +223,9 @@ bool CIndexedData::IsDirty(OIndex oi)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedData::DescriptorEvicted(OIndex oi, void* pvCache, lsize uiDataSize)
 {
-	bool						bResult;
-
 	if (mpcIndexedDataEvictionCallback)
 	{
-		bResult = UpdateDescriptorCache(oi, NULL, 0);
-		bResult &= mpcIndexedDataEvictionCallback->IndexEvicted(oi, pvCache, uiDataSize);
-		return bResult;
+		return mpcIndexedDataEvictionCallback->IndexEvicted(oi, pvCache, uiDataSize);
 	}
 	else
 	{

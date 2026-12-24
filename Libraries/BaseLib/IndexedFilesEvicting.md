@@ -89,12 +89,13 @@ dirty, for Flush to write; if they didn't, the record is left as it was.
 
 ### [`CIndexedFilesEvicting::Flush`]
 
-Writes every dirty record in the cache to its file, telling the owner its new slot, and marks it clean.  It then
-calls the owner's DescriptorEvicted for every record it handled, dirty or not and whether or not it clears the cache.
+Writes every dirty record in the cache to its file, telling the owner its new slot, and marks it clean.  A record
+that can't be written stays dirty, and the others are still written.
 
-- `bClearCache`: true also to take every record out of the cache: their descriptors stop pointing at it, and the cache
-  is emptied if no write failed.
-- Returns: false if a write failed; true with no cache.
+- `bClearCache`: true also to take every record out of the cache, if no write failed: it has the owner stop their
+  descriptors pointing at it (UpdateDescriptorCache), calls the owner's DescriptorEvicted for each, and empties it.  If
+  a write failed, every record stays in the cache.
+- Returns: false if a write failed or the owner couldn't change a descriptor; true with no cache.
 
 ### [`CIndexedFilesEvicting::IsFlushed`]
 

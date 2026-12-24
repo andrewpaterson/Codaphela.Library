@@ -120,46 +120,36 @@ bool CIndexedFilesEvicting::GetData(OIndex oi, CIndexedDataDescriptor* pcExistin
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedFilesEvicting::Flush(bool bClearCache)
 {
-	bool						bAnyFailed;
 	bool						bResult;
-	EClearCache					eClearCache;
 	void*						pvData;
 	SIndexedCacheDescriptor*	psDescriptor;
 
 	if (mbCaching)
 	{
-		if (bClearCache)
-		{
-			eClearCache = CC_YesDontInvalidate;
-		}
-		else
-		{
-			eClearCache = CC_No;
-		}
-
-		bAnyFailed = false;
+		bResult = true;
 		pvData = mcDataCache.StartIteration();
 		while (pvData)
 		{
 			psDescriptor = mcDataCache.GetDescriptor(pvData);
-			bResult = WriteEvictedData1b(psDescriptor, pvData, eClearCache, true);
-			if (bResult)
-			{
-				mpcEvictionCallback->DescriptorEvicted(psDescriptor->oi, pvData, psDescriptor->GetSize());
-			}
-			else
-			{
-				bAnyFailed = true;
-			}
-
+			bResult &= WriteEvictedData1b(psDescriptor, pvData, CC_No, true);
 			pvData = mcDataCache.Iterate(pvData);
 		}
-		if (bClearCache && !bAnyFailed)
+
+		//Only once every record is written: a block no descriptor points at would hide later changes to its record.
+		if (bClearCache && bResult)
 		{
+			pvData = mcDataCache.StartIteration();
+			while (pvData)
+			{
+				psDescriptor = mcDataCache.GetDescriptor(pvData);
+				bResult &= mpcEvictionCallback->UpdateDescriptorCache(psDescriptor->oi, NULL, 0);
+				mpcEvictionCallback->DescriptorEvicted(psDescriptor->oi, pvData, psDescriptor->GetSize());
+				pvData = mcDataCache.Iterate(pvData);
+			}
 			mcDataCache.Clear();
 		}
 
-		return !bAnyFailed;
+		return bResult;
 	}
 	else
 	{

@@ -2245,6 +2245,123 @@ void TestIndexedDataNoDataCache(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A flush that is to empty the cache and fails for one record keeps them all, so
+// the changes made after it to the others are kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedDataFlushFailsInPart(void)
+{
+	CIndexedData						cIndexedData;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
+	CFileUtil							cFileUtil;
+	SLogConfig							sLogConfig;
+	char								szDirectory[] = "Output" _FS_ "DatabaseFlushPart";
+	char								szData[104];
+	char								szOther[104];
+	lsize								uiDataSize;
+	OIndex								oi;
+
+	cFileUtil.RemoveDir(szDirectory);
+	cEvictionStrategy.Init(15);
+	cController.Init(szDirectory, NULL);
+	cController.SetSync(DS_No);
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 600, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
+	memset(szData, 'a', 100);
+	AssertTrue(cIndexedData.Add(5, szData, 100));
+	AssertTrue(cIndexedData.Add(6, szData, 100));
+	AssertTrue(cIndexedData.Flush(false));
+	memset(szData, 'b', 100);
+	AssertTrue(cIndexedData.Set(6, szData, 100));
+	AssertTrue(cController.End());
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cIndexedData.Flush(true));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertLSize(2, cIndexedData.NumDataCached());
+
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexedData.Get(5, &uiDataSize, szOther, 100));
+	memset(szData, 'c', 100);
+	AssertTrue(cIndexedData.Set(5, szData, 100));
+	for (oi = 7; oi <= 9; oi++)
+	{
+		AssertTrue(cIndexedData.Add(oi, szData, 100));
+	}
+	AssertTrue(cIndexedData.Get(5, &uiDataSize, szOther, 100));
+	AssertTrue(memcmp(szOther, szData, 100) == 0);
+	AssertTrue(cIndexedData.Flush(true));
+	AssertTrue(cIndexedData.Get(6, &uiDataSize, szOther, 100));
+	AssertInt('b', szOther[0]);
+	AssertTrue(cIndexedData.Flush(true));
+	AssertTrue(cController.End());
+	cIndexedData.Kill();
+
+	cEvictionStrategy.Kill();
+	cController.Kill();
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A flush that leaves the records in the cache tells the callback of none of them,
+// and a change made after it is kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedDataFlushKeepsCache(void)
+{
+	CIndexedData						cIndexedData;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
+	CFileUtil							cFileUtil;
+	CIndexedDataEvictedList				cEvictedList;
+	char								szDirectory[] = "Output" _FS_ "DatabaseFlushKeeps";
+	char								szData[104];
+	char								szOther[104];
+	lsize								uiDataSize;
+	OIndex								oi;
+
+	cFileUtil.RemoveDir(szDirectory);
+	cEvictedList.Init();
+	cEvictionStrategy.Init(15);
+	cController.Init(szDirectory, NULL);
+	cController.SetSync(DS_No);
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 400, 8 KB, IWT_No, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy), NULL, &cEvictedList);
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
+	memset(szData, 'a', 100);
+	AssertTrue(cIndexedData.Add(5, szData, 100));
+	AssertTrue(cIndexedData.Flush(false));
+	AssertSize(0, cEvictedList.NumElements());
+	AssertLSize(1, cIndexedData.NumDataCached());
+
+	memset(szData, 'b', 100);
+	AssertTrue(cIndexedData.Set(5, szData, 100));
+	AssertLSize(1, cIndexedData.NumDataCached());
+	for (oi = 6; oi <= 8; oi++)
+	{
+		AssertTrue(cIndexedData.Add(oi, szData, 100));
+	}
+	AssertTrue(cIndexedData.Get(5, &uiDataSize, szOther, 100));
+	AssertTrue(memcmp(szOther, szData, 100) == 0);
+	AssertTrue(cIndexedData.Flush(true));
+	AssertTrue(cController.End());
+	cIndexedData.Kill();
+
+	cEvictionStrategy.Kill();
+	cController.Kill();
+	cEvictedList.Kill();
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexedData(void)
@@ -2277,6 +2394,8 @@ void TestIndexedData(void)
 	TestIndexedDataRemove2(IWT_Yes);
 	TestIndexedDataRemove2(IWT_No);
 	TestIndexedDataNoDataCache();
+	TestIndexedDataFlushFailsInPart();
+	TestIndexedDataFlushKeepsCache();
 
 	TestStatistics();
 	DataMemoryKill();
