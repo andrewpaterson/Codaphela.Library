@@ -1,6 +1,6 @@
 Status: in progress 2026-12-24 — step 1 measured; step 2a's first tests show that D1, D3 and E1 are real faults; nothing of the checkpoints built
 Next: the questions (Questions for the user, below), then step 2 and step 2a's fixes
-Waiting on the user: the questions, the next of which is D1's fix; whether steps 4, 5 and 6 are worth building
+Waiting on the user: the questions, the next of which is D3's (ObjectsDiscard); whether steps 4, 5 and 6 are worth building
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -22,6 +22,7 @@ Decided by the user, 2026-12-24
 - Destroy and Evict are planned and checked for correctness before Checkpoint is built on them (step 2a).
 - A tombstone is honoured in every layer of a stack, not in the writable one only.  Most are in the first layer looked
   in, so the layers that can't hold one aren't searched for one (step 2).
+- A pointer to an object that is no longer in the store loads as NULL (D1, step 2a).
 
 Why write-through doesn't do it (read from the code, not tested)
 ----------------------------------------------------------------
@@ -86,6 +87,15 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
     D1. A holder that pointed at the object while it was a hollow.  The object loaded later is clean, so its record's
         holder list seems to miss that holder, and Destroy wouldn't clear its pointer.
         Real: two stored objects point at it, its record names one, and after Destroy the other still points at it.
+        The fix: as an object is loaded, a pointer to an object that isn't in memory and isn't in the store becomes
+        NULL, as Destroy leaves the pointers in memory.  An index is never used again, so it can't find another object.
+        - An array or a set loses the element, and a map the entry whose key it was, as in memory.  A map's value
+          becomes NULL.  The loads of the collections write a NULL where it was read and must do this instead.
+        - An object named by a source and not yet in the store isn't missing.
+        - It costs a Contains for each pointer whose object isn't in memory: measure the load of a big array.
+        - It is no longer an error.  TestStoredObjects has a test that it is (GhostHolder), which changes.
+        - Not a shared "destroyed" object instead: a Ptr<CShip> pointing at one would read a CShip's fields and call its
+          functions on something else, unless every use asked first.
     D2. A holder in memory that was never stored, and a transient holder.
     D3. Destroy removes the record at once and leaves the holders dirty.  A commit with no flush between
         (CCodabase::CommitSoFar, Close) would store holders that point at nothing.
@@ -117,8 +127,7 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
     E6. Evicting an object that holds others: those only it holds go with it, the rest stay.
     E7. The saved bytes are in the write set until the commit, so Evict frees no memory before a checkpoint.  State it.
   - Order: the tests for D1, D3 and E1 first, and which faults are real reported to the user.  Then the fixes, put to
-    the user one question at a time: D1 has two candidates, exact holder lists, or a pointer to a removed record loads
-    as NULL.  Whether Kill and a free get E1's fix is one of the questions.  Then Destroy fixed and Evict built, with
+    the user one question at a time (D1's is settled).  Whether Kill and a free get E1's fix is one of the questions.  Then Destroy fixed and Evict built, with
     the other checks as tests, and the pages corrected.
   - Not in it: eviction by a memory limit, the store's garbage collection, and the reuse of emptied file slots.
 
@@ -203,7 +212,7 @@ Questions for the user
 One at a time, in this order.  Each has what is recommended first.
 
 1. Answered 2026-12-24: tombstones are honoured in every layer (step 2).
-2. D1: a pointer to a removed record loads as NULL, or exact holder lists?
+2. Answered 2026-12-24: a pointer to a removed record loads as NULL (D1).
 3. D3: the removal and its holders' saves go in the same commit.  What does ObjectsDiscard do after a Destroy?
 4. E1: does a Kill and a plain free save the new objects that only the freed one holds, as Evict must?
 5. Records that nothing reaches, and files that never use a slot again: is a store made smaller by copying what can be
