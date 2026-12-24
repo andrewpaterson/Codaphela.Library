@@ -2455,6 +2455,8 @@ void TestMapsSavedDatabase(void)
 	TestMapsAssertSaved(pView, &auiBefore);
 	pView = NULL;
 	ImageChannelDescriptorKill();
+	//The check changes the maps it is given.
+	AssertTrue(ObjectsFlush());
 	ObjectsKill(false);
 
 	auiBefore.Kill();
