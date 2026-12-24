@@ -139,7 +139,11 @@ void TestTimer(void)
 		}
 		fMost = (cTimer.mfUpdatesPerSecond > fMost) ? cTimer.mfUpdatesPerSecond : fMost;
 	}
+#ifdef __W65C816__
+	AssertTrue(fMost > 0.0f);  //An update takes the W65C816 more than a millisecond.
+#else
 	AssertTrue(fMost > 1000.0f);
+#endif // __W65C816__
 	cTimer.Kill();
 }
 
