@@ -53,8 +53,6 @@ public:
 	double			Determinant(void);
 	SFloat64Vec3*	At(void);
 	SFloat64Vec3*	Up(void);
-	SFloat64Vec3*	Across(void);
-	SFloat64Vec3*	Pos(void);
 	void			Print(CChars* psz, bool bOneLine, int iWholeNumbers = -1, int iDecimals = 2);
 	void			Dump(void);
 };
@@ -71,8 +69,6 @@ void		Double4x4RotationZ(SDouble4x4* psOut, double fRad);
 void		Double4x4RotationVector(SDouble4x4* psOut, SFloat64Vec3* psV, double fRad);
 void		Double4x4Translation(SDouble4x4* psOut, double x, double y, double z);
 bool		Double4x4Inverse(SDouble4x4* psOut, double* pfDeterminant, SDouble4x4* psIn);
-SDouble4x4* Double4x4LookAtRH(SDouble4x4* psOut, const SFloat64Vec3* psEye, const SFloat64Vec3* psAt, const SFloat64Vec3* psUp);
-SDouble4x4* Double4x4PerspectiveFovRH(SDouble4x4* psOut, double fFovY, double fAspect, double fZNear, double fZFar);
 bool		Double4x4Equals(SDouble4x4* ps1, SDouble4x4* ps2);
 
 

@@ -50,8 +50,6 @@ SUInt32Vec2* 	UInt32Vec2Maximize(SUInt32Vec2* psOut, const SUInt32Vec2* psV1, co
 SUInt32Vec2* 	UInt32Vec2Scale(SUInt32Vec2* psOut, const SUInt32Vec2* psV, float32 s);
 SUInt32Vec2* 	UInt32Vec2Lerp(SUInt32Vec2* psOut, const SUInt32Vec2* psV1, const SUInt32Vec2* psV2, float32 s);
 void		UInt32Vec2MinMax(SUInt32Vec2* psMin, SUInt32Vec2* psMax, SUInt32Vec2* asIn, uint32 uiInStride, uint32 uiNumPoints);
-void		UInt32Vec2Swap(SUInt32Vec2* ps1, SUInt32Vec2* ps2);
-void 		UInt32Vec2InterpolatePosition(SUInt32Vec2* psVecDest, const SUInt32Vec2* psVec1, const SUInt32Vec2* psVec2, float32 fWeight);
 
 
 #endif // __UINT32_VEC2_H__

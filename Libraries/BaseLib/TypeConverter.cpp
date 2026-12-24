@@ -317,28 +317,24 @@ void ConvertScaleTruncate_float32_To_Bit(uint8* puiDest,  float32* pf)	{ *puiDes
 void ConvertScaleTruncate_Sixbits_To_uint16		(uint16* puiDest, uint8* pi)	{ uint16 t = (*pi & 0x3f); *puiDest =  (t << 10) + (t << 4) + (t >> 2); }
 void ConvertScaleTruncate_Nickle_To_uint16		(uint16* puiDest, uint8* pi)	{ uint16 t = (*pi & 0x1f); *puiDest = (t << 11) + (t << 6) + (t << 1) + (t >> 4); }
 void ConvertScaleTruncate_Nybble_To_uint16		(uint16* puiDest, uint8* pi)	{ uint16 t = (*pi & 0x0f); *puiDest = (t << 12) + (t << 8) + (t << 4) + t; }
-void ConvertScaleTruncate_ThreeBits_To_uint16	(uint16* puiDest, uint8* pi)	{ *puiDest = (uint16)((float32)*pi * (65535.0f / 7.0f)); }
 void ConvertScaleTruncate_Crumb_To_uint16		(uint16* puiDest, uint8* pi)	{ *puiDest = (uint16)*pi * (0xffff / 3); }
 void ConvertScaleTruncate_Bit_To_uint16			(uint16* puiDest, uint8* pi)	{ *puiDest = (uint16)*pi * 0xffff; }
 
 void ConvertScaleTruncate_Sixbits_To_uint8		(uint8* puiDest,  uint8* pi)	{ *puiDest = (uint8)((float32)*pi * (255.0f / 63.0f)); }
 void ConvertScaleTruncate_Nickle_To_uint8		(uint8* puiDest,  uint8* pi)	{ *puiDest = (uint8)((float32)*pi * (255.0f / 31.0f)); }
 void ConvertScaleTruncate_Nybble_To_uint8		(uint8* puiDest,  uint8* pi)	{ *puiDest = (uint8)((float32)*pi * (255.0f / 15.0f)); }
-void ConvertScaleTruncate_ThreeBits_To_uint8	(uint8* puiDest,  uint8* pi)	{ *puiDest = (uint8)((float32)*pi * (255.0f / 7.0f)); }
 void ConvertScaleTruncate_Crumb_To_uint8		(uint8* puiDest,  uint8* pi)	{ *puiDest = (uint8)*pi * (0xff / 3); }
 void ConvertScaleTruncate_Bit_To_uint8			(uint8* puiDest,  uint8* pi)	{ *puiDest = (uint8)*pi * 0xff; }
 
 void ConvertScaleTruncate_Sixbits_To_uint32		(uint32* puiDest, uint8* pi)	{ *puiDest = (uint32)((float32)*pi * (4294967295.0f / 63.0f)); }
 void ConvertScaleTruncate_Nickle_To_uint32		(uint32* puiDest, uint8* pi)	{ *puiDest = (uint32)((float32)*pi * (4294967295.0f / 31.0f)); }
 void ConvertScaleTruncate_Nybble_To_uint32		(uint32* puiDest, uint8* pi)	{ *puiDest = (uint32)((float32)*pi * (4294967295.0f / 15.0f)); }
-void ConvertScaleTruncate_ThreeBits_To_uint32	(uint32* puiDest, uint8* pi)	{ *puiDest = (uint32)((float32)*pi * (4294967295.0f / 7.0f)); }
 void ConvertScaleTruncate_Crumb_To_uint32		(uint32* puiDest, uint8* pi)	{ *puiDest = (uint32)*pi * (0xffffffff / 3); }
 void ConvertScaleTruncate_Bit_To_uint32			(uint32* puiDest, uint8* pi)	{ *puiDest = (uint32)*pi * 0xffffffff; }
 
 void ConvertScaleTruncate_Sixbits_To_float32	(float32* pfDest, uint8* pi)	{ *pfDest = (float32)*pi * (1.0f / 63.0f); }
 void ConvertScaleTruncate_Nickle_To_float32		(float32* pfDest, uint8* pi)	{ *pfDest = (float32)*pi * (1.0f / 31.0f); }
 void ConvertScaleTruncate_Nybble_To_float32		(float32* pfDest, uint8* pi)	{ *pfDest = (float32)*pi * (1.0f / 15.0f); }
-void ConvertScaleTruncate_ThreeBits_To_float32	(float32* pfDest, uint8* pi)	{ *pfDest = (float32)*pi * (1.0f / 7.0f); }
 void ConvertScaleTruncate_Crumb_To_float32		(float32* pfDest, uint8* pi)	{ *pfDest = (float32)*pi * (1.0f / 3.0f); }
 void ConvertScaleTruncate_Bit_To_float32		(float32* pfDest, uint8* pi)	{ *pfDest = (float32)*pi * (1.0f / 1.0f); }
 

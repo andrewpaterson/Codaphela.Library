@@ -76,16 +76,6 @@ int SIntVec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-longint IntVec2LengthSq(const SIntVec2 *psV)
-{
-	return (longint)psV->x * psV->x + (longint)psV->y * psV->y;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 longint IntVec2Dot(const SIntVec2* psV1, const SIntVec2* psV2)
 {
 	return (longint)psV1->x * psV2->x + (longint)psV1->y * psV2->y;
@@ -174,20 +164,6 @@ SIntVec2* IntVec2Lerp(SIntVec2 *psOut, const SIntVec2* psV1, const SIntVec2* psV
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void IntVec2Swap(SIntVec2* ps1, SIntVec2* ps2)
-{
-	SIntVec2 temp;
-
-	temp = *ps2;
-	*ps2 = *ps1;
-	*ps1 = temp;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void IntVec2MinMax(SIntVec2* psMin, SIntVec2* psMax, SIntVec2* asIn, int iInStride, size iNumPoints)
 {
 	size		i;
@@ -222,15 +198,5 @@ void IntVec2MinMax(SIntVec2* psMin, SIntVec2* psMax, SIntVec2* asIn, int iInStri
 			}
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void IntVec2InterpolatePosition(SIntVec2* psVecDest, const SIntVec2* psVec1, const SIntVec2* psVec2, float32 fWeight)
-{
-	IntVec2Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

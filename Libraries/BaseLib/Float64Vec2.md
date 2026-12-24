@@ -25,22 +25,17 @@ line says otherwise:
   difference, the smaller of each element and the larger of each element of two vectors.  [`Float64Vec2Scale`] writes
   a vector times a number.  The answer of any of them may go where one of the vectors it reads is.
 - [`Float64Vec2Lerp`] writes the point s of the way from psV1 to psV2, psV1 plus s times the difference: psV1 at 0,
-  psV2 at 1 and past them outside that.  [`Float64Vec2InterpolatePosition`] writes the same point, as psVec1 times 1
-  less fWeight plus psVec2 times fWeight, and returns nothing.
+  psV2 at 1 and past them outside that.
 - [`Float64Vec2Normalise`] writes psV made one long to psOut and returns nothing.  A vector of no length comes out as
-  all zeros, as Normalize leaves one.  [`Float64Vec2InterpolateNormal`] is [`Float64Vec2InterpolatePosition`] followed
-  by it, for a direction between two directions; two opposite directions at a half have none between them and come out
-  as all zeros.
+  all zeros, as Normalize leaves one.  [`Float64Vec2InterpolateNormal`] writes the direction fWeight of the way from
+  psVec1 to psVec2, the point there made one long; two opposite directions at a half have none between them and come
+  out as all zeros.
 - [`Float64Vec2TransformCoord`] moves a point by an [`SFloat4x4`]: x times the matrix's x row plus y times its y row
   plus its pos row, of which the x and the y are kept.  The matrix's z row isn't used.  [`Float64Vec2TransformNormal`]
   leaves the pos row out, for a direction.  The answer may go where the point is.  The matrix is the [`float32`] one:
   nothing moves an SFloat64Vec2 by an [`SDouble4x4`].
-- [`Float64Vec2TransformCoords`] and [`Float64Vec2TransformNormals`] do the same to iNumPoints points and return
-  nothing.  Each point is read iInStride bytes after the one before and written iOutStride bytes after the one before,
-  so the points may lie among a vertex's other numbers; a plain array's stride is the vector's size.
 - [`Float64Vec2MinMax`] sets psMin and psMax to the smallest and the largest of each element over iNumPoints vectors,
-  each iInStride bytes after the one before.  With no points it leaves both as they were.  [`Float64Vec2Swap`]
-  exchanges two vectors.  Neither returns anything.
+  each iInStride bytes after the one before.  With no points it leaves both as they were.  It returns nothing.
 - [`Float64Vec2RotateAboutNormalisedAxis`] turns a point of three, p, by fTheta radians about an axis lying in the
   plane of x and y, given as the vector of two r, which must be one long.  It writes an [`SFloat64Vec3`] and returns
   nothing.  The z axis turned a quarter turn about (1, 0) is (0, -1, 0).  Nothing calls it.

@@ -319,45 +319,6 @@ SFloat64Vec4* Float64Vec4TransformNormal(SFloat64Vec4* psOut, SFloat64Vec4* psV,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void Float64Vec4TransformCoords(SFloat64Vec4* asOut, int iOutStride, SFloat64Vec4* asIn, int iInStride, SDouble4x4* psMat, size iNumPoints)
-{
-	size			i;
-	SFloat64Vec4*	psOut;
-	SFloat64Vec4*	psIn;
-
-	for (i = 0; i < iNumPoints; i++)
-	{
-		psOut = (SFloat64Vec4*)RemapSinglePointer(asOut, (lsize)i * iOutStride);
-		psIn = (SFloat64Vec4*)RemapSinglePointer(asIn, (lsize)i * iInStride);
-		Float64Vec4TransformCoord(psOut, psIn, psMat);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void Float64Vec4TransformNormals(SFloat64Vec4* asOut, int iOutStride, SFloat64Vec4* asIn, int iInStride, SDouble4x4* psMat, size iNumPoints)
-{
-	size		i;
-	SFloat64Vec4*	psOut;
-	SFloat64Vec4*	psIn;
-
-	for (i = 0; i < iNumPoints; i++)
-	{
-		psOut = (SFloat64Vec4*)RemapSinglePointer(asOut, (lsize)i * iOutStride);
-		psIn = (SFloat64Vec4*)RemapSinglePointer(asIn, (lsize)i * iInStride);
-		Float64Vec4TransformNormal(psOut, psIn, psMat);
-	}
-}
-
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void Float64Vec4MinMax(SFloat64Vec4* psMin, SFloat64Vec4* psMax, SFloat64Vec4* asIn, int iInStride, size iNumPoints)
 {
 	size			i;
@@ -434,21 +395,6 @@ void Float64Vec4Normalise(SFloat64Vec4 *psOut, SFloat64Vec4 *psV)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void Float64Vec4InterpolatePosition(SFloat64Vec4* psVecDest, const SFloat64Vec4* psVec1, const SFloat64Vec4* psVec2, float64 fWeight)
-{
-	SFloat64Vec4	sVec1;
-	SFloat64Vec4	sVec2;
-
-	Float64Vec4Scale(&sVec1, psVec1, 1.0f - fWeight);
-	Float64Vec4Scale(&sVec2, psVec2, fWeight);
-	Float64Vec4Add(psVecDest, &sVec1, &sVec2);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void Float64Vec4InterpolateNormal(SFloat64Vec4* psVecDest, const SFloat64Vec4* psVec1, const SFloat64Vec4* psVec2, float64 fWeight)
 {
 	SFloat64Vec4	sVec1;
@@ -460,19 +406,5 @@ void Float64Vec4InterpolateNormal(SFloat64Vec4* psVecDest, const SFloat64Vec4* p
 
 	//Should possibly check for zero length vectors.
 	Float64Vec4Normalise(psVecDest, &sVec1);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void Float64Vec4Swap(SFloat64Vec4* ps1, SFloat64Vec4* ps2)
-{
-	SFloat64Vec4 temp;
-
-	temp = *ps2;
-	*ps2 = *ps1;
-	*ps1 = temp;
 }
 

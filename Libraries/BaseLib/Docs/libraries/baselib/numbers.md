@@ -323,22 +323,21 @@ StandardLib's pointers and the logger compare a pointer with it before they use 
 
 ## Integer helpers
 
-[`IntegerHelper.h`] is some hundred small functions.  The table groups them and names the ones the code uses most.
+[`IntegerHelper.h`] is some seventy small functions.  The table groups them and names the ones the code uses most.
 
 | Group | Functions | Notes |
 |---|---|---|
 | Bits in an array | [`GetBit`], [`SetBit`], [`SetBits`], [`CopyBits`], [`CountBits`] | Bit 0 is the lowest bit of the first byte.  [`GetBitReverseHiLo`] and [`CopyBitsReverseHiLo`] count from each byte's highest bit.  [`CountBitsSingly`] is a slow CountBits to test it against. |
-| Two and four bits | [`GetCrumb`], [`GetNybble`] | The two or four bits at an index in an array, counted from the low end of the first byte: byte 0x1B holds the crumbs 3, 2, 1, 0. |
 | Finding a bit | [`FindFirstSetBit`], [`FindFirstClearBit`], [`FindLastSetBit`], [`FindLastClearBit`], [`FindNextSetBit`], [`FindNextClearBit`] | The length is in bits.  They return [`ARRAY_ELEMENT_NOT_FOUND`] when there is none.  On the W65C816 the First and Last ones are assembly in Libc65. |
 | Large arrays | [`GetBitLarge`], [`SetBitLarge`], [`FindFirstSetBitLarge`], [`FindFirstClearBitLarge`], [`FindLastSetBitLarge`], [`FindLastClearBitLarge`], [`FindNextSetBitLarge`], [`FindNextClearBitLarge`] | The same with [`lsize`] counts, for more bits than a [`size`] counts on the W65C816. |
-| Flags | [`SetFlagByte`], [`SetFlagShort`], [`SetFlagInt`], [`SetFlagLong`], [`SetFlagSize`], [`FixBool`] | Set or clear the bits of a mask by a bool.  FixBool makes a number or a pointer into exactly true or false. |
+| Flags | [`SetFlagByte`], [`SetFlagShort`], [`SetFlagInt`], [`SetFlagSize`], [`FixBool`] | Set or clear the bits of a mask by a bool.  FixBool makes a number or a pointer into exactly true or false. |
 | Powers of two | [`GetPowerOf2SizeUp`], [`GetPowerOf2SizeDown`], [`GetPowerOf2SizeAuto`], [`GetLogBase2`], [`IsPowerOfTwo`] | Up is the smallest power not below the number and Down the largest not above.  Auto goes down from one and a half times the number: 682 gives 512 and 683 gives 1,024.  [`TruncateLowBits`] and [`GetBestHighBit`] are a second pair that round down and up: 5 gives 4 and 8. |
 | Alignment | [`CalculateStride`], [`CalculateOffset`] | A size rounded up to a multiple of the alignment (5 at 4 is 8), and how far an offset is past one. |
 | Bytes | [`GetLowByte`], [`GetHighByte`], [`SetLowByte`], [`SetHighByte`], [`GetHighNybble`], [`GetLowNybble`], [`GetByte`] | The halves of a 16 bit word and of a byte.  The processor simulators use them most. |
 | Byte order | [`ReverseShortEndianness`], [`ReverseIntEndianness`], [`ReverseLongEndianness`], [`ReverseEndianness`], [`ReverseBytes`] | ReverseEndianness takes a pointer and a size of 2, 4 or 8, and does nothing for another size.  ReverseBytes reverses any length. |
-| Compares for a sort | [`CompareByte`], [`CompareShort`], [`CompareInt`], [`CompareSize`], [`CompareLong`]; largest first, [`CompareByteReverse`], [`CompareShortReverse`], [`CompareIntReverse`], [`CompareLongReverse`] | They take two pointers and return -1, 0 or 1, as `#!text qsort` wants.  CompareByte compares signed bytes. |
-| Swapping | [`SwapInt16`], [`SwapUint16`], [`SwapInt32`], [`SwapUint32`], `#!text SwapInt`, [`SwapByte`], [`SwapSize`], `#!text SwapBit` | Exchange the values at two pointers.  SwapBit exchanges two bits of one byte or 16 bit word. |
-| Finding a value | [`FindFirstInt`], [`FindFirstByte`] | The index of the first element equal to the one given, by a linear search.  FindFirstInt returns [`ARRAY_ELEMENT_NOT_FOUND`] when there is none and FindFirstByte, which takes an [`lsize`] length, [`ARRAY_LARGE_ELEMENT_NOT_FOUND`]. |
+| Compares for a sort | [`CompareByte`], [`CompareInt`], [`CompareSize`], [`CompareLong`]; largest first, [`CompareByteReverse`], [`CompareIntReverse`] | They take two pointers and return -1, 0 or 1, as `#!text qsort` wants.  CompareByte compares signed bytes. |
+| Swapping | [`SwapUint16`], `#!text SwapInt`, [`SwapByte`] | Exchange the values at two pointers. |
+| Finding a value | [`FindFirstByte`] | The index of the first byte equal to the one given, by a linear search.  It takes an [`lsize`] length and returns [`ARRAY_LARGE_ELEMENT_NOT_FOUND`] when there is none. |
 | Small arithmetic | [`Min`], [`Max`], [`Absolute`], [`IntAbs`], [`SquareRoot`], [`LargestInt`], [`CountDigits`] | Min and Max are for [`size`].  The integer SquareRoot is the root rounded down, found by halving a range, and -1 for a negative number.  CountDigits is the number of decimal digits.  IntAbs is Absolute for an [`int32`]. |
 | BCD | [`BCDAdd`], [`BCDSubtract`] | [Packed BCD](#packed-bcd) above. |
 
@@ -361,8 +360,8 @@ given.  The others use [`SMALL_NUMBER`] too:
 | Test | Floats | Doubles | True when the first is |
 |---|---|---|---|
 | Greater | [`FloatGreaterThan`] | [`DoubleGreaterThan`] | above the second by more than the tolerance |
-| Less | [`FloatLessThan`] | [`DoubleLessThan`] | below it by more than the tolerance |
-| Greater or equal | [`FloatGreaterThanOrEqual`] | [`DoubleGreaterThanOrEqual`] | above it, or below by no more than the tolerance |
+| Less | [`FloatLessThan`] | | below it by more than the tolerance |
+| Greater or equal | [`FloatGreaterThanOrEqual`] | | above it, or below by no more than the tolerance |
 | Less or equal | [`FloatLessThanOrEqual`] | [`DoubleLessThanOrEqual`] | below it, or above by no more than the tolerance |
 
 FloatEqual has a form for doubles, and `#!text LongDoubleEqual` is it for a [`float128`].
@@ -778,15 +777,13 @@ Each fault below was seen in a test program written for this page, unless it say
 - Nothing in the number's own functions tests that [`NumberInit`] was called.
 - [`CTypeParser::ParseNumber`], which would read a number as a value of the type [`PT_Number`], isn't written: it
   returns an error for every text.  This is read from the code.
-- Nothing calls [`CNumber::Antilog`], [`CNumber::AddBinaryOne`] or [`CNumber::IsEven`].  Only tests call
-  [`CNumber::ArithmeticGeometricMean`], [`CNumber::BinaryLogarithm`], [`CNumber::CommonLogarithm`],
-  [`CNumber::CubeRoot`], [`CNumber::DegreesToRadians`] and [`CNumber::Floor`].
+- Only tests call [`CNumber::ArithmeticGeometricMean`], [`CNumber::BinaryLogarithm`],
+  [`CNumber::CommonLogarithm`], [`CNumber::CubeRoot`], [`CNumber::DegreesToRadians`] and [`CNumber::Floor`].
 
 ### In the helpers
 
 - Nothing outside the tests calls [`IsPowerOfTwo`], [`GetBestHighBit`], most of the Swap functions or the Reverse
-  compares, or uses [`LARGE_NUMBER`].  Nothing at all calls [`FindFirstInt`] or `#!text SwapBit`.  [`FixedFromFloat`]
-  is called only by [`SFixed::FromFloat`].
+  compares, or uses [`LARGE_NUMBER`].  [`FixedFromFloat`] is called only by [`SFixed::FromFloat`].
 
 ### In the float printer
 

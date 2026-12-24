@@ -220,13 +220,9 @@ void TestWholeNumberVecLerps(void)
 	SInt32Vec4	sFour(16777217, 3, -3, 0);
 	Int32Vec4Lerp(&sInt32Vec4, &sFour, &sFour, 0.5f);
 	AssertTrue(sInt32Vec4 == sFour);
-	Int32Vec4InterpolatePosition(&sInt32Vec4, &sFour, &sFour, 0.5f);
-	AssertTrue(sInt32Vec4 == sFour);
 
 	SInt32Vec2	sTwo(3, -3);
 	SInt32Vec2	sTwoFar(16777220, 7);
-	Int32Vec2InterpolatePosition(&sInt32Vec2, &sTwo, &sTwo, 0.5f);
-	AssertTrue(sInt32Vec2 == sTwo);
 	Int32Vec2Lerp(&sInt32Vec2, &sTwo, &sTwoFar, 1.0f);
 	AssertTrue(sInt32Vec2 == sTwoFar);
 	Int32Vec2Lerp(&sInt32Vec2, &sTwo, &sTwoFar, 0.7f);
@@ -235,25 +231,23 @@ void TestWholeNumberVecLerps(void)
 	SInt64Vec3	sHuge(1152921504606846977LL, 5, -7);
 	Int64Vec3Lerp(&sInt64Vec3, &sHuge, &sHuge, 0.25f);
 	AssertTrue(sInt64Vec3 == sHuge);
-	Int64Vec3InterpolatePosition(&sInt64Vec3, &sHuge, &sHuge, 0.25f);
-	AssertTrue(sInt64Vec3 == sHuge);
 
 	SInt16Vec2	sLow(-30000, 3);
 	SInt16Vec2	sHigh(30000, 3);
 	Int16Vec2Lerp(&sInt16Vec2, &sLow, &sHigh, 1.0f);
 	AssertTrue(sInt16Vec2 == sHigh);
-	Int16Vec2InterpolatePosition(&sInt16Vec2, &sLow, &sHigh, 0.5f);
+	Int16Vec2Lerp(&sInt16Vec2, &sLow, &sHigh, 0.5f);
 	AssertTrue(sInt16Vec2 == SInt16Vec2(0, 3));
 
 	SIntVec3	sInts(3, -3, 101);
-	Int32Vec3InterpolatePosition(&sIntVec3, &sInts, &sInts, 0.3f);
+	Int32Vec3Lerp(&sIntVec3, &sInts, &sInts, 0.3f);
 	AssertTrue(sIntVec3 == sInts);
 
 	SUInt32Vec2	sUnsigned(0, 4000000001U);
 	SUInt32Vec2	sUnsignedFar(16777217, 1);
 	UInt32Vec2Lerp(&sUInt32Vec2, &sUnsigned, &sUnsignedFar, 1.0f);
 	AssertTrue(sUInt32Vec2 == sUnsignedFar);
-	UInt32Vec2InterpolatePosition(&sUInt32Vec2, &sUnsigned, &sUnsigned, 0.5f);
+	UInt32Vec2Lerp(&sUInt32Vec2, &sUnsigned, &sUnsigned, 0.5f);
 	AssertTrue(sUInt32Vec2 == sUnsigned);
 }
 

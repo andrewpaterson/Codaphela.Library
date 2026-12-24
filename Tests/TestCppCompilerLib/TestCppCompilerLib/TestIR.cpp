@@ -3219,8 +3219,8 @@ void TestIROptimiserReduceMultiplies(void)
 		"loop:\n\t%y = phi i16 [entry, %y0], [loop, %y2]\n\t%s = phi i16 [entry, 0], [loop, %s2]\n"
 		"\t%m = mul i16 %y, %s\n\t%s2 = xor i16 %s, %m\n\t%y2 = add i16 %y, 1\n\t%d = slt i16 %y2, %n\n\tbrif %d, loop, exit\n"
 		"exit:\n\tret i16 %s2\n}\n");
-	//Two muls of the counter in one block, each by its own stride (BaseLib's Float32Vec2TransformCoords; whether the
-	//adds put in the block move its instructions depends on its size: TestCPP816CompileBaseLibUnits compiles that).
+	//Two muls of the counter in one block, each by its own stride, as a loop that reads and writes vectors with a stride
+	//has.  Whether the adds put in the block move its instructions depends on its size.
 	AssertIROptimised(
 		"space default 4\n"
 		"\n"

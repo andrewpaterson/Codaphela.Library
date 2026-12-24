@@ -76,16 +76,6 @@ int SInt64Vec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int64 Int64Vec2LengthSq(const SInt64Vec2 *psV)
-{
-	return psV->x * psV->x + psV->y * psV->y;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 int64 Int64Vec2Dot(const SInt64Vec2* psV1, const SInt64Vec2* psV2)
 {
 	return psV1->x * psV2->x + psV1->y * psV2->y;
@@ -174,20 +164,6 @@ SInt64Vec2* Int64Vec2Lerp(SInt64Vec2 *psOut, const SInt64Vec2* psV1, const SInt6
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void Int64Vec2Swap(SInt64Vec2* ps1, SInt64Vec2* ps2)
-{
-	SInt64Vec2 temp;
-
-	temp = *ps2;
-	*ps2 = *ps1;
-	*ps1 = temp;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void Int64Vec2MinMax(SInt64Vec2* psMin, SInt64Vec2* psMax, SInt64Vec2* asIn, int iInStride, size iNumPoints)
 {
 	size		i;
@@ -222,15 +198,5 @@ void Int64Vec2MinMax(SInt64Vec2* psMin, SInt64Vec2* psMax, SInt64Vec2* asIn, int
 			}
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void Int64Vec2InterpolatePosition(SInt64Vec2* psVecDest, const SInt64Vec2* psVec1, const SInt64Vec2* psVec2, float32 fWeight)
-{
-	Int64Vec2Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

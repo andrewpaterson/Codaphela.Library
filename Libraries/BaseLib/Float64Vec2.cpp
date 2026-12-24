@@ -255,58 +255,6 @@ SFloat64Vec2* Float64Vec2TransformNormal(SFloat64Vec2 *psOut, SFloat64Vec2* psV,
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void Float64Vec2TransformCoords(SFloat64Vec2* asOut, int iOutStride, SFloat64Vec2* asIn, int iInStride, SFloat4x4* psMat, size iNumPoints)
-{
-	size			i;
-	SFloat64Vec2*	psOut;
-	SFloat64Vec2*	psIn;
-
-	for (i = 0; i < iNumPoints; i++)
-	{
-		psOut = (SFloat64Vec2*)RemapSinglePointer(asOut, (lsize)i * iOutStride);
-		psIn = (SFloat64Vec2*)RemapSinglePointer(asIn, (lsize)i * iInStride);
-		Float64Vec2TransformCoord(psOut, psIn, psMat);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void Float64Vec2TransformNormals(SFloat64Vec2* asOut, int iOutStride, SFloat64Vec2* asIn, int iInStride, SFloat4x4* psMat, size iNumPoints)
-{
-	size			i;
-	SFloat64Vec2*	psOut;
-	SFloat64Vec2*	psIn;
-
-	for (i = 0; i < iNumPoints; i++)
-	{
-		psOut = (SFloat64Vec2*)RemapSinglePointer(asOut, (lsize)i * iOutStride);
-		psIn = (SFloat64Vec2*)RemapSinglePointer(asIn, (lsize)i * iInStride);
-		Float64Vec2TransformNormal(psOut, psIn, psMat);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void Float64Vec2Swap(SFloat64Vec2* ps1, SFloat64Vec2* ps2)
-{
-	SFloat64Vec2 temp;
-
-	temp = *ps2;
-	*ps2 = *ps1;
-	*ps1 = temp;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void Float64Vec2MinMax(SFloat64Vec2* psMin, SFloat64Vec2* psMax, SFloat64Vec2* asIn, int iInStride, size iNumPoints)
 {
 	size		i;
@@ -358,21 +306,6 @@ void Float64Vec2Normalise(SFloat64Vec2* psOut, SFloat64Vec2* psV)
 	fInvLen = (fLength != 0.0) ? (1.0 / fLength) : 0.0;
 	psOut->x = psV->x * fInvLen;
 	psOut->y = psV->y * fInvLen;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void Float64Vec2InterpolatePosition(SFloat64Vec2* psVecDest, const SFloat64Vec2* psVec1, const SFloat64Vec2* psVec2, float64 fWeight)
-{
-	SFloat64Vec2		sVec1;
-	SFloat64Vec2		sVec2;
-
-	Float64Vec2Scale(&sVec1, psVec1, 1.0f - fWeight);
-	Float64Vec2Scale(&sVec2, psVec2, fWeight);
-	Float64Vec2Add(psVecDest, &sVec1, &sVec2);
 }
 
 

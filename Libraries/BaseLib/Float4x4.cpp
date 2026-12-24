@@ -312,26 +312,6 @@ SFloat32Vec3* SFloat4x4::Up(void)
 
 
 //////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-SFloat32Vec3* SFloat4x4::Across(void)
-{
-	return (SFloat32Vec3*)&x;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-SFloat32Vec3* SFloat4x4::Pos(void)
-{
-	return (SFloat32Vec3*)&pos;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
@@ -457,102 +437,6 @@ void Float4x4Translation(SFloat4x4* psOut, float x, float y, float z)
 bool Float4x4Inverse(SFloat4x4* psOut, float* pfDeterminant, SFloat4x4* psIn)
 {
 	return psIn->Inverse(psOut, pfDeterminant);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-SFloat4x4* Float4x4LookAtRH(SFloat4x4* psOut, const SFloat32Vec3* psEye, const SFloat32Vec3* psAt, const SFloat32Vec3* psUp)
-{
-	//zaxis = normal(Eye - At)
-	//xaxis = normal(cross(Up, zaxis))
-	//yaxis = cross(zaxis, xaxis)
-
-	//xaxis.x           yaxis.x           zaxis.x          0
-	//xaxis.y           yaxis.y           zaxis.y          0
-	//xaxis.z           yaxis.z           zaxis.z          0
-	//-dot(xaxis, eye)  -dot(yaxis, eye)  -dot(zaxis, eye)  l
-
-	SFloat32Vec3	sZAxis;
-	SFloat32Vec3	sXAxis;
-	SFloat32Vec3	sYAxis;
-
-	sZAxis.Copy(psEye);
-	sZAxis -= *psAt;
-	sZAxis.Normalize();
-
-	Float32Vec3Cross(&sXAxis, psUp, &sZAxis);
-	sXAxis.Normalize();
-
-	Float32Vec3Cross(&sYAxis, &sZAxis, &sXAxis);
-
-	psOut->x.x = sXAxis.x;
-	psOut->x.y = sYAxis.x;
-	psOut->x.z = sZAxis.x;
-	psOut->x.w = 0.0f;
-
-	psOut->y.x = sXAxis.y;
-	psOut->y.y = sYAxis.y;
-	psOut->y.z = sZAxis.y;
-	psOut->y.w = 0.0f;
-
-	psOut->z.x = sXAxis.z;
-	psOut->z.y = sYAxis.z;
-	psOut->z.z = sZAxis.z;
-	psOut->z.w = 0.0f;
-
-	psOut->pos.x = -Float32Vec3Dot(&sXAxis, psEye);
-	psOut->pos.y = -Float32Vec3Dot(&sYAxis, psEye);
-	psOut->pos.z = -Float32Vec3Dot(&sZAxis, psEye);
-	psOut->pos.w = 1.0f;
-
-	return psOut;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-SFloat4x4* Float4x4PerspectiveFovRH(SFloat4x4* psOut, float fFovY, float fAspect, float fZNear, float fZFar)
-{
-	//yScale = cot(fovY/2)
-	//xScale = yScale / aspect ratio
-
-	//xScale     0          0              0
-	//0        yScale       0              0
-	//0          0      zf/(zn-zf)        -1
-	//0          0      zn*zf/(zn-zf)      0
-
-	float	fXScale;
-	float	fYScale;
-
-	fYScale = 1.0f / tanf(fFovY / 2.0f);
-	fXScale = fYScale / fAspect;
-
-	psOut->x.x = fXScale;
-	psOut->x.y = 0.0f;
-	psOut->x.z = 0.0f;
-	psOut->x.w = 0.0f;
-
-	psOut->y.x = 0.0f;
-	psOut->y.y = fYScale;
-	psOut->y.z = 0.0f;
-	psOut->y.w = 0.0f;
-
-	psOut->z.x = 0.0f;
-	psOut->z.y = 0.0f;
-	psOut->z.z = fZFar / (fZNear - fZFar);
-	psOut->z.w = -1.0f;
-
-	psOut->pos.x = 0.0f;
-	psOut->pos.y = 0.0f;
-	psOut->pos.z = fZNear * (fZFar / (fZNear - fZFar));
-	psOut->pos.w = 0.0f;
-
-	return psOut;
 }
 
 

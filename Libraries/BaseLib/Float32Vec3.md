@@ -21,23 +21,18 @@ returns that, unless its line says otherwise:
   difference, the smaller of each element and the larger of each element of two vectors.  [`Float32Vec3Scale`] writes
   a vector times a number.  The answer of any of them may go where one of the vectors it reads is.
 - [`Float32Vec3Lerp`] writes the point s of the way from psV1 to psV2, psV1 plus s times the difference: psV1 at 0,
-  psV2 at 1 and past them outside that.  [`Float32Vec3InterpolatePosition`] writes the same point, as psVec1 times 1
-  less fWeight plus psVec2 times fWeight, and returns nothing.
+  psV2 at 1 and past them outside that.
 - [`Float32Vec3Normalise`] writes psV made one long to psOut and returns nothing.  A vector of no length comes out as
-  all zeros, as Normalize leaves one.  [`Float32Vec3InterpolateNormal`] is [`Float32Vec3InterpolatePosition`] followed
-  by it, for a direction between two directions; two opposite directions at a half have none between them and come out
-  as all zeros.
+  all zeros, as Normalize leaves one.  [`Float32Vec3InterpolateNormal`] writes the direction fWeight of the way from
+  psVec1 to psVec2, the point there made one long; two opposite directions at a half have none between them and come
+  out as all zeros.
 - [`Float32Vec3TransformCoord`] moves a point by an [`SFloat4x4`]: x times the matrix's x row plus y times its y row
   plus z times its z row plus its pos row, of which the x, y and z are kept.  It doesn't divide by w, so a point put
   through a projection goes as a vector of four.  [`Float32Vec3TransformNormal`] leaves the pos row out, for a
   direction; it uses the matrix as it is, so a matrix that scales changes the direction's length.  The answer may go
   where the point is.
-- [`Float32Vec3TransformCoords`] and [`Float32Vec3TransformNormals`] do the same to iNumPoints points and return
-  nothing.  Each point is read iInStride bytes after the one before and written iOutStride bytes after the one before,
-  so the points may lie among a vertex's other numbers; a plain array's stride is the vector's size.
 - [`Float32Vec3MinMax`] sets psMin and psMax to the smallest and the largest of each element over iNumPoints vectors,
-  each iInStride bytes after the one before.  With no points it leaves both as they were.  [`Float32Vec3Swap`]
-  exchanges two vectors.  Neither returns anything.
+  each iInStride bytes after the one before.  With no points it leaves both as they were.  It returns nothing.
 - [`Float32Vec3RotateAboutNormalisedAxis`] turns the point p by fTheta radians about the axis r, which goes through
   the origin and must be one long, and returns nothing.  The turn is anticlockwise seen from the axis's positive end:
   the x axis turned a quarter turn about z is the y axis.  SupportLib's mesh editors (discs, rings, spheres) turn

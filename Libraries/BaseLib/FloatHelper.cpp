@@ -361,21 +361,6 @@ bool LongDoubleEqual(float128 f1, float128 f2, float128 fTolerance)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool DoubleGreaterThanOrEqual(float64 f1, float64 f2)
-{
-	//f1 >= f2
-	if (f2 - SMALL_NUMBER > f1)
-	{
-		return false;
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool DoubleLessThanOrEqual(float64 f1, float64 f2)
 {
 	//f1 <= f2
@@ -395,21 +380,6 @@ bool DoubleGreaterThan(float64 f1, float64 f2)
 {
 	//f1 > f2
 	if (f2 + SMALL_NUMBER >= f1)
-	{
-		return false;
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool DoubleLessThan(float64 f1, float64 f2)
-{
-	//f1 < f2
-	if (f2 - SMALL_NUMBER <= f1)
 	{
 		return false;
 	}

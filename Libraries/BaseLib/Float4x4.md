@@ -21,11 +21,6 @@ each of which takes where to put its answer first:
 - [`Float4x4Multiply`] makes the matrix that moves a point by psLeft first and psRight second.  It works the answer
   out in a matrix of its own, so psOut may be psLeft or psRight.
 - [`Float4x4Inverse`] calls Inverse on psIn.
-- [`Float4x4LookAtRH`] makes a view from an eye, a point looked at and an up direction, in right-handed axes: through
-  it the point looked at is on the negative z axis.  With the eye at the point looked at its three axis rows come out
-  all zeros.  [`Float4x4PerspectiveFovRH`] makes a perspective projection from the angle of view from top to bottom,
-  the width over the height and the near and far distances; a point put through it as an [`SFloat32Vec4`] and divided
-  by its w has a z of 0 at the near distance and 1 at the far.  Nothing calls either.
 - [`Float4x4Equals`] compares the two matrices' bytes, so 0 and -0 differ.
 - [`Float4x4RotationQuaternion`] makes the matrix of a rotation held as a unit [`SQuaternion`], and
   [`QuaternionRotationMatrix`] the quaternion of a matrix whose x, y and z rows are units at right angles.
@@ -129,14 +124,6 @@ the direction it looks along.  Nothing calls it.
 ### [`SFloat4x4::Up`]
 
 Returns the y row as a vector of three: a pointer to y's first three numbers, not a copy.  Nothing calls it.
-
-### [`SFloat4x4::Across`]
-
-Returns the x row as a vector of three: a pointer to x's first three numbers, not a copy.  Nothing calls it.
-
-### [`SFloat4x4::Pos`]
-
-Returns the position row as a vector of three: a pointer to pos's first three numbers, not a copy.  Nothing calls it.
 
 ### [`SFloat4x4::Print`]
 

@@ -52,8 +52,6 @@ SInt32Vec2* 	Int32Vec2Maximize(SInt32Vec2* psOut, const SInt32Vec2* psV1, const 
 SInt32Vec2* 	Int32Vec2Scale(SInt32Vec2* psOut, const SInt32Vec2* psV, float32 s);
 SInt32Vec2* 	Int32Vec2Lerp(SInt32Vec2* psOut, const SInt32Vec2* psV1, const SInt32Vec2* psV2, float32 s);
 void			Int32Vec2MinMax(SInt32Vec2* psMin, SInt32Vec2* psMax, SInt32Vec2* asIn, int iInStride, size iNumPoints);
-void			Int32Vec2Swap(SInt32Vec2* ps1, SInt32Vec2* ps2);
-void 			Int32Vec2InterpolatePosition(SInt32Vec2* psVecDest, const SInt32Vec2* psVec1, const SInt32Vec2* psVec2, float32 fWeight);
 
 
 #endif // __INT32_VEC2_H__

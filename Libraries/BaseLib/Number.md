@@ -221,10 +221,6 @@ Returns the first digit that isn't 0, as the header has it.
 
 Returns the last digit that isn't 0, as the header has it.
 
-### [`CNumber::GetDecimals`]
-
-How many decimals the number uses: 2 for 123.45, and 0 for a whole number.
-
 ### [`CNumber::GetWholeNumbers`]
 
 How many whole number digits the number uses: 3 for 123.45, 0 for 0.05, and 1 for zero.
@@ -272,11 +268,6 @@ Whether the division by zero flag is set.
 ### [`CNumber::IsError`]
 
 Whether the number is an overflow, a not-a-number or a division by zero.  Underflow isn't an error.
-
-### [`CNumber::AddBinaryOne`]
-
-Adds 2 to the power iBinaryExponent to the number: it makes the power in a working number (BinaryOne) and adds it.
-Nothing calls it.
 
 ### [`CNumber::SetDigit`]
 
@@ -416,11 +407,6 @@ the sign, so it is true for a negative zero.  An error isn't zero: its first and
 
 Whether the number is an odd whole number.  It is false for an error, for a number with decimals and for one that
 ends in a zero.  The sign isn't looked at: -3 is odd.
-
-### [`CNumber::IsEven`]
-
-Whether the number is an even whole number, zero included.  It is false for an error and for a number with
-decimals.
 
 ### [`CNumber::PrivateAdd`]
 
@@ -757,10 +743,6 @@ out.
 
 - Returns: the number.
 
-### [`CNumber::Antilog`]
-
-Replaces the number with pcBase to the power of the number: the inverse of Logarithm to that base.
-
 ### [`CNumber::Exponential`]
 
 Replaces the number with e to the power of the number.  It splits the number: e to the whole part is a whole number
@@ -827,14 +809,6 @@ Multiplies the number by itself.
 ### [`CNumber::Cubed`]
 
 Multiplies the number by itself twice.
-
-### [`CNumber::InverseSquared`]
-
-Replaces the number with 1 divided by its square.
-
-### [`CNumber::InverseCubed`]
-
-Replaces the number with 1 divided by its cube.
 
 ### [`CNumber::Modulus`]
 

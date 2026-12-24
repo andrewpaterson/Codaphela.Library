@@ -54,8 +54,6 @@ SInt64Vec4* 	Int64Vec4Maximize(SInt64Vec4* psOut, const SInt64Vec4* psV1, const 
 SInt64Vec4* 	Int64Vec4Scale(SInt64Vec4* psOut, const SInt64Vec4* psV, float32 s);
 SInt64Vec4* 	Int64Vec4Lerp(SInt64Vec4* psOut, const SInt64Vec4* psV1, const SInt64Vec4* psV2, float32 s);
 void			Int64Vec4MinMax(SInt64Vec4* psMin, SInt64Vec4* psMax, SInt64Vec4* asIn, int iInStride, size iNumPoints);
-void			Int64Vec4Swap(SInt64Vec4* ps1, SInt64Vec4* ps2);
-void 			Int64Vec4InterpolatePosition(SInt64Vec4* psVecDest, const SInt64Vec4* psVec1, const SInt64Vec4* psVec2, float32 fWeight);
 
 
 #endif // __INT64_VEC4_H__

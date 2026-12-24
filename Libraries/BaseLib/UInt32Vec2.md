@@ -24,13 +24,9 @@ answer first and returns that, unless its line says otherwise:
 - [`UInt32Vec2Lerp`] writes the point s of the way from psV1 to psV2: psV1 plus s times the difference, the step's
   fraction cut off towards zero ([`LerpInteger`]).  The difference is worked out as an [`int64`], so an element may go
   down as well as up.  At an s of 0 the answer is psV1 exactly, whatever its size.
-- [`UInt32Vec2InterpolatePosition`] is [`UInt32Vec2Lerp`] with the answer first, the two vectors and fWeight for s.
-  It returns nothing.
 - [`UInt32Vec2MinMax`] sets psMin and psMax to the smallest and the largest of each element over uiNumPoints vectors,
   each uiInStride bytes after the one before (a plain array's stride is the vector's size).  With no points it leaves
-  both as they were.  [`UInt32Vec2Swap`] exchanges two vectors.  Neither returns anything.
-- UInt32Vec2.cpp also defines UInt32Vec2LengthSq, which returns x times x plus y times y as a [`uint64`].  The header
-  doesn't declare it, and nothing calls it.
+  both as they were.  It returns nothing.
 - [`CArrayUInt32Vec2`] is an array of them ([`CArrayTemplate`]).
 
 ### [`SUInt32Vec2::Print`]

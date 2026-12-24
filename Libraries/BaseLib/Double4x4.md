@@ -11,9 +11,8 @@ goes, rows y and z likewise, and row pos is where the origin goes; the fourth nu
 The functions beside it in [`Double4x4.h`] are the same makers under its own name, each taking where to put its answer
 first: [`Double4x4Identity`], [`Double4x4Translation`], [`Double4x4RotationX`], [`Double4x4RotationY`],
 [`Double4x4RotationZ`], [`Double4x4RotationVector`] (about a unit axis), [`Double4x4Multiply`] (psLeft first, psRight
-second; psOut may be either), [`Double4x4Inverse`], [`Double4x4LookAtRH`], [`Double4x4PerspectiveFovRH`] and
-[`Double4x4Equals`] (the two matrices' bytes).  It has no quaternion functions and can't be taken apart into a scale,
-a rotation and a position.
+second; psOut may be either), [`Double4x4Inverse`] and [`Double4x4Equals`] (the two matrices' bytes).  It has no
+quaternion functions and can't be taken apart into a scale, a rotation and a position.
 
 Nothing but its tests uses it.  It is what [`SFloat64Vec4`]'s transforms take ([`Float64Vec4TransformCoord`]); the
 transforms of the [`float64`] vectors of two and three take an [`SFloat4x4`].  It is also a primitive type,
@@ -100,14 +99,6 @@ Returns the z row as a vector of three: a pointer to z's first three numbers, no
 ### [`SDouble4x4::Up`]
 
 Returns the y row as a vector of three: a pointer to y's first three numbers, not a copy.  Nothing calls it.
-
-### [`SDouble4x4::Across`]
-
-Returns the x row as a vector of three: a pointer to x's first three numbers, not a copy.  Nothing calls it.
-
-### [`SDouble4x4::Pos`]
-
-Returns the position row as a vector of three: a pointer to pos's first three numbers, not a copy.  Nothing calls it.
 
 ### [`SDouble4x4::Print`]
 

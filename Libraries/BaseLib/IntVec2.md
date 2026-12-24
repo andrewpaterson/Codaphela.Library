@@ -27,13 +27,9 @@ answer first and returns that, unless its line says otherwise:
 - [`IntVec2Lerp`] writes the point s of the way from psV1 to psV2: psV1 plus s times the difference, the step's
   fraction cut off towards zero ([`LerpInteger`]).  Half way from (-3, 3) to (0, 0) is (-2, 2).  At an s of 0 the
   answer is psV1 exactly, whatever its size.
-- [`IntVec2InterpolatePosition`] is [`IntVec2Lerp`] with the answer first, the two vectors and fWeight for s.  It
-  returns nothing.
 - [`IntVec2MinMax`] sets psMin and psMax to the smallest and the largest of each element over iNumPoints vectors, each
-  iInStride bytes after the one before (a plain array's stride is the vector's size).  With no points it leaves both
-  as they were.  [`IntVec2Swap`] exchanges two vectors.  Neither returns anything.
-- IntVec2.cpp also defines IntVec2LengthSq, which returns x times x plus y times y as a longint.  The header doesn't
-  declare it, and nothing calls it.
+  iInStride bytes after the one before (a plain array's stride is the vector's size).  With no points it leaves both as
+  they were.  It returns nothing.
 - [`CArrayIntVec2`] is an array of them ([`CArrayTemplate`]).
 
 ### [`SIntVec2::Print`]

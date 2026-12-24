@@ -76,17 +76,6 @@ int SInt16Vec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-//noinspection UnusedLibraryFunction: each vector type has the same functions, for the programs that use the library.
-int32 Int16Vec2LengthSq(const SInt16Vec2 *psV)
-{
-	return (int32)psV->x * psV->x + (int32)psV->y * psV->y;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 int32 Int16Vec2Dot(const SInt16Vec2* psV1, const SInt16Vec2* psV2)
 {
 	return (int32)psV1->x * psV2->x + (int32)psV1->y * psV2->y;
@@ -175,20 +164,6 @@ SInt16Vec2* Int16Vec2Lerp(SInt16Vec2 *psOut, const SInt16Vec2* psV1, const SInt1
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void Int16Vec2Swap(SInt16Vec2* ps1, SInt16Vec2* ps2)
-{
-	SInt16Vec2 temp;
-
-	temp = *ps2;
-	*ps2 = *ps1;
-	*ps1 = temp;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void Int16Vec2MinMax(SInt16Vec2* psMin, SInt16Vec2* psMax, SInt16Vec2* asIn, int iInStride, size iNumPoints)
 {
 	size		i;
@@ -223,15 +198,5 @@ void Int16Vec2MinMax(SInt16Vec2* psMin, SInt16Vec2* psMax, SInt16Vec2* asIn, int
 			}
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void Int16Vec2InterpolatePosition(SInt16Vec2* psVecDest, const SInt16Vec2* psVec1, const SInt16Vec2* psVec2, float32 fWeight)
-{
-	Int16Vec2Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

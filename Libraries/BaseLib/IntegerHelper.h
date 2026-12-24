@@ -48,8 +48,6 @@ void 	SetFlagShort(uint16* puiDest, uint16 uiFlag, bool bFlagValue);
 void 	SetFlagShort(int16* piDest, int16 iFlag, bool bFlagValue);
 void 	SetFlagInt(uint32* puiDest, uint32 uiFlag, bool bFlagValue);
 void 	SetFlagInt(int32* piDest, int32 iFlag, bool bFlagValue);
-void 	SetFlagLong(uint64* puiDest, uint64 uiFlag, bool bFlagValue);
-void 	SetFlagLong(int64* piDest, int64 iFlag, bool bFlagValue);
 void 	SetFlagSize(size* piDest, size iFlag, bool bFlagValue);
 size 	FindFirstClearBit(void* pvArray, size iArraySize) noexcept;  //Libc65's stringW65C816_16.asm on the W65C816 (and the Last, uint32 and uint64 ones).
 size	FindFirstClearBit(uint32 uiBits) noexcept;  //32 if uiBits has no clear bit.
@@ -65,17 +63,10 @@ lsize 	FindLastClearBitLarge(void* pvArray, lsize iArraySize) noexcept;
 lsize 	FindLastSetBitLarge(void* pvArray, lsize iArraySize) noexcept;
 lsize	FindNextSetBitLarge(void* pvArray, lsize iArraySize, lsize iStartBit);
 lsize	FindNextClearBitLarge(void* pvArray, lsize iArraySize, lsize iStartBit);
-void 	SwapInt16(int16* pi1, int16* pi2);
 void 	SwapUint16(uint16* pui1, uint16* pui2);
-void 	SwapInt32(int32* pi1, int32* pi2);
-void 	SwapUint32(uint32* pui1, uint32* pui2);
 void	SwapInt(int* pi1, int* pi2);
 void	SwapInt(uint* pui1, uint* pui2);
 void 	SwapByte(uint8* pui1, uint8* pui2);
-void	SwapSize(size* pui1, size* pui2);
-void	SwapBit(uint8* puiByte, size uiBit1, size uiBit2);
-void	SwapBit(uint16* puiByte, size uiBit1, size uiBit2);
-size 	FindFirstInt(int32* piIntArray, int32 iSearch, size iMaxLength);
 lsize	FindFirstByte(uint8* puiCharArray, uint8 uiSearch, lsize iMaxLength);  //ARRAY_LARGE_ELEMENT_NOT_FOUND if it isn't there.
 uint8	GetHighNybble(uint8 c);
 uint8	GetLowNybble(uint8 c);
@@ -85,15 +76,10 @@ uint16	SetLowByte(uint16 uiVariable, uint8 uiData);
 uint16	SetHighByte(uint16 uiVariable, uint8 uiData);
 int 	CompareByte(const void* pv1, const void* pv2);
 int		CompareByteReverse(const void* pv1, const void* pv2);
-int 	CompareShort(const void* pv1, const void* pv2);
-int		CompareShortReverse(const void* pv1, const void* pv2);
 int 	CompareInt(const void* pv1, const void* pv2);
 int		CompareIntReverse(const void* pv1, const void* pv2);
 int 	CompareSize(const void* pv1, const void* pv2);
 int 	CompareLong(const void* pv1, const void* pv2);
-int		CompareLongReverse(const void* pv1, const void* pv2);
-uint8	GetCrumb(size iCrumb, void* pvArray);  //return 11, 10, 01 or 00.
-uint8	GetNybble(size iNybble, void* pvArray);
 void 	CopyBits(void* pvDest, lsize iDestOffset, void* pvSource, lsize iSourceOffset, lsize iNumBits, bool bClear);  //Setting clear will make all unused bits zero.
 void 	CopyBitsReverseHiLo(void* pvDest, lsize iDestOffset, void* pvSource, lsize iSourceOffset, lsize iNumBits, bool bClear);  //Setting clear will make all unused bits zero.
 int16	ReverseShortEndianness(int16 s);

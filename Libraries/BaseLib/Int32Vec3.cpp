@@ -156,20 +156,6 @@ SInt32Vec3* Int32Vec3Lerp(SInt32Vec3 *psOut, const SInt32Vec3 *psV1, const SInt3
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void Int32Vec3Swap(SInt32Vec3* ps1, SInt32Vec3* ps2)
-{
-	SInt32Vec3 temp;
-
-	temp = *ps2;
-	*ps2 = *ps1;
-	*ps1 = temp;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void Int32Vec3MinMax(SInt32Vec3* psMin, SInt32Vec3* psMax, SInt32Vec3* asIn, int iInStride, size iNumPoints)
 {
 	size		i;
@@ -212,15 +198,5 @@ void Int32Vec3MinMax(SInt32Vec3* psMin, SInt32Vec3* psMax, SInt32Vec3* asIn, int
 			}
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void Int32Vec3InterpolatePosition(SInt32Vec3* psVecDest, const SInt32Vec3* psVec1, const SInt32Vec3* psVec2, float32 fWeight)
-{
-	Int32Vec3Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

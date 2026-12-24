@@ -76,16 +76,6 @@ int SInt32Vec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int64 Int32Vec2LengthSq(const SInt32Vec2 *psV)
-{
-	return (int64)psV->x * psV->x + (int64)psV->y * psV->y;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 int64 Int32Vec2Dot(const SInt32Vec2* psV1, const SInt32Vec2* psV2)
 {
 	return (int64)psV1->x * psV2->x + (int64)psV1->y * psV2->y;
@@ -174,20 +164,6 @@ SInt32Vec2* Int32Vec2Lerp(SInt32Vec2 *psOut, const SInt32Vec2* psV1, const SInt3
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void Int32Vec2Swap(SInt32Vec2* ps1, SInt32Vec2* ps2)
-{
-	SInt32Vec2 temp;
-
-	temp = *ps2;
-	*ps2 = *ps1;
-	*ps1 = temp;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void Int32Vec2MinMax(SInt32Vec2* psMin, SInt32Vec2* psMax, SInt32Vec2* asIn, int iInStride, size iNumPoints)
 {
 	size		i;
@@ -222,15 +198,5 @@ void Int32Vec2MinMax(SInt32Vec2* psMin, SInt32Vec2* psMax, SInt32Vec2* asIn, int
 			}
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void Int32Vec2InterpolatePosition(SInt32Vec2* psVecDest, const SInt32Vec2* psVec1, const SInt32Vec2* psVec2, float32 fWeight)
-{
-	Int32Vec2Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

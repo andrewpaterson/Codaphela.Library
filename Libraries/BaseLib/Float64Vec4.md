@@ -23,22 +23,17 @@ returns that, unless its line says otherwise:
   difference, the smaller of each element and the larger of each element of two vectors.  [`Float64Vec4Scale`] writes
   a vector times a number.  The answer of any of them may go where one of the vectors it reads is.
 - [`Float64Vec4Lerp`] writes the point s of the way from psV1 to psV2, psV1 plus s times the difference: psV1 at 0,
-  psV2 at 1 and past them outside that.  [`Float64Vec4InterpolatePosition`] writes the same point, as psVec1 times 1
-  less fWeight plus psVec2 times fWeight, and returns nothing.
+  psV2 at 1 and past them outside that.
 - [`Float64Vec4Normalise`] writes psV made one long to psOut and returns nothing.  A vector of no length comes out as
-  all zeros, as Normalize leaves one.  [`Float64Vec4InterpolateNormal`] is [`Float64Vec4InterpolatePosition`] followed
-  by it, for a direction between two directions; two opposite directions at a half have none between them and come out
-  as all zeros.
+  all zeros, as Normalize leaves one.  [`Float64Vec4InterpolateNormal`] writes the direction fWeight of the way from
+  psVec1 to psVec2, the point there made one long; two opposite directions at a half have none between them and come
+  out as all zeros.
 - [`Float64Vec4TransformCoord`] multiplies the vector, as a row, by an [`SDouble4x4`]: x times the matrix's x row plus
   y times its y row plus z times its z row plus w times its pos row, all four elements kept.  A point with a w of 1 is
   moved, and its w comes out as the matrix makes it; nothing divides by it.  [`Float64Vec4TransformNormal`] uses only
   the x, y and z of the three axis rows and sets w to 0.  The answer may go where the point is.
-- [`Float64Vec4TransformCoords`] and [`Float64Vec4TransformNormals`] do the same to iNumPoints points and return
-  nothing.  Each point is read iInStride bytes after the one before and written iOutStride bytes after the one before,
-  so the points may lie among a vertex's other numbers; a plain array's stride is the vector's size.
 - [`Float64Vec4MinMax`] sets psMin and psMax to the smallest and the largest of each element over iNumPoints vectors,
-  each iInStride bytes after the one before.  With no points it leaves both as they were.  [`Float64Vec4Swap`]
-  exchanges two vectors.  Neither returns anything.
+  each iInStride bytes after the one before.  With no points it leaves both as they were.  It returns nothing.
 - There is no rotation about an axis: the header has its declaration as a comment.
 - [`CArrayFloat64Vec4`] is an array of them ([`CArrayTemplate`]).
 

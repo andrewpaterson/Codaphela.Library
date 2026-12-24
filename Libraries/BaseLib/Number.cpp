@@ -844,22 +844,6 @@ CNumber* CNumber::Digit(int16 iDigit, char cValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CNumber::AddBinaryOne(int16 iBinaryExponent)
-{
-	CNumber*	pcNumber;
-
-	pcNumber = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
-
-	pcNumber->BinaryOne(iBinaryExponent, miMaxWholeNumbers, miMaxDecimals);
-	Add(pcNumber);
-	gcNumberControl.Remove();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CNumber::SetFirstNonZerotDigit(int16 iDigit)
 {
 	miFirstDigit = iDigit;
@@ -996,34 +980,6 @@ bool CNumber::IsOdd(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNumber::IsEven(void)
-{
-	int16	iLast;
-	char	cDigit;
-
-	if (IsError())
-	{
-		return false;
-	}
-
-	iLast = GetLastNonZeroDigit();
-	if (iLast > 1)
-	{
-		return true;
-	}
-	if (iLast <= -1)
-	{
-		return false;
-	}
-	cDigit = GetDigitUnsafe(1);
-	return (cDigit % 2) == 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CNumber::IsDivisionByZero(void) const
 {
 	return miFlags & NUMBER_FLAGS_DIVISION_BY_ZERO;
@@ -1069,26 +1025,6 @@ void CNumber::SetFlag(int16 iFlag)
 void CNumber::ClearFlag(int16 iFlag)
 {
 	miFlags &= ~iFlag;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-int16 CNumber::GetDecimals(void)
-{
-	int16	iLast;
-
-	iLast = GetLastNonZeroDigit();
-	if (iLast < 0)
-	{
-		return -iLast;
-	}
-	else
-	{
-		return 0;
-	}
 }
 
 
@@ -3209,30 +3145,6 @@ CNumber* CNumber::Inverse(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::InverseSquared(void)
-{
-	Squared();
-	Inverse();
-	return this;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::InverseCubed(void)
-{
-	Cubed();
-	Inverse();
-	return this;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::Negate(void)
 {
 	//Zero has no sign.
@@ -3403,25 +3315,6 @@ CNumber* CNumber::Power(CNumber* pcExponentIn)
 CNumber* CNumber::Root(CNumber* pcRootIn)
 {
 	return PrivateRoot(pcRootIn);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Antilog(CNumber* pcBase)
-{
-	CNumber*	pcResult;
-
-	pcResult = gcNumberControl.Add(miMaxWholeNumbers, miMaxDecimals);
-
-	pcResult->Init(pcBase, miMaxWholeNumbers, miMaxDecimals);
-	pcResult->Power(this);
-
-	Init(pcResult, miMaxWholeNumbers, miMaxDecimals);
-	gcNumberControl.Remove();
-	return this;
 }
 
 

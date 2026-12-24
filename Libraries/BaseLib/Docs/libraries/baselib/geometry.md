@@ -29,8 +29,6 @@ SupportLib's.
 to choose, it takes right-handed axes:
 
 - The cross product of the x axis and the y axis is the z axis ([`Float32Vec3Cross`]).
-- [`Float4x4LookAtRH`] and [`Float4x4PerspectiveFovRH`] make a view whose camera looks down its negative z axis,
-  with x to its right and y up.
 - A triangle's front, and the side a plane made from three points faces, is the side its corners go anticlockwise
   seen from ([`SFloat32Plane::Init(SFloat32Vec3*, SFloat32Vec3*, SFloat32Vec3*)`]).
 
@@ -128,10 +126,10 @@ array as well ([`CArrayLargeFloat32Vec3`]), as a mesh's positions pass 64KB on t
 | Functions | What they do |
 |---|---|
 | `Dot`, `Cross` | The dot product.  The cross product of two vectors of three, and for vectors of two the one number that is its z ([`Float32Vec2Cross`]), positive when the second is anticlockwise of the first.  Vectors of four have none. |
-| `Add`, `Subtract`, `Scale`, `Swap` | As named. |
+| `Add`, `Subtract`, `Scale` | As named. |
 | `Minimize`, `Maximize` | The smaller, or the larger, of each element. |
 | `MinMax` | The smallest and largest of each element over an array.  No points leaves both as they were. |
-| `Lerp`, `InterpolatePosition` | A point between two: at 0 the first, at 1 the second.  Whole numbers add the part of the way, rounded towards zero, to the first ([`LerpInteger`]). |
+| `Lerp` | A point between two: at 0 the first, at 1 the second.  Whole numbers add the part of the way, rounded towards zero, to the first ([`LerpInteger`]). |
 
 The float vectors have more:
 
@@ -157,8 +155,8 @@ Two belong to [`SFloat64Vec2`] alone, for drawings:
 
 A mesh keeps a vertex's position beside its normal and its texture coordinates, so its positions aren't one after
 another.  Functions that take many points take a stride for this: the number of bytes from one point to the next.
-[`GetPosition`] is the point at an index, and [`Float32Vec3MinMax`], [`Float32Vec3TransformCoords`] and the shapes'
-`Init` from points step the same way.  A plain array's stride is the vector's own size.
+[`GetPosition`] is the point at an index, and [`Float32Vec3MinMax`] and the shapes' `Init` from points step the same
+way.  A plain array's stride is the vector's own size.
 
 ### Whole number vectors
 
@@ -223,8 +221,6 @@ An [`SFloat4x4`] is made by one of these, each of which sets all 16 numbers:
 | [`Float4x4RotationVector`] | A turn about any axis through the origin, given as a unit vector. |
 | [`Float4x4RotationQuaternion`] | The turn a quaternion holds. |
 | [`Float4x4Compose`] | A scale along each axis, then a turn, then a move. |
-| [`Float4x4LookAtRH`] | A view: what moves the world in front of a camera at one point looking at another. |
-| [`Float4x4PerspectiveFovRH`] | A perspective projection. |
 
 There is no maker for a scale alone.  A caller multiplies the rows: `sMatrix.x *= 2.0f`.
 
@@ -235,12 +231,6 @@ two it multiplies.
 returns false, and writes nothing, for a matrix whose axes are in one plane or nearly so.  A small determinant alone
 isn't that, as small axes have one too: one under 0.00001 ([`SMALL_NUMBER`]) is measured against the lengths of the
 rows.
-
-**A view and a projection.**  [`Float4x4LookAtRH`] takes where the eye is, what it looks at and which way is up.
-Through its matrix the point looked at is straight ahead, on the negative z axis.  [`Float4x4PerspectiveFovRH`]
-takes the angle of view from top to bottom, the width over the height and the near and far distances.  Its matrix
-puts the negative of the depth in `w`.  After the caller divides by `w`, a point at the near distance has a z of 0
-and one at the far distance a z of 1.
 
 **Taking a matrix apart.**  [`Float4x4Decompose`] splits a matrix into a scale along each axis, a rotation and a
 position, and [`Float4x4Compose`] puts them back.  SupportLib's animation blends two transforms this way, part by
@@ -518,22 +508,23 @@ All of these are TestBaseLib's, and HCP65's TestBaseLib65 runs TestBaseLib's tes
 
 | Test | Checks |
 |---|---|
-| TestFloat32Vec2 to TestIntVec4, one for each of 18 vectors | `+=`, [`SFloat32Vec3::Print`] and [`SVec2::Magnitude`].  TestFloat32Vec4 also makes one from a vector of three.  TestFloat32Vec3 normalises vectors of no length, for all six float vectors.  TestIntVec2 checks the whole number vectors' lengths, `Dot`s, `Cross`es of vectors of two, `Lerp`s and `InterpolatePosition`s, some of each size, and TestFloat64Vec4 [`SDouble4x4`]'s Init and the matrices' Print. |
+| TestFloat32Vec2 to TestIntVec4, one for each of 18 vectors | `+=`, [`SFloat32Vec3::Print`] and [`SVec2::Magnitude`].  TestFloat32Vec4 also makes one from a vector of three.  TestFloat32Vec3 normalises vectors of no length, for all six float vectors.  TestIntVec2 checks the whole number vectors' lengths, `Dot`s, `Cross`es of vectors of two and `Lerp`s, some of each size, and TestFloat64Vec4 [`SDouble4x4`]'s Init and the matrices' Print. |
 | TestQuaternion | The quaternion's matrix against [`Float4x4RotationX`], Y and Z, and back; [`QuaternionSlerp`]; [`Float4x4Decompose`] and [`Float4x4Compose`], with a mirror. |
 | TestFloat32Symmetric3x3 | Eigenvalues of a diagonal and of a full matrix; the pseudo inverse. |
 | TestFloat32Bounds, TestFloat32Box, TestFloat32Plane, TestFloat32Sphere, TestFloat32Triangle | Making each, its distance, and what the table above lists for it. |
+| TestVecFunctions | The functions beside the vectors: `Subtract`, `Minimize`, `Maximize`, `MinMax` and `Lerp` of every vector, `InterpolateNormal` of the float ones, and those of `Dot`, `Cross` and `RotateAboutNormalisedAxis` that no program uses. |
+| TestDouble4x4 | The [`float64`] matrix's makers, its product, its inverse and comparing two. |
 | TestFloat32Ray | A triangle's front and back; random triangles and rays; rays down edges and through a corner that triangles share; a bounds. |
 | TestLine | Directions, points on a line, overlaps, touching, extending, merging, positions, the cache and splitting, with lines that lie over each other. |
 
 What has no test in TestBaseLib:
 
-- The vectors' other operators; the float vectors' `Dot` and `Lerp`; every other `Cross`, `MinMax` and transform;
-  [`SFloat32Vec3::CloselyEqual`], [`SFloat32Vec3::Fix`], saving and loading.
-- [`SSizeVec2`] and [`SUInt32Vec2`], which have no test file, but for a length of each and [`SUInt32Vec2`]'s `Lerp`.
+- The vectors' other operators; `Add` and `Scale`; [`Float32Vec2Dot`], [`Float64Vec2Dot`] and [`Float64Vec3Dot`];
+  [`Float32Vec2Cross`], [`Float32Vec3Cross`] and [`Float64Vec3Cross`]; [`Float32Vec3RotateAboutNormalisedAxis`];
+  [`SFloat32Vec3::Fix`], saving and loading.
 - [`Float4x4Multiply`], [`Float4x4Translation`], [`SFloat4x4::Inverse`] and [`SFloat4x4::Determinant`].  The other
   libraries' tests use them all the time, which isn't the same as checking them.
-- [`Float4x4LookAtRH`], [`Float4x4PerspectiveFovRH`], [`Float4x4RotationVector`] and [`SDouble4x4`] but its Init and
-  Print.
+- [`Float4x4RotationVector`].
 - [`SFloat64Vec2::Transform`] and [`Float64Vec2ArcSweep`], which no test calls by name.
 - A shear put through [`Float4x4Decompose`].
 
@@ -569,7 +560,6 @@ Gaps.
 - Vectors of [`int16`], [`int64`], `#!text int` and the unsigned types have no type number.  An object that holds
   one declares it as plain bytes, as SupportLib's image does its size.
 
-Things nothing uses: [`Float4x4LookAtRH`] and [`Float4x4PerspectiveFovRH`]; [`SFloat4x4::At`], [`SFloat4x4::Up`],
-[`SFloat4x4::Across`] and [`SFloat4x4::Pos`]; [`GetNormal`]; [`Float32Vec2RotateAboutNormalisedAxis`], which takes a
-point of three and an axis of two; and outside the tests [`SFloat32Triangle`] and
+Things nothing uses: [`SFloat4x4::At`] and [`SFloat4x4::Up`]; [`GetNormal`]; and outside the tests
+[`Float32Vec2RotateAboutNormalisedAxis`], which takes a point of three and an axis of two, [`SFloat32Triangle`] and
 [`SFloat32Sphere::IntersectionVolume`].

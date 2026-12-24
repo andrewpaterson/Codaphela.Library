@@ -156,20 +156,6 @@ SInt16Vec3* Int16Vec3Lerp(SInt16Vec3 *psOut, const SInt16Vec3 *psV1, const SInt1
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void Int16Vec3Swap(SInt16Vec3* ps1, SInt16Vec3* ps2)
-{
-	SInt16Vec3 temp;
-
-	temp = *ps2;
-	*ps2 = *ps1;
-	*ps1 = temp;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void Int16Vec3MinMax(SInt16Vec3* psMin, SInt16Vec3* psMax, SInt16Vec3* asIn, int iInStride, size iNumPoints)
 {
 	size		i;
@@ -212,15 +198,5 @@ void Int16Vec3MinMax(SInt16Vec3* psMin, SInt16Vec3* psMax, SInt16Vec3* asIn, int
 			}
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void Int16Vec3InterpolatePosition(SInt16Vec3* psVecDest, const SInt16Vec3* psVec1, const SInt16Vec3* psVec2, float32 fWeight)
-{
-	Int16Vec3Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

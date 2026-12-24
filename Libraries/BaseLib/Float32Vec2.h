@@ -61,12 +61,8 @@ SFloat32Vec2* 	Float32Vec2Maximize(SFloat32Vec2* psOut, const SFloat32Vec2* psV1
 SFloat32Vec2* 	Float32Vec2Scale(SFloat32Vec2* psOut, const SFloat32Vec2* psV, float32 s);
 SFloat32Vec2* 	Float32Vec2Lerp(SFloat32Vec2* psOut, const SFloat32Vec2* psV1, const SFloat32Vec2* psV2, float32 s);
 SFloat32Vec2*	Float32Vec2TransformCoord(SFloat32Vec2* psOut, SFloat32Vec2* psV, SFloat4x4* psMat);
-void			Float32Vec2TransformCoords(SFloat32Vec2* asOut, int iOutStride, SFloat32Vec2* asIn, int iInStride, SFloat4x4* psMat, size iNumPoints);
 SFloat32Vec2*	Float32Vec2TransformNormal(SFloat32Vec2* psOut, SFloat32Vec2* psV, SFloat4x4* psMat);
-void			Float32Vec2TransformNormals(SFloat32Vec2* asOut, int iOutStride, SFloat32Vec2* asIn, int iInStride, SFloat4x4* psMat, size iNumPoints);
 void			Float32Vec2MinMax(SFloat32Vec2* psMin, SFloat32Vec2* psMax, SFloat32Vec2* asIn, int iInStride, size iNumPoints);
-void			Float32Vec2Swap(SFloat32Vec2* ps1, SFloat32Vec2* ps2);
-void 			Float32Vec2InterpolatePosition(SFloat32Vec2* psVecDest, const SFloat32Vec2* psVec1, const SFloat32Vec2* psVec2, float32 fWeight);
 void 			Float32Vec2InterpolateNormal(SFloat32Vec2* psVecDest, const SFloat32Vec2* psVec1, const SFloat32Vec2* psVec2, float32 fWeight);
 void 			Float32Vec2RotateAboutNormalisedAxis(SFloat32Vec3* psVecDest, SFloat32Vec3 p, float32 fTheta, SFloat32Vec2 r);
 void 			Float32Vec2Normalise(SFloat32Vec2* psOut, SFloat32Vec2* psV);

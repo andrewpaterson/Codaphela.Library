@@ -81,16 +81,6 @@ size SSizeVec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-ulongint SizeVec2LengthSq(const SSizeVec2 *psV)
-{
-	return (ulongint)psV->x * psV->x + (ulongint)psV->y * psV->y;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 SSizeVec2* SizeVec2Add(SSizeVec2 *psOut, const SSizeVec2* psV1, const SSizeVec2* psV2)
 {
 	Vec2Add(psOut, psV1, psV2);
@@ -158,20 +148,6 @@ SSizeVec2* SizeVec2Lerp(SSizeVec2 *psOut, const SSizeVec2* psV1, const SSizeVec2
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SizeVec2Swap(SSizeVec2* ps1, SSizeVec2* ps2)
-{
-	SSizeVec2 temp;
-
-	temp = *ps2;
-	*ps2 = *ps1;
-	*ps1 = temp;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void SizeVec2MinMax(SSizeVec2* psMin, SSizeVec2* psMax, SSizeVec2* asIn, size iInStride, size iNumPoints)
 {
 	size			i;
@@ -206,15 +182,5 @@ void SizeVec2MinMax(SSizeVec2* psMin, SSizeVec2* psMax, SSizeVec2* asIn, size iI
 			}
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void SizeVec2InterpolatePosition(SSizeVec2* psVecDest, const SSizeVec2* psVec1, const SSizeVec2* psVec2, float32 fWeight)
-{
-	SizeVec2Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

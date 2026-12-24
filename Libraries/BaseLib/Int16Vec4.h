@@ -53,8 +53,6 @@ SInt16Vec4* 	Int16Vec4Maximize(SInt16Vec4* psOut, const SInt16Vec4* psV1, const 
 SInt16Vec4* 	Int16Vec4Scale(SInt16Vec4* psOut, const SInt16Vec4* psV, float32 s);
 SInt16Vec4* 	Int16Vec4Lerp(SInt16Vec4* psOut, const SInt16Vec4* psV1, const SInt16Vec4* psV2, float32 s);
 void			Int16Vec4MinMax(SInt16Vec4* psMin, SInt16Vec4* psMax, SInt16Vec4* asIn, int iInStride, size iNumPoints);
-void			Int16Vec4Swap(SInt16Vec4* ps1, SInt16Vec4* ps2);
-void 			Int16Vec4InterpolatePosition(SInt16Vec4* psVecDest, const SInt16Vec4* psVec1, const SInt16Vec4* psVec2, float32 fWeight);
 
 
 #endif // __INT16_VEC4_H__

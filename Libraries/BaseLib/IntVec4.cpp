@@ -158,20 +158,6 @@ SIntVec4* IntVec4Lerp(SIntVec4 *psOut, const SIntVec4 *psV1, const SIntVec4 *psV
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void IntVec4Swap(SIntVec4* ps1, SIntVec4* ps2)
-{
-	SIntVec4 temp;
-
-	temp = *ps2;
-	*ps2 = *ps1;
-	*ps1 = temp;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void IntVec4MinMax(SIntVec4* psMin, SIntVec4* psMax, SIntVec4* asIn, int iInStride, size iNumPoints)
 {
 	size		i;
@@ -222,15 +208,5 @@ void IntVec4MinMax(SIntVec4* psMin, SIntVec4* psMax, SIntVec4* asIn, int iInStri
 			}
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void IntVec4InterpolatePosition(SIntVec4* psVecDest, const SIntVec4* psVec1, const SIntVec4* psVec2, float32 fWeight)
-{
-	IntVec4Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 

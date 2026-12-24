@@ -142,7 +142,6 @@ public:
 	int16		GetMaxDecimals(void) const;
 	int16		GetFirstNonZeroDigit(void);  //GetFirstNonZeroDigit
 	int16		GetLastNonZeroDigit(void);  //GetLastNonZeroDigit
-	int16		GetDecimals(void);
 	int16		GetWholeNumbers(void);
 	size		GetDigitsBetween(void);
 	bool		IsNAN(void) const;
@@ -154,7 +153,6 @@ public:
 	bool		IsClean(void);
 	bool		IsDivisionByZero(void) const;
 	bool		IsError(void) const;
-	void		AddBinaryOne(int16 iBinaryExponent);
 	void		SetDigit(int16 iDigit, char cValue);
 	void		SetDigitUnsafe(int16 iDigit, char cValue);
 	void		Clean(void);
@@ -185,7 +183,6 @@ public:
 	bool		LessThanOrEquals(CNumber* pcNumber);
 	bool		IsZero(void);
 	bool		IsOdd(void);
-	bool		IsEven(void);
 
 	//Private Math
 	void		PrivateAdd(CNumber* pcNumber);
@@ -241,7 +238,6 @@ public:
 	CNumber*	Increment(void);
 	CNumber*	Power(CNumber* pcExponentIn);  //this^pcExponent
 	CNumber*	Root(CNumber* pcRoot);  // pcRoot'th of this.
-	CNumber*	Antilog(CNumber* pcBase);  //pcBase^this
 	CNumber*	Exponential(void);  //e^this
 	CNumber*	Logarithm(CNumber* pcBase);  //log_pcBase(this)
 	CNumber*	NaturalLogarithm(void);
@@ -251,8 +247,6 @@ public:
 	CNumber*	CubeRoot(void);
 	CNumber*	Squared(void);
 	CNumber*	Cubed(void);
-	CNumber*	InverseSquared(void);
-	CNumber*	InverseCubed(void);
 	CNumber*	Modulus(CNumber* pcNumber);
 	CNumber*	ArithmeticGeometricMean(CNumber* pcOther);
 	CNumber*	LogicalNot(void);

@@ -81,17 +81,6 @@ uint32 SUInt32Vec2::WholeNumbers(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-//noinspection UnusedLibraryFunction: each vector type has the same functions, for the programs that use the library.
-uint64 UInt32Vec2LengthSq(const SUInt32Vec2 *psV)
-{
-	return (uint64)psV->x * psV->x + (uint64)psV->y * psV->y;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 SUInt32Vec2* UInt32Vec2Add(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const SUInt32Vec2* psV2)
 {
 	Vec2Add(psOut, psV1, psV2);
@@ -159,20 +148,6 @@ SUInt32Vec2* UInt32Vec2Lerp(SUInt32Vec2 *psOut, const SUInt32Vec2* psV1, const S
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void UInt32Vec2Swap(SUInt32Vec2* ps1, SUInt32Vec2* ps2)
-{
-	SUInt32Vec2 temp;
-
-	temp = *ps2;
-	*ps2 = *ps1;
-	*ps1 = temp;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void UInt32Vec2MinMax(SUInt32Vec2* psMin, SUInt32Vec2* psMax, SUInt32Vec2* asIn, uint32 uiInStride, uint32 uiNumPoints)
 {
 	uint32			i;
@@ -207,15 +182,5 @@ void UInt32Vec2MinMax(SUInt32Vec2* psMin, SUInt32Vec2* psMax, SUInt32Vec2* asIn,
 			}
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void UInt32Vec2InterpolatePosition(SUInt32Vec2* psVecDest, const SUInt32Vec2* psVec1, const SUInt32Vec2* psVec2, float32 fWeight)
-{
-	UInt32Vec2Lerp(psVecDest, psVec1, psVec2, fWeight);
 }
 
