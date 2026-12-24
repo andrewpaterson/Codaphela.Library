@@ -71,6 +71,11 @@ bool CNativeThread::Start(NativeThreadFunction fFunction, void* pvData, size uiS
 	int					iResult;
 	SNativeThreadStart*	psStart;
 
+	if (mbStarted)
+	{
+		return gcLogger.Error2(__METHOD__, " The thread is started already and hasn't been joined or detached.", NULL);
+	}
+
 	psStart = NewNativeThreadStart(fFunction, pvData);
 	iResult = pthread_create(&ThreadHandle(maThread), NULL, NativeThreadProc, psStart);
 	if (iResult != 0)

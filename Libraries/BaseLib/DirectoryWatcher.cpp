@@ -59,6 +59,7 @@ bool CDirectoryWatcher::Init(void)
 bool CDirectoryWatcher::Init(lsize uiBufferSize)
 {
 	mcMutex.Init();
+	mcThread.Init();
 	mpvNative = NULL;
 	mbRunning = false;
 	mapcWatched.Init();
@@ -113,6 +114,7 @@ void CDirectoryWatcher::Kill(void)
 	maszToWatch.Kill();
 	mcTracked.Kill();
 	mapcWatched.Kill();
+	mcThread.Kill();
 	mcMutex.Kill();
 }
 

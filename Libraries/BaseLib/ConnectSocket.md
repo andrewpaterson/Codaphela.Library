@@ -29,9 +29,8 @@ Connects to the server.  It asks the system for the name's addresses, of either 
 until one answers; the first that does is the connection.  It waits as long as the system does for each: there is
 no timeout of its own.
 
-It doesn't close a connection the socket already has: call Close first, or the old connection's socket is lost
-without being closed.  If the system can't make a socket for one of the addresses, it stops there and fails
-without trying the rest.
+A connection the socket already has is closed first.  If the system can't make a socket for one of the addresses, as
+for an IPv6 address on a machine without IPv6, it goes on to the next.
 
 - Returns: false, with an error logged that names the server, the port and the last address's failure, if the name
   can't be looked up or no address answers.

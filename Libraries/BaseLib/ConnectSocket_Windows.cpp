@@ -67,6 +67,9 @@ bool CConnectSocket::Connect(void)
 	SOCKET		hSocket;
 	int			iError;
 
+	//Its old connection would have been lost, open.
+	Close();
+
 	memset(&hints, 0, sizeof(hints));
 	hints.ai_family = AF_UNSPEC;
 	hints.ai_socktype = SOCK_STREAM;
@@ -90,9 +93,9 @@ bool CConnectSocket::Connect(void)
 		hSocket = socket(pAddrInfo->ai_family, pAddrInfo->ai_socktype, pAddrInfo->ai_protocol);
 		if (hSocket == INVALID_SOCKET)
 		{
-			gcLogger.Error2(__METHOD__, " socket failed [", LastSocketErrorToString(), "].", NULL);
-			freeaddrinfo(sResult);
-			return false;
+			//The next address may be of a kind this machine has, as IPv4 is where there is no IPv6.
+			iError = WSAGetLastError();
+			continue;
 		}
 
 		// Connect to server.

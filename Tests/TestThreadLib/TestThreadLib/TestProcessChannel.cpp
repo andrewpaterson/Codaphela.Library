@@ -801,6 +801,47 @@ void TestProcessChannel(ETestTransport eTransport)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Connecting a socket that is open closes the old connection first, so its
+// other end is told.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestConnectSocketAgain(void)
+{
+	CListenSocket	cListen;
+	CConnectSocket	cConnect;
+	CSocket			cFirst;
+	CSocket			cSecond;
+	uint8			ui;
+
+	AssertTrue(cListen.Init(NETWORK_LOOPBACK_ADDRESS, 0));
+	cConnect.Init(NETWORK_LOOPBACK_ADDRESS, cListen.GetPort());
+	cFirst.Init(0);
+	cSecond.Init(0);
+
+	AssertTrue(cConnect.Connect());
+	AssertTrue(cListen.Accept(&cFirst, CHANNEL_TEST_TIMEOUT));
+	AssertInt(SOCKET_WAIT_TIMEOUT, cFirst.WaitForData(0));
+
+	AssertTrue(cConnect.Connect());
+	AssertTrue(cListen.Accept(&cSecond, CHANNEL_TEST_TIMEOUT));
+	AssertInt(SOCKET_WAIT_READY, cFirst.WaitForData(2000));
+	AssertInt(0, cFirst.Receive(&ui, 1));
+
+	ui = 7;
+	AssertTrue(cConnect.SendAll(&ui, 1));
+	ui = 0;
+	AssertTrue(cSecond.ReceiveAll(&ui, 1));
+	AssertInt(7, ui);
+
+	cConnect.Kill();
+	cFirst.Kill();
+	cSecond.Kill();
+	cListen.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestProcessChannel(void)
@@ -812,6 +853,7 @@ void TestProcessChannel(void)
 	TestProcessChannel(TT_SharedMemory);
 	TestChannelExists();
 	TestChannelConnectWhileMade();
+	TestConnectSocketAgain();
 
 	SocketsKill();
 	TestStatistics();

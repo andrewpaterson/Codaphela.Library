@@ -151,6 +151,7 @@
     <ClCompile Include="TestSafeLinkedListBlock.cpp" />
     <ClCompile Include="TestMutex.cpp" />
     <ClCompile Include="TestSpinLock.cpp" />
+    <ClCompile Include="TestNativeThread.cpp" />
     <ClCompile Include="TestSharedMutex.cpp" />
     <ClCompile Include="TestRecursiveLock.cpp" />
     <ClCompile Include="TestSharedLibrary.cpp" />

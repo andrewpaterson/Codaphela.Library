@@ -108,6 +108,7 @@ void TestFreeListAllocator(void);
 void TestTrueMallocator(void);
 void TestBankMallocator(void);
 void TestThreadMallocator(void);
+void TestNativeThread(void);
 void TestThreadMallocatorSpeed(void);
 void TestIndexTreeNodeMemory(void);
 void TestIndexTreeMemory(void);
@@ -459,6 +460,7 @@ int __cdecl main(void)
 #endif
 	TestLayeredConnection();
 #ifndef NO_65_THREADS	//Threads: only on the HCP65's kernal.
+	TestNativeThread();
 	TestWriteTransaction();
 	TestReadTransaction();
 	TestTransactionConcurrency();

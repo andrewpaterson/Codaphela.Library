@@ -1,7 +1,9 @@
 //CDirectoryWatcher watches with the host's notifications, which the 65C64 and the W65C816 haven't; their compiler is
 //given every test's source.
 #if defined(_WIN32) || defined(LINUX_GNU)
+#include <new>
 #include <stdio.h>
+#include <string.h>
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
@@ -386,6 +388,25 @@ void TestDirectoryWatcherLost(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What was in a watcher's memory before its Init makes no difference to it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDirectoryWatcherInit(void)
+{
+	alignas(CDirectoryWatcher) uint8	auiMemory[sizeof(CDirectoryWatcher)];
+	CDirectoryWatcher*					pcWatcher;
+
+	memset(auiMemory, 0xFF, sizeof(auiMemory));
+	pcWatcher = new(auiMemory) CDirectoryWatcher;
+	AssertTrue(pcWatcher->Init());
+	AssertTrue(pcWatcher->IsRunning());
+	pcWatcher->Kill();
+	pcWatcher->~CDirectoryWatcher();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDirectoryWatcher(void)
@@ -397,6 +418,7 @@ void TestDirectoryWatcher(void)
 	MemoryInit();
 
 	TestDirectoryWatcherFileStamp();
+	TestDirectoryWatcherInit();
 	TestDirectoryWatcherChanges();
 	TestDirectoryWatcherTrack();
 	TestDirectoryWatcherLost();

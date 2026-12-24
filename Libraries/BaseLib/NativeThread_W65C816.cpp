@@ -86,6 +86,11 @@ bool CNativeThread::Start(NativeThreadFunction fFunction, void* pvData, size uiS
 	uint16				uiThread;
 	uint16				uiResult;
 
+	if (mbStarted)
+	{
+		return gcLogger.Error2(__METHOD__, " The thread is started already and hasn't been joined or detached.", NULL);
+	}
+
 	if (uiStackSize == 0)
 	{
 		uiStackSize = KERNAL_THREADS_STACK_SIZE;

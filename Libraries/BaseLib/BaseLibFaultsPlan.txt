@@ -372,8 +372,11 @@ H. The rest, lowest first need
 - H2 Done 2026-12-24.  Text editing: a history not started lost the first edit, and a maximum of 0 crashed the log
   [test].  The first edit starts the history, and 0 is taken as 1.  Test: TestTextEditingHistoryNotStarted,
   TestUndoMaximumOfNone.
-- H3 Threads and sockets: CNativeThread::Start ignores a failure, and CConnectSocket::Connect gives up at the first
-  address [read].
+- H3 Done 2026-12-24.  Threads and sockets: CNativeThread::Start on an object with a thread already lost the first
+  thread [test].  CConnectSocket::Connect lost a connection it had [test], and gave up at the first address the system
+  can't make a socket for [test, once, with a socket function that refuses IPv6; no suite has it].  Found with it:
+  CDirectoryWatcher started a thread it hadn't initialised [test].  Test: TestNativeThreadStartedAgain,
+  TestConnectSocketAgain, TestDirectoryWatcherInit.
 - H4 Errors: gTriState is shared by every thread, and CLogger::Kill frees outputs their owner still holds [read].
 - H5 CLife::Kill frees with free whatever the mallocator, and IsKilled can stay false [read].
 - H6 CArrayTemplateEmbedded::Resize returns 255, and its primitive RemoveRemap fails for small unsigned types [test].

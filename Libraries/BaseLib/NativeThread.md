@@ -55,19 +55,17 @@ thread itself runs on: nothing can join it any more.  The 65C64's doesn't log, a
 
 ### [`CNativeThread::Start`]
 
-Starts a thread that calls fFunction(pvData).  It copies the two into an [`SNativeThreadStart`] on the heap, asks
-the system for a thread that runs it, and marks the object started.  Start(fFunction, pvData) is
-Start(fFunction, pvData, 0).
-
-It doesn't check that the object has no thread already: a second Start without a Join or Detach between loses the
-first thread's handle.
+Starts a thread that calls fFunction(pvData).  It copies the two into an [`SNativeThreadStart`] on the heap, asks the
+system for a thread that runs it, and marks the object started.  Start(fFunction, pvData) is Start(fFunction, pvData,
+0).  An object that has a thread already, neither joined nor detached, isn't started again: that would lose the first
+thread's handle.
 
 - `pvData`: what the function is called with; it must stay alive as long as the thread uses it.
 - `uiStackSize`: the thread's stack in bytes, on the HCP65's kernal only, where the stack is part of the program's
   bank 0: 0 asks for BaseLib's 3 KB (`#!text KERNAL_THREADS_STACK_SIZE`), and more than 65,535 is refused.  The
   hosts ignore it: their threads have the system's default stack.
-- Returns: false, with an error logged, if the system couldn't start a thread; always false on the 65C64, which
-  runs one thread.
+- Returns: false, with an error logged, if the object has a thread already or the system couldn't start one; always
+  false on the 65C64, which runs one thread.
 
 ### [`CNativeThread::Join`]
 

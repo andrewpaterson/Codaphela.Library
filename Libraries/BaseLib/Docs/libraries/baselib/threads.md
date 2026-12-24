@@ -191,11 +191,11 @@ it is opened, not when it is first called.  VulkanLib loads the Vulkan library t
 
 ## Tests
 
-TestBaseLib's TestMutex, TestSpinLock, TestRecursiveLock and TestSharedMutex start threads that fight over each
-lock.  TestWorkProgress and TestSharedLibrary check theirs.  ThreadLib's threads and pool are built on
-[`CNativeThread`] and the condition variable, so TestThreadLib runs both, and its TestProcessChannel the sockets, as
-TestEmulatorDebugLib's TestDebugServer does.  HCP65's TestBaseLibHCP65 is TestBaseLib built with threads for the
-kernal.  [`CTimer`] has no test.
+TestBaseLib's TestMutex, TestSpinLock, TestRecursiveLock and TestSharedMutex start threads that fight over each lock.
+TestNativeThread starts a thread that is started already.  TestWorkProgress and TestSharedLibrary check theirs.
+ThreadLib's threads and pool are built on [`CNativeThread`] and the condition variable, so TestThreadLib runs both,
+and its TestProcessChannel the sockets, as TestEmulatorDebugLib's TestDebugServer does.  HCP65's TestBaseLibHCP65 is
+TestBaseLib built with threads for the kernal.  [`CTimer`] has no test.
 
 ## Not done
 
@@ -205,11 +205,6 @@ kernal.  [`CTimer`] has no test.
 - Nothing is encrypted and no one is asked who they are: a caller that needs either does it over the socket.
 - [`CSocket::Receive`] and [`CSocket::Send`] fail if a signal interrupts them; the All forms try again.  This is
   read from the code.
-- [`CConnectSocket::Connect`] returns false at the first address it can't make a socket for, without trying the
-  rest, and a Connect on a socket that is already connected leaves the old connection open and forgotten.  This
-  is read from the code.
-- [`CNativeThread::Start`] doesn't look at whether the thread was started.  A second Start starts another thread
-  and loses the first's handle, so the first can't be joined.  This is read from the code.
 - [`CTimer::Reset`] leaves the total time as it was until the next update.  Seen in a test.
 - Sockets aren't built for the HCP65.  A program that calls one doesn't link.
 - [`CTimer`]'s updates a second are worked out from whole milliseconds, so more than 1,000 updates a second read
