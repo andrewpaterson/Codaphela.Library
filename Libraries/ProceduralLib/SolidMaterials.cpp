@@ -360,7 +360,7 @@ Ptr<CSolidTexture> MakeSolidLeaf(ELifetime eLifetime, const SSolidLeaf* psLeaf, 
 }
 
 
-Ptr<CSolidTexture> MakeSolidBark(ELifetime eLifetime, uint32 uiSeed) { return MakeSolidBark(eLifetime, &GetTreeSpecies(0)->sBark, uiSeed); }
+Ptr<CSolidTexture> MakeSolidBark(ELifetime eLifetime, uint32 uiSeed) { return MakeSolidBark(eLifetime, &GetTreeSpecies(0)->sStem, uiSeed); }
 Ptr<CSolidTexture> MakeSolidLeaf(ELifetime eLifetime, uint32 uiSeed) { return MakeSolidLeaf(eLifetime, &GetTreeSpecies(0)->sLeaf, uiSeed); }
 
 

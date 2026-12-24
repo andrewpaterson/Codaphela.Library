@@ -40,9 +40,11 @@
     <ClCompile Include="Stems.cpp" />
     <ClCompile Include="Surroundings.cpp" />
     <ClCompile Include="TreeSpecies.cpp" />
+    <ClCompile Include="PlantKinds.cpp" />
     <ClCompile Include="MeshRock.cpp" />
     <ClCompile Include="MeshWood.cpp" />
     <ClCompile Include="MeshTree.cpp" />
+    <ClCompile Include="MeshPlant.cpp" />
     <ClCompile Include="SolidColour.cpp" />
     <ClCompile Include="SolidFlat.cpp" />
     <ClCompile Include="SolidGradient.cpp" />
@@ -85,9 +87,12 @@
     <ClInclude Include="Stems.h" />
     <ClInclude Include="Surroundings.h" />
     <ClInclude Include="TreeSpecies.h" />
+    <ClInclude Include="PlantKinds.h" />
+    <ClInclude Include="PlantSpecies.h" />
     <ClInclude Include="MeshRock.h" />
     <ClInclude Include="MeshWood.h" />
     <ClInclude Include="MeshTree.h" />
+    <ClInclude Include="MeshPlant.h" />
     <ClInclude Include="SolidColour.h" />
     <ClInclude Include="SolidFlat.h" />
     <ClInclude Include="SolidGradient.h" />
@@ -164,6 +169,7 @@
     <None Include="Docs\libraries\procedurallib\growth.md" />
     <None Include="Docs\libraries\procedurallib\wood.md" />
     <None Include="Docs\libraries\procedurallib\leaves.md" />
+    <None Include="Docs\libraries\procedurallib\plants.md" />
     <None Include="Docs\libraries\procedurallib\textures.md" />
   </ItemGroup>
   <ItemGroup>

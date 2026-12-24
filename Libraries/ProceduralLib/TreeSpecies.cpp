@@ -22,9 +22,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TreeSpecies.h"
 
 
-#define TREE_SPECIES_VALUES(asValues)	asValues, (int32)(sizeof(asValues) / sizeof(SGeneratorValue))
-
-
 //Broad and crooked, with a thick trunk, and leaves with a few deep lobes.
 static const SGeneratorValue gasOakShape[] =
 {
@@ -122,36 +119,36 @@ static const SGeneratorValue gasBushShape[] =
 };
 
 
-static const STreeSpecies gasTreeSpecies[] =
+static const SPlantSpecies gasTreeSpecies[] =
 {
 	{
-		"Oak", TREE_SPECIES_VALUES(gasOakShape), { 0.22f },
+		"Oak", GENERATOR_VALUES(gasOakShape), { 0.22f },
 		{ { 118, 104, 86 }, { 48, 40, 32 }, { 0.05f, 0.22f, 0.05f }, 0.014f, 0.02f, 0.06f, 0.0f },
 		{ { 62, 98, 34 }, { 128, 150, 82 }, 0.35f },
 	},
 	{
-		"Birch", TREE_SPECIES_VALUES(gasBirchShape), { 0.22f },
+		"Birch", GENERATOR_VALUES(gasBirchShape), { 0.22f },
 		{ { 226, 222, 212 }, { 52, 48, 46 }, { 0.12f, 0.022f, 0.12f }, 0.0f, 0.003f, 0.02f, 0.12f },
 		{ { 104, 142, 48 }, { 158, 180, 92 }, 0.3f },
 	},
 	{
-		"Fir", TREE_SPECIES_VALUES(gasFirShape), { 0.12f },
+		"Fir", GENERATOR_VALUES(gasFirShape), { 0.12f },
 		{ { 122, 92, 72 }, { 70, 50, 40 }, { 0.05f, 0.07f, 0.05f }, 0.008f, 0.008f, 0.05f, 0.0f },
 		{ { 32, 68, 40 }, { 86, 74, 46 }, 0.15f },
 	},
 	{
-		"Willow", TREE_SPECIES_VALUES(gasWillowShape), { 0.28f },
+		"Willow", GENERATOR_VALUES(gasWillowShape), { 0.28f },
 		{ { 132, 122, 104 }, { 66, 58, 48 }, { 0.06f, 0.3f, 0.06f }, 0.016f, 0.018f, 0.09f, 0.0f },
 		{ { 118, 148, 72 }, { 172, 188, 122 }, 0.25f },
 	},
 	{
-		"Bush", TREE_SPECIES_VALUES(gasBushShape), { 0.02f },
+		"Bush", GENERATOR_VALUES(gasBushShape), { 0.02f },
 		{ { 110, 92, 72 }, { 72, 58, 46 }, { 0.04f, 0.1f, 0.04f }, 0.004f, 0.004f, 0.04f, 0.0f },
 		{ { 58, 104, 44 }, { 120, 152, 84 }, 0.45f },
 	},
 };
 
 
-int32 NumTreeSpecies(void) { return (int32)(sizeof(gasTreeSpecies) / sizeof(STreeSpecies)); }
-const STreeSpecies* GetTreeSpecies(int32 iSpecies) { return ((iSpecies >= 0) && (iSpecies < NumTreeSpecies())) ? &gasTreeSpecies[iSpecies] : NULL; }
+int32 NumTreeSpecies(void) { return (int32)(sizeof(gasTreeSpecies) / sizeof(SPlantSpecies)); }
+const SPlantSpecies* GetTreeSpecies(int32 iSpecies) { return ((iSpecies >= 0) && (iSpecies < NumTreeSpecies())) ? &gasTreeSpecies[iSpecies] : NULL; }
 

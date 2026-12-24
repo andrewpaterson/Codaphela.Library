@@ -20,33 +20,13 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __TREE_SPECIES_H__
 #define __TREE_SPECIES_H__
-#include "MeshGenerator.h"
-#include "SolidMaterials.h"
+#include "PlantSpecies.h"
 
 
-//What a species has to have where it stands, apart from what it looks like.
-struct STreeNeeds
-{
-	float32	fLight;  //A branch with less than this for each of its lengths is shed (MTS_Shed): little for a tree that grows in shade.
-};
-
-
-//A kind of tree to start one from (CMeshTree::UsePreset): the settings of its shape that aren't the tree's defaults, its needs, and its bark
-//and leaf.
-//Design page: Docs/libraries/procedurallib/wood.md
-struct STreeSpecies
-{
-	const char*				szName;
-	const SGeneratorValue*	pasShape;
-	int32					iNumShape;
-	STreeNeeds				sNeeds;
-	SSolidBark				sBark;
-	SSolidLeaf				sLeaf;
-};
-
-
-int32				NumTreeSpecies(void);
-const STreeSpecies*	GetTreeSpecies(int32 iSpecies);  //NULL past the last.
+//The species a tree can be started from, CMeshTree's presets.  A tree's need of light is its Shedding (MTS_Shed): a branch with less for each of its
+//lengths is shed.
+int32					NumTreeSpecies(void);
+const SPlantSpecies*	GetTreeSpecies(int32 iSpecies);  //NULL past the last.
 
 
 #endif // __TREE_SPECIES_H__

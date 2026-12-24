@@ -1,6 +1,7 @@
 # Generators
 
-A generator makes something from a table of settings and a seed: a rock here, and trees ([Wood](wood.md)).
+A generator makes something from a table of settings and a seed: a rock here, trees ([Wood](wood.md)) and
+other [plants](plants.md).
 Every generator is a [`CMeshGenerator`], which is a source modifier. So a mesh editor's stack makes its mesh, and a
 panel shows its settings, as for a box. HCP65-Sculpt makes them with the mouse, as it does primitives.
 

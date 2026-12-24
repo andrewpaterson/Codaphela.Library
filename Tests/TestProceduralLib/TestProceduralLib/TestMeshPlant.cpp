@@ -1,0 +1,310 @@
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/Numbers.h"
+#include "StandardLib/Objects.h"
+#include "SupportLib/MeshEditor.h"
+#include "ProceduralLib/MeshPlant.h"
+#include "ProceduralLib/PlantKinds.h"
+#include "TestLib/Assert.h"
+#include "MeshMeasures.h"
+
+
+#define TEST_MESH_PLANT_KINDS	5
+#define TEST_MESH_PLANT_NEAR	0.15f	//How far from what they were, as a share, a kind's measures may be.
+
+
+static Ptr<CMesh> TestMeshPlantMake(Ptr<CMeshPlant> pPlant)
+{
+	Ptr<CMeshEditor>	pEditor;
+
+	pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
+	pEditor->mcModifiers.InsertModifier(0, pPlant);
+	return pEditor->GetOutput();
+}
+
+
+static Ptr<CMeshPlant> TestMeshPlantKind(int32 iKind)
+{
+	Ptr<CMeshPlant>	pPlant;
+
+	pPlant = OPMalloc<CMeshPlant>();
+	pPlant->UsePreset(iKind);
+	return pPlant;
+}
+
+
+//What's measured of a plant's mesh.
+struct STestMeshPlant
+{
+	float32	fHeight;
+	float32	fSpread;  //The furthest from its foot, along the ground.
+	int32	iStems;  //Faces of its stems,
+	int32	iLeaves;  //and of its leaves.
+	float64	fSum;  //Of every corner, which two that differ don't have the same.
+};
+
+
+static STestMeshPlant TestMeshPlantMeasure(Ptr<CMeshPlant> pPlant)
+{
+	STestMeshPlant	sMeasure;
+	Ptr<CMesh>		pMesh;
+	SFloat32Vec3*	psCorner;
+	float32			fOut;
+	int				i;
+
+	pMesh = TestMeshPlantMake(pPlant);
+	sMeasure.fHeight = 0.0f;
+	sMeasure.fSpread = 0.0f;
+	sMeasure.iStems = 0;
+	sMeasure.iLeaves = 0;
+	sMeasure.fSum = 0.0;
+	for (i = 0; i < pMesh->NumCorners(); i++)
+	{
+		psCorner = pMesh->GetPosition(i);
+		fOut = sqrtf(psCorner->x * psCorner->x + psCorner->z * psCorner->z);
+		sMeasure.fHeight = (psCorner->y > sMeasure.fHeight) ? psCorner->y : sMeasure.fHeight;
+		sMeasure.fSpread = (fOut > sMeasure.fSpread) ? fOut : sMeasure.fSpread;
+		sMeasure.fSum += psCorner->x + 3.0 * psCorner->y + 7.0 * psCorner->z;
+	}
+	for (i = 0; i < pMesh->NumFaces(); i++)
+	{
+		if (pMesh->mcMaterials.mcFaces.GetValue(i) == MPL_NumSlots + MPH_Stems)
+		{
+			sMeasure.iStems++;
+		}
+		else
+		{
+			AssertInt(MPL_NumSlots + MPH_Leaves, pMesh->mcMaterials.mcFaces.GetValue(i));
+			sMeasure.iLeaves++;
+		}
+	}
+	return sMeasure;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each kind is about the size and has about the leaves it had, by which a
+// change that makes one another kind of plant is seen.  PLANT_REPORT=1
+// prints them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshPlantKinds(void)
+{
+	static const STestMeshPlant	gasAbout[TEST_MESH_PLANT_KINDS] =
+	{
+		{ 0.23f, 0.45f, 0, 2240, 0.0 },  //Grass.
+		{ 1.99f, 0.95f, 1632, 2880, 0.0 },  //Reeds.
+		{ 0.35f, 0.70f, 0, 2212, 0.0 },  //Fern.
+		{ 0.46f, 0.33f, 204, 648, 0.0 },  //Leafy.
+		{ 4.84f, 2.65f, 262, 4980, 0.0 },  //Palm.
+	};
+	Ptr<CMeshPlant>	pPlant;
+	STestMeshPlant	sMeasure;
+	STestMeshPlant	sSame;
+	int32			i;
+
+	AssertInt(TEST_MESH_PLANT_KINDS, NumPlantKinds());
+	AssertNull((void*)GetPlantKind(TEST_MESH_PLANT_KINDS));
+	AssertNull((void*)GetPlantKind(-1));
+	for (i = 0; i < NumPlantKinds(); i++)
+	{
+		pPlant = TestMeshPlantKind(i);
+		AssertString(GetPlantKind(i)->szName, pPlant->GetPresetName(i));
+		AssertTrue(pPlant->MakePresetMaterial(LT_Persistent, i, MPL_Stem).IsNotNull());
+		AssertTrue(pPlant->MakePresetMaterial(LT_Persistent, i, MPL_Leaf).IsNotNull());
+		sMeasure = TestMeshPlantMeasure(pPlant);
+		if (getenv("PLANT_REPORT") != NULL)
+		{
+			printf("%-8s height %5.2f  spread %5.2f  stems %5d  leaves %5d\n", GetPlantKind(i)->szName, sMeasure.fHeight, sMeasure.fSpread, sMeasure.iStems, sMeasure.iLeaves);
+		}
+		AssertTrue(fabsf(sMeasure.fHeight - gasAbout[i].fHeight) < gasAbout[i].fHeight * TEST_MESH_PLANT_NEAR);
+		AssertTrue(fabsf(sMeasure.fSpread - gasAbout[i].fSpread) < gasAbout[i].fSpread * TEST_MESH_PLANT_NEAR);
+		AssertInt(gasAbout[i].iStems, sMeasure.iStems);
+		AssertInt(gasAbout[i].iLeaves, sMeasure.iLeaves);
+
+		sSame = TestMeshPlantMeasure(TestMeshPlantKind(i));
+		AssertTrue(sSame.fSum == sMeasure.fSum);
+		pPlant->SetParameterValue(MPS_Seed, 2);
+		sSame = TestMeshPlantMeasure(pPlant);
+		AssertFalse(sSame.fSum == sMeasure.fSum);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A stem's places are along an arc as long as it is, that begins at its
+// lean and ends its bend further over.  With more stems, those there were
+// stand where they did.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshPlantStem(void)
+{
+	SMeshPlantStem	sStem;
+	SMeshPlantStem	sSame;
+	Ptr<CMeshPlant>	pPlant;
+	SFloat32Vec3	sPosition;
+	SFloat32Vec3	sDirection;
+	SFloat32Vec3	sBefore;
+	SFloat32Vec3	sStep;
+	float32			fLength;
+	int32			iBend;
+	int32			i;
+
+	sStem.sFoot.Init(1.0f, 0.0f, 2.0f);
+	sStem.sOut.Init(0.6f, 0.0f, 0.8f);
+	sStem.fLean = 0.3f;
+	sStem.fLength = 2.0f;
+	sStem.iNumber = 0;
+	for (iBend = 0; iBend < 3; iBend++)
+	{
+		sStem.fBend = iBend - 1.0f;
+		sStem.GetPlace(0.0f, &sBefore, &sDirection);
+		AssertFloat(1.0f, sBefore.x, 5);
+		AssertFloat(2.0f, sBefore.z, 5);
+		AssertFloat(cosf(0.3f), sDirection.y, 5);
+		fLength = 0.0f;
+		for (i = 1; i <= 100; i++)
+		{
+			sStem.GetPlace(i * 0.01f, &sPosition, &sDirection);
+			sStep = sPosition - sBefore;
+			fLength += (float32)sStep.Magnitude();
+			AssertTrue(Float32Vec3Dot(&sStep, &sDirection) > 0.0199f);
+			AssertFloat(1.0f, (float32)sDirection.Magnitude(), 4);
+			sBefore = sPosition;
+		}
+		AssertFloat(2.0f, fLength, 2);
+		AssertFloat(cosf(0.3f + sStem.fBend), sDirection.y, 4);
+	}
+
+	pPlant = TestMeshPlantKind(1);
+	pPlant->GetStem(&sStem, 7);
+	pPlant->SetParameterValue(MPS_Stems, 200);
+	pPlant->GetStem(&sSame, 7);
+	AssertFloat(sStem.sFoot.x, sSame.sFoot.x, 6);
+	AssertFloat(sStem.sFoot.z, sSame.sFoot.z, 6);
+	AssertFloat(sStem.fLean, sSame.fLean, 6);
+	AssertFloat(sStem.fLength, sSame.fLength, 6);
+	for (i = 0; i < 200; i++)
+	{
+		pPlant->GetStem(&sSame, i);
+		AssertTrue(sSame.sFoot.Magnitude() <= pPlant->GetParameterValue(MPS_Spread) * pPlant->GetParameterValue(MPS_Size) * 1.0001);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A larger plant is the same one.  With too many faces for its leaves it
+// has fewer of them, and coarse fewer still.  With no height it's leaves
+// alone, and with no leaves its stems, which are closed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshPlantSettings(void)
+{
+	Ptr<CMeshPlant>	pPlant;
+	Ptr<CMesh>		pMesh;
+	STestMeshPlant	sMeasure;
+	STestMeshPlant	sLarger;
+	STestMeshPlant	sFewer;
+
+	pPlant = TestMeshPlantKind(3);
+	sMeasure = TestMeshPlantMeasure(pPlant);
+	pPlant->SetParameterValue(MPS_Size, pPlant->GetParameterValue(MPS_Size) * 4.0);
+	sLarger = TestMeshPlantMeasure(pPlant);
+	AssertFloat(sMeasure.fHeight * 4.0f, sLarger.fHeight, 4);
+	AssertFloat(sMeasure.fSpread * 4.0f, sLarger.fSpread, 4);
+	AssertInt(sMeasure.iLeaves, sLarger.iLeaves);
+
+	pPlant = TestMeshPlantKind(1);
+	pPlant->SetParameterValue(MPS_Stems, 300);
+	pPlant->SetParameterValue(MPS_Leaves, 30);
+	pPlant->SetParameterValue(MPS_LeafFaces, 20000);
+	sMeasure = TestMeshPlantMeasure(pPlant);
+	AssertTrue((sMeasure.iLeaves > 18000) && (sMeasure.iLeaves < 22000));
+	pPlant->SetCoarse(true);
+	sFewer = TestMeshPlantMeasure(pPlant);
+	AssertTrue((sFewer.iLeaves > 4000) && (sFewer.iLeaves < 6000));
+	AssertTrue(sFewer.iStems < sMeasure.iStems);
+	pPlant->SetCoarse(false);
+
+	pPlant->SetParameterValue(MPS_LeafFaces, 0);
+	pMesh = TestMeshPlantMake(pPlant);
+	AssertInt(sMeasure.iStems, pMesh->NumFaces());
+	AssertInt(0, CountMeshOpenEdges(&pMesh));
+	pPlant->SetParameterValue(MPS_Height, 0.0);
+	pPlant->SetParameterValue(MPS_Leaves, 0.0);
+	AssertInt(0, TestMeshPlantMake(pPlant)->NumFaces());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Several leaves at a joint are evenly round it, and the next joint's are
+// turned from them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshPlantTogether(void)
+{
+	Ptr<CMeshPlant>	pPlant;
+	Ptr<CMesh>		pMesh;
+	SFloat32Vec3*	psFoot;
+	int32			iLeafCorners;
+	int32			iJoints;
+	float32			fHeight;
+	int				i;
+
+	pPlant = OPMalloc<CMeshPlant>();
+	pPlant->SetParameterValue(MPS_Stems, 1);
+	pPlant->SetParameterValue(MPS_Lean, 0);
+	pPlant->SetParameterValue(MPS_Bend, 0);
+	pPlant->SetParameterValue(MPS_Leaves, 12);
+	pPlant->SetParameterValue(MPS_Together, 4);
+	pPlant->SetParameterValue(MPS_LeafFaces, 1);
+	iLeafCorners = TestMeshPlantMake(pPlant)->NumCorners();
+	pPlant->SetParameterValue(MPS_LeafFaces, 100000);
+	pMesh = TestMeshPlantMake(pPlant);
+	AssertInt(0, (pMesh->NumCorners() - iLeafCorners) % 24);
+	iLeafCorners = (pMesh->NumCorners() - iLeafCorners) / 24;  //One side of a leaf's.
+
+	//Each side's first corner is its foot.  There are three joints, with four leaves each at the same height.
+	iJoints = 0;
+	fHeight = -1.0f;
+	for (i = pMesh->NumCorners() - 24 * iLeafCorners; i < pMesh->NumCorners(); i += iLeafCorners)
+	{
+		psFoot = pMesh->GetPosition(i);
+		if (fabsf(psFoot->y - fHeight) > 0.001f)
+		{
+			iJoints++;
+			fHeight = psFoot->y;
+		}
+		AssertTrue(psFoot->y > 0.0f);
+	}
+	AssertInt(3, iJoints);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshPlant(void)
+{
+	BeginTests();
+
+	DataIOInit();
+	ObjectsInit();
+	TestMeshPlantKinds();
+	TestMeshPlantStem();
+	TestMeshPlantSettings();
+	TestMeshPlantTogether();
+	ObjectsFlush();
+	ObjectsKill();
+	DataIOKill();
+
+	TestStatistics();
+}
+

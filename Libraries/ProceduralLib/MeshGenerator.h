@@ -39,6 +39,9 @@ struct SGeneratorValue
 };
 
 
+#define GENERATOR_VALUES(asValues)	asValues, (int32)(sizeof(asValues) / sizeof(SGeneratorValue))  //A table of them and how many.
+
+
 //Something made from a table of settings and a seed: a rock, a tree.  A source modifier, so a mesh editor's stack makes it and a
 //panel shows its settings as it does any modifier's (SMeshModifierParameter).  A generator gives its table (GetParameters), and what it
 //makes of them: Generate adds the mesh, and MakeShape is the solid it's a mesh of, NULL for a mesh that is no one solid's.

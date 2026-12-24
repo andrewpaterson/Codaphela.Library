@@ -64,7 +64,7 @@ enum EMeshTreeSetting
 	MTS_LeafSize,
 	MTS_LeafAngle,
 	MTS_LeafDroop,
-	MTS_LeafWidth,
+	MTS_LeafWidth,  //The first of MESH_LEAF_PARAMETERS.
 	MTS_LeafWidest,
 	MTS_LeafPoint,
 	MTS_LeafLobes,
@@ -144,7 +144,6 @@ protected:
 	void				PlantAll(void);
 	bool				CanPlant(SFloat32Vec3* psPosition);
 	bool				FindPlace(int32 iTree, SFloat32Vec3* psPosition);
-	void				GetLeafSettings(SLeaf* psLeaf);
 	void				AddLeaves(CMeshPart* pcPart);
 	float32				LeastSolid(void);  //How thick a stem of the solid is at least.
 };

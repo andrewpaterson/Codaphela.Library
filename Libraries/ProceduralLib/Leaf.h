@@ -86,6 +86,7 @@ protected:
 	void			AddFace(int32 iCorner1, int32 iCorner2, int32 iCorner3);
 	void			MakeBlade(void);
 	void			MakeLeaflets(void);
+	void			MakeStalk(float32 fTo);
 	void			MakeLeaflet(float32 fFrom, float32 fAcross, float32 fAlong, float32 fHalf);
 };
 

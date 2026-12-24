@@ -97,10 +97,10 @@ quarter as many leaves.
 ### Species
 
 [`CMeshTree`]'s presets are five species: oak, birch, fir, willow and bush ([`TreeSpecies.h`]). Each is an
-[`STreeSpecies`]:
+[`SPlantSpecies`]:
 
 - the settings of its shape that aren't the tree's defaults;
-- its needs ([`STreeNeeds`]), kept apart from its shape: so far how little light a branch lives with, which becomes the
+- its needs ([`SPlantNeeds`]), kept apart from its shape: so far how little light a branch lives with, which becomes the
   tree's Shedding;
 - its bark and its leaf ([`SSolidBark`], [`SSolidLeaf`]), as numbers that [`MakeSolidBark`] and [`MakeSolidLeaf`] make
   the materials from.

@@ -100,6 +100,47 @@ void TestMeshLeavesOutline(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A bent leaf's stalk bends with its leaflets: no face reaches past two
+// of them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshLeavesStalk(void)
+{
+	SLeaf			sLeaf;
+	CLeaf			cLeaf;
+	SFloat32Vec3	sSide;
+	int32			iStraight;
+	int32			iLong;
+	size			i;
+	int				j;
+
+	sLeaf.Init();
+	sLeaf.iLeaflets = 18;
+	sLeaf.fCurl = 0.0f;
+	cLeaf.Init(&sLeaf, 1, 0);
+	iStraight = (int32)cLeaf.NumFaces();
+	cLeaf.Kill();
+	AssertInt(1 + 2 * (18 * 2 + 1), iStraight);
+
+	sLeaf.fCurl = 1.2f;
+	cLeaf.Init(&sLeaf, 1, 0);
+	AssertTrue(cLeaf.NumFaces() > (size)iStraight + 4);
+	iLong = 0;
+	for (i = 0; i < cLeaf.NumFaces(); i++)
+	{
+		for (j = 0; j < 3; j++)
+		{
+			sSide = cLeaf.GetCorner(cLeaf.GetFace(i)[j])->sPosition - cLeaf.GetCorner(cLeaf.GetFace(i)[(j + 1) % 3])->sPosition;
+			iLong += (sSide.Magnitude() > 0.35) ? 1 : 0;
+		}
+	}
+	AssertInt(0, iLong);
+	cLeaf.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A leaf that isn't bent is flat, facing z.  Bent, its lengths are the
 // same: its middle is as long as it was, and its edges as far out.
 //
@@ -387,6 +428,7 @@ void TestMeshLeaves(void)
 	ObjectsInit();
 	TestMeshLeavesOutline();
 	TestMeshLeavesBent();
+	TestMeshLeavesStalk();
 	TestMeshLeavesPlaced();
 	TestMeshLeavesSheet();
 	ObjectsFlush();

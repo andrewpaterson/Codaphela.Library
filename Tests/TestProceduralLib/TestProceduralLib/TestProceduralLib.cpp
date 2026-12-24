@@ -28,6 +28,7 @@ void TestMeshTree(void);
 void TestSurroundings(void);
 void TestTreeSpecies(void);
 void TestMeshLeaves(void);
+void TestMeshPlant(void);
 void TestSolidGenerators(void);
 void TestSolidOperators(void);
 void TestSolidMaterials(void);
@@ -64,6 +65,7 @@ int __cdecl main(void)
 	TestSurroundings();
 	TestTreeSpecies();
 	TestMeshLeaves();
+	TestMeshPlant();
 	TestSolidGenerators();
 	TestSolidOperators();
 	TestSolidMaterials();

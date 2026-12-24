@@ -82,15 +82,7 @@ static const SMeshModifierParameter gasMeshTreeParameters[MTS_NumSettings] =
 	{ "Leaf size",		MMPK_Float,	MMPU_None,		0.1,	10.0,						1.2,	NULL,	0 },
 	{ "Leaf angle",		MMPK_Float,	MMPU_Degrees,	0.0,	120.0,						55.0,	NULL,	0,	true },
 	{ "Leaf droop",		MMPK_Float,	MMPU_None,		0.0,	3.0,						0.3,	NULL,	0,	true },
-	{ "Leaf width",		MMPK_Float,	MMPU_None,		0.02,	2.0,						0.55,	NULL,	0,	true },
-	{ "Widest at",		MMPK_Float,	MMPU_None,		0.1,	0.9,						0.45,	NULL,	0,	true },
-	{ "Pointed",		MMPK_Float,	MMPU_None,		0.3,	4.0,						1.0,	NULL,	0,	true },
-	{ "Lobes",			MMPK_Whole,	MMPU_None,		0.0,	12.0,						0.0,	NULL,	0,	true },
-	{ "Lobe depth",		MMPK_Float,	MMPU_None,		0.0,	0.9,						0.4,	NULL,	0,	true },
-	{ "Leaflets",		MMPK_Whole,	MMPU_None,		0.0,	24.0,						0.0,	NULL,	0,	true },
-	{ "Fold",			MMPK_Float,	MMPU_Degrees,	0.0,	80.0,						20.0,	NULL,	0,	true },
-	{ "Curl",			MMPK_Float,	MMPU_Degrees,	-180.0,	180.0,						35.0,	NULL,	0,	true },
-	{ "Leaf rows",		MMPK_Whole,	MMPU_None,		2.0,	16.0,						3.0,	NULL,	0,	true },
+	MESH_LEAF_PARAMETERS
 	{ "Leaf faces",		MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					100000.0,	NULL,	0,	true },
 };
 
@@ -155,10 +147,10 @@ const char* CMeshTree::GetPresetName(int32 iPreset) { return GetTreeSpecies(iPre
 //////////////////////////////////////////////////////////////////////////
 Ptr<CSolidTexture> CMeshTree::MakePresetMaterial(ELifetime eLifetime, int32 iPreset, int32 iSlot)
 {
-	const STreeSpecies*	psSpecies;
+	const SPlantSpecies*	psSpecies;
 
 	psSpecies = GetTreeSpecies(iPreset);
-	return (iSlot == MTL_Leaf) ? MakeSolidLeaf(eLifetime, &psSpecies->sLeaf, iPreset) : MakeSolidBark(eLifetime, &psSpecies->sBark, iPreset);
+	return (iSlot == MTL_Leaf) ? MakeSolidLeaf(eLifetime, &psSpecies->sLeaf, iPreset) : MakeSolidBark(eLifetime, &psSpecies->sStem, iPreset);
 }
 
 
@@ -189,12 +181,14 @@ bool CMeshTree::KeepsSetting(int32 iSetting)
 
 void CMeshTree::GivePreset(int32 iPreset)
 {
-	const STreeSpecies*	psSpecies;
+	const SPlantSpecies*	psSpecies;
 
 	psSpecies = GetTreeSpecies(iPreset);
 	GiveValues(psSpecies->pasShape, psSpecies->iNumShape);
 	SetParameterValue(MTS_Shed, psSpecies->sNeeds.fLight);
 }
+
+
 int32 CMeshTree::NumSheets(void) { return MTH_NumSheets; }
 int32 CMeshTree::GetSheetSlot(int32 iSheet) { return (iSheet == MTH_Leaves) ? MTL_Leaf : MTL_Bark; }
 CGrowth* CMeshTree::GetGrowth(void) { return &mcGrowth; }
@@ -409,20 +403,6 @@ void CMeshTree::Generate(CMeshEditor* pcMeshEditor)
 }
 
 
-void CMeshTree::GetLeafSettings(SLeaf* psLeaf)
-{
-	psLeaf->fWidth = Setting(MTS_LeafWidth);
-	psLeaf->fWidest = Setting(MTS_LeafWidest);
-	psLeaf->fPoint = Setting(MTS_LeafPoint);
-	psLeaf->iLobes = WholeSetting(MTS_LeafLobes);
-	psLeaf->fLobeDepth = Setting(MTS_LeafLobeDepth);
-	psLeaf->iLeaflets = WholeSetting(MTS_Leaflets);
-	psLeaf->fFold = Setting(MTS_LeafFold) * MESH_TREE_DEGREES;
-	psLeaf->fCurl = Setting(MTS_LeafCurl) * MESH_TREE_DEGREES;
-	psLeaf->iRows = WholeSetting(MTS_LeafRows);
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // A leaf's size is in joints, so a tree with longer joints has larger
@@ -436,7 +416,7 @@ void CMeshTree::AddLeaves(CMeshPart* pcPart)
 	SLeaf			sLeaf;
 	int				iFace;
 
-	GetLeafSettings(&sLeaf);
+	GetMeshLeafSettings(&sLeaf, this, MTS_LeafWidth);
 	sFoliage.iPerJoint = WholeSetting(MTS_Leaves);
 	sFoliage.iYears = WholeSetting(MTS_LeafYears);
 	sFoliage.fSize = Setting(MTS_LeafSize) * Setting(MTS_Joint);
@@ -460,7 +440,7 @@ Ptr<CMeshSheet> CMeshTree::MakeSheet(ELifetime eLifetime, int32 iSheet)
 
 	if (iSheet == MTH_Leaves)
 	{
-		GetLeafSettings(&sLeaf);
+		GetMeshLeafSettings(&sLeaf, this, MTS_LeafWidth);
 		return CMeshLeaves::MakeSheet(eLifetime, &sLeaf, (uint32)WholeSetting(MTS_Seed));
 	}
 	GetGrowthSettings(&sGrowth);

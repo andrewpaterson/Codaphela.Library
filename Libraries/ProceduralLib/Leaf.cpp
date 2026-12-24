@@ -26,6 +26,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define LEAF_STALK			0.02f	//Half the stalk leaflets are on is across, at its foot.
+#define LEAF_STALK_BEND		0.35f	//The most a row of it bends.
 #define LEAF_FIRST			0.12f	//Where along it the first leaflets are.
 #define LEAF_FORWARD		0.35f	//How far along a leaflet goes for each unit it goes out.
 #define LEAF_LEAFLET_WIDE	0.8f	//Half of how much of the room each leaflet has it fills, on either side,
@@ -228,6 +229,36 @@ void CLeaf::MakeBlade(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// To a point at fTo, in enough rows to bend as its leaflets do.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLeaf::MakeStalk(float32 fTo)
+{
+	float32	fShare;
+	int32	iRows;
+	int32	iFirst;
+	int32	i;
+
+	iRows = 1 + (int32)(fabsf(msLeaf.fCurl) / LEAF_STALK_BEND);
+	iFirst = 0;
+	for (i = 0; i < iRows; i++)
+	{
+		fShare = (float32)i / iRows;
+		iFirst = AddCorner(-LEAF_STALK * (1.0f - fShare), fTo * fShare);
+		AddCorner(LEAF_STALK * (1.0f - fShare), fTo * fShare);
+		if (i > 0)
+		{
+			AddFace(iFirst - 2, iFirst - 1, iFirst + 1);
+			AddFace(iFirst - 2, iFirst + 1, iFirst);
+		}
+	}
+	AddCorner(0.0f, fTo);
+	AddFace(iFirst, iFirst + 1, iFirst + 2);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A stalk that narrows to its tip, a pair of leaflets at each of its
 // places, and one at its end.  Each fills most of the room it has along
 // the stalk, so they don't lie over each other.
@@ -239,14 +270,10 @@ void CLeaf::MakeLeaflets(void)
 	float32	fFrom;
 	float32	fOut;
 	float32	fHalf;
-	int32	iFirst;
 	int32	i;
 
 	fRoom = (1.0f - LEAF_FIRST) / (msLeaf.iLeaflets + 1);
-	iFirst = AddCorner(-LEAF_STALK, 0.0f);
-	AddCorner(LEAF_STALK, 0.0f);
-	AddCorner(0.0f, 1.0f - fRoom);
-	AddFace(iFirst, iFirst + 1, iFirst + 2);
+	MakeStalk(1.0f - fRoom);
 	for (i = 0; i < msLeaf.iLeaflets; i++)
 	{
 		fFrom = LEAF_FIRST + fRoom * i;

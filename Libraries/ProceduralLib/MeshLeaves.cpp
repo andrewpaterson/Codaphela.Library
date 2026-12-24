@@ -32,6 +32,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #define MESH_LEAVES_FINER	2.0f
 #define MESH_LEAVES_ALONG	0.001f	//A face and a way less across each other than this are the same way.
 #define MESH_LEAVES_LARGER	2.5f	//The most a leaf's size is multiplied by when there are fewer.
+#define MESH_LEAVES_DEGREES	(N_PI / 180.0f)
 
 
 //What a leaf's random numbers are for.
@@ -125,6 +126,45 @@ int32 CMeshLeaves::NumLeafFaces(void) { return (int32)macLeaves[0].NumFaces() * 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The share of iAll leaves to add so they have about iMostFaces faces, and
+// how many times larger each is, so as much of the plant is covered.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CMeshLeaves::ShareKept(int64 iAll, int32 iMostFaces, float32* pfLarger)
+{
+	float32	fKept;
+
+	*pfLarger = 1.0f;
+	if ((iAll <= 0) || (iMostFaces <= 0))
+	{
+		return 0.0f;
+	}
+	fKept = minf((float32)iMostFaces / ((float32)iAll * NumLeafFaces()), 1.0f);
+	*pfLarger = minf(sqrtf(1.0f / fKept), MESH_LEAVES_LARGER);
+	return fKept;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void GetMeshLeafSettings(SLeaf* psLeaf, CMeshGenerator* pcGenerator, int32 iFirst)
+{
+	psLeaf->fWidth = (float32)pcGenerator->GetParameterValue(iFirst);
+	psLeaf->fWidest = (float32)pcGenerator->GetParameterValue(iFirst + 1);
+	psLeaf->fPoint = (float32)pcGenerator->GetParameterValue(iFirst + 2);
+	psLeaf->iLobes = (int32)pcGenerator->GetParameterValue(iFirst + 3);
+	psLeaf->fLobeDepth = (float32)pcGenerator->GetParameterValue(iFirst + 4);
+	psLeaf->iLeaflets = (int32)pcGenerator->GetParameterValue(iFirst + 5);
+	psLeaf->fFold = (float32)pcGenerator->GetParameterValue(iFirst + 6) * MESH_LEAVES_DEGREES;
+	psLeaf->fCurl = (float32)pcGenerator->GetParameterValue(iFirst + 7) * MESH_LEAVES_DEGREES;
+	psLeaf->iRows = (int32)pcGenerator->GetParameterValue(iFirst + 8);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Its face is turned as little as takes it off the way it goes.  One whose
 // face is the way it goes has any face across it.
 //
@@ -191,6 +231,7 @@ void CMeshLeaves::AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32* 
 	SMeshLeaf		sLeaf;
 	SGrowthPoint*	psPoint;
 	float32			fKept;
+	float32			fLarger;
 	int64			iAll;
 	int32			iFrom;
 	int32			iLeaves;
@@ -205,13 +246,13 @@ void CMeshLeaves::AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32* 
 		psPoint = pcGrowth->GetPoint(u);
 		iAll += (psPoint->iYear > iFrom) ? psFoliage->iPerJoint + ((psPoint->iNext == -1) ? 1 : 0) : 0;
 	}
-	if ((iAll == 0) || (psFoliage->iPerJoint == 0) || (psFoliage->iMostFaces <= 0))
+	fKept = (psFoliage->iPerJoint == 0) ? 0.0f : ShareKept(iAll, psFoliage->iMostFaces, &fLarger);
+	if (fKept == 0.0f)
 	{
 		return;
 	}
 	sFoliage = *psFoliage;
-	fKept = minf((float32)psFoliage->iMostFaces / ((float32)iAll * NumLeafFaces()), 1.0f);
-	sFoliage.fSize *= minf(sqrtf(1.0f / fKept), MESH_LEAVES_LARGER);
+	sFoliage.fSize *= fLarger;
 
 	for (u = 0; u < pcGrowth->NumPoints(); u++)
 	{

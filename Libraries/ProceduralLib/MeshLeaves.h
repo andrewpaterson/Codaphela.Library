@@ -26,6 +26,23 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MeshSheet.h"
 
 
+class CMeshGenerator;
+
+
+//The rows of a generator's table that say what its leaves are like, an SLeaf's fields in their order, for one that has leaves
+//(GetMeshLeafSettings).
+#define MESH_LEAF_PARAMETERS \
+	{ "Leaf width",		MMPK_Float,	MMPU_None,		0.02,	2.0,						0.55,	NULL,	0,	true }, \
+	{ "Widest at",		MMPK_Float,	MMPU_None,		0.1,	0.9,						0.45,	NULL,	0,	true }, \
+	{ "Pointed",		MMPK_Float,	MMPU_None,		0.3,	4.0,						1.0,	NULL,	0,	true }, \
+	{ "Lobes",			MMPK_Whole,	MMPU_None,		0.0,	12.0,						0.0,	NULL,	0,	true }, \
+	{ "Lobe depth",		MMPK_Float,	MMPU_None,		0.0,	0.9,						0.4,	NULL,	0,	true }, \
+	{ "Leaflets",		MMPK_Whole,	MMPU_None,		0.0,	24.0,						0.0,	NULL,	0,	true }, \
+	{ "Fold",			MMPK_Float,	MMPU_Degrees,	0.0,	80.0,						20.0,	NULL,	0,	true }, \
+	{ "Curl",			MMPK_Float,	MMPU_Degrees,	-180.0,	180.0,						35.0,	NULL,	0,	true }, \
+	{ "Leaf rows",		MMPK_Whole,	MMPU_None,		2.0,	16.0,						3.0,	NULL,	0,	true },
+
+
 //Where a leaf is and which way it lies.
 struct SMeshLeaf
 {
@@ -81,6 +98,7 @@ public:
 
 	void					AddLeaf(SMeshLeaf* psPlace);
 	void					AddFoliage(CGrowth* pcGrowth, SMeshFoliage* psFoliage, int32* piStop);
+	float32					ShareKept(int64 iAll, int32 iMostFaces, float32* pfLarger);
 	int32					NumLeafFaces(void);  //What one adds, of both its sides.
 
 	static Ptr<CMeshSheet>	MakeSheet(ELifetime eLifetime, SLeaf* psLeaf, uint32 uiSeed);
@@ -91,6 +109,9 @@ protected:
 	void					PlaceLeaf(SMeshLeaf* psDest, SGrowthPoint* psPoint, SMeshFoliage* psFoliage, int32 iLeaf);
 	void					AddSide(CLeaf* pcLeaf, SMeshLeaf* psPlace, SFloat32Vec3* psAcross, SFloat32Vec3* psOut, bool bBack);
 };
+
+
+void	GetMeshLeafSettings(SLeaf* psLeaf, CMeshGenerator* pcGenerator, int32 iFirst);  //From its settings from iFirst on, MESH_LEAF_PARAMETERS.
 
 
 #endif // __MESH_LEAVES_H__

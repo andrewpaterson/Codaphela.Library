@@ -20,7 +20,7 @@ rows of faces then fall at the lobes' ends and between them, so a leaf with lobe
 
 With leaflets it's a stalk with pairs of narrow blades along it, as a rowan's leaf, a fern's, or a sprig of a fir's
 needles. Each pair reaches where a blade's edge would be there. They all lean the same way and each fills most of its
-room on the stalk, so none lies over the next.
+room on the stalk, so none lies over the next. The stalk has a row for every 20 degrees it's bent.
 
 Then it's bent. Each half is turned up about the middle by the fold, and the whole is bent back along an arc by the
 curl. Neither changes a length along the leaf.
