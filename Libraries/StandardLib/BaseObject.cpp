@@ -1757,6 +1757,10 @@ bool CBaseObject::LoadSaveBlock(CObjectReader* pcFile)
 		return false;
 	}
 	bResult = Load(pcFile);
+	if (!bResult)
+	{
+		gcLogger.Error2(__METHOD__, " What class [", ClassName(), "] saved can't be loaded: it is damaged, or holds a value too big for this build.  The object isn't loaded.", NULL);
+	}
 	return pcFile->EndBlock(iEnd, uiOuterVersion) && bResult;
 }
 
@@ -2490,6 +2494,7 @@ void CBaseObject::UnmanagedFloat(float128* paf, size uiLength, const char* szFie
 void CBaseObject::UnmanagedChar(char8* pc, const char* szFieldName)						{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedChar(this, pc, szFieldName); }
 void CBaseObject::UnmanagedChar(char8* pac, size uiLength, const char* szFieldName)		{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedChar(this, pac, uiLength, szFieldName); }
 void CBaseObject::UnmanagedChar(char16* pc, const char* szFieldName)						{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedChar(this, pc, szFieldName); }
+//noinspection DuplicatedCode: an overload for each type of character, as every type of field here has its own.
 void CBaseObject::UnmanagedChar(char16* pac, size uiLength, const char* szFieldName)		{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedChar(this, pac, uiLength, szFieldName); }
 void CBaseObject::UnmanagedBool(bool* pb, const char* szFieldName)						{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedBool(this, pb, szFieldName); }
 void CBaseObject::UnmanagedBool(bool* pab, size uiLength, const char* szFieldName)		{ if (mpcClass == NULL) FailHasClassField(__METHOD__); else mpcClass->UnmanagedBool(this, pab, uiLength, szFieldName); }

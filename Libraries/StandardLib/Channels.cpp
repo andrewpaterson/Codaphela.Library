@@ -200,7 +200,20 @@ void CChannels::ReInit(void)
 //////////////////////////////////////////////////////////////////////////
 bool CChannels::Load(CObjectReader* pcFile)
 {
-	ReturnOnFalse(masChannelOffsets.Read(pcFile));
+	CChannel*	pcChannel;
+	size		i;
+	size		uiNumChannels;
+
+	ReturnOnFalse(((CArrayBlock*)&masChannelOffsets)->ReadAllocatorAndHeader(pcFile, CHANNEL_FILE_SIZE, sizeof(CChannel), &uiNumChannels));
+	for (i = 0; i < uiNumChannels; i++)
+	{
+		pcChannel = masChannelOffsets.Add();
+		if ((pcChannel == NULL) || !pcChannel->Load(pcFile))
+		{
+			masChannelOffsets.Kill();
+			return false;
+		}
+	}
 	ReturnOnFalse(pcFile->ReadSize(&miSize));
 	ReturnOnFalse(pcFile->ReadSize(&miByteStride));
 	ReturnOnFalse(pcFile->ReadSize(&miBitStride));
@@ -217,7 +230,13 @@ bool CChannels::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CChannels::Save(CObjectWriter* pcFile)
 {
-	ReturnOnFalse(masChannelOffsets.Write(pcFile));
+	size	i;
+
+	ReturnOnFalse(masChannelOffsets.WriteAllocatorAndHeader(pcFile, CHANNEL_FILE_SIZE));
+	for (i = 0; i < masChannelOffsets.NumElements(); i++)
+	{
+		ReturnOnFalse(masChannelOffsets.Get(i)->Save(pcFile));
+	}
 	ReturnOnFalse(pcFile->WriteSize(miSize));
 	ReturnOnFalse(pcFile->WriteSize(miByteStride));
 	ReturnOnFalse(pcFile->WriteSize(miBitStride));

@@ -79,7 +79,7 @@ void CMeshModifierStack::Class(void)
 //////////////////////////////////////////////////////////////////////////
 bool CMeshModifierStack::Load(CObjectReader* pcFile)
 {
-	return maiEnabled.Read(pcFile);
+	return maiEnabled.ReadInts(pcFile);
 }
 
 
@@ -91,7 +91,7 @@ bool CMeshModifierStack::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CMeshModifierStack::Save(CObjectWriter* pcFile)
 {
-	return maiEnabled.Write(pcFile);
+	return maiEnabled.WriteInts(pcFile);
 }
 
 

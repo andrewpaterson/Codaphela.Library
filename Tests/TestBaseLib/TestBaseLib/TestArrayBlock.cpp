@@ -1,7 +1,9 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/ArrayBlock.h"
+#include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/PointerRemapper.h"
 #include "TestLib/Assert.h"
 
 
@@ -337,6 +339,92 @@ void TestArrayBlockInsertPastEnd(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Ints, and structs of them, are four bytes each in the file whatever an
+// int is in memory, and so is their share of the header's element size.
+// One too big for this target's int refuses the array.
+//
+//////////////////////////////////////////////////////////////////////////
+struct STestArrayBlockInts
+{
+	int	aiValues[2];
+	int	iName;
+};
+
+
+void TestArrayBlockInts(void)
+{
+	CArrayTemplate<STestArrayBlockInts>	asWritten;
+	CArrayTemplate<STestArrayBlockInts>	asRead;
+	STestArrayBlockInts*				psInts;
+	CMemoryFile							cMemory;
+	CFileBasic							cFile;
+	int32								ai32[6];
+	lsize								uiData;
+	int									i;
+
+	asWritten.Init();
+	psInts = asWritten.Add();
+	psInts->aiValues[0] = 32767;
+	psInts->aiValues[1] = -32767 - 1;
+	psInts->iName = -1;
+	psInts = asWritten.Add();
+	psInts->aiValues[0] = 0;
+	psInts->aiValues[1] = 1;
+	psInts->iName = 2;
+
+	cMemory.Init();
+	cFile.Init(&cMemory);
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(asWritten.WriteInts(&cFile));
+
+	//The element size, the count and the chunk size are the three uint32s before the elements.
+	uiData = cMemory.GetBufferSize() - sizeof(ai32);
+	memcpy(ai32, RemapSinglePointer(cMemory.GetBufferPointer(), (ptrdiff_t)(uiData - 12)), 12);
+	AssertTrue(ai32[0] == 12);
+	AssertTrue(ai32[1] == 2);
+	memcpy(ai32, RemapSinglePointer(cMemory.GetBufferPointer(), (ptrdiff_t)uiData), sizeof(ai32));
+	AssertTrue(ai32[0] == 32767);
+	AssertTrue(ai32[1] == -32767L - 1);
+	AssertTrue(ai32[2] == -1);
+	AssertTrue(ai32[3] == 0);
+	AssertTrue(ai32[4] == 1);
+	AssertTrue(ai32[5] == 2);
+
+	cFile.Seek(0);
+	AssertTrue(asRead.ReadInts(&cFile));
+	AssertSize(2, asRead.NumElements());
+	for (i = 0; i < 2; i++)
+	{
+		AssertInt(asWritten.Get(i)->aiValues[0], asRead.Get(i)->aiValues[0]);
+		AssertInt(asWritten.Get(i)->aiValues[1], asRead.Get(i)->aiValues[1]);
+		AssertInt(asWritten.Get(i)->iName, asRead.Get(i)->iName);
+	}
+	asRead.Kill();
+
+	//A value only an int of four bytes holds.
+	ai32[4] = 32768L;
+	cFile.Seek((filePos)uiData);
+	AssertTrue(cFile.WriteData(ai32, sizeof(ai32)));
+	cFile.Seek(0);
+	if (sizeof(int) == sizeof(int32))
+	{
+		AssertTrue(asRead.ReadInts(&cFile));
+		AssertMemory(&ai32[4], &asRead.Get(1)->aiValues[1], sizeof(int32));
+		asRead.Kill();
+	}
+	else
+	{
+		AssertFalse(asRead.ReadInts(&cFile));
+	}
+	cFile.Close();
+	cFile.Kill();
+	cMemory.Kill();
+	asWritten.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayBlock(void)
@@ -348,6 +436,7 @@ void TestArrayBlock(void)
 	TestArrayBlockRemoveSeveral();
 	TestArrayBlockInsertPastEnd();
 	TestArrayBlockReadCutShort();
+	TestArrayBlockInts();
 	TestArrayBlockFindInSorted<CArrayBlock, size>();
 	TestArrayBlockFindInSorted<CArrayLargeBlock, lsize>();
 	TestArrayBlockTakeFrom<CArrayBlock>();

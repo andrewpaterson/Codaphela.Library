@@ -184,14 +184,14 @@ void CMeshUnwrap::Free(void)
 bool CMeshUnwrap::Save(CObjectWriter* pcFile)
 {
 	ReturnOnFalse(CMeshModifier::Save(pcFile));
-	return maiChartRects.Write(pcFile);
+	return maiChartRects.WriteInts(pcFile);
 }
 
 
 bool CMeshUnwrap::Load(CObjectReader* pcFile)
 {
 	ReturnOnFalse(CMeshModifier::Load(pcFile));
-	return maiChartRects.Read(pcFile);
+	return maiChartRects.ReadInts(pcFile);
 }
 
 

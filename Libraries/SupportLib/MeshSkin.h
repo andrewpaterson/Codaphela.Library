@@ -30,6 +30,11 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "Skeleton.h"
 
 
+//The element size the header of a saved array of skin verts gives on every build: a CMeshSkinVert's in the 64 bit
+//build, whose files every build writes.  Nothing is read by it, as each vert is saved by itself.
+#define MESH_SKIN_VERT_FILE_SIZE	56
+
+
 struct SSkinWeight
 {
 	float32	fWeight;

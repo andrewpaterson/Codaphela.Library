@@ -86,7 +86,7 @@ bool CMeshColours::Load(CObjectReader* pcFile)
 {
 	ReturnOnFalse(CMeshDetail::Load(pcFile));
 
-	ReturnOnFalse(mcFaces.Read(pcFile));
+	ReturnOnFalse(mcFaces.ReadInts(pcFile));
 	ReturnOnFalse(mcColours.Read(pcFile));
 	return true;
 }
@@ -100,7 +100,7 @@ bool CMeshColours::Save(CObjectWriter* pcFile)
 {
 	ReturnOnFalse(CMeshDetail::Save(pcFile));
 
-	ReturnOnFalse(mcFaces.Write(pcFile));
+	ReturnOnFalse(mcFaces.WriteInts(pcFile));
 	ReturnOnFalse(mcColours.Write(pcFile));
 	return true;
 }

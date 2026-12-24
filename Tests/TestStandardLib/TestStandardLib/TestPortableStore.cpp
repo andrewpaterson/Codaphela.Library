@@ -564,6 +564,7 @@ static void TestPortableStoreCheckPlain(Ptr<CPortablePlain> pPlain)
 // -1 if they aren't there.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: a 65 suite makes each test file a program of its own, so it holds what it needs.
 static int64 TestPortableStoreFindSizes(CNaiveFile* pcFile)
 {
 	char*	pc;

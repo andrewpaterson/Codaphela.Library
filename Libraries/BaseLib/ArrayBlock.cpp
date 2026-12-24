@@ -1865,12 +1865,23 @@ bool CArrayBlockBase<SIZE>::WriteHeader(CFileWriter* pcFileWriter, Count uiFileE
 template<class SIZE>
 bool CArrayBlockBase<SIZE>::WriteAllocatorAndHeader(CFileWriter* pcFileWriter)
 {
+	return WriteAllocatorAndHeader(pcFileWriter, miElementSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+template<class SIZE>
+bool CArrayBlockBase<SIZE>::WriteAllocatorAndHeader(CFileWriter* pcFileWriter, Count uiFileElementSize)
+{
 	bool	bResult;
 
 	bResult = WriteMallocator(pcFileWriter, mpcMalloc);
 	ReturnOnFalse(bResult);
 
-	bResult = WriteHeader(pcFileWriter);
+	bResult = WriteHeader(pcFileWriter, uiFileElementSize);
 	return bResult;
 }
 
@@ -1941,6 +1952,80 @@ bool CArrayBlockBase<SIZE>::ReadHeader(CFileReader* pcFileReader, CMallocator* p
 	//The count and the chunk size are the file's, and may be damaged: no memory is taken for either.
 	Init(pcMalloc, uiElementSize);
 	*puiNumElements = sHeader.miUsedElements;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+template<class SIZE>
+bool CArrayBlockBase<SIZE>::WriteInts(CFileWriter* pcFileWriter)
+{
+	Count	i;
+	Count	j;
+	Count	uiInts;
+	int*	pai;
+
+	if (sizeof(int) == sizeof(int32))
+	{
+		return Write(pcFileWriter);
+	}
+
+	uiInts = miElementSize / sizeof(int);
+	ReturnOnFalse(WriteAllocatorAndHeader(pcFileWriter, uiInts * sizeof(int32)));
+	for (i = 0; i < miUsedElements; i++)
+	{
+		pai = (int*)Get(i);
+		for (j = 0; j < uiInts; j++)
+		{
+			ReturnOnFalse(pcFileWriter->WriteSInt(pai[j]));
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+template<class SIZE>
+bool CArrayBlockBase<SIZE>::ReadInts(CFileReader* pcFileReader, Count uiElementSize)
+{
+	//Do not call .Init() before ReadInts().
+
+	Count	i;
+	Count	j;
+	Count	uiInts;
+	Count	uiNumElements;
+	int*	pai;
+
+	if (sizeof(int) == sizeof(int32))
+	{
+		return Read(pcFileReader, uiElementSize);
+	}
+
+	uiInts = uiElementSize / sizeof(int);
+	ReturnOnFalse(ReadAllocatorAndHeader(pcFileReader, uiInts * sizeof(int32), uiElementSize, &uiNumElements));
+	for (i = 0; i < uiNumElements; i++)
+	{
+		//One at a time: the count may be a damaged file's, so no memory is taken for more than has been read.
+		pai = (int*)Add();
+		for (j = 0; (pai != NULL) && (j < uiInts); j++)
+		{
+			if (!pcFileReader->ReadSInt(&pai[j]))
+			{
+				pai = NULL;
+			}
+		}
+		if (pai == NULL)
+		{
+			Kill();
+			return false;
+		}
+	}
 	return true;
 }
 

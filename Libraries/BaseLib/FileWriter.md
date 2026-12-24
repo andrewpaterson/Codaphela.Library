@@ -20,8 +20,8 @@ another:
 - A [`size`] or [`lsize`] is written as four bytes (WriteSize).
 - On the W65C816, where an `int` is 16 bits, WriteInt32 and WriteIntArray have overloads that take an `int` and
   write it as 32 bits.
-- WriteInt, WriteSInt and WriteBool write the target's own `int` and `bool`: a file with an `int` written so is two
-  bytes shorter on the W65C816 than on a host.
+- An `int` is four bytes in the file (WriteInt, WriteSInt), though it is two in memory on the W65C816.
+- WriteBool writes the target's own `bool`.
 
 A write of no bytes (WriteData or WriteBits with a length of 0, WriteIntArray with no elements) succeeds and doesn't
 ask the file to write any.
@@ -43,9 +43,8 @@ be NULL.
 
 ### [`CFileWriter::WriteInt`]
 
-Writes the target's own `int` or [`uint`]: four bytes on a host, two on the W65C816.  It writes exactly what WriteSInt
-does, and there is no ReadInt: [`CFileReader::ReadSInt`] reads it.  Use WriteInt32 for a value another target is to
-read.
+Writes an `int` or a [`uint`] as four bytes on every target, by calling WriteInt32.  It writes exactly what WriteSInt
+does, and there is no ReadInt: [`CFileReader::ReadSInt`] reads it.
 
 ### [`CFileWriter::WriteInt8`]
 
@@ -89,7 +88,8 @@ Writes the iLength sizes of the array pai, each as WriteSize does.  It stops at 
 
 ### [`CFileWriter::WriteSInt`]
 
-Writes the target's own `int` or [`uint`], exactly as WriteInt does.  [`CFileReader::ReadSInt`] reads it.
+Writes an `int` or a [`uint`] as four bytes on every target, exactly as WriteInt does.  [`CFileReader::ReadSInt`]
+reads it.
 
 ### [`CFileWriter::WriteFloat`]
 

@@ -56,6 +56,7 @@ void TestTileMapGenerator(void);
 void TestMeshColours(void);
 void TestMeshUVCoords(void);
 void TestMeshMaterials(void);
+void TestPortableSaves(void);
 void TestMeshFaceReturn(void);
 void TestMeshPolygons(void);
 void TestMeshEdit(void);
@@ -195,6 +196,7 @@ int __cdecl main(void)
 	TestMeshColours();
 	TestMeshUVCoords();
 	TestMeshMaterials();
+	TestPortableSaves();
 	TestMeshFaceReturn();
 	TestMeshPolygons();
 	TestMeshEdit();

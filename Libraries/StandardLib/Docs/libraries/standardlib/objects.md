@@ -568,7 +568,8 @@ A build of other sizes is refused both.
 A store or a file of objects is to be the same whichever build wrote it: the 64 bit PC's, the 32 bit PC's, the
 65C64's or the W65C816's, as a Codabase's own files are ([Codabase](../baselib/codabase.md)).  What every build writes
 is what a 64 bit build always wrote, so that build's files are as they were.  `PortableStoresPlan.txt` is the plan; the
-fields the object system saves itself are built, and the rest is in [Not done](#not-done).
+fields the object system saves itself and what a class's own `Save` writes are built, and the rest is in
+[Not done](#not-done).
 
 A field whose size in memory depends on the build has one size on disk ([`EUnmanagedDisk`], kept by its
 [`CUnmanagedField`]):
@@ -597,9 +598,24 @@ integer of 4 bytes and a size a 64 bit one of 8 on every build, so a class is de
 raw pointer field isn't saved; it is described with 8 bytes on every build ([`OBJECT_DESCRIPTION_POINTER_SIZE`]) and
 its size isn't compared ([`SObjectFieldDescription::Equals`]).
 
+What a class's own `Save` writes is up to that class, so it follows the same rule with BaseLib's writes:
+
+- An `int` or an enum is four bytes ([`CFileWriter::WriteSInt`]), and a count is four too
+  ([`CFileWriter::WriteSize`]).
+- An array of `int`s, or of structs of nothing else, is written with [`CArrayBlockBase::WriteInts`] and read with
+  [`CArrayTemplateBase::ReadInts`], as the mesh classes do.  [`CArrayBlockBase::Write`] writes elements as they are in
+  memory, so it is for elements of fixed width.
+- An array of anything else whose size differs is written an element at a time, after a header with the element size
+  a 64 bit build has ([`CArrayBlockBase::WriteAllocatorAndHeader`]).  [`CChannels`] does so: a [`CChannel`] is
+  [`CHANNEL_FILE_SIZE`] bytes.
+- A `Load` that returns false is logged with the object's class, and the object isn't loaded
+  ([`CBaseObject::LoadSaveBlock`]).
+
 Tested in [`TestStandardLib/TestPortableStore.cpp`]: each kind of field at every width a build has in memory, its
 limits written and read, one past them refused, and all ones kept; and a file of an object with only such fields, kept
 as a 64 bit build wrote it, which every build writes byte for byte but for the sizes in its schema, and reads.
+[`TestSupportLib/TestPortableSaves.cpp`] does the same with a mesh and its details, a modifier stack, an unwrap, a
+virtual texture and an image.
 
 ## Validation and tests
 
@@ -662,9 +678,10 @@ copies; and the hubs, member locations and known-held distances above were added
 - Test helper structures in TestLogicimLib and TestMicroprocessorLib hold [`Ptr`]s outside the stack-or-field rule;
   left as they are (2026-11-03).
 - Stores and files that open on every build ([Every build writes the same](#every-build-writes-the-same)) are part
-  built.  What a class's own `Save` writes still differs between builds where it writes a collection of `int`s or of
-  structs whole, as the mesh classes and [`CChannels`] do; a [`U_Data`] struct holding a [`size`] differs too; and a
-  store or a file is still refused by a build of other sizes than the one that wrote it.
+  built.  A [`U_Data`] struct holding a [`size`] still differs between builds, and a store or a file is still refused
+  by a build of other sizes than the one that wrote it.
+- A mesh with polygons, or with a skin in use, can't be saved on any build: a polygon's faces and a vert's weights are
+  arrays embedded in the element, whose write isn't done ([`CArrayTemplateEmbedded::Write`]).
 - Eviction, putting some objects out to make room while the program carries on, isn't built.  When it is, it passes
   transient objects by: one that is held stays in memory.
 - Copying objects by serialising them (undo snapshots, an object clipboard) would drop their transient pointers, as

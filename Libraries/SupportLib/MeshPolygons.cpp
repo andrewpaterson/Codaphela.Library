@@ -225,7 +225,7 @@ bool CMeshPolygons::Save(CObjectWriter* pcFile)
 	CMeshPolygon*	psPolygon;
 	lsize			uiNumElements;
 
-	ReturnOnFalse(mcPolygons.WriteAllocatorAndHeader(pcFile));
+	ReturnOnFalse(mcPolygons.WriteAllocatorAndHeader(pcFile, MESH_POLYGON_FILE_SIZE));
 
 	uiNumElements = mcPolygons.NumElements();
 	for (i = 0; i < uiNumElements; i++)
@@ -234,7 +234,7 @@ bool CMeshPolygons::Save(CObjectWriter* pcFile)
 		ReturnOnFalse(psPolygon->Save(pcFile));
 	}
 
-	ReturnOnFalse(maiFacesToPolygons.Write(pcFile));
+	ReturnOnFalse(maiFacesToPolygons.WriteInts(pcFile));
 	return true;
 }
 
@@ -261,7 +261,7 @@ bool CMeshPolygons::Load(CObjectReader* pcFile)
 		ReturnOnFalse(psPolygon->Load(pcFile));
 	}
 
-	ReturnOnFalse(maiFacesToPolygons.Read(pcFile));
+	ReturnOnFalse(maiFacesToPolygons.ReadInts(pcFile));
 	return true;
 }
 

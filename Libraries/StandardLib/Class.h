@@ -211,6 +211,7 @@ protected:
 	TField*					NewField(CArrayVoidPtr* papcFields, const char* szName);
 	void					Unmanaged(CBaseObject* pcThis, EPrimitiveType eType, void* pv, const char* szFieldName);
 	void					Unmanaged(CBaseObject* pcThis, EPrimitiveType eType, void* pv, size uiLength, const char* szFieldName);
+	//noinspection LongParameterList: a field in memory and on disk, given by this class's own functions only.
 	void					Unmanaged(CBaseObject* pcThis, EPrimitiveType eDiskType, EUnmanagedDisk eDisk, void* pv, size uiElementSize, size uiDiskElementSize, size uiLength, const char* szFieldName);
 };
 

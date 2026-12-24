@@ -261,8 +261,7 @@ bool CFileReader::ReadSizes(size* pai, size iLength)
 //////////////////////////////////////////////////////////////////////////
 bool CFileReader::ReadSInt(int* pi)
 {
-	CheckRead(pi, sizeof(int));
-	return true;
+	return ReadInt32(pi);
 }
 
 
@@ -272,8 +271,7 @@ bool CFileReader::ReadSInt(int* pi)
 //////////////////////////////////////////////////////////////////////////
 bool CFileReader::ReadSInt(uint* pi)
 {
-	CheckRead(pi, sizeof(uint));
-	return true;
+	return ReadInt32(pi);
 }
 
 

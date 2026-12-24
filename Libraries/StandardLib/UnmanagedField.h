@@ -52,6 +52,7 @@ public:
 	void		Init(EPrimitiveType eType, ptrdiff_t iOffset, CClass* pcContainingClass, const char* szName);
 	void		Init(EPrimitiveType eType, ptrdiff_t iOffset, CClass* pcContainingClass, size uiLength, const char* szName);
 	void		Init(EPrimitiveType eType, ptrdiff_t iOffset, CClass* pcContainingClass, size uiElementSize, size uiLength, const char* szName);
+	//noinspection LongParameterList: a field in memory and on disk, given by CClass::Unmanaged only.
 	void		Init(EPrimitiveType eDiskType, EUnmanagedDisk eDisk, ptrdiff_t iOffset, CClass* pcContainingClass, size uiElementSize, size uiDiskElementSize, size uiLength, const char* szName);
 	void		Kill(void) override;
 

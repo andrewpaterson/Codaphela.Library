@@ -686,6 +686,7 @@ void CClass::Unmanaged(CBaseObject* pcThis, EPrimitiveType eType, void* pv, size
 // is written as uiDiskElementSize bytes of eDiskType on every build.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: each finds its field's offset and adds it, and differs in the Init it calls.
 void CClass::Unmanaged(CBaseObject* pcThis, EPrimitiveType eDiskType, EUnmanagedDisk eDisk, void* pv, size uiElementSize, size uiDiskElementSize, size uiLength, const char* szFieldName)
 {
 	CUnmanagedField*	pcUnmanagedField;

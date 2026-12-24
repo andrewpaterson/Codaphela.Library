@@ -27,6 +27,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define CHANNEL_NON_ALIGNED_BYTES		MAX_SIZE
 
+//The bytes of a saved channel on every build: a CChannel of the 64 bit build, whose files every build writes.
+#define CHANNEL_FILE_SIZE				48
+
 
 class CChannel : public SChannel
 {
@@ -40,6 +43,9 @@ public:
 	void	Init(size iChannel, EPrimitiveType eType, size iByteSize, size iBitSize, size iByteOffset, size iBitOffset, bool bReverse = false);
 
 	bool	Is8BitAligned(void) const;
+
+	bool	Save(CFileWriter* pcFile);
+	bool	Load(CFileReader* pcFile);
 };
 
 

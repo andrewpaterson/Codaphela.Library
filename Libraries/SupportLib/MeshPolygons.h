@@ -27,6 +27,11 @@ along with Codaphela MeshLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MeshDetail.h"
 
 
+//The element size the header of a saved array of polygons gives on every build: a CMeshPolygon's in the 64 bit build,
+//whose files every build writes.  Nothing is read by it, as each polygon is saved by itself.
+#define MESH_POLYGON_FILE_SIZE	64
+
+
 //A polygon is defined by a group of faces.
 //This class does not enforce that they are contiguous (but does assume it).
 class CMeshPolygon

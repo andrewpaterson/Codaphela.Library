@@ -250,6 +250,9 @@
     <ClCompile Include="TestMeshFaceReturn.cpp">
       <Filter>Source\Mesh</Filter>
     </ClCompile>
+    <ClCompile Include="TestPortableSaves.cpp">
+      <Filter>Source\Mesh\Detail</Filter>
+    </ClCompile>
     <ClCompile Include="TestMeshMaterial.cpp">
       <Filter>Source\Mesh\Detail</Filter>
     </ClCompile>

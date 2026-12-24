@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); steps 1 to 3 built
-Next: step 4, what a class saves itself, then 5, 7 and 6 in that order: 6 is last (see it)
+Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); steps 1 to 4 built
+Next: step 5, structs, then 7 and 6 in that order: 6 is last (see it)
 Waiting on the user: nothing that stops the work; question 1 is built as (b), which writes the same bytes as (a)
 
 Object stores that open on every build
@@ -72,6 +72,18 @@ corrected in the same commit as the code.  Nothing is pushed.
 4. What a class saves itself.  CFileWriter::WriteInt and WriteSInt, and their reads, use 4 bytes on every build.  The
    BaseLib collections that write their memory as it is (CArrayBlock, CMapBlock) are checked for their headers and
    elements.
+   [built 2026-12-24, question 1 as (b): WriteInt, WriteSInt and ReadSInt are 4 bytes.  CArrayBlockBase::WriteInts and
+   CArrayTemplateBase::ReadInts write and read an array of ints, or of structs of nothing but ints, as 4 bytes each,
+   and do for nine of the eleven collections; where an int is 4 bytes they are Write and Read.  A CChannel is written
+   member by member in its 48 bytes.  The other two, a CMeshPolygon's maiFaces and a CMeshSkinVert's mcWeights, are
+   embedded arrays, whose Write has never been done (it returns false), so a mesh with either can't be saved on any
+   build; but the headers of mcPolygons and mcSkinVerts are written for every mesh and gave the build's sizeof, so they
+   give the 64 bit build's now (64 and 56).  A Load that returns false is logged by CBaseObject::LoadSaveBlock.
+   Test: TestSupportLib's TestPortableSaves, a mesh and its details, a modifier stack, an unwrap, a virtual texture and
+   an image.  Its kept file was written by the code from before step 3 (commit d6df599fd), and the 64 bit build, the
+   32 bit build, the 65C64 and the W65C816 all write it byte for byte but for their schema's sizes, and read it.
+   Found, and left: CMeshConnectivity::Load gives each face an Init after reading it, which sets its name to 0, so a
+   saved face's name (CMesh::SetFaceName) is lost when it is loaded.]
 5. Structs.  A saved U_Data struct has members of fixed width, named padding and its size checked when it compiles.
    One holding a size (SSizeVec2) is saved member by member.  Saving a struct that hasn't been checked is a logged
    error.
@@ -232,3 +244,7 @@ Questions
 2. IntPrimitive, UIntPrimitive and SizePrimitive (BaseLib/DataTypes.cpp, on its types page) gave the fields a type
    that depended on the build.  Step 3 was their last user, so nothing calls them.  Recommended: delete them, and
    DataTypes.cpp with them, as it holds nothing else.
+
+3. Found on the way, not this plan's: a saved face's name is lost on load (CMeshConnectivity::Load, one line to keep
+   it), and a mesh with polygons or a skin in use can't be saved (CArrayTemplateEmbedded::Write and Read aren't done).
+   Recommended: fix the first now, as a commit of its own with a test; the second when something needs it.

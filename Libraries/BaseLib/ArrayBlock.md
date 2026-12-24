@@ -715,10 +715,30 @@ the array holds nothing and needn't be killed.
 - Returns: false if the allocator isn't known, the file's element size is 0 or isn't uiElementSize, a read failed or
   the elements couldn't be allocated.
 
+### [`CArrayBlockBase::WriteInts`]
+
+Writes an array whose elements hold nothing but `int`s, `int`s themselves or a struct of them, so that the file is the
+same on every target: as Write does, but each `int` is four bytes, and so is its share of the header's element size.
+Where an `int` is four bytes it calls Write.  It doesn't check what the elements hold: any other element is written as
+though its bytes were `int`s.
+
+- Returns: false if a write failed.
+
+### [`CArrayBlockBase::ReadInts`]
+
+Reads an array that WriteInts wrote on any target.  As with Read, it initialises the array itself and must not follow
+an Init, and when it fails the array holds nothing and needn't be killed.  Where an `int` is two bytes it reads the
+elements one at a time, so a damaged count takes no memory for elements that aren't there.
+
+- `uiElementSize`: the size in memory of an element, which must be a whole number of `int`s.
+- Returns: false if the allocator isn't known, the file's element size isn't as many `int`s of four bytes, a read
+  failed, an `int` in the file is too big for the target's, or the elements couldn't be allocated.
+
 ### [`CArrayBlockBase::WriteAllocatorAndHeader`]
 
 Writes the array's allocator's name ([`WriteMallocator`]) and then its header (WriteHeader): everything Write
-writes but the elements.
+writes but the elements.  WriteAllocatorAndHeader(pcFileWriter, uiFileElementSize) writes uiFileElementSize in place
+of the element size, for an array whose elements are written one by one at a size of their own.
 
 - Returns: false if a write failed.
 

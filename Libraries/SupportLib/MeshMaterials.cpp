@@ -86,7 +86,7 @@ bool CMeshMaterials::Load(CObjectReader* pcFile)
 {
 	ReturnOnFalse(CMeshDetail::Load(pcFile));
 
-	ReturnOnFalse(mcFaces.Read(pcFile));
+	ReturnOnFalse(mcFaces.ReadInts(pcFile));
 	return true;
 }
 
@@ -99,7 +99,7 @@ bool CMeshMaterials::Save(CObjectWriter* pcFile)
 {
 	ReturnOnFalse(CMeshDetail::Save(pcFile));
 
-	ReturnOnFalse(mcFaces.Write(pcFile));
+	ReturnOnFalse(mcFaces.WriteInts(pcFile));
 	return true;
 }
 

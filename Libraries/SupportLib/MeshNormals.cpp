@@ -92,7 +92,7 @@ bool CMeshNormals::Load(CObjectReader* pcFile)
 	ReturnOnFalse(CMeshDetail::Load(pcFile));
 
 	ReturnOnFalse(mcNormals.Read(pcFile));
-	ReturnOnFalse(mcFaces.Read(pcFile));
+	ReturnOnFalse(mcFaces.ReadInts(pcFile));
 	return true;
 }
 
@@ -106,7 +106,7 @@ bool CMeshNormals::Save(CObjectWriter* pcFile)
 	ReturnOnFalse(CMeshDetail::Save(pcFile));
 
 	ReturnOnFalse(mcNormals.Write(pcFile));
-	ReturnOnFalse(mcFaces.Write(pcFile));
+	ReturnOnFalse(mcFaces.WriteInts(pcFile));
 	return true;
 }
 

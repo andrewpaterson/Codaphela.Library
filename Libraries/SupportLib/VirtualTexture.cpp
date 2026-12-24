@@ -196,13 +196,13 @@ void CVirtualTexture::Free(void)
 //////////////////////////////////////////////////////////////////////////
 bool CVirtualTexture::Save(CObjectWriter* pcFile)
 {
-	return maiPlaces.Write(pcFile);
+	return maiPlaces.WriteInts(pcFile);
 }
 
 
 bool CVirtualTexture::Load(CObjectReader* pcFile)
 {
-	return maiPlaces.Read(pcFile);
+	return maiPlaces.ReadInts(pcFile);
 }
 
 

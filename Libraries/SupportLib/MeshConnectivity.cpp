@@ -406,7 +406,7 @@ bool CMeshConnectivity::Load(CObjectReader* pcFile)
 
 	ReturnOnFalse(CMeshDetail::Load(pcFile));
 	ReturnOnFalse(pcFile->ReadSize(&muiNumCorners));
-	ReturnOnFalse(mcFaces.Read(pcFile));
+	ReturnOnFalse(mcFaces.ReadInts(pcFile));
 
 	uiNumFaces = mcFaces.NumElements();
 	for (i = 0; i < uiNumFaces; i++)
@@ -432,7 +432,7 @@ bool CMeshConnectivity::Save(CObjectWriter* pcFile)
 {
 	ReturnOnFalse(CMeshDetail::Save(pcFile));
 	ReturnOnFalse(pcFile->WriteSize(muiNumCorners));
-	ReturnOnFalse(mcFaces.Write(pcFile));
+	ReturnOnFalse(mcFaces.WriteInts(pcFile));
 	return true;
 }
 

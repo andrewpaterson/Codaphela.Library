@@ -398,7 +398,7 @@ bool CMeshSkin::Save(CObjectWriter* pcFile)
 
 	ReturnOnFalse(CMeshDetail::Save(pcFile));
 
-	ReturnOnFalse(mcSkinVerts.WriteAllocatorAndHeader(pcFile));
+	ReturnOnFalse(mcSkinVerts.WriteAllocatorAndHeader(pcFile, MESH_SKIN_VERT_FILE_SIZE));
 
 	uiNumElements = mcSkinVerts.NumElements();
 	for (i = 0; i < uiNumElements; i++)

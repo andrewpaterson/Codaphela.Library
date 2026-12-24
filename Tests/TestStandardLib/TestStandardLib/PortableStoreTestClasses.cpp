@@ -79,6 +79,7 @@ void CPortablePart::Free(void)
 void CPortablePlain::Init(void)
 {
 	PreInit();
+	//noinspection DuplicatedCode: each test class sets and declares its own fields.
 	miInt = 0;
 	miNegative = 0;
 	memset(maiInts, 0, sizeof(maiInts));
@@ -107,6 +108,7 @@ void CPortablePlain::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CPortablePlain::Class(void)
 {
+	//noinspection DuplicatedCode: each test class sets and declares its own fields.
 	U_SInt(miInt);
 	U_SInt(miNegative);
 	U_SIntArray(maiInts, 3);
@@ -233,8 +235,8 @@ bool CPortableThing::Save(CObjectWriter* pcFile)
 {
 	ReturnOnFalse(pcFile->WriteSInt(miSaved));
 	ReturnOnFalse(pcFile->WriteSize(muiSaved));
-	ReturnOnFalse(maiSaved.Write(pcFile));
-	return masFaces.Write(pcFile);
+	ReturnOnFalse(maiSaved.WriteInts(pcFile));
+	return masFaces.WriteInts(pcFile);
 }
 
 
@@ -246,7 +248,7 @@ bool CPortableThing::Load(CObjectReader* pcFile)
 {
 	ReturnOnFalse(pcFile->ReadSInt(&miSaved));
 	ReturnOnFalse(pcFile->ReadSize(&muiSaved));
-	ReturnOnFalse(maiSaved.Read(pcFile));
-	return masFaces.Read(pcFile);
+	ReturnOnFalse(maiSaved.ReadInts(pcFile));
+	return masFaces.ReadInts(pcFile);
 }
 

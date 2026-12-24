@@ -257,6 +257,13 @@ it.
 
 - Returns: false if the array couldn't be read, and then it holds nothing.
 
+### [`CArrayTemplateBase::ReadInts`]
+
+Reads an array that WriteInts wrote on any target, whose elements are `int`s or structs of nothing else, sizeof(M)
+bytes in memory ([`CArrayBlockBase::ReadInts`]).
+
+- Returns: false if the array couldn't be read, and then it holds nothing.
+
 ### [`CArrayTemplateBase::ReadAllocatorAndHeader`]
 
 Reads the allocator and the header of an array ([`CArrayBlockBase::ReadAllocatorAndHeader`]), which leaves the array

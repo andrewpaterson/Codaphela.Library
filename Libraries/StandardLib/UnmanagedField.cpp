@@ -252,6 +252,7 @@ static uint64 UnmanagedSignExtend(uint64 ui, size uiBytes)
 // bytes are its first.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: writing and reading go the opposite ways, and refuse different values.
 bool WriteUnmanagedElements(CFileWriter* pcFile, const void* pvData, size uiElementSize, size uiDiskElementSize, EUnmanagedDisk eDisk, size uiLength)
 {
 	size	i;
@@ -306,6 +307,7 @@ bool WriteUnmanagedElements(CFileWriter* pcFile, const void* pvData, size uiElem
 // The reverse of WriteUnmanagedElements.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: writing and reading go the opposite ways, and refuse different values.
 bool ReadUnmanagedElements(CFileReader* pcFile, void* pvData, size uiElementSize, size uiDiskElementSize, EUnmanagedDisk eDisk, size uiLength, bool* pbTooBig)
 {
 	size	i;

@@ -165,8 +165,7 @@ bool CFileWriter::WriteSizes(size* pai, size iLength)
 //////////////////////////////////////////////////////////////////////////
 bool CFileWriter::WriteSInt(int i)
 {
-	CheckWrite(&i, sizeof(int));
-	return true;
+	return WriteInt32(i);
 }
 
 
@@ -176,8 +175,7 @@ bool CFileWriter::WriteSInt(int i)
 //////////////////////////////////////////////////////////////////////////
 bool CFileWriter::WriteSInt(uint i)
 {
-	CheckWrite(&i, sizeof(uint));
-	return true;
+	return WriteInt32(i);
 }
 
 
@@ -264,8 +262,7 @@ bool CFileWriter::WriteInt16(uint16 i)
 //////////////////////////////////////////////////////////////////////////
 bool CFileWriter::WriteInt(int i)
 {
-	CheckWrite(&i, sizeof(int));
-	return true;
+	return WriteInt32(i);
 }
 
 
@@ -275,8 +272,7 @@ bool CFileWriter::WriteInt(int i)
 //////////////////////////////////////////////////////////////////////////
 bool CFileWriter::WriteInt(uint i)
 {
-	CheckWrite(&i, sizeof(uint));
-	return true;
+	return WriteInt32(i);
 }
 
 

@@ -19,7 +19,8 @@ A value whose width differs between targets is read at one width, so a file writ
 - A [`size`] or [`lsize`] is four bytes in the file (ReadSize).
 - On the W65C816, where an `int` is 16 bits, ReadInt32 and ReadIntArray have overloads that take an `int` and read
   32 bits into it.
-- ReadSInt and ReadBool read the target's own `int` and `bool`, so what they read is not the same on every target.
+- An `int` is four bytes in the file (ReadSInt).
+- ReadBool reads the target's own `bool`.
 
 A read of no bytes (ReadData or ReadBits with a length of 0, ReadIntArray with no elements) succeeds and doesn't ask
 the file for any.
@@ -81,9 +82,11 @@ Reads eight bytes into an [`int64`] or a [`uint64`], in the target's byte order.
 
 ### [`CFileReader::ReadSInt`]
 
-Reads the target's own `int` or [`uint`]: four bytes on a host, two on the W65C816.  It reads what
-[`CFileWriter::WriteSInt`] and [`CFileWriter::WriteInt`] wrote on the same kind of target.  SupportLib's meshes and
-materials load their `int`s and enums with it.
+Reads an `int` or a [`uint`], four bytes in the file on every target, by calling ReadInt32: it reads what
+[`CFileWriter::WriteSInt`] and [`CFileWriter::WriteInt`] wrote on any target.  SupportLib's meshes and materials load
+their `int`s and enums with it.
+
+- Returns: false if a read failed, or if the value is too big for an `int` of 16 bits (the W65C816's).
 
 ### [`CFileReader::ReadSize`]
 

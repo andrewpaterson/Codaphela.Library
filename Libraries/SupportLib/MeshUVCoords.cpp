@@ -78,7 +78,7 @@ int CMeshUVLayer::AddFace(int iUV1, int iUV2, int iUV3)
 bool CMeshUVLayer::Load(CFileReader* pcFile)
 {
 	ReturnOnFalse(mcUVs.Read(pcFile));
-	ReturnOnFalse(mcFaces.Read(pcFile));
+	ReturnOnFalse(mcFaces.ReadInts(pcFile));
 	ReturnOnFalse(pcFile->ReadSInt(&miLayoutWidth));
 	ReturnOnFalse(pcFile->ReadSInt(&miLayoutHeight));
 	return true;
@@ -92,7 +92,7 @@ bool CMeshUVLayer::Load(CFileReader* pcFile)
 bool CMeshUVLayer::Save(CFileWriter* pcFile)
 {
 	ReturnOnFalse(mcUVs.Write(pcFile));
-	ReturnOnFalse(mcFaces.Write(pcFile));
+	ReturnOnFalse(mcFaces.WriteInts(pcFile));
 	ReturnOnFalse(pcFile->WriteSInt(miLayoutWidth));
 	ReturnOnFalse(pcFile->WriteSInt(miLayoutHeight));
 	return true;

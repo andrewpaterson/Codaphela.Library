@@ -20,6 +20,10 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/TypeConverter.h"
+#include "BaseLib/ErrorTypes.h"
+#include "BaseLib/FileReader.h"
+#include "BaseLib/FileWriter.h"
+#include "UnmanagedField.h"
 #include "Channel.h"
 
 
@@ -29,7 +33,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CChannel::Init(size iChannel, EPrimitiveType eType, bool bReverse)
 {
-	memset(this, 0, sizeof(CChannel));  //Its padding too: CChannels::Save writes channels as they are in memory.
+	memset(this, 0, sizeof(CChannel));
 	this->iChannel = iChannel;
 	this->eType = eType;
 	this->bReverse = bReverse;  //If type is bit'ty then reverse all bits otherwise reverse endianness.
@@ -60,5 +64,54 @@ void CChannel::Init(size iChannel, EPrimitiveType eType, size iByteSize, size iB
 bool CChannel::Is8BitAligned(void) const
 {
 	return ((miByteSize != CHANNEL_NON_ALIGNED_BYTES) && (miByteOffset != CHANNEL_NON_ALIGNED_BYTES));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// CHANNEL_FILE_SIZE bytes on every build: its sizes eight bytes each,
+// where all ones is CHANNEL_NON_ALIGNED_BYTES, its type four, and the
+// three bytes of padding a 64 bit build has after bReverse, zero.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CChannel::Save(CFileWriter* pcFile)
+{
+	uint8	auiPadding[3];
+
+	memset(auiPadding, 0, sizeof(auiPadding));
+	ReturnOnFalse(WriteUnmanagedElements(pcFile, &iChannel, sizeof(size), sizeof(uint64), UD_Size, 1));
+	ReturnOnFalse(pcFile->WriteInt32((int32)eType));
+	ReturnOnFalse(pcFile->WriteInt8((uint8)(bReverse ? 1 : 0)));
+	ReturnOnFalse(pcFile->WriteData(auiPadding, sizeof(auiPadding)));
+	ReturnOnFalse(WriteUnmanagedElements(pcFile, &miByteSize, sizeof(size), sizeof(uint64), UD_Size, 1));
+	ReturnOnFalse(WriteUnmanagedElements(pcFile, &miBitSize, sizeof(size), sizeof(uint64), UD_Size, 1));
+	ReturnOnFalse(WriteUnmanagedElements(pcFile, &miByteOffset, sizeof(size), sizeof(uint64), UD_Size, 1));
+	return WriteUnmanagedElements(pcFile, &miBitOffset, sizeof(size), sizeof(uint64), UD_Size, 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// False too if one of its sizes is too big for this build's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CChannel::Load(CFileReader* pcFile)
+{
+	uint8	auiPadding[3];
+	int32	iType;
+	uint8	uiReverse;
+	bool	bTooBig;
+
+	memset(this, 0, sizeof(CChannel));
+	ReturnOnFalse(ReadUnmanagedElements(pcFile, &iChannel, sizeof(size), sizeof(uint64), UD_Size, 1, &bTooBig));
+	ReturnOnFalse(pcFile->ReadInt32(&iType));
+	eType = (EPrimitiveType)iType;
+	ReturnOnFalse(pcFile->ReadInt8(&uiReverse));
+	bReverse = uiReverse != 0;
+	ReturnOnFalse(pcFile->ReadData(auiPadding, sizeof(auiPadding)));
+	ReturnOnFalse(ReadUnmanagedElements(pcFile, &miByteSize, sizeof(size), sizeof(uint64), UD_Size, 1, &bTooBig));
+	ReturnOnFalse(ReadUnmanagedElements(pcFile, &miBitSize, sizeof(size), sizeof(uint64), UD_Size, 1, &bTooBig));
+	ReturnOnFalse(ReadUnmanagedElements(pcFile, &miByteOffset, sizeof(size), sizeof(uint64), UD_Size, 1, &bTooBig));
+	return ReadUnmanagedElements(pcFile, &miBitOffset, sizeof(size), sizeof(uint64), UD_Size, 1, &bTooBig);
 }
 

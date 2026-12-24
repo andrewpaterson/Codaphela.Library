@@ -142,6 +142,7 @@
     <ClCompile Include="TestMeshXForm.cpp" />
     <ClCompile Include="TestMeshDisplace.cpp" />
     <ClCompile Include="TestMeshFaceReturn.cpp" />
+    <ClCompile Include="TestPortableSaves.cpp" />
     <ClCompile Include="TestMeshMaterial.cpp" />
     <ClCompile Include="TestMeshOBJReader.cpp" />
     <ClCompile Include="TestMeshOBJWriter.cpp" />
