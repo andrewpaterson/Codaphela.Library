@@ -11,6 +11,7 @@
 #include "MicroprocessorLib/LongTime.h"
 #include "MicroprocessorLib/Units.h"
 #include "MicroprocessorLib/PowerSource.h"
+#include "MicroprocessorLib/SignalWatch.h"
 #include "MicroprocessorLib/Voltage.h"
 #include "TestCircuitBoard.h"
 #include "TestW65C816Context.h"
@@ -722,6 +723,44 @@ void TestProcessorChipsW65C816HeldData(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// In a read the processor's bank fights memory that drives as soon as PHI2
+// rises, until it lets go, and when it does is assumed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProcessorChipsW65C816BankFight(void)
+{
+	SProcessorTimesTest	sTest;
+	CSignalWatch		cWatch;
+	CLogicPort*			pcMemory;
+	CConstant*			pcConstant;
+	CTrace*				pcUnused;
+
+	sTest.Init(5.0f);
+	pcConstant = sTest.cBoard.Input("Memory", 1, 1, &pcUnused);
+	pcMemory = pcConstant->GetConstantPins()->GetOutput(0);
+	pcMemory->Disconnect(sTest.cBoard.mpcTimeline);
+	pcMemory->WriteImpedance(sTest.cBoard.mpcTimeline);
+	sTest.Run(100);
+	pcMemory->Connect(sTest.pcData);
+	cWatch.Init();
+	cWatch.Start(sTest.cBoard.mpSimulation->GetCircuit(), sTest.cBoard.mpcTimeline);
+	sTest.Clock(true);
+	pcMemory->WriteBool(sTest.cBoard.mpcTimeline, true);
+	sTest.Run(50);
+	pcMemory->WriteImpedance(sTest.cBoard.mpcTimeline);
+	sTest.Clock(false);
+	sTest.Run(100);
+	cWatch.Stop();
+	AssertSize(1, cWatch.NumFights());
+	AssertLong(0, cWatch.GetFight(0)->iLongest);
+	AssertTrue((cWatch.GetFight(0)->iLongestAssumed > NanosecondsToTime(8.0)) && (cWatch.GetFight(0)->iLongestAssumed < NanosecondsToTime(13.0)));
+	cWatch.Kill();
+	sTest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // BE low lets go of the address, data and RWB pins, and of nothing else,
 // whatever the clock does; high, what the cycle has by then is on them.
 //
@@ -1295,6 +1334,7 @@ void TestProcessorChips(void)
 	TestProcessorChipsW65C816();
 	TestProcessorChipsW65C816Times();
 	TestProcessorChipsW65C816HeldData();
+	TestProcessorChipsW65C816BankFight();
 	TestProcessorChipsW65C816BusEnable();
 	TestProcessorChips65C64();
 	TestProcessorChipsOscilloscope();

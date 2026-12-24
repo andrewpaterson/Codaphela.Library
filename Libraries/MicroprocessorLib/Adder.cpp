@@ -89,8 +89,8 @@ void CAdder::WriteOutputs(CTimeline* pcTimeline)
 	uiCarry = pcPins->ReadBits(pcTimeline, AR_CarryIn, 0, &bCarryDriven);
 	if (!bADriven || !bBDriven || !bCarryDriven)
 	{
-		pcPins->WriteImpedance(pcTimeline, AR_Sum, 0);
-		pcPins->WriteImpedance(pcTimeline, AR_CarryOut, 0);
+		pcPins->WriteUnknown(pcTimeline, AR_Sum, 0);
+		pcPins->WriteUnknown(pcTimeline, AR_CarryOut, 0);
 		return;
 	}
 	uiBits = pcPins->GetBitCount(AR_A);

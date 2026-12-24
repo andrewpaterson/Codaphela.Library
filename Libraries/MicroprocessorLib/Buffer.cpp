@@ -88,7 +88,7 @@ void CBuffer::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 			}
 			else if (sValue.eValue == TV_Undriven)
 			{
-				papcOutputs->GetPtr(i)->WriteImpedance(pcTimeline);
+				papcOutputs->GetPtr(i)->WriteUnknown(pcTimeline);
 			}
 		}
 	}

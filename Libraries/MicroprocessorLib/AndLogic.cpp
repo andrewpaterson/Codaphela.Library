@@ -59,7 +59,7 @@ void CAndLogic::InputTransition(CTimeline* pcTimeline, CArrayLogicPortPtr* papcI
 	}
 	else if (uiUndriven > 0)
 	{
-		pcOutput->WriteImpedance(pcTimeline);
+		pcOutput->WriteUnknown(pcTimeline);
 	}
 	else if (uiHighs > 0)
 	{

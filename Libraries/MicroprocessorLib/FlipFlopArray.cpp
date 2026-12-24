@@ -20,6 +20,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "StateXMLFields.h"
+#include "ChipInputs.h"
 #include "FlipFlopArray.h"
 
 
@@ -162,6 +163,37 @@ void CFlipFlopArray::WriteFlipFlop(CTimeline* pcTimeline, size uiFlipFlop)
 bool CFlipFlopArray::IsPinLow(CTimeline* pcTimeline, size uiRole, size uiFlipFlop)
 {
 	return (GetGroupPins()->GetPin(uiRole, uiFlipFlop) != NULL) && GetGroupPins()->IsLow(pcTimeline, uiRole, uiFlipFlop);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CFlipFlopArray::GetChipInputs(CChipInputs* pcInputs)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+	bool			bClockOnly;
+	size			i;
+
+	pcPins = GetGroupPins();
+	bClockOnly = pcPins->GetRoleCount() <= FFAR_Set;
+	pcInputs->AddControls(pcPins, FFAR_Clock, FFAR_Clock);
+	if (!bClockOnly)
+	{
+		pcInputs->AddControls(pcPins, FFAR_Set, FFAR_Reset);
+	}
+	for (i = 0; i < pcPins->GetGroupCount(); i++)
+	{
+		sTake.Init(pcPins->GetPin(FFAR_Clock, i), true);
+		if (!bClockOnly)
+		{
+			sTake.OnlyWhile(pcPins->GetPin(FFAR_Set, i), true);
+			sTake.OnlyWhile(pcPins->GetPin(FFAR_Reset, i), true);
+		}
+		pcInputs->AddTaken(pcPins, FFAR_Data, i, &sTake);
+	}
 }
 
 

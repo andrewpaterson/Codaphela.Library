@@ -44,6 +44,9 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //An open drain output with an internal pull-up (SetPullUp), as a DS1813's reset, drives low strongly and, when it
 //isn't driving, pulls its trace weakly to its chip's VCC.
 //
+//An output with a resistor in series (SetSeriesResistance), that is on its trace as one, drives it as weakly as a pull:
+//what drives it strongly wins, and with nothing else on it the trace follows as the resistor charges it.
+//
 //A chip whose times aren't its family's, a processor, gives a port its own (SetOutputDelay): from being written to
 //halfway between its levels, and from letting go to being off.  Its family then has only the slew.
 //
@@ -57,6 +60,7 @@ enum EPortWritten
 	PW_High,
 	PW_Half,
 	PW_Impedance,
+	PW_Unknown,  //It drives, but to what isn't known, as an input its level comes from is undriven.
 };
 
 
@@ -77,8 +81,10 @@ protected:
 	CPortOutput						mcOutput;
 	EPortWritten					meWritten;
 	float32							mfPullUpResistance;  //0 for none.
+	float32							mfSeriesResistance;  //Between its output and its trace, 0 for none.
 	CPowerInPort*					mpcSupply;  //The VCC it's powered from, NULL for its chip's first.
 	int64							miOutputDelay;  //Its chip's own time for its output, 0 for its family's.
+	bool							mbLetGoAssumed;  //How long it takes to let go isn't measured, nor in a datasheet.
 
 public:
 			void							Init(EPortType eType, CPins* pcPins, const char* szName, CVoltageConfigurationSource* pcVoltageConfigurationSource);
@@ -92,6 +98,7 @@ public:
 			void							WriteBool(CTimeline* pcTimeline, bool bValue);
 	virtual void							Write(CTimeline* pcTimeline, bool bValue);
 	virtual void							WriteImpedance(CTimeline* pcTimeline);
+			void							WriteUnknown(CTimeline* pcTimeline);
 			void							WriteHalf(CTimeline* pcTimeline);
 			void							WriteCurve(CTimeline* pcTimeline, float32 fVoltage, int64 iTimeConstant, int64 iDelay);
 			bool							IsHalf(void) const;
@@ -114,7 +121,11 @@ public:
 	virtual bool							IsHolding(int64 iTime, float32 fVoltage, float32 fHoldVoltage);
 			void							SetPullUp(float32 fResistance);
 			float32							GetPullUp(void) const;
+			void							SetSeriesResistance(float32 fResistance);
+			float32							GetSeriesResistance(void) const;
 			void							SetOutputDelay(int64 iDelay);
+			void							SetLetGoAssumed(bool bAssumed);
+			bool							IsLetGoAssumed(void) const;
 			void							SetSupply(CPowerInPort* pcSupply);
 			CPowerInPort*					GetSupply(void) const;
 
@@ -135,6 +146,8 @@ public:
 
 protected:
 			void							WriteVoltage(CTimeline* pcTimeline, float32 fOutVoltage);
+			void							WriteNoVoltage(CTimeline* pcTimeline);
+			void							ScheduleDrive(CTimeline* pcTimeline, float32 fVoltage, int64 iDelay);
 			int64							GetHalfSlewTime(float32 fVcc);
 			STraceValue						GetValue(float32 fVoltage, int64 iTime);
 			bool							CreateTransitionEventFromVoltage(CTimeline* pcTimeline, float32 fVoltage);

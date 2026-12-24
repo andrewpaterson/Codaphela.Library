@@ -48,6 +48,7 @@ void TestStandardIntegratedCircuits(void);
 void TestGroupIntegratedCircuits(void);
 void TestMemoryChip(void);
 void TestBusSwitch(void);
+void TestSignalWatch(void);
 void TestClockedChips(void);
 void TestLTC6903(void);
 void TestPartDatasheets(void);
@@ -107,6 +108,7 @@ int __cdecl main(void)
 	TestGroupIntegratedCircuits();
 	TestMemoryChip();
 	TestBusSwitch();
+	TestSignalWatch();
 	TestClockedChips();
 	TestLTC6903();
 	TestPartDatasheets();

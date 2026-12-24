@@ -61,6 +61,7 @@ class CPowerInPort;
 class CXMLWriter;
 class CMarkupTag;
 class CVoltageConfigurationSource;
+class CChipInputs;
 class CIntegratedCircuit : public CCircuitComponent
 {
 CONSTRUCTABLE(CIntegratedCircuit);
@@ -90,6 +91,8 @@ public:
 	virtual const char*						GetType(void) =0;
 
 	virtual bool							NeedsPower(void) const;
+	virtual void							GetChipInputs(CChipInputs* pcInputs);
+	virtual bool							IsSwitch(void) const;
 	virtual const char*						GetStateXMLName(void) const;
 	virtual void							SaveXML(CXMLWriter* pcWriter);
 	virtual bool							LoadXML(CMarkupTag* pcTag);

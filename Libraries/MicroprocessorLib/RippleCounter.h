@@ -63,6 +63,7 @@ public:
 	virtual void			WriteOutputs(CTimeline* pcTimeline) override;
 	virtual void			InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort) override;
 	virtual void			ExecuteTick(CTimeline* pcTimeline) override;
+	virtual void			GetChipInputs(CChipInputs* pcInputs) override;
 	virtual const char*		GetType(void) override;
 	virtual const char*		GetStateXMLName(void) const override;
 	virtual void			SaveXML(CXMLWriter* pcWriter) override;

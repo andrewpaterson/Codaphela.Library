@@ -29,6 +29,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "TickEvent.h"
 #include "Timeline.h"
 #include "VoltageConfigurationSource.h"
+#include "ChipInputs.h"
 #include "MemoryChip.h"
 
 
@@ -258,6 +259,30 @@ void CMemoryChip::WriteOutputs(CTimeline* pcTimeline)
 		maiChanged[i] = pcTimeline->GetTime();
 	}
 	ScheduleOutputs(pcTimeline);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The address and the data are taken as whichever of chip enable and write
+// enable rises first does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMemoryChip::GetChipInputs(CChipInputs* pcInputs)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+	size			i;
+
+	pcPins = GetGroupPins();
+	pcInputs->AddControls(pcPins, MCR_ChipEnable, MCR_WriteEnable);
+	for (i = 0; i < 2; i++)
+	{
+		sTake.Init(pcPins->GetPin((i == 0) ? MCR_WriteEnable : MCR_ChipEnable, 0), true);
+		sTake.OnlyWhile(pcPins->GetPin((i == 0) ? MCR_ChipEnable : MCR_WriteEnable, 0), false);
+		pcInputs->AddTaken(pcPins, MCR_Address, 0, &sTake);
+		pcInputs->AddTaken(pcPins, MCR_Data, 0, &sTake);
+	}
 }
 
 

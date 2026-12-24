@@ -786,6 +786,12 @@
     <ClCompile Include="TraceChange.cpp">
       <Filter>Source\Wire</Filter>
     </ClCompile>
+    <ClCompile Include="ChipInputs.cpp">
+      <Filter>Source\Wire</Filter>
+    </ClCompile>
+    <ClCompile Include="SignalWatch.cpp">
+      <Filter>Source\Wire</Filter>
+    </ClCompile>
     <ClCompile Include="TraceDrives.cpp">
       <Filter>Source\Wire</Filter>
     </ClCompile>
@@ -1557,6 +1563,12 @@
       <Filter>Source\Wire</Filter>
     </ClInclude>
     <ClInclude Include="TraceChange.h">
+      <Filter>Source\Wire</Filter>
+    </ClInclude>
+    <ClInclude Include="ChipInputs.h">
+      <Filter>Source\Wire</Filter>
+    </ClInclude>
+    <ClInclude Include="SignalWatch.h">
       <Filter>Source\Wire</Filter>
     </ClInclude>
     <ClInclude Include="TraceDrives.h">

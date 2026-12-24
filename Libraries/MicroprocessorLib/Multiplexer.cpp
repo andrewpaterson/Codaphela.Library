@@ -20,6 +20,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "Timeline.h"
+#include "ChipInputs.h"
 #include "Multiplexer.h"
 
 
@@ -107,6 +108,19 @@ void CMultiplexer::WriteOutputs(CTimeline* pcTimeline)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CMultiplexer::GetChipInputs(CChipInputs* pcInputs)
+{
+	if (GetGroupPins()->GetRoleCount() > MR_Enable)
+	{
+		pcInputs->AddControls(GetGroupPins(), MR_Enable, MR_Enable);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A shared select or enable changes every channel; anything else only
 // its own.
 //
@@ -168,7 +182,7 @@ void CMultiplexer::WriteChannel(CTimeline* pcTimeline, size uiChannel)
 	uiSelect = pcPins->ReadBits(pcTimeline, MR_Select, 0, &bAllDriven);
 	if (!bAllDriven)
 	{
-		pcOutput->WriteImpedance(pcTimeline);
+		pcOutput->WriteUnknown(pcTimeline);
 		return;
 	}
 	sValue = pcPins->GetPin(MR_Input, uiChannel, uiSelect)->Read(pcTimeline);
@@ -182,7 +196,7 @@ void CMultiplexer::WriteChannel(CTimeline* pcTimeline, size uiChannel)
 	}
 	else if (sValue.eValue == TV_Undriven)
 	{
-		pcOutput->WriteImpedance(pcTimeline);
+		pcOutput->WriteUnknown(pcTimeline);
 	}
 }
 

@@ -58,6 +58,7 @@ public:
 	virtual void			SimulationStarted(CTimeline* pcTimeline);
 	virtual void			WriteOutputs(CTimeline* pcTimeline);
 	virtual void			InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort);
+	virtual void			GetChipInputs(CChipInputs* pcInputs);
 	virtual const char*		GetType(void);
 
 			CGroupPins*		GetGroupPins(void);

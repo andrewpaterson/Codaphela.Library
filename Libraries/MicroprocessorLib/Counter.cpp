@@ -21,6 +21,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/Logger.h"
 #include "StateXMLFields.h"
+#include "ChipInputs.h"
 #include "Counter.h"
 
 
@@ -107,6 +108,37 @@ void CCounter::WriteOutputs(CTimeline* pcTimeline)
 		pcPins->WriteOutput(pcTimeline, muiCount, muiBitWidth);
 		pcPins->GetTerminalOutput()->WriteBool(pcTimeline, mbTerminal);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its data is taken as the clock rises while load is low, or as an
+// asynchronous load rises.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCounter::GetChipInputs(CChipInputs* pcInputs)
+{
+	CCounterPins*	pcPins;
+	SChipInputTake	sTake;
+
+	pcPins = GetCounterPins();
+	pcInputs->AddControl(pcPins->GetClock());
+	pcInputs->AddControl(pcPins->GetReset());
+	pcInputs->AddControl(pcPins->GetLoad());
+	pcInputs->AddControl(pcPins->GetCountEnable());
+	pcInputs->AddControl(pcPins->GetCountEnableTerminal());
+	if (mbSynchronousLoad)
+	{
+		sTake.Init(pcPins->GetClock(), true);
+		sTake.OnlyWhile(pcPins->GetLoad(), false);
+	}
+	else
+	{
+		sTake.Init(pcPins->GetLoad(), true);
+	}
+	sTake.OnlyWhile(pcPins->GetReset(), true);
+	pcInputs->AddTaken(pcPins->GetData(), &sTake);
 }
 
 

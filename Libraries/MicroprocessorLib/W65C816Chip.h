@@ -55,6 +55,7 @@ public:
 
 	virtual void				SimulationStarted(CTimeline* pcTimeline);
 	virtual void				InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort);
+	virtual void				GetChipInputs(CChipInputs* pcInputs);
 	virtual const char*			GetType(void);
 	virtual const char*			GetStateXMLName(void) const;
 	virtual void				SaveXML(CXMLWriter* pcWriter);

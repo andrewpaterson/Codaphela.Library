@@ -23,6 +23,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "BaseLib/XMLWriter.h"
 #include "StateXMLFields.h"
 #include "Timeline.h"
+#include "ChipInputs.h"
 #include "StorageRegister.h"
 
 //////////////////////////////////////////////////////////////////////////
@@ -128,6 +129,27 @@ void CStorageRegister::WriteStored(CTimeline* pcTimeline, uint32 uiWhich)
 	if (GetGroupPins()->IsLow(pcTimeline, SGR_OutputEnable, 0))
 	{
 		GetGroupPins()->WriteKnownBits(pcTimeline, SGR_Output, 0, &msStored, uiWhich);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A counter's first pin is an enable, a shift register's the bit it takes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CStorageRegister::GetChipInputs(CChipInputs* pcInputs)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+
+	pcPins = GetGroupPins();
+	pcInputs->AddControls(pcPins, mbShift ? SGR_InputClock : SGR_Input, SGR_OutputEnable);
+	if (mbShift)
+	{
+		sTake.Init(pcPins->GetPin(SGR_InputClock, 0), true);
+		sTake.OnlyWhile(pcPins->GetPin(SGR_Reset, 0), true);
+		pcInputs->AddTaken(pcPins, SGR_Input, 0, &sTake);
 	}
 }
 

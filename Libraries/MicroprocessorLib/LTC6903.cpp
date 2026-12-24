@@ -24,6 +24,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "Timeline.h"
 #include "TickEvent.h"
 #include "StateXMLFields.h"
+#include "ChipInputs.h"
 #include "LTC6903.h"
 
 
@@ -125,6 +126,23 @@ void CLTC6903::WriteOutputs(CTimeline* pcTimeline)
 	bEnabled = GetGroupPins()->IsHigh(pcTimeline, LTCR_OutputEnable, 0);
 	GetGroupPins()->WriteBits(pcTimeline, LTCR_Clock, 0, (bEnabled && mbHigh && ((uiConfiguration & LTC6903_CLOCK_OFF) == 0)) ? 1 : 0);
 	GetGroupPins()->WriteBits(pcTimeline, LTCR_ClockInverse, 0, (bEnabled && !mbHigh && ((uiConfiguration & LTC6903_INVERSE_OFF) == 0)) ? 1 : 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLTC6903::GetChipInputs(CChipInputs* pcInputs)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+
+	pcPins = GetGroupPins();
+	pcInputs->AddControls(pcPins, LTCR_SerialClock, LTCR_OutputEnable);
+	sTake.Init(pcPins->GetPin(LTCR_SerialClock, 0), true);
+	sTake.OnlyWhile(pcPins->GetPin(LTCR_SerialEnable, 0), false);
+	pcInputs->AddTaken(pcPins, LTCR_SerialData, 0, &sTake);
 }
 
 

@@ -100,6 +100,10 @@ Driving and undriving are changes the ports must see:
   as its chip starts ([`CIntegratedCircuit::Reset`]): no slew will tell it.
 - [`CLogicPort::WriteImpedance`] drops the port's pending slews and drives after it, so the last write wins;
   Logicim lets an earlier write's slew drive the trace again.
+- A chip whose input isn't known writes an output it can't work out with [`CLogicPort::WriteUnknown`].  The trace is as if
+  undriven, but the port hasn't let go of it, which matters to a signal watch ([Signal watch](#signal-watch)).
+- An output can have a resistor in series ([`CLogicPort::SetSeriesResistance`]), and then drives its trace weakly through
+  it.  It loses to an output on the trace itself, and drives the trace along an RC curve once that lets go.
 - A chip with no power slews forever (its slew time is the largest [`int64`]); such a slew drives nothing and its
   transition isn't worked out, where Logicim would never finish working it out.
 
@@ -119,6 +123,26 @@ on from the traces joined to it.
 
 A port on any of them slewing, letting go or being connected, or a switch turning on or off, can move them all.  A
 [`CTraceChange`] has each one's voltage from before the change, and tells the ports on those it moved.
+
+## Signal watch
+
+[`CSignalWatch`] watches a circuit as it runs for what its chips don't show and a real one suffers.  The timeline has it
+([`CTimeline::SetSignalWatch`]), and the ports tell it as their outputs change and as their chips see their inputs do.
+
+- Two outputs that drive a trace, or two traces joined by a switch, to levels more than 0.5V apart fight
+  ([`SSignalFight`]).  How long is kept, however short, as a bus always changes hands within a fraction of a nanosecond
+  of being let go of.  A fight that ends as a port lets go whose time to is only assumed is kept apart
+  ([`CLogicPort::SetLetGoAssumed`]).
+- A control that nothing drives or pulls for longer than its trace holds its level floats ([`SSignalFloat`]).  So does an
+  input that nothing drives as its clock takes it in.  A chip says which of its pins are which
+  ([`CIntegratedCircuit::GetChipInputs`], [`CChipInputs`]).
+
+An input floats only if every output wired to it has let go of it.  One that drives but to what isn't known hasn't, nor
+has one whose chip's enable isn't known.  An input with no output wired to it isn't told of: it does nothing else, so it
+shows in the wiring.
+
+Once a circuit has settled nothing more happens however long it is left, so what is still so then lasts
+([`CSignalWatch::Settled`]).  What drives the circuit from outside is left out ([`CSignalWatch::LeaveOut`]).
 
 ## Supplies
 
@@ -378,6 +402,7 @@ That is the glitch filtering of the boards' RC filters.
 | [`TestMicroprocessorLib/TestPower.cpp`] | supplies switching and ramping, regulators, chips starting and stopping with their power, the power-up states, the DS1813, a supply's trace that outputs fight |
 | [`TestMicroprocessorLib/TestPull.cpp`] | pulls holding, dividing and losing to a strong driver, an open drain's pull-up, a pull on a ramping rail, a released line's curve crossing VIH at the time worked out by hand |
 | [`TestMicroprocessorLib/TestRCFilter.cpp`] | RC curves crossing thresholds at times worked out by hand, a short pulse filtered out, the diode's fast direction, holding, the comparator against a fixed voltage, a Schmitt part's thresholds |
+| [`TestMicroprocessorLib/TestSignalWatch.cpp`] | outputs that fight, for how long, through a switch, a resistor and with a supply; controls and taken inputs that float, and those that only aren't known; what lasts once a circuit has settled |
 | [`TestMicroprocessorLib/TestProcessorChips.cpp`] | the same program on a meta processor and on a chip with a test RAM: registers and memory must match (the W65C816S's fails without releasing the data bus); the W65C816S's times at 5V and 3.3V, BE, and data let go as it's read |
 
 The test circuits are built on a board in [`TestMicroprocessorLib/TestCircuitBoard.h`].

@@ -23,6 +23,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "W65C816InstructionFactory.h"
 #include "LongTime.h"
 #include "StateXMLFields.h"
+#include "ChipInputs.h"
 #include "W65C816Chip.h"
 
 
@@ -112,6 +113,41 @@ void CW65C816Chip::SimulationStarted(CTimeline* pcTimeline)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// It reads its data as PHI2 falls, unless RDY makes it wait or the cycle has
+// neither a program nor a data address.
+//
+//////////////////////////////////////////////////////////////////////////
+void CW65C816Chip::GetChipInputs(CChipInputs* pcInputs)
+{
+	CW65C816ChipPins*	pcPins;
+	SChipInputTake		sTake;
+	size				i;
+	size				j;
+
+	pcPins = GetChipPins();
+	pcInputs->AddControl(pcPins->GetPHI2());
+	pcInputs->AddControl(pcPins->GetRESB());
+	pcInputs->AddControl(pcPins->GetBE());
+	pcInputs->AddControl(pcPins->GetRDY());
+	pcInputs->AddControl(pcPins->GetABORTB());
+	pcInputs->AddControl(pcPins->GetIRQB());
+	pcInputs->AddControl(pcPins->GetNMIB());
+	for (i = 0; i < 2; i++)
+	{
+		sTake.Init(pcPins->GetPHI2(), false);
+		sTake.OnlyWhile(pcPins->GetRWB(), true);
+		sTake.OnlyWhile(pcPins->GetRDY(), true);
+		sTake.OnlyWhile((i == 0) ? pcPins->GetVPA() : pcPins->GetVDA(), true);
+		for (j = 0; j < pcPins->GetData()->GetWidth(); j++)
+		{
+			pcInputs->AddTaken(pcPins->GetData()->GetPort(j), &sTake);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CW65C816Chip::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
@@ -133,6 +169,8 @@ void CW65C816Chip::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 //
 // From PHI2, or bBusEnable from BE.  What BE turns on just after PHI2 is
 // out no sooner than it would have been; what it turns off is off at once.
+// How long after PHI2 it lets go of the bank isn't measured: it's taken to be as
+// long as to drive it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CW65C816Chip::SetOutputDelays(CTimeline* pcTimeline, bool bBusEnable)
@@ -154,6 +192,7 @@ void CW65C816Chip::SetOutputDelays(CTimeline* pcTimeline, bool bBusEnable)
 		iData = (iData - iSinceEdge > iBusEnable) ? iData - iSinceEdge : iBusEnable;
 	}
 	GetChipPins()->SetOutputDelays(iAddress, iData);
+	GetChipPins()->GetData()->SetLetGoAssumed(!bBusEnable);
 }
 
 

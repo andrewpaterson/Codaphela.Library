@@ -22,6 +22,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/XMLWriter.h"
 #include "Timeline.h"
+#include "ChipInputs.h"
 #include "UpDownCounter.h"
 
 //////////////////////////////////////////////////////////////////////////
@@ -108,6 +109,23 @@ void CUpDownCounter::WriteOutputs(CTimeline* pcTimeline)
 	GetGroupPins()->WriteKnownBits(pcTimeline, UDR_Output, 0, &msCount);
 	msTerminal.WriteBit(pcTimeline, GetGroupPins()->GetPin(UDR_Carry, 0), 0);
 	msTerminal.WriteBit(pcTimeline, GetGroupPins()->GetPin(UDR_Borrow, 0), 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CUpDownCounter::GetChipInputs(CChipInputs* pcInputs)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+
+	pcPins = GetGroupPins();
+	pcInputs->AddControls(pcPins, UDR_UpClock, UDR_Load);
+	sTake.Init(pcPins->GetPin(UDR_Load, 0), true);
+	sTake.OnlyWhile(pcPins->GetPin(UDR_Reset, 0), false);
+	pcInputs->AddTaken(pcPins, UDR_Data, 0, &sTake);
 }
 
 

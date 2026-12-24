@@ -20,6 +20,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "Timeline.h"
+#include "ChipInputs.h"
 #include "Decoder.h"
 
 
@@ -107,6 +108,16 @@ void CDecoder::WriteOutputs(CTimeline* pcTimeline)
 	{
 		WriteGroup(pcTimeline, i);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDecoder::GetChipInputs(CChipInputs* pcInputs)
+{
+	pcInputs->AddControls(GetGroupPins(), DR_Enable, GetGroupPins()->GetRoleCount() - 1);
 }
 
 

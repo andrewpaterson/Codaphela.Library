@@ -131,7 +131,7 @@ void CGateArray::UpdateGate(CTimeline* pcTimeline, size uiGate)
 		}
 		else if (uiUndriven > 0)
 		{
-			pcOutput->WriteImpedance(pcTimeline);
+			pcOutput->WriteUnknown(pcTimeline);
 		}
 		else if (uiHighs > 0)
 		{
@@ -149,7 +149,7 @@ void CGateArray::UpdateGate(CTimeline* pcTimeline, size uiGate)
 		}
 		else if (uiUndriven > 0)
 		{
-			pcOutput->WriteImpedance(pcTimeline);
+			pcOutput->WriteUnknown(pcTimeline);
 		}
 		else if (uiLows > 0)
 		{
@@ -161,7 +161,7 @@ void CGateArray::UpdateGate(CTimeline* pcTimeline, size uiGate)
 	case GF_Xnor:
 		if (uiUndriven > 0)
 		{
-			pcOutput->WriteImpedance(pcTimeline);
+			pcOutput->WriteUnknown(pcTimeline);
 		}
 		else if ((uiHighs > 0) || (uiLows > 0))
 		{

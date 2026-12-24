@@ -20,6 +20,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "Timeline.h"
+#include "ChipInputs.h"
 #include "Comparator.h"
 
 
@@ -86,10 +87,20 @@ void CComparator::WriteOutputs(CTimeline* pcTimeline)
 	uiQ = pcPins->ReadBits(pcTimeline, CR_Q, 0, &bQDriven);
 	if (!bPDriven || !bQDriven)
 	{
-		pcEqual->WriteImpedance(pcTimeline);
+		pcEqual->WriteUnknown(pcTimeline);
 		return;
 	}
 	pcEqual->WriteBool(pcTimeline, uiP != uiQ);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CComparator::GetChipInputs(CChipInputs* pcInputs)
+{
+	pcInputs->AddControls(GetGroupPins(), CR_Enable, CR_Enable);
 }
 
 

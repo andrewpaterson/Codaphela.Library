@@ -25,6 +25,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "Trace.h"
 #include "TraceChange.h"
 #include "Pins.h"
+#include "SignalWatch.h"
 #include "PowerInPort.h"
 #include "DriveEvent.h"
 #include "SlewEvent.h"
@@ -45,8 +46,10 @@ void CLogicPort::Init(EPortType eType, CPins* pcPins, const char* szName, CVolta
 	mcOutput.Init();
 	meWritten = PW_None;
 	mfPullUpResistance = 0.0f;
+	mfSeriesResistance = 0.0f;
 	mpcSupply = NULL;
 	miOutputDelay = 0;
+	mbLetGoAssumed = false;
 }
 
 
@@ -158,6 +161,11 @@ void CLogicPort::WriteVoltage(CTimeline* pcTimeline, float32 fOutVoltage)
 		iHoldTime = miOutputDelay - GetHalfSlewTime(fVcc);
 		iHoldTime = (iHoldTime < 0) ? 0 : iHoldTime;
 	}
+	if (mfSeriesResistance > 0.0f)
+	{
+		ScheduleDrive(pcTimeline, fOutVoltage, iHoldTime + GetHalfSlewTime(fVcc));
+		return;
+	}
 	CSlewEvent::Schedule(this, fOutVoltage, iHoldTime, pcTimeline);
 }
 
@@ -211,11 +219,43 @@ void CLogicPort::Write(CTimeline* pcTimeline, bool bValue)
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::WriteImpedance(CTimeline* pcTimeline)
 {
-	int64			iDelay;
+	meWritten = PW_Impedance;
+	WriteNoVoltage(pcTimeline);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its trace is as undriven as if it had let go, so what reads it isn't given
+// a level that isn't known, but it isn't off.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicPort::WriteUnknown(CTimeline* pcTimeline)
+{
+	meWritten = PW_Unknown;
+	WriteNoVoltage(pcTimeline);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicPort::WriteNoVoltage(CTimeline* pcTimeline)
+{
+	ScheduleDrive(pcTimeline, NoVoltage(), (miOutputDelay > 0) ? miOutputDelay : NanosecondsToTime(0.01));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Drives fVoltage iDelay from now, instead of what's pending after then.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicPort::ScheduleDrive(CTimeline* pcTimeline, float32 fVoltage, int64 iDelay)
+{
 	CArrayEventPtr	apcLater;
 
-	meWritten = PW_Impedance;
-	iDelay = (miOutputDelay > 0) ? miOutputDelay : NanosecondsToTime(0.01);
 	apcLater.Init();
 	GetOutputEventsAfter(pcTimeline->GetTime() + iDelay, &apcLater);
 	if (apcLater.NumElements() > 0)
@@ -224,7 +264,7 @@ void CLogicPort::WriteImpedance(CTimeline* pcTimeline)
 	}
 	apcLater.Kill();
 
-	CDriveEvent::Schedule(this, iDelay, NoVoltage(), pcTimeline);
+	CDriveEvent::Schedule(this, iDelay, fVoltage, pcTimeline);
 }
 
 
@@ -326,18 +366,28 @@ void CLogicPort::DriveEvent(CTimeline* pcTimeline, CDriveEvent* pcDriveEvent)
 {
 	float32			fVoltageBefore;
 	CTraceChange	cJoined;
+	bool			bWeak;
 
 	fVoltageBefore = (mpcTrace != NULL) ? mpcTrace->GetVoltage(pcTimeline->GetTime()) : NoVoltage();
 	cJoined.Init(pcTimeline->GetTime());
 	cJoined.AddJoined(mpcTrace);
 	pcDriveEvent->CopyOutput(&mcOutput);
-	if ((mpcTrace != NULL) && IsVoltage(mcOutput.GetEndVoltage()))
+	bWeak = (mfSeriesResistance > 0.0f) && IsVoltage(mcOutput.GetEndVoltage());
+	if ((mpcTrace != NULL) && !bWeak && IsVoltage(mcOutput.GetEndVoltage()))
 	{
 		mpcTrace->StopWeakCurve();
 	}
+	if ((mpcTrace != NULL) && bWeak && !IsVoltage(fVoltageBefore))
+	{
+		mpcTrace->NotifyConnected(pcTimeline, this);
+	}
 	NotifyTraceChange(pcTimeline, fVoltageBefore);
-	cJoined.Notify(pcTimeline, IsVoltage(GetVoltageOut(pcTimeline->GetTime())));
+	cJoined.Notify(pcTimeline, !bWeak && IsVoltage(GetVoltageOut(pcTimeline->GetTime())));
 	cJoined.Kill();
+	if (pcTimeline->GetSignalWatch() != NULL)
+	{
+		pcTimeline->GetSignalWatch()->OutputChanged(this);
+	}
 }
 
 
@@ -422,6 +472,10 @@ void CLogicPort::SlewEvent(CTimeline* pcTimeline, CSlewEvent* pcSlewEvent)
 	NotifyTraceChange(pcTimeline, fVoltageBefore);
 	cJoined.Notify(pcTimeline, IsVoltage(GetVoltageOut(pcTimeline->GetTime())));
 	cJoined.Kill();
+	if (pcTimeline->GetSignalWatch() != NULL)
+	{
+		pcTimeline->GetSignalWatch()->OutputChanged(this);
+	}
 }
 
 
@@ -769,6 +823,10 @@ int64 CLogicPort::CalculateHighTransitionTime(CPortOutput* pcSlew, float32 fStar
 //////////////////////////////////////////////////////////////////////////
 void CLogicPort::TransitionEvent(CTimeline* pcTimeline, CTransitionEvent* pcEvent)
 {
+	if (pcTimeline->GetSignalWatch() != NULL)
+	{
+		pcTimeline->GetSignalWatch()->InputChanged(this);
+	}
 	GetPins()->InputTransition(pcTimeline, this);
 }
 
@@ -842,21 +900,21 @@ float32 CLogicPort::GetVoltageOut(int64 iTime)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the port drives, strongly; with a pull-up and nothing driven, its
-// chip's VCC through the pull-up.
+// What the port drives, strongly or through its series resistor; with a
+// pull-up and nothing driven, its chip's VCC through the pull-up.
 //
 //////////////////////////////////////////////////////////////////////////
 float32 CLogicPort::GetDrive(int64 iTime, float32* pfResistance)
 {
 	float32	fVoltage;
 
-	*pfResistance = 0.0f;
 	fVoltage = mcOutput.GetVoltage(iTime);
 	if (!IsVoltage(fVoltage) && (mfPullUpResistance > 0.0f))
 	{
 		*pfResistance = mfPullUpResistance;
 		return GetVCC(iTime);
 	}
+	*pfResistance = mfSeriesResistance;
 	return fVoltage;
 }
 
@@ -925,11 +983,21 @@ size CLogicPort::NumEvents(void) const { return mapcEvents.NumElements(); }
 CPortEvent* CLogicPort::GetEvent(size uiIndex) { return mapcEvents.SafeGetPtr(uiIndex); }
 bool CLogicPort::IsLogicPort(void) const { return true; }
 void CLogicPort::SetOutputDelay(int64 iDelay) { miOutputDelay = iDelay; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLogicPort::SetLetGoAssumed(bool bAssumed) { mbLetGoAssumed = bAssumed; }
+bool CLogicPort::IsLetGoAssumed(void) const { return mbLetGoAssumed; }
 CVoltageConfigurationSource* CLogicPort::GetVoltageConfigurationSource(void) const { return mpcVoltageConfigurationSource; }
 CPortOutput* CLogicPort::GetOutput(void) { return &mcOutput; }
 EPortWritten CLogicPort::GetWritten(void) const { return meWritten; }
 void CLogicPort::SetPullUp(float32 fResistance) { mfPullUpResistance = fResistance; }
 float32 CLogicPort::GetPullUp(void) const { return mfPullUpResistance; }
+void CLogicPort::SetSeriesResistance(float32 fResistance) { mfSeriesResistance = fResistance; }
+float32 CLogicPort::GetSeriesResistance(void) const { return mfSeriesResistance; }
 void CLogicPort::SetSupply(CPowerInPort* pcSupply) { mpcSupply = pcSupply; }
 CPowerInPort* CLogicPort::GetSupply(void) const { return (mpcSupply != NULL) ? mpcSupply : GetPins()->GetVoltageCommon(); }
 bool CLogicPort::IsHalf(void) const { return meWritten == PW_Half; }

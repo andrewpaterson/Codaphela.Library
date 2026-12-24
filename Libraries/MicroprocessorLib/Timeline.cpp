@@ -38,6 +38,7 @@ void CTimeline::Init(void* pvContext)
 	mcEvents.Init(CSimultaneousEvents::GetTimeOffset(), CompareSimultaneousEventsTime);
 	mpcRunning = NULL;
 	mpvContext = pvContext;
+	mpcSignalWatch = NULL;
 }
 
 
@@ -62,6 +63,7 @@ void CTimeline::Kill(void)
 	mcEvents.Kill();
 	mpcRunning = NULL;
 	mpvContext = NULL;
+	mpcSignalWatch = NULL;
 }
 
 
@@ -453,4 +455,12 @@ int64 CTimeline::GetPreviousEventTime(void) const { return miPreviousEventTime; 
 int64 CTimeline::GetEventTime(void) const { return miEventTime; }
 size CTimeline::NumSimultaneousEvents(void) const { return mcEvents.NumElements(); }
 void* CTimeline::GetContext(void) const { return mpvContext; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTimeline::SetSignalWatch(CSignalWatch* pcSignalWatch) { mpcSignalWatch = pcSignalWatch; }
+CSignalWatch* CTimeline::GetSignalWatch(void) const { return mpcSignalWatch; }
 

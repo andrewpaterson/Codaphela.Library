@@ -26,6 +26,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "TickEvent.h"
 #include "StateXMLFields.h"
 #include "Timeline.h"
+#include "ChipInputs.h"
 #include "Fifo.h"
 
 //////////////////////////////////////////////////////////////////////////
@@ -129,6 +130,23 @@ void CFifo::WriteOutputs(CTimeline* pcTimeline)
 	}
 	msReady.WriteBit(pcTimeline, GetGroupPins()->GetPin(FFR_InputReady, 0), 0);
 	msReady.WriteBit(pcTimeline, GetGroupPins()->GetPin(FFR_OutputReady, 0), 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CFifo::GetChipInputs(CChipInputs* pcInputs)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+
+	pcPins = GetGroupPins();
+	pcInputs->AddControls(pcPins, FFR_ShiftIn, FFR_OutputEnable);
+	sTake.Init(pcPins->GetPin(FFR_ShiftIn, 0), true);
+	sTake.OnlyWhile(pcPins->GetPin(FFR_Reset, 0), false);
+	pcInputs->AddTaken(pcPins, FFR_Data, 0, &sTake);
 }
 
 

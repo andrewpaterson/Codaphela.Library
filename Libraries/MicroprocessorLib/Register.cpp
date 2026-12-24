@@ -20,6 +20,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "StateXMLFields.h"
+#include "ChipInputs.h"
 #include "Register.h"
 
 
@@ -146,6 +147,32 @@ void CRegister::WriteGroupOutputs(CTimeline* pcTimeline, size uiGroup)
 	else
 	{
 		pcPins->WriteImpedance(pcTimeline, RR_Output, uiGroup);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A latch takes its data as its enable falls, and a flip flop as its clock
+// rises, unless its master reset is low.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRegister::GetChipInputs(CChipInputs* pcInputs)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+	size			i;
+
+	pcPins = GetGroupPins();
+	pcInputs->AddControls(pcPins, RR_Clock, RR_OutputEnable);
+	for (i = 0; i < pcPins->GetGroupCount(); i++)
+	{
+		sTake.Init(pcPins->GetPin(RR_Clock, i), !mbTransparent);
+		if (mbMasterReset)
+		{
+			sTake.OnlyWhile(pcPins->GetPin(RR_MasterReset, i), true);
+		}
+		pcInputs->AddTaken(pcPins, RR_Data, i, &sTake);
 	}
 }
 

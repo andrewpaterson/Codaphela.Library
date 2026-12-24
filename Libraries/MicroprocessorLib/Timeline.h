@@ -41,6 +41,7 @@ struct STimelineData
 //run.
 //
 //Logicim throws a SimulatorException when an event is in the past; here an error is logged and false returned.
+class CSignalWatch;
 class CTimeline
 {
 protected:
@@ -50,6 +51,7 @@ protected:
 	CSimultaneousEventsTree			mcEvents;  //Keyed by time, the earliest first.
 	CSimultaneousEvents*			mpcRunning;  //The events executing now, NULL between runs.
 	void*							mpvContext;  //Logicim's Simulation.  Events reach it through the timeline.
+	CSignalWatch*					mpcSignalWatch;  //Told by the ports as they change, NULL for none.
 
 public:
 	void					Init(void* pvContext = NULL);
@@ -76,6 +78,8 @@ public:
 	CSimultaneousEvents*	FindSimultaneousEvents(int64 iTime);
 	bool					IsValid(void);
 	void*					GetContext(void) const;
+	void					SetSignalWatch(CSignalWatch* pcSignalWatch);
+	CSignalWatch*			GetSignalWatch(void) const;
 
 	void					Save(STimelineData* psData);
 	void					Load(STimelineData* psData);

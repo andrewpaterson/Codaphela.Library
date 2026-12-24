@@ -20,6 +20,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "Timeline.h"
+#include "ChipInputs.h"
 #include "BusBuffer.h"
 
 
@@ -116,6 +117,16 @@ void CBusBuffer::WriteOutputs(CTimeline* pcTimeline)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CBusBuffer::GetChipInputs(CChipInputs* pcInputs)
+{
+	pcInputs->AddControls(GetGroupPins(), BUS_BUFFER_ENABLE, GetGroupPins()->GetRoleCount() - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CBusBuffer::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 {
 	size	uiRole;
@@ -185,7 +196,7 @@ void CBusBuffer::WriteGroupOutputs(CTimeline* pcTimeline, size uiGroup)
 		}
 		else if (sValue.eValue == TV_Undriven)
 		{
-			pcOutput->WriteImpedance(pcTimeline);
+			pcOutput->WriteUnknown(pcTimeline);
 		}
 	}
 }

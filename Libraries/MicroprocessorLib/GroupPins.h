@@ -74,6 +74,7 @@ public:
 			void				UseSecondVcc(size uiRole);
 
 			size				GetGroupCount(void) const;
+			size				GetRoleCount(void) const;
 			size				GetBitCount(size uiRole);
 			uint32				GetBitMask(size uiRole);
 			CLogicPort*			GetPin(size uiRole, size uiGroup, size uiBit = 0);
@@ -85,6 +86,7 @@ public:
 			void				WriteBits(CTimeline* pcTimeline, size uiRole, size uiGroup, uint32 uiValue);
 			void				WriteKnownBits(CTimeline* pcTimeline, size uiRole, size uiGroup, const SKnownBits* psBits, uint32 uiWhich = 0xFFFFFFFF);
 			void				WriteImpedance(CTimeline* pcTimeline, size uiRole, size uiGroup);
+			void				WriteUnknown(CTimeline* pcTimeline, size uiRole, size uiGroup);
 			void				WriteHalf(CTimeline* pcTimeline, size uiRole, size uiGroup);
 			bool				IsLow(CTimeline* pcTimeline, size uiRole, size uiGroup, size uiBit = 0);
 			bool				IsHigh(CTimeline* pcTimeline, size uiRole, size uiGroup, size uiBit = 0);

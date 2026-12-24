@@ -25,6 +25,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "TickEvent.h"
 #include "StateXMLFields.h"
 #include "Timeline.h"
+#include "ChipInputs.h"
 #include "RippleCounter.h"
 
 //////////////////////////////////////////////////////////////////////////
@@ -117,6 +118,16 @@ void CRippleCounter::SimulationStarted(CTimeline* pcTimeline)
 void CRippleCounter::WriteOutputs(CTimeline* pcTimeline)
 {
 	GetGroupPins()->WriteKnownBits(pcTimeline, RCR_Output, 0, &msCount);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CRippleCounter::GetChipInputs(CChipInputs* pcInputs)
+{
+	pcInputs->AddControls(GetGroupPins(), RCR_Clock, RCR_Reset);
 }
 
 

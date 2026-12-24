@@ -327,6 +327,21 @@ void CGroupPins::WriteImpedance(CTimeline* pcTimeline, size uiRole, size uiGroup
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CGroupPins::WriteUnknown(CTimeline* pcTimeline, size uiRole, size uiGroup)
+{
+	size	i;
+
+	for (i = 0; i < GetBitCount(uiRole); i++)
+	{
+		GetPin(uiRole, uiGroup, i)->WriteUnknown(pcTimeline);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Drives a group's bits of a role at VCC/2, neither high nor low.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -365,6 +380,7 @@ bool CGroupPins::IsHigh(CTimeline* pcTimeline, size uiRole, size uiGroup, size u
 //
 //
 //////////////////////////////////////////////////////////////////////////
+size CGroupPins::GetRoleCount(void) const { return masRoles.NumElements(); }
 size CGroupPins::GetGroupCount(void) const { return muiGroups; }
 uint32 CGroupPins::GetBitMask(size uiRole) { return (uint32)((1ULL << GetBitCount(uiRole)) - 1); }
 size CGroupPins::GetBitCount(size uiRole) { return masRoles.SafeGet(uiRole) != NULL ? masRoles.Get(uiRole)->uiBits : 0; }

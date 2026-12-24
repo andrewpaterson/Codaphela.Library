@@ -21,6 +21,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "BaseLib/ConstructorCall.h"
 #include "StateXMLFields.h"
 #include "Timeline.h"
+#include "ChipInputs.h"
 #include "LatchedTransceiver.h"
 
 
@@ -183,6 +184,27 @@ void CLatchedTransceiver::TakeData(CTimeline* pcTimeline, size uiWay)
 		mauiValues[uiWay] = uiValue;
 		mabUnset[uiWay] = false;
 		WriteWay(pcTimeline, uiWay);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each way's data is taken as its latch enable rises.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLatchedTransceiver::GetChipInputs(CChipInputs* pcInputs)
+{
+	CGroupPins*		pcPins;
+	SChipInputTake	sTake;
+	size			i;
+
+	pcPins = GetGroupPins();
+	pcInputs->AddControls(pcPins, LTR_ChipEnable, LTR_NumRoles - 1);
+	for (i = 0; i < LTW_NumWays; i++)
+	{
+		sTake.Init(pcPins->GetPin(LTR_LatchEnable + i, 0), true);
+		pcInputs->AddTaken(pcPins, LTR_A + i, 0, &sTake);
 	}
 }
 

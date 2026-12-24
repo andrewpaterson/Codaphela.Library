@@ -99,7 +99,7 @@ void COrGate::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 	}
 	else if (uiUndriven > 0)
 	{
-		GetOrGatePins()->GetOutput()->WriteImpedance(pcTimeline);
+		GetOrGatePins()->GetOutput()->WriteUnknown(pcTimeline);
 	}
 	else if (uiLows > 0)
 	{

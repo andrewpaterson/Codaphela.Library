@@ -20,6 +20,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "Timeline.h"
+#include "ChipInputs.h"
 #include "BusTransceiver.h"
 
 
@@ -128,6 +129,16 @@ void CBusTransceiver::WriteGroupOutputs(CTimeline* pcTimeline, size uiGroup)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void CBusTransceiver::GetChipInputs(CChipInputs* pcInputs)
+{
+	pcInputs->AddControls(GetGroupPins(), BTR_Direction, BTR_OutputEnable);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A change of enable or direction turns its group round; a change of a
 // bit on the side being read drives its bit on the other.
 //
@@ -188,7 +199,7 @@ void CBusTransceiver::Drive(CTimeline* pcTimeline, size uiFrom, size uiTo, size 
 	}
 	else if (sValue.eValue == TV_Undriven)
 	{
-		pcTo->WriteImpedance(pcTimeline);
+		pcTo->WriteUnknown(pcTimeline);
 	}
 }
 

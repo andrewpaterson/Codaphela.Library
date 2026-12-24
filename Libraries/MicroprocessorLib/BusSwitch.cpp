@@ -26,7 +26,9 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "Timeline.h"
 #include "TickEvent.h"
 #include "TraceChange.h"
+#include "SignalWatch.h"
 #include "StateXMLFields.h"
+#include "ChipInputs.h"
 #include "BusSwitch.h"
 
 
@@ -216,6 +218,24 @@ void CBusSwitch::PowerGone(CTimeline* pcTimeline)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Its enables, and its select, which turns switches on as they do.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBusSwitch::GetChipInputs(CChipInputs* pcInputs)
+{
+	pcInputs->AddControls(GetGroupPins(), BSR_Enable, GetGroupPins()->GetRoleCount() - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBusSwitch::IsSwitch(void) const { return true; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The switched pins only pass on what's on them.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -375,6 +395,10 @@ void CBusSwitch::SwitchGroup(CTimeline* pcTimeline, size uiGroup, int64 iTo)
 		JoinGroup(uiGroup, i);
 		cChange.Notify(pcTimeline);
 		cChange.Kill();
+		if ((pcTimeline->GetSignalWatch() != NULL) && (pcB->GetTrace() != NULL))
+		{
+			pcTimeline->GetSignalWatch()->TraceJoined(pcB->GetTrace());
+		}
 	}
 }
 

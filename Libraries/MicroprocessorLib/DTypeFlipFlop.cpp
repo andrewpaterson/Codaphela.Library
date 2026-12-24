@@ -20,6 +20,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
 #include "StateXMLFields.h"
+#include "ChipInputs.h"
 #include "DTypeFlipFlop.h"
 
 
@@ -96,6 +97,26 @@ void CDTypeFlipFlop::WriteOutputs(CTimeline* pcTimeline)
 		pcPins->GetOutputQ()->WriteBool(pcTimeline, mbState);
 		pcPins->GetOutputQB()->WriteBool(pcTimeline, !mbState);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDTypeFlipFlop::GetChipInputs(CChipInputs* pcInputs)
+{
+	CDTypeFlipFlopPins*		pcPins;
+	SChipInputTake			sTake;
+
+	pcPins = GetDTypeFlipFlopPins();
+	pcInputs->AddControl(pcPins->GetClock());
+	pcInputs->AddControl(pcPins->GetSet());
+	pcInputs->AddControl(pcPins->GetReset());
+	sTake.Init(pcPins->GetClock(), true);
+	sTake.OnlyWhile(pcPins->GetSet(), true);
+	sTake.OnlyWhile(pcPins->GetReset(), true);
+	pcInputs->AddTaken(pcPins->GetData(), &sTake);
 }
 
 

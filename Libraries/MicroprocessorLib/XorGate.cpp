@@ -95,7 +95,7 @@ void CXorGate::InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort)
 
 	if (uiUndriven > 0)
 	{
-		GetXorGatePins()->GetOutput()->WriteImpedance(pcTimeline);
+		GetXorGatePins()->GetOutput()->WriteUnknown(pcTimeline);
 	}
 	else if ((uiHighs > 0) || (uiLows > 0))
 	{

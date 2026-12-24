@@ -88,6 +88,8 @@ public:
 	virtual void			VccChanged(CTimeline* pcTimeline, float32 fOldVcc);
 	virtual void			PowerGone(CTimeline* pcTimeline);
 	virtual void			InputTransition(CTimeline* pcTimeline, CLogicPort* pcPort);
+	virtual void			GetChipInputs(CChipInputs* pcInputs);
+	virtual bool			IsSwitch(void) const;
 	virtual const char*		GetType(void);
 	virtual const char*		GetStateXMLName(void) const;
 	virtual void			SaveXML(CXMLWriter* pcWriter);

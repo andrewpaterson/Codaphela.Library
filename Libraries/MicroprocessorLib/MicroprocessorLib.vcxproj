@@ -181,6 +181,8 @@
     <ClCompile Include="PortOutput.cpp" />
     <ClCompile Include="Trace.cpp" />
     <ClCompile Include="TraceChange.cpp" />
+    <ClCompile Include="ChipInputs.cpp" />
+    <ClCompile Include="SignalWatch.cpp" />
     <ClCompile Include="TraceDrives.cpp" />
     <ClCompile Include="LogicPort.cpp" />
     <ClCompile Include="PortEvent.cpp" />
@@ -437,6 +439,8 @@
     <ClInclude Include="PortOutput.h" />
     <ClInclude Include="Trace.h" />
     <ClInclude Include="TraceChange.h" />
+    <ClInclude Include="ChipInputs.h" />
+    <ClInclude Include="SignalWatch.h" />
     <ClInclude Include="TraceDrives.h" />
     <ClInclude Include="LogicPort.h" />
     <ClInclude Include="PortEvent.h" />
