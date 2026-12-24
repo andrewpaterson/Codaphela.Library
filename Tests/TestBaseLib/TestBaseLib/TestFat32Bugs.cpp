@@ -2416,6 +2416,63 @@ void TestFatBugEraseLeavesBytes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Unmounting after a mount that couldn't read the root directory, or the
+// information sector, wrote into sector 1 of the drive, outside the volume.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugUnmountAfterFailedMount(void)
+{
+	CFatBugOffsetDrive		cDrive;
+	CFatVolume				cVolume;
+	SFatPartitionEntry*		psPartition;
+	uint8					auiSector[512];
+	uint8					auiOutside[512];
+	uint32					uiRootSector;
+
+	cDrive.muiOffset = 2048;
+	cDrive.muiBadSector = 0xFFFFFFFF;
+	cDrive.Init((uint64)65600 + 4096 + 2048);
+	cDrive.SetMaxSectorForTesting(65600 + 4096);
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT32, "Late", 1, &cDrive));
+	cDrive.SetMaxSectorForTesting(65600 + 4096 + 2048);
+
+	cDrive.muiOffset = 0;
+	memset(auiSector, 0, 512);
+	psPartition = (SFatPartitionEntry*)&auiSector[446];
+	psPartition->uiPartitionType = 0x0C;
+	psPartition->uiLBAFirstSector = 2048;
+	psPartition->uiTotalSectors = 65600 + 4096;
+	auiSector[510] = 0x55;
+	auiSector[511] = 0xAA;
+	AssertTrue(cDrive.Write(0, auiSector));
+	memset(auiOutside, 0x11, 512);
+	AssertTrue(cDrive.Write(1, auiOutside));
+
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	uiRootSector = cVolume.CalculateFirstSectorOfCluster(cVolume.GetRootCluster());
+	AssertInt((uint32)2049, cVolume.GetFileSystemInfoSector());
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+
+	cDrive.muiBadSector = uiRootSector;
+	AssertInt(FAT_CANNOT_READ_MEDIA, cVolume.Mount(&cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertTrue(cDrive.Read(1, auiSector));
+	AssertMemory(auiOutside, auiSector, 512);
+
+	cDrive.muiBadSector = 2049;
+	AssertInt(FAT_CANNOT_READ_MEDIA, cVolume.Mount(&cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertTrue(cDrive.Read(1, auiSector));
+	AssertMemory(auiOutside, auiSector, 512);
+
+	cDrive.muiBadSector = 0xFFFFFFFF;
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2444,6 +2501,7 @@ void TestFatFaults(void)
 	TestFatBugAppendAfterAnotherFile();
 	TestFatBugRefusedCluster();
 	TestFatBugEraseLeavesBytes();
+	TestFatBugUnmountAfterFailedMount();
 
 	TestStatistics();
 }

@@ -217,7 +217,8 @@ if a FAT32 volume's extended flags have [`FAT32_ONE_FAT_WRITTEN`].  The flags' [
 from 0, and it is then the one read as well.  One the volume doesn't have is taken as the first.  Then it reads the
 label from the root directory (InitialiseVolumeLabel) and sets what it knows of the free clusters: no cluster to
 start from and all but one free, or on a FAT32 volume what its information sector says
-(InitialiseFat32FileSystemInfo).
+(InitialiseFat32FileSystemInfo).  If the label's directory or the information sector can't be read it sets the file
+system back to unspecified, so that Unmount writes nothing.
 
 It doesn't check whether the volume is mounted already: mounting twice without an Unmount loses the first sector
 cache.  Unmount after a Mount that failed too.

@@ -321,7 +321,11 @@ EFatCode CFatVolume::Mount(CFileDrive* pcDevice) noexcept
 	mcSectorCache.SetFats(muiNoOfReservedSectors, muiFatSize, uiFatCopies);
 
 	eResult = InitialiseVolumeLabel();
-	RETURN_ON_FAT_FAILURE(eResult);
+	if (eResult != FAT_SUCCESS)
+	{
+		meFileSystem = FAT_FS_TYPE_UNSPECIFIED;		//Where its information sector is isn't worked out yet, nor what goes in it.
+		return eResult;
+	}
 
 	//What is known of the free clusters without a FAT32 file system info sector (a FAT16 volume has none): no cluster
 	//to start looking from, and all but one taken as free.  They were left as whatever the volume's memory held.
@@ -332,7 +336,11 @@ EFatCode CFatVolume::Mount(CFileDrive* pcDevice) noexcept
 	if ((meFileSystem == FAT_FS_TYPE_FAT32) && (muiFileSystemInfoSector > 0) && (muiFileSystemInfoSector != 0xFFFFFFFF))
 	{
 		eResult = InitialiseFat32FileSystemInfo();
-		RETURN_ON_FAT_FAILURE(eResult);
+		if (eResult != FAT_SUCCESS)
+		{
+			meFileSystem = FAT_FS_TYPE_UNSPECIFIED;
+			return eResult;
+		}
 	}
 
 	return FAT_SUCCESS;

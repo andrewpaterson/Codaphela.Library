@@ -2128,7 +2128,9 @@ _CFatVolume__Mount:
 MountRead:
 		jsr FindBiosParameterBlock
 		bcc MountFound
-		; What was refused may have set it.
+		; What was refused may have set it, and a mount that fails later hasn't worked out where the volume's
+		; information sector is, nor what goes in it.
+MountFailed:
 		pha
 		lda FAT_FS_TYPE_UNSPECIFIED
 		ldy CFatVolume_meFileSystem
@@ -2140,7 +2142,7 @@ MountFound:
 		jsr InitialiseVolumeLabel
 		cmp FAT_SUCCESS
 		beq MountLabelled
-		jmp Leave
+		jmp MountFailed
 MountLabelled:
 		; Without a FAT32 information sector (a FAT16 volume has none): no cluster to start looking from, and all but
 		; one taken as free.  They were left as whatever the volume's memory held.
@@ -2176,7 +2178,7 @@ MountLabelled:
 		beq MountMounted
 		jsr Fat32FileSystemInfo
 		bcc MountMounted
-		jmp Leave
+		jmp MountFailed
 MountMounted:
 		lda FAT_SUCCESS
 		jmp Leave
