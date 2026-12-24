@@ -68,7 +68,9 @@ void CForm::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	miPairs = 1;
 	miLabelWidth = -1;
 	miRowGap = psLook->pcTheme->GetMetric(TM_DialogRowGap);
+	miSection = -1;
 	mpFirstEditor = NULL;
+	mcSectionClicked.Init();
 	SetAlignment(CSH_Stretch, CSV_Top);
 
 	PostInit();
@@ -89,7 +91,9 @@ void CForm::Class(void)
 	U_Int32(miPairs);
 	U_Int32(miLabelWidth);
 	U_Int32(miRowGap);
+	U_Int32(miSection);
 	M_Pointer(mpFirstEditor);
+	U_Unknown(CComponentEvent<CForm>, mcSectionClicked);
 }
 
 
@@ -99,6 +103,7 @@ void CForm::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CForm::Free(void)
 {
+	mcSectionClicked.Kill();
 	masRows.Kill();
 	masParts.Kill();
 	CGridContainer::Free();
@@ -288,6 +293,101 @@ void CForm::AddDivider(const char* szTitle)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A title across the form that is a button: the rows added after it are
+// there only while it is open.  A section isn't in another.  Returns the
+// title's row, for SetSectionOpen.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CForm::AddSection(const char* szTitle, bool bOpen)
+{
+	Ptr<CButton>	pTitle;
+	SFormRow*		psRow;
+	int32			iRow;
+
+	pTitle = OTMalloc<CButton>(mpWindow, mpsLook->pcTheme, SectionIcon(bOpen), szTitle);
+	pTitle->SetAlignment(CSH_Stretch, CSV_Center);
+	pTitle->GetClickEvent()->Add(this, &CForm::SectionClicked);
+	miSection = -1;
+	iRow = NewRow(false);
+	psRow = masRows.Get(iRow);
+	psRow->bSection = true;
+	psRow->bOpen = bOpen;
+	AddEditorPair(iRow, 0, NULL, pTitle);
+	miSection = iRow;
+	return iRow;
+}
+
+
+void CForm::EndSection(void) { miSection = -1; }  //The rows added next are in none.
+Ptr<CImageCel> CForm::SectionIcon(bool bOpen) { return mpsLook->pcTheme->GetImage(bOpen ? TI_DownChevron : TI_Chevron); }
+bool CForm::IsSectionOpen(int32 iRow) { return (iRow >= 0) && (iRow < NumRows()) && masRows.Get(iRow)->bSection && masRows.Get(iRow)->bOpen; }
+CComponentEvent<CForm>* CForm::GetSectionEvent(void) { return &mcSectionClicked; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The section whose title is row iRow opened or closed.  It isn't a
+// click: the section event isn't called.
+//
+//////////////////////////////////////////////////////////////////////////
+void CForm::SetSectionOpen(int32 iRow, bool bOpen)
+{
+	if ((iRow < 0) || (iRow >= NumRows()) || !masRows.Get(iRow)->bSection || (masRows.Get(iRow)->bOpen == bOpen))
+	{
+		return;
+	}
+	masRows.Get(iRow)->bOpen = bOpen;
+	GetSectionButton(iRow)->SetIcon(SectionIcon(bOpen));
+	PlaceAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The title of a section, NULL if row iRow isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CButton> CForm::GetSectionButton(int32 iRow)
+{
+	CComponent*	pcTitle;
+	size		i;
+
+	for (i = 0; i < masParts.NumElements(); i++)
+	{
+		if ((masParts.Get(i)->iRow == iRow) && (masParts.Get(i)->ePart == FP_Editor) && masRows.Get(iRow)->bSection)
+		{
+			pcTitle = &maParts.Get(i);
+			return static_cast<CButton*>(pcTitle);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CForm::SectionClicked(CButton* pcButton)
+{
+	size	i;
+	int32	iRow;
+
+	for (i = 0; i < maParts.NumElements(); i++)
+	{
+		if (&maParts.Get(i) == pcButton)
+		{
+			iRow = masParts.Get(i)->iRow;
+			SetSectionOpen(iRow, !IsSectionOpen(iRow));
+			mcSectionClicked.Call(this);
+			return;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A row that is a line of text, in the dialog's font or the dim one, in
 // the editors' column (as a row whose label is "").  The label is given
 // back, to change its text (an error line, say).
@@ -367,6 +467,7 @@ void CForm::RemoveAllRows(void)
 	masRows.Kill();
 	masRows.Init();
 	miPairs = 1;
+	miSection = -1;
 	mpFirstEditor = NULL;
 	InvalidateLayout();
 }
@@ -436,7 +537,10 @@ int32 CForm::NewRow(bool bDivider)
 	psRow = masRows.Add();
 	psRow->bShown = true;
 	psRow->bDivider = bDivider;
+	psRow->bSection = false;
+	psRow->bOpen = false;
 	psRow->iPairs = 0;
+	psRow->iSection = miSection;
 
 	iGap = miRowGap;
 	if (bDivider)
@@ -550,6 +654,27 @@ bool CForm::HasLabel(int32 iRow, int32 iPair)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a row takes room: it is shown, and its section is open if it is
+// in one.  A hidden title's rows go with it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CForm::IsRowThere(int32 iRow)
+{
+	SFormRow*	psRow;
+	SFormRow*	psSection;
+
+	psRow = masRows.Get(iRow);
+	if (!psRow->bShown || (psRow->iSection == -1))
+	{
+		return psRow->bShown;
+	}
+	psSection = masRows.Get(psRow->iSection);
+	return psSection->bShown && psSection->bOpen;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The gap above a shown row is there if a shown row is above it; a
 // divider's always is.
 //
@@ -558,7 +683,7 @@ bool CForm::IsGapWanted(int32 iRow)
 {
 	int32	i;
 
-	if (!masRows.Get(iRow)->bShown)
+	if (!IsRowThere(iRow))
 	{
 		return false;
 	}
@@ -568,7 +693,7 @@ bool CForm::IsGapWanted(int32 iRow)
 	}
 	for (i = 0; i < iRow; i++)
 	{
-		if (masRows.Get(i)->bShown)
+		if (IsRowThere(i))
 		{
 			return true;
 		}
@@ -622,7 +747,7 @@ void CForm::PlacePart(size uiPart)
 	psPart = masParts.Get(uiPart);
 	psRow = masRows.Get(psPart->iRow);
 	pComponent = maParts.Get(uiPart);
-	bWanted = psRow->bShown && ((psPart->ePart != FP_Gap) || IsGapWanted(psPart->iRow));
+	bWanted = IsRowThere(psPart->iRow) && ((psPart->ePart != FP_Gap) || IsGapWanted(psPart->iRow));
 
 	for (i = 0; i < maChildren.NumElements(); i++)
 	{

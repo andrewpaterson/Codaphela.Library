@@ -424,6 +424,98 @@ void TestFormRowGap(void)
 }
 
 
+struct STestFormClicks
+{
+	int32	iClicks;
+
+	void	Clicked(CForm* pcForm) { iClicks++; }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A section's rows take no room while it is closed, and its title, a
+// button, opens it.  A row hidden in one stays hidden when it is opened,
+// and the rows after EndSection are in none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFormSection(void)
+{
+	CTestFormWindow		cTest;
+	Ptr<CTextField>		pA;
+	Ptr<CTextField>		pB;
+	Ptr<CTextField>		pC;
+	Ptr<CTextField>		pD;
+	int32				iSection;
+	int32				iUnder;
+	STestFormClicks		sClicks;
+
+	sClicks.iClicks = 0;
+	cTest.Init();
+	cTest.pForm->GetSectionEvent()->Add(&sClicks, &STestFormClicks::Clicked);
+	pA = cTest.pForm->AddTextField("A", "a");
+	iSection = cTest.pForm->AddSection("More", false);
+	pB = cTest.pForm->AddTextField("B", "b");
+	pC = cTest.pForm->AddTextField("C", "c");
+	cTest.pForm->EndSection();
+	pD = cTest.pForm->AddTextField("D", "d");
+	AssertInt(1, iSection);
+	AssertInt(5, cTest.pForm->NumRows());
+	AssertTrue(cTest.pForm->GetSectionButton(0).IsNull());
+	AssertFalse(cTest.pForm->IsSectionOpen(0));
+	cTest.Layout();
+	AssertTrue(pB->GetParent().IsNull());
+	AssertTrue(pC->GetParent().IsNull());
+	iUnder = cTest.Top(pD);
+	AssertInt(cTest.Top(cTest.pForm->GetSectionButton(iSection)) + cTest.pForm->GetSectionButton(iSection)->GetActualSize().y + cTest.iRowGap, iUnder);
+	AssertInt(400, cTest.Right(cTest.pForm->GetSectionButton(iSection)));
+
+	cTest.pForm->GetSectionButton(iSection)->Click();
+	AssertInt(1, sClicks.iClicks);
+	AssertTrue(cTest.pForm->IsSectionOpen(iSection));
+	AssertPointer(&cTest.pTheme->GetImage(TI_DownChevron), &cTest.pForm->GetSectionButton(iSection)->GetIcon());
+	cTest.Layout();
+	AssertInt(iUnder, cTest.Top(pB));
+	AssertTrue(cTest.Top(pC) > cTest.Top(pB));
+	AssertTrue(cTest.Top(pD) > cTest.Top(pC));
+
+	//A row hidden while its section is closed isn't there when it is opened.
+	cTest.pForm->GetSectionButton(iSection)->Click();
+	AssertInt(2, sClicks.iClicks);
+	cTest.pForm->HideRow(2);
+	cTest.Layout();
+	AssertInt(iUnder, cTest.Top(pD));
+	cTest.pForm->SetSectionOpen(iSection, true);
+	AssertInt(2, sClicks.iClicks);  //Not a click.
+	cTest.Layout();
+	AssertTrue(pB->GetParent().IsNull());
+	AssertInt(iUnder, cTest.Top(pC));
+
+	//The title hidden, its rows go with it.
+	cTest.pForm->HideRow(iSection);
+	cTest.Layout();
+	AssertTrue(pC->GetParent().IsNull());
+	AssertInt(cTest.Top(pA) + pA->GetActualSize().y + cTest.iRowGap, cTest.Top(pD));
+
+	//Emptied, the next row is in no section.
+	cTest.pForm->RemoveAllRows();
+	cTest.pForm->AddSection("Again", false);
+	cTest.pForm->RemoveAllRows();
+	pA = cTest.pForm->AddTextField("A", "a");
+	cTest.Layout();
+	AssertTrue(pA->GetParent().IsNotNull());
+	AssertTrue(cTest.pForm->GetSectionEvent()->Remove(&sClicks));
+
+	pA = NULL;
+	pB = NULL;
+	pC = NULL;
+	pD = NULL;
+	cTest.Kill();
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -437,6 +529,7 @@ void TestForm(void)
 	TestFormPairs();
 	TestFormRightParts();
 	TestFormHiddenRows();
+	TestFormSection();
 	TestFormRowGap();
 	TestFormFixedEditor();
 	TestFormFixedEditorRightPart();

@@ -766,6 +766,8 @@ HCP65-Sculpt's stacks, for example, mesh a shape at the bottom, and unwrap and b
   ([`CModifierStackPanel::SetBaseNote`]): Sculpt says why a primitive that its material displaces has meshing settings.
 - The list's right button menu is the program's ([`CModifierStackPanel::CreateListMenu`]): Sculpt's collapses the stack.
   [`CModifierStackPanel::GetSelectedIn`] says where the selected row is in each editor's stack.
+- A modifier's advanced parameters ([`SMeshModifierParameter`]) are under its others, in a section that folds away and
+  is closed to begin with.
 - The ones at the top aren't listed, and the panel makes them always shown.  So "Show end result" off still unwraps
   and bakes what it shows.
 

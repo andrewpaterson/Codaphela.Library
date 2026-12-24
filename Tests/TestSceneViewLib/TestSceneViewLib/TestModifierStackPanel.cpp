@@ -724,12 +724,12 @@ void TestModifierStackPanelStacksChanged(void)
 
 static const SMeshModifierParameter gasTestSeededParameters[] =
 {
-	{ "Amount",	MMPK_Float,	MMPU_None,	0.0,	1.0,	0.5,	NULL,	0 },
+	{ "Amount",	MMPK_Float,	MMPU_None,	0.0,	1.0,	0.5,	NULL,	0,	true },
 	{ "Seed",	MMPK_Whole,	MMPU_Seed,	2.0,	7.0,	5.0,	NULL,	0 },
 };
 
 
-//A modifier with a seed, which does nothing.
+//A modifier with a seed, which does nothing.  Its amount is advanced.
 class CTestSeededModifier : public CMeshModifier
 {
 CONSTRUCTABLE(CTestSeededModifier);
@@ -863,6 +863,27 @@ void TestModifierStackPanelLengths(void)
 		pRows->GetSeedButton(1)->Click();
 		AssertDouble(2, pField->GetValue(), 6);
 		AssertDouble(2, pSeeded->GetParameterValue(1), 6);
+
+		//The advanced one is under the seed, in a section that's closed until it's clicked, and then stays open when the rows are made again.
+		AssertInt(1, pRows->GetAdvancedRow());
+		AssertInt(3, pForm->NumRows());
+		AssertFalse(pForm->IsSectionOpen(1));
+		AssertTrue(pRows->GetField(0)->GetParent().IsNull());
+		AssertTrue(pField->GetParent().IsNotNull());
+		pForm->GetSectionButton(1)->Click();
+		AssertTrue(pRows->GetField(0)->GetParent().IsNotNull());
+		pForm->RemoveAllRows();
+		pRows->Forget();
+		AssertInt(-1, pRows->GetAdvancedRow());
+		pRows->Add(pBox);
+		AssertInt(-1, pRows->GetAdvancedRow());
+		pForm->RemoveAllRows();
+		pRows->Forget();
+		pRows->Add(pSeeded);
+		AssertTrue(pForm->IsSectionOpen(1));
+		pField = pRows->GetField(0);
+		AssertDouble(0.5, pField->GetValue(), 6);
+		AssertTrue(pField->GetParent().IsNotNull());
 		pSeeded = NULL;
 
 		pField = NULL;

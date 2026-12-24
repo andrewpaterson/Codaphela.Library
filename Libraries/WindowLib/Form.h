@@ -22,6 +22,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __FORM_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "SupportLib/Font.h"
+#include "Button.h"
+#include "ComponentEvent.h"
 #include "GridContainer.h"
 #include "Label.h"
 #include "TextField.h"
@@ -64,12 +66,16 @@ struct SFormPart
 };
 
 
-//A form's row: whether it is shown, how many pairs it has, and whether it is a divider (whose gap is the divider's).
+//A form's row: whether it is shown, how many pairs it has, whether it is a divider (whose gap is the divider's), whether it is a
+//section's title, and which section it is in.
 struct SFormRow
 {
 	bool	bShown;
 	bool	bDivider;
+	bool	bSection;
+	bool	bOpen;  //A section's title's: its rows are there.
 	int32	iPairs;
+	int32	iSection;  //The row of the title of the section it is in, -1 for none.
 };
 
 
@@ -90,6 +96,10 @@ typedef CArrayTemplate<SFormRow>	CArrayFormRows;
 //its parts and the gap above it taken out of the grid, so it takes no room, and shown again in its place.  The gap
 //above a row is there only while a shown row is above it; hiding the row that has the focus leaves nothing focussed.
 //
+//A section (AddSection) is rows that fold away, as 3ds Max's rollouts do: its title is a button across the form, with a
+//chevron pointing down while it is open.  The rows added after it are its, up to the next section or EndSection.  Closed,
+//they take no room; a row hidden by HideRow stays so when its section is opened.
+//
 //RemoveAllRows empties the form for its rows to be made again, as a dialog laid out anew while it is shown does (then
 //CDialog::Fit); the label width and row gap it was given stay.
 //
@@ -107,7 +117,9 @@ protected:
 	int32				miPairs;  //The most pairs a row has: the form's columns are 3 * miPairs - 1.
 	int32				miLabelWidth;  //Every first label's width, -1 for as wide as its text and the gap.
 	int32				miRowGap;  //Between rows, the theme's TM_DialogRowGap unless SetRowGap says otherwise.
+	int32				miSection;  //The section rows are being added to, by its title's row, -1 for none.
 	Ptr<CComponent>		mpFirstEditor;  //The first editor added that can take the focus.
+	CComponentEvent<CForm>	mcSectionClicked;
 
 public:
 	void				Init(Ptr<CWindow> pWindow, SDialogLook* psLook);
@@ -121,6 +133,12 @@ public:
 	Ptr<CCheckBox>		AddCheckBox(const char* szLabel, bool bTicked);
 	Ptr<CComboBox>		AddComboBox(const char* szLabel, const char** aszItems, size uiNumItems, int iSelected);
 	void				AddDivider(const char* szTitle);
+	int32				AddSection(const char* szTitle, bool bOpen);
+	void				EndSection(void);
+	void				SetSectionOpen(int32 iRow, bool bOpen);
+	bool				IsSectionOpen(int32 iRow);
+	Ptr<CButton>		GetSectionButton(int32 iRow);
+	CComponentEvent<CForm>*	GetSectionEvent(void);  //A click on a title has opened or closed its section.
 	Ptr<CLabel>			AddText(const char* szText, bool bDim);
 	Ptr<CLabel>			CreateLabel(const char* szText, bool bDim);
 	void				SetLabelWidth(int32 iWidth);
@@ -134,8 +152,12 @@ public:
 	Ptr<CComponent>		GetFirstEditor(void);
 	SDialogLook*		GetLook(void) const;
 
+	void				SectionClicked(CButton* pcButton);
+
 protected:
 	int32				NewRow(bool bDivider);
+	Ptr<CImageCel>		SectionIcon(bool bOpen);
+	bool				IsRowThere(int32 iRow);
 	void				AddPart(int32 iRow, int32 iPair, EFormPart ePart, Ptr<CComponent> pComponent);
 	void				AddEditorPair(int32 iRow, int32 iPair, const char* szLabel, Ptr<CComponent> pEditor);
 	Ptr<CComponent>		CreateGap(int32 iWidth, int32 iHeight);

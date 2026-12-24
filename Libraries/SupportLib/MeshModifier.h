@@ -79,7 +79,8 @@ enum EMeshModifierParameterUnits
 //what it measures, the range it is shown over and its default.  A distance's range and default are shares of a size (the
 //scene's, a mesh's), as a distance that suits one mesh is far too small or too large for another: 0.01 is a hundredth of
 //it.  A length's (a primitive's dimension) aren't shares of anything.  The range is a panel's limit: CModifierStackPanel's number fields keep what's typed within it, so it's to cover
-//every useful value.  The modifier takes any value set in code (SetParameterValue).
+//every useful value.  The modifier takes any value set in code (SetParameterValue).  One few will want to change is advanced: a panel
+//shows it apart from the others.  A table that doesn't say has none.
 //noinspection UnusedField: read by SceneViewLib's CModifierStackPanel, which the analysed solutions don't build.
 struct SMeshModifierParameter
 {
@@ -91,6 +92,7 @@ struct SMeshModifierParameter
 	float64						fDefault;
 	const char* const*			paszChoices;  //For MMPK_Choice, NULL otherwise.
 	int32						iNumChoices;
+	bool						bAdvanced;
 };
 
 

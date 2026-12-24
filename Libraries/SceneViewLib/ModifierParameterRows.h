@@ -36,6 +36,9 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //percentage of the size it's given (SetSize), a length as it is, with no greatest value to drag to, and an angle in degrees.
 //A seed has a New button beside its number, which takes the next.
 //
+//A modifier's advanced parameters are under the others, in a section that folds away (CForm::AddSection).  It's closed to begin with,
+//and stays as the user left it when the rows are made again.
+//
 //Add gives the form a row for each parameter of a modifier, and AddParameter a row for one of them.  A field changed sets its
 //parameter and calls the change event, for its holder to touch the stack the modifier is in (GetChanged is the modifier).
 //ShowValues shows the parameters as they are now, when something else set them, in the fields there are.  The form's rows are
@@ -53,6 +56,8 @@ protected:
 	CArrayInt									maiParameters;  //and which of its parameters.
 	CArray<CButton>								mapSeedButtons;  //The New button of each seed,
 	CArrayInt									maiSeedFields;  //and which field is its number's.
+	bool										mbAdvanced;  //The advanced ones' section is open.
+	int32										miAdvancedRow;  //The form's row that is its title, -1 for none.
 	Ptr<CMeshModifier>							mpChanged;  //The modifier last changed,
 	int32										miChanged;  //and which of its parameters.
 	float64										mfSize;  //What a distance is a share of.
@@ -73,6 +78,7 @@ public:
 	bool										HasDistances(void);  //Some field shows a share of the size.
 	Ptr<CComponent>								GetField(int32 iField);  //NULL past the last.
 	Ptr<CButton>								GetSeedButton(int32 iField);  //NULL for a field that isn't a seed's.
+	int32										GetAdvancedRow(void) const;  //The title of the last modifier's added that has advanced ones, as the form's row, -1 for none.
 	Ptr<CMeshModifier>							GetChanged(void) const;
 	int32										GetChangedParameter(void) const;
 	CComponentEvent<CModifierParameterRows>*	GetChangeEvent(void);
@@ -81,10 +87,13 @@ public:
 	void										BoxChanged(CCheckBox* pcBox);
 	void										ChoiceChanged(CComboBox* pcChoice);
 	void										NewSeedClicked(CButton* pcButton);
+	void										SectionClicked(CForm* pcForm);
 
 protected:
-	Ptr<CComponent>								AddField(const SMeshModifierParameter* psParameter);
-	void										AddSeedRow(Ptr<CNumberField> pNumber);
+	void										KeepField(Ptr<CMeshModifier> pModifier, int32 iParameter);
+	void										PlaceField(size uiField);
+	Ptr<CComponent>								MakeField(const SMeshModifierParameter* psParameter);
+	Ptr<CComponent>								MakeSeedRow(size uiField);
 	void										ShowValue(size uiField);
 	void										Set(CComponent* pcField, float64 fValue);
 	int32										Find(CComponent* pcField);

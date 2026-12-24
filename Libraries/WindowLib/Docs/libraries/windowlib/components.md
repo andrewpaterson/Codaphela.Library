@@ -312,6 +312,10 @@ its list, a row that takes the height, and its gaps of 8 would bend it.
   so it takes no room; shown again, they go back in their cells.  The gap above a row is there only while a shown row
   is above it; hiding the row that has the focus leaves nothing focussed.  A row is a record the form keeps, not a
   component.
+- Rows can be in a section that folds away ([`CForm::AddSection`]): those added after it, up to the next section or
+  [`CForm::EndSection`].  Its title is a button across the form with a chevron, pointing down while it is open.  A
+  click opens or closes it and calls the section event ([`CForm::GetSectionEvent`]); [`CForm::SetSectionOpen`] does it
+  without.  Closed, its rows take no room.  A row hidden stays hidden when its section is opened.
 - [`CForm::RemoveAllRows`] empties the form, as if it were new (the next row is row 0), for its rows to be made again;
   its label width and row gap stay.
 - The gaps are empty, so what the form is on shows through them.

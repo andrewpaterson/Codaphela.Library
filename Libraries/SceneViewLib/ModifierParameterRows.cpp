@@ -37,6 +37,9 @@ void CModifierParameterRows::Init(Ptr<CForm> pForm, CWindowTheme* pcTheme)
 	maiParameters.Init();
 	mapSeedButtons.Init();
 	maiSeedFields.Init();
+	mbAdvanced = false;
+	miAdvancedRow = -1;
+	mpForm->GetSectionEvent()->Add(this, &CModifierParameterRows::SectionClicked);
 	mpChanged = NULL;
 	miChanged = -1;
 	mfSize = 1;
@@ -60,6 +63,8 @@ void CModifierParameterRows::Class(void)
 	U_Unknown(CArrayInt, maiParameters);
 	M_Embedded(mapSeedButtons);
 	U_Unknown(CArrayInt, maiSeedFields);
+	U_Bool(mbAdvanced);
+	U_Int32(miAdvancedRow);
 	M_Pointer(mpChanged);
 	U_Int32(miChanged);
 	U_Float64(mfSize);
@@ -69,6 +74,10 @@ void CModifierParameterRows::Class(void)
 
 void CModifierParameterRows::Free(void)
 {
+	if (mpForm.IsNotNull())
+	{
+		mpForm->GetSectionEvent()->Remove(this);
+	}
 	mcChanged.Kill();
 	maiSeedFields.Kill();
 	maiParameters.Kill();
@@ -80,6 +89,8 @@ float64 CModifierParameterRows::GetSize(void) const { return mfSize; }
 size CModifierParameterRows::NumFields(void) { return mapFields.NumElements(); }
 Ptr<CMeshModifier> CModifierParameterRows::GetChanged(void) const { return mpChanged; }
 int32 CModifierParameterRows::GetChangedParameter(void) const { return miChanged; }
+int32 CModifierParameterRows::GetAdvancedRow(void) const { return miAdvancedRow; }
+void CModifierParameterRows::SectionClicked(CForm* pcForm) { mbAdvanced = (miAdvancedRow == -1) ? mbAdvanced : pcForm->IsSectionOpen(miAdvancedRow); }
 CComponentEvent<CModifierParameterRows>* CModifierParameterRows::GetChangeEvent(void) { return &mcChanged; }
 
 
@@ -115,17 +126,44 @@ bool CModifierParameterRows::HasDistances(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The form has a row for each of pModifier's parameters, after what it
-// has, showing its value.
+// has, showing its value: the advanced ones after the rest.  The fields
+// are in the parameters' order whichever rows they're on.
 //
 //////////////////////////////////////////////////////////////////////////
 void CModifierParameterRows::Add(Ptr<CMeshModifier> pModifier)
 {
+	size	uiFirst;
 	int32	i;
+	bool	bAnyAdvanced;
 
+	uiFirst = mapFields.NumElements();
+	bAnyAdvanced = false;
 	for (i = 0; i < pModifier->NumParameters(); i++)
 	{
-		AddParameter(pModifier, i);
+		KeepField(pModifier, i);
+		if (pModifier->GetParameter(i)->bAdvanced)
+		{
+			bAnyAdvanced = true;
+		}
+		else
+		{
+			PlaceField(uiFirst + i);
+		}
 	}
+	if (!bAnyAdvanced)
+	{
+		return;
+	}
+
+	miAdvancedRow = mpForm->AddSection("Advanced", mbAdvanced);
+	for (i = 0; i < pModifier->NumParameters(); i++)
+	{
+		if (pModifier->GetParameter(i)->bAdvanced)
+		{
+			PlaceField(uiFirst + i);
+		}
+	}
+	mpForm->EndSection();
 }
 
 
@@ -135,10 +173,42 @@ void CModifierParameterRows::Add(Ptr<CMeshModifier> pModifier)
 //////////////////////////////////////////////////////////////////////////
 void CModifierParameterRows::AddParameter(Ptr<CMeshModifier> pModifier, int32 iParameter)
 {
-	mapFields.Add(AddField(pModifier->GetParameter(iParameter)));
+	KeepField(pModifier, iParameter);
+	PlaceField(mapFields.NumElements() - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A field for a parameter, showing its value, not yet on the form.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierParameterRows::KeepField(Ptr<CMeshModifier> pModifier, int32 iParameter)
+{
+	mapFields.Add(MakeField(pModifier->GetParameter(iParameter)));
 	mapModifiers.Add(pModifier);
 	maiParameters.Add(iParameter);
 	ShowValue(mapFields.NumElements() - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The form's next row is a field's.  Only a choice's name is a label: the
+// others have theirs in them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModifierParameterRows::PlaceField(size uiField)
+{
+	const SMeshModifierParameter*	psParameter;
+
+	psParameter = mapModifiers.Get(uiField)->GetParameter(maiParameters.GetValue(uiField));
+	if (psParameter->eUnits == MMPU_Seed)
+	{
+		mpForm->AddRow(NULL, MakeSeedRow(uiField));
+		return;
+	}
+	mpForm->AddRow((psParameter->eKind == MMPK_Choice) ? psParameter->szName : NULL, mapFields.Get(uiField));
 }
 
 
@@ -154,6 +224,7 @@ void CModifierParameterRows::Forget(void)
 	maiParameters.RemoveAll();
 	mapSeedButtons.RemoveAll();
 	maiSeedFields.RemoveAll();
+	miAdvancedRow = -1;
 	mpChanged = NULL;
 }
 
@@ -175,10 +246,10 @@ void CModifierParameterRows::ShowValues(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A row of the form of the parameter's kind, its value yet to be shown.
+// A field of the parameter's kind, its value yet to be shown.
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CComponent> CModifierParameterRows::AddField(const SMeshModifierParameter* psParameter)
+Ptr<CComponent> CModifierParameterRows::MakeField(const SMeshModifierParameter* psParameter)
 {
 	Ptr<CNumberField>	pNumber;
 	Ptr<CCheckBox>		pBox;
@@ -191,7 +262,6 @@ Ptr<CComponent> CModifierParameterRows::AddField(const SMeshModifierParameter* p
 		pBox = OLMalloc<CCheckBox>(Lifetime(), mpForm->GetWindow(), mpcTheme, psParameter->szName, false);
 		pBox->SetAlignment(CSH_Left, CSV_Center);
 		pBox->GetChangeEvent()->Add(this, &CModifierParameterRows::BoxChanged);
-		mpForm->AddRow(NULL, pBox);
 		return pBox;
 	}
 	if (psParameter->eKind == MMPK_Choice)
@@ -203,7 +273,6 @@ Ptr<CComponent> CModifierParameterRows::AddField(const SMeshModifierParameter* p
 		}
 		pChoice->SetAlignment(CSH_Stretch, CSV_Center);
 		pChoice->GetSelectionEvent()->Add(this, &CModifierParameterRows::ChoiceChanged);
-		mpForm->AddRow(psParameter->szName, pChoice);
 		return pChoice;
 	}
 
@@ -233,24 +302,16 @@ Ptr<CComponent> CModifierParameterRows::AddField(const SMeshModifierParameter* p
 	}
 	pNumber->SetAlignment(CSH_Stretch, CSV_Center);
 	pNumber->GetChangeEvent()->Add(this, &CModifierParameterRows::NumberChanged);
-	if (psParameter->eUnits == MMPU_Seed)
-	{
-		AddSeedRow(pNumber);
-	}
-	else
-	{
-		mpForm->AddRow(NULL, pNumber);
-	}
 	return pNumber;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The number about to be the next field, and a button beside it.
+// A seed's number, and a button beside it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CModifierParameterRows::AddSeedRow(Ptr<CNumberField> pNumber)
+Ptr<CComponent> CModifierParameterRows::MakeSeedRow(size uiField)
 {
 	Ptr<CGridContainer>	pRow;
 	Ptr<CButton>		pButton;
@@ -259,12 +320,12 @@ void CModifierParameterRows::AddSeedRow(Ptr<CNumberField> pNumber)
 	pButton->GetClickEvent()->Add(this, &CModifierParameterRows::NewSeedClicked);
 	pRow = OLMalloc<CGridContainer>(Lifetime(), mpForm->GetWindow());
 	pRow->SetAlignment(CSH_Stretch, CSV_Center);
-	pRow->AddComponent(pNumber, 0, 0, 1, 1, 1, 0);
+	pRow->AddComponent(mapFields.Get(uiField), 0, 0, 1, 1, 1, 0);
 	pRow->AddGap(1, 0, mpcTheme->GetMetric(TM_DialogRowGap), 1);
 	pRow->AddComponent(pButton, 2, 0);
-	mpForm->AddRow(NULL, pRow);
 	mapSeedButtons.Add(pButton);
-	maiSeedFields.Add((int)mapFields.NumElements());
+	maiSeedFields.Add((int)uiField);
+	return pRow;
 }
 
 
