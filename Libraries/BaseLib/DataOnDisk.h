@@ -25,8 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "PrimitiveTypes.h"
 
 
-//How a struct of plain data is written in a file that every build reads.  A FileSize of 0, a type nothing below has been
-//said of, is one that hasn't been checked: it may be another size, or laid out differently, in another build.
+//How a struct of plain data is written in a file that every build reads.
 template<class T>
 struct SDataOnDisk
 {
