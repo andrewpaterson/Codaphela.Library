@@ -3571,6 +3571,64 @@ void TestIndexTreeFileEvictBelowChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A change whose write failed is still marked, so the next flush writes it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileFlushFails(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	SLogConfig				sLogConfig;
+
+	cHelper.Init("Output" _FS_ "IndexTreeFlushFails", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringInt("AB1", 1));
+	AssertTrue(cAccess.PutStringInt("AB2", 2));
+	AssertTrue(cIndexTree.Flush());
+	AssertTrue(cAccess.PutStringInt("AB1", 11));
+	AssertTrue(cAccess.PutStringInt("Z", 3));
+	cController.End();
+
+	//Nothing can be written while the controller isn't begun.
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cIndexTree.Flush());
+	AssertFalse(cIndexTree.IsFlushed());
+	AssertFalse(cIndexTree.Flush());
+	AssertFalse(cIndexTree.IsFlushed());
+	gcLogger.SetConfig(&sLogConfig);
+
+	cController.Begin();
+	AssertTrue(cIndexTree.Flush());
+	AssertTrue(cIndexTree.IsFlushed());
+	AssertTrue(cIndexTree.ValidateIndexTree());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+
+	cController.Begin();
+	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cAccess.Init(&cIndexTree);
+	AssertInt(11, cAccess.GetStringInt("AB1"));
+	AssertInt(2, cAccess.GetStringInt("AB2"));
+	AssertInt(3, cAccess.GetStringInt("Z"));
+	AssertSize(3, (size)cIndexTree.NumElements());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.RemoveWorkingDirectory();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -3606,6 +3664,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileFlushDirtyAndDeleted();
 	TestIndexTreeFileRemoveAndEvict();
 	TestIndexTreeFileEvictBelowChanged();
+	TestIndexTreeFileFlushFails();
 	TestIndexTreeFileRemoveNearestFirstFlushed();
 	TestIndexTreeFileRemoveNearestFirst(IWT_Yes);
 	TestIndexTreeFileRemoveNearestFirst(IWT_No);

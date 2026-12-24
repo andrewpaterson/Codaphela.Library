@@ -3246,6 +3246,7 @@ bool CIndexTreeFile::Write(CIndexTreeNodeFile* pcNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A node is dirty until it is written: one whose write failed stays so.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFile::WriteBackPathWriteThrough(CIndexTreeNodeFile* pcNode)
@@ -3260,8 +3261,6 @@ bool CIndexTreeFile::WriteBackPathWriteThrough(CIndexTreeNodeFile* pcNode)
 		pcParent = (CIndexTreeNodeFile*)pcNode->GetParent();
 		if (pcNode->IsDirty())
 		{
-			pcNode->SetDirtyNode(false);
-
 			cOldIndex = *pcNode->GetFileIndex();
 
 			bWrite = Write(pcNode);
@@ -3269,6 +3268,7 @@ bool CIndexTreeFile::WriteBackPathWriteThrough(CIndexTreeNodeFile* pcNode)
 			{
 				return false;
 			}
+			pcNode->SetDirtyNode(false);
 
 			pcNewIndex = pcNode->GetFileIndex();
 			if (!cOldIndex.Equals(pcNewIndex))
@@ -3292,6 +3292,8 @@ bool CIndexTreeFile::WriteBackPathWriteThrough(CIndexTreeNodeFile* pcNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A node keeps its flags until it is written, so the next flush writes
+// one whose write failed.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFile::WriteBackPathCaching(CIndexTreeNodeFile* pcNode)
@@ -3306,19 +3308,17 @@ bool CIndexTreeFile::WriteBackPathCaching(CIndexTreeNodeFile* pcNode)
 		pcParent = (CIndexTreeNodeFile*)pcNode->GetParent();
 		if (pcNode->IsDirty())
 		{
-			pcNode->SetDirtyNode(false);
-
-			if (!pcNode->HasChildWithFlags(INDEX_TREE_NODE_FLAG_DIRTY_PATH))
-			{
-				pcNode->SetDirtyPath(false);
-			}
-
 			cOldIndex = *pcNode->GetFileIndex();
 
 			bWrite = Write(pcNode);
 			if (!bWrite)
 			{
 				return false;
+			}
+			pcNode->SetDirtyNode(false);
+			if (!pcNode->HasChildWithFlags(INDEX_TREE_NODE_FLAG_DIRTY_PATH))
+			{
+				pcNode->SetDirtyPath(false);
 			}
 
 			pcNewIndex = pcNode->GetFileIndex();

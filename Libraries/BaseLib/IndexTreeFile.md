@@ -789,14 +789,14 @@ flags.
 Writes a dirty node and then each ancestor that is dirty, stopping at the first that isn't.  When a node's record
 moves, its parent is marked dirty, so the writing goes up as far as places change.
 
-- Returns: false at the first write that fails.
+- Returns: false at the first write that fails.  That node stays dirty.
 
 ### [`CIndexTreeFile::WriteBackPathCaching`]
 
 The same for a tree that isn't write-through, also clearing the dirty path flag of each node written that has no
 other dirty child, and of the ancestors above the last one written (ClearDirtyPath).
 
-- Returns: false at the first write that fails.
+- Returns: false at the first write that fails.  That node keeps its flags, so the next Flush writes it.
 
 ### [`CIndexTreeFile::SetDirtyPath`]
 
