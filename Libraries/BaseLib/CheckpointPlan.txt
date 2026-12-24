@@ -1,6 +1,6 @@
 Status: in progress 2026-12-24 — step 1 measured; step 2a's first tests show that D1, D3 and E1 are real faults; nothing of the checkpoints built
 Next: the questions (Questions for the user, below), then step 2 and step 2a's fixes
-Waiting on the user: the questions, the next of which is 8a, what the size limit measures; whether steps 4, 5 and 6 are worth building
+Waiting on the user: the last question, 9, whether steps 4, 5 and 6 are worth building; then the go to build
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -31,6 +31,8 @@ Decided by the user, 2026-12-24
 - A collection stays one record, written whole when its members change.  A big world is divided into smaller ones.
 - An object never stored, with no path to the root and that no stored object points at, doesn't stop a save.
   ObjectsFlush, CommitSoFar and Checkpoint leave it out and succeed: false means that something went wrong (step 3).
+- The size limit measures the bytes waiting in the session: what was saved as it was freed, killed, evicted or
+  destroyed.  It bounds that memory, not a checkpoint's length: changed objects still in memory aren't counted.
 - A game gives its sequence a bigger block when it makes it, such as 65,536 (CSequenceFactory::Create's uiBlockSize; the
   most is 65,535 where a size is 16 bits).  Nothing is built for it.
 - The store uses emptied slots again and removes a file with nothing live in it (step 3a).
@@ -49,8 +51,8 @@ What the game sees
 ------------------
 
 - It calls CObjects::Checkpoint between two ticks.  The call returns at once unless a checkpoint is due: a set time
-  has passed since the last (5 seconds unless told otherwise), or the changes not yet committed reach a set size
-  (32 MB unless told otherwise).  Then everything changed is saved in one durable commit.
+  has passed since the last (5 seconds unless told otherwise), or what waits in the session to be committed reaches a
+  set size (32 MB unless told otherwise).  Then everything changed is saved in one durable commit.
 - CObjects::CommitSoFar stays: save now and wait, for a change that must not be lost.
 - The limits are set by a call.  No environment variable and no program option.
 
@@ -175,6 +177,8 @@ Step 3, CObjects::Checkpoint, on the calling thread.  The time and size limits, 
     succeed, and the world is whole without them (D3).  Those a stored object points at are saved (E1).  Flush still
     returns false for a failed write, and for the logged errors, such as an object that only transient ones hold.
     TestExternalObjectDeserialiser expects false for one that is only left out, and changes.
+  - The session keeps the total of its records' bytes as they are put, replaced and removed, so that asking on every
+    tick costs nothing that matters.  A layered connection gives its writable layer's.
   - No other thread may be halfway through a change when it is called: the caller sees to that, and the description
     says so.  OBJECTS_WRITE covers one call, not a tick.
   - Test: move an object from one collection to another, crash at every step, reopen: it is in exactly one.  The time
@@ -276,7 +280,7 @@ One at a time, in this order.  Each has what is recommended first.
 6. Answered 2026-12-24: a collection stays one record.  The Codabase page says so.
 7. Answered 2026-12-24: a game gives its sequence a bigger block.  The Codabase page says so.
 8. Answered 2026-12-24: an unattached new object is left out of a save, which succeeds (step 3).
-8a. Does the size limit measure the bytes waiting in the session, or the changed objects in memory as well?
+8a. Answered 2026-12-24: the size limit measures the bytes waiting in the session (step 3).
 9. Are steps 4, 5 and 6 worth building?  Step 4 yes, 5 after it if loads are seen to wait, 6 no.
 
 Found in the review, 2026-12-24
@@ -289,8 +293,6 @@ open: none is decided.
   can't tell an unloaded object from garbage, as stored holder lists miss holders, and nothing collects it.
 - Step 4: CWriteTransaction::RemoveLocked drops the write record when the store doesn't hold the object.  If only the
   sealed set holds it, that set's commit adds it back.  RemoveLocked and AddLocked must count the sealed set as stored.
-- The size limit: a write set holds only what was saved as it was freed, killed or destroyed.  The changed objects in
-  memory aren't in it until the flush, so its bytes aren't "the changes not yet committed".
 - Step 7: ObjectsLocking takes the threads' read level from CObjects::IsWriteThrough (ObjectsLock.cpp), and
   CEvolverFile overrides IsWriteThrough.  Taking the parameter from the factory reaches about 130 files, HCP65's kernal
   Codabase tests among them.
