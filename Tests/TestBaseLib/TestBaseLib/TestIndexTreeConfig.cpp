@@ -10,6 +10,8 @@
 #include "BaseLib/LocalMallocatorConstructors.h"
 #include "BaseLib/DataOrderers.h"
 #include "BaseLib/FileBasic.h"
+#include "BaseLib/Logger.h"
+#include "BaseLib/MemoryFile.h"
 #include "TestLib/Assert.h"
 
 
@@ -152,6 +154,51 @@ void TestIndexTreeMemoryConfigLocalMallocatorReading(void)
 }
 
 
+//A config that reads only its key order, which Init and Read do on the way to the rest.
+class CTestKeyReverseConfig : public CIndexTreeMemoryConfig
+{
+public:
+	EIndexKeyReverse TestReadKeyReverse(CFileReader* pcFileReader) { return ReadKeyReverse(pcFileReader); }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A name in a damaged file may say it is longer than the file, be empty, or
+// have no zero at its end.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryConfigDamagedNames(void)
+{
+	CTestKeyReverseConfig	cConfig;
+	CFileBasic				cFile;
+	SLogConfig				sLogConfig;
+	size					i;
+	char					acNoZero[40];
+	lsize					auiLengths[4] = { 0, 7, 40, (lsize)1 << 30 };
+
+	memset(acNoZero, 'A', sizeof(acNoZero));
+	memcpy(acNoZero, "IKR_Yes", 7);
+	sLogConfig = gcLogger.SetSilent();
+	for (i = 0; i < 4; i++)
+	{
+		cFile.Init(MemoryFile());
+		AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+		AssertTrue(cFile.WriteSize(auiLengths[i]));
+		AssertTrue(cFile.WriteData(acNoZero, sizeof(acNoZero)));
+
+		//The seven characters alone are the name, whether or not a zero was written after them.
+		AssertTrue(cFile.Seek(0, EFSO_SET));
+		AssertInt((i == 1) ? IKR_Yes : IKR_Unknown, cConfig.TestReadKeyReverse(&cFile));
+		AssertTrue(cFile.Seek(0, EFSO_SET));
+		AssertNull(gcDataOrderers.Read(&cFile));
+		AssertTrue(cFile.Close());
+		cFile.Kill();
+	}
+	gcLogger.SetConfig(&sLogConfig);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -165,6 +212,7 @@ void TestIndexTreeMemoryConfig(void)
 
 	TestIndexTreeMemoryConfigLocalMallocatorReading();
 	TestIndexTreeMemoryConfigGlobalMallocatorReading();
+	TestIndexTreeMemoryConfigDamagedNames();
 
 	DataOrderersKill();
 	MemoryKill();

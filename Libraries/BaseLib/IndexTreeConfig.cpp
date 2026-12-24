@@ -1,6 +1,5 @@
 #include "GlobalMemory.h"
 #include "Logger.h"
-#include "StackMemory.h"
 #include "DataOrderers.h"
 #include "IndexTreeConfig.h"
 #include "ErrorTypes.h"
@@ -46,22 +45,13 @@ void CIndexTreeConfig::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 EIndexKeyReverse CIndexTreeConfig::ReadKeyReverse(CFileReader* pcFileReader)
 {
-	size				iLength;
-	CStackMemory<32>	cStack;
-	char*				szName;
+	char				szName[32];
 	EIndexKeyReverse	eKeyReverse;
 
-	if (!pcFileReader->ReadStringLength(&iLength))
-	{
-		gcLogger.Error2(__METHOD__, " Could not read Key Reverse name length.", NULL);
-		return IKR_Unknown;
-	}
-
-	szName = (char*)cStack.Init(iLength);
-	if (!pcFileReader->ReadStringChars(szName, iLength))
+	//A longer name, which only a damaged file has, is cut short and matches neither.
+	if (!pcFileReader->ReadString(szName, sizeof(szName)))
 	{
 		gcLogger.Error2(__METHOD__, " Could not read Key Reverse name.", NULL);
-		cStack.Kill();
 		return IKR_Unknown;
 	}
 
@@ -78,7 +68,6 @@ EIndexKeyReverse CIndexTreeConfig::ReadKeyReverse(CFileReader* pcFileReader)
 		gcLogger.Error2(__METHOD__, " Could not match Key Reverse name.", NULL);
 		eKeyReverse = IKR_Unknown;
 	}
-	cStack.Kill();
 
 	return eKeyReverse;
 }

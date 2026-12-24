@@ -55,7 +55,6 @@ bool CDataOrderers::Add(CIndexTreeDataOrderer* pcMalloc)
 //////////////////////////////////////////////////////////////////////////
 CIndexTreeDataOrderer* CDataOrderers::Read(CFileReader* pcFileReader)
 {
-	size						iLength;
 	char						szName[1024];
 	CIndexTreeDataOrderer**		ppcDataOrderer;
 	CIndexTreeDataOrderer*		pcDataOrderer;
@@ -65,19 +64,7 @@ CIndexTreeDataOrderer* CDataOrderers::Read(CFileReader* pcFileReader)
 		return NULL;
 	}
 
-	if (!pcFileReader->ReadStringLength(&iLength))
-	{
-		gcLogger.Error2(__METHOD__, " Could not read data orderer name length.", NULL);
-		return NULL;
-	}
-
-	if (iLength >= 1024)
-	{
-		gcLogger.Error2(__METHOD__, " Could not read data orderer name, too long [", SizeToString(iLength), "].", NULL);
-		return NULL;
-	}
-
-	if (!pcFileReader->ReadStringChars(szName, iLength))
+	if (!pcFileReader->ReadString(szName, sizeof(szName)))
 	{
 		gcLogger.Error2(__METHOD__, " Could not read data orderer name.", NULL);
 		return NULL;

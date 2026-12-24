@@ -95,8 +95,8 @@ isn't initialised.
 
 ### [`CIndexTreeConfig::ReadKeyReverse`]
 
-Reads the key order as Write wrote it, into a buffer as long as the string says, on the stack up to 32 bytes and on
-the heap beyond.
+Reads the key order as Write wrote it.  A name of more than 31 characters, which only a damaged file has, is cut
+short ([`CFileReader::ReadString`]) and is neither.
 
 - Returns: [`IKR_Yes`] or [`IKR_No`]; [`IKR_Unknown`], logging an error, if it couldn't be read or is neither.
 
