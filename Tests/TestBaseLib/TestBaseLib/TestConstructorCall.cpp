@@ -58,6 +58,27 @@ void TestConstructorPostMalloc(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Several of a subclass that needs its constructor, of a class that doesn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestConstructorPostMallocSubclasses(void)
+{
+	struct SPlain { int i; };
+	struct SSeven : public SPlain { int j; SSeven(void) { j = 7; } };
+	CPostMalloc<SPlain>		cPostMalloc;
+	SSeven*					psSeven;
+
+	psSeven = (SSeven*)malloc(sizeof(SSeven) * 3);
+	memset((void*)psSeven, 0, sizeof(SSeven) * 3);
+	cPostMalloc.PostMalloc(psSeven, 3, sizeof(SSeven));
+	AssertInt(7, psSeven[0].j);
+	AssertInt(7, psSeven[2].j);
+	free(psSeven);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestConstructorCall(void)
@@ -66,6 +87,7 @@ void TestConstructorCall(void)
 
 	TestConstructorVirtual();
 	TestConstructorPostMalloc();
+	TestConstructorPostMallocSubclasses();
 
 	TestStatistics();
 }

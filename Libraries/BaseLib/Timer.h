@@ -33,6 +33,7 @@ class CTimer
 private:
 	int64	miStart;
 	int64	miStart2;
+	int64	miUpdateMicroseconds;  //When the last update was, on GetDebugMicroseconds' clock.
 
 public:
 	int64	miTotalTime;  //Time in milliseconds since the timer was intialised/reset.

@@ -107,7 +107,11 @@ int CSocket::Receive(void* pvBuffer, int iBufferLength)
 {
 	ssize_t		iResult;
 
-	iResult = recv(SocketHandle(maSocket), pvBuffer, iBufferLength, 0);
+	do
+	{
+		iResult = recv(SocketHandle(maSocket), pvBuffer, iBufferLength, 0);
+	}
+	while ((iResult < 0) && (errno == EINTR));
 	if (iResult < 0)
 	{
 		gcLogger.Error2(__METHOD__, " recv failed [", LastSocketErrorToString(), "].", NULL);
@@ -129,7 +133,11 @@ int CSocket::Send(void* pvBuffer, int iBufferLength)
 	ssize_t		iSendResult;
 
 	//MSG_NOSIGNAL stops a closed connection raising SIGPIPE (which kills the process) instead of returning an error like Windows.
-	iSendResult = send(SocketHandle(maSocket), pvBuffer, iBufferLength, MSG_NOSIGNAL);
+	do
+	{
+		iSendResult = send(SocketHandle(maSocket), pvBuffer, iBufferLength, MSG_NOSIGNAL);
+	}
+	while ((iSendResult < 0) && (errno == EINTR));
 	if (iSendResult < 0)
 	{
 		gcLogger.Error2(__METHOD__, " send failed [", LastSocketErrorToString(), "].", NULL);

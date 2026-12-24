@@ -142,7 +142,7 @@ Class* CPostMalloc<Class>::PostMalloc(Subclass* pv, lsize iNumElements, lsize iS
 	lsize		i;
 	Subclass*	pvElement;
 
-	if ((pv != NULL) && RequiresVirtualFunctionTable())
+	if ((pv != NULL) && !IsTriviallyDefaultConstructible<Subclass>())
 	{
 		pvElement = pv;
 		for (i = 0; i < iNumElements; i++)

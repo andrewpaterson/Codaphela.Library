@@ -44,13 +44,12 @@ Declared, with no body: a call of it doesn't link.
 
 ### [`CDate::Save`]
 
-Writes the year as two bytes, then the month and the day as a byte each.  It goes on after a write that fails.
+Writes the year as two bytes, then the month and the day as a byte each, stopping at a write that fails.
 
-- Returns: false if any of the three writes failed.
+- Returns: false if a write failed.
 
 ### [`CDate::Load`]
 
-Reads the year, the month and the day as Save wrote them.  It goes on after a read that fails, so the fields after
-it may be read from the wrong bytes.
+Reads the year, the month and the day as Save wrote them, stopping at a read that fails.
 
-- Returns: false if any of the three reads failed.
+- Returns: false if a read failed.

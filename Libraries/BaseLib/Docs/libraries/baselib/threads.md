@@ -203,10 +203,5 @@ TestBaseLib built with threads for the kernal.  [`CTimer`] has no test.
   priorities or processors of their own.
 - A [`CListenSocket`] is IPv4 only.
 - Nothing is encrypted and no one is asked who they are: a caller that needs either does it over the socket.
-- [`CSocket::Receive`] and [`CSocket::Send`] fail if a signal interrupts them; the All forms try again.  This is
-  read from the code.
-- [`CTimer::Reset`] leaves the total time as it was until the next update.  Seen in a test.
 - Sockets aren't built for the HCP65.  A program that calls one doesn't link.
-- [`CTimer`]'s updates a second are worked out from whole milliseconds, so more than 1,000 updates a second read
-  as 0.  This is read from the code.
 - The 65C64 has one thread.  [`CNativeThread::Start`] there logs an error and returns false.

@@ -4,6 +4,9 @@
 #include <new>
 #include <stdio.h>
 #include <string.h>
+#ifdef LINUX_GNU
+#include <sys/resource.h>
+#endif // LINUX_GNU
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
@@ -405,6 +408,39 @@ void TestDirectoryWatcherInit(void)
 }
 
 
+#ifdef LINUX_GNU
+//////////////////////////////////////////////////////////////////////////
+//
+// A watcher whose wait fails has stopped, and says so.  A limit of one open
+// file makes poll refuse the watcher's two.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDirectoryWatcherWaitFails(void)
+{
+	CDirectoryWatcher	cWatcher;
+	struct rlimit		sSaved;
+	struct rlimit		sOne;
+	int					i;
+
+	AssertTrue(cWatcher.Init());
+	AssertTrue(cWatcher.IsRunning());
+	getrlimit(RLIMIT_NOFILE, &sSaved);
+	sOne = sSaved;
+	sOne.rlim_cur = 1;
+	setrlimit(RLIMIT_NOFILE, &sOne);
+	cWatcher.CompareTracked();
+	for (i = 0; (i < 2000) && cWatcher.IsRunning(); i++)
+	{
+		ThreadSleep(1);
+	}
+	setrlimit(RLIMIT_NOFILE, &sSaved);
+	AssertFalse(cWatcher.IsRunning());
+	cWatcher.Kill();
+	AssertFalse(cWatcher.IsRunning());
+}
+#endif // LINUX_GNU
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -419,6 +455,9 @@ void TestDirectoryWatcher(void)
 
 	TestDirectoryWatcherFileStamp();
 	TestDirectoryWatcherInit();
+#ifdef LINUX_GNU
+	TestDirectoryWatcherWaitFails();
+#endif // LINUX_GNU
 	TestDirectoryWatcherChanges();
 	TestDirectoryWatcherTrack();
 	TestDirectoryWatcherLost();

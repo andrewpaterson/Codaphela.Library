@@ -196,8 +196,8 @@ A cell is whatever is between two separators.  Quotes mean nothing, so a cell ca
 
 A [`CPropertiesFile`] is lines of `name = value`, kept in a [`CMapStringString`].  The name is an identifier and the
 value is the rest of the line.  A name with no `=` is a property whose value is empty, and is written back as the
-name alone.  [`CPropertiesFile::Write`] writes the properties in the map's order, which is sorted by name.  A line that
-is neither, such as a comment, is skipped.
+name alone.  [`CPropertiesFile::Write`] writes the properties in the map's order, which is sorted by name.  A line
+that is neither, such as a comment, is skipped.
 
 ### Intel HEX
 
@@ -241,8 +241,8 @@ from their names:
   look into a path where it is, copying nothing.
 - [`CFileUtil::CollapsePath`] takes `.` and `..` out of a path.  [`CFileUtil::FullPath`] makes a path absolute from
   the current folder and collapses it.
-- [`CFileUtil::RelativePath`] makes a full path one from a full folder, with a `..` for each folder left, and leaves it
-  as it is when they have nothing in common, as on two drives.
+- [`CFileUtil::RelativePath`] makes a full path one from a full folder, with a `..` for each folder left, and leaves
+  it as it is when they have nothing in common, as on two drives.
 - [`CFileUtil::TouchDir`] makes a folder and every folder above it that isn't there.  It looks first with one
   `stat`, since most calls are for a folder that exists, and returns true only if it made something.
 - [`CFileUtil::Rename`] replaces a file that already has the new name.
@@ -310,7 +310,7 @@ neighbours.
   header says its Init returns false on the HCP65, but no such Init exists.
 - [`CAbstractFile::Read`] and [`CAbstractFile::Write`] of an element of no bytes return 0 on a [`CDiskFile`] and 1 on
   a [`CMemoryFile`].
-- If the directory watcher's wait on the operating system fails, its thread ends.
-  [`CDirectoryWatcher::IsRunning`] still says true and what is asked of it afterwards is never done.  On Linux a
-  watched folder that is itself deleted isn't told.  Both are read from the code.
+- If the directory watcher's wait on the operating system fails, its thread ends, [`CDirectoryWatcher::IsRunning`]
+  says so, and what is asked of it afterwards is never done.  On Linux a watched folder that is itself deleted isn't
+  told.  This is read from the code.
 - No file of the chain compresses or encrypts what passes through it.

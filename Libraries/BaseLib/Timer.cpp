@@ -35,6 +35,7 @@ void CTimer::Init(void)
 {
 	miStart = GetDebugTickCount();
 	miStart2 = miStart;
+	miUpdateMicroseconds = GetDebugMicroseconds();
 	miTotalTime = 0;
 	miUpdateTime = 0;
 	mfTotalTime = 0.0f;
@@ -50,6 +51,7 @@ void CTimer::Init(void)
 void CTimer::Update(void)
 {
 	int64	iTime;
+	int64	iMicroseconds;
 
 	iTime = GetDebugTickCount();
 
@@ -60,7 +62,10 @@ void CTimer::Update(void)
 
 	//And in seconds.
 	mfTotalTime = (float)miTotalTime * (1.0f / 1000.0f);
-	mfUpdateTime = (float)miUpdateTime * (1.0f / 1000.0f);
+	//The update's from microseconds: updates can come closer together than a millisecond.
+	iMicroseconds = GetDebugMicroseconds();
+	mfUpdateTime = (float)(iMicroseconds - miUpdateMicroseconds) * (1.0f / 1000000.0f);
+	miUpdateMicroseconds = iMicroseconds;
 	if (mfUpdateTime != 0.0f)
 	{
 		mfUpdatesPerSecond = 1.0f / mfUpdateTime;
@@ -80,6 +85,7 @@ void CTimer::Reset(void)
 {
 	miStart = GetDebugTickCount();
 	miTotalTime = 0;
+	mfTotalTime = 0.0f;
 }
 
 

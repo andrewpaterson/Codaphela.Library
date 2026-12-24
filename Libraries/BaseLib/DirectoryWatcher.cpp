@@ -72,6 +72,7 @@ bool CDirectoryWatcher::Init(lsize uiBufferSize)
 	mcChanged.Init();
 	mbLost = false;
 	mbStop = false;
+	mbFailed = false;
 	muiBufferSize = uiBufferSize;
 	muiWatched = 0;
 	muiTracked = 0;
@@ -297,7 +298,19 @@ size CDirectoryWatcher::NumCompares(void)
 }
 
 
-bool CDirectoryWatcher::IsRunning(void) { return mbRunning; }
+bool CDirectoryWatcher::IsRunning(void)
+{
+	bool	bFailed;
+
+	if (!mbRunning)
+	{
+		return false;
+	}
+	mcMutex.Lock();
+	bFailed = mbFailed;
+	mcMutex.Unlock();
+	return !bFailed;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -410,6 +423,9 @@ void CDirectoryWatcher::Run(void)
 		if (!bCompare && !WaitNative())
 		{
 			Lost();
+			mcMutex.Lock();
+			mbFailed = true;
+			mcMutex.Unlock();
 			break;
 		}
 	}

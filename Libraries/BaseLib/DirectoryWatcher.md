@@ -103,8 +103,8 @@ NumWatched, NumTracked and NumCompares say when it has.
 
 What isn't done, read from the code and not run:
 
-- If the platform's wait fails, the thread ends.  TakeChanges says once that changes were lost, IsRunning still
-  returns true, and later requests are never carried out.
+- If the platform's wait fails, the thread ends.  TakeChanges says once that changes were lost, IsRunning returns
+  false, and later requests are never carried out.
 - On Linux a watched folder that is itself deleted isn't told, and stays counted as watched.
 - On Linux one folder watched under two spellings of its name has one watch from the platform: its changes are told
   under the spelling watched first, and Unwatch of either ends the watch for both.
@@ -173,6 +173,10 @@ Whether changes were lost since the last TakeChanges, which clears it.
 ### [`CDirectoryWatcher::mbStop`]
 
 Whether the thread is to stop.  Kill sets it; TakeRequests returns false once it is set.
+
+### [`CDirectoryWatcher::mbFailed`]
+
+Whether the thread's wait failed (WaitNative) and the thread has ended by itself.  Init clears it.
 
 ### [`CDirectoryWatcher::muiBufferSize`]
 
@@ -254,7 +258,7 @@ compare is done when it has gone up.
 
 ### [`CDirectoryWatcher::IsRunning`]
 
-Whether Init started the thread and Kill hasn't been called.  It stays true if the thread ended by itself.
+Whether the watcher's thread is running: Init started it, Kill hasn't been called, and its wait hasn't failed.
 
 ### [`CDirectoryWatcher::Changed`]
 

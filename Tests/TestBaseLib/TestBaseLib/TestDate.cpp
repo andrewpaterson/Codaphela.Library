@@ -1,6 +1,10 @@
 #include <string.h>
 #include <time.h>
 #include "BaseLib/DateTime.h"
+#include "BaseLib/Date.h"
+#include "BaseLib/MemoryFile.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/Timer.h"
 #include "TestLib/Assert.h"
 
 
@@ -73,6 +77,75 @@ void TestDateTimeInitNow(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A write or a read that fails is the last.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDateSaveFails(void)
+{
+	class CFailingFile : public CMemoryFile
+	{
+	public:
+		int		miCalls;
+
+		lsize	Write(const void*, lsize, lsize) override { miCalls++; return 0; }
+		lsize	Read(void*, lsize, lsize) override { miCalls++; return 0; }
+	};
+	CFailingFile	cFailing;
+	CFileBasic		cFile;
+	CDate			cDate;
+
+	cFailing.Init();
+	cFailing.mbBasicFileMustFree = false;
+	cFailing.miCalls = 0;
+	cFile.Init(&cFailing);
+	cDate.Init(2026, 12, 24);
+	AssertFalse(cDate.Save(&cFile));
+	AssertInt(1, cFailing.miCalls);
+	AssertFalse(cDate.Load(&cFile));
+	AssertInt(2, cFailing.miCalls);
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A reset clears both totals, and updates can come closer together than a millisecond.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTimer(void)
+{
+	CTimer	cTimer;
+	int64	iStart;
+	float	fMost;
+	int		i;
+
+	cTimer.Init();
+	iStart = GetDebugTickCount();
+	while (GetDebugTickCount() < iStart + 3)
+	{
+	}
+	cTimer.Update();
+	AssertTrue(cTimer.GetTotalTimeInSeconds() > 0.0f);
+	cTimer.Reset();
+	AssertFloat(0.0f, cTimer.GetTotalTimeInSeconds(), 5);
+
+	fMost = 0.0f;
+	for (i = 0; i < 1000; i++)
+	{
+		cTimer.Update();
+		iStart = GetDebugMicroseconds();
+		while (GetDebugMicroseconds() < iStart + 20)
+		{
+		}
+		fMost = (cTimer.mfUpdatesPerSecond > fMost) ? cTimer.mfUpdatesPerSecond : fMost;
+	}
+	AssertTrue(fMost > 1000.0f);
+	cTimer.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDate(void)
@@ -81,6 +154,8 @@ void TestDate(void)
 
 	TestDateTimeInitTime();
 	TestDateTimeInitNow();
+	TestDateSaveFails();
+	TestTimer();
 
 	TestStatistics();
 }

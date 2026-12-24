@@ -59,8 +59,7 @@ end has closed stays open here until Close.
 ### [`CSocket::Receive`]
 
 Receives up to iBufferLength bytes into pvBuffer, waiting until at least one has come.  It returns as soon as it
-has some, which may be fewer than asked for.  On Linux a signal that interrupts the wait makes it fail;
-ReceiveAll tries again.
+has some, which may be fewer than asked for.  A signal that interrupts the wait doesn't end it.
 
 - Returns: how many bytes it received; 0 if the other end has closed the connection;
   [`SOCKET_RESULT_ERROR`] (-1), with an error logged, if the receive failed or the socket has no connection.

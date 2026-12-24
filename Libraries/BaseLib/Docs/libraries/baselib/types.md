@@ -284,9 +284,6 @@ use it do.  TestTypeParser writes a GUID and reads it back.
   and seconds.
 - [`CLife::Kill`] frees with `#!text free`, so an object to be freed must have come from `#!text malloc`, and one
   life given to two receivers as to be killed and freed is ended twice.  This is read from the code.
-- The form of [`CPostMalloc::PostMalloc`] that takes a subclass and a count tests the base class where the form
-  for one object tests the subclass.  Nothing calls it.  This is read from the code.
-- [`CDate::Save`] and [`CDate::Load`] go on after a write or a read that failed.  This is read from the code.
 - Nothing but its test uses the function caller.
 - [`CConstructors::Construct`] copies an object's bytes.  A class whose constructor allocates, or keeps a pointer
   to itself, would be wrong made this way; no class registered does.

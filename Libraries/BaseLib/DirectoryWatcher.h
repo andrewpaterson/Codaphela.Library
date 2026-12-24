@@ -72,6 +72,7 @@ protected:
 	CDirectoryWatcherPaths	mcChanged;			//Changed paths, each once, until taken.
 	bool					mbLost;				//Changes were lost since the last take.
 	bool					mbStop;				//The thread is to stop.
+	bool					mbFailed;			//The wait failed, and the thread has ended.
 	lsize					muiBufferSize;		//Bytes of each folder's notification buffer (Windows); 64KB is past a 16 bit size.
 	size					muiWatched;			//How many folders the thread watches, for the user to ask.
 	size					muiTracked;			//And how many files it tracks.

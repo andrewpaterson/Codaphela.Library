@@ -1,10 +1,15 @@
 #include <stdlib.h>
 #include <string.h>
+#ifdef LINUX_GNU
+#include <signal.h>
+#include <pthread.h>
+#endif // LINUX_GNU
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChar.h"
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/Socket.h"
 #include "BaseLib/ListenSocket.h"
+#include "BaseLib/NativeThread.h"
 #include "BaseLib/LogToMemory.h"
 #include "ThreadLib/AtomicInt.h"
 #include "BaseLib/Mutex.h"
@@ -840,6 +845,88 @@ void TestConnectSocketAgain(void)
 }
 
 
+#ifdef LINUX_GNU
+struct SSocketInterrupter
+{
+	pthread_t	sThread;	//The one that waits.
+	CSocket*	pcSocket;	//The other end.
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void SocketInterrupted(int)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void InterruptSocket(void* pv)
+{
+	SSocketInterrupter*	psInterrupter;
+	uint8				ui;
+	int					i;
+
+	psInterrupter = (SSocketInterrupter*)pv;
+	for (i = 0; i < 5; i++)
+	{
+		ThreadSleep(20);
+		pthread_kill(psInterrupter->sThread, SIGUSR1);
+	}
+	ThreadSleep(20);
+	ui = 9;
+	psInterrupter->pcSocket->SendAll(&ui, 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A signal while a Receive waits doesn't end it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSocketInterrupted(void)
+{
+	CListenSocket		cListen;
+	CConnectSocket		cConnect;
+	CSocket				cAccepted;
+	CNativeThread		cThread;
+	SSocketInterrupter	sInterrupter;
+	struct sigaction	sAction;
+	struct sigaction	sSaved;
+	uint8				ui;
+
+	AssertTrue(cListen.Init("127.0.0.1", 0));
+	cConnect.Init("127.0.0.1", cListen.GetPort());
+	cAccepted.Init(0);
+	AssertTrue(cConnect.Connect());
+	AssertTrue(cListen.Accept(&cAccepted, CHANNEL_TEST_TIMEOUT));
+
+	memset(&sAction, 0, sizeof(sAction));
+	sAction.sa_handler = SocketInterrupted;
+	sigaction(SIGUSR1, &sAction, &sSaved);
+	sInterrupter.sThread = pthread_self();
+	sInterrupter.pcSocket = &cConnect;
+	cThread.Init();
+	AssertTrue(cThread.Start(InterruptSocket, &sInterrupter));
+	ui = 0;
+	AssertInt(1, cAccepted.Receive(&ui, 1));
+	AssertInt(9, ui);
+	cThread.Join();
+	cThread.Kill();
+	sigaction(SIGUSR1, &sSaved, NULL);
+
+	cConnect.Kill();
+	cAccepted.Kill();
+	cListen.Kill();
+}
+#endif // LINUX_GNU
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -854,6 +941,9 @@ void TestProcessChannel(void)
 	TestChannelExists();
 	TestChannelConnectWhileMade();
 	TestConnectSocketAgain();
+#ifdef LINUX_GNU
+	TestSocketInterrupted();
+#endif // LINUX_GNU
 
 	SocketsKill();
 	TestStatistics();

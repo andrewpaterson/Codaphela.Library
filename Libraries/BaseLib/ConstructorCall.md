@@ -25,9 +25,8 @@ for the elements it inserts.
 
 The other two forms are templates, given a pointer to a class derived from Class.  PostMalloc(pv) constructs one
 object of the derived class, if that class has anything to construct; StandardLib's [`CClass`] makes each field's
-own class this way.  PostMalloc(pv, iNumElements, iStride) constructs that many of the derived class, but only if
-Class has anything to construct: it asks RequiresVirtualFunctionTable, which is about Class, where the one object
-form asks about the derived class.  Nothing calls this form.
+own class this way.  PostMalloc(pv, iNumElements, iStride) constructs that many of the derived class, on the same
+condition.  Only its test calls this form.
 
 - `pv`: the memory, already allocated; it isn't zeroed here.
 - `iStride`: the bytes from one element to the next.

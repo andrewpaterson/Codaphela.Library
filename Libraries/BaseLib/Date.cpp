@@ -66,12 +66,7 @@ void CDate::Today(void)
 //////////////////////////////////////////////////////////////////////////
 bool CDate::Save(CFileWriter* pcFileWriter)
 {
-	bool	bResult;
-
-	bResult = pcFileWriter->WriteInt16(miYear);
-	bResult &= pcFileWriter->WriteInt8(miMonth);
-	bResult &= pcFileWriter->WriteInt8(miDay);
-	return bResult;
+	return pcFileWriter->WriteInt16(miYear) && pcFileWriter->WriteInt8(miMonth) && pcFileWriter->WriteInt8(miDay);
 }
 
 
@@ -81,11 +76,6 @@ bool CDate::Save(CFileWriter* pcFileWriter)
 //////////////////////////////////////////////////////////////////////////
 bool CDate::Load(CFileReader* pcFileReader)
 {
-	bool	bResult;
-
-	bResult = pcFileReader->ReadInt16(&miYear);
-	bResult &= pcFileReader->ReadInt8(&miMonth);
-	bResult &= pcFileReader->ReadInt8(&miDay);
-	return bResult;
+	return pcFileReader->ReadInt16(&miYear) && pcFileReader->ReadInt8(&miMonth) && pcFileReader->ReadInt8(&miDay);
 }
 

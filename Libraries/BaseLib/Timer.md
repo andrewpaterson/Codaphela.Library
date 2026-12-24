@@ -12,7 +12,8 @@ for timing what takes less than a millisecond; the timer doesn't use it.
 
 How it is driven:
 
-- A frame loop calls Update once a frame and reads the frame's length (GetUpdateTimeInSeconds).  WindowLib's window keeps one this way.
+- A frame loop calls Update once a frame and reads the frame's length (GetUpdateTimeInSeconds).  WindowLib's window
+  keeps one this way.
 - Code timing a piece of work calls Init before it and Update after, then reads the total.
   TestLib times a test run so.
 
@@ -31,6 +32,10 @@ The clock's milliseconds when the timer was initialised or last reset: the total
 The clock's milliseconds at the last Update, or at Init if there has been none: the update time is counted from
 it.  Reset doesn't change it.
 
+### [`CTimer::miUpdateMicroseconds`]
+
+[`GetDebugMicroseconds`] at the last Update, or at Init, which mfUpdateTime is counted from.  Reset doesn't change it.
+
 ### [`CTimer::miTotalTime`]
 
 The milliseconds from the start to the last Update.  Init and Reset set it to 0.
@@ -41,17 +46,17 @@ The milliseconds from the Update before to the last Update; for the first Update
 
 ### [`CTimer::mfTotalTime`]
 
-miTotalTime in seconds.  Update sets it and Init clears it.  Reset doesn't: after a Reset it keeps the old total
-until the next Update, while miTotalTime is 0 (run to see it).
+miTotalTime in seconds.  Update sets it, and Init and Reset set it to 0.
 
 ### [`CTimer::mfUpdateTime`]
 
-miUpdateTime in seconds.
+The seconds from the Update before to the last Update, worked out from microseconds: two updates can be in one
+millisecond, where miUpdateTime is 0.
 
 ### [`CTimer::mfUpdatesPerSecond`]
 
 One over mfUpdateTime, which is the rate the updates are coming at, judged from the last one alone: it isn't
-averaged.  It is 0 when the update time is 0.
+averaged.  It is 0 when the update time is less than a microsecond.
 
 ### [`CTimer::Init`]
 
@@ -64,9 +69,8 @@ seconds too, and the updates a second.  It then notes the clock as the last upda
 
 ### [`CTimer::Reset`]
 
-Starts the total again from now: notes the clock as the start and sets miTotalTime to 0.  It leaves the last
-update's time alone, so the next Update's update time is still measured from the Update before, and it leaves
-mfTotalTime at its old value until then.
+Starts the total again from now: notes the clock as the start and sets both totals to 0.  It leaves the last update's
+time alone, so the next Update's update time is still measured from the Update before.
 
 ### [`CTimer::Kill`]
 
