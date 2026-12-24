@@ -113,8 +113,8 @@ on the others, the HCP65 included.  What the files hold is of fixed width, in li
 - A node of the index keeps its data's size in memory as well as in the file.  A descriptor's differs from build to
   build, so 40 is written, a 64 bit build's, and each build takes its own when it reads
   ([`CIndexTreeFileDataCallback::IndexTreeSourceSizeFromFile`]).
-- What a record's own bytes mean is its writer's business.  StandardLib's objects are the same on every build too
-  ([Objects](../standardlib/objects.md#every-build-writes-the-same)).
+- What a record's own bytes mean is its writer's business.  StandardLib's objects aren't the same in every build: see
+  Not done.
 
 **A list that makes no sense is refused.**  Each entry must be in its place, its record size must be one a record can
 have, and its number must follow from the entries before it.  If one isn't so, [`CCodabase::Start`] fails with an
@@ -231,8 +231,8 @@ layer made over it reads ([Evolver](../standardlib/evolver.md#layered-stacks)). 
 
 A program names the schema its stores are of, and its classes' major and minor version, before a store is first used
 ([`CObjects::SetSchemaIdentity`]).  Before the store's first read or write, [`CObjects::CheckSchema`] checks its
-schema against the program, in this order: an evolution started and not finished, the schema's name, the sizes on
-disk, the major version, then every class the store holds, described as an object of it is now.  What fails is logged
+schema against the program, in this order: an evolution started and not finished, the schema's name, the build's
+sizes, the major version, then every class the store holds, described as an object of it is now.  What fails is logged
 once and the store refused from then.  A store that holds objects but no schema was written before stores held one,
 and is refused too.  A new store takes the program's name and versions, and a store written to takes its minor
 version. Object files hold a schema too, checked the same way before they're read
@@ -584,6 +584,13 @@ Open questions:
 - **Finding dirty objects without SetDirty** (favoured, not confirmed yet): hash each object's unmanaged fields when
   it is loaded or saved and re-hash clean ones at flush and free; or a debug-only check that catches a missed
   SetDirty.
+
+Faults.  Each is read from the code and was seen in a test program unless it says otherwise:
+
+- A store of StandardLib's objects opens only in a build with the same sizes as the one that wrote it, though the
+  Codabase under it opens in any.  Its schema holds the sizes of an int, a [`size`] and a pointer, and
+  [`CObjects::CheckSchemaAgainstProgram`] refuses others.  Every build writes an object's fields the same now, but a
+  store written before that by a build of other sizes holds them in that build's, so the check stays.
 
 Not built:
 
