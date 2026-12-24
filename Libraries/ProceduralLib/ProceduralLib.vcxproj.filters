@@ -69,6 +69,12 @@
     <ClCompile Include="ShapeRock.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
+    <ClCompile Include="Growth.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
+    <ClCompile Include="GrowthShade.cpp">
+      <Filter>Source\Generator</Filter>
+    </ClCompile>
     <ClCompile Include="MeshRock.cpp">
       <Filter>Source\Generator</Filter>
     </ClCompile>
@@ -161,6 +167,12 @@
     <ClInclude Include="ShapeRock.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
+    <ClInclude Include="Growth.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
+    <ClInclude Include="GrowthShade.h">
+      <Filter>Source\Generator</Filter>
+    </ClInclude>
     <ClInclude Include="MeshRock.h">
       <Filter>Source\Generator</Filter>
     </ClInclude>
@@ -230,6 +242,9 @@
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\generators.md">
+      <Filter>Docs\libraries\procedurallib</Filter>
+    </None>
+    <None Include="Docs\libraries\procedurallib\growth.md">
       <Filter>Docs\libraries\procedurallib</Filter>
     </None>
     <None Include="Docs\libraries\procedurallib\textures.md">

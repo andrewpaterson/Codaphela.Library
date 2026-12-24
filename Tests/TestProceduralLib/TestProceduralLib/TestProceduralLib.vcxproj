@@ -83,6 +83,7 @@
     <ClCompile Include="TestShapeDisplaced.cpp" />
     <ClCompile Include="TestMeshGenerator.cpp" />
     <ClCompile Include="TestMeshRock.cpp" />
+    <ClCompile Include="TestGrowth.cpp" />
     <ClCompile Include="TestShapeScene.cpp" />
     <ClCompile Include="TestMeshShapeNormals.cpp" />
     <ClCompile Include="ShapeSceneHelper.cpp" />

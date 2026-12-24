@@ -97,7 +97,7 @@ Release x64, on a machine busy with other builds (2026-12-24), roughness 0.5:
 
 - Two bumps may meet within a cell, so a rough rock's mesh can have a corner or an edge where two parts of the surface
   touch (the isosurface's [known limits](isosurface.md#known-limits)). It's closed all the same.
-- Growth: the trees, plants and climbers.
+- The trees, plants and climbers. What they'll be made of is grown ([Growth](growth.md)).
 
 Its tests are `TestProceduralLib/TestMeshGenerator.cpp` and `TestProceduralLib/TestMeshRock.cpp`; the times are printed
 when `ROCK_REPORT` is set.

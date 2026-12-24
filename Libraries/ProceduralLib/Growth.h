@@ -1,0 +1,145 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela ProceduralLib
+
+Codaphela ProceduralLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela ProceduralLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#ifndef __GROWTH_H__
+#define __GROWTH_H__
+#include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/Float32Vec3.h"
+#include "GrowthShade.h"
+
+
+#define GROWTH_MOST_BUDS	8		//The most buds a joint may have.
+#define GROWTH_MOST_POINTS	200000	//It grows no more once it has as many.
+
+
+//How a plant grows.  Angles are in radians.
+struct SGrowth
+{
+	uint32	uiSeed;
+	float32	fLength;  //A length of stem's, between joints: the unit it grows by.
+	float32	fTwig;  //The radius of a stem with one leaf's worth above it.
+	float32	fThicken;  //How a branch's thickness is had from those it carries: their radii to this power are added.  2 to 3; less is thicker.
+	float32	fVigour;  //Lengths of stem a year for each bud in full light.
+	float32	fTrunk;  //0 to 1: how much of what reaches a fork goes on along the stem and not to its side.  Over a half, one straight trunk.
+	int32	iBuds;  //At each joint, evenly round it.
+	float32	fTurn;  //Of each joint's buds from the last one's, round the stem.
+	float32	fAngle;  //Of a side branch from its stem.
+	float32	fLight;  //How strongly it bends to the light,
+	float32	fRise;  //and side branches up, or down if it's below 0.
+	float32	fWander;  //How far each length turns at random.
+	float32	fForks;  //The chance that a stem's end dies each year, so its sides take over.
+	float32	fShade;  //How much of the light each length of stem takes from what's under it.
+	float32	fShed;  //A branch with less light than this for each of its lengths is shed.
+	int32	iBudYears;  //How many years a bud waits to grow before it dies.
+
+	void	Init(void);  //A broad tree of the temperate kind.
+};
+
+
+//A joint of the plant, and the length of stem that ends there.  One planted has no stem, and no parent.
+struct SGrowthPoint
+{
+	SFloat32Vec3	sPosition;
+	SFloat32Vec3	sDirection;  //The stem's, a unit, away from the root.
+	SFloat32Vec3	sSide;  //A unit across it, on the side of its first bud, and leaf.
+	float32			fRadius;
+	int32			iParent;  //-1 for one planted.  Always before it.
+	int32			iNext;  //Where its stem goes on, -1 at an end.
+	int32			iYear;  //Which it grew in, the first being 1; 0 for one planted.
+	int32			iOrder;  //0 on a trunk, 1 on a branch of it.
+	int32			iNumber;  //Of all there have been, those shed too: what's random about it is by this.
+
+	int32			iCarried;  //Lengths of stem there have been above it, and itself: its thickness.  Those shed still count.
+	uint32			uiBuds;  //The buds at it still waiting, a bit each.
+	bool			bEnd;  //Its stem may go on from it.
+};
+
+
+typedef CArrayLargeTemplate<SGrowthPoint>	CArrayGrowthPoint;
+
+
+//What a point's part of the plant has each year, while it's worked out.
+struct SGrowthFlow
+{
+	float32	fLit;  //The light at it: 1 for full.
+	float32	fLight;  //All the light the buds from it on have,
+	float32	fShare;  //and the growth that comes to it.
+	int32	iLengths;  //In it and all above.
+	float32	fWeights;  //What fShare is shared by: its stem's, its branches' and its buds'.
+	bool	bShed;
+};
+
+
+typedef CArrayLargeTemplate<SGrowthFlow>	CArrayGrowthFlow;
+
+
+//A plant's stems grown from settings and a seed, a year at a time (Palubicki 2009, "Self-organizing tree models for image
+//synthesis").  Each year:
+//
+//- every bud has the light at it, which the parts above it take from it (CGrowthShade);
+//- the light is added up from the ends to the root, and comes back as growth, shared at each fork by the light each way and how
+//  much is kept for the stem (fTrunk);
+//- a bud that has enough grows a shoot of so many lengths, which bends to the light and up or down;
+//- a branch that has too little light for its size is shed.
+//
+//So what shape it has comes of where there was light, and one beside a wall or another plant grows away from it.  What comes out is points
+//with a position, a direction, a thickness, a parent and the year each grew in: where the wood goes and where the leaves do.
+//
+//The same settings and seed make the same points, and one grown for more years passes through what one grown for fewer is.
+//Design page: Docs/libraries/procedurallib/growth.md
+class CGrowth
+{
+protected:
+	SGrowth				msGrowth;
+	CArrayGrowthPoint	masPoints;
+	CArrayGrowthFlow	masFlows;  //One for each point.
+	CGrowthShade		mcShade;
+	int32				miYear;
+	int32				miNumbers;  //Given so far.
+
+public:
+	void			Init(SGrowth* psGrowth);
+	void			Kill(void);
+
+	void			Plant(SFloat32Vec3* psPosition);
+	void			AddShade(SFloat32Vec3* psPosition, int32 iTimes);  //Something else there takes as much of the light as so many lengths of stem.
+	bool			Grow(int32 iYears, int32* piStop = NULL);  //That many more.  False if piStop, which another thread may set, stopped it.
+
+	lsize			NumPoints(void) const;
+	SGrowthPoint*	GetPoint(lsize uiPoint);
+	int32			GetYear(void) const;
+	SGrowth*		GetGrowth(void);
+	void			BudDirection(SFloat32Vec3* psDest, SGrowthPoint* psPoint, int32 iBud);
+
+protected:
+	void			GrowYear(void);
+	void			GatherLight(void);
+	bool			Shed(void);
+	void			ShareGrowth(void);
+	void			GrowShoots(void);
+	void			GrowShoot(int32 iFrom, int32 iBud, float32 fShare);
+	void			CountCarried(int32 iFirstNew);
+	int32			AddPoint(int32 iFrom, int32 iOrder, SFloat32Vec3* psDirection, float32 fLength);
+	void			SetRadii(void);
+};
+
+
+#endif // __GROWTH_H__
+
