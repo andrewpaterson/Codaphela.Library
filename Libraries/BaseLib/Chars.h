@@ -219,6 +219,7 @@ protected:
 	bool		KeepsArray(void) const;
 	bool		IsFakeEmpty(void) const;
 	Count		CStringLength(const char* szString) const;
+	void		EndCopy(void);
 	void		Unfake(void);
 	void		UnfakeIfFakeEmpty(void);
 };

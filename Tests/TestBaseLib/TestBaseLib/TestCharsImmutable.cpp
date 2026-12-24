@@ -131,6 +131,32 @@ void TestCharsImmutableStartsWith(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A short text InitLength allocated is written as any other short text is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsImmutableInitLengthReadWrite(void)
+{
+	CCharsImmutable		sz;
+	CCharsImmutable		szIn;
+	CFileBasic			cFile;
+
+	sz.InitLength(4);
+	strcpy(sz.Text(), "Four");
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_ReadWrite_Create);
+	AssertTrue(sz.WriteString(&cFile));
+	cFile.Seek(0);
+	AssertTrue(szIn.ReadString(&cFile));
+	AssertString("Four", szIn.Text());
+	cFile.Close();
+	cFile.Kill();
+	szIn.Kill();
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCharsImmutable(void)
@@ -141,6 +167,7 @@ void TestCharsImmutable(void)
 	TestCharsImmutableSizeof();
 	TestCharsImmutableSet();
 	TestCharsImmutableStartsWith();
+	TestCharsImmutableInitLengthReadWrite();
 
 	TestStatistics();
 }

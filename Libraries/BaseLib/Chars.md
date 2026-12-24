@@ -31,8 +31,7 @@ Traps, each said again at its member:
   part of a text has no zero at its end, so Text and everything that reads Text as a C string runs on past it.
 - Append(STRING), Equals, Compare, Contains and the other functions that go through Text as a C string stop at a
   zero inside the text, though Length counts it.
-- The Inserts of text and of a repeated character don't check their position: one place past the zero breaks the
-  string, and further on can crash.
+- The Inserts of text don't check their position: one place past the zero breaks the string, and further on can crash.
 - CopyIntoBuffer leaves a byte unset when the text doesn't fit.
 - Replace with a longer text replaces the occurrences found from the end, the others those found from the start.
 
@@ -59,8 +58,7 @@ Initialises the string.  Each form frees nothing the string held before: Kill fi
   memory.  NULL or [`gcSystemAllocator`] gives the same string as Init(void).
 - Init(szString) copies a C string.  NULL or an empty one gives an empty string.
 - Init(szString) and Init(psz) with a STRING copy another string's array, zero and all.  A NULL psz gives an empty
-  string.  A copy of a string that borrows part of a text (Fake) has that piece's characters and, where its zero
-  should be, the character after the piece.
+  string.  A copy of a string that borrows part of a text (Fake) has that piece's characters and a zero of its own.
 - Init(szString, iStartInclusive) copies a C string from index iStartInclusive to its zero.  It doesn't check that
   the index is inside the text.
 - Init(szString, iStartInclusive, iEndExclusive) copies the characters from iStartInclusive up to but not including
@@ -150,8 +148,8 @@ Adds to the end of the text and puts the zero back.  Each form returns the strin
 forms that add text add nothing.
 
 - Append(szString) adds a C string, up to its zero.  NULL or an empty one adds nothing.  A C string too long for
-  the string's Count is taken to have no length (CStringLength), and PrivateGrow then empties the string it was
-  to be added to; this can only happen where Count is 16 bits.
+  the string's Count is taken to have no length (CStringLength), and adds nothing; this can only happen where
+  Count is 16 bits.
 - Append(szString, iStrlen) adds iStrlen bytes, zeros among them too.
 - Append(szString) and Append(psz) with a STRING, and Append(psz) with a [`CCharsImmutable`], add the other's Text as
   a C string.  So a zero inside the other ends what is added, and a string that borrows part of a text (Fake) is
@@ -279,18 +277,22 @@ as the next call's bAppendComma.
 
 - Returns: true if the name was added.
 
+### [`CCharsBase::EndCopy`]
+
+Puts a zero at the end of a string just copied from another.  The other's last element isn't one if it borrows part of
+a text.
+
 ### [`CCharsBase::Insert`]
 
 Puts characters into the text at index iPos, moving the characters from there on up.  An iPos of Length adds at the
 end, before the zero.
 
 - Insert(iPos, c) inserts one character.  An iPos past Length does nothing.
-- Insert(iPos, c, uiCount) inserts c uiCount times.  It does nothing to an empty string, since it is the one form
-  that doesn't first give an empty string an array of its own.
+- Insert(iPos, c, uiCount) inserts c uiCount times.  An iPos past Length does nothing.
 - Insert(iPos, szString) and Insert(iPos, pszString) insert a C string's or a STRING's characters.  NULL or an
   empty one does nothing.
 
-This is a trap: only Insert(iPos, c) checks iPos.  With the other three, an iPos of Length + 1 puts the characters
+This is a trap: the two that insert a text don't check iPos.  With them, an iPos of Length + 1 puts the characters
 after the zero, which leaves a string that is longer, has a zero inside it and none at its end; and an iPos further
 on that is still within the array's room crashed ([`CArrayBlockBase::InsertNumAt`] has the fault).
 

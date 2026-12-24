@@ -44,11 +44,7 @@ the text: Set replaces all of it.  It has the reading functions of [`CChars`] (E
 and the rest), written again here, and [`ARRAY_ELEMENT_NOT_FOUND`] is their not found.  Lengths and indices are in
 bytes and case is ASCII's.
 
-Two faults, each said again at its member:
-
-- Set crashes when a text held in the object is replaced by one too long to be.
-- A text shorter than 12 characters made with InitLength is allocated all the same, and WriteString and ReadString
-  don't agree about such a string.
+A fault, said again at its member: Set crashes when a text held in the object is replaced by one too long to be.
 
 ### [`CCharsImmutable::mbMallocated`]
 
@@ -190,9 +186,9 @@ iPos past the end finds nothing.
 
 ### [`CCharsImmutable::WriteString`]
 
-Writes the string to pcWriter: its length counting the zero, as a [`size`]; then, only if the text is allocated, its
-mallocator ([`WriteMallocator`]); then the characters and the zero.  StandardLib saves an object's fields of this
-type with it.
+Writes the string to pcWriter: its length counting the zero, as a [`size`]; then, only if the length is more than
+[`MAX_EMBEDDED_CHARS`], its mallocator ([`WriteMallocator`]); then the characters and the zero.  StandardLib saves an
+object's fields of this type with it.
 
 - Returns: false if a write failed.
 
@@ -201,11 +197,6 @@ type with it.
 Reads into the string what WriteString wrote.  The string must not be initialised.  It reads the length and, if that
 is more than [`MAX_EMBEDDED_CHARS`], the mallocator.  Then it reads the characters and the zero into an array that
 grows as they are read, since the length may be a damaged file's, and initialises the string with them.
-
-It decides from the length whether a mallocator follows, where WriteString decides from how the text is held.  The
-two agree for every string the Init functions made.  For a short one made by InitLength they don't: a three
-character string written that way was read back as one character of the mallocator's bytes, and the string read
-after it failed.
 
 If it fails, the string holds nothing and needn't be killed.
 

@@ -611,21 +611,7 @@ or an array of strings with a mallocator of its own.
 
 ## Not done
 
-These are faults.  Each was seen in a test program, in a debug build on the host, unless it says otherwise.
-
-In the strings:
-
-- **A C string too long for a [`CChars`] empties the string it is appended to.**  In the 16 bit build, `abc` with
-  a text of 70,000 characters appended had a length of 0.
-- **A not-a-number float appends bytes that were never set.**  The float printer makes its text and doesn't copy
-  it out, and the append then adds whatever its buffer on the stack held.  Six bytes of the stack were appended.
-- [`CCharsImmutable::InitLength`] allocates a text of fewer than 12 characters, which the other Inits hold in the
-  object, and [`CCharsImmutable::WriteString`] and [`CCharsImmutable::ReadString`] then don't agree about it: the
-  one writes a mallocator and the other, going by the length, doesn't expect it.  This is read from the code.
-- A string copied from one that borrows part of a text has no zero at its end: the copy of `Wor` printed `Worl`.
-- The Insert of a character a number of times does nothing to an empty string.  The other Inserts work on one.
-
-Read from the code, not tested:
+A fault, read from the code and not tested:
 
 - [`CListCharsMinimal::IndexOf`] returns -1 for not found, which is [`ARRAY_ELEMENT_NOT_FOUND`] only because
   both are every bit set.

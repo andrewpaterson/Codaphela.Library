@@ -655,18 +655,13 @@ bool CCharsImmutable::WriteString(CFileWriter* pcWriter) const
 	bResult = pcWriter->WriteSize(iStrLen);
 	ReturnOnFalse(bResult);
 
-	if (mbMallocated)
+	//Whether there is a mallocator goes by the length, which is all ReadString has: InitLength allocates a short text too.
+	if (iStrLen > MAX_EMBEDDED_CHARS)
 	{
 		bResult = WriteMallocator(pcWriter, muString.sStringAlloc.pcMalloc);
 		ReturnOnFalse(bResult);
-		bResult = pcWriter->WriteData(muString.sStringAlloc.szString, iStrLen);
-		return bResult;
 	}
-	else
-	{
-		bResult = pcWriter->WriteData(muString.sz, iStrLen);
-		return bResult;
-	}
+	return pcWriter->WriteData(Text(), iStrLen);
 }
 
 

@@ -1150,6 +1150,78 @@ void TestCharsSplitFaked(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A copy of a part of a text ends where the part does.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsCopyFakePart(void)
+{
+	CChars	szPart;
+	CChars	sz;
+	CChars	szSecond;
+
+	szPart.Fake("World", 0, 3);
+	sz.Init(&szPart);
+	AssertString("Wor", sz.Text());
+	AssertSize(3, sz.Length());
+	szSecond.Init(szPart);
+	AssertString("Wor", szSecond.Text());
+	szSecond.Kill();
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsInsertCount(void)
+{
+	CChars	sz;
+
+	sz.Init();
+	sz.Insert(0, 'a', 3);
+	AssertString("aaa", sz.Text());
+	sz.Insert(1, 'b', 2);
+	AssertString("abbaa", sz.Text());
+	sz.Insert(5, 'c', 1);
+	AssertString("abbaac", sz.Text());
+	sz.Insert(7, 'd', 1);
+	sz.Insert(0, 'd', 0);
+	AssertString("abbaac", sz.Text());
+	AssertSize(6, sz.Length());
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A text with more characters than the string can count leaves it as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsAppendTooLong(void)
+{
+#ifndef BUILD_64
+#ifdef __W65C816__
+	CChars	sz;
+	char*	szLong;
+
+	szLong = (char*)malloc((lsize)70001);
+	memset(szLong, 'x', 32000);
+	memset(&szLong[32000], 'x', 32000);
+	memset(&szLong[64000], 'x', 6000);
+	szLong[70000] = '\0';
+	sz.Init("abc");
+	sz.Append(szLong);
+	AssertString("abc", sz.Text());
+	sz.Kill();
+	free(szLong);
+#endif // __W65C816__
+#endif // !BUILD_64
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1185,6 +1257,10 @@ void TestChars(void)
 	TestCharsMakeCPlusPlusEscapes();
 	TestCharsSplitFaked();
 	
+	TestCharsCopyFakePart();
+	TestCharsInsertCount();
+	TestCharsAppendTooLong();
+
 	TestStatistics();
 }
 

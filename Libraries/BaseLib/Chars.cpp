@@ -275,6 +275,7 @@ STRING* CCharsBase<STRING, TEXT>::Init(STRING szString)
 	{
 		mcText.Init();
 		mcText.Copy(&(szString.mcText));
+		EndCopy();
 	}
 	else
 	{
@@ -296,12 +297,29 @@ STRING* CCharsBase<STRING, TEXT>::Init(STRING* psz)
 	{
 		mcText.Init();
 		mcText.Copy(&(psz->mcText));
+		EndCopy();
 	}
 	else
 	{
 		InitEmpty();
 	}
 	return (STRING*)this;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Puts the zero at the end of a copy: the text copied may be a part of
+// another (Fake), which goes on where the zero would be.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class STRING, class TEXT>
+void CCharsBase<STRING, TEXT>::EndCopy(void)
+{
+	if (!mcText.IsEmpty())
+	{
+		*mcText.Tail() = '\0';
+	}
 }
 
 
@@ -663,8 +681,9 @@ STRING* CCharsBase<STRING, TEXT>::Append(const char* szString)
 
 	if (!StrEmpty(szString))
 	{
+		//0 is a text too long for the string to count, which is left as it was.
 		uiLen = CStringLength(szString);
-		pcPosition = PrivateGrow(uiLen);
+		pcPosition = (uiLen != 0) ? PrivateGrow(uiLen) : NULL;
 		if (pcPosition)
 		{
 			TEXT::SizePolicy::Copy(pcPosition, szString, uiLen);
@@ -1196,6 +1215,12 @@ void CCharsBase<STRING, TEXT>::Insert(Count iPos, char c, Count uiCount)
 {
 	Count i;
 
+	if ((uiCount == 0) || (iPos >= mcText.NumElements()))
+	{
+		return;
+	}
+
+	UnfakeIfFakeEmpty();
 	if (mcText.InsertNumAt(uiCount, iPos) == NULL)
 	{
 		return;
