@@ -286,6 +286,7 @@ void TestMeshRockReport(void)
 			}
 		}
 	}
+	cTimer.Kill();
 }
 
 

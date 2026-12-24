@@ -239,7 +239,7 @@ void TestMeshGeneratorRandom(void)
 	AssertTrue((fLeast >= 0.0f) && (fLeast < 0.01f));
 	AssertTrue((fMost < 1.0f) && (fMost > 0.99f));
 	AssertTrue((fSum > 460.0f) && (fSum < 540.0f));
-	AssertFloat(GeneratorRandom(1, 2, 3, 4), GeneratorRandom(1, 2, 3, 4), 6);
+	AssertFloat(0.884899f, GeneratorRandom(1, 2, 3, 4), 6);  //The same number on every machine.
 	AssertFalse(GeneratorRandom(1, 2, 3, 4) == GeneratorRandom(2, 2, 3, 4));
 	AssertFalse(GeneratorRandom(1, 2, 3, 4) == GeneratorRandom(1, 3, 3, 4));
 	AssertFalse(GeneratorRandom(1, 2, 3, 4) == GeneratorRandom(1, 2, 4, 4));
