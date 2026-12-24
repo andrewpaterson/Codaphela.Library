@@ -467,15 +467,15 @@ void CLogger::Add(const char* szErrorLevel, const char* szText)
 	{
 		if (szErrorLevel)
 		{
-			strcpy(szMessage, szErrorLevel);
-			strcat(szMessage, ": ");
-			strcat(szMessage, szText);
+			StrCpySafe(szMessage, szErrorLevel, sizeof(szMessage));
+			StrCatSafe(szMessage, ": ", sizeof(szMessage));
+			StrCatSafe(szMessage, szText, sizeof(szMessage));
 		}
 		else
 		{
-			strcpy(szMessage, szText);
+			StrCpySafe(szMessage, szText, sizeof(szMessage));
 		}
-		strcat(szMessage, "\n");
+		StrCatSafe(szMessage, "\n", sizeof(szMessage));
 		Add(szMessage);
 	}
 }

@@ -2421,7 +2421,7 @@ EFatCode CFatVolume::GenerateUniqueShortNameWithSuffix(SFatRawDirectoryEntry* ps
 //////////////////////////////////////////////////////////////////////////
 void CFatVolume::InitialiseNewEntry(SFatDirectoryEntry* psNewEntry, const char* szName, uint8 uiAttributes, uint32 uiEntryCluster) noexcept
 {
-	strcpy((char*)psNewEntry->szName, szName);
+	StrCpySafe((char*)psNewEntry->szName, szName, sizeof(psNewEntry->szName));
 	psNewEntry->uiAttributes = uiAttributes;
 	psNewEntry->uiSize = 0;
 	psNewEntry->sRaw.uEntry.sFatRawCommon.uiAttributes = uiAttributes;

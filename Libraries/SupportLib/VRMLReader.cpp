@@ -99,6 +99,7 @@ static bool IsVRMLNameEnd(char c)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection MemberNotInitialised: Read gives mcParser the file's text before anything is parsed.
 void CVRMLReader::Init(Ptr<CMesh> pMesh, const char* szFilename)
 {
 	mpcMesh = &pMesh;
@@ -460,7 +461,7 @@ bool CVRMLReader::ReadNode(int iParent, const char* szFirstName)
 	}
 	else
 	{
-		strcpy(szType, szFirstName);
+		StrCpySafe(szType, szFirstName, sizeof(szType));
 	}
 
 	if (StringCompare(szType, "Transform") == 0)

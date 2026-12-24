@@ -235,9 +235,9 @@ bool CIndexedFiles::DataFilename(char* szFile1, char* szFile2, lsize uiDataSize,
 	//The rewrite name is the longer (by its '_').
 	if (szRewriteName.Length() < MAX_DIRECTORY_LENGTH)
 	{
-		strcpy(szFile1, szFilename.Text());
+		StrCpySafe(szFile1, szFilename.Text(), MAX_DIRECTORY_LENGTH);
 		szFilename.Kill();
-		strcpy(szFile2, szRewriteName.Text());
+		StrCpySafe(szFile2, szRewriteName.Text(), MAX_DIRECTORY_LENGTH);
 		szRewriteName.Kill();
 		return true;
 	}

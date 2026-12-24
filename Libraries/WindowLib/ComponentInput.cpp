@@ -2452,8 +2452,8 @@ void CComponentInput::SetPressedCommand(CInputSourceDesc* pcSource, SComponentIn
 		psPressed = masPressed.Get(i);
 		if (psPressed->pcSource == pcSource)
 		{
-			strcpy(psPressed->szCommandKeys, psCommand->szName);
-			strcpy(psPressed->szCommandContext, szContext);
+			StrCpySafe(psPressed->szCommandKeys, psCommand->szName, sizeof(psPressed->szCommandKeys));
+			StrCpySafe(psPressed->szCommandContext, szContext, sizeof(psPressed->szCommandContext));
 			return;
 		}
 	}

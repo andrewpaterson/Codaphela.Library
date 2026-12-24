@@ -212,7 +212,7 @@ int eprintf(const char* szUnformatted, ...)
 			if (iFormattedeLength >= 0)
 			{
 				szFormattedParameter = (char*)cStack.Init((size)iFormattedeLength + 1);
-				sprintf(szFormattedParameter, szParameter, szValue);
+				snprintf(szFormattedParameter, (size)iFormattedeLength + 1, szParameter, szValue);
 				sz.Append(szFormattedParameter);
 				cStack.Kill();
 			}

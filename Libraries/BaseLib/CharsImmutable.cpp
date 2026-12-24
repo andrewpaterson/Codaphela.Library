@@ -63,7 +63,7 @@ void CCharsImmutable::Init(const char* sz, CMallocator* pcMalloc)
 	else
 	{
 		mbMallocated = false;
-		strcpy(muString.sz, sz);
+		memcpy(muString.sz, sz, uiLength + 1);
 	}
 }
 

@@ -75,9 +75,9 @@ void CTypeNames::AddType(EPrimitiveType eType, size iSize, const char* szPrettyN
 	psTypeName->szCppName = (char*)RemapSinglePointer(psTypeName->szPrettyName, iPrettyNameLen);
 	psTypeName->szPrimitiveName = (char*)RemapSinglePointer(psTypeName->szCppName, iCppNameLen);
 
-	strcpy(psTypeName->szPrettyName, szPrettyName);
-	strcpy(psTypeName->szCppName, szCppName);
-	strcpy(psTypeName->szPrimitiveName, szPrimitiveName);
+	memcpy(psTypeName->szPrettyName, szPrettyName, iPrettyNameLen);
+	memcpy(psTypeName->szCppName, szCppName, iCppNameLen);
+	memcpy(psTypeName->szPrimitiveName, szPrimitiveName, iPrimitiveNameLen);
 
 	if (eType > PT_Undefined)
 	{

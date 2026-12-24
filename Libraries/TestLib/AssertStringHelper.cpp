@@ -417,7 +417,7 @@ void ToPointerString(const void* pv, char* szString, size iStringLength)
 	c.Init(szString);
 	c.RightAlign('0', sizeof(void*) * 2);
 	c.Insert(0, "0x");
-	strcpy(szString, c.Text());
+	StrCpySafe(szString, c.Text(), iStringLength);
 	c.Kill();
 }
 
