@@ -240,7 +240,7 @@ void CDiffPanes::ClearBands(size uiPane)
 bool CDiffPanes::SetDividerRows(size uiDivider, CArrayDiffDividerRows* pasRows)
 {
 	CArrayDiffDividerShape	asShapes;
-	SDiffDividerShape*		psShape;
+	SDiffDividerShape		sShape;
 	SDiffDividerRows*		psRows;
 	Ptr<CCanvas>			pDivider;
 	size					i;
@@ -269,15 +269,15 @@ bool CDiffPanes::SetDividerRows(size uiDivider, CArrayDiffDividerRows* pasRows)
 		}
 
 		//The bytes between the fields are zeroed, so two shapes alike compare equal (CDiffDividerDraw::SetShapes).
-		psShape = asShapes.Add();
-		memset(psShape, 0, sizeof(SDiffDividerShape));
-		psShape->fLeftTop = fLeftTop;
-		psShape->fLeftBottom = fLeftBottom;
-		psShape->fRightTop = fRightTop;
-		psShape->fRightBottom = fRightBottom;
-		psShape->sFill = psRows->sFill;
-		psShape->sOutline = psRows->sOutline;
-		psShape->bDotted = psRows->bDotted;
+		memset(&sShape, 0, sizeof(SDiffDividerShape));
+		sShape.fLeftTop = fLeftTop;
+		sShape.fLeftBottom = fLeftBottom;
+		sShape.fRightTop = fRightTop;
+		sShape.fRightBottom = fRightBottom;
+		sShape.sFill = psRows->sFill;
+		sShape.sOutline = psRows->sOutline;
+		sShape.bDotted = psRows->bDotted;
+		asShapes.Add(&sShape);
 	}
 	bChanged = maDividerDraws.Get(uiDivider)->SetShapes(&asShapes);
 	if (bChanged)
