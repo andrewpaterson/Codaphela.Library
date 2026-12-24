@@ -558,6 +558,11 @@ and every build's is the same apart from them.  In
 [`TestStandardLib/TestObjectGraphSerialiser.cpp`] files of one object are written with a schema file in each folder,
 and in [`TestStandardLib/TestExternalObjectDeserialiser.cpp`] a directory whose schema file is gone is refused.
 
+[`TestStandardLib/TestPortableStore.cpp`] keeps a file and a store that a 64-bit build wrote, in
+`Input/PortableStore`, of classes with a field of every kind whose size depends on the build.  A build of those sizes
+writes both again, the file the same byte for byte and each of the store's records the same, and reads the kept ones.
+A build of other sizes is refused both.
+
 ## Validation and tests
 
 In Debug builds every change is followed by [`CObjects::ValidateObjectsConsistency`], which walks memory once.

@@ -264,10 +264,16 @@
     <ClCompile Include="TestDescribedObject.cpp">
       <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
+    <ClCompile Include="TestPortableStore.cpp">
+      <Filter>Source\Object\Object\IO</Filter>
+    </ClCompile>
     <ClCompile Include="TestObjectSchema.cpp">
       <Filter>Source\Object\Object\IO</Filter>
     </ClCompile>
     <ClCompile Include="NamedObjectTestClasses.cpp">
+      <Filter>Source\Object\Object\TestClasses</Filter>
+    </ClCompile>
+    <ClCompile Include="PortableStoreTestClasses.cpp">
       <Filter>Source\Object\Object\TestClasses</Filter>
     </ClCompile>
     <ClCompile Include="DescribedObjectTestClasses.cpp">
@@ -435,6 +441,9 @@
       <Filter>Source\Object\Object\TestClasses</Filter>
     </ClInclude>
     <ClInclude Include="NamedObjectTestClasses.h">
+      <Filter>Source\Object\Object\TestClasses</Filter>
+    </ClInclude>
+    <ClInclude Include="PortableStoreTestClasses.h">
       <Filter>Source\Object\Object\TestClasses</Filter>
     </ClInclude>
     <ClInclude Include="DescribedObjectTestClasses.h">

@@ -1,0 +1,145 @@
+#ifndef __PORTABLE_STORE_TEST_CLASSES_H__
+#define __PORTABLE_STORE_TEST_CLASSES_H__
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/Chars.h"
+#include "StandardLib/Object.h"
+#include "StandardLib/Pointer.h"
+
+
+//Classes with a field of every kind whose size depends on the build, for the store and the file every build opens
+//(PortableStoresPlan.txt): the values the test gives them fit the smallest build, the W65C816's.
+
+//A plain enum of small values: an int on every build.
+enum EPortablePlain
+{
+	PP_None,
+	PP_First,
+	PP_Second,
+};
+
+//A plain enum with a negative value: signed on every build.
+enum EPortableSigned
+{
+	PS_Below = -2,
+	PS_Zero = 0,
+	PS_Above = 2,
+};
+
+//A plain enum that is an unsigned int where an int is 16 bits.
+enum EPortableWide
+{
+	PW_Low = 1,
+	PW_High = 0xFFFF,
+};
+
+//An enum with a stated width, which it keeps on disk.
+enum EPortableByte : uint8
+{
+	PB_Low = 1,
+	PB_High = 200,
+};
+
+//A struct of fixed widths, its padding named: the same bytes on every build.
+struct SPortableFixed
+{
+	int32	iValue;
+	uint16	uiShort;
+	uint8	uiByte;
+	uint8	uiPadding;
+	float32	fValue;
+};
+
+//A struct holding sizes, as SSizeVec2 is.
+struct SPortableSizes
+{
+	size	uiWidth;
+	size	uiHeight;
+};
+
+//A struct of ints written whole in an array, as CMeshFace is.
+struct SPortableFace
+{
+	int		aiCorner[3];
+	int		iName;
+};
+
+typedef CArrayTemplate<SPortableFace>	CArrayPortableFace;
+
+
+class CPortableLeaf : public CObject
+{
+CONSTRUCTABLE(CPortableLeaf)
+DESTRUCTABLE(CPortableLeaf)
+public:
+	int		miNumber;
+	CChars	mszText;
+
+	void	Init(int iNumber, const char* szText);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+//An embedded object.
+class CPortablePart : public CObject
+{
+CONSTRUCTABLE(CPortablePart)
+DESTRUCTABLE(CPortablePart)
+public:
+	int		miCount;
+	size	muiLength;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+class CPortableThing : public CObject
+{
+CONSTRUCTABLE(CPortableThing)
+DESTRUCTABLE(CPortableThing)
+public:
+	CPortablePart		mcPart;
+	Ptr<CPortableLeaf>	mpLeaf;
+	Ptr<CPortableThing>	mpNext;
+
+	int					miInt;
+	int					miNegative;
+	int					maiInts[3];
+	size				muiSize;
+	size				muiNone;  //MAX_SIZE.
+	size				mauiSizes[2];
+	lsize				muiLarge;
+	lsize				muiLargeNone;  //MAX_LSIZE.
+	EPortablePlain		mePlain;
+	EPortableSigned		meSigned;
+	EPortableWide		meWide;
+	EPortableByte		meByte;
+	int32				mi32;
+	int64				mi64;
+	float32				mf32;
+	bool				mb;
+	CChars				msz;
+	SPortableFixed		msFixed;
+	SPortableSizes		msSizes;
+	void*				mpvUnsaved;
+
+	//What Save writes.
+	int					miSaved;
+	size				muiSaved;
+	CArrayInt			maiSaved;
+	CArrayPortableFace	masFaces;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+
+	bool	Save(CObjectWriter* pcFile) override;
+	bool	Load(CObjectReader* pcFile) override;
+};
+
+
+#endif // __PORTABLE_STORE_TEST_CLASSES_H__
+

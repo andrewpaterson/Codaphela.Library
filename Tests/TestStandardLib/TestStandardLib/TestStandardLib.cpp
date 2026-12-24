@@ -33,6 +33,7 @@ void TestHollowObject(void);
 void TestNamedObject(void);
 void TestDescribedObject(void);
 void TestObjectSchema(void);
+void TestPortableStore(void);
 void TestEvolver(void);
 void TestObjectsSimple(void);
 void TestLayeredObjects(void);
@@ -130,6 +131,7 @@ void TestStandardLibCalls(void)
 	TEST_PART(TestChunkFileObjectWriter());
 	TEST_PART(TestDescribedObject());
 	TEST_PART(TestObjectSchema());
+	TEST_PART(TestPortableStore());
 	TEST_PART(TestEvolver());
 	TEST_PART(TestObjectGraphSerialiser());
 	TEST_PART(TestObjectReaderSimple());

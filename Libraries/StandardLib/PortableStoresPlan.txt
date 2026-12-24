@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); step 1 built (What is really saved)
-Next: step 2, the kept 64 bit store and file and the tests that expect them refused
+Status: in progress 2026-12-24 — approved by the user, then reviewed against the code before building (Found in the review, below); steps 1 and 2 built
+Next: the files 64 bit builds of TestSupportLib, TestProceduralLib and Sculpt's tests write, kept before the work; then step 3, plain fields
 Waiting on the user: the review's questions (Questions, below); steps 4 and 5 wait on question 1
 Object stores that open on every build
 ======================================
@@ -40,6 +40,12 @@ corrected in the same commit as the code.  Nothing is pushed.
    bigger than expected.
 2. Tests first.  A store and a file written by a 64 bit build, kept as test data, which the 32 bit build and the
    W65C816 can't open until step 6.
+   [built 2026-12-24: TestStandardLib's TestPortableStore.cpp, with the classes of PortableStoreTestClasses.h, which
+   have a field of every kind that depends on the build, and a Save that writes an int, a size, an array of ints and
+   an array of structs of ints.  Input/PortableStore holds the file (Portable.DRG) and the store (Store) a 64 bit
+   Release build wrote.  A build of those sizes writes both again, the file the same byte for byte and the store's
+   records and schema the same, and reads the kept ones.  A build of other sizes expects both refused (V4), which
+   step 6 turns over.  The values fit the W65C816: the limits are step 3's.]
 3. Plain fields.  int, enum and size fields are converted in CBaseObject::SaveUnmanagedField and LoadUnmanagedField.
    A class's description gives each field's size on disk.  A field that isn't saved (a pointer) is described with
    the 64 bit PC's size on every build, and its size isn't compared.

@@ -84,6 +84,7 @@
     <ClCompile Include="CollectionObjectTestClasses.cpp" />
     <ClCompile Include="EmbeddedObjectTestClasses.cpp" />
     <ClCompile Include="NamedObjectTestClasses.cpp" />
+    <ClCompile Include="PortableStoreTestClasses.cpp" />
     <ClCompile Include="DescribedObjectTestClasses.cpp" />
     <ClCompile Include="ObjectTestSetup.cpp" />
     <ClCompile Include="ChunkFileObjectWriterTestClasses.cpp" />
@@ -118,6 +119,7 @@
     <ClCompile Include="TestKill.cpp" />
     <ClCompile Include="TestNamedObject.cpp" />
     <ClCompile Include="TestDescribedObject.cpp" />
+    <ClCompile Include="TestPortableStore.cpp" />
     <ClCompile Include="TestObjectSchema.cpp" />
     <ClCompile Include="TestEvolver.cpp" />
     <ClCompile Include="EvolverTestClasses.cpp" />
@@ -176,6 +178,7 @@
     <ClInclude Include="CollectionObjectTestClasses.h" />
     <ClInclude Include="EmbeddedObjectTestClasses.h" />
     <ClInclude Include="NamedObjectTestClasses.h" />
+    <ClInclude Include="PortableStoreTestClasses.h" />
     <ClInclude Include="DescribedObjectTestClasses.h" />
     <ClInclude Include="EvolverTestClasses.h" />
     <ClInclude Include="ObjectTestClasses.h" />
