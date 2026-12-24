@@ -472,6 +472,7 @@ bool CIndexObject::Load(CObjectReader* pcFile)
 	CEmbeddedObject**	ppcPointedTo;
 	uint8				auiKey[MAX_KEY_SIZE];
 	size				uiKeySize;
+	bool				bMissing;
 
 	KillMemberLocations();
 	iCount = mcIndex.ReadIndexUnknownHeader(pcFile);
@@ -495,7 +496,12 @@ bool CIndexObject::Load(CObjectReader* pcFile)
 		{
 			return false;
 		}
-		ReturnOnFalse(pcFile->ReadDependent(ppcPointedTo, this));
+		ReturnOnFalse(pcFile->ReadDependent(ppcPointedTo, this, &bMissing));
+		if (bMissing)
+		{
+			//The object is gone, and its key with it.
+			mcIndex.Remove(auiKey, uiKeySize);
+		}
 	}
 	return true;
 }

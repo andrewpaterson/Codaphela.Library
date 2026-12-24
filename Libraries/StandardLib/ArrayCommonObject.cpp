@@ -145,22 +145,31 @@ bool CArrayCommonObject::Save(CObjectWriter* pcFile)
 bool CArrayCommonObject::Load(CObjectReader* pcFile)
 {
 	size				i;
+	size				uiKept;
 	uint16				iFlags;
 	size				uiNumElements;
 	CEmbeddedObject**	pcPointedTo;
+	bool				bMissing;
 
 	KillMemberLocations();
 	ReturnOnFalse(mcArray.ReadArrayHeader(pcFile, &iFlags, &uiNumElements));
 
+	//An element whose object is gone is left out, as it is when an object in memory is destroyed.
+	uiKept = 0;
 	for (i = 0; i < uiNumElements; i++)
 	{
-		pcPointedTo = (CEmbeddedObject**)mcArray.UnsafeGetPointer(i);
-		if (!pcFile->ReadDependent(pcPointedTo, this))
+		pcPointedTo = (CEmbeddedObject**)mcArray.UnsafeGetPointer(uiKept);
+		if (!pcFile->ReadDependent(pcPointedTo, this, &bMissing))
 		{
 			//The elements read so far are let go with the array, as any array's are.
-			mcArray.DropUnread(i + 1);
+			mcArray.DropUnread(uiKept + 1);
 			return false;
 		}
+		uiKept += bMissing ? 0 : 1;
+	}
+	if (uiKept != uiNumElements)
+	{
+		mcArray.DropUnread(uiKept);
 	}
 
 	mcArray.PostLoadPointers(iFlags);

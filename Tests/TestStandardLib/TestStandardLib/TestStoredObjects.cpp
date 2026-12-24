@@ -5,11 +5,17 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/Codabase.h"
+#include "BaseLib/LayeredConnection.h"
 #include "BaseLib/CodabaseFactory.h"
 #include "BaseLib/SequenceFactory.h"
+#include "StandardLib/ArrayObject.h"
+#include "StandardLib/IndexObject.h"
+#include "StandardLib/MapObject.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/String.h"
 #include "StandardLib/Root.h"
+#include "StandardLib/SetObject.h"
+#include "StandardLib/WeakPointer.h"
 #include "TestLib/Assert.h"
 #include "ChunkFileObjectWriterTestClasses.h"
 #include "TestObjectFreeOrdering.h"
@@ -37,8 +43,22 @@ struct STestStoredObjects
 
 	void Kill(void)
 	{
+		Close(true);
+	}
+
+	//bCommitted: whether Close is to say that all is well.  What it logs when it doesn't is asked for by the caller.
+	void Close(bool bCommitted)
+	{
 		ObjectsKill(false);
-		AssertTrue(pcDatabase->Close());
+		AssertBool(bCommitted, pcDatabase->Close());
+		SafeKill(pcDatabase);
+		SafeKill(pcSequence);
+	}
+
+	//The process dying: nothing more is flushed or committed.
+	void Crash(void)
+	{
+		ObjectsKill(false);
 		SafeKill(pcDatabase);
 		SafeKill(pcSequence);
 	}
@@ -127,6 +147,7 @@ void TestStoredObjectsWithoutPathToRoot(void)
 	pDoor->Set("shut");
 	pDoor = NULL;
 	AssertLong(0, gcObjects.NumMemoryIndexes());
+	AssertTrue(ObjectsFlush());
 	sStore.Kill();
 	AssertStoredDoor("shut");
 
@@ -146,6 +167,7 @@ void TestStoredObjectsWithoutPathToRoot(void)
 	AssertTrue(pTransient->IsStored());
 	pTransient = NULL;
 	AssertLong(iNumIndices + 1, sStore.pcDatabase->NumIndices());
+	AssertTrue(ObjectsFlush());
 	sStore.Kill();
 
 	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
@@ -317,6 +339,7 @@ void TestStoredObjectsKillLeavesHollow(void)
 	AssertFalse(pHolder->mszString.IsDirty());
 	AssertFalse(pHolder->IsDirty());
 	AssertString("shut", pHolder->mszString->Text());
+	AssertTrue(gcObjects.CommitSoFar());
 
 	//The root's collection keeps Door.
 	pDoor = gcObjects.Get<CString>("Door");
@@ -358,7 +381,7 @@ void TestStoredObjectsKillLeavesHollow(void)
 // Destroy deletes an object from the database.  Its holders are loaded
 // (here none is in memory), their pointers to it cleared and saved.  The
 // objects it held are left in the database.  A pointer to an object that
-// is not in the database is a programming error.
+// is not in the database is loaded as NULL.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestStoredObjectsDestroy(void)
@@ -376,9 +399,6 @@ void TestStoredObjectsDestroy(void)
 	OIndex					oiGhost;
 	OIndex					oiLampHolder;
 	CArrayOIndex			aoiHolders;
-	SLogConfig				sLogConfig;
-	CMemoryFile				cLog;
-	char					szLog[1024];
 
 	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
 
@@ -460,13 +480,12 @@ void TestStoredObjectsDestroy(void)
 	pLamp = gcObjects.Get<CString>("Lamp");
 	AssertString("on", pLamp->Text());
 
-	//Ghost removed from the database by hand: GhostHolder's pointer to it is an error.
+	//Ghost removed from the database by hand: GhostHolder's pointer to it is loaded as NULL, and nothing has changed.
 	AssertTrue(sStore.pcDatabase->Remove(oiGhost));
 	pGhostHolder = gcObjects.Get<CTestNamedString>("GhostHolder");
-	StartCapturingLog(&cLog, &sLogConfig);
-	AssertNull(pGhostHolder->mszString.Dereference());
-	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
-	AssertTrue(strstr(szLog, " Object [Ghost] a pointer refers to is not in the database or a source.") != NULL);
+	AssertTrue(pGhostHolder->mszString.IsNull());
+	AssertString("ghost holder", pGhostHolder->mszEmbedded.Text());
+	AssertFalse(pGhostHolder->IsDirty());
 
 	pHolder = NULL;
 	pLamp = NULL;
@@ -599,10 +618,1032 @@ void TestStoredObjectsDestroyForward(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The database, counting the indices it is asked for and doesn't have: as a
+// record is read each pointer to an object that isn't in memory is asked
+// for, and one the database has no record of is loaded as NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestMissingConnection : public CLayeredConnection
+{
+public:
+	size	muiMissing;
+
+	bool	HasRecord(OIndex oi) override
+	{
+		bool	bHas;
+
+		bHas = CLayeredConnection::HasRecord(oi);
+		if (!bHas)
+		{
+			muiMissing++;
+		}
+		return bHas;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many pointers in the database's records point at an index it has no
+// record of.  Each object is loaded with nothing else in memory.
+//
+//////////////////////////////////////////////////////////////////////////
+size NumStoredPointersToMissing(void)
+{
+	CCodabase*				pcDatabase;
+	CSequence*				pcSequence;
+	CTestMissingConnection	cConnection;
+	SIndexTreeFileIterator	sIter;
+	CArrayOIndex			aoiRecords;
+	CPointer				pObject;
+	OIndex					oi;
+	lsize					i;
+
+	pcSequence = CSequenceFactory::Create(STORED_OBJECTS_DIRECTORY, DS_No);
+	pcDatabase = CCodabaseFactory::Create(STORED_OBJECTS_DIRECTORY, IWT_No, DS_No);
+	AssertTrue(pcDatabase->Open());
+	cConnection.Init(pcDatabase, pcSequence);
+	ObjectsInit(&cConnection, pcSequence);
+	gcObjects.AddConstructor<CTestNamedString>();
+
+	aoiRecords.Init();
+	oi = pcDatabase->StartIndexIteration(&sIter, NULL, NULL, 0);
+	while (oi != INVALID_O_INDEX)
+	{
+		if (oi < FIRST_RESERVED_O_INDEX)
+		{
+			aoiRecords.Add(oi);
+		}
+		oi = pcDatabase->IndexIterate(&sIter, NULL, NULL, 0);
+	}
+
+	cConnection.muiMissing = 0;
+	for (i = 0; i < aoiRecords.NumElements(); i++)
+	{
+		pObject = gcObjects.Get(aoiRecords.GetValue(i));
+		AssertTrue(pObject.IsNotNull());
+		pObject = NULL;
+	}
+	aoiRecords.Kill();
+
+	ObjectsDiscard();
+	ObjectsKill(false);
+	cConnection.Kill();
+	AssertTrue(pcDatabase->Close());
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	return cConnection.muiMissing;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The root holds First and Second, both CTestNamedStrings, and First holds
+// Door.  Second holds nothing.  All of it is saved.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsWriteHolders(void)
+{
+	STestStoredObjects		sStore;
+	Ptr<CRoot>				pRoot;
+	Ptr<CString>			pDoor;
+	Ptr<CTestNamedString>	pFirst;
+	Ptr<CTestNamedString>	pSecond;
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	pRoot = ORoot();
+	pDoor = OPNMalloc<CString>("Door", "closed");
+	pFirst = OPNMalloc<CTestNamedString>("First", pDoor, Null(), "first");
+	pSecond = OPNMalloc<CTestNamedString>("Second", Null(), Null(), "second");
+	pRoot->Add(pFirst);
+	pRoot->Add(pSecond);
+	pDoor = NULL;
+	pFirst = NULL;
+	pSecond = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Second is pointed at Door while Door is a hollow, so Door isn't saved with
+// Second as a holder.  Destroying Door with Second not in memory leaves
+// Second's record pointing at it, and Second is loaded with a NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsDestroyHeldWhileHollow(void)
+{
+	CFileUtil				cFileUtil;
+	STestStoredObjects		sStore;
+	Ptr<CString>			pDoor;
+	Ptr<CTestNamedString>	pFirst;
+	Ptr<CTestNamedString>	pSecond;
+	CArrayOIndex			aoiHolders;
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	TestStoredObjectsWriteHolders();
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	pFirst = gcObjects.Get<CTestNamedString>("First");
+	pSecond = gcObjects.Get<CTestNamedString>("Second");
+	AssertTrue(pFirst->mszString.IsHollow());
+	pSecond->mszString = pFirst->mszString;
+	AssertTrue(pSecond->mszString.IsHollow());
+	AssertTrue(pFirst->mszString.IsHollow());
+	pFirst = NULL;
+	pSecond = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+	AssertSize(0, NumStoredPointersToMissing());
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	pDoor = gcObjects.Get<CString>("Door");
+	aoiHolders.Init();
+	AssertTrue(gcObjects.GetStoredHeapFroms((CBaseObject*)pDoor.Object(), &aoiHolders));
+	AssertLong(1, aoiHolders.NumElements());
+	aoiHolders.Kill();
+	AssertTrue(pDoor->Destroy());
+	pDoor = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+	AssertSize(1, NumStoredPointersToMissing());
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	pFirst = gcObjects.Get<CTestNamedString>("First");
+	pSecond = gcObjects.Get<CTestNamedString>("Second");
+	AssertTrue(pFirst->mszString.IsNull());
+	AssertTrue(pSecond->mszString.IsNull());
+	AssertString("second", pSecond->mszEmbedded.Text());
+	AssertFalse(pSecond->IsDirty());
+	pFirst = NULL;
+	pSecond = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The collections as they are loaded when the database no longer has some of
+// their members: an array and a set lose the element, a map the entry whose
+// key it was, and an index the key.  A map's value becomes NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsMissingMembers(void)
+{
+	CFileUtil			cFileUtil;
+	STestStoredObjects	sStore;
+	Ptr<CRoot>			pRoot;
+	Ptr<CArrayObject>	pArray;
+	Ptr<CSetObject>		pSet;
+	Ptr<CMapObject>		pMap;
+	Ptr<CIndexObject>	pIndex;
+	Ptr<CString>		pKept;
+	Ptr<CString>		pGone;
+	Ptr<CString>		pLast;
+	OIndex				oiGone;
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	sStore.Init();
+	pRoot = ORoot();
+	pKept = OPNMalloc<CString>("Kept", "kept");
+	pGone = OPNMalloc<CString>("Gone", "gone");
+	pLast = OPNMalloc<CString>("Last", "last");
+	oiGone = pGone->GetIndex();
+	pArray = OPNMalloc<CArrayObject>("Array");
+	pArray->Add(pGone);
+	pArray->Add(pKept);
+	pArray->Add(pGone);
+	pArray->Add(pLast);
+	pSet = OPNMalloc<CSetObject>("Set");
+	pSet->Add(pKept);
+	pSet->Add(pGone);
+	pSet->Add(pLast);
+	pMap = OPNMalloc<CMapObject>("Map");
+	AssertTrue(pMap->Put(pKept, pLast));
+	AssertTrue(pMap->Put(pGone, pKept));
+	AssertTrue(pMap->Put(pLast, pGone));
+	pIndex = OPNMalloc<CIndexObject>("Index");
+	AssertTrue(pIndex->Put("a kept", pKept));
+	AssertTrue(pIndex->Put("a gone", pGone));
+	AssertTrue(pIndex->Put("last", pLast));
+	pRoot->Add(pArray);
+	pRoot->Add(pSet);
+	pRoot->Add(pMap);
+	pRoot->Add(pIndex);
+	pArray = NULL;
+	pSet = NULL;
+	pMap = NULL;
+	pIndex = NULL;
+	pKept = NULL;
+	pGone = NULL;
+	pLast = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	AssertTrue(sStore.pcDatabase->Remove(oiGone));
+	sStore.Kill();
+
+	sStore.Init();
+	pArray = gcObjects.Get<CArrayObject>("Array");
+	pSet = gcObjects.Get<CSetObject>("Set");
+	pMap = gcObjects.Get<CMapObject>("Map");
+	pIndex = gcObjects.Get<CIndexObject>("Index");
+	pKept = gcObjects.Get<CString>("Kept");
+	pLast = gcObjects.Get<CString>("Last");
+	AssertTrue(gcObjects.Get<CString>("Gone").IsNull());
+
+	AssertSize(2, pArray->NumElements());
+	AssertPointer(pKept.Object(), pArray->Get(0).Object());
+	AssertPointer(pLast.Object(), pArray->Get(1).Object());
+
+	AssertSize(2, pSet->NumElements());
+	AssertTrue(pSet->Contains(pKept));
+	AssertTrue(pSet->Contains(pLast));
+
+	AssertSize(2, pMap->NumElements());
+	AssertPointer(pLast.Object(), pMap->Get(pKept).Object());
+	AssertTrue(pMap->Get(pLast).IsNull());
+
+	AssertSize(2, pIndex->NumElements());
+	AssertPointer(pKept.Object(), pIndex->Get("a kept").Object());
+	AssertPointer(pLast.Object(), pIndex->Get("last").Object());
+	AssertTrue(pIndex->Get("a gone").IsNull());
+
+	//They can be changed, saved and read again.
+	AssertTrue(pMap->Put(pLast, pKept));
+	pGone = OPNMalloc<CString>("Gone", "again");
+	AssertTrue(pIndex->Put("a gone", pGone));
+	AssertTrue(pSet->Add(pGone));
+	AssertTrue(pArray->Add(pGone));
+	pGone = NULL;
+	pArray = NULL;
+	pSet = NULL;
+	pMap = NULL;
+	pIndex = NULL;
+	pKept = NULL;
+	pLast = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+	AssertSize(0, NumStoredPointersToMissing());
+
+	sStore.Init();
+	pArray = gcObjects.Get<CArrayObject>("Array");
+	pSet = gcObjects.Get<CSetObject>("Set");
+	pMap = gcObjects.Get<CMapObject>("Map");
+	pIndex = gcObjects.Get<CIndexObject>("Index");
+	pLast = gcObjects.Get<CString>("Last");
+	AssertSize(3, pArray->NumElements());
+	AssertSize(3, pSet->NumElements());
+	AssertSize(2, pMap->NumElements());
+	AssertString("kept", ((CString*)pMap->Get(pLast).Object())->Text());
+	AssertSize(3, pIndex->NumElements());
+	AssertString("again", pIndex->Get<CString>("a gone")->Text());
+	pArray = NULL;
+	pSet = NULL;
+	pMap = NULL;
+	pIndex = NULL;
+	pLast = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Only a whole world is committed.  Door is destroyed, and its holder is in
+// memory (bHeld) and left dirty, or was loaded by Destroy and saved as it
+// was freed.  A commit with no flush is refused, and closing after the
+// changes are discarded, or with them neither flushed nor discarded,
+// commits none of it.  Flushed, it is committed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsDestroyCommitted(bool bDiscard, bool bHeld)
+{
+	CFileUtil				cFileUtil;
+	STestStoredObjects		sStore;
+	Ptr<CString>			pDoor;
+	Ptr<CTestNamedString>	pFirst;
+	SLogConfig				sLogConfig;
+	CMemoryFile				cLog;
+	char					szLog[1024];
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	TestStoredObjectsWriteHolders();
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	if (bHeld)
+	{
+		pFirst = gcObjects.Get<CTestNamedString>("First");
+	}
+	pDoor = gcObjects.Get<CString>("Door");
+	AssertTrue(pDoor->Destroy());
+	pDoor = NULL;
+	pFirst = NULL;
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(sStore.pcDatabase->CommitSoFar());
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "Cannot commit part of the objects' changes.") != NULL);
+	if (bDiscard)
+	{
+		ObjectsDiscard();
+		sStore.Close(true);
+	}
+	else
+	{
+		StartCapturingLog(&cLog, &sLogConfig);
+		sStore.Close(false);
+		StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+		AssertTrue(strstr(szLog, "Dropped part of the objects' changes") != NULL);
+	}
+	AssertSize(0, NumStoredPointersToMissing());
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	pFirst = gcObjects.Get<CTestNamedString>("First");
+	AssertString("closed", pFirst->mszString->Text());
+	pDoor = gcObjects.Get<CString>("Door");
+	AssertTrue(pDoor->Destroy());
+	pDoor = NULL;
+	AssertTrue(pFirst->mszString.IsNull());
+	pFirst = NULL;
+	AssertTrue(gcObjects.CommitSoFar());
+	sStore.Kill();
+	AssertSize(0, NumStoredPointersToMissing());
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	AssertTrue(gcObjects.Get<CString>("Door").IsNull());
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Discarding drops what was saved into the session since the last commit.
+// That is said, and is no success, when some of it had been flushed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsDiscardAfterFlush(void)
+{
+	CFileUtil			cFileUtil;
+	STestStoredObjects	sStore;
+	Ptr<CString>		pDoor;
+	SLogConfig			sLogConfig;
+	CMemoryFile			cLog;
+	char				szLog[1024];
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	TestStoredObjectsWriteDoor();
+
+	//Nothing saved since the flush: what was flushed is committed.
+	sStore.Init();
+	pDoor = gcObjects.Get<CString>("Door");
+	pDoor->Set("flushed");
+	AssertTrue(ObjectsFlush());
+	pDoor->Set("discarded");
+	ObjectsDiscard();
+	pDoor = NULL;
+	sStore.Kill();
+	AssertStoredDoor("flushed");
+
+	//Door is saved again as it is freed, over what was flushed.
+	sStore.Init();
+	pDoor = gcObjects.Get<CString>("Door");
+	pDoor->Set("flushed again");
+	AssertTrue(ObjectsFlush());
+	pDoor->Set("freed");
+	pDoor = NULL;
+	ObjectsDiscard();
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(gcObjects.CommitSoFar());
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "the rest of them were discarded") != NULL);
+	StartCapturingLog(&cLog, &sLogConfig);
+	sStore.Close(false);
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, "Dropped the objects flushed since the last commit") != NULL);
+	AssertStoredDoor("flushed");
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object saved as it is freed into a new store, with nothing flushed: the
+// store's schema is part of what is dropped, and that is no error.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsDiscardFirstSave(void)
+{
+	CFileUtil			cFileUtil;
+	STestStoredObjects	sStore;
+	Ptr<CString>		pDoor;
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	sStore.Init();
+	pDoor = OPNMalloc<CString>("Door", "closed");
+	AssertTrue(gcObjects.ForceSave((CBaseObject*)pDoor.Object()));
+	pDoor = NULL;
+	ObjectsDiscard();
+	sStore.Kill();
+
+	sStore.Init();
+	AssertTrue(gcObjects.Get<CString>("Door").IsNull());
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Door is moved from First to Second and First is freed, which saves it
+// without Door.  Nothing commits that until Second is saved too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsMoved(void)
+{
+	CFileUtil				cFileUtil;
+	STestStoredObjects		sStore;
+	Ptr<CTestNamedString>	pFirst;
+	Ptr<CTestNamedString>	pSecond;
+	size					uiFlush;
+
+	for (uiFlush = 0; uiFlush < 2; uiFlush++)
+	{
+		cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+		TestStoredObjectsWriteHolders();
+
+		sStore.Init();
+		gcObjects.AddConstructor<CTestNamedString>();
+		pFirst = gcObjects.Get<CTestNamedString>("First");
+		pSecond = gcObjects.Get<CTestNamedString>("Second");
+		pSecond->mszString = pFirst->mszString;
+		pFirst->mszString = Null();
+		pFirst = NULL;
+		if (uiFlush == 1)
+		{
+			AssertTrue(ObjectsFlush());
+		}
+		ObjectsDiscard();
+		pSecond = NULL;
+		sStore.Kill();
+
+		sStore.Init();
+		gcObjects.AddConstructor<CTestNamedString>();
+		pFirst = gcObjects.Get<CTestNamedString>("First");
+		pSecond = gcObjects.Get<CTestNamedString>("Second");
+		AssertBool(uiFlush == 1, pFirst->mszString.IsNull());
+		AssertBool(uiFlush == 0, pSecond->mszString.IsNull());
+		pFirst = NULL;
+		pSecond = NULL;
+		AssertTrue(ObjectsFlush());
+		sStore.Kill();
+	}
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What takes a stored object that points at new ones out of memory, or
+// saves it where it is.
+//
+//////////////////////////////////////////////////////////////////////////
+enum ETestSaveNew
+{
+	TSN_Kill,		//With a holder, so a hollow takes its place.
+	TSN_Free,		//The last pointer to it goes.
+	TSN_NewHeld,	//The same, with the first new object held from the stack.
+	TSN_Flush,		//It stays, held from the stack only, so nothing here can find the root.
+	TSN_Evict,
+	TSN_UnloadAll,
+	TSN_Num
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// First, which is stored, is pointed at a new object that points at another,
+// that at a third and that back at the first of them.  However First is
+// saved they are all saved, and none is saved before something stored
+// points at it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsSaveNew(ETestSaveNew eSaveNew)
+{
+	CFileUtil				cFileUtil;
+	STestStoredObjects		sStore;
+	Ptr<CTestNamedString>	pFirst;
+	Ptr<CTestNamedString>	pNew;
+	Ptr<CTestNamedString>	pLoose;
+	Ptr<CRoot>				pRoot;
+	int64					iNumIndices;
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	TestStoredObjectsWriteHolders();
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	iNumIndices = sStore.pcDatabase->NumIndices();
+	if ((eSaveNew == TSN_Kill) || (eSaveNew == TSN_Evict))
+	{
+		pRoot = ORoot();
+		AssertLong(2, pRoot->NumObjects());
+	}
+	pFirst = gcObjects.Get<CTestNamedString>("First");
+	pNew = OPMalloc<CTestNamedString>(Null(), Null(), "new 3");
+	pNew = OPMalloc<CTestNamedString>(OPMalloc<CString>("held by 2"), pNew, "new 2");
+	pNew = OPMalloc<CTestNamedString>(Null(), pNew, "new 1");
+	pNew->mpAnother->mpAnother->mpAnother = pNew;
+	pLoose = OPMalloc<CTestNamedString>(Null(), pNew, "loose");
+	AssertFalse(pNew->NeedsSaving());
+	pFirst->mpAnother = pNew;
+	AssertFalse(pNew->IsHeldByRecord());
+	if (eSaveNew != TSN_NewHeld)
+	{
+		pNew = NULL;
+		pLoose = NULL;
+	}
+
+	switch (eSaveNew)
+	{
+	case TSN_Kill:
+		pFirst->Kill();
+		break;
+	case TSN_Evict:
+		AssertTrue(pFirst->Evict());
+		AssertTrue(pFirst.IsHollow());
+		break;
+	case TSN_Flush:
+		AssertTrue(ObjectsFlush());
+		AssertTrue(pFirst->mpAnother->IsStored());
+		AssertFalse(pFirst->mpAnother->IsDirty());
+		break;
+	case TSN_UnloadAll:
+		AssertTrue(gcObjects.UnloadAll());
+		break;
+	default:
+		break;
+	}
+	pFirst = NULL;
+	if (eSaveNew == TSN_NewHeld)
+	{
+		AssertTrue(pNew->IsHeldByRecord());
+		AssertTrue(pNew->NeedsSaving());
+	}
+	pRoot = NULL;
+
+	//The loose object, which nothing stored points at, isn't saved and isn't an error.
+	AssertTrue(ObjectsFlush());
+	pNew = NULL;
+	pLoose = NULL;
+	AssertLong(iNumIndices + 4, sStore.pcDatabase->NumIndices());
+	sStore.Kill();
+	AssertSize(0, NumStoredPointersToMissing());
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	pFirst = gcObjects.Get<CTestNamedString>("First");
+	pNew = pFirst->mpAnother;
+	AssertString("new 1", pNew->mszEmbedded.Text());
+	AssertString("new 2", pNew->mpAnother->mszEmbedded.Text());
+	AssertString("held by 2", pNew->mpAnother->mszString->Text());
+	AssertString("new 3", pNew->mpAnother->mpAnother->mszEmbedded.Text());
+	AssertPointer(pNew.Object(), pNew->mpAnother->mpAnother->mpAnother.Object());
+	pFirst = NULL;
+	pNew = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new object marked as held by a record, and killed or destroyed before it
+// is saved: nothing in the database is left pointing at it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsNewGoneBeforeSaved(bool bDestroy)
+{
+	CFileUtil				cFileUtil;
+	STestStoredObjects		sStore;
+	Ptr<CTestNamedString>	pFirst;
+	Ptr<CString>			pNew;
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	TestStoredObjectsWriteHolders();
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	pFirst = gcObjects.Get<CTestNamedString>("First");
+	pNew = OPMalloc<CString>("new");
+	pFirst->mszString = pNew;
+	pFirst = NULL;
+	AssertTrue(pNew->IsHeldByRecord());
+	if (bDestroy)
+	{
+		AssertTrue(pNew->Destroy());
+	}
+	else
+	{
+		pNew->Kill();
+	}
+	pNew = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+	AssertSize(bDestroy ? 1 : 0, NumStoredPointersToMissing());
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	pFirst = gcObjects.Get<CTestNamedString>("First");
+	AssertBool(bDestroy, pFirst->mszString.IsNull());
+	pFirst = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A commit of a destroy and of new objects, stopped at every step: Door is
+// there and First points at it, or it is gone and First points at the new
+// object, which is there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsCrash(void)
+{
+	CFileUtil				cFileUtil;
+	STestStoredObjects		sStore;
+	Ptr<CString>			pDoor;
+	Ptr<CTestNamedString>	pFirst;
+	SLogConfig				sLogConfig;
+	size					uiSteps;
+	size					uiKept;
+	bool					bCommitted;
+
+	uiKept = 0;
+	bCommitted = false;
+	for (uiSteps = 0; !bCommitted; uiSteps++)
+	{
+		cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+		TestStoredObjectsWriteHolders();
+
+		sStore.Init();
+		gcObjects.AddConstructor<CTestNamedString>();
+		pDoor = gcObjects.Get<CString>("Door");
+		AssertTrue(pDoor->Destroy());
+		pDoor = NULL;
+		pFirst = gcObjects.Get<CTestNamedString>("First");
+		pFirst->mszString = OPMalloc<CString>("new");
+		pFirst = NULL;
+		sLogConfig = gcLogger.SetSilent();
+		sStore.pcDatabase->StopCommitAfter(uiSteps);
+		bCommitted = gcObjects.CommitSoFar();
+		sStore.Crash();
+		gcLogger.SetConfig(&sLogConfig);
+
+		AssertSize(0, NumStoredPointersToMissing());
+		sStore.Init();
+		gcObjects.AddConstructor<CTestNamedString>();
+		pDoor = gcObjects.Get<CString>("Door");
+		pFirst = gcObjects.Get<CTestNamedString>("First");
+		if (pDoor.IsNotNull())
+		{
+			AssertFalse(bCommitted);
+			AssertPointer(pDoor.Object(), pFirst->mszString.Dereference());
+			uiKept++;
+		}
+		else
+		{
+			AssertString("new", pFirst->mszString->Text());
+		}
+		pDoor = NULL;
+		pFirst = NULL;
+		AssertTrue(ObjectsFlush());
+		sStore.Kill();
+	}
+	AssertTrue(uiKept > 0);
+	AssertTrue(uiKept < uiSteps - 1);
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A destroyed object's pointers go wherever they are: in a holder that was
+// never stored, in a transient one, on the stack.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsDestroyUnstoredHolders(void)
+{
+	CFileUtil				cFileUtil;
+	STestStoredObjects		sStore;
+	Ptr<CString>			pDoor;
+	Ptr<CString>			pDoorAgain;
+	Ptr<CTestNamedString>	pNew;
+	Ptr<CTestNamedString>	pTransient;
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	TestStoredObjectsWriteHolders();
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	pDoor = gcObjects.Get<CString>("Door");
+	pDoorAgain = pDoor;
+	pNew = OPMalloc<CTestNamedString>(pDoor, Null(), "new");
+	pTransient = OTMalloc<CTestNamedString>(pDoor, Null(), "transient");
+	AssertTrue(pDoor->Destroy());
+	AssertTrue(pDoor.IsNull());
+	AssertTrue(pDoorAgain.IsNull());
+	AssertTrue(pNew->mszString.IsNull());
+	AssertTrue(pTransient->mszString.IsNull());
+	AssertTrue(gcObjects.Get<CString>("Door").IsNull());
+	pNew = NULL;
+	pTransient = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+	AssertSize(0, NumStoredPointersToMissing());
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A holder that can't be loaded, as its record is damaged: Door isn't
+// destroyed and nothing has changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsDestroyHolderUnloadable(void)
+{
+	CFileUtil				cFileUtil;
+	STestStoredObjects		sStore;
+	Ptr<CString>			pDoor;
+	OIndex					oiFirst;
+	SLogConfig				sLogConfig;
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	TestStoredObjectsWriteHolders();
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	oiFirst = sStore.pcDatabase->GetIndex("First");
+	AssertTrue(sStore.pcDatabase->Set(oiFirst, (void*)"damaged", 8));
+	pDoor = gcObjects.Get<CString>("Door");
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pDoor->Destroy());
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(pDoor.IsNotNull());
+	AssertTrue(pDoor->IsStored());
+	AssertFalse(pDoor->IsDirty());
+	AssertString("closed", pDoor->Text());
+	pDoor = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+	AssertStoredDoor("closed");
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Holds an object weakly and a transient one, and counts the times one of it is freed.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestWeakString : public CObject
+{
+CONSTRUCTABLE(CTestWeakString)
+DESTRUCTABLE(CTestWeakString)
+public:
+	Weak<CString>	mwString;
+	Ptr<CString>	mpTransient;
+	int32			mi;
+
+	static int		miFreed;
+
+	void Init(void)
+	{
+		PreInit();
+		mi = 7;
+		PostInit();
+	}
+
+	void Class(void) override
+	{
+		W_Pointer(mwString);
+		M_TransientPointer(mpTransient);
+		U_Int32(mi);
+	}
+
+	void Free(void) override
+	{
+		miFreed++;
+	}
+};
+int CTestWeakString::miFreed = 0;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Evict saves an object and frees its memory, and what points at it loads it
+// again when it is used.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsEvictOne(void)
+{
+	CFileUtil				cFileUtil;
+	STestStoredObjects		sStore;
+	Ptr<CRoot>				pRoot;
+	Ptr<CString>			pDoor;
+	Ptr<CTestNamedString>	pFirst;
+	Ptr<CTestNamedString>	pSecond;
+	Ptr<CTestNamedString>	pNew;
+	Ptr<CTestWeakString>	pWeak;
+	OIndex					oiNew;
+	int64					iNumIndexes;
+	int						iDistToRoot;
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	TestStoredObjectsWriteHolders();
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	gcObjects.AddConstructor<CTestWeakString>();
+	pRoot = ORoot();
+	AssertLong(2, pRoot->NumObjects());
+	pFirst = gcObjects.Get<CTestNamedString>("First");
+	pSecond = gcObjects.Get<CTestNamedString>("Second");
+
+	//Unchanged and held from the heap and the stack: both point at the hollow, which is as far from the root.
+	iDistToRoot = pFirst->GetDistToRoot();
+	AssertTrue(pFirst->Evict());
+	AssertTrue(pFirst.IsHollow());
+	AssertInt(iDistToRoot, pFirst.BaseObject()->GetDistToRoot());
+	AssertTrue(gcObjects.TestGetFromMemory("First").IsHollow());
+	AssertString("first", pFirst->mszEmbedded.Text());
+	AssertFalse(pFirst.IsHollow());
+
+	//Changed: what is loaded again is what was saved.  Evicted again, it is still out.
+	pFirst->mszString->Set("ajar");
+	pFirst->SetDirty(true);
+	AssertTrue(pFirst->Evict());
+	AssertTrue(pFirst.BaseObject()->Evict());
+	AssertTrue(pFirst.IsHollow());
+	AssertString("ajar", pFirst->mszString->Text());
+	AssertFalse(pFirst->IsDirty());
+
+	//Never stored, but the root can be found from it.  What only it holds goes with it, and what another holds stays.
+	pDoor = pFirst->mszString;
+	pNew = OPMalloc<CTestNamedString>(OPMalloc<CString>("alone"), pSecond, "new");
+	oiNew = pNew->GetIndex();
+	pSecond->mszString = pDoor;
+	pSecond->mpAnother = pNew;
+	iNumIndexes = gcObjects.NumMemoryIndexes();
+	AssertTrue(pNew->Evict());
+	AssertTrue(pNew.IsHollow());
+	AssertTrue(sStore.pcDatabase->Contains(oiNew));
+	AssertLong(iNumIndexes - 1, gcObjects.NumMemoryIndexes());
+	AssertFalse(pSecond.IsHollow());
+	AssertFalse(pDoor.IsHollow());
+	AssertString("alone", pNew->mszString->Text());
+	AssertPointer(pSecond.Object(), pNew->mpAnother.Object());
+
+	//Its holder lets go of it while it is out: the hollow goes, and its record stays, as when it is in memory.
+	AssertTrue(pNew->Evict());
+	pNew = NULL;
+	pSecond->mpAnother = Null();
+	AssertLong(iNumIndexes - 2, gcObjects.NumMemoryIndexes());
+	AssertTrue(sStore.pcDatabase->Contains(oiNew));
+
+	//A weak pointer to it finds it again.  A weak pointer in it is lost, and so is a pointer to a transient object, and
+	//Free is called.
+	pWeak = OPNMalloc<CTestWeakString>("Weak");
+	pRoot->Add(pWeak);
+	pWeak->mpTransient = OTMalloc<CString>("transient");
+	pWeak->mwString = pDoor;
+	AssertTrue(pDoor->Evict());
+	AssertTrue(pWeak->mwString.IsNotNull());
+	AssertString("ajar", pWeak->mwString.Get()->Text());
+	CTestWeakString::miFreed = 0;
+	AssertTrue(pWeak->Evict());
+	AssertInt(1, CTestWeakString::miFreed);
+	AssertInt(7, pWeak->mi);
+	AssertTrue(pWeak->mwString.IsNull());
+	AssertTrue(pWeak->mpTransient.IsNull());
+
+	//Destroyed while it is out.
+	AssertTrue(pWeak->Evict());
+	AssertTrue(pWeak->Destroy());
+	AssertTrue(pWeak.IsNull());
+	AssertTrue(pDoor->Evict());
+	AssertTrue(gcObjects.Destroy(pDoor.BaseObject()));
+	AssertTrue(pDoor.IsNull());
+	AssertTrue(pFirst->mszString.IsNull());
+	AssertTrue(pSecond->mszString.IsNull());
+
+	pFirst = NULL;
+	pSecond = NULL;
+	pRoot = NULL;
+	AssertTrue(gcObjects.CommitSoFar());
+	sStore.Kill();
+	AssertSize(0, NumStoredPointersToMissing());
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What can't be evicted stays as it is, and why is logged.
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertNotEvicted(CPointer pObject, const char* szExpected)
+{
+	SLogConfig	sLogConfig;
+	CMemoryFile	cLog;
+	char		szLog[1024];
+
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(pObject.BaseObject()->Evict());
+	StopCapturingLog(&cLog, &sLogConfig, szLog, 1024);
+	AssertTrue(strstr(szLog, szExpected) != NULL);
+	AssertFalse(pObject.IsHollow());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestStoredObjectsEvictRefused(void)
+{
+	CFileUtil				cFileUtil;
+	STestStoredObjects		sStore;
+	Ptr<CRoot>				pRoot;
+	Ptr<CTestNamedString>	pTransient;
+	Ptr<CTestNamedString>	pLoose;
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+	TestStoredObjectsWriteHolders();
+
+	sStore.Init();
+	gcObjects.AddConstructor<CTestNamedString>();
+	pRoot = ORoot();
+	AssertLong(2, pRoot->NumObjects());
+	AssertNotEvicted(pRoot, "Cannot evict the root.");
+
+	pTransient = OTMalloc<CTestNamedString>(Null(), Null(), "transient");
+	pRoot->Add(pTransient);
+	AssertNotEvicted(pTransient, "it is transient");
+	AssertString("transient", pTransient->mszEmbedded.Text());
+
+	pLoose = OPMalloc<CTestNamedString>(Null(), Null(), "loose");
+	AssertNotEvicted(pLoose, "it was never stored");
+	AssertString("loose", pLoose->mszEmbedded.Text());
+
+	pLoose = NULL;
+	pRoot->Remove(pTransient);
+	pTransient = NULL;
+	pRoot = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+
+	cFileUtil.RemoveDir(STORED_OBJECTS_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestStoredObjects(void)
 {
+	int	i;
+
 	BeginTests();
 	MemoryInit();
 	TypesInit();
@@ -614,6 +1655,26 @@ void TestStoredObjects(void)
 	TestStoredObjectsKillLeavesHollow();
 	TestStoredObjectsDestroy();
 	TestStoredObjectsDestroyForward();
+	TestStoredObjectsDestroyHeldWhileHollow();
+	TestStoredObjectsDestroyCommitted(false, false);
+	TestStoredObjectsDestroyCommitted(true, false);
+	TestStoredObjectsDestroyCommitted(false, true);
+	TestStoredObjectsDestroyCommitted(true, true);
+	TestStoredObjectsMissingMembers();
+	TestStoredObjectsDiscardAfterFlush();
+	TestStoredObjectsDiscardFirstSave();
+	TestStoredObjectsMoved();
+	for (i = 0; i < TSN_Num; i++)
+	{
+		TestStoredObjectsSaveNew((ETestSaveNew)i);
+	}
+	TestStoredObjectsNewGoneBeforeSaved(false);
+	TestStoredObjectsNewGoneBeforeSaved(true);
+	TestStoredObjectsCrash();
+	TestStoredObjectsDestroyUnstoredHolders();
+	TestStoredObjectsDestroyHolderUnloadable();
+	TestStoredObjectsEvictOne();
+	TestStoredObjectsEvictRefused();
 
 	DataIOKill();
 	TypesKill();

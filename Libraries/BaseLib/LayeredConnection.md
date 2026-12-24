@@ -179,6 +179,10 @@ is out of date, and a removed record's name leads nowhere.
 
 Whether the stack holds a record of index oi that hasn't been removed, or a name that leads to one.
 
+### [`CLayeredConnection::HasRecord`]
+
+As Contains with an index, but the writable layer's session takes no lock (FindLayerFrom).
+
 ### [`CLayeredConnection::Remove`]
 
 Removes a record the stack holds, found by its index or its name.  It removes it from the writable layer if that
@@ -201,6 +205,10 @@ Commits the writable connection, which has the tombstones too, so the writes and
 commit.
 
 - Returns: what the writable connection returns.
+
+### [`CLayeredConnection::SetWorldState`]
+
+Passes eWorldState to the writable connection, where every change is.
 
 ### [`CLayeredConnection::StartIndexIteration`]
 
@@ -243,6 +251,8 @@ Returns the highest layer that holds the record of index oi (FindLayerFrom the w
 Goes down the layers from uiFirst until one holds the record of index oi or a tombstone for it.  It asks a layer for
 the tombstone only when the layer doesn't hold the record.
 
+- `bLock`: whether each layer is asked with Contains, which locks the index in the writable layer's session, or with
+  HasRecord, which doesn't.
 - Returns: the layer that holds the record; [`ARRAY_ELEMENT_NOT_FOUND`] if a tombstone was found first, if no layer
   has either, or if oi is below 0.
 
@@ -253,7 +263,8 @@ Adds pcLayer after the last layer, and asks it whether it holds the marker of a 
 
 ### [`CLayeredConnection::HasTombstone`]
 
-Whether layer uiLayer has a tombstone for index oi.  A layer known to have none isn't asked.
+Whether layer uiLayer has a tombstone for index oi, asked with Contains (bLock) or HasRecord.  A layer known to have
+none isn't asked.
 
 ### [`CLayeredConnection::PutTombstone`]
 

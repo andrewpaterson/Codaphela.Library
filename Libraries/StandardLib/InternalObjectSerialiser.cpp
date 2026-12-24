@@ -29,8 +29,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CInternalObjectSerialiser::Init(CDataConnection* pcDataConnection, CObjectSchema* pcSchema)
+void CInternalObjectSerialiser::Init(CObjects* pcObjects, CDataConnection* pcDataConnection, CObjectSchema* pcSchema)
 {
+	mpcObjects = pcObjects;
 	mpcDataConnection = pcDataConnection;
 	mpcSchema = pcSchema;
 }
@@ -42,6 +43,7 @@ void CInternalObjectSerialiser::Init(CDataConnection* pcDataConnection, CObjectS
 //////////////////////////////////////////////////////////////////////////
 void CInternalObjectSerialiser::Kill(void)
 {
+	mpcObjects = NULL;
 	mpcDataConnection = NULL;
 	mpcSchema = NULL;
 }
@@ -63,6 +65,7 @@ bool CInternalObjectSerialiser::Write(CBaseObject* pcObject)
 	cMemory.Open(EFM_ReadWrite_Create);
 	cWriter.Init(&cMemory, NULL);
 	cWriter.SetSchema(mpcSchema);
+	cWriter.SetStoreObjects(mpcObjects);
 
 	bResult = cWriter.Write(pcObject);
 	bResult = bResult && cWriter.WriteHeapFroms(pcObject);

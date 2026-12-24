@@ -393,6 +393,15 @@ Whether there is a record of index oi, or one with the name, through the session
 store if not.  Before Start it logs an error and returns false.  It also returns false, logged, if the call is refused
 (BeginDirectCall).
 
+### [`CCodabase::HasRecord`]
+
+As Contains with an index, but the session takes no lock on the record ([`CWriteTransaction::HasRecord`]).
+
+### [`CCodabase::ContainsInside`]
+
+Answers Contains (bLock) and HasRecord: through the session if one is open, else from the committed store under the
+store mutex.
+
 ### [`CCodabase::Remove`]
 
 Removes a record through the session ([`CWriteTransaction::Remove`]).
@@ -419,7 +428,13 @@ Commits what the session has written so far and goes on with the session ([`CWri
 Close then Open would, but with no other thread's session between.
 
 - Returns: false, logged, if no session is open; false if the commit failed, when the session is finished and must be
-  closed.  It is also false, logged, if the call is refused (BeginDirectCall).
+  closed.  It is also false, logged, if what the session holds isn't a whole world (SetWorldState), when it goes on
+  with it uncommitted, or if the call is refused (BeginDirectCall).
+
+### [`CCodabase::SetWorldState`]
+
+Passes eWorldState to the session ([`CWriteTransaction::SetWorldState`]).  With no session open it does nothing, as
+nothing waits to be committed.
 
 ### [`CCodabase::NumIndices`]
 

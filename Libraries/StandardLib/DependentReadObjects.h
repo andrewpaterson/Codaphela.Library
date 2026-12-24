@@ -25,11 +25,11 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //What an object reader asks while it reads: the objects a read object points to (and those that point to it), and
-//where to read it into.
+//where to read it into.  AddDependent sets *pbMissing, and leaves the pointer NULL, for an object that is gone.
 class CDependentReadObjects
 {
 public:
-	virtual bool					AddDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex) =0;
+	virtual bool					AddDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex, bool* pbMissing) =0;
 	virtual bool					AddReverseDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingHeapFrom, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex) =0;
 
 	virtual CBaseObject*			AllocateForDeserialisation(CObjectHeader* pcHeader) =0;

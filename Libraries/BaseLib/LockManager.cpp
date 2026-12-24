@@ -232,13 +232,12 @@ void CLockManager::Release(int64 iTransaction, CArrayOIndex* paoiLocked)
 	lsize		i;
 	OIndex		oi;
 	CLockEntry*	pcEntry;
-	lsize		uiNumElements;
 
+	//The last first: they come in order, and an entry taken from the end of the sorted map moves none of the others.
 	mcMutex.Lock();
-	uiNumElements = paoiLocked->NumElements();
-	for (i = 0; i < uiNumElements; i++)
+	for (i = paoiLocked->NumElements(); i > 0; i--)
 	{
-		oi = paoiLocked->GetValue(i);
+		oi = paoiLocked->GetValue(i - 1);
 		pcEntry = GetEntry(oi, false);
 		if (pcEntry != NULL)
 		{

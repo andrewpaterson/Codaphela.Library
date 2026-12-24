@@ -26,6 +26,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 class CDataConnection;
 class CSerialisedObject;
 class CObjectSchema;
+class CObjects;
 
 
 class CInternalObjectSerialiser
@@ -33,9 +34,10 @@ class CInternalObjectSerialiser
 protected:
 	CDataConnection*	mpcDataConnection;
 	CObjectSchema*		mpcSchema;
+	CObjects*			mpcObjects;
 
 public:
-	void	Init(CDataConnection* pcDataConnection, CObjectSchema* pcSchema);
+	void	Init(CObjects* pcObjects, CDataConnection* pcDataConnection, CObjectSchema* pcSchema);
 	void	Kill(void);
 
 	bool	Write(CBaseObject* pcObject);

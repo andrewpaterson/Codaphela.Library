@@ -2013,18 +2013,40 @@ OIndex CCodabase::GetIndex(CChars* pszName)
 //////////////////////////////////////////////////////////////////////////
 bool CCodabase::Contains(OIndex oi)
 {
+	return ContainsInside(oi, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As Contains, but a session takes no lock on the record, so asking about
+// many costs it nothing to remember and nothing to give up.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodabase::HasRecord(OIndex oi)
+{
+	return ContainsInside(oi, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodabase::ContainsInside(OIndex oi, bool bLock)
+{
 	bool	bResult;
 
 	//A session sees its own changes.  Without one the committed store is read.
 	if (!BeginDirectCall())
 	{
-		return RefusedDirectCall(__METHOD__);
+		return RefusedDirectCall("CCodabase::Contains");
 	}
 	if (mpcSession != NULL)
 	{
-		bResult = mpcSession->Contains(oi);
+		bResult = bLock ? mpcSession->Contains(oi) : mpcSession->HasRecord(oi);
 	}
-	else if (!IsStarted(__METHOD__))
+	else if (!IsStarted("CCodabase::Contains"))
 	{
 		bResult = false;
 	}
@@ -2242,6 +2264,24 @@ bool CCodabase::CommitSoFar(void)
 	}
 	EndDirectCall();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The session's: with none open there is nothing to commit.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::SetWorldState(EWorldState eWorldState)
+{
+	if (BeginDirectCall())
+	{
+		if (mpcSession != NULL)
+		{
+			mpcSession->SetWorldState(eWorldState);
+		}
+		EndDirectCall();
+	}
 }
 
 

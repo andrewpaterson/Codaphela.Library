@@ -417,19 +417,30 @@ bool CMapObject::Load(CObjectReader* pcFile)
 	CMapPtrPtr*			pcMapPtrPtr;
 	size				uiNumElements;
 	size				i;
+	size				uiKept;
+	bool				bMissing;
 
 	KillMemberLocations();
 	ReturnOnFalse(mcMap.ReadMapUnknownHeader(pcFile, &CEmbeddedObject::CompareIndex, &uiNumElements));
 
 	pcMapPtrPtr = mcMap.GetPointerMap();
+	uiKept = 0;
 	for (i = 0; i < uiNumElements; i++)
 	{
 		//If it stops here the entries read so far are let go with the map, as any map's are.
-		ReturnOnFalse(pcMapPtrPtr->PutInSorted(i, (void***)(&pcPointedToKey), (void***)&pcPointedToValue));
+		ReturnOnFalse(pcMapPtrPtr->PutInSorted(uiKept, (void***)(&pcPointedToKey), (void***)&pcPointedToValue));
 		*pcPointedToKey = NULL;
 		*pcPointedToValue = NULL;
-		ReturnOnFalse(pcFile->ReadDependent(pcPointedToKey, this));
+		ReturnOnFalse(pcFile->ReadDependent(pcPointedToKey, this, &bMissing));
+		if (bMissing)
+		{
+			//The key's object is gone, and its entry with it.  A value whose object is gone is NULL.
+			ReturnOnFalse(pcMapPtrPtr->RemoveInSorted(uiKept));
+			ReturnOnFalse(pcFile->SkipDependent());
+			continue;
+		}
 		ReturnOnFalse(pcFile->ReadDependent(pcPointedToValue, this));
+		uiKept++;
 	}
 
 	//It was saved in order, and its keys keep their indexes.

@@ -111,7 +111,7 @@ size CLayeredConnection::LayerOf(OIndex oi)
 //////////////////////////////////////////////////////////////////////////
 size CLayeredConnection::FindLayer(OIndex oi)
 {
-	return FindLayerFrom(oi, 0);
+	return FindLayerFrom(oi, 0, true);
 }
 
 
@@ -122,10 +122,11 @@ size CLayeredConnection::FindLayer(OIndex oi)
 // below 0 is a tombstone's own, which no layer holds as a record.
 //
 //////////////////////////////////////////////////////////////////////////
-size CLayeredConnection::FindLayerFrom(OIndex oi, size uiFirst)
+size CLayeredConnection::FindLayerFrom(OIndex oi, size uiFirst, bool bLock)
 {
-	size	i;
-	size	uiLayers;
+	size			i;
+	size			uiLayers;
+	CDataReader*	pcLayer;
 
 	if (oi < 0)
 	{
@@ -135,11 +136,12 @@ size CLayeredConnection::FindLayerFrom(OIndex oi, size uiFirst)
 	uiLayers = mapcLayers.NumElements();
 	for (i = uiFirst; i < uiLayers; i++)
 	{
-		if (mapcLayers.GetPtr(i)->Contains(oi))
+		pcLayer = mapcLayers.GetPtr(i);
+		if (bLock ? pcLayer->Contains(oi) : pcLayer->HasRecord(oi))
 		{
 			return i;
 		}
-		if (HasTombstone(i, oi))
+		if (HasTombstone(i, oi, bLock))
 		{
 			return ARRAY_ELEMENT_NOT_FOUND;
 		}
@@ -166,9 +168,16 @@ void CLayeredConnection::AddLayer(CDataReader* pcLayer)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CLayeredConnection::HasTombstone(size uiLayer, OIndex oi)
+bool CLayeredConnection::HasTombstone(size uiLayer, OIndex oi, bool bLock)
 {
-	return mabTombstones.GetValue(uiLayer) && mapcLayers.GetPtr(uiLayer)->Contains(TOMBSTONE_O_INDEX(oi));
+	CDataReader*	pcLayer;
+
+	if (!mabTombstones.GetValue(uiLayer))
+	{
+		return false;
+	}
+	pcLayer = mapcLayers.GetPtr(uiLayer);
+	return bLock ? pcLayer->Contains(TOMBSTONE_O_INDEX(oi)) : pcLayer->HasRecord(TOMBSTONE_O_INDEX(oi));
 }
 
 
@@ -203,7 +212,7 @@ bool CLayeredConnection::PutTombstone(OIndex oi)
 //////////////////////////////////////////////////////////////////////////
 bool CLayeredConnection::ClearTombstone(OIndex oi)
 {
-	if (HasTombstone(0, oi))
+	if (HasTombstone(0, oi, true))
 	{
 		return mpcWritable->Remove(TOMBSTONE_O_INDEX(oi));
 	}
@@ -651,6 +660,16 @@ bool CLayeredConnection::Contains(OIndex oi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+bool CLayeredConnection::HasRecord(OIndex oi)
+{
+	return FindLayerFrom(oi, 0, false) != ARRAY_ELEMENT_NOT_FOUND;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool CLayeredConnection::Contains(const char* szName)
 {
 	return GetIndex(szName) != INVALID_O_INDEX;
@@ -687,7 +706,7 @@ bool CLayeredConnection::Remove(OIndex oi)
 	{
 		bResult = mpcWritable->Remove(oi);
 	}
-	if (bResult && (FindLayerFrom(oi, 1) != ARRAY_ELEMENT_NOT_FOUND))
+	if (bResult && (FindLayerFrom(oi, 1, true) != ARRAY_ELEMENT_NOT_FOUND))
 	{
 		bResult = PutTombstone(oi);
 	}
@@ -751,6 +770,17 @@ bool CLayeredConnection::Flush(bool bClearCache)
 bool CLayeredConnection::CommitSoFar(void)
 {
 	return mpcWritable->CommitSoFar();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLayeredConnection::SetWorldState(EWorldState eWorldState)
+{
+	mpcWritable->SetWorldState(eWorldState);
 }
 
 

@@ -41,6 +41,7 @@ protected:
 	CDependentWriteObjects*		mpcDependentObjects;
 	CObjectSchema*				mpcFileSchema;  //The file's, NULL for a store's record or a file without one.
 	CObjectSchema*				mpcSchema;  //The store's, whose numbers its records' headers hold; NULL for a file, whose records hold class names.
+	CObjects*					mpcStoreObjects;  //Whose store the record is for, told of each object it points at; NULL for a file.
 	bool						mbTransientAllowed;  //Saving a collection declared M_TransientEmbedded: its transient members are NULL.
 
 public:
@@ -48,6 +49,7 @@ public:
 	void			Kill(void);
 	void			SetFileSchema(CObjectSchema* pcFileSchema);
 	void			SetSchema(CObjectSchema* pcSchema);
+	void			SetStoreObjects(CObjects* pcObjects);
 	bool			IsDescribed(void) const;
 	bool			HasBlocks(void) const;
 	bool			BeginBlock(uint32 uiVersion, filePos* piStart);

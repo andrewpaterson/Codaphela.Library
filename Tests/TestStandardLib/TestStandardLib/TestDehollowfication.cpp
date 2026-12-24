@@ -265,7 +265,7 @@ void TestDehollowficationFromDatabaseComplex(void)
 	AssertLong(2, gcUnknowns.NumElements());
 	AssertLong(2, gcObjects.NumMemoryIndexes());
 	AssertLong(1, gcObjects.NumMemoryNames());
-	AssertLong(2, pcDatabase->NumIndicesCached());
+	AssertLong(3, pcDatabase->NumIndicesCached());
 	AssertLong(7, pcDatabase->NumNames());
 	AssertSize(1, gcObjects.GetStackPointers()->NumElements());
 	Pass();

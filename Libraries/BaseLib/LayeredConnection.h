@@ -57,6 +57,7 @@ public:
 	OIndex	GetIndex(CChars* pszName) override;
 
 	bool	Contains(OIndex oi) override;
+	bool	HasRecord(OIndex oi) override;
 	bool	Contains(const char* szName) override;
 	bool	Contains(CChars* pszName) override;
 
@@ -68,6 +69,7 @@ public:
 	bool	Flush(bool bClearCache) override;
 	bool	IsWriteThrough(void) override;
 	bool	CommitSoFar(void) override;
+	void	SetWorldState(EWorldState eWorldState) override;
 
 	OIndex	StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;
 	OIndex	IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;
@@ -76,9 +78,9 @@ public:
 
 protected:
 	size	FindLayer(OIndex oi);
-	size	FindLayerFrom(OIndex oi, size uiFirst);
+	size	FindLayerFrom(OIndex oi, size uiFirst, bool bLock);
 	void	AddLayer(CDataReader* pcLayer);
-	bool	HasTombstone(size uiLayer, OIndex oi);
+	bool	HasTombstone(size uiLayer, OIndex oi, bool bLock);
 	bool	PutTombstone(OIndex oi);
 	bool	ClearTombstone(OIndex oi);
 	bool	CheckIndex(OIndex oi);

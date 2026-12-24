@@ -199,6 +199,7 @@ void CObjects::Init(CUnknowns* pcUnknownsAllocatingFrom, CStackPointers* pcStack
 	mcRemovalContext.Init();
 	mcWeakFroms.Init();
 	mapcWaitingToBeFreed.Init();
+	maoiHeldByRecord.Init();
 	masForwarders.Init();
 	muiForwardersMarked = 0;
 	mbWorker = false;
@@ -735,6 +736,7 @@ void CObjects::Kill(void)
 
 	masForwarders.Kill();
 	mapcWaitingToBeFreed.Kill();
+	maoiHeldByRecord.Kill();
 	mcRemovalContext.Kill();
 	mcWeakFroms.Kill();
 
@@ -1035,37 +1037,44 @@ void CObjects::SetDestructionCallback(ObjectCallback fCallback)
 // object made dirty after its gathering is saved by the next flush.
 // With no database the dirty objects are marked clean.
 //
+// An object that was never stored, that has no path to the root and that
+// no record points at is left out.  It isn't part of the stored world, and
+// leaving it out isn't a failure.
+//
 //////////////////////////////////////////////////////////////////////////
 bool CObjects::Flush(void)
 {
 	CArrayOIndex	aoiDirty;
 	lsize			i;
 	bool			bResult;
-	bool			bUnsaved;
 
 	aoiDirty.Init();
-	bUnsaved = false;
-	if (!GatherDirty(&aoiDirty, &bUnsaved))
+	if (!GatherDirty(&aoiDirty))
 	{
 		aoiDirty.Kill();
 		return true;
 	}
 
-	bResult = !bUnsaved;
-	for (i = 0; i < aoiDirty.NumElements(); i++)
+	//The objects saved can point at new ones nothing else would have saved, which are saved then, and so on.
+	bResult = true;
+	while (aoiDirty.NumElements() > 0)
 	{
-		CPointer	pObject;
-
-		//An object freed since it was gathered was saved as it was freed.
-		pObject = GetDirtyFromMemory(aoiDirty.GetValue(i));
-		if (pObject.IsNotNull())
+		for (i = 0; i < aoiDirty.NumElements(); i++)
 		{
-			bResult &= pObject.BaseObject()->Flush();
+			CPointer	pObject;
+
+			//An object freed since it was gathered was saved as it was freed.
+			pObject = GetDirtyFromMemory(aoiDirty.GetValue(i));
+			if (pObject.IsNotNull())
+			{
+				bResult &= pObject.BaseObject()->Flush();
+			}
 		}
+		TakeHeldByRecord(&aoiDirty);
 	}
 	aoiDirty.Kill();
 
-	bResult &= FlushDataConnection();
+	bResult &= FlushDataConnection(bResult);
 	return bResult;
 }
 
@@ -1092,15 +1101,14 @@ bool CObjects::CommitSoFar(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The dirty objects in memory that need saving, for Flush; *pbUnsaved is
-// set if a dirty object has nowhere to be saved (not stored, and not
-// reachable from the root): it is left as it is, neither held nor saved,
-// so that the flush frees nothing.  A dirty transient object doesn't set
-// it: it is never saved.  False if there is no database: then
+// The dirty objects in memory that need saving, for Flush.  One with
+// nowhere to be saved (not stored, not pointed at by a record and not
+// reachable from the root) is left as it is, neither held nor saved, so
+// that the flush frees nothing.  False if there is no database: then
 // the dirty objects are marked clean, as nowhere will have them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CObjects::GatherDirty(CArrayOIndex* paoiDirty, bool* pbUnsaved)
+bool CObjects::GatherDirty(CArrayOIndex* paoiDirty)
 {
 	OBJECTS_WRITE();
 
@@ -1112,6 +1120,8 @@ bool CObjects::GatherDirty(CArrayOIndex* paoiDirty, bool* pbUnsaved)
 
 	if (mpcDataConnection)
 	{
+		//Those marked already are found here.  Any marked from now on are taken by Flush (TakeHeldByRecord).
+		maoiHeldByRecord.ReInit();
 		oi = StartMemoryIteration(&sIter);
 		while (oi != INVALID_O_INDEX)
 		{
@@ -1119,10 +1129,6 @@ bool CObjects::GatherDirty(CArrayOIndex* paoiDirty, bool* pbUnsaved)
 			if (pcBaseObject->NeedsSaving())
 			{
 				paoiDirty->Add(oi);
-			}
-			else if (pcBaseObject->IsDirty() && !pcBaseObject->IsTransient())
-			{
-				*pbUnsaved = true;
 			}
 			oi = IterateMemory(&sIter);
 		}
@@ -1162,7 +1168,7 @@ CPointer CObjects::GetDirtyFromMemory(OIndex oi)
 	CPointer		pObject;
 
 	pcObject = GetFromMemory(oi);
-	if ((pcObject != NULL) && !pcObject->IsHollow() && pcObject->IsDirty())
+	if ((pcObject != NULL) && !pcObject->IsHollow() && pcObject->NeedsSaving())
 	{
 		pObject.AssignObjectInside(pcObject);
 	}
@@ -1172,13 +1178,38 @@ CPointer CObjects::GetDirtyFromMemory(OIndex oi)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The objects marked held by a record since the last call, for a flush to
+// save: paoiHeld is emptied first.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CObjects::FlushDataConnection(void)
+void CObjects::TakeHeldByRecord(CArrayOIndex* paoiHeld)
 {
 	OBJECTS_WRITE();
 
-	return mpcDataConnection->Flush(false);
+	paoiHeld->ReInit();
+	paoiHeld->InsertArrayAfterEnd(&maoiHeldByRecord);
+	maoiHeldByRecord.ReInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// bWhole: everything that needed saving was saved, so the database has the
+// whole world and may commit it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::FlushDataConnection(bool bWhole)
+{
+	OBJECTS_WRITE();
+
+	bool	bResult;
+
+	bResult = mpcDataConnection->Flush(false);
+	if (bWhole && bResult)
+	{
+		mpcDataConnection->SetWorldState(WS_Whole);
+	}
+	return bResult;
 }
 
 
@@ -1210,7 +1241,9 @@ bool CObjects::ValidateNoDirty(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Throws away every change in memory: each object is marked clean, so
-// nothing is saved and Kill finds nothing dirty.
+// nothing is saved and Kill finds nothing dirty.  What was saved since the
+// last flush, as objects were freed, is part of those changes: the
+// database drops it rather than commit half of them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CObjects::Discard(void)
@@ -1219,12 +1252,20 @@ void CObjects::Discard(void)
 
 	SIndexesIterator	sIter;
 	OIndex				oi;
+	CBaseObject*		pcObject;
 
 	oi = StartMemoryIteration(&sIter);
 	while (oi != INVALID_O_INDEX)
 	{
-		GetFromMemory(oi)->SetDirty(false);
+		pcObject = GetFromMemory(oi);
+		pcObject->SetDirty(false);
+		pcObject->SetHeldByRecord(false);
 		oi = IterateMemory(&sIter);
+	}
+	maoiHeldByRecord.ReInit();
+	if (mpcDataConnection != NULL)
+	{
+		mpcDataConnection->SetWorldState(WS_Discarded);
 	}
 }
 
@@ -1241,7 +1282,7 @@ public:
 	CArrayOIndex*		mpaoiHolders;
 	CDataConnection*	mpcDataConnection;
 
-	bool AddDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex) override
+	bool AddDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex, bool* pbMissing) override
 	{
 		return true;
 	}
@@ -1358,6 +1399,8 @@ bool CObjects::Destroy(CBaseObject* pcObject)
 		{
 			return gcLogger.Error2(__METHOD__, " Cannot destroy the root.", NULL);
 		}
+		//A record that points at it (it was to be saved for that) is loaded without the pointer.
+		pcObject->SetHeldByRecord(false);
 		pcObject->Kill();
 		return true;
 	}
@@ -1436,6 +1479,7 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 		{
 			return gcLogger.Error2(__METHOD__, " Cannot destroy the root.", NULL);
 		}
+		ReturnOnFalse(ValidateNoOtherThreadHolds(__METHOD__, pcObject));
 	}
 	bResult = true;
 	for (i = 0; bResult && (i < paoiDestroyed->NumElements()); i++)
@@ -1447,7 +1491,12 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 			bResult = GetStoredHeapFroms(pcObject, &aoiHolders);
 			for (uiHolder = 0; bResult && (uiHolder < aoiHolders.NumElements()); uiHolder++)
 			{
-				bResult = LoadForDestroy(aoiHolders.GetValue(uiHolder));
+				//The record can name a holder that has gone since without it being saved again: nothing to clear.
+				oiOther = aoiHolders.GetValue(uiHolder);
+				if ((GetFromMemory(oiOther) != NULL) || mpcDataConnection->Contains(oiOther))
+				{
+					bResult = LoadForDestroy(oiOther);
+				}
 			}
 			aoiHolders.Kill();
 		}
@@ -1515,6 +1564,7 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 		pcObject = GetFromMemory(paoiDestroyed->GetValue(i));
 		pcObject->SetDirty(false);
 		pcObject->SetStored(false);
+		pcObject->SetHeldByRecord(false);
 	}
 	for (i = 0; i < paoiDestroyed->NumElements(); i++)
 	{
@@ -1554,6 +1604,8 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 		oi = paoiDestroyed->GetValue(i);
 		if (mpcDataConnection->Contains(oi))
 		{
+			//The records of its holders still point at it until they are flushed.
+			mpcDataConnection->SetWorldState(WS_Partial);
 			bResult &= mpcDataConnection->Remove(oi);
 		}
 	}
@@ -1640,6 +1692,10 @@ bool CObjects::UnloadAll(void)
 
 	Collect();
 	bResult = SaveDirtyInMemory();
+	if (bResult && (mpcDataConnection != NULL))
+	{
+		mpcDataConnection->SetWorldState(WS_Whole);
+	}
 	FreeAllInKillOrder(true);
 
 	mcMemory.ReInit();
@@ -1660,6 +1716,7 @@ bool CObjects::SaveDirtyInMemory(void)
 	OIndex				oi;
 	CBaseObject*		pcBaseObject;
 	bool				bResult;
+	lsize				i;
 
 	if (!mpcDataConnection)
 	{
@@ -1667,6 +1724,7 @@ bool CObjects::SaveDirtyInMemory(void)
 	}
 
 	bResult = true;
+	maoiHeldByRecord.ReInit();
 	oi = StartMemoryIteration(&sIter);
 	while (oi != INVALID_O_INDEX)
 	{
@@ -1676,6 +1734,16 @@ bool CObjects::SaveDirtyInMemory(void)
 			bResult &= pcBaseObject->Flush();
 		}
 		oi = IterateMemory(&sIter);
+	}
+
+	//The new objects those saved point at, and those they point at.
+	for (i = 0; i < maoiHeldByRecord.NumElements(); i++)
+	{
+		pcBaseObject = GetFromMemory(maoiHeldByRecord.GetValue(i));
+		if ((pcBaseObject != NULL) && pcBaseObject->NeedsSaving())
+		{
+			bResult &= pcBaseObject->Flush();
+		}
 	}
 	return bResult;
 }
@@ -1974,27 +2042,62 @@ void CObjects::KillObjects(CArrayBaseObjectPtr* papcObjectPts)
 //////////////////////////////////////////////////////////////////////////
 void CObjects::SaveStoredDirty(CArrayBaseObjectPtr* papcObjectPts)
 {
-	size			i;
-	size			iNumElements;
-	CBaseObject*	pcBaseObject;
+	size					i;
+	size					iNumElements;
+	size					iIndex;
+	lsize					uiHeld;
+	CBaseObject*			pcBaseObject;
+	CArrayBaseObjectPtr		apcSorted;
 
 	if (!mpcDataConnection)
 	{
 		return;
 	}
 
+	uiHeld = maoiHeldByRecord.NumElements();
 	iNumElements = papcObjectPts->NumElements();
 	for (i = 0; i < iNumElements; i++)
 	{
 		pcBaseObject = *papcObjectPts->Get(i);
-		if (pcBaseObject->IsDirty() && pcBaseObject->IsStored())
+		if (pcBaseObject->IsDirty() && (pcBaseObject->IsStored() || pcBaseObject->IsHeldByRecord()))
 		{
-			pcBaseObject->SetDirty(false);
-			if (!ForceSave(pcBaseObject))
-			{
-				gcLogger.Error2(__METHOD__, " Could not save object [", IndexToString(pcBaseObject->GetIndex()), "] before freeing it.", NULL);
-			}
+			SaveAsFreed(pcBaseObject);
 		}
+	}
+
+	if (uiHeld == maoiHeldByRecord.NumElements())
+	{
+		return;
+	}
+
+	//Those saved point at objects that were never stored.  One being freed with them is saved now, and what it points
+	//at after it; the next flush saves the rest.
+	apcSorted.Init();
+	apcSorted.InsertArrayAfterEnd(papcObjectPts);
+	apcSorted.QuickSort(ComparePtrPtr);
+	for (; uiHeld < maoiHeldByRecord.NumElements(); uiHeld++)
+	{
+		pcBaseObject = GetFromMemory(maoiHeldByRecord.GetValue(uiHeld));
+		if ((pcBaseObject != NULL) && pcBaseObject->IsDirty() && apcSorted.FindInSorted(&pcBaseObject, ComparePtrPtr, &iIndex))
+		{
+			SaveAsFreed(pcBaseObject);
+		}
+	}
+	apcSorted.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::SaveAsFreed(CBaseObject* pcObject)
+{
+	pcObject->SetDirty(false);
+	if (!ForceSave(pcObject))
+	{
+		gcLogger.Error2(__METHOD__, " Could not save object [", IndexToString(pcObject->GetIndex()), "] before freeing it.", NULL);
 	}
 }
 
@@ -2359,7 +2462,7 @@ bool CObjects::ValidateNoOtherThreadHolds(const char* szMethod, CBaseObject* pcO
 		pcEmbedded = pcObject->GetEmbeddedObject(i);
 		if (ThreadStackFromsHasOnAnotherThread(pcEmbedded) || (!bHome && (pcEmbedded->GetFirstStackFrom() != NULL)))
 		{
-			return gcLogger.Error2(szMethod, " Cannot put a hollow in place of {", ObjectToString(pcObject), "}: other threads hold stack pointers to it.", NULL);
+			return gcLogger.Error2(szMethod, " Cannot take {", ObjectToString(pcObject), "} out of memory: other threads hold stack pointers to it.", NULL);
 		}
 	}
 	return true;
@@ -2416,12 +2519,16 @@ bool CObjects::ForceSave(CBaseObject* pcObject)
 	{
 		mbSchemaChanged = true;
 	}
+
+	//The holders of what is saved, and what it points at, are saved with it only by a flush.  Said before anything is
+	//written, so that the connection can tell what was there already.
+	mpcDataConnection->SetWorldState(WS_Partial);
 	if (mbSchemaChanged)
 	{
 		ReturnOnFalse(WriteSchema());
 	}
 
-	cSerialiser.Init(mpcDataConnection, &mcSchema);
+	cSerialiser.Init(this, mpcDataConnection, &mcSchema);
 	bResult = cSerialiser.Write(pcEmbeddingContainer);
 	cSerialiser.Kill();
 
@@ -2430,6 +2537,31 @@ bool CObjects::ForceSave(CBaseObject* pcObject)
 		pcEmbeddingContainer->SetStored(true);
 	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A record being written points at pcObject.  If it was never stored it is
+// marked, so that it is saved too, by the flush under way or the next, or
+// as it is freed: no record in a commit points at an object that has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::HeldByRecord(CBaseObject* pcObject)
+{
+	OBJECTS_INSIDE();
+
+	OIndex	oi;
+
+	if (pcObject->IsStored() || pcObject->IsHeldByRecord() || pcObject->IsTransient() || pcObject->IsHollow() || (pcObject->GetObjectsThisIn() != this))
+	{
+		return;
+	}
+
+	pcObject->SetHeldByRecord(true);
+	pcObject->SetDirty(true);
+	oi = pcObject->GetIndex();
+	maoiHeldByRecord.Add(oi);
 }
 
 
@@ -2767,6 +2899,20 @@ CBaseObject* CObjects::GetFromDatabase(const char* szObjectName)
 	pcObject = cDeserialiser.Read(szObjectName);
 	cDeserialiser.Kill();
 	return pcObject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a source has an object of this name, which it would convert if
+// the object was asked for.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::SourcesContain(const char* szObjectName)
+{
+	OBJECTS_INSIDE();
+
+	return mcSource.GetSource(szObjectName) != NULL;
 }
 
 

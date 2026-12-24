@@ -89,18 +89,19 @@ struct STestLayeredGame
 	{
 		AssertTrue(ObjectsFlush());
 		ObjectsKill(false);
-		cLayered.Kill();
 		AssertTrue(pcWritable->Close());
-		SafeKill(pcWritable);
-		SafeKill(pcGameSequence);
-		SafeKill(pcLevel);
-		SafeKill(pcLevelSequence);
+		KillLayers();
 	}
 
 	//The process dying: nothing more is flushed or committed.
 	void Crash(void)
 	{
 		ObjectsKill(false);
+		KillLayers();
+	}
+
+	void KillLayers(void)
+	{
 		cLayered.Kill();
 		SafeKill(pcWritable);
 		SafeKill(pcGameSequence);

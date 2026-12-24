@@ -952,6 +952,29 @@ bool CMapBlock::PutInSorted(size iIndex, void** ppvKey, size uiKeySize, void** p
 //////////////////////////////////////////////////////////////////////////
 //
 //
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMapBlock::RemoveInSorted(size iIndex)
+{
+	SMNode**	ppsNode;
+	SMNode*		psNode;
+
+	ppsNode = (SMNode**)mapArray.GetInSorted(iIndex);
+	if (ppsNode == NULL)
+	{
+		return false;
+	}
+
+	psNode = *ppsNode;
+	mapArray.GetSortedArray()->RemoveAt(iIndex, true);
+	FreeNode(psNode);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
 //////////////////////////////////////////////////////////////////////////
 void* CMapBlock::GetValue(SMNode* psNode)
 {

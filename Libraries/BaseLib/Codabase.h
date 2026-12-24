@@ -105,6 +105,7 @@ public:
 	OIndex	GetIndex(CChars* pszName) override;
 
 	bool	Contains(OIndex oi) override;
+	bool	HasRecord(OIndex oi) override;
 	bool	Contains(const char* szName) override;
 	bool	Contains(CChars* pszName) override;
 
@@ -116,6 +117,7 @@ public:
 	bool	Flush(bool bClearCache) override;
 	bool	IsWriteThrough(void) override;
 	bool	CommitSoFar(void) override;
+	void	SetWorldState(EWorldState eWorldState) override;
 
 	int64	NumIndices(void);
 	//While a session is open the cached counts include the objects and names it has added (not ones it changed).
@@ -142,6 +144,7 @@ protected:
 	bool		StoredGet(OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize);
 	bool		StoredGet(OIndex oi, void* pvData);
 	bool		StoredContains(OIndex oi);
+	bool		ContainsInside(OIndex oi, bool bLock);
 	bool		StoredGetName(OIndex oi, CChars* pszName);
 	OIndex		StoredGetIndex(const char* szName);
 	void		StoredIndices(CArrayOIndex* paoi);

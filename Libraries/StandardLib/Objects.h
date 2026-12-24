@@ -169,6 +169,7 @@ protected:
 	size					muiUnrootedRemovals;
 	size					muiUnrootedWalked;  //The objects those removals' walks touched.
 	CMapStringInt			mcUnrootedClasses;  //The removals by the class of the object that lost the pointer, while counting.
+	CArrayOIndex			maoiHeldByRecord;  //The objects marked held by a record since the last flush began (HeldByRecord).
 	CDistCalculators		mcDistCalculators;  //One for each calculation under way (FromRemoved and KillInternal nest).
 
 public:
@@ -189,6 +190,7 @@ public:
 						bool					GetStoredHeapFroms(CBaseObject* pcObject, CArrayOIndex* paoiHolders);  //The holders its record in the database was saved with.
 						bool					ValidateNoDirty(void);
 						bool					ForceSave(CBaseObject* pcObject);
+						void					HeldByRecord(CBaseObject* pcObject);
 
 						CPointer				Get(OIndex oi);
 						CPointer				Get(const char* szObjectName);
@@ -238,6 +240,7 @@ public:
 						CBaseObject*			Dehollow(OIndex oi);
 						CBaseObject*			Dehollow(const char* szObjectName);
 						CBaseObject*			Dehollow(CHollowObject* pcHollow);
+						bool					SourcesContain(const char* szObjectName);
 
 						bool					ReplaceBaseObject(CBaseObject* pcExisting, CBaseObject* pcObject);
 						bool					TestRemoveMemoryIdentifiers(CBaseObject* pcObject);
@@ -314,9 +317,10 @@ protected:
 
 						CBaseObject*			GetFromMemory(OIndex oi);
 						CBaseObject*			GetFromMemory(const char* szObjectName);
-						bool					GatherDirty(CArrayOIndex* paoiDirty, bool* pbUnsaved);
+						bool					GatherDirty(CArrayOIndex* paoiDirty);
+						void					TakeHeldByRecord(CArrayOIndex* paoiHeld);
 						CPointer				GetDirtyFromMemory(OIndex oi);
-						bool					FlushDataConnection(void);
+						bool					FlushDataConnection(bool bWhole);
 						bool					CommitDataConnection(void);
 						CBaseObject*			GetFromDatabase(OIndex oi);
 						CBaseObject*			GetFromDatabase(const char* szObjectName);
@@ -332,6 +336,7 @@ protected:
 						void					KillObjects(CArrayBaseObjectPtr* papcObjectPts);
 						void					RemoveBatch(CArrayBaseObjectPtr* papcObjectPts);
 						void					SaveStoredDirty(CArrayBaseObjectPtr* papcObjectPts);
+						void					SaveAsFreed(CBaseObject* pcObject);
 						void					WaitToBeFreed(CArrayBaseObjectPtr* papcObjectPts);
 						void					ClearWalkStamps(void);
 						bool					ValidateNoOtherThreadHolds(const char* szMethod);

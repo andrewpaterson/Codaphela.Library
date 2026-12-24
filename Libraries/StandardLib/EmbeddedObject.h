@@ -105,7 +105,7 @@ public:
 			void				Kill(void) override;
 	virtual void				KillInternal(bool bHeapFromChanged, bool bValidateNotEmbedded);
 
-	virtual void				Evict(void);
+	virtual bool				Evict(void);
 
 	virtual void				FreeInternal(void) =0;
 	virtual void				DoneKill(bool bAllocatedInObjects) =0;

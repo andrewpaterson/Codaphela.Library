@@ -53,6 +53,8 @@ void CWriteTransaction::Init(CCodabase* pcCodabase, int64 iStartNumber)
 	mcLocked.Init(true);
 	mbActive = true;
 	mbDied = false;
+	meWorldState = WS_Whole;
+	mbWholeWaiting = false;
 	mcIteration.Init();
 }
 
@@ -119,9 +121,42 @@ bool CWriteTransaction::CommitSoFar(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A discarded world stays so until the transaction ends: what is saved after
+// the discard doesn't make up for what was thrown away.  A world that is
+// whole when the rest is discarded has nothing missing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWriteTransaction::SetWorldState(EWorldState eWorldState)
+{
+	if (meWorldState == WS_Discarded)
+	{
+		return;
+	}
+	if ((eWorldState == WS_Discarded) && (meWorldState == WS_Whole))
+	{
+		return;
+	}
+	if (eWorldState == WS_Whole)
+	{
+		mbWholeWaiting = false;
+	}
+	else if ((eWorldState == WS_Partial) && (meWorldState == WS_Whole))
+	{
+		mbWholeWaiting = (mcRecords.NumElements() > 0);
+	}
+	meWorldState = eWorldState;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Its changes committed in one durable commit, then its names and locks
 // released, only once the commit is durable.  With bGoOn and the commit
 // made, it goes on, empty; otherwise it is finished.
+//
+// Changes that aren't a whole world aren't committed.  With bGoOn they are
+// kept, for the flush that completes them.  Otherwise they are dropped,
+// which is an error unless the user discarded the rest.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CWriteTransaction::CommitRecords(bool bGoOn)
@@ -131,6 +166,30 @@ bool CWriteTransaction::CommitRecords(bool bGoOn)
 	if (!CheckActive())
 	{
 		return false;
+	}
+
+	if (meWorldState != WS_Whole)
+	{
+		if (bGoOn && (meWorldState == WS_Discarded))
+		{
+			return gcLogger.Error2(__METHOD__, " Cannot commit the objects' changes: the rest of them were discarded.  Close the connection.", NULL);
+		}
+		if (bGoOn)
+		{
+			return gcLogger.Error2(__METHOD__, " Cannot commit part of the objects' changes.  Flush the objects first (CObjects::CommitSoFar does both).", NULL);
+		}
+		bResult = (meWorldState == WS_Discarded) && !mbWholeWaiting;
+		ReleaseResources();
+		Finish();
+		if (!bResult && (meWorldState == WS_Discarded))
+		{
+			gcLogger.Error2(__METHOD__, " Dropped the objects flushed since the last commit with the changes discarded after them.  Commit what is to be kept (CObjects::CommitSoFar) before changing more.", NULL);
+		}
+		else if (!bResult)
+		{
+			gcLogger.Error2(__METHOD__, " Dropped part of the objects' changes rather than commit it without the rest.  The objects weren't flushed, nor discarded.", NULL);
+		}
+		return bResult;
 	}
 
 	bResult = mpcCodabase->CommitWriteSet(&mcRecords);
@@ -632,6 +691,16 @@ bool CWriteTransaction::Contains(OIndex oi)
 		return false;
 	}
 	return Exists(oi);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWriteTransaction::HasRecord(OIndex oi)
+{
+	return CheckActive() && Exists(oi);
 }
 
 

@@ -923,6 +923,47 @@ void TestMapBlockReadNoCompare(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Elements taken out by where they are in the order they were put in.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapBlockRemoveInSorted(void)
+{
+	CMapBlock	cMap;
+	int32		iKey;
+	void*		pvKey;
+	void*		pvValue;
+
+	cMap.Init(&CompareInt, false);
+	for (iKey = 0; iKey < 10; iKey++)
+	{
+		AssertTrue(cMap.PutInSorted(iKey, &pvKey, sizeof(int32), &pvValue, sizeof(int32)));
+		*((int32*)pvKey) = iKey;
+		*((int32*)pvValue) = iKey * 10;
+	}
+
+	AssertFalse(cMap.RemoveInSorted(10));
+	AssertSize(10, cMap.NumElements());
+	AssertTrue(cMap.RemoveInSorted(3));
+	AssertSize(9, cMap.NumElements());
+	iKey = 3;
+	AssertNull(cMap.Get(&iKey, sizeof(int32)));
+	AssertTrue(cMap.GetInSorted(3, &pvKey, &pvValue));
+	AssertInt(4, *((int32*)pvKey));
+	AssertInt(40, *((int32*)pvValue));
+
+	AssertTrue(cMap.RemoveInSorted(0));
+	AssertTrue(cMap.RemoveInSorted(7));
+	AssertSize(7, cMap.NumElements());
+	AssertTrue(cMap.GetInSorted(0, &pvKey, &pvValue));
+	AssertInt(1, *((int32*)pvKey));
+	AssertTrue(cMap.GetInSorted(6, &pvKey, &pvValue));
+	AssertInt(8, *((int32*)pvKey));
+	cMap.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapBlock(void)
@@ -934,6 +975,7 @@ void TestMapBlock(void)
 	TestMapBlockGet();
 	TestMapBlockAddDuplicate();
 	TestMapBlockRemove();
+	TestMapBlockRemoveInSorted();
 	TestMapBlockReadWrite();
 	TestMapBlockDataMemoryUnchanged();
 	TestMapBlockRemoveHalf();

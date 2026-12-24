@@ -351,6 +351,102 @@ void CBaseObject::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Saves the object and frees its memory.  It lives on in the database:
+// every pointer to it, on the heap and on the stack, points at a hollow
+// that loads it again.  What only it holds goes with it, saved too.  False,
+// with nothing changed, for an object that has nowhere to live or that has
+// to stay in memory.
+//
+// Its fields' lock is taken before the object system's, by Flush, so the
+// save comes first; a change made after it is saved as the object is freed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::Evict(void)
+{
+	if (!ValidateCanEvict())
+	{
+		return false;
+	}
+	if (!IsHollow() && !Flush())
+	{
+		return false;
+	}
+	return EvictSaved();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it can be put out of memory, logging why not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::ValidateCanEvict(void)
+{
+	OBJECTS_WRITE();
+
+	if (IsEmbedded())
+	{
+		FailNotExpectedToBeEmbedded("CBaseObject::Evict");
+		return false;
+	}
+	if (!IsAllocatedInObjects() || IsKilled())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot evict object {", ObjectToString(this), "}: it isn't in the object system.", NULL);
+	}
+	if (IsRoot())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot evict the root.", NULL);
+	}
+	if (IsTransient())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot evict object {", ObjectToString(this), "}: it is transient, so it would be lost.", NULL);
+	}
+	if (!IsHollow() && !IsStored() && !NeedsSaving())
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot evict object {", ObjectToString(this), "}: it was never stored and nothing stored holds it, so it would be lost.", NULL);
+	}
+	return GetObjectsThisIn()->ValidateNoOtherThreadHolds(__METHOD__, this);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::EvictSaved(void)
+{
+	OBJECTS_WRITE();
+
+#ifdef _DEBUG
+	CObjects*	pcObjectsThisIn;
+#endif // _DEBUG
+
+	if (IsHollow())
+	{
+		return true;
+	}
+	if (!IsStored() || !GetObjectsThisIn()->ValidateNoOtherThreadHolds(__METHOD__, this))
+	{
+		return false;
+	}
+
+#ifdef _DEBUG
+	pcObjectsThisIn = GetObjectsThisIn();
+#endif // _DEBUG
+
+	SetFlag(OBJECT_FLAGS_CALLED_KILL, true);
+	SetFlag(OBJECT_FLAGS_CALLED_INIT, false);
+	GetObjectsThisIn()->ReplaceWithHollow(this);
+
+#ifdef _DEBUG
+	pcObjectsThisIn->ValidateObjectsConsistency();
+#endif // _DEBUG
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CBaseObject::KillInternal(bool bHeapFromChanged, bool bFailNotEmbedded)
@@ -475,7 +571,7 @@ bool CBaseObject::IsKilled(void)
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::NeedsSaving(void)
 {
-	return IsDirty() && !IsTransient() && (IsStored() || (GetDistToRoot() != UNATTACHED_DIST_TO_ROOT));
+	return IsDirty() && !IsTransient() && (IsStored() || IsHeldByRecord() || (GetDistToRoot() != UNATTACHED_DIST_TO_ROOT));
 }
 
 
@@ -593,7 +689,7 @@ bool CBaseObject::FlushInside(void)
 	{
 		return false;
 	}
-	if (!IsStored() && IsHeldOnlyByTransient())
+	if (!IsStored() && !IsHeldByRecord() && IsHeldOnlyByTransient())
 	{
 		//Its holders will never point at it in the database: made in a transient object with an OP allocator.
 		return gcLogger.Error2(__METHOD__, " Cannot write object {", ObjectToString(this), "} of class [", ClassName(), "] for the first time: every object holding it is transient.  Allocate it with OT or OL (Lifetime()), or hold it from a saved object.", NULL);
@@ -1056,6 +1152,17 @@ bool CBaseObject::IsStored(void)
 //////////////////////////////////////////////////////////////////////////
 //
 //
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::IsHeldByRecord(void)
+{
+	return FixBool(GetFlags() & OBJECT_FLAGS_HELD_BY_RECORD);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::TestedForSanity(void)
 {
@@ -1111,6 +1218,19 @@ void CBaseObject::SetStored(bool bStored)
 	OBJECTS_WRITE();
 
 	SetFlag(OBJECT_FLAGS_STORED, bStored);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CBaseObject::SetHeldByRecord(bool bHeld)
+{
+	OBJECTS_WRITE();
+
+	SetFlag(OBJECT_FLAGS_HELD_BY_RECORD, bHeld);
 }
 
 

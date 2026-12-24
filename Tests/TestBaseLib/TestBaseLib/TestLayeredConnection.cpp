@@ -244,6 +244,7 @@ void TestLayeredConnectionReadsAndWrites(void)
 	AssertTrue(cLayered.Remove(1));
 
 	AssertTrue(cLayered.Remove(2));
+	//noinspection DuplicatedCode: a test closes what it opened where a reader of its steps looks for it.
 	cLayered.Kill();
 	AssertTrue(pcWritable->Close());
 	SafeKill(pcWritable);
@@ -264,6 +265,7 @@ void TestLayeredConnectionReadsAndWrites(void)
 	AssertLong(1, TestLayeredConnectionNumIndices(&cLayered));
 	AssertLong(3, TestLayeredConnectionNumIndices(pcLevel));
 
+	//noinspection DuplicatedCode: a test closes what it opened where a reader of its steps looks for it.
 	cLayered.Kill();
 	AssertTrue(pcWritable->Close());
 	SafeKill(pcWritable);
@@ -530,6 +532,57 @@ void TestLayeredConnectionCrash(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A removal in a session that is dropped takes its tombstone and the layer's
+// marker with it.  The next removal writes both again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLayeredConnectionDropped(void)
+{
+	CFileUtil			cFileUtil;
+	STestLayer			sLevel;
+	STestLayer			sWorld;
+	CLayeredConnection	cLayered;
+
+	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
+	TestLayeredConnectionWriteLevel();
+
+	sLevel.Init(LEVEL_DIRECTORY, false);
+	sWorld.Init(WRITABLE_DIRECTORY, true);
+	cLayered.Init(sWorld.pcCodabase, sWorld.pcSequence);
+	AssertTrue(cLayered.AddReadOnly(sLevel.pcCodabase, sLevel.pcSequence));
+	AssertTrue(cLayered.HasRecord(1));
+	cLayered.SetWorldState(WS_Partial);
+	AssertTrue(cLayered.Remove(1));
+	AssertFalse(cLayered.HasRecord(1));
+	cLayered.SetWorldState(WS_Discarded);
+	AssertTrue(sWorld.pcCodabase->Close());
+	AssertTrue(cLayered.HasRecord(1));
+	AssertTrue(cLayered.Contains(1));
+
+	AssertTrue(sWorld.pcCodabase->Open());
+	AssertTrue(cLayered.Remove(1));
+	AssertTrue(sWorld.pcCodabase->Contains(TOMBSTONES_MARKER_O_INDEX));
+	AssertTrue(cLayered.CommitSoFar());
+	cLayered.Kill();
+	sWorld.Kill(true);
+
+	sWorld.Init(WRITABLE_DIRECTORY, true);
+	cLayered.Init(sWorld.pcCodabase, sWorld.pcSequence);
+	AssertTrue(cLayered.AddReadOnly(sLevel.pcCodabase, sLevel.pcSequence));
+	AssertFalse(cLayered.Contains(1));
+	AssertFalse(cLayered.HasRecord(1));
+	AssertTrue(cLayered.HasRecord(2));
+	AssertFalse(cLayered.HasRecord(-3));
+	cLayered.Kill();
+	sWorld.Kill(true);
+	sLevel.Kill(false);
+
+	cFileUtil.RemoveDir(LAYERED_DIRECTORY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLayeredConnection(void)
@@ -541,6 +594,7 @@ void TestLayeredConnection(void)
 
 	TestLayeredConnectionReadsAndWrites();
 	TestLayeredConnectionThreeDeep();
+	TestLayeredConnectionDropped();
 	TestLayeredConnectionCrash();
 
 	TestStatistics();

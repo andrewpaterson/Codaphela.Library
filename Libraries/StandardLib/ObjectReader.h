@@ -69,7 +69,8 @@ public:
 	bool			ReadIdentifier(CObjectIdentifier* pcPointerHeader);
 	bool			ReadPointerHeader(CPointerHeader* pcHeader);
 	bool			ReadObjectHeader(CObjectHeader* pcObjectHeader);
-	bool			ReadDependent(CEmbeddedObject** ppcObjectPtr, CBaseObject* pcContaining);
+	bool			ReadDependent(CEmbeddedObject** ppcObjectPtr, CBaseObject* pcContaining, bool* pbMissing = NULL);
+	bool			SkipDependent(void);
 	bool			ReadReverseDependent(CEmbeddedObject** ppcObjectPtr, CBaseObject* pcContaining);
 
 protected:

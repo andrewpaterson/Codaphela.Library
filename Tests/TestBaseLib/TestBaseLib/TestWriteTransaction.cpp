@@ -531,6 +531,125 @@ void TestWriteTransactionCodabaseKilled(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A session is told whether what it holds is a whole world, and commits only
+// one that is.  Another is kept by CommitSoFar and dropped by Close.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWriteTransactionWorldState(void)
+{
+	CCodabase*	pcDatabase;
+	CFileUtil	cFileUtil;
+	SLogConfig	sLogConfig;
+	char		szWhole[] = "Whole";
+	char		szPart[] = "Part";
+
+	cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR);
+	pcDatabase = CreateTransactionTestCodabase(WRITE_TRANSACTION_DIR, DS_No);
+
+	//With no session there is nothing to tell.
+	pcDatabase->SetWorldState(WS_Partial);
+
+	//Part of a change isn't committed until it is whole.
+	AssertTrue(pcDatabase->Open());
+	AssertTrue(pcDatabase->Add(20LL, szPart, strlen(szPart) + 1));
+	pcDatabase->SetWorldState(WS_Partial);
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcDatabase->CommitSoFar());
+	gcLogger.SetConfig(&sLogConfig);
+	AssertStoredString(pcDatabase, 20LL, szPart);
+	AssertTrue(pcDatabase->Set(20LL, szWhole, strlen(szWhole) + 1));
+	pcDatabase->SetWorldState(WS_Whole);
+	AssertTrue(pcDatabase->CommitSoFar());
+
+	//Closed with part of a change: none of it is stored, and that is an error.
+	pcDatabase->SetWorldState(WS_Partial);
+	AssertTrue(pcDatabase->Set(20LL, szPart, strlen(szPart) + 1));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcDatabase->Close());
+	gcLogger.SetConfig(&sLogConfig);
+	AssertStoredString(pcDatabase, 20LL, szWhole);
+	AssertFalse(pcDatabase->IsFailed());
+
+	//The rest discarded, it isn't an error.  Nothing makes the session whole again.
+	AssertTrue(pcDatabase->Open());
+	pcDatabase->SetWorldState(WS_Partial);
+	AssertTrue(pcDatabase->Remove(20LL));
+	pcDatabase->SetWorldState(WS_Discarded);
+	pcDatabase->SetWorldState(WS_Whole);
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcDatabase->CommitSoFar());
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(pcDatabase->Close());
+	AssertStoredString(pcDatabase, 20LL, szWhole);
+
+	//A whole world with nothing written since is committed though the rest is discarded.
+	AssertTrue(pcDatabase->Open());
+	AssertTrue(pcDatabase->Add(21LL, szWhole, strlen(szWhole) + 1));
+	pcDatabase->SetWorldState(WS_Whole);
+	pcDatabase->SetWorldState(WS_Discarded);
+	AssertTrue(pcDatabase->Close());
+	AssertStoredString(pcDatabase, 21LL, szWhole);
+
+	//Part of a change written over a whole world: both are dropped, and that is an error.
+	AssertTrue(pcDatabase->Open());
+	AssertTrue(pcDatabase->Add(22LL, szWhole, strlen(szWhole) + 1));
+	pcDatabase->SetWorldState(WS_Partial);
+	AssertTrue(pcDatabase->Remove(21LL));
+	pcDatabase->SetWorldState(WS_Discarded);
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcDatabase->Close());
+	gcLogger.SetConfig(&sLogConfig);
+	AssertFalse(pcDatabase->Contains(22LL));
+	AssertStoredString(pcDatabase, 21LL, szWhole);
+
+	SafeKill(pcDatabase);
+	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// HasRecord answers as Contains does, and locks nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWriteTransactionHasRecord(void)
+{
+	CCodabase*			pcDatabase;
+	CWriteTransaction*	pcTransaction;
+	CFileUtil			cFileUtil;
+	char				szNew[] = "New";
+
+	cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR);
+	pcDatabase = CreateTransactionTestCodabase(WRITE_TRANSACTION_DIR, DS_No);
+	AssertTrue(pcDatabase->HasRecord(1LL));
+	AssertFalse(pcDatabase->HasRecord(30LL));
+
+	AssertTrue(pcDatabase->Open());
+	AssertTrue(pcDatabase->HasRecord(1LL));
+	AssertFalse(pcDatabase->HasRecord(30LL));
+	AssertSize(0, pcDatabase->GetLockManager()->NumLocked());
+	AssertTrue(pcDatabase->Contains(1LL));
+	AssertSize(1, pcDatabase->GetLockManager()->NumLocked());
+	AssertTrue(pcDatabase->Remove(1LL));
+	AssertTrue(pcDatabase->Add(30LL, szNew, strlen(szNew) + 1));
+	AssertFalse(pcDatabase->HasRecord(1LL));
+	AssertTrue(pcDatabase->HasRecord(30LL));
+	AssertTrue(pcDatabase->Close());
+	AssertSize(0, pcDatabase->GetLockManager()->NumLocked());
+
+	pcTransaction = pcDatabase->BeginWriteTransaction();
+	AssertTrue(pcTransaction->HasRecord(30LL));
+	AssertFalse(pcTransaction->HasRecord(1LL));
+	AssertSize(0, pcDatabase->GetLockManager()->NumLocked());
+	SafeKill(pcTransaction);
+
+	SafeKill(pcDatabase);
+	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWriteTransaction(void)
@@ -546,6 +665,8 @@ void TestWriteTransaction(void)
 	TestWriteTransactionIteration();
 	TestWriteTransactionDirectSession();
 	TestWriteTransactionCommitSoFar();
+	TestWriteTransactionWorldState();
+	TestWriteTransactionHasRecord();
 	TestWriteTransactionCommitFails();
 	TestWriteTransactionPutEmpty();
 	TestWriteTransactionCodabaseKilled();

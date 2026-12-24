@@ -157,6 +157,16 @@ Whether the transaction can still be used: true from Init or Restart until it co
 
 Whether the transaction died of a lock conflict and hasn't been restarted.
 
+### [`CWriteTransaction::meWorldState`]
+
+Whether the changes are a whole world ([`EWorldState`]).  CommitRecords commits only a whole one.  It starts whole,
+and only [`CObjects`] says otherwise, so a transaction used without it always commits.
+
+### [`CWriteTransaction::mbWholeWaiting`]
+
+Whether changes that weren't whole were written over changes that were whole and hadn't been committed.  If they are
+then dropped, a flush that succeeded is lost with them, and CommitRecords says so.
+
 ### [`CWriteTransaction::mcIteration`]
 
 The lists of indices and names its iterations step through ([`CTransactionIteration`]).
@@ -190,6 +200,15 @@ empty with the same start number: what it does from here is the next commit's.  
 on the direct session.
 
 - Returns: false if the commit failed, when the transaction is finished and not emptied.
+
+### [`CWriteTransaction::SetWorldState`]
+
+Sets meWorldState, which says whether the changes may be committed.
+
+- Once it is [`WS_Discarded`] it stays so until the transaction ends: what is written afterwards doesn't make up for
+  what was thrown away.
+- A world that is [`WS_Whole`] stays whole when the rest is discarded, as nothing of it is missing.
+- When it goes from whole to [`WS_Partial`] it records in mbWholeWaiting whether there were changes already.
 
 ### [`CWriteTransaction::Abort`]
 
@@ -293,6 +312,10 @@ Returns the index the name has as the transaction sees it (FindName).  It locks 
 Whether the transaction sees a record of index oi, or one with the name.  The form with an index takes a shared lock
 on it first, even if no record has it; the forms with a name lock nothing.
 
+### [`CWriteTransaction::HasRecord`]
+
+Whether the transaction sees a record of index oi, without locking it.  False if it isn't active.
+
 ### [`CWriteTransaction::Remove`]
 
 Removes a record the transaction sees, after locking it exclusively (RemoveLocked).  The forms with a name find the
@@ -391,9 +414,14 @@ marks it dead and not active.
 Hands the changes to [`CCodabase::CommitWriteSet`], which applies and commits them under the store mutex, then
 releases the transaction's reserved names and locks, which is only once the commit is durable.
 
+Changes that aren't a whole world (meWorldState) aren't handed on.  With bGoOn they are kept, for the flush that
+completes them.  Without it they are dropped and the transaction is finished.
+
 - `bGoOn`: if true and the commit succeeded, the changes are emptied and the transaction stays active; otherwise it
   is marked finished.
-- Returns: false if the transaction wasn't active or the commit failed.
+- Returns: false if the transaction wasn't active, the commit failed, or the changes weren't whole.  That is logged,
+  except for dropping changes whose rest was discarded, which returns true unless some of them had been flushed
+  (mbWholeWaiting).
 
 ### [`CWriteTransaction::ClearRecords`]
 

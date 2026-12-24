@@ -442,6 +442,8 @@ aren't put back: no `Free` reads a collection yet.
 An object not allocated in [`CObjects`] (one on the stack) is freed alone: its weak references cleared, its `Free`
 called and its pointers cleared in Nes order, then its froms dropped.
 
+[`CBaseObject::Evict`] saves an object, never stored or changed, and always puts a hollow in its place.
+
 ### Shutting down
 
 [`ObjectsKill`] (through [`CObjects::Kill`]) and [`CObjects::UnloadAll`] free everything in memory as one batch,
@@ -696,8 +698,8 @@ copies; and the hubs, member locations and known-held distances above were added
   left as they are (2026-11-03).
 - A mesh with polygons, or with a skin in use, can't be saved on any build: a polygon's faces and a vert's weights are
   arrays embedded in the element, whose write isn't done ([`CArrayTemplateEmbedded::Write`]).
-- Eviction, putting some objects out to make room while the program carries on, isn't built.  When it is, it passes
-  transient objects by: one that is held stays in memory.
+- Nothing chooses objects to put out of memory to make room.  [`CBaseObject::Evict`] puts one out when the program says
+  so ([Codabase](../baselib/codabase.md)), and refuses a transient one.
 - Copying objects by serialising them (undo snapshots, an object clipboard) would drop their transient pointers, as
   saving does.  No such copy exists (copies are made by hand), and none is written until that has a solution.
 - The database's garbage collector, not yet built, would run offline, so it may delete a stored object that only a

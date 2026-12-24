@@ -397,6 +397,13 @@ read, node by node in the keys' order ([`CMapTemplateTemplate::PutInSorted`]): t
 
 - Returns: false if iIndex is further past the sorted array, or there isn't the memory.
 
+### [`CMapBlock::RemoveInSorted`]
+
+Removes and frees the node at iIndex of the sorted array.  [`CMapObject::Load`] takes out with it an entry it has just
+put in with PutInSorted, whose key it finds it can't have.
+
+- Returns: false if iIndex is past the sorted array.
+
 ### [`CMapBlock::InsertHoldingIntoSorted`]
 
 Merges the holding arrays into the sorted array ([`CArrayBlockSorted::InsertHoldingIntoSorted`]).  Pack and

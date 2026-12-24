@@ -23,6 +23,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ObjectsLock.h"
 #include "PointerObject.h"
 #include "Object.h"
+#include "Objects.h"
 #include "Classes.h"
 #include "ObjectSchema.h"
 #include "ObjectWriter.h"
@@ -37,6 +38,7 @@ bool CObjectWriter::Init(CAbstractFile* pcFile, CDependentWriteObjects* pcDepend
 	mpcDependentObjects = pcDependentObjects;
 	mpcFileSchema = NULL;
 	mpcSchema = NULL;
+	mpcStoreObjects = NULL;
 	mbTransientAllowed = false;
 
 	mcFile.Init(pcFile);
@@ -67,6 +69,19 @@ void CObjectWriter::SetFileSchema(CObjectSchema* pcFileSchema)
 void CObjectWriter::SetSchema(CObjectSchema* pcSchema)
 {
 	mpcSchema = pcSchema;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whose store the record is for: it is told of each object the record
+// points at, so that one never stored is saved too.  NULL, the default,
+// for a file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjectWriter::SetStoreObjects(CObjects* pcObjects)
+{
+	mpcStoreObjects = pcObjects;
 }
 
 
@@ -326,7 +341,14 @@ bool CObjectWriter::AllowTransient(bool bAllowed)
 //////////////////////////////////////////////////////////////////////////
 bool CObjectWriter::WriteDependent(CEmbeddedObject* pcDependent)
 {
-	return WriteDependent(pcDependent, mbTransientAllowed);
+	bool	bResult;
+
+	bResult = WriteDependent(pcDependent, mbTransientAllowed);
+	if (bResult && (mpcStoreObjects != NULL) && (pcDependent != NULL))
+	{
+		mpcStoreObjects->HeldByRecord(pcDependent->GetEmbeddingContainer());
+	}
+	return bResult;
 }
 
 

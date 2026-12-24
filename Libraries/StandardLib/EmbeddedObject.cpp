@@ -81,9 +81,10 @@ void CEmbeddedObject::KillInternal(bool bHeapFromChanged, bool bValidateNotEmbed
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CEmbeddedObject::Evict(void)
+bool CEmbeddedObject::Evict(void)
 {
 	NotImplemented(__METHOD__);
+	return false;
 }
 
 

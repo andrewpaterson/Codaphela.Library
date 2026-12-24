@@ -2058,7 +2058,7 @@ class CTestLoadDependents : public CDependentReadObjects
 public:
 	bool	mbPoint;
 
-	bool AddDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcContaining, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex) override
+	bool AddDependent(CObjectIdentifier* pcHeader, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcContaining, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex, bool* pbMissing) override
 	{
 		CPointer	pObject;
 

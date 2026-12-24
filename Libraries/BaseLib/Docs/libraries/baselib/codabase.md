@@ -266,8 +266,20 @@ used.  The froms are read and a hollow is made for each stored holder that isn't
 the object: what holds a loaded object in memory is only what is loaded.  An object that reads is marked stored; one
 that fails to read leaves a hollow in its place.
 
-A pointer to an [`OIndex`] the database doesn't have is a programming error: it is logged and the pointer doesn't
-load, and it isn't made NULL.
+A pointer to an object that isn't in memory, that the database doesn't have and that no source has by its name is
+loaded as NULL.  Its object was destroyed while the holder was out of memory and not on the object's list of holders,
+and a destroy leaves the pointers in memory NULL too.  An index is never given out twice, so the pointer can't find
+another object.
+
+- An array or a set loses the element, and an index object the key.
+- A map loses the entry whose key it was.  A map's value becomes NULL.
+- The holder isn't marked as changed.  Its record keeps the pointer until it is next saved.
+
+[`CInternalObjectDeserialiser::IsMissing`] asks the database of each pointer it reads whose object isn't in memory,
+with [`CDataReader::HasRecord`], which takes no lock.  Loading an array of 100,000 objects takes about twice the
+instructions it did without the question, and one small read of the index an object: 170 ms rather than 23 with nothing
+in the database's caches (Release x64).  While an evolver runs nothing is asked, as it gives merged objects' pointers
+their new object itself.
 
 Every object converted from an external source is named, by its relative path with its extension.  It must be named
 what it was asked for, since that name is how objects in the Codabase refer to it: [`CObjects::GetFromSources`] logs,
@@ -279,7 +291,15 @@ An object is stored once it has been read from or written to the database ([`CBa
 loaded by name alone, with its holders only in the database, can't find the root, but it is stored, so it is still
 saved.  [`CBaseObject::NeedsSaving`] is the one rule:
 
-> dirty, not transient, and stored or able to find the root.
+> dirty, not transient, and stored, held by a record, or able to find the root.
+
+Held by a record ([`CBaseObject::IsHeldByRecord`]) means that a stored object's record points at it.  As a record is
+written, [`CObjects::HeldByRecord`] marks each object it points at that was never stored, and puts it on a list.  The
+flush under way works through that list, so a new object is saved with the stored one that points at it, however long
+the chain of new objects is and whether or not any of them can find the root.
+
+A new object that nothing stored points at and that can't find the root isn't part of the world.  A flush leaves it as
+it is and succeeds.
 
 Saving stored objects without a path to the root has two alternatives, neither used: loading the holders all the way
 to the root so the distance is real, or hollows with phantom pointers.  Phantom pointers can't be: every from must
@@ -288,8 +308,9 @@ collected without ever reaching the database, and they are freed as before.
 
 | When | What happens to a dirty object |
 |---|---|
-| [`ObjectsFlush`] ([`CObjects::Flush`]) | Each that needs saving is saved and marked clean, then the connection is flushed.  With no data connection, dirty objects that can find the root are just marked clean. |
-| Freed ([`CObjects::RemoveBatch`]: garbage collection, Kill) | A stored one is saved first ([`CObjects::SaveStoredDirty`]).  One that never reached the database is freed unsaved. |
+| [`ObjectsFlush`] ([`CObjects::Flush`]) | Each that needs saving is saved and marked clean, and then the new objects those point at, until there are none.  Then the connection is flushed.  With no data connection, dirty objects that can find the root are just marked clean. |
+| Freed ([`CObjects::RemoveBatch`]: garbage collection, Kill) | A stored one is saved first ([`CObjects::SaveStoredDirty`]), and so is one held by a record.  Any other that never reached the database is freed unsaved. |
+| Evicted ([`CBaseObject::Evict`]) | It is saved, then freed as above. |
 | [`CObjects::UnloadAll`] | Everything that needs saving is saved ([`CObjects::SaveDirtyInMemory`]), then everything is freed. |
 | [`ObjectsKill`] | Nothing is saved.  [`CObjects::ValidateNoDirty`] logs any object that still needs saving: [`ObjectsFlush`] or [`ObjectsDiscard`] (every object marked clean, changes thrown away) comes first. |
 | Write-through ([`IWT_Yes`]) | [`CObjects::LogicalDirty`] saves each object as soon as it changes. |
@@ -297,26 +318,66 @@ collected without ever reaching the database, and they are freed as before.
 A dirty object is saved before it is freed.  Freeing it with its changes lost, and leaving write-through to keep
 changes, would drop more than garbage: only garbage (objects nothing in the store can reach) may be dropped unsaved.
 This mattered once loaded objects stopped taking their distance to the root from the file: before, they leaked until
-Flush, which saved them.  Eviction saves dirty objects that are stored or can find the root before it frees them.
+Flush, which saved them.  [`CObjects::UnloadAll`] saves dirty objects that are stored or can find the root before it
+frees them.
 
 Pointer fields and collections mark their object dirty when they change ([`CCollection::MembersChanged`]).
 Unmanaged fields need [`CBaseObject::SetDirty`] by hand.
 
-### Kill and Destroy
+### Only a whole world is committed
 
-| | Kill ([`CBaseObject::Kill`]) | Destroy ([`CBaseObject::Destroy`], [`CObjects::Destroy(CArrayOIndex*)`]) |
-|---|---|---|
-| Memory | Freed | Freed |
-| Database | Unchanged | The record and its name are removed |
-| A stored object's holders in memory | Point to a hollow that loads it again ([`CObjects::ReplaceWithHollow`]); the holders are not changed or made dirty | Loaded, the pointers cleared and saved |
-| What it held | Unchanged | Loaded, saved without it as a holder; left in the database (no cascade) for the database's garbage collection |
-| An object never stored | Freed, the pointers to it cleared | Killed |
+An object that is freed is saved into the session then, while other changes made with it are still in memory.  The
+same goes for a destroyed object, whose record is removed at once and whose holders are saved by the next flush.  A
+commit at such a moment would store half a change: something moved from one object to another in neither of them.
+
+So [`CObjects`] tells its connection what it has been given ([`CDataConnection::SetWorldState`]):
+
+- [`WS_Partial`] whenever an object is saved or a record removed.
+- [`WS_Whole`] once a flush has saved everything ([`CObjects::Flush`], [`CObjects::UnloadAll`]).
+- [`WS_Discarded`] when the changes in memory are thrown away ([`ObjectsDiscard`]).
+
+[`CCodabase::CommitSoFar`] refuses, with an error, to commit a session that isn't whole.  [`CCodabase::Close`] drops
+one and commits none of it: the store stays at its last commit.  After [`ObjectsDiscard`] that is what was asked for
+and nothing is logged.  Otherwise it is an error, as the objects were neither flushed nor discarded.
+
+What was flushed is in the session, not in the store, until a commit.  If objects are saved after a flush and the rest
+is then discarded, the flushed changes are dropped with them, and Close logs it and returns false.
+[`CObjects::CommitSoFar`] flushes and commits, and keeps what is to be kept.
+
+A Codabase used without [`CObjects`] is never told anything, so it commits whatever it was given.
+
+### Kill, Evict and Destroy
+
+| | Kill ([`CBaseObject::Kill`]) | Evict ([`CBaseObject::Evict`]) | Destroy ([`CBaseObject::Destroy`], [`CObjects::Destroy(CArrayOIndex*)`]) |
+|---|---|---|---|
+| Memory | Freed | Freed | Freed |
+| Database | Its changes are saved if it is stored | It is saved | The record and its name are removed |
+| A stored object's holders in memory | Point to a hollow that loads it again ([`CObjects::ReplaceWithHollow`]); the holders are not changed or made dirty | As Kill | Loaded, the pointers cleared; the next flush saves them |
+| Pointers on the stack | Point to the hollow if something in memory holds it, else NULL | Point to the hollow | NULL |
+| What it held | Unchanged | Unchanged | Loaded, and the next flush saves it without the destroyed object as a holder.  Its record stays (no cascade) for the database's garbage collection |
+| An object never stored | Freed, the pointers to it cleared | Saved, if it can find the root or a record points at it; refused if not | Killed |
+| While another thread holds a pointer to it on its stack | Refused if it is stored and held | Refused | Refused if it is stored |
 
 Destroy reads the holders from the object's record ([`CObjects::GetStoredHeapFroms`]), loads them and what the
-object points to, marks those dirty, clears the destroyed objects' pointers, kills them, saves the changed objects,
-lets anything only they held be freed, and removes the records.  Destroying a set destroys pointers between its
+object points to, marks those dirty, clears the destroyed objects' pointers, kills them, lets anything only they held
+be freed (saving it as it goes), and removes the records.  The objects it changed that stay in memory are left dirty
+for the next flush.  If a holder can't be loaded nothing has changed and it returns false.  A holder its record doesn't
+name keeps its pointer in the database, and is loaded with a NULL.  Destroying a set destroys pointers between its
 members without saving them.  The root can't be destroyed.  [`CObjects::LoadForward`] loads everything an object
 reaches, breadth first, up to a limit, to make such a set.
+
+Evict is for an object the program is done with for now.  Every pointer to it, on the heap and on the stack, points at
+a hollow that loads it again when it is used.  What only it holds goes with it, saved too, and what something else
+holds stays.
+
+- It refuses the root, a transient object, an embedded one, one another thread holds on its stack, and one that was
+  never stored and has nowhere in the database to live.  It logs why, returns false and changes nothing.
+- A field that isn't saved is lost, as over any save and load: a weak pointer, a pointer to a transient object
+  (`M_TransientPointer`), and whatever the class makes in memory for itself.  Its `Free` is called.
+- Weak pointers to it follow it to the hollow.
+- A holder may let go of the hollow while the object is out.  The hollow is freed and the record stays.
+- The bytes saved wait in the session until the next commit, so evicting frees no memory that the object's record
+  takes up before then.
 
 ## Layered connections
 
@@ -568,7 +629,7 @@ The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it 
 | [`TestCodabase.cpp`], [`TestSequence.cpp`] | The store and sequences |
 | [`TestWriteTransaction.cpp`], [`TestReadTransaction.cpp`], [`TestTransactionConcurrency.cpp`] | Transactions, snapshots, locks, wait-die, names, a bank transfer stress test; the calls that are refused and those that only wait, who waits for whom, a stress test of direct calls with write transactions |
 | [`TestLayeredConnection.cpp`], [`TestLayeredObjects.cpp`] | Layers, tombstones, sequences; a stack of three; a commit with removals stopped at every step; objects over layers, Destroy through them |
-| [`TestStoredObjects.cpp`] | The stored flag: flushing and freeing without a path to the root, eviction, Kill's checks, Kill leaving a hollow, Destroy |
+| [`TestStoredObjects.cpp`] | The stored flag: flushing and freeing without a path to the root, unloading everything, Kill's checks, Kill leaving a hollow, Destroy, Evict; members missing from the database; new objects a record points at; sessions that aren't whole; a commit of a destroy and new objects stopped at every step |
 
 ## Not done
 
@@ -605,8 +666,6 @@ Not built:
 - Save games, and a level reserving and recording its range for the game.
 - Nothing deletes garbage from the database; Destroy is the only delete, and nothing reads
   [`CCollection::IsSubRoot`] yet.
-- Stored from lists miss holders that weren't loaded when an object was saved, so Destroy can miss a holder, which
-  then fails to load the destroyed object later.  Not tested.
 - Two processes using one Codabase directory at the same time.  Each has caches and locks of its own and doesn't see
   the other's, so for now the second is refused (Threads and processes).  Later both are to work.
 - IPC: no front end; when there is one, each transaction belongs to its client's session, closing or losing the

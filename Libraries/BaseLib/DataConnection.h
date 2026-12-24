@@ -3,6 +3,15 @@
 #include "DataReader.h"
 
 
+//What a connection has been given since its last commit, as CObjects tells it (CDataConnection::SetWorldState).
+enum EWorldState
+{
+	WS_Whole,		//Every change made so far, or the user hasn't said: it may be committed.
+	WS_Partial,		//Some of the changes, saved as objects were freed or destroyed.  The rest are still in memory.
+	WS_Discarded,	//Some of the changes, and the rest will never come.
+};
+
+
 //Reading and writing objects by index or name.
 class CDataConnection : public CDataReader
 {
@@ -32,6 +41,8 @@ public:
 
 	//Commits what has been written so far, as far as the connection commits, and goes on taking writes.
 	virtual bool	CommitSoFar(void) =0;
+
+	virtual void	SetWorldState(EWorldState) {}
 };
 
 

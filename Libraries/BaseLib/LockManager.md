@@ -188,6 +188,9 @@ Releases transaction iTransaction's lock on each record listed in paoiLocked (Re
 requests waiting for each.  A record the transaction doesn't hold is passed over.  It doesn't take out a waiting
 request: that belongs to the thread waiting in Lock.
 
+The last listed is released first.  A transaction lists its records in order of index, and taking an entry from the
+end of mcEntries, which is sorted, moves none of the others.
+
 ### [`CLockManager::ReleaseAll`]
 
 Releases every lock transaction iTransaction holds, by listing every entry's index and calling Release.  It looks

@@ -1,6 +1,6 @@
-Status: in progress 2026-12-24 — steps 1 and 2 done: a layered world is saved in one commit; step 2a being built
-Next: step 2a (Destroy and Evict), then steps 3 and 3a
-Waiting on the user: question 9, whether steps 4, 5 and 6 are worth building
+Status: in progress 2026-12-24 — steps 1, 2 and 2a done: a layered world is saved in one commit, only whole worlds are, and Evict is built
+Next: step 3 (CObjects::Checkpoint), then step 3a
+Waiting on the user: questions 9 to 12, below; none stops the steps being built
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -16,8 +16,7 @@ Decided by the user, 2026-12-24
 - Kill stays as it was decided on 2026-11-06 (CodabaseLayers.txt, Kill and Destroy): it frees an object's memory and
   never touches the store.  A stored object lives on: what holds it points at a hollow that loads it again.
 - Destroy deletes the object from the store and kills it.
-- Evict is the name for "save it, free its memory, it lives".  It isn't built: CEmbeddedObject::Evict is declared and
-  not implemented.
+- Evict is the name for "save it, free its memory, it lives" (built in step 2a: CBaseObject::Evict).
 - A game deletes with Destroy.  Once a checkpoint has stored an object, a Kill of it is an unload.
 - Destroy and Evict are planned and checked for correctness before Checkpoint is built on them (step 2a).
 - A tombstone is honoured in every layer of a stack, not in the writable one only.  Most are in the first layer looked
@@ -30,7 +29,7 @@ Decided by the user, 2026-12-24
   game is still a copy of its own, of what can be reached, made when it is asked for (CodabaseLayers.txt, Save games).
 - A collection stays one record, written whole when its members change.  A big world is divided into smaller ones.
 - An object never stored, with no path to the root and that no stored object points at, doesn't stop a save.
-  ObjectsFlush, CommitSoFar and Checkpoint leave it out and succeed: false means that something went wrong (step 3).
+  ObjectsFlush, CommitSoFar and Checkpoint leave it out and succeed: false means that something went wrong (step 2a).
 - The size limit measures the bytes waiting in the session: what was saved as it was freed, killed, evicted or
   destroyed.  It bounds that memory, not a checkpoint's length: changed objects still in memory aren't counted.
 - A game gives its sequence a bigger block when it makes it, such as 65,536 (CSequenceFactory::Create's uiBlockSize; the
@@ -96,9 +95,9 @@ Step 2, one commit for a layered world.  CLayeredConnection kept the objects rem
     TestDurableFileController does it) leaves the writes and the removals of one checkpoint together, or neither.
 
 Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a test that shows it before anything is
-  fixed.  D1, D3 and E1 have been tested and are real (2026-12-24, 32 and 64 bit); the others haven't been run.  Their
-  tests fail until the fixes, so they aren't committed: they are Step2aFaultTests.patch, in ~/tmp/checkpoints on the
-  user's machine.
+  fixed.  D1, D3 and E1 were tested and were real (2026-12-24, 32 and 64 bit).
+  Done 2026-12-24.  The Codabase page says how it works (Reading an object; Flushing and freeing).  The tests are in
+  TestStoredObjects, TestWriteTransaction and TestLayeredConnection.  What building it found is at the step's end.
   - The one rule: no record in a commit points at an index that has no record.  Destroy, Evict, a free and a
     checkpoint must each keep it, and none is proved to.
   - Destroy, the checks:
@@ -170,6 +169,27 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
   - Order: the tests for D1, D3 and E1 first (done), then their fixes, which are settled.  Then Destroy fixed and Evict
     built, with the other checks as tests, and the pages corrected.
   - Not in it: eviction by a memory limit, the store's garbage collection, and the reuse of emptied file slots.
+  - What building it found:
+    - D1's cost.  Contains took a lock for each pointer, in a session that kept them all, and giving them up took a time
+      that grew with the square of their number.  So the question is asked without a lock (CDataReader::HasRecord), and
+      locks are given up last first, which any session with many gains by.  Loading an array of 100,000 objects with
+      nothing cached, Release x64: 333 million instructions and 23 ms before the check, 6,527 million and 250 ms with
+      Contains, 638 million and 170 ms with HasRecord.  What is left of the time is one read of the index an object.
+      Destroying an object that array holds: 87 ms before, 236 ms after (D8).
+    - D1.  An index object loses the key, as an array loses the element.  A pointer isn't asked about while an evolver
+      runs.
+    - D2, D4 and D7 hold as they were: the pointers in unstored and transient holders are cleared, what only the
+      destroyed object held keeps its record, and a holder in a read-only layer is copied up in the same commit.
+    - D3.  A discard after a flush drops what was flushed with the rest, as the session keeps no copy of it.  Close logs
+      that and returns false (question 11).  A write-through session has the same rule.  The tests were the only code
+      that committed a session that wasn't whole: no application uses a Codabase.
+    - D5 holds: a holder with a damaged record stops a Destroy before anything has changed.
+    - D6.  Destroy took an object away while another thread held it on its stack.  It is refused now, as Kill is.
+    - E1.  The mark is on the object (OBJECT_FLAGS_HELD_BY_RECORD).  An object that is marked and then loses its holder
+      before it is saved is still saved, or the holder's record would point at nothing.  It is garbage from then on, as
+      any record that nothing points at.
+    - E2.  Only a field declared M_TransientPointer is saved as NULL.  A transient object in any other field makes the
+      save fail, with an error, so the Evict is refused.
 
 Step 3, CObjects::Checkpoint, on the calling thread.  The time and size limits, and the bytes a write set holds, which
   CDataConnection has to be able to say.
@@ -177,7 +197,8 @@ Step 3, CObjects::Checkpoint, on the calling thread.  The time and size limits, 
     commits nothing.  A game has such objects at any tick, so Flush, CommitSoFar and Checkpoint leave them out and
     succeed, and the world is whole without them (D3).  Those a stored object points at are saved (E1).  Flush still
     returns false for a failed write, and for the logged errors, such as an object that only transient ones hold.
-    TestExternalObjectDeserialiser expects false for one that is only left out, and changes.
+    TestExternalObjectDeserialiser expected false for one that is only left out, and changed.
+    Built in step 2a: D3 needs Flush to say when the world is whole.
   - The session keeps the total of its records' bytes as they are put, replaced and removed, so that asking on every
     tick costs nothing that matters.  A layered connection gives its writable layer's.
   - No other thread may be halfway through a change when it is called: the caller sees to that, and the description
@@ -283,6 +304,13 @@ One at a time, in this order.  Each has what is recommended first.
 8. Answered 2026-12-24: an unattached new object is left out of a save, which succeeds (step 3).
 8a. Answered 2026-12-24: the size limit measures the bytes waiting in the session (step 3).
 9. Are steps 4, 5 and 6 worth building?  Step 4 yes, 5 after it if loads are seen to wait, 6 no.
+10. Is the time D1 adds to loading a big collection right?  Leave it: it is about 3,000 instructions an object, and the
+    read of the index is one that loading the object needs too, if the cache still has it then.  The other way is to find
+    out when the pointer is used, but then an array's count would include objects that are gone.
+11. A discard after a flush, with nothing committed between, drops what was flushed too when anything was saved since.
+    Leave it: a game commits what it means to keep (CommitSoFar, Checkpoint), and Close says when it happens.  The other
+    way is to keep a copy of the session as it was at the flush.
+12. When should step 7, write-through goes, be built?  After step 3a: it depends on none of steps 4 to 6.
 
 Found in the review, 2026-12-24
 -------------------------------

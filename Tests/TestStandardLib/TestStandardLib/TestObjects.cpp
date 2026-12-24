@@ -177,11 +177,11 @@ void TestObjectsObjectSave(void)
 	iSerialisedSize = pDouble->SerialisedSize();
 	AssertLSize(133, iSerialisedSize);
 	AssertTrue(pDouble.BaseObject()->Flush());
-	AssertLong(2, pcDatabase->NumIndices());
+	AssertLong(3, pcDatabase->NumIndices());
 	iSerialisedSize = pDouble->SerialisedSize();
 	AssertLSize(133, iSerialisedSize);
 	AssertLong(1, pcDatabase->NumDataCached(NamedIndexedHeaderSize(pDouble->GetName(), iSerialisedSize)));
-	AssertLong(2, pcDatabase->NumDataCached());
+	AssertLong(3, pcDatabase->NumDataCached());
 
 	ObjectsFlush(); //ObjectsFlush flushed dirty objects into the databsase.
 	pcDatabase->Close();

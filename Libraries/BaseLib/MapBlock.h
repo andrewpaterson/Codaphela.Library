@@ -92,6 +92,7 @@ public:
 	void				FreeNode(SMNode* psNode);
 	bool				GetInSorted(size iIndex, void** ppvKey, void** ppvData);
 	bool				PutInSorted(size iIndex, void** ppvKey, size uiKeySize, void** ppvData, size uiValueSize);
+	bool				RemoveInSorted(size iIndex);
 
 protected:
 	void				InsertHoldingIntoSorted(void);

@@ -30,6 +30,7 @@ public:
 	virtual bool	Contains(OIndex oi) =0;
 	virtual bool	Contains(const char* szName) =0;
 	virtual bool	Contains(CChars* pszName) =0;
+	virtual bool	HasRecord(OIndex oi);
 
 	virtual OIndex	StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) =0;
 	virtual OIndex	IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) =0;
@@ -68,6 +69,18 @@ inline CDataReader* CDataReader::GetLayer(size uiLayer)
 inline size CDataReader::LayerOf(OIndex oi)
 {
 	return Contains(oi) ? 0 : ARRAY_ELEMENT_NOT_FOUND;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it has record oi just now.  Contains' answer, without the lock a
+// transaction takes to keep it true.
+//
+//////////////////////////////////////////////////////////////////////////
+inline bool CDataReader::HasRecord(OIndex oi)
+{
+	return Contains(oi);
 }
 
 

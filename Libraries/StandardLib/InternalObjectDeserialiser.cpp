@@ -224,22 +224,67 @@ CBaseObject* CInternalObjectDeserialiser::GetFromMemoryOrAllocateHollow(CObjectI
 	{
 		return pcObject;
 	}
-	return mpcObjects->AllocateInternalHollow(pcIdentifier->IsNamed() ? pcIdentifier->GetName() : "", pcIdentifier->moi, uiNumEmbedded);
+	return AllocateHollow(pcIdentifier, uiNumEmbedded);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 //
+//
 //////////////////////////////////////////////////////////////////////////
-bool CInternalObjectDeserialiser::AddDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex)
+CBaseObject* CInternalObjectDeserialiser::AllocateHollow(CObjectIdentifier* pcIdentifier, uint16 uiNumEmbedded)
+{
+	return mpcObjects->AllocateInternalHollow(pcIdentifier->IsNamed() ? pcIdentifier->GetName() : "", pcIdentifier->moi, uiNumEmbedded);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an object that isn't in memory can't be loaded either: the store
+// has neither its index nor its name, and no source has the name.  While
+// the store is evolved none is missing: the evolver points a pointer to an
+// object it deleted at what that was merged into.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CInternalObjectDeserialiser::IsMissing(CObjectIdentifier* pcIdentifier)
+{
+	if ((mpcDataConnection == NULL) || (mpcObjects->mpcEvolver != NULL) || mpcDataConnection->HasRecord(pcIdentifier->moi))
+	{
+		return false;
+	}
+	if (!pcIdentifier->IsNamed())
+	{
+		return true;
+	}
+	return !mpcDataConnection->Contains(pcIdentifier->GetName()) && !mpcObjects->SourcesContain(pcIdentifier->GetName());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object the store no longer has: it was destroyed while the holder
+// being read was out of memory and wasn't on its list.  The pointer is
+// NULL, as a destroy leaves those in memory.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CInternalObjectDeserialiser::AddDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 uiNumEmbedded, uint16 uiEmbeddedIndex, bool* pbMissing)
 {
 	CBaseObject*	pcObject;
 
-	pcObject = GetFromMemoryOrAllocateHollow(pcObjectIdentifier, uiNumEmbedded);
+	pcObject = GetFromMemory(pcObjectIdentifier);
 	if (pcObject == NULL)
 	{
-		return false;
+		if (IsMissing(pcObjectIdentifier))
+		{
+			*pbMissing = true;
+			return true;
+		}
+		pcObject = AllocateHollow(pcObjectIdentifier, uiNumEmbedded);
+		if (pcObject == NULL)
+		{
+			return false;
+		}
 	}
 	return PointTo(pcObject, uiEmbeddedIndex, ppcPtrToBeUpdated, pcObjectContainingPtrToBeUpdated);
 }

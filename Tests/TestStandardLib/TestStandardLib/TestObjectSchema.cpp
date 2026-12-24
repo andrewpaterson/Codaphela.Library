@@ -425,7 +425,7 @@ static void TestObjectSchemaOpen(const char* szDirectory, CCodabase** ppcDatabas
 //////////////////////////////////////////////////////////////////////////
 static void TestObjectSchemaClose(CCodabase* pcDatabase, CSequence* pcSequence)
 {
-	pcDatabase->Close();
+	AssertTrue(pcDatabase->Close());
 	SafeKill(pcDatabase);
 	SafeKill(pcSequence);
 	ObjectsKill(false);

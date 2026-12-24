@@ -77,6 +77,13 @@ Returns the index of the record named szName or pszName.
 
 Whether the reader holds a record of index oi, or one named szName or pszName.
 
+### [`CDataReader::HasRecord`]
+
+Whether the reader has a record of index oi just now.  It is Contains' answer without Contains' lock, so another
+transaction may change it at once.  This one calls Contains, for a reader that locks nothing;
+[`CWriteTransaction`], [`CCodabase`] and [`CLayeredConnection`] have their own.  [`CInternalObjectDeserialiser`] asks
+it of every pointer it reads to an object that isn't in memory, where a lock for each would cost more than the read.
+
 ### [`CDataReader::StartIndexIteration`]
 
 Starts going over every record the reader holds, and gives the first: its index, and its bytes as the sized Get

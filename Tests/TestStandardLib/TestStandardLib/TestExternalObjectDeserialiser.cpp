@@ -140,7 +140,9 @@ class CTestInternalObjectDeserialiser : public CInternalObjectDeserialiser
 public:
 	bool TestAddDependent(CObjectIdentifier* pcObjectIdentifier, CEmbeddedObject** ppcPtrToBeUpdated, CBaseObject* pcObjectContainingPtrToBeUpdated, uint16 iNumEmbedded, uint16 iEmbeddedIndex)
 	{
-		return AddDependent(pcObjectIdentifier, ppcPtrToBeUpdated, pcObjectContainingPtrToBeUpdated, iNumEmbedded, iEmbeddedIndex);
+		bool	bMissing;
+
+		return AddDependent(pcObjectIdentifier, ppcPtrToBeUpdated, pcObjectContainingPtrToBeUpdated, iNumEmbedded, iEmbeddedIndex, &bMissing);
 	}
 };
 
@@ -570,10 +572,10 @@ void TestExternalObjectDeserialiserMissingNamedDependency(void)
 		AssertSize(1, cReader.muiEnds);
 		AssertTrue(strstr(szLog, "Could not read object named [Ext/Shared] that another object points to.") != NULL);
 
-		//Nothing read is rooted, so a flush saves none of it, and leaves it as it is: a flush frees nothing.
+		//Nothing read is rooted, so a flush leaves all of it out, and as it is: a flush frees nothing.
 		cReader.Kill();
 		AssertLong(1, gcObjects.NumMemoryIndexes());
-		AssertFalse(ObjectsFlush());
+		AssertTrue(ObjectsFlush());
 		AssertLong(1, gcObjects.NumMemoryIndexes());
 	}
 	TestExternalObjectDeserialiserClose(&pcDatabase, &pcSequence);
@@ -1584,6 +1586,7 @@ void TestExternalObjectDeserialiserDependentWithoutIndex(void)
 	CMemoryFile					cLog;
 	SLogConfig					sLogConfig;
 	char						szLogged[1024];
+	bool						bMissing;
 
 	cIdentifier.Init(12);
 	cDependent.Init(&cIdentifier);
@@ -1600,7 +1603,7 @@ void TestExternalObjectDeserialiserDependentWithoutIndex(void)
 		cIdentifier.Init("Nowhere", INVALID_O_INDEX);
 		pcPointedTo = NULL;
 		StartCapturingLog(&cLog, &sLogConfig);
-		AssertFalse(((CDependentReadObjects*)&cDeserialiser)->AddDependent(&cIdentifier, &pcPointedTo, NULL, 1, 0));  //As the object reader sees it.
+		AssertFalse(((CDependentReadObjects*)&cDeserialiser)->AddDependent(&cIdentifier, &pcPointedTo, NULL, 1, 0, &bMissing));  //As the object reader sees it.
 		StopCapturingLog(&cLog, &sLogConfig, szLogged, sizeof(szLogged));
 		AssertNotNull(strstr(szLogged, "Pointed to object [Nowhere] was written without an index."));
 		cIdentifier.Kill();

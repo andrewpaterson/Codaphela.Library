@@ -122,7 +122,7 @@ static void TestEvolverBegin(const char* szDirectory, CCodabase** ppcDatabase, C
 //////////////////////////////////////////////////////////////////////////
 static void TestEvolverEnd(CCodabase* pcDatabase, CSequence* pcSequence)
 {
-	pcDatabase->Close();
+	AssertTrue(pcDatabase->Close());
 	SafeKill(pcDatabase);
 	SafeKill(pcSequence);
 	ObjectsKill(false);
@@ -639,6 +639,7 @@ void TestEvolverWrongOrder(void)
 	gcLogger.SetConfig(&sLogConfig);
 	AssertTrue(cEvolver.IsStopped());
 	cEvolver.Kill();
+	ObjectsDiscard();  //The part of a batch that was written before it failed.
 	TestEvolverEnd(pcDatabase, pcSequence);
 
 	TestEvolverBegin(szDirectory, &pcDatabase, &pcSequence, 2, 2);
@@ -962,6 +963,7 @@ struct STestEvolverStack
 
 	void Kill(void)
 	{
+		//noinspection DuplicatedCode: the stack of a test of its own; TestLayeredObjects' ends without closing too.
 		ObjectsKill(false);
 		cLayered.Kill();
 		AssertTrue(pcWritable->Close());

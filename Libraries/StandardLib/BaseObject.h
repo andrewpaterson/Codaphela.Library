@@ -65,6 +65,10 @@ class CObjectsFieldsLock;
 //the objects embedded in it are transient with it.  Not stored: an object read back never has it.
 #define OBJECT_FLAGS_TRANSIENT					0x2000
 
+//Held by a record: an object that was never stored is pointed at by a record in the database, so it is saved whether or
+//not anything in memory holds it (NeedsSaving).  Set as the record is written (CObjects::HeldByRecord).
+#define OBJECT_FLAGS_HELD_BY_RECORD				0x4000
+
 //Object initialisation life-cycle
 #define OBJECT_FLAGS_CALLED_CONSTRUCTOR			 0x100
 #define OBJECT_FLAGS_CALLED_ALLOCATE			 0x200
@@ -76,7 +80,7 @@ class CObjectsFieldsLock;
 //those of the object it is embedded in (as it does its distance to root).  Constructing and classing are each object's own.
 #define OBJECT_FLAGS_CONTAINER	((uint16)~(OBJECT_FLAGS_CALLED_CONSTRUCTOR | OBJECT_FLAGS_CALLED_CLASS))
 
-//0x0002, 0x4000 and 0x8000 are free.  The distance calculations keep what they find in the walk stamp
+//0x0002 and 0x8000 are free.  The distance calculations keep what they find in the walk stamp
 //(WALK_STATE_...), not in flags.
 
 
@@ -164,10 +168,13 @@ public:
 protected:
 	virtual	void					Class(void) =0;
 			bool					FlushInside(void);
+			bool					ValidateCanEvict(void);
+			bool					EvictSaved(void);
 
 public:
 			void					InitIdentifiers(const char* szName, OIndex oi);  //The name is one CObjects::ValidateName accepts.
 			void					Kill(void) override;
+			bool					Evict(void) override;
 	virtual void					Free(void) =0;
 	virtual bool					Flush(void);
 			bool					NeedsSaving(void);
@@ -192,6 +199,7 @@ public:
 			bool					IsNamed(void) const override;
 			bool					IsDirty(void) override;
 			bool					IsStored(void);
+			bool					IsHeldByRecord(void);
 			bool					IsInitialised(void) override;
 			bool					HasClass(void) const;
 			CClass*					GetClass(void) const override;
@@ -214,6 +222,7 @@ public:
 			void					SetDirty(bool bDirty) override;
 			void					SetDirtyLocked(bool bDirty);
 			void					SetStored(bool bStored);
+			void					SetHeldByRecord(bool bHeld);
 			bool					Destroy(void);
 			int						GetDistToRoot(void) override;
 			bool					IsKnownHeldFromStack(void);

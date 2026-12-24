@@ -506,20 +506,41 @@ bool CObjectReader::ReadPointer(CPointer* ppObject)
 //
 // A pointer in pcContaining: *ppcObjectPtr is pointed at what it points to
 // once that's known.  A NULL pointer is read as NULL: the place it's read
-// into (an array's element) needn't be cleared already.
+// into (an array's element) needn't be cleared already.  A pointer to an
+// object the store no longer has is NULL too, and *pbMissing true, which
+// it isn't for one that was saved NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CObjectReader::ReadDependent(CEmbeddedObject** ppcObjectPtr, CBaseObject* pcContaining)
+bool CObjectReader::ReadDependent(CEmbeddedObject** ppcObjectPtr, CBaseObject* pcContaining, bool* pbMissing)
 {
 	CPointerHeader	cHeader;
 	bool			bResult;
+	bool			bMissing;
 
+	bMissing = false;
 	*ppcObjectPtr = NULL;
 	bResult = ReadPointerHeader(&cHeader);
 	if (bResult && (cHeader.miType != OBJECT_POINTER_NULL))
 	{
-		bResult = mpcDependents->AddDependent(&cHeader, ppcObjectPtr, pcContaining, cHeader.muiNumEmbedded, cHeader.muiEmbeddedIndex);
+		bResult = mpcDependents->AddDependent(&cHeader, ppcObjectPtr, pcContaining, cHeader.muiNumEmbedded, cHeader.muiEmbeddedIndex, &bMissing);
 	}
+	cHeader.Kill();
+	SafeAssign(pbMissing, bMissing);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Reads past a pointer.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjectReader::SkipDependent(void)
+{
+	CPointerHeader	cHeader;
+	bool			bResult;
+
+	bResult = ReadPointerHeader(&cHeader);
 	cHeader.Kill();
 	return bResult;
 }

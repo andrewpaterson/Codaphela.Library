@@ -2659,6 +2659,19 @@ void TestObjectsThreadsKillStoredHeld(void)
 	AssertFalse(pHeld.IsHollow());
 	AssertTrue(pHeld->IsLive());
 
+	//Nor is it evicted or destroyed.
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(pHeld->Evict());
+	StopCapturingLog(&cLog, &sLogConfig, szLog, sizeof(szLog));
+	AssertNotNull(strstr(szLog, "other threads hold"));
+	StartCapturingLog(&cLog, &sLogConfig);
+	AssertFalse(pHeld->Destroy());
+	StopCapturingLog(&cLog, &sLogConfig, szLog, sizeof(szLog));
+	AssertNotNull(strstr(szLog, "other threads hold"));
+	AssertFalse(pHeld.IsHollow());
+	AssertTrue(pHeld->IsLive());
+	AssertTrue(pHeld->IsStored());
+
 	//Killed, what held it (this thread's pointer, the array) holds a hollow for it.
 	pOther->Kill();
 	AssertTrue(pOther.IsHollow());

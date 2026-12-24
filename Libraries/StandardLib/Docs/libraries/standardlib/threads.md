@@ -237,8 +237,8 @@ thread may have read the hollow's address in `operator->` and not yet called int
   [`IndexTreeCopyData`], 2026-12-08); a pointer's load is an acquire.  On x86-64 these are the
   instructions used before.  Dereference no longer writes back what a load answered.
 - Unloading everything ([`CObjects::UnloadAll`]) is refused while another thread holds any stack pointer: in practice
-  it is done between jobs.  The Kill of a held stored object is refused while another thread holds a stack pointer to it
-  or one of its embedded objects ([`CObjects::ValidateNoOtherThreadHolds`]).
+  it is done between jobs.  The Kill of a held stored object, and the Evict or Destroy of any stored one, is refused
+  while another thread holds a stack pointer to it or one of its embedded objects ([`CObjects::ValidateNoOtherThreadHolds`]).
 
 Sets and maps used to keep their members in address order, and a fat hollow was allocated at the object's size so a
 load kept the address.  Loaded in place, though, the object's vtable is there from the start of its load, so another
@@ -261,7 +261,9 @@ A fields lock is a [`CRecursiveSpinLock`].  All zeros is unlocked, so an object 
 (allocated or loaded) has one ready without an Init.  A thread holding it may flush the object.
 
 A destroy ([`CObjects::Destroy(CArrayOIndex*)`]) doesn't save the objects it changed inside the lock.  It leaves them
-dirty for the next flush; until then, the database's records of them still point at the destroyed.
+dirty for the next flush.  Until then the session's records of them still point at the destroyed, so it isn't a whole
+world and can't be committed ([Codabase](../baselib/codabase.md)).  It is refused while another thread holds a stack
+pointer to an object it would destroy.
 
 Separate from the Codabase transaction work ([Codabase](../baselib/codabase.md)): every thread here shares one
 [`CObjects`] and one data connection, called only with the lock held.  A thread wanting a database view of its own
