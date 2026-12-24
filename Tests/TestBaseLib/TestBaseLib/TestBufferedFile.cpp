@@ -288,6 +288,73 @@ void TestBufferedFilePosition(void)
 }
 
 
+//A file in memory whose writes can be told to fail.
+class CTestBufferedMemory : public CMemoryFile
+{
+public:
+	bool	mbFailWrites;
+
+	void Init(void)
+	{
+		CMemoryFile::Init();
+		mbBasicFileMustFree = false;
+		mbFailWrites = false;
+	}
+
+	lsize Write(const void* pvBuffer, lsize iSize, lsize iCount) override
+	{
+		if (mbFailWrites)
+		{
+			return 0;
+		}
+		return CMemoryFile::Write(pvBuffer, iSize, iCount);
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Bytes that cannot be written stay in the buffer until they can, and each
+// call that tries to write them says so.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBufferedFileWriteFails(void)
+{
+	CTestBufferedMemory	cMemory;
+	CBufferedFile		cFile;
+	char				c;
+
+	cMemory.Init();
+	cFile.Init(&cMemory, 4);
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertLSize(3, cFile.Write("abc", 1, 3));
+
+	cMemory.mbFailWrites = true;
+	AssertFalse(cFile.Flush());
+	AssertFalse(cFile.Seek(0, EFSO_SET));
+	AssertFalse(cFile.Truncate(1));
+	AssertLSize(0, cFile.Read(&c, 1, 1));
+	AssertLSize(0, cFile.Write("de", 1, 2));
+	AssertLSize(0, cFile.Write("defghi", 1, 6));
+	AssertLong(3, cFile.Tell());
+	AssertLong(3, cFile.Size());
+
+	cMemory.mbFailWrites = false;
+	AssertLSize(2, cFile.Write("de", 1, 2));
+	AssertLSize(6, cFile.Write("fghijk", 1, 6));
+	AssertTrue(cFile.Flush());
+	AssertLSize(11, cMemory.GetBufferSize());
+	AssertTrue(memcmp(cMemory.GetBufferPointer(), "abcdefghijk", 11) == 0);
+
+	AssertLSize(1, cFile.Write("l", 1, 1));
+	cMemory.mbFailWrites = true;
+	AssertFalse(cFile.Close());
+	AssertFalse(cMemory.IsOpen());
+	cFile.Kill();
+	cMemory.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -301,6 +368,7 @@ void TestBufferedFile(void)
 	TestBufferedFileReadWrite();
 	TestBufferedFileSize();
 	TestBufferedFilePosition();
+	TestBufferedFileWriteFails();
 
 	TestStatistics();
 }

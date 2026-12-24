@@ -4,7 +4,8 @@ A file that buffers the reads and writes of another file in memory.  It wraps a 
 say) and is one itself, so a [`CFileBasic`] reads and writes through it as through any file.  Small reads are taken
 from a buffer it fills from the wrapped file a buffer at a time, and small writes are gathered in the buffer and
 passed on when it is full, or at a Seek, Flush, Close or read.  A read or write larger than the buffer goes straight
-to the wrapped file.  Only tests use it: TestBufferedFile, and TestStandardLib's tests that save collections through
+to the wrapped file.  Bytes that can't be written stay in the buffer, and the call that tried to write them fails.
+Only tests use it: TestBufferedFile, and TestStandardLib's tests that save collections through
 [`BufferedFile`] over a disk file.
 
 The helper [`BufferedFile`] makes one with NewMalloc, initialises it around a file and marks it for its holder
@@ -96,7 +97,7 @@ wrapped file.  It sets them whether or not the wrapped file opened.
 
 Writes what is in the buffer (WriteUnwritten), then closes the wrapped file.
 
-- Returns: whether the wrapped file closed; a failed write of the buffer isn't reported.
+- Returns: false if the buffer couldn't be written, whose bytes are then lost, or the wrapped file didn't close.
 
 ### [`CBufferedFile::Read`]
 
@@ -117,7 +118,7 @@ copied and the position moves past them.
 
 Writes what is in the buffer, seeks the wrapped file, takes the position from it, and empties the buffer.
 
-- Returns: whether the wrapped file's seek succeeded.
+- Returns: false if the buffer couldn't be written, and nothing has moved, or the wrapped file's seek failed.
 
 ### [`CBufferedFile::Write`]
 
@@ -128,8 +129,8 @@ the last call on it was a read.  Then:
 - Otherwise they go into the buffer.  If it already holds written bytes and they don't fit, it fills the buffer,
   writes it (WriteUnwritten) and puts the rest at its start.  Bytes read ahead are dropped for the written ones.
 
-- Returns: iCount if the bytes went into the buffer; 0 if writing a full buffer failed; for a large write, what the
-  wrapped file's Write returned.
+- Returns: iCount if the bytes went into the buffer; 0 if the buffer had to be written first and couldn't be, when
+  it keeps what it held and takes none of these; for a large write, what the wrapped file's Write returned.
 
 ### [`CBufferedFile::Tell`]
 
@@ -149,7 +150,8 @@ Truncate set it.
 Writes what is in the buffer, truncates the wrapped file to iSize, and if that succeeds sets the size and the position
 to iSize, seeks the wrapped file there and empties the buffer of any bytes read ahead.
 
-- Returns: false if writing the buffer, the truncation or the seek failed.
+- Returns: false if the buffer couldn't be written, and the file isn't truncated, or the truncation or the seek
+  failed.
 
 ### [`CBufferedFile::Flush`]
 
@@ -188,7 +190,8 @@ does.
 
 ### [`CBufferedFile::WriteUnwritten`]
 
-Writes the bytes the buffer holds to the wrapped file, if it holds written bytes, and empties it.  The bytes are
-dropped from the buffer even if the write fails.
+Writes the bytes the buffer holds to the wrapped file, if it holds written bytes, and empties it.  If the write fails
+the buffer keeps them, and the wrapped file is put back where it was, so the next call that writes the buffer tries
+again.
 
 - Returns: false if the write failed; true if it succeeded or there was nothing to write.

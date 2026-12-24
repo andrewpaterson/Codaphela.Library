@@ -105,11 +105,11 @@ bool CBufferedFile::Open(EFileMode eFileMode)
 //////////////////////////////////////////////////////////////////////////
 bool CBufferedFile::Close(void)
 {
-	bool	iResult;
+	bool	bWritten;
 
-	WriteUnwritten();
-	iResult = mpcFile->Close();
-	return iResult;
+	bWritten = WriteUnwritten();
+	meType = BT_Empty;
+	return mpcFile->Close() && bWritten;
 }
 
 
@@ -125,7 +125,10 @@ lsize CBufferedFile::Read(void* pvDest, lsize iSize, lsize iCount)
 	lsize		iBytesCopied;
 	lsize		iResult;
 
-	WriteUnwritten();
+	if (!WriteUnwritten())
+	{
+		return 0;
+	}
 
 	if (meLastOp == BLO_Write)
 	{
@@ -199,8 +202,8 @@ lsize CBufferedFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 {
 	lsize		iRemainingBuffer;
 	lsize		iByteSize;
+	lsize		iBufferPos;
 	lsize		iResult;
-	bool		bResult;
 	lsize		iSourceRemaining;
 
 	if (meLastOp == BLO_Read)
@@ -213,7 +216,10 @@ lsize CBufferedFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 	iByteSize = iSize * iCount;
 	if (iByteSize > miAllocatedSize)
 	{
-		WriteUnwritten();
+		if (!WriteUnwritten())
+		{
+			return 0;
+		}
 		iResult = mpcFile->Write(pvSource, iSize, iCount);
 		meLastOp = BLO_Write;
 		mulliCurrentPos += iResult * iSize;
@@ -245,8 +251,14 @@ lsize CBufferedFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 			{
 				memcpy(RemapSinglePointer(mpvMem, miBufferPos), pvSource, iRemainingBuffer);
 
+				iBufferPos = miBufferPos;
 				miBufferPos = miAllocatedSize;
-				bResult = WriteUnwritten();
+				if (!WriteUnwritten())
+				{
+					//None of this write is taken: the buffer holds what it did, to be written again.
+					miBufferPos = iBufferPos;
+					return 0;
+				}
 
 				iSourceRemaining = iByteSize - iRemainingBuffer;
 				memcpy(mpvMem, RemapSinglePointer(pvSource, iRemainingBuffer), iSourceRemaining);
@@ -257,11 +269,6 @@ lsize CBufferedFile::Write(const void* pvSource, lsize iSize, lsize iCount)
 				if (mulliCurrentPos > mulliLength)
 				{
 					mulliLength = mulliCurrentPos;
-				}
-
-				if (!bResult)
-				{
-					iCount = 0;
 				}
 				return iCount;
 			}
@@ -290,7 +297,10 @@ bool CBufferedFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 {
 	bool	bResult;
 
-	WriteUnwritten();
+	if (!WriteUnwritten())
+	{
+		return false;
+	}
 	bResult = mpcFile->Seek(iOffset, eSeekOrigin);
 	meLastOp = BLO_Seek;
 	mulliCurrentPos = mpcFile->Tell();
@@ -336,8 +346,13 @@ filePos CBufferedFile::Size(void)
 bool CBufferedFile::Truncate(filePos iSize)
 {
 	bool	bResult;
-	bResult = WriteUnwritten();
-	bResult &= mpcFile->Truncate(iSize);
+
+	if (!WriteUnwritten())
+	{
+		return false;
+	}
+
+	bResult = mpcFile->Truncate(iSize);
 	if (bResult)
 	{
 		mulliFilePos = iSize;
@@ -455,13 +470,16 @@ bool CBufferedFile::WriteUnwritten(void)
 	{
 		iResult = mpcFile->Write(mpvMem, miBufferPos, 1);
 		meLastOp = BLO_Write;
-		if (iResult == 1)
+		if (iResult != 1)
 		{
-			mulliFilePos += miBufferPos;
+			//Some of it may have been written: the next try starts from the same place.
+			mpcFile->Seek(mulliFilePos, EFSO_SET);
+			return false;
 		}
+		mulliFilePos += miBufferPos;
 		miBufferPos = 0;
 		meType = BT_Empty;
-		return iResult == 1;
+		return true;
 	}
 	else
 	{
