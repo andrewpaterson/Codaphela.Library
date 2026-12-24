@@ -1,5 +1,5 @@
-Status: in progress 2026-12-24 — stages 1 to 8 finished; I27, I28 and I35 keep parts that wait on the user
-Next: the user's answers to I27, I28 and I35's "To ask"
+Status: in progress 2026-12-24 — stages 1 to 8 finished; I27, I28 and I35 keep parts that wait on the user; I36 is new
+Next: the user's answers to I27, I28, I35 and I36's "To ask"
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -499,6 +499,12 @@ which are 64 bit.
 - I35 Open in part.  The calculator.  Done 2026-12-24: an error left the answer 0, and a symbol that is a letter was
   taken out of the names beside it [test].  Test: TestCalculatorLetterOperator and TestCalculator's.  To ask: whether
   hexadecimal, the bit operators and shifts, 32 bits now, are to be 64.
+- I36 Open.  Codabase.  One thread's older write transaction waits for ever, through another thread's, for its own
+  younger one [test]: thread B's transaction 1 asks for a record that thread C's transaction 2 has, which waits for a
+  record that thread B's transaction 3 has.  CCodabase::WouldWaitForThisThread looks only at who holds the record, not
+  at what that holder waits for.  Found 2026-12-24 as CodabaseDeadlockPlan.txt was checked, which refuses a direct call
+  so caught but leaves a write transaction's.  To ask: whether the call that would wait is refused, by the list of who
+  waits for whom that plan gives CLockManager, also when the circle closes as it waits.
 
 Left out
 --------
