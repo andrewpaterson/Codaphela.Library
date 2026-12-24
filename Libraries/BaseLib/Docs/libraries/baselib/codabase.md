@@ -341,15 +341,15 @@ nothing is written to them.
 
 | Use | Layers, top first | Top layer at the end |
 |---|---|---|
-| Game | virtual memory (writable, not durable), level | Discarded at shutdown |
+| Game | the world (writable, durable), level | Kept, and carried on from next time |
 | Artist editing a level | level (writable) | Kept |
 | Transaction | write set (spillable), base | Commit merges it into the base; abort drops it |
 
 An [`OIndex`] stays a plain sequence counter, with no database ID: its top 8 bits would only have said where an
 object was made, and the lookup order finds it without them.
 
-The game case has three stores: the level (unchanging, read-only), the virtual memory database (only the objects
-changed since the level was loaded, discarded at shutdown) and save games.  A save game is a serialisation into its
+The game case has three stores: the level (unchanging, read-only), the world (only the objects changed since the level
+was loaded, to be saved in checkpoints and kept at shutdown) and save games.  A save game is a serialisation into its
 own database of what is reachable from a list of named roots: unchanged level objects are written as references;
 changed and new ones are copied; garbage never reaches a save.  Saves depend on a level's [`OIndex`]es staying put, so
 editing a level must never renumber its objects.
@@ -572,7 +572,7 @@ Open questions:
   in from other stores); a checkpointed walk with its marks on disk, resumable after a crash.  Ideas not confirmed
   yet: reference counts in the database, kept up by comparing to-lists at save, with trial deletion for cycles among
   suspects only; collection per subroot store with a record of references crossing a boundary.
-- **Save games**, proposed with them: loading a save as a read-only layer between the virtual memory layer and the
+- **Save games**, proposed with them: loading a save as a read-only layer between the world and the
   level, so loading needs no replay.  The other half, a pointer field the save walk doesn't follow, is built: a field
   declared [`M_TransientPointer`] may point at a transient object and is saved as NULL.
 - **Finding dirty objects without SetDirty** (favoured, not confirmed yet): hash each object's unmanaged fields when

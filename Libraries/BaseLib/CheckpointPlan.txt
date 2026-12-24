@@ -1,6 +1,6 @@
 Status: in progress 2026-12-24 — step 1 measured; step 2a's first tests show that D1, D3 and E1 are real faults; nothing of the checkpoints built
 Next: the questions (Questions for the user, below), then step 2 and step 2a's fixes
-Waiting on the user: the questions, the next of which is 5a, saved games beside a world that saves itself; whether steps 4, 5 and 6 are worth building
+Waiting on the user: the questions, the next of which is 6, a big collection's record; whether steps 4, 5 and 6 are worth building
 
 Checkpoints: a world that saves itself, in place of write-through
 =================================================================
@@ -26,6 +26,8 @@ Decided by the user, 2026-12-24
 - Only a whole world is committed: a session with saves or removals since the last complete flush is refused and
   dropped (D3, step 2a).
 - Saving an object saves the new objects it points at too, and those they point at (E1, step 2a).
+- The writable layer is the world: it is saved in checkpoints, kept at shutdown and carried on from next time.  A saved
+  game is still a copy of its own, of what can be reached, made when it is asked for (CodabaseLayers.txt, Save games).
 - The store uses emptied slots again and removes a file with nothing live in it (step 3a).
 
 Why write-through doesn't do it (read from the code, not tested)
@@ -258,7 +260,7 @@ One at a time, in this order.  Each has what is recommended first.
 4. Answered 2026-12-24: saving an object saves the new objects it points at (E1).
 5. Answered 2026-12-24: emptied slots are used again and dead files removed (step 3a).  Records that nothing reaches
    are left to the store's garbage collection, as designed on the Codabase page.
-5a. Is the writable layer kept, as the world that saves itself, with a saved game still a copy of what can be reached?
+5a. Answered 2026-12-24: the writable layer is kept, and a saved game is a copy made when it is asked for.
 6. A big collection is written whole at each checkpoint that changes it: accept that, or split its record?
 7. The sequence's durable commit every 256 indices, 5 to 9 ms on the game's thread: a bigger block?
 8. CObjects::CommitSoFar commits nothing while a never stored object can't find the root: does it leave such objects
@@ -277,9 +279,6 @@ open: none is decided.
   root (one loaded by name) is saved all the same and may point at one: the commit then breaks step 2a's rule.
 - Step 4: CWriteTransaction::RemoveLocked drops the write record when the store doesn't hold the object.  If only the
   sealed set holds it, that set's commit adds it back.  RemoveLocked and AddLocked must count the sealed set as stored.
-- CodabaseLayers.txt and the Codabase page have the game's writable layer not durable and discarded at shutdown, and a
-  saved game a serialisation of what can be reached, so that garbage never reaches it.  This plan keeps the writable
-  layer, and a copy of it has the garbage.  One of the two has to change.
 - CObjects::CommitSoFar commits nothing while a never stored object can't find the root, which a game has at any tick:
   it can't be the "save now and wait" of What the game sees as it is.
 - The size limit: a write set holds only what was saved as it was freed, killed or destroyed.  The changed objects in

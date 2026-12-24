@@ -32,7 +32,7 @@ Stored objects (decided 2026-11-06, implemented): an object read from or written
 Kill and Destroy (decided 2026-11-06, implemented):
   - Kill frees an object from memory.  A stored object stays in the database: its holders' pointers go to a hollow that loads it again, and the holders are not changed.  It is saved first if it is dirty.  An object that was never stored is freed with the pointers to it cleared.
   - Destroy deletes an object from the database as well.  Everything that points to it (its stored holders, read from its record) and everything it points to is loaded; the pointers to it are cleared and those objects are saved; then its record and name are removed.  The objects it held are left in the database for the database's garbage collection (objects that are not loaded may still hold them): no cascade.  The root cannot be destroyed.
-  - A pointer to an object the database does not have is a programming error: gcLogger.Error2, and the pointer does not load.
+  - A pointer to an object the database does not have is a programming error: gcLogger.Error2, and the pointer does not load.  Replaced 2026-12-24: it is to load as NULL (CheckpointPlan.txt step 2a, D1; not built yet).
 
 A database can be opened read-only (the document store as the game sees it).  A read-only database refuses writes.  What happens to a refused write is still open; the options were:
   1. Fail when the object is marked dirty (earliest, points at the code making the change).
@@ -46,7 +46,7 @@ The three stores in the game case
 ---------------------------------
 
   - Initial game database.  Unchanging.  Opened read-only.
-  - Virtual memory database.  Writable, discarded on shutdown.  Holds exactly the objects changed since the level was loaded (only dirty objects are flushed into it; clean objects are freed and reloaded from the level).
+  - The world, called the virtual memory database here.  Writable, and since 2026-12-24 kept at shutdown and saved in checkpoints (CheckpointPlan.txt); it was to be discarded on shutdown.  Holds exactly the objects changed since the level was loaded (only dirty objects are flushed into it; clean objects are freed and reloaded from the level).
   - Save game database.  Its own database (decided 2026-11-05), written by serialisation; see "Save games" below.
 
 
@@ -64,10 +64,10 @@ A stack of layers that CObjects sees as one CDataConnection (chosen over CObject
   - Deletes in a top layer are tombstones ("did not exist"), so a deleted lower-layer object does not reappear.  CodabaseVersions chain entries already have a "did not exist" entry.
   - Names resolve top down, with tombstones for removed names.
 
-The virtual memory layer needs no durability (no Begin/End brackets, no fsync).
+The virtual memory layer was to need no durability (no Begin/End brackets, no fsync).  Replaced 2026-12-24: a checkpointed world is durable.
 
   Use                     Layers (top first)                                  Top layer at the end
-  Game                    virtual memory (writable, not durable) -> level     discarded at shutdown
+  Game                    the world (writable, durable) -> level              kept: the world saves itself (2026-12-24)
   Artist editing level    level (writable)                                    -
   Transaction             write set (spillable) -> base                       commit merges into base; abort drops it
 
