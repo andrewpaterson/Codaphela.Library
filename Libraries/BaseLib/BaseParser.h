@@ -7,7 +7,7 @@
 
 //How deep a text may nest unless its parser is given another limit.  Each level is a call or more of the parser's.
 #ifdef __W65C816__
-#define PARSER_MAX_DEPTH	64	//All of its stack, in bank 0, holds between 200 and 256 levels.
+#define PARSER_MAX_DEPTH	32	//All of its stack, in bank 0, holds between 200 and 256 levels.
 #else
 #define PARSER_MAX_DEPTH	256
 #endif // __W65C816__

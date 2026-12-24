@@ -103,7 +103,7 @@ A string a parser keeps with the place it started, for an error found later, is 
 
 Each element, array or mapping inside another is another call of its parser, so each parser takes no text nested more
 than 256 deep, which would overflow the stack if it went on far enough.  A program that needs more, or wants less,
-gives the parser's Init its own limit.  On the W65C816, whose stack is small, the limit is 64.  Past it the parse
+gives the parser's Init its own limit.  On the W65C816, whose stack is small, the limit is 32.  Past it the parse
 fails and an error is logged ([`CBaseParser::BeginTag`]).
 
 The XML parser reads the prolog into a [`CXMLProlog`] (version, encoding, standalone).  [`CCharEncoding`] knows

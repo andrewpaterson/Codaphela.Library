@@ -53,7 +53,7 @@ How many tags are open: the depth of the place being read.  BeginTag adds one to
 ### [`CBaseParser::muiMaxDepth`]
 
 How many tags may be open at once.  Init sets it to [`PARSER_MAX_DEPTH`], and the format's Init to what the program
-gave.  [`PARSER_MAX_DEPTH`] is 256, and 64 on the W65C816, whose whole stack holds 200 levels and not 256 (measured).
+gave.  [`PARSER_MAX_DEPTH`] is 256, and 32 on the W65C816, whose whole stack holds 200 levels and not 256 (measured).
 A thread's stack there is 3 KB, so a parser run on one needs a limit of its own.
 
 ### [`CBaseParser::Init`]
