@@ -156,13 +156,13 @@ bool CIndexedData::Flush(bool bClearDataCache)
 	}
 	else if (meWriteThrough == IWT_Yes)
 	{
+		//Only a record whose write failed is still to be written, but the cache may have to be cleared.
+		return mcData.Flush(bClearDataCache);
 	}
 	else
 	{
-		gcLogger.Error2(__METHOD__, " Don't know how to flush data with Write Through [IWT_Unknown].", NULL);
-		return false;
+		return gcLogger.Error2(__METHOD__, " Don't know how to flush data with Write Through [IWT_Unknown].", NULL);
 	}
-	return true;
 }
 
 

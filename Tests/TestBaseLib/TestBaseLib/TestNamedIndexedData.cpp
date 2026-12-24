@@ -1687,6 +1687,66 @@ void TestNamedIndexedDataLongNames(EIndexWriteThrough eWriteThrough)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A flush writes what a write-through store could not write when it was set.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNamedIndexedDataWriteFails(void)
+{
+	CNamedIndexedData					cDatabase;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CLifeInit<CNamedIndexesConfig>		cNamedConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cIndexEvictionStrategy;
+	CIndexTreeEvictionStrategyRandom	cNamedEvictionStrategy;
+	CFileUtil							cFileUtil;
+	SLogConfig							sLogConfig;
+	char								szOld[] = "Old bytes";
+	char								szNew[] = "New bytes";
+	char								szData[16];
+	lsize								uiDataSize;
+
+	cFileUtil.RemoveDir("Output" _FS_ "DatabaseWriteFails");
+	cController.Init("Output" _FS_ "DatabaseWriteFails" _FS_ "R", "Output" _FS_ "DatabaseWriteFails" _FS_ "W");
+	cController.SetSync(DS_No);
+	cIndexEvictionStrategy.Init(32);
+	cNamedEvictionStrategy.Init(32);
+
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, IWT_Yes, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), IWT_Yes);
+	AssertTrue(cController.Begin());
+	AssertTrue(cDatabase.Init(&cController, cIndexConfig, cNamedConfig));
+	AssertTrue(cDatabase.Add(5, "Five", szOld, 10));
+	AssertTrue(cController.End());
+
+	//Nothing can be written outside a bracket.
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cDatabase.Set(5, szNew, 10));
+	AssertFalse(cDatabase.Flush());
+	gcLogger.SetConfig(&sLogConfig);
+
+	AssertTrue(cController.Begin());
+	AssertTrue(cDatabase.Flush());
+	AssertTrue(cController.End());
+	cDatabase.Kill();
+
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, IWT_Yes, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), IWT_Yes);
+	AssertTrue(cController.Begin());
+	AssertTrue(cDatabase.Init(&cController, cIndexConfig, cNamedConfig));
+	AssertTrue(cDatabase.Get(5, &uiDataSize, szData, 16));
+	AssertString(szNew, szData);
+	AssertTrue(cController.End());
+
+	cDatabase.Kill();
+	cController.Kill();
+	cNamedEvictionStrategy.Kill();
+	cIndexEvictionStrategy.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "DatabaseWriteFails");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNamedIndexedData(void)
@@ -1730,6 +1790,7 @@ void TestNamedIndexedData(void)
 	TestNamedIndexedDataValidateIdentifiers(IWT_No);
 	TestNamedIndexedDataLongNames(IWT_Yes);
 	TestNamedIndexedDataLongNames(IWT_No);
+	TestNamedIndexedDataWriteFails();
 
 	TestStatistics();
 	DataMemoryKill();

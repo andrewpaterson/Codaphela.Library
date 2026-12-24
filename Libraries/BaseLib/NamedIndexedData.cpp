@@ -850,17 +850,13 @@ bool CNamedIndexedData::Flush(bool bClearCache)
 {
 	bool	bResult;
 
+	bResult = true;
 	if (!IsWriteThrough())
 	{
 		bResult = mcNames.Flush();
-		bResult &= mcData.Flush(bClearCache);
-		return bResult;
 	}
-	else
-	{
-		//mcData.ClearCache();  //Seriously, what even is the point of "clear cache"?
-		return true;
-	}
+	bResult &= mcData.Flush(bClearCache);
+	return bResult;
 }
 
 

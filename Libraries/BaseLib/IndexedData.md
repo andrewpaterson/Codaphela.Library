@@ -65,8 +65,8 @@ Whether neither the data cache nor the descriptor tree has anything waiting to b
 ### [`CIndexedData::Flush`]
 
 Writes what the caches hold that isn't on disk: with [`IWT_No`], every dirty record ([`CIndexedFilesEvicting::Flush`])
-and then the tree's changed nodes.  With [`IWT_Yes`] there is nothing to write and it returns true; with
-[`IWT_Unknown`] it logs an error.  `Flush()` is `Flush(false)`.
+and then the tree's changed nodes.  With [`IWT_Yes`] only a record whose write failed when it was set is dirty, and
+it is written now; with [`IWT_Unknown`] it logs an error.  `Flush()` is `Flush(false)`.
 
 - `bClearDataCache`: true also to take every record out of the data cache.
 - Returns: false if a write failed.

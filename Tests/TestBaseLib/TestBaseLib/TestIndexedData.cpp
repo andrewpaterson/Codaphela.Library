@@ -2245,6 +2245,67 @@ void TestIndexedDataNoDataCache(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A record that could not be written when it was set is written by the next flush.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedDataWriteFails(EIndexWriteThrough eWriteThrough)
+{
+	CIndexedData						cIndexedData;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
+	CFileUtil							cFileUtil;
+	SLogConfig							sLogConfig;
+	char								szDirectory[] = "Output" _FS_ "DatabaseWriteFails";
+	char								szData[16];
+	char								szOld[] = "Old bytes";
+	char								szNew[] = "New bytes";
+	lsize								uiDataSize;
+
+	cFileUtil.RemoveDir(szDirectory);
+	cEvictionStrategy.Init(15);
+	cController.Init(szDirectory, NULL);
+	cController.SetSync(DS_No);
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
+	AssertTrue(cIndexedData.Add(5, szOld, 10));
+	AssertTrue(cIndexedData.Flush(false));
+	AssertTrue(cController.End());
+
+	//Nothing can be written outside a bracket.
+	sLogConfig = gcLogger.SetSilent();
+	AssertBool(eWriteThrough == IWT_No, cIndexedData.Set(5, szNew, 10));
+	AssertFalse(cIndexedData.Flush(true));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(cIndexedData.IsDirty(5));
+	AssertFalse(cIndexedData.CanKill());
+
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexedData.Flush(true));
+	AssertFalse(cIndexedData.IsDirty(5));
+	AssertLSize(0, cIndexedData.NumDataCached());
+	AssertTrue(cController.End());
+	AssertTrue(cIndexedData.CanKill());
+	cIndexedData.Kill();
+
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
+	AssertTrue(cIndexedData.Get(5, &uiDataSize, szData, 16));
+	AssertString(szNew, szData);
+	AssertTrue(cIndexedData.Flush(true));
+	AssertTrue(cController.End());
+	cIndexedData.Kill();
+
+	cEvictionStrategy.Kill();
+	cController.Kill();
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A flush that is to empty the cache and fails for one record keeps them all, so
 // the changes made after it to the others are kept.
 //
@@ -2394,6 +2455,8 @@ void TestIndexedData(void)
 	TestIndexedDataRemove2(IWT_Yes);
 	TestIndexedDataRemove2(IWT_No);
 	TestIndexedDataNoDataCache();
+	TestIndexedDataWriteFails(IWT_Yes);
+	TestIndexedDataWriteFails(IWT_No);
 	TestIndexedDataFlushFailsInPart();
 	TestIndexedDataFlushKeepsCache();
 

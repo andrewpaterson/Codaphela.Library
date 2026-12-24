@@ -158,9 +158,10 @@ Returns the size in bytes of the data of the record at oi, without its header; 0
 ### [`CNamedIndexedData::Flush`]
 
 Writes the changed names and records the caches hold to their durable files (still inside the controller's
-bracket).  With a write-through store there is nothing to write and it returns true.  `Flush()` is `Flush(false)`.
+bracket).  In a write-through store only a record whose write failed when it was set is still to be written.
+`Flush()` is `Flush(false)`.
 
-- `bClearCache`: true also to empty the records' cache.  What it is for isn't settled: a comment in the body asks.
+- `bClearCache`: true also to empty the records' cache.
 - Returns: false if either part failed; both are tried.
 
 ### [`CNamedIndexedData::StartIndexIteration`]
