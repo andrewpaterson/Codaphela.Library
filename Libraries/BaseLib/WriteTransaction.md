@@ -267,8 +267,8 @@ exclusively, then fails if the transaction already sees a record of that index o
 can't be reserved because the store holds it or another transaction is adding it (AddLocked).  A NULL or empty name
 adds the record without one.
 
-- Returns: false, logged, if the index isn't valid, there are no bytes, or the index or name is taken; false without
-  a log if the transaction died.
+- Returns: false, logged, if the index isn't valid, there are no bytes, the name is too long (AddLocked), or the
+  index or name is taken; false without a log if the transaction died.
 
 ### [`CWriteTransaction::Set`]
 
@@ -293,7 +293,8 @@ The forms with a name follow [`CNamedIndexedData::Put`]'s rules:
 - The name exists and the index doesn't, or the index exists without that name: an error.  So a record that exists
   can't be given a name, and one that has a name can't be put with a NULL one.
 
-- Returns: false, logged, on those errors and on empty bytes for a new record.
+- Returns: false, logged, on those errors, on an index no record can have ([`INVALID_O_INDEX`] or [`NULL_O_INDEX`]),
+  and on empty bytes or a name that is too long (AddLocked) for a new record.
 
 ### [`CWriteTransaction::Get`]
 
@@ -519,7 +520,11 @@ transaction sees a record of that index or of that name, reserves the name (Rese
 marked as replacing the stored record if the store holds one of that index, which can only be one this transaction
 removed.  Then it notes the name in mcNames.
 
-- Returns: false, logged, if the index or the name is taken.
+The longest name is one char shorter than [`MAX_KEY_SIZE`], since the store keeps a name's zero with it.  A longer one
+is refused here, because the store would refuse it only as the transaction commits, and a commit that fails part way
+stops the Codabase's writes.
+
+- Returns: false, logged, if the index or the name is taken, or the name is too long.
 
 ### [`CWriteTransaction::SetLocked`]
 

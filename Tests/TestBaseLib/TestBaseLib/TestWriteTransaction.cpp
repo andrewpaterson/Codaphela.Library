@@ -470,6 +470,79 @@ void TestWriteTransactionPutEmpty(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An index no record can have is refused at once, and the commit goes on
+// without it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWriteTransactionPutBadIndex(void)
+{
+	CCodabase*			pcDatabase;
+	CWriteTransaction*	pcTransaction;
+	char				szData[] = "Data";
+	SLogConfig			sLogConfig;
+	CFileUtil			cFileUtil;
+
+	pcDatabase = CreateTransactionTestCodabase(WRITE_TRANSACTION_DIR, DS_No);
+	pcTransaction = pcDatabase->BeginWriteTransaction();
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcTransaction->Put(INVALID_O_INDEX, szData, 5));
+	AssertFalse(pcTransaction->Put(NULL_O_INDEX, szData, 5));
+	AssertFalse(pcTransaction->Put(INVALID_O_INDEX, "Bad", szData, 5));
+	AssertFalse(pcTransaction->Put(NULL_O_INDEX, "Bad", szData, 5));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(pcTransaction->Put(9LL, szData, 5));
+	AssertTrue(pcTransaction->Commit());
+	SafeKill(pcTransaction);
+	//noinspection DuplicatedCode: a test's steps read as the case they check.
+	AssertFalse(pcDatabase->IsFailed());
+	AssertStoredString(pcDatabase, 9LL, szData);
+	SafeKill(pcDatabase);
+	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The longest name can be added, found and committed; one longer is refused
+// when it is added, not when the transaction commits.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWriteTransactionLongName(void)
+{
+	CCodabase*			pcDatabase;
+	CWriteTransaction*	pcTransaction;
+	char				szData[] = "Data";
+	SLogConfig			sLogConfig;
+	CFileUtil			cFileUtil;
+	CChars				szName;
+	CChars				szLonger;
+
+	szName.Init('N', MAX_KEY_SIZE - 1);
+	szLonger.Init('L', MAX_KEY_SIZE);
+
+	pcDatabase = CreateTransactionTestCodabase(WRITE_TRANSACTION_DIR, DS_No);
+	pcTransaction = pcDatabase->BeginWriteTransaction();
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcTransaction->Add(9LL, szLonger.Text(), szData, 5));
+	AssertFalse(pcTransaction->Put(9LL, szLonger.Text(), szData, 5));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertFalse(pcTransaction->Contains(9LL));
+	AssertTrue(pcTransaction->Add(9LL, szName.Text(), szData, 5));
+	AssertLong(9LL, pcTransaction->GetIndex(szName.Text()));
+	AssertTrue(pcTransaction->Commit());
+	SafeKill(pcTransaction);
+	AssertFalse(pcDatabase->IsFailed());
+	AssertLong(9LL, pcDatabase->GetIndex(szName.Text()));
+	SafeKill(pcDatabase);
+
+	szLonger.Kill();
+	szName.Kill();
+	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Transactions still alive when their Codabase is killed end with it.  They do
 // nothing more, and can still be killed.
 //
@@ -723,6 +796,8 @@ void TestWriteTransaction(void)
 	TestWriteTransactionUncommittedBytes();
 	TestWriteTransactionCommitFails();
 	TestWriteTransactionPutEmpty();
+	TestWriteTransactionPutBadIndex();
+	TestWriteTransactionLongName();
 	TestWriteTransactionCodabaseKilled();
 
 	TestStatistics();

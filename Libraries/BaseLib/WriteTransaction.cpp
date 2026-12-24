@@ -454,6 +454,10 @@ bool CWriteTransaction::Put(OIndex oi, void* pvData, lsize uiDataSize)
 	{
 		return false;
 	}
+	if (!IsValidIndex(oi))
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot Put Index [", IndexToString(oi), "].", NULL);
+	}
 	if (!LockOrDie(oi, LM_Exclusive))
 	{
 		return false;
@@ -486,6 +490,10 @@ bool CWriteTransaction::Put(OIndex oi, const char* szName, void* pvData, lsize u
 	if (!CheckActive())
 	{
 		return false;
+	}
+	if (!IsValidIndex(oi))
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot Put Index [", IndexToString(oi), "].", NULL);
 	}
 	if (!LockOrDie(oi, LM_Exclusive))
 	{
@@ -1387,6 +1395,11 @@ bool CWriteTransaction::AddLocked(OIndex oi, const char* szName, void* pvData, l
 	}
 	if (!StrEmpty(szName))
 	{
+		//A map's key is a name with its zero.  The store would refuse a longer one, but only at the commit.
+		if (strlen(szName) >= MAX_KEY_SIZE)
+		{
+			return gcLogger.Error2(__METHOD__, " Cannot Add Index [", IndexToString(oi), "].  Its name is longer than [", SizeToString(MAX_KEY_SIZE - 1), "] characters.", NULL);
+		}
 		if (FindName(szName) != INVALID_O_INDEX)
 		{
 			return gcLogger.Error2(__METHOD__, " Cannot Add Name [", szName, "] with Index [", IndexToString(oi), "].  The name already exists.", NULL);
