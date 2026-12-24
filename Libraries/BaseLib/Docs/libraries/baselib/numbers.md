@@ -661,7 +661,8 @@ is "one less than 2" and is 1, and `3--2` is an error.  A space parts them: `2 -
 
 **Numbers.**  A number is hexadecimal with `0x` in front, 64 bits and signed, or a decimal read by
 [`CTextParser::GetNumber`], with an `L` allowed after it.  There are no exponents, no octal and no binary: `1e5` and
-`0b101` are errors, and `077` is 77.
+`0b101` are errors, and `077` is 77.  A calculator with an operator that starts with an `x` reads no hexadecimal: in
+GerberLib's, where `x` is multiply, `0x2` is 0 times 2.
 
 **How long an expression can be.**  It can have 1,024 operators and pairs of brackets together, or 64 on the W65C816
 ([`CALCULATOR_MAX_OPERATORS`]).  Each can make the tree a level deeper, and the tree is worked out by functions that

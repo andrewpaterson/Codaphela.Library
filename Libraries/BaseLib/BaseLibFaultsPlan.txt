@@ -535,6 +535,9 @@ which are 64 bit.
   needn't carry.  It copies it as an int32.
   It was found by TESTBASE.EXE, the only place TestBaseLib runs on a W65C816 with threads.  Test:
   TestIndexTreeNodeMemoryCopyData, TestIndexTreeIteratorUnsafeIterate.
+- I39 Done 2026-12-24.  The calculator.  With x as multiply, as in GerberLib's aperture macros, 0x2 was read as
+  hexadecimal 2 and not as 0 times 2, and 0x$1 made the macro an error [test].  A calculator with an operator that
+  starts with an x reads no hexadecimal.  Test: TestCalculatorLetterOperator, TestGerberInterpreterMacros.
 
 Left out
 --------

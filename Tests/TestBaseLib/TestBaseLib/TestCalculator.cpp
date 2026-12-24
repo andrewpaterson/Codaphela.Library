@@ -1113,11 +1113,12 @@ void TestCalculatorLetterOperator(void)
 	CCalculatorParser	cParser;
 	CCalculatorSymbols	cSymbols;
 	CNumber				cResult;
-	const char*			aszExpressions[4] = { "2 x x1", "x1x2", "x1 x x x 2 x3", "-x1 x -2" };
-	int					aiExpected[4] = { 14, 14, 210, 14 };
+	const char*			aszExpressions[10] = { "2 x x1", "x1x2", "x1 x x x 2 x3", "-x1 x -2", "0x2", "0x10 + 3", "3 - 0x5", "10x2", "0xx1", "0x(2 + 1)" };
+	int					aiExpected[10] = { 14, 14, 210, 14, 0, 3, 3, 20, 0, 0 };
 	int					i;
 
-	for (i = 0; i < 4; i++)
+	//With x as multiply, 0x2 is 0 times 2 and not a hexadecimal number.
+	for (i = 0; i < 10; i++)
 	{
 		cSymbols.Init(true);
 		cSymbols.SetOperator("+", CO_Add, 4);

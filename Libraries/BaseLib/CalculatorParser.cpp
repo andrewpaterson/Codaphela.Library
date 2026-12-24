@@ -380,6 +380,36 @@ ETristate CCalculatorParser::NumberEndingInPoint(CNumber* pcNumber)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether 0x starts a hexadecimal number.  Not if an operator's symbol starts
+// with an x: with x as multiply, 0x2 is 0 times 2.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCalculatorParser::ReadsHexadecimal(void)
+{
+	CCalculatorOperator*		pcDefinition;
+	CArrayCalculatorOperators*	pacOperators;
+	size						i;
+	char						cFirst;
+
+	pacOperators = mpcCalculator->GetOperators();
+	for (i = CO_Invalid + 1; i <= CO_NumExplicitOperators; i++)
+	{
+		pcDefinition = pacOperators->Get(i);
+		if (pcDefinition->GetOperator() != CO_Invalid)
+		{
+			cFirst = pcDefinition->GetSymbol()[0];
+			if ((cFirst == 'x') || (cFirst == 'X'))
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CCalcConstExpression* CCalculatorParser::Value(void)
@@ -389,8 +419,7 @@ CCalcConstExpression* CCalculatorParser::Value(void)
 	uint64					ulli;
 	CCalcConstExpression*	pcConst;
 
-	tResult = mpcParser->GetHexadecimal(&ulli, NULL, mbSkipWhitespace);
-	if (tResult == TRITRUE)
+	if (ReadsHexadecimal() && (mpcParser->GetHexadecimal(&ulli, NULL, mbSkipWhitespace) == TRITRUE))
 	{
 		pcConst = NewMalloc<CCalcConstExpression>();
 		pcConst->Init(mpcCalculator->GetErrors());

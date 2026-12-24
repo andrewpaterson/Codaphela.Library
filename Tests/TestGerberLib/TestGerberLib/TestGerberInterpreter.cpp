@@ -476,10 +476,17 @@ void TestGerberInterpreterMacros(void)
 		"%AMSHAPES*\n"
 		"5,1,8,0,0,(1+1)x2,22.5*\n"
 		"7,0,0,0.8,0.55,0.125,45*%\n"
-		"%ADD13SHAPES*%\n", &cCommands));
+		"%ADD13SHAPES*%\n"
+		"%AMZERO*1,1,0x2+$1,0x$1,3-0x5*%\n"
+		"%ADD14ZERO,1.5*%\n", &cCommands));
 	cListener.Init();
 	cInterpreter.Init(&cCommands, &cListener);
 	AssertTrue(cInterpreter.Interpret());
+
+	//0x2 is 0 times 2, not a hexadecimal number.
+	pcPrimitives = cInterpreter.GetApertures()->Get(14)->GetPrimitives();
+	const char* aszZero[] = { "1", "1.5", "0", "3", "0" };
+	AssertEvaluatedPrimitive(pcPrimitives->GetPrimitive(0), GAMP_Circle, 5, aszZero);
 
 	//$4 = 0.06, $5 = 0.06 x 0.25 = 0.015.
 	pcAperture = cInterpreter.GetApertures()->Get(35);

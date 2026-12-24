@@ -9,7 +9,8 @@ that the caller owns: it kills and frees the object ([`SafeKill`]) or gives it t
 What it reads:
 
 - Numbers: hexadecimal with "0x", or decimal with an optional fraction and an optional "L" or "l" after it.  A
-  fraction can have no digits: "5." is 5.  There is no exponent form.
+  fraction can have no digits: "5." is 5.  There is no exponent form.  There is no hexadecimal either if an operator's
+  symbol starts with an x: with "x" as multiply, as GerberLib has it, "0x2" is 0 times 2.
 - Names: whatever the text parser takes as an identifier.  A caller can give the text parser an identifier parser of
   its own first, as GerberLib and a test do for names like "$1".
 - Operators: the symbols of the calculator's [`CCalculatorSymbols`].
@@ -136,11 +137,17 @@ Parse's "Cannot evaluate expression".
 
 - Returns: the parentheses, or NULL.
 
+### [`CCalculatorParser::ReadsHexadecimal`]
+
+Whether "0x" starts a hexadecimal number.  It doesn't if the symbol of one of the calculator's operators starts with
+an "x" or an "X", as "0x2" would then have two meanings: GerberLib's multiply is "x".
+
 ### [`CCalculatorParser::Value`]
 
 Reads a number and returns it in a new [`CCalcConstExpression`].  It tries a hexadecimal number first
-([`CTextParser::GetHexadecimal`]), then a decimal one ([`CTextParser::GetNumber`]), then one that ends in its point
-(NumberEndingInPoint), after which it reads past an "L" or "l" if one comes straight after the digits.
+(ReadsHexadecimal, [`CTextParser::GetHexadecimal`]), then a decimal one ([`CTextParser::GetNumber`]), then one that
+ends in its point (NumberEndingInPoint), after which it reads past an "L" or "l" if one comes straight after the
+digits.
 
 The hexadecimal value goes into the number as a signed 64 bit integer.
 

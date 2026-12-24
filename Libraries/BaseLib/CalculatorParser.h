@@ -65,6 +65,7 @@ protected:
 	bool					Assignment(void);
 	ETristate				NumberEndingInPoint(CNumber* pcNumber);
 	bool					CountOperator(void);
+	bool					ReadsHexadecimal(void);
 };
 
 

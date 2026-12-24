@@ -41,7 +41,8 @@ Points to know:
   (InitGerberCalculatorSymbols, shared, as expressions keep a pointer to them): `x` multiplies, unary `+` and `-`
   exist for `-$3+...`, and `/` binds tighter than `x`. Identifiers in expressions are macro variables (`$` and
   digits, ParseGerberMacroVariable), so `$1x0.75` isn't read as one name; names elsewhere may start with `$`
-  (ParseGerberIdentifier). `()` is an error.
+  (ParseGerberIdentifier). `()` is an error. `0x2` is 0 times 2: a calculator whose operators include an `x` reads no
+  hexadecimal.
 - `\u` and `\U` escapes in strings are decoded to UTF-8 ([`GerberString.h`]); the two are case-sensitive.
 
 ## Interpreting
