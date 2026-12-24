@@ -137,6 +137,10 @@ Step 2a, Destroy and Evict.  Read from the code: each suspected fault gets a tes
         the new object is freed unsaved (CObjects::SaveStoredDirty saves stored objects only).  A free has the same
         path.  Evict must not.
         Real, by Kill and by the last pointer to it going: the new object is lost and the record points at nothing.
+        It isn't only a free.  A stored object loaded by name has no path to the root in memory, so a new object it
+        points at has none either and isn't saved.  Run 2026-12-24: the new object is lost when a stack pointer keeps
+        it alive as its holder is freed, and by an ordinary flush with its holder still on the stack.  In that case
+        ObjectsFlush returns false too, so the world would never be whole (D3).
     E2. A pointer to a transient object is saved as NULL, so evicting and loading again loses it.  State it, test it.
     E3. The hollow left behind: its distance to the root, its holders, and a holder that changes its pointer while the
         object is out (D1 again).
@@ -232,7 +236,9 @@ One at a time, in this order.  Each has what is recommended first.
 1. Answered 2026-12-24: tombstones are honoured in every layer (step 2).
 2. Answered 2026-12-24: a pointer to a removed record loads as NULL (D1).
 3. Answered 2026-12-24: only a whole world is committed (D3).
-4. E1: does a Kill and a plain free save the new objects that only the freed one holds, as Evict must?
+4. E1: does saving a stored object, at a flush or as it is freed, also save the new objects it points at?  Yes: a store
+   whose records point only at records.  The others: only those freed with it, or none, or the object isn't freed until
+   the next flush.
 5. Records that nothing reaches, and files that never use a slot again: is a store made smaller by copying what can be
    reached, and is a saved game that copy, or the writable layer itself?
 6. A big collection is written whole at each checkpoint that changes it: accept that, or split its record?
