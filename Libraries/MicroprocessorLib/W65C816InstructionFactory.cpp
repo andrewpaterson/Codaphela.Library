@@ -189,7 +189,7 @@ void CW65C816InstructionFactory::CreateInstructions(void)
 	mapcInstructions[5] = Instruct(CreateORA(ORA_DirectPage, CreateDirectCycles(&CW65C816::ORA, WFR_M, false)));
 	mapcInstructions[6] = Instruct(CreateASL(ASL_DirectPage, CreateDirectRMWCycles(&CW65C816::ASL, true)));
 	mapcInstructions[7] = Instruct(CreateORA(ORA_DirectPageIndirectLong, CreateDirectIndirectLongCycles(&CW65C816::ORA, false)));
-	mapcInstructions[8] = Instruct(CreatePHP(PHP_StackImplied, CreateStackImpliedPHPCycles(&CW65C816::PHP, true)));
+	mapcInstructions[8] = Instruct(CreatePHP(PHP_StackImplied, CreateStackImpliedPushByteCycles(&CW65C816::PHP, true)));
 	mapcInstructions[9] = Instruct(CreateORA(ORA_Immediate, CreateImmediateCycles(&CW65C816::ORA, WFR_M, false)));
 	mapcInstructions[10] = Instruct(CreateSLA(ASL_Accumulator, CreateAccumulatorCycles(&CW65C816::ASL_A, false)));
 	mapcInstructions[11] = Instruct(CreatePHD(PHD_StackImplied, CreateStackPHDCycles(&CW65C816::PHD, true)));
@@ -256,7 +256,7 @@ void CW65C816InstructionFactory::CreateInstructions(void)
 	mapcInstructions[72] = Instruct(CreatePHA(PHA_StackImplied, CreateStackPushCycles(&CW65C816::PHA, WFR_M, true)));
 	mapcInstructions[73] = Instruct(CreateEOR(EOR_Immediate, CreateImmediateCycles(&CW65C816::EOR, WFR_M, false)));
 	mapcInstructions[74] = Instruct(CreateSRA(LSR_Accumulator, CreateAccumulatorCycles(&CW65C816::LSR_A, false)));
-	mapcInstructions[75] = Instruct(CreatePHK(PHK_StackImplied, CreateStackPHKCycles(&CW65C816::PHK, true)));
+	mapcInstructions[75] = Instruct(CreatePHK(PHK_StackImplied, CreateStackImpliedPushByteCycles(&CW65C816::PHK, true)));
 	mapcInstructions[76] = Instruct(CreateJMP(JMP_Absolute, CreateAbsoluteJMPCycles()));
 	mapcInstructions[77] = Instruct(CreateEOR(EOR_Absolute, CreateAbsoluteCycles(&CW65C816::EOR, WFR_M, false)));
 	mapcInstructions[78] = Instruct(CreateLSR(LSR_Absolute, CreateAbsoluteRMWCycles(&CW65C816::LSR, true)));
@@ -320,7 +320,7 @@ void CW65C816InstructionFactory::CreateInstructions(void)
 	mapcInstructions[136] = Instruct(CreateDEY(DEY_Implied, CreateImpliedCycles(&CW65C816::DEY, false)));
 	mapcInstructions[137] = Instruct(CreateBIT(BIT_Immediate, CreateImmediateCycles(&CW65C816::BIT_A, WFR_M, false)));
 	mapcInstructions[138] = Instruct(CreateTXA(TXA_Implied, CreateImpliedCycles(&CW65C816::TXA, false)));
-	mapcInstructions[139] = Instruct(CreatePHB(PHB_StackImplied, CreateStackPHBCycles(&CW65C816::PHB, true)));
+	mapcInstructions[139] = Instruct(CreatePHB(PHB_StackImplied, CreateStackImpliedPushByteCycles(&CW65C816::PHB, true)));
 	mapcInstructions[140] = Instruct(CreateSTY(STY_Absolute, CreateAbsoluteWriteCycles(&CW65C816::STY, WFR_XY, true)));
 	mapcInstructions[141] = Instruct(CreateSTA(STA_Absolute, CreateAbsoluteWriteCycles(&CW65C816::STA, WFR_M, true)));
 	mapcInstructions[142] = Instruct(CreateSTX(STX_Absolute, CreateAbsoluteWriteCycles(&CW65C816::STX, WFR_XY, true)));

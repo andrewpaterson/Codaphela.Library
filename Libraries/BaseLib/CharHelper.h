@@ -3,6 +3,7 @@
 
 
 bool IsWhitespace(char	c, bool bIncludeNewLines = true);
+bool IsWhitespaceOrFeed(char c);
 
 
 #endif // __CHAR_HELPER_H__

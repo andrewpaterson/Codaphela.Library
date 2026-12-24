@@ -3841,59 +3841,6 @@ void CIndexTreeFile::ReadDebugNode(SIndexTreeDebugNode* psDebugNode, uint32 uiFi
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void AppendIndexTreeFileNodeDescrition(CChars* psz, CIndexTreeNodeFile* pcCurrent, size uiIndexFromParent)
-{
-	char	szArrow[] = " -> ";
-	bool	bHasChildren;
-	bool	bHasObject;
-
-	if (uiIndexFromParent == MAX_SIZE)
-	{
-		psz->Append("  root -> ");
-	}
-	else
-	{
-		if ((uiIndexFromParent >= 32) && (uiIndexFromParent <= 126))
-		{
-			psz->Append("  ");
-			psz->Append((char)uiIndexFromParent);
-		}
-		else
-		{
-			if (uiIndexFromParent < 10)
-			{
-				psz->Append("  ");
-			}
-			else if (uiIndexFromParent < 100)
-			{
-				psz->Append(" ");
-			}
-			psz->Append(uiIndexFromParent);
-		}
-
-		bHasObject = pcCurrent->HasData();
-		if (bHasObject)
-		{
-			psz->Append("(X)");
-		}
-		else
-		{
-			psz->Append("   ");
-		}
-
-		bHasChildren = pcCurrent->HasNodes();
-		if (bHasChildren)
-		{
-			psz->Append(szArrow);
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CIndexTreeFile::DebugNodeChildren(CChars* pszDest, CIndexTreeNodeFile* pcCurrent, size uiIndexFromParent, bool bShowFlags, bool bShowSize)
 {
 	CChars	szFile;
@@ -3902,7 +3849,7 @@ void CIndexTreeFile::DebugNodeChildren(CChars* pszDest, CIndexTreeNodeFile* pcCu
 	CChars	szFlags;
 
 	szMemory.Init();
-	AppendIndexTreeFileNodeDescrition(&szMemory, pcCurrent, uiIndexFromParent);
+	pcCurrent->PrintDescription(&szMemory, uiIndexFromParent);
 	PrintChildFileIndexes(pcCurrent, &szMemory);
 
 	szFlags.Init();
@@ -3922,7 +3869,7 @@ void CIndexTreeFile::DebugNodeChildren(CChars* pszDest, CIndexTreeNodeFile* pcCu
 	if (pcCurrent->GetFileIndex()->HasFile())
 	{
 		szFile.Init();
-		AppendIndexTreeFileNodeDescrition(&szFile, pcCurrent, uiIndexFromParent);
+		pcCurrent->PrintDescription(&szFile, uiIndexFromParent);
 		PrintNodeFileIndexes(pcCurrent, &szFile);
 
 		if (szMemory.Equals(szFile))

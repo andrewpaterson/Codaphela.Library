@@ -385,27 +385,19 @@ void CArrayChars::AddList(const char* sz, ...)
 //////////////////////////////////////////////////////////////////////////
 CChars* CArrayChars::AddIfUnique(const char* szString)
 {
-	size		i;
-	CChars*		pcExisting;
-	size		uiElements;
+	size	uiIndex;
 
-	if (!mbFaked)
-	{
-		uiElements = mcArray.NumElements();
-		for (i = 0; i < uiElements; i++)
-		{
-			pcExisting = mcArray.Get(i);
-			if (pcExisting->Equals(szString))
-			{
-				return pcExisting;
-			}
-		}
-		return Add(szString);
-	}
-	else
+	if (mbFaked)
 	{
 		return NULL;
 	}
+
+	uiIndex = GetIndex(szString);
+	if (uiIndex != ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return mcArray.Get(uiIndex);
+	}
+	return Add(szString);
 }
 
 
@@ -415,27 +407,19 @@ CChars* CArrayChars::AddIfUnique(const char* szString)
 //////////////////////////////////////////////////////////////////////////
 CChars* CArrayChars::AddIfUnique(CChars cChars)
 {
-	size		i;
-	CChars*		pcExisting;
-	size		uiElements;
+	size	uiIndex;
 
-	if (!mbFaked)
-	{
-		uiElements = mcArray.NumElements();
-		for (i = 0; i < uiElements; i++)
-		{
-			pcExisting = mcArray.Get(i);
-			if (pcExisting->Equals(cChars))
-			{
-				return pcExisting;
-			}
-		}
-		return Add(cChars);
-	}
-	else
+	if (mbFaked)
 	{
 		return NULL;
 	}
+
+	uiIndex = GetIndex(&cChars);
+	if (uiIndex != ARRAY_ELEMENT_NOT_FOUND)
+	{
+		return mcArray.Get(uiIndex);
+	}
+	return Add(&cChars);
 }
 
 
@@ -848,14 +832,7 @@ bool CArrayChars::Equals(CArrayChars* pcOther)
 //////////////////////////////////////////////////////////////////////////
 bool CArrayChars::Contains(const char* szText)
 {
-	size	iIndex;
-
-	iIndex = GetIndex(szText);
-	if (iIndex != ARRAY_ELEMENT_NOT_FOUND)
-	{
-		return true;
-	}
-	return false;
+	return GetIndex(szText) != ARRAY_ELEMENT_NOT_FOUND;
 }
 
 
@@ -865,14 +842,7 @@ bool CArrayChars::Contains(const char* szText)
 //////////////////////////////////////////////////////////////////////////
 bool CArrayChars::Contains(CChars* psz)
 {
-	size	iIndex;
-
-	iIndex = GetIndex(psz);
-	if (iIndex != ARRAY_ELEMENT_NOT_FOUND)
-	{
-		return true;
-	}
-	return false;
+	return GetIndex(psz) != ARRAY_ELEMENT_NOT_FOUND;
 }
 
 

@@ -706,35 +706,15 @@ bool CGeometryMap::BlitClipped(CInt32Rect* pcViewportRect, CInt32Rect* pcClip, b
 
 //////////////////////////////////////////////////////////////////////////
 //
-// As GetByteChannelOffset, for a cel's image the map doesn't hold a
-// pointer to.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool GetSpriteChannelOffset(CImage* pcImage, size iChannel, size* puiOffset)
-{
-	CChannel*	pcChannel;
-
-	pcChannel = pcImage->GetChannel(iChannel);
-	if ((pcChannel == NULL) || (pcChannel->eType != PT_uint8) || !pcChannel->Is8BitAligned())
-	{
-		return false;
-	}
-	*puiOffset = pcChannel->miByteOffset;
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The offset of a channel in each pixel if it is a byte that starts on a
 // byte.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool GetByteChannelOffset(Ptr<CImage> pImage, size iChannel, size* puiOffset)
+static bool GetByteChannelOffset(CImage* pcImage, size iChannel, size* puiOffset)
 {
 	CChannel*	pcChannel;
 
-	pcChannel = pImage->GetChannel(iChannel);
+	pcChannel = pcImage->GetChannel(iChannel);
 	if ((pcChannel == NULL) || (pcChannel->eType != PT_uint8) || !pcChannel->Is8BitAligned())
 	{
 		return false;
@@ -764,12 +744,12 @@ void CGeometryMap::InitPixels(SGeometryPixels* psPixels)
 	psPixels->uiOpacity = 0;
 
 	bDirect = (psPixels->puiData != NULL) && (mpViewport->GetPixelBitStride() == psPixels->uiPixelStride * 8);
-	bDirect = bDirect && GetByteChannelOffset(mpViewport, IMAGE_DIFFUSE_RED, &psPixels->uiRed);
-	bDirect = bDirect && GetByteChannelOffset(mpViewport, IMAGE_DIFFUSE_GREEN, &psPixels->uiGreen);
-	bDirect = bDirect && GetByteChannelOffset(mpViewport, IMAGE_DIFFUSE_BLUE, &psPixels->uiBlue);
+	bDirect = bDirect && GetByteChannelOffset(&mpViewport, IMAGE_DIFFUSE_RED, &psPixels->uiRed);
+	bDirect = bDirect && GetByteChannelOffset(&mpViewport, IMAGE_DIFFUSE_GREEN, &psPixels->uiGreen);
+	bDirect = bDirect && GetByteChannelOffset(&mpViewport, IMAGE_DIFFUSE_BLUE, &psPixels->uiBlue);
 	if (psPixels->bOpacity)
 	{
-		bDirect = bDirect && GetByteChannelOffset(mpViewport, IMAGE_OPACITY, &psPixels->uiOpacity);
+		bDirect = bDirect && GetByteChannelOffset(&mpViewport, IMAGE_OPACITY, &psPixels->uiOpacity);
 	}
 	if (bDirect)
 	{
@@ -1046,8 +1026,8 @@ bool CGeometryMap::BlitSprite(SGeometryPixels* psPixels, SGeometryCommand* psCom
 	pcCel->GetSubImage()->GetImageSourceBounds(&cSource);
 	puiSpriteData = (uint8*)pcSprite->GetData();
 	if ((puiSpriteData == NULL) ||
-		!GetSpriteChannelOffset(pcSprite, IMAGE_DIFFUSE_RED, &uiRed) || !GetSpriteChannelOffset(pcSprite, IMAGE_DIFFUSE_GREEN, &uiGreen) ||
-		!GetSpriteChannelOffset(pcSprite, IMAGE_DIFFUSE_BLUE, &uiBlue) || !GetSpriteChannelOffset(pcSprite, IMAGE_OPACITY, &uiOpacity))
+		!GetByteChannelOffset(pcSprite, IMAGE_DIFFUSE_RED, &uiRed) || !GetByteChannelOffset(pcSprite, IMAGE_DIFFUSE_GREEN, &uiGreen) ||
+		!GetByteChannelOffset(pcSprite, IMAGE_DIFFUSE_BLUE, &uiBlue) || !GetByteChannelOffset(pcSprite, IMAGE_OPACITY, &uiOpacity))
 	{
 		return gcLogger.Error2(__METHOD__, " The sprite's image has no pixels, or its colours and opacity aren't bytes: it can't be drawn.", NULL);
 	}
@@ -1128,12 +1108,12 @@ bool CGeometryMap::BlitTile(SGeometryPixels* psPixels, SGeometryCommand* psComma
 	pcCel->GetSubImage()->GetImageSourceBounds(&cSource);
 	puiTileData = (uint8*)pcTile->GetData();
 	if ((puiTileData == NULL) ||
-		!GetSpriteChannelOffset(pcTile, IMAGE_DIFFUSE_RED, &uiRed) || !GetSpriteChannelOffset(pcTile, IMAGE_DIFFUSE_GREEN, &uiGreen) ||
-		!GetSpriteChannelOffset(pcTile, IMAGE_DIFFUSE_BLUE, &uiBlue))
+		!GetByteChannelOffset(pcTile, IMAGE_DIFFUSE_RED, &uiRed) || !GetByteChannelOffset(pcTile, IMAGE_DIFFUSE_GREEN, &uiGreen) ||
+		!GetByteChannelOffset(pcTile, IMAGE_DIFFUSE_BLUE, &uiBlue))
 	{
 		return gcLogger.Error2(__METHOD__, " The tile's image has no pixels, or its colours aren't bytes: it can't be drawn.", NULL);
 	}
-	bOpacity = GetSpriteChannelOffset(pcTile, IMAGE_OPACITY, &uiOpacity);
+	bOpacity = GetByteChannelOffset(pcTile, IMAGE_OPACITY, &uiOpacity);
 	uiTileStride = pcTile->GetPixelByteStride();
 	uiTileRowStride = uiTileStride * pcTile->GetWidth();
 

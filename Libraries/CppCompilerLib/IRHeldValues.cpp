@@ -152,7 +152,7 @@ bool IRSameHeld(SIRHeld* psHeld, SIRHeld* psOther, int iRegisters, int iSlots)
 // was marked.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiLines, CArrayTemplate<uint8>* pabLoads, CMallocator* pcMalloc)
+bool IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiLines, CArrayTemplate<bool>* pabLoads, CMallocator* pcMalloc)
 {
 	CArrayIRHeld			asIn;
 	CArrayIRHeld			asOut;
@@ -293,7 +293,7 @@ bool IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiL
 		{
 			if (pcCode->IsHeldLoad(uj, uj == psBlock->uiFirst, *abDone.Get(ui) != 0, &sHeld))
 			{
-				*pabLoads->Get(uj) = 1;
+				*pabLoads->Get(uj) = true;
 				bAny = true;
 				if (!pcCode->TransfersHeldLoads())
 				{

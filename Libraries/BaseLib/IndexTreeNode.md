@@ -323,6 +323,11 @@ with the range 0:0.  It isn't virtual: the derived classes' Print call it and ad
 
 - `bHex`: whether the indexes are written in hexadecimal.
 
+### [`CIndexTreeNode::PrintDescription`]
+
+Appends the node's line in a printed tree: "root" if uiIndexFromParent is MAX_SIZE, else that index (as a character if it
+has one), with (X) if the node has data and an arrow if it has nodes.
+
 ### [`CIndexTreeNode::GetFlagsString`]
 
 Appends the names of the flags that are set to psz, with a comma and a space between them: `DIRTY_NODE`,

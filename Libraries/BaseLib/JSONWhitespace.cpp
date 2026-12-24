@@ -1,8 +1,6 @@
+#include "CharHelper.h"
 #include "TextParser.h"
 #include "JSONWhitespace.h"
-
-
-bool IsJSONWhitespace(char c);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -23,7 +21,7 @@ void SkipJSONWhitespace(CTextParser* pcTextParser)
 		cCurrent = pcTextParser->Current();
 
 		//Nice clean white space...
-		if (IsJSONWhitespace(cCurrent))
+		if (IsWhitespaceOrFeed(cCurrent))
 		{
 			pcTextParser->StepRight();
 		}
@@ -33,20 +31,5 @@ void SkipJSONWhitespace(CTextParser* pcTextParser)
 			break;
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsJSONWhitespace(char c)
-{
-	return ((c == ' ') ||
-		(c == '\n') ||
-		(c == '\t') ||
-		(c == '\f') ||
-		(c == '\v') ||
-		(c == '\r'));
 }
 

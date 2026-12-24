@@ -1110,3 +1110,24 @@ void CMarkupTag::Dump(void)
 	sz.Kill();
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Sets pszError to "<message><detail> (<tag> line <n>)" and returns false.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMarkupTag::Error(CChars* pszError, const char* szMessage, const char* szDetail)
+{
+	pszError->Set(szMessage);
+	if (szDetail)
+	{
+		pszError->Append(szDetail);
+	}
+	pszError->Append(" (<");
+	pszError->Append(GetName());
+	pszError->Append("> line ");
+	pszError->Append(GetLine() + 1);
+	pszError->Append(")");
+	return false;
+}
+

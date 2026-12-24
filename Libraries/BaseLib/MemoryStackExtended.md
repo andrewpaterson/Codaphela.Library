@@ -72,6 +72,10 @@ chunks.  Otherwise it goes in the newest chunk that has room, looking back throu
 
 - Returns: the piece; NULL if a block had to be allocated and couldn't be.
 
+### [`CMemoryStackExtended::AddString`]
+
+Adds a copy of szText's uiLength characters with a zero after them, and returns it: one element of uiLength + 1 bytes.
+
 ### [`CMemoryStackExtended::Remove`]
 
 Takes pieces off the count: Remove() one, Remove(iNumToRemove) that many, or all if there are fewer.  No bytes

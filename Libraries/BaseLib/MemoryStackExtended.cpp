@@ -20,6 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include "MemoryStackExtended.h"
 
 
@@ -206,6 +207,22 @@ void* CMemoryStackExtended::Add(lsize uiSize)
 	pcStack = AddChunk();
 	muiElements++;
 	return pcStack->Add(uiSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy of szText's uiLength characters, with a zero after them.
+//
+//////////////////////////////////////////////////////////////////////////
+char* CMemoryStackExtended::AddString(const char* szText, size uiLength)
+{
+	char*	sz;
+
+	sz = (char*)Add(uiLength + 1);
+	memcpy(sz, szText, uiLength);
+	sz[uiLength] = '\0';
+	return sz;
 }
 
 

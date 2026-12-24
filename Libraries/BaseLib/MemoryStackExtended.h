@@ -47,6 +47,7 @@ public:
 	void			Kill(void);
 
 	void*			Add(lsize iSize);
+	char*			AddString(const char* szText, size uiLength);
 	void			Remove(void);
 	void			Remove(size iNumToRemove);  //This is the number of elements to remove, not the amount of memory to remove.
 	void			Mark(CStackMarkExtended* psMark);

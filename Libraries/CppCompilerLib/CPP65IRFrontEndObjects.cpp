@@ -546,7 +546,7 @@ bool CCPP65IRFrontEnd::ConstructBase(CArraySyntax* papcInitialisers, CCPPClass* 
 		//(B(b) of a B without a copy constructor of its own copies it, as Construct does.)
 		bResult = Construct(&sPlace, papcArguments, NULL);
 	}
-	else if ((papcArguments->NumElements() == 1) && IsDerivedObject(papcArguments->GetPtr(0), pcBase) && !mpcUnit->GetBinder()->CopiesByConstructor(pcBase, papcArguments->GetPtr(0)))
+	else if ((papcArguments->NumElements() == 1) && IsObjectOf(papcArguments->GetPtr(0), pcBase) && !mpcUnit->GetBinder()->CopiesByConstructor(pcBase, papcArguments->GetPtr(0)))
 	{
 		//B(b) of a B with virtual bases and no copy constructor of its own.
 		bResult = CopyBase(&sPlace, papcArguments->GetPtr(0));
@@ -557,20 +557,6 @@ bool CCPP65IRFrontEnd::ConstructBase(CArraySyntax* papcInitialisers, CCPPClass* 
 	}
 	mpcBaseObject = NULL;
 	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether pcSource is an object of pcClass or of a class derived from it.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::IsDerivedObject(CCPPSyntax* pcSource, CCPPClass* pcClass)
-{
-	SCPP65Type*	psSource;
-
-	psSource = mpcUnit->GetTypeChecker()->ValueTypeOf(pcSource);
-	return psSource && psSource->IsClass() && mpcUnit->GetClasses()->IsDerived(psSource->pcClass, pcClass, NULL);
 }
 
 

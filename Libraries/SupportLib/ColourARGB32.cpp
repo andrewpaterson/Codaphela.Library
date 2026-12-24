@@ -430,14 +430,7 @@ ARGB32 Set32BitColour(float32 r, float32 g, float32 b, float32 a)
 //////////////////////////////////////////////////////////////////////////
 ARGB32 Set32BitColour(uint32 r, uint32 g, uint32 b)
 {
-	ARGB32		uiColour;
-
-	uiColour = Set8BitRedColour(r);
-	uiColour |= Set8BitGreenColour(g);
-	uiColour |= Set8BitBlueColour(b);
-	uiColour |= (ARGB32)255 << RGBA32_ALPHA_SHIFT;
-
-	return uiColour;
+	return Set32BitColour(r, g, b, (uint32)255);
 }
 
 
@@ -447,14 +440,7 @@ ARGB32 Set32BitColour(uint32 r, uint32 g, uint32 b)
 //////////////////////////////////////////////////////////////////////////
 ARGB32 Set32BitColour(uint8 r, uint8 g, uint8 b)
 {
-	ARGB32		uiColour;
-
-	uiColour = Set8BitRedColour(r);
-	uiColour |= Set8BitGreenColour(g);
-	uiColour |= Set8BitBlueColour(b);
-	uiColour |= (ARGB32)255 << RGBA32_ALPHA_SHIFT;
-
-	return uiColour;
+	return Set32BitColour(r, g, b, (uint8)255);
 }
 
 

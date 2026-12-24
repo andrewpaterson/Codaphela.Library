@@ -307,6 +307,13 @@ It also sets the tag's line and column to where it was printed, overwriting the 
 
 Prints the tag as Print writes it.  Nothing calls it: it is for debugging.
 
+### [`CMarkupTag::Error`]
+
+Sets pszError, which is initialised, to what is wrong with the tag: szMessage, szDetail (which may be NULL) and the tag's
+name and line, from 1, as in "Missing Type (<Board> line 12)".
+
+- Returns: false, so that what reads a tag can return it.
+
 ### [`CMarkupTag::PrintType`]
 
 Appends one attribute's value to psz as Print shows it: a string in double quotes, a number as its digits, a boolean

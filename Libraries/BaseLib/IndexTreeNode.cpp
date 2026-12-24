@@ -792,3 +792,58 @@ void CIndexTreeNode::RemapDataLinks(CIndexTreeNode* pcOldNode, CIndexTreeDataOrd
 		pcDataOrderer->RemapNode(pcOldDataNode, pcDataNode);
 	}
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The node's line in a printed tree: its index in its parent, (X) if it has data and an arrow if it has nodes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIndexTreeNode::PrintDescription(CChars* psz, size uiIndexFromParent) const
+{
+	char	szArrow[] = " -> ";
+	bool	bHasChildren;
+	bool	bHasObject;
+
+	if (uiIndexFromParent == MAX_SIZE)
+	{
+		psz->Append("  root -> ");
+	}
+	else
+	{
+		if ((uiIndexFromParent >= 32) && (uiIndexFromParent <= 126))
+		{
+			psz->Append("  ");
+			psz->Append((char)uiIndexFromParent);
+		}
+		else
+		{
+			if (uiIndexFromParent < 10)
+			{
+				psz->Append("  ");
+			}
+			else if (uiIndexFromParent < 100)
+			{
+				psz->Append(" ");
+			}
+			psz->Append(uiIndexFromParent);
+		}
+
+		bHasObject = HasData();
+		if (bHasObject)
+		{
+			psz->Append("(X)");
+		}
+		else
+		{
+			psz->Append("   ");
+		}
+
+		bHasChildren = HasNodes();
+		if (bHasChildren)
+		{
+			psz->Append(szArrow);
+		}
+	}
+}
+

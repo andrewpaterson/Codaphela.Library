@@ -1609,59 +1609,6 @@ void CIndexTreeMemory::PrintChildren(CChars* pszDest, bool bShowFlags, bool bSho
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void AppendIndexTreeMemoryNodeDescrition(CChars* psz, CIndexTreeNodeMemory* pcCurrent, size uiIndexFromParent)
-{
-	char	szArrow[] = " -> ";
-	bool	bHasChildren;
-	bool	bHasObject;
-
-	if (uiIndexFromParent == MAX_SIZE)
-	{
-		psz->Append("  root -> ");
-	}
-	else
-	{
-		if ((uiIndexFromParent >= 32) && (uiIndexFromParent <= 126))
-		{
-			psz->Append("  ");
-			psz->Append((char)uiIndexFromParent);
-		}
-		else
-		{
-			if (uiIndexFromParent < 10)
-			{
-				psz->Append("  ");
-			}
-			else if (uiIndexFromParent < 100)
-			{
-				psz->Append(" ");
-			}
-			psz->Append(uiIndexFromParent);
-		}
-
-		bHasObject = pcCurrent->HasData();
-		if (bHasObject)
-		{
-			psz->Append("(X)");
-		}
-		else
-		{
-			psz->Append("   ");
-		}
-
-		bHasChildren = pcCurrent->HasNodes();
-		if (bHasChildren)
-		{
-			psz->Append(szArrow);
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CIndexTreeMemory::DebugNodeChildren(CChars* pszDest, CIndexTreeNodeMemory* pcCurrent, size uiIndexFromParent, bool bShowFlags, bool bShowSize)
 {
 	CChars	szMemory;
@@ -1669,7 +1616,7 @@ void CIndexTreeMemory::DebugNodeChildren(CChars* pszDest, CIndexTreeNodeMemory* 
 	CChars	szFlags;
 
 	szMemory.Init();
-	AppendIndexTreeMemoryNodeDescrition(&szMemory, pcCurrent, uiIndexFromParent);
+	pcCurrent->PrintDescription(&szMemory, uiIndexFromParent);
 
 	szFlags.Init();
 	if (bShowFlags)

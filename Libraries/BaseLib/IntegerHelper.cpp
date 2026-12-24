@@ -196,7 +196,7 @@ void SetBit(size iBit, void* pvBitArray, bool bBit)
 //////////////////////////////////////////////////////////////////////////
 bool GetBitLarge(lsize iBit, void* pvBitArray)
 {
-	return ((uint8*)pvBitArray)[iBit / 8] & (1 << (iBit % 8));
+	return GetBit((size)(iBit % 8), &((uint8*)pvBitArray)[iBit / 8]);
 }
 
 
@@ -207,14 +207,7 @@ bool GetBitLarge(lsize iBit, void* pvBitArray)
 //////////////////////////////////////////////////////////////////////////
 void SetBitLarge(lsize iBit, void* pvBitArray, bool bBit)
 {
-	if (bBit)
-	{
-		((uint8*)pvBitArray)[iBit / 8] |= (1 << (iBit % 8));
-	}
-	else
-	{
-		((uint8*)pvBitArray)[iBit / 8] &= ~(1 << (iBit % 8));
-	}
+	SetBit((size)(iBit % 8), &((uint8*)pvBitArray)[iBit / 8], bBit);
 }
 
 
@@ -1300,13 +1293,7 @@ void SwapBit(uint8* puiByte, size uiBit1, size uiBit2)
 //////////////////////////////////////////////////////////////////////////
 void SwapBit(uint16* puiByte, size uiBit1, size uiBit2)
 {
-	bool	bBit1;
-	bool	bBit2;
-
-	bBit1 = GetBit(uiBit1, puiByte);
-	bBit2 = GetBit(uiBit2, puiByte);
-	SetBit(uiBit1, puiByte, bBit2);
-	SetBit(uiBit2, puiByte, bBit1);
+	SwapBit((uint8*)puiByte, uiBit1, uiBit2);
 }
 
 

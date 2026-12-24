@@ -1,11 +1,11 @@
 #include "PointerFunctions.h"
+#include "CharHelper.h"
 #include "TextParser.h"
 #include "CPPWhitespace.h"
 
 
 bool SkipCStyleComment(CTextParser* pcTextParser, const char** pszBegin = NULL, const char** pszEnd = NULL);
 bool SkipCPPStyleComment(CTextParser* pcTextParser, const char** pszBegin = NULL, const char** pszEnd = NULL);
-bool IsCPPWhitespace(char c);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -26,7 +26,7 @@ void SkipCPPWhitespace(CTextParser* pcTextParser)
 		cCurrent = pcTextParser->Current();
 
 		//Nice clean white space...
-		if (IsCPPWhitespace(cCurrent))
+		if (IsWhitespaceOrFeed(cCurrent))
 		{
 			pcTextParser->StepRight();
 		}
@@ -71,21 +71,6 @@ void SkipCPPWhitespace(CTextParser* pcTextParser)
 			break;
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsCPPWhitespace(char c)
-{
-	return ((c == ' ')  ||
-			(c == '\n') ||
-			(c == '\t') ||
-			(c == '\f') ||
-			(c == '\v') ||
-			(c == '\r'));
 }
 
 

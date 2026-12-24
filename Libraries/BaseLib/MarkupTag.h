@@ -93,6 +93,7 @@ public:
 	void				Print(CChars* psz) override;
 	size				Print(CChars* psz, size iDepth, size iLine) override;
 	void				Dump(void);
+	bool				Error(CChars* pszError, const char* szMessage, const char* szDetail);
 
 protected:
 	void				PrintType(CChars* psz, char* szValue, uint uiType);

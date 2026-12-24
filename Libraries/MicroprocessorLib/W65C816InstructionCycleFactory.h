@@ -60,11 +60,9 @@ CW65InstructionCycles* CreateStackPullCycles(CW65C816Func fOperation, EWidthFrom
 CW65InstructionCycles* CreateStackPLBCycles(CW65C816Func fOperation, bool bInitialSide);
 CW65InstructionCycles* CreateStackPLDCycles(CW65C816Func fOperation, bool bInitialSide);
 CW65InstructionCycles* CreateStackPLPCycles(CW65C816Func fOperation, bool bInitialSide);
-CW65InstructionCycles* CreateStackImpliedPHPCycles(CW65C816Func fOperation, bool bInitialSide);
+CW65InstructionCycles* CreateStackImpliedPushByteCycles(CW65C816Func fOperation, bool bInitialSide);
 CW65InstructionCycles* CreateStackPushCycles(CW65C816Func fOperation, EWidthFromRegister eWidth, bool bInitialSide);
-CW65InstructionCycles* CreateStackPHBCycles(CW65C816Func fOperation, bool bInitialSide);
 CW65InstructionCycles* CreateStackPHDCycles(CW65C816Func fOperation, bool bInitialSide);
-CW65InstructionCycles* CreateStackPHKCycles(CW65C816Func fOperation, bool bInitialSide);
 CW65InstructionCycles* CreateStackPEACycles(void);
 CW65InstructionCycles* CreateStackPEICycles(void);
 CW65InstructionCycles* CreateStackPERCycles(CW65C816Func fOperation, bool bInitialSide);

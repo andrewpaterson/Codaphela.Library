@@ -995,7 +995,7 @@ CW65InstructionCycles* CreateStackPLPCycles(CW65C816Func fOperation, bool bIniti
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CW65InstructionCycles* CreateStackImpliedPHPCycles(CW65C816Func fOperation, bool bInitialSide)
+CW65InstructionCycles* CreateStackImpliedPushByteCycles(CW65C816Func fOperation, bool bInitialSide)
 {
 	//22c
 	return InstructionCycles(AM_StackImplied,
@@ -1026,21 +1026,6 @@ CW65InstructionCycles* CreateStackPushCycles(CW65C816Func fOperation, EWidthFrom
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CW65InstructionCycles* CreateStackPHBCycles(CW65C816Func fOperation, bool bInitialSide)
-{
-	//22c
-	return InstructionCycles(AM_StackImplied,
-		BusCycle(	Address(PBR(), PC(), NULL),		Operation(Opcode(), PC_inc(), NULL)),
-		BusCycle(	Address(PBR(), PC(), NULL),		Operation(IO(), NULL)),
-		BusCycle(	Address(S(), NULL),				Operation(E(fOperation, bInitialSide), Write_DataLow(), SP_dec(), DONE(), NULL)),
-		NULL);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 CW65InstructionCycles* CreateStackPHDCycles(CW65C816Func fOperation, bool bInitialSide)
 {
 	//22c
@@ -1049,21 +1034,6 @@ CW65InstructionCycles* CreateStackPHDCycles(CW65C816Func fOperation, bool bIniti
 		BusCycle(	Address(PBR(), PC(), NULL),		Operation(IO(), NULL)),
 		BusCycle(	Address(S16(), NULL),			Operation(E(fOperation, bInitialSide), Write_DataHigh(), SP_dec(), NULL)),
 		BusCycle(	Address(S16(), NULL),			Operation(Write_DataLow(), SP_dec(), DONE(), NULL)),
-		NULL);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CW65InstructionCycles* CreateStackPHKCycles(CW65C816Func fOperation, bool bInitialSide)
-{
-	//22c
-	return InstructionCycles(AM_StackImplied,
-		BusCycle(	Address(PBR(), PC(), NULL),		Operation(Opcode(), PC_inc(), NULL)),
-		BusCycle(	Address(PBR(), PC(), NULL),		Operation(IO(), NULL)),
-		BusCycle(	Address(S(), NULL),				Operation(E(fOperation, bInitialSide), Write_DataLow(), SP_dec(), DONE(), NULL)),
 		NULL);
 }
 

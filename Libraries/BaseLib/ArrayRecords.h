@@ -28,11 +28,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileReader.h"
 
 
-//An array of records (structs kept by value), each with its own Kill, and Write and Read to a file: killed, written
-//and read with them.  ReadRecords reads into an array initialised and empty; what it read of a record that failed is in
+//An array of records (structs kept by value), each with its own Kill, and Write and Read to a file: emptied, killed,
+//written and read with them.  ReadRecords reads into an array initialised and empty; what it read of a record that failed is in
 //the array, to be killed with it.
 template<class M>
-void KillRecords(CArrayTemplate<M>* pasRecords)
+void ClearRecords(CArrayTemplate<M>* pasRecords)
 {
 	size	i;
 
@@ -40,6 +40,14 @@ void KillRecords(CArrayTemplate<M>* pasRecords)
 	{
 		pasRecords->Get(i)->Kill();
 	}
+	pasRecords->ReInit();
+}
+
+
+template<class M>
+void KillRecords(CArrayTemplate<M>* pasRecords)
+{
+	ClearRecords(pasRecords);
 	pasRecords->Kill();
 }
 

@@ -396,12 +396,7 @@ SDirectiveLine* CPreprocessedTokens::GetDirectiveLine(size iIndex)
 //////////////////////////////////////////////////////////////////////////
 char* CPreprocessedTokens::AddString(const char* szText, size uiLength)
 {
-	char*	sz;
-
-	sz = (char*)mcStrings.Add(uiLength + 1);
-	memcpy(sz, szText, uiLength);
-	sz[uiLength] = '\0';
-	return sz;
+	return mcStrings.AddString(szText, uiLength);
 }
 
 

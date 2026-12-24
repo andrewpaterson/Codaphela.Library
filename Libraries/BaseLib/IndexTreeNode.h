@@ -101,6 +101,7 @@ public:
 	size				SizeofNodePtr(void) const;
 
 	void				Print(CChars* psz, bool bHex);
+	void				PrintDescription(CChars* psz, size uiIndexFromParent) const;
 	char*				GetFlagsString(CChars* psz);
 
 	size				CalculateRequiredNodeSizeForIndex(size uiIndex);

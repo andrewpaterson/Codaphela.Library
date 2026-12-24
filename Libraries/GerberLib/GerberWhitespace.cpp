@@ -1,8 +1,6 @@
+#include "BaseLib/CharHelper.h"
 #include "BaseLib/TextParser.h"
 #include "GerberWhitespace.h"
-
-
-bool IsGerberWhitespace(char c);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -23,7 +21,7 @@ void SkipGerberWhitespace(CTextParser* pcTextParser)
 		cCurrent = pcTextParser->Current();
 
 		//Nice clean white space...
-		if (IsGerberWhitespace(cCurrent))
+		if (IsWhitespaceOrFeed(cCurrent))
 		{
 			pcTextParser->StepRight();
 		}
@@ -34,20 +32,4 @@ void SkipGerberWhitespace(CTextParser* pcTextParser)
 		}
 	}
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsGerberWhitespace(char c)
-{
-	return ((c == ' ') ||
-		(c == '\n') ||
-		(c == '\t') ||
-		(c == '\f') ||
-		(c == '\v') ||
-		(c == '\r'));
-}
-
 

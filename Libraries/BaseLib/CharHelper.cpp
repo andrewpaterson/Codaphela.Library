@@ -25,3 +25,14 @@ bool IsWhitespace(char	c, bool bIncludeNewLines)
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a source file's parser skips: the whitespace above and a form feed or a vertical tab.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsWhitespaceOrFeed(char c)
+{
+	return IsWhitespace(c) || (c == '\f') || (c == '\v');
+}
+

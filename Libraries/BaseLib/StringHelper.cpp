@@ -1008,18 +1008,13 @@ char* ToLower(char* szString)
 {
 	lsize	iLen;
 	lsize	i;
-	char	c;
 
 	if (szString)
 	{
 		iLen = strlen32(szString);
 		for (i = 0; i < iLen; i++)
 		{
-			c = szString[i];
-			if ((c >= 'A') && (c <= 'Z'))
-			{
-				szString[i] = c + 'a' - 'A';
-			}
+			szString[i] = ToLower(szString[i]);
 		}
 	}
 	return szString;
@@ -1034,18 +1029,13 @@ char* ToUpper(char* szString)
 {
 	lsize	iLen;
 	lsize	i;
-	char	c;
 
 	if (szString)
 	{
 		iLen = strlen32(szString);
 		for (i = 0; i < iLen; i++)
 		{
-			c = szString[i];
-			if ((c >= 'a') && (c <= 'z'))
-			{
-				szString[i] = c + 'A' - 'a';
-			}
+			szString[i] = ToUpper(szString[i]);
 		}
 	}
 	return szString;
