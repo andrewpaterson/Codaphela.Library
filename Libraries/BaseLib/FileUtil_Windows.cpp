@@ -71,7 +71,16 @@ bool CFileUtil::RemoveDir(const char* szPathName)
 	bDeleted = true;
 	while (bContinue)
 	{
-		if (sFindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+		if ((sFindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && (sFindData.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
+			((sFindData.dwReserved0 == IO_REPARSE_TAG_SYMLINK) || (sFindData.dwReserved0 == IO_REPARSE_TAG_MOUNT_POINT)))
+		{
+			//A link to a directory: only the link goes, as on Linux.
+			szTemp.Init(szDirectory);
+			AppendToPath(&szTemp, sFindData.cFileName);
+			bDeleted &= (RemoveDirectory(szTemp.Text()) != 0);
+			szTemp.Kill();
+		}
+		else if (sFindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
 		{
 			if (!((StringCompare(sFindData.cFileName, ".") == 0) || (StringCompare(sFindData.cFileName, "..") == 0)))
 			{

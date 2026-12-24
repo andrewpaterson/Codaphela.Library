@@ -45,7 +45,8 @@ makes the parents too.
 ### [`CFileUtil::RemoveDir`]
 
 Removes the folder szPathName and everything in it: files, read-only ones too, and sub-folders.  It refuses a root
-folder (IsRootDirectory) and logs an error.  On Linux a symbolic link in the folder is removed, not followed.
+folder (IsRootDirectory) and logs an error.  A link to a folder (a symbolic link, or a junction on Windows) is
+removed, not followed: what it points to stays.
 
 The result isn't whether the folder is gone.  It is false only if a file in the folder itself couldn't be deleted:
 what happened in its sub-folders, and whether the folder could then be removed, aren't in it.  A folder that isn't
