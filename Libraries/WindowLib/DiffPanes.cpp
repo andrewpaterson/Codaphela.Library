@@ -471,3 +471,64 @@ Ptr<CLabel> CDiffPanes::GetTitle(size uiPane) { return maTitles.Get(uiPane); }
 Ptr<CCanvas> CDiffPanes::GetDivider(size uiDivider) { return maDividers.Get(uiDivider); }
 Ptr<CDiffDividerDraw> CDiffPanes::GetDividerDraw(size uiDivider) { return maDividerDraws.Get(uiDivider); }
 CDiffPanesScrollEvent* CDiffPanes::GetScrollEvent(void) { return &mcScrolled; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The space between two groups of a toolbar's buttons, or at its edge.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CFillContainer> CreateDiffToolbarGap(Ptr<CWindow> pWindow)
+{
+	Ptr<CFillContainer>	pGap;
+
+	pGap = OTMalloc<CFillContainer>(pWindow);
+	pGap->SetDesiredSize(8, 1);
+	return pGap;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The count at the right of a toolbar, as a diff view's and a merge
+// view's have it: from column iColumn of the toolbar's grid a space, the
+// count, and a gap at the edge.  In a narrow view the space and then the
+// count give way (they are the weighted columns) before what is left of
+// them is squeezed; the count is in a container of its own, which is
+// returned, so it is cut off, not drawn over what is before it.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CFillContainer> AddDiffToolbarCount(Ptr<CGridContainer> pToolbar, Ptr<CWindow> pWindow, Ptr<CLabel> pCount, int32 iColumn)
+{
+	Ptr<CFillContainer>	pSpace;
+	Ptr<CFillContainer>	pCountBox;
+
+	pSpace = OTMalloc<CFillContainer>(pWindow);
+	pSpace->SetDesiredSize(1, 1);
+	pToolbar->AddComponent(pSpace, iColumn, 0, 1, 1, 1, 1);
+	pCountBox = OTMalloc<CFillContainer>(pWindow);
+	pCountBox->SetAlignment(CSH_Stretch, CSV_Stretch);
+	pCountBox->AddComponent(pCount);
+	pCountBox->SetDesiredSize(pCount->GetDesiredSize().x, 1);
+	pToolbar->AddComponent(pCountBox, iColumn + 1, 0, 1, 1, 1, 1);
+	pToolbar->AddComponent(CreateDiffToolbarGap(pWindow), iColumn + 2, 0, 1, 1, 0, 1);
+	return pCountBox;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The count says szCount, if it doesn't already, and its container is as
+// wide as it then wants to be: a container in a grid has no size of its
+// own.
+//
+//////////////////////////////////////////////////////////////////////////
+void SetDiffToolbarCount(Ptr<CLabel> pCount, Ptr<CFillContainer> pCountBox, const char* szCount)
+{
+	if (StringCompare(szCount, pCount->GetText()) != 0)
+	{
+		pCount->SetText(szCount);
+		pCountBox->SetDesiredSize(pCount->GetDesiredSize().x, 1);
+	}
+}
+

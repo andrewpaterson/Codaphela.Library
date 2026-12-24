@@ -29,6 +29,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Label.h"
 #include "Canvas.h"
 #include "ScrollPane.h"
+#include "FillContainer.h"
 #include "CodeEditor.h"
 #include "WindowTheme.h"
 #include "DiffDividerDraw.h"
@@ -136,6 +137,12 @@ public:
 
 	void					PaneScrolled(CScrollPane* pcPane);
 };
+
+
+//The gaps and the count of a diff view's or a merge view's toolbar.
+Ptr<CFillContainer>	CreateDiffToolbarGap(Ptr<CWindow> pWindow);
+Ptr<CFillContainer>	AddDiffToolbarCount(Ptr<CGridContainer> pToolbar, Ptr<CWindow> pWindow, Ptr<CLabel> pCount, int32 iColumn);
+void				SetDiffToolbarCount(Ptr<CLabel> pCount, Ptr<CFillContainer> pCountBox, const char* szCount);
 
 
 #endif // __DIFF_PANES_H__

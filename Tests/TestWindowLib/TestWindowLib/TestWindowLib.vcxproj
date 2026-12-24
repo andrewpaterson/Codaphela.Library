@@ -96,6 +96,7 @@
     <ClCompile Include="TestCodeEditor.cpp" />
     <ClCompile Include="TestDiffView.cpp" />
     <ClCompile Include="TestDiffPanes.cpp" />
+    <ClCompile Include="TestMergeView.cpp" />
     <ClCompile Include="TestRichView.cpp" />
     <ClCompile Include="TestLineZones.cpp" />
     <ClCompile Include="TestScrollPane.cpp" />

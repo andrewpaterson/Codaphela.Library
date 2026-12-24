@@ -34,6 +34,7 @@ void TestTextEditingInput(void);
 void TestCodeEditor(void);
 void TestDiffView(void);
 void TestDiffPanes(void);
+void TestMergeView(void);
 void TestRichView(void);
 void TestLineZones(void);
 void TestScrollPane(void);
@@ -235,6 +236,7 @@ int __cdecl main(void)
 		TestCodeEditor();
 		TestDiffView();
 		TestDiffPanes();
+		TestMergeView();
 		TestRichView();
 		TestLineZones();
 		TestScrollPane();

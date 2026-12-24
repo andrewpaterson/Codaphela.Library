@@ -148,6 +148,7 @@ public:
 	bool						CanUndo(void);
 	bool						CanRedo(void);
 	size						GetUndoId(void);
+	bool						KeepUndoState(void);
 	void						ClearUndo(void);
 	bool						UndoTo(size uiId);
 	void						SetTypingPause(int32 iMilliseconds);
@@ -239,6 +240,7 @@ public:
 	STextRange*			GetHighlightRange(size uiLayer, size uiIndex);
 	size				GetCaretLine(void) const;
 	CTextEditing*		GetEditing(void);
+	CTextDocument*		GetDocument(void);
 	void				SetCode(bool bBraceIndent, const char* szLineComment, const char* szBlockOpen, const char* szBlockClose);
 	size				GetCaretPosition(void) const;
 	void				SetCaretPosition(size uiPosition);

@@ -103,6 +103,8 @@
     <ClInclude Include="DiffPanes.h" />
     <ClInclude Include="DiffViewColours.h" />
     <ClInclude Include="DiffView.h" />
+    <ClInclude Include="MergeViewColours.h" />
+    <ClInclude Include="MergeView.h" />
     <ClInclude Include="MenuStyle.h" />
     <ClInclude Include="MenuItem.h" />
     <ClInclude Include="MenuContainer.h" />
@@ -331,6 +333,8 @@
     <ClCompile Include="DiffPanes.cpp" />
     <ClCompile Include="DiffViewColours.cpp" />
     <ClCompile Include="DiffView.cpp" />
+    <ClCompile Include="MergeViewColours.cpp" />
+    <ClCompile Include="MergeView.cpp" />
     <ClCompile Include="MenuStyle.cpp" />
     <ClCompile Include="MenuItem.cpp" />
     <ClCompile Include="MenuContainer.cpp" />
@@ -410,6 +414,7 @@
     <None Include="Docs\libraries\windowlib\docking.md" />
     <None Include="Docs\libraries\windowlib\text-area.md" />
     <None Include="Docs\libraries\windowlib\diff-view.md" />
+    <None Include="Docs\libraries\windowlib\merge-view.md" />
     <None Include="Docs\libraries\windowlib\rich-view.md" />
     <None Include="Docs\libraries\windowlib\drawing.md" />
     <None Include="Docs\libraries\windowlib\input.md" />

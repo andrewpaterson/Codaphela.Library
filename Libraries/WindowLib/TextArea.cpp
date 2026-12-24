@@ -1949,6 +1949,21 @@ size CTextArea::GetUndoId(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Keeps the text as it is as a new state of the undo history, though
+// nothing changed it (CTextEditing::KeepState): for a change of something
+// shown with the text, a merge's change ignored say, which an undo then
+// takes back by itself.  The undo event is called as for an edit, but not
+// the change event: the text is the same.  False if no state was kept.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTextArea::KeepUndoState(void)
+{
+	return mcEditing.KeepState();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The undo history is forgotten; an editable text area's starts again
 // with the text it has.
 //
@@ -2402,6 +2417,7 @@ int32 CTextArea::GetFullWidth(void)
 bool CTextArea::IsEditable(void) const { return mcEditing.IsEditable(); }
 bool CTextArea::IsSelectable(void) const { return mbSelectable; }
 CTextEditing* CTextArea::GetEditing(void) { return &mcEditing; }  //The caret, the selection and the edits: its moves and edits are made through it.
+CTextDocument* CTextArea::GetDocument(void) { return &mcDocument; }  //The text itself, its lines and its undo history: what a merge's edit is worked out against.
 size CTextArea::GetCaretPosition(void) const { return mcEditing.GetCaretPosition(); }
 
 

@@ -533,8 +533,6 @@ bool CDiffView::PreviousDifference(void)
 Ptr<CGridContainer> CDiffView::CreateToolbar(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 {
 	Ptr<CGridContainer>		pToolbar;
-	Ptr<CFillContainer>		pGap;
-	Ptr<CFillContainer>		pSpace;
 
 	pToolbar = OTMalloc<CGridContainer>(pWindow);
 	pToolbar->SetDesiredSize(-1, DIFF_VIEW_TOOLBAR_HEIGHT);
@@ -567,22 +565,10 @@ Ptr<CGridContainer> CDiffView::CreateToolbar(Ptr<CWindow> pWindow, Ptr<CWindowTh
 
 	pToolbar->AddComponent(mpPreviousButton, 0, 0, 1, 1, 0, 1);
 	pToolbar->AddComponent(mpNextButton, 1, 0, 1, 1, 0, 1);
-	pGap = OTMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(8, 1);
-	pToolbar->AddComponent(pGap, 2, 0, 1, 1, 0, 1);
+	pToolbar->AddComponent(CreateDiffToolbarGap(pWindow), 2, 0, 1, 1, 0, 1);
 	pToolbar->AddComponent(mpWhitespaceBox, 3, 0, 1, 1, 0, 1);
 	pToolbar->AddComponent(mpHighlightBox, 4, 0, 1, 1, 0, 1);
-	pSpace = OTMalloc<CFillContainer>(pWindow);
-	pSpace->SetDesiredSize(1, 1);
-	pToolbar->AddComponent(pSpace, 5, 0, 1, 1, 1, 1);
-	OTMallocHeld<CFillContainer>(mpCountBox, pWindow);
-	mpCountBox->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpCountBox->AddComponent(mpCountLabel);
-	mpCountBox->SetDesiredSize(mpCountLabel->GetDesiredSize().x, 1);
-	pToolbar->AddComponent(mpCountBox, 6, 0, 1, 1, 1, 1);
-	pGap = OTMalloc<CFillContainer>(pWindow);
-	pGap->SetDesiredSize(8, 1);
-	pToolbar->AddComponent(pGap, 7, 0, 1, 1, 0, 1);
+	mpCountBox = AddDiffToolbarCount(pToolbar, pWindow, mpCountLabel, 5);
 	return pToolbar;
 }
 
@@ -608,13 +594,7 @@ void CDiffView::UpdateToolbar(void)
 		szCount.Append((uint32)uiBlocks);
 		szCount.Append((uiBlocks == 1) ? " difference" : " differences");
 	}
-	if (!szCount.Equals(mpCountLabel->GetText()))
-	{
-		mpCountLabel->SetText(szCount.Text());
-
-		//A container in a grid has no size of its own.
-		mpCountBox->SetDesiredSize(mpCountLabel->GetDesiredSize().x, 1);
-	}
+	SetDiffToolbarCount(mpCountLabel, mpCountBox, szCount.Text());
 	szCount.Kill();
 
 	mpWhitespaceBox->Select(mcDiff.GetWhitespace());

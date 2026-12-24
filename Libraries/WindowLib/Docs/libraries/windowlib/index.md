@@ -19,6 +19,7 @@ window off screen and compare its frames pixel for pixel.
 | [Docking](docking.md) | tool windows and documents docked, tabbed, floated and auto hidden |
 | [Text Area](text-area.md) | the text editor component |
 | [Diff View](diff-view.md) | two texts side by side with their differences |
+| [Merge View](merge-view.md) | three texts merged, the result in the middle, each change taken or left |
 | [Rich View](rich-view.md) | a formatted page, read only, as the Markdown preview shows it |
 | [Drawing and Speed](drawing.md) | canvases, painting, partial redraw |
 | [Input, Focus, Keys and the Clipboard](input.md) | the window's input, focus, commands and their keys, the keymap file, and the clipboard and its history |

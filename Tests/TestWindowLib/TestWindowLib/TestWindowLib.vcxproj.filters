@@ -253,6 +253,9 @@
     <ClCompile Include="TestDiffPanes.cpp">
       <Filter>Source\Component\Widgets\Diff</Filter>
     </ClCompile>
+    <ClCompile Include="TestMergeView.cpp">
+      <Filter>Source\Component\Widgets\Diff</Filter>
+    </ClCompile>
     <ClCompile Include="TestRichView.cpp">
       <Filter>Source\Component\Widgets\RichView</Filter>
     </ClCompile>

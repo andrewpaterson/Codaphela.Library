@@ -348,6 +348,12 @@
     <ClInclude Include="DiffView.h">
       <Filter>Source\Component\Widgets\Diff</Filter>
     </ClInclude>
+    <ClInclude Include="MergeViewColours.h">
+      <Filter>Source\Component\Widgets\Diff</Filter>
+    </ClInclude>
+    <ClInclude Include="MergeView.h">
+      <Filter>Source\Component\Widgets\Diff</Filter>
+    </ClInclude>
     <ClInclude Include="MapsCanvasDraw.h">
       <Filter>Source\Component\Drawing\Draws</Filter>
     </ClInclude>
@@ -821,6 +827,12 @@
     <ClCompile Include="DiffView.cpp">
       <Filter>Source\Component\Widgets\Diff</Filter>
     </ClCompile>
+    <ClCompile Include="MergeViewColours.cpp">
+      <Filter>Source\Component\Widgets\Diff</Filter>
+    </ClCompile>
+    <ClCompile Include="MergeView.cpp">
+      <Filter>Source\Component\Widgets\Diff</Filter>
+    </ClCompile>
     <ClCompile Include="CanvasDraw.cpp">
       <Filter>Source\Component\Drawing\Canvas</Filter>
     </ClCompile>
@@ -1157,6 +1169,9 @@
       <Filter>Docs\libraries\windowlib</Filter>
     </None>
     <None Include="Docs\libraries\windowlib\diff-view.md">
+      <Filter>Docs\libraries\windowlib</Filter>
+    </None>
+    <None Include="Docs\libraries\windowlib\merge-view.md">
       <Filter>Docs\libraries\windowlib</Filter>
     </None>
     <None Include="Docs\libraries\windowlib\rich-view.md">
