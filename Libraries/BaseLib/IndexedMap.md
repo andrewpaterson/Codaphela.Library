@@ -37,8 +37,8 @@ and WriteDescriptors writes it.
 
 Initialises the map: keeps the user's eviction callback and the write-through mode, then, inside a bracket it begins
 and ends, reads the descriptors (InitIndices) and initialises the data files with a data cache of iDataCacheSize
-bytes.  The data files are named `DAT`, `Files.IDX` and `_Files.IDX`: szDataExtension, szDescriptorName and
-szDescriptorRewrite are ignored.  The shorter overload gives no callback, and takes its subdirectory as a `char*`.
+bytes, giving them szDataExtension, szDescriptorName and szDescriptorRewrite ([`CIndexedFilesEvicting::Init`]).  The
+shorter overload gives no callback, and takes its subdirectory as a `char*`.
 
 - `pcEvictionUserCallback`: told when a record leaves the data cache, or NULL.
 - Returns: false if the descriptors or the data files' list couldn't be read, or the bracket didn't end.  The bracket

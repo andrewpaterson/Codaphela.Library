@@ -34,7 +34,7 @@ bool CIndexedMap::Init(CDurableFileController* pcDurableFileControl, const char*
 
 	//Both, whatever the first returns, so Kill has both to kill.
 	bIndices = InitIndices(pcDurableFileControl);
-	bData = mcData.Init(pcDurableFileControl, szSubDirectory, "DAT", "Files.IDX", "_Files.IDX", iDataCacheSize, eWriteThrough, this);
+	bData = mcData.Init(pcDurableFileControl, szSubDirectory, szDataExtension, szDescriptorName, szDescriptorRewrite, iDataCacheSize, eWriteThrough, this);
 
 	bResult = bIndices && bData && pcDurableFileControl->End();
 	if (!bResult)
@@ -130,6 +130,7 @@ bool CIndexedMap::ReadDescriptors(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedPattern: a memory file closed and killed once its bytes are used, each user between with its own.
 bool CIndexedMap::WriteDescriptors(void)
 {
 	CMapLongTemplate<SIndexedFileDataDescriptor>	cFileDescriptors;
