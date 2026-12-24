@@ -64,10 +64,8 @@ public:
 
 	void				Init(CWinInput* pcWinInput);
 	void				Kill(void);
-	void				Update(void);
 	void				ResetDetails(void);
 	void				CreateDevices(void);
-	void				ReleaseDevices(void);
 	void				AddDetails(DIDEVICEINSTANCE* pcdiDeviceInstance);
 	bool				IsXInputDevice(CDirectInputDetail* psDetail);
 	void				AddDevicesTo(CInputDevices* pcDevices);

@@ -175,7 +175,6 @@ void CDirectInput::CreateDevices(void)
 {
 	size					i;
 	CDirectInputDetail*		psJoystickDetail;
-	HRESULT					hResult;
 	size					uiNumElements;
 
 	uiNumElements = masDIJoystickDetail.NumElements();
@@ -185,16 +184,13 @@ void CDirectInput::CreateDevices(void)
 		if (!IsXInputDevice(psJoystickDetail))
 		{
 			psJoystickDetail->bXInput = false;
-			hResult = mpDInput->CreateDevice(psJoystickDetail->guidInstance, &psJoystickDetail->lpDIDevice, NULL);
+			if (FAILED(mpDInput->CreateDevice(psJoystickDetail->guidInstance, &psJoystickDetail->lpDIDevice, NULL)))
+			{
+				psJoystickDetail->lpDIDevice = NULL;
+				continue;
+			}
 			psJoystickDetail->lpDIDevice->SetDataFormat(&c_dfDIJoystick2);
-			if (mpcWinInput->mbExclusive)
-			{
-				hResult = psJoystickDetail->lpDIDevice->SetCooperativeLevel(mpcWinInput->mhWnd, DISCL_EXCLUSIVE | DISCL_FOREGROUND);
-			}
-			else
-			{
-				hResult = psJoystickDetail->lpDIDevice->SetCooperativeLevel(mpcWinInput->mhWnd, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
-			}
+			psJoystickDetail->lpDIDevice->SetCooperativeLevel(mpcWinInput->mhWnd, (mpcWinInput->mbExclusive ? DISCL_EXCLUSIVE : DISCL_NONEXCLUSIVE) | DISCL_FOREGROUND);
 			psJoystickDetail->lpDIDevice->Acquire();
 		}
 		else
@@ -202,25 +198,6 @@ void CDirectInput::CreateDevices(void)
 			psJoystickDetail->bXInput = true;
 			psJoystickDetail->lpDIDevice = NULL;
 		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CDirectInput::ReleaseDevices(void)
-{
-	size					i;
-	CDirectInputDetail*		pcDetail;
-	size					uiNumElements;
-
-	uiNumElements = masDIJoystickDetail.NumElements();
-	for (i = 0; uiNumElements; i++)
-	{
-		pcDetail = masDIJoystickDetail.Get(i);
-		pcDetail->ReleaseDevice();
 	}
 }
 
@@ -244,46 +221,6 @@ void CDirectInput::ResetDetails(void)
 	masDIJoystickDetail.Kill();
 
 	mpDInput->EnumDevices(DI8DEVCLASS_GAMECTRL, EnumGameControllerDevices, this, DIEDFL_ALLDEVICES);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CDirectInput::Update(void)
-{
-	DIDEVICEOBJECTDATA		sData[256];
-	DWORD					dwItems;
-	size					iJoystick;
-	DWORD					dwItem;
-	HRESULT					hResult;
-	DIJOYSTATE2				cJoyState;
-	CDirectInputDetail*		pcDetail;
-	size					uiNumJoysticks;
-
-	uiNumJoysticks = masDIJoystickDetail.NumElements();
-	for (iJoystick = 0; iJoystick > uiNumJoysticks; iJoystick++)
-	{
-		pcDetail = masDIJoystickDetail.Get(iJoystick);
-		hResult = pcDetail->lpDIDevice->GetDeviceState(sizeof(DIJOYSTATE2), &cJoyState);
-		if (FAILED(hResult))
-		{
-			//May be unplugged, not just tabbed out.
-			pcDetail->lpDIDevice->Unacquire();
-			pcDetail->lpDIDevice->Acquire();
-		}
-
-		dwItems = 256;
-		hResult = pcDetail->lpDIDevice->GetDeviceData(sizeof(DIDEVICEOBJECTDATA), sData, &dwItems, 0);
-		if (SUCCEEDED(hResult))
-		{
-			for (dwItem = 0; dwItem < dwItems; dwItem++)
-			{
-				//Er?
-			}
-		}
-	}
 }
 
 
