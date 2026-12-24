@@ -4187,9 +4187,6 @@
     <None Include="TextParserConfig.md">
       <Filter>Source\Text\Parser</Filter>
     </None>
-    <None Include="TextParserParameters.md">
-      <Filter>Source\Text\Parser</Filter>
-    </None>
     <None Include="TextPosition.md">
       <Filter>Source\Text\Parser</Filter>
     </None>

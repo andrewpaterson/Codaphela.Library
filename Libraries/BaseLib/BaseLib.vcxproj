@@ -1397,7 +1397,6 @@
     <None Include="TextNavigation.md" />
     <None Include="TextParser.md" />
     <None Include="TextParserConfig.md" />
-    <None Include="TextParserParameters.md" />
     <None Include="TextPosition.md" />
     <None Include="TextSearch.md" />
     <None Include="TextUndo.md" />

@@ -4,8 +4,7 @@
 #include "MemoryHeader.h"
 
 
-//What the general memory and the data memory share: a free list for each size of block, a list of the blocks too large
-//for one, and the walk over every block.
+//What the general memory and the data memory share.
 class CBaseMemory
 {
 protected:

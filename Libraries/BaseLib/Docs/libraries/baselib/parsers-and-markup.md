@@ -53,6 +53,8 @@ writes the line and a `^` under the place.  It needs the text still to be there.
   found.  There is a flag for each and one for a set of them: every prefix ([`INTEGER_PREFIX_ALL`],
   [`FLOAT_PREFIX_ALL`]), C++'s suffixes ([`INTEGER_SUFFIX_CPP`], [`FLOAT_SUFFIX_CPP`]) and Java's
   ([`INTEGER_SUFFIX_JAVA`], [`FLOAT_SUFFIX_JAVA`]).  The Java parser reads its numbers with these.
+  Prefixes, suffixes, exponents ([`FLOAT_EXPONENT_ALL`]) and separators have bits of their own, so the flags of all of
+  them go in one 16 bit number.
 - Searches forward for a word or a run of characters, and for the start or end of the line
   ([`CTextParser::FindExactIdentifier`], [`CTextParser::FindEndOfLine`]).
 
