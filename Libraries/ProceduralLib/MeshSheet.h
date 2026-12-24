@@ -40,6 +40,7 @@ public:
 	float32		mfHeight;
 	float32		mfFiner;  //How many times as many texels to a unit it's worth, as what's seen of it is small and it's seen so often.
 	int32		miSlot;  //Which slot's material it's of.  For who keeps one: a generator says it (GetSheetSlot) without making the sheet.
+	bool		mbTwoSided;  //Its faces are seen from behind too, whatever the material says.  A generator says it (IsSheetTwoSided), as it does miSlot.
 
 	void	Init(void);
 	void	Init(float32 fWidth, float32 fHeight, float32 fFiner);  //An empty mesh, with corner normals and a UV layer in use.

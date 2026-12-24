@@ -47,7 +47,7 @@ void TestMeshFlowersRings(void)
 	SFloat32Vec3		sFirst;
 	SFloat32Vec3		sTip;
 	float32				afUp[2];
-	int32				iSide;
+	int32				iPetalCorners;
 	int32				iRing;
 	int32				iPetal;
 	int32				iCorner;
@@ -68,14 +68,14 @@ void TestMeshFlowersRings(void)
 	AssertInt(cFlowers.NumLeafFaces() - TEST_MESH_FLOWERS_DOME, CountMeshSlotFaces(pcMesh, TEST_MESH_FLOWERS_PETAL));
 	AssertInt(0, CountMeshSlotFaces(pcMesh, TEST_MESH_FLOWERS_PETAL) % 12);
 
-	//A petal's side has its foot first and its tip last, and a petal has two sides.
-	iSide = (pcMesh->NumCorners() - 18) / 24;
+	//A petal has its foot first and its tip last.
+	iPetalCorners = (pcMesh->NumCorners() - 18) / 12;
 	sFirst.Zero();
 	for (iRing = 0; iRing < 2; iRing++)
 	{
 		for (iPetal = 0; iPetal < 6; iPetal++)
 		{
-			iCorner = (iRing * 6 + iPetal) * 2 * iSide;
+			iCorner = (iRing * 6 + iPetal) * iPetalCorners;
 			sFoot = *pcMesh->GetPosition(iCorner) - sPlace.sFoot;
 			AssertFloat(0.0f, sFoot.x, 4);
 			AssertFloat(0.5f, (float32)sFoot.Magnitude(), 4);
@@ -88,7 +88,7 @@ void TestMeshFlowersRings(void)
 				sFirst = sFoot;
 			}
 			AssertFloat(cosf(iPetal * N_PI / 3.0f) * 0.25f, Float32Vec3Dot(&sFoot, &sFirst), 4);
-			sTip = *pcMesh->GetPosition(iCorner + iSide - 1) - *pcMesh->GetPosition(iCorner);
+			sTip = *pcMesh->GetPosition(iCorner + iPetalCorners - 1) - *pcMesh->GetPosition(iCorner);
 			AssertTrue(sTip.Magnitude() < ((iRing == 0) ? 2.001f : 1.001f));
 			afUp[iRing] = sTip.x / (float32)sTip.Magnitude();
 		}
@@ -203,6 +203,9 @@ void TestMeshFlowersPlant(void)
 	pPlant = OPMalloc<CMeshPlant>();
 	AssertInt(MPL_Petal, pPlant->GetSheetSlot(MPH_Petals));
 	AssertInt(MPL_Centre, pPlant->GetSheetSlot(MPH_Centres));
+	AssertTrue(pPlant->IsSheetTwoSided(MPH_Petals));
+	AssertTrue(pPlant->IsSheetTwoSided(MPH_Leaves));
+	AssertFalse(pPlant->IsSheetTwoSided(MPH_Centres));
 	AssertString("Petal", pPlant->GetSlotName(MPL_Petal));
 	AssertString("Centre", pPlant->GetSlotName(MPL_Centre));
 	pPlant->SetParameterValue(MPS_Stems, 4);

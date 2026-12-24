@@ -39,7 +39,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 	{ "Petal fold",		MMPK_Float,	MMPU_Degrees,	0.0,	80.0,						10.0,	NULL,	0,	true }, \
 	{ "Petal curl",		MMPK_Float,	MMPU_Degrees,	-180.0,	180.0,						20.0,	NULL,	0,	true }, \
 	{ "Petal rows",		MMPK_Whole,	MMPU_None,		2.0,	16.0,						3.0,	NULL,	0,	true }, \
-	{ "Flower faces",	MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					200000.0,	NULL,	0,	true },
+	{ "Flower faces",	MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					100000.0,	NULL,	0,	true },
 
 
 //Where each of MESH_FLOWER_PARAMETERS is, from the first.

@@ -80,6 +80,9 @@ image, a sheet ([`CMeshSheet`]). The generator says how many sheets it has and w
 - The generator gives such a face its UVs, in layer 0. The holder unwraps only the others.
 - [`CMeshGenerator::MakeSheet`] makes the mesh the sheet's image is baked from, laid out over the whole image. The
   holder bakes it with the material of the sheet's slot.
+- [`CMeshGenerator::IsSheetTwoSided`] says whether its faces are to be drawn from behind too, as leaves' and petals'
+  are, whatever the slot's material says. The holder makes the sheet's material [two
+  sided](../supportlib/scenes.md#two-sided-materials).
 - [`CMeshSheet::GetImageSize`] says how large the image is for a number of texels a unit. A sheet is worth several times
   as many as other faces (`mfFiner`), since what it's on is small and it's one image for all of them.
 

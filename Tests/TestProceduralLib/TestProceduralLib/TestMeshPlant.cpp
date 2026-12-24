@@ -83,14 +83,14 @@ void TestMeshPlantKinds(void)
 {
 	static const STestMeshPlant	gasAbout[TEST_MESH_PLANT_KINDS] =
 	{
-		{ 0.23f, 0.45f, 0, 2240, 0, 0.0 },  //Grass.
-		{ 1.99f, 0.95f, 1632, 2880, 0, 0.0 },  //Reeds.
-		{ 0.35f, 0.70f, 0, 2212, 0, 0.0 },  //Fern.
-		{ 0.46f, 0.33f, 204, 648, 0, 0.0 },  //Leafy.
-		{ 4.84f, 2.65f, 262, 4980, 0, 0.0 },  //Palm.
-		{ 0.35f, 0.20f, 810, 720, 2880, 0.0 },  //Daisy.
-		{ 1.17f, 0.46f, 1280, 384, 5824, 0.0 },  //Foxglove.
-		{ 0.60f, 0.39f, 450, 1340, 2560, 0.0 },  //Rose.
+		{ 0.23f, 0.45f, 0, 1120, 0, 0.0 },  //Grass.
+		{ 1.99f, 0.95f, 1632, 1440, 0, 0.0 },  //Reeds.
+		{ 0.35f, 0.70f, 0, 1106, 0, 0.0 },  //Fern.
+		{ 0.46f, 0.33f, 204, 324, 0, 0.0 },  //Leafy.
+		{ 4.84f, 2.65f, 262, 2490, 0, 0.0 },  //Palm.
+		{ 0.35f, 0.20f, 810, 360, 1584, 0.0 },  //Daisy.
+		{ 1.17f, 0.46f, 1280, 192, 3744, 0.0 },  //Foxglove.
+		{ 0.60f, 0.39f, 450, 670, 1360, 0.0 },  //Rose.
 	};
 	Ptr<CMeshPlant>	pPlant;
 	STestMeshPlant	sMeasure;
@@ -259,13 +259,13 @@ void TestMeshPlantTogether(void)
 	iLeafCorners = MakeGeneratedMesh(pPlant)->NumCorners();
 	pPlant->SetParameterValue(MPS_LeafFaces, 100000);
 	pMesh = MakeGeneratedMesh(pPlant);
-	AssertInt(0, (pMesh->NumCorners() - iLeafCorners) % 24);
-	iLeafCorners = (pMesh->NumCorners() - iLeafCorners) / 24;  //One side of a leaf's.
+	AssertInt(0, (pMesh->NumCorners() - iLeafCorners) % 12);
+	iLeafCorners = (pMesh->NumCorners() - iLeafCorners) / 12;  //A leaf's.
 
-	//Each side's first corner is its foot.  There are three joints, with four leaves each at the same height.
+	//A leaf's first corner is its foot.  There are three joints, with four leaves each at the same height.
 	iJoints = 0;
 	fHeight = -1.0f;
-	for (i = pMesh->NumCorners() - 24 * iLeafCorners; i < pMesh->NumCorners(); i += iLeafCorners)
+	for (i = pMesh->NumCorners() - 12 * iLeafCorners; i < pMesh->NumCorners(); i += iLeafCorners)
 	{
 		psFoot = pMesh->GetPosition(i);
 		if (fabsf(psFoot->y - fHeight) > 0.001f)

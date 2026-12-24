@@ -107,7 +107,7 @@ void CMeshLeaves::Kill(void)
 }
 
 
-int32 CMeshLeaves::NumLeafFaces(void) { return (int32)macLeaves[0].NumFaces() * 2; }
+int32 CMeshLeaves::NumLeafFaces(void) { return (int32)macLeaves[0].NumFaces(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -136,8 +136,16 @@ void GetMeshLeafSettings(SLeaf* psLeaf, CMeshGenerator* pcGenerator, int32 iFirs
 //////////////////////////////////////////////////////////////////////////
 void CMeshLeaves::AddLeaf(SMeshLeaf* psPlace)
 {
+	CLeaf*			pcLeaf;
+	SLeafCorner*	psCorner;
 	SFloat32Vec3	sAcross;
 	SFloat32Vec3	sOut;
+	SFloat32Vec3	sPosition;
+	SFloat32Vec3	sNormal;
+	int*			piFace;
+	int32			iFirst;
+	int32			iUV;
+	size			i;
 
 	Float32Vec3Cross(&sAcross, &psPlace->sAlong, &psPlace->sFace);
 	if (sAcross.Magnitude() < MESH_LEAVES_ALONG)
@@ -147,46 +155,22 @@ void CMeshLeaves::AddLeaf(SMeshLeaf* psPlace)
 	}
 	sAcross.Normalize();
 	Float32Vec3Cross(&sOut, &sAcross, &psPlace->sAlong);
-	AddSide(&macLeaves[psPlace->iVariant], psPlace, &sAcross, &sOut, false);
-	AddSide(&macLeaves[psPlace->iVariant], psPlace, &sAcross, &sOut, true);
-}
 
-
-void CMeshLeaves::AddSide(CLeaf* pcLeaf, SMeshLeaf* psPlace, SFloat32Vec3* psAcross, SFloat32Vec3* psOut, bool bBack)
-{
-	SLeafCorner*	psCorner;
-	SFloat32Vec3	sPosition;
-	SFloat32Vec3	sNormal;
-	int*			piFace;
-	int32			iFirst;
-	int32			iUV;
-	size			i;
-
+	pcLeaf = &macLeaves[psPlace->iVariant];
 	iFirst = mpcPart->GetMesh()->NumCorners();
 	iUV = maiUVs[psPlace->iVariant];
 	for (i = 0; i < pcLeaf->NumCorners(); i++)
 	{
 		psCorner = pcLeaf->GetCorner(i);
-		sPosition = *psAcross * psCorner->sPosition.x + psPlace->sAlong * psCorner->sPosition.y + *psOut * psCorner->sPosition.z;
+		sPosition = sAcross * psCorner->sPosition.x + psPlace->sAlong * psCorner->sPosition.y + sOut * psCorner->sPosition.z;
 		sPosition = sPosition * psPlace->fSize + psPlace->sFoot;
-		sNormal = *psAcross * psCorner->sNormal.x + psPlace->sAlong * psCorner->sNormal.y + *psOut * psCorner->sNormal.z;
-		if (bBack)
-		{
-			sNormal *= -1.0f;
-		}
+		sNormal = sAcross * psCorner->sNormal.x + psPlace->sAlong * psCorner->sNormal.y + sOut * psCorner->sNormal.z;
 		mpcPart->AddCorner(&sPosition, &sNormal);
 	}
 	for (i = 0; i < pcLeaf->NumFaces(); i++)
 	{
 		piFace = pcLeaf->GetFace(i);
-		if (bBack)
-		{
-			mpcPart->AddFace(iFirst + piFace[0], iFirst + piFace[2], iFirst + piFace[1], iUV + piFace[0], iUV + piFace[2], iUV + piFace[1]);
-		}
-		else
-		{
-			mpcPart->AddFace(iFirst + piFace[0], iFirst + piFace[1], iFirst + piFace[2], iUV + piFace[0], iUV + piFace[1], iUV + piFace[2]);
-		}
+		mpcPart->AddFace(iFirst + piFace[0], iFirst + piFace[1], iFirst + piFace[2], iUV + piFace[0], iUV + piFace[1], iUV + piFace[2]);
 	}
 }
 

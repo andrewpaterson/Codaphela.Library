@@ -33,11 +33,12 @@ There are [`LEAF_VARIANTS`] of a kind, four, a little unlike in width, lobes, fo
 
 Each leaf added is a copy of one variant, with its own foot, way, face and size ([`SMeshLeaf`]).
 
-It has its faces twice, once for each side, because the renderers here pass over the backs of faces. The back's corners
-are its own, as its normals are the opposite ones.
+It has its faces once, and is seen from both sides. The generator says that its sheet is two sided
+([`CMeshGenerator::IsSheetTwoSided`]), and whoever draws it gives it a
+[two sided material](../supportlib/scenes.md#two-sided-materials). A program that doesn't sees half the leaves.
 
-The other way would be a material drawn from both sides. A trial of it on the same leaves, in Release x64 on a quiet
-machine, took these milliseconds a frame (2026-12-24, the second of two runs):
+The other way is to give each leaf its faces twice, once for each side. A trial of both on the same leaves, in Release
+x64 on a quiet machine, took these milliseconds a frame (2026-12-24, the second of two runs):
 
 | Triangles seen from one side | Rasteriser, twice | Rasteriser, both sides | Vulkan, twice | Vulkan, both sides |
 |---|---|---|---|---|
@@ -46,9 +47,8 @@ machine, took these milliseconds a frame (2026-12-24, the second of two runs):
 | 1,000,000 | 153 | 106 | 51 | 33 |
 | 3,000,000 | 446 | 298 | 130 | 70 |
 
-So with many leaves a material drawn from both sides would be faster in both renderers, by a fifth to nearly a half, and
-the mesh would have half the leaves' faces. It isn't built: no material says it, and neither renderer turns a normal
-round for a back. The trial lit the backs by the fronts' normals.
+So with many leaves a material drawn from both sides is faster in both renderers, by a fifth to nearly a half, and the
+mesh has half the leaves' faces. The trial lit the backs by the fronts' normals.
 
 ### One image
 
@@ -74,12 +74,12 @@ A limit says how many faces all of them have at most. If there'd be more, each l
 own, and those kept are larger to cover as much, up to [`MESH_FOLIAGE_LARGER`] times. So a tree allowed fewer leaves has
 some of those it had, and not others.
 
-A [tree](wood.md#the-tree) has 100,000 as its limit to start with, and a quarter of its limit when it's made coarsely.
+A [tree](wood.md#the-tree) has 50,000 as its limit to start with, and a quarter of its limit when it's made coarsely.
 
 ## Flowers
 
 A flower ([`SFlower`]) is rings of petals round a centre. A petal is a leaf of another shape, added as any leaf is, so
-it has its faces twice and a sheet with [`LEAF_VARIANTS`] kinds.
+it has its faces once and a sheet with [`LEAF_VARIANTS`] kinds.
 
 - A ring's petals are evenly round the flower, their feet on the centre's edge. Each ring is turned half a petal from
   the one outside it.

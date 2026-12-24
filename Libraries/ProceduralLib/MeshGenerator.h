@@ -60,7 +60,8 @@ struct SGeneratorValue
 //(GiveSlot); what material is in a slot is the holder's to say.
 //
 //Faces of a slot that share an image are of a sheet (CMeshSheet): theirs is the slot after the last for the first sheet, and so on, and
-//GetSheetSlot says which slot's material the sheet is of.  The generator has given them UVs in the sheet's image, in layer 0.  A slot's
+//GetSheetSlot says which slot's material the sheet is of, and IsSheetTwoSided whether its faces are to be drawn from behind too, as a leaf's
+//are, whatever that material says.  The generator has given them UVs in the sheet's image, in layer 0.  A slot's
 //other faces are for the holder to unwrap.
 //
 //One that grows may be given the meshes about it, in its own space (SetSurroundings), if it has a use for them (UsesSurroundings).  They
@@ -94,6 +95,7 @@ public:
 	virtual const char*	GetSlotName(int32 iSlot);
 	virtual int32		NumSheets(void);
 	virtual int32		GetSheetSlot(int32 iSheet);
+	virtual bool		IsSheetTwoSided(int32 iSheet);
 	virtual Ptr<CMeshSheet>		MakeSheet(ELifetime eLifetime, int32 iSheet);
 	virtual Ptr<CSolidTexture>	PlaceTexture(ELifetime eLifetime, int32 iSlot, Ptr<CSolidTexture> pTexture);
 

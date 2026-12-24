@@ -89,7 +89,7 @@ static const SMeshModifierParameter gasMeshPlantParameters[MPS_NumSettings] =
 	{ "Leaf turn",		MMPK_Float,	MMPU_Degrees,	0.0,	180.0,						137.5,	NULL,	0,	true },
 	{ "Leaf droop",		MMPK_Float,	MMPU_None,		0.0,	3.0,						0.1,	NULL,	0,	true },
 	MESH_LEAF_PARAMETERS
-	{ "Leaf faces",		MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					100000.0,	NULL,	0,	true },
+	{ "Leaf faces",		MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					50000.0,	NULL,	0,	true },
 
 	{ "Leaves to",		MMPK_Float,	MMPU_None,		0.0,	1.0,						1.0,	NULL,	0,	true },
 	{ "Flowers",		MMPK_Whole,	MMPU_None,		0.0,	80.0,						0.0,	NULL,	0 },
@@ -159,6 +159,7 @@ int32 CMeshPlant::NumSlots(void) { return MPL_NumSlots; }
 const char* CMeshPlant::GetSlotName(int32 iSlot) { return gaszMeshPlantSlots[iSlot]; }
 int32 CMeshPlant::NumSheets(void) { return MPH_NumSheets; }
 int32 CMeshPlant::GetSheetSlot(int32 iSheet) { return gaiMeshPlantSheetSlots[iSheet]; }
+bool CMeshPlant::IsSheetTwoSided(int32 iSheet) { return (iSheet == MPH_Leaves) || (iSheet == MPH_Petals); }
 const char* CMeshPlant::GetPresetsName(void) { return "Kind"; }
 int32 CMeshPlant::NumPresets(void) { return NumPlantKinds(); }
 const char* CMeshPlant::GetPresetName(int32 iPreset) { return GetPlantKind(iPreset)->szName; }

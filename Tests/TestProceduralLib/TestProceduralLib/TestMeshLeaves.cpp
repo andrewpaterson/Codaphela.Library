@@ -197,7 +197,7 @@ void TestMeshLeavesBent(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A leaf put on a mesh starts at its foot, goes the way it's told and
-// faces the way it's told, on both sides, in its variant's part of the
+// faces the way it's told, and that way only, in its variant's part of the
 // sheet.  One whose face is its way still has a face.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -216,7 +216,6 @@ void TestMeshLeavesPlaced(void)
 	int32				iFront;
 	int32				iAgainst;
 	int32				iOutside;
-	int					iHalf;
 	int					i;
 
 	pEditor = OTMalloc<CMeshEditor>(OTMalloc<CMesh>());
@@ -238,7 +237,6 @@ void TestMeshLeavesPlaced(void)
 	cPart.Finish();
 	AssertInt(cLeaves.NumLeafFaces() * 2, pcMesh->NumFaces());
 
-	iHalf = cLeaves.NumLeafFaces() / 2;
 	iFront = 0;
 	iAgainst = 0;
 	for (i = 0; i < pcMesh->NumFaces(); i++)
@@ -246,21 +244,17 @@ void TestMeshLeavesPlaced(void)
 		MeshFaceNormal(pcMesh, i, &sNormal, &sMiddle);
 		psNormal = pcMesh->mcNormals.mcNormals.Get(pcMesh->mcNormals.mcFaces.Get(i)->aiCornerNormals[0]);
 		iAgainst += (Float32Vec3Dot(&sNormal, psNormal) > 0.0f) ? 0 : 1;
-		if (i < iHalf)
+		if (i < cLeaves.NumLeafFaces())
 		{
 			iFront += (psNormal->y > 0.999f) ? 1 : 0;
 		}
-		else if (i < iHalf * 2)
-		{
-			iFront += (psNormal->y < -0.999f) ? 1 : 0;
-		}
 	}
-	AssertInt(iHalf * 2, iFront);
+	AssertInt(cLeaves.NumLeafFaces(), iFront);
 	AssertInt(0, iAgainst);
 	AssertFloat(1.0f, pcMesh->GetPosition(0)->x, 4);
 	AssertFloat(2.0f, pcMesh->GetPosition(0)->y, 4);
 	AssertFloat(3.0f, pcMesh->GetPosition(0)->z, 4);
-	AssertFloat(3.0f, pcMesh->GetPosition((int)pcMesh->NumCorners() / 4 - 1)->x, 4);
+	AssertFloat(3.0f, pcMesh->GetPosition((int)pcMesh->NumCorners() / 2 - 1)->x, 4);
 
 	iOutside = 0;
 	for (i = 0; i < pcMesh->NumFaces() * NUM_FACE_CORNERS; i++)
@@ -425,6 +419,10 @@ void TestMeshLeavesTree(void)
 	AssertInt(PSL_NumSlots, pTree->NumSlots());
 	AssertString("Leaf", pTree->GetSlotName(PSL_Leaf));
 	AssertInt(PSL_Leaf, pTree->GetSheetSlot(MGH_Leaves));
+	AssertTrue(pTree->IsSheetTwoSided(MGH_Leaves));
+	AssertTrue(pTree->IsSheetTwoSided(MGH_Petals));
+	AssertFalse(pTree->IsSheetTwoSided(MGH_Twigs));
+	AssertFalse(pTree->IsSheetTwoSided(MGH_Centres));
 	pTree->SetParameterValue(MTS_Age, 12);
 	pTree->SetParameterValue(MTS_LeafFaces, 1000000);
 	iLeaves = TestMeshLeavesCount(pTree, &fArea, &sFirst);

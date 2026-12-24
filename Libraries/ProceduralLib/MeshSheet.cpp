@@ -48,6 +48,7 @@ void CMeshSheet::Init(float32 fWidth, float32 fHeight, float32 fFiner)
 	mfHeight = fHeight;
 	mfFiner = fFiner;
 	miSlot = 0;
+	mbTwoSided = false;
 	PostInit();
 }
 
@@ -59,6 +60,7 @@ void CMeshSheet::Class(void)
 	U_Float32(mfHeight);
 	U_Float32(mfFiner);
 	U_Int32(miSlot);
+	U_Bool(mbTwoSided);
 }
 
 
@@ -90,6 +92,7 @@ Ptr<CMeshSheet> CMeshSheet::Copy(ELifetime eLifetime)
 	pCopy->mpMesh = OLMalloc<CMesh>(eLifetime);
 	pCopy->mpMesh->CopyFrom(&mpMesh);
 	pCopy->miSlot = miSlot;
+	pCopy->mbTwoSided = mbTwoSided;
 	return pCopy;
 }
 

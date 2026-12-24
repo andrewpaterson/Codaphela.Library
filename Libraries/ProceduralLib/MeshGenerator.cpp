@@ -70,6 +70,7 @@ int32 CMeshGenerator::NumSlots(void) { return 1; }
 const char* CMeshGenerator::GetSlotName(int32 iSlot) { return "Material"; }
 int32 CMeshGenerator::NumSheets(void) { return 0; }
 int32 CMeshGenerator::GetSheetSlot(int32 iSheet) { return 0; }
+bool CMeshGenerator::IsSheetTwoSided(int32 iSheet) { return false; }
 Ptr<CMeshSheet> CMeshGenerator::MakeSheet(ELifetime eLifetime, int32 iSheet) { return NULL; }
 Ptr<CSolidTexture> CMeshGenerator::PlaceTexture(ELifetime eLifetime, int32 iSlot, Ptr<CSolidTexture> pTexture) { return pTexture; }
 const char* CMeshGenerator::GetPresetsName(void) { return NULL; }

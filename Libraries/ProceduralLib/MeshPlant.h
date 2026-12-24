@@ -147,6 +147,7 @@ public:
 	Ptr<CSolidTexture>	MakePresetMaterial(ELifetime eLifetime, int32 iPreset, int32 iSlot) override;
 	int32				NumSheets(void) override;
 	int32				GetSheetSlot(int32 iSheet) override;
+	bool				IsSheetTwoSided(int32 iSheet) override;
 	Ptr<CMeshSheet>		MakeSheet(ELifetime eLifetime, int32 iSheet) override;
 
 	void				GetStem(SMeshPlantStem* psStem, int32 iStem);

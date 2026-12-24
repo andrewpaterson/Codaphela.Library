@@ -83,7 +83,7 @@ static const SMeshModifierParameter gasMeshTreeParameters[MTS_NumSettings] =
 	{ "Leaf angle",		MMPK_Float,	MMPU_Degrees,	0.0,	120.0,						55.0,	NULL,	0,	true },
 	{ "Leaf droop",		MMPK_Float,	MMPU_None,		0.0,	3.0,						0.3,	NULL,	0,	true },
 	MESH_LEAF_PARAMETERS
-	{ "Leaf faces",		MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					100000.0,	NULL,	0,	true },
+	{ "Leaf faces",		MMPK_Whole,	MMPU_None,		0.0,	1000000.0,					50000.0,	NULL,	0,	true },
 
 	{ "Blossom",		MMPK_Whole,	MMPU_None,		0.0,	8.0,						0.0,	NULL,	0 },
 	MESH_FLOWER_PARAMETERS

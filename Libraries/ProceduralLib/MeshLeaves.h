@@ -57,8 +57,8 @@ struct SMeshLeafCell
 
 //Adds leaves to a mesh, each a copy of one of a kind's variants (CLeaf) turned and sized.
 //
-//A leaf has faces both ways, each with corners of its own as their normals are opposite: renderers here pass over the backs of
-//faces, and what they'd light a back by is its front.
+//A leaf has faces one way only, and is seen from both: whoever draws them gives them a material that's two sided (CMaterialProperties'
+//mbTwoSided), as a generator says of their sheet (CMeshGenerator::IsSheetTwoSided).
 //
 //All of them have UVs in one sheet (MakeSheet) that has each variant once, pressed flat.  The sheet's mesh is where its texture is read:
 //there each leaf is 1 long, its foot at the origin, along y with its middle at x 0, and the variants 3 apart in z.  So a texture
@@ -75,14 +75,13 @@ public:
 	void					Kill(void);
 
 	void					AddLeaf(SMeshLeaf* psPlace) override;
-	int32					NumLeafFaces(void) override;  //Of both its sides.
+	int32					NumLeafFaces(void) override;
 
 	static Ptr<CMeshSheet>	MakeSheet(ELifetime eLifetime, SLeaf* psLeaf, uint32 uiSeed);
 
 protected:
 	static void				MakeLeaves(CLeaf* pacLeaves, SLeaf* psLeaf, uint32 uiSeed, SMeshLeafCell* psCell);
 	static void				AddUVs(CMesh* pcMesh, CLeaf* pcLeaf, int32 iVariant, SMeshLeafCell* psCell);
-	void					AddSide(CLeaf* pcLeaf, SMeshLeaf* psPlace, SFloat32Vec3* psAcross, SFloat32Vec3* psOut, bool bBack);
 };
 
 

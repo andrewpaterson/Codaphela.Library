@@ -79,6 +79,7 @@ bool CMeshGrown::UsesSurroundings(void) { return true; }
 int32 CMeshGrown::NumSlots(void) { return PSL_NumSlots; }
 int32 CMeshGrown::NumSheets(void) { return MGH_NumSheets; }
 int32 CMeshGrown::GetSheetSlot(int32 iSheet) { return gaiMeshGrownSheetSlots[iSheet]; }
+bool CMeshGrown::IsSheetTwoSided(int32 iSheet) { return (iSheet == MGH_Leaves) || (iSheet == MGH_Petals); }
 CGrowth* CMeshGrown::GetGrowth(void) { return &mcGrowth; }
 CStems* CMeshGrown::GetStems(void) { return &mcStems; }
 

@@ -97,6 +97,7 @@ public:
 	int32				NumSlots(void) override;
 	int32				NumSheets(void) override;
 	int32				GetSheetSlot(int32 iSheet) override;
+	bool				IsSheetTwoSided(int32 iSheet) override;
 	Ptr<CMeshSheet>		MakeSheet(ELifetime eLifetime, int32 iSheet) override;
 
 	bool				Grow(void);  //If it isn't.  False if it was stopped.
