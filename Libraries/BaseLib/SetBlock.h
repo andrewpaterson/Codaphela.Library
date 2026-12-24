@@ -85,7 +85,6 @@ public:
 	void				FreeNode(SSNode* psNode);
 	bool				GetInSorted(size iIndex, void** ppvData);
 	bool				PutInSorted(size iIndex, void** ppvData, size uiDataSize);
-	void*				GetDataInSorted(size iIndex);
 
 protected:
 	void				InsertHoldingIntoSorted(void);

@@ -257,11 +257,6 @@ Adds an internal entity named szName, with szContent as its text, to the entitie
 
 Whether uiChar can be read as text as it is: anything but `&`, `<` and `>`.
 
-### [`CXMLParser::FailOnErrorReturnOnFalse`]
-
-Logs a warning, `Expected [...].  Got parser error [...]` with the place, if eResult is [`TRIERROR`], and returns
-eResult.  Nothing calls it.
-
 ### [`CXMLParser::FailAlways`]
 
 Logs a warning that szExpected was expected, with the text parser's error if eResult is [`TRIERROR`] and the place in

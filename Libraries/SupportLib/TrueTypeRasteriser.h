@@ -58,7 +58,6 @@ public:
 	float32			GetAscent(void);
 	float32			GetDescent(void);
 	float32			GetLineHeight(void);
-	float32			GetAdvance(int iGlyph);
 	float32			GetTextWidth(char* szUTF8);
 
 	SCoverageSubpixel	Scale(int32 iFontUnits);

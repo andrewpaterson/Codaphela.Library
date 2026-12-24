@@ -86,7 +86,6 @@ public:
 	bool	Write(CChars* psz);
 
 	size	NumTools(void) const;
-	size	NumHoles(void);
 	size	NumSlots(void);
 
 	void	Hole(CExcellonCommandToolDefine* pcTool, SGerberPoint* psPoint);

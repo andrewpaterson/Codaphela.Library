@@ -47,10 +47,6 @@ Returns the descriptor of the evicted element at iIndex, 0 being the oldest.
 
 How many elements are to be evicted.
 
-### [`CMemoryCacheAllocation::GetEvictedArray`]
-
-Returns the array of evicted descriptors.  Nothing calls it.
-
 ### [`CMemoryCacheAllocation::Dump`]
 
 Prints a line for each evicted element: its length, address and links in hexadecimal, four bytes of each, and up to

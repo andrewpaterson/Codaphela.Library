@@ -366,40 +366,6 @@ CIndexedFile* CIndexedFiles::GetFile(uint32 uiFileIndex)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CIndexedFiles::GetUniqueFileNumber(lsize uiDataSize)
-{
-	//This method is used for testing only.
-
-	size			i;
-	CIndexedFile*	pcIndexedFile;
-	uint32			iFileNumber;
-	size			uiNumElements;
-
-	iFileNumber = INDEXED_FILE_NOT_FOUND;
-	uiNumElements = mcFiles.NumElements();
-	for (i = 0; i < uiNumElements; i++)
-	{
-		pcIndexedFile = mcFiles.Get(i);
-		if (pcIndexedFile->GetDataSize() == uiDataSize)
-		{
-			if (iFileNumber != INDEXED_FILE_NOT_FOUND)
-			{
-				return INDEXED_FILE_NOT_FOUND;
-			}
-			else
-			{
-				iFileNumber = pcIndexedFile->GetFileNumber();
-			}
-		}
-	}
-	return iFileNumber;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CIndexedFiles::GetFiles(CArrayIndexedFilePtr* papc)
 {
 	//This method is used for testing only.

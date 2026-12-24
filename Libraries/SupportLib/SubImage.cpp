@@ -158,19 +158,6 @@ int32 CSubImage::GetImageHeight(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SInt32Vec2 CSubImage::GetFullSize(void) const
-{
-	SInt32Vec2	sSize;
-
-	sSize.Init(GetFullWidth(), GetFullHeight());
-	return sSize;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 SInt32Vec2 CSubImage::GetImageSize(void) const
 {
 	SInt32Vec2	sSize;
@@ -297,19 +284,6 @@ SInt32Vec2 CSubImage::GetImageDestPos(int32 x, int32 y)
 
 	iPos.Init(x + GetImageLeft(), y + GetImageTop());
 	return iPos;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CSubImage::GetFullSourceBounds(CInt32Rect* pcReturn)
-{
-	pcReturn->msTopLeft.x = mcImageRect.msTopLeft.x - msOffsetTopLeft.x;
-	pcReturn->msTopLeft.y = mcImageRect.msTopLeft.y - msOffsetTopLeft.y;
-	pcReturn->msBottomRight.x = mcImageRect.msBottomRight.x + msOffsetBottomRight.x;
-	pcReturn->msBottomRight.y = mcImageRect.msBottomRight.y + msOffsetBottomRight.y;
 }
 
 

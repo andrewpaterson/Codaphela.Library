@@ -52,11 +52,3 @@ NULL szName finds the first element that has no name.
 
 Replaces the pointer, the number and the name of the element at iElementPos.  Past the end it does nothing.
 Nothing calls it.
-
-### [`CArrayNameIntAndPointer::RemoveWithData`]
-
-Removes the first element whose pointer has the same bytes as the pointer-sized value pv points at, moving the
-elements after it down; it does nothing if there is none.  This is a trap: pv is not the pointer to remove but the
-address of one, because it is passed to [`CArrayBlockBase::FindWithKey`] as an element to match the first field
-of.  Given the pointer that was added, it compares the first bytes of what that points at with each element's
-pointer.  Nothing calls it.

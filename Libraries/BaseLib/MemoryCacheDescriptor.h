@@ -25,7 +25,6 @@ public:
 	SMemoryCacheDescriptor*		GetPrev(void) const;
 
 	bool						IsSize(lsize iSize);
-	bool						IsNext(SMemoryCacheDescriptor* psDesc);
 	bool						IsPrev(SMemoryCacheDescriptor* psDesc);
 };
 

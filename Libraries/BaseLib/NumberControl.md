@@ -16,7 +16,6 @@ It gives a number's arithmetic two things:
 
 [`gbNumberControl`] says whether NumberInit has been called.  The number printer checks it and logs an error
 through [`FailNumberControlInitialised`] if not; [`CNumber`]'s own functions don't check.
-[`IsNumberControlInitialised`] is declared and has no body: a call of it doesn't link.
 
 The scratch pad is one stack for the whole program, with no lock: [`CNumber`] arithmetic that takes working
 numbers isn't safe on two threads at once.

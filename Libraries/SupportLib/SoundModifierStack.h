@@ -47,7 +47,6 @@ public:
 	template<class M, typename ... Args>
 	Ptr<M>					AddModifier(Args&& ... args);
 
-	void					SetSound(Ptr<CSound> pSound);
 	void					ApplyAll(void);  //The sound set is changed in place, so everything pointing to it sees the result.
 
 	int						NumModifiers(void);

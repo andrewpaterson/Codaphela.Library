@@ -232,16 +232,6 @@ EFatCode CFatFile::OpenFileByEntry(SFatDirectoryEntry* psEntry, uint8 uiAccessFl
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CFatFile::FatFileGetUniqueId(void) noexcept
-{
-	return GetFirstClusterFromFatEntry(&msFile.sDirectoryEntry.sRaw, IsFat32Volume());
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 EFatCode CFatFile::CounterClustersInFile(uint32* puiClustersInFile, fatEntry* puiPreviousCluster, fatEntry uiFirstCluster) noexcept
 {
 	EFatCode	eResult;
@@ -914,23 +904,6 @@ EFatCode CFatFile::Close(void) noexcept
 	return eResult;
 }
 #endif // __W65C816_ASSEMBLY__
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-const char* CFatFile::GetShortFileName(void) const noexcept
-{
-	if (mszName[0] == '\0')
-	{
-		return "<NOT YET SET>";
-	}
-	else
-	{
-		return mszName;
-	}
-}
 
 
 #ifndef __W65C816_ASSEMBLY__

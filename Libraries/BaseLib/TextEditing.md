@@ -412,10 +412,6 @@ Returns the caret's position.
 
 Returns the position the selection started at, or the caret's if nothing is selected.
 
-### [`CTextEditing::IsCaretAtRowEnd`]
-
-Whether the caret, at the start of a wrapped row, is drawn at the end of the row above.
-
 ### [`CTextEditing::GetCaretRow`]
 
 Returns the row of the view the caret is on.  It asks the view without checking that it has rows.

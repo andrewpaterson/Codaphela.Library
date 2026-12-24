@@ -157,7 +157,6 @@ bool CTextEditing::IsSingleLine(void) const { return mbSingleLine; }
 size CTextEditing::GetTabWidth(void) const { return muiTabWidth; }
 size CTextEditing::GetCaretPosition(void) const { return muiCaret; }
 size CTextEditing::GetAnchorPosition(void) const { return IsSelected() ? muiAnchor : muiCaret; }  //Where the selection started, the caret if nothing is selected.
-bool CTextEditing::IsCaretAtRowEnd(void) const { return mbCaretAtRowEnd; }
 size CTextEditing::GetCaretRow(void) const { return mpcView->FindRow(muiCaret, mbCaretAtRowEnd); }  //Only when the view has rows.
 int32 CTextEditing::GetCaretX(void) const { return mpcView->GetPositionX(muiCaret, mbCaretAtRowEnd); }  //Only when the view has rows.
 bool CTextEditing::IsSelected(void) const { return (muiAnchor != MAX_SIZE) && (muiAnchor != muiCaret); }

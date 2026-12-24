@@ -51,7 +51,6 @@ class CActionInputChordCriteria : public CInputChordCriteria
 public:
 	CInputSourceEvaluator*	mpcEvaluator;
 
-	void	SetEvaluator(CInputSourceEvaluator* pcEvaluator);
 };
 
 

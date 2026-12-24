@@ -922,21 +922,6 @@ lsize CFreeList::ByteSize(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CFreeList::SetAdditionalSize(size iSize)
-{
-	//Make sure no allocations have been done.
-	if ((mcList.GetHead() == NULL) && (mcList.GetTail() == NULL))
-	{
-		muiElementSize += (uint16)iSize;
-		muiStride = (uint16)CalculateStride();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 bool CFreeList::Contains(void* pvData, bool bIsAllocated)
 {
 	SFNode*		psNode;

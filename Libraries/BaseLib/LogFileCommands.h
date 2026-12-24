@@ -25,8 +25,6 @@ public:
 
 	bool	IsWrite(void) const;
 	bool	IsOpen(void) const;
-	bool	IsClose(void) const;
-	bool	IsDelete(void) const;
 	bool	IsTruncate(void) const;
 
 	const char*	GetType(void) const;

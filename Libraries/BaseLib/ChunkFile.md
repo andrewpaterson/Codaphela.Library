@@ -201,10 +201,6 @@ if it wrote none.  When writing they are zeros, since a chunk's hash is put in i
 
 - Returns: NULL if no chunk is open.
 
-### [`CChunkFile::ContainsChunks`]
-
-Whether the open chunk holds chunks.  Nothing calls it.
-
 ### [`CChunkFile::ReadChunkBegin`]
 
 Begins a chunk inside the open one, for reading: it finds the chunk's entry in the open chunk's index, seeks to the
@@ -224,13 +220,6 @@ what follows the chunk in the file ([`CChunkStackElement::iChunkEndPos`]).  Read
 many chunks, one after the other.
 
 - Returns: false if no chunk was open.  It can end the file's own chunk, leaving none open.
-
-### [`CChunkFile::ReadChunkEndAll`]
-
-Ends every chunk but the file's own: it frees their indexes and cuts the stack to one element.  It doesn't seek.
-Nothing calls it.
-
-- Returns: false if no chunk was open.
 
 ### [`CChunkFile::WriteChunkBegin`]
 
@@ -295,10 +284,6 @@ FindFirstChunkWithName calls it once it has the number.
 
 - Returns: the chunk's place in the index, or [`CHUNK_FILE_NOT_FOUND`] if there is none or the open chunk holds no
   chunks.
-
-### [`CChunkFile::GetNumChunksWithID`]
-
-How many chunks in the open chunk have the name numbered iName.  Nothing calls it.
 
 ### [`CChunkFile::ReadChunkNames`]
 

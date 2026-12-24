@@ -40,7 +40,6 @@ public:
 	filePos					Size(void) override;
 	bool					Truncate(filePos iSize) override;
 	bool					Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin) override;
-	bool					Eof(void);
 	bool					IsOpen(void) override;
 	bool					Flush(void) override;
 	bool					Delete(void) override;

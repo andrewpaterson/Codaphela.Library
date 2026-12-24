@@ -38,14 +38,6 @@ Gets the pointer at iIndex.  With pv it copies the pointer there; without, it re
 - `pv`: set to the pointer; left as it was past the end.
 - Returns: whether iIndex was in the array (with pv); where the pointer is kept, or NULL past the end (without).
 
-### [`CArrayTemplateEmbeddedPtr::HeadPtr`]
-
-Returns the first pointer, or NULL if the array is empty.  Nothing calls it.
-
-### [`CArrayTemplateEmbeddedPtr::TailPtr`]
-
-Returns the last pointer, or NULL if the array is empty.  Nothing calls it.
-
 ### [`CArrayTemplateEmbeddedPtr::QuickSort`]
 
 Sorts the pointers by their addresses ([`ComparePtrPtr`]), lowest first.

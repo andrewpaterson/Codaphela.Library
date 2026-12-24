@@ -107,13 +107,10 @@ public:
 	bool							IsBarShown(void) const;
 	void							SetOverflowMenu(bool bOverflow);
 	void							OpenOverflowMenu(void);
-	Ptr<CMenuContainer>				GetOverflowMenu(void) const;
 	void							SetBarEnd(Ptr<CComponent> pComponent);
 	Ptr<CComponent>					GetBarEnd(void) const;
 	size							IndexOf(Ptr<CTabComponent> pTab);
 	size							IndexOfPage(Ptr<CComponent> pPage);
-	Ptr<CTabComponent>				FindTabAt(int x, int y);
-	bool							IsTabShown(Ptr<CTabComponent> pTab);
 	size							NumShownTabs(void);
 	void							Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
 	void							Select(Ptr<CTabComponent> pTab);

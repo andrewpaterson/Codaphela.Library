@@ -93,17 +93,9 @@ Whether the record is in the data cache.
 
 Returns the record's bytes in the data cache, or NULL.
 
-### [`CIndexedDataDescriptor::SetIndexes`]
-
-Sets the record's data file and byte offset.  It doesn't change the size on disk.  Nothing calls it.
-
 ### [`CIndexedDataDescriptor::GetFileIndex`]
 
 Returns the number of the record's data file.  Nothing calls it.
-
-### [`CIndexedDataDescriptor::GetPositionInFile`]
-
-Returns the record's byte offset in its data file.  Nothing calls it.
 
 ### [`CIndexedDataDescriptor::GetFileDataIndex`]
 

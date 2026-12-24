@@ -397,10 +397,6 @@ read, node by node in the keys' order ([`CMapTemplateTemplate::PutInSorted`]): t
 
 - Returns: false if iIndex is further past the sorted array, or there isn't the memory.
 
-### [`CMapBlock::GetKeyInSorted`]
-
-Returns the key of the node at iIndex of the sorted array, or NULL past its end.  Nothing calls it.
-
 ### [`CMapBlock::InsertHoldingIntoSorted`]
 
 Merges the holding arrays into the sorted array ([`CArrayBlockSorted::InsertHoldingIntoSorted`]).  Pack and

@@ -585,16 +585,6 @@ void CW65CCore::ToInstructionDescription(CChars* psz)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CW65CCore::GetAddressValueHex(CChars* psz, bool bAppend0x)
-{
-	ToAddressHexString(psz, GetAddress(), bAppend0x);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CW65CCore::GetAccumulatorValueHex(CChars* psz, bool bAppend0x)
 {
 	Append0x(psz, bAppend0x);
@@ -664,17 +654,6 @@ void CW65CCore::GetDirectPageValueHex(CChars* psz, bool bAppend0x)
 void CW65CCore::GetProgramCounterValueHex(CChars* psz, bool bAppend0x)
 {
 	ToAddressHexString(psz, GetProgramCounter(), bAppend0x);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CW65CCore::GetDataValueHex(CChars* psz, bool bAppend0x)
-{
-	Append0x(psz, bAppend0x);
-	To16BitHexString(psz, GetData16Bit());
 }
 
 
@@ -2471,16 +2450,6 @@ void CW65CCore::IncrementProgramAddress(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CW65CCore::DecrementProgramCounter(void)
-{
-	msState.cProgramCounter.Offset(-1);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CW65CCore::IncrementStackPointer(void)
 {
 	msState.uiStackPointer++;
@@ -2860,38 +2829,6 @@ CW65BCDResult CW65CCore::BCDAdd8Bit(uint16 uiBCDFirst, uint16 uiBCDSecond, bool 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CW65BCDResult CW65CCore::BCDAdd16Bit(uint16 uiBCDFirst, uint16 uiBCDSecond, bool bCarry)
-{
-	uint16		uiShift;
-	uint16		uiResult;
-	uint16		uiDigitOfFirst;
-	uint16		uiDigitOfSecond;
-	CW65BCDResult	cResult;
-	CW65BCDResult	cBCD8BitResult;
-
-	uiResult = 0;
-	uiShift = 0;
-	while (uiShift < 16)
-	{
-		uiDigitOfFirst = uiBCDFirst & 0xFF;
-		uiDigitOfSecond = uiBCDSecond & 0xFF;
-		cBCD8BitResult = BCDAdd8Bit(uiDigitOfFirst, uiDigitOfSecond, bCarry);
-		bCarry = cBCD8BitResult.mbCarry;
-		uiResult = uiResult | (cBCD8BitResult.muiValue << uiShift);
-		uiShift += 8;
-		uiBCDFirst = uiBCDFirst >> uiShift;
-		uiBCDSecond = uiBCDSecond >> uiShift;
-	}
-
-	cResult.Init(uiResult, bCarry);
-	return cResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 CW65BCDResult CW65CCore::BCDSubtract8Bit(uint16 uiBCDFirst, uint16 uiBCDSecond, bool bBorrow)
 {
 	uint16		uiShift;
@@ -2919,38 +2856,6 @@ CW65BCDResult CW65CCore::BCDSubtract8Bit(uint16 uiBCDFirst, uint16 uiBCDSecond, 
 		uiShift += 4;
 		uiBCDFirst >>= uiShift;
 		uiBCDSecond >>= uiShift;
-	}
-
-	cResult.Init(uiResult, bBorrow);
-	return cResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CW65BCDResult CW65CCore::BCDSubtract16Bit(uint16 uiBCDFirst, uint16 uiBCDSecond, bool bBorrow)
-{
-	uint16		uiShift;
-	uint16		uiResult;
-	uint16		uiDigitOfFirst;
-	uint16		uiDigitOfSecond;
-	CW65BCDResult	cResult;
-	CW65BCDResult	cBCD8BitResult;
-
-	uiShift = 0;
-	uiResult = 0;
-	while (uiShift < 16)
-	{
-		uiDigitOfFirst = (uiBCDFirst & 0xFF);
-		uiDigitOfSecond = (uiBCDSecond & 0xFF);
-		cBCD8BitResult = BCDSubtract8Bit(uiDigitOfFirst, uiDigitOfSecond, bBorrow);
-		bBorrow = cBCD8BitResult.mbCarry;
-		uiResult = uiResult | (cBCD8BitResult.muiValue << uiShift);
-		uiShift += 8;
-		uiBCDFirst = uiBCDFirst >> uiShift;
-		uiBCDSecond = uiBCDSecond >> uiShift;
 	}
 
 	cResult.Init(uiResult, bBorrow);

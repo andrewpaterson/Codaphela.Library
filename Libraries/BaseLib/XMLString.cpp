@@ -116,73 +116,6 @@ ETristate ParseXMLStringSuccess(CChars* psz, char* szString, size* piLength)
 //
 //
 /////////////////////////////////////////////////////////////////////////
-ETristate ParseXMLTextString(CTextParser* pcTextParser, char* szString, size* piLength)
-{
-	char		c;
-	ETristate	tResult;
-	size		i;
-	CChars		sz;
-
-	sz.Init();
-	for (i = 0;; i++)
-	{
-		tResult = pcTextParser->GetCharacter(&c);
-		if (tResult != TRITRUE)
-		{
-			if (i == 0)
-			{
-				sz.Kill();
-				return TRIFALSE;
-			}
-			return ParseXMLStringSuccess(&sz, szString, piLength);
-		}
-
-		if (XMLParserIsAllowedTextChar(c))
-		{
-			sz.Append(c);
-		}
-		else
-		{
-			if (c == '&')
-			{
-				pcTextParser->PushPosition();
-				tResult = XMLParserParseTextReplacement(pcTextParser, &sz);
-				if (tResult == TRIERROR)
-				{
-					pcTextParser->PopPosition();
-					sz.Kill();
-					return TRIERROR;
-				}
-				else if (tResult == TRIFALSE)
-				{
-					pcTextParser->StepLeft();
-					if (i == 0)
-					{
-						sz.Kill();
-						return TRIFALSE;
-					}
-					return ParseXMLStringSuccess(&sz, szString, piLength);
-				}
-			}
-			else
-			{
-				pcTextParser->StepLeft();
-				if (i == 0)
-				{
-					sz.Kill();
-					return TRIFALSE;
-				}
-				return ParseXMLStringSuccess(&sz, szString, piLength);
-			}
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-/////////////////////////////////////////////////////////////////////////
 ETristate ParseXMLValueString(CTextParser* pcTextParser, char* szString, size* piLength)
 {
 	size		iPos;
@@ -245,18 +178,5 @@ ETristate ParseXMLValueString(CTextParser* pcTextParser, char* szString, size* p
 		pcTextParser->SetErrorEndOfFile();
 		return TRIERROR;
 	}
-}
-
-
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-ETristate ParseXMLStringUnset(CTextParser* pcTextParser, char* szString, size* piLength)
-{
-	gcLogger.Error2(__METHOD__, " XML String Parser not set.", NULL);
-	return TRIERROR;
 }
 

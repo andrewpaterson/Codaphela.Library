@@ -244,21 +244,6 @@ char* DoubleToString(double d, uint16 uiDecimals)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* IntToFlags(uint32 uiInt)
-{
-	char*	sz;
-	size	uiCount;
-
-	uiCount = IncrementLogToStringCount();
-	sz = gaszLogToStringScratchPad[uiCount];
-	return FlagsToString(sz, LOG_TO_STRING_MAX_LENGTH, uiInt);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 char* ShortToFlags(uint16 uiShort)
 {
 	char*	sz;

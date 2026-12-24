@@ -288,11 +288,6 @@ Returns how many of psNode's elements are used.
 
 How many nodes the list has, counted by walking them.  The node kept aside isn't one of them.
 
-### [`CFreeList::SetAdditionalSize`]
-
-Adds iSize bytes to the element size and works the stride out again, if the list has no nodes yet; otherwise it
-does nothing.  Nothing calls it.
-
 ### [`CFreeList::GetElementSize`]
 
 Returns how many bytes an element holds.

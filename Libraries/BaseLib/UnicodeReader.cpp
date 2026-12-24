@@ -199,23 +199,6 @@ uint32 CUnicodeReader::MakeCodePointUint32FromBuffer(uint8* puiCodePointBuffer, 
 
 
 //////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-uint16 CUnicodeReader::MakeCodePointUint16FromBuffer(uint8* puiCodePointBuffer, size uiBufferLength)
-{
-	uint16	uiCodePoint;
-
-	uiCodePoint = puiCodePointBuffer[0];
-	if (uiBufferLength == 2)
-	{
-		uiCodePoint |= (uint32)puiCodePointBuffer[1] << 8;
-	}
-	return uiCodePoint;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
 //
 // GetCodePointMulti for the readers of encodings that have a joiner.
 // puiPos is the reader's position, which must be before the text's end.

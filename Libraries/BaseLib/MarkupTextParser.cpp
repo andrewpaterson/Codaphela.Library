@@ -196,22 +196,6 @@ void CMarkupTextParser::LogErrorTagNotFound(CMarkupTag* pcParentTag, char* szExp
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMarkupTextParser::LogErrorTagWasEmpty(CMarkupTag* pcTag)
-{
-	CChars	szError;
-
-	szError.Init();
-	TagToError(&szError, pcTag);
-	szError.Append(" Tag body did not contain text.");
-	gcLogger.Error(szError.Text());
-	szError.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CMarkupTextParser::TagToError(CChars* psz, CMarkupTag* pcParentTag)
 {
 	CMarkupTag*	pcTag;

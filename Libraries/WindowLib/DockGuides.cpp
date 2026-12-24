@@ -620,7 +620,3 @@ SDockGuide* CDockGuides::FindGuide(EDockTargetKind eKind, EDockSide eSide, CDock
 	return NULL;
 }
 
-
-size		CDockGuides::NumGuides(void) const { return masGuides.NumElements(); }
-SDockGuide*	CDockGuides::GetGuide(size uiIndex) { return masGuides.Get(uiIndex); }
-

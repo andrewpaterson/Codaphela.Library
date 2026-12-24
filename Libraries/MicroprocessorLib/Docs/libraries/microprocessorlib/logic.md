@@ -21,7 +21,7 @@ ones.
 The timeline owns what is added to it: an event is killed and freed once it has executed or been removed.  An owner
 that keeps pointers to its events (a chip its pending events, a port its slews) drops them in
 [`CEvent::RemoveFromOwner`], called on both.  If adding fails the caller still owns the event;
-[`CTimeline::AddNewEvent`] and [`CTimeline::AddNewFutureEvent`] free it for the caller instead.  An event removed
+[`CTimeline::AddNewFutureEvent`] frees it for the caller instead.  An event removed
 while its own time's events are executing isn't executed and is freed after them.  Where Logicim throws (an event
 in the past), the timeline logs an error and returns false.  Logicim's `#!text Simulation` is only the timeline's
 context ([`CTimeline::GetContext`]), which is the [`CCircuitSimulation`].

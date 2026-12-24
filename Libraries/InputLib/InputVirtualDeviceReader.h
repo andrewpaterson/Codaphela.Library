@@ -31,7 +31,6 @@ class CInputVirtualDeviceReader
 
 	void	Read();
 	void	ReadVariables();
-	void	ReadVirtualDevices();
 };
 
 

@@ -409,7 +409,6 @@ const char* CPort::GetName(void) const { return mszName.Text(); }
 EPortType CPort::GetPortType(void) const { return meType; }
 CTrace* CPort::GetTrace(void) const { return mpcTrace; }
 CPortHolder* CPort::GetHolder(void) const { return mpcHolder; }
-bool CPort::IsExplicit(void) const { return mbExplicit; }
 bool CPort::IsJoined(void) const { return mpcJoined != NULL; }
 CPort* CPort::GetJoined(void) const { return mpcJoined; }
 float32 CPort::GetPassVoltage(void) const { return mfPassVoltage; }

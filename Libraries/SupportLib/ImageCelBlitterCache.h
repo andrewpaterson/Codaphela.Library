@@ -58,7 +58,6 @@ public:
 
 	Ptr<CImageBlitter>	GetImageBlitter(Ptr<CImageCel> pCel);
 	CImageBlitter*		FindImageBlitter(CImageCel* pcCel);
-	bool				HasImageBlitter(Ptr<CImageCel> pCel);
 	size				NumImageBlitters(void);
 
 	bool				Matches(Ptr<CImage> pImage);

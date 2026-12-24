@@ -491,20 +491,6 @@ bool CChannels::IsChannelRemoved(size iChannel)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CChannels::IsChannelAdded(size iChannel)
-{
-	if (IsChanging())
-	{
-		return (mpsChangingDesc->asAddedChannels.FindWithSizeKey(iChannel, 0) != ARRAY_ELEMENT_NOT_FOUND);
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CChannels::IsChanging(void) const
 {
 	return (mpsChangingDesc != NULL);
@@ -1224,20 +1210,6 @@ bool CChannels::IsSameFormat(CChannels* psOther)
 		return true;
 	}
 	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CChannels::IsIgnored(void) const
-{
-	if (IsChanging())
-	{
-		return false;
-	}
-	return miBitStride == 0;
 }
 
 

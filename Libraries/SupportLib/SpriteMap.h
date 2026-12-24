@@ -86,7 +86,6 @@ public:
 	void						BeginChange(void);
 	void						EndChange(void);
 
-	void						FindImageCels(CInt32Rect* pcRectangle, MapImageCelFunction pSpriteFunction);
 
 	bool						GetImageDestBounds(CInt32Rect* pcRect);
 	bool						GetFullDestBounds(CInt32Rect* pcRect);

@@ -54,6 +54,5 @@ void CNativeSoundMixer::Kill(void)
 bool CNativeSoundMixer::IsOpen(void) const { return muiSampleRate != 0; }
 uint32 CNativeSoundMixer::GetSampleRate(void) const { return muiSampleRate; }
 uint64 CNativeSoundMixer::NumDroppedFrames(void) const { return muiDroppedFrames; }
-CSoundMixer* CNativeSoundMixer::GetMixer(void) const { return mpcMixer; }
 CNativeSoundFactory* CNativeSoundMixer::GetFactory(void) const { return mpcSoundFactory; }
 

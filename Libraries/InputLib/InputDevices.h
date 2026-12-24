@@ -54,7 +54,6 @@ public:
 
 	bool						Read(const char* szDirectory);
 
-	CInputDeviceDesc*			CreateDeviceDescription(void);
 
 	CInputDataFormat*			AddFormat(const char* szName);
 	CInputDevice*				CreateDevice(CInputDeviceDesc* pcDesc);
@@ -66,7 +65,6 @@ public:
 	CInputDeviceDesc*			GetDescriptionForVirtualDesc(CInputVirtualDeviceDesc* pcVirtualDesc);
 
 	CInputDevice*				GetDevice(int iDeviceID);
-	void						GetDevicesForCategory(CArrayInputDevicePtr* pcDevices, const char* szCategory);
 	void						GetDevicesForDeviceDesc(CArrayInputDevicePtr* pcDevices, CInputDeviceDesc* pcDesc);
 	CInputDevice*				GetDeviceForVirtualSourceDesc(CInputVirtualSourceDesc* pcVirtualSourceDesc);
 	CInputDevice*				GetDeviceForSourceDesc(CInputSourceDesc* pcSourceDesc, int iDescID);

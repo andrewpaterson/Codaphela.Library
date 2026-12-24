@@ -534,26 +534,6 @@ lsize CChunkFile::FindNextChunkWithName(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-lsize CChunkFile::GetNumChunksWithID(chunkName iName)
-{
-	CChunkStackElement*		psElement;
-
-	psElement = mcChunkStack.Tail();
-	if (psElement)
-	{
-		if (psElement->bContainsChunks)
-		{
-			return psElement->cChunkIndex.GetNumChunksWithName(iName);
-		}
-	}
-	return 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 lsize CChunkFile::GetNumChunks(void)
 {
 	CChunkStackElement*		psElement;
@@ -747,23 +727,6 @@ void* CChunkFile::GetMD5Hash(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CChunkFile::ContainsChunks(void)
-{
-	CChunkStackElement*		psElement;
-
-	psElement = mcChunkStack.Tail();
-	if (psElement)
-	{
-		return psElement->bContainsChunks;
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 size CChunkFile::StackDepth(void)
 {
 	return mcChunkStack.NumElements();
@@ -829,31 +792,5 @@ char* CChunkFile::GetTailChunkNameForIndex(lsize iIndex)
 	}
 
 	return mmsziNames.GetWithValue(iName);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CChunkFile::ReadChunkEndAll(void)
-{
-	size		i;
-	size		uiNumElements;
-
-	if (mcChunkStack.NumElements() > 0)
-	{
-		uiNumElements = mcChunkStack.NumElements();
-		for (i = 1; i < uiNumElements; i++)
-		{
-			mcChunkStack.Get(i)->cChunkIndex.Kill();
-		}
-		mcChunkStack.SetUsedElements(1);
-		return true;
-	}
-	else
-	{
-		return false;
-	}
 }
 

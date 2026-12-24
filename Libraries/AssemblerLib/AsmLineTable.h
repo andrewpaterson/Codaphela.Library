@@ -90,7 +90,6 @@ public:
 	char*					GetFile(size uiIndex);
 	size					NumFingerprints(void) const;
 	SAsmLineFingerprint*	GetFingerprint(size uiIndex);
-	SAsmLineFingerprint*	FindFingerprint(const char* szLabel);
 
 	bool					WriteChunks(CChunkFile* pcChunkFile);
 	bool					ReadChunks(CChunkFile* pcChunkFile);

@@ -149,7 +149,6 @@ public:
 	Ptr<CComponent>	GetFindNote(void) const;
 
 	void			SetSelectOnHover(bool bSelectOnHover);
-	bool			IsSelectOnHover(void) const;
 	void			SetDoubleClickActivates(bool bDoubleClickActivates);
 	bool			IsDoubleClickActivates(void) const;
 	void			SetPageRows(int32 iPageRows);

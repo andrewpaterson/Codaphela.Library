@@ -213,8 +213,6 @@ void CNativeWindow::WaitForEvents(int64 iMilliseconds)
 //
 //////////////////////////////////////////////////////////////////////////
 CNativeWindow* CNativeWindow::GetOwner(void) const { return mpcOwner; }
-SInt32Vec2 CNativeWindow::GetRequestedSize(void) const { return msRequestedSize; }
-SInt32Vec2 CNativeWindow::GetMinimumSize(void) const { return msMinimumSize; }
 bool CNativeWindow::IsEnabled(void) const { return mbEnabled; }
 
 

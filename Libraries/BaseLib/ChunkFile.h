@@ -65,13 +65,11 @@ public:
 	lsize		FindNextChunkWithName(void);
 	lsize		GetNumChunks(void);
 	void*		GetMD5Hash(void);
-	bool		ContainsChunks(void);
 
 	bool		ReadChunkBegin(lsize iChunkIndex);
 	bool		ReadChunkBegin(const char* szName);
 	bool		ReadChunkEnd(void);
 	bool		ReadChunkEnd(size iNumChunksToEnd);
-	bool		ReadChunkEndAll(void);
 
 	bool		WriteChunkBegin(void);
 	bool		WriteChunkEnd(const char* szChunkName);
@@ -86,7 +84,6 @@ public:
 
 protected:
 	lsize		FindFirstChunkWithID(chunkName iName);
-	lsize		GetNumChunksWithID(chunkName iName);
 	bool		ReadChunkNames(void);
 	bool		WriteChunkNames(void);
 	bool		WriteChunkEnd(chunkName iChunkName);

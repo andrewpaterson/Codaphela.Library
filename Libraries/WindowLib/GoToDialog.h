@@ -95,7 +95,6 @@ public:
 	bool			Show(void);
 
 	void				SetText(const char* szText);
-	void				SelectTab(size uiTab);
 	size				GetTab(void);
 	size				NumResults(void) const;
 	SGoToItem*			GetResult(size uiIndex);

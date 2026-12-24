@@ -26,7 +26,6 @@ public:
 
 protected:
 	void	WriteObject(CGerberVectorObject* pcObject);
-	void	WriteParts(CGerberVectorObject* pcObject, size uiFirstPart, size uiEndPart, bool bExposure);
 	void	WritePath(CGerberVectorObject* pcObject, size uiStart, size uiEnd);
 	void	WriteRectangle(SFloat64Vec2* psMinimum, SFloat64Vec2* psMaximum, const char* szFill);
 	void	WriteMaskStart(int iMask, SFloat64Vec2* psMinimum, SFloat64Vec2* psMaximum);

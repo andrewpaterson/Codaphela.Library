@@ -154,8 +154,3 @@ and text layout ask it after GetCodePointUint16.
 
 Makes a code point from the bytes GetCodePointMulti put in a buffer for it: uiBufferLength bytes, the lowest
 first.  The length must be 4 or less.
-
-### [`CUnicodeReader::MakeCodePointUint16FromBuffer`]
-
-Makes a code point from one byte of a buffer, or from two when uiBufferLength is 2, the lowest first.  Nothing
-calls it.

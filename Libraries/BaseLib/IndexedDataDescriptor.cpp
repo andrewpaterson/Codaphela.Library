@@ -181,16 +181,6 @@ void* CIndexedDataDescriptor::GetCache(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexedDataDescriptor::SetIndexes(int iFileIndex, filePos iIndexInFile)
-{
-	msFileDescriptor.mcFileIndex.SetIndex(iFileIndex, iIndexInFile);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CIndexedDataDescriptor::Update(CIndexedDataDescriptor* pcNew)
 {
 	bool	bUpdated;
@@ -236,6 +226,5 @@ CFileDataIndex CIndexedDataDescriptor::GetFileDataIndex(void)
 //
 //////////////////////////////////////////////////////////////////////////
 int CIndexedDataDescriptor::GetFileIndex(void) const { return msFileDescriptor.mcFileIndex.muiFile; }
-filePos CIndexedDataDescriptor::GetPositionInFile(void) const { return msFileDescriptor.mcFileIndex.mulliFilePos; }
 const CFilePosIndex* CIndexedDataDescriptor::GetFilePosIndex(void) const { return &msFileDescriptor.mcFileIndex; }
 

@@ -45,7 +45,6 @@ public:
 
 	void*		GetBufferPointer(void) const;
 	lsize		GetBufferSize(void) const;
-	void		SetBufferPointer(void* pvBuffer);
 	void		SetBufferSize(lsize iBufferSize);
 
 	bool		Open(EFileMode eFileMode) override;

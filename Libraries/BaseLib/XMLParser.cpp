@@ -161,30 +161,6 @@ ETristate CXMLParser::Parse(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CXMLParser::FailOnErrorReturnOnFalse(ETristate eResult, char* szExpected)
-{
-	CChars	szError;
-
-	if (eResult == TRIERROR)
-	{
-		szError.Init("Expected [");
-		szError.Append(szExpected);
-		szError.Append("].  Got ");
-		mcParser.AppendError(&szError);
-		szError.Append('.');
-		szError.AppendNewLine();
-		mcParser.PrintPosition(&szError);
-		mpcLogger->Warning(szError.Text());
-		szError.Kill();
-	}
-	return eResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 ETristate CXMLParser::FailAlways(ETristate eResult, const char* szExpected)
 {
 	CChars	szError;

@@ -153,7 +153,6 @@ public:
 	size		NumAxes(void) const;
 	STrueTypeAxis*	GetAxis(size uiAxis);
 	bool		SetAxis(const char* szTag, float32 fValue);
-	bool		SetAxisFixed(const char* szTag, STrueTypeFixed sValue);
 	float32		GetAxisValue(const char* szTag);
 	void		ResetAxes(void);
 	size		NumNamedInstances(void) const;

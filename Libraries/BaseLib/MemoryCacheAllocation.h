@@ -21,7 +21,6 @@ public:
 	SMemoryCacheDescriptor*		Get(size iIndex);
 	size						NumElements(void) const;
 
-	const CArrayVoidPtr*		GetEvictedArray(void) const;
 
 	void						Dump(size iDescriptorSize);
 };

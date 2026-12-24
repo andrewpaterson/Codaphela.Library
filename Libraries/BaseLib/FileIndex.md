@@ -34,7 +34,7 @@ Whether it names a file: muiFile isn't MAX_UINT32.
 
 ### [`CFilePosIndex::SetIndex`]
 
-Sets the file's number and the offset.  [`CIndexedDataDescriptor::SetIndexes`] calls it.
+Sets the file's number and the offset.
 
 ### [`CFilePosIndex::ToFileDataIndex`]
 

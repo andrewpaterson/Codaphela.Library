@@ -219,9 +219,6 @@ void CPopup::SetKeepsTop(bool bKeepsTop)
 }
 
 
-bool CPopup::IsKeepsTop(void) const { return mbKeepsTop; }
-
-
 int32 CPopup::GetMaximumHeight(void) const { return miMaximumHeight; }
 Ptr<CScrollPane> CPopup::GetScrollPane(void) const { return mpScrollPane; }
 

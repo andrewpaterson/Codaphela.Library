@@ -130,7 +130,6 @@ public:
 			CBaseObject*		GetEmbeddingContainer(void);
 			bool				IsEmbeddingContainerAllocatedInObjects(void);
 			bool				IsEmbedded(void) const;
-			bool				IsNotEmbedded(void) const;
 	virtual bool				IsInitialised(void) =0;
 	virtual bool				IsRoot(void) const =0;
 	virtual size				GetEmbeddedIndex(CEmbeddedObject* pcEmbedded);
@@ -184,7 +183,6 @@ public:
 	virtual size				NumStackFroms(void);
 			CStackPointer*		GetFirstStackFrom(void) const;
 
-			size				NumTotalFroms(void);
 			bool				ContainsFrom(CEmbeddedObject* pcBaseObject);
 	virtual CClass*				GetClass(void) const =0;
 	virtual bool				HasNes(void) const =0;
@@ -196,7 +194,6 @@ public:
 	virtual CObjects*			GetObjectsThisIn(void) =0;
 			char*				PrintObject(CChars* psz);
 			char*				PrintObject(CChars* psz, bool bEmbedded, bool bPointerMemory = true);
-			bool				FailExpectedToBeInitialised(const char* szMethod);
 			bool				FailExpectedToNotBeInitialised(const char* szMethod);
 			bool				FailCantInitFreedObject(const char* szMethod);
 			bool				FailNotExpectedToBeEmbedded(const char* szMethod);

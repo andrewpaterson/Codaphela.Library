@@ -121,7 +121,6 @@ public:
 
 	void*	Get(Count iIndex);
 	void*	SafeGet(Count iIndex);
-	Count	GetAdjustedIndex(Count iIndex);
 	void*	GetData(void) const;
 	void	GetHeader(SArrayHeaderBase<SIZE>* psHeader);
 	Count	GetIndex(void* pvData);

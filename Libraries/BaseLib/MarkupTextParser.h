@@ -36,7 +36,6 @@ public:
 
 	static void			LogError(CMarkupTag* pcTag, const char* szError);
 	static void			LogErrorTagNotFound(CMarkupTag* pcParentTag, char* szExpectedTag);
-	static void			LogErrorTagWasEmpty(CMarkupTag* pcTag);
 
 private:
 	static void			TagToError(CChars* psz, CMarkupTag* pcParentTag);

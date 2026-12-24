@@ -605,8 +605,8 @@ Makes every line end in the text a line feed, in place ([`PassifyNewlines`]), an
 a "\r\n" becomes "\n", and so does a carriage return alone.  [`CTextFile`], [`CPropertiesFile`] and
 [`CMarkupBase::Print`] call it on text from outside.
 
-The comment above it in the header, "Suspicious... should be in CharsHelper or something", is about this,
-MakeCPlusPlus and FindLineContaining.
+The comment above it in the header, "Suspicious... should be in CharsHelper or something", is about this
+and MakeCPlusPlus.
 
 ### [`CCharsBase::MakeCPlusPlus`]
 
@@ -615,17 +615,6 @@ line feed written as "\n" inside the quotes with a real line feed after them.  A
 a carriage return are escaped with a backslash, and any other character that isn't printable ASCII below 128 is a
 backslash and three octal digits.  Bytes of 128 and more are left as they are.  An empty string becomes two quotes.
 Only its test calls it.
-
-### [`CCharsBase::FindLineContaining`]
-
-Finds the line that szPosition, a pointer into this string's text, is in.  It walks the text to that character
-counting line feeds.  Nothing calls it.
-
-When szPosition points at a line feed, the line returned is the one after it and the number is the one it ends.
-When it points outside the text, the last line and the count of all the line feeds come back.
-
-- `piLineNumber`: gets how many line feeds are before szPosition, so 0 for the first line.  It may be NULL.
-- Returns: the start of the line.
 
 ### [`CCharsBase::Dump`]
 

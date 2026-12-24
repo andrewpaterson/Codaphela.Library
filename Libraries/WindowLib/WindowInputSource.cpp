@@ -542,4 +542,4 @@ const char* CWindowInputSource::GetName(CInputSourceDesc* pcSource) { return pcS
 size CWindowInputSource::NumEvents(void) const { return masEvents.NumElements(); }
 bool CWindowInputSource::GetEvictionDelay(uint32* puiMilliseconds) { return mpcVirtual->GetChords()->GetEvictionDelay(puiMilliseconds); }
 SWindowInputEvent* CWindowInputSource::GetEvent(size uiIndex) { return masEvents.Get(uiIndex); }
-CInputVirtualDevice* CWindowInputSource::GetVirtualDevice(void) const { return mpcVirtual; }
+

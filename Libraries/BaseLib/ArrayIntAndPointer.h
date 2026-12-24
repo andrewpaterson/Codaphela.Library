@@ -36,7 +36,6 @@ public:
 	void*	GetPtr(size iElementPos);
 	void*	SafeGetPtr(size iElementPos);
 	uint	GetType(size iElementPos);
-	uint	SafeGetType(size iElementPos);
 	void	Set(size iElementPos, void* pvData, uint uiType);
 	void	Remove(void* pv);
 	void*	InsertIntoSorted(DataCompare fCompare, void* pvElement, uint uiType);

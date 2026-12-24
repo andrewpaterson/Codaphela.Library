@@ -85,8 +85,6 @@ public:
 	bool					IsChanging(void) const;
 	bool					IsSameFormat(CChannels* psOther);
 	bool					IsChannelRemoved(size iChannel);
-	bool					IsChannelAdded(size iChannel);
-	bool					IsIgnored(void) const;
 
 	bool					Is8BitAligned(size iBitStart, size iBitLength);
 	size					CalculateByteStride(size iBitStride);

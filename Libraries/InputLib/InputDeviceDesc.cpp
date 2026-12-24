@@ -93,36 +93,6 @@ bool CInputDeviceDesc::Is(const char* szID)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CInputDeviceDesc::HasTag(const char* szTagName)
-{
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CInputSourceDesc* CInputDeviceDesc::AddStateInput(const char* szFriendlyName)
-{
-	return AddInput(ISET_State, szFriendlyName);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CInputSourceDesc* CInputDeviceDesc::AddDeltaInput(const char* szFriendlyName)
-{
-	return AddInput(ISET_Delta, szFriendlyName);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 CInputSourceDesc* CInputDeviceDesc::AddInput(EInputSourceType eType, const char* szFriendlyName)
 {
 	CInputSourceDesc*	pcSource;
@@ -292,22 +262,6 @@ CInputCategory* CInputDeviceDesc::GetCategory(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CInputVirtualDeviceSwitch* CInputDeviceDesc::AddVariableSwitch(CInputDeviceVariableValue* pcVariableValue)
-{
-	//Er, you need the device as well I think.
-
-	CInputVirtualDeviceSwitch*	pcInputVirtualDeviceSwitch;
-
-	pcInputVirtualDeviceSwitch = macSwitches.Add();
-	pcInputVirtualDeviceSwitch->Init(pcVariableValue);
-	return pcInputVirtualDeviceSwitch;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CInputDeviceDesc::Copy(CInputDeviceDesc* pcSourceDesc)
 {
 	//This assumes Init has already been called.
@@ -385,19 +339,6 @@ void CInputDeviceDesc::CopyVariables(CInputDeviceCopyContext* pcContext)
 void CInputDeviceDesc::AddDevice(CInputDevice* pcDevice)
 {
 	mapcDevices.Add(pcDevice);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CInputDeviceDesc::RemoveDevice(CInputDevice* pcDevice)
-{
-	size		iIndex;
-
-	iIndex = mapcDevices.Find(pcDevice);
-	mapcDevices.RemoveAt(iIndex, false);
 }
 
 

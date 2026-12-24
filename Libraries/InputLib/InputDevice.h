@@ -68,9 +68,7 @@ public:
 	bool						SetDefaultVirtualDevice(CInputVirtualDevice* pcVirtual);
 	CInputDeviceVariableValue*	GetValueForDesc(CInputDeviceVariableValueDesc* pcValueDesc);
 	CInputChord*				GetChordForDesc(CInputChordDesc* pcChordDesc);
-	CInputVirtualDevice*		GetVariableVirtualDevice(CInputActions* pcInputActions);
 	CInputVirtualDevice*		CreateVariableVirtualDeviceFromThis(CInputActions* pcInputActions);
-	CInputCategoryGeneric*		GetCategoryGeneric(const char* szGeneric);
 	void						VariableAction(CInputChord* pcChord);
 	EInputDevice				GetDescriptionID(void) const;
 	CInputDeviceValues*			GetInputValues(void);

@@ -144,8 +144,6 @@ CClass* CUnmanagedClasses::AddClass(EPrimitiveType eType, const char* szName, si
 }
 
 
-CClass* CUnmanagedClasses::GetUndefined(void) const { return mpcUndefined; }
-CClass* CUnmanagedClasses::GetVoidPointer(void) const { return mpcVoidPointer; }
 CClass* CUnmanagedClasses::GetByte(void) const { return mpcInt8; }
 CClass* CUnmanagedClasses::GetShort(void) const { return mpcInt16; }
 CClass* CUnmanagedClasses::GetInt(void) const { return mpcInt32; }
@@ -171,15 +169,10 @@ CClass* CUnmanagedClasses::GetVoid(void) const { return mpcVoid; }
 CClass* CUnmanagedClasses::GetChar(void) const { return mpcChar8; }
 CClass* CUnmanagedClasses::GetWidechar(void) const { return mpcChar16; }
 CClass* CUnmanagedClasses::GetString(void) const { return mpcString; }
-CClass* CUnmanagedClasses::GetStringImmutable(void) const { return mpcStringImmutable; }
 CClass* CUnmanagedClasses::GetNumber(void) const { return mpcNumber; }
 CClass* CUnmanagedClasses::GetDate(void) const { return mpcDate; }
-CClass* CUnmanagedClasses::GetDateTime(void) const { return mpcDateTime; }
 CClass* CUnmanagedClasses::GetBit(void) const { return mpcBit; }
 CClass* CUnmanagedClasses::GetCrumb(void) const { return mpcCrumb; }
-CClass* CUnmanagedClasses::GetTribble(void) const { return mpcTribble; }
 CClass* CUnmanagedClasses::GetNybble(void) const { return mpcNybble; }
-CClass* CUnmanagedClasses::GetNickle(void) const { return mpcNickle; }
-CClass* CUnmanagedClasses::GetSixbits(void) const { return mpcSixbits; }
 CClass* CUnmanagedClasses::GetEnum(void) const { return mpcEnum; }
 

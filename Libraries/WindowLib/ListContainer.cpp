@@ -1660,7 +1660,6 @@ int32 CListContainer::NumRows(void) const { return (int32)mabEnabled.NumElements
 int32 CListContainer::GetSelected(void) const { return miSelected; }
 int32 CListContainer::GetHover(void) const { return miHover; }
 void CListContainer::SetSelectOnHover(bool bSelectOnHover) { mbSelectOnHover = bSelectOnHover; }
-bool CListContainer::IsSelectOnHover(void) const { return mbSelectOnHover; }
 void CListContainer::SetDoubleClickActivates(bool bDoubleClickActivates) { mbDoubleClickActivates = bDoubleClickActivates; msDoubleClick.Forget(); }
 bool CListContainer::IsDoubleClickActivates(void) const { return mbDoubleClickActivates; }
 void CListContainer::SetPageRows(int32 iPageRows) { miPageRows = iPageRows < 1 ? 1 : iPageRows; LayoutChanged(); }  //A page when no scroll pane shows the list.

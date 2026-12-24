@@ -34,7 +34,6 @@ protected:
 
 public:
 	void	Init(CArraySubImage* pacSubImages = NULL, SImageColour* psTransparentColour = NULL, bool bIgnoreEmpty = true, bool bCropTransparentBorders = true);
-	void	AddSubImage(CSubImage* pcSubImage);
 	void	Divide(ELifetime eLifetime, CImage* pcImage, Ptr<CArrayImageCel> pDestImageCels, CImage* pcMask) override;
 	void	Kill(void) override;
 };

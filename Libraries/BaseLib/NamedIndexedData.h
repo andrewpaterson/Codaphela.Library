@@ -116,7 +116,6 @@ private:
 
 	CNamedIndexedHeader*	ReadHeader(OIndex oi, CStackMemory<2 KB>* pcStack, lsize* puiRecordSize);
 
-	size	MinNameSize(size uiNameSize, size uiMaxNameSize);
 };
 
 

@@ -1483,21 +1483,6 @@ void* CArrayBlockBase<SIZE>::Get(Count iIndex)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>
-typename SIZE::Count CArrayBlockBase<SIZE>::GetAdjustedIndex(Count iIndex)
-{
-	if (iIndex == SIZE::NotFound)
-	{
-		return NumElements() - 1;
-	}
-	return iIndex;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-template<class SIZE>
 typename SIZE::Count CArrayBlockBase<SIZE>::GetIndex(void* pvData)
 {
 	ptr		tDifference;

@@ -232,9 +232,6 @@ size CTextDocument::Length(void) const { return mszText.Length(); }
 size CTextDocument::GetChangeCount(void) const { return muiChangeCount; }  //Each edit ended counts one more, so the text's owner can tell it changed since it last looked.
 CTextNavigation* CTextDocument::GetNavigation(void) { return &mcNavigation; }
 size CTextDocument::NumLines(void) const { return mauiLineStarts.NumElements(); }
-const CArrayTextLineStart* CTextDocument::GetLineStarts(void) const { return &mauiLineStarts; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The end of the text for a line past the last.

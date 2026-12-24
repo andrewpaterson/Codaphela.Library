@@ -11,7 +11,6 @@ void CUnicode::Init(void)
 {
 	muiError = UNICODE_ERROR;
 	muiTooSmall = UNICODE_TOO_SMALL;
-	muiZWJ = UNICODE_ZWJ;
 }
 
 
@@ -319,9 +318,6 @@ uint32 CUnicode::GetUTF16ElementUint32(uint32 uiCodePoint)
 //																		//
 //////////////////////////////////////////////////////////////////////////
 size CUnicode::GetError(void) const { return muiError; }
-uint16 CUnicode::GetZWJCodePoint(void) const { return muiZWJ; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //																		//
 //																		//

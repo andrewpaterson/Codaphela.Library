@@ -58,9 +58,6 @@ public:
 	CInputDevices*				GetInputDevices(void) const;
 	void						Copy(CInputDeviceDesc* pcSourceDesc);
 	bool						Is(const char* szID);
-	bool						HasTag(const char* szTagName);
-	CInputSourceDesc*			AddStateInput(const char* szFriendlyName);
-	CInputSourceDesc*			AddDeltaInput(const char* szFriendlyName);
 	CInputSourceDesc*			AddInput(EInputSourceType eType, const char* szFriendlyName);
 	void						CopySources(CInputDeviceCopyContext* pcContext);
 	void						CopyVariables(CInputDeviceCopyContext* pcContext);
@@ -73,10 +70,8 @@ public:
 	void						GetSources(CArrayIntAndPointer* apcDest, CInputCategoryGeneric* pcGeneric);
 	void						GetSources(CArrayIntAndPointer* apcDest);
 	CInputCategory*				GetCategory(void) const;
-	CInputVirtualDeviceSwitch*	AddVariableSwitch(CInputDeviceVariableValue* pcVariableValue);
 	void						ToString(CChars* psz);
 	void						AddDevice(CInputDevice* pcDevice);
-	void						RemoveDevice(CInputDevice* pcDevice);
 	size						GetUnusedID(void);
 	CInputVirtualDeviceDesc*	CreateDefaultVirtualDesc(void);
 	bool						StartVariablesIteration(SSetIterator* psIter, CInputDeviceVariableDesc** ppcVariableDesc);

@@ -55,8 +55,7 @@ it, and Write and Read move it on past what they wrote or read.  Tell returns it
 ### [`CLogFile::miLength`]
 
 The file's length as the log has it.  Begin sets it to the backing file's length, 0 if there is none; Write grows it
-(UpdateLength), Truncate sets it, and Delete and End set it to 0.  Size returns it; Read stops at it, Eof compares
-with it, and Seek from the end counts from it.
+(UpdateLength), Truncate sets it, and Delete and End set it to 0.  Size returns it; Read stops at it, and Seek from the end counts from it.
 
 ### [`CLogFile::miBackingFileLength`]
 
@@ -218,10 +217,6 @@ Sets the position: to iOffset from the start, from the position, or from the end
 check the result, which may be past the end or negative.
 
 - Returns: true.
-
-### [`CLogFile::Eof`]
-
-Whether the position is at or past the end of the file as the log has it.  Nothing calls it.
 
 ### [`CLogFile::IsOpen`]
 

@@ -277,14 +277,8 @@ bool CInputSourceEvaluator::EvaluateMatching(float* pfValue, SInputDeviceValue* 
 EInputEvaluatorType CInputSourceEvaluator::GetEvaluatorType(void) const { return meEvaluatorType; }
 EInputChordType CInputSourceEvaluator::GetChordType(void) const { return meChordType; }
 const UInputConfig* CInputSourceEvaluator::GetConfig(void) const { return &muConfig; }
-float CInputSourceEvaluator::GetStateDeadzone(void) const { return mfStateDeadzone; }
-float CInputSourceEvaluator::GetDeltaSensitivity(void) const { return mfDeltaSensitivity; }
 SInputConfigSpecificSource* CInputSourceEvaluator::GetDeviceSource(void) { return &muConfig.sDeviceSource; }
 SInputConfigGenericSource* CInputSourceEvaluator::GetDeviceGeneric(void) { return &muConfig.sDeviceGeneric; }
-const SInputConfigAnyToggleSource*  CInputSourceEvaluator::GetDeviceAny(void) const { return &muConfig.sDeviceAny; }
-
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //

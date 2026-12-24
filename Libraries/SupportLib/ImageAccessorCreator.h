@@ -59,7 +59,6 @@ public:
 	void	AddAccess(CImageAccessor* pcChannels);
 
 	void	AddAccess(CImageColour* pcColour);
-	void	AddAccessFromIntersectionOf(CArraySize* paiChannels1, CArraySize* paiChannels2);  //Hmmm...
 };
 
 

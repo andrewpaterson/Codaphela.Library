@@ -52,11 +52,6 @@ returns.
 Returns the number of the element at iElementPos.  The index isn't checked: past the end it reads outside the
 array.
 
-### [`CArrayIntAndPointer::SafeGetType`]
-
-Returns the number of the element at iElementPos, or -1 as a uint (all bits set) past the end.  An element can hold
-that number too (InputLib's all do), so the result alone doesn't say which it was.  Nothing calls it.
-
 ### [`CArrayIntAndPointer::Set`]
 
 Replaces the pointer and the number of the element at iElementPos.  The index isn't checked: past the end it writes

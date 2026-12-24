@@ -215,10 +215,6 @@ number past it.  On a line that ends with a carriage return and a line feed that
 Returns the number of the line uiPosition is on: the last line that starts at or before it, found by a binary search
 of the line starts.  A position past the end of the text gives the last line.
 
-### [`CTextDocument::GetLineStarts`]
-
-Returns the collection of line starts, to read.  Nothing calls it.
-
 ### [`CTextDocument::SetUndoable`]
 
 Sets whether edits are kept in the history.  It only sets the flag: the states already kept stay, so the caller

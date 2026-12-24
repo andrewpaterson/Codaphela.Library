@@ -294,27 +294,6 @@ bool CCircuit::IsPoweringUp(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Adds the chips of type szType to papcIntegratedCircuits.
-//
-//////////////////////////////////////////////////////////////////////////
-void CCircuit::GetIntegratedCircuits(const char* szType, CArrayIntegratedCircuitPtr* papcIntegratedCircuits)
-{
-	size				i;
-	CIntegratedCircuit*	pcIntegratedCircuit;
-
-	for (i = 0; i < maIntegratedCircuits.NumElements(); i++)
-	{
-		pcIntegratedCircuit = GetIntegratedCircuit(i);
-		if (StringCompare(pcIntegratedCircuit->GetType(), szType) == 0)
-		{
-			papcIntegratedCircuits->Add(pcIntegratedCircuit);
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCircuit::IsEmpty(void) { return (maIntegratedCircuits.NumElements() == 0) && (maPassives.NumElements() == 0); }

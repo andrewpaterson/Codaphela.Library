@@ -56,13 +56,3 @@ void CImageRecolourInvertBlackAndWhite::Class(void)
 	U_Unknown(CImageColourARGB, mcARGB0111);
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-const CImageColourARGB* CImageRecolourInvertBlackAndWhite::GetBlack(void) const
-{
-	return &mcARGB0000;
-}
-

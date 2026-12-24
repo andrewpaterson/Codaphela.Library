@@ -66,7 +66,6 @@ extern bool gbNumberControl;
 
 void NumberInit(lsize uiScratchPadSize = NUMBER_CONTROL_SCRATCH_PAD_SIZE);  //lsize: 1 MB is 0 in a 16 bit size.
 void NumberKill(void);
-bool IsNumberControlInitialised(void);
 bool FailNumberControlInitialised(char* szMethod);
 
 

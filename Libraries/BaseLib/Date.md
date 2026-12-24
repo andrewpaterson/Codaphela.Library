@@ -3,11 +3,10 @@
 A calendar date: a year, a month and a day in four bytes.  It is the type behind [`PT_Date`]
 ([`CTypeNames`] gives its size), a value that is copied freely and has nothing to free.
 
-Most of the class isn't written.  Only the two Inits, Today, Save and Load have bodies; every other function the
-header declares has none, so a call of one compiles and then fails to link.  Nothing checks that a date is
+Most of the class isn't written.  Only the two Inits, Today, Save and Load have bodies; Equals, After and Before
+have none, so a call of one compiles and then fails to link.  Nothing checks that a date is
 a real one: the month and day are kept as given.  [`CTypeParser::ParseDate`] returns an error for any text, so a
-date can't be read from text either.  [`EDateRounding`] ([`DR_Truncate`], [`DR_RoundDown`]) is declared for
-YearsBetween and MonthsBetween, which have no bodies.
+date can't be read from text either.
 
 [`NAMED_CLASS`] gives it StaticClassName, ClassName and ClassSize.
 
@@ -30,58 +29,6 @@ Init(iYear, iMonth, iDay) sets the three fields to its arguments, unchecked.  In
 ### [`CDate::Today`]
 
 Sets the date to the machine's local date now, which it takes from a [`CDateTime`] ([`CDateTime::Init`]).
-
-### [`CDate::Tomorrow`]
-
-Declared, with no body: a call of it doesn't link.
-
-### [`CDate::Yesterday`]
-
-Declared, with no body: a call of it doesn't link.
-
-### [`CDate::AddDays`]
-
-Declared, with no body: a call of it doesn't link.
-
-### [`CDate::SubtractDays`]
-
-Declared, with no body: a call of it doesn't link.
-
-### [`CDate::ToStringCCYYMMDD`]
-
-Declared, with no body: a call of it doesn't link.
-
-### [`CDate::DaysInYear`]
-
-Declared, with no body: a call of it doesn't link.
-
-### [`CDate::YearsBetween`]
-
-Declared, with no body: a call of it doesn't link.
-
-### [`CDate::MonthsBetween`]
-
-Declared, with no body: a call of it doesn't link.
-
-### [`CDate::GetYear`]
-
-Declared, with no body: a call of it doesn't link.  Read miYear instead.
-
-### [`CDate::GetMonth`]
-
-Declared, with no body: a call of it doesn't link.  Read miMonth instead.
-
-### [`CDate::GetDayInMonth`]
-
-Declared, with no body: a call of it doesn't link.  Read miDay instead.
-
-### [`CDate::GetDayInYear`]
-
-Declared, with no body: a call of it doesn't link.
-
-### [`CDate::CompareTo`]
-
-Declared, with no body: a call of it doesn't link.
 
 ### [`CDate::Equals`]
 

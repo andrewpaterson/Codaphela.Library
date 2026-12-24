@@ -95,11 +95,6 @@ can change when a Write grows the file.
 
 Returns the file's length in bytes, as Size does.
 
-### [`CMemoryFile::SetBufferPointer`]
-
-Points the array at pvBuffer, keeping the length it had.  It doesn't free the memory the array had, and the array can
-no longer grow.  Nothing calls it.
-
 ### [`CMemoryFile::SetBufferSize`]
 
 Sets the file's length to iBufferSize without allocating: the array is pointed at its own memory again with that

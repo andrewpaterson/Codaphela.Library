@@ -33,7 +33,6 @@ public:
 
 	CIndexTreeChildNode*	GetNode(size i);
 	CIndexTreeChildNode*	GetNodes(void);
-	CIndexTreeChildNode*	GetFirstNode(void);
 	size					NumValidIndexes(void);
 	size					NumValidMemoryIndexes(void);
 

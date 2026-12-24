@@ -272,7 +272,3 @@ Returns the bytes of memory the names' tree holds.
 ### [`CNamedIndexedData::Dump`]
 
 Prints the names' tree and then the records' descriptor tree, for debugging.
-
-### [`CNamedIndexedData::MinNameSize`]
-
-Returns the smaller of a name's size and a limit, the limit 0 meaning none.  Nothing calls it.

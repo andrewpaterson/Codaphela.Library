@@ -99,8 +99,6 @@ protected:
 	ETristate	GetFieldString(char* szString, size uiSize, size* piLength);
 
 	ETristate	GetNameString(char* szString, size uiSize, size* piLength);
-	ETristate	GetStandardNameString(char* szString, size uiSize, size* piLength);
-	ETristate	GetUserNameString(char* szString, size uiSize, size* piLength);
 };
 
 

@@ -218,7 +218,6 @@ public:
 	const char*			GetPreviewTitle(void);
 	const char*			GetStatus(void);
 	Ptr<CTextField>		GetField(void) const;
-	Ptr<CTextField>		GetDirectoryField(void) const;
 	Ptr<CCheckBox>		GetMatchCaseBox(void) const;
 	Ptr<CCheckBox>		GetWholeWordsBox(void) const;
 	Ptr<CCheckBox>		GetRegexBox(void) const;
@@ -229,7 +228,6 @@ public:
 	Ptr<CListContainer>	GetList(void) const;
 	Ptr<CCodeEditor>	GetPreview(void);
 	Ptr<CCodePreview>	GetCodePreview(void) const;
-	Ptr<CButton>		GetFindWindowButton(void) const;
 	Ptr<CDialog>		GetDialog(void) const;
 
 	void			Search(void);

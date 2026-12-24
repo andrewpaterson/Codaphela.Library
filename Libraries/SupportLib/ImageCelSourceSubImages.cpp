@@ -49,16 +49,6 @@ void CImageCelSourceSubImages::Init(CArraySubImage* pacSubImages, SImageColour* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CImageCelSourceSubImages::AddSubImage(CSubImage* pcSubImage)
-{
-	macSubImages.Add(pcSubImage);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CImageCelSourceSubImages::Divide(ELifetime eLifetime, CImage* pcImage, Ptr<CArrayImageCel> pDestImageCels, CImage* pcMask)
 {
 	CImageDivider	cDivider;

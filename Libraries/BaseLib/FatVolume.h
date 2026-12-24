@@ -31,7 +31,6 @@ protected:
 	uint8					muiBytesPerSectorShift;		//Sector, cluster and sectors per cluster sizes are powers of two (Mount
 	uint8					muiBytesPerClusterShift;	//checks): bytes and sectors are shifted and masked to clusters and
 	uint8					muiSectorsPerClusterShift;	//sectors, not divided (the 65C64s divide in software).
-	bool					mbUseLongFilenames;
 	EFatFileSystemType		meFileSystem;
 	uint8					muiNoOfFatTables;
 	CChars					mszLabel;
@@ -83,7 +82,6 @@ public:
 	uint32					GetFatSize(void) const noexcept;
 	uint32					GetFirstDataSector(void) const noexcept;
 	uint32					GetNoOfSectors(void) const noexcept;
-	uint32					GetNoOfDataSectors(void) const noexcept;
 	uint32					GetNumClusters(void) const noexcept;
 	uint32					GetNoOfReservedSectors(void) const { return muiNoOfReservedSectors; }
 	uint32					GetNextFreeCluster(void) const noexcept;
@@ -98,7 +96,6 @@ public:
 	uint32					BytesToClusters(uint32 uiBytes) { return uiBytes >> muiBytesPerClusterShift; }
 	uint32					OffsetInCluster(uint32 uiBytes) { return uiBytes & (muiBytesPerCluster - 1); }
 	uint32					SectorsToClusters(uint32 uiSectors) { return uiSectors >> muiSectorsPerClusterShift; }
-	bool					IsUseLongFilenames(void) const noexcept;
 	EFatFileSystemType		GetFileSystemType(void) const noexcept;
 	uint8					GetNoOfFatTables(void) const noexcept;
 	const char*				GetLabel(void) const noexcept;

@@ -627,33 +627,6 @@ void CTabbedContainer::OverflowItemClicked(CMenuItem* pcItem)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The tab whose bounds hold x, y in window client space, NULL if none
-// does.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CTabComponent> CTabbedContainer::FindTabAt(int x, int y)
-{
-	size				i;
-	Ptr<CTabComponent>	pTab;
-
-	if (!mbBarShown)
-	{
-		return NULL;
-	}
-	for (i = 0; i < maTabs.NumElements(); i++)
-	{
-		pTab = maTabs.Get(i);
-		if ((i < NumShownTabs()) && pTab->IsPointIn(x, y))
-		{
-			return pTab;
-		}
-	}
-	return NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 size CTabbedContainer::IndexOf(Ptr<CTabComponent> pTab)
@@ -705,7 +678,6 @@ Ptr<CComponent> CTabbedContainer::GetPage(size uiIndex) { return maPages.Get(uiI
 ETabSide CTabbedContainer::GetTabSide(void) const { return meTabSide; }
 bool CTabbedContainer::IsBarShown(void) const { return mbBarShown; }
 bool CTabbedContainer::IsPointInBar(int x, int y) { return mbBarShown && mpBar->IsPointIn(x, y); }  //x and y are in window client space.
-Ptr<CMenuContainer> CTabbedContainer::GetOverflowMenu(void) const { return mpOverflowMenu; }
 Ptr<CComponent> CTabbedContainer::GetBarEnd(void) const { return mpBarEnd; }
 
 
@@ -918,20 +890,6 @@ void CTabbedContainer::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 		}
 	}
 	CGridContainer::Layout(sPosition, sAreaSize);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The tab is on the bar, not only in the overflow menu.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CTabbedContainer::IsTabShown(Ptr<CTabComponent> pTab)
-{
-	size	uiIndex;
-
-	uiIndex = IndexOf(pTab);
-	return mbBarShown && (uiIndex != ARRAY_ELEMENT_NOT_FOUND) && (uiIndex < NumShownTabs());
 }
 
 

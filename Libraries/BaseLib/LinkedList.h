@@ -34,7 +34,6 @@ public:
 	SLLNode*	GetNext(SLLNode* psExistingNode);
 	SLLNode*	GetPrev(SLLNode* psExistingNode);
 
-	void		RemoveHead(void);
 	void		RemoveTail(void);
 	void		Remove(SLLNode* psNode);
 	bool		SafeRemove(SLLNode* psNode);

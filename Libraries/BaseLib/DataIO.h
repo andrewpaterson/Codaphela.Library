@@ -32,51 +32,5 @@ public:
 };
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-template<class M>
-bool SaveMultiple(M* psThis, CFileWriter* pcFileWriter, size uiCount)
-{
-	size	i;
-	bool	bResult;
-
-	for (i = 0; i < uiCount; i++)
-	{
-		bResult = psThis->Save(pcFileWriter);
-		if (!bResult)
-		{
-			return false;
-		}
-		psThis++;
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-template<class M>
-bool LoadMultiple(M* psThis, CFileReader* pcFileReader, size uiCount)
-{
-	size	i;
-	bool	bResult;
-
-	for (i = 0; i < uiCount; i++)
-	{
-		bResult = psThis->Load(pcFileReader);
-		if (!bResult)
-		{
-			return false;
-		}
-		psThis++;
-	}
-	return true;
-}
-
-
 #endif // __DATA_IO_H__
 

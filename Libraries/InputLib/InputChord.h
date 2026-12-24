@@ -77,8 +77,6 @@ public:
 
 	CInputSourceEvaluator*			AddEvaluatorSpecificSource(CInputVirtualDeviceSource* pcSource, EInputChordType eType);
 	CInputSourceEvaluator*			AddEvaluatorSpecificSource(CInputDevice* pcDevice, CInputSourceDesc* pcSource, EInputChordType eType);
-	CInputSourceEvaluator*			AddEvaluatorGenericSource(CInputCategoryGeneric* pcGeneric, EInputChordType eType);
-	CInputSourceEvaluator*			AddEvaluatorAnyToggleSource(void);
 
 	void							Call(void* pvContext);
 
@@ -86,7 +84,6 @@ public:
 	UInputChordCriteria*			GetActionCriteria(void);
 	CAction*						GetAction(void) const;
 	size							GetTotalCriteria(void) const;
-	size							GetUpdateCriteria(void) const;
 	size							GetMatchedCriteria(void) const;
 	void							SetMatchedCriteria(size iMatchedCriteria);
 	void							SetEvictionAge(uint32 uiMilliseconds);

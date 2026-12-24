@@ -1170,7 +1170,6 @@ int32 CFindInFilesDialog::GetSelected(void) { return mpList->GetSelected(); }
 const char* CFindInFilesDialog::GetPreviewTitle(void) { return mpPreview->GetTitle(); }
 const char* CFindInFilesDialog::GetStatus(void) { return mpStatus->GetText(); }
 Ptr<CTextField> CFindInFilesDialog::GetField(void) const { return mpField; }
-Ptr<CTextField> CFindInFilesDialog::GetDirectoryField(void) const { return mpDirectory; }
 Ptr<CCheckBox> CFindInFilesDialog::GetMatchCaseBox(void) const { return mpMatchCase; }
 Ptr<CCheckBox> CFindInFilesDialog::GetWholeWordsBox(void) const { return mpWholeWords; }
 Ptr<CCheckBox> CFindInFilesDialog::GetRegexBox(void) const { return mpRegex; }
@@ -1181,6 +1180,5 @@ Ptr<CButton> CFindInFilesDialog::GetBrowseButton(void) const { return mpBrowse; 
 Ptr<CListContainer> CFindInFilesDialog::GetList(void) const { return mpList; }
 Ptr<CCodeEditor> CFindInFilesDialog::GetPreview(void) { return mpPreview->GetEditor(); }
 Ptr<CCodePreview> CFindInFilesDialog::GetCodePreview(void) const { return mpPreview; }
-Ptr<CButton> CFindInFilesDialog::GetFindWindowButton(void) const { return mpFindWindow; }
 Ptr<CDialog> CFindInFilesDialog::GetDialog(void) const { return mpDialog; }
 

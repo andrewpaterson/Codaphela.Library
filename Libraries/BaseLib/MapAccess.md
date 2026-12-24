@@ -452,15 +452,10 @@ Removes the key of the iKeySize bytes at pvKey and its value.
 
 - Returns: false if it had none.
 
-### [`CMapAccess::DataSizeInt`]
-
-Returns the size of the value of the key iKey (its 2 bytes), or 0 if it has none.  Its name and DataSizeShort's are
-swapped: this one takes an int16, the Short key.
-
 ### [`CMapAccess::DataSizeShort`]
 
-Returns the size of the value of the key iKey (its 4 bytes), or 0 if it has none.  Its name and DataSizeInt's are
-swapped: this one takes an int32, the Int key.
+Returns the size of the value of the key iKey (its 4 bytes), or 0 if it has none.  Its name is
+wrong: it takes an int32, the Int key.
 
 ### [`CMapAccess::DataSizeLong`]
 

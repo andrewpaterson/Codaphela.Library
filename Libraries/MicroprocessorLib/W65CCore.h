@@ -193,7 +193,6 @@ public:
 			void				InputTransition(CTimeline* pcTimeline);// override;
 			bool				IsClockEdge(CTimeline* pcTimeline);
 
-			void				GetAddressValueHex(CChars* psz, bool bAppend0x = true);
 			void				GetAccumulatorValueHex(CChars* psz, bool bAppend0x = true);
 			void				GetXValueHex(CChars* psz, bool bAppend0x = true);
 			void				GetYValueHex(CChars* psz, bool bAppend0x = true);
@@ -201,7 +200,6 @@ public:
 			void				GetStackValueHex(CChars* psz, bool bAppend0x = true);
 			void				GetDirectPageValueHex(CChars* psz, bool bAppend0x = true);
 			void				GetProgramCounterValueHex(CChars* psz, bool bAppend0x = true);
-			void				GetDataValueHex(CChars* psz, bool bAppend0x = true);
 			void				GetOpcodeValueHex(CChars* psz, int cycle, CW65Instruction* pcInstruction, bool bAppend0x = true);
 			void				GetOpcodeValueHex(CChars* psz, bool bAppend0x = true);
 			void				GetOpcodeMnemonicString(CChars* psz);
@@ -342,7 +340,6 @@ public:
 			CW65Instruction*	GetOpcode(void);
 			const CW65Address*	GetNewProgramCounter(void) const;
 			void				IncrementProgramAddress(void);
-			void				DecrementProgramCounter(void);
 			void				IncrementStackPointer(void);
 			void				DecrementStackPointer(void);
 			void				SetDirectOffset(uint8 uiData);
@@ -364,9 +361,7 @@ public:
 			virtual void		Execute8BitBCDSBC(void);
 			void				Execute16BitBCDSBC(void);
 			CW65BCDResult		BCDAdd8Bit(uint16 uiBCDFirst, uint16 uiBCDSecond, bool bCarry);
-			CW65BCDResult		BCDAdd16Bit(uint16 uiBCDFirst, uint16 uiBCDSecond, bool bCarry);
 			CW65BCDResult		BCDSubtract8Bit(uint16 uiBCDFirst, uint16 uiBCDSecond, bool bBorrow);
-			CW65BCDResult		BCDSubtract16Bit(uint16 uiBCDFirst, uint16 uiBCDSecond, bool bBorrow);
 			uint16				SetBit(uint16 uiValue, bool bBitValue, uint16 uiBitNumber);
 			uint16				ClearBit(uint16 uiValue, uint16 uiBitNumber);
 			uint16				SetBit(uint16 uiValue, uint16 uiBitNumber);

@@ -52,7 +52,6 @@ public:
 	CIndexedFile*	GetOrCreateFile(lsize uiDataSize);
 	CIndexedFile*	GetFile(lsize uiDataSize, uint32 uiFileNum);
 	CIndexedFile*	GetFile(uint32 uiFileIndex);
-	uint32			GetUniqueFileNumber(lsize iDataSize);
 	void			GetFiles(CArrayIndexedFilePtr* pac);
 	lsize			GetFileDataSize(uint32 uiFileIndex);
 

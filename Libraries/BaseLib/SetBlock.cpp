@@ -773,27 +773,6 @@ bool CSetBlock::GetInSorted(size iIndex, void** ppvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CSetBlock::GetDataInSorted(size iIndex)
-{
-	SSNode**	ppsNode;
-	void*		pvData;
-
-	ppsNode = (SSNode**)mapArray.GetInSorted(iIndex);
-	if (ppsNode)
-	{
-		pvData = RemapSinglePointer(*ppsNode, sizeof(SSNode));
-		return pvData;
-	}
-	else
-	{
-		return NULL;
-	}
-}
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CSetBlock::PutInSorted(size iIndex, void** ppvData, size uiDataSize)
 {
 	SSNode**	ppsNode;
@@ -841,18 +820,6 @@ void* CSetBlock::GetData(SSNode* psNode)
 //////////////////////////////////////////////////////////////////////////
 lsize CSetBlock::ByteSize(void)
 {
-	SSetBlockIterator	sIter;
-	size			iDataSize;
-	bool			bExists;
-	lsize			uiByteSize;
-
-	uiByteSize = 0;
-	bExists = StartIteration(&sIter, NULL, &iDataSize);
-	while (bExists)
-	{
-		uiByteSize += sizeof(SSNode) + iDataSize;
-		bExists = Iterate(&sIter, NULL, &iDataSize);
-	}
 	return mapArray.ByteSize();
 }
 

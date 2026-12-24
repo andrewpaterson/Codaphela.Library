@@ -219,29 +219,6 @@ CKicadSchemExpression* CKicadSchemExpression::FindChild(const char* szName, size
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CKicadSchemExpression::CountChildren(const char* szName)
-{
-	size	i;
-	size	uiNumChildren;
-	size	uiCount;
-
-	uiCount = 0;
-	uiNumChildren = mapcChildren.NumElements();
-	for (i = 0; i < uiNumChildren; i++)
-	{
-		if (mapcChildren.GetPtr(i)->Is(szName))
-		{
-			uiCount++;
-		}
-	}
-	return uiCount;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CKicadSchemExpression::ContainsSymbol(const char* szSymbol)
 {
 	size	i;

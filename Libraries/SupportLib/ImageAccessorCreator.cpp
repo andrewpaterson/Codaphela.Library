@@ -209,21 +209,6 @@ void CImageAccessorCreator::AddAccess(CImageColour* pcColour)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CImageAccessorCreator::AddAccessFromIntersectionOf(CArraySize* paiChannels1, CArraySize* paiChannels2)  //Hmmm...
-{
-	CArraySize	aiIntersection;
-
-	aiIntersection.Init();
-	aiIntersection.Intersect(paiChannels1, paiChannels2);
-	AddAccess(&aiIntersection);
-	aiIntersection.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 CImageAccessor* CImageAccessorCreator::CreateEmpty(void)
 {
 	CImageAccessor*	pcAccessor;

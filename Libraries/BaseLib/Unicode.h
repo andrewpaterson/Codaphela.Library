@@ -64,8 +64,6 @@ protected:
 	uint16	muiError;
 	uint16	muiTooSmall;
 
-	uint16	muiZWJ;
-
 public:
 	void	Init(void);
 	void	Kill(void) override;
@@ -86,7 +84,6 @@ public:
 
 	size	GetError(void) const;
 
-	uint16	GetZWJCodePoint(void) const;
 };
 
 

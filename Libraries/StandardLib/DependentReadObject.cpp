@@ -94,13 +94,3 @@ bool CDependentReadObject::IsRead(void) const
 	return FixBool(muiFlags & DEPENDENT_READ_OBJECT_FLAG_READ);
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CDependentReadObject::ExistsInObjects(void)
-{
-	return FixBool(muiFlags & DEPENDENT_READ_OBJECT_FLAG_EXISTED);
-}
-

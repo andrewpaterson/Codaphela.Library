@@ -72,6 +72,8 @@ void CExcellonDrillMerger::Init(CGerberPanel* pcPanel)
 	mapcTools.Init();
 	maszFileFunction.Init();
 	mpcPlacement = NULL;
+	mcOffsetX.Zero();
+	mcOffsetY.Zero();
 	mbInches = false;
 	masBoardTools.Init();
 	maszBoardFunctions.Init();
@@ -517,24 +519,6 @@ bool CExcellonDrillMerger::Write(CChars* psz)
 size CExcellonDrillMerger::NumTools(void) const
 {
 	return mapcTools.NumElements();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-size CExcellonDrillMerger::NumHoles(void)
-{
-	size	i;
-	size	uiNumHoles;
-
-	uiNumHoles = 0;
-	for (i = 0; i < mapcTools.NumElements(); i++)
-	{
-		uiNumHoles += mapcTools.GetPtr(i)->masHoles.NumElements();
-	}
-	return uiNumHoles;
 }
 
 

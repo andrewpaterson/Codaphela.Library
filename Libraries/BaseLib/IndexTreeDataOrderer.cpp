@@ -136,31 +136,6 @@ bool CIndexTreeDataOrderer::IterateNode(SLLNode* psNode, SDataOrderIterator* psI
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIndexTreeNode* CIndexTreeDataOrderer::GetFirstTreeNode(void) const
-{
-	SLLNode*				psNode;
-	CIndexTreeDataNode*		pcDataNode;
-	CIndexTreeNode*			pcNode;
-
-	psNode = mcDataOrder.GetHead();
-	if (psNode != NULL)
-	{
-		pcDataNode = (CIndexTreeDataNode*)psNode;
-		pcNode = mpcIndexTree->GetNodeForDataNode(pcDataNode);
-
-		return pcNode;
-	}
-	else
-	{
-		return NULL;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 CIndexTreeNode* CIndexTreeDataOrderer::GetLastTreeNode(void) const
 {
 	SLLNode*				psNode;

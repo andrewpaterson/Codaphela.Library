@@ -63,7 +63,6 @@ public:
 
 	void			SetStringParser(TextParserParseString fParseString);
 	void			SetIdentifierParser(TextParserParseIdentifier fParseIdentifier);
-	void			SetExactIdentifierParser(TextParserParseExactIdentifier fParseExactIdentifier);
 
 	//These functions do not set errors...
 	void			StepRight(void);
@@ -72,15 +71,11 @@ public:
 	void			SkipWhitespace(void);
 	void			SkipNewLine(void);
 	void			Restart(void);
-	void			SaveState(SParseState* psTextPosition);
-	void			LoadState(SParseState* psTextPosition);
 	void			PushPosition(void);
 	void			PopPosition(void);
 	void			PassPosition(void);
 	bool			IsWhitespace(char cCurrent);
 	void			PassPositions(size iNum);
-	void			PopPositions(size iNum);
-	void			LastPosition(void);
 	STextPosition*	GetPosition(STextPosition* psPosition);
 	void			SetPosition(STextPosition* psPosition);
 
@@ -114,7 +109,6 @@ public:
 	ETristate		GetInteger(int32* pi, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
 	ETristate		GetHexadecimal(uint64* pulli, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
 	ETristate		GetHexadecimalPart(uint64* pulli, uint16* puiNumDigits, uint16 uiMaxDigits = 16);
-	ETristate		GetOctal(uint64* pulli, uint16* puiNumDigits = NULL, bool bSkipWhitespace = true);
 	ETristate		GetFloat(float* pf, bool bSkipWhitespace = true);
 	ETristate		GetFloat(double* pf, bool bSkipWhitespace = true);
 	ETristate		GetFloatWithExponent(float* pf, bool bSkipWhitespace = true);
@@ -131,7 +125,6 @@ public:
 	ETristate		FindExactCharacterSequence(const char* szSequence);
 	ETristate		FindStartOfLine(void);
 	ETristate		FindEndOfLine(void);
-	ETristate		FindWhitespace(void);
 
 	//Helper Functions.
 	ETristate		GetHFExactIdentifierAndInteger(char* szIdentifier, int64* piInt);
@@ -139,7 +132,6 @@ public:
 	ETristate		GetHFOpeningQuote(char* pcDestQuoteType);
 	ETristate		GetHFClosingQuote(char cQuoteType);
 	ETristate		ReadLine(CTextParser* pcLine);
-	ETristate		GetDebugCharacterSequence(char* szSequence);
 	ETristate		SkipUTF8BOM(void);
 
 	void			SetErrorEndOfFile(void);

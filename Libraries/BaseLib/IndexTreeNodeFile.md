@@ -128,10 +128,6 @@ Returns the slot for byte i, without checking that the node has one: i must be i
 
 Returns the node's first slot, the start of its slots, or NULL if it has none.
 
-### [`CIndexTreeNodeFile::GetFirstNode`]
-
-Returns the node's first slot, or NULL if it has none: the same as GetNodes.  Nothing calls it.
-
 ### [`CIndexTreeNodeFile::NumValidIndexes`]
 
 How many of the node's slots hold a child, in memory or on disk.

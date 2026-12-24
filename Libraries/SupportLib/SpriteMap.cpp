@@ -278,32 +278,6 @@ void CSpriteMap::EndChange(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CSpriteMap::FindImageCels(CInt32Rect* pcRectangle, MapImageCelFunction pSpriteFunction)
-{
-	size			uiNumSprites;
-	size			uiSprite;
-	SSprite*		psSprite;
-	Ptr<CImageCel>	pCel;
-	CInt32Rect		cCelRect;
-
-	uiNumSprites = masSprites.NumElements();
-	for (uiSprite = 0; uiSprite < uiNumSprites; uiSprite++)
-	{
-		psSprite = masSprites.Get(uiSprite);
-		pCel = maCels.Get(psSprite->uiCel);
-		pCel->GetImageDestBounds(psSprite->sPosition.x, psSprite->sPosition.y, &cCelRect);
-		if (pcRectangle->Intersect(&cCelRect))
-		{
-			pSpriteFunction(pCel, cCelRect.msTopLeft.x - pcRectangle->msTopLeft.x, cCelRect.msTopLeft.y - pcRectangle->msTopLeft.y);
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 bool CSpriteMap::GetImageDestBounds(CInt32Rect* pcRect)
 {
 	size		ui;

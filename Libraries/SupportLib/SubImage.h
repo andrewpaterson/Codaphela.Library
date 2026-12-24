@@ -102,7 +102,6 @@ public:
 	int32		GetFullHeight(void) const;
 	int32		GetImageWidth(void) const;
 	int32		GetImageHeight(void) const;
-	SInt32Vec2	GetFullSize(void) const;
 	SInt32Vec2	GetImageSize(void) const;
 
 	int32		GetImageLeft(void) const;
@@ -117,7 +116,6 @@ public:
 
 	void		GetFullDestBounds(int32 x, int32 y, CInt32Rect* pcDest);
 	SInt32Vec2	GetImageDestPos(int32 x, int32 y);
-	void		GetFullSourceBounds(CInt32Rect* pcReturn);
 	int32		GetSourceLeft(void) const;
 	int32		GetSourceTop(void) const;
 	void		GetImageSourceBounds(CInt32Rect* pcReturn);

@@ -22,7 +22,6 @@ CFatVolume_muiNoOfSectorsPerCluster = 0x3C
 CFatVolume_muiBytesPerSectorShift = 0x3E
 CFatVolume_muiBytesPerClusterShift = 0x3F
 CFatVolume_muiSectorsPerClusterShift = 0x40
-CFatVolume_mbUseLongFilenames = 0x41
 CFatVolume_meFileSystem = 0x42
 CFatVolume_muiNoOfFatTables = 0x44
 CFatVolume_mszLabel = 0x46

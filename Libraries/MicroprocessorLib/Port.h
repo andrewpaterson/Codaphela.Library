@@ -97,7 +97,6 @@ public:
 			CTrace*			GetTrace(void) const;
 			int64			GetTraceID(void) const;
 			CPortHolder*	GetHolder(void) const;
-			bool			IsExplicit(void) const;
 	virtual void			AppendDescription(CChars* psz);
 	virtual void			AppendDebugString(CChars* psz);
 			void			AppendType(CChars* psz);

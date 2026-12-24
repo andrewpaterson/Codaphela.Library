@@ -111,7 +111,6 @@ public:
 			bool	FlushString(const char* pszKey);
 			bool	FlushKey(uint8* puiKey, size iKeySize);
 
-			bool	EvictShort(int16 iKey);
 			bool	EvictInt(int32 iKey);
 			bool	EvictLong(int64 lliKey);
 			bool	EvictString(const char* pszKey);

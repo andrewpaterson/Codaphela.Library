@@ -52,26 +52,6 @@ OIndex	goiReadFailureArray;
 //
 //
 //////////////////////////////////////////////////////////////////////////
-const char* TestReadFailureName(ETestReadFailure eFailure)
-{
-	switch (eFailure)
-	{
-	case TRF_ObjectMagic:
-		return "ObjectMagic";
-	case TRF_Length:
-		return "Length";
-	case TRF_HeapFromsMagic:
-		return "HeapFromsMagic";
-	default:
-		return "?";
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void TestReadFailureAddConstructors(void)
 {
 	gcObjects.AddConstructor<CTestSaveableObject1>();

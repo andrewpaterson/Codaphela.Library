@@ -87,10 +87,6 @@ psExistingNode must not be NULL.
 
 Returns the node before psExistingNode, or NULL if it is the first.  psExistingNode must not be NULL.
 
-### [`CLinkedList::RemoveHead`]
-
-Unlinks the first node; nothing if the list is empty.  It frees nothing.
-
 ### [`CLinkedList::RemoveTail`]
 
 Unlinks the last node; nothing if the list is empty.  It frees nothing.

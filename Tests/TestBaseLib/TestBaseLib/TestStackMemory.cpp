@@ -19,18 +19,3 @@ void TestStackMemoryCompilation(void)
 	AssertNotPointer(&cTemp, pv);
 	cTemp.Kill();
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void TestStackMemory(void)
-{
-	BeginTests();
-
-	TestStackMemoryCompilation();
-
-	TestStatistics();
-}
-

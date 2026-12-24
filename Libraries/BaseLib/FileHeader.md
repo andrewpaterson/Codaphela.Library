@@ -19,8 +19,7 @@ The name [`ENGINE_NAME`], "Codaphela": the first bytes of the file.  Save sets i
 
 ### [`CFileHeader::mszEngineVersion`]
 
-The version of the libraries that wrote the file, [`ENGINE_VERSION`].  Save sets it.  Load doesn't check it;
-IsEngineVersion compares it.
+The version of the libraries that wrote the file, [`ENGINE_VERSION`].  Save sets it.  Load doesn't check it.
 
 ### [`CFileHeader::mszWriterType`]
 
@@ -48,25 +47,9 @@ the version.
 
 - Returns: false if the bytes couldn't be written.
 
-### [`CFileHeader::GetEngineVersion`]
-
-Returns the libraries' version in the header, as text in the header itself.  Nothing calls it.
-
-### [`CFileHeader::GetWriterVersion`]
-
-Returns the writer's version in the header, as text in the header itself.  Nothing calls it.
-
-### [`CFileHeader::GetWriterType`]
-
-Returns the writer's type in the header, as text in the header itself.  Nothing calls it.
-
 ### [`CFileHeader::IsWriterType`]
 
 Whether the header's writer type is exactly szWriterType.
-
-### [`CFileHeader::IsEngineVersion`]
-
-Whether the header's libraries' version is exactly szEngineVersion.  Nothing calls it.
 
 ### [`CFileHeader::IsWriterVersion`]
 

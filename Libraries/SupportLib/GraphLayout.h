@@ -107,7 +107,6 @@ public:
 	void				SetDirection(EGraphDirection eDirection);
 	void				SetRanking(EGraphRanking eRanking);
 	void				SetGaps(int32 iLayerGap, int32 iNodeGap);
-	void				SetSweeps(size uiSweeps);
 
 	size				AddNode(int32 iWidth, int32 iHeight);
 	size				AddEdge(size uiFrom, size uiTo);

@@ -29,7 +29,6 @@ public:
 	DataIO_FileReader	GetFileReader(void);
 
 	SDataIO*			GetIO(const char* szClassName);
-	size				NumDataIOs(void);
 };
 
 

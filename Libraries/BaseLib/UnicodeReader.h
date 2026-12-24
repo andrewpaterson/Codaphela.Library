@@ -63,7 +63,6 @@ public:
 			bool	IsTooSmall(uint16 ui);
 
 			uint32	MakeCodePointUint32FromBuffer(uint8* puiCodePointBuffer, size uiBufferLength);
-			uint16	MakeCodePointUint16FromBuffer(uint8* puiCodePointBuffer, size uiBufferLength);
 
 protected:
 			size	GetJoinedCodePoints(size* puiPos, uint8* puiBuffer, size uiBufferLength);

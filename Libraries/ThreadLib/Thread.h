@@ -36,7 +36,6 @@ public:
 			void	TryStop(void);
 			bool	IsDone(void) const;
 			bool	IsRunning(void) const;
-			int		GetThreadId(void) const;
 			void	AddNotifier(CThreadStateNotifer* pcNotify);
 
 			void	Start(int iThreadId, bool bDelete);

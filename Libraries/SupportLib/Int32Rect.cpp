@@ -66,31 +66,3 @@ void CInt32Rect::GrowToContain(CInt32Rect* pcOther)
 	}
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-SFloat32Vec2 CInt32Rect::GetUVCoordinatesTopLeft(int32 iTextureXSize, int32 iTextureYSize)
-{
-	SFloat32Vec2	sTopLeft;
-
-	sTopLeft.x = ((float32)msTopLeft.x + HALF_TEXEL) / (float32)iTextureXSize;
-	sTopLeft.y = ((float32)msTopLeft.y + HALF_TEXEL) / (float32)iTextureYSize;
-	return sTopLeft;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-SFloat32Vec2 CInt32Rect::GetUVCoordinatesBottomRight(int32 iTextureXSize, int32 iTextureYSize)
-{
-	SFloat32Vec2 sBottomRight;
-
-	sBottomRight.x = ((float32)msBottomRight.x + HALF_TEXEL) / (float32)iTextureXSize;
-	sBottomRight.y = ((float32)msBottomRight.y + HALF_TEXEL) / (float32)iTextureYSize;
-	return sBottomRight;
-}
-

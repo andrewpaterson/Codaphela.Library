@@ -259,10 +259,6 @@ keeps data heads on its list, gets back to nodes this way.
 Returns the node whose data is at pvData: the address muiSizeofDataNode bytes before it.  pvData must be the start of
 a node's data, as [`CIndexTreeMemory::Put`] returns it; nothing checks.
 
-### [`CIndexTree::GetDataForDataNode`]
-
-Returns the data that follows the data head pcDataNode.  Nothing calls it.
-
 ### [`CIndexTree::GetDataForNode`]
 
 Returns where pcNode's data is: muiSizeofDataNode bytes after the node.  It doesn't check that the node has data;

@@ -38,7 +38,6 @@ public:
 	void					Init(CInt32Rect* pcRectangle = NULL);
 	void					Class(void) override;
 
-	const CImageColourARGB*	GetBlack(void) const;
 };
 
 

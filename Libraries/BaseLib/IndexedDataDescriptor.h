@@ -57,10 +57,8 @@ public:
 	bool					HasFile(void) const;
 	bool					IsCached(void) const;
 	void*					GetCache(void) const;
-	void					SetIndexes(int iFileIndex, filePos iIndexInFile);
 	int						GetFileIndex(void) const;
 
-	filePos					GetPositionInFile(void) const;
 	CFileDataIndex			GetFileDataIndex(void);
 	const CFilePosIndex*	GetFilePosIndex(void) const;
 	bool					Update(CIndexedDataDescriptor* pcNew);

@@ -638,6 +638,4 @@ And what isn't there:
 - A regular expression engine whose time is bounded by the text.  One slow pattern from each of many places
   isn't caught (What it costs), and one repeat can't cross a million characters.
 - A natural string on the W65C816 stops at 52,487 characters, well short of what its count could hold.
-- Nothing calls [`CCharsHelper::GenerateRandomNumbersCharList`], [`CCharsHelper::GenerateBitStream`],
-  [`CChars::FindLineContaining`], [`CUnicode::GetZWJCodePoint`], [`StrPrintable`] or
-  [`CListCharsMinimal::IndexOf`], and only its test calls [`CChars::MakeCPlusPlus`].
+- Nothing calls [`StrPrintable`] or [`CListCharsMinimal::IndexOf`], and only its test calls [`CChars::MakeCPlusPlus`].

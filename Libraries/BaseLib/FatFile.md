@@ -99,7 +99,7 @@ The cache of the one cluster the file is reading or writing.  Init clears it, Op
 ### [`CFatFile::mszName`]
 
 The name Open found or made: the short name, as `NAME.EXT`, of a file that was there, and the name as given of one
-that was made.  Opening by an entry doesn't set it.  Only GetShortFileName reads it.
+that was made.  Opening by an entry doesn't set it.  Nothing reads it.
 
 ### [`CFatFile::mpuiCache`]
 
@@ -293,10 +293,6 @@ overwrite.
   read-only and the flags have [`FAT_FILE_ACCESS_WRITE`], both with the file not marked open; or what the seek or the
   freeing returned, with the file marked not open again.
 
-### [`CFatFile::FatFileGetUniqueId`]
-
-Returns the file's first cluster, as CalculateFirstCluster does.  Nothing calls it.
-
 ### [`CFatFile::WriteIntoExistingClusters`]
 
 Copies uiBytesRemaining bytes from puiSource into the file's clusters from the position on, a cluster at a time
@@ -340,12 +336,6 @@ bytes the drive refused.
 
 - Returns: [`FAT_SUCCESS`]; [`FAT_CANNOT_WRITE_MEDIA`] if the drive didn't take the cluster's sectors, with the entry
   as it was; [`FAT_CANNOT_READ_MEDIA`] if the entry's sector couldn't be read.
-
-### [`CFatFile::GetShortFileName`]
-
-Returns the name Open kept, which is the short name only for a file that was there already.  Nothing calls it.
-
-- Returns: the name, or "<NOT YET SET>" if there is none.
 
 ### [`CFatFile::ValidateCanRead`]
 

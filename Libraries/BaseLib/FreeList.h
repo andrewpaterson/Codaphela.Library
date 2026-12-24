@@ -104,7 +104,6 @@ public:
 	bool		HasElements(void) const;
 	size		NumNodeElements(SFNode* psNode);
 	size		NumNodes(void);
-	void		SetAdditionalSize(size iSize);
 	size		GetElementSize(void) const;
 	size		GetElementStride(void) const;
 	size		GetNumAllocatedChunks(void);

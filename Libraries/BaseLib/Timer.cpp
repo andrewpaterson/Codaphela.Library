@@ -92,30 +92,7 @@ void CTimer::Kill(void)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CTimer::HumanReadable(CChars* psz)
-{
-	float	fSeconds;
-
-	if (miTotalTime < 1000)
-	{
-		psz->Append(miTotalTime);
-		psz->Append("ms");
-	}
-	else
-	{
-		fSeconds = (float)miTotalTime / 1000.0f;
-		psz->Append(fSeconds, 3);
-		psz->Append("s");
-	}
-}
-
-
 float CTimer::GetUpdateTimeInSeconds(void) const { return mfUpdateTime; }
-float CTimer::GetUpdatesPerSecond(void) const { return mfUpdatesPerSecond; }
 float CTimer::GetTotalTimeInSeconds(void) const { return mfTotalTime; }
 int64 CTimer::GetUpdateTimeInMillieconds(void) const { return miUpdateTime; }
 int64 CTimer::GetTotalTimeInMillieconds(void) const { return miTotalTime; }

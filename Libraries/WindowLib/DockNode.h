@@ -112,7 +112,6 @@ public:
 	virtual	Ptr<CDockGroup>		GetFirstGroup(void) =0;
 			void				SetDockSize(int32 iSize);
 			int32				GetDockSize(void) const;
-			Ptr<CDockManager>	GetManager(void) const;
 			Ptr<CDockNode>		GetParentNode(void);
 			Ptr<CDockSplit>		GetParentSplit(void);
 			Ptr<CDockArea>		GetParentArea(void);

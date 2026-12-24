@@ -58,9 +58,7 @@ public:
 			void			SetOwner(CNativeWindow* pcOwner);
 			CNativeWindow*	GetOwner(void) const;
 			void			SetRequestedSize(int32 iWidth, int32 iHeight);
-			SInt32Vec2		GetRequestedSize(void) const;
 			void			SetMinimumSize(int32 iWidth, int32 iHeight);
-			SInt32Vec2		GetMinimumSize(void) const;
 			bool			IsResizable(void) const;
 	virtual	void			SetEnabled(bool bEnabled);
 	virtual	bool			CanWaitForEvents(void);

@@ -92,7 +92,6 @@ public:
 	virtual bool					IsInstance(void) const;
 	virtual void					AppendDescription(CChars* psz);
 
-			void					SetSubcircuitInstance(CSubcircuitInstance* pcSubcircuitInstance);
 			CSubcircuitInstance*	GetSubcircuitInstance(void) const;
 };
 

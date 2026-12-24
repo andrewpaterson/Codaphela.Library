@@ -202,11 +202,6 @@ with [`CC_YesDontInvalidate`] it only clears the descriptor's cache, the caller 
 Whether the record's slot holds the same bytes as pvData; false if it has no slot.  It doesn't check that the slot was
 read.  Its comment also says it timestamps the descriptor, which it doesn't.  Nothing calls it.
 
-### [`CIndexedFilesEvicting::ClearDescriptorCache`]
-
-Tells the owner that the record psCached holds is no longer cached (UpdateDescriptorCache with NULL).  Nothing calls
-it.
-
 ### [`CIndexedFilesEvicting::CacheDataEvicted`]
 
 Writes a record the cache is evicting to its file if it is dirty, its descriptor no longer pointing at the cache, then

@@ -71,7 +71,6 @@ void CGraphLayout::Kill(void)
 void CGraphLayout::SetDirection(EGraphDirection eDirection) { meDirection = eDirection; }
 void CGraphLayout::SetRanking(EGraphRanking eRanking) { meRanking = eRanking; }
 void CGraphLayout::SetGaps(int32 iLayerGap, int32 iNodeGap) { miLayerGap = iLayerGap; miNodeGap = iNodeGap; }
-void CGraphLayout::SetSweeps(size uiSweeps) { muiSweeps = uiSweeps; }
 size CGraphLayout::NumNodes(void) const { return muiNodes; }
 size CGraphLayout::NumEdges(void) const { return masEdges.NumElements(); }
 SInt32Vec2 CGraphLayout::GetPosition(size uiNode) { return masNodes.Get(uiNode)->sPosition; }

@@ -53,7 +53,6 @@ public:
 
 protected:
 	EFatCode	OpenFileByEntry(SFatDirectoryEntry* psEntry, uint8 uiAccessFlags) noexcept;
-	uint32		FatFileGetUniqueId(void) noexcept;
 	EFatCode	WriteIntoExistingClusters(uint32 uiBytesRemaining, uint8* puiSource) noexcept;
 
 	bool		IsFat32Volume(void) const noexcept;
@@ -62,7 +61,6 @@ protected:
 
 	EFatCode	FlushCacheUpdateAccess(void) noexcept;
 
-	const char*		GetShortFileName(void) const noexcept;
 	EFatCode		ValidateCanRead(void) noexcept;
 	EFatCode		ValidateCanWrite(void) noexcept;
 

@@ -499,28 +499,6 @@ CInputDevice* CInputDevices::GetDevice(int iDeviceID)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CInputDevices::GetDevicesForCategory(CArrayInputDevicePtr* pcDevices, const char* szCategory)
-{
-	CInputDevice*	pcDevice;
-	SSetIterator	sIter;
-	bool			bExists;
-
-	bExists = mlcDevices.StartIteration(&sIter, &pcDevice);
-	while (bExists)
-	{
-		if (pcDevice->GetDesc()->GetCategory()->Is(szCategory))
-		{
-			pcDevices->Add(pcDevice);
-		}
-		bExists = mlcDevices.Iterate(&sIter, &pcDevice);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CInputDevices::GetDevices(CArrayInputDevicePtr* pcDevices)
 {
 	CInputDevice*	pcDevice;

@@ -300,16 +300,6 @@ bool CClass::IsPrimitive(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CClass::IsSystem(void) const
-{
-	return FixBool(muiFlags & CLASS_FLAGS_SYSTEM);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CClass::HasNes(void) const
 {
 	return FixBool(muiFlags & CLASS_FLAGS_HAS_NES);
@@ -586,24 +576,6 @@ void CClass::UnmanagedData(CBaseObject* pcThis, void* pv, size uiSizeof, const c
 	}
 	pcUnmanagedField = AddUnmanaged(szFieldName);
 	pcUnmanagedField->Init(PT_Data, iOffset, this, uiSizeof, 1, szFieldName);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CClass::UnmanagedVoid(CBaseObject* pcThis, void* pv, const char* szFieldName)
-{
-	CUnmanagedField*	pcUnmanagedField;
-	ptrdiff_t			iOffset;
-
-	if (!FieldOffset(pcThis, pv, szFieldName, &iOffset))
-	{
-		return;
-	}
-	pcUnmanagedField = AddUnmanaged(szFieldName);
-	pcUnmanagedField->Init(PT_void, iOffset, this, 0, szFieldName);
 }
 
 

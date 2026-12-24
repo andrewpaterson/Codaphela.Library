@@ -95,7 +95,6 @@ public:
 	void					AddChannels(CArrayChannel* pasChannels);
 	void					AddChannels(Ptr<CImage> pSourceChannels);
 	bool					RemoveChannel(size iChannel);
-	void					RemovePurpose(EImagePurpose ePurpose);
 
 	void					SetSize(uint32 uiWidth, uint32 uiHeight);
 	uint32					GetHeight(void) const;

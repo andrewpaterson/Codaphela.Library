@@ -172,7 +172,6 @@ public:
 
 	size		GetCaretPosition(void) const;
 	size		GetAnchorPosition(void) const;
-	bool		IsCaretAtRowEnd(void) const;
 	size		GetCaretRow(void) const;
 	int32		GetCaretX(void) const;
 	void		SetCaretPosition(size uiPosition);

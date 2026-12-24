@@ -306,10 +306,6 @@ isn't freed.  The order isn't checked.
 
 - Returns: false if iIndex is further past the end, or there isn't the memory.
 
-### [`CSetBlock::GetDataInSorted`]
-
-Returns the element at iIndex of the sorted array, or NULL past the end.
-
 ### [`CSetBlock::InsertHoldingIntoSorted`]
 
 Merges the holding arrays into the sorted array.

@@ -410,16 +410,6 @@ lsize CMemoryFile::GetBufferSize(void) const
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CMemoryFile::SetBufferPointer(void* pvBuffer)
-{
-	mcArray.Fake((char*)pvBuffer, mcArray.NumElements());
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 void CMemoryFile::SetBufferSize(lsize iBufferSize)
 {
 	mcArray.Fake(mcArray.GetData(), iBufferSize);

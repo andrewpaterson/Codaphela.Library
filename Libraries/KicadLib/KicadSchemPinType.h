@@ -56,8 +56,6 @@ enum EKicadSchemLabelShape
 
 EKicadSchemPinType		ParseKicadSchemPinType(const char* szType);
 EKicadSchemLabelShape	ParseKicadSchemLabelShape(const char* szShape);
-char*					KicadSchemPinTypeName(EKicadSchemPinType eType);
-char*					KicadSchemLabelShapeName(EKicadSchemLabelShape eShape);
 
 
 #endif // __KICAD_SCHEM_PIN_TYPE_H__

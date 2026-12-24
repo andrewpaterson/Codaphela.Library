@@ -215,8 +215,8 @@ puts the caret, and [`CTextEditing::FindCharacterAt`] the character under it, wh
 [`CTextEditing::MoveCaretTo`] moves the caret to a point.
 
 **The caret at a row's end.**  Where a line wraps, the end of one row and the start of the next are the same
-position.  The editing keeps a flag with the caret saying which of the two it is drawn at
-([`CTextEditing::IsCaretAtRowEnd`]), which End sets.
+position.  The editing keeps a flag with the caret saying which of the two it is drawn at,
+which End sets.
 
 ### Extend Selection
 
@@ -606,4 +606,3 @@ against a real clock, and an edit of a text with characters of several bytes thr
 - [`CTextDocument::Insert`] and [`CTextDocument::Remove`] don't check their positions.  A position past the end
   leaves the line starts wrong.  This is read from the code.
 - A state is a string that ends at its first zero byte, so a stack can't keep data with zeros in it.
-- Nothing calls [`CTextDocument::GetLineStarts`].

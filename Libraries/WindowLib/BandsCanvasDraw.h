@@ -48,7 +48,6 @@ public:
 	void	ClearBands(void);
 	void	AddBand(int32 iTop, int32 iHeight);
 	size	NumBands(void) const;
-	SInt32Vec2	GetBand(size uiIndex);
 };
 
 

@@ -63,7 +63,6 @@ char* SIntToString(int i, uint16 uiBase = 10);
 char* SIntToString(uint i, uint16 uiBase = 10);
 char* PointerToString(void* pv);
 char* MethodToString(const char* szFile, size iLine, const char* szFunction);
-char* IntToFlags(uint32 uiInt);
 char* ShortToFlags(uint16 uiShort);
 char* StringToString(const char* sz);
 const char* StringToString(const char* szStart, const char* szLastCharInclusive);

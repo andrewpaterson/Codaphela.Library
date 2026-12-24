@@ -76,7 +76,6 @@ public:
 						void	AddPtr(void* pv);
 
 						size	ByteSize(void) const;
-						size	EmbeddedSize(void);
 
 						M*		Get(size iIndex);
 						M*		GetData(void);
@@ -305,17 +304,6 @@ template<class M, int8 I>
 size CArrayTemplateEmbedded<M, I>::ByteSize(void) const
 {
 	return NumElements() * sizeof(M);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-template<class M, int8 I>
-size CArrayTemplateEmbedded<M, I>::EmbeddedSize(void)
-{
-	return I;
 }
 
 

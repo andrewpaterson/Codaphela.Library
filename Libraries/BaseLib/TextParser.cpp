@@ -179,28 +179,6 @@ bool CTextParser::IsEmpty(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void SParseState::Init(void)
-{
-	sCurrent.Init();
-	asPrev.Init();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void SParseState::Kill(void)
-{
-	sCurrent.Init();
-	asPrev.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CTextParser::SetStringParser(TextParserParseString fParseString)
 {
 	msConfig.fParseString = fParseString;
@@ -214,16 +192,6 @@ void CTextParser::SetStringParser(TextParserParseString fParseString)
 void CTextParser::SetIdentifierParser(TextParserParseIdentifier fParseIdentifier)
 {
 	msConfig.fParseIdentifier = fParseIdentifier;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CTextParser::SetExactIdentifierParser(TextParserParseExactIdentifier fParseExactIdentifier)
-{
-	msConfig.fParseExactIdentifier = fParseExactIdentifier;
 }
 
 
@@ -658,21 +626,6 @@ ETristate CTextParser::GetExactCaseInsensitiveCharacterSequence(const char* szSe
 			return TRIFALSE;
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetDebugCharacterSequence(char* szSequence)
-{
-	ETristate	tResult;
-
-	PushPosition();
-	tResult = GetExactCharacterSequence(szSequence);
-	PopPosition();
-	return tResult;
 }
 
 
@@ -1920,81 +1873,6 @@ ETristate CTextParser::GetHexadecimalPart(uint64* pulli, uint16* puiNumDigits, u
 }
 
 
-/////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::GetOctal(uint64* pulli, uint16* puiNumDigits, bool bSkipWhitespace)
-{
-	uint64		iNum;
-	uint16		iTemp;
-	ETristate	tReturn;
-	uint16		uiNumDigits;
-
-	PushPosition();
-
-	if (bSkipWhitespace)
-	{
-		SkipWhitespace();
-	}
-
-	tReturn = GetExactCharacter('0', false);
-	if (tReturn != TRITRUE)
-	{
-		PopPosition();
-		return tReturn;
-	}
-
-	*pulli = 0;
-	uiNumDigits = 0;
-	if (!mbOutsideText)
-	{
-		iNum = 0;
-
-		for (;;)
-		{
-			if (!mbOutsideText)
-			{
-				tReturn = GetDigit(&iTemp, 8);
-				if (tReturn == TRITRUE)
-				{
-					uiNumDigits++;
-					iNum *= 8;
-					iNum += iTemp;
-				}
-				else if ((tReturn == TRIFALSE) || (tReturn == TRIERROR))
-				{
-					*pulli = iNum;
-					SafeAssign(puiNumDigits, uiNumDigits);
-					PassPosition();
-					return TRITRUE;
-				}
-			}
-			else
-			{
-				if (uiNumDigits != 0)
-				{
-					*pulli = iNum;
-					SafeAssign(puiNumDigits, uiNumDigits);
-					PassPosition();
-					return TRITRUE;
-				}
-
-				PopPosition();
-				SetErrorSyntaxError();
-				return TRIERROR;
-			}
-		}
-	}
-	else
-	{
-		PopPosition();
-		SetErrorEndOfFile();
-		return TRIERROR;
-	}
-}
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -2265,33 +2143,6 @@ ETristate CTextParser::GetNumber(CNumber* pcNumber, int16 iMaxWholeNumbers, int1
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CTextParser::SaveState(SParseState* psParserState)
-{
-	psParserState->Init();
-	psParserState->sCurrent.Init(mszParserPos, miLine, miColumn);
-
-	psParserState->asPrev.Copy(&masPositions);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CTextParser::LoadState(SParseState* psParserState)
-{
-	mszParserPos = psParserState->sCurrent.szPos;
-	miLine = psParserState->sCurrent.iLine;
-	miColumn = psParserState->sCurrent.iColumn;
-	masPositions.Copy(&psParserState->asPrev);
-	TestEnd();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 ETristate CTextParser::FindExactIdentifier(char* szIdentifier)
 {
 	STextPosition	sPosition;
@@ -2459,49 +2310,6 @@ ETristate CTextParser::FindEndOfLine(void)
 			return TRITRUE;
 		}
 
-		StepRight();
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-ETristate CTextParser::FindWhitespace(void)
-{
-	char	cCurrent;
-	bool	bStartOfComment;
-
-	bStartOfComment = false;
-	for (;;)
-	{
-		if (mbOutsideText)
-		{
-			return TRIFALSE;
-		}
-
-		cCurrent = mszParserPos[0];
-		if (IsWhitespace(cCurrent))
-		{
-			return TRITRUE;
-		}
-		if (bStartOfComment)
-		{
-			if ((cCurrent == '/') || (cCurrent == '*'))
-			{
-				StepLeft();
-				return TRITRUE;
-			}
-		}
-		if (cCurrent == '/')
-		{
-			bStartOfComment = true;
-		}
-		else
-		{
-			bStartOfComment = false;
-		}
 		StepRight();
 	}
 }
@@ -2683,40 +2491,6 @@ void CTextParser::PassPositions(size iNum)
 		return;
 	}
 	masPositions.RemoveRange(masPositions.NumElements()-iNum, masPositions.NumElements());
-	TestEnd();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CTextParser::PopPositions(size iNum)
-{
-	STextPosition*	psTextPosition;
-
-	psTextPosition = masPositions.Get(masPositions.NumElements()-iNum - 0);
-	miLine = psTextPosition->iLine;
-	miColumn = psTextPosition->iColumn;
-	mszParserPos = psTextPosition->szPos;
-	TestEnd();
-
-	masPositions.RemoveRange(masPositions.NumElements() - iNum, masPositions.NumElements());
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CTextParser::LastPosition(void)
-{
-	STextPosition* psTextPosition;
-
-	psTextPosition = masPositions.Tail();
-	miLine = psTextPosition->iLine;
-	miColumn = psTextPosition->iColumn;
-	mszParserPos = psTextPosition->szPos;
 	TestEnd();
 }
 

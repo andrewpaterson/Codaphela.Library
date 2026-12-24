@@ -58,7 +58,6 @@ public:
 	void						UpdateChords(void);
 	void						ClearEvents(void);
 	void						SortEvents(void);
-	void						ToStringEvents(CChars* psz);
 
 	bool						AddSource(CInputDevice* pcDevice, CInputSourceDesc* pcSource);
 	bool						AddSource(CInputDevice* pcDevice, const char* szFriendlyName);

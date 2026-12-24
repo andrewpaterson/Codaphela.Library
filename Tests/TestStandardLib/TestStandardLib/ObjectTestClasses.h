@@ -38,7 +38,6 @@ public:
 	void	Class(void) override;
 	void	Free(void) override;
 
-	void	SomeMethod(void);
 	void	AllocateTest(void);
 };
 

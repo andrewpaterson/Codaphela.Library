@@ -1598,9 +1598,6 @@ void CWindow::SetKeepsActive(bool bKeepsActive)
 }
 
 
-bool CWindow::KeepsActive(void) { return mbKeepsActive; }
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // The window doesn't own the component input.  Kill it after the window

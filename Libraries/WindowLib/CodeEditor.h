@@ -196,8 +196,6 @@ public:
 
 	Ptr<CTextArea>		GetTextArea(void) const;
 	Ptr<CTextArea>		GetGutter(void) const;
-	void				SetGutterColour(ARGB32 sColour);
-	void				SetGutterBackground(ARGB32 sColour);
 	int32				GetGutterWidth(void);
 	void				SetGutterContextMenu(Ptr<CMenuContainer> pMenu);
 	bool				FindPointerLine(size* puiLine);

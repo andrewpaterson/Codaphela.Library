@@ -121,7 +121,6 @@ public:
 			bool				StartIteration(SSetIterator* psIter, CUnknown** ppcUnknown);
 			bool				Iterate(SSetIterator* psIter, CUnknown** ppcUnknown);
 
-			void				PreserveOrder(bool bPreserveOrder);
 			void				TypeKnown(bool bTypeKnown);
 			bool				IsKillElements(void) const;
 			bool				IsEmpty(void) const;

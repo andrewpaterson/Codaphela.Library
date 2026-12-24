@@ -105,21 +105,6 @@ CRichBlock* CRichBlock::GetChild(size uiIndex) { return *apcChildren.Get(uiIndex
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CRichBlock::RemoveChild(size uiIndex)
-{
-	CRichBlock*	pcChild;
-
-	pcChild = *apcChildren.Get(uiIndex);
-	SafeKill(pcChild);
-	apcChildren.RemoveAt(uiIndex, true);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // uiLength bytes of szText appended to the block's text in uiStyle, as a
 // link to iLink (-1 for none).  A run joins the one before it if they are
 // alike.

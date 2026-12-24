@@ -25,13 +25,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Chars.h"
 
 
-enum EDateRounding
-{
-	DR_Truncate,
-	DR_RoundDown,
-};
-
-
 //A calendar date: a year, a month and a day in four bytes.
 class CDate
 {
@@ -44,19 +37,6 @@ public:
 	void	Init(void);  //Sets date to today.
 	void	Init(int16 iYear, int8 iMonth, int8 iDay);
 	void	Today(void);
-	void	Tomorrow(void);
-	void	Yesterday(void);
-	void	AddDays(int iDays);
-	void	SubtractDays(int iDays);
-	void	ToStringCCYYMMDD(CChars* psz);
-	size	DaysInYear(void);
-	size	YearsBetween(CDate* pcOther, EDateRounding eRounding);
-	size	MonthsBetween(CDate* pcOther, EDateRounding eRounding);
-	size	GetYear(void);
-	size	GetMonth(void);
-	size	GetDayInMonth(void);
-	size	GetDayInYear(void);
-	int		CompareTo(CDate* pcRight);
 	bool	Equals(CDate* pcRight);
 	bool	After(CDate* pcRight);
 	bool	Before(CDate* pcRight);

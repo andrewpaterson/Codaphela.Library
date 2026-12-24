@@ -896,34 +896,6 @@ CInputSourceEvaluator* CInputChord::AddEvaluatorSpecificSource(CInputDevice* pcD
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CInputSourceEvaluator* CInputChord::AddEvaluatorGenericSource(CInputCategoryGeneric* pcGeneric, EInputChordType eType)
-{
-	CInputSourceEvaluator*	pcEvaluator;
-
-	pcEvaluator = mpcInputChords->AddEvaluator();
-	pcEvaluator->SetGenericSource(pcGeneric, eType);
-	return pcEvaluator;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CInputSourceEvaluator* CInputChord::AddEvaluatorAnyToggleSource(void)
-{
-	CInputSourceEvaluator*	pcEvaluator;
-
-	pcEvaluator = mpcInputChords->AddEvaluator();
-	pcEvaluator->SetAnyToggleSource();
-	return pcEvaluator;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CInputChord::Call(void* pvContext)
 {
 	mpcAction->Call(pvContext);
@@ -937,7 +909,6 @@ CInputChordDesc* CInputChord::GetDesc(void) const { return mpcDesc; }
 UInputChordCriteria* CInputChord::GetActionCriteria(void) { return &muActionCriteria; }
 CAction* CInputChord::GetAction(void) const { return mpcAction; }
 size CInputChord::GetTotalCriteria(void) const { return miTotalCriteria; }
-size CInputChord::GetUpdateCriteria(void) const { return miUpdateCriteria; }
 size CInputChord::GetMatchedCriteria(void) const { return miMatchedCriteria; }
 
 void CInputChord::SetMatchedCriteria(size iMatchedCriteria) { miMatchedCriteria = iMatchedCriteria; }

@@ -4,7 +4,6 @@
 #include "SupportLib/Int32Rect.h"
 
 
-void CopyRectangleToGDIRect(RECT* psRect, CInt32Rect* pcRectangle);
 
 
 #endif // __WIN_GDI_HELPER_H__

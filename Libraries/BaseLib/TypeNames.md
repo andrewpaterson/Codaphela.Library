@@ -44,9 +44,8 @@ It answers two kinds of question: what a type is called and how big it is (GetPr
 and which type a name means (GetTypeFromPrettyName, GetTypeFromCPPName).  Code that lays out or packs data by type
 asks it for the sizes; the house rule is that bit sizes come from GetBitSize and aren't written out.
 
-A type has three names, which [`STypeName`] describes.  Two free functions use the third: [`PrintPrimitiveType`]
-appends a type's enumeration name to a string, and [`PrimitiveTypeToString`] returns it in one of the logger's scratch
-strings ([`StringToString`]), which is overwritten after a few more such calls.
+A type has three names, which [`STypeName`] describes.  A free function uses the third: [`PrintPrimitiveType`]
+appends a type's enumeration name to a string.
 
 The table is fixed: Init adds every type, and nothing adds one later.
 

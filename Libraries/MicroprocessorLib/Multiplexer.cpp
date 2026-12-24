@@ -207,6 +207,5 @@ void CMultiplexer::WriteChannel(CTimeline* pcTimeline, size uiChannel)
 //////////////////////////////////////////////////////////////////////////
 const char* CMultiplexer::GetType(void) { return MULTIPLEXER_TYPE; }
 CGroupPins* CMultiplexer::GetGroupPins(void) { return (CGroupPins*)&mpPins; }
-bool CMultiplexer::IsDisabledHighImpedance(void) const { return mbDisabledHighImpedance; }
 bool CMultiplexer::IsInverting(void) const { return mbInverting; }
 

@@ -200,7 +200,6 @@ public:
 	//Suspicious... should be in CharsHelper or something.
 	void		PassifyNewlines(void);
 	void		MakeCPlusPlus(void);
-	char*		FindLineContaining(const char* szPosition, Count* piLineNumber);
 
 	void		Dump(void) const;
 	static void	Dump(const char* szString);

@@ -474,7 +474,6 @@ Ptr<CImageCel> CButton::GetIcon(void) { return mpIcon->GetCel(); }
 Ptr<CIconComponent> CButton::GetIconComponent(void) const { return mpIcon; }
 Ptr<CLabel> CButton::GetCaptionLabel(void) const { return mpCaption; }
 void CButton::SetShowsPushed(bool bShowsPushed) { mbShowsPushed = bShowsPushed; UpdateState(); }
-bool CButton::IsShowsPushed(void) const { return mbShowsPushed; }
 void CButton::SetHighlighted(bool bHighlighted) { mbHighlighted = bHighlighted; UpdateState(); }
 bool CButton::IsHighlighted(void) const { return mbHighlighted; }
 EButtonState CButton::GetState(void) const { return meState; }

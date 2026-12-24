@@ -65,10 +65,6 @@ Returns the previous link as it is stored: an offset plus one, not an address.
 
 Whether the element has exactly iSize bytes.
 
-### [`SMemoryCacheDescriptor::IsNext`]
-
-Whether the next link equals psDesc, which must be an offset plus one as the link is.  Nothing calls it.
-
 ### [`SMemoryCacheDescriptor::IsPrev`]
 
 Whether the previous link equals psDesc, which must be an offset plus one as the link is.

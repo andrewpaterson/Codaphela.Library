@@ -31,7 +31,6 @@ public:
 	bool	MustExecute(CW65CCore* pcCPU);
 	void	ToAddressOffsetString(CChars* psz);
 	void	ToOperationString(CChars* psz);
-	void	ToDataString(CChars* psz);
 	bool	IsFetchOpcode() const;
 	bool	IsProgramAddress(void);
 	void	SetCycle(int16 iCycle);

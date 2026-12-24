@@ -918,27 +918,6 @@ bool CMapBlock::GetInSorted(size iIndex, void** ppvKey, void** ppvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CMapBlock::GetKeyInSorted(size iIndex)
-{
-	SMNode**	ppsNode;
-	void*		pvKey;
-
-	ppsNode = (SMNode**)mapArray.GetInSorted(iIndex);
-	if (ppsNode)
-	{
-		pvKey = RemapSinglePointer(*ppsNode, sizeof(SMNode));
-		return pvKey;
-	}
-	else
-	{
-		return NULL;
-	}
-}
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CMapBlock::PutInSorted(size iIndex, void** ppvKey, size uiKeySize, void** ppvData, size uiValueSize)
 {
 	SMNode**	ppsNode;
@@ -996,19 +975,6 @@ void* CMapBlock::GetKey(SMNode* psNode)
 //////////////////////////////////////////////////////////////////////////
 lsize CMapBlock::ByteSize(void)
 {
-	SMapIterator		sIter;
-	size				iKeySize;
-	size				iDataSize;
-	bool				bExists;
-	lsize				uiByteSize;
-
-	uiByteSize = 0;
-	bExists = StartIteration(&sIter, NULL, &iKeySize, NULL, &iDataSize);
-	while (bExists)
-	{
-		uiByteSize += sizeof(SMNode) + iKeySize + iDataSize;
-		bExists = Iterate(&sIter, NULL, &iKeySize, NULL, &iDataSize);
-	}
 	return mapArray.ByteSize();
 }
 

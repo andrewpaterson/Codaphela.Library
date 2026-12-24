@@ -89,13 +89,3 @@ bool CTileCelGenerator::Matches(CTileCelSource* pcSource)
 	return mpcTileCelSource == pcSource;
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CTileCelSource* CTileCelGenerator::GetTileColourSource(void) const
-{
-	return mpcTileCelSource;
-}
-

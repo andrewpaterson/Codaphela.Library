@@ -69,7 +69,6 @@ public:
 	CKicadSchemExpression*	GetChild(size uiIndex);
 	CKicadSchemExpression*	FindChild(const char* szName);
 	CKicadSchemExpression*	FindChild(const char* szName, size uiStartIndex, size* puiIndex);
-	size					CountChildren(const char* szName);
 	bool					ContainsSymbol(const char* szSymbol);
 
 	const char*				GetAtomText(size uiIndex);

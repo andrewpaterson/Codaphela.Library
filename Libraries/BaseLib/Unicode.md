@@ -28,11 +28,6 @@ nothing changes it.
 
 The value returned when the answer doesn't fit the type asked for: 0xDFFE.  Init sets it and nothing changes it.
 
-### [`CUnicode::muiZWJ`]
-
-The zero width joiner's code point, 0x200D ([`UNICODE_ZWJ`]).  Init sets it; only GetZWJCodePoint reads it, and the
-readers use the macro.
-
 ### [`CUnicode::Init`]
 
 Sets the three values: the error value, the too small value and the zero width joiner.
@@ -101,7 +96,3 @@ Returns a code point's UTF-8 bytes in one number, the first byte lowest: U+20AC,
 ### [`CUnicode::GetError`]
 
 Returns the error value.  Nothing calls it: the readers' IsError is what code tests with.
-
-### [`CUnicode::GetZWJCodePoint`]
-
-Returns the zero width joiner's code point, 0x200D.  Nothing calls it.

@@ -12,9 +12,8 @@ for timing what takes less than a millisecond; the timer doesn't use it.
 
 How it is driven:
 
-- A frame loop calls Update once a frame and reads the frame's length (GetUpdateTimeInSeconds) and the frame rate
-  (GetUpdatesPerSecond).  WindowLib's window keeps one this way.
-- Code timing a piece of work calls Init before it and Update after, then reads the total or calls HumanReadable.
+- A frame loop calls Update once a frame and reads the frame's length (GetUpdateTimeInSeconds).  WindowLib's window keeps one this way.
+- Code timing a piece of work calls Init before it and Update after, then reads the total.
   TestLib times a test run so.
 
 [`gcTimer`] is one for a program to use.  Nothing in the libraries initialises or updates it: the program does.
@@ -77,11 +76,6 @@ Does nothing: the timer owns nothing.
 
 Returns the seconds between the last two Updates.
 
-### [`CTimer::GetUpdatesPerSecond`]
-
-Returns the updates a second as the last Update worked it out; 0 if the last two Updates were in the same
-millisecond.
-
 ### [`CTimer::GetTotalTimeInSeconds`]
 
 Returns the seconds from the start to the last Update.
@@ -93,8 +87,3 @@ Returns the whole milliseconds between the last two Updates.
 ### [`CTimer::GetTotalTimeInMillieconds`]
 
 Returns the whole milliseconds from the start to the last Update.
-
-### [`CTimer::HumanReadable`]
-
-Appends the total time to psz as a person reads it: under a second as milliseconds (`21ms`), otherwise as seconds
-to three decimals with an `s` after them.  It is the total as of the last Update.

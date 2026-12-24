@@ -1350,7 +1350,6 @@ uint32 CFatVolume::AllocateClusters(SFatRawDirectoryEntry* psParentDirectory, ui
 	uint32		uiStartCluster;
 	bool		bWrappedAround;
 	uint16		uiClusterStep;
-	int			iCount;
 
 	if ((uiClusterCount > 1) && (psParentDirectory != NULL))
 	{
@@ -1393,7 +1392,7 @@ uint32 CFatVolume::AllocateClusters(SFatRawDirectoryEntry* psParentDirectory, ui
 	//Once: wrapping round to cluster 2 twice means the volume is full (it was reset each FAT sector, so a full volume
 	//wrapped round for ever).
 	bWrappedAround = false;
-	for (iCount = 0;; iCount++)
+	for (;;)
 	{
 		uiCurrentSector = uiFirstClusterSector;
 
@@ -3470,13 +3469,11 @@ uint32 CFatVolume::GetRootCluster(void) const noexcept { return muiRootCluster; 
 uint32 CFatVolume::GetRootSector(void) const noexcept { return muiRootSector; }
 uint32 CFatVolume::GetFirstDataSector(void) const noexcept { return muiFirstDataSector; }
 uint32 CFatVolume::GetNoOfSectors(void) const noexcept { return muiNoOfSectors; }
-uint32 CFatVolume::GetNoOfDataSectors(void) const noexcept { return muiNoOfDataSectors; }
 uint32 CFatVolume::GetNumClusters(void) const noexcept { return muiNoOfClusters; }
 uint32 CFatVolume::GetNextFreeCluster(void) const noexcept { return muiNextFreeCluster; }
 uint32 CFatVolume::GetTotalFreeClusters(void) const noexcept { return muiTotalFreeClusters; }
 uint32 CFatVolume::GetFileSystemInfoSector(void) const noexcept { return muiFileSystemInfoSector; }
 uint16 CFatVolume::GetRootDirectorySectors(void) const noexcept { return muiRootDirectorySectors; }
-bool CFatVolume::IsUseLongFilenames(void) const noexcept { return mbUseLongFilenames; }
 EFatFileSystemType CFatVolume::GetFileSystemType(void) const noexcept { return meFileSystem; }
 uint8 CFatVolume::GetNoOfFatTables(void) const noexcept { return muiNoOfFatTables; }
 const char* CFatVolume::GetLabel(void) const noexcept { return mszLabel.Text(); }

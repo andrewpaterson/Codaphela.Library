@@ -46,12 +46,8 @@ public:
 	bool	Load(CFileReader* pcReader, const char* szExpectedWriterType, const char* szExpectedWriterVersion);
 	bool	Save(CFileWriter* pcWriter, const char* szWriterType, const char* szWriterVersion);
 
-	char*	GetEngineVersion(void);
-	char*	GetWriterVersion(void);
-	char*	GetWriterType(void);
 
 	bool	IsWriterType(const char* szWriterType);
-	bool	IsEngineVersion(const char* szEngineVersion);
 	bool	IsWriterVersion(const char* szEngineVersion);
 
 protected:

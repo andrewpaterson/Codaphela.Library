@@ -36,7 +36,6 @@ public:
 	void	Init(void);
 	void	Kill(void);
 
-	void	CopyText(CChars* pszText);
 	void	PasteText(CChars* pszText);
 };
 

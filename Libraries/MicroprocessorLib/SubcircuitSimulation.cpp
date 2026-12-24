@@ -180,6 +180,5 @@ void CSubcircuitInstanceSimulation::AppendDescription(CChars* psz)
 //////////////////////////////////////////////////////////////////////////
 const char* CSubcircuitInstanceSimulation::GetType(void) { return "Instance"; }
 bool CSubcircuitInstanceSimulation::IsInstance(void) const { return true; }
-void CSubcircuitInstanceSimulation::SetSubcircuitInstance(CSubcircuitInstance* pcSubcircuitInstance) { mpcSubcircuitInstance = pcSubcircuitInstance; }
 CSubcircuitInstance* CSubcircuitInstanceSimulation::GetSubcircuitInstance(void) const { return mpcSubcircuitInstance; }
 

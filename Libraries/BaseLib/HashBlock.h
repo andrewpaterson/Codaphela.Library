@@ -67,7 +67,6 @@ public:
 	void*	GetEntry(Count uiIndex);
 	void*	GetKey(Count uiIndex);
 	void*	GetValue(Count uiIndex);
-	Count	GetEntrySize(void) const;
 	Count	NumSlots(void) const;
 
 	void	SetDataFreeCallback(CDataFree* pcDataFree);

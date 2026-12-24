@@ -36,8 +36,6 @@ public:
 	void			GrowToContain(int32 iXPos, int32 iYPos);
 	void			GrowToContain(CInt32Rect* pcOther);
 
-	SFloat32Vec2	GetUVCoordinatesTopLeft(int32 iTextureXSize, int32 iTextureYSize);
-	SFloat32Vec2	GetUVCoordinatesBottomRight(int32 iTextureXSize, int32 iTextureYSize);
 };
 
 

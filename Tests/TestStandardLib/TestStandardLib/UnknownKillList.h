@@ -7,7 +7,6 @@ class CUnknownTestHelper;
 class CKillList : public CArrayTemplate<CUnknownTestHelper*>
 {
 public:
-	void AddKill(CUnknownTestHelper* pcKilled);
 	bool Contains(CUnknownTestHelper* pcKilled);
 };
 

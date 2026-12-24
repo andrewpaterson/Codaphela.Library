@@ -43,7 +43,6 @@ public:
 	void		SetRead(void);
 	void		SetExisting(void);
 	bool		IsRead(void) const;
-	bool		ExistsInObjects(void);
 };
 
 

@@ -265,16 +265,6 @@ CInputVirtualDevice* CInputDevice::CreateDefaultVirtualDeviceFromThis(const char
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CInputVirtualDevice* CInputDevice::GetVariableVirtualDevice(CInputActions* pcInputActions)
-{
-	return mpcVariableVirtual;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 CInputVirtualDevice* CInputDevice::CreateVariableVirtualDeviceFromThis(CInputActions* pcInputActions)
 {
 	CInputVirtualDevice*	pcVirtual;
@@ -347,16 +337,6 @@ bool CInputDevice::SetDefaultVirtualDevice(CInputVirtualDevice* pcVirtual)
 	{
 		return false;
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CInputCategoryGeneric* CInputDevice::GetCategoryGeneric(const char* szGeneric)
-{
-	return mpcDesc->GetCategory()->GetGeneric(szGeneric);
 }
 
 

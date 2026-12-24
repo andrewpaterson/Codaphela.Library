@@ -52,7 +52,6 @@ public:
 
 	void						VariableAction(CInputChord* pcChord);
 	void						VariableAction(CInputDeviceVariable* pcVariable, CInputChord* pcChord, CArrayInputDeviceVariableValuePtr* papcVariableValues);
-	void						MatchVariableValue(CInputDeviceVariableValue* pcValue);
 	bool						UpdateChordVariableValues(CArrayInputDeviceVariableValuePtr* papcVariableValues);
 	bool						UpdateNonChordVariableValues(void);
 	bool						UpdateNonChordVariableValues(CInputDeviceVariable* pcVariable);

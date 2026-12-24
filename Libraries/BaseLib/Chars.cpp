@@ -347,18 +347,15 @@ STRING* CCharsBase<STRING, TEXT>::InitList(const char* szFirst, ...)
 
 	va_list		vaMarker;
 	const char*	pc;
-	Count		iCount;
 
 	if (szFirst)
 	{
-		iCount = 0;
 		pc = szFirst;
 
 		va_start(vaMarker, szFirst);
 		while (pc)
 		{
 			Append(pc);
-			iCount++;
 			pc = va_arg(vaMarker, char*);
 		}
 		va_end(vaMarker);
@@ -380,18 +377,15 @@ STRING* CCharsBase<STRING, TEXT>::InitList(STRING* szFirst, ...)
 
 	va_list	vaMarker;
 	STRING*	pc;
-	Count	iCount;
 
 	if (szFirst)
 	{
-		iCount = 0;
 		pc = szFirst;
 
 		va_start(vaMarker, szFirst);
 		while (pc && pc->Length() != 0)
 		{
 			Append(pc->Text());
-			iCount++;
 			pc = va_arg(vaMarker, STRING*);
 		}
 		va_end(vaMarker);
@@ -1360,16 +1354,13 @@ STRING* CCharsBase<STRING, TEXT>::AppendList(const char* szFirst, ...)
 {
 	va_list		vaMarker;
 	const char*	pc;
-	Count		iCount;
 
-	iCount = 0;
 	pc = szFirst;
 
 	va_start(vaMarker, szFirst);
 	while (pc != NULL)
 	{
 		Append(pc);
-		iCount++;
 		pc = va_arg(vaMarker, char*);
 	}
 	va_end(vaMarker);
@@ -3231,48 +3222,6 @@ void CCharsBase<STRING, TEXT>::PassifyNewlines(void)
 	{
 		mcText.Resize((Count)iNewLen + 1);
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-template<class STRING, class TEXT>
-char* CCharsBase<STRING, TEXT>::FindLineContaining(const char* szPosition, Count* piLineNumber)
-{
-	Count	i;
-	Count	iNumLineFeeds;
-	Count	uiLen;
-	char*	szString;
-	char*	szStartOfLine;
-	char*	szCurrent;
-
-	uiLen = Length();
-	iNumLineFeeds = 0;
-	szString = Text();
-	szStartOfLine = Text();
-	for (i = 0; i < uiLen; i++)
-	{
-		szCurrent = &szString[i];
-		if (*szCurrent == '\n')
-		{
-			szStartOfLine = &szString[i + 1];
-		}
-
-		if (szCurrent == szPosition)
-		{
-			break;
-		}
-
-		if (*szCurrent == '\n')
-		{
-			iNumLineFeeds++;
-		}
-	}
-
-	SafeAssign(piLineNumber, iNumLineFeeds);
-	return szStartOfLine;
 }
 
 

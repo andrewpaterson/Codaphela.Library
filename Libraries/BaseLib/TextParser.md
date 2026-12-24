@@ -139,10 +139,6 @@ to another, since a Gerber comment and a Gerber field end differently.
 
 Sets the function GetIdentifier calls to read an identifier.
 
-### [`CTextParser::SetExactIdentifierParser`]
-
-Sets the function GetExactIdentifier calls to match a given identifier.  Nothing calls it.
-
 ### [`CTextParser::StepRight`]
 
 Moves the position one byte on, counting the line and column: a line feed stepped over starts a new line at column 0,
@@ -174,16 +170,6 @@ is, it steps over that, which is how ReadLine gets past a last line with no line
 Moves the position back to the start of the text, line 0 and column 0, and empties the saved positions but for the
 start, pushed again.  It makes the saved positions anew without the room Init gave them.  Nothing calls it.
 
-### [`CTextParser::SaveState`]
-
-Initialises psTextPosition and copies the position and all the saved positions into it.  The caller kills it
-([`SParseState::Kill`]) when done.  Nothing calls it.
-
-### [`CTextParser::LoadState`]
-
-Sets the position and the saved positions from a state SaveState filled, and sets mbOutsideText.  It doesn't kill the
-state.  Nothing calls it.
-
 ### [`CTextParser::PushPosition`]
 
 Saves the position, with its line and column, on top of the stack of saved positions.
@@ -200,22 +186,13 @@ was there.
 
 ### [`CTextParser::IsWhitespace`]
 
-Whether cCurrent is a space, a line feed or a tab.  It is the class's own test, not the config's, and only
-FindWhitespace uses it.
+Whether cCurrent is a space, a line feed or a tab.  It is the class's own test, not the config's, and nothing
+calls it.
 
 ### [`CTextParser::PassPositions`]
 
 Takes the last iNum saved positions off the stack and stays where the parse got to: PassPosition, iNum times.  Only a
 test calls it.
-
-### [`CTextParser::PopPositions`]
-
-Goes back to the position saved iNum pushes ago and takes it and the ones saved since off the stack: PopPosition, iNum
-times.  Nothing calls it.
-
-### [`CTextParser::LastPosition`]
-
-Goes back to the last saved position and leaves it on the stack, to try again from the same place.  Nothing calls it.
 
 ### [`CTextParser::GetPosition`]
 
@@ -437,14 +414,6 @@ uiMaxDigits.  It skips nothing.  [`CGuidClass`] reads a GUID's groups with it, e
 
 - Returns: [`TRITRUE`], with no digits read too (puiNumDigits is then 0); [`TRIERROR`] if the text has ended.
 
-### [`CTextParser::GetOctal`]
-
-Reads a `0` and the octal digits after it.  A `0` with nothing octal after it returns [`TRITRUE`] with 0 and no
-digits, but a `0` that is the last character of the text returns [`TRIERROR`] (tested).  Nothing calls it:
-GetIntegerLiteral reads octal numbers itself.
-
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if no `0` is next; [`TRIERROR`] if the text ends at or straight after the `0`.
-
 ### [`CTextParser::GetFloat`]
 
 Reads a decimal number with an optional sign and an optional fraction: `-12`, `3.25`, `.5`.  It reads no exponent, so
@@ -606,13 +575,6 @@ last character, not after it, so the two cases differ by one.
 
 - Returns: [`TRITRUE`]; [`TRIERROR`] if the position is off the text.
 
-### [`CTextParser::FindWhitespace`]
-
-Moves the position on to the next space, tab or line feed, or to the first `/` of a `//` or `/*`.  It tests for these
-itself: it doesn't ask the config what white space is.  Nothing calls it.
-
-- Returns: [`TRITRUE`]; [`TRIFALSE`] if the text ends first, with the position at the end.
-
 ### [`CTextParser::GetHFExactIdentifierAndInteger`]
 
 Reads szIdentifier and then a whole number, as one step: `Width 320`.  The position is put back if either isn't there.
@@ -651,11 +613,6 @@ A text that ends in a line feed gives its last line with the line feed in it (te
 treat the text's last character as a last line's.
 
 - Returns: [`TRITRUE`]; [`TRIERROR`] at the end of the text, with pcLine initialised with no text.
-
-### [`CTextParser::GetDebugCharacterSequence`]
-
-Whether the characters of szSequence are next, without moving the position: GetExactCharacterSequence, then back.
-Nothing calls it.
 
 ### [`CTextParser::SkipUTF8BOM`]
 

@@ -68,7 +68,6 @@ public:
 	bool						CreateAccessorParams(void);
 
 	CArrayChannelAccessor*		GetAccessors(void);
-	const CArrayChannelAccess*	GetAccesses(void) const;
 	bool						IsContiguous(void) const;
 	bool						IsSourceTypesSame(void) const;
 	bool						IsChannelByteAligned(void) const;

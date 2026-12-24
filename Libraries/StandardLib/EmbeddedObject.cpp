@@ -271,16 +271,6 @@ void CEmbeddedObject::LogicalDirty(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CEmbeddedObject::IsNotEmbedded(void) const
-{
-	return mpcEmbedded == NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CEmbeddedObject::IsEmbedded(void) const
 {
 	return mpcEmbedded != NULL;
@@ -911,16 +901,6 @@ size CEmbeddedObject::NumStackFroms(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-size CEmbeddedObject::NumTotalFroms(void)
-{
-	return NumStackFroms() + NumHeapFroms();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A hub looks the from up where it keeps them (ValidateHeapFromHub checks
 // those against the froms), so validating every pointer to a hub isn't a
 // search of all its froms each time.
@@ -1505,17 +1485,6 @@ bool CEmbeddedObject::FailCantInitFreedObject(const char* szMethod)
 {
 
 	return gcLogger.Error2(szMethod, " Cannot be called on a freed object of class [", ClassName(), "] with index [", IndexToString(GetIndex()), "].", NULL);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CEmbeddedObject::FailExpectedToBeInitialised(const char* szMethod)
-{
-
-	return gcLogger.Error2(szMethod, " Cannot be called on un-initialised object of class [", ClassName(), "] with index [", IndexToString(GetIndex()), "].", NULL);
 }
 
 

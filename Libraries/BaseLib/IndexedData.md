@@ -33,7 +33,7 @@ UpdateDescriptorCache and RemoveDescriptor go through it, as do the counts, the 
 ### [`CIndexedData::mpcDurableFileControl`]
 
 The durable file controller whose directories and bracket the files use.  Init sets it and Kill clears it; IsDurable
-and GetDurableFileControl read it.
+reads it.
 
 ### [`CIndexedData::mcConfig`]
 
@@ -110,10 +110,6 @@ Takes the record at oi out of the data cache, writing it first if it is dirty ([
 
 Would write oi's descriptor, but [`CIndexedDescriptorsFile::Flush`] for one index does nothing, so it always returns
 false.  [`CIndexedDataAccess::Flush`] calls it.
-
-### [`CIndexedData::GetDurableFileControl`]
-
-Returns the durable file controller.  Nothing calls it.
 
 ### [`CIndexedData::GetIndiciesSystemMemorySize`]
 

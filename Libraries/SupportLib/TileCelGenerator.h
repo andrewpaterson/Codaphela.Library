@@ -26,7 +26,6 @@ public:
 	Ptr<CTileGridSource>	GetTileGridSource(void) const;
 	Ptr<CTileLayer>			GetTileLayer(void) const;
 	int						GetCelType(void) const;
-	CTileCelSource*			GetTileColourSource(void) const;
 
 	bool					Matches(int x, int y);
 	bool					Matches(CTileCelSource* pcSource);

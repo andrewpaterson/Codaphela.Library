@@ -119,12 +119,6 @@ DRGView's rate on its status line does, finds them all.
 
 Does nothing.  See [`CSpriteMap::BeginChange`].
 
-### [`CSpriteMap::FindImageCels`]
-
-Calls pSpriteFunction for each sprite whose cel's image rectangle (its pixels, without its transparent offsets)
-overlaps pcRectangle, with the cel and the top left of its image rectangle less pcRectangle's top left.  Nothing
-calls it.
-
 ### [`CSpriteMap::GetImageDestBounds`]
 
 The smallest rectangle holding every sprite's pixels: each sprite's cel's image rectangle at its position, without the

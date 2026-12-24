@@ -40,7 +40,7 @@ The layout is the usual layered (Sugiyama) one, kept simple, for graphs of tens 
    drawing flowchart did, 2026-12-18).
 4. **Order.**  Sweeps down and up the layers sort each layer's nodes by the mean order of what they link to in the
    layer before (the barycentre heuristic, a stable sort); the order with the fewest crossings is kept
-   ([`CGraphLayout::CountCrossings`]).  Four sweeps by default ([`CGraphLayout::SetSweeps`]).
+   ([`CGraphLayout::CountCrossings`]).  Four sweeps are made.
 5. **Positions.**  Each layer is as thick as its thickest node, the nodes centred in it.  Across the layers each
    layer's nodes are stacked in order, then, for eight rounds down and up, each node is put level with the middle of
    what it links to, pushed on past the node before it, and the layer moved as a whole so it is on average where its

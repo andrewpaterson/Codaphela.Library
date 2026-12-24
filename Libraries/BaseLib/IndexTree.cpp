@@ -371,16 +371,6 @@ CIndexTreeNode* CIndexTree::GetNodeForData(void* pvData)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void* CIndexTree::GetDataForDataNode(CIndexTreeDataNode* pcDataNode)
-{
-	return RemapSinglePointer(pcDataNode, (muiSizeofDataNode - muiSizeofNode));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void* CIndexTree::GetDataForNode(CIndexTreeNode* pcNode)
 {
 	return RemapSinglePointer(pcNode, muiSizeofDataNode);

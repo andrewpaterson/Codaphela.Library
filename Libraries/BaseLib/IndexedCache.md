@@ -123,10 +123,6 @@ Returns the bytes of the record allocated after the one at pvCurrent, or NULL af
 
 How many records the cache holds, counted by walking them.  NumCached(iSize) counts those of exactly iSize bytes.
 
-### [`CIndexedCache::GetIndexCacheDescritorSize`]
-
-Returns the size of the header before each record, an [`SIndexedCacheDescriptor`]'s.  Nothing calls it.
-
 ### [`CIndexedCache::GetCacheSize`]
 
 Returns how many bytes the cache has for records and their headers.  Nothing calls it.

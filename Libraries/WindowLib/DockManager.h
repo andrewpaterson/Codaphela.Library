@@ -205,7 +205,6 @@ public:
 	void						WriteLayout(CXMLWriter* pcWriter);
 	bool						ReadLayout(CMarkupTag* pcRoot);
 	void						ResetLayout(void);
-	bool						GetLayoutWindowRectangle(CInt32Rect* pcDest);
 
 };
 

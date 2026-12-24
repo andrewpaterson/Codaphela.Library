@@ -60,7 +60,3 @@ Returns the Load kept for a type, found as GetFileWriter finds the Save.  Only T
 Returns the entry kept for szClassName, Save and Load together.
 
 - Returns: the [`SDataIO`]; NULL if the name has no entry.
-
-### [`CDatasIO::NumDataIOs`]
-
-How many types it has entries for.  Nothing calls it.

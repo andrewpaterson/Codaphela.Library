@@ -73,7 +73,6 @@ public:
 
 	bool			FlushKey(OIndex oi);
 
-	CDurableFileController*	GetDurableFileControl(void) const;
 	lsize			GetIndiciesSystemMemorySize(void);
 	lsize			GetDataSystemMemorySize(void);
 	size			GetRootFlags(void) const;

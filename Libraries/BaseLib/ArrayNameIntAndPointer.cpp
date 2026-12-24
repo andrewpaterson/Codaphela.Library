@@ -145,22 +145,6 @@ void CArrayNameIntAndPointer::Set(size uiIndex, void* pvData, uint uiType, char*
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CArrayNameIntAndPointer::RemoveWithData(void* pv)
-{
-	size	iIndex;
-
-	iIndex = FindWithKey((SNameIntAndPointer*)pv, 0, sizeof(void*));
-	if (iIndex != ARRAY_ELEMENT_NOT_FOUND)
-	{
-		RemoveAt(iIndex);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 SNameIntAndPointer* CArrayNameIntAndPointer::GetWithName(const char* szName)
 {
 	size					ui;

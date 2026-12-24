@@ -346,11 +346,6 @@ at or past the count gives an address past the elements.
 
 Returns the address of element iIndex, or NULL if the array holds no such element.
 
-### [`CArrayBlockBase::GetAdjustedIndex`]
-
-Returns iIndex, except that the policy's NotFound becomes the last element's index.  On an empty array that last
-index wraps round to NotFound again.  Nothing calls it.
-
 ### [`CArrayBlockBase::GetData`]
 
 Returns the block: the address of element 0, or NULL while the array has no memory.

@@ -53,7 +53,6 @@ public:
 			bool					IsOpen(void) const;
 			uint32					GetSampleRate(void) const;
 			uint64					NumDroppedFrames(void) const;
-			CSoundMixer*			GetMixer(void) const;
 			CNativeSoundFactory*	GetFactory(void) const;
 };
 

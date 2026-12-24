@@ -171,11 +171,6 @@ The power of two the cluster size is.
 
 The power of two the sectors in a cluster are.
 
-### [`CFatVolume::mbUseLongFilenames`]
-
-Nothing sets it: it is whatever the volume's memory held.  Only IsUseLongFilenames reads it, and nothing calls
-that.  Long names are always read and written.
-
 ### [`CFatVolume::meFileSystem`]
 
 Which file system the volume is: [`FAT_FS_TYPE_FAT16`] or [`FAT_FS_TYPE_FAT32`] once mounted.  Mount sets it to
@@ -560,10 +555,6 @@ Returns the drive's sector cluster 2 starts at.  Nothing calls it.
 
 Returns how many sectors the volume has.  Nothing calls it.
 
-### [`CFatVolume::GetNoOfDataSectors`]
-
-Returns how many of the volume's sectors are for clusters.  Nothing calls it.
-
 ### [`CFatVolume::GetNumClusters`]
 
 Returns how many clusters the volume has.  The last cluster's number is one more than this.
@@ -625,10 +616,6 @@ Returns what is left of uiBytes after whole clusters, by masking: a byte offset'
 ### [`CFatVolume::SectorsToClusters`]
 
 Returns how many whole clusters uiSectors sectors are, by shifting.
-
-### [`CFatVolume::IsUseLongFilenames`]
-
-Returns mbUseLongFilenames, which nothing sets.  Nothing calls it.
 
 ### [`CFatVolume::GetFileSystemType`]
 

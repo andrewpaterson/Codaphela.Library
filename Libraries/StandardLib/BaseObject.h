@@ -190,7 +190,6 @@ public:
 	virtual bool					IsCollection(void) const =0;
 	virtual bool					IsObject(void) const =0;
 			bool					IsNamed(void) const override;
-			bool					IsInvalidated(void);
 			bool					IsDirty(void) override;
 			bool					IsStored(void);
 			bool					IsInitialised(void) override;

@@ -181,40 +181,6 @@ char* FatCodeToString(EFatCode eCode)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-const char* FatEntryToString(SFatDirectoryEntry* psFatEntry, bool bFat32Volume)
-{
-	uint32	uiCluster;
-	size	iCount;
-	char	szTemp[LOG_TO_STRING_MAX_LENGTH];
-
-	if (psFatEntry == NULL)
-	{
-		return "NULL";
-	}
-
-	uiCluster = GetFirstClusterFromFatEntry(&psFatEntry->sRaw, bFat32Volume);
-
-	iCount = IncrementLogToStringCount();
-
-
-	memset(gaszLogToStringScratchPad[iCount], 0, LOG_TO_STRING_MAX_LENGTH);
-	StrCpySafe(gaszLogToStringScratchPad[iCount], "cluster: ", LOG_TO_STRING_MAX_LENGTH);
-	IntToString(szTemp, LOG_TO_STRING_MAX_LENGTH, uiCluster);
-	StrCatSafe(gaszLogToStringScratchPad[iCount], szTemp, LOG_TO_STRING_MAX_LENGTH);
-	StrCatSafe(gaszLogToStringScratchPad[iCount], ", sector: ", LOG_TO_STRING_MAX_LENGTH);
-	IntToString(szTemp, LOG_TO_STRING_MAX_LENGTH, psFatEntry->uiSectorAddress);
-	StrCatSafe(gaszLogToStringScratchPad[iCount], szTemp, LOG_TO_STRING_MAX_LENGTH);
-	StrCatSafe(gaszLogToStringScratchPad[iCount], ":", LOG_TO_STRING_MAX_LENGTH);
-	IntToString(szTemp, LOG_TO_STRING_MAX_LENGTH, psFatEntry->uiSectorOffset);
-	StrCatSafe(gaszLogToStringScratchPad[iCount], szTemp, LOG_TO_STRING_MAX_LENGTH);
-	return gaszLogToStringScratchPad[iCount];
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void SFatQueryState::Init(void)
 {
 	memset(this, 0, sizeof(SFatQueryState));

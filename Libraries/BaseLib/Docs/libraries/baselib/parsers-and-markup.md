@@ -145,10 +145,6 @@ returns](#what-a-parse-returns)), and the ones that read copy the text to the ca
 
 The exact forms refuse a longer name: looking for `href`, `href2` isn't it, and the parser stays where it was.
 
-Two more functions are in [`XMLString.h`], and no parser uses either.  [`ParseXMLTextString`] reads an element's text
-as far as the next tag, turning `&amp;`, `&lt;`, `&gt;`, `&apos;` and `&quot;` into their characters.
-[`ParseXMLStringUnset`] only logs that no string parser was set.
-
 YAML's parser reads its own strings and names.  [`SkipYAMLWhitespace`] skips spaces and tabs only
 ([`IsYAMLWhitespace`]), as a line's end and its indentation mean something there.
 

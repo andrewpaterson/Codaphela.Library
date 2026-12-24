@@ -101,15 +101,3 @@ void CCelCanvasDraw::Repaint(void)
 	msCelSize.Init(-1, -1);
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The cel is what a draw would show: nothing has changed since it was
-// painted.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCelCanvasDraw::IsPainted(void) const
-{
-	return msCelSize.x >= 0;
-}
-

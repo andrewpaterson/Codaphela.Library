@@ -118,7 +118,7 @@ when the walk started: an entry added since isn't found until a new walk.
 ### [`CChunkIndex::GetNumChunksWithName`]
 
 Counts the entries named iName, by a binary search for the first and a count from there.  Only
-[`CChunkFile::GetNumChunksWithID`] and the tests call it.
+the tests call it.
 
 ### [`CChunkIndex::SortNames`]
 

@@ -94,13 +94,11 @@ void CImage::Init(uint32 uiWidth, uint32 uiHeight)
 void CImage::Init(uint32 uiWidth, uint32 uiHeight, EPrimitiveType eType, EChannel eFirst, ...)
 {
 	va_list		vaMarker;
-	size		iCount;
 	EChannel	eIC;
 
 	PreInit();
 
 	PrivateInit();
-	iCount = 0;
 	eIC = eFirst;
 
 	BeginChange();
@@ -108,7 +106,6 @@ void CImage::Init(uint32 uiWidth, uint32 uiHeight, EPrimitiveType eType, EChanne
 	while (eIC != CHANNEL_STOP)
 	{
 		AddChannel(eIC, eType);
-		iCount++;
 		eIC = VA_ARG_SIZE(vaMarker);
 	}
 	va_end(vaMarker);
@@ -127,13 +124,11 @@ void CImage::Init(uint32 uiWidth, uint32 uiHeight, EPrimitiveType eType, EChanne
 void CImage::Init(uint32 uiWidth, uint32 uiHeight, void* pvUserData, EPrimitiveType eType, EChannel eFirst, ...)
 {
 	va_list		vaMarker;
-	size		iCount;
 	EChannel	eIC;
 
 	PreInit();
 
 	PrivateInit();
-	iCount = 0;
 	eIC = eFirst;
 
 	BeginChange();
@@ -141,7 +136,6 @@ void CImage::Init(uint32 uiWidth, uint32 uiHeight, void* pvUserData, EPrimitiveT
 	while (eIC != CHANNEL_STOP)
 	{
 		AddChannel(eIC, eType);
-		iCount++;
 		eIC = VA_ARG_SIZE(vaMarker);
 	}
 	va_end(vaMarker);
@@ -370,13 +364,11 @@ void CImage::ReInit(void)
 void CImage::ReInit(uint32 uiWidth, uint32 uiHeight, EPrimitiveType eType, EChannel eFirst, ...)
 {
 	va_list		vaMarker;
-	size		iCount;
 	EChannel	eIC;
 
 	Free();
 	mcChannels.ReInit();
 
-	iCount = 0;
 	eIC = eFirst;
 
 	BeginChange();
@@ -384,7 +376,6 @@ void CImage::ReInit(uint32 uiWidth, uint32 uiHeight, EPrimitiveType eType, EChan
 	while (eIC != CHANNEL_STOP)
 	{
 		AddChannel(eIC, eType);
-		iCount++;
 		eIC = VA_ARG_SIZE(vaMarker);
 	}
 	va_end(vaMarker);
@@ -758,39 +749,6 @@ void CImage::CopyIntoInitialised(Ptr<CImage> pSource)
 	mpBlitterCache = NULL;  //The blitters were made for the image as it was.
 	Changed();
 }
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CImage::RemovePurpose(EImagePurpose ePurpose)
-{
-	CArraySize		mai;
-	EChannel		eChannel;
-	size			i;
-	EImagePurpose	eCurrent;
-	size			uiNumElements;
-
-	if (IsChanging())
-	{
-		mai.Init();
-		GetAllChannels(&mai);
-
-		uiNumElements = mai.NumElements();
-		for (i = 0; i < uiNumElements; i++)
-		{
-			eChannel = mai.GetValue(i);
-			eCurrent = IMAGE_PURPOSE(eChannel);
-			if (ePurpose == eCurrent)
-			{
-				RemoveChannel(eChannel);
-			}
-		}
-
-		mai.Kill();
-	}
-}
-
 
 //////////////////////////////////////////////////////////////////////////
 //

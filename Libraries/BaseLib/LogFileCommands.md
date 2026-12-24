@@ -30,14 +30,6 @@ new write touches.
 
 Whether the command is an open.
 
-### [`CLogFileCommand::IsClose`]
-
-Whether the command is a close.  Nothing calls it.
-
-### [`CLogFileCommand::IsDelete`]
-
-Whether the command is a delete.  Nothing calls it.
-
 ### [`CLogFileCommand::IsTruncate`]
 
 Whether the command is a truncate.

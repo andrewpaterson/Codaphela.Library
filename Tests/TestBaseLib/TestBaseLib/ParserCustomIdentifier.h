@@ -4,7 +4,6 @@
 #include "BaseLib/TextParserConfig.h"
 
 
-ETristate ParseCustomExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier);
 ETristate ParseCustomIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength);
 
 

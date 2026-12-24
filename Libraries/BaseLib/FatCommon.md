@@ -264,9 +264,8 @@ Because it has the entry's place, a holder can change sRaw and copy it back over
 [`CFatFile`] does that to write a file's size and dates, and [`CFatVolume::Delete`] and [`CFatVolume::Rename`] to
 mark an entry deleted.  Nothing checks that the entry on the drive is still the one that was copied.
 
-Two functions read one: [`GetFirstClusterFromFatEntry`] returns a raw entry's first cluster, both words on a FAT32
-volume and the low word on FAT16, and [`FatEntryToString`] returns the cluster, sector and offset as text, in
-one of the logger's shared scratch strings.
+[`GetFirstClusterFromFatEntry`] returns a raw entry's first cluster, both words on a FAT32
+volume and the low word on FAT16.
 
 ### [`SFatDirectoryEntry::szName`]
 

@@ -39,7 +39,6 @@ public:
 
 	void					Clear(void);
 	CEmbeddedObject*		PointerObject(void);
-	CEmbeddedObject**		PointerObjectPtr(void);
 };
 
 

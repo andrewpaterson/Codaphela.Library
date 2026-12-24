@@ -98,7 +98,6 @@ public:
 	size						GetLineStart(size uiLine);
 	size						GetLineEnd(size uiLine);
 	size						FindLine(size uiPosition);
-	const CArrayTextLineStart*	GetLineStarts(void) const;
 
 	void						SetUndoable(bool bUndoable);
 	bool						IsUndoable(void) const;

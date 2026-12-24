@@ -51,10 +51,6 @@ public:
 	CBaseImageRowBlitter*			CreateImageRowBlitterRGBByteAlphaByteTranslucent(void);
 	CBaseImageRowBlitter*			CreateImageRowBlitterRGBByteAlphaByteTranslucentDestAlpha(void);
 
-	CBaseImageRowSizingBlitter*		CreateImageRowSizingBlitterByteAlignedOpaque(void);
-	CBaseImageRowSizingBlitter*		CreateImageRowSizingBlitterByteAlignedOpaqueDestAlpha(void);
-	CBaseImageRowSizingBlitter*		CreateImageRowSizingBlitterRGBByteAlphaByteTranslucent(void);
-	CBaseImageRowSizingBlitter*		CreateImageRowSizingBlitterRGBByteAlphaByteTranslucentDestAlpha(void);
 
 	CBaseImageRowSizingBlitter*		CreateImageRowSizingBlitter(CBaseImageRowBlitter* pcRowBlitter);
 };

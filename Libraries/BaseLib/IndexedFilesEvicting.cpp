@@ -122,7 +122,6 @@ bool CIndexedFilesEvicting::Flush(bool bClearCache)
 	EClearCache					eClearCache;
 	void*						pvData;
 	SIndexedCacheDescriptor*	psDescriptor;
-	size						uiCount;
 
 	if (mbCaching)
 	{
@@ -137,7 +136,6 @@ bool CIndexedFilesEvicting::Flush(bool bClearCache)
 
 		bAnyFailed = false;
 		pvData = mcDataCache.StartIteration();
-		uiCount = 0;
 		while (pvData)
 		{
 			psDescriptor = mcDataCache.GetDescriptor(pvData);
@@ -151,7 +149,6 @@ bool CIndexedFilesEvicting::Flush(bool bClearCache)
 				bAnyFailed = true;
 			}
 
-			uiCount++;
 			pvData = mcDataCache.Iterate(pvData);
 		}
 		if (bClearCache && !bAnyFailed)
@@ -684,16 +681,6 @@ bool CIndexedFilesEvicting::CompareDiskToMemory(CIndexedDataDescriptor* pcDescri
 	{
 		return false;
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CIndexedFilesEvicting::ClearDescriptorCache(SIndexedCacheDescriptor* psCached)
-{
-	return mpcEvictionCallback->UpdateDescriptorCache(psCached->oi, NULL, 0);
 }
 
 

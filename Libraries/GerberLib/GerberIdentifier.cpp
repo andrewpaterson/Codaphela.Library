@@ -10,72 +10,6 @@ ETristate GetGerberIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool
 //////////////////////////////////////////////////////////////////////////
 //
 //
-/////////////////////////////////////////////////////////////////////////
-ETristate ParseGerberExactIdentifier(CTextParser* pcTextParser, const char* szIdentifier)
-{
-	char		cCurrent;
-	size		iPos;
-	ETristate	tResult;
-
-	iPos = 0;
-	pcTextParser->PushPosition();
-
-	//Make sure we're not off the end of the file.
-	if (pcTextParser->IsOutside())
-	{
-		pcTextParser->PopPosition();
-		pcTextParser->SetErrorEndOfFile();
-		return TRIERROR;
-	}
-
-	for (;;)
-	{
-		if (szIdentifier[iPos] == 0)
-		{
-			//Got all the way to the NULL character.
-			//If there are additional identifier characters then we do not have the right identifier.
-			if (!pcTextParser->IsOutside())
-			{
-				tResult = GetGerberIdentifierCharacter(pcTextParser, &cCurrent, iPos == 0);
-				if (tResult == TRITRUE)
-				{
-					//Put the parser back where it was.
-					pcTextParser->PopPosition();
-					return TRIFALSE;
-				}
-			}
-			pcTextParser->PassPosition();
-			return TRITRUE;
-		}
-
-		if (!pcTextParser->IsOutside())
-		{
-			cCurrent = pcTextParser->Current();
-			if (cCurrent == szIdentifier[iPos])
-			{
-				pcTextParser->StepRight();
-				iPos++;
-			}
-			else
-			{
-				//Put the parser back where it was.
-				pcTextParser->PopPosition();
-				return TRIFALSE;
-			}
-		}
-		else
-		{
-			//Put the parser back where it was.
-			pcTextParser->PopPosition();
-			return TRIFALSE;
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
 //////////////////////////////////////////////////////////////////////////
 ETristate ParseGerberIdentifier(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
 {
@@ -235,17 +169,6 @@ ETristate ParseGerberMacroVariable(CTextParser* pcTextParser, char* szIdentifier
 //
 //////////////////////////////////////////////////////////////////////////
 ETristate ParseGerberExactIdentifierUnset(CTextParser* pcTextParser, const char* szIdentifier)
-{
-	gcLogger.Error2(__METHOD__, " Gerber Identifier Parser not set.", NULL);
-	return TRIERROR;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-ETristate ParseGerberdentifierUnset(CTextParser* pcTextParser, char* szIdentifier, size* piLength)
 {
 	gcLogger.Error2(__METHOD__, " Gerber Identifier Parser not set.", NULL);
 	return TRIERROR;

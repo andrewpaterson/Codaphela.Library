@@ -533,10 +533,6 @@ protected Flush, which each derived class implements.  An index in memory only s
 
 - Returns: false if the key couldn't be written or has no value.
 
-### [`CIndexAccess::EvictShort`]
-
-Meant to free the key iKey (its 2 bytes) from memory.  It is declared but not defined: a call to it fails to link.
-
 ### [`CIndexAccess::EvictInt`]
 
 Frees the key iKey (its 4 bytes) and its value from memory, leaving them in the index's files: it calls the protected

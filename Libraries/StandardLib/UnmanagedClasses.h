@@ -77,8 +77,6 @@ public:
 	void		Init(CClasses* pcClasses);
 	void		Kill(void);
 
-	CClass*		GetUndefined(void) const;
-	CClass*		GetVoidPointer(void) const;
 	CClass*		GetByte(void) const;
 	CClass*		GetShort(void) const;
 	CClass*		GetInt(void) const;
@@ -104,16 +102,11 @@ public:
 	CClass*		GetChar(void) const;
 	CClass*		GetWidechar(void) const;
 	CClass*		GetString(void) const;
-	CClass*		GetStringImmutable(void) const;
 	CClass*		GetNumber(void) const;
 	CClass*		GetDate(void) const;
-	CClass*		GetDateTime(void) const;
 	CClass*		GetBit(void) const;
 	CClass*		GetCrumb(void) const;
-	CClass*		GetTribble(void) const;
 	CClass*		GetNybble(void) const;
-	CClass*		GetNickle(void) const;
-	CClass*		GetSixbits(void) const;
 	CClass*		GetEnum(void) const;
 
 protected:

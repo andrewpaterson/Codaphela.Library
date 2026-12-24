@@ -575,11 +575,6 @@ _CFatVolume__GetNoOfSectors:
 		.width (A, X), 16
 		ldx CFatVolume_muiNoOfSectors
 		bra Getter32
-		.global _CFatVolume__GetNoOfDataSectors
-_CFatVolume__GetNoOfDataSectors:
-		.width (A, X), 16
-		ldx CFatVolume_muiNoOfDataSectors
-		bra Getter32
 		.global _CFatVolume__GetNumClusters
 _CFatVolume__GetNumClusters:
 		.width (A, X), 16
@@ -615,11 +610,6 @@ _CFatVolume__GetFileSystemType:
 		.width (A, X), 16
 		ldx CFatVolume_meFileSystem
 		bra Getter16
-		.global _CFatVolume__IsUseLongFilenames
-_CFatVolume__IsUseLongFilenames:
-		.width (A, X), 16
-		ldx CFatVolume_mbUseLongFilenames
-		bra Getter8
 		.global _CFatVolume__GetNoOfFatTables
 _CFatVolume__GetNoOfFatTables:
 		.width (A, X), 16
@@ -3438,8 +3428,8 @@ SeekDone:
 ; entries are unchanged.
 
 		.global _CFatVolume__GetID.ax, _CFatVolume__GetFatSize.ax, _CFatVolume__GetRootCluster.ax, _CFatVolume__GetRootSector.ax, _CFatVolume__GetFirstDataSector.ax, _CFatVolume__GetNoOfSectors.ax
-		.global _CFatVolume__GetNoOfDataSectors.ax, _CFatVolume__GetNumClusters.ax, _CFatVolume__GetNextFreeCluster.ax, _CFatVolume__GetTotalFreeClusters.ax, _CFatVolume__GetFileSystemInfoSector.ax, _CFatVolume__GetFileDrive.ax
-		.global _CFatVolume__GetRootDirectorySectors.ax, _CFatVolume__GetFileSystemType.ax, _CFatVolume__IsUseLongFilenames.ax, _CFatVolume__GetNoOfFatTables.ax, _CFatVolume__GetSectorCache.ax, _CFatVolume__GetLabel.ax
+		.global _CFatVolume__GetNumClusters.ax, _CFatVolume__GetNextFreeCluster.ax, _CFatVolume__GetTotalFreeClusters.ax, _CFatVolume__GetFileSystemInfoSector.ax, _CFatVolume__GetFileDrive.ax
+		.global _CFatVolume__GetRootDirectorySectors.ax, _CFatVolume__GetFileSystemType.ax, _CFatVolume__GetNoOfFatTables.ax, _CFatVolume__GetSectorCache.ax, _CFatVolume__GetLabel.ax
 		.global _CFatVolume__GetPageSize.ax, _CFatVolume__FatIsEOFEntry.ax, _CFatVolume__GetEndOfClusterMarker.ax, _CFatVolume__GetBadClusterMarker.ax, _CFatVolume__GetClusterEntryMask.ax, _CFatVolume__GetEntryCluster.ax
 		.global _CFatVolume__CalculateFirstSectorOfCluster.ax, _CFatVolume__CalculateFATIndexAndOffset.ax, _CFatVolume__ReadSector.axssssy, _CFatVolume__ReadFatEntry.ax
 		.global _CFatVolume__GetNextClusterEntry.ax, _CFatVolume__Flush.ax, _CFatVolume__Mount.ax, _CFatVolume__Unmount.ax
@@ -3475,11 +3465,6 @@ _CFatVolume__GetNoOfSectors.ax:
 		ldy _CFatVolume__GetNoOfSectors & 0xFFFF
 		brl RegisterEntry_ax_0
 
-_CFatVolume__GetNoOfDataSectors.ax:
-		.width (A, X), 16
-		ldy _CFatVolume__GetNoOfDataSectors & 0xFFFF
-		brl RegisterEntry_ax_0
-
 _CFatVolume__GetNumClusters.ax:
 		.width (A, X), 16
 		ldy _CFatVolume__GetNumClusters & 0xFFFF
@@ -3513,11 +3498,6 @@ _CFatVolume__GetRootDirectorySectors.ax:
 _CFatVolume__GetFileSystemType.ax:
 		.width (A, X), 16
 		ldy _CFatVolume__GetFileSystemType & 0xFFFF
-		brl RegisterEntry_ax_0
-
-_CFatVolume__IsUseLongFilenames.ax:
-		.width (A, X), 16
-		ldy _CFatVolume__IsUseLongFilenames & 0xFFFF
 		brl RegisterEntry_ax_0
 
 _CFatVolume__GetNoOfFatTables.ax:

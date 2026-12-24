@@ -193,23 +193,6 @@ CIndexTreeChildNode* CIndexTreeNodeFile::GetNodes(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIndexTreeChildNode* CIndexTreeNodeFile::GetFirstNode(void)
-{
-	if (HasNodes())
-	{
-		return GetNodes();
-	}
-	else
-	{
-		return NULL;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CIndexTreeNodeFile::RemapChildNodes(CIndexTreeNodeFile* pcOldNode, CIndexTreeNodeFile* pcNewNode)
 {
 	CIndexTreeChildNode*	acChildren;

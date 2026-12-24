@@ -109,7 +109,6 @@ public:
 	bool					IsComplete(void) const;
 	bool					IsUnmanaged(void) const;
 	bool					IsPrimitive(void) const;
-	bool					IsSystem(void) const;
 	bool					HasNes(void) const;
 	bool					IsTransient(void) const;
 	bool					IsDeprecated(void) const;
@@ -183,7 +182,6 @@ public:
 	void					UnmanagedDate(CBaseObject* pcThis, CDate* pcDate, const char* szFieldName);
 
 	void					UnmanagedData(CBaseObject* pcThis, void* pv, size uiSizeof, const char* szFieldName);
-	void					UnmanagedVoid(CBaseObject* pcThis, void* pv, const char* szFieldName);
 	void					UnmanagedUnknown(CBaseObject* pcThis, void* pv, size uiSizeof, const char* szFieldName);
 	void					UnmanagedPointer(CBaseObject* pcThis, void** pv, const char* szFieldName);
 

@@ -64,7 +64,6 @@ public:
 	CIndexTreeNode*		GetParent(void) const;
 	size				GetIndexInParent(void) const;
 	size				GetFlags(void) const;
-	size				GetTransientFlags(void) const;
 	CIndexTree*			GetIndexTree(void) const;
 
 	size				NumIndexes(void) const;

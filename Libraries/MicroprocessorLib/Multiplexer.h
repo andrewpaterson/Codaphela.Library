@@ -62,7 +62,6 @@ public:
 	virtual const char*		GetType(void);
 
 			CGroupPins*		GetGroupPins(void);
-			bool			IsDisabledHighImpedance(void) const;
 			bool			IsInverting(void) const;
 
 	static	size			GetRoles(SGroupPinRole* asRoles, size uiSelectBits, bool bChannelEnables, bool bEnable = true);

@@ -56,7 +56,7 @@ recursive because an output can log an error of its own while the logger is writ
 
 [`LogString.h`] turns a value into a string without the caller holding a buffer: [`IntToString`], [`LongToString`],
 [`SizeToString`], [`FloatToString`], [`DoubleToString`], [`PointerToString`], [`BoolToString`], [`CharToString`],
-[`IntToFlags`], [`ShortToFlags`] and their like.  The integer ones take a base.  `#!text SIntToString` takes an
+[`ShortToFlags`] and their like.  The integer ones take a base.  `#!text SIntToString` takes an
 `#!text int`, whatever its size on the target.  [`MethodToString`] makes `(File.cpp:12) Name` from a file, a line and
 a function, leaving out the file's path.
 

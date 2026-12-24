@@ -103,11 +103,8 @@ public:
 	EInputEvaluatorType					GetEvaluatorType(void) const;
 	EInputChordType						GetChordType(void) const;
 	const UInputConfig*					GetConfig(void) const;
-	float								GetStateDeadzone(void) const;
-	float								GetDeltaSensitivity(void) const;
 	SInputConfigSpecificSource*			GetDeviceSource(void);
 	SInputConfigGenericSource*			GetDeviceGeneric(void);
-	const SInputConfigAnyToggleSource*	GetDeviceAny(void) const;
 };
 
 

@@ -121,10 +121,6 @@ bytes into the element whatever M is.  Nothing in BaseLib or its tests calls it.
 
 Returns how many bytes the elements take: how many there are times the size of M.
 
-### [`CArrayTemplateEmbedded::EmbeddedSize`]
-
-Returns I, how many elements the object holds before it allocates.
-
 ### [`CArrayTemplateEmbedded::Get`]
 
 Returns the element at iIndex, wherever the elements are.

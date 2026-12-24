@@ -135,9 +135,6 @@ The pointers are kept as pointers to members of a stand-in type, [`SDataTypeIO`]
 [`CDatasIO::Add`] takes any class with a `Save` and a `Load`.  [`DataIOValidate`] logs an error and returns false if
 [`DataIOInit`] hasn't been called.
 
-[`SaveMultiple`] and [`LoadMultiple`] save and load an array of a number of elements by calling each one's `Save` or
-`Load`, and stop at the first that fails.
-
 [`CDataIO`] is a different thing with a like name: the interface a collection calls to write and read one of its
 elements, which the collection's holder gives it ([Collection Types](collections.md)).
 

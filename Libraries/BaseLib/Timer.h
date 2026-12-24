@@ -47,13 +47,11 @@ public:
 	void	Kill(void);
 
 	float	GetUpdateTimeInSeconds(void) const;
-	float	GetUpdatesPerSecond(void) const;
 	float	GetTotalTimeInSeconds(void) const;
 
 	int64	GetUpdateTimeInMillieconds(void) const;
 	int64	GetTotalTimeInMillieconds(void) const;
 
-	void	HumanReadable(CChars* psz);
 };
 
 

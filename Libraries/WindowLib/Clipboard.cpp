@@ -282,5 +282,4 @@ CClipboard* CClipboard::FindDetached(void)
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CWindow> CClipboard::GetWindow(void) const { return mpWindow; }
-CNativeClipboard* CClipboard::GetNativeClipboard(void) const { return mpcNativeClipboard; }
 

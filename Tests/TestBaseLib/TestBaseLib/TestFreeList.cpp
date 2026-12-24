@@ -464,41 +464,6 @@ void TestFreeListRemoveDuringIteration3()
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void TestFreeListRemoveDuringIteration4()
-{
-	CFreeList			cFreeList;
-	int*				pi;
-	size				ui;
-	SFreeListIterator	sIter;
-
-	cFreeList.Init(sizeof(int));
-
-	for (ui = 0; ui < 10; ui++)
-	{
-		pi = (int*)cFreeList.Add();
-		*pi = (int)ui;
-	}
-
-	ui = 0;
-	pi = (int*)cFreeList.StartIteration(&sIter);
-
-	while (pi)
-	{
-		AssertSize(500 - ui, cFreeList.NumElements());
-		cFreeList.RemoveDuringIteration(&sIter);
-		ui++;
-
-	}
-	AssertFalse(cFreeList.HasElements());
-
-	cFreeList.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void TestFreeList(void)
 {
 	BeginTests();
@@ -514,4 +479,3 @@ void TestFreeList(void)
 
 	TestStatistics();
 }
-

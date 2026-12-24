@@ -451,26 +451,6 @@ SAsmLineFingerprint* CAsmLineTable::GetFingerprint(size uiIndex)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SAsmLineFingerprint* CAsmLineTable::FindFingerprint(const char* szLabel)
-{
-	size	ui;
-
-	for (ui = 0; ui < masFingerprints.NumElements(); ui++)
-	{
-		if (masFingerprints.Get(ui)->szLabel.Equals(szLabel))
-		{
-			return masFingerprints.Get(ui);
-		}
-	}
-	return NULL;
-}
-
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CAsmLineTable::WriteChunks(CChunkFile* pcChunkFile)
 {
 	size					ui;

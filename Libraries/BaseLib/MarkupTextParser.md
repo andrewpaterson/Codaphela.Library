@@ -53,11 +53,6 @@ Logs szError as an error, with the line and the path of pcTag before it.
 
 Logs that pcParentTag has no child tag named szExpectedTag, with the line and path of pcParentTag before it.
 
-### [`CMarkupTextParser::LogErrorTagWasEmpty`]
-
-Logs that pcTag holds no text, with its line and path before it.  Nothing calls it: a caller that finds a tag's text
-empty can.
-
 ### [`CMarkupTextParser::TagToError`]
 
 Writes to psz where a tag is, for the start of an error: `XML Line n, ` and the names of the tags from the root down

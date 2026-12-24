@@ -184,7 +184,6 @@ void	ObjectsFreeEnds(void);
 
 void	ObjectsLock(void);
 void	ObjectsUnlock(void);
-bool	ObjectsIsLockedByThisThread(void);
 bool	ObjectsIsInside(void);				//The running thread has the lock, or is reading.
 void	ObjectsNotInside(const char* szMethod);
 

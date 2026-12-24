@@ -297,7 +297,6 @@ public:
 protected:
 						void					CountUnrooted(CBaseObject* pcObject, size uiWalked);
 						Ptr<CRoot>				GetRoot(void);
-						bool					HasRoot(void);
 
 						bool					AddIntoMemory(CBaseObject* pcObject);
 

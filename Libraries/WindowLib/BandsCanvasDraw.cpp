@@ -93,5 +93,4 @@ ARGB32 CBandsCanvasDraw::GetColour(void) const { return msColour; }
 void CBandsCanvasDraw::ClearBands(void) { masBands.ReInit(); }
 void CBandsCanvasDraw::AddBand(int32 iTop, int32 iHeight) { masBands.Add()->Init(iTop, iHeight); }
 size CBandsCanvasDraw::NumBands(void) const { return masBands.NumElements(); }
-SInt32Vec2 CBandsCanvasDraw::GetBand(size uiIndex) { return *masBands.Get(uiIndex); }
 

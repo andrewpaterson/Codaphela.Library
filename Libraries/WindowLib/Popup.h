@@ -83,7 +83,6 @@ public:
 	void				SetScrolls(Ptr<CWindowTheme> pTheme);
 	void				SetMaximumHeight(int32 iHeight, Ptr<CWindowTheme> pTheme);
 	void				SetKeepsTop(bool bKeepsTop);
-	bool				IsKeepsTop(void) const;
 	int32				GetMaximumHeight(void) const;
 	Ptr<CScrollPane>	GetScrollPane(void) const;
 	bool				RemoveAllComponents(void) override;

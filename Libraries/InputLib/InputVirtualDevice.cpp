@@ -263,10 +263,8 @@ bool CInputVirtualDevice::AddSources(CInputDevice* pcDevice, const char* szFrien
 {
 	va_list						vaMarker;
 	const char*					pc;
-	size						iCount;
 	bool						bResult;
 
-	iCount = 0;
 	pc = szFriendlyName;
 	va_start(vaMarker, szFriendlyName);
 	while (pc != NULL)
@@ -278,7 +276,6 @@ bool CInputVirtualDevice::AddSources(CInputDevice* pcDevice, const char* szFrien
 			return false;
 		}
 
-		iCount++;
 		pc = va_arg(vaMarker, const char*);
 	}
 	DoneAddingSources();
@@ -379,26 +376,6 @@ void CInputVirtualDevice::Unstoppable(void)
 {
 	mbUnstoppable = true;
 	mbEnabled = true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CInputVirtualDevice::ToStringEvents(CChars* psz)
-{
-	size				i;
-	CInputDeviceValue*	pcDeviceValue;
-	size				uiNumElements;
-
-	uiNumElements = mapcInputValues.NumElements();
-	for (i = 0; i < uiNumElements; i++)
-	{
-		pcDeviceValue = *mapcInputValues.Get(i);
-		pcDeviceValue->ToString(psz);
-		psz->AppendNewLine();
-	}
 }
 
 
@@ -561,7 +538,6 @@ void CInputVirtualDevice::AddOrderedAction(CAction* pcAction, const char* szFrie
 {
 	va_list						vaMarker;
 	const char*					pc;
-	size						iCount;
 	CInputChord*				pcChord;
 	CInputVirtualDeviceSource*	pcSource;
 	COrderedInputChordCriteria*	pcOrdered;
@@ -569,7 +545,6 @@ void CInputVirtualDevice::AddOrderedAction(CAction* pcAction, const char* szFrie
 	pcChord = AddChordAction(pcAction, NULL);
 	pcOrdered = pcChord->AsOrdered();
 
-	iCount = 0;
 	pc = szFriendlyName;
 	va_start(vaMarker, szFriendlyName);
 	while (pc != NULL)
@@ -578,7 +553,6 @@ void CInputVirtualDevice::AddOrderedAction(CAction* pcAction, const char* szFrie
 		pcOrdered->AddActiveAction(pcChord->AddEvaluatorSpecificSource(pcSource, ICT_Toggle));
 		pcOrdered->AddInactiveAction(pcChord->AddEvaluatorSpecificSource(pcSource, ICT_Toggle));
 
-		iCount++;
 		pc = va_arg(vaMarker, const char*);
 	}
 

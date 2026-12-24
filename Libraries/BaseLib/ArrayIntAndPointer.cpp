@@ -128,23 +128,6 @@ uint CArrayIntAndPointer::GetType(size uiIndex)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-uint CArrayIntAndPointer::SafeGetType(size uiIndex)
-{
-	if (uiIndex >= miUsedElements)
-	{
-		return -1;
-	}
-	else
-	{
-		return GetType(uiIndex);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 void CArrayIntAndPointer::Set(size uiIndex, void* pvData, uint uiType)
 {
 	SIntAndPointer*	psTypedPointer;

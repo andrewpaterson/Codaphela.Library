@@ -95,13 +95,6 @@ by its place in the list, the file a [`CFileDataIndex`] names.
 
 - Returns: NULL if there is no such file.
 
-### [`CIndexedFiles::GetUniqueFileNumber`]
-
-Returns the number of the one file for records of uiDataSize bytes.  Its comment says it is for the tests, but
-nothing calls it.
-
-- Returns: [`INDEXED_FILE_NOT_FOUND`] if there is no such file or more than one.
-
 ### [`CIndexedFiles::GetFiles`]
 
 Adds every data file to pac, in list order.  [`CIndexTreeFile::GetFiles`] passes it on for the tests.

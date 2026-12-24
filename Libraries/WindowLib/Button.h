@@ -84,7 +84,6 @@ public:
 	void				SetDefault(bool bDefault);
 	bool				IsDefault(void) const;
 	void				SetShowsPushed(bool bShowsPushed);
-	bool				IsShowsPushed(void) const;
 	void				SetHighlighted(bool bHighlighted);
 	bool				IsHighlighted(void) const;
 

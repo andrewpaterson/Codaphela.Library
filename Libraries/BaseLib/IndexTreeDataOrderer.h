@@ -40,7 +40,6 @@ public:
 			bool				StartIteration(SDataOrderIterator* psIter, uint8* puiDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize);
 			bool				Iterate(SDataOrderIterator* psIter, uint8* puiDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize);
 
-			CIndexTreeNode*		GetFirstTreeNode(void) const;
 			CIndexTreeNode*		GetLastTreeNode(void) const;
 			void				RemapNode(CIndexTreeDataNode* psOldNode, CIndexTreeDataNode* psNewNode);
 

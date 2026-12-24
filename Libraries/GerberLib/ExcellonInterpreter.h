@@ -47,7 +47,6 @@ protected:
 	bool	InterpretToolUp(void);
 	bool	InterpretDrillMode(void);
 	bool	InterpretSlot(CExcellonCommandSlot* pcSlot);
-	bool	InterpretRoute(void);
 
 	bool	ValidateMachining(void);
 	bool	ResolvePoint(CNumber* pcX, bool bX, CNumber* pcY, bool bY, SGerberPoint* psPoint);

@@ -162,11 +162,6 @@ Returns the byte of the key that leads from the parent to this node.
 Returns all the node's flags.  [`CIndexTreeEvicting::GetRootFlags`] and [`CNamedIndexes::GetRootFlags`] read the
 root's with it.
 
-### [`CIndexTreeNode::GetTransientFlags`]
-
-Returns the flags that are kept only in memory, [`INDEX_TREE_NODE_TRANSIENT_FLAGS`]: the dirty and deleted flags.
-Nothing calls it.
-
 ### [`CIndexTreeNode::GetIndexTree`]
 
 Returns the tree the node is in.  [`CIndexTreeMemory::RecurseValidateNodeTree`] checks with it that every node points

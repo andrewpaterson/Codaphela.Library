@@ -139,7 +139,6 @@ public:
 	CRichBlock*		AddChild(ERichBlockKind eKind, int32 iFirstLine, int32 iLastLine);
 	size			NumChildren(void) const;
 	CRichBlock*		GetChild(size uiIndex);
-	void			RemoveChild(size uiIndex);
 
 	SRichRun*		AddText(const char* szText, size uiLength, uint8 uiStyle, int32 iLink = -1);
 	SRichRun*		AddText(const char* szText, uint8 uiStyle = 0, int32 iLink = -1);

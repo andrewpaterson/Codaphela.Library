@@ -203,10 +203,6 @@ Returns the key in the entry at uiIndex.  The index isn't checked.
 
 Returns the value in the entry at uiIndex.  The index isn't checked.
 
-### [`CHashBlockBase::GetEntrySize`]
-
-Returns an entry's size in bytes.  Nothing calls it.
-
 ### [`CHashBlockBase::NumSlots`]
 
 Returns how many slots the table has, 0 before the first entry.  Nothing calls it.

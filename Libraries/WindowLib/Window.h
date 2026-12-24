@@ -220,7 +220,6 @@ public:
 	void						Deactivate(void);
 	void						PlatformDeactivated(void);
 	void						SetKeepsActive(bool bKeepsActive);
-	bool						KeepsActive(void);
 
 	void					SetComponentInput(CComponentInput* pcComponentInput);
 	void					SetTextMenu(Ptr<CWindowTheme> pTheme);

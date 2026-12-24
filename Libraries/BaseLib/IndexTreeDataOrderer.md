@@ -121,10 +121,6 @@ puiDestKey and the data to pvDestData ([`CIndexTree::GetNodeKey`], [`CIndexTree:
 - `iDestDataSize`: how many bytes of data pvDestData has room for.
 - Returns: false when there are no more entries.
 
-### [`CIndexTreeDataOrderer::GetFirstTreeNode`]
-
-Returns the tree node whose data is first on the list, or NULL if the list is empty.  Nothing calls it.
-
 ### [`CIndexTreeDataOrderer::GetLastTreeNode`]
 
 Returns the tree node whose data is last on the list, or NULL if the list is empty.
