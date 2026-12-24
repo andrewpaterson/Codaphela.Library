@@ -482,6 +482,10 @@ void TestSharedMemoryResizeMultiThread(void)
 	for (;;)
 	{
 		bResult = cMutex.Lock();
+		if (!bResult)
+		{
+			AssertTrue(bResult);
+		}
 
 		puiPosition = (unsigned int*)cSharedOwner.Touch().pvMemory;
 		if (!puiPosition)
@@ -491,6 +495,10 @@ void TestSharedMemoryResizeMultiThread(void)
 		uiPosition = *puiPosition;
 
 		bResult = cMutex.Unlock();
+		if (!bResult)
+		{
+			AssertTrue(bResult);
+		}
 
 		if (uiPosition == 16000 + sizeof(int))
 		{
@@ -587,6 +595,10 @@ void TestSharedMemoryResizeMultiProcess(void)
 	for (;;)
 	{
 		bResult = cMutex.Lock();
+		if (!bResult)
+		{
+			AssertTrue(bResult);
+		}
 
 		puiPosition = (unsigned int*)cSharedOwner.Touch().pvMemory;
 		if (!puiPosition)
@@ -596,6 +608,10 @@ void TestSharedMemoryResizeMultiProcess(void)
 		uiPosition = *puiPosition;
 
 		bResult = cMutex.Unlock();
+		if (!bResult)
+		{
+			AssertTrue(bResult);
+		}
 
 		if (uiPosition == 16000 + sizeof(int))
 		{

@@ -186,9 +186,13 @@ void TestUTF8Example3(void)
 	AssertSize(1, uiPos);
 	AssertSize(18, uiUTF8ElementLength);
 	c32 = cUTF8.GetCodePointUint32();
+	AssertIntHex((uint32)0x1F469, c32);
 	c32 = cUTF8.GetCodePointUint32();
+	AssertIntHex((uint32)0x200D, c32);
 	c32 = cUTF8.GetCodePointUint32();
+	AssertIntHex((uint32)0x1F3FB, c32);
 	c32 = cUTF8.GetCodePointUint32();
+	AssertIntHex((uint32)0x200D, c32);
 	c32 = cUTF8.GetCodePointUint32();
 	AssertIntHex((uint32)0x1F9B0, c32);
 
@@ -389,6 +393,7 @@ void TestUTF8Example6(void)
 	c32 = ReverseIntEndianness(c32);
 	AssertIntHex(0xF09FA6B0, c32);
 	c32 = cUTF8.GetUTF8ElementUint32(0);
+	AssertIntHex((uint32)0, c32);
 
 	cUTF8.Kill();
 	sz.Kill();

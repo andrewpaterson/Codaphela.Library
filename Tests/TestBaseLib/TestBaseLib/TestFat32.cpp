@@ -65,6 +65,7 @@ void TestFat32ReadSpecific(void)
 	AssertInt(FAT_ATTR_DIRECTORY, psFatDirectoryEntry->uiAttributes);
 
 	eResult = cVolume.FindNextFATEntry(&psFatDirectoryEntry, &sQuery);
+	AssertInt(FAT_SUCCESS, eResult);
 	AssertTrue((StrEmpty((char*)psFatDirectoryEntry->szName)));
 	sQuery.Kill(cVolume.GetSectorCache());
 
@@ -96,6 +97,7 @@ void TestFat32ReadSpecific(void)
 	AssertInt(FAT_ATTR_DIRECTORY, psFatDirectoryEntry->uiAttributes);
 
 	eResult = cVolume.FindNextFATEntry(&psFatDirectoryEntry, &sQuery);
+	AssertInt(FAT_SUCCESS, eResult);
 	AssertTrue((StrEmpty((char*)psFatDirectoryEntry->szName)));
 	sQuery.Kill(cVolume.GetSectorCache());
 
@@ -312,6 +314,7 @@ void TestFat32CreateFileEntries(void)
 	AssertInt(FAT_SUCCESS, eResult);
 
 	eResult = cVolume.GetFileEntry("\\", &sRootDirectoryEntry);
+	AssertInt(FAT_SUCCESS, eResult);
 
 	eResult = cVolume.CreateFATEntry(&sRootDirectoryEntry.sRaw, "Wort Wort Wort.cov", FAT_ATTR_ARCHIVE, 0, &sFileEntry);
 	AssertInt(FAT_SUCCESS, eResult);
@@ -354,6 +357,7 @@ void TestFat32CreateFileEntries(void)
 
 	cRandom.Init(4526);
 	eResult = cVolume.GetFileEntry("\\", &sRootDirectoryEntry);
+	AssertInt(FAT_SUCCESS, eResult);
 	for (i = 0; i < 10; i++)
 	{
 		szFileName.Init();
@@ -1256,10 +1260,12 @@ void TestFat32SeekWriteAndRead1(void)
 	AssertInt(FAT_SUCCESS, eResult);
 
 	eResult = cFatFile.Seek(65535, FAT_SEEK_START);
+	AssertInt(FAT_SUCCESS, eResult);
 	eResult = cFatFile.Write((uint8*)szSource, 3);
 	AssertInt(FAT_SUCCESS, eResult);
 
 	eResult = cFatFile.Seek(65536, FAT_SEEK_START);
+	AssertInt(FAT_SUCCESS, eResult);
 	eResult = cFatFile.Write((uint8*)szSource, 1);
 	AssertInt(FAT_SUCCESS, eResult);
 

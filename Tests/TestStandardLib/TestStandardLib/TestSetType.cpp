@@ -54,14 +54,14 @@ void TestSetTypeInstantiation(void)
 	AssertTrue(cSet.Contains(pcTest1));
 	AssertTrue(cSet.Contains(pcTest2));
 
-	bExists = cSet.StartIteration(&sIter, &pcTest);
+	AssertTrue(cSet.StartIteration(&sIter, &pcTest));
 	AssertPointer(pcTest1, pcTest);
-	bExists = cSet.Iterate(&sIter, &pcTest);
+	AssertTrue(cSet.Iterate(&sIter, &pcTest));
 	AssertPointer(pcTest2, pcTest);
 
-	bExists = cSet.StartIteration(&sIter, &pcTest);
+	AssertTrue(cSet.StartIteration(&sIter, &pcTest));
 	cSet.RemoveDuringIteration(&sIter);
-	bExists = cSet.Iterate(&sIter, &pcTest);
+	AssertTrue(cSet.Iterate(&sIter, &pcTest));
 	AssertPointer(pcTest2, pcTest);
 
 	bExists = cSet.Iterate(&sIter, &pcTest);

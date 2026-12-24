@@ -38,7 +38,9 @@ void TestInputChordCriteriaOrdered(void)
 	cOrdered.AddOrderedAction()->AddActiveAction(NULL);
 	AssertSize(3, cOrdered.Size());
 	cOrdered.Kill();
+	//noinspection KillPaths: what the Kill leaves is what is tested.
 	AssertInt(BAA_Unknown, cOrdered.eAction);
+	//noinspection KillPaths: as above.
 	AssertSize(0, cOrdered.mausBasicActionCriteria.NumElements());
 }
 

@@ -188,6 +188,7 @@ void TestUnknownListRemoveDuringIteration(void)
 	AssertSize(1, cUnknowns.NumElements());
 
 	pcTest = cUnknowns.Iterate(&sIter);
+	AssertInt(1, pcTest->miID);
 	cUnknowns.RemoveDuringIteration(&sIter);
 	AssertSize(0, cUnknowns.GetIterableListsHeadNumElements());
 

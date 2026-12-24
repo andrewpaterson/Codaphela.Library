@@ -76,18 +76,18 @@ void TestLogFileRead(void)
 	bResult = cFile.ReadStringLength(&iLength);
 	AssertTrue(bResult);
 	AssertSize(28, iLength);
-	bResult = cFile.ReadStringChars(sz, iLength);
+	AssertTrue(cFile.ReadStringChars(sz, iLength));
 	AssertString("The suspense is killing me!", sz);
 
 	memset(sz, 0, 200);
 	bResult = cFile.Seek(20);
 	AssertTrue(bResult);
-	bResult = cFile.ReadStringChars(sz, 8);
+	AssertTrue(cFile.ReadStringChars(sz, 8));
 	AssertString("killing ", sz);
 	AssertLong(28, cFile.GetFilePos());
 
 	memset(sz, 0, 200);
-	bResult = cFile.ReadStringChars(sz, 4);
+	AssertTrue(cFile.ReadStringChars(sz, 4));
 	AssertString("me!", sz);
 	AssertLong(32, cFile.GetFilePos());
 
@@ -143,7 +143,7 @@ void TestLogFileWriteMemory(void)
 	bResult = cFile.ReadStringLength(&iLength);
 	AssertTrue(bResult);
 	AssertSize(28, iLength);
-	bResult = cFile.ReadStringChars(sz, iLength);
+	AssertTrue(cFile.ReadStringChars(sz, iLength));
 	AssertString("The camisole is killing me!", sz);
 
 	bResult = pcLogFile->Commit();
@@ -162,11 +162,11 @@ void TestLogFileWriteMemory(void)
 
 	bResult = cFile.Seek(4);
 	AssertTrue(bResult);
-	bResult = cFile.WriteData("Dog", 3);
+	AssertTrue(cFile.WriteData("Dog", 3));
 
 	bResult = cFile.Seek(20);
 	AssertTrue(bResult);
-	bResult = cFile.WriteData("plurgle", 7);
+	AssertTrue(cFile.WriteData("plurgle", 7));
 
 	AssertSize(2, pcLogFile->GetNumWrites());
 	AssertLong(3, pcLogFile->GetWriteSize(0));
@@ -198,11 +198,11 @@ void TestLogFileWriteMemory(void)
 	cFile.Seek(4);
 	cFile.WriteData("X", 1);
 	cFile.Seek(6);
-	bResult = cFile.WriteData("Z", 1);
+	AssertTrue(cFile.WriteData("Z", 1));
 	cFile.Seek(28);
 	cFile.WriteData("A", 1);
 	cFile.Seek(30);
-	bResult = cFile.WriteData("C", 1);
+	AssertTrue(cFile.WriteData("C", 1));
 	AssertSize(4, pcLogFile->GetNumWrites());
 
 	cFile.Seek(5);
@@ -216,7 +216,7 @@ void TestLogFileWriteMemory(void)
 	cFile.Seek(0);
 	bResult = cFile.ReadStringLength(&iLength);
 	AssertTrue(bResult);
-	bResult = cFile.ReadStringChars(sz, iLength);
+	AssertTrue(cFile.ReadStringChars(sz, iLength));
 	AssertString("XYZ camisole is plurgle ABC", sz);
 
 	bResult = pcLogFile->Commit();
@@ -509,7 +509,7 @@ void TestLogFileWriteDisk(void)
 	bResult = cFile.ReadStringLength(&iLength);
 	AssertTrue(bResult);
 	AssertSize(28, iLength);
-	bResult = cFile.ReadStringChars(sz, iLength);
+	AssertTrue(cFile.ReadStringChars(sz, iLength));
 	AssertString("The camisole is killing me!", sz);
 
 	bResult = cFile.Close();  //This should go before Commit

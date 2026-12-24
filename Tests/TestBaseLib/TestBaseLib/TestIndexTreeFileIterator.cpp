@@ -136,7 +136,7 @@ void TestIndexTreeFileIteratorIterate(void)
 		pszKey2 = gaszCommonWords.Get(i);
 		pszKey = (uint8*)pszKey2->Text();
 
-		bExists = pcIter->Iterate();
+		AssertTrue(pcIter->Iterate());
 		AssertString((char*)pszKey, pcIter->GetKey());
 	}
 	bExists = pcIter->Iterate();

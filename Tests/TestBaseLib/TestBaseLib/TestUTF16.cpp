@@ -417,6 +417,7 @@ void TestUTF16Example6(void)
 	c32 = ReverseUTF16Endianness(c32);
 	AssertIntHex(0xD83EDDB0, c32);
 	c32 = cUTF16.GetUTF16ElementUint32(0);
+	AssertIntHex((uint32)0, c32);
 
 	cUTF16.Kill();
 	aui.Kill();

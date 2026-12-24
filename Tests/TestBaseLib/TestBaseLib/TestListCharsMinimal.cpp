@@ -78,6 +78,7 @@ void TestListTemplateMinimal(void)
 
 	//An element's size is right before the list is full, and an index past the elements added has none.
 	pi = pcList->Get(0, &uiSize);
+	AssertInt(1, pi[0]);
 	AssertSize(sizeof(ai1), uiSize);
 	AssertNull(pcList->Get(1));
 	AssertNull(pcList->Get(1, &uiSize));

@@ -1049,7 +1049,6 @@ void TestInputChordsChordSource(void)
 {
 	Ptr<CInput>					pInput;
 	CPlayer						cPlayer;
-	CProgramDeviceDetail*		pcDetail;
 	CInputVirtualDevice*		pcVirtual;
 	CInputDevice*				pcDevice;
 	CInputChord*				pcChord;
@@ -1060,7 +1059,7 @@ void TestInputChordsChordSource(void)
 
 	pInput = OTMalloc<CInput>((CNativeInput*)NULL);
 	ORoot()->Add(pInput);
-	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
+	AddProgrammaticDevice(pInput->GetProgramInput());
 	pInput->AddProgramInput();
 	cPlayer.Init();
 

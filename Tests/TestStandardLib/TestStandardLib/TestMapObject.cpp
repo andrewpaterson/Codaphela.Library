@@ -1107,7 +1107,7 @@ void TestMapObjectMorphInto(void)
 		pKey2 = OPNMalloc<CTestObject>("2", &sNotifier6);
 		bResult = pMap1->Put(pKey1, pValue1);
 		AssertTrue(bResult);
-		bResult = pMap1->Put(pKey2, pValue2);
+		AssertTrue(pMap1->Put(pKey2, pValue2));
 		
 		CMapObject		cMap2;
 

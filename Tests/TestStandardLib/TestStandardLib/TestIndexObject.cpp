@@ -1017,7 +1017,7 @@ void TestIndexObjectMorphInto(void)
 		bResult = pIndex1->Put((uint8*)&oid, sizeof(int64), pTest1);
 		AssertTrue(bResult);
 		oid = 2;
-		bResult = pIndex1->Put((uint8*)&oid, sizeof(int64), pTest2);
+		AssertTrue(pIndex1->Put((uint8*)&oid, sizeof(int64), pTest2));
 		
 		CIndexObject		cIndex2;
 

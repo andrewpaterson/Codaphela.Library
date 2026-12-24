@@ -110,7 +110,7 @@ void TestArrayCommonObjectMorphInto(void)
 		pTest4 = OPMalloc<CTestTriPointerObject>(&sNotifier4);
 		bResult = pArray1->Add(pTest1);
 		AssertTrue(bResult);
-		bResult = pArray1->Add(pTest2);
+		AssertTrue(pArray1->Add(pTest2));
 
 		CArrayObject		cArray2;
 

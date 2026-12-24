@@ -62,6 +62,7 @@ void TestIndexTreeIteratorUnsafeIterate(void)
 	while (bExists)
 	{
 		iKeyLength = cIndexTree.GetKey(pvData, pacKey, 9+1);
+		AssertSize(strlen((char*)pacKey), iKeyLength);
 
 		pacData = cMap.Get((char*)pacKey);
 		iMapDataSize = strlen(pacData);
@@ -114,7 +115,7 @@ void TestIndexTreeIteratorIterate(void)
 		pszKey2 = gaszCommonWords.Get(i);
 		pszKey = pszKey2->Text();
 
-		bExists = pcIter->Iterate();
+		AssertTrue(pcIter->Iterate());
 		AssertString(pszKey, pcIter->GetKey());
 	}
 	bExists = pcIter->Iterate();

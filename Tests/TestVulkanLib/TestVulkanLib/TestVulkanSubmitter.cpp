@@ -220,6 +220,7 @@ void TestVulkanStagingChunks(CVulkanDevice* pcDevice)
 	sLast = cSubmitter.GetLastMark();
 	sMark = cSubmitter.GetRecordingMark();
 	pv = cStaging.Stage(100, &sMark, &hBuffer, &uiOffset);
+	AssertNotNull(pv);
 	if (hBuffer == hFirst)
 	{
 		//The device was quick: the chunk was taken again only as its submit was done.  The other way round can't be told,
@@ -233,6 +234,7 @@ void TestVulkanStagingChunks(CVulkanDevice* pcDevice)
 	AssertTrue(cSubmitter.Wait());
 	sMark = cSubmitter.GetRecordingMark();
 	pv = cStaging.Stage(100, &sMark, &hBuffer, &uiOffset);
+	AssertNotNull(pv);
 	AssertTrue(hBuffer == hFirst);
 	AssertLong(0, (int64)uiOffset);
 	cStaging.Collect();

@@ -2182,7 +2182,7 @@ void TestIndexedDataRemove2(EIndexWriteThrough eWriteThrough)
 	AssertTrue(cIndexedData.Contains(0x0304LL));
 
 	cResult.Init();
-	bResult = cIndexedData.Get(0x0102LL, &cResult);
+	AssertTrue(cIndexedData.Get(0x0102LL, &cResult));
 	bResult = cIndexedData.Remove(0x0102LL);
 	AssertTrue(bResult);
 	AssertFalse(cIndexedData.Contains(0x0102LL));

@@ -150,17 +150,17 @@ void TestSetUnknownRemoveDuringIteration2(void)
 	iNum = cSet.NumElements();
 	AssertSize(3, iNum);
 
-	bExists = cSet.StartIteration(&sSetIter, (CUnknown**)&pcTest);
+	AssertTrue(cSet.StartIteration(&sSetIter, (CUnknown**)&pcTest));
 	AssertString("The One", pcTest->GetName());
 
 	cSet.RemoveDuringIteration(&sSetIter);
-	bExists = cSet.Iterate(&sSetIter, (CUnknown**)&pcTest);
+	AssertTrue(cSet.Iterate(&sSetIter, (CUnknown**)&pcTest));
 	AssertString("Two", pcTest->GetName());
 
 	cSet.RemoveDuringIteration(&sSetIter);
 	iNum = cSet.NumElements();
 	AssertSize(1, iNum);
-	bExists = cSet.Iterate(&sSetIter, (CUnknown**)&pcTest);
+	AssertTrue(cSet.Iterate(&sSetIter, (CUnknown**)&pcTest));
 	AssertNotNull(pcTest);
 	AssertString("There can be only three", pcTest->GetName());
 

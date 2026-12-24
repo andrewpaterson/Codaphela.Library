@@ -2715,7 +2715,6 @@ void TestIndexTreeFileEvictComplexEvictCloseGet(void)
 	cAccess.Kill();
 
 	cAllocator.Init();
-	pcMemory = cAllocator.GetMemory();
 	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
 	cController.SetSync(DS_No);
 	cController.Begin();

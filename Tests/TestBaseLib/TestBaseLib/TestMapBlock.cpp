@@ -324,9 +324,9 @@ void TestMapBlockRemove(void)
 	char*		szData;
 
 	cMap.Init(&CompareSize, true);
-	bResult = cMap.Put(&ia, sizeof(size), "Hello", strlen("Hello") + 1);
-	bResult = cMap.Put(&ib, sizeof(size), "World", strlen("World") + 1);
-	bResult = cMap.Put(&ic, sizeof(size), "Rogue", strlen("Rogue") + 1);
+	AssertTrue(cMap.Put(&ia, sizeof(size), "Hello", strlen("Hello") + 1));
+	AssertTrue(cMap.Put(&ib, sizeof(size), "World", strlen("World") + 1));
+	AssertTrue(cMap.Put(&ic, sizeof(size), "Rogue", strlen("Rogue") + 1));
 	AssertSize(3, cMap.NumElements());
 
 	cMap.Remove(&ib, sizeof(size));

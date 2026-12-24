@@ -252,9 +252,9 @@ void TestIndexBlockRemove(void)
 	char*			szData;
 
 	cIndexBlock.Init();
-	bResult = cIndexBlock.Put((uint8*)&ia, sizeof(size), "Hello", strlen("Hello") + 1);
-	bResult = cIndexBlock.Put((uint8*)&ib, sizeof(size), "World", strlen("World") + 1);
-	bResult = cIndexBlock.Put((uint8*)&ic, sizeof(size), "Rogue", strlen("Rogue") + 1);
+	AssertTrue(cIndexBlock.Put((uint8*)&ia, sizeof(size), "Hello", strlen("Hello") + 1));
+	AssertTrue(cIndexBlock.Put((uint8*)&ib, sizeof(size), "World", strlen("World") + 1));
+	AssertTrue(cIndexBlock.Put((uint8*)&ic, sizeof(size), "Rogue", strlen("Rogue") + 1));
 	AssertSize(3, cIndexBlock.NumElements());
 
 	cIndexBlock.Remove((uint8*)&ib, sizeof(size));

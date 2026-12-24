@@ -34,8 +34,11 @@ void TestKeyboardKeyListKeys(void)
 	sz.Kill();
 
 	cList.Kill();
+	//noinspection KillPaths: what the Kill leaves is what is tested.
 	AssertSize(0, cList.masKeys.NumElements());
+	//noinspection KillPaths: as above.
 	AssertNull(cList.masKeys.GetData());
+	//noinspection KillPaths: as above.
 	AssertSize(0, cList.maszKeys.NumElements());
 }
 

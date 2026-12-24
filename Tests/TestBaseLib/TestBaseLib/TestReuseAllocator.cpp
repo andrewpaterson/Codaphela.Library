@@ -133,7 +133,6 @@ void TestReuseAllocatorChars(void)
 	AssertSize(0, sz.Length());
 	AssertTrue(sz.Empty());
 	AssertString("", sz.Text());
-	szFirst = sz.Text();
 	AssertTrue(cReuse.BlockSize() > 0);
 
 	sz.Append("Hello World, a line of assembly");

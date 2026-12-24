@@ -202,7 +202,6 @@ void TestImageCopier(void)
 
 		//Different format, Missing source types ------------------------------------------
 		cImageDest.Init(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pcChannelsDest = &cImageDest.mcChannels;
 
 		cRGB.Init(0, 0, 0);
 		cBox.Init(NULL, &cRGB);
@@ -210,7 +209,6 @@ void TestImageCopier(void)
 		cBox.Kill();
 
 		cImageSource.Init(3, 2, szSourceRB, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pcChannelsSource = &cImageSource.mcChannels;
 
 		bResult = cImageSource.IsSameFormat(&cImageDest);
 		AssertBool(false, bResult);
@@ -224,11 +222,9 @@ void TestImageCopier(void)
 
 		//Different format, Missing dest types ------------------------------------------
 		cImageDest.Init(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, CHANNEL_STOP);
-		pcChannelsDest = &cImageDest.mcChannels;
 		cImageDest.Black();
 
 		cImageSource.Init(3, 2, szSourceRGB, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pcChannelsSource = &cImageSource.mcChannels;
 
 		bResult = cImageSource.IsSameFormat(&cImageDest);
 		AssertBool(false, bResult);
@@ -242,12 +238,10 @@ void TestImageCopier(void)
 
 		//Different types ------------------------------------------
 		cImageDest.Init(3, 2, PT_uint16, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pcChannelsDest = &cImageDest.mcChannels;
 		cImageDest.Black();
 		AssertSize(3*2 * 3*2, cImageDest.GetByteSize());
 
 		cImageSource.Init(3, 2, szSourceRGB, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pcChannelsSource = &cImageSource.mcChannels;
 
 		bResult = cImageSource.IsSameFormat(&cImageDest);
 		AssertBool(false, bResult);
@@ -261,12 +255,10 @@ void TestImageCopier(void)
 
 		//Different types ------------------------------------------
 		cImageDest.Init(3, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pcChannelsDest = &cImageDest.mcChannels;
 		cImageDest.Black();
 		AssertSize(3*2 * 3, cImageDest.GetByteSize());
 
 		cImageSource.Init(3, 2, szSourceR2G2B2, PT_uint16, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
-		pcChannelsSource = &cImageSource.mcChannels;
 
 		bResult = cImageSource.IsSameFormat(&cImageDest);
 		AssertBool(false, bResult);

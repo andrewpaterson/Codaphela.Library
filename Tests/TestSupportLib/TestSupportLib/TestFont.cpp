@@ -89,15 +89,15 @@ void TestFontCreateFont(void)
 
 		memset(szCharacter, 0, 5);
 		memset(szCharacter, 0x7F, 4);
-		bExists = pFont->StartIteration(&sIter, (uint8*)szCharacter, &uiLength, 4);
+		AssertTrue(pFont->StartIteration(&sIter, (uint8*)szCharacter, &uiLength, 4));
 		AssertUTFChar("\x5&", szCharacter, uiLength);
-		bExists = pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4);
-		bExists = pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4);
-		bExists = pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4);
-		bExists = pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4);
-		bExists = pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4);
-		bExists = pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4);
-		bExists = pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4);
+		AssertTrue(pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4));
+		AssertTrue(pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4));
+		AssertTrue(pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4));
+		AssertTrue(pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4));
+		AssertTrue(pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4));
+		AssertTrue(pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4));
+		AssertTrue(pFont->Iterate(&sIter, (uint8*)szCharacter, &uiLength, 4));
 		sIter.Kill();
 
 		cFactory.Kill();

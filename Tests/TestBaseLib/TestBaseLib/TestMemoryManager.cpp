@@ -292,7 +292,7 @@ void TestMemoryManagerDeallocateAllocate1(void)
 	psNode = AssertNode(psNode, 8, true);
 	AssertNull(psNode);
 
-	pvMem2 = cMemory.Allocate(6);
+	AssertNotNull(cMemory.Allocate(6));
 	psNode = cMemory.StartIteration();
 	psNode = AssertNode(psNode, 8, true);
 	psNode = AssertNode(psNode, 6, 6, true);
@@ -353,7 +353,7 @@ void TestMemoryManagerDeallocateAllocate2(void)
 	psNode = AssertNode(psNode, 8, true);
 	AssertNull(psNode);
 
-	pvMem2 = cMemory.Allocate(16);
+	AssertNotNull(cMemory.Allocate(16));
 	psNode = cMemory.StartIteration();
 	psNode = AssertNode(psNode, 8, true);
 	psNode = AssertNode(psNode, 16, (uint32)(8 + 8 + MM_NODE_HEADER_SIZE), true);
@@ -366,7 +366,7 @@ void TestMemoryManagerDeallocateAllocate2(void)
 	psNode = AssertNode(psNode, 16, true);
 	AssertNull(psNode);
 
-	pvMem2 = cMemory.Allocate(6);
+	AssertNotNull(cMemory.Allocate(6));
 	psNode = cMemory.StartIteration();
 	psNode = AssertNode(psNode, 8, true);
 	psNode = AssertNode(psNode, 16, 16, true);

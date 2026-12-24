@@ -445,8 +445,9 @@ static bool FatStressCheckContents(SFatStress* ps, SFatStressFile* psFile)
 	if (bResult)
 	{
 		eResult = cFatFile.Read(ps->puiBuffer, 1, &uiBytesRead);
-		if (uiBytesRead != 0)
+		if ((eResult != FAT_SUCCESS) || (uiBytesRead != 0))
 		{
+			AssertInt(FAT_SUCCESS, eResult);
 			AssertLSize(0, uiBytesRead);
 			bResult = false;
 		}

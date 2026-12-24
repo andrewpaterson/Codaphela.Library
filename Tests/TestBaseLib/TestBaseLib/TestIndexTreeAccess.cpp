@@ -152,8 +152,6 @@ void TestIndexTreeAccessString(CIndexAccess* pcAccess, int32 iFlushFrequency)
 		pszKey2 = gaszCommonWords.Get(i);
 		pszKey = pszKey2->Text();
 
-		pszData2 = gaszArchaicDefinitions.Get(iArchaicIndex);
-		pszData = pszData2->Text();
 
 		iArchaicIndex++;
 		if (iArchaicIndex >= gaszArchaicDefinitions.NumElements())

@@ -383,7 +383,7 @@ void TestFreeListRemoveDuringIteration2()
 	}
 
 	//All but the first are removed: stepping back from the start of a node goes on into the node before it.
-	pi = (int*)cFreeList.StartIteration(&sIter);
+	AssertInt(0, *(int*)cFreeList.StartIteration(&sIter));
 	ui = 1;
 	pi = (int*)cFreeList.Iterate(&sIter);
 

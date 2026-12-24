@@ -309,6 +309,7 @@ void TestIndexTreeMemoryGet(void)
 	batmam.Init(szBatmam);
 	cAccess.PutStringPtr(szBatmam, &batmam);
 	pcNodeBatman = cIndex.GetNode((uint8*)"Batman", 6);
+	AssertSize(0, pcNodeBatman->NumIndexes());
 	cIndex.GetNode((uint8*)szBatmam, 6);
 	pcResult = (CTestIndexTreeObject*)cAccess.GetStringPtr(szBatmam);
 	AssertPointer(&batmam, pcResult);

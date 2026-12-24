@@ -256,9 +256,9 @@ void TestSetBlockRemove(void)
 	bool		bResult;
 
 	cSet.Init(&CompareSize, true);
-	bResult = cSet.Put(&ia, sizeof(size));
-	bResult = cSet.Put(&ib, sizeof(size));
-	bResult = cSet.Put(&ic, sizeof(size));
+	AssertTrue(cSet.Put(&ia, sizeof(size)));
+	AssertTrue(cSet.Put(&ib, sizeof(size)));
+	AssertTrue(cSet.Put(&ic, sizeof(size)));
 	AssertSize(3, cSet.NumElements());
 
 	cSet.Remove(&ib, sizeof(size));
