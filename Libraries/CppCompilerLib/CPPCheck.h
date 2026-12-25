@@ -86,6 +86,7 @@ public:
 	void					CheckDefaultInitialiser(CCPPClass* pcClass, SCPPField* psField);
 	bool					CheckDefaultArguments(bool bLocal);
 	bool					CheckStaticMembers(void);
+	bool					CheckInstanceData(void);
 	void					CheckDefaultArgument(CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, size uiParameter);
 	bool					IsOfInstance(CCPPFunction* pcFunction);
 	void					CheckConstructorInitialisers(CCPPFunction* pcFunction);
@@ -121,6 +122,7 @@ public:
 	void					WarnInitialiser(SCPP65Type* psType, CCPPSyntax* pcInitialiser);
 	bool					IsCheckedExpression(CCPPSyntax* pcNode);
 	void					Resolved(CCPPSyntaxName* pcName, CCPPSymbol* pcSymbol);
+	void					Evaluated(CCPPVariable* pcVariable);
 	void					Resolved(CCPPSyntaxName* pcName, CCPPFunction* pcFunction);
 	void					CheckTemplatesAsThemselves(void);
 	bool					IsCheckedAsWritten(void) const;
