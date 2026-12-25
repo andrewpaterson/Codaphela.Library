@@ -33,6 +33,7 @@ typedef CArrayTemplateEmbeddedPtr<CEmbeddedObject, 8>	CArrayEmbeddedObjectPtrE8;
 class CBaseObject;
 typedef CArrayTemplatePtr<CBaseObject>					CArrayBaseObjectPtr;
 typedef CArrayTemplateEmbeddedPtr<CBaseObject, 32>		CArrayBaseObjectPtrE32;
+typedef CArrayTemplate<CArrayBaseObjectPtr>				CArrayWaitingToBeFreed;	//In parts: one array holds 64KB where a size is 16 bits.
 
 
 class CPointer;

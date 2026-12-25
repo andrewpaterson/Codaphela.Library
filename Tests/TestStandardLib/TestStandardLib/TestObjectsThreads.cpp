@@ -308,6 +308,40 @@ void CTestThreadNeeder::Free(void)
 }
 
 
+//An object whose Free lets go of the one it holds.
+class CTestThreadLetsGo : public CObject
+{
+CONSTRUCTABLE(CTestThreadLetsGo)
+DESTRUCTABLE(CTestThreadLetsGo)
+public:
+	Ptr<CTestThreadNode>	mpHeld;
+
+	void	Init(Ptr<CTestThreadNode> pHeld);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+void CTestThreadLetsGo::Init(Ptr<CTestThreadNode> pHeld)
+{
+	PreInit();
+	mpHeld = pHeld;
+	PostInit();
+}
+
+
+void CTestThreadLetsGo::Class(void)
+{
+	M_Pointer(mpHeld);
+}
+
+
+void CTestThreadLetsGo::Free(void)
+{
+	mpHeld = NULL;
+}
+
+
 static int32	giTestObjectsHalfLoaded = 0;	//CTestThreadHalfLoaded's Load has begun, and waits half way,
 static int32	giTestObjectsHalfSeen = 0;		//for the other thread to have looked at the object.
 static bool		gbTestObjectsHalfFails = false;	//Load fails.
@@ -938,6 +972,41 @@ void TestObjectsThreadsOwnGraphs(void)
 }
 
 
+static void TestObjectsThreadsLeaveMany(void* pvThread)
+{
+	Ptr<CTestThreadNode>	pNeeded = OPMalloc<CTestThreadNode>();
+	Ptr<CTestThreadNode>	pHeld = OPMalloc<CTestThreadNode>();
+
+	//The first this thread lets go of point at the last, which this thread still holds.
+	OPMalloc<CTestThreadNeeder>(pNeeded);
+	OPMalloc<CTestThreadLetsGo>(pHeld);
+	TestObjectsThreadsBuildGraphs(pvThread);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The home thread does nothing until the threads are done, so that everything they let go of waits for it at once:
+// more than one array holds where a size is 16 bits (BASELIB_SIZE16), which lost those past it.  Every object is
+// freed, once, those that need others before them, and those whose Free lets go of one still waiting too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsThreadsManyWaiting(void)
+{
+	TestObjectsThreadsBegin();
+	ORoot();
+
+	AssertInt(0, TestObjectsRunThreads(TestObjectsThreadsLeaveMany, NULL, NULL, NULL, NULL));
+	AssertInt(0, giTestThreadNodesFreed);
+
+	ObjectsCollect();
+	AssertInt((int32)TEST_OBJECTS_THREADS * (TEST_OBJECTS_THREADS_STEPS * 3 + 2), giTestThreadNodesFreed);
+	ObjectsCollect();
+	AssertInt((int32)TEST_OBJECTS_THREADS * (TEST_OBJECTS_THREADS_STEPS * 3 + 2), giTestThreadNodesFreed);
+	TestObjectsThreadsEnd(2);
+}
+
+
 //One thread points the fields of the array's nodes at new nodes, which frees the old ones unless another thread holds
 //them.  The fields are the test's to guard: its mutex is held for each read and write of one.
 static void TestObjectsThreadsRepoint(void* pvThread)
@@ -1224,7 +1293,7 @@ void TestObjectsThreadsFreedOnHomeThread(void)
 	AssertInt(TEST_OBJECTS_THREADS * 2, giTestThreadNodesFreed);
 	AssertInt(0, giTestThreadNeedersFreedLate);
 	AssertInt(0, giTestThreadNodesFreedOffHome);
-	AssertSize(0, gcObjects.NumWaitingToBeFreed());
+	AssertLSize(0, gcObjects.NumWaitingToBeFreed());
 
 	pShared = NULL;
 	TestObjectsThreadsEnd(3);
@@ -1644,6 +1713,7 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	OIndex					oiStored;
 	OIndex					oiOther;
 	size					uiCount;
+	lsize					uiWaiting;
 	int64					iCount;
 	bool					bResult;
 
@@ -1704,8 +1774,8 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	AssertWayIn(oi = gcObjects.StartMemoryIteration(&sIter));
 	AssertTrue(oi != INVALID_O_INDEX);
 	AssertWayIn(oi = gcObjects.IterateMemory(&sIter));
-	AssertWayIn(uiCount = gcObjects.NumWaitingToBeFreed());
-	AssertSize(0, uiCount);
+	AssertWayIn(uiWaiting = gcObjects.NumWaitingToBeFreed());
+	AssertLSize(0, uiWaiting);
 	AssertWayIn(gcObjects.Collect());
 	AssertWayIn(uiCount = gcObjects.NumForwarders());
 	AssertSize(0, uiCount);
@@ -4790,6 +4860,7 @@ void TestObjectsThreads(void)
 	TestObjectsThreadsSharedObject();
 	TestObjectsThreadsReadersAndWriter();
 	TestObjectsThreadsOwnGraphs();
+	TestObjectsThreadsManyWaiting();
 	TestObjectsThreadsFreedOnHomeThread();
 	TestObjectsThreadsFreedWhileHeld();
 	TestObjectsThreadsWeak();

@@ -199,7 +199,7 @@ void CObjects::Init(CUnknowns* pcUnknownsAllocatingFrom, CStackPointers* pcStack
 	mbValidateConsistency = true;
 	mcRemovalContext.Init();
 	mcWeakFroms.Init();
-	mapcWaitingToBeFreed.Init();
+	maapcWaitingToBeFreed.Init();
 	maoiHeldByRecord.Init();
 	SetCheckpointLimits(CHECKPOINT_MILLISECONDS, CHECKPOINT_BYTES);
 	miLastCommit = GetDebugTickCount();
@@ -729,6 +729,8 @@ void CObjects::Kill(void)
 {
 	OBJECTS_WRITE();
 
+	size	i;
+
 	mbInitialised = false;
 
 	//The objects' memory is given back one by one: what allocates them (the global unknowns, from gcSystemAllocator)
@@ -739,7 +741,11 @@ void CObjects::Kill(void)
 	FreeAllInKillOrder(true);
 
 	masForwarders.Kill();
-	mapcWaitingToBeFreed.Kill();
+	for (i = 0; i < maapcWaitingToBeFreed.NumElements(); i++)
+	{
+		maapcWaitingToBeFreed.Get(i)->Kill();
+	}
+	maapcWaitingToBeFreed.Kill();
 	maoiHeldByRecord.Kill();
 	mcRemovalContext.Kill();
 	mcWeakFroms.Kill();
@@ -2253,8 +2259,11 @@ void CObjects::RemoveBatch(CArrayBaseObjectPtr* papcObjectPts)
 // They are freed as one batch however many batches they were found in: marked as they are, they are each other's
 // "freed with this".
 //
+// They are put in the list before they are made unreachable: if there is no memory for that (false) they stay in the
+// object system, held by nothing, and are freed when it is killed.
+//
 //////////////////////////////////////////////////////////////////////////
-void CObjects::WaitToBeFreed(CArrayBaseObjectPtr* papcObjectPts)
+bool CObjects::WaitToBeFreed(CArrayBaseObjectPtr* papcObjectPts)
 {
 	OBJECTS_INSIDE();
 
@@ -2262,8 +2271,19 @@ void CObjects::WaitToBeFreed(CArrayBaseObjectPtr* papcObjectPts)
 	size			uiNumElements;
 	CBaseObject*	pcBaseObject;
 
-	SaveStoredDirty(papcObjectPts);
 	uiNumElements = papcObjectPts->NumElements();
+	if (uiNumElements == 0)
+	{
+		return true;
+	}
+
+	SaveStoredDirty(papcObjectPts);
+	if (!AddWaitingToBeFreed(papcObjectPts))
+	{
+		gcLogger.Error2(__METHOD__, " No memory for the objects waiting to be freed: these won't be freed until the object system is killed.", NULL);
+		return false;
+	}
+
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcBaseObject = papcObjectPts->GetPtr(i);
@@ -2275,8 +2295,48 @@ void CObjects::WaitToBeFreed(CArrayBaseObjectPtr* papcObjectPts)
 		mcMemory.RemoveIdentifiers(papcObjectPts->GetPtr(i));
 	}
 
-	mapcWaitingToBeFreed.InsertArrayAfterEnd(papcObjectPts);
 	ObjectsFreesWaiting(true);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the objects to those waiting to be freed: to the last part of the list, all of them, or to a new part if that
+// would have more than half of what one array can hold (the array rounds up what it allocates).  Only where a size is
+// 16 bits is there ever a second part.  False, with the list as it was, if there is no memory for them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::AddWaitingToBeFreed(CArrayBaseObjectPtr* papcObjectPts)
+{
+	CArrayBaseObjectPtr*	papcPart;
+	size					uiNumElements;
+	size					uiMaxElements;
+
+	uiMaxElements = MAX_SIZE / sizeof(CBaseObject*) / 2;
+	uiNumElements = papcObjectPts->NumElements();
+	if (maapcWaitingToBeFreed.IsNotEmpty())
+	{
+		papcPart = maapcWaitingToBeFreed.Tail();
+		if ((papcPart->NumElements() < uiMaxElements) && (uiNumElements <= uiMaxElements - papcPart->NumElements()))
+		{
+			return papcPart->InsertArrayAfterEnd(papcObjectPts) != NULL;
+		}
+	}
+
+	papcPart = maapcWaitingToBeFreed.Add();
+	if (papcPart == NULL)
+	{
+		return false;
+	}
+	papcPart->Init();
+	if (papcPart->InsertArrayAfterEnd(papcObjectPts) == NULL)
+	{
+		papcPart->Kill();
+		maapcWaitingToBeFreed.RemoveTail();
+		return false;
+	}
+	return true;
 }
 
 
@@ -2286,35 +2346,55 @@ void CObjects::WaitToBeFreed(CArrayBaseObjectPtr* papcObjectPts)
 // (so by the time it is in here the taking of the lock has usually done it), and its tick can call it (ObjectsCollect)
 // so that they don't wait on its next use of an object.
 //
+// The parts of the list are freed in the order they were found in.  Nothing alive points at an object that was found
+// dead, so an object is never found dead before one it is needed by (a Nes pointer), and is in the same part or a
+// later one.  All the parts are queued before any object is freed: a Free() that lets go of an object in a later part
+// finds it dead again, and the removal context must know of it already, so that it isn't freed twice.
+//
 //////////////////////////////////////////////////////////////////////////
 void CObjects::Collect(void)
 {
 	OBJECTS_WRITE();
 
-	CArrayBaseObjectPtr		apcDead;
+	CArrayWaitingToBeFreed	aapcDead;
+	CArrayBaseObjectPtr		apcNone;
+	CArrayBaseObjectPtr*	papcPart;
 	size					i;
+	size					j;
 
-	if (mapcWaitingToBeFreed.IsEmpty() || !IsHomeThread() || mcRemovalContext.IsBusy())
+	if (maapcWaitingToBeFreed.IsEmpty() || !IsHomeThread() || mcRemovalContext.IsBusy())
 	{
 		return;
 	}
 
 	//More can be found dead while these are freed (a Free() runs anything): they wait for the next time.
-	apcDead.Init();
-	apcDead.InsertArrayAfterEnd(&mapcWaitingToBeFreed);
-	mapcWaitingToBeFreed.ReInit();
+	aapcDead.TakeFrom(&maapcWaitingToBeFreed);
 	ObjectsFreesWaiting(false);
 
 	//They are freed as any batch is, which marks each object freed as its turn comes (those that others need to be
 	//there are freed in a batch after them, and must not look freed while the others unlink from them).  The mark
 	//they waited under has done its work: this thread holds the lock until they are gone.
-	for (i = 0; i < apcDead.NumElements(); i++)
+	for (i = 0; i < aapcDead.NumElements(); i++)
 	{
-		apcDead.GetPtr(i)->SetFlag(OBJECT_FLAGS_FREED, false);
+		papcPart = aapcDead.Get(i);
+		for (j = 0; j < papcPart->NumElements(); j++)
+		{
+			papcPart->GetPtr(j)->SetFlag(OBJECT_FLAGS_FREED, false);
+		}
 	}
 
-	RemoveInKillOrder(&apcDead);
-	apcDead.Kill();
+	//With a removal under way, of nothing, RemoveInKillOrder only queues them.
+	apcNone.Init();
+	mcRemovalContext.Start(&apcNone);
+	for (i = 0; i < aapcDead.NumElements(); i++)
+	{
+		papcPart = aapcDead.Get(i);
+		RemoveInKillOrder(papcPart);
+		papcPart->Kill();
+	}
+	aapcDead.Kill();
+	RemoveQueued(mcRemovalContext.Done());
+	apcNone.Kill();
 }
 
 
@@ -2696,11 +2776,19 @@ bool CObjects::ValidateNoOtherThreadHolds(const char* szMethod, CBaseObject* pcO
 //
 //
 //////////////////////////////////////////////////////////////////////////
-size CObjects::NumWaitingToBeFreed(void)
+lsize CObjects::NumWaitingToBeFreed(void)
 {
 	OBJECTS_READ();
 
-	return mapcWaitingToBeFreed.NumElements();
+	size	i;
+	lsize	uiNumWaiting;
+
+	uiNumWaiting = 0;
+	for (i = 0; i < maapcWaitingToBeFreed.NumElements(); i++)
+	{
+		uiNumWaiting += maapcWaitingToBeFreed.Get(i)->NumElements();
+	}
+	return uiNumWaiting;
 }
 
 
@@ -3436,12 +3524,11 @@ bool CObjects::Remove(CArrayBaseObjectPtr* papcKilled, CArrayBaseObjectPtr* papc
 	//for.  Another thread leaves what it found dead for it.
 	if (!IsHomeThread())
 	{
-		WaitToBeFreed(papcKilled);
-		if (bKilledAfter)
+		if (!WaitToBeFreed(papcKilled))
 		{
-			WaitToBeFreed(papcKilledAfter);
+			return false;
 		}
-		return true;
+		return !bKilledAfter || WaitToBeFreed(papcKilledAfter);
 	}
 
 	//A removal already under way frees these when it gets to them.
@@ -3463,6 +3550,20 @@ bool CObjects::Remove(CArrayBaseObjectPtr* papcKilled, CArrayBaseObjectPtr* papc
 	{
 		mcRemovalContext.Push(papcKilledAfter);
 	}
+	return RemoveQueued(papcBatch);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Frees the removal's batches, papcBatch then those queued on the removal
+// context, those queued while they are freed too.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::RemoveQueued(CArrayBaseObjectPtr* papcBatch)
+{
+	OBJECTS_INSIDE();
+
 	while (papcBatch != NULL)
 	{
 		if (papcBatch->IsNotEmpty())

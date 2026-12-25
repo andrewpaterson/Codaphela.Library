@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — stages 1 to 8 finished; I41, found since, is open; I28 leaves two processes at once in one directory for later
-Next: I41, when the user says so; two processes at once in one directory (I28) is for later
+Status: in progress 2026-12-25 — stages 1 to 8 finished, and I41, found since; I28 leaves two processes at once in one directory for later
+Next: nothing decided is left to build but two processes at once in one directory (I28), which is for later
 
 BaseLib's faults: the list, and the plan for fixing them
 ========================================================
@@ -545,17 +545,15 @@ which are 64 bit.
   stopped at the oldest record, which the new one didn't reach.  It now takes those from the oldest to the cache's end
   first.  It was found by the checkpoints' measurements (TestObjectsSpeed).  Test: TestMemoryCacheEvictWrapped,
   TestMemoryCacheRandomSizes, TestCodabaseMixedSizes.
-- I41 Open, found 2026-12-25.  Objects and threads (StandardLib), where a size is 16 bits: objects that threads let go
-  of are never freed once too many wait for the home thread [test].  Their Free isn't called and their memory is lost.
-  - Seen as TestObjectsThreadsOwnGraphs failing now and then in TestStandardLib's Size16 build: 6 runs of 33 on a busy
-    machine, one of them on 5c02c5144, from before write-through went.  With the test's home thread not collecting
-    while it waits it fails every time, with 13,122 objects of 48,000 freed.
-  - It isn't a race.  CObjects::WaitToBeFreed takes the dead out of the object system and then adds them to
-    mapcWaitingToBeFreed.  That array refuses to pass 64 KB with a 16 bit size, and nothing looks at whether it did.
-    From the code, the same would happen in any build when the array can't have the memory.
-  - To fix (not decided): the list has no 64 KB limit, or is made in several parts, and Collect's copy of it too; and
-    the objects are put in it before they leave the object system, so that one that can't be is still found.
-  - Test: TestObjectsThreadsOwnGraphs without the collecting, so that it fails every time.
+- I41 Done 2026-12-25.  Objects and threads (StandardLib), where a size is 16 bits: objects that threads let go of were
+  never freed once too many waited for the home thread [test].  Their Free wasn't called and their memory was lost.
+  - It was seen as TestObjectsThreadsOwnGraphs failing now and then in TestStandardLib's Size16 build.
+  - The list of those waiting was one array, which can't pass 64 KB there, and CObjects::WaitToBeFreed didn't look at
+    whether they had gone in it.  By then they were out of the object system.
+  - The list is now in parts (CObjects::AddWaitingToBeFreed), and Collect queues them all before it frees any.  If there
+    is no memory for the list, in any build, the objects stay in the object system, which frees them when it is killed,
+    and an error is logged.
+  - Test: TestObjectsThreadsManyWaiting.
 
 Left out
 --------

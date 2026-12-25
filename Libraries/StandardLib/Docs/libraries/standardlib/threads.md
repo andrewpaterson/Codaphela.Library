@@ -81,6 +81,9 @@ For the last two patterns:
   read: with frees waiting it takes the lock instead) or calls [`ObjectsCollect()`].  A home thread that waits for
   its threads without doing either frees nothing meanwhile.  The thread that disconnects a graph still does the walk
   that finds it dead.
+- Any number of objects can wait for the home thread.  Where a size is 16 bits one array holds only 64 KB, so the list
+  of them is in parts ([`CObjects::AddWaitingToBeFreed`]), which [`CObjects::Collect`] frees in the order they were
+  found dead.  An object is never found dead before one it needs, so it is still freed before that one.
 - A Free runs with the lock held, so it must not wait for a thread that uses objects, nor take a lock another thread
   holds while it uses objects.  A class with a lock of its own can check the second where it takes that lock:
   [`ObjectsAssertNoFree`] says, in a Debug build, when it is reached from inside a Free.  This is why the emulator's
