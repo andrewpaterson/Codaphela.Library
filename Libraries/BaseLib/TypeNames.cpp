@@ -161,10 +161,6 @@ void CTypeNames::Kill(void)
 	iNumElements = masTypeNames.NumElements();
 	for (i = 0; i < iNumElements; i++)
 	{
-		if (i == 35)
-		{
-			i = 35;
-		}
 		psTypeName = masTypeNames.Get(i);
 		SafeFree(psTypeName->szPrettyName);
 	}
