@@ -1157,7 +1157,7 @@ OIndex CNamedIndexedData::StartIndexIteration(SIndexTreeFileIterator* psIterator
 	OIndex					oi;
 	lsize					iDataSize;
 
-	iMaxDataAndHeaderSize = iMaxDataSize + sizeof(CNamedIndexedHeader) + MAX_KEY_SIZE;
+	iMaxDataAndHeaderSize = iMaxDataSize + sizeof(CNamedIndexedHeader) + MAX_KEY_SIZE + sizeof(char);  //The name's zero.
 	pcHeader = (CNamedIndexedHeader*)cStack.Init(iMaxDataAndHeaderSize);
 
 	oi = mcData.StartIteration(psIterator, pcHeader, &iDataSize, iMaxDataAndHeaderSize);
@@ -1190,7 +1190,7 @@ OIndex CNamedIndexedData::IndexIterate(SIndexTreeFileIterator* psIterator, void*
 	OIndex					oi;
 	lsize					iDataSize;
 
-	iMaxDataAndHeaderSize = iMaxDataSize + sizeof(CNamedIndexedHeader) + MAX_KEY_SIZE;
+	iMaxDataAndHeaderSize = iMaxDataSize + sizeof(CNamedIndexedHeader) + MAX_KEY_SIZE + sizeof(char);  //The name's zero.
 	pcHeader = (CNamedIndexedHeader*)cStack.Init(iMaxDataAndHeaderSize);
 
 	oi = mcData.Iterate(psIterator, pcHeader, &iDataSize, iMaxDataAndHeaderSize);
