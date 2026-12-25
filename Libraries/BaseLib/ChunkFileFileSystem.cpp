@@ -450,7 +450,10 @@ char* CChunkFileFileSystem::StartNameIteration(SChunkFilenameIterator* psIter)
 {
 	ReadOpenChunksEnd(0);
 	psIter->Init();
-	psIter->aiIndex.Add(0);
+	if (!psIter->aiIndex.Add(0))
+	{
+		return FailIterate(psIter);
+	}
 	return IterateName(psIter);
 }
 
@@ -488,9 +491,17 @@ char* CChunkFileFileSystem::IterateName(SChunkFilenameIterator* psIter)
 
 		piIndex = psIter->aiIndex.Tail();
 		szName = mpcChunkFile->GetTailChunkNameForIndex(*piIndex);
+		if (szName == NULL)
+		{
+			return FailIterate(psIter);
+		}
 		iLength = StrLen(szName);
 		psIter->szValue.Kill();
 		psIter->szValue.Init(psIter->szFullName.Text(), 1);
+		if (psIter->szValue.Length() != psIter->szFullName.Length() - 1)
+		{
+			return FailIterate(psIter);
+		}
 		psIter->szFullName.RemoveFromEnd(1 + iLength);
 		(*piIndex)++;
 		return psIter->szValue.Text();
@@ -511,6 +522,10 @@ char* CChunkFileFileSystem::IterateName(SChunkFilenameIterator* psIter)
 
 		piIndex = psIter->aiIndex.Tail();
 		szName = mpcChunkFile->GetTailChunkNameForIndex(*piIndex);
+		if (szName == NULL)
+		{
+			return FailIterate(psIter);
+		}
 		iLength = StrLen(szName);
 		psIter->szFullName.RemoveFromEnd(1 + iLength);
 		(*piIndex)++;
@@ -520,15 +535,36 @@ char* CChunkFileFileSystem::IterateName(SChunkFilenameIterator* psIter)
 	szName = mpcChunkFile->GetTailChunkNameForIndex(*piIndex);
 	if (szName == NULL)
 	{
-		return NULL;
+		return FailIterate(psIter);
 	}
 
+	iLength = psIter->szFullName.Length() + 1 + StrLen(szName);
 	psIter->szFullName.Append('/');
 	psIter->szFullName.Append(szName);
+	if (psIter->szFullName.Length() != iLength)
+	{
+		return FailIterate(psIter);
+	}
 
-	mpcChunkFile->ReadChunkBegin(*piIndex);
-	psIter->aiIndex.Add(0);
+	//The index points into the array, which Add can move.
+	if (!mpcChunkFile->ReadChunkBegin(*piIndex) || !psIter->aiIndex.Add(0))
+	{
+		return FailIterate(psIter);
+	}
 	return IterateName(psIter);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ends a walk that can't go on: the names from here are left out.
+//
+//////////////////////////////////////////////////////////////////////////
+char* CChunkFileFileSystem::FailIterate(SChunkFilenameIterator* psIter)
+{
+	psIter->bDone = true;
+	gcLogger.Error2(__METHOD__, " Could not read the chunk after [", psIter->szFullName.Text(), "].", NULL);
+	return NULL;
 }
 
 

@@ -152,6 +152,13 @@ begun.
 
 - Returns: false if the file couldn't be closed.
 
+### [`CChunkFileFileSystem::FailIterate`]
+
+Ends a walk that can't go on: marks psIter as done, so each further IterateName returns NULL, and logs the path it had
+come to.  It doesn't free psIter: StopIteration does.
+
+- Returns: NULL.
+
 ### [`CChunkFileFileSystem::StartNameIteration`]
 
 Ends every chunk begun for reading but the file's own, initialises psIter, and returns the first path (IterateName).
@@ -165,9 +172,11 @@ Returns the path of the next chunk that holds no chunks, in the order they were 
 It walks the chunks depth first, beginning each in turn ([`CChunkFile::ReadChunkBegin`]) and ending it as it leaves;
 at the end it ends the file's own chunk too, which StopIteration begins again.
 
-At a chunk whose name isn't among the file's names it returns NULL as at the end, but the walk hasn't ended.
+A chunk that can't be begun, one whose name isn't among the file's names, or no memory for a path ends the walk
+(FailIterate).  The paths from there on aren't returned.
 
-- Returns: the path, without a leading '/' (psIter's szValue, until the next call); NULL at the end.
+- Returns: the path, without a leading '/' (psIter's szValue, until the next call); NULL at the end, and, logged, if
+  the walk couldn't go on.
 
 ### [`CChunkFileFileSystem::StopIteration`]
 
