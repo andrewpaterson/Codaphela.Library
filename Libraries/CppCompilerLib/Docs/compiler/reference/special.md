@@ -303,7 +303,9 @@ SpecialConversionTemplateNamedReferences SpecialConversionTemplateNamedDependent
 SpecialConversionNamedOtherRefused SpecialConversionTemplateNamedNoneRefused
 SpecialConversionTemplateNamedConstRefused SpecialConversionNamedConst
 SpecialConversionNamedConstRefused SpecialConversionNamedVolatile SpecialConversionNamedReference
-SpecialConversionTemplateNamedConst -->
+SpecialConversionTemplateNamedConst SpecialConversionTypeOfClass SpecialConversionTypeOfInstance
+SpecialConversionTypeNamed SpecialConversionToMemberPointer SpecialConversionTypeOfOtherClassRefused
+SpecialConversionTypeNotDeclaredRefused -->
 
 A member function `operator T()` is a *conversion function*: it converts its class to `T`
 ([class.conv.fct] p1).  It has no return type written and no parameters: `int operator int()` and
@@ -312,7 +314,17 @@ A member function `operator T()` is a *conversion function*: it converts its cla
 
 It converts for an initialisation, an operand of arithmetic and an argument
 (`#!case SpecialConversionFunction`).  `T` may be a class, a reference (`operator int&()` binds
-`int& r = b` to the member it returns) or a pointer (`#!case ConversionFunctions`).
+`int& r = b` to the member it returns) or a pointer (`#!case ConversionFunctions`), to a member too:
+`operator int B::*()` (`#!case SpecialConversionToMemberPointer`).
+
+A qualified name's type is looked for in the class first, then where the name is written
+([basic.lookup.unqual] p8, [class.qual] p1).  So with `typedef int I;` in `A`, private or not,
+`A::operator I() { ... }` defines `A`'s `operator int` outside it
+(`#!case SpecialConversionTypeOfClass`), and so for a class template's
+(`#!case SpecialConversionTypeOfInstance`).  `&A::operator I`, `a.A::operator I()` and
+`friend A::operator I();` name it too (`#!case SpecialConversionTypeNamed`).  A type of another class
+isn't found (`#!case SpecialConversionTypeOfOtherClassRefused`), and `A`'s `I` hides one outside it
+(`#!case SpecialConversionTypeNotDeclaredRefused`).
 
 A conversion to the class itself, to a base of it or to `void` is never used: `B c = x;` with
 `X : B` and `X::operator B()` copies `x`'s `B` part, as do `B d(x)` and `e = x`; only

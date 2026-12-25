@@ -782,20 +782,46 @@ CCPPSyntaxTypeId* CCPPParser::ParseTypeId(CCPPSyntax* pcParent)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The type of operator T: type specifiers and pointer operators only, so
+// operator int() parses.  What A::operator T names is looked for in A
+// (pcQualifierScope, NULL for an unqualified name) before the scopes around
+// it, as the types of a member's parameters are.  [class.conv.fct],
+// [basic.lookup.unqual] 8
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSyntaxTypeId* CCPPParser::ParseConversionTypeId(CCPPSyntax* pcParent)
+CCPPSyntaxTypeId* CCPPParser::ParseConversionTypeId(CCPPSyntax* pcParent, CCPPScope* pcQualifierScope)
 {
-	CCPPSyntaxTypeId*			pcType;
+	CCPPSyntaxTypeId*	pcType;
+	CCPPScope*			pcOuterScope;
+	bool				bParsed;
+
+	pcType = mpcMemory->Create<CCPPSyntaxTypeId>(pcParent);
+	pcOuterScope = mpcScope;
+	if (pcQualifierScope)
+	{
+		PushScope(CPPSC_Block, NULL)->mpcQualifier = pcQualifierScope;
+	}
+	bParsed = ParseConversionType(pcType);
+	mpcScope = pcOuterScope;
+	return bParsed ? pcType : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The specifiers and pointer operators of a conversion function's type.
+// False after an error.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::ParseConversionType(CCPPSyntaxTypeId* pcType)
+{
 	CCPPSyntaxPointerOperator*	pcPointer;
 
-	//The type of operator T: type specifiers and pointer operators only, so operator int() parses.  [class.conv.fct]
-	pcType = mpcMemory->Create<CCPPSyntaxTypeId>(pcParent);
 	pcType->miFirstToken = CurrentToken();
 	pcType->mpcSpecifiers = ParseDeclSpecifiers(pcType, CPPDC_ConversionTypeId);
 	if (!pcType->mpcSpecifiers)
 	{
-		return NULL;
+		return false;
 	}
 	if (!pcType->mpcSpecifiers->NamesType())
 	{
@@ -808,22 +834,22 @@ CCPPSyntaxTypeId* CCPPParser::ParseConversionTypeId(CCPPSyntax* pcParent)
 		{
 			Error("Expected a type.");
 		}
-		return NULL;
+		return false;
 	}
 	pcType->mpcDeclarator = mpcMemory->Create<CCPPSyntaxDeclarator>(pcType);
 	pcType->mpcDeclarator->miFirstToken = CurrentToken();
-	while (Is(CT_Multiply) || Is(CT_BitwiseAnd) || Is(CT_LogicalAnd))
+	while (IsPointerOperatorStart())
 	{
 		pcPointer = ParsePointerOperator(pcType->mpcDeclarator);
 		if (!pcPointer)
 		{
-			return NULL;
+			return false;
 		}
 		pcType->mpcDeclarator->macpPrefix.Add(pcPointer);
 	}
 	pcType->mpcDeclarator->miLastToken = PreviousToken();
 	pcType->miLastToken = PreviousToken();
-	return pcType;
+	return true;
 }
 
 
