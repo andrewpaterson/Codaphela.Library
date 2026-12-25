@@ -327,6 +327,37 @@ void TestTreeTemplateRemoveBranch(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A walk of a branch visits only the branch, also when its root has no
+// children.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeTemplateTraverseSubTree(void)
+{
+	CTestTree				cTree;
+	STestTreeTemplateItem*	psRoot;
+	STestTreeTemplateItem*	psLeft;
+	STestTreeTemplateItem*	psRight;
+	STestTreeTemplateItem*	psLeaf;
+	STestTreeTemplateItem*	psNode;
+
+	cTree.Init();
+	psRoot = cTree.InsertRoot();
+	psLeft = cTree.InsertOnRightOfChildren(psRoot);
+	psRight = cTree.InsertOnRightOfChildren(psRoot);
+	psLeaf = cTree.InsertOnRightOfChildren(psLeft);
+
+	psNode = cTree.TraverseSubTreeFrom(psLeft, psLeft);
+	AssertPointer(psLeaf, psNode);
+	AssertNull(cTree.TraverseSubTreeFrom(psLeft, psLeaf));
+	AssertNull(cTree.TraverseSubTreeFrom(psLeaf, psLeaf));
+	AssertNull(cTree.TraverseSubTreeFrom(psRight, psRight));
+	AssertPointer(psRight, cTree.TraverseFrom(psLeaf));
+	cTree.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTreeTemplate(void)
@@ -340,6 +371,7 @@ void TestTreeTemplate(void)
 	TestTreeTemplateFileHelper();
 	TestTreeTemplateRemoveRoot();
 	TestTreeTemplateRemoveBranch();
+	TestTreeTemplateTraverseSubTree();
 
 	MemoryKill();
 

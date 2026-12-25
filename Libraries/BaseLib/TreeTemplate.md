@@ -203,11 +203,7 @@ Returns the node a walk of the branch at psSubRoot visits after psCurrent, as Tr
 ending when the walk comes back down to psSubRoot.  The walk starts with psCurrent the branch's root itself.  One
 form takes the branch's root as its data, the other as its links.
 
-This is a trap: when psCurrent is psSubRoot and it has no children, the walk leaves the branch instead of ending:
-it goes on to psSubRoot's next sibling, or its parent's.  The end is tested only on the way back down from a
-child.
-
-- Returns: the next node's data; NULL when psCurrent was the branch's last.
+- Returns: the next node's data; NULL when psCurrent was the branch's last, or is its root and has no children.
 
 ### [`CTreeTemplate::TraversePath`]
 
