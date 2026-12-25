@@ -1035,6 +1035,9 @@
     <ClInclude Include="StdRandom.h">
       <Filter>Source\Math\Random</Filter>
     </ClInclude>
+    <ClInclude Include="SystemRandom.h">
+      <Filter>Source\Math\Random</Filter>
+    </ClInclude>
     <ClInclude Include="MapIntTemplate.h">
       <Filter>Source\Data\Map\Map\Primitive</Filter>
     </ClInclude>
@@ -2457,6 +2460,12 @@
       <Filter>Source\Math\Random</Filter>
     </ClCompile>
     <ClCompile Include="StdRandom.cpp">
+      <Filter>Source\Math\Random</Filter>
+    </ClCompile>
+    <ClCompile Include="SystemRandom_Linux.cpp">
+      <Filter>Source\Math\Random</Filter>
+    </ClCompile>
+    <ClCompile Include="SystemRandom_Windows.cpp">
       <Filter>Source\Math\Random</Filter>
     </ClCompile>
     <ClCompile Include="MapIntInt.cpp">

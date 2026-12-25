@@ -19,6 +19,7 @@ The number types themselves ([`int32`], [`float64`], [`size`]) are on [Types and
 | [`FixedPoint.h`] | Division of integers with a stated rounding, and [`SFixed`], a fixed point number. |
 | [`CharHelper.h`] | [`IsWhitespace`], [`IsLineWhitespace`]. |
 | [`MersenneTwister.h`], [`StdRandom.h`] | The random number generator. |
+| [`SystemRandom.h`] | Random bytes from the operating system, that can't be predicted. |
 | [`Noise.h`] | Hash, gradient, fractal and cellular noise at a point in space. |
 | [`Float64SparseMatrix.h`], [`Float64SkylineMatrix.h`] | Sparse matrices of doubles and the solvers for them. |
 | [`Calculator.h`] and the files beside it | The calculator: its symbols, parser, expression classes, variables and error text. |
@@ -491,7 +492,11 @@ sequence far longer than any program uses.
 
 **Seeding.**  [`CMersenneTwister::Init`] with a seed starts a sequence that is the same every time.  With no seed it
 mixes the time, the processor clock and an address from the stack, so two generators made one after the other differ.
-That seed can be guessed.  Nothing here is fit for keys, tokens or anything else that must not be predicted.
+That seed can be guessed, so the generator isn't fit for keys, tokens or anything else that must not be predicted.
+
+**What can't be predicted.**  [`SystemRandomBytes`] fills a block from the operating system's own source:
+`#!text getrandom` on Linux, `#!text rand_s` on Windows.  It is for a token or a key.  The 65C64 and the W65C816 have
+no such source, so a program there that calls it doesn't link.
 
 **The same on every target.**  The generator is BaseLib's own code and uses only 32 bit integer arithmetic, so a
 seeded sequence doesn't depend on the target or its C++ library.  Seed 5,489 gives 3,499,211,612 and then 581,869,302

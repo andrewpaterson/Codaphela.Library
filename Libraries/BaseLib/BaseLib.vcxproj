@@ -321,6 +321,7 @@
     <ClInclude Include="StdErrFile.h" />
     <ClInclude Include="MersenneTwister.h" />
     <ClInclude Include="StdRandom.h" />
+    <ClInclude Include="SystemRandom.h" />
     <ClInclude Include="SystemAllocator.h" />
     <ClInclude Include="ReuseAllocator.h" />
     <ClInclude Include="SlabAllocator.h" />
@@ -780,6 +781,8 @@
     <ClCompile Include="UInt32Vec2.cpp" />
     <ClCompile Include="MersenneTwister.cpp" />
     <ClCompile Include="StdRandom.cpp" />
+    <ClCompile Include="SystemRandom_Linux.cpp" />
+    <ClCompile Include="SystemRandom_Windows.cpp" />
     <ClCompile Include="SystemAllocator.cpp" />
     <ClCompile Include="ReuseAllocator.cpp" />
     <ClCompile Include="SlabAllocator.cpp" />
