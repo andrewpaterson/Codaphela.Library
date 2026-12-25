@@ -118,6 +118,7 @@ CNativeWindow* CVulkanRefWindowFactory::CreateNativeWindow(CWindow* pcWindow)
 // NULL if the canvas can't be drawn on the device.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each window system's factory makes its canvas with its own painter.
 CNativeCanvas* CVulkanRefWindowFactory::CreateNativeCanvas(CCanvas* pcCanvas)
 {
 	CVulkanCanvas*	pcNativeCanvas;

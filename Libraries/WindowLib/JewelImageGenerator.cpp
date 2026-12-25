@@ -367,6 +367,7 @@ Ptr<CImageCel> CJewelImageGenerator::CreateChevron(ARGB32 sColour, CColourFormat
 // The chevron of a combo box, 9 x 8.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: CreateChevron's call with another chevron's size and points.
 Ptr<CImageCel> CJewelImageGenerator::CreateDownChevron(ARGB32 sColour, CColourFormatHelper* pcFormat)
 {
 	return CreateChevronCel(9, 8, SInt32Vec2(1, 2), SInt32Vec2(4, 5), SInt32Vec2(7, 2), sColour, pcFormat);

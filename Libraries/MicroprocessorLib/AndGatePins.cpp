@@ -26,6 +26,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each gate's pins are a class of their own, which share only CPins.
 void CAndGatePins::Init(size uiInputCount, CVoltageConfigurationSource* pcVoltageConfiguration)
 {
 	size		i;
@@ -57,6 +58,7 @@ void CAndGatePins::Init(size uiInputCount, CVoltageConfigurationSource* pcVoltag
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each gate's pins are a class of their own, which share only CPins.
 void CAndGatePins::Class(void)
 {
 	CPins::Class();
