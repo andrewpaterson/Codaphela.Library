@@ -2568,39 +2568,11 @@ void CW65CCore::ProcessorStatusChanged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// uiCarryBit is the bit above the operands: 0x0100 for 8 bits, 0x010000 for
+// 16.
 //
 //////////////////////////////////////////////////////////////////////////
-void CW65CCore::Execute8BitADC(void)
-{
-	uint16	uiOperand;
-	uint16	uiAccumulator;
-	uint16	bCarryValue;
-	uint16	uiResult;
-	bool	bCarryOutOfPenultimateBit;
-	bool	bCarry;
-
-	uiOperand = GetMemoryData();
-	uiAccumulator = GetA();
-	bCarryValue = GetCarry();
-
-	uiResult = uiAccumulator + uiOperand + bCarryValue;
-
-	uiAccumulator &= 0x7F;
-	uiOperand &= 0x7F;
-	bCarryOutOfPenultimateBit = IsMemoryNegative(TrimMemory(uiAccumulator + uiOperand + bCarryValue));
-
-	bCarry = (uiResult & 0x0100) != 0;
-	SetCarryFlag(bCarry);
-	SetOverflowFlag(bCarry ^ bCarryOutOfPenultimateBit);
-	SetA(TrimMemory(uiResult));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CW65CCore::Execute16BitADC(void)
+void CW65CCore::ExecuteADC(uint32 uiCarryBit)
 {
 	uint16	uiOperand;
 	uint16	uiAccumulator;
@@ -2615,14 +2587,34 @@ void CW65CCore::Execute16BitADC(void)
 
 	uiResult = uiAccumulator + uiOperand + bCarryValue;
 
-	uiAccumulator &= 0x7FFF;
-	uiOperand &= 0x7FFF;
+	uiAccumulator &= (uint16)((uiCarryBit >> 1) - 1);
+	uiOperand &= (uint16)((uiCarryBit >> 1) - 1);
 	bCarryOutOfPenultimateBit = IsMemoryNegative(TrimMemory(uiAccumulator + uiOperand + bCarryValue));
 
-	bCarry = (uiResult & 0x010000) != 0;
+	bCarry = (uiResult & uiCarryBit) != 0;
 	SetCarryFlag(bCarry);
 	SetOverflowFlag(bCarry ^ bCarryOutOfPenultimateBit);
 	SetA(TrimMemory(uiResult));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CW65CCore::Execute8BitADC(void)
+{
+	ExecuteADC(0x0100);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CW65CCore::Execute16BitADC(void)
+{
+	ExecuteADC(0x010000);
 }
 
 
@@ -2710,39 +2702,11 @@ void CW65CCore::Execute16BitBCDADC(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// uiCarryBit is the bit above the operands: 0x0100 for 8 bits, 0x010000 for
+// 16.
 //
 //////////////////////////////////////////////////////////////////////////
-void CW65CCore::Execute8BitSBC(void)
-{
-	uint16	uiOperand;
-	uint16	uiAccumulator;
-	uint16	uiBorrowValue;
-	uint16	uiResult;
-	bool	bBorrowFromPenultimateBit;
-	bool	bBorrow;
-
-	uiOperand = GetMemoryData();
-	uiAccumulator = GetA();
-	uiBorrowValue = 1 - GetCarry();
-
-	uiResult = uiAccumulator - uiOperand - uiBorrowValue;
-
-	uiAccumulator &= 0x7F;
-	uiOperand &= 0x7F;
-	bBorrowFromPenultimateBit = IsMemoryNegative(TrimMemory(uiAccumulator - uiOperand - uiBorrowValue));
-	bBorrow = (uiResult & 0x0100) != 0;
-
-	SetCarryFlag(!bBorrow);
-	SetOverflowFlag(bBorrow ^ bBorrowFromPenultimateBit);
-	SetA(TrimMemory(uiResult));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CW65CCore::Execute16BitSBC(void)
+void CW65CCore::ExecuteSBC(uint32 uiCarryBit)
 {
 	uint16	uiOperand;
 	uint16	uiAccumulator;
@@ -2757,14 +2721,34 @@ void CW65CCore::Execute16BitSBC(void)
 
 	uiResult = uiAccumulator - uiOperand - uiBorrowValue;
 
-	uiAccumulator &= 0x7FFF;
-	uiOperand &= 0x7FFF;
+	uiAccumulator &= (uint16)((uiCarryBit >> 1) - 1);
+	uiOperand &= (uint16)((uiCarryBit >> 1) - 1);
 	bBorrowFromPenultimateBit = IsMemoryNegative(TrimMemory(uiAccumulator - uiOperand - uiBorrowValue));
-	bBorrow = (uiResult & 0x010000) != 0;
+	bBorrow = (uiResult & uiCarryBit) != 0;
 
 	SetCarryFlag(!bBorrow);
 	SetOverflowFlag(bBorrow ^ bBorrowFromPenultimateBit);
 	SetA(TrimMemory(uiResult));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CW65CCore::Execute8BitSBC(void)
+{
+	ExecuteSBC(0x0100);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CW65CCore::Execute16BitSBC(void)
+{
+	ExecuteSBC(0x010000);
 }
 
 

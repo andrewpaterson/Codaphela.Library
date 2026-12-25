@@ -351,10 +351,12 @@ public:
 			void				SetNewProgramCounterBank(uint8 uiData);
 			void				SetEmulationMode(bool bEmulation);
 			void				ProcessorStatusChanged(void);
+			void				ExecuteADC(uint32 uiCarryBit);
 			void				Execute8BitADC(void);
 			void				Execute16BitADC(void);
 			void				Execute8BitBCDADC(void);
 			void				Execute16BitBCDADC(void);
+			void				ExecuteSBC(uint32 uiCarryBit);
 			void				Execute8BitSBC(void);
 			void				Execute16BitSBC(void);
 			virtual void		Execute8BitBCDSBC(void);
