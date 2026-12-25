@@ -601,6 +601,11 @@ M* CTreeTemplate<M>::TraverseSubTreeFrom(STNode* psSubRoot, M* psCurrent)
 	}
 	else
 	{
+		if (psNode == psSubRoot)
+		{
+			//Its siblings, and its parent's, aren't in its branch.
+			return NULL;
+		}
 		while (psNode->psAcross == NULL)
 		{
 			psNode = psNode->psDown;
