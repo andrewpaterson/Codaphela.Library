@@ -128,7 +128,7 @@ void* CLinkedListBlockAligned::InsertBeforeNode(void* pvPos, lsize uiSize, uint1
 		return NULL;
 	}
 	psNodePos = DataGetHeader<SLLAlignedNode, void>(pvPos);
-	return CBaseLinkedListBlock::InsertDetachedBeforeNode(&psNode->sNode, &psNodePos->sNode);
+	return CBaseLinkedListBlock::InsertDetachedBeforeNode(&psNode->sNode, psNodePos ? &psNodePos->sNode : NULL);
 }
 
 
@@ -147,7 +147,7 @@ void* CLinkedListBlockAligned::InsertAfterNode(void* pvPos, lsize uiSize, uint16
 		return NULL;
 	}
 	psNodePos = DataGetHeader<SLLAlignedNode, void>(pvPos);
-	return CBaseLinkedListBlock::InsertDetachedAfterNode(&psNode->sNode, &psNodePos->sNode);
+	return CBaseLinkedListBlock::InsertDetachedAfterNode(&psNode->sNode, psNodePos ? &psNodePos->sNode : NULL);
 }
 
 

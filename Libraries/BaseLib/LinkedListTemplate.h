@@ -450,7 +450,7 @@ bool CLinkedListTemplate<M>::ReadData(CFileReader* pcFileReader, size iNumElemen
 	for (i = 0; i < iNumElements; i++)
 	{
 		pvData = InsertAfterTail();
-		if (!pcFileReader->ReadData(pvData, muiDataSize))
+		if ((pvData == NULL) || !pcFileReader->ReadData(pvData, muiDataSize))
 		{
 			return false;
 		}
