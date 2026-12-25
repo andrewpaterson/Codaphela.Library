@@ -104,6 +104,8 @@ struct SRegexMatch
 	size	uiEnd;  //After its last character.
 	size	auiGroupStarts[REGEX_MAX_GROUPS];
 	size	auiGroupEnds[REGEX_MAX_GROUPS];
+
+	void	Init(void);
 };
 
 

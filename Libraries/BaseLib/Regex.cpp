@@ -147,6 +147,24 @@ static char PeekRegex(CTextParser* pcParser, int iAhead)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void SRegexMatch::Init(void)
+{
+	size	i;
+
+	uiStart = 0;
+	uiEnd = 0;
+	for (i = 0; i < REGEX_MAX_GROUPS; i++)
+	{
+		auiGroupStarts[i] = REGEX_NO_POSITION;
+		auiGroupEnds[i] = REGEX_NO_POSITION;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CRegex::Init(void)
 {
 	masProgram.Init();

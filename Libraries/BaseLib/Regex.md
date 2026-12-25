@@ -90,6 +90,11 @@ remembered groups'.  A group that took no part in the match, or that the pattern
 The index after each group's last character, by the group's number, as auiGroupStarts: [`REGEX_NO_POSITION`] for a
 group that took no part.
 
+### [`SRegexMatch::Init`]
+
+Makes it a match of nothing: from 0 to 0, with every group [`REGEX_NO_POSITION`].  [`CTextSearch`] calls it before its
+first search and after one that finds nothing.
+
 ## [`CRegex`]
 
 A regular expression, compiled once and then matched against any text.  The syntax is the one IntelliJ IDEA's find

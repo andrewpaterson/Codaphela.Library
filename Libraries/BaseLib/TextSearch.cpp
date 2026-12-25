@@ -46,8 +46,7 @@ void CTextSearch::Init(const char* szPattern, bool bMatchCase, bool bWholeWords,
 	mbWholeWords = bWholeWords;
 	mbRegex = bRegex;
 	mbValid = true;
-	msFound.uiStart = 0;
-	msFound.uiEnd = 0;
+	msFound.Init();
 	mcRegex.Init();
 	if (mbRegex)
 	{
@@ -178,8 +177,7 @@ size CTextSearch::FindRegex(const char* szText, size uiLength, size uiFrom)
 		}
 		return msFound.uiStart;
 	}
-	msFound.uiStart = 0;
-	msFound.uiEnd = 0;
+	msFound.Init();
 	return TEXT_SEARCH_NOT_FOUND;
 }
 

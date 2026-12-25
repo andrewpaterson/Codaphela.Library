@@ -245,6 +245,31 @@ void TestTextSearchGaveUp(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A replacement's groups are of nothing before a search has found anything, and after one that found nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextSearchNoGroups(void)
+{
+	CTextSearch	cSearch;
+	CChars		sz;
+
+	memset(&cSearch, 0x55, sizeof(CTextSearch));
+	sz.Init();
+	cSearch.Init("x(a+)", true, false, true);
+	cSearch.AppendReplacement("aaaa", "[$0$1]", &sz);
+	AssertString("[]", sz.Text());
+	AssertSize(1, cSearch.Find("-xaa", 4));
+	AssertSize(TEXT_SEARCH_NOT_FOUND, cSearch.Find("----", 4));
+	sz.Clear();
+	cSearch.AppendReplacement("abcd", "[$1]", &sz);
+	AssertString("[]", sz.Text());
+	cSearch.Kill();
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextSearch(void)
@@ -256,6 +281,7 @@ void TestTextSearch(void)
 	TestTextSearchCount();
 	TestTextSearchRegex();
 	TestTextSearchGaveUp();
+	TestTextSearchNoGroups();
 
 	TestStatistics();
 }
