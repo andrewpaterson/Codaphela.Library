@@ -494,6 +494,8 @@ A character is itself, or a backslash and:
   value is under 256 and two if not;
 - `u` and exactly four hexadecimal digits, two bytes wide: a fifth is the next character, so `\u0042c` is `Bc`.
 
+An `x` or a `u` with no digit after it returns [`TRIERROR`].  A byte of 0x80 or more is itself, 0x80 to 0xFF.
+
 Faults, tested:
 
 - bAllowUTF16 isn't read: a `\u` character is two bytes wide whether the caller allows it or not.

@@ -1280,6 +1280,43 @@ void TestTextParserLastLine(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A byte over 0x7F is a character under 0x100, in a string that is two bytes a character too, and an escape with no digits\nis an error.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserCharacterHighByte(void)
+{
+	CTextParser		cTextParser;
+	char			sz[32];
+	size			uiLength;
+	uint16			uiWidth;
+	uint16			c;
+
+	cTextParser.Init("'\xE9'");
+	AssertTritrue(cTextParser.GetCharacterLiteral(&c, true, &uiWidth, false));
+	AssertInt(0xe9, c);
+	AssertInt(1, uiWidth);
+	cTextParser.Kill();
+
+	cTextParser.Init("\"\xE9\\u0100\xE9\"");
+	AssertTritrue(cTextParser.GetStringLiteral(sz, 32, true, &uiLength, &uiWidth, false));
+	AssertSize(3, uiLength);
+	AssertInt(2, uiWidth);
+	AssertInt(0xe9, ((uint16*)sz)[0]);
+	AssertInt(0x100, ((uint16*)sz)[1]);
+	AssertInt(0xe9, ((uint16*)sz)[2]);
+	cTextParser.Kill();
+
+	cTextParser.Init("\"\\xg\"");
+	AssertTrierror(cTextParser.GetStringLiteral(sz, 32, true, &uiLength, &uiWidth, false));
+	cTextParser.Kill();
+	cTextParser.Init("'\\ug'");
+	AssertTrierror(cTextParser.GetCharacterLiteral(&c, true, &uiWidth, false));
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1313,6 +1350,7 @@ void TestTextParser(void)
 	TestTextParserNumberComment();
 	TestTextParserFindWholeIdentifier();
 	TestTextParserLastLine();
+	TestTextParserCharacterHighByte();
 
 	TestStatistics();
 }

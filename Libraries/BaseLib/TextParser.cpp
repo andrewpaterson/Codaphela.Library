@@ -2944,10 +2944,6 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 							return TRIERROR;
 						}
 					}
-					else if (tResult == TRIFALSE)
-					{
-						return TRIFALSE;
-					}
 					else
 					{
 						return TRIERROR;
@@ -2966,10 +2962,6 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 						{
 							return TRIERROR;
 						}
-					}
-					else if (tResult == TRIFALSE)
-					{
-						return TRIFALSE;
 					}
 					else
 					{
@@ -2996,7 +2988,7 @@ ETristate CTextParser::GetCharacterLiteral(uint16* pc, bool bAllowUTF16, uint16*
 		}
 		else
 		{
-			ui = c;
+			ui = (uint8)c;
 			iWidth = 1;
 		}
 
