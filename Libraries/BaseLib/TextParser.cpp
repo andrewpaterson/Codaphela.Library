@@ -1066,7 +1066,7 @@ ETristate CTextParser::GetInteger(uint64* pulli, int16* piSign, uint16* puiNumDi
 	if (tResult == TRITRUE)
 	{
 		//Make sure there are no decimals.
-		if (*mszParserPos == '.')
+		if (!mbOutsideText && (*mszParserPos == '.'))
 		{
 			PopPosition();
 			return TRIFALSE;
@@ -1091,7 +1091,10 @@ ETristate CTextParser::GetInteger(int64* pi, uint16* puiNumDigits, bool bSkipWhi
 	int16		iSign;
 
 	tReturn = GetInteger(&ulliTemp, &iSign, puiNumDigits, bSkipWhitespace);
-	*pi = ulliTemp * iSign;
+	if (tReturn == TRITRUE)
+	{
+		*pi = ulliTemp * iSign;
+	}
 	return tReturn;
 }
 
@@ -1107,9 +1110,9 @@ ETristate CTextParser::GetInteger(uint32* pui, int16* piSign, uint16* puiNumDigi
 	int16		iSign;
 
 	tReturn = GetInteger(&ulliTemp, &iSign, puiNumDigits, bSkipWhitespace);
-	*pui = (uint32)ulliTemp;
 	if (tReturn == TRITRUE)
 	{
+		*pui = (uint32)ulliTemp;
 		SafeAssign(piSign, iSign);
 	}
 	return tReturn;
@@ -1127,7 +1130,10 @@ ETristate CTextParser::GetInteger(int32* pi, uint16* puiNumDigits, bool bSkipWhi
 	int16		iSign;
 
 	tReturn = GetInteger(&ulliTemp, &iSign, puiNumDigits, bSkipWhitespace);
-	*pi = ((int32)ulliTemp) * iSign;
+	if (tReturn == TRITRUE)
+	{
+		*pi = ((int32)ulliTemp) * iSign;
+	}
 	return tReturn;
 }
 

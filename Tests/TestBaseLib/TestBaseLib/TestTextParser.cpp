@@ -1071,6 +1071,43 @@ void TestTextParserIntegerSuffix(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A read that finds no integer leaves the caller's number alone, and one the text ends on is an integer whatever is in\nmemory after it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserIntegerNone(void)
+{
+	CTextParser		cTextParser;
+	int64			lliValue;
+	int32			iValue;
+	uint32			uiValue;
+	int16			iSign;
+
+	lliValue = 77;
+	iValue = 77;
+	uiValue = 77;
+	cTextParser.Init(" ");
+	AssertTrierror(cTextParser.GetInteger(&lliValue));
+	AssertTrierror(cTextParser.GetInteger(&iValue));
+	AssertTrierror(cTextParser.GetInteger(&uiValue, &iSign));
+	cTextParser.Kill();
+	cTextParser.Init("12.5");
+	AssertTrifalse(cTextParser.GetInteger(&lliValue));
+	AssertTrifalse(cTextParser.GetInteger(&iValue));
+	AssertTrifalse(cTextParser.GetInteger(&uiValue, &iSign));
+	cTextParser.Kill();
+	AssertLong(77, lliValue);
+	AssertInt(77, iValue);
+	AssertInt(77, uiValue);
+
+	cTextParser.Init("12.5", 2);
+	AssertTritrue(cTextParser.GetInteger(&iValue));
+	AssertInt(12, iValue);
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1098,6 +1135,7 @@ void TestTextParser(void)
 	TestTextParserNoText();
 	TestTextParserLongest();
 	TestTextParserIntegerSuffix();
+	TestTextParserIntegerNone();
 
 	TestStatistics();
 }

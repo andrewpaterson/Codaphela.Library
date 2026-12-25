@@ -389,9 +389,8 @@ returns [`TRIFALSE`] with the position put back, even when the point ends a sent
 fits the type it is read into.
 
 - GetInteger(pulli, piSign) gives the number and its sign apart.
-- GetInteger(int64) and GetInteger(int32) give the number with its sign applied.  They write to pi whatever they
-  return, so it is only to be read after [`TRITRUE`]: for a number with a decimal point after it pi gets that number,
-  and when the text has ended it gets whatever was in memory.
+- GetInteger(int64) and GetInteger(int32) give the number with its sign applied.  They write to pi only when they
+  return [`TRITRUE`].
 - GetInteger(pui, piSign) gives the low 32 bits.  Only its test calls it.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`]; [`TRIERROR`] if the text has ended.
