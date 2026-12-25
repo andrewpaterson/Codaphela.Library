@@ -1770,24 +1770,27 @@ bool CNumber::LessThanOrEquals(CNumber* pcNumber)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// This number's digits against pcNumber's, whatever their signs: above 0 if
+// this one's are the greater, below 0 if they are the less, 0 if they are the
+// same.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNumber::PrivateGreaterThan(CNumber* pcNumber)
+int16 CNumber::PrivateCompareMagnitude(CNumber* pcNumber)
 {
 	int16	iThisLastDigit;
 	int16	iOtherLastDigit;
 	int16	iThisFirstDigit;
 	int16	iOtherFirstDigit;
-	int32	iResult;
+	int16	iResult;
 
 	//Zero's first digit is the units digit so it would look bigger than any number below one.
 	if (IsZero())
 	{
-		return false;
+		return pcNumber->IsZero() ? 0 : -1;
 	}
 	if (pcNumber->IsZero())
 	{
-		return true;
+		return 1;
 	}
 
 	iThisFirstDigit = GetFirstNonZeroDigit();
@@ -1796,36 +1799,33 @@ bool CNumber::PrivateGreaterThan(CNumber* pcNumber)
 	iOtherFirstDigit = pcNumber->GetFirstNonZeroDigit();
 	iOtherLastDigit = pcNumber->GetLastNonZeroDigit();
 
-	if (iOtherLastDigit > iThisLastDigit)
+	if (iThisFirstDigit != iOtherFirstDigit)
 	{
-	}
-
-	if (iThisFirstDigit > iOtherFirstDigit)
-	{
-		return true;
-	}
-	else if (iOtherFirstDigit > iThisFirstDigit)
-	{
-		return false;
+		return (iThisFirstDigit > iOtherFirstDigit) ? 1 : -1;
 	}
 
 	iResult = PrivateCompareDigits(pcNumber, iThisFirstDigit, iThisFirstDigit, GetDigitsBetween(iThisFirstDigit, iThisLastDigit));
-	if (iResult > 0)
+	if (iResult != 0)
 	{
-		return true;
+		return iResult;
 	}
-	else if (iResult < 0)
+
+	//The one whose digits go on further is the greater.
+	if (iThisLastDigit == iOtherLastDigit)
 	{
-		return false;
+		return 0;
 	}
-	else if (iThisLastDigit < iOtherLastDigit)
-	{
-		return true;
-	}
-	else
-	{
-		return false;
-	}
+	return (iThisLastDigit < iOtherLastDigit) ? 1 : -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNumber::PrivateGreaterThan(CNumber* pcNumber)
+{
+	return PrivateCompareMagnitude(pcNumber) > 0;
 }
 
 
@@ -1835,58 +1835,7 @@ bool CNumber::PrivateGreaterThan(CNumber* pcNumber)
 //////////////////////////////////////////////////////////////////////////
 bool CNumber::PrivateGreaterThanOrEquals(CNumber* pcNumber)
 {
-	int16		iThisLastDigit;
-	int16		iOtherLastDigit;
-	int16		iThisFirstDigit;
-	int16		iOtherFirstDigit;
-	int32		iResult;
-
-	//Zero's first digit is the units digit so it would look bigger than any number below one.
-	if (pcNumber->IsZero())
-	{
-		return true;
-	}
-	if (IsZero())
-	{
-		return false;
-	}
-
-	iThisFirstDigit = GetFirstNonZeroDigit();
-	iThisLastDigit = GetLastNonZeroDigit();
-
-	iOtherFirstDigit = pcNumber->GetFirstNonZeroDigit();
-	iOtherLastDigit = pcNumber->GetLastNonZeroDigit();
-
-	if (iOtherLastDigit > iThisLastDigit)
-	{
-	}
-
-	if (iThisFirstDigit > iOtherFirstDigit)
-	{
-		return true;
-	}
-	else if (iOtherFirstDigit > iThisFirstDigit)
-	{
-		return false;
-	}
-
-	iResult = PrivateCompareDigits(pcNumber, iThisFirstDigit, iThisFirstDigit, GetDigitsBetween(iThisFirstDigit, iThisLastDigit));
-	if (iResult > 0)
-	{
-		return true;
-	}
-	else if (iResult < 0)
-	{
-		return false;
-	}
-	else if (iThisLastDigit > iOtherLastDigit)
-	{
-		return false;
-	}
-	else
-	{
-		return true;
-	}
+	return PrivateCompareMagnitude(pcNumber) >= 0;
 }
 
 
