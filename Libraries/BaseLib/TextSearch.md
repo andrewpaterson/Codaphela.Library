@@ -60,8 +60,9 @@ The compiled regular expression.  It is initialised for a plain pattern too, and
 
 ### [`CTextSearch::msFound`]
 
-What Find last found: where it starts and ends, and for a regular expression its groups.  Init sets it to nothing.
-A regular expression's Find that finds nothing sets it back to nothing; a plain pattern's leaves it as it was.
+What Find last found: where it starts and ends, and for a regular expression its groups.  Init sets it to nothing.  A
+regular expression's Find that finds nothing sets it back to nothing, its groups too; a plain pattern's leaves it as it
+was.
 
 ### [`CTextSearch::Init`]
 
@@ -135,8 +136,9 @@ Returns the index in the pattern, or in the replacement, where the error is ([`C
 
 ### [`CTextSearch::GaveUp`]
 
-Whether the last Find found nothing because the regular expression's matching was stopped for taking too long
-([`CRegex::GaveUp`]), and not because the pattern isn't there.  It is always false for a plain pattern.
+Whether the last Find found nothing because the regular expression's matching was stopped, for taking too many steps or
+keeping too many ways still to try ([`CRegex::GaveUp`]), and not because the pattern isn't there.  It is always false
+for a plain pattern.
 
 ### [`CTextSearch::GetFoundLength`]
 

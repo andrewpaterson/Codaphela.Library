@@ -52,9 +52,9 @@ Its user is [`LineSplitter.h`]:
    a junction of each point where both answer and at least one of the two lines carries on through.
 3. SplitLines calls Split at each junction, then GetLines for the pieces.
 
-The two Get functions look only at the first line of the row that the point is on, so CalculateLineJunctions finds the
-junctions of lines that have been merged ([`MinimiseLines`]), where no two lines of a row share a point but at their
-ends.  Split cuts every line the point is inside of, whether they lie over each other or not.
+The two Get functions return only the first of a row's lines that the point is on.  So CalculateLineJunctions is right
+for lines that have been merged ([`MinimiseLines`]), where no two lines of a row share a point.  Where lines lie over
+each other it sees one of them.  Split cuts every line the point is inside of, whether they lie over each other or not.
 
 ### [`CLinePositionCache::macVerticalRows`]
 
@@ -88,10 +88,10 @@ Kills every row of both arrays (KillRows) and the two maps.
 Cuts the vertical lines and the horizontal lines through a point in two at that point.  Split(ps) takes the point and
 Split(x, y) its coordinates.
 
-Of the row for x and the column for y it takes every line that the point is on and isn't an end of, removes it and
-adds two in its place, one from the line's lowest end to the point and one from the point to its highest end
-(SplitRow).  So both halves run north, or west, whichever way the line ran, and they go after the other lines of their
-row.  A point that is a line's end, or on no line, changes nothing.
+Of column x (the vertical lines) and row y (the horizontal lines) it takes every line that the point is on and isn't an
+end of, removes it and adds two in its place, one from the line's lowest end to the point and one from the point to its
+highest end (SplitRow).  So both halves run north, or west, whichever way the line ran, and they go after the other
+lines of their row.  A point that is a line's end, or on no line, changes nothing.
 
 Pointers the cache returned earlier are stale after a split that cut a line.
 

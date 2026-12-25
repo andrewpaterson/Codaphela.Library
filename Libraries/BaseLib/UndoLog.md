@@ -18,7 +18,7 @@ and szDocument; its user reads the rest through [`CUndoLog::Get`] and writes szC
 ### [`SUndoLogStep::szDocument`]
 
 The name of the document the step is of: the one edited, made or removed, or a renamed document's old name.
-[`CUndoLog::RenameDocument`] changes it on a document's edits when the document is renamed.
+[`CUndoLog::RenameDocument`] changes it on every step of the document but its renames when the document is renamed.
 
 ### [`SUndoLogStep::szRenamed`]
 
@@ -37,8 +37,8 @@ For an edit, the id of the document's state before it.  0 for the other steps.
 
 ### [`SUndoLogStep::uiIdAfter`]
 
-For an edit, the id of the document's state after it.  [`CUndoLog::Merged`] replaces it when typing goes on the edit.
-0 for the other steps.
+For an edit, the id of the document's state after it.  [`CUndoLog::Merged`] replaces it when the next letter typed is
+merged into the edit.  0 for the other steps.
 
 ### [`SUndoLogStep::uiGroup`]
 
@@ -88,8 +88,8 @@ How it is driven:
 - RemoveDocument forgets the edits of a document that closed, as its history went with it.  RenameDocument keeps a
   renamed document's edits under its new name.
 
-A new step of a document, one that takes it away too, drops that document's undone steps, which can't be redone any
-more.  The undone steps of other documents stay and can still be redone.
+A new step of a document, its removal among them, drops that document's undone steps, which can't be redone any more.
+The undone steps of other documents stay and can still be redone.
 
 The log keeps 1,000 steps ([`UNDO_LOG_MAXIMUM`]) unless Init is given another number, and drops the oldest past that.
 A step is found by its index, which changes whenever a step is dropped, so a user that removes steps while it walks
@@ -179,30 +179,32 @@ dropped first.  The IDE logs the file a refactoring makes for what it moves, in 
 
 ### [`CUndoLog::Deleted`]
 
-Logs that the document szDocument was removed, with the text it had, as a step of its own.  The document's edits are
-removed from the log first, as RemoveDocument removes them.
+Logs that the document szDocument was removed, with the text it had, as a step of its own.  The document's undone steps
+are dropped first, and its edits are removed from the log as RemoveDocument removes them.
 
 - `szBeside`: the document it was beside.
 - `szContent`: its text, copied into the step for the undo that makes it again.
 
 ### [`CUndoLog::Undone`]
 
-Marks the step that a document's own undo has just taken back.  It looks for the newest step of szDocument that
-isn't undone and went from uiIdAfter to uiIdBefore, and marks it as MarkUndone does.  The ids are named for the
-undo, so they are the other way round from the step's.
+Marks the step that a document's own undo has just taken back.  It looks for the newest step of szDocument that isn't
+undone and went from uiIdAfter to uiIdBefore, and marks it as MarkUndone does.  The ids are named for the undo, so they
+are the other way round from the step's.  If no one step has both ids it marks each step between the two states
+(MarkSteps).
 
 - `uiIdBefore`: the id of the document's state before the undo.
 - `uiIdAfter`: the id of its state after the undo.
-- Returns: the step's group, for the rest of the group to be undone too, the oldest step's if there were several, or
-  [`MAX_SIZE`] if no steps lead there.
+- Returns: the group of the step marked, so that the caller can undo the rest of the group.  If it marked several steps,
+  the group of the oldest.  [`MAX_SIZE`] if it marked none.
 
 ### [`CUndoLog::Redone`]
 
-Marks the step that a document's own redo has just made again.  It looks for the newest undone step of szDocument
-that went from uiIdBefore to uiIdAfter and marks it as MarkRedone does.
+Marks the step that a document's own redo has just made again.  It looks for the newest undone step of szDocument that
+went from uiIdBefore to uiIdAfter and marks it as MarkRedone does.  If no one step has both ids it marks each step
+between the two states (MarkSteps).
 
-- Returns: the step's group, for the rest of the group to be redone too, the newest step's if there were several, or
-  [`MAX_SIZE`] if no steps lead there.
+- Returns: the group of the step marked, so that the caller can redo the rest of the group.  If it marked several steps,
+  the group of the newest.  [`MAX_SIZE`] if it marked none.
 
 ### [`CUndoLog::RemoveDocument`]
 
@@ -284,12 +286,12 @@ Adds an edit step for szDocument at the end, in the open group or, with none ope
 it drops the oldest steps while there are more than the maximum.  Renamed, Created and Deleted make their steps with
 it and then set what makes them what they are.
 
-- Returns: the step added.  NULL with a maximum of 0, as the step added is dropped again.
+- Returns: the step added.  It is never the one dropped, as the maximum is at least one.
 
 ### [`CUndoLog::DropUndone`]
 
-Removes every undone step whose document is szDocument, and every undone rename to that name.  Kept, Renamed and
-Created call it first: a new step of a document means its undone steps can't be redone.
+Removes every undone step whose document is szDocument, and every undone rename to that name.  Kept, Renamed, Created
+and Deleted call it first: a new step of a document means its undone steps can't be redone.
 
 ### [`CUndoLog::MarkSteps`]
 
