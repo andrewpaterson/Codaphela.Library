@@ -678,11 +678,10 @@ call themselves, so a longer text would overflow the stack.  One more is an erro
 1. A `+` or `-` that starts the list or follows another operator is marked as a sign.
 2. The operator with the lowest level is found, the leftmost if there are several.
 3. A unary operator takes the operand on its right, a binary one the operands on both sides, and the three or two
-   items become one.
+   items become one.  Of several unary operators in a row the last goes first, so `- -2` is 2 and `!!7` is 1.
 4. This repeats until one item is left.
 
-If the item beside an operator isn't an operand, that is an error.  It means two signs can't follow each other: `- -2`
-and `!!1` are errors, though `-(-2)` is 2.  `!-1` works, because the sign has the lower level and is taken first.
+If the item beside an operator isn't an operand, that is an error.
 
 **What is left unread.**  Parse stops without an error at text it doesn't know, once it has an expression: `3 $` is 3
 and `1,5` is 1.  A caller that wants the whole text used must look at where its [`CTextParser`] stopped.

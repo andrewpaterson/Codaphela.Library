@@ -23,8 +23,6 @@ calculator, parses with it, and walks the tree itself to evaluate it with the ma
 
 What isn't done, or goes wrong, in the calculator's own code:
 
-- Two prefix operators of the same precedence in a row don't build: "!!1", "~~3" and "- - 3" are errors (see
-  BuildExpression).
 - The power operator has a symbol and a precedence but nothing works it out: "2 ^^ 3" is an error.  The modulus
   operator returns its left operand, because [`CNumber::Modulus`] has no body.
 - Both sides of a logical and or or are always evaluated, and the increment and decrement operators return a value
@@ -90,7 +88,8 @@ Folds a flat list of operators and operands, in the order they were read, into o
 It first marks the unary plus and minus operators (ConvertToUnaryOperators) and keeps the list's text for error
 messages.  Then, while the list has more than one element, it picks an operator with GetMinPrecedence:
 
-- A unary operator takes the element after it as its operand.  A new [`CCalcUnaryExpression`] holding both goes in
+- A unary operator takes the element after it as its operand.  Where prefix operators follow each other the last is
+  folded first (FindLastUnary), so "!!1" is "!(!1)".  A new [`CCalcUnaryExpression`] holding both goes in
   the operator's place and the operand's element is removed.
 - A binary operator takes the elements before and after it.  A new [`CCalcBinaryExpression`] holding the three goes
   in the operator's place and the two operands' elements are removed.
@@ -100,11 +99,7 @@ killing.  On an error the list still holds everything not folded and the nodes m
 frees them all.
 
 GetMinPrecedence picks the leftmost operator of the lowest precedence number, so binary operators of one precedence
-group from the left: "8 - 3 - 2" is "((8 - 3) - 2)".  For unary operators that is the wrong end.  This is a bug: of
-two prefix operators with the same precedence the left one is picked first, its operand is still an operator, and
-the build fails with "Unary operator only works on expressions".  "!!1", "~~3", "- - 3" and "-!3" all fail; "!-3"
-builds, because the unary minus has a lower precedence number than the not.  A comment in the code says right to
-left is assumed for the time being.
+group from the left: "8 - 3 - 2" is "((8 - 3) - 2)".
 
 The other errors:
 
@@ -158,6 +153,12 @@ precedence to 20 makes "1 + 2" fail with "Confused trying to find order of prece
 65535 the plus one wraps to 0 and no operator is found.
 
 - Returns: the operator's index in the list, or [`ARRAY_ELEMENT_NOT_FOUND`] if it found none.
+
+### [`CCalculator::FindLastUnary`]
+
+Steps from iIndex, a prefix operator's place in the list, over the prefix operators straight after it.
+
+- Returns: the place of the last of them, iIndex when what follows it isn't one.
 
 ### [`CCalculator::SetError`]
 

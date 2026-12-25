@@ -236,7 +236,9 @@ CCalcExpression* CCalculator::BuildExpression(CCalcObjectArray* papcExpressions)
 
 		if (pcOperator->IsUnary())
 		{
-			//For the time being always assume Right-to-Left associativity.
+			//Of several prefix operators in a row the last is folded first: its operand is the others'.
+			iIndex = FindLastUnary(papcExpressions, iIndex);
+			pcOperator = (CCalcOperator*)papcExpressions->GetPtr(iIndex);
 			pcObject = (CCalcObject*)papcExpressions->SafeGetPtr(iIndex + 1);
 			if (pcObject)
 			{
@@ -359,6 +361,27 @@ size CCalculator::GetMinPrecedence(CCalcObjectArray* papcExpressions)
 		}
 	}
 	return iMinIndex;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last of the prefix operators in a row that iIndex's is one of.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCalculator::FindLastUnary(CCalcObjectArray* papcExpressions, size iIndex)
+{
+	CCalcObject*	pcObject;
+
+	for (;;)
+	{
+		pcObject = (CCalcObject*)papcExpressions->SafeGetPtr(iIndex + 1);
+		if (!pcObject || !pcObject->IsOperator() || !((CCalcOperator*)pcObject)->IsUnary())
+		{
+			return iIndex;
+		}
+		iIndex++;
+	}
 }
 
 

@@ -62,6 +62,7 @@ public:
 	void						StripParentheses(CCalcExpression** ppcExpression);
 	void						ConvertToUnaryOperators(CCalcObjectArray* papcExpressions);
 	size						GetMinPrecedence(CCalcObjectArray* papcExpressions);
+	size						FindLastUnary(CCalcObjectArray* papcExpressions, size iIndex);
 	bool						SetError(CChars* pszFirst, CCalcObjectArray* papcExpressions, const char* szLeft, const char* szMiddle, const char* szRight);
 	void						SetError(const char* szError);
 	void						Print(CChars* psz, CCalcObjectArray* papcExpressions);

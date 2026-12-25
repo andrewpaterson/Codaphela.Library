@@ -1204,6 +1204,47 @@ void TestCalculator64Bits(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Prefix operators in a row, each the operand of the one before.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorPrefixOperators(void)
+{
+	const char*			aaszExpressions[][2] = {
+		{"!!0", "0"},
+		{"!!7", "1"},
+		{"~~3", "3"},
+		{"- - 3", "3"},
+		{"-!3", "0"},
+		{"!-3", "0"},
+		{"- + - - 3", "-3"},
+		{"2 - - 3", "5"},
+		{"!!2 * - - ~0", "-1"} };
+	CCalculatorSymbols	cSymbols;
+	CCalculator			cCalculator;
+	CCalculatorParser	cParser;
+	CNumber				cResult;
+	CCalcExpression*	pcExpression;
+	size				i;
+
+	cSymbols.Init(false);
+	cCalculator.Init(&cSymbols);
+	cParser.Init(&cCalculator);
+	for (i = 0; i < sizeof(aaszExpressions) / sizeof(aaszExpressions[0]); i++)
+	{
+		pcExpression = (CCalcExpression*)cParser.Parse(aaszExpressions[i][0]);
+		cResult = cCalculator.Eval(pcExpression);
+		AssertNumber(aaszExpressions[i][1], &cResult);
+		SafeKill(pcExpression);
+	}
+	AssertFalse(cCalculator.HasError());
+	cParser.Kill();
+	cCalculator.Kill();
+	cSymbols.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCalculator(void)
@@ -1240,6 +1281,7 @@ void TestCalculator(void)
 	TestCalculatorErrorWhileEvaluating();
 	TestCalculatorLetterOperator();
 	TestCalculator64Bits();
+	TestCalculatorPrefixOperators();
 
 	TestStatistics();
 	NumberKill();
