@@ -1419,6 +1419,7 @@ ERGBAlphaBits CImage::GetAlphaBits(void)
 	CChannel*				pcChannel;
 	EPrimitiveType			eOpacityType;
 	EPrimitiveType			eIgnoredType;
+	EPrimitiveType			eType;
 
 	eIgnoredType = PT_Undefined;
 	eOpacityType = PT_Undefined;
@@ -1446,35 +1447,19 @@ ERGBAlphaBits CImage::GetAlphaBits(void)
 	{
 		return ARGB_None;
 	}
-	if (eOpacityType != PT_Undefined)
+
+	eType = (eOpacityType != PT_Undefined) ? eOpacityType : eIgnoredType;
+	if (eType == PT_uint8)
 	{
-		if (eOpacityType == PT_uint8)
-		{
-			return ARGB_8bit;
-		}
-		else if (eOpacityType == PT_uint16)
-		{
-			return ARGB_16bit;
-		}
-		else if (eOpacityType == PT_crumb)
-		{
-			return ARGB_2bit;
-		}
+		return ARGB_8bit;
 	}
-	if (eIgnoredType != PT_Undefined)
+	else if (eType == PT_uint16)
 	{
-		if (eIgnoredType == PT_uint8)
-		{
-			return ARGB_8bit;
-		}
-		else if (eIgnoredType == PT_uint16)
-		{
-			return ARGB_16bit;
-		}
-		else if (eIgnoredType == PT_crumb)
-		{
-			return ARGB_2bit;
-		}
+		return ARGB_16bit;
+	}
+	else if (eType == PT_crumb)
+	{
+		return ARGB_2bit;
 	}
 	return ARGB_Unknown;
 }
