@@ -227,6 +227,7 @@ static bool SetSocketWaits(SOCKET hSocket, bool bWaits)
 // False if the other end has closed the connection or it has failed.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: recv and send, whose buffers and ends differ (nothing received is the other end closed).
 bool CSocket::ReceiveNow(void* pvBuffer, int iBufferLength, int* piReceived)
 {
 	int		iResult;
@@ -254,6 +255,7 @@ bool CSocket::ReceiveNow(void* pvBuffer, int iBufferLength, int* piReceived)
 // What the system has room for, without waiting.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: see ReceiveNow.
 bool CSocket::SendNow(const void* pvBuffer, int iLength, int* piSent)
 {
 	int		iResult;
