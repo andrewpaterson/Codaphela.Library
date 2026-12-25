@@ -25,8 +25,8 @@ How the strings are allocated is set when the list is initialised:
 The strings are counted with a [`size`], but the array is the large form ([`CArrayLargeTemplate`]), so that on the
 W65C816, where a [`CChars`] is 20 bytes, the array itself can pass 64KB.
 
-The functions that look a string up return its index, or [`ARRAY_ELEMENT_NOT_FOUND`].  None of the adds checks that
-the array grew: with no memory they write through a NULL pointer.
+The functions that look a string up return its index, or [`ARRAY_ELEMENT_NOT_FOUND`].  The adds return NULL, and add
+nothing, if the array can't grow.
 
 ### [`CArrayChars::mcArray`]
 
@@ -90,7 +90,7 @@ text given.
 - Add(szText, szLastCharInclusive) adds the characters from szText up to and including the one szLastCharInclusive
   points at.
 
-- Returns: the new string, in the array, so until the array next changes.
+- Returns: the new string, in the array, so until the array next changes; NULL if the array couldn't grow.
 
 ### [`CArrayChars::AddLength`]
 
@@ -130,8 +130,7 @@ On a faked list both add nothing: its strings have no terminating zero to compar
 
 Removes a string, killing it and moving the strings after it down.
 
-- Remove(iIndex) removes the string at the index.  The index isn't checked: past the end it kills whatever is
-  there.
+- Remove(iIndex) removes the string at the index, or nothing if the index is past the end.
 - Remove(szString) removes the first string equal to szString, case counted, and does nothing if there is none.
 - Remove(pcChars) removes the first string equal to pcChars' text, as Remove(szString) does.  It goes by the text,
   not by which object pcChars is: given a string of the list that has an equal one before it, it removes the earlier
