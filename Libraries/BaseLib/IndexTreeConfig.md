@@ -90,8 +90,8 @@ mallocator is a new one, owned by the tree, if its class is local, or the shared
 ([`ReadMallocator`]).  The orderer is a new one of the class named, owned by the tree ([`CDataOrderers::Read`]); it
 isn't initialised.
 
-- Returns: false if the mallocator, the key order or a size couldn't be read; a local mallocator already made is
-  then leaked.  An orderer that can't be read leaves the config with none, and Read still returns true.
+- Returns: false if the mallocator, the key order or a size couldn't be read; a local mallocator already made is then
+  killed and freed.  An orderer that can't be read leaves the config with none, and Read still returns true.
 
 ### [`CIndexTreeConfig::ReadKeyReverse`]
 

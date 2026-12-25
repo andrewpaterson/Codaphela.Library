@@ -163,16 +163,18 @@ bool CIndexTreeConfig::Read(CFileReader* pcFileReader)
 	}
 
 	eKeyReverse = ReadKeyReverse(pcFileReader);
-	if (eKeyReverse == IKR_Unknown)
+	bResult = (eKeyReverse != IKR_Unknown);
+	bResult = bResult && pcFileReader->ReadSize(&iMaxDataSize);
+	bResult = bResult && pcFileReader->ReadSize(&iMaxKeySize);
+	if (!bResult)
 	{
+		if (pcMalloc->IsLocal())
+		{
+			pcMalloc->Kill();
+			free(pcMalloc);  //As gcConstructors allocated it.
+		}
 		return false;
 	}
-
-	bResult = pcFileReader->ReadSize(&iMaxDataSize);
-	ReturnOnFalse(bResult);
-
-	bResult = pcFileReader->ReadSize(&iMaxKeySize);
-	ReturnOnFalse(bResult);
 
 	pcDataOrderer = ReadDataOrderer(pcFileReader);
 
