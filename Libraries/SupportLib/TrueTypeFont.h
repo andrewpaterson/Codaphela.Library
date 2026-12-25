@@ -179,6 +179,7 @@ protected:
 	int			GetGlyphIndexFormat12(uint32 uiCodePoint);
 	bool		GetGlyphData(int iGlyph, lsize* puiOffset, lsize* puiLength);
 	bool		ReadHorizontalMetrics(int iGlyph, int* piAdvanceWidth, int* piLeftSideBearing);
+	bool		ReadCoordinate(bool bShort, bool bSameOrPositive, lsize uiEnd, lsize* puiPos, int* piValue);
 	bool		ReadSimpleGlyph(lsize uiOffset, lsize uiLength, size iNumContours, CTrueTypeOutline* pcOutline);
 	bool		ReadCompositeGlyph(int iGlyph, lsize uiOffset, lsize uiLength, CTrueTypeOutline* pcOutline, int iDepth, STrueTypePhantoms* psPhantoms);
 	bool		ReadGlyph(int iGlyph, CTrueTypeOutline* pcOutline, int iDepth, STrueTypePhantoms* psPhantoms);

@@ -1283,6 +1283,39 @@ void CTrueTypeFont::VarySimpleGlyph(int iGlyph, CTrueTypeOutline* pcOutline, siz
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Moves a glyph's x or y on to its next point's: by a byte, whose sign
+// bSameOrPositive is, or by two bytes, or not at all.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTrueTypeFont::ReadCoordinate(bool bShort, bool bSameOrPositive, lsize uiEnd, lsize* puiPos, int* piValue)
+{
+	uint8	uiDelta8;
+	int16	iDelta16;
+
+	if (bShort)
+	{
+		if ((*puiPos + 1 > uiEnd) || !ReadUint8(*puiPos, &uiDelta8))
+		{
+			return false;
+		}
+		(*puiPos)++;
+		*piValue += bSameOrPositive ? uiDelta8 : -(int)uiDelta8;
+	}
+	else if (!bSameOrPositive)
+	{
+		if ((*puiPos + 2 > uiEnd) || !ReadInt16(*puiPos, &iDelta16))
+		{
+			return false;
+		}
+		*puiPos += 2;
+		*piValue += iDelta16;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A simple glyph is the end point of each contour, hinting instructions
 // and then the flags, x and y coordinates of the points.  Flags can
 // repeat and coordinates are deltas from the previous point.
@@ -1301,8 +1334,6 @@ bool CTrueTypeFont::ReadSimpleGlyph(lsize uiOffset, lsize uiLength, size iNumCon
 	lsize			uiPoint;
 	uint8			uiFlag;
 	uint8			uiRepeat;
-	uint8			uiDelta8;
-	int16			iDelta16;
 	int				iValue;
 	STrueTypePoint*	psPoint;
 	uint8*			puiFlags;
@@ -1389,25 +1420,10 @@ bool CTrueTypeFont::ReadSimpleGlyph(lsize uiOffset, lsize uiLength, size iNumCon
 	for (uiPoint = 0; uiPoint < uiNumPoints; uiPoint++)
 	{
 		uiFlag = puiFlags[uiPoint];
-		if (uiFlag & TRUE_TYPE_X_SHORT)
+		if (!ReadCoordinate((uiFlag & TRUE_TYPE_X_SHORT) != 0, (uiFlag & TRUE_TYPE_X_SAME_OR_POSITIVE) != 0, uiEnd, &uiPos, &iValue))
 		{
-			if ((uiPos + 1 > uiEnd) || !ReadUint8(uiPos, &uiDelta8))
-			{
-				free(puiFlags);
-				return false;
-			}
-			uiPos++;
-			iValue += (uiFlag & TRUE_TYPE_X_SAME_OR_POSITIVE) ? uiDelta8 : -(int)uiDelta8;
-		}
-		else if (!(uiFlag & TRUE_TYPE_X_SAME_OR_POSITIVE))
-		{
-			if ((uiPos + 2 > uiEnd) || !ReadInt16(uiPos, &iDelta16))
-			{
-				free(puiFlags);
-				return false;
-			}
-			uiPos += 2;
-			iValue += iDelta16;
+			free(puiFlags);
+			return false;
 		}
 		psPoint = pcOutline->GetPoint(uiFirstPoint + uiPoint);
 		psPoint->x = iValue;
@@ -1418,25 +1434,10 @@ bool CTrueTypeFont::ReadSimpleGlyph(lsize uiOffset, lsize uiLength, size iNumCon
 	for (uiPoint = 0; uiPoint < uiNumPoints; uiPoint++)
 	{
 		uiFlag = puiFlags[uiPoint];
-		if (uiFlag & TRUE_TYPE_Y_SHORT)
+		if (!ReadCoordinate((uiFlag & TRUE_TYPE_Y_SHORT) != 0, (uiFlag & TRUE_TYPE_Y_SAME_OR_POSITIVE) != 0, uiEnd, &uiPos, &iValue))
 		{
-			if ((uiPos + 1 > uiEnd) || !ReadUint8(uiPos, &uiDelta8))
-			{
-				free(puiFlags);
-				return false;
-			}
-			uiPos++;
-			iValue += (uiFlag & TRUE_TYPE_Y_SAME_OR_POSITIVE) ? uiDelta8 : -(int)uiDelta8;
-		}
-		else if (!(uiFlag & TRUE_TYPE_Y_SAME_OR_POSITIVE))
-		{
-			if ((uiPos + 2 > uiEnd) || !ReadInt16(uiPos, &iDelta16))
-			{
-				free(puiFlags);
-				return false;
-			}
-			uiPos += 2;
-			iValue += iDelta16;
+			free(puiFlags);
+			return false;
 		}
 		psPoint = pcOutline->GetPoint(uiFirstPoint + uiPoint);
 		psPoint->y = iValue;
