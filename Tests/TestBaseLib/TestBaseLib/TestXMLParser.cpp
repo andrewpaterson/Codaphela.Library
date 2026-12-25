@@ -357,6 +357,8 @@ void TestXMLParserFixReferencesTwice(void)
 	AssertFalse(cMarkup.mpcDoc->FixReferences());
 	gcLogger.RemoveOutput(&cMemory);
 	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(cMemory.Open(EFM_ReadWrite));  //The logger closed it.
+	AssertTrue(cMemory.Seek(0, EFSO_END));
 	cMemory.Write(szZero, 1, 1);
 	AssertNotNull(StrIStr((char*)cMemory.GetBufferPointer(), "[who]"));
 	cMemory.Kill();
