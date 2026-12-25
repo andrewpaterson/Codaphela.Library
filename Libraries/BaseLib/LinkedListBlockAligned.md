@@ -123,7 +123,8 @@ Allocates an aligned element, as InsertAfterTail does, and links it in first.
 Allocates an aligned element, as InsertAfterTail does, and links it in after pvPos, though its name says before
 ([`CBaseLinkedListBlock::InsertDetachedBeforeNode`]).
 
-- Returns: the element's bytes, not cleared.
+- Returns: the element's bytes, not cleared; NULL if it couldn't be allocated.  If pvPos is NULL the element is linked
+  nowhere and is lost.
 
 ### [`CLinkedListBlockAligned::InsertAfterNode`]
 

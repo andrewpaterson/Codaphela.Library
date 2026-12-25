@@ -151,4 +151,4 @@ Reads an [`SLinkedListTemplateDesc`], checks its sizes, and initialises the list
 
 Reads iNumElements elements, adding each last and reading its bytes into it.
 
-- Returns: false if a read failed; the elements read so far stay in the list.
+- Returns: false if a read failed or an element couldn't be allocated; the elements read so far stay in the list.
