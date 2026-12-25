@@ -84,7 +84,7 @@ How many records there are: the descriptors in the tree, in memory and on disk.
 
 ### [`CIndexedData::NumIndicesCached`]
 
-How many descriptors are in memory: all of them, or those whose value is iSize bytes.
+How many descriptors are in memory ([`CIndexedDescriptorsFile::NumIndicesCached`]).
 
 ### [`CIndexedData::IsDirty`]
 

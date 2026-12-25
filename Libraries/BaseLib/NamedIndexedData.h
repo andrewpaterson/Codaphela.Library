@@ -86,7 +86,6 @@ public:
 
 	int64			NumIndices(void);
 	int64			NumIndicesCached(void);
-	int64			NumIndicesCached(size iSize);
 	int64			NumDataCached(void);
 	int64			NumDataCached(lsize iSize);
 	int64			NumNames(void);

@@ -1737,16 +1737,6 @@ lsize CIndexTreeFile::NumMemoryElements(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-lsize CIndexTreeFile::NumMemoryElements(size iSize)
-{
-	return RecurseNumMemoryElements(mpcRoot, iSize);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CIndexTreeFile::Flush(void)
 {
 	bool	bResult;
@@ -2572,39 +2562,6 @@ lsize CIndexTreeFile::RecurseNumMemoryElements(CIndexTreeNodeFile* pcNode)
 		{
 			pcChild = ReadMemoryNode(pcNode, i);
 			count += RecurseNumMemoryElements(pcChild);
-		}
-	}
-	return count;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-lsize CIndexTreeFile::RecurseNumMemoryElements(CIndexTreeNodeFile* pcNode, size iSize)
-{
-	size					i;
-	CIndexTreeNodeFile*		pcChild;
-	size					iLastIndex;
-	lsize					count;
-
-	count = 0;
-	if (pcNode != NULL)
-	{
-		if (HasData(pcNode))
-		{
-			if (pcNode->GetDataSize() == iSize)
-			{
-				count++;
-			}
-		}
-
-		iLastIndex = pcNode->GetLastIndex();
-		for (i = pcNode->GetFirstIndex(); i <= iLastIndex; i++)
-		{
-			pcChild = ReadMemoryNode(pcNode, i);
-			count += RecurseNumMemoryElements(pcChild, iSize);
 		}
 	}
 	return count;

@@ -380,7 +380,6 @@ OIndex CIndexedData::Iterate(SIndexTreeFileIterator* psIterator, void* pvData, l
 //
 //////////////////////////////////////////////////////////////////////////
 lsize CIndexedData::NumIndicesCached(void) { return mcIndices.NumIndicesCached(); }
-lsize CIndexedData::NumIndicesCached(size iSize) { return mcIndices.NumIndicesCached(iSize); }
 bool CIndexedData::IsDurable(void) const { return mpcDurableFileControl->IsDurable(); }
 lsize CIndexedData::GetIndiciesSystemMemorySize(void) { return mcIndices.GetSystemMemorySize(); }
 lsize CIndexedData::GetDataSystemMemorySize(void) { return mcData.GetSystemMemorySize(); }

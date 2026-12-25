@@ -133,7 +133,6 @@ protected:
 	uint32					NumNodes(void);
 	lsize					NumMemoryNodes(void);
 	lsize					NumMemoryElements(void);
-	lsize					NumMemoryElements(size iSize);
 
 	void					DebugKey(CChars* pszDest, uint8* puiKey, size iKeySize, bool bSkipRoot, bool bShowFlags, bool bShowSize, bool bKeyAlreadyReversed);
 	void					PrintChildren(CChars* pszDest, bool bShowFlags, bool bShowSize);
@@ -182,7 +181,6 @@ protected:
 	void					FindWithFlags(CArrayVoidPtr* papNodes, uint8 uiFollowFlags, uint8 uiAddFlags);
 	uint32					RecurseNumElements(CIndexTreeNodeFile* pcNode);
 	lsize					RecurseNumMemoryElements(CIndexTreeNodeFile* pcNode);
-	lsize					RecurseNumMemoryElements(CIndexTreeNodeFile* pcNode, size iSize);
 	lsize					CountListSize(void);
 	lsize					RecurseCountListSize(CIndexTreeNodeFile* pcNode);
 	lsize					RecurseByteSize(CIndexTreeNodeFile* pcNode);
