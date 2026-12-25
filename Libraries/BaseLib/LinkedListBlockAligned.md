@@ -90,12 +90,10 @@ list's elements ([`CGeneralMemory::AllocateInLargeList`]).  CGeneralMemory passe
 asked for; CDataMemory always asks for an alignment of 4 ([`DATA_MEMORY_ALIGNMENT`]).  They grow them with
 [`CLinkedListBlockAligned::Grow`] and walk them for their statistics and iterators.
 
-Traps the base class leaves:
+Traps:
 
-- [`CBaseLinkedListBlock::RemoveTail`] isn't hidden here: it frees the element's link, not its allocation.
 - Inserting before an element inserts after it ([`CBaseLinkedListBlock::InsertDetachedBeforeNode`]).
-- The insert members don't check [`CLinkedListBlockAligned::AllocateDetached`]'s result: an alignment over 255, an
-  offset outside -128 to 127, or a failed allocation crashes them.  An alignment of 0 divides by zero.
+- An alignment of 0 divides by zero ([`CLinkedListBlockAligned::AllocateDetached`]).
 
 ### [`CLinkedListBlockAligned::Init`]
 
@@ -115,13 +113,14 @@ Allocates an aligned element and links it in last.
 - `uiSize`: the element's size in bytes.
 - `uiAlignment`: what its address, less iOffset, is a multiple of; 1 to 255.
 - `iOffset`: -128 to 127.
-- Returns: the element's bytes, not cleared.
+- Returns: the element's bytes, not cleared; NULL if it couldn't be allocated
+  ([`CLinkedListBlockAligned::AllocateDetached`]).
 
 ### [`CLinkedListBlockAligned::InsertBeforeHead`]
 
 Allocates an aligned element, as InsertAfterTail does, and links it in first.
 
-- Returns: the element's bytes, not cleared.
+- Returns: the element's bytes, not cleared; NULL if it couldn't be allocated.
 
 ### [`CLinkedListBlockAligned::InsertBeforeNode`]
 
@@ -136,13 +135,14 @@ Allocates an aligned element, as InsertAfterTail does, and links it in after pvP
 Allocates an aligned element, as InsertAfterTail does, and links it in after pvPos.  Grow calls it to put a moved
 element where the old one was.
 
-- Returns: the element's bytes, not cleared.
+- Returns: the element's bytes, not cleared; NULL if it couldn't be allocated.  If pvPos is NULL the element is linked
+  nowhere and is lost.
 
 ### [`CLinkedListBlockAligned::Add`]
 
 Allocates an element of uiSize bytes at uiAlignment, with no offset, and links it in last.
 
-- Returns: the element's bytes, not cleared.
+- Returns: the element's bytes, not cleared; NULL if it couldn't be allocated.
 
 ### [`CLinkedListBlockAligned::AllocateDetached`]
 
@@ -185,7 +185,8 @@ the smaller size's bytes across and removes the old one.  A size of 0 removes th
 The allocation's end is kept from when it was made ([`SAlignedData::pvAllocEnd`]).  [`CGeneralMemory`] and
 [`CDataMemory`] grow their large allocations with it.
 
-- Returns: the element's bytes, moved or not; NULL if uiNewSize is 0.
+- Returns: the element's bytes, moved or not; NULL if uiNewSize is 0, the element removed, or if a new element couldn't
+  be allocated, the old one left as it was.
 
 ### [`CLinkedListBlockAligned::Write`]
 
@@ -222,7 +223,8 @@ place still counts what was allocated for it.
 
 ### [`CLinkedListBlockAligned::GetNodeSize`]
 
-Returns how many bytes pvMem's element's allocation took: its size, its header and its alignment less one.
+Returns how many bytes pvMem's element's allocation took: the size it was allocated with, its header and its alignment
+less one.
 
 ### [`CLinkedListBlockAligned::WriteHeader`]
 

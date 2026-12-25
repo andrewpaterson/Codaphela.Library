@@ -234,7 +234,8 @@ fills.
 
 ### [`CArrayBlockSorted::GetSortedArray`]
 
-Returns the big array, so [`CMapBlock`] and [`CSetBlock`] can write and read its header themselves.
+Returns the big array.  [`CMapBlock`] and [`CSetBlock`] write its header through it, and add each node they read from
+a file straight to its end: the file has them in order.
 
 ### [`CArrayBlockSorted::Print`]
 

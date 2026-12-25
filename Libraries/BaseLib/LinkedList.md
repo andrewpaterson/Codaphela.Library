@@ -21,8 +21,8 @@ start of a larger struct.  The list keeps only its first and last node: no count
 [`CLinkedList::Get`] and [`CLinkedList::IndexOf`] each walk it from the head.
 
 It is seldom the list to use directly.  A list that allocates its elements is a [`CBaseLinkedListBlock`]:
-[`CLinkedListTemplate`] for one type, [`CLinkedListBlock`] for elements of any size (Collection Choice).  Each of
-those holds a CLinkedList ([`CBaseLinkedListBlock::mcList`]) and links the header in front of each element it
+[`CLinkedListTemplate`] for one type, [`CLinkedListBlock`] for elements of any size (the Collection Choice page).  Each
+of those holds a CLinkedList ([`CBaseLinkedListBlock::mcList`]) and links the header in front of each element it
 allocates.
 
 Two classes link their own nodes with one.  [`CMemoryManager`] links its blocks of memory.  [`CIndexTreeDataOrderer`]

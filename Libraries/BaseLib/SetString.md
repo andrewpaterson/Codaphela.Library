@@ -7,7 +7,7 @@ node of its own, and the set owns the copies.  An empty string can't be put in i
 It is not for new code: [`CHashSetString`] does the same with one hash and one compare a look-up, where this set
 searches its sorted array and then each of its four holding arrays, comparing strings through a function pointer at
 each step.  HCP65-IDE's NotForNewCode check reports a use of it on a line a commit changes.  Nothing outside
-BaseLib's tests uses it (TestSet.cpp, TestSetBlock.cpp).
+BaseLib's tests uses it.
 
 Put overwrites by default (Init's bOverwrite): a string put again replaces the copy that was there, so a pointer to
 the old copy is left dangling.  A walk ([`CSetBlock::StartIteration`], [`CSetString::GetKeysAsString`]) is in order

@@ -18,9 +18,14 @@ How the strings are allocated is set when the list is initialised:
 - Fake makes a list that copies nothing.  Each string added is a faked [`CChars`] pointing into the text it was given,
   with a length but no terminating zero of its own, so that text must outlast the list and must not move.
   [`CCharsBase::Split`] fills one with the parts of the string it splits without allocating a part, which is how
-  SupportLib's OBJ and MTL readers walk a file's lines.  A faked list is for that use only: AddIfUnique and
-  InsertIntoSorted add nothing to it, ReInit turns it into an ordinary list, and Read leaves it pointing into strings
-  that have been killed.
+  SupportLib's OBJ and MTL readers walk a file's lines.  A faked list is for that use only.
+
+On a faked list:
+
+- AddIfUnique and InsertIntoSorted add nothing to it.
+- GetIndex, Contains, Remove by text and Equals compare a string together with the text that follows it, so they find
+  only one that ends the text.  GetIndex(szStart, iLen) goes by the length and finds any.
+- ReInit turns it into an ordinary list, and Read leaves it pointing into strings that have been killed.
 
 The strings are counted with a [`size`], but the array is the large form ([`CArrayLargeTemplate`]), so that on the
 W65C816, where a [`CChars`] is 20 bytes, the array itself can pass 64KB.
@@ -60,8 +65,8 @@ Initialises the list.
 ### [`CArrayChars::Fake`]
 
 Initialises the list empty and faked: each string added afterwards points into the text it was given and copies
-nothing.  The array of [`CChars`] itself is still allocated, from [`gcSystemAllocator`].  The class's text says what
-a faked list can't do.
+nothing.  The array of [`CChars`] itself is still allocated, from [`gcSystemAllocator`].  The class's text says what a
+faked list can't do.
 
 ### [`CArrayChars::ReInit`]
 
@@ -98,7 +103,7 @@ Adds a string of uiLength characters whose text isn't set: the memory is allocat
 and the caller fills the characters in (GerberLib reads an attribute's value into one).  A length of 0 adds an empty
 string, as a faked list does whatever the length.
 
-- Returns: the new string.
+- Returns: the new string; NULL if the array couldn't grow.
 
 ### [`CArrayChars::AddIfUnique`]
 

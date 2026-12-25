@@ -23,8 +23,8 @@ Returns a set entry's size: the key's offset and size, rounded up to the stricte
 
 Where a hash map entry's key and value go: each after the last, aligned.  The key is where [`SHashSetLayout`] puts
 it, after the hash; the value follows the key at the first offset V may be at.  [`CHashMapTemplate::Init`] asks it
-for the offsets and the entry size it gives to [`CHashBlockBase::Init`].  An entry of a map from an `int` to an `int`
-is 12 bytes; one from a pointer to a pointer on a 64 bit host is 24, four of them padding after the hash.
+for the offsets and the entry size it gives to [`CHashBlockBase::Init`].  An entry of a map from an [`int32`] to an
+[`int32`] is 12 bytes; one from a pointer to a pointer on a 64 bit host is 24, four of them padding after the hash.
 
 ### [`SHashMapLayout::Align`]
 
@@ -45,7 +45,7 @@ Returns a map entry's size: the value's offset and size, rounded up to the stric
 ## [`CHashMapTemplate`]
 
 A hash map from a K to a V, its entries kept in the order they were added.  It is the typed face of a
-[`CHashBlockBase`]: each call hashes the key inline with `HASH::Hash`, passes the hash and the key's address on to
+[`CHashBlockBase`].  Each call hashes the key inline with `HASH::Hash`, passes the hash and the key's address on to
 the block, and casts what comes back to a K or a V.  The block does the work, and says how the table is laid out and
 what a remove does to the order.
 
@@ -76,8 +76,7 @@ that keeps the texts.  Used directly it maps pointers, structs and texts kept el
 weakly held object to what holds it, and the compiler's [`CDefineMap`] a name to its define.  Collection Choice
 lists it for a key that is a struct, or text kept elsewhere.
 
-There is no way to ask whether a Put may replace: Put always finds or adds, where [`CMapBlock`] can be told to
-refuse a key it has.
+A Put can't be made to refuse a key the map already has, as [`CMapBlock`]'s can: it always finds the key or adds it.
 
 ### [`CHashMapTemplate::mcBlock`]
 

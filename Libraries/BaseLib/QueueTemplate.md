@@ -26,7 +26,7 @@ A new element is constructed as the array constructs one (it gets its virtual fu
 caller fills it in.  Nothing is destroyed: a caller whose elements own something kills an element before taking
 it.  A pointer to an element lasts until the next Push, Pop or remove, any of which may move the elements.
 
-Not done: the queue has no Write or Read, and nothing pushes at the front.
+The queue has no Write or Read.
 
 ### [`CQueueTemplate::maElements`]
 

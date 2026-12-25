@@ -6,10 +6,10 @@ protected Put, Get, Remove and so on that a class derived from it supplies.  Thi
 [`CMapBlock`] Init gives it, so that a test written against CIndexAccess runs over the sorted map as it does over the
 index trees ([`CIndexTreeMemoryAccess`], [`CIndexTreeFileAccess`], [`CIndexTreeEvictingAccess`]).
 
-Only TestBaseLib uses it, in its index access and map block tests.  The access
-doesn't own the map: the caller Inits the map first, with the key compare it wants, and Kills it after the access.
-A text key goes in as its characters without the terminator ([`StrKeySize`]), so a map Init'd with
-[`CMapBlock::Init(bool)`], whose keys are compared by their bytes, is the one that suits it.
+Only TestBaseLib uses it, in its index access and map block tests.  The access doesn't own the map: the caller Inits
+the map first, with the key compare it wants, and Kills it after the access.  A text key goes in as its characters
+without the terminator ([`StrKeySize`]), so a map Init'd with [`CMapBlock::Init(bool)`], whose keys are compared by
+their bytes, is the one that suits it.
 
 A map has nothing to flush, evict or check, so those calls do nothing.  It makes no iterator: CreateIterator returns
 NULL, so code that walks an index through CIndexAccess can't walk a map this way ([`CMapMapAccess`] can).
@@ -74,7 +74,7 @@ Copies the key's data into pvData, cut to uiMaxDataSize bytes unless that is 0. 
 terminator.
 
 - `pvData`: gets the data; NULL to copy nothing, as the index trees' accesses take it.
-- `piDataSize`: gets the data's whole size, or NULL; left as it was if the key isn't there.
+- `piDataSize`: gets the data's whole size; may be NULL.  It is left as it was if the key isn't there.
 - `uiMaxDataSize`: the most bytes to copy, 0 for no limit.
 - Returns: whether the map has the key.
 

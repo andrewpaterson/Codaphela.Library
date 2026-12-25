@@ -1,10 +1,10 @@
 ## [`CArraySize`]
 
-An array of size (CArrayTemplatePrimitive).  It is [`CArrayTemplatePrimitive`]`<size>`, whose members add, find,
-compare and sort the numbers by value ([`CArrayTemplatePrimitiveBase`]), and adds FindUnusedInSorted and Dump.  A
-[`size`] is the width of a count on the build, 16 bits on the W65C816, so it is the array for indices into other
-collections.  SupportLib's images pass their channel numbers about in one ([`CImage::GetAllChannels`],
-[`CImageAccessorCreator`]).
+An array of size numbers, with a Dump and FindUnusedInSorted.  It is [`CArrayTemplatePrimitive`]`<size>`, whose
+members add, find, compare and sort the numbers by value ([`CArrayTemplatePrimitiveBase`]), and adds
+FindUnusedInSorted and Dump.  A [`size`] is the width of a count on the build, 16 bits on the W65C816, so it is the
+array for indices into other collections.  SupportLib's images pass their channel numbers about in one
+([`CImage::GetAllChannels`], [`CImageAccessorCreator`]).
 
 ### [`CArraySize::FindUnusedInSorted`]
 
@@ -17,5 +17,5 @@ the answer means nothing.  Nothing calls it; [`CArrayInt::FindUnusedInSorted`] i
 ### [`CArraySize::Dump`]
 
 Prints the numbers in order between square brackets, each followed by a space, then a new line (in decimal).
-EngineOutput sends it to the debugger's output on Windows, standard output on Linux, and nowhere on the 65 builds.
-Nothing calls it: it is for looking at an array while debugging.
+EngineOutput sends it to the debugger's output in a build by MSVC, to standard output in one by GCC, and nowhere on
+the 65 builds.  Nothing calls it: it is for looking at an array while debugging.

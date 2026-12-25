@@ -9,5 +9,5 @@ parameters in two.  [`ArrayFloat64.h`] also names the large form, CArrayLargeFlo
 ### [`CArrayFloat64::Dump`]
 
 Prints the numbers in order between square brackets, each followed by a space, then a new line ([`DoubleToString`], as
-many decimals as it needs).  EngineOutput sends it to the debugger's output on Windows, standard output on Linux, and
-nowhere on the 65 builds.  Nothing calls it: it is for looking at an array while debugging.
+many decimals as it needs).  EngineOutput sends it to the debugger's output in a build by MSVC, to standard output in
+one by GCC, and nowhere on the 65 builds.  Nothing calls it: it is for looking at an array while debugging.

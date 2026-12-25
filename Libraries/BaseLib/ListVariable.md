@@ -26,13 +26,12 @@ Changing its size moves it: [`CListVariable::Set`] with another size, [`CListVar
 [`CListVariable::Grow`] may each return a new address.  Elements are bytes: nothing constructs or destructs them.
 
 Many classes keep a list of things of mixed sizes in one: KicadLib's schematic classes ([`CKicadSchemFile`] and the
-rest) their parsed items, GerberLib's `CGerberCommands` its commands, [`CLogFile`] its pending writes, and the
-eviction callbacks ([`CIndexTreeEvictedList`], [`CIndexedDataEvictedList`], [`CMemoryCacheEvictedData`]) what was
-evicted, emptied with ReInit for each pass.
+rest) their parsed items, GerberLib's `CGerberCommands` its commands, [`CLogFile`] its commands, and the eviction
+callbacks ([`CIndexTreeEvictedList`], [`CIndexedDataEvictedList`], [`CMemoryCacheEvictedData`]) what was evicted.  The
+first two of those empty theirs with ReInit for each pass.
 
 Bugs and traps:
 
-- [`CListVariable::Get(size, void**)`] reads the entry before checking it: an index past the end crashes it.
 - [`CListVariable::InsertIntoSorted`] overwrites an element it should insert before; nothing calls it.
 - The compare function given to the sorted members is passed [`SPointerAndSize`]s, not the elements' bytes.
 
@@ -72,10 +71,9 @@ Returns the element at iIndex, or NULL if iIndex is past the end.
 
 ### [`CListVariable::Get(size, void**)`]
 
-Sets ppvData to the element at iIndex.  It reads the entry before checking that there is one, so an index past the
-end crashes it rather than setting ppvData to NULL.
+Sets ppvData to the element at iIndex, or to NULL if iIndex is past the end.
 
-- Returns: true, when it returns at all.
+- Returns: whether there is an element at iIndex.
 
 ### [`CListVariable::Set`]
 
@@ -88,7 +86,7 @@ iElementSize is 0.
 Frees the element at iIndex and allocates it again at iElementSize bytes, its contents lost: the new bytes aren't
 cleared.  iElementSize's default of 0 makes it do nothing.
 
-- Returns: the new element; NULL if iIndex is past the end or iElementSize is 0.
+- Returns: the new element; NULL if iIndex is past the end, iElementSize is 0 or there is no memory.
 
 ### [`CListVariable::Grow`]
 

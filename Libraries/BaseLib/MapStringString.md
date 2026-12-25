@@ -4,10 +4,10 @@ A sorted map from text to text, both copied into the map.  It is a [`CMapStringB
 copies the value with its terminator into the key's node, and Get hands back that copy.  Init, Remove, HasKey, Kill
 and Write are CMapStringBlock's; the keys are compared with case unless Init says otherwise.
 
-[`CPropertiesFile`] keeps a file's properties in one, [`CMallocators`] its allocators' class names by short name,
-and the HCP65 IDE a project configuration's properties ([`CVcxConfiguration`]), the folders paths are shown from
-([`CIDEPaths`]) and the values shown at a stop ([`CIDEValuesPane`]).  Collection Choice lists it as not for new
-code: a new map is a [`CHashMapString`].
+[`CPropertiesFile`] keeps a file's properties in one, [`CMallocators`] its allocators' class names by short name, and
+the HCP65 IDE a project configuration's properties ([`CVcxConfiguration`]), the folders paths are shown from
+([`CIDEPaths`]) and the values shown at a stop ([`CIDEValuesPane`]).  The Collection Choice page lists it as not for
+new code: a new map is a [`CHashMapString`].
 
 A text Get returns lasts until its key is removed or put again, or the map is killed.  A walk
 ([`CMapBlock::StartIteration`]) hands back each key's text and value's text; it is in the keys' order only while every

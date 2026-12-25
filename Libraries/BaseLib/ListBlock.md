@@ -9,15 +9,17 @@ index is one array read more than an array of the elements would be.  Inserting,
 moves the pointers, never the elements: a pointer to an element stays good until it is removed.  Removing gives the
 element's place back to the free list, which frees a chunk once it is empty, keeping one to reuse.
 
-It is untyped: the caller gives the element size, and gets and gives element addresses.  [`CListTemplate`] is it
-typed, and the only way it is used outside its tests: [`CIndexedFiles`] keeps its [`CIndexedFile`]s in a
-[`CListIndexedFile`].  Collection Choice names the two for elements that must stay at their address.
+It is untyped: the caller gives the element size, and gets and gives element addresses.  [`CListTemplate`] is it typed,
+and the only way it is used outside its tests: [`CIndexedFiles`] keeps its [`CIndexedFile`]s in a [`CListIndexedFile`].
+The Collection Choice page names the two for elements that must stay at their address.
 
 What it doesn't do:
 
 - It doesn't construct, clear or destruct elements; [`CListTemplate`] constructs some.
 - It can't be written to a file.
-- The free list keeps the element size in 16 bits, so an element is at most 65,535 bytes.
+- The free list keeps the element size in 16 bits, so an element is at most 65,535 bytes.  A larger size isn't refused:
+  only its low 16 bits are used.
+
 ### [`CListBlock::mcFreeList`]
 
 Where the elements are: a free list of elements of the list's size, allocated in chunks.
@@ -30,8 +32,9 @@ A pointer to each element in the free list, in the list's order.  An element's i
 
 Initialises the list empty, for elements of iElementSize bytes.
 
-- `iElementSize`: at most 65,535.
-- `uiAlignment`: what each element's address is a multiple of, once iOffset is taken off; 4 if not given.
+- `iElementSize`: at most 65,535; it isn't checked.
+- `uiAlignment`: what each element's address is a multiple of, once iOffset is taken off; 4 if not given.  It is kept
+  in 8 bits, so it is 1 to 255; it isn't checked.
 - `iOffset`: 0 if not given.
 
 ### [`CListBlock::Kill`]
@@ -56,7 +59,8 @@ Returns the size of an element, as Init was given it.
 
 ### [`CListBlock::NumBlocks`]
 
-How many chunks the free list has allocated and not given back.  Only the tests ask.
+How many chunks of the free list have elements in them.  The empty chunk it keeps to reuse isn't counted.  Only the
+tests ask.
 
 ### [`CListBlock::NumElementsFromFreeList`]
 

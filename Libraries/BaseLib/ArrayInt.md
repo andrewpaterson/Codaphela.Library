@@ -23,5 +23,5 @@ the answer means nothing.
 ### [`CArrayInt::Dump`]
 
 Prints the numbers in order between square brackets, each followed by a space, then a new line (in decimal).
-EngineOutput sends it to the debugger's output on Windows, standard output on Linux, and nowhere on the 65 builds.
-Nothing calls it: it is for looking at an array while debugging.
+EngineOutput sends it to the debugger's output in a build by MSVC, to standard output in one by GCC, and nowhere on
+the 65 builds.  Nothing calls it: it is for looking at an array while debugging.

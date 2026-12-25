@@ -13,23 +13,23 @@ A sorted set of elements of any size, each copied into a node of its own.  An el
 function) with the bytes after it, and adds a pointer to the node to a [`CArrayBlockSorted`]
 ([`CSetBlock::mapArray`]).  The set owns the nodes: [`CSetBlock::Remove`] and [`CSetBlock::Kill`] free them.
 
-Elements are compared one of two ways, chosen by Init.  Without a compare function the array compares nodes with
-[`CompareSNodeData`]: their bytes, as [`MemCmp`] does, a shorter element that starts like a longer one coming first.
-With one ([`CSetString`] passes [`StringCompare`] or [`StringInsensitiveCompare`]) it compares them with
+Elements are compared one of two ways, chosen by Init.  Without a compare function the array compares nodes
+with [`CompareSNodeData`]: their bytes, as [`MemCmp`] does, a shorter element that starts like a longer one coming
+first.  With one ([`CSetString`] passes [`StringCompare`] or [`StringInsensitiveCompare`]) it compares them with
 [`CompareSNode`], which calls the first node's function on the two elements' bytes.
 
 The sorted array adds in bulk.  An element goes first into one of four holding arrays of 256, each kept sorted, and
 the holding arrays are merged into the sorted array when the last of them fills.  A look-up searches the sorted array
 and then each holding array, so it costs up to five binary searches.  A walk goes through the sorted array and then
 through each holding array: it is in key order only when nothing is held, after [`CSetBlock::Pack`] or
-[`CSetBlock::Sort`] (Kill and Write merge too).
+[`CSetBlock::Sort`] (Write merges too).
 
 Two callbacks change what is done with a node.  A [`CDataFree`] given to SetDataFreeCallback is called as each node
 is freed; a [`CDataIO`] given to SetDataIOCallback writes and reads each element, the set itself by default (its
 WriteData and ReadData write the bytes).  Both are handed the node, an SSNode pointer, not the element's bytes.
 
-[`CSetString`] and [`CSetTemplate`] are its typed forms.  Nothing outside BaseLib's tests uses any of the three
-(TestSet.cpp, TestSetBlock.cpp); BaseLib's Collection Choice page names [`CHashSetString`] and
+[`CSetString`] and [`CSetTemplate`] are its typed forms.  Nothing outside BaseLib's tests uses any of the three.
+BaseLib's Collection Choice page names [`CHashSetString`] and
 [`CHashSetTemplate`] for new code.
 
 ### [`CSetBlock::mapArray`]
@@ -61,7 +61,7 @@ each node, and GetNode into the node it looks for.
 ### [`CSetBlock::_Init`]
 
 Sets every field empty without allocating anything: no mallocator, no compare function, no callbacks, the set itself
-as its writer, and overwrite off.  Nothing calls it.
+as its writer, and overwrite off.  Only the tests call it.
 
 ### [`CSetBlock::Init`]
 
@@ -77,8 +77,8 @@ with it, through the nodes ([`CompareSNode`]).
 
 ### [`CSetBlock::Kill`]
 
-Merges the holding arrays into the sorted array, frees every node (telling the free callback of each first), and
-frees the array.
+Frees every node, in the sorted array and in the holding arrays, telling the free callback of each first, and then frees
+the arrays.  It merges nothing, as there may be no memory to merge in.
 
 ### [`CSetBlock::ReInit`]
 
@@ -109,7 +109,7 @@ overwriting set then removes and frees the old node, so a pointer to the old cop
 overwrite logs an error and returns NULL.  pvData may point at the element the set holds.
 
 - Returns: the copy's bytes in the set; NULL if it is longer than [`MAX_KEY_SIZE`] (an error is logged), already there
-  in a set that doesn't overwrite, or couldn't be allocated, when the set is left as it was.
+  in a set that doesn't overwrite, or there is no memory for its node, when the set is left as it was.
 
 ### [`CSetBlock::Remove`]
 
@@ -205,7 +205,8 @@ be initialised: Read initialises it.  Whether Put overwrites isn't in the file, 
 ### [`CSetBlock::WriteSetBlockHeader`]
 
 Merges the holding arrays into the sorted array, then writes the mallocator ([`WriteMallocator`]), the sorted array's
-header (holding array size, pointer size, number of holding arrays, overwrite) and its inner array's header.
+header (holding array size, pointer size, number of holding arrays, and the array's own overwrite flag, which isn't the
+set's) and its inner array's header.
 
 - Returns: false if a write failed, or, with an error logged, if there is no memory to merge them.
 

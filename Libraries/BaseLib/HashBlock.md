@@ -228,8 +228,9 @@ called first, with the layout the written block had: the three sizes in the file
 the block (ReInit) before it reads the entries, and grows as it reads them, since the count may be a damaged file's.
 The hashes are taken from the file, not worked out again, and nothing checks that two entries haven't the same key.
 
-- Returns: false if a read failed, the sizes differ, the entries don't fit (Fits) or there is no memory.  The block is
-  then empty, unless the sizes were wrong or the count too large, when it is as it was.
+- Returns: false if a read failed, the sizes differ, the entries don't fit (Fits) or there is no memory.  If the sizes
+  or the count couldn't be read, a size differs, or the count is more than the policy's `Max`, the block is as it was;
+  after any other failure it is empty.
 
 ### [`CHashBlockBase::Entry`]
 

@@ -7,7 +7,7 @@ it allocates nothing, and the fifth moves them all into a [`CArrayTemplate`]`<in
 FindUnusedInSorted.
 
 It is for the many small lists of a mesh, most of which have only a few entries: a corner's faces and edges
-([`CMeshCorner`]), a polygon's faces ([`CMeshPolygons`]), and a corner's edges to larger corners while a mesh's
+([`CMeshCorner`]), a polygon's faces ([`CMeshPolygon`]), and a corner's edges to larger corners while a mesh's
 connectivity is made ([`SCornerEdgesMap`]).  [`CTileCelType`] keeps its cel types in one.
 
 ### [`CArrayEmbeddedInt::FindUnusedInSorted`]
@@ -20,5 +20,5 @@ there once and none below 0, that is the smallest int missing from it, counting 
 ### [`CArrayEmbeddedInt::Dump`]
 
 Prints the ints in order, in decimal, between square brackets, each followed by a space, then a new line.
-EngineOutput sends it to the debugger's output on Windows, standard output on Linux, and nowhere on the 65 builds.
-Nothing calls it: it is for looking at an array while debugging.
+EngineOutput sends it to the debugger's output in a build by MSVC, to standard output in one by GCC, and nowhere on
+the 65 builds.  Nothing calls it: it is for looking at an array while debugging.

@@ -32,29 +32,27 @@ looks at every element in turn.
 
 ### [`CArrayIntAndPointer::Get`]
 
-Copies the pointer and the number of the element at iElementPos into ppvData and puiType.  Past the end it leaves
-both as they were.  Neither may be NULL.
+Copies the pointer and the number of the element at uiIndex into ppvData and puiType.  Past the end it leaves both as
+they were.  Neither may be NULL.
 
-- Returns: false if iElementPos is past the end.
+- Returns: false if uiIndex is past the end.
 
 ### [`CArrayIntAndPointer::GetPtr`]
 
-Returns the pointer of the element at iElementPos.  The index isn't checked: past the end it reads outside the
-array.
+Returns the pointer of the element at uiIndex.  The index isn't checked: past the end it reads outside the array.
 
 ### [`CArrayIntAndPointer::SafeGetPtr`]
 
-Returns the pointer of the element at iElementPos, or NULL past the end, which is also what an element holding NULL
+Returns the pointer of the element at uiIndex, or NULL past the end, which is also what an element holding NULL
 returns.
 
 ### [`CArrayIntAndPointer::GetType`]
 
-Returns the number of the element at iElementPos.  The index isn't checked: past the end it reads outside the
-array.
+Returns the number of the element at uiIndex.  The index isn't checked: past the end it reads outside the array.
 
 ### [`CArrayIntAndPointer::Set`]
 
-Replaces the pointer and the number of the element at iElementPos.  The index isn't checked: past the end it writes
+Replaces the pointer and the number of the element at uiIndex.  The index isn't checked: past the end it writes
 outside the array.
 
 ### [`CArrayIntAndPointer::Remove`]

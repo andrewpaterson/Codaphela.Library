@@ -9,8 +9,8 @@ terminator counted.
 The typed text maps are over it: [`CMapStringTemplate`] (and through it [`CMapStringInt`] and
 [`CMapStringIntAndPointer`]) and [`CMapStringString`].  Some keep it untyped, for values whose size each Put gives:
 [`CConstructors`] (an object's constructor by class name), [`CDatasIO`], [`CMainProcessDirector`] and
-[`CIRFunction::UniqueName`]'s names.  Collection Choice lists it as a part; a new map with text keys is a
-[`CHashMapString`].
+[`CIRFunction::UniqueName`]'s names.  The Collection Choice page lists it as not for new code: a new map with text keys
+is a [`CHashMapString`].
 
 An empty key is refused: Put, Remove and HasKey treat "" and NULL as a key the map can't have.  A walk
 ([`CMapBlock::StartIteration`]) hands back each key as its text with the terminator; it is in the keys' order only
@@ -36,7 +36,7 @@ Frees every node ([`CMapBlock::Kill`]), telling the data free callback of each f
 
 Finds szKey's value.  The second form also gives the value's size.
 
-- `puiDataSize`: gets the value's size, or NULL; left as it was if the key isn't there.
+- `puiDataSize`: gets the value's size; may be NULL.  It is left as it was if the key isn't there.
 - Returns: the value where the map holds it, or NULL if the map hasn't the key or szKey is NULL.  It lasts until the
   key is removed or put again.
 
@@ -88,10 +88,9 @@ Reads the bool WriteCaseSensitivity wrote, and returns the compare it means (Cal
 ### [`CMapStringBlock::Read(CFileReader*, CDataIO*, CDataFree*)`]
 ### [`CMapStringBlock::Read(CFileReader*, CDataIO*, CDataFree*, size)`]
 
-Reads a map Write wrote, its keys compared as they were when it was written.  It initialises the map itself, so the
-map mustn't have been Init'd.  The first form reads the values as bytes, and sets no data free callback.  It doesn't
-set whether Put overwrites ([`CMapBlock::ReadMapBlockHeader`] leaves it as it was), so it isn't clear what a Put of a
-key already there does in a map read into an object never Init'd.
+Reads a map Write wrote, its keys compared as they were when it was written.  It initialises the map itself, so the map
+mustn't have been Init'd.  The first form reads the values as bytes, and sets no data free callback.  The file doesn't
+say whether Put overwrites, so a map read always does, even if the one written refused a key it had.
 
 - `pcDataIO`: reads each node's key and value; the first form passes the map itself, which reads their bytes.
 - `pcDataFree`: told of each node the map frees, or NULL.

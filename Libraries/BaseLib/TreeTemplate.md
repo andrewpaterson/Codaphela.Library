@@ -22,10 +22,9 @@ The node's parent, or NULL for the root.  Every child of a node has it, not only
 
 ## [`CTreeTemplate`]
 
-A tree of parents and children, each node an M: never use this tree.  The warning is the header's own ("NEVER use
-this tree"), and the faults under the members below bear it out; the header also said to "fix the trees that
-currently DO to use this one", and which trees it meant the code doesn't say.  Nothing uses the class but
-[`CTreeBlock`], which derives from it with M void, and TestBaseLib.
+A tree of parents and children, each node an M: never use this tree.  The warning is the header's own.  Its members
+check little of what they are given, as the list below says.  Nothing uses the class but [`CTreeBlock`], which derives
+from it with M void, and TestBaseLib.
 
 It is a hierarchy, not a search tree: one root, each node with any number of children kept in order, and nothing
 sorted or looked up by key.  A node is one allocation from the tree's allocator, an [`STNode`] of links followed by
@@ -52,32 +51,33 @@ A new node is constructed with M's default constructor unless M is trivially con
 ([`CPostMalloc::PostMalloc`]); nothing destroys one, and the members that copy an M copy its bytes.  No allocation
 is checked: a node that can't be allocated is NULL, and the insert that follows writes through it.
 
-Its faults, each said under its member:
+What to watch for, each said under its member:
 
-- RemoveLeaf and Remove on the root free it and leave the tree pointing at the freed node.
-- RemoveBranch kills the branch through a tree it never initialises, so the frees go through an unset allocator.
-- ReadTreeTemplate reads a path of any length into 1024 places on the stack, and replaces the allocator the file
-  named with the system allocator.  WriteTreeTemplate and GetPathTo write past the same 1024 for a node deeper than
-  that.  [`MAX_TREE_DEPTH`] is that 1024.
 - InsertRoot over a root that is there drops the old tree without freeing it.
-- No member checks a path, a child index or that a node belongs to the tree.
+- The inserts and TraversePath don't check the path or the child index they are given, and no member checks that a node
+  belongs to the tree.
+- A tree with a node 1024 ([`MAX_TREE_DEPTH`]) or more levels above the root can't be written or read: WriteTreeTemplate
+  and ReadTreeTemplate return false.
+- Copy and InitTreeFromNode drop what the tree held without freeing it, and the copy's nodes come from
+  [`gcSystemAllocator`].
 
 ### [`CTreeTemplate::mpsRoot`]
 
 The root node's links, or NULL while the tree is empty.  Init and Kill set it to NULL; InsertDetachedOnPath with an
-empty path sets it; DetachTree sets the destination tree's.
+empty path sets it; RemoveLeaf, Remove and DetachTree change it when they are given the root.  DetachTree also sets the
+destination tree's.
 
 ### [`CTreeTemplate::miNumElements`]
 
-How many nodes the tree holds.  Each insert adds one, Detach takes one off, and Kill counts down as it frees.  It is
-kept by hand, not counted: InsertRoot over an existing root leaves the dropped nodes counted.
+How many nodes the tree holds.  Each insert adds one, the removes and Detach take off what they take out, and Kill
+counts down as it frees.  It is kept by hand, not counted: InsertRoot over an existing root leaves the dropped nodes
+counted.
 
 ### [`CTreeTemplate::miLevel`]
 
-How deep the node a walk has reached is, 0 for the root.  StartTraversal sets it to 0, and TraverseSubTreeFrom adds
-one when it steps to a child and takes one off for each step back towards the root.  It is public, and means
-something only during a walk of this tree started with StartTraversal: two walks at once, or a walk of a branch,
-share the one field.  When a walk ends on a root with no children it wraps round below 0.
+How deep the node a walk has reached is, 0 for the root.  StartTraversal sets it to 0, and TraverseSubTreeFrom adds one
+when it steps to a child and takes one off for each step back towards the root.  It is public, and means something only
+during a walk of this tree started with StartTraversal: two walks at once, or a walk of a branch, share the one field.
 
 ### [`CTreeTemplate::Init`]
 
@@ -153,11 +153,11 @@ any root there was without freeing it.  Otherwise it follows all but the last in
 and links the node in as that node's child at the last index (InsertDetachedAtChildNum).  The path isn't checked: a
 parent that isn't there crashes.
 
-The form with an old path is quicker when the node comes straight after one just put in: if the two paths are the
-same length and the new one's last index is one more than the old one's, it links the node in as psOldData's next
-sibling (InsertDetachedOnAcross) without walking from the root.  It compares only the last index, not the indices
-before it, so the caller must know the two have the same parent; ReadTreeTemplate, which reads nodes in the order
-of a walk, does.
+The form with an old path is quicker when the node comes straight after one just put in: if the two paths are the same
+length and the new one's last index is one more than the old one's, it links the node in as psOldData's next sibling
+(InsertDetachedOnAcross) without walking from the root.  It compares only the last index, not the indices before it, so
+the caller must know the two have the same parent.  ReadNodes, which uses this form through InsertOnPath, compares the
+earlier indices first.
 
 - `auiPos`: the index of the child to take at each level, from the root.
 - `uiLevel`: how many indices the path has; 0 for the root.
@@ -191,9 +191,9 @@ Starts a walk of the whole tree: sets miLevel to 0 and returns the root.
 
 ### [`CTreeTemplate::TraverseFrom`]
 
-Returns the node a walk of the whole tree visits after psCurrent: its first child if it has one, else its next
-sibling, else the next sibling of the nearest node below it that has one.  It keeps miLevel in step.  The tree must
-not change during the walk in a way that removes psCurrent.
+Returns the node a walk of the whole tree visits after psCurrent: its first child if it has one, else its next sibling,
+else the next sibling of the nearest ancestor that has one.  It keeps miLevel in step.  The tree must not change during
+the walk in a way that removes psCurrent.
 
 - Returns: the next node's data; NULL when psCurrent was the last.
 
@@ -367,8 +367,9 @@ Reads a tree WriteTreeTemplate wrote.  It initialises the tree itself, dropping 
 them, checks that the file's element size is the size of an M, reads the node count and then the nodes (ReadNodes).
 The nodes come from the allocator the file names.
 
-- Returns: false if the allocator isn't known, the element size differs, a node couldn't be read or a path has no
-  place in the tree.  The tree holds nothing then and needn't be killed.
+- Returns: false if the allocator isn't known, the element size differs, a node couldn't be read or a path has no place
+  in the tree.  The tree holds nothing then and needn't be killed.  If the allocator couldn't be read, the tree is left
+  as it was.
 
 ### [`CTreeTemplate::ReadNodes`]
 

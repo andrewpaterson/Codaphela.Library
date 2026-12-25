@@ -16,5 +16,5 @@ uint8, but a uint8 passed through `...` arrives as an int, so the reads are unde
 ### [`CArrayUint8::Dump`]
 
 Prints the bytes in order between square brackets, each followed by a space, then a new line (in decimal,
-unsigned).  EngineOutput sends it to the debugger's output on Windows, standard output on Linux, and nowhere on the
-65 builds.  Nothing calls it: it is for looking at an array while debugging.
+unsigned).  EngineOutput sends it to the debugger's output in a build by MSVC, to standard output in one by GCC, and
+nowhere on the 65 builds.  Nothing calls it: it is for looking at an array while debugging.

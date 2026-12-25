@@ -20,21 +20,21 @@ check that the array grew: with no memory it writes through a NULL pointer.
 
 ### [`CArrayNameIntAndPointer::Get`]
 
-Copies the pointer, the number and the name of the element at iElementPos into ppvData, puiType and pszName.  Any of
-the three may be NULL, for a part that isn't wanted.  Past the end it leaves them as they were.
+Copies the pointer, the number and the name of the element at uiIndex into ppvData, puiType and pszName.  Any of the
+three may be NULL, for a part that isn't wanted.  Past the end it leaves them as they were.
 
-- Returns: false if iElementPos is past the end.
+- Returns: false if uiIndex is past the end.
 
 ### [`CArrayNameIntAndPointer::GetPtr`]
 
-Returns an element's pointer.  GetPtr(iElementPos) returns that of the element at the index, or NULL past the end;
-GetPtr(szName) that of the first element with the name (GetWithName), or NULL if none has it.  An element that
-holds NULL returns NULL too.  Nothing calls either.
+Returns an element's pointer.  GetPtr(uiIndex) returns that of the element at the index, or NULL past the end;
+GetPtr(szName) that of the first element with the name (GetWithName), or NULL if none has it.  An element that holds
+NULL returns NULL too.  Nothing calls either.
 
 ### [`CArrayNameIntAndPointer::GetType`]
 
-Returns the number of the element at iElementPos, or [`ARRAY_ELEMENT_NOT_FOUND`] cut to a uint (all bits set) past
-the end.  Nothing calls it.
+Returns the number of the element at uiIndex, or [`ARRAY_ELEMENT_NOT_FOUND`] cut to a uint (all bits set) past the
+end.  Nothing calls it.
 
 ### [`CArrayNameIntAndPointer::GetName`]
 
@@ -50,5 +50,5 @@ NULL szName finds the first element that has no name.
 
 ### [`CArrayNameIntAndPointer::Set`]
 
-Replaces the pointer, the number and the name of the element at iElementPos.  Past the end it does nothing.
-Nothing calls it.
+Replaces the pointer, the number and the name of the element at uiIndex.  Past the end it does nothing.  Nothing calls
+it.

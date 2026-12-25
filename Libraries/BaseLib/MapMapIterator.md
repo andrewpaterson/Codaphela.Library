@@ -8,10 +8,10 @@ The CMapIterator a CMapMapAccess makes: walks a CMapBlock's keys and values.  [`
 [`CMapMapAccess::CreateIterator`] allocates one and [`CMapMapAccess::FreeIterator`] frees it; a test may also make one
 on the stack, Init it over a map and Kill it.  Only TestBaseLib uses it.  It doesn't own the map.
 
-The walk is the map's: through its sorted array and then each of its holding arrays, each in the keys' order.  So it
-is in the keys' order only while every key is in one array: no more than 256 put since the map's Init, or none put
-since the arrays were last merged ([`CMapBlock::Pack`], [`CMapBlock::Write`], or the fourth holding array filling).
-It isn't clear what a walk gives if the map is changed during it.
+The walk is the map's: through its sorted array and then each of its holding arrays, each in the keys' order.  So it is
+in the keys' order only while every key is in one array: no more than 256 put since the map's Init, or none put since
+the arrays were last merged ([`CMapBlock::Pack`], [`CMapBlock::Write`], or the fourth holding array filling).  A Put or
+a Remove during a walk can make it miss or repeat keys ([`CMapBlock::Iterate`]).
 
 ### [`CMapMapIterator::mpcMap`]
 
@@ -40,8 +40,8 @@ Moves to the next key, the first at the first call, and hands back its value.  I
 cut to uiMaxKeySize bytes unless that is 0; it adds no terminator.  Past the last key it returns NULL each time, and
 leaves the outputs as they were.
 
-- `piDataSize`: gets the value's size, or NULL.  The body calls it puiDataSize.
-- `pvDestKey`: gets the key, or NULL to copy none.
-- `puiKeySize`: gets the key's whole size, even when the copy was cut, or NULL.
+- `piDataSize`: gets the value's size; may be NULL.  The body calls it puiDataSize.
+- `pvDestKey`: gets the key; NULL to copy none.
+- `puiKeySize`: gets the key's whole size, even when the copy was cut; may be NULL.
 - `uiMaxKeySize`: the most key bytes to copy, 0 for no limit.
 - Returns: the value where the map holds it, or NULL when there are no more keys.
