@@ -106,6 +106,7 @@ protected:
 	uint64	FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4 xh, SBC7CellParams* psParams, SBC7CellResults* psResults);
 	uint64	CompressCell(uint32 uiMode, SBC7CellParams* psParams, SBC7CellResults* psResults, SBC7Settings* psSettings);
 	void	EncodeAlphaMode5(SBC7Colour* psTexels, SBC7Settings* psSettings, SBC7CellParams* psParams, uint32 uiLowAlpha, uint32 uiHighAlpha, SBC7BlockResults* psResults5, uint64* puiMode5Error, uint64* puiMode5AlphaError);
+	bool	EncodeHalves(uint32 uiMode, SBC7Colour* psTexels, uint32 uiPartition, SBC7Settings* psSettings, SBC7CellParams* psParams, uint64 uiBestError, SBC7BlockResults* psResults);
 	void	EncodeAlphaBlock(uint8* puiBlock, SBC7Colour* psTexels, SBC7Settings* psSettings, SBC7CellParams* psParams);
 	void	EncodeOpaqueBlock(uint8* puiBlock, SBC7Colour* psTexels, SBC7Settings* psSettings, SBC7CellParams* psParams);
 };
