@@ -40,25 +40,6 @@ along with Codaphela OldDragonLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static void ReadMaxMatrix(COldDragonCursor* pcCursor, SOldDragonMatrix* psMatrix)
-{
-	const uint8*	puiData;
-	size			uiSize;
-
-	puiData = pcCursor->ReadTaggedData(&uiSize);
-	if ((puiData == NULL) || (uiSize != MAX_MATRIX_SIZE))
-	{
-		pcCursor->Fail();
-		return;
-	}
-	memcpy(psMatrix, puiData, MAX_MATRIX_SIZE);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 static bool ReadMaxConnection(COldDragonCursor* pcCursor, COldDragonScene* pcScene)
 {
 	SOldDragonConnection*	psConnection;
@@ -66,8 +47,8 @@ static bool ReadMaxConnection(COldDragonCursor* pcCursor, COldDragonScene* pcSce
 	psConnection = pcScene->AddConnection();
 	psConnection->iID = pcCursor->ReadTaggedInt();
 	pcCursor->ReadTaggedChars(psConnection->szName, sizeof(psConnection->szName));
-	ReadMaxMatrix(pcCursor, &psConnection->sWorld);
-	ReadMaxMatrix(pcCursor, &psConnection->sLocal);
+	pcCursor->ReadTaggedStruct(&psConnection->sWorld, MAX_MATRIX_SIZE);
+	pcCursor->ReadTaggedStruct(&psConnection->sLocal, MAX_MATRIX_SIZE);
 	psConnection->bSelected = pcCursor->ReadTaggedInt() != 0;
 	psConnection->bTopLevel = pcCursor->ReadTaggedInt() != 0;
 	psConnection->bParity = pcCursor->ReadTaggedInt() != 0;

@@ -87,25 +87,6 @@ static const uint8* Read2009Array(COldDragonFile* pcFile, COldDragonCursor* pcCu
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-static void Read2009Matrix(COldDragonCursor* pcCursor, SOldDragonMatrix* psMatrix)
-{
-	const uint8*	puiData;
-	size			uiSize;
-
-	puiData = pcCursor->ReadTaggedData(&uiSize);
-	if ((puiData == NULL) || (uiSize != MATRIX_2009_SIZE))
-	{
-		pcCursor->Fail();
-		return;
-	}
-	memcpy(psMatrix, puiData, MATRIX_2009_SIZE);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Positions are each a block of tagged data, after a block describing
 // the array they're in.
 //
@@ -668,8 +649,8 @@ static bool Read2009Connection(COldDragonCursor* pcCursor, COldDragonScene* pcSc
 	psConnection = pcScene->AddConnection();
 	pcCursor->ReadTaggedName(psConnection->szName, sizeof(psConnection->szName));
 	pcCursor->ReadTaggedSimple(0, &uiNum);
-	Read2009Matrix(pcCursor, &psConnection->sWorld);
-	Read2009Matrix(pcCursor, &psConnection->sLocal);
+	pcCursor->ReadTaggedStruct(&psConnection->sWorld, MATRIX_2009_SIZE);
+	pcCursor->ReadTaggedStruct(&psConnection->sLocal, MATRIX_2009_SIZE);
 	psConnection->bSelected = pcCursor->ReadTaggedInt() != 0;
 	psConnection->bTopLevel = pcCursor->ReadTaggedInt() != 0;
 	psConnection->bParity = pcCursor->ReadTaggedInt() != 0;

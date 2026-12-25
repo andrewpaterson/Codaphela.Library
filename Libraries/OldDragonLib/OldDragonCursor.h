@@ -61,6 +61,7 @@ public:
 	float32			ReadTaggedFloat(void);
 	bool			ReadTaggedBool(void);
 	const uint8*	ReadTaggedData(size* puiSize);
+	void			ReadTaggedStruct(void* pvDest, size uiSize);
 	void			ReadTaggedName(char* szDest, size uiDestSize);
 	void			ReadTaggedChars(char* szDest, size uiDestSize);
 	const uint8*	ReadTaggedArray(size* puiElementSize, size* puiNumElements);

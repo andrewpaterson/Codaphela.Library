@@ -224,6 +224,27 @@ const uint8* COldDragonCursor::ReadTaggedData(size* puiSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A block of data that must be uiSize bytes: fails, with pvDest left as it
+// was, if it is another size.
+//
+//////////////////////////////////////////////////////////////////////////
+void COldDragonCursor::ReadTaggedStruct(void* pvDest, size uiSize)
+{
+	const uint8*	puiData;
+	size			uiDataSize;
+
+	puiData = ReadTaggedData(&uiDataSize);
+	if ((puiData == NULL) || (uiDataSize != uiSize))
+	{
+		Fail();
+		return;
+	}
+	memcpy(pvDest, puiData, uiSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The 2009 files keep an object's name in a fixed block of data.  The
 // debug allocator's 0xfd fill follows the terminator.
 //
