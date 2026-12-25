@@ -20,6 +20,8 @@ The header's functions solve with one:
 The two conjugate gradient solvers take a first guess in pafX (zeros will do) and leave the answer there.  They
 stop when the residual is no more than fTolerance of what it would be at x = 0, or after iMaxIterations, and
 return how many iterations they made, or -1 if they didn't get there or the matrix wasn't as they need it.
+Float64SparseSolve refuses one that isn't square before it starts, and stops at one that turns out not to be positive
+definite.  It doesn't check that the matrix is symmetric.
 
 Nothing checks an entry's row or column against the matrix's size: Multiply writes outside its vector for one
 that is out of range.  Entries can't be changed or taken out, only added.

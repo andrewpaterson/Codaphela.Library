@@ -447,6 +447,29 @@ void TestFloat64SkylineMatrixNaN(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A matrix of more rows than columns, or fewer, isn't solved.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloat64SparseMatrixSolveOblong(void)
+{
+	CFloat64SparseMatrix	cMatrix;
+	float64					afX[2] = {0, 0};
+	float64					afB[2] = {1, 1};
+
+	cMatrix.Init(2, 1);
+	cMatrix.Add(0, 0, 1.0);
+	AssertInt(-1, Float64SparseSolve(&cMatrix, afX, afB, 1e-12, 10));
+	cMatrix.Kill();
+
+	cMatrix.Init(1, 2);
+	cMatrix.Add(0, 0, 1.0);
+	AssertInt(-1, Float64SparseSolve(&cMatrix, afX, afB, 1e-12, 10));
+	cMatrix.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloat64SparseMatrix(void)
@@ -460,6 +483,7 @@ void TestFloat64SparseMatrix(void)
 	TestFloat64SparseMatrixColumnOrder();
 	TestFloat64SparseMatrixLeastSquaresDirect();
 	TestFloat64SkylineMatrixNaN();
+	TestFloat64SparseMatrixSolveOblong();
 
 	TestStatistics();
 }

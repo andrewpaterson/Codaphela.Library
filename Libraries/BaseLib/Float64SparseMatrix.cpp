@@ -252,6 +252,11 @@ int Float64SparseSolve(CFloat64SparseMatrix* pcA, float64* pafX, float64* pafB, 
 	int					i;
 
 	iLength = pcA->NumColumns();
+	if (pcA->NumRows() != iLength)
+	{
+		return -1;
+	}
+
 	afVectors.Init();
 	afVectors.Resize((lsize)iLength * 3);
 	pafResidual = Float64SparseVector(&afVectors, iLength, 0);
