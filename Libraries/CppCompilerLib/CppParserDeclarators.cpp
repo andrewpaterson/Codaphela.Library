@@ -124,6 +124,11 @@ CCPPSyntaxDeclarator* CCPPParser::ParseDeclarator(CCPPSyntax* pcParent, ECPPDecl
 			{
 				bFunctionAllowed = IsParameterClause();
 			}
+			else if (IsQualifiedVariable(pcName) && (pcDeclarator->macpSuffixes.NumElements() == 0))
+			{
+				//K X::k(4);
+				bFunctionAllowed = IsMemberParameterClause(pcQualifier);
+			}
 
 			if (!bFunctionAllowed)
 			{
@@ -447,6 +452,40 @@ bool CCPPParser::IsParameterClause(void)
 		return bType && (!(pcNext->IsIdentifier() && IsAhead(2, CT_OpenRoundBracket)) || IsFunctionSuffixAhead());
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a declarator's name is of a variable its class or namespace
+// declares (X::k): the definition may have an initialiser in brackets,
+// K X::k(4).  It may be a function all the same, declared by a type
+// (typedef int F(int); struct X { static F f; };).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::IsQualifiedVariable(CCPPSyntaxName* pcName)
+{
+	return pcName && pcName->IsQualified() && pcName->mpcSymbol && ((pcName->mpcSymbol->meKind == CPPSK_Field) || (pcName->mpcSymbol->meKind == CPPSK_Variable));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// IsParameterClause for a name qualified by the class or namespace of
+// pcQualifierScope, whose own names are looked up after the name.
+// [basic.lookup.unqual] 8, 13
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPParser::IsMemberParameterClause(CCPPScope* pcQualifierScope)
+{
+	CCPPScope*	pcOuterScope;
+	bool		bParameters;
+
+	pcOuterScope = mpcScope;
+	PushScope(CPPSC_Block, NULL)->mpcQualifier = pcQualifierScope;
+	bParameters = IsParameterClause();
+	mpcScope = pcOuterScope;
+	return bParameters;
 }
 
 
