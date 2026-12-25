@@ -4,17 +4,17 @@ BaseLib's strings are bytes.  This page is about the classes that hold them, gro
 functions for C strings, newlines, the classes that read and write UTF-8, UTF-16 and Latin-1, regular expressions,
 and the two searches made for editors: the text search and the name matcher.
 
-Some text is on other pages.  The text parser and the XML, JSON and YAML readers are on [Parsers and
-Markup](parsers-and-markup.md), the editor's text, caret and undo on [Text Editing and Undo](text-editing.md), the
-strings made for a log message on [Errors and Logging](errors.md#strings-for-a-message), and strings in files on
-[Files](files.md#strings).
+Some text is on other pages.  The text parser and the XML, JSON and YAML readers are on
+[Parsers and Markup](parsers-and-markup.md), the editor's text, caret and undo on
+[Text Editing and Undo](text-editing.md), the strings made for a log message on
+[Errors and Logging](errors.md#strings-for-a-message), and strings in files on [Files](files.md#strings).
 
 ## Parts
 
 | Part | What it is |
 |---|---|
 | [`CChars`], [`CLargeChars`] | A string that grows: the one almost all code uses. |
-| [`CCharsImmutable`] | A string set once, a short one held in the object itself. |
+| [`CCharsImmutable`] | A string that doesn't grow, a short one held in the object itself. |
 | [`CExternalString`] | A pointer and a length: a piece of someone else's text. |
 | [`CArrayChars`] | An array of strings. |
 | [`CListCharsMinimal`] | A fixed number of strings packed into one block. |
@@ -33,9 +33,8 @@ encoding its bytes are in.  By convention they are UTF-8, which for ASCII text i
 
 - A length, an index and a count are in bytes.  A letter with an accent written in UTF-8 has a length of 2.
 - Upper and lower case are ASCII's, A to Z.  Comparing without case doesn't match `É` with `é`.
-- Order is by the value of each `char`.  Where `char` is signed, as it is on the hosts, a byte of 0x80 or more
-  sorts before every ASCII character: [`StringCompare`] puts `é` before `z` and the C library's
-  `#!text strcmp` puts it after.
+- Order is by the value of each `char`.  `char` is signed on every target, so a byte of 0x80 or more sorts before
+  every ASCII character: [`StringCompare`] puts `é` before `z` and the C library's `#!text strcmp` puts it after.
 - White space and the characters of a word are ASCII's too ([`IsAsciiSpace`], [`IsAsciiNameCharacter`]).
 
 The encoding classes are where a character is more than a byte.  They are described under
@@ -76,13 +75,14 @@ array has one element more than [`CChars::Length`] says.  The array's memory is 
 unless the string was given another ([Memory](memory.md)).
 
 **An empty string has no memory.**  Its array points at one zero byte shared by every empty string
-([`gszEmptyString`]), which is never written or freed.  The first character added allocates, and a string emptied
-again frees its memory and goes back to the shared byte.  So a struct with many strings that are mostly empty pays
-only for the objects: 48 bytes each in a 64 bit build.
+([`gszEmptyString`]), which is never written or freed.  The first character added allocates.  A string emptied again
+frees its memory and goes back to the shared byte, except one that [`CChars::Replace`] left with nothing, which
+keeps its memory.  So a struct with many strings that are mostly empty pays only for the objects: 48 bytes each in a
+64 bit build.
 
-**It grows as an array grows**, by a chunk that gets bigger as the string does ([Collection
-Types](collections.md#growing-and-shrinking)), so appending a character at a time doesn't copy the string each
-time.  [`CChars::Minimize`] gives back what the last chunk left unused.
+**It grows as an array grows**, by a chunk that gets bigger as the string does
+([Collection Types](collections.md#growing-and-shrinking)), so appending a character at a time doesn't copy the string
+each time.  [`CChars::Minimize`] gives back what the last chunk left unused.
 
 **A string with its own mallocator keeps one byte when it is empty.**  Pointing at the shared byte would lose the
 mallocator, so the string holds its zero in the mallocator's memory instead.
@@ -92,16 +92,20 @@ When the array can't grow, an append adds nothing and the string is as it was.
 ### Zero at the end
 
 [`CChars::Text`] is a C string: every function that changes the text puts the zero back.  The pointer is good
-until the string next changes.  Three things are not zero terminated:
+until the string next changes.  Three strings can't be read as a C string:
 
-- A string made by [`CChars::InitLength`] or grown by [`CChars::SetLength`] has its zero, and before it
-  characters with whatever was in the memory, until the caller fills them.
+- A string made by [`CChars::InitLength`] or grown by [`CChars::SetLength`] has its zero at the
+  end, but the characters before it are whatever was in the memory until the caller fills them.
 - A string that borrows part of a text (the next section) ends where its length says, with no zero there.
 - A string after [`CChars::_Init`] has no text at all.
 
 A string can hold a zero in its middle (the Append that takes a text and a length copies that many bytes, zeros
-too), and its length counts it.  But the functions that compare and search go through the C string functions and
-stop at the first zero, and so does appending one string to another.
+too), and its length counts it.  What a function does with the characters after that zero depends on the function:
+
+- These stop at the first zero: [`CChars::Compare`], the forms of [`CChars::Equals`] without a length,
+  [`CChars::Contains`] of a text, and appending one string to another.
+- These go by the string's length and look past it: [`CChars::Find`], [`CChars::FindFromEnd`],
+  [`CChars::Occurrences`], [`CChars::StartsWith`], [`CChars::EndsWith`] and [`CChars::Contains`] of one character.
 
 ### Borrowed text
 
@@ -129,28 +133,28 @@ does nothing.
 ### Natural and large forms
 
 [`CChars`] counts its characters in a [`size`] and [`CLargeChars`] in an [`lsize`].  On the hosts the two types are
-the same, and so are the two strings.  On the W65C816 a [`size`] is 16 bits ([Types and
-Objects](types.md#sizes-on-every-target)), so a [`CChars`] can't pass 64 KB and its code is small and quick, and
-[`CLargeChars`] is there for the text that can: a file read whole, the XML a writer builds, the assembly the
-compiler writes out.  They are one template, [`CCharsBase`], given two arrays ([Collection
-Types](collections.md#size-policies)).
+the same, and so are the two strings.  On the W65C816 a [`size`] is 16 bits
+([Types and Objects](types.md#sizes-on-every-target)), so a [`CChars`] can't pass 64 KB and its code is small and
+quick, and [`CLargeChars`] is there for the text that can: a file read whole, the XML a writer builds, the assembly
+the compiler writes out.  They are one template, [`CCharsBase`], given two arrays
+([Collection Types](collections.md#size-policies)).
 
 - A function that finds something returns an index or not found, which is [`ARRAY_ELEMENT_NOT_FOUND`] for the
   natural string and [`ARRAY_LARGE_ELEMENT_NOT_FOUND`] for the large one.
 - A large string appends a natural one ([`CLargeChars::Append(CChars*)`]).  Nothing appends a large string to a
   natural one.
-- A [`CArrayChars`] counts its strings in an [`lsize`]: each string is a natural one, but together they can pass
-  64 KB.
+- A [`CArrayChars`] holds natural strings and counts them in a [`size`].  The array they are in is a large one, so the
+  string objects, 20 bytes each on the W65C816, can together pass 64 KB.
 
-What the 16 bit count does was tested in the `BASELIB_SIZE16` build on the host, which has the W65C816's sizes:
+A 16 bit count sets these limits.  The `BASELIB_SIZE16` build on the host has the same sizes and the same limits:
 
-- A [`CChars`] stopped growing at 52,487 characters, not at 65,534.  The array grows in whole chunks, a chunk there
+- A [`CChars`] stops growing at 52,487 characters, not at 65,534.  The array grows in whole chunks, a chunk there
   is 13,122 bytes, and the fifth chunk would pass 64 KB.  The append that doesn't fit adds nothing, and a debug
   build sets the user's error ([Errors and Logging](errors.md#users-error)).
-- A C string of 65,535 characters or more given to a [`CChars`] is taken as empty, not cut short, with the user's
-  error set in a debug build.  See Not done for what that does to an append.
-- A [`CLargeChars`] made from 70,000 characters, with 70,000 more appended and every one of the first replaced by
-  two, was right at 210,007.
+- A longer C string given to a [`CChars`] is never cut short.  [`CChars::Init(const char*)`] makes an empty string and
+  an Append leaves the string as it was.  [`CChars::Set`] leaves it as it was too, unless the text has 65,535
+  characters or more, which empties it.  A debug build sets the user's error.
+- A [`CLargeChars`] has none of these limits.
 
 ### Building and changing text
 
@@ -166,14 +170,18 @@ Each Append returns the string, so appends chain.
 - **Floats**, through [`FloatToString`] and [`DoubleToString`]: nine significant digits for a `float` and seventeen
   for a `double` (0.1f is `0.100000001`), or rounded to a number of decimals.  [`NumberInit`] must have been
   called: without it the append logs an error and adds nothing.
-- **Bytes for a person to read**: [`CChars::AppendData`] writes the characters that print as they are and the
-  others as escapes or hexadecimal, and [`CChars::AppendData2`] writes the bytes as text if nine in ten of them
-  print and otherwise all as hexadecimal.
+- **Bytes for a person to read**: the [`CChars::AppendData`] that takes the data's length and a most to write puts the
+  characters that print in as they are and the others as escapes or hexadecimal.  The one that takes only a most
+  appends the bytes as they are, up to the first zero.  [`CChars::AppendData2`] writes the bytes as text if nine in
+  ten of them print and otherwise all as hexadecimal.
 
 [`CChars::Insert`], the Remove functions, [`CChars::Replace`] (which returns how many it replaced),
 [`CChars::StripWhitespace`], [`CChars::LowerCase`], [`CChars::UpperCase`] and
-[`CChars::Reverse`] change the text in place.  [`CChars::LeftAlign`] and [`CChars::RightAlign`] append
-a text padded to a width, cutting one that is too long.
+[`CChars::Reverse`] change the text in place.
+
+[`CChars::LeftAlign`] and [`CChars::RightAlign`] append a text padded to a width, cutting one that is too long.  Two
+forms of [`CChars::RightAlign`] take no text: they pad the string itself on its left, all of it or the part from an
+offset on, and leave one that is already wider as it is.
 
 ### Finding and comparing
 
@@ -198,7 +206,7 @@ a length and the characters ([Files](files.md#strings)).
 
 ## Other strings
 
-### A string that doesn't change
+### A string that doesn't grow
 
 A [`CCharsImmutable`] is for a name kept many times over: a font's name, an object's name in StandardLib.  A text
 of up to 11 characters is held in the object itself and costs no allocation.  A longer one is allocated at its
@@ -226,9 +234,11 @@ is given.  [`CArrayChars::Kill`] kills every string and then the array.
   For many distinct texts a hash set is the better collection ([Collection Choice](choosing.md)).
 - **A mallocator.**  [`CArrayChars::Init(CMallocator*)`] makes the array and every string added to it allocate
   from one mallocator, for a list of strings made and thrown away together.
-- **A faked array.**  After [`CArrayChars::Fake`] the array adds borrowed strings, which point into the text they
-  were added from and copy nothing.  Splitting a long text into a faked array makes one small object a part and
+- **A faked array.**  After [`CArrayChars::Fake`] an Add makes a borrowed string, which points into the text it
+  was added from and copies nothing.  Splitting a long text into a faked array makes one small object a part and
   no copy.  The parts are not zero terminated, and the text must outlive the array.
+  [`CArrayChars::AddIfUnique`] and [`CArrayChars::InsertIntoSorted`] add nothing to a faked array and return
+  [`NULL`].
 - **Joining.**  [`CArrayChars::Join`] appends the strings with a separator between them and, if one is given, a
   different one before the last: `a, b and c`.  [`GetListSeparator`] gives those two separators one at a time,
   for a list made as it is written.
@@ -247,10 +257,11 @@ CSV file is one ([`CCSVFileImmutable`]).
 [`StringHelper.h`] is for text held as a plain `char*`.  The code's rule is [`StringCompare`] and not
 `#!text strcmp`: it takes a [`NULL`], and is the same on every target.
 
-- **Comparing.**  [`StringCompare`] and [`StringInsensitiveCompare`] return -1, 0 or 1.  A [`NULL`] sorts before
-  any text and equals a [`NULL`].  [`MemICmp`] compares a length of bytes without case ([`MemICmpLarge`] takes an
-  [`lsize`] length), and [`StrIStr`] finds one text in another without case.  [`StringStartsWith`] says whether a
-  text starts with another, case counting; neither may be [`NULL`].
+- **Comparing.**  [`StringCompare`] and [`StringInsensitiveCompare`] return -1, 0 or 1.  A [`NULL`] sorts before any
+  text and equals a [`NULL`].  [`MemICmp`] compares a length of bytes without case ([`MemICmpLarge`] takes an
+  [`lsize`] length).  It and [`MemCmp`] order bytes as unsigned, so a byte of 0x80 or more comes after ASCII there and
+  before it in [`StringCompare`].  [`StrIStr`] finds one text in another without case.  [`StringStartsWith`] says
+  whether a text starts with another, case counting; neither may be [`NULL`].
 - **Finding a character.**  [`FindChar`] returns a pointer to the first of a character in a text, or to the last if
   asked to look backwards, and [`NULL`] if there is none.  [`FindCharIndex`] starts at an index and returns how far
   past that index the character is, not its place in the whole text: looking for `.` in `a.b.c` from 2 gives 1.
@@ -290,10 +301,10 @@ Inside a program a line ends with `\n` and nothing else.  The text parser refuse
 it ([Parsers and Markup](parsers-and-markup.md#text-parser)), and [`CChars::SplitLines`] and
 [`CChars::AppendNewLine`] know only `\n`.
 
-So text from outside is passified first: [`PassifyNewlines`] makes every line end in a text a `\n`, in place, and
-returns the new length.  A text file does it after reading ([`CTextFile::PassifyNewlines`]), and so do the readers of
-XML, YAML, properties, fonts, meshes, KiCad and Gerber files.  A `\r\n` becomes `\n`, and so does a `\r` alone.  Of
-several `\r` before a `\n` all go.
+So text from outside is passified first: [`PassifyNewlines`] makes every line end in a text a `\n`, in place.  It
+returns the new length, or [`MAX_LSIZE`] if the text had no carriage return and is as it was.  Reading a text file
+leaves the bytes as the file has them, and the caller then calls [`CTextFile::PassifyNewlines`], as the readers of XML
+and YAML files do.  A `\r\n` becomes `\n`, and so does a `\r` alone.  Of several `\r` before a `\n` all go.
 
 [`CountCarriageReturns`] and [`CountLineFeeds`] each count one of the two characters, and [`CountNewLines`] counts a
 text's line ends.  If the text has both carriage returns and line feeds and not the same
@@ -382,7 +393,7 @@ a [`CArrayUint16`] for UTF-16.  The caller then does these in order:
 | Returns | Meaning |
 |---|---|
 | -1 | It reached the end of the text. |
-| 1 | It wrote as many elements as it was asked to, or a character more, and stopped.  Call it again. |
+| 1 | It wrote as many elements as it was asked to, finishing the last character, and stopped.  Call it again. |
 | 0 | The text isn't valid, or the output encoding isn't one it writes. |
 
 The most to write is counted in elements of the output (bytes or 16 bit units) and checked before each character.
@@ -391,16 +402,16 @@ nothing.
 
 Written as Latin-1, a character Latin-1 doesn't have is a question mark, and so is a joined character.
 
-[`UTF8ToLatin1`] and [`Latin1ToUTF8`] convert a string and append it to another.  [`UTF8ToLatin1`] refuses the whole text
-when it isn't valid or has a character Latin-1 hasn't, where the writer writes a question mark: it is for names, which
-must come out as they were or not at all.  An accent written as a character of its own after its letter is one Latin-1
-hasn't.  [`Latin1ToUTF8`] can't fail, as every byte is a character.
+[`UTF8ToLatin1`] and [`Latin1ToUTF8`] convert a string and append it to another.  [`UTF8ToLatin1`] refuses the whole
+text when it isn't valid or has a character Latin-1 hasn't, where the writer writes a question mark: it is for names,
+which must come out as they were or not at all.  An accent written as a character of its own after its letter is one
+Latin-1 hasn't.  [`Latin1ToUTF8`] can't fail, as every byte is a character.
 
 ## Regular expressions
 
-A [`CRegex`] is a regular expression in the syntax an editor's Find takes (Java's, which for what is here is
-ECMAScript's too).  [`CRegex::Compile`] compiles a pattern once, and [`CRegex::MatchAt`] and [`CRegex::Find`] then
-match it against any text.  The text is a pointer and a length: it needn't end with a zero and may have zeros in it.
+A [`CRegex`] is a regular expression in the syntax an editor's Find takes (Java's in the main).  [`CRegex::Compile`]
+compiles a pattern once, and [`CRegex::MatchAt`] and [`CRegex::Find`] then match it against any text.  The text is a
+pointer and a length: it needn't end with a zero and may have zeros in it.
 
 ### Syntax
 
@@ -601,30 +612,26 @@ TestBaseLib has these:
 
 - TestChars checks [`CChars`]: replacing, inserting, splitting, aligning, removing, finding out of bounds,
   stripping, reading and writing, and a [`CLargeChars`] of 70,017 characters.  [`CArrayChars`] is tested there
-  too (reading and writing, joining), and TestCharsHelper checks the two intersections.
+  too (reading and writing, joining), and TestCharsHelper checks [`CCharsHelper::Intersect`] and the tests of a
+  character for white space.
 - TestStringHelper checks the C string functions: comparing, finding, lists of texts, whole words, numbers as
   text.  TestEscapeCodes checks the escapes.
-- TestCharsImmutable checks only that one reads and writes and how big it is.  TestListCharsMinimal checks the
-  packed list.
-- TestUTF8 and TestUTF16 check the readers on files of each, joined characters included.  TestUnicode and
-  TestUnicodeWriter convert each way, Latin-1 too, and check that four kinds of bad input are refused.
+- TestReuseAllocator and TestScratchPadAllocator check a string and an array of strings with a mallocator of their
+  own, and TestArrayGrowFails a string that can't grow.
+- TestCharsImmutable checks reading and writing, the object's size, [`CCharsImmutable::Set`], how a text starts and
+  ends, and finding from the end.  TestListCharsMinimal checks the packed list.
+- TestUTF8 and TestUTF16 check the readers on files of each, joined characters included, and on text that isn't
+  valid.  TestUnicode and TestUnicodeWriter convert each way, Latin-1 too, and check that bad input is refused.
 - TestRegex checks the syntax, the errors, groups, repeats, case, finding, giving up and replacements.
   TestTextSearch and TestNameMatcher check those two.
 
 HCP65's TestBaseLib65 runs TestBaseLib's tests compiled for the 65C64 and the W65C816.
 
 These have no test of their own: [`CountNewLines`]; [`StrCpySafe`] and [`StrCatSafe`]; appending a float to a string;
-[`CExternalString`], which the compiler's tests use; most of a [`CCharsImmutable`]'s reading functions; and a string
-or an array of strings with a mallocator of its own.
+[`CExternalString`], which the text parser's tests and the compiler's use; [`CCharsHelper::InverseIntersect`]; and
+some of a [`CCharsImmutable`]'s reading functions.
 
 ## Not done
-
-A fault, read from the code and not tested:
-
-- [`CListCharsMinimal::IndexOf`] returns -1 for not found, which is [`ARRAY_ELEMENT_NOT_FOUND`] only because
-  both are every bit set.
-
-And what isn't there:
 
 - Case, order and word characters outside ASCII.  Nothing folds `É` to `é`, sorts by a language's rules or
   normalises text.
