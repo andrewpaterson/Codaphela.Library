@@ -310,6 +310,12 @@ InitDivide:
 InitDivided:
 		ldy CFatClusterCache_muiSectorsPerCluster
 		sta [[D + F_THIS]:24 + Y]
+		; muiBytesForBits = (muiSectorsPerCluster + 7) / 8.
+		clc
+		adc 7
+		lsr A
+		lsr A
+		lsr A
 		ldy CFatClusterCache_muiBytesForBits
 		sta [[D + F_THIS]:24 + Y]
 		lda [D + F_ARGUMENT1]
@@ -1099,7 +1105,7 @@ CacheSectorRead:
 		tya
 		and 0xFF
 		beq ReturnFalseShort
-		; SetCachedSector and SetDirtySector check the index against muiBytesForBits.
+		; SetCachedSector and SetDirtySector check the index against muiSectorsPerCluster.
 		jsr ThisCluster
 		ldx [D + F_ARGUMENT2]
 		jsr IndexInBits
@@ -1113,11 +1119,11 @@ CacheSectorDone:
 		jmp ReturnTrue
 
 
-; Carry clear if X is less than muiBytesForBits (SetCachedSector and SetDirtySector's check).
+; Carry clear if X is less than muiSectorsPerCluster (SetCachedSector and SetDirtySector's check).
 IndexInBits:
 		.width (A, X), 16
 		txa
-		ldy CFatClusterCache_muiBytesForBits
+		ldy CFatClusterCache_muiSectorsPerCluster
 		cmp [[D + F_THIS]:24 + Y]
 		rts
 
