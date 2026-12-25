@@ -69,20 +69,16 @@ static const SCPPOperator gasCPPOperators[] =
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool IsCPPAssignment(ECppTokens eToken)
+static inline bool HasCPPOperatorFlag(ECppTokens eToken, uint8 uiFlag)
 {
-	return ((size)eToken < NUM_CPP_OPERATORS) && ((gasCPPOperators[eToken].uiFlags & CPPOF_ASSIGNMENT) != 0);
+	return ((size)eToken < NUM_CPP_OPERATORS) && ((gasCPPOperators[eToken].uiFlags & uiFlag) != 0);
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool IsCPPComparison(ECppTokens eToken)
-{
-	return ((size)eToken < NUM_CPP_OPERATORS) && ((gasCPPOperators[eToken].uiFlags & CPPOF_COMPARISON) != 0);
-}
+bool IsCPPAssignment(ECppTokens eToken) { return HasCPPOperatorFlag(eToken, CPPOF_ASSIGNMENT); }
+
+
+bool IsCPPComparison(ECppTokens eToken) { return HasCPPOperatorFlag(eToken, CPPOF_COMPARISON); }
 
 
 //////////////////////////////////////////////////////////////////////////
