@@ -2795,6 +2795,7 @@ void CCodabase::SetIterationRefused(bool bRefused)
 // were given.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: every direct call is begun, locked and ended so, and this one never asks the session.
 OIndex CCodabase::NextStoredIndex(SIndexTreeFileIterator* psIterator)
 {
 	OIndex	oi;
