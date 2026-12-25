@@ -337,7 +337,7 @@ is inside no group is the error "There is a ) with no ( before it."
 
 Compiles one thing and its repeat, if it has one: `x`, `x*`, `x+?`, `x{2,3}`.  It compiles the thing (ParseAtom),
 reads the repeat after it (ParseQuantifier), and if there is one turns the thing's instructions into the repeat
-(Repeat).  A second repeat straight after the first (`a**`) is an error.
+(Repeat).  A second repeat straight after the first (`a**`, `a{2}{3}`) is an error.
 
 - `pbNullable`: gets whether it can match nothing: the thing can, or the repeat's least count is 0.
 - Returns: false if the pattern is wrong or too big.

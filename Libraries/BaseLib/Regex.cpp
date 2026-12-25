@@ -465,7 +465,10 @@ bool CRegex::ParseQuantified(CTextParser* pcParser, bool* pbNullable)
 	uint16	uiMaximum;
 	char	c;
 	int		iQuantifier;
+	uint16	uiSecondMinimum;
+	uint16	uiSecondMaximum;
 	bool	bLazy;
+	bool	bSecondLazy;
 	bool	bNullable;
 
 	uiAtom = masProgram.NumElements();
@@ -488,6 +491,21 @@ bool CRegex::ParseQuantified(CTextParser* pcParser, bool* pbNullable)
 	if ((c == '*') || (c == '+') || (c == '?'))
 	{
 		return Error(pcParser, "A repeat can't follow a repeat: put the first in a group.");
+	}
+	if (c == '{')
+	{
+		//A count is a repeat too; a { that doesn't start one is a character.
+		pcParser->PushPosition();
+		iQuantifier = ParseQuantifier(pcParser, &uiSecondMinimum, &uiSecondMaximum, &bSecondLazy);
+		pcParser->PopPosition();
+		if (iQuantifier < 0)
+		{
+			return false;
+		}
+		if (iQuantifier > 0)
+		{
+			return Error(pcParser, "A repeat can't follow a repeat: put the first in a group.");
+		}
 	}
 	*pbNullable = bNullable || (uiMinimum == 0);
 	return Repeat(pcParser, uiAtom, uiMinimum, uiMaximum, bLazy, bNullable);

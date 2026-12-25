@@ -443,7 +443,7 @@ Some things a reader may not expect:
 
 Look ahead and look behind, named groups, `\u` and Unicode classes, POSIX classes (`[[:alpha:]]`), flags written
 in the pattern (`(?i)`), possessive repeats and atomic groups.  A group that starts `(?` and isn't `(?:` is an
-error.  A repeat straight after a repeat (`a**`) is an error too: the first goes in a group.
+error.  A repeat straight after a repeat (`a**`, `a*{2}`) is an error too: the first goes in a group.
 
 ### Compiling
 

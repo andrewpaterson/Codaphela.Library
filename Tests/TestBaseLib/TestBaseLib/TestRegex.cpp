@@ -404,6 +404,11 @@ void TestRegexErrors(void)
 	AssertInt(2, RegexErrorAt("a**"));
 	AssertInt(2, RegexErrorAt("a+*"));
 	AssertInt(3, RegexErrorAt("a??+"));
+	AssertInt(2, RegexErrorAt("a*{2}"));
+	AssertInt(4, RegexErrorAt("a{2}{3,}"));
+	AssertInt(3, RegexErrorAt("a+?{1,2}"));
+	AssertInt(-1, RegexErrorAt("a*{b"));
+	AssertInt(-1, RegexErrorAt("a*{,2}"));
 	AssertInt(6, RegexErrorAt("a{3,2}"));
 	AssertInt(1, RegexErrorAt("\\"));
 	AssertInt(1, RegexErrorAt("\\q"));
