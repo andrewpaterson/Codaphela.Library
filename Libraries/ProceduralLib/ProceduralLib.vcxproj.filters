@@ -49,6 +49,9 @@
     <Filter Include="Source\Behaviour\Decision\Needs">
       <UniqueIdentifier>{c64c0886-86f6-405b-addb-e7e087c136c5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Behaviour\Decision\Offers">
+      <UniqueIdentifier>{631688d1-462e-43a2-813e-7c415793450f}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BehaviourItems.cpp">
@@ -56,6 +59,9 @@
     </ClCompile>
     <ClCompile Include="BehaviourNeeds.cpp">
       <Filter>Source\Behaviour\Decision\Needs</Filter>
+    </ClCompile>
+    <ClCompile Include="BehaviourOffers.cpp">
+      <Filter>Source\Behaviour\Decision\Offers</Filter>
     </ClCompile>
     <ClCompile Include="IsosurfaceGrid.cpp">
       <Filter>Source\Isosurface</Filter>
@@ -229,6 +235,9 @@
     </ClInclude>
     <ClInclude Include="BehaviourNeeds.h">
       <Filter>Source\Behaviour\Decision\Needs</Filter>
+    </ClInclude>
+    <ClInclude Include="BehaviourOffers.h">
+      <Filter>Source\Behaviour\Decision\Offers</Filter>
     </ClInclude>
     <ClInclude Include="BehaviourPlace.h">
       <Filter>Source\Behaviour\Decision\Items</Filter>

@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClCompile Include="BehaviourItems.cpp" />
     <ClCompile Include="BehaviourNeeds.cpp" />
+    <ClCompile Include="BehaviourOffers.cpp" />
     <ClCompile Include="IsosurfaceGrid.cpp" />
     <ClCompile Include="MarchingCubes.cpp" />
     <ClCompile Include="IsosurfaceFit.cpp" />
@@ -80,6 +81,7 @@
   <ItemGroup>
     <ClInclude Include="BehaviourItems.h" />
     <ClInclude Include="BehaviourNeeds.h" />
+    <ClInclude Include="BehaviourOffers.h" />
     <ClInclude Include="BehaviourPlace.h" />
     <ClInclude Include="IsosurfaceGrid.h" />
     <ClInclude Include="MarchingCubes.h" />
