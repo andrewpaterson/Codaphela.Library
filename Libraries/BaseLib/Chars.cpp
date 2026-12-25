@@ -622,7 +622,7 @@ void CCharsBase<STRING, TEXT>::SetNonNull(const char* szString, Count uiLen)
 		Unfake();
 		mcText.Resize(uiLen);
 	}
-	if (mcText.NumElements() == uiLen)
+	if ((mcText.NumElements() == uiLen) && !mcText.IsMalloc(&gcNullAllocator))
 	{
 		TEXT::SizePolicy::Copy(mcText.GetData(), szString, uiLen);
 	}

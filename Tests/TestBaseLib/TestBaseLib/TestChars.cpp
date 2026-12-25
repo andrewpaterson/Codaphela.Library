@@ -1223,6 +1223,26 @@ void TestCharsAppendTooLong(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A borrowed text is never written over, not by one as long as it either.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsSetBorrowed(void)
+{
+	CChars	sz;
+	char	szBuffer[] = "Hello";
+
+	sz.Fake(szBuffer);
+	sz.Set("World");
+	AssertString("Hello", szBuffer);
+	AssertString("Hello", sz.Text());
+	sz.Set("Worlds");
+	AssertString("Hello", sz.Text());
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1261,6 +1281,7 @@ void TestChars(void)
 	TestCharsCopyFakePart();
 	TestCharsInsertCount();
 	TestCharsAppendTooLong();
+	TestCharsSetBorrowed();
 
 	TestStatistics();
 }
