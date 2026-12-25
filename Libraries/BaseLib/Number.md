@@ -658,6 +658,13 @@ Compares the number, without its sign, to 1.
 
 - Returns: -1 if it is below 1, 0 if it is 1, and 1 if it is above.
 
+### [`CNumber::PrivateDigit`]
+
+Puts cValue, -9 to 9, at iDigit of this number, which the caller has just made 0, and sets its sign, for each form of
+Digit.  Any other value makes a not-a-number.
+
+- Returns: the number.
+
 ### [`CNumber::PrivateInit`]
 
 Zeroes the whole number, header and digits, for a precision, and sets the two counts: the default's, or the ones
