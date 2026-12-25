@@ -5,7 +5,7 @@ matrices, a quaternion, a few solid shapes with a ray to test them against, and 
 has a virtual function or a constructor that does more than set its numbers, so an array of vectors is an array of
 their numbers.  Only the classes that merge and split lines allocate.
 
-This page says which way round everything is first, as that is what a caller gets wrong, and then goes through the
+This page starts with which way round everything is, as that is what a caller gets wrong.  Then it goes through the
 vectors, the matrices and rotations, the shapes and the lines.  The images, meshes and scenes built from these are
 SupportLib's.
 
@@ -55,8 +55,11 @@ Float4x4Multiply(&sBoth, &sMove, &sTurn);              //(1, 0, 0) goes to (0, 1
 ```
 
 **Names.**  The functions that aren't members are named for their type, and take where to put the answer first:
-`Float32Vec3Add(&sOut, &sA, &sB)`.  Two spellings live side by side.  A member is [`SFloat32Vec3::Normalize`] and
-[`SVec2::Maximise`]; a function is [`Float32Vec3Normalise`] and [`Float32Vec3Maximize`].
+`Float32Vec3Add(&sOut, &sA, &sB)`.  A member and the function beside it differ by an s and a z:
+
+- The members are Normalize and Maximise ([`SFloat32Vec3::Normalize`], [`SVec2::Maximise`]).
+- The functions are Normalise and Maximize ([`Float32Vec3Normalise`], [`Float32Vec3Maximize`]).
+- [`QuaternionNormalize`] is a function and has the z.
 
 **Lines** are different from all of the above: whole numbers, two dimensions, and directions named as a compass
 with names of its own (see [Lines on a grid](#lines-on-a-grid)).  A line has a start and an end but no left or
@@ -77,7 +80,7 @@ type to square it in.  RasterLib makes three more straight from the templates, w
 | [`int32`] | [`SInt32Vec2`] | [`SInt32Vec3`] | [`SInt32Vec4`] | [`int64`] |
 | [`int64`] | [`SInt64Vec2`] | [`SInt64Vec3`] | [`SInt64Vec4`] | [`int64`]: there is nothing wider |
 | `#!text int` | [`SIntVec2`] | [`SIntVec3`] | [`SIntVec4`] | the type twice as wide |
-| [`size`] | [`SSizeVec2`] | | | the unsigned type twice as wide |
+| [`size`] | [`SSizeVec2`] | | | the unsigned type twice as wide as an `#!text int`: on a 64 bit build that is a [`uint64`], no wider than the [`size`] |
 | [`uint32`] | [`SUInt32Vec2`] | | | [`uint64`] |
 
 They exist for what the other libraries measure in:
@@ -94,9 +97,9 @@ They exist for what the other libraries measure in:
 - **[`SInt32Vec3`] and [`SInt64Vec3`]** are RasterLib's: positions in whole numbers, and normals and light
   directions in 64 bits.
 
-The `#!text int` vectors are as wide as the target's `#!text int`, which is 16 bits on the W65C816.  Nothing but
-tests uses them, the [`int16`] vectors, [`SInt64Vec2`] or [`SInt64Vec4`].  [`SFloat64Vec4`] is the rows of an
-[`SDouble4x4`] and nothing else uses it.
+The `#!text int` vectors are as wide as the target's `#!text int`, which is 16 bits on the W65C816.  Only
+tests use the `#!text int` vectors, the [`int16`] vectors, [`SInt64Vec2`] and [`SInt64Vec4`].  [`SFloat64Vec4`] is
+the rows of an [`SDouble4x4`] and nothing else uses it.
 
 ### What the templates give
 
@@ -107,7 +110,7 @@ A vector's elements are public fields, `x`, `y`, then `z`, then `w`.  The templa
 - `+`, `-`, `+=`, `-=` between vectors, `*`, `/`, `*=`, `/=` by one number, and `==` and `!=`;
 - [`SVec2::Init`], [`SVec2::Zero`], [`SVec2::Add`] and [`SVec2::Subtract`] for code that doesn't use operators;
 - [`SVec2::SquareMagnitude`], which squares and adds in the wider type and returns it, and [`SVec2::Magnitude`],
-  its square root as an element;
+  the length: a [`float64`] for the [`float64`] vectors and a [`float32`] for all the others, whole numbers included;
 - [`SVec2::Save`] and [`SVec2::Load`].
 
 [`SVec2`] alone has two more, for a vector used as a size.  [`SVec2::Contains`] is whether a point is inside it,
@@ -116,16 +119,19 @@ from 0 up to but not including each element.  [`SVec2::Maximise`] grows each ele
 The operators return the template, not the struct.  That is assigned to a struct without a cast, but a member of the
 struct can't be called on it: `(sA + sB).Normalize()` doesn't compile.
 
-Each struct adds [`SFloat32Vec3::Print`], which writes it as `[  345,    1]` with its elements lined up, and an
-array type ([`CArrayFloat32Vec3`], [`CArrayInt32Vec2`]).  The [`float32`] vectors of two and three have a large
-array as well ([`CArrayLargeFloat32Vec3`]), as a mesh's positions pass 64KB on the W65C816
+Each struct adds a Print, which writes it with its elements lined up.  [`SInt32Vec2::Print`] writes
+`[  345,    1]`, and [`SFloat32Vec3::Print`] writes `[ 345.34,   0.00,  53.00]`, two decimals unless asked otherwise.
+
+Each has an array type as well ([`CArrayFloat32Vec3`], [`CArrayInt32Vec2`]).  The [`float32`] vectors of two and three
+also have a large array ([`CArrayLargeFloat32Vec3`]), as a mesh's positions pass 64KB on the W65C816
 ([Collection Types](collections.md)).
 
 ### Functions beside each
 
 | Functions | What they do |
 |---|---|
-| `Dot`, `Cross` | The dot product.  The cross product of two vectors of three, and for vectors of two the one number that is its z ([`Float32Vec2Cross`]), positive when the second is anticlockwise of the first.  Vectors of four have none. |
+| `Dot` | The dot product.  The two unsigned vectors have none. |
+| `Cross` | For vectors of three, the cross product.  For vectors of two, one number: x1 y2 - y1 x2, positive when the second is anticlockwise of the first ([`Float32Vec2Cross`]).  Vectors of four and the unsigned vectors have none. |
 | `Add`, `Subtract`, `Scale` | As named. |
 | `Minimize`, `Maximize` | The smaller, or the larger, of each element. |
 | `MinMax` | The smallest and largest of each element over an array.  No points leaves both as they were. |
@@ -142,7 +148,8 @@ The float vectors have more:
 - [`Float32Vec3TransformNormal`] uses the matrix as it is.  A normal put through a matrix that scales comes out
   the wrong length, and through one that scales its axes differently, the wrong direction.
 - [`Float32Vec3RotateAboutNormalisedAxis`] turns a point about a unit axis through the origin.
-- [`SFloat32Vec3::Copy`] takes a vector of another size, dropping elements or filling them with 0.
+- The vectors of three and four have a Copy, which takes a vector of another size, dropping elements or filling them
+  with 0 ([`SFloat32Vec3::Copy`]).
 
 Two belong to [`SFloat64Vec2`] alone, for drawings:
 
@@ -160,16 +167,19 @@ way.  A plain array's stride is the vector's own size.
 
 ### Whole number vectors
 
-The integer vectors do their arithmetic in their own type, but what easily passes it comes out in a wider one:
+The whole number vectors add, subtract and divide in their elements' type.  Some results that would easily overflow it
+are returned in a wider type, and some aren't:
 
 - [`SVec2::Magnitude`] is a [`float32`], so (1, 1) is 1.414 long, and an [`SInt16Vec2`] of (30,000, 30,000) is
   42,426.4.
 - [`Int32Vec2Dot`] and the other `Dot`s return the type [`SVec2::SquareMagnitude`] adds up in: an [`int32`] for
-  [`int16`]s, an [`int64`] for [`int32`]s and for [`int64`]s.  For [`int64`] there is none wider: two elements of
-  3,037,000,500 squared and added overflow it.  So do three or four products of nearly the largest [`int16`] or
-  [`int32`].
+  [`int16`]s, an [`int64`] for [`int32`]s and for [`int64`]s.  For [`int64`] there is none wider: one element of
+  3,037,000,500 squared overflows it, and so do two of 2,147,483,648 squared and added.  Three or four products of
+  nearly the largest [`int16`] or [`int32`] overflow the wider type too.
 - The `Cross` of two vectors of two returns the same type as their `Dot`: (300, 0) crossed with (0, 300), as
   [`int16`]s, is 90,000.  Only an [`int64`]'s can overflow it.
+- The `Cross` of two vectors of three is a vector of the same type, so it wraps: (300, 0, 0) crossed with (0, 300, 0),
+  as [`int16`]s, has a z of 24,464.
 - `Scale` takes a [`float32`] and rounds towards zero.  The product is made in [`float32`], which holds 24 bits, so an
   [`int64`] of 16,777,217 scaled by 1 comes back as 16,777,216.
 - Dividing cuts each element's fraction off, towards zero.
@@ -186,7 +196,7 @@ that is a field of an object.  [Types and Objects](types.md#types-by-number) has
 [how a value is saved by its type](types.md#saving-a-value-by-its-type).
 
 The other vectors have no type number.  Every vector and matrix, and the quaternion, has [`NAMED_CLASS`], so it can
-say its own class's name.
+say its own class's name.  The quaternion has only that: it can't be saved and has no type number.
 
 ## Equal and nearly equal
 
@@ -216,6 +226,7 @@ An [`SFloat4x4`] is made by one of these, each of which sets all 16 numbers:
 | Function | Makes |
 |---|---|
 | [`SFloat4x4::Identity`], [`Float4x4Identity`] | No change. |
+| [`SFloat4x4::Init(SFloat32Vec3*, SFloat32Vec3*, SFloat32Vec3*, SFloat32Vec3*)`] | A matrix from its rows: where the three axes go, and where the origin goes. |
 | [`Float4x4Translation`] | A move. |
 | [`Float4x4RotationX`], [`Float4x4RotationY`], [`Float4x4RotationZ`] | A turn about an axis. |
 | [`Float4x4RotationVector`] | A turn about any axis through the origin, given as a unit vector. |
@@ -228,9 +239,11 @@ There is no maker for a scale alone.  A caller multiplies the rows: `sMatrix.x *
 two it multiplies.
 
 **The inverse.**  [`SFloat4x4::Inverse`] divides the adjoint by the determinant, both worked out in [`float64`].  It
-returns false, and writes nothing, for a matrix whose axes are in one plane or nearly so.  A small determinant alone
-isn't that, as small axes have one too: one under 0.00001 ([`SMALL_NUMBER`]) is measured against the lengths of the
-axes.  How far the position is from the origin doesn't matter.
+returns false, and writes nothing, for a matrix whose axes are in one plane or nearly so.
+
+A small determinant doesn't by itself mean that, as small axes give a small determinant too.  So a determinant under
+0.00001 ([`SMALL_NUMBER`]) is refused only if it is also under 0.00001 times the lengths of the three axes multiplied
+together, or too small for a [`float32`] to hold in full.  How far the position is from the origin doesn't matter.
 
 **Taking a matrix apart.**  [`Float4x4Decompose`] splits a matrix into a scale along each axis, a rotation and a
 position, and [`Float4x4Compose`] puts them back.  SupportLib's animation blends two transforms this way, part by
@@ -270,11 +283,12 @@ angle, and in `w` the cosine of half the angle.  It turns the same way as the ma
 | [`QuaternionSlerp`] | A rotation part of the way from one to another, the shorter way round and at a steady rate. |
 | [`Float4x4RotationQuaternion`] | The matrix of a rotation. |
 | [`QuaternionRotationMatrix`] | The rotation of a matrix whose rows are units at right angles. |
+| [`QuaternionDot`] | The four products added: 1 or -1 for two unit quaternions that are the same rotation. |
 
-Two quaternions that are nearly the same are blended in a straight line, as the steady formula divides by almost
-nothing there.
+[`QuaternionSlerp`] blends two quaternions that are nearly the same in a straight line, as its formula for a steady turn
+divides by almost nothing there.
 
-That is all there is.  The struct's operators add, subtract and scale its four numbers, which isn't rotating.
+The struct's operators add, subtract and scale its four numbers, which isn't rotating.
 There is no product of two quaternions and no turning of a vector by one: a caller makes the matrix.
 
 ## Shapes
@@ -333,8 +347,8 @@ An [`SFloat32Ray`] is an origin and a direction.  The direction needn't be a uni
 lengths of it, so a hit at 2 is two directions from the origin.  [`SFloat32Ray::Init`] works out what every test
 uses again, and returns false for a direction of no length.  [`SFloat32Ray::GetPoint`] is the point at a distance.
 
-Both tests take the furthest distance to look, and count a meeting at exactly the origin and at exactly that
-distance.
+[`SFloat32Ray::MeetTriangle`] and [`SFloat32Ray::MeetBounds`] both take the furthest distance to look, and count a
+meeting at exactly the origin and at exactly that distance.
 
 **A triangle.**  [`SFloat32Ray::MeetTriangle`] gives how far along the ray the triangle is and where on the
 triangle, as an [`SFloat32RayHit`]: the share of the second corner and of the third.
@@ -344,10 +358,9 @@ triangle, as an [`SFloat32RayHit`]: the share of the second corner and of the th
 - A ray lying in the triangle's plane, edge on, misses it.
 - A triangle behind the origin is missed.
 
-The test is the watertight one of Woop, Benthin and Wald that [`Float32Ray.h`] cites.  It is chosen for the edges:
-two triangles that share an edge each work out the same number for it, with opposite signs, so a ray down the edge
-meets one of them or both and never slips between.  The numbers are made in [`float64`], where a product of two
-[`float32`]s is exact.
+The test is the watertight one of Woop, Benthin and Wald (2013).  It is made for the edges: two triangles that share
+an edge each work out the same number for it, with opposite signs, so a ray down the edge meets one of them or both
+and never slips between.  The numbers are made in [`float64`], where a product of two [`float32`]s is exact.
 
 **A bounds.**  [`SFloat32Ray::MeetBounds`] is whether the ray passes through the bounds, and how far along it
 goes in, which is 0 when it starts inside.  The sides count as in, so a ray that runs along a face or an edge
@@ -355,13 +368,14 @@ meets it.  The far side is pushed out by a few roundings ([`FLOAT32_RAY_ROUNDING
 misses a triangle the bounds holds.  A bounds with nothing in it is never met.
 
 SupportLib's mesh face tree calls both: a tree of bounds finds the few triangles a ray could meet, and then the
-triangles are tested.  Its scene picking tests a posed mesh's bounds before anything else.
+triangles are tested.  Its scene picking tests a posed mesh's bounds before anything else.  The mesh face tree also
+finds the closest point of a triangle to a point with [`SFloat32Triangle::ClosestPoint`].
 
 ## Lines on a grid
 
 The line classes are for the wires of a circuit drawing: lines on a whole number grid, merged where they run along
-each other and split where they join.  They were ported from Logicim, the Java program LogiCim is the C++ version
-of, where they are its `net.common.geometry` package.
+each other and split where they join.  They are ported from the `net.common.geometry` package of Logicim, a Java
+program.  LogiCim, with a capital C, is its C++ version.
 
 Nothing uses them yet.  LogiCim's own wires are merged and split by code of its own in LogicimLib, written for the
 same job ([`LogicimLib/TraceLines.h`]).
@@ -381,9 +395,13 @@ worked out when the line is made.
 
 The names are Logicim's and not a map's, where east is the way x goes up.
 
-A wire is a north, south, east or west line.  A line that is [`LD_Cannot`] can be held, but almost nothing works
-on it: no point is on it ([`CLine::IsPositionOn`]), it overlaps nothing, and the merging and the cache below pass
-it by or drop it.  [`CLine::InitOrthogonal`] makes a line only if it isn't one, and returns false otherwise.
+A wire is a north, south, east or west line.  This page calls an east or west line horizontal, and a north or south
+line vertical, as the functions' names do.
+
+A line that is [`LD_Cannot`] can be held, but almost nothing works on it: no point is on it ([`CLine::IsPositionOn`]),
+it overlaps and touches nothing, and the merging and the cache below pass it by or drop it.  [`CLine::InitOrthogonal`]
+sets the line only if it would run north, south, east or west.  For any other it returns false and leaves the line as
+it was.
 
 [`CLine::GetX`] is a north or south line's x and [`CLine::GetY`] an east or west line's y.  Asked of the wrong
 kind, each logs an error and returns the start's.
@@ -440,28 +458,28 @@ A [`CPositions`] is a set of grid points.  Adding one that is there does nothing
 starts it with both ends of every line.  The points are kept in columns, a [`CPositionColumn`] for each x in the
 order the x's were first added, and [`CPositions::CalculatePositions`] gives them sorted by x and then y.
 
-A [`CLinePositionCache`] answers which line passes through a point.  It copies the lines it is made from into
-rows: the east and west lines by their y, the north and south lines by their x.  Slanted lines aren't copied.
+A [`CLinePositionCache`] answers which line passes through a point.  It copies the lines it is made from and files them
+by coordinate: the horizontal lines by their y, the vertical lines by their x.  Slanted lines and lines of no length
+aren't copied.
 
-- [`CLinePositionCache::GetHorizontalLine`] and [`CLinePositionCache::GetVerticalLine`] return the first line of
-  the point's row that the point is on, ends counting, or [`NULL`].
-- [`CLinePositionCache::Split(int32, int32)`] cuts the lines through a point in two there, the row's and the column's,
-  but not one that the point is an end of.  Each half runs from its lower end to its higher, and the two go after the
-  other lines of their row.
-- [`CLinePositionCache::GetLines`] adds every line to an array: the rows in the order their y's were first met,
-  then the columns.
+- [`CLinePositionCache::GetHorizontalLine`] and [`CLinePositionCache::GetVerticalLine`] return the first line of that
+  kind that the point is on, ends counting, or [`NULL`].  The pointer is good until the cache is next changed.
+- [`CLinePositionCache::Split(int32, int32)`] cuts every line that passes through a point in two there, horizontal and
+  vertical, but not one that the point is an end of.  Each half runs from its lower end to its higher, and the two go
+  after the other lines with the same coordinate.
+- [`CLinePositionCache::GetLines`] adds every line to an array: the horizontal lines, by y in the order the y's were
+  first met, then the vertical lines, by x in the same way.
 
-A pointer the cache returns is good until the cache is next changed.  A split cuts every line the point is inside of.
-The two Get functions find only the first line through a point, so [`CalculateLineJunctions`] is for lines that have
-been merged, where no two on a row share a point but at their ends.
+[`CalculateLineJunctions`] looks at only the first line the two Get functions find, so it is for lines that have been
+merged, where no two of a kind share a point.  In a cache that has been split, two pieces share each point cut at.
 
-Both find a column or a row through a [`CHashMapIntTemplate`] from the coordinate to an index into an array, so
-the order things were added in is kept.
+[`CPositions`] and [`CLinePositionCache`] each find a coordinate's points or lines through a [`CHashMapIntTemplate`]
+from the coordinate to an index into an array, so the order things were added in is kept.
 
 ### Splitting
 
-A wire ends at a junction.  [`CalculateLineJunctions`] finds them: of the points it is given, those where a row's
-line and a column's line both are and at least one of them carries on through.
+A wire ends at a junction.  [`CalculateLineJunctions`] finds them: of the points it is given, those where a
+horizontal and a vertical line meet and at least one of them carries on through.
 
 - A T is a junction: one line ends on the other's middle.
 - A corner isn't: both lines end there, and neither needs cutting.
@@ -484,12 +502,13 @@ A caller with the lines of a drawing does this:
 3. [`SplitLines`], which gives the pieces: each runs from one junction or end to the next.  Slanted lines aren't
    among them.
 
-Merging the pieces again gives back the lines of step 1, less the slanted ones.
+Merging the pieces again gives the lines of step 1, less the slanted ones and those of no length, but not quite as they
+were.  The horizontal lines come before the vertical ones, and a line that was cut runs from its lower end to its
+higher.
 
 ### What the port changed
 
-This list is from the port's comments and its first write-up.  Logicim's Java isn't in these repositories, so what
-the list says of Logicim wasn't checked against it.
+What this list says of Logicim is from the port's comments, as Logicim's Java isn't in these repositories.
 
 - Logicim's `Line.createLine` is [`CLine::InitOrthogonal`].  Its `Line.lines`, which makes several at once, isn't
   ported.
@@ -508,8 +527,14 @@ All of these are TestBaseLib's, and HCP65's TestBaseLib65 runs TestBaseLib's tes
 
 | Test | Checks |
 |---|---|
-| TestFloat32Vec2 to TestIntVec4, one for each of 18 vectors | `+=`, [`SFloat32Vec3::Print`] and [`SVec2::Magnitude`].  TestFloat32Vec4 also makes one from a vector of three.  TestFloat32Vec3 normalises vectors of no length, for all six float vectors.  TestIntVec2 checks the whole number vectors' lengths, `Dot`s, `Cross`es of vectors of two and `Lerp`s, some of each size, and TestFloat64Vec4 [`SDouble4x4`]'s Init and the matrices' Print. |
-| TestQuaternion | The quaternion's matrix against [`Float4x4RotationX`], Y and Z, and back; [`QuaternionSlerp`]; [`Float4x4Decompose`] and [`Float4x4Compose`], with a mirror. |
+| TestFloat32Vec2 to TestIntVec4, one for each of 18 vectors | `+=`, Print and [`SVec2::Magnitude`]. |
+| TestFloat32Vec2, TestFloat32Vec4 and the three TestFloat64Vecs | Also `TransformCoord` and `TransformNormal` of a vector into itself. |
+| TestFloat32Vec3 | Also a number times a vector, [`GetIndex`], and normalising vectors of no length, of all six float vectors. |
+| TestFloat32Vec4 | Also a vector of four made from a vector of three. |
+| TestFloat64Vec4 | Also [`SDouble4x4`] made from its rows, and the matrices' Print. |
+| TestIntVec2, TestIntVec3, TestIntVec4 | Also dividing.  TestIntVec2 checks the whole number vectors' lengths, `Dot`s, `Cross`es of vectors of two and `Lerp`s too, some of each size. |
+| TestDataTypesIO | Saving and loading an [`SIntVec2`] and the [`float32`] vectors by type. |
+| TestQuaternion | The quaternion's matrix against [`Float4x4RotationX`], Y and Z, and back; [`QuaternionSlerp`]; [`Float4x4Decompose`] and [`Float4x4Compose`], with a mirror, a flat matrix and parallel rows; a matrix made from its rows, and its determinant; inverting a small sound matrix and refusing one whose axes are in a plane, in both precisions. |
 | TestFloat32Symmetric3x3 | Eigenvalues of a diagonal and of a full matrix; the pseudo inverse. |
 | TestFloat32Bounds, TestFloat32Box, TestFloat32Plane, TestFloat32Sphere, TestFloat32Triangle | Making each, its distance, and what the table above lists for it. |
 | TestVecFunctions | The functions beside the vectors: `Subtract`, `Minimize`, `Maximize`, `MinMax` and `Lerp` of every vector, `InterpolateNormal` of the float ones, and those of `Dot`, `Cross` and `RotateAboutNormalisedAxis` that no program uses. |
@@ -519,11 +544,12 @@ All of these are TestBaseLib's, and HCP65's TestBaseLib65 runs TestBaseLib's tes
 
 What has no test in TestBaseLib:
 
-- The vectors' other operators; `Add` and `Scale`; [`Float32Vec2Dot`], [`Float64Vec2Dot`] and [`Float64Vec3Dot`];
-  [`Float32Vec2Cross`], [`Float32Vec3Cross`] and [`Float64Vec3Cross`]; [`Float32Vec3RotateAboutNormalisedAxis`];
-  [`SFloat32Vec3::Fix`], saving and loading.
-- [`Float4x4Multiply`], [`Float4x4Translation`], [`SFloat4x4::Inverse`] and [`SFloat4x4::Determinant`].  The other
-  libraries' tests use them all the time, which isn't the same as checking them.
+- The vectors' `-`, `-=`, `*=` and `!=`; `Add` and `Scale`; [`Float32Vec2Dot`], [`Float64Vec2Dot`] and
+  [`Float64Vec3Dot`]; [`Float32Vec2Cross`], [`Float32Vec3Cross`] and [`Float64Vec3Cross`];
+  [`Float32Vec3RotateAboutNormalisedAxis`]; [`SFloat32Vec3::Fix`]; saving and loading the vectors TestDataTypesIO
+  doesn't.
+- [`Float4x4Multiply`] and [`Float4x4Translation`].  The other libraries' tests use them all the time, which isn't the
+  same as checking them.
 - [`Float4x4RotationVector`].
 - [`SFloat64Vec2::Transform`] and [`Float64Vec2ArcSweep`], which no test calls by name.
 - A shear put through [`Float4x4Decompose`].
@@ -556,10 +582,18 @@ Gaps.
 - No matrix smaller than 4x4 but the symmetric one, no scale maker and no transpose.
 - [`SDouble4x4`] is used by nothing but its tests.  It is a type [`gcDataTypesIO`] knows and what [`SFloat64Vec4`]'s
   transforms take, and no more.
-- The shapes, the ray and the symmetric matrix can't be saved and have no class name.
+- The shapes, the ray and the symmetric matrix can't be saved and have no class name.  The quaternion has a class name
+  but can't be saved and has no type number.
 - Vectors of [`int16`], [`int64`], `#!text int` and the unsigned types have no type number.  An object that holds
   one declares it as plain bytes, as SupportLib's image does its size.
 
-Things nothing uses: [`SFloat4x4::At`] and [`SFloat4x4::Up`]; [`GetNormal`]; and outside the tests
-[`Float32Vec2RotateAboutNormalisedAxis`], which takes a point of three and an axis of two, [`SFloat32Triangle`] and
-[`SFloat32Sphere::IntersectionVolume`].
+Things nothing uses:
+
+- [`SFloat4x4::At`] and [`SFloat4x4::Up`].
+- The function [`GetNormal`] of [`GeometricTypes.h`].
+
+Among the things only the tests use, besides the line classes and [`SDouble4x4`]:
+
+- [`Float32Vec2RotateAboutNormalisedAxis`], which turns a point of three about an axis of two.
+- [`SFloat32Sphere::IntersectionVolume`].
+- [`QuaternionDot`].
