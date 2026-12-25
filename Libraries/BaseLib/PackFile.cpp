@@ -32,6 +32,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //////////////////////////////////////////////////////////////////////////
 void CPackFile::Init(CPackFiles* pcPackFiles, CPackFileNode* psPackFileNode)
 {
+	CAbstractFile::Init();
 	mpcPackFiles = pcPackFiles;
 	mpsPackFileNode = psPackFileNode;
 	miPos = 0;

@@ -14,9 +14,6 @@ Write ignores the sizes it is given: it passes the buffer on as text that ends w
 with one is read past its end, and one with a zero inside is cut there; the logger's messages are zero-ended text, so
 they come out whole.  The code's own comment says this is to be fixed.
 
-Init doesn't initialise [`CAbstractFile::mbBasicFileMustFree`]: only the helper sets it.  A CDebugOutputFile
-initialised without the helper has the flag unset, so a holder that frees helper-made files may free it or not.
-
 ### [`CDebugOutputFile::miPos`]
 
 How many bytes Write has been asked to write since Init, which Tell and Size return.  Init and Kill set it to 0.

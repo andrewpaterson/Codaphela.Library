@@ -805,6 +805,22 @@ void TestPackFileFlushFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pack file made without the helper isn't to be freed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileInit(void)
+{
+	CPackFile	cFile;
+
+	cFile.mbBasicFileMustFree = true;
+	cFile.Init(NULL, NULL);
+	AssertFalse(cFile.mbBasicFileMustFree);
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPackFile(void)
@@ -826,6 +842,7 @@ void TestPackFile(void)
 	TestPackFileFlushFails();
 	TestPackFileReadAgain();
 	TestPackFileUnpackOutside();
+	TestPackFileInit();
 
 	MemoryKill();
 	TestStatistics();

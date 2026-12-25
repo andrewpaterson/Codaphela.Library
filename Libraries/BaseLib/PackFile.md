@@ -11,7 +11,7 @@ mbBasicFileMustFree set, so the [`CFileBasic`] it is given to frees it when kill
 - [`CPackFiles::WriteOpen`] adds a new file to a pack opened for writing and returns it open for writing.
 - [`CPackFiles::ReadOpen`] returns a file of a pack opened for reading, open for reading.
 - [`CFiles::GetPackFile`] returns one that isn't open, and [`CPackFiles::Unpack`] makes one for each file; Open opens
-  it.  Reading one of these has a fault [`CPackFiles::ChangeReadFiles`] describes.
+  it.
 
 A pack file is written once, from start to end, one file at a time, and read afterwards.  So a CPackFile can't be
 truncated, deleted, or written in a pack opened for reading; it can seek only while reading.
