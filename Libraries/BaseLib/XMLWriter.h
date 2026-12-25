@@ -34,7 +34,6 @@ protected:
 	CLargeChars		mszText;
 	CArrayChars		maszOpen;
 	bool			mbStartOpen;		//The last element's start tag still takes attributes.
-	bool			mbHasChildren;		//The innermost element has children (elements, text or comments).
 	bool			mbInline;			//The innermost element's text was written by InlineText: End closes it on its line.
 	CChars			mszIndent;			//What indents each level.
 

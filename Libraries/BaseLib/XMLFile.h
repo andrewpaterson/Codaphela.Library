@@ -46,7 +46,6 @@ public:
 	void	Init(void);
 	void	Kill(void);
 	bool	Read(const char* szFilename, const char* szDirectory, bool bAnyFolder = false);
-	bool	Write(char* szFilename, char* szDirectory);
 
 private:
 	bool	Entities(CXMLParser* pcXMLParser, CChars* pszDirectory, SReading* psReading, bool bAnyFolder);
