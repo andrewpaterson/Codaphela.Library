@@ -427,22 +427,9 @@ void COrderedInputChordCriteria::ToString(CChars* psz)
 	for (i = 0; i < uiNumElements; i++)
 	{
 		puCriteria = (UInputChordCriteria*)mausBasicActionCriteria.Get(i);
-		switch (puCriteria->eType.eAction)
+		if (puCriteria->eType.eAction != BAA_Unknown)
 		{
-		case BAA_Active:
-			puCriteria->cActive.ToString(psz);
-			break;
-		case BAA_Inactive:
-			puCriteria->cInactive.ToString(psz);
-			break;
-		case BAA_Group:
-			puCriteria->cGroup.ToString(psz);
-			break;
-		case BAA_Ordered:
-			puCriteria->cOrdered.ToString(psz);
-			break;
-		case BAA_Unknown:
-			break;
+			ToStringActionCriteria(puCriteria, psz);
 		}
 	}
 }
