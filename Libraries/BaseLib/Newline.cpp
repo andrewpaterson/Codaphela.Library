@@ -31,20 +31,30 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-lsize CountCarriageReturns(const char* szString, lsize uiLen)
+static lsize CountNewlineCharacter(const char* szString, lsize uiLen, char c)
 {
 	lsize	i;
-	lsize	uiNumCarriageReturns;
+	lsize	uiCount;
 
-	uiNumCarriageReturns = 0;
+	uiCount = 0;
 	for (i = 0; i < uiLen; i++)
 	{
-		if (szString[i] == '\r')
+		if (szString[i] == c)
 		{
-			uiNumCarriageReturns++;
+			uiCount++;
 		}
 	}
-	return uiNumCarriageReturns;
+	return uiCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CountCarriageReturns(const char* szString, lsize uiLen)
+{
+	return CountNewlineCharacter(szString, uiLen, '\r');
 }
 
 
@@ -54,18 +64,7 @@ lsize CountCarriageReturns(const char* szString, lsize uiLen)
 //////////////////////////////////////////////////////////////////////////
 lsize CountLineFeeds(char* szString, lsize uiLen)
 {
-	lsize	i;
-	lsize	iNumLineFeeds;
-
-	iNumLineFeeds = 0;
-	for (i = 0; i < uiLen; i++)
-	{
-		if (szString[i] == '\n')
-		{
-			iNumLineFeeds++;
-		}
-	}
-	return iNumLineFeeds;
+	return CountNewlineCharacter(szString, uiLen, '\n');
 }
 
 
