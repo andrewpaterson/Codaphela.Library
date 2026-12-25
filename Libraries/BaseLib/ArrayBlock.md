@@ -402,11 +402,8 @@ Adds copies of iLength elements from pvElements at the end, growing once.
 
 ### [`CArrayBlockBase::InsertBlockAt`]
 
-Inserts copies of elements from pvElements before an index, moving the elements from there on up (InsertNumAt).
-
-This is a trap: the header's declaration names the second parameter iIndex and the third iLength, but the function
-in [`ArrayBlock.cpp`] takes the length second and the index third, and that is what it does.
-[`CArrayTemplateBase::InsertBlockAt`], its only caller, passes the length second.
+Inserts copies of iLength elements from pvElements before the element at iIndex, moving the elements from there on up
+(InsertNumAt).  [`CArrayTemplateBase::InsertBlockAt`] is its only caller.
 
 - Returns: the first of the copies; NULL if the array couldn't grow or the index is past its room.
 
@@ -850,7 +847,7 @@ the larger block and only lowers the count.
 
 Reports that a natural array would need more than [`MAX_SIZE`] bytes: in a debug build it sets [`gcUserError`] to a
 message that says to make it a large array, and in a release build it does nothing.  It changes nothing in the
-array; the comment above it in [`ArrayBlock.cpp`], which says the array is emptied, is out of date.  SetArraySize,
+array.  SetArraySize,
 Add, AddNum, InsertAt and InsertBatch call it, only where [`size`] is 16 bits.
 
 ## [`SArrayTemplateHeader`]

@@ -300,8 +300,8 @@ NO_INLINE bool CArrayBlockBase<SIZE>::SetArraySize(Count iNeededElements)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The array would need more than MAX_SIZE bytes.  It is emptied, as if out of memory; debug builds say so,
-// so it can be made a large array.
+// The array would need more than MAX_SIZE bytes.  It isn't changed; debug builds say so, so it can be made a
+// large array.
 //
 //////////////////////////////////////////////////////////////////////////
 template<class SIZE>

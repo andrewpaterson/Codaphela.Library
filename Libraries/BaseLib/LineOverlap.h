@@ -25,13 +25,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "PrimitiveTypes.h"
 
 
-//How one line overlaps another (see CLine::GetOverlap and CLine::Touches).
+//How much of a line another covers, pcOther of CLine::GetOverlap and Touches.
 enum ELineOverlap
 {
-	LO_Fully,		//The line covers all of the other.
-	LO_Start,		//The line covers the other's start but not its end.
-	LO_End,			//The line covers the other's end but not its start.
-	LO_Center,		//The line covers part of the other's middle, neither its start nor its end.
+	LO_Fully,		//The other line covers all of this one.
+	LO_Start,		//The other covers this one's start and not all of it.
+	LO_End,			//The other covers this one's end and not all of it.
+	LO_Center,		//The other is inside this one and reaches neither of its ends.
 	LO_Orthogonal,	//The lines cross at right angles where an end of one is on the other.
 	LO_None,
 };

@@ -132,7 +132,7 @@ public:
 	void*	InsertAt(Count iIndex);
 	void*	InsertAt(void* pvData, Count iIndex);
 	void*	InsertBlockAfterEnd(void* pvElements, Count iLength);
-	void*	InsertBlockAt(void* pvElements, Count iIndex, Count iLength);
+	void*	InsertBlockAt(void* pvElements, Count iLength, Count iIndex);
 	void*	InsertBlockBeforeStart(void* pvElements, Count iLength);
 	Count	InsertIntoSorted(DataCompare fCompare, void* pvData, bool bOverwriteExisting);
 	void*	InsertNumAt(Count iNumElements, Count iIndex);
