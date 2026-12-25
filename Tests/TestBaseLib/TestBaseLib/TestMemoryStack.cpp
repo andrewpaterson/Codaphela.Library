@@ -208,6 +208,24 @@ void TestMemoryStackExtendedRecycle(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A size that wraps past what is used is refused.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryStackSizeWraps(void)
+{
+	CMemoryStack	cStack;
+
+	cStack.Init(100);
+	AssertNotNull(cStack.Add(50));
+	AssertNull(cStack.Add(MAX_LSIZE - 20));
+	AssertLSize(50, cStack.GetUsedMemory());
+	AssertNotNull(cStack.Add(50));
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryStack(void)
@@ -218,6 +236,7 @@ void TestMemoryStack(void)
 	TestMemoryStackOutOfMemory();
 	TestMemoryStackExtendedAdd();
 	TestMemoryStackExtendedRecycle();
+	TestMemoryStackSizeWraps();
 
 	TestStatistics();
 }

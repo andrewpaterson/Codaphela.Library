@@ -172,6 +172,24 @@ void TestScratchPadNoRoom(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A size that wraps with the header is refused.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestScratchPadSizeWraps(void)
+{
+	CScratchPad		cPad;
+
+	cPad.Init(4096);
+	AssertNotNull(cPad.Add(10));
+	AssertNull(cPad.Add(MAX_LSIZE - 8));
+	AssertNull(cPad.Add(MAX_LSIZE));
+	AssertLSize(10 + sizeof(SSPNode), cPad.GetUsedSize());
+	cPad.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestScratchPad(void)
@@ -182,6 +200,7 @@ void TestScratchPad(void)
 	TestScratchPadRollback();
 	TestScratchPadRecycle();
 	TestScratchPadNoRoom();
+	TestScratchPadSizeWraps();
 
 	TestStatistics();
 }
