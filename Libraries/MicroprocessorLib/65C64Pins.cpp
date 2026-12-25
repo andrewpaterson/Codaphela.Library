@@ -92,24 +92,7 @@ void C65C64Pins::SetInterruptTraces(CLogicSignal* pcEIRQB0, CLogicSignal* pcEIRQ
 //////////////////////////////////////////////////////////////////////////
 void C65C64Pins::Kill(void)
 {
-	size	i;
-
-	mpcAddress = NULL;
-	mpcData = NULL;
-	mpcPHI2 = NULL;
-	mpcRESB = NULL;
-	mpcRWB = NULL;
-	mpcLowerByte = NULL;
-	mpcUpperByte = NULL;
-	mpcOPV = NULL;
-	mpcVPA = NULL;
-	mpcVDA = NULL;
-	mpcVPB = NULL;
-	for (i = 0; i < NUM_65C64_EDGE_INTERRUPTS; i++)
-	{
-		mapcEIRQB[i] = NULL;
-	}
-	mpcLIRQB = NULL;
+	Init(NULL, NULL, NULL, NULL, NULL);
 }
 
 
