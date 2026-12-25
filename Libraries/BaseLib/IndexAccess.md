@@ -20,11 +20,11 @@ A call's name says its key, then its value:
 - The value: Ptr, a pointer itself; Short, Int, Long and Char, the number's bytes; String, a text with its 0; Data,
   bytes the caller gives with their size.
 
-Most Gets of a number return the null value given (-1 unless another is) for a key whose value isn't the number's
-size, but GetStringLong and GetKeyInt don't check.  These are declared but not defined, so a call to one fails to
-link: every form with a Short key; GetLongShort, GetIntShort, GetStringShort and GetKeyShort; GetKeyLong; DeleteInt;
-and the int16 and int32 forms of DataSizeLong and FlushLong.  The access doesn't own its index: the caller Inits the
-index first and Kills the access before it.
+A Get of a number returns the null value given (-1 unless another is) for a key whose value isn't the number's size,
+and a Get of a pointer NULL.  These are declared but not defined, so a call to one fails to link: every form with a
+Short key; GetLongShort, GetIntShort, GetStringShort and GetKeyShort; GetKeyLong; DeleteInt; and the int16 and int32
+forms of DataSizeLong and FlushLong.  The access doesn't own its index: the caller Inits the index first and Kills the
+access before it.
 
 ### [`CIndexAccess::Init`]
 
@@ -299,7 +299,8 @@ Copies the value of the key lliKey (its 8 bytes) into pvData, at most uiMaxDataS
 
 ### [`CIndexAccess::GetLongPtr`]
 
-Returns the pointer kept for the key lliKey (its 8 bytes), copied out, or NULL if the key has none.
+Returns the pointer kept for the key lliKey (its 8 bytes), copied out, or NULL if the key has no value or its value
+isn't a pointer's size.
 
 ### [`CIndexAccess::GetShortString`]
 
@@ -358,7 +359,8 @@ Returns the char kept for the key iKey (its 4 bytes), or cNullValue if the key h
 
 ### [`CIndexAccess::GetIntPtr`]
 
-Returns the pointer kept for the key iKey (its 4 bytes), copied out, or NULL if the key has none.
+Returns the pointer kept for the key iKey (its 4 bytes), copied out, or NULL if the key has no value or its value isn't
+a pointer's size.
 
 ### [`CIndexAccess::GetIntData`]
 
@@ -406,14 +408,13 @@ its value isn't 4 bytes.
 
 ### [`CIndexAccess::GetStringLong`]
 
-Returns the int64 kept for the key pszKey (its characters, without its 0), or iNullValue if the key has no value.  It
-doesn't check the value's size: a value shorter than 8 bytes fills only part of the int64, the rest left as it was on
-the stack.
+Returns the int64 kept for the key pszKey (its characters, without its 0), or iNullValue if the key has no value or
+its value isn't 8 bytes.
 
 ### [`CIndexAccess::GetStringPtr`]
 
-Returns the pointer kept for the key pszKey (its characters, without its 0), copied out, or NULL if the key has none
-or pszKey is empty.
+Returns the pointer kept for the key pszKey (its characters, without its 0), copied out, or NULL if pszKey is empty,
+the key has no value or its value isn't a pointer's size.
 
 ### [`CIndexAccess::GetKeyString`]
 
@@ -440,9 +441,8 @@ fails to link.
 
 ### [`CIndexAccess::GetKeyInt`]
 
-Returns the int32 kept for the key of the iKeySize bytes at puiKey, or iNullValue if the key has no value.  It doesn't
-check the value's size: a value shorter than 4 bytes fills only part of the int32, the rest left as it was on the
-stack.
+Returns the int32 kept for the key of the iKeySize bytes at puiKey, or iNullValue if the key has no value or its
+value isn't 4 bytes.
 
 ### [`CIndexAccess::GetKeyLong`]
 
@@ -579,6 +579,11 @@ pszDest.  If the key has no value it returns NULL and, if pszDest isn't NULL, se
 GetStringString and GetKeyString call it.
 
 - `uiMaxDataSize`: the most bytes to copy, 0 for no limit.
+
+### [`CIndexAccess::GetPtr`]
+
+Returns the pointer kept for the key of the iKeySize bytes at puiKey, copied out, or NULL if the key has no value or
+its value isn't a pointer's size.  GetLongPtr, GetIntPtr and GetStringPtr call it.
 
 ### [`CIndexAccess::Put`]
 

@@ -276,6 +276,39 @@ void TestIndexAccessEmptyText(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A value that isn't the size asked for isn't part of a pointer or a number.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexAccessWrongSizes(void)
+{
+	CIndexTreeMemory		cIndex;
+	CIndexTreeMemoryAccess	cAccess;
+	int						i;
+
+	cIndex.Init();
+	cAccess.Init(&cIndex);
+
+	AssertTrue(cAccess.PutLongChar(1, 'a'));
+	AssertTrue(cAccess.PutIntChar(1, 'b'));
+	AssertTrue(cAccess.PutStringChar("Key", 'c'));
+	AssertNull(cAccess.GetLongPtr(1));
+	AssertNull(cAccess.GetIntPtr(1));
+	AssertNull(cAccess.GetStringPtr("Key"));
+	AssertNull(cAccess.GetStringPtr("Other"));
+	AssertNull(cAccess.GetStringPtr(""));
+	AssertLong(-1, cAccess.GetStringLong("Key"));
+	AssertInt(-1, cAccess.GetKeyInt((uint8*)"Key", 3));
+
+	AssertTrue(cAccess.PutIntPtr(1, &i));
+	AssertPointer(&i, cAccess.GetIntPtr(1));
+
+	cAccess.Kill();
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexAccess(void)
@@ -285,6 +318,7 @@ void TestIndexAccess(void)
 	TestIndexAccessMapBlock();
 	TestIndexAccessIndexTreeMemory();
 	TestIndexAccessEmptyText();
+	TestIndexAccessWrongSizes();
 
 	TestStatistics();
 }
