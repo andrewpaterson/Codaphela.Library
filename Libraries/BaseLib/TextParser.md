@@ -710,6 +710,13 @@ it first, and ends with PopPosition or PassPosition.
 - Returns: true if there is text to read; false if the text has ended, when it has put the position back and set the
   end of file error.
 
+### [`CTextParser::AppendNoLine`]
+
+Appends the message GetLineLocationMarkerString gives in place of the line when it can't find the line's start or end.
+
+- `szWhich`: the end that wasn't found, `start` or `end`.
+- `szPos`: the position the line was looked for from.
+
 ### [`CTextParser::GetLongest`]
 
 Reads whichever of aszNames is next, the longest if several are: it tries every name from the same place, remembers
