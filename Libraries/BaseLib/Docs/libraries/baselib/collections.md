@@ -33,59 +33,63 @@ that derive from it and add nothing:
 | Template | Derives from | Natural | Large |
 |---|---|---|---|
 | [`CArrayBlockBase`]`<SIZE>` | [`CMalloc`], [`SArrayHeaderBase`] | [`CArrayBlock`] | [`CArrayLargeBlock`] |
-| [`CArrayTemplateBase`]`<M, BLOCK>` | `BLOCK` | [`CArrayTemplate`]`<M>` | [`CArrayLargeTemplate`]`<M>` |
+| [`CArrayTemplateBase`]`<M, BLOCK>` | `BLOCK`, [`CPostMalloc`]`<M>` | [`CArrayTemplate`]`<M>` | [`CArrayLargeTemplate`]`<M>` |
 | [`CArrayTemplatePrimitiveBase`]`<M, TEMPLATE>` | `TEMPLATE` | [`CArrayTemplatePrimitive`]`<M>` | [`CArrayLargeTemplatePrimitive`]`<M>` |
 | [`CArrayCharBase`]`<PRIMITIVE>` | `PRIMITIVE` | [`CArrayChar`] | [`CArrayLargeChar`] |
 | [`CCharsBase`]`<STRING, TEXT>` | nothing: it holds a `TEXT` | [`CChars`] | [`CLargeChars`] |
 
-The array classes were once made by including one text twice between macros (`ARRAY_BLOCK`, `CHARS` and the rest).
-They are real templates so that the HCP65 IDE can index and refactor them: code a macro makes has no source of its
-own.  sizeof every array class, and the cycles and bytes of every 65 test program, were the same before and after the
-change.  The Class and Code `.inl` files were folded into the `.h` and `.cpp` that included them.
+They are templates, and not one text included twice between macros, so that the HCP65 IDE can index and refactor them:
+code a macro makes has no source of its own.
 
-The second parameter is the base class, not the size policy, so that the hierarchy is what it always was: a
+The second parameter is the base class, not the size policy, so that the named classes derive from each other: a
 [`CArrayTemplate`]`<M>` is a [`CArrayBlock`] and a [`CArrayTemplatePrimitive`]`<M>` is a [`CArrayTemplate`]`<M>`,
 which code relies on (calling [`CArrayBlockBase::QuickSort`] on a typed array, passing a [`CArrayTemplate`] pointer
 as a [`CArrayBlock`] pointer).  With the policy as the parameter, [`CArrayBlock`] would be a sibling of
 [`CArrayTemplate`]`<M>`, not its base.
 
 The names are classes, not typedefs, because a typedef can't be declared ahead and `class CChars;` is declared ahead
-in many headers.  The cost is that a function of the template that returns its own type returns the template's:
-[`CCharsBase`] takes `STRING`, the class deriving from it, so that its functions take and return [`CChars`] or
-[`CLargeChars`] (`return (STRING*)this;`).
+in many headers.  This has a cost: a function of a template that returns the object itself returns it as the template's
+type, not the named class's.  So [`CCharsBase`] takes `STRING`, the class deriving from it, and its functions take and
+return [`CChars`] or [`CLargeChars`] (`return (STRING*)this;`).
 
 [`CArrayBlockBase`], [`CArrayCharBase`] and [`CCharsBase`] are instantiated in [`ArrayBlock.cpp`],
 [`ArrayChar.cpp`] and [`Chars.cpp`]; [`CArrayTemplateBase`] and [`CArrayTemplatePrimitiveBase`] are
-in their headers, since their functions are short forwarders that take the element type.  Each template has a
-`Count` typedef (`typename SIZE::Count`, repeated in each class because a dependent base isn't looked in), and its
-members, parameters and locals are `Count`.  A typedef of a type doesn't conflict with the IDE's rule that instances
-are named by deriving classes.  Members of a dependent base are named with `using` declarations in the class (or
-`this->`), and dependent types with `typename`, so that both g++ and MSVC compile them.
+in their headers, since their functions are short forwarders that take the element type.  Each template but
+[`CArrayCharBase`] has a `Count` typedef of its parameter's `Count`, repeated in each class because a dependent base
+isn't looked in, and its members, parameters and locals are `Count`.  A typedef of a type doesn't conflict with the
+IDE's rule that instances are named by deriving classes.  Members of a dependent base are named with `using`
+declarations in the class (or `this->`), and dependent types with `typename`, so that both g++ and MSVC compile them.
 
 The templates need the CPP65 compiler to honour `extern template`, explicit function template instantiation and
-`static const` members as constants; the compiler was fixed to do so, not worked around.
+`static const` members as constants.
 
 On the 65 targets a function's label is the template's: `_CCharsBase__T_C6CChars_C10CArrayChar__Init`, not
 `_CChars__Init`.  Hand-written assembly that calls one ([`FatVolumeW65C816.asm`]) names that label, and
 TestCppCompiler65Lib's `TestCPP816AssemblyReplaces` checks that the labels it calls exist.
 
-On the 65C64 the size policies make one difference: [`CCharsBase::AppendData`] inlines four callees fewer,
-because the policy's forwarders each take one of the 32 calls the 65C64 inlines into a function.
-TestIndexTreeEvicting takes 416 cycles more (+0.0007%), which isn't significant, so it is left.
+On the 65C64 each of the policy's forwarders takes one of the 32 calls that are inlined into a function, so
+[`CCharsBase::AppendData`] inlines four callees fewer than it could.
 
 ### Growing and shrinking
 
 An array's memory comes from its [`CMallocator`] ([`gcSystemAllocator`] unless it is given one).  It grows by a
 chunk that gets larger as the array does ([`CalculateChunkSize`]): 1 element at first, 32 at 64, 486 at 1458, then a
 third of the elements past 182,250, so a large array is copied a few times rather than once a chunk.  The chunk size
-never gets smaller.  The array shrinks to the chunk that holds what is left as elements are removed, and frees its
+doesn't get smaller as elements are removed; [`CArrayBlockBase::SetChunkSize`] and [`CArrayBlockBase::SetAllocateSize`]
+set it to a smaller one.  The array shrinks to the chunk that holds what is left as elements are removed, and frees its
 memory when it is empty.
 
 All of it goes through [`CArrayBlockBase::SetArraySize`].  When it can't grow (a realloc that fails, or more than
 [`MAX_SIZE`] bytes where [`size`] is 16 bits) it changes nothing and returns false: the elements, the counts and the
-memory are as they were.  Every function that grows passes the failure on as it already did for no memory: a NULL
-pointer, a not found index, or false.  A shrink whose realloc fails keeps the bigger memory.  A failed grow once
-emptied the array and leaked its memory; that was found on the W65C816, where memory runs out before [`MAX_SIZE`].
+memory are as they were.  A shrink whose realloc fails keeps the bigger memory.
+
+Most of the functions that grow pass the failure on, as a NULL pointer, a not found index or false: Add, AddNum,
+InsertAt, SafeSet, PushCopy and the like.  Some don't:
+
+- Resize and SetUsedElements return the old count either way, so a caller asks how many elements there are.
+- AddIfUniqueKey and InsertIntoSorted return an index though nothing was added.
+- Push, Copy and [`CArrayTemplatePtr::Add`] return nothing.
+- [`CArrayIntAndPointer::Add`] and [`ReadRecords`] write through the NULL pointer.
 
 A pointer to an element lasts only until the array next changes.  [`CListBlock`] is for elements that must stay
 where they are, [`CListVariable`] for elements of different sizes.
@@ -148,23 +152,27 @@ nothing.
 [`CArraySparseTemplate`]`<M>` is for a few elements at indexes far apart.  Each element set is an [`SSparseNode`]
 with its bytes after it, a piece of a [`CFreeList`], and the nodes are a binary search tree by index.  Setting an
 index the first time makes its node; getting an index never set returns NULL.  An element can't be removed and the
-elements can't be walked or counted.  TestMicroprocessorLib keeps the bytes an instruction touches in one.
+elements can't be walked or counted.  It suits a big memory of which little is used: MicroprocessorLib keeps a memory
+card's sectors in one and an SDRAM's rows in another.
 
 [`CArrayDenseTemplate`]`<M>` is read, inserted into and removed from by position as an array is, but each element
 is its own piece of a [`CFreeList`] and stays at its address.  A binary tree of [`SDenseNode`] has the elements at
 its leaves, each node counting the elements on its left, so a position is found by walking down from the root.  Only
-its test uses it, and its removal is wrong (see Not done).
+its test uses it.
 
-Both trees rebalance by rotations after an insert.  The sparse array's stays balanced: a node's two sides never differ
-in depth by more than one.  The dense array's doesn't stay as shallow as that: its class's description has the
-measurements.
+Both trees rebalance by rotations after an insert, and the dense array's after a removal too.  The sparse array's stays
+balanced: a node's two sides never differ in depth by more than one.  The dense array's doesn't stay as shallow as that,
+and rebalancing it costs a lot: its class's description has the measurements.
 
 ### Arrays of records
 
-[`ArrayRecords.h`] is three function templates for an array whose elements are objects with a Kill, a Write and a
-Read.  [`KillRecords`] kills each element and then the array.  [`WriteRecords`] writes the count and then calls each
-element's Write.  [`ReadRecords`] reads the count and adds and reads each element into an array already initialised;
-an element whose Read fails stays in the array, for the caller to kill with the rest.
+[`ArrayRecords.h`] is four function templates for an array whose elements are objects with a Kill, a Write and a Read:
+
+- [`ClearRecords`] kills each element and empties the array.  It empties a [`CQueueTemplate`] of records too.
+- [`KillRecords`] does the same and then kills the array.
+- [`WriteRecords`] writes the count and then calls each element's Write.
+- [`ReadRecords`] reads the count, and adds and reads each element into an array already initialised.  An element whose
+  Read fails stays in the array, for the caller to kill with the rest.
 
 ## Strings
 
@@ -292,8 +300,8 @@ The maps and sets make it with four holding arrays of 256 elements.
 
 A walk goes through the big array and then each holding array in turn.  So it is in the keys' order only while
 everything is in one array: after [`CMapBlock::Pack`] or [`CMapBlock::Sort`], which merge the holding arrays in,
-after a Write, which merges first, or while a map that has never merged holds 256 keys or fewer.  A test of 600
-integer keys put in a mixed order walked them out of order until Pack was called.  Code that needs the order calls
+after a Write, which merges first, or in a map that has never merged and has never held more than 256 keys.  A test of
+600 integer keys put in a mixed order walked them out of order until Pack was called.  Code that needs the order calls
 Pack before it walks.
 
 ### Entries and keys
@@ -310,7 +318,8 @@ value lasts until its key is put again or removed.
 - Init's overwrite option says what a Put of a key already there does.  On, the old entry is freed and a new one
   allocated, so the value's address may change.  Off, the Put is refused with a logged error and returns NULL.
 - A new value's bytes are whatever was in the memory unless the Put is given bytes to copy.
-- A [`CDataFree`] given to Init is told of each entry before it is freed, so a value that owns memory can free it.
+- A [`CDataFree`] set with [`CMapBlock::SetDataFreeCallback`], or given to Read, is told of each entry before it is
+  freed, so a value that owns memory can free it.
 
 Put, Get and Remove each start with the look-up above.  The look-up copies the key into a buffer on the stack of
 [`MAX_KEY_SIZE`] bytes and more to make an entry to compare with, which matters to a deep call chain on a small
@@ -383,11 +392,7 @@ An access object makes an iterator with its CreateIterator and frees it with Fre
 
 The hash maps are BaseLib's only unordered maps.  Every other map is ordered: [`CMapBlock`] and [`CSetBlock`] (a
 sorted array, each element its own allocation), the [`CIndexTree`] trie and the red-black tree.  The hash map gives
-O(1) lookups, and replaced eight hash tables written by hand across the compiler, SupportLib and StandardLib.
-
-[`CIndexBlock`]'s iteration with an [`SIndexTreeMemoryIterator`] hands back the pointer stored at the start of each
-value, as for a map of pointers: to iterate values that are structs, use the [`SIndexTreeMemoryUnsafeIterator`]
-form, which hands back the value itself.
+O(1) lookups.
 
 ### Layout
 
@@ -411,9 +416,7 @@ form, which hands back the value itself.
 - [`CHashBlockBase::Write`] writes the entries; [`CHashBlockBase::Read`] reads them and builds the table again.
 
 The order added is the point of the layout: iteration is the same on every build whatever the table's size, which
-matters because the compiler's output is proved byte-identical between builds.  Three of the hand-written tables it
-replaced had arrived at the same layout.  [`CWeakFroms`] keeps its objects in a hash map though it doesn't need a
-consistent order; [`CMapUnknownUnknown`] doesn't need one either, and is left as it is (see Not done).
+matters because the compiler's output is proved byte-identical between builds.
 
 ### Templates
 
@@ -480,9 +483,9 @@ What differs from the sorted maps:
 - A Put of a key already there always replaces its value.
 - A key is at most [`MAX_KEY_SIZE`] bytes, as a sorted map's is, or the maximum its tree is configured with.
 
-There are two ways to walk one, said under [Hash maps and sets](#hash-maps-and-sets): the form given an
-[`SIndexTreeMemoryUnsafeIterator`] hands back each value, and the form given an [`SIndexTreeMemoryIterator`] hands
-back the pointer stored at the start of each value, which is right only for an index of pointers.
+There are two ways to walk one.  The form given an [`SIndexTreeMemoryUnsafeIterator`] hands back each value.  The form
+given an [`SIndexTreeMemoryIterator`] hands back the pointer stored at the start of each value, which is right only for
+an index of pointers.
 
 ## Index tree in memory
 
@@ -576,15 +579,18 @@ above the one it is at.  [`CIndexTreeNodeDebug`] makes the text that names a bad
 ## Queue, heap and union-find
 
 [`CQueueTemplate`]`<M, BLOCK>` holds a [`CArrayTemplateBase`] and a front index: pushed at the back, taken or dropped
-at the front, cut from the back ([`CQueueTemplate::RemoveBack`], [`CQueueTemplate::RemoveFrom`]).  Taking the front
-moves the index on; when the dead elements before it outnumber the live ones, and are at least
-[`QUEUE_TEMPLATE_MIN_COMPACT`] (8), one RemoveRange moves the live ones down, so taking the front is amortised O(1)
-and the queue stays one array in order.  It isn't a ring: no code found pushes at the front, and a ring's contents
-wrap past the end of its memory, which an array's growth doesn't know to move.  It has no maximum; a bounded history
-drops its front at the caller, which knows what dropping an element costs (UndoStack, the IDE's navigation history
-and recent edits, LogiCim's navigation history, the HCP65 debug port's events).  Those bounded histories use the
-queue though they gain no speed from it: each says what it is.  A new element gets its virtual function table but
-isn't zeroed.
+at the front, cut from the back ([`CQueueTemplate::RemoveBack`], [`CQueueTemplate::RemoveFrom`]).  A new element gets
+its virtual function table but isn't zeroed.
+
+Taking the front moves the index on.  When the dead elements before it outnumber the live ones, and are at least
+[`QUEUE_TEMPLATE_MIN_COMPACT`] (8), one RemoveRange moves the live ones down.  So taking the front is amortised O(1) and
+the queue stays one array in order.
+
+It isn't a ring.  Nothing pushes at the front, and a ring's contents wrap past the end of its memory, which an array's
+growth doesn't know to move.
+
+It has no maximum.  A history of limited length, such as an undo stack ([`UndoStack.h`]), drops the front itself, as it
+knows what dropping an element costs.
 
 [`BinaryHeapPush`] and [`BinaryHeapPop`] keep a min-heap in a [`CArrayTemplate`]: the array is the heap's only
 state.  A push the array can't grow for returns false and leaves the heap as it was.
@@ -599,17 +605,17 @@ scans in [`IntegerHelper.h`] ([`CountBits`], [`FindNextSetBitLarge`]) rather tha
 
 ## Red-black tree
 
-[`CRedBlackTree`] is Logicim's RedBlackTree ported: fixed size elements, smallest key first, each element holding
-its own key at an offset and compared by a [`DataCompare`].  Keys are unique.  [`CRedBlackTreeTemplate`]`<M>` types
-it.  MicroprocessorLib's timeline keeps its events in one ([`CSimultaneousEventsTree`]).
+[`CRedBlackTree`] holds elements of one size, smallest key first.  Each element holds its own key, at an offset, and
+keys are compared by a [`DataCompare`].  Keys are unique.  [`CRedBlackTreeTemplate`]`<M>` types it.  MicroprocessorLib's
+timeline keeps its events in one ([`CSimultaneousEventsTree`]).
 
-The nodes are in a [`CFreeList`], each element's data after its [`SRedBlackNode`], and an element stays at its
-address until it is removed.  Logicim removed a node with two children by copying its successor's object into it and
-swapped objects while rebalancing; here the successor's node is moved into the removed node's place instead
-([`CRedBlackTree::RemoveNode`]), so no element moves.  So removing an element other than the one being iterated
-doesn't disturb an iteration.  Adding keeps Logicim's trinode [`CRedBlackTree::FixDoubleRed`]; removing is the
-textbook (CLRS) fix-up rather than Logicim's double black bubbling.  The checker is [`CRedBlackTree::IsValid`]:
-[`Validate`] is a BaseLib macro.
+The nodes are in a [`CFreeList`], each element's data after its [`SRedBlackNode`], and an element stays at its address
+until it is removed.  A node with two children is removed by moving its successor's node into its place, not by copying
+the successor's element ([`CRedBlackTree::RemoveNode`]).  So removing an element other than the one being iterated
+doesn't disturb an iteration.
+
+After an add, two red nodes in a row are mended by [`CRedBlackTree::FixDoubleRed`]; a removal has the textbook (CLRS)
+fix-up.  [`CRedBlackTree::IsValid`] checks the whole tree.
 
 ## Trees
 
@@ -623,7 +629,8 @@ or finding a child by its number walks that list.
 
 - An element is inserted as the root, as the first or last child of an element, at a child number, or at a path.
 - A path is the child number to take at each level from the root ([`CTreeTemplate::GetPathTo`],
-  [`CTreeTemplate::TraversePath`]).  A path is at most [`MAX_TREE_DEPTH`] (1,024) levels.
+  [`CTreeTemplate::TraversePath`]).  A tree can be of any depth, but a path that is written or read is at most 1,023
+  levels: a Write or Read of a longer one, of [`MAX_TREE_DEPTH`] or more, returns false.
 - A walk is [`CTreeTemplate::StartTraversal`] and then [`CTreeTemplate::TraverseFrom`] until NULL: depth first, an
   element before its children, the children in their order.  It keeps the depth it is at in the tree's own field,
   so a tree has one walk at a time.
@@ -637,14 +644,16 @@ virtual, so a [`CTreeBlock`] must be used as one and never through a pointer to 
 
 ## Collections for several threads
 
-No collection locks anything itself.  Two wrap one with a mutex that every call takes:
+No collection locks anything itself.  Two wrap one with a mutex:
 
-- A [`CSafeArrayBlock`] is a [`CArrayBlock`].  It hands out no pointers into the array: [`CSafeArrayBlock::Get`],
-  [`CSafeArrayBlock::Pop`] and [`CSafeArrayBlock::Tail`] copy the element to memory of the caller's while the mutex
-  is held, since another thread's Add may move the array straight after.
-- A [`CSafeLinkedListBlock`] is a [`CLinkedListBlock`].  Its nodes don't move, so it returns pointers to them as
-  the list does.  The mutex covers each call and not the element: two threads that use one element, or one that
-  walks the list while another removes from it, must agree between themselves.
+- A [`CSafeArrayBlock`] is a [`CArrayBlock`].  Its counts and sizes (NumElements, IsEmpty, ByteSize and the like) are
+  read without the mutex, as a count can be old as soon as it is returned; every other call takes it.  It hands out no
+  pointers into the array: [`CSafeArrayBlock::Get`], [`CSafeArrayBlock::Pop`] and [`CSafeArrayBlock::Tail`] copy the
+  element to memory of the caller's while the mutex is held, since another thread's Add may move the array straight
+  after.
+- A [`CSafeLinkedListBlock`] is a [`CLinkedListBlock`], and every call takes the mutex.  Its nodes don't move, so it
+  returns pointers to them as the list does.  The mutex covers each call and not the element: two threads that use one
+  element, or one that walks the list while another removes from it, must agree between themselves.
 
 In both the lock is for one call.  Two calls that belong together, a search and then a removal, aren't one step.
 
@@ -662,8 +671,8 @@ functions that sort any memory, given its start, the size of an element and how 
 
 The first two have a second form whose compare is given a pointer of the caller's as well
 ([`DataCompareContext`]).  It is for an order the two elements don't hold between them: indices sorted by another
-array's values, offsets by the text they point into.  The quick sort is one source compiled twice for the two
-forms.
+array's values, offsets by the text they point into.  Each of the two is one source compiled twice for its two forms
+([`QuickSortContext.cpp`], [`TimSortContext.cpp`]).
 
 A sorted array is searched with [`CArrayBlockBase::FindInSorted`], a binary search that also says where a value
 that isn't there would go, and added to with [`CArrayBlockBase::InsertIntoSorted`].  [`CArrayBlockSorted`] is an
@@ -673,7 +682,7 @@ array that keeps itself sorted.
 same hash in every build, so a hash can be written to a file.  A hash can be carried on: bytes hashed in pieces, each
 call given the hash so far, hash as they would all together.  The first is started from [`FNV_HASH32_START`] or
 [`FNV_HASH64_START`], which a call given no hash uses.  [`FNVMix64`] mixes a whole word in at one step, for a key made
-of pointers or numbers.  The hash maps' own hashing is [`SHashOf`]'s ( [Templates](#templates)).
+of pointers or numbers.  The hash maps' own hashing is [`SHashOf`]'s ([Templates](#templates)).
 
 ## Iterating and saving
 
@@ -686,7 +695,7 @@ How each family is walked, what a change during the walk does, and whether it ha
 | Lists | An index | Elements stay; a remove shifts the indexes after it. | None |
 | Linked lists | A pointer to an element | Safe, but fetch the next element before removing the one the walk is at. | [`CLinkedListBlock`], [`CLinkedListTemplate`], [`CLinkedListBlockAligned`].  None for [`CLinkedList`]. |
 | Sorted maps and sets | [`SMapIterator`], [`SSetBlockIterator`]: an array and an index in it | A Put or Remove moves entries within an array, and a merge moves them between arrays, so the walk may skip or repeat entries.  Change nothing during a walk. | [`CMapBlock`], the string maps, [`CSetBlock`], [`CSetString`] |
-| Hash maps and sets | An index, in the order added | A Put leaves the indexes as they were.  A Remove moves the last entry into the removed one's place. | [`CHashBlockBase::Write`] |
+| Hash maps and sets | An index, in the order added | A Put leaves the indexes as they were.  A Remove moves the last entry into the removed one's place. | [`CHashBlockBase::Write`].  None for [`CHashMapString`] and [`CHashSetString`]. |
 | Index classes and the index tree | The iterators of [Walking the tree](#walking-the-tree) | Safe with the iterator that keeps the key; not with the one that keeps a node. | [`CIndexBlock`], [`CIndexTreeMemory`] |
 | Red-black tree | [`SRedBlackTreeIterator`], smallest key first | Removing an element other than the one the walk is at is safe. | None |
 | [`CTreeTemplate`] | A pointer to an element | Not safe | [`CTreeTemplate::WriteTreeTemplate`], [`CTreeBlock::WriteTreeUnknown`] |
@@ -694,30 +703,41 @@ How each family is walked, what a change during the walk does, and whether it ha
 
 The files have these things in common ([Files](files.md) has the readers and writers):
 
-- A collection's Write starts with the name of its [`CMallocator`], and its Read makes the collection with the
-  allocator of that name.  So Read is called on an object that Init hasn't been called on: it initialises it.
+- Most collections' Write starts with the name of the [`CMallocator`], and Read makes the collection with the allocator
+  of that name.  So Read is called on an object that Init hasn't been called on: it initialises it.
+- The hash maps and sets and [`CTreeBlock`] write no allocator.  Their Read initialises them too, with
+  [`gcSystemAllocator`].
+- [`CArrayChars`] writes no allocator either, but its Read doesn't initialise it: the caller does, before the Read,
+  which adds the strings to what is there.  [`ReadRecords`] is the same.
+- [`CHashMapString`] and [`CHashSetString`] have no Write or Read.
 - Counts and sizes are written as four bytes whatever the build, and headers in a layout with four byte pointers,
   so a file written by a 64 bit build is read by a 32 bit one.
 - What a file says isn't trusted.  Arrays, bit arrays, texts, hash maps, and sorted maps and sets take their memory as
   they read, not for the number the file gives.  A sorted map or set of a type refuses a key or value that isn't its
-  type's size, and one of texts a text that doesn't end.  A Read that fails leaves nothing to kill.
+  type's size, and one of texts a text that doesn't end.
 - An array's elements, a linked list template's and a typed map's keys and values are written as their bytes in
   memory.  An element that holds a pointer, or whose layout differs between builds, needs more: a [`CDataIO`]
   given to a map or an index is called to write and read each value, and [`WriteRecords`] calls each element's
   Write.
 - A sorted map's Write merges its holding arrays first and writes the entries in the keys' order, and its Read
   takes them in that order without sorting.  A Read must be given the compare the map was written with: the file
-  doesn't say which it was.
+  doesn't say which it was.  Nor does the file keep the overwrite option: a map that has been read overwrites.
 - An index tree's Write says its key direction, its maximum sizes and its data orderer's name, then each key and its
   data.  Its Read puts each key again, so the nodes are built as they were.
 
-A Read that fails part of the way leaves the collection initialised with what was read so far; the caller kills it.
+What a Read that fails leaves depends on the collection:
+
+- **Nothing to kill**: the arrays, bit arrays, linked lists, sorted maps and sets, the index classes and the index tree,
+  [`CTreeTemplate`] and [`CTreeBlock`].  The Read has killed what it made.
+- **A collection to kill**: the hash maps and sets, which hold no entries but may hold memory, and [`CArrayChars`] and
+  an array [`ReadRecords`] was reading into, which hold what was read so far.
 
 ## Tests
 
 TestBaseLib tests each family in files of its own, named for the class: `TestArrayBlock.cpp`, `TestMapBlock.cpp`,
 `TestHashMap.cpp`, `TestIndexTreeMemory.cpp`, `TestRedBlackTree.cpp`, `TestQueue.cpp` and the rest.  Two test what
-several classes share: `TestArrayGrowFails.cpp` an array that can't grow, and `TestSorting.cpp` the three sorts.
+several classes share: `TestArrayGrowFails.cpp` an array that can't grow, and `TestSorting.cpp` the quick and bubble
+sorts.  TimSort's test is in `TestArrayTemplate.cpp`.
 HCP65's TestBaseLib65 compiles TestBaseLib's tests for the 65C64 and the W65C816.
 
 ## Plans
@@ -728,10 +748,7 @@ the history up to CommonLibraries dbc0e9d8f.
 
 ## Not done
 
-These are faults.  Those marked tested were seen in a test program, in a debug build on the host; the others are read
-from the code.  Each is said in full in its class's description.
-
-Reading a file:
+What a caller must see to itself when reading a file:
 
 - [`CArrayBlockBase::Read`] of a plain [`CArrayBlock`] takes the file's element size, so a caller that uses the array
   as one type must give it the size, as [`CArrayTemplateBase::Read`] does.
@@ -739,12 +756,13 @@ Reading a file:
 What isn't finished:
 
 - [`CMapIndexAccess::CreateIterator`] returns NULL: there is no iterator over a map through that class.
+
 And what was looked at and left:
 
 - [`BinarySearch`] ([`BinarySearch.h`]), a binary search over elements fetched one at a time by a function, has no
   caller but one of the compiler's test programs: the arrays have their own.
 - Left as they are on purpose: StandardLib's CPointerLocations (a multimap: a key with many values, iterated by
-  key); MapUnknownUnknown (keys compared by content); InputLib's device copy maps; SFTWriter's map; VRMLReader and
+  key); [`CMapUnknownUnknown`] (keys compared by content); InputLib's device copy maps; SFTWriter's map; VRMLReader and
   ImageCombiner (small, not hot); UndoLog (it removes from anywhere, which a queue doesn't); and
   ObjectsRemovalContext (an embedded array that doesn't allocate).
 - Sorted maps iterated by key or ID (the Codabase's records, the profiler, PropertiesFile, ChunkFile) stay sorted:
