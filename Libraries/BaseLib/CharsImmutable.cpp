@@ -124,6 +124,10 @@ void CCharsImmutable::InitLength(size uiLength, CMallocator* pcMalloc)
 	muString.sStringAlloc.pcMalloc = pcMalloc;
 	muString.sStringAlloc.szString = (char*)pcMalloc->Malloc(uiLength + 1);
 	muString.sStringAlloc.uiLength = uiLength;
+	if (muString.sStringAlloc.szString == NULL)
+	{
+		Init();
+	}
 }
 
 

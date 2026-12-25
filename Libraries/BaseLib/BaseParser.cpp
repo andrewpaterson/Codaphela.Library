@@ -115,6 +115,10 @@ ETristate CBaseParser::GetString(SBaseParserString* psString, bool bSkipWhitespa
 	}
 
 	psString->szString.InitLength(iLength);
+	if (psString->szString.Length() != iLength)
+	{
+		return TRIERROR;
+	}
 
 	if (bSkipWhitespace)
 	{

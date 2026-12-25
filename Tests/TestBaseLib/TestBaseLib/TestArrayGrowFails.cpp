@@ -296,15 +296,25 @@ void TestArrayGrowFailsChars(void)
 	szExpected.Kill();
 	sz.Kill();
 
+	//With no memory for its zero it is an ordinary empty string, which the system allocator's memory fills.
 	sz.Init(&cAlloc);
-	sz.Append('x');
-	AssertSize(0, sz.Length());
+	AssertString("", sz.Text());
+	AssertTrue(sz.Empty());
 	cAlloc.mbFail = false;
 	sz.Append('x');
 	AssertString("x", sz.Text());
 	sz.Set("");
 	sz.Append("Hello world");
 	AssertString("Hello world", sz.Text());
+	sz.Kill();
+
+	//Nor is there a NULL text when there is no memory for a length.
+	cAlloc.mbFail = true;
+	sz.InitLength(&cAlloc, 100);
+	AssertString("", sz.Text());
+	AssertSize(0, sz.Length());
+	sz.Append("Hello");
+	AssertString("Hello", sz.Text());
 	sz.Kill();
 	AssertInt(0, cAlloc.miAllocations);
 }
@@ -1328,6 +1338,32 @@ void TestArrayGrowFailsOverwrite(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsCharsImmutable(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CCharsImmutable			sz;
+
+	cAlloc.Init();
+	cAlloc.mbFail = true;
+	sz.InitLength(100, &cAlloc);
+	AssertString("", sz.Text());
+	AssertSize(0, sz.Length());
+	sz.Kill();
+
+	cAlloc.mbFail = false;
+	sz.InitLength(5, &cAlloc);
+	AssertSize(5, sz.Length());
+	memcpy(sz.Text(), "Hello", 6);
+	AssertString("Hello", sz.Text());
+	sz.Kill();
+	AssertInt(0, cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestArrayGrowFails(void)
 {
 	BeginTests();
@@ -1337,6 +1373,7 @@ void TestArrayGrowFails(void)
 	TestArrayGrowFailsCopy();
 	TestArrayGrowFailsVirtual();
 	TestArrayGrowFailsChars();
+	TestArrayGrowFailsCharsImmutable();
 	TestArrayGrowFailsBorrowed();
 	TestArrayGrowFailsQueue();
 	TestArrayGrowFailsSafeCopy();

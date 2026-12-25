@@ -1218,6 +1218,12 @@ ETristate CXMLParser::ParseEntity(void)
 	}
 
 	szContent.InitLength(iLength);
+	if (szContent.Length() != iLength)
+	{
+		szContent.Kill();
+		szEntityName.Kill();
+		return TRIERROR;
+	}
 	mcParser.GetString(szContent.Text(), iLength + 1);
 
 	if (bSystem)

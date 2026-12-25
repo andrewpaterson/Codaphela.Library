@@ -79,7 +79,8 @@ Initialises the string with room for uiLength characters and the zero, always al
 [`gcSystemAllocator`] or from pcMalloc.  The characters and the zero are not set: the caller fills them through
 Text.  [`CTypeParser::ParseString`] makes its string this way.
 
-A text of fewer than 12 characters made this way is allocated too, where Init would hold it in the object.
+A text of fewer than 12 characters made this way is allocated too, where Init would hold it in the object.  If there is
+no memory for it the string is empty, so a caller checks that Length is uiLength before it fills them.
 
 ### [`CCharsImmutable::Kill`]
 

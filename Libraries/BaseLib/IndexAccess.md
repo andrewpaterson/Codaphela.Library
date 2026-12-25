@@ -385,8 +385,8 @@ Copies the value of the key pszKey (its characters, without its 0) into pvData, 
 
 Copies the text kept for the key pszKey (its characters, without its 0).  The form taking pszDest copies it there, as
 GetLongString does.  The form without returns a [`CChars`] of its own, for the caller to Kill: empty if pszKey is
-empty or the key has no value, else as long as the value, its 0 counted, so the CChars's length is one more than its
-text's.
+empty, the key has no value or there is no memory for it, else as long as the value, its 0 counted, so the CChars's
+length is one more than its text's.
 
 - `pszDest`: gets the text.
 - `uiMaxDataSize`: the most bytes to copy, 0 for no limit.

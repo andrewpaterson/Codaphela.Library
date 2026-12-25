@@ -23,6 +23,9 @@ How it is driven:
   array of one zero in that mallocator's memory instead, since the shared byte would lose the mallocator
   (KeepsArray).
 - The Append functions return the string, so appends chain.  When the array can't grow they add nothing.
+- A string has a text even when there is no memory: a change that can't get it leaves the string as it was, and an
+  Init leaves an empty one.  Text is never NULL after an Init.  What must know that all of its text is there compares
+  the length with what it should be, as [`CFileUtil::AppendToPath`] does.
 - Fake makes a string that borrows text it doesn't own, for handing a C string to a function that takes a STRING.
 
 Traps, each said again at its member:
@@ -53,9 +56,9 @@ Initialises the string.  Each form frees nothing the string held before: Kill fi
 - Init(void) makes it empty, sharing the one zero byte.
 - Init(pcMalloc) makes it empty with its memory to come from pcMalloc: an array of one zero there, which the string
   keeps whenever it is empty.  With a [`CReuseAllocator`] emptying and refilling the string then reuses the same
-  memory.  NULL or [`gcSystemAllocator`] gives the same string as Init(void).
-- Init(szString) copies a C string.  NULL or an empty one gives an empty string, and so does one there is no memory
-  for.
+  memory.  NULL or [`gcSystemAllocator`] gives the same string as Init(void), and so does a pcMalloc with no memory
+  for the zero: the string doesn't use it again.
+- Init(szString) copies a C string.  NULL or an empty one gives an empty string.
 - Init(szString) and Init(psz) with a STRING copy another string's array, zero and all.  A NULL psz gives an empty
   string.  A copy of a string that borrows part of a text (Fake) has that piece's characters and a zero of its own.
 - Init(szString, iStartInclusive) copies a C string from index iStartInclusive to its zero.  It doesn't check that
@@ -84,6 +87,9 @@ through Text.  Until they are filled the characters are whatever was in the memo
 text early for the functions that read it as a C string.  A length of 0 gives an empty string.
 InitLength(pcMalloc, iLength) takes the memory from pcMalloc, as Init(pcMalloc) does.  [`CArrayChars::AddLength`],
 [`CBaseParser::GetString`] and [`CTypeParser::ParseString`] call it and then fill the characters.
+
+If there is no memory for them the string is empty, and shares the zero byte, which mustn't be written.  So a caller
+checks that Length is iLength before it fills them.
 
 - Returns: the string.
 
@@ -484,8 +490,8 @@ or lengthen the string.
 
 Pairs this string's characters with those of szOldString: for each character of this string, in order, it finds
 the first equal character of the old string not yet paired with one.  Both arrays must be initialised; they are
-resized, and an element with no pair is -1.  Only its test and [`CString`]'s function of the same name call it, and
-nothing calls that one.
+resized, and an element with no pair is -1.  If there is no memory for an array nothing is paired.  Only its test and
+[`CString`]'s function of the same name call it, and nothing calls that one.
 
 - `paiNewToOldIndices`: gets an element for each character of this string, the index of its pair in szOldString.
 - `paiOldToNewIndices`: gets an element for each character of szOldString, the index of its pair in this string.
@@ -577,7 +583,7 @@ Writes the string's array to pcWriter: its allocator and counts and then its cha
 ([`CArrayBlockBase::Write`]).  An empty string sharing the zero byte is written as an array of no elements, and a
 string that borrows its text (Fake) as a copy with its own array.  It pairs with ReadString.
 
-- Returns: false if a write failed.
+- Returns: false if a write failed, or there was no memory for the copy.
 
 ### [`CCharsBase::ReadString`]
 
@@ -679,8 +685,8 @@ Adds szText's first uiLength characters to aszDest as a [`CChars`], for Split.  
 
 ### [`CCharsBase::KeepText`]
 
-Makes the string the shared empty one if its array has no elements, which is how an Init's Set leaves it when the text
-can't be allocated: Text is then never NULL.
+Makes the string the shared empty one if its array has no elements, which is how it is when an Init or Unfake couldn't
+allocate its text: Text is then never NULL.
 
 ### [`CCharsBase::ReplaceWithEqualLength`]
 
@@ -740,7 +746,8 @@ be counted: it is taken to have no length rather than cut short, and a debug bui
 ### [`CCharsBase::Unfake`]
 
 Gives the string an array of its own holding the one zero, in the system allocator's memory, in place of the view
-of the shared byte.  It frees nothing, so it is only for a string that shares the zero byte.
+of the shared byte.  If there is no memory for that the string goes on sharing the byte, and can't grow.  It frees
+nothing, so it is only for a string that shares the zero byte.
 
 ### [`CCharsBase::UnfakeIfFakeEmpty`]
 
