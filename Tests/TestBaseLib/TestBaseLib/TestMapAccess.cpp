@@ -358,6 +358,32 @@ void TestMapAccessEmptyText(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each kind of key finds its own value's size.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapAccessDataSizes(void)
+{
+	CMapBlock		cMap;
+	CMapMapAccess	cAccess;
+
+	cMap.Init();
+	cAccess.Init(&cMap);
+
+	AssertNotNull(cAccess.PutShortLong(7, 1));
+	AssertNotNull(cAccess.PutIntShort(7, 2));
+	AssertNotNull(cAccess.PutLongChar(7, 'c'));
+	AssertSize(8, cAccess.DataSizeShort(7));
+	AssertSize(2, cAccess.DataSizeInt(7));
+	AssertSize(1, cAccess.DataSizeLong(7));
+	AssertSize(0, cAccess.DataSizeShort(8));
+
+	cAccess.Kill();
+	cMap.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapAccess(void)
@@ -368,6 +394,7 @@ void TestMapAccess(void)
 	TestMapAccessIndexBlock();
 	TestMapAccessIntShort();
 	TestMapAccessEmptyText();
+	TestMapAccessDataSizes();
 
 	TestStatistics();
 }
