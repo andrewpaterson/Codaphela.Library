@@ -46,6 +46,7 @@ public:
 	void				Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
 	Ptr<CComponent>		FindComponentAt(int x, int y) override;
 
+	void				SetColour(ARGB32 sColour);
 	int32				GetRadius(void) const;
 	Ptr<CCanvas>		GetCorner(ERoundedCorner eCorner);
 };

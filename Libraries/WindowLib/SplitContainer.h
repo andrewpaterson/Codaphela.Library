@@ -36,6 +36,9 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //rest.  Neither is made smaller than SPLIT_CONTAINER_MINIMUM while there is room.  The share event is called when the
 //sash is dragged, for whoever keeps the share.
 //
+//The sash is the theme's TC_SplitSash and TM_SplitSashSize unless SetSash says another: docking's (TC_DockSash and
+//TM_DockSashSize) for two islands with a gap between them.
+//
 //Either can be hidden (SetShown, SetSecondShown): then the other has all the room and there is no sash.
 //
 //Each component fills its side.  (Docking's splits are CDockSplit, which hold dock nodes and know of the document
@@ -66,6 +69,7 @@ public:
 	Ptr<CComponent>	GetFirst(void) const;
 	Ptr<CComponent>	GetSecond(void) const;
 	Ptr<CSash>		GetSash(void) const;
+	void			SetSash(ARGB32 sColour, int32 iSize);
 	bool			IsHorizontal(void) const;
 	void			SetShown(bool bFirst, bool bSecond);
 	void			SetSecondShown(bool bShown);

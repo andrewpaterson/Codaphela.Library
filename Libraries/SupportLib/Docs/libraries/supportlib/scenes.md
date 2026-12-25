@@ -729,7 +729,8 @@ given to each of the others as they are made ([`CSceneCanvasDraw::GetViewed`], [
   frame's vertices is large.
 
 [`CSceneViews`] ([`SceneViewLib/SceneViews.h`]) shows four views of one scene, laid out as 3D Studio Max's viewports are:
-Top, Front, Left and Perspective, with sashes between them.
+Top, Front, Left and Perspective. They look as docked panes do
+([Look](../windowlib/docking.md#look)): islands with rounded corners, and gaps between them that are dragged.
 
 - One is active, with a frame round it. The view's commands and keys act on that one ([`CSceneViews::GetActive`]).
 - A press of any button in a view, or on its name, makes it active before the view does anything with the press. A right

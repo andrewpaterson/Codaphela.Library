@@ -28,6 +28,7 @@ SOFTWARE.
 #include "WindowLib/ComponentEvent.h"
 #include "WindowLib/DoubleClick.h"
 #include "WindowLib/Label.h"
+#include "WindowLib/RoundedCorners.h"
 #include "WindowLib/SplitContainer.h"
 #include "WindowLib/WindowTheme.h"
 #include "SceneView.h"
@@ -74,7 +75,7 @@ public:
 
 
 //Four views of one scene as 3D Studio Max's viewports are: Top, Front, Left and Perspective, two by two, each with its caption
-//in its corner, with sashes between them that are dragged.  The two rows are split at the same place.  They're SVB_Max views (CSceneView) of the
+//in its corner.  They're islands as docking's panes are (CDockGroup), with rounded corners and gaps between them that are dragged.  The two rows are split at the same place.  They're SVB_Max views (CSceneView) of the
 //one CViewedScene, and what is the holder's to be told it asks each of them for.
 //
 //One is active, with a frame round it: the view's commands act on it (AddCommands), it says what it draws in the status label, and it
@@ -94,7 +95,8 @@ CONSTRUCTABLE(CSceneViews);
 DESTRUCTABLE(CSceneViews);
 protected:
 	Ptr<CSplitContainer>			mapRows[SCENE_VIEWS_NUM / SCENE_VIEWS_ACROSS];
-	Ptr<CClearCanvasDraw>			mapFrames[SCENE_VIEWS_NUM];  //What's behind a view, seen round it.
+	Ptr<CClearCanvasDraw>			mapFrames[SCENE_VIEWS_NUM];  //What's behind a view, seen round it,
+	Ptr<CRoundedCorners>			mapCorners[SCENE_VIEWS_NUM];  //and round its corners, in the same colour.
 	Ptr<CSceneViewCaption>			mapCaptions[SCENE_VIEWS_NUM];
 	Ptr<CSceneView>					mapViews[SCENE_VIEWS_NUM];
 	int64							maiWaiting[SCENE_VIEWS_NUM];  //Since when a view has waited to be drawn, 0 if it isn't.
@@ -141,6 +143,7 @@ public:
 	void							RowShared(CSplitContainer* pcRow);
 
 protected:
+	void							SetGap(Ptr<CSplitContainer> pSplit);
 	Ptr<CComponent>					MakePane(Ptr<CWindowTheme> pTheme, size uiView, Ptr<CViewedScene> pViewed);
 	void							FillMenu(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands);
 	size							FindView(CSceneCanvasDraw* pcDraw);

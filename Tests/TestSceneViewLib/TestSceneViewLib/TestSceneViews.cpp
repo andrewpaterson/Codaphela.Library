@@ -216,6 +216,11 @@ static void TestSceneViewsFour(void)
 		AssertInt(s.pViews->GetView(i % 2)->GetPosition().x, s.pViews->GetView(i)->GetPosition().x);
 		AssertInt(s.pViews->GetView((i / 2) * 2)->GetPosition().y, s.pViews->GetView(i)->GetPosition().y);
 	}
+	//Docking's gap is between them, with a frame either side of it.
+	i = s.pTheme->GetMetric(TM_DockSashSize) + 2 * SCENE_VIEWS_FRAME;
+	AssertInt((int32)i, s.pViews->GetView(1)->GetPosition().x - s.pViews->GetView(0)->GetPosition().x - s.pViews->GetView(0)->GetActualSize().x);
+	AssertInt((int32)i, s.pViews->GetView(2)->GetPosition().y - s.pViews->GetView(0)->GetPosition().y - s.pViews->GetView(0)->GetActualSize().y);
+	AssertPointer(&s.pViews->GetView(0), &s.pWindow->FindComponentAt(SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME)->GetParent());
 	AssertTrue(s.pViews->GetView(1)->GetPosition().x > s.pViews->GetView(0)->GetPosition().x);
 	AssertTrue(s.pViews->GetView(2)->GetPosition().y > s.pViews->GetView(0)->GetPosition().y);
 
