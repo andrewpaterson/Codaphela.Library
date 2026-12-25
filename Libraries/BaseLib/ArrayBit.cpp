@@ -100,7 +100,7 @@ void CArrayBit::ReInit(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CArrayBit::GrowBy(lsize iNumBits)
+bool CArrayBit::GrowBy(lsize iNumBits)
 {
 	lsize	uiOldByteSize;
 	lsize	uiNewByteSize;
@@ -114,22 +114,28 @@ void CArrayBit::GrowBy(lsize iNumBits)
 	if ((uiNewByteSize <= uiTransitionSize) || (uiOldByteSize == uiNewByteSize))
 	{
 		miNumBits += iNumBits;
-		return;
+		return true;
 	}
 
 	if ((uiOldByteSize <= uiTransitionSize) && (uiNewByteSize > uiTransitionSize))
 	{
 		pvData = Malloc(uiNewByteSize);
-		memcpy(pvData, GetData(), uiOldByteSize);
-		u.aLarge.mpvData = pvData;
-		miNumBits += iNumBits;
-		return;
+		if (pvData)
+		{
+			memcpy(pvData, GetData(), uiOldByteSize);
+		}
 	}
 	else
 	{
-		miNumBits += iNumBits;
-		u.aLarge.mpvData = Realloc(u.aLarge.mpvData, uiNewByteSize);
+		pvData = Realloc(u.aLarge.mpvData, uiNewByteSize);
 	}
+	if (pvData == NULL)
+	{
+		return false;
+	}
+	u.aLarge.mpvData = pvData;
+	miNumBits += iNumBits;
+	return true;
 }
 
 
@@ -137,7 +143,7 @@ void CArrayBit::GrowBy(lsize iNumBits)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CArrayBit::GrowTo(lsize iNumBits)
+bool CArrayBit::GrowTo(lsize iNumBits)
 {
 	lsize	uiSize;
 	lsize	uiDiff;
@@ -145,11 +151,11 @@ void CArrayBit::GrowTo(lsize iNumBits)
 	uiSize = NumElements();
 	if (iNumBits <= uiSize)
 	{
-		return;
+		return true;
 	}
 
 	uiDiff = iNumBits - uiSize;
-	GrowBy(uiDiff);
+	return GrowBy(uiDiff);
 }
 
 
@@ -189,10 +195,14 @@ void CArrayBit::Set(lsize iBit, bool bBit)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CArrayBit::Add(bool bBit)
+bool CArrayBit::Add(bool bBit)
 {
-	GrowBy(1);
+	if (!GrowBy(1))
+	{
+		return false;
+	}
 	Set(miNumBits - 1, bBit);
+	return true;
 }
 
 
@@ -220,13 +230,17 @@ void CArrayBit::Set(lsize iOffset, void* pvSource, lsize iSourceOffset, lsize iN
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CArrayBit::Add(void* pvSource, lsize iSourceOffset, lsize iNumBits)
+bool CArrayBit::Add(void* pvSource, lsize iSourceOffset, lsize iNumBits)
 {
 	lsize		iOldNumBits;
 
 	iOldNumBits = miNumBits;
-	GrowBy(iNumBits);
+	if (!GrowBy(iNumBits))
+	{
+		return false;
+	}
 	Set(iOldNumBits, pvSource, iSourceOffset, iNumBits);
+	return true;
 }
 
 
@@ -266,16 +280,8 @@ bool CArrayBit::Read(CFileReader* pcFileReader)
 			uiNum = iNumBits - uiRead;
 		}
 
-		GrowBy(uiNum);
-		if (GetData() == NULL)
-		{
-			miNumBits = 0;
-			Kill();
-			return false;
-		}
-
 		//An array that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
-		if (!pcFileReader->ReadBits((uint8*)GetData() + uiRead / 8, ByteSize(uiNum)))
+		if (!GrowBy(uiNum) || !pcFileReader->ReadBits((uint8*)GetData() + uiRead / 8, ByteSize(uiNum)))
 		{
 			Kill();
 			return false;

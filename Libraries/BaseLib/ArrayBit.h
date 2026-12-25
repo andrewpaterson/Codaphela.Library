@@ -52,14 +52,14 @@ public:
 	void	Kill(void);
 	void	Zero(void);
 	void	ReInit(void);
-	void	GrowBy(lsize iNumBits);
-	void	GrowTo(lsize iNumBits);
+	bool	GrowBy(lsize iNumBits);
+	bool	GrowTo(lsize iNumBits);
 
 	bool	Get(lsize iBit);  //return 0 or not 0 (not necessarily 1).
 	void	Get(void* pvDest, lsize iDestOffset, lsize iOffset, lsize iNumBits);
 
-	void	Add(bool bBit);
-	void	Add(void* pvSource, lsize iSourceOffset, lsize iNumBits);
+	bool	Add(bool bBit);
+	bool	Add(void* pvSource, lsize iSourceOffset, lsize iNumBits);
 
 	void	Set(lsize iBit, bool bBit);  //bBit can only take 1 or 0.
 	void	Set(lsize iOffset, void* pvSource, lsize iSourceOffset, lsize iNumBits);

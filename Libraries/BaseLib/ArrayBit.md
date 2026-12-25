@@ -21,14 +21,13 @@ How it is driven:
   ([`CountBits`], [`FindNextSetBitLarge`], [`FindNextClearBitLarge`]), not a Get for each bit.
 - Kill frees the block, if there is one.
 
-Three things to know before using it:
+Two things to know before using it:
 
 - Bits added by GrowBy and GrowTo aren't cleared.  While the array is in the object they are zero, because Init
   zeroed the twelve bytes, but once it is in a block they are whatever the memory held.  Call Zero after growing, or
   set every bit before reading it.
 - The block is never bigger than the bits need, so an array grown a bit at a time is reallocated at every eighth
   bit.  Grow it once with GrowTo where the size is known.
-- No allocation is checked.  If the mallocator returns NULL the array writes through it.
 
 There is no AND, OR or XOR of two arrays.
 
@@ -80,14 +79,16 @@ Adds iNumBits bits at the end without giving them values.  It works out the byte
   it.
 - Otherwise it reallocates the block to the new size.
 
-The bytes a new block or a reallocation adds aren't cleared, so the new bits hold whatever was there.  It doesn't
-check the allocation: after a failed one the array's count is the new one and its block is NULL (the old block is
-lost if it was a reallocation).
+The bytes a new block or a reallocation adds aren't cleared, so the new bits hold whatever was there.
+
+- Returns: false, with the array as it was, if the memory couldn't be allocated.
 
 ### [`CArrayBit::GrowTo`]
 
 Grows the array to iNumBits bits with GrowBy, if it has fewer; it never shrinks it.  The new bits aren't given
 values.
+
+- Returns: false, with the array as it was, if the memory couldn't be allocated.
 
 ### [`CArrayBit::Get`]
 
@@ -107,6 +108,8 @@ size: one that passes the end reads outside the array.
 Adds bits at the end with their values.  Add(bBit) grows the array by one bit and sets it to bBit.
 Add(pvSource, iSourceOffset, iNumBits) grows it by iNumBits and copies that many bits into the new ones from
 pvSource, starting at its bit iSourceOffset.
+
+- Returns: false, and nothing added, if the memory couldn't be allocated.
 
 ### [`CArrayBit::Set`]
 
