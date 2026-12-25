@@ -391,6 +391,51 @@ void TestDirectoryWatcherLost(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A watched folder that is deleted isn't watched any more, and what it held may have changed.  Made again, it can be
+// watched again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDirectoryWatcherFolderDeleted(void)
+{
+	CDirectoryWatcher	cWatcher;
+	CChars				szDirectory;
+	CChars				szSub;
+	CArrayChars			aszChanged;
+	CFileUtil			cFileUtil;
+	bool				bLost;
+
+	MakeDirectoryWatcherTestDirectory(&szDirectory);
+	szSub.Init(szDirectory);
+	cFileUtil.AppendToPath(&szSub, "Sub");
+	AssertTrue(cFileUtil.MakeDir(szSub.Text()));
+
+	aszChanged.Init();
+	AssertTrue(cWatcher.Init());
+	cWatcher.Watch(szSub.Text());
+	AssertTrue(WaitForDirectoryWatcherFolders(&cWatcher, 1));
+	cWatcher.TakeChanges(&aszChanged, &bLost);
+	AssertFalse(bLost);
+
+	AssertTrue(cFileUtil.RemoveDir(szSub.Text()));
+	AssertTrue(WaitForDirectoryWatcherFolders(&cWatcher, 0));
+	cWatcher.TakeChanges(&aszChanged, &bLost);
+	AssertTrue(bLost);
+
+	AssertTrue(cFileUtil.MakeDir(szSub.Text()));
+	cWatcher.Watch(szSub.Text());
+	AssertTrue(WaitForDirectoryWatcherFolders(&cWatcher, 1));
+	WriteDirectoryWatcherTestFile(szSub.Text(), "Again.txt", "Text");
+	AssertTrue(WaitForDirectoryWatcherChange(&cWatcher, "Again.txt", DIRECTORY_WATCHER_TEST_WAIT, &aszChanged, &bLost));
+	cWatcher.Kill();
+
+	aszChanged.Kill();
+	szSub.Kill();
+	szDirectory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What was in a watcher's memory before its Init makes no difference to it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -461,6 +506,7 @@ void TestDirectoryWatcher(void)
 	TestDirectoryWatcherChanges();
 	TestDirectoryWatcherTrack();
 	TestDirectoryWatcherLost();
+	TestDirectoryWatcherFolderDeleted();
 
 	szDirectory.Init(DIRECTORY_WATCHER_TEST_DIR);
 	cFileUtil.RemoveDir(szDirectory.Text());

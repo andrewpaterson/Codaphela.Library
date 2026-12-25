@@ -114,8 +114,9 @@ void CDirectoryWatcher::WakeNative(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Waits for a watched folder's events, or to be woken.  An event names a
-// changed path; the queue overflowing loses changes.  False if the
-// descriptors failed.
+// changed path; the queue overflowing loses changes, and so does a folder
+// going away, which isn't watched any more.  False if the descriptors
+// failed.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDirectoryWatcher::WaitNative(void)
@@ -177,6 +178,20 @@ bool CDirectoryWatcher::WaitNative(void)
 					if ((int)(intptr_t)psWatched->pvNative == psEvent->wd)
 					{
 						Changed(psWatched->szDirectory.Text(), psEvent->name);
+						break;
+					}
+				}
+			}
+			else if (psEvent->mask & IN_IGNORED)
+			{
+				//The folder went away (deleted, its drive gone): its files' changes aren't seen any more.
+				for (i = 0; i < mapcWatched.NumElements(); i++)
+				{
+					psWatched = *mapcWatched.Get(i);
+					if ((int)(intptr_t)psWatched->pvNative == psEvent->wd)
+					{
+						RemoveWatched(psWatched->szDirectory.Text());
+						Lost();
 						break;
 					}
 				}

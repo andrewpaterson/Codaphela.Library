@@ -87,8 +87,9 @@ differ.  It is the backstop for whatever wasn't told (a window made active after
 it so that the user's thread isn't held up by thousands of calls to the file system.
 
 Changes can be lost: the platform's queue of them overflows, as when a checkout writes thousands of files at once,
-or a folder couldn't be watched.  The thread then compares the tracked files by itself, and TakeChanges says that
-changes were lost.
+or a folder couldn't be watched, or a watched folder was itself deleted.  The thread then compares the tracked files by
+itself, and TakeChanges says that changes were lost.  A folder that was deleted isn't watched any more: when it is made
+again, Watch watches it again.
 
 The platform's part is `#!text ReadDirectoryChangesW` on Windows, a directory handle for each folder with their
 reads completing to one I/O completion port, and inotify on Linux ([`DirectoryWatcher_Windows.cpp`],
@@ -105,9 +106,8 @@ What isn't done, read from the code and not run:
 
 - If the platform's wait fails, the thread ends.  TakeChanges says once that changes were lost, IsRunning returns
   false, and later requests are never carried out.
-- On Linux a watched folder that is itself deleted isn't told, and stays counted as watched.
 - On Linux one folder watched under two spellings of its name has one watch from the platform: its changes are told
-  under the spelling watched first, and Unwatch of either ends the watch for both.
+  under the spelling watched first, and Unwatch of either ends the watch for both, which counts as lost changes.
 - A tracked file's stamp is read again when the file is told changed only if the tracked path is the watched
   folder's name joined to the file's name, letters' case and slashes aside.  A file tracked by another spelling of
   its path is told again by the next compare.
@@ -135,7 +135,8 @@ it.  The thread ending by itself doesn't clear it.
 ### [`CDirectoryWatcher::mapcWatched`]
 
 The folders the platform is watching, an [`SDirectoryWatched`] each.  It is the thread's own: AddWatched and
-RemoveWatched change it, and Run empties it as the thread ends.
+RemoveWatched change it, WaitNative takes out one that went away (RemoveWatched), and Run empties it as the thread
+ends.
 
 ### [`CDirectoryWatcher::mcTracked`]
 
@@ -244,8 +245,8 @@ Adds the paths changed since the last call to paszDest, each once, and empties t
 
 ### [`CDirectoryWatcher::NumWatched`]
 
-How many folders the thread watches now.  A folder asked for is counted once the thread has watched it, so a caller
-waits on this to know a Watch has taken effect.
+How many folders the thread watches now, those deleted since not counted.  A folder asked for is counted once the
+thread has watched it, so a caller waits on this to know a Watch has taken effect.
 
 ### [`CDirectoryWatcher::NumTracked`]
 
@@ -344,10 +345,11 @@ Windows, and writes to the event descriptor on Linux.  The user's thread calls i
 
 Waits, on the watcher's thread, for a watched folder to change or for WakeNative, then tells what the platform
 reported: each file named is given to Changed, with its folder's name, and an overflow of the platform's queue or
-buffer is given to Lost.
+buffer is given to Lost.  A watched folder that went away is taken out of the folders watched (RemoveWatched) and
+counts as lost changes.
 
-On Windows one folder's read is handled a call, and the folder is then read again; a folder that went away, or
-couldn't be read again, counts as lost changes.  On Linux every event waiting is read.  An event there is a file
+On Windows one folder's read is handled a call, and the folder is then read again; one that can't be read again is
+taken to have gone away.  On Linux every event waiting is read.  An event there is a file
 made, deleted, written, closed after writing, moved in or out, or with its attributes changed.
 
 - Returns: false if the platform's wait itself failed, which ends the thread.
