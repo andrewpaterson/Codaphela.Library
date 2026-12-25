@@ -67,6 +67,7 @@ enum ESceneViewLeft
 };
 
 
+struct SSceneViewCommand;
 struct SSceneViewLeft
 {
 	ESceneViewLeft	ePhase;
@@ -88,7 +89,8 @@ struct SSceneViewLeft
 //With SVB_Max the left button is whoever's holds the view: the left event tells of its pressing, each movement with it down and its
 //letting go, or its cancelling (GetLeft), with the keys held, and of the pointer's movements with it up if asked to
 //(SetHoverTold: a height set by moving, after a drag); and the right event of the right button let go when it cancelled
-//nothing.  Neither tells of anything while walking.
+//nothing.  Neither tells of anything while walking.  The press event tells of any button going down, before the view does anything
+//with it.
 //
 //With SVB_Max, as 3D Studio Max's: the wheel zooms about the point under the pointer, Shift held while turning keeps the
 //turn to the way it first moved, Z fits the scene to the view the way it looks (Zoom Extents), and each drag, run of the
@@ -105,8 +107,8 @@ struct SSceneViewLeft
 //With SVB_Max those keys are the defaults of commands (View.* and Walk.*), so a keymap can change them: AddCommands puts
 //them in a set, AddContexts gives a component input their contexts, and UseWindowCommands does both for the window.
 //The view's key context is SCENE_VIEW_CONTEXT, or SCENE_VIEW_WALKING_CONTEXT while it walks (inside it, so Shift+Z still
-//undoes); the walking keys are held commands, told when they go down and up.  The commands run this view: one SVB_Max
-//view to a set.  The right button is one of Walk.Fall's keys, in the walking context only, so everywhere else it's what
+//undoes); the walking keys are held commands, told when they go down and up.  The commands run this view, or the one
+//SetCommandsView says: one SVB_Max view's to a set.  The right button is one of Walk.Fall's keys, in the walking context only, so everywhere else it's what
 //it always is; the drags and the wheel aren't in the keymap.  With SVB_LeftTurns R and Home are input actions, and there
 //are no commands.
 //AppendHelp is a line of help saying the commands' keys as they are now, and the status says the walking keys while
@@ -132,7 +134,8 @@ protected:
 	bool						mbSlower;  //Z while walking: each step SCENE_VIEW_WALK_SLOWER times shorter.
 	float32						mfStepScale;  //] and [ double and halve it, Alt+[ puts it back to 1.
 	float32						mfLookSpeed;  //Looking about while walking turns by this times what orbiting does for a drag.
-	Weak<CCommandSet>			mwCommands;  //The set AddCommands put the view's commands in, which it takes them from as it goes.
+	Weak<CCommandSet>			mwCommands;  //The set with the view's commands, for their keys,
+	bool						mbCommandsAdded;  //which this view put there (AddCommands), and takes them from as it goes.
 	CComponentEvent<CSceneView>	mcClicked;
 	SSceneViewLeft				msLeft;
 	bool						mbLeft;  //The left button is down and the left event is being told of it.
@@ -140,6 +143,8 @@ protected:
 	bool						mbRight;  //The right button is down and cancelled nothing.
 	CComponentEvent<CSceneView>	mcLeft;
 	CComponentEvent<CSceneView>	mcRight;
+	CComponentEvent<CSceneView>	mcPress;
+	CSceneView*					mpcCommandsView;  //What the commands it added run (SetCommandsView), itself unless told: not held.
 
 public:
 	void							Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pcStatus, ESceneViewButtons eButtons, Ptr<CViewedScene> pViewed = Ptr<CViewedScene>());
@@ -153,6 +158,7 @@ public:
 	SSceneViewLeft*					GetLeft(void);
 	void							SetHoverTold(bool bTold);
 	CComponentEvent<CSceneView>*	GetRightEvent(void);
+	CComponentEvent<CSceneView>*	GetPressEvent(void);
 	void							FocusView(void);
 
 	void							MovementAction(SComponentInputEvent* psEvent);
@@ -161,6 +167,7 @@ public:
 	void							ReleaseAction(SComponentInputEvent* psEvent);
 	void							RendererAction(SComponentInputEvent* psEvent);
 	void							HomeAction(SComponentInputEvent* psEvent);
+	void							MiddlePressAction(SComponentInputEvent* psEvent);
 	void							MiddleReleaseAction(SComponentInputEvent* psEvent);
 	void							RightPressAction(SComponentInputEvent* psEvent);
 	void							RightReleaseAction(SComponentInputEvent* psEvent);
@@ -168,6 +175,7 @@ public:
 	bool							AddCommands(Ptr<CCommandSet> pCommands);
 	static bool						AddContexts(CComponentInput* pcInput);
 	bool							UseWindowCommands(void);
+	void							SetCommandsView(CSceneView* pcView);
 	const char*						GetKeyContext(void) override;
 	void							RunCommand(CCommand* pcCommand);
 	void							HoldCommand(CCommand* pcCommand, bool bDown);
@@ -177,6 +185,7 @@ public:
 	bool							IsGridCommand(void);
 
 	bool							IsWalking(void) const;
+	void							Leave(void);
 	void							AppendHelp(CChars* pszDest);
 	void							AppendWalkingHelp(CChars* pszDest);
 	void							KeysChanged(void);
@@ -191,6 +200,7 @@ protected:
 	void							Drag(int32 iRight, int32 iDown);
 	void							KeepDrag(void);
 	void							TellLeft(ESceneViewLeft ePhase);
+	void							Run(SSceneViewCommand* psCommand);
 	void							StartWalk(void);
 	void							EndWalk(void);
 	void							HoldWalk(uint32 uiBit, bool bDown, float32 fValue);

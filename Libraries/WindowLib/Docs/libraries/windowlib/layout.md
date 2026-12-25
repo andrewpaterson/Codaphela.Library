@@ -81,7 +81,7 @@ bounds to the whole area it was given and its container bounds to the area insid
 | [`CFlowContainer`] | One after another along a line, wrapping onto new lines. |
 | [`CGridContainer`] | In columns and rows, with weights sharing out the spare space. |
 | [`CScrollPane`] | One child, the content, moved by the scroll position. |
-| [`CSplitContainer`] | Two side by side or one above the other, with a sash between them. |
+| [`CSplitContainer`] | Two side by side or one above the other, with a sash between them. Either may be hidden ([`CSplitContainer::SetShown`]). |
 | [`CBarContainer`] | In a row or column at their own sizes, as a toolbar's or a status bar's. |
 
 Many widgets are grids, [`CListContainer`] (below), [`CImageBorderContainer`] and [`CBarContainer`] among them.  The

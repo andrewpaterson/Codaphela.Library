@@ -105,6 +105,7 @@ public:
 	void							SceneChanged(const char* szName);
 	void							SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCooked);
 	void							SetMade(Ptr<CMeshEditor> pEditor, Ptr<CScenePickMade> pMade);
+	//noinspection UnusedLibraryFunction: Sculpt calls it (CSculptBuilder), which the analysed solutions don't build.
 	void							KeepMesh(Ptr<CMeshEditor> pEditor);
 	CComponentEvent<CViewedScene>*	GetMeshesWantedEvent(void);
 	void							SwitchRenderer(void);

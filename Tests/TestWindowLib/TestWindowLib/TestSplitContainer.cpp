@@ -140,6 +140,23 @@ void TestSplitContainerShares(void)
 		pWindow->Layout();
 		AssertInt(iRoom - SPLIT_CONTAINER_MINIMUM, pSplit->GetFirstSize());
 
+		//The first hidden: the second has all the room.
+		pSplit->SetShown(false, true);
+		pWindow->Layout();
+		AssertFalse(pSplit->IsFirstShown());
+		AssertTrue(pSplit->IsSecondShown());
+		AssertInt(0, pFirst->GetActualSize().x);
+		AssertInt(300, pSecond->GetActualSize().x);
+		AssertInt(0, pSplit->GetSash()->GetActualSize().x);
+		AssertFalse(pSplit->IsChildDrawn(&pFirst));
+		AssertTrue(pSplit->IsChildDrawn(&pSecond));
+		AssertFalse(pSplit->IsChildDrawn(&pSplit->GetSash()));
+		pSplit->SashMoved(-50);
+		AssertInt(3, cListener.miChanges);
+		pSplit->SetShown(true, true);
+		pWindow->Layout();
+		AssertInt(iRoom - SPLIT_CONTAINER_MINIMUM, pSplit->GetFirstSize());
+
 		pSplit->GetShareEvent()->Remove(&cListener);
 		pRoot->RemoveComponent(pSplit);
 		pSplit = NULL;

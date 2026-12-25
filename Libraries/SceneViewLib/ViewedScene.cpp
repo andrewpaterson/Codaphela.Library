@@ -69,6 +69,7 @@ void CViewedScene::Init(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedPattern: a Class function declares its own class's fields, of whatever types they are.
 void CViewedScene::Class(void)
 {
 	Transient();  //What windows show: never saved.
@@ -88,6 +89,7 @@ void CViewedScene::Class(void)
 	U_Bool(mbUseVulkan);
 	U_Unknown(CComponentEvent<CViewedScene>, mcMeshesWanted);
 	U_Bool(mbMeshesWanted);
+	//noinspection RepeatedExpression: the fields described, as each class describes its own.
 	U_3Float32(msCentre);
 	U_Float32(mfRadius);
 	U_Bool(mbBoundsStale);

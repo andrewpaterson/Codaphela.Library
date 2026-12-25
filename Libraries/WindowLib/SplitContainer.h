@@ -36,7 +36,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //rest.  Neither is made smaller than SPLIT_CONTAINER_MINIMUM while there is room.  The share event is called when the
 //sash is dragged, for whoever keeps the share.
 //
-//The second can be hidden (SetSecondShown): then the first has all the room and there is no sash.
+//Either can be hidden (SetShown, SetSecondShown): then the other has all the room and there is no sash.
 //
 //Each component fills its side.  (Docking's splits are CDockSplit, which hold dock nodes and know of the document
 //well.)
@@ -49,6 +49,7 @@ protected:
 	Ptr<CComponent>						mpSecond;
 	Ptr<CSash>							mpSash;
 	bool								mbHorizontal;
+	bool								mbFirstShown;
 	bool								mbSecondShown;
 	int32								miShare;  //The first's, out of SPLIT_CONTAINER_WHOLE.
 	int32								miSashSize;
@@ -66,7 +67,9 @@ public:
 	Ptr<CComponent>	GetSecond(void) const;
 	Ptr<CSash>		GetSash(void) const;
 	bool			IsHorizontal(void) const;
+	void			SetShown(bool bFirst, bool bSecond);
 	void			SetSecondShown(bool bShown);
+	bool			IsFirstShown(void) const;
 	bool			IsSecondShown(void) const;
 	void			SetShare(int32 iShare);
 	int32			GetShare(void) const;
@@ -81,7 +84,9 @@ public:
 	bool			IsChildDrawn(CComponent* pcChild) override;
 
 protected:
+	bool			IsSplit(void) const;
 	int32			WorkOutFirstSize(int32 iAlong);
+	void			LayoutSide(Ptr<CComponent> pSide, bool bShown, SInt32Vec2 sOrigin, SInt32Vec2 sArea, int32 iFrom, int32 iLength);
 };
 
 

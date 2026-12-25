@@ -30,9 +30,17 @@
     <ClCompile Include="TestViewedScene.cpp">
       <Filter>Source\View</Filter>
     </ClCompile>
+    <ClCompile Include="TestSceneViews.cpp">
+      <Filter>Source\View</Filter>
+    </ClCompile>
     <ClCompile Include="TestSceneView.cpp">
       <Filter>Source\View</Filter>
     </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="TestSceneViewKeyboard.h">
+      <Filter>Source\View</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
   </ItemGroup>

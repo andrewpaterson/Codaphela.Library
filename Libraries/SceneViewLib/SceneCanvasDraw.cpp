@@ -28,6 +28,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NativeCanvas.h"
 #include "WindowLib/Window.h"
 #include "SceneCanvasDraw.h"
+#include "SceneViews.h"
 #include "SceneGuides.h"
 
 
@@ -106,6 +107,8 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus, Ptr<CVie
 	mpTripod->SetShown(false);
 	mpLines->Add(mpTripod);
 	mcDrawing.Init();
+	mcKind.Init();
+	meKind = TTK_Perspective;
 	mfFocus = NULL;
 	mpvFocus = NULL;
 
@@ -123,6 +126,8 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus, Ptr<CVie
 
 	mfDrawMilliseconds = 0;
 	mbSceneChanged = false;
+	miLastDrawn = 0;
+	mpcViews = NULL;
 	mpcStatus = pcStatus;
 	mpcCanvas = NULL;
 	mpcWindow = NULL;
@@ -144,6 +149,7 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus, Ptr<CVie
 void CSceneCanvasDraw::Class(void)
 {
 	CCanvasDraw::Class();
+	//noinspection RepeatedExpression: the fields described, as each class describes its own.
 	M_Pointer(mpCelDraw);
 	M_Pointer(mpImage);
 	U_UInt32(muiBackground);
@@ -160,6 +166,8 @@ void CSceneCanvasDraw::Class(void)
 	U_Unknown(SceneFocusFunc, mfFocus);
 	U_Pointer(mpvFocus);
 	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcDrawing);
+	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcKind);
+	U_Enum(meKind);
 	M_Pointer(mpVulkanFrame);
 	U_Unknown(CRasterTarget, mcTarget);
 	M_Pointer(mpRasterFrame);
@@ -173,6 +181,8 @@ void CSceneCanvasDraw::Class(void)
 	U_String(mszWalking);
 	U_Float64(mfDrawMilliseconds);
 	U_Bool(mbSceneChanged);
+	U_Int64(miLastDrawn);
+	U_Pointer(mpcViews);
 	U_Pointer(mpcStatus);
 	U_Pointer(mpcCanvas);
 	U_Pointer(mpcWindow);
@@ -201,6 +211,7 @@ void CSceneCanvasDraw::Free(void)
 	masViewRedo.Kill();
 	masViewUndo.Kill();
 	mszWalking.Kill();
+	mcKind.Kill();
 	mcDrawing.Kill();
 	CCanvasDraw::Free();
 }
@@ -423,6 +434,7 @@ bool CSceneCanvasDraw::GetLinesView(SRenderLinesView* psDest)
 
 
 CComponentEvent<CSceneCanvasDraw>* CSceneCanvasDraw::GetDrawingEvent(void) { return &mcDrawing; }
+CComponentEvent<CSceneCanvasDraw>* CSceneCanvasDraw::GetKindEvent(void) { return &mcKind; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1022,12 +1034,35 @@ void CSceneCanvasDraw::SetWalking(bool bWalking, const char* szHow)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Something drawn has changed: the canvas is drawn again at the next paint.
+// Where it says what it's drawing on, NULL for nowhere.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetStatusLabel(CLabel* pcStatus)
+{
+	mpcStatus = pcStatus;
+	SetStatus();
+}
+
+
+void CSceneCanvasDraw::SetViews(CSceneViews* pcViews) { mpcViews = pcViews; }
+float64 CSceneCanvasDraw::GetDrawMilliseconds(void) const { return mfDrawMilliseconds; }
+int64 CSceneCanvasDraw::GetLastDrawn(void) const { return miLastDrawn; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Something drawn has changed: the canvas is drawn again at the next
+// paint, or in its turn as one of several views.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::Changed(void)
 {
-	if (mpcCanvas)
+	if (meKind != msView.eKind)
+	{
+		meKind = msView.eKind;
+		mcKind.Call(this);
+	}
+	if (mpcCanvas && ((mpcViews == NULL) || !mpcViews->AskTurn(this)))
 	{
 		mpcCanvas->Invalidate();
 	}
@@ -1249,7 +1284,8 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	{
 		bDrawn = DrawRaster();
 	}
-	fMilliseconds = (float64)(GetDebugTickCount() - iStart);
+	miLastDrawn = GetDebugTickCount();
+	fMilliseconds = (float64)(miLastDrawn - iStart);
 	if (mbSceneChanged)
 	{
 		//The frame that first shows a changed scene makes and copies its meshes: not the time to turn the view.
