@@ -126,6 +126,7 @@ protected:
 	STrueMallocatorBlock*	Next(STrueMallocatorBlock* psBlock);
 	void					MarkFree(STrueMallocatorBlock* psBlock, lsize uiSize);
 	void					Split(STrueMallocatorBlock* psBlock, lsize uiSize);
+	bool					ReallocInPlace(void* pv, lsize uiBytes);
 	void					Allocated(lsize uiBytes);
 };
 

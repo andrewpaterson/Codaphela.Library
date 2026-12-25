@@ -329,6 +329,14 @@ Cuts the used block psBlock down to uiSize bytes when what is left over is at le
 [`TRUE_MALLOCATOR_MIN_BLOCK`], and frees the rest: joined to the block after it if that is free, and put on its
 list.  A smaller left over part stays with the block.
 
+### [`CTrueMallocator::ReallocInPlace`]
+
+Changes pv's memory to uiBytes where it is: cuts the block down and frees the rest, or grows it into the block after
+it when that is free and the two are big enough.  Realloc calls it before it moves a block, and
+[`CThreadMallocatorArena::Realloc`] calls it alone.
+
+- Returns: false, with the block as it was, if it would have to move or uiBytes is more than a block can be.
+
 ### [`CTrueMallocator::Allocated`]
 
 Adds uiBytes to the bytes allocated, and raises the peak if the total passes it.
