@@ -2306,12 +2306,19 @@ CNumber* CNumber::Multiply(CNumber* pcMultiplicand)
 	CNumber*	pcMultiples;
 	uint16*		pauiMultiple;
 	int16		iDecimals;
+	bool		bUnderflow;
 
 	if (PrivateProductError(pcMultiplicand)) return this;
+	bUnderflow = IsUnderflow();
 
 	if ((pcMultiplicand->IsZero()) || (IsZero()))
 	{
-		return Zero(miMaxWholeNumbers, miMaxDecimals);
+		Zero(miMaxWholeNumbers, miMaxDecimals);
+		if (bUnderflow)
+		{
+			SetFlag(NUMBER_FLAGS_UNDERFLOW);
+		}
+		return this;
 	}
 
 	iThisLastDigit = GetLastNonZeroDigit();
@@ -2385,6 +2392,10 @@ CNumber* CNumber::Multiply(CNumber* pcMultiplicand)
 	pcResult->PrivateFindEnds();
 	Init(pcResult, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(3);
+	if (bUnderflow)
+	{
+		SetFlag(NUMBER_FLAGS_UNDERFLOW);
+	}
 	return this;
 }
 
@@ -2488,9 +2499,11 @@ CNumber* CNumber::Divide(CNumber* pcDivisorIn)
 	int16		iLastDigit;
 	int16		iLastDivisorDigit;
 	int16		iDecimals;
+	bool		bUnderflow;
 
 	if (PrivateProductError(pcDivisorIn)) return this;
 	if (pcDivisorIn->IsZero()) return DivisionByZero();
+	bUnderflow = IsUnderflow();
 
 	iDecimals = miMaxDecimals + 3;
 
@@ -2558,6 +2571,10 @@ CNumber* CNumber::Divide(CNumber* pcDivisorIn)
 	pcQuotient->Clean();
 	Init(pcQuotient, miMaxWholeNumbers, miMaxDecimals);
 	gcNumberControl.Remove(3);
+	if (bUnderflow)
+	{
+		SetFlag(NUMBER_FLAGS_UNDERFLOW);
+	}
 	return this;
 }
 
