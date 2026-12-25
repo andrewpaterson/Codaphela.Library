@@ -225,8 +225,8 @@ comes from somebody else's file, before the file it names is opened.
 ### [`CFileUtil::FullPath`]
 
 Makes the path in pszPathName absolute and collapses it, in place.  A relative path gets the current folder and a
-separator before it, has its separators fixed (FixSeparators), is collapsed (CollapsePath) and loses a separator at
-its end.  An absolute path is only collapsed.  An empty path becomes the current folder.
+separator before it, has its separators fixed (FixSeparators) and is collapsed (CollapsePath).  An absolute path is
+only collapsed.  An empty path becomes the current folder.  Only a root folder has a separator at its end.
 
 It doesn't look at the disk: the path needn't exist, and symbolic links aren't resolved.
 
