@@ -79,6 +79,7 @@ protected:
 	CTileMapPattern*		GetPatternConstantName(int iCelType, char* szPatternConstantName);
 
 	char*					AddSourceConstantName(char* szSourceName);
+	char*					AddNewSourceConstantName(char* szSourceName);
 	Ptr<CTileGridSource>	GetSourceConstantName(char* szSourceConstantName);
 
 	Ptr<CTileLayer>			GetTileLayer(int iIdentifier);

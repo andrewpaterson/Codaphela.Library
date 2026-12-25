@@ -176,6 +176,24 @@ bool CTileMapGenerator::AddTileGenerator(char* szTileGridSource, int iMapLayer, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// NULL if a source has the name already.
+//
+//////////////////////////////////////////////////////////////////////////
+char* CTileMapGenerator::AddNewSourceConstantName(char* szSourceName)
+{
+	char*	szSourceConstantName;
+
+	szSourceConstantName = AddSourceConstantName(szSourceName);
+	if (szSourceConstantName && GetSourceConstantName(szSourceConstantName).IsNotNull())
+	{
+		return NULL;
+	}
+	return szSourceConstantName;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CTileMapGenerator::AddTileGridSource(char* szSourceName, Ptr<CImage> pSourceImage)
@@ -183,14 +201,8 @@ bool CTileMapGenerator::AddTileGridSource(char* szSourceName, Ptr<CImage> pSourc
 	Ptr<CTileGridImageSource>	pSource;
 	char*						szSourceConstantName;
 
-	szSourceConstantName = AddSourceConstantName(szSourceName);
+	szSourceConstantName = AddNewSourceConstantName(szSourceName);
 	if (!szSourceConstantName)
-	{
-		return false;
-	}
-
-	pSource = GetSourceConstantName(szSourceConstantName);
-	if (pSource.IsNotNull())
 	{
 		return false;
 	}
@@ -217,14 +229,8 @@ bool CTileMapGenerator::AddTileGridSource(char* szSourceName, CArrayChars* pszSo
 	Ptr<CTileGridStringSource>	pSource;
 	char*						szSourceConstantName;
 
-	szSourceConstantName = AddSourceConstantName(szSourceName);
+	szSourceConstantName = AddNewSourceConstantName(szSourceName);
 	if (!szSourceConstantName)
-	{
-		return false;
-	}
-
-	pSource = GetSourceConstantName(szSourceConstantName);
-	if (pSource.IsNotNull())
 	{
 		return false;
 	}
