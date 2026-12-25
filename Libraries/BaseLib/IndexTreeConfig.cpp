@@ -99,12 +99,9 @@ bool CIndexTreeConfig::WriteKeyReverse(CFileWriter* pcFileWriter, EIndexKeyRever
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CIndexTreeDataOrderer* CIndexTreeConfig::ReadDataOrderer(CFileReader* pcFileReader)
+bool CIndexTreeConfig::ReadDataOrderer(CFileReader* pcFileReader, CIndexTreeDataOrderer** ppcDataOrderer)
 {
-	CIndexTreeDataOrderer*	pcDataOrderer;
-
-	pcDataOrderer = gcDataOrderers.Read(pcFileReader);
-	return pcDataOrderer;
+	return gcDataOrderers.Read(pcFileReader, ppcDataOrderer);
 }
 
 
@@ -166,6 +163,7 @@ bool CIndexTreeConfig::Read(CFileReader* pcFileReader)
 	bResult = (eKeyReverse != IKR_Unknown);
 	bResult = bResult && pcFileReader->ReadSize(&iMaxDataSize);
 	bResult = bResult && pcFileReader->ReadSize(&iMaxKeySize);
+	bResult = bResult && ReadDataOrderer(pcFileReader, &pcDataOrderer);
 	if (!bResult)
 	{
 		if (pcMalloc->IsLocal())
@@ -175,8 +173,6 @@ bool CIndexTreeConfig::Read(CFileReader* pcFileReader)
 		}
 		return false;
 	}
-
-	pcDataOrderer = ReadDataOrderer(pcFileReader);
 
 	cMalloc.Init(pcMalloc, pcMalloc->IsLocal(), pcMalloc->IsLocal());
 	cDataOrderer.Init(pcDataOrderer, true, true);

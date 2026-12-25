@@ -17,7 +17,7 @@ public:
 
 	bool					Add(CIndexTreeDataOrderer* pcMalloc);
 
-	CIndexTreeDataOrderer*	Read(CFileReader* pcFileReader);
+	bool					Read(CFileReader* pcFileReader, CIndexTreeDataOrderer** ppcDataOrderer);
 	bool					Write(CFileWriter* pcFileWriter, CIndexTreeDataOrderer* pcDataOrderer);
 };
 

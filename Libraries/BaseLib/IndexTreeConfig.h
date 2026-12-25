@@ -34,7 +34,7 @@ protected:
 			EIndexKeyReverse		ReadKeyReverse(CFileReader* pcFileReader);
 			bool					WriteKeyReverse(CFileWriter* pcFileWriter, EIndexKeyReverse	eKeyReverse);
 
-			CIndexTreeDataOrderer*	ReadDataOrderer(CFileReader* pcFileReader);
+			bool					ReadDataOrderer(CFileReader* pcFileReader, CIndexTreeDataOrderer** ppcDataOrderer);
 			bool					WriteDataOrderer(CFileWriter* pcFileWriter, CIndexTreeDataOrderer*);
 };
 

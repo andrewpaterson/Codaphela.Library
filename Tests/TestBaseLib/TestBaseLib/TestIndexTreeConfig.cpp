@@ -176,6 +176,7 @@ void TestIndexTreeMemoryConfigDamagedNames(void)
 	size					i;
 	char					acNoZero[40];
 	lsize					auiLengths[4] = { 0, 7, 40, (lsize)1 << 30 };
+	CIndexTreeDataOrderer*	pcDataOrderer;
 
 	memset(acNoZero, 'A', sizeof(acNoZero));
 	memcpy(acNoZero, "IKR_Yes", 7);
@@ -191,7 +192,9 @@ void TestIndexTreeMemoryConfigDamagedNames(void)
 		AssertTrue(cFile.Seek(0, EFSO_SET));
 		AssertInt((i == 1) ? IKR_Yes : IKR_Unknown, cConfig.TestReadKeyReverse(&cFile));
 		AssertTrue(cFile.Seek(0, EFSO_SET));
-		AssertNull(gcDataOrderers.Read(&cFile));
+		//No name is no orderer; one that is wrong is an error.
+		AssertBool(i == 0, gcDataOrderers.Read(&cFile, &pcDataOrderer));
+		AssertNull(pcDataOrderer);
 		AssertTrue(cFile.Close());
 		cFile.Kill();
 	}
@@ -251,6 +254,56 @@ void TestIndexTreeMemoryConfigBadKeyReverse(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tree whose orderer's name is damaged isn't read as one with no orderer.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryConfigBadOrderer(void)
+{
+	CIndexTreeMemory	cIndex;
+	CFileBasic			cFile;
+	CMemoryFile*		pcMemoryFile;
+	SLogConfig			sLogConfig;
+	char*				szName;
+	lsize				i;
+	bool				bResult;
+
+	cIndex.Init(IKR_No, LifeAlloc<CAccessDataOrderer, CIndexTreeDataOrderer>());
+	AssertNotNull(cIndex.Put((uint8*)"Key", 3, "Data", 5));
+	pcMemoryFile = MemoryFile();
+	cFile.Init(pcMemoryFile);
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(cIndex.Write(&cFile));
+	cIndex.Kill();
+
+	AssertTrue(cFile.Seek(0, EFSO_SET));
+	AssertTrue(cIndex.Read(&cFile));
+	AssertSize(1, cIndex.NumElements());
+	AssertNotNull(cIndex.GetDataOrderer());
+	cIndex.Kill();
+
+	szName = NULL;
+	for (i = 0; i + 18 < pcMemoryFile->GetBufferSize(); i++)
+	{
+		if (memcmp((char*)pcMemoryFile->GetBufferPointer() + i, "CAccessDataOrderer", 18) == 0)
+		{
+			szName = (char*)pcMemoryFile->GetBufferPointer() + i;
+		}
+	}
+	AssertNotNull(szName);
+	szName[1] = 'a';
+
+	AssertTrue(cFile.Seek(0, EFSO_SET));
+	sLogConfig = gcLogger.SetSilent();
+	bResult = cIndex.Read(&cFile);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertFalse(bResult);
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeMemoryConfig(void)
@@ -264,6 +317,7 @@ void TestIndexTreeMemoryConfig(void)
 	TestIndexTreeMemoryConfigGlobalMallocatorReading();
 	TestIndexTreeMemoryConfigDamagedNames();
 	TestIndexTreeMemoryConfigBadKeyReverse();
+	TestIndexTreeMemoryConfigBadOrderer();
 
 	DataOrderersKill();
 	MemoryKill();
