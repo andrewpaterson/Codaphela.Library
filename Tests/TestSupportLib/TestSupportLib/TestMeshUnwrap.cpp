@@ -16,9 +16,13 @@
 #ifdef __W65C816__
 #define TEST_MESH_UNWRAP_SPHERE		16, 8
 #define TEST_MESH_UNWRAP_TORUS		24, 8
+#define TEST_MESH_UNWRAP_HELD		16, 8			//The sphere held to a largest layout, and its largest layouts.
+#define TEST_MESH_UNWRAP_LARGEST	512, 300, 120
 #else
 #define TEST_MESH_UNWRAP_SPHERE		24, 12
 #define TEST_MESH_UNWRAP_TORUS		32, 12
+#define TEST_MESH_UNWRAP_HELD		24, 16
+#define TEST_MESH_UNWRAP_LARGEST	2048, 600, 240
 #endif // __W65C816__
 
 
@@ -501,7 +505,7 @@ void TestMeshUnwrapLargest(void)
 	int					iSide;
 	int					i;
 	float32				fWhole;
-	static const int	aiLargest[] = { 2048, 600, 240 };
+	static const int	aiLargest[] = { TEST_MESH_UNWRAP_LARGEST };
 
 	pUnwrap = TestMeshUnwrapPagesOf(true, pMesh);
 	iWidth = pUnwrap->miLayoutWidth;
@@ -522,7 +526,7 @@ void TestMeshUnwrapLargest(void)
 	for (i = 0; i < (int)(sizeof(aiLargest) / sizeof(aiLargest[0])); i++)
 	{
 		pEditor = OPMalloc<CMeshEditor>(OPMalloc<CMesh>());
-		pEditor->AddModifier<CMeshSphereEditor>(&sAxis, &sCentre, 50.0f, 24, 16);
+		pEditor->AddModifier<CMeshSphereEditor>(&sAxis, &sCentre, 50.0f, TEST_MESH_UNWRAP_HELD);
 		pUnwrap = pEditor->AddModifier<CMeshUnwrap>(128.0f);
 		pUnwrap->SetLargestLayout(aiLargest[i]);
 		pMesh = pEditor->GetOutput();
@@ -536,11 +540,11 @@ void TestMeshUnwrapLargest(void)
 
 	//A quick look at a quarter of the density has about a quarter of what fits (packed, a layout is larger than was worked out
 	//for it, and the whole one is made smaller to fit), not all of it.
-	pUnwrap->SetLargestLayout(2048);
+	pUnwrap->SetLargestLayout(aiLargest[0]);
 	pMesh = pUnwrap->Modify(LT_Persistent, pMesh);
 	fWhole = pUnwrap->GetLayoutTexelsPerUnit();
 	pUnwrap->mfTexelsPerUnit = 32.0f;
-	pUnwrap->SetLargestLayout(2048, 0.25f);
+	pUnwrap->SetLargestLayout(aiLargest[0], 0.25f);
 	pMesh = pUnwrap->Modify(LT_Persistent, pMesh);
 	AssertUnwrapped(&pMesh, &pUnwrap);
 	AssertTrue(pUnwrap->GetLayoutTexelsPerUnit() < fWhole * 0.5f);
@@ -570,9 +574,27 @@ void TestMeshUnwrap(void)
 	ObjectsFlush();
 	TestMeshUnwrapOnPages();
 	ObjectsFlush();
-	TestMeshUnwrapLargest();
-	ObjectsFlush();
 	TestMeshUnwrapCut();
+	ObjectsDiscard();
+	ObjectsKill(false);
+	DataIOKill();
+
+	TestStatistics();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Apart from the charts' tests, as the flattening's are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshUnwrapLargestLayout(void)
+{
+	BeginTests();
+
+	DataIOInit();
+	ObjectsInit();
+	TestMeshUnwrapLargest();
 	ObjectsDiscard();
 	ObjectsKill(false);
 	DataIOKill();

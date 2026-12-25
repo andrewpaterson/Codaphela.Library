@@ -76,6 +76,7 @@ void TestMeshUVMeasures(void);
 void TestBitmapPacker(void);
 void TestMeshUVConformal(void);
 void TestMeshUnwrap(void);
+void TestMeshUnwrapLargestLayout(void);
 void TestMeshUnwrapFlattening(void);
 void TestMeshBake(void);
 void TestMeshConnectivity(void);
@@ -222,6 +223,7 @@ int __cdecl main(void)
 	TestBitmapPacker();
 	TestMeshUVConformal();
 	TestMeshUnwrap();
+	TestMeshUnwrapLargestLayout();
 	TestMeshUnwrapFlattening();
 	TestMeshBake();
 #ifndef NO_65X	//Its pages are baked and encoded as BC7 (SupportLib's unwrapping.md), on the host.
