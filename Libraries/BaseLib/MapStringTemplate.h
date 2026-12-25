@@ -29,7 +29,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 template<class D>
 class CMapStringTemplate : public CMapStringBlock
 {
-friend class CMapStringUnknown;
 public:
 	D*		Get(const char* szKey);
 

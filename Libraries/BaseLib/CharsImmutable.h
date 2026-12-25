@@ -51,8 +51,6 @@ class CChars;
 class CCharsImmutable
 {
 NAMED_CLASS(CCharsImmutable)
-friend class CFileReader;
-friend class CFileWriter;
 protected:
 	bool		mbMallocated;
 	UString		muString;

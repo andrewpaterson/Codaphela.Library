@@ -38,8 +38,6 @@ class CArrayChars;
 template<class STRING, class TEXT>
 class CCharsBase
 {
-friend class CFileReader;
-friend class CFileWriter;
 protected:
 	TEXT	mcText;
 
