@@ -202,20 +202,27 @@ const char* CObjectHeader::ClassName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-const char* CObjectHeader::GetIdentifier(CChars* psz)
+void AppendObjectIdentifier(CChars* psz, const char* szClass, OIndex oi, const char* szName)
 {
-	const char* szName;
-
-	psz->Append(ClassName());
+	psz->Append(szClass);
 	psz->Append(":");
-	psz->Append(GetIndex());
-	szName = GetName();
+	psz->Append(oi);
 	if (!StrEmpty(szName))
 	{
 		psz->Append(":\"");
 		psz->Append(szName);
 		psz->Append("\"");
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CObjectHeader::GetIdentifier(CChars* psz)
+{
+	AppendObjectIdentifier(psz, ClassName(), GetIndex(), GetName());
 	return psz->Text();
 }
 

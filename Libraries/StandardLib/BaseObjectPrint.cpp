@@ -20,6 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "Objects.h"
 #include "BaseObject.h"
+#include "ObjectHeader.h"
 #include "ObjectsLock.h"
 
 
@@ -29,18 +30,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 char* CBaseObject::PrintIdentifier(CChars* psz)
 {
-	const char*	szName;
-
-	psz->Append(ClassName());
-	psz->Append(":");
-	psz->Append(GetIndex());
-	szName = GetName();
-	if (!StrEmpty(szName))
-	{
-		psz->Append(":\"");
-		psz->Append(szName);
-		psz->Append("\"");
-	}
+	AppendObjectIdentifier(psz, ClassName(), GetIndex(), GetName());
 	return psz->Text();
 }
 
