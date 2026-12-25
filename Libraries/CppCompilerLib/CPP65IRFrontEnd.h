@@ -380,6 +380,7 @@ public:
 
 protected:
 	void			KeptCodeStale(SCPP65IRWritten* psWritten);
+	void			ClearFunctionState(void);
 	void			BeginWriting(CCPPFunction* pcFunction, const char* szLabel, SIRType sReturn, uint32 uiAttributes);
 	bool			FinishWriting(bool bResult, const char* szLabel);
 	void			FunctionName(CChars* pszDest, const char* szLabel);

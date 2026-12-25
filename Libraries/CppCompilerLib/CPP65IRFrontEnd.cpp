@@ -95,14 +95,7 @@ void CCPP65IRFrontEnd::Init(CCPPUnit* pcUnit, bool bConstants)
 	masGotoLocals.Init();
 	mcCleanups.Init();
 	masTries.Init();
-	mpcThrowExit = NULL;
-	mpcUnexpected = NULL;
-	mpcTerminate = NULL;
-	mbUnwinding = false;
-	muiLandingTop = MAX_SIZE;
-	mbConstructorHandler = false;
-	mbRoutine = false;
-	miConditional = 0;
+	ClearFunctionState();
 	mpcExit = NULL;
 	mapcNone.Init();
 	maszRuntime.Init();
@@ -428,6 +421,25 @@ bool CCPP65IRFrontEnd::ImplicitCopy(CCPPFunction* pcFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a function's writing changes, as it is before one is started: no exits or
+// handlers made, and not in a conditional.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::ClearFunctionState(void)
+{
+	mpcThrowExit = NULL;
+	mpcUnexpected = NULL;
+	mpcTerminate = NULL;
+	mbUnwinding = false;
+	muiLandingTop = MAX_SIZE;
+	mbConstructorHandler = false;
+	mbRoutine = false;
+	miConditional = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Starts writing an IR function: the front end's state for it, and its entry block.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -447,14 +459,7 @@ void CCPP65IRFrontEnd::BeginWriting(CCPPFunction* pcFunction, const char* szLabe
 	mpsStatic = NULL;
 	ForgetStaticTemporaries();
 	masTries.ReInit();
-	mpcThrowExit = NULL;
-	mpcUnexpected = NULL;
-	mpcTerminate = NULL;
-	mbUnwinding = false;
-	muiLandingTop = MAX_SIZE;
-	mbConstructorHandler = false;
-	mbRoutine = false;
-	miConditional = 0;
+	ClearFunctionState();
 	maszRuntime.ReInit();
 	maszWeakRuntime.ReInit();
 	mpcExit = NULL;
