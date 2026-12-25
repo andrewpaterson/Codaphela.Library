@@ -86,31 +86,35 @@ bool CInputDeviceVariableCondition::ContainsChord(CInputChord* pcChord)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether every variable asked about has the value asked for.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CInputDeviceVariableCondition::MatchCondition(CInputChord* pcChord)
+bool CInputDeviceVariableCondition::MatchValues(void)
 {
 	size						i;
 	CInputDeviceVariableValue*	pcConditionValue;
 	size						uiNumElements;
 
-	if (ContainsChord(pcChord))
+	uiNumElements = mapConditions.NumElements();
+	for (i = 0; i < uiNumElements; i++)
 	{
-		uiNumElements = mapConditions.NumElements();
-		for (i = 0; i < uiNumElements; i++)
+		pcConditionValue = *mapConditions.Get(i);
+		if (pcConditionValue->GetCurrentVariableValue() != pcConditionValue)
 		{
-			pcConditionValue = *mapConditions.Get(i);
-			if (pcConditionValue->GetCurrentVariableValue() != pcConditionValue)
-			{
-				return false;
-			}
+			return false;
 		}
-		return true;
 	}
-	else
-	{
-		return false;
-	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CInputDeviceVariableCondition::MatchCondition(CInputChord* pcChord)
+{
+	return ContainsChord(pcChord) && MatchValues();
 }
 
 
@@ -120,27 +124,7 @@ bool CInputDeviceVariableCondition::MatchCondition(CInputChord* pcChord)
 //////////////////////////////////////////////////////////////////////////
 bool CInputDeviceVariableCondition::MatchNonChordCondition(void)
 {
-	size						i;
-	CInputDeviceVariableValue*	pcConditionValue;
-	size						uiNumElements;
-
-	if (mpcChord == NULL)
-	{
-		uiNumElements = mapConditions.NumElements();
-		for (i = 0; i < uiNumElements; i++)
-		{
-			pcConditionValue = *mapConditions.Get(i);
-			if (pcConditionValue->GetCurrentVariableValue() != pcConditionValue)
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-	else
-	{
-		return false;
-	}
+	return (mpcChord == NULL) && MatchValues();
 }
 
 
