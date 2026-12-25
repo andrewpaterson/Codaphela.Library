@@ -1243,7 +1243,7 @@ void CCharsBase<STRING, TEXT>::Insert(Count iPos, const char* szString)
 	char*	pcNew;
 	Count	uiInsertLen;
 
-	if (StrEmpty(szString))
+	if (StrEmpty(szString) || (iPos >= mcText.NumElements()))
 	{
 		return;
 	}
@@ -1268,7 +1268,7 @@ void CCharsBase<STRING, TEXT>::Insert(Count iPos, STRING* pszString)
 	char*	pcNew;
 	Count	uiInsertLen;
 
-	if (pszString == NULL || pszString->Empty())
+	if ((pszString == NULL) || pszString->Empty() || (iPos >= mcText.NumElements()))
 	{
 		return;
 	}

@@ -31,7 +31,6 @@ Traps, each said again at its member:
   part of a text has no zero at its end, so Text and everything that reads Text as a C string runs on past it.
 - Append(STRING), Equals, Compare, Contains and the other functions that go through Text as a C string stop at a
   zero inside the text, though Length counts it.
-- The Inserts of text don't check their position: one place past the zero breaks the string, and further on can crash.
 - CopyIntoBuffer leaves a byte unset when the text doesn't fit.
 - Replace with a longer text replaces the occurrences found from the end, the others those found from the start.
 
@@ -285,16 +284,12 @@ a text.
 ### [`CCharsBase::Insert`]
 
 Puts characters into the text at index iPos, moving the characters from there on up.  An iPos of Length adds at the
-end, before the zero.
+end, before the zero, and one past Length does nothing.
 
-- Insert(iPos, c) inserts one character.  An iPos past Length does nothing.
-- Insert(iPos, c, uiCount) inserts c uiCount times.  An iPos past Length does nothing.
+- Insert(iPos, c) inserts one character.
+- Insert(iPos, c, uiCount) inserts c uiCount times.
 - Insert(iPos, szString) and Insert(iPos, pszString) insert a C string's or a STRING's characters.  NULL or an
   empty one does nothing.
-
-This is a trap: the two that insert a text don't check iPos.  With them, an iPos of Length + 1 puts the characters
-after the zero, which leaves a string that is longer, has a zero inside it and none at its end; and an iPos further
-on that is still within the array's room crashed ([`CArrayBlockBase::InsertNumAt`] has the fault).
 
 ### [`CCharsBase::Minimize`]
 
