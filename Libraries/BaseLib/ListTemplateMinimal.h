@@ -27,6 +27,7 @@ public:
 	M*		Get(size iIndex);
 	M*		Get(size iIndex, size* piSize);
 	M*		Add(const M* pv, size iSize);
+	M*		Add(size iSize);
 	size	NumElements(void) const;
 	size	AllocatedElements(void) const;
 };
@@ -124,6 +125,24 @@ M* CListTemplateMinimal<M>::Get(size iIndex, size* piSize)
 template<class M>
 M* CListTemplateMinimal<M>::Add(const M* pv, size iSize)
 {
+	M*		pvDest;
+
+	pvDest = Add(iSize);
+	if (pvDest)
+	{
+		memcpy(pvDest, pv, iSize);
+	}
+	return pvDest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+template<class M>
+M* CListTemplateMinimal<M>::Add(size iSize)
+{
 	size	iStringStart;
 	M*		pvDest;
 
@@ -136,7 +155,6 @@ M* CListTemplateMinimal<M>::Add(const M* pv, size iSize)
 	iStringStart = (int)maiFieldOffsets[0];
 
 	pvDest = (M*)RemapSinglePointer(this, iStringStart + miUsedLength);
-	memcpy(pvDest, pv, iSize);
 	maiFieldOffsets[miUsedElements] = (int)(iStringStart + miUsedLength);
 	miUsedLength += iSize;
 	miUsedElements++;

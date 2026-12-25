@@ -37,7 +37,3 @@ it.
 Adds a string after the last.  Given only sz it adds all of it; given iSize it adds sz's first iSize characters and
 a terminating zero.  It does nothing if the block already holds as many strings as Init said, or hasn't room left
 for this one, and says nothing to tell the caller.
-
-It copies iSize + 1 bytes from sz and then writes the zero over the last, so the byte after the characters is read:
-sz must have one.  [`CCSVFileImmutable::AllocateRow`] passes each cell where it is in the row, and the byte read is
-the separator or the end of the line.

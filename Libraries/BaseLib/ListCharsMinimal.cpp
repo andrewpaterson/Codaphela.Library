@@ -60,9 +60,10 @@ void CListCharsMinimal::Add(const char* sz, size iSize)
 {
 	char*	szDest;
 
-	szDest = __CListCharsMinimal::Add(sz, iSize + 1);
+	szDest = __CListCharsMinimal::Add(iSize + 1);
 	if (szDest)
 	{
+		memcpy(szDest, sz, iSize);
 		szDest[iSize] = 0;
 	}
 }
