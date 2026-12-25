@@ -812,6 +812,34 @@ void TestArrayBlockSortedAddDuplicate(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Holding arrays of no elements are none: each add goes into the big array.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayBlockSortedNoHoldingSize(void)
+{
+	CArrayBlockSorted	cArray;
+	int					i;
+
+	cArray.Init(sizeof(int), 0, 4, &CompareInt);
+	i = 7;
+	AssertTrue(cArray.Add(&i));
+	i = 3;
+	AssertTrue(cArray.Add(&i));
+	i = 5;
+	AssertTrue(cArray.Add(&i));
+	AssertFalse(cArray.Add(&i));
+
+	AssertSize(3, cArray.GetSortedSize());
+	AssertSize(0, cArray.GetHoldingSize());
+	AssertInt(3, *(int*)cArray.GetInSorted(0));
+	AssertInt(5, *(int*)cArray.GetInSorted(1));
+	AssertInt(7, *(int*)cArray.GetInSorted(2));
+	cArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayBlockSorted(void)
@@ -840,6 +868,7 @@ void TestArrayBlockSorted(void)
 	TestArrayBlockSortedMultipleBuffers();
 	TestArrayBlockSortedIterateEmptyFirstBuffer();
 	TestArrayBlockSortedAddDuplicate();
+	TestArrayBlockSortedNoHoldingSize();
 	TestArrayBlockReadWrite();
 
 	TestStatistics();
