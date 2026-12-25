@@ -115,7 +115,7 @@ void TestVecSubtract(void)
 	AssertTrue(IsVecAnswer(Int64Vec3Subtract, SInt64Vec3(5, -7, 30), SInt64Vec3(8, -9, -20), SInt64Vec3(-3, 2, 50)));
 	AssertTrue(IsVecAnswer(Int64Vec4Subtract, SInt64Vec4(5, -7, 30, -4), SInt64Vec4(8, -9, -20, 4), SInt64Vec4(-3, 2, 50, -8)));
 	AssertTrue(IsVecAnswer(IntVec2Subtract, SIntVec2(5, -7), SIntVec2(8, -9), SIntVec2(-3, 2)));
-	AssertTrue(IsVecAnswer(Int32Vec3Subtract, SIntVec3(5, -7, 30), SIntVec3(8, -9, -20), SIntVec3(-3, 2, 50)));
+	AssertTrue(IsVecAnswer(IntVec3Subtract, SIntVec3(5, -7, 30), SIntVec3(8, -9, -20), SIntVec3(-3, 2, 50)));
 	AssertTrue(IsVecAnswer(IntVec4Subtract, SIntVec4(5, -7, 30, -4), SIntVec4(8, -9, -20, 4), SIntVec4(-3, 2, 50, -8)));
 	AssertTrue(IsVecAnswer(SizeVec2Subtract, SSizeVec2(50, 7), SSizeVec2(8, 6), SSizeVec2(42, 1)));
 	AssertTrue(IsVecAnswer(UInt32Vec2Subtract, SUInt32Vec2(50, 7), SUInt32Vec2(8, 6), SUInt32Vec2(42, 1)));
@@ -145,7 +145,7 @@ void TestVecMinimize(void)
 	AssertTrue(IsVecAnswer(Int64Vec3Minimize, SInt64Vec3(5, -7, 30), SInt64Vec3(8, -9, -20), SInt64Vec3(5, -9, -20)));
 	AssertTrue(IsVecAnswer(Int64Vec4Minimize, SInt64Vec4(5, -7, 30, -4), SInt64Vec4(8, -9, -20, 4), SInt64Vec4(5, -9, -20, -4)));
 	AssertTrue(IsVecAnswer(IntVec2Minimize, SIntVec2(5, -7), SIntVec2(8, -9), SIntVec2(5, -9)));
-	AssertTrue(IsVecAnswer(Int32Vec3Minimize, SIntVec3(5, -7, 30), SIntVec3(8, -9, -20), SIntVec3(5, -9, -20)));
+	AssertTrue(IsVecAnswer(IntVec3Minimize, SIntVec3(5, -7, 30), SIntVec3(8, -9, -20), SIntVec3(5, -9, -20)));
 	AssertTrue(IsVecAnswer(IntVec4Minimize, SIntVec4(5, -7, 30, -4), SIntVec4(8, -9, -20, 4), SIntVec4(5, -9, -20, -4)));
 	AssertTrue(IsVecAnswer(SizeVec2Minimize, SSizeVec2(50, 7), SSizeVec2(8, 60), SSizeVec2(8, 7)));
 	AssertTrue(IsVecAnswer(UInt32Vec2Minimize, SUInt32Vec2(50, 7), SUInt32Vec2(8, 60), SUInt32Vec2(8, 7)));
@@ -175,7 +175,7 @@ void TestVecMaximize(void)
 	AssertTrue(IsVecAnswer(Int64Vec3Maximize, SInt64Vec3(5, -7, 30), SInt64Vec3(8, -9, -20), SInt64Vec3(8, -7, 30)));
 	AssertTrue(IsVecAnswer(Int64Vec4Maximize, SInt64Vec4(5, -7, 30, -4), SInt64Vec4(8, -9, -20, 4), SInt64Vec4(8, -7, 30, 4)));
 	AssertTrue(IsVecAnswer(IntVec2Maximize, SIntVec2(5, -7), SIntVec2(8, -9), SIntVec2(8, -7)));
-	AssertTrue(IsVecAnswer(Int32Vec3Maximize, SIntVec3(5, -7, 30), SIntVec3(8, -9, -20), SIntVec3(8, -7, 30)));
+	AssertTrue(IsVecAnswer(IntVec3Maximize, SIntVec3(5, -7, 30), SIntVec3(8, -9, -20), SIntVec3(8, -7, 30)));
 	AssertTrue(IsVecAnswer(IntVec4Maximize, SIntVec4(5, -7, 30, -4), SIntVec4(8, -9, -20, 4), SIntVec4(8, -7, 30, 4)));
 	AssertTrue(IsVecAnswer(SizeVec2Maximize, SSizeVec2(50, 7), SSizeVec2(8, 60), SSizeVec2(50, 60)));
 	AssertTrue(IsVecAnswer(UInt32Vec2Maximize, SUInt32Vec2(50, 7), SUInt32Vec2(8, 60), SUInt32Vec2(50, 60)));
@@ -205,7 +205,7 @@ void TestVecMinMax(void)
 	AssertTrue(IsVecMinMax(Int64Vec3MinMax, SInt64Vec3(5, -7, 30), SInt64Vec3(8, -9, -20), SInt64Vec3(-6, 2, 10), SInt64Vec3(-100, 100, -100), SInt64Vec3(-6, -9, -20), SInt64Vec3(8, 2, 30)));
 	AssertTrue(IsVecMinMax(Int64Vec4MinMax, SInt64Vec4(5, -7, 30, -4), SInt64Vec4(8, -9, -20, 4), SInt64Vec4(-6, 2, 10, 9), SInt64Vec4(-100, 100, -100, 100), SInt64Vec4(-6, -9, -20, -4), SInt64Vec4(8, 2, 30, 9)));
 	AssertTrue(IsVecMinMax(IntVec2MinMax, SIntVec2(5, -7), SIntVec2(8, -9), SIntVec2(-6, 2), SIntVec2(-100, 100), SIntVec2(-6, -9), SIntVec2(8, 2)));
-	AssertTrue((IsVecMinMax<SIntVec3, int, size>(Int32Vec3MinMax, SIntVec3(5, -7, 30), SIntVec3(8, -9, -20), SIntVec3(-6, 2, 10), SIntVec3(-100, 100, -100), SIntVec3(-6, -9, -20), SIntVec3(8, 2, 30))));
+	AssertTrue((IsVecMinMax<SIntVec3, int, size>(IntVec3MinMax, SIntVec3(5, -7, 30), SIntVec3(8, -9, -20), SIntVec3(-6, 2, 10), SIntVec3(-100, 100, -100), SIntVec3(-6, -9, -20), SIntVec3(8, 2, 30))));
 	AssertTrue(IsVecMinMax(IntVec4MinMax, SIntVec4(5, -7, 30, -4), SIntVec4(8, -9, -20, 4), SIntVec4(-6, 2, 10, 9), SIntVec4(-100, 100, -100, 100), SIntVec4(-6, -9, -20, -4), SIntVec4(8, 2, 30, 9)));
 	AssertTrue(IsVecMinMax(SizeVec2MinMax, SSizeVec2(5, 70), SSizeVec2(8, 9), SSizeVec2(6, 20), SSizeVec2(0, 100), SSizeVec2(5, 9), SSizeVec2(8, 70)));
 	AssertTrue(IsVecMinMax(UInt32Vec2MinMax, SUInt32Vec2(5, 70), SUInt32Vec2(8, 9), SUInt32Vec2(6, 20), SUInt32Vec2(0, 100), SUInt32Vec2(5, 9), SUInt32Vec2(8, 70)));
@@ -234,7 +234,7 @@ void TestVecLerp(void)
 	AssertTrue(IsVecLerp(Int64Vec3Lerp, SInt64Vec3(2, -8, 30), SInt64Vec3(8, -4, -20), SInt64Vec3(5, -6, 5)));
 	AssertTrue(IsVecLerp(Int64Vec4Lerp, SInt64Vec4(2, -8, 30, 0), SInt64Vec4(8, -4, -20, -6), SInt64Vec4(5, -6, 5, -3)));
 	AssertTrue(IsVecLerp(IntVec2Lerp, SIntVec2(2, -8), SIntVec2(8, -4), SIntVec2(5, -6)));
-	AssertTrue((IsVecLerp<SIntVec3, float32>(Int32Vec3Lerp, SIntVec3(2, -8, 30), SIntVec3(8, -4, -20), SIntVec3(5, -6, 5))));
+	AssertTrue((IsVecLerp<SIntVec3, float32>(IntVec3Lerp, SIntVec3(2, -8, 30), SIntVec3(8, -4, -20), SIntVec3(5, -6, 5))));
 	AssertTrue(IsVecLerp(IntVec4Lerp, SIntVec4(2, -8, 30, 0), SIntVec4(8, -4, -20, -6), SIntVec4(5, -6, 5, -3)));
 	AssertTrue(IsVecLerp(SizeVec2Lerp, SSizeVec2(20, 0), SSizeVec2(10, 8), SSizeVec2(15, 4)));
 	AssertTrue(IsVecLerp(UInt32Vec2Lerp, SUInt32Vec2(20, 0), SUInt32Vec2(10, 8), SUInt32Vec2(15, 4)));
@@ -286,8 +286,8 @@ void TestVecCross(void)
 	AssertTrue(IsVecAnswer(Int32Vec3Cross, SInt32Vec3(1, 2, 3), SInt32Vec3(4, 5, 7), SInt32Vec3(-1, 5, -3)));
 	AssertTrue(IsVecAnswer(Int64Vec3Cross, SInt64Vec3(1, 0, 0), SInt64Vec3(0, 1, 0), SInt64Vec3(0, 0, 1)));
 	AssertTrue(IsVecAnswer(Int64Vec3Cross, SInt64Vec3(1, 2, 3), SInt64Vec3(4, 5, 7), SInt64Vec3(-1, 5, -3)));
-	AssertTrue(IsVecAnswer(Int32Vec3Cross, SIntVec3(1, 0, 0), SIntVec3(0, 1, 0), SIntVec3(0, 0, 1)));
-	AssertTrue(IsVecAnswer(Int32Vec3Cross, SIntVec3(1, 2, 3), SIntVec3(4, 5, 7), SIntVec3(-1, 5, -3)));
+	AssertTrue(IsVecAnswer(IntVec3Cross, SIntVec3(1, 0, 0), SIntVec3(0, 1, 0), SIntVec3(0, 0, 1)));
+	AssertTrue(IsVecAnswer(IntVec3Cross, SIntVec3(1, 2, 3), SIntVec3(4, 5, 7), SIntVec3(-1, 5, -3)));
 }
 
 

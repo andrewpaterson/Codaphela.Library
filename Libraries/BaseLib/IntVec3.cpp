@@ -62,7 +62,7 @@ int SIntVec3::WholeNumbers(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-longint Int32Vec3Dot(const SIntVec3* psV1, const SIntVec3* psV2)
+longint IntVec3Dot(const SIntVec3* psV1, const SIntVec3* psV2)
 {
 	return (longint)psV1->x * psV2->x + (longint)psV1->y * psV2->y + (longint)psV1->z * psV2->z;
 }
@@ -72,7 +72,7 @@ longint Int32Vec3Dot(const SIntVec3* psV1, const SIntVec3* psV2)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Cross(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
+SIntVec3* IntVec3Cross(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
 	SIntVec3 v;
 
@@ -89,7 +89,7 @@ SIntVec3* Int32Vec3Cross(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Add(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
+SIntVec3* IntVec3Add(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
 	Vec3Add(psOut, psV1, psV2);
 	return psOut;
@@ -100,7 +100,7 @@ SIntVec3* Int32Vec3Add(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* ps
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Subtract(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
+SIntVec3* IntVec3Subtract(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
 	Vec3Subtract(psOut, psV1, psV2);
 	return psOut;
@@ -111,7 +111,7 @@ SIntVec3* Int32Vec3Subtract(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Minimize(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
+SIntVec3* IntVec3Minimize(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
 	Vec3Minimize(psOut, psV1, psV2);
 	return psOut;
@@ -122,7 +122,7 @@ SIntVec3* Int32Vec3Minimize(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Maximize(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
+SIntVec3* IntVec3Maximize(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec3* psV2)
 {
 	Vec3Maximize(psOut, psV1, psV2);
 	return psOut;
@@ -133,7 +133,7 @@ SIntVec3* Int32Vec3Maximize(SIntVec3* psOut, const SIntVec3* psV1, const SIntVec
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Scale(SIntVec3 *psOut, const SIntVec3 *psV, float32 s)
+SIntVec3* IntVec3Scale(SIntVec3 *psOut, const SIntVec3 *psV, float32 s)
 {
 	Vec3Scale(psOut, psV, s);
 	return psOut;
@@ -144,7 +144,7 @@ SIntVec3* Int32Vec3Scale(SIntVec3 *psOut, const SIntVec3 *psV, float32 s)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIntVec3* Int32Vec3Lerp(SIntVec3 *psOut, const SIntVec3 *psV1, const SIntVec3 *psV2, float32 s)
+SIntVec3* IntVec3Lerp(SIntVec3 *psOut, const SIntVec3 *psV1, const SIntVec3 *psV2, float32 s)
 {
 	psOut->x = (int)LerpInteger(psV1->x, psV2->x, s);
 	psOut->y = (int)LerpInteger(psV1->y, psV2->y, s);
@@ -158,7 +158,7 @@ SIntVec3* Int32Vec3Lerp(SIntVec3 *psOut, const SIntVec3 *psV1, const SIntVec3 *p
 //
 //////////////////////////////////////////////////////////////////////////
 //noinspection DuplicatedCode: each maths type has its functions written out, as the types share no base.
-void Int32Vec3MinMax(SIntVec3* psMin, SIntVec3* psMax, SIntVec3* asIn, int iInStride, size iNumPoints)
+void IntVec3MinMax(SIntVec3* psMin, SIntVec3* psMax, SIntVec3* asIn, int iInStride, size iNumPoints)
 {
 	size		i;
 	SIntVec3*	psIn;
