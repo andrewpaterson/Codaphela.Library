@@ -2140,6 +2140,7 @@ void TestCollectionLoadCutShort(Ptr<C> pCollection, Ptr<CTestObject> pMember, bo
 //////////////////////////////////////////////////////////////////////////
 void TestMapObjectLoadCutShort(void)
 {
+	DataOrderersInit();
 	ObjectsInit();
 	{
 		Ptr<CMapObject>		pMap;
@@ -2181,6 +2182,7 @@ void TestMapObjectLoadCutShort(void)
 	}
 	ObjectsFlush();
 	ObjectsKill();
+	DataOrderersKill();
 }
 
 
