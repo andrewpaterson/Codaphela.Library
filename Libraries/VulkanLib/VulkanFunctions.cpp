@@ -184,6 +184,7 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL VulkanValidationMessage(VkDebugUtilsMessag
 }
 
 
+#ifdef DEBUG
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the validation layer is installed.
@@ -210,6 +211,7 @@ static bool HasVulkanValidation(CVulkanFunctions* pcVulkan)
 	}
 	return false;
 }
+#endif // DEBUG
 
 
 //////////////////////////////////////////////////////////////////////////

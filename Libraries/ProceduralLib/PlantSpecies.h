@@ -62,7 +62,7 @@ struct SPlantSpecies
 	SPlantNeeds				sNeeds;
 	SSolidBark				sStem;
 	SSolidLeaf				sLeaf;
-	const SPlantFlower*		psFlower;  //NULL for one without.
+	const SPlantFlower*		psFlower = NULL;  //NULL for one without.
 };
 
 
