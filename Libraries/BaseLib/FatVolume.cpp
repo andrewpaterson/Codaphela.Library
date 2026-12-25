@@ -2334,11 +2334,13 @@ void CFatVolume::FillDirectoryEntryFromRawEntry(SFatDirectoryEntry* psEntry, SFa
 EFatCode CFatVolume::GenerateUniqueShortNameWithSuffix(SFatRawDirectoryEntry* psParentDirectory, uint8* szShortName) noexcept
 {
 	SFatQueryState	sQuery;
+	uint8			auiBaseName[11];
 	uint16			uiNameSuffix;
 	bool			bIsValidEntry;
 	EFatCode		eResult;
 
 	uiNameSuffix = 0;
+	memcpy(auiBaseName, szShortName, 11);
 	sQuery.Init();
 	do
 	{
@@ -2350,6 +2352,7 @@ EFatCode CFatVolume::GenerateUniqueShortNameWithSuffix(SFatRawDirectoryEntry* ps
 			break;
 		}
 
+		memcpy(szShortName, auiBaseName, 11);
 		GenerateShortNameWithSuffix(uiNameSuffix, szShortName);
 		uiNameSuffix++;
 
@@ -2369,12 +2372,6 @@ EFatCode CFatVolume::GenerateUniqueShortNameWithSuffix(SFatRawDirectoryEntry* ps
 		if (eResult != FAT_SUCCESS)
 		{
 			break;
-		}
-
-		if (!bIsValidEntry)
-		{
-			GenerateShortNameWithSuffix(uiNameSuffix, szShortName);
-			uiNameSuffix++;
 		}
 	}
 	while (!bIsValidEntry);

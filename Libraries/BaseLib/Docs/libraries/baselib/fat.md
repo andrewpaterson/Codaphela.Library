@@ -170,7 +170,7 @@ them.  Each carries a checksum of the short name it belongs to.
 - A name in capitals that fits eight and three is written as its short name's entry only.
 - Any other name gets a short name made from it, in capitals and with `_` for each character past ASCII, with `~` and
   a number that no entry of the directory has ([`CFatVolume::GenerateUniqueShortNameWithSuffix`]), and its long name
-  entries.  The numbers tried are 0, 2, 4 and on.
+  entries.  The numbers tried are 0, 1, 2 and on.
 - The entries go in the first run of free entries long enough.  A directory with no such run gets another cluster.
   A full FAT16 root directory returns [`FAT_ROOT_DIRECTORY_LIMIT_EXCEEDED`], and a directory can't have more than
   65,535 entries.

@@ -2673,6 +2673,40 @@ void TestFatBugDeepPath(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The number of a short name of fewer than six characters was put after the
+// ones tried before it, SONG~0~2, and every other number was left out.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugShortNameNumbers(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	SFatDirectoryEntry		sEntry;
+	char					szPath[32];
+	char					szShortName[16];
+	int						i;
+
+	FatBugSmallVolume(&cDrive, &cVolume);
+	for (i = 0; i < 12; i++)
+	{
+		sprintf(szPath, "\\song.mod%c", 'a' + i);
+		FatBugCreate(&cVolume, szPath, NULL, 0);
+		AssertInt(FAT_SUCCESS, cVolume.GetFileEntry(szPath, &sEntry));
+		sprintf(szShortName, "SONG~%d.MOD", i);
+		AssertString(szShortName, (char*)sEntry.szName);
+
+		sprintf(szPath, "\\Long name %c.txt", 'a' + i);
+		FatBugCreate(&cVolume, szPath, NULL, 0);
+		AssertInt(FAT_SUCCESS, cVolume.GetFileEntry(szPath, &sEntry));
+		sprintf(szShortName, (i < 10) ? "LONGNA~%d.TXT" : "LONGN~%d.TXT", i);
+		AssertString(szShortName, (char*)sEntry.szName);
+	}
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2707,6 +2741,7 @@ void TestFatFaults(void)
 	TestFatBugWritePast4GB();
 	TestFatBugPartitions();
 	TestFatBugDeepPath();
+	TestFatBugShortNameNumbers();
 
 	TestStatistics();
 }
