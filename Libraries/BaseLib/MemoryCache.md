@@ -54,7 +54,7 @@ Reallocates the block for uiNewCacheSize bytes of elements and points the list a
 ([`CCircularMemoryList::Remap`]), which moves elements at the block's start up into the new room if the list had
 gone round.  The block may move, so every element pointer held from before is stale; only tests call it.  It is for
 growing: nothing evicts or checks the elements that a smaller size cuts off.  If the block can't be reallocated it
-logs an error and leaves the list with no block, and the old block is neither kept nor freed.
+logs an error and leaves the cache as it was.
 
 ### [`CMemoryCache::Allocate`]
 
