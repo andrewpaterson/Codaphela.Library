@@ -1006,6 +1006,62 @@ void TestThreadMallocatorFreedTwiceByAnother(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The block a Realloc moves from is freed as Free frees it: freed again it is seen, and its memory is given out once.  A
+// chunk left with nothing allocated goes back.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestThreadMallocatorReallocMoves(void)
+{
+	void*		pvBefore;
+	void*		pvMoved;
+	void*		pvAfter;
+	void*		pvNew;
+	void*		apv[10];
+	lsize		uiChunks;
+	SLogConfig	sLogConfig;
+	size		i;
+
+	gcThreadMallocator.Flush();
+	uiChunks = gcThreadMallocator.NumThreadChunks();
+
+	pvBefore = gcThreadMallocator.Malloc(100000);
+	pvMoved = gcThreadMallocator.Malloc(100000);
+	pvAfter = gcThreadMallocator.Malloc(100000);
+	TestThreadMallocatorFill(pvAfter, 100000, 5);
+	gcThreadMallocator.Free(pvBefore);
+	pvNew = gcThreadMallocator.Realloc(pvMoved, 300000);
+	AssertTrue(pvNew != pvMoved);
+	sLogConfig = gcLogger.SetSilent();
+	gcThreadMallocator.Free(pvMoved);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertTrue(gcThreadMallocator.IsThreadArenaValid());
+	pvBefore = gcThreadMallocator.Malloc(290000);
+	TestThreadMallocatorFill(pvBefore, 290000, 6);
+	AssertTrue(TestThreadMallocatorIsFilled(pvAfter, (lsize)-1));
+	gcThreadMallocator.Free(pvBefore);
+	gcThreadMallocator.Free(pvAfter);
+	gcThreadMallocator.Free(pvNew);
+
+	for (i = 0; i < 10; i++)
+	{
+		apv[i] = gcThreadMallocator.Malloc(THREAD_MALLOCATOR_ARENA_BYTES / 2);
+	}
+	for (i = 0; i < 10; i++)
+	{
+		apv[i] = gcThreadMallocator.Realloc(apv[i], THREAD_MALLOCATOR_ARENA_BYTES - 1000);
+	}
+	for (i = 0; i < 10; i++)
+	{
+		gcThreadMallocator.Free(apv[i]);
+	}
+	gcThreadMallocator.Flush();
+	AssertTrue(gcThreadMallocator.IsThreadArenaValid());
+	AssertTrue(gcThreadMallocator.NumThreadChunks() <= uiChunks + 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestThreadMallocator(void)
@@ -1024,6 +1080,7 @@ void TestThreadMallocator(void)
 	TestThreadMallocatorNotItsOwn();
 	TestThreadMallocatorFreedTwice();
 	TestThreadMallocatorFreedTwiceByAnother();
+	TestThreadMallocatorReallocMoves();
 
 	TestStatistics();
 }

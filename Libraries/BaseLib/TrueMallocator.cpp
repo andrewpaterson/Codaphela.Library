@@ -454,20 +454,45 @@ void* CTrueMallocator::MallocWithin(lsize uiBytes, lsize uiBoundary)
 //////////////////////////////////////////////////////////////////////////
 void* CTrueMallocator::Realloc(void* pv, lsize uiBytes)
 {
-	STrueMallocatorBlock*	psBlock;
-	STrueMallocatorBlock*	psNext;
-	lsize					uiSize;
-	lsize					uiCurrent;
-	void*					pvNew;
+	void*	pvNew;
 
 	if (!pv)
 	{
 		return Malloc(uiBytes);
 	}
+	if (ReallocInPlace(pv, uiBytes))
+	{
+		return pv;
+	}
+
+	pvNew = Malloc(uiBytes);
+	if (!pvNew)
+	{
+		return NULL;
+	}
+	memcpy(pvNew, pv, Size(pv));
+	Free(pv);
+	return pvNew;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Realloc's shrinking and growing of pv's block where it is.  Returns false, with the block as it was, if it would
+// have to move or uiBytes is more than a block can be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTrueMallocator::ReallocInPlace(void* pv, lsize uiBytes)
+{
+	STrueMallocatorBlock*	psBlock;
+	STrueMallocatorBlock*	psNext;
+	lsize					uiSize;
+	lsize					uiCurrent;
+
 	uiSize = BlockSize(uiBytes);
 	if (uiSize == 0)
 	{
-		return NULL;
+		return false;
 	}
 
 	psBlock = (STrueMallocatorBlock*)((uint8*)pv - TRUE_MALLOCATOR_HEADER);
@@ -476,7 +501,7 @@ void* CTrueMallocator::Realloc(void* pv, lsize uiBytes)
 	{
 		Split(psBlock, uiSize);
 		muiAllocatedBytes -= uiCurrent - (psBlock->uiSize & ~(lsize)TRUE_MALLOCATOR_FLAGS);
-		return pv;
+		return true;
 	}
 
 	psNext = Next(psBlock);
@@ -487,17 +512,9 @@ void* CTrueMallocator::Realloc(void* pv, lsize uiBytes)
 		TRUE_MALLOCATOR_CLEAR_PREVIOUS_FREE(Next(psBlock));
 		Split(psBlock, uiSize);
 		Allocated((psBlock->uiSize & ~(lsize)TRUE_MALLOCATOR_FLAGS) - uiCurrent);
-		return pv;
+		return true;
 	}
-
-	pvNew = Malloc(uiBytes);
-	if (!pvNew)
-	{
-		return NULL;
-	}
-	memcpy(pvNew, pv, uiCurrent - TRUE_MALLOCATOR_HEADER);
-	Free(pv);
-	return pvNew;
+	return false;
 }
 
 

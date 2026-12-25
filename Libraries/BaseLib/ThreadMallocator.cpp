@@ -343,8 +343,8 @@ bool CThreadMallocatorArena::AddChunk(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // pv, a block of this arena's, with room for uiBytes, for this arena's thread: where it is if it has the room or the
-// block after it is free and makes the room, else moved within the arena.  NULL if it can't be done here (the caller
-// allocates afresh and copies).  A block much bigger than uiBytes is cut down.
+// block after it is free and makes the room.  NULL if it has to move (the caller allocates afresh, copies and frees,
+// so that the old block is marked as freed and its chunk looked at).  A block much bigger than uiBytes is cut down.
 //
 //////////////////////////////////////////////////////////////////////////
 void* CThreadMallocatorArena::Realloc(void* pv, lsize uiBytes)
@@ -356,7 +356,7 @@ void* CThreadMallocatorArena::Realloc(void* pv, lsize uiBytes)
 	{
 		return pv;
 	}
-	return CTrueMallocator::Realloc(pv, uiBytes);
+	return ReallocInPlace(pv, uiBytes) ? pv : NULL;
 }
 
 

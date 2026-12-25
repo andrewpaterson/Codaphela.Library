@@ -160,15 +160,11 @@ flushes them down to half that.  A bigger block goes straight to the block alloc
 ### [`CThreadMallocatorArena::Realloc`]
 
 Makes room for uiBytes in pv, a block of this arena, for the arena's thread.  A block that already has the room
-and isn't more than twice too big is returned as it is.  Otherwise [`CTrueMallocator::Realloc`] cuts it down,
-grows it into a free block after it, or moves it within the arena.
+and isn't more than twice too big is returned as it is.  Otherwise [`CTrueMallocator::ReallocInPlace`] cuts it down
+or grows it into a free block after it.
 
-This is a trap: a move frees the old block inside the block allocator, not through FreeToChunk.  If that leaves
-the old block's chunk with nothing allocated, the chunk is neither kept as the empty chunk nor unmapped; it
-stays a region, and is only looked at again when a block is next freed in it.
-
-- Returns: the memory; NULL, with pv as it was, if the arena hasn't the room.
-  [`CThreadMallocator::Realloc`] then allocates afresh and copies.
+- Returns: pv; NULL, with pv as it was, if the block has to move.  [`CThreadMallocator::Realloc`] then allocates
+  afresh, copies and frees pv.
 
 ### [`CThreadMallocatorArena::PushFront`]
 
