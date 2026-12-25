@@ -71,8 +71,8 @@ once.
 
 - `pcConnection`: the socket to give the connection to.  It must be initialised and not open: the connection it
   has isn't closed, only replaced.
-- `iTimeoutMilliseconds`: how long to wait for a connection.  A negative time waits for ever on Linux.  The
-  Windows code passes it on to the system as it is, and returns false for any answer but a connection.
+- `iTimeoutMilliseconds`: how long to wait for a connection; 0 only looks; [`SOCKET_WAIT_FOREVER`] (-1), or any other
+  negative time, waits until one comes.
 - Returns: false if no connection comes in time, which logs nothing; false with an error logged if the listening
   socket isn't bound (after Listen, or a failed Init) or the system's listen or accept fails.
 

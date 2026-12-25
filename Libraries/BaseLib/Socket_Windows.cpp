@@ -304,7 +304,7 @@ int CSocket::WaitForData(int iTimeoutMilliseconds)
 
 	FD_ZERO(&sReadSet);
 	FD_SET(SocketHandle(maSocket), &sReadSet);
-	if (iTimeoutMilliseconds == SOCKET_WAIT_FOREVER)
+	if (iTimeoutMilliseconds < 0)
 	{
 		psTimeout = NULL;
 	}

@@ -123,7 +123,6 @@ Code that sends short messages and waits for each one's answer turns the delay o
 Waits until a Receive wouldn't block, or the time runs out.  Ready doesn't mean bytes: it is also ready when the
 other end has closed, and Receive then returns 0.
 
-- `iTimeoutMilliseconds`: how long to wait; 0 only looks; [`SOCKET_WAIT_FOREVER`] (-1) waits until something
-  happens.  Linux treats any negative time as for ever; the Windows code waits for ever only for -1 and passes
-  another negative time on to the system as it is.
+- `iTimeoutMilliseconds`: how long to wait; 0 only looks; [`SOCKET_WAIT_FOREVER`] (-1), or any other
+  negative time, waits until something happens.
 - Returns: [`SOCKET_WAIT_READY`] (1), [`SOCKET_WAIT_TIMEOUT`] (0) or [`SOCKET_WAIT_ERROR`] (-1).
