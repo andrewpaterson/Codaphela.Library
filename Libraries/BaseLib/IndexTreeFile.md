@@ -147,6 +147,12 @@ A test's hook, told of each Put, Get, Remove, flush and eviction of a key, or NU
 How many times ReadNode couldn't read a node that a slot of its parent says is there.  Init clears it, ReadNode adds to
 it, and NumUnread returns it.
 
+### [`CIndexTreeFile::mbRemovalFailed`]
+
+Whether a removed node was freed without its record being emptied, so that the files still hold the key.  Init clears
+it, FreeRemovedNodes sets it, and the Flush of the whole tree then fails, however long after: an eviction can have
+written the removal ([`CIndexTreeEvicting::PotentiallyEvict`]).
+
 ### [`CIndexTreeFile::Init`]
 
 Initialises the tree over szSubDirectory of the controller's directories: it makes mcRootIndex over `Root.IDX`, reads
@@ -238,8 +244,8 @@ Writes changes that are waiting.
   first node left is written with its path (WriteBackPath), and `*ppcCurrent` is set to NULL.  A dirty node
   is written with its path.  A node that is neither is left alone.
 
-- Returns: false if a write failed or a removed node couldn't be freed; for one key or node, also if the key's node
-  isn't in memory or the node is both deleted and dirty.
+- Returns: false if a write failed or a removed node couldn't be freed; for the whole tree, that is ever since Init
+  (mbRemovalFailed); for one key or node, also if the key's node isn't in memory or the node is both deleted and dirty.
 
 ### [`CIndexTreeFile::StartIteration`]
 
@@ -652,7 +658,7 @@ in its parent is emptied (shrinking the parent's range, unless the parent is the
 is freed, and the same is asked of the parent.
 
 - Returns: the first node left standing, which the caller must write; NULL if the node had no data or a record
-  couldn't be deleted.
+  couldn't be deleted, which it notes (mbRemovalFailed).
 
 ### [`CIndexTreeFile::RemoveWaitForFlush`]
 

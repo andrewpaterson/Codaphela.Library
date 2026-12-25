@@ -276,9 +276,8 @@ bool CIndexedDataCommon::Remove(OIndex oi)
 	bResult = GetDescriptor(oi, &cDescriptor);
 	if (bResult)
 	{
-		mcData.InvalidateData(&cDescriptor);
-		RemoveDescriptor(oi);
-		return true;
+		bResult = mcData.InvalidateData(&cDescriptor);
+		return RemoveDescriptor(oi) && bResult;
 	}
 	return false;
 }

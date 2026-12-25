@@ -132,6 +132,8 @@ only thing that knows where the record is cached.
 Drops the record pcDescriptor describes: gives its cache block back, if it is cached, and empties its slot in the file,
 if it has one ([`CIndexedFiles::Delete`]).  [`CIndexedDataCommon::Remove`] calls it.
 
+- Returns: false if the slot couldn't be emptied.
+
 ### [`CIndexedFilesEvicting::GetSystemMemorySize`]
 
 Returns how many bytes the records in the cache take, their headers included ([`CMemoryCache::GetAllocatedSize`]).  It

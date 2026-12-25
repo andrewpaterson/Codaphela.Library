@@ -265,7 +265,7 @@ int64 CIndexedFilesEvicting::NumDatas(lsize iDataSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CIndexedFilesEvicting::InvalidateData(CIndexedDataDescriptor* pcDescriptor)
+bool CIndexedFilesEvicting::InvalidateData(CIndexedDataDescriptor* pcDescriptor)
 {
 	CFileDataIndex	cDataIndex;
 
@@ -274,7 +274,7 @@ void CIndexedFilesEvicting::InvalidateData(CIndexedDataDescriptor* pcDescriptor)
 	{
 		mcDataCache.Invalidate(pcDescriptor->GetCache());
 	}
-	mcDataFiles.Delete(&cDataIndex);
+	return !cDataIndex.HasFile() || mcDataFiles.Delete(&cDataIndex);
 }
 
 

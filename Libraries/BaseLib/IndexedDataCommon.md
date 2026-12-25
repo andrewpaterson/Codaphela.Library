@@ -116,7 +116,8 @@ How many data files there are.
 Removes the record at oi: drops it from the cache if it is cached, empties its slot for another record to use
 ([`CIndexedFilesEvicting::InvalidateData`]), and takes away its descriptor (RemoveDescriptor).
 
-- Returns: false if oi isn't valid (logging an error) or holds no record.  It doesn't check RemoveDescriptor.
+- Returns: false if oi isn't valid (logging an error) or holds no record, or if its slot couldn't be emptied or its
+  descriptor taken away.  It does both even if the first fails.
 
 ### [`CIndexedDataCommon::IsDirty`]
 

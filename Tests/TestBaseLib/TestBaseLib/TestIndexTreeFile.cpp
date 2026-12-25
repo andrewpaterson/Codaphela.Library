@@ -3671,6 +3671,60 @@ void TestIndexTreeFileFlushFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A removal an eviction couldn't write leaves the key in the files with
+// nothing in memory to say so, so no flush of the whole tree succeeds after.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileRemovalFails(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	SLogConfig				sLogConfig;
+
+	cHelper.Init("Output" _FS_ "IndexTreeRemovalFails", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	cIndexTree.Init(&cController, NULL, IKR_No);
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringInt("AB1", 1));
+	AssertTrue(cAccess.PutStringInt("AB2", 2));
+	AssertTrue(cIndexTree.Flush());
+	AssertTrue(cAccess.DeleteString("AB1"));
+	cController.End();
+
+	//Nothing can be written while the controller isn't begun.
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cIndexTree.FlushDeleted());
+	cController.Begin();
+	AssertTrue(cIndexTree.FlushDeleted());
+	AssertFalse(cIndexTree.Flush());
+	AssertFalse(cIndexTree.Flush());
+	gcLogger.SetConfig(&sLogConfig);
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+
+	//Made again, the tree has the key as it is in the files.
+	cController.Begin();
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertInt(1, cAccess.GetStringInt("AB1"));
+	AssertInt(2, cAccess.GetStringInt("AB2"));
+	AssertTrue(cIndexTree.Flush());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.RemoveWorkingDirectory();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A look-up of a key that isn't there leaves the size it was given alone.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -4158,6 +4212,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileRemoveAndEvict();
 	TestIndexTreeFileEvictBelowChanged();
 	TestIndexTreeFileFlushFails();
+	TestIndexTreeFileRemovalFails();
 	TestIndexTreeFileRemoveNearestFirstFlushed();
 	TestIndexTreeFileRemoveNearestFirst();
 	TestIndexTreeFileRemoveFurthestFirst();
