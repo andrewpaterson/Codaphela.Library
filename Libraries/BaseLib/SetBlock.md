@@ -166,6 +166,15 @@ holding arrays come after the sorted array, so the order is the keys' only when 
 - `piDataSize`: set to the element's size; NULL if not wanted.
 - Returns: false past the last element.
 
+### [`CSetBlock::GetIterated`]
+
+Gives the bytes and size of the element a walk has come to, for StartIteration and Iterate.
+
+- `ppsNode`: the element's node in its array; NULL when the walk has ended.
+- `ppvData`: set to the element's bytes; NULL if not wanted.
+- `piDataSize`: set to the element's size; NULL if not wanted.
+- Returns: false when ppsNode is NULL, with nothing set.
+
 ### [`CSetBlock::Write`]
 
 Writes the set: its header (WriteSetBlockHeader), then its elements (WriteSetBlockElements).
