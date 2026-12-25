@@ -89,28 +89,37 @@ void CImage::Init(uint32 uiWidth, uint32 uiHeight)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Adds the channels of a list that starts with eFirst and ends with CHANNEL_STOP.
 //
 //////////////////////////////////////////////////////////////////////////
-void CImage::Init(uint32 uiWidth, uint32 uiHeight, EPrimitiveType eType, EChannel eFirst, ...)
+void CImage::AddChannels(EPrimitiveType eType, EChannel eFirst, va_list vaMarker)
 {
-	va_list		vaMarker;
 	EChannel	eIC;
 
-	PreInit();
-
-	PrivateInit();
 	eIC = eFirst;
-
-	BeginChange();
-	va_start(vaMarker, eFirst);
 	while (eIC != CHANNEL_STOP)
 	{
 		AddChannel(eIC, eType);
 		eIC = VA_ARG_SIZE(vaMarker);
 	}
-	va_end(vaMarker);
+}
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An image of a list of channels (AddChannels), its pixels at pvUserData unless that is
+// NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void CImage::PrivateInit(uint32 uiWidth, uint32 uiHeight, void* pvUserData, EPrimitiveType eType, EChannel eFirst, va_list vaMarker)
+{
+	PreInit();
+
+	PrivateInit();
+	BeginChange();
+	AddChannels(eType, eFirst, vaMarker);
 	SetSize(uiWidth, uiHeight);
+	SetData(pvUserData);
 	EndChange();
 
 	PostInit();
@@ -121,30 +130,27 @@ void CImage::Init(uint32 uiWidth, uint32 uiHeight, EPrimitiveType eType, EChanne
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CImage::Init(uint32 uiWidth, uint32 uiHeight, EPrimitiveType eType, EChannel eFirst, ...)
+{
+	va_list		vaMarker;
+
+	va_start(vaMarker, eFirst);
+	PrivateInit(uiWidth, uiHeight, NULL, eType, eFirst, vaMarker);
+	va_end(vaMarker);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CImage::Init(uint32 uiWidth, uint32 uiHeight, void* pvUserData, EPrimitiveType eType, EChannel eFirst, ...)
 {
 	va_list		vaMarker;
-	EChannel	eIC;
 
-	PreInit();
-
-	PrivateInit();
-	eIC = eFirst;
-
-	BeginChange();
 	va_start(vaMarker, eFirst);
-	while (eIC != CHANNEL_STOP)
-	{
-		AddChannel(eIC, eType);
-		eIC = VA_ARG_SIZE(vaMarker);
-	}
+	PrivateInit(uiWidth, uiHeight, pvUserData, eType, eFirst, vaMarker);
 	va_end(vaMarker);
-
-	SetSize(uiWidth, uiHeight);
-	SetData(pvUserData);
-	EndChange();
-
-	PostInit();
 }
 
 
@@ -364,20 +370,13 @@ void CImage::ReInit(void)
 void CImage::ReInit(uint32 uiWidth, uint32 uiHeight, EPrimitiveType eType, EChannel eFirst, ...)
 {
 	va_list		vaMarker;
-	EChannel	eIC;
 
 	Free();
 	mcChannels.ReInit();
 
-	eIC = eFirst;
-
 	BeginChange();
 	va_start(vaMarker, eFirst);
-	while (eIC != CHANNEL_STOP)
-	{
-		AddChannel(eIC, eType);
-		eIC = VA_ARG_SIZE(vaMarker);
-	}
+	AddChannels(eType, eFirst, vaMarker);
 	va_end(vaMarker);
 
 	SetSize(uiWidth, uiHeight);
