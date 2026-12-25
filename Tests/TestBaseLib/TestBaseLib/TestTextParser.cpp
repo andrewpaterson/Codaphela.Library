@@ -1348,6 +1348,23 @@ void TestTextParserCommentPositions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The / a text ends with is a character, not the start of a comment.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserLastSlash(void)
+{
+	CTextParser		cTextParser;
+
+	cTextParser.Init("b /");
+	AssertTritrue(cTextParser.GetExactIdentifier("b"));
+	AssertTritrue(cTextParser.GetExactCharacter('/'));
+	AssertTrue(cTextParser.IsOutside());
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1383,6 +1400,7 @@ void TestTextParser(void)
 	TestTextParserLastLine();
 	TestTextParserCharacterHighByte();
 	TestTextParserCommentPositions();
+	TestTextParserLastSlash();
 
 	TestStatistics();
 }

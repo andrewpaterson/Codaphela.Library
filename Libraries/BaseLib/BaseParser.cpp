@@ -133,7 +133,6 @@ ETristate CBaseParser::Error(const char* szError)
 	CChars			sz;
 	SLogConfig		sLogConfig;
 
-	mcParser.SetErrorSyntaxError();
 	sz.Init(mszFilename);
 	sz.Append('(');
 	sz.Append(mcParser.Line());
@@ -143,6 +142,9 @@ ETristate CBaseParser::Error(const char* szError)
 	sz.Append(szError);
 	sz.AppendNewLine();
 	mcParser.GetLineLocationMarkerString(&sz);
+
+	//After the message is made: finding the line sets the error too, to an end of file past the text's end.
+	mcParser.SetErrorSyntaxError();
 	mpcLogger->GetConfig(&sLogConfig);
 	mpcLogger->SetBreakOnError(false);
 	mpcLogger->Error2(__METHOD__, " ", sz.Text(), NULL);

@@ -61,6 +61,12 @@ void SkipCPPWhitespace(CTextParser* pcTextParser)
 					break;
 				}
 			}
+			else
+			{
+				//The / the text ends with isn't white space.
+				pcTextParser->StepLeft();
+				break;
+			}
 		}
 		else
 		{
