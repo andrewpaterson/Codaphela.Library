@@ -88,6 +88,7 @@ bool CMemoryCache::PreAllocate(CMemoryCacheAllocation* pcPreAllocationResult)
 	lsize						iRemainingAfterLast;
 	SMemoryCacheDescriptor*		psTail;
 	lsize						iDescriptorSize;
+	size						uiNumOverlapping;
 
 	if (!mcMemoryList.CanCache(pcPreAllocationResult->muiSize))
 	{
@@ -109,7 +110,12 @@ bool CMemoryCache::PreAllocate(CMemoryCacheAllocation* pcPreAllocationResult)
 			//Cycle back to the beginning of the cache.
 			psCacheBasedDescriptor = mcMemoryList.GetCache();
 		}
-		mcMemoryList.FindOverlapping(psCacheBasedDescriptor, iCachedSize, &pcPreAllocationResult->mapEvictedCacheDescriptors);
+		uiNumOverlapping = mcMemoryList.FindOverlapping(psCacheBasedDescriptor, iCachedSize, &pcPreAllocationResult->mapEvictedCacheDescriptors);
+		if (pcPreAllocationResult->mapEvictedCacheDescriptors.NumElements() != uiNumOverlapping)
+		{
+			//One not in the list would be written over without being evicted.
+			return gcLogger.Error2(__METHOD__, " There is no memory for the list of the elements to evict.", NULL);
+		}
 	}
 	else
 	{
