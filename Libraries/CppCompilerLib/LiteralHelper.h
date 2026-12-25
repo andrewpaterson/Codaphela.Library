@@ -21,7 +21,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __LITERAL_HELPER_H__
 #define __LITERAL_HELPER_H__
 #include "BaseLib/PrimitiveTypes.h"
-#include "BaseLib/StringHelper.h"
 #include "CTString.h"
 
 
