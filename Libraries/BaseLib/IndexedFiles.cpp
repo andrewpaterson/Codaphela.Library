@@ -184,6 +184,11 @@ bool CIndexedFiles::ReadIndexedFileDescriptors(void)
 		else
 		{
 			pcIndexedFile = mcFiles.Add();
+			if (pcIndexedFile == NULL)
+			{
+				bResult = gcLogger.Error2(__METHOD__, " There is no memory for data file [", szDataFilename, "].", NULL);
+				break;
+			}
 			bResult = pcIndexedFile->Init(mpcDurableFileControl, i, szDataFilename, szDataRewriteName, uiDataSize, pasFileDescriptors[i].uiFileNum);
 			if (!bResult)
 			{

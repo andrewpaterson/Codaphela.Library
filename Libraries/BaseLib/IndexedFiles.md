@@ -84,8 +84,8 @@ A file whose entry has emptied slots that it can't have ([`CIndexedFile::SetEmpt
 then on.  Its records are read as before.
 
 - Returns: false, logging an error, if the bracket isn't open, the list file's size isn't a whole number of entries,
-  it can't be read or its entries are wrong, a data file's name is too long, or a data file isn't a whole number of
-  its records long.  False, logging nothing, if files are already listed.
+  it can't be read or its entries are wrong, a data file's name is too long, a data file isn't a whole number of its
+  records long, or there is no memory for them.  False, logging nothing, if files are already listed.
 
 ### [`CIndexedFiles::ValidateIndexedFileDescriptors`]
 
