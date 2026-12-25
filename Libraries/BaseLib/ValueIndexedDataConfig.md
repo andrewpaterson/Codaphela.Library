@@ -88,6 +88,6 @@ it.  The three overloads differ in the data orderer:
 - The shortest gives no callbacks and no data orderer.  A strategy that evicts by a data orderer
   ([`CIndexTreeEvictionStrategyDataOrderer`]) then logs an error when it is given the tree.
 - The one with the two callbacks takes the data orderer from the strategy
-  ([`CIndexTreeEvictionStrategy::GetDataOrderer`], NULL unless the strategy evicts by one) and hands it on without its
-  ownership.  [`CCodabaseFactory::Create`] uses it.
+  ([`CIndexTreeEvictionStrategy::GetDataOrderer`], NULL unless there is a strategy that evicts by one) and hands it on
+  without its ownership.  [`CCodabaseFactory::Create`] uses it.
 - The longest takes the data orderer as given.  Its subdirectory is a `char*`, not a `const char*`.

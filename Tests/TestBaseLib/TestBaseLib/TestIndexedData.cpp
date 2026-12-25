@@ -2552,6 +2552,25 @@ void TestIndexedDataInitNotBegun(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A config with callbacks can have no eviction strategy, and has no data orderer then.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedDataConfigNoStrategy(void)
+{
+	CLifeInit<CIndexedDataConfig>	cInit;
+	CLife<CIndexedDataConfig>		cLife;
+	CIndexedDataConfig*				pcConfig;
+
+	cInit = CValueIndexedDataConfig::Create("Data", 8 KB, 8 KB, LifeNull<CIndexTreeEvictionStrategy>(), NULL, NULL);
+	cInit.ConfigureLife(&cLife, &pcConfig);
+	AssertNull(pcConfig->GetEvictionStrategy().GetLife());
+	AssertNull(pcConfig->GetIndexTreeDataOrderer().GetLife());
+	cLife.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexedData(void)
@@ -2586,6 +2605,7 @@ void TestIndexedData(void)
 	TestIndexedDataNoBytes();
 	TestIndexedDataEvictRemoved();
 	TestIndexedDataInitNotBegun();
+	TestIndexedDataConfigNoStrategy();
 
 	TestStatistics();
 	DataMemoryKill();
