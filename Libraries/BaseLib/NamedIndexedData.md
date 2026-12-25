@@ -127,7 +127,8 @@ record's size, so a record of any size is returned whole.
 Get, with the record's name appended to pszName from the same read: nothing is appended for an unnamed record.
 [`CCodabaseVersions::SaveRecord`] keeps a record's old version with it.
 
-- Returns: false if there is no such record or it can't be read; pszName is then as it was.
+- Returns: false if there is no such record, it can't be read or there is no memory for its name; pszName is then as it
+  was.
 
 ### [`CNamedIndexedData::GetName`]
 
@@ -135,7 +136,8 @@ Gives the name of the record at oi.  The [`CChars`] form appends it to pszName, 
 other copies it to szName with its zero, cut to uiMaxNameLength bytes, and sets puiNameLength to the name's whole
 length; when the record isn't there it sets szName to the empty string and the length to 0.
 
-- Returns: true if the record exists, named or not.
+- Returns: true if the record exists, named or not; false if it can't be read, or, logged and with pszName as it was, if
+  there is no memory to append its name.
 
 ### [`CNamedIndexedData::GetIndex`]
 

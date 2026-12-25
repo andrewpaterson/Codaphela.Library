@@ -1,3 +1,4 @@
+#include "Logger.h"
 #include "LogString.h"
 #include "ArrayChars.h"
 #include "MapBlock.h"
@@ -84,5 +85,25 @@ void AddMapNames(CMapBlock* pcMap, CArrayChars* paszNames)
 		paszNames->Add((char*)pvKey);
 		bExists = pcMap->Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Appends a record's name whole.  Without the memory for it pszDest is left as it
+// was and the answer is false: a record isn't to be taken for one with no name.
+//
+//////////////////////////////////////////////////////////////////////////
+bool AppendName(CChars* pszDest, const char* szName, size uiLength)
+{
+	size	uiOldLength;
+
+	uiOldLength = pszDest->Length();
+	pszDest->Append(szName, uiLength);
+	if (pszDest->Length() != uiOldLength + uiLength)
+	{
+		return gcLogger.Error2(__METHOD__, " There is no memory for a record's name.", NULL);
+	}
+	return true;
 }
 

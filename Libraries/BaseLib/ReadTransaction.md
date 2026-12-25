@@ -77,8 +77,8 @@ appends it; the form with szName copies it there, cut to fit uiMaxNameLength cha
 puiNameLength to its whole length ([`CopyTransactionName`]).  When there is no such record that form makes szName
 empty and the length 0.
 
-- Returns: false if no record of that index existed at the snapshot; true for a record without a name, whose name
-  is empty.
+- Returns: false if no record of that index existed at the snapshot, or there is no memory for its name; true for a
+  record without a name, whose name is empty.
 
 ### [`CReadTransaction::GetIndex`]
 

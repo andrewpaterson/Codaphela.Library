@@ -18,6 +18,14 @@
 #define WRITE_TRANSACTION_DIR	"Output" _FS_ "WriteTransaction"
 
 
+//Volatile, so that a compiler can't warn of the size.
+#ifdef BUILD_64
+static volatile lsize	guiTooMuchMemory = MAX_LSIZE / 2;
+#else
+static volatile lsize	guiTooMuchMemory = 0xF0000000;
+#endif // BUILD_64
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1003,6 +1011,57 @@ void TestWriteTransactionSetNameRefused(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A change there is no memory for leaves the transaction as it was, the names
+// with it: one it hadn't changed, and one it had removed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWriteTransactionNoMemory(void)
+{
+	CCodabase*			pcDatabase;
+	CWriteTransaction*	pcTransaction;
+	CFileUtil			cFileUtil;
+	SLogConfig			sLogConfig;
+	char				szUno[] = "Uno";
+	char				szThree[] = "Three";
+	lsize				uiMaxDebugAllocatorSize;
+
+	cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR);
+	pcDatabase = CreateTransactionTestCodabase(WRITE_TRANSACTION_DIR, DS_No);
+	pcTransaction = pcDatabase->BeginWriteTransaction();
+	AssertNotNull(pcTransaction);
+	AssertTrue(pcTransaction->Set(2LL, szUno, strlen(szUno) + 1));
+	AssertTrue(pcTransaction->Remove(1LL));
+
+	//A debug build breaks on an allocation as big as these.
+	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
+	InitAllocatorDebug(MAX_LSIZE);
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(pcTransaction->Set(2LL, szUno, guiTooMuchMemory));
+	AssertFalse(pcTransaction->Add(3LL, "Gamma", szThree, guiTooMuchMemory));
+	AssertFalse(pcTransaction->Add(3LL, "Alpha", szThree, guiTooMuchMemory));
+	gcLogger.SetConfig(&sLogConfig);
+	InitAllocatorDebug(uiMaxDebugAllocatorSize);
+
+	AssertTransactionString(pcTransaction, 2LL, szUno);
+	AssertFalse(pcTransaction->Contains(3LL));
+	AssertFalse(pcTransaction->Contains("Gamma"));
+	AssertFalse(pcTransaction->Contains("Alpha"));
+
+	AssertTrue(pcTransaction->Add(3LL, "Alpha", szThree, strlen(szThree) + 1));
+	AssertTrue(pcTransaction->Commit());
+	SafeKill(pcTransaction);
+	AssertStoredString(pcDatabase, 2LL, szUno);
+	AssertStoredString(pcDatabase, 3LL, szThree);
+	AssertLong(3LL, pcDatabase->GetIndex("Alpha"));
+	AssertFalse(pcDatabase->Contains("Gamma"));
+	AssertFalse(pcDatabase->Contains(1LL));
+	SafeKill(pcDatabase);
+	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWriteTransaction(void)
@@ -1031,6 +1090,7 @@ void TestWriteTransaction(void)
 	TestWriteTransactionIterationUnread(WRITE_TRANSACTION_DIR _FS_"Primary" _FS_"Names", "IDAT", true, true);
 	TestWriteTransactionCodabaseKilled();
 	TestWriteTransactionSetNameRefused();
+	TestWriteTransactionNoMemory();
 
 	TestStatistics();
 	DataMemoryKill();

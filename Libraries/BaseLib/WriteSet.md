@@ -103,14 +103,13 @@ Returns the set's change to the record of index oi, or NULL if it has none.
 ### [`CWriteSet::PutRecord`]
 
 Sets the set's change to the record of index oi, replacing any it had.  It copies the bytes into a new block first,
-since pvData may point into the change being replaced, then frees the old change and puts the new one, with the name
-after it, in mcRecords.
+since pvData may point into the change being replaced, puts the new change over the old one in mcRecords, with the name
+after it, and then frees the old one's bytes.
 
 - `bRemoved`: whether the change is a removal.
 - `bReplacesStored`: whether the stored record is removed first, as [`CWriteRecord::bReplacesStored`] says.
 - `szName`: the record's name, or NULL for none.  It must not point into the change being replaced.
-- Returns: false, logged, if the block or the map entry couldn't be allocated; the old change is gone by then in the
-  second case.
+- Returns: false, logged, if the block or the map entry couldn't be allocated; the old change is then as it was.
 
 ### [`CWriteSet::RemoveRecord`]
 
@@ -143,7 +142,18 @@ Returns where the index is that the set gives szName, or [`INVALID_O_INDEX`] the
 
 ### [`CWriteSet::PutName`]
 
-Notes in mcNames that szName names index oi from now on, or nothing if oi is [`INVALID_O_INDEX`].
+Notes in mcNames that szName names index oi from now on, or nothing if oi is [`INVALID_O_INDEX`].  A name the set
+already changes takes the new index in place, which needs no memory.
+
+- Returns: false, logged, if there is no memory to add the name; the set then doesn't change it.
+
+### [`CWriteSet::RestoreName`]
+
+Puts back what mcNames said of szName before a PutName, when the change to its record that goes with it couldn't be made
+([`CWriteTransaction::AddLocked`], [`CWriteTransaction::RemoveLocked`]).  It can't fail, as it needs no memory.
+
+- `bChanged`: whether the set changed the name before.  If not, it is taken out of mcNames.
+- `oi`: the index the name had in the set then, when bChanged is true.
 
 ### [`CWriteSet::GetNames`]
 

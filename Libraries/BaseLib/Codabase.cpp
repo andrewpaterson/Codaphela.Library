@@ -1107,8 +1107,7 @@ bool CCodabase::SnapshotGetName(int64 iSnapshot, OIndex oi, CChars* pszName)
 	}
 	else if (pcVersion->bExists)
 	{
-		pszName->Append(pcVersion->GetName(), pcVersion->iNameLength);
-		bResult = true;
+		bResult = AppendName(pszName, pcVersion->GetName(), pcVersion->iNameLength);
 	}
 	else
 	{
