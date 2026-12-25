@@ -36,9 +36,9 @@
 //More bytes than a program can be given.  malloc takes no more than a pointer can count, and lsize is wider than that
 //in a 32 bit program.
 #ifdef BUILD_64
-#define TOO_MUCH_MEMORY	(MAX_LSIZE / 2)
+static volatile lsize	guiTooMuchMemory = MAX_LSIZE / 2;  //Volatile, so that a compiler can't warn of the size.
 #else
-#define TOO_MUCH_MEMORY	((lsize)0xF0000000)
+static volatile lsize	guiTooMuchMemory = 0xF0000000;
 #endif // BUILD_64
 
 
@@ -852,7 +852,7 @@ void TestArrayGrowFailsStrings(void)
 	AssertInt(0, (int)cAlloc.miAllocations);
 
 	//The map's texts go in chunks no memory is large enough for.
-	cMap.Init(&gcSystemAllocator, TOO_MUCH_MEMORY);
+	cMap.Init(&gcSystemAllocator, guiTooMuchMemory);
 	bAdded = true;
 	AssertNull(cMap.FindOrAdd("Key", 3, &bAdded));
 	AssertFalse(bAdded);
@@ -930,14 +930,14 @@ void TestArrayGrowFailsMemory(void)
 	AssertInt(0, (int)cAlloc.miAllocations);
 
 	cTemp.Init();
-	AssertNull(cTemp.Size(TOO_MUCH_MEMORY));
+	AssertNull(cTemp.Size(guiTooMuchMemory));
 	AssertNotNull(cTemp.Size(10));
 	cTemp.Kill();
 
 	cCache.Init(200, NULL);
 	pv = cCache.Allocate(20);
 	memcpy(pv, "Something", 10);
-	cCache.Resize(TOO_MUCH_MEMORY);
+	cCache.Resize(guiTooMuchMemory);
 	AssertString("Something", (char*)pv);
 	AssertPointer(pv, cCache.GetFirst());
 	cCache.Kill();
@@ -945,7 +945,7 @@ void TestArrayGrowFailsMemory(void)
 	cScratch.Init();
 	pv = cScratch.Malloc(10);
 	memcpy(pv, "Something", 10);
-	AssertNull(cScratch.Realloc(pv, TOO_MUCH_MEMORY));
+	AssertNull(cScratch.Realloc(pv, guiTooMuchMemory));
 	AssertString("Something", (char*)pv);
 	cScratch.Kill();
 
@@ -956,7 +956,7 @@ void TestArrayGrowFailsMemory(void)
 	pvOther = cMemory.Malloc(10, &pacDebugName);
 	AssertNotNull(pvOther);
 	AssertNotNull(pacDebugName);
-	AssertNull(cMemory.Malloc(TOO_MUCH_MEMORY));
+	AssertNull(cMemory.Malloc(guiTooMuchMemory));
 	cMemory.Free(pvOther);
 	cMemory.Kill();
 
@@ -1005,8 +1005,8 @@ void TestArrayGrowFailsLists(void)
 
 	cVariable.Init();
 	AssertNotNull(cVariable.Add(10));
-	AssertNull(cVariable.Add(TOO_MUCH_MEMORY));
-	AssertNull(cVariable.InsertAt(0, TOO_MUCH_MEMORY));
+	AssertNull(cVariable.Add(guiTooMuchMemory));
+	AssertNull(cVariable.InsertAt(0, guiTooMuchMemory));
 	AssertSize(1, cVariable.NumElements());
 	cVariable.Kill();
 
