@@ -264,9 +264,9 @@ Whether the negative flag is clear.
 
 ### [`CNumber::IsClean`]
 
-Whether the header's first and last digits aren't 0 themselves and the number isn't a negative zero.  It copies the
-number to the scratch pad, cleans the copy and compares.  It doesn't look at the digits outside the two ends, so one
-there that isn't 0 isn't found.  It is false for every error, as Equals is.
+Whether the header's first and last digits aren't 0 themselves, the digits outside them all are, and the number isn't a
+negative zero.  It copies the number to the scratch pad, cleans the copy and compares.  It is false for every error, as
+Equals is.
 
 Print marks a number that isn't clean, which is how a fault in the arithmetic shows.
 

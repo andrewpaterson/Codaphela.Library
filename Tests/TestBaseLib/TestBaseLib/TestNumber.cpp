@@ -1645,6 +1645,36 @@ void TestShiftErrors(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A digit left outside a number's first and last isn't clean.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNumberIsClean(void)
+{
+	CNumber	cNumber;
+	uint16	uiDigits;
+
+	cNumber.Init("1200.5");
+	AssertTrue(cNumber.IsClean());
+
+	//The digits are packed four to a word, the least significant word first: far above the first digit and far below the last.
+	uiDigits = cNumber.mauiDigits[NUMBER_WORDS(DEFAULT_WHOLE_NUMBERS, DEFAULT_DECIMALS) - 2];
+	AssertInt(0, uiDigits);
+	cNumber.mauiDigits[NUMBER_WORDS(DEFAULT_WHOLE_NUMBERS, DEFAULT_DECIMALS) - 2] = 0x0050;
+	AssertFalse(cNumber.IsClean());
+	cNumber.Clean();
+	AssertTrue(cNumber.IsClean());
+	AssertInt(0, cNumber.mauiDigits[NUMBER_WORDS(DEFAULT_WHOLE_NUMBERS, DEFAULT_DECIMALS) - 2]);
+
+	cNumber.mauiDigits[0] = 0x0003;
+	AssertFalse(cNumber.IsClean());
+	cNumber.Clean();
+	AssertTrue(cNumber.IsClean());
+	AssertNumber("1200.5", &cNumber);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNumber(void)
@@ -1699,6 +1729,7 @@ void TestNumber(void)
 	TestLogarithmFewWholeNumbers();
 	TestTruncatePastPrecision();
 	TestShiftErrors();
+	TestNumberIsClean();
 
 	NumberKill();
 	TypeConverterKill();
