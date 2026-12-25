@@ -199,6 +199,56 @@ void TestIndexTreeMemoryConfigDamagedNames(void)
 }
 
 
+//A local mallocator that counts its kills.
+class CTestConfigMallocator : public CMemoryAllocator
+{
+CONSTRUCTABLE(CTestConfigMallocator)
+public:
+	static int	miKills;
+
+	void	Kill(void) override
+	{
+		miKills++;
+		CMemoryAllocator::Kill();
+	}
+};
+
+
+int	CTestConfigMallocator::miKills = 0;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The local mallocator read is killed and freed when what follows it can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryConfigBadKeyReverse(void)
+{
+	CIndexTreeMemoryConfig	cConfig;
+	CTestConfigMallocator	cMallocator;
+	CFileBasic				cFile;
+	SLogConfig				sLogConfig;
+
+	gcMallocators.Add(gcConstructors.Add<CTestConfigMallocator>());
+	cMallocator.CMemoryAllocator::Init();
+	cFile.Init(MemoryFile());
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(gcMallocators.Write(&cFile, &cMallocator));
+	AssertTrue(cFile.WriteString("Neither"));
+	AssertTrue(cFile.Seek(0, EFSO_SET));
+
+	CTestConfigMallocator::miKills = 0;
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cConfig.Read(&cFile));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertInt(1, CTestConfigMallocator::miKills);
+
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	cMallocator.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -213,6 +263,7 @@ void TestIndexTreeMemoryConfig(void)
 	TestIndexTreeMemoryConfigLocalMallocatorReading();
 	TestIndexTreeMemoryConfigGlobalMallocatorReading();
 	TestIndexTreeMemoryConfigDamagedNames();
+	TestIndexTreeMemoryConfigBadKeyReverse();
 
 	DataOrderersKill();
 	MemoryKill();
