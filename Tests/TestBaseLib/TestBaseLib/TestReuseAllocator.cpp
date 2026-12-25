@@ -277,6 +277,39 @@ void TestReuseAllocatorArray(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Reallocated to no bytes, the kept block is freed as Free frees it.  No bytes asked for doesn't stop the reuse.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestReuseAllocatorNoBytes(void)
+{
+	CReuseAllocator	cReuse;
+	void*			pv;
+	void*			pvKept;
+
+	cReuse.Init(1000);
+	pv = cReuse.Malloc(2000);
+	AssertNull(cReuse.Realloc(pv, 0));
+	AssertSize(0, (size)cReuse.BlockSize());
+
+	pvKept = cReuse.Malloc(100);
+	AssertNull(cReuse.Realloc(pvKept, 0));
+	AssertSize(100, (size)cReuse.BlockSize());
+	AssertPointer(pvKept, cReuse.Malloc(100));
+	cReuse.Free(pvKept);
+	cReuse.Kill();
+
+	cReuse.Init(0);
+	cReuse.Free(cReuse.Malloc(0));
+	pvKept = cReuse.Malloc(100);
+	AssertSize(100, (size)cReuse.BlockSize());
+	cReuse.Free(pvKept);
+	AssertPointer(pvKept, cReuse.Malloc(50));
+	cReuse.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestReuseAllocator(void)
@@ -290,6 +323,7 @@ void TestReuseAllocator(void)
 	TestReuseAllocatorCharsKeepLimit();
 	TestReuseAllocatorCharsSystem();
 	TestReuseAllocatorArray();
+	TestReuseAllocatorNoBytes();
 
 	TestStatistics();
 }
