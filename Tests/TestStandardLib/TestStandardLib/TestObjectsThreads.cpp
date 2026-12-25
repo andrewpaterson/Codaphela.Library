@@ -48,7 +48,9 @@
 #ifdef __W65C816__
 #define TEST_OBJECTS_THREADS_STEPS		200		//The HCP65's processor, time sliced, runs a tenth of the steps in minutes.
 #define TEST_OBJECTS_THREADS_DIRTY_ROUNDS	2000
+#define TEST_OBJECTS_THREADS_FIRSTS		2
 #else
+#define TEST_OBJECTS_THREADS_FIRSTS		50		//Times the threads all add a first object at once.
 #define TEST_OBJECTS_THREADS_STEPS		2000
 #define TEST_OBJECTS_THREADS_DIRTY_ROUNDS	200000	//TestObjectsThreadsDirtyAgainstWriter's marks against the writer.
 #endif // __W65C816__
@@ -572,6 +574,47 @@ void TestObjectsThreadsRegistration(void)
 	ObjectsKill();
 	AssertFalse(gbObjects);
 	AssertFalse(IsObjectsLocking());
+}
+
+
+//Adds a transient object to the root, which the root keeps.
+static void TestObjectsThreadsAddTransient(void* pvThread)
+{
+	Ptr<CTestThreadNode>	pNode;
+
+	pNode = OTMalloc<CTestThreadNode>();
+	ORoot()->Add(pNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The root makes its set of transient objects when the first is added,
+// with the lock held (a Debug build says if it isn't).  Of several threads
+// that each add the first at once, one makes it and none is lost.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsThreadsRootTransient(void)
+{
+	Ptr<CTestThreadNode>	pNode;
+	size					i;
+
+	TestObjectsThreadsBegin();
+	pNode = OTMalloc<CTestThreadNode>();
+	ORoot()->Add(pNode);
+	pNode = NULL;
+	AssertSize(0, ObjectsNumThreadErrors());
+	AssertSize(1, ORoot()->GetAllTransient()->NumElements());
+	AssertTrue(ORoot()->RemoveAll());
+
+	for (i = 0; i < TEST_OBJECTS_THREADS_FIRSTS; i++)
+	{
+		AssertTrue(ORoot()->GetAllTransient().IsNull());
+		AssertInt(0, TestObjectsRunThreads(TestObjectsThreadsAddTransient, NULL, NULL, NULL, NULL));
+		AssertSize(TEST_OBJECTS_THREADS, ORoot()->GetAllTransient()->NumElements());
+		AssertTrue(ORoot()->RemoveAll());
+	}
+	TestObjectsThreadsEnd(2);
 }
 
 
@@ -4409,6 +4452,7 @@ void TestObjectsThreads(void)
 	DataOrderersInit();
 
 	TestObjectsThreadsRegistration();
+	TestObjectsThreadsRootTransient();
 	TestObjectsThreadsSharedObject();
 	TestObjectsThreadsReadersAndWriter();
 	TestObjectsThreadsOwnGraphs();

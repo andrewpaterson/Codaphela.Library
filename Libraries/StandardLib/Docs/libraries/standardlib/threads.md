@@ -111,7 +111,9 @@ Each level is complete and was built in turn (level 3 once it was needed).
 
 The audit missed [`WriteNamedObjectFile`] and [`ReadNamedObjectFile`], free functions written the day the guards went
 in.  A Debug run of TestSculptLib opening a page with the locking on found them (2026-12-07): both are W, each
-guarding the object system it writes from or reads into.
+guarding the object system it writes from or reads into.  It also missed that [`CRoot::Add(CPointer&)`] makes the
+root's set of transient objects when the first is added: it is W, so of two threads that each add the first, one makes
+the set.
 
 The guard ([`CObjectsGuard`]) is one inline test of [`gbObjectsLocking`] with the locking itself out of line, so a
 program with one thread pays a test and a branch never taken.  On the hosts the guards are always built, in one
