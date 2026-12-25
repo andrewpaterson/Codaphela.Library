@@ -90,7 +90,7 @@ void* CMemoryStack::Add(lsize iSize)
 		}
 	}
 
-	if ((miUsedMemory + iSize) > miMemorySize)
+	if (iSize > miMemorySize - miUsedMemory)
 	{
 		return NULL;
 	}
