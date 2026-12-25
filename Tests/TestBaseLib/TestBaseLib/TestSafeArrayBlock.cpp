@@ -131,6 +131,40 @@ void TestSafeArrayBlockWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// More elements than fit on the stack are copied.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSafeArrayBlockCopy(void)
+{
+	CSafeArrayBlock	cSource;
+	CSafeArrayBlock	cDest;
+	int				i;
+	int				iValue;
+	bool			bSame;
+
+	cSource.Init(sizeof(int));
+	for (i = 0; i < 300; i++)
+	{
+		cSource.Add(&i);
+	}
+	cDest.Init(sizeof(int));
+	cDest.Copy(&cSource);
+	cSource.Kill();
+	AssertSize(300, cDest.NumElements());
+	bSame = true;
+	for (i = 0; i < 300; i++)
+	{
+		iValue = -1;
+		bSame &= cDest.Get((size)i, &iValue);
+		bSame &= (iValue == i);
+	}
+	AssertTrue(bSame);
+	cDest.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //	The tests of CSafeArrayBlock used by more than one thread are in TestThreadLib.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -142,6 +176,7 @@ void TestSafeArrayBlock(void)
 	TestSafeArrayBlockAdd();
 	TestSafeArrayBlockRemoveRange();
 	TestSafeArrayBlockWrite();
+	TestSafeArrayBlockCopy();
 
 	MemoryKill();
 	TestStatistics();

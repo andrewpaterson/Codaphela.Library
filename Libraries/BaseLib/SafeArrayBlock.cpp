@@ -211,9 +211,12 @@ void CSafeArrayBlock::Copy(CSafeArrayBlock* pcTemplateArray)
 
 	m.Lock();
 	c.Resize(iNumElements);
-
-	memcpy(c.GetData(), cTemp.GetStackData(), (size)(iNumElements * c.ElementSize()));
+	if (c.NumElements() == iNumElements)
+	{
+		memcpy(c.GetData(), cTemp.GetStackData(), (size)(iNumElements * c.ElementSize()));
+	}
 	m.Unlock();
+	cTemp.Kill();
 }
 
 
