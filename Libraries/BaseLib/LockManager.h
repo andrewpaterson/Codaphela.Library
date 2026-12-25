@@ -21,7 +21,8 @@ enum ELockResult
 {
 	LR_Granted,
 	LR_Died,	//The requester is younger than a transaction it conflicts with, so it must abort (wait-die).
-	LR_Refused	//The request was taken out of the queue as it waited: what it waited for could never let go.
+	LR_Refused,	//The request was taken out of the queue as it waited: what it waited for could never let go.
+	LR_NoMemory	//There was no memory for the request.
 };
 
 
@@ -107,7 +108,7 @@ protected:
 	void			WaitedForLocked(int64 iTransaction, CArrayLockOwner* pasOwners, CArrayInt64* paiWaitedFor);
 	bool			WaitsForThreadLocked(int64 iTransaction, int iThread, CArrayLockOwner* pasOwners);
 	bool			RefuseIfWaitsForThreadLocked(int64 iTransaction, int iThread, CArrayLockOwner* pasOwners);
-	void			Grant(CLockEntry* pcEntry, int64 iTransaction, ELockMode eMode);
+	bool			Grant(CLockEntry* pcEntry, int64 iTransaction, ELockMode eMode);
 	void			WakeWaiters(CLockEntry* pcEntry);
 	void			ReleaseFromEntry(OIndex oi, CLockEntry* pcEntry, int64 iTransaction);
 };

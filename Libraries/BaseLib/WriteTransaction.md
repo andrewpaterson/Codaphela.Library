@@ -142,6 +142,8 @@ cleared: what couldn't be read is missing from the transaction's later iteration
 Initialises the transaction for pcCodabase with start number iStartNumber: active, with no changes, names or locks,
 and the calling thread as its thread.
 
+- Returns: false if there is no memory for its write set, when the transaction isn't active and can only be killed.
+
 ### [`CWriteTransaction::Kill`]
 
 Waits for a sealed set's commit, if there is one, then aborts the transaction if it is still active, takes it out of the
@@ -178,8 +180,8 @@ on the direct session.
 If the commit before it is still under way it waits for that first, as there is one sealed set at a time.
 
 It does what CommitSoFar does, and so has committed when it returns, for a transaction that isn't the session, where
-there can be no commit thread (the HCP65), and if there are no changes.  Changes that aren't a whole world are refused
-as CommitSoFar refuses them.
+there can be no commit thread (the HCP65), if there are no changes, and if there is no memory for the empty set.
+Changes that aren't a whole world are refused as CommitSoFar refuses them.
 
 - Returns: false if the transaction isn't active or the commit before it failed.  Whether this one is made is what
   CommitProgress, or the next commit, says.
@@ -408,8 +410,10 @@ sealed set's commit that failed, and says nothing if it died, since its caller s
 ### [`CWriteTransaction::LockOrDie`]
 
 Locks the record of index oi in mode eMode for the transaction.  If it already holds the lock at least that
-strongly it does nothing.  Otherwise it asks the Codabase ([`CCodabase::LockObject`]), which may wait, and records
-the mode in the write set (PutLocked).  If the lock manager says the transaction must die, it dies here (Die).
+strongly it does nothing.  Otherwise it lists the record in the write set, in the mode it already holds or LM_None,
+and asks the Codabase ([`CCodabase::LockObject`]), which may wait.  Once it has the lock it lists the new mode
+(PutLocked).  The place in the list comes first, as a lock that was granted and isn't listed would never be given
+back.  If the lock manager says the transaction must die, it dies here (Die).
 
 Two write transactions of one thread can't wait for each other.  If the older asks for a record the younger holds, it
 is refused the lock, logged, and stays active ([`CCodabase::WouldWaitForThisThread`]).
@@ -418,7 +422,9 @@ A request can also be refused as it waits (LR_Refused), when it has come to wait
 transactions, for another write transaction of the thread that asks ([`CCodabase::LockWaiting`]).  It is logged, and
 the transaction, or the direct session, stays active with what it has written and locked.
 
-- Returns: false if the transaction died or was refused the lock.
+If there is no memory for the lock or its place in the list, that is logged and the transaction stays active too.
+
+- Returns: false if the transaction died, was refused the lock, or there was no memory for it.
 
 ### [`CWriteTransaction::LockForPut`]
 
@@ -433,12 +439,15 @@ index a record can have.
 Returns how strongly the transaction has index oi locked, or [`LM_None`].
 
 A lock that only the sealed set has is listed in the new set too, so that it isn't given back when the sealed set's are:
-the session has asked for it again.  Once the sealed set has given its locks back it has none to share.
+the session has asked for it again.  If there is no memory to list it, it returns LM_None.  Once the sealed set has
+given its locks back it has none to share.
 
 ### [`CWriteTransaction::PutLocked`]
 
 Lists index oi as locked in mode eMode in the new set.  With a sealed set it locks the commit thread's mutex to do it,
 as that thread reads the list when it gives the sealed set's locks back.
+
+- Returns: false if there is no memory to list it.
 
 ### [`CWriteTransaction::FindAndLock`]
 

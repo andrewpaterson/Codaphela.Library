@@ -298,7 +298,7 @@ ELockMode CWriteSet::GetLocked(OIndex oi)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWriteSet::PutLocked(OIndex oi, ELockMode eMode)
+bool CWriteSet::PutLocked(OIndex oi, ELockMode eMode)
 {
 	ELockMode*	peHeld;
 
@@ -306,11 +306,9 @@ void CWriteSet::PutLocked(OIndex oi, ELockMode eMode)
 	if (peHeld != NULL)
 	{
 		*peHeld = eMode;
+		return true;
 	}
-	else
-	{
-		mcLocked.Put(oi, &eMode);
-	}
+	return mcLocked.Put(oi, &eMode);
 }
 
 

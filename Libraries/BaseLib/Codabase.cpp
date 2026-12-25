@@ -275,7 +275,12 @@ bool CCodabase::Open(void)
 	}
 
 	pcSession = NewMalloc<CWriteTransaction>();
-	pcSession->Init(this, 0);
+	if ((pcSession == NULL) || !pcSession->Init(this, 0))
+	{
+		mcSessionMutex.Unlock();
+		SafeKill(pcSession);
+		return gcLogger.Error2(__METHOD__, " There is no memory for the session.", NULL);
+	}
 	mpcSession = pcSession;
 	miSessionThread = CurrentThreadId();
 	mcSessionMutex.Unlock();
@@ -325,6 +330,7 @@ CWriteTransaction* CCodabase::BeginWriteTransaction(void)
 	CWriteTransaction*	pcTransaction;
 	int64				iStartNumber;
 	bool				bSessionThread;
+	bool				bResult;
 
 	if (!mbStarted)
 	{
@@ -352,9 +358,14 @@ CWriteTransaction* CCodabase::BeginWriteTransaction(void)
 	miLastStartNumber++;
 	iStartNumber = miLastStartNumber;
 	pcTransaction = NewMalloc<CWriteTransaction>();
-	pcTransaction->Init(this, iStartNumber);
-	mapcWriters.Add(pcTransaction);
+	bResult = (pcTransaction != NULL) && pcTransaction->Init(this, iStartNumber) && mapcWriters.Add(pcTransaction);
 	mcMutex.Unlock();
+	if (!bResult)
+	{
+		SafeKill(pcTransaction);
+		gcLogger.Error2(__METHOD__, " There is no memory for the transaction.", NULL);
+		return NULL;
+	}
 	return pcTransaction;
 }
 
@@ -367,6 +378,7 @@ CReadTransaction* CCodabase::BeginReadTransaction(void)
 {
 	CReadTransaction*	pcTransaction;
 	int64				iSnapshot;
+	bool				bResult;
 
 	if (!mbStarted)
 	{
@@ -377,11 +389,24 @@ CReadTransaction* CCodabase::BeginReadTransaction(void)
 	//Reading never waits for a writer, only for a commit that is being written.  The snapshot is the last published one.
 	LockWritten();
 	iSnapshot = miCommitNumber;
-	maiSnapshots.Add(iSnapshot);
 	pcTransaction = NewMalloc<CReadTransaction>();
-	pcTransaction->Init(this, iSnapshot);
-	mapcReaders.Add(pcTransaction);
+	bResult = (pcTransaction != NULL) && maiSnapshots.Add(iSnapshot);
+	if (bResult && !mapcReaders.Add(pcTransaction))
+	{
+		maiSnapshots.RemoveAt(maiSnapshots.NumElements() - 1);
+		bResult = false;
+	}
+	if (bResult)
+	{
+		pcTransaction->Init(this, iSnapshot);
+	}
 	mcMutex.Unlock();
+	if (!bResult)
+	{
+		SafeFree(pcTransaction);
+		gcLogger.Error2(__METHOD__, " There is no memory for the transaction.", NULL);
+		return NULL;
+	}
 	return pcTransaction;
 }
 

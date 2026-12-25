@@ -55,7 +55,7 @@ public:
 	void			GetChangedNames(CArrayChars* paszNames);
 
 	ELockMode		GetLocked(OIndex oi);
-	void			PutLocked(OIndex oi, ELockMode eMode);
+	bool			PutLocked(OIndex oi, ELockMode eMode);
 	bool			HasReserved(const char* szName);
 	void			AddReserved(const char* szName);
 	void			GetResources(CWriteSet* pcKept, CArrayOIndex* paoiLocked, CArrayChars* paszReserved);
