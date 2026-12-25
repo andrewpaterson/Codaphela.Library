@@ -62,6 +62,7 @@ protected:
 	bool	SelectCluster(uint32 uiCluster, uint32 uiClusterFirstSector, size uiOffset, size uiMaximumOffset) noexcept;
 	bool	CacheSector(SClusterCache* psCluster, uint32 uiSectorIndex) noexcept;
 
+	void	WriteSector(uint16 uiSectorIndex, size uiOffset, uint8* puiSource, uint16 uiLength) noexcept;
 	bool	SetCachedSector(size uiSectorIndex, bool bCached) noexcept;
 	bool	SetDirtySector(size uiSectorIndex, bool bDirty) noexcept;
 };

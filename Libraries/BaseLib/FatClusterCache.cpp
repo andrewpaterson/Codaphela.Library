@@ -183,6 +183,18 @@ bool CFatClusterCache::Read(uint8* puiDestination, uint32 uiCluster, uint32 uiCl
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CFatClusterCache::WriteSector(uint16 uiSectorIndex, size uiOffset, uint8* puiSource, uint16 uiLength) noexcept
+{
+	memcpy(&msCluster.pvCache[uiOffset], puiSource, uiLength);
+	SetCachedSector(uiSectorIndex, true);
+	SetDirtySector(uiSectorIndex, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool CFatClusterCache::Write(uint8* puiSource, uint32 uiCluster, uint32 uiClusterFirstSector, size uiOffset, uint32* puiLength, size uiPreviousMaximumOffset) noexcept
 {
 	bool	bResult;
@@ -235,9 +247,7 @@ bool CFatClusterCache::Write(uint8* puiSource, uint32 uiCluster, uint32 uiCluste
 	}
 
 	uiIndex = 0;
-	memcpy(&msCluster.pvCache[uiOffset], &puiSource[uiIndex], uiSectorLength);
-	SetCachedSector(uiFirstSectorIndex, true);
-	SetDirtySector(uiFirstSectorIndex, true);
+	WriteSector(uiFirstSectorIndex, uiOffset, &puiSource[uiIndex], uiSectorLength);
 
 	uiIndex += uiSectorLength;
 	uiOffset += uiSectorLength;
@@ -246,9 +256,7 @@ bool CFatClusterCache::Write(uint8* puiSource, uint32 uiCluster, uint32 uiCluste
 	uiSectorLength = muiSectorSize;
 	for (i = uiFirstSectorIndex + 1; i < uiLastSectorIndexInclusive; i++)
 	{
-		memcpy(&msCluster.pvCache[uiOffset], &puiSource[uiIndex], uiSectorLength);
-		SetCachedSector(i, true);
-		SetDirtySector(i, true);
+		WriteSector(i, uiOffset, &puiSource[uiIndex], uiSectorLength);
 
 		uiIndex += uiSectorLength;
 		uiOffset += uiSectorLength;
@@ -270,9 +278,7 @@ bool CFatClusterCache::Write(uint8* puiSource, uint32 uiCluster, uint32 uiCluste
 		}
 
 		uiSectorLength = uiLength;
-		memcpy(&msCluster.pvCache[uiOffset], &puiSource[uiIndex], uiSectorLength);
-		SetCachedSector(uiLastSectorIndexInclusive, true);
-		SetDirtySector(uiLastSectorIndexInclusive, true);
+		WriteSector(uiLastSectorIndexInclusive, uiOffset, &puiSource[uiIndex], uiSectorLength);
 
 		uiIndex += uiSectorLength;
 		uiOffset += uiSectorLength;
