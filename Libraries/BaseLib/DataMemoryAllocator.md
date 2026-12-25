@@ -34,8 +34,8 @@ Kills the memory, which frees every allocation still made from it.
 Returns a block of uiSize bytes from the memory ([`CDataMemory::Add`]).  A size of 0 gives NULL.  A debug build
 breaks first if the size is over [`guiMaxDebugAllocatorSize`], in Malloc(uiSize) only.
 
-Malloc(uiSize, pacDebugName) allocates the same way and doesn't touch *pacDebugName: a data memory's blocks have no
-label, and unlike [`CMallocator::Malloc`] this doesn't set the caller's pointer to NULL to say so.
+Malloc(uiSize, pacDebugName) allocates the same way and sets *pacDebugName to NULL if it is given one: a data memory's
+blocks have no label.
 
 ### [`CDataMemoryAllocator::Realloc`]
 
@@ -54,8 +54,7 @@ Frees pv's block ([`CDataMemory::Remove`]).
 
 Frees every block in pav together ([`CDataMemory::RemoveMultiple`]).
 
-- Returns: 1 if all were freed and 0 if not, not the count [`CMallocator::FreeMultiple`] returns: the memory's
-  function returns a bool.
+- Returns: how many were freed.
 
 ### [`CDataMemoryAllocator::GetName`]
 

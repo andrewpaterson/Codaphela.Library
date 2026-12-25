@@ -158,7 +158,7 @@ lsize CDataMemory::GetSize(void* pv)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDataMemory::RemoveMultiple(CArrayVoidPtr* pav)
+size CDataMemory::RemoveMultiple(CArrayVoidPtr* pav)
 {
 	size					i;
 	void*					pv;
@@ -195,7 +195,8 @@ bool CDataMemory::RemoveMultiple(CArrayVoidPtr* pav)
 				}
 				else
 				{
-					return gcLogger.Error2(__METHOD__, " Could not deallocate memory.", NULL);
+					gcLogger.Error2(__METHOD__, " Could not deallocate memory.", NULL);
+					return i;
 				}
 			}
 		}
@@ -205,7 +206,7 @@ bool CDataMemory::RemoveMultiple(CArrayVoidPtr* pav)
 			i++;
 		}
 	}
-	return true;
+	return i;
 }
 
 
