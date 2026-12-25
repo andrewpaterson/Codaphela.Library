@@ -328,13 +328,11 @@ size CSetBlock::GetHoldingSize(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSetBlock::StartIteration(SSetBlockIterator* psIterator, void** ppvData, size* piDataSize)
+bool CSetBlock::GetIterated(SSNode** ppsNode, void** ppvData, size* piDataSize)
 {
-	SSNode**	ppsNode;
 	void*		pvData;
 	SSNode*		psNode;
 
-	ppsNode = (SSNode**)mapArray.StartIteration(psIterator);
 	if (!ppsNode)
 	{
 		return false;
@@ -353,24 +351,19 @@ bool CSetBlock::StartIteration(SSetBlockIterator* psIterator, void** ppvData, si
 //
 //
 //////////////////////////////////////////////////////////////////////////
+bool CSetBlock::StartIteration(SSetBlockIterator* psIterator, void** ppvData, size* piDataSize)
+{
+	return GetIterated((SSNode**)mapArray.StartIteration(psIterator), ppvData, piDataSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool CSetBlock::Iterate(SSetBlockIterator* psIterator, void** ppvData, size* piDataSize)
 {
-	void*		pvData;
-	SSNode*		psNode;
-	SSNode**	ppsNode;
-
-	ppsNode = (SSNode**)mapArray.Iterate(psIterator);
-	if (!ppsNode)
-	{
-		return false;
-	}
-
-	psNode = *ppsNode;
-	pvData = RemapSinglePointer(psNode, sizeof(SSNode));
-	SafeAssign(ppvData, pvData);
-	SafeAssign(piDataSize, psNode->iDataSize);
-
-	return true;
+	return GetIterated((SSNode**)mapArray.Iterate(psIterator), ppvData, piDataSize);
 }
 
 

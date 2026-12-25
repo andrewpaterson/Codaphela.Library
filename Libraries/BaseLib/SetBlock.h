@@ -87,6 +87,7 @@ public:
 	bool				PutInSorted(size iIndex, void** ppvData, size uiDataSize);
 
 protected:
+	bool				GetIterated(SSNode** ppsNode, void** ppvData, size* piDataSize);
 	void				InsertHoldingIntoSorted(void);
 
 	bool				WriteData(CFileWriter* pcFileWriter, void* pvData) override;
