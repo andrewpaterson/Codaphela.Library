@@ -165,7 +165,7 @@ as a reader of its own.
   digits with an optional sign and fraction; hexadecimal, octal, exponents, `.inf` and `.nan` stay strings.  Quoted
   scalars are strings.  A tagged scalar (`!!python/name:x.y`) is kept as text: the tag, then a space and the value.
 - Refused with an error naming the line: anchors and aliases; block scalars (`|` and `>`); complex keys (`?`); plain
-  or quoted values continuing on the next line; tags on collections; directives (`%`); a second document; tabs as
+  or quoted values continuing on the next line; tags on collections and keys; directives (`%`); a second document; tabs as
   indentation; and duplicate keys and empty keys.
 
 Its tests are [`Tests/TestBaseLib/TestBaseLib/TestYAMLParser.cpp`], with the website's `mkdocs.yml` (and

@@ -149,7 +149,8 @@ is an error, and so is a missing value.
 ### [`CYAMLParser::ParseBlockKey`]
 
 Appends a block mapping's key to pszKey and moves past its `:`.  A plain key is everything up to a `:` that white
-space or the line's end follows, less the white space at its end.  An empty key is an error.
+space or the line's end follows, less the white space at its end.  An empty key is an error, and so is one that starts
+with a character that has a meaning of its own (CheckIndicator, a `!`, a `[` or a `{`) or has a comment in it.
 
 - Returns: [`TRITRUE`] or [`TRIERROR`].
 
