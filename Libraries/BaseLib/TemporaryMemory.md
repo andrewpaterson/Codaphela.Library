@@ -3,7 +3,7 @@
 One block kept between uses and made bigger when more is asked for.  Size returns a block of at least the size
 given, allocating a larger one only when the one it has is too small, so code that needs working memory again and
 again allocates only when its need grows.  The block is never made smaller, and what was in it is lost when it
-grows.  Only TestTemporaryMemory uses it.
+grows.  Only the tests use it.
 
 ### [`CTemporaryMemory::mpvTemp`]
 

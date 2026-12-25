@@ -20,7 +20,8 @@ The memory every allocation comes from.
 Initialises the memory.  Init() takes [`CGeneralMemory`]'s defaults: an alignment of 4 and the default size
 classes.
 
-- `iDefaultAlignment`: the alignment of every allocation's header ([`CGeneralMemory::Add`]).
+- `iDefaultAlignment`: the alignment of every block Malloc and Realloc give, a power of two up to 128.  It is the
+  block's own bytes that are aligned, not the header before them.
 - `bDefaultFreeListParams`: false to start with no size classes, for the caller to add through GetMemory.
 
 ### [`CMemoryAllocator::Kill`]
@@ -45,7 +46,8 @@ Changes pv's block to uiSize bytes, keeping its contents up to the smaller size 
 is a Malloc, which is how an array asks for its first block ([`CArrayBlockBase::SetArraySize`]).  A debug build breaks
 first if the size is over [`guiMaxDebugAllocatorSize`].
 
-- Returns: the block, which may have moved; NULL if uiSize is 0, when the block has been freed.
+- Returns: the block, which may have moved; NULL if uiSize is 0, when the block has been freed, or if there is no
+  memory, when it is as it was.
 
 ### [`CMemoryAllocator::Free`]
 

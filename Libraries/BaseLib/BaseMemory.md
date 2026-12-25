@@ -19,8 +19,9 @@ How many blocks are allocated: the free lists' counts and the large list's.
 
 ### [`CBaseMemory::ByteSize`]
 
-Returns how many bytes the memory holds from the system: each free list's nodes ([`CFreeList::ByteSize`]) and its
-own object, and the large list's allocations and its object.  A free list's slabs count whole, used or not.
+Returns how many bytes the memory's blocks take from the system: each free list's nodes ([`CFreeList::ByteSize`]) and
+its own object, and the large list's allocations and its object.  A free list's slabs count whole, used or not.  The
+empty node a free list keeps aside to use again isn't counted.
 
 ### [`CBaseMemory::GetTotalAllocations`]
 

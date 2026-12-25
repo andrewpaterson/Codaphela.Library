@@ -4,8 +4,8 @@ A mallocator over a data memory of its own.  It makes a [`CDataMemory`] usable w
 for: Malloc, Realloc and Free are the memory's Add, Grow and Remove.  [`CMarkup`] has one, from which a document's
 tags, text and attributes are allocated and with which they are all freed.
 
-It is a [`CLocalMallocator`], but writing and reading it isn't finished.  [`LocalMallocatorsInit`] doesn't register
-the class, so a file that names it can't be read unless the program registers it.
+It is a [`CLocalMallocator`], but [`LocalMallocatorsInit`] doesn't register the class, so a file that names it can't be
+read unless the program registers it.
 
 It has no lock, as the memory has none.  Malloc of 0 returns NULL.
 
@@ -16,7 +16,8 @@ The memory every allocation comes from.
 ### [`CDataMemoryAllocator::mcReadParams`]
 
 The size classes Read read from a file, which the memory then uses.  They are this allocator's own, so that reading
-one doesn't change the classes other memories share.  Init leaves them empty, and Kill frees them.
+one doesn't change the classes other memories share.  Only Read initialises them, and Kill frees them if the memory
+uses them.
 
 ### [`CDataMemoryAllocator::Init`]
 
@@ -38,9 +39,11 @@ none ([`CMallocator::Malloc`]).
 ### [`CDataMemoryAllocator::Realloc`]
 
 Changes pv's block to uiSize bytes, keeping its contents up to the smaller size ([`CDataMemory::Grow`]).  A NULL pv is
-a Malloc, which is how an array asks for its first block ([`CArrayBlockBase::SetArraySize`]).
+a Malloc, which is how an array asks for its first block ([`CArrayBlockBase::SetArraySize`]).  A debug build breaks
+first if the size is over [`guiMaxDebugAllocatorSize`].
 
-- Returns: the block, which may have moved; NULL if uiSize is 0, when the block has been freed.
+- Returns: the block, which may have moved; NULL if uiSize is 0, when the block has been freed, or if there is no
+  memory, when the block is as it was.
 
 ### [`CDataMemoryAllocator::Free`]
 
@@ -74,7 +77,7 @@ unless Init was given others or Read read some.  No block is written.
 
 ### [`CDataMemoryAllocator::GetMemory`]
 
-Returns the memory.  Nothing calls it.
+Returns the memory.  Only tests call it.
 
 ### [`CDataMemoryAllocator::SizeOffset`]
 

@@ -114,9 +114,9 @@ Frees the classes and the index of sizes, and sets the header size and limit to 
 
 Adds a class at the end, and marks the index of sizes to be built again.
 
-AddParamBlock(iFreeListSize, iPrevSize, iChunkSize) takes element sizes, without the header, unlike
-[`SMemoryFreeListParams::Init`]: it adds the header to both before making the class.  It raises the limit to the new
-class's list size if that is larger.
+AddParamBlock(iFreeListSize, iPrevSize, iChunkSize) takes element sizes, without the header,
+unlike [`SMemoryFreeListParams::Init`]: it adds the header to both before making the class.  It raises the limit to the
+new class's list size if that is larger.
 
 AddParamBlock(psParam) adds a copy of a class already made, and leaves the limit alone.
 

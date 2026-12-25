@@ -1,18 +1,19 @@
 ## [`CMallocator`]
 
-An allocator a collection is given: Malloc, Realloc and Free, with a name.  Nothing in BaseLib's collections calls the
-host's `#!text malloc` itself: an array, a list, a map or a tree is given a CMallocator when it is initialised, keeps
-it in its [`CMalloc`] base, and allocates, grows and frees everything through it.  A collection given none uses
-[`gcSystemAllocator`].
+An allocator a collection is given: Malloc, Realloc and Free, with a name.  BaseLib's collections don't call the host's
+`#!text malloc` for what they hold: an array, a list, a map or a tree is given a CMallocator when it is initialised,
+keeps it in its [`CMalloc`] base, and allocates, grows and frees everything through it.  A collection given none uses
+[`gcSystemAllocator`].  The arrays' sort ([`TimSort.h`]) is the exception: it takes its working memory from the host
+itself.
 
 There are two kinds, which IsLocal tells apart:
 
 - A global mallocator is one object for the whole program: [`gcSystemAllocator`], [`gcNullAllocator`],
   [`gcSlabAllocator`], [`gcMemoryAllocator`].  A file names it by its ShortName and reading the file gives the same
-  object back.
+  object back.  [`gcSlabAllocator`] isn't registered with [`CMallocators`], so a file that names it can't be read.
 - A local mallocator ([`CLocalMallocator`]) is made as it is needed and belongs to what uses it, usually over a
-  structure of its own such as a free list.  It can be written and read: only the settings it was initialised with,
-  not the memory it handed out.
+  structure of its own such as a free list.  It can be written and read: only the settings it was initialised with, not
+  the memory it handed out.
 
 It is a [`CConstructable`] and a [`CKillable`], so each has a class name, a size and a Kill.  [`CMallocators`] keeps
 the ones a file may name, by class name and by ShortName.
@@ -23,10 +24,10 @@ does with an allocation it can't grow isn't the same in every mallocator: each c
 
 [`Mallocator.h`] also declares a debugging limit and the two functions that read and write a mallocator:
 
-- [`InitAllocatorDebug`] sets [`guiMaxDebugAllocatorSize`], and [`KillAllocatorDebug`] sets it back to no limit.  In
-  a debug build the system, null, free list, scratch pad and memory allocators' Malloc and Realloc write a line
-  through [`DebugAllocatorTooLarge`] and break when asked for more than it, which catches a size that was never
-  meant.  The test suites set it (TestBaseLib to 1MB).
+- [`InitAllocatorDebug`] sets [`guiMaxDebugAllocatorSize`], and [`KillAllocatorDebug`] sets it back to no limit.  In a
+  debug build the system, null, free list, scratch pad, memory, data memory and global memory allocators' Malloc and
+  Realloc write a line through [`DebugAllocatorTooLarge`] and break when asked for more than it, which catches a size
+  that was never meant.  The test suites set it (TestBaseLib to 1MB).
 - [`ReadMallocator`] and [`WriteMallocator`] call [`CMallocators::Read`] and [`CMallocators::Write`] on
   [`gcMallocators`].  They are declared here so that the collections' template headers needn't include
   [`GlobalMemory.h`], which would include them back.

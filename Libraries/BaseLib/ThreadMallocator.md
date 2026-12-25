@@ -30,8 +30,8 @@ is unmapped.  For a block of its own it is also how the block's size is worked o
 ### [`SThreadMallocatorChunk::uiMagic`]
 
 [`THREAD_MALLOCATOR_MAGIC`], written when the memory is mapped.  [`CThreadMallocator::Free`] and
-[`CThreadMallocator::Realloc`] check it for a pointer that isn't in the running thread's arena, and log an error
-and leave the pointer alone when it is missing: the memory is most likely the host's `#!text malloc`'s.
+[`CThreadMallocator::Realloc`] check it before anything else in the chunk.  When it is missing they log an error and
+leave the pointer alone: the memory is most likely the host's `#!text malloc`'s.
 
 ### [`SThreadMallocatorChunk::uiUnused`]
 
@@ -56,9 +56,9 @@ thread that allocates an arena of its own, so the thread allocates and frees wit
   (FreeRemote).  The arena's thread takes the whole list back when one of its front lists is empty.
 
 It is driven by [`CThreadMallocator`], its friend, which finds the running thread's arena in
-[`gpcThreadMallocatorArena`]: [`CThreadMallocator::Malloc`] pops a front list itself and calls Malloc only when
-that list is empty, [`CThreadMallocator::Free`] calls Free for the thread's own blocks and FreeRemote for
-another arena's, and [`CThreadMallocator::Realloc`] calls Realloc.  Only requests of up to
+[`gpcThreadMallocatorArena`].  There [`CThreadMallocator::Malloc`] pops a front list itself and calls Malloc when that
+list is empty or the request is too big for one, [`CThreadMallocator::Free`] calls Free for the thread's own blocks and
+FreeRemote for another arena's, and [`CThreadMallocator::Realloc`] calls Realloc.  Only requests of up to
 [`THREAD_MALLOCATOR_ARENA_BYTES`] (1MB) come here.
 
 A thread takes an arena the first time it allocates ([`CThreadMallocator::TakeArena`]): one no thread has, or a
@@ -137,10 +137,11 @@ Whether other threads have freed blocks into the arena that it hasn't taken back
 
 ### [`CThreadMallocatorArena::Malloc`]
 
-Allocates uiBytes for the arena's thread when the front list they would come from is empty.  In order:
+Allocates uiBytes for the arena's thread, when they are too many for a front list or the list they would come from is
+empty.  In order:
 
-1. It takes back what other threads freed (TakeRemote), which may put a block on that list; if it did, that
-   block is returned.
+1. It takes back what other threads freed (TakeRemote), which may put a block on that list; if it did, that block is
+   returned.
 2. It asks the block allocator ([`CTrueMallocator::Malloc`]).
 3. If that fails and the front lists hold anything, it empties them all into the block allocator, where they
    join into bigger blocks, and asks again.
@@ -153,9 +154,11 @@ Allocates uiBytes for the arena's thread when the front list they would come fro
 
 ### [`CThreadMallocatorArena::Free`]
 
-Frees pv, a block of this arena, for the arena's thread.  A block of up to [`THREAD_MALLOCATOR_FRONT_BLOCK`] is
-pushed onto the front list for its size; if the lists already hold [`THREAD_MALLOCATOR_FRONT_BYTES`] it first
-flushes them down to half that.  A bigger block goes straight to the block allocator (FreeToChunk).
+Frees pv, a block of this arena, for the arena's thread.  A block that is free already is logged and left alone
+(FreedTwice).  Any other is marked as freed ([`ThreadMallocatorFreedMark`]).  A block of up to
+[`THREAD_MALLOCATOR_FRONT_BLOCK`] is pushed onto the front list for its size; if the lists already hold
+[`THREAD_MALLOCATOR_FRONT_BYTES`] it first flushes them down to half that.  A bigger block goes straight to the block
+allocator (FreeToChunk).
 
 ### [`CThreadMallocatorArena::Realloc`]
 
@@ -174,21 +177,21 @@ Puts the block pv at the head of front list iList and adds uiBlock to the bytes 
 
 ### [`CThreadMallocatorArena::PopFront`]
 
-Takes the first block off front list iList and takes its size off the bytes the lists hold.
-[`CThreadMallocator::Malloc`] calls it first for every request small enough.
+Takes the first block off front list iList, takes its size off the bytes the lists hold and clears its mark of a freed
+block.  [`CThreadMallocator::Malloc`] calls it first for every request small enough.
 
 - Returns: the block, or NULL if the list is empty.
 
 ### [`CThreadMallocatorArena::FreeRemote`]
 
-Pushes pv, a block of this arena, onto the remote list, with a compare and exchange that is tried again until it
-takes.  It is the one function a thread other than the arena's calls: [`CThreadMallocator::Free`] calls it for a
-block whose arena isn't the running thread's.  The block isn't free to anyone until the arena's thread takes it
-back.
+Marks pv, a block of this arena, as freed and pushes it onto the remote list, with a compare and exchange that is tried
+again until it takes.  A block that is free already is logged and left alone (FreedTwice).  It is the one function a
+thread other than the arena's calls: [`CThreadMallocator::Free`] calls it for a block whose arena isn't the running
+thread's.  The block isn't free to anyone until the arena's thread takes it back.
 
 ### [`CThreadMallocatorArena::TakeRemote`]
 
-Takes the whole remote list in one exchange and frees each block on it as the arena's own (Free), so most go
+Takes the whole remote list in one exchange, clears each block's mark and frees it as the arena's own (Free), so most go
 onto the front lists.
 
 - Returns: whether the list had any blocks.
@@ -218,9 +221,9 @@ time.
 
 ### [`CThreadMallocatorArena::Empty`]
 
-Empties the arena for a thread that is ending: takes back what other threads freed (TakeRemote) and flushes
-every front list into the block allocator, which unmaps the chunks that empties but for the kept one.  With
-bGiveBackChunk it unmaps the kept chunk too, if it is empty.  What is still allocated stays.
+Empties the arena for a thread that is ending: takes back what other threads freed (TakeRemote) and flushes every front
+list into the block allocator (FlushFront).  Each chunk that is left with nothing allocated is unmapped, except the kept
+one.  With bGiveBackChunk it unmaps the kept chunk too, if it is empty.  What is still allocated stays.
 [`CThreadMallocator::ReleaseArena`] and [`CThreadMallocator::EmptyIdleArenas`] call it.
 
 - `bGiveBackChunk`: true for [`TME_GiveBack`], false for [`TME_KeepChunk`].
@@ -341,9 +344,6 @@ is allocated, the bytes copied and pv freed.
 
 A pointer that isn't this allocator's is logged and left alone (NotAllocatedHere).
 
-This is a trap: it compares the chunk's arena with the running thread's before it checks the chunk's magic, as
-Free does, so a pointer that isn't this allocator's can be treated as the thread's own.
-
 - Returns: the memory, which may have moved; NULL, with pv as it was, if there is no memory or pv isn't this
   allocator's; NULL, with pv freed, for 0 bytes.
 
@@ -357,9 +357,14 @@ to FreeBlockOfItsOwn, and another thread's is pushed onto that arena's remote li
 A chunk without [`THREAD_MALLOCATOR_MAGIC`] isn't this allocator's: the pointer is logged and left alone
 (NotAllocatedHere).
 
-A block freed twice is logged and left alone ([`CThreadMallocatorArena::FreedTwice`]).  A free block has a mark in its
-second word until it is handed out again ([`ThreadMallocatorFreedMark`]).  One that was handed out again between the
-two is a block in use, so the second Free frees it under whoever has it now.
+A block freed twice is logged and left alone while its memory is still mapped and hasn't been handed out again:
+
+- A free block of an arena has a mark in its second word ([`ThreadMallocatorFreedMark`]), which
+  [`CThreadMallocatorArena::Free`] and [`CThreadMallocatorArena::FreeRemote`] look for.
+- A block of its own is found among the kept blocks (FreeBlockOfItsOwn).
+
+If the memory has gone back to the operating system the second Free is a crash.  A block that was handed out again
+between the two is a block in use, so the second Free frees it under whoever has it now.
 
 ### [`CThreadMallocator::Size`]
 
@@ -465,10 +470,11 @@ asked for.
 
 ### [`CThreadMallocator::FreeBlockOfItsOwn`]
 
-Frees a block of its own.  One bigger than half of [`THREAD_MALLOCATOR_KEPT_BYTES`] is unmapped at once.  Any
-other is kept: under mcKeptLock it takes an empty slot of mapsKept, and while there is none, or the kept blocks
-with this one would be more than [`THREAD_MALLOCATOR_KEPT_BYTES`], it takes out the block at muiKeptNext and
-moves that on.  The blocks taken out are unmapped after the lock is released.
+Frees a block of its own.  One bigger than half of [`THREAD_MALLOCATOR_KEPT_BYTES`] is unmapped at once.  One that is
+among the kept blocks already has been freed twice: that is logged and nothing else is done.  Any other is kept: under
+mcKeptLock it takes an empty slot of mapsKept, and while there is none, or the kept blocks with this one would be more
+than [`THREAD_MALLOCATOR_KEPT_BYTES`], it takes out the block at muiKeptNext and moves that on.  The blocks taken out
+are unmapped after the lock is released.
 
 ### [`CThreadMallocator::TakeKept`]
 

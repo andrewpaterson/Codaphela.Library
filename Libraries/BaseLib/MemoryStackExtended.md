@@ -14,8 +14,8 @@ It is given back all at once by Clear, Recycle or Kill, or from the end by Remov
 - Remove only counts pieces down, and clears when none are left ([`CMemoryStack::Remove`]).
 
 Who uses it: [`CScratchPad`] is one with a header before each piece; the hash maps of text keep their keys in one
-([`CHashStringBase`]); [`CNumberControl`] keeps its numbers in one; and the C++ compiler keeps its tokens, syntax
-tree, symbols and strings in them.  Only TestMemoryStack marks and rolls back: the compiler's [`CPPTokenMemory`]
+([`CHashStringBase`]); [`CNumberControl`] keeps its numbers in one; and the C++ compiler and the Java parser keep their
+tokens and syntax trees in them.  Only TestMemoryStack marks and rolls back: the compiler's [`CPPTokenMemory`]
 passes Mark and Rollback on to its stack, and nothing calls them there.
 
 Pieces aren't aligned or cleared.  Add looks for room in every chunk, newest first, so a small piece can go into
@@ -52,13 +52,14 @@ one chunk ready.  The spares are left as they are.  [`CScratchPad::Reset`] and [
 
 ### [`CMemoryStackExtended::Recycle`]
 
-Gives back every piece, as Clear, but keeps chunks for the Adds after.  Each chunk that has its memory and is
-exactly muiChunkSize is emptied and moved to the spares, while the spares' bytes stay within uiMaxKept; the rest,
-and the blocks made for larger pieces, are freed.  No chunk is left in use.  It is reached through
-[`CScratchPad::Recycle`]: the compiler's unit workspace recycles its scratch pad before each unit, and the W65C816
-back end its arena when it is killed.
+Gives back every piece, as Clear, but keeps chunks for the Adds after.  Each chunk that has its memory and is exactly
+muiChunkSize is emptied and moved to the spares, while the spares' bytes stay within uiMaxKept; the rest, and the blocks
+made for larger pieces, are freed.  No chunk is left in use.  It is reached through [`CScratchPad::Recycle`]: the
+compiler's unit workspace recycles its scratch pad before each unit, and the W65C816 back end its arena when it is
+killed.
 
-- `uiMaxKept`: the most bytes of chunks to keep as spares, those already kept included.
+- `uiMaxKept`: the most bytes of chunks to keep as spares, those already kept counted.  Spares already kept aren't
+  freed here, even if they come to more than this; Kill frees them.
 
 ### [`CMemoryStackExtended::Kill`]
 

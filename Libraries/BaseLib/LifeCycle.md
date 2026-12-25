@@ -41,7 +41,8 @@ Keeps the address of the receiver's pointer and the two flags, and marks the lif
 
 Ends the object as the flags say.  If the receiver's pointer isn't NULL it kills the object when it must be killed
 ([`CKillable::Kill`]), frees it with `#!text free` when it must be freed, and sets the receiver's pointer to NULL.
-Then it forgets the pointer's address, so a second Kill does nothing, and marks the life killed.
+Then it forgets the pointer's address, so a second Kill does nothing, and marks the life killed.  A life with no
+address is left as it is, and isn't marked killed: one that _Init cleared, or that was initialised with a NULL address.
 
 The life is marked killed for an object that wasn't to be killed too ([`LifeLocal`]), and for none ([`LifeNull`]): it
 is the life that has ended.

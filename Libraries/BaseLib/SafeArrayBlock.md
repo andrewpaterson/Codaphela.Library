@@ -69,10 +69,9 @@ Adds a copy of pvData's bytes at the end.  It doesn't say if the array couldn't 
 
 ### [`CSafeArrayBlock::AddGetIndex`]
 
-Adds a copy of pvData's bytes at the end ([`CArrayBlockBase::AddExistingGetIndex`]).  If the array can't grow it
-copies into NULL.  Nothing calls it.
+Adds a copy of pvData's bytes at the end ([`CArrayBlockBase::AddExistingGetIndex`]).  Only a test calls it.
 
-- Returns: the new element's index.
+- Returns: the new element's index, or [`ARRAY_ELEMENT_NOT_FOUND`] if the array couldn't grow.
 
 ### [`CSafeArrayBlock::AddIfUnique`]
 
