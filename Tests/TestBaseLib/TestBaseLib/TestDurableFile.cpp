@@ -528,8 +528,10 @@ void TestDurableFileNoController(void)
 
 	cDurableFile.Read(szDest, 16, 1);
 
-	cDurableFile.Commit();
-	cDurableFile.Recommit();
+	cDurableFile.PrepareToWrite(false);
+	cDurableFile.WritePrimary();
+	cDurableFile.WriteBackup();
+	cDurableFile.Abort();
 
 	cDurableFile.Kill();
 

@@ -281,6 +281,81 @@ bool CLogFile::FailFlush(char* szMethod, CAbstractFile* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CLogFile::Commit(CAbstractFile* pcFile)
 {
+	if (!WriteTo(pcFile))
+	{
+		return false;
+	}
+	miBackingFileLength = miLength;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Closes the backing file if Begin opened it, so that another handle can write
+// to it.  If reads are to go on meanwhile it is opened again in a mode that
+// lets another handle write.  A backing file no read can reach stays closed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogFile::ReleaseBackingFile(bool bKeepReading)
+{
+	if (!mbOpenedBackingFile)
+	{
+		return true;
+	}
+
+	mpcBackingFile->Close();
+	mbOpenedBackingFile = false;
+	if (bKeepReading && (miBackingFileLength > 0))
+	{
+		//Windows lets a file that is open for reading only be written by nobody else.
+		mbOpenedBackingFile = mpcBackingFile->Open(EFM_ReadWrite);
+		return mbOpenedBackingFile;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether carrying out the commands could change a file.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogFile::HasChanges(void)
+{
+	size					i;
+	size					uiNumCommands;
+	CLogFileCommand*		psCommand;
+
+	uiNumCommands = macCommands.NumElements();
+	for (i = 0; i < uiNumCommands; i++)
+	{
+		psCommand = (CLogFileCommand*)macCommands.Get(i);
+		if (psCommand->IsOpen())
+		{
+			if (IsFileModeCreate(((CLogFileCommandOpen*)psCommand)->eMode))
+			{
+				return true;
+			}
+		}
+		else if (psCommand->eCommand != LFC_Close)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Carries the commands out on a file and changes nothing in the log, so that it
+// can be read meanwhile, on another thread too: every byte written here is one
+// that a read takes from the log and not from the backing file.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLogFile::WriteTo(CAbstractFile* pcFile)
+{
 	size						i;
 	void*						pvData;
 	CLogFileCommand*			psCommand;
@@ -294,6 +369,7 @@ bool CLogFile::Commit(CAbstractFile* pcFile)
 	size						iNumCommands;
 	bool						bWritten;
 	bool						bDirectoryChanged;
+	bool						bOnlyRead;
 	CFileUtil					cFileUtil;
 
 	if (!mbBegun)
@@ -305,6 +381,7 @@ bool CLogFile::Commit(CAbstractFile* pcFile)
 	//Unless syncing is turned off, then the operating system writes them when it chooses.
 	bWritten = false;
 	bDirectoryChanged = false;
+	bOnlyRead = false;
 	iNumCommands = macCommands.NumElements();
 	for (i = 0; i < iNumCommands; i++)
 	{
@@ -320,6 +397,13 @@ bool CLogFile::Commit(CAbstractFile* pcFile)
 			break;
 		case LFC_Open:
 			psOpen = (CLogFileCommandOpen*)psCommand;
+			bOnlyRead = psOpen->eMode == EFM_Read;
+			if (bOnlyRead)
+			{
+				//Nothing is written until the next open, so there is nothing to open it for.
+				bResult = true;
+				break;
+			}
 			bResult = psOpen->Open(pcFile);
 			bDirectoryChanged |= IsFileModeCreate(psOpen->eMode);
 			break;
@@ -333,7 +417,8 @@ bool CLogFile::Commit(CAbstractFile* pcFile)
 				bWritten = false;
 			}
 			psClose = (CLogFileCommandClose*)psCommand;
-			bResult = psClose->Close(pcFile);
+			bResult = bOnlyRead || psClose->Close(pcFile);
+			bOnlyRead = false;
 			break;
 		case LFC_Delete:
 			psDelete = (CLogFileCommandDelete*)psCommand;
@@ -375,7 +460,6 @@ bool CLogFile::Commit(CAbstractFile* pcFile)
 		}
 	}
 
-	miBackingFileLength = miLength;
 	return true;
 }
 
@@ -761,17 +845,21 @@ lsize CLogFile::Read(void* pvDest, lsize iSize, lsize iCount)
 		uiWriteIndex = FindNextWriteCommand(0);
 		if (uiWriteIndex == ARRAY_ELEMENT_NOT_FOUND)
 		{
+			//The bytes there are before the end are read, though the count is 0 if they aren't all there.
 			uiBytesRead = ReadWithNoTouchingWrites(pvDest, iSize, iCount);
-			if (uiBytesRead != uiByteSize)
+			if (uiBytesRead != NumBackingFileBytes(uiByteSize))
 			{
 				return 0;
 			}
-			else
+			if ((uiByteSize != 0) && ((miPosition + (filePos)uiByteSize) > miLength))
 			{
-				miPosition += uiByteSize;
-				return iCount;
+				return 0;
 			}
 
+			//A truncation can leave a hole past the end of the backing file with no write in it.
+			memset(RemapSinglePointer(pvDest, (ptrdiff)uiBytesRead), 0, uiByteSize - uiBytesRead);
+			miPosition += uiByteSize;
+			return iCount;
 		}
 
 		uiBytesRead = ReadFirstTouchingWrites(uiWriteIndex, pvDest, iSize, iCount);

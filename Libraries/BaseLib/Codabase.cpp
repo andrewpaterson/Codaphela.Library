@@ -31,6 +31,8 @@ void CCodabase::Init(const char* szDirectory, EDurableSync eSync, CLifeInit<CInd
 	mbStarted = false;
 	mcMutex.Init();
 	mbFailed = false;
+	mbWriting = false;
+	mbWritesHeld = false;
 	mcVersions.Init();
 	miCommitNumber = 0;
 	maiSnapshots.Init();
@@ -40,6 +42,7 @@ void CCodabase::Init(const char* szDirectory, EDurableSync eSync, CLifeInit<CInd
 	mapcWriters.Init();
 	mapcReaders.Init();
 	mcSessionMutex.Init();
+	mcWritten.Init();
 	mcSessionFinished.Init();
 	mcDirectCallEnded.Init();
 	mcCommitThread.Init(this);
@@ -212,6 +215,7 @@ void CCodabase::Kill(void)
 	mcDirectCallEnded.Kill();
 	mcSessionFinished.Kill();
 	mcSessionMutex.Kill();
+	mcWritten.Kill();
 	mcMutex.Kill();
 }
 
@@ -353,8 +357,8 @@ CReadTransaction* CCodabase::BeginReadTransaction(void)
 		return NULL;
 	}
 
-	//Reading never waits for a writer.  The snapshot is the last published commit.
-	mcMutex.Lock();
+	//Reading never waits for a writer, only for a commit that is being written.  The snapshot is the last published one.
+	LockWritten();
 	iSnapshot = miCommitNumber;
 	maiSnapshots.Add(iSnapshot);
 	pcTransaction = NewMalloc<CReadTransaction>();
@@ -404,7 +408,7 @@ bool CCodabase::IsFailed(void)
 //////////////////////////////////////////////////////////////////////////
 void CCodabase::StopCommitAfter(size uiSteps)
 {
-	mcMutex.Lock();
+	LockWritten();
 	mcFileController.StopEndAfter(uiSteps);
 	mcMutex.Unlock();
 }
@@ -425,6 +429,37 @@ void CCodabase::HoldStartedCommits(bool bHold)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Keeps a commit from writing the files, from when it would begin to, until this is
+// called with false: a test reads the store meanwhile.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::HoldWrites(bool bHold)
+{
+	mcMutex.Lock();
+	mbWritesHeld = bHold;
+	mcWritten.WakeAll();
+	mcMutex.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a commit is writing the files, or is held just before it does, for a test.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodabase::IsWriting(void)
+{
+	bool	bWriting;
+
+	mcMutex.Lock();
+	bWriting = mbWriting;
+	mcMutex.Unlock();
+	return bWriting;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCodabase::CommitLocked(void)
@@ -438,7 +473,7 @@ bool CCodabase::CommitLocked(void)
 	}
 
 	bResult = mcNamedIndexedData.Flush(false);
-	bResult = bResult && mcFileController.End();
+	bResult = bResult && EndBracketLocked();
 	bResult = bResult && mcFileController.Begin();
 	if (!bResult)
 	{
@@ -451,6 +486,63 @@ bool CCodabase::CommitLocked(void)
 	miCommitNumber++;
 	RemoveOldVersions();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes the bracket's changes to the files without the store mutex, so that other
+// threads can read the store meanwhile: the caches have no more changes, and a file
+// is read as its log has it (CDurableSet::StartEnd).  What would change the store
+// waits (LockWritten).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodabase::EndBracketLocked(void)
+{
+#ifdef __LIBC65__
+	//The HCP65's files can't be open to be read and to be written at once.
+	return mcFileController.End();
+#else
+	bool	bResult;
+
+	if (!mcFileController.StartEnd(true))
+	{
+		return false;
+	}
+
+	mbWriting = true;
+	while (mbWritesHeld)
+	{
+		mcWritten.Wait(&mcMutex);
+	}
+	mcMutex.Unlock();
+	bResult = mcFileController.WriteFiles();
+	mcMutex.Lock();
+	mbWriting = false;
+	mcWritten.WakeAll();
+
+	if (bResult)
+	{
+		mcFileController.FinishEnd();
+	}
+	return bResult;
+#endif // __LIBC65__
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Locks the store mutex once no commit is being written: for whatever changes the
+// store, or mustn't see a commit that isn't durable yet.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::LockWritten(void)
+{
+	mcMutex.Lock();
+	while (mbWriting)
+	{
+		mcWritten.Wait(&mcMutex);
+	}
 }
 
 
@@ -1171,7 +1263,7 @@ bool CCodabase::CommitWriteSet(CMapBlock* pcRecords)
 {
 	bool	bResult;
 
-	mcMutex.Lock();
+	LockWritten();
 	if (mbFailed)
 	{
 		bResult = gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is restarted.", NULL);
@@ -1376,7 +1468,7 @@ bool CCodabase::ValidateConfigInitialised(void)
 {
 	bool	bResult;
 
-	mcMutex.Lock();
+	LockWritten();
 	bResult = mbStarted && mcNamedIndexedData.ValidateConfigInitialised();
 	mcMutex.Unlock();
 	return bResult;
@@ -1402,7 +1494,7 @@ bool CCodabase::ValidateIdentifiers(void)
 {
 	bool	bResult;
 
-	mcMutex.Lock();
+	LockWritten();
 	bResult = mbStarted && mcNamedIndexedData.ValidateIdentifiers();
 	mcMutex.Unlock();
 	return bResult;
@@ -1732,7 +1824,7 @@ bool CCodabase::Get(OIndex oi, void* pvData)
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.Get(oi, pvData);
 		mcMutex.Unlock();
 	}
@@ -1764,7 +1856,7 @@ bool CCodabase::Get(OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxData
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.Get(oi, puiDataSize, pvData, uiMaxDataSize);
 		mcMutex.Unlock();
 	}
@@ -1796,7 +1888,7 @@ bool CCodabase::Get(const char* szName, void* pvData)
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.Get(szName, pvData);
 		mcMutex.Unlock();
 	}
@@ -1828,7 +1920,7 @@ bool CCodabase::Get(const char* szName, lsize* puiDataSize, void* pvData, lsize 
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.Get(szName, puiDataSize, pvData, uiMaxDataSize);
 		mcMutex.Unlock();
 	}
@@ -1860,7 +1952,7 @@ bool CCodabase::Get(CChars* pszName, void* pvData)
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.Get(pszName, pvData);
 		mcMutex.Unlock();
 	}
@@ -1892,7 +1984,7 @@ bool CCodabase::Get(CChars* pszName, lsize* puiDataSize, void* pvData, lsize uiM
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.Get(pszName, puiDataSize, pvData, uiMaxDataSize);
 		mcMutex.Unlock();
 	}
@@ -1924,7 +2016,7 @@ bool CCodabase::GetName(OIndex oi, CChars* pszName)
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.GetName(oi, pszName);
 		mcMutex.Unlock();
 	}
@@ -1956,7 +2048,7 @@ bool CCodabase::GetName(OIndex oi, char* szName, size* puiNameLength, size uiMax
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.GetName(oi, szName, puiNameLength, uiMaxNameLength);
 		mcMutex.Unlock();
 	}
@@ -1989,7 +2081,7 @@ OIndex CCodabase::GetIndex(const char* szName)
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		oiResult = mcNamedIndexedData.GetIndex(szName);
 		mcMutex.Unlock();
 	}
@@ -2022,7 +2114,7 @@ OIndex CCodabase::GetIndex(CChars* pszName)
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		oiResult = mcNamedIndexedData.GetIndex(pszName);
 		mcMutex.Unlock();
 	}
@@ -2077,7 +2169,7 @@ bool CCodabase::ContainsInside(OIndex oi, bool bLock)
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.Contains(oi);
 		mcMutex.Unlock();
 	}
@@ -2109,7 +2201,7 @@ bool CCodabase::Contains(const char* szName)
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.Contains(szName);
 		mcMutex.Unlock();
 	}
@@ -2141,7 +2233,7 @@ bool CCodabase::Contains(CChars* pszName)
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.Contains(pszName);
 		mcMutex.Unlock();
 	}
@@ -2238,7 +2330,7 @@ bool CCodabase::Flush(void)
 	{
 		return false;
 	}
-	mcMutex.Lock();
+	LockWritten();
 	bResult = mcNamedIndexedData.Flush(false);
 	mcMutex.Unlock();
 	return bResult;
@@ -2257,7 +2349,7 @@ bool CCodabase::Flush(bool bClearCache)
 	{
 		return false;
 	}
-	mcMutex.Lock();
+	LockWritten();
 	bResult = mcNamedIndexedData.Flush(bClearCache);
 	mcMutex.Unlock();
 	return bResult;
@@ -2394,7 +2486,7 @@ int64 CCodabase::NumIndices(void)
 		RefusedDirectCall(__METHOD__);
 		return 0;
 	}
-	mcMutex.Lock();
+	LockWritten();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndices() : 0;
 
 	//A session counts its own changes.
@@ -2423,7 +2515,7 @@ int64 CCodabase::NumIndicesCached(void)
 		RefusedDirectCall(__METHOD__);
 		return 0;
 	}
-	mcMutex.Lock();
+	LockWritten();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndicesCached() : 0;
 
 	//A session's new objects are counted as cached, though they are in the session until Close.
@@ -2452,7 +2544,7 @@ int64 CCodabase::NumIndicesCached(size iSize)
 		RefusedDirectCall(__METHOD__);
 		return 0;
 	}
-	mcMutex.Lock();
+	LockWritten();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndicesCached(iSize) : 0;
 
 	//A session's new objects are counted as cached, though they are in the session until Close.
@@ -2481,7 +2573,7 @@ int64 CCodabase::NumDataCached(void)
 		RefusedDirectCall(__METHOD__);
 		return 0;
 	}
-	mcMutex.Lock();
+	LockWritten();
 	iResult = mbStarted ? mcNamedIndexedData.NumDataCached() : 0;
 
 	//A session's new objects are counted as cached, though they are in the session until Close.
@@ -2510,7 +2602,7 @@ int64 CCodabase::NumDataCached(lsize iSize)
 		RefusedDirectCall(__METHOD__);
 		return 0;
 	}
-	mcMutex.Lock();
+	LockWritten();
 	iResult = mbStarted ? mcNamedIndexedData.NumDataCached(iSize) : 0;
 
 	//A session's new objects are counted as cached, though they are in the session until Close.
@@ -2539,7 +2631,7 @@ int64 CCodabase::NumNames(void)
 		RefusedDirectCall(__METHOD__);
 		return 0;
 	}
-	mcMutex.Lock();
+	LockWritten();
 	iResult = mbStarted ? mcNamedIndexedData.NumNames() : 0;
 
 	//A session counts its own changes.
@@ -2568,7 +2660,7 @@ int64 CCodabase::NumNamesCached(void)
 		RefusedDirectCall(__METHOD__);
 		return 0;
 	}
-	mcMutex.Lock();
+	LockWritten();
 	iResult = mbStarted ? mcNamedIndexedData.NumNamesCached() : 0;
 
 	//A session's new objects are counted as cached, though they are in the session until Close.
@@ -2589,7 +2681,7 @@ int64 CCodabase::NumNamesCached(void)
 //////////////////////////////////////////////////////////////////////////
 void CCodabase::Dump(void)
 {
-	mcMutex.Lock();
+	LockWritten();
 	if (mbStarted)
 	{
 		mcNamedIndexedData.Dump();
@@ -2624,7 +2716,7 @@ OIndex CCodabase::StartIndexIteration(SIndexTreeFileIterator* psIterator, void* 
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		oiResult = mcNamedIndexedData.StartIndexIteration(psIterator, pvData, piDataSize, iMaxDataSize);
 		mcMutex.Unlock();
 	}
@@ -2658,7 +2750,7 @@ OIndex CCodabase::IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData,
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		oiResult = mcNamedIndexedData.IndexIterate(psIterator, pvData, piDataSize, iMaxDataSize);
 		mcMutex.Unlock();
 	}
@@ -2719,7 +2811,7 @@ bool CCodabase::StartNameIteration(SIndexTreeFileIterator* psIterator, char* szK
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.StartNameIteration(psIterator, szKey, poi);
 		mcMutex.Unlock();
 	}
@@ -2751,7 +2843,7 @@ bool CCodabase::NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIn
 	}
 	else
 	{
-		mcMutex.Lock();
+		LockWritten();
 		bResult = mcNamedIndexedData.NameIterate(psIterator, szKey, poi);
 		mcMutex.Unlock();
 	}

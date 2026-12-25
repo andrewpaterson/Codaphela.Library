@@ -287,8 +287,9 @@ another object.
 [`CInternalObjectDeserialiser::IsMissing`] asks the database of each pointer it reads whose object isn't in memory,
 with [`CDataReader::HasRecord`], which takes no lock.  Loading an array of 100,000 objects takes about twice the
 instructions it did without the question, and one small read of the index an object: 170 ms rather than 23 with nothing
-in the database's caches (Release x64).  While an evolver runs nothing is asked, as it gives merged objects' pointers
-their new object itself.
+in the database's caches (Release x64).  A program for which that is too long at once holds the objects in several
+smaller arrays, each loaded when it is wanted.  While an evolver runs nothing is asked, as it gives merged objects'
+pointers their new object itself.
 
 Every object converted from an external source is named, by its relative path with its extension.  It must be named
 what it was asked for, since that name is how objects in the Codabase refer to it: [`CObjects::GetFromSources`] logs,
@@ -563,8 +564,8 @@ it.
 
 ### Commit
 
-[`CWriteTransaction::Commit`] hands its write set to [`CCodabase::CommitWriteSet`], which holds the store mutex for
-the whole commit, so commits run one at a time:
+[`CWriteTransaction::Commit`] hands its write set to [`CCodabase::CommitWriteSet`].  Commits run one at a time,
+each waiting until the one before it is on the disk:
 
 1. Nothing can fail on a name: names were checked and reserved when they were added.  This matters because a durable
    bracket can't be rolled back; whatever is written inside it is committed by End.
@@ -599,10 +600,23 @@ makes the commit above, and the session goes on with an empty one.
 Only the session has this.  Any other write transaction's StartCommit is CommitSoFar.  The thread is started by the first
 commit it is given, so a Codabase that isn't used in this way has none.
 
-The store mutex is held through End's fsyncs, so read transactions and direct reads wait while a commit is written
-(never for an uncommitted writer).  Every commit costs fsyncs; a write-ahead log could make it cheaper if needed.  If
-a commit fails part way (a full disk, a failed write) the Codabase refuses writes until it is closed and started
-again, and Start recovers from the marks.
+### Reads while a commit is written
+
+The store mutex is held but for the writing of the files, which is where the fsyncs are
+([`CCodabase::EndBracketLocked`]).  Meanwhile the store can be read and not changed:
+
+- **Transactions read through it**, the direct session and the read transactions that are open.  An object loaded or
+  evicted then waits for no disk but its own read.  The caches have nothing to write, and a file reads as its log has it
+  (Durability).  A record that is being committed is still locked by its transaction.
+- **Another commit waits**, and so do [`CCodabase::Flush`] and the counts.
+- **What would see the commit too soon waits**: a new read transaction, whose snapshot is the last commit on the disk, and
+  direct reads made without a session.
+
+On the HCP65 the mutex is held throughout, as a file there can't be read through one handle while it is written through
+another.
+
+Every commit costs fsyncs; a write-ahead log could make it cheaper if needed.  If a commit fails part way (a full disk,
+a failed write) the Codabase refuses writes until it is closed and started again, and Start recovers from the marks.
 
 ### Names
 
@@ -656,18 +670,23 @@ or see changes other threads make between calls.
 
 ### Durability
 
-[`CDurableSet::End`] is a double-write commit: write the start mark, write and fsync the primary files, write the
+[`CDurableSet::WriteFiles`] is a double-write commit: write the start mark, write and fsync the primary files, write the
 rewrite mark, write the backup files, delete the marks (the rewrite mark first).  The start mark lists the primary and
-backup name of every file in the commit, ending `#End`, and is fsynced before any data is written; Recover copies
+backup name of every file the commit changes, ending `#End`, and is fsynced before any data is written; Recover copies
 those files primary to backup or backup to primary, so it needs no other file list.  A start mark without `#End` was
 cut short before any primary file was written.  The files, the marks and their directories are fsynced and every
-result is checked.  The crash tests in [`TestDurableFileController.cpp`] stop End at every step and check Recover
+result is checked.  The crash tests in [`TestDurableFileController.cpp`] stop it at every step and check Recover
 gives either the old files or the new ones.  [`CCodabase::StopCommitAfter`] makes a Codabase's next commit stop after
-any one of End's steps, for a test of what a crash there leaves in a store.
+any one of those steps, for a test of what a crash there leaves in a store.
+
+A file can be read while it is written.  The writes go through a handle of their own, straight from the file's log, and
+the log is kept until both copies are done.  A read takes what the bracket wrote from the log and the rest from the
+primary, and the rest is what the commit doesn't touch ([`CLogFile::WriteTo`]).
 
 ### Threads and processes
 
-[`CCodabase`] holds one store mutex for each call; nothing below it is thread safe, and even Get changes the caches.
+[`CCodabase`] holds one store mutex for each call; nothing below it is thread safe but the writing of a commit's files
+beside reads, and even Get changes the caches.
 One process owns a Codabase; others are meant to reach it by IPC into that process, so the lock and name tables live
 in ordinary memory.  A second is refused: [`CCodabase::Start`] locks the file `Codabase.lock` in the directory
 ([`CDiskFile::Lock`]) until [`CCodabase::Kill`], and fails with an error if something else has it, a second Codabase
@@ -682,11 +701,11 @@ The design, step by step, is in [`CodabaseTransactions.txt`].  Every step in it 
 
 | Suite | Covers |
 |---|---|
-| [`TestDurableFileController.cpp`], [`TestDurableSet.cpp`] | The bracket, recovery, crashes at every step of End |
+| [`TestDurableFileController.cpp`], [`TestDurableSet.cpp`] | The bracket, recovery, crashes at every step of End, files read by one thread as another writes them |
 | [`TestIndexedFiles.cpp`] | Emptied slots used again, files deleted and replaced, a damaged list of emptied slots, a bracket that does all of it stopped at every step |
 | [`TestCodabase.cpp`], [`TestSequence.cpp`] | The store and sequences; records that change size over 300 commits, whose files level off; such a commit stopped at every step |
 | [`TestWriteTransaction.cpp`], [`TestReadTransaction.cpp`], [`TestTransactionConcurrency.cpp`] | Transactions, snapshots, locks, wait-die, names, a bank transfer stress test; the calls that are refused and those that only wait, who waits for whom, a stress test of direct calls with write transactions |
-| [`TestSealedCommit.cpp`] | The session over a commit under way: what it reads, changes, removes, counts and iterates, its locks and names, a kill, a commit stopped at every step; changes and commits at random against a model; a bank with other threads' transactions |
+| [`TestSealedCommit.cpp`] | The session over a commit under way: what it reads, changes, removes, counts and iterates, its locks and names, a kill, a commit stopped at every step; reads while a commit's files are written, also of one that fails part way; changes and commits at random against a model; a bank with other threads' transactions |
 | [`TestLayeredConnection.cpp`], [`TestLayeredObjects.cpp`] | Layers, tombstones, sequences; a stack of three; a commit with removals stopped at every step; objects over layers, Destroy through them |
 | [`TestStoredObjects.cpp`] | The stored flag: flushing and freeing without a path to the root, unloading everything, Kill's checks, Kill leaving a hollow, Destroy, Evict; members missing from the database; new objects a record points at; sessions that aren't whole; a commit of a destroy and new objects stopped at every step |
 | [`TestCheckpoint.cpp`] | When a checkpoint is due, by time and by bytes; what it leaves out; one that fails; an object moved between two collections, with the commit stopped at every step; the objects used while one is being written |
@@ -737,4 +756,3 @@ Not built:
   take days over tens of billions of objects, so a full mark and sweep in one go isn't practical.
 - Old versions grow with a long read transaction beside heavy writing; they could move to a [`CIndexTreeEvicting`] in
   a temporary directory if that matters.
-- Readers could read through a commit if the store mutex were held per object rather than for the whole commit.

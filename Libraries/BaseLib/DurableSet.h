@@ -36,9 +36,11 @@ class CDurableSet
 {
 private:
 	CArrayDurableFilePtr	mapcFiles;
+	CArrayDurableFilePtr	mapcChanged;	//Those StartEnd found changed, which WriteFiles writes.
 	CChars					mszMarkStart;
 	CChars					mszMarkRewrite;
 	bool					mbBegun;
+	bool					mbEnding;		//From StartEnd to FinishEnd.  No file may be changed.
 	bool					mbSync;
 	bool					mbStopping;		//End stops part way, as a crash would (StopEndAfter).
 	size					muiStepsLeft;
@@ -48,11 +50,15 @@ public:
 	void			Kill(void);
 
 	bool			HasBegun(void) const;
+	bool			IsEnding(void) const;
 	void			SetSync(bool bSync);
 
 	bool			Recover(void);
 	bool			Begin(void);
 	bool			End(void);
+	bool			StartEnd(bool bKeepReading);
+	bool			WriteFiles(void);
+	void			FinishEnd(void);
 	void			Abort(void);
 	void			StopEndAfter(size uiSteps);
 	bool			Check(bool bThorough, bool bLogError);

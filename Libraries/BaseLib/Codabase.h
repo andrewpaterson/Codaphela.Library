@@ -41,6 +41,9 @@ protected:
 	bool							mbStarted;
 	bool							mbControllerInitialised;
 	CMutex							mcMutex;			//Held for each operation.  Even reads change the caches.
+	CConditionVariable				mcWritten;			//What LockWritten waits on.
+	bool							mbWriting;			//A commit is writing the files, without mcMutex.  The store may be read and not changed.
+	bool							mbWritesHeld;		//For a test: it waits before it writes them.
 	bool							mbFailed;			//A commit failed part way.  No more writes until restarted.
 	CCodabaseVersions				mcVersions;			//Old versions for read transactions.
 	int64							miCommitNumber;		//The last commit.  The commit in progress is miCommitNumber + 1.
@@ -77,6 +80,8 @@ public:
 	bool				IsFailed(void);
 	void				StopCommitAfter(size uiSteps);
 	void				HoldStartedCommits(bool bHold);
+	void				HoldWrites(bool bHold);
+	bool				IsWriting(void);
 	lsize				NumVersions(void);
 
 	bool	ValidateConfigInitialised(void);
@@ -176,6 +181,8 @@ protected:
 	void		RemoveWriter(CWriteTransaction* pcTransaction);
 
 	bool		CommitLocked(void);
+	bool		EndBracketLocked(void);
+	void		LockWritten(void);
 	bool		ApplyLocked(CMapBlock* pcRecords, bool bRemovals);
 	bool		BeginDirectCall(void);
 	void		EndDirectCall(void);

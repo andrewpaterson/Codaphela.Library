@@ -5,13 +5,20 @@ one and passes its Begin, End, Abort, Recover and Check on to it.  Between Begin
 read ([`CDurableFile`]) keep their changes in memory and join the set ([`CDurableFile::AddFile`]); End writes those
 changes to each file's primary and then to its backup, and Abort throws them away.
 
-End writes in five steps, so that a crash at any point leaves marks on disk that say how far it got:
+End has three parts, which a caller can call by themselves so that other threads read the files during the second, the only
+one that waits for the disk ([`CCodabase::EndBracketLocked`]):
 
-1. [`CDurableSet::MarkStart`] writes the start mark, a file listing each durable file's primary and backup paths and
+- StartEnd finds the files that were changed.  From then on none can be changed, and all can be read.
+- WriteFiles writes them.  It uses nothing that a read changes.
+- FinishEnd drops the changes kept in memory, which the files now have, and closes the bracket.
+
+WriteFiles writes in five steps, so that a crash at any point leaves marks on disk that say how far it got:
+
+1. [`CDurableSet::MarkStart`] writes the start mark, a file listing each changed file's primary and backup paths and
    ending with a line "#End".
-2. [`CDurableFile::Commit`] writes each file's changes to its primary.
+2. [`CDurableFile::WritePrimary`] writes each file's changes to its primary.
 3. [`CDurableSet::MarkRewrite`] creates the rewrite mark, an empty file.
-4. [`CDurableFile::Recommit`] writes the same changes to each file's backup.
+4. [`CDurableFile::WriteBackup`] writes the same changes to each file's backup.
 5. [`CDurableSet::MarkFinish`] deletes the rewrite mark, then the start mark.
 
 [`CDurableSet::Recover`] reads the marks a crash left.  With only the start mark, a primary may be half written, so it
@@ -29,6 +36,11 @@ and their directories are written through to the disk (fsync) before the next st
 The files in the bracket, each once and sorted by address.  Add adds one; End, when it succeeds, and Abort empty it.
 It holds pointers to the files, which it doesn't own.
 
+### [`CDurableSet::mapcChanged`]
+
+The files that StartEnd found changed, which WriteFiles writes and the start mark lists.  It is a list of its own because
+a file that is read during WriteFiles joins mapcFiles.  FinishEnd and Abort empty it.
+
 ### [`CDurableSet::mszMarkStart`]
 
 The start mark's path, from Init.
@@ -39,8 +51,13 @@ The rewrite mark's path, from Init.
 
 ### [`CDurableSet::mbBegun`]
 
-Whether the bracket is open.  Begin sets it; End, when it succeeds, and Abort clear it.  HasBegun returns it, and each
+Whether the bracket is open.  Begin sets it; FinishEnd and Abort clear it.  HasBegun returns it, and each
 durable file asks it through its controller ([`CDurableFile::IsBegun`]).
+
+### [`CDurableSet::mbEnding`]
+
+Whether the bracket is being written: StartEnd sets it, and FinishEnd and Abort clear it.  It stays set when WriteFiles
+fails.
 
 ### [`CDurableSet::mbSync`]
 
@@ -49,11 +66,11 @@ files' own commits ask their controller instead ([`CDurableFile::IsSync`]).
 
 ### [`CDurableSet::mbStopping`]
 
-Whether End is to stop part way.  StopEndAfter sets it; End, when it succeeds, and Abort clear it.
+Whether WriteFiles is to stop part way.  StopEndAfter sets it; FinishEnd and Abort clear it.
 
 ### [`CDurableSet::muiStepsLeft`]
 
-How many more steps End takes before it stops.  StopEndAfter sets it and Step counts it down.  It is used only while
+How many more steps WriteFiles takes before it stops.  StopEndAfter sets it and Step counts it down.  It is used only while
 mbStopping is true.
 
 ### [`CDurableSet::Init`]
@@ -67,6 +84,10 @@ Frees the list of files and the marks' paths.  It doesn't touch the files.
 ### [`CDurableSet::HasBegun`]
 
 Whether the bracket is open.
+
+### [`CDurableSet::IsEnding`]
+
+Returns whether the bracket is being written, so that no file in it may be changed ([`CDurableFile::IsEnding`]).
 
 ### [`CDurableSet::SetSync`]
 
@@ -91,31 +112,53 @@ run first.
 
 ### [`CDurableSet::End`]
 
-Commits every file in the set in the five steps the class section lists, then closes the bracket and empties the set.
-Each file is committed, or recommitted, even if one before it failed; then End stops.
+Writes every file that was changed, then closes the bracket and empties the set: StartEnd, WriteFiles and FinishEnd, with
+no reads meanwhile.
 
 - Returns: false, logged, if the bracket isn't open.  A step that fails also returns false, leaving the bracket open,
   the files in the set and the marks on disk, for Recover.
 
+### [`CDurableSet::StartEnd`]
+
+Adds each file of the set that was changed ([`CDurableFile::HasChanges`]) to mapcChanged, makes it ready to be written
+([`CDurableFile::PrepareToWrite`]) and marks the bracket as ending.
+
+- `bKeepReading`: whether the files are to be read until FinishEnd.
+- Returns: false, logged, if the bracket isn't open or is ending already, or if a file couldn't be made ready.
+
+### [`CDurableSet::WriteFiles`]
+
+Writes the files StartEnd found, in the five steps the class section lists.  Each file is written even if one before it
+failed; then it stops.  Other threads may read the files meanwhile, one at a time and not beside a StartEnd or a FinishEnd:
+[`CCodabase`] keeps its store mutex for each read.
+
+- Returns: false, logged, if a step failed or was stopped (StopEndAfter).  The marks are on the disk, for Recover, and the
+  files still read as they were left.
+
+### [`CDurableSet::FinishEnd`]
+
+Drops the changes the files kept in memory, now that they are on the disk, and closes the bracket (Abort).  Only for a
+WriteFiles that returned true.
+
 ### [`CDurableSet::Abort`]
 
-Throws away every file's changes ([`CDurableFile::Abort`]), empties the set and closes the bracket.  Nothing was
-written, so the files are as they were at Begin.  The marks aren't touched.
+Throws away every file's changes ([`CDurableFile::Abort`]), empties the set and closes the bracket.  The files are left as
+they are on the disk: as they were at Begin, unless WriteFiles was called.  The marks aren't touched.
 
 ### [`CDurableSet::StopEndAfter`]
 
 Makes the next End return false after uiSteps of its steps, leaving on the disk what a crash there would.  Only tests
 of a crash use it: they abort the set and recover from the disk.
 
-The steps are the start mark, each file's Commit, the rewrite mark, each file's Recommit, and the deletion of each of
+The steps are the start mark, each changed file's primary, the rewrite mark, each one's backup, and the deletion of each of
 the two marks.  With as many steps as End has, or more, End isn't stopped.  Abort, or an End that succeeds, cancels
 it.
 
 ### [`CDurableSet::Step`]
 
-Counts one of End's steps.  End and MarkFinish call it before each.
+Counts one of WriteFiles' steps.  WriteFiles and MarkFinish call it before each.
 
-- Returns: false if End is to stop here (StopEndAfter); always true otherwise.
+- Returns: false if it is to stop here (StopEndAfter); always true otherwise.
 
 ### [`CDurableSet::Check`]
 
@@ -142,7 +185,7 @@ Returns the file at iIndex in the set, sorted by address.  It doesn't check iInd
 
 ### [`CDurableSet::MarkStart`]
 
-Writes the start mark: for each durable file in the set ([`CDurableFile::IsDurable`]), its primary's path on one line
+Writes the start mark: for each durable file that was changed ([`CDurableFile::IsDurable`]), its primary's path on one line
 and its backup's on the next, then "#End".  A file without a backup isn't listed.
 
 - Returns: false, logged, if the mark couldn't be written.

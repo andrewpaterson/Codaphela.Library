@@ -1233,6 +1233,149 @@ void TestLogFileReadFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a log reads as, one byte at a time and as a whole.
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertLogReads(const char* szExpected, CLogFile* pcLogFile)
+{
+	char	szData[32];
+	lsize	uiLength;
+	lsize	i;
+
+	uiLength = strlen(szExpected);
+	memset(szData, 0, 32);
+	AssertLong((filePos)uiLength, pcLogFile->Size());
+	AssertTrue(pcLogFile->Seek(0, EFSO_SET));
+	AssertLSize(1, pcLogFile->Read(szData, uiLength, 1));
+	AssertString(szExpected, szData);
+	for (i = 0; i < uiLength; i++)
+	{
+		AssertTrue(pcLogFile->Seek((filePos)i, EFSO_SET));
+		AssertLSize(1, pcLogFile->Read(szData, 1, 1));
+		AssertChar(szExpected[i], szData[0]);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The log reads the same before its commands are written to the backing file, with
+// only some of them written, and after, and they can be written again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogFileWriteTo(void)
+{
+	CMemoryFile		cBacking;
+	CMemoryFile		cBackup;
+	CLogFile		cLogFile;
+	char			szData[32];
+	int				i;
+
+	cBacking.Init();
+	AssertTrue(cBacking.Open(EFM_ReadWrite_Create));
+	AssertLSize(1, cBacking.Write("The quick brown fox", 19, 1));
+	AssertTrue(cBacking.Close());
+	cBackup.Init();
+	AssertTrue(cBackup.Open(EFM_ReadWrite_Create));
+	AssertLSize(1, cBackup.Write("The quick brown fox", 19, 1));
+
+	cLogFile.Init(&cBacking);
+	AssertTrue(cLogFile.Begin());
+	AssertFalse(cLogFile.HasChanges());
+	AssertTrue(cLogFile.Open(EFM_Read));
+	AssertFalse(cLogFile.HasChanges());
+	AssertTrue(cLogFile.Close());
+	AssertTrue(cLogFile.Open(EFM_ReadWrite));
+	AssertFalse(cLogFile.HasChanges());
+	AssertTrue(cLogFile.Truncate(10));
+	AssertTrue(cLogFile.HasChanges());
+	AssertTrue(cLogFile.Seek(4, EFSO_SET));
+	AssertLSize(1, cLogFile.Write("slow", 4, 1));
+	AssertTrue(cLogFile.Seek(10, EFSO_SET));
+	AssertLSize(1, cLogFile.Write("red hen", 7, 1));
+	AssertLogReads("The slowk red hen", &cLogFile);
+
+	//As far as another thread may have got.
+	AssertTrue(cBacking.Open(EFM_ReadWrite));
+	AssertTrue(cBacking.Truncate(10));
+	AssertLogReads("The slowk red hen", &cLogFile);
+	AssertTrue(cBacking.Seek(4, EFSO_SET));
+	AssertLSize(1, cBacking.Write("sl", 2, 1));
+	AssertLogReads("The slowk red hen", &cLogFile);
+
+	for (i = 0; i < 2; i++)
+	{
+		AssertTrue(cBacking.Open(EFM_ReadWrite));
+		AssertTrue(cLogFile.WriteTo(&cBacking));
+		AssertTrue(cBacking.Open(EFM_ReadWrite));
+		AssertLong(17, cBacking.Size());
+		AssertLogReads("The slowk red hen", &cLogFile);
+	}
+
+	AssertTrue(cLogFile.WriteTo(&cBackup));
+	AssertTrue(cBackup.Open(EFM_ReadWrite));
+	memset(szData, 0, 32);
+	AssertLong(17, cBackup.Size());
+	AssertTrue(cBackup.Seek(0, EFSO_SET));
+	AssertLSize(1, cBackup.Read(szData, 17, 1));
+	AssertString("The slowk red hen", szData);
+
+	cLogFile.Abort();
+	cLogFile.Kill();
+	cBacking.Close();
+	cBacking.Kill();
+	cBackup.Close();
+	cBackup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hole reads as zeros when the write that made it was cut off again, before the
+// end of the backing file and past it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLogFileTruncateHole(void)
+{
+	CMemoryFile		cBacking;
+	CLogFile		cLogFile;
+	char			szData[16];
+
+	cBacking.Init();
+	AssertTrue(cBacking.Open(EFM_ReadWrite_Create));
+	AssertLSize(1, cBacking.Write("0123456789", 10, 1));
+	AssertTrue(cBacking.Close());
+
+	cLogFile.Init(&cBacking);
+	AssertTrue(cLogFile.Begin());
+	AssertTrue(cLogFile.Open(EFM_ReadWrite));
+	AssertTrue(cLogFile.Seek(50, EFSO_SET));
+	AssertLSize(1, cLogFile.Write("Far", 3, 1));
+	AssertTrue(cLogFile.Truncate(14));
+	AssertSize(0, cLogFile.GetNumWrites());
+
+	AssertTrue(cLogFile.Seek(6, EFSO_SET));
+	memset(szData, 'x', 16);
+	AssertLSize(1, cLogFile.Read(szData, 8, 1));
+	AssertLong(14, cLogFile.Tell());
+	AssertTrue(memcmp(szData, "6789\0\0\0\0xxxxxxxx", 16) == 0);
+
+	AssertTrue(cLogFile.Seek(11, EFSO_SET));
+	memset(szData, 'x', 16);
+	AssertLSize(1, cLogFile.Read(szData, 3, 1));
+	AssertTrue(memcmp(szData, "\0\0\0x", 4) == 0);
+
+	AssertTrue(cLogFile.Seek(12, EFSO_SET));
+	AssertLSize(0, cLogFile.Read(szData, 3, 1));
+
+	cLogFile.Abort();
+	cLogFile.Kill();
+	cBacking.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLogFile(void)
@@ -1258,6 +1401,8 @@ void TestLogFile(void)
 	TestLogFileReplace();
 	TestLogFilePrint();
 	TestLogFileReadFails();
+	TestLogFileTruncateHole();
+	TestLogFileWriteTo();
 
 	TestStatistics();
 	DataMemoryKill();

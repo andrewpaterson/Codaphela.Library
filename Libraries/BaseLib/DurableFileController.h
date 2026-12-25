@@ -47,6 +47,9 @@ public:
 	bool			Begin(void);
 	bool			Begin(CDurableFile* pcFirst, ...);
 	bool			End(void);
+	bool			StartEnd(bool bKeepReading);
+	bool			WriteFiles(void);
+	void			FinishEnd(void);
 	void			Abort(void);
 	void			StopEndAfter(size uiSteps);
 	bool			Recover(void);
@@ -58,6 +61,7 @@ public:
 	CDurableFile*	GetFile(size iIndex);
 
 	bool			IsBegun(void) const;
+	bool			IsEnding(void) const;
 	const char*		GetDirectory(void) const;
 	const char*		GetRewriteDirectory(void) const;
 	bool			IsDurable(void) const;

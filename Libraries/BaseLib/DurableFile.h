@@ -67,13 +67,16 @@ public:
 	void		InitBasic(void);
 	void		InitError(void);
 
-	bool		Commit(void);
-	bool		Recommit(void);
+	bool		HasChanges(void);
+	bool		PrepareToWrite(bool bKeepReading);
+	bool		WritePrimary(void);
+	bool		WriteBackup(void);
 	void		Abort(void);
 
 	bool		IsDurable(void) const;
 	bool		IsSync(void) const;
 	bool		IsBegun(void) const;
+	bool		IsEnding(void) const;
 
 	lsize		Write(filePos iDistance, const void* pvSource, lsize iSize, lsize iCount);
 	lsize		Write(EFileSeekOrigin eOrigin, filePos iDistance, const void* pvSource, lsize iSize, lsize iCount);
@@ -107,6 +110,7 @@ public:
 	CFileBasic*	DumpGetPrimaryFile(void);
 
 protected:
+	bool		WriteLog(CDiskFile* pcFile);
 	bool		Seek(EFileSeekOrigin eOrigin, filePos iDistance, bool bSeekForWrite);
 	bool		OpenPrimaryForRead(void);
 	bool		OpenPrimaryForWrite(void);

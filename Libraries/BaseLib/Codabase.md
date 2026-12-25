@@ -23,7 +23,7 @@ How it is driven:
    one fails from then on, and it still has to be killed.
 
 The store is only ever changed inside a commit.  A commit applies one write transaction's changes to the store,
-flushes it, ends the durable bracket ([`CDurableFileController::End`]), which is what puts the changes on the disk,
+flushes it, ends the durable bracket (EndBracketLocked), which is what puts the changes on the disk,
 and begins the next bracket, all with the store mutex held.  So between commits the store holds exactly what is
 committed, and a bracket is always open while the Codabase is started, since even reading the store needs one.
 
@@ -139,8 +139,21 @@ Whether Init could initialise the file controller.  Start fails, logged, if it c
 ### [`CCodabase::mcMutex`]
 
 The store mutex.  It guards the store, the versions, the commit number, the open snapshots, the reserved names, the
-start numbers, the list of write transactions and mbFailed.  A commit holds it from its first change until the
-commit is on the disk.
+start numbers, the list of write transactions and mbFailed.  A commit holds it as it changes the store, and lets go of it
+while it writes the files (EndBracketLocked).
+
+### [`CCodabase::mcWritten`]
+
+What LockWritten waits on while a commit is writing the files.  EndBracketLocked and HoldWrites wake it.
+
+### [`CCodabase::mbWriting`]
+
+Whether a commit is writing the files without the store mutex.  EndBracketLocked sets and clears it.  The store may be
+read then and not changed.
+
+### [`CCodabase::mbWritesHeld`]
+
+Whether a commit is to wait before it writes the files.  Only HoldWrites sets it.
 
 ### [`CCodabase::mbFailed`]
 
@@ -316,7 +329,7 @@ for other transactions: they wait, or die, when they lock records.  The caller k
 ### [`CCodabase::BeginReadTransaction`]
 
 Allocates a read transaction whose snapshot is the last commit, and adds the snapshot to maiSnapshots so commits
-keep old versions for it.  It never waits for a writer.  The caller kills and frees it.
+keep old versions for it.  It waits for no writer, except while a commit is writing the files.  The caller kills and frees it.
 
 - Returns: the transaction; NULL, logged, if the Codabase isn't started.
 
@@ -341,6 +354,16 @@ which recovers.
 Sets whether a commit that StartCommit starts is left unbegun ([`CCommitThread::Hold`]), so that a test can use the session
 over it for as long as it needs.  While it is held back, whatever waits for that commit doesn't return: CommitSoFar, Close
 and another StartCommit.  Kill makes the commit and ends.
+
+### [`CCodabase::HoldWrites`]
+
+Sets whether a commit waits just before it writes the files, the store mutex let go of, so that a test can read the store
+meanwhile for as long as it needs.  While it is held back, whatever would change the store waits (LockWritten), Close and
+Kill among it.
+
+### [`CCodabase::IsWriting`]
+
+Returns whether a commit is writing the files, or is held back just before it does (HoldWrites).  The tests ask it.
 
 ### [`CCodabase::NumVersions`]
 
@@ -662,7 +685,7 @@ it commits, aborts or dies.
 
 ### [`CCodabase::CommitWriteSet`]
 
-Commits a write transaction's changes.  With the store mutex held for all of it, it applies the removals, then the
+Commits a write transaction's changes.  It waits for a commit that is being written (LockWritten).  Then it applies the removals, then the
 additions and changes (ApplyLocked), so a name taken from one record can be given to another, and then commits
 (CommitLocked).  If a change can't be applied it marks the Codabase failed, since some of the changes may be in the
 caches already.
@@ -677,12 +700,32 @@ session, which was never in the list, it finds nothing.
 
 ### [`CCodabase::CommitLocked`]
 
-Commits the open bracket and begins the next.  The store mutex must be locked.  It flushes the store unless it
-writes through, ends the bracket, begins a new one, and only then adds one to the commit number and drops the old
+Commits the open bracket and begins the next.  The store mutex must be locked.  It flushes the store, ends
+the bracket (EndBracketLocked), begins a new one, and only then adds one to the commit number and drops the old
 versions no open snapshot needs.  If any step fails it marks the Codabase failed: the files may be part way through
 the commit and the caches may not match them.
 
 - Returns: false, logged, if the commit failed or one had failed before.
+
+### [`CCodabase::EndBracketLocked`]
+
+Ends the durable bracket, letting other threads read the store while the files are written.  The store mutex must be
+locked, and the caches flushed.  It starts the end ([`CDurableFileController::StartEnd`]), sets mbWriting, lets go of the
+store mutex for [`CDurableFileController::WriteFiles`], and locks it again to finish.
+
+A read meanwhile may load a record from the files and evict others from the caches.  Nothing evicted has to be written, as
+the caches were flushed, and a durable file refuses to be written then.
+
+On the HCP65 it is [`CDurableFileController::End`], the store mutex held throughout.
+
+- Returns: false, logged, if a file or a mark couldn't be written.
+
+### [`CCodabase::LockWritten`]
+
+Locks the store mutex once no commit is writing the files.  Whatever changes the store or its caches' contents takes it so
+(CommitWriteSet, Flush), and whatever mustn't see a commit that isn't on the disk yet: a new read transaction, and the
+direct calls made without a session.  The transactions' own reads don't: a record that a commit is writing is still locked
+by its transaction.
 
 ### [`CCodabase::ApplyLocked`]
 

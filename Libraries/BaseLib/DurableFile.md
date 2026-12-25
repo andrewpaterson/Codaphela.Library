@@ -16,12 +16,15 @@ How many bytes the write is.  Nothing sets or reads it.
 A file changed only in a durable bracket, kept as a primary and a backup.  It is a file in a
 [`CDurableFileController`]'s directory.  Its reads and writes go through a [`CLogFile`]: between the controller's
 Begin and End, writes are kept in memory as commands and reads see them over what is on disk.  At End,
-[`CDurableSet::End`] commits each file in its set: Commit writes the commands to the primary, and after the rewrite
-mark Recommit writes the same commands to the backup (the rewrite file) in the controller's rewrite directory.  So the
-disk sees either all of a bracket's changes or, after [`CDurableSet::Recover`], none.
+[`CDurableSet::WriteFiles`] writes each file that was changed: WritePrimary writes the commands to the primary, and after
+the rewrite mark WriteBackup writes the same commands to the backup (the rewrite file) in the controller's rewrite
+directory.  So the disk sees either all of a bracket's changes or, after [`CDurableSet::Recover`], none.
 
-A controller with no rewrite directory makes its files not durable: they have no backup, and Recommit only throws the
-commands away.  The Codabase's files are durable files: [`CIndexedFile`]'s data files, [`CIndexTreeFile`]'s root,
+Both write through a handle of their own and leave the log as it is until Abort.  So another thread can read the file
+while it is written, and sees what the log has over what the primary had.  It can't be changed meanwhile (IsEnding).
+
+A controller with no rewrite directory makes its files not durable: they have no backup, and WriteBackup does
+nothing.  The Codabase's files are durable files: [`CIndexedFile`]'s data files, [`CIndexTreeFile`]'s root,
 [`CIndexedFiles`]' and [`CIndexedMap`]'s descriptors, and [`CSequence`]'s next index.
 
 A file joins the controller's set the first time it is read, written, sought in or truncated in a bracket
@@ -45,17 +48,17 @@ A [`CFileBasic`] over the log file, which every read, write, seek and truncate g
 
 ### [`CDurableFile::mcRewriteFile`]
 
-A [`CFileBasic`] over the backup's disk file, which nothing opens: Recommit and Kill only ask whether it is open, and
-Recommit writes to the backup's disk file directly.
+A [`CFileBasic`] over the backup's disk file, which nothing opens: Kill only asks whether it is open, and
+WriteBackup writes to the backup's disk file directly.
 
 ### [`CDurableFile::mcPrimaryDiskFile`]
 
-The primary on disk, under the log file.  IsOpen asks it, and Size reads its size before the file is used in a
+The primary on disk, under the log file, which only reads it: WritePrimary writes through another.  IsOpen asks it, and Size reads its size before the file is used in a
 bracket.
 
 ### [`CDurableFile::mcRewriteDiskFile`]
 
-The backup on disk, which Recommit gives the log file to write the commands to.
+The backup on disk, which WriteBackup gives the log file to write the commands to.
 
 ### [`CDurableFile::mpcController`]
 
@@ -94,33 +97,52 @@ Frees the files and the names, without closing anything.
 
 ### [`CDurableFile::InitBasic`]
 
-Marks the file as not yet used in this bracket: no open mode, the log not begun.  Init, Commit and Abort call it.
+Marks the file as not yet used in this bracket: no open mode, the log not begun.  Init and Abort call it.
 
 ### [`CDurableFile::InitError`]
 
 Initialises the names empty and the files over disk files with no name.  Init calls it when its arguments are bad.
 
-### [`CDurableFile::Commit`]
+### [`CDurableFile::HasChanges`]
 
-Writes the bracket's changes to the primary.  It closes the primary through the log if it is open, which adds a close
-command, and has the log replay its commands on the disk file ([`CLogFile::Commit`]).  When the controller syncs, the
-log flushes the file, and syncs its directory if the file was created or deleted.  The commands are kept for Recommit.
-A file with no commands is only marked as unused.  [`CDurableSet::End`] calls it for each file after the start mark.
+Returns whether the bracket has changed the file ([`CLogFile::HasChanges`]).  [`CDurableSet::StartEnd`] writes only the
+files that were.
 
-- Returns: false outside a bracket, or, logged, if the log couldn't be written.
+### [`CDurableFile::PrepareToWrite`]
 
-### [`CDurableFile::Recommit`]
+Makes the primary ready to be written through another handle.  It passes the controller's syncing to the log, and has the
+log close the primary or, with bKeepReading, open it in a way that lets it be written meanwhile
+([`CLogFile::ReleaseBackingFile`]).  [`CDurableSet::StartEnd`] calls it for each file that was changed.
 
-Writes the bracket's changes to the backup, then ends the log, dropping its commands.  For a file that isn't durable
-it only ends the log.  [`CDurableSet::End`] calls it for each file after the rewrite mark.
+- Returns: false, logged, if the primary couldn't be opened again.
 
-- Returns: false if the backup couldn't be written, or, logged, if mcRewriteFile is open (it never is).
+### [`CDurableFile::WritePrimary`]
+
+Writes the bracket's changes to the primary, through a [`CDiskFile`] of its own.  Nothing in this object is changed, so
+that another thread can read it meanwhile.  [`CDurableSet::WriteFiles`] calls it for each changed file after the start
+mark.
+
+- Returns: false, logged, if it couldn't be written.
+
+### [`CDurableFile::WriteBackup`]
+
+Writes the same changes to the backup.  It does nothing for a file that isn't durable.  [`CDurableSet::WriteFiles`] calls
+it for each changed file after the rewrite mark.
+
+- Returns: false, logged, if it couldn't be written.
+
+### [`CDurableFile::WriteLog`]
+
+Has the log carry its commands out on pcFile ([`CLogFile::WriteTo`]), and closes pcFile if that left it open.  When the
+controller syncs, the log flushes the file, and syncs its directory if the file was made or deleted.
+
+- Returns: false, logged, if a command, a flush or the close failed.
 
 ### [`CDurableFile::Abort`]
 
 Throws the log's commands away ([`CLogFile::Abort`], which closes the primary's disk file if the log opened it) and
-marks the file as unused.  Nothing reached the disk, so the file is as it was at Begin.  [`CDurableSet::Abort`] calls
-it.
+marks the file as unused.  Before the files are written the file is then as it was at Begin; once they are, it has what
+the log had.  [`CDurableSet::Abort`] calls it, for both.
 
 ### [`CDurableFile::IsDurable`]
 
@@ -129,17 +151,23 @@ Whether the controller has a rewrite directory, so the file has a backup.  False
 ### [`CDurableFile::IsSync`]
 
 Whether the controller writes commits through to the disk ([`CDurableFileController::SetSync`]).  True without a
-controller.  Commit and Recommit pass it to the log.
+controller.  PrepareToWrite passes it to the log.
 
 ### [`CDurableFile::IsBegun`]
 
 Whether the controller's bracket is open ([`CDurableSet::HasBegun`]).  True without a controller.
 
+### [`CDurableFile::IsEnding`]
+
+Returns whether the controller's bracket is being written ([`CDurableSet::IsEnding`]).  The file can be read then and not
+changed: a write, a truncation, Create and DeleteAtCommit fail, with an error logged.  False without a controller.
+
 ### [`CDurableFile::Write`]
 
 Writes iCount items of iSize bytes into the log.  With iDistance it first seeks to iDistance from the start; with
 eOrigin too, to iDistance from eOrigin; without either it writes where the file is (CFileIO's typed writes call that
-one).  Each opens the primary for writing through the log (OpenPrimaryFile, which adds the file to the controller),
+one).  Each opens the primary for writing through the log (OpenPrimaryFile, which adds the file to the controller, and
+refuses while the bracket is being written),
 so a file that doesn't exist is created when it is committed.
 
 - Returns: how many items were written; 0, logged, outside a bracket or if the seek failed.
@@ -235,7 +263,7 @@ Whether the log has been begun in this bracket (mbLogFileBegun).  The tests ask 
 ### [`CDurableFile::IsOpen`]
 
 Whether the primary's disk file is open.  The log opens it when it begins, if the file exists, and
-[`CLogFile::Commit`] (at End) or [`CLogFile::Abort`] closes it.  Only the tests ask it.
+[`CLogFile::ReleaseBackingFile`] (at End) or [`CLogFile::Abort`] closes it.  Only the tests ask it.
 
 ### [`CDurableFile::GetFilename`]
 
