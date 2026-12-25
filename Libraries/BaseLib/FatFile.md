@@ -138,11 +138,12 @@ read the volume's directories at all.  The entry is copied.
 
 - `szFilename`: the file's path on the volume, its parts separated by backslashes, starting with one.
 - `uiAccessFlags`: the access flags.
-- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] for no path, one longer than [`FAT_MAX_PATH`], or one to make
-  that ends in a backslash; [`FAT_FILE_NOT_FOUND`] if the path names nothing and isn't to be made;
-  [`FAT_INVALID_PATH`] for a path to make with no backslash in it; [`FAT_DIRECTORY_DOES_NOT_EXIST`] if the directory
-  to make it in isn't there; [`FAT_NOT_A_FILE`] for a directory; [`FAT_FILE_IS_READ_ONLY`] for a read-only file opened
-  to be written; otherwise what making the entry, emptying the file or seeking to its end returned.
+- Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FILENAME`] for no path, one longer than [`FAT_MAX_PATH`], or one to make that
+  ends in a backslash; [`FAT_FILE_NOT_FOUND`] if the path names nothing and isn't to be made; [`FAT_INVALID_PATH`] for a
+  path to make with no backslash in it; [`FAT_DIRECTORY_DOES_NOT_EXIST`] if the directory to make it in isn't there;
+  [`FAT_NOT_A_FILE`] for a directory; [`FAT_FILE_IS_READ_ONLY`] for a read-only file opened to be written;
+  [`FAT_OUT_OF_MEMORY`] if there was no memory for the cluster cache; otherwise what making the entry, emptying the file
+  or seeking to its end returned.
 
 ### [`CFatFile::Close`]
 

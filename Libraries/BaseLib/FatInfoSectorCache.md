@@ -243,7 +243,7 @@ Prints each slot's sector, stamp, whether it changed, and its locks.  Nothing ca
 
 Adds a slot at the end of the list, with room for a sector's bytes, all zeros.
 
-- Returns: the new slot.
+- Returns: the new slot; NULL if there was no memory for it.
 
 ### [`CFatInfoSectorCache::GetOrCacheSector`]
 
@@ -251,7 +251,8 @@ Returns the slot holding sector uiInfoSector, giving it one and reading it in if
 class's section says: an empty slot if there is one, else a new one while fewer than the minimum are unlocked,
 else the unlocked one read the longest ago, flushed first.
 
-- Returns: the slot; NULL if the old slot couldn't be written or the sector couldn't be read.
+- Returns: the slot; NULL if there was no memory for a new one, the old slot couldn't be written or the sector couldn't
+  be read.
 
 ### [`CFatInfoSectorCache::InitialiseCache`]
 

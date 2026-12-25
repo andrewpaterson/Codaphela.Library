@@ -14,7 +14,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFatClusterCache::Init(CFileDrive* pcDrive, size uiClusterSize, uint16 uiSectorSize, uint8* puiCache) noexcept
+bool CFatClusterCache::Init(CFileDrive* pcDrive, size uiClusterSize, uint16 uiSectorSize, uint8* puiCache) noexcept
 {
 	muiClusterSize = uiClusterSize;
 	muiSectorSize = uiSectorSize;
@@ -33,9 +33,15 @@ void CFatClusterCache::Init(CFileDrive* pcDrive, size uiClusterSize, uint16 uiSe
 	msCluster.pvCache = mbOwnCache ? (uint8*)malloc(uiClusterSize) : puiCache;
 	msCluster.pbCachedSectors = (uint8*)malloc(muiBytesForBits);
 	msCluster.pbDirtySectors = (uint8*)malloc(muiBytesForBits);
+	if ((msCluster.pvCache == NULL) || (msCluster.pbCachedSectors == NULL) || (msCluster.pbDirtySectors == NULL))
+	{
+		Kill();
+		return false;
+	}
 	memset(msCluster.pvCache, 0, muiClusterSize);
 	memset(msCluster.pbCachedSectors, 0, muiBytesForBits);
 	Invalidate(&msCluster);
+	return true;
 }
 
 

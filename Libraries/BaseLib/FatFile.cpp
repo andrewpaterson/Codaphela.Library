@@ -92,7 +92,10 @@ EFatCode CFatFile::Open(const char* szFilename, uint8 uiAccessFlags) noexcept
 	EFatCode			eResult;
 
 	memset(mszName, 0, sizeof(mszName));
-	mcCache.Init(mpcVolume->GetFileDrive(), (size)mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache);
+	if (!mcCache.Init(mpcVolume->GetFileDrive(), (size)mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache))
+	{
+		return FAT_OUT_OF_MEMORY;
+	}
 
 	if (szFilename == 0 || strlen(szFilename) > FAT_MAX_PATH)
 	{
@@ -160,7 +163,10 @@ EFatCode CFatFile::Open(const char* szFilename, uint8 uiAccessFlags) noexcept
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatFile::Open(SFatDirectoryEntry* psEntry, uint8 uiAccessFlags) noexcept
 {
-	mcCache.Init(mpcVolume->GetFileDrive(), (size)mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache);
+	if (!mcCache.Init(mpcVolume->GetFileDrive(), (size)mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache))
+	{
+		return FAT_OUT_OF_MEMORY;
+	}
 
 	return OpenFileByEntry(psEntry, uiAccessFlags);
 }

@@ -45,7 +45,8 @@ char gaszFatErrors[][34] = {"UNKNOWN_ERROR" ,
 	"SHORT_NAME_FOUND",
 	"NOT_ALL_CLUSTERS_ALLOCATED",
 	"DIRECTORY_NOT_EMPTY",
-	"FILE_IS_READ_ONLY"};
+	"FILE_IS_READ_ONLY",
+	"OUT_OF_MEMORY"};
 
 char gaszFatAttributes[][10] = {"READ_ONLY",
 	"HIDDEN",

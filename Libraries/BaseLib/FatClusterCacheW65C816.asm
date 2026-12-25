@@ -278,7 +278,7 @@ PushSector:
 		rts
 
 
-; void CFatClusterCache::Init(CFileDrive* pcDrive, uint16 uiClusterSize, uint16 uiSectorSize, uint8* puiCache)
+; bool CFatClusterCache::Init(CFileDrive* pcDrive, uint16 uiClusterSize, uint16 uiSectorSize, uint8* puiCache)
 		.global _CFatClusterCache__Init
 _CFatClusterCache__Init:
 		jsr Enter
@@ -365,6 +365,15 @@ InitOwned:
 		lda [[D + F_THIS]:24 + Y]
 		ldy DIRTY
 		jsr AllocateZeroed
+		ldy SClusterCache_pvCache
+		jsr PointerIsNull
+		beq InitNoMemory
+		ldy CACHED
+		jsr PointerIsNull
+		beq InitNoMemory
+		ldy DIRTY
+		jsr PointerIsNull
+		beq InitNoMemory
 		pei [D + F_CLUSTER + 2]
 		pei [D + F_CLUSTER]
 		pei [D + F_THIS + 2]
@@ -374,10 +383,29 @@ InitOwned:
 		ply
 		ply
 		ply
+		lda 1
+		jmp Leave
+InitNoMemory:
+		pei [D + F_THIS + 2]
+		pei [D + F_THIS]
+		jsl _CFatClusterCache__Kill
+		ply
+		ply
+		lda 0
 		jmp Leave
 
 
-; malloc's A bytes into F_CLUSTER's pointer at offset Y and zeroes them.
+; Z set if F_CLUSTER's pointer at offset Y is NULL.
+PointerIsNull:
+		.width (A, X), 16
+		lda [[D + F_CLUSTER]:24 + Y]
+		iny
+		iny
+		ora [[D + F_CLUSTER]:24 + Y]
+		rts
+
+
+; malloc's A bytes into F_CLUSTER's pointer at offset Y and zeroes them.  The pointer is NULL if there was no memory.
 AllocateZeroed:
 		.width (A, X), 16
 		sta [D + F_LENGTH]
@@ -393,6 +421,10 @@ AllocateZeroed:
 		txa
 		sta [[D + F_CLUSTER]:24 + Y]
 		pla
+		bne AllocatedZero
+		cpx 0
+		beq AllocatedZeroed
+AllocatedZero:
 		pei [D + F_LENGTH]
 		pea 0
 		phx
@@ -402,6 +434,7 @@ AllocateZeroed:
 		clc
 		adc 8
 		tcs
+AllocatedZeroed:
 		rts
 
 

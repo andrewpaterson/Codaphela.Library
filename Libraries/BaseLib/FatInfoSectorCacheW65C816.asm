@@ -465,10 +465,13 @@ _CFatInfoSectorCache__AddNewCache:
 		ply
 		sta [D + W_OLDEST]
 		stx [D + W_OLDEST + 2]
+		; NULL with no memory: A and X are then 0.
+		ora [D + W_OLDEST + 2]
+		beq AddNewReturn
 		pei [D + W_EMPTY]
 		pea 0
 		phx
-		pha
+		pei [D + W_OLDEST]
 		jsl _memset
 		tsc
 		clc
@@ -476,6 +479,7 @@ _CFatInfoSectorCache__AddNewCache:
 		tcs
 		ldx [D + W_OLDEST + 2]
 		lda [D + W_OLDEST]
+AddNewReturn:
 		jmp WalkerReturn
 
 
@@ -593,7 +597,11 @@ GetNoEmpty:
 		phx
 		tax
 		pla
-		bra GetInitialise
+		bne GetInitialise
+		cpx 0
+		bne GetInitialise
+		; No memory for a new cache: NULL.
+		jmp WalkerReturn
 GetReuse:
 		lda [D + W_OLDEST]
 		clc
