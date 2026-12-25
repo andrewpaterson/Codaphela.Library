@@ -104,8 +104,9 @@ Starts the map empty and marked written, names the descriptors file and, if it e
 Reads the descriptors file into a map of [`SIndexedFileDataDescriptor`]s and puts a descriptor made from each into
 mcDescriptors, none of them in the cache.
 
-- Returns: false, logging an error and adding nothing, if the file couldn't be read: it is cut short, or its
-  descriptors aren't of [`SIndexedFileDataDescriptor`]'s size.
+- Returns: false, logging an error and adding nothing, if the file couldn't be read: it is cut short, or its descriptors
+  aren't of [`SIndexedFileDataDescriptor`]'s size.  False, logged, if there is no memory for all of them: the map isn't
+  used then (Init), as writing it would drop the records it hasn't.
 
 ### [`CIndexedMap::WriteDescriptors`]
 
@@ -113,7 +114,8 @@ Writes the descriptors file from its start: a map of what each descriptor keeps 
 ([`CIndexedDataDescriptor::GetFileDescriptor`]), made in memory first.  A file that was longer keeps its old end, which
 ReadDescriptors doesn't reach.
 
-- Returns: false if it couldn't be written.
+- Returns: false if it couldn't be written.  It is false too, with the file as it was, if there is no memory for the
+  whole map.
 
 ### [`CIndexedMap::GetDescriptor`]
 

@@ -109,20 +109,27 @@ bool CIndexedMap::ReadDescriptors(void)
 	SIndexedFileDataDescriptor*						psFileDescriptor;
 	CIndexedDataDescriptor							cDescriptor;
 	bool											bExists;
+	bool											bResult;
 
 	if (!cFileDescriptors.Read(&mcDescriptorsFile))
 	{
 		return gcLogger.Error2(__METHOD__, " Could not read the descriptors in [", mcDescriptorsFile.GetFilename(), "].", NULL);
 	}
 
+	bResult = true;
 	bExists = cFileDescriptors.StartIteration(&sIter, (void**)&poi, NULL, (void**)&psFileDescriptor, NULL);
-	while (bExists)
+	while (bExists && bResult)
 	{
 		cDescriptor.Init(psFileDescriptor);
-		mcDescriptors.Put(*poi, &cDescriptor);
+		bResult = mcDescriptors.Put(*poi, &cDescriptor);
 		bExists = cFileDescriptors.Iterate(&sIter, (void**)&poi, NULL, (void**)&psFileDescriptor, NULL);
 	}
 	cFileDescriptors.Kill();
+	if (!bResult)
+	{
+		//A record left out would be gone from the file too when the descriptors are written again.
+		return gcLogger.Error2(__METHOD__, " There is no memory for the descriptors in [", mcDescriptorsFile.GetFilename(), "].", NULL);
+	}
 	return true;
 }
 
@@ -145,18 +152,19 @@ bool CIndexedMap::WriteDescriptors(void)
 	bool											bResult;
 
 	cFileDescriptors.Init(true);
+	bResult = true;
 	bExists = mcDescriptors.StartIteration(&sIter, (void**)&poi, NULL, (void**)&pcDescriptor, NULL);
-	while (bExists)
+	while (bExists && bResult)
 	{
 		pcDescriptor->GetFileDescriptor(&sFileDescriptor);
-		cFileDescriptors.Put(*poi, &sFileDescriptor);
+		bResult = cFileDescriptors.Put(*poi, &sFileDescriptor);
 		bExists = mcDescriptors.Iterate(&sIter, (void**)&poi, NULL, (void**)&pcDescriptor, NULL);
 	}
 
 	//Through memory, to write from the file's start: an earlier Flush in the same bracket left it at the end.
 	cMemory.Init();
 	cFile.Init(&cMemory);
-	bResult = cFile.Open(EFM_Write_Create);
+	bResult = bResult && cFile.Open(EFM_Write_Create);
 	bResult = bResult && cFileDescriptors.Write(&cFile);
 	bResult = bResult && (mcDescriptorsFile.Write(0, cMemory.GetBufferPointer(), cMemory.GetBufferSize(), 1) == 1);
 	cFile.Close();
