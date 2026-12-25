@@ -88,7 +88,7 @@ bool MemCompare(const char* szName1, const char* szName2, CChars* psz1, CChars* 
 		}
 	}
 
-	if (iCount >= 16)
+	if (iCount > 16)
 	{
 		psz1->Append(" ... ");
 		psz1->Append(iCount - 16);
