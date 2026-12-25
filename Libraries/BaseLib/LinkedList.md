@@ -156,8 +156,7 @@ this list.
 ### [`CLinkedList::InsertIntoSorted`]
 
 Links psNode in before the first node that fCompare says is greater than it, or last if none is: after the nodes
-equal to it, so a list kept this way stays in the order nodes were added among equals.  It walks from the head.  On
-an empty list it fails: it passes fCompare an address iOffset bytes past NULL before it looks for a next node.
+equal to it, so a list kept this way stays in the order nodes were added among equals.  It walks from the head.
 
 - `fCompare`: called with psNode's value first, then a node's.
 - `iOffset`: how far after each node's start the value compared is, as for BubbleSort.

@@ -484,6 +484,11 @@ void CLinkedList::InsertIntoSorted(DataCompare fCompare, SLLNode* psNode, size i
 	void*		pvNext;
 
 	psCurrent = GetHead();
+	if (psCurrent == NULL)
+	{
+		InsertAfterTail(psNode);
+		return;
+	}
 
 	for (;;)
 	{

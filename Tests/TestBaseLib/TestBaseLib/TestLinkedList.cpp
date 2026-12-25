@@ -343,6 +343,44 @@ void TestLinkedListIndexOf(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An empty list takes its first node, and equal nodes stay in the order they\nwere added.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLinkedListInsertIntoSorted(void)
+{
+	struct STestSorted
+	{
+		SLLNode	sNode;
+		int		iValue;
+	};
+
+	CLinkedList		cList;
+	STestSorted		asNodes[5];
+	int				aiValues[5] = { 5, 2, 9, 2, 5 };
+	int				aiOrder[5] = { 1, 3, 0, 4, 2 };
+	SLLNode*		psNode;
+	int				i;
+
+	cList.Init();
+	for (i = 0; i < 5; i++)
+	{
+		asNodes[i].iValue = aiValues[i];
+		cList.InsertIntoSorted(CompareInt, &asNodes[i].sNode, sizeof(SLLNode));
+	}
+	AssertSize(5, cList.NumElements());
+	psNode = cList.GetHead();
+	for (i = 0; i < 5; i++)
+	{
+		AssertPointer(&asNodes[aiOrder[i]].sNode, psNode);
+		psNode = cList.GetNext(psNode);
+	}
+	AssertNull(psNode);
+	cList.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLinkedList(void)
@@ -352,6 +390,7 @@ void TestLinkedList(void)
 	TestLinkedListInsert();
 	TestLinkedListIndexOf();
 	TestLinkedListSwap();
+	TestLinkedListInsertIntoSorted();
 
 	TestStatistics();
 }
