@@ -169,6 +169,25 @@ int CSocket::Send(void* pvBuffer, int iBufferLength)
 //////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////
 //
+// Moves past what a recv or send did.  False ends the transfer: an error, or
+// a recv's 0, the other end closing the connection.  A signal in the middle
+// is neither, and is tried again.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool StepOverTransferred(ssize_t iResult, uint8** ppuiBuffer, int* piLength)
+{
+	if (iResult > 0)
+	{
+		*ppuiBuffer += iResult;
+		*piLength -= (int)iResult;
+		return true;
+	}
+	return (iResult < 0) && (errno == EINTR);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSocket::ReceiveAll(void* pvBuffer, int iLength)
@@ -180,18 +199,8 @@ bool CSocket::ReceiveAll(void* pvBuffer, int iLength)
 	while (iLength > 0)
 	{
 		iResult = recv(SocketHandle(maSocket), pucBuffer, iLength, 0);
-		if (iResult > 0)
+		if (!StepOverTransferred(iResult, &pucBuffer, &iLength))
 		{
-			pucBuffer += iResult;
-			iLength -= (int)iResult;
-		}
-		else if ((iResult < 0) && (errno == EINTR))
-		{
-			continue;
-		}
-		else
-		{
-			//0 is the other end closing the connection.
 			return false;
 		}
 	}
@@ -212,16 +221,7 @@ bool CSocket::SendAll(void* pvBuffer, int iLength)
 	while (iLength > 0)
 	{
 		iResult = send(SocketHandle(maSocket), pucBuffer, iLength, MSG_NOSIGNAL);
-		if (iResult > 0)
-		{
-			pucBuffer += iResult;
-			iLength -= (int)iResult;
-		}
-		else if ((iResult < 0) && (errno == EINTR))
-		{
-			continue;
-		}
-		else
+		if (!StepOverTransferred(iResult, &pucBuffer, &iLength))
 		{
 			return false;
 		}
