@@ -156,6 +156,7 @@ public:
 protected:
 	void		AbandonStart(void);
 	bool		LockDirectory(void);
+	int64		NumSessionNewIndicesLocked(void);
 	void		KillTreeObjects(CLifeInit<CIndexTreeDataOrderer> cOrderer, CLifeInit<CIndexTreeEvictionStrategy> cStrategy);
 
 	//Used by the transactions.  Each takes the locks it needs.
