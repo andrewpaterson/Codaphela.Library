@@ -60,8 +60,9 @@ public:
 	static Ptr<CImageCel>		CreateLock(ARGB32 sColour, bool bLocked, CColourFormatHelper* pcFormat);  //An outlined padlock, its shackle closed when locked, raised and open on the right when not, 16 x 16.
 	static Ptr<CCheckBoxImages>	CreateCheckBoxImages(CColourFormatHelper* pcFormat);  //Each box is 20 x 20.
 
+	static Ptr<CImage>			CreateClearImage(int32 iWidth, int32 iHeight);  //Straight (not premultiplied) opacity, like one read from a PNG; starts clear.
+
 protected:
-	static Ptr<CImage>			CreateClearImage(int32 iWidth, int32 iHeight);
 	static Ptr<CImageCel>		FinishCel(Ptr<CImage> pImage, CColourFormatHelper* pcFormat);
 	static void					AddChevron(CVectorPath* pcPath, float64 fAlong, float64 fPoint, bool bDown);
 	static Ptr<CImage>			DrawStrip(bool bFocusRing, ARGB32 sFocusRing, ARGB32 sBorder, ARGB32 sFace, CColourFormatHelper* pcFormat);
