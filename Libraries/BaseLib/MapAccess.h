@@ -95,7 +95,8 @@ public:
 			bool	DeleteString(const char* pszKey);
 			bool	DeleteKey(void* pvKey, size iKeySize);
 
-			size	DataSizeShort(int32 iKey);
+			size	DataSizeShort(int16 iKey);
+			size	DataSizeInt(int32 iKey);
 			size	DataSizeLong(int64 lliKey);
 			size	DataSizeString(char* pszKey);
 			size	DataSizeKey(void* pvKey, size iKeySize);
