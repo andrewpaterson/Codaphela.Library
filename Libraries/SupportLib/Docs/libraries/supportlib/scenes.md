@@ -746,7 +746,8 @@ When all four are to be drawn again the active one is drawn at once and the othe
 
 - Those whose last frames took little are drawn together, up to [`SCENE_VIEWS_TURN`].
 - One that takes longer is drawn alone, once the active view has been still for [`SCENE_VIEWS_QUIET`] or it has itself
-  waited [`SCENE_VIEWS_LONGEST`].
+  waited [`SCENE_VIEWS_LONGEST`] and [`SCENE_VIEWS_SHARE`] times what it takes. So while a scene that is slow to draw
+  is changed, the three together add about a third to the active one's frames.
 
 The view's own lines ([Lines over a scene](#lines-over-a-scene)) are given to it by [`CSceneCanvasDraw::AddLines`], and
 stay when another scene is set.  Whoever added a set changes it and calls [`CSceneCanvasDraw::LinesChanged`].

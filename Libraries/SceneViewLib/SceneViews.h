@@ -39,7 +39,8 @@ SOFTWARE.
 
 #define SCENE_VIEWS_TURN			30	//Milliseconds of views that aren't active drawn after a frame of the active one,
 #define SCENE_VIEWS_QUIET			100	//or one of any length once the active one hasn't been drawn for this long,
-#define SCENE_VIEWS_LONGEST			500	//or once it has waited this long.
+#define SCENE_VIEWS_LONGEST			500	//or once it has waited this long,
+#define SCENE_VIEWS_SHARE			10	//and this many times what it takes, so that while the active one is being drawn each other takes up to a tenth more.
 #define SCENE_VIEWS_LOOK			10	//Between looks at whether one that waits may be drawn.
 
 

@@ -21,6 +21,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/GridContainer.h"
@@ -490,8 +491,8 @@ void CSceneViews::GiveTurns(void) { GiveTurnsAt(GetDebugTickCount()); }
 //
 // Those that wait are drawn, the longest waiting first: as many as take
 // SCENE_VIEWS_TURN by their last frames.  One that takes longer is drawn
-// alone, once the active one is still or it has waited long enough.  The
-// window reads the mouse between one look and the next.
+// alone, once the active one is still or it has waited long enough, longer
+// the longer it takes.  The window reads the mouse between one look and the next.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneViews::GiveTurnsAt(int64 iNow)
@@ -506,7 +507,7 @@ void CSceneViews::GiveTurnsAt(int64 iNow)
 	for (uiView = FindLongestWaiting(); uiView != SCENE_VIEWS_NUM; uiView = FindLongestWaiting())
 	{
 		fTakes = mapViews[uiView]->GetDraw()->GetDrawMilliseconds();
-		if ((fSpent + fTakes > SCENE_VIEWS_TURN) && ((fSpent > 0) || (!bStill && (iNow - maiWaiting[uiView] < SCENE_VIEWS_LONGEST))))
+		if ((fSpent + fTakes > SCENE_VIEWS_TURN) && ((fSpent > 0) || (!bStill && (iNow - maiWaiting[uiView] < fmax(SCENE_VIEWS_LONGEST, fTakes * SCENE_VIEWS_SHARE)))))
 		{
 			GetWindow()->PostAfter(SCENE_VIEWS_LOOK, this, &CSceneViews::GiveTurns);
 			return;
