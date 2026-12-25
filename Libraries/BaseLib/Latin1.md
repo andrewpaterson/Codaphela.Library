@@ -51,9 +51,10 @@ Takes the next byte as a code point and moves past it.
 Takes the next byte into puiBuffer as a joined character of one code point, as
 [`CUnicodeReader::GetCodePointMulti`] says, and moves past it: Latin-1 has no joined characters.  The byte 0xFF
 is put in as two bytes, FF 00 ([`CUnicode::GetUnicodeCodePointLength`]).  A zero follows if there is room.  If the
-buffer is too small nothing is put in it, and the byte is taken and its length returned all the same.
+buffer is too small nothing is put in it and the position stays where it was.
 
-- Returns: how many bytes the code point takes in the buffer, 1 or 2; 0 at the end of the text.
+- Returns: how many bytes the code point takes in the buffer, 1 or 2; 0 at the end of the text; the
+  reader's error value if the buffer is too small.
 
 ### [`CLatin1::PeekUTFBytes`]
 

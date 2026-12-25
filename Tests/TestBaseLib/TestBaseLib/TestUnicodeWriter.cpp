@@ -454,6 +454,34 @@ void TestLatin1ToAndFromUTF8(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A code point the buffer has no room for is an error, and is still the next one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLatin1SmallBuffer(void)
+{
+	CLatin1		cLatin1;
+	uint8		auiLatin1[] = { 'a', 0xFF };
+	uint8		auiBuffer[3];
+
+	cLatin1.Init(auiLatin1, 2);
+	auiBuffer[0] = 0x55;
+	AssertTrue(cLatin1.GetCodePointMulti(auiBuffer, 0) > 2);
+	AssertInt(0x55, auiBuffer[0]);
+	AssertSize(1, cLatin1.GetCodePointMulti(auiBuffer, 2));
+	AssertInt('a', auiBuffer[0]);
+	AssertInt(0, auiBuffer[1]);
+	AssertTrue(cLatin1.GetCodePointMulti(auiBuffer, 1) > 2);
+	AssertSize(2, cLatin1.GetCodePointMulti(auiBuffer, 3));
+	AssertInt(0xFF, auiBuffer[0]);
+	AssertInt(0, auiBuffer[1]);
+	AssertInt(0, auiBuffer[2]);
+	AssertSize(0, cLatin1.GetCodePointMulti(auiBuffer, 3));
+	cLatin1.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUnicodeWriter(void)
@@ -468,6 +496,7 @@ void TestUnicodeWriter(void)
 	TestUnicodeWriterUTFToLatin1();
 	TestUnicodeWriterAnyCodePoint();
 	TestLatin1ToAndFromUTF8();
+	TestLatin1SmallBuffer();
 
 	TestStatistics();
 }
