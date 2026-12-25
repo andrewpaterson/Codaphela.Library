@@ -92,7 +92,8 @@ mmChanged with no block, and a block it had is freed.  An erased sector reads as
 as [`CMemoryDrive`]'s erase leaves it.  It takes an entry a sector, so erasing a large range costs a map entry for
 each sector of it.
 
-- Returns: false if the image isn't open, either sector is past the drive's end, or the range is backwards.
+- Returns: false if the image isn't open, either sector is past the drive's end, or the range is backwards; false too,
+  with the sectors before it erased, if there was no memory for a sector's entry.
 
 ### [`CImageFileDrive::Save`]
 
@@ -121,7 +122,8 @@ Opens the file szImage to be read and written, and writes each sector in mmChang
 block, or a sector of zeros for an erased one.  It stops at the first seek or write that fails.  The file must be
 as big as the drive already: the drive's own file, or a copy of it.  It doesn't change mmChanged.
 
-- Returns: false if the file can't be opened, a sector can't be written, or the file can't be closed.
+- Returns: false if the file can't be opened, there is no memory for the sector of zeros, a sector can't be written, or
+  the file can't be closed.
 
 ### [`CImageFileDrive::FreeChanged`]
 

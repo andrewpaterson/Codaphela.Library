@@ -160,6 +160,10 @@ bool CCSVFileEditable::ReadLine(void)
 	bool				bResult;
 
 	psCSVRow = masCSVRows.Add();
+	if (psCSVRow == NULL)
+	{
+		return false;
+	}
 	psCSVRow->Init();
 
 	bResult = ReadLine(-1, psCSVRow);

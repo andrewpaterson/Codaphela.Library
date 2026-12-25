@@ -216,9 +216,10 @@ Searches for the chunk at a path below the uiDepth containers already begun on i
 begins the first chunk with that level's name ([`CChunkFile::FindFirstChunkWithName`]) and goes down; when a level
 has no more chunks with its name, it ends the chunk above and tries that level's next one
 ([`CChunkFile::FindNextChunkWithName`]).  A chunk that can't be begun, being damaged, is passed over in the same way.
-It keeps a flag a level, in memory from malloc whose result it doesn't check.
+It keeps a flag a level, in memory it allocates.
 
-- Returns: true with every chunk on the path begun; false with only the first uiDepth begun.
+- Returns: true with every chunk on the path begun; false with only the first uiDepth begun, which is also what no
+  memory for the flags gives, with an error logged.
 
 ### [`CChunkFileFileSystem::Write`]
 

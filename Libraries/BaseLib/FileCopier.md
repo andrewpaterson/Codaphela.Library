@@ -11,7 +11,7 @@ It has no fields and needs no Init or Kill: declare one and call Copy.
 Copies all of pcSource into pcDest.  It opens pcSource for reading and pcDest for writing, which empties pcDest
 first, so pcDest ends up with exactly pcSource's bytes.  It takes pcSource's length as it is when opened, allocates a
 buffer of that length or of [`FILE_COPIER_BLOCK_SIZE`] (a megabyte), whichever is less, and reads and writes a
-buffer at a time until that many bytes are copied.  It doesn't check that the buffer could be allocated.
+buffer at a time until that many bytes are copied.
 
 Neither file may be open when it is called.  It closes both when it is done, and each file that is marked to be
 freed ([`CAbstractFile::mbBasicFileMustFree`], which [`DiskFile`], [`MemoryFile`] and their like set) is killed and
@@ -24,5 +24,6 @@ leaked.
 - `pcDest`: the file to write, closed; what it held is replaced.
 - `pbReplaced`: gets whether pcDest was opened, which emptied it.  When a copy fails with it false, pcDest still holds
   what it held; with it true, pcDest holds part of a copy.  [`CFileUtil::Copy`] deletes the destination only then.
-- Returns: false if a file is NULL or couldn't be opened, a read or a write failed, or pcDest couldn't be closed.
+- Returns: false if a file is NULL or couldn't be opened, there was no memory for the buffer, a read or a write failed,
+  or pcDest couldn't be closed.
   An empty source is copied as an empty file and returns true.

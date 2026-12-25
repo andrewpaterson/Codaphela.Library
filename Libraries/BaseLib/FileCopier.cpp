@@ -87,6 +87,7 @@ bool CFileCopier::Copy(CAbstractFile* pcSource, CAbstractFile* pcDest, bool* pbR
 	if (iRemaining > 0)
 	{
 		pvData = malloc((iRemaining > FILE_COPIER_BLOCK_SIZE) ? FILE_COPIER_BLOCK_SIZE : (lsize)iRemaining);
+		bResult = pvData != NULL;
 	}
 	while (bResult && (iRemaining > 0))
 	{

@@ -79,7 +79,8 @@ Reads the next line.  The three overloads differ in what they do with it:
 
 - `iFileOffset`: where in the file to read the line from, or -1 to read on from where the last read ended.
 - `psCSVRow`: an initialised row, which gets the cells.
-- Returns: false at the end of the file.
+- Returns: false at the end of the file; ReadLine() returns it too, with no line read, if there was no memory for the
+  row.
 
 ### [`CCSVFileEditable::ReadAllLines`]
 

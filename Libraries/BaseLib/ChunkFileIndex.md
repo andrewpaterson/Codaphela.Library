@@ -123,7 +123,8 @@ the tests call it.
 ### [`CChunkIndex::SortNames`]
 
 Makes the sorted copy, unless it already has as many elements as there are entries: it empties macNames, adds each
-entry's name and place, and sorts them by name and then place.
+entry's name and place, and sorts them by name and then place.  With no memory for them it logs an error and leaves
+the copy empty: that search finds nothing, and the next one tries again.
 
 ### [`CChunkIndex::FindFirstName`]
 

@@ -373,6 +373,10 @@ bool CChunkFileFileSystem::ReadChunkBeginFrom(CArrayChars* paszChunkNames, size 
 	uiFrom = uiDepth;
 	uiLength = paszChunkNames->NumElements();
 	abFoundFirst = (bool*)malloc((lsize)sizeof(bool) * uiLength);
+	if (abFoundFirst == NULL)
+	{
+		return gcLogger.Error2(__METHOD__, " There is no memory to search for a chunk.", NULL);
+	}
 	memset(abFoundFirst, 0, (lsize)sizeof(bool) * uiLength);
 
 	for (;;)

@@ -125,6 +125,10 @@ SCSVRowImmutable* CCSVFileImmutable::AllocateRow(char* szText)
 	//of fields -1), then allocate the string and lastly the terminating zero.
 	iTotalSize = SCSVRowImmutable::TotalSize(iNumSeparators + 1, iLength);
 	psCSVRow = (SCSVRowImmutable*)malloc(iTotalSize);
+	if (psCSVRow == NULL)
+	{
+		return NULL;
+	}
 	psCSVRow->Init(iNumSeparators + 1, iLength);
 
 	iSize = 0;
@@ -181,8 +185,11 @@ bool CCSVFileImmutable::ReadLine(void)
 	{
 		return false;
 	}
-	mapsCSVRows.Add(psCSVRow, (int32)iFilePos);
-
+	if (!mapsCSVRows.Add(psCSVRow, (int32)iFilePos))
+	{
+		FreeRow(psCSVRow);
+		return false;
+	}
 	return true;
 }
 
@@ -203,8 +210,9 @@ bool CCSVFileImmutable::ReadLine(char* szString, int32 iMaxLength)
 //////////////////////////////////////////////////////////////////////////
 bool CCSVFileImmutable::ReadLine(filePos iFileOffset, SCSVRowImmutable** ppsCSVRow)
 {
-	CChars	szLine;
-	bool	bResult;
+	CChars				szLine;
+	bool				bResult;
+	SCSVRowImmutable*	psCSVRow;
 
 	if (iFileOffset != -1)
 	{
@@ -216,7 +224,15 @@ bool CCSVFileImmutable::ReadLine(filePos iFileOffset, SCSVRowImmutable** ppsCSVR
 	bResult = CCSVFile::ReadLine(&szLine);
 	if (bResult)
 	{
-		*ppsCSVRow = AllocateRow(szLine.Text());
+		psCSVRow = AllocateRow(szLine.Text());
+		if (psCSVRow != NULL)
+		{
+			*ppsCSVRow = psCSVRow;
+		}
+		else
+		{
+			bResult = false;
+		}
 	}
 	szLine.Kill();
 	return bResult;
