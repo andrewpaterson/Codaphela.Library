@@ -139,6 +139,18 @@ bool CNameMatcher::Match(const char* szName, SNameMatch* psDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many bytes Match's table of places already known not to match has for
+// each pattern character: two bits a position, from 0 to uiLength.
+//
+//////////////////////////////////////////////////////////////////////////
+static size FailedRowSize(size uiLength)
+{
+	return (uiLength + 1) / 4 + 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // szName's first uiLength characters against the pattern's first
 // uiPatternLength.  Returns false if they don't match.
 //
@@ -162,10 +174,14 @@ bool CNameMatcher::Match(const char* szName, size uiLength, const char* szPatter
 		return false;
 	}
 
-	//Positions already known not to match, so a long name can't take long: two bits (anywhere or not) for each
-	//pattern character at each name position.
-	uiFailedSize = (uiPatternLength * (uiLength + 1) * 2 + 7) / 8;
+	//Positions already known not to match, so a long name can't take long: a row of bytes for each pattern character,
+	//with two bits (anywhere or not) for each name position.
+	uiFailedSize = uiPatternLength * FailedRowSize(uiLength);
 	auiFailed = (uint8*)malloc(uiFailedSize);
+	if (auiFailed == NULL)
+	{
+		return false;
+	}
 	memset(auiFailed, 0, uiFailedSize);
 	bFound = Find(szName, uiLength, szPattern, uiPatternLength, 0, 0, false, auiMatched, auiFailed);
 	free(auiFailed);
@@ -192,6 +208,7 @@ bool CNameMatcher::Find(const char* szName, size uiLength, const char* szPattern
 	char	c;
 	size	i;
 	size	uiBit;
+	uint8*	auiRow;
 	bool	bContinues;
 
 	if (uiPattern == uiPatternLength)
@@ -205,8 +222,9 @@ bool CNameMatcher::Find(const char* szName, size uiLength, const char* szPattern
 		return Find(szName, uiLength, szPattern, uiPatternLength, uiPattern + 1, uiName, true, auiMatched, auiFailed);
 	}
 
-	uiBit = ((uiPattern * (uiLength + 1)) + uiName) * 2 + (bAnywhere ? 1 : 0);
-	if (auiFailed[uiBit / 8] & (1 << (uiBit % 8)))
+	auiRow = &auiFailed[uiPattern * FailedRowSize(uiLength)];
+	uiBit = uiName * 2 + (bAnywhere ? 1 : 0);
+	if (auiRow[uiBit / 8] & (1 << (uiBit % 8)))
 	{
 		return false;
 	}
@@ -237,7 +255,7 @@ bool CNameMatcher::Find(const char* szName, size uiLength, const char* szPattern
 		}
 	}
 
-	auiFailed[uiBit / 8] |= (uint8)(1 << (uiBit % 8));
+	auiRow[uiBit / 8] |= (uint8)(1 << (uiBit % 8));
 	return false;
 }
 

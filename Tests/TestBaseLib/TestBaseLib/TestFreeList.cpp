@@ -459,6 +459,42 @@ void TestFreeListRemoveDuringIteration3()
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Elements big enough for a node of them to pass 64KB are each in their
+// own place, and are found again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFreeListLargeNodes(void)
+{
+	CFreeList	cFreeList;
+	uint16*		apuiElements[400];
+	size		i;
+	size		uiWrong;
+
+	cFreeList.Init(600);
+	for (i = 0; i < 400; i++)
+	{
+		apuiElements[i] = (uint16*)cFreeList.Add();
+		memset(apuiElements[i], 0, 600);
+		*apuiElements[i] = (uint16)i;
+	}
+	uiWrong = 0;
+	for (i = 0; i < 400; i++)
+	{
+		uiWrong += (*apuiElements[i] != (uint16)i) ? 1 : 0;
+	}
+	AssertSize(0, uiWrong);
+	for (i = 0; i < 400; i += 2)
+	{
+		uiWrong += cFreeList.Remove(apuiElements[i]) ? 0 : 1;
+	}
+	AssertSize(0, uiWrong);
+	AssertSize(200, cFreeList.NumElements());
+	cFreeList.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFreeList(void)
@@ -473,6 +509,7 @@ void TestFreeList(void)
 	TestFreeListRemoveDuringIteration1();
 	TestFreeListRemoveDuringIteration2();
 	TestFreeListRemoveDuringIteration3();
+	TestFreeListLargeNodes();
 
 	TestStatistics();
 }
