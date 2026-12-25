@@ -219,6 +219,31 @@ int32 CLabel::LayoutGlyphs(const char* szText)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Adds the next character's glyph's step, if it has a glyph.  False at the
+// text's end, or a character that can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLabel::AddGlyphStep(CUTF8* pcUTF8, int32* piWidth)
+{
+	Ptr<CGlyph>		pGlyph;
+	size			uiUTFLength;
+
+	uiUTFLength = pcUTF8->PeekUTFBytes();
+	if ((uiUTFLength == 0) || (uiUTFLength == pcUTF8->GetError()))
+	{
+		return false;
+	}
+	pGlyph = mpFont->GetGlyph(pcUTF8);
+	if (pGlyph.IsNotNull())
+	{
+		*piWidth += pGlyph->GetStep();
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The width of szText's glyphs, each its step; a character the font has
 // no glyph for adds nothing.
 //
@@ -226,24 +251,12 @@ int32 CLabel::LayoutGlyphs(const char* szText)
 int32 CLabel::GlyphsWidth(const char* szText)
 {
 	CUTF8			cUTF8;
-	Ptr<CGlyph>		pGlyph;
-	size			uiUTFLength;
 	int32			iWidth;
 
 	cUTF8.Init(szText);
 	iWidth = 0;
-	for (;;)
+	while (AddGlyphStep(&cUTF8, &iWidth))
 	{
-		uiUTFLength = cUTF8.PeekUTFBytes();
-		if ((uiUTFLength == 0) || (uiUTFLength == cUTF8.GetError()))
-		{
-			break;
-		}
-		pGlyph = mpFont->GetGlyph(&cUTF8);
-		if (pGlyph.IsNotNull())
-		{
-			iWidth += pGlyph->GetStep();
-		}
 	}
 	cUTF8.Kill();
 	return iWidth;
@@ -263,7 +276,6 @@ void CLabel::Shorten(int32 iWidth)
 	CUTF8			cUTF8;
 	Ptr<CGlyph>		pGlyph;
 	const char*		szEllipsis;
-	size			uiUTFLength;
 	size			uiCut;
 	size			uiPosition;
 	int32			iEllipsis;
@@ -302,15 +314,9 @@ void CLabel::Shorten(int32 iWidth)
 	cUTF8.Init(mszText.Text());
 	for (;;)
 	{
-		uiUTFLength = cUTF8.PeekUTFBytes();
-		if ((uiUTFLength == 0) || (uiUTFLength == cUTF8.GetError()))
+		if (!AddGlyphStep(&cUTF8, &iPen))
 		{
 			break;
-		}
-		pGlyph = mpFont->GetGlyph(&cUTF8);
-		if (pGlyph.IsNotNull())
-		{
-			iPen += pGlyph->GetStep();
 		}
 		if (iPen + iEllipsis > iWidth)
 		{
