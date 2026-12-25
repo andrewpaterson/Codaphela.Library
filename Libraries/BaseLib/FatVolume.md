@@ -1158,6 +1158,14 @@ Returns the drive's sector after the last FAT, which is where a FAT16 volume's r
 Whether psQuery's walk has no current entry at all.  It is never so after a walk that started: the end of a
 directory is an entry of zeros, not a missing one, and a caller sees it as an empty name.
 
+### [`CFatVolume::TakeQueryEntry`]
+
+Fills psQuery's current entry from the raw entry the query is at, with the sector and offset the raw entry is at and
+its long name.  FindFirstFATEntry and FindNextFATEntry end with it.
+
+- `ppsDirectoryEntry`: is set to the current entry, or NULL.
+- Returns: [`FAT_SUCCESS`], or what TerminalQueryEntry returns if there are no more entries.
+
 ### [`CFatVolume::TerminalQueryEntry`]
 
 Empties the name of psQuery's current entry.  It is called only when HasNoMoreEntries is true, which it never is.

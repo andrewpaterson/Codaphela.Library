@@ -2246,6 +2246,33 @@ uint32 CFatVolume::CalculateQuerySectorOffset(SFatFileSystemQuery* psQuery) noex
 #ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes the entry a query is at its current entry, with its place on the card and
+// its long name.
+//
+//////////////////////////////////////////////////////////////////////////
+EFatCode CFatVolume::TakeQueryEntry(SFatDirectoryEntry** ppsDirectoryEntry, SFatFileSystemQuery* psQuery) noexcept
+{
+	if (HasNoMoreEntries(psQuery))
+	{
+		return TerminalQueryEntry(psQuery);
+	}
+
+	FillDirectoryEntryFromRawEntry(&psQuery->sCurrentEntry, psQuery->sQuery.psCurrentEntryRaw);
+
+	psQuery->sCurrentEntry.uiSectorAddress = CalculateQuerySector(&psQuery->sQuery);
+	psQuery->sCurrentEntry.uiSectorOffset = CalculateQuerySectorOffset(psQuery);
+	psQuery->sCurrentEntry.sRaw = *psQuery->sQuery.psCurrentEntryRaw;
+
+	CopyLongFilenameIntoString((char*)psQuery->sCurrentEntry.szName, psQuery->sQuery.auiLongFilename);
+
+	SafeAssign(ppsDirectoryEntry, &psQuery->sCurrentEntry);
+
+	return FAT_SUCCESS;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatVolume::FindFirstFATEntry(const char* szParentPath, uint8 uiAttributes, SFatDirectoryEntry** ppsDirectoryEntry, SFatFileSystemQuery* psQuery) noexcept
@@ -2277,22 +2304,7 @@ EFatCode CFatVolume::FindFirstFATEntry(const char* szParentPath, uint8 uiAttribu
 		RETURN_ON_FAT_FAILURE(eResult);
 	}
 
-	if (HasNoMoreEntries(psQuery))
-	{
-		return TerminalQueryEntry(psQuery);
-	}
-
-	FillDirectoryEntryFromRawEntry(&psQuery->sCurrentEntry, psQuery->sQuery.psCurrentEntryRaw);
-
-	psQuery->sCurrentEntry.uiSectorAddress = CalculateQuerySector(&psQuery->sQuery);
-	psQuery->sCurrentEntry.uiSectorOffset = CalculateQuerySectorOffset(psQuery);
-	psQuery->sCurrentEntry.sRaw = *psQuery->sQuery.psCurrentEntryRaw;
-
-	CopyLongFilenameIntoString((char*)psQuery->sCurrentEntry.szName, psQuery->sQuery.auiLongFilename);
-
-	SafeAssign(ppsDirectoryEntry, &psQuery->sCurrentEntry);
-
-	return FAT_SUCCESS;
+	return TakeQueryEntry(ppsDirectoryEntry, psQuery);
 }
 
 
@@ -2310,23 +2322,7 @@ EFatCode CFatVolume::FindNextFATEntry(SFatDirectoryEntry** ppsDirectoryEntry, SF
 		return eResult;
 	}
 
-	if (HasNoMoreEntries(psQuery))
-	{
-		return TerminalQueryEntry(psQuery);
-	}
-
-
-	FillDirectoryEntryFromRawEntry(&psQuery->sCurrentEntry, psQuery->sQuery.psCurrentEntryRaw);
-
-	psQuery->sCurrentEntry.uiSectorAddress = CalculateQuerySector(&psQuery->sQuery);
-	psQuery->sCurrentEntry.uiSectorOffset = CalculateQuerySectorOffset(psQuery);
-	psQuery->sCurrentEntry.sRaw = *psQuery->sQuery.psCurrentEntryRaw;
-
-	CopyLongFilenameIntoString((char*)psQuery->sCurrentEntry.szName, psQuery->sQuery.auiLongFilename);
-
-	SafeAssign(ppsDirectoryEntry, &psQuery->sCurrentEntry);
-
-	return FAT_SUCCESS;
+	return TakeQueryEntry(ppsDirectoryEntry, psQuery);
 }
 
 
