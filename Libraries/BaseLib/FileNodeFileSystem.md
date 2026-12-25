@@ -5,8 +5,7 @@ folder on disk as a tree of names, and the tree's node for a file ([`CFileNode`]
 payload ([`CSystemFileNode`]).  The node has the file's name within the tree; this has the path to open it by.
 
 [`CFileSystem::ReadDirectory`] adds a node for each file it finds and calls SetFullName on it once.  [`CFiles`]
-opens a disk file, or a pack file, by GetFullName, and [`CFileSystem::GetFiles`] picks the files of one extension
-by GetExtension.  The node's template calls Init and Kill.
+opens a disk file, or a pack file, by GetFullName.  The node's template calls Init and Kill.
 
 ### [`CFileNodeSystemFile::mszFullPath`]
 

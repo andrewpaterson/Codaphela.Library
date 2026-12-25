@@ -34,9 +34,9 @@ Reads iDataSize bytes into pvData.
 ### [`CFileReader::ReadStringLength`]
 
 Reads a string's length as [`CFileWriter::WriteString`] wrote it, a size of four bytes (ReadSize): how many
-characters follow, the terminating zero counted.  [`CChars::ReadString`] and the other readers that allocate for a
-string read the length with this, then the characters with ReadStringChars.  The overload that takes a `size*`
-exists only where a size is 16 bits, and fails for a length a size can't hold.
+characters follow, the terminating zero counted.  A reader that allocates for the string reads the length with this
+first, and then the characters: [`CCharsBase::ReadChars`] and [`CCharsImmutable::ReadString`] do.  The overload that
+takes a `size*` exists only where a size is 16 bits, and fails for a length a size can't hold.
 
 - Returns: false if the length couldn't be read.
 

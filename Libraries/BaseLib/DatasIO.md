@@ -45,13 +45,14 @@ Nothing is added for a NULL or empty name, or if there is no memory for the entr
 ### [`CDatasIO::GetFileWriter`]
 
 Returns the Save kept for a type: `GetFileWriter(szClassName)` by name, `GetFileWriter<Class>()` by the name a Class
-reports (it makes one on the stack to ask).  Only TestDataTypesIO calls it, by name; StandardLib uses GetIO.
+reports (it makes one on the stack to ask).  Only TestDataTypesIO calls it; StandardLib uses GetIO.
 
 - Returns: the pointer; NULL if the name has no entry.
 
 ### [`CDatasIO::GetFileReader`]
 
-Returns the Load kept for a type, found as GetFileWriter finds the Save.  Only TestDataTypesIO calls it, by name.
+Returns the Load kept for a type, by its name or by the name a Class reports, as GetFileWriter does the Save.  Only
+TestDataTypesIO calls it.
 
 - Returns: the pointer; NULL if the name has no entry.
 

@@ -29,7 +29,8 @@ file.  Init sets it; Kill leaves it as it was.
 
 ### [`CFileIteratorReturn::muiFileRank`]
 
-The file's rank, as the class section says.  Init(void) sets it to the largest uint32 (it assigns -1).
+Which copy of a path this is: the number of '/' in its pack file's path, or [`FILE_SYSTEM_RANK`] for a file on disk.
+Init(void) sets it to the largest uint32 (it assigns -1).
 
 ### [`CFileIteratorReturn::Init`]
 

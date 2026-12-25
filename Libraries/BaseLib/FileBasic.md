@@ -86,8 +86,7 @@ Returns the file's length in bytes, as GetFileLength does.
 
 Sets the file's length to iSize bytes ([`CAbstractFile::Truncate`]).
 
-- Returns: what the file returns: false if the length couldn't be set, though a [`CMemoryFile`] returns something
-  else ([`CMemoryFile::Truncate`]).
+- Returns: false if the length couldn't be set.
 
 ### [`CFileBasic::GetFilename`]
 

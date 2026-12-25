@@ -35,9 +35,8 @@ Writes the iDataSize bytes at pvData.
 ### [`CFileWriter::WriteString`]
 
 Writes a zero terminated string: its length with the terminating zero counted, as a size of four bytes (WriteSize),
-then its characters and the zero.  [`CFileReader::ReadString`] reads it into a buffer; [`CChars::ReadString`] and
-others read the length ([`CFileReader::ReadStringLength`]), allocate, and read the characters.  szString must not
-be NULL.
+then its characters and the zero.  [`CFileReader::ReadString`] reads it into a buffer; [`CCharsBase::ReadChars`] reads
+it into a string, whatever its length.  szString must not be NULL.
 
 - Returns: false if the length or the characters couldn't be written.
 

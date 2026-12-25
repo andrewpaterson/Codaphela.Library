@@ -102,7 +102,7 @@ call to the platform about the folders: on Windows a read of a folder is cancell
 ends, so one thread issues them all.  What was asked for has therefore not happened when the call returns:
 NumWatched, NumTracked and NumCompares say when it has.
 
-What isn't done, read from the code and not run:
+What isn't done:
 
 - If the platform's wait fails, the thread ends.  TakeChanges says once that changes were lost, IsRunning returns
   false, and later requests are never carried out.
@@ -129,8 +129,9 @@ starts and StopNative frees it after the thread is joined; the thread only reads
 
 ### [`CDirectoryWatcher::mbRunning`]
 
-Whether Init started the thread.  It is the user's thread's: every public call looks at it first, and Kill clears
-it.  The thread ending by itself doesn't clear it.
+Whether Init started the thread.  It is the user's thread's: Watch, Unwatch, Track, CompareTracked, TakeChanges,
+IsRunning and Kill look at it first, and Kill clears it.  NumWatched, NumTracked and NumCompares don't, so they mustn't
+be called after Kill, which has killed the mutex they lock.  The thread ending by itself doesn't clear it.
 
 ### [`CDirectoryWatcher::mapcWatched`]
 
@@ -232,7 +233,7 @@ no longer in the list, and reads the stamp of a new one as it is then (TrackFile
 ### [`CDirectoryWatcher::CompareTracked`]
 
 Asks the thread to read every tracked file's stamp again and tell each that differs as a changed path.  It returns
-at once: the compare is done when NumCompares has gone up.
+at once: NumCompares says when a compare has finished.
 
 ### [`CDirectoryWatcher::TakeChanges`]
 
@@ -254,8 +255,9 @@ How many files the thread tracks now: the count of the last Track, once the thre
 
 ### [`CDirectoryWatcher::NumCompares`]
 
-How many compares the thread has finished since Init.  A caller notes it, calls CompareTracked, and knows the
-compare is done when it has gone up.
+How many compares the thread has finished since Init.  A caller notes it, calls CompareTracked, and knows that a
+compare has finished when it has gone up.  A compare already under way when the count was noted raises it too, and that
+one may have read a file before the caller asked.
 
 ### [`CDirectoryWatcher::IsRunning`]
 

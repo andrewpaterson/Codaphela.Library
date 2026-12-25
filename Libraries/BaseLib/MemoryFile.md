@@ -23,7 +23,7 @@ How it differs from a file on disk:
 - A seek past either end stops at that end.
 - The bytes stay after Close, and GetBufferPointer and GetBufferSize give them.  Read and Write return 0 on a closed
   file, but Size, Tell, Seek and Truncate work on one.
-- Reading or writing an element of 0 bytes returns 1, where a [`CDiskFile`] returns 0.
+- Reading or writing elements of 0 bytes returns the count asked for, where a [`CDiskFile`] returns 0.
 
 ### [`CMemoryFile::miFlags`]
 
@@ -34,7 +34,7 @@ clear the end bit, and nothing reads that bit.
 ### [`CMemoryFile::miPos`]
 
 The file's position, in bytes from its start.  Init and Open set it to 0; Read and Write move it past what they
-copied, and Seek sets it.  Tell returns it.
+copied, Seek sets it, and Truncate moves it to the new end.  Tell returns it.
 
 ### [`CMemoryFile::mbOpen`]
 
@@ -86,7 +86,8 @@ Returns the file's length in bytes, as Size does.
 ### [`CMemoryFile::SetBufferSize`]
 
 Sets the file's length to iBufferSize without allocating: the array is pointed at its own memory again with that
-length, after which it can no longer grow and Kill no longer frees that memory.  Nothing calls it.
+length, after which it can no longer grow and Kill no longer frees that memory.  A position past the new end is left
+there until the next Read or Write, which moves it back to the end.  Only a test calls it.
 
 ### [`CMemoryFile::Open`]
 

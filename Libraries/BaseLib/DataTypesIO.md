@@ -292,8 +292,7 @@ struct's only field and starts it.
 
 A void field's stand-in, which saves and loads nothing: gcDataTypesIO's "Void".  It holds nothing, and its Save and
 Load write and read nothing and return true.  [`DataIOInit`] adds them to [`gcDataTypesIO`] under "Void", the pretty
-name of PT_void, so that a void type has an entry like every other primitive type.  The code doesn't settle whether
-anything looks that entry up.
+name of PT_void, so that a void type has an entry like every other primitive type.
 
 [`NAMED_CLASS`] writes StaticClassName and ClassName, which return "SIOVoid", the struct's name, and ClassSize, which
 returns sizeof(SIOVoid): 1, as C++ gives an empty struct.

@@ -50,8 +50,6 @@ Its bugs and traps:
 
 - A ReadChunkBegin that fails because the chunk's header can't be read, or has the wrong magic number, leaves that
   chunk on the stack as the open chunk.  Searches then look in its empty index.
-- WriteOpen and ReadOpen initialise the stack and the names, and WriteClose and ReadClose free them.  Kill frees
-  neither, so a file that is killed while it is open, or opened again without a close, loses their memory.
 - GetNumChunks returns 0 both for a chunk with no chunks and when no chunk is open.
 - The [`CFileBasic`] calls are still public.  A Seek or a Close called directly, in place of ReadChunkBegin or
   ReadClose, goes behind the stack's back.
@@ -106,17 +104,18 @@ muiIndicesRead.
 
 ### [`CChunkFile::_Init`]
 
-Sets every field to an empty value: no hashing file, an empty stack, no names, counts of 0 and a header of zeros.
-It doesn't take a file.  Init and InitHashed call it first, and [`CChunkFileObjectWriter::Init`] calls it for the
-chunk file it holds, before that file is given its file.
+Sets [`CChunkFile`]'s own fields to empty values: no hashing file, an empty stack, no names, counts of 0 and a header
+of zeros.  It leaves the [`CFileBasic`] part's file unset, so Init or InitHashed must follow before anything else is
+called, Kill included.  Init and InitHashed call it first, and [`CChunkFileObjectWriter::Init`] calls it for the chunk
+file it holds, before that file is given its file.
 
 ### [`CChunkFile::Init`]
 
-Sets every field empty (_Init), then sets the file to pcFile, with no hashes.
+Sets the fields empty (_Init), then sets the file to pcFile, with no hashes.
 
 ### [`CChunkFile::InitHashed`]
 
-Sets every field empty (_Init), allocates a [`CMD5HashFile`] over pcFile ([`MD5HashFile`]) and sets that as the file,
+Sets the fields empty (_Init), allocates a [`CMD5HashFile`] over pcFile ([`MD5HashFile`]) and sets that as the file,
 so that what is written is hashed.  Kill frees the hashing file, and through it pcFile if it is marked to be freed.
 Only the tests call it.
 
@@ -266,11 +265,12 @@ Returns where in the file the open chunk's data starts: just after its header.
 
 ### [`CChunkFile::GetTailChunkNameForIndex`]
 
-Returns the name of the chunk at place iIndex in the open chunk's index, by looking through the names for the
-entry's number ([`CMapStringPrimitive::GetWithValue`]), which takes as long as there are names.
+Returns the name of the chunk at place iIndex in the open chunk's index.  It looks through the file's names one by one
+for the entry's number ([`CMapStringPrimitive::GetWithValue`]), so it is slow in a file with many names.
 [`CChunkFileFileSystem::IterateName`] makes each chunk's path with it.
 
-- Returns: the name, as the map holds it, until the file is closed; NULL if the open chunk has no such entry.
+- Returns: the name, as the map holds it, until the file is closed; NULL if the open chunk has no such entry, or no
+  name has its number.
 
 ### [`CChunkFile::SeekStart`]
 

@@ -8,9 +8,10 @@ data as if it were a whole file: positions count from the start of the chunk's d
 ([`CChunkFileFileSystem::ReadChunkBegin`]), Inits a CChunkFileFile on the chunk file, and opens a CFileBasic on it for
 reading; [`CChunkFileObjectReader::CloseChunk`] closes and Kills the two and ends the chunk.
 
-The chunk is the one begun when Open is called.  Open doesn't seek: it takes the chunk file's position, which
-[`CChunkFile::ReadChunkBegin`] leaves at the start of the chunk's data, as the start.  A chunk that holds other chunks
-has those inside its size, so reading it reads them too.
+The chunk is the one begun when Open is called.  Open takes the start of the chunk's data from the chunk file
+([`CChunkFile::ChunkStart`]).  It doesn't seek there, so reading begins where the chunk file is, which is the start
+just after [`CChunkFile::ReadChunkBegin`].  A chunk that holds other chunks has those inside its size, so reading it
+reads them too.
 
 Writing passes the bytes on to the chunk file with no limit, and only seeking from the start, while reading, is done.
 Flush, Delete and Truncate fail, and GetFilename has no name to give.

@@ -63,9 +63,8 @@ name, and [`CObjectSourceChunked`] lists the names.
 ### [`CChunkFileFileSystem::maszOpenChunkNames`]
 
 The names of the open containers, outermost first: the path of the chunk last begun, less its last name.
-WriteChunkBegin and ReadChunkBegin set it; WriteOpen, ReadOpen and ReadClose empty it, and ReadOpenChunksEnd
-shortens it.
-WriteClose ends the containers but leaves their names here.
+WriteChunkBegin and ReadChunkBegin set it; WriteOpen, ReadOpen and ReadClose empty it, and ReadOpenChunksEnd shortens
+it.  WriteClose ends the containers but leaves their names here.
 
 ### [`CChunkFileFileSystem::mszLastChunkName`]
 
@@ -172,9 +171,8 @@ At a chunk whose name isn't among the file's names it returns NULL as at the end
 
 ### [`CChunkFileFileSystem::StopIteration`]
 
-Frees psIter, and seeks the chunk file back to its first chunk, beginning the file's own chunk again
-([`CChunkFile::SeekStart`]).  A walk stopped before IterateName returned NULL still has its chunks begun, and this
-begins the file's own chunk again on top of them.
+Frees psIter, ends every chunk the walk has begun and begins the file's own chunk again ([`CChunkFile::SeekStart`]),
+so a walk can be stopped before its end.
 
 - Returns: false if the file's own chunk couldn't be begun.
 
@@ -218,8 +216,7 @@ Searches for the chunk at a path below the uiDepth containers already begun on i
 begins the first chunk with that level's name ([`CChunkFile::FindFirstChunkWithName`]) and goes down; when a level
 has no more chunks with its name, it ends the chunk above and tries that level's next one
 ([`CChunkFile::FindNextChunkWithName`]).  A chunk that can't be begun, being damaged, is passed over in the same way.
-It keeps a flag a level, in memory from malloc whose result it doesn't
-check.
+It keeps a flag a level, in memory from malloc whose result it doesn't check.
 
 - Returns: true with every chunk on the path begun; false with only the first uiDepth begun.
 

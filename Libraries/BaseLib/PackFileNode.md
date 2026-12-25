@@ -1,16 +1,17 @@
 ## [`CPackFileNode`]
 
 Where one file's bytes are in a pack file, and whether its name is written.  It is what each file node of a
-[`CPackFiles`]' name tree holds (the M of its [`CFilenames`], reached through [`CFileNode::File`]): the file's start
-and its size, both counted in bytes from the start of the pack file.  The file's path is the node's place in that
-tree, not part of this class.
+[`CPackFiles`]' name tree holds (the M of its [`CFilenames`], reached through [`CFileNode::File`]): the file's start,
+in bytes from the start of the pack file, and its size in bytes.  The file's path is the node's place in that tree, not
+part of this class.
 
 A file's bytes are one run in the pack file, written once.  [`CPackFiles::Write`] sets the start at the first byte
 written and adds to the size as it writes.  A file with no bytes written keeps a start of 0, which no file's bytes can
 have, since the pack's header comes first.  [`CPackFiles::Read`] and [`CPackFiles::Seek`] keep within the run.
 
-[`CPackFiles::Kill`] writes the names of a pack opened for writing: each file's path, then its node (Save).  Only the
-names not written yet are written, so that the names a pack already held, read back with Load, aren't written again.
+[`CPackFiles::Close()`], or Kill if Close wasn't called, writes the names of a pack opened for writing: each file's
+path, then its node (Save).  Only the names not written yet are written, so that the names a pack already held, read
+back with Load, aren't written again.
 
 ### [`CPackFileNode::muiFilePos`]
 
@@ -62,7 +63,7 @@ Whether the file's name and node are in the pack file already.
 
 ### [`CPackFileNode::IsInitialised`]
 
-Whether the file has a start in the pack file: its start isn't 0, so at least one byte of it has been written.
+Whether the file has a start in the pack file: its start isn't 0.  A file being written gets one at its first write.
 
 ### [`CPackFileNode::SetFilePos`]
 
