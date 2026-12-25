@@ -85,12 +85,10 @@ bool SkipCStyleComment(CTextParser* pcTextParser, const char** pszBegin, const c
 	SafeAssign(pszBegin, NULL);
 	SafeAssign(pszEnd, NULL);
 
-	pcTextParser->PushPosition();
 	for (;;)
 	{
 		if (pcTextParser->IsOutside())
 		{
-			pcTextParser->PassPosition();
 			return true;
 		}
 
@@ -117,7 +115,6 @@ bool SkipCStyleComment(CTextParser* pcTextParser, const char** pszBegin, const c
 			}
 			else
 			{
-				pcTextParser->PassPosition();
 				return true;
 			}
 		}
@@ -142,7 +139,6 @@ bool SkipCStyleComment(CTextParser* pcTextParser, const char** pszBegin, const c
 			}
 			else
 			{
-				pcTextParser->PassPosition();
 				return true;
 			}
 		}
@@ -214,19 +210,10 @@ void SkipCPPStyleComment(CTextParser* pcTextParser, const char** pszBegin, const
 					}
 				}
 			}
-			else
-			{
-				pcTextParser->PopPosition();
-				return;
-			}
-		}
-		else
-		{
-			//Wasn't a comment.
-			pcTextParser->StepLeft();
-			return;
 		}
 	}
+
+	//Wasn't a comment.
 	pcTextParser->PopPosition();
 }
 

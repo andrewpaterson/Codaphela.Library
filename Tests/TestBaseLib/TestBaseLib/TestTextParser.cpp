@@ -1317,6 +1317,37 @@ void TestTextParserCharacterHighByte(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Skipping a comment leaves no saved position behind, so going back over one goes back to where the caller was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserCommentPositions(void)
+{
+	CTextParser		cTextParser;
+
+	cTextParser.Init("a /* x */ // y\n b");
+	AssertSize(1, cTextParser.masPositions.NumElements());
+	cTextParser.PushPosition();
+	AssertTritrue(cTextParser.GetExactIdentifier("a"));
+	AssertTrifalse(cTextParser.GetExactCharacter(';'));
+	cTextParser.PopPosition();
+	AssertSize(1, cTextParser.masPositions.NumElements());
+	AssertLSize(0, cTextParser.Line());
+	AssertLSize(0, cTextParser.Column());
+	AssertTritrue(cTextParser.GetExactIdentifier("a"));
+	AssertTritrue(cTextParser.GetExactIdentifier("b"));
+	AssertSize(1, cTextParser.masPositions.NumElements());
+	cTextParser.Kill();
+
+	cTextParser.Init("/* x");
+	cTextParser.SkipWhitespace();
+	AssertTrue(cTextParser.IsOutside());
+	AssertSize(1, cTextParser.masPositions.NumElements());
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1351,6 +1382,7 @@ void TestTextParser(void)
 	TestTextParserFindWholeIdentifier();
 	TestTextParserLastLine();
 	TestTextParserCharacterHighByte();
+	TestTextParserCommentPositions();
 
 	TestStatistics();
 }
