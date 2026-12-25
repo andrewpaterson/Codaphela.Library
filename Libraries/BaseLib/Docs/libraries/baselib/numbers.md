@@ -17,7 +17,7 @@ The number types themselves ([`int32`], [`float64`], [`size`]) are on [Types and
 | [`FloatHelper.h`] | Comparing floats with a tolerance, rounding to a binary place, a not-a-number value, small formulas. |
 | [`FloatPrinter.h`] | A `float` or a `double` as text. |
 | [`FixedPoint.h`] | Division of integers with a stated rounding, and [`SFixed`], a fixed point number. |
-| [`CharHelper.h`] | [`IsWhitespace`], [`IsLineWhitespace`]. |
+| [`CharHelper.h`] | [`IsWhitespace`], [`IsLineWhitespace`], [`IsWhitespaceOrFeed`]. |
 | [`MersenneTwister.h`], [`StdRandom.h`] | The random number generator. |
 | [`SystemRandom.h`] | Random bytes from the operating system, that can't be predicted. |
 | [`Noise.h`] | Hash, gradient, fractal and cellular noise at a point in space. |
@@ -58,8 +58,12 @@ point is always between two words, and the same digit of two numbers is in the s
 from the point, whatever their sizes.  The digits a number has room for but may not use stay 0.
 
 Every digit outside the first and last is 0, the spare ones included.  The arithmetic relies on it: it works only on
-the words between the two ends.  A number that keeps this rule is "clean" ([`CNumber::IsClean`]), and
-[`CNumber::Clean`] finds the ends again and zeroes what is outside them.
+the words between the two ends.  Two functions are for a number whose first or last digit is out of date:
+
+- [`CNumber::Clean`] looks between the two ends for the first and the last digit that isn't 0, makes them the ends, and
+  zeroes what is outside them.
+- [`CNumber::IsClean`] is whether the ends are already on digits that aren't 0.  It can't see a digit that isn't 0
+  outside them.
 
 ### Sizes
 
@@ -95,9 +99,9 @@ A number carries four flags besides its sign.
 
 | Flag | Set when | The number then |
 |---|---|---|
-| Not a number | Text with no digits in it, a logarithm of 0 or less, an arc sine outside -1 to 1. | Has no value.  Prints `Not a number`. |
+| Not a number | Text with no digits in it, a logarithm of 0 or less or to a base of 1 or less, an even root of a negative number, a negative number to a power that isn't whole, an arc sine or cosine outside -1 to 1. | Has no value.  Prints `Not a number`. |
 | Overflow | The result needs more whole number digits than there are. | Has no value, only a sign.  Prints `Positive overflow` or `Negative overflow`. |
-| Division by zero | A division by 0. | Has no value.  Prints `Division by zero`. |
+| Division by zero | A division or a modulus by 0, the root 0, 0 to a negative power. | Has no value.  Prints `Division by zero`. |
 | Underflow | Decimals that weren't all 0 were dropped. | Is still a number: the value cut short. |
 
 The first three are errors: [`CNumber::IsError`] is true for them.  Adding, subtracting, multiplying or dividing with
@@ -137,12 +141,12 @@ make the errors.
 | `--5` | -5 |
 | `12abc34` | 1234 |
 | `1e5` | 15 |
-| `-`, `abc`, `1-2`, `1.2.3`, the empty text | Not a number |
+| `-`, `.`, `abc`, `1-2`, `1.2.3`, the empty text | Not a number |
 | `0.12345678901234567` | 0.1234567890123456, with underflow |
 
 So the text must be checked before it gets here if a wrong character is to be an error.  [`CTextParser::GetNumber`]
-does that for the parsers: it finds where a number ends and gives only that span to Init ([Parsers and
-Markup](parsers-and-markup.md#what-it-reads)).
+does that for the parsers: it finds where a number ends and gives only that span to Init
+([Parsers and Markup](parsers-and-markup.md#what-it-reads)).
 
 **From a float**, [`CNumber::Init(float32)`] works the float out exactly, as its mantissa times a power of two, and
 rounds that to 8 significant digits: 0.1f becomes 0.1 and 123456.789f becomes 123456.79.  An infinity becomes an
@@ -151,16 +155,19 @@ overflow, a float's not-a-number a not-a-number.
 ### Scratch memory
 
 The arithmetic needs working numbers: a product is built in one, and a sine in several.  They come from
-[`gcNumberControl`], a [`CNumberControl`], which is a stack of memory ([`CMemoryStackExtended`], on
-[Memory](memory.md#memory-given-back-all-at-once)).  A function takes the numbers it needs from the top and gives them
-back before it returns, so nothing is allocated or freed for a sum.
+[`gcNumberControl`], a [`CNumberControl`], which holds a stack of memory ([`CMemoryStackExtended`], on
+[Memory](memory.md#memory-given-back-all-at-once)) and the constants pi and e.  A function takes the numbers it needs
+from the top and gives them back before it returns, so nothing is allocated or freed for a sum.
 
-[`NumberInit`] makes it and [`NumberKill`] frees it.  The stack grows in pieces of 1 MB on the hosts and 32 KB on the
-W65C816, or of the size given to NumberInit.
+[`NumberInit`] makes it and [`NumberKill`] frees it.  The stack grows in pieces of 1 MB (32 KB on the W65C816), or of
+the size given to NumberInit.
 
-A program that uses a [`CNumber`] for more than holding a value must call NumberInit first: printing, adding and
-everything past them use the scratch memory.  Only the float printer checks.  Without NumberInit a number could be
-made, and the first print of it crashed.
+A program that uses a [`CNumber`] for more than holding a value must call NumberInit first.  Printing, multiplying,
+dividing and everything past them take working numbers from the scratch memory, and so does making a number from a
+float.  Pi and e are copied from [`gcNumberControl`], which has them only after NumberInit.  These need none of it:
+making a number from text or an integer, comparing two, and an add or a subtract that doesn't change the number's sign.
+
+Only the float printer checks.  Without NumberInit a number could be made from text, and the first print of it crashed.
 
 There is one scratch memory and no lock on it, so only one thread at a time can do arithmetic with numbers or print a
 float.  This is read from the code.
@@ -184,33 +191,35 @@ subtracts a run of words, four decimal digits a word, and returns the carry or t
 | Clean | The first and last digits that aren't 0 found by scanning words ([`CNumber::PrivateFindEnds`]). |
 | Zeroing a range | Masks from tables ([`CNumber::PrivateZeroPositions`]): no shifts by a variable count, which the W65C816 does a bit at a time. |
 
-The digits were once a `char` each.  They are packed because the W65C816 has a decimal mode, in which its add works on
-four packed digits at once.  A measurement on the W65C816 simulator of 2026-10-30 had TestNumber at 70.3 thousand
-million instructions with a digit a char and 13.0 thousand million in packed BCD.  It wasn't run again for this page.
+The digits are packed because the W65C816 has a decimal mode, in which its add works on four packed digits at once.
+Measured on the W65C816 simulator, TestNumber took 13.0 thousand million instructions with packed digits, and 70.3
+thousand million with each digit in a `char`.
 
 ### Operations
 
-Each operation changes the number it is called on and returns it, so calls chain.
+The arithmetic changes the number it is called on and returns it, so calls chain.  The compares change nothing and
+return a bool, and RoundSignificant returns nothing.
 
 | Group | Functions |
 |---|---|
 | Arithmetic | Add, Subtract, Multiply, Divide, Modulus, Increment, Decrement, Negate, Absolute, Inverse, Squared, Cubed |
 | Powers and roots | Power, Root, SquareRoot, CubeRoot, Exponential, Logarithm to a base, NaturalLogarithm, CommonLogarithm, BinaryLogarithm |
 | Angles | Sine, Cosine, Tangent, ArcSine, ArcCosine, ArcTangent, the three hyperbolic ones, DegreesToRadians, RadiansToDegrees |
-| Parts | Integer, Fractional, Floor, Ceiling, Truncate to a number of decimals, Shift by decimal places, RoundSignificant |
+| Parts | Integer, Fractional, Floor, Ceiling, Truncate from a digit down (Truncate(-3) keeps two decimals), Shift by decimal places, RoundSignificant |
 | Compares | Equals, GreaterThan, LessThan and their or-equals forms, IsZero, IsOdd, IsNegative |
 | Truth | LogicalNot, LogicalOr, LogicalAnd: anything but 0 is true, and the answer is 1 or 0 |
 
 The **modulus** has the sign of the number divided, as C's `%` has: -7 modulus 3 is -1.  It is worked out by long
 division, so it is exact for numbers of any size, and neither number has to be whole.
 
-**Add and subtract** look at the two signs and then add or subtract the digits.  The other number's decimals below
-this number's last one are left out, with underflow set if any isn't 0.  A carry past the top digit is an overflow.
+**Add and subtract** look at the two signs and then add or subtract the digits.  The other number's decimals past the
+last place this number has room for are left out, with underflow set if any isn't 0.  A carry past the top digit is an
+overflow.
 
 **Multiply** works in a number three decimals longer than the result, so the digits that will be cut still carry into
-the ones kept.  For each digit of the multiplier it adds that multiple of the multiplicand, shifted to the digit's
-place.  The nine multiples are made only as digits ask for them, each by one add to the one before.  The work is the
-number of digits in one number times the words in the other.
+the ones kept.  For each digit of the other number it adds that multiple of this number, shifted to the digit's place.
+The nine multiples are made only as digits ask for them, each by one add to the one before.  The work is the number of
+digits in one number times the words in the other.
 
 **Divide** is long division, a digit at a time from the top.  Each digit is found by taking the divisor off until it
 borrows and adding it back once.  It stops when nothing is left or when the decimals run out, and sets underflow in
@@ -271,7 +280,8 @@ worked out once, not a loop.
 ### To text and to other types
 
 [`CNumber::Print`] appends the plain digits: `123000000000`, `0.00001`, `-12.5`.  An error prints as its name.  A
-number that isn't clean has ` (Unclean!)` after it, which is how a fault in the arithmetic shows.
+number whose first or last digit in the header is wrong has ` (Unclean!)` after it, which is how a fault in the
+arithmetic shows ([`CNumber::IsClean`]).
 
 [`CNumber::PrintFloating`] writes the way a float is written, for the float printer:
 
@@ -287,31 +297,43 @@ number that isn't clean has ` (Unclean!)` after it, which is how a fault in the 
 | An overflow | `inf` or `-inf` |
 | A not-a-number, a division by zero | `nan` |
 
-A whole number is written out if its last digit that isn't 0 is its units, or if it has 8 digits or fewer and at most
-three zeros at its end.  A fraction is written out if it starts in its first four decimals.  The rest get an exponent.
+- A number with digits on both sides of the point is written in full, however long it is.
+- A whole number is written out if its last digit that isn't 0 is its units, or if it has 8 digits or fewer and at most
+  three zeros at its end.
+- A number below 1 is written out if its first digit that isn't 0 is in its first four decimals.
+- The rest get an exponent.
+
 The function returns false for an error.
 
-[`CNumber::IntValue`] gives an [`int32`] and [`CNumber::LongValue`] an [`int64`]; both drop the fraction.
-[`CNumber::FloatValue`] and [`CNumber::DoubleValue`] give floats.  Both kinds are right only for values that fit: see
-[Not done](#not-done).
+Four functions give a C++ number:
+
+- [`CNumber::IntValue`] gives an [`int32`] and [`CNumber::LongValue`] an [`int64`].  Both drop the fraction.  A value
+  too big for the type gives the nearest the type holds: IntValue of 99,999,999,999,999,999,999 is 2,147,483,647.
+- [`CNumber::FloatValue`] and [`CNumber::DoubleValue`] give floats.  A number with more than 19 digits before the
+  point or after it is read from its first 19 digits.
+
+All four give 0 for an error, so an overflow doesn't become an infinity.
 
 ### Who uses it
 
-- [`CTextParser::GetNumber`], and through it the JSON and YAML parsers and the markup tree's number attributes
+- [`CTextParser::GetNumber`], and through it the JSON parser and the calculator
   ([Parsers and Markup](parsers-and-markup.md)).
+- The YAML parser, which checks for itself that a value is a number and then gives the text to Init.
+- The markup tree, whose number attributes hold what the JSON and YAML parsers made.
 - [Calculator](#calculator): every value in it is a default [`CNumber`].
 - [The float printer](#printing-a-float), which is why a string can't have a float appended before NumberInit.
 - GerberLib, for the coordinates and the macro values of a Gerber file, which it mostly turns into doubles at once.
 - StandardLib, as a field type of an object ([`PT_Number`]).
 
-The only program that calls [`NumberInit`] outside the tests is the HCP65's DeviceROM.
+A program that prints numbers or does sums with them must call [`NumberInit`], and not every program does
+([In the float printer](#in-the-float-printer)).
 
 ## Constants and sizes
 
 [`Numbers.h`] has three kinds of thing.
 
-- **Sizes.**  [`KB`], [`MB`] and [`GB`] are written after a number: `16 KB` is 16,384.  Each is a multiply by a `long
-  long`, so the result is 64 bits wide on every target.
+- **Sizes.**  [`KB`], [`MB`] and [`GB`] are written after a number: `16 KB` is 16,384.  Each is a multiply by a
+  `long long`, so the result is 64 bits wide on every target.
 - **Constants as floats**: [`N_PI`], [`N_E`], [`N_SQRT2`], the logarithms [`N_LN2`], [`N_LN10`],
   [`N_LOG2E`] and [`N_LOG10E`], and [`N_2_SQRTPI`], two over the square root of pi.
   [`N_PI_64`] is pi as a double.  [`Deg2Rad`] turns degrees into radians and [`Deg2Dot`] gives the cosine of an angle
@@ -331,11 +353,11 @@ StandardLib's pointers and the logger compare a pointer with it before they use 
 |---|---|---|
 | Bits in an array | [`GetBit`], [`SetBit`], [`SetBits`], [`CopyBits`], [`CountBits`] | Bit 0 is the lowest bit of the first byte.  [`GetBitReverseHiLo`] and [`CopyBitsReverseHiLo`] count from each byte's highest bit.  [`CountBitsSingly`] is a slow CountBits to test it against. |
 | Finding a bit | [`FindFirstSetBit`], [`FindFirstClearBit`], [`FindLastSetBit`], [`FindLastClearBit`], [`FindNextSetBit`], [`FindNextClearBit`] | The length is in bits.  They return [`ARRAY_ELEMENT_NOT_FOUND`] when there is none.  On the W65C816 the First and Last ones are assembly in Libc65. |
-| Large arrays | [`GetBitLarge`], [`SetBitLarge`], [`FindFirstSetBitLarge`], [`FindFirstClearBitLarge`], [`FindLastSetBitLarge`], [`FindLastClearBitLarge`], [`FindNextSetBitLarge`], [`FindNextClearBitLarge`] | The same with [`lsize`] counts, for more bits than a [`size`] counts on the W65C816. |
+| Large arrays | [`GetBitLarge`], [`SetBitLarge`], [`FindFirstSetBitLarge`], [`FindFirstClearBitLarge`], [`FindLastSetBitLarge`], [`FindLastClearBitLarge`], [`FindNextSetBitLarge`], [`FindNextClearBitLarge`] | The same with [`lsize`] counts, for more bits than a [`size`] counts on the W65C816.  The finders return [`ARRAY_LARGE_ELEMENT_NOT_FOUND`] when there is none. |
 | Flags | [`SetFlagByte`], [`SetFlagShort`], [`SetFlagInt`], [`SetFlagSize`], [`FixBool`] | Set or clear the bits of a mask by a bool.  FixBool makes a number or a pointer into exactly true or false. |
 | Powers of two | [`GetPowerOf2SizeUp`], [`GetPowerOf2SizeDown`], [`GetPowerOf2SizeAuto`], [`GetLogBase2`], [`IsPowerOfTwo`] | Up is the smallest power not below the number and Down the largest not above.  Auto goes down from one and a half times the number: 682 gives 512 and 683 gives 1,024.  [`TruncateLowBits`] and [`GetBestHighBit`] are a second pair that round down and up: 5 gives 4 and 8. |
 | Alignment | [`CalculateStride`], [`CalculateOffset`] | A size rounded up to a multiple of the alignment (5 at 4 is 8), and how far an offset is past one. |
-| Bytes | [`GetLowByte`], [`GetHighByte`], [`SetLowByte`], [`SetHighByte`], [`GetHighNybble`], [`GetLowNybble`], [`GetByte`] | The halves of a 16 bit word and of a byte.  The processor simulators use them most. |
+| Bytes | [`GetLowByte`], [`GetHighByte`], [`SetLowByte`], [`SetHighByte`], [`GetHighNybble`], [`GetLowNybble`], [`GetByte`] | The halves of a 16 bit word and of a byte.  GetByte is one byte of a 32 bit number, 0 being the lowest.  The processor simulators use them most. |
 | Byte order | [`ReverseShortEndianness`], [`ReverseIntEndianness`], [`ReverseLongEndianness`], [`ReverseEndianness`], [`ReverseBytes`] | ReverseEndianness takes a pointer and a size of 2, 4 or 8, and does nothing for another size.  ReverseBytes reverses any length. |
 | Compares for a sort | [`CompareByte`], [`CompareInt`], [`CompareSize`], [`CompareLong`]; largest first, [`CompareByteReverse`], [`CompareIntReverse`] | They take two pointers and return -1, 0 or 1, as `#!text qsort` wants.  CompareByte compares signed bytes. |
 | Swapping | [`SwapUint16`], `#!text SwapInt`, [`SwapByte`] | Exchange the values at two pointers. |
@@ -347,13 +369,12 @@ There is no arithmetic that checks for overflow.  Nothing here adds or multiplie
 result fitted.
 
 Some answers at the edges are not what the name promises.  [`IsPowerOfTwo`] of 0 is true.  [`CountDigits`] of 0 is 0.
-[`Absolute`] of the most negative number is that
-number.  [`GetPowerOf2SizeUp`] and [`GetBestHighBit`] of a number above 2,147,483,648 are 0, because the answer
-doesn't fit.  All of these were seen in a test program.
+[`Absolute`] of the most negative number is that number.  [`GetPowerOf2SizeUp`] and [`GetBestHighBit`] of a number above
+2,147,483,648 are 0, because the answer doesn't fit.  All of these were seen in a test program.
 
 [`IsWhitespace`] in [`CharHelper.h`] is true for a space and a tab, and for a newline and a carriage return unless the
-caller says not.  It is false for a form feed and a vertical tab.  [`IsLineWhitespace`] is true for a space, a tab and a
-carriage return, so what trims a line leaves its line feed.
+caller says not.  It is false for a form feed and a vertical tab, and [`IsWhitespaceOrFeed`] is true for those too.
+[`IsLineWhitespace`] is true for a space, a tab and a carriage return, so what trims a line leaves its line feed.
 
 ## Float helpers
 
@@ -382,7 +403,7 @@ multiple of four.  They work on the float's bits, clearing the mantissa bits bel
 - RoundFloat adds half the place first, away from zero: 2.5 at 0 is 3 and -2.5 is -3.
 
 A vector's Fix rounds its elements with [`BINARY_PRECISION`], to multiples of 1/65,536, so values that differ only by
-rounding become equal.  The double forms are wrong for negative values ([Not done](#not-done)).
+rounding become equal.
 
 **The rest** are small formulas.
 
@@ -432,13 +453,15 @@ hundred doubles were printed and read back with the C library, and all came back
 | 2.5f to 0 decimals | `3` |
 | 1.5f with the f | `1.5f` |
 | 1.0f with the f | `1.f` |
+| 1.0f to 3 decimals with the f | `1.000f` |
 
 **Decimals.**  With a number of decimals the value is rounded to them, halves away from zero, and zeros are added to
-make up the count.  Without, a `.` left at the end is taken off.
+make up the count.  A number written with an exponent gets no zeros.  A count above 9 for a `float`, or 17 for a
+`double`, is taken as that many.  With no number of decimals, a `.` left at the end is taken off.
 
 **The f.**  The last argument asks for a float literal as C++ writes one: the `.` is kept and an `f` is added for a
-`float`.  For a `double` nothing is added and the `.` is kept.  Zeros aren't added in this form, whatever decimals are
-asked for.
+`float`.  For a `double` nothing is added and the `.` is kept.  Decimals asked for are made up with zeros in this form
+too.
 
 **What can go wrong.**
 
@@ -483,8 +506,8 @@ a sum of two numbers of different formats.
   [`SFixed::ToFloor`] rounding down.
 - [`SFixed::DivideRound`] and [`SFixed::DivideFloor`] give a quotient with A - B bits.
 
-The formats are named where they are used: a rasteriser's sub-pixel position has 4 or 8 bits and its areas 16, and a
-TrueType font's fixed number is 16.16 and its 2.14.
+The formats are named where they are used: a rasteriser's sub-pixel position has 4 or 8 bits and its areas 16.  Of a
+TrueType font's two formats, Fixed has 16 bits of fraction and F2Dot14 has 14.
 
 ## Random numbers
 
@@ -509,12 +532,13 @@ second, both included.  It throws away the few 32 bit numbers that would make so
 every value is equally likely.  A greatest value not above the least returns the least.
 
 [`CRandom`] is a wrapper of a [`CMersenneTwister`] with only the range form.  It gives the same numbers for the same
-seed.  The code outside the tests uses [`CRandom`].
+seed.  The code outside the tests uses [`CRandom`], except that a memory chip fills itself at power up with a
+[`CMersenneTwister`] ([`CMemoryChip::FillPowerUp`]).
 
 | Use | Seed |
 |---|---|
 | [`CArrayBlockBase::Shuffle`], when it isn't given a generator | none: a different order each run |
-| The index tree's random eviction ([`CIndexTreeEvictionStrategyRandom`]) | given by its maker |
+| The index tree's random eviction ([`CIndexTreeEvictionStrategyRandom`]) | given by its maker, or 67 |
 | MicroprocessorLib's circuit simulation, for the state chips power up in | given, so a run repeats |
 | SupportLib's tile map generator | its caller's generator, or none |
 | The IDE, for a new project's GUID | the time and a count |
@@ -526,7 +550,7 @@ seed.  The functions need no setup and keep nothing between calls.  ProceduralLi
 
 | Function | What it gives |
 |---|---|
-| [`NoiseHash`] | 32 bits from three whole coordinates and a seed.  [`NoiseHashUnit`] is the same as a float from 0 to just under 1. |
+| [`NoiseHash`] | 32 bits from three whole coordinates and a seed.  [`NoiseHashUnit`] makes such a hash into a float from 0 to just under 1. |
 | [`GradientNoise`] | Smooth noise from -1 to 1 that is 0 at every whole point (Perlin's improved noise).  It can also return its slope. |
 | [`FractalNoise`] | Several octaves of gradient noise added, each at twice the frequency and half the strength of the one before. |
 | [`CellularNoise`] | Space cut into cells around scattered points (Worley's noise): the distances to the nearest and the second nearest point, and a number for the cell ([`SCellularNoise`]). |
@@ -536,7 +560,7 @@ adds their absolute values, which gives creases.  [`FN_Ridged`] turns the crease
 own seed and is moved off the whole points, so the octaves' zeros don't line up.
 
 **Cellular noise** puts one point in each unit cube, placed by the cube's hash.  It searches the 27 cubes around the
-point asked for, and further only when the nearest point found could still be beaten.
+point asked for, and further only while the second nearest point found could still be beaten.
 
 **Repeating.**  GradientNoise, FractalNoise and CellularNoise take a period last: how many whole units the noise
 repeats after along each axis, 0 for an axis it never repeats along.  It's for an image that is to be laid side by
@@ -554,9 +578,9 @@ matters on the 65C64 and the W65C816.
 
 ## Sparse matrices
 
-Two classes hold a large matrix of doubles that is mostly zeros, and four functions solve equations with them.  They
-exist for SupportLib's mesh unwrapping, which finds texture coordinates for every vertex of a mesh at once: thousands
-of unknowns, and a handful of numbers a row.
+Two classes hold a large matrix of doubles that is mostly zeros, and three functions and a class solve equations with
+them.  They exist for SupportLib's mesh unwrapping, which finds texture coordinates for every vertex of a mesh at
+once: thousands of unknowns, and a handful of numbers a row.
 
 **[`CFloat64SparseMatrix`]** is a list of entries: a row, a column and a value each, in three arrays.  Entries are
 added in any order, and two at the same place add up.  It can multiply a vector by the matrix or by its transpose,
@@ -728,13 +752,13 @@ first stays.
 
 ### Errors
 
-The calculator has one error text ([`CCalculatorError`]).  Each error is appended to it, with nothing between two
-messages.
+The calculator has one error text ([`CCalculatorError`]).  Each error is appended to it, with nothing put between two
+messages.  So a message from building the tree runs straight on into the parser's.
 
 - [`CCalculator::HasError`] and [`CCalculator::GetError`] read it, and [`CCalculator::ClearError`] empties it.
 - While it holds an error, every later Parse fails too and Eval returns a not-a-number.  It must be cleared before the
   calculator is used again.
-- Text that can't be parsed adds `Cannot evaluate expression [` and the text.
+- Text that can't be parsed adds `Cannot evaluate expression [`, the text, `]` and a new line.
 - A list that can't be built into a tree adds a message with the list as it began and as it stood when it stopped.
 
 A calculator is made to pass its errors on or not.  By default each message also goes to [`gcUserError`], which logs
@@ -757,12 +781,13 @@ TestBaseLib has a file for each part.
 |---|---|
 | TestNumber | Add, subtract, multiply and divide; making numbers from text and the constants; the errors; whole number powers, powers, roots and logarithms, with the ones that have no answer; the modulus, the floor and the ceiling; numbers from floats across their range; the sines, the arc functions and the hyperbolic ones against known digits; copying between sizes; underflow; IntValue, LongValue and DoubleValue; the packed layout. |
 | TestCalculator | Each kind of operator, signs, names, definitions and their evaluation, a parser of the caller's, a table of the caller's, precedence, brackets and shifts; hexadecimal, bit operators and shifts at 64 bits; names that are defined by themselves, start a compare or end the text; and expressions that are too long. |
-| TestFloatPrinter | Floats across their whole range at nine digits and doubles at sixteen, rounding to decimals of positive and negative values, the smallest floats and doubles, a not-a-number, and that the scratch memory is given back. |
+| TestFloatPrinter | Floats across their whole range at nine digits and doubles at sixteen, rounding to decimals of positive and negative values, the f with and without decimals, zero, the smallest floats and doubles, a not-a-number, and that the scratch memory is given back. |
 | TestIntegerHelper | Finding bits, each finder against [`GetBit`] bit by bit, the Large forms, counting and setting bits, byte order, BCD adds and subtracts. |
 | TestFloatHelper, TestNumbers | Truncating and rounding floats and doubles, and the compares with a tolerance. |
 | TestFixedPoint | The three divisions, the conversions, rounding, the integer square root and [`SFixed`]. |
 | TestNoise | The hash, the filter, gradient noise's values and slope, fractal noise with and without a width, cellular noise and its cell edges, and a noise that repeats. |
-| TestCharsHelper | [`IsWhitespace`] and [`IsLineWhitespace`] of every byte. |
+| TestCharsHelper | [`IsWhitespace`], [`IsLineWhitespace`] and [`IsWhitespaceOrFeed`] of every byte. |
+| TestSystemRandom | That [`SystemRandomBytes`] fills the block it is given. |
 | TestFloat64SparseMatrix | Multiplying, both conjugate gradient solvers, the skyline factor, the ordering and the direct solve. |
 
 HCP65's TestBaseLib65 runs TestBaseLib's tests compiled for the 65C64 and the W65C816.
@@ -771,7 +796,7 @@ What has no test:
 
 - [`CMersenneTwister`] and [`CRandom`] in TestBaseLib.  The sequence and the range are checked only by the compiler's
   tests, which compile the generator for the W65C816 and compare it with the host.
-- The calculator's power, two signs in a row, and a name defined twice.
+- The calculator's power, and a name defined twice.
 
 ## Not done
 
@@ -788,13 +813,13 @@ Each fault below was seen in a test program written for this page, unless it say
 
 ### In the helpers
 
-- Nothing outside the tests calls [`IsPowerOfTwo`], [`GetBestHighBit`], most of the Swap functions or the Reverse
-  compares, or uses [`LARGE_NUMBER`].  [`FixedFromFloat`] is called only by [`SFixed::FromFloat`].
+- Nothing outside the tests calls [`SwapUint16`], [`SwapFloat`] or the Reverse compares, or uses [`LARGE_NUMBER`].
+  [`FixedFromFloat`] is called only by [`SFixed::FromFloat`].
 
 ### In the float printer
 
-- Outside the tests only the HCP65's DeviceROM calls [`NumberInit`].  In every other program the printer logs an error
-  and returns [`NULL`], and a float appended to a string adds nothing.
+- Not every program calls [`NumberInit`]: the HCP65 IDE and the emulator don't.  In a program that doesn't, the printer
+  logs an error and returns [`NULL`], and a float appended to a string adds nothing.
 
 ### In the calculator
 
