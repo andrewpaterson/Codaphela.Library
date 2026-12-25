@@ -166,7 +166,7 @@ bracket).  `Flush()` is `Flush(false)`.
 ### [`CNamedIndexedData::StartIndexIteration`]
 
 Starts a walk of the records in index order and gives the first.  It reads the record with room for the header,
-the longest name and iMaxDataSize bytes, and copies the data out.
+the longest name with its zero and iMaxDataSize bytes, and copies the data out.
 
 - `psIterator`: the walk's place, for IndexIterate.
 - `pvData`: where the record's data goes; not written when iMaxDataSize is 0.

@@ -1720,6 +1720,75 @@ void TestNamedIndexedDataWriteFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A walk gives all of the data asked for with the longest name (AddressSanitizer says if it reads past its buffer).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNamedIndexedDataIterateLongestName(void)
+{
+	CNamedIndexedData					cDatabase;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CLifeInit<CNamedIndexesConfig>		cNamedConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cIndexEvictionStrategy;
+	CIndexTreeEvictionStrategyRandom	cNamedEvictionStrategy;
+	CFileUtil							cFileUtil;
+	SIndexTreeFileIterator				sIter;
+	CChars								szName;
+	CChars								szData;
+	CChars								szResult;
+	size								uiLength;
+	lsize								uiDataSize;
+	size								i;
+
+	cFileUtil.RemoveDir("Output" _FS_ "DatabaseLongestName");
+
+	cController.Init("Output" _FS_ "DatabaseLongestName" _FS_ "R", "Output" _FS_ "DatabaseLongestName" _FS_ "W");
+	cController.SetSync(DS_No);
+	cIndexEvictionStrategy.Init(32);
+	cNamedEvictionStrategy.Init(32);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 32 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 32 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
+
+	cController.Begin();
+	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
+
+	uiLength = 6 KB;
+	szName.InitLength(MAX_KEY_SIZE);
+	memset(szName.Text(), 'n', MAX_KEY_SIZE);
+	szData.InitLength(uiLength);
+	for (i = 0; i < uiLength; i++)
+	{
+		szData.Text()[i] = (char)('a' + i % 26);
+	}
+	AssertTrue(cDatabase.Add(0x100LL, &szName, szData.Text(), uiLength));
+	szName.Text()[0] = 'm';
+	AssertTrue(cDatabase.Add(0x101LL, &szName, szData.Text(), uiLength));
+
+	szResult.InitLength(uiLength);
+	AssertLong(0x100LL, cDatabase.StartIndexIteration(&sIter, szResult.Text(), &uiDataSize, uiLength));
+	AssertLSize(uiLength, uiDataSize);
+	AssertString(szData.Text(), szResult.Text());
+	memset(szResult.Text(), ' ', uiLength);
+	AssertLong(0x101LL, cDatabase.IndexIterate(&sIter, szResult.Text(), &uiDataSize, uiLength));
+	AssertLSize(uiLength, uiDataSize);
+	AssertString(szData.Text(), szResult.Text());
+	AssertLong(INVALID_O_INDEX, cDatabase.IndexIterate(&sIter, szResult.Text(), &uiDataSize, uiLength));
+	szResult.Kill();
+	szData.Kill();
+	szName.Kill();
+
+	cDatabase.Flush();
+	cController.End();
+	cDatabase.Kill();
+	cController.Kill();
+	cNamedEvictionStrategy.Kill();
+	cIndexEvictionStrategy.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "DatabaseLongestName");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNamedIndexedData(void)
@@ -1748,6 +1817,7 @@ void TestNamedIndexedData(void)
 	TestNamedIndexedDataLongNames();
 	TestNamedIndexedDataUnreadable();
 	TestNamedIndexedDataWriteFails();
+	TestNamedIndexedDataIterateLongestName();
 
 	TestStatistics();
 	DataMemoryKill();
