@@ -420,6 +420,24 @@ void CGerberSvgWriter::WriteObject(CGerberVectorObject* pcObject)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An arc of a path to psPoint: szLarge is its rotation, 0, and its large arc
+// flag, and szSweep its sweep flag.
+//
+//////////////////////////////////////////////////////////////////////////
+void CGerberSvgWriter::WriteArc(float64 fRadius, const char* szLarge, const char* szSweep, SFloat64Vec2* psPoint)
+{
+	mpsz->Append('A');
+	WriteNumber(fRadius);
+	mpsz->Append(' ');
+	WriteNumber(fRadius);
+	mpsz->Append(szLarge);
+	mpsz->Append(szSweep);
+	WritePoint(psPoint);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CGerberSvgWriter::WritePath(CGerberVectorObject* pcObject, size uiStart, size uiEnd)
@@ -479,31 +497,13 @@ void CGerberSvgWriter::WritePath(CGerberVectorObject* pcObject, size uiStart, si
 			{
 				//A full circle is two halves; SVG cannot draw an arc to its own start.
 				sOpposite.Init(2 * psSegment->sCenter.x - sCurrent.x, 2 * psSegment->sCenter.y - sCurrent.y);
-				mpsz->Append('A');
-				WriteNumber(fRadius);
-				mpsz->Append(' ');
-				WriteNumber(fRadius);
-				mpsz->Append(" 0 0");
-				mpsz->Append(szSweep);
-				WritePoint(&sOpposite);
-				mpsz->Append('A');
-				WriteNumber(fRadius);
-				mpsz->Append(' ');
-				WriteNumber(fRadius);
-				mpsz->Append(" 0 0");
-				mpsz->Append(szSweep);
-				WritePoint(&psSegment->sPoint);
+				WriteArc(fRadius, " 0 0", szSweep, &sOpposite);
+				WriteArc(fRadius, " 0 0", szSweep, &psSegment->sPoint);
 			}
 			else
 			{
 				fSweep = Float64Vec2ArcSweep(&sCurrent, &psSegment->sPoint, &psSegment->sCenter, psSegment->bClockwise);
-				mpsz->Append('A');
-				WriteNumber(fRadius);
-				mpsz->Append(' ');
-				WriteNumber(fRadius);
-				mpsz->Append((fSweep > N_PI_64) ? " 0 1" : " 0 0");
-				mpsz->Append(szSweep);
-				WritePoint(&psSegment->sPoint);
+				WriteArc(fRadius, (fSweep > N_PI_64) ? " 0 1" : " 0 0", szSweep, &psSegment->sPoint);
 			}
 			break;
 
