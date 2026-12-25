@@ -560,6 +560,26 @@ int CCPPOverloads::OverloadRank(CCPPSyntax* pcArgument, SCPP65Type* psPointer)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes pcFunction the one found, overloaded if there was one already.  True
+// if it is of psTarget's type, which is the one whatever else there is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::IsTargetFunction(CCPPFunction* pcFunction, SCPP65Type* psTarget, CCPPFunction** ppcFound, bool* pbOverloaded)
+{
+	if (psTarget && psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)))
+	{
+		*ppcFound = pcFunction;
+		*pbOverloaded = false;
+		return true;
+	}
+	*pbOverloaded |= (*ppcFound != NULL);
+	*ppcFound = pcFunction;
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The static (bStatic) or non-static member function of the name in the
 // class, or else in its bases (the first base that has one), and the class
 // it is in (*ppcClass, if wanted): the one of psTarget's type, or the only
@@ -580,14 +600,10 @@ CCPPFunction* CCPPOverloads::FindMemberFunction(CCPPClass* pcClass, int64 lliNam
 	{
 		if ((pcFunction->mpcClass == pcClass) && (pcFunction->mbStatic == bStatic) && (pcFunction->meKind == CPPFK_Function) && !pcFunction->mpcTemplate)
 		{
-			if (psTarget && psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)))
+			if (IsTargetFunction(pcFunction, psTarget, &pcFound, pbOverloaded))
 			{
-				pcFound = pcFunction;
-				*pbOverloaded = false;
 				break;
 			}
-			*pbOverloaded |= (pcFound != NULL);
-			pcFound = pcFunction;
 		}
 	}
 	if (pcFound)
@@ -1908,14 +1924,10 @@ CCPPFunction* CCPPOverloads::FindAddressedFunction(CCPPSyntaxName* pcName, int64
 	{
 		if (!papcExplicit && !pcFunction->mpcClass && !pcFunction->mpcTemplate && (!pcName || apcNamespaces.Takes(pcFunction->mpcNamespace, DeclarationToken(pcFunction))))
 		{
-			if (psTarget && psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)))
+			if (IsTargetFunction(pcFunction, psTarget, &pcFound, pbOverloaded))
 			{
-				pcFound = pcFunction;
-				*pbOverloaded = false;
 				break;
 			}
-			*pbOverloaded |= (pcFound != NULL);
-			pcFound = pcFunction;
 		}
 	}
 	if (papcExplicit || (psTarget && psTarget->IsFunction() && !(pcFound && !*pbOverloaded && psTarget->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFound)))))
