@@ -145,7 +145,8 @@ functions.
 
 The pointers are kept as pointers to members of a stand-in type, [`SDataTypeIO`], and cast back when called.
 [`CDatasIO::Add`] takes any class with a `Save` and a `Load`.  [`DataIOValidate`] logs an error and returns false if
-[`DataIOInit`] hasn't been called.
+[`DataIOInit`] hasn't been called.  A second [`DataIOInit`], or a [`DataIOKill`] with nothing to kill, logs an error and
+changes nothing.
 
 [`CDataIO`] is a different thing with a like name: the interface a collection calls to write and read one of its
 elements, which the collection's holder gives it ([Collection Types](collections.md)).

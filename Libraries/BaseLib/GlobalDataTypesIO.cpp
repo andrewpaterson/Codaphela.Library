@@ -29,6 +29,7 @@ void DataIOInit(void)
 	if (gbDataTypesIO)
 	{
 		gcLogger.Error("Global Data Types IO has already been initialised.");
+		return;
 	}
 
 	TypesValidate();
@@ -82,6 +83,7 @@ void DataIOKill(void)
 	if (!gbDataTypesIO)
 	{
 		gcLogger.Error("Global Data Types IO has already been Killed.");
+		return;
 	}
 
 	gcDataTypesIO.Kill();
