@@ -519,8 +519,9 @@ bool CFreeList::IsElementInNodeAllocated(SFNode* psNode, size iPosition)
 //////////////////////////////////////////////////////////////////////////
 void* CFreeList::GetElementInNode(SFNode* psNode, size iPosition)
 {
-	//Pointer arithmetic rather than RemapSinglePointer: iteration calls this for every element.
-	return (uint8*)psNode + sizeof(SFNode) + CalculateBitArraySize(psNode->uiChunkSize) + psNode->iOffset + iPosition * muiStride;
+	//Pointer arithmetic rather than RemapSinglePointer: iteration calls this for every element.  In lsize, as a node can
+	//pass 64KB.
+	return (uint8*)psNode + sizeof(SFNode) + CalculateBitArraySize(psNode->uiChunkSize) + psNode->iOffset + (lsize)iPosition * muiStride;
 }
 
 
@@ -884,7 +885,7 @@ SFNode* CFreeList::FindNode(void* pvData, bool bIsAllocated)
 	{
 		iBitArraySize = CalculateBitArraySize(psNode->uiChunkSize);
 		iNodeStart = (ptr)psNode + iBitArraySize + sizeof(SFNode) + psNode->iOffset;
-		iNodeEnd = iNodeStart + (muiStride * (psNode->uiChunkSize - 1));
+		iNodeEnd = iNodeStart + ((lsize)muiStride * (psNode->uiChunkSize - 1));
 
 		if ((iDataPos >= iNodeStart) && (iDataPos <= iNodeEnd))
 		{

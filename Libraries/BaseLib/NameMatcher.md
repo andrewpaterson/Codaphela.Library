@@ -99,7 +99,8 @@ Says whether a name matches a pattern, and fills psDest.
 It first sets psDest to a score of 0 and no ranges.  An empty pattern matches, with the name's length, negative, as
 the score.  A pattern or a name over the limits doesn't match.  Otherwise it finds where the pattern's characters
 go (Find) and scores them (Score).  For Find it allocates, with `#!text malloc`, two bits for each character of the
-pattern at each place in the name, and frees them before it returns.
+pattern at each place in the name, and frees them before it returns.  If there is no memory for them the name doesn't
+match.
 
 - Returns: true if the name matches.
 

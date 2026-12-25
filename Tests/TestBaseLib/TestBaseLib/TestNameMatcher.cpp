@@ -184,7 +184,8 @@ void TestNameMatcherPaths(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A run past the sixteenth, which isn't kept, is scored as the others: each character that goes on with it adds, as it\ndoes to one that is kept.
+// A run past the sixteenth, which isn't kept, is scored as the others: each
+// character that goes on with it adds, as it does to one that is kept.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNameMatcherManyRuns(void)
@@ -208,6 +209,40 @@ void TestNameMatcherManyRuns(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The longest pattern and the longest name: the table of places tried is
+// 8 KB of bits there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNameMatcherLongest(void)
+{
+	CNameMatcher	cMatcher;
+	SNameMatch		sMatch;
+	CChars			szPattern;
+	CChars			szName;
+
+	szPattern.Init('a', NAME_MATCHER_PATTERN - 1);
+	szPattern.Append('b');
+	szName.Init('a', NAME_MATCHER_NAME);
+	cMatcher.Init(szPattern.Text());
+	AssertFalse(cMatcher.Match(szName.Text(), &sMatch));
+	szName.RemoveLastCharacter();
+	szName.Append('b');
+	AssertSize(NAME_MATCHER_NAME, szName.Length());
+	AssertFalse(cMatcher.Match(szName.Text(), &sMatch));
+	cMatcher.Kill();
+	szPattern.RemoveLastCharacter();
+	szPattern.Append('a');
+	cMatcher.Init(szPattern.Text());
+	AssertTrue(cMatcher.Match(szName.Text(), &sMatch));
+	AssertSize(NAME_MATCHER_PATTERN, sMatch.asRanges[0].uiLength);
+	cMatcher.Kill();
+	szName.Kill();
+	szPattern.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNameMatcher(void)
@@ -219,6 +254,7 @@ void TestNameMatcher(void)
 	TestNameMatcherScores();
 	TestNameMatcherPaths();
 	TestNameMatcherManyRuns();
+	TestNameMatcherLongest();
 
 	TestStatistics();
 }

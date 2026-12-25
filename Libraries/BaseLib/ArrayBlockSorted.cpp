@@ -915,7 +915,7 @@ lsize CArrayBlockSorted::ByteSize(void)
 	uiSize += maSortedArray.ByteSize();
 	if (mpuiInsertionIndices)
 	{
-		uiSize += miHoldingBufferSize * maaHoldingArrays.NumElements() * sizeof(size);
+		uiSize += (lsize)miHoldingBufferSize * maaHoldingArrays.NumElements() * sizeof(size);
 	}
 	return uiSize;
 }

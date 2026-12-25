@@ -861,6 +861,51 @@ void TestHashMapInt(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// More entries than fit in half of 16,384 slots: the table of 32,768 is
+// 64KB of 16 bit slots.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestHashSetManySlots(void)
+{
+	CHashSetTemplate<uint16>	cSet;
+	uint16						ui;
+	size						uiAdded;
+	size						uiFound;
+	void*						apvDirty[3];
+	size						i;
+
+	//Memory the table may be given, that isn't zeros.
+	for (i = 0; i < 3; i++)
+	{
+		apvDirty[i] = malloc32(65536);
+		memset32(apvDirty[i], 0xFF, 65536);
+	}
+	for (i = 0; i < 3; i++)
+	{
+		free(apvDirty[i]);
+	}
+
+	//The host's 16 bit sizes have entries of 8 bytes, of which 8,191 fit.
+	cSet.Init();
+	uiAdded = 0;
+	for (ui = 0; ui < 8200; ui++)
+	{
+		uiAdded += cSet.Add(&ui) ? 1 : 0;
+	}
+	AssertTrue(uiAdded > 5000);
+	AssertSize(uiAdded, cSet.NumElements());
+	uiFound = 0;
+	for (ui = 0; ui < 16400; ui++)
+	{
+		uiFound += cSet.HasKey(&ui) ? 1 : 0;
+	}
+	AssertSize(uiAdded, uiFound);
+	cSet.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestHashMap(void)
@@ -885,6 +930,7 @@ void TestHashMap(void)
 	TestHashSetString();
 	TestHashSetStringFileName();
 	TestHashMapInt();
+	TestHashSetManySlots();
 
 	TestStatistics();
 }
