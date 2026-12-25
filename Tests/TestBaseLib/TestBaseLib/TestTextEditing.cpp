@@ -1752,6 +1752,34 @@ void TestTextEditingUncommentShortLine(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Lines selected with their line feed, moved to the end of a text that has none there, stay selected and the caret stays\nin the text.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextEditingMoveLinesToEnd(void)
+{
+	STestTextEditing	s;
+
+	s.Init("a\nb");
+	s.cEditing.Select(0, 2);
+	s.cEditing.MoveLines(true);
+	AssertString("b\na", s.Text());
+	AssertSize(3, s.Caret());
+	AssertSize(2, s.cEditing.GetAnchorPosition());
+	s.cEditing.Printable('x', true);
+	AssertString("b\nx", s.Text());
+	AssertTrue(s.cEditing.Undo());
+
+	s.cEditing.ReplaceText("a\nb");
+	s.cEditing.Select(2, 0);
+	s.cEditing.MoveLines(true);
+	AssertSize(2, s.Caret());
+	AssertSize(3, s.cEditing.GetAnchorPosition());
+	s.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextEditing(void)
@@ -1783,6 +1811,7 @@ void TestTextEditing(void)
 	TestTextEditingInsideCharacter();
 	TestTextEditingHistoryNotStarted();
 	TestTextEditingUncommentShortLine();
+	TestTextEditingMoveLinesToEnd();
 
 	TestStatistics();
 }

@@ -2397,6 +2397,16 @@ void CTextEditing::MoveLines(bool bDown)
 		uiShift = szMoved.Length();
 		muiCaret = uiCaret + uiShift;
 		muiAnchor = (uiAnchor == MAX_SIZE) ? MAX_SIZE : uiAnchor + uiShift;
+
+		//A selection with its last line's line feed: the text's last line needn't have one.
+		if (muiCaret > mpcDocument->Length())
+		{
+			muiCaret = mpcDocument->Length();
+		}
+		if ((muiAnchor != MAX_SIZE) && (muiAnchor > mpcDocument->Length()))
+		{
+			muiAnchor = mpcDocument->Length();
+		}
 	}
 	else
 	{
