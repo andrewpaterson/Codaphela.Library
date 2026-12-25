@@ -275,6 +275,7 @@ ETristate CJSONParser::ParseItems(SBaseParserString* psElement, bool bObject)
 		}
 		else
 		{
+			mcParser.SkipWhitespace();
 			sString.Init(mcParser.Column(), mcParser.Line());
 			tResult = ParseElement(&sString);
 			sString.Kill();

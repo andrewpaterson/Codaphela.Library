@@ -16,7 +16,8 @@ The tree it makes, which [`CYAMLParser`] makes too:
   of such a tag.
 - A string is a string attribute, a number a [`CNumber`] attribute (so no digits are lost), `true` and `false` boolean
   attributes and `null` a null attribute ([`CMarkupTag::GetAttribute(size, uint*, char**)`] gives each with its type).
-- Each tag has the line and column it was read from: for a member, those of its key's opening quote.
+- Each tag has the line and column it was read from: for a member, those of its key's opening quote, where the YAML
+  parser gives those of the value.
 
 It reads less, and more, than JSON:
 

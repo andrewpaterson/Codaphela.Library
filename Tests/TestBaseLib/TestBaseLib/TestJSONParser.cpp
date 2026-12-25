@@ -495,6 +495,35 @@ void TestJSONParserObjectAndArrayErrors(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each tag's line and column are those of its bracket.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestJSONParserPositions(void)
+{
+	CMarkup			cMarkup;
+	CJSONParser		cJSONParser;
+	CMarkupTag*		pcTag;
+	STagIterator	sIterator;
+
+	cMarkup.Init();
+	cJSONParser.Init("[{}, {},\n   {}]", "", &cMarkup, &gcLogger);
+	AssertTritrue(cJSONParser.Parse());
+	cJSONParser.Kill();
+	pcTag = cMarkup.GetRootTag()->GetTag(&sIterator);
+	AssertSize(0, (size)pcTag->GetLine());
+	AssertSize(1, (size)pcTag->GetColumn());
+	pcTag = cMarkup.GetRootTag()->GetNextTag(&sIterator);
+	AssertSize(0, (size)pcTag->GetLine());
+	AssertSize(5, (size)pcTag->GetColumn());
+	pcTag = cMarkup.GetRootTag()->GetNextTag(&sIterator);
+	AssertSize(1, (size)pcTag->GetLine());
+	AssertSize(3, (size)pcTag->GetColumn());
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestJSONParser(void)
@@ -511,6 +540,7 @@ void TestJSONParser(void)
 	TestJSONParserByteOrderMark();
 	TestJSONParserPlainRoot();
 	TestJSONParserObjectAndArrayErrors();
+	TestJSONParserPositions();
 
 	DataMemoryKill();
 	TestStatistics();
