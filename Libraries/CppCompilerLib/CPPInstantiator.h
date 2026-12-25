@@ -203,6 +203,7 @@ public:
 	void					StaticMemberTemplate(SCPPTemplateForm* psForm);
 	void					OutsideMember(SCPPTemplateForm* psForm);
 	void					FunctionSpecialisation(SCPPTemplateForm* psForm);
+	void					CheckFriendSpecialisation(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, bool bDefinition);
 	bool					FunctionTemplateDefinition(SCPPTemplateForm* psForm);
 	bool					IsOutsideMemberTemplate(CCPPSyntax* pcDeclaration);
 	void					DeclareFunctionTemplate(CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxSimpleDeclaration* pcSimple);
@@ -213,7 +214,6 @@ public:
 	void					FunctionTemplateSignature(CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxDeclarator* pcDeclarator, CChars* pszDest);
 	void					DefineTemplate(CCPPTemplate* pcTemplate, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntax* pcDefined, CCPPSyntaxTemplateDeclaration* pcClassDeclaration);
 	void					DeclaredTemplateDefaults(CCPPSyntaxTemplateDeclaration* pcFrom, CCPPSyntaxTemplateDeclaration* pcTo);
-	bool					IsSameSignature(CCPPSyntaxDeclarator* pcFirst, CCPPSyntaxDeclarator* pcSecond);
 	void					NameParametersByPlace(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszWritten, CChars* pszDest);
 	void					NameOuterParametersByPlace(CCPPSyntaxTemplateDeclaration* pcDeclaration, CChars* pszSignature);
 	void					DeclareClassTemplate(CCPPSyntaxElaboratedTypeSpecifier* pcSpecifier, CCPPSyntaxTemplateDeclaration* pcDeclaration);

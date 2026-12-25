@@ -822,6 +822,11 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 			return mpcUnit->GetFunctionDeclarer()->CheckDefaultedAssignment(pcClass, pcDefinition);
 		}
 		bFriend = pcDefinition->mpcSpecifiers && (pcDefinition->mpcSpecifiers->muiFlags & CPPDS_FRIEND);
+		if (bFriend && pcDefinition->mpcDeclarator->NamesSpecialisation())
+		{
+			mpcUnit->GetInstantiator()->CheckFriendSpecialisation(pcDefinition->mpcSpecifiers, pcDefinition->mpcDeclarator, true);
+			return true;
+		}
 		uiMembers = pcClass->mapcMembers.NumElements();
 		pcFunction = mpcUnit->GetFunctionDeclarer()->DeclareQuietly(pcDefinition->mpcSpecifiers, pcDefinition->mpcDeclarator, bFriend ? NULL : pcClass, CPPDA_Definition);
 		if (!pcFunction && pcDefinition->mpcSpecifiers && (pcDefinition->mpcSpecifiers->muiFlags & CPPDS_VIRTUAL))
@@ -854,7 +859,15 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 			for (i = 0; i < pcDeclaration->macpDeclarators.NumElements(); i++)
 			{
 				pcInit = (CCPPSyntaxInitDeclarator*)pcDeclaration->macpDeclarators.GetPtr(i);
-				if (pcInit->mpcDeclarator && pcInit->mpcDeclarator->IsFunction())
+				if (!pcInit->mpcDeclarator || !pcInit->mpcDeclarator->IsFunction())
+				{
+					continue;
+				}
+				if (pcInit->mpcDeclarator->NamesSpecialisation())
+				{
+					mpcUnit->GetInstantiator()->CheckFriendSpecialisation(pcSpecifiers, pcInit->mpcDeclarator, false);
+				}
+				else
 				{
 					mpcUnit->GetFunctionDeclarer()->DeclareQuietly(pcSpecifiers, pcInit->mpcDeclarator, NULL, CPPDA_Declaration);
 				}
