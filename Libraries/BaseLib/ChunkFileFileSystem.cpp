@@ -201,6 +201,7 @@ bool CChunkFileFileSystem::ReadClose(void)
 //////////////////////////////////////////////////////////////////////////
 bool CChunkFileFileSystem::WriteOpen(void)
 {
+	maszOpenChunkNames.ReInit();
 	return mpcChunkFile->WriteOpen();
 }
 
@@ -211,6 +212,7 @@ bool CChunkFileFileSystem::WriteOpen(void)
 //////////////////////////////////////////////////////////////////////////
 bool CChunkFileFileSystem::WriteOpen(uint32 uiUserID)
 {
+	maszOpenChunkNames.ReInit();
 	return mpcChunkFile->WriteOpen(uiUserID);
 }
 

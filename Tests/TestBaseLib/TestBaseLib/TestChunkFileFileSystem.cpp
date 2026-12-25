@@ -658,6 +658,38 @@ void TestChunkFileFileSystemDamaged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file written a second time through the same file system has its containers begun again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestChunkFileFileSystemWriteAgain(void)
+{
+	CMemoryFile				cMemory;
+	CChunkFile				cChunkFile;
+	CChunkFileFileSystem	cFileSystem;
+
+	cMemory.Init();
+	cChunkFile.Init(&cMemory);
+	cFileSystem.Init(&cChunkFile);
+	AssertTrue(cFileSystem.WriteOpen());
+	TestChunkFileFileSystemWriteText(&cFileSystem, "Box/One", "1");
+	AssertTrue(cFileSystem.WriteClose());
+
+	AssertTrue(cFileSystem.WriteOpen(7));
+	TestChunkFileFileSystemWriteText(&cFileSystem, "Box/Two", "2");
+	AssertTrue(cFileSystem.WriteClose());
+
+	AssertTrue(cFileSystem.ReadOpen());
+	TestChunkFileFileSystemAssertText(&cFileSystem, "Box/Two", "2");
+	AssertFalse(cFileSystem.ReadChunkBegin("Box/One"));
+	AssertTrue(cFileSystem.ReadClose());
+	cFileSystem.Kill();
+	cChunkFile.Kill();
+	cMemory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChunkFileFileSystem(void)
@@ -671,6 +703,7 @@ void TestChunkFileFileSystem(void)
 	TestChunkFileFileSystemReadingKeepsContainersOpen();
 	TestChunkFileFileSystemContainersCase();
 	TestChunkFileFileSystemDamaged();
+	TestChunkFileFileSystemWriteAgain();
 
 	MemoryKill();
 	TestStatistics();

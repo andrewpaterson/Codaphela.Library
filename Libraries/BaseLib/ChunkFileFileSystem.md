@@ -63,7 +63,8 @@ name, and [`CObjectSourceChunked`] lists the names.
 ### [`CChunkFileFileSystem::maszOpenChunkNames`]
 
 The names of the open containers, outermost first: the path of the chunk last begun, less its last name.
-WriteChunkBegin and ReadChunkBegin set it; ReadOpen and ReadClose empty it, and ReadOpenChunksEnd shortens it.
+WriteChunkBegin and ReadChunkBegin set it; WriteOpen, ReadOpen and ReadClose empty it, and ReadOpenChunksEnd
+shortens it.
 WriteClose ends the containers but leaves their names here.
 
 ### [`CChunkFileFileSystem::mszLastChunkName`]
@@ -91,8 +92,8 @@ Frees the open containers' names and forgets the chunk file.  It doesn't close o
 
 ### [`CChunkFileFileSystem::WriteOpen`]
 
-Opens the chunk file for writing ([`CChunkFile::WriteOpen`]), which writes its header and begins the file's own
-chunk.  With uiUserID, the header says what kind of chunk file it is ([`CChunkFile::GetUserID`]);
+Empties the open containers and opens the chunk file for writing ([`CChunkFile::WriteOpen`]), which writes its header
+and begins the file's own chunk.  With uiUserID, the header says what kind of chunk file it is ([`CChunkFile::GetUserID`]);
 [`CChunkFileObjectWriter::Begin`] gives CHUNKED_OBJECT_FILE.
 
 - Returns: false if the file couldn't be created or its header written.
