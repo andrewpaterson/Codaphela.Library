@@ -75,8 +75,9 @@ A boot sector is taken as a volume's only if all of these hold, and otherwise th
 - Its FAT is big enough for its clusters.
 - The first byte of its FAT is its media type.
 
-A sector size above 512 bytes ([`MAX_SECTOR_LENGTH`]) fails the mount with [`FAT_SECTOR_SIZE_NOT_SUPPORTED`].  A
-volume of up to 65,524 clusters ([`FAT16_MAX_CLUSTERS`]) is FAT16, and a bigger one FAT32.
+A sector size above 512 bytes ([`MAX_SECTOR_LENGTH`]) isn't supported.  In sector 0 it may be a partition table's boot
+code, so the partitions are tried all the same, and the mount fails with [`FAT_SECTOR_SIZE_NOT_SUPPORTED`] only if none
+of them is a volume.  A volume of up to 65,524 clusters ([`FAT16_MAX_CLUSTERS`]) is FAT16, and a bigger one FAT32.
 
 [`CFatVolume::Unmount`] writes FAT32's free cluster count back, writes every changed sector to the drive and frees the
 cache.  If the drive refuses a sector it still frees everything, and returns what failed.  It is called after a mount

@@ -1021,8 +1021,9 @@ first byte of its first FAT is its media type.
 
 - `sMBRSector`: the drive's sector 0 from the sector cache.
 - Returns: [`FAT_SUCCESS`]; [`FAT_INVALID_FAT_VOLUME`] if nothing it tried is one;
-  [`FAT_SECTOR_SIZE_NOT_SUPPORTED`] as soon as one has sectors of more than [`MAX_SECTOR_LENGTH`] bytes;
-  [`FAT_CANNOT_READ_MEDIA`]; [`FAT_INVALID_FAT_CACHE`] if sector 0 left the cache meanwhile.
+  [`FAT_SECTOR_SIZE_NOT_SUPPORTED`] if nothing is and one has a sector size that is a power of two of more than
+  [`MAX_SECTOR_LENGTH`] bytes; [`FAT_CANNOT_READ_MEDIA`]; [`FAT_INVALID_FAT_CACHE`] if sMBRSector is no longer
+  in the cache.
 
 ### [`CFatVolume::CheckSectorsPerClusterIsPowerOfTwo`]
 

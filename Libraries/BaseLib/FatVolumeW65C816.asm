@@ -1691,7 +1691,7 @@ EndQueryClear:
 ; Mounting
 ; ------------------------------------------------------------------------------------------------------------------
 
-M_MBR			= F_LOCALS			; The MBR's SFatCache (8 bytes).
+M_REFUSED		= F_LOCALS			; What the mount fails with if no partition is a volume.
 M_HIDDEN		= F_LOCALS + 8
 M_TRIED			= F_LOCALS + 12
 M_PARTITION		= F_LOCALS + 14		; SFatPartitionEntry*.
@@ -2247,13 +2247,6 @@ SetFatCopiesAll:
 ; set and A the error if none is a FAT16 or FAT32 volume.
 FindBiosParameterBlock:
 		.width (A, X), 16
-		ldx 6
-FindBPBKeepMBR:
-		lda [D + F_CACHE + X]
-		sta [D + M_MBR + X]
-		dex
-		dex
-		bpl FindBPBKeepMBR
 		jsr ValidateCache
 		bcc FindBPBValid
 		rts
@@ -2264,43 +2257,41 @@ FindBPBValid:
 		ldx [D + F_CACHE + 2]
 		jsr CopyBPB
 		stz [D + M_TRIED]
-		lda [D + F_CACHE]
+		lda FAT_INVALID_FAT_VOLUME
+		sta [D + M_REFUSED]
+FindBPBNext:
+		lda [D + M_TRIED]
+		bne FindBPBTried
+		jmp FindBPBCheck
+FindBPBTried:
+		; Every partition tried: not a volume.
+		cmp 5
+		bcc FindBPBPartition
+		lda [D + M_REFUSED]
+		sec
+		rts
+FindBPBPartition:
+		; The sectors read for the partitions tried may have taken sector 0's place in the cache.
+		stz [D + F_SECTOR]
+		stz [D + F_SECTOR + 2]
+		jsr ReadCache
+		bcc FindBPBTableRead
+		rts
+FindBPBTableRead:
+		; M_PARTITION = sector 0 + 0x1BE + (M_TRIED - 1) * the entry's 16 bytes.
+		lda [D + M_TRIED]
+		dec A
+		asl A
+		asl A
+		asl A
+		asl A
 		clc
 		adc 0x1BE
+		adc [D + F_CACHE]
 		sta [D + M_PARTITION]
 		lda [D + F_CACHE + 2]
 		adc 0
 		sta [D + M_PARTITION + 2]
-FindBPBNext:
-		ldx 6
-FindBPBMBR:
-		lda [D + M_MBR + X]
-		sta [D + F_CACHE + X]
-		dex
-		dex
-		bpl FindBPBMBR
-		jsr ValidateCache
-		bcc FindBPBMBRValid
-		rts
-FindBPBMBRValid:
-		lda [D + M_TRIED]
-		beq FindBPBCheck
-		; Every partition tried: not a volume.
-		cmp 5
-		bcc FindBPBPartition
-		lda FAT_INVALID_FAT_VOLUME
-		sec
-		rts
-FindBPBPartition:
-		cmp 2
-		bcc FindBPBThisPartition
-		lda [D + M_PARTITION]
-		clc
-		adc SIZEOF_SFatPartitionEntry
-		sta [D + M_PARTITION]
-		bcc FindBPBThisPartition
-		inc [D + M_PARTITION + 2]
-FindBPBThisPartition:
 		ldy SFatPartitionEntry_uiLBAFirstSector
 		lda [[D + M_PARTITION]:24 + Y]
 		sta [D + M_HIDDEN]
@@ -2352,16 +2343,9 @@ FindBPBPartitionRead:
 		ldx [D + F_CACHE + 2]
 		jsr CopyBPB
 FindBPBCheck:
-		; A sector size above what this allows isn't mounted at all.
+		; Sector and cluster sizes: not 0, and powers of two.
 		ldy BPB_uiBytsPerSector
 		jsr BPBWord
-		cmp MAX_SECTOR_LENGTH + 1
-		bcc FindBPBSectorSize
-		lda FAT_SECTOR_SIZE_NOT_SUPPORTED
-		sec
-		rts
-FindBPBSectorSize:
-		; Sector and cluster sizes: not 0, and powers of two.
 		tax
 		beq FindBPBTryNextShort
 		dec A
@@ -2378,6 +2362,16 @@ FindBPBSectorSize:
 		txa
 		and [D + F_WORK]
 		bne FindBPBTryNextShort
+		; A sector size above what this allows isn't mounted: it may be a partition table's boot code, so the partitions
+		; are tried all the same.
+		ldy BPB_uiBytsPerSector
+		jsr BPBWord
+		cmp MAX_SECTOR_LENGTH + 1
+		bcc FindBPBSectorSize
+		lda FAT_SECTOR_SIZE_NOT_SUPPORTED
+		sta [D + M_REFUSED]
+		bra FindBPBTryNextShort
+FindBPBSectorSize:
 		jsr VolumeParameters
 		bcs FindBPBNextShort
 		; The FAT's first byte is the media type.
