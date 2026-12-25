@@ -42,12 +42,12 @@ char* CSharedMemory::GetName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The memory after the descriptor of a file just made or opened; NULL, with
+// the error logged, if it wasn't.
 //
 //////////////////////////////////////////////////////////////////////////
-void* CSharedMemory::Create(size_t uiSize)
+void* CSharedMemory::MapResult(SSharedMemoryResult sResult, const char* szAction)
 {
-	SSharedMemoryResult sResult = mcMappedFile.Create(uiSize);
-
 	if (sResult.IsSuccess())
 	{
 		mpsDescriptor = mcMappedFile.Map(sResult.uiSize);
@@ -56,7 +56,7 @@ void* CSharedMemory::Create(size_t uiSize)
 	}
 	else
 	{
-		gcLogger.Error2(__METHOD__, " Could not create map file [", mcMappedFile.GetName(), "].  Failed with [", mcMappedFile.GetLastErrorString(), "].", NULL);
+		gcLogger.Error2(__METHOD__, " Could not ", szAction, " map file [", mcMappedFile.GetName(), "].  Failed with [", mcMappedFile.GetLastErrorString(), "].", NULL);
 		return NULL;
 	}
 }
@@ -66,21 +66,19 @@ void* CSharedMemory::Create(size_t uiSize)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void* CSharedMemory::Create(size_t uiSize)
+{
+	return MapResult(mcMappedFile.Create(uiSize), "create");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void* CSharedMemory::Open(void)
 {
-	SSharedMemoryResult sResult = mcMappedFile.Open();
-
-	if (sResult.IsSuccess())
-	{
-		mpsDescriptor = mcMappedFile.Map(sResult.uiSize);
-		mpvMemory = RemapSinglePointer(mpsDescriptor, sizeof(SSharedMemoryDescriptor));
-		return mpvMemory;
-	}
-	else
-	{
-		gcLogger.Error2(__METHOD__, " Could not open map file [", mcMappedFile.GetName(), "].  Failed with [", mcMappedFile.GetLastErrorString(), "].", NULL);
-		return NULL;
-	}
+	return MapResult(mcMappedFile.Open(), "open");
 }
 
 
