@@ -107,7 +107,8 @@ Whether the file is open: whether it holds a handle.
 
 ### [`CDiskFile::Size`]
 
-Returns the file's length in bytes, asked of the operating system each time; 0 if the file isn't open.
+Returns the file's length in bytes, asked of the operating system each time; 0 if the file isn't open or the
+operating system couldn't say.
 
 ### [`CDiskFile::Truncate`]
 
