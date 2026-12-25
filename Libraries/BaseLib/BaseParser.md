@@ -89,7 +89,8 @@ enough of them would overflow the stack and end the program.
 
 - `pcDoc`: the document being filled.
 - `uiLine`, `uiColumn`: where the tag is in the text.
-- Returns: [`TRITRUE`]; [`TRIERROR`], with the error `Nested more than 256 deep` logged (or whatever the limit is).
+- Returns: [`TRITRUE`]; [`TRIERROR`], with the error `Nested more than 256 deep` logged (or whatever the limit is), or
+  `The document has a root tag already` for a second parse into one document.
 
 ### [`CBaseParser::EndTag`]
 

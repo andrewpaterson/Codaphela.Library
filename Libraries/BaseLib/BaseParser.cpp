@@ -70,6 +70,10 @@ ETristate CBaseParser::BeginTag(CMarkupDoc* pcDoc, const char* szName, lsize uiL
 		sz.Kill();
 		return TRIERROR;
 	}
+	if ((mpcCurrent == NULL) && (pcDoc->GetRootTag() != NULL))
+	{
+		return Error("The document has a root tag already");
+	}
 
 	mpcCurrent = pcDoc->AppendTag(mpcCurrent, szName, uiLine, uiColumn);
 	muiDepth++;

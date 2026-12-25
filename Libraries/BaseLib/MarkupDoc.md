@@ -75,12 +75,9 @@ document has a root tag.
 Makes a tag named szTagName as the last child of pcCurrent, or as the document's root tag if pcCurrent is NULL, and
 sets the line and column it was read from.  The parsers make every tag with it, passing the tag they are inside.
 
-With a NULL pcCurrent when the document has a root tag already, SetRootTag returns NULL and the function then sets the
-line of a NULL tag: a crash.  A parser can't reach that while it keeps to one root (read from the code).
-
 - `iLine`: the line of the text the tag starts on, from 0.
 - `iColumn`: its column, from 0.
-- Returns: the new tag.
+- Returns: the new tag, or NULL if pcCurrent is NULL and the document has a root tag already.
 
 ### [`CMarkupDoc::Is`]
 

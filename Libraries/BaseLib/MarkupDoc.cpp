@@ -112,7 +112,10 @@ CMarkupTag* CMarkupDoc::AppendTag(CMarkupTag* pcCurrent, const char* szTagName, 
 	{
 		pcCurrent = pcCurrent->AppendTag(szTagName);
 	}
-	pcCurrent->SetLineAndColumn(iLine, iColumn);
+	if (pcCurrent)
+	{
+		pcCurrent->SetLineAndColumn(iLine, iColumn);
+	}
 	return pcCurrent;
 }
 
