@@ -94,6 +94,30 @@ void GenerateNormalMapFromMono(CImage* pcImage, SFloat32Vec3* pasNormals, EChann
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pixel's normal from those at its four corners.
+//
+//////////////////////////////////////////////////////////////////////////
+static SFloat32Vec3 PixelNormal(SFloat32Vec3* pasNormals, uint32 x, uint32 y, uint32 uiWidth)
+{
+	SFloat32Vec3	sNormal;
+	SFloat32Vec3*	pn1;
+	SFloat32Vec3*	pn2;
+	SFloat32Vec3*	pn3;
+	SFloat32Vec3*	pn4;
+
+	pn1 = &pasNormals[ x    +  y    * uiWidth];
+	pn2 = &pasNormals[(x + 1) +  y    * uiWidth];
+	pn3 = &pasNormals[ x    + (y + 1) * uiWidth];
+	pn4 = &pasNormals[(x + 1) + (y + 1) * uiWidth];
+	sNormal = *pn1 + *pn2 + *pn3 + *pn4;
+	sNormal.z /= 4.0f;
+	sNormal.Normalize();
+	return sNormal;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void AssignNormalMapFromNormals(Ptr<CImage> pImage, SFloat32Vec3* pasNormals)
@@ -101,10 +125,6 @@ void AssignNormalMapFromNormals(Ptr<CImage> pImage, SFloat32Vec3* pasNormals)
 	uint32				x, y;
 	ARGB32				iColour;
 	SFloat32Vec3		sNormal;
-	SFloat32Vec3*		pn1;
-	SFloat32Vec3*		pn2;
-	SFloat32Vec3*		pn3;
-	SFloat32Vec3*		pn4;
 	CImageAccessor*		pcAccessor;
 	uint32				iHeight;
 	uint32				iWidth;
@@ -119,13 +139,7 @@ void AssignNormalMapFromNormals(Ptr<CImage> pImage, SFloat32Vec3* pasNormals)
 	{
 		for (x = 0; x < iImageWidth; x++)
 		{
-			pn1 = &pasNormals[ x    +  y    * iWidth];
-			pn2 = &pasNormals[(x + 1) +  y    * iWidth];
-			pn3 = &pasNormals[ x    + (y + 1) * iWidth];
-			pn4 = &pasNormals[(x + 1) + (y + 1) * iWidth];
-			sNormal = *pn1 + *pn2 + *pn3 + *pn4;
-			sNormal.z /= 4.0f;
-			sNormal.Normalize();
+			sNormal = PixelNormal(pasNormals, x, y, iWidth);
 
 			iColour = Set32BitColour((1.0f + sNormal.x) / 2.0f, (1.0f + sNormal.y) / 2.0f, sNormal.z, 0.0f);
 
@@ -146,10 +160,6 @@ void AssignBumpMapFromNormals(Ptr<CImage> pImage, SFloat32Vec3* pasNormals)
 	uint32				x, y;
 	uint32				iColour;
 	SFloat32Vec3		sNormal;
-	SFloat32Vec3*		pn1;
-	SFloat32Vec3*		pn2;
-	SFloat32Vec3*		pn3;
-	SFloat32Vec3*		pn4;
 	CImageAccessor*		pcAccessor;
 	uint32				iWidth;
 	uint32				iHeight;
@@ -164,13 +174,7 @@ void AssignBumpMapFromNormals(Ptr<CImage> pImage, SFloat32Vec3* pasNormals)
 	{
 		for (x = 0; x < iImageWidth; x++)
 		{
-			pn1 = &pasNormals[ x    +  y    * iWidth];
-			pn2 = &pasNormals[(x + 1) +  y    * iWidth];
-			pn3 = &pasNormals[ x    + (y + 1) * iWidth];
-			pn4 = &pasNormals[(x + 1) + (y + 1) * iWidth];
-			sNormal = *pn1 + *pn2 + *pn3 + *pn4;
-			sNormal.z /= 4.0f;
-			sNormal.Normalize();
+			sNormal = PixelNormal(pasNormals, x, y, iWidth);
 
 			iColour = Set32BitColour((1.0f + sNormal.x) / 2.0f, (1.0f + sNormal.y) / 2.0f, 0.0f, 0.0f);  //U then V, the first two bytes.
 
