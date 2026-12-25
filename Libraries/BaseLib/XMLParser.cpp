@@ -528,10 +528,14 @@ void CXMLParser::AppendDecodedValue(CChars* pszValue, const char* szStart, const
 				{
 					bValid = false;
 				}
+				if (uiCode >= 256)
+				{
+					bValid = false;
+				}
 			}
 
 			//Only single byte characters fit; anything else is kept as written.
-			if (bValid && (uiCode > 0) && (uiCode < 256))
+			if (bValid && (uiCode > 0))
 			{
 				pszValue->Append((char)uiCode);
 			}
