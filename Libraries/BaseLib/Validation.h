@@ -41,7 +41,8 @@ EBreakSwitch	ParseBreakSwitch(const char* szValue);
 EBreakSwitch	GetBreakSwitch(void);
 
 
-#define Validate(test)	if (!test && (GetBreakSwitch() != BSW_Off)) BREAK();
+//Breaks if the test, which can be any expression, is false.
+#define Validate(test)	{ if (!(test) && (GetBreakSwitch() != BSW_Off)) { BREAK() } }
 
 
 #endif // __VALIDATION_H__
