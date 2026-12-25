@@ -747,18 +747,18 @@ CNumber* CNumber::Overflow(int16 iSign)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// cValue, -9 to 9, at iDigit of this number, which is 0.
 //
 //////////////////////////////////////////////////////////////////////////
-CNumber* CNumber::Digit(char cValue, int16 iMaxWholeNumbers, int16 iMaxDecimals)
+CNumber* CNumber::PrivateDigit(int16 iDigit, char cValue)
 {
-	Zero(iMaxWholeNumbers, iMaxDecimals);
 	if ((cValue >= 0) && (cValue <= 9))
 	{
-		SetDigitUnsafe(1, cValue);
+		SetDigit(iDigit, cValue);
 	}
 	else if ((cValue < 0) && (cValue >= -9))
 	{
-		SetDigitUnsafe(1, -cValue);
+		SetDigit(iDigit, -cValue);
 		SetSign(-1);
 	}
 	else
@@ -766,6 +766,17 @@ CNumber* CNumber::Digit(char cValue, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 		return NotANumber();
 	}
 	return this;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CNumber* CNumber::Digit(char cValue, int16 iMaxWholeNumbers, int16 iMaxDecimals)
+{
+	Zero(iMaxWholeNumbers, iMaxDecimals);
+	return PrivateDigit(1, cValue);
 }
 
 
@@ -776,20 +787,7 @@ CNumber* CNumber::Digit(char cValue, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 CNumber* CNumber::Digit(char cValue)
 {
 	Zero();
-	if ((cValue >= 0) && (cValue <= 9))
-	{
-		SetDigitUnsafe(1, cValue);
-	}
-	else if ((cValue < 0) && (cValue >= -9))
-	{
-		SetDigitUnsafe(1, -cValue);
-		SetSign(-1);
-	}
-	else
-	{
-		return NotANumber();
-	}
-	return this;
+	return PrivateDigit(1, cValue);
 }
 
 
@@ -800,20 +798,7 @@ CNumber* CNumber::Digit(char cValue)
 CNumber* CNumber::Digit(int16 iDigit, char cValue, int16 iMaxWholeNumbers, int16 iMaxDecimals)
 {
 	Zero(iMaxWholeNumbers, iMaxDecimals);
-	if ((cValue >= 0) && (cValue <= 9))
-	{
-		SetDigit(iDigit, cValue);
-	}
-	else if ((cValue < 0) && (cValue >= -9))
-	{
-		SetDigit(iDigit, -cValue);
-		SetSign(-1);
-	}
-	else
-	{
-		return NotANumber();
-	}
-	return this;
+	return PrivateDigit(iDigit, cValue);
 }
 
 
@@ -824,20 +809,7 @@ CNumber* CNumber::Digit(int16 iDigit, char cValue, int16 iMaxWholeNumbers, int16
 CNumber* CNumber::Digit(int16 iDigit, char cValue)
 {
 	Zero();
-	if ((cValue >= 0) && (cValue <= 9))
-	{
-		SetDigit(iDigit, cValue);
-	}
-	else if ((cValue < 0) && (cValue >= -9))
-	{
-		SetDigit(iDigit, -cValue);
-		SetSign(-1);
-	}
-	else
-	{
-		return NotANumber();
-	}
-	return this;
+	return PrivateDigit(iDigit, cValue);
 }
 
 

@@ -225,6 +225,7 @@ public:
 	void		PrivateInit(void);
 	void		PrivateInit(size uiWholeNumbers, size uiMaxDecimals);
 	CNumber*	PrivateWholeDigits(uint32 uiNumber, int16 iCount);
+	CNumber*	PrivateDigit(int16 iDigit, char cValue);
 	void		PrivateCopy(CNumber* pcNumber, int16 iMaxWholeNumbers, int16 iMaxDecimals);
 	bool		PrivateEquals(CNumber* pcNumber, int16 iDecimals);
 	float128	PrivateFloatValue(void);
