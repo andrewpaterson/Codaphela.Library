@@ -68,6 +68,10 @@ M* StackConstruct(CStackMemory<>* pcStack)
 
 	iSize = sizeof(M);
 	pvM = (M*)pcStack->Init(iSize);
+	if (pvM == NULL)
+	{
+		return NULL;
+	}
 	memset(pvM, 0, iSize);
 	new(pvM) M();
 	return pvM;
@@ -91,6 +95,10 @@ M* CConstructors::Add(const char* szClassName)
 
 	iSize = sizeof(M);
 	pvM = (M*)mcConstructors.Put(szClassName, iSize);
+	if (pvM == NULL)
+	{
+		return NULL;
+	}
 	memset(pvM, 0, iSize);
 	new(pvM) M();
 	return pvM;
@@ -110,6 +118,10 @@ M* CConstructors::Add(void)
 	bool			bResult;
 
 	pvM = StackConstruct<M>(&cStack);
+	if (pvM == NULL)
+	{
+		return NULL;
+	}
 	szClassName = pvM->ClassName();
 	if (!ValidateNotAdded(szClassName))
 	{
@@ -143,6 +155,10 @@ M* CConstructors::Get(void)
 	const char*		szClassName;
 
 	pvM1 = StackConstruct<M>(&cStack);
+	if (pvM1 == NULL)
+	{
+		return NULL;
+	}
 	szClassName = pvM1->ClassName();
 	pvM2 = (M*)mcConstructors.Get(szClassName);
 	if (pvM2)
@@ -171,6 +187,10 @@ M* CConstructors::Get(size* puiSize)
 	const char*		szClassName;
 
 	pvM1 = StackConstruct<M>(&cStack);
+	if (pvM1 == NULL)
+	{
+		return NULL;
+	}
 	szClassName = pvM1->ClassName();
 	pvM2 = (M*)mcConstructors.Get(szClassName, puiSize);
 	if (pvM2)

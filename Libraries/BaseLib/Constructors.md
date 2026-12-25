@@ -39,7 +39,8 @@ Add(szClassName) keeps it under the name given: it reserves `#!text sizeof(M)` b
 constructs an M there.  Add() asks the class: it constructs an M on the stack, takes its ClassName and ClassSize
 ([`CConstructable`], or a class with [`NAMED_CLASS`]), and copies that many of its bytes into the map.
 
-- Returns: the made object in the map; NULL, with an error logged, if the name has been added already.
+- Returns: the made object in the map; NULL, with an error logged, if the name has been added already or is longer than
+  [`MAX_KEY_SIZE`]; NULL if the name is empty or there was no memory for the object.
 
 ### [`CConstructors::Get`]
 
@@ -50,7 +51,8 @@ construct an M on the stack to ask its ClassName, look that up, and check that t
 They log nothing if it hasn't been added.
 
 - `puiSize`: set to the class's size in bytes.
-- Returns: the made object, or NULL if the name hasn't been added.
+- Returns: the made object, or NULL if the name hasn't been added.  The template forms return NULL too if M doesn't fit
+  the stack's memory and none could be allocated for it.
 
 ### [`CConstructors::Construct`]
 
