@@ -5,8 +5,7 @@ kept, a scan over text, a path joined by hand, a thread or a lock.  It is an ind
 for each, across the libraries of every repository; the class's own header comment says the rest.  Collections have
 their own page, [Collection Choice](baselib/choosing.md).
 
-It is a start, made from what a survey found written twice (CommonLibraries' `ExistingFacilitiesPlan.txt`,
-2026-12-13), and it grows: a facility found written again is added here when it is found.
+The page is not complete: a facility found written again is added when it is found.
 
 What a page of rows misses, the classes say of themselves: `hcp65index -classes pool,chunk,reuse <solution.sln>`
 lists the classes whose names, header comments or fields have one of the words, and `-holds pointer,count,self` those
@@ -28,14 +27,14 @@ has its row in that section (`HCP65/Website/tools/check_facilities.py`).
 | Many objects of one size, made and freed | [`CFreeList`] | BaseLib |
 | An object made by malloc, with its virtual function table set | [`NewMalloc`] ([`ConstructorCall.h`]) | BaseLib |
 | Allocation from many threads without waiting for one lock | [`CThreadMallocator`] | BaseLib |
-| A compiled unit's memory (its tokens, its syntax tree, its scopes) kept for the next unit, one for each thread | [`CCPP65UnitWorkspace`], taken and given back through [`CCPPUnitSchedule::TakeWorkspace`]; the index's threads use it too ([`CWorkspaceIndex::TakeUnitWorkspace`]) | CppCompilerLib |
+| A compiled unit's memory (its tokens, its syntax tree, its scopes) kept for the next unit, one for each thread | [`CCPP65UnitWorkspace`], taken and given back by the schedule itself ([`CCPPUnitSchedule`]); the index's threads use it too ([`CWorkspaceIndex::TakeUnitWorkspace`]) | CppCompilerLib, IndexLib |
 
 The allocators themselves (the system's, the TLSF allocator, tracking and counting) are on [Memory](baselib/memory.md).
 
 ## Text
 
-Small helpers are here too, however small each is: a reading of the libraries' longest functions found them written
-out again more often than anything else (an empty test, a quoted append, a text looked for in an array of texts).
+Small helpers are here too, however small each is: they are the ones most often written out again (an empty test, a
+quoted append, a text looked for in an array of texts).
 
 | Need | Use | Library |
 |---|---|---|
@@ -45,7 +44,7 @@ out again more often than anything else (an empty test, a quoted append, a text 
 | XML, JSON, YAML, CSV, properties files | The parsers on [Parsers and Markup](baselib/parsers-and-markup.md) | BaseLib |
 | A whole file as text, read or written | [`CTextFile`] ([`CTextFile::Read`], [`CTextFile::Write`]; [`CTextFile::PassifyNewlines`] for `\r\n`), not [`CFileUtil::ReadAll`] copied into a [`CChars`] and freed | BaseLib |
 | Whether a `const char*` is NULL or empty | [`StrEmpty`] | BaseLib |
-| A text's lines, or its parts between a character | [`CChars::SplitLines`], [`CChars::Split`] | BaseLib |
+| A text's lines, or its parts between a character | [`CChars::SplitLines`] (after [`CChars::PassifyNewlines`] if the text may have `\r\n`), [`CChars::Split`] | BaseLib |
 | A text appended in quotes | [`CChars::AppendQuoted`] | BaseLib |
 | UTF-8 read a code point at a time; a code point written as UTF-8 | [`CUTF8`]; [`CUnicode::GetUTF8Length`], [`CUnicode::AppendCodePoint`] | BaseLib |
 | Whether a text is in an array of texts, or where, with or without case (files' names); added only if it isn't | [`CArrayChars::Contains`], [`CArrayChars::GetIndex`], [`CArrayChars::ContainsIgnoreCase`], [`CArrayChars::GetIndexIgnoreCase`] (from a start too), [`CArrayChars::AddIfUnique`], not a loop of [`StringInsensitiveCompare`] | BaseLib |
@@ -57,15 +56,15 @@ out again more often than anything else (an empty test, a quoted append, a text 
 | Whether a character is a letter or `_`, or a letter, a digit or `_` (ASCII only) | [`IsAsciiNameStart`], [`IsAsciiNameCharacter`] ([`StringHelper.h`]) | BaseLib |
 | Whether a character is white space as `#!text isspace` and `\s` have it (`\f` and `\v` too) | [`IsAsciiSpace`], not the six tests written out | BaseLib |
 | Whether a text has a word as a whole word, or starts with one (`const`, `override`) | [`ContainsWholeWord`], [`StartsWithWholeWord`], not strstr or strncmp, which find `const` in `constant` | BaseLib |
-| Whether a character can be in a C++ name | [`IsIdentifierCharacter`], [`IsIdentifierStart`] ([`CppCompilerLib/CPPNameCharacters.h`]) | CppCompilerLib |
-| The same over source text that isn't tokenised; skipping blanks, comments and strings; where a name starts; a line's `#` directive | [`FindSourceNameStart`], [`SkipSourceBlanks`], [`SkipSourceNonCode`], [`FindSourceDirective`] ([`IndexLib/SourceText.h`]) | IndexLib |
+| Whether a character can be in a C++ name | [`IsCPPNameCharacter`], [`IsCPPNameStart`] (UTF-8's bytes past ASCII count as letters); with `$` too, as the preprocessor's identifiers have it, [`IsIdentifierCharacter`], [`IsIdentifierStart`] ([`CppCompilerLib/CPPNameCharacters.h`]) | CppCompilerLib |
+| In source text that isn't tokenised: where the name that ends at a place starts; blanks, comments and strings stepped over; a line's `#` directive | [`FindSourceNameStart`], [`SkipSourceBlanks`], [`SkipSourceNonCode`], [`FindSourceDirective`] ([`IndexLib/SourceText.h`]) | IndexLib |
 | Whether a word is a C++ keyword | [`IsCPPKeyword`] | CppCompilerLib |
 | Text built up; numbers and padding appended | [`CChars`] (its Append functions) | BaseLib |
 | A number as hexadecimal digits, with zeros before them to a width (what `%X` and `%06x` give) | [`CChars::AppendHex`], [`CChars::AppendHexLower`] | BaseLib |
 | A block of memory's bytes as hexadecimal | [`CChars::AppendHexHiLo`], [`CChars::AppendHexLoHi`] | BaseLib |
 | One hexadecimal digit's value, or the digit of a value | [`GetCharHex`], [`GetHexChar`], not three range tests | BaseLib |
 | In an inspection's message: a function with its file and line; "and 3 other places"; which of two places comes first | [`CAnalysis::AppendPlace`], [`CAnalysis::AppendOtherPlaces`], [`CAnalysis::ComparePlaces`] | InspectionLib |
-| In a symbol's key: where the function's name starts and its `(` is; the name after the last `::` | [`CAnalysis::FindFunctionName`], [`CAnalysis::GetLocalName`] | InspectionLib |
+| In a symbol's key: where the function's name starts and its `(` is; a local's or a parameter's name, after its key's last colon (`@A.cpp:3:9:iCount`) | [`CAnalysis::FindFunctionName`], [`CAnalysis::GetLocalName`] | InspectionLib |
 
 ## Paths and files
 
@@ -74,7 +73,7 @@ out again more often than anything else (an empty test, a quoted append, a text 
 | Joining, splitting and collapsing paths; a file's name or extension | [`CFileUtil`] ([`CFileUtil::AppendToPath`], [`CFileUtil::SplitPath`], [`CFileUtil::CollapsePath`], [`CFileUtil::FindExtension`]) | BaseLib |
 | A path given as a `const char*` looked into where it is, nothing copied: whether a character separates folders (either slash), the last separator, the file's name, its extension, where its name ends without the extension | [`IsPathSeparator`], [`FindLastPathSeparator`], [`FindPathFileName`], [`FindPathExtension`], [`FindPathStemEnd`] (the stem is from FindPathFileName to it) | BaseLib |
 | A path made relative to a folder (`../` for each folder left) | [`CFileUtil::RelativePath`] ([`FileUtil.h`]) | BaseLib |
-| The same with either separator, and a relative path made whole from a folder | [`MakeRelativePath`], [`FullPathFrom`] ([`BuildLib/BuildWorkspace.h`]) | BuildLib |
+| The same into another text, names compared without case on every platform; and a relative path made whole from a folder | [`MakeRelativePath`], [`FullPathFrom`] ([`BuildLib/BuildWorkspace.h`]) | BuildLib |
 | Whether a file is there, its size, copying, deleting, renaming over another ([`CFileUtil::Rename`]), making folders | [`CFileUtil`] | BaseLib |
 | The files of a folder, by extension or by name | [`CFileUtil::FindFilesWithExtension`], [`CFileUtil::FindFilesWithNameContaining`] | BaseLib |
 | Files changing in folders, told as they change (written, made, deleted, renamed) by a thread of its own; many files' stamps kept and compared off the caller's thread | [`CDirectoryWatcher`] ([`CDirectoryWatcher::TakeChanges`], [`CDirectoryWatcher::Track`], [`CDirectoryWatcher::CompareTracked`]); a set of files' stamps brought up to date ([`UpdateFileStamps`]) | BaseLib |
@@ -92,7 +91,7 @@ out again more often than anything else (an empty test, a quoted append, a text 
 | Waiting for something another thread does | [`CConditionVariable`] | BaseLib |
 | A thread of its own | [`CNativeThread`]; how many to start, [`NumHardwareThreads`] | BaseLib |
 | Another program run: its output read as it comes, or waited for; this program started again; a file opened in the program the system has for it | [`CProcess`]; [`ForkProcess`]; [`OpenFileWithSystemProgram`], not ShellExecute or a fork and exec of its own ([`ThreadLib/ProcessFork.h`]) | ThreadLib |
-| How far some work has got, told by its thread and shown by another; parts of work each telling their share | [`CWorkProgress`]; [`CScene::ReadFile`] takes one | BaseLib |
+| How far some work has got, told by its thread and shown by another; parts of work each telling their share | [`CWorkProgress`]; [`CScene::ReadFile`] takes one | BaseLib, SupportLib |
 | Saying which thread a function runs on, for the analyser | [`THREAD_ROLE`], [`THREAD_RUNS`], [`THREAD_ON`] and the rest ([`ThreadRole.h`]) | BaseLib |
 
 ## Sorting, searching and hashing
@@ -113,7 +112,7 @@ out again more often than anything else (an empty test, a quoted append, a text 
 | An array's memory moved into another array, nothing copied (the kept elements gathered, then made the member) | [`CArrayBlockBase::TakeFrom`], not Kill and a memcpy of the array object | BaseLib |
 | Where a pointer is in an array of pointers | [`CArrayTemplatePtr::Find`] | BaseLib |
 | A hash of bytes or of an integer | [`HashBytes`], [`HashMix32`], [`HashMix64`] | BaseLib |
-| Counting and finding bits; the lowest set bit of a number (a power of two's shift); whether a 32 bit number is a power of two | [`CountBits`], [`FindNextSetBitLarge`], [`FindFirstSetBit`], [`IsPowerOfTwo`] ([`IntegerHelper.h`]) | BaseLib |
+| Counting and finding bits; the lowest set bit of a number (a power of two's shift); whether a 32 bit number is a power of two | [`CountBits`], [`FindNextSetBitLarge`], [`FindFirstSetBit`], [`IsPowerOfTwo`] (true for 0 too: test for 0 first) ([`IntegerHelper.h`]) | BaseLib |
 | In the compiler's intermediate code: each use of a value in turn; a use changed; every use of one value made another; how often each temporary is used | [`CIRFunction::FirstUse`], [`CIRFunction::NextUse`], [`CIRFunction::SetUse`], [`CIRFunction::ReplaceUses`], [`CIRFunction::CountUses`], not a walk of every block's phis, instructions and jump | CppCompilerLib |
 | Copies that all happen at once (the phis' on a jump) put in an order that loses no value, a value saved where they form a ring | [`CIRBackend::ParallelCopy`] | CppCompilerLib |
 | In the intermediate code: the instruction or phi that defines a temporary, its block, its index in the block, how many uses it has | [`CIRDefinitions`] ([`CIRDefinitions::Instruction`], [`CIRDefinitions::Phi`], [`CIRDefinitions::Block`], [`CIRDefinitions::Index`], [`CIRDefinitions::NumUses`], [`CIRDefinitions::DefinedBy`]), not a table of the pass's own or a walk of the block | CppCompilerLib |
@@ -123,12 +122,12 @@ out again more often than anything else (an empty test, a quoted append, a text 
 
 ## In the IDE
 
-The IDE's features share helpers that are the IDE's own, in its application and not in a library.  A reading of
-the IDE's longest functions found these the ones most often written out again beside them.
+Most of the helpers the IDE's features share are the IDE's own, in its application (HCP65IDE in the Library column).
+The rest are in the libraries it is built on.
 
 | Need | Use | Library |
 |---|---|---|
-| A line and column made an offset into a file's text, and back; a syntax range's two offsets; a run of tokens' offsets | [`FindIDETextOffset`], [`FindIDELineColumn`], [`FindIDERangeOffsets`], [`CIDERefactorUnit::GetTokensOffsets`].  FindIDETextOffset walks from the text's start each time: for many places in one text go forward with a [`SIDELineCounter`], and in an editor ask it ([`CTextArea::GetLineStart`], [`CTextArea::FindLine`]) | HCP65IDE |
+| A line and column made an offset into a file's text, and back; a syntax range's two offsets; a run of tokens' offsets | [`FindIDETextOffset`], [`FindIDELineColumn`], [`FindIDERangeOffsets`], [`CIDERefactorUnit::GetTokensOffsets`].  FindIDETextOffset walks from the text's start each time: for many places in one text go forward with a [`SIDELineCounter`], and in an editor ask it ([`CTextArea::GetLineStart`], [`CTextArea::FindLine`]) | HCP65IDE, WindowLib |
 | Where the line at an offset starts and ends, and where the next begins | [`FindSourceLineStart`] ([`IndexLib/SourceText.h`]), [`FindIDELineEnd`], [`FindIDENextLine`] | HCP65IDE, IndexLib |
 | A line's text from a file that may not be open, its indent taken off (a row of results) | [`CIDEFileLines`] ([`CIDEFileLines::AppendLine`]), which keeps the file it read last | HCP65IDE |
 | Blanks skipped, forward or back; the comment over a place; a deletion widened to its whole lines, its comment and one of the blank lines round it | [`SkipIDEWhiteSpace`], [`SkipIDEWhiteSpaceBack`], [`SkipIDEBlanksBack`], [`SkipIDEBlanksAndReturns`], [`FindSourceCommentStart`] ([`IndexLib/SourceText.h`]), [`ExtendIDEDeletion`] | HCP65IDE, IndexLib |
@@ -141,7 +140,7 @@ the IDE's longest functions found these the ones most often written out again be
 | A symbol's key taken apart: its scope, its name, its parameters, its name with its scopes; whether a key is a class's | [`SplitIDESymbolKey`], [`GetIDESymbolScope`], [`GetIDESymbolName`], [`GetIDEScopedName`], [`FindIDENameInKey`], [`CIDECodeModel::IsClassKey`], not strchr and strrchr on the key | HCP65IDE |
 | A place in a file copied, moved, sorted or freed; which of two places comes first; whether a place is in a range | [`SIDELocation::Init`] from another, [`MoveIDELocation`], [`SortIDELocations`], [`KillIDELocations`], [`ComesBeforeIDEPlace`], [`SIDEFileRange::Has`], not the struct copied and its file name made again | HCP65IDE |
 | A refactoring's changes to several files: given in any order, refused if they overlap or the code stops compiling, made as one undo | [`CIDEFileEdits`] ([`CIDEFileEdits::GetEdits`], [`CIDEFileEdits::HasOverlap`], [`CIDEFileEdits::CountNewErrors`], [`CIDEFileEdits::Apply`]) and each file's [`CIDETextEdits`]; a line put before a statement, [`InsertIDELineBefore`] | HCP65IDE |
-| What the index knows of a symbol: its kind, where it is defined (or else declared), every place it is named; the members of a class; a file's index | [`CIDECodeModel::GetSymbolKind`], [`CIDECodeModel::FindDefinition`], [`CIDECodeModel::GetSymbolLocations`], [`CIDECodeModel::FindMembersOf`], [`CWorkspaceIndex::FindProjectFileIndex`], [`CCPPIndex::FindFileIndex`]; not every location fetched to learn the kind, nor every file name compared | HCP65IDE |
+| What the index knows of a symbol: its kind, where it is defined (or else declared), every place it is named; the members of a class; a file's index | [`CIDECodeModel::GetSymbolKind`], [`CIDECodeModel::FindDefinition`], [`CIDECodeModel::GetSymbolLocations`], [`CIDECodeModel::FindMembersOf`], [`CWorkspaceIndex::FindProjectFileIndex`], [`CCPPIndex::FindFileIndex`]; not every location fetched to learn the kind, nor every file name compared | HCP65IDE, IndexLib, CppCompilerLib |
 | A file parsed for a refactoring, once however many places in it are looked at | [`CIDERefactorUnits`] ([`CIDERefactorUnits::Get`]), a member of the feature, not a [`CIDERefactorUnit`] made and parsed for each place | HCP65IDE |
 | In a parsed file: the token at a place, the node of tokens, the node round it of a kind, a node's place in the text, its tokens' text, an expression's declared type | [`CIDERefactorUnit::FindTokenAt`], [`CIDERefactorUnit::FindNodeOfTokens`], [`CIDERefactorUnit::FindNodeAt`], [`CIDERefactorUnit::FindAncestor`], [`CIDERefactorUnit::GetRange`], [`CIDERefactorUnit::GetTokensRange`], [`CIDERefactorUnit::AppendTokens`], [`CIDERefactorUnit::IsToken`], [`CIDERefactorUnit::AppendDeclaredType`]; a declarator's outermost declarator and what declares it, [`CIDERefactorUnit::FindOutermostDeclarator`], [`CIDERefactorUnit::FindDeclarationOf`] | HCP65IDE |
 | A list split at its commas outside brackets, comments and literals; a < and the > that closes it; the names a template<...> declares | [`SplitSourceTopLevel`], [`FindSourceAngleBrackets`], [`FindSourceTemplateParameterNames`], not Split on ',' (which breaks a default holding a comma) | IndexLib |
