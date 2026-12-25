@@ -1,5 +1,4 @@
-Status: in progress 2026-12-24 — A (clauses 2-16 swept and fixed), B2-B117, B119, C1-C3, D1 (freestanding headers) and E done; B118 planned; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B118, when I say so
+Status: in progress 2026-12-25 — A (clauses 2-16 swept and fixed), B2-B119, C1-C3, D1 (freestanding headers) and E done; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2232,15 +2231,21 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         a. The class that has the overload is the pointer's, an exact match, or a base of it, a conversion.
         b. As B66's c.
       Built: CCPPOverloads::OverloadRank, HasOverloadOfType before.
-  118. Planned (added 2026-12-23, the user's standing rule; it stopped the HCP65's kernal building, BaseLib's
+  118. Built 2026-12-25 (added 2026-12-23, the user's standing rule; it stopped the HCP65's kernal building, BaseLib's
       XMLFile.cpp): valid code refused.  A member defined outside its class can't name a private or protected type of
       the class in its parameters, its return type or a static member's type, nor can a friend: "The member is private"
-      ([class.access] 6).  The conformance case is there, not passing: AccessPrivateTypeInMemberDefinitions (Access
-      Control, Not implemented).
+      ([class.access] 6).  The conformance case was there, not passing: AccessPrivateTypeInMemberDefinitions.
         a. The access of the names in a declarator is asked once what it declares is known, as a member of its class or
            a friend of it.
         b. As B66's c, and the case is taken off the not passing lists.
         c. CXMLFile::SReading (BaseLib) is private again: it is public only for this.
+      Built: CCPPAccess::IsInMemberOf asks what the declaration round the name declares (QualifyingClass, IsNestedIn),
+      and IsFriendFunction whether that is the friend (IsFriendDeclaration).  Nothing is put off: the binder checks
+      access once the declarator is parsed.  A type named for several declarators is asked of each (Check,
+      SpecifiersDeclaration), so A::I A::x, y; is refused for y.  With it: a class nested in A and defined outside it
+      names A's private types in its own members, which was refused too ([class.access.nest] 1).  Eight cases beside
+      the first in Clause11u.txt.  The code written for TestSupportLib65's units is the same as before on both
+      processors.
   119. Built 2026-12-24 (added 2026-12-24, the user's standing rule; found by the analysis of BaseLib's fault H8): the
       index's reading of the host's code, not the compiler's of a 65's.  g++ defines __INT_MAX__ and the index didn't, so
       <limits.h>'s INT_MAX was 0 in an #if, and BaseLib's PrimitiveTypes.h declared no longint or ulongint.  A cast to
@@ -2264,7 +2269,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
   programs no __HCP65_COPROCESSOR__ and finds DRGView no HCP65User.h, so they are its settings' and not the
   compiler's.  The rest, looked through by their messages, are the host's: its system headers, GCC's built-ins and
   extensions, and int128 as longint; but for one, CPPPreprocessor.cpp's GetDirectiveHandler, a protected type named in
-  a member's definition (AccessPrivateTypeInMemberDefinitions).
+  a member's definition (AccessPrivateTypeInMemberDefinitions; none since B118).
 
 C. Checks that are owed.
    1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

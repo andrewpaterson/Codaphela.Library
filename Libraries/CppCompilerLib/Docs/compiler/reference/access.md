@@ -419,12 +419,39 @@ part is a private member, whose name is refused outside
 ## Where access is checked
 
 <!-- tests AccessPrivateStaticDefinition AccessDefaultArgument AccessDefaultTemplateArgumentRefused
-AccessTemplateCheckedWhenInstantiated AccessTemplateInstanceRefused -->
+AccessTemplateCheckedWhenInstantiated AccessTemplateInstanceRefused
+AccessPrivateTypeInMemberDefinitions AccessPrivateTypeDeclaratorForms
+AccessPrivateTypeClassTemplateMembers AccessPrivateTypeFriendClassMembers
+AccessProtectedTypeInDerivedMember AccessPrivateTypeNestedDefinedOutside
+AccessPrivateTypeOtherMemberRefused AccessPrivateTypeSecondDeclaratorRefused
+AccessPrivateTypeBlockDeclarationRefused -->
 
 A member defined outside its class is checked as if written in it ([class.access] p6): a static
 member's initialiser, `int C::s = Seed();` with `Seed` private, is taken
-`#!case AccessPrivateStaticDefinition`, as are a member function's body and the rest of its
-declarator after its name.  A default argument is checked where it is written, not where a call
+`#!case AccessPrivateStaticDefinition`, as is a member function's body.
+
+The whole of its declaration is checked so, what comes before its name too.  With `I` a private
+type of `A`, each of these is taken:
+
+- the return type of `A::I A::f()`, a parameter of `int A::g(I p)`, the type of `A::I A::x = 2;`,
+  and both types of a friend, `A::I h(A::I p)` `#!case AccessPrivateTypeInMemberDefinitions`;
+- a constructor's parameter, a trailing return type, an array's bound, and a member of a class
+  that a `typedef` names `#!case AccessPrivateTypeDeclaratorForms`;
+- the same in the members of a class template `#!case AccessPrivateTypeClassTemplateMembers`, and
+  of a class that is a friend of `A` `#!case AccessPrivateTypeFriendClassMembers`;
+- a base's protected type, in a member of the derived class
+  `#!case AccessProtectedTypeInDerivedMember`;
+- `I` in a class nested in `A` and defined outside it, `class A::B { ... };`, and in that class's
+  members `#!case AccessPrivateTypeNestedDefinedOutside`.
+
+What is declared decides it ([`CCPPAccess::IsInMemberOf`]), so `int B::f(A::I p)` is refused
+`#!case AccessPrivateTypeOtherMemberRefused`.  A type before several declarators must be one that
+each may name: `A::I A::x = 2, y = 3;` is refused for `y`
+`#!case AccessPrivateTypeSecondDeclaratorRefused`.  A friend declared again in another function's
+body, `int h(A::I);`, is refused, as it is that function that names the type
+`#!case AccessPrivateTypeBlockDeclarationRefused`.
+
+A default argument is checked where it is written, not where a call
 uses it ([class.access] p8): a public `F(int x = Def())` with `Def` private is called outside the
 class `#!case AccessDefaultArgument`.  A default template argument is checked where it is written
 too ([class.access] p9): N4140's `D<C<B> >` whose default argument names a protected `typedef` is
@@ -440,13 +467,9 @@ parameter is refused only in the instance that names it `#!case AccessTemplateIn
 is made of.  A member function template of the class, a member function of a class
 template, and a default argument of one, are checked as the class's members.
 
-The compiler departs from these in the declarations written outside a class: a private type named
-in the declaration of a member defined outside its class, or of a friend, is refused, "The member
-is private", where only the body and an initialiser are taken.  The return type of `A::I A::f()`,
-the type of `A::I A::x = 2;`, a parameter of `int A::f(I p)` and the friend `A::I g(A::I p)` are
-refused, though C++14 takes all four ([class.access] p6, p7).  The base list is checked less than
-C++14 asks: a class may derive from another's private or protected nested class,
-`struct D : A::B`, without being its friend or derived from `A`.
+The compiler departs from these in the base list, which is checked less than C++14 asks: a class may
+derive from another's private or protected nested class, `struct D : A::B`, without being its friend
+or derived from `A`.
 
 A default argument of a function that isn't a member, naming a private member, is refused only when
 a call uses it; C++14 refuses the declaration.  And a private member named in a constant that is
@@ -463,9 +486,9 @@ access are laid out is left open by [class.mem] p13, and given on [Classes](clas
 
 ## Where the compiler differs
 
-<!-- tests AccessFriendByNameOnlyRefused AccessPrivateTypeInMemberDefinitions -->
+<!-- tests AccessFriendByNameOnlyRefused -->
 
-Each has a case giving what C++14 asks, which the compiler doesn't pass yet.
+A friend known by its name has a case giving what C++14 asks, which the compiler doesn't pass yet.
 
 The compiler accepts these, which C++14 refuses:
 
@@ -490,9 +513,6 @@ The compiler accepts these, which C++14 refuses:
 
 It refuses these, which C++14 takes:
 
-- A private type named in the declaration of a member defined outside its class, or of a friend:
-  its return type, a static member's type, its parameters ([class.access] p6,
-  `#!case AccessPrivateTypeInMemberDefinitions`).
 - The uses a friend `typedef` of a class or a friend template parameter would allow
   ([class.friend] p3).
 

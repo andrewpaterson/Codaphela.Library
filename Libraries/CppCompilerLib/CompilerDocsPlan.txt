@@ -700,7 +700,7 @@ in passing; each says what was done with it, if anything.
     p16 to p6, p11.
 157. access.md: a private type in a declaration written outside the class is refused ("The member is private"): A::I
     A::f(), A::I A::x = 2;, int A::f(I p), a friend A::I g(A::I); [class.access] p6, p7 allow them.
-    Case AccessPrivateTypeInMemberDefinitions, not passing.
+    Case AccessPrivateTypeInMemberDefinitions, not passing.  Fixed 2026-12-25 (Cpp14CompliancePlan.txt B118).
 158. access.md: a class template's instances are one class for access (CPPAccess.h's comment says so): Box<int> reads
     Box<char>'s private members, and friend struct Box<int>; makes every Box a friend.
 159. access.md: a friend function is known by its name alone (CCPPAccess::IsFriendFunction): every function of that name
