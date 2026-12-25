@@ -1528,6 +1528,32 @@ void TestInitPoint(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Digits lost before an operation are lost in its answer.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUnderflowCarried(void)
+{
+	CNumber		cNumber;
+	CNumber		cOther;
+
+	cOther.Init("0.12345678901234567890");
+	AssertTrue(cOther.IsUnderflow());
+	AssertTrue(cNumber.Init(2)->Add(&cOther)->IsUnderflow());
+	AssertTrue(cNumber.Init(2)->Multiply(&cOther)->IsUnderflow());
+	AssertTrue(cNumber.Init(0)->Multiply(&cOther)->IsUnderflow());
+	AssertTrue(cNumber.Init(&cOther)->Multiply(cOther.Init(2))->IsUnderflow());
+	AssertTrue(cNumber.Divide(cOther.Init(2))->IsUnderflow());
+	cOther.Init("0.1250000000000000001");
+	AssertTrue(cNumber.Init(2)->Divide(&cOther)->IsUnderflow());
+	AssertNumber("16", &cNumber);
+	AssertFalse(cNumber.Init(2)->Multiply(cOther.Init(3))->IsUnderflow());
+	AssertFalse(cNumber.Init(1)->Divide(cOther.Init(4))->IsUnderflow());
+	AssertFalse(cNumber.Init(2)->Multiply(cOther.Init(0))->IsUnderflow());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNumber(void)
@@ -1577,6 +1603,7 @@ void TestNumber(void)
 	TestNumberEqualsEitherWay();
 	TestOverflowSign();
 	TestInitPoint();
+	TestUnderflowCarried();
 
 	NumberKill();
 	TypeConverterKill();

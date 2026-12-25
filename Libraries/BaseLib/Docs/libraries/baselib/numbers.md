@@ -107,10 +107,10 @@ powers, logarithms and the modulus do the same.
 
 **The arithmetic cuts lost decimals and doesn't round them.**  1 / 3 is 0.3333333333333333 and 2 / 3 is
 0.6666666666666666, both with underflow set; 1 / 8 is 0.125 with nothing set.  Underflow is not an error and nothing
-stops on it.  A sum also takes the underflow of the number added, so the flag says some digit was lost somewhere on
-the way to this value.  The functions whose answers rarely end are rounded instead: the roots, a power that isn't a
-whole number, the exponential and the logarithms work with decimals to spare and round at the end, so the cube root of
-27 is 3.
+stops on it.  A sum, a difference, a product or a quotient also takes the underflow of the numbers that went into it,
+so the flag says some digit was lost somewhere on the way to this value.  The functions whose answers rarely end are
+rounded instead: the roots, a power that isn't a whole number, the exponential and the logarithms work with decimals
+to spare and round at the end, so the cube root of 27 is 3.
 
 A copy to a smaller size follows the same rules.  Copied into a number of 4 and 2, 123.456 became 123.45 with
 underflow, and 123456 became an overflow.
