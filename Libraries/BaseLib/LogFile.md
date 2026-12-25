@@ -416,15 +416,21 @@ Logs an error that the file couldn't be flushed to disk, naming it, and returns 
 
 Appends pcFile's name to pszDest, or "Without Name" if it has none.
 
+### [`CLogFile::CommandErrorString`]
+
+Initialises pszDest with an error about a command: the method, szCouldNot (what couldn't be done, up to the
+command's kind), the kind, szOnFile (what follows it, up to the file's name) and the name.  The caller kills
+pszDest.
+
 ### [`CLogFile::ExecuteCommandErrorString`]
 
 Initialises pszDest with the error for a command Commit couldn't carry out: the method, the command's kind and the
-file's name.  The caller kills pszDest.
+file's name (CommandErrorString).  The caller kills pszDest.
 
 ### [`CLogFile::AddCommandErrorString`]
 
 Initialises pszDest with the error for a command that can't be logged before Begin: the method, the command's kind
-and the file's name.  The caller kills pszDest.
+and the file's name (CommandErrorString).  The caller kills pszDest.
 
 ### [`CLogFile::AddOpenCommand`]
 

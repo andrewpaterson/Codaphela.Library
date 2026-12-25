@@ -78,6 +78,7 @@ protected:
 	bool					FailFlush(char* szMethod, CAbstractFile* pcFile);
 
 	void					GetSafeFilename(CChars* pszDest, CAbstractFile* pcFile);
+	void					CommandErrorString(CChars* pszDest, char* szMethod, const char* szCouldNot, const char* szOnFile, CLogFileCommand* psCommand, CAbstractFile* pcFile);
 	void					ExecuteCommandErrorString(CChars* pszDest, char* szMethod, CLogFileCommand* psCommand, CAbstractFile* pcFile);
 	void					AddCommandErrorString(CChars* pszDest, char* szMethod, CLogFileCommand* psCommand, CAbstractFile* pcFile);
 
