@@ -299,6 +299,7 @@ void* CMapBlock::PrivatePut(const void* pvKey, size iKeySize, const void* pvData
 	}
 	else
 	{
+		mpcMalloc->Free(psNode);
 		return NULL;
 	}
 }
@@ -527,6 +528,10 @@ bool CMapBlock::WriteMapBlockHeader(CFileWriter* pcFileWriter)
 	bool	bResult;
 
 	InsertHoldingIntoSorted();
+	if (mapArray.GetHoldingSize() != 0)
+	{
+		return gcLogger.Error2(__METHOD__, " There is no memory to merge the map's nodes.", NULL);
+	}
 
 	bResult = WriteMallocator(pcFileWriter, mpcMalloc);
 	if (!bResult)
