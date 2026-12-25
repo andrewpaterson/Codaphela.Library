@@ -576,6 +576,26 @@ void TestMemoryQueueBacklog(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A queue with no block holds nothing, and dropping nothing from it does nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMemoryQueueNoBlock(void)
+{
+	CMemoryQueue	cQueue;
+	lsize			uiSize;
+
+	cQueue.Init(NULL, 0);
+	AssertNull(cQueue.Push(1));
+	AssertNull(cQueue.Peek(&uiSize));
+	AssertLSize(0, uiSize);
+	AssertFalse(cQueue.Pop());
+	AssertTrue(cQueue.Drop(NULL));
+	cQueue.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMemoryQueue(void)
@@ -587,6 +607,7 @@ void TestMemoryQueue(void)
 	TestMemoryQueueRemap();
 	TestMemoryQueueOverlapping();
 	TestMemoryQueueBacklog();
+	TestMemoryQueueNoBlock();
 
 	TestStatistics();
 }
