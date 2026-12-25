@@ -58,15 +58,17 @@ Adds a new record at oi, with a name or without.  The public forms are `Add(oi, 
 an unnamed record, and the two that take a name, as a string or a [`CChars`], which log an error for a NULL name.
 The private form takes the name's length and does the work:
 
-1. With a name, it adds the name to mcNames ([`CNamedIndexes::Add`]), which fails if the name is empty or taken.
-2. It builds the header and data in one block and adds it to mcData.
-3. If that fails, it removes the name again.
+1. It makes room for the header and data in one block, on the stack or, past 2KB, allocated.
+2. With a name, it adds the name to mcNames ([`CNamedIndexes::Add`]), which fails if the name is empty or taken.
+3. It builds the header and data in the block and adds it to mcData.
+4. If that fails, it removes the name again.
 
 - `oi`: the new record's index; it mustn't hold a record.
 - `szName`: the name, or NULL in the private form for no name.
 - `pvData`: the record's data.
 - `uiDataSize`: its size in bytes.
-- Returns: false, logging an error, if the data is NULL or empty; false if the name or the index is taken.
+- Returns: false, logging an error, if the data is NULL or empty; false if the name or the index is taken, or there
+  is no memory for the block.
 
 ### [`CNamedIndexedData::Set`]
 
@@ -79,7 +81,7 @@ The name stays: one given must be as long as the record's (only the lengths are 
 can't be given one.  Either mistake logs "Old Name ... may not be different" and fails.
 
 - `uiDataSize`: the new size in bytes; 0 keeps the present size.
-- Returns: false if the record doesn't exist or mcData can't set it.
+- Returns: false if the record doesn't exist, there is no memory for the new one, or mcData can't set it.
 
 ### [`CNamedIndexedData::ReadHeader`]
 
@@ -118,7 +120,7 @@ record's size, so a record of any size is returned whole.
 - `puiDataSize`: set to the data's size, if not NULL.
 - `pvData`: where the data goes; NULL to get only the size.
 - `uiMaxDataSize`: the most bytes copied; 0 for all.
-- Returns: false if there is no such record or it can't be read.
+- Returns: false if there is no such record, or it can't be read or there is no memory to read it into.
 
 ### [`CNamedIndexedData::GetWithName`]
 
@@ -173,15 +175,15 @@ the longest name with its zero and iMaxDataSize bytes, and copies the data out.
 - `pvData`: where the record's data goes; not written when iMaxDataSize is 0.
 - `piDataSize`: set to the data's whole size, if not NULL.
 - `iMaxDataSize`: the most bytes copied.  Unlike Get's, 0 copies nothing.
-- Returns: the record's index; [`INVALID_O_INDEX`] if there are no records, or if the first couldn't be read, which
-  logs an error.
+- Returns: the record's index; [`INVALID_O_INDEX`] if there are no records, or if the first couldn't be read or there
+  is no memory for iMaxDataSize bytes, which logs an error.
 
 ### [`CNamedIndexedData::IndexIterate`]
 
 Gives the next record of a walk StartIndexIteration began, with the same parameters.
 
-- Returns: the record's index; [`INVALID_O_INDEX`] at the end, or if the record couldn't be read, which logs an error
-  and ends the walk early.
+- Returns: the record's index; [`INVALID_O_INDEX`] at the end, or if the record couldn't be read or there is no memory
+  for it, which logs an error and ends the walk early.
 
 ### [`CNamedIndexedData::CopyIterated`]
 

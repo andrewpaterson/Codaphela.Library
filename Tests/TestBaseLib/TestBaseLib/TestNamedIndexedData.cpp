@@ -25,6 +25,15 @@
 #endif // BUILD_64
 
 
+//More bytes than a program can be given.  malloc takes no more than a pointer can count, and lsize is wider than that
+//in a 32 bit program.
+#ifdef BUILD_64
+static volatile lsize	guiTooMuchMemory = MAX_LSIZE / 2;  //Volatile, so that a compiler can't warn of the size.
+#else
+static volatile lsize	guiTooMuchMemory = 0xF0000000;
+#endif // BUILD_64
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1985,6 +1994,74 @@ void TestNamedIndexedDataIterateLongestName(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestNamedIndexedDataOutOfMemory(void)
+{
+	CNamedIndexedData					cDatabase;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CLifeInit<CNamedIndexesConfig>		cNamedConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cIndexEvictionStrategy;
+	CIndexTreeEvictionStrategyRandom	cNamedEvictionStrategy;
+	CFileUtil							cFileUtil;
+	SIndexTreeFileIterator				sIter;
+	SLogConfig							sLogConfig;
+	char								szData[8];
+	lsize								uiSize;
+	lsize								uiMaxDebugSize;
+
+	cFileUtil.RemoveDir("Output" _FS_ "DatabaseNoMemory");
+	cController.Init("Output" _FS_ "DatabaseNoMemory" _FS_ "R", "Output" _FS_ "DatabaseNoMemory" _FS_ "W");
+	cController.SetSync(DS_No);
+	cIndexEvictionStrategy.Init(32);
+	cNamedEvictionStrategy.Init(32);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
+
+	cController.Begin();
+	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
+	strcpy(szData, "1234567");
+
+	//No memory for the record: none is added, nor its name.
+	uiMaxDebugSize = guiMaxDebugAllocatorSize;
+	InitAllocatorDebug(MAX_LSIZE);
+	AssertFalse(cDatabase.Add(1LL, szData, guiTooMuchMemory));
+	AssertFalse(cDatabase.Add(1LL, "One", szData, guiTooMuchMemory));
+	AssertFalse(cDatabase.Contains(1LL));
+	AssertFalse(cDatabase.Contains("One"));
+
+	//Nor for a new one: the record keeps what it had.
+	AssertTrue(cDatabase.Add(1LL, "One", szData, 8));
+	AssertFalse(cDatabase.Set(1LL, szData, guiTooMuchMemory));
+	memset(szData, 0, 8);
+	AssertTrue(cDatabase.Get(1LL, &uiSize, szData, 8));
+	AssertLong(8, (int64)uiSize);
+	AssertString("1234567", szData);
+
+	//Nor to read one: a walk doesn't start, and one started ends.
+	sLogConfig = gcLogger.SetSilent();
+	AssertLong((int64)INVALID_O_INDEX, (int64)cDatabase.StartIndexIteration(&sIter, szData, &uiSize, guiTooMuchMemory));
+	AssertFalse(sIter.IsLive() && (sIter.iKeyLength != 0));
+	sIter.Kill();
+	AssertLong(1LL, (int64)cDatabase.StartIndexIteration(&sIter, szData, &uiSize, 8));
+	AssertLong((int64)INVALID_O_INDEX, (int64)cDatabase.IndexIterate(&sIter, szData, &uiSize, guiTooMuchMemory));
+	AssertFalse(sIter.IsLive());
+	gcLogger.SetConfig(&sLogConfig);
+	InitAllocatorDebug(uiMaxDebugSize);
+
+	cDatabase.Flush();
+	cController.End();
+	cDatabase.Kill();
+	cNamedEvictionStrategy.Kill();
+	cIndexEvictionStrategy.Kill();
+	cController.Kill();
+	cFileUtil.RemoveDir("Output" _FS_ "DatabaseNoMemory");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestNamedIndexedData(void)
 {
 	TypeConverterInit();
@@ -2012,6 +2089,7 @@ void TestNamedIndexedData(void)
 	TestNamedIndexedDataUnreadable();
 	TestNamedIndexedDataWriteFails();
 	TestNamedIndexedDataIterateLongestName();
+	TestNamedIndexedDataOutOfMemory();
 
 	TestStatistics();
 	DataMemoryKill();

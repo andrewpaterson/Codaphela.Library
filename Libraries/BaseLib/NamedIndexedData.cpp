@@ -118,14 +118,20 @@ bool CNamedIndexedData::Add(OIndex oi, const char* szName, int iNameLength, void
 			return gcLogger.Error2(__METHOD__, " Cannot add Name [", szName, "] with Index [", IndexToString(oi), "] with empty data.", NULL);
 		}
 
-		bResult = mcNames.Add(szName, iNameLength, oi);
-		if (!bResult)
+		sSize = NamedIndexedHeaderSize(iNameLength, uiDataSize);
+		pcHeader = (CNamedIndexedHeader*)cStack.Init(sSize);
+		if (pcHeader == NULL)
 		{
+			cStack.Kill();
 			return false;
 		}
 
-		sSize = NamedIndexedHeaderSize(iNameLength, uiDataSize);
-		pcHeader = (CNamedIndexedHeader*)cStack.Init(sSize);
+		bResult = mcNames.Add(szName, iNameLength, oi);
+		if (!bResult)
+		{
+			cStack.Kill();
+			return false;
+		}
 		pcHeader->Init(szName, iNameLength, pvData, uiDataSize);
 
 		bResult = mcData.Add(oi, pcHeader, sSize);
@@ -146,6 +152,11 @@ bool CNamedIndexedData::Add(OIndex oi, const char* szName, int iNameLength, void
 
 		sSize = NamedIndexedHeaderSize(uiDataSize);
 		pcHeader = (CNamedIndexedHeader*)cStack.Init(sSize);
+		if (pcHeader == NULL)
+		{
+			cStack.Kill();
+			return false;
+		}
 		pcHeader->Init(pvData, uiDataSize);
 
 		bResult = mcData.Add(oi, pcHeader, sSize);
@@ -336,6 +347,12 @@ bool CNamedIndexedData::Set(OIndex oi, const char* szName, int iNameLength, void
 			}
 			sSize = NamedIndexedHeaderSize(iNameLength, uiDataSize);
 			pcHeaderSet = (CNamedIndexedHeader*)cStackSet.Init(sSize);
+			if (pcHeaderSet == NULL)
+			{
+				cStackGet.Kill();
+				cStackSet.Kill();
+				return false;
+			}
 			pcHeaderSet->Init(szName, iNameLength, pvData, uiDataSize);
 
 			bResult = mcData.Set(oi, pcHeaderSet, sSize);
@@ -496,7 +513,7 @@ bool CNamedIndexedData::GetWithName(OIndex oi, CChars* pszName, lsize* puiDataSi
 	{
 		cStack.Kill();
 		pcHeader = (CNamedIndexedHeader*)cStack.Init(uiDataSize);
-		bResult = mcData.Get(oi, &uiDataSize, pcHeader, uiDataSize);
+		bResult = (pcHeader != NULL) && mcData.Get(oi, &uiDataSize, pcHeader, uiDataSize);
 	}
 
 	if (bResult)
@@ -592,7 +609,7 @@ bool CNamedIndexedData::Get(OIndex oi, lsize* puiDataSize, void* pvData, lsize u
 		{
 			cStack.Kill();
 			pcHeader = (CNamedIndexedHeader*)cStack.Init(uiDataSize);
-			bResult = mcData.Get(oi, &uiDataSize, pcHeader, uiDataSize);
+			bResult = (pcHeader != NULL) && mcData.Get(oi, &uiDataSize, pcHeader, uiDataSize);
 			if (!bResult)
 			{
 				cStack.Kill();
@@ -1165,6 +1182,13 @@ OIndex CNamedIndexedData::StartIndexIteration(SIndexTreeFileIterator* psIterator
 
 	iMaxDataAndHeaderSize = iMaxDataSize + sizeof(CNamedIndexedHeader) + MAX_KEY_SIZE + sizeof(char);  //The name's zero.
 	pcHeader = (CNamedIndexedHeader*)cStack.Init(iMaxDataAndHeaderSize);
+	if (pcHeader == NULL)
+	{
+		psIterator->Init();
+		gcLogger.Error2(__METHOD__, " Could not allocate [", LongToString((uint64)iMaxDataAndHeaderSize), "] bytes for a record.", NULL);
+		cStack.Kill();
+		return INVALID_O_INDEX;
+	}
 
 	oi = mcData.StartIteration(psIterator, pcHeader, &iDataSize, iMaxDataAndHeaderSize);
 	if (oi != INVALID_O_INDEX)
@@ -1191,6 +1215,13 @@ OIndex CNamedIndexedData::IndexIterate(SIndexTreeFileIterator* psIterator, void*
 
 	iMaxDataAndHeaderSize = iMaxDataSize + sizeof(CNamedIndexedHeader) + MAX_KEY_SIZE + sizeof(char);  //The name's zero.
 	pcHeader = (CNamedIndexedHeader*)cStack.Init(iMaxDataAndHeaderSize);
+	if (pcHeader == NULL)
+	{
+		psIterator->Kill();
+		gcLogger.Error2(__METHOD__, " Could not allocate [", LongToString((uint64)iMaxDataAndHeaderSize), "] bytes for a record.", NULL);
+		cStack.Kill();
+		return INVALID_O_INDEX;
+	}
 
 	oi = mcData.Iterate(psIterator, pcHeader, &iDataSize, iMaxDataAndHeaderSize);
 	if (oi != INVALID_O_INDEX)
