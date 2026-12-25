@@ -117,6 +117,13 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
 
 ## Rules for the code
 
+- Before searching the text for where a C++ symbol is defined, what uses, calls or overrides it, a class's bases and
+  derived classes, or the pages that name it, ask the running IDE's index with the `hcp65` tools (`find_symbol`,
+  `find_definition`, `find_usages`, `find_pages`, `find_hierarchy`, `find_callers`;
+  `../HCP65-IDE/HCP65IDE/HCP65IDE/Docs/ide/claude-tab.md`, "Asking the index").  It has unsaved edits, and tells one
+  class's `Init` from another's.  A search is still right for what isn't a name: comments, strings, build files,
+  assembly, code an `#if` leaves out.  With no IDE open on the code, or no such tools in the session, run
+  `hcp65index -usages` or search.
 - Before declaring a class or struct that holds other things (a list, a pool, a cache, a buffer kept) or hands
   out memory, look for one that exists: read the facilities page
   (`Libraries/BaseLib/Docs/libraries/facilities.md`) and Collection Choice (`baselib/choosing.md`
