@@ -161,6 +161,26 @@ CIndexTreeNode* CIndexTreeDataOrderer::GetLastTreeNode(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
+CIndexTreeNode* CIndexTreeDataOrderer::GetTreeNodeBefore(CIndexTreeNode* pcNode)
+{
+	SLLNode*	psNode;
+
+	psNode = mcDataOrder.GetPrev(pcNode->GetNodeData()->GetListNode());
+	if (psNode != NULL)
+	{
+		return mpcIndexTree->GetNodeForDataNode((CIndexTreeDataNode*)psNode);
+	}
+	else
+	{
+		return NULL;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CIndexTreeDataOrderer::RemapNode(CIndexTreeDataNode* psOldNode, CIndexTreeDataNode* psNewNode)
 {
 	mcDataOrder.RemapNode(psOldNode->GetListNode(), psNewNode->GetListNode());

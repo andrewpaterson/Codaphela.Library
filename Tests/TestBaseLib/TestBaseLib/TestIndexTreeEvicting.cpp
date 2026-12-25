@@ -1319,6 +1319,59 @@ void TestIndexTreeEvictingLookUpsMissing(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A key that starts all the others doesn't stop them being evicted.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeEvictingPrefix(void)
+{
+	CIndexTreeHelper						cHelper;
+	CDurableFileController					cController;
+	CTestIndexTreeEvicting					cIndexTree;
+	CIndexTreeEvictingAccess				cAccess;
+	CChars									szKey;
+	lsize									uiCutoff;
+	int										i;
+	int										iOver;
+
+	cHelper.Init("Output" _FS_"IndexTreeEvictingPrefix", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	uiCutoff = (lsize)((int32)256 * (int32)sizeof(CIndexTreeChildNode) + 4000);
+
+	cController.Begin();
+	AssertTrue(InitEvicting(&cIndexTree, &cController, NULL, uiCutoff, ITESST_Access));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringInt("Key", 1000));
+	iOver = 0;
+	for (i = 0; i < 100; i++)
+	{
+		szKey.Init("Key");
+		//noinspection HelperBypassed: that is another test's element
+		szKey.Append((char)('A' + i % 26));
+		szKey.Append((char)('a' + i / 26));
+		AssertTrue(cAccess.PutStringInt(szKey.Text(), i));
+		szKey.Kill();
+		iOver += (cIndexTree.GetSystemMemorySize() > uiCutoff);
+	}
+	AssertInt(0, iOver);
+	AssertTrue(cIndexTree.NumMemoryElements() < 60);
+	AssertInt(1000, cAccess.GetStringInt("Key"));
+	AssertInt(0, cAccess.GetStringInt("KeyAa"));
+	AssertInt(99, cAccess.GetStringInt("KeyVd"));
+	AssertLong(101, cIndexTree.NumElements());
+
+	AssertTrue(cIndexTree.Flush());
+	AssertTrue(cIndexTree.ValidateIndexTree());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeEvicting(void)
@@ -1341,6 +1394,7 @@ void TestIndexTreeEvicting(void)
 	TestIndexTreeEvictingEvictRemoved();
 	TestIndexTreeEvictingSmallCaches();
 	TestIndexTreeEvictingLookUpsMissing();
+	TestIndexTreeEvictingPrefix();
 	
 	TestStatistics();
 	DataMemoryKill();

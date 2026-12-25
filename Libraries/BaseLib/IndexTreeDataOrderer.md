@@ -124,7 +124,13 @@ puiDestKey and the data to pvDestData ([`CIndexTree::GetNodeKey`], [`CIndexTree:
 ### [`CIndexTreeDataOrderer::GetLastTreeNode`]
 
 Returns the tree node whose data is last on the list, or NULL if the list is empty.
-[`CIndexTreeEvictionStrategyDataOrderer::Run`] evicts that node.
+[`CIndexTreeEvictionStrategyDataOrderer::Run`] evicts that node, if it can go.
+
+### [`CIndexTreeDataOrderer::GetTreeNodeBefore`]
+
+Returns the tree node whose data is just before pcNode's on the list, or NULL if pcNode's is the first.
+
+- `pcNode`: a node with data that is on the list.
 
 ### [`CIndexTreeDataOrderer::RemapNode`]
 

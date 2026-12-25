@@ -41,6 +41,7 @@ public:
 			bool				Iterate(SDataOrderIterator* psIter, uint8* puiDestKey, size* piKeySize, size iDestKeySize, void* pvDestData, size* piDataSize, size iDestDataSize);
 
 			CIndexTreeNode*		GetLastTreeNode(void) const;
+			CIndexTreeNode*		GetTreeNodeBefore(CIndexTreeNode* pcNode);
 			void				RemapNode(CIndexTreeDataNode* psOldNode, CIndexTreeDataNode* psNewNode);
 
 protected:

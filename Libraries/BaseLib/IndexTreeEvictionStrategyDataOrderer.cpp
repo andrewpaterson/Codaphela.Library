@@ -56,12 +56,16 @@ bool CIndexTreeEvictionStrategyDataOrderer::Run(CIndexTreeNodeFile* pcDontEvict)
 	CIndexTreeNodeFile*		pcNode;
 
 	pcNode = (CIndexTreeNodeFile*)mpcOrderer->GetLastTreeNode();
-	if (pcNode == pcDontEvict || pcNode == NULL)
+	while (pcNode)
 	{
-		return false;
+		//A key that starts longer ones stays while one of those is in memory.
+		if ((pcNode != pcDontEvict) && pcNode->HasOnlyFileNodes())
+		{
+			return EvictNode(pcNode);
+		}
+		pcNode = (CIndexTreeNodeFile*)mpcOrderer->GetTreeNodeBefore(pcNode);
 	}
-
-	return EvictNode(pcNode);
+	return false;
 }
 
 
