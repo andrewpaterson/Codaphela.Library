@@ -175,7 +175,7 @@ protected:
 	CObjectRemovalContext	mcRemovalContext;
 	//noinspection LockConsistency: changed under the lock; GetWeakFroms is for what already holds it, and the tests.
 	CWeakFroms				mcWeakFroms;  //Every weakly held object's weak references.
-	CArrayBaseObjectPtr		mapcWaitingToBeFreed;  //Objects other threads found dead, for the home thread to free (Collect).
+	CArrayWaitingToBeFreed	maapcWaitingToBeFreed;  //Objects other threads found dead, for the home thread to free (Collect), in the order found.
 	CArrayForwardingHollow	masForwarders;  //Hollows loaded while other threads were registered, until none can still ask one (FreeForwarders).
 	size					muiForwardersMarked;  //The first of masForwarders, forwarding when the threads' ways in were last marked.
 	//noinspection LockConsistency: every use holds the object system's lock but a Debug check of a pointer found wrong (CPointer::Dehollow).
@@ -237,7 +237,7 @@ public:
 						bool					IsWorker(void);
 						OIndex					ReserveIndexes(size uiCount);  //uiCount indexes in a row, the first: a worker's block, without waiting for writers.
 						bool					Adopt(CPointer& pTop);  //The main object system's, by a worker: pTop's graph becomes main's (ObjectsAdopt).
-						size					NumWaitingToBeFreed(void);
+						lsize					NumWaitingToBeFreed(void);
 						size					NumForwarders(void);
 						bool					IsLoading(void);
 
@@ -365,7 +365,9 @@ protected:
 						void					RemoveBatch(CArrayBaseObjectPtr* papcObjectPts);
 						void					SaveStoredDirty(CArrayBaseObjectPtr* papcObjectPts);
 						void					SaveAsFreed(CBaseObject* pcObject);
-						void					WaitToBeFreed(CArrayBaseObjectPtr* papcObjectPts);
+						bool					WaitToBeFreed(CArrayBaseObjectPtr* papcObjectPts);
+						bool					AddWaitingToBeFreed(CArrayBaseObjectPtr* papcObjectPts);
+						bool					RemoveQueued(CArrayBaseObjectPtr* papcBatch);
 						void					ClearWalkStamps(void);
 						bool					ValidateNoOtherThreadHolds(const char* szMethod);
 						uint32					AdoptGraph(CObjects* pcWorker, CBaseObject* pcTop, CArrayBaseObjectPtr* papcGraph);
