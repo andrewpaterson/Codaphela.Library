@@ -1974,6 +1974,71 @@ static SRasterEdge RasterEdgeBias(SRasterSubpixelVec2* psFrom, SRasterSubpixelVe
 }
 
 
+struct SRasterEdges
+{
+	SRasterEdge	sBias0;
+	SRasterEdge	sBias1;
+	SRasterEdge	sBias2;
+	SRasterEdge	sRow0;
+	SRasterEdge	sRow1;
+	SRasterEdge	sRow2;
+	SRasterEdge	sStepX0;
+	SRasterEdge	sStepX1;
+	SRasterEdge	sStepX2;
+	SRasterEdge	sStepY0;
+	SRasterEdge	sStepY1;
+	SRasterEdge	sStepY2;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The three edges of a triangle of positive area, at the centre of the pixel at iMinX and iMinY: each edge's bias
+// (RasterEdgeBias), its value there with the bias, and what a pixel along and a row down add to that.  Inlined, so that
+// the loops over the rows keep the edges in registers.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE void RasterEdgesInit(SRasterEdges* psEdges, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, int32 iMinX, int32 iMinY)
+{
+	SRasterSubpixel		sSampleX;
+	SRasterSubpixel		sSampleY;
+	SRasterSubpixel		sOnePixel;
+
+	//A pixel's sample is at its centre.
+	sOnePixel = SRasterSubpixel::FromInt(1);
+	sSampleX = SRasterSubpixel::FromInt(iMinX) + SRasterSubpixel::FromRaw(8);
+	sSampleY = SRasterSubpixel::FromInt(iMinY) + SRasterSubpixel::FromRaw(8);
+
+	psEdges->sBias0 = RasterEdgeBias(&psB->sPosition, &psC->sPosition);
+	psEdges->sBias1 = RasterEdgeBias(&psC->sPosition, &psA->sPosition);
+	psEdges->sBias2 = RasterEdgeBias(&psA->sPosition, &psB->sPosition);
+
+	psEdges->sRow0 = RasterEdge(&psB->sPosition, &psC->sPosition, sSampleX, sSampleY) + psEdges->sBias0;
+	psEdges->sRow1 = RasterEdge(&psC->sPosition, &psA->sPosition, sSampleX, sSampleY) + psEdges->sBias1;
+	psEdges->sRow2 = RasterEdge(&psA->sPosition, &psB->sPosition, sSampleX, sSampleY) + psEdges->sBias2;
+
+	psEdges->sStepX0 = (psB->sPosition.y - psC->sPosition.y) * sOnePixel;
+	psEdges->sStepX1 = (psC->sPosition.y - psA->sPosition.y) * sOnePixel;
+	psEdges->sStepX2 = (psA->sPosition.y - psB->sPosition.y) * sOnePixel;
+	psEdges->sStepY0 = (psC->sPosition.x - psB->sPosition.x) * sOnePixel;
+	psEdges->sStepY1 = (psA->sPosition.x - psC->sPosition.x) * sOnePixel;
+	psEdges->sStepY2 = (psB->sPosition.x - psA->sPosition.x) * sOnePixel;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What RasterEdgeSpan divides by an edge's step along a row with; 0 for an edge that is level.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE void RasterStepInverses(SRasterEdges* psEdges, uint64* puiStepInverse)
+{
+	puiStepInverse[0] = (psEdges->sStepX0.miRaw != 0) ? RasterDivideInverse((uint64)((psEdges->sStepX0.miRaw < 0) ? -psEdges->sStepX0.miRaw : psEdges->sStepX0.miRaw)) : 0;
+	puiStepInverse[1] = (psEdges->sStepX1.miRaw != 0) ? RasterDivideInverse((uint64)((psEdges->sStepX1.miRaw < 0) ? -psEdges->sStepX1.miRaw : psEdges->sStepX1.miRaw)) : 0;
+	puiStepInverse[2] = (psEdges->sStepX2.miRaw != 0) ? RasterDivideInverse((uint64)((psEdges->sStepX2.miRaw < 0) ? -psEdges->sStepX2.miRaw : psEdges->sStepX2.miRaw)) : 0;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -2567,24 +2632,10 @@ void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 	int32					iMaxY;
 	int32					x;
 	int32					y;
-	SRasterSubpixel			sSampleX;
-	SRasterSubpixel			sSampleY;
-	SRasterSubpixel			sOnePixel;
-	SRasterEdge				sBias0;
-	SRasterEdge				sBias1;
-	SRasterEdge				sBias2;
-	SRasterEdge				sRow0;
-	SRasterEdge				sRow1;
-	SRasterEdge				sRow2;
+	SRasterEdges			sEdges;
 	SRasterEdge				s0;
 	SRasterEdge				s1;
 	SRasterEdge				s2;
-	SRasterEdge				sStepX0;
-	SRasterEdge				sStepX1;
-	SRasterEdge				sStepX2;
-	SRasterEdge				sStepY0;
-	SRasterEdge				sStepY1;
-	SRasterEdge				sStepY2;
 	SRasterWideWhole		sDepthA;
 	SRasterWideWhole		sDepthB;
 	SRasterWideWhole		sDepthC;
@@ -2655,29 +2706,12 @@ void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 	}
 
 	//A pixel's sample is at its centre.
-	sOnePixel = SRasterSubpixel::FromInt(1);
 	if (!RasterTriangleBox(pcTarget, psA, psB, psC, iTop, iBottom, &iMinX, &iMinY, &iMaxX, &iMaxY))
 	{
 		return;
 	}
 
-	sSampleX = SRasterSubpixel::FromInt(iMinX) + SRasterSubpixel::FromRaw(8);
-	sSampleY = SRasterSubpixel::FromInt(iMinY) + SRasterSubpixel::FromRaw(8);
-
-	sBias0 = RasterEdgeBias(&psB->sPosition, &psC->sPosition);
-	sBias1 = RasterEdgeBias(&psC->sPosition, &psA->sPosition);
-	sBias2 = RasterEdgeBias(&psA->sPosition, &psB->sPosition);
-
-	sRow0 = RasterEdge(&psB->sPosition, &psC->sPosition, sSampleX, sSampleY) + sBias0;
-	sRow1 = RasterEdge(&psC->sPosition, &psA->sPosition, sSampleX, sSampleY) + sBias1;
-	sRow2 = RasterEdge(&psA->sPosition, &psB->sPosition, sSampleX, sSampleY) + sBias2;
-
-	sStepX0 = (psB->sPosition.y - psC->sPosition.y) * sOnePixel;
-	sStepX1 = (psC->sPosition.y - psA->sPosition.y) * sOnePixel;
-	sStepX2 = (psA->sPosition.y - psB->sPosition.y) * sOnePixel;
-	sStepY0 = (psC->sPosition.x - psB->sPosition.x) * sOnePixel;
-	sStepY1 = (psA->sPosition.x - psC->sPosition.x) * sOnePixel;
-	sStepY2 = (psB->sPosition.x - psA->sPosition.x) * sOnePixel;
+	RasterEdgesInit(&sEdges, psA, psB, psC, iMinX, iMinY);
 
 	iPush = mbPushFaces ? FacePush(psA, psB, psC) : 0;
 	sDepthA = SRasterWideWhole::FromRaw(psA->iDepth - iPush);
@@ -2733,15 +2767,15 @@ void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 	uiAreaInverse = 0;
 #ifdef __AVX2__
 	bLanes = bSmall && ((iMaxX - iMinX) < RASTER_LANES) &&
-			 RasterLanesFit(sRow0, sStepX0, sStepY0, iMaxY - iMinY + 1) &&
-			 RasterLanesFit(sRow1, sStepX1, sStepY1, iMaxY - iMinY + 1) &&
-			 RasterLanesFit(sRow2, sStepX2, sStepY2, iMaxY - iMinY + 1);
+			 RasterLanesFit(sEdges.sRow0, sEdges.sStepX0, sEdges.sStepY0, iMaxY - iMinY + 1) &&
+			 RasterLanesFit(sEdges.sRow1, sEdges.sStepX1, sEdges.sStepY1, iMaxY - iMinY + 1) &&
+			 RasterLanesFit(sEdges.sRow2, sEdges.sStepX2, sEdges.sStepY2, iMaxY - iMinY + 1);
 	if (bLanes)
 	{
-		RasterLanesInit(&sLanes, sStepX0, sStepX1, sStepX2, iMaxX - iMinX + 1);
+		RasterLanesInit(&sLanes, sEdges.sStepX0, sEdges.sStepX1, sEdges.sStepX2, iMaxX - iMinX + 1);
 		for (y = iMinY; y <= iMaxY; y++)
 		{
-			uiHits = RasterLaneHits(&sLanes, sRow0, sRow1, sRow2);
+			uiHits = RasterLaneHits(&sLanes, sEdges.sRow0, sEdges.sRow1, sEdges.sRow2);
 			while (uiHits != 0)
 			{
 				iHit = (int32)_tzcnt_u32(uiHits);
@@ -2751,22 +2785,22 @@ void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 				{
 					uiAreaInverse = RasterDivideInverse((uint64)sArea.miRaw);
 				}
-				sHit0 = SRasterEdge::FromRaw(sRow0.miRaw + sStepX0.miRaw * iHit);
-				sHit1 = SRasterEdge::FromRaw(sRow1.miRaw + sStepX1.miRaw * iHit);
-				sHit2 = SRasterEdge::FromRaw(sRow2.miRaw + sStepX2.miRaw * iHit);
-				iDepth = RasterWeigh(sHit0 - sBias0, sHit1 - sBias1, sHit2 - sBias2, sDepthA, sDepthB, sDepthC, sArea, uiAreaInverse);
+				sHit0 = SRasterEdge::FromRaw(sEdges.sRow0.miRaw + sEdges.sStepX0.miRaw * iHit);
+				sHit1 = SRasterEdge::FromRaw(sEdges.sRow1.miRaw + sEdges.sStepX1.miRaw * iHit);
+				sHit2 = SRasterEdge::FromRaw(sEdges.sRow2.miRaw + sEdges.sStepX2.miRaw * iHit);
+				iDepth = RasterWeigh(sHit0 - sEdges.sBias0, sHit1 - sEdges.sBias1, sHit2 - sEdges.sBias2, sDepthA, sDepthB, sDepthC, sArea, uiAreaInverse);
 				if (iDepth > piDepthRow[x])
 				{
 					for (c = 0; c < CHANNELS; c++)
 					{
-						aiShade[c] = RasterWeigh(sHit0 - sBias0, sHit1 - sBias1, sHit2 - sBias2, asShadeA[c], asShadeB[c], asShadeC[c], sArea, uiAreaInverse);
+						aiShade[c] = RasterWeigh(sHit0 - sEdges.sBias0, sHit1 - sEdges.sBias1, sHit2 - sEdges.sBias2, asShadeA[c], asShadeB[c], asShadeC[c], sArea, uiAreaInverse);
 					}
 					RasterWriteShades(&puiPixelRow[x], &piDepthRow[x], iDepth, aiShade, CHANNELS == 1, uiColour, eBlend);
 				}
 			}
-			sRow0 += sStepY0;
-			sRow1 += sStepY1;
-			sRow2 += sStepY2;
+			sEdges.sRow0 += sEdges.sStepY0;
+			sEdges.sRow1 += sEdges.sStepY1;
+			sEdges.sRow2 += sEdges.sStepY2;
 			puiPixelRow += pcTarget->miStride;
 			piDepthRow += pcTarget->miWidth;
 		}
@@ -2776,29 +2810,27 @@ void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 	if (bWide)
 	{
 		//A step of 0 never divides.
-		auiStepInverse[0] = (sStepX0.miRaw != 0) ? RasterDivideInverse((uint64)((sStepX0.miRaw < 0) ? -sStepX0.miRaw : sStepX0.miRaw)) : 0;
-		auiStepInverse[1] = (sStepX1.miRaw != 0) ? RasterDivideInverse((uint64)((sStepX1.miRaw < 0) ? -sStepX1.miRaw : sStepX1.miRaw)) : 0;
-		auiStepInverse[2] = (sStepX2.miRaw != 0) ? RasterDivideInverse((uint64)((sStepX2.miRaw < 0) ? -sStepX2.miRaw : sStepX2.miRaw)) : 0;
+		RasterStepInverses(&sEdges, auiStepInverse);
 	}
 	for (y = iMinY; y <= iMaxY; y++)
 	{
-		s0 = sRow0;
-		s1 = sRow1;
-		s2 = sRow2;
+		s0 = sEdges.sRow0;
+		s1 = sEdges.sRow1;
+		s2 = sEdges.sRow2;
 		iNextX = -1;
 		iFirstX = iMinX;
 		iLastX = iMaxX;
 		if (bWide)
 		{
 			//A triangle is convex, so a row covers one run of pixels and each edge says where it can start or stop.
-			RasterEdgeSpan(s0, sStepX0, auiStepInverse[0], iMinX, &iFirstX, &iLastX);
-			RasterEdgeSpan(s1, sStepX1, auiStepInverse[1], iMinX, &iFirstX, &iLastX);
-			RasterEdgeSpan(s2, sStepX2, auiStepInverse[2], iMinX, &iFirstX, &iLastX);
+			RasterEdgeSpan(s0, sEdges.sStepX0, auiStepInverse[0], iMinX, &iFirstX, &iLastX);
+			RasterEdgeSpan(s1, sEdges.sStepX1, auiStepInverse[1], iMinX, &iFirstX, &iLastX);
+			RasterEdgeSpan(s2, sEdges.sStepX2, auiStepInverse[2], iMinX, &iFirstX, &iLastX);
 			if (iFirstX > iMinX)
 			{
-				s0 += SRasterEdge::FromRaw(sStepX0.miRaw * (iFirstX - iMinX));
-				s1 += SRasterEdge::FromRaw(sStepX1.miRaw * (iFirstX - iMinX));
-				s2 += SRasterEdge::FromRaw(sStepX2.miRaw * (iFirstX - iMinX));
+				s0 += SRasterEdge::FromRaw(sEdges.sStepX0.miRaw * (iFirstX - iMinX));
+				s1 += SRasterEdge::FromRaw(sEdges.sStepX1.miRaw * (iFirstX - iMinX));
+				s2 += SRasterEdge::FromRaw(sEdges.sStepX2.miRaw * (iFirstX - iMinX));
 			}
 		}
 		for (x = iFirstX; x <= iLastX; x++)
@@ -2811,7 +2843,7 @@ void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 					{
 						uiAreaInverse = RasterDivideInverse((uint64)sArea.miRaw);
 					}
-					iDepth = RasterWeigh(s0 - sBias0, s1 - sBias1, s2 - sBias2, sDepthA, sDepthB, sDepthC, sArea, uiAreaInverse);
+					iDepth = RasterWeigh(s0 - sEdges.sBias0, s1 - sEdges.sBias1, s2 - sEdges.sBias2, sDepthA, sDepthB, sDepthC, sArea, uiAreaInverse);
 					//The shade is worked out below, if the pixel is to be drawn: most of a mesh's pixels are behind another.
 				}
 				else
@@ -2861,19 +2893,19 @@ void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 					{
 						for (c = 0; c < CHANNELS; c++)
 						{
-							aiShade[c] = RasterWeigh(s0 - sBias0, s1 - sBias1, s2 - sBias2, asShadeA[c], asShadeB[c], asShadeC[c], sArea, uiAreaInverse);
+							aiShade[c] = RasterWeigh(s0 - sEdges.sBias0, s1 - sEdges.sBias1, s2 - sEdges.sBias2, asShadeA[c], asShadeB[c], asShadeC[c], sArea, uiAreaInverse);
 						}
 					}
 					RasterWriteShades(&puiPixelRow[x], &piDepthRow[x], iDepth, aiShade, CHANNELS == 1, uiColour, eBlend);
 				}
 			}
-			s0 += sStepX0;
-			s1 += sStepX1;
-			s2 += sStepX2;
+			s0 += sEdges.sStepX0;
+			s1 += sEdges.sStepX1;
+			s2 += sEdges.sStepX2;
 		}
-		sRow0 += sStepY0;
-		sRow1 += sStepY1;
-		sRow2 += sStepY2;
+		sEdges.sRow0 += sEdges.sStepY0;
+		sEdges.sRow1 += sEdges.sStepY1;
+		sEdges.sRow2 += sEdges.sStepY2;
 		puiPixelRow += pcTarget->miStride;
 		piDepthRow += pcTarget->miWidth;
 	}
@@ -3567,24 +3599,10 @@ void CRasteriser::DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScree
 	int32					iLastX;
 	int32					x;
 	int32					y;
-	SRasterSubpixel			sSampleX;
-	SRasterSubpixel			sSampleY;
-	SRasterSubpixel			sOnePixel;
-	SRasterEdge				sBias0;
-	SRasterEdge				sBias1;
-	SRasterEdge				sBias2;
-	SRasterEdge				sRow0;
-	SRasterEdge				sRow1;
-	SRasterEdge				sRow2;
+	SRasterEdges			sEdges;
 	SRasterEdge				s0;
 	SRasterEdge				s1;
 	SRasterEdge				s2;
-	SRasterEdge				sStepX0;
-	SRasterEdge				sStepX1;
-	SRasterEdge				sStepX2;
-	SRasterEdge				sStepY0;
-	SRasterEdge				sStepY1;
-	SRasterEdge				sStepY2;
 	uint32*					puiPixelRow;
 	int32*					piDepthRow;
 	uint64					auiStepInverse[3];
@@ -3616,29 +3634,12 @@ void CRasteriser::DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScree
 		return;
 	}
 
-	sOnePixel = SRasterSubpixel::FromInt(1);
 	if (!RasterTriangleBox(pcTarget, psA, psB, psC, iTop, iBottom, &iMinX, &iMinY, &iMaxX, &iMaxY))
 	{
 		return;
 	}
 
-	sSampleX = SRasterSubpixel::FromInt(iMinX) + SRasterSubpixel::FromRaw(8);
-	sSampleY = SRasterSubpixel::FromInt(iMinY) + SRasterSubpixel::FromRaw(8);
-
-	sBias0 = RasterEdgeBias(&psB->sPosition, &psC->sPosition);
-	sBias1 = RasterEdgeBias(&psC->sPosition, &psA->sPosition);
-	sBias2 = RasterEdgeBias(&psA->sPosition, &psB->sPosition);
-
-	sRow0 = RasterEdge(&psB->sPosition, &psC->sPosition, sSampleX, sSampleY) + sBias0;
-	sRow1 = RasterEdge(&psC->sPosition, &psA->sPosition, sSampleX, sSampleY) + sBias1;
-	sRow2 = RasterEdge(&psA->sPosition, &psB->sPosition, sSampleX, sSampleY) + sBias2;
-
-	sStepX0 = (psB->sPosition.y - psC->sPosition.y) * sOnePixel;
-	sStepX1 = (psC->sPosition.y - psA->sPosition.y) * sOnePixel;
-	sStepX2 = (psA->sPosition.y - psB->sPosition.y) * sOnePixel;
-	sStepY0 = (psC->sPosition.x - psB->sPosition.x) * sOnePixel;
-	sStepY1 = (psA->sPosition.x - psC->sPosition.x) * sOnePixel;
-	sStepY2 = (psB->sPosition.x - psA->sPosition.x) * sOnePixel;
+	RasterEdgesInit(&sEdges, psA, psB, psC, iMinX, iMinY);
 
 	RasterTexturedInit(&sTextured, psA, psB, psC, psUVA, psUVB, psUVC, sArea, mbPerspective, mbGreyLights, pcTexture, psBump, &mcLights, muiNumTowards, (pcTexture == NULL) ? mpcVirtual : NULL, puiWanted);
 	sTextured.iPush = mbPushFaces ? FacePush(psA, psB, psC) : 0;
@@ -3650,45 +3651,43 @@ void CRasteriser::DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScree
 	bWide = (iMaxX - iMinX) >= RASTER_WIDE_PIXELS;
 	if (bWide)
 	{
-		auiStepInverse[0] = (sStepX0.miRaw != 0) ? RasterDivideInverse((uint64)((sStepX0.miRaw < 0) ? -sStepX0.miRaw : sStepX0.miRaw)) : 0;
-		auiStepInverse[1] = (sStepX1.miRaw != 0) ? RasterDivideInverse((uint64)((sStepX1.miRaw < 0) ? -sStepX1.miRaw : sStepX1.miRaw)) : 0;
-		auiStepInverse[2] = (sStepX2.miRaw != 0) ? RasterDivideInverse((uint64)((sStepX2.miRaw < 0) ? -sStepX2.miRaw : sStepX2.miRaw)) : 0;
+		RasterStepInverses(&sEdges, auiStepInverse);
 	}
 
 	puiPixelRow = &pcTarget->mpuiPixels[(lsize)iMinY * (lsize)pcTarget->miStride];
 	piDepthRow = &pcTarget->mpiDepths[(lsize)iMinY * (lsize)pcTarget->miWidth];
 	for (y = iMinY; y <= iMaxY; y++)
 	{
-		s0 = sRow0;
-		s1 = sRow1;
-		s2 = sRow2;
+		s0 = sEdges.sRow0;
+		s1 = sEdges.sRow1;
+		s2 = sEdges.sRow2;
 		iFirstX = iMinX;
 		iLastX = iMaxX;
 		if (bWide)
 		{
-			RasterEdgeSpan(s0, sStepX0, auiStepInverse[0], iMinX, &iFirstX, &iLastX);
-			RasterEdgeSpan(s1, sStepX1, auiStepInverse[1], iMinX, &iFirstX, &iLastX);
-			RasterEdgeSpan(s2, sStepX2, auiStepInverse[2], iMinX, &iFirstX, &iLastX);
+			RasterEdgeSpan(s0, sEdges.sStepX0, auiStepInverse[0], iMinX, &iFirstX, &iLastX);
+			RasterEdgeSpan(s1, sEdges.sStepX1, auiStepInverse[1], iMinX, &iFirstX, &iLastX);
+			RasterEdgeSpan(s2, sEdges.sStepX2, auiStepInverse[2], iMinX, &iFirstX, &iLastX);
 			if (iFirstX > iMinX)
 			{
-				s0 += SRasterEdge::FromRaw(sStepX0.miRaw * (iFirstX - iMinX));
-				s1 += SRasterEdge::FromRaw(sStepX1.miRaw * (iFirstX - iMinX));
-				s2 += SRasterEdge::FromRaw(sStepX2.miRaw * (iFirstX - iMinX));
+				s0 += SRasterEdge::FromRaw(sEdges.sStepX0.miRaw * (iFirstX - iMinX));
+				s1 += SRasterEdge::FromRaw(sEdges.sStepX1.miRaw * (iFirstX - iMinX));
+				s2 += SRasterEdge::FromRaw(sEdges.sStepX2.miRaw * (iFirstX - iMinX));
 			}
 		}
 		for (x = iFirstX; x <= iLastX; x++)
 		{
 			if ((s0.miRaw | s1.miRaw | s2.miRaw) >= 0)
 			{
-				RasterTexturedPixel(&sTextured, pcTexture, meFilter, &puiPixelRow[x], &piDepthRow[x], s0 - sBias0, s1 - sBias1, s2 - sBias2, uiColour, eBlend);
+				RasterTexturedPixel(&sTextured, pcTexture, meFilter, &puiPixelRow[x], &piDepthRow[x], s0 - sEdges.sBias0, s1 - sEdges.sBias1, s2 - sEdges.sBias2, uiColour, eBlend);
 			}
-			s0 += sStepX0;
-			s1 += sStepX1;
-			s2 += sStepX2;
+			s0 += sEdges.sStepX0;
+			s1 += sEdges.sStepX1;
+			s2 += sEdges.sStepX2;
 		}
-		sRow0 += sStepY0;
-		sRow1 += sStepY1;
-		sRow2 += sStepY2;
+		sEdges.sRow0 += sEdges.sStepY0;
+		sEdges.sRow1 += sEdges.sStepY1;
+		sEdges.sRow2 += sEdges.sStepY2;
 		puiPixelRow += pcTarget->miStride;
 		piDepthRow += pcTarget->miWidth;
 	}
