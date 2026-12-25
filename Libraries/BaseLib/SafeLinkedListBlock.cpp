@@ -165,6 +165,11 @@ bool CSafeLinkedListBlock::Read(CFileReader* pcFileReader)
 	mcMutex.Lock();
 	bResult = mcList.Read(pcFileReader);
 	mcMutex.Unlock();
+	if (!bResult)
+	{
+		//As the list: one that can't be read needn't be killed.
+		mcMutex.Kill();
+	}
 
 	return bResult;
 }

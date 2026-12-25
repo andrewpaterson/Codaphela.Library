@@ -1,5 +1,6 @@
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/DiskFile.h"
+#include "BaseLib/MemoryFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/SafeLinkedListBlock.h"
@@ -111,6 +112,31 @@ void TestSafeLinkedListBlockWrite(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A list that couldn't be read may be initialised again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSafeLinkedListBlockReadFails(void)
+{
+	CSafeLinkedListBlock	cList;
+	CFileBasic				cFile;
+
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_Write_Create);
+	cFile.Close();
+	cFile.Open(EFM_Read);
+	AssertFalse(cList.Read(&cFile));
+	cFile.Close();
+	cFile.Kill();
+
+	cList.Init();
+	AssertNotNull(cList.InsertAfterTail(4));
+	AssertSize(1, cList.NumElements());
+	cList.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //	The tests of CSafeLinkedListBlock used by more than one thread are in TestThreadLib.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -121,6 +147,7 @@ void TestSafeLinkedListBlock(void)
 
 	TestSafeLinkedListBlockIndexOf();
 	TestSafeLinkedListBlockWrite();
+	TestSafeLinkedListBlockReadFails();
 
 	MemoryKill();
 	TestStatistics();

@@ -1,5 +1,6 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/DiskFile.h"
+#include "BaseLib/MemoryFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/SafeArrayBlock.h"
 #include "BaseLib/FileBasic.h"
@@ -165,6 +166,33 @@ void TestSafeArrayBlockCopy(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An array that couldn't be read may be initialised again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSafeArrayBlockReadFails(void)
+{
+	CSafeArrayBlock	cArray;
+	CFileBasic		cFile;
+	int				i;
+
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_Write_Create);
+	cFile.Close();
+	cFile.Open(EFM_Read);
+	AssertFalse(cArray.Read(&cFile));
+	cFile.Close();
+	cFile.Kill();
+
+	cArray.Init(sizeof(int));
+	i = 5;
+	cArray.Add(&i);
+	AssertSize(1, cArray.NumElements());
+	cArray.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //	The tests of CSafeArrayBlock used by more than one thread are in TestThreadLib.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -177,6 +205,7 @@ void TestSafeArrayBlock(void)
 	TestSafeArrayBlockRemoveRange();
 	TestSafeArrayBlockWrite();
 	TestSafeArrayBlockCopy();
+	TestSafeArrayBlockReadFails();
 
 	MemoryKill();
 	TestStatistics();
