@@ -503,7 +503,8 @@ SMemoryCacheDescriptor* CCircularMemoryList::GetCache(void) const
 //////////////////////////////////////////////////////////////////////////
 bool CCircularMemoryList::CanCache(lsize uiDataSize)
 {
-	return (miDescriptorSize + uiDataSize) <= GetCacheSize();
+	//The first test is for a size that wraps with the descriptor's.
+	return (uiDataSize <= GetCacheSize()) && ((miDescriptorSize + uiDataSize) <= GetCacheSize());
 }
 
 

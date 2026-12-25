@@ -6,7 +6,7 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMemoryCacheAllocation::Init(uint32 uiSize)
+void CMemoryCacheAllocation::Init(lsize uiSize)
 {
 	mapEvictedCacheDescriptors.Init();
 	muiSize = uiSize;

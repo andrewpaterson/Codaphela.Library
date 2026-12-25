@@ -64,9 +64,6 @@ whole, then calls PostAllocate to link the new element in.  If the callback refu
 it stay in the cache, those before it are taken out, and there is no room for the new one.  The new element's bytes
 hold whatever was there before.
 
-The size is cut to 32 bits on the way to PreAllocate, so in a 64 bit build a request of 4GB or more returns an
-element of the low 32 bits' size.  [`CIndexedCache::Allocate`] checks the size of what it got.
-
 - Returns: the element's bytes; NULL if the element and its descriptor are larger than the whole cache, or the
   callback refused an eviction.
 

@@ -10,8 +10,7 @@ the new element.
 
 ### [`CMemoryCacheAllocation::muiSize`]
 
-The size asked for in bytes, without the descriptor.  Init sets it.  It is 32 bits, which cuts a larger request
-short ([`CMemoryCache::Allocate`]).
+The size asked for in bytes, without the descriptor.  Init sets it.
 
 ### [`CMemoryCacheAllocation::mapEvictedCacheDescriptors`]
 
