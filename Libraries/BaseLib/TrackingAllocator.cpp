@@ -154,7 +154,7 @@ size CTrackingAllocator::SizeOffset(void)
 //////////////////////////////////////////////////////////////////////////
 const char* CTrackingAllocator::ShortName(void)
 {
-	return ClassName();
+	return mpcAlloc->ShortName();
 }
 
 

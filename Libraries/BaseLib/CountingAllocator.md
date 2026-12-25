@@ -124,5 +124,5 @@ an [`SCountingMemoryAllocation`].  It is never 0, so a counting allocator can it
 
 ### [`CCountingAllocator::ShortName`]
 
-Returns the counted mallocator's class name (ClassName), which isn't that mallocator's short name unless it is a
-local one.
+Returns the counted mallocator's short name, which [`CMallocators::Write`] writes and [`CMallocators::Read`] finds
+that mallocator by.

@@ -252,6 +252,6 @@ size CCountingAllocator::SizeOffset(void)
 //////////////////////////////////////////////////////////////////////////
 const char* CCountingAllocator::ShortName(void)
 {
-	return ClassName();
+	return mpcAlloc->ShortName();
 }
 

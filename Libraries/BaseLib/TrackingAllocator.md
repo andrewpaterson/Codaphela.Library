@@ -84,5 +84,5 @@ a [`CCountingAllocator`] can count through it.
 
 ### [`CTrackingAllocator::ShortName`]
 
-Returns the tracked mallocator's class name (ClassName), which isn't that mallocator's short name unless it is a
-local one.
+Returns the tracked mallocator's short name, which [`CMallocators::Write`] writes and [`CMallocators::Read`] finds
+that mallocator by.
