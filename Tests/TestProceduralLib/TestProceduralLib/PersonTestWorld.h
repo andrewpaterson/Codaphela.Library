@@ -10,6 +10,7 @@
 #define TEST_SHOP_ALONG		50
 #define TEST_WORK_ALONG		60
 #define TEST_CLOTHES		12
+#define TEST_STREET			TEST_DWELLINGS	//The area after the homes.
 
 
 //A street of six homes on four rungs, a school, a shop and somewhere to work.  0 and 1 are partners with a child, 2, and a
@@ -23,6 +24,8 @@ public:
 	uint32	mauiBins[TEST_DWELLINGS];
 	uint16	mauiMinutes[TEST_PEOPLE * PTA_End];
 	uint32	muiDiary;							//Changes with everything anyone does.
+	uint32	muiOffice;							//Where work's to be had, or ITEM_NONE.
+	bool	mbServed;							//At work, without going to anything.
 
 	void	Init(uint32 uiSeed);
 	void	Class(void) override;
@@ -37,14 +40,15 @@ public:
 	bool	IsServed(uint16 uiWho) override;
 	bool	DressFor(uint16 uiWho, uint8 uiDress) override;
 	void	Settle(uint16 uiHousehold) override;
+	uint32	FindWorkOffice(uint16 uiWho) override;
 
 	void	Pass(uint16 uiMinutes);
 	int		GetTaskOf(uint16 uiWho);
 	uint16	GetMinutes(uint16 uiWho, uint16 uiTask);
+	uint32	AddOffer(uint16 uiTask, uint16 uiArea, uint16 uiAlong, uint8 uiNeed, uint8 uiAmount);
 
 protected:
 	void	AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRent, uint8 uiBeds);
-	void	AddOffer(uint16 uiTask, uint16 uiArea, uint16 uiAlong, uint8 uiNeed, uint8 uiAmount);
 };
 
 

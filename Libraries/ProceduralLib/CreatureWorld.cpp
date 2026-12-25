@@ -226,6 +226,10 @@ void CCreatureWorld::Decide(uint16 uiWho)
 	}
 	sWant.Init();
 	FindWant(uiWho, &sWant);
+	if (!mpSteps->IsFree(uiWho) && (sWant.sReason.uiLevel == BL_Need) && sWant.sReason.Is(&mpSteps->Get(uiWho)->sWant.sReason))
+	{
+		return;  //They're seeing to it.  It only gets stronger on the way.
+	}
 	if ((sWant.uiTask != BEHAVIOUR_NONE) && mpSteps->BreakIn(this, uiWho, &sWant) && mpSteps->Begin(this, uiWho, &sWant))
 	{
 		if ((sWant.uiTask == CTA_Tend) && (sWant.sReason.uiWho != BEHAVIOUR_NONE))
@@ -312,6 +316,23 @@ void CCreatureWorld::FindReaction(uint16 uiWho, SWant* psWant)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The best for them of what's offered where they are, for needs that are as urgent as that.  False if nothing is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCreatureWorld::ChooseAround(uint16 uiWho, const uint8* puiUrgencies, SWant* psWant)
+{
+	if (mpChooser.IsNull())
+	{
+		mpChooser = OTMalloc<CChooser>();
+	}
+	mpChooser->Begin(this, uiWho, GetCreature(uiWho)->auiLevels, puiUrgencies, mpSteps->Get(uiWho)->sWant.uiOffer);
+	LookAround(uiWho, &mpChooser);
+	return mpChooser->Choose(psWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What they'd do of what's offered where they are.  Someone who's worn out and
 // has nowhere to lie down dozes.
 //
@@ -333,13 +354,7 @@ void CCreatureWorld::FindNeed(uint16 uiWho, SWant* psWant)
 	{
 		return;
 	}
-	if (mpChooser.IsNull())
-	{
-		mpChooser = OTMalloc<CChooser>();
-	}
-	mpChooser->Begin(this, uiWho, GetCreature(uiWho)->auiLevels, auiUrgencies, mpSteps->Get(uiWho)->sWant.uiOffer);
-	LookAround(uiWho, &mpChooser);
-	if (mpChooser->Choose(&sWant))
+	if (ChooseAround(uiWho, auiUrgencies, &sWant))
 	{
 		KeepStronger(psWant, &sWant);
 	}

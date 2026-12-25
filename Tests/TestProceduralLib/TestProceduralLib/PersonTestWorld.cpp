@@ -3,7 +3,6 @@
 #include "PersonTestWorld.h"
 
 
-#define TEST_STREET		TEST_DWELLINGS	//The area after the homes.
 #define TEST_MEAL_PRICE	9
 
 
@@ -43,6 +42,8 @@ void CPersonTestWorld::Init(uint32 uiSeed)
 	PreInit();
 	CPersonWorld::Init(TEST_PEOPLE, uiSeed, TEST_DWELLINGS, pItems, pOffers);
 	muiDiary = 0;
+	muiOffice = ITEM_NONE;
+	mbServed = true;
 	for (ui = 0; ui < TEST_PEOPLE * PTA_End; ui++)
 	{
 		mauiMinutes[ui] = 0;
@@ -136,14 +137,14 @@ void CPersonTestWorld::AddDwelling(uint16 uiDwelling, uint8 uiRung, uint16 uiRen
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CPersonTestWorld::AddOffer(uint16 uiTask, uint16 uiArea, uint16 uiAlong, uint8 uiNeed, uint8 uiAmount)
+uint32 CPersonTestWorld::AddOffer(uint16 uiTask, uint16 uiArea, uint16 uiAlong, uint8 uiNeed, uint8 uiAmount)
 {
 	SOffer	sOffer;
 	SPlace	sPlace;
 
 	sPlace.Init(uiAlong, 0);
 	sOffer.Init(uiTask, uiArea, sPlace, uiNeed, uiAmount);
-	mpOffers->Add(&sOffer);
+	return mpOffers->Add(&sOffer);
 }
 
 
@@ -159,6 +160,8 @@ void CPersonTestWorld::Class(void)
 	U_UInt32Array(mauiBins, TEST_DWELLINGS);
 	U_UInt16Array(mauiMinutes, TEST_PEOPLE * PTA_End);
 	U_UInt32(muiDiary);
+	U_UInt32(muiOffice);
+	U_Bool(mbServed);
 }
 
 
@@ -208,11 +211,15 @@ bool CPersonTestWorld::IsHome(uint16 uiWho)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Those at work see to themselves there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPersonTestWorld::LookAround(uint16 uiWho, CChooser* pcChooser)
 {
-	CPersonWorld::LookAround(uiWho, pcChooser);
+	if (mbServed || !IsDue(uiWho, 0) || (GetDistance(uiWho, GetPlace(uiWho), GetPost(GetPerson(uiWho)->uiPost)->sPlace) > TEST_HOME_WIDTH))
+	{
+		CPersonWorld::LookAround(uiWho, pcChooser);
+	}
 	pcChooser->LookIn(TEST_STREET);
 }
 
@@ -258,7 +265,7 @@ uint16 CPersonTestWorld::GetPrice(uint32 uiOffer)
 //////////////////////////////////////////////////////////////////////////
 bool CPersonTestWorld::IsServed(uint16 uiWho)
 {
-	return IsAtPost(uiWho);
+	return mbServed && IsAtPost(uiWho);
 }
 
 
@@ -283,6 +290,17 @@ bool CPersonTestWorld::DressFor(uint16 uiWho, uint8 uiDress)
 		}
 	}
 	return CPersonWorld::DressFor(uiWho, uiDress);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// By day.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonTestWorld::FindWorkOffice(uint16 uiWho)
+{
+	return ((muiMinute > 9 * 60) && (muiMinute < 16 * 60)) ? muiOffice : ITEM_NONE;
 }
 
 

@@ -1,3 +1,4 @@
+#include <string.h>
 #include "StandardLib/Objects.h"
 #include "TestLib/Assert.h"
 #include "BehaviourFile.h"
@@ -263,6 +264,172 @@ static void TestPersonMoney(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Somebody who comes in late, stays away too long or leaves early too often is out of work.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonMarks(void)
+{
+	Ptr<CPersonTestWorld>	pWorld;
+	STaskStep				sStep;
+	int32					iMoney;
+	uint16					uiPost;
+
+	pWorld = MakePersonTestWorld(3);
+	memset(&sStep, 0, sizeof(STaskStep));
+	sStep.uiAct = PAC_ClockOn;
+	uiPost = pWorld->GetPerson(5)->uiPost;
+	iMoney = pWorld->GetHouseholdOf(5)->iMoney;
+
+	//The first day's as it comes, and a wage is for a day however often they come in.
+	pWorld->SetTime(0, 11 * 60);
+	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
+	AssertInt(iMoney + 90, pWorld->GetHouseholdOf(5)->iMoney);
+	AssertInt(0, pWorld->GetPost(uiPost)->uiMarks);
+	pWorld->SetTime(0, 11 * 60 + 30);
+	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
+	AssertInt(iMoney + 90, pWorld->GetHouseholdOf(5)->iMoney);
+	pWorld->GetPerson(5)->uiAtPost = (uint16)(pWorld->GetNow() + 6 * 60);
+
+	//In time, late, and away for more than an hour and a half.
+	pWorld->SetTime(1, 8 * 60 + 20);
+	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
+	AssertInt(iMoney + 180, pWorld->GetHouseholdOf(5)->iMoney);
+	AssertInt(0, pWorld->GetPost(uiPost)->uiMarks);
+	pWorld->GetPerson(5)->uiAtPost = (uint16)(pWorld->GetNow() + 9 * 60);
+	pWorld->SetTime(2, 9 * 60);
+	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
+	AssertInt(1, pWorld->GetPost(uiPost)->uiMarks);
+	pWorld->SetTime(2, 10 * 60 + 35);
+	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
+	AssertInt(2, pWorld->GetPost(uiPost)->uiMarks);
+	AssertInt(iMoney + 270, pWorld->GetHouseholdOf(5)->iMoney);
+
+	//Gone since half past ten the day before, and then late once too often.
+	pWorld->SetTime(3, 8 * 60 + 30);
+	AssertTrue(pWorld->DoAct(5, &sStep, ITEM_NONE));
+	AssertInt(3, pWorld->GetPost(uiPost)->uiMarks);
+	pWorld->GetPerson(5)->uiAtPost = (uint16)(pWorld->GetNow() + 9 * 60);
+	pWorld->SetTime(4, 10 * 60);
+	AssertFalse(pWorld->DoAct(5, &sStep, ITEM_NONE));
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetPerson(5)->uiPost);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetPost(uiPost)->uiWho);
+	AssertInt(iMoney + 360, pWorld->GetHouseholdOf(5)->iMoney);
+	AssertFalse(pWorld->DoAct(5, &sStep, ITEM_NONE));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One who goes leaves a post for whoever's next below, and only the lowest is left empty.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonRanks(void)
+{
+	static const STimetableEntry	sHours = { 9 * 60, 17 * 60, 0x1f, 0, 0, TIMETABLE_CERTAIN, 0 };
+	Ptr<CPersonTestWorld>			pWorld;
+	SPlace							sPlace;
+	uint16							auiPosts[4];
+	uint8							ui;
+
+	pWorld = MakePersonTestWorld(3);
+	sPlace.Init(TEST_WORK_ALONG, 0);
+	for (ui = 0; ui < 4; ui++)
+	{
+		auiPosts[ui] = pWorld->AddPost(sPlace, &sHours, (uint16)(50 + ui * 10), PDR_Office, (uint8)(ui / 2 + ui / 3));
+		pWorld->GetPost(auiPosts[ui])->uiWorkplace = 7;
+	}
+	pWorld->GivePost(0, auiPosts[0]);
+	pWorld->GivePost(1, auiPosts[1]);
+	pWorld->GivePost(4, auiPosts[2]);
+	pWorld->GivePost(5, auiPosts[3]);
+	pWorld->GetPerson(0)->uiScales = SetScaleSide(0, PSC_Driven, SS_Second);
+	pWorld->GetPerson(1)->uiScales = SetScaleSide(0, PSC_Driven, SS_First);
+	pWorld->GetPerson(4)->uiScales = SetScaleSide(0, PSC_Driven, SS_Second);
+	pWorld->LosePost(5);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetPerson(5)->uiPost);
+	AssertInt(auiPosts[3], pWorld->GetPerson(4)->uiPost);
+	AssertInt(auiPosts[2], pWorld->GetPerson(1)->uiPost);
+	AssertInt(auiPosts[0], pWorld->GetPerson(0)->uiPost);
+	AssertInt(BEHAVIOUR_NONE, pWorld->GetPost(auiPosts[1])->uiWho);
+
+	//What someone's given who asks is the nearest of the lowest there are, and nothing that's too far.
+	pWorld->LosePost(4);
+	AssertInt(auiPosts[3], pWorld->GetPerson(1)->uiPost);
+	AssertInt(auiPosts[2], pWorld->GetPerson(0)->uiPost);
+	pWorld->GetPost(auiPosts[1])->sPlace.Init(TEST_WORK_ALONG - 10, 0);
+	AssertInt(auiPosts[1], pWorld->FindPost(4));
+	pWorld->GivePost(4, auiPosts[1]);
+	pWorld->GetPost(pWorld->AddPost(sPlace, &sHours, 200, PDR_Office, 1))->sPlace.Init(TEST_WORK_ALONG - 20, 0);
+	pWorld->GetPost(auiPosts[0])->sPlace.Init(TEST_WORK_ALONG - 5, 0);
+	AssertInt(auiPosts[0], pWorld->FindPost(5));
+	pWorld->GetPost(auiPosts[0])->sPlace.Init(1000, 0);
+	AssertTrue(pWorld->FindPost(5) != auiPosts[0]);
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two weeks in which one works by day, one by night, and one finds work.  They eat in the middle of it and see to
+// themselves there, sleep when they don't work, and keep it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestPersonShifts(void)
+{
+	static const STimetableEntry	sNight = { 22 * 60, 6 * 60, DAYS_ALL, 0, 0, TIMETABLE_CERTAIN, 5 };
+	static const STimetableEntry	sDay = { 8 * 60, 16 * 60 + 30, 0x1f, 0, 0, TIMETABLE_CERTAIN, 5 };
+	Ptr<CPersonTestWorld>			pWorld;
+	SPlace							sPlace;
+	uint16							uiDesk;
+	uint16							uiRounds;
+	uint16							uiDay;
+	uint8							uiWho;
+
+	pWorld = MakePersonTestWorld(3);
+	pWorld->mbServed = false;
+	pWorld->AddOffer(PTA_EatFromMachine, TEST_STREET, TEST_WORK_ALONG, CN_Hunger, 160);
+	pWorld->AddOffer(PTA_Toilet, TEST_STREET, TEST_WORK_ALONG, CN_Toilet, 255);
+	pWorld->AddOffer(PTA_Toilet, TEST_STREET, TEST_WORK_ALONG, CN_Toilet, 255);
+	pWorld->muiOffice = pWorld->AddOffer(PTA_FindWork, TEST_STREET, TEST_SHOP_ALONG, NEED_NONE, 0);
+	pWorld->GetOffers()->Get(pWorld->muiOffice)->uiQueueMost = 4;
+	sPlace.Init(TEST_WORK_ALONG - 1, 0);
+	uiDesk = pWorld->AddPost(sPlace, &sDay, 100, PDR_Office, 0);
+	pWorld->GetPost(uiDesk)->uiTask = PTA_WorkAtDesk;
+	sPlace.Init(TEST_WORK_ALONG, 0);
+	uiRounds = pWorld->AddPost(sPlace, &sNight, 100, PDR_Work, 1);
+	pWorld->GetPost(uiRounds)->uiTask = PTA_Rounds;
+	pWorld->GivePost(5, uiRounds);
+	for (uiWho = 0; uiWho < TEST_PEOPLE; uiWho++)
+	{
+		pWorld->GetPerson(uiWho)->uiScales = 0;
+	}
+	AssertTrue(pWorld->GetCreature(5)->iHours > 30);
+	for (uiDay = 0; uiDay < 14; uiDay++)
+	{
+		pWorld->Pass(MINUTES_IN_DAY);
+	}
+
+	//Nobody has lost their post, and all have been there most days for most of the time.
+	AssertInt(uiRounds, pWorld->GetPerson(5)->uiPost);
+	AssertTrue(pWorld->GetPost(uiRounds)->uiMarks < POST_MARKS_MOST);
+	AssertTrue(pWorld->GetMinutes(5, PTA_Rounds) > 9 * 6 * 60);
+	AssertTrue(pWorld->GetMinutes(5, PTA_GoToBed) > 14 * 5 * 60);
+	AssertTrue(pWorld->GetMinutes(0, PTA_Work) > 7 * 6 * 60);
+	AssertTrue(pWorld->GetPerson(0)->uiPost != BEHAVIOUR_NONE);
+	AssertTrue(pWorld->GetPost(pWorld->GetPerson(0)->uiPost)->uiMarks < 2);
+	AssertInt(0, pWorld->GetMinutes(0, PTA_WorkAtDesk));
+	AssertTrue(pWorld->GetMinutes(0, PTA_EatFromMachine) > 7 * 8);
+	AssertTrue(pWorld->GetPerson(4)->uiPost != BEHAVIOUR_NONE);
+	AssertTrue(pWorld->GetMinutes(4, PTA_FindWork) >= 8);
+	AssertTrue(pWorld->GetMinutes(4, PTA_WorkAtDesk) + pWorld->GetMinutes(4, PTA_Work) > 5 * 6 * 60);
+	AssertInt(0, pWorld->GetMinutes(2, PTA_FindWork));
+	ORoot()->RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where they all are, how they all feel and what they've got.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -331,6 +498,9 @@ void TestPeople(void)
 	TestPersonHouseholds();
 	TestPersonDress();
 	TestPersonMoney();
+	TestPersonMarks();
+	TestPersonRanks();
+	TestPersonShifts();
 	TestPersonWeeks();
 	TestPeopleSaved();
 

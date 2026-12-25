@@ -1,0 +1,602 @@
+//////////////////////////////////////////////////////////////////////////
+//
+// ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+// 
+// Copyright (c) 2026 Andrew Paterson
+// 
+// This file is part of The Codaphela Project: Codaphela ProceduralLib
+// 
+// Codaphela ProceduralLib is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Lesser General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+// 
+// Codaphela ProceduralLib is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Lesser General Public License for more details.
+// 
+// You should have received a copy of the GNU Lesser General Public License
+// along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
+// 
+// ** ------------------------------------------------------------------------
+//
+//////////////////////////////////////////////////////////////////////////
+#include "BaseLib/HashOf.h"
+#include "PersonWorld.h"
+
+
+#define DUTY_STRENGTH	150		//Of being at work, before what they're like.
+#define BREAK_STRENGTH	255		//Of eating in the middle of their hours: they go back when they have.
+#define BREAK_URGENCY	140
+#define BREAK_FAR		15		//Minutes that they'd go for it.
+#define TRAVEL_MOST		180		//Minutes they'd set off early by.
+#define RISE_SOONER		60		//Minutes before they set off that they get up.
+#define LATE_MOST		20		//Minutes after them that nothing's said about,
+#define AWAY_MOST		90		//and that they can be away in the middle of them,
+#define EARLY_LEFT		60		//or be gone before the end.
+#define SLEEPS_IN		25		//Minutes that the idle are late by, one day in SLEEPS_IN_ONE.
+#define SLEEPS_IN_ONE	6
+#define BREAK_MINUTES	45
+#define BREAK_LEVEL		195		//Of hunger: those who've had more than this work on.
+#define ABSENT_DAYS		7
+#define POST_FAR		150		//Minutes from home.
+#define WORK_STRENGTH	70		//Of looking for some.
+#define DAY_BEGINS		(5 * 60)	//The hours that a post begins at for someone to sleep at night.
+#define DAY_BEGUN		(12 * 60)
+#define NIGHT_BEGINS	(23 * 60)
+#define NIGHT_AFTER		120			//Minutes after work that the others' nights begin.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whose it is comes after, by GivePost.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::AddPost(SPlace sPlace, const STimetableEntry* psHours, uint16 uiWage, uint8 uiDress, uint8 uiRank)
+{
+	SPost*	psPost;
+
+	psPost = masPosts.Add();
+	psPost->sPlace = sPlace;
+	psPost->sHours = *psHours;
+	psPost->uiWho = BEHAVIOUR_NONE;
+	psPost->uiWage = uiWage;
+	psPost->uiWorkplace = POST_NO_WORKPLACE;
+	psPost->uiDress = uiDress;
+	psPost->uiRank = uiRank;
+	psPost->uiTask = PTA_Work;
+	psPost->uiMarks = POST_MARKS_NEW;
+	return (uint16)(NumPosts() - 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In place of any they had, which is empty.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::GivePost(uint16 uiWho, uint16 uiPost)
+{
+	if (GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE)
+	{
+		GetPost(GetPerson(uiWho)->uiPost)->uiWho = BEHAVIOUR_NONE;
+	}
+	GetPerson(uiWho)->uiPost = uiPost;
+	GetPerson(uiWho)->uiAtPost = muiNow;
+	if (uiPost != BEHAVIOUR_NONE)
+	{
+		GetPost(uiPost)->uiWho = uiWho;
+		GetPost(uiPost)->uiMarks = POST_MARKS_NEW;
+	}
+	if (GetCreature(uiWho)->uiAge == CAG_Grown)
+	{
+		SetHoursFor(uiWho);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Those who work at night sleep by day, and go back to the nights when they don't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::SetHoursFor(uint16 uiWho)
+{
+	SCreature*	psCreature;
+	SPost*		psPost;
+	int16		iLater;
+
+	psCreature = GetCreature(uiWho);
+	psPost = IsJob(uiWho) ? GetPost(GetPerson(uiWho)->uiPost) : NULL;
+	if ((psPost == NULL) || ((psPost->sHours.uiFrom >= DAY_BEGINS) && (psPost->sHours.uiFrom < DAY_BEGUN)))
+	{
+		if ((psCreature->iHours > NIGHT_OWL * 2) || (psCreature->iHours < -NIGHT_OWL * 2))
+		{
+			psCreature->iHours = 0;
+		}
+		return;
+	}
+	iLater = (int16)((int16)psPost->sHours.uiTo + NIGHT_AFTER - NIGHT_BEGINS);
+	iLater = (int16)((iLater < -MINUTES_IN_DAY / 2) ? iLater + MINUTES_IN_DAY : iLater);
+	psCreature->iHours = (int8)(iLater / 15);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A place to work, and not at school.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsJob(uint16 uiWho)
+{
+	return (GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) && (GetPost(GetPerson(uiWho)->uiPost)->uiWage != 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// It's someone else's, if there's anyone there to have it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::LosePost(uint16 uiWho)
+{
+	uint16	uiPost;
+
+	uiPost = GetPerson(uiWho)->uiPost;
+	if (uiPost != BEHAVIOUR_NONE)
+	{
+		GivePost(uiWho, BEHAVIOUR_NONE);
+		FillPost(uiPost);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// By one of the same workplace and the next rank there is below: the driven first, and among those the one who's been
+// late the least.  Theirs is filled in the same way, and the last one's left empty.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::FillPost(uint16 uiPost)
+{
+	SPost*		psEmpty;
+	SPost*		psPost;
+	EScaleSide	eDriven;
+	uint16		uiBest;
+	uint16		uiScore;
+	uint16		uiHighest;
+	uint16		ui;
+
+	while (uiPost != BEHAVIOUR_NONE)
+	{
+		psEmpty = GetPost(uiPost);
+		if ((psEmpty->uiWorkplace == POST_NO_WORKPLACE) || (psEmpty->uiRank == 0))
+		{
+			return;
+		}
+		uiBest = BEHAVIOUR_NONE;
+		uiHighest = 0;
+		for (ui = 0; ui < NumPosts(); ui++)
+		{
+			psPost = GetPost(ui);
+			if ((psPost->uiWorkplace != psEmpty->uiWorkplace) || (psPost->uiRank >= psEmpty->uiRank) || (psPost->uiWho == BEHAVIOUR_NONE))
+			{
+				continue;
+			}
+			eDriven = GetScaleSide(GetPerson(psPost->uiWho)->uiScales, PSC_Driven);
+			uiScore = (uint16)(((uint16)psPost->uiRank << 5) + ((eDriven == SS_First) ? 16 : ((eDriven == SS_Second) ? 0 : 8)) + 7);
+			uiScore = (uint16)(uiScore - ((psPost->uiMarks < POST_MARKS_MOST) ? psPost->uiMarks : 0));
+			if (uiScore > uiHighest)
+			{
+				uiHighest = uiScore;
+				uiBest = ui;
+			}
+		}
+		if (uiBest != BEHAVIOUR_NONE)
+		{
+			GivePost(GetPost(uiBest)->uiWho, uiPost);
+		}
+		uiPost = uiBest;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they should be at their post in so many minutes, which is the same however often it's asked.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsDue(uint16 uiWho, uint16 uiMinutesSooner)
+{
+	uint16	uiDay;
+	uint16	uiMinute;
+
+	if (GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE)
+	{
+		return false;
+	}
+	uiDay = muiDay;
+	uiMinute = (uint16)(muiMinute + uiMinutesSooner);
+	if (uiMinute >= MINUTES_IN_DAY)
+	{
+		uiMinute = (uint16)(uiMinute - MINUTES_IN_DAY);
+		uiDay++;
+	}
+	return FindInTimetable(&GetPost(GetPerson(uiWho)->uiPost)->sHours, 1, uiDay, uiMinute, HashMix32(muiSeed + uiWho)) != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they should have been, so many minutes ago.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::WasDue(uint16 uiWho, uint16 uiMinutesAgo)
+{
+	uint16	uiDay;
+	uint16	uiMinute;
+
+	uiDay = muiDay;
+	uiMinute = muiMinute;
+	while (uiMinutesAgo > uiMinute)
+	{
+		if (uiDay == 0)
+		{
+			return false;
+		}
+		uiDay--;
+		uiMinutesAgo = (uint16)(uiMinutesAgo - uiMinute);
+		uiMinute = MINUTES_IN_DAY;
+	}
+	return FindInTimetable(&GetPost(GetPerson(uiWho)->uiPost)->sHours, 1, uiDay, (uint16)(uiMinute - uiMinutesAgo), HashMix32(muiSeed + uiWho)) != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How long ago their post's hours began, and less than 0 if they haven't.  It's only for one who's due there or is
+// about to be.
+//
+//////////////////////////////////////////////////////////////////////////
+int16 CPersonWorld::GetShiftMinute(uint16 uiWho)
+{
+	int16	iMinute;
+
+	iMinute = (int16)((int16)muiMinute - (int16)GetPost(GetPerson(uiWho)->uiPost)->sHours.uiFrom);
+	if (iMinute < -EARLY_MOST * 2)
+	{
+		iMinute = (int16)(iMinute + MINUTES_IN_DAY);
+	}
+	else if (iMinute >= MINUTES_IN_DAY - EARLY_MOST * 2)
+	{
+		iMinute = (int16)(iMinute - MINUTES_IN_DAY);
+	}
+	return iMinute;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it's about the middle of their hours and they haven't eaten.  Not everyone goes at once.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsMealBreak(uint16 uiWho)
+{
+	SPost*	psPost;
+	int16	iLong;
+	int16	iInto;
+
+	if (!IsJob(uiWho) || (GetCreature(uiWho)->auiLevels[CN_Hunger] > BREAK_LEVEL) || !IsDue(uiWho, 0))
+	{
+		return false;
+	}
+	psPost = GetPost(GetPerson(uiWho)->uiPost);
+	iLong = (int16)((int16)psPost->sHours.uiTo - (int16)psPost->sHours.uiFrom);
+	iLong = (int16)((iLong <= 0) ? iLong + MINUTES_IN_DAY : iLong);
+	iInto = (int16)(GetShiftMinute(uiWho) - iLong / 2 + (int16)((uiWho & 3) * 20));
+	return (iInto >= 0) && (iInto < BREAK_MINUTES);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they've to be at their post before long, however little they've slept.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsTimeToRise(uint16 uiWho)
+{
+	uint16	uiTravel;
+
+	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0) || !IsDue(uiWho, TRAVEL_MOST + RISE_SOONER))
+	{
+		return false;
+	}
+	uiTravel = GetDistance(uiWho, GetPlace(uiWho), GetPost(GetPerson(uiWho)->uiPost)->sPlace);
+	return IsDue(uiWho, (uint16)(uiTravel + RISE_SOONER)) || IsDue(uiWho, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsAtPost(uint16 uiWho)
+{
+	return (GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) && GetPlace(uiWho).Is(GetPost(GetPerson(uiWho)->uiPost)->sPlace);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether they've come in and are at what they do there, wherever that takes them, and not on their way to it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::IsWorking(uint16 uiWho)
+{
+	SDoing*	psDoing;
+
+	psDoing = mpSteps->Get(uiWho);
+	return ((psDoing->sWant.uiTask == PTA_NapAtPost) && IsAtPost(uiWho)) || (IsWorkTask(psDoing->sWant.uiTask) && (psDoing->uiStep > 1));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They've the day's wage from when they first come in.  It's counted against them if that was late, if they'd been away
+// long, or if they'd left early the last time.  False if it's once too often, or there's nothing to do there now.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::ClockOn(uint16 uiWho)
+{
+	SPerson*	psPerson;
+	SPost*		psPost;
+	uint16		uiAway;
+	int16		iInto;
+	bool		bBack;
+	bool		bMark;
+
+	psPerson = GetPerson(uiWho);
+	if (!IsJob(uiWho) || (!IsDue(uiWho, 0) && !IsDue(uiWho, EARLY_MOST)))
+	{
+		return false;
+	}
+	psPost = GetPost(psPerson->uiPost);
+	uiAway = (uint16)(muiNow - psPerson->uiAtPost);
+	iInto = GetShiftMinute(uiWho);
+	bBack = (int32)uiAway <= (int32)iInto + EARLY_MOST;
+	if (psPost->uiMarks == POST_MARKS_NEW)
+	{
+		psPost->uiMarks = 0;
+		bBack = false;
+		bMark = false;
+	}
+	else if (bBack)
+	{
+		bMark = uiAway > AWAY_MOST;
+	}
+	else
+	{
+		bMark = (iInto > LATE_MOST) || (WasDue(uiWho, uiAway) && (uiAway > EARLY_LEFT) && WasDue(uiWho, (uint16)(uiAway - EARLY_LEFT)));
+	}
+	psPerson->uiAtPost = muiNow;
+	psPost->uiMarks = (uint8)(psPost->uiMarks + (bMark ? 1 : 0));
+	if (psPost->uiMarks >= POST_MARKS_MOST)
+	{
+		LosePost(uiWho);
+		return false;
+	}
+	if (!bBack)
+	{
+		mpHouseholds->Earn(psPerson->uiHousehold, psPost->uiWage);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Once a day, each in a minute of their own.  A mark's forgotten each week, and a post is lost by those who are never
+// there or live too far from it now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::PassDay(uint16 uiWho)
+{
+	SPost*	psPost;
+
+	if (!IsJob(uiWho) || (GetCreature(uiWho)->uiUnwell != 0))
+	{
+		return;
+	}
+	psPost = GetPost(GetPerson(uiWho)->uiPost);
+	if (((muiDay + uiWho) % DAYS_IN_WEEK == 0) && (psPost->uiMarks > 0) && (psPost->uiMarks != POST_MARKS_NEW))
+	{
+		psPost->uiMarks--;
+	}
+	if (((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) > ABSENT_DAYS * MINUTES_IN_DAY) || (GetDistance(uiWho, GetCreature(uiWho)->sHome, psPost->sPlace) > POST_FAR + EARLY_MOST))
+	{
+		LosePost(uiWho);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// To be at their post, unless they're ill.  They set off in time to be there, the driven sooner and the idle later or
+// sometimes much too late, and it's stronger with some than with others and on some days than on others.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::FindDuty(uint16 uiWho, SWant* psWant)
+{
+	SPost*		psPost;
+	SWant		sWant;
+	EScaleSide	eDriven;
+	uint32		uiToday;
+	uint16		uiTravel;
+	uint8		uiStrength;
+	bool		bSchool;
+
+	if ((GetPerson(uiWho)->uiPost == BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiUnwell != 0))
+	{
+		return;
+	}
+	psPost = GetPost(GetPerson(uiWho)->uiPost);
+	bSchool = !IsJob(uiWho);
+	eDriven = GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Driven);
+	uiToday = HashMix32(muiSeed + uiWho + ((uint32)muiDay << 16));
+	uiTravel = 0;
+	if (!IsAtPost(uiWho))
+	{
+		uiTravel = GetDistance(uiWho, GetPlace(uiWho), psPost->sPlace);
+		uiTravel = (uint16)(((uiTravel > TRAVEL_MOST) ? TRAVEL_MOST : uiTravel) + ((eDriven == SS_First) ? 25 : ((eDriven == SS_Second) ? 5 : 15)));
+		if (!bSchool && (eDriven == SS_Second) && ((uint16)(uiToday >> 8) % SLEEPS_IN_ONE == 0) && !IsWorking(uiWho))
+		{
+			uiTravel = (uiTravel > SLEEPS_IN) ? (uint16)(uiTravel - SLEEPS_IN) : (uint16)0;
+		}
+		if (IsDue(uiWho, 0) && !IsDue(uiWho, uiTravel))
+		{
+			return;  //It'd be over by the time they were there.
+		}
+	}
+	if (!IsDue(uiWho, uiTravel))
+	{
+		return;
+	}
+	uiStrength = ScaleAmount((uint8)(bSchool ? SCHOOL_STRENGTH : DUTY_STRENGTH), eDriven, 40);
+	uiStrength = (uint8)(uiStrength + ((uint8)uiToday & 31));
+	sWant.Init((uint16)(bSchool ? PTA_Study : psPost->uiTask), uiStrength, ITEM_NONE, BL_Duty, (uint8)(bSchool ? PDU_School : PDU_Work), BEHAVIOUR_NONE);
+	KeepStronger(psWant, &sWant);
+	FindMeal(uiWho, psWant);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In the middle of their hours, whatever there is to eat near by comes before the rest.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::FindMeal(uint16 uiWho, SWant* psWant)
+{
+	SWant	sWant;
+	uint8	auiUrgencies[CN_Num];
+	uint8	ui;
+
+	if (!IsMealBreak(uiWho))
+	{
+		return;
+	}
+	for (ui = 0; ui < CN_Num; ui++)
+	{
+		auiUrgencies[ui] = (uint8)((ui == CN_Hunger) ? BREAK_URGENCY : 0);
+	}
+	if (ChooseAround(uiWho, auiUrgencies, &sWant) && (GetDistance(uiWho, GetPlace(uiWho), mpOffers->Get(sWant.uiOffer)->sPlace) <= BREAK_FAR))
+	{
+		sWant.uiStrength = BREAK_STRENGTH;
+		KeepStronger(psWant, &sWant);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One with no work goes to ask for some, the driven the next day and the idle after some days.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPersonWorld::FindWork(uint16 uiWho, SWant* psWant)
+{
+	SWant		sWant;
+	EScaleSide	eDriven;
+	uint32		uiOffice;
+	uint16		uiWait;
+
+	if ((GetPerson(uiWho)->uiPost != BEHAVIOUR_NONE) || (GetCreature(uiWho)->uiAge != CAG_Grown) || (GetCreature(uiWho)->uiUnwell != 0) || IsNight(uiWho))
+	{
+		return;
+	}
+	eDriven = GetScaleSide(GetPerson(uiWho)->uiScales, PSC_Driven);
+	uiWait = (uint16)((eDriven == SS_First) ? 1 : ((eDriven == SS_Second) ? 5 : 2));
+	if ((uint16)(muiNow - GetPerson(uiWho)->uiAtPost) < (uint16)(uiWait * MINUTES_IN_DAY - MINUTES_IN_DAY / 2))
+	{
+		return;
+	}
+	if (mpSteps->Get(uiWho)->sWant.uiTask == PTA_FindWork)
+	{
+		uiOffice = mpSteps->Get(uiWho)->sWant.uiOffer;
+	}
+	else
+	{
+		uiOffice = FindWorkOffice(uiWho);
+	}
+	if (uiOffice != ITEM_NONE)
+	{
+		sWant.Init(PTA_FindWork, ScaleAmount(WORK_STRENGTH, eDriven, 80), uiOffice, BL_Duty, PDU_FindWork, BEHAVIOUR_NONE);
+		KeepStronger(psWant, &sWant);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The offer of a place in a queue for work, or ITEM_NONE where there's nowhere to ask, or it's shut.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CPersonWorld::FindWorkOffice(uint16 uiWho)
+{
+	return ITEM_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// They've what there is, or go away and come back another day.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPersonWorld::AskForWork(uint16 uiWho)
+{
+	uint16	uiPost;
+
+	GetPerson(uiWho)->uiAtPost = muiNow;
+	uiPost = FindPost(uiWho);
+	if (uiPost != BEHAVIOUR_NONE)
+	{
+		GivePost(uiWho, uiPost);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Of the empty posts that they can get to from home, the nearest of the lowest rank.
+//
+//////////////////////////////////////////////////////////////////////////
+uint16 CPersonWorld::FindPost(uint16 uiWho)
+{
+	SPost*	psPost;
+	uint16	uiFound;
+	uint16	uiFar;
+	uint16	uiNearest;
+	uint16	ui;
+	uint8	uiRank;
+
+	uiFound = BEHAVIOUR_NONE;
+	uiNearest = POST_FAR + 1;
+	uiRank = 0xff;
+	for (ui = 0; ui < NumPosts(); ui++)
+	{
+		psPost = GetPost(ui);
+		if ((psPost->uiWho != BEHAVIOUR_NONE) || (psPost->uiWage == 0) || (psPost->uiRank > uiRank))
+		{
+			continue;
+		}
+		uiFar = GetDistance(uiWho, GetCreature(uiWho)->sHome, psPost->sPlace);
+		if ((uiFar <= POST_FAR) && ((psPost->uiRank < uiRank) || (uiFar < uiNearest)))
+		{
+			uiFound = ui;
+			uiNearest = uiFar;
+			uiRank = psPost->uiRank;
+		}
+	}
+	return uiFound;
+}
