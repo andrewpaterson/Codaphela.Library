@@ -933,21 +933,20 @@ SMemoryCacheDescriptor* CCircularMemoryList::MapFromCacheBasedToZeroBased(void* 
 void CCircularMemoryList::SetEndsForPostAllocate(SMemoryCacheDescriptor* psCacheBasedDescriptor, SMemoryCacheDescriptor* psFirstOverlap, SMemoryCacheDescriptor* psLastOverlap)
 {
 	SMemoryCacheDescriptor*	psFirstPrev;
-	SMemoryCacheDescriptor*	psNextAfterLast;;
+	SMemoryCacheDescriptor*	psNextAfterLast;
+
+	if (IsLast(psLastOverlap))
+	{
+		gcLogger.Error2(__METHOD__, " The last overlapped element may not be the newest.", NULL);
+		return;
+	}
 
 	psFirstPrev = GetPrevDescriptor(psFirstOverlap);
 	psFirstPrev->SetNext(MapFromCacheBasedToZeroBased(psCacheBasedDescriptor));
 
 	psNextAfterLast = GetNextDescriptor(psLastOverlap);
 	mpsDetail->mpsTail = MapFromCacheBasedToZeroBased(psCacheBasedDescriptor);
-	if (psNextAfterLast)
-	{
-		mpsDetail->mpsHead = MapFromCacheBasedToZeroBased(psNextAfterLast);
-	}
-	else
-	{
-		gcLogger.Error2(__METHOD__, " Next after Last may not be NULL.", NULL);
-	}
+	mpsDetail->mpsHead = MapFromCacheBasedToZeroBased(psNextAfterLast);
 	GetFirstDescriptor()->SetPrev(mpsDetail->mpsTail);
 
 	GetLastDescriptor()->SetNext(mpsDetail->mpsHead);
