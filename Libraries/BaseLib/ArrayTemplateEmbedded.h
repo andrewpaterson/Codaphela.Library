@@ -773,7 +773,14 @@ void CArrayTemplateEmbedded<M, I>::Zero(void)
 template<class M, int8 I>
 bool CArrayTemplateEmbedded<M, I>::Write(CFileWriter* pcFileWriter)
 {
-	return false;
+	size	uiNumElements;
+
+	uiNumElements = NumElements();
+	if (!pcFileWriter->WriteSize((size)sizeof(M)) || !pcFileWriter->WriteSize(uiNumElements))
+	{
+		return false;
+	}
+	return (uiNumElements == 0) || pcFileWriter->WriteData(GetData(), (lsize)uiNumElements * sizeof(M));
 }
 
 
@@ -784,7 +791,35 @@ bool CArrayTemplateEmbedded<M, I>::Write(CFileWriter* pcFileWriter)
 template<class M, int8 I>
 bool CArrayTemplateEmbedded<M, I>::Read(CFileReader* pcFileReader)
 {
-	return false;
+	//Do not call .Init() before Read().
+
+	size	uiElementSize;
+	size	uiNumElements;
+	bool	bResult;
+
+	Init();
+	if (!pcFileReader->ReadSize(&uiElementSize) || (uiElementSize != sizeof(M)) || !pcFileReader->ReadSize(&uiNumElements))
+	{
+		return false;
+	}
+
+	if (uiNumElements <= I)
+	{
+		AddNum(uiNumElements);
+		bResult = (uiNumElements == 0) || pcFileReader->ReadData(mam, (lsize)uiNumElements * sizeof(M));
+	}
+	else
+	{
+		//The count may be a damaged file's: the array grows as they are read.
+		BecomeArray(0);
+		bResult = mcArray.ReadElements(pcFileReader, uiNumElements);
+	}
+	if (!bResult)
+	{
+		//An array that can't be read holds nothing: its caller, which mustn't Init it, can't know to Kill it.
+		ReInit();
+	}
+	return bResult;
 }
 
 

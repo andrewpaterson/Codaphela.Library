@@ -30,7 +30,6 @@ Who uses it:
 
 What isn't done, or is wrong:
 
-- Write and Read are empty and return false.
 - The copy constructor and assignment copy the object's bytes.  A copy of one that has become an array shares the
   array's memory with the original, and killing both frees it twice.  The move constructor does nothing at all.
 - Get returns NULL for an index that is out of range, and Set and Swap write through what Get returns without checking
@@ -256,11 +255,20 @@ Fills the elements' bytes with zeros.  The count stays.
 
 ### [`CArrayTemplateEmbedded::Write`]
 
-Returns false and writes nothing: writing isn't done.
+Writes the size of an M, the number of elements and then the elements' bytes as they are in memory, the same whether
+they are embedded or in the array.  An M whose size or layout differs between builds, an `int` or a pointer, can only
+be read by a build like the one that wrote it.
+
+- Returns: false if a write failed.
 
 ### [`CArrayTemplateEmbedded::Read`]
 
-Returns false and reads nothing: reading isn't done.
+Reads an array Write wrote, in place of an Init: it initialises the array itself, so one that holds an allocated array
+must be killed first.  The elements are embedded if there are I or fewer, whatever the I of the array written.  The
+count may be a damaged file's: a longer array grows as its elements are read ([`CArrayBlockBase::ReadElements`]).
+
+- Returns: false if a read failed, the file's elements aren't sizeof(M) bytes or there wasn't the memory.  The array is
+  empty then and needn't be killed.
 
 ### [`CArrayTemplateEmbedded::Swap`]
 
