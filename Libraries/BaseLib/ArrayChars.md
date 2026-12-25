@@ -289,6 +289,11 @@ before the last string in place of szSeparator: Join(&sz, ", ", " and ") appends
 
 Prints the strings a line each, as Print writes them.  It is for debugging.
 
+### [`CArrayChars::AddArguments`]
+
+Adds a copy of sz and of each string left in vaMarker, in order, up to the first NULL.  When sz is NULL it adds
+nothing and reads none of the arguments.  Init(szFirst, ...) and AddList call it.
+
 ### [`CArrayChars::StringMallocator`]
 
 Returns the mallocator the strings must be given: the array's, if the list was initialised with one that isn't the

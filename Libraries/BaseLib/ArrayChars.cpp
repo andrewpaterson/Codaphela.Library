@@ -106,24 +106,12 @@ void CArrayChars::InitChars(CChars* pszChars, const char* szText, size uiLength)
 void CArrayChars::Init(const char* szFirst, ...)
 {
 	va_list		vaMarker;
-	char*		sz;
 
 	Init();
 
-
-	if (szFirst != NULL)
-	{
-		Add(szFirst);
-
-		va_start(vaMarker, szFirst);
-		sz = va_arg(vaMarker, char*);
-		while (sz != NULL)
-		{
-			Add(sz);
-			sz = va_arg(vaMarker, char*);
-		}
-		va_end(vaMarker);
-	}
+	va_start(vaMarker, szFirst);
+	AddArguments(szFirst, vaMarker);
+	va_end(vaMarker);
 }
 
 
@@ -383,23 +371,24 @@ CChars* CArrayChars::Add(const char* szText, char* szLastCharInclusive)
 void CArrayChars::AddList(const char* sz, ...)
 {
 	va_list		vaMarker;
-	char*		szValue;
-
-	if (sz == NULL)
-	{
-		return;
-	}
-
-	Add(sz);
 
 	va_start(vaMarker, sz);
-	szValue = va_arg(vaMarker, char*);
-	while (szValue != NULL)
-	{
-		Add(szValue);
-		szValue = va_arg(vaMarker, char*);
-	}
+	AddArguments(sz, vaMarker);
 	va_end(vaMarker);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CArrayChars::AddArguments(const char* sz, va_list vaMarker)
+{
+	while (sz != NULL)
+	{
+		Add(sz);
+		sz = va_arg(vaMarker, char*);
+	}
 }
 
 
