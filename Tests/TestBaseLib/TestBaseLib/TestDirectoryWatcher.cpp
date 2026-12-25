@@ -488,6 +488,71 @@ void TestDirectoryWatcherWaitFails(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A compare asked for while another is under way is waited for by its own count, so
+// it finds what was changed before it was asked for.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDirectoryWatcherCompareAsked(void)
+{
+	CDirectoryWatcher	cWatcher;
+	CChars				szDirectory;
+	CChars				szText;
+	CArrayChars			aszFiles;
+	CArrayChars			aszChanged;
+	CFileUtil			cFileUtil;
+	CChars*				pszPath;
+	char				szName[16];
+	size				uiCompares;
+	size				i;
+	size				uiFound;
+
+	MakeDirectoryWatcherTestDirectory(&szDirectory);
+	aszFiles.Init();
+	for (i = 0; i < 100; i++)
+	{
+		snprintf(szName, sizeof(szName), "File%d.txt", (int)i);
+		WriteDirectoryWatcherTestFile(szDirectory.Text(), szName, "Text");
+		pszPath = aszFiles.Add(szDirectory.Text());
+		cFileUtil.AppendToPath(pszPath, szName);
+	}
+
+	AssertTrue(cWatcher.Init());
+	cWatcher.Track(&aszFiles);
+	cWatcher.CompareTracked();
+	AssertTrue(WaitForDirectoryWatcherCompares(&cWatcher, 1));
+
+	aszChanged.Init();
+	szText.Init("Text");
+	uiFound = 0;
+	for (i = 0; i < 100; i++)
+	{
+		//A compare is probably under way as the file is changed.
+		cWatcher.CompareTracked();
+		szText.Append('.');
+		WriteDirectoryWatcherTestFile(szDirectory.Text(), "File0.txt", szText.Text());
+
+		uiCompares = cWatcher.NumCompares();
+		cWatcher.CompareTracked();
+		if (!WaitForDirectoryWatcherCompares(&cWatcher, uiCompares + 1))
+		{
+			break;
+		}
+		aszChanged.ReInit();
+		cWatcher.TakeChanges(&aszChanged, NULL);
+		uiFound += HasDirectoryWatcherChange(&aszChanged, "File0.txt") ? 1 : 0;
+	}
+	AssertSize(100, uiFound);
+
+	cWatcher.Kill();
+	szText.Kill();
+	aszChanged.Kill();
+	aszFiles.Kill();
+	szDirectory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDirectoryWatcher(void)
@@ -505,6 +570,7 @@ void TestDirectoryWatcher(void)
 #endif // LINUX_GNU
 	TestDirectoryWatcherChanges();
 	TestDirectoryWatcherTrack();
+	TestDirectoryWatcherCompareAsked();
 	TestDirectoryWatcherLost();
 	TestDirectoryWatcherFolderDeleted();
 

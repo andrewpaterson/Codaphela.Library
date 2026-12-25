@@ -197,7 +197,8 @@ How many files the thread tracks, copied as muiWatched is, for NumTracked.
 
 ### [`CDirectoryWatcher::muiCompares`]
 
-How many compares the thread has finished, for NumCompares.
+How many compares the thread has finished, for NumCompares.  The thread doesn't count one if another was asked for while
+it was made.
 
 ### [`CDirectoryWatcher::Init`]
 
@@ -255,9 +256,9 @@ How many files the thread tracks now: the count of the last Track, once the thre
 
 ### [`CDirectoryWatcher::NumCompares`]
 
-How many compares the thread has finished since Init.  A caller notes it, calls CompareTracked, and knows that a
-compare has finished when it has gone up.  A compare already under way when the count was noted raises it too, and that
-one may have read a file before the caller asked.
+How many compares the thread has finished since Init.  A caller notes it, calls CompareTracked, and knows that its
+compare is made when it has gone up.  A compare that another was asked for during isn't counted, as it may have read a
+file before the caller asked: the one after it is.
 
 ### [`CDirectoryWatcher::IsRunning`]
 

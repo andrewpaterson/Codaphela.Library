@@ -283,8 +283,8 @@ size CDirectoryWatcher::NumTracked(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How many compares the thread has finished: one asked for is made once
-// this has gone up since.
+// How many compares the thread has finished with no other asked for since
+// they began: one asked for is made once this has gone up since.
 //
 //////////////////////////////////////////////////////////////////////////
 size CDirectoryWatcher::NumCompares(void)
@@ -408,7 +408,8 @@ void CDirectoryWatcher::Run(void)
 		mcMutex.Lock();
 		muiWatched = mapcWatched.NumElements();
 		muiTracked = mcTracked.NumElements();
-		if (bCompare)
+		//One asked for since this one began isn't answered by it: that one will be counted.
+		if (bCompare && !mbCompareAsked)
 		{
 			muiCompares++;
 		}
