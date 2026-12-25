@@ -39,12 +39,12 @@ class CGarbageCollector;
 #define GARBAGE_WORK_LIST_SIZE	((lsize)1024 * 1024)
 #endif // __LIBC65__
 
-//Garbage objects deleted in one commit.  Fewer pay for more commits, and what a commit of many takes grows faster than
-//their number (CLogFile::FindTouchingWriteCommands looks through all the writes that wait).
+//Garbage objects deleted in one commit.  Fewer pay for more commits; more wait in memory, and gained nothing when
+//measured.
 #ifdef __LIBC65__
 #define GARBAGE_BATCH_SIZE		1000
 #else
-#define GARBAGE_BATCH_SIZE		10000
+#define GARBAGE_BATCH_SIZE		50000
 #endif // __LIBC65__
 
 //The marks of the garbage being deleted, in the directory Collect is given.
