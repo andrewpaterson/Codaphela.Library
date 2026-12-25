@@ -940,7 +940,9 @@ bool CCPPIndex::ReadSuppressedNames(const char* szComment, int32 iLength, CChars
 // outermost declaration or statement whose first token is the file's
 // next token, as far as its last token in the file.  A token a macro
 // made is where the macro is used, so a comment above SafeKill(p);
-// applies to the statement the macro wrote, from the macro's name.
+// applies to the statement the macro wrote, from the macro's name.  One
+// before a closing } applies to the }: what is found at a function's end
+// is there.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPIndex::GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CSourceFile* pcFile, const char* szNames, int32 iEnd, CCPPIndexUnit* pcDest)
@@ -977,9 +979,17 @@ void CCPPIndex::GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pc
 			break;
 		}
 	}
-	if ((iFirst < 0) || (FindAppliedTo(pcTokeniser, pcTree, pcFile, iFirst, &psLast) == NULL))
+	if (iFirst < 0)
 	{
 		return;
+	}
+	if (FindAppliedTo(pcTokeniser, pcTree, pcFile, iFirst, &psLast) == NULL)
+	{
+		if (!pcTokeniser->Get((size)iFirst)->Is(CT_CloseCurlyBracket))
+		{
+			return;
+		}
+		psLast = psSource;
 	}
 	//A statement that is all a macro's, with nothing of its use written inside it, ends where it starts.
 	if ((psLast->pcFile != pcFile) || (psLast->iExpansion != -1) || (psLast->iLine < psSource->iLine) || ((psLast->iLine == psSource->iLine) && (psLast->iColumn < psSource->iColumn)))
