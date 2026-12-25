@@ -417,6 +417,40 @@ void CLinkedList::BubbleSort(DataCompare fCompare, size iOffset)
 
 
 //////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLinkedList::SetNextOf(SLLNode* psNode, SLLNode* psNext)
+{
+	if (psNode)
+	{
+		psNode->psNext = psNext;
+	}
+	else
+	{
+		mpsHead = psNext;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CLinkedList::SetPrevOf(SLLNode* psNode, SLLNode* psPrev)
+{
+	if (psNode)
+	{
+		psNode->psPrev = psPrev;
+	}
+	else
+	{
+		mpsTail = psPrev;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
@@ -439,10 +473,10 @@ void CLinkedList::Swap(SLLNode* psNode1, SLLNode* psNode2)
 	if ((psNode1->psNext != psNode2) && (psNode1->psPrev != psNode2))
 	{
 		//Nodes to be swapped do not point at each other
-		if (sNodeTemp1.psPrev)	{ sNodeTemp1.psPrev->psNext = psNode2; } else { mpsHead = psNode2; }
-		if (sNodeTemp1.psNext)	{ sNodeTemp1.psNext->psPrev = psNode2; } else { mpsTail = psNode2; }
-		if (sNodeTemp2.psPrev)	{ sNodeTemp2.psPrev->psNext = psNode1; } else { mpsHead = psNode1; }
-		if (sNodeTemp2.psNext)	{ sNodeTemp2.psNext->psPrev = psNode1; } else { mpsTail = psNode1; }
+		SetNextOf(sNodeTemp1.psPrev, psNode2);
+		SetPrevOf(sNodeTemp1.psNext, psNode2);
+		SetNextOf(sNodeTemp2.psPrev, psNode1);
+		SetPrevOf(sNodeTemp2.psNext, psNode1);
 
 		psNode1->psNext = sNodeTemp2.psNext;
 		psNode1->psPrev = sNodeTemp2.psPrev;
@@ -451,8 +485,8 @@ void CLinkedList::Swap(SLLNode* psNode1, SLLNode* psNode2)
 	}
 	else if (psNode1->psNext == psNode2)
 	{
-		if (sNodeTemp1.psPrev)	{ sNodeTemp1.psPrev->psNext = psNode2; } else { mpsHead = psNode2; }
-		if (sNodeTemp2.psNext)	{ sNodeTemp2.psNext->psPrev = psNode1; } else { mpsTail = psNode1; }
+		SetNextOf(sNodeTemp1.psPrev, psNode2);
+		SetPrevOf(sNodeTemp2.psNext, psNode1);
 
 		psNode1->psNext = sNodeTemp2.psNext;
 		psNode1->psPrev = psNode2;
@@ -461,8 +495,8 @@ void CLinkedList::Swap(SLLNode* psNode1, SLLNode* psNode2)
 	}
 	else if (psNode1->psPrev == psNode2)
 	{
-		if (sNodeTemp1.psNext)	{ sNodeTemp1.psNext->psPrev = psNode2; } else { mpsTail = psNode2; }
-		if (sNodeTemp2.psPrev)	{ sNodeTemp2.psPrev->psNext = psNode1; } else { mpsHead = psNode1; }
+		SetPrevOf(sNodeTemp1.psNext, psNode2);
+		SetNextOf(sNodeTemp2.psPrev, psNode1);
 
 		psNode1->psNext = psNode2;
 		psNode1->psPrev = sNodeTemp2.psPrev;

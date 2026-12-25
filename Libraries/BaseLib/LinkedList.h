@@ -51,6 +51,10 @@ public:
 	void		BubbleSort(DataCompare fCompare, size iOffset);
 	void		Swap(SLLNode* psNode1, SLLNode* psNode2);
 	void		InsertIntoSorted(DataCompare fCompare, SLLNode* psNode, size iOffset);
+
+protected:
+	void		SetNextOf(SLLNode* psNode, SLLNode* psNext);
+	void		SetPrevOf(SLLNode* psNode, SLLNode* psPrev);
 };
 
 
