@@ -301,6 +301,8 @@ void TestIndexAccessWrongSizes(void)
 
 	AssertTrue(cAccess.PutIntPtr(1, &i));
 	AssertPointer(&i, cAccess.GetIntPtr(1));
+	AssertNull(cAccess.GetIntString(2, NULL));
+	AssertNull(cAccess.GetLongString(2, NULL));
 
 	cAccess.Kill();
 	cIndex.Kill();

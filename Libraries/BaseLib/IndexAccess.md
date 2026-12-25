@@ -333,8 +333,8 @@ Meant to return the value of the key iKey (its 2 bytes).  It is declared but not
 ### [`CIndexAccess::GetIntString`]
 
 Copies the text kept for the key iKey (its 4 bytes) into pszDest, at most uiMaxDataSize bytes, and returns pszDest.
-If the key has no value it returns NULL and sets pszDest to "", so pszDest must not be NULL.  0 for uiMaxDataSize
-copies the whole value, so pszDest must have room for it; a value cut short isn't ended with a 0.
+If the key has no value it returns NULL and sets pszDest to "".  0 for uiMaxDataSize copies the whole value, so
+pszDest must have room for it; a value cut short isn't ended with a 0.
 
 - `pszDest`: gets the text.
 - `uiMaxDataSize`: the most bytes to copy, 0 for no limit.
@@ -576,7 +576,7 @@ Kills and frees an iterator CreateIterator made.  It is pure virtual.
 
 Copies the value of the key of the iKeySize bytes at puiKey into pszDest, at most uiMaxDataSize bytes, and returns
 pszDest.  If the key has no value it returns NULL and, if pszDest isn't NULL, sets it to "".  GetLongString,
-GetStringString and GetKeyString call it.
+GetIntString, GetStringString and GetKeyString call it.
 
 - `uiMaxDataSize`: the most bytes to copy, 0 for no limit.
 
