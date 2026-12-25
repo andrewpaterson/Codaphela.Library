@@ -628,6 +628,7 @@ size NumStoredPointersToMissing(void)
 	CPointer				pObject;
 	OIndex					oi;
 	lsize					i;
+	size					uiMissing;
 
 	pcSequence = CSequenceFactory::Create(STORED_OBJECTS_DIRECTORY, DS_No);
 	pcDatabase = CCodabaseFactory::Create(STORED_OBJECTS_DIRECTORY, DS_No);
@@ -658,11 +659,12 @@ size NumStoredPointersToMissing(void)
 
 	ObjectsDiscard();
 	ObjectsKill(false);
+	uiMissing = cConnection.muiMissing;
 	cConnection.Kill();
 	AssertTrue(pcDatabase->Close());
 	SafeKill(pcDatabase);
 	SafeKill(pcSequence);
-	return cConnection.muiMissing;
+	return uiMissing;
 }
 
 

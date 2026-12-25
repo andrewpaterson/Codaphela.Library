@@ -50,6 +50,7 @@ void TestLifeCycleIsKilled(void)
 	cLife.Kill();
 	AssertTrue(cLife.IsKilled());
 	AssertInt(1, cObject.miKills);
+	//noinspection KillPaths: Killed twice to see that it may be.
 	cLife.Kill();
 	AssertTrue(cLife.IsKilled());
 	AssertInt(1, cObject.miKills);

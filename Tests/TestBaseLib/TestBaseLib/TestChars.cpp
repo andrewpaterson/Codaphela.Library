@@ -263,7 +263,6 @@ the Free Software Foundation, either version 3 of the License, or\n\
 	AssertString("(at your option) any later version.", cStrings.Get(3)->Text());
 	cStrings.Kill();
 
-	//noinspection KillPaths: Fake readies the killed array for the Split, as an Init would.
 	cStrings.Fake();
 	sz2.SplitLines(&cStrings);
 
@@ -299,7 +298,6 @@ the Free Software Foundation, either version 3 of the License, or\n\
 	cStrings.Kill();
 
 	sz.Init("\\Names\\Of\\Doom\\");
-	//noinspection KillPaths: Fake readies the killed array for the Split, as an Init would.
 	cStrings.Fake();
 	sz.Split(&cStrings, '\\');
 

@@ -1392,6 +1392,7 @@ void TestIndexTreeEvictingKillRefused(void)
 	AssertTrue(cAccess.PutStringInt("Kept", 73));
 	sLogConfig = gcLogger.SetSilent();
 	cIndexTree.Kill();
+	//noinspection KillPaths: the Kill was refused.
 	cIndexTree.Discard();
 	gcLogger.SetConfig(&sLogConfig);
 	AssertInt(73, cAccess.GetStringInt("Kept"));
@@ -1400,6 +1401,7 @@ void TestIndexTreeEvictingKillRefused(void)
 	AssertTrue(cIndexTree.Flush());
 	cController.End();
 	cAccess.Kill();
+	//noinspection KillPaths: the first Kill was refused.
 	cIndexTree.Kill();
 	cController.Kill();
 	cHelper.Kill(true);

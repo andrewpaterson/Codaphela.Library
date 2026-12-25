@@ -1959,6 +1959,7 @@ void CJavaSyntaxParser::PrivateError(char* szError)
 	sz.Init(szError);
 	sz.AppendNewLine();
 	cPrinter.PrintPosition(&sz);
+	cPrinter.Kill();
 
 	mpcLogger->Error(sz.Text());
 	sz.Kill();

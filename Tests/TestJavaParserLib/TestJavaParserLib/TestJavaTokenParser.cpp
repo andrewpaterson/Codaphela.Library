@@ -44,7 +44,6 @@ void TestJavaTokenParserEndOfFile(void)
 
 	cTokenParser.Kill();	
 	cTokenMemory.Kill();
-	cTokenMemory.Kill();
 	cTokenDefinitions.Kill();
 	cLogger.Kill();
 }
