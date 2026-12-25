@@ -45,6 +45,10 @@ public:
 	bool		Get8_4_4_4_12Format(CTextParser* pcParser, uint32 uiValue);
 	bool		Get0xFormat(CTextParser* pcParser, uint32 uiValue);
 	void		Append(CChars* psz);
+
+protected:
+	void		SetData4(uint64 uiValue);
+	bool		GetDashAndDigits(CTextParser* pcParser, uint64* puiValue, uint16 uiNumDigits);
 };
 
 
