@@ -862,6 +862,34 @@ void TestGeneralMemoryNoFreeListParams(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A limit too large for there to be an index of every size up to it: the
+// params are searched, and each size has the ones the index gives it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGeneralMemoryNoSizeIndices(void)
+{
+	CMemoryFreeListParams	cParams;
+	CMemoryFreeListParams	cSearched;
+	size					uiSize;
+	size					uiLimit;
+
+	cParams.Init(sizeof(SGeneralMemoryAllocation));
+	cSearched.Init(sizeof(SGeneralMemoryAllocation));
+	uiLimit = cParams.GetFreeListSizeLimit();
+	cSearched.SetFreeListSizeLimit((size)-1 / 2);
+
+	for (uiSize = 0; uiSize <= uiLimit; uiSize++)
+	{
+		AssertSize(cParams.GetFreeListParamsIndexForSize(uiSize), cSearched.GetFreeListParamsIndexForSize(uiSize));
+	}
+
+	cSearched.Kill();
+	cParams.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGeneralMemory(void)
@@ -878,6 +906,7 @@ void TestGeneralMemory(void)
 	TestGeneralMemoryRemoveFillsFreed();
 	TestGeneralMemoryIteration();
 	TestGeneralMemoryFreeListSizeIndices();
+	TestGeneralMemoryNoSizeIndices();
 	TestGeneralMemoryAlignments();
 	TestGeneralMemoryAlignedBlock();
 	TestGeneralMemoryNoRoom();

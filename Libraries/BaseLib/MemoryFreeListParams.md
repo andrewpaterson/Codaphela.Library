@@ -160,7 +160,8 @@ Returns the class that uiElementSize falls in.
 
 ### [`CMemoryFreeListParams::GetFreeListParamsIndexForSize`]
 
-Returns the index of the class that uiElementSize falls in, building the index of sizes first if it isn't valid.
+Returns the index of the class that uiElementSize falls in, building the index of sizes first if it isn't valid.  If
+there is no memory for the index of sizes it searches the classes instead (FindFreeListParamsIndex).
 The size must be no more than the limit: it isn't checked, and a larger one reads past the index.  A size of 0
 returns 0.
 
@@ -171,8 +172,8 @@ Returns the largest list size, header included.
 ### [`CMemoryFreeListParams::GetMaxFreeListElementSize`]
 
 Returns the largest size a caller can ask for that goes in a free list: the limit less the header.  The memories
-compare every size with it to choose between a free list and their large allocations.  It is 0 when there are no classes:
-every allocation is then a large one.
+compare every size with it to choose between a free list and their large allocations.  It is 0 when there are no
+classes: every allocation is then a large one.
 
 ### [`CMemoryFreeListParams::NumParams`]
 
@@ -180,7 +181,8 @@ How many classes there are.
 
 ### [`CMemoryFreeListParams::InitFreeListParams`]
 
-Makes the 31 default classes, the last one's list size being the limit.
+Makes the 31 default classes, the last one's list size being the limit.  If there is no memory for them all it leaves
+none and makes the limit 0, so that every allocation is one too large for a free list.
 
 ### [`CMemoryFreeListParams::FindFreeListParamsIndex`]
 
@@ -194,6 +196,8 @@ BuildSizeIndices calls it for every size when the classes aren't in order.
 Fills mcSizeIndices for every size up to the limit.  If the classes are in order (AreParamsOrdered) it fills each
 class's range of sizes in one pass; otherwise it searches for each size.  The default classes with a 24 byte header
 count as not in order, because the first holds nothing, so they are searched.
+
+- Returns: false if there is no memory for the index, when it stays not valid.
 
 ### [`CMemoryFreeListParams::AreParamsOrdered`]
 
