@@ -760,7 +760,8 @@ element size.
 - `uiFileElementSize`: the element size the file must have, as ReadHeader takes it.
 - `uiElementSize`: the element size in memory, as ReadHeader takes it.
 - `puiNumElements`: is set to how many elements the file says follow.
-- Returns: false if the allocator isn't known or the header couldn't be read.
+- Returns: false if the allocator isn't known or the header couldn't be read.  The array holds nothing then and
+  needn't be killed.
 
 ### [`CArrayBlockBase::ReadHeader`]
 
