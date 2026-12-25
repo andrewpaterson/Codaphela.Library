@@ -57,8 +57,8 @@ Returns the folder's full path.  [`CFiles`] cuts it off the front of a pack file
 
 Adds the files' nodes to pcSystemFiles, in the order Iterate gives them, without emptying it first.  The overload with
 szExtension adds only the files whose name has that extension ([`CFileUtil::IsExtension`]): "rar", not ".rar", case
-included.  [`CFiles::AddPackFiles`] calls it with the pack files' extension; only the tests call the
-overload without one.
+included.  [`CFiles::AddPackFiles`] calls it with the pack files' extension; only the tests call the overload without
+one.
 
 - `pcSystemFiles`: an initialised array the nodes are added to.
 - `szExtension`: the extension to keep, without its '.'.

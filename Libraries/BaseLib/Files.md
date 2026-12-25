@@ -71,8 +71,8 @@ Returns the next file: from the pack files until the last has run out, then from
 
 ### [`CFiles::StopIteration`]
 
-Frees pcIter ([`CFileIterator::Kill`]).  A walk stopped before Iterate returned NULL has the pack file's or the disk's
-walk it was in freed too.
+Frees pcIter ([`CFileIterator::Kill`]).  If the walk is stopped before Iterate has returned NULL, it also frees the pack
+file's or the disk's walk in progress.
 
 ### [`CFiles::GetFilenames`]
 

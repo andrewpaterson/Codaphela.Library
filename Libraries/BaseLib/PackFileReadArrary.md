@@ -32,11 +32,11 @@ The entries, one a file, in the order they were added.
 
 ### [`CPackFileReadArray::Init`]
 
-Initialises the array empty.  [`CPackFiles::BeginRead`] calls it when a pack is opened for reading.
+Initialises the array empty.  [`CPackFiles::Init`] calls it, for a pack that is read or written.
 
 ### [`CPackFileReadArray::Kill`]
 
-Frees the entries.  [`CPackFiles::EndRead`] calls it.
+Frees the entries.  [`CPackFiles::Release`] calls it.
 
 ### [`CPackFileReadArray::GetReadPos`]
 

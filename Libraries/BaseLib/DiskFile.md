@@ -145,7 +145,7 @@ another program, or another CDiskFile of the same file in this one.  It never wa
   for an instant as it starts, so Close lets go of it (`#!text LOCK_UN`) and not only of the descriptor.
 - [`DiskFile_Windows.cpp`] locks the file's first byte (`#!text LockFile`), so another program can't read that byte.
 - [`DiskFile_65C64.cpp`] does nothing: the HCP65's kernal lets nothing else open a file that is open for writing, so
-  there the second Open fails.  In the simulator nothing does.
+  there the second Open fails.  In the simulator nothing stops a second Open, and Lock returns true for any open file.
 
 - Returns: false if the file isn't open or something else has it locked.
 

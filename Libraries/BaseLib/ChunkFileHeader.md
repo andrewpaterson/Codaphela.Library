@@ -10,9 +10,9 @@ writes it again, over the first, once the names are written and their place is k
 it back and checks the magic number.
 
 The headers ([`CChunkHeader`] too) and the chunk index ([`SChunkIndex`]) are written with one write of the struct's
-bytes, not field by field.  So their padding is explicit fields: every compiler then lays them out the same, as 64
-bit builds and Visual Studio always did, the W65C816's compiler too, and a file written on one target is read on
-another.  The integers are in the target's own byte order.
+bytes, not field by field.  So their padding is explicit fields: every compiler, the W65C816's included, then lays
+them out the same, and a file written on one target can be read on another.  The integers are in the target's own byte
+order.
 
 ### [`SChunkFileHeader::miUserID`]
 

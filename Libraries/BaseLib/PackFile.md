@@ -79,7 +79,7 @@ adds them to the file's size.
 ### [`CPackFile::Tell`]
 
 Returns where the next read or write is, through [`CPackFiles::Tell`], counted from the file's start.  It returns 0
-if the file isn't open, and -1 if the pack can't say.  The value is wrong in two cases [`CPackFiles::Tell`] gives.
+if the file isn't open, and -1 where [`CPackFiles::Tell`] does.
 
 ### [`CPackFile::IsOpen`]
 

@@ -9,7 +9,7 @@ implements, thirteen pure virtual functions and one field, and it holds no bytes
 - [`CChunkFileFile`] is a chunk of a chunk file, [`CPackFile`] a file of a pack file, [`CLogFile`] the Codabase's
   log over another file, and [`CFatAbstractFile`] a file of a FAT volume.
 - [`CStdErrFile`] and [`CDebugOutputFile`] only write, for the logger.
-- HCP65's kernal has one over a driver's bytes ([`CKernalBytesFile`]).
+- HCP65's kernal has one over the bytes of a driver or a program ([`CKernalBytesFile`]).
 
 Code rarely calls one itself.  It gives the file to a [`CFileBasic`], which passes every call on and adds the typed
 reads and writes; a wrapper file is given the file under it the same way.  The order is the derived class's own Init
@@ -47,7 +47,8 @@ class's too: [`CDiskFile::Kill`] does, and [`CBufferedFile::Kill`] doesn't write
 
 Opens the file for reading, writing or both, as eFileMode says: [`EFM_Read`], [`EFM_Read_Create`],
 [`EFM_Write_Create`], [`EFM_ReadWrite`], [`EFM_ReadWrite_Create`] or [`EFM_Write_Replace`].  The Create modes make a
-file that isn't there and keep what one that is there holds; [`EFM_Write_Replace`] empties it.
+file that isn't there and keep what one that is there holds; [`EFM_Write_Replace`] empties it.  A [`CPackFile`] and a
+[`CChunkFileFile`] take [`EFM_Write_Create`] as [`EFM_Write_Replace`]: what they write is always a new file.
 
 - Returns: false if the file couldn't be opened.
 
@@ -93,8 +94,8 @@ Returns the file's length in bytes.
 
 ### [`CAbstractFile::Truncate`]
 
-Sets the file's length to iSize bytes.  Several files can't: [`CMD5HashFile`], [`CChunkFileFile`] and [`CPackFile`]
-return false.
+Sets the file's length to iSize bytes.  Several files can't, and return false: among them [`CMD5HashFile`],
+[`CChunkFileFile`], [`CPackFile`] and the files that only write.
 
 - Returns: false if the length couldn't be set.
 
@@ -113,5 +114,6 @@ Deletes the file from where it is kept.  The disk and memory files refuse while 
 
 ### [`CAbstractFile::GetFilename`]
 
-Returns the file's name, or NULL for a file that has none (a memory file).  It is pure virtual and also has a body
-here, which returns NULL; no derived class calls that body, each returns its own answer.
+Returns the file's name.  A file that has none returns NULL (a memory file) or an empty text (a FAT file), so a caller
+tests for both.  It is pure virtual and also has a body here, which returns NULL; no derived class calls that body,
+each returns its own answer.

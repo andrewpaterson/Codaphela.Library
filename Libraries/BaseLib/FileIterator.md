@@ -1,17 +1,17 @@
 ## [`CFileIterator`]
 
-This iterator gives back every file, including duplicates.  It is where a walk of a [`CFiles`]' files has got to,
-and CFiles does the walking: [`CFiles::StartIteration`] Inits it and returns the first file, [`CFiles::Iterate`] each
-next one, and [`CFiles::StopIteration`] Kills it.  A caller only declares one and reads what it gives back
+Where a walk of a [`CFiles`]' files has got to; the walk gives back every file, duplicates included.  CFiles does the
+walking: [`CFiles::StartIteration`] Inits the iterator and returns the first file, [`CFiles::Iterate`] each next one,
+and [`CFiles::StopIteration`] Kills it.  A caller only declares one and reads what it gives back
 ([`CFileIteratorReturn`]).
 
 The walk goes through the pack files first, in CFiles' order (the longest pack path first), each one's files in its
 own order, and then the files on disk under the directory, leaving out the pack files themselves.  A path that is in
 two pack files, or in a pack file and on disk, comes back once from each; the rank says which copy it is.
 
-CFiles stops a pack file's walk, or the directory's, when it runs out.  Kill doesn't, so stopping before Iterate has
-returned NULL leaves the inner walk then going ([`CFileIterator::mcPackFileIterator`] or
-[`CFileIterator::mcFileSystemIterator`]) unfreed.
+A walk that is given up before Iterate has returned NULL is ended with [`CFiles::StopIteration`].  It frees the inner
+walk then going ([`CFileIterator::mcPackFileIterator`] or [`CFileIterator::mcFileSystemIterator`]), which Kill alone
+doesn't.
 
 ### [`CFileIterator::muiPackFileIndex`]
 

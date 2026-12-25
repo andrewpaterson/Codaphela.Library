@@ -30,9 +30,12 @@ files already there.
 
 ### [`CPackFilePacker::List`]
 
-The List with a path opens the pack file at szSourcePakFile and lists it with the other List.  It returns false,
-logging "File does not exist.", if there is no file there.
+Appends a line to pszDest for each file in a pack: its size in kilobytes and its path.
 
-The List with a [`CPackFiles`] appends a line to pszDest for each file in pcPackFiles, in the order
-[`CPackFiles::GetFiles`] gives them: its size in kilobytes, rounded down but at least 1 (so an empty file shows as
-1), right aligned in ten characters, then "KB  " and its path in the pack.
+The files are in the order [`CPackFiles::GetFiles`] gives them.  The size is rounded down but at least 1, so an empty
+file shows as 1.  It is right aligned in ten characters, and "KB  " and the file's path in the pack follow it.
+
+One form lists pcPackFiles, a pack that is open for reading or writing.  The other opens the pack file at
+szSourcePakFile, lists it and closes it.
+
+- Returns: from the form with a path, false, logging an error, if there is no file there or it isn't a pack file.

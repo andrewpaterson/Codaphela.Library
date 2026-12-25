@@ -47,8 +47,8 @@ the buffer holds.  CopyFromBuffer, BufferSourceFileRead, Write and WriteUnwritte
 ### [`CBufferedFile::meType`]
 
 What the buffer holds ([`EBufferType`]): BT_Empty, BT_Read for bytes read ahead, or BT_Write for bytes written and
-not yet passed on.  Open, Seek, a Read or Write too large for the buffer, and WriteUnwritten set it to BT_Empty;
-BufferSourceFileRead to BT_Read and a buffered Write to BT_Write.
+not yet passed on.  Init, Open, Close, Seek, Truncate, a Read or Write too large for the buffer, and WriteUnwritten
+set it to BT_Empty; BufferSourceFileRead to BT_Read and a buffered Write to BT_Write.
 
 ### [`CBufferedFile::mulliFilePos`]
 

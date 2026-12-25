@@ -11,29 +11,29 @@ Init or Kill, and a function called on it.  The functions are in three groups:
 - Finding: the files of a folder, all of them or those with an extension or with some text in their names, or its
   folders, with or without its sub-folders.
 
-Paths are text in the platform's own form.  The separator is [`FILE_SEPARATOR`], `/` on Linux and `\` on Windows.
+Paths are text in the platform's own form.  The separator is [`FILE_SEPARATOR`], `\` on Windows and `/` elsewhere.
 FixSeparators changes the other platform's separator into it, and the path functions here know only the platform's
 own: a path that may have either is fixed first.  The free functions declared after the class
 ([`IsPathSeparator`], [`FindLastPathSeparator`], [`FindPathFileName`], [`FindPathExtension`],
 [`FindPathStemEnd`]) take either separator and look into a path where it is, copying nothing.
-[`CompareFileNamesNTFS`] orders two names as NTFS lists them, upper cased, which is the order the finders give.
+[`CompareFileNamesNTFS`] orders two names as NTFS lists them, upper cased, which is the order the finders give (but for
+the HCP65's kernal, FindFiles).
 
 The functions that give a path append it to a [`CChars`] the caller initialised (CurrentDirectory, GetFileName,
 SplitPath), and those that change one change it in place (FullPath, CollapsePath, RelativePath, AppendToPath).  A
-function that fails returns false and logs nothing, but for RemoveDir on a root and CopyDir, which log an error.
+function that fails returns false and logs nothing, but for RemoveDir on a root, Copy of a file onto itself and
+CopyDir, which log an error.
 
 The disk functions have a source file for each platform ([`FileUtil_Linux.cpp`], [`FileUtil_Windows.cpp`], and
-[`FileUtil_65C64.cpp`] for programs built with Libc65, whose files are the host's).  What differs between them is
-said at each function.  [`MAX_DIRECTORY_LENGTH`], declared with the class, is the longest path its users make
-buffers for: 65,536 characters, and 260 where sizes are 16 bits.
+[`FileUtil_65C64.cpp`] for programs built with Libc65, whose files are the simulator's host's, or the card's under the
+HCP65's kernal).  What differs between them is said at each function.  [`MAX_DIRECTORY_LENGTH`], declared with the
+class, is the longest path its users make buffers for: 65,536 characters, and 260 where sizes are 16 bits.
 
-Its bugs and traps, each told at its function:
+Its traps, each told at its function:
 
-- SplitPath, into a file name and a folder, loses a folder whose name is one character, and leaves the separator on
-  the name of a file in the root.
 - TouchDir returns false for a folder that is already there.
-- Copy of a file onto itself empties it and returns true.
-- RemoveDir's result says only whether files couldn't be deleted.
+- RemoveDir's result says only whether files couldn't be deleted, but under the HCP65's kernal.
+- RemoveDir given a link to a folder empties the folder it points to.
 
 ### [`CFileUtil::MakeDir`]
 
@@ -45,15 +45,17 @@ makes the parents too.
 ### [`CFileUtil::RemoveDir`]
 
 Removes the folder szPathName and everything in it: files, read-only ones too, and sub-folders.  It refuses a root
-folder (IsRootDirectory) and logs an error.  A link to a folder (a symbolic link, or a junction on Windows) is
-removed, not followed: what it points to stays.
+folder (IsRootDirectory) and logs an error.  A link to a folder (a symbolic link, or a junction on Windows) that is
+inside the folder is removed, not followed: what it points to stays.  But if szPathName is itself such a link, the
+folder it points to is emptied.
 
-The result isn't whether the folder is gone.  It is false only if a file in the folder itself couldn't be deleted:
-what happened in its sub-folders, and whether the folder could then be removed, aren't in it.  A folder that isn't
-there returns true.
+On Linux and Windows the result isn't whether the folder is gone.  It is false only if a file or a link in the folder
+itself couldn't be deleted: what happened in its sub-folders, and whether the folder could then be removed, aren't in
+it.  Under the HCP65's kernal it is whether the folder is gone: the removal stops at the first thing it can't remove.
+The kernal also refuses the folder the program is in, and any above it.
 
-- Returns: false for a root folder, if a file in the folder couldn't be deleted, or, on Linux, if the path is there
-  and couldn't be opened as a folder.
+- Returns: false for a root folder, if something couldn't be deleted as told above, or, on Linux, if the path is there
+  and couldn't be opened as a folder.  A folder that isn't there returns true.
 
 ### [`CFileUtil::CopyDir`]
 
@@ -68,7 +70,8 @@ paths, whatever the case of their letters but on Linux.
 ### [`CFileUtil::Touch`]
 
 Makes the file szFilename with no bytes in it.  A file that is there already keeps its contents and is given the time
-now, but for its time on the 65s, where the host has no call that changes only that.  The folder must exist.
+now.  Under Libc65 its time is left as it was, as the host has no call that changes only the time.  The folder must
+exist.
 
 - Returns: false if the file couldn't be made or opened for writing.
 
@@ -114,7 +117,7 @@ only says whether the file is there.
 
 Asks the operating system to put the folder's list of files on the disk, so that a file made, deleted or renamed in
 it survives a power loss.  On Windows a folder that can't be flushed still returns true if it is there: a file
-system that won't do it is left to its own journal.
+system that won't do it is left to its own journal.  Under Libc65 it only says whether the folder is there.
 
 - Returns: false if the folder isn't there, or, on Linux, the system reported a failure.
 
@@ -150,7 +153,7 @@ Whether two files have the same length, by opening both; their bytes aren't read
 ### [`CFileUtil::IsSameFile`]
 
 Whether two names are of one file.  On Linux both must exist, and links to one file are the same file.  On Windows and
-the 65s the full paths are compared, letters' case ignored, so a link counts as another file.
+under Libc65 the full paths are compared, letters' case ignored, so a link counts as another file.
 
 ### [`CFileUtil::Copy`]
 
@@ -186,8 +189,8 @@ a token.  It writes the bytes to a new file, szFilename with `.new` after it, an
 program reading szFilename finds the old file or all of the new one, and the bytes are never in a file others can read.
 
 On Linux the file's mode is 0600 whatever the umask is.  On Windows its access list has the user and the system alone,
-and takes nothing from its folder.  It isn't defined for the HCP65, whose files have no users: a program there that
-calls it doesn't link.
+and takes nothing from its folder.  It isn't defined for Libc65, whose files have no users: a program built with it
+that calls this doesn't link.
 
 - `szFilename`: a file of that name is replaced.  Its folder must exist.
 - Returns: false if it couldn't be written; szFilename is then as it was, and the new file is deleted.
@@ -211,7 +214,8 @@ after one that fails.
 ### [`CFileUtil::IsAbsolutePath`]
 
 Whether szPathName starts at a root: it starts with the separator, or, on Windows, with a drive letter and a colon.
-It reads the text only.
+Under Libc65 any of `/`, `\` and a drive letter with a colon will do, as the host may be either.  It reads the text
+only.
 
 ### [`CFileUtil::IsPathBelow`]
 
@@ -253,16 +257,17 @@ from `/Boards/Audio` becomes `../Flash/Audio.bin`.  It splits both (SplitPath), 
 common, and puts a `..` for each part of the folder that is left before what is left of the path.  Parts are compared
 whatever their case on Windows, and exactly elsewhere.  It works on the text only.
 
-A path with no first part in common with the folder is left as it is, as one on another drive is, or any path from
-the root.  The folder's own path becomes the empty path.  Neither path is collapsed, so a `.` or `..` in one is taken
-as a name (FullPath takes them out first).
+A path whose first part isn't the folder's is left as it is.  The first part is the root with the first folder, so that
+is a path on another drive or under another of the root's folders, and any path when the folder is `/`.  The folder's
+own path becomes the empty path.  Neither path is collapsed, so a `.` or `..` in one is taken as a name (FullPath takes
+them out first).
 
 - `szDirectory`: the full path of the folder, with or without a separator at its end.
 
 ### [`CFileUtil::CurrentDirectory`]
 
-Appends the process's current folder to pszDest, with no separator at its end.  On Linux it appends nothing if the
-folder can't be read.
+Appends the process's current folder to pszDest, with no separator at its end unless it is a root folder.  On Linux and
+under Libc65 it appends nothing if the folder can't be read.
 
 ### [`CFileUtil::HomeDirectory`]
 
@@ -288,7 +293,8 @@ Splits a path, in one of two ways.  Both fix the separators of a copy first.
 
 SplitPath(szPathName, pszDestFilename, pszDestDirectory) appends what follows the last separator to pszDestFilename
 and what comes before it to pszDestDirectory, with no separator at its end unless it is the root: `/file` gives the
-name `file` and the folder `/`.  A path with no separator is all file name.
+name `file` and the folder `/`.  A Windows drive's root loses its separator: `C:\file` gives the folder `C:`.  A path
+with no separator is all file name.
 
 SplitPath(szPathName, paszComponents) adds each part of the path between separators to paszComponents.  For an
 absolute path the first component is the root with the first folder: `/usr/lib/x` gives `/usr`, `lib` and `x`.
@@ -333,8 +339,7 @@ separator.  A path that is NULL, empty or without a separator is left as it is.
 
 ### [`CFileUtil::IsExtension`]
 
-Whether the extension of szFilename is szExtension, which is given without its dot.  The whole extension is
-compared, unlike the finders'.
+Whether the extension of szFilename is szExtension, which is given without its dot.  The whole extension is compared.
 
 - `bIgnoreCase`: compare without regard to letters' case.
 - Returns: for a name with no extension, whether szExtension is empty or NULL.
@@ -400,8 +405,8 @@ Removes what is in the folder szPathName and then the folder: each sub-folder wi
 doesn't keep, and each file or symbolic link by unlinking it.  It is RemoveDir's work on Linux and under Libc65,
 where the host does it in one call.  The Windows source doesn't define it: RemoveDir does the work itself there.
 
-- Returns: false if a file couldn't be deleted, or the folder couldn't be opened for a reason other than its not
-  being there.
+- Returns: what RemoveDir returns: on Linux, false if a file couldn't be deleted, or the folder couldn't be opened for a
+  reason other than its not being there.
 
 ### [`CFileUtil::RecurseCopyDir`]
 
@@ -422,11 +427,11 @@ it (RecurseCopyDir).
 
 Lists the folder szPathName and adds to paszFiles the full path of each entry that matches (IsFindMatch).  It is
 what every finder calls, and each platform has its own.  The entries come in the order NTFS lists them, names
-compared upper cased: Windows gives them so, and Linux sorts them with [`CompareFileNamesNTFS`].  `.` and `..` are
-never added.
+compared upper cased: Windows gives them so, and Linux sorts them with [`CompareFileNamesNTFS`].  Under the HCP65's
+kernal they come in the order the card's folder holds them.  `.` and `..` are never added.
 
-A hidden entry is one with the hidden attribute on Windows, and one whose name starts with a dot on Linux.  On
-Linux an entry that can't be examined, such as a broken symbolic link, is listed as a file.
+A hidden entry is one with the hidden attribute on Windows, and one whose name starts with a dot on Linux and under
+Libc65.  On Linux an entry that can't be examined, such as a broken symbolic link, is listed as a file.
 
 - `bDirectories`: add the folders, not the files.
 - `szInName`: text the name must contain, or NULL.

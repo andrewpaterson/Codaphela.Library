@@ -19,9 +19,8 @@ The path Build joined, kept until Kill frees it.
 
 Starts a new path and appends each name to it, from szElements through the names after it, up to the first NULL.  The
 list must end with a NULL.  The first NULL ends the list wherever it is, so a NULL szElements gives an empty path and
-the names after it are left out: [`CIndexTreeFile::Init`] passes its subdirectory through NullToEmpty for that
-reason.  [`CIndexedFiles::Init`] does so for its descriptor's name but not for its rewrite name, so a NULL
-subdirectory there would give an empty rewrite name; whether any caller passes NULL is not settled by the code.
+the names after it are left out.  [`CIndexTreeFile::Init`] and [`CIndexedFiles::Init`] pass their subdirectory, which
+may be NULL, through NullToEmpty for that reason.
 
 Build starts the path again without freeing the one before, so building twice without a Kill between loses the first
 path's memory.

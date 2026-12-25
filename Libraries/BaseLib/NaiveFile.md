@@ -17,8 +17,8 @@ The name of the file last read or written by name.  Read(szFilename) and Write s
 
 ### [`CNaiveFile::mpvMem`]
 
-The bytes, in a block the object allocated, or NULL when it has none: before a Read or Set, after a Read that
-failed, and after reading an empty file.
+The bytes, in a block the object allocated, or NULL when it has none: before a Read or Set, after a Read that opened
+its file and then failed, and after reading an empty file.
 
 ### [`CNaiveFile::miSize`]
 

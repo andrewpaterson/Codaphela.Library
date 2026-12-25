@@ -8,8 +8,9 @@ frees it if it must be freed (mbBasicFileMustFree, which DiskFile and MemoryFile
 Its users:
 
 - [`CPackFilePacker`] packs a folder into a .PAK file, unpacks one, and lists one's files.
-- [`CFiles`] opens every .PAK file under a folder for reading (each in a [`CPackFileOffset`]), finds files in them by
-  path beside the folder's own files ([`CFiles::GetPackFile`]), and walks them ([`CFiles::IterateInPackFiles`]).
+- [`CFiles`] opens every file under a folder with the pack files' extension it is given (PAK, say) for reading, each in
+  a [`CPackFileOffset`], finds files in them by path beside the folder's own files ([`CFiles::GetPackFile`]), and walks
+  them ([`CFiles::IterateInPackFiles`]).
 - [`CAsm65Library::Write`] writes an assembled library as a pack, a file named "Library" and one for each object, and
   [`CAsm65Library::Read`] reads it back.
 
@@ -22,8 +23,8 @@ A pack file holds, in order:
    its start and its size, eight bytes each ([`CPackFileNode::Save`]).  The files are written in the order of the
    name tree: each directory's children in the order they were added, a subdirectory's files where it comes.
 
-ReadNodes reads the names as a chain of blocks, each followed by the eight-byte position of the next, until a read
-fails at the end of the file.  WriteNodes writes one block each time the pack is written, and files added later start
+ReadNodes reads the names as a chain of blocks, each followed by the eight-byte position of the next, until that
+position is 0 or the file ends.  WriteNodes writes one block each time the pack is written, and files added later start
 after the position that follows it.
 
 A pack is written one file at a time.  WriteOpen adds a path to the name tree and returns a [`CPackFile`] open for
@@ -59,7 +60,7 @@ WriteNodes writes it.
 ### [`CPackFiles::meMode`]
 
 Whether the pack is open for reading (PFM_Read) or writing (PFM_Write), closed (PFM_Closed), or holds nothing
-(PFM_None).  Init sets it, Close changes it, and Kill and an Init that fails end it.
+(PFM_None).  Init sets it, Close makes it PFM_Closed, and Kill and an Init that fails make it PFM_None.
 
 ### [`CPackFiles::miNodes`]
 
@@ -123,11 +124,11 @@ that fails call it.
 
 ### [`CPackFiles::IsWriteMode`]
 
-Whether the pack was opened for writing.
+Whether the pack is open for writing.  It isn't once it is closed.
 
 ### [`CPackFiles::IsReadMode`]
 
-Whether the pack was opened for reading.
+Whether the pack is open for reading.  It isn't once it is closed.
 
 ### [`CPackFiles::WriteOpen`]
 
@@ -220,8 +221,8 @@ szDirectory isn't written.
 ### [`CPackFiles::FixParents`]
 
 Sets each node's parent again from the tree ([`CFilenames::FixParents`]), so that the root's children point at the
-root where the pack is now.  [`CFiles::IterateInPackFiles`] calls it, since [`CFiles`] keeps its packs in an array
-that moves as it grows.
+root where the pack is now.  It does nothing if it has run since a file was last added, even if the pack has moved
+since.  [`CFiles::IterateInPackFiles`] calls it, since [`CFiles`] keeps its packs in an array that moves as it grows.
 
 ### [`CPackFiles::GetFilename`]
 
@@ -229,7 +230,7 @@ Returns the name of the file underneath ([`CFileBasic::GetFilename`]).
 
 ### [`CPackFiles::BeginRead`]
 
-Initialises maReads, opens the file underneath for reading, and reads the header and the names.
+Opens the file underneath for reading, and reads the header and the names.
 
 - Returns: false if the file can't be opened, or the header or names can't be read.
 
@@ -251,7 +252,7 @@ goes.
 
 ### [`CPackFiles::EndRead`]
 
-Frees maReads and closes the file underneath.
+Closes the file underneath.
 
 - Returns: false if the file can't be closed.
 
@@ -263,9 +264,12 @@ Writes the names not written yet (WriteNodes) and closes the file underneath, wh
 
 ### [`CPackFiles::Close(CPackFile*)`]
 
-Flushes the file underneath if the pack is being written, and forgets which file was last read or written
-(mpsLastAccessed), so another file can be opened for writing.  It doesn't look at pcPackFile: closing any file
-forgets the last one, whichever it was.  [`CPackFile::Close`] calls it.
+Finishes with one file of the pack.  [`CPackFile::Close`] calls it.
+
+- In a pack being written it flushes the file underneath and forgets the file being written (mpsLastAccessed), so
+  another can be opened.
+- In a pack being read it takes pcPackFile's position out of maReads, so the file can be opened again, and forgets the
+  last file read if it was this one.
 
 - Returns: false if the flush failed.
 
@@ -295,8 +299,7 @@ The bytes go at the end of what is written; the first write sets the file's star
 ### [`CPackFiles::Tell`]
 
 Returns psPackFile's position, in bytes from its start.  When reading, it switches the underlying file to psPackFile
-first if another file was read last (ChangeReadFiles).  It is wrong for a file that wasn't opened with ReadOpen (the
-class's description says why).
+first if another file was read last (ChangeReadFiles).  A file that has no bytes yet is at 0.
 
 - Returns: -1 if the pack is being written and psPackFile isn't the file being written, or if the underlying file
   couldn't be switched.

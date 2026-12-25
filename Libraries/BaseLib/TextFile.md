@@ -16,11 +16,6 @@ the file's, but the text ends at that byte for whatever reads it as a C string.
 
 For a file read as bytes, not text, there is [`CNaiveFile`].
 
-Its traps:
-
-- Write of an empty text returns false, though it has made the empty file: writing no bytes to a [`CDiskFile`]
-  fails.
-
 ### [`CTextFile::mszFilename`]
 
 The name of the file last read or written by name.  Read(szFilename) and Write set it; nothing else in the class

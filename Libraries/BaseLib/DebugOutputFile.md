@@ -3,16 +3,15 @@
 A write-only file that passes text to the debug output (EngineOutput).  [`CLogger::Init`] makes one with the helper
 [`DebugOutputFile`] on Windows, as the logger's console output: what is logged appears in the debugger's output
 window when built with MSVC (OutputDebugString), and on standard output when built with MinGW (printf).  On Linux and
-the HCP65 the logger uses a [`CStdErrFile`] instead.  EngineOutput is defined in [`BaseLib/DebugOutput.h`]; on the
-HCP65 it is empty.
+built with Libc65 the logger uses a [`CStdErrFile`] instead.  EngineOutput is defined in [`BaseLib/DebugOutput.h`];
+built with Libc65 it is empty.
 
 It is only as much of a file as the logger needs.  [`CLogger::Add`] opens each output, seeks to its end, writes the
 message and closes it, for every message; so Seek succeeds only to the end, and Open and Close only mark it open or
 closed.  It counts the bytes written as its position and size, and reads nothing.
 
-Write ignores the sizes it is given: it passes the buffer on as text that ends with a zero.  A buffer that doesn't end
-with one is read past its end, and one with a zero inside is cut there; the logger's messages are zero-ended text, so
-they come out whole.  The code's own comment says this is to be fixed.
+Write passes the characters it is given to EngineOutput 255 at a time, each piece ended with a zero.  A zero among them
+ends its piece early.
 
 ### [`CDebugOutputFile::miPos`]
 

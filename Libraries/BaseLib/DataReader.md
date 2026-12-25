@@ -4,12 +4,14 @@ Reads records by index or name, from one store or a stack of layers.  It is the 
 through without knowing which kind of reader it has: a record is a block of bytes kept by a 64 bit index
 ([`OIndex`]), and some records also have a unique name.  [`CDataConnection`] adds writing.
 
-Four classes implement it:
+BaseLib has four classes that implement it:
 
 - [`CCodabase`], which reads the committed store, or through its direct session while one is open.
 - [`CReadTransaction`], which reads the store as it was when the transaction began.
 - [`CWriteTransaction`], which reads its own changes first and locks what it reads.
 - [`CLayeredConnection`], which reads the highest of several readers that holds the record.
+
+StandardLib's [`CEvolverFile`] is another: it holds a store's records in memory while they are evolved.
 
 The functions that can fail return false, or [`INVALID_O_INDEX`] for an index, and say nothing more: "no such
 record" and "the transaction has died" look the same here.  A name is a zero terminated string; a NULL or empty name

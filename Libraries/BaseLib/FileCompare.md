@@ -13,8 +13,7 @@ initialised; the compare appends to them and the caller frees them.  What they g
 - Bytes that differ: the two names, then `0x<offset>:[0x<byte>]` for each of the first 16 differences, then
   `... <n> more differences` if there are more.
 
-[`MemCompare`] means to pad the shorter name with spaces so the two lists line up, but when the second name is the
-longer it pads the second again, not the first.
+[`MemCompare`] pads the shorter name with spaces so the two lists line up.
 
 ### [`CFileCompare::Compare`]
 
