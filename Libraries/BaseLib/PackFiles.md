@@ -140,7 +140,8 @@ caller kills and frees it.
 
 - `szFilename`: the file's path in the pack, its names split at each '/', without a leading '/'.
 - Returns: NULL if the pack isn't open for writing, another file is open for writing, the path is in the pack
-  already (as a file or a directory), or a name on the way is a file.
+  already (as a file or a directory), a name on the way is a file, or there is no memory for the CPackFile (the path
+  then stays in the pack, with no bytes).
 
 ### [`CPackFiles::ReadOpen`]
 
@@ -149,7 +150,7 @@ maReads, and if another file's position is current it switches the underlying fi
 The CPackFile is freed as WriteOpen's is.
 
 - Returns: NULL if the pack isn't open for reading, the path isn't a file in it, or the file is open to read
-  already (unless it has no bytes).
+  already (unless it has no bytes), or there is no memory for the CPackFile.
 
 ### [`CPackFiles::AddFile`]
 

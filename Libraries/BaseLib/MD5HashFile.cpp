@@ -23,6 +23,7 @@ f
 #include "Logger.h"
 #include "ConstructorCall.h"
 #include "Chars.h"
+#include "FileBasic.h"
 #include "MD5HashFile.h"
 
 
@@ -351,11 +352,25 @@ void CMD5HashFile::Dump(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: each class of file over another is made so, with a type of its own.
 CMD5HashFile* MD5HashFile(CAbstractFile* pcFile)
 {
-	CMD5HashFile* pcHashFile;
+	CMD5HashFile*	pcHashFile;
+	CFileBasic		cFile;
+
+	if (pcFile == NULL)
+	{
+		return NULL;
+	}
 
 	pcHashFile = NewMalloc<CMD5HashFile>();
+	if (pcHashFile == NULL)
+	{
+		//pcFile was given to it to free.
+		cFile.Init(pcFile);
+		cFile.Kill();
+		return NULL;
+	}
 	pcHashFile->Init(pcFile);
 	pcHashFile->mbBasicFileMustFree = true;
 	return pcHashFile;

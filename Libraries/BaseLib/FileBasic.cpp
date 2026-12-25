@@ -71,7 +71,8 @@ void CFileBasic::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 bool CFileBasic::Open(EFileMode eMode)
 {
-	return mpcFile->Open(eMode);
+	//A file there was no memory for (DiskFile gives NULL) is one that can't be opened.
+	return (mpcFile != NULL) && mpcFile->Open(eMode);
 }
 
 
@@ -283,7 +284,7 @@ filePos CFileBasic::Tell()
 //////////////////////////////////////////////////////////////////////////
 bool CFileBasic::Delete(void)
 {
-	return mpcFile->Delete();
+	return (mpcFile != NULL) && mpcFile->Delete();
 }
 
 
@@ -293,6 +294,6 @@ bool CFileBasic::Delete(void)
 //////////////////////////////////////////////////////////////////////////
 const char* CFileBasic::GetFilename(void) const
 {
-	return mpcFile->GetFilename();
+	return (mpcFile != NULL) ? mpcFile->GetFilename() : NULL;
 }
 

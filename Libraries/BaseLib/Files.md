@@ -98,7 +98,8 @@ Finds a file in the pack files.  With a path only, it tries, in order, each pack
 szFullName starts with, and returns the first that has the file.  With a pack file too, it looks for the rest of the
 path, after the pack file's path and the '/', in that pack file alone.
 
-- Returns: a new [`CPackFile`] on the file ([`PackFile`]), or NULL, also if the path is a directory's.
+- Returns: a new [`CPackFile`] on the file ([`PackFile`]), or NULL, also if the path is a directory's or there is no
+  memory.
 
 ### [`CFiles::AddPackFile`]
 

@@ -412,10 +412,10 @@ CPackFile* CPackFiles::WriteOpen(const char* szFilename)
 		if (pcFileNode)
 		{
 			pcFile = PackFile(this, pcFileNode->File());
-			bResult = pcFile->Open(EFM_Write_Create);
+			bResult = (pcFile != NULL) && pcFile->Open(EFM_Write_Create);
 			if (!bResult)
 			{
-				free(pcFile);
+				SafeKill(pcFile);
 				return NULL;
 			}
 			mpsLastAccessed = pcFileNode->File();
@@ -453,7 +453,7 @@ CPackFile* CPackFiles::ReadOpen(const char* szFilename)
 		maReads.BeginReadPos(pcFileNode->File());
 
 		pcFile = PackFile(this, pcFileNode->File());
-		bResult = pcFile->Open(EFM_Read);
+		bResult = (pcFile != NULL) && pcFile->Open(EFM_Read);
 		if (bResult && (mpsLastAccessed != NULL))
 		{
 			bResult = ChangeReadFiles(pcFileNode->File());
@@ -952,6 +952,7 @@ bool CPackFiles::Unpack(const char* szDestination)
 //////////////////////////////////////////////////////////////////////////
 bool CPackFiles::RecurseUnpack(CFileNodePackFileNode* pcNode, const char* szDestination)
 {
+	CChars					szName;
 	CChars					szFilename;
 	CFileNodePackFileNode*	pcChild;
 	CFreeList*				pcDirectory;
@@ -976,19 +977,26 @@ bool CPackFiles::RecurseUnpack(CFileNodePackFileNode* pcNode, const char* szDest
 	else if (pcNode->IsFile())
 	{
 		//The path came from the pack: one that goes up (..) would write any file at all.
-		szFilename.Init();
-		pcNode->GetFullName(&szFilename);
-		if (!cFileUtil.IsPathBelow(szFilename.Text()))
+		szName.Init();
+		pcNode->GetFullName(&szName);
+		if (!cFileUtil.IsPathBelow(szName.Text()))
 		{
-			gcLogger.Error2(__METHOD__, " File [", szFilename.Text(), "] is outside the folder unpacked to.", NULL);
+			gcLogger.Error2(__METHOD__, " File [", szName.Text(), "] is outside the folder unpacked to.", NULL);
+			szName.Kill();
+			return false;
+		}
+
+		//The name checked is the name used: made again it could differ, if there was no memory for the whole of the first.
+		szFilename.Init(szDestination);
+		szFilename.Append('/');
+		szFilename.Append(&szName);
+		bResult = szFilename.Length() == StrLen(szDestination) + 1 + szName.Length();
+		szName.Kill();
+		if (!bResult)
+		{
 			szFilename.Kill();
 			return false;
 		}
-		szFilename.Kill();
-
-		szFilename.Init(szDestination);
-		szFilename.Append('/');
-		pcNode->GetFullName(&szFilename);
 		szFilename.Replace('/', FILE_SEPARATOR[0]);
 
 		pcFile = pcNode->File();

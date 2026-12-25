@@ -8,17 +8,17 @@ It has no fields and needs no Init or Kill: declare one and call Copy.
 
 ### [`CFileCopier::Copy`]
 
-Copies all of pcSource into pcDest.  It opens pcSource for reading and pcDest for writing, which empties pcDest
-first, so pcDest ends up with exactly pcSource's bytes.  It takes pcSource's length as it is when opened, allocates a
-buffer of that length or of [`FILE_COPIER_BLOCK_SIZE`] (a megabyte), whichever is less, and reads and writes a
-buffer at a time until that many bytes are copied.
+Copies all of pcSource into pcDest.  It opens pcSource for reading, takes its length as it is then, and allocates a
+buffer of that length or of [`FILE_COPIER_BLOCK_SIZE`] (a megabyte), whichever is less.  Only then does it open pcDest
+for writing, which empties it, so pcDest ends up with exactly pcSource's bytes, and is left as it was if there is no
+memory for the buffer.  It reads and writes a buffer at a time until that many bytes are copied.
 
 Neither file may be open when it is called.  It closes both when it is done, and each file that is marked to be
 freed ([`CAbstractFile::mbBasicFileMustFree`], which [`DiskFile`], [`MemoryFile`] and their like set) is killed and
 freed, as [`CFileBasic::Kill`] does it.  A file that isn't marked is left closed and not killed: its owner kills it.
 
-If pcSource or pcDest is NULL it returns at once and frees neither, so a marked file passed with a NULL partner is
-leaked.
+A NULL pcSource or pcDest, as [`DiskFile`] gives when there is no memory, is a file that couldn't be opened: the other
+is killed as above.
 
 - `pcSource`: the file to read, closed.
 - `pcDest`: the file to write, closed; what it held is replaced.

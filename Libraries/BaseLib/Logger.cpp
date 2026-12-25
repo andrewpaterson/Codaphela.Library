@@ -108,7 +108,10 @@ void CLogger::Init(CAbstractFile* pcFile, const char* szName)
 #else
 	pcDebugFile = DebugOutputFile();
 #endif // LINUX_GNU || __LIBC65__
-	mapcFiles.Add(pcDebugFile);
+	if (pcDebugFile != NULL)
+	{
+		mapcFiles.Add(pcDebugFile);
+	}
 	mpcDebugOutputFile = pcDebugFile;
 
 	msConfig.bEnabled = true;
@@ -164,7 +167,7 @@ void CLogger::Kill(void)
 
 	if (!bDebugFreed)
 	{
-		if (mpcDebugOutputFile->mbBasicFileMustFree)
+		if ((mpcDebugOutputFile != NULL) && mpcDebugOutputFile->mbBasicFileMustFree)
 		{
 			SafeKill(mpcDebugOutputFile);
 		}
