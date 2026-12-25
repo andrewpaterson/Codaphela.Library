@@ -252,13 +252,13 @@ void TestXMLParserNamedReferences(void)
 								  </Root>\n";
 	char				szExpectedXML[] = "\
 <Root>\n\
-  &RootNameRef\n\
+  &RootNameRef;\n\
   <Tag>\n\
-    &TagNameRef\n\
+    &TagNameRef;\n\
   </Tag>\n\
   <Tag>\n\
     Frikkie in the Snow\n\
-    &TagNameRef\n\
+    &TagNameRef;\n\
     On Fully Automatic\n\
   </Tag>\n\
 </Root>\n";
@@ -784,6 +784,44 @@ void TestXMLParserLargeCharacterReference(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Printing a document leaves the line and column its tags were read from, prints\na reference as it was written, and there is no attribute past the last.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserPrintKeepsPlaces(void)
+{
+	char		szXML[] = "<Root a=\"1\">\n\n\n    <Tag>&Name;</Tag>\n</Root>\n";
+	CMarkup		cMarkup;
+	CXMLParser	cParser;
+	CMarkupTag*	pcTag;
+	CChars		sz;
+	lsize		uiLine;
+	lsize		uiColumn;
+	uint		uiType;
+	char*		szName;
+
+	cMarkup.Init();
+	cParser.Init(szXML, "", &cMarkup, NULL);
+	AssertTritrue(cParser.Parse());
+	cParser.Kill();
+	pcTag = cMarkup.GetRootTag()->GetTag("Tag");
+	AssertNotNull(pcTag);
+	uiLine = pcTag->miLine;
+	uiColumn = pcTag->miColumn;
+	AssertLSize(3, uiLine);
+
+	sz.Init();
+	cMarkup.mpcDoc->Print(&sz);
+	AssertTrue(sz.Contains("&Name;"));
+	sz.Kill();
+	AssertLSize(uiLine, pcTag->miLine);
+	AssertLSize(uiColumn, pcTag->miColumn);
+	AssertNull(cMarkup.GetRootTag()->GetAttribute((size)1, &uiType, &szName));
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParser(void)
@@ -811,6 +849,7 @@ void TestXMLParser(void)
 	TestXMLParserEntityNames();
 	TestXMLParserReadBool();
 	TestXMLParserLargeCharacterReference();
+	TestXMLParserPrintKeepsPlaces();
 
 	DataMemoryKill();
 	TestStatistics();

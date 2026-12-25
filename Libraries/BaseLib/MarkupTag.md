@@ -297,9 +297,6 @@ iDepth.  Print(psz) starts at depth 0 and line 0.  The form is a debugging one, 
   of numbers shows.
 - An unnamed tag with neither children nor attributes writes nothing.
 
-It also sets the tag's line and column to where it was printed, overwriting the place the parser read it from
-(tested).  The code doesn't say why; an error reported after a print names the wrong line ([`CMarkupTextParser`]).
-
 - `iLine`: the line psz has reached.
 - Returns: the line psz has reached after the tag.
 

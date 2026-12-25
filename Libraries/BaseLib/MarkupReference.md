@@ -99,8 +99,6 @@ Frees the name.
 
 ### [`CMarkupNamedRef::Print`]
 
-Appends the reference to psz as `&name` on a line of its own, indented two spaces for each level of iDepth, with no
-`;` after it.  It also sets the node's line and column to where it was printed, overwriting where the parser read it;
-the code doesn't say why.
+Appends the reference to psz as `&name;` on a line of its own, indented two spaces for each level of iDepth.
 
 - Returns: the line psz has reached.

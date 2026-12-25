@@ -160,6 +160,7 @@ void* CMarkupTag::GetAttribute(size uiIndex, uint* puiType, char** pszName)
 {
 	void*	pvData;
 
+	pvData = NULL;
 	mcAttributes.Get(uiIndex, &pvData, puiType, pszName);
 	return pvData;
 }
@@ -989,6 +990,7 @@ size CMarkupTag::Print(CChars* psz, size iDepth, size iLine)
 	bool			bResult;
 	size			uiNumBases;
 	size			uiNumOrderedAttributes;
+	size			iStartLine;
 	uint			uiType;
 	char*			szValue;
 	bool			bAddSpace;
@@ -998,8 +1000,7 @@ size CMarkupTag::Print(CChars* psz, size iDepth, size iLine)
 	uiNumOrderedAttributes = mcAttributes.NumElements();
 	bNameEmpty = mszName.Empty();
 
-	miLine = iLine;
-	miColumn = (lsize)iDepth * 2;
+	iStartLine = iLine;
 
 	if ((uiNumBases != 0) || (uiNumOrderedAttributes != 0) || !bNameEmpty)
 	{
@@ -1080,7 +1081,7 @@ size CMarkupTag::Print(CChars* psz, size iDepth, size iLine)
 				}
 			}
 
-			if (miLine != iLine)
+			if (iStartLine != iLine)
 			{
 				psz->Append(' ', iDepth * 2);
 			}
