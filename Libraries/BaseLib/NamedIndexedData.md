@@ -183,6 +183,15 @@ Gives the next record of a walk StartIndexIteration began, with the same paramet
 - Returns: the record's index; [`INVALID_O_INDEX`] at the end, or if the record couldn't be read, which logs an error
   and ends the walk early.
 
+### [`CNamedIndexedData::CopyIterated`]
+
+Copies out the data of the record a walk has come to, without its header, for StartIndexIteration and IndexIterate.
+
+- `pcHeader`: the record as it is stored: its header, its name, then its data.
+- `iStoredSize`: how many bytes the stored record is, header and name included.
+- `pvData`: where the data is copied, at most iMaxDataSize bytes; nothing is copied when that is 0.
+- `piDataSize`: set to the data's whole size; NULL if not wanted.
+
 ### [`CNamedIndexedData::StartNameIteration`]
 
 Starts a walk of the names and gives the first ([`CNamedIndexes::StartIteration`]).

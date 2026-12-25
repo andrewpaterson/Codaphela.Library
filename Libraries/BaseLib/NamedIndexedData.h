@@ -113,7 +113,7 @@ private:
 	bool			Put(OIndex oi, const char* szName, int iNameLength, void* pvData, lsize uiDataSize);
 
 	CNamedIndexedHeader*	ReadHeader(OIndex oi, CStackMemory<2 KB>* pcStack, lsize* puiRecordSize);
-
+	void					CopyIterated(CNamedIndexedHeader* pcHeader, lsize iStoredSize, void* pvData, lsize* piDataSize, lsize iMaxDataSize);
 };
 
 
