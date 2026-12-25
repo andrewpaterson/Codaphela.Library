@@ -53,8 +53,7 @@ edges in turn and the inside last, as Ericson's Real-Time Collision Detection do
 
 A triangle whose corners are in a line is answered by its edges, and one whose corners are all in one place by its
 first corner, at the first test.  The inside case divides by a sum that it first checks isn't zero, answering the
-first corner if it is.  The code's comment gives corners all in one place as the reason, which the first test has
-already answered: what does reach that check the code doesn't say.
+first corner if it is: the products of a triangle small enough can all underflow to 0.
 
 ### [`SFloat32Triangle::Distance`]
 
