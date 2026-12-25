@@ -25,6 +25,7 @@
     <ClCompile Include="BehaviourOffers.cpp" />
     <ClCompile Include="BehaviourSteps.cpp" />
     <ClCompile Include="BehaviourTask.cpp" />
+    <ClCompile Include="BehaviourTimetable.cpp" />
     <ClCompile Include="BehaviourWant.cpp" />
     <ClCompile Include="BehaviourWorld.cpp" />
     <ClCompile Include="IsosurfaceGrid.cpp" />
@@ -91,6 +92,7 @@
     <ClInclude Include="BehaviourPlace.h" />
     <ClInclude Include="BehaviourSteps.h" />
     <ClInclude Include="BehaviourTask.h" />
+    <ClInclude Include="BehaviourTimetable.h" />
     <ClInclude Include="BehaviourWant.h" />
     <ClInclude Include="BehaviourWorld.h" />
     <ClInclude Include="IsosurfaceGrid.h" />

@@ -44,6 +44,7 @@ void TestBehaviourOffers(void);
 void TestBehaviourWant(void);
 void TestBehaviourChooser(void);
 void TestBehaviourSteps(void);
+void TestBehaviourTimetable(void);
 
 
 int __cdecl main(void)
@@ -91,6 +92,7 @@ int __cdecl main(void)
 	TestBehaviourWant();
 	TestBehaviourChooser();
 	TestBehaviourSteps();
+	TestBehaviourTimetable();
 
 	MemoryKill();
 	TypeConverterKill();

@@ -67,6 +67,9 @@
     <Filter Include="Source\Behaviour\Decision\Doing">
       <UniqueIdentifier>{02fd50eb-6c84-4645-ba64-2e4cb0be24b1}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Behaviour\Decision\Timetables">
+      <UniqueIdentifier>{659b870e-c08d-4a61-aad9-9509577a9fe6}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="BehaviourChooser.cpp">
@@ -86,6 +89,9 @@
     </ClCompile>
     <ClCompile Include="BehaviourTask.cpp">
       <Filter>Source\Behaviour\Decision\Tasks</Filter>
+    </ClCompile>
+    <ClCompile Include="BehaviourTimetable.cpp">
+      <Filter>Source\Behaviour\Decision\Timetables</Filter>
     </ClCompile>
     <ClCompile Include="BehaviourWant.cpp">
       <Filter>Source\Behaviour\Decision\Reasons</Filter>
@@ -280,6 +286,9 @@
     </ClInclude>
     <ClInclude Include="BehaviourTask.h">
       <Filter>Source\Behaviour\Decision\Tasks</Filter>
+    </ClInclude>
+    <ClInclude Include="BehaviourTimetable.h">
+      <Filter>Source\Behaviour\Decision\Timetables</Filter>
     </ClInclude>
     <ClInclude Include="BehaviourWant.h">
       <Filter>Source\Behaviour\Decision\Reasons</Filter>

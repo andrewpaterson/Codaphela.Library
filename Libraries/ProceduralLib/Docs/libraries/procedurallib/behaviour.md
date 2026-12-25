@@ -156,3 +156,12 @@ Out of view, getting somewhere takes the minutes the world says, and every step 
 turn, so a task is a few turns' work. Someone who's seen ([`CStepQueue::SetSeen`]) is on the way until whoever draws
 them says they're there ([`CStepQueue::Arrive`]), and is at least a minute over each act. Both go through the same
 steps, so whoever comes into view is where they should be, with what they should be carrying.
+
+## Timetables
+
+A timetable is a table of hours in a day ([`STimetableEntry`]): when, on which days of the week, how strong a want it
+is, what chance it has of happening, and how many minutes early or late it may be. [`FindInTimetable`] gives the
+strongest that's on. One that's over midnight belongs to the day it begins on.
+
+Whether something happens on a day, and how late, come from whose timetable it is and the day, and not from a throw. So
+it's asked every minute and says the same, and someone who's broken in on at work goes back to it.
