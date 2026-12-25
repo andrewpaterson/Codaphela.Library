@@ -185,6 +185,10 @@ Gives the next record of a walk StartIndexIteration began, with the same paramet
 - Returns: the record's index; [`INVALID_O_INDEX`] at the end, or if the record couldn't be read or there is no memory
   for it, which logs an error and ends the walk early.
 
+### [`CNamedIndexedData::NextIndex`]
+
+[`CIndexedData::NextIndex`]: the next index, without its record.
+
 ### [`CNamedIndexedData::CopyIterated`]
 
 Copies out the data of the record a walk has come to, without its header, for StartIndexIteration and IndexIterate.

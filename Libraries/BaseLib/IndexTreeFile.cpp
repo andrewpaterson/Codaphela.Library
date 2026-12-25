@@ -2045,6 +2045,7 @@ bool CIndexTreeFile::StartIteration(SIndexTreeFileIterator* psIterator, uint8* p
 
 	bResult = StartUnsafeIteration(&sIter, NULL, NULL, 0, NULL, NULL);
 	psIterator->iIndex = sIter.iIndex;
+	psIterator->bPassedOver = sIter.bPassedOver;
 
 	if (bResult)
 	{
@@ -2085,10 +2086,12 @@ bool CIndexTreeFile::Iterate(SIndexTreeFileIterator* psIterator, uint8* puiKey, 
 		return false;
 	}
 	sIter.iIndex = psIterator->iIndex;
+	sIter.bPassedOver = psIterator->bPassedOver;
 	sIter.pcNode = GetIteratorNode(psIterator->acKey.GetData(), psIterator->iKeyLength, &sIter.iIndex);
 
 	bResult = UnsafeIterate(&sIter, NULL, NULL, 0, NULL, NULL);
 	psIterator->iIndex = sIter.iIndex;
+	psIterator->bPassedOver = sIter.bPassedOver;
 
 	if (bResult)
 	{
@@ -2138,6 +2141,7 @@ void SIndexTreeFileIterator::Init(void)
 	acKey.Init();
 	iKeyLength = 0;
 	iIndex = 0;
+	bPassedOver = false;
 }
 
 
@@ -2173,6 +2177,7 @@ bool CIndexTreeFile::StartUnsafeIteration(SIndexTreeFileUnsafeIterator* psIterat
 {
 	psIterator->pcNode = mpcRoot;
 	psIterator->iIndex = mpcRoot->GetFirstIndex();
+	psIterator->bPassedOver = false;
 
 	return UnsafeIterate(psIterator, puiKey, piKeySize, iMaxKeySize, ppvData, piDataSize);
 }
@@ -2410,6 +2415,7 @@ bool CIndexTreeFile::StepNext(SIndexTreeFileUnsafeIterator* psIterator)
 		}
 		else
 		{
+			psIterator->bPassedOver |= IsUnread(psIterator->pcNode, psIterator->iIndex);
 			for (;;)
 			{
 				psIterator->iIndex++;
@@ -2431,6 +2437,21 @@ bool CIndexTreeFile::StepNext(SIndexTreeFileUnsafeIterator* psIterator)
 		}
 	}
 	//Should probably return something.
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a slot ReadNode gave no node for has one all the same, which
+// couldn't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIndexTreeFile::IsUnread(CIndexTreeNodeFile* pcParent, size uiIndexInParent)
+{
+	CIndexTreeChildNode*	pcChild;
+
+	pcChild = pcParent->Get(uiIndexInParent);
+	return (pcChild != NULL) && !pcChild->IsUnallocated();
 }
 
 

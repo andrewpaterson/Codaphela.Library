@@ -81,6 +81,7 @@ public:
 
 	OIndex			StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize);
 	OIndex			IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize);
+	OIndex			NextIndex(SIndexTreeFileIterator* psIterator);
 	bool			StartNameIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi);
 	bool			NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi);
 

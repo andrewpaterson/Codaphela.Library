@@ -355,6 +355,18 @@ OIndex CIndexedData::GetIterated(OIndex oi, CIndexedDataDescriptor* pcDescriptor
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The next index in the tree's order, from the first for an iterator that has
+// only been initialised.  No record is read.
+//
+//////////////////////////////////////////////////////////////////////////
+OIndex CIndexedData::NextIndex(SIndexTreeFileIterator* psIterator)
+{
+	return mcIndices.Iterate(psIterator, NULL, NULL, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 OIndex CIndexedData::StartIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize)

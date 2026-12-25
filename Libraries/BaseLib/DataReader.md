@@ -110,6 +110,17 @@ Whether the index iteration ended at a record it couldn't lock or read, and not 
 every record asks it once the iteration returns [`INVALID_O_INDEX`].  This one returns false, for a reader that
 doesn't tell; [`CWriteTransaction`], [`CCodabase`] and [`CLayeredConnection`] have their own.
 
+### [`CDataReader::NextStoredIndex`]
+
+The next index of the committed store.  It is for a program that alone uses the store and has to look at every index:
+nothing is locked, listed in memory or read but the index itself, where StartIndexIteration through a session lists
+and locks every record.  What a session has changed isn't seen.
+
+- `psIterator`: where the walk is.  Init it ([`SIndexTreeFileIterator::Init`]) before the first call, and Kill it if the
+  walk is stopped before its end.
+- Returns: [`INVALID_O_INDEX`] at the end.  The iterator's bPassedOver is then false if every index was given.  This one
+  gives none and sets bPassedOver, for a reader that can't; [`CCodabase`] has its own.
+
 ### [`CDataReader::StartNameIteration`]
 
 Starts going over every name the reader holds, and gives the first: the name and the index of its record.

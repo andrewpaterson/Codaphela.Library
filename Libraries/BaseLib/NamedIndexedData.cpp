@@ -1172,6 +1172,16 @@ void CNamedIndexedData::CopyIterated(CNamedIndexedHeader* pcHeader, lsize iStore
 //
 //
 //////////////////////////////////////////////////////////////////////////
+OIndex CNamedIndexedData::NextIndex(SIndexTreeFileIterator* psIterator)
+{
+	return mcData.NextIndex(psIterator);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 OIndex CNamedIndexedData::StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize)
 {
 	CStackMemory<8 KB>		cStack;

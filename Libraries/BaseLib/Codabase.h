@@ -150,6 +150,7 @@ public:
 	OIndex	StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;
 	OIndex	IndexIterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize) override;
 	bool	HasIterationFailed(void) override;
+	OIndex	NextStoredIndex(SIndexTreeFileIterator* psIterator) override;
 	bool	StartNameIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
 	bool	NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
 
@@ -166,8 +167,8 @@ protected:
 	bool		ContainsInside(OIndex oi, bool bLock);
 	bool		StoredGetName(OIndex oi, CChars* pszName);
 	OIndex		StoredGetIndex(const char* szName);
-	void		StoredIndices(CArrayOIndex* paoi);
-	void		StoredNames(CArrayChars* paszNames);
+	bool		StoredIndices(CArrayOIndex* paoi);
+	bool		StoredNames(CArrayChars* paszNames);
 
 	bool		SnapshotGet(int64 iSnapshot, OIndex oi, lsize* puiDataSize, void* pvData, lsize uiMaxDataSize, bool bAllData);
 	bool		SnapshotContains(int64 iSnapshot, OIndex oi);

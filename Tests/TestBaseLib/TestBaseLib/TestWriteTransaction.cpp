@@ -543,6 +543,127 @@ void TestWriteTransactionLongName(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Empties the directory's file of the smallest records with the extension:
+// a file is named after its records' size.
+//
+//////////////////////////////////////////////////////////////////////////
+void WriteTransactionEmptySmallest(const char* szSubDirectory, const char* szExtension)
+{
+	CFileUtil	cFileUtil;
+	CArrayChars	aszFiles;
+	CChars		szName;
+	size		i;
+	size		uiSmallest;
+	int			iSize;
+	int			iSmallest;
+	FILE*		psFile;
+
+	aszFiles.Init();
+	cFileUtil.FindFilesWithExtension(szSubDirectory, szExtension, &aszFiles);
+	uiSmallest = 0;
+	iSmallest = 0;
+	for (i = 0; i < aszFiles.NumElements(); i++)
+	{
+		szName.Init();
+		cFileUtil.GetFileName(&szName, aszFiles.GetText(i));
+		iSize = atoi(szName.Text());
+		if ((iSmallest == 0) || (iSize < iSmallest))
+		{
+			iSmallest = iSize;
+			uiSmallest = i;
+		}
+		szName.Kill();
+	}
+	AssertTrue(iSmallest > 0);
+	if (iSmallest > 0)
+	{
+		psFile = fopen(aszFiles.GetText(uiSmallest), "wb");
+		AssertNotNull(psFile);
+		fclose(psFile);
+	}
+	aszFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An iteration of a store that can't all be read doesn't pass for a whole
+// one.  bIndices: the store's index is whole all the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWriteTransactionIterationUnread(const char* szSubDirectory, const char* szExtension, bool bNames, bool bIndices)
+{
+	CCodabase*				pcDatabase;
+	CWriteTransaction*		pcTransaction;
+	SIndexTreeFileIterator	sIter;
+	SLogConfig				sLogConfig;
+	CFileUtil				cFileUtil;
+	OIndex					oi;
+	int						iRecords;
+	int						iStored;
+
+	pcDatabase = CreateTransactionTestCodabase(WRITE_TRANSACTION_DIR, DS_No);
+	pcTransaction = pcDatabase->BeginWriteTransaction();
+	AssertLong(1LL, pcTransaction->StartIndexIteration(&sIter, NULL, NULL, 0));
+	AssertLong(2LL, pcTransaction->IndexIterate(&sIter, NULL, NULL, 0));
+	AssertLong(INVALID_O_INDEX, pcTransaction->IndexIterate(&sIter, NULL, NULL, 0));
+	AssertFalse(pcTransaction->HasIterationFailed());
+	AssertTrue(pcTransaction->StartNameIteration(&sIter, NULL, &oi));
+	AssertFalse(pcTransaction->NameIterate(&sIter, NULL, &oi));
+	AssertFalse(pcTransaction->HasIterationFailed());
+	sIter.Init();
+	AssertLong(1LL, pcDatabase->NextStoredIndex(&sIter));
+	AssertLong(2LL, pcDatabase->NextStoredIndex(&sIter));
+	AssertLong(INVALID_O_INDEX, pcDatabase->NextStoredIndex(&sIter));
+	AssertFalse(sIter.bPassedOver);
+	pcTransaction->Abort();
+	SafeKill(pcTransaction);
+	SafeKill(pcDatabase);
+
+	WriteTransactionEmptySmallest(szSubDirectory, szExtension);
+	pcDatabase = CCodabaseFactory::Create(WRITE_TRANSACTION_DIR, DS_No);
+	AssertNotNull(pcDatabase);
+	pcTransaction = pcDatabase->BeginWriteTransaction();
+	sLogConfig = gcLogger.SetSilent();
+	iRecords = 0;
+	if (bNames)
+	{
+		if (pcTransaction->StartNameIteration(&sIter, NULL, &oi))
+		{
+			iRecords++;
+		}
+	}
+	else
+	{
+		oi = pcTransaction->StartIndexIteration(&sIter, NULL, NULL, 0);
+		while (oi != INVALID_O_INDEX)
+		{
+			iRecords++;
+			oi = pcTransaction->IndexIterate(&sIter, NULL, NULL, 0);
+		}
+	}
+
+	//The walk of the index alone doesn't read the records.
+	sIter.Init();
+	iStored = 0;
+	while (pcDatabase->NextStoredIndex(&sIter) != INVALID_O_INDEX)
+	{
+		iStored++;
+	}
+	gcLogger.SetConfig(&sLogConfig);
+	AssertInt(bIndices ? 2 : 0, iStored);
+	AssertBool(!bIndices, sIter.bPassedOver);
+	AssertTrue(iRecords < (bNames ? 1 : 2));
+	AssertTrue(pcTransaction->HasIterationFailed());
+	pcTransaction->Abort();
+	SafeKill(pcTransaction);
+	SafeKill(pcDatabase);
+	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An iteration that comes to a record it isn't given the lock of ends there,
 // and says so.
 //
@@ -904,6 +1025,9 @@ void TestWriteTransaction(void)
 	TestWriteTransactionPutBadIndex();
 	TestWriteTransactionLongName();
 	TestWriteTransactionIterationRefused();
+	TestWriteTransactionIterationUnread(WRITE_TRANSACTION_DIR _FS_"Primary" _FS_"Index", "IDAT", false, false);
+	TestWriteTransactionIterationUnread(WRITE_TRANSACTION_DIR _FS_"Primary" _FS_"Index", "DAT", false, true);
+	TestWriteTransactionIterationUnread(WRITE_TRANSACTION_DIR _FS_"Primary" _FS_"Names", "IDAT", true, true);
 	TestWriteTransactionCodabaseKilled();
 	TestWriteTransactionSetNameRefused();
 

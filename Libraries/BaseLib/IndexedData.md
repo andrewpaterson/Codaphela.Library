@@ -181,6 +181,15 @@ Returns the next record in the walk psIterator holds, as StartIteration does.
 
 - Returns: the OIndex, or [`INVALID_O_INDEX`] past the last record or, logged, if the record couldn't be read.
 
+### [`CIndexedData::NextIndex`]
+
+Returns the next index in the tree's order, without reading its record.
+
+- `psIterator`: where the walk is.  Init it ([`SIndexTreeFileIterator::Init`]) before the first call, and Kill it if the
+  walk is stopped before its end.
+- Returns: [`INVALID_O_INDEX`] at the end.  The iterator's bPassedOver then says whether a node of the index couldn't be
+  read.
+
 ### [`CIndexedData::GetIterated`]
 
 Copies out the data of the record a walk has come to, for StartIteration and Iterate.
