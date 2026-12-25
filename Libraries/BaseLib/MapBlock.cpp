@@ -420,34 +420,12 @@ size CMapBlock::GetSortedSize(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 size CMapBlock::GetHoldingSize(void)
 {
 	return mapArray.GetHoldingSize();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-size CMapBlock::NonNullElements(void)
-{
-	SMapIterator	sIter;
-	void*			pvData;
-	bool			bExists;
-	size			iCount;
-
-	iCount = 0;
-	bExists = StartIteration(&sIter, NULL, NULL, &pvData, NULL);
-	while (bExists)
-	{
-		if (pvData)
-		{
-			iCount++;
-		}
-		bExists = Iterate(&sIter, NULL, NULL, &pvData, NULL);
-	}
-	return iCount;
 }
 
 
