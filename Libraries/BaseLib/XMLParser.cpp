@@ -1085,12 +1085,7 @@ ETristate CXMLParser::ParseDocType(void)
 
 	szRootName.Init();
 	tResult = ParseIdentifier(&szRootName);
-	if (tResult == TRIERROR)
-	{
-		szRootName.Kill();
-		return TRIERROR;
-	}
-	else if (tResult == TRIFALSE)
+	if (tResult != TRITRUE)
 	{
 		szRootName.Kill();
 		return TRIERROR;
@@ -1105,12 +1100,7 @@ ETristate CXMLParser::ParseDocType(void)
 	else if (tResult == TRITRUE)
 	{
 		tResult = mcParser.GetString(NULL, 0);
-		if (tResult == TRIERROR)
-		{
-			szRootName.Kill();
-			return TRIERROR;
-		}
-		else if (tResult == TRIFALSE)
+		if (tResult != TRITRUE)
 		{
 			szRootName.Kill();
 			return TRIERROR;
@@ -1200,12 +1190,7 @@ ETristate CXMLParser::ParseEntity(void)
 
 	szEntityName.Init();
 	tResult = ParseIdentifier(&szEntityName);
-	if (tResult == TRIERROR)
-	{
-		szEntityName.Kill();
-		return TRIERROR;
-	}
-	else if (tResult == TRIFALSE)
+	if (tResult != TRITRUE)
 	{
 		szEntityName.Kill();
 		return TRIERROR;
