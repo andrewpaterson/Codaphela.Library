@@ -180,6 +180,7 @@ uint32 CItemStore::AddHolder(SPlace sPlace, uint8 uiKind, uint8 uiRoom)
 SItemHolder* CItemStore::GetHolder(uint32 uiHolder) { return masHolders.Get((size)uiHolder); }
 uint32 CItemStore::NumHolders(void) { return (uint32)masHolders.NumElements(); }
 uint32 CItemStore::NumItems(void) { return muiItems; }
+uint32 CItemStore::GetItemsEnd(void) { return (uint32)masItems.NumElements(); }
 uint8 CItemStore::GetKind(uint32 uiItem) { return masItems.Get((size)uiItem)->uiKind; }
 uint8 CItemStore::GetState(uint32 uiItem) { return (uint8)(masItems.Get((size)uiItem)->uiWhere & ITEM_STATE_MASK); }
 EItemWhere CItemStore::GetWhere(uint32 uiItem) { return (EItemWhere)(masItems.Get((size)uiItem)->uiWhere >> ITEM_WHERE_SHIFT); }

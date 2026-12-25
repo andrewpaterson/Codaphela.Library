@@ -107,6 +107,7 @@ public:
 	bool				PickUp(uint32 uiItem, uint16 uiWho);
 
 	uint32				NumItems(void);
+	uint32				GetItemsEnd(void);
 	bool				IsItem(uint32 uiItem);
 	uint8				GetKind(uint32 uiItem);
 	uint8				GetState(uint32 uiItem);

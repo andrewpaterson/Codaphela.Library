@@ -80,6 +80,11 @@ static void AssertItemsInPlace(CItemStore* pcItems)
 	}
 	AssertInt(0, iWrong);
 	AssertTrue(uiFound == pcItems->NumItems());
+	for (uiItem = 0; uiItem < pcItems->GetItemsEnd(); uiItem++)
+	{
+		uiFound -= pcItems->IsItem(uiItem) ? 1 : 0;
+	}
+	AssertTrue(uiFound == 0);
 }
 
 
