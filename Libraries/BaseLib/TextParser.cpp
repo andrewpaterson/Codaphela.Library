@@ -1213,6 +1213,11 @@ ETristate CTextParser::GetIntegerLiteral(uint64* pulli, uint16 uiAllowedPrefix, 
 			{
 				if (uiBase == 10)
 				{
+					//0_17 is octal as 017 is.
+					if (bSeparator && (mszParserPos < mszEndOfText))
+					{
+						cNext = mszParserPos[1];
+					}
 					if (cNext >= '0' && cNext <= '7')
 					{
 						uiBase = 8;

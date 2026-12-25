@@ -457,8 +457,9 @@ decimals.  The JSON parser and the calculator read their numbers with it.
 Reads a whole number as a programming language writes one, with the prefixes, suffixes and separators the caller's
 language allows, and says which base and suffix it found.  The Java tokeniser reads its integers with it.
 
-- A `0x` gives base 16 and a `0b` base 2, when uiAllowedPrefix allows them.  A `0` with a digit 0 to 7 after it gives
-  base 8 always: [`NUMBER_PREFIX_OCTAL`] isn't looked at.  `08` reads as decimal 8.
+- A `0x` gives base 16 and a `0b` base 2, when uiAllowedPrefix allows them.  A `0` with a digit 0 to 7 after it, or
+  after an allowed separator (`0_17`), gives base 8 always: [`NUMBER_PREFIX_OCTAL`] isn't looked at.  `08` reads as
+  decimal 8.
 - A suffix is read after the digits: `u`, `l`, `ul`, `ll` and `ull` in either case, as uiAllowedSuffix allows.  The
   `u` comes first: `12lu` reads `12l` and leaves the `u` (tested).
 - A sign isn't read: the caller's grammar has the minus.

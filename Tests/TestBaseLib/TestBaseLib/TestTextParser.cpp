@@ -1108,6 +1108,31 @@ void TestTextParserIntegerNone(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A separator after an octal number's 0 leaves it octal.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserOctalSeparator(void)
+{
+	CTextParser		cTextParser;
+	uint64			ulliValue;
+	uint16			uiBase;
+
+	cTextParser.Init("0_17; 0_8; 0_");
+	AssertTritrue(cTextParser.GetIntegerLiteral(&ulliValue, INTEGER_PREFIX_ALL, &uiBase, INTEGER_SUFFIX_CPP, NULL, NUMBER_SEPARATOR_UNDERSCORE, NULL, true));
+	AssertLong(15, ulliValue);
+	AssertInt(8, uiBase);
+	AssertTritrue(cTextParser.GetExactCharacter(';'));
+	AssertTritrue(cTextParser.GetIntegerLiteral(&ulliValue, INTEGER_PREFIX_ALL, &uiBase, INTEGER_SUFFIX_CPP, NULL, NUMBER_SEPARATOR_UNDERSCORE, NULL, true));
+	AssertLong(8, ulliValue);
+	AssertInt(10, uiBase);
+	AssertTritrue(cTextParser.GetExactCharacter(';'));
+	AssertTrifalse(cTextParser.GetIntegerLiteral(&ulliValue, INTEGER_PREFIX_ALL, &uiBase, INTEGER_SUFFIX_CPP, NULL, NUMBER_SEPARATOR_UNDERSCORE, NULL, true));
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -1136,6 +1161,7 @@ void TestTextParser(void)
 	TestTextParserLongest();
 	TestTextParserIntegerSuffix();
 	TestTextParserIntegerNone();
+	TestTextParserOctalSeparator();
 
 	TestStatistics();
 }
