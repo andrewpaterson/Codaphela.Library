@@ -480,11 +480,27 @@ static void TestSceneViewsTurns(void)
 
 	//The active one drawn all the while: the last has its turn once it has waited long enough.
 	iNow = GetDebugTickCount();
-	CTestSceneViewsDraw::Set(s.pViews->GetActive(), 200.0, iNow + SCENE_VIEWS_LONGEST);
+	CTestSceneViewsDraw::Set(s.pViews->GetActive(), 40.0, iNow + SCENE_VIEWS_LONGEST);
+	CTestSceneViewsDraw::Set(s.pViews->GetView(2), 40.0, iNow);
 	s.pViews->GiveTurnsAt(iNow + SCENE_VIEWS_LONGEST / 2);
 	AssertTrue(s.pViews->IsWaiting(2));
 	s.pViews->GiveTurnsAt(iNow + SCENE_VIEWS_LONGEST);
 	AssertFalse(s.pViews->IsWaiting(2));
+
+	//One that takes very long waits longer.
+	for (i = 0; i < SCENE_VIEWS_NUM; i++)
+	{
+		CTestSceneViewsDraw::Set(s.pViews->GetView(i), 200.0, iNow + 200 * SCENE_VIEWS_SHARE);
+	}
+	iNow = GetDebugTickCount();
+	s.pViews->GetViewed()->SceneChanged(NULL);
+	s.pViews->GiveTurnsAt(iNow + SCENE_VIEWS_LONGEST);
+	AssertTrue(s.pViews->IsWaiting(0) && s.pViews->IsWaiting(1) && s.pViews->IsWaiting(2));
+	s.pViews->GiveTurnsAt(iNow + 200 * SCENE_VIEWS_SHARE + 50);
+	AssertTrue(!s.pViews->IsWaiting(0) && s.pViews->IsWaiting(1) && s.pViews->IsWaiting(2));
+	s.pViews->GiveTurnsAt(iNow + 200 * SCENE_VIEWS_SHARE + SCENE_VIEWS_QUIET);
+	s.pViews->GiveTurnsAt(iNow + 200 * SCENE_VIEWS_SHARE + SCENE_VIEWS_QUIET);
+	AssertFalse(s.pViews->IsWaiting(1) || s.pViews->IsWaiting(2));
 
 	//Made active, or hidden, it doesn't wait.
 	s.pViews->GetViewed()->SceneChanged(NULL);
