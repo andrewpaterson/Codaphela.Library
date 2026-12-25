@@ -183,7 +183,7 @@ void TestFileSystemNoExtension(void)
 	CChars				szRemaining;
 
 	cFileUtil.RemoveDir("Output" _FS_ "FileSystem.dir");
-	AssertTrue(cFileUtil.MakeDirs(true, "Output" _FS_ "FileSystem.dir" _FS_ "Sub.", NULL));
+	AssertTrue(cFileUtil.MakeDirs(true, "Output" _FS_ "FileSystem.dir" _FS_ "Sub", NULL));
 	AssertTrue(cFileUtil.Touch("Output" _FS_ "FileSystem.dir" _FS_ "Plain"));
 	AssertTrue(cFileUtil.Touch("Output" _FS_ "FileSystem.dir" _FS_ "Name.dir"));
 
