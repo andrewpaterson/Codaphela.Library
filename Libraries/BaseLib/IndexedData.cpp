@@ -327,26 +327,37 @@ bool CIndexedData::ValidateConfigKilled(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The data of the record a walk has come to, and its index; no index, which
+// ends the walk, if the data can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+OIndex CIndexedData::GetIterated(OIndex oi, CIndexedDataDescriptor* pcDescriptor, void* pvData, lsize* piDataSize, lsize iMaxDataSize)
+{
+	if (oi == INVALID_O_INDEX)
+	{
+		return INVALID_O_INDEX;
+	}
+	if (!GetData(oi, pcDescriptor, piDataSize, pvData, iMaxDataSize))
+	{
+		gcLogger.Error2(__METHOD__, " Could not read the record with index [", IndexToString(oi), "]: the walk ends at it.", NULL);
+		return INVALID_O_INDEX;
+	}
+	return oi;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 OIndex CIndexedData::StartIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize)
 {
 	CIndexedDataDescriptor	cDescriptor;
 	OIndex					oi;
-	bool					bResult;
 	size					iDescriptorSize;
 
 	oi = mcIndices.StartIteration(psIterator, &cDescriptor, &iDescriptorSize, sizeof(CIndexedDataDescriptor));
-	if (oi != INVALID_O_INDEX)
-	{
-		bResult = GetData(oi, &cDescriptor, piDataSize, pvData, iMaxDataSize);
-		if (!bResult)
-		{
-			gcLogger.Error2(__METHOD__, " Could not read the record with index [", IndexToString(oi), "]: the walk ends at it.", NULL);
-			oi = INVALID_O_INDEX;
-		}
-	}
-	return oi;
+	return GetIterated(oi, &cDescriptor, pvData, piDataSize, iMaxDataSize);
 }
 
 
@@ -358,20 +369,10 @@ OIndex CIndexedData::Iterate(SIndexTreeFileIterator* psIterator, void* pvData, l
 {
 	CIndexedDataDescriptor	cDescriptor;
 	OIndex					oi;
-	bool					bResult;
 	size					iDescriptorSize;
 
 	oi = mcIndices.Iterate(psIterator, &cDescriptor, &iDescriptorSize, sizeof(CIndexedDataDescriptor));
-	if (oi != INVALID_O_INDEX)
-	{
-		bResult = GetData(oi, &cDescriptor, piDataSize, pvData, iMaxDataSize);
-		if (!bResult)
-		{
-			gcLogger.Error2(__METHOD__, " Could not read the record with index [", IndexToString(oi), "]: the walk ends at it.", NULL);
-			oi = INVALID_O_INDEX;
-		}
-	}
-	return oi;
+	return GetIterated(oi, &cDescriptor, pvData, piDataSize, iMaxDataSize);
 }
 
 

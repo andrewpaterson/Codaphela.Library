@@ -89,6 +89,8 @@ public:
 	OIndex			Iterate(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize);
 
 protected:
+	OIndex			GetIterated(OIndex oi, CIndexedDataDescriptor* pcDescriptor, void* pvData, lsize* piDataSize, lsize iMaxDataSize);
+
 	bool			GetDescriptor(OIndex oi, CIndexedDataDescriptor* pcDescriptor, bool bNoEviction = false) override;
 	bool			SetDescriptor(OIndex oi, CIndexedDataDescriptor* pcDescriptor, bool bNoEviction = false) override;
 	bool			UpdateDescriptorCache(OIndex oi, void* pvCache, lsize uiDataSize) override;

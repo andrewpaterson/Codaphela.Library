@@ -178,6 +178,14 @@ Returns the next record in the walk psIterator holds, as StartIteration does.
 
 - Returns: the OIndex, or [`INVALID_O_INDEX`] past the last record or, logged, if the record couldn't be read.
 
+### [`CIndexedData::GetIterated`]
+
+Copies out the data of the record a walk has come to, for StartIteration and Iterate.
+
+- `oi`: the index the walk came to, or [`INVALID_O_INDEX`] when it has ended.
+- `pcDescriptor`: the record's descriptor, which says where the data is.
+- Returns: oi; [`INVALID_O_INDEX`] when the walk has ended or, with an error logged, when the data can't be read.
+
 ### [`CIndexedData::GetDescriptor`]
 
 Copies oi's descriptor from the tree into pcDescriptor, loading it from disk if it isn't in memory.
