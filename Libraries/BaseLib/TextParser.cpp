@@ -1260,6 +1260,7 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 	char		cCurrent;
 	char		cNext;
 	bool		bFirstZero;
+	bool		bEndsOnPoint;
 	uint16		uiBase;
 	ETristate	tResult;
 	uint16		iSuffix;
@@ -1322,34 +1323,18 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 				{
 					StepRight();
 
-					if (mbOutsideText)
-					{
-						PassPosition();
-						iExponent = 0;
-						iNumDecimalDigits = 0;
-						ulliDecimalNumber = 0;
-						lliExponentNumber = 0;
-						iNumExponentDigits = 0;
-						iSuffix = FLOAT_SUFFIX_NONE;
-						ldf = MakeLongDouble(uiBase, ulliWholeNumber, uiWholeDropped, ulliDecimalNumber, 0, lliExponentNumber);
-						SafeAssign(pldf, ldf);
-						SafeAssign(puiExponent, iExponent);
-						SafeAssign(puiNumWholeDigits, iNumWholeDigits);
-						SafeAssign(puiNumDecinalDigits, iNumDecimalDigits);
-						SafeAssign(puiNumExponentDigits, iNumExponentDigits);
-						SafeAssign(puiSuffix, iSuffix);
-						SafeAssign(puiBase, uiBase);
-						return TRITRUE;
-					}
-
+					bEndsOnPoint = mbOutsideText;
 					iNumDecimalDigits = 0;
 					ulliDecimalNumber = 0;
 					uiDecimalDropped = 0;
-					tResult = GetDigits(&ulliDecimalNumber, NULL, &iNumDecimalDigits, &uiDecimalDropped, false, false, uiBase, uiAllowedSeparator);
-					if (tResult == TRIERROR)
+					if (!bEndsOnPoint)
 					{
-						PassPosition();
-						return TRIERROR;
+						tResult = GetDigits(&ulliDecimalNumber, NULL, &iNumDecimalDigits, &uiDecimalDropped, false, false, uiBase, uiAllowedSeparator);
+						if (tResult == TRIERROR)
+						{
+							PassPosition();
+							return TRIERROR;
+						}
 					}
 
 					iExponent = FLOAT_EXPONENT_DEFAULT;
@@ -1380,7 +1365,7 @@ ETristate CTextParser::GetFloatLiteral(float128* pldf, uint16 uiAllowedPrefix, u
 							}
 						}
 					}
-					else if ((uiBase == 16) && (uiAllowedExponent & FLOAT_EXPONENT_BINARY))
+					else if (!bEndsOnPoint && (uiBase == 16) && (uiAllowedExponent & FLOAT_EXPONENT_BINARY))
 					{
 						if (!mbOutsideText && ((mszParserPos[0] == 'P') || (mszParserPos[0] == 'p')))
 						{
