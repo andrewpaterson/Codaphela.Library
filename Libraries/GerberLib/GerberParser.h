@@ -79,9 +79,18 @@ protected:
 	ETristate	ParseCommandTD(void);
 	ETristate	ParseCommandM02(void);
 
+	ETristate	ParseNamedCommand(const char* szCommand, size* puiLength);
+	ETristate	ParseNumberCommand(const char* szCommand, CNumber* pcNumber);
+	ETristate	ParseCommandAndCharacter(const char* szCommand, char cAfter);
+	ETristate	ParseCommandEnd(void);
+	ETristate	ParseLastNumber(CNumber* pcNumber);
+	ETristate	ParseApertureDCode(uint32* puiDCode);
+	ETristate	ParseRepeats(char cAxis, uint64* pulliRepeats);
 	ETristate	ParseExpression(CGerberExpression* pcGerberExpression);
+	ETristate	ParseExpressionAndCharacter(CGerberExpression* pcGerberExpression, char cAfter);
 	ETristate	ParseAttributeArguments(CGerberCommandAttribute* pcCommandAttribute);
 	ETristate	ParseCoordinate(char cAxis, uint16 uiWholes, uint16 uiDecimals, CNumber* pcCoordinate);
+	ETristate	ParseCoordinates(char cXAxis, char cYAxis, CNumber* pcX, CNumber* pcY, bool* pbX, bool* pbY);
 
 	ETristate	ParseApertureMacroPrimitive(CGerberCommandApertureMacro* pcApertureMacro);
 	ETristate	ParseApertureMacroVariableDefinition(CGerberCommandApertureMacro* pcApertureMacro);
@@ -99,6 +108,7 @@ protected:
 	ETristate	GetFieldString(char* szString, size uiSize, size* piLength);
 
 	ETristate	GetNameString(char* szString, size uiSize, size* piLength);
+	ETristate	GetNameLength(size* puiLength);
 };
 
 
