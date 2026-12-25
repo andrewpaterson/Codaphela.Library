@@ -583,7 +583,6 @@ void CIndexedFile::Dump(void)
 {
 	CChars			sz;
 	uint64			i;
-	filePos			iSizeOnDisk;
 	filePos			iPos;
 	char			pvData[80];
 	size			uiReadSize;
@@ -591,8 +590,7 @@ void CIndexedFile::Dump(void)
 	filePos			iNumDatas;
 
 	pcFile = mcFile.DumpGetPrimaryFile();
-	iSizeOnDisk = pcFile->Size();
-	iNumDatas = iSizeOnDisk / muiDataSize;
+	iNumDatas = pcFile->Size() / muiDataSize;
 
 	sz.Init();
 	sz.Append("File Descriptor (");
@@ -610,13 +608,11 @@ void CIndexedFile::Dump(void)
 	sz.Append("Datas (A:");
 	sz.Append(miNumDatas);
 	sz.Append(", D:");
-	sz.Append(mcFile.Size() / muiDataSize);
-	sz.Append(", F:");
 	sz.Append(iNumDatas);
 	sz.Append(", E:");
 	sz.Append(miNumEmpties);
 	sz.Append(")\n\n");
-	sz.Append("Data on Disk\n------------\n");
+	sz.Append("Data\n----\n");
 
 	uiReadSize = 80;
 	if (muiDataSize < uiReadSize)
@@ -627,8 +623,11 @@ void CIndexedFile::Dump(void)
 	iPos = mcFile.Tell();
 	for (i = 0; i < (uint64)iNumDatas; i++)
 	{
-		pcFile->Seek(i * muiDataSize, EFSO_SET);
-		pcFile->Read(pvData, uiReadSize, 1);
+		if (!pcFile->Seek(i * muiDataSize, EFSO_SET) || (pcFile->Read(pvData, uiReadSize, 1) != 1))
+		{
+			sz.Append("Could not be read.\n");
+			break;
+		}
 		sz.AppendData(pvData, uiReadSize);
 		sz.AppendNewLine();
 	}

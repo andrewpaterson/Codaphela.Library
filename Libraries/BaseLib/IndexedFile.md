@@ -189,8 +189,8 @@ list's entry is the file asked for.
 
 ### [`CIndexedFile::DumpGetPrimaryFile`]
 
-Returns the primary disk file under the durable file, to read what is on disk past the bracket's log.  Nothing calls
-it: Dump asks the durable file itself ([`CDurableFile::DumpGetPrimaryFile`]).
+Returns the file the durable file's reads and writes go through, over the log
+([`CDurableFile::DumpGetPrimaryFile`]).  Nothing calls it: Dump asks the durable file itself.
 
 ### [`CIndexedFile::GetFilename`]
 
@@ -233,6 +233,7 @@ Returns the file's size in bytes, read from the durable file, or -1 outside the 
 
 ### [`CIndexedFile::Dump`]
 
-Prints the file's place, names and durability, three counts of slots (the count kept, the durable file's size and the
-primary disk file's size, each in slots), how many are emptied, and the first 80 bytes of each slot on the primary disk
-file; then dumps the durable file.
+Prints the file's place, names and durability, two counts of slots (the count kept, and the file's size in slots), how
+many are emptied, and the first 80 bytes of each slot; then dumps the durable file.  It reads through the bracket's log,
+so inside a bracket it shows what has been written and not what is on disk.  At a slot that can't be read it says so and
+prints no more.
