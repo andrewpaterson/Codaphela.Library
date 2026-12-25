@@ -25,8 +25,8 @@ record it deletes.  The other fields, but for the record's place and size, are t
 
 ### [`SIndexTreeDebugNode::uiDataSize`]
 
-The size of the node's data in memory, as the record keeps it: for a record's descriptor 40, whatever this build's
-size is ([`CIndexedDescriptorsFile::IndexTreeSourceSizeToFile`]).
+The size of the node's data in memory, as the record keeps it.  In the Codabase's tree of descriptors it is 40 on
+every build ([`CIndexedDescriptorsFile::IndexTreeSourceSizeToFile`]).
 
 ### [`SIndexTreeDebugNode::iFileNodeSize`]
 
@@ -54,8 +54,8 @@ kept only in memory are never written.
 ### [`SIndexTreeDebugNode::InitFromBuffer`]
 
 Zeroes the struct, keeps where the record came from and its size, then reads the node's header out of the record.  If
-every byte of the record past the first 4 is [`INDEX_FILE_EMPTY_CHAR`] it marks the node empty and reads nothing.  If the size the
-record starts with isn't iBufferSize, it logs an error and reads nothing more.
+every byte of the record past the first 4 is [`INDEX_FILE_EMPTY_CHAR`] it marks the node empty and reads nothing.  If
+the size the record starts with isn't iBufferSize, it logs an error and reads nothing more.
 
 - `pvBuffer`: the record as read from the index file.
 - `uiFileIndex`: which index file it was read from.

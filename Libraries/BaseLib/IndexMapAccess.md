@@ -9,9 +9,8 @@ block, and a Get returns it, valid until the key is put again or removed.  [`CMa
 The access doesn't own the index: the caller Inits the index first and Kills the access before it.  Only TestBaseLib
 uses it (TestMapAccess, TestIndexBlock).
 
-A Put the index refuses still looks made.  [`CIndexBlock::Put(uint8*, size, size)`] returns its block even when the
-tree didn't take the key (an empty key, such as PutStringInt's for "", or one longer than the tree's most), so Put
-copies the value into a block nothing holds and returns it.
+The index takes no empty key, such as PutStringInt's for "", and none longer than its tree's most: a Put of one
+returns NULL and changes nothing.
 
 ### [`CIndexMapAccess::mpcIndex`]
 
@@ -48,7 +47,8 @@ Kills and frees an iterator CreateIterator made ([`SafeKill`]).
 Allocates a block of uiDataSize bytes in the index for the key ([`CIndexBlock::Put(uint8*, size, size)`]), freeing
 any value it had, and copies pvData into it.
 
-- Returns: the block, or NULL if it couldn't be allocated; a block the tree refused is returned all the same.
+- Returns: the block; NULL if it couldn't be allocated, or if the key is empty or longer than the tree's most.  A
+  value the key had is then kept.
 
 ### [`CIndexMapAccess::Get`]
 

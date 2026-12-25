@@ -23,12 +23,13 @@ Does nothing.
 
 ### [`CIndexTreeFileDiagnosticCallback::Put`]
 
-Does nothing.  [`CIndexTreeFile::Put`] calls it last, with the caller's data, even when writing the change failed.  A
-put refused earlier, for a key or data too long or a node that couldn't be made, doesn't call it.
+Does nothing.  [`CIndexTreeFile::Put`] calls it last, with the caller's data, once the key has it.  A put that is
+refused, for a key or data that is empty or too long or a node that couldn't be made, doesn't call it.
 
 ### [`CIndexTreeFileDiagnosticCallback::Get`]
 
-Does nothing.  [`CIndexTreeFile::Get`] calls it when it finds the key, with the data it copied out.
+Does nothing.  [`CIndexTreeFile::Get`] calls it when it finds the key, with the caller's buffer, which is NULL if the
+caller gave none, and the data's whole size.  That is more than the buffer holds if the caller asked for less.
 
 ### [`CIndexTreeFileDiagnosticCallback::Remove`]
 
@@ -36,14 +37,16 @@ Does nothing.  [`CIndexTreeFile::Remove`] calls it when the key is there, before
 
 ### [`CIndexTreeFileDiagnosticCallback::Flush`]
 
-Does nothing.  The tree calls it as it writes a key's change to its file:
+Does nothing.  [`CIndexTreeFile::Flush`] calls it before it writes a key's change to its file:
 
-- For a changed key, with its data, as [`CIndexTreeFile::Flush`] writes it.
-- For a removed key, with NULL and 0, as the whole tree's Flush writes the removal ([`CIndexTreeFile::FlushDeleted`]).
+- For a changed key, with its data.  The whole tree's Flush also calls it for each key with data on the path to a
+  changed one, though that key itself hasn't changed.
+- For a removed key, with a size of 0.  The data is NULL from the whole tree's Flush
+  ([`CIndexTreeFile::FlushDeleted`]), and a pointer to nothing useful from Flush given that one key.
 - For a removed key, with the data it had, as Flush given that one key writes the removal.
 
 ### [`CIndexTreeFileDiagnosticCallback::Evict`]
 
-Does nothing.  [`CIndexTreeFile::Evict`] calls it before freeing the key's node from memory.
-[`CIndexTreeFile::Kill`] and [`CIndexTreeFile::Discard`] call it too, for each key whose node is still in memory, as
-they free the nodes.
+Does nothing.  [`CIndexTreeFile::Evict`] calls it before freeing the key's node from memory, for a node with no data
+too: it then gives the bytes that lead to the node and a size of 0.  [`CIndexTreeFile::Kill`] and
+[`CIndexTreeFile::Discard`] call it too, for each key whose node is still in memory, as they free the nodes.

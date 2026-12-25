@@ -1,9 +1,9 @@
 ## [`CIndexTreeEvictedList`]
 
 Keeps a copy of each key and data an index tree evicts, for a test to check.  A test gives one to a
-[`CIndexTreeEvicting`] as its [`CIndexTreeEvictionCallback`] (TestIndexTreeEvicting, TestIndexedData), runs puts and
-gets past the cache's size, then reads which keys were evicted, in the order they were, and clears the list for the
-next step.  It never stops an eviction.
+[`CIndexTreeEvicting`] as its [`CIndexTreeEvictionCallback`] (TestIndexTreeEvicting, TestIndexedData), puts and gets
+more keys than the cache holds, then checks which were evicted and in what order, and clears the list for the next
+step.  It never stops an eviction.
 
 A key is kept with the zero byte the tree puts after it, so a test can read a text key as a string.
 

@@ -10,10 +10,9 @@ For a tree on disk, "got data" means came into memory: [`CIndexTreeFile`] also c
 data from its files, and Remove when it evicts one.  So there the last on the list is the data that has been in
 memory longest, wherever it was first put.
 
-[`CIndexTreeEvictionStrategyFactory::Create`] makes one for [`ITESST_Creation`], which nothing asks for.  TestBaseLib
-makes its own, to check that a tree's orderer is written and read back by its class name
-(TestIndexTreeConfig, and TestIndexTreeMemoryReadWriteDataOrderer, which also shows the order of a tree read back is
-the order its keys were read in, not the order they were first put).
+[`CIndexTreeEvictionStrategyFactory::Create`] makes one for [`ITESST_Creation`], which only TestBaseLib asks for.
+[`CDataOrderers::Read`] makes one when a file names it.  A tree read back has its orderer's list in the order its keys
+were read in, not the order they were first put (TestIndexTreeMemoryReadWriteDataOrderer).
 
 ### [`CCreationDataOrderer::Init`]
 

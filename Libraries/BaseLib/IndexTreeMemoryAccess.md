@@ -44,7 +44,7 @@ How many keys have data in the tree ([`CIndexTreeMemory::NumElements`]): the cou
 ### [`CIndexTreeMemoryAccess::ValidateIndex`]
 
 Checks the tree's nodes and its count of keys ([`CIndexTreeMemory::ValidateIndexTree`]), logging an error for each
-check that fails.
+check that fails but the count's.
 
 - Returns: whether every check passed.
 
@@ -64,8 +64,8 @@ Kills and frees an iterator CreateIterator made.
 
 ### [`CIndexTreeMemoryAccess::Put`]
 
-Puts the key's data in the tree ([`CIndexTreeMemory::Put`]), replacing any it had.  Data of 0 bytes isn't kept, so
-this returns false, but CIndexTreeMemory::Put has by then counted the key in NumElements and made its nodes.
+Puts the key's data in the tree ([`CIndexTreeMemory::Put`]), replacing any it had.  Data of 0 bytes is refused with an
+error logged ([`CIndexTree::ValidatePut`]), before the tree is touched.
 
 - Returns: false if the key is empty or too long, the data is too long or empty, or a node couldn't be reallocated.
 

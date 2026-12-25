@@ -80,7 +80,7 @@ evicts if the tree is over its cutoff, keeping this key.
 
 Removes the key and its data ([`CIndexTreeEvicting::Remove`]), then evicts if the tree is over its cutoff.
 
-- Returns: false if the key had no data, or the removal couldn't be made.
+- Returns: false if the key had no data.
 
 ### [`CIndexTreeEvictingAccess::DataSize`]
 

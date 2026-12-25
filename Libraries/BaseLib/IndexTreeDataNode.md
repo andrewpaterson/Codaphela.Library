@@ -49,5 +49,4 @@ data changes size; the caller has made the block the right size and moved the sl
 
 ### [`CIndexTreeDataNode::GetListNode`]
 
-Returns the data's list link, for the orderers to move it on their list.  Called on NULL, as
-[`CAccessDataOrderer::Get`] is for a key without data, it returns NULL, the link being the first field.
+Returns the data's list link, for the orderers to move it on their list.

@@ -29,4 +29,4 @@ Writes the settings ([`CIndexTreeConfig::Write`]).
 Reads the settings and initialises the config with them ([`CIndexTreeConfig::Read`]).  It is public here, where the
 base's is protected, so [`CIndexTreeMemory::ReadConfig`] calls it.
 
-- Returns: false if the mallocator, the key order or a size couldn't be read.
+- Returns: false if the mallocator, the key order, a size or the orderer couldn't be read.

@@ -7,8 +7,7 @@ characters, works out its length and passes both to the [`CIndexBlock`] form of 
 
 Every call takes szLastCharInclusive, the key's last character, for a key that is part of a longer text: the key is
 then the characters from szKey to it.  NULL, the default, takes the text to its 0.  A last character before szKey, or
-an empty text, makes an empty key, which the index never holds: Get finds nothing, and Put returns a block that it
-then leaks ([`CIndexBlock::Put(uint8*, size, size)`]).
+an empty text, makes an empty key, which the index never holds: Get finds nothing, and Put puts nothing.
 
 CppCompilerLib's [`CASCIITree`] keeps names in one, each value an [`SASCIINameIndex`] of its own size: the name's ID
 and a copy of the name.  It walks them with the [`CIndexBlock::StartIteration`] it inherits.  [`CIndexStringTemplate`]
@@ -45,8 +44,8 @@ uninitialised for the caller to fill; the four argument form copies pvData into 
 - `pvData`: the value's bytes to copy.
 - `iDataSize`: the value's size.
 - `szLastCharInclusive`: the key's last character, or NULL to end it at the text's 0.
-- Returns: the block, or whether it was made.  An empty key or one longer than the tree's most is reported as made, as
-  above.
+- Returns: the block, or whether it was made: NULL or false if it couldn't be allocated, or if the key is empty or
+  longer than the tree's most.
 
 ### [`CIndexStringBlock::HasKey`]
 

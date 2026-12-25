@@ -20,8 +20,8 @@ Keeps a pointer for the key, freeing the block of any it had.  The three argumen
 argument form leaves the pointer uninitialised and returns where it is kept, for the caller to set.
 
 - `pvData`: the pointer to keep.
-- Returns: where the pointer is kept, or whether it was kept.  As with [`CIndexBlock::Put(uint8*, size, size)`], a
-  key the tree refused (an empty one, or one longer than its most) is reported as kept.
+- Returns: where the pointer is kept, or whether it was kept: NULL or false if its block couldn't be allocated, or if
+  the key is empty or longer than the tree's most.
 
 ### [`CIndexPtr::StartIteration`]
 

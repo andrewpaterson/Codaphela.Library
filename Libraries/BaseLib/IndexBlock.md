@@ -134,9 +134,10 @@ ppvData the pointer stored at the start of the value, not the value's block: rig
 ([`CIndexPtr`]).  uiMaxDataSize isn't used.  The copy of the key is freed when the walk reaches its end.
 
 - `pvDestKey`, `puiKey`: gets the key's bytes, ended with a 0 if there is room, or NULL.  A key longer than the room
-  given is cut.
+  given is cut: the [`SIndexTreeMemoryUnsafeIterator`] form gives its last bytes, the other its first.
 - `puiKeySize`, `piKeySize`: gets the key's size, or NULL.
-- `uiMaxKeySize`, `iMaxKeySize`: the room at the key's destination.
+- `uiMaxKeySize`, `iMaxKeySize`: the room at the key's destination.  The [`SIndexTreeMemoryIterator`] form reads 0 as
+  no limit.
 - `ppvData`: gets the value, as above, or NULL.
 - `puiDataSize`: gets the value's size, or NULL.
 - Returns: false if the index is empty.
@@ -144,8 +145,8 @@ ppvData the pointer stored at the start of the value, not the value's block: rig
 ### [`CIndexBlock::Iterate`]
 
 Moves the walk StartIteration started on to the next key, and hands back its value as StartIteration does.  The unsafe
-form's walk breaks if keys are put or removed between steps; it isn't clear from CIndexBlock whether the other form's
-survives it.
+form's walk breaks if keys are put or removed between steps.  The other finds its place again by the key it gave last,
+and goes on to the next one even if that key was removed.
 
 - Returns: false when there are no more keys.
 
@@ -163,6 +164,7 @@ then puts each key with a block of its value's bytes ([`CIndexBlock::ReadData`])
 overwritten, its blocks leaked.
 
 - Returns: false if a read failed, a key is empty or longer than the tree takes, or a block couldn't be allocated.
+  The index then holds nothing and needs no Kill.
 
 ### [`CIndexBlock::WriteData`]
 
@@ -204,4 +206,4 @@ Resizes a block from the tree's allocator.  Nothing calls it.
 
 ### [`CIndexBlock::Free`]
 
-Frees a block to the tree's allocator.  FreeData calls it.
+Frees a block to the tree's allocator.

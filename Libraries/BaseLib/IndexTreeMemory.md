@@ -242,7 +242,7 @@ bytes as Get does, remembers the last node with data that it passed, and stops w
 next byte.  In a tree walked backwards ([`IKR_Yes`]) it is the longest key that puiKey ends with.  The parameters are
 Get's, and the orderer is told of a get of the key found.
 
-- Returns: false if no key in the tree begins puiKey.
+- Returns: false if puiKey begins with no key in the tree, or, in a tree walked backwards, ends with none.
 
 ### [`CIndexTreeMemory::Put`]
 
@@ -267,10 +267,10 @@ move the node.
 Removes a key.  The public form walks the key to its node and passes it to the protected form, which does the work:
 
 1. It tells the orderer, calls the data free callback on the data, and reallocates the node without its data.
-2. It then goes up from the node (RemoveEmptyNodes).  A node left with no data and no children is freed and its slot in its parent
-   cleared ([`CIndexTreeNodeMemory::ClearAndUncontain`]); a parent whose slot range shrank is reallocated smaller.
-   It stops at the first node that still has data or a child.  The root's slot is only cleared: the root keeps its
-   256 slots.
+2. It then goes up from the node (RemoveEmptyNodes).  A node left with no data and no children is freed and its slot
+   in its parent cleared ([`CIndexTreeNodeMemory::ClearAndUncontain`]); a parent whose slot range shrank is
+   reallocated smaller.  It stops at the first node that still has data or a child.  The root's slot is only cleared:
+   the root keeps its 256 slots.
 3. It takes one off the key count.
 
 - Returns: false if the key is NULL or empty or has no data in the tree.

@@ -25,7 +25,7 @@ leave its marks in the directory, which the next controller there recovers from.
 - `pcIndexTree`: the tree to write; it isn't changed.
 - `szDirectory`: the directory the tree's files go in.
 - Returns: false if the controller couldn't be initialised, begun or ended, the tree on disk couldn't be initialised
-  or had keys already, or a node couldn't be written.
+  or had keys already, or a node couldn't be made or written.
 
 ### [`CIndexTreeWriter::RecurseAllocate`]
 
@@ -36,7 +36,8 @@ dirty and are in memory only.
 - `pcMemoryNode`: the node of the tree in memory.
 - `pcFileTree`: the tree on disk being built.
 - `pcFileNode`: pcMemoryNode's copy in it, already allocated.
-- Returns: false, logged, if the tree on disk already has a node where one is to go.
+- Returns: false if the tree on disk already has a node where one is to go, which is logged, or if a node couldn't
+  be made.
 
 ### [`CIndexTreeWriter::RecurseWrite`]
 

@@ -31,7 +31,7 @@ The key of the entry last given.
 
 ### [`SIndexTreeFileIterator::iKeyLength`]
 
-That key's length in bytes.
+The length in bytes of the key of the entry last given.
 
 ### [`SIndexTreeFileIterator::iIndex`]
 
@@ -56,12 +56,13 @@ Whether the iterator holds a key's array: true from Init, or the start of a walk
 An index tree on disk: nodes read as needed, written through durable files.  It is the trie [`CIndexTree`]
 describes, from a key of bytes to that key's data, with each node ([`CIndexTreeNodeFile`]) a record in a file.  The
 root is always in memory.  Any other node is read when a call first needs it and then stays in memory until it is
-evicted, so a tree that is only read still grows.  [`CIndexTreeEvicting`] derives from this class to evict nodes
-and keep the memory near a limit: it is what the Codabase uses, for its records' descriptors and for its names.
-[`CIndexTreeFileAccess`] and the tests use this class as it is.
+evicted, so a tree that is only read still grows.  [`CIndexTreeEvicting`] holds one of these and evicts its nodes to
+keep the memory near a limit: it is what the Codabase uses, for its records' descriptors and for its names.
+[`CIndexTreeFileAccess`] and [`CIndexTreeWriter`] use this class by itself.
 
 **Files.**  The tree's files are in its subdirectory of a [`CDurableFileController`]'s directories, so they change
-only inside the controller's Begin and End and each has a backup beside it with `_` before its name:
+only inside the controller's Begin and End.  If the controller has a backup directory, each file has a backup in the
+same subdirectory of that, with `_` before its name:
 
 | File | Holds |
 |---|---|
@@ -115,7 +116,7 @@ The mallocator given to Init, which mcMalloc allocates from.
 
 ### [`CIndexTreeFile::mcPassThruMallocLife`]
 
-That mallocator's life: Kill kills the mallocator through it if the tree was given it to own.
+The life of the mallocator given to Init: Kill kills the mallocator through it if the tree was given it to own.
 
 ### [`CIndexTreeFile::mpcDataCallback`]
 
@@ -152,8 +153,9 @@ controller is still begun or if the tree has changes that aren't written (IsFlus
 
 ### [`CIndexTreeFile::Discard`]
 
-Kill without the check for unwritten changes, which are lost.  It is for a tree whose files are about to be
-deleted ([`CIndexTreeEvicting::Discard`]).  It still refuses while the controller is begun.
+Frees the tree's memory and files as Kill does, but without the check for unwritten changes, which are lost.  It is
+for a tree whose files are about to be deleted ([`CIndexTreeEvicting::Discard`]).  It still refuses while the
+controller is begun.
 
 ### [`CIndexTreeFile::ReInit`]
 
@@ -214,7 +216,8 @@ Writes changes that are waiting.
   first node left is written with its path (WriteBackPath), and `*ppcCurrent` is set to NULL.  A dirty node
   is written with its path.  A node that is neither is left alone.
 
-- Returns: false if a write failed, the key's node isn't in memory, or a node is both deleted and dirty.
+- Returns: false if a write failed or a removed node couldn't be freed; for one key or node, also if the key's node
+  isn't in memory or the node is both deleted and dirty.
 
 ### [`CIndexTreeFile::StartIteration`]
 
@@ -223,6 +226,7 @@ each node it passes into memory, and counts as a read of each key for the data o
 
 - `psIterator`: the walk's place; it is initialised here.
 - `puiKey`: gets the key's first iMaxKeySize bytes, and a zero after them if there is room; NULL not to get it.
+- `iMaxKeySize`: the most bytes of key copied; 0 for the whole key and the zero after it, whatever room puiKey has.
 - `piKeySize`: set to the key's whole length, if not NULL.
 - `pvData`: gets the data; NULL not to get it.
 - `piDataSize`: set to the data's whole size, if not NULL.
@@ -316,10 +320,10 @@ Returns the controller given to Init.
 
 ### [`CIndexTreeFile::Print`]
 
-Appends a heading with the tree's memory and then every node in memory to pszDest (PrintChildren), for debugging.
+Appends a heading and then every node in memory to pszDest (PrintChildren), for debugging.
 
 - `bShowFlags`: true to show each node's flags.
-- `bShowSize`: true to show each node's size in bytes.
+- `bShowSize`: true to show the tree's memory in the heading, and each node's size in bytes.
 
 ### [`CIndexTreeFile::Dump`]
 
@@ -327,17 +331,16 @@ Prints what Print makes, with flags and sizes.
 
 ### [`CIndexTreeFile::PutNewNode`]
 
-Puts pcNode, a node just made, in the slot uiIndexInParent of pcParent, and marks it to be written, and pcParent too if
-its slot changed.  Both ParentPuts end with it.
+Puts pcNode, a node just made, in the slot uiIndexInParent of pcParent, and marks it dirty, and pcParent too if it has
+that slot.  Both ParentPuts end with it.
 
 - `pcNode`: the node, or NULL if it couldn't be made, when nothing is done.
 - Returns: pcNode.
 
 ### [`CIndexTreeFile::ParentPut`]
 
-Makes a new node in memory at an empty slot of pcParent, marks it dirty, and marks the parent dirty if the slot's
-change needs writing.  [`CIndexTreeWriter`] builds a whole tree with it.  One form makes a node with slots from
-uiFirstIndex to uiLastIndex, the other a node with none.
+Makes a new node in memory at an empty slot of pcParent, and marks it and pcParent dirty.  [`CIndexTreeWriter`] builds
+a whole tree with it.  One form makes a node with slots from uiFirstIndex to uiLastIndex, the other a node with none.
 
 - Returns: the node; NULL if it couldn't be allocated, or, logging an error, if the slot already holds a child or is
   outside the parent's range.
@@ -354,7 +357,7 @@ Returns the node a key ends at, with data or without, reading each node on the p
 
 ### [`CIndexTreeFile::GetMemoryNode`]
 
-GetNode among the nodes in memory only: it reads nothing.
+Returns the node a key ends at, with data or without, if every node on its path is in memory.  It reads nothing.
 
 - Returns: the node; NULL if any node on the path isn't in memory.
 
@@ -390,7 +393,8 @@ FlushDeleted uses it to keep the keys of the nodes it is about to free.
 
 ### [`CIndexTreeFile::GetNodesStringKeys`]
 
-The same as a list of strings.  Only a test calls it.
+Returns the keys of the nodes in apvNodes as a list of strings, in one block from `#!text malloc`, which the caller
+frees.  Only a test calls it.
 
 ### [`CIndexTreeFile::GetNodeKeysSize`]
 
@@ -455,8 +459,8 @@ Appends the root's line and then every node in memory to pszDest (RecurseDump).
 ### [`CIndexTreeFile::InitRoot`]
 
 Gets the root.  If `Root.IDX` gives the root's place, it allocates the root, checks that the root's record is the size
-of the slots of the file it is in, and reads it.  Otherwise the tree is new: it allocates an empty root, writes it and
-writes its place to `Root.IDX`.
+of the records in the file it is in, and reads it.  Otherwise the tree is new: it allocates an empty root, writes it
+and writes its place to `Root.IDX`.
 
 - Returns: false, logging an error, if the record file the root's place names isn't there, the sizes differ, the read
   fails, or there are record files but no root, which a new root would make look empty, or the root can't be
@@ -723,7 +727,8 @@ ValidateTransientFlags' step for the recursor's node and those under it.
 
 ### [`CIndexTreeFile::ValidateMagic`]
 
-Checks each node's magic number, which a node that has been overwritten or freed doesn't keep.
+Checks each node's magic number, which a node that has been overwritten doesn't keep.  Freeing a node doesn't clear
+it, so a node freed too soon may still pass.
 
 - Returns: false, logging the node and key, at the first without it.
 

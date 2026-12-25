@@ -7,7 +7,7 @@ that key's data.  The whole tree is in memory; it is written and read as a list 
 A node is one block of memory that the tree allocates, with its mallocator, at the size it needs: this object, then
 its data if it has any (a [`CIndexTreeDataNode`] and the bytes), then one pointer for each byte value from its first
 index to its last, both included.  A slot is NULL or points to the child.  The object adds no fields to
-[`CIndexTreeNode`]: it is 24 bytes in a 64 bit build and 16 in a 32 bit one (measured with g++).
+[`CIndexTreeNode`], and is 24 bytes in a 64 bit build and 16 in a 32 bit one (measured with g++).
 
 Growing or shrinking the range or the data means reallocating the block
 ([`CIndexTreeMemory::ReallocateNodeForIndex`] and the other Reallocate functions), which may move the node.
@@ -16,9 +16,9 @@ children's parent (SetChildrensParent) and its data's neighbours on the data ord
 
 The root always keeps all 256 slots, 0 to 255 ([`CIndexTreeMemory::AllocateRoot`]).  Another node starts with no
 slots and no data ([`CIndexTreeMemory::AllocateNode`]), and its range grows as children are added to it (Contain).
-[`CIndexTreeMemory::Remove`] empties a root slot with ClearIndex but shrinks another node's range with
-ClearAndUncontain.  [`CIndexTreeNodeFile`] is the same for a tree on disk, whose slots can also hold a child's
-place in a file.
+[`CIndexTreeMemory::RemoveEmptyNodes`] empties a root slot with ClearIndex but shrinks another node's range with
+ClearAndUncontain.  [`CIndexTreeNodeFile`] is the same for a tree on disk, whose slots can also hold a child's place
+in a file.
 
 [`IndexTreeNodeMemory.cpp`] also holds [`CIndexTreeNode::SetNodesEmpty`], a member of the base class.
 
@@ -51,12 +51,13 @@ Points the slot for byte uiIndex at pcNode.  It does nothing if the node has no 
 ### [`CIndexTreeNodeMemory::ClearIndex`]
 
 Empties the slot for byte uiIndex, keeping the node's range; it does nothing if the node has no slot for it.
-[`CIndexTreeMemory::Remove`] calls it on the root, whose range never shrinks.
+[`CIndexTreeMemory::RemoveEmptyNodes`] calls it on the root, whose range never shrinks.
 
 ### [`CIndexTreeNodeMemory::ClearAndUncontain`]
 
 Empties the slot for byte uiIndex, then shrinks the node's range if that slot was its first or last (Uncontain).  It
-doesn't free the memory left over: [`CIndexTreeMemory::Remove`] reallocates the node smaller when it returns true.
+doesn't free the memory left over: [`CIndexTreeMemory::RemoveEmptyNodes`] reallocates the node smaller when it returns
+true.
 
 - Returns: whether the range shrank.  False, changing nothing, if the node has no slot for uiIndex; false, having
   emptied the slot, if it was inside the range.
@@ -68,7 +69,7 @@ NumIndexes.  The tree's recursive walks ([`CIndexTreeMemory::RecurseKill`] and t
 
 ### [`CIndexTreeNodeMemory::GetNodes`]
 
-Returns the node's first slot, the start of its slots, or NULL if it has none.
+Returns a pointer to the node's slots, or NULL if it has none.
 
 ### [`CIndexTreeNodeMemory::NumValidIndexes`]
 

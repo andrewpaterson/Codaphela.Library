@@ -6,7 +6,7 @@ at it.  A look-up reads one node for each byte of the key and compares nothing. 
 
 - [`CIndexTreeMemory`] keeps every node in memory.
 - [`CIndexTreeFile`] keeps its nodes in files and reads them into memory as they are needed; [`CIndexTreeEvicting`]
-  derives from it and evicts them again.
+  holds one and evicts them again.
 
 This class has what the two share:
 
@@ -19,8 +19,9 @@ This class has what the two share:
 - The longest key and the most data a key may have (ValidatePut).
 
 It has no nodes: each derived tree has its own root, and its own Put, Get and iteration, which aren't virtual.  Only
-ReInit, Remove, HasKey, Dump and four protected functions that read a node's key and data are virtual here; the data
-orderer calls those four to hand back keys and data in its order ([`CIndexTreeDataOrderer::IterateNode`]).
+Kill, ReInit, Remove, HasKey, Dump and four protected functions that read a node's key and data are virtual here.  The
+data orderer calls two of the four, GetNodeKey and GetNodeData, to hand back keys and data in its order
+([`CIndexTreeDataOrderer::IterateNode`]).
 
 A node is one block of memory: the node object, then, if the node has data, a [`CIndexTreeDataNode`] and the data's
 bytes, then the slots.  muiSizeofNode is the size of the node object, muiSizeofDataNode that with the data head
@@ -101,7 +102,8 @@ same.
 - `iMaxDataSize`: the most bytes of data a key may have.
 - `iMaxKeySize`: the longest key.
 - `cDataOrderer`: the data orderer, or a null [`CLifeInit`] for none.
-- Returns: false if a limit was 0 or too big.  Neither derived tree looks at it.
+- Returns: false if a limit was 0 or too big.  The tree on disk then fails its own Init; the tree in memory goes on
+  with the limit set.
 
 ### [`CIndexTree::Kill`]
 
@@ -214,8 +216,8 @@ node with data into memory.  It does nothing without an orderer, as do the four 
 ### [`CIndexTree::GetReorderData`]
 
 Tells the data orderer that pcNode's data has been read ([`CIndexTreeDataOrderer::Get`]).  The trees call it from
-their Get, from each step of an iteration, and from [`CIndexTreeMemory::GetKey`] and the trees' GetDataSize.
-[`CIndexTreeMemory::GetDataSize`] calls it for a node that has no data too, and the orderer is then passed NULL.
+their Get and GetDataSize and from each step of an iteration, and [`CIndexTreeMemory`] also from GetLongestPartial and
+GetKey.
 
 ### [`CIndexTree::PutReorderData`]
 

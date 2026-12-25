@@ -44,7 +44,7 @@ evictions come from one seeded sequence.
 ### [`CIndexTreeEvictionStrategyRandom::EvictRandomNode`]
 
 Walks from the root to a node with no children in memory, choosing among each node's children in memory at random,
-and evicts it with EvictNode.  It keeps a count of the walk's depth that nothing reads.
+and evicts it with EvictNode.
 
-- Returns: false if the walk ended on pcDontEvict or on the root, or if the eviction failed (the tree's callback refused, or the
-  node couldn't be written).
+- Returns: false if the walk ended on pcDontEvict or on the root, or if the eviction failed (the tree's callback
+  refused, or the node couldn't be written).

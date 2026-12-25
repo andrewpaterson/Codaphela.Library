@@ -25,8 +25,8 @@ uninitialised for the caller to fill; the two argument form copies psData's byte
 
 - `sData`: the key.
 - `psData`: the value to copy.
-- Returns: the value, or whether it was made.  As with [`CIndexBlock::Put(uint8*, size, size)`], a value the tree
-  refused is returned all the same.
+- Returns: the value, or whether it was made: NULL or false if it couldn't be allocated, or if sizeof(M) is more than
+  the tree's longest key.
 
 ### [`CIndexPrimitiveTemplate::StartIteration`]
 

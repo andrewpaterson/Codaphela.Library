@@ -24,10 +24,10 @@ memory.  Only a node with no children in memory can be evicted ([`CIndexTreeFile
 ([`CIndexTreeEvicting::EvictAfterLookUp`]): a strategy that goes by the data's order would never evict them.
 
 **When changes reach the files.**  A put or a removal stays in memory until Flush, or until its node is evicted.  A
-removed key keeps its memory until its removal is written, and the strategies evict only keys with data, so when the
-strategy finds nothing PotentiallyEvict writes the removals ([`CIndexTreeFile::FlushDeleted`]), frees the nodes left
-without data and tries again, once.  The files are [`CDurableFile`]s of a [`CDurableFileController`]: they are written
-only between its Begin and End.
+removed key keeps its memory until its removal is written, and a strategy that goes by the data's order doesn't see
+it, so when the strategy finds nothing PotentiallyEvict writes the removals ([`CIndexTreeFile::FlushDeleted`]), frees
+the nodes left without data and tries again, once.  The files are [`CDurableFile`]s of a [`CDurableFileController`]:
+they are written only between its Begin and End.
 
 A tree with no strategy evicts nothing: PotentiallyEvict logs an error at every touch that leaves the memory over the
 cutoff.  The key order ([`EIndexKeyReverse`]) is the [`CIndexTreeFile`]'s: [`IKR_Yes`] stores a key's bytes last
@@ -100,7 +100,7 @@ down to the cutoff if the key was found.
 
 - `pvData`: gets the data; NULL not to get it.
 - `piDataSize`: gets the data's whole size, if not NULL.
-- `uiMaxDataSize`: pvData's size; longer data is cut short.
+- `uiMaxDataSize`: the most bytes copied; 0 for all.
 - Returns: false if the key isn't in the tree or has no data.
 
 ### [`CIndexTreeEvicting::Put`]
@@ -178,10 +178,11 @@ last keys rather than the most used.
 Starts a walk over the keys in the tree's order and gets the first, reading nodes from the files as it needs them,
 then evicts down to the cutoff, keeping the key it is on.
 
-- `psIterator`: where the walk is; Iterate takes it on.
-- `puiKey`: gets the key, cut to iMaxKeySize bytes; NULL not to get it.
+- `psIterator`: where the walk is; Iterate takes it on.  Kill it ([`SIndexTreeFileIterator::Kill`]) if the walk is
+  stopped before its end.
+- `puiKey`: gets the key's first iMaxKeySize bytes, or all of it if that is 0; NULL not to get it.
 - `piKeySize`: gets the key's whole length, if not NULL.
-- `pvData`: gets the data, cut to iMaxDataSize bytes; NULL not to get it.
+- `pvData`: gets the data's first iMaxDataSize bytes, or all of it if that is 0; NULL not to get it.
 - `piDataSize`: gets the data's size, if not NULL.
 - Returns: false if the tree has no keys.
 
@@ -194,9 +195,10 @@ end of the walk it evicts without keeping any key.
 
 ### [`CIndexTreeEvicting::Print`]
 
-Appends a line naming the tree, with its memory (bShowSize) and the cutoff, then a line a node in memory
-([`CIndexTreeFile::PrintChildren`]).  The memory shown is [`CIndexTreeFile::GetUserMemorySize`], without the
-allocator's headers, so it can read under the cutoff while eviction, which counts them, sees the tree as over it.
+Appends a line naming the tree, then the root's line, then for each key in memory a heading and a line for each node
+on its path ([`CIndexTreeFile::PrintChildren`]).  With bShowSize the first line has the tree's memory and the cutoff.
+The memory shown is [`CIndexTreeFile::GetUserMemorySize`], without the allocator's headers, so it can read under the
+cutoff while eviction, which counts them, sees the tree as over it.
 
 - `bShowFlags`: whether each node's flags are shown.
 - `bShowSize`: whether the sizes are shown.
@@ -295,23 +297,23 @@ nodes the look-up read that nothing in memory needs ([`CIndexTreeFile::EvictPath
 Asks the strategy to evict nodes, one at a time, until the tree's memory is at or under the cutoff, sparing the
 key's node.  It stops early when an eviction didn't reduce the memory, and when the strategy finds nothing: it
 first writes the removals, frees the nodes without data ([`CIndexTreeFile::EvictNodesWithoutData`]) and tries again,
-once.  When it can't get under the cutoff it logs an
-error naming the key.
+once.  If the strategy still finds nothing it logs an error naming the key.
 
 - `puiKey`: the key just touched, whose node isn't evicted, or NULL to spare none.
 - Returns: how many nodes the strategy evicted.
 
 ### [`CIndexTreeEvicting::GetWithoutEviction`]
 
-Copies the key's data into pvObject, as Get does, but doesn't evict afterwards.  [`CIndexedDataCommon::Add`] reads
-a descriptor this way to check an index isn't there yet, as does [`CIndexedData::TestGetDescriptor`] (unsettled why
-Add avoids eviction).
+Copies the key's data into pvObject, as Get does, but doesn't evict afterwards.  [`CIndexedFilesEvicting`] reads a
+record's descriptor this way while it evicts records or makes room for one: an eviction from the tree would evict
+records too, in the middle of its own.
 
 - Returns: false if the key isn't in the tree.
 
 ### [`CIndexTreeEvicting::PutWithoutEviction`]
 
-Sets the key's data, as Put does, but doesn't evict afterwards.  [`CIndexedDescriptorsFile::Set`] uses it when asked
-not to evict; nothing asks it so (unsettled whether it is still wanted).
+Sets the key's data, as Put does, but doesn't evict afterwards.  [`CIndexedFilesEvicting::WriteEvictedData2`] sets a
+descriptor this way ([`CIndexedDescriptorsFile::Set`]) when it writes a changed record that is leaving the data cache:
+an eviction from the tree would evict records too, in the middle of its own.
 
 - Returns: false if the data couldn't be put.
