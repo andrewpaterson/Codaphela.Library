@@ -6,10 +6,10 @@ One directory on a CPackFileIterator's stack, and the child it is at.  [`CPackFi
 
 The directory being walked, a node of the pack's name tree.
 
-### [`SPackFileIteratorPosition::iIndex`]
+### [`SPackFileIteratorPosition::sChild`]
 
-The index of the directory's child the walk is at.  [`CPackFileIterator::Push`] sets it to -1, which as an unsigned
-size is its largest value, so that [`CPackFiles::Iterate`]'s first increment makes it 0, the first child.
+Where in the directory's children ([`CFileNodeDirectory::maNodeFiles`]) the walk is.  Push sets it before the first
+child, as [`CFreeList::Iterate`] takes a NULL psCurrent, and [`CPackFiles::Iterate`] moves it to each child.
 
 ## [`CPackFileIterator`]
 
@@ -20,7 +20,7 @@ order they were added to it, and goes into a subdirectory where it meets one, wa
 files are returned, never directories.
 
 The iterator holds a stack, one entry for each directory from the root down to the one being walked, each with the
-index of the child it is at.  It moves nothing itself: [`CPackFiles::Iterate`] pushes, peeks and pops.
+child it is at.  It moves nothing itself: [`CPackFiles::Iterate`] pushes, peeks and pops.
 
 [`CPackFiles::GetFiles`] walks a pack with one to list its files.  [`CFiles`] walks the files in each of its pack
 files with the one in its [`CFileIterator`].

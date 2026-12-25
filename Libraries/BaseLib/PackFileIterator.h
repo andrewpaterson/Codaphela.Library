@@ -7,7 +7,7 @@
 struct SPackFileIteratorPosition
 {
 	CFileNodePackFileNode*	pcNode;
-	size					iIndex;
+	SFreeListIterator		sChild;
 };
 
 

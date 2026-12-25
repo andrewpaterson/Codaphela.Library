@@ -33,7 +33,8 @@ void CFileSystemIterator::Push(CSystemFileNode* pcNode)
 
 	psNode = macDepth.Add();
 
-	psNode->iIndex = -1;
+	psNode->sChild.psCurrent = NULL;
+	psNode->sChild.iPosition = 0;
 	psNode->pcNode = pcNode;
 }
 
