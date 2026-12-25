@@ -27,7 +27,7 @@ void CFatClusterCache::Init(CFileDrive* pcDrive, size uiClusterSize, uint16 uiSe
 		muiSectorSizeShift++;
 	}
 	mpcDrive = pcDrive;
-	muiBytesForBits = muiSectorsPerCluster / sizeof(uint8);
+	muiBytesForBits = (uint16)((muiSectorsPerCluster + 7) / 8);
 
 	mbOwnCache = (puiCache == NULL);
 	msCluster.pvCache = mbOwnCache ? (uint8*)malloc(uiClusterSize) : puiCache;
@@ -488,7 +488,7 @@ uint16 CFatClusterCache::GetSectorsPerCluster(void) const noexcept
 //////////////////////////////////////////////////////////////////////////
 bool CFatClusterCache::SetCachedSector(size uiSectorIndex, bool bCached) noexcept
 {
-	if (uiSectorIndex < muiBytesForBits)
+	if (uiSectorIndex < muiSectorsPerCluster)
 	{
 		SetBit(uiSectorIndex, msCluster.pbCachedSectors, bCached);
 		return true;
@@ -506,7 +506,7 @@ bool CFatClusterCache::SetCachedSector(size uiSectorIndex, bool bCached) noexcep
 //////////////////////////////////////////////////////////////////////////
 bool CFatClusterCache::SetDirtySector(size uiSectorIndex, bool bDirty) noexcept
 {
-	if (uiSectorIndex < muiBytesForBits)
+	if (uiSectorIndex < muiSectorsPerCluster)
 	{
 		SetBit(uiSectorIndex, msCluster.pbDirtySectors, bDirty);
 		return true;

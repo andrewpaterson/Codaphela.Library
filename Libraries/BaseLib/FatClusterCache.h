@@ -28,7 +28,7 @@ protected:
 	size			muiClusterSize;
 	uint16			muiSectorSize;
 	uint16			muiSectorsPerCluster;
-	uint16			muiBytesForBits;
+	uint16			muiBytesForBits;		//How many bytes a bit a sector takes.
 	uint16			muiSectorSizeShift;		//muiSectorSize is 1 << muiSectorSizeShift.
 
 	CFileDrive*		mpcDrive;

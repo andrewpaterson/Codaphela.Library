@@ -85,9 +85,8 @@ How many sectors a cluster has: Init divides the cluster size by the sector size
 
 ### [`CFatClusterCache::muiBytesForBits`]
 
-How many bytes each set of flags is allocated: Init sets it to the number of sectors in a cluster, so a byte a
-sector, though the flags are a bit a sector and use an eighth of that.  SetCachedSector and SetDirtySector refuse a
-sector index that isn't below it, which is right only because it is the sector count.
+How many bytes each set of flags is allocated: a bit for each of the cluster's sectors, rounded up to whole bytes.  Init
+works it out, and Invalidate and Flush clear as many.
 
 ### [`CFatClusterCache::muiSectorSizeShift`]
 
@@ -235,10 +234,10 @@ changed.  Write calls it for a sector it will change only part of.
 
 Sets or clears the flag that says the buffer holds sector uiSectorIndex.
 
-- Returns: false, changing nothing, if the index isn't below muiBytesForBits.  No caller looks.
+- Returns: false, changing nothing, if the index isn't below muiSectorsPerCluster.  No caller looks.
 
 ### [`CFatClusterCache::SetDirtySector`]
 
 Sets or clears the flag that says sector uiSectorIndex was changed.
 
-- Returns: false, changing nothing, if the index isn't below muiBytesForBits.  No caller looks.
+- Returns: false, changing nothing, if the index isn't below muiSectorsPerCluster.  No caller looks.
