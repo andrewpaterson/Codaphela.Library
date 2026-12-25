@@ -420,18 +420,7 @@ void* CIndexAccess::GetIntPtr(int32 iKey)
 //////////////////////////////////////////////////////////////////////////
 char* CIndexAccess::GetIntString(int32 iKey, char* pszDest, size uiMaxDataSize)
 {
-	bool	bResult;
-
-	bResult = Get((uint8*)&iKey, sizeof(int32), pszDest, NULL, uiMaxDataSize);
-	if (!bResult)
-	{
-		pszDest[0] = 0;
-		return NULL;
-	}
-	else
-	{
-		return pszDest;
-	}
+	return GetString((uint8*)&iKey, sizeof(int32), pszDest, uiMaxDataSize);
 }
 
 
