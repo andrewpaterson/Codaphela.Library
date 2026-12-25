@@ -13,7 +13,6 @@ void CChunkFileFile::Init(CChunkFile* pcChunkFile)
 	mpcChunkFile = pcChunkFile;
 	miChunkStart = 0;
 	miChunkSize = 0;
-	mbEndOfFile = true;
 	mbWriteMode = false;
 	mbReadMode = false;
 }
@@ -39,7 +38,6 @@ bool CChunkFileFile::Open(EFileMode eMode)
 	{
 		miChunkSize = mpcChunkFile->ChunkSize();
 		miChunkStart = mpcChunkFile->ChunkStart();
-		mbEndOfFile = true;
 		mbReadMode = true;
 		return true;
 	}
@@ -47,7 +45,6 @@ bool CChunkFileFile::Open(EFileMode eMode)
 	{
 		miChunkSize = -1;
 		miChunkStart = mpcChunkFile->ChunkStart();
-		mbEndOfFile = false;
 		mbWriteMode = true;
 		return true;
 	}
@@ -64,7 +61,6 @@ bool CChunkFileFile::Close(void)
 {
 	miChunkStart = 0;
 	miChunkSize = 0;
-	mbEndOfFile = true;
 	mbWriteMode = false;
 	mbReadMode = false;
 	return true;
@@ -96,7 +92,6 @@ lsize CChunkFileFile::Read(void* pvBuffer, lsize iSize, lsize iCount)
 	else
 	{
 		iCount = iRemain / iSize;
-		mbEndOfFile = true;
 		return mpcChunkFile->Read(pvBuffer, iSize, iCount);
 	}
 }
@@ -119,11 +114,6 @@ bool CChunkFileFile::Seek(filePos iOffset, EFileSeekOrigin eSeekOrigin)
 			if (iOffset > miChunkSize)
 			{
 				iOffset = miChunkSize;
-				mbEndOfFile = true;
-			}
-			else
-			{
-				mbEndOfFile = false;
 			}
 
 			return mpcChunkFile->Seek(miChunkStart + iOffset, EFSO_SET);

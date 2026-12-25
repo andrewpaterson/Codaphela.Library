@@ -93,7 +93,6 @@ protected:
 	lsize					PrivateRead(CPackFileNode* psPackFile, void* pvBuffer, lsize iSize, lsize iCount);
 	bool					PrivateSeek(CPackFileNode* psPackFile, filePos iOffset, EFileSeekOrigin eSeekOrigin);
 	bool					ChangeReadFiles(CPackFileNode* psPackFile);
-	const char*				ClassName(void);
 	bool					WriteHeader(void);
 	bool					ReadHeader(void);
 	bool					ReadNodes(void);

@@ -1,16 +1,3 @@
-## [`SDurableFileCommandWrite`]
-
-A write's file position and size in bytes, which nothing uses.  No code declares one: the log's writes are
-[`CLogFileCommandWrite`]s.  [`COMMAND_CHUNK_SIZE`], defined beside it, is unused too.
-
-### [`SDurableFileCommandWrite::iPosition`]
-
-Where in the file the write starts.  Nothing sets or reads it.
-
-### [`SDurableFileCommandWrite::iSize`]
-
-How many bytes the write is.  Nothing sets or reads it.
-
 ## [`CDurableFile`]
 
 A file changed only in a durable bracket, kept as a primary and a backup.  It is a file in a

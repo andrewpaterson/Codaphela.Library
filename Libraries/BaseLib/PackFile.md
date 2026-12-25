@@ -25,10 +25,6 @@ The pack file this file is in, which every read, write and seek goes through.  I
 The file's node in the pack's name tree: where its bytes are and how many there are.  Init sets it.  The node
 belongs to the pack ([`CPackFiles::Kill`] frees it), not to this file.
 
-### [`CPackFile::miPos`]
-
-Unused: Init sets it to 0 and nothing reads it.  The file's position is kept by its [`CPackFiles`].
-
 ### [`CPackFile::meMode`]
 
 How the file is open: EFM_Write_Create for writing, EFM_Read for reading, or EFM_Unknown when it is closed.  Open
@@ -40,8 +36,7 @@ Initialises the file as a closed file of pcPackFiles whose bytes psPackFileNode 
 
 ### [`CPackFile::Kill`]
 
-Does nothing.  Its comment says the node must be freed, but the node is part of the pack's name tree, which
-[`CPackFiles::Kill`] frees; the comment is wrong.
+Does nothing.  The node is part of the pack's name tree, which [`CPackFiles::Kill`] frees.
 
 ### [`CPackFile::Open`]
 

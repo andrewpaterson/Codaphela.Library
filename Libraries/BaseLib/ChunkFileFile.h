@@ -35,7 +35,6 @@ protected:
 	filePos			miChunkStart;
 	filePos			miChunkSize;
 
-	bool			mbEndOfFile;
 	bool			mbWriteMode;
 	bool			mbReadMode;
 

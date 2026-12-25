@@ -330,10 +330,6 @@ looks up psPackFile's, and seeks the underlying file there, or to psPackFile's s
 
 - Returns: true.
 
-### [`CPackFiles::ClassName`]
-
-Returns "CPackFiles".  Nothing calls it.
-
 ### [`CPackFiles::WriteHeader`]
 
 Writes the pack's header and eight bytes of 0 for the names' position, and sets miPosition after them, where the

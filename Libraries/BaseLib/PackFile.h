@@ -34,7 +34,6 @@ class CPackFile : public CAbstractFile
 public:
 	CPackFiles*		mpcPackFiles;
 	CPackFileNode*	mpsPackFileNode;
-	filePos			miPos;
 	EFileMode		meMode;
 
 	void		Init(CPackFiles* pcPackFiles, CPackFileNode* psPackFileNode);
