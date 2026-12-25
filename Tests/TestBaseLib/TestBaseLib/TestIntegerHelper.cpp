@@ -1,6 +1,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "BaseLib/IntegerHelper.h"
+#include "BaseLib/Int32Vec2.h"
+#include "BaseLib/Chars.h"
 #include "TestLib/Assert.h"
 
 
@@ -777,6 +779,36 @@ void TestIntegerHelperSmaller(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The most negative number, which has no positive, has digits too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIntegerHelperCountDigits(void)
+{
+	SInt32Vec2	sVec;
+	CChars		sz;
+
+	AssertSize(0, CountDigits((int32)0));
+	AssertSize(1, CountDigits((int32)-9));
+	AssertSize(5, CountDigits((int16)0x8000));
+	AssertSize(5, CountDigits((int16)-32767));
+	AssertSize(4, CountDigits((int16)9999));
+	AssertSize(10, CountDigits((int32)0x80000000));
+	AssertSize(10, CountDigits((int32)-2147483647));
+	AssertSize(9, CountDigits((int32)999999999));
+	AssertSize(19, CountDigits((int64)0x8000000000000000LL));
+	AssertSize(19, CountDigits((int64)0x7fffffffffffffffLL));
+
+	sVec.Init((int32)0x80000000, 0);
+	AssertSize(10, sVec.WholeNumbers());
+	sz.Init();
+	sVec.Print(&sz);
+	AssertString("[ -2147483648,           0]", sz.Text());
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // BCDAdd and BCDSubtract (the W65C816's decimal mode there) against
 // binary arithmetic: one word, with and without a carry or borrow in, then
 // carries and borrows going on through several words, and no words.
@@ -897,5 +929,6 @@ void TestIntegerHelper(void)
 	TestIntegerHelperFindBitsLarge();
 	TestIntegerHelperBCD();
 	TestIntegerHelperSmaller();
+	TestIntegerHelperCountDigits();
 }
 
