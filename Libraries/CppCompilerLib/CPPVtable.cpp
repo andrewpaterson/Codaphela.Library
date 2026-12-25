@@ -315,16 +315,13 @@ void CCPPVtable::LayoutConstruction(CCPPClass* pcClass, CCPPClass* pcComplete, i
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A secondary vtable at iOffset, starting as a base's.  The class's own functions
-// override; they need this moved back from the subobject to the class.
+// A secondary vtable with pcOwner's functions, before pcClass's own overriders.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPVtable::AddSecondary(CCPPClass* pcClass, int iOffset, CCPPClass* pcOwner, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust)
+SCPPSecondaryVtable* CCPPVtable::StartSecondary(CCPPClass* pcClass, int iOffset, CCPPClass* pcOwner, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust)
 {
 	SCPPSecondaryVtable*	psVtable;
-	CCPPFunction*			pcFunction;
 	size					i;
-	size					j;
 
 	psVtable = macSecondaries.Add();
 	psVtable->iOffset = iOffset;
@@ -340,6 +337,24 @@ void CCPPVtable::AddSecondary(CCPPClass* pcClass, int iOffset, CCPPClass* pcOwne
 		psVtable->mapcFunctions.Add(papcFunctions->GetPtr(i));
 		psVtable->maiAdjust.Add(paiAdjust ? paiAdjust->GetValue(i) : 0);
 	}
+	return psVtable;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A secondary vtable at iOffset, starting as a base's.  The class's own functions
+// override; they need this moved back from the subobject to the class.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPVtable::AddSecondary(CCPPClass* pcClass, int iOffset, CCPPClass* pcOwner, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust)
+{
+	SCPPSecondaryVtable*	psVtable;
+	CCPPFunction*			pcFunction;
+	size					i;
+	size					j;
+
+	psVtable = StartSecondary(pcClass, iOffset, pcOwner, papcFunctions, paiAdjust);
 
 	for (i = 0; i < pcClass->mapcMembers.NumElements(); i++)
 	{
@@ -382,20 +397,9 @@ void CCPPVtable::AddVirtualPart(CCPPClass* pcClass, CCPPClass* pcVirtualBase, in
 	size						k;
 	size						l;
 
-	psVtable = macSecondaries.Add();
-	psVtable->iOffset = iOffset;
-	psVtable->pcOwner = pcOwner;
+	psVtable = StartSecondary(pcClass, iOffset, pcOwner, papcFunctions, paiAdjust);
 	psVtable->pcVirtualBase = pcVirtualBase;
 	psVtable->iVirtualBaseOffset = VirtualBaseOffset(pcClass, pcVirtualBase);
-	psVtable->mapcFunctions.Init();
-	psVtable->maiAdjust.Init();
-	psVtable->maiVirtualOffsets.Init();
-	SetVirtualOffsets(pcClass, iOffset, pcOwner, &psVtable->maiVirtualOffsets);
-	for (i = 0; i < papcFunctions->NumElements(); i++)
-	{
-		psVtable->mapcFunctions.Add(papcFunctions->GetPtr(i));
-		psVtable->maiAdjust.Add(paiAdjust ? paiAdjust->GetValue(i) : 0);
-	}
 
 	apcClasses.Init();
 	aiOffsets.Init();

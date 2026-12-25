@@ -161,6 +161,7 @@ public:
 	void	AddEntries(CArrayCPPVtableEntries* pasEntries, CArrayInt* paiVirtualOffsets, int iVtablePointer, SCPPSecondaryVtable* psVirtual, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust);
 
 protected:
+	SCPPSecondaryVtable*	StartSecondary(CCPPClass* pcClass, int iOffset, CCPPClass* pcOwner, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust);
 	void					AddSecondary(CCPPClass* pcClass, int iOffset, CCPPClass* pcOwner, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust);
 	void	AddVirtualPart(CCPPClass* pcClass, CCPPClass* pcVirtualBase, int iOffset, CCPPClass* pcOwner, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust);
 	int		VirtualBaseOffset(CCPPClass* pcClass, CCPPClass* pcVirtualBase);
