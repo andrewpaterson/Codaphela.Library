@@ -21,8 +21,8 @@ How it differs from a file on disk:
 - Every mode opens: there is no file that "isn't there", so [`EFM_Read`] of an empty file succeeds.
 - Any mode that writes also reads, so a file opened with [`EFM_Write_Create`] can be read.
 - A seek past either end stops at that end.
-- The bytes stay after Close, and so does the mode: Read and Write go on working on a closed file, because they
-  test the mode Open left and not whether the file is open.  Size, Tell, Seek and Truncate work closed too.
+- The bytes stay after Close, and GetBufferPointer and GetBufferSize give them.  Read and Write return 0 on a closed
+  file, but Size, Tell, Seek and Truncate work on one.
 - Reading or writing an element of 0 bytes returns 1, where a [`CDiskFile`] returns 0.
 
 A fault: a file over a block that was opened to read can't then be opened to write.  The array still points at the
@@ -31,9 +31,9 @@ block's end returns 0.  If the file was deleted in between (Delete), it stays em
 
 ### [`CMemoryFile::miFlags`]
 
-The mode Open left: a bit for reading, a bit for writing, and a bit that says the position is at the end.  Init
-sets it to 0, so Read and Write do nothing before the first Open.  Close leaves it, which is why they go on working
-after it.  Read, Seek and Write set and clear the end bit, and nothing reads that bit.
+The mode Open left: a bit for reading, a bit for writing, and a bit that says the position is at the end.  Init and
+Close set it to 0, so Read and Write do nothing while the file isn't open.  Read, Seek, Write and Truncate set and
+clear the end bit, and nothing reads that bit.
 
 ### [`CMemoryFile::miPos`]
 
@@ -103,7 +103,7 @@ writes, later, gives the array memory of its own again first, so the caller's bl
 
 ### [`CMemoryFile::Close`]
 
-Marks the file closed.  The bytes, the position and the mode are kept.
+Marks the file closed and forgets the mode.  The bytes and the position are kept.
 
 - Returns: false if the file wasn't open.
 
@@ -113,7 +113,7 @@ Copies iCount elements of iSize bytes from the position into pvBuffer and moves 
 bytes than that are left, it copies the whole elements that are left and moves the position to the end, so the
 bytes of a last, partial element are passed over.
 
-- Returns: how many whole elements were copied; 0 if the file was never opened to read.
+- Returns: how many whole elements were copied; 0 if the file isn't open.
 
 ### [`CMemoryFile::Seek`]
 
@@ -128,7 +128,7 @@ where it is.
 Copies iCount elements of iSize bytes from pvBuffer to the position, over the bytes that are there and growing the
 array for those that reach past the end, and moves the position past them.
 
-- Returns: iCount; 0 if the file was never opened with a mode that writes, or the array couldn't grow.
+- Returns: iCount; 0 if the file isn't open with a mode that writes, or the array couldn't grow.
 
 ### [`CMemoryFile::Tell`]
 

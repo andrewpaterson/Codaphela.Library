@@ -374,6 +374,8 @@ void ParseJSONError(const char* szJSON, CChars* pszLog)
 	cMarkup.Init();
 	cJSONParser.Init(szJSON, "InMemory", &cMarkup, &cLogger);
 	AssertTristate(TRIERROR, cJSONParser.Parse());
+	AssertTrue(cMemory.Open(EFM_ReadWrite));  //The logger closed it.
+	AssertTrue(cMemory.Seek(0, EFSO_END));
 	cMemory.Write(szZero, 1, 1);
 	pszLog->Init((const char*)cMemory.GetBufferPointer());
 
