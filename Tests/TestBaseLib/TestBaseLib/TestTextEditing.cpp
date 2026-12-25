@@ -1850,6 +1850,82 @@ void TestTextEditingEnterBraceSpaces(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A view of a one line text that wraps after every five characters.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestTextEditingWrapView : public CTestTextEditingView
+{
+public:
+	size	NumRows(void) override { return (size)((mpcDocument->Length() + 4) / 5); }
+	size	GetRowStart(size uiRow) override { return (size)(uiRow * 5); }
+	int32	GetPositionX(size uiPosition, bool bRowEnd) override { return (int32)(uiPosition - FindRow(uiPosition, bRowEnd) * 5); }
+
+	size	FindRow(size uiPosition, bool bRowEnd) override
+	{
+		if ((uiPosition > 0) && (uiPosition % 5 == 0) && (bRowEnd || (uiPosition == mpcDocument->Length())))
+		{
+			return (size)(uiPosition / 5 - 1);
+		}
+		return (size)(uiPosition / 5);
+	}
+
+	size	GetRowEnd(size uiRow, bool* pbRowEnd) override
+	{
+		*pbRowEnd = (uiRow + 1 < NumRows());
+		return *pbRowEnd ? (size)((uiRow + 1) * 5) : mpcDocument->Length();
+	}
+
+	size	FindPositionInRow(size uiRow, int32 x, bool* pbRowEnd) override
+	{
+		size	uiPosition;
+		size	uiEnd;
+
+		uiEnd = GetRowEnd(uiRow, pbRowEnd);
+		uiPosition = (size)(uiRow * 5 + x);
+		if (uiPosition >= uiEnd)
+		{
+			return uiEnd;
+		}
+		*pbRowEnd = false;
+		return uiPosition;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A box's corner goes right to a wrapped row's end and stays there, not to the next row's start.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextEditingBoxWrapped(void)
+{
+	CTextDocument				cDocument;
+	CTestTextEditingWrapView	cView;
+	CTextEditing				cEditing;
+
+	cDocument.Init("abcdefghijkl");
+	cView.Init(&cDocument);
+	cEditing.Init(&cDocument, &cView);
+	cEditing.BoxSelect(0, 1, 1, 3);
+	AssertInt((int32)3, cEditing.GetBox()->iCaretX);
+	cEditing.BoxSelectRight();
+	AssertInt((int32)4, cEditing.GetBox()->iCaretX);
+	cEditing.BoxSelectRight();
+	AssertInt((int32)5, cEditing.GetBox()->iCaretX);
+	cEditing.BoxSelectRight();
+	AssertInt((int32)5, cEditing.GetBox()->iCaretX);
+	cEditing.BoxSelectLeft();
+	AssertInt((int32)4, cEditing.GetBox()->iCaretX);
+	cEditing.BoxSelectEnd();
+	AssertInt((int32)5, cEditing.GetBox()->iCaretX);
+	cEditing.Kill();
+	cView.Kill();
+	cDocument.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextEditing(void)
@@ -1884,6 +1960,7 @@ void TestTextEditing(void)
 	TestTextEditingMoveLinesToEnd();
 	TestTextEditingAnchorAtCaret();
 	TestTextEditingEnterBraceSpaces();
+	TestTextEditingBoxWrapped();
 
 	TestStatistics();
 }

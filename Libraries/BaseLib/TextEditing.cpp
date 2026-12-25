@@ -783,7 +783,9 @@ void CTextEditing::MoveBoxCorner(ETextBoxMove eMove)
 	case TBM_Right:
 		if (uiPosition < uiRowEnd)
 		{
-			msBox.iCaretX = mpcView->GetPositionX(mpcNavigation->NextPosition(uiPosition), false);
+			//At a wrapped row's end the position is the next row's start too.
+			uiPosition = mpcNavigation->NextPosition(uiPosition);
+			msBox.iCaretX = mpcView->GetPositionX(uiPosition, bAtRowEnd && (uiPosition == uiRowEnd));
 		}
 		break;
 	case TBM_RowStart:
@@ -920,9 +922,11 @@ void CTextEditing::SelectBoxLines(void)
 //////////////////////////////////////////////////////////////////////////
 bool CTextEditing::IsBoxRowReached(size uiRow)
 {
+	size	uiPosition;
 	bool	bRowEnd;
 
-	return mpcView->GetPositionX(mpcView->FindPositionInRow(uiRow, msBox.Left(), &bRowEnd), false) == msBox.Left();
+	uiPosition = mpcView->FindPositionInRow(uiRow, msBox.Left(), &bRowEnd);
+	return mpcView->GetPositionX(uiPosition, bRowEnd) == msBox.Left();
 }
 
 
