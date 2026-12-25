@@ -137,57 +137,50 @@ CNumber CCalculator::Eval(void)
 //////////////////////////////////////////////////////////////////////////
 void CCalculator::ConvertToUnaryOperators(CCalcObjectArray* papcExpressions)
 {
-	size					i;
-	CCalcOperator*			pcPreviousOperator;
-	CCalcObject*			pcObject;
-	CCalcObject*			pcPrevious;
-	ECalcOperator			eOperator;
+	size			i;
+	CCalcObject*	pcObject;
+	CCalcObject*	pcPrevious;
 
-	if (!papcExpressions->IsEmpty())
+	pcPrevious = NULL;
+	for (i = 0; i < papcExpressions->NumElements(); i++)
 	{
-		i = papcExpressions->NumElements();
-		pcPrevious = NULL;
-		do
+		pcObject = (CCalcObject*)papcExpressions->GetPtr(i);
+		if (pcObject->IsOperator() && ((pcPrevious == NULL) || pcPrevious->IsOperator()))
 		{
-			i--;
-			pcObject = (CCalcObject*)papcExpressions->GetPtr(i);
-			if (pcPrevious != NULL)
-			{
-				if (pcPrevious->IsOperator() && pcObject->IsOperator())
-				{
-					pcPreviousOperator = (CCalcOperator*)pcPrevious;
-					eOperator = pcPreviousOperator->GetOperator();
-					if (eOperator == CO_Add)
-					{
-						pcPreviousOperator->SetOperator(CO_UnaryAdd);
-					}
-					else if (eOperator == CO_Subtract)
-					{
-						pcPreviousOperator->SetOperator(CO_UnarySubtract);
-					}
-				}
-			}
-			pcPrevious = pcObject;
-
+			ConvertToUnaryOperator((CCalcOperator*)pcObject);
 		}
-		while (i != 0);
+		pcPrevious = pcObject;
+	}
+}
 
-		if (pcPrevious != NULL)
-		{
-			if (pcPrevious->IsOperator())
-			{
-				pcPreviousOperator = (CCalcOperator*)pcPrevious;
-				eOperator = pcPreviousOperator->GetOperator();
-				if (eOperator == CO_Add)
-				{
-					pcPreviousOperator->SetOperator(CO_UnaryAdd);
-				}
-				else if (eOperator == CO_Subtract)
-				{
-					pcPreviousOperator->SetOperator(CO_UnarySubtract);
-				}
-			}
-		}
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Symbols without the sign leave the add or subtract, whose missing left
+// hand side is then the error.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCalculator::ConvertToUnaryOperator(CCalcOperator* pcOperator)
+{
+	ECalcOperator	eUnary;
+
+	switch (pcOperator->GetOperator())
+	{
+	case CO_Add:
+		eUnary = CO_UnaryAdd;
+		break;
+
+	case CO_Subtract:
+		eUnary = CO_UnarySubtract;
+		break;
+
+	default:
+		return;
+	}
+
+	if (mpcSymbols->GetOperator(eUnary)->GetOperator() != CO_Invalid)
+	{
+		pcOperator->SetOperator(eUnary);
 	}
 }
 

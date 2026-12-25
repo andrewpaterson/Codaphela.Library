@@ -34,6 +34,7 @@ class CCalcObjectArray;
 class CCalculatorSymbols;
 class CArrayCalculatorOperators;
 class CCalculatorOperator;
+class CCalcOperator;
 
 
 //A calculator: builds expression trees, keeps variables and evaluates them.
@@ -61,6 +62,7 @@ public:
 	void						RecurseCleanExpression(CCalcExpression* pcExpression);
 	void						StripParentheses(CCalcExpression** ppcExpression);
 	void						ConvertToUnaryOperators(CCalcObjectArray* papcExpressions);
+	void						ConvertToUnaryOperator(CCalcOperator* pcOperator);
 	size						GetMinPrecedence(CCalcObjectArray* papcExpressions);
 	size						FindLastUnary(CCalcObjectArray* papcExpressions, size iIndex);
 	bool						SetError(CChars* pszFirst, CCalcObjectArray* papcExpressions, const char* szLeft, const char* szMiddle, const char* szRight);

@@ -1294,6 +1294,48 @@ void TestCalculatorLongHexadecimal(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Symbols with a subtract and no minus sign say what a leading one lacks.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorNoSigns(void)
+{
+	CCalculator			cCalculator;
+	CCalculatorParser	cParser;
+	CCalculatorSymbols	cSymbols;
+	CNumber				cResult;
+	CChars				szError;
+	int					i;
+
+	for (i = 0; i < 2; i++)
+	{
+		cSymbols.Init(true);
+		cSymbols.SetOperator("-", CO_Subtract, 4);
+		cSymbols.SetOperator("=", CO_Assignment, 5);
+		cCalculator.Init(&cSymbols, true, false);
+		cParser.Init(&cCalculator);
+		cCalculator.Add(cParser.Parse((i == 0) ? "7-3" : "-3"));
+		cResult = cCalculator.Eval();
+		if (i == 0)
+		{
+			AssertFalse(cCalculator.HasError());
+			AssertInt(4, cResult.IntValue());
+		}
+		else
+		{
+			AssertTrue(cCalculator.HasError());
+			szError.Init(cCalculator.GetError());
+			AssertTrue(szError.Contains("left hand operand"));
+			szError.Kill();
+		}
+		cParser.Kill();
+		cCalculator.Kill();
+		cSymbols.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCalculator(void)
@@ -1333,6 +1375,7 @@ void TestCalculator(void)
 	TestCalculatorPrefixOperators();
 	TestCalculatorOverflowSign();
 	TestCalculatorLongHexadecimal();
+	TestCalculatorNoSigns();
 
 	TestStatistics();
 	NumberKill();
