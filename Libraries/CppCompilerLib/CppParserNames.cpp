@@ -224,7 +224,7 @@ CCPPSyntaxName* CCPPParser::ParseName(CCPPSyntax* pcParent, bool bDeclaration, C
 		}
 		else if (Is(CT_operator))
 		{
-			pcComponent = ParseOperatorName(pcName);
+			pcComponent = ParseOperatorName(pcName, QualifyingScope(pcName->GetLast(), pcScope));
 			if (!pcComponent)
 			{
 				return NULL;
@@ -265,7 +265,7 @@ CCPPSyntaxName* CCPPParser::ParseName(CCPPSyntax* pcParent, bool bDeclaration, C
 	pcName->mpcLookup = pcScope ? pcScope : mpcScope;
 	if (ppcQualifier)
 	{
-		*ppcQualifier = bQualified ? QualifyingScope(pcName, pcScope) : NULL;
+		*ppcQualifier = bQualified ? QualifyingScope(pcName->GetQualifier(), pcScope) : NULL;
 	}
 	pcName->miLastToken = PreviousToken();
 	return pcName;
@@ -371,9 +371,12 @@ bool CCPPParser::SkipCallArguments(CCPPSyntax* pcParent)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The operator or conversion function a name ends with, a member of
+// pcQualifierScope (the A of A::operator I()) or NULL for an unqualified
+// name.
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSyntaxNameComponent* CCPPParser::ParseOperatorName(CCPPSyntax* pcParent)
+CCPPSyntaxNameComponent* CCPPParser::ParseOperatorName(CCPPSyntax* pcParent, CCPPScope* pcQualifierScope)
 {
 	CCPPSyntaxNameComponent*	pcComponent;
 	CCPPToken*					pcToken;
@@ -428,7 +431,7 @@ CCPPSyntaxNameComponent* CCPPParser::ParseOperatorName(CCPPSyntax* pcParent)
 	else
 	{
 		pcComponent->meKind = CPPNC_Conversion;
-		pcComponent->mpcType = ParseConversionTypeId(pcComponent);
+		pcComponent->mpcType = ParseConversionTypeId(pcComponent, pcQualifierScope);
 		if (!pcComponent->mpcType)
 		{
 			return NULL;
@@ -628,15 +631,16 @@ CCPPSymbol* CCPPParser::SpecialisationMember(CCPPSyntaxNameComponent* pcQualifie
 //
 // The scope a member defined outside its class is defined in, where pcScope
 // is the one its name was looked up in: a specialisation's own (the B<long>
-// of int B<long>::F()), not its template's.  [temp.expl.spec] 5,
+// of int B<long>::F()), not its template's.  pcQualifier is the part of the
+// name before the member's, NULL for none.  [temp.expl.spec] 5,
 // [temp.class.spec.mfunc] 1
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPScope* CCPPParser::QualifyingScope(CCPPSyntaxName* pcName, CCPPScope* pcScope)
+CCPPScope* CCPPParser::QualifyingScope(CCPPSyntaxNameComponent* pcQualifier, CCPPScope* pcScope)
 {
 	CCPPScope*	pcSpecialisation;
 
-	pcSpecialisation = (pcName->macpComponents.NumElements() > 1) ? WrittenSpecialisationScope((CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(pcName->macpComponents.NumElements() - 2), true) : NULL;
+	pcSpecialisation = pcQualifier ? WrittenSpecialisationScope(pcQualifier, true) : NULL;
 	return pcSpecialisation ? pcSpecialisation : pcScope;
 }
 

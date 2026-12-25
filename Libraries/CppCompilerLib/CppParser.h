@@ -348,7 +348,8 @@ protected:
 	bool							IsNestedDeclarator(ECPPDeclaratorKind eKind);
 	void							ParseQualifiers(CArraySyntax* papcQualifiers, CCPPSyntax* pcParent, bool bRefQualifiers);
 	CCPPSyntaxTypeId*				ParseTypeId(CCPPSyntax* pcParent);
-	CCPPSyntaxTypeId*				ParseConversionTypeId(CCPPSyntax* pcParent);
+	CCPPSyntaxTypeId*				ParseConversionTypeId(CCPPSyntax* pcParent, CCPPScope* pcQualifierScope);
+	bool							ParseConversionType(CCPPSyntaxTypeId* pcType);
 	CCPPSyntax*						ParseTypeIdOrExpression(CCPPSyntax* pcParent, bool bConstant);
 	bool							IsTypeIdStart(void);
 	bool							IsTypeIdAhead(ECppTokens eFollowing);
@@ -356,7 +357,7 @@ protected:
 
 	//Names.  CppParserNames.cpp
 	CCPPSyntaxName*					ParseName(CCPPSyntax* pcParent, bool bDeclaration, CCPPScope** ppcQualifier);
-	CCPPSyntaxNameComponent*		ParseOperatorName(CCPPSyntax* pcParent);
+	CCPPSyntaxNameComponent*		ParseOperatorName(CCPPSyntax* pcParent, CCPPScope* pcQualifierScope);
 	CCPPSyntaxNameComponent*		ParseDecltypeQualifier(CCPPSyntaxName* pcName);
 	bool							ParseTemplateArguments(CCPPSyntaxNameComponent* pcComponent);
 	CCPPSyntax*						ParseTemplateArgument(CCPPSyntax* pcParent);
@@ -364,7 +365,7 @@ protected:
 	bool							IsNameStart(void);
 	CCPPSymbol*						LookupNameAhead(int* piLength);
 	CCPPSymbol*						SpecialisationMember(CCPPSyntaxNameComponent* pcQualifier, int64 lliName, ECPPLookup eLookup, CCPPSymbol* pcSymbol, bool bDeclaration, bool bTypeOnly);
-	CCPPScope*						QualifyingScope(CCPPSyntaxName* pcName, CCPPScope* pcScope);
+	CCPPScope*						QualifyingScope(CCPPSyntaxNameComponent* pcQualifier, CCPPScope* pcScope);
 	CCPPScope*						WrittenSpecialisationScope(CCPPSyntaxNameComponent* pcComponent, bool bDeclaration);
 	CCPPSymbol*						BaseMember(CCPPSyntaxName* pcName, int64 lliName, ECPPLookup eLookup, CCPPSymbol* pcSymbol);
 	CCPPScope*						NextLookupScope(CCPPScope* pcScope, CCPPScope** ppcOutside);

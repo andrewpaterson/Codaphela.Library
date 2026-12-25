@@ -2274,13 +2274,16 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       values are its own.  TestWorkspaceIndexTarget failed first, TestIndexLib passes, and TestBaseLib.sln has no unit
       that doesn't parse.  The index of HCP65IDE.sln and LogiCim.sln differs from the one before it only as it should
       and takes the same time, and the IDE's checks pass.
-  120. Planned (added 2026-12-25, the user's standing rule; found building B118, and older than it): valid code
-      refused.  The type a conversion function converts to isn't looked for in the class where the function is defined
-      outside it: with I a type of A, public or private, A::operator I() { ... } is refused, "The type's name isn't
-      declared where it is used" ([basic.lookup.unqual] 8).  A::operator A::I() is taken.
+  120. Built 2026-12-25 (added 2026-12-25, the user's standing rule; found building B118, and older than it): valid code
+      refused.  The type a conversion function converts to wasn't looked for in the class where the function is defined
+      outside it: with I a type of A, public or private, A::operator I() { ... } was refused, "The type's name isn't
+      declared where it is used" ([basic.lookup.unqual] 8).  A::operator A::I() was taken.
         a. The type after operator is looked for in the class that qualifies it, then where the definition is, as a
-           parameter's type is (CCPPParser::ParseConversionTypeId reads it with neither).
+           parameter's type is (CCPPParser::ParseConversionTypeId read it with neither).
         b. As B66's c.
+      Built: ParseConversionTypeId reads it in a scope whose qualifier is the class (QualifyingScope), wherever the name
+      is written: &A::operator I had a false error in the IDE for the same reason.  With it: a conversion function's
+      type may be a pointer to member, operator int B::*(), which wasn't parsed.  Six cases in Clause12u.txt.
   121. Planned (added 2026-12-25, the user's standing rule; found building B118, and older than it): valid code that
       doesn't link.  A class that declares a friend specialisation and whose type the specialisation's definition then
       names: class A { public: typedef int I; friend int h<int>(int); }; template<> int h<int>(A::I p) { ... } leaves
