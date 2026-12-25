@@ -38,6 +38,7 @@ protected:
 	CConditionVariable	mcChanged;		//meSealed or mbStop has changed.
 	ESealedCommit		meSealed;
 	CWriteTransaction*	mpcSession;		//Whose sealed set it is, while there is one.
+	//noinspection LockConsistency: Run reads it while it commits, when nothing changes it: Take clears it once the commit has ended, and Commit waits for that.
 	CMapBlock*			mpcRecords;		//The sealed set's changes.
 	int32				miHolds;		//Not 0 from Commit until the sealed set's locks and names are let go of.  Atomic.
 	bool				mbHeld;			//The next commit isn't begun until it is false, for a test.

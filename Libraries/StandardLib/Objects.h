@@ -156,10 +156,14 @@ protected:
 	//noinspection LockConsistency: as mcSchema.
 	bool					mbSchemaInWritable;  //The writable layer holds the schema; a stack's top may not until its first record.
 	CArrayTemplatePtr<CObjectSchema>	mapcLayerSchemas;  //Of each layer below a stack's top, NULL for one holding none: its records' numbers.
+	//noinspection LockConsistency: as mcSchema; SetSchemaIdentity is called before the store is first used.
 	ESchemaCheck			meSchemaCheck;
+	//noinspection LockConsistency: set before the store is first used (SetSchemaIdentity), then only read.
 	CChars					mszSchemaName;  //The program's: the schema its stores are of (SetSchemaIdentity).
 	CEvolver*				mpcEvolver;  //Evolving the store: it says which records may be read (CEvolver::AllowsRead).
+	//noinspection LockConsistency: as mszSchemaName.
 	uint32					muiMajorVersion;  //Of the program's classes, raised by hand when one changes.
+	//noinspection LockConsistency: as mszSchemaName.
 	uint32					muiMinorVersion;  //Of the program, recorded in a store it writes to.
 	CSpinLock				mcIndexLock;  //Over the sequence while the locking is on (ReserveIndexes), not the object system's lock.
 
