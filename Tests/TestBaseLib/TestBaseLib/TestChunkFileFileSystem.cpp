@@ -690,6 +690,33 @@ void TestChunkFileFileSystemWriteAgain(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A chunk file with no chunks has no names.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestChunkFileFileSystemNoChunks(void)
+{
+	CChunkFile				cChunkFile;
+	CChunkFileFileSystem	cFileSystem;
+	SChunkFilenameIterator	sIter;
+
+	cChunkFile.Init(MemoryFile());
+	cFileSystem.Init(&cChunkFile);
+	AssertTrue(cFileSystem.WriteOpen());
+	AssertTrue(cFileSystem.WriteClose());
+
+	AssertTrue(cFileSystem.ReadOpen());
+	AssertNull(cFileSystem.StartNameIteration(&sIter));
+	AssertNull(cFileSystem.IterateName(&sIter));
+	AssertTrue(cFileSystem.StopIteration(&sIter));
+	AssertFalse(cFileSystem.ReadChunkBegin("One"));
+	AssertTrue(cFileSystem.ReadClose());
+	cFileSystem.Kill();
+	cChunkFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChunkFileFileSystem(void)
@@ -704,6 +731,7 @@ void TestChunkFileFileSystem(void)
 	TestChunkFileFileSystemContainersCase();
 	TestChunkFileFileSystemDamaged();
 	TestChunkFileFileSystemWriteAgain();
+	TestChunkFileFileSystemNoChunks();
 
 	MemoryKill();
 	TestStatistics();
