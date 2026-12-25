@@ -2818,6 +2818,7 @@ void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 		s1 = sEdges.sRow1;
 		s2 = sEdges.sRow2;
 		iNextX = -1;
+		//noinspection DuplicatedCode: DrawTexturedTriangleRows' too: a function for it costs up to 0.08% more instructions in the loops.
 		iFirstX = iMinX;
 		iLastX = iMaxX;
 		if (bWide)
@@ -3661,6 +3662,7 @@ void CRasteriser::DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScree
 		s0 = sEdges.sRow0;
 		s1 = sEdges.sRow1;
 		s2 = sEdges.sRow2;
+		//noinspection DuplicatedCode: FillTriangleRows' too: a function for it costs up to 0.08% more instructions in the loops.
 		iFirstX = iMinX;
 		iLastX = iMaxX;
 		if (bWide)
