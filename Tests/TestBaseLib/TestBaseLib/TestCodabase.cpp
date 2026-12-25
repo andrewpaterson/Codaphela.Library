@@ -1,3 +1,6 @@
+#ifdef LINUX_GNU
+#include <sys/stat.h>
+#endif // LINUX_GNU
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/CharsHelper.h"
@@ -108,6 +111,55 @@ void TestCodabaseNotStarted(void)
 	cDatabase.Kill();
 
 	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "CodabaseNotStarted"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A Codabase whose first bracket can't be written isn't started.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCodabaseStartFails(void)
+{
+#ifdef LINUX_GNU
+	CCodabase								cDatabase;
+	CCodabase*								pcDatabase;
+	CFileUtil								cFileUtil;
+	CLifeInit<CIndexedDataConfig>			cIndexConfig;
+	CLifeInit<CNamedIndexesConfig>			cNamedConfig;
+	CLifeInit<CIndexTreeEvictionStrategy>	cIndexStrategy;
+	CLifeInit<CIndexTreeEvictionStrategy>	cNamedStrategy;
+	SLogConfig								sLogConfig;
+	char									szData[] = "Data";
+
+	cFileUtil.RemoveDir("Output" _FS_ "CodabaseStartFails");
+	AssertTrue(cFileUtil.TouchDir("Output" _FS_ "CodabaseStartFails" _FS_ "Primary"));
+	cIndexStrategy = CIndexTreeEvictionStrategyFactory::Create(ITESST_Access);
+	cIndexConfig = CValueIndexedDataConfig::Create("Index", 64 KB, 64 KB, cIndexStrategy, NULL, NULL);
+	cNamedStrategy = CIndexTreeEvictionStrategyFactory::Create(ITESST_Access);
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 64 KB, cNamedStrategy, NULL);
+	cDatabase.Init("Output" _FS_ "CodabaseStartFails", DS_No, cIndexConfig, cNamedConfig);
+
+	//The bracket can't make its start mark.
+	chmod("Output" _FS_ "CodabaseStartFails" _FS_ "Primary", 0555);
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cDatabase.Start());
+	AssertFalse(cDatabase.Open());
+	AssertFalse(cDatabase.Contains(1LL));
+	AssertFalse(cDatabase.Start());
+	gcLogger.SetConfig(&sLogConfig);
+	chmod("Output" _FS_ "CodabaseStartFails" _FS_ "Primary", 0755);
+	cDatabase.Kill();
+
+	pcDatabase = CCodabaseFactory::Create("Output" _FS_ "CodabaseStartFails", DS_No);
+	AssertNotNull(pcDatabase);
+	AssertTrue(pcDatabase->Open());
+	AssertTrue(pcDatabase->Add(1LL, szData, 5));
+	AssertTrue(pcDatabase->Close());
+	SafeKill(pcDatabase);
+
+	AssertTrue(cFileUtil.RemoveDir("Output" _FS_ "CodabaseStartFails"));
+#endif // LINUX_GNU
 }
 
 
@@ -1075,6 +1127,7 @@ void TestCodabase(void)
 
 	TestCodabaseFactoryCreate();
 	TestCodabaseNotStarted();
+	TestCodabaseStartFails();
 	TestCodabaseOperations();
 	TestCodabaseSetPutRemove();
 	TestCodabaseIterate();

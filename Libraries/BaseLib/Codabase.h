@@ -152,6 +152,7 @@ public:
 	bool	NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
 
 protected:
+	void		AbandonStart(void);
 	bool		LockDirectory(void);
 	void		KillTreeObjects(CLifeInit<CIndexTreeDataOrderer> cOrderer, CLifeInit<CIndexTreeEvictionStrategy> cStrategy);
 

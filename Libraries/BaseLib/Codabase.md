@@ -272,12 +272,19 @@ does nothing, and can be called again once that has let go.  With the store mute
 interrupted ([`CDurableFileController::Recover`]), begins a bracket, initialises the store in it, ends that bracket
 and begins the one that stays open until the first commit.
 
-If the store's files can't be read, it aborts the bracket, so they are left as they were, and kills what it made of
-the store.  The configs go with it, so a Codabase that failed so can only be killed.
+If the store's files can't be read, or the bracket that starts it can't be ended or the next begun, it aborts the
+bracket and kills what it made of the store (AbandonStart).  Files that couldn't be read are left as they were; what an
+End that failed had written is put right by the next Start's recovery.  The configs go with the store, so a Codabase
+that failed so isn't started and can only be killed.
 
 - Returns: false, logged, if the Codabase is already started or failed to start before, the controller couldn't be
   initialised, the directory couldn't be locked, the recovery failed or the store's files make no sense
   ([`CIndexedFiles::ReadIndexedFileDescriptors`]); false if a bracket couldn't be begun or ended.
+
+### [`CCodabase::AbandonStart`]
+
+Aborts the bracket Start began, kills the store it made in it and lets go of the store mutex, which Start holds.  Start
+calls it when the store can't be read or its first bracket fails.
 
 ### [`CCodabase::LockDirectory`]
 
