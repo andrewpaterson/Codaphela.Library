@@ -1245,6 +1245,42 @@ void TestCalculatorPrefixOperators(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An overflow keeps its sign, whatever digits were left in it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCalculatorOverflowSign(void)
+{
+	const char*			aszExpressions[] = {
+		"-99999999999999999999999990 * 10",
+		"99999999999999999999999990 * -10",
+		"0 - 99999999999999999999999999 * 10",
+		"99999999999999999999999990 * 10" };
+	CCalculatorSymbols	cSymbols;
+	CCalculator			cCalculator;
+	CCalculatorParser	cParser;
+	CNumber				cResult;
+	CCalcExpression*	pcExpression;
+	size				i;
+
+	cSymbols.Init(false);
+	cCalculator.Init(&cSymbols);
+	cParser.Init(&cCalculator);
+	for (i = 0; i < 4; i++)
+	{
+		pcExpression = (CCalcExpression*)cParser.Parse(aszExpressions[i]);
+		cResult = cCalculator.Eval(pcExpression);
+		AssertTrue(cResult.IsOverflow());
+		AssertBool(i < 3, cResult.IsNegative());
+		SafeKill(pcExpression);
+	}
+	cParser.Kill();
+	cCalculator.Kill();
+	cSymbols.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCalculator(void)
@@ -1282,6 +1318,7 @@ void TestCalculator(void)
 	TestCalculatorLetterOperator();
 	TestCalculator64Bits();
 	TestCalculatorPrefixOperators();
+	TestCalculatorOverflowSign();
 
 	TestStatistics();
 	NumberKill();

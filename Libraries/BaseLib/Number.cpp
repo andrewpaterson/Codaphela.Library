@@ -1187,6 +1187,11 @@ int16 CNumber::PositionDigit(int16 iPosition)
 //////////////////////////////////////////////////////////////////////////
 void CNumber::Clean(void)
 {
+	//The digits left in an error aren't a number's, and finding none would make its sign positive.
+	if (IsError())
+	{
+		return;
+	}
 	PrivateFindEnds();
 	PrivateZeroEnds();
 }

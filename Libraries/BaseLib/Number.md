@@ -289,7 +289,8 @@ ends themselves.
 ### [`CNumber::Clean`]
 
 Finds the first and last digits that aren't 0 again, looking between the ones the header has, and zeroes every
-digit outside them.  A number left with no digit becomes zero.
+digit outside them.  A number left with no digit becomes zero.  A number with an error flag set (IsError) is left as
+it is, so an overflow keeps its sign.
 
 ### [`CNumber::CleanRight`]
 
