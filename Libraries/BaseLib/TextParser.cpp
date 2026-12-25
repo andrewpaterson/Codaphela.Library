@@ -2432,7 +2432,7 @@ lsize CTextParser::Length(void) const
 //////////////////////////////////////////////////////////////////////////
 lsize CTextParser::RemainingLength(void)
 {
-	return (lsize)(mszEndOfText - mszParserPos) + 1;
+	return (mszParserPos != NULL) ? (lsize)(mszEndOfText - mszParserPos) + 1 : 0;
 }
 
 

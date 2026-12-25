@@ -1466,6 +1466,7 @@ void TestTextParserEdges(void)
 
 	cTextParser.Init();
 	AssertLSize(0, cTextParser.Length());
+	AssertLSize(0, cTextParser.RemainingLength());
 	cTextParser.Kill();
 	cTextParser.Init("");
 	AssertLSize(0, cTextParser.Length());

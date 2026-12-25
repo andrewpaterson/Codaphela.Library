@@ -41,7 +41,6 @@ text, calls GetInteger and kills the parser.  [`ParseFloat`] reads a float and a
 What to watch for (each is in its member's section):
 
 - Current and Position don't check that what they give is in the text.
-- RemainingLength gives 1 for a parser with no text.
 - GetInteger doesn't check that the number fits the type it is read into, unless it is too large for 64 bits.
 - GetHexadecimal reads `0x` with no digit after it as 0.
 - GetFloatLiteral needs a decimal point.  It reads `0x5.` as 5 where the text ends at the point, though a hexadecimal
@@ -223,8 +222,8 @@ How many bytes the text has: 0 for an empty text, and for a parser with none (In
 
 ### [`CTextParser::RemainingLength`]
 
-How many bytes are left from the position to the end of the text, the position's own byte counted: 0 past the end.  A
-parser with no text (Init()) gives 1, though it has no byte to read.
+How many bytes are left from the position to the end of the text, the position's own byte counted: 0 past the end, and
+for a parser with no text (Init()).
 
 ### [`CTextParser::UsedLength`]
 
