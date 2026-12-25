@@ -3,6 +3,8 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/PointerFunctions.h"
+#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/Logger.h"
 #include "TestLib/Assert.h"
@@ -855,6 +857,65 @@ void TestPackFileUnpackDirectories(void)
 }
 
 
+//A file in memory that counts how many times it is killed.
+class CTestPackFileKilled : public CMemoryFile
+{
+protected:
+	int*	mpiKills;
+
+public:
+	void Init(int* piKills, bool bMustFree)
+	{
+		CMemoryFile::Init();
+		mbBasicFileMustFree = bMustFree;
+		mpiKills = piKills;
+	}
+
+	void Kill(void) override
+	{
+		(*mpiKills)++;
+		CMemoryFile::Kill();
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// AddFile kills the file it is given, and frees it if it is marked for that, when it refuses the path too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPackFileAddFileRefused(void)
+{
+	CMemoryFile				cMemory;
+	CPackFiles				cPackFiles;
+	CTestPackFileKilled*	pcFile;
+	char					szName[] = "File.txt";
+	int						iKills;
+
+	iKills = 0;
+	cMemory.Init();
+	AssertTrue(cPackFiles.Init(&cMemory, PFM_Write));
+	pcFile = NewMalloc<CTestPackFileKilled>();
+	pcFile->Init(&iKills, true);
+	AssertTrue(cPackFiles.AddFile(pcFile, szName));
+	AssertInt(1, iKills);
+
+	pcFile = NewMalloc<CTestPackFileKilled>();
+	pcFile->Init(&iKills, true);
+	AssertFalse(cPackFiles.AddFile(pcFile, szName));
+	AssertInt(2, iKills);
+
+	//One that isn't to be freed is left to its owner.
+	pcFile = NewMalloc<CTestPackFileKilled>();
+	pcFile->Init(&iKills, false);
+	AssertFalse(cPackFiles.AddFile(pcFile, szName));
+	AssertInt(2, iKills);
+	SafeKill(pcFile);
+	cPackFiles.Kill();
+	cMemory.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -880,6 +941,7 @@ void TestPackFile(void)
 	TestPackFileUnpackOutside();
 	TestPackFileInit();
 	TestPackFileUnpackDirectories();
+	TestPackFileAddFileRefused();
 
 	MemoryKill();
 	TestStatistics();

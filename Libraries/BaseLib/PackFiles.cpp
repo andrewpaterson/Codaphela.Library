@@ -508,11 +508,15 @@ bool CPackFiles::AddFile(CAbstractFile* pcFile, char* szFilename)
 {
 	CPackFile*		pcPackFile;
 	CFileCopier		cCopier;
+	CFileBasic		cFile;
 	bool			bResult;
 
 	pcPackFile = WriteOpen(szFilename);
 	if (!pcPackFile)
 	{
+		//The pack takes the file over whether or not it is copied.
+		cFile.Init(pcFile);
+		cFile.Kill();
 		return false;
 	}
 
