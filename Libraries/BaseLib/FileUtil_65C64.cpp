@@ -32,15 +32,19 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::CurrentDirectory(CChars* szDest)
+bool CFileUtil::CurrentDirectory(CChars* szDest)
 {
 	char	szTemp[MAX_PATH];
+	size	uiLength;
 
-	if (HostCurrentDirectory(szTemp, MAX_PATH) > 0)
+	if (HostCurrentDirectory(szTemp, MAX_PATH) <= 0)
 	{
-		szDest->Append(szTemp);
-		FixSeparators(szDest);
+		return false;
 	}
+	uiLength = szDest->Length();
+	szDest->Append(szTemp);
+	FixSeparators(szDest);
+	return szDest->Length() != uiLength;
 }
 
 
@@ -100,12 +104,19 @@ bool CFileUtil::RemoveDir(const char* szPathName)
 		//It would be taken as the current folder.
 		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  The path is empty.", NULL);
 	}
-	if (IsRootDirectory(szPathName))
+
+	if (!InitPath(&sz, szPathName) || !FullPath(&sz))
 	{
+		//A part of the path would be another folder's.
+		sz.Kill();
+		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  Could not make the full path of [", szPathName, "].", NULL);
+	}
+	if (IsRootPath(&sz))
+	{
+		sz.Kill();
 		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  Tried to delete root directory.", NULL);
 	}
-	sz.Init(szPathName);
-	FullPath(&sz);
+
 	bResult = RecurseRemoveDir(sz.Text());
 	sz.Kill();
 	return bResult;
@@ -131,44 +142,31 @@ bool CFileUtil::RecurseCopyDir(const char* szSource, const char* szDest)
 {
 	CChars			szSourceTemp;
 	CChars			szDestTemp;
-	CChars			szSourceDirectory;
-	CChars			szDestDirectory;
 	char			szName[MAX_PATH];
 	uint32			uiIndex;
 	int				iKind;
 	bool			bResult;
 
-	szSourceDirectory.Init(szSource);
-	RemoveLastSeparator(&szSourceDirectory);
-	szDestDirectory.Init(szDest);
-	RemoveLastSeparator(&szDestDirectory);
-
-	if (!HostIsDirectory(szSourceDirectory.Text()))
+	if (!HostIsDirectory(szSource))
 	{
-		bResult = gcLogger.Error2(__METHOD__, " Could not read directory [", szSourceDirectory.Text(), "].", NULL);
-		szSourceDirectory.Kill();
-		szDestDirectory.Kill();
-		return bResult;
+		return gcLogger.Error2(__METHOD__, " Could not read directory [", szSource, "].", NULL);
 	}
 
 	bResult = true;
 	for (uiIndex = 0; bResult; uiIndex++)
 	{
-		iKind = HostFindFile(szSourceDirectory.Text(), uiIndex, szName, MAX_PATH);
+		iKind = HostFindFile(szSource, uiIndex, szName, MAX_PATH);
 		if (iKind == HOST_FIND_NONE)
 		{
 			break;
 		}
-		szSourceTemp.Init(szSourceDirectory);
-		szDestTemp.Init(szDestDirectory);
-		AppendToPath(&szSourceTemp, szName);
-		AppendToPath(&szDestTemp, szName);
-		bResult = CopyDirEntry(szSourceTemp.Text(), szDestTemp.Text(), iKind == HOST_FIND_DIRECTORY);
+		szSourceTemp.Init();
+		szDestTemp.Init();
+		bResult = InitPathIn(&szSourceTemp, szSource, szName) && InitPathIn(&szDestTemp, szDest, szName) &&
+			CopyDirEntry(szSourceTemp.Text(), szDestTemp.Text(), iKind == HOST_FIND_DIRECTORY);
 		szSourceTemp.Kill();
 		szDestTemp.Kill();
 	}
-	szSourceDirectory.Kill();
-	szDestDirectory.Kill();
 	return bResult;
 }
 
@@ -195,11 +193,11 @@ bool CFileUtil::IsSameFile(const char* szFilename1, const char* szFilename2)
 	CChars	sz2;
 	bool	bResult;
 
-	sz1.Init(szFilename1);
-	FullPath(&sz1);
-	sz2.Init(szFilename2);
-	FullPath(&sz2);
-	bResult = (StringInsensitiveCompare(sz1.Text(), sz2.Text()) == 0);
+	//Copy would empty a file taken for another, so without memory for their paths they are taken to be the same.
+	sz1.Init();
+	sz2.Init();
+	bResult = !InitPath(&sz1, szFilename1) || !FullPath(&sz1) || !InitPath(&sz2, szFilename2) || !FullPath(&sz2) ||
+		(StringInsensitiveCompare(sz1.Text(), sz2.Text()) == 0);
 	sz2.Kill();
 	sz1.Kill();
 	return bResult;
@@ -273,9 +271,7 @@ bool CFileUtil::Rename(const char* szOld, const char* szNew)
 	}
 	if (IsSameFile(szOld, szNew))
 	{
-		szBetween.Init(szNew);
-		szBetween.Append(".ren");
-		bResult = (HostRename(szOld, szBetween.Text()) != 0);
+		bResult = InitFilenameWithEnd(&szBetween, szNew, ".ren") && (HostRename(szOld, szBetween.Text()) != 0);
 		if (bResult && (HostRename(szBetween.Text(), szNew) == 0))
 		{
 			HostRename(szBetween.Text(), szOld);
@@ -361,15 +357,15 @@ bool CFileUtil::FindFiles(const char* szInDirectory, bool bDirs, const char* szI
 	uint32			uiIndex;
 	int				iKind;
 	bool			bValid;
+	bool			bResult;
 
-	szDirectory.Init(szInDirectory);
-	FullPath(&szDirectory);
-	if (!HostIsDirectory(szDirectory.Text()))
+	if (!InitPath(&szDirectory, szInDirectory) || !FullPath(&szDirectory) || !HostIsDirectory(szDirectory.Text()))
 	{
 		szDirectory.Kill();
 		return false;
 	}
 
+	bResult = true;
 	for (uiIndex = 0;; uiIndex++)
 	{
 		iKind = HostFindFile(szDirectory.Text(), uiIndex, szName, MAX_PATH);
@@ -387,14 +383,12 @@ bool CFileUtil::FindFiles(const char* szInDirectory, bool bDirs, const char* szI
 		bValid = IsFindMatch(szName, iKind == HOST_FIND_DIRECTORY, bDirs, szInName, szExtension);
 		if (bValid)
 		{
-			szTemp.Init(szDirectory);
-			AppendToPath(&szTemp, szName);
-			paszFiles->Add(szTemp.Text());
+			bResult &= InitPathIn(&szTemp, szDirectory.Text(), szName) && AddPath(paszFiles, &szTemp);
 			szTemp.Kill();
 		}
 	}
 	szDirectory.Kill();
-	return true;
+	return bResult;
 }
 
 

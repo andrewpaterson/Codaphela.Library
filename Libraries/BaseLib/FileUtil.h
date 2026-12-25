@@ -68,11 +68,11 @@ public:
 	//Path name methods
 	bool	IsAbsolutePath(const char* szPathName);
 	bool	IsPathBelow(const char* szPathName);  //Doesn't leave the folder it is relative to.
-	void	FullPath(CChars* pszPathName);
+	bool	FullPath(CChars* pszPathName);
 	char	GetDriveLetter(const char* szPathName);
-	void	CollapsePath(CChars* pszPathName);
+	bool	CollapsePath(CChars* pszPathName);
 	void	RelativePath(CChars* pszPathName, const char* szDirectory);
-	void	CurrentDirectory(CChars* pszDest);
+	bool	CurrentDirectory(CChars* pszDest);
 	bool	HomeDirectory(CChars* pszDest);
 	bool	DesktopDirectory(CChars* pszDest);
 	void	FindRootDirectories(CArrayChars* paszRoots);
@@ -82,7 +82,7 @@ public:
 
 	void	RemoveExtension(CChars* pszPathName);
 	size	FindExtension(const char* szPathName);
-	void	AppendToPath(CChars* pszPathName, const char* szItem);
+	bool	AppendToPath(CChars* pszPathName, const char* szItem);
 	void	PrependToPath(CChars* pszPathName, const char* szItem);
 	void	RemoveLastFromPath(CChars* pszPathName);
 	void	RemovePath(CChars* pszPathName);
@@ -100,6 +100,11 @@ public:
 	void	FixSeparators(CChars* pszPathName);
 
 private:
+	bool	InitPath(CChars* pszDest, const char* szPathName);
+	bool	InitPathIn(CChars* pszDest, const char* szDirectory, const char* szName);
+	bool	AddPath(CArrayChars* paszPaths, CChars* pszPathName);
+	bool	InitFilenameWithEnd(CChars* pszDest, const char* szFilename, const char* szEnd);
+	bool	IsRootPath(CChars* pszPathName);
 	bool	RecurseRemoveDir(const char* szPathName);
 	bool	RecurseCopyDir(const char* szSource, const char* szDest);
 	bool	CopyDirEntry(const char* szSource, const char* szDest, bool bDirectory);

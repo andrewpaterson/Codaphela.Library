@@ -40,14 +40,20 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFileUtil::CurrentDirectory(CChars* pszDest)
+//noinspection NearDuplicate: where the text comes from differs; that it was appended is told the same way.
+//noinspection RepeatedExpression: a text is appended and its length looked at, as HomeDirectory does.
+bool CFileUtil::CurrentDirectory(CChars* pszDest)
 {
 	char	szTemp[MAX_PATH];
+	size	uiLength;
 
-	if (getcwd(szTemp, MAX_PATH) != NULL)
+	if (getcwd(szTemp, MAX_PATH) == NULL)
 	{
-		pszDest->Append(szTemp);
+		return false;
 	}
+	uiLength = pszDest->Length();
+	pszDest->Append(szTemp);
+	return pszDest->Length() != uiLength;
 }
 
 
@@ -59,14 +65,16 @@ void CFileUtil::CurrentDirectory(CChars* pszDest)
 bool CFileUtil::HomeDirectory(CChars* pszDest)
 {
 	const char*	szHome;
+	size		uiLength;
 
 	szHome = getenv("HOME");
 	if (StrEmpty(szHome))
 	{
 		return false;
 	}
+	uiLength = pszDest->Length();
 	pszDest->Append(szHome);
-	return true;
+	return pszDest->Length() != uiLength;
 }
 
 
@@ -90,18 +98,16 @@ void CFileUtil::FindRootDirectories(CArrayChars* paszRoots)
 bool CFileUtil::DesktopDirectory(CChars* pszDest)
 {
 	CChars	szDesktop;
+	size	uiLength;
 	bool	bExists;
 
 	szDesktop.Init();
-	bExists = HomeDirectory(&szDesktop);
+	bExists = HomeDirectory(&szDesktop) && AppendToPath(&szDesktop, "Desktop") && IsDirectory(szDesktop.Text());
 	if (bExists)
 	{
-		AppendToPath(&szDesktop, "Desktop");
-		bExists = IsDirectory(szDesktop.Text());
-		if (bExists)
-		{
-			pszDest->Append(szDesktop);
-		}
+		uiLength = pszDest->Length();
+		pszDest->Append(szDesktop);
+		bExists = (pszDest->Length() != uiLength);
 	}
 	szDesktop.Kill();
 	return bExists;
@@ -143,13 +149,19 @@ bool CFileUtil::RemoveDir(const char*szPathName)
 		//It would be taken as the current folder.
 		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  The path is empty.", NULL);
 	}
-	if (IsRootDirectory(szPathName))
+
+	if (!InitPath(&sz, szPathName) || !FullPath(&sz))
 	{
+		//A part of the path would be another folder's.
+		sz.Kill();
+		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  Could not make the full path of [", szPathName, "].", NULL);
+	}
+	if (IsRootPath(&sz))
+	{
+		sz.Kill();
 		return gcLogger.Error2(__METHOD__, " Aborting RemoveDir.  Tried to delete root directory.", NULL);
 	}
 
-	sz.Init(szPathName);
-	FullPath(&sz);
 	bResult = RecurseRemoveDir(sz.Text());
 	sz.Kill();
 	return bResult;
@@ -170,7 +182,11 @@ bool CFileUtil::RecurseRemoveDir(const char*szPathName)
 	int		iStatus;
 	bool	bDeleted;
 
-	szDirectory.Init(szPathName);
+	if (!InitPath(&szDirectory, szPathName))
+	{
+		szDirectory.Kill();
+		return false;
+	}
 	RemoveLastSeparator(&szDirectory);
 
 	iStatus = lstat(szDirectory.Text(), &sBuffer);
@@ -199,13 +215,13 @@ bool CFileUtil::RecurseRemoveDir(const char*szPathName)
 	{
 		if (!((StringCompare(pDirEnt->d_name, ".") == 0) || (StringCompare(pDirEnt->d_name, "..") == 0)))
 		{
-			szTemp.Init(szDirectory);
-			szTemp.Append(FILE_SEPARATOR);
-			szTemp.Append(pDirEnt->d_name);
-
 			//lstat so that a symbolic link to a directory is removed, not followed.
-			iStatus = lstat(szTemp.Text(), &sBuffer);
-			if ((iStatus == 0) && S_ISDIR(sBuffer.st_mode))
+			if (!InitPathIn(&szTemp, szDirectory.Text(), pDirEnt->d_name))
+			{
+				//There is no memory for its path, and a part of it is this directory's.
+				bDeleted = false;
+			}
+			else if ((lstat(szTemp.Text(), &sBuffer) == 0) && S_ISDIR(sBuffer.st_mode))
 			{
 				RemoveDir(szTemp.Text());
 			}
@@ -238,17 +254,10 @@ bool CFileUtil::RecurseCopyDir(const char* szSource, const char* szDest)
 	struct dirent*		pDirEnt;
 	CChars				szSourceTemp;
 	CChars				szDestTemp;
-	CChars				szSourceDirectory;
-	CChars				szDestDirectory;
 	bool				bResult;
 
-	szSourceDirectory.Init(szSource);
-	RemoveLastSeparator(&szSourceDirectory);
-	szDestDirectory.Init(szDest);
-	RemoveLastSeparator(&szDestDirectory);
-
 	bResult = true;
-	pDIR = opendir(szSourceDirectory.Text());
+	pDIR = opendir(szSource);
 	if (pDIR != NULL)
 	{
 		pDirEnt = readdir(pDIR);
@@ -256,13 +265,10 @@ bool CFileUtil::RecurseCopyDir(const char* szSource, const char* szDest)
 		{
 			if (!((StringCompare(pDirEnt->d_name, ".") == 0) || (StringCompare(pDirEnt->d_name, "..") == 0)))
 			{
-				szSourceTemp.Init(szSourceDirectory);
-				szDestTemp.Init(szDestDirectory);
-
-				AppendToPath(&szSourceTemp, pDirEnt->d_name);
-				AppendToPath(&szDestTemp, pDirEnt->d_name);
-
-				bResult = CopyDirEntry(szSourceTemp.Text(), szDestTemp.Text(), IsDirectory(szSourceTemp.Text()));
+				szSourceTemp.Init();
+				szDestTemp.Init();
+				bResult = InitPathIn(&szSourceTemp, szSource, pDirEnt->d_name) && InitPathIn(&szDestTemp, szDest, pDirEnt->d_name) &&
+					CopyDirEntry(szSourceTemp.Text(), szDestTemp.Text(), IsDirectory(szSourceTemp.Text()));
 
 				szSourceTemp.Kill();
 				szDestTemp.Kill();
@@ -273,11 +279,9 @@ bool CFileUtil::RecurseCopyDir(const char* szSource, const char* szDest)
 	}
 	else
 	{
-		bResult = gcLogger.Error2(__METHOD__, " Could not read directory [", szSourceDirectory.Text(), "].", NULL);
+		bResult = gcLogger.Error2(__METHOD__, " Could not read directory [", szSource, "].", NULL);
 	}
 
-	szSourceDirectory.Kill();
-	szDestDirectory.Kill();
 	return bResult;
 }
 
@@ -420,8 +424,12 @@ bool CFileUtil::WritePrivate(const char* szFilename, const void* pvContents, siz
 	int				iFile;
 	bool			bResult;
 
-	szNew.Init(szFilename);
-	szNew.Append(".new");
+	if (!InitFilenameWithEnd(&szNew, szFilename, ".new"))
+	{
+		//What there is of the name may be szFilename, which mustn't be deleted.
+		szNew.Kill();
+		return false;
+	}
 	unlink(szNew.Text());
 	iFile = open(szNew.Text(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, S_IRUSR | S_IWUSR);
 	if (iFile < 0)
@@ -567,17 +575,20 @@ bool CFileUtil::FindFiles(const char*szInDirectory, bool bDirs, const char*szInN
 	int					iStatus;
 	struct stat         sBuffer;
 	bool                bDirectory;
+	bool                bResult;
 
-	szDirectory.Init(szInDirectory);
-	FullPath(&szDirectory);
-
-	iNumDirEnts = scandir(szDirectory.Text(), &apDirEnts, NULL, CompareDirEntsNTFS);
+	iNumDirEnts = -1;
+	if (InitPath(&szDirectory, szInDirectory) && FullPath(&szDirectory))
+	{
+		iNumDirEnts = scandir(szDirectory.Text(), &apDirEnts, NULL, CompareDirEntsNTFS);
+	}
 	if (iNumDirEnts < 0)
 	{
 		szDirectory.Kill();
 		return false;
 	}
 
+	bResult = true;
 	for (i = 0; i < (size)iNumDirEnts; i++)
 	{
 		pDirEnt = apDirEnts[i];
@@ -588,11 +599,14 @@ bool CFileUtil::FindFiles(const char*szInDirectory, bool bDirs, const char*szInN
 			continue;
 		}
 
-		szTemp.Init(szDirectory);
-		szTemp.Append(FILE_SEPARATOR);
-		szTemp.Append(pDirEnt->d_name);
+		if (!InitPathIn(&szTemp, szDirectory.Text(), pDirEnt->d_name))
+		{
+			//There is no memory for its path, and a part of it would be another file's.
+			szTemp.Kill();
+			bResult = false;
+			break;
+		}
 		iStatus = stat(szTemp.Text(), &sBuffer);
-		szTemp.Kill();
 
 		//An entry that cannot be stat'ed (e.g. a broken symbolic link) is listed as a file, as Windows lists it.
 		bDirectory = (iStatus == 0) && S_ISDIR(sBuffer.st_mode);
@@ -602,17 +616,15 @@ bool CFileUtil::FindFiles(const char*szInDirectory, bool bDirs, const char*szInN
 		{
 			if (!((StringCompare(pDirEnt->d_name, ".") == 0) || (StringCompare(pDirEnt->d_name, "..") == 0)))
 			{
-				szTemp.Init(szDirectory);
-				AppendToPath(&szTemp, pDirEnt->d_name);
-				paszFiles->Add(szTemp.Text());
-				szTemp.Kill();
+				bResult &= AddPath(paszFiles, &szTemp);
 			}
 		}
+		szTemp.Kill();
 	}
 
 	FreeDirEnts(apDirEnts, (size)iNumDirEnts);
 	szDirectory.Kill();
-	return true;
+	return bResult;
 }
 
 

@@ -20,6 +20,7 @@
 #include "BaseLib/DataFree.h"
 #include "BaseLib/DataMemory.h"
 #include "BaseLib/HashMapString.h"
+#include "BaseLib/FileUtil.h"
 #include "BaseLib/IndexTreeFile.h"
 #include "BaseLib/IndexTreeHelper.h"
 #include "BaseLib/IndexTreeMemory.h"
@@ -1364,6 +1365,66 @@ void TestArrayGrowFailsCharsImmutable(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsPaths(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CFileUtil				cFileUtil;
+	CChars					szPath;
+	CChars					szFull;
+	CChars					szExpected;
+	size					uiLength;
+
+	cAlloc.Init();
+	szPath.Init(&cAlloc);
+	AssertTrue(cFileUtil.AppendToPath(&szPath, "Folder"));
+	AssertTrue(cFileUtil.AppendToPath(&szPath, "Sub"));
+	AssertTrue(cFileUtil.AppendToPath(&szPath, NULL));
+	AssertTrue(cFileUtil.AppendToPath(&szPath, ""));
+	AssertString("Folder" _FS_ "Sub", szPath.Text());
+
+	//The separator fits and the name doesn't: neither is there.
+	szPath.Append(_FS_ ".." _FS_ "A" _FS_ "." _FS_ "B");
+	szExpected.Init(szPath.Text());
+	cAlloc.mbFail = true;
+	AssertFalse(cFileUtil.AppendToPath(&szPath, "A name which is longer than any room the path has for already, by a long way, so that it must grow"));
+	AssertString(szExpected.Text(), szPath.Text());
+
+	szExpected.Kill();
+
+	//Nor is a path that can't be made whole left as that of another folder.  It has no room left for even a short one.
+	cAlloc.mbFail = false;
+	szFull.Init(&cAlloc);
+	szFull.Append("Folder");
+	cAlloc.mbFail = true;
+	do
+	{
+		uiLength = szFull.Length();
+		szFull.Append('A');
+	}
+	while (szFull.Length() != uiLength);
+	szExpected.Init(szFull.Text());
+	AssertFalse(cFileUtil.FullPath(&szFull));
+	AssertString(szExpected.Text(), szFull.Text());
+	szExpected.Kill();
+	szFull.Kill();
+
+	//Collapsing one takes no memory.
+	AssertTrue(cFileUtil.CollapsePath(&szPath));
+	AssertString("Folder" _FS_ "A" _FS_ "B", szPath.Text());
+
+	cAlloc.mbFail = false;
+	AssertTrue(cFileUtil.FullPath(&szPath));
+	AssertTrue(cFileUtil.IsAbsolutePath(szPath.Text()));
+	AssertTrue(szPath.EndsWith(_FS_ "Folder" _FS_ "A" _FS_ "B"));
+	szPath.Kill();
+	AssertInt(0, cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestArrayGrowFails(void)
 {
 	BeginTests();
@@ -1374,6 +1435,7 @@ void TestArrayGrowFails(void)
 	TestArrayGrowFailsVirtual();
 	TestArrayGrowFailsChars();
 	TestArrayGrowFailsCharsImmutable();
+	TestArrayGrowFailsPaths();
 	TestArrayGrowFailsBorrowed();
 	TestArrayGrowFailsQueue();
 	TestArrayGrowFailsSafeCopy();
