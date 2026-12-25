@@ -171,6 +171,7 @@ void CUndoLog::Deleted(const char* szDocument, const char* szBeside, const char*
 {
 	SUndoLogStep*	psStep;
 
+	DropUndone(szDocument);
 	RemoveDocument(szDocument);
 	psStep = AddStep(szDocument, 0, 0);
 	psStep->szRenamed.Set(szBeside);

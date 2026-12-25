@@ -88,8 +88,8 @@ How it is driven:
 - RemoveDocument forgets the edits of a document that closed, as its history went with it.  RenameDocument keeps a
   renamed document's edits under its new name.
 
-A new step of a document drops that document's undone steps, which can't be redone any more.  The undone steps of
-other documents stay and can still be redone.
+A new step of a document, one that takes it away too, drops that document's undone steps, which can't be redone any
+more.  The undone steps of other documents stay and can still be redone.
 
 The log keeps 1,000 steps ([`UNDO_LOG_MAXIMUM`]) unless Init is given another number, and drops the oldest past that.
 A step is found by its index, which changes whenever a step is dropped, so a user that removes steps while it walks

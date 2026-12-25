@@ -572,6 +572,26 @@ void TestUndoLogSeveralStates(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Taking a document away drops what was undone of it: a rename or a making of it can't be redone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestUndoLogDeletedUndone(void)
+{
+	CUndoLog	cLog;
+
+	cLog.Init();
+	cLog.Renamed("a", "b");
+	cLog.MarkUndone(0);
+	AssertSize(0, cLog.FindRedoGroup());
+	cLog.Deleted("a", "", "text");
+	AssertSize(MAX_SIZE, cLog.FindRedoGroup());
+	AssertSize(1, cLog.NumSteps());
+	cLog.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestUndoStack(void)
@@ -589,6 +609,7 @@ void TestUndoStack(void)
 	TestUndoMaximumOfNone();
 	TestUndoStackPushItsOwn();
 	TestUndoLogSeveralStates();
+	TestUndoLogDeletedUndone();
 
 	TestStatistics();
 }
