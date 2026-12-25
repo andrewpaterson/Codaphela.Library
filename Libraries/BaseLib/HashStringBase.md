@@ -56,13 +56,12 @@ dead after it.
 Finds szKey's entry, or adds one for it.  For a new key it then copies the text into mcText with a terminator and
 points the entry's key at the copy; a map's new value is zeroed.  The form without uiLength measures szKey.
 
-If the text can't be copied, it removes the entry again and fails.  Two things are then left wrong.  *pbAdded stays
-true, though nothing was added.  And a map with a data free callback has it called with the zeroed value of the entry
-taken out.
+If the text can't be copied, it removes the entry again and fails.  A map with a data free callback has it called with
+the entry's zeroed value, as it is for any key removed before a value was put with it.
 
 - `szKey`: the text; it needn't be terminated when uiLength is given.
 - `uiLength`: the text's length in characters.
-- `pbAdded`: gets whether the key was added, or NULL.
+- `pbAdded`: gets whether the key was added: false if there was no memory for it.  May be NULL.
 - Returns: the key's index, or `SIZE::NotFound` if there is no memory for it.
 
 ### [`CHashStringBase::Find`]

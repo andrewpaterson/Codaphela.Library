@@ -150,6 +150,10 @@ typename SIZE::Count CHashStringBase<MAP, SIZE>::FindOrAddIndex(const char* szKe
 	if (szCopy == NULL)
 	{
 		mcMap.RemoveAt(uiIndex);
+		if (pbAdded)
+		{
+			*pbAdded = false;
+		}
 		return SIZE::NotFound;
 	}
 	memcpy(szCopy, szKey, uiLength);
