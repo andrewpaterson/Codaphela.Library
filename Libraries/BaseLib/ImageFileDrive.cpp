@@ -187,6 +187,10 @@ bool CImageFileDrive::Erase(uint64 uiStartSector, uint64 uiStopSectorInclusive)
 	for (ui = uiStartSector; ui <= uiStopSectorInclusive; ui++)
 	{
 		ppuiChanged = mmChanged.Put((int64)ui);
+		if (ppuiChanged == NULL)
+		{
+			return false;
+		}
 		SafeFree(*ppuiChanged);
 	}
 	return true;
@@ -255,6 +259,12 @@ bool CImageFileDrive::WriteChanges(const char* szImage)
 		return false;
 	}
 	puiZeros = (uint8*)malloc(muiSectorSize);
+	if (puiZeros == NULL)
+	{
+		cFile.Close();
+		cFile.Kill();
+		return false;
+	}
 	memset(puiZeros, 0, muiSectorSize);
 	bResult = true;
 	for (i = 0; bResult && (i < mmChanged.NumElements()); i++)

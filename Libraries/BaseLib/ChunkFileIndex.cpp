@@ -20,6 +20,7 @@ along with Codaphela BaseLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
+#include "Logger.h"
 #include "ChunkFileIndex.h"
 
 
@@ -96,6 +97,7 @@ int CompareChunkNamePosition(const void* pvLeft, const void* pvRight)
 //////////////////////////////////////////////////////////////////////////
 //
 // Sorts the names unless they already are (chunks are only ever added).
+// There are none if there was no memory for them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CChunkIndex::SortNames(void)
@@ -114,6 +116,13 @@ void CChunkIndex::SortNames(void)
 	for (i = 0; i < uiNumChunks; i++)
 	{
 		psName = macNames.Add();
+		if (psName == NULL)
+		{
+			//None rather than some: the next search tries again.
+			macNames.ReInit();
+			gcLogger.Error2(__METHOD__, " There is no memory to sort the chunks' names.", NULL);
+			return;
+		}
 		psName->miName = mcChunkIndices.Get(i)->miName;
 		psName->muiPosition = i;
 	}

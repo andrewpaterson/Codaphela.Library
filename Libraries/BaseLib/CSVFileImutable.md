@@ -56,8 +56,8 @@ Reads the next line.  The three overloads differ in what they do with it:
   frees it with FreeRow.
 
 - `iFileOffset`: where in the file to read the line from, or -1 to read on from where the last read ended.
-- `ppsCSVRow`: gets the new row; left as it was if there is no line.
-- Returns: false at the end of the file.
+- `ppsCSVRow`: gets the new row; left as it was if there is no line or no memory for the row.
+- Returns: false at the end of the file, or if there was no memory for the row.
 
 ### [`CCSVFileImmutable::AllocateRow`]
 
@@ -65,7 +65,7 @@ Makes a row of szText's cells.  It counts the separators up to the line's end (a
 one block for that many cells plus one and the text's length, and copies each cell into it.
 
 - `szText`: the line, which ends at a zero, a '\n' or a '\r'.
-- Returns: the new row, which the caller frees with FreeRow.
+- Returns: the new row, which the caller frees with FreeRow; NULL if there was no memory for it.
 
 ### [`CCSVFileImmutable::FreeRow`]
 
