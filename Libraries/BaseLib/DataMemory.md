@@ -30,7 +30,6 @@ Traps:
 
 - Remove, Grow and GetSize read the header before the pointer they are given, so NULL crashes them, and a pointer
   that isn't one of this memory's blocks is read as if it were.
-- GetFreeList doesn't find lists that exist: see its section.
 - Grow of a large block inherits the fault in [`CLinkedListBlockAligned::Grow`], which can leave a block in place
   past the end of its allocation.
 
@@ -97,13 +96,6 @@ another (RemoveElements).  [`CDataMemoryAllocator::FreeMultiple`] calls it.
 ### [`CDataMemory::GetSize`]
 
 Returns the size the block at pv was asked for, or last grown to.  Nothing calls it.
-
-### [`CDataMemory::GetFreeList`]
-
-Meant to return the free list that blocks of iElementSize bytes come from, or NULL if none has been made.  This is
-a bug: it searches mcOrder with [`CompareAlignedFreeListDesc`], which reads an alignment and offset that an
-[`SFreeListDesc`] doesn't have, so it compares the bytes after each entry and usually returns NULL for a list that
-exists.  GetOrAddFreeList searches with [`CompareFreeListDesc`].  Nothing calls it.
 
 ### [`CDataMemory::Grow`]
 

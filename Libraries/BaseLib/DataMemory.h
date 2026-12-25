@@ -53,7 +53,6 @@ public:
 	bool					Remove(void* pv);
 	bool					RemoveMultiple(CArrayVoidPtr* pav);
 	lsize					GetSize(void* pv);
-	CFreeList*				GetFreeList(size iElementSize);
 	void*					Grow(void* pvInitial, lsize iSize);
 	CMemoryFreeListParams*	GetFreeListParams(void) const;
 
