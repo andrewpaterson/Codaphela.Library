@@ -4,7 +4,7 @@ Evicts the data last in the tree's data orderer: the oldest by its order.  A [`C
 of the tree's data in memory, newest first, and moves an entry to the front as its kind says: on each put, get and
 key check for a [`CAccessDataOrderer`] (so the last is the least recently used), on each put for a
 [`CModificationDataOrderer`], and never for a [`CCreationDataOrderer`] (so the last is the first still in memory).
-Run evicts the node whose data is last.
+Run evicts the node whose data is last, or the nearest to it that can go.
 
 The orderer must be the tree's own: the tree tells it of each put, get and removal, and the strategy only reads it.
 So the same orderer is given to both: for the Codabase's names and index, [`CValueNamedIndexesConfig::Create`] and
@@ -42,11 +42,11 @@ tree's data orderer is this strategy's, logging an error if it isn't.  The tree 
 
 ### [`CIndexTreeEvictionStrategyDataOrderer::Run`]
 
-Evicts the node whose data is last in the orderer, with EvictNode.
+Evicts the last node in the orderer that can go, with EvictNode.  It passes over pcDontEvict and any node with a child
+in memory: a key that starts longer ones stays while one of those is in memory.
 
-- `pcDontEvict`: the node of the key just touched.  If it is the last, Run evicts nothing, even though others are
-  in memory.
-- Returns: false if the last is pcDontEvict, the orderer is empty, or the eviction failed.
+- `pcDontEvict`: the node of the key just touched, or NULL.
+- Returns: false if no node in the orderer can go, or the eviction failed.
 
 ### [`CIndexTreeEvictionStrategyDataOrderer::GetDataOrderer`]
 
