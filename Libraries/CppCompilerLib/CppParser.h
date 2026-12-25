@@ -348,6 +348,8 @@ protected:
 	CCPPSyntaxArraySuffix*			ParseArraySuffix(CCPPSyntax* pcParent);
 	CCPPSyntaxExceptionSpecification*	ParseExceptionSpecification(CCPPSyntax* pcParent);
 	bool							IsParameterClause(void);
+	bool							IsQualifiedVariable(CCPPSyntaxName* pcName);
+	bool							IsMemberParameterClause(CCPPScope* pcQualifierScope);
 	bool							IsFunctionSuffixAhead(void);
 	void							CheckDefaulted(CCPPSyntaxDeclarator* pcDeclarator);
 	bool							IsNestedDeclarator(ECPPDeclaratorKind eKind);

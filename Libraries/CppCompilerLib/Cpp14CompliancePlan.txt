@@ -2307,12 +2307,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       on the W65C816: its tests have grown since it last ran there (2026-12-22), and it is stopped at the suite's limit of
       6,000 million instructions; with the limit raised (TEST_PROJECT65_STEPS) it passes.  HCP65's 22
       programs come out byte for byte as they did before B120, but for the times in their .debug files.
-  123. Planned (added 2026-12-25, the user's standing rule; found building B122, and older than it): valid code
-      refused.  A static data member defined outside its class with its initialiser in round brackets is read as a
-      function: struct K { K(int); }; struct X { static K k; static int i; }; K X::k(4); and int X::i(4); are refused,
-      "Expected a parameter", in a class template too ([dcl.init] 16, [dcl.ambig.res] 1).  K X::k{4}; and = 4 are taken.
+  123. Built 2026-12-25 (added 2026-12-25, the user's standing rule; found building B122, and older than it): valid code
+      refused.  A static data member defined outside its class with its initialiser in round brackets was read as a
+      function: struct K { K(int); }; struct X { static K k; static int i; }; K X::k(4); and int X::i(4); were refused,
+      "Expected a parameter", in a class template too ([dcl.init] 16, [dcl.ambig.res] 1).  K X::k{4}; and = 4 were taken.
         a. What follows a qualified name in brackets is parameters only if it can be, as for a simple name.
         b. As B66's c.
+      Built: for a name of a variable its class or namespace declares, CCPPParser::IsMemberParameterClause looks at what
+      is in the brackets with the class's own names, as the initialiser is then read.  Six cases in Clause08v.txt.
   124. Planned (added 2026-12-25, the user's standing rule; found building B121, and older than it): valid code
       refused.  An operator's name takes no template arguments: template<> int operator+<int>(V<int>, int) { ... } and
       friend int operator+<int>(V<int>, int); are refused, "Expected ';'" at the < ([temp.names] 1).  Without the <int>

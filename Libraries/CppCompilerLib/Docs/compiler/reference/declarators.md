@@ -57,7 +57,9 @@ DclAmbiguityValueInBracketsArgument DclAmbiguityValueInBracketsInitialiser
 DclAmbiguityValueInBracketsTemplate DclAmbiguityValueInBracketsMember
 DclAmbiguityValueInBracketsOperator DclAmbiguityValueInBracketsList
 DclAmbiguityValueInBracketsScalar DclAmbiguityFunctionTypeCast
-DclAmbiguityFunctionTypeCastRefused DclAmbiguityFunctionTypeCallRefused -->
+DclAmbiguityFunctionTypeCastRefused DclAmbiguityFunctionTypeCallRefused DclInitMemberBrackets
+DclInitMemberBracketsNames DclInitMemberBracketsTemplate DclAmbiguityMemberFunction
+DclInitMemberBracketsRefused DclInitMemberBracketsTypeRefused -->
 
 A declaration whose initialiser is in brackets can sometimes be read as a function's declaration
 with a parameter list.  Whatever can be a declaration of a function is one ([dcl.ambig.res] p1):
@@ -77,6 +79,19 @@ an expression or a declaration is a declaration (`int(x);` declares `x`, `T(b)(4
 and one that can't be, `T(a)->m = 7;` or `int(Call(3));`, is an expression
 (`#!case DclAmbiguityStatement`); the rules for statements are on
 [Statements](statements.md#expression-or-declaration).
+
+A variable of a class or a namespace that is defined outside it is read the same way: `K X::k(4);`
+makes the static data member `k` from 4 (`#!case DclInitMemberBrackets`), a class template's too
+(`#!case DclInitMemberBracketsTemplate`).
+
+- The names in the brackets are looked up in the class first.  With `typedef int n;` outside `X` and
+  a member `static const int n = 7;` in it, `K X::k(n);` is the object made from 7
+  (`#!case DclInitMemberBracketsNames`).
+- What may be parameters is a function's all the same: `int X::f(n) { ... }` with `n` a type of
+  `X`'s, or a member declared by a function's type, `static F h;`
+  (`#!case DclAmbiguityMemberFunction`).
+- What is wrong in the brackets is an error of the initialiser's
+  (`#!case DclInitMemberBracketsRefused`, `#!case DclInitMemberBracketsTypeRefused`).
 
 Where a type-id and an expression look alike, as a template argument or in `sizeof`, what can be a
 type is one ([dcl.ambig.res] p2): `Holder<int()>` is given the type of a function returning `int`,
