@@ -41,7 +41,7 @@ Returns a new piece of uiSize bytes holding pv's contents, up to the smaller of 
 piece unused.  It never grows a block in place, and the old piece's bytes stay taken.  With a NULL pv it is
 Malloc, which is how an array asks for its first block.
 
-- Returns: the new block.
+- Returns: the new block; NULL, with the old piece still in use, if there is no memory for it.
 
 ### [`CScratchPadAllocator::Free`]
 

@@ -70,11 +70,13 @@ Returns a piece of iSize bytes.  A piece larger than a chunk gets a block of exa
 chunks.  Otherwise it goes in the newest chunk that has room, looking back through all of them, or in a new chunk
 (AddChunk).
 
-- Returns: the piece; NULL if a block had to be allocated and couldn't be.
+- Returns: the piece; NULL if a block or a place for it on the list of chunks had to be allocated and couldn't be.
 
 ### [`CMemoryStackExtended::AddString`]
 
 Adds a copy of szText's uiLength characters with a zero after them, and returns it: one element of uiLength + 1 bytes.
+
+- Returns: the copy, or NULL if there is no memory for it.
 
 ### [`CMemoryStackExtended::Remove`]
 
@@ -132,7 +134,7 @@ block is allocated when the first piece is added to it.
 
 ### [`CMemoryStackExtended::AddToNew`]
 
-Adds a piece of uiSize bytes to pcStack, a chunk just put on the list, and counts it.  If the chunk's block can't be
-allocated the chunk is taken off again, so a failed Add leaves the stack as it was.
+Adds a piece of uiSize bytes to pcStack, a chunk just put on the list, or NULL if none could be, and counts it.  If the
+chunk's block can't be allocated the chunk is taken off again, so a failed Add leaves the stack as it was.
 
 - Returns: the piece; NULL if there is no memory.

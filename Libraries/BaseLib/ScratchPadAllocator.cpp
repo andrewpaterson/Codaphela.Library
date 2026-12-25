@@ -77,6 +77,10 @@ void* CScratchPadAllocator::Realloc(void* pv, lsize uiSize)
 	}
 
 	pvNew = mcScratchPad.Add(uiSize);
+	if (pvNew == NULL)
+	{
+		return NULL;
+	}
 	psNode =  DataGetHeader<SSPNode, void>(pv);
 	psNode->bUsed = false;
 	if (psNode->iSize > uiSize)
