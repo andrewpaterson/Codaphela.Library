@@ -1413,6 +1413,32 @@ void TestCharsDifference(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Ignoring case doesn't change the answer for a text with no letters.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCharsEmptyWithin(void)
+{
+	CChars	sz;
+
+	sz.Init("Hello");
+	AssertTrue(sz.Contains(""));
+	AssertTrue(sz.ContainsIgnoreCase(""));
+	AssertTrue(sz.EndsWith(""));
+	AssertTrue(sz.EndsWithIgnoreCase(""));
+	AssertTrue(sz.StartsWith(""));
+	AssertTrue(sz.StartsWithIgnoreCase(""));
+	AssertFalse(sz.EndsWith((const char*)NULL));
+	AssertFalse(sz.ContainsIgnoreCase("x"));
+	sz.Clear();
+	AssertTrue(sz.ContainsIgnoreCase(""));
+	AssertTrue(sz.EndsWith(""));
+	AssertFalse(sz.ContainsIgnoreCase("x"));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChars(void)
@@ -1458,6 +1484,7 @@ void TestChars(void)
 	TestCharsInsertTextPastEnd();
 	TestCharsWriteBorrowed();
 	TestCharsDifference();
+	TestCharsEmptyWithin();
 
 	TestStatistics();
 }

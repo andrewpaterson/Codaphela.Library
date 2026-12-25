@@ -395,9 +395,8 @@ Whether the text has szString in it whatever the case of the letters ([`StrIStr`
 
 ### [`CCharsBase::EndsWith`]
 
-Whether the text's last characters are szString, or its last character is c, the case counted.  NULL ends nothing.
-This is a trap: a string that isn't empty doesn't end with an empty szString, though it starts with one, and an
-empty string does.
+Whether the text's last characters are szString, or its last character is c, the case counted.  NULL ends nothing, and
+an empty szString ends every string.
 
 ### [`CCharsBase::EndsWithIgnoreCase`]
 

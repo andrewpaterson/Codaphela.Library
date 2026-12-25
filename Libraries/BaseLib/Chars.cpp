@@ -2076,6 +2076,11 @@ bool CCharsBase<STRING, TEXT>::EndsWith(const char* szString) const
 		return false;
 	}
 
+	if (StrEmpty(szString))
+	{
+		return true;
+	}
+
 	uiLen = CStringLength(szString);
 	if (uiLen > Length())
 	{
