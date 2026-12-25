@@ -1,4 +1,5 @@
 #include "BaseLib/Float64Vec3.h"
+#include "BaseLib/Float64Vec4.h"
 #include "BaseLib/Float4x4.h"
 #include "TestLib/Assert.h"
 
@@ -87,6 +88,27 @@ void TestFloat64Vec3TransformInPlace(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void TestFloat64Vec3Copy(void)
+{
+	SFloat64Vec3	sVec;
+	SFloat64Vec4	sFrom;
+
+	//A third, which a float32 vector couldn't have given it whole.
+	sFrom.x = 1.0 / 3.0;
+	sFrom.y = 2.0;
+	sFrom.z = 3.0;
+	sFrom.w = 4.0;
+	sVec.Copy(&sFrom);
+	AssertTrue(sVec.x == 1.0 / 3.0);
+	AssertTrue(sVec.y == 2.0);
+	AssertTrue(sVec.z == 3.0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestFloat64Vec3(void)
 {
 	BeginTests();
@@ -96,6 +118,7 @@ void TestFloat64Vec3(void)
 	TestFloat64Vec3Print();
 	TestFloat64Vec3Magnitude();
 	TestFloat64Vec3TransformInPlace();
+	TestFloat64Vec3Copy();
 
 	NumberKill();
 	TestStatistics();

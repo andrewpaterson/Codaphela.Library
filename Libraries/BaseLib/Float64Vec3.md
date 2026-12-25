@@ -71,9 +71,7 @@ it nothing fails, and every number comes out as spaces.
 ### [`SFloat64Vec3::Copy`]
 
 Sets the elements from another vector.  From a vector of four it takes x, y and z and leaves w out; from a vector of
-three it copies it; from a vector of two it takes x and y and sets z to 0.  The vector of four it takes is an
-[`SFloat32Vec4`], of [`float32`]s, where the other two are float64 vectors: an [`SFloat64Vec4`] can't be copied with
-it.  That looks like a slip; the code doesn't say.
+three it copies it; from a vector of two it takes x and y and sets z to 0.
 
 ### [`SFloat64Vec3::Normalize`]
 

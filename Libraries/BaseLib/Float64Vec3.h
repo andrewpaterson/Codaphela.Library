@@ -26,8 +26,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Vec3.h"
 
 
-class SFloat32Vec4;
 class SFloat64Vec2;
+class SFloat64Vec4;
 class SFloat4x4;
 //Three float64s, x, y and z: a point or a direction in 3D at double precision.
 class SFloat64Vec3 : public SVec3<float64, float128>
@@ -41,7 +41,7 @@ public:
 	int			WholeNumbers(void);
 	void		Print(CChars* psx, int iWholeNumbers = -1, int iDecimals = 2);
 
-	void		Copy(const SFloat32Vec4* ps);
+	void		Copy(const SFloat64Vec4* ps);
 	void		Copy(const SFloat64Vec3* ps);
 	void		Copy(const SFloat64Vec2* ps);
 
