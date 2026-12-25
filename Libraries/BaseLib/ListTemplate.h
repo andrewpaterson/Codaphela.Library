@@ -179,7 +179,7 @@ M* CListTemplate<M>::InsertAt(size iIndex)
 template<class M>
 M* CListTemplate<M>::InsertAt(M* pvData, size iIndex)
 {
-	return PostMalloc((M*)CListBlock::InsertAt(pvData, iIndex));
+	return (M*)CListBlock::InsertAt(pvData, iIndex);
 }
 
 
