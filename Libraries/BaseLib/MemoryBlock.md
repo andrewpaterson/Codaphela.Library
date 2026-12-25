@@ -35,9 +35,9 @@ Returns the block, or NULL if there is none.  An Allocate can move it, so the po
 ### [`CMemoryBlock::Allocate`]
 
 Makes the block uiSize bytes: allocated if there is none, else reallocated by the mallocator, which keeps the
-bytes that fit.  It records uiSize as the block's size.
+bytes that fit.  It records uiSize as the block's size.  A uiSize of 0 frees the block, leaving none.
 
-- Returns: the block; NULL, with the block it had kept, if the mallocator had no memory.
+- Returns: the block; NULL if uiSize is 0 or, with the block it had kept, if the mallocator had no memory.
 
 ### [`CMemoryBlock::GetSize`]
 

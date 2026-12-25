@@ -54,6 +54,15 @@ void* CMemoryBlock::Allocate(size uiSize)
 {
 	void*	pvMem;
 
+	if (uiSize == 0)
+	{
+		//A mallocator may free the block when it is made 0 bytes, or not.
+		Free(mpvMem);
+		mpvMem = NULL;
+		muiSize = 0;
+		return NULL;
+	}
+
 	if (mpvMem == NULL)
 	{
 		pvMem = Malloc(uiSize);
