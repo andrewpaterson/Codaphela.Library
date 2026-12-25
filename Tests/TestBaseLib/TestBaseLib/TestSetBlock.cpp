@@ -524,6 +524,29 @@ void TestSetBlockReadNoCompare(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An index past the sorted array's end has no node, and no sizes to write.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSetBlockWriteSizesPastEnd(void)
+{
+	CSetBlock	cBlock;
+	CFileBasic	cFile;
+
+	cBlock.Init();
+	cBlock.Put("Key", 4);
+	AssertSize(1, cBlock.Sort());
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_Write_Create);
+	AssertNotNull(cBlock.WriteSizes(&cFile, 0));
+	AssertNull(cBlock.WriteSizes(&cFile, 1));
+	cFile.Close();
+	cFile.Kill();
+	cBlock.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSetBlock(void)
@@ -539,6 +562,7 @@ void TestSetBlock(void)
 	TestSetBlockDataMemoryUnchanged();
 	TestSetBlockRemoveHalf();
 	TestSetBlockReadNoCompare();
+	TestSetBlockWriteSizesPastEnd();
 
 	MemoryKill();
 	TestStatistics();

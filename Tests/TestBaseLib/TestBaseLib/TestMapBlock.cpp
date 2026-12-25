@@ -964,6 +964,29 @@ void TestMapBlockRemoveInSorted(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An index past the sorted array's end has no node, and no sizes to write.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapBlockWriteSizesPastEnd(void)
+{
+	CMapBlock	cBlock;
+	CFileBasic	cFile;
+
+	cBlock.Init();
+	cBlock.Put("Key", 4, "Value", 6);
+	AssertSize(1, cBlock.Sort());
+	cFile.Init(MemoryFile());
+	cFile.Open(EFM_Write_Create);
+	AssertNotNull(cBlock.WriteSizes(&cFile, 0));
+	AssertNull(cBlock.WriteSizes(&cFile, 1));
+	cFile.Close();
+	cFile.Kill();
+	cBlock.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMapBlock(void)
@@ -984,6 +1007,7 @@ void TestMapBlock(void)
 	TestMapBlockIterate();
 	TestMapBlockMapIterator();
 	TestMapBlockReadNoCompare();
+	TestMapBlockWriteSizesPastEnd();
 
 	MemoryKill();
 	TestStatistics();

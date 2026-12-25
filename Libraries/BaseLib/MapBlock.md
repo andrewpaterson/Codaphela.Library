@@ -324,10 +324,9 @@ key.  [`CPropertiesFile::Write`] packs its map before it walks it.
 
 ### [`CMapBlock::WriteSizes`]
 
-Writes the key's and the value's sizes of the node at iIndex of the sorted array.  The index must be in the array:
-it isn't checked.
+Writes the key's and the value's sizes of the node at iIndex of the sorted array.
 
-- Returns: the node, or NULL if a write failed or the place holds no node.
+- Returns: the node, or NULL if a write failed or iIndex is past the end.
 
 ### [`CMapBlock::ReadSizes`]
 
