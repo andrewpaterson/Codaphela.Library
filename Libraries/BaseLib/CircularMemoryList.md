@@ -247,10 +247,9 @@ the element before it in the list if it fits before the block's new end, and oth
 sets the links and the tail.  A list whose head is at the block's start, or which hasn't gone round, is left as it
 is.
 
-It is written for a block that grew.  Given a smaller size it doesn't check that the elements still fit.  Each
-element is copied with `#!text memcpy`, and its old descriptor is read afterwards to find the next one.  Nothing
-guards against an element being copied onto part of its own old bytes, which a gap left by Deallocate at the
-block's start would allow.
+It is written for a block that grew.  Given a smaller size it doesn't check that the elements still fit.  An element
+moved to the block's start can lie over part of its own old bytes, so it is moved with `#!text memmove` and its link to
+the next one is read first.  It never lies over an element that hasn't been moved yet.
 
 ### [`CCircularMemoryList::StartDescriptorIteration`]
 
