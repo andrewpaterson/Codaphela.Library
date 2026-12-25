@@ -391,10 +391,14 @@ Copies a node's data to pvDestData, at most iDestDataSize bytes (0 for all).
 Returns the keys of the nodes in apvNodes as a list in one block from `#!text malloc`, which the caller frees.
 FlushDeleted uses it to keep the keys of the nodes it is about to free.
 
+- Returns: the list; NULL if there was no memory for it.
+
 ### [`CIndexTreeFile::GetNodesStringKeys`]
 
 Returns the keys of the nodes in apvNodes as a list of strings, in one block from `#!text malloc`, which the caller
 frees.  Only a test calls it.
+
+- Returns: the list; NULL if there was no memory for it.
 
 ### [`CIndexTreeFile::GetNodeKeysSize`]
 
@@ -496,8 +500,8 @@ Reads a child that is on disk into memory: it reads the record, allocates the no
 (AllocateNodeFromBuffer), gives it its place on disk, points the parent's slot at it, and tells the data orderer of
 a new entry if it has data.
 
-- Returns: false, logging an error, if the slot's file number names no file, or the record can't be read or isn't a
-  node.
+- Returns: false, logging an error, if the slot's file number names no file, there is no memory for the record, or it
+  can't be read or isn't a node.
 
 ### [`CIndexTreeFile::ReadMemoryNode`]
 
@@ -516,7 +520,8 @@ Writes a node's record.  It asks the node how big its record is and builds it
 record goes to a file for its size ([`CIndexedFiles::WriteNew`]), the old one is deleted, and the node is given its new
 place: the caller must then write the parent, whose record names the place.
 
-- Returns: false if the record couldn't be built or written, or the old one couldn't be deleted.
+- Returns: false if there was no memory for the record, it couldn't be built or written, or the old one couldn't be
+  deleted.
 
 ### [`CIndexTreeFile::Delete`]
 
@@ -784,13 +789,13 @@ Sets an iterator's key to pcNode's key, growing the key's array if it must.
 
 ### [`CIndexTreeFile::FlushDeleted`]
 
-Writes the removals that are waiting.  It finds the deleted nodes (FindWithFlags), clears their deleted flags and
-paths, takes copies of their keys, and for each key frees the node
-(FreeRemovedNodes), marking the first node left dirty with its path.  It doesn't write those nodes: FlushDirty
-does, and [`CIndexTreeEvicting::PotentiallyEvict`], which calls this alone, leaves them to a later flush or
-eviction.
+Writes the removals that are waiting.  It finds the deleted nodes (FindWithFlags), takes copies of their keys, clears
+their deleted flags and paths, and for each key frees the node (FreeRemovedNodes), marking the first node left dirty
+with its path.  It doesn't write those nodes: FlushDirty does, and [`CIndexTreeEvicting::PotentiallyEvict`], which calls
+this alone, leaves them to a later flush or eviction.
 
-- Returns: false if a node couldn't be freed; the rest are still tried.
+- Returns: false if a node couldn't be freed; the rest are still tried.  It is false too, with an error logged and the
+  removals still waiting, if there was no memory for the keys.
 
 ### [`CIndexTreeFile::FlushDirty`]
 

@@ -275,7 +275,7 @@ bool CIndexTreeFile::InitRoot(void)
 		}
 
 		pvBuffer = cTemp.Init(iFileSize);
-		bResult = pcRootIndexFile->Read(cRootDataIndex.muiIndex, pvBuffer, 1);
+		bResult = (pvBuffer != NULL) && pcRootIndexFile->Read(cRootDataIndex.muiIndex, pvBuffer, 1);
 		if (!bResult)
 		{
 			cTemp.Kill();
@@ -1880,10 +1880,17 @@ bool CIndexTreeFile::FlushDeleted(void)
 	apvDeletedNodes.Init();
 	FindWithFlags(&apvDeletedNodes, INDEX_TREE_NODE_FLAG_DELETED_PATH, INDEX_TREE_NODE_FLAG_DELETED_NODE);
 
+	paszKeys = GetNodesKeys(&apvDeletedNodes);
+	if (paszKeys == NULL)
+	{
+		//Still marked, for the next flush.
+		apvDeletedNodes.Kill();
+		return gcLogger.Error2(__METHOD__, " There is no memory for the keys of the nodes removed.", NULL);
+	}
+
 	ClearNodesFlags(&apvDeletedNodes, INDEX_TREE_NODE_FLAG_DELETED_PATH | INDEX_TREE_NODE_FLAG_DELETED_NODE);
 
 	bResult = true;
-	paszKeys = GetNodesKeys(&apvDeletedNodes);
 	iNumNodes = paszKeys->NumElements();
 	for (i = 0; i < iNumNodes; i++)
 	{
@@ -2281,6 +2288,10 @@ LIST* CIndexTreeFile::MakeNodesKeys(CArrayVoidPtr* apvNodes)
 
 	iTotalSize = LIST::TotalSize(iNumKeys, iKeysSize);
 	paszKeyNames = (LIST*)malloc(iTotalSize);
+	if (paszKeyNames == NULL)
+	{
+		return NULL;
+	}
 	paszKeyNames->Init(iNumKeys, iKeysSize);
 
 	for (i = 0; i < iNumKeys; i++)
@@ -3146,6 +3157,11 @@ bool CIndexTreeFile::Write(CIndexTreeNodeFile* pcNode)
 	iFileSize = pcNode->CalculateFileSize(mpcDataCallback);
 
 	pvBuffer = cTemp.Init(iFileSize);
+	if (pvBuffer == NULL)
+	{
+		cTemp.Kill();
+		return gcLogger.Error2(__METHOD__, " There is no memory for a node of size [", SizeToString(iFileSize), "].", NULL);
+	}
 	iWrittenPos = pcNode->WriteToBuffer(pvBuffer, iFileSize, mpcDataCallback);
 	if (iWrittenPos <= 0)
 	{
@@ -3488,7 +3504,7 @@ bool CIndexTreeFile::Read(CIndexTreeChildNode* pcChildNode, CIndexTreeNodeFile* 
 	iMaxBufferSize = (int)pcFile->GetDataSize();
 
 	pvBuffer = cTemp.Init(iMaxBufferSize);
-	bResult = pcFile->Read(uiIndex, pvBuffer);
+	bResult = (pvBuffer != NULL) && pcFile->Read(uiIndex, pvBuffer);
 	if (!bResult)
 	{
 		gcLogger.Error2(__METHOD__, " Could not read tree node in file number [", IntToString(iFile), "] name [", StringToString(pcFile->GetFilename()), "] at index [", IntToString(uiIndex), "].", NULL);
@@ -3670,7 +3686,8 @@ bool CIndexTreeFile::ValidateNodeOnDisk(CIndexTreeNodeFile* pcNode)
 	}
 
 	puiBuffer = (uint8*)cTemp.Init((lsize)uiSize * 2);
-	bSame = (pcNode->WriteToBuffer(puiBuffer, uiSize, mpcDataCallback) == uiSize) &&
+	bSame = (puiBuffer != NULL) &&
+		(pcNode->WriteToBuffer(puiBuffer, uiSize, mpcDataCallback) == uiSize) &&
 		pcFile->Read(pcNode->GetFileIndex()->muiIndex, &puiBuffer[uiSize]) &&
 		(memcmp(puiBuffer, &puiBuffer[uiSize], uiSize) == 0);
 	cTemp.Kill();
@@ -3821,7 +3838,7 @@ void CIndexTreeFile::ReadDebugNode(SIndexTreeDebugNode* psDebugNode, uint32 uiFi
 	{
 		iDataSize = (int)pcFile->GetDataSize();
 		pvBuffer = cTemp.Init(iDataSize);
-		bRead = pcFile->Read(uiIndex, pvBuffer);
+		bRead = (pvBuffer != NULL) && pcFile->Read(uiIndex, pvBuffer);
 		if (bRead)
 		{
 			psDebugNode->InitFromBuffer(pvBuffer, iDataSize, uiFile, uiIndex);
@@ -4003,7 +4020,7 @@ void CIndexTreeFile::PrintNodeFileIndexes(CIndexTreeNodeFile* pcCurrent, CChars*
 
 	pucMemory = (char*)cTemp.Init(iDataSize);
 	iPos = -1;
-	if (pcFile->Read(uiIndex, pucMemory))
+	if ((pucMemory != NULL) && pcFile->Read(uiIndex, pucMemory))
 	{
 		iPos = sDebugNode.InitFromBuffer(pucMemory, iDataSize, iFile, uiIndex);
 	}
