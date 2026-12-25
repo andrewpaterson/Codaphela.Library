@@ -1194,7 +1194,7 @@ bool CFileUtil::IsFindMatch(const char* szName, bool bDirectory, bool bDirectori
 {
 	CChars	szTemp;
 	CChars	szFake;
-	int		iFileExtension;
+	size	uiFileExtension;
 	bool	bValid;
 
 	if (bDirectory != bDirectories)
@@ -1206,11 +1206,11 @@ bool CFileUtil::IsFindMatch(const char* szName, bool bDirectory, bool bDirectori
 	if (!bDirectory && (szExtension != NULL))
 	{
 		szFake.Fake(szName);
-		iFileExtension = (int)FindExtension(szFake.Text());
-		if (iFileExtension != -1)
+		uiFileExtension = FindExtension(szFake.Text());
+		if (uiFileExtension != ARRAY_ELEMENT_NOT_FOUND)
 		{
 			//noinspection HelperBypassed: IsSamePath is the HCP65 IDE's, and these are extensions.
-			bValid = (StringCompare(szFake.Text(iFileExtension + 1), szExtension) == 0);
+			bValid = (StringCompare(szFake.Text(uiFileExtension + 1), szExtension) == 0);
 		}
 		else
 		{
