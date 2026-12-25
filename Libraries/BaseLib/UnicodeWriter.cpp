@@ -46,13 +46,12 @@ bool CUnicodeWriter::WriteBOM(void)
 	switch (meOutputEncoding)
 	{
 	case UE_UTF8:
-	case UE_UTF8BOM:
-		((CArrayUint8*)mpauiDest)->InsertBlockAfterEnd((uint8*)mpcReader->GetBOMBytes(meOutputEncoding), mpcReader->GetBOMLength(meOutputEncoding));
 		return true;
+	case UE_UTF8BOM:
+		return ((CArrayUint8*)mpauiDest)->InsertBlockAfterEnd((uint8*)mpcReader->GetBOMBytes(meOutputEncoding), mpcReader->GetBOMLength(meOutputEncoding)) != NULL;
 	case UE_UTF16LE:
 	case UE_UTF16BE:
-		((CArrayUint16*)mpauiDest)->InsertBlockAfterEnd((uint16*)mpcReader->GetBOMBytes(meOutputEncoding), mpcReader->GetBOMLength(meOutputEncoding) / sizeof(uint16));
-		return true;
+		return ((CArrayUint16*)mpauiDest)->InsertBlockAfterEnd((uint16*)mpcReader->GetBOMBytes(meOutputEncoding), mpcReader->GetBOMLength(meOutputEncoding) / sizeof(uint16)) != NULL;
 	default:
 		return false;
 	}
@@ -148,6 +147,7 @@ size CUnicodeWriter::WriteCodePoint(uint32 uiCodePoint)
 {
 	uint32	uiElement;
 	uint16*	puiElement;
+	uint8	uiLatin1;
 	size	uiLength;
 
 	switch (meOutputEncoding)
@@ -156,8 +156,7 @@ size CUnicodeWriter::WriteCodePoint(uint32 uiCodePoint)
 	case UE_UTF8BOM:
 		uiElement = mpcReader->GetUTF8ElementUint32(uiCodePoint);
 		uiLength = mpcReader->GetUTF8Length(uiCodePoint);
-		((CArrayUint8*)mpauiDest)->InsertBlockAfterEnd((uint8*)&uiElement, uiLength);
-		return uiLength;
+		return ((CArrayUint8*)mpauiDest)->InsertBlockAfterEnd((uint8*)&uiElement, uiLength) ? uiLength : 0;
 
 	case UE_UTF16LE:
 	case UE_UTF16BE:
@@ -168,12 +167,11 @@ size CUnicodeWriter::WriteCodePoint(uint32 uiCodePoint)
 			uiElement = ((uiElement & 0x00FF00FF) << 8) | ((uiElement >> 8) & 0x00FF00FF);
 		}
 		puiElement = (uint16*)&uiElement;
-		((CArrayUint16*)mpauiDest)->InsertBlockAfterEnd(puiElement, uiLength);
-		return uiLength;
+		return ((CArrayUint16*)mpauiDest)->InsertBlockAfterEnd(puiElement, uiLength) ? uiLength : 0;
 
 	case UE_Latin1:
-		((CArrayUint8*)mpauiDest)->Push((uiCodePoint <= 0xFF) ? (uint8)uiCodePoint : (uint8)'?');
-		return 1;
+		uiLatin1 = (uiCodePoint <= 0xFF) ? (uint8)uiCodePoint : (uint8)'?';
+		return ((CArrayUint8*)mpauiDest)->InsertBlockAfterEnd(&uiLatin1, 1) ? 1 : 0;
 
 	default:
 		return 0;
