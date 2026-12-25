@@ -243,7 +243,6 @@ host runs them twice, the second time with every window drawing only what change
 | TestRefWindowScreen | both | It times a window's waits by the clock, and the 65s have none. |
 | TestComponentInputWinRaw, TestComponentInputGamepad | both | They read WinInputLib's XML from the libraries' folder, which a program's folder isn't beside. |
 | TestSoundMixer | both | The 65s have no thread for its mixer (15.4G to there on the 65C64); on the W65C816 its looped module's 3.4MB of frames, held three times, don't fit in 16MB. |
-| TestMenu | W65C816 | Over 6G instructions (2026-12-22): 35.7G cycles; it passes given longer. |
 
 TestComponentInputDevices runs but for one check, that a command's time is its press's 50 ms before, guarded where it
 is in the test, and the 60 ms wait before the press (2026-12-17; the W65C816 waited for ever): the suites' programs
