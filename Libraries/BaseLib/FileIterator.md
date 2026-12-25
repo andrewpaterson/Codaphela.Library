@@ -1,8 +1,8 @@
 ## [`CFileIterator`]
 
-Where a walk of a [`CFiles`]' files has got to; the walk gives back every file, duplicates included.  CFiles does the
-walking: [`CFiles::StartIteration`] Inits the iterator and returns the first file, [`CFiles::Iterate`] each next one,
-and [`CFiles::StopIteration`] Kills it.  A caller only declares one and reads what it gives back
+Where a walk of files has got to; the walk gives back duplicates too.  The files are those of a [`CFiles`], which does
+the walking: [`CFiles::StartIteration`] Inits the iterator and returns the first file, [`CFiles::Iterate`] each next
+one, and [`CFiles::StopIteration`] Kills it.  A caller only declares one and reads what it gives back
 ([`CFileIteratorReturn`]).
 
 The walk goes through the pack files first, in CFiles' order (the longest pack path first), each one's files in its

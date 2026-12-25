@@ -4,7 +4,7 @@
 #include "ArrayBlockSorted.h"
 
 
-//A mallocator that keeps each pointer allocated through another until freed.
+//A mallocator that wraps another and lists the pointers not yet freed.
 class CTrackingAllocator : public CMallocator
 {
 protected:

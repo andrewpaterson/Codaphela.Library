@@ -25,7 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ArrayTemplatePrimitive.h"
 
 
-//An array of size (CArrayTemplatePrimitive).
+//An array of size numbers, with a Dump and FindUnusedInSorted.
 class CArraySize : public CArrayTemplatePrimitive<size>
 {
 public:

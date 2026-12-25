@@ -27,7 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //This file contains any useful function that are CChars related but don't really fit anywhere.
 
 
-//Functions over strings and arrays of them that fit in no other class.
+//Functions that compare two lists of strings.
 class CCharsHelper
 {
 public:
