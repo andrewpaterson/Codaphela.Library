@@ -3255,7 +3255,6 @@ void CFatVolume::CopyRawEntry(SFatDirectoryEntry* psOriginalEntry, SFatDirectory
 	psNewEntry->sRaw.uEntry.sFatRawCommon.uiFirstClusterLowWord = psOriginalEntry->sRaw.uEntry.sFatRawCommon.uiFirstClusterLowWord;
 	psNewEntry->sRaw.uEntry.sFatRawCommon.uiModifyDate = psOriginalEntry->sRaw.uEntry.sFatRawCommon.uiModifyDate;
 	psNewEntry->sRaw.uEntry.sFatRawCommon.uiModifyTime = psOriginalEntry->sRaw.uEntry.sFatRawCommon.uiModifyTime;
-	psNewEntry->sRaw.uEntry.sFatRawCommon.uiReserved = psOriginalEntry->sRaw.uEntry.sFatRawCommon.uiReserved;
 	psNewEntry->sRaw.uEntry.sFatRawCommon.uiSize = psOriginalEntry->sRaw.uEntry.sFatRawCommon.uiSize;
 }
 

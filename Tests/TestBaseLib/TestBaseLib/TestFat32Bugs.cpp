@@ -2887,6 +2887,37 @@ void TestFatBugEndWithAttributes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file another computer had said is in lower case was still after it was
+// given a name in capitals.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugRenameLowerCase(void)
+{
+	CFatBugFailingDrive		cDrive;
+	CFatVolume				cVolume;
+	SFatCache				sBuffer;
+	uint8					auiData[20];
+	uint32					uiSize;
+	uint32					uiCount;
+
+	FatBugFill(auiData, 20, 38);
+	FatBugSmallVolume(&cDrive, &cVolume);
+	FatBugCreate(&cVolume, "\\README.TXT", auiData, 20);
+	FatBugRootEntry(&cVolume, 1, &sBuffer)->uEntry.sFatRawCommon.uiReserved = FAT_LOWERCASE_BASENAME | FAT_LOWERCASE_EXTENSION;
+	cVolume.DirtySector(sBuffer);
+	AssertTrue(FatBugListed(&cVolume, "\\", "readme.txt", &uiSize, &uiCount));
+
+	AssertInt(FAT_SUCCESS, cVolume.Rename("\\readme.txt", "\\NEW.TXT"));
+	AssertTrue(FatBugListed(&cVolume, "\\", "NEW.TXT", &uiSize, &uiCount));
+	AssertInt((uint32)20, uiSize);
+	AssertInt((uint32)1, uiCount);
+	FatBugCheckFile(&cVolume, "\\NEW.TXT", auiData, 20);
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2926,6 +2957,7 @@ void TestFatFaults(void)
 	TestFatBugLoopedRoot();
 	TestFatBugLaterLabel();
 	TestFatBugEndWithAttributes();
+	TestFatBugRenameLowerCase();
 
 	TestStatistics();
 }
