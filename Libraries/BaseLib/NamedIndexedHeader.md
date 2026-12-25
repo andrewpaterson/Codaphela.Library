@@ -47,8 +47,8 @@ How long the name is in bytes, without its zero; 0 for no name.
 
 ### [`CNamedIndexedHeader::GetHeaderSize`]
 
-How many bytes come before the data: 4 with no name, and the name and its zero besides with one.  The record's data
-size is the record's size less this.
+How many bytes come before the data: 4 for a record with no name, or 5 plus the name's length.  The record's data size
+is the record's size less this.
 
 ### [`CNamedIndexedHeader::HasName`]
 

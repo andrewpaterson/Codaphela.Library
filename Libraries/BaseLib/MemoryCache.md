@@ -2,9 +2,10 @@
 
 A fixed-size cache of elements that evicts its oldest to make room for new ones.  It allocates one block and keeps a
 [`CCircularMemoryList`] in it: Allocate puts each new element straight after the newest, and goes back to the
-block's start when the element doesn't fit before the block's end.  Whatever older elements lie where the new one
-goes are evicted, oldest first.  So elements leave in the order they were allocated, not by how lately they were
-used, and the bytes left over at the block's end each time round aren't used.
+block's start when the element doesn't fit before the block's end.  The older elements in its way are evicted, oldest
+first: those it lies over and, when it goes back to the start, any between the oldest and the block's end.  So elements
+leave in the order they were allocated, not by how lately they were used, and the bytes left over at the block's end
+each time round aren't used.
 
 [`CIndexedCache`] holds one for the records [`CIndexedFilesEvicting`] caches, and is its only user outside tests:
 
@@ -18,8 +19,8 @@ used, and the bytes left over at the block's end each time round aren't used.
 An element's pointer is good until the element is evicted or the cache is resized.  The cache doesn't tell an
 element's holder otherwise than through the callback.
 
-If the block can't be allocated, Init leaves the list with no block, and Allocate and most of the other members
-then read through a NULL pointer.
+If the block can't be allocated, Init logs an error and the cache holds nothing: its size is 0 and every Allocate
+returns NULL.
 
 ### [`CMemoryCache::mpcEvictionCallback`]
 
@@ -36,7 +37,8 @@ The block: the list's header ([`SCircularMemoryList`]) and then the elements.  I
 
 ### [`CMemoryCache::Init`]
 
-Allocates the block and initialises the list in it, empty.
+Allocates the block and initialises the list in it, empty.  If there is no memory for the block it logs an error, and
+the cache has a size of 0.
 
 - `uiCacheSize`: the bytes for elements, each of which takes its descriptor's size as well as its own.
 - `pcEvictionCallback`: called for each element evicted; NULL for none.

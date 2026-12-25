@@ -1,10 +1,11 @@
 ## [`CIndexedDataAccess`]
 
 A CIndexAccess over a CIndexedData, its keys 8-byte OIndexes.  [`CIndexAccess`] gives typed calls (PutLongInt,
-GetLongString, PutKeyData and the rest) over a handful of virtual functions; this class implements those functions
-on a [`CIndexedData`] it is given and doesn't own.  A key must be 8 bytes, read as an [`OIndex`]: the Long calls and
-the Key calls with an 8-byte key work, and the Short, Int and String calls, whose keys are other sizes, fail.  Index 0
-and -1 aren't valid OIndexes, so neither works as a key.
+GetLongString, PutKeyData and the rest) over a handful of virtual functions; this class implements those functions on a
+[`CIndexedData`] it is given and doesn't own.  A key must be 8 bytes, read as an [`OIndex`]: the Long calls and the Key
+calls with an 8-byte key work, and the Short and Int calls, whose keys are smaller, fail.  So do the String calls,
+unless the string is exactly 8 characters long: those are then read as the OIndex.  Index 0 and -1 aren't valid
+OIndexes, so neither works as a key.
 
 It can't iterate (CreateIterator returns NULL), and flushing one key always fails.  Only the tests use it
 (TestIndexedData.cpp).
@@ -33,7 +34,8 @@ always fails, so it always returns false.
 
 ### [`CIndexedDataAccess::NumElements`]
 
-How many records the indexed data holds.
+How many records the indexed data holds.  It walks the whole descriptor tree to count them
+([`CIndexedData::NumIndices`]).
 
 ### [`CIndexedDataAccess::ValidateIndex`]
 
@@ -63,8 +65,7 @@ Sets the record at the key to iDataSize bytes, adding it if there is none ([`CIn
 
 Copies the record at the key into pvData and sets piDataSize to its size.
 
-- `uiMaxDataSize`: the most bytes copied, 0 for all; a record that can't be cached is copied whole whatever this
-  says ([`CIndexedDataCommon::Get`]).
+- `uiMaxDataSize`: the most bytes copied, 0 for all.
 - Returns: false if the key isn't 8 bytes or has no record, or, logging an error, if the record is larger than a
   [`size`] holds.
 
@@ -88,4 +89,4 @@ Whether the key is 8 bytes and holds a record.
 Takes the key's descriptor out of the tree's memory, and with it the record out of the data cache
 ([`CIndexedData::EvictKey`]).
 
-- Returns: false if the key isn't 8 bytes or the eviction failed.
+- Returns: false if the key isn't 8 bytes, its descriptor isn't in memory, or the eviction failed.

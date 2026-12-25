@@ -21,9 +21,9 @@ Writes are kept merged: a write that overlaps or touches logged writes is merged
 command.  A Truncate that grows the file logs a write of zeros, which isn't merged.  The length is kept as the log has
 it (miLength): the backing file's at Begin, grown by writes and Truncate, cut by Truncate.
 
-Commit syncs by default: it flushes the file after writing to it, before each Close and at the end, and syncs the
-directory of a file it made or deleted ([`CFileUtil::SyncParentDirectory`]).  SetSync(false) leaves both to the
-operating system; [`CDurableFile`] sets it from its controller.
+Commit syncs by default: it flushes the file before a Close, and at the end, if anything was written or truncated since
+the last flush, and syncs the directory of a file it made or deleted ([`CFileUtil::SyncParentDirectory`]).
+SetSync(false) leaves both to the operating system; [`CDurableFile`] sets it from its controller.
 
 The function [`LogFile`] makes one on the heap over the file it is given, and marks it to be freed by the
 [`CFileBasic`] holding it ([`CFileBasic::Kill`]); Kill frees the backing file in turn if it is marked so, as
@@ -90,8 +90,7 @@ fail without it, and IsBegun returns it; the other Add...Command methods don't c
 
 Whether the file exists as the log has it.  Begin sets it to whether the backing file could be opened for reading, but
 only when the backing file wasn't open already.  Open sets it when it opens the file in a mode that makes it, and
-Delete clears it.  Open
-fails in a mode that doesn't make the file while it is false.
+Delete clears it.  Open fails in a mode that doesn't make the file while it is false.
 
 ### [`CLogFile::mbSync`]
 
@@ -122,9 +121,9 @@ as it was.
 
 ### [`CLogFile::Commit`]
 
-Carries the logged commands out, in order, on a file.  The overload with no file first closes the backing file if
-Begin opened it for reading, then carries them out on the backing file.  The overload taking pcFile carries them out
-on pcFile, which may be another file.  WriteTo does the writing; Commit then sets miBackingFileLength to miLength, as the
+Carries the logged commands out, in order, on a file.  The overload with no file first closes the backing file if Begin
+opened it for reading, then carries them out on the backing file.  The overload taking pcFile carries them out on
+pcFile, which may be another file.  WriteTo does the writing; Commit then sets miBackingFileLength to miLength, as the
 file is that long now.
 
 It doesn't End the log: the commands stay, for another Commit.
@@ -140,11 +139,12 @@ meanwhile, even when the file is the backing file: every byte a command writes i
 and a read takes nothing from the backing file past the shortest it was truncated to.  The two must use handles of
 their own, as a file has one position.
 
-An Open in EFM_Read and its Close are passed over, as nothing is written between them.  Each other command calls the file ([`CLogFileCommandOpen::Open`] makes the file's directory first for a mode that makes the
-file, and [`CLogFileCommandWrite::Write`] seeks then writes).  With syncing on, it flushes the file before a Close if
-anything was written or truncated since the last flush, and again at the end, and then syncs the file's directory if a
-command opened the file in a mode that makes it, or deleted it, and the file has a name.  It stops at the first
-command that fails, logging an error; the commands before it have been carried out.
+An Open in EFM_Read and its Close are passed over, as nothing is written between them.  Each other command calls the
+file ([`CLogFileCommandOpen::Open`] makes the file's directory first for a mode that makes the file, and
+[`CLogFileCommandWrite::Write`] seeks then writes).  With syncing on, it flushes the file before a Close if anything
+was written or truncated since the last flush, and again at the end, and then syncs the file's directory if a command
+opened the file in a mode that makes it, or deleted it, and the file has a name.  It stops at the first command that
+fails, logging an error; the commands before it have been carried out.
 
 - `pcFile`: the file to change.  It is left open if the log's last Open has no Close.
 - Returns: true if every command, flush and sync succeeded; false, with an error logged, if one failed or the log
@@ -152,9 +152,10 @@ command that fails, logging an error; the commands before it have been carried o
 
 ### [`CLogFile::ReleaseBackingFile`]
 
-Closes the backing file if Begin opened it, so that another handle can write to it.  With bKeepReading it opens it again
-in EFM_ReadWrite, for the reads that go on meanwhile: Windows lets nobody else write a file that is open in EFM_Read.  A
-backing file of which no read may see anything (miBackingFileLength is 0) stays closed, as it may be about to be deleted.
+Closes the backing file if Begin opened it, so that another handle can write to it.  With bKeepReading it opens it
+again in EFM_ReadWrite, for the reads that go on meanwhile: Windows lets nobody else write a file that is open in
+EFM_Read.  A backing file of which no read may see anything (miBackingFileLength is 0) stays closed, as it may be about
+to be deleted.
 
 - `bKeepReading`: whether the log is still to be read.  Without it, a read of what isn't in the log fails.
 - Returns: false if the file couldn't be opened again.
@@ -269,8 +270,8 @@ Returns the backing file's name; NULL if it has none, as a memory file hasn't.
 ### [`CLogFile::Print`]
 
 Appends a listing of the log to psz: a line naming the backing file and how many commands there are, then a line a
-command with its kind.  A write shows its position, its size and its first 80 bytes at most, as they are; an Open its
-mode, as a number; a Truncate its length.
+command with its kind.  A write shows its position, its size and its bytes as they are, up to the first zero and 80 at
+most; an Open its mode, as a number; a Truncate its length.
 
 ### [`CLogFile::Dump`]
 

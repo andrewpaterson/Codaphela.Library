@@ -1,7 +1,7 @@
 ## [`CValueNamedIndexesConfig`]
 
 A CNamedIndexesConfig that returns the values it was initialised with.  Create allocates and initialises one, and
-returns it in a [`CLifeInit`] telling the [`CNamedIndexes`] it is given to to kill and free it.
+returns it in a [`CLifeInit`], which tells the [`CNamedIndexes`] that takes it to kill and free it.
 [`CCodabaseFactory::Create`] makes the Codabase's names' config with it, and TestNamedIndexes its own.
 
 Create with an eviction callback but no orderer asks the strategy for its orderer

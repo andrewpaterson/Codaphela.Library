@@ -5,8 +5,8 @@ on the stack for each call.  [`CMemoryCache::PreAllocate`] fills it in, Allocate
 eviction callback, and [`CMemoryCache::PostAllocate`] reads it to link the new element in.  [`CMemoryCache`] is a
 friend and reads the fields directly.
 
-The descriptors it lists are still whole while it exists: nothing has been written over them until the caller fills
-the new element.
+The descriptors it lists are whole until [`CMemoryCache::PostAllocate`] writes the new element's descriptor, which can
+be over one of them.
 
 ### [`CMemoryCacheAllocation::muiSize`]
 
@@ -14,8 +14,8 @@ The size asked for in bytes, without the descriptor.  Init sets it.
 
 ### [`CMemoryCacheAllocation::mapEvictedCacheDescriptors`]
 
-The descriptors of the elements the new one would lie over, oldest first, as addresses.
-[`CMemoryCache::PreAllocate`] fills it.
+The descriptors of the elements in the new one's way, oldest first, as addresses.  [`CMemoryCache::PreAllocate`] fills
+it with what [`CCircularMemoryList::FindOverlapping`] finds.
 
 ### [`CMemoryCacheAllocation::mpsDescriptor`]
 
@@ -36,7 +36,7 @@ Frees the array of evicted descriptors.
 
 ### [`CMemoryCacheAllocation::HasOverlaps`]
 
-Whether the new element would lie over any element, so that something must be evicted.
+Whether any element is in the new one's way, so that something must be evicted.
 
 ### [`CMemoryCacheAllocation::Get`]
 

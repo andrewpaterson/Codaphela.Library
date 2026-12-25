@@ -1,10 +1,10 @@
 ## [`CDurableFile`]
 
 A file changed only in a durable bracket, kept as a primary and a backup.  It is a file in a
-[`CDurableFileController`]'s directory.  Its reads and writes go through a [`CLogFile`]: between the controller's
-Begin and End, writes are kept in memory as commands and reads see them over what is on disk.  At End,
-[`CDurableSet::WriteFiles`] writes each file that was changed: WritePrimary writes the commands to the primary, and after
-the rewrite mark WriteBackup writes the same commands to the backup (the rewrite file) in the controller's rewrite
+[`CDurableFileController`]'s directory.  Its reads and writes go through a [`CLogFile`]: between the controller's Begin
+and End, writes are kept in memory as commands and reads see them over what is on disk.  At End,
+[`CDurableSet::WriteFiles`] writes each file that was changed: WritePrimary writes the commands to the primary, and
+after the rewrite mark WriteBackup writes the same commands to the backup (the rewrite file) in the controller's rewrite
 directory.  So the disk sees either all of a bracket's changes or, after [`CDurableSet::Recover`], none.
 
 Both write through a handle of their own and leave the log as it is until Abort.  So another thread can read the file
@@ -14,10 +14,9 @@ A controller with no rewrite directory makes its files not durable: they have no
 nothing.  The Codabase's files are durable files: [`CIndexedFile`]'s data files, [`CIndexTreeFile`]'s root,
 [`CIndexedFiles`]' and [`CIndexedMap`]'s descriptors, and [`CSequence`]'s next index.
 
-A file joins the controller's set the first time it is read, written, sought in or truncated in a bracket
-(OpenPrimaryFile calls AddFile), or when it is given to [`CDurableFileController::Begin`] or
-[`CDurableFileController::Recover`].  Reads, writes, Tell, Size and Truncate fail, logged, outside a bracket; Create
-and Exists don't check.
+A file joins the controller's set the first time it is read, written, sought in, truncated, created or deleted in a
+bracket (AddFile), or when it is given to [`CDurableFileController::Begin`] or [`CDurableFileController::Recover`].
+Reads, writes, Tell, Size, Truncate and DeleteAtCommit fail, logged, outside a bracket; Create and Exists don't check.
 
 ### [`CDurableFile::mszFilename`]
 
@@ -40,8 +39,8 @@ WriteBackup writes to the backup's disk file directly.
 
 ### [`CDurableFile::mcPrimaryDiskFile`]
 
-The primary on disk, under the log file, which only reads it: WritePrimary writes through another.  IsOpen asks it, and Size reads its size before the file is used in a
-bracket.
+The primary on disk, under the log file, which only reads it: WritePrimary writes through another.  IsOpen asks it, and
+Size reads its size before the file is used in a bracket.
 
 ### [`CDurableFile::mcRewriteDiskFile`]
 
@@ -77,7 +76,8 @@ durable, the backup's path in its rewrite directory.  It opens nothing, and does
 
 ### [`CDurableFile::Kill`]
 
-Frees the files and the names, without closing anything.
+Frees the files and the names.  A file still open in a bracket is logged as an error ([`CFileBasic::Kill`]); its changes
+are dropped and its disk file is closed.
 
 - Returns: false if the primary was still open through the log (used in a bracket not ended), or, for a durable file,
   the backup was open.
@@ -97,8 +97,8 @@ files that were.
 
 ### [`CDurableFile::PrepareToWrite`]
 
-Makes the primary ready to be written through another handle.  It passes the controller's syncing to the log, and has the
-log close the primary or, with bKeepReading, open it in a way that lets it be written meanwhile
+Makes the primary ready to be written through another handle.  It passes the controller's syncing to the log, and has
+the log close the primary or, with bKeepReading, open it in a way that lets it be written meanwhile
 ([`CLogFile::ReleaseBackingFile`]).  [`CDurableSet::StartEnd`] calls it for each file that was changed.
 
 - Returns: false, logged, if the primary couldn't be opened again.
@@ -113,15 +113,16 @@ mark.
 
 ### [`CDurableFile::WriteBackup`]
 
-Writes the same changes to the backup.  It does nothing for a file that isn't durable.  [`CDurableSet::WriteFiles`] calls
-it for each changed file after the rewrite mark.
+Writes the same changes to the backup.  It does nothing for a file that isn't durable.  [`CDurableSet::WriteFiles`]
+calls it for each changed file after the rewrite mark.
 
 - Returns: false, logged, if it couldn't be written.
 
 ### [`CDurableFile::WriteLog`]
 
 Has the log carry its commands out on pcFile ([`CLogFile::WriteTo`]), and closes pcFile if that left it open.  When the
-controller syncs, the log flushes the file, and syncs its directory if the file was made or deleted.
+controller syncs, the log flushes the file.  It syncs the file's directory too if the file was deleted, or was opened in
+a mode that can make it, as the first write of a bracket does unless the file was read first.
 
 - Returns: false, logged, if a command, a flush or the close failed.
 
@@ -146,16 +147,15 @@ Whether the controller's bracket is open ([`CDurableSet::HasBegun`]).  True with
 
 ### [`CDurableFile::IsEnding`]
 
-Returns whether the controller's bracket is being written ([`CDurableSet::IsEnding`]).  The file can be read then and not
-changed: a write, a truncation, Create and DeleteAtCommit fail, with an error logged.  False without a controller.
+Returns whether the controller's bracket is being written ([`CDurableSet::IsEnding`]).  The file can be read then and
+not changed: a write, a truncation, Create and DeleteAtCommit fail, with an error logged.  False without a controller.
 
 ### [`CDurableFile::Write`]
 
 Writes iCount items of iSize bytes into the log.  With iDistance it first seeks to iDistance from the start; with
 eOrigin too, to iDistance from eOrigin; without either it writes where the file is (CFileIO's typed writes call that
 one).  Each opens the primary for writing through the log (OpenPrimaryFile, which adds the file to the controller, and
-refuses while the bracket is being written),
-so a file that doesn't exist is created when it is committed.
+refuses while the bracket is being written), so a file that doesn't exist is created when it is committed.
 
 - Returns: how many items were written; 0, logged, outside a bracket or if the seek failed.
 
@@ -166,7 +166,9 @@ iDistance it first seeks to iDistance from the start; with eOrigin too, to iDist
 reads where the file is (CFileIO's typed reads call that one).  Each opens the primary for reading through the log,
 adding the file to the controller.
 
-- Returns: how many items were read; 0, logged, outside a bracket; 0, not logged, if the file doesn't exist.
+- Returns: how many items were read; 0, logged, outside a bracket; 0, not logged, if the file doesn't exist.  If fewer
+  items are left in the file than were asked for, it is 0 when the bracket has written nothing to the file, and the
+  number left when it has ([`CLogFile::Read`]).
 
 ### [`CDurableFile::Create`]
 
@@ -210,13 +212,13 @@ writes one after the other count once.
 
 ### [`CDurableFile::GetWriteData`]
 
-Returns the bytes of the log's write at iWrite.  The tests use it.  It doesn't check iWrite: past the last write, the
-log returns NULL and this reads through it.
+Returns the bytes of the log's write at iWrite.  The tests use it.  It doesn't check iWrite: past the last write the
+log returns NULL, and what this returns isn't NULL but isn't valid either.
 
 ### [`CDurableFile::AddFile`]
 
 Marks the file added and adds it to the controller's set ([`CDurableSet::Add`], which keeps each file once).
-OpenPrimaryFile calls it at every read, write, seek and truncate.
+OpenPrimaryFile calls it at every read, write, seek, truncate and Create, and DeleteAtCommit calls it too.
 
 ### [`CDurableFile::CheckIdentical`]
 

@@ -95,8 +95,10 @@ waiting writer from being passed for ever by new readers.
 
 Deadlocks are prevented with wait-die.  A request that conflicts waits only if its transaction is older than every
 transaction it conflicts with; otherwise Lock returns LR_Died ([`ELockResult`]) and the transaction must abort.  A
-younger transaction so never waits for an older one, and no ring of waiting transactions can form.  A transaction
-that restarts with its start number gets older against the others and is granted in the end.
+younger transaction so never starts to wait for an older one, and no ring of waiting transactions can form.  An older
+one's upgrade can go ahead of a younger one's request that waits already; the younger one finds it when it is next
+woken, and dies.  A transaction that restarts with its start number gets older against the others and is granted in the
+end.
 
 Each waiting request waits on a condition variable of its own and is woken only when its record's entry
 changes.  There is no time limit: a request waits for as long as the holders keep the lock.
@@ -122,8 +124,9 @@ and are in memory only.
 
 ### [`CLockManager::mcMutex`]
 
-The mutex that guards the entries and mcWaiting.  Every public function locks it for its whole call; Lock gives it up
-while it waits, and while it calls mfWaiting.
+The mutex that guards the entries and mcWaiting.  The public functions that use the entries lock it for their whole
+call, but for two.  Lock gives it up while it waits, and while it calls mfWaiting.  ReleaseAll locks it to list the
+transaction's entries, and again as it releases each.
 
 ### [`CLockManager::mcEntries`]
 

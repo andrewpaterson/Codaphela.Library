@@ -9,7 +9,7 @@ The store's records and their index tree go in the directory's `Index` subdirect
 
 The cache sizes, in bytes:
 
-| Cache | Create, on a host | Create, on the W65C816 | CreateSmall |
+| Cache | Create | Create, on the W65C816 | CreateSmall |
 |---|---|---|---|
 | Data | 16 MB | 2 MB | 256 KB |
 | Index | 8 MB | 1 MB | 256 KB |

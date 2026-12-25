@@ -23,7 +23,8 @@ Returns the strategy that chooses which names leave memory, with whether the tre
 
 ### [`CNamedIndexesConfig::GetIndexTreeEvictionCallback`]
 
-Returns the callback told of each name evicted from memory, or NULL.  The tree calls it, not [`CNamedIndexes`].
+Returns the callback told of each name evicted from memory, or NULL.  [`CNamedIndexes::Init`] gives it to the tree,
+which calls it.
 
 ### [`CNamedIndexesConfig::GetSubDirectory`]
 

@@ -14,8 +14,9 @@ Its files:
   each index to its [`SIndexedFileDataDescriptor`], the record's size and slot, and has the same bytes on every build.
 
 Init begins and ends the controller's bracket itself, so it must be called with none open: inside one, its Begin fails
-and its End ends the caller's bracket.  Files it can't read make it fail, and it leaves them as they were.  Flush needs a bracket open, as every read and write of a record does.  Kill
-writes nothing: Flush first.  Nothing ever evicts a descriptor, so EvictData does nothing.
+and its End ends the caller's bracket.  Files it can't read make it fail, and it leaves them as they were.  Flush needs
+a bracket open, as every read and write of a record does.  Kill writes nothing: Flush first.  Nothing ever evicts a
+descriptor, so EvictData does nothing.
 
 ### [`CIndexedMap::mcDescriptors`]
 
@@ -65,7 +66,7 @@ Writes every dirty record to its file ([`CIndexedFilesEvicting::Flush`]), then w
 descriptors file if it has changed (WriteDescriptors).  If that write fails the map stays marked as unwritten, for the
 next Flush.
 
-- `bClearCache`: true also to take every record out of the data cache.
+- `bClearCache`: true also to take every record out of the data cache, if no record's write failed.
 - Returns: false if a write failed.
 
 ### [`CIndexedMap::NumIndices`]

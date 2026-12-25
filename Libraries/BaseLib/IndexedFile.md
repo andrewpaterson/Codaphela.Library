@@ -169,8 +169,9 @@ at least the slot's size.  [`CIndexedFiles::ReadPart`] calls it, for a caller wi
 ### [`CIndexedFile::Delete`]
 
 Empties the slot iIndex, or iCount slots from it, and puts them in the list to be used again.  It fills them with
-[`INDEX_FILE_EMPTY_CHAR`] bytes, 2 KB at a time, each with the number of the slot emptied before it at its start.
-Slots past the end are left alone.  If every slot is then an emptied one, the file is deleted (DeleteFile).
+[`INDEX_FILE_EMPTY_CHAR`] bytes, each with the number of the slot emptied before it at its start.  It writes as many
+whole slots at a time as fit in 2 KB, or one if a slot is larger.  Slots past the end are left alone.  If every slot is
+then an emptied one, the file is deleted (DeleteFile).
 
 A slot mustn't be deleted twice.  That is found only when the count says that every slot is empty, or when the slot is
 used a second time; the list is then dropped, and no slot in use is written over.

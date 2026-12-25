@@ -52,7 +52,8 @@ Whether no record in the data cache is waiting to be written.  It doesn't look a
 Adds a record of uiDataSize bytes at oi.  It looks for oi without letting the descriptor tree evict anything.
 
 - Returns: false, logging an error, if oi isn't valid or already holds a record, or uiDataSize is 0.  Otherwise what
-  [`CIndexedFilesEvicting::SetData`] returns, which is true if any of its steps succeeded.
+  [`CIndexedFilesEvicting::SetData`] returns: false if the record had to go to its file and couldn't be written, or its
+  descriptor couldn't be set.
 
 ### [`CIndexedDataCommon::Set`]
 
@@ -72,9 +73,7 @@ Sets the record at oi to uiDataSize bytes, adding it if there is none.  [`CIndex
 Copies the record at oi into pvData.  `Get(oi, puiDataSize, pvData, uiMaxSize)` also sets puiDataSize to the record's
 size (0 if there is none), and with pvData NULL gives only the size.
 
-- `uiMaxSize`: the most bytes copied, 0 for all.  A record that isn't in the data cache and can't be (there is no
-  cache, or it is larger than the whole cache) is copied whole whatever this says
-  ([`CIndexedFilesEvicting::GetData`]).
+- `uiMaxSize`: the most bytes copied, 0 for all.
 - Returns: false if oi isn't valid (logging an error), holds no record, or can't be read.
 
 ### [`CIndexedDataCommon::Size`]

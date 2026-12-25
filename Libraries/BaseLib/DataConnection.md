@@ -5,11 +5,13 @@ Set, Put and Remove, and Flush and CommitSoFar to get them to the disk.  [`CObje
 ([`ObjectsInit(CDataConnection*, CSequenceConnection*)`]) and writes each object to it as one record, so the object
 system doesn't know whether it has a store, a transaction or a stack of stores.
 
-Three classes implement it:
+BaseLib has three classes that implement it:
 
 - [`CCodabase`], whose writes go through its direct session and fail without one.
 - [`CWriteTransaction`], which keeps its writes to itself until it commits.
 - [`CLayeredConnection`], which writes to the top store of a stack.
+
+StandardLib's [`CEvolverFile`] is another: it holds a store's records in memory while they are evolved.
 
 The three ways to write differ in what must be there already:
 
@@ -73,8 +75,8 @@ in batches.
 ### [`CDataConnection::StartCommit`]
 
 Commits what has been written so far, as CommitSoFar does, but a connection that can writes it on another thread and
-returns before it is on the disk.  What is written and read meanwhile is as if it were done.  This one calls CommitSoFar.
-[`CObjects::Checkpoint`] calls it.
+returns before it is on the disk.  What is written and read meanwhile is as if it were done.  This one calls
+CommitSoFar.  [`CObjects::Checkpoint`] calls it.
 
 - Returns: false if it couldn't be started, or if the one before it failed.
 
@@ -84,7 +86,7 @@ Returns how far the commit StartCommit started is:
 
 - CP_None: whatever was started is durable, or nothing was.
 - CP_UnderWay: it is still being written.
-- CP_Failed: it wasn't made, and no later one can be until the store is started again.
+- CP_Failed: it wasn't made, and no later one can be until the store is killed and made again.
 
 This one returns CP_None, as its StartCommit has committed when it returns.
 

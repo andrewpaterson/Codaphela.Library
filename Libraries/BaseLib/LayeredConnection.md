@@ -1,9 +1,9 @@
 ## [`CLayeredConnection`]
 
-A stack of Codabases seen as one connection, the top one writable.  [`CObjects`] is given it as its
-[`CDataConnection`] and sees one store.  The top layer takes every write; the layers below are read-only and are
-only ever read.  A game uses it to change a level it only reads: the level is a read-only layer and the game's
-changes go in the writable one.
+A stack of Codabases seen as one connection, the top one writable.  [`CObjects`] is given it as its [`CDataConnection`]
+and sees one store.  The top layer takes every write; the layers below are read-only and are only ever read.  It is for
+a game that changes a level it only reads: the level is a read-only layer and the game's changes go in the writable
+one.  Only tests make one.
 
 How it is set up:
 
@@ -97,8 +97,8 @@ already uses.
 
 ### [`CLayeredConnection::Kill`]
 
-Frees the lists of layers and of which have tombstones, and forgets the connections and the sequence.  They belong to the caller: none is closed
-or killed here.
+Frees the lists of layers and of which have tombstones, and forgets the connections and the sequence.  They belong to
+the caller: none is closed or killed here.
 
 ### [`CLayeredConnection::GetSequence`]
 
@@ -135,7 +135,7 @@ Changes the bytes of a record the stack holds, found by its index or its name.  
 changed there.  A record of a lower layer is copied up with the new bytes (PutCopyingUp); the forms without a size,
 and a size of 0, keep the record's length and read that many bytes from pvData.
 
-- Returns: false if no layer holds the record or the name.
+- Returns: false if no layer holds the record or the name, or the write fails.
 
 ### [`CLayeredConnection::Put`]
 

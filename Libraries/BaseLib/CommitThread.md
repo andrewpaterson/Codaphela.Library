@@ -5,8 +5,8 @@ waiting for it ([`CWriteTransaction::StartCommit`]) seals its [`CWriteSet`], han
 one.  Each [`CCodabase`] has one, and there is one sealed set at a time.
 
 The thread is started by the first commit handed to it, so a Codabase that never starts one has no thread, and it ends
-when the Codabase is killed.  On the HCP65 there is none: Start returns false, and the session commits before
-StartCommit returns.
+when the Codabase is killed.  A program built with Libc65 has none, as a second thread would share the only processor:
+Start returns false, and the session commits before StartCommit returns.
 
 What happens to a sealed set:
 
@@ -83,7 +83,8 @@ Stops the thread and kills the mutex and the condition variable.
 
 Starts the thread if it isn't running.  Only the session's direct calls ask, and they run one at a time.
 
-- Returns: false if there can be no thread: on the HCP65, or, logged, if the system wouldn't start one.
+- Returns: false if there can be no thread: in a program built with Libc65, or, logged, if the system wouldn't start
+  one.
 
 ### [`CCommitThread::Stop`]
 
@@ -92,13 +93,13 @@ thread can't be started again.
 
 ### [`CCommitThread::Commit`]
 
-Asks the thread to commit pcRecords, the sealed set's changes, for pcSession, and returns at once.  The session must have
-taken the end of the one before.
+Asks the thread to commit pcRecords, the sealed set's changes, for pcSession, and returns at once.  The session must
+have taken the end of the one before.
 
 ### [`CCommitThread::Take`]
 
-Returns how far the commit is.  If it has ended, it also forgets it, so the end is returned once and the session may then
-kill the sealed set.
+Returns how far the commit is.  If it has ended, it also forgets it, so the end is returned once and the session may
+then kill the sealed set.
 
 ### [`CCommitThread::Wait`]
 
@@ -111,8 +112,8 @@ long as they need ([`CCodabase::HoldStartedCommits`]).  A Wait then doesn't end 
 
 ### [`CCommitThread::HoldsResources`]
 
-Whether the sealed set still has its locks and names.  While it has, nobody else can have changed what it changed, so the
-session may read it.
+Whether the sealed set still has its locks and names.  While it has, nobody else can have changed what it changed, so
+the session may read it.
 
 ### [`CCommitThread::Lock`]
 
@@ -124,7 +125,7 @@ Unlocks mcMutex.
 
 ### [`CCommitThread::Run`]
 
-The thread.  It waits for a commit to be asked for, makes it with mcMutex unlocked, gives back the sealed set's locks and
-names if it succeeded, notes the result and wakes who waits.  It ends when mbStop is set and no commit is asked for.
+The thread.  It waits for a commit to be asked for, makes it with mcMutex unlocked, gives back the sealed set's locks
+and names if it succeeded, notes the result and wakes who waits.  It ends when mbStop is set and no commit is asked for.
 
 - `pvCommitThread`: the CCommitThread, for the form [`CNativeThread::Start`] is given.
