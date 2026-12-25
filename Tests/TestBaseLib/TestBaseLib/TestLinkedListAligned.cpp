@@ -97,6 +97,9 @@ void TestLinkedListBlockAlignedGrow(void)
 	int*						pi;
 	void*						pvOld;
 	void*						pvNew;
+	SLLAlignedNode*				psNode;
+	lsize						uiRoom;
+	lsize						uiSize;
 
 	cList.Init();
 	pi = (int*)cList.InsertAfterTail(20, 4, 0);
@@ -125,15 +128,17 @@ void TestLinkedListBlockAlignedGrow(void)
 
 	cList.Init();
 	pvOld = cList.InsertAfterTail(1, 4, 0);
-	pvNew = cList.Grow(pvOld, 2);
-	AssertPointer(pvOld, pvNew);
-	pvNew = cList.Grow(pvOld, 3);
-	AssertPointer(pvOld, pvNew);
-	pvNew = cList.Grow(pvOld, 3);
-	AssertPointer(pvOld, pvNew);
-	pvNew = cList.Grow(pvOld, 4);
-	AssertPointer(pvOld, pvNew);
-	pvNew = cList.Grow(pvOld, 8);
+
+	//Aligning the element may have left bytes before it, so what is left to grow in is worked out, not known.
+	psNode = DataGetHeader<SLLAlignedNode, void>(pvOld);
+	uiRoom = (lsize)((ptr)psNode->sAligned.pvAllocEnd - (ptr)pvOld);
+	AssertTrue((uiRoom >= 1) && (uiRoom <= 4));
+	for (uiSize = 1; uiSize <= uiRoom; uiSize++)
+	{
+		pvNew = cList.Grow(pvOld, uiSize);
+		AssertPointer(pvOld, pvNew);
+	}
+	pvNew = cList.Grow(pvOld, uiRoom + 1);
 	AssertFalse(pvOld == pvNew);
 	cList.Kill();
 }
