@@ -711,21 +711,154 @@ void TestNamedIndexedDataSet(void)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void TestNamedIndexedDataSetBad(void)
+struct STestNamedStrings
 {
+	CNamedIndexedData					cDatabase;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cIndexEvictionStrategy;
+	CIndexTreeEvictionStrategyRandom	cNamedEvictionStrategy;
+
+	void Init(void)
+	{
+		CFileUtil						cFileUtil;
+		CLifeInit<CIndexedDataConfig>	cIndexConfig;
+		CLifeInit<CNamedIndexesConfig>	cNamedConfig;
+
+		cFileUtil.RemoveDir("Output" _FS_ "Database4b");
+		cController.Init("Output" _FS_ "Database4b" _FS_ "R", "Output" _FS_ "Database4b" _FS_ "W");
+		cController.SetSync(DS_No);
+		cIndexEvictionStrategy.Init(32);
+		cNamedEvictionStrategy.Init(32);
+		cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+		cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy));
+		AssertTrue(cController.Begin());
+		AssertTrue(cDatabase.Init(&cController, cIndexConfig, cNamedConfig));
+	}
+
+	//What was put is read back from the files.
+	void Commit(void)
+	{
+		AssertTrue(cDatabase.Flush());
+		AssertTrue(cController.End());
+		AssertTrue(cController.Begin());
+	}
+
+	void Kill(void)
+	{
+		CFileUtil	cFileUtil;
+
+		Commit();
+		AssertTrue(cController.End());
+		cDatabase.Kill();
+		cController.Kill();
+		cNamedEvictionStrategy.Kill();
+		cIndexEvictionStrategy.Kill();
+		cFileUtil.RemoveDir("Output" _FS_ "Database4b");
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertNamedString(const char* szExpected, OIndex oi, CNamedIndexedData* pcDatabase)
+{
+	char	szData[32];
+	lsize	uiSize;
+
+	memset(szData, 0, 32);
+	AssertTrue(pcDatabase->Get(oi, &uiSize, szData, 32));
+	AssertLSize(strlen(szExpected) + 1, uiSize);
+	AssertString(szExpected, szData);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A Set that is refused leaves the records as they were.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNamedIndexedDataSetBad(void)
+{
+	STestNamedStrings	sNamed;
+	SLogConfig			sLogConfig;
+	CChars				szName;
+
+	sNamed.Init();
+	AssertTrue(sNamed.cDatabase.Add(1LL, "First", (void*)"One", 4));
+	AssertTrue(sNamed.cDatabase.Add(2LL, (void*)"Two", 4));
+
+	szName.Init("Third");
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(sNamed.cDatabase.Set(3LL, (void*)"Bad", 4));
+	AssertFalse(sNamed.cDatabase.Set(INVALID_O_INDEX, (void*)"Bad", 4));
+	AssertFalse(sNamed.cDatabase.Set("Third", (void*)"Bad", 4));
+	AssertFalse(sNamed.cDatabase.Set(&szName, (void*)"Bad", 4));
+	AssertFalse(sNamed.cDatabase.Set("", (void*)"Bad", 4));
+	AssertFalse(sNamed.cDatabase.Set((char*)NULL, (void*)"Bad", 4));
+	AssertFalse(sNamed.cDatabase.Set((CChars*)NULL, (void*)"Bad", 4));
+	gcLogger.SetConfig(&sLogConfig);
+	szName.Kill();
+
+	sNamed.Commit();
+	AssertNamedString("One", 1LL, &sNamed.cDatabase);
+	AssertNamedString("Two", 2LL, &sNamed.cDatabase);
+	AssertFalse(sNamed.cDatabase.Contains(3LL));
+	AssertLong(2, sNamed.cDatabase.NumIndices());
+	AssertLong(1, sNamed.cDatabase.NumNames());
+	sNamed.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds a record or changes it, and with a name only if the two belong together.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNamedIndexedDataPut(void)
 {
+	STestNamedStrings	sNamed;
+	SLogConfig			sLogConfig;
+	CChars				szName;
+
+	sNamed.Init();
+	szName.Init("Second");
+	AssertTrue(sNamed.cDatabase.Put(1LL, "First", (void*)"One", 4));
+	AssertTrue(sNamed.cDatabase.Put(2LL, &szName, (void*)"Two", 4));
+	AssertTrue(sNamed.cDatabase.Put(3LL, (void*)"Three", 6));
+	AssertTrue(sNamed.cDatabase.Put(4LL, (char*)NULL, (void*)"Four", 5));
+	sNamed.Commit();
+	AssertNamedString("One", 1LL, &sNamed.cDatabase);
+	AssertNamedString("Two", 2LL, &sNamed.cDatabase);
+	AssertNamedString("Three", 3LL, &sNamed.cDatabase);
+	AssertNamedString("Four", 4LL, &sNamed.cDatabase);
+	AssertLong(4, sNamed.cDatabase.NumIndices());
+	AssertLong(2, sNamed.cDatabase.NumNames());
+
+	AssertTrue(sNamed.cDatabase.Put(1LL, "First", (void*)"One is longer", 14));
+	AssertTrue(sNamed.cDatabase.Put(2LL, (void*)"2", 2));
+	AssertTrue(sNamed.cDatabase.Put(3LL, (void*)"Third", 6));
+
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(sNamed.cDatabase.Put(1LL, &szName, (void*)"Bad", 4));
+	AssertFalse(sNamed.cDatabase.Put(5LL, "First", (void*)"Bad", 4));
+	AssertFalse(sNamed.cDatabase.Put(3LL, "Third", (void*)"Bad", 4));
+	AssertFalse(sNamed.cDatabase.Put(3LL, (char*)NULL, (void*)"Bad", 4));
+	AssertFalse(sNamed.cDatabase.Put(5LL, "", (void*)"Bad", 4));
+	gcLogger.SetConfig(&sLogConfig);
+	szName.Kill();
+
+	sNamed.Commit();
+	AssertNamedString("One is longer", 1LL, &sNamed.cDatabase);
+	AssertNamedString("2", 2LL, &sNamed.cDatabase);
+	AssertNamedString("Third", 3LL, &sNamed.cDatabase);
+	AssertLong(1, sNamed.cDatabase.GetIndex("First"));
+	AssertLong(2, sNamed.cDatabase.GetIndex("Second"));
+	AssertFalse(sNamed.cDatabase.Contains(5LL));
+	AssertLong(4, sNamed.cDatabase.NumIndices());
+	AssertLong(2, sNamed.cDatabase.NumNames());
+	sNamed.Kill();
 }
 
 
@@ -1807,8 +1940,8 @@ void TestNamedIndexedData(void)
 	TestNamedIndexedDataGetLargerThanCache();
 	TestNamedIndexedDataSetIndex();
 	TestNamedIndexedDataSet();
-	TestNamedIndexedDataSetBad();	//Why isn't this implemented?
-	TestNamedIndexedDataPut();		//Why isn't this implemented?
+	TestNamedIndexedDataSetBad();
+	TestNamedIndexedDataPut();
 	TestNamedIndexedDataRemove();
 	TestNamedIndexedDataIterate();
 	TestNamedIndexedDataGetDoesNotExceedCache();
