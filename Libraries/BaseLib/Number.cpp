@@ -1521,6 +1521,11 @@ bool CNumber::IsClean(void)
 	pcTest->Init(this, miMaxWholeNumbers, miMaxDecimals);
 	pcTest->Clean();
 	bResult = Equals(pcTest);
+	if (bResult)
+	{
+		//Cleaning also zeros the digits outside the two ends.
+		bResult = (memcmp(mauiDigits, pcTest->mauiDigits, ByteSize() - sizeof(CNumberDetail)) == 0);
+	}
 	gcNumberControl.Remove();
 	return bResult;
 }
