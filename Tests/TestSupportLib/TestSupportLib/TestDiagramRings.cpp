@@ -44,24 +44,6 @@ static EDiagramLineStyle TestDiagramRingStyle(const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The key the website's ring diagrams have under them.
-//
-//////////////////////////////////////////////////////////////////////////
-//noinspection DuplicatedCode: the key HCP65-IDE's CClassRings::AddKey writes, which SupportLib's tests can't call.
-static void AddTestDiagramRingKey(CDiagram* pcDiagram)
-{
-	pcDiagram->AddKey(DLS_Base, DA_HollowTriangle, "derives from it");
-	pcDiagram->AddKey(DLS_Overrides, DA_HollowTriangle, "overrides the virtuals of an ancestor further up: the functions");
-	pcDiagram->AddKey(DLS_Value, DA_Triangle, "held by value: the field");
-	pcDiagram->AddKey(DLS_Holds, DA_Triangle, "a pointer (*, Ptr, a collection of them): the field");
-	pcDiagram->AddKey(DLS_Uses, DA_Triangle, "named in declarations: the functions declaring it");
-	pcDiagram->AddKey(DLS_Body, DA_Triangle, "named only in bodies: the functions using it");
-	pcDiagram->AddKey(DLS_Outer, DA_Triangle, "one step further out");
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The diagrams in Rings.txt (HCP65-IDE's prototype's, export_rings.py),
 // each made into pacDiagrams as the class explorer's builder makes them,
 // with the key.  Their names, "<centre> out|in", in paszNames.
@@ -109,7 +91,7 @@ static size ReadTestDiagramRings(CArrayChars* paszNames, CDiagram* pacDiagrams, 
 			AssertTrue(uiDiagrams < uiMost);
 			if (pcDiagram != NULL)
 			{
-				AddTestDiagramRingKey(pcDiagram);
+				pcDiagram->AddClassLinesKey();
 			}
 			pcDiagram = &pacDiagrams[uiDiagrams++];
 			pcDiagram->Init();
@@ -153,7 +135,7 @@ static size ReadTestDiagramRings(CArrayChars* paszNames, CDiagram* pacDiagrams, 
 	}
 	if (pcDiagram != NULL)
 	{
-		AddTestDiagramRingKey(pcDiagram);
+		pcDiagram->AddClassLinesKey();
 	}
 	aszLines.Kill();
 	szText.Kill();

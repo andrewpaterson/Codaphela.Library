@@ -275,6 +275,7 @@ public:
 	size			AddClassBox(const char* szSymbol, const char* szName, const char* szAnnotation, bool bAbstract, EDiagramBoxStyle eStyle);
 	SDiagramText*	AddMember(size uiBox, const char* szText, bool bAbstract, const char* szSymbol);
 	void			AddKey(EDiagramLineStyle eStyle, EDiagramArrow eHead, const char* szText);
+	void			AddClassLinesKey(void);
 	void			PlaceKey(SInt32Vec2 sPosition, SInt32Vec2 sSize);
 	void			Copy(CDiagram* pcSource);
 

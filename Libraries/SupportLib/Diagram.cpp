@@ -451,6 +451,24 @@ void CDiagram::AddKey(EDiagramLineStyle eStyle, EDiagramArrow eHead, const char*
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The key to a class diagram's lines, the website's: what each kind of
+// line between two classes means.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDiagram::AddClassLinesKey(void)
+{
+	AddKey(DLS_Base, DA_HollowTriangle, "derives from it");
+	AddKey(DLS_Overrides, DA_HollowTriangle, "overrides the virtuals of an ancestor further up: the functions");
+	AddKey(DLS_Value, DA_Triangle, "held by value: the field");
+	AddKey(DLS_Holds, DA_Triangle, "a pointer (*, Ptr, a collection of them): the field");
+	AddKey(DLS_Uses, DA_Triangle, "named in declarations: the functions declaring it");
+	AddKey(DLS_Body, DA_Triangle, "named only in bodies: the functions using it");
+	AddKey(DLS_Outer, DA_Triangle, "one step further out");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where a layout put the key, and how big it is.
 //
 //////////////////////////////////////////////////////////////////////////

@@ -27,7 +27,8 @@ the model already, though the site uses little of it.
   styled with Material's colours, so dark mode works; the IDE maps them to its theme.
 - **A line's label** is rows one above another, in a font of its own; a layout may place it
   ([`SDiagramLine`]'s `bLabelPlaced`), else it is at the line's middle.  A **key** ([`CDiagram::AddKey`]) lists
-  what the lines mean, under the diagram where its layout puts it.
+  what the lines mean, under the diagram where its layout puts it.  [`CDiagram::AddClassLinesKey`] adds the rows for a
+  class diagram's lines, which the website's ring diagrams and the IDE's class explorer both show.
 - **Arrowheads** at either end: none, open, a triangle or a diamond, filled or hollow ([`EDiagramArrow`]), enough
   for flowcharts and UML's inheritance, composition and aggregation.  Each is 13 pixels long at the site's 16 pixels
   an em ([`DIAGRAM_ARROW_LENGTH`]), flowcharts' and class diagrams' alike.
