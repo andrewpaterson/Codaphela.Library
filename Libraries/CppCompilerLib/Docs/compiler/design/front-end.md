@@ -619,16 +619,16 @@ case left out.
 
 Access control is enforced; what it broke in BaseLib and HCP65 was fixed with it (2026-11-15).
 
-| Groups | State on 2026-12-23 |
+| Groups | State on 2026-12-25 |
 |---|---|
 | Clauses 2, 3, 4, 6 to 10, 12 to 14 and 16 | Every case passes on both processors. |
-| Clause 11 | All but AccessPrivateTypeInMemberDefinitions and AccessFriendByNameOnlyRefused ([Access Control](../reference/access.md)). |
+| Clause 11 | All but AccessFriendByNameOnlyRefused ([Access Control](../reference/access.md)). |
 | Clause 5 | All but ConstantInactiveUnionMemberRefused on the 65C64 (the interpreter keeps bytes, not which union member is active; it is left unfixed). |
 | Clause 15 (the Exceptions group, built with the option on) | All 180 pass. |
 | Stage1 to Stage10, Works | The hand-written cases of the first C++11 and C++14 work: all pass. |
 
 The gaps found since the sweeps, the checks owed on Windows and the freestanding headers are done:
-[`Cpp14CompliancePlan.txt`], finished 2026-12-23, is the record the sources cite by item.  The
+[`Cpp14CompliancePlan.txt`] is the record the sources cite by item, and lists what was found since.  The
 record of the first compliance work, its numbered questions and how each stage was built,
 [`CppParserTodo.txt`], is kept only as the record the sources cite by number; its questions' answers
 are on this page and in the reference, under their subjects.

@@ -40,6 +40,11 @@ struct SCPPSubstitution;
 //members.  Where a name is used is the syntax it is in (a class's definition, for what is written in the class)
 //and the function being written (for a member function defined outside its class, and a friend function).
 //
+//A name in a declaration outside any class, its return type or a parameter's type (A::I A::f(I p)), is used in what
+//is declared: a member of the class that qualifies the declared name, or a friend of a class that declares one.  A
+//name in the specifiers is used in each of the declarators (A::I A::x, y;), so each must reach it.
+//[class.access] 6
+//
 //A member is named as a member of a class (pcNaming): the class of the object it is taken from, the class that
 //qualifies its name, or the class of the member function it is used in.  It may be named if, as a member of that
 //class, it is public; or private, and the use is in a member or friend of that class; or protected, and the use
@@ -78,9 +83,15 @@ public:
 	static int	DeclaredAccess(CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier** ppcClass);
 
 protected:
+	static CCPPSyntaxSimpleDeclaration*	SpecifiersDeclaration(CCPPSyntax* pcNode);
+	static CCPPSyntaxDeclarator*		DeclaratorOf(CCPPSyntax* pcDeclaration);
+	static CCPPSymbol*					QualifyingClass(CCPPSyntaxDeclarator* pcDeclarator);
+	static bool							IsNestedIn(CCPPSymbol* pcNested, CCPPSymbol* pcClass);
+
 	int64				MemberName(CCPPSyntax* pcDeclaration);
 	CCPPSyntax*			FindUsingDeclaration(CCPPClass* pcClass, CCPPSyntax* pcDeclaration, CCPPSyntaxClassSpecifier* pcDeclaring);
 	int					AccessAs(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared);
+	bool				IsNamedAccessible(CCPPClass* pcNaming, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared, CCPPSyntax* pcNode);
 	bool				IsAccessible(CCPPClass* pcClass, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared, CCPPSyntax* pcNode);
 	bool				IsAllowed(int iAccess, CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
 	bool				IsInClass(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
@@ -88,6 +99,7 @@ protected:
 	bool				IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
 	bool				IsInDerivedFrom(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode);
 	bool				IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode);
+	bool				IsFriendDeclaration(CCPPSyntaxDeclarator* pcFriend, CCPPSyntax* pcNode);
 	CCPPClass*			FunctionClass(CCPPSyntax* pcNode);
 	SCPPSubstitution*	Substitution(CCPPSyntax* pcNode);
 	bool				Refused(CCPPSyntax* pcNode, const char* szMessage);

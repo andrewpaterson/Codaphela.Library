@@ -119,10 +119,12 @@ bool CCPPAccess::CheckSymbol(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSynt
 //////////////////////////////////////////////////////////////////////////
 bool CCPPAccess::Check(CCPPSyntax* pcDeclaration, CCPPClass* pcNaming, CCPPSyntax* pcNode)
 {
-	CCPPSyntaxClassSpecifier*	pcDeclaring;
-	CCPPSyntax*					pcUsing;
-	int							iDeclared;
-	bool						bAccessible;
+	CCPPSyntaxClassSpecifier*		pcDeclaring;
+	CCPPSyntaxSimpleDeclaration*	pcSpecifiers;
+	CCPPSyntax*						pcUsing;
+	int								iDeclared;
+	bool							bAccessible;
+	size							i;
 
 	iDeclared = DeclaredAccess(pcDeclaration, &pcDeclaring);
 	if (iDeclared == CPPA_None)
@@ -137,13 +139,19 @@ bool CCPPAccess::Check(CCPPSyntax* pcDeclaration, CCPPClass* pcNaming, CCPPSynta
 		iDeclared = DeclaredAccess(pcUsing, &pcDeclaring);
 	}
 
-	if (pcNaming && pcNaming->mpcSpecifier && (AccessAs(pcNaming, pcDeclaring, iDeclared) != CPPA_None))
+	//A::I A::x, y; names A's I for each of what it declares, and y may not.  [class.access] 6
+	pcSpecifiers = SpecifiersDeclaration(pcNode);
+	if (pcSpecifiers && (pcSpecifiers->macpDeclarators.NumElements() > 0))
 	{
-		bAccessible = IsAccessible(pcNaming, pcDeclaring, iDeclared, pcNode);
+		bAccessible = true;
+		for (i = 0; bAccessible && (i < pcSpecifiers->macpDeclarators.NumElements()); i++)
+		{
+			bAccessible = IsNamedAccessible(pcNaming, pcDeclaring, iDeclared, pcSpecifiers->macpDeclarators.GetPtr(i));
+		}
 	}
 	else
 	{
-		bAccessible = IsAllowed(iDeclared, pcDeclaring, pcNode);
+		bAccessible = IsNamedAccessible(pcNaming, pcDeclaring, iDeclared, pcNode);
 	}
 	if (bAccessible)
 	{
@@ -154,6 +162,73 @@ bool CCPPAccess::Check(CCPPSyntax* pcDeclaration, CCPPClass* pcNaming, CCPPSynta
 		return Refused(pcNode, "The member is in a base class that can't be reached from here");
 	}
 	return Refused(pcNode, (iDeclared == CPPA_Private) ? "The member is private" : "The member is protected");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a member that pcDeclaring declares with iDeclared's access may
+// be named at pcNode as a member of pcNaming, or as pcDeclaring's where
+// there is no naming class or the member isn't reached from it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPAccess::IsNamedAccessible(CCPPClass* pcNaming, CCPPSyntaxClassSpecifier* pcDeclaring, int iDeclared, CCPPSyntax* pcNode)
+{
+	if (pcNaming && pcNaming->mpcSpecifier && (AccessAs(pcNaming, pcDeclaring, iDeclared) != CPPA_None))
+	{
+		return IsAccessible(pcNaming, pcDeclaring, iDeclared, pcNode);
+	}
+	return IsAllowed(iDeclared, pcDeclaring, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The declaration whose specifiers pcNode is in (the A::I of A::I A::x,
+// y;), NULL if it is in none: in a declarator, a function's definition, a
+// statement, or a class the specifiers define.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxSimpleDeclaration* CCPPAccess::SpecifiersDeclaration(CCPPSyntax* pcNode)
+{
+	CCPPSyntax*	pcParent;
+
+	for (pcParent = pcNode; pcParent; pcParent = pcParent->mpcParent)
+	{
+		switch (pcParent->GetKind())
+		{
+		case CPPS_SimpleDeclaration:
+			return (CCPPSyntaxSimpleDeclaration*)pcParent;
+		case CPPS_InitDeclarator:
+		case CPPS_FunctionDefinition:
+		case CPPS_CompoundStatement:
+		case CPPS_ClassSpecifier:
+			return NULL;
+		default:
+			break;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The declarator of a function's definition, or of one of the declarators
+// of a declaration.  NULL for any other syntax.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxDeclarator* CCPPAccess::DeclaratorOf(CCPPSyntax* pcDeclaration)
+{
+	if (pcDeclaration->GetKind() == CPPS_InitDeclarator)
+	{
+		return ((CCPPSyntaxInitDeclarator*)pcDeclaration)->mpcDeclarator;
+	}
+	if (pcDeclaration->GetKind() == CPPS_FunctionDefinition)
+	{
+		return ((CCPPSyntaxFunctionDefinition*)pcDeclaration)->mpcDeclarator;
+	}
+	return NULL;
 }
 
 
@@ -469,17 +544,16 @@ bool CCPPAccess::IsInClass(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode
 //
 // Whether pcNode is in a member of the class whose symbol is pcClass: it
 // is written in the class's definition (a member's body or initialiser,
-// or a class nested in it, whose members are the class's too), or the
-// function being written is a member function of the class or of a class
-// in it, defined outside.  [class.access.nest]
+// or a class nested in it, whose members are the class's too), or in the
+// definition outside it of a member of the class or of a class in it (its
+// type and parameters as well as its body or initialiser), or the function
+// being written is such a member.  [class.access] 6, [class.access.nest]
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPAccess::IsInMemberOf(CCPPSymbol* pcClass, CCPPSyntax* pcNode)
 {
-	CCPPSyntax*					pcParent;
-	CCPPClass*					pcFunctionClass;
-	CCPPSyntaxName*				pcName;
-	CCPPSyntaxNameComponent*	pcQualifier;
+	CCPPSyntax*	pcParent;
+	CCPPClass*	pcFunctionClass;
 
 	if (!pcClass)
 	{
@@ -487,19 +561,14 @@ bool CCPPAccess::IsInMemberOf(CCPPSymbol* pcClass, CCPPSyntax* pcNode)
 	}
 	for (pcParent = pcNode; pcParent; pcParent = pcParent->mpcParent)
 	{
-		if ((pcParent->GetKind() == CPPS_ClassSpecifier) && (((CCPPSyntaxClassSpecifier*)pcParent)->mpcSymbol == pcClass))
+		if ((pcParent->GetKind() == CPPS_ClassSpecifier) && IsNestedIn(((CCPPSyntaxClassSpecifier*)pcParent)->mpcSymbol, pcClass))
 		{
 			return true;
 		}
-		if (pcParent->GetKind() == CPPS_InitDeclarator)
+		//int C::s = Seed(); a static member's definition is in its class's scope, its initialiser too.  [class.access] 7
+		if (IsNestedIn(QualifyingClass(DeclaratorOf(pcParent)), pcClass))
 		{
-			//int C::s = Seed(); a static member's definition is in its class's scope, its initialiser too.  [class.access] 7
-			pcName = ((CCPPSyntaxInitDeclarator*)pcParent)->mpcDeclarator ? ((CCPPSyntaxInitDeclarator*)pcParent)->mpcDeclarator->GetName() : NULL;
-			pcQualifier = (pcName && pcName->IsQualifiedByClass()) ? pcName->GetQualifier() : NULL;
-			if (pcQualifier && pcQualifier->mpcSymbol && (pcQualifier->mpcSymbol == pcClass))
-			{
-				return true;
-			}
+			return true;
 		}
 	}
 	pcFunctionClass = mbClassAlone ? NULL : FunctionClass(pcNode);
@@ -516,11 +585,53 @@ bool CCPPAccess::IsInMemberOf(CCPPSymbol* pcClass, CCPPSyntax* pcNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcNode is in a friend of the class: the function being written
-// is one a friend declaration among the class's members names, or pcNode
-// is in a member of a class one names.  A friend function is known by its
-// name alone, so every function of the name is the class's friend: more
-// than the language allows.  [class.friend]
+// The symbol of the class that qualifies the name pcDeclarator declares:
+// C's for int C::f().  NULL if no class does.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPAccess::QualifyingClass(CCPPSyntaxDeclarator* pcDeclarator)
+{
+	CCPPSyntaxName*	pcName;
+	CCPPSymbol*		pcSymbol;
+
+	pcName = pcDeclarator ? pcDeclarator->GetName() : NULL;
+	pcSymbol = (pcName && pcName->IsQualifiedByClass()) ? pcName->GetQualifier()->mpcSymbol : NULL;
+	if (pcSymbol && (pcSymbol->meKind == CPPSK_Typedef))
+	{
+		//typedef A TA; int TA::f() { }: A's f.
+		return pcSymbol->mpcMembers ? pcSymbol->mpcMembers->mpcOwner : NULL;
+	}
+	return pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class whose symbol is pcNested is pcClass, or is a member of
+// it however deep, wherever it is defined (class A::B { };).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPAccess::IsNestedIn(CCPPSymbol* pcNested, CCPPSymbol* pcClass)
+{
+	CCPPScope*	pcScope;
+
+	while (pcNested && (pcNested != pcClass))
+	{
+		pcScope = pcNested->mpcScope ? pcNested->mpcScope->GetDeclarationScope() : NULL;
+		pcNested = (pcScope && (pcScope->meKind == CPPSC_Class)) ? pcScope->mpcOwner : NULL;
+	}
+	return pcNested != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcNode is in a friend of the class: the function being written,
+// or the one pcNode is in the declaration of, is one a friend declaration
+// among the class's members names, or pcNode is in a member of a class one
+// names.  A friend function is known by its name alone, so every function
+// of the name is the class's friend: more than the language allows.
+// [class.friend]
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcNode)
@@ -587,6 +698,38 @@ bool CCPPAccess::IsInFriendOf(CCPPSyntaxClassSpecifier* pcClass, CCPPSyntax* pcN
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether pcNode is in the declaration, outside any function's body, of a
+// function that has the name pcFriend, a friend declaration's declarator,
+// declares: its return type or a parameter's type, A::I h(A::I p).  A
+// function declared in a body names them as the function whose body it is.
+// [class.access] 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPAccess::IsFriendDeclaration(CCPPSyntaxDeclarator* pcFriend, CCPPSyntax* pcNode)
+{
+	CCPPSyntax*				pcParent;
+	CCPPSyntaxDeclarator*	pcDeclarator;
+	CCPPSyntaxDeclarator*	pcFunction;
+
+	pcFunction = NULL;
+	for (pcParent = pcNode; pcParent; pcParent = pcParent->mpcParent)
+	{
+		if (pcParent->GetKind() == CPPS_CompoundStatement)
+		{
+			return false;
+		}
+		pcDeclarator = DeclaratorOf(pcParent);
+		if (!pcFunction && pcDeclarator && pcDeclarator->GetName() && pcDeclarator->IsFunction())
+		{
+			pcFunction = pcDeclarator;
+		}
+	}
+	return pcFunction && (mpcUnit->GetFunctionName(pcFunction->GetName()->GetLast()) == mpcUnit->GetFunctionName(pcFriend->GetName()->GetLast()));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the function being written has the name a friend declaration's
 // declarator declares.  friend int Only<int>(int) is one specialisation of
 // the template: the function must be the instance for those arguments.
@@ -608,7 +751,15 @@ bool CCPPAccess::IsFriendFunction(CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax
 	psSubstitution = Substitution(pcNode);
 	pcFunction = (mbClassAlone || psSubstitution) ? NULL : mpcUnit->GetClosures()->OuterFunction();
 	pcTemplate = psSubstitution ? psSubstitution->pcTemplate : (pcFunction ? pcFunction->mpcTemplate : NULL);
-	if ((!pcFunction && !pcTemplate) || !pcDeclarator || !pcDeclarator->GetName())
+	if (!pcDeclarator || !pcDeclarator->GetName())
+	{
+		return false;
+	}
+	if (!psSubstitution && IsFriendDeclaration(pcDeclarator, pcNode))
+	{
+		return true;
+	}
+	if (!pcFunction && !pcTemplate)
 	{
 		return false;
 	}
