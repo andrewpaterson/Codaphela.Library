@@ -47,7 +47,6 @@ void CXMLWriter::Init(bool bDeclaration)
 	mszText.Init(bDeclaration ? "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" : "");
 	maszOpen.Init();
 	mbStartOpen = false;
-	mbHasChildren = false;
 	mbInline = false;
 	mszIndent.Init("  ");
 }
@@ -103,7 +102,6 @@ void CXMLWriter::CloseStart(void)
 		mszText.Append(">\n");
 		mbStartOpen = false;
 	}
-	mbHasChildren = true;
 }
 
 
@@ -122,7 +120,6 @@ void CXMLWriter::Begin(const char* szName)
 	mszText.Append(szName);
 	maszOpen.Add(szName);
 	mbStartOpen = true;
-	mbHasChildren = false;
 }
 
 
@@ -161,7 +158,6 @@ void CXMLWriter::End(void)
 		maszOpen.RemoveTail();
 	}
 	//The element closed was a child of the one now innermost.
-	mbHasChildren = true;
 }
 
 

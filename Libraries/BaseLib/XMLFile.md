@@ -62,10 +62,6 @@ main file.
   read already (an error naming the path is logged), if one doesn't parse, or, from the public one, if a reference
   names an entity that wasn't declared.
 
-### [`CXMLFile::Write`]
-
-Returns false: writing isn't written.  Nothing calls it.
-
 ### [`CXMLFile::Entities`]
 
 Makes each entity pcXMLParser read from its DOCTYPE into a substitute of the document it parsed.  An internal entity

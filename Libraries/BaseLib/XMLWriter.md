@@ -43,10 +43,6 @@ made from, and End takes the name for its end tag from it.
 Whether the last element's start tag is still open, `<name` with no `>` yet, and so still takes attributes.  Begin
 sets it; anything written inside the element, and End, close the tag and clear it.
 
-### [`CXMLWriter::mbHasChildren`]
-
-Whether the innermost element has children.  It is set and cleared as elements begin and end, and nothing reads it.
-
 ### [`CXMLWriter::mbInline`]
 
 Whether the innermost element's text was written by InlineText, so that End writes the end tag on the same line and
