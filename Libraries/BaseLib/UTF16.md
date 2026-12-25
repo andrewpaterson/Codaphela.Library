@@ -39,9 +39,9 @@ Forgets the text.  It frees nothing.
 
 ### [`CUTF16::Reset`]
 
-Points a reader that is already initialised at another text, from its start: uiLengthShorts units; or
-uiLengthLongs 32 bit values read as twice as many units; or uiByteLength bytes read as half as many, an odd last
-byte left out.  It leaves mbLittleEndian as it was.  Nothing calls it.
+Points a reader that is already initialised at another text, from its start: uiLengthShorts units; or uiLengthLongs 32
+bit values read as twice as many units; or uiByteLength bytes read as half as many, an odd last byte left out.  It
+leaves mbLittleEndian as it was.  SupportLib's text layout gives its reader each text with it.
 
 ### [`CUTF16::SetBigEndian`]
 
@@ -85,8 +85,8 @@ after another, is an error.  A unit that isn't valid after a whole character onl
 Returns how many bytes the next joined character takes in the text, twice its units, without moving.  A unit that
 isn't valid after a whole character only ends it.
 
-- Returns: the length in bytes; 0 at the end of the text; the error value if the first thing there isn't
-  valid, is a joiner, or two joiners come together.
+- Returns: the length in bytes; 0 at the end of the text; the error value if the first thing there isn't valid or is a
+  joiner, or if what follows a joiner isn't valid or is another joiner.
 
 ### [`CUTF16::GetPosition`]
 

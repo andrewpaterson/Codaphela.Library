@@ -30,7 +30,7 @@ The value returned when the answer doesn't fit the type asked for: 0xDFFE.  Init
 
 ### [`CUnicode::Init`]
 
-Sets the three values: the error value, the too small value and the zero width joiner.
+Sets the error value and the too small value.
 
 ### [`CUnicode::Kill`]
 
@@ -95,4 +95,5 @@ Returns a code point's UTF-8 bytes in one number, the first byte lowest: U+20AC,
 
 ### [`CUnicode::GetError`]
 
-Returns the error value.  Nothing calls it: the readers' IsError is what code tests with.
+Returns the error value as a [`size`], to compare with the length [`CUnicodeReader::PeekUTFBytes`] returned.
+[`CUnicodeReader::IsError`] asks the same of a code point.

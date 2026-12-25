@@ -71,8 +71,8 @@ that aren't valid after a whole character only end it.
 Returns how many bytes the next joined character takes in the text, without moving.  Bytes that aren't valid after
 a whole character only end it.
 
-- Returns: the length; 0 at the end of the text; the error value if the first thing there isn't valid, is
-  a joiner, or two joiners come together.
+- Returns: the length; 0 at the end of the text; the error value if the first thing there isn't valid or is a joiner, or
+  if what follows a joiner isn't valid or is another joiner.
 
 ### [`CUTF8::GetPosition`]
 

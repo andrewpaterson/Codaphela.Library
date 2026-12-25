@@ -16,8 +16,8 @@ that doesn't fit the too small value ([`CUnicode`] has both; neither can be a co
 position then stays where it was, so a caller that goes on calling without testing (IsError, IsTooSmallOrError) never
 ends.
 
-The class also keeps the bytes of the zero width joiner and of the byte order mark in each encoding, for the
-writer.
+The class also keeps each encoding's byte order mark, for the writer, and its zero width joiner, which only a test asks
+for.
 
 ### [`CUnicodeReader::muiUTF8ZWJBytes`]
 

@@ -19,11 +19,11 @@ Where a message goes:
   So a log file is whole on disk after every message, whatever the program does next, and logging is slow.
 - Nothing is written while the logger is disabled (Disable, Enable).
 
-After it has logged, Error stops in the debugger ([`BREAK`]) if the logger is set to break on an error, and
-Warning if it is set to break on a warning.  With no debugger the break ends the run.  Init(szName) sets the two
-from the build (`BREAK_ON_ERROR`, `BREAK_ON_WARNING`) and then from the environment variable `BASELIB_BREAK`
-([`GetBreakSwitch`]); SetBreakOnError, SetBreakOnWarning, SetSilent and SetConfig change them as the program runs.
-The breaks don't depend on the logger being enabled.
+After it has logged, Error stops in the debugger ([`BREAK`]) if the logger is set to break on an error, and Warning if
+it is set to break on a warning.  With no debugger the break ends the run.  Init sets the two from the build
+(`BREAK_ON_ERROR`, `BREAK_ON_WARNING`) and then from the environment variable `BASELIB_BREAK` ([`GetBreakSwitch`]);
+SetBreakOnError, SetBreakOnWarning, SetSilent and SetConfig change them as the program runs.  The breaks don't depend
+on the logger being enabled.
 
 The four settings are an [`SLogConfig`].  A test that expects an error calls SetSilent, which takes the console
 out of the outputs and turns the breaks off, and gives what it returns to SetConfig afterwards
@@ -34,11 +34,9 @@ output can log an error of its own while the logger is writing to it.
 
 What isn't done, or is a trap:
 
-- Init(pcFile, szName) doesn't set the breaks: they are whatever msConfig held, false in a global never initialised
-  before.  Only Init(szName) and Init() set them.
 - Kill kills and frees every output that says it must be freed ([`CAbstractFile::mbBasicFileMustFree`], which
-  [`DiskFile`], [`StdErrFile`] and [`MemoryFile`] set), one added with AddOutput included.  An output that doesn't
-  say so is left to its owner.
+  [`DiskFile`], [`StdErrFile`] and [`MemoryFile`] set), one added with AddOutput included.  An output that doesn't say
+  so is left to its owner.
 - Init doesn't look for an earlier Init: a second one without a Kill between loses the first's outputs.
 - A message has no time and no thread on it.
 
@@ -68,14 +66,13 @@ the logger is entered again from its own outputs: a file that fails to open logs
 Initialises the logger.
 
 - Init() is Init("Log.txt"): the log file is `Log.txt` in the current folder.
-- Init(szName) deletes any file of that name, makes a [`CDiskFile`] for it and calls Init(pcFile, szName); with a
-  NULL szName it calls Init(NULL, NULL), so there is no log file.
-- Init(pcFile, szName) initialises the lock and the outputs, adds pcFile if it isn't NULL, makes the console's file
-  and adds it, and enables logging.  If szName isn't NULL it writes a heading of three lines with the name in it.
-  The heading is made in a buffer of 512 bytes, 136 of them the heading's own, and is cut at the buffer's end if the
-  name is longer than the rest.  Then it sets the breaks: off, on for errors if the build defines
-  `BREAK_ON_ERROR`, on for both if it defines `BREAK_ON_WARNING`, and last as `BASELIB_BREAK` says
-  (ApplyBreakSwitch).
+- Init(szName) deletes any file of that name, makes a [`CDiskFile`] for it and calls Init(pcFile, szName); with a NULL
+  szName it calls Init(NULL, NULL), so there is no log file.
+- Init(pcFile, szName) initialises the lock and the outputs, adds pcFile if it isn't NULL, makes the console's file and
+  adds it, and enables logging.  Then it sets the breaks: off, on for errors if the build defines `BREAK_ON_ERROR`, on
+  for both if it defines `BREAK_ON_WARNING`, and last as `BASELIB_BREAK` says (ApplyBreakSwitch).  If szName isn't NULL
+  it then writes a heading of three lines with the name in it.  The heading is made in a buffer of 512 bytes, 136 of
+  them the heading's own, and is cut at the buffer's end if the name is longer than the rest.
 
 The log file isn't opened here: each message opens it.
 
@@ -168,8 +165,8 @@ Sets whether Warning stops in the debugger.
 
 ### [`CLogger::ApplyBreakSwitch`]
 
-Sets both breaks as `BASELIB_BREAK` asked: off for [`BSW_Off`], on for [`BSW_On`], and unchanged for
-[`BSW_AsBuilt`].  Init(szName) calls it with [`GetBreakSwitch`]'s answer.
+Sets both breaks as `BASELIB_BREAK` asked: off for [`BSW_Off`], on for [`BSW_On`], and unchanged for [`BSW_AsBuilt`].
+Init(pcFile, szName), which the other forms of Init end in, calls it with [`GetBreakSwitch`]'s answer.
 
 ### [`CLogger::SetSilent`]
 

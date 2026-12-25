@@ -1,9 +1,7 @@
 ## [`CCharsHelper`]
 
-Functions over strings and arrays of them that fit in no other class.  All four are static: the class is never
-initialised and has no fields.  Two of them compare lists of strings ([`CArrayChars`]) and two print bytes for a
-programmer to read or paste.  Nothing in the libraries calls any of them; TestBaseLib tests Intersect and
-InverseIntersect.
+Functions that compare two lists of strings ([`CArrayChars`]).  Both are static: the class is never initialised and
+has no fields.  Only TestBaseLib calls them.
 
 ### [`CCharsHelper::Intersect`]
 

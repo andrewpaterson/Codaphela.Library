@@ -2,8 +2,16 @@
 
 Reads Latin-1 (ISO 8859-1) text, every byte a code point.  It is the [`CUnicodeReader`] for Latin-1: each byte is a
 character, the code point of the same value, so Latin-1 text is never invalid and none of its functions returns an
-error.  X11's STRING is Latin-1, and X11Lib's clipboard reads one with this so that a [`CUnicodeWriter`] can write
-it as UTF-8 or UTF-16.  It doesn't own or copy the text, and the position is in bytes.
+error.  X11's STRING is Latin-1, and X11Lib's clipboard reads one with this so that a [`CUnicodeWriter`] can write it
+as UTF-8 or UTF-16.  It doesn't own or copy the text, and the position is in bytes.
+
+[`Latin1.h`] also has two functions that convert a whole string:
+
+- [`Latin1ToUTF8`] appends Latin-1 text to a string as UTF-8.
+- [`UTF8ToLatin1`] appends UTF-8 text to a string as Latin-1.  It returns false and appends nothing if the text isn't
+  valid or has a character above U+00FF.
+
+The names in a FAT image are converted with them ([`CFatImage`]).
 
 ### [`CLatin1::mszText`]
 

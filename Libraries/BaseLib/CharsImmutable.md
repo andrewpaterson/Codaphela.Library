@@ -36,15 +36,14 @@ in all.
 A string set once and not grown, a short one held in the object itself.  It is for a name kept many times over, as
 a markup tag's ([`CMarkupTag`]), an XML entity's, a calculator variable's, a font's, or an object's name in
 StandardLib.  A text of up to 11 characters is held in the object and costs no allocation; a longer one is allocated
-at its exact length, from the system allocator unless another mallocator is given.  The object is 32 bytes in a 64
-bit build either way.
+at its exact length, from the system allocator unless another mallocator is given.  The object is 32 bytes in a 64 bit
+build either way.
 
 One of the Init functions makes it and Kill frees it; it has no constructor or destructor.  Nothing grows or edits
 the text: Set replaces all of it.  It has the reading functions of [`CChars`] (Equals, Contains, Find, StartsWith
 and the rest), written again here, and [`ARRAY_ELEMENT_NOT_FOUND`] is their not found.  Lengths and indices are in
 bytes and case is ASCII's.
 
-A fault, said again at its member: Set crashes when a text held in the object is replaced by one too long to be.
 
 ### [`CCharsImmutable::mbMallocated`]
 
@@ -58,7 +57,7 @@ The text, in one of its two forms: see [`UString`].
 ### [`CCharsImmutable::_Init`]
 
 Initialises the string empty, as Init(void) does.  It is there so that code written for a [`CChars`], which has an
-_Init, compiles with this class in its place.  Nothing calls it.
+_Init, compiles with this class in its place.  [`CBaseObject`]'s constructor calls it on the object's name.
 
 ### [`CCharsImmutable::Init`]
 
@@ -78,10 +77,9 @@ use Set.
 
 Initialises the string with room for uiLength characters and the zero, always allocated, from
 [`gcSystemAllocator`] or from pcMalloc.  The characters and the zero are not set: the caller fills them through
-Text.  [`CTypeParser::ParseString`] and ReadString make their strings this way.
+Text.  [`CTypeParser::ParseString`] makes its string this way.
 
-This is a bug for a short text: a string of fewer than 12 characters made this way is allocated, and WriteString
-then writes its mallocator where ReadString, going by the length alone, doesn't expect one.
+A text of fewer than 12 characters made this way is allocated too, where Init would hold it in the object.
 
 ### [`CCharsImmutable::Kill`]
 
@@ -129,7 +127,7 @@ Whether the text is the same as a C string's or a [`CChars`]'s whatever the case
 ### [`CCharsImmutable::Contains`]
 
 Whether the text has szString in it, the case counted (`#!text strstr`), or has the character c.  A NULL szString
-is in nothing.  Nothing calls it.
+is in nothing.  Only TestBaseLib calls it.
 
 ### [`CCharsImmutable::ContainsIgnoreCase`]
 

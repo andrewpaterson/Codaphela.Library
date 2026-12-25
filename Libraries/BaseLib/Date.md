@@ -12,15 +12,16 @@ date can't be read from text either.
 
 ### [`CDate::miYear`]
 
-The year, as given to Init: the code doesn't say which calendar or what a negative year means.
+The year, 2026 for 2026, as Today sets it from the C library's calendar.  Init(iYear, iMonth, iDay) keeps whatever it
+is given.
 
 ### [`CDate::miMonth`]
 
-The month, as given to Init.  Whether January is 0 or 1 the code doesn't say, as nothing reads it.
+The month, 1 for January, as Today sets it.  Init(iYear, iMonth, iDay) keeps whatever it is given.
 
 ### [`CDate::miDay`]
 
-The day of the month, as given to Init.
+The day of the month, 1 for the first, as Today sets it.  Init(iYear, iMonth, iDay) keeps whatever it is given.
 
 ### [`CDate::Init`]
 

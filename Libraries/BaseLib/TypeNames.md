@@ -49,11 +49,7 @@ appends a type's enumeration name to a string.
 
 The table is fixed: Init adds every type, and nothing adds one later.
 
-Faults in the table, each tested:
-
-- [`PT_Number`] is added with [`PT_String`]'s names, `Chars` and `#!text CChars`.  The later one wins in both maps, so
-  either name looks up as [`PT_Number`] and no name gives [`PT_String`].
-- [`PT_float96`], which the enumeration has, isn't added: its names are NULL and its sizes 0.
+[`PT_float96`], which the enumeration has, isn't in the table: its names are NULL and its sizes 0.
 
 ### [`CTypeNames::masTypeNames`]
 
@@ -87,8 +83,8 @@ Returns the short name of eType, `Int` for [`PT_int32`].
 
 ### [`CTypeNames::GetCPPName`]
 
-Returns the C++ type's name of eType, `#!text int32` for [`PT_int32`].  The two floats are `float` and `double`, not
-the fixed-size names.  Nothing calls it.
+Returns the C++ type's name of eType, `#!text int32` for [`PT_int32`].  The two floats are `float` and `double`, not the
+fixed-size names.  StandardLib's unmanaged classes name a primitive type's class by it.
 
 - Returns: the name, an empty string for a type that has none; NULL for a type past the end of the table or never
   added.
@@ -108,7 +104,7 @@ Returns the type whose short name is szPrettyName, compared exactly.
 ### [`CTypeNames::GetTypeFromCPPName`]
 
 Returns the type whose C++ name is its parameter, compared exactly.  The parameter is declared as szPrettyName in the
-header; it is the C++ name.
+header; it is the C++ name.  Only a test calls it.
 
 - Returns: the type; [`PT_Undefined`] for a name the table hasn't got.
 
