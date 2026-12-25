@@ -8,6 +8,8 @@
 //////////////////////////////////////////////////////////////////////////
 void CCalculatorSymbols::Init(bool bEmpty)
 {
+	size	i;
+
 	macOperators.Init();
 	muiMaxPrecedence = 0;
 
@@ -43,32 +45,10 @@ void CCalculatorSymbols::Init(bool bEmpty)
 	}
 	else
 	{
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
-		macOperators.Add();
+		for (i = 0; i < CO_NumOperators; i++)
+		{
+			macOperators.Add();
+		}
 	}
 
 	mpcAssignment = macOperators.Get(CO_Assignment);
