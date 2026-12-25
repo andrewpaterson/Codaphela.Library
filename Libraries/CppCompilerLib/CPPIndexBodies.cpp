@@ -218,6 +218,7 @@ public:
 				GetPlace(pcStatement->miFirstToken, &psStatement->iLine, &psStatement->iColumn);
 				GetPlace(pcStatement->miLastToken, &psStatement->iLastLine, &psStatement->iLastColumn);
 				psStatement->iFlags = DeclaresOnly(pcStatement) ? CPPIS_DECLARES_ONLY : 0;
+				psStatement->iFlags |= IsCPPMacroStatement(mpcTokeniser, pcStatement) ? CPPIS_MACRO : 0;
 			}
 		}
 		pcChild->VisitFields(this);
