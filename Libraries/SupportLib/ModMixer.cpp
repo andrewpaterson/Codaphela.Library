@@ -62,6 +62,7 @@ uint16 ModMixNearest8(SModMixSide* psMix, uint16 uiFirstFrame, uint16 uiFrames, 
 // most once a step), so there are no shifts either.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode: the table's two halves, so that no index is masked: it is built each time a voice's gain changes.
 void ModBuildGainTable(SModGainTable* psTable, int16 iGain)
 {
 	int16	iHigh;
