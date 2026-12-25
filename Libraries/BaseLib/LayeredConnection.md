@@ -204,6 +204,16 @@ commit.
 
 - Returns: what the writable connection returns.
 
+### [`CLayeredConnection::StartCommit`]
+
+Starts a commit of the writable connection, as [`CDataConnection::StartCommit`] says.
+
+- Returns: what the writable connection returns.
+
+### [`CLayeredConnection::CommitProgress`]
+
+Returns how far the commit the writable connection started is.
+
 ### [`CLayeredConnection::UncommittedBytes`]
 
 Returns what the writable connection returns: nothing waits for the layers below it.

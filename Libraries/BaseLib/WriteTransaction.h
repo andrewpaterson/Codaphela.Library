@@ -1,32 +1,11 @@
 #ifndef __WRITE_TRANSACTION_H__
 #define __WRITE_TRANSACTION_H__
 #include "DataConnection.h"
-#include "MapBlock.h"
-#include "MapStringTemplate.h"
-#include "MapLongTemplate.h"
-#include "ArrayChars.h"
-#include "LockManager.h"
+#include "WriteSet.h"
 #include "TransactionIteration.h"
 
 
 class CCodabase;
-
-
-//The change a write transaction makes to one record, its name after it.
-class CWriteRecord
-{
-public:
-	bool	bRemoved;			//The object is removed when the transaction commits.
-	bool	bReplacesStored;	//The stored object was removed and this one added in its place.
-	int32	iNameLength;
-	lsize	uiDataSize;
-	void*	mpvData;			//NULL when uiDataSize is 0.
-
-	char*	GetName(void) const;
-	void*	GetData(void) const;
-	lsize	NumBytes(void) const;
-	void	FreeData(void);
-};
 
 
 //How a write transaction's commit will change the store's counts.
@@ -47,13 +26,11 @@ protected:
 	CCodabase*					mpcCodabase;
 	int64						miStartNumber;	//Lower is older.  0 is the direct session.
 	int							miThread;
-	CMapBlock					mcRecords;		//OIndex to CWriteRecord.
-	CMapStringTemplate<OIndex>	mcNames;		//Names added or removed by the transaction.  INVALID_O_INDEX means removed.
-	CArrayChars					maszReserved;	//Names this transaction has reserved.
-	CMapLongTemplate<ELockMode>	mcLocked;		//The objects this transaction has locked, and how strongly.
+	CWriteSet*					mpcSet;			//What it changes, for its next commit.
+	CWriteSet*					mpcSealed;		//What the commit thread is committing, seen under mpcSet's changes, or NULL.  The session's only.
 	bool						mbActive;
 	bool						mbDied;
-	lsize						muiRecordBytes;	//Of the changes in mcRecords (CWriteRecord::NumBytes).
+	bool						mbCommitFailed;	//Its commit or its sealed set's failed, which finished it.
 	EWorldState					meWorldState;	//Only a whole world is committed.
 	bool						mbWholeWaiting;	//What isn't whole was written over a whole world that was never committed.
 	CTransactionIteration		mcIteration;
@@ -66,6 +43,10 @@ public:
 
 	bool	Commit(void);
 	bool	CommitSoFar(void) override;
+	bool	StartCommit(void) override;
+	ECommitProgress	CommitProgress(void) override;
+	void	SettleSealed(void);
+	void	ReleaseSealed(void);
 	lsize	UncommittedBytes(void) override;
 	void	SetWorldState(EWorldState eWorldState) override;
 	void	Abort(void);
@@ -122,7 +103,8 @@ public:
 	bool	StartNameIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
 	bool	NameIterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi) override;
 
-	void	CountChanges(SWriteCounts* psCounts, lsize iCachedSize);
+	void	CountChangesLocked(SWriteCounts* psCounts, lsize iCachedSize);
+	bool	RemovesStored(OIndex oi);
 
 protected:
 	bool			CheckActive(void);
@@ -130,14 +112,18 @@ protected:
 	bool			FindAndLock(const char* szName, ELockMode eMode, OIndex* poi);
 	void			Die(void);
 	bool			CommitRecords(bool bGoOn);
-	void			ClearRecords(void);
+	bool			RefusePartOfWorld(void);
+	bool			DropPartOfWorld(void);
+	bool			WaitForSealed(void);
+	ELockMode		HeldLock(OIndex oi);
+	void			PutLocked(OIndex oi, ELockMode eMode);
 	void			ReleaseResources(void);
+	void			ReleaseSet(CWriteSet* pcSet, CWriteSet* pcKept);
 	bool			ReserveNewName(const char* szName);
-	CWriteRecord*	GetRecord(OIndex oi);
-	bool			PutRecord(OIndex oi, bool bRemoved, bool bReplacesStored, const char* szName, void* pvData, lsize uiDataSize);
-	bool			RemoveRecord(OIndex oi);
-	void			FreeRecords(void);
+	CWriteSet*		GetSealed(void);
+	CWriteRecord*	FindRecord(OIndex oi);
 	bool			Exists(OIndex oi);
+	bool			ExistsBelow(OIndex oi);
 	OIndex			FindName(const char* szName);
 	bool			GetCurrentName(OIndex oi, CChars* pszName);
 	bool			GetDataSize(OIndex oi, lsize* puiDataSize);
@@ -145,6 +131,7 @@ protected:
 	bool			AddLocked(OIndex oi, const char* szName, void* pvData, lsize uiDataSize);
 	bool			SetLocked(OIndex oi, void* pvData, lsize uiDataSize);
 	bool			RemoveLocked(OIndex oi);
+	void			CountSetLocked(SWriteCounts* psCounts, CWriteSet* pcSet, CWriteSet* pcOver, lsize iCachedSize);
 	void			Finish(void);
 };
 

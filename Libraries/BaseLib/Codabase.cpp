@@ -42,6 +42,7 @@ void CCodabase::Init(const char* szDirectory, EDurableSync eSync, CLifeInit<CInd
 	mcSessionMutex.Init();
 	mcSessionFinished.Init();
 	mcDirectCallEnded.Init();
+	mcCommitThread.Init(this);
 	mpcSession = NULL;
 	miSessionThread = 0;
 	mbDirectCall = false;
@@ -167,6 +168,8 @@ void CCodabase::Kill(void)
 	CIndexedDataConfig*				pcIndexConfig;
 	CNamedIndexesConfig*			pcNamedConfig;
 
+	//A commit the session started is made: it was told it would be.
+	mcCommitThread.Stop();
 	if (mpcSession != NULL)
 	{
 		//A session that was not closed is aborted.
@@ -205,6 +208,7 @@ void CCodabase::Kill(void)
 	mcReservedNames.Kill();
 	mapcWriters.Kill();
 	mapcReaders.Kill();
+	mcCommitThread.Kill();
 	mcDirectCallEnded.Kill();
 	mcSessionFinished.Kill();
 	mcSessionMutex.Kill();
@@ -408,6 +412,19 @@ void CCodabase::StopCommitAfter(size uiSteps)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Keeps what StartCommit starts from being begun until this is called with false,
+// for a test.  Waiting for it meanwhile (CommitSoFar, Close, another StartCommit)
+// never ends.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodabase::HoldStartedCommits(bool bHold)
+{
+	mcCommitThread.Hold(bHold);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCodabase::CommitLocked(void)
@@ -500,6 +517,12 @@ bool CCodabase::BeginDirectCall(void)
 		miDirectCallThread = iThread;
 	}
 	mcSessionMutex.Unlock();
+
+	//The session is the call's from here on.
+	if (!bRefused && (mpcSession != NULL))
+	{
+		mpcSession->SettleSealed();
+	}
 	return !bRefused;
 }
 
@@ -752,15 +775,19 @@ void CCodabase::RemoveWriter(CWriteTransaction* pcTransaction)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCodabase::ReserveName(const char* szName, int64 iTransaction, bool bRemovedByTransaction)
+bool CCodabase::ReserveName(const char* szName, CWriteTransaction* pcTransaction)
 {
 	int64*	piOwner;
+	int64	iTransaction;
+	OIndex	oiStored;
 
 	//The check of the committed names and the reservation are made together, so no other transaction can add the name
 	//in between.  The first transaction to add a name owns it until it commits or aborts.  A name the transaction
 	//removed itself can be added again.
+	iTransaction = pcTransaction->GetStartNumber();
 	mcMutex.Lock();
-	if (!bRemovedByTransaction && (mcNamedIndexedData.GetIndex(szName) != INVALID_O_INDEX))
+	oiStored = mcNamedIndexedData.GetIndex(szName);
+	if ((oiStored != INVALID_O_INDEX) && !pcTransaction->RemovesStored(oiStored))
 	{
 		mcMutex.Unlock();
 		return gcLogger.Error2(__METHOD__, " Cannot Add Name [", szName, "].  It already exists.", NULL);
@@ -2267,6 +2294,55 @@ bool CCodabase::CommitSoFar(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// As CommitSoFar, but the commit thread writes it while the session goes on.
+// CommitProgress says when it is done.  One started before is waited for, and if
+// that failed this is false.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCodabase::StartCommit(void)
+{
+	bool	bResult;
+
+	if (!BeginDirectCall())
+	{
+		return RefusedDirectCall(__METHOD__);
+	}
+	if (mpcSession != NULL)
+	{
+		bResult = mpcSession->StartCommit();
+	}
+	else
+	{
+		bResult = NeedsSession(__METHOD__);
+	}
+	EndDirectCall();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+ECommitProgress CCodabase::CommitProgress(void)
+{
+	ECommitProgress	eProgress;
+
+	eProgress = CP_None;
+	if (BeginDirectCall())
+	{
+		if (mpcSession != NULL)
+		{
+			eProgress = mpcSession->CommitProgress();
+		}
+		EndDirectCall();
+	}
+	return eProgress;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 lsize CCodabase::UncommittedBytes(void)
@@ -2320,14 +2396,14 @@ int64 CCodabase::NumIndices(void)
 	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndices() : 0;
-	mcMutex.Unlock();
 
 	//A session counts its own changes.
 	if (mpcSession != NULL)
 	{
-		mpcSession->CountChanges(&sCounts, 0);
+		mpcSession->CountChangesLocked(&sCounts, 0);
 		iResult += sCounts.iIndices;
 	}
+	mcMutex.Unlock();
 	EndDirectCall();
 	return iResult;
 }
@@ -2349,14 +2425,14 @@ int64 CCodabase::NumIndicesCached(void)
 	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndicesCached() : 0;
-	mcMutex.Unlock();
 
 	//A session's new objects are counted as cached, though they are in the session until Close.
 	if (mpcSession != NULL)
 	{
-		mpcSession->CountChanges(&sCounts, 0);
+		mpcSession->CountChangesLocked(&sCounts, 0);
 		iResult += sCounts.iNewIndices;
 	}
+	mcMutex.Unlock();
 	EndDirectCall();
 	return iResult;
 }
@@ -2378,14 +2454,14 @@ int64 CCodabase::NumIndicesCached(size iSize)
 	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumIndicesCached(iSize) : 0;
-	mcMutex.Unlock();
 
 	//A session's new objects are counted as cached, though they are in the session until Close.
 	if (mpcSession != NULL)
 	{
-		mpcSession->CountChanges(&sCounts, iSize);
+		mpcSession->CountChangesLocked(&sCounts, iSize);
 		iResult += sCounts.iNewIndicesOfSize;
 	}
+	mcMutex.Unlock();
 	EndDirectCall();
 	return iResult;
 }
@@ -2407,14 +2483,14 @@ int64 CCodabase::NumDataCached(void)
 	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumDataCached() : 0;
-	mcMutex.Unlock();
 
 	//A session's new objects are counted as cached, though they are in the session until Close.
 	if (mpcSession != NULL)
 	{
-		mpcSession->CountChanges(&sCounts, 0);
+		mpcSession->CountChangesLocked(&sCounts, 0);
 		iResult += sCounts.iNewIndices;
 	}
+	mcMutex.Unlock();
 	EndDirectCall();
 	return iResult;
 }
@@ -2436,14 +2512,14 @@ int64 CCodabase::NumDataCached(lsize iSize)
 	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumDataCached(iSize) : 0;
-	mcMutex.Unlock();
 
 	//A session's new objects are counted as cached, though they are in the session until Close.
 	if (mpcSession != NULL)
 	{
-		mpcSession->CountChanges(&sCounts, iSize);
+		mpcSession->CountChangesLocked(&sCounts, iSize);
 		iResult += sCounts.iNewIndicesOfSize;
 	}
+	mcMutex.Unlock();
 	EndDirectCall();
 	return iResult;
 }
@@ -2465,14 +2541,14 @@ int64 CCodabase::NumNames(void)
 	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumNames() : 0;
-	mcMutex.Unlock();
 
 	//A session counts its own changes.
 	if (mpcSession != NULL)
 	{
-		mpcSession->CountChanges(&sCounts, 0);
+		mpcSession->CountChangesLocked(&sCounts, 0);
 		iResult += sCounts.iNames;
 	}
+	mcMutex.Unlock();
 	EndDirectCall();
 	return iResult;
 }
@@ -2494,14 +2570,14 @@ int64 CCodabase::NumNamesCached(void)
 	}
 	mcMutex.Lock();
 	iResult = mbStarted ? mcNamedIndexedData.NumNamesCached() : 0;
-	mcMutex.Unlock();
 
 	//A session's new objects are counted as cached, though they are in the session until Close.
 	if (mpcSession != NULL)
 	{
-		mpcSession->CountChanges(&sCounts, 0);
+		mpcSession->CountChangesLocked(&sCounts, 0);
 		iResult += sCounts.iNewNames;
 	}
+	mcMutex.Unlock();
 	EndDirectCall();
 	return iResult;
 }

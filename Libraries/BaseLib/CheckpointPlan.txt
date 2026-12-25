@@ -1,5 +1,5 @@
-Status: in progress 2026-12-25 — steps 1, 2, 2a, 3, 3a and 7 done: a world saves itself with CObjects::Checkpoint, the files it is in level off, and write-through is gone
-Next: step 4 (commit on a second thread), then step 5 (reads while a commit is written).  Step 6 isn't to be built
+Status: in progress 2026-12-25 — steps 1 to 4 and 7 done: a world saves itself with CObjects::Checkpoint, on a thread of its own, the files it is in level off, and write-through is gone
+Next: step 5 (reads while a commit is written).  Step 6 isn't to be built
 Waiting on the user: questions 10 and 11, below; neither stops the steps being built
 
 Checkpoints: a world that saves itself, in place of write-through
@@ -253,6 +253,17 @@ Step 4, commit on a second thread.  At a checkpoint the direct session's write s
   - The thread is marked for the analysis (ThreadRole.h).
   - Test: the crash test of step 3 again; reads, changes and removals of the same objects while a set is sealed; the
     same with write and read transactions beside it, under AddressSanitizer, many times.
+  Done 2026-12-25.  CCodabase::StartCommit, which CObjects::Checkpoint calls.  A write set is a class of its own
+  (CWriteSet), and the thread is CCommitThread.  What was found on the way, and isn't above:
+  - Once the thread has let go of the sealed set's locks another transaction can change the same objects in the store.
+    The session must stop reading the sealed set at that moment, also in the middle of a call, not when it next looks
+    whether the commit has ended.  TestSealedCommitChangedInCall tests it.
+  - The counts read the store and the two sets under one hold of the store mutex, or a commit between the two counts a
+    record twice.
+  - A lock the sealed set holds that the session asks for again is noted in the new set before the thread can let go of
+    it, under the commit thread's mutex.  So is a name.
+  - The next Checkpoint returns false after a failed commit though none is due, so the program is told within a tick.
+  - Killing the Codabase makes a commit that was started.  Only what came after it is lost.
 
 Step 5, reads while a commit is written.  The store mutex is held through the fsyncs, so a load from the writable
   layer waits for them, and so does saving an object as it is evicted, which asks the store whether it exists.  Loads

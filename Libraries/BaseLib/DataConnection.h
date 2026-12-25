@@ -12,6 +12,15 @@ enum EWorldState
 };
 
 
+//How far the commit that StartCommit started is (CDataConnection::CommitProgress).
+enum ECommitProgress
+{
+	CP_None,		//Whatever was started is durable.
+	CP_UnderWay,	//It is still being written.
+	CP_Failed,		//It wasn't made, and nor can any after it be.
+};
+
+
 //Reading and writing objects by index or name.
 class CDataConnection : public CDataReader
 {
@@ -40,6 +49,10 @@ public:
 
 	//Commits what has been written so far, as far as the connection commits, and goes on taking writes.
 	virtual bool	CommitSoFar(void) =0;
+
+	//The same, but a connection that can writes it on another thread while this goes on.
+	virtual bool			StartCommit(void) { return CommitSoFar(); }
+	virtual ECommitProgress	CommitProgress(void) { return CP_None; }
 
 	//The bytes of what waits in memory to be committed.
 	virtual lsize	UncommittedBytes(void) =0;

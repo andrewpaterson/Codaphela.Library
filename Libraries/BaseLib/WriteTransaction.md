@@ -1,55 +1,6 @@
-## [`CWriteRecord`]
-
-The change a write transaction makes to one record, its name after it.  A [`CWriteTransaction`] keeps one for each
-record it has added, changed or removed, in a map by index ([`CWriteTransaction::mcRecords`]).  The map's value is
-the CWriteRecord followed by the record's name with its terminating zero.  The record's bytes are not in the map: a
-map value is at most 64KB, so they are a block of their own from `#!text malloc`.
-
-[`CCodabase::ApplyLocked`] reads the records when the transaction commits.
-
-### [`CWriteRecord::bRemoved`]
-
-Whether the commit removes the record from the store.  A removed record has no name and no bytes here.
-
-### [`CWriteRecord::bReplacesStored`]
-
-Whether the transaction removed the stored record of this index and then added this one in its place.  The commit
-then removes the stored record, with its name, before it adds this one, rather than changing the stored record's
-bytes.
-
-### [`CWriteRecord::iNameLength`]
-
-How many chars the record's name has, not counting its zero; 0 for a record without a name.
-
-### [`CWriteRecord::uiDataSize`]
-
-How many bytes the record has.
-
-### [`CWriteRecord::mpvData`]
-
-The record's bytes, a block the transaction allocated, or NULL when uiDataSize is 0.
-
-### [`CWriteRecord::GetName`]
-
-Returns the record's name: the chars straight after the CWriteRecord in the map's value, zero terminated.
-
-### [`CWriteRecord::NumBytes`]
-
-Returns the bytes of the change: an index, the name's chars and the record's bytes.  A removal's are the index alone,
-so they are never 0.
-
-### [`CWriteRecord::GetData`]
-
-Returns mpvData, the record's bytes.
-
-### [`CWriteRecord::FreeData`]
-
-Frees the record's bytes and sets mpvData to NULL.  The transaction calls it before it takes the record out of its
-map or kills the map.
-
 ## [`SWriteCounts`]
 
-How a write transaction's commit will change the store's counts.  [`CWriteTransaction::CountChanges`] fills one,
+How a write transaction's commit will change the store's counts.  [`CWriteTransaction::CountChangesLocked`] fills one,
 and [`CCodabase`] adds its numbers to the store's so that its counts include what the direct session has written
 and not yet committed.
 
@@ -85,17 +36,20 @@ it, then kills and frees it ([`SafeKill`]).  The Codabase's direct session is on
 [`CCodabase::Open`].  A transaction reaches its Codabase only through the Codabase's functions for transactions (the
 Stored reads, LockObject, ReserveName, CommitWriteSet).
 
-What it keeps until it commits:
+What it keeps until it commits is in its write set ([`CWriteSet`]): a [`CWriteRecord`] for each record it has added,
+changed or removed, the names it has added or removed, the names it has reserved in the Codabase and the records it
+has locked.
 
-- Its changes (mcRecords): a [`CWriteRecord`] for each record it has added, changed or removed.
-- The names it has added or removed (mcNames).
-- The names it has reserved in the Codabase (maszReserved) and the records it has locked (mcLocked).
+The direct session can start a commit and go on without waiting for the disk (StartCommit).  Its set is then sealed: the
+Codabase's commit thread writes it ([`CCommitThread`]), and what the session does next goes in a new set.  There are
+two sets until the commit is durable.
 
-A read looks in its own changes first and in the committed store second, so the transaction sees what it has
-written and nothing another uncommitted transaction has.
+A read looks in the transaction's set first, then in the sealed one, and in the committed store last, and a removal in
+either set hides what is below it.  So the transaction sees what it has written and nothing another uncommitted
+transaction has.
 
 Write transactions run at the same time, each on its own thread; nothing in a transaction is locked, so it is used
-by one thread at a time.  Each record is locked in the Codabase's [`CLockManager`] before it is used, shared to read
+by one thread at a time (the commit thread only reads the sealed set, and what the new set has locked and reserved).  Each record is locked in the Codabase's [`CLockManager`] before it is used, shared to read
 it and exclusive to change it, and stays locked until the transaction commits or aborts.  A call that fails after
 it has locked its record leaves the record locked too.
 
@@ -134,25 +88,15 @@ The lock manager and the reserved names know the transaction by it.  Restart kee
 The thread that began the transaction ([`CurrentThreadId`]).  [`CCodabase::Open`] refuses to start a session on a
 thread that has a write transaction, which it finds by this.
 
-### [`CWriteTransaction::mcRecords`]
+### [`CWriteTransaction::mpcSet`]
 
-The transaction's changes: each index it has added, changed or removed, to its [`CWriteRecord`] and name.
-PutRecord and RemoveRecord change it, and [`CCodabase::CommitWriteSet`] is given it to apply.
+The write set that takes what the transaction does now, for its next commit.  Init and StartCommit allocate one, and
+Kill, or the end of the commit it was sealed for, frees it.
 
-### [`CWriteTransaction::mcNames`]
+### [`CWriteTransaction::mpcSealed`]
 
-The names the transaction has added or removed: each to the index it now names, or to [`INVALID_O_INDEX`] for a
-name it removed.  FindName looks here before it asks the store.
-
-### [`CWriteTransaction::maszReserved`]
-
-The names the transaction has reserved in the Codabase, sorted.  ReserveNewName adds to it and ReleaseResources
-gives the names back and empties it.
-
-### [`CWriteTransaction::mcLocked`]
-
-The records the transaction has locked: each index to the mode it holds.  LockOrDie reads it to skip the lock
-manager for a lock already held strongly enough, and ReleaseResources releases what it lists.
+The write set the commit thread is committing, or NULL.  StartCommit puts mpcSet here, and SettleSealed kills it when the
+commit has ended.  Only the direct session has one.  GetSealed gives it to what reads it.
 
 ### [`CWriteTransaction::mbActive`]
 
@@ -162,10 +106,10 @@ Whether the transaction can still be used: true from Init or Restart until it co
 
 Whether the transaction died of a lock conflict and hasn't been restarted.
 
-### [`CWriteTransaction::muiRecordBytes`]
+### [`CWriteTransaction::mbCommitFailed`]
 
-The bytes of the changes in mcRecords, each as [`CWriteRecord::NumBytes`] has it.  PutRecord adds a change's,
-RemoveRecord takes them off, and ClearRecords sets it to 0, so asking for the total looks at no change.
+Whether a commit failed, of the transaction's changes (CommitRecords) or of its sealed set (SettleSealed).  The
+transaction is finished then: anything it wrote after would be over changes that the store never got.
 
 ### [`CWriteTransaction::meWorldState`]
 
@@ -193,8 +137,9 @@ and the calling thread as its thread.
 
 ### [`CWriteTransaction::Kill`]
 
-Aborts the transaction if it is still active, takes it out of the Codabase's list of write transactions if the
-Codabase is still there ([`CCodabase::RemoveWriter`]), and frees its changes and everything else it holds.
+Waits for a sealed set's commit, if there is one, then aborts the transaction if it is still active, takes it out of the
+Codabase's list of write transactions if the Codabase is still there ([`CCodabase::RemoveWriter`]), and frees its
+changes and everything else it holds.
 
 ### [`CWriteTransaction::Detach`]
 
@@ -216,9 +161,44 @@ on the direct session.
 
 - Returns: false if the commit failed, when the transaction is finished and not emptied.
 
+### [`CWriteTransaction::StartCommit`]
+
+Starts a commit of the changes made so far and goes on without waiting for the disk: seals mpcSet, hands it to the commit
+thread ([`CCommitThread::Commit`]) and gives the transaction an empty set.  [`CCodabase::StartCommit`] calls it on the
+direct session.
+
+If the commit before it is still under way it waits for that first, as there is one sealed set at a time.
+
+It does what CommitSoFar does, and so has committed when it returns, for a transaction that isn't the session, where
+there can be no commit thread (the HCP65), and if there are no changes.  Changes that aren't a whole world are refused as
+CommitSoFar refuses them.
+
+- Returns: false if the transaction isn't active or the commit before it failed.  Whether this one is made is what
+  CommitProgress, or the next commit, says.
+
+### [`CWriteTransaction::CommitProgress`]
+
+Returns how far the commit StartCommit started is, as the last SettleSealed found it: CP_UnderWay, CP_Failed, or
+CP_None if it is durable or there was none.  It is CP_Failed too after a Commit or a CommitSoFar that failed, as
+StartCommit can be one.
+
+### [`CWriteTransaction::SettleSealed`]
+
+Kills the sealed set if its commit has ended.  If that failed it also gives back the set's locks and names, and aborts the
+transaction (mbCommitFailed).  It does nothing while the commit is under way.
+
+[`CCodabase::BeginDirectCall`] calls it at the start of every direct call.  Within a call only WaitForSealed does, before
+anything is read, so a [`CWriteRecord`] that a call has found in the sealed set stays where it is until the call ends.
+
+### [`CWriteTransaction::ReleaseSealed`]
+
+Gives back the locks and the names the sealed set has and the new one hasn't.  The commit thread calls it once the commit
+is durable, with its mutex locked ([`CCommitThread::Lock`]).
+
 ### [`CWriteTransaction::UncommittedBytes`]
 
-Returns the bytes of the changes not committed yet (muiRecordBytes), or 0 for a transaction that isn't active.
+Returns the bytes of the changes no commit has been asked for yet ([`CWriteSet::NumBytes`] of mpcSet), or 0 for a
+transaction that isn't active.  A sealed set's aren't counted.
 
 ### [`CWriteTransaction::SetWorldState`]
 
@@ -231,9 +211,10 @@ Sets meWorldState, which says whether the changes may be committed.
 
 ### [`CWriteTransaction::Abort`]
 
-Gives up the transaction if it is active: releases its reserved names and locks and marks it finished.  Its
-changes stay in memory until Kill, but nothing can read or commit them.  It does nothing to a transaction that has
-finished or died.
+Gives up the transaction if it is active: releases its reserved names and locks and marks it finished.  Its changes stay
+in memory until Kill, but nothing can read or commit them.  It does nothing to a transaction that has finished or died.
+
+A sealed set is committed all the same, and keeps its locks and names until it is.
 
 ### [`CWriteTransaction::IsActive`]
 
@@ -390,24 +371,32 @@ to [`MAX_KEY_SIZE`] chars with their zero, and sets poi.  It locks nothing.  At 
 - `poi`: where the index is put.  It may be NULL.
 - Returns: false when the list is used up or the transaction is no longer active.
 
-### [`CWriteTransaction::CountChanges`]
+### [`CWriteTransaction::CountChangesLocked`]
 
-Fills psCounts with how the commit would change the store's counts of records and names, by comparing each change
-with what the committed store holds now.
+Fills psCounts with how the commit would change the store's counts of records and names, by comparing each change with
+what the committed store holds now.  A sealed set's changes count too, but for those the new set changes again.
+
+The store mutex must be locked, and the count these are added to read under the same lock.  The commit thread can put the
+sealed set's changes in the store at any other time, and they would be counted twice or not at all.
 
 - `iCachedSize`: a stored record's size in bytes; the new records of exactly that size are counted in
   [`SWriteCounts::iNewIndicesOfSize`].
 
+### [`CWriteTransaction::RemovesStored`]
+
+Whether the record the store has at oi goes when the transaction's changes, the sealed set's among them, are committed, so
+that the name it has there is free ([`CWriteSet::RemovesStored`]).  [`CCodabase::ReserveName`] asks.
+
 ### [`CWriteTransaction::CheckActive`]
 
-Whether the transaction can be used.  It logs an error if the transaction has committed or aborted, and says nothing
-if it died, since its caller sees that from HasDied and restarts it.
+Whether the transaction can be used.  It logs an error if the transaction has committed or aborted, or was finished by a
+sealed set's commit that failed, and says nothing if it died, since its caller sees that from HasDied and restarts it.
 
 ### [`CWriteTransaction::LockOrDie`]
 
 Locks the record of index oi in mode eMode for the transaction.  If it already holds the lock at least that
 strongly it does nothing.  Otherwise it asks the Codabase ([`CCodabase::LockObject`]), which may wait, and records
-the mode in mcLocked.  If the lock manager says the transaction must die, it dies here (Die).
+the mode in the write set (PutLocked).  If the lock manager says the transaction must die, it dies here (Die).
 
 Two write transactions of one thread can't wait for each other.  If the older asks for a record the younger holds, it
 is refused the lock, logged, and stays active ([`CCodabase::WouldWaitForThisThread`]).
@@ -417,6 +406,18 @@ transactions, for another write transaction of the thread that asks ([`CCodabase
 the transaction, or the direct session, stays active with what it has written and locked.
 
 - Returns: false if the transaction died or was refused the lock.
+
+### [`CWriteTransaction::HeldLock`]
+
+Returns how strongly the transaction has index oi locked, or [`LM_None`].
+
+A lock that only the sealed set has is listed in the new set too, so that it isn't given back when the sealed set's are:
+the session has asked for it again.  Once the sealed set has given its locks back it has none to share.
+
+### [`CWriteTransaction::PutLocked`]
+
+Lists index oi as locked in mode eMode in the new set.  With a sealed set it locks the commit thread's mutex to do it, as
+that thread reads the list when it gives the sealed set's locks back.
 
 ### [`CWriteTransaction::FindAndLock`]
 
@@ -433,71 +434,88 @@ marks it dead and not active.
 
 ### [`CWriteTransaction::CommitRecords`]
 
-Hands the changes to [`CCodabase::CommitWriteSet`], which applies and commits them under the store mutex, then
-releases the transaction's reserved names and locks, which is only once the commit is durable.  With no changes it
-hands nothing on and writes nothing, and succeeds unless an earlier commit failed ([`CCodabase::IsFailed`]).
+Waits for a sealed set's commit, if there is one.  Then it hands the changes to [`CCodabase::CommitWriteSet`], which
+applies and commits them under the store mutex, and releases the transaction's reserved names and locks, which is only
+once the commit is durable.  With no changes it hands nothing on and writes nothing, and succeeds unless an earlier
+commit failed ([`CCodabase::IsFailed`]).
 
-Changes that aren't a whole world (meWorldState) aren't handed on.  With bGoOn they are kept, for the flush that
-completes them.  Without it they are dropped and the transaction is finished.
+Changes that aren't a whole world (meWorldState) aren't handed on.  With bGoOn they are kept (RefusePartOfWorld), and
+without it dropped (DropPartOfWorld).
 
 - `bGoOn`: if true and the commit succeeded, the changes are emptied and the transaction stays active; otherwise it
-  is marked finished.
-- Returns: false if the transaction wasn't active, the commit failed, or the changes weren't whole.  That is logged,
-  except for dropping changes whose rest was discarded, which returns true unless some of them had been flushed
-  (mbWholeWaiting).
+  is marked finished, and mbCommitFailed is set if the commit failed.
+- Returns: false if the transaction wasn't active, the commit or the sealed set's failed, or the changes weren't whole.
 
-### [`CWriteTransaction::ClearRecords`]
+### [`CWriteTransaction::RefusePartOfWorld`]
 
-Throws every change away: frees the records' bytes and empties mcRecords and mcNames.
+Logs why changes that aren't a whole world can't be committed yet, or ever if the rest of them were discarded.  The
+transaction keeps them.
+
+- Returns: false.
+
+### [`CWriteTransaction::DropPartOfWorld`]
+
+Finishes a transaction whose changes aren't a whole world, without committing them.
+
+- Returns: true if the rest of them was discarded and none of these had been flushed before that (mbWholeWaiting), as
+  then dropping them is what was asked for; otherwise false, logged.
+
+### [`CWriteTransaction::WaitForSealed`]
+
+Waits until the sealed set's commit, if there is one, has ended ([`CCommitThread::Wait`]), and settles it (SettleSealed).
+
+- Returns: false if it failed, which finished the transaction.
 
 ### [`CWriteTransaction::ReleaseResources`]
 
-Gives back the transaction's reserved names ([`CCodabase::ReleaseNames`]) and releases every lock listed in mcLocked
-([`CCodabase::ReleaseLocks`]), then empties both lists.
+Gives back the reserved names and the locks listed in the new set, and empties its lists.  Those a sealed set lists too are
+kept, until that is committed.
+
+### [`CWriteTransaction::ReleaseSet`]
+
+Gives back the reserved names ([`CCodabase::ReleaseNames`]) and the locks ([`CCodabase::ReleaseLocks`]) that pcSet lists and
+pcKept doesn't.
+
+- `pcKept`: the transaction's other write set, or NULL if there is none.
 
 ### [`CWriteTransaction::ReserveNewName`]
 
-Reserves szName in the Codabase for this transaction ([`CCodabase::ReserveName`]) and notes it in maszReserved.  It
-tells the Codabase when the transaction removed the name itself, since the store then still holds it.
+Reserves szName in the Codabase for this transaction ([`CCodabase::ReserveName`]) and notes it in the write set.  With a
+sealed set it does both with the commit thread's mutex locked: that thread might otherwise give back the same name, which
+the sealed set had reserved, between the two.
 
 - Returns: false if the store holds the name or another transaction has reserved it.
 
-### [`CWriteTransaction::GetRecord`]
+### [`CWriteTransaction::GetSealed`]
 
-Returns the transaction's change to the record of index oi, or NULL if it has made none.
+Returns the sealed set while it still has its locks and names, and NULL when there is none or it has given them back
+([`CCommitThread::HoldsResources`]).  The store has its changes by then, and another transaction may have changed them
+again, so it must not be read.
 
-### [`CWriteTransaction::PutRecord`]
+What reads both the sealed set and the store reads the store last.  The commit can be made between the two, which leaves
+the same change in both; the other way round it could be missed in both.
 
-Sets the transaction's change to the record of index oi, replacing any it had.  It copies the bytes into a new
-block first, since pvData may point into the change being replaced, then frees the old change and puts the new one,
-with the name after it, in mcRecords.
+### [`CWriteTransaction::FindRecord`]
 
-- `bRemoved`: whether the change is a removal.
-- `bReplacesStored`: whether the stored record is removed first, as [`CWriteRecord::bReplacesStored`] says.
-- `szName`: the record's name, or NULL for none.  It must not point into the change being replaced.
-- Returns: false, logged, if the block or the map entry couldn't be allocated; the old change is gone by then in
-  the second case.
+Returns the change to the record of index oi that the transaction sees: the new set's if it has one, else the sealed
+set's.
 
-### [`CWriteTransaction::RemoveRecord`]
-
-Takes the transaction's change to the record of index oi out of mcRecords and frees its bytes.
-
-- Returns: false if it had no change to that record.
-
-### [`CWriteTransaction::FreeRecords`]
-
-Frees the bytes of every change.  The changes themselves stay in mcRecords, with NULL bytes, until it is emptied or
-killed.
+- Returns: NULL if neither changes it, when the store has it as the transaction sees it.
 
 ### [`CWriteTransaction::Exists`]
 
-Whether the transaction sees a record of index oi: its own change says so if it has one, and the committed store if
-not ([`CCodabase::StoredContains`]).
+Whether the transaction sees a record of index oi: its own change says so if it has one (FindRecord), and the committed
+store if not ([`CCodabase::StoredContains`]).
+
+### [`CWriteTransaction::ExistsBelow`]
+
+Whether there is a record of index oi without the new set's changes: in the sealed set, or if that doesn't change it in the
+store.  By the time the new set is committed the sealed set has been, so this is what the store will have then.
 
 ### [`CWriteTransaction::FindName`]
 
-Returns the index szName names as the transaction sees it: what mcNames says if the transaction added or removed the
-name, and the committed store's answer if not ([`CCodabase::StoredGetIndex`]).
+Returns the index szName names as the transaction sees it: what the new set, or else the sealed one, says if the transaction
+added or removed the name, and the committed store's answer if not ([`CCodabase::StoredGetIndex`]).
 
 - Returns: [`INVALID_O_INDEX`] if the name names nothing, is NULL or is empty.
 
@@ -524,8 +542,8 @@ replaced.
 
 Adds a record of index oi to the transaction's changes, once the index is locked exclusively.  It fails if the
 transaction sees a record of that index or of that name, reserves the name (ReserveNewName), and puts the change,
-marked as replacing the stored record if the store holds one of that index, which can only be one this transaction
-removed.  Then it notes the name in mcNames.
+marked as replacing the stored record if there is one of that index without the new set's changes (ExistsBelow), which
+can only be one this transaction removed.  Then it notes the name in the set.
 
 The longest name is one char shorter than [`MAX_KEY_SIZE`], since the store keeps a name's zero with it.  A longer one
 is refused here, because the store would refuse it only as the transaction commits, and a commit that fails part way
@@ -543,10 +561,16 @@ Changes the bytes of the record of index oi in the transaction's changes, once t
 ### [`CWriteTransaction::RemoveLocked`]
 
 Removes the record of index oi in the transaction's changes, once the index is locked exclusively.  It marks the
-record's name as removed in mcNames.  If the committed store holds the record, it puts a removal as the change;
-if the record was only ever added by this transaction, it takes the change out.
+record's name as removed in the new set.  If the store, or the sealed set, has the record (ExistsBelow) it puts a removal
+as the change; if the record was only ever added in the new set, it takes the change out.
 
 - Returns: false if the transaction sees no such record.
+
+### [`CWriteTransaction::CountSetLocked`]
+
+Adds to psCounts how pcSet's changes would change the store's counts.  The store mutex must be locked.
+
+- `pcOver`: the set over it, whose records and names aren't counted here, or NULL.
 
 ### [`CWriteTransaction::Finish`]
 

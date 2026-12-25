@@ -457,6 +457,8 @@
     <ClInclude Include="FatClusterCache.h" />
     <ClInclude Include="Codabase.h" />
     <ClInclude Include="WriteTransaction.h" />
+    <ClInclude Include="WriteSet.h" />
+    <ClInclude Include="CommitThread.h" />
     <ClInclude Include="LockManager.h" />
     <ClInclude Include="ReadTransaction.h" />
     <ClInclude Include="TransactionIteration.h" />
@@ -901,6 +903,8 @@
     <ClCompile Include="FatClusterCache.cpp" />
     <ClCompile Include="Codabase.cpp" />
     <ClCompile Include="WriteTransaction.cpp" />
+    <ClCompile Include="WriteSet.cpp" />
+    <ClCompile Include="CommitThread.cpp" />
     <ClCompile Include="LockManager.cpp" />
     <ClCompile Include="ReadTransaction.cpp" />
     <ClCompile Include="TransactionIteration.cpp" />
@@ -1094,6 +1098,7 @@
     <None Include="Codabase.md" />
     <None Include="CodabaseFactory.md" />
     <None Include="CodabaseVersions.md" />
+    <None Include="CommitThread.md" />
     <None Include="ConditionVariable.md" />
     <None Include="ConnectSocket.md" />
     <None Include="Constructable.md" />
@@ -1432,6 +1437,7 @@
     <None Include="Vec3.md" />
     <None Include="Vec4.md" />
     <None Include="WorkProgress.md" />
+    <None Include="WriteSet.md" />
     <None Include="WriteTransaction.md" />
     <None Include="XMLEntity.md" />
     <None Include="XMLFile.md" />

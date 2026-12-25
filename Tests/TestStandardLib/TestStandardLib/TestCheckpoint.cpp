@@ -203,7 +203,9 @@ void TestCheckpointMoveCrash(void)
 		pHere = NULL;
 		sLogConfig = gcLogger.SetSilent();
 		sStore.pcDatabase->StopCommitAfter(uiSteps);
-		bCommitted = gcObjects.Checkpoint();
+
+		//The checkpoint is written as the program goes on; saving again waits for it, and says whether it was made.
+		bCommitted = gcObjects.Checkpoint() && gcObjects.CommitSoFar();
 		pThere = NULL;
 		pDoor = NULL;
 		sStore.Crash();
@@ -276,7 +278,8 @@ void TestCheckpointUnattached(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A checkpoint whose commit fails says so, and so does each one after it.
+// A checkpoint whose commit fails is told of by the next one, though that
+// isn't due yet, and by each after it.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCheckpointFails(void)
@@ -292,14 +295,175 @@ void TestCheckpointFails(void)
 	pDoor->Set("open");
 	sLogConfig = gcLogger.SetSilent();
 	sStore.pcDatabase->StopCommitAfter(1);
-	AssertFalse(gcObjects.Checkpoint());
+	gcObjects.Checkpoint();
+	gcObjects.SetCheckpointLimits(CHECKPOINT_NEVER, CHECKPOINT_BYTES);
+	while (sStore.pcDatabase->CommitProgress() == CP_UnderWay)
+	{
+		ThreadYield();
+	}
 	AssertTrue(sStore.pcDatabase->IsFailed());
 	AssertFalse(gcObjects.Checkpoint());
+	AssertFalse(gcObjects.Checkpoint());
+	AssertFalse(gcObjects.CommitSoFar());
+	ObjectsDiscard();
 	pDoor = NULL;
 	sStore.Crash();
 	gcLogger.SetConfig(&sLogConfig);
 	AssertCheckpointDoor("closed");
 }
+
+
+#ifndef __LIBC65__
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// While a checkpoint is being written the objects are loaded, changed, destroyed and
+// made as if it were done.  Another isn't begun: what has changed waits for it.  A
+// crash then keeps the first and nothing after it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCheckpointUnderWay(bool bCrash)
+{
+	STestObjectStore	sStore;
+	Ptr<CRoot>			pRoot;
+	Ptr<CArrayObject>	pHere;
+	Ptr<CArrayObject>	pThere;
+	Ptr<CString>		pDoor;
+	Ptr<CString>		pLamp;
+
+	TestCheckpointWriteWorld();
+	sStore.Init(CHECKPOINT_DIRECTORY);
+	gcObjects.SetCheckpointLimits(0, CHECKPOINT_BYTES);
+	sStore.pcDatabase->HoldStartedCommits(true);
+	pHere = gcObjects.Get<CArrayObject>("Here");
+	pLamp = OPNMalloc<CString>("Lamp", "lit");
+	pHere->Add(pLamp);
+	pDoor = gcObjects.Get<CString>("Door");
+	pDoor->Set("open");
+	AssertTrue(gcObjects.Checkpoint());
+	AssertInt(CP_UnderWay, sStore.pcDatabase->CommitProgress());
+	AssertFalse(pDoor->IsDirty());
+
+	//Loaded again, from what is being written.
+	pLamp = NULL;
+	pDoor = NULL;
+	pHere = NULL;
+	AssertTrue(ObjectsFlush());
+	pDoor = gcObjects.Get<CString>("Door");
+	AssertString("open", pDoor->Text());
+	pLamp = gcObjects.Get<CString>("Lamp");
+	AssertString("lit", pLamp->Text());
+
+	//Changed, and a new object, with no checkpoint to be had.
+	pDoor->Set("ajar");
+	AssertTrue(gcObjects.Checkpoint());
+	AssertTrue(pDoor->IsDirty());
+	pHere = gcObjects.Get<CArrayObject>("Here");
+	pThere = gcObjects.Get<CArrayObject>("There");
+	AssertTrue(pLamp->Destroy());
+	AssertTrue(pLamp.IsNull());
+	AssertSize(1, pHere->NumElements());
+	AssertFalse(gcObjects.Contains("Lamp"));
+	pLamp = OPNMalloc<CString>("Lamp", "out");
+	pThere->Add(pLamp);
+	AssertInt(CP_UnderWay, sStore.pcDatabase->CommitProgress());
+
+	if (bCrash)
+	{
+		ObjectsDiscard();
+		pLamp = NULL;
+		pDoor = NULL;
+		pHere = NULL;
+		pThere = NULL;
+		sStore.Crash();
+		AssertCheckpointDoor("open");
+	}
+	else
+	{
+		//The one held back is waited for, and this one made.
+		sStore.pcDatabase->HoldStartedCommits(false);
+		AssertTrue(gcObjects.CommitSoFar());
+		AssertInt(CP_None, sStore.pcDatabase->CommitProgress());
+		pLamp = NULL;
+		pDoor = NULL;
+		pHere = NULL;
+		pThere = NULL;
+		sStore.Crash();
+		AssertCheckpointDoor("ajar");
+	}
+
+	sStore.Init(CHECKPOINT_DIRECTORY);
+	pHere = gcObjects.Get<CArrayObject>("Here");
+	pThere = gcObjects.Get<CArrayObject>("There");
+	pLamp = gcObjects.Get<CString>("Lamp");
+	AssertSize(bCrash ? 2 : 1, pHere->NumElements());
+	AssertSize(bCrash ? 0 : 1, pThere->NumElements());
+	AssertString(bCrash ? "lit" : "out", pLamp->Text());
+	pLamp = NULL;
+	pHere = NULL;
+	pThere = NULL;
+	AssertTrue(ObjectsFlush());
+	sStore.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Lets a held back commit go after a while.
+//
+//////////////////////////////////////////////////////////////////////////
+void CheckpointLetGo(void* pvDatabase)
+{
+	ThreadSleep(200);
+	((CCodabase*)pvDatabase)->HoldStartedCommits(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// When as many bytes wait again as make one due, a checkpoint waits for the one being
+// written and starts the next.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCheckpointWaits(void)
+{
+	STestObjectStore	sStore;
+	Ptr<CString>		pDoor;
+	CNativeThread		cThread;
+	char				szLong[2001];
+
+	TestCheckpointWriteWorld();
+	memset(szLong, 'x', 2000);
+	szLong[2000] = 0;
+
+	sStore.Init(CHECKPOINT_DIRECTORY);
+	gcObjects.SetCheckpointLimits(0, 2000);
+	sStore.pcDatabase->HoldStartedCommits(true);
+	pDoor = gcObjects.Get<CString>("Door");
+	pDoor->Set("first");
+	AssertTrue(gcObjects.Checkpoint());
+	pDoor->Set("short");
+	pDoor = NULL;
+	AssertTrue(gcObjects.Checkpoint());
+	AssertTrue(sStore.pcDatabase->UncommittedBytes() > 0);
+
+	pDoor = gcObjects.Get<CString>("Door");
+	AssertString("short", pDoor->Text());
+	pDoor->Set(szLong);
+	pDoor = NULL;
+	AssertTrue(sStore.pcDatabase->UncommittedBytes() >= 2000);
+	cThread.Init();
+	AssertTrue(cThread.Start(CheckpointLetGo, sStore.pcDatabase));
+	AssertTrue(gcObjects.Checkpoint());
+	AssertTrue(sStore.pcDatabase->UncommittedBytes() == 0);
+	cThread.Join();
+	cThread.Kill();
+	sStore.Crash();
+	AssertCheckpointDoor(szLong);
+}
+
+#endif // __LIBC65__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -327,6 +491,11 @@ void TestCheckpoint(void)
 	TestCheckpointMoveCrash();
 	TestCheckpointUnattached();
 	TestCheckpointFails();
+#ifndef __LIBC65__	//The HCP65 has no commit thread: a checkpoint is made as it is called.
+	TestCheckpointUnderWay(true);
+	TestCheckpointUnderWay(false);
+	TestCheckpointWaits();
+#endif // __LIBC65__
 
 	cFileUtil.RemoveDir(CHECKPOINT_DIRECTORY);
 	DataIOKill();

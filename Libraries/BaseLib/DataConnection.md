@@ -70,6 +70,24 @@ in batches.
 
 - Returns: false if the commit failed.
 
+### [`CDataConnection::StartCommit`]
+
+Commits what has been written so far, as CommitSoFar does, but a connection that can writes it on another thread and
+returns before it is on the disk.  What is written and read meanwhile is as if it were done.  This one calls CommitSoFar.
+[`CObjects::Checkpoint`] calls it.
+
+- Returns: false if it couldn't be started, or if the one before it failed.
+
+### [`CDataConnection::CommitProgress`]
+
+Returns how far the commit StartCommit started is:
+
+- CP_None: whatever was started is durable, or nothing was.
+- CP_UnderWay: it is still being written.
+- CP_Failed: it wasn't made, and no later one can be until the store is started again.
+
+This one returns CP_None, as its StartCommit has committed when it returns.
+
 ### [`CDataConnection::UncommittedBytes`]
 
 Returns how many bytes of changes wait in memory for a commit, 0 if none do.  [`CObjects::Checkpoint`] asks on every

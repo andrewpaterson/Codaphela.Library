@@ -12,41 +12,13 @@
 //
 //
 //////////////////////////////////////////////////////////////////////////
-char* CWriteRecord::GetName(void) const
+static CWriteSet* NewWriteSet(void)
 {
-	return (char*)RemapSinglePointer(this, sizeof(CWriteRecord));
-}
+	CWriteSet*	pcSet;
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void* CWriteRecord::GetData(void) const
-{
-	return mpvData;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// What the change says: its index, its name and its data.  A removal has the
-// index only, so no change is 0 bytes.
-//
-//////////////////////////////////////////////////////////////////////////
-lsize CWriteRecord::NumBytes(void) const
-{
-	return (lsize)sizeof(OIndex) + iNameLength + uiDataSize;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CWriteRecord::FreeData(void)
-{
-	SafeFree(mpvData);
+	pcSet = NewMalloc<CWriteSet>();
+	pcSet->Init();
+	return pcSet;
 }
 
 
@@ -59,13 +31,11 @@ void CWriteTransaction::Init(CCodabase* pcCodabase, int64 iStartNumber)
 	mpcCodabase = pcCodabase;
 	miStartNumber = iStartNumber;
 	miThread = CurrentThreadId();
-	mcRecords.Init(true);
-	mcNames.Init(true, true);
-	maszReserved.Init();
-	mcLocked.Init(true);
+	mpcSet = NewWriteSet();
+	mpcSealed = NULL;
 	mbActive = true;
 	mbDied = false;
-	muiRecordBytes = 0;
+	mbCommitFailed = false;
 	meWorldState = WS_Whole;
 	mbWholeWaiting = false;
 	mcIteration.Init();
@@ -79,18 +49,15 @@ void CWriteTransaction::Init(CCodabase* pcCodabase, int64 iStartNumber)
 //////////////////////////////////////////////////////////////////////////
 void CWriteTransaction::Kill(void)
 {
-	//Killing a transaction that has not committed aborts it.
+	//Killing a transaction that has not committed aborts it.  A sealed set's commit has been asked for and is waited for.
+	WaitForSealed();
 	Abort();
 	if (mpcCodabase != NULL)
 	{
 		mpcCodabase->RemoveWriter(this);
 	}
 	mcIteration.Kill();
-	mcLocked.Kill();
-	maszReserved.Kill();
-	mcNames.Kill();
-	FreeRecords();
-	mcRecords.Kill();
+	SafeKill(mpcSet);
 	mpcCodabase = NULL;
 }
 
@@ -139,7 +106,7 @@ bool CWriteTransaction::CommitSoFar(void)
 //////////////////////////////////////////////////////////////////////////
 lsize CWriteTransaction::UncommittedBytes(void)
 {
-	return mbActive ? muiRecordBytes : 0;
+	return mbActive ? mpcSet->NumBytes() : 0;
 }
 
 
@@ -166,7 +133,7 @@ void CWriteTransaction::SetWorldState(EWorldState eWorldState)
 	}
 	else if ((eWorldState == WS_Partial) && (meWorldState == WS_Whole))
 	{
-		mbWholeWaiting = (mcRecords.NumElements() > 0);
+		mbWholeWaiting = (mpcSet->NumRecords() > 0);
 	}
 	meWorldState = eWorldState;
 }
@@ -176,58 +143,200 @@ void CWriteTransaction::SetWorldState(EWorldState eWorldState)
 //
 // Its changes committed in one durable commit, then its names and locks
 // released, only once the commit is durable.  With bGoOn and the commit
-// made, it goes on, empty; otherwise it is finished.
-//
-// Changes that aren't a whole world aren't committed.  With bGoOn they are
-// kept, for the flush that completes them.  Otherwise they are dropped,
-// which is an error unless the user discarded the rest.
+// made, it goes on, empty; otherwise it is finished.  A sealed set's commit
+// is waited for first.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CWriteTransaction::CommitRecords(bool bGoOn)
 {
 	bool	bResult;
 
-	if (!CheckActive())
+	if (!CheckActive() || !WaitForSealed())
 	{
 		return false;
 	}
-
 	if (meWorldState != WS_Whole)
 	{
-		if (bGoOn && (meWorldState == WS_Discarded))
-		{
-			return gcLogger.Error2(__METHOD__, " Cannot commit the objects' changes: the rest of them were discarded.  Close the connection.", NULL);
-		}
-		if (bGoOn)
-		{
-			return gcLogger.Error2(__METHOD__, " Cannot commit part of the objects' changes.  Flush the objects first (CObjects::CommitSoFar does both).", NULL);
-		}
-		bResult = (meWorldState == WS_Discarded) && !mbWholeWaiting;
-		ReleaseResources();
-		Finish();
-		if (!bResult && (meWorldState == WS_Discarded))
-		{
-			gcLogger.Error2(__METHOD__, " Dropped the objects flushed since the last commit with the changes discarded after them.  Commit what is to be kept (CObjects::CommitSoFar) before changing more.", NULL);
-		}
-		else if (!bResult)
-		{
-			gcLogger.Error2(__METHOD__, " Dropped part of the objects' changes rather than commit it without the rest.  The objects weren't flushed, nor discarded.", NULL);
-		}
-		return bResult;
+		return bGoOn ? RefusePartOfWorld() : DropPartOfWorld();
 	}
 
 	//With no changes the store is what it was: there is nothing to write to the disk.
-	bResult = ((mcRecords.NumElements() == 0) && !mpcCodabase->IsFailed()) || mpcCodabase->CommitWriteSet(&mcRecords);
+	bResult = ((mpcSet->NumRecords() == 0) && !mpcCodabase->IsFailed()) || mpcCodabase->CommitWriteSet(mpcSet->GetRecords());
 	ReleaseResources();
 	if (bGoOn && bResult)
 	{
-		ClearRecords();
+		mpcSet->ClearRecords();
 	}
 	else
 	{
+		mbCommitFailed = !bResult;
 		Finish();
 	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Changes that aren't a whole world aren't committed.  A transaction that goes
+// on keeps them, for the flush that completes them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWriteTransaction::RefusePartOfWorld(void)
+{
+	if (meWorldState == WS_Discarded)
+	{
+		return gcLogger.Error2(__METHOD__, " Cannot commit the objects' changes: the rest of them were discarded.  Close the connection.", NULL);
+	}
+	return gcLogger.Error2(__METHOD__, " Cannot commit part of the objects' changes.  Flush the objects first (CObjects::CommitSoFar does both).", NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Finishes a transaction whose changes aren't a whole world, which drops them:
+// an error unless the user discarded the rest.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWriteTransaction::DropPartOfWorld(void)
+{
+	bool	bResult;
+
+	bResult = (meWorldState == WS_Discarded) && !mbWholeWaiting;
+	ReleaseResources();
+	Finish();
+	if (!bResult && (meWorldState == WS_Discarded))
+	{
+		gcLogger.Error2(__METHOD__, " Dropped the objects flushed since the last commit with the changes discarded after them.  Commit what is to be kept (CObjects::CommitSoFar) before changing more.", NULL);
+	}
+	else if (!bResult)
+	{
+		gcLogger.Error2(__METHOD__, " Dropped part of the objects' changes rather than commit it without the rest.  The objects weren't flushed, nor discarded.", NULL);
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As CommitSoFar, but it doesn't wait for the disk: its changes are sealed, the
+// Codabase's commit thread commits them, and the transaction goes on with an
+// empty set.  Only the direct session's: any other transaction's commit is done
+// when this returns.  It waits for the one before, and is false if that failed.
+//
+// What it does from here is seen over the sealed set, and that over the store.
+// The sealed set's locks and names are kept until its commit is durable, then
+// those the new set hasn't taken are let go of.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWriteTransaction::StartCommit(void)
+{
+	if (!CheckActive() || !WaitForSealed())
+	{
+		return false;
+	}
+	if ((miStartNumber != 0) || (meWorldState != WS_Whole) || (mpcSet->NumRecords() == 0) || !mpcCodabase->mcCommitThread.Start())
+	{
+		return CommitSoFar();
+	}
+
+	mpcSealed = mpcSet;
+	mpcSet = NewWriteSet();
+	mpcCodabase->mcCommitThread.Commit(this, mpcSealed->GetRecords());
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What StartCommit started: whether it is still being written, or failed.
+//
+//////////////////////////////////////////////////////////////////////////
+ECommitProgress CWriteTransaction::CommitProgress(void)
+{
+	if (mbCommitFailed)
+	{
+		return CP_Failed;
+	}
+	return (mpcSealed != NULL) ? CP_UnderWay : CP_None;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Lets go of the sealed set once its commit has ended.  If that failed, this
+// is finished.  Every direct call begins with it, and inside one only a wait for
+// the commit does it, so what a call reads from the sealed set stays.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWriteTransaction::SettleSealed(void)
+{
+	ESealedCommit	eSealed;
+
+	if (mpcSealed == NULL)
+	{
+		return;
+	}
+	eSealed = mpcCodabase->mcCommitThread.Take();
+	if ((eSealed == SC_Asked) || (eSealed == SC_Committing))
+	{
+		return;
+	}
+
+	if (eSealed == SC_Failed)
+	{
+		ReleaseSet(mpcSealed, mpcSet);
+	}
+	SafeKill(mpcSealed);
+	if (eSealed == SC_Failed)
+	{
+		mbCommitFailed = true;
+		Abort();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Waits until the sealed set's commit, if there is one, has ended.  False if it
+// failed, when this is finished.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWriteTransaction::WaitForSealed(void)
+{
+	if (mpcSealed != NULL)
+	{
+		mpcCodabase->mcCommitThread.Wait();
+		SettleSealed();
+	}
+	return !mbCommitFailed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Lets go of what the sealed set locked and reserved and the new set hasn't: its
+// commit is durable.  The commit thread calls it with its mutex locked, which the
+// session locks to take either.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWriteTransaction::ReleaseSealed(void)
+{
+	ReleaseSet(mpcSealed, mpcSet);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The sealed set while it still has its locks and names, else NULL.  Without them
+// the store has its changes, and another transaction's over them maybe.  What
+// the store is asked for as well is asked for after this: it can be committed
+// between the two, never the other way.
+//
+//////////////////////////////////////////////////////////////////////////
+CWriteSet* CWriteTransaction::GetSealed(void)
+{
+	return ((mpcSealed != NULL) && mpcCodabase->mcCommitThread.HoldsResources()) ? mpcSealed : NULL;
 }
 
 
@@ -558,7 +667,7 @@ bool CWriteTransaction::Get(OIndex oi, void* pvData)
 		return false;
 	}
 
-	pcRecord = GetRecord(oi);
+	pcRecord = FindRecord(oi);
 	if (pcRecord == NULL)
 	{
 		return mpcCodabase->StoredGet(oi, pvData);
@@ -585,7 +694,7 @@ bool CWriteTransaction::Get(OIndex oi, lsize* puiDataSize, void* pvData, lsize u
 		return false;
 	}
 
-	pcRecord = GetRecord(oi);
+	pcRecord = FindRecord(oi);
 	if (pcRecord == NULL)
 	{
 		return mpcCodabase->StoredGet(oi, puiDataSize, pvData, uiMaxDataSize);
@@ -825,25 +934,20 @@ bool CWriteTransaction::Flush(bool bClearCache)
 OIndex CWriteTransaction::StartIndexIteration(SIndexTreeFileIterator* psIterator, void* pvData, lsize* piDataSize, lsize iMaxDataSize)
 {
 	CArrayOIndex*	paoi;
-	SMapIterator	sIter;
-	void*			pvKey;
-	void*			pvRecord;
-	size			iKeySize;
-	size			iRecordSize;
-	bool			bExists;
+	CWriteSet*		pcSealed;
 
 	//The transaction iterates its own records; the iterator is only made safe to Kill.
 	psIterator->Init();
 	mbIterationFailed = false;
 	//The stored indices and the ones this transaction changed.  Removed ones are skipped when iterating.
 	paoi = mcIteration.StartIndices();
-	mpcCodabase->StoredIndices(paoi);
-	bExists = mcRecords.StartIteration(&sIter, &pvKey, &iKeySize, &pvRecord, &iRecordSize);
-	while (bExists)
+	mpcSet->GetChangedIndices(paoi);
+	pcSealed = GetSealed();
+	if (pcSealed != NULL)
 	{
-		paoi->Add(*((OIndex*)pvKey));
-		bExists = mcRecords.Iterate(&sIter, &pvKey, &iKeySize, &pvRecord, &iRecordSize);
+		pcSealed->GetChangedIndices(paoi);
 	}
+	mpcCodabase->StoredIndices(paoi);
 	mcIteration.SortIndices();
 	return IndexIterate(psIterator, pvData, piDataSize, iMaxDataSize);
 }
@@ -867,7 +971,7 @@ OIndex CWriteTransaction::IndexIterate(SIndexTreeFileIterator* psIterator, void*
 			SafeAssign(piDataSize, uiDataSize);
 			return oi;
 		}
-		mbIterationFailed = (mcLocked.Get(oi) == NULL) || Exists(oi);
+		mbIterationFailed = (mpcSet->GetLocked(oi) == LM_None) || Exists(oi);
 	}
 	return INVALID_O_INDEX;
 }
@@ -879,7 +983,7 @@ OIndex CWriteTransaction::IndexIterate(SIndexTreeFileIterator* psIterator, void*
 //////////////////////////////////////////////////////////////////////////
 bool CWriteTransaction::HasIterationFailed(void)
 {
-	return mbIterationFailed || mbDied;
+	return mbIterationFailed || mbDied || mbCommitFailed;
 }
 
 
@@ -890,25 +994,19 @@ bool CWriteTransaction::HasIterationFailed(void)
 bool CWriteTransaction::StartNameIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi)
 {
 	CArrayChars*	paszNames;
-	SMapIterator	sIter;
-	void*			pvKey;
-	void*			pvIndex;
-	size			iKeySize;
-	size			iIndexSize;
-	bool			bExists;
+	CWriteSet*		pcSealed;
 
 	//The transaction iterates its own records; the iterator is only made safe to Kill.
 	psIterator->Init();
-	//The stored names and the ones this transaction added or removed.  Removed ones are skipped when iterating.  String
-	//map keys keep their terminating zero.
+	//The stored names and the ones this transaction added or removed.  Removed ones are skipped when iterating.
 	paszNames = mcIteration.StartNames();
-	mpcCodabase->StoredNames(paszNames);
-	bExists = mcNames.StartIteration(&sIter, &pvKey, &iKeySize, &pvIndex, &iIndexSize);
-	while (bExists)
+	mpcSet->GetChangedNames(paszNames);
+	pcSealed = GetSealed();
+	if (pcSealed != NULL)
 	{
-		paszNames->Add((char*)pvKey);
-		bExists = mcNames.Iterate(&sIter, &pvKey, &iKeySize, &pvIndex, &iIndexSize);
+		pcSealed->GetChangedNames(paszNames);
 	}
+	mpcCodabase->StoredNames(paszNames);
 	mcIteration.SortNames();
 	return NameIterate(psIterator, szKey, poi);
 }
@@ -951,58 +1049,88 @@ bool CWriteTransaction::NameIterate(SIndexTreeFileIterator* psIterator, char* sz
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How the changes, the sealed set's under the new one's, change the store's
+// counts.  The store mutex must be locked, with the count they are added to
+// read under the same lock: the sealed set can be committed at any time.
 //
 //////////////////////////////////////////////////////////////////////////
-void CWriteTransaction::CountChanges(SWriteCounts* psCounts, lsize iCachedSize)
+void CWriteTransaction::CountChangesLocked(SWriteCounts* psCounts, lsize iCachedSize)
 {
-	SMapIterator	sIter;
-	void*			pvKey;
-	void*			pvData;
-	size			iKeySize;
-	size			iDataSize;
-	bool			bExists;
-	CWriteRecord*	pcRecord;
-	bool			bStored;
-	OIndex			oi;
+	CWriteSet*	pcSealed;
 
 	memset(psCounts, 0, sizeof(SWriteCounts));
-	bExists = mcRecords.StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
+	CountSetLocked(psCounts, mpcSet, NULL, iCachedSize);
+	pcSealed = GetSealed();
+	if (pcSealed != NULL)
+	{
+		CountSetLocked(psCounts, pcSealed, mpcSet, iCachedSize);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds what pcSet changes and pcOver, if it is given, doesn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWriteTransaction::CountSetLocked(SWriteCounts* psCounts, CWriteSet* pcSet, CWriteSet* pcOver, lsize iCachedSize)
+{
+	CNamedIndexedData*	pcStore;
+	SMapIterator		sIter;
+	void*				pvKey;
+	void*				pvData;
+	size				iKeySize;
+	size				iDataSize;
+	bool				bExists;
+	CWriteRecord*		pcRecord;
+	bool				bStored;
+	OIndex				oi;
+
+	pcStore = &mpcCodabase->mcNamedIndexedData;
+	bExists = pcSet->GetRecords()->StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
 	while (bExists)
 	{
-		pcRecord = (CWriteRecord*)pvData;
-		bStored = mpcCodabase->StoredContains(*((OIndex*)pvKey));
-		if (!pcRecord->bRemoved && !bStored)
+		oi = *((OIndex*)pvKey);
+		if ((pcOver == NULL) || (pcOver->GetRecord(oi) == NULL))
 		{
-			psCounts->iIndices++;
-			psCounts->iNewIndices++;
-			if (NamedIndexedHeaderSize((int)pcRecord->iNameLength, pcRecord->uiDataSize) == iCachedSize)
+			pcRecord = (CWriteRecord*)pvData;
+			bStored = pcStore->Contains(oi);
+			if (!pcRecord->bRemoved && !bStored)
 			{
-				psCounts->iNewIndicesOfSize++;
+				psCounts->iIndices++;
+				psCounts->iNewIndices++;
+				if (NamedIndexedHeaderSize((int)pcRecord->iNameLength, pcRecord->uiDataSize) == iCachedSize)
+				{
+					psCounts->iNewIndicesOfSize++;
+				}
+			}
+			else if (pcRecord->bRemoved && bStored)
+			{
+				psCounts->iIndices--;
 			}
 		}
-		else if (pcRecord->bRemoved && bStored)
-		{
-			psCounts->iIndices--;
-		}
-		bExists = mcRecords.Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
+		bExists = pcSet->GetRecords()->Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
 	}
 
 	//String map keys keep their terminating zero.
-	bExists = mcNames.StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
+	bExists = pcSet->GetNames()->StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
 	while (bExists)
 	{
-		oi = *((OIndex*)pvData);
-		bStored = mpcCodabase->StoredGetIndex((char*)pvKey) != INVALID_O_INDEX;
-		if ((oi != INVALID_O_INDEX) && !bStored)
+		if ((pcOver == NULL) || (pcOver->GetName((char*)pvKey) == NULL))
 		{
-			psCounts->iNames++;
-			psCounts->iNewNames++;
+			oi = *((OIndex*)pvData);
+			bStored = pcStore->GetIndex((char*)pvKey) != INVALID_O_INDEX;
+			if ((oi != INVALID_O_INDEX) && !bStored)
+			{
+				psCounts->iNames++;
+				psCounts->iNewNames++;
+			}
+			else if ((oi == INVALID_O_INDEX) && bStored)
+			{
+				psCounts->iNames--;
+			}
 		}
-		else if ((oi == INVALID_O_INDEX) && bStored)
-		{
-			psCounts->iNames--;
-		}
-		bExists = mcNames.Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
+		bExists = pcSet->GetNames()->Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
 	}
 }
 
@@ -1023,6 +1151,10 @@ bool CWriteTransaction::CheckActive(void)
 		//Not an error.  The caller sees HasDied and restarts.
 		return false;
 	}
+	if (mbCommitFailed)
+	{
+		return gcLogger.Error2(__METHOD__, " A commit failed.  The Codabase is read only until it is restarted.", NULL);
+	}
 	return gcLogger.Error2(__METHOD__, " The write transaction has already been committed or aborted.", NULL);
 }
 
@@ -1033,12 +1165,10 @@ bool CWriteTransaction::CheckActive(void)
 //////////////////////////////////////////////////////////////////////////
 bool CWriteTransaction::LockOrDie(OIndex oi, ELockMode eMode)
 {
-	ELockMode*	peHeld;
 	ELockResult	eResult;
 
 	//A lock already held strongly enough needs nothing from the lock manager.
-	peHeld = mcLocked.Get(oi);
-	if ((peHeld != NULL) && (*peHeld >= eMode))
+	if (HeldLock(oi) >= eMode)
 	{
 		return true;
 	}
@@ -1059,15 +1189,57 @@ bool CWriteTransaction::LockOrDie(OIndex oi, ELockMode eMode)
 		return gcLogger.Error2(__METHOD__, " Cannot lock Index [", IndexToString(oi), "].  It waits, through other transactions, for a write transaction of the thread that asks for it, and waiting for it would never end.", NULL);
 	}
 
-	if (peHeld != NULL)
+	PutLocked(oi, eMode);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How strongly oi is locked.  A lock the sealed set holds becomes the new set's
+// too, so it is kept when the sealed set's are let go of.
+//
+//////////////////////////////////////////////////////////////////////////
+ELockMode CWriteTransaction::HeldLock(OIndex oi)
+{
+	ELockMode	eHeld;
+
+	eHeld = mpcSet->GetLocked(oi);
+	if ((eHeld == LM_None) && (mpcSealed != NULL))
 	{
-		*peHeld = eMode;
+		mpcCodabase->mcCommitThread.Lock();
+		if (mpcCodabase->mcCommitThread.HoldsResources())
+		{
+			eHeld = mpcSealed->GetLocked(oi);
+			if (eHeld != LM_None)
+			{
+				mpcSet->PutLocked(oi, eHeld);
+			}
+		}
+		mpcCodabase->mcCommitThread.Unlock();
+	}
+	return eHeld;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The commit thread reads the new set's locks as it lets go of the sealed
+// set's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWriteTransaction::PutLocked(OIndex oi, ELockMode eMode)
+{
+	if (mpcSealed == NULL)
+	{
+		mpcSet->PutLocked(oi, eMode);
 	}
 	else
 	{
-		mcLocked.Put(oi, &eMode);
+		mpcCodabase->mcCommitThread.Lock();
+		mpcSet->PutLocked(oi, eMode);
+		mpcCodabase->mcCommitThread.Unlock();
 	}
-	return true;
 }
 
 
@@ -1108,7 +1280,7 @@ void CWriteTransaction::Die(void)
 {
 	//Wait-die: a younger transaction never waits for an older one.  Everything it did is thrown away.
 	ReleaseResources();
-	ClearRecords();
+	mpcSet->ClearRecords();
 	mbActive = false;
 	mbDied = true;
 }
@@ -1116,170 +1288,109 @@ void CWriteTransaction::Die(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// No change kept: its records and the names it changed taken out.
-//
-//////////////////////////////////////////////////////////////////////////
-void CWriteTransaction::ClearRecords(void)
-{
-	FreeRecords();
-	mcRecords.Kill();
-	mcRecords.Init(true);
-	muiRecordBytes = 0;
-	mcNames.Kill();
-	mcNames.Init(true, true);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
+// Lets go of what the new set locked and reserved.  What the sealed set has too is
+// kept until that is committed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CWriteTransaction::ReleaseResources(void)
 {
-	CArrayOIndex	aoiLocked;
-	SMapIterator	sIter;
-	void*			pvKey;
-	void*			pvData;
-	size			iKeySize;
-	size			iDataSize;
-	bool			bExists;
-
-	mpcCodabase->ReleaseNames(&maszReserved, miStartNumber);
-	maszReserved.ReInit();
-
-	//Only the objects this transaction locked are released.
-	aoiLocked.Init();
-	bExists = mcLocked.StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
-	while (bExists)
+	if (mpcSealed == NULL)
 	{
-		aoiLocked.Add(*((OIndex*)pvKey));
-		bExists = mcLocked.Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
+		ReleaseSet(mpcSet, NULL);
+		mpcSet->ClearResources();
 	}
-	mpcCodabase->ReleaseLocks(miStartNumber, &aoiLocked);
-	aoiLocked.Kill();
-	mcLocked.ReInit();
+	else
+	{
+		mpcCodabase->mcCommitThread.Lock();
+		ReleaseSet(mpcSet, GetSealed());
+		mpcSet->ClearResources();
+		mpcCodabase->mcCommitThread.Unlock();
+	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Lets go of the names and the locks pcSet has and pcKept, if it is given,
+// hasn't.  Only the objects this transaction locked are released.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWriteTransaction::ReleaseSet(CWriteSet* pcSet, CWriteSet* pcKept)
+{
+	CArrayOIndex	aoiLocked;
+	CArrayChars		aszReserved;
+
+	aoiLocked.Init();
+	aszReserved.Init();
+	pcSet->GetResources(pcKept, &aoiLocked, &aszReserved);
+	mpcCodabase->ReleaseNames(&aszReserved, miStartNumber);
+	mpcCodabase->ReleaseLocks(miStartNumber, &aoiLocked);
+	aszReserved.Kill();
+	aoiLocked.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Reserves the name for this transaction to add.  With a sealed set it is all
+// done with the commit mutex locked, as the commit thread lets go of the sealed
+// set's names that the new set hasn't reserved.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CWriteTransaction::ReserveNewName(const char* szName)
 {
-	OIndex*	poiChanged;
-	bool	bRemovedHere;
-	CChars	szReserved;
+	bool	bReserved;
 
-	//A name this transaction removed can be added again.
-	poiChanged = mcNames.Get(szName);
-	bRemovedHere = (poiChanged != NULL) && (*poiChanged == INVALID_O_INDEX);
-	if (!mpcCodabase->ReserveName(szName, miStartNumber, bRemovedHere))
+	if (mpcSealed != NULL)
 	{
-		return false;
+		mpcCodabase->mcCommitThread.Lock();
 	}
-
-	if (maszReserved.FindInSorted(szName) == ARRAY_ELEMENT_NOT_FOUND)
+	bReserved = mpcCodabase->ReserveName(szName, this);
+	if (bReserved)
 	{
-		szReserved.Init(szName);
-		maszReserved.InsertIntoSorted(&szReserved);
-		szReserved.Kill();
+		mpcSet->AddReserved(szName);
 	}
-	return true;
+	if (mpcSealed != NULL)
+	{
+		mpcCodabase->mcCommitThread.Unlock();
+	}
+	return bReserved;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the record the store has at oi goes when the changes are committed, so
+// the name it has there can be given to another.
 //
 //////////////////////////////////////////////////////////////////////////
-CWriteRecord* CWriteTransaction::GetRecord(OIndex oi)
+bool CWriteTransaction::RemovesStored(OIndex oi)
 {
-	return (CWriteRecord*)mcRecords.Get(&oi, sizeof(OIndex));
+	CWriteSet*	pcSealed;
+
+	pcSealed = GetSealed();
+	return mpcSet->RemovesStored(oi) || ((pcSealed != NULL) && pcSealed->RemovesStored(oi));
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Removes oi's record and frees its data.
+// The change to oi that is seen: the new set's, else the sealed set's.  NULL if
+// neither changes it, when the store has it as it is.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::RemoveRecord(OIndex oi)
-{
-	CWriteRecord*	pcRecord;
-
-	pcRecord = GetRecord(oi);
-	if (pcRecord)
-	{
-		muiRecordBytes -= pcRecord->NumBytes();
-		pcRecord->FreeData();
-	}
-	return mcRecords.Remove(&oi, sizeof(OIndex));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Frees every record's data (before the records are killed).
-//
-//////////////////////////////////////////////////////////////////////////
-void CWriteTransaction::FreeRecords(void)
-{
-	SMapIterator	sIter;
-	void*			pvKey;
-	void*			pvData;
-	size			iKeySize;
-	size			iDataSize;
-	bool			bExists;
-
-	bExists = mcRecords.StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
-	while (bExists)
-	{
-		((CWriteRecord*)pvData)->FreeData();
-		bExists = mcRecords.Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CWriteTransaction::PutRecord(OIndex oi, bool bRemoved, bool bReplacesStored, const char* szName, void* pvData, lsize uiDataSize)
+CWriteRecord* CWriteTransaction::FindRecord(OIndex oi)
 {
 	CWriteRecord*	pcRecord;
-	int32			iNameLength;
-	void*			pvCopy;
+	CWriteSet*		pcSealed;
 
-	//szName and pvData may point into the record being replaced, so the data is copied before it is removed.
-	pvCopy = NULL;
-	if (uiDataSize > 0)
-	{
-		pvCopy = malloc(uiDataSize);
-		if (pvCopy == NULL)
-		{
-			return gcLogger.Error2(__METHOD__, " Could not allocate the change to Index [", IndexToString(oi), "].", NULL);
-		}
-		memcpy(pvCopy, pvData, uiDataSize);
-	}
-
-	iNameLength = szName ? (int32)strlen(szName) : 0;
-	RemoveRecord(oi);
-	pcRecord = (CWriteRecord*)mcRecords.Put(&oi, sizeof(OIndex), (size)(sizeof(CWriteRecord) + iNameLength + 1));
+	pcRecord = mpcSet->GetRecord(oi);
 	if (pcRecord == NULL)
 	{
-		SafeFree(pvCopy);
-		return gcLogger.Error2(__METHOD__, " Could not store the change to Index [", IndexToString(oi), "].", NULL);
+		pcSealed = GetSealed();
+		pcRecord = (pcSealed != NULL) ? pcSealed->GetRecord(oi) : NULL;
 	}
-
-	pcRecord->bRemoved = bRemoved;
-	pcRecord->bReplacesStored = bReplacesStored;
-	pcRecord->iNameLength = iNameLength;
-	pcRecord->uiDataSize = uiDataSize;
-	pcRecord->mpvData = pvCopy;
-	memcpy(pcRecord->GetName(), szName ? szName : "", iNameLength + 1);
-	muiRecordBytes += pcRecord->NumBytes();
-	return true;
+	return pcRecord;
 }
 
 
@@ -1291,7 +1402,28 @@ bool CWriteTransaction::Exists(OIndex oi)
 {
 	CWriteRecord*	pcRecord;
 
-	pcRecord = GetRecord(oi);
+	pcRecord = FindRecord(oi);
+	if (pcRecord != NULL)
+	{
+		return !pcRecord->bRemoved;
+	}
+	return mpcCodabase->StoredContains(oi);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether oi is there without the new set's changes: when they are committed the
+// sealed set's will have been.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWriteTransaction::ExistsBelow(OIndex oi)
+{
+	CWriteRecord*	pcRecord;
+	CWriteSet*		pcSealed;
+
+	pcSealed = GetSealed();
+	pcRecord = (pcSealed != NULL) ? pcSealed->GetRecord(oi) : NULL;
 	if (pcRecord != NULL)
 	{
 		return !pcRecord->bRemoved;
@@ -1306,7 +1438,8 @@ bool CWriteTransaction::Exists(OIndex oi)
 //////////////////////////////////////////////////////////////////////////
 OIndex CWriteTransaction::FindName(const char* szName)
 {
-	OIndex*	poi;
+	OIndex*		poi;
+	CWriteSet*	pcSealed;
 
 	if (StrEmpty(szName))
 	{
@@ -1314,7 +1447,12 @@ OIndex CWriteTransaction::FindName(const char* szName)
 	}
 
 	//Names this transaction added or removed come first.
-	poi = mcNames.Get(szName);
+	poi = mpcSet->GetName(szName);
+	if (poi == NULL)
+	{
+		pcSealed = GetSealed();
+		poi = (pcSealed != NULL) ? pcSealed->GetName(szName) : NULL;
+	}
 	if (poi != NULL)
 	{
 		return *poi;
@@ -1331,7 +1469,7 @@ bool CWriteTransaction::GetCurrentName(OIndex oi, CChars* pszName)
 {
 	CWriteRecord*	pcRecord;
 
-	pcRecord = GetRecord(oi);
+	pcRecord = FindRecord(oi);
 	if (pcRecord != NULL)
 	{
 		if (pcRecord->bRemoved)
@@ -1353,7 +1491,7 @@ bool CWriteTransaction::GetDataSize(OIndex oi, lsize* puiDataSize)
 {
 	CWriteRecord*	pcRecord;
 
-	pcRecord = GetRecord(oi);
+	pcRecord = FindRecord(oi);
 	if (pcRecord != NULL)
 	{
 		*puiDataSize = pcRecord->uiDataSize;
@@ -1377,9 +1515,9 @@ bool CWriteTransaction::SetData(OIndex oi, void* pvData, lsize uiDataSize)
 	//The name is copied because the record it may come from is replaced.
 	szName.Init();
 	GetCurrentName(oi, &szName);
-	pcRecord = GetRecord(oi);
+	pcRecord = mpcSet->GetRecord(oi);
 	bReplacesStored = (pcRecord != NULL) ? pcRecord->bReplacesStored : false;
-	bResult = PutRecord(oi, false, bReplacesStored, szName.Empty() ? NULL : szName.Text(), pvData, uiDataSize);
+	bResult = mpcSet->PutRecord(oi, false, bReplacesStored, szName.Empty() ? NULL : szName.Text(), pvData, uiDataSize);
 	szName.Kill();
 	return bResult;
 }
@@ -1416,14 +1554,14 @@ bool CWriteTransaction::AddLocked(OIndex oi, const char* szName, void* pvData, l
 	}
 
 	//A stored object that does not exist any more was removed by this transaction.
-	bReplacesStored = mpcCodabase->StoredContains(oi);
-	if (!PutRecord(oi, false, bReplacesStored, szName, pvData, uiDataSize))
+	bReplacesStored = ExistsBelow(oi);
+	if (!mpcSet->PutRecord(oi, false, bReplacesStored, szName, pvData, uiDataSize))
 	{
 		return false;
 	}
 	if (!StrEmpty(szName))
 	{
-		mcNames.Put(szName, &oi);
+		mpcSet->PutName(szName, oi);
 	}
 	return true;
 }
@@ -1464,7 +1602,6 @@ bool CWriteTransaction::SetLocked(OIndex oi, void* pvData, lsize uiDataSize)
 bool CWriteTransaction::RemoveLocked(OIndex oi)
 {
 	CChars	szName;
-	OIndex	oiRemoved;
 
 	//The object is locked exclusively.
 	if (!Exists(oi))
@@ -1476,19 +1613,18 @@ bool CWriteTransaction::RemoveLocked(OIndex oi)
 	GetCurrentName(oi, &szName);
 	if (!szName.Empty())
 	{
-		oiRemoved = INVALID_O_INDEX;
-		mcNames.Put(szName.Text(), &oiRemoved);
+		mpcSet->PutName(szName.Text(), INVALID_O_INDEX);
 	}
 	szName.Kill();
 
-	if (mpcCodabase->StoredContains(oi))
+	if (ExistsBelow(oi))
 	{
-		return PutRecord(oi, true, false, NULL, NULL, 0);
+		return mpcSet->PutRecord(oi, true, false, NULL, NULL, 0);
 	}
 	else
 	{
 		//The object was only ever added by this transaction.
-		return RemoveRecord(oi);
+		return mpcSet->RemoveRecord(oi);
 	}
 }
 
