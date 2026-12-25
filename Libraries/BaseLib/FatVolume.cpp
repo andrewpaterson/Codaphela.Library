@@ -255,21 +255,24 @@ EFatCode CFatVolume::FindBiosParameterBlock(SFatCache sMBRSector) noexcept
 EFatCode CFatVolume::InitialiseVolumeLabel(void) noexcept
 {
 	EFatCode			eResult;
+	EFatCode			eNext;
 	SFatQueryState		sQuery;
 
 	sQuery.Init();
 	eResult = QueryFirstEntry(0, FAT_ATTR_VOLUME_ID, &sQuery, 1);
-	if (eResult == FAT_SUCCESS)
+
+	//A label made after files is anywhere in the directory.  If not all of it can be read the volume is mounted without it.
+	eNext = eResult;
+	while ((eNext == FAT_SUCCESS) && !IsLastDirectoryEntry(sQuery.psCurrentEntryRaw))
 	{
-		if (sQuery.psCurrentEntryRaw->uEntry.sFatRawCommon.szShortName[0] != '\0')
+		if (sQuery.psCurrentEntryRaw->uEntry.sFatRawCommon.uiAttributes == FAT_ATTR_VOLUME_ID)
 		{
-			if (sQuery.psCurrentEntryRaw->uEntry.sFatRawCommon.uiAttributes == FAT_ATTR_VOLUME_ID)
-			{
-				mszLabel.Kill();
-				mszLabel.Init((char*)sQuery.psCurrentEntryRaw->uEntry.sFatRawCommon.szShortName, 0, 11);
-				mszLabel.StripWhitespace();
-			}
+			mszLabel.Kill();
+			mszLabel.Init((char*)sQuery.psCurrentEntryRaw->uEntry.sFatRawCommon.szShortName, 0, 11);
+			mszLabel.StripWhitespace();
+			break;
 		}
+		eNext = QueryNextEntry(&sQuery, true, false);
 	}
 
 	sQuery.Kill(GetSectorCache());
