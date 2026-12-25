@@ -174,6 +174,8 @@ void* CSetBlock::Get(const void* pvData, size iDataSize)
 void* CSetBlock::Put(const void* pvData, size iDataSize)
 {
 	SSNode*		psNode;
+	SSNode*		psExisting;
+	SSNode**	ppsExisting;
 	void*		pvDestData;
 	bool		bResult;
 	void*		pvExistingData;
@@ -203,12 +205,19 @@ void* CSetBlock::Put(const void* pvData, size iDataSize)
 	pvDestData = RemapSinglePointer(psNode, sizeof(SSNode));
 	memcpy(pvDestData, pvData, iDataSize);
 
-	//This is really not optimal as it will have to find the node twice and may reallocate a new node with the same size as the old one.
+	//One that is there gives its place to the new one, which needs no memory and has the same key, so the same order.  It
+	//is freed last, as the bytes put may be its own.
 	//noinspection DuplicatedCode: CMapBlock has nodes of another type.
 	if (mbOverwrite)
 	{
-		//Last, as pvData may point into the node it frees.  It's safe to call remove if the key does not exist.
-		Remove(pvData, iDataSize);
+		ppsExisting = (SSNode**)mapArray.Get(&psNode);
+		if (ppsExisting != NULL)
+		{
+			psExisting = *ppsExisting;
+			*ppsExisting = psNode;
+			FreeNode(psExisting);
+			return pvDestData;
+		}
 	}
 
 	bResult = mapArray.Add(&psNode);

@@ -135,12 +135,11 @@ its array.  [`CMapUnknownUnknown`] changes the key or the value of the entry its
 ### [`CMapBlock::Put(const void*, size, size)`]
 
 Makes a node for the iKeySize bytes at pvKey with room for iDataSize bytes of value, left uninitialised for the caller
-to fill, and adds it to the array.  If the map already has the key, one that overwrites then removes the old node
-(Remove) and frees it, so a pointer to the old value is dead; if the new node couldn't be allocated the old one stays.
-A map that doesn't overwrite logs an error and returns NULL.
+to fill, and adds it to the array.  If the map already has the key, one that overwrites puts the new node in the old
+one's place and frees the old one, so a pointer to the old value is dead; if the new node couldn't be allocated the old
+one stays.  A map that doesn't overwrite logs an error and returns NULL.
 
-The key is looked up more than once: twice for a new key, and three times to replace one, as Remove finds the old node
-and then finds its place again to take it out.
+A new key is looked up twice: once to see whether the map has it, and once to find its place.
 
 - Returns: the room for the value; NULL if the key is longer than [`MAX_KEY_SIZE`] (an error is logged), there already
   in a map that doesn't overwrite, or the node couldn't be allocated or added to the array.
@@ -417,7 +416,7 @@ maps to text call it after they read a file: [`CMapStringString::Read`] and [`CM
 
 ### [`CMapBlock::PrivatePut`]
 
-Does both Puts' work.  It fills the new node before it removes the old one, so pvKey and pvData may point into that.
+Does both Puts' work.  It fills the new node before it frees the old one, so pvKey and pvData may point into that.
 
 - `pvData`: the value to copy; NULL leaves it uninitialised.
 - Returns: the room for the value in the new node, or NULL as Put says.

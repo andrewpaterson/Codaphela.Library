@@ -250,6 +250,8 @@ bool CMapBlock::CheckTextValues(void)
 void* CMapBlock::PrivatePut(const void* pvKey, size iKeySize, const void* pvData, size iDataSize)
 {
 	SMNode*		psNode;
+	SMNode*		psExisting;
+	SMNode**	ppsExisting;
 	void*		pvDestKey;
 	void*		pvDestData;
 	bool		bResult;
@@ -284,12 +286,19 @@ void* CMapBlock::PrivatePut(const void* pvKey, size iKeySize, const void* pvData
 		memcpy(pvDestData, pvData, iDataSize);
 	}
 
-	//This is really not optimal as it will have to find the node twice and may reallocate a new node with the same size as the old one.
+	//One that is there gives its place to the new one, which needs no memory and has the same key, so the same order.  It
+	//is freed last, as the bytes put may be its own.
 	//noinspection DuplicatedCode: CSetBlock has nodes of another type.
 	if (mbOverwrite)
 	{
-		//Last, as pvKey and pvData may point into the node it frees.  It's safe to call remove if the key does not exist.
-		Remove(pvKey, iKeySize);
+		ppsExisting = (SMNode**)mapArray.Get(&psNode);
+		if (ppsExisting != NULL)
+		{
+			psExisting = *ppsExisting;
+			*ppsExisting = psNode;
+			FreeNode(psExisting);
+			return pvDestData;
+		}
 	}
 
 	bResult = mapArray.Add(&psNode);
