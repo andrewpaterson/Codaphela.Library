@@ -114,6 +114,7 @@ public:
 
 protected:
 	void					PrivateInit(void);
+	void					PrivateInit(uint32 uiSampleRate, lsize uiNumFrames, void* pvUserData, EPrimitiveType eType, EChannel eFirst, va_list vaMarker);
 	CChannel*				GetSampleChannel(size uiChannelIndex, lsize uiFirstFrame, lsize uiNumFrames);
 };
 
