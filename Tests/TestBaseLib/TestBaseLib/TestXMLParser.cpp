@@ -684,6 +684,38 @@ void TestXMLParserGreaterInText(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A name that starts with one of the five entities' is another entity's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserEntityNames(void)
+{
+	CMarkup			cMarkup;
+	CXMLParser		cXMLParser;
+	CMarkupSubText*	pcSubText;
+	CChars			szText;
+
+	cMarkup.Init();
+	cXMLParser.Init("<a>&lt;&gt;&amp;&quot;&apos;&ltd;&gt.&amp</a>", "", &cMarkup, NULL);
+	AssertTritrue(cXMLParser.Parse());
+	cXMLParser.Kill();
+	AssertSize(2, cMarkup.mpcDoc->macRefs.NumElements());
+	pcSubText = cMarkup.AllocateSubText();
+	pcSubText->Init("ltd", "Limited");
+	cMarkup.mpcDoc->AddSubstitute(pcSubText);
+	pcSubText = cMarkup.AllocateSubText();
+	pcSubText->Init("gt.", "Dotted");
+	cMarkup.mpcDoc->AddSubstitute(pcSubText);
+	AssertTrue(cMarkup.mpcDoc->FixReferences());
+	szText.Init();
+	cMarkup.GetRootTag()->GetText(&szText);
+	AssertString("<>&\"'LimitedDotted&", szText.Text());
+	szText.Kill();
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParser(void)
@@ -708,6 +740,7 @@ void TestXMLParser(void)
 	TestXMLParserLatin1Names();
 	TestXMLParserSecondParse();
 	TestXMLParserGreaterInText();
+	TestXMLParserEntityNames();
 
 	DataMemoryKill();
 	TestStatistics();

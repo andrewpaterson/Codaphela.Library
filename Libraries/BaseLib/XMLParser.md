@@ -45,7 +45,7 @@ quoted value.  Elements nested past the limit are logged as an error ([`CBasePar
 
 Faults:
 
-- The `;` that ends an entity or a reference is optional: `&ampy` reads as `&y` (tested).
+- The `;` that ends an entity or a reference is optional: `&amp` before white space reads as `&` (tested).
 - An external entity with an empty value is left out without failing the parse (ParseEntity; read from the code).
 
 ### [`CXMLParser::mcProlog`]
@@ -199,8 +199,8 @@ a code of 256 or more among them, is appended as written; an `&` with no `;` aft
 
 ### [`CXMLParser::ParseTextReplacement`]
 
-Reads the name of one of the five entities after an `&`, in any case, and an optional `;`, and appends the entity's
-character to pszText.
+Reads the name of one of the five entities after an `&` and an optional `;`, and appends the entity's character to
+pszText.  The whole name must be the entity's, in its case, and come straight after the `&`.
 
 - Returns: [`TRITRUE`]; [`TRIFALSE`] if the name is none of the five; [`TRIERROR`] if the text has ended.
 

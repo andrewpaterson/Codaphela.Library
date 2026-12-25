@@ -2,9 +2,6 @@
 #include "XMLIdentifier.h"
 
 
-ETristate GetXMLIdentifierCharacter(CTextParser* pcTextParser, char* pc, bool bFirst);
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //
