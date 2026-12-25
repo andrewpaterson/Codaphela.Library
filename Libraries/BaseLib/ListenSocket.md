@@ -58,7 +58,7 @@ so the other end reads to the end of what was sent, and then closes it and frees
 
 Waits for one connection and accepts it into this socket, then closes the listening socket.  It waits as long as it
 takes: there is no timeout.  Afterwards this object is the connection: use Send and Receive on it.  GetPort returns 0
-from then on, and Listen and Accept fail, as nothing is bound any more.  Nothing calls it, and no test covers it.
+from then on, and Listen and Accept fail, as nothing is bound any more.  Only TestSocket calls it.
 
 - Returns: false, with an error logged, if the system won't listen or the accept fails; the listening socket is
   closed then too.

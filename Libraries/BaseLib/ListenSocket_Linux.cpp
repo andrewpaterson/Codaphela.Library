@@ -161,6 +161,8 @@ bool CListenSocket::Listen(void)
 		return false;
 	}
 
+	SetSocketNotInherited(iSocket);
+
 	// No longer need server socket
 	CloseListenSocket();
 	mbListening = true;

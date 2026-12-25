@@ -203,9 +203,9 @@ A thread that mustn't wait calls [`CSocket::ReceiveNow`], which receives only wh
 [`CSocket::SendNow`], which sends only what the system has room for.  A receive that wouldn't block isn't enough for a
 whole message: only its first byte may have come.  A [`CListenSocket::Accept`] given no time doesn't wait either.
 
-A program started while a port is listened on doesn't inherit the listening socket, nor a connection that
-[`CListenSocket::Accept`] accepted.  It can inherit one that [`CListenSocket::Listen`] accepted or a
-[`CConnectSocket`] made.
+A program started while a port is listened on or a connection is open doesn't inherit either socket, whichever end
+made it ([`CListenSocket::Accept`], [`CListenSocket::Listen`] and [`CConnectSocket::Connect`]).  Each is marked just
+after the system makes it, so a program another thread starts in between can still inherit it.
 
 A send on a connection the other end has closed returns an error on both hosts: on Linux the signal that would end
 the program is turned off for the call.  [`SocketsInit`] and [`SocketsKill`] start and end Windows' sockets, and do
