@@ -212,6 +212,10 @@ CChars* CArrayChars::Add(CChars cChars)
 	CChars*		pcChars2;
 
 	pcChars2 = mcArray.Add();
+	if (pcChars2 == NULL)
+	{
+		return NULL;
+	}
 	if (StringMallocator())
 	{
 		InitChars(pcChars2, cChars.Text(), cChars.Length());
@@ -237,6 +241,10 @@ CChars* CArrayChars::Add(CChars* pcChars)
 	CChars* pcChars2;
 
 	pcChars2 = mcArray.Add();
+	if (pcChars2 == NULL)
+	{
+		return NULL;
+	}
 	if (StringMallocator())
 	{
 		InitChars(pcChars2, pcChars->Text(), pcChars->Length());
@@ -261,6 +269,10 @@ CChars* CArrayChars::Add(const char* szString)
 	CChars* pcChars2;
 
 	pcChars2 = mcArray.Add();
+	if (pcChars2 == NULL)
+	{
+		return NULL;
+	}
 	if (StringMallocator())
 	{
 		InitChars(pcChars2, szString, szString ? (size)strlen(szString) : 0);
@@ -286,6 +298,10 @@ CChars* CArrayChars::AddLength(size uiLength)
 	CChars* pcChars2;
 
 	pcChars2 = mcArray.Add();
+	if (pcChars2 == NULL)
+	{
+		return NULL;
+	}
 	if (StringMallocator())
 	{
 		pcChars2->InitLength(StringMallocator(), uiLength);
@@ -311,6 +327,10 @@ CChars* CArrayChars::Add(const char* szString, size iStartInclusive, size iEndEx
 	CChars*		pcChars2;
 
 	pcChars2 = mcArray.Add();
+	if (pcChars2 == NULL)
+	{
+		return NULL;
+	}
 	if (StringMallocator())
 	{
 		InitChars(pcChars2, &szString[iStartInclusive], (iEndExclusive > iStartInclusive) ? iEndExclusive - iStartInclusive : 0);
@@ -336,6 +356,10 @@ CChars* CArrayChars::Add(const char* szText, char* szLastCharInclusive)
 	CChars*		pcChars2;
 
 	pcChars2 = mcArray.Add();
+	if (pcChars2 == NULL)
+	{
+		return NULL;
+	}
 	if (StringMallocator())
 	{
 		InitChars(pcChars2, szText, (size)(szLastCharInclusive - szText)+1);
@@ -454,6 +478,10 @@ CChars* CArrayChars::InsertIntoSorted(char* szText, char* szLastCharInclusive)
 	{
 		szLastCharInclusive[1] = c;
 		pcChars2 = mcArray.InsertAt(iIndex);
+		if (pcChars2 == NULL)
+		{
+			return NULL;
+		}
 		if (StringMallocator())
 		{
 			InitChars(pcChars2, szText, (size)(szLastCharInclusive - szText)+1);
@@ -490,6 +518,10 @@ CChars* CArrayChars::InsertIntoSorted(CChars* psz)
 	else
 	{
 		pcChars2 = mcArray.InsertAt(iIndex);
+		if (pcChars2 == NULL)
+		{
+			return NULL;
+		}
 		if (StringMallocator())
 		{
 			InitChars(pcChars2, psz->Text(), psz->Length());
@@ -512,6 +544,10 @@ CChars*	CArrayChars::Add(void)
 	CChars*		pcChars;
 
 	pcChars = mcArray.Add();
+	if (pcChars == NULL)
+	{
+		return NULL;
+	}
 	if (StringMallocator())
 	{
 		pcChars->Init(StringMallocator());
@@ -569,9 +605,12 @@ void CArrayChars::Remove(size iIndex)
 {
 	CChars*		pcChars;
 
-	pcChars = mcArray.Get(iIndex);
-	pcChars->Kill();
-	mcArray.RemoveAt(iIndex, true);
+	pcChars = mcArray.SafeGet(iIndex);
+	if (pcChars)
+	{
+		pcChars->Kill();
+		mcArray.RemoveAt(iIndex, true);
+	}
 }
 
 
