@@ -805,7 +805,8 @@ IsFlushed's step: false if the recursor's node or a node in memory under it has 
 
 Reads the root's place from `Root.IDX`.
 
-- Returns: the place; one that names no file if the file is empty, or, logging an error, holds more than one.
+- Returns: the place; one that names no file if the file is empty or can't be read, or, logging an error, isn't one
+  place long.
 
 ### [`CIndexTreeFile::WriteRootFileIndex`]
 

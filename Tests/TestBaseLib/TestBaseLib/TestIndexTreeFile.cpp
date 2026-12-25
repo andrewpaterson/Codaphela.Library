@@ -1,4 +1,6 @@
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/DiskFile.h"
 #include "BaseLib/SystemAllocator.h"
 #include "BaseLib/MemoryAllocator.h"
 #include "BaseLib/TypeConverter.h"
@@ -3906,6 +3908,55 @@ void TestIndexTreeFileDebugDamaged(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A root file longer than one place is refused.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileRootSize(void)
+{
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeFileAccess	cAccess;
+	CFileUtil				cFileUtil;
+	CFileBasic				cFile;
+	CChars					sz;
+	SLogConfig				sLogConfig;
+
+	cHelper.Init("Output" _FS_"IndexTreeRootSize", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+	cController.Begin();
+	AssertTrue(cIndexTree.Init(&cController, NULL, IKR_No));
+	cAccess.Init(&cIndexTree);
+	AssertTrue(cAccess.PutStringString("Slot", "Data"));
+	AssertTrue(cIndexTree.Flush());
+	cController.End();
+	cAccess.Kill();
+	cIndexTree.Kill();
+
+	sz.Init(cHelper.GetPrimaryDirectory());
+	cFileUtil.AppendToPath(&sz, "Root.IDX");
+	cFile.Init(DiskFile(sz.Text()));
+	AssertTrue(cFile.Open(EFM_ReadWrite));
+	AssertTrue(cFile.Seek(0, EFSO_END));
+	AssertTrue(cFile.WriteData("12345678", 8));
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	sz.Kill();
+
+	cController.Begin();
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cIndexTree.Init(&cController, NULL, IKR_No));
+	gcLogger.SetConfig(&sLogConfig);
+	cController.Abort();
+	cIndexTree.Kill();
+	cController.Kill();
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFile(void)
@@ -3968,6 +4019,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileRemoveTwice();
 	TestIndexTreeFileCorruptSlot();
 	TestIndexTreeFileDebugDamaged();
+	TestIndexTreeFileRootSize();
 
 	TestStatistics();
 	DataMemoryKill();

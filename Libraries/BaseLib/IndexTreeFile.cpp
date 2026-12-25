@@ -316,22 +316,24 @@ CFileDataIndex CIndexTreeFile::ReadRootFileIndex(void)
 	CFileDataIndex	cIndex;
 	filePos			iSize;
 
-	iSize = mcRootIndex.Read(&cIndex, sizeof(CFileDataIndex), 1);
-	if (iSize == 1)
+	cIndex.Init();
+	iSize = mcRootIndex.Size();
+	if (iSize == 0)
 	{
 		return cIndex;
 	}
-	else if (iSize > 1)
+
+	if (iSize != (filePos)sizeof(CFileDataIndex))
 	{
-		gcLogger.Error2(__METHOD__, " Index Root file size [", LongToString(iSize * sizeof(CFileDataIndex)), "] is incorrect.  Should be SizeOf(CFileDataIndex).", NULL);
+		gcLogger.Error2(__METHOD__, " Index root file size [", LongToString(iSize), "] is incorrect.  Should be [", SizeToString(sizeof(CFileDataIndex)), "].", NULL);
+		return cIndex;
+	}
+
+	if (mcRootIndex.Read(&cIndex, sizeof(CFileDataIndex), 1) != 1)
+	{
 		cIndex.Init();
-		return cIndex;
 	}
-	else
-	{
-		cIndex.Init();
-		return cIndex;
-	}
+	return cIndex;
 }
 
 
