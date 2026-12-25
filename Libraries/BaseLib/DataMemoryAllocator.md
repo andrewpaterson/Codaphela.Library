@@ -32,10 +32,8 @@ Kills the memory, which frees every allocation still made from it.
 ### [`CDataMemoryAllocator::Malloc`]
 
 Returns a block of uiSize bytes from the memory ([`CDataMemory::Add`]).  A size of 0 gives NULL.  A debug build
-breaks first if the size is over [`guiMaxDebugAllocatorSize`], in Malloc(uiSize) only.
-
-Malloc(uiSize, pacDebugName) allocates the same way and sets *pacDebugName to NULL if it is given one: a data memory's
-blocks have no label.
+breaks first if the size is over [`guiMaxDebugAllocatorSize`].  Given a place for a label it does the same, and gives
+none ([`CMallocator::Malloc`]).
 
 ### [`CDataMemoryAllocator::Realloc`]
 

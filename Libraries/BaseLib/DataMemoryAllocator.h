@@ -20,7 +20,7 @@ public:
 	void			Kill(void) override;
 
 	void*			Malloc(lsize uiSize) override;
-	void*			Malloc(lsize uiSize, char(**pacDebugName)[4]) override;
+	using			CMallocator::Malloc;
 	void*			Realloc(void* pv, lsize uiSize) override;
 	bool			Free(void* pv) override;
 	size			FreeMultiple(CArrayVoidPtr* pav) override;
