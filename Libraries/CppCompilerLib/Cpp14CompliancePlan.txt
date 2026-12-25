@@ -2284,13 +2284,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: ParseConversionTypeId reads it in a scope whose qualifier is the class (QualifyingScope), wherever the name
       is written: &A::operator I had a false error in the IDE for the same reason.  With it: a conversion function's
       type may be a pointer to member, operator int B::*(), which wasn't parsed.  Six cases in Clause12u.txt.
-  121. Planned (added 2026-12-25, the user's standing rule; found building B118, and older than it): valid code that
-      doesn't link.  A class that declares a friend specialisation and whose type the specialisation's definition then
-      names: class A { public: typedef int I; friend int h<int>(int); }; template<> int h<int>(A::I p) { ... } leaves
-      _h__Fi undefined.  With int p, or with a type of another class, it links.  Why isn't known: perhaps the friend,
-      declared as A is laid out in the middle of reading the definition, is taken as the specialisation in its place.
-        a. The definition is the specialisation, whenever the class is laid out.
+  121. Built 2026-12-25 (added 2026-12-25, the user's standing rule; found building B118, and older than it): valid
+      code that didn't link.  A friend that is a function template's specialisation, friend int h<int>(int);, was
+      declared as a function of its own once its class was laid out.  h(7) then took that function before the template
+      and left _h__Fi undefined, explicit specialisation or not; h<int>(7) was right.  (It was thought to be about the
+      specialisation's definition naming the class's type: that only laid the class out.)
+        a. Such a friend declares nothing.
         b. As B66's c.
+      Built: CCPPClasses::ClassMember gives it to CCPPInstantiator::CheckFriendSpecialisation, which only refuses one of
+      no template, defined in the class, inline or with a default argument ([temp.friend] 1, [class.friend] 6,
+      [temp.expl.spec] 20): none of these was refused.  With it: an explicit specialisation defined twice is refused
+      when its parameter's type is written two ways, which built with the first.  Eight cases in Clause14b.txt.
   122. Planned (added 2026-12-25, the user's standing rule; found building B118, and older than it): the IDE's check
       only.  The definition of a class template's static member isn't checked in an instance: template<class T> int
       X<T>::s = nothing; has no error in the IDE, and a build refuses it.

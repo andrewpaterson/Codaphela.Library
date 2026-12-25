@@ -174,6 +174,21 @@ bool CCPPSyntaxDeclarator::IsFunction(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether what this declares is named with template arguments: the h<int>
+// of friend int h<int>(int);.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPSyntaxDeclarator::NamesSpecialisation(void) const
+{
+	CCPPSyntaxName*	pcName;
+
+	pcName = GetName();
+	return pcName && pcName->GetLast() && pcName->GetLast()->mbTemplateArguments;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether this declarator, only a name, declares a function by its
 // specifiers naming a function's type: typedef int Binary(int, int);
 // Binary Add;  [dcl.fct] 10

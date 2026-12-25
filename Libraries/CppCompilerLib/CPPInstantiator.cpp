@@ -1544,7 +1544,7 @@ void CCPPInstantiator::FunctionSpecialisation(SCPPTemplateForm* psForm)
 	pcOther = FindFunctionSpecialisation(pcPrimary, &pcTemplate->mszArguments, pcDeclarator);
 	if ((pcOther != pcTemplate) && pcOther->mpcDefinition)
 	{
-		if (psForm->IsDefinition() && IsSameSignature(pcOther->FunctionDeclarator(), pcDeclarator))
+		if (psForm->IsDefinition())
 		{
 			mpcDiagnostics->Error(pcDeclarator, "The function is defined twice");
 		}
@@ -1561,6 +1561,39 @@ void CCPPInstantiator::FunctionSpecialisation(SCPPTemplateForm* psForm)
 			mpcDiagnostics->Error(pcDeclarator, "The explicit specialisation is declared after a use of it that made the template's instance");
 			break;
 		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// friend int Size<char>(char c); in a class: the friend is the function
+// template's instance for these arguments, or its explicit specialisation,
+// whichever a call finds, so nothing is declared here.  An error for one
+// that is of no template declared before, or that is defined, inline or
+// given a default argument.  [temp.friend] 1, [class.friend] 6,
+// [temp.expl.spec] 20, [temp.deduct.decl] 1
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::CheckFriendSpecialisation(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, bool bDefinition)
+{
+	CCPPSyntaxNameComponent*	pcPattern;
+	CCPPTemplate*				pcTemplate;
+
+	if (bDefinition)
+	{
+		mpcDiagnostics->Defer(pcDeclarator->miFirstToken, "A friend that is a template's specialisation isn't defined in the class");
+	}
+	if (pcSpecifiers->muiFlags & CPPDS_INLINE)
+	{
+		mpcDiagnostics->Defer(pcDeclarator->miFirstToken, "A friend that is a template's specialisation isn't declared inline");
+	}
+	NoDefaultArguments(pcDeclarator, "A friend that is a template's specialisation is given no default argument");
+	pcPattern = pcDeclarator->GetName()->GetLast();
+	pcTemplate = SpecialisedTemplate(pcPattern->mpcSymbol, CPPS_FunctionDefinition, pcPattern);
+	if (pcTemplate && (pcTemplate->DefinitionKind() == CPPS_FunctionDefinition) && !mpcUnit->GetBinder()->DeclaredTemplate(pcTemplate, pcSpecifiers, pcDeclarator, WrittenArguments(pcPattern)))
+	{
+		mpcDiagnostics->Defer(pcDeclarator->miFirstToken, "The friend is a specialisation of no function template declared before it");
 	}
 }
 
@@ -1780,7 +1813,7 @@ void CCPPInstantiator::NoDefaultArguments(CCPPSyntaxDeclarator* pcDeclarator, co
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
 		if ((pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDefault && !pcParameter->mbDeclaredDefault)
 		{
-			mpcDiagnostics->Error(pcParameter->mpcDefault, szError);
+			mpcDiagnostics->ReportOnce(pcParameter->mpcDefault, szError);
 		}
 	}
 }
@@ -1953,31 +1986,6 @@ void CCPPInstantiator::FunctionTemplateSignature(CCPPSyntaxTemplateDeclaration* 
 	cKey.Kill();
 	NameParametersByPlace(pcDeclaration, &szWritten, pszDest);
 	szWritten.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Whether two functions' parameters are written the same.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::IsSameSignature(CCPPSyntaxDeclarator* pcFirst, CCPPSyntaxDeclarator* pcSecond)
-{
-	CCPPSymbolKey	cKey;
-	CChars			szFirst;
-	CChars			szSecond;
-	bool			bSame;
-
-	szFirst.Init();
-	szSecond.Init();
-	cKey.Init(mpcTokeniser, mpcTree);
-	cKey.GetSignature(pcFirst->GetFunctionSuffix(), &szFirst);
-	cKey.GetSignature(pcSecond->GetFunctionSuffix(), &szSecond);
-	cKey.Kill();
-	bSame = szFirst.Equals(&szSecond);
-	szSecond.Kill();
-	szFirst.Kill();
-	return bSame;
 }
 
 

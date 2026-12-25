@@ -592,7 +592,11 @@ arguments as it has elements, and a call with fewer is refused
 
 ## Friends
 
-<!-- tests TempFriends TempFriendSpecialisationOnlyRefused TemplateFriend -->
+<!-- tests TempFriends TempFriendSpecialisationOnlyRefused TemplateFriend
+TempFriendSpecialisationCalled TempFriendSpecialisationAndFunction
+TempFriendSpecialisationNoMatchRefused TempFriendSpecialisationReturnRefused
+TempFriendSpecialisationDefinedRefused TempFriendSpecialisationDefaultRefused
+TempFriendSpecialisationInlineRefused -->
 
 A class or class template may make friends of a function template, a class template, one
 specialisation of a function template, or a function ([temp.friend] p1)
@@ -601,6 +605,19 @@ specialisation of `Peek` a friend of every `A`, and `template<class U> friend st
 every `Reader` `#!case TemplateFriend`.  `friend int Only<int>(int);` makes only that
 specialisation a friend: `Only<char>` reading the class's private member is refused
 `#!case TempFriendSpecialisationOnlyRefused`.
+
+A friend named with template arguments declares no function of its own
+([`CCPPInstantiator::CheckFriendSpecialisation`]).  It is the template's instance or its explicit
+specialisation, so `h(7)` finds the template as if there were no friend
+`#!case TempFriendSpecialisationCalled`, and `friend int h(int);` beside it is another function, which
+a call takes first `#!case TempFriendSpecialisationAndFunction`.  Refused are:
+
+- one of no template declared before it, by its parameters
+  `#!case TempFriendSpecialisationNoMatchRefused` or by what it returns
+  `#!case TempFriendSpecialisationReturnRefused`;
+- one defined in the class `#!case TempFriendSpecialisationDefinedRefused`;
+- one declared `inline` `#!case TempFriendSpecialisationInlineRefused` or given a default argument
+  `#!case TempFriendSpecialisationDefaultRefused` ([temp.expl.spec] p20).
 
 A friend function defined in a class template is defined once for each instance of the class,
 when it is used ([temp.friend] p4): `Get(A<char>(2))` calls the one `A<char>` defines
@@ -1481,6 +1498,7 @@ program is linked.
 TempDefinedTwiceExplicitClassRefused TempDefinedTwicePartialClassRefused
 TempDefinedTwiceExplicitVariableRefused TempDefinedTwicePartialVariableRefused
 TempDefinedTwiceVariableRefused TempDefinedTwiceExplicitFunctionRefused
+TempSpecialisedTwiceOtherTypeRefused
 TempDefinedTwiceMemberRefused TempDefinedTwiceMemberInClassRefused TempDefinedTwiceStaticRefused
 TempDefinedTwicePartialMemberRefused TempDefinedTwiceInstanceMemberRefused
 TempDefinedTwiceMemberTemplateRefused TempDefinedTwiceMemberTemplateInClassRefused
@@ -1500,7 +1518,7 @@ its arguments: `B<U*>` and `B<V*>` are one partial specialisation, and `B<char>`
 | A class template's explicit specialisation | `#!case TempDefinedTwiceExplicitClassRefused` |
 | Its partial specialisation | `#!case TempDefinedTwicePartialClassRefused` |
 | A variable template, its explicit and its partial specialisation | `#!case TempDefinedTwiceVariableRefused` `#!case TempDefinedTwiceExplicitVariableRefused` `#!case TempDefinedTwicePartialVariableRefused` |
-| A function template's explicit specialisation, with its arguments written or deduced | `#!case TempDefinedTwiceExplicitFunctionRefused` |
+| A function template's explicit specialisation, with its arguments written or deduced, or its parameters' types written another way | `#!case TempDefinedTwiceExplicitFunctionRefused` `#!case TempSpecialisedTwiceOtherTypeRefused` |
 | A class template's member function, outside the class or in it and outside | `#!case TempDefinedTwiceMemberRefused` `#!case TempDefinedTwiceMemberInClassRefused` |
 | Its static data member | `#!case TempDefinedTwiceStaticRefused` |
 | A partial specialisation's member, and one instance's | `#!case TempDefinedTwicePartialMemberRefused` `#!case TempDefinedTwiceInstanceMemberRefused` |

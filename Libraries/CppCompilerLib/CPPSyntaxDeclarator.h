@@ -49,6 +49,7 @@ public:
 	bool					IsFunctionByType(CCPPSyntaxDeclSpecifiers* pcSpecifiers);
 	bool					IsParenthesisedName(void) const;
 	bool					IsNameAlone(void) const;
+	bool					NamesSpecialisation(void) const;
 	CCPPSyntaxFunctionSuffix*	GetFunctionSuffix(void);
 	CCPPSyntaxName*			GetName(void) const;
 	size					NumPointers(void);
