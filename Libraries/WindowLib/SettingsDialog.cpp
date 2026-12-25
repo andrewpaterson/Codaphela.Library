@@ -69,6 +69,23 @@ void CSettingsPage::CreateForm(Ptr<CForm>& pForm, Ptr<CWindow> pWindow, SDialogL
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A button in a row of them, with a gap in the column after it.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CButton> CSettingsPage::CreateButton(Ptr<CDialog> pDialog, Ptr<CGridContainer> pButtons, int32 iColumn, const char* szCaption)
+{
+	Ptr<CButton>	pButton;
+
+	pButton = OTMalloc<CButton>(pDialog->GetWindow(), pDialog->GetLook()->pcTheme, szCaption);
+	pButton->SetAlignment(CSH_Left, CSV_Center);
+	pButtons->AddComponent(pButton, iColumn, 0);
+	pButtons->AddGap(iColumn + 1, 0, SETTINGS_PAGE_BUTTON_GAP, 1);
+	return pButton;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CSettingsDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook)

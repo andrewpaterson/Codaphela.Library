@@ -165,7 +165,6 @@ public:
 
 protected:
 	Ptr<CComponent>	CreateBody(void);
-	Ptr<CButton>	CreateButton(Ptr<CGridContainer> pButtons, int32 iColumn, const char* szCaption);
 	void			AddRows(void);
 	void			ShowList(void);
 	void			ShowKeys(size uiRow, CChars* pszDest);
