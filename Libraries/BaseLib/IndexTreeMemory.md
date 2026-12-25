@@ -248,8 +248,8 @@ Get's, and the orderer is told of a get of the key found.
 
 Puts a copy of the data under the key, replacing the data the key had.  It checks the sizes
 ([`CIndexTree::ValidatePut`], which logs an error for a key or data that is empty or too long), makes the nodes the
-key needs that aren't there (GetOrAllocateKey), calls the data free callback on data being replaced, and resizes the
-key's node to hold the new data (SetNodeData).  It tells the orderer of a new key, and of the put.
+key needs that aren't there (GetOrAllocateKey), and resizes the key's node to hold the new data, calling the data
+free callback on data being replaced (SetNodeData).  It tells the orderer of a new key, and of the put.
 
 The pointer it returns is to the data inside the node.  It is good until the next Put or Remove, either of which can
 move the node.
@@ -259,14 +259,15 @@ move the node.
 - `pvData`: the data to copy, or NULL to fill the node's data with zeros, for a caller that writes it through the
   pointer returned.
 - `iDataSize`: the data's size; 0 returns NULL.
-- Returns: a pointer to the key's data in the tree; NULL if a size is refused or memory runs out.
+- Returns: a pointer to the key's data in the tree; NULL, with the tree as it was, if a size is refused or memory runs
+  out.
 
 ### [`CIndexTreeMemory::Remove`]
 
 Removes a key.  The public form walks the key to its node and passes it to the protected form, which does the work:
 
 1. It tells the orderer, calls the data free callback on the data, and reallocates the node without its data.
-2. It then goes up from the node.  A node left with no data and no children is freed and its slot in its parent
+2. It then goes up from the node (RemoveEmptyNodes).  A node left with no data and no children is freed and its slot in its parent
    cleared ([`CIndexTreeNodeMemory::ClearAndUncontain`]); a parent whose slot range shrank is reallocated smaller.
    It stops at the first node that still has data or a child.  The root's slot is only cleared: the root keeps its
    256 slots.
@@ -558,14 +559,16 @@ Frees pcNode and every node under it, children first, calling the data free call
 
 ### [`CIndexTreeMemory::AllocateRoot`]
 
-Allocates a node with 256 slots and no data and initialises it with no parent and every slot NULL.  The allocation
-isn't checked.
+Allocates a node with 256 slots and no data and initialises it with no parent and every slot NULL.
+
+- Returns: the node; NULL if it couldn't be allocated, when the tree has no root: every Put and Get then returns NULL.
 
 ### [`CIndexTreeMemory::AllocateNode`]
 
 Allocates a node with no slots and no data and initialises it as the child of pcParent at uiIndexInParent
-([`CIndexTreeNodeMemory::Init`]).  It doesn't put the node in the parent's slot: SetOldWithCurrent does.  The
-allocation isn't checked.
+([`CIndexTreeNodeMemory::Init`]).  It doesn't put the node in the parent's slot: SetOldWithCurrent does.
+
+- Returns: the node, or NULL if it couldn't be allocated.
 
 ### [`CIndexTreeMemory::Remove(CIndexTreeNodeMemory*)`]
 
@@ -579,42 +582,57 @@ Makes pcNode's slot range include uiIndex.  If it already does, it returns pcNod
 at the size the wider range needs, moves the slots to their new places ([`CIndexTreeNodeMemory::Contain`]), and
 fixes the pointers to the node (RemapNodePointers).
 
-- Returns: the node, which may have moved; NULL if memory ran out.
+- Returns: the node, which may have moved; NULL, with the node as it was, if memory ran out.
 
 ### [`CIndexTreeMemory::ReallocateNodeForLargerData`]
 
-Reallocates pcNode with room for uiDataSize bytes of data, then sets the data ([`CIndexTreeNode::SetData`], which
+Reallocates pcNode with room for uiDataSize bytes of data, calls the data free callback on the data it had
+(FreeNodeData), then sets the data ([`CIndexTreeNode::SetData`], which
 moves the slots up and copies pvData, or zeros if it is NULL) and fixes the pointers to the node.
 
-- Returns: the node, which may have moved; NULL if memory ran out.
+- Returns: the node, which may have moved; NULL, with the node and its data as they were, if memory ran out.
 
 ### [`CIndexTreeMemory::ReallocateNodeForSmallerData`]
 
 Sets pcNode's data to the smaller size first, which moves the slots down, then reallocates the node at the size it
 now needs and fixes the pointers to it.  Remove calls it with a size of 0 to take a node's data away.
 
-- Returns: the node, which may have moved; NULL if memory ran out.
+- Returns: the node, which may have moved.  If the mallocator can't make it smaller it stays where it is, in a larger
+  block than it needs.
 
 ### [`CIndexTreeMemory::ReallocateNodeForRemove`]
 
-Reallocates pcNode at uiNewNodeSize and fixes the pointers to it.  Remove calls it for a parent whose slot range
-shrank.
+Reallocates pcNode at uiNewNodeSize and fixes the pointers to it.  RemoveEmptyNodes calls it for a parent whose
+slot range shrank.
 
-- Returns: the node, which may have moved; NULL if memory ran out.
+- Returns: the node, which may have moved, or stays where it is if the mallocator can't make it smaller.
 
 ### [`CIndexTreeMemory::GetOrAllocateKey`]
 
 Returns the node the key leads to, making each node on the way that isn't there (SetOldWithCurrent for each byte).
 Put calls it.
 
-- Returns: NULL if iKeySize is 0.
+- Returns: the node; NULL if iKeySize is 0 or memory ran out, when it takes away the nodes it had made
+  (RemoveEmptyNodes).
 
 ### [`CIndexTreeMemory::SetNodeData`]
 
 Sets pcCurrent's data to a copy of pvData, reallocating the node if the size differs from what it has
-(ReallocateNodeForLargerData or ReallocateNodeForSmallerData).
+(ReallocateNodeForLargerData or ReallocateNodeForSmallerData).  Before it writes over data the node has, the data free
+callback is called on it (FreeNodeData).
 
-- Returns: the node, which may have moved; NULL if memory ran out.
+- Returns: the node, which may have moved; NULL, with the node as it was, if memory ran out.
+
+### [`CIndexTreeMemory::RemoveEmptyNodes`]
+
+Frees pcNode if it has no data and no children, and then each node above it that this leaves with neither, taking each
+out of its parent's slots.  It shrinks a parent whose slot range got smaller (ReallocateNodeForRemove), but not the
+root, and never frees the root.  Remove calls it, and Put and GetOrAllocateKey when memory runs out, to take away the
+nodes they made.
+
+### [`CIndexTreeMemory::FreeNodeData`]
+
+Calls the data free callback, if the tree has one, on pcNode's data, if it has any.  It doesn't change the node.
 
 ### [`CIndexTreeMemory::RemapNodePointers`]
 
@@ -626,9 +644,11 @@ root is never reallocated.
 
 ### [`CIndexTreeMemory::SetOldWithCurrent`]
 
-Returns pcParent's child for the byte uiIndexInParent, making it if there is none.  To make it, it widens the
-parent's slot range to take the byte (ReallocateNodeForIndex, which may move the parent), allocates the child
-(AllocateNode) and sets the parent's slot to it.  A failed allocation isn't checked.
+Returns pcParent's child for the byte uiIndexInParent, making it if there is none.  To make it, it allocates
+the child (AllocateNode), widens the parent's slot range to take the byte (ReallocateNodeForIndex, which may move the
+parent) and sets the parent's slot to the child.
+
+- Returns: the child; NULL, with the parent as it was, if memory ran out.
 
 ### [`CIndexTreeMemory::RecurseFindAll`]
 
