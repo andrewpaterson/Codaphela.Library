@@ -695,6 +695,13 @@ it.
 When the position is past the end of the text, as it is for an error found there, no line is found and it appends `!!
 Could not find start of line at parser position [n] !!` instead (tested).
 
+### [`CTextParser::SetText`]
+
+Puts the parser at the start of szText, line 0 and column 0, with no error set, matching case and with no saved
+positions.  Init calls it.  With NULL the parser has no text, so its position is outside it.
+
+- `iTextLen`: how many bytes of szText to read, 0 for an empty text or NULL.
+
 ### [`CTextParser::GetLongest`]
 
 Reads whichever of aszNames is next, the longest if several are: it tries every name from the same place, remembers
