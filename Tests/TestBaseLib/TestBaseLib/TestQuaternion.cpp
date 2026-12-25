@@ -247,6 +247,57 @@ void TestMatrixInverseSmall(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A matrix with rows of no length goes back together as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestQuaternionDecomposeFlat(void)
+{
+	SFloat4x4		sRotation;
+	SFloat4x4		sMatrix;
+	SFloat4x4		sBack;
+	SFloat32Vec3	sScale;
+	SFloat32Vec3	sPosition;
+	SQuaternion		sTurn;
+	int				i;
+
+	sPosition.Init(1, 2, 3);
+	Float4x4RotationY(&sRotation, 0.7f);
+	for (i = 0; i < 8; i++)
+	{
+		sMatrix = sRotation;
+		if (i & 1)	sMatrix.x.Init(0, 0, 0, 0);
+		if (i & 2)	sMatrix.y.Init(0, 0, 0, 0);
+		if (i & 4)	sMatrix.z.Init(0, 0, 0, 0);
+		Float4x4Decompose(&sScale, &sTurn, &sPosition, &sMatrix);
+		AssertFloat((i & 1) ? 0.0f : 1.0f, sScale.x, 4);
+		AssertFloat((i & 2) ? 0.0f : 1.0f, sScale.y, 4);
+		AssertFloat((i & 4) ? 0.0f : 1.0f, sScale.z, 4);
+		Float4x4Compose(&sBack, &sScale, &sTurn, &sPosition);
+		AssertTestQuaternionMatrix(&sMatrix, &sBack);
+	}
+	AssertFloat(1.0f, sTurn.w, 4);
+
+	//The y row's own axis is where the x row is.
+	sMatrix.Identity();
+	sMatrix.x.Init(0, 2, 0, 0);
+	sMatrix.y.Init(0, 0, 0, 0);
+	Float4x4Decompose(&sScale, &sTurn, &sPosition, &sMatrix);
+	Float4x4Compose(&sBack, &sScale, &sTurn, &sPosition);
+	AssertTestQuaternionMatrix(&sMatrix, &sBack);
+
+	//The x row's is where the y row is.
+	sMatrix.Identity();
+	sMatrix.x.Init(0, 0, 0, 0);
+	sMatrix.y.Init(3, 0, 0, 0);
+	Float4x4Decompose(&sScale, &sTurn, &sPosition, &sMatrix);
+	AssertFloat(3.0f, sScale.y, 4);
+	Float4x4Compose(&sBack, &sScale, &sTurn, &sPosition);
+	AssertTestQuaternionMatrix(&sMatrix, &sBack);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestQuaternion(void)
@@ -258,6 +309,7 @@ void TestQuaternion(void)
 	TestQuaternionDecompose();
 	TestFloat4x4OfAxes();
 	TestMatrixInverseSmall();
+	TestQuaternionDecomposeFlat();
 
 	TestStatistics();
 }

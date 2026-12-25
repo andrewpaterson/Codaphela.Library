@@ -239,7 +239,7 @@ its matrix with it.
 
 - Each row is made at right angles to those before it, so a shear is lost.
 - A mirrored matrix comes out with a negative z scale, so that its rotation is still a rotation.
-- A row of no length is taken as lying along its own axis, with a scale of 0.
+- A row of no length has a scale of 0 and is given a direction at right angles to the others.
 
 [`SDouble4x4`] is the same matrix in [`float64`], with the same makers and the same inverse.  It has no quaternion
 functions and can't be taken apart.
