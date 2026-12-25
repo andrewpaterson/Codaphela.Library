@@ -624,7 +624,11 @@ bool CTextNavigation::FindBracketsAround(size uiStart, size uiEnd, size* puiOpen
 		c = szText[i - 1];
 		if (IsClosingBracket(c))
 		{
-			uiDepth++;
+			//One the selection starts with closes a pair that is around it, not one before it.
+			if (i - 1 != uiStart)
+			{
+				uiDepth++;
+			}
 		}
 		else if (IsOpeningBracket(c))
 		{

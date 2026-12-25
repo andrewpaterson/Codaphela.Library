@@ -555,6 +555,32 @@ void TestTextNavigationJoiners(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The brackets around a selected closing bracket are its own pair.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextNavigationClosingSelected(void)
+{
+	CChars			szText;
+	CTextNavigation	cNavigation;
+	size			uiOpen;
+	size			uiClose;
+
+	szText.Init("{f(a) + (b)}");
+	cNavigation.Init(&szText);
+	AssertTrue(cNavigation.FindBracketsAround(4, 5, &uiOpen, &uiClose));
+	AssertSize(2, uiOpen);
+	AssertSize(4, uiClose);
+	AssertTrue(cNavigation.FindBracketsAround(4, 9, &uiOpen, &uiClose));
+	AssertSize(0, uiOpen);
+	AssertSize(11, uiClose);
+	AssertTrue(cNavigation.FindBracketsAround(5, 5, &uiOpen, &uiClose));
+	AssertSize(0, uiOpen);
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextNavigation(void)
@@ -571,6 +597,7 @@ void TestTextNavigation(void)
 	TestTextNavigationPastTheEnd();
 	TestTextNavigationInsideCharacter();
 	TestTextNavigationJoiners();
+	TestTextNavigationClosingSelected();
 
 	TestStatistics();
 }

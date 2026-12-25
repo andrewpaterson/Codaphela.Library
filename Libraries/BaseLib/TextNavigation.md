@@ -202,7 +202,8 @@ the search: after the apostrophe in `don't` nothing later on the line is found. 
 
 Finds the nearest pair of brackets around uiStart to uiEnd.  It looks back from the range's first character (from
 the caret, for an empty range) for an opening bracket that isn't closed before it, counting the brackets between as
-they nest, and takes the bracket that closes it (FindClosingBracket).  The pair must be more than the range: the
+they nest, and takes the bracket that closes it (FindClosingBracket).  A closing bracket that the range starts with
+isn't counted: its own pair is around it.  The pair must be more than the range: the
 brackets with what is in them reach at least as far as the range at both ends and further at one.  A pair that
 fails that, or an opening bracket closed by another kind or not at all, is passed over and the search goes on
 outwards.
