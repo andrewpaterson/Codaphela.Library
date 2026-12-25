@@ -2413,6 +2413,101 @@ void CBC7Encoder::EncodeAlphaMode5(SBC7Colour* psTexels, SBC7Settings* psSetting
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Sets psParams for a mode: its indices' weights, the bits of a channel of
+// an endpoint, and whether its endpoints share a p bit.
+//
+//////////////////////////////////////////////////////////////////////////
+static void BC7SetCellMode(SBC7CellParams* psParams, const uint32* puiSelectorWeights, const float32* pfSelectorWeightsX, uint32 uiSelectorWeights, uint32 uiCompBits, bool bSharedPBit)
+{
+	psParams->puiSelectorWeights = puiSelectorWeights;
+	psParams->psSelectorWeightsX = (SBC7Float4*)pfSelectorWeightsX;
+	psParams->uiSelectorWeights = uiSelectorWeights;
+	psParams->uiCompBits = uiCompBits;
+	psParams->bPBits = true;
+	psParams->bSharedPBit = bSharedPBit;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Encodes the block in mode 1 or 7, which psParams is set for, in two halves,
+// the subsets of a partition.  psResults is set, and true returned, if it has
+// less error than uiBestError.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBC7Encoder::EncodeHalves(uint32 uiMode, SBC7Colour* psTexels, uint32 uiPartition, SBC7Settings* psSettings, SBC7CellParams* psParams, uint64 uiBestError, SBC7BlockResults* psResults)
+{
+	const uint8*		puiPartition;
+	SBC7Colour			aasSubsetColours[2][16];
+	uint32				auiSubsetTexels[2];
+	uint8				aauiSubsetTexelIndex[2][16];
+	uint8				aauiSubsetSelectors[2][16];
+	SBC7CellResults		asSubsetResults[2];
+	uint8				auiSelectorsTemp[16];
+	uint32				uiIndex;
+	uint32				p;
+	uint64				uiTrialError;
+	uint32				uiSubset;
+	SBC7CellResults*	psCell;
+	uint64				uiCellError;
+	uint32				i;
+
+	puiPartition = &gauiBC7Partition2[uiPartition * 16];
+
+	auiSubsetTexels[0] = 0;
+	auiSubsetTexels[1] = 0;
+
+	for (uiIndex = 0; uiIndex < 16; uiIndex++)
+	{
+		p = puiPartition[uiIndex];
+		aasSubsetColours[p][auiSubsetTexels[p]] = psTexels[uiIndex];
+		aauiSubsetTexelIndex[p][auiSubsetTexels[p]] = (uint8)uiIndex;
+		auiSubsetTexels[p]++;
+	}
+
+	uiTrialError = 0;
+	for (uiSubset = 0; uiSubset < 2; uiSubset++)
+	{
+		psParams->uiTexels = auiSubsetTexels[uiSubset];
+		psParams->psTexels = &aasSubsetColours[uiSubset][0];
+
+		psCell = &asSubsetResults[uiSubset];
+		psCell->puiSelectors = &aauiSubsetSelectors[uiSubset][0];
+		psCell->puiSelectorsTemp = auiSelectorsTemp;
+		uiCellError = CompressCell(uiMode, psParams, psCell, psSettings);
+		uiTrialError += uiCellError;
+		if (BC7RoundError(uiTrialError) > uiBestError)
+		{
+			return false;
+		}
+	}
+
+	if (BC7RoundError(uiTrialError) >= uiBestError)
+	{
+		return false;
+	}
+
+	psResults->uiMode = uiMode;
+	psResults->uiPartition = uiPartition;
+	psResults->uiIndexSelector = 0;
+	psResults->uiRotation = 0;
+	for (uiSubset = 0; uiSubset < 2; uiSubset++)
+	{
+		for (i = 0; i < auiSubsetTexels[uiSubset]; i++)
+		{
+			psResults->auiSelectors[aauiSubsetTexelIndex[uiSubset][i]] = aauiSubsetSelectors[uiSubset][i];
+		}
+		psResults->asLow[uiSubset] = asSubsetResults[uiSubset].sLow;
+		psResults->asHigh[uiSubset] = asSubsetResults[uiSubset].sHigh;
+		psResults->aauiPBits[uiSubset][0] = asSubsetResults[uiSubset].auiPBits[0];
+		psResults->aauiPBits[uiSubset][1] = asSubsetResults[uiSubset].auiPBits[1];
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A block with a texel not wholly opaque: modes 6, 5 and 7, whichever of
 // those allowed has the least error.
 //
@@ -2433,26 +2528,8 @@ void CBC7Encoder::EncodeAlphaBlock(uint8* puiBlock, SBC7Colour* psTexels, SBC7Se
 	uint64				uiMode5Error;
 	uint64				uiMode5AlphaError;
 	uint32				uiTrialPartition;
-	const uint8*		puiPartition;
-	SBC7Colour			aasSubsetColours[2][16];
-	uint32				auiSubsetTexels7[2];
-	uint8				aauiSubsetTexelIndex7[2][16];
-	uint8				aauiSubsetSelectors7[2][16];
-	SBC7CellResults		asSubsetResults7[2];
-	uint32				uiIndex;
-	uint32				p;
-	uint64				uiTrialError;
-	uint32				uiSubset;
-	SBC7CellResults*	psResults;
-	uint64				uiError;
-	uint64				uiMode7TrialError;
 
-	psParams->puiSelectorWeights = gauiBC7Weights4;
-	psParams->psSelectorWeightsX = (SBC7Float4*)gafBC7Weights4x;
-	psParams->uiSelectorWeights = 16;
-	psParams->uiCompBits = 7;
-	psParams->bPBits = true;
-	psParams->bSharedPBit = false;
+	BC7SetCellMode(psParams, gauiBC7Weights4, gafBC7Weights4x, 16, 7, false);
 	psParams->bAlpha = true;
 	psParams->bPerceptual = psSettings->bPerceptual;
 	psParams->bOpaqueAlpha = psSettings->bOpaqueAlpha;
@@ -2499,66 +2576,12 @@ void CBC7Encoder::EncodeAlphaBlock(uint8* puiBlock, SBC7Colour* psTexels, SBC7Se
 	{
 		uiTrialPartition = BC7EstimatePartition(psTexels, psSettings, psParams->auiWeights, 7);
 
-		psParams->puiSelectorWeights = gauiBC7Weights2;
-		psParams->psSelectorWeightsX = (SBC7Float4*)gafBC7Weights2x;
-		psParams->uiSelectorWeights = 4;
-		psParams->uiCompBits = 5;
-		psParams->bPBits = true;
-		psParams->bSharedPBit = false;
+		BC7SetCellMode(psParams, gauiBC7Weights2, gafBC7Weights2x, 4, 5, false);
 		psParams->bAlpha = true;
 
-		puiPartition = &gauiBC7Partition2[uiTrialPartition * 16];
-
-		auiSubsetTexels7[0] = 0;
-		auiSubsetTexels7[1] = 0;
-
-		for (uiIndex = 0; uiIndex < 16; uiIndex++)
+		if (EncodeHalves(7, psTexels, uiTrialPartition, psSettings, psParams, uiBestError, &sResults7))
 		{
-			p = puiPartition[uiIndex];
-			aasSubsetColours[p][auiSubsetTexels7[p]] = psTexels[uiIndex];
-			aauiSubsetTexelIndex7[p][auiSubsetTexels7[p]] = (uint8)uiIndex;
-			auiSubsetTexels7[p]++;
-		}
-
-		uiTrialError = 0;
-		for (uiSubset = 0; uiSubset < 2; uiSubset++)
-		{
-			psParams->uiTexels = auiSubsetTexels7[uiSubset];
-			psParams->psTexels = &aasSubsetColours[uiSubset][0];
-
-			psResults = &asSubsetResults7[uiSubset];
-			psResults->puiSelectors = &aauiSubsetSelectors7[uiSubset][0];
-			psResults->puiSelectorsTemp = auiSelectorsTemp;
-			uiError = CompressCell(7, psParams, psResults, psSettings);
-			uiTrialError += uiError;
-			if (BC7RoundError(uiTrialError) > uiBestError)
-			{
-				break;
-			}
-		}
-
-		uiMode7TrialError = BC7RoundError(uiTrialError);
-
-		if (uiMode7TrialError < uiBestError)
-		{
-			//noinspection DeadStore: the best error so far, kept as each mode before keeps it, for a mode tried after this one.
-			uiBestError = uiMode7TrialError;
 			uiBestMode = 7;
-			sResults7.uiMode = 7;
-			sResults7.uiPartition = uiTrialPartition;
-			sResults7.uiIndexSelector = 0;
-			sResults7.uiRotation = 0;
-			for (uiSubset = 0; uiSubset < 2; uiSubset++)
-			{
-				for (i = 0; i < auiSubsetTexels7[uiSubset]; i++)
-				{
-					sResults7.auiSelectors[aauiSubsetTexelIndex7[uiSubset][i]] = aauiSubsetSelectors7[uiSubset][i];
-				}
-				sResults7.asLow[uiSubset] = asSubsetResults7[uiSubset].sLow;
-				sResults7.asHigh[uiSubset] = asSubsetResults7[uiSubset].sHigh;
-				sResults7.aauiPBits[uiSubset][0] = asSubsetResults7[uiSubset].auiPBits[0];
-				sResults7.aauiPBits[uiSubset][1] = asSubsetResults7[uiSubset].auiPBits[1];
-			}
 		}
 	}
 
@@ -2604,20 +2627,6 @@ void CBC7Encoder::EncodeOpaqueBlock(uint8* puiBlock, SBC7Colour* psTexels, SBC7S
 	uint64				uiBestError;
 	SBC7CellResults		sResults6;
 	uint32				uiTrialPartition;
-	const uint8*		puiPartition;
-	SBC7Colour			aasSubsetColours[2][16];
-	uint32				auiSubsetTexels1[2];
-	uint8				aauiSubsetTexelIndex1[2][16];
-	uint8				aauiSubsetSelectors1[2][16];
-	SBC7CellResults		asSubsetResults1[2];
-	uint32				uiIndex;
-	uint32				p;
-	uint64				uiTrialError;
-	uint32				uiSubset;
-	SBC7CellResults*	psResults;
-	uint64				uiError;
-	uint64				uiMode1TrialError;
-	uint32				i;
 
 	uiBestError = MAX_UINT64;
 
@@ -2634,12 +2643,7 @@ void CBC7Encoder::EncodeOpaqueBlock(uint8* puiBlock, SBC7Colour* psTexels, SBC7S
 	//Mode 6.
 	if (psSettings->uiModes & (1 << 6))
 	{
-		psParams->puiSelectorWeights = gauiBC7Weights4;
-		psParams->psSelectorWeightsX = (SBC7Float4*)gafBC7Weights4x;
-		psParams->uiSelectorWeights = 16;
-		psParams->uiCompBits = 7;
-		psParams->bPBits = true;
-		psParams->bSharedPBit = false;
+		BC7SetCellMode(psParams, gauiBC7Weights4, gafBC7Weights4x, 16, 7, false);
 
 		sResults6.puiSelectors = sResults.auiSelectors;
 		sResults6.puiSelectorsTemp = auiSelectorsTemp;
@@ -2658,62 +2662,9 @@ void CBC7Encoder::EncodeOpaqueBlock(uint8* puiBlock, SBC7Colour* psTexels, SBC7S
 	{
 		uiTrialPartition = BC7EstimatePartition(psTexels, psSettings, psParams->auiWeights, 1);
 
-		psParams->puiSelectorWeights = gauiBC7Weights3;
-		psParams->psSelectorWeightsX = (SBC7Float4*)gafBC7Weights3x;
-		psParams->uiSelectorWeights = 8;
-		psParams->uiCompBits = 6;
-		psParams->bPBits = true;
-		psParams->bSharedPBit = true;
+		BC7SetCellMode(psParams, gauiBC7Weights3, gafBC7Weights3x, 8, 6, true);
 
-		puiPartition = &gauiBC7Partition2[uiTrialPartition * 16];
-
-		auiSubsetTexels1[0] = 0;
-		auiSubsetTexels1[1] = 0;
-
-		for (uiIndex = 0; uiIndex < 16; uiIndex++)
-		{
-			p = puiPartition[uiIndex];
-			aasSubsetColours[p][auiSubsetTexels1[p]] = psTexels[uiIndex];
-			aauiSubsetTexelIndex1[p][auiSubsetTexels1[p]] = (uint8)uiIndex;
-			auiSubsetTexels1[p]++;
-		}
-
-		uiTrialError = 0;
-		for (uiSubset = 0; uiSubset < 2; uiSubset++)
-		{
-			psParams->uiTexels = auiSubsetTexels1[uiSubset];
-			psParams->psTexels = &aasSubsetColours[uiSubset][0];
-
-			psResults = &asSubsetResults1[uiSubset];
-			psResults->puiSelectors = &aauiSubsetSelectors1[uiSubset][0];
-			psResults->puiSelectorsTemp = auiSelectorsTemp;
-			uiError = CompressCell(1, psParams, psResults, psSettings);
-
-			uiTrialError += uiError;
-			if (BC7RoundError(uiTrialError) > uiBestError)
-			{
-				break;
-			}
-		}
-
-		uiMode1TrialError = BC7RoundError(uiTrialError);
-		if (uiMode1TrialError < uiBestError)
-		{
-			//noinspection DeadStore: the best error so far, kept as each mode before keeps it, for a mode tried after this one.
-			uiBestError = uiMode1TrialError;
-			sResults.uiMode = 1;
-			sResults.uiPartition = uiTrialPartition;
-			for (uiSubset = 0; uiSubset < 2; uiSubset++)
-			{
-				for (i = 0; i < auiSubsetTexels1[uiSubset]; i++)
-				{
-					sResults.auiSelectors[aauiSubsetTexelIndex1[uiSubset][i]] = aauiSubsetSelectors1[uiSubset][i];
-				}
-				sResults.asLow[uiSubset] = asSubsetResults1[uiSubset].sLow;
-				sResults.asHigh[uiSubset] = asSubsetResults1[uiSubset].sHigh;
-				sResults.aauiPBits[uiSubset][0] = asSubsetResults1[uiSubset].auiPBits[0];
-			}
-		}
+		EncodeHalves(1, psTexels, uiTrialPartition, psSettings, psParams, uiBestError, &sResults);
 	}
 
 	BC7WriteBlock(puiBlock, &sResults);
