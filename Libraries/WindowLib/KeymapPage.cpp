@@ -408,10 +408,10 @@ Ptr<CComponent> CKeymapPage::CreateBody(void)
 
 	pButtons = OTMalloc<CGridContainer>(pWindow);
 	pButtons->SetAlignment(CSH_Stretch, CSV_Top);
-	mpAdd = CreateButton(pButtons, 0, "Add Shortcut...");
-	mpRemove = CreateButton(pButtons, 2, "Remove");
-	mpReset = CreateButton(pButtons, 4, "Reset");
-	mpResetAll = CreateButton(pButtons, 6, "Reset All");
+	mpAdd = CreateButton(mpDialog, pButtons, 0, "Add Shortcut...");
+	mpRemove = CreateButton(mpDialog, pButtons, 2, "Remove");
+	mpReset = CreateButton(mpDialog, pButtons, 4, "Reset");
+	mpResetAll = CreateButton(mpDialog, pButtons, 6, "Reset All");
 	pButtons->AddComponent(OTMalloc<CFillContainer>(pWindow), 7, 0, 1, 1, 1, 0);  //Keeps the buttons on the left.
 
 	OTMallocHeld<CLabel>(mpStatus, pWindow, psLook->pcTheme->GetFont(), "");
@@ -427,23 +427,6 @@ Ptr<CComponent> CKeymapPage::CreateBody(void)
 	pBody->AddGap(0, 5, 1, KEYMAP_GAP);
 	pBody->AddComponent(mpStatus, 0, 6, 1, 1, 1, 0);
 	return pBody;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A button, with a gap in the column after it.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CButton> CKeymapPage::CreateButton(Ptr<CGridContainer> pButtons, int32 iColumn, const char* szCaption)
-{
-	Ptr<CButton>	pButton;
-
-	pButton = OTMalloc<CButton>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, szCaption);
-	pButton->SetAlignment(CSH_Left, CSV_Center);
-	pButtons->AddComponent(pButton, iColumn, 0);
-	pButtons->AddGap(iColumn + 1, 0, KEYMAP_GAP, 1);
-	return pButton;
 }
 
 

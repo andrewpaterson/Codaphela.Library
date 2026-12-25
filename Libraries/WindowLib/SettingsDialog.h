@@ -29,6 +29,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define SETTINGS_PAGE_ROW_GAP	4	//Pixels between the rows of a settings page's form (CForm::SetRowGap).
+#define SETTINGS_PAGE_BUTTON_GAP	6	//Pixels after each of a page's row of buttons (CSettingsPage::CreateButton).
 
 
 //A page of an application's Settings dialog (CSettingsDialog): what it's called in the list on the left, what it shows, and what it does when OK closes the
@@ -49,6 +50,7 @@ public:
 
 protected:
 	void					CreateForm(Ptr<CForm>& pForm, Ptr<CWindow> pWindow, SDialogLook* psLook);
+	Ptr<CButton>			CreateButton(Ptr<CDialog> pDialog, Ptr<CGridContainer> pButtons, int32 iColumn, const char* szCaption);
 };
 
 
