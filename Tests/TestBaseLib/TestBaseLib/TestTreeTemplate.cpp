@@ -1,5 +1,7 @@
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/TreeTemplate.h"
+#include "BaseLib/TreeBlock.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
@@ -358,6 +360,55 @@ void TestTreeTemplateTraverseSubTree(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A block tree's removes free each node once, the root's too, by the tree's own
+// mallocator.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeBlockRemove(void)
+{
+	CTreeBlock	cTree;
+	void*		pvRoot;
+	void*		pvLeft;
+	void*		pvRight;
+
+	cTree.Init(&gcMemoryAllocator);
+	pvRoot = cTree.InsertRoot(4);
+	AssertTrue(cTree.RemoveLeaf(pvRoot));
+	AssertNull(cTree.GetRoot());
+	AssertSize(0, cTree.NumElements());
+
+	pvRoot = cTree.InsertRoot(4);
+	pvLeft = cTree.InsertOnRightOfChildren(pvRoot, 5);
+	pvRight = cTree.InsertOnRightOfChildren(pvRoot, 6);
+	cTree.InsertOnRightOfChildren(pvLeft, 7);
+	cTree.InsertOnRightOfChildren(pvLeft, 8);
+	AssertFalse(cTree.RemoveLeaf(pvLeft));
+	AssertSize(0, cTree.RemoveBranch(NULL));
+	AssertSize(3, cTree.RemoveBranch(pvLeft));
+	AssertSize(2, cTree.NumElements());
+	AssertPointer(pvRight, cTree.GetUp(pvRoot));
+
+	//The root's children can't all take its place, but an only child can.
+	pvLeft = cTree.InsertOnLeftOfChildren(pvRoot, 9);
+	AssertFalse(cTree.Remove(NULL));
+	AssertFalse(cTree.Remove(pvRoot));
+	AssertSize(3, cTree.NumElements());
+	AssertTrue(cTree.Remove(pvLeft));
+	AssertTrue(cTree.Remove(pvRoot));
+	AssertPointer(pvRight, cTree.GetRoot());
+	AssertNull(cTree.GetDown(pvRight));
+	AssertSize(1, cTree.NumElements());
+
+	cTree.InsertOnRightOfChildren(pvRight, 4);
+	AssertSize(2, cTree.RemoveBranch(pvRight));
+	AssertNull(cTree.GetRoot());
+	AssertSize(0, cTree.NumElements());
+	cTree.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTreeTemplate(void)
@@ -372,6 +423,7 @@ void TestTreeTemplate(void)
 	TestTreeTemplateRemoveRoot();
 	TestTreeTemplateRemoveBranch();
 	TestTreeTemplateTraverseSubTree();
+	TestTreeBlockRemove();
 
 	MemoryKill();
 

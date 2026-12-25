@@ -266,7 +266,15 @@ bool CTreeBlock::RemoveLeaf(void* pvNodeData)
 		//This wasn't a leaf so we can't detach it.
 		return false;
 	}
-	Detach(pvNodeData);
+	if (&psNodeHeader->sTNode == mpsRoot)
+	{
+		mpsRoot = NULL;
+		miNumElements = 0;
+	}
+	else
+	{
+		Detach(pvNodeData);
+	}
 	__CTreeBlock::Free(psNodeHeader);
 	return true;
 }
@@ -281,8 +289,13 @@ size CTreeBlock::RemoveBranch(void* pvNodeData)
 	CTreeBlock			cTree;
 	size				iNum;
 
+	if (pvNodeData == NULL)
+	{
+		return 0;
+	}
 	if (!RemoveLeaf(pvNodeData))
 	{
+		cTree.Init(mpcMalloc);
 		//Whilst __CTreeBlock::DetachTree reassigns the root it is not a problem that this is and STUNode and not an STNode.
 		__CTreeBlock::DetachTree(&cTree, pvNodeData);
 		iNum = cTree.NumElements();
@@ -299,13 +312,22 @@ size CTreeBlock::RemoveBranch(void* pvNodeData)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CTreeBlock::Remove(void* pvNodeData)
+bool CTreeBlock::Remove(void* pvNodeData)
 {
-	STUNode*		psNodeHeader;
+	STUNode*	psNodeHeader;
+
+	if (pvNodeData == NULL)
+	{
+		return false;
+	}
 
 	psNodeHeader = DataGetHeader<STUNode, void>(pvNodeData);
-	Detach(pvNodeData);
+	if (!PrivateRemove(&psNodeHeader->sTNode))
+	{
+		return false;
+	}
 	__CTreeBlock::Free(psNodeHeader);
+	return true;
 }
 
 

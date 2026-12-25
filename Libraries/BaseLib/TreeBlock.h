@@ -54,7 +54,7 @@ public:
 	void	Detach(void* pvNodeData);
 	bool	RemoveLeaf(void* pvNodeData);
 	size	RemoveBranch(void* pvNodeData);
-	void	Remove(void* pvNodeData);
+	bool	Remove(void* pvNodeData);
 
 	lsize	ByteSize(void);
 
