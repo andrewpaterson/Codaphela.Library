@@ -27,7 +27,8 @@ each of which takes where to put its answer first:
 - [`Float4x4Decompose`] splits a matrix into a scale along each axis, a rotation and a position, and
   [`Float4x4Compose`] puts them back together.  Each row is made at right angles to those before it, so a shear is
   lost.  A mirrored matrix comes out with a negative z scale, so that its rotation is still a rotation, and a row of
-  no length has a scale of 0 and is given a direction at right angles to the others.
+  no length, or one that lies along the rows before it but for a millionth of its length, has a scale of 0 and is given
+  a direction at right angles to the others.
 
 Who uses it: SupportLib's scenes keep one for each connection's local and world transform ([`CConnection`]) and its
 animation blends two by taking them apart ([`CConnectionAnimation::GetMatrix`]); [`CShapeTransform`] keeps a matrix
