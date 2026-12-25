@@ -9,14 +9,13 @@ A directory doesn't keep its children in order of name: they are in the order th
 in turn.  Nor do AddFile and AddDirectory check whether the name is there already; [`CFilenames::AddFile`] calls Get
 first.
 
-[`CFileSystem`] and [`CPackFiles`] are friends: they read maNodeFiles directly to walk a directory's children by
-index.
+[`CFileSystem`] and [`CPackFiles`] are friends: they walk a directory's children in maNodeFiles directly.
 
 ### [`CFileNodeDirectory::maNodeFiles`]
 
 The children, each a whole [`CFileNode`] with the same M.  Init initialises it and Kill frees it, after
 killing each child.  AddFile and AddDirectory add to it; Get and FixParents read it, and so do
-[`CFileSystem::Iterate`] and [`CPackFiles`], which walk it by index.
+[`CFileSystem::Iterate`] and [`CPackFiles`], which walk it.
 
 ### [`CFileNodeDirectory::Init`]
 

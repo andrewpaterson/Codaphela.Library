@@ -74,7 +74,7 @@ so the caller doesn't; StopIteration frees it.
 
 Moves psIter on to the next file and returns it.  The walk is depth first: a directory's children in the order they
 were added, going down into each directory as it comes to it, so its files come before the next child's.  Only files
-are returned, never directories.  The iterator keeps a stack of the directories it is in, each with the index of the
+are returned, never directories.  The iterator keeps a stack of the directories it is in, each with the
 child it is at ([`SFileSystemIteratorPosition`]): Iterate moves the top one on, pushes a directory it comes to, and
 pops one it has finished.  It calls itself after each push and pop, so one call goes as deep as the directories it
 enters and leaves.

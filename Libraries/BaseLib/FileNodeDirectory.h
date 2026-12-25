@@ -68,15 +68,14 @@ void CFileNodeDirectory<M>::Init(void)
 template <class M>
 void CFileNodeDirectory<M>::Kill(void)
 {
-	size			i;
-	CFileNode<M>*	pcChild;
-	size			uiNumElements;
+	SFreeListIterator	sIter;
+	CFileNode<M>*		pcChild;
 
-	uiNumElements = maNodeFiles.NumElements();
-	for (i = 0; i < uiNumElements; i++)
+	pcChild = (CFileNode<M>*)maNodeFiles.StartIteration(&sIter);
+	while (pcChild)
 	{
-		pcChild = (CFileNode<M>*)maNodeFiles.Get(i);
 		pcChild->Kill();
+		pcChild = (CFileNode<M>*)maNodeFiles.Iterate(&sIter);
 	}
 	maNodeFiles.Kill();
 }
@@ -89,18 +88,17 @@ void CFileNodeDirectory<M>::Kill(void)
 template <class M>
 CFileNode<M>* CFileNodeDirectory<M>::Get(const char* szName)
 {
-	size			i;
-	CFileNode<M>*	pcNode;
-	size			uiNumElements;
+	SFreeListIterator	sIter;
+	CFileNode<M>*		pcNode;
 
-	uiNumElements = maNodeFiles.NumElements();
-	for (i = 0; i < uiNumElements; i++)
+	pcNode = (CFileNode<M>*)maNodeFiles.StartIteration(&sIter);
+	while (pcNode)
 	{
-		pcNode = (CFileNode<M>*)maNodeFiles.Get(i);
 		if (pcNode->Is(szName))
 		{
 			return pcNode;
 		}
+		pcNode = (CFileNode<M>*)maNodeFiles.Iterate(&sIter);
 	}
 	return NULL;
 }
@@ -143,15 +141,12 @@ CFileNode<M>* CFileNodeDirectory<M>::AddFile(char* szName, CFileNode<M>* pcParen
 template <class M>
 void CFileNodeDirectory<M>::FixParents(CFileNode<M>* pcContaintingNode)
 {
-	size					i;
+	SFreeListIterator		sIter;
 	CFileNode<M>*			pcNode;
 	CFileNodeDirectory<M>*	pcDirectory;
-	size					uiNumElements;
 
-	uiNumElements = maNodeFiles.NumElements();
-	for (i = 0; i < uiNumElements; i++)
+	for (pcNode = (CFileNode<M>*)maNodeFiles.StartIteration(&sIter); pcNode != NULL; pcNode = (CFileNode<M>*)maNodeFiles.Iterate(&sIter))
 	{
-		pcNode = (CFileNode<M>*)maNodeFiles.Get(i);
 		pcNode->mpcParent = pcContaintingNode;
 
 		if (pcNode->IsDirectory())

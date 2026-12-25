@@ -1,16 +1,16 @@
 ## [`SFileSystemIteratorPosition`]
 
 A directory a CFileSystemIterator is in, and the child it is at.  [`CFileSystemIterator::Push`] makes one for each
-directory the walk goes down into, and [`CFileSystem::Iterate`] moves its index on.
+directory the walk goes down into, and [`CFileSystem::Iterate`] moves it on.
 
 ### [`SFileSystemIteratorPosition::pcNode`]
 
 The directory's node.  Push sets it; [`CFileSystem::Iterate`] reads the directory's children through it.
 
-### [`SFileSystemIteratorPosition::iIndex`]
+### [`SFileSystemIteratorPosition::sChild`]
 
-The index, in the directory's children, of the child the walk is at.  Push sets it to -1, before the first child, and
-[`CFileSystem::Iterate`] adds one before each child it looks at.
+Where in the directory's children ([`CFileNodeDirectory::maNodeFiles`]) the walk is.  Push sets it before the first
+child, as [`CFreeList::Iterate`] takes a NULL psCurrent, and [`CFileSystem::Iterate`] moves it to each child.
 
 ## [`CFileSystemIterator`]
 
@@ -44,7 +44,7 @@ Frees the stack and clears the current file.  [`CFileSystem::StopIteration`] cal
 
 ### [`CFileSystemIterator::Push`]
 
-Adds the directory pcNode to the top of the stack, before its first child (index -1).
+Adds the directory pcNode to the top of the stack, before its first child.
 
 ### [`CFileSystemIterator::Peek`]
 

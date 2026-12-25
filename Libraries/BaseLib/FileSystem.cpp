@@ -190,7 +190,6 @@ CSystemFileNode* CFileSystem::StartIteration(CFileSystemIterator* psIter)
 CSystemFileNode* CFileSystem::Iterate(CFileSystemIterator* psIter)
 {
 	SFileSystemIteratorPosition*	psCurrent;
-	int								iDirectoryElements;
 	CSystemFileNode*				pcChild;
 
 	psCurrent = psIter->Peek();
@@ -199,12 +198,10 @@ CSystemFileNode* CFileSystem::Iterate(CFileSystemIterator* psIter)
 		return NULL;
 	}
 
-	iDirectoryElements = (int)psCurrent->pcNode->Directory()->maNodeFiles.NumElements();
-	psCurrent->iIndex++;
-
-	if (psCurrent->iIndex < iDirectoryElements)
+	//Given a position before the first (Push's), this is the first.
+	pcChild = (CSystemFileNode*)psCurrent->pcNode->Directory()->maNodeFiles.Iterate(&psCurrent->sChild);
+	if (pcChild)
 	{
-		pcChild = (CSystemFileNode*)psCurrent->pcNode->Directory()->maNodeFiles.Get(psCurrent->iIndex);
 		if (pcChild->IsDirectory())
 		{
 			psIter->Push(pcChild);

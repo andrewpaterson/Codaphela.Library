@@ -839,17 +839,16 @@ uint32 CPackFiles::GetNumUnwrittenNames(void)
 uint32 CPackFiles::RecurseGetNumUnwrittenNames(CFileNodePackFileNode* pcNode)
 {
 	CFileNodePackFileNode*	pcChild;
-	size					i;
+	CFreeList*				pcDirectory;
+	SFreeListIterator		sIter;
 	uint32					iNumUnwritten;
-	size					uiNumElements;
 
 	if (pcNode->IsDirectory())
 	{
 		iNumUnwritten = 0;
-		uiNumElements = pcNode->Directory()->maNodeFiles.NumElements();
-		for (i = 0; i < uiNumElements; i++)
+		pcDirectory = &pcNode->Directory()->maNodeFiles;
+		for (pcChild = (CFileNodePackFileNode*)pcDirectory->StartIteration(&sIter); pcChild != NULL; pcChild = (CFileNodePackFileNode*)pcDirectory->Iterate(&sIter))
 		{
-			pcChild = (CFileNodePackFileNode*)pcNode->Directory()->maNodeFiles.Get(i);
 			iNumUnwritten += RecurseGetNumUnwrittenNames(pcChild);
 		}
 		return iNumUnwritten;
@@ -896,19 +895,18 @@ bool CPackFiles::WriteUnwrittenNames(void)
 bool CPackFiles::RecurseWriteUnwrittenNames(CFileNodePackFileNode* pcNode, CChars* pszPath)
 {
 	CFileNodePackFileNode*	pcChild;
-	size					i;
+	CFreeList*				pcDirectory;
+	SFreeListIterator		sIter;
 	bool					bResult;
 	size					iPathLength;
 	CChars					szPath;
-	size					uiNumElements;
 
 	if (pcNode->IsDirectory())
 	{
 		iPathLength = pszPath->Length();
-		uiNumElements = pcNode->Directory()->maNodeFiles.NumElements();
-		for (i = 0; i < uiNumElements; i++)
+		pcDirectory = &pcNode->Directory()->maNodeFiles;
+		for (pcChild = (CFileNodePackFileNode*)pcDirectory->StartIteration(&sIter); pcChild != NULL; pcChild = (CFileNodePackFileNode*)pcDirectory->Iterate(&sIter))
 		{
-			pcChild = (CFileNodePackFileNode*)pcNode->Directory()->maNodeFiles.Get(i);
 			pszPath->Append("/");
 			pszPath->Append(pcChild->GetName());
 			bResult = RecurseWriteUnwrittenNames(pcChild, pszPath);
@@ -962,22 +960,21 @@ bool CPackFiles::RecurseUnpack(CFileNodePackFileNode* pcNode, const char* szDest
 {
 	CChars					szFilename;
 	CFileNodePackFileNode*	pcChild;
-	size					i;
+	CFreeList*				pcDirectory;
+	SFreeListIterator		sIter;
 	CPackFileNode*			pcFile;
 	bool					bResult;
 	CPackFile*				pcPackFile;
 	CFileCopier				cCopier;
 	CDiskFile				cDiskFile;
 	CFileUtil				cFileUtil;
-	size					uiNumElements;
 
 	if (pcNode->IsDirectory())
 	{
 		bResult = true;
-		uiNumElements = pcNode->Directory()->maNodeFiles.NumElements();
-		for (i = 0; i < uiNumElements; i++)
+		pcDirectory = &pcNode->Directory()->maNodeFiles;
+		for (pcChild = (CFileNodePackFileNode*)pcDirectory->StartIteration(&sIter); pcChild != NULL; pcChild = (CFileNodePackFileNode*)pcDirectory->Iterate(&sIter))
 		{
-			pcChild = (CFileNodePackFileNode*)pcNode->Directory()->maNodeFiles.Get(i);
 			bResult &= RecurseUnpack(pcChild, szDestination);
 		}
 		return bResult;
@@ -1075,7 +1072,6 @@ CFileNodePackFileNode* CPackFiles::StartIteration(CPackFileIterator* psIter)
 CFileNodePackFileNode* CPackFiles::Iterate(CPackFileIterator* psIter)
 {
 	SPackFileIteratorPosition*	psCurrent;
-	size						iDirectoryElements;
 	CFileNodePackFileNode*		pcChild;
 
 	psCurrent = psIter->Peek();
@@ -1084,12 +1080,10 @@ CFileNodePackFileNode* CPackFiles::Iterate(CPackFileIterator* psIter)
 		return NULL;
 	}
 
-	iDirectoryElements = psCurrent->pcNode->Directory()->maNodeFiles.NumElements();
-	psCurrent->iIndex++;
-
-	if (psCurrent->iIndex < iDirectoryElements)
+	//Given a position before the first (Push's), this is the first.
+	pcChild = (CFileNodePackFileNode*)psCurrent->pcNode->Directory()->maNodeFiles.Iterate(&psCurrent->sChild);
+	if (pcChild)
 	{
-		pcChild = (CFileNodePackFileNode*)psCurrent->pcNode->Directory()->maNodeFiles.Get(psCurrent->iIndex);
 		if (pcChild->IsDirectory())
 		{
 			psIter->Push(pcChild);

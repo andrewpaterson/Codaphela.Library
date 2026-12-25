@@ -7,7 +7,7 @@
 struct SFileSystemIteratorPosition
 {
 	CSystemFileNode*	pcNode;
-	int					iIndex;
+	SFreeListIterator	sChild;
 };
 
 
