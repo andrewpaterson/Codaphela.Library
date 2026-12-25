@@ -11,9 +11,6 @@ whole file is in memory at once, so it is not for a file that might not fit.
 
 The free function [`CompareFileToMemory`] reads a file with one and compares it with a block of memory.
 
-A trap: Read doesn't free the buffer the object already holds.  A second Read, or a Read after Init(pvMem, iSize) or
-Set, leaks it.  This is a bug.
-
 ### [`CNaiveFile::mszFilename`]
 
 The name of the file last read or written by name.  Read(szFilename) and Write set it; nothing reads it.
@@ -54,11 +51,12 @@ Reads a whole file into a new block.  Read(szFilename) remembers the name and re
 Read(pcAbstractFile) opens the file it is given, which must be closed, takes its size, allocates that many bytes,
 reads them all, closes the file, and kills and frees it if it is marked for that ([`CFileBasic::Kill`]).
 
-It sets the pointer to NULL before it allocates, without freeing what the object held: this is the leak the class's
-text tells of.  A file of no bytes is read as no block: Get then returns NULL and Size 0, and Read returns true.
+Once the file is open it frees the bytes the object held, whether or not the read then succeeds.  A file of no bytes is
+read as no block: Get then returns NULL and Size 0, and Read returns true.
 
-- Returns: false if the name or the file is NULL, the file couldn't be opened, its size doesn't fit in memory, the
-  block couldn't be allocated, or not every byte could be read.  The object then holds no bytes.
+- Returns: false if the name or the file is NULL or the file couldn't be opened, and the object holds what it did;
+  false too if its size doesn't fit in memory, the block couldn't be allocated, or not every byte could be read, and
+  the object then holds no bytes.
 
 ### [`CNaiveFile::Write`]
 
