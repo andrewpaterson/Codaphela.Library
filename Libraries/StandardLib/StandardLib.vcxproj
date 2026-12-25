@@ -239,6 +239,7 @@
     <ClInclude Include="Evolver.h" />
     <ClInclude Include="EvolverFields.h" />
     <ClInclude Include="EvolverFile.h" />
+    <ClInclude Include="GarbageMarks.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ChannelDebugDescriptor.cpp" />
@@ -382,6 +383,7 @@
     <ClCompile Include="Evolver.cpp" />
     <ClCompile Include="EvolverFields.cpp" />
     <ClCompile Include="EvolverFile.cpp" />
+    <ClCompile Include="GarbageMarks.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\libraries\standardlib\index.md" />
