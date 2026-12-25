@@ -1467,7 +1467,6 @@
   <ItemGroup>
     <None Include="ArrayTemplatesPlan.txt" />
     <None Include="BaseLibFaultsPlan.txt" />
-    <None Include="CheckpointPlan.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
