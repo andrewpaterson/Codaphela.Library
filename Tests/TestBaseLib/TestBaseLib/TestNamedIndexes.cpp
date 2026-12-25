@@ -604,6 +604,50 @@ void TestNamedIndexesSet(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A name with no zero after it is added, and refused, by its length (AddressSanitizer says if it is read past).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNamedIndexesAddUnended(void)
+{
+	CNamedIndexes						cNamedIndexes;
+	CDurableFileController				cController;
+	CFileUtil							cFileUtil;
+	char								szDirectory[] = "Output" _FS_ "NamedIndexes" _FS_ "7";
+	char								szRewriteDirectory[] = "Output" _FS_ "_NamedIndexes" _FS_ "7";
+	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
+	CLifeInit<CNamedIndexesConfig>		cConfig;
+	SLogConfig							sLogConfig;
+	char*								pcName;
+
+	cFileUtil.MakeDirs(true, szDirectory, szRewriteDirectory, NULL);
+	cController.Init(szDirectory, szRewriteDirectory);
+	cController.SetSync(DS_No);
+	cController.Begin();
+	cEvictionStrategy.Init();
+	cConfig = CValueNamedIndexesConfig::Create(NULL, 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	cNamedIndexes.Init(&cController, cConfig);
+
+	pcName = (char*)malloc(5);
+	memcpy(pcName, "Berty", 5);
+	AssertTrue(cNamedIndexes.Add(pcName, 5, 45LL));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cNamedIndexes.Add(pcName, 5, 46LL));
+	AssertFalse(cNamedIndexes.Add(pcName, 4, INVALID_O_INDEX));
+	gcLogger.SetConfig(&sLogConfig);
+	free(pcName);
+	AssertLong(45LL, cNamedIndexes.Get("Berty"));
+	AssertLong(1, cNamedIndexes.NumElements());
+
+	cNamedIndexes.Flush();
+	cController.End();
+	cNamedIndexes.Kill();
+	cEvictionStrategy.Kill();
+	cController.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNamedIndexes(void)
@@ -621,6 +665,7 @@ void TestNamedIndexes(void)
 	TestNamedIndexesLoad();
 	TestNamedIndexesMoreCacheEviction();
 	TestNamedIndexesSet();
+	TestNamedIndexesAddUnended();
 
 	cFileUtil.RemoveDirs("Output" _FS_ "NamedIndexes", "Output" _FS_ "_NamedIndexes", NULL);
 
