@@ -334,15 +334,12 @@ bool CNamedIndexes::Flush(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Ends the name a walk has come to with a zero; no name and no index when it
+// has ended.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CNamedIndexes::StartIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi)
+bool CNamedIndexes::FinishIterated(bool bExists, char* szKey, size iKeySize, OIndex* poi)
 {
-	size	iKeySize;
-	bool	bExists;
-	size	iDataSize;
-
-	bExists = mcIndexTree.StartIteration(psIterator, (uint8*)szKey, &iKeySize, MAX_KEY_SIZE, poi, &iDataSize, sizeof(OIndex));
 	if (bExists)
 	{
 		if (szKey)
@@ -366,6 +363,21 @@ bool CNamedIndexes::StartIteration(SIndexTreeFileIterator* psIterator, char* szK
 //
 //
 //////////////////////////////////////////////////////////////////////////
+bool CNamedIndexes::StartIteration(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi)
+{
+	size	iKeySize;
+	bool	bExists;
+	size	iDataSize;
+
+	bExists = mcIndexTree.StartIteration(psIterator, (uint8*)szKey, &iKeySize, MAX_KEY_SIZE, poi, &iDataSize, sizeof(OIndex));
+	return FinishIterated(bExists, szKey, iKeySize, poi);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool CNamedIndexes::Iterate(SIndexTreeFileIterator* psIterator, char* szKey, OIndex* poi)
 {
 	size	iKeySize;
@@ -373,22 +385,7 @@ bool CNamedIndexes::Iterate(SIndexTreeFileIterator* psIterator, char* szKey, OIn
 	size	iDataSize;
 
 	bExists = mcIndexTree.Iterate(psIterator, (uint8*)szKey, &iKeySize, MAX_KEY_SIZE, poi, &iDataSize, sizeof(OIndex));
-	if (bExists)
-	{
-		if (szKey)
-		{
-			szKey[iKeySize] = '\0';
-		}
-	}
-	else
-	{
-		SafeAssign(poi, INVALID_O_INDEX);
-		if (szKey)
-		{
-			szKey[0] = '\0';
-		}
-	}
-	return bExists;
+	return FinishIterated(bExists, szKey, iKeySize, poi);
 }
 
 

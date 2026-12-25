@@ -82,6 +82,7 @@ public:
 	bool	ValidateConfigKilled(void);
 
 protected:
+	bool	FinishIterated(bool bExists, char* szKey, size iKeySize, OIndex* poi);
 	bool	AddError(const char* szName, size iNameLength, OIndex oi, const char* szReason);
 };
 
