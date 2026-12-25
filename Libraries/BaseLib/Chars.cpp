@@ -1057,12 +1057,21 @@ STRING* CCharsBase<STRING, TEXT>::AppendNewLine(STRING szString)
 //
 //////////////////////////////////////////////////////////////////////////
 template<class STRING, class TEXT>
+void CCharsBase<STRING, TEXT>::AppendHexByte(char c)
+{
+	Append(GetNumberAs1DigitHex(GetHighNybble(c)));
+	Append(GetNumberAs1DigitHex(GetLowNybble(c)));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class STRING, class TEXT>
 STRING* CCharsBase<STRING, TEXT>::AppendHexHiLo(void* pv, Count iNumBytes)
 {
 	Count	i;
-	char*	pb;
-	int8	nibble;
-	char	c;
 
 	if (iNumBytes != 0)
 	{
@@ -1070,13 +1079,7 @@ STRING* CCharsBase<STRING, TEXT>::AppendHexHiLo(void* pv, Count iNumBytes)
 		do
 		{
 			i--;
-			pb = (char*)RemapSinglePointer(pv, i);
-			nibble = GetHighNybble(*pb);
-			c = GetNumberAs1DigitHex(nibble);
-			Append(c);
-			nibble = GetLowNybble(*pb);
-			c = GetNumberAs1DigitHex(nibble);
-			Append(c);
+			AppendHexByte(((char*)pv)[i]);
 		}
 		while (i != 0);
 	}
@@ -1150,21 +1153,12 @@ template<class STRING, class TEXT>
 STRING* CCharsBase<STRING, TEXT>::AppendHexLoHi(void* pv, Count iNumBytes)
 {
 	Count	i;
-	char*	pb;
-	int8	nibble;
-	char	c;
 
 	if (iNumBytes != 0)
 	{
 		for (i = 0; i < iNumBytes; i++)
 		{
-			pb = (char*)RemapSinglePointer(pv, i);
-			nibble = GetHighNybble(*pb);
-			c = GetNumberAs1DigitHex(nibble);
-			Append(c);
-			nibble = GetLowNybble(*pb);
-			c = GetNumberAs1DigitHex(nibble);
-			Append(c);
+			AppendHexByte(((char*)pv)[i]);
 		}
 	}
 

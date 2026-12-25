@@ -643,6 +643,11 @@ uiMinDigits.  AppendHex and AppendHexLower call it.
 - `cTen`: the digit of ten, 'A' or 'a'.
 - Returns: the string.
 
+### [`CCharsBase::AppendHexByte`]
+
+Adds c as two hexadecimal digits, the high one first, a to f in lower case.  AppendHexHiLo and AppendHexLoHi call it
+for each byte.
+
 ### [`CCharsBase::ReplaceWithLonger`]
 
 Replaces every szFind with a longer szReplace.  It counts the occurrences from the start (Occurrences), grows the
