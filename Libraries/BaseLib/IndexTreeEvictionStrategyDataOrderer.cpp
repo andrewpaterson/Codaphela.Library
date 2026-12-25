@@ -34,6 +34,10 @@ void CIndexTreeEvictionStrategyDataOrderer::SetIndexTree(CIndexTreeEvicting* pcI
 	CIndexTreeDataOrderer* pcTreeOrderer;
 
 	CIndexTreeEvictionStrategy::SetIndexTree(pcIndexTree);
+	if (pcIndexTree == NULL)
+	{
+		return;
+	}
 
 	pcTreeOrderer = pcIndexTree->GetDataOrderer();
 	if (pcTreeOrderer == NULL)

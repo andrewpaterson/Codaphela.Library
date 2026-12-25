@@ -298,7 +298,7 @@ bool CNamedIndexes::Remove(const char* szName)
 //////////////////////////////////////////////////////////////////////////
 bool CNamedIndexes::Remove(CChars* pszName)
 {
-	return mcIndexTree.Remove((uint8*)pszName->Text(), pszName->Length());
+	return pszName ? mcIndexTree.Remove((uint8*)pszName->Text(), pszName->Length()) : false;
 }
 
 
@@ -466,15 +466,15 @@ bool CNamedIndexes::ValidateConfigInitialised(void)
 {
 	if (!mcConfig.IsInitialised())
 	{
-		return gcLogger.Error2(__METHOD__, " IndexedData config is not initialised.", NULL);
+		return gcLogger.Error2(__METHOD__, " NamedIndexes config is not initialised.", NULL);
 	}
 	if (!mcConfig.HasLifeCycleObject())
 	{
-		return gcLogger.Error2(__METHOD__, " IndexedData config has [NULL] life cycle object.", NULL);
+		return gcLogger.Error2(__METHOD__, " NamedIndexes config has [NULL] life cycle object.", NULL);
 	}
 	if (mpcConfig == NULL)
 	{
-		return gcLogger.Error2(__METHOD__, " IndexedData config is [NULL].", NULL);
+		return gcLogger.Error2(__METHOD__, " NamedIndexes config is [NULL].", NULL);
 	}
 	return true;
 }
@@ -489,15 +489,15 @@ bool CNamedIndexes::ValidateConfigKilled(void)
 {
 	if (!mcConfig.IsKilled())
 	{
-		return gcLogger.Error2(__METHOD__, " IndexedData config is not killed", NULL);
+		return gcLogger.Error2(__METHOD__, " NamedIndexes config is not killed", NULL);
 	}
 	if (mcConfig.HasLifeCycleObject())
 	{
-		return gcLogger.Error2(__METHOD__, " IndexedData config has [!NULL] life cycle object.", NULL);
+		return gcLogger.Error2(__METHOD__, " NamedIndexes config has [!NULL] life cycle object.", NULL);
 	}
 	if (mpcConfig != NULL)
 	{
-		return gcLogger.Error2(__METHOD__, " IndexedData config is [!NULL].", NULL);
+		return gcLogger.Error2(__METHOD__, " NamedIndexes config is [!NULL].", NULL);
 	}
 	return true;
 }
