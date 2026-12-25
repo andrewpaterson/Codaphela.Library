@@ -47,7 +47,8 @@ Appends the byte order mark of the encoding being written: EF BB BF for [`UE_UTF
 0xFFFE for the two UTF-16 orders.  For [`UE_UTF8`] it appends nothing and still returns true.  WriteCharacters
 never writes a mark: this is the only way one is written.
 
-- Returns: false for [`UE_Latin1`] and [`UE_Unknown`], which have no mark; true for the others.
+- Returns: false for [`UE_Latin1`] and [`UE_Unknown`], which have no mark, and if the array can't grow; true for the
+  others.
 
 ### [`CUnicodeWriter::WriteCharacters`]
 
@@ -58,8 +59,8 @@ more to write: call it again.
 
 - `uiMaxToWrite`: about how many elements to write in this call; left out, all the text.
 - Returns: -1 if the text ended; 1 if it wrote uiMaxToWrite or more, which it also returns when the text happened
-  to end there, the next call then returning -1; 0 if the text isn't valid where the reader now is or the encoding
-  isn't one it writes.  What was written before a 0 stays in the array.
+  to end there, the next call then returning -1; 0 if the text isn't valid where the reader now is, the encoding isn't
+  one it writes or the array can't grow.  What was written before a 0 stays in the array.
 
 ### [`CUnicodeWriter::WriteCharacter`]
 
@@ -74,4 +75,5 @@ WriteCodePoint, the joiners among them.  For Latin-1 a joined character is read 
 Appends one code point to the array in the encoding: one to four bytes of UTF-8, one or two units of UTF-16 with their
 bytes swapped for [`UE_UTF16BE`], or a byte of Latin-1.
 
-- Returns: how many bytes or units were appended; 0, and nothing appended, for an encoding that isn't one it writes.
+- Returns: how many bytes or units were appended; 0, and nothing appended, for an encoding that isn't one it writes or
+  if the array can't grow.
