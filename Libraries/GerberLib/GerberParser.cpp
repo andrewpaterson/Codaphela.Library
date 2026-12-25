@@ -167,6 +167,133 @@ ETristate CGerberParser::GetNameString(char* szString, size uiSize, size* piLeng
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The length of the name next, which is left unread.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CGerberParser::GetNameLength(size* puiLength)
+{
+	ETristate	tResult;
+
+	mcParser.PushPosition();
+	tResult = GetNameString(NULL, 0, puiLength);
+	mcParser.PopPosition();
+	return tResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A command that begins with szCommand and a name: the name's length, the
+// name left to be read.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CGerberParser::ParseNamedCommand(const char* szCommand, size* puiLength)
+{
+	ETristate	tResult;
+
+	tResult = mcParser.GetExactCharacterSequence(szCommand, mbSkipWhitespace);
+	ReturnOnFalseOrSyntaxErrorOnError(tResult);
+
+	tResult = GetNameLength(puiLength);
+	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The * and % that end a command, which can have white space between them.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CGerberParser::ParseCommandEnd(void)
+{
+	ETristate	tResult;
+
+	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
+	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+
+	tResult = mcParser.GetExactCharacter('%', mbSkipWhitespace);
+	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A command's last number, and the *% that ends it.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CGerberParser::ParseLastNumber(CNumber* pcNumber)
+{
+	ETristate	tResult;
+
+	tResult = mcParser.GetNumber(pcNumber);
+	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+
+	tResult = mcParser.GetExactCharacterSequence("*%", mbSkipWhitespace);
+	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A command that is szCommand and a number.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CGerberParser::ParseNumberCommand(const char* szCommand, CNumber* pcNumber)
+{
+	ETristate	tResult;
+
+	tResult = mcParser.GetExactCharacterSequence(szCommand, mbSkipWhitespace);
+	ReturnOnFalseOrSyntaxErrorOnError(tResult);
+
+	return ParseLastNumber(pcNumber);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A command that begins with szCommand and then cAfter, which can have white
+// space before it.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CGerberParser::ParseCommandAndCharacter(const char* szCommand, char cAfter)
+{
+	ETristate	tResult;
+
+	tResult = mcParser.GetExactCharacterSequence(szCommand, mbSkipWhitespace);
+	ReturnOnFalseOrSyntaxErrorOnError(tResult);
+
+	tResult = mcParser.GetExactCharacter(cAfter, mbSkipWhitespace);
+	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The number of an aperture being defined, after its D.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CGerberParser::ParseApertureDCode(uint32* puiDCode)
+{
+	ETristate	tResult;
+	uint64		ulliDCode;
+
+	tResult = mcParser.GetDigits(&ulliDCode, NULL, NULL, false, false, 10, NUMBER_SEPARATOR_NONE);
+	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	if ((ulliDCode < 10) || (ulliDCode > MAX_UINT32))
+	{
+		return Error("Aperture D code must be 10 or greater, could not parse Command:");
+	}
+	*puiDCode = (uint32)ulliDCode;
+	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 ETristate CGerberParser::ParseCommandG04()
@@ -241,11 +368,8 @@ ETristate CGerberParser::ParseCommandMO()
 		}
 	}
 
-	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-
-	tResult = mcParser.GetExactCharacter('%', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseCommandEnd();
+	ReturnOnError(tResult);
 
 	mpcCommands->AddModeSet(eMode);
 
@@ -289,11 +413,8 @@ ETristate CGerberParser::ParseCommandFS()
 	tResult = mcParser.GetDigit(&uiYDecimals);
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
-	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-
-	tResult = mcParser.GetExactCharacter('%', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseCommandEnd();
+	ReturnOnError(tResult);
 
 	mpcCommands->AddFormatSpecifier(uiXWholes, uiXDecimals, uiYWholes, uiYDecimals);
 
@@ -314,31 +435,22 @@ ETristate CGerberParser::ParseCommandFS()
 ETristate CGerberParser::ParseCommandAD()
 {
 	ETristate						tResult;
-	uint64							ulliDCode;
+	uint32							uiDCode;
 	size							uiLength;
 	CNumber							cNumber;
 	CGerberCommandApertureDefine*	pcApertureDefine;
 
-	tResult = mcParser.GetExactCharacterSequence("%AD", mbSkipWhitespace);
-	ReturnOnFalseOrSyntaxErrorOnError(tResult);
+	tResult = ParseCommandAndCharacter("%AD", 'D');
+	ReturnOnErrorAndFalse(tResult);
 
-	tResult = mcParser.GetExactCharacter('D', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-
-	tResult = mcParser.GetDigits(&ulliDCode, NULL, NULL, false, false, 10, NUMBER_SEPARATOR_NONE);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	if ((ulliDCode < 10) || (ulliDCode > MAX_UINT32))
-	{
-		return Error("Aperture D code must be 10 or greater, could not parse Command:");
-	}
+	tResult = ParseApertureDCode(&uiDCode);
+	ReturnOnError(tResult);
 
 	//The template is C, R, O, P or the name of an aperture macro.
-	mcParser.PushPosition();
-	tResult = GetNameString(NULL, 0, &uiLength);
-	mcParser.PopPosition();
+	tResult = GetNameLength(&uiLength);
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
-	pcApertureDefine = mpcCommands->AddApertureDefine((uint32)ulliDCode, uiLength);
+	pcApertureDefine = mpcCommands->AddApertureDefine(uiDCode, uiLength);
 	GetNameString(pcApertureDefine->TemplateText(), uiLength + 1, &uiLength);
 
 	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
@@ -377,13 +489,8 @@ ETristate CGerberParser::ParseCommandAM()
 	ETristate						tResult;
 	size							uiLength;
 
-	tResult = mcParser.GetExactCharacterSequence("%AM", mbSkipWhitespace);
-	ReturnOnFalseOrSyntaxErrorOnError(tResult);
-
-	mcParser.PushPosition();
-	tResult = GetNameString(NULL, 0, &uiLength);
-	mcParser.PopPosition();
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseNamedCommand("%AM", &uiLength);
+	ReturnOnErrorAndFalse(tResult);
 
 	pcApertureMacro = mpcCommands->AddApertureMacro(uiLength);
 	GetNameString(pcApertureMacro->NameText(), uiLength + 1, &uiLength);
@@ -531,6 +638,23 @@ ETristate CGerberParser::ParseExpression(CGerberExpression* pcGerberExpression)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An expression and the character after it.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CGerberParser::ParseExpressionAndCharacter(CGerberExpression* pcGerberExpression, char cAfter)
+{
+	ETristate	tResult;
+
+	tResult = ParseExpression(pcGerberExpression);
+	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = mcParser.GetExactCharacter(cAfter, mbSkipWhitespace);
+	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 ETristate CGerberParser::ParseApertureMacroCircle(CGerberCommandApertureMacro* pcApertureMacro)
@@ -540,20 +664,14 @@ ETristate CGerberParser::ParseApertureMacroCircle(CGerberCommandApertureMacro* p
 
 	pcCircle = pcApertureMacro->AddCircle(&mcSymbols, mbSkipWhitespace);
 
-	tResult = ParseExpression(pcCircle->GetExposure());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcCircle->GetExposure(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcCircle->GetDiameter());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcCircle->GetDiameter(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcCircle->GetCenterX());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcCircle->GetCenterX(), ',');
+	ReturnOnError(tResult);
 
 	tResult = ParseExpression(pcCircle->GetCenterY());
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
@@ -583,40 +701,26 @@ ETristate CGerberParser::ParseApertureMacroVectorLine(CGerberCommandApertureMacr
 
 	pcVectorLine = pcApertureMacro->AddVectorLine(&mcSymbols, mbSkipWhitespace);
 
-	tResult = ParseExpression(pcVectorLine->GetExposure());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcVectorLine->GetExposure(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcVectorLine->GetWidth());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcVectorLine->GetWidth(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcVectorLine->GetStartX());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcVectorLine->GetStartX(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcVectorLine->GetStartY());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcVectorLine->GetStartY(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcVectorLine->GetEndX());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcVectorLine->GetEndX(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcVectorLine->GetEndY());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcVectorLine->GetEndY(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcVectorLine->GetRotation());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcVectorLine->GetRotation(), '*');
+	ReturnOnError(tResult);
 
 	return TRITRUE;
 }
@@ -633,35 +737,23 @@ ETristate CGerberParser::ParseApertureMacroCenterLine(CGerberCommandApertureMacr
 
 	pcCenterLine = pcApertureMacro->AddCenterLine(&mcSymbols, mbSkipWhitespace);
 
-	tResult = ParseExpression(pcCenterLine->GetExposure());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcCenterLine->GetExposure(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcCenterLine->GetWidth());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcCenterLine->GetWidth(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcCenterLine->GetHeight());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcCenterLine->GetHeight(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcCenterLine->GetCenterX());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcCenterLine->GetCenterX(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcCenterLine->GetCenterY());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcCenterLine->GetCenterY(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcCenterLine->GetRotation());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcCenterLine->GetRotation(), '*');
+	ReturnOnError(tResult);
 
 	return TRITRUE;
 }
@@ -682,10 +774,8 @@ ETristate CGerberParser::ParseApertureMacroOutline(CGerberCommandApertureMacro* 
 
 	pcOutline = pcApertureMacro->AddOutline(&mcSymbols, mbSkipWhitespace);
 
-	tResult = ParseExpression(pcOutline->GetExposure());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcOutline->GetExposure(), ',');
+	ReturnOnError(tResult);
 
 	tResult = mcParser.GetInteger(&ulliVerticies, NULL, NULL, mbSkipWhitespace);
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
@@ -698,21 +788,15 @@ ETristate CGerberParser::ParseApertureMacroOutline(CGerberCommandApertureMacro* 
 	{
 		pcVertex = pcOutline->Add(&mcSymbols, mbSkipWhitespace, false);
 
-		tResult = ParseExpression(pcVertex->GetX());
-		ReturnSyntaxErrorOnErrorOrFalse(tResult);
-		tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-		ReturnSyntaxErrorOnErrorOrFalse(tResult);
+		tResult = ParseExpressionAndCharacter(pcVertex->GetX(), ',');
+		ReturnOnError(tResult);
 
-		tResult = ParseExpression(pcVertex->GetY());
-		ReturnSyntaxErrorOnErrorOrFalse(tResult);
-		tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-		ReturnSyntaxErrorOnErrorOrFalse(tResult);
+		tResult = ParseExpressionAndCharacter(pcVertex->GetY(), ',');
+		ReturnOnError(tResult);
 	}
 
-	tResult = ParseExpression(pcOutline->GetRotation());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcOutline->GetRotation(), '*');
+	ReturnOnError(tResult);
 
 	return TRITRUE;
 }
@@ -729,35 +813,23 @@ ETristate CGerberParser::ParseApertureMacroPolygon(CGerberCommandApertureMacro* 
 
 	pcPolygon = pcApertureMacro->AddPolygon(&mcSymbols, mbSkipWhitespace);
 
-	tResult = ParseExpression(pcPolygon->GetExposure());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcPolygon->GetExposure(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcPolygon->GetNumberOfVertices());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcPolygon->GetNumberOfVertices(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcPolygon->GetCenterX());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcPolygon->GetCenterX(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcPolygon->GetCenterY());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcPolygon->GetCenterY(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcPolygon->GetDiameter());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcPolygon->GetDiameter(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcPolygon->GetRotation());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcPolygon->GetRotation(), '*');
+	ReturnOnError(tResult);
 
 	return TRITRUE;
 }
@@ -775,35 +847,23 @@ ETristate CGerberParser::ParseApertureMacroThermal(CGerberCommandApertureMacro* 
 	pcThermal = pcApertureMacro->AddThermal(&mcSymbols, mbSkipWhitespace);
 
 
-	tResult = ParseExpression(pcThermal->GetCenterX());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcThermal->GetCenterX(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcThermal->GetCenterY());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcThermal->GetCenterY(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcThermal->GetOuterDiameter());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcThermal->GetOuterDiameter(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcThermal->GetInnerDiameter());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcThermal->GetInnerDiameter(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcThermal->GetGapThickness());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter(',', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcThermal->GetGapThickness(), ',');
+	ReturnOnError(tResult);
 
-	tResult = ParseExpression(pcThermal->GetRotation());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcThermal->GetRotation(), '*');
+	ReturnOnError(tResult);
 
 	return TRITRUE;
 }
@@ -833,11 +893,8 @@ ETristate CGerberParser::ParseApertureMacroVariableDefinition(CGerberCommandAper
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
 	pcVariableDefinition = pcApertureMacro->AddVariableDefinition((uint32)ulliVariable, &mcSymbols, mbSkipWhitespace);
-	tResult = ParseExpression(pcVariableDefinition->GetExpression());
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-
-	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseExpressionAndCharacter(pcVariableDefinition->GetExpression(), '*');
+	ReturnOnError(tResult);
 
 	return TRITRUE;
 }
@@ -1035,6 +1092,27 @@ ETristate CGerberParser::ParseCoordinate(char cAxis, uint16 uiWholes, uint16 uiD
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The coordinates cXAxis and cYAxis name, each of which can be left out: X
+// and Y, or I and J, which use X's and Y's formats.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CGerberParser::ParseCoordinates(char cXAxis, char cYAxis, CNumber* pcX, CNumber* pcY, bool* pbX, bool* pbY)
+{
+	ETristate	tResult;
+
+	tResult = ParseCoordinate(cXAxis, muiXWholes, muiXDecimals, pcX);
+	ReturnOnError(tResult);
+	*pbX = (tResult == TRITRUE);
+
+	tResult = ParseCoordinate(cYAxis, muiYWholes, muiYDecimals, pcY);
+	ReturnOnError(tResult);
+	*pbY = (tResult == TRITRUE);
+	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 ETristate CGerberParser::ParseCommandOperation()
@@ -1052,22 +1130,11 @@ ETristate CGerberParser::ParseCommandOperation()
 	EGerberCommandEnum			eType;
 	CGerberCommandOperation*	pcOperation;
 
-	//I and J use the X and Y formats.
-	tResult = ParseCoordinate('X', muiXWholes, muiXDecimals, &cX);
+	tResult = ParseCoordinates('X', 'Y', &cX, &cY, &bX, &bY);
 	ReturnOnError(tResult);
-	bX = (tResult == TRITRUE);
 
-	tResult = ParseCoordinate('Y', muiYWholes, muiYDecimals, &cY);
+	tResult = ParseCoordinates('I', 'J', &cI, &cJ, &bI, &bJ);
 	ReturnOnError(tResult);
-	bY = (tResult == TRITRUE);
-
-	tResult = ParseCoordinate('I', muiXWholes, muiXDecimals, &cI);
-	ReturnOnError(tResult);
-	bI = (tResult == TRITRUE);
-
-	tResult = ParseCoordinate('J', muiYWholes, muiYDecimals, &cJ);
-	ReturnOnError(tResult);
-	bJ = (tResult == TRITRUE);
 
 	tResult = mcParser.GetExactCharacter('D', mbSkipWhitespace);
 	ReturnSyntaxErrorOnError(tResult);
@@ -1186,11 +1253,8 @@ ETristate CGerberParser::ParseCommandLP()
 		}
 	}
 
-	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-
-	tResult = mcParser.GetExactCharacter('%', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseCommandEnd();
+	ReturnOnError(tResult);
 
 	mpcCommands->AddLoadPolarity(ePolarity);
 
@@ -1265,14 +1329,8 @@ ETristate CGerberParser::ParseCommandLR()
 	ETristate	tResult;
 	CNumber		cNumber;
 
-	tResult = mcParser.GetExactCharacterSequence("%LR", mbSkipWhitespace);
-	ReturnOnFalseOrSyntaxErrorOnError(tResult);
-
-	tResult = mcParser.GetNumber(&cNumber);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-
-	tResult = mcParser.GetExactCharacterSequence("*%", mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseNumberCommand("%LR", &cNumber);
+	ReturnOnErrorAndFalse(tResult);
 
 	mpcCommands->AddLoadRotation(&cNumber);
 
@@ -1289,14 +1347,8 @@ ETristate CGerberParser::ParseCommandLS()
 	ETristate	tResult;
 	CNumber		cNumber;
 
-	tResult = mcParser.GetExactCharacterSequence("%LS", mbSkipWhitespace);
-	ReturnOnFalseOrSyntaxErrorOnError(tResult);
-
-	tResult = mcParser.GetNumber(&cNumber);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-
-	tResult = mcParser.GetExactCharacterSequence("*%", mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseNumberCommand("%LS", &cNumber);
+	ReturnOnErrorAndFalse(tResult);
 
 	mpcCommands->AddLoadScaling(&cNumber);
 
@@ -1400,24 +1452,20 @@ ETristate CGerberParser::ParseRegionContours(void)
 ETristate CGerberParser::ParseABStatement()
 {
 	ETristate						tResult;
-	uint64							ulliDCode;
+	uint32							uiDCode;
 	CGerberCommandApertureBlock*	pcBlock;
 	CGerberCommands*				pcParentCommands;
 
 	tResult = mcParser.GetExactCharacterSequence("%ABD", mbSkipWhitespace);
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
 
-	tResult = mcParser.GetDigits(&ulliDCode, NULL, NULL, false, false, 10, NUMBER_SEPARATOR_NONE);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	if ((ulliDCode < 10) || (ulliDCode > MAX_UINT32))
-	{
-		return Error("Aperture D code must be 10 or greater, could not parse Command:");
-	}
+	tResult = ParseApertureDCode(&uiDCode);
+	ReturnOnError(tResult);
 
 	tResult = mcParser.GetExactCharacterSequence("*%", mbSkipWhitespace);
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
 
-	pcBlock = mpcCommands->AddApertureBlock((uint32)ulliDCode);
+	pcBlock = mpcCommands->AddApertureBlock(uiDCode);
 
 	pcParentCommands = mpcCommands;
 	mpcCommands = pcBlock->GetCommands();
@@ -1427,6 +1475,23 @@ ETristate CGerberParser::ParseABStatement()
 	mpcCommands = pcParentCommands;
 
 	return tResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// cAxis and how many times a step and repeat repeats along it.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CGerberParser::ParseRepeats(char cAxis, uint64* pulliRepeats)
+{
+	ETristate	tResult;
+
+	tResult = mcParser.GetExactCharacter(cAxis, mbSkipWhitespace);
+	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = mcParser.GetDigits(pulliRepeats, NULL, NULL, false, false, 10, NUMBER_SEPARATOR_NONE);
+	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	return TRITRUE;
 }
 
 
@@ -1447,15 +1512,11 @@ ETristate CGerberParser::ParseSRStatement()
 	tResult = mcParser.GetExactCharacterSequence("%SR", mbSkipWhitespace);
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
 
-	tResult = mcParser.GetExactCharacter('X', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetDigits(&ulliXRepeats, NULL, NULL, false, false, 10, NUMBER_SEPARATOR_NONE);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseRepeats('X', &ulliXRepeats);
+	ReturnOnError(tResult);
 
-	tResult = mcParser.GetExactCharacter('Y', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetDigits(&ulliYRepeats, NULL, NULL, false, false, 10, NUMBER_SEPARATOR_NONE);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseRepeats('Y', &ulliYRepeats);
+	ReturnOnError(tResult);
 
 	if ((ulliXRepeats < 1) || (ulliXRepeats > MAX_UINT32) || (ulliYRepeats < 1) || (ulliYRepeats > MAX_UINT32))
 	{
@@ -1469,11 +1530,8 @@ ETristate CGerberParser::ParseSRStatement()
 
 	tResult = mcParser.GetExactCharacter('J', mbSkipWhitespace);
 	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-	tResult = mcParser.GetNumber(&cYStep);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
-
-	tResult = mcParser.GetExactCharacterSequence("*%", mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseLastNumber(&cYStep);
+	ReturnOnError(tResult);
 
 	pcStepAndRepeat = mpcCommands->AddStepAndRepeat((uint32)ulliXRepeats, (uint32)ulliYRepeats, &cXStep, &cYStep);
 
@@ -1642,13 +1700,8 @@ ETristate CGerberParser::ParseCommandTF()
 	size							iLength;
 	CGerberCommandFileAttribute*	pcFileAttribute;
 
-	tResult = mcParser.GetExactCharacterSequence("%TF", mbSkipWhitespace);
-	ReturnOnFalseOrSyntaxErrorOnError(tResult);
-
-	mcParser.PushPosition();
-	tResult = GetNameString(NULL, 0, &iLength);
-	mcParser.PopPosition();
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseNamedCommand("%TF", &iLength);
+	ReturnOnErrorAndFalse(tResult);
 
 	pcFileAttribute = mpcCommands->AddFileAttribute(iLength);
 	GetNameString(pcFileAttribute->NameText(), iLength + 1, &iLength);
@@ -1667,13 +1720,8 @@ ETristate CGerberParser::ParseCommandTA()
 	size								iLength;
 	CGerberCommandApertureAttribute*	pcApertureAttribute;
 
-	tResult = mcParser.GetExactCharacterSequence("%TA", mbSkipWhitespace);
-	ReturnOnFalseOrSyntaxErrorOnError(tResult);
-
-	mcParser.PushPosition();
-	tResult = GetNameString(NULL, 0, &iLength);
-	mcParser.PopPosition();
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseNamedCommand("%TA", &iLength);
+	ReturnOnErrorAndFalse(tResult);
 
 	pcApertureAttribute = mpcCommands->AddApertureAttribute(iLength);
 	GetNameString(pcApertureAttribute->NameText(), iLength + 1, &iLength);
@@ -1692,13 +1740,8 @@ ETristate CGerberParser::ParseCommandTO()
 	size							iLength;
 	CGerberCommandObjectAttribute*	pcObjectAttribute;
 
-	tResult = mcParser.GetExactCharacterSequence("%TO", mbSkipWhitespace);
-	ReturnOnFalseOrSyntaxErrorOnError(tResult);
-
-	mcParser.PushPosition();
-	tResult = GetNameString(NULL, 0, &iLength);
-	mcParser.PopPosition();
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseNamedCommand("%TO", &iLength);
+	ReturnOnErrorAndFalse(tResult);
 
 	pcObjectAttribute = mpcCommands->AddObjectAttribute(iLength);
 	GetNameString(pcObjectAttribute->NameText(), iLength + 1, &iLength);
@@ -1721,9 +1764,7 @@ ETristate CGerberParser::ParseCommandTD()
 	ReturnOnFalseOrSyntaxErrorOnError(tResult);
 
 	//No name deletes all attributes.
-	mcParser.PushPosition();
-	tResult = GetNameString(NULL, 0, &iLength);
-	mcParser.PopPosition();
+	tResult = GetNameLength(&iLength);
 	ReturnSyntaxErrorOnError(tResult);
 	if (tResult == TRIFALSE)
 	{
@@ -1751,11 +1792,8 @@ ETristate CGerberParser::ParseCommandM02()
 {
 	ETristate	tResult;
 
-	tResult = mcParser.GetExactCharacterSequence("M02", mbSkipWhitespace);
-	ReturnOnFalseOrSyntaxErrorOnError(tResult);
-
-	tResult = mcParser.GetExactCharacter('*', mbSkipWhitespace);
-	ReturnSyntaxErrorOnErrorOrFalse(tResult);
+	tResult = ParseCommandAndCharacter("M02", '*');
+	ReturnOnErrorAndFalse(tResult);
 
 	mpcCommands->AddEndOfFile();
 
