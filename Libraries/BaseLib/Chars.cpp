@@ -831,9 +831,9 @@ STRING* CCharsBase<STRING, TEXT>::Append(int32 i)
 template<class STRING, class TEXT>
 STRING* CCharsBase<STRING, TEXT>::Append(int32 i, uint16 uiBase)
 {
-	char szString[32];
+	char szString[33];
 
-	IntToString(szString, 32, i, uiBase);
+	IntToString(szString, 33, i, uiBase);
 	return Append(szString);
 }
 
@@ -887,9 +887,9 @@ STRING* CCharsBase<STRING, TEXT>::Append(uint32 ui)
 template<class STRING, class TEXT>
 STRING* CCharsBase<STRING, TEXT>::Append(uint32 ui, uint16 uiBase)
 {
-	char szString[32];
+	char szString[33];
 
-	IntToString(szString, 32, ui, uiBase);
+	IntToString(szString, 33, ui, uiBase);
 	return Append(szString);
 }
 
