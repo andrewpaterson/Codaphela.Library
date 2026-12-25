@@ -381,6 +381,7 @@ static void TestVulkanCompare(uint32* puiRaster, uint32* puiVulkan, STestVulkanL
 // psShading does if it isn't NULL.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection LongParameterList: what's drawn, how, how large and where to; most tests leave how out.
 static void TestVulkanDrawBoth(Ptr<CScene> pScene, Ptr<CCamera> pCamera, CVulkanRenderFactory* pcVulkanFactory, size uiInstances, int32 iWidth, int32 iHeight, uint32* puiRaster, uint32* puiVulkan, ERenderBumps eBumps = REB_FarLights, SRenderShading* psShading = NULL)
 {
 	CRasterRenderFactory	cRasterFactory;

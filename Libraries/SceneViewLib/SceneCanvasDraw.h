@@ -96,6 +96,10 @@ typedef bool (*SceneFocusFunc)(SFloat32Vec3* psCentre, float32* pfRadius, void* 
 //SetKind makes the view a flat one, Top or Front or another (STurntable), or puts it in perspective again.  A flat one's camera
 //stands far enough back that all of the scene is in front of it, and a named one's grid is its own plane's (MakePlaneGrid), made
 //again for each frame; the others have the ground's.  GetKindEvent says that it's another kind than it was, however that came about.
+//
+//SetShading makes the view a wireframe, or unlit, and SetEdgesShown draws the meshes' edges over their faces (SRenderShading), in the
+//colours SetEdgeColour's function says.  SwitchWireframe goes between a wireframe and what the view was before it.  They're no change
+//of where the view is, so UndoView leaves them.  GetShadingEvent says that one of them has changed.
 class CSceneCanvasDraw : public CCanvasDraw
 {
 CONSTRUCTABLE(CSceneCanvasDraw);
@@ -131,6 +135,9 @@ protected:
 	CComponentEvent<CSceneCanvasDraw>	mcDrawing;  //A frame is about to be drawn: whoever's lines are made from the view makes them.
 	CComponentEvent<CSceneCanvasDraw>	mcKind;  //The view's kind isn't what it was.
 	ETurntableKind				meKind;  //What it was when mcKind was last called.
+	SRenderShading				msShading;
+	ERenderShading				meFaces;  //How its faces were last drawn, which a wireframe goes back to.
+	CComponentEvent<CSceneCanvasDraw>	mcShading;
 	CArrayTurntable				masViewRedo;  //Where it was before each UndoView, the last most recent.
 
 	float64						mfDrawMilliseconds;  //What drawing the last frame took, leaving out one that first showed a changed scene.
@@ -191,6 +198,14 @@ public:
 
 	void				ResetView(void);
 	void				SetKind(ETurntableKind eKind);
+	void				SetShading(ERenderShading eShading);
+	ERenderShading		GetShading(void) const;
+	void				SwitchWireframe(void);
+	void				SetEdgesShown(bool bShown);
+	bool				AreEdgesShown(void) const;
+	void				SetEdgeColour(RenderEdgeColourFunc fColour, void* pvColour);
+	void				AppendShading(CChars* pszDest);
+	CComponentEvent<CSceneCanvasDraw>*	GetShadingEvent(void);
 	void				StepView(bool bForward);
 	void				Orbit(int32 iRight, int32 iDown);
 	void				Pan(int32 iRight, int32 iDown);

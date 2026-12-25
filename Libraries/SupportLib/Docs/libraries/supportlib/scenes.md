@@ -735,6 +735,8 @@ Top, Front, Left and Perspective, each under its name, with sashes between them.
 - A press of any button in a view, or on its name, makes it active before the view does anything with the press. A right
   click that did so is told to nobody else, so it can't also end a tool.
 - A press on the name opens a menu of the view's commands.
+- Each has its own shading ([Wireframes and edges](#wireframes-and-edges)), and its caption says any that isn't the
+  usual: "Top, Wireframe".
 - Alt+W has the active view fill the room, and puts the others back ([`CSceneViews::SetOne`]). Alt+Z is Zoom
   Extents in all four.
 - Whoever holds the views asks each one for its events, and gives each its lines.
@@ -782,6 +784,15 @@ with SVB_Max, are Max's: P, U, T, B, F and L.
   behind everything and over the whole view.  Its lines are ten times further apart each time they'd be nearer than 8
   pixels, and [`CSceneCanvasDraw::GetGridShown`] says how far that is.
 - It doesn't walk.
+
+How the meshes are drawn is the view's too ([`CSceneCanvasDraw::SetShading`]), as 3D Studio Max's F3 and F4 have it:
+
+- F3 is a wireframe, and F3 again is what the view was before, lit or unlit ([`CSceneCanvasDraw::SwitchWireframe`]).
+- F4 draws the edges over the faces ([`CSceneCanvasDraw::SetEdgesShown`]). A wireframe has no use for that, but the view
+  keeps it for when it has faces again.
+- Unlit is a command with no key.
+- The page says what colour each mesh's edges are ([`CSceneCanvasDraw::SetEdgeColour`]).
+- Undoing a change of where the view looks from leaves them all as they are.
 
 With 3D Studio Max's navigation (SVB_Max), the view's keys are commands, View.* and Walk.*
 ([`CSceneView::AddCommands`]), so a keymap can change them.  They are bound in the view's key contexts: "3D View",
@@ -835,7 +846,7 @@ The view's help says the keys the commands have now, not the defaults, and leave
 - After a keymap changes the keys, [`CSceneView::KeysChanged`] says the new ones in the status.
 
 A file can keep the view: [`CSceneCanvasDraw::GetView`] says where it is, and [`CSceneCanvasDraw::SetView`] puts it
-back, a change kept for undoing as any other.  HCP65-Sculpt uses it.
+back, a change kept for undoing as any other.  Its shading and its grid are asked for and set in the same way.  HCP65-Sculpt uses it.
 
 [`CModifierStackPanel`] (SceneViewLib) is a modifier stack on the right of a view, as 3ds Max's; a program only
 places it.  From the top, it has:

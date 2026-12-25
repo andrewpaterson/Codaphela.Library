@@ -109,6 +109,9 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus, Ptr<CVie
 	mcDrawing.Init();
 	mcKind.Init();
 	meKind = TTK_Perspective;
+	msShading.Init();
+	meFaces = RSH_Shaded;
+	mcShading.Init();
 	mfFocus = NULL;
 	mpvFocus = NULL;
 
@@ -169,6 +172,9 @@ void CSceneCanvasDraw::Class(void)
 	//noinspection RepeatedExpression: the fields described, as each class describes its own.
 	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcKind);
 	U_Enum(meKind);
+	U_Unknown(SRenderShading, msShading);
+	U_Enum(meFaces);
+	U_Unknown(CComponentEvent<CSceneCanvasDraw>, mcShading);
 	M_Pointer(mpVulkanFrame);
 	U_Unknown(CRasterTarget, mcTarget);
 	M_Pointer(mpRasterFrame);
@@ -212,6 +218,7 @@ void CSceneCanvasDraw::Free(void)
 	masViewRedo.Kill();
 	masViewUndo.Kill();
 	mszWalking.Kill();
+	mcShading.Kill();
 	mcKind.Kill();
 	mcDrawing.Kill();
 	CCanvasDraw::Free();
@@ -436,6 +443,7 @@ bool CSceneCanvasDraw::GetLinesView(SRenderLinesView* psDest)
 
 CComponentEvent<CSceneCanvasDraw>* CSceneCanvasDraw::GetDrawingEvent(void) { return &mcDrawing; }
 CComponentEvent<CSceneCanvasDraw>* CSceneCanvasDraw::GetKindEvent(void) { return &mcKind; }
+CComponentEvent<CSceneCanvasDraw>* CSceneCanvasDraw::GetShadingEvent(void) { return &mcShading; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -623,6 +631,89 @@ void CSceneCanvasDraw::SetKind(ETurntableKind eKind)
 {
 	msView.SetKind(eKind);
 	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetShading(ERenderShading eShading)
+{
+	if (msShading.eShading == eShading)
+	{
+		return;
+	}
+	msShading.eShading = eShading;
+	if (eShading != RSH_Wireframe)
+	{
+		meFaces = eShading;
+	}
+	mcShading.Call(this);
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In a wireframe it's kept, for when the faces are drawn again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetEdgesShown(bool bShown)
+{
+	if (msShading.bEdges == bShown)
+	{
+		return;
+	}
+	msShading.bEdges = bShown;
+	mcShading.Call(this);
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function says each mesh's edges' colour whenever a frame is drawn,
+// NULL for the usual colour.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetEdgeColour(RenderEdgeColourFunc fColour, void* pvColour)
+{
+	msShading.fEdgeColour = fColour;
+	msShading.pvEdgeColour = pvColour;
+	if (msShading.HasEdges())
+	{
+		Changed();
+	}
+}
+
+
+ERenderShading CSceneCanvasDraw::GetShading(void) const { return msShading.eShading; }
+bool CSceneCanvasDraw::AreEdgesShown(void) const { return msShading.bEdges; }
+void CSceneCanvasDraw::SwitchWireframe(void) { SetShading((msShading.eShading == RSH_Wireframe) ? meFaces : RSH_Wireframe); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How it's drawn, for after the name of its kind: ", Wireframe", or nothing
+// for lit with no edges.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::AppendShading(CChars* pszDest)
+{
+	if (msShading.eShading == RSH_Wireframe)
+	{
+		pszDest->Append(", Wireframe");
+		return;
+	}
+	if (msShading.eShading == RSH_Unlit)
+	{
+		pszDest->Append(", Unlit");
+	}
+	if (msShading.bEdges)
+	{
+		pszDest->Append(", Edged Faces");
+	}
 }
 
 
@@ -1185,11 +1276,16 @@ void CSceneCanvasDraw::MakeFrame(void)
 			mpVulkanFrame = OTMalloc<CVulkanFrame>(pRenderScene, mpCamera);
 			mpVulkanFrame->SetLines(mpLines);
 		}
+		mpVulkanFrame->SetShading(&msShading);
 	}
-	else if (mpRasterFrame.IsNull() || (mpRasterFrame->GetRenderScene() != pRenderScene))
+	else
 	{
-		mpRasterFrame = OTMalloc<CRasterFrame>(pRenderScene, mpCamera);
-		mpRasterFrame->SetLines(mpLines);
+		if (mpRasterFrame.IsNull() || (mpRasterFrame->GetRenderScene() != pRenderScene))
+		{
+			mpRasterFrame = OTMalloc<CRasterFrame>(pRenderScene, mpCamera);
+			mpRasterFrame->SetLines(mpLines);
+		}
+		mpRasterFrame->SetShading(&msShading);
 	}
 }
 

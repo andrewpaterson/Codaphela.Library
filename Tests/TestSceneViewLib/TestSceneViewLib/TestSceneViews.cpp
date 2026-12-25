@@ -446,6 +446,111 @@ static void TestSceneViewsTurns(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many of a view's pixels are a mesh's edges, the view drawn now.
+//
+//////////////////////////////////////////////////////////////////////////
+static int TestSceneViewsEdges(STestSceneViews* ps, size uiView, uint32 uiColour)
+{
+	Ptr<CImage>	pImage;
+	uint32*		puiPixels;
+	size		i;
+	int			iFound;
+
+	ps->GetDraw(uiView)->Draw(ps->pViews->GetView(uiView));
+	pImage = ps->GetDraw(uiView)->GetImage();
+	puiPixels = (uint32*)pImage->GetData();
+	iFound = 0;
+	for (i = 0; i < (size)pImage->GetWidth() * pImage->GetHeight(); i++)
+	{
+		iFound += ((puiPixels[i] ^ uiColour) & 0xFFFFFF) == 0;
+	}
+	return iFound;
+}
+
+
+static uint32 TestSceneViewsColour(CInstanceMesh* pcInstanceMesh, void* pvData) { return *((uint32*)pvData); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// F3 makes the active view a wireframe and back to what it was, lit or
+// unlit; F4 draws edges over its faces, which a wireframe has no use for but
+// keeps; each view its own, said by its caption and its commands' ticks.  A
+// frame has them at once, in the colour asked for, and undoing a change of
+// the view leaves them.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSceneViewsShading(void)
+{
+	STestSceneViews		s;
+	Ptr<CCommandSet>	pCommands;
+	uint32				uiColour;
+	int					iWire;
+
+	ObjectsInit();
+	s.Init();
+	pCommands = s.pWindow->GetCommands();
+	s.pViews->SetActive(1);
+	AssertInt(0, TestSceneViewsEdges(&s, 1, RENDER_EDGE_COLOUR));
+	AssertFalse(pCommands->Find("View.Wireframe")->IsChecked());
+	AssertTrue(pCommands->Find("View.EdgedFaces")->IsEnabled());
+
+	s.cKeyboard.Tap("F3");
+	AssertInt(RSH_Wireframe, s.GetDraw(1)->GetShading());
+	AssertInt(RSH_Shaded, s.GetDraw(0)->GetShading());
+	AssertString("Front, Wireframe", s.pViews->GetCaption(1)->GetText());
+	AssertString("Top", s.pViews->GetCaption(0)->GetText());
+	AssertTrue(pCommands->Find("View.Wireframe")->IsChecked());
+	AssertFalse(pCommands->Find("View.EdgedFaces")->IsEnabled());
+	iWire = TestSceneViewsEdges(&s, 1, RENDER_EDGE_COLOUR);
+	AssertTrue(iWire > 100);
+	AssertInt(0, TestSceneViewsEdges(&s, 0, RENDER_EDGE_COLOUR));
+	s.cKeyboard.Tap("F3");
+	AssertInt(RSH_Shaded, s.GetDraw(1)->GetShading());
+	AssertString("Front", s.pViews->GetCaption(1)->GetText());
+
+	s.cKeyboard.Tap("F4");
+	AssertTrue(s.GetDraw(1)->AreEdgesShown());
+	AssertFalse(s.GetDraw(0)->AreEdgesShown());
+	AssertTrue(pCommands->Find("View.EdgedFaces")->IsChecked());
+	AssertString("Front, Edged Faces", s.pViews->GetCaption(1)->GetText());
+	AssertTrue(TestSceneViewsEdges(&s, 1, RENDER_EDGE_COLOUR) > 100);
+	uiColour = 0xFF20F010;
+	s.GetDraw(1)->SetEdgeColour(TestSceneViewsColour, &uiColour);
+	AssertInt(0, TestSceneViewsEdges(&s, 1, RENDER_EDGE_COLOUR));
+	AssertTrue(TestSceneViewsEdges(&s, 1, uiColour) > 100);
+
+	pCommands->Find("View.Unlit")->Run();
+	AssertTrue(pCommands->Find("View.Unlit")->IsChecked());
+	AssertString("Front, Unlit, Edged Faces", s.pViews->GetCaption(1)->GetText());
+	s.cKeyboard.Tap("F3");
+	AssertString("Front, Wireframe", s.pViews->GetCaption(1)->GetText());
+	AssertFalse(pCommands->Find("View.Unlit")->IsChecked());
+	s.cKeyboard.Tap("T");
+	AssertString("Top, Wireframe", s.pViews->GetCaption(1)->GetText());
+	s.cKeyboard.Tap("F3");
+	AssertString("Top, Unlit, Edged Faces", s.pViews->GetCaption(1)->GetText());
+	AssertTrue(s.GetDraw(1)->UndoView());
+	AssertString("Front, Unlit, Edged Faces", s.pViews->GetCaption(1)->GetText());
+	pCommands->Find("View.Unlit")->Run();
+	s.cKeyboard.Tap("F4");
+	AssertString("Front", s.pViews->GetCaption(1)->GetText());
+
+	//The keys are the active view's.
+	s.pViews->SetActive(0);
+	AssertFalse(pCommands->Find("View.Wireframe")->IsChecked());
+	s.cKeyboard.Tap("F3");
+	AssertString("Top, Wireframe", s.pViews->GetCaption(0)->GetText());
+	AssertInt(RSH_Shaded, s.GetDraw(1)->GetShading());
+	pCommands = NULL;
+	s.Kill();
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneViews(void)
@@ -453,6 +558,7 @@ void TestSceneViews(void)
 	BeginTests();
 	TestSceneViewsFour();
 	TestSceneViewsActive();
+	TestSceneViewsShading();
 	TestSceneViewsLayout();
 	TestSceneViewsTurns();
 	TestStatistics();
