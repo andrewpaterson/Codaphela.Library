@@ -210,14 +210,16 @@ bool CXMLFile::Entities(CXMLParser* pcXMLParser, CChars* pszDirectory, SReading*
 			pcSubDoc->Init(pcEntity->mszName.Text(), pcDoc);
 			pcParentDoc->AddSubstitute(pcSubDoc);
 
-			//Its name is from the folder of the file that declares it.
+			//Its name is from the folder of the file that declares it.  XML writes a path with '/' on every system.
 			szFilename.Init();
 			if (!cFileUtil.IsAbsolutePath(pcEntity->mszValue.Text()))
 			{
 				szFilename.Set(psReading->szFilename);
+				cFileUtil.FixSeparators(&szFilename);
 				cFileUtil.RemoveLastFromPath(&szFilename);
 			}
 			cFileUtil.AppendToPath(&szFilename, pcEntity->mszValue.Text());
+			cFileUtil.FixSeparators(&szFilename);
 			bResult = Read(szFilename.Text(), pcDoc, pszDirectory, psReading, bAnyFolder);
 			szFilename.Kill();
 			if (!bResult)
