@@ -231,6 +231,12 @@ changed.  Write calls it for a sector it will change only part of.
 
 - Returns: false if the drive couldn't read the sector; its flags are then unchanged.
 
+### [`CFatClusterCache::WriteSector`]
+
+Copies uiLength bytes from puiSource into the buffer at uiOffset, an offset in the cluster, and marks sector
+uiSectorIndex held and changed.  The bytes must all be in that sector.  Write calls it for each sector it changes.
+On the W65C816 the assembly's Write does it itself, and this isn't built.
+
 ### [`CFatClusterCache::SetCachedSector`]
 
 Sets or clears the flag that says the buffer holds sector uiSectorIndex.
