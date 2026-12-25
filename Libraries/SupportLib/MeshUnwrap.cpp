@@ -953,6 +953,44 @@ static void MeshUnwrapPack(SMeshUnwrapUVs* psUVs, CMeshCharts* pcCharts, int iCe
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How wide and high a chart's UVs are; 0 with none.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshUnwrapChartSize(SMeshUnwrapUVs* psUVs, int iChart, float32* pfWidth, float32* pfHeight)
+{
+	SFloat32Vec2*	psUV;
+	float32			fMinX;
+	float32			fMinY;
+	float32			fMaxX;
+	float32			fMaxY;
+	int				i;
+
+	fMinX = 0.0f;
+	fMinY = 0.0f;
+	fMaxX = 0.0f;
+	fMaxY = 0.0f;
+	for (i = psUVs->maiChartStarts.GetValue((lsize)iChart); i < psUVs->maiChartStarts.GetValue((lsize)iChart + 1); i++)
+	{
+		psUV = psUVs->masUVs.Get((lsize)i);
+		if (i == psUVs->maiChartStarts.GetValue((lsize)iChart))
+		{
+			fMinX = psUV->x;
+			fMaxX = psUV->x;
+			fMinY = psUV->y;
+			fMaxY = psUV->y;
+		}
+		fMinX = (psUV->x < fMinX) ? psUV->x : fMinX;
+		fMaxX = (psUV->x > fMaxX) ? psUV->x : fMaxX;
+		fMinY = (psUV->y < fMinY) ? psUV->y : fMinY;
+		fMaxY = (psUV->y > fMaxY) ? psUV->y : fMaxY;
+	}
+	*pfWidth = fMaxX - fMinX;
+	*pfHeight = fMaxY - fMinY;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The charts whose UVs' bounds, in texels, cover less than
 // MESH_UNWRAP_SMALLEST gutter cells (each iGutter texels square): smaller
 // than the gutters round them.
@@ -960,37 +998,15 @@ static void MeshUnwrapPack(SMeshUnwrapUVs* psUVs, CMeshCharts* pcCharts, int iCe
 //////////////////////////////////////////////////////////////////////////
 static void MeshUnwrapSmall(CArrayInt* paiSmall, SMeshUnwrapUVs* psUVs, int iNumCharts, int iGutter)
 {
-	SFloat32Vec2*	psUV;
-	float32			fMinX;
-	float32			fMinY;
-	float32			fMaxX;
-	float32			fMaxY;
-	int				iChart;
-	int				i;
+	float32	fWidth;
+	float32	fHeight;
+	int		iChart;
 
 	paiSmall->ReInit();
 	for (iChart = 0; iChart < iNumCharts; iChart++)
 	{
-		fMinX = 0.0f;
-		fMinY = 0.0f;
-		fMaxX = 0.0f;
-		fMaxY = 0.0f;
-		for (i = psUVs->maiChartStarts.GetValue((lsize)iChart); i < psUVs->maiChartStarts.GetValue((lsize)iChart + 1); i++)
-		{
-			psUV = psUVs->masUVs.Get((lsize)i);
-			if (i == psUVs->maiChartStarts.GetValue((lsize)iChart))
-			{
-				fMinX = psUV->x;
-				fMaxX = psUV->x;
-				fMinY = psUV->y;
-				fMaxY = psUV->y;
-			}
-			fMinX = (psUV->x < fMinX) ? psUV->x : fMinX;
-			fMaxX = (psUV->x > fMaxX) ? psUV->x : fMaxX;
-			fMinY = (psUV->y < fMinY) ? psUV->y : fMinY;
-			fMaxY = (psUV->y > fMaxY) ? psUV->y : fMaxY;
-		}
-		if ((fMaxX - fMinX) * (fMaxY - fMinY) < (float32)(MESH_UNWRAP_SMALLEST * iGutter * iGutter))
+		MeshUnwrapChartSize(psUVs, iChart, &fWidth, &fHeight);
+		if (fWidth * fHeight < (float32)(MESH_UNWRAP_SMALLEST * iGutter * iGutter))
 		{
 			paiSmall->Add(iChart);
 		}
@@ -1006,37 +1022,15 @@ static void MeshUnwrapSmall(CArrayInt* paiSmall, SMeshUnwrapUVs* psUVs, int iNum
 //////////////////////////////////////////////////////////////////////////
 static void MeshUnwrapLarge(CArrayInt* paiLarge, SMeshUnwrapUVs* psUVs, int iNumCharts)
 {
-	SFloat32Vec2*	psUV;
-	float32			fMinX;
-	float32			fMinY;
-	float32			fMaxX;
-	float32			fMaxY;
-	int				iChart;
-	int				i;
+	float32	fWidth;
+	float32	fHeight;
+	int		iChart;
 
 	paiLarge->ReInit();
 	for (iChart = 0; iChart < iNumCharts; iChart++)
 	{
-		fMinX = 0.0f;
-		fMinY = 0.0f;
-		fMaxX = 0.0f;
-		fMaxY = 0.0f;
-		for (i = psUVs->maiChartStarts.GetValue((lsize)iChart); i < psUVs->maiChartStarts.GetValue((lsize)iChart + 1); i++)
-		{
-			psUV = psUVs->masUVs.Get((lsize)i);
-			if (i == psUVs->maiChartStarts.GetValue((lsize)iChart))
-			{
-				fMinX = psUV->x;
-				fMaxX = psUV->x;
-				fMinY = psUV->y;
-				fMaxY = psUV->y;
-			}
-			fMinX = (psUV->x < fMinX) ? psUV->x : fMinX;
-			fMaxX = (psUV->x > fMaxX) ? psUV->x : fMaxX;
-			fMinY = (psUV->y < fMinY) ? psUV->y : fMinY;
-			fMaxY = (psUV->y > fMaxY) ? psUV->y : fMaxY;
-		}
-		if (((fMaxX - fMinX) > MESH_UNWRAP_LARGEST) || ((fMaxY - fMinY) > MESH_UNWRAP_LARGEST))
+		MeshUnwrapChartSize(psUVs, iChart, &fWidth, &fHeight);
+		if ((fWidth > MESH_UNWRAP_LARGEST) || (fHeight > MESH_UNWRAP_LARGEST))
 		{
 			paiLarge->Add(iChart);
 		}
