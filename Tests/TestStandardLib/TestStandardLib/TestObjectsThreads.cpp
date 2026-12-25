@@ -1485,6 +1485,8 @@ static void TestObjectsThreadsEveryCollectionWayIn(void)
 	Ptr<CIndexObject>		pIndex;
 	Ptr<CMapObject>			pMap;
 	Ptr<CArrayWeakObject>	pWeakArray;
+	Ptr<CString>			pTransient;
+	Ptr<CString>			pOtherTransient;
 	Ptr<CRoot>				pRoot;
 	Ptr<CSetObject>			pAll;
 	CPointer				pFound;
@@ -1595,6 +1597,14 @@ static void TestObjectsThreadsEveryCollectionWayIn(void)
 	AssertWayIn(pRoot->Remove(pOtherArray));
 	AssertWayIn(pRoot->Remove((CBaseObject*)&pWeakArray));
 
+	//The first transient object added makes the set they are in: looked for, made and added to under the one lock.
+	pTransient = OLMalloc<CString>(LT_Transient, "One");
+	pOtherTransient = OLMalloc<CString>(LT_Transient, "Two");
+	AssertWayIn(pRoot->Add(pTransient));
+	AssertWayIn(pRoot->Add(pOtherTransient));
+	AssertWayIn(pRoot->Remove(pTransient));
+	AssertWayIn(pRoot->Remove((CBaseObject*)&pOtherTransient));
+
 	for (i = 0; i < 4; i++)
 	{
 		apNodes[i] = NULL;
@@ -1604,6 +1614,8 @@ static void TestObjectsThreadsEveryCollectionWayIn(void)
 	pSet = NULL;
 	pIndex = NULL;
 	pMap = NULL;
+	pTransient = NULL;
+	pOtherTransient = NULL;
 	pWeakArray = NULL;
 	AssertWayIn(pRoot->RemoveAll());
 	pRoot = NULL;

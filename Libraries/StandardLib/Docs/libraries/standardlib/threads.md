@@ -114,6 +114,9 @@ guarding the object system it writes from or reads into.  It also missed that [`
 root's set of transient objects when the first is added: it is W, so of two threads that each add the first, one makes
 the set.
 
+[`CRoot::Remove`] looks for that set before it takes something out of it, so it takes the lock itself too.  The IDE's
+LockConsistency check found it (2026-12-25).
+
 The guard ([`CObjectsGuard`]) is one inline test of [`gbObjectsLocking`] with the locking itself out of line, so a
 program with one thread pays a test and a branch never taken.  On the hosts the guards are always built, in one
 configuration, and that half nanosecond is paid; only the 65C64 and the W65C816 compile them out.  Nothing at all is
