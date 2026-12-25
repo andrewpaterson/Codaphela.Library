@@ -104,6 +104,8 @@ public:
 protected:
 	bool					Evict(CIndexTreeNodeFile* pcNode);
 
+	CIndexTreeNodeFile*		PutNewNode(CIndexTreeNodeFile* pcParent, size uiIndexInParent, CIndexTreeNodeFile* pcNode);
+
 	CIndexTreeNodeFile*		ParentPut(CIndexTreeNodeFile* pcParent, size uiIndexInParent, size uiDataSize, uint8 uiFirstIndex, uint8 uiLastIndex);
 	CIndexTreeNodeFile*		ParentPut(CIndexTreeNodeFile* pcParent, size uiIndexInParent, size uiDataSize);
 

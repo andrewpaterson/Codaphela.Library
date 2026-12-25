@@ -303,6 +303,7 @@ bool CArrayBlockSorted::MergeHoldingArrays(CArrayBlock* paMergedArray)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: RemoveFromHoldingArrays looks for one element; only the walk of the arrays is shared.
 bool CArrayBlockSorted::SortMerge(CArrayBlock* paMergedArray)
 {
 	CArrayBlock*	paHoldingArray;

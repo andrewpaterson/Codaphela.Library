@@ -3533,6 +3533,28 @@ bool CIndexTreeFile::Read(CIndexTreeChildNode* pcChildNode, CIndexTreeNodeFile* 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Puts a node just made, NULL if it couldn't be, in its parent's slot.  Both
+// are then to be written.
+//
+//////////////////////////////////////////////////////////////////////////
+CIndexTreeNodeFile* CIndexTreeFile::PutNewNode(CIndexTreeNodeFile* pcParent, size uiIndexInParent, CIndexTreeNodeFile* pcNode)
+{
+	if (pcNode == NULL)
+	{
+		return NULL;
+	}
+
+	pcNode->SetDirtyNode(true);
+	if (pcParent->SetMemory(uiIndexInParent, pcNode))
+	{
+		pcParent->SetDirtyNode(true);
+	}
+	return pcNode;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CIndexTreeNodeFile* CIndexTreeFile::ParentPut(CIndexTreeNodeFile* pcParent, size uiIndexInParent, size uiDataSize, uint8 uiFirstIndex, uint8 uiLastIndex)
@@ -3540,7 +3562,6 @@ CIndexTreeNodeFile* CIndexTreeFile::ParentPut(CIndexTreeNodeFile* pcParent, size
 	//Used by the IndexTreeWriter.
 	CIndexTreeChildNode*	pcCurrent;
 	CIndexTreeNodeFile*		pcNewFileNode;
-	bool					bDirty;
 
 	pcCurrent = pcParent->Get(uiIndexInParent);
 	if (pcCurrent == NULL)
@@ -3551,18 +3572,7 @@ CIndexTreeNodeFile* CIndexTreeFile::ParentPut(CIndexTreeNodeFile* pcParent, size
 	else if (pcCurrent->IsUnallocated())
 	{
 		pcNewFileNode = AllocateNodeRange(pcParent, uiIndexInParent, uiFirstIndex, uiLastIndex, uiDataSize);
-		if (pcNewFileNode == NULL)
-		{
-			return NULL;
-		}
-		pcNewFileNode->SetDirtyNode(true);
-
-		bDirty = pcParent->SetMemory(uiIndexInParent, pcNewFileNode);
-		if (bDirty)
-		{
-			pcParent->SetDirtyNode(true);
-		}
-		return pcNewFileNode;
+		return PutNewNode(pcParent, uiIndexInParent, pcNewFileNode);
 	}
 	else
 	{
@@ -3581,7 +3591,6 @@ CIndexTreeNodeFile* CIndexTreeFile::ParentPut(CIndexTreeNodeFile* pcParent, size
 	//Used by the IndexTreeWriter.
 	CIndexTreeChildNode*	pcCurrent;
 	CIndexTreeNodeFile*		pcNewFileNode;
-	bool					bDirty;
 
 	pcCurrent = pcParent->Get(uiIndexInParent);
 	if (pcCurrent == NULL)
@@ -3592,18 +3601,7 @@ CIndexTreeNodeFile* CIndexTreeFile::ParentPut(CIndexTreeNodeFile* pcParent, size
 	else if (pcCurrent->IsUnallocated())
 	{
 		pcNewFileNode = AllocateNodeSingle(pcParent, uiIndexInParent, uiDataSize);
-		if (pcNewFileNode == NULL)
-		{
-			return NULL;
-		}
-		pcNewFileNode->SetDirtyNode(true);
-
-		bDirty = pcParent->SetMemory(uiIndexInParent, pcNewFileNode);
-		if (bDirty)
-		{
-			pcParent->SetDirtyNode(true);
-		}
-		return pcNewFileNode;
+		return PutNewNode(pcParent, uiIndexInParent, pcNewFileNode);
 	}
 	else
 	{

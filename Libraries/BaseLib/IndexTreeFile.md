@@ -325,6 +325,14 @@ Appends a heading with the tree's memory and then every node in memory to pszDes
 
 Prints what Print makes, with flags and sizes.
 
+### [`CIndexTreeFile::PutNewNode`]
+
+Puts pcNode, a node just made, in the slot uiIndexInParent of pcParent, and marks it to be written, and pcParent too if
+its slot changed.  Both ParentPuts end with it.
+
+- `pcNode`: the node, or NULL if it couldn't be made, when nothing is done.
+- Returns: pcNode.
+
 ### [`CIndexTreeFile::ParentPut`]
 
 Makes a new node in memory at an empty slot of pcParent, marks it dirty, and marks the parent dirty if the slot's

@@ -1159,6 +1159,7 @@ void TestArrayGrowFailsIndexTreeFile(void)
 // An array that starts in its object stays there if its elements can't move.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection TestWithoutAssert: its asserts are in the 16 bit host build, the only one an array of 60 can't grow in.
 void TestArrayGrowFailsEmbedded(void)
 {
 #if defined(BASELIB_SIZE16) && !defined(__W65C816__)
