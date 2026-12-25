@@ -739,8 +739,6 @@ Reading a file:
 What isn't finished:
 
 - [`CMapIndexAccess::CreateIterator`] returns NULL: there is no iterator over a map through that class.
-- [`CArrayTemplateEmbedded`]'s Write and Read are empty and return false.
-
 And what was looked at and left:
 
 - [`BinarySearch`] ([`BinarySearch.h`]), a binary search over elements fetched one at a time by a function, has no

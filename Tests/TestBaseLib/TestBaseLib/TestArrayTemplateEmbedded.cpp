@@ -1,5 +1,7 @@
 #include "BaseLib/ArrayTemplateEmbedded.h"
 #include "BaseLib/ArrayTemplateEmbeddedPrimitive.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/MemoryFile.h"
 #include "TestLib/Assert.h"
 #include "ArrayTemplateTestClasses.h"
 
@@ -600,6 +602,69 @@ void TestArrayTemplateEmbeddedRemapFiller(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An array is read back as it was written, embedded or not, and one of another
+// size of element is refused.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayTemplateEmbeddedWriteAndRead(void)
+{
+	CArrayTemplateEmbedded<int32, 4>	cArray;
+	CArrayTemplateEmbedded<int32, 2>	cSmaller;
+	CArrayTemplateEmbedded<int16, 4>	cShorts;
+	CFileBasic							cFile;
+	int32								i;
+	size								uiNum;
+	size								uiCount;
+	bool								bSame;
+
+	for (uiNum = 0; uiNum <= 9; uiNum++)
+	{
+		cArray.Init();
+		for (i = 0; i < (int32)uiNum; i++)
+		{
+			*cArray.Add() = i * 1000000;
+		}
+		cFile.Init(MemoryFile());
+		cFile.Open(EFM_Write_Create);
+		AssertTrue(cArray.Write(&cFile));
+		cFile.Close();
+		cArray.Kill();
+
+		cFile.Open(EFM_Read);
+		AssertTrue(cArray.Read(&cFile));
+		cFile.Close();
+		AssertSize(uiNum, cArray.NumElements());
+		AssertBool(uiNum <= 4, cArray.IsEmbedded());
+
+		//How many are embedded isn't the file's.
+		cFile.Open(EFM_Read);
+		AssertTrue(cSmaller.Read(&cFile));
+		cFile.Close();
+		AssertSize(uiNum, cSmaller.NumElements());
+
+		bSame = true;
+		uiCount = cArray.NumElements();
+		for (i = 0; i < (int32)uiCount; i++)
+		{
+			bSame &= (*cArray.Get((size)i) == i * 1000000);
+			bSame &= (*cSmaller.Get((size)i) == i * 1000000);
+		}
+		AssertTrue(bSame);
+		cSmaller.Kill();
+		cArray.Kill();
+
+		cFile.Open(EFM_Read);
+		AssertFalse(cShorts.Read(&cFile));
+		cFile.Close();
+		AssertSize(0, cShorts.NumElements());
+		cShorts.Kill();
+		cFile.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayTemplateEmbedded(void)
@@ -618,6 +683,7 @@ void TestArrayTemplateEmbedded(void)
 	TestArrayTemplateEmbeddedRemoveRemapUnsigned();
 	TestArrayTemplateEmbeddedRemapFiller<int64>();
 	TestArrayTemplateEmbeddedRemapFiller<float32>();
+	TestArrayTemplateEmbeddedWriteAndRead();
 
 	TestStatistics();
 }

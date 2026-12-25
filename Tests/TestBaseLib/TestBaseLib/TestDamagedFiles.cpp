@@ -2,6 +2,7 @@
 #include "BaseLib/ArrayBlock.h"
 #include "BaseLib/ArrayBlockSorted.h"
 #include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayTemplateEmbedded.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/CharsImmutable.h"
 #include "BaseLib/ChunkFile.h"
@@ -1382,6 +1383,48 @@ static void DamagedMemoryLimit(struct rlimit* psOld)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+template<int8 I>
+bool DamagedReadArrayEmbedded(CFileReader* pcFile)
+{
+	CArrayTemplateEmbedded<int32, I>	cArray;
+	bool								bResult;
+
+	bResult = cArray.Read(pcFile);
+	*cArray.Add() = 78;
+	cArray.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An array that can't be read is empty, and may be added to or killed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDamagedArrayEmbedded(void)
+{
+	CArrayTemplateEmbedded<int32, 4>	cArray;
+	CFileBasic							cFile;
+	CMemoryFile*						pcMemory;
+	int32								i;
+
+	cArray.Init();
+	for (i = 0; i < 6; i++)
+	{
+		*cArray.Add() = i;
+	}
+	pcMemory = DamagedFileBegin(&cFile);
+	AssertTrue(cArray.Write(&cFile));
+	cArray.Kill();
+	DamageFile(&DamagedReadArrayEmbedded<8>, pcMemory);
+	DamagedFileEnd(&DamagedReadArrayEmbedded<4>, pcMemory, &cFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void TestDamagedFiles(void)
 {
 	lsize			uiMaxDebugAllocatorSize;
@@ -1408,6 +1451,7 @@ void TestDamagedFiles(void)
 	TestDamagedTexts();
 	TestDamagedCounts();
 	TestDamagedArrayCounts();
+	TestDamagedArrayEmbedded();
 	TestReadLongArrays();
 	TestDamagedSizes();
 	TestDamagedLists();
