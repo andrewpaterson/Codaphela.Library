@@ -22,11 +22,8 @@ So it is wrong for counting numbers: a [`uint8`] of 3 becomes a [`uint16`] of 0x
 It is a table of functions, one for each pair of the eight integer types, the two floats, [`char8`] and the six types
 smaller than a byte.  The table's filling is generated text ([`TypeConverter_Mapping.inl`]).  Not every pair converts:
 90 of them have a function that only sets the user's error ([`gcUserError`]).  Those are a signed integer or a
-[`uint64`] made a bit, a nybble, a nickle or six bits, and most pairs with a type smaller than a byte as the source.  Any other pair,
-[`PT_bool`] and the vectors among them, has a function that does the same.
-
-One pair of those types is missing from the table: [`int8`] to [`char8`].  It sets the error like an undefined pair,
-though [`char8`] to [`int8`] and every other pair with either is there.  Tested: the destination is left as it was.
+[`uint64`] made a bit, a nybble, a nickle or six bits, and most pairs with a type smaller than a byte as the source.
+Any other pair, [`PT_bool`] and the vectors among them, has a function that does the same.
 
 StandardLib's channel accessors and SupportLib's image accessors convert pixels and samples with it.
 
@@ -38,7 +35,7 @@ conversion point at a function that sets the user's error.
 
 ### [`CTypeConverter::Init`]
 
-Sets every entry of the table to the function that sets the user's error, then sets the 288 pairs of
+Sets every entry of the table to the function that sets the user's error, then sets the 289 pairs of
 [`TypeConverter_Mapping.inl`].
 
 ### [`CTypeConverter::Kill`]

@@ -925,6 +925,24 @@ void TestTypeConverterCrumbToTribble(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Both ways between int8 and char8.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTypeConverterInt8ToChar8(void)
+{
+	int8	i8;
+	char8	c8;
+
+	c8 = 0;
+	i8 = -100;		gcTypeConverter.Do(PT_char8, &c8, PT_int8, &i8);
+	AssertInt(-100, (int8)c8);
+	i8 = 0;			gcTypeConverter.Do(PT_int8, &i8, PT_char8, &c8);
+	AssertInt(-100, i8);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTypeConverter(void)
@@ -954,6 +972,7 @@ void TestTypeConverter(void)
 	TestTypeConverterIntegerValues();
 	TestTypeConverterFloatRanges();
 	TestTypeConverterCrumbToTribble();
+	TestTypeConverterInt8ToChar8();
 
 	TypeConverterKill();
 	TestStatistics();
