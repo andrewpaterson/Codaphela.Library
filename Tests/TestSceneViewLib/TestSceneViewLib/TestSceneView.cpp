@@ -450,7 +450,7 @@ void TestSceneViewMax(void)
 		pWindow->SetContainer(pGrid);
 		AssertTrue(pView->UseWindowCommands());
 		AssertFalse(pView->AddCommands(pWindow->GetCommands()));
-		AssertSize(21, pWindow->GetCommands()->NumCommands());
+		AssertSize(29, pWindow->GetCommands()->NumCommands());
 		pWindow->Show();
 		sStart = pDraw->GetView();
 		AssertSize(0, pDraw->NumViewUndos());
@@ -1705,6 +1705,160 @@ void TestSceneViewGuidesDrawn(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The least rectangle with all of pImage's pixels in it that aren't as its
+// corner is.
+//
+//////////////////////////////////////////////////////////////////////////
+static CInt32Rect TestSceneViewDrawnOn(Ptr<CImage> pImage)
+{
+	CInt32Rect	cRect;
+	uint32		uiBackground;
+	int32		x;
+	int32		y;
+
+	uiBackground = TestSceneViewPixel(pImage, 0, 0);
+	cRect.Init(TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, 0, 0);
+	for (y = 0; y < TEST_SCENE_VIEW_HEIGHT; y++)
+	{
+		for (x = 0; x < TEST_SCENE_VIEW_WIDTH; x++)
+		{
+			if (TestSceneViewPixel(pImage, x, y) != uiBackground)
+			{
+				cRect.GrowToContain(x, y);
+			}
+		}
+	}
+	return cRect;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The keys make the view flat: the box is a square of as many pixels as its
+// side is units, whichever way the view looks, and is picked at any of
+// them.  The grid is the view's own plane's and behind the box.  The view
+// doesn't walk; Home keeps the way it looks; and each change is undone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneViewFlat(void)
+{
+	static const char*			aszNames[] = { "View.Top", "View.Bottom", "View.Front", "View.Back", "View.Left", "View.Right" };
+	static const char*			aszKeys[] = { "T", "B", "F", NULL, "L", NULL };
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+	CFileUtil					cFileUtil;
+	char						szDirectory[] = "Output" _FS_ "SceneViewFlat";
+	CArrayTemplate<uint32>		auiWithout;
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.TouchDir(szDirectory);
+	auiWithout.Init();
+
+	ObjectsInit();
+	{
+		Ptr<CWindow>			pWindow;
+		Ptr<CSceneView>			pView;
+		Ptr<CSceneCanvasDraw>	pDraw;
+		Ptr<CWindowTheme>		pTheme;
+		CPointer				pNull;
+		STurntable				sView;
+		SFloat32Ray				sRay;
+		SScenePickHit			sHit;
+		CInt32Rect				cBox;
+		int32					iHalf;
+		int32					i;
+
+		pNativeFactory = OTMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
+		pWindow = OTMalloc<CWindow>("Scene View Flat", &pNativeFactory, OTMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pWindow);
+		pTheme = OTMalloc<CWindowTheme>(Ptr<CFont>());
+		pTheme->SetColour(TC_Editor, Set32BitColour((uint8)40, (uint8)44, (uint8)52));
+		pView = OTMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_Max);
+		pView->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pDraw = pView->GetDraw();
+		pDraw->UseVulkan(false);
+		pDraw->SetScene(TestSceneViewBox(), "Box");
+		pWindow->SetContainer(pView);
+		pWindow->Layout();
+		AssertTrue(pView->UseWindowCommands());
+
+		//Twelve pixels a unit about the box's middle.
+		iHalf = 12;
+		sView = pDraw->GetView();
+		sView.sTarget.Init(3, 0, 0);
+		sView.fDistance = ((float32)TEST_SCENE_VIEW_WIDTH / 12.0f) * 0.5f / tanf(sView.fFOV * 0.5f);
+		pDraw->SetView(&sView);
+		for (i = 0; i < 6; i++)
+		{
+			if (aszKeys[i] != NULL)
+			{
+				AssertString(aszNames[i], pWindow->GetCommands()->FindKeys(aszKeys[i], SCENE_VIEW_CONTEXT)->GetName());
+			}
+			AssertTrue(TestSceneViewRun(pView, aszNames[i]));
+			AssertInt(TTK_Top + i, pDraw->GetView().eKind);
+			pDraw->Draw(pView);
+			cBox = TestSceneViewDrawnOn(pDraw->GetImage());
+			AssertInt(TEST_SCENE_VIEW_WIDTH / 2 - iHalf, cBox.GetLeft());
+			AssertInt(TEST_SCENE_VIEW_WIDTH / 2 + iHalf, cBox.GetRight());
+			AssertInt(TEST_SCENE_VIEW_HEIGHT / 2 - iHalf, cBox.GetTop());
+			AssertInt(TEST_SCENE_VIEW_HEIGHT / 2 + iHalf, cBox.GetBottom());
+			AssertTrue(pDraw->PickAt(cBox.GetLeft(), cBox.GetTop(), &sHit).IsNotNull());
+			AssertTrue(pDraw->PickAt(cBox.GetLeft() - 1, cBox.GetTop()).IsNull());
+			AssertTrue(pDraw->PickAt(cBox.GetRight(), cBox.GetBottom() - 1).IsNull());
+		}
+
+		//The ray starts with all of the scene in front of it, however close the view is.
+		AssertTrue(TestSceneViewRun(pView, "View.Front"));
+		pDraw->Zoom(100.0f);
+		pDraw->Draw(pView);
+		AssertTrue(pDraw->ScreenRay(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2, &sRay));
+		AssertTrue(sRay.sOrigin.z > 1.0f);
+		AssertFloat3(SFloat32Vec3(0, 0, -1), &sRay.sDirection, 5);
+		AssertTrue(pDraw->PickAt(TEST_SCENE_VIEW_WIDTH / 2, TEST_SCENE_VIEW_HEIGHT / 2).IsNotNull());
+		pDraw->Zoom(0.01f);
+
+		//Its grid is behind the box, and nothing else is changed by it.
+		pDraw->Draw(pView);
+		TestSceneViewKeep(&auiWithout, pDraw->GetImage());
+		pDraw->SetGridShown(true);
+		pDraw->Draw(pView);
+		AssertTrue(TestSceneViewDiffer(&auiWithout, pDraw->GetImage(), 0, 0, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT) > 500);
+		AssertInt(0, TestSceneViewDiffer(&auiWithout, pDraw->GetImage(), TEST_SCENE_VIEW_WIDTH / 2 - iHalf, TEST_SCENE_VIEW_HEIGHT / 2 - iHalf, TEST_SCENE_VIEW_WIDTH / 2 + iHalf, TEST_SCENE_VIEW_HEIGHT / 2 + iHalf));
+		AssertFloat(1.0f, pDraw->GetGridShown(), 5);
+		pDraw->Zoom(0.5f);
+		pDraw->Draw(pView);
+		AssertFloat(10.0f, pDraw->GetGridShown(), 5);
+		pDraw->SetGridSpacing(2.0f);
+		pDraw->Draw(pView);
+		AssertFloat(2.0f, pDraw->GetGridShown(), 5);
+		pDraw->Zoom(2.0f);
+
+		//Orbiting frees it, and the grid is the ground's again; it doesn't walk, but one in perspective does.
+		pDraw->Orbit(20, 10);
+		AssertInt(TTK_Flat, pDraw->GetView().eKind);
+		pDraw->Draw(pView);
+		AssertFloat(2.0f, pDraw->GetGridShown(), 5);
+		AssertFalse(TestSceneViewCommand(pView, "Walk.Start")->IsEnabled());
+		AssertTrue(TestSceneViewRun(pView, "View.Top"));
+		AssertTrue(TestSceneViewRun(pView, "View.Home"));
+		AssertInt(TTK_Top, pDraw->GetView().eKind);
+		AssertFloat(N_PI * 0.5f, pDraw->GetView().fPitch, 5);
+		pDraw->Draw(pView);
+		AssertTrue(TestSceneViewRun(pView, "View.Perspective"));
+		AssertTrue(TestSceneViewCommand(pView, "Walk.Start")->IsEnabled());
+		AssertTrue(TestSceneViewRun(pView, "View.Undo"));
+		AssertInt(TTK_Top, pDraw->GetView().eKind);
+		AssertTrue(TestSceneViewRun(pView, "View.Orthographic"));
+		AssertInt(TTK_Flat, pDraw->GetView().eKind);
+
+		ORoot()->Remove(pWindow);
+	}
+	ObjectsKill();
+	auiWithout.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Gives a draw the mesh of an editor made elsewhere, each time it asks.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1815,6 +1969,7 @@ void TestSceneView(void)
 	TestSceneViewKeys();
 	TestSceneViewGuides();
 	TestSceneViewGuidesDrawn();
+	TestSceneViewFlat();
 	TestSceneViewMeshesWanted();
 	TestSceneViewVulkan();
 

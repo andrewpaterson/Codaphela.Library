@@ -52,8 +52,9 @@ enum ESceneViewCommand
 	SVC_UndoView,
 	SVC_RedoView,
 	SVC_Grid,
+	SVC_SetKind,  //The kind of the view is its uiValue, an ETurntableKind.
 	SVC_StartWalk,
-	SVC_Walk,  //Held: its uiWalkBit while its keys are down.
+	SVC_Walk,  //Held: its uiValue, a bit, while its keys are down.
 	SVC_Slower,
 	SVC_LongerStep,
 	SVC_ShorterStep,
@@ -74,7 +75,7 @@ struct SSceneViewCommand
 	const char*			szButton;  //NULL for none.
 	const char*			szContext;
 	ESceneViewCommand	eCommand;
-	uint32				uiWalkBit;  //SVC_Walk's.
+	uint32				uiValue;  //SVC_Walk's bit, or SVC_SetKind's kind.
 };
 
 
@@ -86,6 +87,14 @@ static SSceneViewCommand	gasSceneViewCommands[] =
 	{ "View.Undo",				"Undo View Change",	"Shift+Z",		NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_UndoView,		0 },
 	{ "View.Redo",				"Redo View Change",	"Shift+Y",		NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_RedoView,		0 },
 	{ "View.Grid",				"Show Home Grid",	"G",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_Grid,			0 },
+	{ "View.Perspective",		"Perspective",		"P",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SetKind,		TTK_Perspective },
+	{ "View.Orthographic",		"Orthographic",		"U",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SetKind,		TTK_Flat },
+	{ "View.Top",				"Top",				"T",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SetKind,		TTK_Top },
+	{ "View.Bottom",			"Bottom",			"B",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SetKind,		TTK_Bottom },
+	{ "View.Front",				"Front",			"F",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SetKind,		TTK_Front },
+	{ "View.Back",				"Back",				"",				NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SetKind,		TTK_Back },
+	{ "View.Left",				"Left",				"L",			NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SetKind,		TTK_Left },
+	{ "View.Right",				"Right",			"",				NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_SetKind,		TTK_Right },
 	{ "Walk.Start",				"Walk Through",		"Cursor Up",	NULL,					NULL,		SCENE_VIEW_CONTEXT,			SVC_StartWalk,		0 },
 	{ "Walk.Forward",			"Walk Forward",		"W",			"Cursor Up",			NULL,		SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_Forward },
 	{ "Walk.Back",				"Walk Back",		"S",			"Cursor Down",			NULL,		SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_Back },
@@ -738,6 +747,10 @@ bool CSceneView::AddCommands(Ptr<CCommandSet> pCommands)
 		{
 			pCommand->SetCheckedCheck(this, &CSceneView::IsGridCommand);
 		}
+		else if (psCommand->eCommand == SVC_SetKind)
+		{
+			pCommand->SetEnabledCheck(this, &CSceneView::CanSetKindCommand);
+		}
 	}
 	mwCommands = pCommands;
 	return true;
@@ -867,6 +880,10 @@ void CSceneView::RunCommand(CCommand* pcCommand)
 	case SVC_Grid:
 		mpDraw->SetGridShown(!mpDraw->IsGridShown());
 		break;
+	case SVC_SetKind:
+		mpDraw->KeepView();
+		mpDraw->SetKind((ETurntableKind)psCommand->uiValue);
+		break;
 	case SVC_StartWalk:
 		StartWalk();
 		break;
@@ -906,7 +923,7 @@ void CSceneView::HoldCommand(CCommand* pcCommand, bool bDown)
 	psCommand = SceneViewCommand(pcCommand->GetName());
 	if (psCommand != NULL)
 	{
-		HoldWalk(psCommand->uiWalkBit, bDown, pcCommand->GetValue());
+		HoldWalk(psCommand->uiValue, bDown, pcCommand->GetValue());
 	}
 }
 
@@ -950,7 +967,8 @@ float32 CSceneView::WalkValue(uint32 uiBit)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSceneView::CanWalkCommand(void) { return mbWalking; }
-bool CSceneView::CanStartWalkCommand(void) { return !mbWalking; }
+bool CSceneView::CanStartWalkCommand(void) { return !mbWalking && !mpDraw->GetView().IsFlat(); }
+bool CSceneView::CanSetKindCommand(void) { return !mbWalking; }
 bool CSceneView::IsGridCommand(void) { return mpDraw->IsGridShown(); }
 
 

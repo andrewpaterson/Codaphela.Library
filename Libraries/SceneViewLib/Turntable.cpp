@@ -19,7 +19,33 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
+#include "BaseLib/Numbers.h"
 #include "Turntable.h"
+
+
+//What a kind is called, and which way a named one looks.
+struct STurntableKind
+{
+	const char*	szName;
+	float32		fYaw;
+	float32		fPitch;
+};
+
+
+static const STurntableKind	gasTurntableKinds[TTK_Count] =
+{
+	{ "Perspective",	0.0f,			0.0f },
+	{ "Orthographic",	0.0f,			0.0f },
+	{ "Top",			0.0f,			N_PI * 0.5f },
+	{ "Bottom",			0.0f,			-N_PI * 0.5f },
+	{ "Front",			0.0f,			0.0f },
+	{ "Back",			N_PI,			0.0f },
+	{ "Left",			-N_PI * 0.5f,	0.0f },
+	{ "Right",			N_PI * 0.5f,	0.0f },
+};
+
+
+const char* GetTurntableKindName(ETurntableKind eKind) { return gasTurntableKinds[eKind].szName; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -35,6 +61,44 @@ void STurntable::Init(void)
 	fRoll = 0;
 	fDistance = 1.0f;
 	fFOV = TURNTABLE_FOV;
+	eKind = TTK_Perspective;
+}
+
+
+bool STurntable::IsFlat(void) const { return eKind != TTK_Perspective; }
+bool STurntable::IsNamed(void) const { return eKind >= TTK_Top; }
+float32 STurntable::GetWidth(void) const { return 2.0f * fDistance * tanf(fFOV * 0.5f); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Looking at what it looked at, as large in the view as it was: a named
+// kind the way it looks, the others the way it looked.
+//
+//////////////////////////////////////////////////////////////////////////
+void STurntable::SetKind(ETurntableKind eNewKind)
+{
+	eKind = eNewKind;
+	if (IsNamed())
+	{
+		fYaw = gasTurntableKinds[eKind].fYaw;
+		fPitch = gasTurntableKinds[eKind].fPitch;
+		fRoll = 0.0f;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// It may not look along its kind's axis any more.
+//
+//////////////////////////////////////////////////////////////////////////
+void STurntable::Turned(void)
+{
+	if (IsNamed())
+	{
+		eKind = TTK_Flat;
+	}
 }
 
 
@@ -47,6 +111,7 @@ void STurntable::Init(void)
 void STurntable::Frame(SFloat32Vec3* psCentre, float32 fRadius)
 {
 	fFOV = TURNTABLE_FOV;
+	eKind = TTK_Perspective;
 	fYaw = 0;
 	fPitch = 0;
 	fRoll = 0;
@@ -59,7 +124,8 @@ void STurntable::Frame(SFloat32Vec3* psCentre, float32 fRadius)
 // Looking at psCentre the way it looks now, with its field of view, from
 // far enough away to see all of a sphere of fRadius about it across the
 // shorter way of a view iWidth by iHeight (4 by 3 if it has no size): 3D
-// Studio Max's Zoom Extents.
+// Studio Max's Zoom Extents.  A flat view sees the sphere as a circle of
+// its radius.
 //
 //////////////////////////////////////////////////////////////////////////
 void STurntable::Fit(SFloat32Vec3* psCentre, float32 fRadius, int32 iWidth, int32 iHeight)
@@ -76,7 +142,7 @@ void STurntable::Fit(SFloat32Vec3* psCentre, float32 fRadius, int32 iWidth, int3
 	{
 		fHalfFOV = fFOV * 0.5f;
 	}
-	fDistance = fRadius / sinf(fHalfFOV);
+	fDistance = fRadius / (IsFlat() ? tanf(fHalfFOV) : sinf(fHalfFOV));
 	sTarget = *psCentre;
 }
 
@@ -86,7 +152,7 @@ void STurntable::Fit(SFloat32Vec3* psCentre, float32 fRadius, int32 iWidth, int3
 // Where a camera with the matrix psWorld is, with its field of view,
 // looking the way it does about the point in front of it nearest
 // psCentre (fRadius in front if that's behind it), its roll left out as
-// up stays up.  False if the matrix has no z.
+// up stays up, in perspective.  False if the matrix has no z.
 //
 //////////////////////////////////////////////////////////////////////////
 bool STurntable::From(SFloat4x4* psWorld, float32 fCameraFOV, SFloat32Vec3* psCentre, float32 fRadius)
@@ -112,6 +178,7 @@ bool STurntable::From(SFloat4x4* psWorld, float32 fCameraFOV, SFloat32Vec3* psCe
 		fDistance = fRadius;
 	}
 	fFOV = fCameraFOV;
+	eKind = TTK_Perspective;
 	fRoll = 0;
 	fPitch = asinf(fmaxf(-1.0f, fminf(1.0f, sBack.y)));
 	fYaw = atan2f(sBack.x, sBack.z);
@@ -128,6 +195,11 @@ bool STurntable::From(SFloat4x4* psWorld, float32 fCameraFOV, SFloat32Vec3* psCe
 //////////////////////////////////////////////////////////////////////////
 void STurntable::Orbit(int32 iRight, int32 iDown)
 {
+	if ((iRight == 0) && (iDown == 0))
+	{
+		return;
+	}
+	Turned();
 	fYaw -= iRight * TURNTABLE_ORBIT_RADIANS;
 	fPitch += iDown * TURNTABLE_ORBIT_RADIANS;
 	fPitch = fmaxf(-TURNTABLE_PITCH_LIMIT, fminf(TURNTABLE_PITCH_LIMIT, fPitch));
@@ -177,7 +249,7 @@ void STurntable::Pan(int32 iRight, int32 iDown, int32 iWidth)
 		return;
 	}
 	World(&sWorld);
-	fPerPixel = 2.0f * fDistance * tanf(fFOV * 0.5f) / iWidth;
+	fPerPixel = GetWidth() / iWidth;
 	sTarget.x += (-sWorld.x.x * iRight + sWorld.y.x * iDown) * fPerPixel;
 	sTarget.y += (-sWorld.x.y * iRight + sWorld.y.y * iDown) * fPerPixel;
 	sTarget.z += (-sWorld.x.z * iRight + sWorld.y.z * iDown) * fPerPixel;
@@ -234,6 +306,7 @@ void STurntable::Look(float32 fYawBy, float32 fPitchBy)
 
 	World(&sWorld);
 	sEye.Init(sWorld.pos.x, sWorld.pos.y, sWorld.pos.z);
+	Turned();
 	fYaw += fYawBy;
 	fPitch += fPitchBy;
 	fPitch = fmaxf(-TURNTABLE_PITCH_LIMIT, fminf(TURNTABLE_PITCH_LIMIT, fPitch));
@@ -264,6 +337,7 @@ void STurntable::Level(void)
 //////////////////////////////////////////////////////////////////////////
 void STurntable::Roll(float32 fRadians)
 {
+	Turned();
 	fRoll += fRadians;
 }
 
@@ -330,7 +404,8 @@ void STurntable::World(SFloat4x4* psWorld)
 //
 // The eye, and the way from it through the middle of the pixel x, y of a
 // view iWidth by iHeight, one along it as far as one along the way the
-// view looks.  The focal length is as the renderers have it, half the
+// view looks.  In a flat view the way is the same through every pixel, and
+// where it's from is the point of the eye's plane there.  The focal length is as the renderers have it, half the
 // width over the tangent of half the field of view.  False for a view
 // with no size or no field of view.
 //
@@ -341,6 +416,7 @@ bool STurntable::ScreenEye(int32 x, int32 y, int32 iWidth, int32 iHeight, SFloat
 	SFloat32Vec3	sRight;
 	SFloat32Vec3	sUp;
 	SFloat32Vec3	sBack;
+	SFloat32Vec3	sAcross;
 	float32			fFocal;
 
 	if ((iWidth <= 0) || (iHeight <= 0) || (fFOV <= 0.0f))
@@ -356,6 +432,13 @@ bool STurntable::ScreenEye(int32 x, int32 y, int32 iWidth, int32 iHeight, SFloat
 
 	//The pixel is fFocal along -z from the eye, in pixels.
 	fFocal = ((float32)iWidth * 0.5f) / tanf(fFOV * 0.5f);
+	if (IsFlat())
+	{
+		sAcross = (sRight * ((float32)x + 0.5f - ((float32)iWidth * 0.5f))) + (sUp * (((float32)iHeight * 0.5f) - (float32)y - 0.5f));
+		*psEye += sAcross * (fDistance / fFocal);
+		*psDirection = sBack * -1.0f;
+		return true;
+	}
 	*psDirection = (sRight * ((float32)x + 0.5f - ((float32)iWidth * 0.5f))) + (sUp * (((float32)iHeight * 0.5f) - (float32)y - 0.5f)) - (sBack * fFocal);
 	*psDirection = *psDirection / fFocal;
 	return true;

@@ -100,6 +100,10 @@ typedef bool (*SceneFocusFunc)(SFloat32Vec3* psCentre, float32* pfRadius, void* 
 //
 //The draw has two sets of its own (SceneGuides.h), hidden until they're asked for: the home grid (SetGridShown), and the axis
 //tripod (SetTripodShown), made again for each frame as the view looks.
+//
+//SetKind makes the view a flat one, Top or Front or another (STurntable), or puts it in perspective again.  A flat one's camera
+//stands far enough back that all of the scene is in front of it, and a named one's grid is its own plane's (MakePlaneGrid), made
+//again for each frame; the others have the ground's.
 class CSceneCanvasDraw : public CCanvasDraw
 {
 CONSTRUCTABLE(CSceneCanvasDraw);
@@ -134,6 +138,7 @@ protected:
 	size						muiView;  //The scene camera the view started from, or the number of cameras for the framed view.
 	STurntable					msStart;  //Where ResetView puts the view.
 	STurntable					msView;  //Where it is.
+	float32						mfBack;  //How far from what's looked at the camera was last put (PlaceCamera): msView's distance, but in a flat view.
 	CArrayTurntable				masViewUndo;  //Where it was before each change kept (KeepView), the last most recent.
 	bool						mbWalking;  //The view is walking (CSceneView's SVB_Max): the status says so,
 	CChars						mszWalking;  //and with which keys (SetWalking), empty for none said.
@@ -141,6 +146,11 @@ protected:
 	Ptr<CArrayRenderLines>		mpLines;  //Drawn over the scene, by whichever renderer.
 	Ptr<CRenderLines>			mpGrid;  //The home grid, and the axis tripod: two of them.
 	Ptr<CRenderLines>			mpTripod;
+	ARGB32						muiGridLight;  //The grid's colours,
+	ARGB32						muiGridHeavy;
+	float32						mfGridSpacing;  //how far apart its lines are (SetGridSpacing),
+	float32						mfGridShown;  //and how far they are in the view, as a flat one's may be wider.
+	bool						mbPlaneGrid;  //mpGrid's lines are a flat view's: the ground's are to be made again.
 	SceneFocusFunc				mfFocus;  //What Zoom Extents fits and Orbit turns about, NULL for the scene and what's looked at.
 	void*						mpvFocus;
 	CComponentEvent<CSceneCanvasDraw>	mcDrawing;  //A frame is about to be drawn: whoever's lines are made from the view makes them.
@@ -182,6 +192,8 @@ public:
 	void				LinesChanged(void);
 	void				SetGridShown(bool bShown);
 	bool				IsGridShown(void);
+	void				SetGridSpacing(float32 fSpacing);
+	float32				GetGridShown(void) const;
 	void				SetTripodShown(bool bShown);
 	bool				IsTripodShown(void);
 	bool				HitLines(int32 x, int32 y, float32 fWithin, SRenderLinesHit* psHit);
@@ -195,6 +207,7 @@ public:
 	void				SwitchRenderer(void);
 	void				SwitchPlaying(void);
 	void				ResetView(void);
+	void				SetKind(ETurntableKind eKind);
 	void				StepView(bool bForward);
 	void				Orbit(int32 iRight, int32 iDown);
 	void				Pan(int32 iRight, int32 iDown);
@@ -224,7 +237,10 @@ protected:
 	bool		StartFromCamera(Ptr<CCamera> pCamera);
 	void		StartFramed(void);
 	void		PlaceCamera(void);
-	void		MakeTripod(void);
+	void		PlaceFlatCamera(void);
+	float32		FindLinesReach(SFloat32Vec3* psWhere);
+	void		MakeGuides(void);
+	void		MakeGroundGrid(void);
 	void		MakeVulkanFrame(Ptr<CVulkanDevice> pDevice);
 	CVulkanTarget*	FindVulkanTarget(Ptr<CCanvas> pCanvas);
 	void		MakeRasterFrame(void);

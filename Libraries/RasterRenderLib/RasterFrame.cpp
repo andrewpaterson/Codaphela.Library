@@ -907,6 +907,7 @@ void CRasterFrame::ExtractCamera(int32 iWidth, int32 iScale)
 	}
 
 	mcCamera.SetProjection((mpCamera->meCameraType == CAT_Orthonormal) ? RP_Orthographic : RP_Perspective);
+	mcCamera.SetOrthographicScale(mpCamera->IsFlat() ? ((float64)iWidth / ((float64)mpCamera->mfWidth * iScale)) : 0.0);
 
 	//The scene camera's near plane, at the renderer's scale; a camera with none keeps the rasteriser's.
 	if (mpCamera->mfNear > 0.0f)

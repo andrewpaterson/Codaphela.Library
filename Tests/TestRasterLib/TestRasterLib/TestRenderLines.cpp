@@ -133,7 +133,7 @@ static void TestRenderLinesWidth(void)
 	AssertTrue(sView.Init(&pCamera, TEST_LINES_SIZE, TEST_LINES_SIZE));
 	AssertTestLinesRibbon(&sView, pLines->GetLine(0), 4.0f);
 
-	//No lines for a camera that isn't placed, or is orthographic.
+	//No lines for a camera that isn't placed, or is orthographic and doesn't say how wide it sees.
 	pCamera->meCameraType = CAT_Orthonormal;
 	AssertFalse(sView.Init(&pCamera, TEST_LINES_SIZE, TEST_LINES_SIZE));
 	pCamera->meCameraType = CAT_Perspective;
@@ -264,6 +264,70 @@ static void TestRenderLinesHit(void)
 	AssertTrue(pLines->Hit(&sView, 32, 60, 2.0f, &sHit));
 	AssertTrue((sHit.fDepth > 1.0f) && (sHit.fDepth < 1.25f));
 	AssertFalse(pLines->Hit(&sView, 32, 20, 2.0f, &sHit));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An orthographic camera's: as wide in pixels, and as far apart, at any
+// depth.  A line is cut at the sides of a box, hit at its depth there, and
+// every line of sight goes the same way.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestRenderLinesFlat(void)
+{
+	Ptr<CRenderLines>	pLines;
+	Ptr<CCamera>		pCamera;
+	SRenderLinesView	sView;
+	SRenderLinesHit		sHit;
+	SFloat32Vec3		asCorners[4];
+	SFloat32Vec3		sStart;
+	SFloat32Vec3		sEnd;
+	float32				fX;
+	float32				fY;
+
+	pCamera = TestLinesCamera(0, 0, 10, 0);
+	pCamera->meCameraType = CAT_Orthonormal;
+	pCamera->mfWidth = 16.0f;
+	AssertTrue(sView.Init(&pCamera, TEST_LINES_SIZE, TEST_LINES_SIZE));
+	AssertFloat(4.0f, sView.fPixels, 4);
+	AssertTrue(sView.bFlat);
+
+	pLines = OTMalloc<CRenderLines>(false);
+	sStart.Init(-0.5f, -0.25f, 8.0f);
+	sEnd.Init(2.0f, 1.5f, -20.0f);
+	pLines->AddLine(&sStart, &sEnd, 0, 3.0f, 1);
+	pLines->AddPoint(&sEnd, 0, 5.0f);
+	AssertTestLinesRibbon(&sView, pLines->GetLine(0), 3.0f);
+	AssertTestLinesRibbon(&sView, pLines->GetLine(1), 5.0f);
+	AssertTrue(sView.Corners(asCorners, pLines->GetLine(1)));
+	AssertFloat(5.0f / 4.0f, asCorners[1].x - asCorners[0].x, 4);  //Five pixels at any depth.
+
+	sView.ToView(&sStart, &sEnd);
+	sView.Screen(&fX, &fY, &sStart);
+	AssertFloat(40.0f, fX, 3);
+	AssertFloat(26.0f, fY, 3);
+	sView.Place(&sStart, 40.0f, 26.0f, 30.0f);
+	AssertFloat3(SFloat32Vec3(2.0f, 1.5f, -20.0f), &sStart, 4);
+
+	//Halfway between its ends' depths, halfway along it.
+	AssertTrue(pLines->Hit(&sView, 34, 29, 2.0f, &sHit));
+	AssertTrue((sHit.fDepth > 13.0f) && (sHit.fDepth < 19.0f));
+
+	//Cut a little past the sides, wherever it is.
+	pLines->GetLine(0)->sStart.Init(-1000, 0, 5);
+	pLines->GetLine(0)->sEnd.Init(1000, 0, 5);
+	AssertTrue(sView.Clip(&sStart, &sEnd, pLines->GetLine(0)));
+	AssertFloat(-8.8f, sStart.x, 2);
+	AssertFloat(8.8f, sEnd.x, 2);
+	AssertFloat(5.0f, sEnd.z, 3);
+
+	sView.Ray(40.0f, 26.0f, &sStart, &sEnd);
+	AssertFloat3(SFloat32Vec3(2.0f, 1.5f, 10.0f), &sStart, 4);
+	AssertFloat3(SFloat32Vec3(0.0f, 0.0f, -1.0f), &sEnd, 5);
+	sStart.Init(100.0f, -7.0f, 3.0f);
+	sView.ToEye(&sEnd, &sStart);
+	AssertFloat3(SFloat32Vec3(0.0f, 0.0f, 1.0f), &sEnd, 5);
 }
 
 
@@ -470,6 +534,7 @@ void TestRenderLines(void)
 	TestRenderLinesWidth();
 	TestRenderLinesClip();
 	TestRenderLinesHit();
+	TestRenderLinesFlat();
 	TestRenderLinesDrawn();
 	TestRenderLinesNoGaps();
 

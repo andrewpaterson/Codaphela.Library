@@ -43,11 +43,12 @@ bool SRenderLinesView::Init(CCamera* pcCamera, int32 iPictureWidth, int32 iPictu
 {
 	SFloat4x4*	psWorld;
 
-	if ((pcCamera == NULL) || pcCamera->mpConnection.IsNull() || (pcCamera->meCameraType == CAT_Orthonormal))
+	if ((pcCamera == NULL) || pcCamera->mpConnection.IsNull() || (iPictureWidth <= 0) || (iPictureHeight <= 0))
 	{
 		return false;
 	}
-	if ((pcCamera->mfFOV <= 0.0f) || (iPictureWidth <= 0) || (iPictureHeight <= 0))
+	bFlat = pcCamera->IsFlat();
+	if (!bFlat && ((pcCamera->meCameraType == CAT_Orthonormal) || (pcCamera->mfFOV <= 0.0f)))
 	{
 		return false;
 	}
@@ -60,12 +61,31 @@ bool SRenderLinesView::Init(CCamera* pcCamera, int32 iPictureWidth, int32 iPictu
 	sRight.Normalize();
 	sUp.Normalize();
 	sForward.Normalize();
-	fPixels = (float32)iPictureWidth * 0.5f / tanf(pcCamera->mfFOV * 0.5f);
+	fPixels = bFlat ? ((float32)iPictureWidth / pcCamera->mfWidth) : ((float32)iPictureWidth * 0.5f / tanf(pcCamera->mfFOV * 0.5f));
 	fNear = (pcCamera->mfNear > 0.0f) ? pcCamera->mfNear : RENDER_LINE_NEAR;
 	fFar = pcCamera->mfFar;
 	iWidth = iPictureWidth;
 	iHeight = iPictureHeight;
 	return true;
+}
+
+
+float32 SRenderLinesView::Spread(float32 fDepth) { return bFlat ? 1.0f : fDepth; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SRenderLinesView::ToEye(SFloat32Vec3* psDest, SFloat32Vec3* psWorld)
+{
+	if (bFlat)
+	{
+		*psDest = sForward * -1.0f;
+		return;
+	}
+	*psDest = sEye - *psWorld;
+	Float32Vec3Normalise(psDest, psDest);
 }
 
 
@@ -103,8 +123,8 @@ void SRenderLinesView::ToWorld(SFloat32Vec3* psDest, SFloat32Vec3* psView)
 //////////////////////////////////////////////////////////////////////////
 void SRenderLinesView::Screen(float32* pfX, float32* pfY, SFloat32Vec3* psView)
 {
-	*pfX = (float32)iWidth * 0.5f + psView->x / psView->z * fPixels;
-	*pfY = (float32)iHeight * 0.5f - psView->y / psView->z * fPixels;
+	*pfX = (float32)iWidth * 0.5f + psView->x / Spread(psView->z) * fPixels;
+	*pfY = (float32)iHeight * 0.5f - psView->y / Spread(psView->z) * fPixels;
 }
 
 
@@ -148,9 +168,30 @@ static bool RenderLineCut(float32* pfFrom, float32* pfTo, float32 fStart, float3
 void SRenderLinesView::Place(SFloat32Vec3* psWorld, float32 fX, float32 fY, float32 fDepth)
 {
 	SFloat32Vec3	sView;
+	float32			fSpread;
 
-	sView.Init((fX - (float32)iWidth * 0.5f) / fPixels * fDepth, ((float32)iHeight * 0.5f - fY) / fPixels * fDepth, fDepth);
+	fSpread = Spread(fDepth);
+	sView.Init((fX - (float32)iWidth * 0.5f) / fPixels * fSpread, ((float32)iHeight * 0.5f - fY) / fPixels * fSpread, fDepth);
 	ToWorld(psWorld, &sView);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SRenderLinesView::Ray(float32 fX, float32 fY, SFloat32Vec3* psFrom, SFloat32Vec3* psAlong)
+{
+	if (bFlat)
+	{
+		Place(psFrom, fX, fY, 0.0f);
+		*psAlong = sForward;
+		return;
+	}
+	*psFrom = sEye;
+	Place(psAlong, fX, fY, 1.0f);
+	*psAlong -= sEye;
+	Float32Vec3Normalise(psAlong, psAlong);
 }
 
 
@@ -167,19 +208,23 @@ bool SRenderLinesView::Clip(SFloat32Vec3* psStart, SFloat32Vec3* psEnd, SRenderL
 	float32			fHigh;
 	float32			fFrom;
 	float32			fTo;
+	float32			fStart;
+	float32			fEnd;
 
 	ToView(&sStart, &psLine->sStart);
 	ToView(&sEnd, &psLine->sEnd);
+	fStart = Spread(sStart.z);
+	fEnd = Spread(sEnd.z);
 	fAcross = (float32)iWidth * 0.5f / fPixels * RENDER_LINE_BEYOND;
 	fHigh = (float32)iHeight * 0.5f / fPixels * RENDER_LINE_BEYOND;
 	fFrom = 0.0f;
 	fTo = 1.0f;
 	if (!RenderLineCut(&fFrom, &fTo, sStart.z - fNear, sEnd.z - fNear) ||
 		((fFar > fNear) && !RenderLineCut(&fFrom, &fTo, fFar - sStart.z, fFar - sEnd.z)) ||
-		!RenderLineCut(&fFrom, &fTo, sStart.z * fAcross - sStart.x, sEnd.z * fAcross - sEnd.x) ||
-		!RenderLineCut(&fFrom, &fTo, sStart.z * fAcross + sStart.x, sEnd.z * fAcross + sEnd.x) ||
-		!RenderLineCut(&fFrom, &fTo, sStart.z * fHigh - sStart.y, sEnd.z * fHigh - sEnd.y) ||
-		!RenderLineCut(&fFrom, &fTo, sStart.z * fHigh + sStart.y, sEnd.z * fHigh + sEnd.y))
+		!RenderLineCut(&fFrom, &fTo, fStart * fAcross - sStart.x, fEnd * fAcross - sEnd.x) ||
+		!RenderLineCut(&fFrom, &fTo, fStart * fAcross + sStart.x, fEnd * fAcross + sEnd.x) ||
+		!RenderLineCut(&fFrom, &fTo, fStart * fHigh - sStart.y, fEnd * fHigh - sEnd.y) ||
+		!RenderLineCut(&fFrom, &fTo, fStart * fHigh + sStart.y, fEnd * fHigh + sEnd.y))
 	{
 		return false;
 	}
@@ -220,6 +265,7 @@ bool SRenderLinesView::Corners(SFloat32Vec3* asCorners, SRenderLine* psLine)
 	float32					fAlongY;
 	float32					fLength;
 	float32					fSide;
+	float32					fSpread;
 	int						i;
 
 	if (!Clip(&sStart, &sEnd, psLine))
@@ -228,14 +274,15 @@ bool SRenderLinesView::Corners(SFloat32Vec3* asCorners, SRenderLine* psLine)
 	}
 
 	fHalf = ((psLine->fWidth > RENDER_LINE_NARROWEST) ? psLine->fWidth : RENDER_LINE_NARROWEST) * 0.5f / fPixels;
-	fAlongX = sEnd.x / sEnd.z - sStart.x / sStart.z;
-	fAlongY = sEnd.y / sEnd.z - sStart.y / sStart.z;
+	fSpread = Spread(sStart.z);
+	fAlongX = sEnd.x / Spread(sEnd.z) - sStart.x / fSpread;
+	fAlongY = sEnd.y / Spread(sEnd.z) - sStart.y / fSpread;
 	fLength = sqrtf(fAlongX * fAlongX + fAlongY * fAlongY);
 	if (fLength * fPixels < RENDER_LINE_POINT)
 	{
 		for (i = 0; i < 4; i++)
 		{
-			sCorner.Init(sStart.x + aafSquare[i][0] * fHalf * sStart.z, sStart.y + aafSquare[i][1] * fHalf * sStart.z, sStart.z);
+			sCorner.Init(sStart.x + aafSquare[i][0] * fHalf * fSpread, sStart.y + aafSquare[i][1] * fHalf * fSpread, sStart.z);
 			ToWorld(&asCorners[i], &sCorner);
 		}
 		return true;
@@ -247,7 +294,7 @@ bool SRenderLinesView::Corners(SFloat32Vec3* asCorners, SRenderLine* psLine)
 	for (i = 0; i < 4; i++)
 	{
 		sCorner = ((i == 1) || (i == 2)) ? sEnd : sStart;
-		fSide = (i < 2) ? -sCorner.z : sCorner.z;
+		fSide = (i < 2) ? -Spread(sCorner.z) : Spread(sCorner.z);
 		sCorner.x -= fAlongY * fSide;
 		sCorner.y += fAlongX * fSide;
 		ToWorld(&asCorners[i], &sCorner);
@@ -401,7 +448,8 @@ float32 CRenderLines::FarthestFrom(SFloat32Vec3* psWhere)
 //////////////////////////////////////////////////////////////////////////
 //
 // False, leaving psHit as it was, if none is near enough.  It's one over
-// the depth that changes evenly along a line on the screen.
+// the depth that changes evenly along a line on the screen, or in a flat
+// view the depth.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CRenderLines::Hit(SRenderLinesView* psView, int32 x, int32 y, float32 fWithin, SRenderLinesHit* psHit)
@@ -439,7 +487,7 @@ bool CRenderLines::Hit(SRenderLinesView* psView, int32 x, int32 y, float32 fWith
 		{
 			fPixels = 0.0f;
 		}
-		fDepth = 1.0f / ((1.0f - fWhere) / sStart.z + fWhere / sEnd.z);
+		fDepth = psView->bFlat ? (sStart.z + (sEnd.z - sStart.z) * fWhere) : 1.0f / ((1.0f - fWhere) / sStart.z + fWhere / sEnd.z);
 		if (fPixels > fWithin)
 		{
 			continue;

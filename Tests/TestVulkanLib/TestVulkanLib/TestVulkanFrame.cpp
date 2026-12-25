@@ -182,6 +182,29 @@ static Ptr<CCamera> AddTestVulkanCamera(Ptr<CScene> pScene, float32 fX, float32 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many pixels of row y aren't the background, and the first.
+//
+//////////////////////////////////////////////////////////////////////////
+static int TestVulkanInRow(uint32* puiPixels, int y, int* piFirst)
+{
+	int	x;
+	int	iFound;
+
+	iFound = 0;
+	for (x = TEST_VULKAN_WIDTH - 1; x >= 0; x--)
+	{
+		if (puiPixels[y * TEST_VULKAN_WIDTH + x] != TEST_VULKAN_BACKGROUND)
+		{
+			*piFirst = x;
+			iFound++;
+		}
+	}
+	return iFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A red box turned about y, a green one turned about x and y, a half
 // transparent blue one in front, and a camera a little above them looking
 // along -z, the scene's first.
@@ -2164,6 +2187,53 @@ void TestVulkanFrameNoCamera(CVulkanRenderFactory* pcFactory)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An orthographic camera is drawn alike by both, with a line over the
+// scene: a box is as many pixels wide however far off it is, the width of
+// the view over how wide the camera sees.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameFlat(CVulkanRenderFactory* pcFactory)
+{
+	Ptr<CScene>		pScene;
+	Ptr<CCamera>	pCamera;
+	SFloat4x4		sWorld;
+	uint32*			puiRaster;
+	uint32*			puiVulkan;
+	int				iFirst;
+	int				iRasterFirst;
+	int				i;
+
+	pScene = TestVulkanScene();
+	pCamera = pScene->mapCameras.Get(0);
+	pCamera->meCameraType = CAT_Orthonormal;
+	pCamera->mfWidth = 6.0f;
+	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 3);
+
+	puiRaster = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	puiVulkan = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	for (i = 0; i < 2; i++)
+	{
+		pScene = OPMalloc<CScene>();
+		pCamera = AddTestVulkanCamera(pScene, 0, 0, 4);
+		pCamera->meCameraType = CAT_Orthonormal;
+		pCamera->mfWidth = 8.0f;
+		Float4x4Translation(&sWorld, 1.0f, 0.0f, (i == 0) ? 2.0f : -4.0f);
+		AddTestVulkanInstance(pScene, TestVulkanBox(2.0f, 1.0f, 1.0f, 0.5f, 0.0f), &sWorld);
+		TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, puiRaster, puiVulkan);
+		iFirst = 0;
+		iRasterFirst = 0;
+		AssertInt(TEST_VULKAN_WIDTH / 4, TestVulkanInRow(puiVulkan, TEST_VULKAN_HEIGHT / 2, &iFirst));
+		AssertInt(TEST_VULKAN_WIDTH / 2, iFirst);
+		AssertInt(TEST_VULKAN_WIDTH / 4, TestVulkanInRow(puiRaster, TEST_VULKAN_HEIGHT / 2, &iRasterFirst));
+		AssertInt(TEST_VULKAN_WIDTH / 2, iRasterFirst);
+	}
+	free(puiVulkan);
+	free(puiRaster);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What's here needs a device that has Vulkan 1.3.  With none it's said,
 // and there's nothing to test.
 //
@@ -2194,6 +2264,8 @@ void TestVulkanFrame(void)
 		AssertTrue(strlen(pRenderer->GetDeviceName()) > 0);
 		pRenderer = NULL;
 		TestVulkanFrameLikeRaster(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameFlat(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameTexture(&cFactory);
 		ObjectsFlush();

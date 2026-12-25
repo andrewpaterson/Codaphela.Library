@@ -432,6 +432,96 @@ void TestTurntableLookAndWalk(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What each named kind has to its right, up and towards it, as Max's have.
+// Changed to a flat one and back what's looked at is as wide, and one
+// turned is no longer the named one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTurntableKinds(void)
+{
+	static const float32	aafRight[TTK_Count][3] = { { 0, 0, 0 }, { 0, 0, 0 }, { 1, 0, 0 }, { 1, 0, 0 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+	static const float32	aafUp[TTK_Count][3] = { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, -1 }, { 0, 0, 1 }, { 0, 1, 0 }, { 0, 1, 0 }, { 0, 1, 0 }, { 0, 1, 0 } };
+	static const float32	aafTowards[TTK_Count][3] = { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { -1, 0, 0 }, { 1, 0, 0 } };
+	STurntable		sView;
+	STurntable		sWas;
+	SFloat4x4		sWorld;
+	SFloat32Vec3	sRow;
+	SFloat32Vec3	sPoint;
+	SFloat32Vec3	sAfter;
+	SFloat32Ray		sRay;
+	SFloat32Ray		sOther;
+	int32			i;
+
+	sView.Init();
+	AssertFalse(sView.IsFlat());
+	sView.fDistance = 5.0f;
+	sView.fRoll = 0.3f;
+	for (i = TTK_Top; i < TTK_Count; i++)
+	{
+		sView.SetKind((ETurntableKind)i);
+		AssertTrue(sView.IsFlat());
+		AssertTrue(sView.IsNamed());
+		sView.World(&sWorld);
+		sRow = TurntableRow(&sWorld.x);
+		AssertFloat3(SFloat32Vec3(aafRight[i][0], aafRight[i][1], aafRight[i][2]), &sRow, 5);
+		sRow = TurntableRow(&sWorld.y);
+		AssertFloat3(SFloat32Vec3(aafUp[i][0], aafUp[i][1], aafUp[i][2]), &sRow, 5);
+		sRow = TurntableRow(&sWorld.z);
+		AssertFloat3(SFloat32Vec3(aafTowards[i][0], aafTowards[i][1], aafTowards[i][2]), &sRow, 5);
+	}
+	AssertString("Perspective", GetTurntableKindName(TTK_Perspective));
+	AssertString("Right", GetTurntableKindName(TTK_Right));
+
+	//A point of the target's plane is under the same pixel flat or not.
+	sView.SetKind(TTK_Perspective);
+	sView.fYaw = 0.4f;
+	sView.fPitch = 0.6f;
+	sView.sTarget.Init(1, 2, 3);
+	AssertTrue(sView.ScreenToPlane(30, 20, 200, 100, &sPoint));
+	sView.SetKind(TTK_Flat);
+	AssertFloat(0.4f, sView.fYaw, 5);
+	AssertFalse(sView.IsNamed());
+	AssertFloat(2.0f * 5.0f * tanf(TURNTABLE_FOV * 0.5f), sView.GetWidth(), 4);
+	AssertTrue(sView.ScreenToPlane(30, 20, 200, 100, &sAfter));
+	AssertFloat3(sPoint, &sAfter, 4);
+
+	//Every ray goes the same way, from the point of the eye's plane.
+	AssertTrue(sView.ScreenRay(30, 20, 200, 100, &sRay));
+	AssertTrue(sView.ScreenRay(170, 90, 200, 100, &sOther));
+	AssertFloat3(sRay.sDirection, &sOther.sDirection, 6);
+	sRay.GetPoint(&sAfter, sView.fDistance);
+	AssertFloat3(sPoint, &sAfter, 4);
+
+	//Zoomed about a pixel, what's there stays there.
+	AssertTrue(sView.ZoomAbout(2.0f, 30, 20, 200, 100));
+	AssertFloat(2.5f, sView.fDistance, 5);
+	AssertTrue(sView.ScreenToPlane(30, 20, 200, 100, &sAfter));
+	AssertFloat3(sPoint, &sAfter, 4);
+
+	//Fitted, a sphere is as high as the view.
+	sView.Fit(&sPoint, 3.0f, 200, 100);
+	AssertFloat(12.0f, sView.GetWidth(), 4);
+
+	sView.SetKind(TTK_Top);
+	sWas = sView;
+	sView.Orbit(0, 0);
+	sView.Pan(10, 5, 200);
+	sView.Zoom(2.0f);
+	AssertInt(TTK_Top, sView.eKind);
+	sView.Orbit(1, 0);
+	AssertInt(TTK_Flat, sView.eKind);
+	AssertFloat(-TURNTABLE_ORBIT_RADIANS, sView.fYaw, 5);
+	sWas.Roll(0.1f);
+	AssertInt(TTK_Flat, sWas.eKind);
+
+	//A camera's, and a framed view, are in perspective.
+	sView.Frame(&sPoint, 1.0f);
+	AssertInt(TTK_Perspective, sView.eKind);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTurntable(void)
@@ -448,6 +538,7 @@ void TestTurntable(void)
 	TestTurntableScreenRay();
 	TestTurntableFitAndZoomAbout();
 	TestTurntableLookAndWalk();
+	TestTurntableKinds();
 
 	TestStatistics();
 }
