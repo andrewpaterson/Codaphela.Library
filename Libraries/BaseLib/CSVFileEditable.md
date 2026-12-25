@@ -5,11 +5,6 @@ cell can be changed, and cells added or taken out, after the row is read.  Nothi
 [`CCSVFileEditable::ReadLine`] fills it, splitting a line at the file's separator; an empty cell, as between two
 separators next to each other, is an empty string.
 
-### [`SCSVRowEditable::iFileOffset`]
-
-Meant for where the row starts in the file, but nothing sets it to that: Init and Kill set it to -1, and
-[`CCSVFileEditable::ReadLine`] leaves it, so every row read has -1.
-
 ### [`SCSVRowEditable::aszData`]
 
 The row's cells, in the order they are in the line.  [`CCSVFileEditable::ReadLine`] adds them, and Get, NumCells,
@@ -79,8 +74,8 @@ Reads the next line.  The three overloads differ in what they do with it:
 - ReadLine(CChars*) appends the next line to pszString, as [`CCSVFile::ReadLine`] does; it is here only so that the
   others don't hide it.
 - ReadLine(filePos, SCSVRowEditable*) seeks to iFileOffset first, unless it is -1, then reads the line and splits it
-  at the separator into psCSVRow's cells.  It doesn't set the row's iFileOffset, and it adds to the cells the row
-  already has, so psCSVRow is given initialised and empty.
+  at the separator into psCSVRow's cells.  It adds to the cells the row already
+  has, so psCSVRow is given initialised and empty.
 
 - `iFileOffset`: where in the file to read the line from, or -1 to read on from where the last read ended.
 - `psCSVRow`: an initialised row, which gets the cells.
