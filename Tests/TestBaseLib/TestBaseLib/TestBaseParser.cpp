@@ -22,6 +22,7 @@ class CTestBaseParser : public CBaseParser
 public:
 	ETristate	MakeError(const char* szError) { return Error(szError); }
 	CLogger*	GetLogger(void) { return mpcLogger; }
+	ETextParseError	GetParseError(void) { return mcParser.meError; }
 };
 
 
@@ -226,6 +227,25 @@ void TestParsersPositions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An error found at the end of the text is a syntax error too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBaseParserErrorKind(void)
+{
+	CTestBaseParser	cParser;
+	SLogConfig		sLogConfig;
+
+	cParser.Init("", "InMemory", &gcLogger, SkipCPPWhitespace, ParseCPPString, ParseCPPExactIdentifier, ParseCPPIdentifier);
+	sLogConfig = gcLogger.SetSilent();
+	AssertInt(TRIERROR, cParser.MakeError("Expected a greeting"));
+	gcLogger.SetConfig(&sLogConfig);
+	AssertInt(TPE_SyntaxError, cParser.GetParseError());
+	cParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBaseParser(void)
@@ -237,6 +257,7 @@ void TestBaseParser(void)
 	TestParsersNesting();
 	TestParsersCarriageReturn();
 	TestParsersPositions();
+	TestBaseParserErrorKind();
 
 	DataMemoryKill();
 	TestStatistics();
