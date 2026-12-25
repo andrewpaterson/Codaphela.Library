@@ -61,7 +61,7 @@ mirror below.  A place outside the envelope is zero.
 ### [`CFloat64SkylineMatrix::Factor`]
 
 Factors the matrix into L, where A = L L', in place: the values become L's, row by row.  It stops at the first
-row whose diagonal comes out zero or less, leaving the rows before it factored and the rest not.
+row whose diagonal comes out zero, less or a NaN, leaving the rows before it factored and the rest not.
 
 - Returns: false if the matrix isn't positive definite; it is then neither A nor L.
 

@@ -421,6 +421,32 @@ void TestFloat64SparseMatrixLeastSquaresDirect(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A NaN is no matrix's factor.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFloat64SkylineMatrixNaN(void)
+{
+	CFloat64SkylineMatrix	cMatrix;
+	int						aiFirsts[2] = {0, 0};
+
+	cMatrix.Init(aiFirsts, 2);
+	cMatrix.Add(0, 0, 4.0);
+	cMatrix.Add(1, 0, 1.0);
+	cMatrix.Add(1, 1, 2.0);
+	AssertTrue(cMatrix.Factor());
+	cMatrix.Kill();
+
+	cMatrix.Init(aiFirsts, 2);
+	cMatrix.Add(0, 0, 4.0);
+	cMatrix.Add(1, 0, sqrt(-1.0));
+	cMatrix.Add(1, 1, 2.0);
+	AssertFalse(cMatrix.Factor());
+	cMatrix.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFloat64SparseMatrix(void)
@@ -433,6 +459,7 @@ void TestFloat64SparseMatrix(void)
 	TestFloat64SparseMatrixSkyline();
 	TestFloat64SparseMatrixColumnOrder();
 	TestFloat64SparseMatrixLeastSquaresDirect();
+	TestFloat64SkylineMatrixNaN();
 
 	TestStatistics();
 }

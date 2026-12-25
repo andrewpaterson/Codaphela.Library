@@ -141,8 +141,9 @@ bool CFloat64SkylineMatrix::Factor(void)
 		{
 			fSum -= pafRow[k] * pafRow[k];
 		}
-		if (fSum <= 0.0)
+		if (!(fSum > 0.0))
 		{
+			//Or a NaN.
 			return false;
 		}
 		pafRow[i] = sqrt(fSum);
