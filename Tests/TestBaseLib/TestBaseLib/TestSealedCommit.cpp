@@ -978,25 +978,11 @@ void SealedTeller(void* pvData)
 void SealedAuditor(void* pvData)
 {
 	SSealedBankThread*	psData;
-	CReadTransaction*	pcRead;
-	int					i;
-	int					iBalance;
-	int					iTotal;
 
 	psData = (SSealedBankThread*)pvData;
 	do
 	{
-		pcRead = psData->pcDatabase->BeginReadTransaction();
-		iTotal = 0;
-		for (i = 0; i < SEALED_ACCOUNTS; i++)
-		{
-			iBalance = 0;
-			pcRead->Get((OIndex)(i + 1), &iBalance);
-			iTotal += iBalance;
-			ThreadYield();
-		}
-		SafeKill(pcRead);
-		psData->iWrong += (iTotal != SEALED_ACCOUNTS * SEALED_BALANCE) ? 1 : 0;
+		psData->iWrong += (CountAccounts(psData->pcDatabase, SEALED_ACCOUNTS) != SEALED_ACCOUNTS * SEALED_BALANCE) ? 1 : 0;
 		psData->iAudits++;
 	}
 	while (psData->pcFinished->Get() == 0);

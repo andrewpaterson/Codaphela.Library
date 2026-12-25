@@ -53,6 +53,7 @@ protected:
 	CMutex							mcSessionMutex;		//Guards the session's and the direct calls' fields.  Never held through a call.
 	CConditionVariable				mcSessionFinished;	//What an Open waits on.
 	CConditionVariable				mcDirectCallEnded;	//What a direct call waits on while another is under way.
+	//noinspection LockConsistency: it locks its own mutex over its fields.
 	CCommitThread					mcCommitThread;		//Commits what the session has sealed (StartCommit).
 	CWriteTransaction*				mpcSession;
 	int								miSessionThread;

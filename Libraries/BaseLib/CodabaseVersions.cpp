@@ -318,19 +318,7 @@ void CCodabaseVersions::RemoveUpTo(int64 iOldestSnapshot)
 //////////////////////////////////////////////////////////////////////////
 void CCodabaseVersions::GetIndices(CArrayOIndex* paoi)
 {
-	SMapIterator	sIter;
-	void*			pvKey;
-	void*			pvData;
-	size			iKeySize;
-	size			iDataSize;
-	bool			bExists;
-
-	bExists = mcRecords.StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
-	while (bExists)
-	{
-		paoi->Add(*((OIndex*)pvKey));
-		bExists = mcRecords.Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
-	}
+	AddMapIndices(&mcRecords, paoi);
 }
 
 
@@ -340,20 +328,7 @@ void CCodabaseVersions::GetIndices(CArrayOIndex* paoi)
 //////////////////////////////////////////////////////////////////////////
 void CCodabaseVersions::GetNames(CArrayChars* paszNames)
 {
-	SMapIterator	sIter;
-	void*			pvKey;
-	void*			pvData;
-	size			iKeySize;
-	size			iDataSize;
-	bool			bExists;
-
-	//String map keys keep their terminating zero.
-	bExists = mcNames.StartIteration(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
-	while (bExists)
-	{
-		paszNames->Add((char*)pvKey);
-		bExists = mcNames.Iterate(&sIter, &pvKey, &iKeySize, &pvData, &iDataSize);
-	}
+	AddMapNames(&mcNames, paszNames);
 }
 
 

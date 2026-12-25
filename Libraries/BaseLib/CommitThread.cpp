@@ -225,7 +225,8 @@ void CCommitThread::Run(void* pvCommitThread)
 //////////////////////////////////////////////////////////////////////////
 void CCommitThread::Run(void)
 {
-	bool	bResult;
+	bool		bResult;
+	CMapBlock*	pcRecords;
 
 	mcMutex.Lock();
 	for (;;)
@@ -240,8 +241,9 @@ void CCommitThread::Run(void)
 		}
 
 		meSealed = SC_Committing;
+		pcRecords = mpcRecords;
 		mcMutex.Unlock();
-		bResult = mpcCodabase->CommitWriteSet(mpcRecords);
+		bResult = mpcCodabase->CommitWriteSet(pcRecords);
 		mcMutex.Lock();
 
 		if (bResult)

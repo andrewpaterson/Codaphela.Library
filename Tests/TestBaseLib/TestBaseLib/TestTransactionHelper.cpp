@@ -133,3 +133,30 @@ void AssertReadString(CReadTransaction* pcRead, OIndex oi, const char* szExpecte
 	AssertString(szExpected, szResult);
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the ints at indices 1 to iNumAccounts add up to in one snapshot, read while
+// other threads change them.
+//
+//////////////////////////////////////////////////////////////////////////
+int CountAccounts(CCodabase* pcDatabase, int iNumAccounts)
+{
+	CReadTransaction*	pcRead;
+	int					i;
+	int					iBalance;
+	int					iTotal;
+
+	pcRead = pcDatabase->BeginReadTransaction();
+	iTotal = 0;
+	for (i = 0; i < iNumAccounts; i++)
+	{
+		iBalance = 0;
+		pcRead->Get((OIndex)(i + 1), &iBalance);
+		iTotal += iBalance;
+		ThreadYield();
+	}
+	SafeKill(pcRead);
+	return iTotal;
+}
+

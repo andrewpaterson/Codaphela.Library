@@ -25,6 +25,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "PrimitiveTypes.h"
 #include "ArrayTemplatePrimitive.h"
 
+
+class CMapBlock;
+class CArrayChars;
+
+
 typedef int64 OIndex;
 //Lists of indices (all the objects in a codabase, a transaction's changes) can pass 64KB with a 16 bit size.
 typedef CArrayLargeTemplatePrimitive<OIndex>	CArrayOIndex;
@@ -43,6 +48,8 @@ typedef CArrayLargeTemplatePrimitive<OIndex>	CArrayOIndex;
 
 bool	IsValidIndex(OIndex oi);
 char*	IndexToString(OIndex oi);
+void	AddMapIndices(CMapBlock* pcMap, CArrayOIndex* paoi);
+void	AddMapNames(CMapBlock* pcMap, CArrayChars* paszNames);
 
 
 #endif // __INDEXED_GENERAL_H__
