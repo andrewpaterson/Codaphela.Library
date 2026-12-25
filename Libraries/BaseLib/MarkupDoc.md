@@ -29,8 +29,8 @@ adds each), that haven't been joined.  FixReferences walks it and takes out thos
 ### [`CMarkupDoc::macSubstitutes`]
 
 The substitutes this document's DOCTYPE declared, each holding one count of its substitute
-([`CMarkupSubstitute::AddRef`]).  Kill lets go of them.  Finding a substitute by name doesn't use this list: the
-markup's lists are searched ([`CMarkup::GetSubstitute`]), so a name declared in any file of the tree serves every
+([`CMarkupSubstitute::AddRef`]).  Kill lets go of them.  GetSubstitute searches this list first, and then the
+markup's ([`CMarkup::GetSubstitute`]), so a name declared in any file of the tree serves every
 file.
 
 ### [`CMarkupDoc::mpcMarkup`]
@@ -91,7 +91,7 @@ Adds pcRef to the references FixReferences will join.  [`CMarkupTag::AppendNamed
 ### [`CMarkupDoc::FixReferences`]
 
 Joins each named reference in the document to what its name stands for.  For each it finds the substitute of that name
-in the markup ([`CMarkup::GetSubstitute`]), allocates a [`CMarkupRefText`] or a [`CMarkupRefDoc`] that holds the
+(GetSubstitute), allocates a [`CMarkupRefText`] or a [`CMarkupRefDoc`] that holds the
 substitute, swaps it into the reference's place among its parent's children, then kills the named reference and frees
 its memory.  After it [`CMarkupTag::GetText`] and [`CMarkupTag::GetTag`] read through the references as if the
 entity's text or root tag were there.
@@ -110,6 +110,14 @@ earlier call couldn't join because their names weren't declared yet.
 
 Adds pcSubstitute to the substitutes the document declared and counts the document as a holder of it.  [`CXMLFile`]
 calls it for each entity of a DOCTYPE.
+
+### [`CMarkupDoc::GetSubstitute`]
+
+Returns the substitute szName stands for in this document: the first of that name the document declared itself, as XML
+has it, and otherwise the first the whole markup has ([`CMarkup::GetSubstitute`]).  So two files of one tree may each
+declare a name for something of their own, and a file may use a name that only the file including it declares.
+
+- Returns: the substitute; NULL if no file declares the name.
 
 ### [`CMarkupDoc::GetMarkup`]
 

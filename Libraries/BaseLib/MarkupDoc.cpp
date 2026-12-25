@@ -179,6 +179,29 @@ void CMarkupDoc::AddSubstitute(CMarkupSubstitute* pcSubstitute)
 
 
 //////////////////////////////////////////////////////////////////////////
+//
+// The substitute this document declared by that name, else any of the
+// markup's: a file may refer to what the file that includes it declared.
+//
+//////////////////////////////////////////////////////////////////////////
+CMarkupSubstitute* CMarkupDoc::GetSubstitute(char* szName)
+{
+	CMarkupSubstitute*	pcSubstitute;
+	size				i;
+
+	for (i = 0; i < macSubstitutes.NumElements(); i++)
+	{
+		pcSubstitute = *macSubstitutes.Get(i);
+		if (pcSubstitute->Is(szName))
+		{
+			return pcSubstitute;
+		}
+	}
+	return mpcMarkup->GetSubstitute(szName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
 // Those of the documents it refers to are joined too, each before it is
 // referred to: one that refers back to a document being joined is refused, as
 // the tree would never end.
@@ -202,7 +225,7 @@ bool CMarkupDoc::FixReferences(void)
 		if (pcRef->IsNamedRef())
 		{
 			pcNamedRef = (CMarkupNamedRef*)pcRef;
-			pcSubstitute = mpcMarkup->GetSubstitute(pcNamedRef->mszName.Text());
+			pcSubstitute = GetSubstitute(pcNamedRef->mszName.Text());
 			if (!pcSubstitute)
 			{
 				gcLogger.Error2(__METHOD__, " Entity [", pcNamedRef->mszName.Text(), "] isn't declared.", NULL);

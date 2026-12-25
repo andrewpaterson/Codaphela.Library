@@ -372,6 +372,46 @@ void TestXMLFileReferencesInIncluded(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two files that declare the same entity name each have their own, and a file may use a name only the other declares.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLFileSameEntityName(void)
+{
+	CXMLFile	cXMLFile;
+	CTextFile	cText;
+	CFileUtil	cFileUtil;
+	CChars		sz;
+
+	cFileUtil.RemoveDir("Output/XMLFile");
+	AssertTrue(cFileUtil.TouchDir("Output/XMLFile"));
+	cText.Init("<!DOCTYPE A [\n<!ENTITY who \"outer\">\n<!ENTITY both \"shared\">\n<!ENTITY part SYSTEM \"Part.xml\">\n]>\n<A><Name>&who;</Name>&part;</A>\n");
+	AssertTrue(cText.Write("Output/XMLFile/Main.xml"));
+	cText.Kill();
+	cText.Init("<!DOCTYPE Part [\n<!ENTITY who \"inner\">\n]>\n<Part><Name>&who;</Name><Other>&both;</Other></Part>\n");
+	AssertTrue(cText.Write("Output/XMLFile/Part.xml"));
+	cText.Kill();
+
+	cXMLFile.Init();
+	AssertTrue(cXMLFile.Read("Main.xml", "Output/XMLFile"));
+	sz.Init();
+	cXMLFile.mcMarkup.GetRootTag()->GetTag("Name")->GetText(&sz);
+	AssertString("outer", sz.Text());
+	sz.Kill();
+	sz.Init();
+	cXMLFile.mcMarkup.GetRootTag()->GetTag("Part")->GetTag("Name")->GetText(&sz);
+	AssertString("inner", sz.Text());
+	sz.Kill();
+	sz.Init();
+	cXMLFile.mcMarkup.GetRootTag()->GetTag("Part")->GetTag("Other")->GetText(&sz);
+	AssertString("shared", sz.Text());
+	sz.Kill();
+	cXMLFile.Kill();
+	cFileUtil.RemoveDir("Output/XMLFile");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLFile(void)
@@ -386,6 +426,7 @@ void TestXMLFile(void)
 
 	DataMemoryKill();
 	TestXMLFileReferencesInIncluded();
+	TestXMLFileSameEntityName();
 
 	TestStatistics();
 }

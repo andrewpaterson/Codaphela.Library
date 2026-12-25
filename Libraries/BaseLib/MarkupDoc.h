@@ -61,6 +61,7 @@ public:
 	bool			FixReferences(void);
 
 	void			AddSubstitute(CMarkupSubstitute* pcSubstitute);
+	CMarkupSubstitute*	GetSubstitute(char* szName);
 
 	CMarkup*		GetMarkup(void) const;
 

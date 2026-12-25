@@ -115,7 +115,8 @@ It keeps the entities a DOCTYPE declares as [`CXMLEntity`]s, and [`CXMLFile`] ma
 document when the parse is done.  An internal entity is its text.  An external one names another XML file, from the
 directory of the file that declares it, which is read as a document of its own.  A name that leads out of the first
 file's directory fails the read unless the program allows any folder, and a file that includes itself always does.
-[`CMarkupDoc::FixReferences`] then joins each reference in the tree to its substitute.
+[`CMarkupDoc::FixReferences`] then joins each reference in the tree to its substitute.  A name is first looked for among
+what its own file declares, so two files may use one name for different things, and then among every file's.
 
 [`CXMLWriter`] escapes text and attribute values as it writes them, and indents each level.  `Init(false)` leaves the
 XML declaration out, for an SVG put into an HTML page, and [`CXMLWriter::InlineText`] writes an element's only text on
