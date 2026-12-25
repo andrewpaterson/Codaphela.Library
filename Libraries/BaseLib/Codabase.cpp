@@ -652,7 +652,7 @@ void CCodabase::EndDirectCall(void)
 	}
 	if (miOpensWaiting > 0)
 	{
-		//An Open waits for the call as well as for the session, and Close woke it while its own call was under way.
+		//An Open waits for the call as well as for the session, so it looks again now that the call has ended.
 		mcSessionFinished.WakeAll();
 	}
 	mcSessionMutex.Unlock();
