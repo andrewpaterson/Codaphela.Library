@@ -22,8 +22,8 @@ function table are guarded by these.
 
 ### [`CSpinLock::miLocked`]
 
-The lock: 0 unlocked, 1 locked.  It is read and written only through [`AtomicLoad`], [`AtomicStore`] and
-[`AtomicExchange`].
+The lock: 0 unlocked, 1 locked.  The functions that threads share read and write it only through [`AtomicLoad`],
+[`AtomicStore`] and [`AtomicExchange`].  Init and Kill, which no other thread may be using the lock during, assign it.
 
 ### [`CSpinLock::Init`]
 

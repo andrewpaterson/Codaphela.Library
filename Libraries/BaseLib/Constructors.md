@@ -11,7 +11,8 @@ allocates, or keeps a pointer to itself, would be wrong made this way.
 [`gcConstructors`] is the one every library shares.  [`MemoryInit`] initialises it and [`MemoryKill`] kills it.  Its
 users:
 
-- [`CMallocators::Read`] and [`CDataOrderers::Read`] make the mallocator or the orderer a file names.
+- [`CMallocators::Read`] makes the local mallocator a file names; a global one is the registered one, not a new object.
+- [`CDataOrderers::Read`] makes the orderer a file names.
 - StandardLib adds each class as it is registered ([`CClasses`]) and [`CUnknowns`] constructs its objects from
   their names, in its own mallocator's memory.
 

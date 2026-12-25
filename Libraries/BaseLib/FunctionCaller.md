@@ -4,9 +4,9 @@ The stand-in class that pointers to single inheritance members are kept as.  It 
 function to call later, without knowing its class, keeps it as a pointer to a member of this class, and calls it by
 casting the object to a CFunctionCaller too.
 
-The header includes three generated files of pointer types, 4,686 in each: every return type among `void`,
-`#!text int`, [`int16`], `char`, `float` and a pointer, with every list of up to four parameters of those five
-types.  [`FunctionCaller_ThisCall.inl`] has them as members of this class ([`ThisCall_Void_Void`],
+The header includes three generated files of pointer types, 4,686 in each: each of six return types (`void`,
+`#!text int`, [`int16`], `char`, `float` and a pointer) with every list of up to four parameters of the five that
+aren't `void`.  [`FunctionCaller_ThisCall.inl`] has them as members of this class ([`ThisCall_Void_Void`],
 [`ThisCall_Int_PointerInt`]), [`FunctionCaller_ThisMultiCall.inl`] as members of
 [`CFunctionCallerMultipleInheritance`], and [`FunctionCaller_C_Call.inl`] as C functions ([`CCall_Void_Void`]).
 

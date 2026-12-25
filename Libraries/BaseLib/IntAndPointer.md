@@ -6,13 +6,14 @@ the collections fill it and read it.
 
 ### [`SIntAndPointer::pvData`]
 
-The pointer.  The struct doesn't own what it points at.  [`CArrayIntAndPointer`] finds an element by comparing
-this field alone.
+The pointer.  The struct doesn't own what it points at.  [`CArrayIntAndPointer::Remove`] finds an element by comparing
+this field alone; [`CArrayIntAndPointer::AddIfUnique`] compares the type number as well.
 
 ### [`SIntAndPointer::uiType`]
 
 What pvData points at, as a number of the holder's choosing: it needn't be a type registered anywhere (an
 [`EPrimitiveType`], say), and nothing in the struct or its collections reads a meaning into it.
+[`CArrayIntAndPointer::AddIfUnique`] only compares it.
 
 ## [`SNameIntAndPointer`]
 

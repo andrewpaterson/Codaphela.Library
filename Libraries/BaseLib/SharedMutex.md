@@ -5,9 +5,10 @@ A reader/writer lock between the threads of one process.  It is held by any numb
 and a shared hold can't be made into an exclusive one: a thread that asks for it alone while holding it shared
 waits for itself.
 
-A thread waiting to hold it alone makes the threads that ask for it shared after it wait too, on every target:
-Windows' SRW lock does so, Linux's is asked to, and the kernal's counts the waiting writers.  So a writer is never
-starved, at a cost: one long shared hold with a writer waiting holds up every reader that comes after.
+A thread waiting to hold it alone makes the threads that ask for it shared after it wait too: Linux's lock is asked to,
+where the C library is glibc, and the kernal's counts the waiting writers.  So readers can't starve a writer, at a cost:
+one long shared hold with a writer waiting holds up every reader that comes after.  Which thread Windows' SRW lock lets
+in first is Windows' own choice.
 
 The system's own object is kept in maMutex, so the header includes none of the system's:
 
@@ -39,7 +40,7 @@ Destroys the system's lock (Linux's; the others have nothing to destroy).  No th
 ### [`CSharedMutex::Lock`]
 
 Takes the lock alone, sleeping until no thread holds it, shared or alone.  While it waits, later LockShared calls
-wait behind it.
+wait behind it (on Windows, if the system chooses to).
 
 ### [`CSharedMutex::Unlock`]
 
@@ -47,8 +48,8 @@ Lets go of a hold taken with Lock, and wakes the threads waiting.
 
 ### [`CSharedMutex::LockShared`]
 
-Takes the lock shared, with any other threads that hold it shared.  It sleeps while a thread holds it alone or
-waits to.
+Takes the lock shared, with any other threads that hold it shared.  It sleeps while a thread holds it alone, and while
+one waits to, as Lock says.
 
 ### [`CSharedMutex::UnlockShared`]
 
