@@ -422,45 +422,38 @@ size CMapBlock::NonNullElements(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The first key and its data in the map's order, false if it is empty.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMapBlock::StartIteration(SMapIterator* psIterator, void** ppvKey, size* piKeySize, void** ppvData, size* piDataSize)
 {
-	SMNode**	ppsNode;
-	void*		pvKey;
-	void*		pvData;
-	SMNode*		psNode;
-
-	ppsNode = (SMNode**)mapArray.StartIteration(psIterator);
-	if (!ppsNode)
-	{
-		return false;
-	}
-
-	psNode = *ppsNode;
-	pvKey = RemapSinglePointer(psNode, sizeof(SMNode));
-	pvData = RemapSinglePointer(pvKey, psNode->iKeySize);
-	SafeAssign(ppvKey, pvKey);
-	SafeAssign(ppvData, pvData);
-	SafeAssign(piKeySize, psNode->iKeySize);
-	SafeAssign(piDataSize, psNode->iValueSize);
-
-	return true;
+	return GetIterated((SMNode**)mapArray.StartIteration(psIterator), ppvKey, piKeySize, ppvData, piDataSize);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The next key and its data, false after the last.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMapBlock::Iterate(SMapIterator* psIterator, void** ppvKey, size* piKeySize, void** ppvData, size* piDataSize)
 {
+	return GetIterated((SMNode**)mapArray.Iterate(psIterator), ppvKey, piKeySize, ppvData, piDataSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The key and the data of the node an iteration has reached, each given
+// if asked for; false if ppsNode is NULL, the iteration's end.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMapBlock::GetIterated(SMNode** ppsNode, void** ppvKey, size* piKeySize, void** ppvData, size* piDataSize)
+{
 	void*		pvKey;
 	void*		pvData;
 	SMNode*		psNode;
-	SMNode**	ppsNode;
 
-	ppsNode = (SMNode**)mapArray.Iterate(psIterator);
 	if (!ppsNode)
 	{
 		return false;

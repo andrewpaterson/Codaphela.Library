@@ -409,6 +409,13 @@ put in with PutInSorted, whose key it finds it can't have.
 Merges the holding arrays into the sorted array ([`CArrayBlockSorted::InsertHoldingIntoSorted`]).  Pack and
 WriteMapBlockHeader call it.
 
+### [`CMapBlock::GetIterated`]
+
+Hands back the key and the value of the node a walk has reached, for StartIteration and Iterate.
+
+- `ppsNode`: the walk's place in the map's array, NULL at its end.
+- Returns: false if ppsNode is NULL, the outputs left as they were.
+
 ### [`CMapBlock::WriteData`]
 
 Writes the key and then the value of the node pvData, as many bytes as its sizes say.  It is the map's own writer,
