@@ -5,6 +5,7 @@
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/MemoryFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/CodabaseFactory.h"
 #include "BaseLib/Codabase.h"
@@ -826,6 +827,60 @@ void TestWriteTransactionUncommittedBytes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A record found by its name whose lock is refused isn't said not to exist.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWriteTransactionSetNameRefused(void)
+{
+	CCodabase*			pcDatabase;
+	CWriteTransaction*	pcTransaction;
+	CWriteTransaction*	pcHolder;
+	SLogConfig			sLogConfig;
+	CMemoryFile			cLog;
+	CFileUtil			cFileUtil;
+	char				szData[] = "Data";
+	char				szLog[1024];
+
+	pcDatabase = CreateTransactionTestCodabase(WRITE_TRANSACTION_DIR, DS_No);
+	pcTransaction = pcDatabase->BeginWriteTransaction();
+	AssertTrue(pcTransaction->Put(100LL, "Name", szData, 5));
+	AssertTrue(pcTransaction->Commit());
+	SafeKill(pcTransaction);
+	pcTransaction = pcDatabase->BeginWriteTransaction();
+	pcHolder = pcDatabase->BeginWriteTransaction();
+	AssertTrue(pcHolder->Lock(100LL, LM_Exclusive));
+
+	//The older transaction would wait for one of its own thread.
+	sLogConfig = gcLogger.SetSilent();
+	cLog.Init();
+	gcLogger.AddOutput(&cLog);
+	AssertFalse(pcTransaction->Set("Name", szData, 5));
+	AssertFalse(pcTransaction->Set("Missing", szData, 5));
+	gcLogger.RemoveOutput(&cLog);
+	gcLogger.SetConfig(&sLogConfig);
+	AssertFalse(pcTransaction->HasDied());
+
+	memset(szLog, 0, sizeof(szLog));
+	AssertTrue(cLog.Open(EFM_Read));
+	cLog.Read(szLog, 1, sizeof(szLog) - 1);
+	AssertTrue(cLog.Close());
+	cLog.Kill();
+	AssertNotNull(strstr(szLog, "Cannot lock Index [100]"));
+	AssertNull(strstr(szLog, "Cannot Set Name [Name]"));
+	AssertNotNull(strstr(szLog, "Cannot Set Name [Missing].  It does not exist."));
+
+	pcHolder->Abort();
+	SafeKill(pcHolder);
+	pcTransaction->Abort();
+	SafeKill(pcTransaction);
+	AssertFalse(pcDatabase->IsFailed());
+	SafeKill(pcDatabase);
+	AssertTrue(cFileUtil.RemoveDir(WRITE_TRANSACTION_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWriteTransaction(void)
@@ -850,6 +905,7 @@ void TestWriteTransaction(void)
 	TestWriteTransactionLongName();
 	TestWriteTransactionIterationRefused();
 	TestWriteTransactionCodabaseKilled();
+	TestWriteTransactionSetNameRefused();
 
 	TestStatistics();
 	DataMemoryKill();

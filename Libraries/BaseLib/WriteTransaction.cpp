@@ -524,8 +524,9 @@ bool CWriteTransaction::Set(const char* szName, void* pvData, lsize uiDataSize)
 	}
 	if (!FindAndLock(szName, LM_Exclusive, &oi))
 	{
-		if (mbDied)
+		if (oi != INVALID_O_INDEX)
 		{
+			//It exists: the transaction died, or LockOrDie has logged why it wasn't given the lock.
 			return false;
 		}
 		return gcLogger.Error2(__METHOD__, " Cannot Set Name [", StringToString(szName), "].  It does not exist.", NULL);
