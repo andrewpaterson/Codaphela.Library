@@ -19,13 +19,13 @@ bool CIndexTree::Init(CLifeInit<CMallocator> cMalloc, EIndexKeyReverse eKeyRever
 	muiSizeofDataNode = uiSizeofDataNode;
 	muiSizeofNodePtr = uiSizeofNodePtr;
 	bResult = true;
-	if (iMaxKeySize > MAX_KEY_SIZE)
+	if ((iMaxKeySize == 0) || (iMaxKeySize > MAX_KEY_SIZE))
 	{
 		gcLogger.Error2(__METHOD__, " Max Key size [", SizeToString(iMaxKeySize), "] must be positive and <= [", SizeToString(MAX_KEY_SIZE), "].", NULL);
 		iMaxKeySize = MAX_KEY_SIZE;
 		bResult = false;
 	}
-	if (iMaxDataSize > MAX_DATA_SIZE)
+	if ((iMaxDataSize == 0) || (iMaxDataSize > MAX_DATA_SIZE))
 	{
 		gcLogger.Error2(__METHOD__, " Data size [", SizeToString(iMaxDataSize), "] must be positive and <= [", SizeToString(MAX_DATA_SIZE), "].", NULL);
 		iMaxDataSize = MAX_DATA_SIZE;

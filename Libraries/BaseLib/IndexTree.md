@@ -90,8 +90,8 @@ Initialises the settings; the derived tree's Init calls it and then makes its ro
 the orderer as their [`CLifeInit`]s say, and tells the orderer, if there is one, that this is its tree
 ([`CIndexTreeDataOrderer::SetIndexTree`]).
 
-A limit that is too big is logged as an error and set to the most allowed, and the tree is initialised all the same.
-The error's text says a limit must be positive, but 0 is accepted.
+A limit that is 0 or too big is logged as an error and set to the most allowed, and the tree is initialised all the
+same.
 
 - `cMalloc`: the mallocator for the nodes, and whether the tree kills and frees it.
 - `eKeyReverse`: whether keys are walked from their last byte.
@@ -101,7 +101,7 @@ The error's text says a limit must be positive, but 0 is accepted.
 - `iMaxDataSize`: the most bytes of data a key may have.
 - `iMaxKeySize`: the longest key.
 - `cDataOrderer`: the data orderer, or a null [`CLifeInit`] for none.
-- Returns: false if a limit was too big.  Neither derived tree looks at it.
+- Returns: false if a limit was 0 or too big.  Neither derived tree looks at it.
 
 ### [`CIndexTree::Kill`]
 
