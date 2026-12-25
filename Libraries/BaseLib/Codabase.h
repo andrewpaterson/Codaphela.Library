@@ -41,7 +41,9 @@ protected:
 	bool							mbStarted;
 	bool							mbControllerInitialised;
 	CMutex							mcMutex;			//Held for each operation.  Even reads change the caches.
+	//noinspection LockConsistency: waited on and woken with mcMutex held, which EndBracketLocked's callers lock.
 	CConditionVariable				mcWritten;			//What LockWritten waits on.
+	//noinspection LockConsistency: read and written with mcMutex held, as mcWritten.
 	bool							mbWriting;			//A commit is writing the files, without mcMutex.  The store may be read and not changed.
 	bool							mbWritesHeld;		//For a test: it waits before it writes them.
 	bool							mbFailed;			//A commit failed part way.  No more writes until restarted.

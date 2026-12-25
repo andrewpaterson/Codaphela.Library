@@ -44,6 +44,7 @@ bool IsValidIndex(OIndex oi)
 // Adds the keys of a map whose keys are indices.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: AddMapNames's walk, of keys of another type into another type of array.
 void AddMapIndices(CMapBlock* pcMap, CArrayOIndex* paoi)
 {
 	SMapIterator	sIter;
@@ -67,6 +68,7 @@ void AddMapIndices(CMapBlock* pcMap, CArrayOIndex* paoi)
 // Adds the keys of a map whose keys are text, which keep their terminating zero.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: AddMapIndices's walk, of keys of another type into another type of array.
 void AddMapNames(CMapBlock* pcMap, CArrayChars* paszNames)
 {
 	SMapIterator	sIter;
