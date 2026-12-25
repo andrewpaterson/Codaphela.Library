@@ -125,6 +125,25 @@ Ptr<CComponent> CRoundedCorners::FindComponentAt(int x, int y)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Of what lies outside the corners.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRoundedCorners::SetColour(ARGB32 sColour)
+{
+	CRoundedCornerCanvasDraw*	pcDraw;
+	int							i;
+
+	for (i = 0; i < RC_NumCorners; i++)
+	{
+		pcDraw = (CRoundedCornerCanvasDraw*)&maCorners.Get(i)->GetCanvasDraw();
+		pcDraw->SetColour(sColour);
+		maCorners.Get(i)->Invalidate();
+	}
+}
+
+
 int32 CRoundedCorners::GetRadius(void) const { return miRadius; }
 Ptr<CCanvas> CRoundedCorners::GetCorner(ERoundedCorner eCorner) { return maCorners.Get(eCorner); }
 

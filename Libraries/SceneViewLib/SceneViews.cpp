@@ -25,7 +25,6 @@ SOFTWARE.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/FillContainer.h"
-#include "WindowLib/GridContainer.h"
 #include "WindowLib/MenuContainer.h"
 #include "WindowLib/Window.h"
 #include "SceneViews.h"
@@ -165,7 +164,7 @@ void CSceneViews::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* p
 	CSplitContainer::Init(pWindow, pTheme, false);
 	mpTheme = pTheme;
 	mpcStatus = pcStatus;
-	muiFrame = pTheme->GetColour(TC_SplitSash);
+	muiFrame = pTheme->GetColour(TC_DockIsland);
 	muiActiveFrame = pTheme->GetColour(TC_Accent);
 	muiActive = SCENE_VIEWS_PERSPECTIVE;
 	mbOne = false;
@@ -180,9 +179,11 @@ void CSceneViews::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* p
 		mapRows[i / SCENE_VIEWS_ACROSS] = OTMalloc<CSplitContainer>(pWindow, pTheme, true);
 		mapRows[i / SCENE_VIEWS_ACROSS]->SetAlignment(CSH_Stretch, CSV_Stretch);
 		mapRows[i / SCENE_VIEWS_ACROSS]->SetComponents(pLeft, pRight);
+		SetGap(mapRows[i / SCENE_VIEWS_ACROSS]);
 		mapRows[i / SCENE_VIEWS_ACROSS]->GetShareEvent()->Add(this, &CSceneViews::RowShared);
 	}
 	SetComponents(mapRows[0], mapRows[1]);
+	SetGap(this);
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	ShowActive();
 
@@ -190,16 +191,23 @@ void CSceneViews::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* p
 }
 
 
+void CSceneViews::SetGap(Ptr<CSplitContainer> pSplit) { pSplit->SetSash(mpTheme->GetColour(TC_DockSash), mpTheme->GetMetric(TM_DockSashSize)); }
+
+
 //////////////////////////////////////////////////////////////////////////
 //
-// A view with its caption in its corner, and the frame's colour behind it.
+// A view with its caption in its corner, and the frame's colour behind it
+// and round its corners.  The frame's own corners are rounded about the
+// same middles, so it's as wide round them as along the sides.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CSceneViews::MakePane(Ptr<CWindowTheme> pTheme, size uiView, Ptr<CViewedScene> pViewed)
 {
 	Ptr<CFillContainer>	pOver;
-	Ptr<CGridContainer>	pGrid;
+	Ptr<CFillContainer>	pFramed;
+	Ptr<CFillContainer>	pIsland;
 	Ptr<CCanvas>		pPane;
+	int32				iRadius;
 
 	mapFrames[uiView] = OTMalloc<CClearCanvasDraw>(muiFrame);
 	mapViews[uiView] = OTMalloc<CSceneView>(GetWindow(), pTheme, (CLabel*)NULL, SVB_Max, pViewed);
@@ -218,11 +226,19 @@ Ptr<CComponent> CSceneViews::MakePane(Ptr<CWindowTheme> pTheme, size uiView, Ptr
 	pOver->AddComponent(mapCaptions[uiView]);
 	mapViews[uiView]->SetContainer(pOver);
 
-	pGrid = OTMalloc<CGridContainer>(GetWindow());
-	pGrid->SetInsets(SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME);
-	pGrid->AddComponent(mapViews[uiView], 0, 0, 1, 1, 1, 1);
+	iRadius = pTheme->GetMetric(TM_DockIslandRadius);
+	mapCorners[uiView] = OTMalloc<CRoundedCorners>(GetWindow(), muiFrame, iRadius - SCENE_VIEWS_FRAME);
+	pFramed = OTMalloc<CFillContainer>(GetWindow());
+	pFramed->SetInsets(SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME, SCENE_VIEWS_FRAME);
+	pFramed->SetAlignment(CSH_Stretch, CSV_Stretch);
+	pFramed->AddComponent(mapViews[uiView]);
+	pFramed->AddComponent(mapCorners[uiView]);
+
+	pIsland = OTMalloc<CFillContainer>(GetWindow());
+	pIsland->AddComponent(pFramed);
+	pIsland->AddComponent(OTMalloc<CRoundedCorners>(GetWindow(), pTheme->GetColour(TC_DockBackground), iRadius));
 	pPane = OTMalloc<CCanvas>(GetWindow(), mapFrames[uiView]);
-	pPane->SetContainer(pGrid);
+	pPane->SetContainer(pIsland);
 	pPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	return pPane;
 }
@@ -245,6 +261,7 @@ void CSceneViews::Class(void)
 	for (i = 0; i < SCENE_VIEWS_NUM; i++)
 	{
 		M_Pointer(mapFrames[i]);
+		M_Pointer(mapCorners[i]);
 		M_Pointer(mapCaptions[i]);
 		M_Pointer(mapViews[i]);
 	}
@@ -353,6 +370,7 @@ void CSceneViews::ShowActive(void)
 	for (i = 0; i < SCENE_VIEWS_NUM; i++)
 	{
 		mapFrames[i]->SetColour((i == muiActive) ? muiActiveFrame : muiFrame);
+		mapCorners[i]->SetColour((i == muiActive) ? muiActiveFrame : muiFrame);
 		mapViews[i]->GetDraw()->SetStatusLabel((i == muiActive) ? mpcStatus : NULL);
 	}
 	mapViews[0]->SetCommandsView(&mapViews[muiActive]);

@@ -21,6 +21,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "Window.h"
+#include "ClearCanvasDraw.h"
 #include "SplitContainer.h"
 
 
@@ -152,6 +153,20 @@ void CSplitContainer::SetShare(int32 iShare)
 		miShare = iShare;
 		InvalidateLayout();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How the sash looks, and how much of the room it takes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSplitContainer::SetSash(ARGB32 sColour, int32 iSize)
+{
+	mpSash->SetCanvasDraw(OTMalloc<CClearCanvasDraw>(sColour));
+	mpSash->Invalidate();
+	miSashSize = iSize;
+	InvalidateLayout();
 }
 
 

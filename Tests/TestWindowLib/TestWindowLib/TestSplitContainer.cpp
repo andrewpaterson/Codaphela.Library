@@ -41,6 +41,7 @@ void TestSplitContainerShares(void)
 		Ptr<CWindowTheme>			pTheme;
 		Ptr<CFillContainer>			pRoot;
 		Ptr<CSplitContainer>		pSplit;
+		ARGB32						sColour;
 		Ptr<CFillContainer>			pFirst;
 		Ptr<CFillContainer>			pSecond;
 		Ptr<CTickTestRefWindow>		pTick;
@@ -180,6 +181,15 @@ void TestSplitContainerShares(void)
 		AssertInt(iSash, pSplit->GetSash()->GetActualSize().y);
 		AssertInt(iRoom / 2 + iSash, pSecond->GetPosition().y);
 		AssertInt(300, pSecond->GetActualSize().x);
+
+		//A gap as docking's.
+		pSplit->SetSash(pTheme->GetColour(TC_DockSash), 7);
+		pWindow->Layout();
+		AssertInt(7, pSplit->GetSash()->GetActualSize().y);
+		AssertInt(pFirst->GetActualSize().y + 7, pSecond->GetPosition().y);
+		AssertInt(100 - 7, pFirst->GetActualSize().y + pSecond->GetActualSize().y);
+		AssertTrue(pSplit->GetSash()->GetCanvasDraw()->GetSolidColour(&sColour));
+		AssertInt((int32)pTheme->GetColour(TC_DockSash), (int32)sColour);
 
 		pSplit = NULL;
 		pFirst = NULL;

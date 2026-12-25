@@ -325,7 +325,8 @@ Docking looks like IntelliJ IDEA's Islands theme (its default since 2025.3):
 - Inactive title bars are the island's colour; the active one is highlighted blue, though IntelliJ's islands have no
   highlighted header.
 - The code editor's gutter is the editor's colour ([`TC_Gutter`]), so the editor's island is one colour to its edge.
-- A [`CSplitContainer`] inside a pane has its own sash ([`TC_SplitSash`], [`TM_SplitSashSize`]), so it isn't a gap.
+- A [`CSplitContainer`] inside a pane has its own sash ([`TC_SplitSash`], [`TM_SplitSashSize`]), so it isn't a gap,
+  unless it's given docking's ([`CSplitContainer::SetSash`]), as the four views of a scene are ([`CSceneViews`]).
 - Floating windows have no margin; a floated group's corners are rounded inside the window's frame.
 
 Every colour and size is the window theme's ([`CWindowTheme::GetColour`] with the `TC_Dock` colours,
