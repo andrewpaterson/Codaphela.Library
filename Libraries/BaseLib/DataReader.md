@@ -55,7 +55,7 @@ puiDataSize set it to the record's length and copy at most uiMaxDataSize bytes; 
 length.
 
 - `puiDataSize`: set to the record's whole length, which may be more than was copied.  It may be NULL.
-- `uiMaxDataSize`: how many bytes pvData has room for.
+- `uiMaxDataSize`: how many bytes pvData has room for; 0 for no maximum, which copies the whole record.
 - Returns: false if the reader holds no such record.
 
 ### [`CDataReader::GetName`]
@@ -90,8 +90,8 @@ Starts going over every record the reader holds, and gives the first: its index,
 gives them.
 
 - `psIterator`: the iteration's place, which IndexIterate is given again.
-- `pvData`: where the record's bytes are copied, at most iMaxDataSize of them.  NULL, with an iMaxDataSize of 0, to
-  be given the indices alone.
+- `pvData`: where the record's bytes are copied, at most iMaxDataSize of them.  An iMaxDataSize of 0 copies
+  nothing, unlike the sized Get's, and gives the indices alone; pvData may then be NULL.
 - `piDataSize`: set to the record's whole length.  It may be NULL.
 - Returns: the first index, or [`INVALID_O_INDEX`] if the reader holds no records.
 

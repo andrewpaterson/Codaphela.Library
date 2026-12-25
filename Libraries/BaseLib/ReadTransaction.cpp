@@ -241,6 +241,11 @@ OIndex CReadTransaction::IndexIterate(SIndexTreeFileIterator* psIterator, void* 
 	OIndex	oi;
 	lsize	uiDataSize;
 
+	//No room for the bytes copies none, where a Get's maximum of 0 is no maximum.
+	if (iMaxDataSize == 0)
+	{
+		pvData = NULL;
+	}
 	while (mcIteration.NextIndex(&oi))
 	{
 		if (Get(oi, &uiDataSize, pvData, iMaxDataSize))
