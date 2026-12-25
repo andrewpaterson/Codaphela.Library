@@ -110,11 +110,7 @@ void CXMLParser::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 bool CXMLParser::IsAllowedTextChar(uint8 uiChar)
 {
-	if ((uiChar == '&') || (uiChar == '>') || (uiChar == '<'))
-	{
-		return false;
-	}
-	return true;
+	return (uiChar != '&') && (uiChar != '<');
 }
 
 

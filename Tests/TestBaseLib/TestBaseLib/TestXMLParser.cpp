@@ -661,6 +661,29 @@ void TestXMLParserSecondParse(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A > in text is text.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestXMLParserGreaterInText(void)
+{
+	CMarkup		cMarkup;
+	CXMLParser	cXMLParser;
+	CChars		szText;
+
+	cMarkup.Init();
+	cXMLParser.Init("<a>1 > 0><b/></a>", "", &cMarkup, NULL);
+	AssertTritrue(cXMLParser.Parse());
+	cXMLParser.Kill();
+	szText.Init();
+	cMarkup.GetRootTag()->GetText(&szText);
+	AssertString("1 > 0>", szText.Text());
+	szText.Kill();
+	cMarkup.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestXMLParser(void)
@@ -684,6 +707,7 @@ void TestXMLParser(void)
 	TestXMLParserPositions();
 	TestXMLParserLatin1Names();
 	TestXMLParserSecondParse();
+	TestXMLParserGreaterInText();
 
 	DataMemoryKill();
 	TestStatistics();
