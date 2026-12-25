@@ -244,29 +244,27 @@ void CSound::Init(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A sound of a list of channels that starts with eFirst and ends with CHANNEL_STOP, its
+// samples at pvUserData unless that is NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSound::Init(uint32 uiSampleRate, lsize uiNumFrames, EPrimitiveType eType, EChannel eFirst, ...)
+void CSound::PrivateInit(uint32 uiSampleRate, lsize uiNumFrames, void* pvUserData, EPrimitiveType eType, EChannel eFirst, va_list vaMarker)
 {
-	va_list		vaMarker;
 	EChannel	eIC;
 
 	PreInit();
 
 	PrivateInit();
-	eIC = eFirst;
-
 	BeginChange();
-	va_start(vaMarker, eFirst);
+	eIC = eFirst;
 	while (eIC != CHANNEL_STOP)
 	{
 		AddChannel(eIC, eType);
 		eIC = VA_ARG_SIZE(vaMarker);
 	}
-	va_end(vaMarker);
-
 	SetSampleRate(uiSampleRate);
 	SetNumFrames(uiNumFrames);
+	SetData(pvUserData);
 	EndChange();
 
 	PostInit();
@@ -277,31 +275,27 @@ void CSound::Init(uint32 uiSampleRate, lsize uiNumFrames, EPrimitiveType eType, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CSound::Init(uint32 uiSampleRate, lsize uiNumFrames, EPrimitiveType eType, EChannel eFirst, ...)
+{
+	va_list		vaMarker;
+
+	va_start(vaMarker, eFirst);
+	PrivateInit(uiSampleRate, uiNumFrames, NULL, eType, eFirst, vaMarker);
+	va_end(vaMarker);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CSound::Init(uint32 uiSampleRate, lsize uiNumFrames, void* pvUserData, EPrimitiveType eType, EChannel eFirst, ...)
 {
 	va_list		vaMarker;
-	EChannel	eIC;
 
-	PreInit();
-
-	PrivateInit();
-	eIC = eFirst;
-
-	BeginChange();
 	va_start(vaMarker, eFirst);
-	while (eIC != CHANNEL_STOP)
-	{
-		AddChannel(eIC, eType);
-		eIC = VA_ARG_SIZE(vaMarker);
-	}
+	PrivateInit(uiSampleRate, uiNumFrames, pvUserData, eType, eFirst, vaMarker);
 	va_end(vaMarker);
-
-	SetSampleRate(uiSampleRate);
-	SetNumFrames(uiNumFrames);
-	SetData(pvUserData);
-	EndChange();
-
-	PostInit();
 }
 
 
