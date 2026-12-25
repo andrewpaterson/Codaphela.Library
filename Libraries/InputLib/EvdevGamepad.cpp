@@ -262,15 +262,14 @@ void CEvdevGamepad::SetButton(uint16 uiBit, bool bDown)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// iValue in the axis's range as XInput's stick, -32768 to 32767, its
-// middle 0.
+// Where iValue is in the axis's range, 0 at its minimum to iFull at its
+// maximum.
 //
 //////////////////////////////////////////////////////////////////////////
-int16 CEvdevGamepad::Stick(uint16 uiCode, int32 iValue)
+int64 CEvdevGamepad::Scale(uint16 uiCode, int32 iValue, int64 iFull)
 {
 	int64	iMinimum;
 	int64	iMaximum;
-	int64	iScaled;
 
 	iMinimum = masRanges[uiCode].iMinimum;
 	iMaximum = masRanges[uiCode].iMaximum;
@@ -282,8 +281,19 @@ int16 CEvdevGamepad::Stick(uint16 uiCode, int32 iValue)
 	{
 		iValue = (int32)iMaximum;
 	}
-	iScaled = -32768 + ((iValue - iMinimum) * 65535) / (iMaximum - iMinimum);
-	return (int16)iScaled;
+	return ((iValue - iMinimum) * iFull) / (iMaximum - iMinimum);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// iValue in the axis's range as XInput's stick, -32768 to 32767, its
+// middle 0.
+//
+//////////////////////////////////////////////////////////////////////////
+int16 CEvdevGamepad::Stick(uint16 uiCode, int32 iValue)
+{
+	return (int16)(-32768 + Scale(uiCode, iValue, 65535));
 }
 
 
@@ -306,18 +316,5 @@ int16 CEvdevGamepad::Flip(int16 iValue)
 //////////////////////////////////////////////////////////////////////////
 uint8 CEvdevGamepad::Trigger(uint16 uiCode, int32 iValue)
 {
-	int64	iMinimum;
-	int64	iMaximum;
-
-	iMinimum = masRanges[uiCode].iMinimum;
-	iMaximum = masRanges[uiCode].iMaximum;
-	if (iValue < iMinimum)
-	{
-		iValue = (int32)iMinimum;
-	}
-	if (iValue > iMaximum)
-	{
-		iValue = (int32)iMaximum;
-	}
-	return (uint8)(((iValue - iMinimum) * 255) / (iMaximum - iMinimum));
+	return (uint8)Scale(uiCode, iValue, 255);
 }
