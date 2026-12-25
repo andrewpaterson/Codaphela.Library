@@ -206,8 +206,9 @@ bool CIndexedDescriptorsFile::GetIfInMemory(CIndexedDataDescriptor* pcDescriptor
 	CIndexedDataDescriptor*	pcReturn;
 
 	pcNode = mcIndexTree.GetMemoryNode((uint8*)&oi, sizeof(OIndex));
-	if (pcNode)
+	if (pcNode && pcNode->HasData() && !pcNode->IsDeleted())
 	{
+		//A key removed but not yet flushed still has its descriptor in the node, naming a block given back.
 		pcReturn = (CIndexedDataDescriptor*)pcNode->GetDataPtr();
 		if (pcDescriptor)
 		{
@@ -235,7 +236,7 @@ bool CIndexedDescriptorsFile::Evict(OIndex oi)
 //////////////////////////////////////////////////////////////////////////
 bool CIndexedDescriptorsFile::Flush(OIndex oi)
 {
-	return false;
+	return mcIndexTree.Flush((uint8*)&oi, sizeof(OIndex));
 }
 
 

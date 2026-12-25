@@ -80,7 +80,10 @@ say it isn't cached.  It doesn't load the node or mark it changed: the cache par
 ### [`CIndexedDescriptorsFile::Flush`]
 
 `Flush()` writes the tree's changed nodes to disk ([`CIndexTreeEvicting::Flush`]).
-`Flush(oi)`, which would write one descriptor's node, does nothing and returns false.
+`Flush(oi)` writes oi's node, and the nodes above it that change with it, if the node is changed
+([`CIndexTreeFile::Flush`]).  [`CIndexedData::FlushKey`] calls it.
+
+- Returns: false if a write failed or, for one descriptor, its node isn't in memory.
 
 ### [`CIndexedDescriptorsFile::NumElements`]
 
@@ -165,9 +168,9 @@ Returns sizeof([`CIndexedDataDescriptor`]) on this build, whatever the size writ
 ### [`CIndexedDescriptorsFile::GetIfInMemory`]
 
 Copies oi's descriptor into pcDescriptor, cache part included, if its node is in memory, without loading it.
-pcDescriptor may be NULL to ask only whether it is.  [`CIndexedData::IsDirty`] uses it.
+pcDescriptor may be NULL to ask only whether it is.  [`CIndexedData::IsDirty`] and [`CIndexedData::FlushKey`] use it.
 
-- Returns: false if the node isn't in memory.
+- Returns: false if the node isn't in memory, or oi was removed and the removal isn't written yet.
 
 ### [`CIndexedDescriptorsFile::GetSystemMemorySize`]
 

@@ -36,6 +36,7 @@ public:
 	bool			SetData(OIndex oi, CIndexedDataDescriptor* pcDescriptor, const void* pvData, lsize uiDataSize);
 
 	bool			Flush(bool bClearCache);
+	bool			FlushData(CIndexedDataDescriptor* pcDescriptor);
 	bool			IsFlushed(void);
 	bool			IsCaching(void) const;
 

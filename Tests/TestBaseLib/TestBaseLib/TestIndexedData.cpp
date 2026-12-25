@@ -2571,6 +2571,93 @@ void TestIndexedDataConfigNoStrategy(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// One record written with its descriptor, the others left.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexedDataFlushKey(void)
+{
+	CIndexedData						cIndexedData;
+	CIndexedDataAccess					cAccess;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cEvictionStrategy;
+	CFileUtil							cFileUtil;
+	char								szDirectory[] = "Output" _FS_ "DatabaseFlushKey";
+	char								szOne[] = "The first record";
+	char								szTwo[] = "The second record";
+	char								szData[32];
+
+	cFileUtil.RemoveDir(szDirectory);
+	cEvictionStrategy.Init(15);
+	cController.Init(szDirectory, NULL);
+	cController.SetSync(DS_No);
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
+	cAccess.Init(&cIndexedData);
+	AssertTrue(cIndexedData.Add(5, szOne, sizeof(szOne)));
+	AssertTrue(cIndexedData.Add(6, szTwo, sizeof(szTwo)));
+
+	//One is written and stays cached; the other isn't written.
+	AssertTrue(cIndexedData.IsDirty(5));
+	AssertTrue(cIndexedData.FlushKey(5));
+	AssertFalse(cIndexedData.IsDirty(5));
+	AssertTrue(cIndexedData.IsDirty(6));
+	AssertLSize(2, cIndexedData.NumDataCached());
+	AssertLong(1, cIndexedData.NumDatas());
+	AssertTrue(cIndexedData.FlushKey(5));
+
+	//Changed again, through the access.
+	szOne[0] = 'X';
+	AssertTrue(cIndexedData.Set(5, szOne));
+	AssertTrue(cIndexedData.IsDirty(5));
+	AssertTrue(cAccess.FlushLong((int64)5));
+	AssertFalse(cIndexedData.IsDirty(5));
+
+	//None there, and one evicted, which wrote it.
+	AssertFalse(cIndexedData.FlushKey(99));
+	AssertTrue(cIndexedData.EvictKey(6));
+	AssertFalse(cIndexedData.FlushKey(6));
+
+	//A removal not yet written.
+	AssertTrue(cIndexedData.Add(7, szTwo, sizeof(szTwo)));
+	AssertTrue(cIndexedData.FlushKey(7));
+	AssertTrue(cIndexedData.Set(7, szTwo));
+	AssertTrue(cIndexedData.Remove(7));
+	AssertFalse(cIndexedData.IsDirty(7));
+	AssertTrue(cIndexedData.FlushKey(7));
+	AssertFalse(cIndexedData.Contains(7));
+
+	AssertTrue(cIndexedData.ValidateCache());
+	AssertTrue(cIndexedData.Flush(true));
+	AssertTrue(cController.End());
+	AssertTrue(cAccess.Kill());
+	cIndexedData.Kill();
+	cController.Kill();
+	cEvictionStrategy.Kill();
+
+	cEvictionStrategy.Init(15);
+	cController.Init(szDirectory, NULL);
+	cController.SetSync(DS_No);
+	cIndexConfig = CValueIndexedDataConfig::Create(NULL, 8 KB, 8 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cEvictionStrategy));
+	AssertTrue(cController.Begin());
+	AssertTrue(cIndexedData.Init(&cController, cIndexConfig));
+	AssertLong(2, cIndexedData.NumIndices());
+	AssertTrue(cIndexedData.Get(5, szData, sizeof(szData)));
+	AssertString(szOne, szData);
+	AssertTrue(cIndexedData.Get(6, szData, sizeof(szData)));
+	AssertString(szTwo, szData);
+	AssertTrue(cIndexedData.Flush(true));
+	AssertTrue(cController.End());
+	cIndexedData.Kill();
+	cEvictionStrategy.Kill();
+	cController.Kill();
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexedData(void)
@@ -2604,6 +2691,7 @@ void TestIndexedData(void)
 	TestIndexedDataFlushKeepsCache();
 	TestIndexedDataNoBytes();
 	TestIndexedDataEvictRemoved();
+	TestIndexedDataFlushKey();
 	TestIndexedDataInitNotBegun();
 	TestIndexedDataConfigNoStrategy();
 

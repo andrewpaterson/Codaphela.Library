@@ -161,6 +161,20 @@ bool CIndexedFilesEvicting::Flush(bool bClearCache)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+bool CIndexedFilesEvicting::FlushData(CIndexedDataDescriptor* pcDescriptor)
+{
+	if (pcDescriptor->GetCache() == NULL)
+	{
+		return true;
+	}
+	return EvictWriteData(pcDescriptor, CC_No);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool CIndexedFilesEvicting::IsFlushed(void)
 {
 	void*						pvData;
