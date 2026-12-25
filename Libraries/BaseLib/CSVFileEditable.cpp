@@ -30,7 +30,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 void SCSVRowEditable::Init(void)
 {
 	aszData.Init();
-	iFileOffset = -1;
 }
 
 
@@ -41,7 +40,6 @@ void SCSVRowEditable::Init(void)
 void SCSVRowEditable::Kill(void)
 {
 	aszData.Kill();
-	iFileOffset = -1;
 }
 
 

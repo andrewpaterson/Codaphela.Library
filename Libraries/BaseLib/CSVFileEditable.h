@@ -30,7 +30,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 //One row of a CCSVFileEditable: its cells as separate strings.
 struct SCSVRowEditable
 {
-	filePos			iFileOffset;
 	CArrayChars		aszData;
 
 	void		Init(void);
