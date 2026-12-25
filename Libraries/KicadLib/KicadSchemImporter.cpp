@@ -444,10 +444,33 @@ ETristate CKicadSchemImporter::ImportSymbol(CKicadSchemExpression* pcExpression)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A (path's path and (reference; TRIFALSE if pcPath isn't a (path.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CKicadSchemImporter::GetInstancePath(CKicadSchemExpression* pcPath, const char** pszPath, const char** pszReference)
+{
+	if (!pcPath->Is("path"))
+	{
+		return TRIFALSE;
+	}
+
+	*pszPath = pcPath->GetAtomText(0);
+	*pszReference = pcPath->GetChildText("reference");
+	if ((*pszPath == NULL) || (*pszReference == NULL))
+	{
+		return Error(pcPath, "Expected a path and a (reference) in (path.");
+	}
+	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 ETristate CKicadSchemImporter::ImportSymbolInstances(CKicadSchemExpression* pcInstances, CKicadSchemSymbol* pcSymbol)
 {
+	ETristate				tResult;
 	size					i;
 	size					j;
 	CKicadSchemExpression*	pcProject;
@@ -470,16 +493,11 @@ ETristate CKicadSchemImporter::ImportSymbolInstances(CKicadSchemExpression* pcIn
 		for (j = 0; j < pcProject->NumChildren(); j++)
 		{
 			pcPath = pcProject->GetChild(j);
-			if (!pcPath->Is("path"))
+			tResult = GetInstancePath(pcPath, &szPath, &szReference);
+			ReturnOnError(tResult);
+			if (tResult == TRIFALSE)
 			{
 				continue;
-			}
-
-			szPath = pcPath->GetAtomText(0);
-			szReference = pcPath->GetChildText("reference");
-			if ((szPath == NULL) || (szReference == NULL))
-			{
-				return Error(pcPath, "Expected a path and a (reference) in (path.");
 			}
 
 			if (!pcPath->GetChildInt("unit", &iUnit))
@@ -499,6 +517,7 @@ ETristate CKicadSchemImporter::ImportSymbolInstances(CKicadSchemExpression* pcIn
 //////////////////////////////////////////////////////////////////////////
 ETristate CKicadSchemImporter::ImportOldSymbolInstances(CKicadSchemExpression* pcSymbolInstances)
 {
+	ETristate				tResult;
 	size					i;
 	CKicadSchemExpression*	pcPath;
 	const char*				szPath;
@@ -512,16 +531,11 @@ ETristate CKicadSchemImporter::ImportOldSymbolInstances(CKicadSchemExpression* p
 	for (i = 0; i < pcSymbolInstances->NumChildren(); i++)
 	{
 		pcPath = pcSymbolInstances->GetChild(i);
-		if (!pcPath->Is("path"))
+		tResult = GetInstancePath(pcPath, &szPath, &szReference);
+		ReturnOnError(tResult);
+		if (tResult == TRIFALSE)
 		{
 			continue;
-		}
-
-		szPath = pcPath->GetAtomText(0);
-		szReference = pcPath->GetChildText("reference");
-		if ((szPath == NULL) || (szReference == NULL))
-		{
-			return Error(pcPath, "Expected a path and a (reference) in (path.");
 		}
 
 		szUuid = (char*)FindChar(szPath, '/', true);
@@ -545,10 +559,33 @@ ETristate CKicadSchemImporter::ImportOldSymbolInstances(CKicadSchemExpression* p
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The two texts a (szTag starts with; TRIFALSE if pcChild isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+ETristate CKicadSchemImporter::GetTwoTexts(CKicadSchemExpression* pcChild, const char* szTag, const char** pszFirst, const char** pszSecond, const char* szError)
+{
+	if (!pcChild->Is(szTag))
+	{
+		return TRIFALSE;
+	}
+
+	*pszFirst = pcChild->GetAtomText(0);
+	*pszSecond = pcChild->GetAtomText(1);
+	if ((*pszFirst == NULL) || (*pszSecond == NULL))
+	{
+		return Error(pcChild, szError);
+	}
+	return TRITRUE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 ETristate CKicadSchemImporter::ImportProperties(CKicadSchemExpression* pcExpression, CKicadSchemProperties* pcProperties)
 {
+	ETristate				tResult;
 	size					i;
 	size					uiNumChildren;
 	CKicadSchemExpression*	pcChild;
@@ -566,16 +603,11 @@ ETristate CKicadSchemImporter::ImportProperties(CKicadSchemExpression* pcExpress
 	for (i = 0; i < uiNumChildren; i++)
 	{
 		pcChild = pcExpression->GetChild(i);
-		if (!pcChild->Is("property"))
+		tResult = GetTwoTexts(pcChild, "property", &szName, &szValue, "Expected a name and a value in (property.");
+		ReturnOnError(tResult);
+		if (tResult == TRIFALSE)
 		{
 			continue;
-		}
-
-		szName = pcChild->GetAtomText(0);
-		szValue = pcChild->GetAtomText(1);
-		if ((szName == NULL) || (szValue == NULL))
-		{
-			return Error(pcChild, "Expected a name and a value in (property.");
 		}
 
 		pcProperty = pcProperties->Add(szName, szValue);
@@ -756,16 +788,11 @@ ETristate CKicadSchemImporter::ImportSheet(CKicadSchemExpression* pcExpression)
 	for (i = 0; i < pcExpression->NumChildren(); i++)
 	{
 		pcChild = pcExpression->GetChild(i);
-		if (!pcChild->Is("pin"))
+		tResult = GetTwoTexts(pcChild, "pin", &szName, &szShape, "Expected a name and a shape in a sheet (pin.");
+		ReturnOnError(tResult);
+		if (tResult == TRIFALSE)
 		{
 			continue;
-		}
-
-		szName = pcChild->GetAtomText(0);
-		szShape = pcChild->GetAtomText(1);
-		if ((szName == NULL) || (szShape == NULL))
-		{
-			return Error(pcChild, "Expected a name and a shape in a sheet (pin.");
 		}
 
 		if (!GetAt(pcChild, &sPosition, &fAngle))
@@ -874,7 +901,7 @@ bool CKicadSchemImporter::GetUnitAndBodyStyle(const char* szSubSymbolName, int32
 //
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CKicadSchemImporter::Error(CKicadSchemExpression* pcExpression, char* szError)
+ETristate CKicadSchemImporter::Error(CKicadSchemExpression* pcExpression, const char* szError)
 {
 	CChars			sz;
 	SLogConfig		sLogConfig;
