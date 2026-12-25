@@ -549,20 +549,28 @@ Ptr<CImageCel> CTileLayerCel::GetTile(size uiIndex)
 
 
 //////////////////////////////////////////////////////////////////////////
+//
+// The tile's number as mauiTiles holds it, 0 where there isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CTileLayerCel::TileNumber(size x, size y)
+{
+	size	uiIndex;
+
+	uiIndex = TileIndex(x, y);
+	return (uiIndex == MAX_SIZE) ? 0 : *mauiTiles.Get(uiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CTileLayerCel::GetTile(size x, size y)
 {
-	size	uiIndex;
 	uint32	uiTile;
 
-	uiIndex = TileIndex(x, y);
-	if (uiIndex == MAX_SIZE)
-	{
-		return NULL;
-	}
-	uiTile = *mauiTiles.Get(uiIndex);
+	uiTile = TileNumber(x, y);
 	if (uiTile == 0)
 	{
 		return NULL;
@@ -910,15 +918,9 @@ void CTileLayerCel::ClearCelBlitters(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageBlitter> CTileLayerCel::GetBlitter(size x, size y)
 {
-	size	uiIndex;
 	uint32	uiTile;
 
-	uiIndex = TileIndex(x, y);
-	if (uiIndex == MAX_SIZE)
-	{
-		return NULL;
-	}
-	uiTile = *mauiTiles.Get(uiIndex);
+	uiTile = TileNumber(x, y);
 	if (uiTile == 0)
 	{
 		return NULL;
