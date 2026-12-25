@@ -1,6 +1,5 @@
 Status: in progress 2026-11-06 — stored objects, Kill/Destroy and the layered connection built; read-only mode, virtual memory layer, save games, GC not built
-Next: the read-only database mode, whose rules were decided 2026-12-24 (Open questions)
-Waiting on the user: garbage collection; dirty detection by hashing (proposed, not decided).  Transient pointer fields were decided 2026-12-20 in StandardLib/TransientObjectsPlan.txt
+Next: the read-only database mode, whose rules were decided 2026-12-24 (Open questions); then the database's garbage collection, as the Codabase page designs it (decided 2026-12-25)
 
 Codabase Layers
 ===============
@@ -108,10 +107,12 @@ Proposed with it (not yet decided):
 Consequence: saves depend on level OIndexes staying stable.  Editing a level must never renumber existing objects; updating a released level may add objects but not rewrite existing ones.
 
 
-Dirty detection (idea, not decided)
------------------------------------
+Dirty detection (decided 2026-12-25, not built)
+-----------------------------------------------
 
 Managed fields (M_*) and Ptr assignments mark objects dirty themselves.  Unmanaged fields (U_*) need SetDirty by hand.  Proposal: hash each object's U_* fields (known from Class()) when it is loaded or saved; at flush and at free, re-hash objects that are not marked dirty and treat a mismatch as dirty.  Fallback: a debug-only check that catches missed SetDirty calls.
+
+Decided 2026-12-25: the debug-only check.  A Debug build hashes each object's U_* fields when it is loaded or saved, and at flush and at free reports an object that isn't marked dirty whose fields have changed.  SetDirty by hand stays the rule; Release builds and the 65s have neither the hash nor its cost.
 
 
 Open questions
