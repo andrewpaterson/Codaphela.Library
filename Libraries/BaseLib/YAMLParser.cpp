@@ -450,11 +450,11 @@ ETristate CYAMLParser::ParseInlineValue(const char* szName)
 	}
 	if (c == '[')
 	{
-		return ParseFlowSequence(szName);
+		return ParseFlowCollection(szName, false);
 	}
 	if (c == '{')
 	{
-		return ParseFlowMapping(szName);
+		return ParseFlowCollection(szName, true);
 	}
 
 	sz.Init();
@@ -545,14 +545,17 @@ ETristate CYAMLParser::ParseTagged(const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// [ value, value, ... ], over several lines if need be.
+// [ value, value, ... ], or with bMapping { key: value, key: value, ... },
+// over several lines if need be.
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CYAMLParser::ParseFlowSequence(const char* szName)
+ETristate CYAMLParser::ParseFlowCollection(const char* szName, bool bMapping)
 {
 	ETristate	tResult;
+	char		cClose;
 	char		c;
 
+	cClose = bMapping ? '}' : ']';
 	tResult = AddTag(szName);
 	ReturnOnError(tResult);
 	mcParser.StepRight();
@@ -560,14 +563,14 @@ ETristate CYAMLParser::ParseFlowSequence(const char* szName)
 	{
 		tResult = SkipFlowWhitespace();
 		ReturnOnError(tResult);
-		if (Peek(0) == ']')
+		if (Peek(0) == cClose)
 		{
 			mcParser.StepRight();
 			EndTag();
 			return TRITRUE;
 		}
 
-		tResult = ParseFlowNode("");
+		tResult = bMapping ? ParseFlowPair() : ParseFlowNode("");
 		ReturnOnError(tResult);
 
 		tResult = SkipFlowWhitespace();
@@ -577,7 +580,7 @@ ETristate CYAMLParser::ParseFlowSequence(const char* szName)
 		{
 			mcParser.StepRight();
 		}
-		else if (c == ']')
+		else if (c == cClose)
 		{
 			mcParser.StepRight();
 			EndTag();
@@ -585,7 +588,7 @@ ETristate CYAMLParser::ParseFlowSequence(const char* szName)
 		}
 		else
 		{
-			return Error("Expected ',' or ']'");
+			return Error(bMapping ? "Expected ',' or '}'" : "Expected ',' or ']'");
 		}
 	}
 }
@@ -593,73 +596,39 @@ ETristate CYAMLParser::ParseFlowSequence(const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// { key: value, key: value, ... }, over several lines if need be.  A key
-// without a value is null.
+// key: value inside { }.  A key without a value is null.
 //
 //////////////////////////////////////////////////////////////////////////
-ETristate CYAMLParser::ParseFlowMapping(const char* szName)
+ETristate CYAMLParser::ParseFlowPair(void)
 {
 	ETristate	tResult;
 	CChars		szKey;
 	char		c;
 
-	tResult = AddTag(szName);
-	ReturnOnError(tResult);
-	mcParser.StepRight();
-	for (;;)
+	szKey.Init();
+	tResult = ParseFlowKey(&szKey);
+	if (tResult == TRITRUE)
+	{
+		tResult = CheckKey(szKey.Text());
+	}
+	if (tResult == TRITRUE)
 	{
 		tResult = SkipFlowWhitespace();
-		ReturnOnError(tResult);
-		if (Peek(0) == '}')
-		{
-			mcParser.StepRight();
-			EndTag();
-			return TRITRUE;
-		}
-
-		szKey.Init();
-		tResult = ParseFlowKey(&szKey);
-		if (tResult == TRITRUE)
-		{
-			tResult = CheckKey(szKey.Text());
-		}
-		if (tResult == TRITRUE)
-		{
-			tResult = SkipFlowWhitespace();
-		}
-		if (tResult == TRITRUE)
-		{
-			c = Peek(0);
-			if ((c == ',') || (c == '}'))
-			{
-				tResult = AddNullAttribute(szKey.Text(), true);
-			}
-			else
-			{
-				tResult = ParseFlowNode(szKey.Text());
-			}
-		}
-		szKey.Kill();
-		ReturnOnError(tResult);
-
-		tResult = SkipFlowWhitespace();
-		ReturnOnError(tResult);
+	}
+	if (tResult == TRITRUE)
+	{
 		c = Peek(0);
-		if (c == ',')
+		if ((c == ',') || (c == '}'))
 		{
-			mcParser.StepRight();
-		}
-		else if (c == '}')
-		{
-			mcParser.StepRight();
-			EndTag();
-			return TRITRUE;
+			tResult = AddNullAttribute(szKey.Text(), true);
 		}
 		else
 		{
-			return Error("Expected ',' or '}'");
+			tResult = ParseFlowNode(szKey.Text());
 		}
 	}
+	szKey.Kill();
+	return tResult;
 }
 
 
@@ -677,11 +646,11 @@ ETristate CYAMLParser::ParseFlowNode(const char* szName)
 	c = Peek(0);
 	if (c == '[')
 	{
-		return ParseFlowSequence(szName);
+		return ParseFlowCollection(szName, false);
 	}
 	if (c == '{')
 	{
-		return ParseFlowMapping(szName);
+		return ParseFlowCollection(szName, true);
 	}
 	if (c == '!')
 	{

@@ -130,15 +130,16 @@ Reads a tag, such as `!!str` or `!!python/name:a.b`, and the scalar after it, an
 between.  The tag isn't acted on: `!!str 12` is the string `!!str 12`.  A tag with nothing after it on its line is
 the value, and a tag before a `[` or a `{` is an error.
 
-### [`CYAMLParser::ParseFlowSequence`]
+### [`CYAMLParser::ParseFlowCollection`]
 
-Adds a tag and reads the values between `[` and `]` into it, over several lines if need be.  A comma before the `]` is
-allowed.
+Adds a tag and reads into it the values between `[` and `]`, or with bMapping the keys and values between `{` and
+`}` (ParseFlowPair), over several lines if need be.  A comma before the closing bracket is allowed.
 
-### [`CYAMLParser::ParseFlowMapping`]
+### [`CYAMLParser::ParseFlowPair`]
 
-Adds a tag and reads the keys and values between `{` and `}` into it, over several lines if need be.  A key with a `:`
-and no value is null, and a comma before the `}` is allowed.
+Reads a key and its value inside `{` and `}`.  A key with a `:` and no value is null.
+
+- Returns: [`TRITRUE`] or [`TRIERROR`].
 
 ### [`CYAMLParser::ParseFlowNode`]
 

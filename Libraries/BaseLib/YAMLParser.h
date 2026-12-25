@@ -53,8 +53,8 @@ protected:
 	ETristate	ParseInlineLine(const char* szName);
 	ETristate	ParseInlineValue(const char* szName);
 	ETristate	ParseTagged(const char* szName);
-	ETristate	ParseFlowSequence(const char* szName);
-	ETristate	ParseFlowMapping(const char* szName);
+	ETristate	ParseFlowCollection(const char* szName, bool bMapping);
+	ETristate	ParseFlowPair(void);
 	ETristate	ParseFlowNode(const char* szName);
 	ETristate	ParseBlockKey(CChars* pszKey);
 	ETristate	ParseFlowKey(CChars* pszKey);
