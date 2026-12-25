@@ -158,6 +158,7 @@ EFatCode CFatVolume::FindBiosParameterBlock(SFatCache sMBRSector) noexcept
 	SFatPartitionEntry*		psPartitionEntry;
 	uint8					uiPartitionsTried;
 	EFatCode				eResult;
+	EFatCode				eRefused;
 	bool					bContinue;
 	SFatCache				sLBASector;
 	uint32					uiFATSector;
@@ -170,27 +171,22 @@ EFatCode CFatVolume::FindBiosParameterBlock(SFatCache sMBRSector) noexcept
 	memcpy(&msBPB, sMBRSector.Get(), sizeof(SFatBIOSParameterBlock));
 
 	uiPartitionsTried = 0;
-	psPartitionEntry = (SFatPartitionEntry*)(sMBRSector.Get() + FAT_PARTITION_TABLE_OFFSET);
+	eRefused = FAT_INVALID_FAT_VOLUME;
 
 	for (;;)
 	{
-		eResult = ValidateFatCache(sMBRSector);
-		RETURN_ON_FAT_FAILURE(eResult);
-
 		// if we've already tried to mount the volume as partitionless try to mount the next partition
 		if (uiPartitionsTried > 0)
 		{
 			// if we've already tried all 4 partitions then we're out of luck
 			if (uiPartitionsTried > 4)
 			{
-				return FAT_INVALID_FAT_VOLUME;
+				return eRefused;
 			}
 
-			// if we've tried to mount a partition volume (not the unpartioned one) then we must reload sector 0 (MBR)
-			if (uiPartitionsTried > 1)
-			{
-				psPartitionEntry++;
-			}
+			// the sectors read for the partitions tried may have taken sector 0's (the MBR's) place in the cache
+			READ_SECTOR(sMBRSector, 0);
+			psPartitionEntry = (SFatPartitionEntry*)(sMBRSector.Get() + FAT_PARTITION_TABLE_OFFSET) + (uiPartitionsTried - 1);
 
 			// remember how many sectors before this partition
 			uiHiddenSectors = psPartitionEntry->uiLBAFirstSector;
@@ -209,12 +205,6 @@ EFatCode CFatVolume::FindBiosParameterBlock(SFatCache sMBRSector) noexcept
 			memcpy(&msBPB, sLBASector.pvCachedSector, sizeof(SFatBIOSParameterBlock));
 		}
 
-		// if the sector size is larger than what this build allows do not mount the volume.
-		if (msBPB.uiBytsPerSector > MAX_SECTOR_LENGTH)
-		{
-			return FAT_SECTOR_SIZE_NOT_SUPPORTED;
-		}
-
 		// make sure uiBytsPerSector and uiSectorsPerCluster are valid before we divide by them.
 		if (!msBPB.uiBytsPerSector || !msBPB.uiSectorsPerCluster)
 		{
@@ -224,6 +214,15 @@ EFatCode CFatVolume::FindBiosParameterBlock(SFatCache sMBRSector) noexcept
 
 		if (!CheckSectorsPerClusterIsPowerOfTwo(msBPB.uiSectorsPerCluster) || ((msBPB.uiBytsPerSector & (msBPB.uiBytsPerSector - 1)) != 0))
 		{
+			uiPartitionsTried++;
+			continue;
+		}
+
+		// a sector size larger than what this build allows isn't mounted: it may be a partition table's boot code, so
+		// the partitions are tried all the same.
+		if (msBPB.uiBytsPerSector > MAX_SECTOR_LENGTH)
+		{
+			eRefused = FAT_SECTOR_SIZE_NOT_SUPPORTED;
 			uiPartitionsTried++;
 			continue;
 		}

@@ -2570,6 +2570,80 @@ void TestFatBugWritePast4GB(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Writes a sector 0 to pcDrive whose four partitions of 100 sectors have
+// nothing in them but the uiPartition'th, a FAT16 volume.  Sector 0's bytes 11
+// and 12, a boot sector's sector size, are uiBootCode.
+//
+//////////////////////////////////////////////////////////////////////////
+static void FatBugPartitionedDrive(CFatBugOffsetDrive* pcDrive, int uiPartition, uint16 uiBootCode)
+{
+	SFatPartitionEntry*		psPartitions;
+	uint8					auiSector[512];
+	int						i;
+
+	pcDrive->muiOffset = 1000;
+	pcDrive->muiBadSector = 0xFFFFFFFF;
+	pcDrive->Init((uint64)1000 + 4300);
+	pcDrive->SetMaxSectorForTesting(4300);
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Parted", 1, pcDrive));
+	pcDrive->SetMaxSectorForTesting(1000 + 4300);
+
+	pcDrive->muiOffset = 0;
+	memset(auiSector, 0, 512);
+	auiSector[11] = (uint8)uiBootCode;
+	auiSector[12] = (uint8)(uiBootCode >> 8);
+	auiSector[13] = 1;
+	psPartitions = (SFatPartitionEntry*)&auiSector[FAT_PARTITION_TABLE_OFFSET];
+	for (i = 0; i < 4; i++)
+	{
+		psPartitions[i].uiLBAFirstSector = (uint32)(i + 1) * 100;
+		psPartitions[i].uiTotalSectors = 100;
+	}
+	if (uiPartition < 4)
+	{
+		psPartitions[uiPartition].uiLBAFirstSector = 1000;
+		psPartitions[uiPartition].uiTotalSectors = 4299;
+	}
+	auiSector[510] = 0x55;
+	auiSector[511] = 0xAA;
+	AssertTrue(pcDrive->Write(0, auiSector));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A volume in a drive's fourth partition couldn't be mounted: the first three
+// had taken the cached partition table's place.  Boot code in the partition
+// table's sector was taken for a sector size that isn't supported.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatBugPartitions(void)
+{
+	CFatBugOffsetDrive		cDrive;
+	CFatVolume				cVolume;
+	int						i;
+
+	for (i = 0; i < 4; i++)
+	{
+		FatBugPartitionedDrive(&cDrive, i, (i & 1) ? 0x8E00 : 0x1000);
+		AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+		AssertString("PARTED", cVolume.GetLabel());
+		AssertInt((uint32)1001, cVolume.GetNoOfReservedSectors());
+		FatBugKill(&cDrive, &cVolume);
+	}
+
+	//No partition is a volume: the drive's own sector size is what is wrong only if it is one.
+	FatBugPartitionedDrive(&cDrive, 4, 0x8E00);
+	AssertInt(FAT_INVALID_FAT_VOLUME, cVolume.Mount(&cDrive));
+	FatBugKill(&cDrive, &cVolume);
+	FatBugPartitionedDrive(&cDrive, 4, 0x1000);
+	AssertInt(FAT_SECTOR_SIZE_NOT_SUPPORTED, cVolume.Mount(&cDrive));
+	FatBugKill(&cDrive, &cVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bugs found on writing BaseLib's pages: few enough clusters to simulate.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2602,6 +2676,7 @@ void TestFatFaults(void)
 	TestFatBugFreePastLastCluster();
 	TestFatBugFat32TopBits();
 	TestFatBugWritePast4GB();
+	TestFatBugPartitions();
 
 	TestStatistics();
 }
