@@ -1269,6 +1269,62 @@ void TestArrayGrowFailsIndices(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Putting over what a set or a map holds doesn't lose it when there is no
+// memory to add it again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArrayGrowFailsOverwrite(void)
+{
+	CTestFailingAllocator	cAlloc;
+	CSetBlock				cSet;
+	CMapBlock				cMap;
+	int32					i;
+	int32					iValue;
+
+	cAlloc.Init();
+	cSet.Init(&cAlloc);
+	cMap.Init(&cAlloc);
+	for (i = 0; i < 4; i++)
+	{
+		cSet.Pack();
+		cMap.Pack();
+		AssertNotNull(cSet.Put(&i, sizeof(int32)));
+		AssertTrue(cMap.Put(&i, sizeof(int32), &i, sizeof(int32)));
+	}
+	cSet.Pack();
+	cMap.Pack();
+
+	//Memory for the new node and no more: it takes the old one's place.
+	i = 2;
+	iValue = 20;
+	cAlloc.FailAfter(1);
+	AssertNotNull(cSet.Put(&i, sizeof(int32)));
+	cAlloc.FailNever();
+	cAlloc.FailAfter(1);
+	AssertTrue(cMap.Put(&i, sizeof(int32), &iValue, sizeof(int32)));
+	cAlloc.mbFail = true;
+	AssertNull(cSet.Put(&i, sizeof(int32)));
+	AssertFalse(cMap.Put(&i, sizeof(int32), &i, sizeof(int32)));
+	cAlloc.FailNever();
+	AssertSize(4, cSet.NumElements());
+	AssertSize(4, cMap.NumElements());
+	AssertTrue(cSet.Has(&i, sizeof(int32)));
+	AssertInt(20, (int)*(int32*)cMap.Get(&i, sizeof(int32)));
+
+	//The bytes put may be the ones there.
+	AssertNotNull(cSet.Put(cSet.Get(&i, sizeof(int32)), sizeof(int32)));
+	AssertTrue(cMap.Put(&i, sizeof(int32), cMap.Get(&i, sizeof(int32)), sizeof(int32)));
+	AssertInt(20, (int)*(int32*)cMap.Get(&i, sizeof(int32)));
+	AssertTrue(cSet.Remove(&i, sizeof(int32)));
+	AssertTrue(cMap.Remove(&i, sizeof(int32)));
+	cSet.Kill();
+	cMap.Kill();
+	AssertInt(0, (int)cAlloc.miAllocations);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayGrowFails(void)
@@ -1284,6 +1340,7 @@ void TestArrayGrowFails(void)
 	TestArrayGrowFailsQueue();
 	TestArrayGrowFailsSafeCopy();
 	TestArrayGrowFailsMapAndSetPut();
+	TestArrayGrowFailsOverwrite();
 	TestArrayGrowFailsMaxSize();
 	TestArrayGrowFailsPointers();
 	TestArrayGrowFailsBits();
