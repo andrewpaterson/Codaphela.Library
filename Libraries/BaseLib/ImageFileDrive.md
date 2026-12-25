@@ -82,7 +82,8 @@ Write(uiSector, uiNumSectors, pvData) keeps uiNumSectors from uiSector on.  Each
 allocated if it has none (it is new, or was erased), and its bytes are copied into the block.  Nothing is written
 to the file; Save does that.
 
-- Returns: false if the image isn't open or a sector is past the drive's end.
+- Returns: false if the image isn't open, a sector is past the drive's end or there is no memory for one, when the
+  sectors before it are kept.
 
 ### [`CImageFileDrive::Erase`]
 
@@ -103,7 +104,7 @@ own, so `Output/Card.img` and `./Output/Card.img` are known as the same file.
   write fails, the file is left partly written and the drive keeps every change.
 - Another file: it copies the drive's file to szImage ([`CFileUtil::Copy`]), replacing what is there, and writes the
   changed sectors into the copy.  The drive keeps the changes and goes on reading its own file, so a later Save
-  writes them again.  A copy over the drive's own file would empty it, which is why the names are compared.
+  writes them again.  The drive's own file can't be copied over itself, which is why the names are compared.
 
 - Returns: false if the image isn't open, the file can't be copied or written, or the drive's own file can't be
   opened again (the drive then answers nothing until it is killed).

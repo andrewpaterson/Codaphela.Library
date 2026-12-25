@@ -145,6 +145,7 @@ bool CImageFileDrive::Write(uint64 uiSector, uint32 uiNumSectors, void* pvData)
 {
 	uint32	i;
 	uint8**	ppuiChanged;
+	uint8*	puiSector;
 
 	if (!mbOpen || (uiSector + uiNumSectors > muiMaxSector))
 	{
@@ -152,12 +153,18 @@ bool CImageFileDrive::Write(uint64 uiSector, uint32 uiNumSectors, void* pvData)
 	}
 	for (i = 0; i < uiNumSectors; i++)
 	{
-		ppuiChanged = mmChanged.Put((int64)(uiSector + i));
-		if (*ppuiChanged == NULL)
+		ppuiChanged = mmChanged.Get((int64)(uiSector + i));
+		puiSector = ppuiChanged ? *ppuiChanged : NULL;
+		if (puiSector == NULL)
 		{
-			*ppuiChanged = (uint8*)malloc(muiSectorSize);
+			puiSector = (uint8*)malloc(muiSectorSize);
+			if ((puiSector == NULL) || !mmChanged.Put((int64)(uiSector + i), &puiSector))
+			{
+				SafeFree(puiSector);
+				return false;
+			}
 		}
-		memcpy(*ppuiChanged, &((uint8*)pvData)[(lsize)i * muiSectorSize], muiSectorSize);
+		memcpy(puiSector, &((uint8*)pvData)[(lsize)i * muiSectorSize], muiSectorSize);
 	}
 	return true;
 }
@@ -206,7 +213,7 @@ bool CImageFileDrive::Save(const char* szImage)
 		return false;
 	}
 
-	//Compared as full paths: Output/Card.img and ./Output/Card.img are its own file, which a copy would empty.
+	//Compared as full paths: Output/Card.img and ./Output/Card.img are its own file, which can't be copied over itself.
 	szFull.Init(szImage);
 	cFileUtil.FullPath(&szFull);
 	bOwn = mszImage.Equals(szFull);
