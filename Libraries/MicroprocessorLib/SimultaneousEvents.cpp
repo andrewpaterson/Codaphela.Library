@@ -172,30 +172,6 @@ size CSimultaneousEvents::GetTimeOffset(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Compares two times, the keys of the timeline's red-black tree.
-//
-//////////////////////////////////////////////////////////////////////////
-int CompareSimultaneousEventsTime(const void* pvLeft, const void* pvRight)
-{
-	int64	iLeft;
-	int64	iRight;
-
-	iLeft = *((int64*)pvLeft);
-	iRight = *((int64*)pvRight);
-	if (iLeft < iRight)
-	{
-		return -1;
-	}
-	else if (iLeft > iRight)
-	{
-		return 1;
-	}
-	return 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 size CSimultaneousEvents::NumEvents(void) const { return mapcEvents.NumElements(); }

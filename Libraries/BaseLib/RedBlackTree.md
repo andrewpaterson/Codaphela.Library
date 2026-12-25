@@ -77,7 +77,7 @@ element added after the current one is reached if it is in range.  Removing the 
 pointing at a freed node: take the next one first.
 
 [`CTimeline`] keeps one, a [`CRedBlackTreeTemplate`] of [`CSimultaneousEvents`] keyed by their time
-([`CSimultaneousEvents::GetTimeOffset`], [`CompareSimultaneousEventsTime`]).  [`CTimeline::AddEvent`] gets the
+([`CSimultaneousEvents::GetTimeOffset`], [`CompareLong`]).  [`CTimeline::AddEvent`] gets the
 events at a time or adds a new set, [`CTimeline::RunToTime`] takes the earliest with GetFirst, and
 [`CTimeline::RemoveSimultaneousEvents`] kills a set and then removes it with RemoveElement.  [`CTimeline::Kill`]
 walks the tree killing each set before killing the tree.  HCP65's compiler tests also compile it for the W65C816

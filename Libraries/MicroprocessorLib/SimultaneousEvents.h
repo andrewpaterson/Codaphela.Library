@@ -27,7 +27,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 //The events at one time on a CTimeline, like Logicim's SimultaneousEvents.  They are kept in the order they were added,
 //which is the order they execute in.  An event can only be added once.
 //
-//The timeline keeps them in a red-black tree keyed by their time, see GetTimeOffset and CompareSimultaneousEventsTime.
+//The timeline keeps them in a red-black tree keyed by their time, see GetTimeOffset; BaseLib's CompareLong compares the times.
 //The tree copies them into its nodes, so they are initialised before they are added and killed before they are
 //removed.
 class CSimultaneousEvents
@@ -51,9 +51,6 @@ public:
 
 	static size	GetTimeOffset(void);
 };
-
-
-int CompareSimultaneousEventsTime(const void* pvLeft, const void* pvRight);
 
 
 typedef CRedBlackTreeTemplate<CSimultaneousEvents>	CSimultaneousEventsTree;

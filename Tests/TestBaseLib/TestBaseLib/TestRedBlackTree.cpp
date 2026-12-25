@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "TestLib/Assert.h"
+#include "BaseLib/IntegerHelper.h"
 #include "BaseLib/RedBlackTree.h"
 
 
@@ -18,32 +19,9 @@ typedef CRedBlackTreeTemplate<STestRedBlackTreeItem> CTestRedBlackTree;
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int CompareTestRedBlackTreeTime(const void* pvLeft, const void* pvRight)
-{
-	int64	iLeft;
-	int64	iRight;
-
-	iLeft = *((int64*)pvLeft);
-	iRight = *((int64*)pvRight);
-	if (iLeft < iRight)
-	{
-		return -1;
-	}
-	else if (iLeft > iRight)
-	{
-		return 1;
-	}
-	return 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void InitTestRedBlackTree(CTestRedBlackTree* pcTree)
 {
-	pcTree->Init(offsetof(STestRedBlackTreeItem, iTime), CompareTestRedBlackTreeTime);
+	pcTree->Init(offsetof(STestRedBlackTreeItem, iTime), CompareLong);
 }
 
 

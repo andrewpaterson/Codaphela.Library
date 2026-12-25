@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/IntegerHelper.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/PointerFunctions.h"
 #include "LongTime.h"
@@ -35,7 +36,7 @@ void CTimeline::Init(void* pvContext)
 	miTime = 0;
 	miPreviousEventTime = 0;
 	miEventTime = 0;
-	mcEvents.Init(CSimultaneousEvents::GetTimeOffset(), CompareSimultaneousEventsTime);
+	mcEvents.Init(CSimultaneousEvents::GetTimeOffset(), CompareLong);
 	mpcRunning = NULL;
 	mpvContext = pvContext;
 	mpcSignalWatch = NULL;
