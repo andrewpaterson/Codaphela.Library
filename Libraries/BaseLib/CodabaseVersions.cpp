@@ -62,6 +62,7 @@ bool CCodabaseVersions::SaveRecord(int64 iValidUntil, OIndex oi, CNamedIndexedDa
 	lsize				uiDataSize;
 	bool				bExists;
 	bool				bRead;
+	bool				bResult;
 	CStackMemory<2 KB>	cStack;
 	void*				pvData;
 
@@ -96,7 +97,7 @@ bool CCodabaseVersions::SaveRecord(int64 iValidUntil, OIndex oi, CNamedIndexedDa
 	{
 		cStack.Kill();
 		pvData = cStack.Init(uiDataSize);
-		bRead = pcStore->Get(oi, &uiDataSize, pvData, uiDataSize);
+		bRead = (pvData != NULL) && pcStore->Get(oi, &uiDataSize, pvData, uiDataSize);
 	}
 	if (!bRead)
 	{
@@ -126,7 +127,12 @@ bool CCodabaseVersions::SaveRecord(int64 iValidUntil, OIndex oi, CNamedIndexedDa
 
 	if (pcTail == NULL)
 	{
-		mcRecords.Put(oi, &pcVersion);
+		if (!mcRecords.Put(oi, &pcVersion))
+		{
+			free(pcVersion);
+			szName.Kill();
+			return gcLogger.Error2(__METHOD__, " Could not keep the version of Index [", IndexToString(oi), "] that open read transactions see.", NULL);
+		}
 	}
 	else
 	{
@@ -134,12 +140,9 @@ bool CCodabaseVersions::SaveRecord(int64 iValidUntil, OIndex oi, CNamedIndexedDa
 	}
 
 	//The object's name changes with it.
-	if (!szName.Empty())
-	{
-		SaveName(iValidUntil, szName.Text(), pcStore);
-	}
+	bResult = szName.Empty() || SaveName(iValidUntil, szName.Text(), pcStore);
 	szName.Kill();
-	return true;
+	return bResult;
 }
 
 
@@ -169,13 +172,21 @@ bool CCodabaseVersions::SaveName(int64 iValidUntil, const char* szName, CNamedIn
 	}
 
 	psVersion = NewMalloc<SNameVersion>();
+	if (psVersion == NULL)
+	{
+		return gcLogger.Error2(__METHOD__, " Could not allocate the version of Name [", szName, "] that open read transactions see.", NULL);
+	}
 	psVersion->iValidUntil = iValidUntil;
 	psVersion->psNext = NULL;
 	psVersion->oi = pcStore->GetIndex(szName);
 
 	if (psTail == NULL)
 	{
-		mcNames.Put(szName, &psVersion);
+		if (!mcNames.Put(szName, &psVersion))
+		{
+			free(psVersion);
+			return gcLogger.Error2(__METHOD__, " Could not keep the version of Name [", szName, "] that open read transactions see.", NULL);
+		}
 	}
 	else
 	{
