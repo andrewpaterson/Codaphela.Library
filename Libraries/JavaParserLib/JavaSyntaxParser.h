@@ -84,9 +84,11 @@ protected:
 	CJavaSyntaxClassBlock*				ParseClassBlock(CJavaSyntax* pcParent);
 	CJavaSyntaxStatement*				ParseClassBlockStatement(CJavaSyntax* pcParent);
 	CJavaSyntaxVariableDeclaration*		ParseClassVariable(CJavaSyntax* pcParent);
+	CJavaSyntaxVariableInitialiser*		ParseSingleInitialiser(CJavaSyntaxVariableInitialiser* pcVariableInitialiser);
 	CJavaSyntaxVariableInitialiser*		ParseVariableInitialiser(CJavaSyntax* pcParent);
 	CJavaSyntaxVariableInitialiser*		ParseArrayVariableInitialiser(CJavaSyntax* pcParent);
 	CJavaSyntaxParentheses*				ParseParentheses(CJavaSyntax* pcParent);
+	CJavaSyntaxOperator*				MakeOperator(CJavaTokenOperator* pcTokenOperator, CJavaSyntax* pcParent);
 	CJavaSyntaxOperator*				ParsePrefixOperator(CJavaSyntax* pcParent);
 	CJavaSyntaxOperator*				ParseOperator(CJavaSyntax* pcParent);
 
