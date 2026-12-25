@@ -53,10 +53,9 @@ IO, data size and data free callbacks.
 
 Initialises the index empty.  `Init()` takes its nodes and blocks from the system allocator ([`gcSystemAllocator`]);
 `Init(cMalloc)` from cMalloc.  Both take keys of up to [`MAX_KEY_SIZE`] bytes in their own order, with no data
-orderer.  `Init(pcConfig)` takes the allocator, key order, most key size and data orderer from pcConfig.  Given NULL
-it calls [`CIndexTreeMemory::Init`] with no arguments, which doesn't make CIndexBlock the tree's callbacks: the blocks
-are then never freed, and Write writes each [`SIndexBlockNode`] rather than its value.  Nothing calls the pcConfig
-form.  cMalloc says too whether the index frees and kills the allocator ([`CLifeInit`]); pcConfig isn't kept.
+orderer.  `Init(pcConfig)` takes the allocator, key order, most key size and data orderer from pcConfig, or is
+`Init()` given NULL; only a test calls it.  cMalloc says too whether the index frees and kills the allocator
+([`CLifeInit`]); pcConfig isn't kept.
 
 ### [`CIndexBlock::Kill`]
 

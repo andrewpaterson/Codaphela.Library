@@ -197,8 +197,8 @@ the callbacks.  Every form passes on to the longest, with these values for what 
 - the orderer: none;
 - pcDataIO and pcDataSize: the tree itself; pcDataFree: NULL.
 
-The form that takes pcConfig reads the mallocator, key order, sizes and orderer from it.  This is a trap: given a
-NULL pcConfig it calls the form with no parameters, so the three callbacks it was given are dropped.
+The form that takes pcConfig reads the mallocator, key order, sizes and orderer from it, or, given NULL, uses the
+values above.
 
 Init on a tree that is already initialised leaks its nodes.
 

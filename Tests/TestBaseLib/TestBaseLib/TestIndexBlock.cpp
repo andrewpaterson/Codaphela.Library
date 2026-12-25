@@ -948,6 +948,33 @@ void TestIndexBlockPutRefused(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An index made without a config writes its values, and frees them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexBlockNullConfig(void)
+{
+	CIndexBlock		cIndex;
+	CFileBasic		cFile;
+
+	cIndex.Init((CIndexTreeConfig*)NULL);
+	AssertTrue(AddToIndexBlock(&cIndex, "Key", 0x1122334455667788LL));
+	cFile.Init(MemoryFile());
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(cIndex.Write(&cFile));
+	cIndex.Kill();
+
+	AssertTrue(cFile.Seek(0, EFSO_SET));
+	AssertTrue(cIndex.Read(&cFile));
+	AssertSize(sizeof(int64), cIndex.DataSize((uint8*)"Key", 4));
+	AssertLong(0x1122334455667788LL, *((int64*)cIndex.Get((uint8*)"Key", 4)));
+	cIndex.Kill();
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexBlock(void)
@@ -971,6 +998,7 @@ void TestIndexBlock(void)
 	TestIndexBlockMapIterator();
 	TestIndexBlockReadWriteSizes();
 	TestIndexBlockPutRefused();
+	TestIndexBlockNullConfig();
 
 	DataOrderersKill();
 	MemoryKill();
