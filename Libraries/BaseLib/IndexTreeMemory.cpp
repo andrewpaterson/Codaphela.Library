@@ -2257,7 +2257,7 @@ size CIndexTreeMemory::RecurseCountListSize(CIndexTreeNodeMemory* pcNode)
 		uiCount = uiNumIndexes;
 		for (i = 0; i < uiNumIndexes; i++)
 		{
-			pcChild = pcNode->Get(i);
+			pcChild = pcNode->GetNode(i);
 			uiCount += RecurseCountListSize(pcChild);
 		}
 		return uiCount;

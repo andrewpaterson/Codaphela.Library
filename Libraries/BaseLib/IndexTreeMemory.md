@@ -153,10 +153,6 @@ The walks, GetKey and GetDataSize count as gets, so walking or writing a tree ch
 [`MAX_DATA_SIZE`].  Kill, FindAll, ByteSize, the counts, ValidateIndexTree and Print call themselves once for each
 byte of a key, so the longest key is also how deep the stack goes.
 
-**Known faults**, each said where it is: Put with a data size of 0 counts a key that isn't there; Read returns
-true for a file whose settings can't be read; ReInit uses a freed orderer or mallocator when the tree owns one;
-CountListSize counts wrongly.
-
 ### [`CIndexTreeMemory::mpcRoot`]
 
 The root node, which stands for no bytes read: its slot for a byte holds the node of the keys that start with that
@@ -480,8 +476,8 @@ Returns mpcRoot.  [`CIndexTreeWriter::Write`] starts its own walk of the nodes f
 
 ### [`CIndexTreeMemory::CountListSize`]
 
-Meant to return how many slots the tree's nodes have between them (RecurseCountListSize).  This is a bug: it counts
-the root's slots and those of the root's children only.  Nothing calls it.
+Returns how many slots the tree's nodes have between them (RecurseCountListSize), the empty ones among them.  Only a
+test calls it.
 
 ### [`CIndexTreeMemory::NonNullElements`]
 
@@ -648,9 +644,7 @@ Returns how many nodes there are, counting pcNode and those under it, with data 
 
 ### [`CIndexTreeMemory::RecurseCountListSize`]
 
-Meant to return how many slots pcNode and the nodes under it have.  This is a bug: it counts positions in the slot
-range but fetches each child with [`CIndexTreeNodeMemory::Get`], which takes a byte value, so below the root, whose
-range starts at 0, it finds no children and stops.
+Returns how many slots pcNode and the nodes under it have, or 0 for NULL.
 
 ### [`CIndexTreeMemory::RecurseByteSize`]
 

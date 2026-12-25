@@ -2778,6 +2778,26 @@ void TestIndexTreeMemoryDataSizeOrder(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Every node's slots are counted, however deep.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeMemoryCountListSize(void)
+{
+	CIndexTreeMemory	cIndex;
+
+	cIndex.Init();
+	AssertSize(256, cIndex.CountListSize());
+	AssertNotNull(cIndex.Put((uint8*)"abc", 3, "1", 2));
+	AssertSize(256 + 1 + 1, cIndex.CountListSize());
+	AssertNotNull(cIndex.Put((uint8*)"abd", 3, "2", 2));
+	AssertNotNull(cIndex.Put((uint8*)"abdz", 4, "3", 2));
+	AssertSize(256 + 1 + 2 + 1, cIndex.CountListSize());
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeMemory(void)
@@ -2833,6 +2853,7 @@ void TestIndexTreeMemory(void)
 	TypeConverterKill();
 	TestIndexTreeMemoryIterateRemoving();
 	TestIndexTreeMemoryDataSizeOrder();
+	TestIndexTreeMemoryCountListSize();
 
 	TestStatistics();
 }
