@@ -136,10 +136,15 @@ Replaces the expression that ppcExpression points to with the one inside its par
 
 ### [`CCalculator::ConvertToUnaryOperators`]
 
-Marks the plus and minus operators that are signs.  An add or subtract operator that is first in the list, or comes
-straight after another operator, has its operator changed to [`CO_UnaryAdd`] or [`CO_UnarySubtract`]
-([`CCalcOperator::SetOperator`]).  The parser can't do it: the unary operators have the same symbols as add and
-subtract, and [`CCalculatorParser::Operator`] matches only the operators up to [`CO_NumExplicitOperators`].
+Marks the plus and minus operators that are signs: calls ConvertToUnaryOperator with each operator that is first in the
+list, or comes straight after another operator.  The parser can't do it: the unary operators have the same symbols as
+add and subtract, and [`CCalculatorParser::Operator`] matches only the operators up to [`CO_NumExplicitOperators`].
+
+### [`CCalculator::ConvertToUnaryOperator`]
+
+Changes an add or subtract operator to [`CO_UnaryAdd`] or [`CO_UnarySubtract`] ([`CCalcOperator::SetOperator`]), and
+leaves any other operator.  It leaves an add or subtract too if the symbols don't have that sign, so an expression like
+"-3" is then the error that the operator has no left hand operand.
 
 ### [`CCalculator::GetMinPrecedence`]
 
