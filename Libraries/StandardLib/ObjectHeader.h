@@ -72,5 +72,9 @@ public:
 };
 
 
+//Appends an object as the log names it: its class, its index and, if it has one, its name.
+void AppendObjectIdentifier(CChars* psz, const char* szClass, OIndex oi, const char* szName);
+
+
 #endif // __OBJECT_HEADER_H__
 
