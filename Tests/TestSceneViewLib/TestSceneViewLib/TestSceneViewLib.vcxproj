@@ -83,6 +83,7 @@
     <ClCompile Include="TestSceneView.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="TestSceneViewBox.h" />
     <ClInclude Include="TestSceneViewKeyboard.h" />
   </ItemGroup>
   <ItemGroup></ItemGroup>

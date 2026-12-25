@@ -692,7 +692,7 @@ Top, Front, Left and Perspective, each under its name, with sashes between them.
 - A press of any button in a view, or on its name, makes it active before the view does anything with the press. A right
   click that did so is told to nobody else, so it can't also end a tool.
 - A press on the name opens a menu of the view's commands.
-- Alt+W has the active view fill the room, and puts the others back ([`CSceneViews::SetOne`]). Ctrl+Shift+Z is Zoom
+- Alt+W has the active view fill the room, and puts the others back ([`CSceneViews::SetOne`]). Alt+Z is Zoom
   Extents in all four.
 - Whoever holds the views asks each one for its events, and gives each its lines.
 

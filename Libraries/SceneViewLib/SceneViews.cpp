@@ -196,6 +196,7 @@ Ptr<CComponent> CSceneViews::MakePane(Ptr<CWindowTheme> pTheme, size uiView, Ptr
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedPattern: a Class function declares its own class's fields, of whatever types they are.
 void CSceneViews::Class(void)
 {
 	size	i;
@@ -287,7 +288,7 @@ void CSceneViews::SetActive(size uiView)
 	bKeys = (GetWindow()->GetFocus()->GetFocussedComponent() == mapViews[muiActive]);
 	mapViews[muiActive]->Leave();
 	muiActive = uiView;
-	if (maiWaiting[muiActive] != 0)
+	if (IsWaiting(muiActive))
 	{
 		maiWaiting[muiActive] = 0;
 		mapViews[muiActive]->Invalidate();
@@ -365,7 +366,7 @@ bool CSceneViews::AddCommands(Ptr<CCommandSet> pCommands)
 	pCommand->SetCheckedCheck(this, &CSceneViews::IsOne);
 	pCommand = pCommands->Add("View.ZoomExtentsAll", "Zoom Extents All", NULL, Ptr<CImageCel>(), this, &CSceneViews::ZoomExtentsAll);
 	pCommand->SetContext(SCENE_VIEW_CONTEXT);
-	pCommand->AddDefaultKeys("Control+Shift+Z");
+	pCommand->AddDefaultKeys("Alt+Z");  //Max's Control+Shift+Z is Redo here.
 	mwCommands = pCommands;
 	for (i = 0; i < SCENE_VIEWS_NUM; i++)
 	{
@@ -381,6 +382,7 @@ bool CSceneViews::AddCommands(Ptr<CCommandSet> pCommands)
 // open, so the commands act on it.
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection DuplicatedCode, RepeatedPattern: a menu is a list of its commands, and other menus are lists too.
 void CSceneViews::FillMenu(Ptr<CMenuContainer> pMenu, Ptr<CCommandSet> pCommands)
 {
 	AddKinds(pMenu, pCommands);
@@ -510,7 +512,7 @@ size CSceneViews::FindLongestWaiting(void) const
 	uiLongest = SCENE_VIEWS_NUM;
 	for (i = 0; i < SCENE_VIEWS_NUM; i++)
 	{
-		if ((maiWaiting[i] != 0) && ((uiLongest == SCENE_VIEWS_NUM) || (maiWaiting[i] < maiWaiting[uiLongest])))
+		if (IsWaiting(i) && ((uiLongest == SCENE_VIEWS_NUM) || (maiWaiting[i] < maiWaiting[uiLongest])))
 		{
 			uiLongest = i;
 		}

@@ -6,6 +6,7 @@
 #include "WindowLib/WindowTick.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "SceneViewLib/SceneView.h"
+#include "TestSceneViewBox.h"
 #include "TestLib/Assert.h"
 
 
@@ -14,7 +15,6 @@
 #define TEST_VIEWED_VIEWS	4
 
 
-Ptr<CScene> TestSceneViewBox(void);
 
 
 //The window isn't run: its views are drawn by hand.

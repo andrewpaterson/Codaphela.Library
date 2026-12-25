@@ -76,7 +76,7 @@ public:
 //press; the activated event says so.  A right click that did isn't told of as one.  One left while walking stops.  A caption's menu
 //is the view's commands (FillMenu).
 //
-//View.Maximise (Alt+W) has the active one fill the room, and puts the others back (SetOne); View.ZoomExtentsAll (Ctrl+Shift+Z)
+//View.Maximise (Alt+W) has the active one fill the room, and puts the others back (SetOne); View.ZoomExtentsAll (Alt+Z)
 //is Zoom Extents in every view.
 //
 //When all of them are to be drawn again the active one is, and the others take turns (AskTurn), so that a scene that takes long to

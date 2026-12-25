@@ -24,6 +24,7 @@
 #include "SceneViewLib/SceneGuides.h"
 #include "SceneViewLib/SceneView.h"
 #include "TestLib/Assert.h"
+#include "TestSceneViewBox.h"
 #include "TestSceneViewKeyboard.h"
 
 
