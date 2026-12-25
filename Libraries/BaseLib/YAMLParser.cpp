@@ -1441,6 +1441,24 @@ bool IsYAMLFlowIndicator(char c)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many decimal digits szText starts with.
+//
+//////////////////////////////////////////////////////////////////////////
+size CountYAMLDigits(const char* szText)
+{
+	size	i;
+
+	i = 0;
+	while ((szText[i] >= '0') && (szText[i] <= '9'))
+	{
+		i++;
+	}
+	return i;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Decimal digits with an optional sign and an optional fraction: the
 // numbers a plain scalar can be (hexadecimal, octal, exponents, .inf
 // and .nan stay strings).
@@ -1457,30 +1475,22 @@ bool IsYAMLNumber(const char* szText)
 		i++;
 	}
 
-	uiDigits = 0;
-	while ((szText[i] >= '0') && (szText[i] <= '9'))
-	{
-		i++;
-		uiDigits++;
-	}
+	uiDigits = CountYAMLDigits(&szText[i]);
 	if (uiDigits == 0)
 	{
 		return false;
 	}
+	i += uiDigits;
 
 	if (szText[i] == '.')
 	{
 		i++;
-		uiDigits = 0;
-		while ((szText[i] >= '0') && (szText[i] <= '9'))
-		{
-			i++;
-			uiDigits++;
-		}
+		uiDigits = CountYAMLDigits(&szText[i]);
 		if (uiDigits == 0)
 		{
 			return false;
 		}
+		i += uiDigits;
 	}
 	return szText[i] == '\0';
 }

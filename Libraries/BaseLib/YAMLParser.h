@@ -83,6 +83,7 @@ protected:
 
 bool IsYAMLSeparator(char c);
 bool IsYAMLFlowIndicator(char c);
+size CountYAMLDigits(const char* szText);
 bool IsYAMLNumber(const char* szText);
 
 
