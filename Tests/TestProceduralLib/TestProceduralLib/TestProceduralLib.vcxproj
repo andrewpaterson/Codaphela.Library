@@ -108,6 +108,7 @@
     <ClCompile Include="TestBehaviourItems.cpp" />
     <ClCompile Include="TestBehaviourNeeds.cpp" />
     <ClCompile Include="TestBehaviourOffers.cpp" />
+    <ClCompile Include="TestBehaviourWant.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BehaviourFile.h" />

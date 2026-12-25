@@ -41,6 +41,7 @@ void TestSolidSurface(void);
 void TestBehaviourNeeds(void);
 void TestBehaviourItems(void);
 void TestBehaviourOffers(void);
+void TestBehaviourWant(void);
 
 
 int __cdecl main(void)
@@ -85,6 +86,7 @@ int __cdecl main(void)
 	TestBehaviourNeeds();
 	TestBehaviourItems();
 	TestBehaviourOffers();
+	TestBehaviourWant();
 
 	MemoryKill();
 	TypeConverterKill();

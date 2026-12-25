@@ -33,6 +33,8 @@ static void TestBehaviourNeedsFalling(void)
 		AssertInt(uiRate * 24, GetNeedFall(uiRate, 37, 24 * 60));
 	}
 
+	AssertInt(12, GetNeedFall(gsTestHunger.uiFall, 17, 60));
+	AssertInt(15, GetNeedFall(gsTestComfort.uiFall, 0, 30));
 	AssertInt(GetNeedFall(50, 40, 10) + GetNeedFall(50, 50, 25) + GetNeedFall(50, 15, 50), GetNeedFall(50, 40, 85));
 	AssertInt(NEED_MET, GetNeedFall(200, 0, 120));
 	AssertInt(NEED_MET, GetNeedFall(255, 59, 65535U));

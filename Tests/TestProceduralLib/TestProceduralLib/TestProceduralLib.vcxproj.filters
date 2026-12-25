@@ -150,6 +150,9 @@
     <ClCompile Include="TestBehaviourOffers.cpp">
       <Filter>Source\Behaviour</Filter>
     </ClCompile>
+    <ClCompile Include="TestBehaviourWant.cpp">
+      <Filter>Source\Behaviour</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BehaviourFile.h">

@@ -87,6 +87,7 @@ void COfferTable::Init(uint16 uiTakers, uint16 uiAreas)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedPattern: a Class function declares its own class's fields, of whatever types they are.
 void COfferTable::Class(void)
 {
 	U_Unknown(CArrayTemplate<SOffer>, masOffers);

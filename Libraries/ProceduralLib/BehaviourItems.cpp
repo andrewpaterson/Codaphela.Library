@@ -52,6 +52,7 @@ void CItemStore::Init(uint16 uiCarriers, uint8 uiCarryMost, uint16 uiPlaceLists)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection RepeatedPattern: a Class function declares its own class's fields, of whatever types they are.
 void CItemStore::Class(void)
 {
 	U_Unknown(CArrayTemplate<SItem>, masItems);
