@@ -265,6 +265,18 @@ char* NumberToString(char* szDest, size iDestLength, FLOAT f, int iMaxDecimals, 
 
 		return szDest;
 	}
+
+	if (f == 0)
+	{
+		//Neither sign prints one.  A power of 2 for each bit is slow to find that out.
+		CChars		sz;
+
+		sz.Init("0.");
+		EndNumberString(&sz, bAppendType, szType, (iMaxDecimals > iMaxSignificantDigits) ? iMaxSignificantDigits : iMaxDecimals);
+		sz.CopyIntoBuffer(szDest, iDestLength);
+		sz.Kill();
+		return szDest;
+	}
 	return FiniteNumberToString<FLOAT, INTEGER>(szDest, iDestLength, f, iMaxDecimals, bAppendType, szType, iNegativeBit, iMantissaMask, iFirstMantisaBit, iExponentMask, iExponentShift, iExponentBias, iMaxSignificantDigits);
 }
 
